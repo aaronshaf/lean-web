@@ -57,6 +57,7 @@ lean-web/
     processors/                  processors that several programs share: how many one may keep busy, and how
                                  long another one could run (spec 004 FR10)
     unicode/                     Lean tables from the Unicode Character Database (spec 012 FR6)
+    tzdb/                        the lines of the time zone database as Lean, and its text (spec 017 FR3)
     node-source/                 reads Node's C++: what its own JavaScript gets from it, as Lean (spec 021 FR24)
     conformance/                 what every suite shares, and the runner of each: test262, then WPT, Node,
                                  TypeScript's emit, React and npm packages (spec 004)

@@ -188,3 +188,11 @@ selectors-4 without w3c-conformance: in css-values-4: it asks the same
 selectors-5 without w3c-conformance: in css-values-4: it asks the same
 web-animations-1 without w3c-conformance: in css-values-4: it asks the same
 web-animations-2 without w3c-conformance: in css-values-4: it asks the same
+
+# The time zone database. Its data counts, and so do the remarks that say how its lines are read and what a name is. Asked on Dec 31 2026: Node 26.15.1 takes the machine's
+# zone where `TZ` is `NZST-12NZDT,M9.5.0,M4.1.0/3` or `<+0330>-3:30`; all three engines refuse `Factory` and `Etc/Unknown` as names of zones.
+tzdb without scope, accuracy, stability, calendar, planets, see-also, calendars, NEWS, README: it only introduces, compares or registers
+tzdb without abbreviations: people do it: how those who maintain the database choose the letters of a zone; a program sees the names of CLDR
+tzdb without functions, POSIX.1-2017, POSIX.1-2024, POSIX-extensions, vestigial, other-portability: nothing that a browser or Node does reaches it: functions of C, and rules in place of a name
+tzdb without leapsec, leapseconds, leap-seconds.list: nothing that a browser or Node does reaches it: a time value has no leap seconds (ECMA-262 §21.4.1.1)
+tzdb without zone1970.tab.lines, zone1970.tab.remarks, zonenow.tab, iso3166.tab: nothing that a browser or Node does reaches it: ECMA-402 §6.5.1 reads `zone.tab` and `backzone`

@@ -1257,7 +1257,7 @@ license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its sect
 
 [tzdb]
 title = "The IANA time zone database"
-used-by = ["gen"]
+used-by = ["coverage", "gen"]
 latest = { page = "https://data.iana.org/time-zones/releases/", pattern = 'tzdata{version}.tar.gz"' }
 
 [tzdb.versions.2026f]

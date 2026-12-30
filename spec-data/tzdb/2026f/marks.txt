@@ -1,0 +1,138 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+africa.head reader
+  tzdb data for Africa and environs This file is in the public domain, so
+africa.head/27 Intl.Zones.readRule
+  +00 GMT Greenwich Mean Time +02 CAT Central Africa Time +02 SAST South
+africa.remarks reader
+  See Europe/Paris for PMT-related transitions. Zone NAME STDOFF RULES
+antarctica.head reader
+  tzdb data for Antarctica and environs This file is in the public domain,
+antarctica.head/24 Intl.Zones.readEra, Intl.Zones.readUntil
+  Zone NAME STDOFF RULES FORMAT [UNTIL]
+antarctica.remarks reader
+  References: Casey Weather (1998-02-26)
+asia.head reader
+  tzdb data for Asia and environs This file is in the public domain, so
+asia.remarks reader
+  Afghanistan Zone NAME STDOFF RULES FORMAT [UNTIL] Armenia From Paul
+australasia.head reader
+  tzdb data for Australasia and environs, and for much of the Pacific This
+australasia.head/7 Intl.Zones.readRule
+  Rule NAME FROM TO - IN ON AT SAVE LETTER/S
+australasia.remarks reader
+  Zone NAME STDOFF RULES FORMAT [UNTIL] Northern Territory Western
+europe.head reader
+  tzdb data for Europe and environs This file is in the public domain, so
+europe.head/169 Intl.Zones.readRule
+  Rule NAME FROM TO - IN ON AT SAVE LETTER/S
+europe.remarks reader
+  S.R.&O. 1917, No. 358 S.R.&O. 1918, No. 274 S.R.&O. 1919, No. 297 S.R.&O.
+northamerica.head reader
+  tzdb data for North and Central America and environs This file is in the
+northamerica.head/64 Intl.Zones.readRule
+  Rule NAME FROM TO - IN ON AT SAVE LETTER/S
+northamerica.remarks reader
+  From U. S. Naval Observatory (1989-01-19): USA EASTERN 5 H BEHIND UTC NEW
+southamerica.head reader
+  tzdb data for South America and environs This file is in the public
+southamerica.head/23 Intl.Zones.readRule
+  Rule NAME FROM TO - IN ON AT SAVE LETTER/S
+southamerica.remarks reader
+  From Hernan G. Otero (1995-06-26): These corrections were contributed by
+etcetera.head reader
+  tzdb data for ships at sea and other miscellany This file is in the
+etcetera.remarks reader
+  If leap second support is enabled, functions like gmtime load the "GMT"
+factory.head reader
+  tzdb data for noncommittal factory settings This file is in the public
+factory.head/9 Intl.Zones.readEra
+  Zone NAME STDOFF RULES FORMAT
+backward.head reader
+  Links and zones for backward compatibility This file is in the public
+backward.head/3 Intl.Zones.Database.of
+  This file provides links from old or merged timezone names to current
+backward.head/4 Intl.Zones.Database.of
+  It also provides a few zone entries for old naming conventions.
+backward.head/14 Intl.Zones.Lines.addLine
+  Link TARGET LINK-NAME #= TARGET1
+backward.remarks reader
+  This line is commented out, as the name exceeded the 14-character limit
+backzone.head reader
+  Zones that go back beyond the scope of the tz database This file is in
+backzone.head/9 Intl.Zones.primaryName
+  Links in this file point to zones in this file, superseding links in the
+backzone.head/29 Intl.Zones.primaryName
+  If the zone overrides links in the main data, it is followed by the
+backzone.head/30 Intl.Zones.primaryName
+  If the zone overrides main-data links only when building with
+backzone.head/31 head
+  As explained in the zic man page, the zone columns are:
+backzone.head/32 head
+  and the rule columns are:
+backzone.head/47 Intl.Zones.readRule, Intl.Zones.readEra, Intl.Zones.readUntil
+  Zone NAME STDOFF RULES FORMAT [UNTIL] Rule NAME FROM TO - IN ON AT SAVE
+backzone.remarks reader
+  Ethiopia From Paul Eggert (2014-07-31): Like the Swahili of Kenya and
+zone.tab.head reader
+  tzdb timezone descriptions (deprecated version) This file is in the
+zone.tab.head/5 head
+  This file is like zone1970.tab (see zone1970.tab's comments), but with
+zone.tab.head/7 reader
+  This file contains only ASCII characters.
+zone.tab.head/9 Intl.Zones.primaryName
+  The first data column contains exactly one country code.
+zone.tab.head/11 Intl.Zones.primaryName
+  Unlike zone1970.tab, a row's third column can be a Link from 'backward'
+zone.tab.head/14 Intl.Zones.tableFields, Intl.Zones.primaryName
+  country- code coordinates TZ comments
+zone.tab.remarks reader
+  The obsolescent zone.tab format cannot represent Europe/Simferopol well.
+zone1970.tab.head reader
+  tzdb timezone descriptions This file is in the public domain. From Paul
+zone1970.tab.head/4 Intl.Zones.tableFields
+  Columns are separated by a single tab.
+zone1970.tab.head/5 Intl.Zones.Source.file
+  Lines beginning with ‘#’ are comments.
+zone1970.tab.head/7 head
+  The columns of the table are as follows:
+zone1970.tab.head/9 Intl.Zones.primaryName
+  The countries that overlap the timezone, as a comma-separated list of ISO
+zone1970.tab.head/13 Intl.Zones.primaryName
+  Timezone name used in value of TZ environment variable.
+zone1970.tab.head/23 Intl.Zones.tableFields, Intl.Zones.primaryName
+  country- codes coordinates TZ comments
+naming reader
+  Each timezone has a name that uniquely identifies the timezone.
+naming/1 Intl.Zones.Lines.isSound
+  Each timezone has a name that uniquely identifies the timezone.
+naming/21 Intl.Zones.isZoneName
+  Use only valid POSIX file name components (i.e., the parts of names other
+naming/22 Intl.Zones.isZoneName
+  Do not use the file name components "." and "..".
+naming/23 out it asks something of authors, and nothing of who reads what they make
+  Within a file name component, use only ASCII letters, ".", "-" and "_".
+naming/24 out it asks something of authors, and nothing of who reads what they make
+  Do not use digits, as that might create an ambiguity with POSIX’s
+naming/25 out it asks something of authors, and nothing of who reads what they make
+  A file name component must not exceed 14 characters or start with "-".
+naming/28 Intl.Zones.isZoneName
+  A name must not be empty, or contain "//", or start or end with "/".
+naming/29 out it asks something of authors, and nothing of who reads what they make
+  Also, a name must not be "Etc/Unknown", as CLDR uses that string for an
+naming/30 out it asks something of authors, and nothing of who reads what they make
+  Do not use names that differ only in case.
+naming/32 out it asks something of authors, and nothing of who reads what they make
+  If one name A is an initial prefix of another name AB (ignoring case),
+naming/56 out it asks something of authors, and nothing of who reads what they make
+  If a name is changed, put its old spelling in the "backward" file as a
+naming/57 Intl.Zones.Database.of
+  This means old spellings will continue to work.
+naming/60 Intl.Zones.Database.of
+  When guidelines have changed, old names continue to be supported.
+naming/73 Intl.Zones.primaryName
+  The backward-compatibility file zone.tab is similar but conforms to the
+naming/75 Intl.Zones.Lines.isSound, Intl.Zones.Database.of
+  The database defines each timezone name to be a zone, or a link to a
+naming/76 Intl.Zones.Database.of
+  The source file backward defines links and a few zones for backward

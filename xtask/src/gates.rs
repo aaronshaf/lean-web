@@ -1011,13 +1011,13 @@ mod tests {
             let plan = map.plan(&changed, &generated, &[Module::new("lean/Ecma/Gen/X.lean", "")]).unwrap();
             (changed.generators, plan.libraries().join(" "))
         };
-        // `node-source` and `wgsl-gen` are built from the library of `notation`, which reads pages and lays out generated Lean, and that from the tables of `unicode`.
+        // `node-source`, `tzdb` and `wgsl-gen` are built from the library of `notation`, which reads pages and lays out generated Lean, and that from the tables of `unicode`.
         for (package, path) in generate::sources(&tree) {
             let (generators, libraries) = of(&path);
             let others: BTreeSet<String> = generators.into_iter().filter(|other| *other != package).collect();
             let known = match package.as_str() {
-                "notation" => set(&["node-source", "wgsl-gen"]),
-                "unicode" => set(&["node-source", "notation", "wgsl-gen"]),
+                "notation" => set(&["node-source", "tzdb", "wgsl-gen"]),
+                "unicode" => set(&["node-source", "notation", "tzdb", "wgsl-gen"]),
                 _ => set(&[]),
             };
             assert!(others.is_subset(&known), "{path}: {others:?}");
@@ -1036,7 +1036,7 @@ mod tests {
         for path in kinds.into_values() {
             assert_eq!(
                 of(path),
-                (set(&["node-source", "notation", "unicode"]), "Ecma".to_string()),
+                (set(&["node-source", "notation", "tzdb", "unicode"]), "Ecma".to_string()),
                 "{path}"
             );
         }

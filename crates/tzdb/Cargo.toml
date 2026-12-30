@@ -1,0 +1,26 @@
+[package]
+name = "tzdb"
+description = "The IANA time zone database: its lines as Lean, and its units (spec 017 FR3, spec 004 FR25)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Intl/Zones/Gen/"
+reads = ["tzdb"]
+
+[package.metadata.coverage]
+inputs = ["tzdb"]
+words = { "*" = ["show", "<text>", "<units>", "<inputs>"] }
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+notation.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

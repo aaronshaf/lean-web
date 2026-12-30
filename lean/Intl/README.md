@@ -40,6 +40,27 @@ example (o : CollatorOptions) (x y : List Nat) : english.compare o x y < 0 ↔ 0
   (english_is_lawful.compares_consistently o x y x).2.1
 ```
 
+**Ask what a clock shows somewhere.** The lines of the time zone database are here as they are published, and `Zones/` works out from them when a zone changes its clocks:
+
+```lean
+import Intl.Zones.Database
+import Intl.Zones.Gen.V2026f
+
+open Intl.Zones
+
+/-- The zones of version 2026f. Which country a name is in matters for the primary names alone. -/
+def zones : Database := .of Gen.V2026f.source { countryOf := fun _ => none }
+
+-- at an instant, in seconds from the epoch: how far a zone is ahead of universal time, and its letters
+#eval (zones.at? "Europe/Paris" 1782864000).map fun t => (t.offset, t.name)
+-- some (7200, "CEST")
+
+-- the instants at which a clock shows 2:30: none on the day it jumps ahead, and two on the day it goes back
+#eval (zones.find "Europe/Paris").map fun all =>
+  [(3, 29), (10, 25)].map fun (month, day) => instantsOf all (daysFromCivil 2026 month day * 86400 + 9000)
+-- some [[], [1792888200, 1792891800]]
+```
+
 **Read a step of the standard as data.** Each algorithm has its name in the text:
 
 ```lean
@@ -56,6 +77,8 @@ open Ecma Ecma.Notation
 - `Laws.lean`: what an implementation answers (`Answers`), and what the text asks of these answers (`Lawful`), each with its section.
 - `LawsTest.lean`: the small implementation, and data that the requirements refuse.
 - `TextTest.lean`: the constructors, prototypes, slots and Records of the generated program are as the sentences of the text say.
+- `Zones/`: the lines of the time zone database (`Source`), when a zone changes its clocks (`Transitions`), and its names (`Database`). `Zones/Gen/` has the lines of each version; `cargo run -p tzdb -- gen` writes them.
+- `ZonesTest.lean`: the examples of the manual of `zic`, and that every line of the database is read.
 - `RoundingTest.lean`: the steps of rounding give the text's own table of examples.
 
 The words of ECMA-402 are not in this repository, so what is said about a step names its section. `cargo xtask build Intl` makes the library, and brings the text from its publisher for that.
