@@ -177,6 +177,10 @@ pub struct Counts {
     /// the text and `<units>` for those of the units, and `<inputs>` for the inputs, as for `coverage`.
     #[serde(default)]
     pub words: BTreeMap<String, Vec<String>>,
+    /// The same for who reads what another one has written (`--waiting`): it shows the mark of each unit and the Lean that this names beside what it says. A text
+    /// without one has `words`.
+    #[serde(default)]
+    pub beside: BTreeMap<String, Vec<String>>,
 }
 
 /// Every crate of every sub-project.

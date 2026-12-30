@@ -228,6 +228,9 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("{name} writes no text: {why}");
         return Ok(Verdict::Pass);
     }
+    if args.flag("waiting") {
+        return waiting(repo, name, lane, &texts, most, args.flag("words"));
+    }
     // The first step is where a lane is nearly always, and all others are read at once.
     for steps in [0..1, 1..lane.steps.len()] {
         let is_asked = |text: &str, subsystem: &str| {
@@ -248,12 +251,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
             let shown = shown(&units, matches!(step, Step::Several(_)), most);
             print!("{}{}", said(&numbers), shown.text);
             if args.flag("words") {
-                for (text, units) in shown.units {
-                    match texts.words(repo, text, &units)? {
-                        Some(words) => println!("\n{}", words.trim_end()),
-                        None => println!("\nthe reader of {text} has no command that shows what a unit says"),
-                    }
-                }
+                print_words(repo, &texts, shown.units, false)?;
             }
             return Ok(Verdict::Pass);
         }
@@ -262,6 +260,60 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
         "{name} has written every unit of its texts: now their suites, comparisons and speed (spec 006 FR14)"
     );
     Ok(Verdict::Pass)
+}
+
+/// What these units say, by their texts.
+fn print_words(repo: &Repo, texts: &Texts, units: Vec<(&str, Vec<&str>)>, is_beside: bool) -> Result<()> {
+    for (text, units) in units {
+        match texts.words(repo, text, &units, is_beside)? {
+            Some(words) => println!("\n{}", words.trim_end()),
+            None => println!("\nthe reader of {text} has no command that shows what a unit says"),
+        }
+    }
+    Ok(())
+}
+
+/// `next --waiting <lane>`: what this lane has written and nobody else has read, for whoever reads for it, in the order of its steps. Whoever has read them signs
+/// them with one command, but for those that are wrong.
+fn waiting(
+    repo: &Repo,
+    name: &str,
+    lane: &Lane,
+    texts: &Texts,
+    most: usize,
+    with_words: bool,
+) -> Result<Verdict> {
+    let is_asked = |text: &str, subsystem: &str| lane.steps.iter().any(|step| step.is_for(text, subsystem));
+    let all = texts.units(repo, &is_asked)?;
+    let units = read_once(&lane.steps, &all);
+    println!("{} units that {name} has written wait for nothing but a second reader", grouped(units.len()));
+    let by_text = by_text(units.into_iter().take(most));
+    for (text, units) in &by_text {
+        println!("\n{text}, the first {}:\n    {}", grouped(units.len()), units.join("\n    "));
+    }
+    if with_words {
+        print_words(repo, texts, by_text, true)?;
+    }
+    Ok(Verdict::Pass)
+}
+
+/// The units of some steps that wait for nothing but a second reader, each once.
+fn read_once<'a>(steps: &[Step], all: &'a [Listed]) -> Vec<&'a Listed> {
+    let mut seen = BTreeSet::new();
+    let units = steps.iter().flat_map(|step| step.units(all));
+    units.filter(|unit| unit.state == State::ReadOnce && seen.insert((&unit.text, &unit.unit))).collect()
+}
+
+/// The names of units by their texts, both in the order that they come in.
+fn by_text<'a>(units: impl Iterator<Item = &'a Listed>) -> Vec<(&'a str, Vec<&'a str>)> {
+    let mut by_text: Vec<(&str, Vec<&str>)> = Vec::new();
+    for unit in units {
+        match by_text.iter_mut().find(|(text, _)| *text == unit.text) {
+            Some((_, units)) => units.push(&unit.unit),
+            None => by_text.push((&unit.text, vec![&unit.unit])),
+        }
+    }
+    by_text
 }
 
 /// Every name of a step has units, or its text is not here. One without any would be passed over as if it were written.
@@ -370,14 +422,7 @@ fn shown<'a>(units: &[&'a Listed], is_group: bool, most: usize) -> Shown<'a> {
             named.push(unit);
         }
     }
-    let mut by_text: Vec<(&'a str, Vec<&'a str>)> = Vec::new();
-    for unit in named {
-        match by_text.iter_mut().find(|(text, _)| *text == unit.text) {
-            Some((_, units)) => units.push(&unit.unit),
-            None => by_text.push((&unit.text, vec![&unit.unit])),
-        }
-    }
-    Shown { text, units: by_text }
+    Shown { text, units: by_text(named.into_iter()) }
 }
 
 /// Where each lane is: its step, and how far that is.
@@ -509,6 +554,18 @@ mod tests {
             "The next 3, by what they wait for:\n  a formula\n    av1:3\n    vp8:2\n  a table\n    vp8:1\n";
         assert!(several.text.ends_with(next), "{}", several.text);
         assert_eq!(several.units, [("av1", vec!["3"]), ("vp8", vec!["2", "1"])]);
+    }
+
+    /// spec 006 FR15: who reads for another lane gets what this has written and nobody else has read, in the order of its texts and each once, and nothing that
+    /// waits for something else besides.
+    #[test]
+    fn what_waits_for_a_reader_is_listed() {
+        let mut all = units();
+        all.push(unit("Codecs|vp8:3", State::ReadOnce));
+        all.push(unit("Codecs|vp8:4", waits(&["a second reader", "a table"])));
+        let lanes = Lanes::read("[one]\nsteps = [\"vp8\", \"Codecs: *\"]").unwrap();
+        let found = read_once(&lanes.lane("one").unwrap().steps, &all);
+        assert_eq!(by_text(found.into_iter()), [("vp8", vec!["3"]), ("av1", vec!["4"])]);
     }
 
     /// spec 006 FR14: a lane is at its first step with a unit that nobody has written.

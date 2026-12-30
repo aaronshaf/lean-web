@@ -169,6 +169,10 @@ pub const COMMANDS: &[Command] = &[
                 name: "words",
                 help: "print what these units say too, where the reader of their text shows it",
             },
+            Arg::Flag {
+                name: "waiting",
+                help: "print the units that the lane has written and nobody else has read, for who reads them; with --words, beside their Lean",
+            },
             Arg::Value {
                 name: "since",
                 value: "when",

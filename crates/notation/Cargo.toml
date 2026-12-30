@@ -20,6 +20,7 @@ versions.workspace = true
 inputs = ["ecma262"]
 every = ["*.html"]
 words = { ecma262 = ["units", "<units>"], "*" = ["web", "units", "<text>", "<units>"] }
+beside = { ecma262 = ["units", "--lean", "<units>"] }
 
 [lints]
 workspace = true

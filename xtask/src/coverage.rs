@@ -681,16 +681,18 @@ impl Texts {
         Counted::new(known.rows.clone(), units, &known.there, &known.whose)
     }
 
-    /// What these units of a text say, as its reader shows them; none when that has no command for it.
-    pub fn words(&self, repo: &Repo, name: &str, units: &[&str]) -> Result<Option<String>> {
+    /// What these units of a text say, as its reader shows them, with their Lean where `is_beside` asks for it; none when that has no command for it.
+    pub fn words(&self, repo: &Repo, name: &str, units: &[&str], is_beside: bool) -> Result<Option<String>> {
         let Texts(known) = self;
         let all = readers_in(&known.tree)?;
         let (text, reader) = known.reader_of(&all, name)?;
-        let line = reader.counts.words.get(name).or_else(|| reader.counts.words.get("*"));
+        let of = |all: &'_ BTreeMap<String, Vec<String>>| all.get(name).or_else(|| all.get("*")).cloned();
+        let beside = if is_beside { of(&reader.counts.beside) } else { None };
+        let line = beside.or_else(|| of(&reader.counts.words));
         let Some(line) = line else { return Ok(None) };
         let programs = Programs::build(repo)?;
         let mut program = programs.command(&reader.package);
-        for word in line {
+        for word in &line {
             match word.as_str() {
                 "<units>" => program.args(units),
                 "<inputs>" => &mut program,
