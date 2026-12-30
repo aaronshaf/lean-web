@@ -71,7 +71,7 @@ def key : ByteArray := ⟨#[
 -- some #[100, 38, 222]
 ```
 
-The program is that of RFC 6386, whose C defines the format. It is much faster: a second of video of 176 by 144 samples takes about half a second.
+The program is that of RFC 6386, whose C defines the format. It is much faster: a second of video of 176 by 144 samples takes about half a second. The C that the RFC shows before its program is in `Codecs.C.Narrative`, with an encoder of bools that the program doesn't have.
 
 What the specification says in its own notation is there as data too: every syntax table, every function in pseudo-code, every table of numbers and every name for a number.
 

@@ -6,6 +6,7 @@
 
 pub mod coverage;
 pub mod lean;
+pub mod narrative;
 pub mod parse;
 pub mod source;
 pub mod tokens;

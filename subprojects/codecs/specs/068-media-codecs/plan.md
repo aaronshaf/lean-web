@@ -14,7 +14,7 @@ The numbers are those of `cargo xtask coverage Codecs` on Dec 30 2026. AV1 is th
 | 4 | **AV1 measured**: dav1d's test data with libaom's vectors, and Argon's streams | FR6, FR19 | done: `codecs/av1` |
 | 5 | **VP8** by the program of its RFC | FR8, FR19 | done: the 118 functions of RFC 6386 §20 as Lean, by `codecs-c`; `codecs/vp8` |
 | 6 | **AV1 to its end**, before anything new: what its elements mean (`marks.txt`) and what streams keep to (`checks.txt`), tiles at a large scale (§7.3), its levels (Annex A), the model of a decoder (Annex E), and the theorems about its symbols and transforms | FR6, FR20 | written; what waits for its second reader is in `cargo xtask coverage Codecs`. The theorems are to come |
-| 7 | **VP8 to its end**: the narrative of RFC 6386 beside its program | FR8, FR20 | §2 to §19 |
+| 7 | **VP8 to its end**: the narrative of RFC 6386 beside its program | FR8, FR20 | written: its C as Lean, held against the program, and a mark for each of 999 sentences, tables and formulas. The theorem is to come |
 | 8 | **A faster way to run the trees** (spec 068 DEC-5): Lean functions made of them, by the back end that VP8's program has. Earlier, when the evaluator gets in the way of 6 | FR19, FR21 | nothing |
 | 9 | **VP9**, and to its end, before the next one | FR7 | a PDF of the same authors, whose notation is that of AV1 |
 | 10 | **H.264 and H.265**, one after the other: a reader of the tables of each PDF, and no new evaluator | FR9 | two PDFs |

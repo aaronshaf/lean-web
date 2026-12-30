@@ -1246,6 +1246,15 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
 - **Tests**: the case `rfc6386/short-frames`; `corrections_of_vp8_have_a_page_and_an_entry`.
 
+### The C before the program (RFC 6386 §6, §10, §12.3, §15.2, §16.3, §16.4, §17.1, §17.2)
+
+- **The reference**: some of it is no C, and some of it names what nothing defines, as `svg2p` in §12.3.
+- **Here** ([rfc6386-slips-of-the-narrative](docs/spec-issues/rfc6386-slips-of-the-narrative.md)): it is what the program does there. No decoder uses it: it's only held against the program.
+- **Why**: “the calculation effected by any of the algorithms described here is identical to that effected by the corresponding portion of the reference decoder” (§6).
+- **Who does so**: the program of §20 itself, on the same random bytes in each of 31 comparisons.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Tests**: `Codecs.C.NarrativeTest.what_is_shown_twice_is_the_same`; `corrections_of_vp8_have_a_page_and_an_entry`.
+
 ## Pictures and geometry
 
 ### `fromFloat64Array` takes 16 numbers (Geometry Interfaces 1 §6.3, step 2)

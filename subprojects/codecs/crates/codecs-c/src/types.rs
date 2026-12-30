@@ -269,12 +269,23 @@ impl World {
         Ok(of)
     }
 
-    /// Gives a record a name that has none.
+    /// Gives a record a name that has none, and puts it before those of its fields that were named before it: `.mv` becomes `box.mv`.
     pub fn name_record(&mut self, of: &Type, name: &str) {
-        if let Type::Record(at) = of
-            && self.records[*at].name.is_empty()
-        {
+        let Type::Record(at) = of else { return };
+        if self.records[*at].name.is_empty() {
             self.records[*at].name = name.to_string();
+            self.name_fields(*at, name);
+        }
+    }
+
+    fn name_fields(&mut self, at: usize, name: &str) {
+        for field in self.records[at].fields.clone().unwrap_or_default() {
+            if let Type::Record(own) = field.of
+                && self.records[own].name.starts_with('.')
+            {
+                self.records[own].name.insert_str(0, name);
+                self.name_fields(own, name);
+            }
         }
     }
 

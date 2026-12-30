@@ -3,6 +3,8 @@
 
 erratum 3395 (§20.16)
 
+erratum 7903 (§13.2)
+
 correction rfc6386-unchanged-deltas, erratum 8717 (§20.4)
 
 correction rfc6386-name-of-a-format (§20.23)
@@ -78,3 +80,75 @@ correction rfc6386-partitions-of-one-byte (§20.2)
     d->value = sz ? start_partition[0] << 8 : 0;
     d->input = NULL;
     d->input_len = 0;
+
+correction rfc6386-slips-of-the-narrative (§6, §10, §12.3, §15.2, §16.3, §16.4, §17.1, §17.2)
+    typedef unsigned int16 uint16;
+    [...]
+    typedef unsigned int32 uint32;
+    [...]
+    -2, -3    /* "10" = 2nd value, "11" = 3rd value */
+    }
+    [...]
+    B[2][0] = B[3][2] = svg2p(E + 1);
+    [...]
+    if ((abs(*P0 - *Q0)*2 + abs(*P1 - *Q1)/2) <= edge_limit))
+    [...]
+    //TODO: Move this up before
+    the copy
+    [...]
+    { 234,   188,   128,    28,   },
+    }
+    [...]
+    mv_ref_p[3] = vp8_mode_contexts [cnt[3]] [3];
+    return p;
+    [...]
+    mvpartition_tree [2 * (mvnum_partition - 1)] =
+    [...]
+    mvpartition_probs [mvnum_partition - 1] =
+    [...]
+    num_sub_mv_ref
+    };
+    sub_mv_ref;
+    [...]
+    -LEFT4X4, 2, /* LEFT = "0" */
+    -ABOVE4X4, 4, /* ABOVE = "10" */
+    -ZERO4X4, -NEW4X4 /*
+    [...]
+    return A && read_bool(r, p [MVPsign]) ?
+    [...]
+    const Prob *up = mv_update_probs[i];
+  becomes
+    typedef unsigned short uint16;
+    [...]
+    typedef unsigned int uint32;
+    [...]
+    -2, -3    /* "10" = 2nd value, "11" = 3rd value */
+    };
+    [...]
+    B[2][0] = B[3][2] = avg2p(E + 1);
+    [...]
+    if ((abs(*P0 - *Q0)*2 + abs(*P1 - *Q1)/2) <= edge_limit)
+    [...]
+    /*TODO: Move this up before the copy */
+    [...]
+    { 234,   188,   128,    28,   },
+    };
+    [...]
+    mv_ref_p[3] = vp8_mode_contexts [cnt[3]] [3];
+    return mv_ref_p;
+    [...]
+    mvpartition_tree [2 * (mv_num_partitions - 1)] =
+    [...]
+    mvpartition_probs [mv_num_partitions - 1] =
+    [...]
+    num_sub_mv_ref
+    }
+    sub_mv_ref;
+    [...]
+    -LEFT4x4, 2, /* LEFT = "0" */
+    -ABOVE4x4, 4, /* ABOVE = "10" */
+    -ZERO4x4, -NEW4x4 /*
+    [...]
+    return A && read_bool(d, p [MVPsign]) ?
+    [...]
+    const Prob *up = vp8_mv_update_probs[i];

@@ -195,6 +195,8 @@ pub struct Library {
     pub parts: BTreeMap<(String, usize), Part>,
     /// The files that are read.
     pub files: BTreeSet<String>,
+    /// Where the variables are that stay, by their names, each place once and in the order in which they come.
+    globals: BTreeMap<String, Vec<u32>>,
 }
 
 /// Something that a file defines.
@@ -210,6 +212,8 @@ pub enum PartKind {
     Function,
     Variable,
     Record,
+    /// A name for a type.
+    Name,
 }
 
 impl Library {
@@ -268,6 +272,9 @@ impl Library {
             let (name, of) = world.declared(&base, &declared.declarator)?;
             let name = name.context("a declaration without a name")?;
             if own.has("typedef") {
+                if own.defines().is_none() {
+                    part(&name, PartKind::Name);
+                }
                 world.name_record(&of, &name);
                 world.define(&name, Symbol::Type(of));
             } else if let Type::Function(own) = of {
@@ -277,6 +284,10 @@ impl Library {
                 part(&name, PartKind::Variable);
                 let key = format!("{place} {name}");
                 let (at, of) = world.global(&mut self.statics, &key, of, declared.value.as_ref())?;
+                let places = self.globals.entry(name.clone()).or_default();
+                if !places.contains(&at) {
+                    places.push(at);
+                }
                 world.define(&name, Symbol::Global(at, of));
             }
         }
@@ -451,6 +462,13 @@ impl Library {
             .collect();
         let most = needs.values().max().copied().unwrap_or(0).next_multiple_of(16);
         let records: Vec<String> = self.records.values().map(|own| own.join("\n")).collect();
+        let globals = self.globals.iter().flat_map(|(name, places)| {
+            places.iter().enumerate().map(move |(i, at)| {
+                let number = if i == 0 { String::new() } else { format!("_{}", i + 1) };
+                format!("def {name}{number} : UInt32 := {at}")
+            })
+        });
+        let globals: Vec<String> = globals.collect();
         all.push((
             format!("{name}/Statics.lean"),
             format!(
@@ -458,9 +476,11 @@ impl Library {
                  /-- The variables that are there from the beginning, from the first address on: rows of 64 bytes, each as one number whose lowest byte is \
                  the first. -/\ndef statics : ByteArray := rows {} [\n  {}]\n\n\
                  /-- How much memory the functions need for their own variables. -/\ndef most : UInt32 := {most}\n\n\
+                 /-! Where the variables are that stay. One that several places define has a number behind its name from the second one on. -/\n\n{}\n\n\
                  /-! Where the fields of records are, and how large these are. -/\n\n{}\n\nend Codecs.C.{name}\n",
                 bytes.len(),
                 rows.join(",\n  "),
+                globals.join("\n"),
                 records.join("\n")
             ),
         ));

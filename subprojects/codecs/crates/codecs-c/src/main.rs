@@ -3,7 +3,8 @@
 //!
 //! - `gen` reads the program of RFC 6386 (VP8) and writes `subprojects/codecs/lean/Codecs/C/Gen/`.
 //! - `gen --check` compares the modules with what `gen` writes, and what the library and the documents quote of the RFC with its text.
-//! - `coverage --input rfc6386=<directory> --input rfc-errata=<directory>` counts the units of the RFC (spec 004 FR25).
+//! - `coverage --input rfc6386=<directory> --input rfc-errata=<directory>` counts the units of the RFC (spec 004 FR25). `sentences`, `marks`, `sign` and `show`
+//!   are for the marks of what its sections say in words (`units::run`).
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -11,6 +12,7 @@ use std::process::ExitCode;
 use anyhow::{Context as _, Result, bail};
 use codecs_c::coverage::{self, RFC};
 use codecs_c::lean::Library;
+use codecs_c::narrative::Narrative;
 use codecs_c::source::Program;
 use rfc_text::corrections::{self, Correction};
 use rfc_text::documents::{self, Documents};
@@ -52,27 +54,31 @@ fn run(root: &Path, arguments: &[String]) -> Result<bool> {
         corrections::parse(&file, RFC, &published).with_context(|| path.display().to_string())
     };
     let is_check = match &arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["coverage", ..] => {
-            let (inputs, _) = units::inputs(&arguments[1..])?;
-            let list = inputs.iter().find(|(name, _)| name == errata::INPUT);
-            let (_, list) = list.with_context(|| format!("no `--input {}=…`", errata::INPUT))?;
-            // A checkout from before the program was read has no corrections, and has nothing of the text.
-            let corrections = path.is_file().then(|| read(list)).transpose()?;
-            coverage::print(&arguments[1..], corrections.as_deref())?;
+        ["coverage" | "sentences" | "marks" | "sign" | "show", ..] => {
+            units::run("codecs-c", arguments, |inputs, tree| {
+                let list = inputs.iter().find(|(name, _)| name == errata::INPUT);
+                let (_, list) = list.with_context(|| format!("no `--input {}=…`", errata::INPUT))?;
+                // A checkout from before the program was read has no corrections, and has nothing of the text.
+                let corrections = path.is_file().then(|| read(list)).transpose()?;
+                coverage::read(inputs, tree, corrections.as_deref())
+            })?;
             return Ok(true);
         }
         ["gen"] => false,
         ["gen", "--check"] => true,
         _ => bail!(
-            "the commands are `gen [--check]` and `coverage --input {RFC}=… --input {}=…`",
+            "the commands are `gen [--check]`, and with `--input {RFC}=… --input {}=…` `coverage`, `sentences`, `marks`, `sign` and `show`",
             errata::INPUT
         ),
     };
     let corrections = read(&set.directory(errata::INPUT)?)?;
     let text = coverage::text(&set.directory(RFC)?)?;
-    let program = Program::rfc6386(&corrections::text(&text, &corrections)?)?;
+    let corrected = corrections::text(&text, &corrections)?;
+    let program = Program::rfc6386(&corrected)?;
+    let narrative = Narrative::read(&corrected)?.program;
     let own = Program::own();
     let mut modules = Library::read(&program)?.modules("Vp8", program.name)?;
+    modules.extend(Library::read(&narrative)?.modules("Narrative", narrative.name)?);
     modules.extend(Library::read(&own)?.modules("Own", own.name)?);
     let modules = generated::files(modules)?;
     let mut good = true;
@@ -112,7 +118,7 @@ mod tests {
     #[test]
     fn corrections_of_vp8_have_a_page_and_an_entry() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-        assert_eq!(DOCUMENTS.corrections(&root).unwrap().len(), 10);
+        assert_eq!(DOCUMENTS.corrections(&root).unwrap().len(), 11);
         assert_eq!(DOCUMENTS.missing(&root).unwrap(), Vec::<String>::new());
     }
 }

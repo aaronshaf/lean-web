@@ -1,0 +1,2000 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  This document describes the VP8 compressed video data format, together
+1/2 reader
+  It is intended to be used in conjunction with, and as a guide to, the
+1/3 Codecs.Vp8.decode, Codecs.C.Vp8.vp8_dixie_decode_frame
+  If there are any conflicts between this narrative and the reference
+1/4 Codecs.Vp8.decode, Codecs.C.Vp8.vp8_dixie_decode_frame
+  The bitstream is defined by the reference source code and not this
+1/5 reader
+  Like many modern video compression schemes, VP8 is based on decomposition
+1/6 reader
+  In one special case, however, VP8 uses a Walsh-Hadamard transform
+1/7 reader
+  Roughly speaking, such systems reduce datarate by exploiting the temporal
+1/8 reader
+  It is more efficient to specify the location of a visually similar
+1/9 reader
+  The frequency segregation provided by the DCT and WHT facilitates the
+1/10 reader
+  VP8 augments these basic concepts with, among other things, sophisticated
+1/11 reader
+  The result is a significant reduction in datarate at a given quality.
+1/12 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.vp8_dixie_idct_add
+  Unlike some similar schemes (the older MPEG formats, for example), VP8
+1/13 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.vp8_dixie_idct_add
+  Specifically, the specification for the DCT and WHT portions of the
+1/14 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.vp8_dixie_idct_add
+  Rather, the algorithm is specified using fixed-precision integer
+1/15 reader
+  This greatly facilitates the verification of the correctness of a decoder
+1/16 reader
+  It should be remarked that, in a complete video playback system, the
+1/17 reader
+  Many systems apply a final level of filtering (commonly referred to as
+1/18 reader
+  Such postprocessing has no effect on the decoding and reconstruction of
+1/19 reader
+  In practice, the nature and extent of this sort of postprocessing is
+1/20 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 Codecs.Vp8.current
+  VP8 works exclusively with an 8-bit YUV 4:2:0 image format.
+2/2 Codecs.Vp8.current
+  In this format, each 8-bit pixel in the two chroma planes (U and V)
+2/3 reader
+  When we refer to pixels or pixel distances without specifying a plane, we
+2/4 Codecs.Vp8.plane
+  As is usually the case, the pixels are simply a large array of bytes
+2/5 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  This "left to right" then "top to bottom" raster-scan order is reflected
+2/6 Codecs.C.Vp8.decode_frame
+  Provision has been made in the VP8 bitstream header for the support of a
+2/7 reader
+  Occasionally, at very low datarates, a compression system may decide to
+2/8 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.vp8_kf_hdr.scale_w
+  The VP8 data format supports this via optional upscaling of its internal
+2/9 reader
+  This upsampling restores the video frames to their original resolution.
+2/10 reader
+  In other words, the compression/decompression system can be viewed as a
+2/11 reader
+  The compressor might decide to "cheat" and process the signal at a lower
+2/12 reader
+  In that case, the decompressor needs the ability to restore the signal to
+2/13 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_predict_process_row
+  Internally, VP8 decomposes each output frame into an array of
+2/14 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_predict_process_row
+  A macroblock is a square array of pixels whose Y dimensions are 16x16 and
+2/15 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  Macroblock-level data in a compressed frame occurs (and must be
+2/16 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.b_pred
+  Macroblocks are further decomposed into 4x4 subblocks.
+2/17 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.b_pred
+  Every macroblock has 16 Y subblocks, 4 U subblocks, and 4 V subblocks.
+2/18 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.b_pred
+  Any subblock-level data (and processing of such data) again occurs in
+2/19 reader
+  As discussed in further detail below, data can be specified at the levels
+2/20 reader
+  Pixels are always treated, at a minimum, at the level of subblocks, which
+2/21 reader
+  In particular, the 2x2 chroma blocks corresponding to 4x4 Y subblocks are
+2/22 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.b_pred
+  The DCT and WHT always operate at a 4x4 resolution.
+2/23 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.b_pred
+  The DCT is used for the 16Y, 4U, and 4V subblocks.
+2/24 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.decode_mb_tokens
+  The WHT is used (with some but not all prediction modes) to encode a 4x4
+2/25 reader
+  These average intensities are, up to a constant normalization factor,
+2/26 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.decode_mb_tokens
+  This "higher-level" WHT is a substitute for the explicit specification of
+2/27 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Vp8.decode_mb_tokens
+  We consider this 4x4 array as a second-order subblock called Y2, and
+2/28 reader
+  This is dealt with further in Section 13.
+2/29 reader
+  The frame layout used by the reference decoder may be found in the file
+3/1 Codecs.C.Vp8.vp8_parse_frame_header
+  There are only two types of frames in VP8.
+3/2 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.decode_frame
+  Intraframes (also called key frames and, in MPEG terminology, I-frames)
+3/3 Codecs.Vp8.frame
+  Key frames provide random access (or seeking) points in a video stream.
+3/4 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.predict_inter
+  Interframes (also called prediction frames and, in MPEG terminology,
+3/5 Codecs.Vp8.frame
+  Generally speaking, the correct decoding of an interframe depends on the
+3/6 Codecs.Vp8.frame
+  Consequently, the decoding algorithm is not tolerant of dropped frames:
+3/7 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.predict_inter
+  In contrast to MPEG, there is no use of bidirectional prediction.
+3/8 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.predict_inter
+  No frame is predicted using frames temporally subsequent to it; there is
+3/9 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.decode_frame
+  Secondly, VP8 augments these notions with that of alternate prediction
+3/10 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.decode_frame
+  Blocks in an interframe may be predicted using blocks in the immediately
+3/11 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  Every key frame is automatically golden and altref, and any interframe
+3/12 reader
+  Golden frames and altref frames may also be used to partially overcome
+3/13 reader
+  Roughly speaking, the implementation requires (on the compressor side)
+3/14 reader
+  A typical application of this approach is video conferencing, in which
+4/1 Codecs.Vp8.decode
+  The input to a VP8 decoder is a sequence of compressed frames whose order
+4/2 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.decode_frame
+  Issues such as the duration of frames, the corresponding audio, and
+4/3 Codecs.Vp8.decode
+  The decoder is simply presented with a sequence of compressed frames and
+4/4 reader
+  As stated in the Introduction, the exact pixel values in the
+4/5 reader
+  This document specifies the layout of the compressed frames and gives
+4/6 Codecs.Vp8.frame
+  The first frame presented to the decompressor is of course a key frame.
+4/7 Codecs.Vp8.decode
+  This may be followed by any number of interframes; the correct
+4/8 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_segmentation_header, Codecs.C.Vp8.decode_loopfilter_header
+  The next key frame restarts this process: The decompressor resets to its
+4/9 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  At the highest level, every compressed frame has three or more pieces.
+4/10 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.decode_frame
+  It begins with an uncompressed data chunk comprising 10 bytes in the case
+4/11 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  This is followed by two or more blocks of compressed data (called
+4/12 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  These compressed data partitions begin and end on byte boundaries.
+4/13 head
+  The first compressed partition has two subsections:
+4/14 head
+  1.
+4/15 Codecs.C.Vp8.decode_frame
+  Header information that applies to the frame as a whole.
+4/16 head
+  2.
+4/17 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  Per-macroblock information specifying how each macroblock is predicted
+4/18 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  As stated above, the macroblock-level information occurs in raster- scan
+4/19 Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  The rest of the partitions contain, for each block, the DCT/WHT
+4/20 reader
+  It typically accounts for roughly 70% of the overall datarate.
+4/21 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  VP8 supports packing the compressed DCT/WHT coefficients' data from
+4/22 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  If there is more than one partition for these coefficients, the sizes of
+4/23 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  Each of the sizes is a 3-byte data item written in little endian format.
+4/24 reader
+  These sizes provide the decoder direct access to all DCT/WHT coefficient
+4/25 reader
+  The separate partitioning of the prediction data and coefficient data
+4/26 reader
+  The length field in the frame tag, which allows decoding of the second
+4/27 Codecs.C.Vp8.init_bool_decoder, Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_and_init_token_partitions
+  All partitions are decoded using separate instances of the boolean
+4/28 reader
+  Although some of the data represented within the partitions is
+4/29 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.decode_frame
+  Only in the 3- or 10-byte uncompressed chunk described above is there
+4/30 Codecs.C.Vp8.bool_get
+  A related matter is that seeking within a partition is not supported.
+4/31 Codecs.C.Vp8.bool_get
+  The data must be decompressed and processed (or at least stored) in the
+4/32 reader
+  While this document specifies the ordering of the partition data
+4/33 reader
+  For example, the frame header contains updates to many probability tables
+4/34 reader
+  The per-macroblock data is often described before the layouts of the
+5/1 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.vp8_dixie_find_free_ref_frame, Codecs.C.Vp8.decode_frame
+  A VP8 decoder needs to maintain four YUV frame buffers whose resolutions
+5/2 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.vp8_dixie_find_free_ref_frame, Codecs.C.Vp8.decode_frame
+  These buffers hold the current frame being reconstructed, the immediately
+5/3 reader
+  Most implementations will wish to "pad" these buffers with "invisible"
+5/4 reader
+  This simplifies interframe prediction by allowing all (or most)
+5/5 Codecs.C.Vp8.build_mc_border, Codecs.C.Vp8.predict_inter_emulated_edge
+  Regardless of the amount of padding chosen, the invisible rows above (or
+5/6 reader
+  The use of these prediction buffers (and suggested sizes for the halo)
+5/7 Codecs.C.Vp8.vp8_parse_frame_header
+  As will be seen in the description of the frame header, the image
+5/8 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.vp8_dixie_modemv_init, Codecs.C.Vp8.vp8_dixie_tokens_init
+  These buffers (and any other data structures whose size depends on the
+5/9 head
+  Leaving most of the details for later elaboration, the following is an
+5/10 Codecs.C.Vp8.decode_frame
+  First, the frame header (the beginning of the first data partition) is
+5/11 Codecs.C.Vp8.decode_frame
+  Altering or augmenting the maintained state of the decoder, this provides
+5/12 Codecs.C.Vp8.decode_frame
+  The macroblock data occurs (and must be processed) in raster-scan order.
+5/13 Codecs.C.Vp8.decode_frame
+  This data comes in two or more parts.
+5/14 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  The first (prediction or mode) part comes in the remainder of the first
+5/15 Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  The other parts comprise the data partition(s) for the DCT/WHT
+5/16 Codecs.C.Vp8.decode_frame
+  For each macroblock, the prediction data must be processed before the
+5/17 Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_mvs
+  Each macroblock is predicted using one (and only one) of four possible
+5/18 Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_mvs
+  All macroblocks in a key frame, and all intra-coded macroblocks in an
+5/19 Codecs.C.Vp8.decode_mvs
+  Macroblocks in an interframe may also be predicted using the previous
+5/20 Codecs.C.Vp8.decode_mvs
+  Such macroblocks are said to be inter-coded.
+5/21 reader
+  The purpose of prediction is to use already-constructed image data to
+5/22 Codecs.C.Vp8.vp8_dixie_predict_process_row
+  The effect of any of the prediction modes is then to write a
+5/23 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.vp8_dixie_idct_add
+  Regardless of the prediction method, the residue DCT signal is decoded,
+5/24 Codecs.C.Vp8.decode_mb_tokens
+  The residue signal consists of 24 (sixteen Y, four U, and four V) 4x4
+5/25 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.vp8_dixie_walsh
+  For most prediction modes, the 0th coefficients of the sixteen Y
+5/26 reader
+  Intra-prediction exploits the spatial coherence of frames.
+5/27 Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_intra_chroma
+  The 16x16 luma (Y) and 8x8 chroma (UV) components are predicted
+5/28 head
+  The four methods are:
+5/29 head
+  1.
+5/30 Codecs.C.Vp8.predict_v_nxn
+  Copying the row from above throughout the prediction buffer.
+5/31 head
+  2.
+5/32 Codecs.C.Vp8.predict_h_nxn
+  Copying the column from the left throughout the prediction buffer.
+5/33 head
+  3.
+5/34 Codecs.C.Vp8.predict_dc_nxn
+  Copying the average value of the row and column throughout the prediction
+5/35 head
+  4.
+5/36 Codecs.C.Vp8.predict_tm_nxn
+  Extrapolation from the row and column using the (fixed) second difference
+5/37 Codecs.C.Vp8.b_pred
+  Additionally, the sixteen Y subblocks may be predicted independently of
+5/38 Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.fixup_dc_coeffs
+  There are two types of predictions, one intra and one prediction (among
+5/39 Codecs.C.Vp8.predict_intra_chroma
+  This "independent Y subblock" mode has no effect on the 8x8 chroma
+5/40 reader
+  Inter-prediction exploits the temporal coherence between nearby frames.
+5/41 Codecs.C.Vp8.predict_inter
+  Except for the choice of the prediction frame itself, there is no
+5/42 reader
+  Inter-prediction is conceptually very simple.
+5/43 Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.decode_split_mv
+  While, for reasons of efficiency, there are several methods of encoding
+5/44 Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.decode_split_mv
+  These two-dimensional displacements are called motion vectors.
+5/45 Codecs.C.Vp8.read_mv_component, Codecs.C.Vp8.filter_block
+  The motion vectors used by VP8 have quarter-pixel precision.
+5/46 Codecs.C.Vp8.filter_block
+  Prediction of a subblock using a motion vector that happens to have
+5/47 reader
+  Fractional displacements are conceptually and implementationally more
+5/48 reader
+  They require the inference (or synthesis) of sample values that, strictly
+5/49 reader
+  This is one of the most basic problems in signal processing, and readers
+5/50 Codecs.C.Vp8.sixtap_horiz, Codecs.C.Vp8.sixtap_vert
+  Leaving the details for the implementation discussion below, the pixel
+5/51 Codecs.C.Vp8.recon_1_block
+  The resulting 4x4 block of synthetic pixels is then copied into position
+5/52 Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.calculate_chroma_splitmv
+  Each of the eight chroma subblocks is handled similarly.
+5/53 Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.calculate_chroma_splitmv
+  Their motion vectors are never specified explicitly; instead, the motion
+5/54 Codecs.C.Vp8.predict_inter, Codecs.C.Vp8.calculate_chroma_splitmv
+  Since chroma pixels have twice the diameter (and four times the area) of
+5/55 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  After all the macroblocks have been generated (predicted and corrected
+5/56 reader
+  The purpose of the loop filter is to reduce blocking artifacts at the
+5/57 Codecs.C.Vp8.decode_frame
+  The term "loop filter" is used because this filter is part of the "coding
+5/58 reader
+  This is distinguished from the postprocessing filters discussed earlier,
+5/59 Codecs.C.Vp8.decode_frame
+  Next, if signaled in the data, the current frame may replace the golden
+5/60 Codecs.C.Vp8.build_mc_border, Codecs.C.Vp8.predict_inter_emulated_edge
+  The halos of the frame buffers are next filled as specified above.
+5/61 Codecs.C.Vp8.decode_frame
+  Finally, at least as far as decoding is concerned, the (references to)
+5/62 reader
+  Various processes may be required (or desired) before viewing the
+5/63 Codecs.Vp8.current, Codecs.C.Vp8.vp8_dixie_predict_init
+  As discussed in the frame dimension information below, truncation and/or
+5/64 reader
+  Some playback systems may require a different frame format (RGB, YUY2,
+5/65 reader
+  Finally, as mentioned in the Introduction, further postprocessing or
+5/66 reader
+  Since the primary purpose of this document is a decoding specification,
+5/67 reader
+  While the basic ideas of prediction and correction used by VP8 are
+5/68 reader
+  The management of probabilities is particularly elaborate.
+5/69 reader
+  Not only do the various modes of intra-prediction and motion vector
+5/70 reader
+  The "top-level" of decoding and frame reconstruction is implemented in
+5/71 reader
+  This concludes our summary of decoding and reconstruction; we continue by
+5/72 reader
+  A reasonable "divide and conquer" approach to implementation of a decoder
+5/73 reader
+  After that works reliably, interframe handling can be added more easily
+5/74 reader
+  In accordance with this, we first discuss components needed to decode key
+6/1 reader
+  As the intent of this document, together with the reference decoder
+6/2 reader
+  Due to its near-universality, terseness, ability to easily describe
+6/3 reader
+  The standard (and best) reference for C is [Kernighan].
+6/4 reader
+  Many code fragments will be presented in this document.
+6/5 reader
+  Some will be nearly identical to corresponding sections of the reference
+6/6 reader
+  Roughly speaking, there are three reasons for such differences:
+6/7 head
+  1.
+6/8 reader
+  For reasons of efficiency, the reference decoder version may be less
+6/9 head
+  2.
+6/10 reader
+  The reference decoder often uses large data structures to maintain
+6/11 head
+  3.
+6/12 reader
+  The authors of this document felt that a different expression of the same
+6/13 Codecs.C.NarrativeTest.what_is_shown_twice_is_the_same
+  Regardless of the chosen presentation, the calculation effected by any of
+6/14 reader
+  All VP8 decoding algorithms use integer math.
+6/15 head
+  To facilitate specification of arithmetic precision, we define the
+6/16 reader
+  We occasionally need to discuss mathematical functions involving
+6/17 reader
+  The DCT is first described via the cosine function cos; the ratio of the
+6/18 reader
+  Finally, we sometimes need to divide signed integers by powers of two;
+6/19 reader
+  The behavior of such shifts (i.e., the propagation of the sign bit) is,
+6/20 reader
+  Because of the utility of this frequently needed operation, it is at
+6/21 reader
+  In the interest of strict portability, we attempt to call attention to
+7/1 Codecs.C.Vp8.bool_get
+  As discussed in the overview above, essentially the entire VP8 data
+7/2 reader
+  An understanding of the bool_decoder is critical to the implementation of
+7/3 reader
+  It is easier to comprehend the bool_decoder in conjunction with the
+7/4 Codecs.C.Narrative.write_bool, Codecs.C.Narrative.read_bool
+  The bool_encoder encodes (and the bool_decoder decodes) one bool
+7/5 reader
+  Its purpose is to losslessly compress a sequence of bools for which the
+7/6 reader
+  As the reader is probably aware, if a bool is much more likely to be zero
+7/7 reader
+  The bool_encoder exploits this.
+7/8 reader
+  In the 1940s, [Shannon] proved that there is a lower bound for the
+7/9 reader
+  If we encode a sequence of bools whose probability of being zero is p
+7/10 reader
+  plog(p) + (1-p)log(1-p);
+7/11 reader
+  taking the logarithms to the base 1/2 expresses the datarate in bits/
+7/12 reader
+  We give two simple examples.
+7/13 reader
+  At one extreme, if p = 1/2, then log(p) = log(1-p) = 1, and the lowest
+7/14 reader
+  At another extreme, if p is very small, say p = 1/1024, then log(p)=10,
+7/15 reader
+  Because most of the bools in the VP8 datastream have zero- probabilities
+7/16 reader
+  The boolean coder used by VP8 is a variant of an arithmetic coder.
+7/17 reader
+  An excellent discussion of arithmetic coding (and other lossless
+7.1/1 reader
+  The basic idea used by the boolean coder is to consider the entire data
+7.1/2 reader
+  The bits (or bytes) in x are of course written from high to low order,
+7.1/3 reader
+  Before the first bool is coded, all values of x are possible.
+7.1/4 reader
+  The coding of each bool restricts the possible values of x in proportion
+7.1/5 reader
+  If p1 is the probability of the first bool being zero and a zero is
+7.1/6 reader
+  If a one is coded, the range becomes p1 <= x < 1.
+7.1/7 reader
+  The coding continues by repeating the same idea.
+7.1/8 reader
+  At every stage, there is an interval a <= x < b of possible values of x.
+7.1/9 reader
+  If a one is coded, the possible values of x are restricted to a +
+7.1/10 reader
+  Assuming that only finitely many values are to be coded, after the
+7.1/11 reader
+  VP8 simply writes the left endpoint of the final interval.
+7.1/12 reader
+  Consequently, the output it would make if encoding were to stop at any
+7.1/13 reader
+  Decoding parallels encoding.
+7.1/14 reader
+  The decoder is presented with the number x, which has only the initial
+7.1/15 reader
+  To decode the first bool, the decoder is given the first probability p1.
+7.1/16 reader
+  If x < p1, a zero is decoded; if x >= p1, a one is decoded.
+7.1/17 reader
+  In either case, the new restriction on x -- that is, the interval of
+7.1/18 reader
+  Decoding continues in exactly the same way: If a <= x < b is the current
+7.1/19 reader
+  The process outlined above uses real numbers of infinite precision to
+7.1/20 reader
+  It is true that, if one could actualize this process and coded a large
+7.1/21 reader
+  Unfortunately, computers operate at finite precision, and an
+7.1/22 reader
+  Such approximation increases the datarate but, at quite moderate
+7.1/23 reader
+  The only conceptual limitations are, first, that coder probabilities must
+7.1/24 reader
+  As a practical matter, many of the implementation details stem from the
+7.2/1 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  VP8's boolean coder works with 8-bit probabilities p. The range of such p
+7.2/2 reader
+  Also, the coder is designed so that decoding of a bool requires no more
+7.2/3 reader
+  The details are most easily understood if we first describe the algorithm
+7.2/4 Codecs.C.Narrative.add_one_to_output
+  Aside from the ability to maintain a position in this bitstream and
+7.2/5 Codecs.C.Narrative.write_bool
+  Together with the bit position, the encoder must maintain two unsigned
+7.2/6 reader
+  Writing w for the n bits already written and S = pow(2, - n - 8) for the
+7.2/7 reader
+  w + ( S * bottom ) <= v < w + ( S * ( bottom + range ) )
+7.2/8 reader
+  Thus, appending bottom to the already-written bits w gives the left
+7.2/9 Codecs.C.Narrative.write_bool
+  So that our probabilistic encodings are reasonably accurate, we do not
+7.2/10 Codecs.C.Narrative.write_bool
+  The process for encoding a boolean value val whose probability of being
+7.2/11 Codecs.C.Narrative.write_bool
+  Using an unsigned 16-bit multiply followed by an unsigned right shift, we
+7.2/12 Codecs.C.Narrative.write_bool
+  split = 1 + (((range - 1) * probability)]] >> 8)
+7.2/13 reader
+  split is approximately ( prob / 256 ) * range and lies within the bounds
+7.2/14 reader
+  These bounds ensure the correctness of the decoding procedure described
+7.2/15 Codecs.C.Narrative.write_bool
+  If the incoming boolean val to be encoded is false, we leave the left
+7.2/16 Codecs.C.Narrative.write_bool
+  If the incoming val is true, we move up the left endpoint to bottom +
+7.2/17 reader
+  Regardless of the value encoded, range has been reduced and now has the
+7.2/18 Codecs.C.Narrative.write_bool
+  If range < 128, the encoder doubles it and shifts the high-order bit out
+7.2/19 reader
+  Once this is completed, the encoder is ready to accept another bool,
+7.2/20 Codecs.C.Narrative.flush_bool_encoder
+  After encoding the last bool, the partition may be completed by appending
+7.2/21 reader
+  The decoder mimics the state of the encoder.
+7.2/22 Codecs.C.Narrative.init_bool_decoder, Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  It maintains, together with an input bit position, two unsigned 8-bit
+7.2/23 reader
+  Decoding one bool at a time, the decoder (in effect) tracks the same left
+7.2/24 reader
+  Appending the unread portion of the bitstream to the 8-bit value gives
+7.2/25 Codecs.C.Narrative.init_bool_decoder, Codecs.C.Vp8.init_bool_decoder
+  The decoder is initialized by setting range = 255 and reading the first
+7.2/26 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  The decoder maintains range and calculates split in exactly the same way
+7.2/27 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  To decode a bool, it compares value to split; if value < split, the bool
+7.2/28 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  If value >= split, the bool is one, range is replaced with range - split,
+7.2/29 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  Again, range is doubled one bit at a time until it is at least 128.
+7.2/30 Codecs.C.Narrative.read_bool, Codecs.C.Vp8.bool_get
+  The value is doubled in parallel, shifting a new input bit into the
+7.2/31 reader
+  Writing Value for value together with the unread input bits and Range for
+7.2/32 reader
+  In particular, the bits shifted out of value as it is doubled are always
+7.3/1 Codecs.C.Narrative.init_bool_encoder, Codecs.C.Narrative.write_bool, Codecs.C.Narrative.flush_bool_encoder, Codecs.C.Narrative.init_bool_decoder, Codecs.C.Narrative.read_bool
+  The C code below gives complete implementations of the encoder and
+7.3/2 reader
+  While they are logically identical to the "bit-at-a-time" versions, they
+7.3/3 reader
+  This allows I/O to be done (more practically) a byte at a time and
+7.3/4 reader
+  Another (logically equivalent) implementation may be found in the
+8/1 reader
+  At the lowest level, VP8's compressed data is simply a sequence of
+8/2 reader
+  Most of this data is composed of (slightly) larger semantic units
+8/3 reader
+  We sometimes use these descriptions in C expressions within data format
+8/4 reader
+  In this context, they refer to the return value of a call to an
+8/5 Codecs.C.Narrative.read_bool, Codecs.C.Narrative.read_literal, Codecs.C.Narrative.read_signed_literal, Codecs.C.Narrative.treed_read, Codecs.C.Narrative.update_mvcontexts, Codecs.C.Vp8.bool_get_bit, Codecs.C.Vp8.bool_get_uint, Codecs.C.Vp8.bool_get_int
+  +--------------+-------+--------------------------------------------+ |
+8/6 reader
+  The last type requires elaboration.
+8/7 reader
+  We often wish to encode something whose value is restricted to a small
+8/8 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  This is done by representing the alphabet as the leaves of a small binary
+8/9 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  The (non-leaf) nodes of the tree have associated probabilities p and
+8/10 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  We think of a zero as choosing the left branch below the node and a one
+8/11 reader
+  Thus, every value (leaf) whose tree depth is x is decoded after exactly x
+8/12 reader
+  A tree representing an encoding of an alphabet of n possible values
+8/13 reader
+  There are many ways that a given alphabet can be so represented.
+8/14 reader
+  The choice of tree has little impact on datarate but does affect decoder
+8/15 reader
+  The trees used by VP8 are chosen to (on average) minimize the number of
+8/16 reader
+  This amounts to shaping the tree so that values that are more probable
+8/17 reader
+  Readers familiar with Huffman coding will notice that, given an alphabet
+8/18 reader
+  Such readers will also realize that the coding method described here
+8/19 reader
+  Huffman coding is, in fact, nothing more than a special case of this
+8.1/1 reader
+  We give a suggested implementation of a tree data structure followed by a
+8.1/2 reader
+  It is most convenient to represent the values using small positive
+8.1/3 reader
+  The largest alphabet (used to code DCT coefficients, described in Section
+8.1/4 reader
+  The tree for this alphabet adds 11 interior nodes and so has a total of
+8.1/5 reader
+  Thus, an 8-bit number easily accommodates both a tree position and a
+8.1/6 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  A tree may then be compactly represented as an array of (pairs of) 8-bit
+8.1/7 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  Each (even) array index corresponds to an interior node of the tree; the
+8.1/8 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  The array entries come in pairs corresponding to the left (0) and right
+8.1/9 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  We use the convention that a positive (even) branch entry is the index of
+8.1/10 Codecs.C.Narrative.treed_read, Codecs.C.Vp8.bool_read_tree
+  The node probabilities associated to a tree-coded value are stored in an
+8.1/11 reader
+  The length of the probability array is one less than the size of the
+8.1/12 head
+  Here is C code implementing the foregoing.
+8.1/13 reader
+  The advantages of our data structure should be noted.
+8.1/14 reader
+  Aside from the smallness of the structure itself, the tree-directed
+8.1/15 reader
+  Tree-based decoding is implemented in the reference decoder file
+8.2/1 reader
+  As a multi-part example, without getting too far into the semantics of
+8.2/2 Codecs.C.Vp8.y_mode_tree, Codecs.C.Vp8.kf_y_mode_tree, Codecs.C.Narrative.read_ymode
+  It so happens that, because of a difference in statistics, the Y (or
+8.2/3 reader
+  This is the only instance in VP8 of the same dataset being coded by
+8.2/4 Codecs.C.Vp8.uv_mode_tree, Codecs.C.Narrative.uv_mode_tree
+  The UV (or chroma) modes are a proper subset of the Y modes and, as such,
+8.2/5 Codecs.Vp8.decode
+  Since it greatly facilitates re-use of reference code, and since there is
+9/1 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.decode_frame
+  The uncompressed data chunk at the start of each frame and at the first
+9/2 head
+  We list the fields in the order of occurrence.
+9/3 reader
+  Most of the header decoding occurs in the reference decoder file dixie.c
+9.1/1 Codecs.C.Vp8.vp8_parse_frame_header
+  The uncompressed data chunk comprises a common (for key frames and
+9.1/2 head
+  1.
+9.1/3 Codecs.C.Vp8.vp8_parse_frame_header
+  A 1-bit frame type (0 for key frames, 1 for interframes).
+9.1/4 head
+  2.
+9.1/5 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.decode_frame
+  A 3-bit version number (0 - 3 are defined as four different profiles with
+9.1/6 head
+  3.
+9.1/7 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.Vp8.frame
+  A 1-bit show_frame flag (0 when current frame is not for display, 1 when
+9.1/8 head
+  4.
+9.1/9 Codecs.C.Vp8.vp8_parse_frame_header
+  A 19-bit field containing the size of the first data partition in bytes.
+9.1/10 head
+  The version number setting enables or disables certain features in the
+9.1/11 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.predict_inter; issue rfc6386-slips-of-the-narrative
+  +---------+-------------------------+-------------+ | Version |
+9.1/12 reader
+  The reference software also adjusts the loop filter based on version
+9.1/13 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  Version number 1 implies a "simple" loop filter, and version numbers 2
+9.1/14 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  However, the "simple" filter setting in this context has no effect
+9.1/15 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  Neither affect the decoding process.
+9.1/16 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  In decoding, the only loop filter settings that matter are those in the
+9.1/17 Codecs.C.Vp8.vp8_parse_frame_header
+  For key frames, the frame tag is followed by a further 7 bytes of
+9.1/18 Codecs.C.Vp8.vp8_parse_frame_header
+  Start code byte 0 0x9d Start code byte 1 0x01 Start code byte 2 0x2a 16
+9.1/19 head
+  The following source code segment illustrates validation of the start
+9.1/20 reader
+  Where pbi->source points to the beginning of the frame.
+9.1/21 head
+  The following code reads the image dimension from the bitstream:
+9.1/22 Codecs.C.Narrative.size_of_frame
+  Where the swap2 macro takes care of the endian on a different platform:
+9.1/23 Codecs.C.Vp8.decode_frame
+  While each frame is encoded as a raster scan of 16x16 macroblocks, the
+9.1/24 Codecs.Vp8.current, Codecs.C.Vp8.vp8_dixie_predict_init; issue rfc6386-slips-of-the-narrative
+  In this case, write ew = 16 - (width & 15) and eh = 16 - (height & 15)
+9.1/25 Codecs.Vp8.current, Codecs.C.Vp8.vp8_dixie_predict_init
+  Although they are encoded, the last ew columns and eh rows are not
+9.1/26 Codecs.Vp8.current, Codecs.C.Vp8.vp8_dixie_predict_init
+  However, these "excess pixels" should be maintained in the internal
+9.1/27 head
+  The scaling specifications for each dimension are encoded as follows.
+9.1/28 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Vp8.vp8_kf_hdr.scale_w; choice
+  +-------+--------------------------------------+ | Value | Scaling |
+9.1/29 Codecs.Vp8.current, Codecs.C.Vp8.vp8_dixie_predict_init
+  Upscaling does not affect the reconstruction buffer, which should be
+9.1/30 choice
+  Any reasonable method of upsampling (including any that may be supported
+9.1/31 reader
+  Since scaling has no effect on decoding, we do not discuss it any
+9.1/32 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.vp8_dixie_modemv_init, Codecs.C.Vp8.vp8_dixie_tokens_init
+  As discussed in Section 5, allocation (or re-allocation) of data
+9.2/1 Codecs.C.Vp8.decode_frame
+  +-------+------------------------------------------+ | Field | Value |
+9.2/2 head
+  The color space type bit is encoded as follows:
+9.2/3 Codecs.Vp8.current, Codecs.C.Vp8.decode_frame; choice
+  o 0 - YUV color space similar to the YCrCb color space defined in
+9.2/4 Codecs.Vp8.current, Codecs.C.Vp8.decode_frame; choice
+  o 1 - Reserved for future use The pixel value clamping type bit is
+9.2/5 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_idct_add
+  o 0 - Decoders are required to clamp the reconstructed pixel values to
+9.2/6 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_idct_add
+  o 1 - Reconstructed pixel values are guaranteed to be between 0 and 255;
+9.2/7 Codecs.C.Vp8.decode_frame
+  Information in this subsection does not appear in interframes.
+9.3/1 reader
+  This subsection contains probability and value information for
+9.3/2 reader
+  The data in this subsection is used in the decoding of the ensuing
+9.3/3 Codecs.C.Vp8.vp8_dixie_modemv_process_row, Codecs.C.Vp8.read_segment_id
+  When segment adaptive adjustments are enabled, each macroblock will be
+9.3/4 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  Macroblocks with the same segment ID belong to the same segment and have
+9.3/5 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  The adjustments can be quantizer level or loop filter strength.
+9.3/6 head
+  The context for decoding this feature at the macroblock level is provided
+9.3/7 head
+  1.
+9.3/8 Codecs.C.Vp8.decode_segmentation_header
+  A segmentation_enabled flag that enables the feature for this frame if
+9.3/9 Codecs.C.Vp8.decode_segmentation_header
+  The following fields occur if the feature is enabled.
+9.3/10 head
+  2.
+9.3/11 Codecs.C.Vp8.decode_segmentation_header
+  L(1) indicates if the segment map is updated for the current frame
+9.3/12 head
+  3.
+9.3/13 Codecs.C.Vp8.decode_segmentation_header
+  L(1) indicates if the segment feature data items are updated for the
+9.3/14 head
+  4.
+9.3/15 Codecs.C.Vp8.decode_segmentation_header
+  If Item 3 above (update_segment_feature_data) is 1, the following fields
+9.3/16 Codecs.C.Vp8.decode_segmentation_header, Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters; issue rfc6386-slips-of-the-narrative
+  a. L(1), the mode of segment feature data (segment_feature_mode), can be
+9.3/17 Codecs.C.Vp8.decode_segmentation_header
+  b. Segment feature data items are decoded segment by segment for each
+9.3/18 Codecs.C.Vp8.decode_segmentation_header
+  For every data item, a one-bit flag indicates whether the item is 0, or a
+9.3/19 Codecs.C.Vp8.decode_segmentation_header
+  If the value is non-zero, then the value is decoded as a magnitude L(n),
+9.3/20 Codecs.C.Vp8.decode_segmentation_header
+  The length n can be looked up from a pre-defined length table for all
+9.3/21 head
+  5.
+9.3/22 Codecs.C.Vp8.decode_segmentation_header
+  If the L(1) flag as noted in Item 2 above is set to 1, the probabilities
+9.3/23 Codecs.C.Vp8.decode_segmentation_header
+  Each probability is decoded with a one-bit flag indicating whether the
+9.3/24 reader
+  The layout and semantics supporting this feature at the macroblock level
+9.4/1 Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  VP8 supports two types of loop filters having different computational
+9.4/2 Codecs.C.Vp8.decode_loopfilter_header
+  The following bits occur in the header to support the selection of the
+9.4/3 Codecs.C.Vp8.decode_loopfilter_header
+  +-------+-------------------+ | Index | Description |
+9.4/4 reader
+  The meaning of these numbers will be further explained in Section 15.
+9.4/5 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  VP8 has a feature in the bitstream that enables adjustment of the loop
+9.4/6 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  The per-macroblock adjustment is done through delta values against the
+9.4/7 reader
+  This subsection contains flag and value information for implementing
+9.4/8 reader
+  The data in this section is used in the decoding of the ensuing
+9.4/9 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  L(1) is a one-bit flag indicating if the macroblock loop filter
+9.4/10 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  0 means that such a feature is not supported in the current frame, and 1
+9.4/11 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  Whether the adjustment is based on a reference frame or encoding mode,
+9.4/12 Codecs.C.Vp8.decode_loopfilter_header
+  The delta values are updated for the current frame if an L(1) bit,
+9.4/13 Codecs.C.Vp8.decode_loopfilter_header
+  There are two groups of delta values: One group of delta values is for
+9.4/14 Codecs.C.Vp8.decode_loopfilter_header
+  The number of delta values in the two groups is MAX_REF_LF_DELTAS and
+9.4/15 Codecs.C.Vp8.decode_loopfilter_header
+  For every value within the two groups, there is a one-bit L(1) to
+9.4/16 Codecs.C.Vp8.decode_loopfilter_header
+  When one is updated (1), it is transmitted as a six-bit- magnitude L(6)
+9.5/1 Codecs.C.Vp8.decode_and_init_token_partitions
+  VP8 allows DCT coefficients to be packed into multiple partitions,
+9.5/2 Codecs.C.Vp8.decode_and_init_token_partitions
+  A two-bit L(2) is used to indicate the number of coefficient data
+9.5/3 head
+  The two bits are defined in the following table:
+9.5/4 Codecs.C.Vp8.decode_and_init_token_partitions
+  +-------+-------+----------------------+ | Bit 1 | Bit 0 | Number of
+9.5/5 Codecs.C.Vp8.decode_and_init_token_partitions
+  Offsets are embedded in the bitstream to provide the decoder direct
+9.5/6 Codecs.C.Vp8.decode_and_init_token_partitions
+  If the number of data partitions is greater than 1, the size of each
+9.5/7 Codecs.C.Vp8.decode_and_init_token_partitions
+  The size of the last partition is the remainder of the data not used by
+9.5/8 Codecs.C.Vp8.decode_and_init_token_partitions
+  The partitioned data are consecutive in the bitstream, so the size can
+9.5/9 head
+  The following pseudocode illustrates how the size/offset is defined by
+9.5/10 Codecs.C.Vp8.decode_and_init_token_partitions
+  Offset/size = (uint32)(byte0) + ((uint32)(byte1)<<8)
+9.5/11 Codecs.C.Vp8.decode_and_init_token_partitions
+  + ((uint32)(byte2)<<16);
+9.6/1 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.decode_mb_tokens
+  All residue signals are specified via a quantized 4x4 DCT applied to the
+9.6/2 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.decode_mb_tokens
+  As detailed in Section 14, before inverting the transform, each decoded
+9.6/3 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.decode_mb_tokens
+  The six values are specified using 7-bit indices into six corresponding
+9.6/4 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Narrative.quant_indices
+  The first 7-bit index gives the dequantization table index for Y-plane AC
+9.6/5 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Narrative.quant_indices
+  It is always coded and acts as a baseline for the other 5 quantization
+9.6/6 head
+  Pseudocode for reading the indices follows:
+9.6/7 head
+  Where delta() is the process to read 5 bits from the bitstream to
+9.6/8 Codecs.C.Narrative.delta_of, Codecs.C.Vp8.decode_quantizer_header
+  +-------+--------------------------------------------------+ | Index |
+9.7/1 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  For key frames, both the golden frame and the altref frame are refreshed/
+9.7/2 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  For non-key frames, VP8 uses two bits to indicate whether the two frame
+9.7/3 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  +-------+----------------------------------------------------------+ |
+9.7/4 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  When the flag for the golden frame is 0, VP8 uses 2 more bits in the
+9.7/5 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  +-------+------------------------------------------+ | Index |
+9.7/6 head
+  Where:
+9.7/7 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 0 means no buffer is copied to the golden frame
+9.7/8 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 1 means last_frame is copied to the golden frame
+9.7/9 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 2 means alt_ref_frame is copied to the golden frame
+9.7/10 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  Similarly, when the flag for altref is 0, VP8 uses 2 bits in the
+9.7/11 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  +-------+------------------------------------------+ | Index |
+9.7/12 head
+  Where:
+9.7/13 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 0 means no buffer is copied to the altref frame
+9.7/14 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 1 means last_frame is copied to the altref frame
+9.7/15 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o 2 means golden_frame is copied to the altref frame
+9.7/16 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  Two bits are transmitted for ref_frame_sign_bias for golden_frame and
+9.7/17 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  +-------+---------------------------------+ | Index | Description |
+9.7/18 Codecs.C.Vp8.mv_bias
+  These values are used to control the sign of the motion vectors when a
+9.8/1 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  VP8 uses one bit, L(1), to indicate if the last frame reference buffer is
+9.8/2 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  On a key frame, this bit is overridden, and the last frame buffer is
+9.9/1 Codecs.C.Vp8.decode_entropy_header
+  This field contains updates to the probability tables used to decode DCT
+9.9/2 Codecs.C.Vp8.decode_entropy_header; issue rfc6386-slips-of-the-narrative
+  For each of the probabilities in the tables, there is an L(1) flag
+9.9/3 Codecs.C.Vp8.decode_frame
+  These tables are maintained across interframes but are of course replaced
+9.9/4 reader
+  The layout and semantics of this field will be taken up in Section 13.
+9.10/1 Codecs.C.Vp8.decode_entropy_header
+  +-------+-----------------------------------------------------------+ |
+9.11/1 Codecs.C.Vp8.decode_entropy_header
+  +-------+-----------------------------------------------------------+ |
+9.11/2 reader
+  Decoding of this portion of the frame header is handled in the reference
+9.11/3 reader
+  This completes the layout of the frame header.
+9.11/4 Codecs.C.Vp8.decode_frame
+  The remainder of the first data partition consists of macroblock-level
+9.11/5 Codecs.C.Vp8.decode_frame
+  After the frame header is processed, all probabilities needed to decode
+10/1 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  Every macroblock may optionally override some of the default behaviors of
+10/2 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  Specifically, VP8 uses segment-based adjustments to support changing
+10/3 Codecs.C.Vp8.vp8_dixie_modemv_process_row, Codecs.C.Vp8.read_segment_id
+  When the segment-based adjustment feature is enabled for a frame, each
+10/4 Codecs.C.Vp8.vp8_dixie_modemv_process_row, Codecs.C.Vp8.read_segment_id
+  This effectively segments all the macroblocks in the current frame into a
+10/5 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  Macroblocks within the same segment behave exactly the same for quantizer
+10/6 Codecs.C.Vp8.decode_segmentation_header, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  If both the segmentation_enabled and update_mb_segmentation_map flags in
+10/7 Codecs.C.Vp8.read_segment_id, Codecs.C.Narrative.mb_segment_tree
+  It is decoded using this simple tree ...
+10/8 Codecs.C.Vp8.read_segment_id, Codecs.C.Narrative.mb_segment_tree
+  ... combined with a 3-entry probability table, mb_segment_tree_probs[3].
+10/9 Codecs.C.Vp8.vp8_dixie_tokens_process_row, Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  The macroblock's segment_id is used later in the decoding process to look
+10/10 reader
+  The decoding of segment_id, together with the parsing of intra-prediction
+11/1 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  After specifying the features described above, the macroblock prediction
+11.1/1 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  The single bool flag is decoded using prob_skip_false if and only if
+11.1/2 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  If mb_no_skip_coeff is set to 0, then this value defaults to 0.
+11.2/1 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_y_mode_tree, Codecs.C.Narrative.kf_ymode_tree
+  First comes the luma specification of type intra_mbmode, coded using the
+11.2/2 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_y_mode_probs, Codecs.C.Narrative.read_kf_ymode
+  For key frames, the Y mode is decoded using a fixed probability array as
+11.2/3 reader
+  d is of course the bool_decoder being used to read the first data
+11.2/4 Codecs.C.Vp8.decode_kf_mb_mode
+  If the Ymode is B_PRED, it is followed by a (tree-coded) mode for each of
+11.2/5 Codecs.C.Vp8.b_mode_tree, Codecs.C.Narrative.bmode_tree
+  The 10 subblock modes and their coding tree are as follows:
+11.2/6 reader
+  The first four modes are smaller versions of the similarly named 16x16
+11.2/7 reader
+  The last six "diagonal" modes are unique to luma subblocks.
+11.3/1 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Narrative.read_kf_bmode
+  The coding of subblock modes in key frames uses the modes already coded
+11.3/2 head
+  This is our first instance of contextual prediction, and there are
+11.3/3 head
+  1.
+11.3/4 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode
+  The adjacency relationships between subblocks are based on the normal
+11.3/5 head
+  2.
+11.3/6 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode
+  The adjacent subblocks need not lie in the current macroblock.
+11.3/7 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode
+  The subblocks to the left of the left-edge subblocks 0, 4, 8, and 12 are
+11.3/8 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode
+  Similarly, the subblocks above the top-edge subblocks 0, 1, 2, and 3 are
+11.3/9 head
+  3.
+11.3/10 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode, Codecs.C.Vp8.vp8_dixie_modemv_init
+  For macroblocks on the top row or left edge of the image, some of the
+11.3/11 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode, Codecs.C.Vp8.vp8_dixie_modemv_init
+  Such predictors are taken to have had the value B_DC_PRED, which, perhaps
+11.3/12 reader
+  A simple management scheme for these contexts might maintain a row of
+11.3/13 reader
+  Before decoding the frame, the entire row is initialized to B_DC_PRED;
+11.3/14 reader
+  After decoding a macroblock, the bottom four subblock modes are copied
+11.3/15 head
+  4.
+11.3/16 reader
+  Many macroblocks will of course be coded using a 16x16 luma prediction
+11.3/17 Codecs.C.Vp8.above_block_mode, Codecs.C.Vp8.left_block_mode
+  For the purpose of predicting ensuing subblock modes (only), such
+11.3/18 head
+  5.
+11.3/19 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.default_b_mode_probs
+  Although we discuss interframe modes in Section 16, we remark here that,
+11.3/20 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_b_mode_probs
+  The dependence of subblock mode probability on the nearby subblock mode
+11.3/21 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_b_mode_probs
+  const Prob kf_bmode_prob [num_intra_bmodes] [num_intra_bmodes]
+11.3/22 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_b_mode_probs
+  The outer two dimensions of this array are indexed by the already- coded
+11.3/23 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_b_mode_probs
+  The inner dimension is a typical tree probability list whose indices
+11.3/24 head
+  The mode for the j^(th) luma subblock is then
+11.3/25 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Narrative.read_kf_bmode
+  Where the 4x4 Y subblock index j varies from 0 to 15 in raster order, and
+11.3/26 reader
+  The contents of the kf_bmode_prob array are given at the end of this
+11.4/1 Codecs.C.Vp8.decode_kf_mb_mode
+  After the Y mode (and optional subblock mode) specification comes the
+11.4/2 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.uv_mode_tree
+  The chroma modes are a subset of the Y modes and are coded using the
+11.4/3 Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.kf_uv_mode_probs, Codecs.C.Narrative.read_kf_uv_mode
+  As for the Y modes (in a key frame), the chroma modes are coded using a
+11.4/4 reader
+  This completes the description of macroblock prediction coding for key
+11.4/5 reader
+  As will be discussed in Section 16, the coding of intra modes within
+11.5/1 Codecs.C.Vp8.kf_b_mode_probs, Codecs.C.Narrative.kf_bmode_prob
+  Finally, here is the fixed probability table used to decode subblock
+12/1 reader
+  Intraframe prediction uses already-coded macroblocks within the current
+12/2 Codecs.C.Vp8.vp8_dixie_predict_process_row
+  It applies to intra-coded macroblocks in an interframe and to all
+12/3 Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_intra_chroma, Codecs.C.Vp8.b_pred
+  Relative to the current macroblock "M", the already-coded macroblocks
+12/4 reader
+  Each of the prediction modes (i.e., means of extrapolation from
+12/5 Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_intra_chroma
+  The chroma (U and V) and luma (Y) predictions are independent of each
+12/6 reader
+  The relative addressing of pixels applied to macroblocks on the upper row
+12/7 Codecs.C.Vp8.fixup_left, Codecs.C.Vp8.fixup_above, Codecs.C.Vp8.vp8_dixie_predict_process_row
+  Usually such out-of-bounds pixels have an assumed value of 129 for pixels
+12/8 reader
+  Exceptions to this (associated to certain modes) will be noted below.
+12/9 Codecs.C.Vp8.decode_frame
+  The already-coded macroblocks referenced by intra-prediction have been
+12/10 Codecs.C.Vp8.decode_frame
+  While it does process the edges between individual macroblocks and
+12.1/1 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  The single bool flag is decoded using prob_skip_false if and only if
+12.1/2 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  If mb_no_skip_coeff is set to 0, then this value defaults to 0.
+12.2/1 reader
+  The chroma prediction is a little simpler than the luma prediction, so we
+12.2/2 Codecs.C.Vp8.predict_intra_chroma
+  Each of the chroma modes treats U and V identically; that is, the U and V
+12.2/3 Codecs.C.Vp8.predict_intra_chroma
+  The modes extrapolate prediction values using the 8-pixel row "A" lying
+12.2/4 Codecs.C.Vp8.predict_v_nxn, Codecs.C.Vp8.predict_intra_chroma
+  Vertical prediction (chroma mode V_PRED) simply fills each 8-pixel row of
+12.2/5 Codecs.C.Vp8.fixup_above
+  If the current macroblock lies on the top row of the frame, all 8 of the
+12.2/6 Codecs.C.Vp8.predict_h_nxn, Codecs.C.Vp8.predict_intra_chroma
+  Similarly, horizontal prediction (H_PRED) fills each 8-pixel column of
+12.2/7 Codecs.C.Vp8.fixup_left
+  If the current macroblock is in the left column of the frame, all 8 pixel
+12.2/8 Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.predict_intra_chroma
+  DC prediction (DC_PRED) fills the 8x8 chroma block with a single value.
+12.2/9 Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.predict_intra_chroma
+  In the generic case of a macroblock lying below the top row and right of
+12.2/10 Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.fixup_above, Codecs.C.Vp8.fixup_left
+  Otherwise, if the current macroblock lies on the top row of the frame,
+12.2/11 reader
+  Note that the averages used in these exceptional cases are not the same
+12.2/12 Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.fixup_above, Codecs.C.Vp8.fixup_left
+  In the case of the leftmost macroblock on the top row of the frame, the
+12.2/13 reader
+  For DC_PRED, apart from the exceptional case of the top-left macroblock,
+12.2/14 head
+  The rounding is done as follows:
+12.2/15 Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.predict_intra_chroma
+  int sum; /* sum of 8 or 16 pixels at (at least) 16-bit precision */ int
+12.2/16 reader
+  Because the summands are all valid pixels, no "clamp" is necessary in the
+12.2/17 reader
+  The remaining "True Motion" (TM_PRED) chroma mode gets its name from an
+12.2/18 Codecs.C.Vp8.predict_tm_nxn, Codecs.C.Narrative.TMpred
+  In addition to the row "A" and column "L", TM_PRED uses the pixel "P"
+12.2/19 head
+  The following figure gives an example of how TM_PRED works:
+12.2/20 Codecs.C.Vp8.predict_tm_nxn, Codecs.C.Narrative.TMpred
+  |-----|-----|-----|-----|-----|-----|-----|-----|-----| | P | A0 | A1 |
+12.2/21 reader
+  Where P, As, and Ls represent reconstructed pixel values from previously
+12.2/22 head
+  TM_PRED uses the following equation to calculate X_ij:
+12.2/23 Codecs.C.Vp8.predict_tm_nxn, Codecs.C.Narrative.TMpred; issue rfc6386-slips-of-the-narrative
+  X_ij = L_i + A_j - P (i, j=0, 1, 2, 3) The exact algorithm is as follows:
+12.2/24 reader
+  Note that the process could equivalently be described as propagating the
+12.2/25 reader
+  An implementation of chroma intra-prediction may be found in the
+12.2/26 Codecs.C.Vp8.predict_tm_nxn, Codecs.C.Vp8.fixup_above, Codecs.C.Vp8.fixup_left
+  Unlike DC_PRED, for macroblocks on the top row or left edge, TM_PRED does
+12.3/1 Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.predict_v_nxn, Codecs.C.Vp8.predict_h_nxn, Codecs.C.Vp8.predict_tm_nxn
+  The prediction processes for the first four 16x16 luma modes (DC_PRED,
+12.3/2 Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_dc_nxn, Codecs.C.Vp8.predict_v_nxn, Codecs.C.Vp8.predict_h_nxn, Codecs.C.Vp8.predict_tm_nxn
+  Thus, the row "A" and column "L" here contain 16 pixels, the DC
+12.3/3 reader
+  The reference implementation of 16x16 luma prediction is also in
+12.3/4 Codecs.C.Vp8.b_pred, Codecs.C.Narrative.subblock_intra_predict
+  In the remaining luma mode (B_PRED), each 4x4 Y subblock is independently
+12.3/5 Codecs.C.Vp8.b_pred, Codecs.C.Narrative.subblock_intra_predict
+  Also, unlike the full-macroblock modes already described, some of the
+12.3/6 Codecs.C.Vp8.b_pred, Codecs.C.Narrative.subblock_intra_predict
+  In detail, each 4x4 subblock "B" is predicted using (at most) the 4-pixel
+12.3/7 reader
+  For the purpose of subblock intra-prediction, the pixels immediately to
+12.3/8 reader
+  Vertical offsets behave similarly: The above row A lies immediately above
+12.3/9 Codecs.C.Vp8.copy_down, Codecs.C.Vp8.b_pred
+  Because entire macroblocks (as opposed to their constituent subblocks)
+12.3/10 Codecs.C.Vp8.copy_down, Codecs.C.Vp8.b_pred
+  Subblocks 7, 11, and 15 are affected.
+12.3/11 Codecs.C.Vp8.copy_down, Codecs.C.Vp8.b_pred
+  All three of these subblocks use the same extra pixels as does subblock 3
+12.3/12 Codecs.C.Vp8.copy_down, Codecs.C.Vp8.b_pred
+  Writing (R,C) for a frame buffer position offset from the upper left
+12.3/13 Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.copy_down
+  For the rightmost macroblock in each macroblock row except the top row,
+12.3/14 Codecs.C.Vp8.fixup_above
+  For the top macroblock row, all the extra pixels assume a value of 127.
+12.3/15 head
+  The details of the prediction modes are most easily described in code.
+12.3/16 reader
+  The reference decoder implementation of subblock intra-prediction may be
+13/1 Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  The second data partition consists of an encoding of the quantized DCT
+13/2 Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.vp8_dixie_idct_add
+  As discussed in the format overview (Section 2), for each macroblock, the
+13/3 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.vp8_dixie_walsh
+  VP8 works exclusively with 4x4 DCTs and WHTs, applied to the 24 (or 25
+13/4 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  The ordering of macroblocks within any of the "residue" partitions in
+13/5 Codecs.C.Vp8.decode_mb_tokens
+  For all intra- and inter-prediction modes apart from B_PRED (intra: whose
+13/6 Codecs.C.Vp8.decode_mb_tokens
+  B_PRED and SPLITMV coded macroblocks omit this WHT and specify the 0th
+13/7 Codecs.C.Vp8.decode_mb_tokens
+  After the optional Y2 block, the residue record continues with 16 DCTs
+13/8 Codecs.C.Vp8.decode_mb_tokens
+  The subblocks occur in the usual order.
+13/9 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.coeff_tree
+  The DCTs and WHT are tree-coded using a 12-element alphabet whose members
+13/10 Codecs.C.Vp8.decode_mb_tokens
+  Except for the end-of-block token (which sets the remaining subblock
+13/11 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.zigzag
+  For all the Y and chroma subblocks, the ordering of the coefficients
+13/12 Codecs.C.Vp8.decode_mb_tokens
+  DCTs begin at coefficient 1 if Y2 is present, and begin at coefficient 0
+13/13 Codecs.C.Vp8.decode_mb_tokens
+  The WHT for a Y2 subblock always begins at coefficient 0.
+13.1/1 Codecs.C.Vp8.vp8_dixie_tokens_process_row, Codecs.C.Vp8.reset_mb_context
+  If the flag within macroblock (MB) MODE_INFO indicates that a macroblock
+13.2/1 Codecs.C.Vp8.decode_mb_tokens
+  The coding of coefficient tokens is the same for the DCT and WHT, and for
+13.2/2 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.extrabits, Codecs.C.Narrative.DCTextra
+  All tokens (except end-of-block) specify either a single unsigned value
+13.2/3 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.with_sign
+  Non-zero values (of either type) are then followed by a flag indicating
+13.2/4 head
+  Below are the tokens and decoding tree.
+13.2/5 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.coeff_tree
+  In general, all DCT coefficients are decoded using the same tree.
+13.2/6 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.coeff_tree
+  However, if the preceding coefficient is a DCT_0, decoding will skip the
+13.2/7 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.extrabits, Codecs.C.Narrative.DCTextra
+  The tokens dct_cat1 ... dct_cat6 specify ranges of unsigned values, the
+13.2/8 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.with_sign
+  If v -- the unsigned value decoded using the coefficient tree, possibly
+13.3/1 reader
+  The probability specification for the token tree (unlike that for the
+13.3/2 Codecs.C.Vp8.decode_mb_tokens
+  It uses three pieces of context to index a large probability table, the
+13.3/3 head
+  The full (non-constant) probability table is laid out as follows.
+13.3/4 Codecs.C.Vp8.decode_mb_tokens
+  Working from the outside in, the outermost dimension is indexed by the
+13.3/5 Codecs.C.Vp8.decode_mb_tokens
+  o 0 - Y beginning at coefficient 1 (i.e., Y after Y2)
+13.3/6 Codecs.C.Vp8.decode_mb_tokens
+  o 1 - Y2
+13.3/7 Codecs.C.Vp8.decode_mb_tokens
+  o 2 - U or V
+13.3/8 Codecs.C.Vp8.decode_mb_tokens
+  o 3 - Y beginning at coefficient 0 (i.e., Y in the absence of Y2).
+13.3/9 head
+  The next dimension is selected by the position of the coefficient being
+13.3/10 Codecs.C.Vp8.decode_mb_tokens
+  That position, c, steps by ones up to 15, starting from zero for block
+13.3/11 head
+  The second array index is then
+13.3/12 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.bands_x, Codecs.C.Narrative.coeff_bands
+  coeff_bands [c]
+13.3/13 head
+  Where:
+13.3/14 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.bands_x, Codecs.C.Narrative.coeff_bands
+  is a fixed mapping of position to "band".
+13.3/15 reader
+  The third dimension is the trickiest.
+13.3/16 reader
+  Roughly speaking, it measures the "local complexity" or extent to which
+13.3/17 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.left_context_index, Codecs.C.Vp8.above_context_index
+  For the first coefficient (DC, unless the block type is 0), we consider
+13.3/18 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.left_context_index, Codecs.C.Vp8.above_context_index; issue rfc6386-slips-of-the-narrative
+  The context index is then the number (0, 1, or 2) of these blocks that
+13.3/19 Codecs.C.Vp8.reset_mb_context, Codecs.C.Vp8.decode_mb_tokens
+  Specifically for Y2, because macroblocks above and to the left may or may
+13.3/20 Codecs.C.Vp8.decode_mb_tokens
+  Beyond the first coefficient, the context index is determined by the
+13.3/21 reader
+  Note that the intuitive meaning of this measure changes as coefficients
+13.3/22 reader
+  For example, prior to the first token, a zero means that the neighbors
+13.3/23 reader
+  After the first token, because an end-of- block token must have at least
+13.3/24 reader
+  However, this shift in meaning is perfectly okay because the complete
+13.3/25 Codecs.C.Vp8.reset_above_context, Codecs.C.Vp8.reset_row_context, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  As with other contexts used by VP8, the "neighboring block" context
+13.3/26 Codecs.C.Vp8.reset_above_context, Codecs.C.Vp8.reset_row_context, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  These "non-existent" predictors above and to the left of the image are
+13.3/27 Codecs.C.Vp8.reset_above_context, Codecs.C.Vp8.reset_row_context, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  The residue decoding of each macroblock then requires, in each of two
+13.3/28 Codecs.C.Vp8.reset_above_context, Codecs.C.Vp8.reset_row_context, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  Before decoding any residue, these maintained predictors may simply be
+13.3/29 Codecs.C.Vp8.decode_mb_tokens
+  After each block is decoded, the two predictors referenced by the block
+13.3/30 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.treed_read
+  The fourth, and final, dimension of the token probability array is of
+13.3/31 head
+  The pseudocode below illustrates the decoding process.
+13.3/32 reader
+  Note that criteria, functions, etc. delimited with ** are either
+13.3/33 Codecs.C.Vp8.decode_mb_tokens; issue rfc6386-slips-of-the-narrative
+  int block[16] = { 0 }; /* current 4x4 block coeffs */ int firstCoeff = 0;
+13.3/34 reader
+  While we have in fact completely described the coefficient decoding
+13.4/1 reader
+  As mentioned above, the token-decoding probabilities may change from
+13.4/2 Codecs.C.Vp8.decode_frame
+  After detection of a key frame, they are of course set to their defaults
+13.4/3 reader
+  The layout and semantics of the coefficient probability update record
+13.4/4 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Narrative.update_coeff_probs
+  For each position in the coeff_probs array there occurs a
+13.4/5 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Narrative.update_coeff_probs
+  If the bool is true, there follows a P(8) replacing that probability.
+13.4/6 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_frame; issue rfc6386-slips-of-the-narrative
+  Note that updates are cumulative; that is, a probability updated on one
+13.4/7 head
+  The algorithm to effect the foregoing is simple:
+13.4/8 Codecs.C.Vp8.k_coeff_entropy_update_probs, Codecs.C.Narrative.coeff_update_probs
+  The (constant) update probabilities are as follows:
+13.5/1 Codecs.C.Vp8.k_default_coeff_probs, Codecs.C.Narrative.default_coeff_probs
+  The default token probabilities are as follows.
+14.1/1 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.dequant_init
+  After decoding the DCTs/WHTs as described above, each (quantized)
+14.1/2 Codecs.C.Vp8.dequant_init
+  If the current macroblock has overridden the quantizer level (as
+14.1/3 Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  Otherwise, the frame-level dequantization factors (as described in
+14.1/4 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.dequant_init
+  In either case, the multiplies are computed and stored using 16-bit
+14.1/5 Codecs.C.Vp8.dc_q_lookup, Codecs.C.Vp8.ac_q_lookup, Codecs.C.Narrative.dc_qlookup, Codecs.C.Narrative.ac_qlookup
+  The two dequantization tables, which may also be found in the reference
+14.1/6 Codecs.C.Vp8.dequant_init
+  Lookup values from the above two tables are directly used in the DC and
+14.1/7 Codecs.C.Vp8.dequant_init
+  For Y2 and chroma, values from the above tables undergo either scaling or
+14.1/8 reader
+  Details regarding these scaling and clamping processes can be found in
+14.2/1 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.vp8_dixie_walsh
+  If the Y2 residue block exists (i.e., the macroblock luma mode is not
+14.2/2 Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.b_pred, Codecs.C.Vp8.vp8_dixie_idct_add
+  In either case, the inverse transforms for the sixteen Y subblocks and
+14.2/3 reader
+  All 24 of these inversions are independent of each other; their results
+14.2/4 reader
+  As is done by the reference decoder, an implementation may wish to
+14.2/5 reader
+  Regarding the inverse DCT implementation given below, this requires a
+14.3/1 Codecs.C.Vp8.fixup_dc_coeffs, Codecs.C.Vp8.predict_intra_luma
+  As previously discussed (see Sections 2 and 13), for macroblocks encoded
+14.3/2 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Narrative.vp8_short_inv_walsh4x4_c
+  This 25th block is transformed using a Walsh-Hadamard transform (WHT).
+14.3/3 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Narrative.vp8_short_inv_walsh4x4_c
+  The inputs to the inverse WHT (that is, the dequantized coefficients),
+14.3/4 head
+  Following the tradition of specifying bitstream format using the decoding
+14.3/5 Codecs.C.Narrative.vp8_short_inv_walsh4x4_1_c
+  In the case that there is only one non-zero DC value in input, the
+14.3/6 Codecs.C.Vp8.vp8_dixie_walsh, Codecs.C.Narrative.vp8_short_inv_walsh4x4_c
+  It should be noted that a conforming decoder should implement the inverse
+14.3/7 reader
+  The reference decoder WHT inversion may be found in the file idct_add.c
+14.4/1 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.idct_columns
+  All of the DCT inversions are computed in exactly the same way.
+14.4/2 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.idct_columns
+  In principle, VP8 uses a classical 2-D inverse discrete cosine transform,
+14.4/3 reader
+  The 1-D inverse DCT was calculated using a similar algorithm to what was
+14.4/4 reader
+  However, the paper only provided the 8-point and 16-point version of the
+14.4/5 reader
+  Accurate calculation of 1-D DCT of the above algorithm requires infinite
+14.4/6 reader
+  VP8 of course can use only a finite-precision approximation.
+14.4/7 reader
+  Also, the inverse DCT used by VP8 takes care of normalization of the
+14.4/8 reader
+  However, at all but the highest datarates, the discrepancy between
+14.4/9 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.idct_columns, Codecs.C.Narrative.short_idct4x4llm_c
+  The inputs to the inverse DCT (that is, the dequantized coefficients),
+14.4/10 head
+  The details of the computation are as follows.
+14.4/11 Codecs.C.Narrative.cospi8sqrt2minus1, Codecs.C.Narrative.sinpi8sqrt2, Codecs.C.Vp8.idct_columns
+  It should also be noted that this implementation makes use of the 16-bit
+14.4/12 Codecs.C.Narrative.cospi8sqrt2minus1, Codecs.C.Vp8.idct_columns
+  sqrt(2) * cos (pi/8)
+14.4/13 Codecs.C.Narrative.sinpi8sqrt2, Codecs.C.Vp8.idct_columns
+  sqrt(2) * sin (pi/8)
+14.4/14 reader
+  Because the first constant is bigger than 1, to maintain the same 16-bit
+14.4/15 reader
+  x * a = x + x*(a-1)
+14.4/16 head
+  therefore
+14.4/17 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Vp8.idct_columns, Codecs.C.Narrative.short_idct4x4llm_c
+  x * sqrt(2) * cos (pi/8) = x + x * (sqrt(2) * cos(pi/8)-1)
+14.4/18 reader
+  The reference decoder DCT inversion may be found in the file idct_add.c
+14.5/1 Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.b_pred, Codecs.C.Vp8.vp8_dixie_idct_add
+  Finally, the prediction and residue signals are summed to form the
+14.5/2 reader
+  The summing procedure is fairly straightforward, having only a couple of
+14.5/3 reader
+  The prediction and residue buffers are both arrays of 16-bit signed
+14.5/4 Codecs.C.Vp8.vp8_dixie_idct_add, Codecs.C.Narrative.clamp255
+  Each individual (Y, U, and V pixel) result is calculated first as a
+14.5/5 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_idct_add
+  VP8 also supports a mode where the encoding of a bitstream guarantees all
+14.5/6 reader
+  In such a case, the clamp255 function is no longer required.
+14.5/7 Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.b_pred, Codecs.C.Vp8.vp8_dixie_idct_add
+  The summation process is the same, regardless of the (intra or inter)
+14.5/8 reader
+  The reference decoder implementation of reconstruction may be found in
+15/1 Codecs.C.Vp8.decode_frame
+  Loop filtering is the last stage of frame reconstruction and the
+15/2 Codecs.C.Vp8.decode_frame
+  The loop filter is applied to the entire frame after the summation of
+15/3 reader
+  The purpose of the loop filter is to eliminate (or at least reduce)
+15/4 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  As was discussed in Section 5, the loop filter is "integral" to decoding,
+15/5 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  Consequently, a functional decoder implementation must perform loop
+15/6 reader
+  This is distinct from any postprocessing that may be applied only to the
+15/7 Codecs.C.Vp8.calculate_filter_parameters
+  The baseline frame-level parameters controlling the loop filter are
+15/8 Codecs.C.Vp8.decode_loopfilter_header
+  The first is a flag (filter_type) selecting the type of filter (normal or
+15/9 Codecs.C.Vp8.calculate_filter_parameters
+  As described in Sections 9.3 and 10, loop_filter_level may also be
+15/10 reader
+  Loop filtering is one of the more computationally intensive aspects of
+15/11 reader
+  This is the reason for the existence of the optional, less-demanding
+15/12 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.calculate_filter_parameters, Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Note carefully that loop filtering must be skipped entirely if
+15/13 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.calculate_filter_parameters, Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  In no case should the loop filter be run with a value of 0; it should
+15/14 head
+  We begin by discussing the aspects of loop filtering that are independent
+15.1/1 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  The Y, U, and V planes are processed independently and identically.
+15.1/2 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  The loop filter acts on the edges between adjacent macroblocks and on the
+15.1/3 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  All such edges are horizontal or vertical.
+15.1/4 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  For each pixel position on an edge, a small number (two or three) of
+15.1/5 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  The displacements of these pixels are at a right angle to the edge
+15.1/6 reader
+  We call this collection of pixels associated to an edge position a
+15.1/7 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Excepting that the normal filter uses slightly different algorithms for,
+15.1/8 reader
+  As a consequence, adjacent subblock edges within a macroblock may be
+15.1/9 Codecs.C.Vp8.filter_row_normal
+  There is a single 8-pixel-long vertical edge horizontally centered in
+15.1/10 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  The macroblocks comprising the frame are processed in the usual
+15.1/11 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Each macroblock is "responsible for" the inter-macroblock edges
+15.1/12 head
+  For each macroblock M, there are four filtering steps, which are,
+15.1/13 head
+  1.
+15.1/14 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  If M is not on the leftmost column of macroblocks, filter across the left
+15.1/15 head
+  2.
+15.1/16 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Filter across the vertical subblock edges within M.
+15.1/17 head
+  3.
+15.1/18 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  If M is not on the topmost row of macroblocks, filter across the top
+15.1/19 head
+  4.
+15.1/20 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Filter across the horizontal subblock edges within M.
+15.1/21 reader
+  We write MY, MU, and MV for the planar constituents of M, that is, the
+15.1/22 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_mb_v_edge
+  In step 1, for each of the three blocks MY, MU, and MV, we filter each of
+15.1/23 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_subblock_v_edge; issue rfc6386-slips-of-the-narrative
+  In step 4, we filter across the (three luma and one each for U and V)
+15.1/24 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Steps 2 and 4 are skipped for macroblocks that satisfy both of the
+15.1/25 head
+  1.
+15.1/26 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Macroblock coding mode is neither B_PRED nor SPLITMV; and
+15.1/27 head
+  2.
+15.1/28 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  There is no DCT coefficient coded for the whole macroblock.
+15.1/29 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  For these macroblocks, loop filtering for edges between subblocks
+15.1/30 reader
+  This skip strategy significantly reduces VP8 loop-filtering complexity.
+15.1/31 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Edges between macroblocks and those between subblocks are treated with
+15.1/32 reader
+  Except for pixel addressing, there is no distinction between the
+15.1/33 reader
+  Luma edges are always 16 pixels long, chroma edges are always 8 pixels
+15.1/34 Codecs.C.Vp8.filter_row_normal, Codecs.C.Vp8.filter_row_simple
+  Because many pixels belong to segments straddling two or more edges, and
+15.1/35 reader
+  Within a single edge, however, the segments straddling that edge are
+15.1/36 Codecs.C.Vp8.decode_frame
+  Before taking up the filtering algorithms themselves, we should emphasize
+15.1/37 Codecs.C.Vp8.decode_frame
+  Rather, the loop filter applies after all the macroblocks have been
+15.2/1 reader
+  Having described the overall procedure of, and pixels affected by, the
+15.2/2 reader
+  We begin by describing the simple filter, which, as the reader might
+15.2/3 Codecs.C.Vp8.filter_row_simple
+  Note that the simple filter only applies to luma edges.
+15.2/4 Codecs.C.Vp8.filter_row_simple
+  Chroma edges are left unfiltered.
+15.2/5 reader
+  Roughly speaking, the idea of loop filtering is, within limits, to reduce
+15.2/6 Codecs.C.Vp8.simple_threshold, Codecs.C.Vp8.normal_threshold
+  Differences in excess of a threshold (associated to the
+15.2/7 reader
+  While the loop_filter_level is in principle arbitrary, the levels chosen
+15.2/8 reader
+  Most of the filtering arithmetic is done using 8-bit signed operands
+15.2/9 Codecs.C.Narrative.c, Codecs.C.Vp8.saturate_int8
+  Sums and other temporaries need to be "clamped" to a valid signed 8-bit
+15.2/10 Codecs.C.Narrative.u2s, Codecs.C.Narrative.s2u, Codecs.C.Vp8.saturate_uint8
+  Since pixel values themselves are unsigned 8-bit numbers, we need to
+15.2/11 reader
+  Filtering is often predicated on absolute-value thresholds.
+15.2/12 Codecs.C.Narrative.abs
+  The following function is the equivalent of the standard library function
+15.2/13 reader
+  For us, the argument v is always the difference between two pixels and
+15.2/14 reader
+  An actual implementation would of course use inline functions or macros
+15.2/15 reader
+  An optimal implementation would probably express them in machine
+15.2/16 reader
+  On many SIMD processors, the saturation accomplished by the above
+15.2/17 reader
+  To simplify the specification of relative pixel positions, we use the
+15.2/18 Codecs.C.Narrative.simple_segment, Codecs.C.Vp8.simple_threshold, Codecs.C.Vp8.filter_common
+  Given an edge, a segment, and a limit value, the simple loop filter
+15.2/19 Codecs.C.Narrative.simple_segment, Codecs.C.Vp8.simple_threshold, Codecs.C.Vp8.filter_common
+  If that value is below a supplied limit, then, very roughly speaking, the
+15.2/20 Codecs.C.Vp8.filter_h_edge_simple, Codecs.C.Vp8.filter_v_edge_simple
+  The same procedure is used for all segments straddling any type of edge,
+15.2/21 Codecs.C.Narrative.common_adjust, Codecs.C.Narrative.simple_segment, Codecs.C.Vp8.filter_common
+  The exact procedure (for a single segment) is as follows; the subroutine
+15.2/22 reader
+  We make a couple of remarks about the rounding procedure above. When b is
+15.2/23 reader
+  When b is one, the value we add to p0 (again except for clamping) is one
+15.2/24 reader
+  The derivation of the edge_limit value used above, which depends on the
+15.3/1 reader
+  The normal loop filter is a refinement of the simple loop filter; all of
+15.3/2 reader
+  In particular, the functions c, u2s, s2u, abs, and common_adjust are used
+15.3/3 reader
+  As mentioned above, the normal algorithms for inter-macroblock and
+15.3/4 Codecs.C.Narrative.filter_yes, Codecs.C.Narrative.hev, Codecs.C.Vp8.normal_threshold, Codecs.C.Vp8.high_edge_variance
+  Nonetheless, they have a great deal in common: They use similar threshold
+15.3/5 Codecs.C.Vp8.filter_common, Codecs.C.Narrative.common_adjust
+  Both algorithms also use, at least conditionally, the simple filter
+15.3/6 Codecs.C.Narrative.filter_yes, Codecs.C.Narrative.hev, Codecs.C.Vp8.normal_threshold, Codecs.C.Vp8.high_edge_variance
+  The common thresholding algorithms are as follows.
+15.3/7 Codecs.C.Narrative.subblock_filter, Codecs.C.Vp8.filter_subblock_v_edge, Codecs.C.Vp8.filter_subblock_h_edge
+  The subblock filter is a variant of the simple filter.
+15.3/8 Codecs.C.Narrative.subblock_filter, Codecs.C.Vp8.filter_subblock_v_edge, Codecs.C.Vp8.filter_subblock_h_edge
+  In fact, if we have high edge variance, the adjustment is exactly as for
+15.3/9 Codecs.C.Narrative.subblock_filter, Codecs.C.Vp8.filter_subblock_v_edge, Codecs.C.Vp8.filter_subblock_h_edge
+  Otherwise, the simple adjustment (without outer taps) is applied, and the
+15.3/10 Codecs.C.Narrative.MBfilter, Codecs.C.Vp8.filter_mb_edge, Codecs.C.Vp8.filter_mb_v_edge, Codecs.C.Vp8.filter_mb_h_edge
+  The inter-macroblock filter has potentially wider scope.
+15.3/11 Codecs.C.Narrative.MBfilter, Codecs.C.Vp8.filter_mb_edge, Codecs.C.Vp8.filter_mb_v_edge, Codecs.C.Vp8.filter_mb_h_edge
+  If the edge variance is high, it performs the simple adjustment (using
+15.3/12 Codecs.C.Narrative.MBfilter, Codecs.C.Vp8.filter_mb_edge, Codecs.C.Vp8.filter_mb_v_edge, Codecs.C.Vp8.filter_mb_h_edge
+  If the edge variance is low, we begin with the same basic filter
+15.4/1 Codecs.C.Vp8.calculate_filter_parameters
+  We conclude the discussion of loop filtering by showing how the
+15.4/2 Codecs.C.Vp8.calculate_filter_parameters
+  While the sharpness_level is constant over the frame, individual
+15.4/3 Codecs.C.Narrative.edge_limits, Codecs.C.Vp8.calculate_filter_parameters, Codecs.C.Vp8.simple_threshold, Codecs.C.Vp8.normal_threshold
+  Both the simple and normal filters disable filtering if a value derived
+15.4/4 reader
+  The remaining thresholds are used only by the normal filters.
+15.4/5 Codecs.C.Narrative.interior_limit_of, Codecs.C.Vp8.calculate_filter_parameters
+  The filter-disabling interior difference limit is the same for all edges
+15.4/6 Codecs.C.Narrative.hev_threshold_of, Codecs.C.Vp8.calculate_filter_parameters
+  Finally, we give the derivation of the high edge-variance threshold,
+16/1 head
+  We describe the layout and semantics of the prediction records for
+16/2 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  After the feature specification (which is described in Section 10 and is
+16/3 Codecs.C.Vp8.decode_entropy_header
+  The zero-probability prob_intra is set by field J of the frame header.
+16.1/1 Codecs.C.Vp8.decode_intra_mb_mode
+  For intra-prediction, the layout of the prediction data is essentially
+16.1/2 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.y_mode_tree, Codecs.C.Narrative.ymode_tree_2
+  As discussed in Section 8, the "outer" Y mode here uses a different tree
+16.1/3 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_intra_mb_mode
+  The probability table used to decode this tree is variable.
+16.1/4 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_intra_mb_mode
+  As described in Section 11, it (along with the similarly treated UV
+16.1/5 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_frame; issue rfc6386-slips-of-the-narrative
+  Similar to the coefficient-decoding probabilities, such updates are
+16.1/6 Codecs.C.Vp8.k_default_y_mode_probs, Codecs.C.Vp8.k_default_uv_mode_probs, Codecs.C.Narrative.ymode_prob, Codecs.C.Narrative.uv_mode_prob
+  The default probabilities for the Y and UV tables are:
+16.1/7 Codecs.C.Vp8.decode_frame
+  These defaults must be restored after detection of a key frame.
+16.1/8 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.default_b_mode_probs, Codecs.C.Narrative.bmode_prob
+  Just as for key frames, if the Y mode is B_PRED, there next comes an
+16.1/9 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.default_b_mode_probs, Codecs.C.Narrative.bmode_prob
+  These encodings use the same tree as does that for key frames but, in
+16.1/10 Codecs.C.Vp8.decode_intra_mb_mode
+  Last comes the chroma mode, again coded using the same tree as that used
+16.1/11 Codecs.C.Vp8.vp8_dixie_predict_process_row, Codecs.C.Vp8.predict_intra_luma, Codecs.C.Vp8.predict_intra_chroma
+  The calculation of the intra-prediction buffer is identical to that
+16.2/1 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  Otherwise (when the above bool is true), we are using inter-prediction
+16.2/2 Codecs.C.Vp8.decode_mvs
+  The next datum is then another bool, B(prob_last), selecting the
+16.2/3 Codecs.C.Vp8.decode_mvs
+  If 0, the reference frame is the previous frame (the last frame); if 1,
+16.2/4 Codecs.C.Vp8.decode_entropy_header
+  The probabilities prob_last and prob_gf are set in field J of the frame
+16.2/5 reader
+  Together with setting the reference frame, the purpose of inter-mode
+16.2/6 reader
+  These settings then define the calculation of the inter-prediction buffer
+16.2/7 reader
+  While the net effect of inter-mode decoding is straightforward, the
+16.2/8 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.mv_ref_tree, Codecs.C.Narrative.mv_ref_tree
+  After the reference frame selector comes the mode (or motion vector
+16.2/9 reader
+  Setting mv_nearest = num_ymodes is a convenience that allows a single
+16.3/1 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The probability table used to decode the mv_ref, along with three
+16.3/2 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The algorithm generates a sorted list of distinct motion vectors adjacent
+16.3/3 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The best_mv is the vector with the highest score.
+16.3/4 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The mv_nearest is the non-zero vector with the highest score.
+16.3/5 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The mv_near is the non-zero vector with the next highest score.
+16.3/6 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The number of motion vectors coded using the SPLITMV mode is scored using
+16.3/7 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The three adjacent macroblocks above, left, and above-left are considered
+16.3/8 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  If the macroblock is intra-coded, no action is taken.
+16.3/9 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  Otherwise, the motion vector is compared to other previously found motion
+16.3/10 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The above and left vectors have twice the weight of the above-left
+16.3/11 Codecs.C.Vp8.vp8_dixie_modemv_init, Codecs.C.Vp8.find_near_mvs
+  As is the case with many contexts used by VP8, it is possible for
+16.3/12 Codecs.C.Vp8.vp8_dixie_modemv_init, Codecs.C.Vp8.find_near_mvs
+  VP8 provides a border of 1 macroblock filled with 0x0 motion vectors left
+16.3/13 reader
+  Much of the process is more easily described in C than in English.
+16.3/14 reader
+  The reference code for this can be found in modemv.c (Section 20.11).
+16.3/15 head
+  The calculation of reference vectors, probability table, and, finally,
+16.3/16 Codecs.C.Vp8.decode_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  In the function vp8_find_near_mvs(), the vectors "nearest" and "near" are
+16.3/17 Codecs.C.Vp8.decode_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The vector best_mv is used as a base for explicitly coded motion vectors.
+16.3/18 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The first three entries in the return value cnt are (in order) weighted
+16.3/19 Codecs.C.Vp8.find_near_mvs, Codecs.C.Narrative.vp8_find_near_mvs
+  The final value indicates the extent to which SPLITMV was used by the
+16.3/20 reader
+  The largest possible "weight" value in each case is 5.
+16.3/21 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.mv_counts_to_probs, Codecs.C.Narrative.vp8_mv_ref_probs
+  The mv_ref probability table (mv_ref_p) is then derived from the census
+16.3/22 Codecs.C.Vp8.decode_mvs, Codecs.C.Narrative.read_mv_ref
+  Once mv_ref_p is established, the mv_ref is decoded as usual.
+16.3/23 Codecs.C.Vp8.decode_mvs
+  For the first four inter-coding modes, the same motion vector is used for
+16.3/24 Codecs.C.Vp8.decode_mvs
+  The first three modes use an implicit motion vector.
+16.3/25 Codecs.C.Vp8.decode_mvs
+  +------------+------------------------------------------------------+ |
+16.4/1 Codecs.C.Vp8.decode_split_mv
+  The remaining mode (SPLITMV) causes multiple vectors to be applied to the
+16.4/2 Codecs.C.Vp8.decode_split_mv
+  It is immediately followed by a partition specification that determines
+16.4/3 Codecs.C.Vp8.split_mv_tree, Codecs.C.Vp8.mv_partitions, Codecs.C.Narrative.mvpartition_tree
+  The possible partitions, with indicated subdivisions and coding tree, are
+16.4/4 Codecs.C.Vp8.decode_split_mv, Codecs.C.Vp8.split_mv_probs, Codecs.C.Narrative.read_partition
+  The partition is decoded using a fixed, constant probability table:
+16.4/5 Codecs.C.Vp8.decode_split_mv
+  After the partition come two (for mv_top_bottom or mv_left_right), four
+16.4/6 Codecs.C.Vp8.decode_split_mv
+  These modes occur in the order indicated by the partition layouts (given
+16.4/7 reader
+  (As was done for the macroblock-level modes, we offset the mode
+16.4/8 Codecs.C.Vp8.submv_ref, Codecs.C.Narrative.vp8_mvCont, Codecs.C.Narrative.read_sub_mv_ref
+  Prior to decoding each subblock, a decoding tree context is chosen as
+16.4/9 Codecs.C.Vp8.submv_ref, Codecs.C.Narrative.vp8_mvCont, Codecs.C.Narrative.read_sub_mv_ref
+  The context is based on the immediate left and above subblock neighbors,
+16.4/10 Codecs.C.Vp8.decode_split_mv, Codecs.C.Vp8.left_block_mv, Codecs.C.Vp8.above_block_mv
+  The first two sub-prediction modes simply copy the already-coded motion
+16.4/11 Codecs.C.Vp8.decode_split_mv, Codecs.C.Vp8.left_block_mv, Codecs.C.Vp8.above_block_mv
+  These prediction blocks need not lie in the current macroblock and, if
+16.4/12 Codecs.C.Vp8.left_block_mv, Codecs.C.Vp8.above_block_mv, Codecs.C.Vp8.vp8_dixie_modemv_init, Codecs.C.Vp8.decode_intra_mb_mode
+  In this latter case, their motion vectors are taken to be zero, as are
+16.4/13 Codecs.C.Vp8.decode_split_mv
+  Also, to ensure the correctness of prediction within this macroblock, all
+16.4/14 Codecs.C.Vp8.decode_split_mv
+  ZERO4x4 uses a zero motion vector and predicts the current subset using
+16.4/15 Codecs.C.Vp8.decode_split_mv
+  NEW4x4 is exactly like NEWMV except that NEW4x4 is applied only to the
+16.4/16 Codecs.C.Vp8.decode_split_mv
+  It is followed by a two-dimensional motion vector offset (described in
+16.4/17 reader
+  Parsing of both inter-prediction modes and motion vectors (described
+17/1 Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.decode_split_mv
+  As discussed above, motion vectors appear in two places in the VP8
+17/2 Codecs.C.Vp8.read_mv, Codecs.C.Narrative.read_mv
+  The format of the vectors is identical in both cases.
+17/3 Codecs.C.Vp8.read_mv, Codecs.C.Narrative.read_mv
+  Each vector has two pieces: a vertical component (row) followed by a
+17/4 Codecs.C.Vp8.read_mv, Codecs.C.Narrative.read_mv
+  The row and column use separate coding probabilities but are otherwise
+17.1/1 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  Each component is a signed integer V representing a vertical or
+17.1/2 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  The absolute value of V, if non-zero, is followed by a boolean sign.
+17.1/3 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  V may take any value between -1023 and +1023, inclusive.
+17.1/4 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  The absolute value A is coded in one of two different ways according to
+17.1/5 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  For 0 <= A <= 7, A is tree-coded, and for 8 <= A <= 1023, the bits in the
+17.1/6 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  The coding of A begins with a bool specifying which range is in effect.
+17.1/7 Codecs.C.Vp8.read_mv_component, Codecs.C.Narrative.read_mvcomponent
+  Decoding a motion vector component then requires a 19-position
+17.2/1 Codecs.C.Vp8.decode_entropy_header
+  The decoder should maintain an array of two MV_CONTEXTs for decoding row
+17.2/2 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.k_default_mv_probs, Codecs.C.Narrative.default_mv_context
+  These MV_CONTEXTs should be set to their defaults every key frame.
+17.2/3 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.k_mv_entropy_update_probs, Codecs.C.Narrative.vp8_mv_update_probs
+  Each individual probability may be updated every interframe (by field J
+17.2/4 Codecs.C.Vp8.decode_entropy_header
+  Each optional update is of the form B?
+17.2/5 Codecs.C.Vp8.decode_entropy_header
+  P(7), that is, a bool followed by a 7-bit probability specification if
+17.2/6 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_frame; issue rfc6386-slips-of-the-narrative
+  As with other dynamic probabilities used by VP8, the updates remain in
+17.2/7 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Narrative.update_mvcontexts
+  In detail, the probabilities should then be managed as follows.
+17.2/8 reader
+  This completes the description of the motion-vector decoding procedure
+18/1 Codecs.C.Vp8.predict_inter
+  Given an inter-prediction specification for the current macroblock, that
+18/2 Codecs.C.Vp8.recon_1_block, Codecs.C.Vp8.decode_frame
+  Frame reconstruction is then completed via the previously described
+18/3 reader
+  The management of inter-predicted subblocks and sub-pixel interpolation
+18.1/1 reader
+  Since each motion vector is differentially encoded from a neighboring
+18.1/2 Codecs.C.Vp8.read_mv, Codecs.C.Vp8.decode_mvs; choice
+  For practical reasons, VP8 imposes a motion vector size range limit of
+18.1/3 Codecs.C.Vp8.read_mv, Codecs.C.Vp8.decode_mvs; choice
+  Bitstream-compliant encoders and decoders shall enforce this limit.
+18.1/4 Codecs.C.Vp8.read_mv_component, Codecs.C.Vp8.filter_block
+  Because the motion vectors applied to the chroma subblocks have 1/8-pixel
+18.1/5 Codecs.C.Vp8.read_mv_component, Codecs.C.Vp8.filter_block
+  In accordance, the stored luma motion vectors are all doubled, each
+18.1/6 Codecs.C.Vp8.calculate_chroma_splitmv, Codecs.C.Vp8.predict_inter, Codecs.C.Narrative.avg
+  The vector applied to each chroma subblock is calculated by averaging the
+18.1/7 Codecs.C.Vp8.calculate_chroma_splitmv, Codecs.C.Vp8.predict_inter, Codecs.C.Narrative.avg
+  In detail, each of the two components of the vectors for each of the
+18.1/8 Codecs.C.Vp8.calculate_chroma_splitmv, Codecs.C.Vp8.predict_inter, Codecs.C.Narrative.whole_pixels
+  Furthermore, if the version number in the frame tag specifies only
+18.1/9 Codecs.C.Vp8.clamp_mv, Codecs.C.Narrative.vp8_clamp_mv
+  Earlier in this document we described the vp8_clamp_mv() function to
+18.1/10 Codecs.C.Vp8.decode_mvs; issue rfc6386-slips-of-the-narrative
+  Additional clamping is performed for NEWMV macroblocks, for which the
+18.1/11 Codecs.C.Vp8.decode_split_mv
+  However, the secondary clamping is not performed for SPLITMV macroblocks,
+18.1/12 Codecs.C.Vp8.decode_split_mv, Codecs.C.Vp8.submv_ref
+  These non-clamped vectors are also used when determining the decoding
+18.2/1 head
+  The prediction calculation for each subblock is then as follows.
+18.2/2 Codecs.C.Vp8.filter_block, Codecs.C.Vp8.predict_inter
+  Temporarily disregarding the fractional part of the motion vector (that
+18.2/3 reader
+  Considering that origin to be the upper left corner of a (luma or chroma)
+18.3/1 Codecs.C.Vp8.sixtap_2d, Codecs.C.Narrative.Hinterp, Codecs.C.Narrative.Vinterp
+  The sub-pixel interpolation is effected via two one-dimensional
+18.3/2 reader
+  These convolutions may be thought of as operating on a two-dimensional
+18.3/3 reader
+  Because motion vectors are arbitrary, so are these "prediction subblock
+18.3/4 reader
+  The integer part of the motion vector is subsumed in the origin of the
+18.3/5 reader
+  The integer part of each of these offsets is the offset of the
+18.3/6 Codecs.C.Vp8.filter_block
+  To these integer parts is added a constant fractional part, which is
+18.3/7 Codecs.C.Vp8.filter_block
+  Each component of this fractional part is an integer between 0 and 7,
+18.3/8 reader
+  It is these fractional displacements that determine the filtering
+18.3/9 Codecs.C.Vp8.filter_block
+  If they both happen to be zero (that is, we had a "whole pixel" motion
+18.3/10 reader
+  As discussed in Section 14, the layout of the macroblock's prediction
+18.3/11 reader
+  Of course, the vertical displacement between lines of the prediction
+18.3/12 Codecs.C.Vp8.filter_block
+  Otherwise, at least one of the fractional displacements is non-zero.
+18.3/13 Codecs.C.Vp8.sixtap_2d, Codecs.C.Narrative.Hinterp, Codecs.C.Narrative.Vinterp
+  We then synthesize the missing pixels via a horizontal, followed by a
+18.3/14 reader
+  The two interpolations are essentially identical.
+18.3/15 Codecs.C.Vp8.sixtap_horiz, Codecs.C.Vp8.sixtap_vert, Codecs.C.Narrative.interp
+  Each uses a (at most) six-tap filter (the choice of which of course
+18.3/16 Codecs.C.Vp8.sixtap_horiz, Codecs.C.Vp8.sixtap_vert, Codecs.C.Narrative.interp
+  Thus, every calculated pixel references at most three pixels before
+18.3/17 Codecs.C.Vp8.sixtap_2d, Codecs.C.Narrative.Hinterp, Codecs.C.Narrative.Vinterp
+  The horizontal interpolation must calculate two extra rows above and
+18.3/18 Codecs.C.Vp8.vp8_dixie_predict_init, Codecs.C.Vp8.sixtap_filters, Codecs.C.Vp8.bilinear_filters, Codecs.C.Narrative.filters, Codecs.C.Narrative.BilinearFilters
+  Depending on the reconstruction filter type given in the version number
+18.3/19 head
+  The exact implementation of subsampling is as follows.
+18.4/1 reader
+  We discuss briefly the rationale behind the choice of filters.
+18.4/2 reader
+  Our approach is necessarily cursory; a genuinely accurate discussion
+18.4/3 reader
+  Readers unfamiliar with signal processing may or may not wish to skip
+18.4/4 reader
+  All digital signals are of course sampled in some fashion.
+18.4/5 reader
+  The case where the inter-sample spacing (say in time for audio samples,
+18.4/6 reader
+  Many aspects of the treatment of such signals are best-understood in the
+18.4/7 reader
+  Non-integral translates of a sampled signal are a textbook example of the
+18.4/8 reader
+  In our case of non-integral motion vectors, we wish to say what the
+18.4/9 reader
+  The correctness of this feeling is predicated on the underlying signal
+18.4/10 reader
+  In one dimension, this range of "OK" frequencies is called the Nyquist
+18.4/11 reader
+  The finer the grid, the more we know about the image, and the wider the
+18.4/12 reader
+  It turns out that, for such band-limited signals, there is indeed an
+18.4/13 reader
+  Unfortunately, this calculation requires the consideration of every
+18.4/14 reader
+  Also, strictly speaking, all band- limited signals have infinite spatial
+18.4/15 reader
+  It is true that the theoretically correct subsampling procedure, as well
+18.4/16 reader
+  It is also true that the reconstruction error made by such a filter can
+18.4/17 reader
+  This fixed function is usually called the frequency response (or transfer
+18.4/18 reader
+  Another basic fact about approximations to "truly correct" subsampling is
+18.4/19 reader
+  The filters chosen by VP8 were chosen, within the constraints of 4 or 6
+18.4/20 reader
+  The justification for the foregoing has two parts.
+18.4/21 reader
+  First, resonances can produce extremely objectionable visible artifacts
+18.4/22 reader
+  Second, the vast majority of energy in real-world images lies near DC and
+18.4/23 reader
+  To get slightly more specific, the filters chosen by VP8 are the best
+18.4/24 reader
+  To provide an intuitively more obvious point of reference, the "best"
+18.4/25 reader
+  Finally, it should be noted that, because of the way motion vectors are
+18.4/26 reader
+  Human color perception is notoriously poor, especially where higher
+18.4/27 reader
+  The shorter filters are easier to understand mathematically, and the
+19/1 reader
+  This annex presents the bitstream syntax in a tabular form.
+19/2 reader
+  All the information elements have been introduced and explained in the
+19/3 reader
+  Each syntax element is briefly described after the tabular representation
+19/4 reader
+  The meaning of each syntax element value is not repeated here.
+19/5 reader
+  The top-level hierarchy of the bitstream is introduced in Section 4.
+19/6 reader
+  Definition of syntax element coding types can be found in Section 8.
+19/7 head
+  The types used in the representation in this annex are:
+19/8 Codecs.C.Vp8.vp8_parse_frame_header
+  o f(n), n-bit value from stream (n successive bits, not boolean encoded)
+19/9 Codecs.C.Vp8.bool_get_uint
+  o L(n), n-bit number encoded as n booleans (with equal probability of
+19/10 Codecs.C.Vp8.bool_get
+  o B(p), bool with probability p of being 0
+19/11 Codecs.C.Vp8.bool_read_tree
+  o T, tree-encoded value
+19.1/1 Codecs.C.Vp8.vp8_parse_frame_header
+  | Frame Tag | Type | | -------------------------------------------------
+19.1/2 head
+  The 3-byte frame tag can be parsed as follows:
+19.1/3 head
+  Where:
+19.1/4 Codecs.C.Vp8.vp8_parse_frame_header, Codecs.C.Narrative.frame_tag; issue rfc6386-slips-of-the-narrative
+  o key_frame indicates whether the current frame is a key frame or not.
+19.1/5 Codecs.C.Vp8.vp8_parse_frame_header
+  o version determines the bitstream version.
+19.1/6 Codecs.C.Vp8.vp8_parse_frame_header
+  o show_frame indicates whether the current frame is meant to be displayed
+19.1/7 Codecs.C.Vp8.vp8_parse_frame_header
+  o first_part_size determines the size of the first partition (control
+19.1/8 Codecs.C.Vp8.vp8_parse_frame_header; issue rfc6386-slips-of-the-narrative
+  The start_code is a constant 3-byte pattern having value 0x9d012a.
+19.1/9 head
+  The latter part of the uncompressed chunk (after the start_code) can be
+19.2/1 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.decode_segmentation_header, Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.decode_and_init_token_partitions, Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_entropy_header
+  | Frame Header | Type | |
+19.2/2 Codecs.C.Vp8.decode_frame, Codecs.Vp8.current
+  o color_space defines the YUV color space of the sequence (Section 9.2)
+19.2/3 Codecs.C.Vp8.decode_frame
+  o clamping_type specifies if the decoder is required to clamp the
+19.2/4 Codecs.C.Vp8.decode_segmentation_header
+  o segmentation_enabled enables the segmentation feature for the current
+19.2/5 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.vp8_dixie_loopfilter_process_row
+  o filter_type determines whether the normal or the simple loop filter is
+19.2/6 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  o loop_filter_level controls the deblocking filter (Sections 9.4, 15)
+19.2/7 Codecs.C.Vp8.decode_loopfilter_header, Codecs.C.Vp8.calculate_filter_parameters
+  o sharpness_level controls the deblocking filter (Sections 9.4, 15)
+19.2/8 Codecs.C.Vp8.decode_and_init_token_partitions
+  o log2_nbr_of_dct_partitions determines the number of separate partitions
+19.2/9 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o refresh_entropy_probs determines whether updated token probabilities
+19.2/10 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o refresh_golden_frame determines if the current decoded frame refreshes
+19.2/11 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o refresh_alternate_frame determines if the current decoded frame
+19.2/12 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o copy_buffer_to_golden determines if the golden reference is replaced by
+19.2/13 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o copy_buffer_to_alternate determines if the alternate reference is
+19.2/14 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.mv_bias
+  o sign_bias_golden controls the sign of motion vectors when the golden
+19.2/15 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.mv_bias
+  o sign_bias_alternate controls the sign of motion vectors when the
+19.2/16 Codecs.C.Vp8.decode_reference_header, Codecs.C.Vp8.decode_frame
+  o refresh_last determines if the current decoded frame refreshes the last
+19.2/17 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  o mb_no_skip_coeff enables or disables the skipping of macroblocks
+19.2/18 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  o prob_skip_false indicates the probability that the macroblock is not
+19.2/19 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  o prob_intra indicates the probability of an intra macroblock (Section
+19.2/20 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_mvs
+  o prob_last indicates the probability that the last reference frame is
+19.2/21 Codecs.C.Vp8.decode_entropy_header, Codecs.C.Vp8.decode_mvs
+  o prob_gf indicates the probability that the golden reference frame is
+19.2/22 Codecs.C.Vp8.decode_entropy_header
+  o intra_16x16_prob_update_flag indicates if the branch probabilities used
+19.2/23 Codecs.C.Vp8.decode_entropy_header
+  o intra_16x16_prob indicates the branch probabilities of the luma
+19.2/24 Codecs.C.Vp8.decode_entropy_header
+  o intra_chroma_prob_update_flag indicates if the branch probabilities
+19.2/25 Codecs.C.Vp8.decode_entropy_header
+  o intra_chroma_prob indicates the branch probabilities of the chroma
+19.2/26 Codecs.C.Vp8.decode_segmentation_header
+  | update_segmentation() | Type | |
+19.2/27 Codecs.C.Vp8.decode_segmentation_header
+  o update_mb_segmentation_map determines if the MB segmentation map is
+19.2/28 Codecs.C.Vp8.decode_segmentation_header
+  o update_segment_feature_data indicates if the segment feature data is
+19.2/29 Codecs.C.Vp8.decode_segmentation_header, Codecs.C.Vp8.dequant_init, Codecs.C.Vp8.calculate_filter_parameters
+  o segment_feature_mode indicates the feature data update mode, 0 for
+19.2/30 Codecs.C.Vp8.decode_segmentation_header
+  o quantizer_update indicates if the quantizer value is updated for the
+19.2/31 Codecs.C.Vp8.decode_segmentation_header
+  o quantizer_update_value indicates the update value for the segment
+19.2/32 Codecs.C.Vp8.decode_segmentation_header
+  o quantizer_update_sign indicates the update sign for the segment
+19.2/33 Codecs.C.Vp8.decode_segmentation_header
+  o loop_filter_update indicates if the loop filter level value is updated
+19.2/34 Codecs.C.Vp8.decode_segmentation_header
+  o lf_update_value indicates the update value for the loop filter level
+19.2/35 Codecs.C.Vp8.decode_segmentation_header
+  o lf_update_sign indicates the update sign for the loop filter level
+19.2/36 Codecs.C.Vp8.decode_segmentation_header
+  o segment_prob_update indicates whether the branch probabilities used to
+19.2/37 Codecs.C.Vp8.decode_segmentation_header
+  o segment_prob indicates the branch probabilities of the segment_id
+19.2/38 Codecs.C.Vp8.decode_loopfilter_header
+  | mb_lf_adjustments() | Type | |
+19.2/39 Codecs.C.Vp8.decode_loopfilter_header
+  o loop_filter_adj_enable indicates if the MB-level loop filter adjustment
+19.2/40 Codecs.C.Vp8.decode_loopfilter_header
+  o mode_ref_lf_delta_update indicates if the delta values used in an
+19.2/41 Codecs.C.Vp8.decode_loopfilter_header
+  o ref_frame_delta_update_flag indicates if the adjustment delta value
+19.2/42 Codecs.C.Vp8.decode_loopfilter_header
+  o delta_magnitude is the absolute value of the delta value
+19.2/43 Codecs.C.Vp8.decode_loopfilter_header
+  o delta_sign is the sign of the delta value
+19.2/44 Codecs.C.Vp8.decode_loopfilter_header
+  o mb_mode_delta_update_flag indicates if the adjustment delta value
+19.2/45 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  | quant_indices() | Type | |
+19.2/46 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y_ac_qi is the dequantization table index used for the luma AC
+19.2/47 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y_dc_delta_present indicates if the stream contains a delta value that
+19.2/48 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y_dc_delta_magnitude is the magnitude of the delta value (Section 9.6)
+19.2/49 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y_dc_delta_sign is the sign of the delta value (Section 9.6)
+19.2/50 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y2_dc_delta_present indicates if the stream contains a delta value that
+19.2/51 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o y2_ac_delta_present indicates if the stream contains a delta value that
+19.2/52 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o uv_dc_delta_present indicates if the stream contains a delta value that
+19.2/53 Codecs.C.Vp8.decode_quantizer_header, Codecs.C.Vp8.dequant_init
+  o uv_ac_delta_present indicates if the stream contains a delta value that
+19.2/54 Codecs.C.Vp8.decode_entropy_header; issue rfc6386-slips-of-the-narrative
+  | token_prob_update() | Type | |
+19.2/55 Codecs.C.Vp8.decode_entropy_header
+  o coeff_prob_update_flag indicates if the corresponding branch
+19.2/56 Codecs.C.Vp8.decode_entropy_header
+  o coeff_prob is the new branch probability (Section 13.4)
+19.2/57 Codecs.C.Vp8.decode_entropy_header; issue rfc6386-slips-of-the-narrative
+  | mv_prob_update() | Type | |
+19.2/58 Codecs.C.Vp8.decode_entropy_header
+  o mv_prob_update_flag indicates if the corresponding MV decoding
+19.2/59 Codecs.C.Vp8.decode_entropy_header
+  o prob is the updated probability (Section 17.2)
+19.3/1 Codecs.C.Vp8.decode_frame, Codecs.C.Vp8.vp8_dixie_modemv_process_row, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  | Macroblock Data | Type | |
+19.3/2 Codecs.C.Vp8.vp8_dixie_modemv_process_row, Codecs.C.Vp8.decode_kf_mb_mode, Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_mvs, Codecs.C.Vp8.decode_split_mv
+  | macroblock_header() | Type | |
+19.3/3 Codecs.C.Vp8.read_segment_id
+  o segment_id indicates to which segment the macroblock belongs (Section
+19.3/4 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  o mb_skip_coeff indicates whether the macroblock contains any coded
+19.3/5 Codecs.C.Vp8.vp8_dixie_modemv_process_row
+  o is_inter_mb indicates whether the macroblock is intra- or inter- coded
+19.3/6 Codecs.C.Vp8.decode_mvs
+  o mb_ref_frame_sel1 selects the reference frame to be used; last frame
+19.3/7 Codecs.C.Vp8.decode_mvs
+  o mb_ref_frame_sel2 selects whether the golden (0) or alternate reference
+19.3/8 Codecs.C.Vp8.decode_mvs
+  o mv_mode determines the macroblock motion vector mode (Section 16.2)
+19.3/9 Codecs.C.Vp8.decode_split_mv
+  o mv_split_mode gives the macroblock partitioning specification and
+19.3/10 Codecs.C.Vp8.decode_split_mv
+  o sub_mv_mode determines the sub-macroblock motion vector mode for
+19.3/11 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_kf_mb_mode
+  o intra_y_mode selects the luminance intra-prediction mode (Section 16.1)
+19.3/12 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_kf_mb_mode
+  o intra_b_mode selects the sub-macroblock luminance prediction mode for
+19.3/13 Codecs.C.Vp8.decode_intra_mb_mode, Codecs.C.Vp8.decode_kf_mb_mode
+  o intra_uv_mode selects the chrominance intra-prediction mode (Section
+19.3/14 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Narrative.DCTextra; issue rfc6386-slips-of-the-narrative
+  | residual_data() | Type | |
+19.3/15 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  o firstCoeff is 1 for luma blocks of macroblocks containing Y2 subblock;
+19.3/16 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  o token defines the value of the coefficient, the value range of the
+19.3/17 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  o extra_bits determines the value of the coefficient within the value
+19.3/18 Codecs.C.Vp8.decode_mb_tokens, Codecs.C.Vp8.vp8_dixie_tokens_process_row
+  o sign indicates the sign of the coefficient (Section 13.2)
+21/1 Codecs.Vp8.decode, Codecs.Vp8.Limits
+  A VP8 decoder should take appropriate security considerations into
+21/2 Codecs.Vp8.decode, Codecs.Vp8.Limits
+  It is extremely important that a decoder be robust against malicious
+21/3 Codecs.Vp8.decode, Codecs.Vp8.Limits
+  Malicious payloads must not cause the decoder to overrun its allocated
+21/4 out it is for whoever writes a file, and a reader takes any
+  Although encoder issues are typically rarer, the same applies to an
+21/5 out it is for whoever writes a file, and a reader takes any
+  Malicious stream data must not cause the encoder to misbehave, as this
