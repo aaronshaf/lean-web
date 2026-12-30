@@ -65,7 +65,7 @@
         </tr>
       </table>
     </emu-table>
-    <p>{{= EcmaParse.isLineTerminator, EcmaParse.Es2026.LexicalTest.line_terminators; data table-line-terminator-code-points}}Only the Unicode code points in <emu-xref href="#table-line-terminator-code-points"></emu-xref> are treated as line terminators. Other new line or line breaking Unicode code points are not treated as line terminators but are treated as white space if they meet the requirements listed in <emu-xref href="#table-white-space-code-points"></emu-xref>. The sequence &lt;CR>&lt;LF> is commonly used as a line terminator. It should be considered a single |SourceCharacter| for the purpose of reporting line numbers.</p>
+    <p>{{= EcmaParse.isLineTerminator, EcmaParse.Es2026.LexicalTest.line_terminators; data sec-white-space, table-line-terminator-code-points; choice}}Only the Unicode code points in <emu-xref href="#table-line-terminator-code-points"></emu-xref> are treated as line terminators. Other new line or line breaking Unicode code points are not treated as line terminators but are treated as white space if they meet the requirements listed in <emu-xref href="#table-white-space-code-points"></emu-xref>. The sequence &lt;CR>&lt;LF> is commonly used as a line terminator. It should be considered a single |SourceCharacter| for the purpose of reporting line numbers.</p>
     <h2>Syntax</h2>
     <emu-grammar type="definition">
       {{grammar}}

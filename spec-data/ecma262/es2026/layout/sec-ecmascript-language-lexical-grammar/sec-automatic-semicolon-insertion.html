@@ -16,7 +16,7 @@
             <li>{{= EcmaParse.Follows, EcmaParse.Parse.sound, EcmaParse.Es2026.Test.asi_cases, EcmaParse.Es2026.Test.asi_more_cases}}
               The offending token is `}`.
             </li>
-            <li>{{= EcmaParse.Follows, EcmaParse.Parse.sound, EcmaParse.Es2026.Test.asi_cases, EcmaParse.Es2026.Test.asi_more_cases}}
+            <li>{{= EcmaParse.Follows, EcmaParse.Token.Is, EcmaParse.semiOf, EcmaParse.Parse.sound, EcmaParse.Es2026.Test.asi_more_cases}}
               The previous token is `)` and the inserted semicolon would then be parsed as the terminating semicolon of a do-while statement (<emu-xref href="#sec-do-while-statement"></emu-xref>).
             </li>
           </ul>
@@ -28,7 +28,7 @@
           When, as the source text is parsed from left to right, a token is encountered that is allowed by some production of the grammar, but the production is a <em>restricted production</em> and the token would be the first token for a terminal or nonterminal immediately following the annotation “[no |LineTerminator| here]” within the restricted production (and therefore such a token is called a restricted token), and the restricted token is separated from the previous token by at least one |LineTerminator|, then a semicolon is automatically inserted before the restricted token.
         </li>
       </ol>
-      <p>{{= EcmaParse.Es2026.semicolons_never_inserted, EcmaParse.Es2026.AnnexB.semicolons_never_inserted, EcmaParse.semiOf}}However, there is an additional overriding condition on the preceding rules: a semicolon is never inserted automatically if the semicolon would then be parsed as an empty statement or if that semicolon would become one of the two semicolons in the header of a `for` statement (see <emu-xref href="#sec-for-statement"></emu-xref>).</p>
+      <p>{{= EcmaParse.Token.Is, EcmaParse.semiOf, EcmaParse.Parse.sound, EcmaParse.Es2026.semicolons_never_inserted, EcmaParse.Es2026.AnnexB.semicolons_never_inserted}}However, there is an additional overriding condition on the preceding rules: a semicolon is never inserted automatically if the semicolon would then be parsed as an empty statement or if that semicolon would become one of the two semicolons in the header of a `for` statement (see <emu-xref href="#sec-for-statement"></emu-xref>).</p>
       <emu-note>
         <p>The following are the only restricted productions in the grammar:</p>
         <emu-grammar>

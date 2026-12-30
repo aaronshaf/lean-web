@@ -170,7 +170,7 @@
 
     <emu-annex id="sec-runtime-errors-for-function-call-assignment-targets">
       <h1>Runtime Errors for Function Call Assignment Targets</h1>
-      <p>{{= steps sec-static-semantics-assignmenttargettype, sec-putvalue, sec-assignment-operators-runtime-semantics-evaluation}}When a function call (<emu-xref href="#sec-function-calls"></emu-xref>) is used as an assignment target in non-strict code, instead of producing an early error, a *ReferenceError* exception is thrown during evaluation of the assignment.</p>
+      <p>{{= steps sec-static-semantics-assignmenttargettype, sec-assignment-operators-runtime-semantics-evaluation, sec-postfix-increment-operator-runtime-semantics-evaluation, sec-postfix-decrement-operator-runtime-semantics-evaluation, sec-prefix-increment-operator-runtime-semantics-evaluation, sec-prefix-decrement-operator-runtime-semantics-evaluation, sec-runtime-semantics-forin-div-ofbodyevaluation-lhs-stmt-iterator-lhskind-labelset; issue names-and-targets}}When a function call (<emu-xref href="#sec-function-calls"></emu-xref>) is used as an assignment target in non-strict code, instead of producing an early error, a *ReferenceError* exception is thrown during evaluation of the assignment.</p>
       <emu-note>
         <p>When the assignment target is the |LeftHandSideExpression| of an |AssignmentExpression|, the assignment operator must be `=` or an |AssignmentOperator|; in particular, the allowance here does not apply to the logical assignment operators (`??=`, `&&=`, `||=`).</p>
       </emu-note>

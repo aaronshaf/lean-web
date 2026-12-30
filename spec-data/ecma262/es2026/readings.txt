@@ -137,8 +137,8 @@ sec-arraybuffer-constructor/requirement-3 cb6f2a0b09b3925f machine
 sec-arraybuffer-notation/prose-1 09543523335063ae machine
 sec-arraycreate/prose-2 b5a1474bcd653520 machine
 sec-arrayspeciescreate/prose-2 07681fd3498cbb12 machine
-sec-arrow-function-definitions/prose-1 20ebc4100990081b parser
-sec-async-arrow-function-definitions/prose-1 aeec12cadd2ffede parser
+sec-arrow-function-definitions/prose-1 f4a54ac24747a7fa parser
+sec-async-arrow-function-definitions/prose-1 c1885b31a1ede50b parser
 sec-async-from-sync-iterator-objects/definition-1 66f7647c5a3a2974 machine
 sec-async-function-constructor-arguments/prose-1 7aa59f1f50aa7238 machine
 sec-async-function-constructor-properties/prose-1 f639998f587762b9 machine
@@ -466,6 +466,7 @@ sec-environment-records/definition-1 68ac1463c35a4232 machine
 sec-environment-records/prose-1 35ab4845ef86f369 parser
 sec-error-constructor/prose-1 0661930405e94806 intl
 sec-error-handling-and-language-extensions/definition-1 bc7cf159adc25803 machine
+sec-error-handling-and-language-extensions/requirement-1 edd4144403e97024 notation
 sec-error-handling-and-language-extensions/requirement-3 bf366c2ba051e5e9 parser
 sec-error-handling-and-language-extensions/requirement-4 ed336c3be4c22656 parser
 sec-error-handling-and-language-extensions/requirement-5 24716c733bd39eb7 parser
@@ -803,6 +804,7 @@ sec-json.rawjson/prose-1 3e5300d5e93436e0 machine
 sec-json.stringify/requirement-1 3651dccd19423af6 machine
 sec-keyforsymbol/prose-2 e0cabdfbe36650f5 machine
 sec-keywords-and-reserved-words/definition-1 faae7d72eff3fce1 machine
+sec-keywords-and-reserved-words/definition-2 5105e31fc864f919 notation
 sec-keywords-and-reserved-words/definition-3 c4d164d65952ec55 parser
 sec-keywords-and-reserved-words/prose-1 5fa53aa6ea521ac4 parser
 sec-keywords-and-reserved-words/prose-2 7499c07d63d05730 parser
@@ -811,7 +813,7 @@ sec-keywords-and-reserved-words/prose-4 88fe6872ceaee49e parser
 sec-keywords-and-reserved-words/prose-5 ac01eed35d2972b8 parser
 sec-keywords-and-reserved-words/prose-6 58b7e3ae7acd6476 parser
 sec-labelled-function-declarations/requirement-1 4f5ad60537bf8912 parser
-sec-left-hand-side-expressions/prose-1 a8d67346dcb1fb84 parser
+sec-left-hand-side-expressions/prose-1 4c0f68730422f945 parser
 sec-lengthofarraylike/definition-1 f2cc25cd8bb0819c machine
 sec-lengthofarraylike/prose-2 bd334f08c59ab2c0 machine
 sec-lexical-and-regexp-grammars/prose-1 e4c03f92e9e33cbf parser
@@ -823,6 +825,7 @@ sec-line-terminators/prose-1 1a9a7819698e4899 parser
 sec-line-terminators/prose-2 4dae5209f66ecdfd parser
 sec-line-terminators/prose-3 66f2567dd7994907 parser
 sec-line-terminators/requirement-1 4336daa6b3a9ab35 parser
+sec-line-terminators/requirement-2 625941d052573f16 notation
 sec-list-and-record-specification-type/definition-1 c89cec72a1ddc39f machine
 sec-list-and-record-specification-type/definition-2 f178312c4badf94f machine
 sec-list-and-record-specification-type/definition-3 baeb7f34b0d0819a machine
@@ -1113,8 +1116,9 @@ sec-patterns-static-semantics-character-value/table-1/cell-4-5 b84cc68fd8c4028d 
 sec-patterns-static-semantics-character-value/table-1/cell-5-5 752eb0e45f892e84 machine
 sec-patterns-static-semantics-early-errors-annexb/prose-2 65d0f036d6357e28 parser
 sec-performpromisethen/prose-2 3fbc1b0bd4f535d9 machine
+sec-preparefortailcall/requirement-1 573599d18677143d notation
 sec-primary-expression-regular-expression-literals/prose-1 61315b7cc7d88381 parser
-sec-primary-expression/prose-1 a5df78eed6396748 parser
+sec-primary-expression/prose-1 8ca2afd018a82c71 parser
 sec-primitive-value/prose-1 2d9747c77fc9375a machine
 sec-private-names/definition-1 7eca214fe3a14c20 machine
 sec-privateelement-specification-type/definition-1 60504c116d0d36e5 machine
@@ -1242,7 +1246,7 @@ sec-properties-of-the-weakmap-prototype-object/prose-1 670ee13a4a192fc4 machine
 sec-properties-of-the-weakset-prototype-object/definition-1 35396e1bc9790469 machine
 sec-properties-of-the-weakset-prototype-object/prose-1 1aa0ba4e49129946 machine
 sec-properties-of-typedarray-prototype-objects/prose-1 80df69e2de3e9037 intl
-sec-property-attributes/prose-1 0ae0fe764adb6e62 machine
+sec-property-attributes/prose-1 39c547739a6a07aa parser
 sec-property-attributes/table-1/cell-1-5 0c1dadb0c24b3382 machine
 sec-property-attributes/table-1/cell-2-5 ccc78c3bedda5261 machine
 sec-property-attributes/table-1/cell-3-5 5fed7d4095ab6ce6 machine
@@ -1252,7 +1256,7 @@ sec-property-attributes/table-1/cell-6-5 e0d8f29a20d99f91 machine
 sec-property-descriptor-specification-type/definition-1 9bf305cfa06c1f6e machine
 sec-property-descriptor-specification-type/definition-2 edf651c1fdc56ca3 machine
 sec-property-descriptor-specification-type/prose-1 48d6eb99af43f0e8 machine
-sec-property/prose-1 12bef63e572d2b8d machine
+sec-property/prose-1 6462f30e8851b319 parser
 sec-proxy-constructor/prose-1 9ba4f6eab30769a7 machine
 sec-proxy-constructor/prose-2 fea7d83c5c09dbeb machine
 sec-proxy-object-internal-methods-and-internal-slots/definition-1 b81e66be017dc685 machine
@@ -1298,8 +1302,11 @@ sec-rules-of-automatic-semicolon-insertion/prose-2 acb52f0aaf758528 parser
 sec-rules-of-automatic-semicolon-insertion/prose-3 4c2cf3bcce9fea57 parser
 sec-rules-of-automatic-semicolon-insertion/prose-4 fe69eade677f8e2e parser
 sec-rules-of-automatic-semicolon-insertion/prose-5 9f3c85b1ac7a7ac1 parser
+sec-rules-of-automatic-semicolon-insertion/prose-6 f4b6aebab803ab19 notation
 sec-rules-of-automatic-semicolon-insertion/prose-7 0e5a434d2392574b parser
 sec-rules-of-automatic-semicolon-insertion/prose-8 c2de8cbab23b23d8 parser
+sec-rules-of-automatic-semicolon-insertion/prose-9 ea972676146bdce6 notation
+sec-runtime-errors-for-function-call-assignment-targets/prose-1 45ead1dba8a58014 notation
 sec-runtime-errors-for-function-call-assignment-targets/prose-2 fb4e64a7398c0aa3 parser
 sec-runtime-semantics-caseclauseisselected/prose-2 8aa4dbcd62642db9 machine
 sec-runtime-semantics-propertydestructuringassignmentevaluation/prose-2 5495975e89dbd1dd machine
@@ -1405,6 +1412,12 @@ sec-static-semantics-trv/prose-2 f1d77b61e4a0b8ef machine
 sec-static-semantics-tv/prose-2 7ebc88dec31e8ce3 machine
 sec-strict-mode-code/definition-1 017da2a12598495e machine
 sec-strict-mode-code/definition-2 16bf433743276c0a machine
+sec-strict-mode-code/prose-1 af7430e0b15a8794 notation
+sec-strict-mode-code/prose-2 bf376b485437c6f5 notation
+sec-strict-mode-code/prose-3 7d6da05404aa549e notation
+sec-strict-mode-code/prose-4 cb7c6acd1baf12b9 notation
+sec-strict-mode-code/prose-5 b2a4bb1e6c44bb6f notation
+sec-strict-mode-code/prose-6 d7ff929d7b84acc6 notation
 sec-strict-variant-of-ecmascript/requirement-1 fb66442027d7b2c7 machine
 sec-strict-variant-of-ecmascript/requirement-2 664cc8f8d60b3f91 machine
 sec-strict-variant-of-ecmascript/requirement-3 d1fc0de4ef804b26 machine
@@ -1447,7 +1460,7 @@ sec-symbol.for/table-1/cell-2-3 b8d375f0aa5503b7 machine
 sec-symbol.prototype-%symbol.toprimitive%/prose-1 356845178c4b6da9 intl
 sec-symbol.prototype.description/prose-1 9c4fb61e05da1ce8 intl
 sec-syntactic-grammar/definition-1 6658cc8d783a870e machine
-sec-syntactic-grammar/definition-3 ab55e0e4ec7be4a1 parser
+sec-syntactic-grammar/definition-3 4355e07d61f83fe0 parser
 sec-syntactic-grammar/definition-4 0c4d1a0c45f17eea machine
 sec-syntactic-grammar/prose-1 e1d2a181446efe55 parser
 sec-syntactic-grammar/prose-2 c776521b530a9a4a parser
@@ -1455,7 +1468,7 @@ sec-syntactic-grammar/prose-3 3cee8005906a2089 parser
 sec-syntactic-grammar/prose-4 75e6e32277431f89 parser
 sec-syntactic-grammar/prose-5 134cfd36fe747278 parser
 sec-syntactic-grammar/prose-6 55e3fce7da605f5a parser
-sec-syntactic-grammar/requirement-1 4187f74747c28c79 parser
+sec-syntactic-grammar/requirement-1 faa38a7bb78707d8 parser
 sec-syntax-directed-operations-miscellaneous/prose-1 32983ba3bbc30ae7 machine
 sec-syntax-directed-operations/prose-1 0611ffed1d171083 machine
 sec-synthetic-module-records/definition-1 40472542ea1a093f machine
@@ -1595,6 +1608,7 @@ sec-undefined-value/prose-1 10b1bee3a4ef9a75 machine
 sec-unescape-string/prose-1 969a761762c45064 parser
 sec-unicode-format-control-characters/prose-1 9dda8fcdb4705295 parser
 sec-unicode-format-control-characters/prose-2 0671b4f77603471d parser
+sec-unicode-format-control-characters/requirement-1 f83f9859c4891c3b notation
 sec-unicodeescape/prose-2 e5189ec38ca085aa machine
 sec-uri-handling-functions/requirement-1 9d6346edf4bbab54 machine
 sec-utc-t/prose-2 7acd549b24cbd364 intl
