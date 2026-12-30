@@ -15,6 +15,7 @@ mod gram;
 mod hand;
 mod mutants;
 mod names;
+mod opcodes;
 mod parse;
 mod pat;
 mod rel;

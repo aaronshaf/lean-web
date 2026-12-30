@@ -16,6 +16,9 @@ use super::exp::{Cx, Lang, Var, app, hint, identifiers, infix, operand, paren, s
 use super::names;
 use super::types::*;
 
+/// The grammar of the instructions in the binary format, from which their rows come (`opcodes.rs`).
+const INSTRUCTIONS: &str = "Binstr";
+
 /// What the strings of a grammar are made of.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Letter {
@@ -783,7 +786,11 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<(String, Vec<String>)> {
             b.drain()?;
             args.push(v);
         }
-        out += &b.finish(&con, app(&name, &args)).text();
+        let con = b.finish(&con, app(&name, &args));
+        out += &con.text();
+        if &*g.id.it == INSTRUCTIONS {
+            lang.instructions.borrow_mut().push(con);
+        }
     }
     // The equations, those for one phrase and those for several.
     let mut many = String::new();

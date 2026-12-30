@@ -22,9 +22,9 @@ pub enum Item {
 
 /// A constructor of an inductive proposition.
 pub struct Con {
-    name: String,
-    items: Vec<Item>,
-    conclusion: String,
+    pub name: String,
+    pub items: Vec<Item>,
+    pub conclusion: String,
 }
 
 /// How long a line of the generated text gets.

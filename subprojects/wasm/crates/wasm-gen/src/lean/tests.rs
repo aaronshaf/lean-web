@@ -706,3 +706,59 @@ fn conversions_that_are_left_out_have_theorems() {
     let new = "BsN: no theorem says that this can stay a larger number: (i : int <:> nat)";
     assert_eq!((errors.len(), errors[0].as_str()), (known.len() + 1, new));
 }
+
+/// A binary format with these productions of instructions.
+fn instructions(productions: &str) -> anyhow::Result<super::Generated> {
+    let text = "
+syntax n = nat
+syntax N = nat
+syntax byte = 0x00 | ... | 0xFF
+syntax uN(N) = 0 | ... | $nat$(2^N-1)
+syntax u32 = uN(32)
+syntax instr = | NOP | GET u32 | COPY u32 u32 | ADD | FILL u32 | MOVE u32 u32 | LOOP instr* | WIDE u32 u32 u32
+var x : u32
+grammar Bbyte : byte = 0x00 | ... | 0xFF
+grammar Bu32 : u32 = n:Bbyte => n
+grammar Bidx : u32 = x:Bu32 => x
+grammar Binstr : instr =
+";
+    super::decl::language(&Source::of(&[("1-test.spectec".to_string(), format!("{text}{productions}\n"))])?)
+}
+
+/// spec 016 FR2: the decoder has a row for each instruction, by its first byte, or by the number that follows it, with the readers of its
+/// operands in their order. Blocks have none, and are named. Each production is a case of the theorem that none is missing, so Lean refuses
+/// the module if one says something else than its row. The generator stops at a production that no row can have.
+#[test]
+fn instructions_have_rows() {
+    let all = "  | 0x01 => NOP
+  | 0x20 x:Bidx => GET x
+  | 0x0E y:Bidx x:Bidx => COPY x y
+  | 0x03 (in:Binstr)* 0x0B => LOOP in*
+  | 0xFB 7:Bu32 => ADD
+  | 0xFC 11:Bu32 x:Bidx => FILL x
+  | 0xFD 300:Bu32 x_1:Bidx x_2:Bidx => MOVE x_1 x_2";
+    let modules = instructions(all).unwrap().modules;
+    let (_, lean) = modules.iter().find(|(name, _)| name == "Opcodes.lean").expect("a module with the rows");
+    for part in [
+        "def rows_FB : List (Numbered 0xFB) := [\n  .alone 7 fun g_0 => .ADD g_0]\n",
+        "def rows_FC : List (Numbered 0xFC) := [\n  .one 11 Bidx fun g_0 g_1 => .FILL g_0 g_1]\n",
+        "def rows_FD : List (Numbered 0xFD) := [\n  .two 300 Bidx Bidx fun g_0 g_1 g_2 => .MOVE g_0 g_1 g_2]\n",
+        "def isBlock (b : Byte) : Bool := b == 0x03\n",
+        "def opcodes : List Opcode := [\n  .byte 0x01 _ (.NOP),\n  .one 0x20 Bidx fun g_1 => .GET g_1,\n  .two 0x0E Bidx Bidx fun g_1 g_2 => .COPY g_1 g_2,\n",
+        "  | NOP => exact ⟨_, rfl, ⟨rfl, rfl⟩⟩\n",
+        "  | COPY g_1 g_2 => exact ⟨_, rfl, ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩⟩\n",
+        "  | LOOP => cases h\n  | ADD => exact absurd rfl h_1\n  | FILL => exact absurd rfl h_2\n  | MOVE => exact absurd rfl h_3\n",
+        "  | MOVE g_0 g_1 g_2 => exact Numbered.Complete.intro (List.append_assoc ..) g_0 rfl ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩\n",
+    ] {
+        assert!(lean.contains(part), "{part}\nis not in\n{lean}");
+    }
+    for (production, why) in [
+        ("  | 0x02 x_1:Bidx x_2:Bidx x_3:Bidx => WIDE x_1 x_2 x_3", "3 operands"),
+        ("  | 0xFB => ADD", "a number behind 0xFB"),
+        ("  | 0x05 7:Bu32 => ADD", "a number behind 0x05"),
+        ("  | x:Bidx => GET x", "no first byte"),
+    ] {
+        let error = format!("{:#}", instructions(production).err().expect("no row can say it"));
+        assert!(error.contains(why), "{production}: {error}");
+    }
+}

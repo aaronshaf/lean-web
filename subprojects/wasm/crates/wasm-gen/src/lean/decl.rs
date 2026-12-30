@@ -15,6 +15,7 @@ use super::fun::{self, Decl};
 use super::gram::{self, Gram};
 use super::hand::{self, Status};
 use super::names;
+use super::opcodes;
 use super::pat::{Pat, Supply, coerced, missing};
 use super::rel;
 use super::types::*;
@@ -53,6 +54,7 @@ pub fn generate(source: &Source, again: Again, measures: bool) -> Result<Generat
     })?;
     out.errors.append(&mut out.examples.errors);
     out.tried = clauses(source, &lang, &last, &mut out.modules);
+    instructions(&lang, &mut out)?;
     out.modules.append(&mut out.examples.modules);
     Ok(out)
 }
@@ -81,11 +83,21 @@ fn clauses(source: &Source, lang: &Lang, last: &str, modules: &mut Vec<(String, 
     clauses.len()
 }
 
+/// The module that has the rows from which the decoder reads instructions.
+fn instructions(lang: &Lang, out: &mut Generated) -> Result<()> {
+    let all = lang.instructions.borrow();
+    if !all.is_empty() {
+        out.modules.push(("Opcodes.lean".to_string(), opcodes::module(&all)?));
+    }
+    Ok(())
+}
+
 /// The language without its examples and without holding it to the source, which take longer.
 pub fn language(source: &Source) -> Result<Generated> {
     let mut lang = Lang::new(source)?;
     let mut out = written(source, &mut lang)?;
     out.tried = clauses(source, &lang, "", &mut out.modules);
+    instructions(&lang, &mut out)?;
     Ok(out)
 }
 
@@ -158,6 +170,7 @@ impl Lang {
             extra: RefCell::default(),
             asks: RefCell::default(),
             tried: RefCell::default(),
+            instructions: RefCell::default(),
         })
     }
 }
@@ -199,6 +212,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
     lang.funs.borrow_mut().clear();
     lang.casts.borrow_mut().clear();
     lang.larger.borrow_mut().clear();
+    lang.instructions.borrow_mut().clear();
     let mut w = Writer {
         lang,
         text: String::new(),
