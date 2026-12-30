@@ -273,7 +273,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(file) = args.value("counts") {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
         let known = Known::of(repo)?;
-        let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+        let counted =
+            known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
         write(Path::new(file), &Tally::of(&known, &counted)?)?;
         return Ok(Verdict::Pass);
     }
@@ -292,7 +293,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         args.positional.is_empty() || args.positional.contains(&text.subsystem)
     })?;
     let no_text = no_text(&known)?;
-    let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
     let specs = specs::read(&known.tree).0;
@@ -360,9 +361,9 @@ impl Known {
         Ok(())
     }
 
-    /// The units of every text that is here, each by the program that `reader` starts for a crate.
-    fn count(&self, repo: &Repo, reader: &Start<'_>) -> Result<Counted> {
-        let units = read(&self.tree, self.versions.set(DEFAULT_SET)?, &self.there, &self.whose, reader)?;
+    /// The units of every text that is here, each by its reader, whose program `start` starts.
+    fn count(&self, repo: &Repo, readers: &[Reader], start: &Start<'_>) -> Result<Counted> {
+        let units = read(readers, self.versions.set(DEFAULT_SET)?, &self.there, &self.whose, start)?;
         Counted::new(self.rows.clone(), units, &self.there, &self.whose)
             .with_context(|| format!("counting in {}", repo.root.display()))
     }
@@ -454,7 +455,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let messages: Vec<String> =
         commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
     let said = Said::read(&messages)?;
-    let counted = known.count(repo, &|package| of_this_checkout(repo, package))?;
+    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| of_this_checkout(repo, package))?;
     let now = Tally::of(&known, &counted)?;
     keep(repo, &now)?;
     let at_base =
@@ -738,13 +739,14 @@ fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Co
     read_counts(kept)
 }
 
-/// What this checkout makes of the base: this program, and the readers that were built when this checkout was counted.
+/// What this checkout makes of the base: this program, and its own readers, which were built when it was counted. One that the base does not
+/// have reads its texts there, too.
 fn by_ours(repo: &Repo, commit: &str) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
     let known = Known::of(&tree)?;
-    let counted = known.count(&tree, &|package| {
+    let counted = known.count(&tree, &readers_in(&Tree::load(repo)?)?, &|package| {
         let mut command = Command::new(repo.path("target/release").join(package));
         command.current_dir(&tree.root);
         command
@@ -1047,6 +1049,12 @@ struct Reader {
     counts: Counts,
 }
 
+/// The crates of a checkout that count units.
+fn readers_in(tree: &Tree) -> Result<Vec<Reader>> {
+    let crates = layout::all_crates(tree)?.into_iter();
+    Ok(crates.filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? })).collect())
+}
+
 /// Each crate with the texts that it reads.
 type OfEach<'a> = Vec<(&'a Reader, Vec<&'a Text>)>;
 
@@ -1100,18 +1108,14 @@ fn matches(pattern: &str, name: &str) -> bool {
 
 /// The units of every text: from its reader, or else its sections.
 fn read(
-    tree: &Tree,
+    all: &[Reader],
     set: VersionSet<'_>,
     texts: &[Text],
     whose: &Whose,
     start: &Start<'_>,
 ) -> Result<Vec<Unit>> {
-    let all: Vec<Reader> = layout::all_crates(tree)?
-        .into_iter()
-        .filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? }))
-        .collect();
     let names = |text: &Text| Ok(text.files()?.iter().map(|path| last(path).to_string()).collect());
-    let (of_each, unread) = readers(&all, texts, names)?;
+    let (of_each, unread) = readers(all, texts, names)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
     let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
         let mut asked = Vec::new();
@@ -3228,6 +3232,35 @@ mod tests {
         ] {
             assert_eq!(matches(pattern, name), expected, "{pattern} {name}");
         }
+    }
+
+    /// spec 004 FR25: which crate reads what is what the crates of a checkout say. The base is counted by those of the change, and one of them
+    /// can be new and take a text over.
+    #[test]
+    fn readers_are_those_of_a_checkout() {
+        let scratch = Scratch::new("coverage-readers");
+        for name in ["pages", "other", "new"] {
+            std::fs::create_dir_all(scratch.0.path(format!("crates/{name}"))).unwrap();
+        }
+        let package =
+            |name: &str, more: &str| format!("[package]\nname = \"{name}\"\nversion = \"1.0.0\"\n{more}");
+        let pages = package("pages", "[package.metadata.coverage]\nevery = [\"*.html\"]\n");
+        let other = package("other", "");
+        let texts = [text("page", "Shapes")];
+        let who = || -> Vec<String> {
+            let all = readers_in(&Tree::load(&scratch.0).unwrap()).unwrap();
+            let (of_each, unread) = readers(&all, &texts, |_| Ok(vec!["spec.html".to_string()])).unwrap();
+            assert!(unread.is_empty());
+            let has_text = of_each.into_iter().filter(|(_, texts)| !texts.is_empty());
+            has_text.map(|(reader, _)| reader.package.clone()).collect()
+        };
+        let files =
+            [("crates/pages/Cargo.toml", Some(&pages[..])), ("crates/other/Cargo.toml", Some(&other[..]))];
+        scratch.commit(&files, "x");
+        assert_eq!(who(), ["pages"]);
+        let new = package("new", "[package.metadata.coverage]\ninputs = [\"page\"]\n");
+        scratch.commit(&[("crates/new/Cargo.toml", Some(&new[..]))], "y");
+        assert_eq!(who(), ["new"]);
     }
 
     /// spec 004 FR25: a text that no crate reads has a unit for each of its headings, in whatever form it is written, and a file without
