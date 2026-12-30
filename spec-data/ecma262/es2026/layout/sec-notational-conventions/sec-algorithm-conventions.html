@@ -103,7 +103,7 @@
         <emu-alg example>
           1. Let _result_ be ? _record_.
         </emu-alg>
-        <p>{{= EcmaEngine.AlgorithmConventionsTest.question_mark}}is equivalent to</p>
+        <p>{{= EcmaEngine.AlgorithmConventionsTest.question_mark; issue returned-completion-records}}is equivalent to</p>
         <emu-alg example>
           1. Assert: _record_ is a Completion Record.
           1. If _record_ is an abrupt completion, return _record_.
@@ -128,7 +128,7 @@
           1. Let _tmp2_ be ? _tmp1_.
           1. Perform AO(_tmp2_).
         </emu-alg>
-        <p>{{= EcmaEngine.AlgorithmConventionsTest.in_another_context}}which in turn expands to</p>
+        <p>{{= EcmaEngine.AlgorithmConventionsTest.in_another_context; issue returned-completion-records}}which in turn expands to</p>
         <emu-alg example>
           1. Let _tmp1_ be Other().
           1. Assert: _tmp1_ is a Completion Record.
@@ -162,7 +162,7 @@
         <emu-alg example>
           1. Return Completion Record { [[Type]]: ~normal~, [[Value]]: *true*, [[Target]]: ~empty~ }.
         </emu-alg>
-        <p>{{= EcmaEngine.AlgorithmConventionsTest.implicit_normal_completion}}Note that, through <emu-xref href="#sec-shorthands-for-unwrapping-completion-records">the ? shorthand expansion</emu-xref>, the following example is allowed, as within the expanded steps, the result of applying Completion is returned directly in the abrupt case and the implicit NormalCompletion application occurs after unwrapping in the normal case.</p>
+        <p>{{= EcmaEngine.AlgorithmConventionsTest.implicit_normal_completion, EcmaEngine.AlgorithmConventionsTest.question_mark; issue returned-completion-records}}Note that, through <emu-xref href="#sec-shorthands-for-unwrapping-completion-records">the ? shorthand expansion</emu-xref>, the following example is allowed, as within the expanded steps, the result of applying Completion is returned directly in the abrupt case and the implicit NormalCompletion application occurs after unwrapping in the normal case.</p>
         <emu-alg example>
           1. Return ? _completion_.
         </emu-alg>

@@ -7,7 +7,7 @@ import EcmaEngine.Everywhere
 In an operation that returns a Completion Record, "the returned value is first passed to NormalCompletion", but not "when the value being returned is
 clearly marked as a Completion Record in that step", by a call of Completion, NormalCompletion, ThrowCompletion or ReturnCompletion, or as a
 Record that the step makes. "It is an editorial error if a Completion Record is returned from such an abstract operation through any other means."
-(§5.2.4.4) The kernel looks for the aliases that are given such a Record, and returned as they are. The text has four of them
+(§5.2.4.4) The kernel looks for the aliases that are given such a Record, and returned as they are. The algorithms of the text have four of them
 (`docs/spec-issues/returned-completion-records.md`). The machine passes a Completion Record on as it is, so they do what is meant.
 -/
 

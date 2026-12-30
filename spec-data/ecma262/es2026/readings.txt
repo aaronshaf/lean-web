@@ -494,6 +494,7 @@ sec-mathematical-operations/prose-1 99577db22d6d6d20 machine
 sec-mathematical-operations/prose-10 2564aaa9f1c99541 machine
 sec-mathematical-operations/prose-11 1b987bf31aee0921 machine
 sec-mathematical-operations/prose-12 d8ed792bab4462b4 machine
+sec-mathematical-operations/prose-13 8cba48599027e4ce notation
 sec-mathematical-operations/prose-14 36037ac921369130 machine
 sec-mathematical-operations/prose-15 59738a3a9c9223dd machine
 sec-mathematical-operations/prose-2 cd8faaf35c8d7b29 machine
@@ -504,6 +505,7 @@ sec-mathematical-operations/prose-6 45863019b1e9ec3b machine
 sec-mathematical-operations/prose-7 3486c06569d23005 machine
 sec-mathematical-operations/prose-8 b720cb856353e155 machine
 sec-mathematical-operations/prose-9 1441ac00319c41f1 machine
+sec-mathematical-operations/requirement-1 56e7e91ab10a435d notation
 sec-mathematical-operations/requirement-2 9e421721aa210c51 machine
 sec-maybesimplecasefolding/prose-2 2bf120c852e96792 machine
 sec-memory-model-fundamentals/definition-1 a3332456c7b61661 machine
@@ -789,11 +791,11 @@ sec-settypedarrayfromarraylike/prose-2 851e6e5ef11d3556 machine
 sec-settypedarrayfromtypedarray/prose-2 851e6e5ef11d3556 machine
 sec-setviewvalue/prose-2 bc410faabd7e5263 machine
 sec-shallowestcontainedjsonvalue/prose-2 e118f8c771c601c9 machine
-sec-shorthands-for-unwrapping-completion-records/prose-1 f8e99fe09bed6701 machine
+sec-shorthands-for-unwrapping-completion-records/prose-1 5d874416b0e17c9a notation
 sec-shorthands-for-unwrapping-completion-records/prose-3 71a413f42d3b0cc9 machine
 sec-shorthands-for-unwrapping-completion-records/prose-4 442fd68e78b4a7a8 machine
-sec-shorthands-for-unwrapping-completion-records/prose-5 7940efff549b8264 machine
-sec-shorthands-for-unwrapping-completion-records/prose-6 29bf22986f3b2893 machine
+sec-shorthands-for-unwrapping-completion-records/prose-5 810c8f76693e5b47 notation
+sec-shorthands-for-unwrapping-completion-records/prose-6 8399b8fff4c54ac6 notation
 sec-sortindexedproperties/definition-2 3654414309d40890 machine
 sec-source-text-module-records/definition-1 394340bafa2b6a84 machine
 sec-source-text-module-records/definition-2 d9bc7dc398117e79 machine

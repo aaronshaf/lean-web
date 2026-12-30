@@ -1105,8 +1105,8 @@ theorem exactlyOne (x : NumberView) (h : x ≠ .nan) :
 /-! ## Identity (§5.2.8) -/
 
 /-- The values that have identity: what tells two of them apart is where they are. Records are Property Descriptors, Data Blocks, Private Names and
-execution contexts, too. Completion Records and Abstract Closures are not among them, although the text gives them identity: here they have no
-address, and `isSame` says why no step can tell. -/
+execution contexts, too. Three kinds are not among them, although the text gives them identity. Completion Records and Abstract Closures have no
+address here, and `isSame` says why no step can tell. An agent signifier is the name of its agent, and no two agents have the same one. -/
 def hasIdentity : Value M → Bool
   | .sym _ | .obj _ | .list _ | .record _ | .node .. => true
   | _ => false

@@ -26,4 +26,4 @@ print(new Function("return 2")());
 
 **What engines do.** All three print `2`, then `job 1`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run.
 
-**Known elsewhere.** We searched the issues and pull requests of tc39/ecma262 by keyword and found nothing about either sentence. The draft of Dec 23 2026 has both, the same eleven headings, and the same list.
+**Known elsewhere.** We searched the issues and pull requests of tc39/ecma262 by keyword and found nothing about either sentence. The draft of Dec 23 2026 has both. It has a seventeenth host hook, HostGetCodeForEval, which returns no completion either and is in the list; the rest is the same.

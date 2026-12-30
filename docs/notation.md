@@ -510,7 +510,7 @@ Definitions, requirements and other paragraphs that are no data have a mark in t
 | `words the ASCII word characters` | The phrasebook says what these words mean, and every step that has them is read so. |
 | `text ecma402#sec-number.prototype.tolocalestring` | Another input has it. |
 | `choice`, `choice sec-math.random` | It leaves something open, and `docs/open-points.md` has the section. |
-| `issue descriptions-in-tables` | The text says something else elsewhere, so not all of the sentence is true here. The page of `docs/spec-issues/` with that name says what is not. |
+| `issue descriptions-in-tables` | The text says something else elsewhere, or we run something else, so not all of the sentence is true here. The page of `docs/spec-issues/` with that name says what is not; `README` is the list of all of them. |
 | `reader` | It explains something to whoever reads the text, and asks for nothing. |
 | `head` | It only introduces what stands under it, which has its own units. |
 | `out <reason>` | It is not to be done; the reasons are a list in `crates/units/src/marks.rs`. |
