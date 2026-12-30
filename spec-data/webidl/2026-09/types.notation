@@ -196,7 +196,8 @@ helper es-to-callback-function: `ConvertToIDL`, with whether “the conversion t
     return ? ConvertToFrozenArray(V, own.[[type parameter]])
 
 # A Record is the value of a callback, of a promise or of an async sequence, or a map, which stands for a dictionary or a record; a List is a
-# sequence, a mathematical value an integer, and a byte sequence a `ByteString`. Every other value is the same in both languages.
+# sequence, a mathematical value an integer, and a byte sequence a `ByteString`. Steps that end without a value give ~unused~, and that is the one value
+# of `undefined`. Every other value is the same in both languages.
 
 helper es-to-callback-function: “_V_ being assigned to an attribute whose type is a nullable callback function that is annotated with [`LegacyTreatNonObjectAsNull`]”, for the type of the attribute. The conversion gets the answer, since only the attribute setter converts a value for that reason
 
@@ -212,6 +213,7 @@ prose dfn-convert-idl-to-javascript-value: how IDL values of that type are conve
     let own = WithoutAnnotations(type)
     let kind = own.[[kind]]
     if kind is one of (~any~, ~union type~) then return ? ConvertAnyToJavaScript(value)
+    if kind is ~undefined~ then return undefined
     if IsAnIntegerType(own) is true then return #toNumber(value)
     if kind is ~unrestricted float~ then return ConvertUnrestrictedFloatToJavaScript(value)
     if kind is ~unrestricted double~ then return ConvertUnrestrictedDoubleToJavaScript(value)
@@ -232,13 +234,11 @@ helper dfn-specific-type: “The particular type of an `any` value is known as i
     let own = WithoutAnnotations(type)
     let kind = own.[[kind]]
     if kind is ~nullable type~ and value is not null then return NoteTheSpecificType(value, own.[[inner type]])
-    if kind is ~sequence type~ and value is a List then
-      for each item in value
-        perform NoteTheSpecificType(item, own.[[type parameter]])
-    if value is not an ordered map or value has field [[dictionary]] then return ~unused~
+    if kind is ~sequence type~ and value is a List then return NoteTheTypesOf(value, own.[[type parameter]])
     if kind is ~union type~ then
-      let member = TypeOfKind(FlattenedMemberTypes(own), ~dictionary type~)
+      let member = TheMemberTypeThatMatches(value, FlattenedMemberTypes(own))
       if member is not ~none~ then perform NoteTheSpecificType(value, member)
+    if value is not an ordered map or value has field [[dictionary]] then return ~unused~
     if kind is ~record type~ then
       for each (key, item) in value
         perform NoteTheSpecificType(item, own.[[value type]])
@@ -248,9 +248,30 @@ helper dfn-specific-type: “The particular type of an `any` value is known as i
         for each member in dictionary.[[members]]
           if Exists(value, member.[[identifier]]) is true then perform NoteTheSpecificType(value[member.[[identifier]]], member.[[type]])
 
+helper dfn-specific-type: “values of union types have a specific type, which is the particular member type that matches the value”, for a List and for a map; the others have none in which a dictionary could be. No two of the types that a List or a map can be of are distinguishable, so a union has at most one
+
+  operation TheMemberTypeThatMatches(value, types)
+    if value is a List then return TypeOfKind(types, ~sequence type~)
+    if value is not an ordered map then return ~none~
+    if TypeOfKind(types, ~dictionary type~) is not ~none~ then return TypeOfKind(types, ~dictionary type~)
+    return TypeOfKind(types, ~record type~)
+
+helper dfn-specific-type: “the sequence of values of type _T_”: each value of it is one of that type
+
+  operation NoteTheTypesOf(values, T)
+    for each item in values
+      perform NoteTheSpecificType(item, T)
+
+helper dfn-dictionary: “a new `RTCIceCandidateInit` dictionary whose `candidate` member is …”, “«[ *"value"* → _chunk_, *"done"* → false ]»”: a dictionary that the steps of a text write, by its name and with the members that it gets
+
+  operation NewDictionary(name, members)
+    perform NoteTheSpecificType(members, TheIDLType(name))
+    return members
+
 prose any-to-js: An IDL `any` value is converted to a JavaScript value according to the rules for converting the specific type of the IDL `any` value as described in the remainder of this section.
 
   operation ConvertAnyToJavaScript(value): normal(anything) | throw
+    if value is ~unused~ then return undefined
     if value is a mathematical value then return #toNumber(value)
     if value is a byte sequence then return IsomorphicDecode(value)
     if value is a List then return ConvertSequenceToJavaScript(value, TheIDLType("any"))
@@ -396,4 +417,11 @@ prose dfn-associated-realm: However, we note that in the case of platform object
 
   operation AssociatedRealm(object, context)
     if object has slot [[Realm]] then return object.[[Realm]]
+    return TheUnderspecifiedRealmOf(object, context)
+
+open dfn-associated-realm: The mechanisms for associating objects with realms are, for now, underspecified.
+  chosen: that of the function which a bound function calls, as `GetFunctionRealm` has it (ECMA-262 §7.3.25) and Chromium does; for any other object the realm of the callback context, where the object was made a value of a callback
+
+  operation TheUnderspecifiedRealmOf(object, context)
+    if object has slot [[BoundTargetFunction]] then return AssociatedRealm(object.[[BoundTargetFunction]], context)
     return RealmOf(context)

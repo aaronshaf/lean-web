@@ -314,7 +314,7 @@ idl-special-operations/requirement-3 Web.Idl.Rules.settersHaveTheirGetter
   If an interface has a setter of a given variety, then it must also have a
 idl-special-operations/requirement-4 Web.Idl.Rules.specialsTakeWhatTheyMust
   Special operations declared using operations must not be variadic nor
-idl-special-operations/prose-4 steps dfn-indexed-property-getter, dfn-named-property-getter
+idl-special-operations/prose-4 steps dfn-indexed-property-getter, dfn-named-property-getter; choice
   If an object implements more than one interface that defines a given
 dfn-supported-property-indices steps dfn-supported-property-indices
   If an interface supports indexed properties, then the interface
@@ -456,7 +456,7 @@ dfn-maplike Web.Idl.MemberKind.maplike; steps js-maplike
   An interface can be declared to be maplike by using a maplike declaration
 dfn-maplike-declaration Web.Idl.MemberKind.maplike, Web.Idl.memberOf
   An interface can be declared to be maplike by using a maplike declaration
-dfn-map-entries steps create-a-map-iterator, js-map-size/1
+dfn-map-entries steps internally-create-a-new-object-implementing-the-interface, create-a-map-iterator, js-map-size/1
   Objects implementing an interface that is declared to be maplike
 idl-maplike/prose-1 steps create-a-map-iterator, js-map-get/1, js-map-size/1
   Specification authors can modify the contents of the map entries, which
@@ -476,7 +476,7 @@ dfn-setlike Web.Idl.MemberKind.setlike; steps js-setlike
   An interface can be declared to be setlike by using a setlike declaration
 dfn-setlike-declaration Web.Idl.MemberKind.setlike, Web.Idl.memberOf
   An interface can be declared to be setlike by using a setlike declaration
-dfn-set-entries steps create-a-set-iterator, js-set-size/1
+dfn-set-entries steps internally-create-a-new-object-implementing-the-interface, create-a-set-iterator, js-set-size/1
   Objects implementing an interface that is declared to be setlike
 idl-setlike/prose-1 steps create-a-set-iterator, js-set-has/1, js-set-size/1
   Specification authors can modify the contents of the set entries, which
@@ -576,7 +576,7 @@ exceptiondef-typeerror steps js-creating-throwing-exceptions
   `TypeError`
 exceptiondef-urierror steps js-creating-throwing-exceptions
   `URIError`
-idl-exceptions/prose-1 steps js-creating-throwing-exceptions
+idl-exceptions/prose-1 steps js-creating-throwing-exceptions; issue simple-exceptions-and-aggregate-errors
   These correspond to all of the JavaScript error objects (apart from
 idl-exceptions/prose-2 reader
   The second kind of exception is a `DOMException`, which provides further
@@ -954,9 +954,9 @@ js-environment/prose-9 steps dfn-initial-object
   the function objects that correspond to operations
 js-environment/prose-10 steps dfn-initial-object
   the function objects that correspond to stringifiers
-js-environment/requirement-1 steps dfn-initial-object, create-an-interface-object, create-an-interface-prototype-object
+js-environment/requirement-1 steps dfn-initial-object, define-the-global-property-references, create-an-interface-object, create-an-interface-prototype-object
   Each realm must have its own unique set of each of the initial objects,
-dfn-associated-realm steps dfn-associated-realm
+dfn-associated-realm steps dfn-associated-realm; choice js-environment
   Although at the time of this writing the JavaScript specification does
 js-type-mapping/prose-1 reader
   This section describes how types in the IDL map to types in JavaScript.
@@ -1426,7 +1426,7 @@ js-attributes/prose-1 steps define-the-static-attributes, define-the-regular-att
   Static attributes are exposed on the interface object. Regular attributes
 js-operations/prose-1 steps define-the-static-operations, define-the-regular-operations, define-the-unforgeable-regular-operations, internally-create-a-new-object-implementing-the-interface
   For each unique identifier of an exposed operation defined on the
-js-operations/prose-2 steps dfn-create-operation-function
+js-operations/prose-2 steps dfn-create-operation-function, dfn-convert-idl-to-javascript-value
   _R_ is assumed to be an IDL value of the type _op_ is declared to return.
 js-default-operations/table-1 steps default-method-steps
   ‖ Identifier ‖ Default method steps ‖ Return type ‖ | *"toJSON"*
@@ -1508,7 +1508,7 @@ js-platform-objects/prose-6 reader
   Define those properties imperatively instead.
 js-legacy-platform-objects/prose-1 steps legacy-platform-object-getownproperty
   Legacy platform objects will appear to have additional properties that
-js-legacy-platform-objects/prose-2 steps dfn-indexed-property-getter, dfn-indexed-property-setter
+js-legacy-platform-objects/prose-2 steps dfn-indexed-property-getter, dfn-indexed-property-setter, dfn-supported-property-indices; choice
   It is permissible for an object to implement multiple interfaces that
 js-legacy-platform-objects/prose-3 steps dfn-indexed-property-getter, dfn-indexed-property-setter
   The indexed property getter that is defined on the derived-most interface
@@ -1560,7 +1560,7 @@ dfn-namespace-object steps define-the-global-property-references, create-a-names
   For every namespace that is exposed in a given realm, a corresponding
 js-namespaces/prose-1 reader
   The characteristics of a namespace object are described in § 3.13.1
-js-DOMException-specialness/prose-1 steps create-an-interface-prototype-object, js-creating-throwing-exceptions/2
+js-DOMException-specialness/prose-1 steps create-an-interface-prototype-object, internally-create-a-new-object-implementing-the-interface, js-creating-throwing-exceptions/2; issue slots-of-a-domexception; choice
   In the JavaScript binding, the interface prototype object for
 js-DOMException-specialness/requirement-1 choice
   Additionally, if an implementation gives native `Error` objects other

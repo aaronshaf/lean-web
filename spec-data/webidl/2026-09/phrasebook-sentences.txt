@@ -253,7 +253,7 @@ assert view has slot [[DataView]] or ByteSequenceLength(bytes) modulo ElementSiz
   Assert: if _view_ is not a `DataView`, then _bytes_'s length modulo the element size of _view_'s type is 0.
 let values = ? ConvertToSequence(V, T)
   Let _values_ be the result of converting _V_ to IDL type sequence<_T_>.
-let array = ConvertSequenceToJavaScript(values, T)
+perform NoteTheTypesOf(values, T); let array = ConvertSequenceToJavaScript(values, T)
   Let _array_ be the result of converting the sequence of values of type _T_ to a JavaScript value.
 let values = ? CreateASequenceFromAnIterable(T, iterable, method)
   Let _values_ be the result of creating a sequence of type sequence<_T_> from _iterable_ and _method_.

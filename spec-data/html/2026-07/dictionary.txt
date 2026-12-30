@@ -151,12 +151,12 @@ IsDetachedBuffer($a)
   ⟦IsDetachedBuffer⟧(ecma262#sec-isdetachedbuffer)($a)
 Language($a)
   $a's ⟦language⟧(#language)
-MapOf(« $a, $b », « $c, $b »)
-  «[ $a → $b, $c → $b ]»
 NewDOMException("EncodingError")
   an ⟦*"EncodingError"*⟧(webidl#encodingerror) ⟦`DOMException`⟧(webidl#dfn-DOMException)
 NewDOMException("InvalidStateError")
   an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException)
+NewDictionary("DOMPointInit", MapOf(« $a, $b », « $c, $b »))
+  «[ $a → $b, $c → $b ]»
 NewObject(TheInterface("CanvasRenderingContext2D"))
   a new ⟦`CanvasRenderingContext2D`⟧(#canvasrenderingcontext2d) object
 NewObject(TheInterface("ImageBitmapRenderingContext"))

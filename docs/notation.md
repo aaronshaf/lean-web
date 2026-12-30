@@ -352,7 +352,7 @@ The notation has words for lists, `x[i]`, `x contains i`, `#isEmpty(x)`. ECMA-26
 | `#copy(x)`, `#remove(i, x)` | `CloneOf(x)`, `RemoveItem(i, x)` |
 | `for each (k, v) in x` | goes through `PairsOf(x)` |
 
-A map is a Record of the schema `ordered map` with its `[[entries]]`, a List of `map entry { [[key]], [[value]] }`. `MapOf(« k, v », …)` makes one, and `MapOf()` is “a new map”. A dictionary of Web IDL is a map with Strings as its keys: `options["signal"]`, and `Exists(options, "signal") is true` for “_options_[*"signal"*] exists”. A tuple is a List of its items, or a Record whose schema is a `tuple` (`[parents]` in a phrasebook).
+A map is a Record of the schema `ordered map` with its `[[entries]]`, a List of `map entry { [[key]], [[value]] }`. `MapOf(« k, v », …)` makes one, and `MapOf()` is “a new map”. A dictionary of Web IDL is a map with Strings as its keys: `options["signal"]`, and `Exists(options, "signal") is true` for “_options_[*"signal"*] exists”. A map that is written out, “«[ *"value"* → _chunk_, *"done"* → false ]»”, is read with any number of entries, and when each of its keys leads to a member of one dictionary of the IDL it is that dictionary: `NewDictionary("ReadableStreamReadResult", MapOf(…))`. Its members come back to JavaScript in the order that the dictionary has, not in that of the map (Web IDL §3.2.17). A tuple is a List of its items, or a Record whose schema is a `tuple` (`[parents]` in a phrasebook).
 
 ### The dictionary of a text
 

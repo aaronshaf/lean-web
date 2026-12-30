@@ -216,6 +216,8 @@ pub struct Vocabulary {
     owners: BTreeMap<String, Vec<String>>,
     /// The dictionaries of IDL.
     dictionaries: BTreeSet<String>,
+    /// The dictionary that each member of one belongs to, by the definition of the member.
+    members_of_dictionaries: BTreeMap<String, String>,
     /// The other names of IDL whose values are no platform objects: callback functions, enumerations, and types with another name.
     values: BTreeSet<String>,
     /// For each interface of IDL, what its objects are: that one, those it inherits from, and the mixins of them all.
@@ -939,6 +941,12 @@ impl Vocabulary {
             }
         }
         self.dictionaries.extend(idl.dictionaries.keys().cloned());
+        for (name, dictionary) in &idl.dictionaries {
+            let links = dictionary.members.iter().map(|member| &member.link).filter(|link| !link.is_empty());
+            links.for_each(|link| {
+                self.members_of_dictionaries.entry(link.clone()).or_insert_with(|| name.clone());
+            });
+        }
         self.values
             .extend(idl.callbacks.keys().chain(idl.enumerations.keys()).chain(idl.typedefs.keys()).cloned());
         let names = idl.names_of_interfaces().map(|(name, of)| (name.to_string(), of.to_string()));
@@ -1020,6 +1028,11 @@ impl Vocabulary {
     /// Whether a name in IDL is a dictionary's, which is an ordered map and no object.
     pub fn is_a_dictionary(&self, name: &str) -> bool {
         self.dictionaries.contains(name)
+    }
+
+    /// The dictionary that has a member with this definition.
+    pub fn dictionary_with(&self, member: &str) -> Option<&str> {
+        self.members_of_dictionaries.get(member).map(String::as_str)
     }
 
     /// What the transcription of a standard says about a definition: the name of its operation, and what that takes.

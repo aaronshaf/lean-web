@@ -1036,6 +1036,13 @@ impl Reader<'_> {
         self.links.is_some_and(|(vocabulary, _)| vocabulary.is_a_dictionary(name))
     }
 
+    /// The dictionary that has the member whose definition a token leads to.
+    pub fn dictionary_of_the_member_at(&self, at: usize) -> Option<String> {
+        let (vocabulary, standard) = self.links?;
+        let link = self.tokens.get(at)?.link.as_ref()?;
+        vocabulary.dictionary_with(&vocabulary::target(standard, &link.target)).map(str::to_string)
+    }
+
     /// Whether “is”, “are” or “is not” stands right in front of a token: what follows is said of something.
     fn is_said_at(&self, at: usize) -> bool {
         let is = |at: usize| matches!(self.plain_at(at), "is" | "are" | "was" | "were" | "isn't");
@@ -1248,6 +1255,9 @@ impl Reader<'_> {
             }
             for (end, term, open, cost) in self.made(at) {
                 out.push((Read { of: true, ..read(end, term, open, NAME + cost) }, "single"));
+            }
+            for (end, term, open, cost) in self.map(at) {
+                out.push((read(end, term, open, NAME + cost), "single"));
             }
         }
         if is_row("single") {
@@ -4374,6 +4384,47 @@ CodePointsToString(#sourceText(|$n|)) is $s
         assert!(
             !asks("x is an Object with slot [[SVGPoint]]") && !asks("x is an Object with slot [[double]]")
         );
+    }
+
+    /// spec 020 FR1 (Web IDL §2.7): a map whose keys lead to the members of one dictionary is a value of it, however many it has. Without links, or
+    /// with those of two dictionaries, it is a map.
+    #[test]
+    fn a_map_with_the_members_of_a_dictionary_is_one() {
+        let mut idl = notation::idl::Idl::default();
+        // A block has the address of a link between two marks in front of the word (`idl::text_of`).
+        let block = "dictionary Result { any @s#value@value; boolean @s#done@done; }; dictionary Other { any @s#x@x; };";
+        idl.read_text(&block.replace('@', "\u{1}")).expect("it reads");
+        let mut vocabulary = Vocabulary::default();
+        vocabulary.declared(&idl);
+        let book = "[atom]\n@var($x)\n  _$x_\n@string($s)\n  *\"$s\"*\nfalse\n  false\n[expr]\n[line]\nreturn $x\n  Return $x.\n";
+        let book = Phrasebook::parse(book).expect("it reads");
+        let read = |words: &str| {
+            let language = Language { book: &book, vocabulary: &vocabulary, standard: "s", own: None };
+            let found =
+                every(language, "line", &Text::marked(&format!("Return {words}."))).expect("it is short");
+            let found: Vec<String> =
+                found.iter().map(|(term, _)| print::step(term).replace("return ", "")).collect();
+            found.join(" ∥ ")
+        };
+        for (words, expected) in [
+            (
+                "«[ ⟦*\"value\"*⟧(s#value) → _chunk_, ⟦*\"done\"*⟧(s#done) → false ]»",
+                "NewDictionary(\"Result\", MapOf(« \"value\", chunk », « \"done\", false »))",
+            ),
+            ("«[ ⟦*\"x\"*⟧(s#x) → _a_ ]»", "NewDictionary(\"Other\", MapOf(« \"x\", a »))"),
+            ("«[ *\"value\"* → _a_, *\"done\"* → _b_ ]»", "MapOf(« \"value\", a », « \"done\", b »)"),
+            ("«[ ⟦*\"value\"*⟧(s#value) → _a_, *\"y\"* → _b_ ]»", "MapOf(« \"value\", a », « \"y\", b »)"),
+            (
+                "«[ ⟦*\"value\"*⟧(s#value) → _a_, ⟦*\"x\"*⟧(s#x) → _b_ ]»",
+                "MapOf(« \"value\", a », « \"x\", b »)",
+            ),
+            (
+                "«[ *\"a\"* → _a_, *\"b\"* → _b_, *\"c\"* → _c_, *\"d\"* → _d_ ]»",
+                "MapOf(« \"a\", a », « \"b\", b », « \"c\", c », « \"d\", d »)",
+            ),
+        ] {
+            assert_eq!(read(words), expected, "{words}");
+        }
     }
 
     /// spec 020 FR1: an element is asked for by its name and by the text that defines it, and one of several by a list, “either” or not. “an

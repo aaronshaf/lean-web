@@ -203,15 +203,35 @@ pub fn of_definition(page: &Standard, words: &Vocabulary, standard: &str, id: &s
         .find(|other| other.kind == OtherKind::Paragraph && other.ids.iter().any(|own| own == id))?;
     let text = &other.text;
     let link = text.links().iter().find(|link| link.target.strip_prefix(DEFINES) == Some(id))?;
-    let end = end_of_what_is_said(text, link.end)?;
+    let (from, end) = match what_both_are(text, link.end) {
+        Some(said) => said,
+        None => (link.end, end_of_what_is_said(text, link.end)?),
+    };
     Some(Held {
         id: id.to_string(),
         section: section(other),
         of: owner(words, standard, text, link.start)?,
         field: field.clone(),
         intro: text.slice(0, link.end),
-        rest: text.slice(link.end, end).trimmed(),
+        rest: text.slice(from, end).trimmed(),
     })
+}
+
+/// What is said of two things together: “… has a requested and a quota, both numbers or null. They are both initially null.”, from “both” on. `from` is
+/// behind the first of them, or behind the second.
+fn what_both_are(text: &Text, from: usize) -> Option<(usize, usize)> {
+    let sentence = text[from..].find(". ").map_or(text.len(), |at| from + at + 1);
+    let both = from + text[from..sentence].find(", both ")? + 2;
+    // Nothing else stands in front of it than the other one, behind an “and”.
+    let between = &text[from..both - 2];
+    let second = between.is_empty() || {
+        let other = text.links().iter().find(|link| link.start >= from && link.end <= both)?;
+        matches!(&text[from..other.start], " and " | " and a " | " and an ")
+            && text[other.end..both - 2].is_empty()
+    };
+    let also = text[sentence..].strip_prefix(" They are both initially ").and_then(|rest| rest.find('.'));
+    let end = sentence + also.map_or(0, |at| " They are both initially ".len() + at + 1);
+    second.then_some((both, end))
 }
 
 /// All that a text says that something has, without what has an entry.

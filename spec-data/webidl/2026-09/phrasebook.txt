@@ -929,6 +929,14 @@ let iteratorRecord = ? GetIteratorFromMethod(iterable, method); let S = « »
 set $xs = SortedByInheritance($xs)
   Sort $xs in such a way that if _A_ and _B_ are items of $xs, and _A_ inherits from _B_, _A_ has a higher index in $xs than _B_.
 
+# What two things are that a sentence says together (§2.8.1, §4.4). A number that a program sees is a Number.
+
+[holds]
+String
+  both strings.
+(null | Number) default null
+  both numbers or null. They are both initially null.
+
 [definitions]
 named-properties-object-preventextensions: operation PreventExtensionsOfANamedPropertiesObject(O)
 named-properties-object-setprototypeof: operation SetPrototypeOfANamedPropertiesObject(O, V): normal(anything) | throw

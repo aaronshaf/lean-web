@@ -614,11 +614,13 @@ impl Writer<'_> {
                 let captures = Term::List(crate::aliases::used(term).iter().map(Term::word).collect());
                 let mut steps = self.step(&make, &[], &[0])?;
                 steps.push(apply(".return_", vec![path_of(&[0])?, apply(".var", vec![name(list.text())])]));
+                // They are called where they stand. What they give is a Completion Record also in an algorithm that gives none.
                 let closure = apply(
                     ".closure",
-                    vec![boolean(false), Code::List(vec![]), names(&captures), Code::List(steps)],
+                    vec![boolean(true), Code::List(vec![]), names(&captures), Code::List(steps)],
                 );
-                apply(".call", vec![name("RunSteps"), Code::List(vec![closure])])
+                let called = apply(".apply", vec![closure, Code::List(vec![])]);
+                apply(if can_throw(term) { ".returnIfAbrupt" } else { ".mustBeNormal" }, vec![called])
             }
             _ => bail!("no expression `{head}`"),
         })
@@ -1449,7 +1451,20 @@ impl Writer<'_> {
             Term::Node(head @ ("closure" | "jobclosure"), parts) => (head, parts),
             // A closure given to an operation: “… add the following steps to it:”
             Term::Node("call", parts) => {
-                return Ok(apply(".call", vec![name(parts[0].text()), each(&parts[1], within)?]));
+                let mut args = each(&parts[1], within)?;
+                // “Try running the following steps” asks how they ended, so they give a Completion Record also in an algorithm that gives none.
+                if parts[0].text() == RUN_STEPS
+                    && let Code::List(args) = &mut args
+                {
+                    for arg in args {
+                        if let Code::Apply(head, parts) = arg
+                            && head == ".closure"
+                        {
+                            parts[0] = boolean(true);
+                        }
+                    }
+                }
+                return Ok(apply(".call", vec![name(parts[0].text()), args]));
             }
             Term::Node("try", parts) => return Ok(apply(".returnIfAbrupt", vec![within(&parts[0])?])),
             Term::Node("bang", parts) => return Ok(apply(".mustBeNormal", vec![within(&parts[0])?])),
@@ -1479,6 +1494,14 @@ impl Writer<'_> {
         self.scopes.borrow_mut().pop();
         Ok(apply(".closure", vec![boolean(*head == "jobclosure"), params, names(&parts[1]), steps?]))
     }
+}
+
+/// The operation that runs some steps and gives the completion of them (`spec-data/webidl/`).
+pub const RUN_STEPS: &str = "RunSteps";
+
+/// Whether a `?` in a term can return from the algorithm that it is in.
+fn can_throw(term: &Term) -> bool {
+    term.is("try") || term.parts().iter().any(can_throw)
 }
 
 /// How many closures whose steps are under the line a step makes.

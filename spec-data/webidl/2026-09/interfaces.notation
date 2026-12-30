@@ -2,7 +2,10 @@
 # its members, each of these with what the IDL says of it. A field that is not there is something that the declaration does not have.
 #
 # “Each realm must have its own unique set of each of the initial objects” (§3.1): what a realm has for an interface is a Record in the
-# realm's [[initial objects]].
+# realm's [[initial objects]]. Those of the interfaces that are exposed are there with the global object, whose creation defines the global property
+# references (§3.8), and so before control enters any execution context of the realm. The others are created when they are asked for first. No program
+# can tell that they weren't there before: creating one runs no code of a program, and takes what it is made of from the realm's intrinsics, which
+# never change.
 
 prose dfn-inherited-interfaces: The inherited interfaces of a given interface _A_ is the set of all interfaces that _A_ inherits from, directly or indirectly.
 
@@ -340,23 +343,38 @@ helper dfn-overload-resolution-algorithm: the sequence type that a type is, or t
     if found is ~none~ then return ~none~
     return WithoutAnnotations(found)
 
-# What each object of an interface has: “Each `DOMException` object has an associated name and message” (§4.4). The Record of an interface has the
-# internal slots for that in [[slots of its objects]], and the algorithm that gives an object their first values in [[first values of its objects]].
+# What each object of an interface has: “Each `DOMException` object has an associated name and message” (§4.4). `web whole` reads these sentences
+# into the entries of the kind `fields`, and the Record of an interface has in [[slots of its objects]] what all texts say of it: Records with the
+# [[name]] of a slot and, where a text says what is in it at first, with the [[first value]] or the [[steps of its first value]].
 
-helper internally-create-a-new-object-implementing-the-interface: “MakeBasicObject(_slots_)”, with internal slots for what the standards say that each object of the interface has, and “a backing observable array exotic object for each regular attribute of an observable array type” (§3.2.28). No slot can be added once an object is there (ECMA-262 §6.1.7.2)
+helper internally-create-a-new-object-implementing-the-interface: gives an object the first value of each slot that the texts say it has
+
+  operation GiveTheFirstValues(object, slots)
+    for each slot in slots
+      if slot has field [[first value]] then set #fieldNamed(object, slot.[[name]]) = slot.[[first value]]
+      else if slot has field [[steps of its first value]] then set #fieldNamed(object, slot.[[name]]) = slot.[[steps of its first value]].()
+
+helper internally-create-a-new-object-implementing-the-interface: “MakeBasicObject(_slots_)”, with internal slots for what the standards say that each object of the interface has: “an ordered map of key–value pairs, initially empty, known as that object's map entries” (§2.5.11), “an ordered set of values, initially empty, known as that object's set entries” (§2.5.12), “a backing observable array exotic object for each regular attribute of an observable array type” (§3.2.28). No slot can be added once an object is there (ECMA-262 §6.1.7.2). No text says what is in the [[Stack]] of an exception, and here nothing shows it, so it is the empty String
 
   operation MakeAnObjectThatImplements(interface, slots, realm)
     let interfaces = InclusiveInheritedInterfaces(interface)
     for each one in interfaces
-      if one has field [[slots of its objects]] then perform ExtendASet(slots, one.[[slots of its objects]])
+      if one has field [[slots of its objects]] then
+        for each slot in one.[[slots of its objects]]
+          perform AddToSet(slot.[[name]], slots)
+      if one has field [[maplike declaration]] then perform AddToSet([[map entries]], slots)
+      if one has field [[setlike declaration]] then perform AddToSet([[set entries]], slots)
       if not #isEmpty(ObservableArrayAttributesOf(one)) then perform AddToSet([[backing observable arrays]], slots)
     let instance = MakeBasicObject(slots)
     for each one in interfaces
       if IsTheStringifierOnEachObject(one) is true then perform DefineTheStringifier(one, instance, realm)
       if one has field [[Global]] then perform DefineTheMaplikeMembers(one, instance, realm); perform DefineTheSetlikeMembers(one, instance, realm)
+    if instance has slot [[Stack]] then set instance.[[Stack]] = ""
+    if instance has slot [[map entries]] then set instance.[[map entries]] = MapOf()
+    if instance has slot [[set entries]] then set instance.[[set entries]] = « »
     if instance has slot [[backing observable arrays]] then set instance.[[backing observable arrays]] = « »
     for each one in #reverse(interfaces)
-      if one has field [[first values of its objects]] then perform one.[[first values of its objects]].(instance)
+      if one has field [[slots of its objects]] then perform GiveTheFirstValues(instance, one.[[slots of its objects]])
       for each attribute in ObservableArrayAttributesOf(one)
         let setAlgorithm = steps(given value, index: return ? SetAnIndexedValue(attribute, instance, value, index))
         let deleteAlgorithm = steps(given value, index: return ? DeleteAnIndexedValue(attribute, instance, value, index))

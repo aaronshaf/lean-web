@@ -1,0 +1,9 @@
+clause quotaexceedederror-requested: Every `QuotaExceededError` instance has a requested
+
+  fields QuotaExceededError
+    [[requested]]: (null | Number) default null
+
+clause quotaexceedederror-quota: Every `QuotaExceededError` instance has a requested and a quota
+
+  fields QuotaExceededError
+    [[quota]]: (null | Number) default null

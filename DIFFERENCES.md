@@ -107,6 +107,14 @@ Each entry gives: the reference and the clause or API, what the reference does, 
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+### An exception that inherits from `DOMException` has its slots (Web IDL §3.8, step 5)
+
+- **The reference**: the step gives [[ErrorData]] to objects of `DOMException` alone, and §3.14.1 says of its prototype object that it has [[ErrorData]] and [[Stack]] “like all built-in exceptions”.
+- **Here** ([slots-of-a-domexception](docs/spec-issues/slots-of-a-domexception.md)): every object of `DOMException` or of an interface that inherits from it has both, and the prototype object has neither. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `Error.isError(new QuotaExceededError)` is *false*, and its serialization stops at a slot that is not there. In Chromium and WebKit it is *true*, and `Error.isError(DOMException.prototype)` is *false* in all three browsers.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## ECMA-262
 
 Each difference here is a correction in `spec-data/ecma262/es2026/corrections.txt`, with the name in brackets: the transcription says what the standard says, and the generated Lean has another step in its place. A page in `docs/spec-issues/` has the steps, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main, which ran the page's program on Dec 28 2026. Each entry holds in every profile unless it says otherwise.

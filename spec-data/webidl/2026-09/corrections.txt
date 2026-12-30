@@ -152,3 +152,10 @@ correction properties-that-no-step-defines
   becomes
     perform DefineTheClassString(namespaceObject, ClassStringOfANamespaceObject(namespace))
     return namespaceObject
+
+correction slots-of-a-domexception
+  in internally-create-a-new-object-implementing-the-interface CreateAPlatformObject
+  step 5
+    if interface.[[identifier]] is "DOMException" then #append([[ErrorData]], slots)
+  becomes
+    if some one in InclusiveInheritedInterfaces(interface) satisfies (one.[[identifier]] is "DOMException") then perform ExtendASet(slots, « [[ErrorData]], [[Stack]] »)

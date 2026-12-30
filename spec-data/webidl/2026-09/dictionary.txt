@@ -1384,8 +1384,6 @@ let $b = Completion(ConvertToAJavaScriptArgumentsList($a)) or jump to "return" w
   Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#call-user-object-operation-return).
   Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#construct-return).
   Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#invoke-return).
-let $b = ConvertSequenceToJavaScript(values, $a)
-  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) the sequence of values of type $a to a JavaScript value.
 let $b = CreateAnInheritanceStack($a)
   Let _$b_ be the result of ⟦creating an inheritance stack⟧(#create-an-inheritance-stack) for ⟦interface⟧(#dfn-interface) $a.
 let $b = InclusiveInheritedDictionaries($a)
@@ -1588,6 +1586,8 @@ perform DefineTheUnforgeableRegularOperations($a, $b, $c)
   ⟦Define the unforgeable regular operations⟧(#define-the-unforgeable-regular-operations) of $a on $b, given $c.
 perform MapRemove($a, $b)
   ⟦Remove⟧(infra#map-remove) $a[$b].
+perform NoteTheTypesOf(values, $a); let $b = ConvertSequenceToJavaScript(values, $a)
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) the sequence of values of type $a to a JavaScript value.
 perform PrepareToRunACallback($a)
   ⟦Prepare to run a callback⟧(html#prepare-to-run-a-callback) with $a.
 perform PrepareToRunScript($a)
@@ -1838,6 +1838,12 @@ while $a.[[inherited interface]] is not null
 [field]
 [[$b]]: $a
   [[$b]]: $a
+
+[holds]
+(null | Number) default null
+  both numbers or null. They are both initially null.
+String
+  both ⟦strings⟧(infra#string).
 
 [notes]
 A callback function that does not have [`LegacyTreatNonObjectAsNull`] extended attribute is distinguishable from a type in the dictionary-like category.

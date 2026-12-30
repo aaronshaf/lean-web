@@ -358,7 +358,7 @@ clause dom-context-2d-roundrect: The `roundRect`(_x_, _y_, _w_, _h_, _radii_) me
       if IsAValueOfTheIDLType(radius, TheIDLType("unrestricted double")) is true then
         if radius is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
         if radius < 0 then throw RangeError
-        else set normalizedRadii = Appended(normalizedRadii, MapOf(« "x", radius », « "y", radius »))
+        else set normalizedRadii = Appended(normalizedRadii, NewDictionary("DOMPointInit", MapOf(« "x", radius », « "y", radius »)))
     let upperLeft = null; let upperRight = null; let lowerRight = null; let lowerLeft = null
     if #listLength(normalizedRadii) is 4 then set upperLeft = normalizedRadii[0]; set upperRight = normalizedRadii[1]; set lowerRight = normalizedRadii[2]; set lowerLeft = normalizedRadii[3]
     if #listLength(normalizedRadii) is 3 then set upperLeft = normalizedRadii[0]; set upperRight = normalizedRadii[1]; set lowerLeft = normalizedRadii[1]; set lowerRight = normalizedRadii[2]

@@ -195,6 +195,8 @@ pub struct Field {
     pub ty: Type,
     pub required: bool,
     pub default: Option<Value>,
+    /// The definition that its name leads to, or is: `streams#dom-readablestreamreadresult-value`.
+    pub link: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -689,11 +691,12 @@ impl Parser {
                     let required = self.take("required");
                     let mut ty = self.ty()?;
                     ty.extended.extend(extended);
+                    let link = self.tokens.get(self.at).map(|token| token.link.clone()).unwrap_or_default();
                     let name = self.declared(idl, Said::Entry)?;
                     let default = if self.take("=") { Some(self.value()?) } else { None };
                     self.expect(";")?;
                     let one = idl.dictionaries.get_mut(&own).expect("it is there");
-                    add(&mut one.members, Field { name, ty, required, default });
+                    add(&mut one.members, Field { name, ty, required, default, link });
                 }
             }
             "enum" => {

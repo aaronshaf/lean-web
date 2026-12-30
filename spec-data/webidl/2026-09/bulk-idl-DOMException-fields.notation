@@ -1,0 +1,9 @@
+clause domexception-name: Each `DOMException` object has an associated name
+
+  fields DOMException
+    [[name]]: String
+
+clause domexception-message: Each `DOMException` object has an associated name and message
+
+  fields DOMException
+    [[message]]: String

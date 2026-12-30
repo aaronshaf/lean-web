@@ -104,10 +104,10 @@ helper dfn-perform-steps-once-promise-is-settled: “the result of performing th
     if WithoutAnnotations(T).[[kind]] is ~undefined~ then return ? steps.()
     return ? steps.(value)
 
-helper upon-fulfillment: “reacting to _promise_:” with one list of steps, which asks how it was settled
+helper upon-fulfillment: “reacting to _promise_:” with one list of steps, which asks how it was settled. The reaction is not given a value when _T_ is `undefined`
 
   operation ReactInEitherCase(promise, steps): normal(anything) | throw
-    return ? React(promise, steps(given value: return ? steps.()), steps(given reason: return ? steps.()))
+    return ? React(promise, steps(given optional value: return ? steps.()), steps(given optional reason: return ? steps.()))
 
 helper upon-fulfillment: “If _promise_ was fulfilled”
 

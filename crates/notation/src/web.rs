@@ -120,6 +120,7 @@ const OPEN: &[&str] = &[
     " may ",
     "random",
     "as an exercise ",
+    "underspecified",
 ];
 
 /// One entry of a transcription.

@@ -244,7 +244,7 @@ fn completion_of(value: &Term) -> Result<Term> {
     );
     let inline =
         crate::parse::inline(Term::List(vec![Term::node("return", vec![value.clone()])]), Term::List(vec![]));
-    Ok(call("Completion", vec![call("RunSteps", vec![inline])]))
+    Ok(call("Completion", vec![call(crate::lean::RUN_STEPS, vec![inline])]))
 }
 
 /// What a term says, with what it is about put in.

@@ -289,12 +289,6 @@ NewObject(TheInterface("$i"), $r)
   a new `$i` object with $r:single {object-with}
 SuccessWithData($x)
   success with data $x
-MapOf(« $k, $v »)
-  «[ $k → $v ]» {map-1}
-MapOf(« $a, $b », « $c, $d »)
-  «[ $a → $b, $c → $d ]» {map-2}
-MapOf(« $a, $b », « $c, $d », « $e, $f »)
-  «[ $a → $b, $c → $d, $e → $f ]» {map-3}
 #newError(~$e~)
   a new `$e` exception {exception}
   a(n) `$e` exception {a-exception}

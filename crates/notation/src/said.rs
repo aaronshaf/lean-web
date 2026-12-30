@@ -282,6 +282,54 @@ impl Reader<'_> {
         out
     }
 
+    /// A map with its entries, however many: “«[ ⟦"value"⟧ → _chunk_, ⟦"done"⟧ → false ]»”. When every key leads to a member of one dictionary, it is a
+    /// value of that dictionary; of any other nobody can say here whether it is one, or a map of its text's own.
+    pub fn map(&self, at: usize) -> Vec<Said> {
+        if self.plain_at(at) != "«" || self.plain_at(at + 1) != "[" {
+            return vec![];
+        }
+        let mut out = Vec::new();
+        // The entries up to here, and the dictionary that all of them are members of.
+        type Entries = (usize, Vec<Term>, Option<Option<String>>, Cost);
+        let mut open: Vec<Entries> = vec![(at + 2, vec![], None, Cost::NOTHING)];
+        let mut seen = 0;
+        while let Some((place, entries, of, cost)) = open.pop() {
+            seen += 1;
+            if seen > READINGS {
+                self.too_many.set(true);
+                break;
+            }
+            let of = match (self.dictionary_of_the_member_at(place), of) {
+                (one, None) => one,
+                (Some(one), Some(Some(other))) if one == other => Some(one),
+                _ => None,
+            };
+            for key in self.readings("single", place, true) {
+                if self.plain_at(key.end) != "→" {
+                    continue;
+                }
+                for value in self.readings("expr", key.end + 1, true) {
+                    let mut entries = entries.clone();
+                    entries.push(list(vec![key.term.clone(), value.term]));
+                    let cost = cost + key.cost + value.cost;
+                    match self.plain_at(value.end) {
+                        "," => open.push((value.end + 1, entries, Some(of.clone()), cost)),
+                        "]" if self.plain_at(value.end + 1) == "»" => {
+                            let map = call("MapOf", entries);
+                            let term = match &of {
+                                Some(name) => call("NewDictionary", vec![string(name), map]),
+                                None => map,
+                            };
+                            out.push((value.end + 2, term, CLOSED, cost));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// A new object or dictionary with what it gets: “a new `StorageEstimate` dictionary whose `usage` member is _u_” (Storage §8), and also a
     /// new `X` in _realm_ with its ⟦y⟧ set to _z_, or whose ⟦callback⟧ is an algorithm that is written out behind it.
     pub fn made(&self, at: usize) -> Vec<Said> {
