@@ -152,10 +152,10 @@ theorem parts_concat (p : Profile) (nf : NumberFormatRecord) (x : IntlMV) :
 
 | Req | Verification | Level |
 |---|---|---|
-| FR1 | `TODO xtask gen --check` (round trip of ECMA-402); `TODO no_annex_a_constant` (every Annex A item reaches the profile) | integration, unit |
-| FR2 | `TODO tables_are_generated`; `TODO suite test262/intl402` (`resolvedOptions` order) | unit, conformance |
+| FR1 | `xtask gen --check` (round trip of ECMA-402); `theorem Intl.TextTest.nothing_is_lost`, `Intl.TextTest.defined_anew`; `TODO no_annex_a_constant` (every Annex A item reaches the profile) | integration, proof |
+| FR2 | `theorem Intl.TextTest.records_have_fields`, `Intl.TextTest.components_are_the_fields`, `Intl.RoundingTest.modes_round_as_the_table_says`; `TODO suite test262/intl402` (`resolvedOptions` order) | proof, conformance |
 | FR3 | `TODO cldr_round_trip` (every locale's data printed back equals the XML); `TODO tzdata_transitions_match_zic` | unit |
-| FR4 | `TODO every_annex_a_item_is_a_parameter` | unit |
+| FR4 | `theorem Intl.LawsTest.english_is_lawful` (what the text asks of the answers can be had), `Intl.LawsTest.other_formats_are_refused`, `Intl.LawsTest.other_ranges_are_refused`, `Intl.LawsTest.other_number_patterns_are_refused`, `Intl.LawsTest.other_data_are_refused`, `Intl.LawsTest.names_are_names`, `Intl.TextTest.relevant_keys`; `TODO every_annex_a_item_is_a_parameter` | proof, unit |
 | FR5 | `TODO profiles_pin_icu_cldr_tz`; `TODO xtask differential node --intl` | unit, differential |
 | FR6 | `review: notices of ICU, CLDR and tzdata in spec-data` | review |
 | FR7 | `TODO suite cldr/localeIdentifiers`; `TODO suite test262/intl402/Intl` | conformance |

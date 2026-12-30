@@ -4,6 +4,7 @@
 [tables]
 table-402-well-known-intrinsic-objects: 1 2
 table-sanctioned-single-unit-identifiers: 1 by name with plain keys
+table-collator-comparestrings-sensitivity: 1
 table-collator-resolvedoptions-properties: 1 2 3
 table-datetimeformat-components: 1 2 3
 table-datetimeformat-resolvedoptions-properties: 1 2 3

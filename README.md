@@ -56,6 +56,7 @@ To try a file inside of lean-web itself, without a project: `lake env lean MyFil
 |---|---|---|
 | [JavaScript](lean/Ecma/README.md) | `Run`, `Ecma`, `EcmaEngine` | runs scripts and modules, as the standard says or as V8, SpiderMonkey or JavaScriptCore do |
 | [Parsing JavaScript](lean/EcmaParse/README.md) | `EcmaParse` | parses scripts, modules and patterns, with proofs about the parser |
+| [Intl](lean/Intl/README.md) | `Intl` | the steps of ECMA-402, and what it asks of an implementation, as checks that run; no data of a locale yet |
 | [The web platform](lean/Web/README.md) | `Web` | domains in ASCII; the rest is being built |
 | [Compression](subprojects/compression/README.md) | `Compression` | decodes DEFLATE, zlib, gzip, Brotli, Zstandard and GIF's LZW |
 | [Unicode](subprojects/unicode/README.md) | `Unicode` | the Character Database, the normalization forms and the case of texts |
@@ -70,7 +71,7 @@ To try a file inside of lean-web itself, without a project: `lake env lean MyFil
 | [PDF](subprojects/pdf/README.md) | `Pdf` | reads and writes PDF files, encrypted ones too: their objects, streams and pages; nothing is drawn yet. It needs a copy of the standard that you ask for |
 | [Shaders](subprojects/shaders/README.md) | `Shaders` | parses WGSL, and has its type rules and built-in functions as data; nothing is checked and nothing runs yet |
 
-Media elements and Intl have no code yet.
+Media elements have no code yet.
 
 ## How it fits together
 

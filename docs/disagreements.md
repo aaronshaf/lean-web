@@ -134,6 +134,12 @@ Seen in the same three engines, through `Intl.Segmenter`.
 | `tag-characters-in-clusters` | a tag character after a letter is in its grapheme cluster, by the file with the values of Grapheme_Cluster_Break (UAX #29 §3.1; [the table of the annex](spec-issues/tag-characters-in-clusters.md) says otherwise) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 | `digits-in-sentences` | no sentence ends between a full stop and a digit, and which characters are digits says the file with the values of Sentence_Break (UAX #29, SB6; [the table of the annex](spec-issues/digits-in-sentences.md) has fewer) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 
+## ECMA-402
+
+| Case | What the standard says | What they do | Not yet here |
+|---|---|---|---|
+| `punctuation-inside-a-letter` | with `ignorePunctuation`, strings that differ in their punctuation alone are equal (§10.3.3.2) | in all three, punctuation still parts what belongs together: `c-h` and `ch` differ in Czech, where `ch` is one letter, and so do a letter with its accent and the two with a hyphen between them. The dot in Catalan's `l·l` is part of a letter, in every locale. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+
 ## UTS #10, collation
 
 Seen in the same three engines, through `Intl.Collator`.

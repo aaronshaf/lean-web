@@ -90,6 +90,33 @@ By the ids of the sections of the proposal (spec 010 FR10). All three engines ha
 | `sec-time-zone-identifiers` | Any zones, with rules that change over time, as for Date (§21.4.1.19) | Those of the time zone database (*seen*: `tests/profiles/temporal-time-zones.js`) | UTC and offsets alone yet, in every profile |
 | `sec-hostsystemutcepochnanoseconds` | The current time, and how precise it is | ? | choice, in every profile, to the nanosecond |
 
+## ECMA-402
+
+By the sections of its 13th edition. What an answer has to be like is `Intl.Lawful` in `lean/Intl/Laws.lean`. All three engines take the data of the locales from ICU, which has it from Unicode's CLDR. No profile has an answer yet: a run stops there and says what was asked.
+
+| Section | What the text leaves open | All three engines | Run |
+|---|---|---|---|
+| §2 | More objects, properties and functions, and other values for some options | None of the options that it lists takes another value: a *RangeError* (*seen*, for eleven of them) | profile: as the text without them |
+| §5 | The behaviour of the older constructors, which only browsers must have | They have it for Intl.NumberFormat and Intl.DateTimeFormat (*seen*) | same everywhere |
+| §6.2.3 | The locale of the host environment | that of the machine, or of an environment variable | host |
+| §6.4, §6.7.1, §6.8.1, §6.9.1 | Which currencies, numbering systems, collations and calendars there are | those of ICU's data | profile |
+| §6.5, §6.5.1 | Which version of the time zone database there is, when a new name becomes the primary one, and whether the rules can change while an agent runs | ICU's, or its own copy; a run has one version | profile |
+| §9.1, §9.2.4 | Which locales there are, their data, and which one is taken when none is asked for exactly | those of ICU; the matching of UTS #35 in V8, by prefix in the others (?) | profile |
+| §10.3.3.2 | The order of strings, and the numbers that say it | ICU's collation, the root of CLDR with the tailoring of the locale (UTS #10, UTS #35 Part 5); -1, 0 and 1 (*seen*) | profile |
+| §11.5.3 | How the best format is found | ICU's generator of patterns | profile |
+| §11.2.3, §11.5.5 | The formats of dates, and the words in them | CLDR's | profile |
+| §11.5.12 | How another calendar than the Gregorian one counts | ICU's calendars; the same fifteen, *seen* | profile |
+| §12.2.3 | The names of languages, regions, scripts, currencies, calendars and fields | CLDR's | profile |
+| §13.2.3 | The separators of hours, minutes and seconds, and how many digits an hour has | CLDR's | profile |
+| §14.2.3, §14.5.2 | The patterns of lists, and which one is taken | CLDR's, with the two rules of ICU for Spanish and Hebrew | profile |
+| §15.5.9, §15.5.11, §15.5.13, §15.5.14, §15.5.17 | What is in use in a region: calendars, hour cycles, time zones; the direction of a script; the week | CLDR's (UTS #35, Parts 1 and 4) | profile |
+| §16.2.3, §16.4, §16.5.1, §16.5.5, §16.5.6, §16.5.14 | The patterns, symbols and names in a number, the digits of a currency, where groups are separated, and the steps of the compact notation | CLDR's | profile |
+| §16.5.20, §16.5.21 | How a number that is only near is marked, and what is left out of a range | ICU's | profile |
+| §17.5.1, §17.5.3 | The plural category of a number and of a range | CLDR's rules (UTS #35 Part 3) | profile |
+| §18.2.3 | The patterns of relative times | CLDR's | profile |
+| §19.7.1, §19.8.1 | Where a text is divided, and which pieces are words | ICU's rules and dictionaries, after UAX #29 | profile |
+| §20.1.2.1 | Which locales have a case mapping of their own | those of ICU: Azerbaijani, Greek, Lithuanian, Turkish, and Armenian for the capital of `\u0587` (?) | profile |
+
 ## Arrays
 
 | Clause | What the standard allows | `v8` | `spidermonkey` | `javascriptcore` | Run |

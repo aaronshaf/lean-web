@@ -1,3 +1,653 @@
 # What makes the sentences of ECMA-402 true here (docs/notation.md, "Sentences outside the lists").
 
 annex-implementation-dependent-behaviour/prose-5 reader
+conformance/prose-1 choice
+conformance/prose-10 choice
+conformance/prose-11 choice
+conformance/prose-2 choice
+conformance/prose-3 choice
+conformance/prose-4 choice
+conformance/prose-5 choice
+conformance/prose-6 choice
+conformance/prose-7 choice
+conformance/prose-8 choice
+conformance/prose-9 choice
+conformance/requirement-1 Intl.TextTest.nothing_is_lost, Intl.TextTest.defined_anew
+conformance/requirement-2 choice
+conventions/prose-1 head
+conventions/prose-2 text ecma262#sec-object-internal-methods-and-internal-slots
+conventions/prose-3 text ecma262#sec-algorithm-conventions; text ecma262#sec-type-conversion; text ecma262#sec-testing-and-comparison-operations; text ecma262#sec-operations-on-objects; text ecma262#sec-operations-on-iterator-objects
+conventions/prose-4 text ecma262#sec-ordinary-object-internal-methods-and-internal-slots
+conventions/prose-5 text ecma262#sec-list-and-record-specification-type
+conventions/requirement-1 Ecma.Machine.Prim.fieldName, Ecma.Machine.Prim.fieldNamed, Ecma.Machine.Prim.hasFieldNamed, Ecma.Machine.Act.setFieldNamed; issue intl-descriptions
+conventions/requirement-2 steps sec-chaindatetimeformat, sec-chainnumberformat, sec-unwrapdatetimeformat, sec-unwrapnumberformat; choice
+intl-object/definition-1 head
+intl-object/prose-1 Intl.TextTest.intl_is_no_function
+intl-object/prose-2 Intl.TextTest.intl_is_no_function
+intl-object/prose-3 Intl.TextTest.intl_is_no_function
+locale-and-parameter-negotiation/definition-1 Intl.Lawful.available_locales
+locale-and-parameter-negotiation/definition-2 steps sec-canonicalizelocalelist
+locale-and-parameter-negotiation/definition-3 Intl.TextTest.option_descriptors; steps sec-resolveoptions
+locale-and-parameter-negotiation/prose-1 reader
+locale-sensitive-functions/requirement-1 Intl.TextTest.defined_anew
+locales-currencies-tz/prose-1 reader
+normative-references/definition-1 Intl.TextTest.nothing_is_lost
+normative-references/prose-1 reader
+normative-references/prose-10 issue latest-version-of-unicode
+normative-references/prose-11 reader
+normative-references/prose-12 reader
+normative-references/prose-13 reader
+normative-references/prose-14 reader
+normative-references/prose-2 reader
+normative-references/prose-3 reader
+normative-references/prose-4 reader
+normative-references/prose-5 reader
+normative-references/prose-6 reader
+normative-references/prose-7 reader
+normative-references/prose-8 issue latest-version-of-unicode
+normative-references/prose-9 issue latest-version-of-unicode
+normative-references/requirement-1 issue latest-version-of-unicode
+requirements/prose-1 text ecma262#sec-ecmascript-standard-built-in-objects
+scope/prose-1 reader
+sec-%intlsegmentiteratorprototype%-object/prose-1 steps sec-createsegmentiterator
+sec-%intlsegmentiteratorprototype%.next/prose-1 steps
+sec-%intlsegmentsprototype%-%symbol.iterator%/prose-1 steps
+sec-%intlsegmentsprototype%-object/prose-1 steps sec-createsegmentsobject
+sec-%intlsegmentsprototype%.containing/prose-1 steps
+sec-402-well-known-intrinsic-objects/prose-1 data table-402-well-known-intrinsic-objects
+sec-402-well-known-intrinsic-objects/table-1/cell-12-3 data sec-%intlsegmentiteratorprototype%-object; steps sec-createsegmentiterator
+sec-402-well-known-intrinsic-objects/table-1/cell-13-3 data sec-%intlsegmentsprototype%-object; steps sec-createsegmentsobject
+sec-Intl.DateTimeFormat.prototype.formatRangeToParts/prose-1 head
+sec-Intl.DateTimeFormat.prototype.formatToParts/prose-1 head
+sec-Intl.DisplayNames-internal-slots/requirement-10 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-11 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-12 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-13 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-14 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-5 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-6 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-7 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-8 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames-internal-slots/requirement-9 Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-Intl.DisplayNames.prototype.of/prose-1 head
+sec-Intl.DisplayNames.prototype.resolvedOptions/prose-1 steps
+sec-Intl.DisplayNames.supportedLocalesOf/prose-1 head
+sec-Intl.DisplayNames/prose-1 head
+sec-Intl.DurationFormat-internal-slots/requirement-10 Intl.isDurationData, Intl.Lawful.duration_data; choice
+sec-Intl.DurationFormat-internal-slots/requirement-5 Intl.isDurationData, Intl.Lawful.duration_data
+sec-Intl.DurationFormat-internal-slots/requirement-6 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-Intl.DurationFormat-internal-slots/requirement-7 Intl.isDurationData, Intl.Lawful.duration_data
+sec-Intl.DurationFormat-internal-slots/requirement-8 Intl.isDurationData, Intl.Lawful.duration_data; choice
+sec-Intl.DurationFormat-internal-slots/requirement-9 Intl.isDurationData, Intl.Lawful.duration_data; choice
+sec-Intl.DurationFormat.prototype.format/prose-1 head
+sec-Intl.DurationFormat.prototype.formatToParts/prose-1 head
+sec-Intl.DurationFormat.prototype.resolvedOptions/prose-1 steps
+sec-Intl.DurationFormat.supportedLocalesOf/prose-1 head
+sec-Intl.DurationFormat/requirement-1 steps
+sec-Intl.ListFormat-internal-slots/definition-1 Intl.isListData, Intl.isTemplate, Intl.Lawful.list_data
+sec-Intl.ListFormat-internal-slots/requirement-5 Intl.isListData, Intl.isTemplate, Intl.Lawful.list_data
+sec-Intl.ListFormat.prototype.format/prose-1 head
+sec-Intl.ListFormat.prototype.formatToParts/prose-1 head
+sec-Intl.ListFormat.prototype.resolvedoptions/prose-1 steps
+sec-Intl.ListFormat.supportedLocalesOf/prose-1 head
+sec-Intl.ListFormat/requirement-1 steps
+sec-Intl.Locale.prototype.baseName/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.calendar/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.caseFirst/prose-1 data sec-intl.locale-internal-slots
+sec-Intl.Locale.prototype.caseFirst/prose-2 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.collation/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.firstDayOfWeek/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.getCalendars/prose-1 head
+sec-Intl.Locale.prototype.getCollations/prose-1 head
+sec-Intl.Locale.prototype.getHourCycles/prose-1 head
+sec-Intl.Locale.prototype.getNumberingSystems/prose-1 head
+sec-Intl.Locale.prototype.getTextInfo/prose-1 head
+sec-Intl.Locale.prototype.getTimeZones/prose-1 head
+sec-Intl.Locale.prototype.getWeekInfo/prose-1 head
+sec-Intl.Locale.prototype.hourCycle/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.language/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.numberingSystem/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.numeric/prose-1 data sec-intl.locale-internal-slots
+sec-Intl.Locale.prototype.numeric/prose-2 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.region/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.script/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale.prototype.variants/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-Intl.Locale/requirement-1 steps
+sec-Intl.RelativeTimeFormat-internal-slots/prose-1 Intl.isRelativeTimeData, Intl.Lawful.relative_time_data
+sec-Intl.RelativeTimeFormat-internal-slots/requirement-5 Intl.isRelativeTimeData, Intl.Lawful.relative_time_data
+sec-Intl.RelativeTimeFormat-internal-slots/requirement-6 Intl.isRelativeTimeData, Intl.Lawful.relative_time_data
+sec-Intl.RelativeTimeFormat-internal-slots/requirement-7 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-Intl.RelativeTimeFormat.prototype.format/prose-1 head
+sec-Intl.RelativeTimeFormat.prototype.formatToParts/prose-1 head
+sec-Intl.RelativeTimeFormat.supportedLocalesOf/prose-1 head
+sec-Intl.RelativeTimeFormat/requirement-1 steps
+sec-PartitionRelativeTimePattern/prose-2 steps
+sec-applyunsignedroundingmode/prose-2 steps
+sec-availablecalendars/requirement-1 Intl.Lawful.calendars; choice
+sec-availablecanonicalcollations/prose-2 Intl.Lawful.collations; choice
+sec-availablecanonicalcurrencies/prose-2 Intl.isCurrency, Intl.isIncreasing, Intl.Lawful.currencies; choice
+sec-availablecanonicalnumberingsystems/requirement-1 Intl.Lawful.numbering_systems; choice
+sec-availableprimarytimezoneidentifiers/prose-2 steps sec-availableprimarytimezoneidentifiers, sup-availablenamedtimezoneidentifiers
+sec-bestfitformatmatcher/prose-2 choice
+sec-calendar-types/definition-1 Intl.isName, Intl.Lawful.calendars; issue intl-descriptions
+sec-calendarsoflocale/prose-2 choice
+sec-canonicalcodefordisplaynames/prose-2 steps
+sec-canonicalizeunicodelocaleid/prose-2 steps
+sec-canonicalizeuvalue/prose-2 steps
+sec-case-sensitivity-and-case-mapping/definition-1 words the ASCII-uppercase of $s:single
+sec-case-sensitivity-and-case-mapping/definition-2 words the ASCII-lowercase of $s:single
+sec-case-sensitivity-and-case-mapping/definition-3 words $a is an ASCII-case-insensitive match for $b
+sec-case-sensitivity-and-case-mapping/prose-1 words $a is an ASCII-case-insensitive match for $b; steps sec-iswellformedlanguagetag, sec-iswellformedcurrencycode, sec-getavailablenamedtimezoneidentifier, sec-canonicalcodefordisplaynames
+sec-coerceoptionstoobject/prose-2 steps
+sec-collapsenumberrange/prose-2 Intl.unmodified_has_no_ambiguity
+sec-collapsenumberrange/requirement-1 Intl.Lawful.collapses_without_ambiguity; choice
+sec-collapsenumberrange/requirement-2 choice
+sec-collapsenumberrange/requirement-3 choice
+sec-collation-types/definition-1 Intl.isName, Intl.Lawful.collations
+sec-collator-comparestrings/prose-2 Intl.Lawful.compares_by_sensitivity
+sec-collator-comparestrings/prose-3 Intl.Lawful.ignores_punctuation
+sec-collator-comparestrings/prose-4 choice
+sec-collator-comparestrings/requirement-1 Intl.Answers.compare, Intl.Lawful.compares_consistently; choice
+sec-collator-comparestrings/requirement-2 Intl.Answers.compare, Intl.Lawful.compares_consistently; choice
+sec-collator-comparestrings/table-1/cell-1-2 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-1-3 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-1-4 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-2-2 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-2-3 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-2-4 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-3-2 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-3-3 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-3-4 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-4-2 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-4-3 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-collator-comparestrings/table-1/cell-4-4 Intl.Lawful.compares_by_sensitivity, Intl.Levels.same_by_sensitivity
+sec-computeexponent/prose-2 steps
+sec-computeexponentformagnitude/prose-2 steps; choice
+sec-computefractionaldigits/prose-2 steps
+sec-constructor-properties-of-the-intl-object/definition-1 Intl.TextTest.service_constructors
+sec-createpartsfromlist/prose-2 steps; choice
+sec-createsegmentdataobject/prose-2 steps
+sec-createsegmentiterator/prose-2 steps
+sec-createsegmentsobject/prose-2 steps
+sec-currency-codes/prose-1 steps sec-iswellformedcurrencycode, sec-setnumberformatunitoptions
+sec-currency-codes/prose-2 steps sec-setnumberformatunitoptions, sec-partitionnumberpattern; choice sec-intl.numberformat-internal-slots
+sec-date-time-style-format/prose-2 steps
+sec-datetimeformat-abstracts/prose-1 data table-datetimeformat-components
+sec-datetimeformat-connector-record/definition-1 data table-datetimeformat-connector-record; Intl.isStyles, Intl.Lawful.date_time_styles
+sec-datetimeformat-connector-record/table-1/cell-1-3 steps sec-date-time-style-format
+sec-datetimeformat-connector-record/table-1/cell-2-3 steps sec-date-time-style-format
+sec-datetimeformat-connector-record/table-1/cell-3-3 steps sec-date-time-style-format
+sec-datetimeformat-connector-record/table-1/cell-4-3 steps sec-date-time-style-format
+sec-datetimeformat-date-range-record/definition-1 data table-datetimeformat-date-range-record
+sec-datetimeformat-date-range-record/table-1/cell-1-3 steps sec-date-time-style-format
+sec-datetimeformat-date-range-record/table-1/cell-2-3 steps sec-date-time-style-format
+sec-datetimeformat-date-range-record/table-1/cell-3-3 steps sec-date-time-style-format
+sec-datetimeformat-date-range-record/table-1/cell-4-3 steps sec-date-time-style-format
+sec-datetimeformat-format-record/definition-1 data table-datetimeformat-format-record
+sec-datetimeformat-format-record/table-1/cell-1-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-10-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-11-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-12-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-13-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-14-3 Intl.isFormat, Intl.isRangePattern, Intl.isRangeFormat, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-15-3 Intl.isFormat, Intl.isRangePattern, Intl.isRangeFormat, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-2-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-3-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-4-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-5-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-6-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-7-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-8-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-format-record/table-1/cell-9-3 Intl.isFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/definition-1 data table-datetimeformat-range-pattern-format-record
+sec-datetimeformat-range-pattern-format-record/table-1/cell-1-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-10-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-11-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-12-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-format-record/table-1/cell-2-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-3-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-4-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-5-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-6-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-7-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-8-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-format-record/table-1/cell-9-3 Intl.isRangeFormat, Intl.hasFieldsOf, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-part-record/definition-1 data table-datetimeformat-range-pattern-part-record
+sec-datetimeformat-range-pattern-part-record/table-1/cell-1-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-part-record/table-1/cell-2-3 Intl.isFormat, Intl.isRangePattern, Intl.isRangeFormat, Intl.Lawful.formats
+sec-datetimeformat-range-pattern-record/definition-1 data table-datetimeformat-range-pattern-record
+sec-datetimeformat-range-pattern-record/table-1/cell-1-3 Intl.isRangePattern, Intl.Lawful.formats; steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-10-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-11-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-2-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-3-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-4-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-5-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-6-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-7-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-8-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-range-pattern-record/table-1/cell-9-3 steps sec-partitiondatetimerangepattern
+sec-datetimeformat-style-range-record/definition-1 data table-datetimeformat-style-range-record
+sec-datetimeformat-style-range-record/table-1/cell-1-3 steps sec-date-time-style-format
+sec-datetimeformat-style-range-record/table-1/cell-2-3 steps sec-date-time-style-format
+sec-datetimeformat-style-record/definition-1 data table-datetimeformat-style-record
+sec-datetimeformat-style-record/table-1/cell-1-3 steps sec-date-time-style-format
+sec-datetimeformat-style-record/table-1/cell-2-3 steps sec-date-time-style-format
+sec-datetimeformat-style-record/table-1/cell-3-3 steps sec-date-time-style-format
+sec-datetimeformat-style-record/table-1/cell-4-3 steps sec-date-time-style-format
+sec-datetimeformat-styles-record/definition-1 data table-datetimeformat-styles-record
+sec-datetimeformat-time-range-record/definition-1 data table-datetimeformat-time-range-record
+sec-datetimeformat-time-range-record/table-1/cell-1-3 steps sec-date-time-style-format
+sec-datetimeformat-time-range-record/table-1/cell-2-3 steps sec-date-time-style-format
+sec-datetimeformat-time-range-record/table-1/cell-3-3 steps sec-date-time-style-format
+sec-datetimeformat-time-range-record/table-1/cell-4-3 steps sec-date-time-style-format
+sec-datetimeformat-tolocaltime-records/definition-1 data table-datetimeformat-tolocaltime-record
+sec-deconstructpattern/prose-2 steps
+sec-defaultlocale/requirement-1 Intl.Lawful.default_locale; choice
+sec-defaultnumberoption/prose-2 steps
+sec-duration-records/definition-1 data table-duration-record-fields
+sec-duration-records/prose-1 data table-duration-record-fields
+sec-duration-records/table-1/cell-1-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-10-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-2-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-3-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-4-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-5-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-6-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-7-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-8-2 steps sec-todurationrecord
+sec-duration-records/table-1/cell-9-2 steps sec-todurationrecord
+sec-durationformat-unit-options-record/definition-1 data table-durationformat-unit-options-record
+sec-durationsign/prose-2 steps
+sec-filterlocales/prose-2 steps
+sec-findboundary/prose-2 steps; choice
+sec-formatapproximately/requirement-1 steps; choice
+sec-formatdatetimepattern/prose-2 steps
+sec-formatnumerichours/prose-2 steps
+sec-formatnumericminutes/prose-2 steps
+sec-formatnumericseconds/prose-2 steps
+sec-formatnumerictostring/prose-2 steps
+sec-formatnumericunits/prose-2 steps
+sec-formatoffsettimezoneidentifier/prose-2 steps
+sec-getavailablenamedtimezoneidentifier/prose-2 steps
+sec-getbooleanorstringnumberformatoption/prose-2 steps
+sec-getdurationunitoptions/prose-2 steps
+sec-getnotationsubpattern/prose-2 steps
+sec-getnumberformatpattern/prose-2 steps
+sec-getnumberoption/prose-2 steps
+sec-getoption/requirement-1 steps; issue intl-descriptions
+sec-getunsignedroundingmode/requirement-1 steps; Intl.RoundingTest.modes_round_as_the_table_says
+sec-hourcyclesoflocale/prose-2 choice
+sec-insert-unicode-extension-and-canonicalize/prose-2 steps
+sec-internal-slots/prose-1 Intl.TextTest.service_constructors
+sec-internal-slots/prose-2 data sec-intl-collator-internal-slots, sec-intl.datetimeformat-internal-slots, sec-Intl.DisplayNames-internal-slots, sec-Intl.DurationFormat-internal-slots, sec-Intl.ListFormat-internal-slots, sec-intl.numberformat-internal-slots, sec-intl.pluralrules-internal-slots, sec-Intl.RelativeTimeFormat-internal-slots, sec-intl.segmenter-internal-slots
+sec-internal-slots/prose-3 Intl.TextTest.option_descriptors
+sec-internal-slots/prose-4 Intl.isListOfTypes, Intl.Lawful.locale_data; choice
+sec-internal-slots/requirement-1 Intl.Lawful.available_locales, Intl.Lawful.fallbacks; choice
+sec-internal-slots/requirement-2 Intl.Lawful.fallbacks
+sec-internal-slots/requirement-3 Intl.Lawful.fallbacks
+sec-intl-collator-constructor/prose-1 reader
+sec-intl-collator-internal-slots/requirement-4 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl-collator-internal-slots/requirement-5 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl-collator-internal-slots/requirement-6 Intl.Lawful.collator_data
+sec-intl-collator-internal-slots/requirement-7 Intl.Lawful.collator_data
+sec-intl-datetimeformat-constructor/prose-1 reader
+sec-intl-displaynames-constructor/prose-1 reader
+sec-intl-durationformat-constructor/prose-1 reader
+sec-intl-listformat-constructor/prose-1 reader
+sec-intl-numberformat-constructor/prose-1 reader
+sec-intl-pluralrules-constructor/prose-1 reader
+sec-intl-relativetimeformat-constructor/prose-1 reader
+sec-intl-segmenter-constructor/prose-1 reader
+sec-intl.collator.prototype.compare/prose-1 steps sec-intl.collator.prototype.compare, sec-collator-compare-functions
+sec-intl.collator.prototype.compare/prose-2 Intl.TextTest.accessors_have_no_setter; steps
+sec-intl.collator.prototype.resolvedoptions/prose-1 steps
+sec-intl.collator.supportedlocalesof/prose-1 head
+sec-intl.collator/requirement-1 steps
+sec-intl.datetimeformat-internal-slots/prose-1 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-10 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-11 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-12 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-13 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-14 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-2 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-3 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-4 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-5 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-7 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-8 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-9 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/requirement-10 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/requirement-11 Intl.isStyles, Intl.Lawful.date_time_styles
+sec-intl.datetimeformat-internal-slots/requirement-5 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-6 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-7 Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/requirement-8 Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/requirement-9 Intl.Lawful.date_time_data
+sec-intl.datetimeformat.prototype.format/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-intl.datetimeformat.prototype.formatRange/prose-1 head
+sec-intl.datetimeformat.prototype.resolvedoptions/prose-1 steps
+sec-intl.datetimeformat.prototype.resolvedoptions/requirement-1 steps
+sec-intl.datetimeformat.supportedlocalesof/prose-1 head
+sec-intl.datetimeformat/requirement-1 steps
+sec-intl.getcanonicallocales/prose-1 head
+sec-intl.numberformat-internal-slots/requirement-10 Intl.isNotationData, Intl.Lawful.notation_data
+sec-intl.numberformat-internal-slots/requirement-5 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.numberformat-internal-slots/requirement-6 Intl.isNumberData, Intl.areSignPatterns, Intl.Lawful.number_data
+sec-intl.numberformat-internal-slots/requirement-7 Intl.isNumberData, Intl.areSignPatterns, Intl.Lawful.number_data
+sec-intl.numberformat-internal-slots/requirement-8 Intl.isNumberData, Intl.areSignPatterns, Intl.Lawful.number_data
+sec-intl.numberformat-internal-slots/requirement-9 Intl.isNumberData, Intl.areSignPatterns, Intl.Lawful.number_data
+sec-intl.numberformat.prototype.format/prose-1 Intl.TextTest.accessors_have_no_setter; steps
+sec-intl.numberformat.prototype.formatrange/prose-1 head
+sec-intl.numberformat.prototype.formatrangetoparts/prose-1 head
+sec-intl.numberformat.prototype.formattoparts/requirement-1 steps
+sec-intl.numberformat.prototype.resolvedoptions/prose-1 steps
+sec-intl.numberformat.supportedlocalesof/prose-1 head
+sec-intl.numberformat/requirement-1 steps
+sec-intl.pluralrules.prototype.resolvedoptions/prose-1 steps
+sec-intl.pluralrules.prototype.select/prose-1 head
+sec-intl.pluralrules.prototype.selectrange/prose-1 head
+sec-intl.pluralrules.supportedlocalesof/prose-1 head
+sec-intl.pluralrules/requirement-1 steps
+sec-intl.relativetimeformat.prototype.resolvedoptions/prose-1 steps
+sec-intl.segmenter.prototype.resolvedoptions/prose-1 steps
+sec-intl.segmenter.prototype.segment/prose-1 steps
+sec-intl.segmenter.supportedlocalesof/prose-1 head
+sec-intl.segmenter/requirement-1 steps
+sec-intl.supportedvaluesof/prose-1 head
+sec-issanctionedsingleunitidentifier/requirement-1 steps; data table-sanctioned-single-unit-identifiers
+sec-isvaliddatetimefieldcode/prose-2 steps
+sec-isvaliddatetimefieldcode/table-1/cell-1-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-10-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-11-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-12-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-2-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-3-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-4-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-5-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-6-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-7-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-8-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvaliddatetimefieldcode/table-1/cell-9-2 choice sec-Intl.DisplayNames-internal-slots
+sec-isvalidduration/prose-2 steps
+sec-iswellformedcurrencycode/prose-2 steps
+sec-iswellformedlanguagetag/definition-1 steps
+sec-iswellformedunitidentifier/prose-2 steps
+sec-language-tags/definition-1 Intl.Answers.isMatchedBy, Intl.Answers.canonical, Intl.Lawful.canonical_forms
+sec-language-tags/definition-2 words the Unicode locale extension sequence of $s
+sec-language-tags/requirement-1 steps sec-canonicalizelocalelist; choice sec-internal-slots
+sec-listformatparts/prose-2 steps
+sec-lookupmatchinglocalebybestfit/requirement-1 Intl.Lawful.best_fit; choice
+sec-lookupmatchinglocalebyprefix/prose-2 steps
+sec-makelocalerecord/prose-2 steps
+sec-measurement-unit-identifiers/definition-1 steps sec-iswellformedunitidentifier, sec-issanctionedsingleunitidentifier; data table-sanctioned-single-unit-identifiers
+sec-measurement-unit-identifiers/prose-1 steps sec-setnumberformatunitoptions, sec-iswellformedunitidentifier
+sec-nextunitfractional/prose-2 steps
+sec-numberingsystem-identifiers/definition-1 Intl.isPlainName, Intl.Lawful.numbering_systems
+sec-partitiondatetimepattern/prose-2 steps
+sec-partitiondatetimerangepattern/prose-2 steps
+sec-partitiondurationformatpattern/prose-2 steps
+sec-partitionnotationsubpattern/prose-2 steps
+sec-partitionnumberpattern/prose-2 steps
+sec-partitionnumberrangepattern/prose-2 steps
+sec-partitionpattern/prose-2 steps
+sec-pattern-string-types/definition-1 steps sec-partitionpattern
+sec-pluralruleselect/prose-2 Intl.Lawful.plural_categories; choice
+sec-pluralruleselectrange/prose-2 Intl.Lawful.plural_categories; choice
+sec-properties-of-intl-collator-instances/prose-1 steps sec-intl.collator; issue intl-descriptions
+sec-properties-of-intl-collator-instances/prose-10 steps sec-intl.collator; Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-properties-of-intl-collator-instances/prose-11 steps sec-intl.collator.prototype.compare
+sec-properties-of-intl-collator-instances/prose-2 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/prose-3 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/prose-4 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/prose-5 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/prose-6 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/prose-7 steps sec-intl.collator; Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-properties-of-intl-collator-instances/prose-8 steps sec-intl.collator; data sec-intl-collator-internal-slots, table-collator-resolvedoptions-properties
+sec-properties-of-intl-collator-instances/prose-9 steps sec-intl.collator
+sec-properties-of-intl-collator-instances/requirement-1 steps sec-intl.collator
+sec-properties-of-intl-datetimeformat-instances/prose-1 steps sec-createdatetimeformat; issue intl-descriptions
+sec-properties-of-intl-datetimeformat-instances/prose-10 steps sec-intl.datetimeformat.prototype.format
+sec-properties-of-intl-datetimeformat-instances/prose-2 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-3 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-4 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-5 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-6 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-7 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-8 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/prose-9 steps sec-createdatetimeformat
+sec-properties-of-intl-datetimeformat-instances/requirement-1 steps sec-createdatetimeformat, sec-formatdatetimepattern
+sec-properties-of-intl-datetimeformat-prototype-object/definition-1 head
+sec-properties-of-intl-datetimeformat-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-displaynames-instances/prose-1 steps sec-Intl.DisplayNames; issue intl-descriptions
+sec-properties-of-intl-displaynames-instances/prose-2 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-3 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-4 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-5 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-6 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-7 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/prose-8 steps sec-Intl.DisplayNames
+sec-properties-of-intl-displaynames-instances/requirement-1 steps sec-Intl.DisplayNames; Intl.isDisplayNamesData, Intl.areNames, Intl.Lawful.display_names
+sec-properties-of-intl-displaynames-prototype-object/definition-1 head
+sec-properties-of-intl-displaynames-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-durationformat-instances/prose-1 steps sec-Intl.DurationFormat; issue intl-descriptions
+sec-properties-of-intl-durationformat-instances/prose-10 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-11 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-12 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-13 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-14 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-15 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-16 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-17 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-18 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-19 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-2 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-3 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-4 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-5 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-6 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-7 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-8 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-instances/prose-9 steps sec-Intl.DurationFormat
+sec-properties-of-intl-durationformat-prototype-object/definition-1 head
+sec-properties-of-intl-durationformat-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-listformat-instances/prose-1 steps sec-Intl.ListFormat; issue intl-descriptions
+sec-properties-of-intl-listformat-instances/prose-2 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-instances/prose-3 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-instances/prose-4 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-instances/prose-5 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-instances/prose-6 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-instances/prose-7 steps sec-Intl.ListFormat
+sec-properties-of-intl-listformat-prototype-object/definition-1 head
+sec-properties-of-intl-listformat-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-locale-instances/prose-1 steps sec-Intl.Locale; issue intl-descriptions
+sec-properties-of-intl-locale-instances/prose-10 steps sec-Intl.Locale, sec-makelocalerecord; data sec-intl.locale-internal-slots; issue intl-descriptions
+sec-properties-of-intl-locale-instances/prose-11 steps sec-Intl.Locale, sec-makelocalerecord; data sec-intl.locale-internal-slots
+sec-properties-of-intl-locale-instances/prose-2 steps sec-Intl.Locale
+sec-properties-of-intl-locale-instances/prose-3 steps sec-Intl.Locale
+sec-properties-of-intl-locale-instances/prose-4 steps sec-Intl.Locale, sec-makelocalerecord
+sec-properties-of-intl-locale-instances/prose-5 steps sec-Intl.Locale, sec-makelocalerecord, sec-canonicalizeuvalue
+sec-properties-of-intl-locale-instances/prose-6 steps sec-Intl.Locale, sec-makelocalerecord, sec-canonicalizeuvalue
+sec-properties-of-intl-locale-instances/prose-7 steps sec-Intl.Locale, sec-makelocalerecord; issue intl-descriptions
+sec-properties-of-intl-locale-instances/prose-8 steps sec-Intl.Locale, sec-makelocalerecord; issue intl-descriptions
+sec-properties-of-intl-locale-instances/prose-9 steps sec-Intl.Locale, sec-makelocalerecord, sec-canonicalizeuvalue
+sec-properties-of-intl-locale-prototype-object/definition-1 head
+sec-properties-of-intl-locale-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-numberformat-instances/definition-1 steps sec-setnumberformatdigitoptions; data table-intl-rounding-modes
+sec-properties-of-intl-numberformat-instances/prose-1 steps sec-intl.numberformat; issue intl-descriptions
+sec-properties-of-intl-numberformat-instances/prose-10 steps sec-setnumberformatunitoptions, sec-getnumberformatpattern; issue intl-descriptions
+sec-properties-of-intl-numberformat-instances/prose-11 steps sec-setnumberformatunitoptions, sec-getnumberformatpattern
+sec-properties-of-intl-numberformat-instances/prose-12 steps sec-setnumberformatunitoptions, sec-getnumberformatpattern, sec-partitionnumberpattern
+sec-properties-of-intl-numberformat-instances/prose-13 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-numberformat-instances/prose-14 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-numberformat-instances/prose-15 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-numberformat-instances/prose-16 steps sec-setnumberformatdigitoptions, sec-intl.numberformat.prototype.resolvedoptions
+sec-properties-of-intl-numberformat-instances/prose-17 steps sec-intl.numberformat, sec-computeexponentformagnitude, sec-getnotationsubpattern
+sec-properties-of-intl-numberformat-instances/prose-18 steps sec-intl.numberformat, sec-getnumberformatpattern, sec-partitionnotationsubpattern
+sec-properties-of-intl-numberformat-instances/prose-19 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-numberformat-instances/prose-2 steps sec-intl.numberformat
+sec-properties-of-intl-numberformat-instances/prose-20 steps sec-intl.numberformat.prototype.format
+sec-properties-of-intl-numberformat-instances/prose-3 steps sec-intl.numberformat, sec-setnumberformatdigitoptions, sec-setnumberformatunitoptions
+sec-properties-of-intl-numberformat-instances/prose-4 steps sec-intl.numberformat
+sec-properties-of-intl-numberformat-instances/prose-5 steps sec-intl.numberformat, sec-resolvelocale
+sec-properties-of-intl-numberformat-instances/prose-6 steps sec-intl.numberformat
+sec-properties-of-intl-numberformat-instances/prose-7 steps sec-setnumberformatunitoptions
+sec-properties-of-intl-numberformat-instances/prose-8 steps sec-setnumberformatunitoptions, sec-getnumberformatpattern
+sec-properties-of-intl-numberformat-instances/prose-9 steps sec-setnumberformatunitoptions, sec-getnumberformatpattern, sec-partitionnumberpattern
+sec-properties-of-intl-numberformat-instances/requirement-1 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring; issue intl-descriptions
+sec-properties-of-intl-numberformat-instances/requirement-2 steps sec-intl.numberformat, sec-partitionnotationsubpattern; choice
+sec-properties-of-intl-numberformat-instances/requirement-3 steps sec-intl.numberformat, sec-computeexponentformagnitude; choice sec-computeexponentformagnitude
+sec-properties-of-intl-numberformat-instances/requirement-4 steps sec-setnumberformatdigitoptions, sec-torawfixed
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-1-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-2-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-3-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-4-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-5-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-6-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-7-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-8-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-2 Intl.RoundingTest.modes_round_as_the_table_says; steps sec-getunsignedroundingmode, sec-applyunsignedroundingmode
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-3 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-4 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-5 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-6 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-instances/table-1/cell-9-7 Intl.RoundingTest.modes_round_as_the_table_says
+sec-properties-of-intl-numberformat-prototype-object/definition-1 head
+sec-properties-of-intl-numberformat-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-pluralrules-instances/prose-1 steps sec-intl.pluralrules; issue intl-descriptions
+sec-properties-of-intl-pluralrules-instances/prose-10 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring; issue intl-descriptions
+sec-properties-of-intl-pluralrules-instances/prose-11 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-pluralrules-instances/prose-12 steps sec-setnumberformatdigitoptions, sec-intl.pluralrules.prototype.resolvedoptions
+sec-properties-of-intl-pluralrules-instances/prose-13 steps sec-setnumberformatdigitoptions
+sec-properties-of-intl-pluralrules-instances/prose-14 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-pluralrules-instances/prose-2 steps sec-intl.pluralrules
+sec-properties-of-intl-pluralrules-instances/prose-3 steps sec-intl.pluralrules, sec-setnumberformatdigitoptions
+sec-properties-of-intl-pluralrules-instances/prose-4 steps sec-intl.pluralrules
+sec-properties-of-intl-pluralrules-instances/prose-5 steps sec-intl.pluralrules
+sec-properties-of-intl-pluralrules-instances/prose-6 steps sec-intl.pluralrules
+sec-properties-of-intl-pluralrules-instances/prose-7 steps sec-intl.pluralrules
+sec-properties-of-intl-pluralrules-instances/prose-8 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-pluralrules-instances/prose-9 steps sec-setnumberformatdigitoptions, sec-formatnumerictostring
+sec-properties-of-intl-pluralrules-instances/requirement-1 steps sec-setnumberformatdigitoptions, sec-torawfixed
+sec-properties-of-intl-pluralrules-prototype-object/definition-1 head
+sec-properties-of-intl-pluralrules-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-relativetimeformat-instances/prose-1 steps sec-Intl.RelativeTimeFormat; issue intl-descriptions
+sec-properties-of-intl-relativetimeformat-instances/prose-10 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-2 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-3 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-4 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-5 steps sec-Intl.RelativeTimeFormat, sec-resolvelocale
+sec-properties-of-intl-relativetimeformat-instances/prose-6 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-7 steps sec-Intl.RelativeTimeFormat, sec-PartitionRelativeTimePattern
+sec-properties-of-intl-relativetimeformat-instances/prose-8 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-instances/prose-9 steps sec-Intl.RelativeTimeFormat
+sec-properties-of-intl-relativetimeformat-prototype-object/definition-1 head
+sec-properties-of-intl-relativetimeformat-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-intl-segmenter-instances/prose-1 steps sec-intl.segmenter; issue intl-descriptions
+sec-properties-of-intl-segmenter-instances/prose-2 steps sec-intl.segmenter
+sec-properties-of-intl-segmenter-instances/prose-3 steps sec-intl.segmenter
+sec-properties-of-intl-segmenter-instances/prose-4 steps sec-intl.segmenter
+sec-properties-of-intl-segmenter-instances/prose-5 steps sec-intl.segmenter
+sec-properties-of-intl-segmenter-prototype-object/definition-1 head
+sec-properties-of-intl-segmenter-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-properties-of-segment-iterator-instances/prose-1 steps sec-createsegmentiterator; data table-segment-iterator-instance-slots; issue intl-descriptions
+sec-properties-of-segment-iterator-instances/table-1/cell-1-2 steps sec-createsegmentiterator, sec-%intlsegmentiteratorprototype%.next
+sec-properties-of-segment-iterator-instances/table-1/cell-2-2 steps sec-createsegmentiterator, sec-%intlsegmentiteratorprototype%.next
+sec-properties-of-segment-iterator-instances/table-1/cell-3-2 steps sec-createsegmentiterator, sec-%intlsegmentiteratorprototype%.next
+sec-properties-of-segments-instances/prose-1 steps sec-createsegmentsobject
+sec-properties-of-segments-instances/prose-2 steps sec-createsegmentsobject
+sec-properties-of-segments-instances/prose-3 steps sec-createsegmentsobject
+sec-properties-of-the-intl-collator-prototype-object/definition-1 head
+sec-properties-of-the-intl-collator-prototype-object/prose-1 Intl.TextTest.prototypes_are_no_instances
+sec-resolvelocale/prose-2 steps; issue intl-descriptions
+sec-resolveoptions/prose-2 steps
+sec-resolveplural/prose-2 steps
+sec-resolvepluralrange/prose-2 steps
+sec-segment-data-objects/definition-1 steps sec-createsegmentdataobject
+sec-segment-iterator-objects/definition-1 steps sec-createsegmentiterator
+sec-segments-objects/definition-1 steps sec-createsegmentsobject
+sec-setnumberformatdigitoptions/prose-2 steps
+sec-setnumberformatunitoptions/prose-2 steps
+sec-string-split-to-list/prose-2 steps
+sec-textdirectionoflocale/prose-2 choice
+sec-todurationrecord/prose-2 steps
+sec-tointegerifintegral/prose-2 steps
+sec-tointlmathematicalvalue/definition-1 steps
+sec-torawfixed/prose-2 steps
+sec-torawprecision/prose-2 steps
+sec-transform-case/prose-2 steps
+sec-transform-case/requirement-1 Intl.Answers.changeCase, Intl.Lawful.case_mapping; choice
+sec-unicode-extension-components/prose-2 steps
+sec-unwrapdatetimeformat/requirement-1 steps
+sec-unwrapnumberformat/requirement-1 steps
+sec-updatelanguageid/prose-2 steps
+sec-use-of-iana-time-zone-database/definition-1 steps sup-availablenamedtimezoneidentifiers; choice
+sec-use-of-iana-time-zone-database/definition-2 steps sup-availablenamedtimezoneidentifiers; choice
+sec-use-of-iana-time-zone-database/prose-1 text ecma262#sec-time-zone-identifiers
+sec-use-of-iana-time-zone-database/requirement-1 Intl.Lawful.time_zones; steps sup-availablenamedtimezoneidentifiers; choice
+sec-use-of-iana-time-zone-database/requirement-2 steps sup-availablenamedtimezoneidentifiers
+sec-use-of-iana-time-zone-database/requirement-3 steps sup-availablenamedtimezoneidentifiers
+sec-use-of-iana-time-zone-database/requirement-4 steps sup-availablenamedtimezoneidentifiers
+sec-use-of-iana-time-zone-database/requirement-5 steps sup-availablenamedtimezoneidentifiers
+sec-use-of-iana-time-zone-database/requirement-6 choice
+sec-use-of-iana-time-zone-database/requirement-7 steps sup-availablenamedtimezoneidentifiers; choice
+sec-use-of-iana-time-zone-database/requirement-8 choice
+sec-weekdaytouvalue/prose-2 steps
+sec-weekdayuvaluetonumber/prose-2 steps
+sec-weekinfooflocale/prose-2 choice
+sec-weekinfooflocale/table-1/cell-1-3 Intl.Lawful.week_info; choice
+sec-weekinfooflocale/table-1/cell-2-3 Intl.Lawful.week_info; choice
+sup-String.prototype.localeCompare/requirement-2 steps
+sup-array.prototype.tolocalestring/requirement-2 steps
+sup-availablenamedtimezoneidentifiers/prose-2 steps
+sup-bigint.prototype.tolocalestring/requirement-2 steps
+sup-date.prototype.tolocaledatestring/requirement-2 steps
+sup-date.prototype.tolocalestring/requirement-2 steps
+sup-date.prototype.tolocaletimestring/requirement-2 steps
+sup-number.prototype.tolocalestring/requirement-2 steps
+sup-properties-of-the-bigint-prototype-object/prose-1 text ecma262#sec-properties-of-the-bigint-prototype-object
+sup-properties-of-the-date-prototype-object/prose-1 text ecma262#sec-properties-of-the-date-prototype-object
+sup-properties-of-the-number-prototype-object/prose-1 text ecma262#sec-properties-of-the-number-prototype-object
+sup-string.prototype.tolocalelowercase/prose-1 steps
+sup-string.prototype.tolocaleuppercase/prose-1 steps
