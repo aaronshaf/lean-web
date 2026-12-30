@@ -414,7 +414,7 @@ sec-lengthofarraylike/prose-2 bd334f08c59ab2c0 machine
 sec-list-and-record-specification-type/definition-1 c89cec72a1ddc39f machine
 sec-list-and-record-specification-type/definition-2 f178312c4badf94f machine
 sec-list-and-record-specification-type/definition-3 baeb7f34b0d0819a machine
-sec-list-and-record-specification-type/definition-4 0b5b4eb3219545d9 machine
+sec-list-and-record-specification-type/definition-4 a9c1c8a4da94f66b wasm
 sec-localtime/requirement-1 3714b47080e49342 machine
 sec-makearggetter/prose-2 3cee5ead1f00e0ae machine
 sec-makeargsetter/prose-2 2480b99977660fce machine

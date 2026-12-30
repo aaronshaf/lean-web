@@ -98,7 +98,8 @@ impl Mark {
     }
 }
 
-/// The definitions and theorems of the project's Lean by their whole names, each with its comment and what it states.
+/// The definitions and theorems of the project's Lean by their whole names, each with its comment and what it states. The hypotheses that it
+/// has from its sections stand in front.
 #[derive(Default)]
 pub struct Declarations {
     by_name: BTreeMap<String, String>,
@@ -132,7 +133,9 @@ impl Declarations {
     pub fn add(&mut self, text: &str) {
         let lines: Vec<&str> = text.lines().collect();
         // The namespaces and sections that are open; a section adds nothing to a name.
-        let mut open: Vec<Option<&str>> = Vec::new();
+        let mut open: Vec<Scope> = vec![Scope::default()];
+        // What `include … in` and `omit … in` say of the next declaration.
+        let (mut included, mut omitted): (Vec<String>, Vec<String>) = (vec![], vec![]);
         let mut comment: Option<usize> = None;
         let mut i = 0;
         while i < lines.len() {
@@ -151,15 +154,31 @@ impl Declarations {
             let mut words = line.split_whitespace();
             match (words.next(), words.next()) {
                 (Some("namespace"), name) => {
-                    open.push(name);
+                    open.push(Scope { name: name.map(str::to_string), ..Scope::default() });
                     continue;
                 }
                 (Some("section" | "mutual"), _) => {
-                    open.push(None);
+                    open.push(Scope::default());
                     continue;
                 }
                 (Some("end"), _) if line.starts_with("end") => {
                     open.pop();
+                    continue;
+                }
+                (Some(first @ ("variable" | "include" | "omit")), _) if !line.starts_with(' ') => {
+                    i += lines[i..].iter().take_while(|line| line.starts_with(' ')).count();
+                    let said = lines[start..i].join("\n");
+                    let said = said[first.len()..].trim();
+                    let scope = open.last_mut().expect("the file itself is one");
+                    let names = |said: &str| said.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+                    match (first, said.strip_suffix(" in")) {
+                        ("variable", None) => scope.variables.extend(binders(said)),
+                        ("include", None) => scope.included.extend(names(said)),
+                        ("omit", None) => scope.omitted.extend(names(said)),
+                        ("include", Some(said)) => included.extend(names(said)),
+                        ("omit", Some(said)) => omitted.extend(names(said)),
+                        _ => {}
+                    }
                     continue;
                 }
                 _ => {}
@@ -176,7 +195,8 @@ impl Declarations {
                 }
                 continue;
             };
-            let prefix: String = open.iter().flatten().map(|name| format!("{name}.")).collect();
+            let prefix: String =
+                open.iter().filter_map(|scope| scope.name.as_ref()).map(|name| format!("{name}.")).collect();
             let whole = format!("{prefix}{name}");
             // It goes on over empty lines, up to the next line that is not indented.
             let is_next = |line: &str| !line.is_empty() && !line.starts_with([' ', '\t']);
@@ -191,10 +211,22 @@ impl Declarations {
                 said.truncate(before + proof);
             }
             let said = said.trim_end().to_string();
+            // `include` is about theorems only: a definition has the variables that it names.
+            if words[at] == "theorem" {
+                included.extend(open.iter().flat_map(|scope| scope.included.iter().cloned()));
+                omitted.extend(open.iter().flat_map(|scope| scope.omitted.iter().cloned()));
+                included.retain(|name| !omitted.contains(name));
+            } else {
+                included.clear();
+            }
+            let variables: Vec<&Variable> = open.iter().flat_map(|scope| scope.variables.iter()).collect();
+            let front = front(&variables, &included, &said[before..]);
+            (included, omitted) = (vec![], vec![]);
+            let said = format!("{front}{said}");
             // Constructors and fields have names of their own.
             if matches!(words[at], "structure" | "inductive" | "class") {
                 for (name, said) in members(&lines[i..end]) {
-                    self.by_name.insert(format!("{whole}.{name}"), format!("{line}\n{said}"));
+                    self.by_name.insert(format!("{whole}.{name}"), format!("{front}{line}\n{said}"));
                 }
             }
             self.by_name.insert(whole, said);
@@ -205,6 +237,92 @@ impl Declarations {
     pub fn said(&self, name: &str) -> Option<&str> {
         self.by_name.get(name).map(String::as_str)
     }
+}
+
+/// A namespace or a section that is open, with what it adds to the declarations in it.
+#[derive(Default)]
+struct Scope {
+    name: Option<String>,
+    variables: Vec<Variable>,
+    included: Vec<String>,
+    omitted: Vec<String>,
+}
+
+/// One of the brackets after `variable`: `{α β : Type}`, `(h : 0 < n)`, `[DecidableEq α]`.
+struct Variable {
+    names: Vec<String>,
+    text: String,
+}
+
+/// The names in a piece of Lean.
+fn words_of(text: &str) -> BTreeSet<&str> {
+    text.split(|c: char| !c.is_alphanumeric() && !"_?!'".contains(c))
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
+/// The brackets of a line `variable …`. One without a type only says how a variable that is there is given.
+fn binders(said: &str) -> Vec<Variable> {
+    let (mut out, mut depth, mut start) = (Vec::new(), 0_usize, 0);
+    for (i, c) in said.char_indices() {
+        if "({[⦃".contains(c) {
+            if depth == 0 {
+                start = i;
+            }
+            depth += 1;
+        } else if ")}]⦄".contains(c) {
+            depth = depth.saturating_sub(1);
+            if depth == 0 {
+                let text = &said[start..i + c.len_utf8()];
+                let names = text.split_once(" : ").map(|(names, _)| words_of(names)).unwrap_or_default();
+                if text.starts_with('[') || !names.is_empty() {
+                    let names = names.into_iter().map(str::to_string).collect();
+                    out.push(Variable { names, text: text.to_string() });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// What a declaration has from its sections and does not say itself, in a line of its own: what is included, the instances for what it
+/// names, and what the types of these name. Another variable is in its statement by its name.
+fn front(all: &[&Variable], included: &[String], statement: &str) -> String {
+    // A variable hides those of its name before it.
+    let is_hidden = |i: usize, name: &String| all[i + 1..].iter().any(|later| later.names.contains(name));
+    let is_there = |i: usize| all[i].names.is_empty() || all[i].names.iter().any(|name| !is_hidden(i, name));
+    let there: Vec<&Variable> = (0..all.len()).filter(|&i| is_there(i)).map(|i| all[i]).collect();
+    let of_types = |variable: &Variable| -> Vec<String> {
+        let words = words_of(&variable.text);
+        there
+            .iter()
+            .flat_map(|other| &other.names)
+            .filter(|name| words.contains(name.as_str()))
+            .cloned()
+            .collect()
+    };
+    // The names in the statement, and those that are asked for.
+    let mut known: BTreeSet<String> = words_of(statement).into_iter().map(str::to_string).collect();
+    let mut asked: BTreeSet<String> = included.iter().cloned().collect();
+    let mut has = vec![false; there.len()];
+    loop {
+        let before = asked.len() + has.iter().filter(|has| **has).count();
+        known.extend(asked.iter().cloned());
+        for (has, variable) in has.iter_mut().zip(&there) {
+            let is_instance =
+                variable.text.starts_with('[') && of_types(variable).iter().all(|name| known.contains(name));
+            if is_instance || variable.names.iter().any(|name| asked.contains(name)) {
+                *has = true;
+                asked.extend(of_types(variable));
+            }
+        }
+        if asked.len() + has.iter().filter(|has| **has).count() == before {
+            break;
+        }
+    }
+    let texts: Vec<&str> =
+        there.iter().zip(&has).filter(|(_, has)| **has).map(|(v, _)| v.text.as_str()).collect();
+    if texts.is_empty() { String::new() } else { format!("variable {}\n", texts.join(" ")) }
 }
 
 /// Where the proof of a theorem starts: at the first `:=` that is in no brackets, unlike that of `(M := M)`.
@@ -390,6 +508,28 @@ mod tests {
         assert_eq!(lean.said("A.B.G.k"), Some("structure G where\n  /-- It is\n  no field. -/\n  k : Nat"));
         assert_eq!(lean.said("A.B.G.no"), None);
         assert_eq!(lean.said("A.B.top"), None);
+    }
+
+    /// spec 010 FR12: what a section adds to a declaration is in what it says, so that a hypothesis that changes has it read again: what is
+    /// included, the instances for what it names, and what the types of these name.
+    #[test]
+    fn hypotheses_of_a_section_are_said() {
+        let mut lean = Declarations::default();
+        lean.add(
+            "namespace A\n\nvariable {α β : Type} [Inhabited α] {n : Nat}\n\nsection\nvariable (h : 0 < n)\n  (h' : n < 9)\ninclude h\n\n\
+             /-- Of `α`. -/\ntheorem f : True := trivial\n\nomit h in\ntheorem g : n = n := rfl\n\ntheorem k (a : α) : a = a := rfl\n\n\
+             def d : Nat := n\n\nend\n\ntheorem l : True := trivial\n\nstructure S where\n  a : α\n\nend A\n",
+        );
+        let said = |name: &str| lean.said(name).expect("it is there").to_string();
+        assert_eq!(said("A.f"), "variable {n : Nat} (h : 0 < n)\n/-- Of `α`. -/\ntheorem f : True");
+        assert_eq!(said("A.g"), "theorem g : n = n");
+        assert_eq!(
+            said("A.k"),
+            "variable {α β : Type} [Inhabited α] {n : Nat} (h : 0 < n)\ntheorem k (a : α) : a = a"
+        );
+        assert_eq!(said("A.d"), "def d : Nat := n");
+        assert_eq!(said("A.l"), "theorem l : True");
+        assert_eq!(said("A.S.a"), "variable {α β : Type} [Inhabited α]\nstructure S where\n  a : α");
     }
 
     /// spec 010 FR12: a reading is of the words, the mark and the Lean as they were, and is kept until they change.
