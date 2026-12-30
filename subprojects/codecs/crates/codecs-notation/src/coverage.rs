@@ -4,7 +4,8 @@
 //!   what the words around them say, and wait for these.
 //! - Every paragraph and every item of a list is a unit by its number in the section, `7.9.2/3`, and so is a picture of a formula.
 //! - A function also waits for the variables that it reads and that only words give a value, by their names.
-//! - What the text calls informative is left out. A note is not called so, and waits for somebody to look at it.
+//! - What the text calls informative is left out, and so is a piece of its notation that the reader names with a reason. A note is not called
+//!   informative, and waits for somebody to look at it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -91,16 +92,23 @@ fn of_section(
     let number = &section.number;
     let is_informative = section.is_informative(&text.sections);
     let chapter = number.split('.').next().unwrap_or_default();
-    let mut add = |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>| {
+    let mut put = |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>, excluded: Option<&str>| {
+        let excluded = is_informative.then_some(INFORMATIVE).or(excluded);
         all.push(Unit {
             text: AV1.into(),
             unit: format!("{number}/{name}"),
             kind,
-            waits: waits.filter(|_| !is_informative).map(str::to_string).into_iter().collect(),
+            waits: waits.filter(|_| excluded.is_none()).map(str::to_string).into_iter().collect(),
             uses,
-            excluded: is_informative.then(|| INFORMATIVE.to_string()),
+            excluded: excluded.map(str::to_string),
         });
     };
+    for open in text.open.iter().filter(|open| open.section == *number) {
+        let why = open.is_meant.then_some(&*open.why);
+        put(format!("steps-{}", open.piece), Of::Algorithm, Some(STEPS), vec![], why);
+    }
+    let mut add =
+        |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>| put(name, kind, waits, uses, None);
     for piece in text.pieces.iter().filter(|piece| piece.section == *number) {
         let mut has_steps = false;
         for item in &piece.items {
@@ -119,9 +127,6 @@ fn of_section(
         if has_steps {
             add(format!("steps-{}", piece.piece), Of::Algorithm, Some(STEPS), vec![]);
         }
-    }
-    for open in text.open.iter().filter(|open| open.section == *number && !open.is_meant) {
-        add(format!("steps-{}", open.piece), Of::Algorithm, Some(STEPS), vec![]);
     }
     let of = |kind: Kind| section.blocks.iter().filter(move |block| block.kind == kind).enumerate();
     for (at, block) in of(Kind::Table) {

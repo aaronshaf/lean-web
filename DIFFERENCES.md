@@ -823,11 +823,11 @@ The reference is the source of the core specification in SpecTec, at the commit 
 
 The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU may not be quoted here, so an entry says in our words what is there, with its section. Each difference is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes.
 
-### Marks that do not match in pseudo-code (AV1 §5.11.15, §5.11.45, §8.3.2, §9.3, §E.4.1, §E.6.5)
+### Marks that do not match in pseudo-code (AV1 §5.11.15, §5.11.45, §8.3.2, §9.3)
 
-- **The reference**: two closing marks too many, one closing brace and one comma too few, and a comma of the sentence behind each of two formulas.
-- **Here** ([av1-braces](docs/spec-issues/av1-braces.md)): the six pieces without them, and with those that are missing.
-- **Why**: the pieces have no meaning by the text's own rules (§4.8). What else a mark in another place would give leaves steps behind the end of a function or does not fit how the lines are indented; the page says it for each.
-- **Who does so**: nobody can do anything else; no decoder was looked at.
-- **Approval**: spec 068 FR21, by which a slip of a text is a correction with its place and its page; read by a second lane, Dec 30 2026.
+- **The reference**: two closing marks too many, and one closing brace and one comma too few.
+- **Here** ([av1-braces](docs/spec-issues/av1-braces.md)): the four pieces without them, and with those that are missing.
+- **Why**: the pieces have no meaning by the text's own rules (§4.8). A mark in another place gives the same function, or one that streams tell apart.
+- **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has two streams that decode to their samples with these readings alone.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `slips_are_corrected`, `corrections_of_codecs_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.

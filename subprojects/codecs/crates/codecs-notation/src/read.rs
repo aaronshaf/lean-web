@@ -10,8 +10,16 @@ use crate::tree::Item;
 /// The slips of a text: `corrections.txt`.
 const CORRECTIONS: &str = include_str!("corrections.txt");
 
-/// The pieces that show the notation with itself, by their section, with why nothing is made of them.
-const LEFT_OUT: &[(&str, usize, &str)] = &[("4.8", 1, "it shows what the notation looks like")];
+/// The pieces that nothing is made of, by their section, with the reason.
+const LEFT_OUT: &[(&str, usize, &str)] = &[
+    ("4.8", 1, "it shows what the notation looks like"),
+    ("E.4.1", 1, AS_PRINTED),
+    ("E.6.5", 1, AS_PRINTED),
+];
+
+/// A slip that nothing live settles: the piece stays as its text has it (spec 002 FR1).
+const AS_PRINTED: &str =
+    "it does not parse as it is printed, and no decoder computes it: docs/spec-issues/av1-braces.md";
 
 /// A sign that a text has too much, or that it lacks.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,7 +83,12 @@ pub fn pieces(sections: &[Section]) -> Result<(Vec<Read>, Vec<Open>)> {
         for (at, block) in section.blocks.iter().filter(|block| is_piece(block.kind)).enumerate() {
             let (number, piece) = (&section.number, at + 1);
             let place = markdown::at(section, block);
+            let form = if block.kind == Kind::Syntax { Form::Table } else { Form::Code };
             if let Some((.., why)) = LEFT_OUT.iter().find(|(own, nth, _)| own == number && *nth == piece) {
+                let parses = Piece::cut(&block.source, form, block.line)
+                    .and_then(|signs| parse::items(&signs.signs))
+                    .is_ok();
+                ensure!(*why != AS_PRINTED || !parses, "{place} parses as it is printed");
                 open.push(Open {
                     section: number.clone(),
                     piece,
@@ -87,7 +100,6 @@ pub fn pieces(sections: &[Section]) -> Result<(Vec<Read>, Vec<Open>)> {
             }
             let own = |one: &mut Correction| one.section == *number && one.piece == piece;
             let own: Vec<_> = corrections.extract_if(.., own).collect();
-            let form = if block.kind == Kind::Syntax { Form::Table } else { Form::Code };
             let read = Piece::cut(&block.source, form, block.line).and_then(|signs| {
                 let items = parse::items(&corrected(&signs.signs, &own)?)?;
                 Ok(Read {
