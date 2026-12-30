@@ -45,6 +45,10 @@ def fillPassed (locals : List Local) : List Local → List Line
     | _, _ => fillPassed locals ls
   | _ :: ls => fillPassed locals ls
 
+/-- The algorithms that something has the result of without their steps, each with what does (`EcmaEngine.ShortcutCorrect.answers_are_the_steps`). -/
+def shortcuts : List (AlgId × Shortcut) :=
+  [(n%"StringValue@IdentifierName.1", .identifierName), (n%"StringValue@Identifier.1", .identifierName)]
+
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/
 def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool) (first : List Local)
@@ -79,6 +83,7 @@ def lowerBody (grammar : NameMap Production) (id : AlgId) (isConstructor : Bool)
       node := position? .node first 0
       code := (fillPassed locals first ++ linesOf code).toArray
       onLimit := onLimitOf (linesOf code) completion
+      shortcut := find? id shortcuts
       names := locals.map nameOf } :: s.closures
 
 /-- An algorithm that stops the run: `what` is not there yet. -/
@@ -341,3 +346,17 @@ def lower (p : Notation.Program) (parser : ParserOps) : Machine.Program :=
     index := .mk (.of _ (Machine.idsOf defs)) }
 
 end Ecma
+
+namespace Ecma.Machine
+
+/-- An algorithm with its steps alone, without what has its result (`Proc.shortcut`). -/
+def Def.plain : Def → Def
+  | .proc p => .proc { p with shortcut := none }
+  | .host => .host
+
+/-- A program that takes every step of the text. -/
+def Program.plain (P : Program) : Program :=
+  let defs := P.defs.mapWith fun _ ds => ds.map fun (id, d) => (id, d.plain)
+  { P with defs, index := .mk (.of _ (idsOf defs)) }
+
+end Ecma.Machine

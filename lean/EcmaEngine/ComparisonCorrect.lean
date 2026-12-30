@@ -56,11 +56,11 @@ theorem Returns.assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) 
 
 theorem Returns.call {d : Nat} {f : AlgId} {args : List Exp} {vs : List (Value M)} {q : Proc} {w : Value M}
     (hf : fetch P a pc = some ⟨p, .call d (.alg f) args⟩) (ha : ∀ E, evalArgs E L args σ = .ok vs σ) (hd : P.def? f = some (.proc q))
-    (hb : bindArgs false q.params vs σ = .ok vs σ) (inner : Returns P H σ q.id 0 (initialLocals vs q.size) w)
+    (hs : q.shortcut = none) (hb : bindArgs false q.params vs σ = .ok vs σ) (inner : Returns P H σ q.id 0 (initialLocals vs q.size) w)
     (then_ : Returns P H σ a (pc + 1) (setLocal L d w) v) : Returns P H σ a pc L v := fun cx ag dst a' pc' L' dst' below => by
   obtain ⟨j, hj⟩ := inner cx ag d a (pc + 1) L dst (.alg a' pc' L' dst' :: below)
   obtain ⟨k, hk⟩ := then_ cx ag dst a' pc' L' dst' below
-  exact ⟨1 + j + k, ((goes_call hf (ha _) hd hb).trans hj).trans hk⟩
+  exact ⟨1 + j + k, ((goes_call hf (ha _) hd hb (known_plain hs ..)).trans hj).trans hk⟩
 end
 
 /-! ## The questions of these operations -/
@@ -319,9 +319,9 @@ omit has in
 /-- The steps of an operation that calls another one with its two arguments and returns what that returns. -/
 theorem calls {a f : AlgId} {pc : Nat} {p p' : Notation.StepPath} {q : Proc} {u : Value M}
     (hf : fetch P a pc = some ⟨p, .call 2 (.alg f) [.var 0, .var 1]⟩) (hr : fetch P a (pc + 1) = some ⟨p', .ret (.var 2)⟩)
-    (hd : P.def? f = some (.proc q)) (hq : q.params = [.required, .required]) (hu : There u)
+    (hd : P.def? f = some (.proc q)) (hs : q.shortcut = none) (hq : q.params = [.required, .required]) (hu : There u)
     (inner : Returns P H σ q.id 0 (start v w q.size) u) : Returns P H σ a pc (start v w 3) u :=
-  .call hf (fun _ => rfl) hd (by rw [hq]; rfl) inner (.ret hr fun _ => by show readLocal u σ = _; exact hu.read)
+  .call hf (fun _ => rfl) hd hs (by rw [hq]; rfl) inner (.ret hr fun _ => by show readLocal u σ = _; exact hu.read)
 
 omit has in
 /-- What `Exp.same` has as its value, for two arguments. -/
@@ -354,7 +354,7 @@ theorem nonNumber_steps (ht : areOfOneType v w = true) (hn : ∀ x, v ≠ .num x
   refine .branch _ (at_ 3) (fun E => first_isA isA_bigint hv) (fun h => ?_) fun h₂ => ?_
   · cases v <;> first | (cases h; done) | skip
     cases w <;> first | (cases ht; done) | skip
-    exact calls (at_ 4) (at_ 5) (has n%"BigInt::equal" (by decide)) rfl (there_bool _) (bigIntEqual_steps has _ _)
+    exact calls (at_ 4) (at_ 5) (has n%"BigInt::equal" (by decide)) rfl rfl (there_bool _) (bigIntEqual_steps has _ _)
   refine .branch _ (at_ 6) (fun E => first_isA isA_string hv) (fun h => ?_) fun h₃ => ?_
   · cases v <;> first | (cases h; done) | skip
     cases w <;> first | (cases ht; done) | skip
@@ -384,7 +384,7 @@ theorem dispatch {how : Sameness} {a f : AlgId} {q : Proc} (hh : how ≠ .type) 
     (h₁ : ∃ p, fetch P a 1 = some ⟨p, .ret (.lit (.bool false))⟩) (h₂ : ∃ p, fetch P a 2 = some ⟨p, .branch (.isA (.var 0) .number) 2⟩)
     (h₃ : ∃ p, fetch P a 3 = some ⟨p, .call 2 (.alg f) [.var 0, .var 1]⟩) (h₄ : ∃ p, fetch P a 4 = some ⟨p, .ret (.var 2)⟩)
     (h₅ : ∃ p, fetch P a 5 = some ⟨p, .call 2 (.alg n%"SameValueNonNumber") [.var 0, .var 1]⟩) (h₆ : ∃ p, fetch P a 6 = some ⟨p, .ret (.var 2)⟩)
-    (hf : P.def? f = some (.proc q)) (hq : q.params = [.required, .required])
+    (hf : P.def? f = some (.proc q)) (hs : q.shortcut = none) (hq : q.params = [.required, .required])
     (numbers : ∀ x y, Returns P H σ q.id 0 (start (.num x) (.num y) q.size) (.bool (comparedNumbers how x y))) :
     Returns P H σ a 0 (start v w 3) (.bool (compared how v w)) := by
   obtain ⟨_, h₀⟩ := h₀; obtain ⟨_, h₁⟩ := h₁; obtain ⟨_, h₂⟩ := h₂; obtain ⟨_, h₃⟩ := h₃; obtain ⟨_, h₄⟩ := h₄; obtain ⟨_, h₅⟩ := h₅
@@ -405,32 +405,32 @@ theorem dispatch {how : Sameness} {a f : AlgId} {q : Proc} (hh : how ≠ .type) 
   · cases v <;> first | (cases h; done) | skip
     cases w <;> first | (cases ht; done) | skip
     rw [compared_number]
-    exact calls h₃ h₄ hf hq (there_bool _) (numbers _ _)
+    exact calls h₃ h₄ hf hs hq (there_bool _) (numbers _ _)
   · have hn : ∀ x, v ≠ .num x := by rintro x rfl; cases h
     have : compared how v w = isSame v w := by
       simp only [compared, ht, Bool.true_and]
       cases v <;> first | exact absurd rfl (hn _) | (cases how <;> first | exact absurd rfl hh | rfl)
     rw [this]
-    exact calls h₅ h₆ (has n%"SameValueNonNumber" (by decide)) rfl (there_bool _) (nonNumber_steps has ht hn)
+    exact calls h₅ h₆ (has n%"SameValueNonNumber" (by decide)) rfl rfl (there_bool _) (nonNumber_steps has ht hn)
 
 /-- spec 011 FR4 (§7.2.8): the steps of SameValue. -/
 theorem sameValue_steps (hv : There v) (hw : There w) : Returns P H σ n%"SameValue" 0 (start v w 3) (.bool (compared .value v w)) :=
   have at_ := has.fetch (a := n%"SameValue") (by decide)
-  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::sameValue" (by decide)) rfl
+  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::sameValue" (by decide)) rfl rfl
     (numberSameValue_steps has)
 
 /-- spec 011 FR4 (§7.2.9): the steps of SameValueZero. -/
 theorem sameValueZero_steps (hv : There v) (hw : There w) :
     Returns P H σ n%"SameValueZero" 0 (start v w 3) (.bool (compared .valueZero v w)) :=
   have at_ := has.fetch (a := n%"SameValueZero") (by decide)
-  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::sameValueZero" (by decide)) rfl
+  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::sameValueZero" (by decide)) rfl rfl
     (numberSameValueZero_steps has)
 
 /-- spec 011 FR4 (§7.2.13): the steps of IsStrictlyEqual. -/
 theorem isStrictlyEqual_steps (hv : There v) (hw : There w) :
     Returns P H σ n%"IsStrictlyEqual" 0 (start v w 3) (.bool (compared .strict v w)) :=
   have at_ := has.fetch (a := n%"IsStrictlyEqual") (by decide)
-  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::equal" (by decide)) rfl
+  dispatch has nofun hv hw ⟨_, at_ 0⟩ ⟨_, at_ 1⟩ ⟨_, at_ 2⟩ ⟨_, at_ 3⟩ ⟨_, at_ 4⟩ ⟨_, at_ 5⟩ ⟨_, at_ 6⟩ (has n%"Number::equal" (by decide)) rfl rfl
     (numberEqual_steps has)
 /-! ### The four operations -/
 

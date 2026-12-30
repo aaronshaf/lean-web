@@ -68,7 +68,7 @@ def Walk.instr (w : Walk) (i : Nat) : Option Instr :=
 /-- `a` is the default definition of an operation, and its steps are those of the walk `w`. -/
 structure Walk.Of (w : Walk) (P : Program) (a : AlgId) : Prop where
   steps : ∀ i ins, w.instr i = some ins → ∃ p, fetch P a i = some ⟨p, ins⟩
-  proc : ∃ q, P.def? a = some (.proc q) ∧ q.id = a ∧ q.size = w.size ∧ q.params = w.params
+  proc : ∃ q, P.def? a = some (.proc q) ∧ q.id = a ∧ q.size = w.size ∧ q.params = w.params ∧ q.shortcut = none
   table : P.sdos.find? w.op = some w.table
   otherwise : ∃ rule, w.table.otherwise = some rule ∧ rule.proc = a ∧ rule.kids = []
   notEvaluation : Nat.beq w.op n%"Evaluation" = false
@@ -253,7 +253,7 @@ def walk? (P : Program) (a : AlgId) : Option Walk :=
         | none => none
         | some rule =>
           match Nat.beq rule.proc a && Nat.beq q.id a && rule.kids.isEmpty && !Nat.beq w.op n%"Evaluation" && w.isApart q.size &&
-              w.takes q.params with
+              w.takes q.params && q.shortcut.isNone with
           | true => some { w with table, size := q.size }
           | false => none
   | _ => none
@@ -442,7 +442,7 @@ theorem Walk.Of.call {tree : Ref} {i b p x y : Nat} {st : Bool} {ks cs : List Pa
     Goes P H σ 1 (.alg a (w.isa + 1) L dst :: below)
       (.alg a 0 (initialLocals (w.values tree s (.node i b p st x y ks cs)) w.size) w.t :: .alg a (w.isa + 2) L dst :: below) := by
   refine hw.goes w.instr_call fun cx ag h m p' => ?_
-  obtain ⟨q, hq, hid, hsize, hparams⟩ := hw.proc
+  obtain ⟨q, hq, hid, hsize, hparams, hplain⟩ := hw.proc
   obtain ⟨rule, ho, hproc, hkids⟩ := hw.otherwise
   have hargs : evalArgs ⟨P, below, cx, ag⟩ L w.args σ = .ok (w.values tree s (.node i b p st x y ks cs)) σ := by
     unfold Walk.args Walk.values
@@ -477,14 +477,15 @@ theorem Walk.Of.call {tree : Ref} {i b p x y : Nat} {st : Bool} {ks cs : List Pa
   show enter a (w.isa + 1) L dst below cx ag (m + 1) p' P H h w.t σ σ (resolve ⟨P, below, cx, ag⟩ σ (.sdo w.op) _) = _
   rw [hres]
   show (match P.def? a with
-    | some (.proc q) => started a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ)
+    | some (.proc q) => asked a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ)
     | some .host => _
     | none => _) = _
   rw [hq]
-  show started a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ) = _
+  show asked a (w.isa + 1) L dst below cx ag h (m + 1) p' q w.t (bindArgs false q.params _ σ) = _
   have hb : bindArgs false q.params (w.values tree s (.node i b p st x y ks cs)) σ = .ok (w.values tree s (.node i b p st x y ks cs)) σ := by
     rw [hparams]; unfold Walk.params Walk.values; cases w.extra <;> rfl
   rw [hb]
+  simp only [asked, Proc.known, hplain]
   show StepResult.next _ = _
   rw [hid, hsize]
 
@@ -832,8 +833,8 @@ theorem walk?_spec {a : AlgId} {w : Walk} (h : walk? P a = some w) : w.Of P a :=
           · next hb =>
             cases h
             simp only [Bool.and_eq_true, Nat.beq_eq, Bool.not_eq_true', List.isEmpty_iff] at hb
-            obtain ⟨⟨⟨⟨⟨hproc, hid⟩, hkids⟩, hop⟩, hap⟩, htakes⟩ := hb
-            refine ⟨fun i ins hi => ?_, ⟨q, hq, hid, rfl, ?_⟩, ht, ⟨rule, ho, hproc, hkids⟩, hop, ?_⟩
+            obtain ⟨⟨⟨⟨⟨⟨hproc, hid⟩, hkids⟩, hop⟩, hap⟩, htakes⟩, hplain⟩ := hb
+            refine ⟨fun i ins hi => ?_, ⟨q, hq, hid, rfl, ?_, Option.isNone_iff_eq_none.1 hplain⟩, ht, ⟨rule, ho, hproc, hkids⟩, hop, ?_⟩
             · have hi := Walk.read_spec hread i ins hi
               rw [List.getElem?_map, Option.map_eq_some_iff] at hi
               obtain ⟨⟨p, ins'⟩, hl, rfl⟩ := hi

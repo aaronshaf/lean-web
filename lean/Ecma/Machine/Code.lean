@@ -256,6 +256,13 @@ inductive OnLimit where
   | stops
 deriving DecidableEq, Repr, Inhabited
 
+/-- What has the result of an algorithm without its steps, for the arguments that it knows of (`Ecma.Machine.Shortcut.answer`). It says what the
+steps return, so a run with it goes where a run of the steps goes. -/
+inductive Shortcut where
+  /-- StringValue of an |IdentifierName| (§13.1.2) -/
+  | identifierName
+deriving DecidableEq, Repr, Inhabited
+
 /-- An algorithm as the machine runs it. -/
 structure Proc where
   id : AlgId
@@ -271,6 +278,8 @@ structure Proc where
   code : Array Line
   /-- What becomes of an activation of it at a limit. -/
   onLimit : OnLimit := .passes
+  /-- What has its result without its steps, if something does. -/
+  shortcut : Option Shortcut := none
   /-- The names of the locals, for traces; a temporary has none. -/
   names : List Name := []
 deriving Inhabited

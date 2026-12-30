@@ -42,6 +42,16 @@ def used : List AlgId :=
 def comparing : List AlgId := [n%"SameType", n%"SameValue", n%"SameValueZero", n%"IsStrictlyEqual", n%"SameValueNonNumber", n%"Number::sameValue",
   n%"Number::sameValueZero", n%"Number::equal", n%"BigInt::equal"]
 
-literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (comparing ++ used.filter fun a => !comparing.contains a)
+/-- What finds the name that an identifier is (§13.1.2), with what that calls (`EcmaEngine.ShortcutCorrect`). -/
+def naming : List AlgId := [n%"StringValue@Identifier.1", n%"StringValue@IdentifierName.1", n%"IdentifierCodePoints@IdentifierName.1",
+  n%"IdentifierCodePoints@IdentifierName.2", n%"IdentifierCodePoint@IdentifierStart.1", n%"IdentifierCodePoint@IdentifierPart.1",
+  n%"IdentifierCodePoint@UnicodeEscapeSequence.1", n%"IdentifierCodePoint@UnicodeEscapeSequence.2", n%"CodePointsToString", n%"UTF16EncodeCodePoint",
+  n%"MV@HexDigits.2", n%"MV@Hex4Digits.1"] ++ (List.range' 1 22).flatMap fun i =>
+    match (Ecma.Gen.Es2026.program.sdos.find? n%"MV").bind fun o => o.rules.find? ((n%"HexDigit.") * (if i < 10 then 256 else 65536) +
+      (if i < 10 then 48 + i else (48 + i / 10) * 256 + 48 + i % 10)) with
+    | some cases => cases.map (·.alg.id)
+    | none => []
+
+literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (comparing ++ naming ++ used.filter fun a => !(comparing ++ naming).contains a)
 
 end EcmaEngine.KernelTest

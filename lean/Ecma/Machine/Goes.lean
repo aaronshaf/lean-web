@@ -92,20 +92,59 @@ theorem goes_ret {e : Exp} {v : Value M} {a' : AlgId} {pc' : Nat} {L' : Locals M
     GoesTo P H cx ag 1 (.alg a pc L dst :: .alg a' pc' L' dst' :: below) σ (.alg a' pc' (setLocal L' dst v) dst' :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
 
-theorem goes_call {d : Nat} {f : AlgId} {args : List Exp} {vs vs' : List (Value M)} {q : Proc}
+theorem goes_call {d : Nat} {f : AlgId} {args : List Exp} {vs vs' : List (Value M)} {q : Proc} {σ₃ : M.Store}
     (hf : fetch P a pc = some ⟨p, .call d (.alg f) args⟩) (ha : evalArgs ⟨P, below, cx, ag⟩ L args σ = .ok vs σ') (hd : P.def? f = some (.proc q))
-    (hb : bindArgs false q.params vs σ' = .ok vs' σ'') :
-    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg q.id 0 (initialLocals vs' q.size) d :: .alg a (pc + 1) L dst :: below) σ'' :=
+    (hb : bindArgs false q.params vs σ' = .ok vs' σ'') (hk : q.known cx vs' σ'' = (none, σ₃)) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg q.id 0 (initialLocals vs' q.size) d :: .alg a (pc + 1) L dst :: below) σ₃ :=
   .one fun h m => by
     rw [step_at hf]
     simp only [exec, ha]
     show seenByProgram P (m + 1) (match P.def? f with
-      | some (.proc q) => started a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')
+      | some (.proc q) => asked a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')
       | some .host => _
       | none => _) = _
     rw [hd]
-    show seenByProgram P (m + 1) (started a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')) = _
-    rw [hb]; rfl
+    show seenByProgram P (m + 1) (asked a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')) = _
+    rw [hb]
+    simp only [asked, hk]
+    rfl
+
+/-- A call of an algorithm that has no shortcut. -/
+theorem known_plain {q : Proc} (h : q.shortcut = none) (cx : List Ref) (vs : List (Value M)) (σ : M.Store) : q.known cx vs σ = (none, σ) := by
+  unfold Proc.known; rw [h]
+
+/-- What a call of a syntax-directed operation runs: the rule for the node, with the children that it refers to. -/
+theorem goes_sdo {d : Nat} {op : Name} {args : List Exp} {vs vs' : List (Value M)} {tree : Ref} {n : ParseNode} {table : SdoTable} {r : Rule}
+    {n' : ParseNode} {q : Proc} {σ₃ : M.Store} (hf : fetch P a pc = some ⟨p, .call d (.sdo op) args⟩)
+    (ha : evalArgs ⟨P, below, cx, ag⟩ L args σ = .ok (.node tree n :: vs) σ') (ht : P.sdos.find? op = some table)
+    (hr : findRule table n = some (r, n')) (he : Nat.beq op n%"Evaluation" = false) (hd : P.def? r.proc = some (.proc q))
+    (hb : bindArgs false q.params (.node tree n' :: kidArgs tree n'.kids r.kids ++ vs) σ' = .ok vs' σ'') (hk : q.known cx vs' σ'' = (none, σ₃)) :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg q.id 0 (initialLocals vs' q.size) d :: .alg a (pc + 1) L dst :: below) σ₃ :=
+  .one fun h m => by
+    rw [step_at hf]
+    simp only [exec, ha]
+    have hres : resolve ⟨P, below, cx, ag⟩ σ' (.sdo op) (.node tree n :: vs) =
+        .ok ⟨r.proc, .node tree n' :: kidArgs tree n'.kids r.kids ++ vs, false⟩ := by
+      show (match P.sdos.find? op with
+        | some table => match findRule table n with
+          | some (r, n) => Except.ok (ruleTarget σ' op tree vs r n)
+          | none => _
+        | none => _) = _
+      rw [ht]
+      simp only [hr]
+      unfold ruleTarget
+      rw [he]
+    show seenByProgram P (m + 1) (enter a pc L dst below cx ag (m + 1) p P H h d σ σ' (resolve ⟨P, below, cx, ag⟩ σ' (.sdo op) (.node tree n :: vs))) = _
+    rw [hres]
+    show seenByProgram P (m + 1) (match P.def? r.proc with
+      | some (.proc q) => asked a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params _ σ')
+      | some .host => _
+      | none => _) = _
+    rw [hd]
+    show seenByProgram P (m + 1) (asked a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params _ σ')) = _
+    rw [hb]
+    simp only [asked, hk]
+    rfl
 
 /-! ## Steps that change the execution context stack -/
 

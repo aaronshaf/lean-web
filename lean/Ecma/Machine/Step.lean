@@ -1,6 +1,7 @@
 import Ecma.Machine.Act
 import Ecma.Machine.ByKey
 import Ecma.Machine.Config
+import Ecma.Machine.Shortcut
 
 /-!
 # One step
@@ -299,6 +300,33 @@ def started (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
     .next ⟨.alg q.id 0 (initialLocals vs q.size) d :: .alg alg (pc + 1) L dst :: fs, cx, ag, σ, h, k⟩
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
+/-- What the algorithm returns for these values of its parameters, when that is known without its steps (`Shortcut.answer`), and the store after it.
+Without an answer the store is as it was. -/
+def Proc.known (q : Proc) (cx : List Ref) (vs : List (Value M)) (σ : M.Store) : Option (Value M) × M.Store :=
+  match q.shortcut with
+  | none => (none, σ)
+  | some s => s.answer cx vs σ
+
+/-- Start an algorithm that has steps, unless its result is known: then this step puts it in the local `d`. -/
+def asked (q : Proc) (d : Nat) : Res M (List (Value M)) → StepResult M H
+  | .ok vs σ => match q.known cx vs σ with
+    | (none, σ) => started alg pc L dst fs cx ag h k p q d (.ok vs σ)
+    | (some v, σ) => goOnWith alg pc L dst fs cx ag h k d v σ
+  | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
+
+/-- What `asked` gives: the next configuration, or a stop where the arguments did not fit. -/
+theorem asked_cases (q : Proc) (d : Nat) (r : Res M (List (Value M))) :
+    (∃ c, asked alg pc L dst fs cx ag h k p q d r = .next c) ∨
+      ∃ why σ, r = .fail why σ ∧ asked alg pc L dst fs cx ag h k p q d r = stopHere alg pc L dst fs cx ag h k p why σ := by
+  cases r with
+  | ok vs σ =>
+    unfold asked
+    simp only
+    split
+    · exact .inl ⟨_, rfl⟩
+    · exact .inl ⟨_, rfl⟩
+  | fail why σ => exact .inr ⟨why, σ, rfl, rfl⟩
+
 /-- The configuration before this step, from the store and the host's state it had. -/
 def before (σ₀ : M.Store) (h₀ : H.State) : Config M H :=
   ⟨.alg alg pc L dst :: fs, cx, ag, σ₀, h₀, k - 1⟩
@@ -322,7 +350,7 @@ def enter (P : Program) (H : HostOps M) (h : H.State) (d : Nat) (σ₀ σ : M.St
     Except Fault (Target M) → StepResult M H
   | .ok t => match P.def? t.alg with
     | some (.proc q) =>
-      started alg pc L dst fs cx ag h k p q d (bindArgs t.lenient q.params t.args σ)
+      asked alg pc L dst fs cx ag h k p q d (bindArgs t.lenient q.params t.args σ)
     | some .host => answered alg pc L dst fs cx ag k p P d σ₀ h (H.op t.alg t.args k σ h)
     | none => stopHere alg pc L dst fs cx ag h k p (.unsupported t.alg) σ
   | .error why => stopHere alg pc L dst fs cx ag h k p why σ

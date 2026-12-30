@@ -62,15 +62,26 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) L dst :: fs, store := σ', context := cx }
   /-- A call of an algorithm with steps puts its activation on top. -/
-  | call {c alg pc L dst fs p d f args vs σ t q vs' σ'}
+  | call {c alg pc L dst fs p d f args vs σ t q vs' σ' σ''}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
       (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
       (hd : tooMuch σ c.context f vs = none)
       (ht : resolve (env P c fs) σ f vs = .ok t)
       (hp : P.def? t.alg = some (.proc q))
-      (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ') :
+      (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ')
+      (hk : q.known c.context vs' σ' = (none, σ'')) :
       Step P H c none { tick c with
-        frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ' }
+        frames := .alg q.id 0 (initialLocals vs' q.size) d :: .alg alg (pc + 1) L dst :: fs, store := σ'' }
+  /-- A call of one whose result is known without its steps (`Shortcut.answer`). -/
+  | known {c alg pc L dst fs p d f args vs σ t q vs' σ' v σ''}
+      (i : Runs1 P c alg pc L dst fs p (.call d f args))
+      (h : evalArgs (env P c fs) L args c.store = .ok vs σ)
+      (hd : tooMuch σ c.context f vs = none)
+      (ht : resolve (env P c fs) σ f vs = .ok t)
+      (hp : P.def? t.alg = some (.proc q))
+      (hb : bindArgs t.lenient q.params t.args σ = .ok vs' σ')
+      (hk : q.known c.context vs' σ' = (some v, σ'')) :
+      Step P H c none { tick c with frames := .alg alg (pc + 1) (setLocal L d v) dst :: fs, store := σ'' }
   /-- A function call that goes over a limit throws an error (spec 011 FR8). -/
   | callTooMuch {c alg pc L dst fs p d f args vs σ which e σ'}
       (i : Runs1 P c alg pc L dst fs p (.call d f args))
@@ -289,6 +300,13 @@ theorem exec_limit_host {alg pc L dst} {fs : List (Frame M.toSorts)} {cx ag k p}
     split at hr
     · cases hr
     · next hb => obtain ⟨x, rfl⟩ := bindArgs_fail hb; cases hr
+  have ask : ∀ {q d} {s : H.State} {ps lenient args σ}, asked alg pc L dst fs cx ag s k p q d (bindArgs lenient ps args σ) ≠
+      .stop (.limit which) c₁ := by
+    intro q d s ps lenient args σ hr
+    unfold asked at hr
+    split at hr
+    · split at hr <;> cases hr
+    · next hb => obtain ⟨x, rfl⟩ := bindArgs_fail hb; cases hr
   cases i with
   | call d f args =>
     simp only [exec, callWith] at hs
@@ -301,7 +319,7 @@ theorem exec_limit_host {alg pc L dst} {fs : List (Frame M.toSorts)} {cx ag k p}
       · unfold enter at hs
         split at hs
         · split at hs
-          · exact absurd hs start
+          · exact absurd hs ask
           · unfold answered at hs
             split at hs
             · cases hs
@@ -355,10 +373,10 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     rw [step_of_runs1 i]
     simp only [exec, h, actOn, ha]
     rfl
-  | call i h hd ht hp hb =>
+  | call i h hd ht hp hb hk | known i h hd ht hp hb hk =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
-    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, hb]
+    simp only [exec, h, callWith, hd, ht, enter, env_prog, hp, hb, asked, hk]
     rfl
   | callTooMuch i h hd he =>
     refine .inl ⟨?_, rfl⟩
@@ -542,9 +560,12 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
       next t ht =>
       split at h
       · next q hp =>
-        unfold started at h
+        unfold asked at h
         split at h
-        · next hb => cases h; exact .call r hv hd ht hp hb
+        · next hb =>
+          split at h
+          · next hk => cases h; exact .call r hv hd ht hp hb hk
+          · next hk => cases h; exact .known r hv hd ht hp hb hk
         · cases h
       · next hp =>
         unfold answered at h
@@ -702,7 +723,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
     case h_2 => cases h
     next t ht =>
     split at h
-    · unfold started at h; split at h <;> cases h
+    · rcases asked_cases (H := H) id pc L dst fs cx ag hs (k + 1) p _ d (bindArgs _ _ t.args σ) with ⟨_, he⟩ | ⟨_, _, _, he⟩ <;> (rw [he] at h; cases h)
     · next hp =>
       unfold answered at h
       split at h

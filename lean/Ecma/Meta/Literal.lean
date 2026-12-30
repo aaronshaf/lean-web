@@ -71,6 +71,7 @@ deriving instance ToExpr for Machine.Instr
 deriving instance ToExpr for Machine.Line
 deriving instance ToExpr for Machine.ProcKind
 deriving instance ToExpr for Machine.OnLimit
+deriving instance ToExpr for Machine.Shortcut
 deriving instance ToExpr for Machine.Proc
 deriving instance ToExpr for Machine.Def
 deriving instance ToExpr for Machine.Rule
