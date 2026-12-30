@@ -33,7 +33,7 @@ pub fn text_of(path: &str) -> Option<&str> {
 /// How many units have moved, each in one of these ways.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Moved {
-    /// They were to be written, and are written now.
+    /// They were to be written, and are written now; or their whole text was not there, and came with them.
     pub written: usize,
     /// They were to be written, and are left out now with their reasons.
     pub left_out: usize,
@@ -58,6 +58,7 @@ pub struct Moved {
 impl Moved {
     pub fn of(before: &Units<'_>, now: &Units<'_>) -> Moved {
         let mut moved = Moved::default();
+        let was_there: BTreeSet<&str> = before.keys().map(|(text, _)| *text).collect();
         for (name, new) in now {
             match (before.get(name), new) {
                 (Some(State::ToWrite(old)), State::Done | State::ReadOnce) => {
@@ -80,6 +81,7 @@ impl Moved {
                     }
                 }
                 (Some(_), State::ToWrite(_)) => moved.back += 1,
+                (None, State::Done | State::ReadOnce) if !was_there.contains(name.0) => moved.written += 1,
                 (None, State::Done | State::ReadOnce | State::NothingYet | State::LeftOut(_)) => {
                     moved.new += 1
                 }
@@ -163,16 +165,19 @@ mod tests {
             ("a:14", out()),
             ("a:15", State::ReadOnce),
             ("b:1", waits(&["a table"])),
+            // A text that nobody had, with what is written of it.
+            ("c:1", State::ReadOnce),
+            ("c:2", out()),
         ]);
         let moved = Moved::of(&by_name(&before), &by_name(&now));
         let expected = Moved {
-            written: 3,
+            written: 4,
             left_out: 1,
             marked: 1,
             waits_less: 1,
             seen: 1,
             taken: 1,
-            new: 1,
+            new: 2,
             back: 2,
             has_reader: 1,
             left: 6,

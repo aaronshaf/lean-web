@@ -736,8 +736,10 @@ impl Judge<'_> {
                 let mut done = self.now.units.iter().filter(|unit| {
                     unit.text == *text && matches!(unit.state, State::Done | State::LeftOut(_))
                 });
+                // The whole text can have come with the hand-off.
+                let is_new = !self.before.units.iter().any(|unit| unit.text == *text);
                 let has_read = old.difference(&new).next().is_some()
-                    || done.any(|unit| open.contains(unit.unit.as_str()));
+                    || done.any(|unit| is_new || open.contains(unit.unit.as_str()));
                 (!has_read).then(|| {
                     format!(
                         "says that it reads units of {text} a second time, and all {} that wait for that still do",
@@ -1301,6 +1303,12 @@ mod tests {
         );
         assert_eq!(judged(&open, &read, &reads, None).0, [""; 0]);
         assert_eq!(judged(&open, &open, &reads, None).0.len(), 1);
+        // A text that was not there at all: who writes it writes units, and who reads it reads some.
+        assert_eq!(judged(&listing(&BEFORE), &read, &reads, None).0, [""; 0]);
+        let text = |units: &[&str]| listing(&[&["vp8:1 a table"], units].concat());
+        for (units, wrong) in [(&["opus:1 read once"][..], 0), (&["opus:1 a table"], 1), (&[], 1)] {
+            assert_eq!(judged(&text(&[]), &text(units), &["Write it"], None).0.len(), wrong, "{units:?}");
+        }
     }
 
     /// spec 006 FR1: what the coordinator lands is held to the order as well. Units of a text whose lane is at another part are refused, whatever the commit says; those of
