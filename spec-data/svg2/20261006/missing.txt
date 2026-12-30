@@ -272,7 +272,6 @@ TheViewBoxOfTheActiveSVGView: TheIntrinsicAspectRatioOf
 TheWidthOfTheSVGViewportOf: SVGLength.convertToSpecifiedUnits, get SVGLength.value
 TheWidthPropertyOf: TheIntrinsicAspectRatioOf
 TransformedInto: FindTheIntersectingOrEnclosedDescendants
-URLSerializer: UpdateHrefOfAnSVGAElement
 WithTheNumericFactor: set SVGAngle.valueInSpecifiedUnits, set SVGLength.valueInSpecifiedUnits
 a new character information: TheSVGSpecificTextLayoutAlgorithm
 

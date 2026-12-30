@@ -76,6 +76,7 @@ use crate::coverage::{self, Unit};
 use crate::edition::{self, Edition, Transcribed};
 use crate::file::{self, Clause, Header, Item, Kind};
 use crate::idl_grammar;
+use crate::indexes;
 use crate::layout::Words;
 use crate::phrase::Phrasebook;
 use crate::print;
@@ -121,6 +122,8 @@ const OPEN: &[&str] = &[
     "random",
     "as an exercise ",
     "underspecified",
+    "an imposed limit",
+    "with the constraint that this is to be consistent",
 ];
 
 /// One entry of a transcription.
@@ -2652,6 +2655,10 @@ fn defaults_said(language: Language, words: &Text) -> Result<Vec<(String, String
     found.sort_unstable();
     let mut out = Vec::new();
     for (at, from, is_in_parentheses) in found {
+        // “return _pi_'s attribute map[_name_] with default null” (DOM §4.13) says what the map gives, and nothing of _name_.
+        if words[..at].ends_with(']') {
+            continue;
+        }
         // “To add a token with default position” (URL Pattern §2.1.2) has it as a part of its name.
         let Some(name) = before(&words[..at]) else { continue };
         let rest = &words[from..];
@@ -2780,6 +2787,16 @@ fn algorithm_of(page: &Standard, id: &str, words: &str) -> Result<whatwg::Algori
 
 fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Result<Found> {
     let id = &entry.clause.id;
+    if let (Some(_), Source::Prose) = (fields::member_of(entry), entry.source) {
+        // “When an event is created the attribute must be initialized to null.” A second agent reads what is made of the words.
+        let page = page.context("no standard to quote here")?;
+        let mut found = Found::default();
+        let words = &entry.words;
+        if !page.paragraph(id)?.contains(words) && !page.says_under(id, words) {
+            found.wrong.push(format!("the standard says nowhere there: {words}"));
+        }
+        return Ok(found);
+    }
     if let Some((of, field, kind)) = fields::member_of(entry) {
         let held = fields::of_definition(
             page.context("no standard to quote here")?,
@@ -2821,8 +2838,7 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
             in_words(&entry.ignores)
         ));
     }
-    if page.is_some() {
-        // The words with their links are in the text; what an entry says of an algorithm that has none is compared as it is.
+    if page.is_some() && entry.source != Source::Helper {
         let introduced = page.and_then(|page| page.algorithm(id).ok()).map(|algorithm| algorithm.intro);
         let own = Text::from(entry.words.as_str());
         let said = match defaults_said(
@@ -3003,6 +3019,7 @@ enum Show {
 /// What the steps of all texts can call, to hold their calls against it.
 struct Calls<'a> {
     language: &'a [Header],
+    primitives: arguments::Primitives,
     /// The algorithms of each text as the generator takes them: with its corrections.
     webs: BTreeMap<&'a str, Vec<Transcribed>>,
 }
@@ -3013,7 +3030,8 @@ impl<'a> Calls<'a> {
             in_parallel(&library.webs, |web| web.corrected().with_context(|| format!("in {}", web.name)));
         let parts = parts.into_iter().collect::<Result<Vec<_>>>()?;
         let webs = library.webs.iter().map(|web| web.name.as_str()).zip(parts).collect();
-        Ok(Calls { language: library.language_headers()?, webs })
+        let primitives = arguments::Primitives::of(Path::new("."))?;
+        Ok(Calls { language: library.language_headers()?, primitives, webs })
     }
 
     /// The calls of a text that do not fit what they call.
@@ -3030,9 +3048,8 @@ impl<'a> Calls<'a> {
         let mut out = Vec::new();
         for item in items {
             let Item::Algorithm(header, steps) = item else { continue };
-            out.extend(
-                arguments::wrong(steps, &headers).into_iter().map(|why| format!("{}: {why}", header.name)),
-            );
+            let wrong = arguments::wrong(steps, &headers, &self.primitives);
+            out.extend(wrong.into_iter().map(|why| format!("{}: {why}", header.name)));
         }
         Ok(out)
     }
@@ -3221,10 +3238,37 @@ impl Web {
         Ok(Some(("Grammar.lean".to_string(), idl_grammar::module(&grammar, &self.title, &namespace)?)))
     }
 
-    /// The transcription with its corrections.
+    /// The Lean of the tables of the Encoding Standard, made from its page and the files beside it, with no transcription between them.
+    fn indexes(&self, versions: &VersionSet) -> Result<Option<String>> {
+        if self.name != indexes::TEXT {
+            return Ok(None);
+        }
+        let directory = versions.directory(&self.name)?;
+        let page = whatwg::page(&edition::read(&directory.join("spec.html"))?)?;
+        // The phrasebook says which value a definition is: `utf-8: value ~UTF-8~`.
+        let value = |id: &str| {
+            let (_, what) = self.book.definitions.iter().find(|(own, _)| own == id)?;
+            Some(what.strip_prefix("value ~")?.strip_suffix('~')?.to_string())
+        };
+        Ok(Some(indexes::module(&page, &directory, value, &self.edition().namespace)?))
+    }
+
+    /// The transcription with its corrections, and the operations that make its structs.
     fn corrected(&self) -> Result<Vec<Transcribed>> {
-        let parts = self.sections()?.into_iter().map(transcribed).collect();
-        corrections::apply(parts, &self.corrections()?)
+        let sections = self.sections()?;
+        let makers = makers(&sections)?;
+        let parts = sections.into_iter().map(transcribed).collect();
+        let mut parts = corrections::apply(parts, &self.corrections()?)?;
+        if !makers.is_empty() {
+            parts.push(Transcribed {
+                id: MAKERS.to_string(),
+                top: String::new(),
+                clauses: makers,
+                layout: String::new(),
+                words: Words::default(),
+            });
+        }
+        Ok(parts)
     }
 
     /// What each of its algorithms calls in the generated Lean, by its name.
@@ -3252,6 +3296,7 @@ impl Web {
                     let at = || format!("in {}: {}", part.id, header.name);
                     without_remarks(lines);
                     before::settle(lines).with_context(at)?;
+                    with_the_realm_of_this(header, lines);
                     aliases::resolve(&header.params, lines).with_context(at)?;
                     stop_where_left_out(lines, &header.name, &[], 1);
                     return_at_the_end(lines);
@@ -3271,6 +3316,42 @@ impl Web {
 /// Where the Lean of a text goes, and what its types are called.
 fn target(edition: &Edition) -> Target<'_> {
     Target { namespace: &edition.namespace, title: &edition.title }
+}
+
+/// The file with the operations that make the structs of a text.
+const MAKERS: &str = "new-structs";
+
+/// The operations that make the structs of a text (Infra §5.3): “a new request whose method is _x_” is a Record with what these words say, and with the
+/// first values that the text's sentences give its other fields. One that an entry of the text defines itself, `a new request`, can call
+/// `WithTheFirstValuesOfARequest`. An interface is no struct: its objects are made by Web IDL.
+fn makers(sections: &[Section]) -> Result<Vec<Clause>> {
+    let mut structs: BTreeMap<&str, (&str, Vec<String>)> = BTreeMap::new();
+    let mut own: BTreeSet<&str> = BTreeSet::new();
+    for entry in sections.iter().flat_map(|section| &section.entries) {
+        if let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() {
+            own.insert(&header.name);
+        }
+        let Some((of, field, kind)) = fields::member_of(entry) else { continue };
+        if of.starts_with(|c: char| c.is_ascii_uppercase()) && !of.contains(' ') {
+            continue;
+        }
+        let (_, steps) = structs.entry(of).or_insert((&entry.clause.id, vec![]));
+        if let Term::Node("tdefault", parts) = kind {
+            let first = print::expr(&parts[1]);
+            steps.push(format!("if given has no field [[{field}]] then set given.[[{field}]] = {first}"));
+        }
+    }
+    let mut out = Vec::new();
+    for (of, (id, steps)) in structs {
+        let mut name = format!("a new {of}");
+        if own.contains(name.as_str()) {
+            name = format!("WithTheFirstValuesOfA{}", vocabulary::name_of(of));
+        }
+        let steps: String = steps.iter().map(|step| format!("    {step}\n")).collect();
+        let text = format!("clause {id}\n\n  operation {name}(given)\n{steps}    return given\n");
+        out.extend(file::parse(&text).with_context(|| format!("what makes a {of}: {text}"))?);
+    }
+    Ok(out)
 }
 
 /// A section as the generator takes it. The words are in the standard's own file, so there is no layout.
@@ -3302,6 +3383,39 @@ fn stop_where_left_out(lines: &mut [Line], algorithm: &str, path: &[usize], firs
         };
         let (path, first) = moved.unwrap_or((here, 1));
         stop_where_left_out(&mut line.body, algorithm, &path, first);
+    }
+}
+
+/// What a member's steps are called with first: “this”.
+const THIS: &str = "thisObject";
+
+/// “A new `Range` object” in the steps of a member, where the text says no realm, is one of this object's relevant realm: “web platform specifications
+/// should use the relevant concept, applied to the object being operated on (usually the this value of the current method)” (HTML §8.1.3). A static
+/// operation has no such object, and `NewObject` takes the current realm there, as every other algorithm does that says none.
+fn with_the_realm_of_this(header: &Header, lines: &mut [Line]) {
+    fn term(of: &mut Term) {
+        if let Term::Node("call", parts) = of
+            && let [name, Term::List(given)] = parts.as_mut_slice()
+            && name.text() == "NewObject"
+            && given.len() == 1
+        {
+            let this = Term::node("var", vec![Term::word(THIS)]);
+            given.push(Term::node("field", vec![this, Term::word("Realm")]));
+        }
+        match of {
+            Term::Node(_, parts) | Term::List(parts) => parts.iter_mut().for_each(term),
+            Term::Word(_) | Term::Meta(_) => {}
+        }
+    }
+    fn steps(lines: &mut [Line]) {
+        for line in lines {
+            term(&mut line.step);
+            steps(&mut line.body);
+        }
+    }
+    let first = header.params.first().and_then(|param| param.parts().get(1)).map(Term::text);
+    if is_member(&header.name) && first == Some(THIS) {
+        steps(lines);
     }
 }
 
@@ -3402,6 +3516,9 @@ pub fn generate(versions: &Versions, compare: bool, ok: &mut bool) -> Result<gen
         }
         if let Some((file, grammar)) = web.grammar(&library.versions).with_context(|| format!("in {name}"))? {
             files.insert(file, grammar);
+        }
+        if let Some(indexes) = web.indexes(&library.versions).with_context(|| format!("in {name}"))? {
+            files.insert("Indexes.lean".to_string(), indexes);
         }
         let edition = web.edition();
         programs.push(edition.namespace);
@@ -3889,6 +4006,75 @@ mod tests {
         let Item::Algorithm(header, lines) = &mut entries[0].clause.items[0] else { panic!("an algorithm") };
         stop_where_left_out(lines, &header.name, &[], 1);
         assert_eq!(print::step(&lines[1].step), "perform the steps of Append at 2()");
+    }
+
+    /// spec 020 FR1: “a new row whose name is _x_” has what these words say, and the first values that the text's sentences give its other fields, each made anew;
+    /// where the text has steps for it, these can ask for the same.
+    #[test]
+    fn a_new_struct_has_its_first_values() {
+        let fields = "clause row-name: A row has a name (a string), initially empty.\n\n  fields row\n    [[name]]: String default \"\"\n\n\
+            clause row-cells: A row has cells (a list), initially empty.\n\n  fields row\n    [[cells]]: List of String default « »\n\n\
+            clause row-index: A row has an index.\n\n  fields row\n    [[index]]: integer\n\n\
+            clause table-rows: A `Table` object has rows.\n\n  fields Table\n    [[rows]]: List of row default « »\n";
+        let made = |entries: &str| -> String {
+            let sections = [Section { name: "a".into(), entries: parse(entries).expect("the entries read") }];
+            file::show(&makers(&sections).expect("they are made"))
+        };
+        let steps = "    if given has no field [[name]] then set given.[[name]] = \"\"\n    \
+            if given has no field [[cells]] then set given.[[cells]] = « »\n    return given\n";
+        // An object of an interface is made by Web IDL, and has none.
+        assert_eq!(made(fields), format!("clause row-name\n\n  operation a new row(given)\n{steps}"));
+        let own = "\nclause row: To make one:\n\n  operation a new row(given)\n    return WithTheFirstValuesOfARow(given)\n";
+        assert_eq!(
+            made(&format!("{fields}{own}")),
+            format!("clause row-name\n\n  operation WithTheFirstValuesOfARow(given)\n{steps}")
+        );
+    }
+
+    /// spec 020 FR1: an object that a member of an interface makes belongs to the realm of the object whose member it is, when the text names none, and one that any other
+    /// steps make to the realm that they are given, or to the current one.
+    #[test]
+    fn a_member_makes_objects_of_its_own_realm() {
+        let of = |header: &str| {
+            let text = format!(
+                "own a: b\n\n  operation {header}\n    let x = NewObject(I)\n    let f = closure()\n      return NewObject(I, r)\n    return f\n"
+            );
+            let mut entries = parse(&text).expect("the entries read");
+            let Item::Algorithm(header, lines) = &mut entries[0].clause.items[0] else {
+                panic!("an algorithm")
+            };
+            with_the_realm_of_this(header, lines);
+            (print::step(&lines[0].step), print::step(&lines[1].body[0].step))
+        };
+        let given = "return NewObject(I, r)".to_string();
+        let of_this = "let x = NewObject(I, thisObject.[[Realm]])".to_string();
+        assert_eq!(of("Range.cloneRange(thisObject, I, r)"), (of_this.clone(), given.clone()));
+        assert_eq!(of("get Element.attributes(thisObject, I, r)"), (of_this, given.clone()));
+        for others in ["static URL.parse(I, r)", "MakeOne(thisObject, I, r)"] {
+            assert_eq!(of(others), ("let x = NewObject(I)".to_string(), given.clone()), "{others}");
+        }
+    }
+
+    /// spec 020 FR1: a first value that no literal says is made each time, by an algorithm that the member names.
+    #[test]
+    fn a_first_value_is_made_each_time() {
+        let text = "clause a: A.\n\n  fields row\n    [[cells]]: List of String default « »\n\n\
+            clause b: B.\n\n  fields row\n    [[mark]]: Boolean default false\n";
+        let web = Web {
+            name: "a".into(),
+            title: "A".into(),
+            version: "1".into(),
+            standard: None,
+            data: PathBuf::new(),
+            book: Phrasebook::parse(BOOK).expect("it reads"),
+        };
+        let entries = parse(text).expect("the entries read");
+        let files =
+            web.generated(vec![transcribed(Section { name: "a".into(), entries })]).expect("it generates");
+        let lean = files.values().flat_map(|text| text.split_whitespace()).collect::<Vec<_>>().join(" ");
+        assert!(lean.contains("steps := some n%\"the first cells of row\""), "{lean}");
+        assert!(lean.contains("def «the first cells of row» : Alg"), "{lean}");
+        assert!(lean.contains("default := some (.bool false)") && !lean.contains("the first mark"), "{lean}");
     }
 
     /// The steps of an algorithm in the generated Lean, on one line.

@@ -4,7 +4,7 @@
 //! The database comes from `external/unicode/<version>/` (`cargo xtask fetch unicode`). `EcmaEngine.Unicode` has the
 //! forms the tables are in, which the kernel reads as well as compiled code does.
 
-mod lean;
+pub mod lean;
 mod read;
 
 use std::collections::{BTreeMap, BTreeSet};

@@ -1331,6 +1331,9 @@ $t
   ($t:type).
   a $t:bare. {bare}
 $t default $v
+  $t:Type. (default $v:single) {term}
+  ($t:type) (default $v:single) {term-parentheses}
+$t default $v
   $t:Type, initially $v:single.
   $t:Type, initially $v:single {no-stop}
   $t:Type, which is initially $v:single. {which}

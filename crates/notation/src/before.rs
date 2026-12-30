@@ -29,6 +29,9 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::given::given_by;
 use crate::term::{BEFORE, Line, SEVERAL, Term};
 
+/// The words of the notation that `settle` puts something else in for, beside `rest()`, which stands where a call does. No primitive of the machine has such a name.
+pub const WORDS: &[&str] = &["threw", "exception", "result", "target", "aborted", "following"];
+
 /// The steps after a line with `rest()`, which have their numbers in the list that they are in: the place of that list in the algorithm and the
 /// number of the first of them are its parts.
 pub const FOLLOWING: &str = "following";

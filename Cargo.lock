@@ -364,6 +364,7 @@ dependencies = [
  "generated",
  "processors",
  "serde_json",
+ "unicode",
  "units",
  "versions",
 ]

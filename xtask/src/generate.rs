@@ -45,8 +45,8 @@ impl Generator {
 /// The main project's.
 const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
-    // ECMA-262 and the texts of the web are in `spec-data/`. The grammar of Web IDL is taken from its page. ECMA-262's own text says which operations a text that came after it can name. Of
-    // a text whose words must not be here it writes nothing where that is not.
+    // ECMA-262 and the texts of the web are in `spec-data/`. The grammar of Web IDL is taken from its page, and the names, labels and indexes of the Encoding Standard from its page and the
+    // files beside it. ECMA-262's own text says which operations a text that came after it can name. Of a text whose words must not be here it writes nothing where that is not.
     (
         "notation",
         &["lean/Ecma/Gen/", "lean/Web/Gen/", "lean/Intl/Gen/"],
@@ -56,6 +56,7 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
             "ecma262-draft",
             "ecma402",
             "ecma404",
+            "encoding",
             "tc39-intl-era-monthcode",
             "tc39-temporal",
             "webidl",
@@ -771,6 +772,7 @@ mod tests {
                 "ecma262-draft",
                 "ecma402",
                 "ecma404",
+                "encoding",
                 "tc39-intl-era-monthcode",
                 "tc39-temporal",
                 "unicode",

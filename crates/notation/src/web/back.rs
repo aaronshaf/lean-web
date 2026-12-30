@@ -420,7 +420,10 @@ impl Back {
     /// The steps of an entry, if they are those of a list.
     pub fn entry(&mut self, web: &Web, words: &Vocabulary, entry: &Entry) -> Result<()> {
         if let Some((.., kind)) = fields::member_of(entry) {
-            return self.field(web, words, entry, kind);
+            return match entry.source {
+                Source::Clause => self.field(web, words, entry, kind),
+                _ => Ok(()),
+            };
         }
         let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return Ok(()) };
         if entry.source != Source::Clause {

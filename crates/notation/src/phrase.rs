@@ -1358,7 +1358,11 @@ pub fn read_pattern(category: &str, text: &str) -> Result<Term> {
 fn constructor(text: &str) -> Result<(Term, &str)> {
     let (name, rest) = text[1..].split_once('(').context("`@name(` expected")?;
     let sorts = signature(name).with_context(|| format!("no constructor `{name}`"))?;
-    let (args, rest) = arguments(rest, ')')?;
+    let (mut args, rest) = arguments(rest, ')')?;
+    // The empty String: `@string()`.
+    if args.is_empty() && sorts.len() == 1 {
+        args.push(Term::word(""));
+    }
     let short = name == "param" && args.len() == 2;
     ensure!(args.len() == sorts.len() || short, "`{name}` has {} arguments", sorts.len());
     Ok((Term::node(name, args), rest))

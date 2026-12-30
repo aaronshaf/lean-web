@@ -218,6 +218,9 @@ pub struct Vocabulary {
     dictionaries: BTreeSet<String>,
     /// The dictionary that each member of one belongs to, by the definition of the member.
     members_of_dictionaries: BTreeMap<String, String>,
+    /// For a field that one thing can have in place of another, the operation that gives the one that has it: a filtered response's body is that of its
+    /// internal response (Fetch §2.2.6). `concept-response-body: field body through TheResponseThatHas`.
+    through: BTreeMap<String, String>,
     /// The other names of IDL whose values are no platform objects: callback functions, enumerations, and types with another name.
     values: BTreeSet<String>,
     /// For each interface of IDL, what its objects are: that one, those it inherits from, and the mixins of them all.
@@ -1169,7 +1172,17 @@ impl Vocabulary {
                 })
             };
             let meaning = match kind {
-                "field" => Meaning::Member(rest.to_string()),
+                "field" => {
+                    let (name, through) = match rest.split_once(" through ") {
+                        Some((name, operation)) => (name, Some(operation)),
+                        None => (rest, None),
+                    };
+                    match through {
+                        Some(operation) => drop(self.through.insert(key.clone(), operation.to_string())),
+                        None => drop(self.through.remove(&key)),
+                    }
+                    Meaning::Member(name.to_string())
+                }
                 "entry" => Meaning::Entry(rest.to_string()),
                 "called" => Meaning::Called(rest.to_string()),
                 "value" => Meaning::Value(crate::parse::expr(rest).with_context(|| format!("{id}: {what}"))?),
@@ -1244,6 +1257,17 @@ impl Vocabulary {
             _ => false,
         };
         self.meanings.iter().find(|(_, meaning)| is_it(meaning)).map(|(target, _)| target.as_str())
+    }
+
+    /// The one that has the field that a definition is about, of something that is said to have it: itself, or what `[definitions]` names for it.
+    pub fn that_has(&self, target: &str, of: Term) -> Term {
+        match (self.through.get(target), self.meanings.get(target)) {
+            (Some(operation), Some(Meaning::Member(field))) => {
+                let field = Term::node("string", vec![Term::word(field)]);
+                Term::node("call", vec![Term::word(operation), Term::List(vec![of, field])])
+            }
+            _ => of,
+        }
     }
 
     /// The fields that some definition says something has.

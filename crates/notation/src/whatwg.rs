@@ -499,7 +499,7 @@ fn is_a_remark(element: &Element) -> bool {
 }
 
 /// Whether an element is only for the reader, or a reference to the list of standards.
-fn is_a_note(element: &Element) -> bool {
+pub fn is_a_note(element: &Element) -> bool {
     let class = ["note", "tablenote", "example", "domintro", "mdn-anno"];
     let href = element.attribute("href");
     class.iter().any(|c| element.has_class(c))

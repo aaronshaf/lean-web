@@ -21,7 +21,7 @@ use crate::code::{
 use crate::constants::Constants;
 use crate::corrections;
 use crate::edition::Transcribed;
-use crate::file::{self, Clause, Header, Item, Kind, Table};
+use crate::file::{self, Clause, Header, Item, Kind, Members, Table};
 use crate::instances;
 use crate::later::{self, Later, Meanings, Part};
 use crate::layers::Layer;
@@ -875,9 +875,16 @@ fn clause_code(
             // Their values are in the steps already.
             Item::Constants(..) | Item::Closure(_) => {}
             Item::Members(members) => {
-                let known = tables.members.entry(members.of.clone()).or_default();
                 for member in &members.all {
-                    known.push(member_code(writer, members.kind, member)?);
+                    let steps = first_value(clause, writer, members, member)?;
+                    if let Some((id, code)) = &steps {
+                        ensure!(!tables.algs.contains(id), "{id} is defined twice");
+                        define(id, "Alg", code, out);
+                        tables.algs.push(id.clone());
+                    }
+                    let steps = steps.map(|(id, _)| id);
+                    let code = member_code(writer, members.kind, member, steps.as_deref())?;
+                    tables.members.entry(members.of.clone()).or_default().push(code);
                 }
                 if members.kind == "slots" {
                     let names =
@@ -924,14 +931,33 @@ fn clause_code(
     Ok(())
 }
 
-/// A member of a Record, an object or an interface.
-fn member_code(writer: &Writer, kind: &str, member: &Term) -> Result<Code> {
+/// The algorithm that gives a member the value that it has at first, when no literal says it: “a list, initially empty” has a new one each time.
+fn first_value(
+    clause: &Clause,
+    writer: &Writer,
+    members: &Members,
+    member: &Term,
+) -> Result<Option<(String, Code)>> {
+    let [called, Term::Node("tdefault", parts), _] = member.parts() else { return Ok(None) };
+    if matches!(crate::lean::literal(&parts[1]), Ok(Some(_))) {
+        return Ok(None);
+    }
+    let id = format!("the first {} of {}", called.parts()[0].text(), members.of);
+    let body = writer.body_of(&id, &[Line::of(Term::node("return", vec![parts[1].clone()]))])?;
+    let fields = vec![("id", name(&id)), ("clause", name(&clause.id)), ("body", body)];
+    Ok(Some((id, Code::Fields(fields))))
+}
+
+/// A member of a Record, an object or an interface. `steps` is the algorithm that gives its first value, when it has one.
+fn member_code(writer: &Writer, kind: &str, member: &Term, steps: Option<&str>) -> Result<Code> {
     let [called, of, only] = member.parts() else { bail!("not a member: {member:?}") };
     let mut fields = vec![("name", name(called.parts()[0].text()))];
     if !of.is("tany") {
         fields.push(("type", writer.ty(of)?));
     }
-    if let Term::Node("tdefault", parts) = of {
+    if let Some(steps) = steps {
+        fields.push(("steps", apply("some", vec![name(steps)])));
+    } else if let Term::Node("tdefault", parts) = of {
         let value =
             crate::lean::literal(&parts[1])?.with_context(|| format!("not a value: {:?}", parts[1]))?;
         fields.push(("default", apply("some", vec![value])));

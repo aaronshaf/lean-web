@@ -2,8 +2,8 @@
 //!
 //! A call counts when it leads to something that somebody has to read: a unit of a text, or a helper of ours, which has a second reader too.
 //! An operation that the host has is what a text says of it: its phrasebook declares it under `[host]` with the definition that asks for it, and
-//! `lean/Web/Ops.lean` has it. What is called and defined nowhere is `operations:<name>` in the uses of a unit, so that nothing that calls it is
-//! closed, and is listed in `missing.txt`.
+//! a module of `lean/Web/` has it in a list with its name in front (`Web.own`, `Web.Indexes.own`). What is called and defined nowhere is
+//! `operations:<name>` in the uses of a unit, so that nothing that calls it is closed, and is listed in `missing.txt`: so is one that is only declared.
 
 use super::*;
 use crate::calls::{self, Defined, Name, Sort};
@@ -42,6 +42,8 @@ pub struct Names<'a> {
     pub helpers: BTreeMap<String, Helper>,
     /// The unit that defines each operation of the web's texts.
     defined: BTreeMap<String, String>,
+    /// The text that declares each operation of the host, whether a module has it or not.
+    declared: BTreeMap<String, String>,
     language: &'a Defined,
 }
 
@@ -83,14 +85,36 @@ fn algorithm(entry: &Entry) -> Option<(&Header, &[Line])> {
     }
 }
 
+/// What the modules of the host have, all in one: the operations stand in lists there, `(n%"NextWork", nextWork)`. A test has none.
+fn of_the_host(root: &Path) -> Result<String> {
+    let mut out = String::new();
+    for directory in ["lean/Web", "lean/Web/Idl"].map(|name| root.join(name)) {
+        if !directory.is_dir() {
+            continue;
+        }
+        let mut paths = Vec::new();
+        for entry in std::fs::read_dir(&directory).with_context(|| directory.display().to_string())? {
+            paths.push(entry?.path());
+        }
+        paths.sort();
+        let is_one = |path: &&PathBuf| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            name.ends_with(".lean") && !name.ends_with("Test.lean")
+        };
+        for path in paths.iter().filter(is_one) {
+            out.push_str(&edition::read(path)?);
+        }
+    }
+    Ok(out)
+}
+
 impl<'a> Names<'a> {
     pub fn of(library: &'a Library, root: &Path) -> Result<Names<'a>> {
         let calls = in_parallel(&library.webs, |web| web.calls().with_context(|| format!("in {}", web.name)));
         let calls = calls.into_iter().collect::<Result<Vec<_>>>()?;
         let calls: BTreeMap<_, _> = library.webs.iter().map(|web| web.name.as_str()).zip(calls).collect();
-        let ops = root.join("lean/Web/Ops.lean");
-        let ops = if ops.is_file() { edition::read(&ops)? } else { String::new() };
-        let (mut helpers, mut defined) = (BTreeMap::new(), BTreeMap::new());
+        let ops = of_the_host(root)?;
+        let (mut helpers, mut defined, mut declared) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
         // What stands as steps in a text comes before what a sentence of another one says.
         let mut by_steps: BTreeSet<String> = BTreeSet::new();
         for web in &library.webs {
@@ -123,14 +147,19 @@ impl<'a> Names<'a> {
                     by_steps.insert(name);
                 }
             }
+            for clause in makers(&web.sections()?)? {
+                let [Item::Algorithm(header, _)] = clause.items.as_slice() else { continue };
+                defined.entry(header.name.clone()).or_insert_with(|| format!("{}:{}", web.name, clause.id));
+            }
             for (id, header) in &web.book.host {
                 let name = file::header(header)?.name;
+                declared.entry(name.clone()).or_insert_with(|| web.name.clone());
                 if ops.contains(&format!("(n%\"{name}\", ")) {
                     defined.entry(name).or_insert_with(|| format!("{}:{id}", web.name));
                 }
             }
         }
-        Ok(Names { calls, helpers, defined, language: library.defined()? })
+        Ok(Names { calls, helpers, defined, declared, language: library.defined()? })
     }
 
     /// What an entry of a text calls.
@@ -211,12 +240,21 @@ impl<'a> Names<'a> {
         name.1.starts_with(LEFT_OUT_AT) || self.helper(name).is_some() || self.units_of(name).is_some()
     }
 
-    /// The same for the count (spec 004 FR25): each stands once in all of the web's texts, in the first one whose algorithms call it. `texts` are all of them in the order
-    /// of their names.
+    /// The same for the count (spec 004 FR25): each stands once in all of the web's texts. One that a phrasebook declares for the host is that text's, for there is where the
+    /// host has to do it; any other is of the first text whose algorithms call it. `texts` are all of them in the order of their names.
     pub fn missing_here(&self, text: &str) -> BTreeMap<String, BTreeSet<&str>> {
         let mut own = self.missing(text);
         for earlier in self.calls.keys().filter(|other| **other < text) {
             self.missing(earlier).keys().for_each(|name| drop(own.remove(name)));
+        }
+        own.retain(|name, _| !self.declared.contains_key(name));
+        for (name, _) in self.declared.iter().filter(|(_, by)| *by == text) {
+            let called = (Sort::Operation, name.clone());
+            let calls = self.calls.values().flatten().filter(|(_, all)| all.contains(&called));
+            let callers: BTreeSet<&str> = calls.map(|(algorithm, _)| algorithm.as_str()).collect();
+            if !callers.is_empty() && !self.is_defined(&called) {
+                own.insert(name.clone(), callers);
+            }
         }
         own
     }

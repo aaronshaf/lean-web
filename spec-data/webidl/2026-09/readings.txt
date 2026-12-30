@@ -327,6 +327,7 @@ dictionary-member-optional 68577753f4946d53 raster-images
 dom-domexception-message 84fea0871b39587d notation
 dom-domexception-name 0017f9db3b889669 notation
 dom-quotaexceedederror-quota 01cb02c2a18712fc notation
+dom-quotaexceedederror-quotaexceedederror 554eb28d9ae234fa parser
 dom-quotaexceedederror-requested 19a60c39456cd71c notation
 domexception-message 81023a7f7272cc7b notation
 domexception-name de075fb39a286199 notation
@@ -528,6 +529,7 @@ helper:InterfacesExposedIn 9ce46a1d4f75bb51 notation
 helper:IsADefaultAsynchronousIteratorObject d7aa523209bea685 notation
 helper:IsADefaultIteratorObject 3aee36ef2bc1394a notation
 helper:IsAUnionOrNullableUnionType f42234845a4fbd8d notation
+helper:IsAValueOfTheIDLType 97e5d636563b4ca2 parser
 helper:IsAValuePair 9a50ad6f43b66e82 notation
 helper:IsGlobalPrototypeChainMutable f6111821e996d290 notation
 helper:IsInTheDOMExceptionNamesTable 470c45b9bdd9aed3 notation

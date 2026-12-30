@@ -111,6 +111,9 @@ fn owner(words: &Vocabulary, standard: &str, paragraph: &Text, at: usize) -> Opt
             " is an ",
             " are ",
             " consists of ",
+            " consists of:",
+            " have:",
+            " has:",
             " represents ",
             " can have ",
             " also has ",
@@ -168,7 +171,12 @@ fn end_of_what_is_said(text: &str, from: usize) -> Option<usize> {
         .iter()
         .any(|start| rest[end..].starts_with(start))
     {
-        return sentence_end(end).map(|end| from + end);
+        let end = sentence_end(end)?;
+        // “, which is *"follow"*, *"error"*, or *"manual"*. Unless stated otherwise, it is *"follow"*.”
+        let goes_on =
+            rest[end..].starts_with(' ') && FIRST.iter().any(|start| rest[end + 1..].starts_with(start));
+        let end = if goes_on { sentence_end(end + 1)? } else { end };
+        return Some(from + end);
     }
     if rest[end..].starts_with(". ") && FIRST.iter().any(|start| rest[end + 2..].starts_with(start)) {
         return sentence_end(end + 2).map(|end| from + end);
@@ -188,13 +196,19 @@ pub fn of_definition(page: &Standard, words: &Vocabulary, standard: &str, id: &s
     };
     if let Some((one, Some(before))) = page.described_as(id) {
         let of = owner(words, standard, &before.text, before.text.len())?;
+        // “⟦task destination⟧ (default null) | Null, a global object, or a parallel queue.” (Fetch §2): the term says what it is at first.
+        let first = page.paragraph(id).ok().and_then(|all| {
+            let term = all.slice(0, all.find(" | ")?);
+            Some(term.slice(term.find("(default ")?, term.len()))
+        });
+        let said = one.with_points();
         return Some(Held {
             id: id.to_string(),
             section: section(one),
             of,
             field: field.clone(),
             intro: before.text.clone(),
-            rest: one.with_points(),
+            rest: first.map_or_else(|| said.clone(), |first| Text::of(&[&said, &" ", &first])),
         });
     }
     let other = page
@@ -203,6 +217,34 @@ pub fn of_definition(page: &Standard, words: &Vocabulary, standard: &str, id: &s
         .find(|other| other.kind == OtherKind::Paragraph && other.ids.iter().any(|own| own == id))?;
     let text = &other.text;
     let link = text.links().iter().find(|link| link.target.strip_prefix(DEFINES) == Some(id))?;
+    // A point of the list behind “A `URL` object has an associated:” begins with the term: “⟦query object⟧: a `URLSearchParams` object.”
+    if let Some(before) = other.point_of.map(|at| &page.said()[at])
+        && link.start == 0
+        && let Some(rest) = text[link.end..].strip_prefix(": ")
+    {
+        return Some(Held {
+            id: id.to_string(),
+            section: section(other),
+            of: owner(words, standard, &before.text, before.text.len())?,
+            field: field.clone(),
+            intro: before.text.clone(),
+            rest: text.slice(text.len() - rest.len(), text.len()),
+        });
+    }
+    // Or it says what one has: “A body consists of: • A ⟦source⟧ (null or a byte sequence), initially null.” (Fetch §2.2.4)
+    if let Some(before) = other.point_of.map(|at| &page.said()[at])
+        && matches!(&text[..link.start], "A " | "An " | "a " | "an ")
+        && [" consists of:", " has:", " have:"].iter().any(|end| before.text.trim_end().ends_with(end))
+    {
+        return Some(Held {
+            id: id.to_string(),
+            section: section(other),
+            of: owner(words, standard, &before.text, before.text.len())?,
+            field: field.clone(),
+            intro: before.text.clone(),
+            rest: text.slice(link.end, text.len()).trimmed(),
+        });
+    }
     let (from, end) = match what_both_are(text, link.end) {
         Some(said) => said,
         None => (link.end, end_of_what_is_said(text, link.end)?),
@@ -303,6 +345,34 @@ mod tests {
         );
     }
 
+    /// spec 020 FR1: so are the points of a list that begin with their term, and what a point says is without the term.
+    #[test]
+    fn the_points_of_a_list_are_fields_of_what_introduces_it() {
+        let page = "<h2 id=h>1. H</h2><p>A <dfn id=thing>thing</dfn> is a struct.<p>A <a href=#thing>thing</a> has an associated:\
+            <ul><li><dfn id=own-name>name</dfn>: a string.<li><dfn id=own-mark>mark</dfn>: a boolean, initially false.</ul>";
+        assert_eq!(
+            found(page),
+            [
+                "thing.[[name]]: String | a string.",
+                "thing.[[mark]]: Boolean default false | a boolean, initially false."
+            ]
+        );
+    }
+
+    /// spec 020 FR1: a point can say what one has, too, with what it is in parentheses.
+    #[test]
+    fn the_points_of_a_list_can_say_what_one_has() {
+        let page = "<h2 id=h>1. H</h2><p>A <dfn id=thing>thing</dfn> consists of:\
+            <ul><li>A <dfn id=own-name>name</dfn> (a string).<li>A <dfn id=own-mark>mark</dfn> (null or a string), initially null.</ul>";
+        assert_eq!(
+            found(page),
+            [
+                "thing.[[name]]: String | (a string).",
+                "thing.[[mark]]:  | (null or a string), initially null."
+            ]
+        );
+    }
+
     /// spec 020 FR1: a sentence ends at a full stop, whatever letters and code are in front of it.
     #[test]
     fn what_is_said_ends_with_its_sentence() {
@@ -314,6 +384,10 @@ mod tests {
             (" (a string), initially `a. b`. More.", " (a string), initially `a. b`."),
             (" (a (small) set) of things.", " (a (small) set)"),
             (", which is a map, initially empty. More.", ", which is a map, initially empty."),
+            (
+                ", which is `a`, or `b. c`. Unless stated otherwise, it is `a`. More.",
+                ", which is `a`, or `b. c`. Unless stated otherwise, it is `a`.",
+            ),
         ] {
             assert_eq!(end_of_what_is_said(rest, 0).map(|end| &rest[..end]), Some(is));
         }

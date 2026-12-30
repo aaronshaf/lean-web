@@ -487,8 +487,9 @@ impl<'a> Outside<'a> {
         Ok(out)
     }
 
-    /// The operations that the steps call and nothing defines, each a unit in the first text that calls it: nobody can finish a text whose steps stop there, and the unit
-    /// that calls one may be read and done. One that another text of ours defines waits for that text. `page` is a file of the text, for they are in none.
+    /// The operations that the steps call and nothing defines, each a unit in the first text that calls it, or in the one that declares it for the host: nobody can finish a text
+    /// whose steps stop there, and the unit that calls one may be read and done. One that another text of ours defines waits for that text. `page` is a file of the text, for they
+    /// are in none.
     fn of_missing(&self, web: &Web, page: PathBuf) -> Vec<Read> {
         let of_one = |(name, callers): (String, BTreeSet<&str>)| {
             // The words of a definition say which operation it is.
@@ -1797,6 +1798,22 @@ mod tests {
         assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec![]));
         states("return RootOf(node)");
         assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec!["Missing".to_string()]));
+        // One that a phrasebook declares for the host is a unit of its text, whoever calls it, until a module of the host has it; a test's list is none.
+        let book = format!("{BOOK}[host]\ntop: host operation Missing(node)\n");
+        let of_both = |outside: &Outside, _: &Web| {
+            let of = |web: &Web| outside.names.missing_here(&web.name).into_iter();
+            let all = outside.library.webs.iter().flat_map(|web| of(web).map(|one| (web.name.clone(), one)));
+            Ok(all
+                .map(|(text, (name, callers))| format!("{text}: {name} for {callers:?}"))
+                .collect::<Vec<_>>())
+        };
+        let declared = ["a: Missing for {\"CloseABox\"}"];
+        assert_eq!(project.with_book(&book, PAGE, of_both).unwrap(), declared);
+        let module = "def own := [(n%\"Missing\", keep)]\n";
+        project.write("lean/Web/BoxesTest.lean", module);
+        assert_eq!(project.with_book(&book, PAGE, of_both).unwrap(), declared);
+        project.write("lean/Web/Boxes.lean", module);
+        assert_eq!(project.with_book(&book, PAGE, of_both).unwrap(), [""; 0]);
     }
 
     /// spec 020 FR1, spec 004 FR25: whoever asks which operations are missing reads no page, and hears the same: what an entry defines is known by its name

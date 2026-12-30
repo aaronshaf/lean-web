@@ -78,6 +78,8 @@ structure Member where
   type : Ty := .any
   /-- The value that it has unless something else is said (§6.1.7.1, §9.3). -/
   default : Option Lit := none
+  /-- The algorithm that gives that value, where it is one that has to be made each time: “a list, initially empty”. -/
+  steps : Option Name := none
   /-- The field whose value it is not below: “an integer ≥ [[StartIndex]]” (§22.2.7.5). -/
   atLeast : Option Name := none
   /-- What it is there for, when not for all: “Values of the [[Kind]] field for which it is present” (§6.2.10), or the kinds of property

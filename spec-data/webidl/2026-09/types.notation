@@ -262,6 +262,58 @@ helper dfn-specific-type: “the sequence of values of type _T_”: each value o
     for each item in values
       perform NoteTheSpecificType(item, T)
 
+helper idl-types: “_x_ is a `Uint8Array`”, “_x_ is a `GPUBufferBinding`”: whether a value that the conversions of §3.2 make is one of a type
+
+  operation IsAValueOfTheIDLType(value, type)
+    let own = WithoutAnnotations(type)
+    let kind = own.[[kind]]
+    if kind is ~any~ then return true
+    if kind is ~nullable type~ then
+      if value is null or IsAValueOfTheIDLType(value, own.[[inner type]]) is true then return true
+    else if kind is ~union type~ then
+      if some member in own.[[member types]] satisfies (IsAValueOfTheIDLType(value, member) is true) then return true
+    else if kind is ~interface type~ then
+      return Implements(value, own.[[interface]])
+    else if kind is ~dictionary type~ then
+      if value is an ordered map and value has field [[dictionary]] and InclusiveInheritedDictionaries(value.[[dictionary]]) contains own.[[dictionary]] then return true
+    else if kind is ~undefined~ then
+      if value is undefined then return true
+    else if kind is ~boolean~ then
+      if value is a Boolean then return true
+    else if IsANumericType(own) is true then
+      if value is a Number or value is a mathematical value then return true
+    else if kind is ~bigint~ then
+      if value is a BigInt then return true
+    else if kind is ~enumeration type~ then
+      if value is a String and own.[[values]] contains value then return true
+    else if IsAStringType(own) is true then
+      if value is a String or kind is ~ByteString~ and value is a byte sequence then return true
+    else if kind is ~symbol~ then
+      if value is a Symbol then return true
+    else if kind is ~object~ then
+      if value is an Object then return true
+    else if kind is ~typed array type~ then
+      if value is an Object with slot [[TypedArrayName]] and value.[[TypedArrayName]] is own.[[name]] then return true
+    else if kind is ~DataView~ then
+      if value is an Object with slot [[DataView]] then return true
+    else if IsABufferType(own) is true then
+      if value is an Object with slot [[ArrayBufferData]] then
+        if kind is ~SharedArrayBuffer~ then return IsSharedArrayBuffer(value)
+        if IsSharedArrayBuffer(value) is false then return true
+    else if kind is ~sequence type~ then
+      if value is a List then return true
+    else if kind is ~frozen array type~ then
+      if value is an Array exotic object then return true
+    else if kind is ~record type~ then
+      if value is an ordered map and value has no field [[dictionary]] then return true
+    else if kind is ~promise type~ then
+      if value is a PromiseCapability Record then return true
+    else if kind is ~async sequence type~ then
+      if value is a Record and value has field [[method]] and value.[[type]] is one of ("sync", "async") then return true
+    else if kind is one of (~callback interface type~, ~callback function type~) then
+      if value is a Record and value has field [[callback context]] and value.[[type]] is own then return true
+    return false
+
 helper dfn-dictionary: “a new `RTCIceCandidateInit` dictionary whose `candidate` member is …”, “«[ *"value"* → _chunk_, *"done"* → false ]»”: a dictionary that the steps of a text write, by its name and with the members that it gets
 
   operation NewDictionary(name, members)

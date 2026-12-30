@@ -13,6 +13,7 @@
 dfn-create-operation-function: host operation RunTheMethodSteps(operation, thisObject, values)
 dfn-interface: host operation DeclareTheInterfaces()
 dfn-interface: host operation TheInterface(name)
+idl-types: host operation TheIDLType(name)
 legacy-platform-object-ownpropertykeys: host operation OwnStringKeysInOrder(O)
 
 [slots]

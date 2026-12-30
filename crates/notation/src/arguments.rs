@@ -9,12 +9,16 @@
 //!   Without that, a record stands where a value is meant.
 //! - `?` and `!` stand in front of nothing else.
 //! - A List has no item at a Number: _index_ of “Let _index_ be ! ToUint32(_P_)” is one, and the items of a List are counted by mathematical values.
+//! - A primitive is one that there is, and stands where it can: `#isEmpty(xs)` is true or false and `#append(x, xs)` is a step, so neither is a value.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use anyhow::{Context as _, Result};
 
 use crate::file::Header;
 use crate::term::{Line, NOT_GIVEN, Term};
-use crate::{print, program};
+use crate::{before, edition, print, program};
 
 /// The headers of everything that steps can call, by name.
 pub type Headers<'a> = BTreeMap<&'a str, &'a Header>;
@@ -23,10 +27,31 @@ pub type Headers<'a> = BTreeMap<&'a str, &'a Header>;
 const NUMBERS: &[&str] =
     &["ToNumber", "ToInt32", "ToUint32", "ToInt16", "ToUint16", "ToInt8", "ToUint8", "ToUint8Clamp"];
 
+/// What the notation has for values, for conditions and for steps, by the names of `lean/Ecma/Notation/Prim.lean`.
+pub struct Primitives([BTreeSet<String>; 3]);
+
+impl Primitives {
+    /// Those of a checkout, read when the program runs: it is known by what its own crates have (spec 003 FR8).
+    pub fn of(root: &Path) -> Result<Primitives> {
+        let text = edition::read(&root.join("lean/Ecma/Notation/Prim.lean"))?;
+        let of = |kind: &str| {
+            let start = text.find(&format!("inductive {kind} where"));
+            let start = start.with_context(|| format!("no `{kind}` in Prim.lean"))?;
+            let lines = text[start..].lines().take_while(|line| !line.starts_with("deriving"));
+            anyhow::Ok(lines.filter_map(|line| Some(line.strip_prefix("  | ")?.trim().to_string())).collect())
+        };
+        Ok(Primitives([of("Prim")?, of("Pred")?, of("Action")?]))
+    }
+}
+
+/// The primitives that the generator writes as something else, by how many arguments they have or for what the steps are about.
+const WRITTEN_OTHERWISE: &[&str] = &["substringFrom", "toNumber", "not", "neg"];
+
 /// What is wrong with the calls in the steps of an algorithm, each once.
-pub fn wrong(steps: &[Line], headers: &Headers) -> Vec<String> {
+pub fn wrong(steps: &[Line], headers: &Headers, primitives: &Primitives) -> Vec<String> {
     let mut checker = Checker {
         headers,
+        primitives,
         asked: BTreeSet::new(),
         numbers: BTreeSet::new(),
         others: BTreeSet::new(),
@@ -39,6 +64,7 @@ pub fn wrong(steps: &[Line], headers: &Headers) -> Vec<String> {
 
 struct Checker<'a> {
     headers: &'a Headers<'a>,
+    primitives: &'a Primitives,
     /// The aliases whose completion some step looks at.
     asked: BTreeSet<&'a str>,
     /// Those that a step gives a Number, and those that one gives something else.
@@ -110,6 +136,7 @@ impl<'a> Checker<'a> {
     /// `is_looked_at`: whether something looks at the completion that the term can give.
     fn term(&mut self, term: &'a Term, is_looked_at: bool) {
         match term {
+            Term::Node(kind @ ("prim" | "pred" | "act"), parts) => self.primitive(kind, parts[0].text()),
             Term::Node("call", parts) => self.call(term, parts[0].text(), parts[1].parts(), is_looked_at),
             Term::Node("index", parts)
                 if alias(&parts[1])
@@ -128,6 +155,8 @@ impl<'a> Checker<'a> {
             Term::Node("isa", parts) => at == 0 && parts[1].is("tcompletion"),
             // `let x = e or jump to "l" with c`
             Term::Node("letorjump", _) => at == 1,
+            // `if f(x) throws e then`
+            Term::Node("ifthrows", _) => at == 0,
             _ => false,
         };
         let looks: Vec<bool> = (0..term.parts().len()).map(looks).collect();
@@ -146,6 +175,25 @@ impl<'a> Checker<'a> {
             let mark = if term.is("try") { '?' } else { '!' };
             self.wrong.insert(format!("`{mark} {}(…)`: it returns no Completion Record", called[0].text()));
         }
+    }
+
+    fn primitive(&mut self, kind: &str, name: &str) {
+        let at = match kind {
+            "prim" => 0,
+            "pred" => 1,
+            _ => 2,
+        };
+        // `#threw()` and `#following()` are words for what stands before or behind them, which are gone before there is Lean.
+        let is_a_word = before::WORDS.contains(&name) || WRITTEN_OTHERWISE.contains(&name);
+        if self.primitives.0[at].contains(name) || is_a_word {
+            return;
+        }
+        let kinds = ["is a value", "is true or false", "is a step"];
+        let what = match self.primitives.0.iter().position(|names| names.contains(name)) {
+            Some(own) => format!("it {}, and stands where something {}", kinds[own], kinds[at]),
+            None => "there is no such primitive".to_string(),
+        };
+        self.wrong.insert(format!("`#{name}(…)`: {what}"));
     }
 
     fn call(&mut self, term: &Term, name: &str, given: &[Term], is_looked_at: bool) {
@@ -175,6 +223,26 @@ mod tests {
     use super::*;
     use crate::file::{self, Item};
 
+    /// spec 020 FR1: a primitive stands where it can, and there is one of its name.
+    #[test]
+    fn a_primitive_stands_where_it_can() {
+        assert_eq!(found("    if #isEmpty(list) then return #first(list)\n    #append(P, list)\n"), [""; 0]);
+        assert_eq!(
+            found("    return #isEmpty(list)\n"),
+            ["`#isEmpty(…)`: it is true or false, and stands where something is a value"]
+        );
+        // Words that stand for something else, which `before::settle` knows.
+        assert_eq!(found("    perform ? Throws(P)\n    if #threw(e) then return e\n"), [""; 0]);
+        assert_eq!(
+            found("    return #surroundings(list)\n"),
+            ["`#surroundings(…)`: there is no such primitive"]
+        );
+        assert_eq!(
+            found("    let x = #append(P, list)\n"),
+            ["`#append(…)`: it is a step, and stands where something is a value"]
+        );
+    }
+
     /// What is wrong with the steps of the last algorithm.
     fn found(text: &str) -> Vec<String> {
         let headers = "clause a\n\n  operation Two(x, optional y)\n    return x\n\n  operation Throws(x): normal(anything) | throw\n    return x\n\n";
@@ -189,7 +257,8 @@ mod tests {
             })
             .collect();
         let Some(Item::Algorithm(_, steps)) = items.last() else { panic!("an algorithm") };
-        wrong(steps, &headers)
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        wrong(steps, &headers, &Primitives::of(Path::new(root)).expect("the primitives are there"))
     }
 
     /// spec 020 FR1: a call with another number of arguments than its header has is found, also where an argument that has to be there is said to

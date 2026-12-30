@@ -1011,6 +1011,16 @@ impl Reader<'_> {
         vocabulary.covers(&target, &self.tokens[at..end]).then_some((meaning, end))
     }
 
+    /// The one that has the field that the link at a place is about, of something that the words say has it (`Vocabulary::that_has`).
+    fn that_has(&self, at: usize, of: Term) -> Term {
+        match (self.links, self.tokens.get(at).and_then(|token| token.link.as_ref())) {
+            (Some((vocabulary, standard)), Some(link)) => {
+                vocabulary.that_has(&vocabulary::target(standard, &link.target), of)
+            }
+            _ => of,
+        }
+    }
+
     /// A condition whose link has the “not” in it: “_x_ ⟦does not contain⟧ _y_”.
     fn denied(&self, at: usize) -> Option<(&Meaning, usize)> {
         let (vocabulary, standard) = self.links?;
@@ -1347,7 +1357,8 @@ impl Reader<'_> {
                     // “the ⟦navigable id⟧ for _x_”, “the ⟦origin⟧ of _y_”
                     Meaning::Member(field) if matches!(self.plain_at(end), "of" | "for" | "in") => {
                         for of in self.readings("single", end + 1, true) {
-                            let term = Term::node("field", vec![of.term.clone(), Term::word(field.clone())]);
+                            let of_it = self.that_has(at, of.term.clone());
+                            let term = Term::node("field", vec![of_it, Term::word(field.clone())]);
                             let whole = read(of.end, term, opened("single", of.open), LINK + of.cost);
                             out.push((Read { of: true, ..whole }, "single"));
                         }
@@ -3096,7 +3107,10 @@ impl Reader<'_> {
                     {
                         end += 1;
                     }
-                    Some(Term::node("field", vec![first.term.clone(), Term::word(field.clone())]))
+                    Some(Term::node(
+                        "field",
+                        vec![self.that_has(first.end + 1, first.term.clone()), Term::word(field.clone())],
+                    ))
                 }
                 Meaning::Entry(name) => {
                     end += usize::from(self.plain_at(end) == "member");

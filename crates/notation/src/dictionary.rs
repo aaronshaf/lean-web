@@ -296,10 +296,15 @@ impl Dictionary {
         wordings.chain(notes).collect()
     }
 
-    /// What each words of a file mean there, in the order of the file.
+    /// What each words of a file mean there, in the order of the file. A meaning can begin with a primitive, `#listLength($a)`, which is no comment, or be
+    /// the name of a slot, `[[$a]]`, which is no header.
     pub fn meanings(file: &str) -> impl Iterator<Item = (&str, &str)> {
         let mut meaning = "";
-        let is_one = |line: &&str| !line.is_empty() && !line.starts_with(['#', '[']);
+        let is_one = |line: &&str| {
+            let is_a_comment = *line == "#" || line.starts_with("# ");
+            let is_a_header = line.starts_with('[') && !line.starts_with("[[");
+            !line.is_empty() && !is_a_comment && !is_a_header
+        };
         file.split("\n[notes]\n").next().unwrap_or_default().lines().filter(is_one).filter_map(move |line| {
             match line.strip_prefix("  ") {
                 Some(words) => Some((words, meaning)),
@@ -460,6 +465,19 @@ mod claims {
             .map(|(words, _)| words)
             .collect();
         assert_eq!(several, ["Otherwise, the Number value is the one.", "Return _value_."]);
+        // A primitive in front of a meaning makes no comment of it, and the name of a slot no header, whose words would then be those of the meaning before.
+        let file = "# What they mean.\n#\n[expr]\n\"quota\"\n  “quota”\n#listLength($a)\n  $a's size\n#max($a, $b)\n  max($a, $b)\n[[$a]]\n  the slot $a\n\n[line]\nreturn\n  Return.\n";
+        let all: Vec<_> = Dictionary::meanings(file).collect();
+        assert_eq!(
+            all,
+            [
+                ("“quota”", "\"quota\""),
+                ("$a's size", "#listLength($a)"),
+                ("max($a, $b)", "#max($a, $b)"),
+                ("the slot $a", "[[$a]]"),
+                ("Return.", "return"),
+            ]
+        );
     }
 }
 

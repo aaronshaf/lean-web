@@ -46,6 +46,7 @@ mod edition;
 mod file;
 mod given;
 mod idl_grammar;
+mod indexes;
 mod instances;
 mod json;
 mod known;

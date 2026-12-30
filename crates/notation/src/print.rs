@@ -261,16 +261,35 @@ pub fn closure_kind(term: &Term) -> String {
     format!("{}({}): {}", name(of), joined(params, ", ", ty), ty(returns))
 }
 
+/// Whether a type is a value whose place a pattern leaves open.
+fn is_a_place_of_a_value(term: &Term) -> bool {
+    matches!(term, Term::Node("tvalue", parts) if matches!(parts.as_slice(), [Term::Meta(_)]))
+}
+
+/// A term of a pattern with its constructors written out, as `phrase::read_pattern` reads them: `@teither([@tvalue($a), @tvalue($b)])`.
+fn constructor(term: &Term) -> String {
+    match term {
+        Term::Node(head, parts) => {
+            format!("@{head}({})", parts.iter().map(constructor).collect::<Vec<_>>().join(", "))
+        }
+        Term::List(items) => format!("[{}]", items.iter().map(constructor).collect::<Vec<_>>().join(", ")),
+        _ => name(term),
+    }
+}
+
 /// A type.
 pub fn ty(term: &Term) -> String {
     let Term::Node(head, parts) = term else {
         return name(term);
     };
     match (*head, parts.as_slice()) {
+        // In a pattern `"xml" | "html"` has places, `$a | $b`, and what stands at them is a value, which only its constructor says.
+        ("teither", [Term::List(types)]) if types.iter().any(is_a_place_of_a_value) => constructor(term),
         ("teither", [types]) => joined(types, " | ", ty),
         ("tany", []) => "anything".to_string(),
         ("tname", [text]) => name(text),
         ("tnode", [nt]) => format!("|{}|", name(nt)),
+        ("tvalue", [Term::Meta(_)]) => constructor(term),
         ("tvalue", [value]) => expr(value),
         ("tamong", [values]) => format!("one of {}", expr(values)),
         ("tlist", [item]) => format!("List of {}", single_type(item)),
@@ -292,6 +311,10 @@ pub fn ty(term: &Term) -> String {
         ("tslot", [words, slot]) => format!("{} with slot [[{}]]", name(words), name(slot)),
         ("texcept", [kind, other]) => format!("{} except {}", single_type(kind), single_type(other)),
         ("tfrom", [kind, field]) => format!("{} from [[{}]]", single_type(kind), name(field)),
+        // So is one with its first value: only as a whole can it be read back.
+        ("tdefault", [Term::Node("teither", kinds), _]) if matches!(kinds.as_slice(), [Term::List(types)] if types.iter().any(is_a_place_of_a_value)) => {
+            constructor(term)
+        }
         ("tdefault", [kind, value]) => format!("{} default {}", single_type(kind), at(value, Level::Prefix)),
         ("tinterval" | "tbelow", [kind, low, high]) => {
             let to = if term.is("tbelow") { "to below" } else { "to" };
@@ -631,6 +654,7 @@ mod tests {
             "for each (x, y) in z",
             "for each (x, y, w) in z",
             "for each tuple (x, y) in z",
+            "for each tuple in z",
             "for each x in y do perform Op(x)",
             "for each x in y satisfying (x is null)",
             "for each x in y with the next at z",

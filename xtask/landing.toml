@@ -52,6 +52,11 @@ paths = [
 ]
 checks = ["rust"]
 
+# The names of the primitives, which the reader of the texts holds every step against.
+[[rule]]
+paths = ["lean/Ecma/Notation/Prim.lean"]
+checks = ["gen", "rust"]
+
 # Their own kinds of files, which need no more than what every change to them gets.
 [[rule]]
 paths = ["lean/**.lean", "subprojects/*/lean/**.lean", "lakefile.toml"]
