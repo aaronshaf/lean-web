@@ -11,6 +11,8 @@
 // also: ++a()
 // also: for(a()in a)a
 // also: for(a()of a)a
+// also: ``()=a
+// also: ``()++
 f() = 1;
 /* v8:
 is a program

@@ -7,6 +7,7 @@
 // also: try{}catch({a:let}){}
 // also: try{}catch({let=a}){}
 // also: try{}catch([...let]){}
+// also: try{}catch([l\u0065t]){}
 try { } catch ([let]) { let; }
 /* v8:
 is no program

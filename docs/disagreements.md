@@ -30,6 +30,7 @@ Found by comparing the engines with the semantics (spec 004 FR6). The versions a
 | `temporal-property-order` | nothing says in which order a built-in object has its properties; here it is that of the text | each engine has an order of its own for those of Temporal | `v8`, `spidermonkey`, `javascriptcore` |
 | `caller-of-a-function` | a function has no `caller` and no `arguments` of its own (§10.2.4); those of `Function.prototype` throw a TypeError | all three say of a function that is not strict who called it and with what, and null when nobody has; 36 tests of test262 ask for that: 23 that name it as a feature, `caller`, and 13 in the folder `staging`. All look past `call` and `apply` to who called these, and only SpiderMonkey past every function that is built in | `v8`, `spidermonkey`, `javascriptcore` |
 | `text-of-a-bound-function` | leaves the text of a function that is not written in the program open (§20.2.3.5) | SpiderMonkey has no space after `function`, and JavaScriptCore has the name | `spidermonkey`, `javascriptcore` |
+| `await-after-dots-in-a-static-block` | in a static block `await` is no name, also in the head of an arrow function (§15.7) | SpiderMonkey and JavaScriptCore take `(...await) => 1` there | `spidermonkey`, `javascriptcore` |
 | `arguments-as-a-label` | a label can be called `arguments` in a static block and in the initializer of a field: it refers to nothing (§15.7.1). test262 has one | V8 and SpiderMonkey refuse the program | `v8`, `spidermonkey` |
 | `variables-that-no-code-reads` | a value goes only when nothing can reach it (§9.9.3), and here a function keeps every variable around it | all three let a variable go when no function around has code to read it | `v8`, `spidermonkey`, `javascriptcore` |
 | `value-of-a-statement-before` | the value of a script is that of its last statement that has one (§14.2.2) | V8 and JavaScriptCore let the value of one before that go at once; SpiderMonkey keeps it until then, and so do we | `v8`, `javascriptcore` |
@@ -62,6 +63,7 @@ Found by comparing the engines with the semantics (spec 004 FR6). The versions a
 | `call-as-a-target-in-strict-code` | in strict code a call is no target for an assignment (§8.6.4) | takes it wherever sloppy code can have it: `f() = 1`, `f()++`, `for (f() of a)` | `v8` |
 | `field-named-get-with-an-escape` | a field can have the name `get` or `set`, also written with an escape, and a line break can end it (§15.7) | refuses the program when a name follows on the next line | `v8` |
 | `new-of-an-import` | `new` cannot stand before `import(…)` (§13.3) | takes it when a property or a template follows: `new import('').a` | `v8` |
+| `html-comment-in-a-module` | the comments of HTML are only for scripts (§B.1.1), so in a module `a<!--b` is `a < !(--b)` | refuses it | `v8` |
 | `let-in-a-pattern-of-catch` | in sloppy code a parameter of `catch` can be called `let` (§14.15.1) | takes `catch (let)` and refuses `catch ([let])` | `v8` |
 | `await-in-a-static-field` | in a script `await` is a name, except in an async function and in a static block (§13.1) | refuses it in the initializer of a static field too | `v8` |
 | `subarray-of-another-content-type` | a species constructor of an array of BigInts has to give one of BigInts (§23.2.4.3) | does not look at that in `subarray` | `v8` |
@@ -81,6 +83,7 @@ Found by comparing the engines with the semantics (spec 004 FR6). The versions a
 | `normalize-replaces-lone-surrogates` | `normalize` leaves a surrogate that stands alone as it is (§22.1.3.15) | puts U+FFFD in its place | `spidermonkey` |
 | `to-source-for-a-message` | nothing of a value is asked for the message of an error | asks for `toSource` | `spidermonkey` |
 | `generator-that-is-done` | what a generator had goes when nothing leads to it (§9.9.3); one that is done still leads there | lets it go when the generator is done | `spidermonkey` |
+| `pattern-after-extends` | after `extends` comes an expression, which can be a regular expression literal (§15.7) | refuses `class A extends /a/ {}` | `spidermonkey` |
 
 ### JavaScriptCore
 
@@ -102,9 +105,17 @@ Found by comparing the engines with the semantics (spec 004 FR6). The versions a
 | `attribute-that-nobody-knows` | an attribute of an import that the host does not know is an error when the module is loaded (§16.2.1.10) | an error when it is parsed | `javascriptcore` |
 | `escaped-word-in-a-pattern` | `let` and `yield` are names in sloppy code, and `await` in any script, also with an escape (§13.1) | refuses them so in `{ l\u0065t }` in a pattern, and takes them everywhere else | `javascriptcore` |
 | `await-as-a-name-in-a-field` | in a script, `await` is a name in the initializer of a field, whatever is around the class (§15.7, corrected) | refuses it in a static block and in the parameters of an async function, but not in a function in the initializer; in the body of an async function it refuses `(await) => 1`, `{ await }` and `class await {}` there | `javascriptcore` |
+| `await-in-an-arrow-function-in-a-field` | the same, for a text that is only parsed: `await` is a name in an arrow function in the initializer of a field (§15.7, corrected) | refuses it in an async function | `javascriptcore` |
 | `arguments-inside-of-an-arrow-function` | a static block and the initializer of a field cannot refer to `arguments` (§15.7.1) | misses it in `{ arguments }`, and in an arrow function in a static block | `javascriptcore` |
-| `comment-before-a-colon` | a comment like those of HTML can stand where any other can (§B.1.1) | refuses one before the colon of a label, and between `continue` or `break` and a semicolon | `javascriptcore` |
-| `new-of-an-await` | `await` cannot follow `new` (§13.3) | takes `new await f()` | `javascriptcore` |
+| `comment-before-a-colon` | a comment can stand between any two tokens (§5.1.2, §B.1.1) | refuses one before the colon of a label, and one that ends a line after `continue`, `break` and `return`, also where that is the name of a property | `javascriptcore` |
+| `new-of-an-await` | `await` cannot follow `new` (§13.3) or `extends` (§15.7) | takes `new await f()` and `class extends await f() {}` | `javascriptcore` |
+| `yield-in-a-head-in-a-head` | in a generator the head of an arrow function cannot have `yield` in it (§15.3.1) | takes it when that function is in the head of another arrow function | `javascriptcore` |
+| `shorthand-with-an-escape` | `{ a }` stands for a variable, whose name cannot be a reserved word, also with an escape (§13.1.1) | takes such a word with an escape, `({ \u0074his })`, and `yield` and `await` where they are no names | `javascriptcore` |
+| `name-of-a-function-expression` | a generator in an expression cannot be called `yield`, nor an async function `await`, and in a module nothing can be called `await` (§15.5, §15.8, §13.1.1) | takes these with an escape, and in a module `(function await() {})` | `javascriptcore` |
+| `await-in-a-head-in-a-static-block` | in a static block `await` is no name, also in the head of an arrow function (§15.7) | takes it there with an escape, and `(a = { await }) => 1` | `javascriptcore` |
+| `escaped-let-in-a-pattern` | `let` and `const` cannot declare a variable called `let`, also with an escape (§14.3.1.1) | takes `let [l\u0065t] = a` | `javascriptcore` |
+| `escaped-word-as-a-name` | any word can be the name of a property and of an export, also with an escape (§13.2.5, §16.2.3) | refuses a reserved word with an escape in an `import` or `export`, and after `get` and `set` in a class: `class A { get \u0069f() {} }` | `javascriptcore` |
+| `sloppy-code-after-a-class` | all parts of a class are strict mode code (§11.2.2), and what comes after it is not | reads the token after a class as strict code: refuses `class A {} 010` and `class A {} static` | `javascriptcore` |
 | `third-private-accessor` | a class has a private name once, or once for a getter and once for a setter (§15.7.1) | takes a third entry when it is an accessor again: `get #a() {} set #a(v) {} get #a() {}` | `javascriptcore` |
 | `symbol-that-is-a-key` | a symbol that is the key of a property is live (§9.9.2) | lets it go: a WeakRef of it is empty, and the property is still there | `javascriptcore` |
 | `general-category-of-everything` | `Any`, `ASCII` and `Assigned` are no values of General_Category (§22.2.1.1) | takes `\p{gc=Any}` and the like | `javascriptcore` |
