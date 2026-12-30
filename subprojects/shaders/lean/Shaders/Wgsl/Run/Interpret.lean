@@ -107,11 +107,12 @@ def Reference.index (Γ : Types) (r : Reference) (store : Ty) (i low high : Int)
   | .array of none => r.part (.at n) (n * (Γ.strideOf of).getD 0) (isInside (runtimeCount Γ of r.bytes))
   | _ => { r with isValid := false }
 
-/-- `e.x` for memory. -/
+/-- `e.x` for memory. What `frexp`, `modf` and `atomicCompareExchangeWeak` return is a structure too, which only lies in memory that an invocation has for itself. -/
 def Reference.member (Γ : Types) (r : Reference) (store : Ty) (name : String) : Reference := match store with
   | .struct struct => match Γ.memberOffset struct name with
     | some (offset, _) => r.part (.member name) offset true
     | none => { r with isValid := false }
+  | .parts .. | .exchanged _ => r.part (.member name) 0 true
   | _ => { r with isValid := false }
 
 /-! ## Expressions (§8) -/
@@ -240,6 +241,8 @@ def eval (w : World) (call : CallFunction) : Term → Run Item
   | .variable (.global name) t => match t with
     | .ref (.is .handle) _ _ => return .handle name
     | .ref (.is .«private») _ _ => return .reference { base := .«private» name }
+    -- “The size of the originating variable” (§17.14) is that of its type, if this has one, also where more is bound to it.
+    | .ref _ (.buffer (some (.is n))) _ => return .reference { base := .shared name, bytes := min (w.sizes name) n }
     | _ => return .reference { base := .shared name, bytes := w.sizes name }
   | .value n _ => do
     let some item := (← get).names[n]? | Run.stop "a name"

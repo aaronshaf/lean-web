@@ -76,7 +76,7 @@ def sharedOf (stage : ShaderStage) (buffers : List (String × Buffer)) (handles 
     | .texture (.storage _ _ _ (.is mode)) => mode ≠ .read
     | _ => v.access ≠ .read
   let variables := stage.variables.filterMap fun v => match v.space with
-    | .workgroup => some (v.name, ({ kind := .workgroup, bytes := ((stage.types.measure v.store).map (·.2)).getD 0 } : SharedVariable))
+    | .workgroup => some (v.name, ({ kind := .workgroup, bytes := (stage.types.sizeOf v.store).getD 0 } : SharedVariable))
     | .storage | .uniform | .immediate =>
       some (v.name, { kind := if v.access = .read then .constant else .storage, bytes := 2 * ((buffers.lookup v.name).map Array.size).getD 0 })
     | _ => none

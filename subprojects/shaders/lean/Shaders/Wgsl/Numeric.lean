@@ -94,7 +94,7 @@ private def isComparison (name : String) : Bool := name ∈ ["==", "!=", "<", "<
 
 /-- The values and the bounds of floating point numbers. -/
 private def parts (all : List Approx) : List Extended × List (Option Interval) :=
-  (all.map fun | .float x _ _ => x | _ => .nan, all.map fun | .float _ i _ => i | _ => none)
+  (all.map fun | .float x _ _ => x | _ => .nan none, all.map fun | .float _ i _ => i | _ => none)
 
 /-- The functions that IEEE 754 has (its clauses 5.4.1 and 9.2). §15.7.2: “The intermediate result for an operation produces overflow, infinity, or a NaN if and only if IEEE-754 would
 require the operation to signal an overflow, invalid operation, or division by zero exception.” So for these the exact result says whether there is an error, and the formula of the table only says how

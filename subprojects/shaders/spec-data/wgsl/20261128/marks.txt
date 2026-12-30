@@ -3964,11 +3964,11 @@ memory-layouts/prose-16 Shaders.Wgsl.Types.accessible
   For each `k` in AccessibleBytes(`M_i`):
 memory-layouts/prose-17 Shaders.Wgsl.Types.accessible
   The set contains `k + Offset`.
-alignment-and-size/prose-1 Shaders.Wgsl.Types.measure
+alignment-and-size/prose-1 Shaders.Wgsl.Types.measure, Shaders.Wgsl.Types.sizeOf
   Each host-shareable or fixed footprint data type _T_ has a size. Except
 alignment Shaders.Wgsl.Types.measure
   The alignment of a type is a constraint on where values of that type may
-byte-size Shaders.Wgsl.Types.measure
+byte-size Shaders.Wgsl.Types.measure, Shaders.Wgsl.Types.sizeOf
   The byte-size of a type or structure member is the number of contiguous
 alignment-and-size/prose-2 data alignment-and-size
   Alignment and size of host-shareable and fixed footprint types are
@@ -6162,9 +6162,9 @@ buffer-view-builtin-functions/prose-7 Shaders.Wgsl.leastSize
   ArrayOffset(_T_) + StrideOf(array<_E_>) if _T_ is a structure whose last
 buffer-view-builtin-functions/prose-8 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseViews
   Since buffer pointer arguments to function calls can undergo automatic
-buffer-view-builtin-functions/prose-9 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+buffer-view-builtin-functions/prose-9 Shaders.Wgsl.eval, Shaders.Wgsl.Routine.views
   The size of the originating variable, or
-buffer-view-builtin-functions/prose-10 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+buffer-view-builtin-functions/prose-10 Shaders.Wgsl.eval, Shaders.Wgsl.Routine.views
   The minimum fixed-size buffer encountered as a formal parameter in the
 bufferview-builtin/table-1/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
   Reinterpret the memory view offset bytes from the start of p as the type
@@ -6174,7 +6174,7 @@ bufferarrayview-builtin/table-1/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseV
   Reinterpret the memory view offset bytes from the start of p for size
 bufferarrayview-builtin/table-2/cell-6 Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseView
   Reinterpret the memory view offset bytes from the start of p for size
-bufferlength-builtin/table-1/cell-6 Shaders.Wgsl.runBuiltin
+bufferlength-builtin/table-1/cell-6 Shaders.Wgsl.runBuiltin, Shaders.Wgsl.eval
   Returns the minimum size of the buffer pointed to by p encountered during
 w3c-conformant-algorithms/requirement-1 reader
   Requirements phrased in the imperative as part of algorithms (such as

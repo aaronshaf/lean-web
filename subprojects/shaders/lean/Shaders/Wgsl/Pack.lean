@@ -47,7 +47,7 @@ def ofFloat (f : Format) (x : Extended) (range : Option Interval) : Bits :=
     value := match x with
       | .finite x => f.bitsOf x
       | .infinity isNegative => if isNegative then half + infinity else infinity
-      | .nan => infinity + 2 ^ (f.fractionBits - 1)
+      | .nan bits => bits.getD (infinity + 2 ^ (f.fractionBits - 1))
     within := match range with
       | none => modulo width 0 (2 ^ width - 1)
       -- Without their first bit, the bits of a number that is further from 0 are a greater number.
@@ -83,7 +83,7 @@ when T ≠ 0.” -/
 def toFloat (format : Format) (f : Bits) : Approx :=
   let value : Extended := match format.ofBits f.value with
     | some x => .finite x
-    | none => if f.value % 2 ^ format.fractionBits = 0 then .infinity (f.value ≥ 2 ^ (f.width - 1)) else .nan
+    | none => if f.value % 2 ^ format.fractionBits = 0 then .infinity (f.value ≥ 2 ^ (f.width - 1)) else .nan (some f.value)
   let ends := (f.within.flatMap fun (a, b) => [a, b]).mapM format.ofBits
   .float value (ends.bind fun all => all.foldl (init := none) fun (i : Option Interval) x => match i with
     | some i => some (i.hull (.point x))
@@ -143,7 +143,7 @@ private def normalized (width scale : Nat) (low : Int) : Approx → Bits
     let n := match x with
       | .finite x => floor (of x)
       | .infinity isNegative => if isNegative then low * scale else scale
-      | .nan => 0
+      | .nan _ => 0
     match range.bind fun i => roundedRange binary32 ⟨of i.low, of i.high⟩ with
     | some i => .ofInt width n (floor i.low) (floor i.high)
     | none => .ofInt width n (low * scale) scale
@@ -185,7 +185,7 @@ def packing (isEarly : Bool) (name : String) (v : List Value) : Evaluated Value 
     if all.any isOutside then if isEarly then .error (.argumentsOf name) else .ok (.scalar .u32 (.any .u32))
     else packed (all.map fun
       | .float x range _ => .ofFloat binary16 (x.exact.nearest binary16) (range.bind (roundedRange binary16))
-      | _ => .ofFloat binary16 .nan none)
+      | _ => .ofFloat binary16 (.nan none) none)
   | "unpack4x8snorm", [.scalar _ x] => unpack 8 127 true x
   | "unpack4x8unorm", [.scalar _ x] => unpack 8 255 false x
   | "unpack2x16snorm", [.scalar _ x] => unpack 16 32767 true x

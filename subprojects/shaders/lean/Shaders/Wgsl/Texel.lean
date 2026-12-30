@@ -69,7 +69,7 @@ def load (c : ChannelLayout) (code : Code) : Approx :=
     let range := do return (← exact code.low).hull (← exact code.high)
     match exact code.value with
     | some i => .float (roundNearest binary32 i.middle) (range.bind (roundedRange binary32)) none
-    | none => .float (if c.bitsOf code.value % 2 ^ ((c.stored.format?.map (·.fractionBits)).getD 0) = 0 then .infinity (code.value < 0) else .nan) none none
+    | none => .float (if c.bitsOf code.value % 2 ^ ((c.stored.format?.map (·.fractionBits)).getD 0) = 0 then .infinity (code.value < 0) else .nan none) none none
 
 /-- What the last column makes of a number, before it becomes bits. -/
 private def limit (c : ChannelLayout) (x : Dyadic) : Dyadic := match c.written with
@@ -95,7 +95,7 @@ def store (c : ChannelLayout) (x : Approx) : Code := match c.stored, x with
     let value : Int := match v with
       | .finite x => roundEven (of x)
       | .infinity isNegative => floor (of (if isNegative then -1 else 1))
-      | .nan => 0
+      | .nan _ => 0
     match v, range with
     | .finite _, some i => ⟨value, floor (of i.low), ceil (of i.high)⟩
     -- Any value: “max(0, min(1, T))” is between 0 and 1 all the same.

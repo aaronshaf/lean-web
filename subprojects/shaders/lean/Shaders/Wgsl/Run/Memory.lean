@@ -75,10 +75,13 @@ def setScalar (b : Buffer) (s : Scalar) (i : Nat) (x : Approx) : Buffer :=
     -- A scalar with 32 bits begins at an even cell, so only two numbers of 16 bits can be where it goes.
     (b.setIfInBounds i (.first s x)).setIfInBounds (i + 1) .second
 
+/-- Write two bytes. The other half of a scalar that had one of them is bits from then on. -/
+def setBits (b : Buffer) (i n : Nat) : Buffer := (b.free i).setIfInBounds i (.bits n)
+
 /-- “64-bit integer layout: Some features of the WebGPU API write 64-bit unsigned integer values into buffers. When such a value V appears at byte offset k of a host-shared buffer, then: Byte k contains bits 0
 through 7 of V”, and so on to “Byte k+7 contains bits 56 through 63 of V”. -/
 def setWide (b : Buffer) (offset n : Nat) : Buffer :=
-  (List.range 4).foldl (fun b i => (b.free (offset / 2 + i)).setIfInBounds (offset / 2 + i) (.bits (n >>> (16 * i) % 2 ^ 16))) b
+  (List.range 4).foldl (fun b i => b.setBits (offset / 2 + i) (n >>> (16 * i) % 2 ^ 16)) b
 
 end Buffer
 

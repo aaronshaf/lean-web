@@ -17,7 +17,8 @@ of a floating point zero value. That is, a zero with a positive sign may behave 
 inductive Extended where
   | finite (x : Dyadic)
   | infinity (isNegative : Bool)
-  | nan
+  /-- A NaN, with its bits in its type if it is made of bits: a reinterpretation gives them back (§17.2). -/
+  | nan (bits : Option Nat)
 deriving DecidableEq, Repr, Inhabited
 
 /-- What the operators of an expression made a number of, for the other results that another order of them has (`Shaders.Wgsl.Reorder`). -/
@@ -242,7 +243,7 @@ def isDecided {α : Type} [LT α] [DecidableLT α] [DecidableEq α] (operator : 
   | _ => false
 
 def Extended.compare : Extended → Extended → Option Ordering
-  | .nan, _ | _, .nan => none
+  | .nan _, _ | _, .nan _ => none
   | .finite x, .finite y => some (if x < y then .lt else if x = y then .eq else .gt)
   | .infinity a, .infinity b => some (if a = b then .eq else if a then .lt else .gt)
   | .infinity a, .finite _ => some (if a then .lt else .gt)

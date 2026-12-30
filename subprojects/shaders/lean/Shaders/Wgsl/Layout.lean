@@ -61,6 +61,11 @@ def measureWith (Γ : Types) : (fuel : Nat) → Ty → Option (Nat × Nat)
 /-- `AlignOf` and `SizeOf` of a type, if both are known when the module is compiled. -/
 def measure (Γ : Types) (t : Ty) : Option (Nat × Nat) := Γ.measureWith (2 * (Γ.traits t).depth + 4) t
 
+/-- `SizeOf` alone, which a buffer has too: “Except for buffer types, each host-shareable or fixed footprint type has an alignment.” The size of `buffer<N>` is N. -/
+def sizeOf (Γ : Types) (t : Ty) : Option Nat := match t with
+  | .buffer (some (.is n)) => some n
+  | t => (Γ.measure t).map (·.2)
+
 /-- `AlignOf` alone, which an array has too whose size is not known. -/
 def alignOf (Γ : Types) : Ty → Option Nat
   | .array of _ => Γ.alignOf of

@@ -27,17 +27,17 @@ namespace Extended
 def exact : Extended → Exact
   | finite x => .between (.point x)
   | infinity isNegative => .infinity isNegative
-  | nan => .nan
+  | nan _ => .nan
 
 def neg : Extended → Extended
   | finite x => finite (-x)
   | infinity isNegative => infinity (!isNegative)
-  | nan => nan
+  | nan _ => nan none
 
 def isNegative : Extended → Bool
   | finite x => x < 0
   | infinity isNegative => isNegative
-  | nan => false
+  | nan _ => false
 
 def isZero : Extended → Bool
   | finite x => x = 0
@@ -57,7 +57,7 @@ def digits (f : Format) : Nat := if f.exponentBits ≤ 8 then 288 else 640
 
 /-- Whether an infinite number is among some, and none is a NaN. -/
 private def signs (all : List Extended) : Option (List Bool) := all.mapM fun
-  | .nan => none
+  | .nan _ => none
   | x => some x.isNegative
 
 /-- `trunc(x ÷ y)`, as an integer. -/
@@ -106,7 +106,7 @@ def operation (f : Format) (name : String) : Option Operation :=
   | "/" => some {
       bounds := fun | [a, b] => if b.has 0 then none else some (a.div count b) | _ => none
       special := fun
-        | [.nan, _] | [_, .nan] | [.infinity _, .infinity _] => .nan
+        | [.nan _, _] | [_, .nan _] | [.infinity _, .infinity _] => .nan
         | [.finite _, .infinity _] => .between (.point 0)
         | [a, b] => if a.isZero then .nan else .infinity (a.isNegative != b.isNegative)
         | _ => .nan }
@@ -215,7 +215,7 @@ def operation (f : Format) (name : String) : Option Operation :=
       bounds := fun | [y, x] => Interval.arctan2 p y x | _ => none
       special := fun
         | [.finite _, .finite _] => .between (.point 0)
-        | [.nan, _] | [_, .nan] => .nan
+        | [.nan _, _] | [_, .nan _] => .nan
         -- An infinity is further than every finite number, and as far as another one.
         | [y, x] =>
           let side : Extended → Dyadic
@@ -265,7 +265,7 @@ def operation (f : Format) (name : String) : Option Operation :=
           let of (x : Dyadic) : Option Interval := do return ((← exp p x).add (← exp p (-x))).mul (.point (twoTo (-1)))
           a.abs.risingBounds of
         | _ => none
-      special := fun | [.nan] => .nan | [_] => .infinity false | _ => .nan }
+      special := fun | [.nan _] => .nan | [_] => .infinity false | _ => .nan }
   -- “Approximates the pure mathematical function (e^a − e^−a) ÷ (e^a + e^−a)”, which is (1 - q) / (1 + q) for q = e^(-2a).
   | "tanh" => some {
       bounds := fun
@@ -289,7 +289,7 @@ where
       | _ => none
     -- Of a number that is as great as this, the power is greater than any of the type, or less than any but 0.
     special := fun
-      | [.nan] => .nan
+      | [.nan _] => .nan
       | [x] => if x.isNegative then .between (.point 0) else .infinity false
       | _ => .nan }
   logarithm (g : Dyadic → Option Interval) : Operation := {
@@ -343,7 +343,7 @@ def finish (isEarly : Bool) (value : Extended) (range : Option Interval) : Evalu
 def Exact.nearest (f : Format) : Exact → Extended
   | .between i => roundNearest f i.middle
   | .infinity isNegative => .infinity isNegative
-  | .nan => .nan
+  | .nan => .nan none
 
 /-- The exact result of an operation for some numbers. -/
 def Operation.exact (o : Operation) (all : List Extended) : Exact :=

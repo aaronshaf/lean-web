@@ -76,6 +76,18 @@ def bits_are_those_of_memory : Bool :=
 
 #guard bits_are_those_of_memory
 
+/-- spec 067 FR2: “Reinterpretation of bits as T” keeps those of a NaN too, for a value goes on with them: the bits of two `f32` as four `f16`, and back. -/
+def bits_of_a_nan_are_kept : Bool :=
+  let bitsIn (s : Scalar) (v : Evaluated Value) : List Nat := match v with
+    | .ok (.vec _ all) => all.map fun x => (bitsOf s x).value
+    | _ => []
+  let nans : Value := .vec .f32 [scalarOf .f32 (.ofInt 32 0x7FCCCCCD 0x7FCCCCCD 0x7FCCCCCD), scalarOf .f32 (.ofInt 32 0x7FD9999A 0x7FD9999A 0x7FD9999A)]
+  let halves := bitcast false (.vec (.is 4) (.is .f16)) nans
+  bitsIn .f16 halves = [0xCCCD, 0x7FCC, 0x999A, 0x7FD9] ∧ bitsIn .f32 (halves.bind (bitcast false (.vec (.is 2) (.is .f32)))) = [0x7FCCCCCD, 0x7FD9999A] ∧
+  bitsIn .u32 (bitcast false (.vec (.is 2) (.is .u32)) nans) = [0x7FCCCCCD, 0x7FD9999A]
+
+#guard bits_of_a_nan_are_kept
+
 /-- What a function of §17.9 or §17.10 gives: its value and the bounds of its scalars. -/
 def packedAs (name : String) (v : Value) : Option (List (Option (Rat × Rat))) := match packing false name [v] with
   | .ok (.scalar _ x) => some [rangeOf x]

@@ -42,7 +42,12 @@ def programs : List (String × String × List Nat) := [
     ("var<private> n = 5u; fn next() -> u32 { n += 1; return n; }", "a[0] = next() * 100 + next(); a[next() - 7] = 1; { let n = 3u; a[2] = n; }", [607, 1, 3]),
     ("", "var x = array(1u, 2u, 3u); var y = x; y[1] = 7; a[0] = x[1]; a[1] = y[1]; x = y; a[2] = x[1];", [2, 7, 7]),
     ("", "a[0] = u32(-1i); a[1] = bitcast<u32>(1.5f); a[2] = 7u / a[7]; a[3] = 7u % a[7]; a[4] = 1u << (33u + a[7]);", [4294967295, 0x3FC00000, 7, 0, 2]),
-    ("fn g() -> bool { a[1] = 1; return true; }", "let x = a[0] == 0 || g(); let y = a[0] != 0 && g(); let z = a[0] == 0 && g(); a[2] = u32(x) + u32(y) + u32(z);", [0, 1, 2])
+    ("fn g() -> bool { a[1] = 1; return true; }", "let x = a[0] == 0 || g(); let y = a[0] != 0 && g(); let z = a[0] == 0 && g(); a[2] = u32(x) + u32(y) + u32(z);", [0, 1, 2]),
+    -- What a built-in function returns is a structure whose members can be changed, too.
+    ("", "var x = frexp(1.23); x.exp += 4; x.fract = 0.5; let p = &x.exp; *p += 1; a[0] = u32(x.exp); a[1] = u32(x.fract * 2);", [6, 1]),
+    -- A buffer in the memory of a workgroup, and one that is as large as its type and no larger (§17.14.3).
+    ("var<workgroup> b: buffer<32>;", "*bufferView<u32>(&b, 4) = 7; (*bufferArrayView<array<u32>>(&b, 8, 8))[1] = 9; a[0] = (*bufferView<array<u32, 4>>(&b, 0))[1]; a[1] = *bufferView<u32>(&b, 12); a[2] = bufferLength(&b);",
+      [7, 9, 32])
   ]
 
 /-- spec 067 FR2: statements, assignments, calls and conversions do what §8 and §9 say. -/
@@ -50,6 +55,18 @@ def programs_leave_their_results : Bool := programs.all fun (declarations, body,
   after (outcome declarations body (List.replicate 8 0)) = some (words ++ List.replicate (8 - words.length) 0)
 
 #guard programs_leave_their_results
+
+/-- spec 067 FR2: a buffer has the least size of the types that a pointer to it went through, also where more is bound to it (§17.14.3, and its example). -/
+def buffers_have_the_size_of_their_types : Bool :=
+  let text := "@group(0) @binding(0) var<storage, read_write> a: array<u32>; @group(0) @binding(1) var<storage> b: buffer<20>; @group(0) @binding(2) var<storage> c: buffer;
+    fn all(p: ptr<storage, buffer>) -> u32 { return bufferLength(p); } fn some(p: ptr<storage, buffer<16>>) -> u32 { return all(p) + 100 * bufferLength(p); }
+    @compute @workgroup_size(1) fn main() { a[0] = bufferLength(&b); a[1] = all(&b); a[2] = some(&b); a[3] = bufferLength(&c); a[4] = all(&c); }"
+  let words := match createModule text with
+    | .error _ => none
+    | .ok c => (createStage c.program "main").toOption.bind fun stage => after (some (dispatch stage (1, 1, 1) [("a", bufferOf (List.replicate 5 0)), ("b", bufferOf (List.replicate 8 0)), ("c", bufferOf (List.replicate 8 0))]))
+  words = some [20, 20, 1616, 32, 32]
+
+#guard buffers_have_the_size_of_their_types
 
 /-! ## Several invocations -/
 
@@ -70,7 +87,9 @@ def groups : List (String × String × String × (Nat × Nat × Nat) × String �
     ("", "a[i] = subgroupAdd(i) + 100 * subgroupExclusiveAdd(1u);", "8", (1, 1, 1), "array<u32>", [6, 106, 206, 306, 22, 122, 222, 322]),
     ("", "a[i] = subgroupBroadcastFirst(i) + 10 * subgroupMax(i) + 100 * u32(subgroupElect());", "4", (1, 1, 1), "array<u32>", [130, 30, 30, 30]),
     ("", "a[i] = subgroupShuffle(i, 3 - i) + 10 * quadSwapX(i) + 100 * quadSwapDiagonal(i);", "4", (1, 1, 1), "array<u32>", [313, 202, 131, 20]),
-    ("", "a[i] = subgroupBallot(i % 2 == 1).x; let x = subgroupAll(i < 4); let y = subgroupAny(i > 3); if x { a[i] += 100; } if y { a[i] = 0; }", "4", (1, 1, 1), "array<u32>", [110, 110, 110, 110])
+    ("", "a[i] = subgroupBallot(i % 2 == 1).x; let x = subgroupAll(i < 4); let y = subgroupAny(i > 3); if x { a[i] += 100; } if y { a[i] = 0; }", "4", (1, 1, 1), "array<u32>", [110, 110, 110, 110]),
+    -- The first of a subgroup counts it while the others are at the barrier.
+    ("var<workgroup> n: atomic<u32>;", "if subgroupElect() { atomicAdd(&n, 1); } workgroupBarrier(); a[i] = atomicLoad(&n);", "8", (1, 1, 1), "array<u32>", [2, 2, 2, 2, 2, 2, 2, 2])
   ]
 
 /-- spec 067 FR2: barriers, atomic functions and those of subgroups do what §17.8, §17.11 and §17.12 say, in three orders of the invocations. -/

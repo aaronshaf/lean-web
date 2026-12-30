@@ -83,7 +83,7 @@ def toInteger (f : Format) (to : Scalar) (value : Extended) (range : Option Inte
   let n := match value with
     | .finite x => of x
     | .infinity isNegative => if isNegative then least else greatest
-    | .nan => 0
+    | .nan _ => 0
   match range with
   | some i => .int n (of i.low) (of i.high)
   | none => .int n to.range.1 to.range.2

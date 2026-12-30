@@ -353,14 +353,18 @@ def step (s : Machine) (i : Nat) : Machine := match s.members[i]? with
       | request => s.set i (.waiting request next)
     | _ => s
 
-/-- What the invocations of a workgroup do when none of them can go on alone: those that wait for the same thing get it. -/
+/-- What the invocations of a workgroup do when none of them can go on alone: those that wait for the same thing get it. A barrier is for all of them, so it is only met when none waits for the others of its
+subgroup or of its quad. -/
 def meet (s : Machine) (group : List Nat) : Machine :=
   let waiting := group.filterMap fun i => match s.members[i]? with
     | some ({ status := .waiting request next, .. } : Invocation) => some (i, request, next)
     | _ => none
-  match waiting with
-  | [] => s
-  | (first, request, _) :: _ => match request with
+  let isForAll : Request → Bool := fun
+    | .barrier _ | .uniformLoad _ _ => true
+    | _ => false
+  match (waiting.find? fun (_, request, _) => !isForAll request).or waiting.head? with
+  | none => s
+  | some (first, request, _) => match request with
     | .barrier _ | .uniformLoad _ _ =>
       -- “A control barrier is executed by all invocations in the same workgroup as if it were executed concurrently.”
       let isSame : Request → Bool := fun other => match request, other with
