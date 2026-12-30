@@ -1035,7 +1035,7 @@ impl Body<'_> {
             return Ok(Value {
                 of: to.clone(),
                 is_truth: false,
-                ..if own.is_truth { Value::one(text, to.clone()) } else { own }
+                ..if own.is_truth { Value { acts: own.acts, ..Value::one(text, to.clone()) } } else { own }
             });
         }
         if from != bytes {
@@ -1227,7 +1227,12 @@ impl Body<'_> {
     fn choice(&mut self, test: &Expr, yes: &Expr, no: &Expr) -> Result<Value> {
         let test = self.test(test)?;
         if let Some(value) = test.constant {
-            return self.value(if value != 0 { yes } else { no });
+            // What is not done has a type all the same, and the value has that of both.
+            let (own, other) = if value != 0 { (yes, no) } else { (no, yes) };
+            let other = self.type_of(other)?;
+            let own = self.value(own)?;
+            let of = self.common(&own.of, &other)?;
+            return self.to(own, &of);
         }
         let (a, first) = self.part(|body| body.value(yes))?;
         let (b, second) = self.part(|body| body.value(no))?;

@@ -103,6 +103,21 @@ int one_of(int a)
     return (a > 2 ? next() * 2 : -next()) * 10 + calls;
 }
 
+/* A comparison that reads memory is a number beside another one. */
+int reads(int a)
+{
+    int b[1];
+
+    b[0] = a;
+    return (a > 3 ? 7 : (*b == 3)) + 10 * (*b == 1);
+}
+
+/* The side that is not taken still has a say in the type: here the number has no sign. */
+int unsigned_all_the_same(int a)
+{
+    return (1 ? a - 2 : 70000u) / 2 > 5;
+}
+
 int jumps(int a)
 {
     int n = 0;

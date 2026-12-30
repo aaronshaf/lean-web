@@ -37,6 +37,11 @@ def numbers_are_those_of_c : Bool :=
   gives (mixed · 5) numbers [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
 #guard numbers_are_those_of_c
 
+/-- spec 068 FR8: a comparison is a number, also one that reads memory, and a value of `? :` has the type of both sides, whichever is taken. -/
+def values_have_the_type_of_both : Bool :=
+  gives (reads stack) small [0, 10, 0, 1, 7, 7] && gives unsigned_all_the_same small [1, 1, 0, 0, 0, 0]
+#guard values_have_the_type_of_both
+
 /-- spec 068 FR8: a field of some bits has only these, a record is copied whole, and one that a function gives back has a place of its own. -/
 def records_have_their_places : Bool :=
   gives (spots stack) numbers [-7, 13, 33, 53, 54, 95, 76, -5, -255351, -310687, 76, -7] && gives (pairs stack) small [501, 511, 521, 531, 541, 551]
