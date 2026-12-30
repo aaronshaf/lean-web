@@ -366,6 +366,17 @@ Where the texts that `subprojects/images/` follows (spec 066) leave a decoder wi
 | GIF89a §17, a file whose version nobody knows, or an extension of another size than its label says | A decoder should process it as well as it can | ? | It goes on: an extension of another size is passed over by its sub-blocks |
 | GIF89a §22, an image with fewer values than pixels, with a wrong code, or with a value beyond its table | Nothing | ? | The values in front of the wrong code are drawn, and a value without a color leaves its pixel as it is |
 | GIF89a §25, the font of a text | It is up to the decoder | ? | Whoever plays a file gives one (`Decoder.font`). Without it all cells are empty |
+| RFC 9649 §2.5, how Y'CbCr becomes RGB | “To convert to RGB, Recommendation 601 [REC601] SHOULD be used. Applications MAY use another conversion method, but visual results may differ among decoders.” Nothing says where chroma samples stand | Both have libwebp | Its factors with 14 bits, and between chroma samples 9, 3, 3 and 1 of 16 parts (`ofYuv`, `chromaAt`) |
+| RFC 9649 §2.7, a still image or a frame whose bitstream has another size than its canvas or its frame | Nothing | ? | There is no picture (`Stop.size`) |
+| RFC 9649 §2.7.1.1, how long a frame stays that says 0, or up to 10 | “Note that the interpretation of the Frame Duration of 0 (and often <= 10) is defined by the implementation.” | ? | `Shown.duration` is what the file says. Whoever plays it decides |
+| RFC 9649 §2.7.1.1, in which space colors are blended, and how the results are rounded | “Alpha-blending SHOULD be done in linear color space by taking into account the color profile” | ? | Whoever plays a file says which (`light` of `File.play`), and without it samples are blended as they are. Each result is the nearest whole number |
+| RFC 9649 §2.7, the flag for transparency of a file with an alpha chunk whose values are all 255 | “Set if any of the frames of the image contain transparency information ("alpha").” | ? | Set or not, it is no problem (`File.problems`) |
+| RFC 9649 §2.7.2, what a reader does with a frame that goes beyond the canvas | “VP8X.canvasWidth >= frame_right MUST be TRUE”, and the same for the height, but not what happens otherwise | ? | What is outside is not there, and it is one of `File.problems` |
+| RFC 9649 §2.7.1.2, an alpha chunk whose compression method is 2 or 3 | Nothing | ? | There is no picture (`Stop.alpha`) |
+| RFC 9649 §3, data that end early, or go wrong within the pixels | Nothing | ? | The rows that are whole are there, and all others are 0 (`Picture.rows`, `Picture.stopped`) |
+| RFC 9649 §3.5.1, a block whose mode is above 13 | There are 14 modes | ? | Its lowest four bits count, as in libwebp, and 14 and 15 predict black |
+| RFC 9649 §3.6.2.2, a copy from before the first pixel, or of more pixels than are left | Nothing | ? | The data are wrong there (`Wrong.copy`) |
+| RFC 9649 §3.7.2.1, a code whose lengths are all 0, a run of lengths beyond the alphabet, or a single leaf whose length is not 1 | The tree must be complete, and a leaf alone has the length 1 | ? | The first two are wrong, and the third is read as a leaf alone, as in libwebp |
 | PNG 3 §13.2, a chunk that is no critical one and has something wrong | It “can be handled by ignoring the whole chunk as though it were an unknown chunk type” | ? | So it is, but for what is only recommended to an encoder, which is noted |
 
 ## Network protocols

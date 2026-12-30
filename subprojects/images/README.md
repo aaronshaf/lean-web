@@ -157,6 +157,27 @@ def reds (file : ByteArray) : Option (Array (Array Nat × Nat)) :=
 -- some [Images.Gif.Problem.stopped (Images.Gif.Stop.end), Images.Gif.Problem.codes none, Images.Gif.Problem.clear]
 ```
 
+**A WebP file,** written without loss and read again. `File.picture` gives a still image, lossless or lossy, and `File.play` each canvas of an animation. A pixel is a number with 8 bits each for alpha, red, green and blue.
+
+```lean
+import Images.Webp.Check
+import Images.Webp.Encode
+
+open Images.Webp
+
+/-- 3 by 2 pixels: a transparent one, and shades of green. -/
+def leaf : Picture := { width := 3, height := 2, pixels := #[0, 0xff00ff00, 0xff00c000, 0xff008000, 0xff004000, 0xff000000] }
+
+def webp : Option ByteArray := leaf.file { transforms := [.predictor 2], cacheBits := 2 }
+
+#eval webp.map (·.size)
+-- some 50
+#eval (webp.bind fun file => ((read file).toOption.bind (·.picture.toOption)).map (·.pixels)) == some leaf.pixels
+-- true
+#eval webp.bind fun file => ((read (file.extract 0 45)).toOption.map (·.problems))
+-- some [Images.Webp.Problem.cut, Images.Webp.Problem.picture (Images.Webp.Stop.lossless (Images.Webp.Wrong.end))]
+```
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean
@@ -251,7 +272,7 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 
 `Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
-**Not there yet:** the other formats, and what browsers do otherwise than the standards, but for JPEG. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
+**Not there yet:** the other formats, and what browsers do otherwise than the standards, but for JPEG and the colors of lossy WebP files. Pixels of a PNG are as the file has them, and no color is converted. No suite of files has run in this repository yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
 - `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.

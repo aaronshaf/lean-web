@@ -21,6 +21,7 @@ mod marks;
 mod page;
 mod png;
 mod table;
+mod webp;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -32,6 +33,7 @@ use rfc_text::changes::unnoticed_by;
 use rfc_text::corrections;
 use rfc_text::documents::{self, Documents};
 use rfc_text::reading::Reading;
+use rfc_text::sections::Rfc;
 use units::Tree;
 use units::citations::Citation;
 use units::marks::Signed;
@@ -52,12 +54,14 @@ enum Form {
     Pdf,
     /// GIF89a: lines with pages.
     Lines,
+    /// An RFC, whose units `rfc-text` counts, with marks that `cargo xtask coverage --mark` writes.
+    Rfc,
 }
 
 impl Form {
     /// Whether nothing of its words may be here, so that its paragraphs have marks (`marks`).
     fn has_marks(self) -> bool {
-        self != Form::Page
+        !matches!(self, Form::Page | Form::Rfc)
     }
 }
 
@@ -77,6 +81,7 @@ const TEXTS: &[Text] = &[
     Text { name: "t871", file: "t871.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
     Text { name: "t872", file: "t872.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
     Text { name: "gif89a", file: "gif89a.txt", form: Form::Lines, library: "Gif", read: gif::files },
+    Text { name: "rfc9649", file: "rfc9649.txt", form: Form::Rfc, library: "Webp", read: webp::files },
 ];
 
 /// Where the corrections of a text would be, `<text>/<version>/corrections.txt`, from the root of the repository. PNG has none: where it says a
@@ -176,7 +181,7 @@ fn run(arguments: &[String]) -> Result<bool> {
             Ok(true)
         }
         ["left-out"] => {
-            for text in TEXTS {
+            for text in TEXTS.iter().filter(|text| text.form != Form::Rfc) {
                 for (section, why, what) in text.read(&directory(text)?)?.1.left_out() {
                     println!("{} {section}: {why}: {what}", text.name);
                 }
@@ -185,7 +190,7 @@ fn run(arguments: &[String]) -> Result<bool> {
         }
         ["open"] => {
             let tree = Tree::read(Path::new("."))?;
-            for text in TEXTS {
+            for text in TEXTS.iter().filter(|text| text.form != Form::Rfc) {
                 let (page, reading, _) = text.read(&directory(text)?)?;
                 for (unit, sentence) in coverage::open(text.name, &page, &reading, &tree) {
                     println!("{} {unit}: {sentence}", text.name);
@@ -333,6 +338,9 @@ impl Text {
         if self.form == Form::Lines {
             return Ok(Page::of(gif::text::read(&source).with_context(|| path.display().to_string())?));
         }
+        if self.form == Form::Rfc {
+            return Ok(Page::of(Rfc::read(&source)));
+        }
         Page::read(&html::read(&source)?).with_context(|| path.display().to_string())
     }
 
@@ -386,6 +394,10 @@ impl Text {
                 println!("{}: \"{own}\" is not in {name}", page.at);
                 is_all_there = false;
             }
+        }
+        // Those of an RFC are counted by `rfc-text`.
+        if self.form == Form::Rfc {
+            return Ok((files, missed.is_empty() && is_all_there));
         }
         let units = self.units(&place.1, &page, &reading, &tree)?;
         let is_done = |unit: &&units::Unit| unit.excluded.is_none() && unit.waits.is_empty();

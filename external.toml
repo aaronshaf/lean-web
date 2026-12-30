@@ -2127,7 +2127,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [rfc9649]
 title = "RFC 9649, WebP Image Format"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9649.versions.2024-11]

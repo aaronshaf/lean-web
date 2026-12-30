@@ -1,5 +1,6 @@
 import Images.Jpeg.Files
 import Images.Jpeg.Libjpeg.Shown
+import Images.Webp.Decode
 import Crypto.Hash.Function
 import Protocol.Batch
 
@@ -64,6 +65,29 @@ def inBrowsers (data : ByteArray) (limits : Limits) : Json := match Libjpeg.show
 
 end Jpeg
 
+namespace Webp
+
+open Images.Webp
+
+/-- The pixels of a picture as red, green, blue and alpha. -/
+def bytesOf (p : Picture) : ByteArray :=
+  p.pixels.foldl (init := .emptyWithCapacity (4 * p.pixels.size)) fun out pixel => (((out.push (RED pixel)).push (GREEN pixel)).push (BLUE pixel)).push (ALPHA pixel)
+
+/-- What a file shows: its picture, or each canvas of an animation, over a background that is transparent for `browser`. -/
+def shown (data : ByteArray) (limits : Limits) (inBrowser : Bool) : Json := match read data with
+  | .error why => .obj [("ended", .str (nameOf (Stop.file why)))]
+  | .ok file =>
+    if file.animation.isSome then match file.play (if inBrowser then some 0 else none) none limits with
+      | .error why => .obj [("ended", .str (nameOf why))]
+      | .ok a => .obj [
+        ("ended", .str ((a.stopped.map nameOf).getD "done")), ("width", .num ((file.canvas?.map (·.1)).getD 0)), ("height", .num ((file.canvas?.map (·.2)).getD 0)), ("plays", .num (a.plays.getD 0)),
+        ("frames", .arr (a.shown.toList.map fun one => .obj [("duration", .num one.duration), ("md5", .str (sum (bytesOf one.canvas)))]))]
+    else match file.picture limits with
+      | .error why => .obj [("ended", .str (nameOf why))]
+      | .ok p => .obj [("ended", .str ((p.stopped.map nameOf).getD "done")), ("width", .num p.width), ("height", .num p.height), ("rows", .num p.rows), ("md5", .str (sum (bytesOf p)))]
+
+end Webp
+
 def answer (request : Json) : Except String (IO Json) := do
   let data ← request.get "data" Json.hex?
   let limits : Limits := { side := ← request.getD "side" (Option.map some ∘ Json.nat?) none, pixels := ← request.getD "pixels" (Option.map some ∘ Json.nat?) none }
@@ -72,6 +96,7 @@ def answer (request : Json) : Except String (IO Json) := do
   | "jpeg", "text" => return pure (Jpeg.byText data limits most)
   | "jpeg", "browser" => return pure (Jpeg.inBrowsers data limits)
   | "jpeg", other => throw s!"no profile `{other}`"
+  | "webp", profile => return pure (Webp.shown data limits (profile = "browser"))
   | other, _ => throw s!"no format `{other}`"
 
 end Images.Run
