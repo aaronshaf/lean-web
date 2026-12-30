@@ -3622,7 +3622,7 @@ license = "its authors', only to read"
 # stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
 [adobe-glyph-list]
 title = "Adobe's lists of the names of glyphs, with their characters"
-used-by = ["coverage", "gen"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
 
 # No releases since: a version is the day of its commit, the newest one.
@@ -3636,7 +3636,7 @@ license = "BSD-3-Clause (in each file)"
 
 [adobe-core14-metrics]
 title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
-used-by = ["coverage", "gen"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "Adobe's of May 1997, which no longer change" }
 
 [adobe-core14-metrics.versions.1997-05]
@@ -4496,7 +4496,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [infra]
 title = "Infra Standard"
-used-by = ["coverage", "gen"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://infra.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [infra.versions.2026-07]
@@ -7217,7 +7217,7 @@ license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
 
 [wgsl]
 title = "WebGPU Shading Language"
-used-by = ["coverage", "gen"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.w3.org/standards/history/WGSL/", pattern = "-WGSL-{version}/" }
 
 [wgsl.versions.20261128]
@@ -7597,7 +7597,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc7541]
 title = "RFC 7541, HPACK: Header Compression for HTTP/2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc7541.versions.2015-05]
@@ -7717,7 +7717,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8246]
 title = "RFC 8246, HTTP Immutable Responses"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8246.versions.2017-09]
@@ -7767,7 +7767,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8441]
 title = "RFC 8441, Bootstrapping WebSockets with HTTP/2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8441.versions.2018-09]
@@ -7987,7 +7987,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9213]
 title = "RFC 9213, Targeted HTTP Cache Control"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9213.versions.2022-06]
@@ -8175,7 +8175,7 @@ license = "CC0-1.0 (LICENSE)"
 # tc39.es (gh-pages be7bb89c, "Deploying to gh-pages from @ b22a3454") is made from this commit.
 [tc39-temporal]
 title = "Temporal"
-used-by = ["coverage", "gen"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-temporal" }
 
 [tc39-temporal.versions.2026-12-21]

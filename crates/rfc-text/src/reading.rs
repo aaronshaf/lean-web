@@ -313,6 +313,19 @@ impl Reading {
         Ok(paragraph)
     }
 
+    /// The paragraph of a section that is an example or a table by its number, from 0. As with `example`, there can be something before it that nobody has
+    /// read yet.
+    pub fn example_at(&mut self, name: &str, number: usize) -> Result<Paragraph> {
+        let (own, section) = self.section(name)?;
+        let paragraph = section.paragraphs.get(number);
+        let paragraph = paragraph.with_context(|| format!("{name} has no paragraph {number}"))?.clone();
+        ensure!(!self.done.contains(&(own, number)), "{name}: paragraph {number} is read twice");
+        self.go_on(own, self.place(own, number).start)?;
+        self.done.insert((own, number));
+        self.given.insert((own, number));
+        Ok(paragraph)
+    }
+
     /// Lines of the next paragraph that has one which begins with `beginning`: those that are meant, each without the comment behind two spaces and
     /// `;`. Its other lines are left for somebody else, and there can be something before it that nobody has read yet.
     pub fn example_lines(
@@ -1021,6 +1034,16 @@ mod tests {
         assert_eq!(Reading::new(&text).digits("§1").unwrap(), format!("{a}{b}{a}"));
         let between = text.replace(&format!("{b}\n"), &format!("{b}\n\n   A word.\n"));
         assert!(Reading::new(&between).digits("§1").is_err() && Reading::new(TEXT).digits("§1").is_err());
+    }
+
+    /// spec 069 FR1, FR2, spec 003 FR8: a table that no words tell apart is read by its place, once, and what stands before it can be read by nobody.
+    #[test]
+    fn examples_can_be_read_by_their_place() {
+        let text = "\n1.  A\n\n   Two tables.\n\n      a  1\n\n      a  2\n";
+        let mut reading = Reading::new(text);
+        assert_eq!(reading.example_at("§1", 2).unwrap().lines, ["      a  2"]);
+        assert!(reading.example_at("§1", 2).is_err() && reading.example_at("§1", 3).is_err());
+        assert!(reading.example_at("§2", 0).is_err());
     }
 
     /// spec 069 FR1, spec 003 FR8: an example is read though something before it is not, once and in the order of the text, and what else a section

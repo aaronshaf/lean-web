@@ -10,6 +10,7 @@ mod layout;
 mod lean;
 mod packets;
 mod pages;
+mod registries;
 mod tls;
 mod whole;
 
@@ -96,7 +97,24 @@ fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
     }
     let rules = grammar::files(&said, true)?;
     println!("{}", grammar::count(&said));
+    let mut listed = Vec::new();
+    let mut lists = Vec::new();
+    for name in registries::SOURCES {
+        let (mut text, _) = texts.read(name).with_context(|| name.to_string())?;
+        listed.push(registries::read(name, &mut text).with_context(|| name.to_string())?);
+        lists.push(text);
+    }
+    let registries = registries::files(&listed);
+    println!("{}", registries::count(&listed));
     let mut is_all_noticed = true;
+    if is_check {
+        for (i, (name, text)) in registries::SOURCES.iter().zip(&lists).enumerate() {
+            is_all_noticed &= is_noticed(name, text, &registries, |text| {
+                let own = registries::read(name, text)?;
+                Ok(registries::files(&with(&listed, i, &own)))
+            });
+        }
+    }
     if is_check {
         for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&messages).enumerate() {
             is_all_noticed &= is_noticed(source.text, text, &files, |text| {
@@ -123,6 +141,7 @@ fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
     }
     files.extend(packets);
     files.extend(rules);
+    files.extend(registries);
     Ok((files, is_all_noticed))
 }
 

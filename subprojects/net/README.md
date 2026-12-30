@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. And the grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And of HTTP the structured fields and HPACK. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -150,13 +150,26 @@ example (text : Bytes) : (Uri.URI.find text).isSome = true ↔ ∃ found, Uri.UR
   Abnf.find_isSome
 ```
 
-**Not there yet:** everything else: what is done with a message, keys and records, the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
+**HTTP is functions of values.** `Net.Structured` reads and writes the fields that are lists, dictionaries or items, and `Net.Hpack` is the compression of fields:
+
+```lean
+import Compression.Bytes
+import Net.Http.Hpack
+open Net Net.Http
+
+-- a header block that RFC 7541 shows (C.4.1): the size of the table behind it, and the fields that it has
+#eval (Hpack.decode {} 4096 {} (Compression.hex "8286 8441 8cf1 e3c2 e5f2 3a6b a0ab 90f4 ff")).toOption.map
+  fun (table, fields) => (table.size, fields.map fun (own : Field) => String.fromUTF8! (own.name ++ "=".toUTF8 ++ own.value))
+-- some (57, [":method=GET", ":scheme=http", ":path=/", ":authority=www.example.com"])
+```
+
+**Not there yet:** the rest: HTTP's messages, connections and cache, keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 
 - [Spec 069](specs/069-network-protocols/spec.md) says what it has to do, and which tests hold it to that.
-- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, `lean/Net/Grammar/` how a grammar is read, and `lean/Net/Gen/` what is generated from the RFCs.
-- `crates/net-gen` reads the RFCs and generates it, `spec-data/` has the licenses and the corrections of what is read, and `tests/` will have its own cases and what its suites are expected to do.
+- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, `lean/Net/Grammar/` how a grammar is read, `lean/Net/Http/` HTTP, and `lean/Net/Gen/` what is generated from the RFCs.
+- `crates/net-gen` reads the RFCs and generates it, `spec-data/` has the licenses and the corrections of what is read, and what makes each sentence of a text true (`marks.txt`), and `tests/` will have its own cases and what its suites are expected to do.
 
 To build it and to check it alone, from the root of the repository:
 

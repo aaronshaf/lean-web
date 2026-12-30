@@ -1,0 +1,1198 @@
+# What this text says that needs nothing here, sentence by sentence: the section and the place of the sentence in it, with its mark, and
+# under it how its words begin (`units::marks`).
+1/1 reader
+  In HTTP/1.1 (see [RFC7230]), header fields are not compressed.
+1/2 reader
+  As web pages have grown to require dozens to hundreds of requests, the
+1/3 reader
+  SPDY [SPDY] initially addressed this redundancy by compressing header
+1/4 reader
+  However, that approach exposed a security risk as demonstrated by the
+1/5 reader
+  This specification defines HPACK, a new compressor that eliminates
+1/6 reader
+  Potential security concerns for HPACK are described in Section 7.
+1/7 reader
+  The HPACK format is intentionally simple and inflexible.
+1/8 reader
+  Both characteristics reduce the risk of interoperability or security
+1/9 reader
+  No extensibility mechanisms are defined; changes to the format are only
+1.1/1 Net.Http.Fields, Net.Hpack.run
+  The format defined in this specification treats a list of header fields
+1.1/2 Net.Http.Fields, Net.Hpack.run
+  Names and values are considered to be opaque sequences of octets, and the
+1.1/3 reader
+  Encoding is informed by header field tables that map header fields to
+1.1/4 reader
+  These header field tables can be incrementally updated as new header
+1.1/5 reader
+  In the encoded form, a header field is represented either literally or as
+1.1/6 reader
+  Therefore, a list of header fields can be encoded using a mixture of
+1.1/7 reader
+  Literal values are either encoded directly or use a static Huffman code.
+1.1/8 Net.Hpack.Representation
+  The encoder is responsible for deciding which header fields to insert as
+1.1/9 reader
+  The decoder executes the modifications to the header field tables
+1.1/10 reader
+  This enables decoders to remain simple and interoperate with a wide
+1.1/11 reader
+  Examples illustrating the use of these different mechanisms to represent
+1.2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/2 Net.Hpack.writeNumber, Net.Hpack.readNumber
+  All numeric values are in network byte order.
+1.2/3 Net.Hpack.writeNumber, Net.Hpack.readNumber
+  Values are unsigned unless otherwise indicated.
+1.2/4 reader
+  Literal values are provided in decimal or hexadecimal as appropriate.
+1.3/1 reader
+  This specification uses the following terms:
+1.3/2 Net.Http.Field
+  Header Field: A name-value pair.
+1.3/3 Net.Http.Field
+  Both the name and value are treated as opaque sequences of octets.
+1.3/4 Net.Hpack.Table
+  Dynamic Table: The dynamic table (see Section 2.3.2) is a table that
+1.3/5 Net.Hpack.Table
+  This table is dynamic and specific to an encoding or decoding context.
+1.3/6 Net.Hpack.staticTable
+  Static Table: The static table (see Section 2.3.1) is a table that
+1.3/7 Net.Hpack.staticTable
+  This table is ordered, read-only, always accessible, and it may be shared
+1.3/8 Net.Http.Fields
+  Header List: A header list is an ordered collection of header fields that
+1.3/9 Net.Http.Fields
+  A complete list of header fields contained in an HTTP/2 header block is a
+1.3/10 Net.Hpack.Representation
+  Header Field Representation: A header field can be represented in encoded
+1.3/11 Net.Hpack.decode
+  Header Block: An ordered list of header field representations, which,
+2/1 reader
+  This specification does not describe a specific algorithm for an encoder.
+2/2 reader
+  Instead, it defines precisely how a decoder is expected to operate,
+2.1/1 reader
+  HPACK preserves the ordering of header fields inside the header list.
+2.1/2 Net.Hpack.run, Net.Hpack.encode
+  An encoder MUST order header field representations in the header block
+2.1/3 Net.Hpack.run, Net.Hpack.encode
+  A decoder MUST order header fields in the decoded header list according
+2.2/1 reader
+  To decompress header blocks, a decoder only needs to maintain a dynamic
+2.2/2 reader
+  No other dynamic state is needed.
+2.2/3 Net.Hpack.Table
+  When used for bidirectional communication, such as in HTTP, the encoding
+2.3/1 reader
+  HPACK uses two tables for associating header fields to indexes.
+2.3/2 reader
+  The static table (see Section 2.3.1) is predefined and contains common
+2.3/3 reader
+  The dynamic table (see Section 2.3.2) is dynamic and can be used by the
+2.3/4 reader
+  These two tables are combined into a single address space for defining
+2.3.1/1 Net.Hpack.staticTable
+  The static table consists of a predefined static list of header fields.
+2.3.1/2 Net.Hpack.staticTable
+  Its entries are defined in Appendix A.
+2.3.2/1 Net.Hpack.Table, Net.Hpack.Table.insert
+  The dynamic table consists of a list of header fields maintained in
+2.3.2/2 Net.Hpack.Table, Net.Hpack.Table.insert
+  The first and newest entry in a dynamic table is at the lowest index, and
+2.3.2/3 Net.Hpack.Table, Net.Hpack.Table.insert
+  The dynamic table is initially empty.
+2.3.2/4 Net.Hpack.Table, Net.Hpack.Table.insert
+  Entries are added as each header block is decompressed.
+2.3.2/5 Net.Hpack.Table, Net.Hpack.Table.insert
+  The dynamic table can contain duplicate entries (i.e., entries with the
+2.3.2/6 Net.Hpack.Table, Net.Hpack.Table.insert
+  Therefore, duplicate entries MUST NOT be treated as an error by a
+2.3.2/7 reader
+  The encoder decides how to update the dynamic table and as such can
+2.3.2/8 reader
+  To limit the memory requirements of the decoder, the dynamic table size
+2.3.2/9 reader
+  The decoder updates the dynamic table during the processing of a list of
+2.3.3/1 Net.Hpack.Table.at?, Net.Hpack.Error
+  The static table and the dynamic table are combined into a single index
+2.3.3/2 Net.Hpack.Table.at?, Net.Hpack.Error
+  Indices between 1 and the length of the static table (inclusive) refer to
+2.3.3/3 Net.Hpack.Table.at?, Net.Hpack.Error
+  Indices strictly greater than the length of the static table refer to
+2.3.3/4 Net.Hpack.Table.at?, Net.Hpack.Error
+  The length of the static table is subtracted to find the index into the
+2.3.3/5 Net.Hpack.Table.at?, Net.Hpack.Error
+  Indices strictly greater than the sum of the lengths of both tables MUST
+2.3.3/6 reader
+  For a static table size of s and a dynamic table size of k, the following
+2.3.3/7 Net.Hpack.Table.at?, Net.Hpack.Error
+  <---------- Index Address Space ----------> <-- Static Table --> <--
+2.3.3/8 reader
+  Figure 1: Index Address Space
+2.4/1 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  An encoded header field can be represented either as an index or as a
+2.4/2 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  An indexed representation defines a header field as a reference to an
+2.4/3 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  A literal representation defines a header field by specifying its name
+2.4/4 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  The header field name can be represented literally or as a reference to
+2.4/5 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  The header field value is represented literally.
+2.4/6 head
+  Three different literal representations are defined:
+2.4/7 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  o A literal representation that adds the header field as a new entry at
+2.4/8 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  o A literal representation that does not add the header field to the
+2.4/9 Net.Hpack.Representation, Net.Hpack.Name, Net.Hpack.Indexing
+  o A literal representation that does not add the header field to the
+2.4/10 reader
+  This representation is intended for protecting header field values that
+2.4/11 reader
+  The selection of one of these literal representations can be guided by
+2.4/12 Net.Hpack.Literal
+  The literal representation of a header field name or of a header field
+3.1/1 Net.Hpack.decode, Net.Hpack.run
+  A decoder processes a header block sequentially to reconstruct the
+3.1/2 Net.Hpack.decode, Net.Hpack.run
+  A header block is the concatenation of header field representations.
+3.1/3 reader
+  The different possible header field representations are described in
+3.1/4 Net.Hpack.decode, Net.Hpack.run
+  Once a header field is decoded and added to the reconstructed header
+3.1/5 reader
+  A header field added to the header list can be safely passed to the
+3.1/6 reader
+  By passing the resulting header fields to the application, a decoder can
+3.2/1 reader
+  The processing of a header block to obtain a header list is defined in
+3.2/2 Net.Hpack.step, Net.Hpack.run
+  To ensure that the decoding will successfully produce a header list, a
+3.2/3 Net.Hpack.step, Net.Hpack.run
+  All the header field representations contained in a header block are
+3.2/4 reader
+  Details on the formatting of the various header field representations and
+3.2/5 head
+  An _indexed representation_ entails the following actions:
+3.2/6 Net.Hpack.step, Net.Hpack.run
+  o The header field corresponding to the referenced entry in either the
+3.2/7 head
+  A _literal representation_ that is _not added_ to the dynamic table
+3.2/8 Net.Hpack.step, Net.Hpack.run
+  o The header field is appended to the decoded header list.
+3.2/9 head
+  A _literal representation_ that is _added_ to the dynamic table entails
+3.2/10 Net.Hpack.step, Net.Hpack.run
+  o The header field is appended to the decoded header list.
+3.2/11 Net.Hpack.step, Net.Hpack.run
+  o The header field is inserted at the beginning of the dynamic table.
+3.2/12 reader
+  This insertion could result in the eviction of previous entries in the
+4/1 reader
+  To limit the memory requirements on the decoder side, the dynamic table
+4.1/1 Net.Hpack.sizeOf, Net.Hpack.Table.size
+  The size of the dynamic table is the sum of the size of its entries.
+4.1/2 Net.Hpack.sizeOf, Net.Hpack.Table.size
+  The size of an entry is the sum of its name's length in octets (as
+4.1/3 Net.Hpack.sizeOf, Net.Hpack.Table.size
+  The size of an entry is calculated using the length of its name and value
+4.1/4 reader
+  Note: The additional 32 octets account for an estimated overhead
+4.1/5 reader
+  For example, an entry structure using two 64-bit pointers to reference
+4.2/1 Net.Hpack.step
+  Protocols that use HPACK determine the maximum size that the encoder is
+4.2/2 Net.Hpack.step
+  In HTTP/2, this value is determined by the SETTINGS_HEADER_TABLE_SIZE
+4.2/3 Net.Hpack.step
+  An encoder can choose to use less capacity than this maximum size (see
+4.2/4 Net.Hpack.updates, Net.Hpack.run
+  A change in the maximum size of the dynamic table is signaled via a
+4.2/5 Net.Hpack.updates, Net.Hpack.run
+  This dynamic table size update MUST occur at the beginning of the first
+4.2/6 Net.Hpack.updates, Net.Hpack.run
+  In HTTP/2, this follows a settings acknowledgment (see Section 6.5.3 of
+4.2/7 reader
+  Multiple updates to the maximum table size can occur between the
+4.2/8 Net.Hpack.updates, Net.Hpack.run
+  In the case that this size is changed more than once in this interval,
+4.2/9 Net.Hpack.updates, Net.Hpack.run
+  The final maximum size is always signaled, resulting in at most two
+4.2/10 reader
+  This ensures that the decoder is able to perform eviction based on
+4.2/11 reader
+  This mechanism can be used to completely clear entries from the dynamic
+4.3/1 Net.Hpack.Table.resize, Net.Hpack.Table.fitting
+  Whenever the maximum size for the dynamic table is reduced, entries are
+4.4/1 Net.Hpack.Table.insert, Net.Hpack.Table.fitting
+  Before a new entry is added to the dynamic table, entries are evicted
+4.4/2 Net.Hpack.Table.insert, Net.Hpack.Table.fitting
+  If the size of the new entry is less than or equal to the maximum size,
+4.4/3 Net.Hpack.Table.insert, Net.Hpack.Table.fitting
+  It is not an error to attempt to add an entry that is larger than the
+4.4/4 Net.Hpack.step
+  A new entry can reference the name of an entry in the dynamic table that
+4.4/5 reader
+  Implementations are cautioned to avoid deleting the referenced name if
+5/1 reader
+  HPACK encoding uses two primitive types: unsigned variable-length
+5.1/1 reader
+  Integers are used to represent name indexes, header field indexes, or
+5.1/2 reader
+  An integer representation can start anywhere within an octet.
+5.1/3 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  To allow for optimized processing, an integer representation always
+5.1/4 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  An integer is represented in two parts: a prefix that fills the current
+5.1/5 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  The number of bits of the prefix (called N) is a parameter of the integer
+5.1/6 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  If the integer value is small enough, i.e., strictly less than 2^N-1, it
+5.1/7 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | ? | ? | ? | Value |
+5.1/8 reader
+  Figure 2: Integer Value Encoded within the Prefix (Shown for N = 5)
+5.1/9 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  Otherwise, all the bits of the prefix are set to 1, and the value,
+5.1/10 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  The most significant bit of each octet is used as a continuation flag:
+5.1/11 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  The remaining bits of the octets are used to encode the decreased value.
+5.1/12 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | ? | ? | ? | 1 1 1 1 1
+5.1/13 reader
+  Figure 3: Integer Value Encoded after the Prefix (Shown for N = 5)
+5.1/14 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  Decoding the integer value from the list of octets starts by reversing
+5.1/15 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  Then, for each octet, its most significant bit is removed.
+5.1/16 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  The remaining bits of the octets are concatenated, and the resulting
+5.1/17 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  The prefix size, N, is always between 1 and 8 bits.
+5.1/18 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  An integer starting at an octet boundary will have an 8-bit prefix.
+5.1/19 head
+  Pseudocode to represent an integer I is as follows:
+5.1/20 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  if I < 2^N - 1, encode I on N bits else encode (2^N - 1) on N bits I = I
+5.1/21 head
+  Pseudocode to decode an integer I is as follows:
+5.1/22 Net.Hpack.writeNumber, Net.Hpack.writeRest, Net.Hpack.readNumber, Net.Hpack.readRest
+  decode I from the next N bits if I < 2^N - 1, return I else M = 0 repeat
+5.1/23 reader
+  Examples illustrating the encoding of integers are available in Appendix
+5.1/24 reader
+  This integer representation allows for values of indefinite size.
+5.1/25 reader
+  It is also possible for an encoder to send a large number of zero values,
+5.1/26 Net.Hpack.Limits, Net.Hpack.readRest
+  Integer encodings that exceed implementation limits -- in value or octet
+5.1/27 Net.Hpack.Limits, Net.Hpack.readRest
+  Different limits can be set for each of the different uses of integers,
+5.2/1 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  Header field names and header field values can be represented as string
+5.2/2 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  A string literal is encoded as a sequence of octets, either by directly
+5.2/3 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | H | String Length
+5.2/4 reader
+  Figure 4: String Literal Representation
+5.2/5 head
+  A string literal representation contains the following fields:
+5.2/6 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  H: A one-bit flag, H, indicating whether or not the octets of the string
+5.2/7 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  String Length: The number of octets used to encode the string literal,
+5.2/8 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  String Data: The encoded data of the string literal.
+5.2/9 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  If H is '0', then the encoded data is the raw octets of the string
+5.2/10 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  If H is '1', then the encoded data is the Huffman encoding of the string
+5.2/11 Net.Hpack.Literal, Net.Hpack.Literal.write, Net.Hpack.Literal.read
+  String literals that use Huffman encoding are encoded with the Huffman
+5.2/12 Net.Hpack.huffman, Net.Hpack.packed
+  The encoded data is the bitwise concatenation of the codes corresponding
+5.2/13 Net.Hpack.huffman, Net.Hpack.packed
+  As the Huffman-encoded data doesn't always end at an octet boundary, some
+5.2/14 Net.Hpack.huffman, Net.Hpack.packed
+  To prevent this padding from being misinterpreted as part of the string
+5.2/15 Net.Hpack.readHuffman, Net.Hpack.Error
+  Upon decoding, an incomplete code at the end of the encoded data is to be
+5.2/16 Net.Hpack.readHuffman, Net.Hpack.Error
+  A padding strictly longer than 7 bits MUST be treated as a decoding
+5.2/17 Net.Hpack.readHuffman, Net.Hpack.Error
+  A padding not corresponding to the most significant bits of the code for
+5.2/18 Net.Hpack.readHuffman, Net.Hpack.Error
+  A Huffman-encoded string literal containing the EOS symbol MUST be
+6/1 reader
+  This section describes the detailed format of each of the different
+6.1/1 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  An indexed header field representation identifies an entry in either the
+6.1/2 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  An indexed header field representation causes a header field to be added
+6.1/3 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 1 | Index (7+) |
+6.1/4 reader
+  Figure 5: Indexed Header Field
+6.1/5 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  An indexed header field starts with the '1' 1-bit pattern, followed by
+6.1/6 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  The index value of 0 is not used.
+6.1/7 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.step
+  It MUST be treated as a decoding error if found in an indexed header
+6.2/1 reader
+  A literal header field representation contains a literal header field
+6.2/2 reader
+  Header field names are provided either as a literal or by reference to an
+6.2/3 Net.Hpack.Indexing
+  This specification defines three forms of literal header field
+6.2.1/1 Net.Hpack.step, Net.Hpack.Table.insert
+  A literal header field with incremental indexing representation results
+6.2.1/2 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 1 | Index (6+) |
+6.2.1/3 reader
+  Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name
+6.2.1/4 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 1 | 0 |
+6.2.1/5 reader
+  Figure 7: Literal Header Field with Incremental Indexing -- New Name
+6.2.1/6 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  A literal header field with incremental indexing representation starts
+6.2.1/7 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  If the header field name matches the header field name of an entry stored
+6.2.1/8 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  In this case, the index of the entry is represented as an integer with a
+6.2.1/9 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  This value is always non-zero.
+6.2.1/10 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  Otherwise, the header field name is represented as a string literal (see
+6.2.1/11 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  A value 0 is used in place of the 6-bit index, followed by the header
+6.2.1/12 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  Either form of header field name representation is followed by the header
+6.2.2/1 Net.Hpack.step
+  A literal header field without indexing representation results in
+6.2.2/2 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 0 | 0 | Index
+6.2.2/3 reader
+  Figure 8: Literal Header Field without Indexing -- Indexed Name
+6.2.2/4 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 0 | 0 | 0 |
+6.2.2/5 reader
+  Figure 9: Literal Header Field without Indexing -- New Name
+6.2.2/6 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  A literal header field without indexing representation starts with the
+6.2.2/7 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  If the header field name matches the header field name of an entry stored
+6.2.2/8 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  In this case, the index of the entry is represented as an integer with a
+6.2.2/9 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  This value is always non-zero.
+6.2.2/10 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  Otherwise, the header field name is represented as a string literal (see
+6.2.2/11 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  A value 0 is used in place of the 4-bit index, followed by the header
+6.2.2/12 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  Either form of header field name representation is followed by the header
+6.2.3/1 Net.Hpack.step
+  A literal header field never-indexed representation results in appending
+6.2.3/2 out what an intermediary does is outside of the browser
+  Intermediaries MUST use the same representation for encoding this header
+6.2.3/3 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 0 | 1 | Index
+6.2.3/4 reader
+  Figure 10: Literal Header Field Never Indexed -- Indexed Name
+6.2.3/5 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 0 | 1 | 0 |
+6.2.3/6 reader
+  Figure 11: Literal Header Field Never Indexed -- New Name
+6.2.3/7 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  A literal header field never-indexed representation starts with the
+6.2.3/8 Net.Hpack.Indexing
+  When a header field is represented as a literal header field never
+6.2.3/9 out what an intermediary does is outside of the browser
+  In particular, when a peer sends a header field that it received
+6.2.3/10 reader
+  This representation is intended for protecting header field values that
+6.2.3/11 Net.Hpack.Representation.write, Net.Hpack.Representation.read, Net.Hpack.Indexing.prefix'
+  The encoding of the representation is identical to the literal header
+6.3/1 Net.Hpack.step
+  A dynamic table size update signals a change to the size of the dynamic
+6.3/2 Net.Hpack.Representation.write, Net.Hpack.Representation.read
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 1 | Max size
+6.3/3 reader
+  Figure 12: Maximum Dynamic Table Size Change
+6.3/4 Net.Hpack.Representation.write, Net.Hpack.Representation.read
+  A dynamic table size update starts with the '001' 3-bit pattern, followed
+6.3/5 Net.Hpack.step
+  The new maximum size MUST be lower than or equal to the limit determined
+6.3/6 Net.Hpack.step
+  A value that exceeds this limit MUST be treated as a decoding error.
+6.3/7 Net.Hpack.step
+  In HTTP/2, this limit is the last value of the SETTINGS_HEADER_TABLE_SIZE
+6.3/8 reader
+  Reducing the maximum size of the dynamic table can cause entries to be
+7/1 reader
+  This section describes potential areas of security concern with HPACK:
+7/2 reader
+  o Use of compression as a length-based oracle for verifying guesses about
+7/3 reader
+  o Denial of service resulting from exhausting processing or memory
+7.1/1 reader
+  HPACK reduces the length of header field encodings by exploiting the
+7.1/2 reader
+  The ultimate goal of this is to reduce the amount of data that is
+7.1/3 reader
+  The compression context used to encode header fields can be probed by an
+7.1/4 reader
+  When an attacker can do both, they can adaptively modify requests in
+7.1/5 reader
+  If a guess is compressed into a shorter length, the attacker can observe
+7.1/6 reader
+  This is possible even over the Transport Layer Security (TLS) protocol
+7.1/7 reader
+  Note: Padding schemes only provide limited protection against an attacker
+7.1/8 reader
+  Padding schemes also work directly against compression by increasing the
+7.1/9 reader
+  Attacks like CRIME [CRIME] demonstrated the existence of these general
+7.1/10 reader
+  The specific attack exploited the fact that DEFLATE [DEFLATE] removes
+7.1/11 reader
+  This permitted the attacker to confirm guesses a character at a time,
+7.1.1/1 reader
+  HPACK mitigates but does not completely prevent attacks modeled on CRIME
+7.1.1/2 reader
+  Attackers can only learn whether a guess is correct or not, so they are
+7.1.1/3 reader
+  The viability of recovering specific header field values therefore
+7.1.1/4 reader
+  As a result, values with high entropy are unlikely to be recovered
+7.1.1/5 reader
+  However, values with low entropy remain vulnerable.
+7.1.1/6 reader
+  Attacks of this nature are possible any time that two mutually
+7.1.1/7 reader
+  If the shared HPACK compressor permits one entity to add entries to the
+7.1.1/8 reader
+  Having requests or responses from mutually distrustful entities occurs
+7.1.1/9 reader
+  o sends requests from multiple clients on a single connection toward an
+7.1.1/10 reader
+  o takes responses from multiple origin servers and places them on a
+7.1.1/11 reader
+  Web browsers also need to assume that requests made on the same
+7.1.2/1 reader
+  Users of HTTP that require confidentiality for header fields can use
+7.1.2/2 reader
+  However, this is impractical as a general solution because it forces all
+7.1.2/3 reader
+  It would impose new constraints on how HTTP is used.
+7.1.2/4 reader
+  Rather than impose constraints on users of HTTP, an implementation of
+7.1.2/5 reader
+  An ideal solution segregates access to the dynamic table based on the
+7.1.2/6 reader
+  Header field values that are added to the table are attributed to an
+7.1.2/7 reader
+  To improve compression performance of this option, certain entries might
+7.1.2/8 reader
+  For example, a web browser might make the values of the Accept-Encoding
+7.1.2/9 reader
+  An encoder without good knowledge of the provenance of header fields
+7.1.2/10 reader
+  Note: Simply removing entries corresponding to the header field from the
+7.1.2/11 reader
+  For example, a request to load an image in a web browser typically
+7.1.2/12 reader
+  This response might be made inversely proportional to the length of the
+7.1.2/13 reader
+  Marking a header field as not using the dynamic table anymore might occur
+7.1.3/1 reader
+  Implementations can also choose to protect sensitive header fields by not
+7.1.3/2 reader
+  Refusing to generate an indexed representation for a header field is only
+7.1.3/3 reader
+  The never- indexed literal (see Section 6.2.3) can be used to signal to
+7.1.3/4 out what an intermediary does is outside of the browser
+  An intermediary MUST NOT re-encode a value that uses the never- indexed
+7.1.3/5 out what an intermediary does is outside of the browser
+  If HPACK is used for re-encoding, the never-indexed literal
+7.1.3/6 reader
+  The choice to use a never-indexed literal representation for a header
+7.1.3/7 reader
+  Since HPACK doesn't protect against guessing an entire header field
+7.1.3/8 reader
+  Therefore, an encoder might choose not to index values with low entropy.
+7.1.3/9 reader
+  An encoder might also choose not to index values for header fields that
+7.1.3/10 reader
+  On the contrary, an encoder might prefer indexing values for header
+7.1.3/11 reader
+  For instance, a User-Agent header field does not commonly vary between
+7.1.3/12 reader
+  In that case, confirmation that a particular User-Agent value has been
+7.1.3/13 reader
+  Note that these criteria for deciding to use a never-indexed literal
+7.2/1 reader
+  There is no currently known attack against a static Huffman encoding.
+7.2/2 reader
+  A study has shown that using a static Huffman encoding table created an
+7.3/1 reader
+  An attacker can try to cause an endpoint to exhaust its memory.
+7.3/2 reader
+  HPACK is designed to limit both the peak and state amounts of memory
+7.3/3 reader
+  The amount of memory used by the compressor is limited by the protocol
+7.3/4 reader
+  In HTTP/2, this value is controlled by the decoder through the setting
+7.3/5 reader
+  This limit takes into account both the size of the data stored in the
+7.3/6 reader
+  A decoder can limit the amount of state memory used by setting an
+7.3/7 reader
+  In HTTP/2, this is realized by setting an appropriate value for the
+7.3/8 reader
+  An encoder can limit the amount of state memory it uses by signaling a
+7.3/9 reader
+  The amount of temporary memory consumed by an encoder or decoder can be
+7.3/10 reader
+  An implementation does not need to retain a complete list of header
+7.3/11 reader
+  Note, however, that it might be necessary for an application to retain a
+7.4/1 Net.Hpack.Limits, Net.Hpack.Literal.read, Net.Hpack.readRest
+  An implementation of HPACK needs to ensure that large values for
+7.4/2 Net.Hpack.Limits, Net.Hpack.Literal.read, Net.Hpack.readRest
+  An implementation has to set a limit for the values it accepts for
+7.4/3 Net.Hpack.Limits, Net.Hpack.Literal.read, Net.Hpack.readRest
+  In the same way, it has to set a limit to the length it accepts for
+A/1 reader
+  The static table (see Section 2.3.1) consists in a predefined and
+A/2 reader
+  The static table was created from the most frequent header fields used by
+A/3 reader
+  For header fields with a few frequent values, an entry was added for each
+A/4 reader
+  For other header fields, an entry was added with an empty value.
+A/5 reader
+  Table 1 lists the predefined header fields that make up the static table
+A/6 Net.Hpack.staticTable
+  +-------+-----------------------------+---------------+ | Index | Header
+A/7 reader
+  Table 1: Static Table Entries
+B/1 Net.Hpack.huffmanCode
+  The following Huffman code is used when encoding string literals with a
+B/2 reader
+  This Huffman code was generated from statistics obtained on a large
+B/3 reader
+  It is a canonical Huffman code (see [CANONICAL]) with some tweaking to
+B/4 reader
+  Each row in the table defines the code used to represent a symbol:
+B/5 reader
+  sym: The symbol to be represented.
+B/6 reader
+  It is the decimal value of an octet, possibly prepended with its ASCII
+B/7 reader
+  A specific symbol, "EOS", is used to indicate the end of a string
+B/8 reader
+  code as bits: The Huffman code for the symbol represented as a base-2
+B/9 reader
+  code as hex: The Huffman code for the symbol, represented as a
+B/10 reader
+  len: The number of bits for the code representing the symbol.
+B/11 reader
+  As an example, the code for the symbol 47 (corresponding to the ASCII
+B/12 reader
+  This corresponds to the value 0x18 (in hexadecimal) encoded in 6 bits.
+B/13 Net.Hpack.huffmanCode
+  code code as bits as hex len sym aligned to MSB aligned in to LSB bits (
+B/14 Net.Hpack.huffmanCode
+  (158) |11111111|11111111|1100111 7fffe7 [23]
+B/15 Net.Hpack.huffmanCode
+  (159) |11111111|11111111|11101111 ffffef [24]
+B/16 Net.Hpack.huffmanCode
+  (160) |11111111|11111111|011010 3fffda [22]
+B/17 Net.Hpack.huffmanCode
+  (161) |11111111|11111110|11101 1fffdd [21]
+B/18 Net.Hpack.huffmanCode
+  (162) |11111111|11111110|1001 fffe9 [20]
+B/19 Net.Hpack.huffmanCode
+  (163) |11111111|11111111|011011 3fffdb [22]
+B/20 Net.Hpack.huffmanCode
+  (164) |11111111|11111111|011100 3fffdc [22]
+B/21 Net.Hpack.huffmanCode
+  (165) |11111111|11111111|1101000 7fffe8 [23]
+B/22 Net.Hpack.huffmanCode
+  (166) |11111111|11111111|1101001 7fffe9 [23]
+B/23 Net.Hpack.huffmanCode
+  (167) |11111111|11111110|11110 1fffde [21]
+B/24 Net.Hpack.huffmanCode
+  (168) |11111111|11111111|1101010 7fffea [23]
+B/25 Net.Hpack.huffmanCode
+  (169) |11111111|11111111|011101 3fffdd [22]
+B/26 Net.Hpack.huffmanCode
+  (170) |11111111|11111111|011110 3fffde [22]
+B/27 Net.Hpack.huffmanCode
+  (171) |11111111|11111111|11110000 fffff0 [24]
+B/28 Net.Hpack.huffmanCode
+  (172) |11111111|11111110|11111 1fffdf [21]
+B/29 Net.Hpack.huffmanCode
+  (173) |11111111|11111111|011111 3fffdf [22]
+B/30 Net.Hpack.huffmanCode
+  (174) |11111111|11111111|1101011 7fffeb [23]
+B/31 Net.Hpack.huffmanCode
+  (175) |11111111|11111111|1101100 7fffec [23]
+B/32 Net.Hpack.huffmanCode
+  (176) |11111111|11111111|00000 1fffe0 [21]
+B/33 Net.Hpack.huffmanCode
+  (177) |11111111|11111111|00001 1fffe1 [21]
+B/34 Net.Hpack.huffmanCode
+  (178) |11111111|11111111|100000 3fffe0 [22]
+B/35 Net.Hpack.huffmanCode
+  (179) |11111111|11111111|00010 1fffe2 [21]
+B/36 Net.Hpack.huffmanCode
+  (180) |11111111|11111111|1101101 7fffed [23]
+B/37 Net.Hpack.huffmanCode
+  (181) |11111111|11111111|100001 3fffe1 [22]
+B/38 Net.Hpack.huffmanCode
+  (182) |11111111|11111111|1101110 7fffee [23]
+B/39 Net.Hpack.huffmanCode
+  (183) |11111111|11111111|1101111 7fffef [23]
+B/40 Net.Hpack.huffmanCode
+  (184) |11111111|11111110|1010 fffea [20]
+B/41 Net.Hpack.huffmanCode
+  (185) |11111111|11111111|100010 3fffe2 [22]
+B/42 Net.Hpack.huffmanCode
+  (186) |11111111|11111111|100011 3fffe3 [22]
+B/43 Net.Hpack.huffmanCode
+  (187) |11111111|11111111|100100 3fffe4 [22]
+B/44 Net.Hpack.huffmanCode
+  (188) |11111111|11111111|1110000 7ffff0 [23]
+B/45 Net.Hpack.huffmanCode
+  (189) |11111111|11111111|100101 3fffe5 [22]
+B/46 Net.Hpack.huffmanCode
+  (190) |11111111|11111111|100110 3fffe6 [22]
+B/47 Net.Hpack.huffmanCode
+  (191) |11111111|11111111|1110001 7ffff1 [23]
+B/48 Net.Hpack.huffmanCode
+  (192) |11111111|11111111|11111000|00 3ffffe0 [26]
+B/49 Net.Hpack.huffmanCode
+  (193) |11111111|11111111|11111000|01 3ffffe1 [26]
+B/50 Net.Hpack.huffmanCode
+  (194) |11111111|11111110|1011 fffeb [20]
+B/51 Net.Hpack.huffmanCode
+  (195) |11111111|11111110|001 7fff1 [19]
+B/52 Net.Hpack.huffmanCode
+  (196) |11111111|11111111|100111 3fffe7 [22]
+B/53 Net.Hpack.huffmanCode
+  (197) |11111111|11111111|1110010 7ffff2 [23]
+B/54 Net.Hpack.huffmanCode
+  (198) |11111111|11111111|101000 3fffe8 [22]
+B/55 Net.Hpack.huffmanCode
+  (199) |11111111|11111111|11110110|0 1ffffec [25]
+B/56 Net.Hpack.huffmanCode
+  (200) |11111111|11111111|11111000|10 3ffffe2 [26]
+B/57 Net.Hpack.huffmanCode
+  (201) |11111111|11111111|11111000|11 3ffffe3 [26]
+B/58 Net.Hpack.huffmanCode
+  (202) |11111111|11111111|11111001|00 3ffffe4 [26]
+B/59 Net.Hpack.huffmanCode
+  (203) |11111111|11111111|11111011|110 7ffffde [27]
+B/60 Net.Hpack.huffmanCode
+  (204) |11111111|11111111|11111011|111 7ffffdf [27]
+B/61 Net.Hpack.huffmanCode
+  (205) |11111111|11111111|11111001|01 3ffffe5 [26]
+B/62 Net.Hpack.huffmanCode
+  (206) |11111111|11111111|11110001 fffff1 [24]
+B/63 Net.Hpack.huffmanCode
+  (207) |11111111|11111111|11110110|1 1ffffed [25]
+B/64 Net.Hpack.huffmanCode
+  (208) |11111111|11111110|010 7fff2 [19]
+B/65 Net.Hpack.huffmanCode
+  (209) |11111111|11111111|00011 1fffe3 [21]
+B/66 Net.Hpack.huffmanCode
+  (210) |11111111|11111111|11111001|10 3ffffe6 [26]
+B/67 Net.Hpack.huffmanCode
+  (211) |11111111|11111111|11111100|000 7ffffe0 [27]
+B/68 Net.Hpack.huffmanCode
+  (212) |11111111|11111111|11111100|001 7ffffe1 [27]
+B/69 Net.Hpack.huffmanCode
+  (213) |11111111|11111111|11111001|11 3ffffe7 [26]
+B/70 Net.Hpack.huffmanCode
+  (214) |11111111|11111111|11111100|010 7ffffe2 [27]
+B/71 Net.Hpack.huffmanCode
+  (215) |11111111|11111111|11110010 fffff2 [24]
+B/72 Net.Hpack.huffmanCode
+  (216) |11111111|11111111|00100 1fffe4 [21]
+B/73 Net.Hpack.huffmanCode
+  (217) |11111111|11111111|00101 1fffe5 [21]
+B/74 Net.Hpack.huffmanCode
+  (218) |11111111|11111111|11111010|00 3ffffe8 [26]
+B/75 Net.Hpack.huffmanCode
+  (219) |11111111|11111111|11111010|01 3ffffe9 [26]
+B/76 Net.Hpack.huffmanCode
+  (220) |11111111|11111111|11111111|1101 ffffffd [28]
+B/77 Net.Hpack.huffmanCode
+  (221) |11111111|11111111|11111100|011 7ffffe3 [27]
+B/78 Net.Hpack.huffmanCode
+  (222) |11111111|11111111|11111100|100 7ffffe4 [27]
+B/79 Net.Hpack.huffmanCode
+  (223) |11111111|11111111|11111100|101 7ffffe5 [27]
+B/80 Net.Hpack.huffmanCode
+  (224) |11111111|11111110|1100 fffec [20]
+B/81 Net.Hpack.huffmanCode
+  (225) |11111111|11111111|11110011 fffff3 [24]
+B/82 Net.Hpack.huffmanCode
+  (226) |11111111|11111110|1101 fffed [20]
+B/83 Net.Hpack.huffmanCode
+  (227) |11111111|11111111|00110 1fffe6 [21]
+B/84 Net.Hpack.huffmanCode
+  (228) |11111111|11111111|101001 3fffe9 [22]
+B/85 Net.Hpack.huffmanCode
+  (229) |11111111|11111111|00111 1fffe7 [21]
+B/86 Net.Hpack.huffmanCode
+  (230) |11111111|11111111|01000 1fffe8 [21]
+B/87 Net.Hpack.huffmanCode
+  (231) |11111111|11111111|1110011 7ffff3 [23]
+B/88 Net.Hpack.huffmanCode
+  (232) |11111111|11111111|101010 3fffea [22]
+B/89 Net.Hpack.huffmanCode
+  (233) |11111111|11111111|101011 3fffeb [22]
+B/90 Net.Hpack.huffmanCode
+  (234) |11111111|11111111|11110111|0 1ffffee [25]
+B/91 Net.Hpack.huffmanCode
+  (235) |11111111|11111111|11110111|1 1ffffef [25]
+B/92 Net.Hpack.huffmanCode
+  (236) |11111111|11111111|11110100 fffff4 [24]
+B/93 Net.Hpack.huffmanCode
+  (237) |11111111|11111111|11110101 fffff5 [24]
+B/94 Net.Hpack.huffmanCode
+  (238) |11111111|11111111|11111010|10 3ffffea [26]
+B/95 Net.Hpack.huffmanCode
+  (239) |11111111|11111111|1110100 7ffff4 [23]
+B/96 Net.Hpack.huffmanCode
+  (240) |11111111|11111111|11111010|11 3ffffeb [26]
+B/97 Net.Hpack.huffmanCode
+  (241) |11111111|11111111|11111100|110 7ffffe6 [27]
+B/98 Net.Hpack.huffmanCode
+  (242) |11111111|11111111|11111011|00 3ffffec [26]
+B/99 Net.Hpack.huffmanCode
+  (243) |11111111|11111111|11111011|01 3ffffed [26]
+B/100 Net.Hpack.huffmanCode
+  (244) |11111111|11111111|11111100|111 7ffffe7 [27]
+B/101 Net.Hpack.huffmanCode
+  (245) |11111111|11111111|11111101|000 7ffffe8 [27]
+B/102 Net.Hpack.huffmanCode
+  (246) |11111111|11111111|11111101|001 7ffffe9 [27]
+B/103 Net.Hpack.huffmanCode
+  (247) |11111111|11111111|11111101|010 7ffffea [27]
+B/104 Net.Hpack.huffmanCode
+  (248) |11111111|11111111|11111101|011 7ffffeb [27]
+B/105 Net.Hpack.huffmanCode
+  (249) |11111111|11111111|11111111|1110 ffffffe [28]
+B/106 Net.Hpack.huffmanCode
+  (250) |11111111|11111111|11111101|100 7ffffec [27]
+B/107 Net.Hpack.huffmanCode
+  (251) |11111111|11111111|11111101|101 7ffffed [27]
+B/108 Net.Hpack.huffmanCode
+  (252) |11111111|11111111|11111101|110 7ffffee [27]
+B/109 Net.Hpack.huffmanCode
+  (253) |11111111|11111111|11111101|111 7ffffef [27]
+B/110 Net.Hpack.huffmanCode
+  (254) |11111111|11111111|11111110|000 7fffff0 [27]
+B/111 Net.Hpack.huffmanCode
+  (255) |11111111|11111111|11111011|10 3ffffee [26] EOS (256)
+C/1 reader
+  This appendix contains examples covering integer encoding, header field
+C.1/1 reader
+  This section shows the representation of integer values in detail (see
+C.1.1/1 reader
+  The value 10 is to be encoded with a 5-bit prefix.
+C.1.1/2 Net.Test.Hpack.numbers_of_rfc7541
+  o 10 is less than 31 (2^5 - 1) and is represented using the 5-bit prefix.
+C.1.1/3 Net.Test.Hpack.numbers_of_rfc7541
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | X | X | X | 0 | 1 | 0
+C.1.2/1 reader
+  The value I=1337 is to be encoded with a 5-bit prefix.
+C.1.2/2 Net.Test.Hpack.numbers_of_rfc7541
+  1337 is greater than 31 (2^5 - 1).
+C.1.2/3 Net.Test.Hpack.numbers_of_rfc7541
+  The 5-bit prefix is filled with its max value (31).
+C.1.2/4 Net.Test.Hpack.numbers_of_rfc7541
+  I = 1337 - (2^5 - 1) = 1306.
+C.1.2/5 Net.Test.Hpack.numbers_of_rfc7541
+  I (1306) is greater than or equal to 128, so the while loop body
+C.1.2/6 Net.Test.Hpack.numbers_of_rfc7541
+  I % 128 == 26
+C.1.2/7 Net.Test.Hpack.numbers_of_rfc7541
+  26 + 128 == 154
+C.1.2/8 Net.Test.Hpack.numbers_of_rfc7541
+  154 is encoded in 8 bits as: 10011010
+C.1.2/9 Net.Test.Hpack.numbers_of_rfc7541
+  I is set to 10 (1306 / 128 == 10) I is no longer greater than or equal to
+C.1.2/10 Net.Test.Hpack.numbers_of_rfc7541
+  I, now 10, is encoded in 8 bits as: 00001010.
+C.1.2/11 head
+  The process ends.
+C.1.2/12 Net.Test.Hpack.numbers_of_rfc7541
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | X | X | X | 1 | 1 | 1
+C.1.3/1 reader
+  The value 42 is to be encoded starting at an octet boundary.
+C.1.3/2 reader
+  This implies that a 8-bit prefix is used.
+C.1.3/3 Net.Test.Hpack.numbers_of_rfc7541
+  o 42 is less than 255 (2^8 - 1) and is represented using the 8-bit
+C.1.3/4 Net.Test.Hpack.numbers_of_rfc7541
+  0 1 2 3 4 5 6 7 +---+---+---+---+---+---+---+---+ | 0 | 0 | 1 | 0 | 1 | 0
+C.2/1 reader
+  This section shows several independent representation examples.
+C.2.1/1 reader
+  The header field representation uses a literal name and a literal value.
+C.2.1/2 reader
+  The header field is added to the dynamic table.
+C.2.1/3 head
+  Header list to encode:
+C.2.1/4 Net.Examples.Shown7541.c2_1
+  custom-key: custom-header
+C.2.1/5 head
+  Hex dump of encoded data:
+C.2.1/6 Net.Examples.Shown7541.c2_1
+  400a 6375 7374 6f6d 2d6b 6579 0d63 7573 | @.custom-key.cus 746f 6d2d 6865
+C.2.1/7 Net.Examples.Shown7541.c2_1
+  40 | == Literal indexed == 0a | Literal name (len = 10) 6375 7374 6f6d
+C.2.1/8 head
+  Dynamic Table (after decoding):
+C.2.1/9 Net.Examples.Shown7541.c2_1
+  [ 1] (s = 55) custom-key: custom-header Table size: 55
+C.2.1/10 head
+  Decoded header list:
+C.2.1/11 Net.Examples.Shown7541.c2_1
+  custom-key: custom-header
+C.2.2/1 reader
+  The header field representation uses an indexed name and a literal value.
+C.2.2/2 reader
+  The header field is not added to the dynamic table.
+C.2.2/3 head
+  Header list to encode:
+C.2.2/4 Net.Examples.Shown7541.c2_2
+  :path: /sample/path
+C.2.2/5 head
+  Hex dump of encoded data:
+C.2.2/6 Net.Examples.Shown7541.c2_2
+  040c 2f73 616d 706c 652f 7061 7468 | ../sample/path
+C.2.2/7 head
+  Decoding process:
+C.2.2/8 Net.Examples.Shown7541.c2_2
+  04 | == Literal not indexed == | Indexed name (idx = 4) | :path 0c |
+C.2.2/9 Net.Examples.Shown7541.c2_2
+  Dynamic table (after decoding): empty.
+C.2.2/10 head
+  Decoded header list:
+C.2.2/11 Net.Examples.Shown7541.c2_2
+  :path: /sample/path
+C.2.3/1 reader
+  The header field representation uses a literal name and a literal value.
+C.2.3/2 reader
+  The header field is not added to the dynamic table and must use the same
+C.2.3/3 head
+  Header list to encode:
+C.2.3/4 Net.Examples.Shown7541.c2_3
+  password: secret
+C.2.3/5 head
+  Hex dump of encoded data:
+C.2.3/6 Net.Examples.Shown7541.c2_3
+  1008 7061 7373 776f 7264 0673 6563 7265 | ..password.secre 74 | t
+C.2.3/7 head
+  Decoding process:
+C.2.3/8 Net.Examples.Shown7541.c2_3
+  10 | == Literal never indexed == 08 | Literal name (len = 8) 7061 7373
+C.2.3/9 Net.Examples.Shown7541.c2_3
+  Dynamic table (after decoding): empty.
+C.2.3/10 head
+  Decoded header list:
+C.2.3/11 Net.Examples.Shown7541.c2_3
+  password: secret
+C.2.4/1 reader
+  The header field representation uses an indexed header field from the
+C.2.4/2 head
+  Header list to encode:
+C.2.4/3 Net.Examples.Shown7541.c2_4
+  :method: GET
+C.2.4/4 head
+  Hex dump of encoded data:
+C.2.4/5 Net.Examples.Shown7541.c2_4
+  82 | .
+C.2.4/6 head
+  Decoding process:
+C.2.4/7 Net.Examples.Shown7541.c2_4
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET
+C.2.4/8 Net.Examples.Shown7541.c2_4
+  Dynamic table (after decoding): empty.
+C.2.4/9 head
+  Decoded header list:
+C.2.4/10 Net.Examples.Shown7541.c2_4
+  :method: GET
+C.3/1 reader
+  This section shows several consecutive header lists, corresponding to
+C.3.1/1 head
+  Header list to encode:
+C.3.1/2 Net.Examples.Shown7541.c3_1
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.3.1/3 head
+  Hex dump of encoded data:
+C.3.1/4 Net.Examples.Shown7541.c3_1
+  8286 8441 0f77 7777 2e65 7861 6d70 6c65 | ...A.www.example 2e63 6f6d |
+C.3.1/5 Net.Examples.Shown7541.c3_1
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 86 | == Indexed -
+C.3.1/6 head
+  Dynamic Table (after decoding):
+C.3.1/7 Net.Examples.Shown7541.c3_1
+  [ 1] (s = 57) :authority: www.example.com Table size: 57
+C.3.1/8 head
+  Decoded header list:
+C.3.1/9 Net.Examples.Shown7541.c3_1
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.3.2/1 head
+  Header list to encode:
+C.3.2/2 Net.Examples.Shown7541.c3_2
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.3.2/3 head
+  Hex dump of encoded data:
+C.3.2/4 Net.Examples.Shown7541.c3_2
+  8286 84be 5808 6e6f 2d63 6163 6865 | ....X.no-cache Decoding process:
+C.3.2/5 Net.Examples.Shown7541.c3_2
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 86 | == Indexed -
+C.3.2/6 head
+  Dynamic Table (after decoding):
+C.3.2/7 Net.Examples.Shown7541.c3_2
+  [ 1] (s = 53) cache-control: no-cache [ 2] (s = 57) :authority:
+C.3.2/8 head
+  Decoded header list:
+C.3.2/9 Net.Examples.Shown7541.c3_2
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.3.3/1 head
+  Header list to encode:
+C.3.3/2 Net.Examples.Shown7541.c3_3
+  :method: GET :scheme: https :path: /index.html :authority:
+C.3.3/3 Net.Examples.Shown7541.c3_3
+  8287 85bf 400a 6375 7374 6f6d 2d6b 6579 | ....@.custom-key 0c63 7573 746f
+C.3.3/4 head
+  Decoding process:
+C.3.3/5 Net.Examples.Shown7541.c3_3
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 87 | == Indexed -
+C.3.3/6 head
+  Dynamic Table (after decoding):
+C.3.3/7 Net.Examples.Shown7541.c3_3
+  [ 1] (s = 54) custom-key: custom-value [ 2] (s = 53) cache-control:
+C.3.3/8 head
+  Decoded header list:
+C.3.3/9 Net.Examples.Shown7541.c3_3
+  :method: GET :scheme: https :path: /index.html :authority:
+C.4/1 reader
+  This section shows the same examples as the previous section but uses
+C.4.1/1 head
+  Header list to encode:
+C.4.1/2 Net.Examples.Shown7541.c4_1
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.4.1/3 head
+  Hex dump of encoded data:
+C.4.1/4 Net.Examples.Shown7541.c4_1
+  8286 8441 8cf1 e3c2 e5f2 3a6b a0ab 90f4 | ...A......:k.... ff | .
+C.4.1/5 head
+  Decoding process:
+C.4.1/6 Net.Examples.Shown7541.c4_1
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 86 | == Indexed -
+C.4.1/7 head
+  Dynamic Table (after decoding):
+C.4.1/8 Net.Examples.Shown7541.c4_1
+  [ 1] (s = 57) :authority: www.example.com Table size: 57
+C.4.1/9 head
+  Decoded header list:
+C.4.1/10 Net.Examples.Shown7541.c4_1
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.4.2/1 head
+  Header list to encode:
+C.4.2/2 Net.Examples.Shown7541.c4_2
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.4.2/3 head
+  Hex dump of encoded data:
+C.4.2/4 Net.Examples.Shown7541.c4_2
+  8286 84be 5886 a8eb 1064 9cbf | ....X....d..
+C.4.2/5 head
+  Decoding process:
+C.4.2/6 Net.Examples.Shown7541.c4_2
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 86 | == Indexed -
+C.4.2/7 head
+  Dynamic Table (after decoding):
+C.4.2/8 Net.Examples.Shown7541.c4_2
+  [ 1] (s = 53) cache-control: no-cache [ 2] (s = 57) :authority:
+C.4.2/9 head
+  Decoded header list:
+C.4.2/10 Net.Examples.Shown7541.c4_2
+  :method: GET :scheme: http :path: / :authority: www.example.com
+C.4.3/1 head
+  Header list to encode:
+C.4.3/2 Net.Examples.Shown7541.c4_3
+  :method: GET :scheme: https :path: /index.html :authority:
+C.4.3/3 head
+  Hex dump of encoded data:
+C.4.3/4 Net.Examples.Shown7541.c4_3
+  8287 85bf 4088 25a8 49e9 5ba9 7d7f 8925 | ....@.%.I.[.}..% a849 e95b b8e8
+C.4.3/5 head
+  Decoding process:
+C.4.3/6 Net.Examples.Shown7541.c4_3
+  82 | == Indexed - Add == | idx = 2 | -> :method: GET 87 | == Indexed -
+C.4.3/7 head
+  Dynamic Table (after decoding):
+C.4.3/8 Net.Examples.Shown7541.c4_3
+  [ 1] (s = 54) custom-key: custom-value [ 2] (s = 53) cache-control:
+C.4.3/9 head
+  Decoded header list:
+C.4.3/10 Net.Examples.Shown7541.c4_3
+  :method: GET :scheme: https :path: /index.html :authority:
+C.5/1 reader
+  This section shows several consecutive header lists, corresponding to
+C.5/2 reader
+  The HTTP/2 setting parameter SETTINGS_HEADER_TABLE_SIZE is set to the
+C.5.1/1 head
+  Header list to encode:
+C.5.1/2 Net.Examples.Shown7541.c5_1
+  :status: 302 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.5.1/3 head
+  Hex dump of encoded data:
+C.5.1/4 Net.Examples.Shown7541.c5_1
+  4803 3330 3258 0770 7269 7661 7465 611d | H.302X.privatea. 4d6f 6e2c 2032
+C.5.1/5 head
+  Decoding process:
+C.5.1/6 Net.Examples.Shown7541.c5_1
+  48 | == Literal indexed == | Indexed name (idx = 8) | :status 03 |
+C.5.1/7 head
+  Dynamic Table (after decoding):
+C.5.1/8 Net.Examples.Shown7541.c5_1
+  [ 1] (s = 63) location: https://www.example.com [ 2] (s = 65) date: Mon,
+C.5.1/9 head
+  Decoded header list:
+C.5.1/10 Net.Examples.Shown7541.c5_1
+  :status: 302 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.5.2/1 reader
+  The (":status", "302") header field is evicted from the dynamic table to
+C.5.2/2 head
+  Header list to encode:
+C.5.2/3 Net.Examples.Shown7541.c5_2
+  :status: 307 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.5.2/4 head
+  Hex dump of encoded data:
+C.5.2/5 Net.Examples.Shown7541.c5_2
+  4803 3330 37c1 c0bf | H.307...
+C.5.2/6 head
+  Decoding process:
+C.5.2/7 Net.Examples.Shown7541.c5_2
+  48 | == Literal indexed == | Indexed name (idx = 8) | :status 03 |
+C.5.2/8 Net.Examples.Shown7541.c5_2
+  | idx = 65 | -> cache-control: private c0 | == Indexed - Add == | idx =
+C.5.2/9 head
+  Dynamic Table (after decoding):
+C.5.2/10 Net.Examples.Shown7541.c5_2
+  [ 1] (s = 42) :status: 307 [ 2] (s = 63) location:
+C.5.2/11 head
+  Decoded header list:
+C.5.2/12 Net.Examples.Shown7541.c5_2
+  :status: 307 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.5.3/1 reader
+  Several header fields are evicted from the dynamic table during the
+C.5.3/2 head
+  Header list to encode:
+C.5.3/3 Net.Examples.Shown7541.c5_3
+  :status: 200 cache-control: private date: Mon, 21 Oct 2013 20:13:22 GMT
+C.5.3/4 Net.Examples.Shown7541.c5_3
+  88c1 611d 4d6f 6e2c 2032 3120 4f63 7420 | ..a.Mon, 21 Oct 3230 3133 2032
+C.5.3/5 head
+  Decoding process:
+C.5.3/6 Net.Examples.Shown7541.c5_3
+  88 | == Indexed - Add == | idx = 8 | -> :status: 200 c1 | == Indexed -
+C.5.3/7 Net.Examples.Shown7541.c5_3
+  | - evict: location: | https://www.example.com | - evict: :status: 307 |
+C.5.3/8 head
+  Dynamic Table (after decoding):
+C.5.3/9 Net.Examples.Shown7541.c5_3
+  [ 1] (s = 98) set-cookie: foo=ASDJKHQKBZXOQWEOPIUAXQWEOIU; max-age=3600;
+C.5.3/10 head
+  Decoded header list:
+C.5.3/11 Net.Examples.Shown7541.c5_3
+  :status: 200 cache-control: private date: Mon, 21 Oct 2013 20:13:22 GMT
+C.6/1 reader
+  This section shows the same examples as the previous section but uses
+C.6/2 reader
+  The HTTP/2 setting parameter SETTINGS_HEADER_TABLE_SIZE is set to the
+C.6/3 reader
+  The eviction mechanism uses the length of the decoded literal values, so
+C.6.1/1 head
+  Header list to encode:
+C.6.1/2 Net.Examples.Shown7541.c6_1
+  :status: 302 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.6.1/3 head
+  Hex dump of encoded data:
+C.6.1/4 Net.Examples.Shown7541.c6_1
+  4882 6402 5885 aec3 771a 4b61 96d0 7abe | H.d.X...w.Ka..z. 9410 54d4 44a8
+C.6.1/5 head
+  Decoding process:
+C.6.1/6 Net.Examples.Shown7541.c6_1
+  48 | == Literal indexed == | Indexed name (idx = 8) | :status 82 |
+C.6.1/7 head
+  Dynamic Table (after decoding):
+C.6.1/8 Net.Examples.Shown7541.c6_1
+  [ 1] (s = 63) location: https://www.example.com [ 2] (s = 65) date: Mon,
+C.6.1/9 head
+  Decoded header list:
+C.6.1/10 Net.Examples.Shown7541.c6_1
+  :status: 302 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.6.2/1 reader
+  The (":status", "302") header field is evicted from the dynamic table to
+C.6.2/2 head
+  Header list to encode:
+C.6.2/3 Net.Examples.Shown7541.c6_2
+  :status: 307 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.6.2/4 head
+  Hex dump of encoded data:
+C.6.2/5 Net.Examples.Shown7541.c6_2
+  4883 640e ffc1 c0bf | H.d.....
+C.6.2/6 head
+  Decoding process:
+C.6.2/7 Net.Examples.Shown7541.c6_2
+  48 | == Literal indexed == | Indexed name (idx = 8) | :status 83 |
+C.6.2/8 head
+  Dynamic Table (after decoding):
+C.6.2/9 Net.Examples.Shown7541.c6_2
+  [ 1] (s = 42) :status: 307 [ 2] (s = 63) location:
+C.6.2/10 head
+  Decoded header list:
+C.6.2/11 Net.Examples.Shown7541.c6_2
+  :status: 307 cache-control: private date: Mon, 21 Oct 2013 20:13:21 GMT
+C.6.3/1 reader
+  Several header fields are evicted from the dynamic table during the
+C.6.3/2 head
+  Header list to encode:
+C.6.3/3 Net.Examples.Shown7541.c6_3
+  :status: 200 cache-control: private date: Mon, 21 Oct 2013 20:13:22 GMT
+C.6.3/4 head
+  Hex dump of encoded data:
+C.6.3/5 Net.Examples.Shown7541.c6_3
+  88c1 6196 d07a be94 1054 d444 a820 0595 | ..a..z...T.D. .. 040b 8166 e084
+C.6.3/6 head
+  Decoding process:
+C.6.3/7 Net.Examples.Shown7541.c6_3
+  88 | == Indexed - Add == | idx = 8 | -> :status: 200 c1 | == Indexed -
+C.6.3/8 head
+  Dynamic Table (after decoding):
+C.6.3/9 Net.Examples.Shown7541.c6_3
+  [ 1] (s = 98) set-cookie: foo=ASDJKHQKBZXOQWEOPIUAXQWEOIU; max-age=3600;
+C.6.3/10 head
+  Decoded header list:
+C.6.3/11 Net.Examples.Shown7541.c6_3
+  :status: 200 cache-control: private date: Mon, 21 Oct 2013 20:13:22 GMT
