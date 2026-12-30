@@ -19,7 +19,7 @@
 
 use super::names::{Helper, Names, leaves_out};
 use super::*;
-use crate::coverage::{PROSE, READING, SECOND, SENTENCE};
+use crate::coverage::{PROSE, READING, SECOND, SENTENCE, UNWRITTEN};
 use crate::known::{self, Known};
 use units::marks::{self, Readings, marks};
 
@@ -243,6 +243,10 @@ impl<'a> Outside<'a> {
         // Who has read which.
         let readings = Readings::at(&web.data)?;
         for read in &mut out {
+            // The reader knows a definition or a block of IDL before anything of its text is Lean. Nobody has written it for that.
+            if entries.is_empty() && read.unit.mark.is_none() && read.unit.waits.contains(SECOND) {
+                read.unit.waits = BTreeSet::from([UNWRITTEN.to_string()]);
+            }
             if read.unit.waits.len() == 1
                 && read.unit.waits.contains(SECOND)
                 && readings.has(&read.name, read.number)
@@ -846,6 +850,26 @@ mod tests {
             ("nodes/prose-2", PROSE),
         ];
         assert_eq!(project.units(), expected.map(|(unit, waits)| (unit.to_string(), waits.to_string())));
+    }
+
+    /// spec 004 FR25, spec 006 FR14: a block of IDL that the reader takes is written when its text has a transcription, and waits for that before; what has a
+    /// mark waits for its second reader only.
+    #[test]
+    fn a_text_without_a_transcription_has_nothing_written() {
+        let project = Project::new("unwritten");
+        let page = format!("{PAGE}<pre class=idl>interface Tree {{ }};</pre>");
+        let states = || -> Vec<String> {
+            let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
+            let is_asked = |read: &&Read| ["nodes/structure-1", "nodes/prose-1"].contains(&&*read.unit.unit);
+            units
+                .iter()
+                .filter(is_asked)
+                .map(|read| Vec::from_iter(read.unit.waits.clone()).join("; "))
+                .collect()
+        };
+        assert_eq!(states(), [SECOND, SECOND]);
+        std::fs::remove_file(project.0.join("a/entries.notation")).expect("it was there");
+        assert_eq!(states(), [SECOND, UNWRITTEN]);
     }
 
     /// spec 004 FR25: the units of a page are its lists of steps, definitions, requirements, tables, blocks of IDL and of grammars, and every

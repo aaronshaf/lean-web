@@ -30,6 +30,9 @@ use crate::layers;
 /// What a unit waits for that somebody has read once.
 pub const SECOND: &str = "a second reader";
 
+/// What a unit waits for whose words the reader can take, in a text of which nothing is transcribed: there is no Lean that a second reader could read.
+pub const UNWRITTEN: &str = "the transcription of its text";
+
 /// What a paragraph outside a list waits for.
 pub const SENTENCE: &str = "a sentence outside a list";
 
