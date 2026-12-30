@@ -5,6 +5,9 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
 
+use crate::spec;
+use crate::text::{self, Text};
+
 /// The files of the text in its order. The rest of the directory is what the page is made with.
 const FILES: &[&str] = &[
     "01.scope.md",
@@ -104,6 +107,13 @@ pub fn sections(directory: &Path) -> Result<Vec<Section>> {
         }
     }
     Ok(all)
+}
+
+/// AV1's specification, from its directory.
+pub fn read(directory: &Path) -> Result<Text> {
+    let sections = sections(directory)?;
+    check(&sections, directory)?;
+    text::read(&spec::AV1, sections)
 }
 
 /// The numbers of the sections, which the page counts.

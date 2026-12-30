@@ -282,6 +282,16 @@ What the two decoders of AV1 that browsers have, dav1d and libaom, do otherwise 
 |---|---|---|---|
 | `av1-spec/narrow-superresolution` | the width that a frame with superresolution is coded with has no lower limit (§5.9.8), though no level allows one below 16 (§A.3; [the page](spec-issues/av1-narrow-frames.md)) | both leave at least 16 samples, or all of a frame that is narrower, and scale nothing where the width stays the same | |
 
+## VP9
+
+What libvpx does otherwise than VP9's specification, version 0.7 of 22 February 2017. Chromium has libvpx in it, and Firefox gave the same in all three. Seen on Dec 30 2026 by running libvpx 1.17.0, FFmpeg 7.1.5 with its own decoder, Chromium 159.0.8154.112 and Firefox 162.0.2, the browsers through WebCodecs. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#vp9)). FFmpeg does as the text in all three.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `vp9-bitstream/two-shown-frames` | each frame of a chunk is decoded in turn, and one that is to be shown is given out (§B.4, §8.9) | libvpx gives only the last frame of a chunk, and so do both browsers | `libvpx` |
+| `vp9-bitstream/last-byte-of-an-index` | a chunk whose last byte is that of an index of frames, and whose index would not begin with the same byte, is one frame (§B.4) | libvpx refuses the chunk, and so do both browsers | `libvpx` |
+| `vp9-bitstream/frame-that-is-cut` | behind the end of a frame its decoder reads zeros, and streams never need them (§9.2.2) | libvpx refuses the frame, and so do both browsers | `libvpx` |
+
 ## RFC 6386, VP8
 
 What the two decoders of VP8 that browsers have, libvpx and FFmpeg's own, do otherwise than the program of the RFC, which defines the format (§1). Seen on Dec 30 2026 by running libvpx 1.14.1 and FFmpeg 7.1.5, both without instructions for vectors, on streams of random bools and on such that were cut. In a case, `standard` is the program with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#vp8)); where both libraries agree against the program, it is one of these. The cases have the MD5 of every frame.

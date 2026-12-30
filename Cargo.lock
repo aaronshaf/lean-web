@@ -70,6 +70,7 @@ dependencies = [
  "anyhow",
  "codecs-notation",
  "conformance",
+ "pdf-text",
  "serde_json",
 ]
 

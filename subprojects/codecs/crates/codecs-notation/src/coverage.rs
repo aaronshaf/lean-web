@@ -11,22 +11,27 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context as _, Result, ensure};
+use pdf_text::Names;
+use pdf_text::names::{ENCODINGS, GLYPHS, METRICS};
 use units::marks::{Declarations, SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Binding, Form, Passage};
 use units::{Kind as Of, Unit};
 
-use crate::av1;
 use crate::constants;
-use crate::markdown::{Kind, Section};
+use crate::markdown::{self, Kind, Section};
 use crate::marks::{Known, Mark};
+use crate::placed;
 use crate::processes::State;
 use crate::scopes;
 use crate::signed;
+use crate::spec::{self, Spec};
+use crate::text;
 use crate::texts;
 use crate::tree::{Expr, Function, Item, Stmt};
 
-const AV1: &str = "av1-spec";
+/// The texts that are read here, and not by their sentences alone (`texts`).
+const READ: [&Spec; 2] = [&spec::AV1, &spec::VP9];
 
 /// The Lean by hand that marks name, from the root of the repository.
 pub const LEAN: &str = "subprojects/codecs/lean/Codecs";
@@ -43,24 +48,36 @@ const READER: &str = "it explains something to the person who reads (`marks.txt`
 const HEAD: &str = "it introduces what stands under it, which has its own unit (`marks.txt`)";
 const REMARK: &str = "it says nothing that is done (`readings.txt` names it)";
 
-/// The chapters that say in words what a decoder does. The others say what the words mean, and where the text comes from.
-const PROCESSES: &[&str] = &["5", "6", "7", "8", "A", "B", "E"];
-
 /// Print the units of these texts.
 pub fn print(arguments: &[String]) -> Result<()> {
     use std::io::Write as _;
     let (inputs, others) = units::inputs(arguments)?;
     ensure!(others.is_empty(), "no option {}", others.join(" "));
-    if inputs.iter().any(|(name, _)| name != AV1) {
-        let others = inputs.iter().filter(|(name, _)| name != AV1);
+    let of = |name: &str| READ.iter().find(|own| own.input == name);
+    let of_names = [GLYPHS, METRICS, ENCODINGS];
+    let is_here = |name: &String| of(name).is_some();
+    if inputs.iter().any(|(name, _)| !is_here(name) && !of_names.contains(&&**name)) {
+        let others = inputs.iter().filter(|(name, _)| !is_here(name));
         let others = others
             .flat_map(|(name, directory)| ["--input".to_string(), format!("{name}={}", directory.display())]);
         texts::run(&std::iter::once("coverage".to_string()).chain(others).collect::<Vec<_>>())?;
     }
     let mut out = std::io::stdout().lock();
-    for (_, directory) in inputs.into_iter().filter(|(name, _)| name == AV1) {
-        let (units, read) = of_av1(&directory)?;
-        writeln!(out, "{}", units::read_line(AV1, &read))?;
+    let directory = |name: &str| {
+        let own = inputs.iter().find(|(own, _)| own == name).map(|(_, directory)| directory.as_path());
+        own.with_context(|| format!("no `--input {name}=…`, which it needs besides the texts"))
+    };
+    for (name, own) in &inputs {
+        let text = match of(name) {
+            None => continue,
+            Some(spec) if spec.input == spec::AV1.input => markdown::read(own)?,
+            Some(_) => placed::read(
+                own,
+                &Names::read(directory(GLYPHS)?, directory(METRICS)?, directory(ENCODINGS)?)?,
+            )?,
+        };
+        let (units, read) = units_of(&text)?;
+        writeln!(out, "{}", units::read_line(name, &read))?;
         for unit in units {
             writeln!(out, "{}", unit.line()?)?;
         }
@@ -69,20 +86,27 @@ pub fn print(arguments: &[String]) -> Result<()> {
 }
 
 /// The units, and how many are from each file.
-fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
-    let text = av1::read(directory)?;
-    let homes = homes(&text);
-    let written = written(&text)?;
+fn units_of(text: &text::Text) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
+    let homes = homes(text);
+    let written = written(text)?;
     let checks = text.checks.places();
-    let known = Known::of(&text)?;
+    let known = Known::of(text)?;
     let lean = Declarations::of(Path::new(LEAN))?;
-    let tied = signed::tied(&text)?;
-    let readings = signed::readings(Path::new("."))?;
+    let tied = signed::tied(text)?;
+    let readings = signed::readings(Path::new("."), text.spec)?;
     let mut all: Vec<Unit> = Vec::new();
     let mut read: BTreeMap<String, usize> = BTreeMap::new();
     for section in &text.sections {
         let before = all.len();
-        of_section(section, &text, &homes, &written, &mut all)?;
+        of_section(section, text, &homes, &written, &mut all)?;
+        // A paragraph that the reader has read, and beside that a check for what it asks: that is by hand, and waits like the others.
+        let has_check =
+            |unit: &Unit| unit.waits.is_empty() && unit.excluded.is_none() && checks.contains(&unit.unit);
+        for unit in all[before..].iter_mut().filter(|unit| has_check(unit)) {
+            if !signed::is_read(&readings, &tied, &unit.unit) {
+                unit.waits.push(SECOND.into());
+            }
+        }
         // What a check asks, what a form holds, and what a mark says of the others: each waits until somebody has read it.
         for unit in all[before..].iter_mut().filter(|unit| !unit.waits.is_empty() && unit.excluded.is_none())
         {
@@ -111,7 +135,7 @@ fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
                     let blocks =
                         section.blocks.iter().enumerate().filter(|(_, block)| block.kind == Kind::Prose);
                     let block = paragraph.and_then(|own| blocks.map(|(at, _)| at).nth(own - 1));
-                    match block.map_or(Ok(None), |at| signed::form(&known, section, at, &text, &lean))? {
+                    match block.map_or(Ok(None), |at| signed::form(&known, section, at, text, &lean))? {
                         Some(form) => {
                             is_read = signed::is_read(&readings, &tied, &format!("form/{form}"));
                             vec![]
@@ -135,7 +159,7 @@ fn of_av1(directory: &Path) -> Result<(Vec<Unit>, BTreeMap<String, usize>)> {
 }
 
 /// The unit in which each name is defined.
-fn homes(text: &av1::Text) -> BTreeMap<String, String> {
+fn homes(text: &text::Text) -> BTreeMap<String, String> {
     let items = text.pieces.iter().flat_map(|piece| piece.items.iter().map(|item| (&piece.section, item)));
     let mut homes: BTreeMap<String, String> = items
         .filter_map(|(section, item)| {
@@ -151,7 +175,7 @@ fn homes(text: &av1::Text) -> BTreeMap<String, String> {
 
 fn of_section(
     section: &Section,
-    text: &av1::Text,
+    text: &text::Text,
     homes: &BTreeMap<String, String>,
     written: &BTreeSet<String>,
     all: &mut Vec<Unit>,
@@ -163,7 +187,7 @@ fn of_section(
     let mut put = |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>, excluded: Option<&str>| {
         let excluded = is_informative.then_some(INFORMATIVE).or(excluded);
         all.push(Unit {
-            text: AV1.into(),
+            text: text.spec.input.into(),
             unit: format!("{number}/{name}"),
             kind,
             waits: waits.filter(|_| excluded.is_none()).map(str::to_string).into_iter().collect(),
@@ -178,7 +202,7 @@ fn of_section(
     let is_in = |own: &BTreeSet<(String, usize)>, at: usize| own.contains(&(number.clone(), at));
     for (at, block) in section.blocks.iter().filter(|block| block.kind == Kind::Prose).enumerate() {
         let binding = binding(&block.source);
-        let is_of_a_decoder = binding.is_some() || PROCESSES.contains(&chapter);
+        let is_of_a_decoder = binding.is_some() || text.spec.said.contains(&chapter);
         let kind = match binding {
             Some(_) => Of::Requirement,
             None if is_of_a_decoder => Of::Definition,
@@ -190,7 +214,7 @@ fn of_section(
             }
             Some(State::Remark) => (kind, None, Some(REMARK)),
             Some(State::Requires) => (kind, Some(STREAMS), None),
-            Some(State::Open(_)) => (kind, Some(SENTENCE), None),
+            Some(State::Open(_) | State::Elsewhere) => (kind, Some(SENTENCE), None),
             None => (
                 kind,
                 Some(binding.map_or(if is_of_a_decoder { SENTENCE } else { UNSEEN }, Binding::waits)),
@@ -257,7 +281,7 @@ fn named(own: &Expr, names: &mut BTreeSet<String>) {
 }
 
 /// The variables that some function or process gives a value, or that a decoder has from the start, and the functions that words define.
-fn written(text: &av1::Text) -> Result<BTreeSet<String>> {
+fn written(text: &text::Text) -> Result<BTreeSet<String>> {
     let mut all: BTreeSet<String> = text.readings.given().iter().map(|(name, _)| name.clone()).collect();
     for own in text.routines()? {
         all.extend(own.function.parameters.iter().cloned());

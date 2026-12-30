@@ -67,17 +67,18 @@ impl Reader<'_> {
                     match item {
                         Item::Step(step) => steps.all.push(step.clone()),
                         // An array whose values are those of variables is one itself.
-                        Item::Table(name, _, values)
-                            if name.starts_with(|c: char| c.is_ascii_lowercase()) =>
-                        {
+                        Item::Table(name, _, values) if !self.spec.is_table(name) => {
                             steps.all.push(Stmt::Set(Expr::Name(name.clone()), "=".into(), values.clone()));
                         }
                         Item::Table(..) | Item::Function(_) => {}
+                        Item::Value(_) if self.spec.arrays == Some((&*read.section, read.piece)) => {}
                         Item::Value(_) => bail!("{}: a value that its words do not use", read.place),
                     }
                 }
                 Ok(())
             }
+            // One that nothing is made of: its words say what it does.
+            What::Piece(None) if self.spec.leaves_out(&self.section, node.number) => Ok(()),
             What::Piece(None) => {
                 steps.all.push(open(&self.section, &format!("piece {}", node.number)));
                 Ok(())
@@ -97,6 +98,7 @@ impl Reader<'_> {
                 Reading::Remark => State::Remark,
                 Reading::Requires => State::Requires,
                 Reading::Defines(..) => State::ByHand,
+                Reading::Elsewhere => State::Elsewhere,
                 Reading::Head => {
                     self.list(&node.children, steps)?;
                     State::ByHand
@@ -192,6 +194,12 @@ impl Reader<'_> {
                 case(&mut self.back, *is_other, condition.clone(), own, true)?;
                 case(&mut steps.all, *is_other, condition, Stmt::Block(inside.all), false)?;
             }
+            Clause::While { condition, .. } => {
+                let condition = meaning(condition)?;
+                let mut inside = Steps::default();
+                self.list(children, &mut inside)?;
+                steps.all.push(Stmt::While(condition, Box::new(Stmt::Block(inside.all))));
+            }
             Clause::For { ranges, body, .. } => {
                 let mut inside = Steps::default();
                 self.clause(body, children, &mut inside)?;
@@ -210,7 +218,8 @@ impl Reader<'_> {
                 }
                 steps.all.extend(over(ranges, inside.all));
             }
-            Clause::Set { to, value, ranges, .. } => {
+            Clause::Set { to, how, value, ranges, .. } => {
+                let mark = how.first().filter(|own| own.ends_with('=')).map_or("=", |own| own);
                 self.claims(to);
                 let mut all = Vec::new();
                 for (_, place) in &to.names {
@@ -227,7 +236,7 @@ impl Reader<'_> {
                             own.clone()
                         }
                     };
-                    all.push(Stmt::Set(place.clone(), "=".into(), value));
+                    all.push(Stmt::Set(place.clone(), mark.into(), value));
                 }
                 steps.all.extend(over(&to.ranges, over(ranges, all)));
             }

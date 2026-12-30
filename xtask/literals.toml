@@ -148,7 +148,6 @@
 "0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409" = "P-521: the order of its group, as SP 800-186 gives it; compared with OpenSSL's parameters of the curve"
 
 [bytes]
-"0101000001010101" = "Adobe's Technical Note #5116, table 2: which samples stand for each place where a component has fewer than the largest one"
 "0102040810204080" = "FIPS 204, algorithm 42: how far apart the numbers are that each layer of NTT⁻¹ joins, twice as far as in the one before it"
 "0202020101020101" = "T.81, figure A.3: the sampling factors of its four components"
 "0a030103020303030403050306030703" = "the numbers of the sections of RFC 9260 from §3.3.10.1 on, in the list of the names of its drawings"

@@ -48,8 +48,12 @@ const PART_OF_A_STRING: usize = 32;
 /// What the inputs have that are not all of one kind: the tests, and the texts that say what is right or what a host has to
 /// do, by the beginnings of their paths. The rest of these inputs is neither.
 const PARTS: &[(&str, &[&str], &[&str])] = &[
-    // A suite holds the library to the text that it is made from.
+    // A suite holds the library to the texts that it is made from, and reads the letters of a PDF by the three lists.
+    ("adobe-core14-metrics", &[], &[""]),
+    ("adobe-glyph-list", &[], &[""]),
     ("av1-spec", &[], &["0", "10.", "annex."]),
+    ("encoding", &[], &[""]),
+    ("vp9-bitstream", &[], &[""]),
     // A suite reads the file that the text is in.
     ("iso32000-2", &[], &[""]),
     // A suite reads its test fonts; its sources are nobody's test.
@@ -773,7 +777,8 @@ impl Corpus {
             if tests.is_empty() && texts.is_empty() {
                 continue;
             }
-            if is_suite && !is_engine {
+            // A text that a suite reads, and that has no test, is no suite: the web's `encoding` is a word like others.
+            if is_suite && !is_engine && !tests.is_empty() {
                 corpus.suites.insert(name.to_string());
             }
             // A text that nobody can fetch, and nobody has got here. What is made from it is not here either.
@@ -1307,6 +1312,29 @@ mod tests {
         let corpus = load("opentype").unwrap();
         assert!(corpus.tests.is_empty() && corpus.texts.is_empty() && corpus.suites.is_empty());
         assert!(load("demo").is_err());
+        std::fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 002 FR17: a library knows no suite by its name, but it may say the name of a text that has no test and that a suite reads.
+    #[test]
+    fn a_text_that_a_suite_reads_is_no_suite() {
+        let repo =
+            Repo { root: std::env::temp_dir().join(format!("lean-web-known-text-{}", std::process::id())) };
+        let hash = format!("sha256:{}", "0".repeat(64));
+        let of = |name: &str| {
+            let external = format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"gen\", \"conformance fonts/structures\"]\nlatest = {{ fixed = \"it is one\" }}\n\
+                 [{name}.versions.1]\nfiles = {{ \"a.txt\" = \"https://example.com/a\" }}\nhash = \"{hash}\"\nlicense = \"MIT\"\n"
+            );
+            let input = repo.path(format!("external/{name}/1"));
+            std::fs::create_dir_all(&input).unwrap();
+            std::fs::write(input.join("a.txt"), "a line").unwrap();
+            std::fs::write(versions::stamp_path(&input), &hash).unwrap();
+            std::fs::write(repo.path("external.toml"), external).unwrap();
+            std::fs::write(repo.path("versions.toml"), format!("[latest]\n{name} = \"1\"\n")).unwrap();
+            Corpus::load(&repo, "latest").unwrap().suites.contains(name)
+        };
+        assert_eq!((of("encoding"), of("unicode")), (false, true));
         std::fs::remove_dir_all(&repo.root).unwrap();
     }
 

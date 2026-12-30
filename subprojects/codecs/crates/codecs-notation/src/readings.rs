@@ -13,11 +13,11 @@ use crate::tree::{Expr, Function, Item, Stmt};
 use crate::words::Paragraph;
 use crate::words::phrases::{self, Phrases, Place};
 
-const READINGS: &str = include_str!("readings.txt");
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reading {
     Remark,
+    /// `marks.txt` or `checks.txt` says what makes it true.
+    Elsewhere,
     /// What stands under it is done, and it says nothing itself.
     Head,
     /// What streams have to keep to.
@@ -121,6 +121,12 @@ pub struct Readings {
     all: BTreeMap<(String, usize), Reading>,
     /// Sections with the title of a process that describe none, or none that is read.
     others: BTreeSet<String>,
+    /// Sections that describe one although their titles do not say so.
+    processes: BTreeSet<String>,
+    /// Constants that the text calls by another name where it uses them.
+    names: Vec<(String, String)>,
+    /// Tables whose rows end behind the last value that they need.
+    short: BTreeSet<String>,
     /// Variables of a process that begin with a capital letter and are its own.
     own: BTreeSet<(String, String)>,
     /// The variables that a decoder has from the start, with their values.
@@ -159,10 +165,6 @@ pub fn numbers(own: &str) -> Result<Vec<usize>> {
 }
 
 impl Readings {
-    pub fn load() -> Result<Readings> {
-        Readings::parse(READINGS)
-    }
-
     /// The lines that `readings.txt` says at its beginning.
     pub fn parse(source: &str) -> Result<Readings> {
         let mut own = Readings::default();
@@ -180,10 +182,11 @@ impl Readings {
                     let key = (section.to_string(), paragraph.parse().with_context(what)?);
                     own.remarks.entry(key).or_default().extend(numbers(signs).with_context(what)?);
                 }
-                [kind @ ("remarks" | "requires" | "head"), section, all] => {
+                [kind @ ("remarks" | "requires" | "head" | "elsewhere"), section, all] => {
                     let reading = match kind {
                         "remarks" => Reading::Remark,
                         "requires" => Reading::Requires,
+                        "elsewhere" => Reading::Elsewhere,
                         _ => Reading::Head,
                     };
                     for number in numbers(all).with_context(what)? {
@@ -212,6 +215,13 @@ impl Readings {
                     };
                     own.phrases.push((name.into(), place));
                 }
+                ["short", name] => {
+                    own.short.insert(name.into());
+                }
+                ["process", section] => {
+                    own.processes.insert(section.into());
+                }
+                ["name", is, other, _] => own.names.push((is.into(), other.into())),
                 ["other", section] => {
                     own.others.insert(section.into());
                 }
@@ -296,6 +306,14 @@ impl Readings {
             .collect())
     }
 
+    /// The signs of a paragraph that are called remarks: some of them, or all.
+    pub fn called_remarks<'a>(&self, section: &str, number: usize, signs: &'a [Sign]) -> Vec<&'a str> {
+        let is_all = matches!(self.of(section, number), Some(Reading::Remark));
+        let some = self.remarks.get(&(section.to_string(), number));
+        let is_one = |at: usize| is_all || some.is_some_and(|own| own.contains(&at));
+        signs.iter().enumerate().filter(|(at, _)| is_one(at + 1)).map(|(_, own)| &*own.text).collect()
+    }
+
     /// The phrases with their words, which are those of the text.
     pub fn phrases(&self, sections: &[Section]) -> Result<Phrases> {
         Phrases::read(&self.phrases, sections)
@@ -312,6 +330,18 @@ impl Readings {
             all.extend(steps(code, *line)?);
         }
         Ok(all)
+    }
+
+    pub fn is_process(&self, section: &str) -> bool {
+        self.processes.contains(section)
+    }
+
+    pub fn is_short(&self, table: &str) -> bool {
+        self.short.contains(table)
+    }
+
+    pub fn names(&self) -> &[(String, String)] {
+        &self.names
     }
 
     pub fn is_no_process(&self, section: &str) -> bool {

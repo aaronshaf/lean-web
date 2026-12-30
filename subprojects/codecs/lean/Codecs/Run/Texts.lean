@@ -1,4 +1,5 @@
 import Codecs.Gen.Av1.Index
+import Codecs.Gen.Vp9.Index
 import Codecs.Notation.Signs
 import Protocol.Batch
 
@@ -19,7 +20,8 @@ structure Text where
   constants : List Constant
 
 def texts : List (String × Text) :=
-  [("av1", { functions := Av1.functions, tables := Av1.tables, constants := Av1.constants })]
+  [("av1", { functions := Av1.functions, tables := Av1.tables, constants := Av1.constants }),
+    ("vp9", { functions := Vp9.functions, tables := Vp9.tables, constants := Vp9.constants })]
 
 /-- What a text writes, with its section. -/
 def written (own : Option (String × List String)) : Json := match own with

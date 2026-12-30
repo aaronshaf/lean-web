@@ -9,7 +9,7 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Codecs/Gen/"
-reads = ["av1-spec"]
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "av1-spec", "encoding", "vp9-bitstream"]
 
 [package.metadata.coverage]
 inputs = [

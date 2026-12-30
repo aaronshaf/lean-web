@@ -14,8 +14,6 @@ use crate::scopes::Routine;
 use crate::signs::{Form, Piece};
 use crate::tree::{Function, Item, Stmt};
 
-const CHECKS: &str = include_str!("checks.txt");
-
 /// Where in a function.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Where {
@@ -39,6 +37,8 @@ struct Check {
 
 #[derive(Debug, Default)]
 pub struct Checks {
+    /// As they are written.
+    lines: Vec<String>,
     all: Vec<Check>,
     /// The variables that only the checks have, with their first values.
     given: Vec<(String, i64)>,
@@ -49,12 +49,8 @@ pub struct Checks {
 }
 
 impl Checks {
-    pub fn load() -> Result<Checks> {
-        Checks::parse(CHECKS)
-    }
-
     pub fn parse(source: &str) -> Result<Checks> {
-        let mut own = Checks::default();
+        let mut own = Checks { lines: source.lines().map(str::to_string).collect(), ..Checks::default() };
         let mut lines = source.lines().enumerate().peekable();
         while let Some((at, line)) = lines.next() {
             let words: Vec<&str> = line.split_whitespace().collect();
@@ -133,10 +129,12 @@ impl Checks {
 
     /// The places of each check with its lines, as they are written, and for steps that the text has itself what they are with its slips corrected.
     pub fn said(&self) -> Vec<(Vec<String>, String)> {
-        let lines: Vec<&str> = CHECKS.lines().collect();
         let below = |line: usize| {
-            let own = lines[line..].iter().take_while(|own| own.starts_with(' ')).copied();
-            std::iter::once(lines[line - 1]).chain(own).collect::<Vec<_>>().join("\n") + "\n"
+            let own = self.lines[line..].iter().take_while(|own| own.starts_with(' '));
+            std::iter::once(&self.lines[line - 1])
+                .chain(own)
+                .map(|own| format!("{own}\n"))
+                .collect::<String>()
         };
         let of =
             |section: &str, places: &[String]| places.iter().map(|own| format!("{section}/{own}")).collect();
@@ -301,7 +299,7 @@ mod tests {
     /// spec 068 FR21, spec 004 FR25: a check has the paragraphs that it is for, with its lines as somebody reads them.
     #[test]
     fn checks_are_tied_to_their_paragraphs() {
-        let own = Checks::load().unwrap();
+        let own = Checks::parse(crate::spec::AV1.checks).unwrap();
         let all = own.said();
         let of = |unit: &str| all.iter().filter(|(places, _)| places.iter().any(|own| own == unit)).count();
         assert!(of("6.2.2/2") == 1 && of("6.2.2/3") == 0);

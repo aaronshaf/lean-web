@@ -1,0 +1,10 @@
+# not yet: libvpx
+# A frame of 16 by 16 samples whose last byte, a zero of padding, was changed into one that an index of frames ends with. There is no index, for its first byte
+# would have to be the same (§B.4 of VP9's specification), so the text decodes the frame. libvpx refuses it. What is given is the MD5 of its samples.
+
+vp9 824983420000f000f60038241c18f00000307000004aa5a8467fc120ffacdcc5
+
+standard, ffmpeg:
+done 4891d8fb4066f110db3a844f65a452a4
+libvpx:
+nothing

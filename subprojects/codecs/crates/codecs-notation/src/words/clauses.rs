@@ -12,7 +12,7 @@ use crate::words::{
 };
 
 /// The verbs of a sentence that gives a variable a value.
-const SETS: &[&str] = &["is|are both|also? set equal? to", "is defined|given as|by"];
+const SETS: &[&str] = &["is|are|should be? both|also? set equal? to", "is defined|given as|by"];
 
 const ADDS: &str = "is incremented|increased by";
 
@@ -33,6 +33,8 @@ const BEFORE_NAMES: &[&str] = &[
     "arrays",
     "output",
     "motion",
+    "clamped",
+    "return",
     "vector",
     "candidate",
     "named",
@@ -46,6 +48,11 @@ const BEFORE_NAMES: &[&str] = &[
     "sizes",
     "initial",
     "location",
+    "locations",
+    "values",
+    "at",
+    "even",
+    "odd",
     "both",
     "inputs",
     "parameters",
@@ -60,6 +67,7 @@ const REMARKS: &[&str] = &[
     "(",
     "specifying",
     "representing",
+    "estimating",
     "containing",
     "describing",
     "indicating",
@@ -86,8 +94,21 @@ const ENDS: &str =
     "this|the|This|The process immediately|now? terminates|exits|returns immediately? at? this? point?";
 
 /// Words that a head may not have: they would say when something is done, or how often.
-const CONDITIONS: &[&str] =
-    &["if", "If", "unless", "except", "when", "When", "until", "while", "only", "Otherwise", "For", "every"];
+const CONDITIONS: &[&str] = &[
+    "if",
+    "If",
+    "unless",
+    "except",
+    "when",
+    "When",
+    "until",
+    "while",
+    "While",
+    "only",
+    "Otherwise",
+    "For",
+    "every",
+];
 
 /// The words before a range behind a clause.
 const RANGES: &[&str] = &[",? for|with"];
@@ -96,6 +117,7 @@ const RANGES: &[&str] = &[",? for|with"];
 pub fn condition(signs: &[Sign], phrases: &Phrases) -> Result<Condition> {
     let mut reader = Reader { signs, at: 0, phrases };
     let own = reader.condition();
+    reader.aside();
     reader.takes(".|,");
     match own {
         Some(own) if reader.at == signs.len() => Ok(own),
@@ -141,12 +163,23 @@ impl Reader<'_> {
                 None => vec![],
                 Some(_) => own.takes(".|:|,|;")?,
             };
-            (clause.is_head() || end != [":"]).then_some(Sentence { clause, end })
+            // The tree that is named stands below.
+            let names_tree =
+                matches!(&clause, Clause::Set { to, .. } if to.names[0].1 == Expr::Name("tree".into()));
+            (clause.is_head() || names_tree || end != [":"]).then_some(Sentence { clause, end })
         })
     }
 
     fn clause(&mut self) -> Option<Clause> {
         if let Some(own) = self.attempt(Self::branch) {
+            return Some(own);
+        }
+        if let Some(own) = self.attempt(|own| {
+            let words = own.takes("While")?;
+            let condition = own.condition()?;
+            let then = own.takes(",? the following? applies")?;
+            Some(Clause::While { words, condition, then })
+        }) {
             return Some(own);
         }
         if let Some(own) = self.attempt(|own| {
@@ -214,7 +247,7 @@ impl Reader<'_> {
     }
 
     fn test(&mut self) -> Option<Condition> {
-        if let Some(words) = self.takes("all of the following are true") {
+        if let Some(words) = self.takes("all of the following conditions? are true") {
             return Some(Condition::All(words));
         }
         if let Some(both) = self.attempt(|own| {
@@ -336,6 +369,7 @@ impl Reader<'_> {
         .or_else(|| self.attempt(Self::ends))
         .or_else(|| self.takes_named(NOTHING).map(Clause::Nothing))
         .or_else(|| self.attempt(Self::repeats))
+        .or_else(|| self.attempt(Self::chosen))
         .or_else(|| self.attempt(Self::sets))
         .or_else(|| self.attempt(Self::is_set))
         .or_else(|| self.attempt(Self::formula))
@@ -376,9 +410,13 @@ impl Reader<'_> {
         };
         let words = self.takes("steps")?;
         let from = number(self)?;
-        let between = self.takes("to")?;
+        // `steps 2 to 5`, or each of them: `steps 2, 3, 4 and 5`.
+        let end = (self.at..self.signs.len()).find(|&at| self.is_at(at, "are repeated"))?;
+        let is_each = |own: &Sign| matches!(&*own.text, "," | "and") || parse::value(&own.text).is_some();
+        let is_known = self.is("to") && end == self.at + 2 || self.signs[self.at..end].iter().all(is_each);
+        is_known.then_some(())?;
+        let between = self.up_to(end.checked_sub(1)?);
         let to = number(self)?;
-        self.is_at(self.at, "are repeated").then_some(())?;
         let end = self.end(self.at);
         Some(Clause::Repeat { words, from, between, to, after: self.up_to(end) })
     }
@@ -520,6 +558,42 @@ impl Reader<'_> {
         is_remark.then(|| Subject { names, ranges, aside: self.up_to(end) })
     }
 
+    /// What a symbol is read with: `the tree is t`, `the probability is given by p[ c ] where c is computed by:`, or `the return value is v` where nothing is read.
+    fn chosen(&mut self) -> Option<Clause> {
+        let word = |own: &mut Self| {
+            let word = own.next()?.to_string();
+            own.at += 1;
+            Some(word)
+        };
+        // Who puts the parts of a symbol together looks for the other element (`trees`).
+        if let Some(words) = self.attempt(|own| {
+            let mut words = vec![word(own)?];
+            for phrase in ["uses the same derivation for the variable", "as for the syntax element"] {
+                words.extend(own.takes(phrase)?);
+                words.push(word(own)?);
+            }
+            Some(words)
+        }) {
+            return Some(Clause::Remark(words));
+        }
+        let words = self.takes("The|the return?")?;
+        let kind = if words.len() > 1 { "value" } else { "tree|probability" };
+        self.is_at(self.at, kind).then_some(())?;
+        let name = word(self)?;
+        let mut aside = self.takes("for").unwrap_or_default();
+        if !aside.is_empty() {
+            aside.push(word(self)?);
+        }
+        let how = self.takes("is given? by?")?;
+        let value = Value::Is(self.expression()?);
+        let to = Subject { names: vec![(words, Expr::Name(name))], ranges: vec![], aside };
+        let own = Clause::Set { words: vec![], to, how, value, ranges: vec![], aside: vec![] };
+        Some(match self.takes(",? where") {
+            Some(words) => Clause::Several(vec![(vec![], own), (words, self.simple()?)]),
+            None => own,
+        })
+    }
+
     /// `Set x equal to v`
     fn sets(&mut self) -> Option<Clause> {
         let words = self.takes("Set|set")?;
@@ -562,7 +636,7 @@ impl Reader<'_> {
     /// `x[ i ] = v with i = 0..n`: a formula in a sentence says what it says.
     fn formula(&mut self) -> Option<Clause> {
         let names = vec![(vec![], self.place()?)];
-        let how = self.takes("=")?;
+        let how = self.takes("=|+=|-=")?;
         let value = Value::Is(self.expression()?);
         let to = Subject { names, ranges: vec![], aside: vec![] };
         Some(Clause::Set { words: vec![], to, how, value, ranges: self.over(), aside: self.aside() })

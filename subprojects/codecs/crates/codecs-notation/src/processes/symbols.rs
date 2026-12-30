@@ -13,9 +13,6 @@ use crate::scopes::{self, Routine};
 use crate::tree::{Expr, Function, Stmt};
 use crate::words;
 
-/// Where a text says which probabilities a symbol has.
-pub const SECTION: &str = "8.3.2";
-
 /// How the words call the array of probabilities that they choose.
 const CDF: &str = "cdf";
 

@@ -1,0 +1,253 @@
+# What is said by hand about VP9's words (spec 068 FR7, FR21), by section and paragraph, as `../readings.txt` says it about AV1's. Besides:
+#   elsewhere <section> <paragraphs>                              `marks.txt` or `checks.txt` says what makes them true
+#   process <section>                                             it describes a process, although its title does not say so
+#   short <table>                                                 its rows end behind the last value that they need
+#   name <name> <other> <page>                                    what a constant of a table is called elsewhere: docs/spec-issues/
+# A line with `$probs` stands for one for each table of probabilities that §10.5 has first values for, and one with `$counts` for one for each array of §8.3.
+
+short cat_probs
+name DCT_VAL_CAT1 DCT_VAL_CATEGORY1 vp9-slips
+name DCT_VAL_CAT2 DCT_VAL_CATEGORY2 vp9-slips
+name DCT_VAL_CAT3 DCT_VAL_CATEGORY3 vp9-slips
+name DCT_VAL_CAT4 DCT_VAL_CATEGORY4 vp9-slips
+name DCT_VAL_CAT5 DCT_VAL_CATEGORY5 vp9-slips
+name DCT_VAL_CAT6 DCT_VAL_CATEGORY6 vp9-slips
+
+# Conventions
+defines 4.6 1
+  Clip3( x, y, z ) {
+    return z < x ? x : z > y ? y : z
+  }
+  Clip1( x ) {
+    return Clip3( 0, ( 1 << BitDepth ) - 1, x )
+  }
+  Round2( x, n ) {
+    return ( x + ( 1 << ( n - 1 ) ) ) >> n
+  }
+
+# Semantics
+# Which frames there were before is asked of a stream that begins, too.
+given LastFrameType 0
+given frame_type 0
+given Is_First_Size 1
+given LastWidth 0
+given LastHeight 0
+given LastShowFrame 0
+first 7.4.13 1 frame
+  ZeroMv[ 0 ] = 0
+  ZeroMv[ 1 ] = 0
+defines 7.1.2 1-2
+  load_probs( ctx ) {
+    keptTx = tx_probs
+    keptSkip = skip_prob
+    $probs = Area_$probs[ ctx ]
+    tx_probs = keptTx
+    skip_prob = keptSkip
+  }
+defines 7.1.2 3-4
+  load_probs2( ctx ) {
+    tx_probs = Area_tx_probs[ ctx ]
+    skip_prob = Area_skip_prob[ ctx ]
+  }
+defines 7.2 25-36
+  setup_past_independence( ) {
+    for ( i = 0; i <= 7; i++ ) {
+      for ( j = 0; j <= 3; j++ ) {
+        FeatureData[ i ][ j ] = 0
+        FeatureEnabled[ i ][ j ] = 0
+      }
+    }
+    segmentation_abs_or_delta_update = 0
+    for ( row = 0; row <= MiRows - 1; row++ )
+      for ( col = 0; col <= MiCols - 1; col++ )
+        PrevSegmentIds[ row ][ col ] = 0
+    loop_filter_delta_enabled = 1
+    loop_filter_ref_deltas[ INTRA_FRAME ] = 1
+    loop_filter_ref_deltas[ LAST_FRAME ] = 0
+    loop_filter_ref_deltas[ GOLDEN_FRAME ] = -1
+    loop_filter_ref_deltas[ ALTREF_FRAME ] = -1
+    for ( i = 0; i <= 1; i++ )
+      loop_filter_mode_deltas[ i ] = 0
+    for ( i = 0; i <= 3; i++ )
+      ref_frame_sign_bias[ i ] = 0
+    $probs = default_$probs
+  }
+defines 7.2 37-38
+  save_probs( ctx ) {
+    Area_$probs[ ctx ] = $probs
+  }
+# What was asked last of a size is kept for the next time.
+first 7.2.6 1-9 compute_image_size
+  isSame = !Is_First_Size && FrameWidth == LastWidth && FrameHeight == LastHeight
+  if ( !isSame ) {
+    for ( row = 0; row <= ( ( FrameHeight + 7 ) >> 3 ) - 1; row++ )
+      for ( col = 0; col <= ( ( FrameWidth + 7 ) >> 3 ) - 1; col++ )
+        PrevSegmentIds[ row ][ col ] = 0
+  }
+  UsePrevFrameMvs = isSame && LastShowFrame && error_resilient_mode == 0 && FrameIsIntra == 0
+  Is_First_Size = 0
+  LastWidth = FrameWidth
+  LastHeight = FrameHeight
+  LastShowFrame = show_frame
+
+# Decoding
+process 8.7.2
+# How long a frame is stands beside it (7.1, 2).
+given Frame_Size 0
+head 8.1 4
+remark 8.1 6 19-25
+means 8.1 5
+  frame( Frame_Size )
+elsewhere 8.1 1
+remarks 8.3 2-3
+means 8.3 4
+  $counts = every( 0 )
+remarks 8.4 1-2
+# The function has the name of its process, and no sentence says that it is that.
+defines 8.4 3
+  merge_prob( preProb, ct0, ct1, countSat, maxUpdateFactor ) {
+    return merge_prob_process( preProb, ct0, ct1, countSat, maxUpdateFactor )
+  }
+remarks 8.5 1-2
+remarks 8.5.1 1
+remarks 8.5.2 1
+remarks 8.5.2.1 6
+remarks 8.5.2.2 5
+remarks 8.5.2.3 7
+slip 8.5.2.3 6 30 xStep stepX vp9-slips
+slip 8.5.2.3 6 32 yStep stepY vp9-slips
+head 8.5.2.4 17
+remarks 8.6.2 1
+means 8.6.2 8
+  dqDenom = txSz == TX_32X32 ? 2 : 1
+remark 8.6.2 14 18-29
+elsewhere 8.6.2 16
+remarks 8.7 1
+remarks 8.7.1.2 1
+remarks 8.7.1.3 1
+means 8.7.1.3 8
+  if ( n == 2 )
+    B( 0, 1, 16, 1 )
+  else
+    inverse_dct_process( n - 1 )
+means 8.7.1.3 17
+  for ( i = 0; i <= 2 * n - 7; i++ )
+    for ( j = 0; j <= 1; j++ )
+      H( n1 + n2 * j + i, n1 + n2 - 1 + n2 * j - i, j & 1 )
+remarks 8.7.1.4 1
+remarks 8.7.1.5 1
+remarks 8.7.1.6 1
+elsewhere 8.7.1.6 3
+remarks 8.7.1.9 1
+remarks 8.8 3
+means 8.8 5
+  for ( top = 0; top <= MiRows - 1; top += 8 )
+    for ( side = 0; side <= MiCols - 1; side += 8 )
+      for ( k = 0; k <= 2; k++ )
+        for ( way = 0; way <= 1; way++ )
+          superblock_loop_filter_process( k, way, top, side )
+remarks 8.8.1 2
+remarks 8.8.2 12-14
+# Nothing is done where a sample is not on the screen (13 and 14), and what the steps before that ask of its block has no value there.
+means 8.8.2 15
+  for ( edge = 0; edge <= ( 16 >> sub ) - 1; edge++ )
+    for ( i = 0; i <= edgeLen - 1; i++ ) {
+      if ( ( pass == 0 ? col * 8 + edge * ( 4 << subX ) : col * 8 + ( i << subX ) ) < 8 * MiCols && ( pass == 0 ? row * 8 + ( i << subY ) : row * 8 + edge * ( 4 << subY ) ) < 8 * MiRows )
+        items( )
+    }
+# `get_uv_tx_size( )` reads it, so it is the one that everybody sees.
+means 8.8.2 22
+  tx_size = TxSizes[ loopRow ][ loopCol ]
+remarks 8.8.3 8
+head 8.8.5.1 12-16
+remarks 8.8.5.2 8-9
+head 8.8.5.2 10
+own 8.8.5.3 F
+remarks 8.8.5.3 6,9
+remarks 8.9 1
+means 8.10 5
+  for ( i = 0; i <= NUM_REF_FRAMES - 1; i++ )
+    if ( ( refresh_frame_flags >> i ) & 1 )
+      items( )
+remarks 8.10 1
+means 8.7.1.5 5-6
+  if ( n == 4 ) {
+    for ( a = 0; a <= 1; a++ )
+      for ( b = 0; b <= 1; b++ )
+        for ( c = 0; c <= 1; c++ )
+          for ( d = 0; d <= 1; d++ )
+            T[ 8 * a + 4 * b + 2 * c + d ] = copyT[ 8 * ( d ^ c ) + 4 * ( c ^ b ) + 2 * ( b ^ a ) + a ]
+  } else {
+    for ( a = 0; a <= 1; a++ )
+      for ( b = 0; b <= 1; b++ )
+        for ( c = 0; c <= 1; c++ )
+          T[ 4 * a + 2 * b + c ] = copyT[ 4 * ( c ^ b ) + 2 * ( b ^ a ) + a ]
+  }
+head 8.7.1.7 1
+head 8.7.1.8 1
+remarks 8.7.2 1
+means 8.8.2 34-36
+  if ( pass == 1 && subX == 1 && ( MiCols & 1 ) && ( edge & 1 ) && ( x + 8 ) >= MiCols * 8 )
+    isTxEdge = 0
+  else
+    isTxEdge = edge % ( 1 << txSz ) == 0
+phrase nothing 8.8.5 10 8-11 12
+# What is given to who shows frames: the size, the subsampling, the depth and the planes.
+means 8.9 7-10
+  show( w, h, subX, subY, RefBitDepth[ frame_to_show_map_idx ], color_space, color_range, FrameStore[ frame_to_show_map_idx ] )
+means 8.9 16-19
+  show( w, h, subX, subY, BitDepth, color_space, color_range, CurrFrame )
+
+# Parsing
+other 9.3
+head 9.1 2
+means 9.1 5
+  return x
+elsewhere 9.1 4
+remarks 9.2 1
+elsewhere 9.2.1 3
+# With which probability is not said: docs/spec-issues/vp9-slips.md.
+means 9.2.1 7
+  Marker = boolean_decoding_process( 128 )
+remark 9.2.2 18 10-21
+means 9.2.2 19
+  BoolRange = BoolRange * 2
+means 9.2.3 2
+  Padding_Start = get_position( )
+  advance( BoolMaxBits )
+elsewhere 9.2.3 3
+means 9.2.4 3
+  return x
+remarks 9.3.2 42
+slip 9.3.2 34 11 ] ] [ node ] vp9-slips
+elsewhere 8.5.2.3 9-13
+
+# Superframes. Whether a chunk is one is found by its last byte (B.4): `Codecs.Vp9.decode` looks there.
+given NumFrames 0
+given SzBytes 0
+given Is_Superframe 0
+defines B.4 2-7
+  is_superframe( sz ) {
+    Is_Superframe = 0
+    last = 0
+    for ( i = 0; i < 8; i++ )
+      last = 2 * last + bit_at( get_position( ) + 8 * ( sz - 1 ) + i )
+    if ( ( last >> 5 ) != 6 )
+      return 0
+    NumFrames = ( last & 7 ) + 1
+    SzBytes = ( ( last >> 3 ) & 3 ) + 1
+    size = 2 + NumFrames * SzBytes
+    if ( size > sz )
+      return 0
+    first = 0
+    for ( i = 0; i < 8; i++ )
+      first = 2 * first + bit_at( get_position( ) + 8 * ( sz - size ) + i )
+    Is_Superframe = first == last
+    return Is_Superframe
+  }
+elsewhere 9.2.3 4
+
+# More slips: docs/spec-issues/vp9-slips.md
+slip 9.3.2 11 6 0 1 vp9-slips
+slip 8.8.4 10 10 segment_id segment vp9-slips
+slip 8.8.1 10 2 loop_filter_delta_update loop_filter_delta_enabled vp9-levels-without-deltas

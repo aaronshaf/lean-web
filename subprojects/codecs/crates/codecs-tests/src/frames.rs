@@ -1,4 +1,5 @@
-//! `codecs/vp8`: the test vectors of the WebM project, by the MD5 of each frame, and the cases of `tests/profiles/rfc6386/` (spec 068 FR8, FR19).
+//! `codecs/vp8` and `codecs/vp9`: streams by the MD5 of each of their frames (spec 068 FR7, FR8, FR19). They are the test vectors of the WebM project, for VP8 so far, and
+//! the cases of `tests/profiles/`, streams on which an implementation and a text could be of two minds.
 //!
 //! A test vector is an IVF file and a list beside it, with a line for each frame that is shown: the sum of its samples, plane after plane.
 
@@ -11,35 +12,51 @@ use serde_json::{Value as Json, json};
 
 use crate::ivf::{self, hexadecimal};
 
-pub struct Vp8;
+pub struct Frames {
+    /// The codec, as its suite and the runner call it.
+    name: &'static str,
+    /// How an IVF file calls it.
+    fourcc: &'static str,
+    /// The input with its test vectors.
+    vectors: Option<&'static str>,
+    /// The cases of the whole project about its text, from the directory of this sub-project's tests.
+    profiles: &'static str,
+}
 
-const VECTORS: &str = "vp8-test-vectors";
+pub const VP8: Frames = Frames {
+    name: "vp8",
+    fourcc: "VP80",
+    vectors: Some("vp8-test-vectors"),
+    profiles: "../../../tests/profiles/rfc6386",
+};
 
-/// The cases of the whole project about RFC 6386, from the directory of this sub-project's tests.
-const PROFILES: &str = "../../../tests/profiles/rfc6386";
+/// Its test vectors come when it is measured (spec 006 DEC-15).
+pub const VP9: Frames =
+    Frames { name: "vp9", fourcc: "VP90", vectors: None, profiles: "../../../tests/profiles/vp9-bitstream" };
 
-/// The profiles that do as the RFC's program: itself, and FFmpeg and libvpx where a case doesn't say that they are not there yet.
+/// The profiles that do as the text: itself, and FFmpeg and libvpx where a case doesn't say that they are not there yet.
 const AS_THE_TEXT: [&str; 3] = ["standard", "ffmpeg", "libvpx"];
 
-impl Suite for Vp8 {
+impl Suite for Frames {
     fn name(&self) -> &str {
-        "vp8"
+        self.name
     }
 
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
         let mut all = Vec::new();
-        for (name, path) in files(inputs.directory(VECTORS)?, "ivf")? {
+        let vectors = self.vectors.map(|own| files(inputs.directory(own)?, "ivf")).transpose()?;
+        for (name, path) in vectors.into_iter().flatten() {
             let list = format!("{path}.md5");
             let list = std::fs::read_to_string(&list).with_context(|| format!("reading {list}"))?;
             all.push(Case {
                 id: format!("webm/{name}"),
-                request: json!({ "codec": "vp8", "file": path }),
+                request: json!({ "codec": self.name, "file": path }),
                 expected: json!({ "each": sums(&list).with_context(|| name.clone())? }),
             });
         }
-        for (name, path) in files(&inputs.own().join(PROFILES), GIVEN)? {
+        for (name, path) in files(&inputs.own().join(self.profiles), GIVEN)? {
             let given = Given::read(&std::fs::read_to_string(&path)?).with_context(|| name.clone())?;
-            all.extend(of_given(&name, &given).with_context(|| name)?);
+            all.extend(self.of_given(&name, &given).with_context(|| name)?);
         }
         Ok(all)
     }
@@ -48,9 +65,9 @@ impl Suite for Vp8 {
     fn ready<'a>(&self, case: &'a Case) -> Result<Cow<'a, Case>> {
         let Some(path) = case.request["file"].as_str() else { return Ok(Cow::Borrowed(case)) };
         let data = std::fs::read(path).with_context(|| format!("reading {path}"))?;
-        ensure!(ivf::codec(&data)? == "VP80", "{path} has another codec");
+        ensure!(ivf::codec(&data)? == self.fourcc, "{path} has another codec");
         let pieces: Vec<String> = ivf::pieces(&data)?.into_iter().map(hexadecimal).collect();
-        let request = json!({ "codec": "vp8", "pieces": pieces });
+        let request = json!({ "codec": self.name, "pieces": pieces });
         Ok(Cow::Owned(Case { id: case.id.clone(), request, expected: case.expected.clone() }))
     }
 
@@ -110,31 +127,35 @@ fn sums(list: &str) -> Result<Vec<String>> {
     Ok(all)
 }
 
-/// Frames, `vp8 <hexadecimal digits> …`, and what each profile makes of them: `done` with the sum of each picture, or `nothing`.
-fn of_given(name: &str, given: &Given) -> Result<Vec<Case>> {
-    let frames: Vec<&str> = given.input.strip_prefix("vp8 ").context("no frame of VP8")?.split(' ').collect();
-    let mut all = Vec::new();
-    for (profile, gives) in &given.gives {
-        let is_not_yet = given.not_yet.contains(profile);
-        ensure!(
-            is_not_yet || AS_THE_TEXT.contains(&&**profile),
-            "there is no profile `{profile}`, and it does not say so"
-        );
-        let each = match &gives[..] {
-            [line] if line == "nothing" => Json::Null,
-            [line] => {
-                let sums = line.strip_prefix("done ").with_context(|| format!("`{line}` has no sum"))?;
-                json!(sums.split(' ').collect::<Vec<_>>())
-            }
-            _ => bail!("{profile} gives more than a line"),
-        };
-        all.push(Case {
-            id: format!("profiles/{name}/{profile}"),
-            request: json!({ "codec": "vp8", "pieces": frames }),
-            expected: json!({ "each": each, "notYet": is_not_yet }),
-        });
+impl Frames {
+    /// Frames, `vp8 <hexadecimal digits> …`, and what each profile makes of them: `done` with the sum of each picture, or `nothing`.
+    fn of_given(&self, name: &str, given: &Given) -> Result<Vec<Case>> {
+        let (codec, frames) = given.input.split_once(' ').context("no frame")?;
+        ensure!(codec == self.name, "a frame of {codec}, and not of {}", self.name);
+        let frames: Vec<&str> = frames.split(' ').collect();
+        let mut all = Vec::new();
+        for (profile, gives) in &given.gives {
+            let is_not_yet = given.not_yet.contains(profile);
+            ensure!(
+                is_not_yet || AS_THE_TEXT.contains(&&**profile),
+                "there is no profile `{profile}`, and it does not say so"
+            );
+            let each = match &gives[..] {
+                [line] if line == "nothing" => Json::Null,
+                [line] => {
+                    let sums = line.strip_prefix("done ").with_context(|| format!("`{line}` has no sum"))?;
+                    json!(sums.split(' ').collect::<Vec<_>>())
+                }
+                _ => bail!("{profile} gives more than a line"),
+            };
+            all.push(Case {
+                id: format!("profiles/{name}/{profile}"),
+                request: json!({ "codec": self.name, "pieces": frames }),
+                expected: json!({ "each": each, "notYet": is_not_yet }),
+            });
+        }
+        Ok(all)
     }
-    Ok(all)
 }
 
 #[cfg(test)]
@@ -161,15 +182,16 @@ mod tests {
     fn frames_are_judged_by_their_sums() {
         let text =
             format!("# not yet: libvpx\n# Why.\n\nvp8 00\n\nstandard:\ndone {SUM}\nlibvpx:\nnothing\n");
-        let all = of_given("a", &Given::read(&text).unwrap()).unwrap();
+        let all = VP8.of_given("a", &Given::read(&text).unwrap()).unwrap();
         let ids: Vec<&str> = all.iter().map(|own| &*own.id).collect();
         assert_eq!(ids, ["profiles/a/libvpx", "profiles/a/standard"]);
         let passes = |case: usize, ended: &str, each: &[&str]| {
-            Vp8.judge(&all[case], &json!({ "ended": ended, "each": each })) == Verdict::pass()
+            VP8.judge(&all[case], &json!({ "ended": ended, "each": each })) == Verdict::pass()
         };
         assert!(passes(1, "done", &[SUM]) && !passes(1, "done", &[]) && !passes(1, "error", &[SUM]));
         assert!(passes(0, "done", &[SUM]) && !passes(0, "error", &[]));
         let other = text.replace("# not yet: libvpx\n", "").replace("libvpx", "webkit");
-        assert!(of_given("a", &Given::read(&other).unwrap()).is_err());
+        assert!(VP8.of_given("a", &Given::read(&other).unwrap()).is_err());
+        assert!(VP9.of_given("a", &Given::read(&text).unwrap()).is_err());
     }
 }

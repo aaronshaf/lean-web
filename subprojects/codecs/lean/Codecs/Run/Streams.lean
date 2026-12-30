@@ -1,5 +1,6 @@
 import Codecs.Av1.Tiles
 import Codecs.Vp8.Decode
+import Codecs.Vp9.Decode
 import Crypto.Hash.Function
 import Protocol.Batch
 
@@ -132,6 +133,32 @@ def answer (pieces : List ByteArray) : Json :=
 
 end Vp8
 
+namespace Vp9
+
+open Codecs.Vp9
+
+def nameOf : Error → String
+  | .refused f => s!"refused.{f}"
+  | .undefined f => s!"undefined.{f}"
+
+/-- Decode chunks, up to the first one that does not end well. -/
+def all : List ByteArray → State → (frames : List ByteArray) → String × List ByteArray
+  | [], _, frames => ("done", frames)
+  | piece :: rest, s, frames =>
+    let d := decode piece s
+    let ended := d.ended
+    let (s, own) := d.output
+    let frames := own.foldl (fun all frame => frame.bytes :: all) frames
+    if ended = .done then all rest s frames else (ending nameOf ended, frames)
+
+/-- The answer has a sum for each frame, too. -/
+def answer (pieces : List ByteArray) : Json :=
+  let (ended, frames) := all pieces start []
+  let frames := frames.reverse
+  .obj [("ended", .str ended), ("frames", .num frames.length), ("md5", .str (sum (frames.foldl (· ++ ·) .empty))), ("each", .arr (frames.map (.str ∘ sum)))]
+
+end Vp9
+
 /-- The answer to `{"codec": …, "pieces": […], …}`. -/
 def ofCodec (name : String) (request : Json) : Except String Json := do
   let pieces ← request.get "pieces" fun
@@ -145,6 +172,7 @@ def ofCodec (name : String) (request : Json) : Except String Json := do
     let framing := if (← request.getD "framing" Json.str? "plain") == "delimited" then Codecs.Av1.Framing.delimited else .plain
     return Av1.checked (pieces.foldl (· ++ ·) .empty) framing
   | "vp8" => return Vp8.answer pieces
+  | "vp9" => return Vp9.answer pieces
   | _ => return unsupported name
 
 end Codecs.Run

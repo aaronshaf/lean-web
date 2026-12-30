@@ -1,12 +1,13 @@
 //! The processes that a text describes in words, as functions of its own notation. The words are read by `words`, and what they mean is here: a
 //! sentence is a statement, a list under it is what it speaks of, and a piece of pseudo-code stands where its sentence says.
 
-mod functions;
+pub mod functions;
 mod meaning;
 mod signatures;
 mod steps;
 mod symbols;
 mod tree;
+pub mod trees;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,18 +20,10 @@ use crate::processes::tree::{Node, nodes};
 use crate::read::Read;
 use crate::readings::{Reading, Readings};
 use crate::scopes::{self, Routine};
+use crate::spec::{Spec, Symbols};
 use crate::tree::{Expr, Function, Item, Stmt};
 use crate::words::phrases::Phrases;
 use crate::words::{self, Paragraph};
-
-/// The chapters that say what a decoder does.
-const CHAPTERS: &[&str] = &["5", "6", "7", "8"];
-
-/// The chapter with tables: words define some by others.
-const TABLES: &str = "9.";
-
-/// The function by which a frame ends.
-const FRAME_ENDS: &str = "decode_frame_wrapup";
 
 /// A table that words define by those that are there: `T[ x ]` as four times `S[ x ]`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +61,8 @@ pub enum State {
     /// What streams have to keep to, and nothing looks after yet.
     Requires,
     Open(String),
+    /// `marks.txt` or `checks.txt` says what makes it true.
+    Elsewhere,
 }
 
 /// Names that a text speaks of together, `each CDF array`, and whether each is an array.
@@ -75,6 +70,7 @@ pub type Sets = BTreeMap<String, Vec<(String, bool)>>;
 
 /// What is made of one text, and of the section whose words are read.
 struct Reader<'a> {
+    spec: &'a Spec,
     readings: &'a Readings,
     phrases: &'a Phrases,
     signatures: BTreeMap<String, Signature>,
@@ -92,9 +88,14 @@ struct Reader<'a> {
     of_frame: BTreeSet<String>,
 }
 
-pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> Result<Processes> {
+pub fn processes(
+    spec: &Spec,
+    sections: &[Section],
+    pieces: &[Read],
+    readings: &Readings,
+) -> Result<Processes> {
     let is_read = |own: &&Section| {
-        own.number.split('.').next().is_some_and(|own| CHAPTERS.contains(&own))
+        own.number.split('.').next().is_some_and(|own| spec.chapters.contains(&own))
             && !own.is_informative(sections)
     };
     let phrases = readings.phrases(sections)?;
@@ -103,6 +104,7 @@ pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> 
         trees.push((section, nodes(section, pieces, readings, &phrases)?));
     }
     let mut reader = Reader {
+        spec,
         readings,
         phrases: &phrases,
         signatures: BTreeMap::new(),
@@ -117,7 +119,9 @@ pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> 
         of_frame: BTreeSet::new(),
     };
     for (section, nodes) in &trees {
-        if let Some(title) = title(sections, section)
+        if !matches!(&spec.symbols, Symbols::Trees(own) if own.has(&section.number))
+            && let Some(title) = title(sections, section)
+                .or_else(|| readings.is_process(&section.number).then_some(&*section.title))
             && !readings.is_no_process(&section.number)
             && !nodes.is_empty()
         {
@@ -134,13 +138,17 @@ pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> 
         if reader.signatures.contains_key(&section.number) {
             routines.push(reader.process(section, nodes, pieces)?);
         }
-        if section.number == symbols::SECTION {
+        if matches!(spec.symbols, Symbols::Section(own) if section.number == own) {
             routines.extend(reader.symbols(nodes)?);
         }
     }
+    if let Symbols::Trees(own) = &spec.symbols {
+        let nodes = trees.iter().map(|(section, nodes)| (&*section.number, &**nodes)).collect();
+        routines.extend(reader.trees(own, sections, &nodes)?);
+    }
     // Where it is asked whether a value was given in this frame, the values are forgotten where a frame ends: in the process that a call to this
     // function starts.
-    if let Some(last) = calls.get(FRAME_ENDS)
+    if let Some(last) = calls.get(spec.frame_ends)
         && let Some(own) = routines.iter_mut().find(|own| own.function.name == *last)
     {
         own.function.body.extend(reader.of_frame.iter().map(|name| Stmt::Forget(Expr::Name(name.clone()))));
@@ -156,6 +164,7 @@ pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> 
         let state = match readings.of(section, *number) {
             Some(Reading::Defines(..)) => State::ByHand,
             Some(Reading::Remark) => State::Remark,
+            Some(Reading::Elsewhere) => State::Elsewhere,
             _ => continue,
         };
         reader.states.entry(place.clone()).or_insert(state);
@@ -170,7 +179,7 @@ pub fn processes(sections: &[Section], pieces: &[Read], readings: &Readings) -> 
 }
 
 /// The arrays of probabilities, which the functions give their first values that begin with `init_`, and the syntax elements of film grain.
-fn sets(routines: &[Routine], pieces: &[Read]) -> Sets {
+fn sets(spec: &Spec, routines: &[Routine], pieces: &[Read]) -> Sets {
     let mut cdfs: Vec<(String, bool)> = Vec::new();
     let is_first =
         |own: &&Routine| own.function.name.starts_with("init_") && own.function.name.ends_with("_cdfs");
@@ -201,7 +210,26 @@ fn sets(routines: &[Routine], pieces: &[Read]) -> Sets {
         all.retain(|(name, _)| seen.insert(name.clone()));
         all
     };
-    BTreeMap::from([("$cdf".to_string(), unique(cdfs)), ("$grain".to_string(), unique(grain))])
+    let mut all = BTreeMap::from([("$cdf".to_string(), unique(cdfs)), ("$grain".to_string(), unique(grain))]);
+    let items = |is_it: &dyn Fn(&Read) -> bool| {
+        let own = pieces.iter().filter(|own| is_it(own));
+        own.flat_map(|own| own.items.clone()).collect::<Vec<_>>()
+    };
+    if let Some(section) = spec.first_values {
+        let own = items(&|own| own.section == section);
+        let own =
+            own.iter().filter_map(|item| Some((item.name()?.strip_prefix("default_")?.to_string(), true)));
+        all.insert("$probs".into(), own.collect());
+    }
+    if let Some((section, piece)) = spec.arrays {
+        let own = items(&|own| own.section == section && own.piece == piece);
+        let own = own.iter().filter_map(|item| match item {
+            Item::Value(own) => Some((own.base()?.to_string(), true)),
+            _ => None,
+        });
+        all.insert("$counts".into(), own.collect());
+    }
+    all
 }
 
 impl<'a> Reader<'a> {
@@ -272,7 +300,7 @@ impl Reader<'_> {
                 routines.push(own);
             }
         }
-        self.sets = sets(routines, pieces);
+        self.sets = sets(self.spec, routines, pieces);
         for (section, function) in self.readings.defined(&self.sets)? {
             ensure!(defined.insert(function.name.clone()), "{section}: {} is defined twice", function.name);
             let kind = scopes::Kind::Code;
@@ -344,7 +372,7 @@ impl Reader<'_> {
 
     fn tables(&mut self, sections: &[Section]) -> Result<Vec<Made>> {
         let mut all = Vec::new();
-        for section in sections.iter().filter(|own| own.number.starts_with(TABLES)) {
+        for section in sections.iter().filter(|own| own.number.starts_with(self.spec.tables)) {
             self.section.clone_from(&section.number);
             let paragraphs = section.blocks.iter().filter(|block| block.kind == Kind::Prose);
             for (at, block) in paragraphs.enumerate() {

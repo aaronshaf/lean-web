@@ -1,7 +1,7 @@
 //! What makes a sentence true that is no step: `marks.txt` says it by its place, and three forms are held to the program without a line there (spec 068
 //! FR6, spec 004 FR25).
 //!
-//! - **An element.** A paragraph that begins with names in bold says what these are for. It is done when the program has each of them and some function,
+//! - **An element.** A paragraph that begins with names in bold, or in a text without bold ones with names of the program, says what these are for. It is done when the program has each of them and some function,
 //!   check or part of the model uses it, or when a decoder gives it to whoever asks (`marks.txt`, `gives`).
 //! - **A function beside it.** A paragraph that names a function or a table that its own section defines says what that does.
 //! - **A head.** A paragraph that ends with a colon before a piece of notation or a table that is read.
@@ -10,15 +10,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
-use crate::av1::Text;
 use crate::markdown::{Kind, Section};
 use crate::readings::numbers;
 use crate::signs::Sign;
+use crate::text::Text;
 use crate::tree::{Expr, Item, Stmt};
 use crate::words::Paragraph;
 use units::marks::Declarations;
-
-const MARKS: &str = include_str!("marks.txt");
 
 /// Why something is not to be done.
 const REASONS: &[&str] =
@@ -60,10 +58,6 @@ pub struct Marks {
 }
 
 impl Marks {
-    pub fn load() -> Result<Marks> {
-        Marks::parse(MARKS)
-    }
-
     pub fn parse(source: &str) -> Result<Marks> {
         let mut own = Marks::default();
         for (at, line) in
@@ -139,11 +133,18 @@ pub struct Known {
     pub uses: BTreeMap<String, BTreeSet<String>>,
     /// What each section defines in its notation.
     defines: BTreeMap<String, BTreeSet<String>>,
+    has_bold_elements: bool,
 }
 
 impl Known {
     pub fn of(text: &Text) -> Result<Known> {
-        let mut own = Known { names: BTreeSet::new(), uses: BTreeMap::new(), defines: BTreeMap::new() };
+        let has_bold_elements = text.spec.has_bold_elements;
+        let mut own = Known {
+            names: BTreeSet::new(),
+            uses: BTreeMap::new(),
+            defines: BTreeMap::new(),
+            has_bold_elements,
+        };
         for piece in &text.pieces {
             for item in &piece.items {
                 if let Some(name) = item.name() {
@@ -212,6 +213,27 @@ impl Known {
         }
     }
 
+    /// The names with which a paragraph begins, in a text without bold ones: `a`, `a[ i ] and b`, `a, b, c`. Each is one that the program has.
+    fn at_first(&self, signs: &[Sign]) -> Vec<String> {
+        let mut all = Vec::new();
+        let mut at = 0;
+        while let Some(own) = signs.get(at) {
+            match &*own.text {
+                "," | "and" if !all.is_empty() => at += 1,
+                "[" if !all.is_empty() => match signs[at..].iter().position(|own| own.text == "]") {
+                    Some(end) => at += end + 1,
+                    None => break,
+                },
+                name if self.has(name) => {
+                    all.push(name.to_string());
+                    at += 1;
+                }
+                _ => break,
+            }
+        }
+        all
+    }
+
     /// Whether one of the forms holds for a paragraph: which, or why the first that it has does not.
     pub fn form(
         &self,
@@ -227,7 +249,7 @@ impl Known {
         if signs.iter().any(|sign| ASKS.contains(&&*sign.text)) {
             return Ok(None);
         }
-        let bold = in_bold(signs);
+        let bold = if self.has_bold_elements { in_bold(signs) } else { self.at_first(signs) };
         if !bold.is_empty() {
             let open: Vec<&String> = bold
                 .iter()
@@ -302,5 +324,17 @@ mod tests {
         assert_eq!(of("**a[ i ]**, **b** and **c** x **d**"), ["a", "b", "c"]);
         assert_eq!(of("Variable **a** x"), ["a"]);
         assert!(of("x **a**").is_empty());
+    }
+
+    /// spec 068 FR7: in a text without bold names a paragraph is about those that it begins with, and only where the program has them.
+    #[test]
+    fn elements_are_the_first_names() {
+        let names = ["a", "b", "c"].map(str::to_string).into_iter().collect();
+        let known =
+            Known { names, uses: BTreeMap::new(), defines: BTreeMap::new(), has_bold_elements: false };
+        let of = |own: &str| known.at_first(&Piece::cut(own, Form::Words, 1).unwrap().signs);
+        assert_eq!(of("a says x"), ["a"]);
+        assert_eq!(of("a[ i ], b and c say a"), ["a", "b", "c"]);
+        assert!(of("The a").is_empty() && of("x and a").is_empty());
     }
 }

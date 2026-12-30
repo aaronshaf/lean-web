@@ -9,7 +9,7 @@ use versions::VersionSet;
 
 use crate::markdown::Section;
 use crate::printed::Headings;
-use crate::{printed, tagged};
+use crate::{placed, printed, tagged};
 
 /// How the sections of a file are found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +20,9 @@ pub enum How {
     Printed,
     /// By their numbers alone.
     Numbered,
-    /// The same in a text whose pages are pictures.
+    /// By their headings, and every block by the places of its lines: VP9's text.
+    Placed,
+    /// By their numbers in a text whose pages are pictures.
     Scanned,
 }
 
@@ -31,6 +33,7 @@ impl How {
             "printed" => How::Printed,
             "numbered" => How::Numbered,
             "scanned" => How::Scanned,
+            "placed" => How::Placed,
             _ => bail!("a file is `tagged`, `printed`, `numbered` or `scanned`, and not `{word}`"),
         })
     }
@@ -52,7 +55,6 @@ const fn text(name: &'static str, files: &'static [&'static str], how: How) -> T
 }
 
 pub const TEXTS: &[Text] = &[
-    text("vp9-bitstream", &["vp9-bitstream-specification.pdf"], How::Printed),
     text("h264", &["h264.pdf"], How::Tagged),
     text("h265", &["h265.pdf"], How::Tagged),
     Text { cited: "h222.0", ..text("h222-0", &["h222-0.pdf"], How::Tagged) },
@@ -112,6 +114,7 @@ pub fn read(path: &Path, file: &'static str, how: How, names: &Names) -> Result<
         How::Numbered => {
             Document::read(bytes, names).and_then(|own| printed::sections(&own, file, Headings::Numbers))
         }
+        How::Placed => Document::read(bytes, names).and_then(|own| placed::sections(&own, file)),
         How::Scanned => Document::read_scanned(bytes, names)
             .and_then(|own| printed::sections(&own, file, Headings::Misread)),
     };

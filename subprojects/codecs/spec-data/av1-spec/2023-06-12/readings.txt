@@ -1,4 +1,4 @@
-# What a second agent has read of AV1: the unit, a number for its words with what makes it true and the Lean of that, and the lane of the reader.
+# What a second agent has read of this text: the unit, a number for its words with what makes it true and the Lean of that, and the lane of the reader.
 # `codecs-notation agree <lane> <unit> …` writes it, and `codecs-notation units --unread` shows what is to be read. When the number of a unit changes, it has
 # to be read again. A form has the code that holds it as its words.
 1/1 c08905c6420c8de7 images
@@ -989,6 +989,6 @@ F/6 7c98f24e8f91d299 images
 F/7 4b6dcabe92f0dff7 images
 F/8 67ca6cec8df1a6c0 images
 F/9 a2a1d15725603563 images
-form/element 917b74837a8d8b96 images
-form/function 0138ad29aa625f0a images
-form/head d17fc626e8d5b1d8 images
+form/element 1eee760e2a6100fe images
+form/function 0d2c19202c94e30a images
+form/head a9d05807d2a60198 images

@@ -1202,6 +1202,37 @@ The reference is AV1's specification, last modified on 2023-06-12. It may not be
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: the suite `codecs/av1`, with the six streams of the page; `corrections_of_av1_have_a_page_and_an_entry`, `readings_have_their_places`.
 
+## VP9
+
+The reference is VP9's specification, version 0.7 of 22 February 2017. It may not be quoted here, so an entry says in our words what is there, with its section. A slip of the text is a correction in `subprojects/codecs/crates/codecs-notation/src/vp9/corrections.txt`, or in `readings.txt` beside it for a sentence, by its place and with the name of its page, as for AV1. What decoders do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#vp9).
+
+### Wrong names and signs in nine places (VP9 §6.3.2, §6.4.7, §6.4.8, §7.4.16, §8.5.2.3, §8.8.4, §9.3.2)
+
+- **The reference**: nine places with a name that stands for nothing or for something else, a sign too much, an index too few, or two cases that are exchanged.
+- **Here** ([vp9-slips](docs/spec-issues/vp9-slips.md)): the names and signs that are meant, each by its place in `corrections.txt` and `readings.txt`.
+- **Why**: as they are written, six of them give no program at all, two ask for a value that is not there, and one reads key frames with the table of the other frames.
+- **Who does so**: libvpx 1.17.0 and FFmpeg 7.1.5's own decoder, run on Dec 30 2026. The page has one key frame of 226 bytes that shows all nine: both give the samples that we have with these readings.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: the suite `codecs/vp9` with `vp9-bitstream/key-frame`; `corrections_of_vp9_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and nothing is open); the suite `codecs/notation`.
+
+### How a block was divided, behind its parts (VP9 §6.4.3)
+
+- **The reference**: behind the parts of a block it asks for a syntax element that each of the parts has read again.
+- **Here** ([vp9-partition-behind-its-parts](docs/spec-issues/vp9-partition-behind-its-parts.md)): the size of the parts is asked for, which is the function's own and says the same.
+- **Why**: otherwise a block writes the size of its smallest parts over what those parts have written, and what is read behind it goes by another probability.
+- **Who does so**: libvpx 1.17.0 and FFmpeg 7.1.5's own decoder, run on Dec 30 2026 on the key frame of the entry above, and libvpx by its source.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: the suite `codecs/vp9` with `vp9-bitstream/key-frame`; `corrections_of_vp9_have_a_page_and_an_entry`.
+
+### The levels of a frame whose loop filter has no deltas (VP9 §8.8.1)
+
+- **The reference**: a frame without deltas keeps the levels of a frame before it, when the last frame that had deltas gave new ones.
+- **Here** ([vp9-levels-without-deltas](docs/spec-issues/vp9-levels-without-deltas.md)): every frame without deltas has its own level for all blocks.
+- **Why**: the condition asks for an element that such a frame does not have.
+- **Who does so**: libvpx 1.17.0 and FFmpeg 7.1.5's own decoder, run on Dec 30 2026 on the stream of the page, and libvpx by its source. No encoder wrote that stream: one bit of a header was changed by hand.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: the suite `codecs/vp9` with `vp9-bitstream/levels-without-deltas`; `corrections_of_vp9_have_a_page_and_an_entry`.
+
 ## VP8
 
 The reference is RFC 6386, and in it the program of §20, which defines the format (§1). Each difference is a correction in `subprojects/codecs/spec-data/rfc6386/2011-11/corrections.txt`, by the name of its page, and the generated Lean is from the program with these changes. An erratum that the RFC Editor verified belongs to the text and is no difference (3395).

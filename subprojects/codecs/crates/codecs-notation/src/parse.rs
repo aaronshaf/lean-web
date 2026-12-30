@@ -78,6 +78,15 @@ const ENGLISH: &[&str] = &[
 
 /// Everything that a piece has.
 pub fn items(signs: &[Sign]) -> Result<Vec<Item>> {
+    items_of(signs, false)
+}
+
+/// The same for one that lists arrays with their sizes, one below the other.
+pub fn arrays(signs: &[Sign]) -> Result<Vec<Item>> {
+    items_of(signs, true)
+}
+
+fn items_of(signs: &[Sign], is_list: bool) -> Result<Vec<Item>> {
     let mut reader = Reader { signs, at: 0, is_in_words: false, depth: 0 };
     let mut items = Vec::new();
     while reader.at < signs.len() {
@@ -86,7 +95,11 @@ pub fn items(signs: &[Sign]) -> Result<Vec<Item>> {
         // A value has empty lines around it: without them it would be a mistake of the text, or of ours.
         let is_alone = signs[start].apart && signs.get(reader.at).is_none_or(|sign| sign.apart);
         let is_value = matches!(items.last(), Some(Item::Value(_)));
-        ensure!(is_alone || !is_value, "line {}: a value beside something else", signs[start].line);
+        ensure!(
+            is_alone || is_list || !is_value,
+            "line {}: a value beside something else",
+            signs[start].line
+        );
     }
     Ok(items)
 }

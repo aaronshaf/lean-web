@@ -11,6 +11,7 @@ publish.workspace = true
 anyhow.workspace = true
 codecs-notation = { path = "../codecs-notation" }
 conformance.workspace = true
+pdf-text.workspace = true
 serde_json.workspace = true
 
 [lints]
@@ -19,7 +20,7 @@ workspace = true
 # Every function, table and constant of the library, against the signs of the texts.
 [package.metadata.suites.notation]
 runner = "lean-web-codecs"
-inputs = ["av1-spec"]
+inputs = ["av1-spec", "vp9-bitstream", "adobe-glyph-list", "adobe-core14-metrics", "encoding"]
 
 # Streams of others, decoded, against the sums that come with them.
 [package.metadata.suites.av1]
@@ -69,3 +70,11 @@ landing = [
 ]
 seconds = 300
 megabytes = 2048
+
+# The same for VP9.
+[package.metadata.suites.vp9]
+runner = "lean-web-codecs"
+inputs = []
+landing = ["profiles"]
+seconds = 300
+megabytes = 4096

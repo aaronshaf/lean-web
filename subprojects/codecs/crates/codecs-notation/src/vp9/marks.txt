@@ -1,0 +1,168 @@
+# What makes the sentences of VP9's text true that are no step, as `../marks.txt` says it about AV1's (spec 068 FR7, spec 004 FR25). The places are those of
+# `codecs-notation vp9 paragraphs`.
+
+# Scope, terms, abbreviations
+1 1 reader
+2 1 head
+2.1 1 reader
+2.2 table-1 reader
+2.3-63 1 reader
+2.9 note-1 reader
+2.30 note-1 reader
+2.36 note-1 reader
+2.60 note-1 reader
+3 1-5 reader
+
+# Conventions
+4 1 lean Codecs.Notation.quotient Codecs.Notation.Stmt
+4 2 lean Codecs.Notation.sameNumbers Codecs.Notation.Place.put
+4.1 1,3 lean Codecs.Notation.Two.op
+4.1 2 lean Codecs.Notation.Two.op Codecs.Notation.One.op
+4.1 4 lean Codecs.Notation.quotient
+4.1 5 lean Codecs.Notation.remainder
+4.2 1-2 lean Codecs.Notation.Two.op
+4.2 3 lean Codecs.Notation.One.op
+4.3 1-6 lean Codecs.Notation.Two.op
+4.4 1 lean Codecs.Notation.andBits
+4.4 2 lean Codecs.Notation.orBits
+4.4 3 lean Codecs.Notation.One.op
+4.4 4 lean Codecs.Notation.shiftRight
+4.4 5 lean Codecs.Notation.shiftLeft
+4.5 1,4-5 lean Codecs.Notation.Assign.op
+4.5 2-3 lean Codecs.Notation.Expr.code
+4.6 picture-1 uses Abs
+4.6 picture-2 uses Clip3
+4.6 picture-3 uses Clip1
+4.6 picture-4 uses Min
+4.6 picture-5 uses Max
+4.6 picture-6 uses Round2
+4.7 1-2 lean Codecs.Notation.Routine Codecs.Notation.Stmt
+4.7 3-4 lean Codecs.Notation.Constant Codecs.Notation.Table
+4.7 5-6 lean Codecs.Notation.Expr
+4.7 7 lean Codecs.Notation.truth Codecs.Notation.Cmd.run
+4.7 8 head
+4.8 1 head
+4.8 2 lean Codecs.Notation.State.readBit
+4.8 3 uses get_position
+4.8 4 uses init_bool
+4.8 5 uses exit_bool
+4.9 1 head
+4.9.1 1 uses f
+4.9.3 1 uses read_bool
+4.9.4 1 uses read_literal
+4.9.5 1-2 uses read_bool partition_tree
+4.9.5 3 reader
+
+# Syntax
+6 1 head
+6.4.14 1 uses get_segment_id
+6.5 1 reader
+6.5.2 1 uses is_inside
+
+# Semantics
+7 1 head
+7.1 1 lean Codecs.Vp9.decode
+7.1 2 lean Codecs.Vp9.one
+7.1 3 lean Codecs.Vp9.sizes
+7.2 8,16,21 reader
+7.2 12-14 uses uncompressed_header save_probs
+7.2 table-1 uses color_config uncompressed_header
+7.2 note-1-4 reader
+7.2.2 table-2 lean Codecs.Vp9.studio Codecs.Vp9.signals
+7.2.2 table-3 lean Codecs.Frame
+7.2.2 note-1-2 reader
+7.2.2 note-3 lean Codecs.Vp9.signals Codecs.Vp9.colocated
+7.2.4 1 lean Codecs.Vp9.renderSize
+7.2.4 note-1 reader
+7.2.5 1 uses frame_size_with_refs
+7.2.5 note-1 reader
+7.2.6 note-1 reader
+7.2.7 1 uses read_interpolation_filter
+7.2.8 3 reader
+7.2.8 7,9 uses loop_filter_params setup_past_independence
+7.2.8 note-1 reader
+7.2.9 1 uses get_dc_quant get_ac_quant
+7.2.10 1 reader
+7.2.10 2 head
+7.2.10 3 uses SEG_LVL_ALT_Q get_qindex
+7.2.10 4 uses SEG_LVL_ALT_L loop_filter_frame_init_process
+7.2.10 5 uses SEG_LVL_REF_FRAME read_ref_frames
+7.2.10 6 uses SEG_LVL_SKIP inter_block_mode_info
+7.2.10 7 uses segmentation_params setup_past_independence
+7.2.10 8 uses PrevSegmentIds setup_past_independence decoding_process
+7.3 1 head
+7.3.1 2 uses tx_mode_to_biggest_tx_size read_tx_size
+7.4.1 note-1-2 reader
+7.4.2 note-1 reader
+7.4.3 3,note-1 reader
+7.4.4 note-1 reader
+7.4.5 1 reader
+7.4.6 note-1 reader
+7.4.7 note-1 reader
+7.4.8 note-1-2 reader
+7.4.10 1 reader
+7.4.11 1 reader
+7.4.11 table-1 uses inter_block_mode_info NEARESTMV NEARMV ZEROMV NEWMV
+7.4.11 note-1-2 reader
+7.4.13 table-1 uses read_mv MV_JOINT_ZERO MV_JOINT_HNZVZ MV_JOINT_HZVNZ MV_JOINT_HNZVNZ
+7.4.15 note-1 reader
+7.4.16 note-1 reader
+
+# Decoding
+8.1 1 lean Codecs.Vp9.decode
+8.2 1-2,note-1 reader
+8.2 3 head
+8.5.1 note-1 reader
+8.5.2.1 note-1 reader
+8.5.2.2 note-1 reader
+8.5.2.3 note-1 reader
+8.6 1 head
+8.6.1 2 uses dc_qlookup ac_qlookup
+# Another way to the same numbers, for who wants fewer multiplications.
+8.7.1.1 18,21-24 out it says what others may consider
+8.7.1.1 note-1-2 reader
+8.8 note-1-3 reader
+8.8.5.1 note-1 reader
+
+# Parsing
+9.1 4 lean Codecs.Notation.State.readBit
+9.2.1 note-1 reader
+9.2.3 note-1 reader
+9.3.1 note-1 reader
+9.3.2 note-1 reader
+
+# Tables
+10 1 head
+10.1 1 head
+10.2 1 head
+10.5 1 uses setup_past_independence
+10.5 2 reader
+
+# Levels
+A.1 1,20 reader
+A.1 2,table-1 lean Codecs.Vp9.Levels.all
+A.1 3,5,7,9,11,13,15,17,19 head
+A.1 4,21 lean Codecs.Vp9.Levels.sampleRate
+A.1 6 lean Codecs.Vp9.Levels.Decoded.extended
+A.1 8 lean Codecs.Vp9.Levels.bitrate
+A.1 10 lean Codecs.Vp9.Levels.bufferSize
+A.1 12 lean Codecs.Vp9.Levels.ratio
+A.1 14 lean Codecs.Vp9.Levels.problems
+A.1 16 lean Codecs.Vp9.Levels.altRefDistance
+A.1 18 lean Codecs.Vp9.Levels.references
+
+# Superframes
+B.1 1-2 lean Codecs.Vp9.sizes
+B.1 3 head
+B.3 1 lean Codecs.Vp9.decode
+B.3 2 lean Codecs.Vp9.sizes
+B.3 3-4,6,steps-1-2 uses is_superframe
+B.3 note-1 reader
+B.4 1 lean Codecs.Vp9.sizes
+B.4 8-14,note-1 reader
+
+# These use words that ask, about what an element is for.
+7.2 4 uses uncompressed_header output_process
+7.2.4 2 uses render_size
+7.2.5 2 uses frame_size_with_refs
+7.3.3 1 uses decode_term_subexp

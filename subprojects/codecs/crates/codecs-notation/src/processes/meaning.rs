@@ -35,8 +35,12 @@ pub fn over(ranges: &[Range], all: Vec<Stmt>) -> Vec<Stmt> {
         let first = set(&own.name, own.from.clone());
         match &own.to {
             Some((_, to)) => {
-                let next = Stmt::Do(Expr::After(Box::new(name()), "++".into()));
-                let condition = between("<=", name(), to.clone());
+                // `i = (size-2)..0` goes down: nothing counts up to zero but zero itself.
+                let is_zero = |own: &Expr| matches!(own, Expr::Number(own) if own == "0");
+                let (step, mark) =
+                    if is_zero(to) && !is_zero(&own.from) { ("--", ">=") } else { ("++", "<=") };
+                let next = Stmt::Do(Expr::After(Box::new(name()), step.into()));
+                let condition = between(mark, name(), to.clone());
                 let body = Box::new(Stmt::Block(all));
                 vec![Stmt::For(Some(Box::new(first)), condition, Some(Box::new(next)), body)]
             }

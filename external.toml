@@ -124,7 +124,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [encoding]
 title = "Encoding Standard"
-used-by = ["gen"]
+used-by = ["gen", "conformance codecs/notation"]
 latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [encoding.without]
@@ -3793,7 +3793,7 @@ license = "its authors', only to read"
 # stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
 [adobe-glyph-list]
 title = "Adobe's lists of the names of glyphs, with their characters"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage"]
 latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
 
 # No releases since: a version is the day of its commit, the newest one.
@@ -3807,7 +3807,7 @@ license = "BSD-3-Clause (in each file)"
 
 [adobe-core14-metrics]
 title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage"]
 latest = { fixed = "Adobe's of May 1997, which no longer change" }
 
 [adobe-core14-metrics.versions.1997-05]
@@ -4485,7 +4485,7 @@ license = "the Xiph.Org Foundation's, as the specification says; the three pages
 
 [vp9-bitstream]
 title = "VP9 Bitstream & Decoding Process Specification"
-read-by = "people"
+used-by = ["gen", "conformance codecs/notation", "coverage"]
 latest = { fixed = "version 0.7 of 22 February 2017, the newest that the WebM project links" }
 
 [vp9-bitstream.versions."0.7"]

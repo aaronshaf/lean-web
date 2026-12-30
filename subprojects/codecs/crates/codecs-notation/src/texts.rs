@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn commands_go_to_their_texts() {
         let is_asked = |words: &str| is_asked(&words.split(' ').map(str::to_string).collect::<Vec<_>>());
-        assert!(is_asked("list h264 --input h264=x") && is_asked("sign vp9-bitstream images"));
+        assert!(is_asked("list h264 --input h264=x") && is_asked("sign h265 images"));
         assert!(!is_asked("coverage --input h264=x") && !is_asked("count h264") && !is_asked("units 5.9.2"));
     }
 }

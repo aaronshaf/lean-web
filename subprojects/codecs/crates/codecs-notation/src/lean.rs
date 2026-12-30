@@ -244,7 +244,10 @@ pub fn numbers(own: &Expr) -> Option<(Vec<usize>, Vec<i128>)> {
         let value = match own {
             Expr::Number(own) => i128::try_from(parse::value(own)?).ok()?,
             Expr::Before(mark, of) if mark == "-" => match &**of {
-                Expr::Number(own) => -i128::try_from(parse::value(own)?).ok()?,
+                // `-0`, a leaf of a tree, has a sign that no number has.
+                Expr::Number(own) => {
+                    Some(-i128::try_from(parse::value(own)?).ok()?).filter(|own| *own != 0)?
+                }
                 _ => return None,
             },
             _ => return None,
@@ -332,6 +335,7 @@ mod tests {
         );
         assert_eq!(own("Aa[ 2 ] = { 7, 7 }"), ".numbers [2] 1 (7) [\n    0x0]");
         assert_eq!(own("Aa[ 2 ] = { A, 7 }"), ".written (.list [.name \"A\", .num 7])");
+        assert_eq!(own("Aa[ 2 ] = { -0, 7 }"), ".written (.list [.before .minus (.num 0), .num 7])");
         assert_eq!(
             own("Aa[ 2 ] = { { 1, 2 }, { 3 } }"),
             ".written (.list [.list [.num 1, .num 2], .list [.num 3]])"

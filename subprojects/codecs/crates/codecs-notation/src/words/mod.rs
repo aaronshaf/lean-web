@@ -113,6 +113,12 @@ pub enum Clause {
         then: Words,
         body: Box<Clause>,
     },
+    /// `While c the following applies:` What stands under it is done as long as that holds.
+    While {
+        words: Words,
+        condition: Condition,
+        then: Words,
+    },
     /// `For i = 0..n, …`
     For {
         ranges: Vec<Range>,
@@ -220,7 +226,9 @@ impl Clause {
     /// Whether steps follow.
     pub fn is_head(&self) -> bool {
         match self {
-            Clause::If { condition: Some(Condition::All(_)), .. } | Clause::Head { .. } => true,
+            Clause::If { condition: Some(Condition::All(_)), .. }
+            | Clause::Head { .. }
+            | Clause::While { .. } => true,
             Clause::If { body, .. } | Clause::For { body, .. } => body.is_head(),
             Clause::Several(all) => all.last().is_some_and(|(_, own)| own.is_head()),
             _ => false,
@@ -300,6 +308,11 @@ impl Clause {
                 condition.iter().for_each(|own| own.signs(out));
                 put(out, then);
                 body.signs(out);
+            }
+            Clause::While { words, condition, then } => {
+                put(out, words);
+                condition.signs(out);
+                put(out, then);
             }
             Clause::For { ranges, then, body } => {
                 put_ranges(out, ranges);

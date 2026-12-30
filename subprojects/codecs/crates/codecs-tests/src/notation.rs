@@ -2,12 +2,16 @@
 //! The library's Lean is made from the same pages (`codecs-notation`), so what this finds is a part of the way from the page to the program that
 //! loses or changes something. One more case asks for what the library has and the text does not.
 //!
-//! Two things may be written in another way: a number (`0x1F` is 31), and a list, which can have a comma behind its last item.
+//! Two things may be written in another way: a number (`0x1F` is 31), and a list, which can have a comma behind its last item. A descriptor that the text explains by a
+//! function of its own has that function's name here, `read_literal( 8 )` for `L(8)`.
 
 use anyhow::{Result, ensure};
+use codecs_notation::text::Text;
 use codecs_notation::tree::Item;
-use codecs_notation::{av1, parse};
+use codecs_notation::{markdown, parse, placed};
 use conformance::{Case, Inputs, Suite, Verdict};
+use pdf_text::Names;
+use pdf_text::names::{ENCODINGS, GLYPHS, METRICS};
 use serde_json::{Value, json};
 
 pub struct Notation;
@@ -18,46 +22,11 @@ impl Suite for Notation {
     }
 
     fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
-        let text = av1::read(inputs.directory("av1-spec")?)?;
-        let (mut cases, mut names) = (Vec::new(), Vec::new());
-        for piece in &text.pieces {
-            for item in &piece.items {
-                let (kind, name) = match item {
-                    Item::Function(function) => ("function", &function.name),
-                    Item::Table(name, ..) if av1::is_table(name) => ("table", name),
-                    // Another table is written with the variables of a process, whose steps have it.
-                    Item::Table(..) | Item::Step(_) | Item::Value(_) => continue,
-                };
-                let mut signs = Vec::new();
-                item.signs(&mut signs);
-                names.push(name.clone());
-                cases.push(Case {
-                    id: format!("av1/{}/{name}", piece.section),
-                    request: json!({ "text": "av1", kind: name }),
-                    expected: json!({ "section": piece.section, "signs": plain(&signs) }),
-                });
-            }
-        }
-        for constant in &text.constants {
-            let mut signs = Vec::new();
-            constant.value.signs(&mut signs);
-            names.push(constant.name.clone());
-            cases.push(Case {
-                id: format!("av1/{}/constants/{}", constant.section, constant.name),
-                request: json!({ "text": "av1", "constant": constant.name }),
-                expected: json!({ "section": constant.section, "signs": plain(&signs) }),
-            });
-        }
-        ensure!(!cases.is_empty(), "nothing in the text");
-        // The words define some tables by formulas, which have no signs of their own.
-        names.extend(text.processes.tables.iter().map(|own| own.name.clone()));
-        names.sort_unstable();
-        cases.push(Case {
-            id: "av1/none-is-made-up".into(),
-            request: json!({ "text": "av1", "names": true }),
-            expected: json!(names),
-        });
-        Ok(cases)
+        let of = |name| inputs.directory(name);
+        let names = Names::read(of(GLYPHS)?, of(METRICS)?, of(ENCODINGS)?)?;
+        let mut all = of_text(&markdown::read(of("av1-spec")?)?)?;
+        all.extend(of_text(&placed::read(of("vp9-bitstream")?, &names)?)?);
+        Ok(all)
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
@@ -69,6 +38,49 @@ impl Suite for Notation {
         }
         Verdict::fail("other signs than the text")
     }
+}
+
+fn of_text(text: &Text) -> Result<Vec<Case>> {
+    let own = text.spec.name.to_lowercase();
+    let (mut cases, mut names) = (Vec::new(), Vec::new());
+    for piece in &text.pieces {
+        for item in &piece.items {
+            let (kind, name) = match item {
+                Item::Function(function) => ("function", &function.name),
+                Item::Table(name, ..) if text.spec.is_table(name) => ("table", name),
+                // Another table is written with the variables of a process, whose steps have it.
+                Item::Table(..) | Item::Step(_) | Item::Value(_) => continue,
+            };
+            let mut signs = Vec::new();
+            item.signs(&mut signs);
+            names.push(name.clone());
+            cases.push(Case {
+                id: format!("{own}/{}/{name}", piece.section),
+                request: json!({ "text": own, kind: name }),
+                expected: json!({ "section": piece.section, "signs": plain(&signs) }),
+            });
+        }
+    }
+    for constant in &text.constants {
+        let mut signs = Vec::new();
+        constant.value.signs(&mut signs);
+        names.push(constant.name.clone());
+        cases.push(Case {
+            id: format!("{own}/{}/constants/{}", constant.section, constant.name),
+            request: json!({ "text": own, "constant": constant.name }),
+            expected: json!({ "section": constant.section, "signs": plain(&signs) }),
+        });
+    }
+    ensure!(!cases.is_empty(), "nothing in the text of {own}");
+    // The words define some tables by formulas, which have no signs of their own.
+    names.extend(text.processes.tables.iter().map(|own| own.name.clone()));
+    names.sort_unstable();
+    cases.push(Case {
+        id: format!("{own}/none-is-made-up"),
+        request: json!({ "text": own, "names": true }),
+        expected: json!(names),
+    });
+    Ok(cases)
 }
 
 /// The signs with numbers in decimal digits, and without a comma behind the last item of a list.

@@ -35,16 +35,27 @@ pub fn value(own: &Expr, constants: &BTreeMap<&str, &Expr>) -> Result<i128> {
     })
 }
 
-/// Refuse a table that has another number of values than its sizes say.
-pub fn check(name: &str, sizes: &[Expr], own: &Expr, constants: &BTreeMap<&str, &Expr>) -> Result<()> {
+/// Refuse a table that has another number of values than its sizes say. In one that `is_short` a row can end behind the last value that it needs.
+pub fn check(
+    name: &str,
+    sizes: &[Expr],
+    own: &Expr,
+    constants: &BTreeMap<&str, &Expr>,
+    is_short: bool,
+) -> Result<()> {
     let Some((size, sizes)) = sizes.split_first() else {
         ensure!(!matches!(own, Expr::List(..)), "{name} is deeper than its sizes");
         return Ok(());
     };
     let Expr::List(all, _) = own else { bail!("{name} has not as many levels as sizes") };
     let count = value(size, constants).with_context(|| format!("a size of {name}"))?;
-    ensure!(i128::try_from(all.len())? == count, "{name} has {} values where its size is {count}", all.len());
-    all.iter().try_for_each(|one| check(name, sizes, one, constants))
+    let own = i128::try_from(all.len())?;
+    ensure!(
+        own == count || is_short && own < count,
+        "{name} has {} values where its size is {count}",
+        all.len()
+    );
+    all.iter().try_for_each(|one| check(name, sizes, one, constants, is_short))
 }
 
 #[cfg(test)]
@@ -56,13 +67,14 @@ mod tests {
     /// spec 068 FR21: a table has as many values as it says.
     #[test]
     fn tables_have_their_sizes() {
-        let own = |source: &str| {
+        let checked = |source: &str, is_short: bool| {
             let one = Expr::Number("1".into());
             let constants = BTreeMap::from([("ONE", &one)]);
             let items = parse::items(&Piece::cut(source, Form::Code, 1).unwrap().signs).unwrap();
             let [Item::Table(name, sizes, own)] = &items[..] else { panic!("{source}") };
-            check(name, sizes, own, &constants)
+            check(name, sizes, own, &constants, is_short)
         };
+        let own = |source: &str| checked(source, false);
         own("Aa[ ( ONE << 1 ) * 2 - 2 ][ ONE + 2 ] = { { 1, 2, 3 }, { 4, 5, B } }").unwrap();
         for wrong in [
             "Aa[ 2 ] = { 1, 2, 3 }",
@@ -73,5 +85,8 @@ mod tests {
         ] {
             assert!(own(wrong).is_err(), "{wrong}");
         }
+        // One whose rows end behind the last value that they need.
+        checked("Aa[ 2 ][ 2 ] = { { 1, 2 }, { 3 } }", true).unwrap();
+        assert!(checked("Aa[ 2 ][ 2 ] = { { 1, 2, 3 }, { 3 } }", true).is_err());
     }
 }

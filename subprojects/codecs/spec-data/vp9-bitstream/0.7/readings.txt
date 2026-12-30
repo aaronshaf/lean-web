@@ -1,0 +1,6 @@
+# What a second agent has read of this text: the unit, a number for its words with what makes it true and the Lean of that, and the lane of the reader.
+# `codecs-notation agree <lane> <unit> …` writes it, and `codecs-notation units --unread` shows what is to be read. When the number of a unit changes, it has
+# to be read again. A form has the code that holds it as its words.
+form/element 1eee760e2a6100fe images
+form/function 0d2c19202c94e30a images
+form/head a9d05807d2a60198 images

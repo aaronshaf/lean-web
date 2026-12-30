@@ -10,10 +10,18 @@ fn read(sections: &[(&str, &str, &str)], readings: &str) -> Processes {
 }
 
 fn tried(sections: &[(&str, &str, &str)], readings: &str) -> Result<Processes> {
+    tried_as(&crate::spec::AV1, sections, readings)
+}
+
+fn tried_as(
+    spec: &'static crate::spec::Spec,
+    sections: &[(&str, &str, &str)],
+    readings: &str,
+) -> Result<Processes> {
     let sections: Vec<Section> =
         sections.iter().map(|&(number, title, source)| section(number, title, source)).collect();
     let pieces = own_pieces(&sections);
-    processes(&sections, &pieces, &Readings::parse(readings).unwrap())
+    processes(spec, &sections, &pieces, &Readings::parse(readings).unwrap())
 }
 
 /// What the function with this name does, a line for each statement.
@@ -267,11 +275,70 @@ fn symbols_are_chosen() {
         **milk**: The cdf for milk is given by MilkCdf[ pen ], where pen is computed as for wool.\n\n\
         **eggs**: The cdf for eggs is derived as follows:\n\n\
         \x20 * If Hens is equal to 1, the cdf is given by SmallCdf.\n\n  * Otherwise, the cdf is given by LargeCdf.\n";
-    let all = read(&[(symbols::SECTION, "Selection process", text)], &format!("other {}", symbols::SECTION));
+    let all = read(&[("8.3.2", "Selection process", text)], "other 8.3.2");
     assert_eq!(does(&all, "S wool"), "pen = Sheep\nreturn read_symbol ( WoolCdf [ pen ] )");
     assert_eq!(does(&all, "S milk"), "pen = Sheep\nreturn read_symbol ( MilkCdf [ pen ] )");
     assert_eq!(
         does(&all, "S eggs"),
         "if ( Hens == 1 ) { return read_symbol ( SmallCdf ) } else { return read_symbol ( LargeCdf ) }"
     );
+}
+
+/// spec 068 FR7: a range whose last number is 0 goes down to it, and one from 0 to 0 has that number alone.
+#[test]
+fn ranges_go_down_to_zero() {
+    assert_eq!(
+        one("Sheep[ i ] is set equal to Sheep[ i + 1 ] for i = ( Goats - 2 )..0."),
+        "for ( i = ( Goats - 2 ) ; i >= 0 ; i -- ) { Sheep [ i ] = Sheep [ i + 1 ] }"
+    );
+    assert_eq!(
+        one("Sheep[ i ] is set equal to 1 for i = 0..0."),
+        "for ( i = 0 ; i <= 0 ; i ++ ) { Sheep [ i ] = 1 }"
+    );
+}
+
+/// spec 068 FR7: what stands under `While` is done as long as it holds, and a sentence can add to a variable with the notation's own mark.
+#[test]
+fn what_holds_is_done_again() {
+    let own = one(
+        "While Sheep is less than 40 the following applies:\n\n  * Sheep += 2\n\n  * Goats is set equal to Sheep.\n",
+    );
+    assert_eq!(own, "while ( Sheep < 40 ) { Sheep += 2 Goats = Sheep }");
+}
+
+/// spec 068 FR7: an element is read by going through its tree with the probability of each node, and is counted then, as four sections say together.
+#[test]
+fn symbols_go_through_their_trees() {
+    let trees = "wool: the tree is given by wool_tree.\n\nmilk and eggs: the tree depends on Cows:\n\n\
+        \x20 * If Cows is equal to 3, the tree is milk_tree.\n\n  * Otherwise, the return value is 5.\n";
+    let probabilities = "wool: the probability is given by wool_probs[ pen ][ node ] where pen is computed by:\n\n~~~~~ c\npen = Sheep\n~~~~~\n\n\
+        milk and eggs: the probability is given by milk_probs[ Cows ].\n";
+    let counts = "| Name | Variable |\n|------|------|\n| wool | counts_wool[ pen ][ syntax ] |\n| milk | NA |\n| eggs | counts_eggs[ syntax ] |\n";
+    let sections = [
+        ("9.3", "Symbols", "This is said below.\n"),
+        ("9.3.1", "Tree selection process", trees),
+        ("9.3.2", "Probability process", probabilities),
+        ("9.3.3", "Tree decoding process", "A tree is gone through.\n"),
+        ("9.3.4", "Counting process", counts),
+    ];
+    let all = tried_as(&crate::spec::VP9, &sections, "").unwrap();
+    let through = |tree: &str, probability: &str| {
+        format!(
+            "{{ n = 0 do {{ node = n >> 1 n = {tree} [ n + read_bool ( {probability} ) ] }} while ( n > 0 ) syntax = - n }}"
+        )
+    };
+    let wool = through("wool_tree", "wool_probs [ pen ] [ node ]");
+    assert_eq!(
+        does(&all, "S wool"),
+        format!("pen = Sheep\n{wool}\ncounts_wool [ pen ] [ syntax ] += 1\nreturn syntax")
+    );
+    let milk = through("milk_tree", "milk_probs [ Cows ]");
+    let milk = format!("if ( Cows == 3 ) {{ {milk} }} else {{ syntax = 5 }}");
+    assert_eq!(does(&all, "S milk"), format!("{milk}\nreturn syntax"));
+    assert_eq!(does(&all, "S eggs"), format!("{milk}\ncounts_eggs [ syntax ] += 1\nreturn syntax"));
+    // An element of which nothing says whether it is counted.
+    let mut less = sections;
+    less[4].2 = "| Name | Variable |\n|------|------|\n| wool | NA |\n";
+    let error = tried_as(&crate::spec::VP9, &less, "").unwrap_err();
+    assert_eq!(format!("{error:#}"), "nothing says whether milk is counted");
 }

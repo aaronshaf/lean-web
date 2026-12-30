@@ -9,18 +9,16 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context as _, Result, ensure};
 use units::marks::{Declarations, Readings, Signed, Waiting, number_of};
 
-use crate::av1::Text;
 use crate::coverage::LEAN;
 use crate::markdown::{Block, Kind, Section};
 use crate::marks::{Known, Mark};
 use crate::read::Read;
-
-/// Where the readings are, from the root of the repository.
-const DATA: &str = "subprojects/codecs/spec-data/av1-spec/2023-06-12";
+use crate::spec::Spec;
+use crate::text::Text;
 
 /// The words at the top of the file.
 const HEAD: &str = "\
-# What a second agent has read of AV1: the unit, a number for its words with what makes it true and the Lean of that, and the lane of the reader.
+# What a second agent has read of this text: the unit, a number for its words with what makes it true and the Lean of that, and the lane of the reader.
 # `codecs-notation agree <lane> <unit> …` writes it, and `codecs-notation units --unread` shows what is to be read. When the number of a unit changes, it has
 # to be read again. A form has the code that holds it as its words.
 ";
@@ -42,12 +40,12 @@ impl Tied {
     }
 }
 
-fn data(root: &Path) -> PathBuf {
-    root.join(DATA)
+fn data(root: &Path, spec: &Spec) -> PathBuf {
+    root.join(spec.data)
 }
 
-pub fn readings(root: &Path) -> Result<Readings> {
-    Readings::at(&data(root))
+pub fn readings(root: &Path, spec: &Spec) -> Result<Readings> {
+    Readings::at(&data(root, spec))
 }
 
 /// The block of a unit, by its section.
@@ -136,7 +134,7 @@ fn words(text: &Text, unit: &str) -> Result<String> {
 /// What is to be read, or all of it: each unit with its words, what makes it true, and the Lean once, where it is first named. One that is asked for by its name and has neither a mark nor
 /// a check is shown too: the program reads it, or it is open.
 pub fn show(root: &Path, text: &Text, is_unread: bool, asked: &[&str]) -> Result<String> {
-    let readings = readings(root)?;
+    let readings = readings(root, text.spec)?;
     let mut out = String::new();
     let mut seen = BTreeSet::new();
     let mut count = 0;
@@ -163,7 +161,7 @@ pub fn show(root: &Path, text: &Text, is_unread: bool, asked: &[&str]) -> Result
 /// Say that a lane has read units as they are, of those that wait: by their names, by a section above them (`6.8`), or `all`, but for those behind `--but`. Gives how many are signed, and how
 /// many of the named ones are left.
 pub fn agree(root: &Path, text: &Text, lane: &str, asked: &[&str]) -> Result<(usize, usize)> {
-    let mut readings = readings(root)?;
+    let mut readings = readings(root, text.spec)?;
     let all = tied(text)?;
     let signed = Signed::of(asked)?;
     let is_named = |unit: &str, name: &str| name == "all" || is_asked(unit, name);
@@ -181,8 +179,8 @@ pub fn agree(root: &Path, text: &Text, lane: &str, asked: &[&str]) -> Result<(us
     let count = own.len();
     readings.sign(own, lane);
     readings.keep(&all.into_keys().collect());
-    std::fs::create_dir_all(data(root))?;
-    readings.write_with(&data(root), HEAD)?;
+    std::fs::create_dir_all(data(root, text.spec))?;
+    readings.write_with(&data(root, text.spec), HEAD)?;
     Ok((count, left))
 }
 

@@ -19,8 +19,8 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
 use codecs_notation::pdfs::How;
-use codecs_notation::processes::State;
-use codecs_notation::{av1, count, coverage, markdown, pdfs, read, show, signed, texts};
+use codecs_notation::text::Text;
+use codecs_notation::{count, coverage, markdown, pdfs, placed, read, show, signed, spec, text, texts};
 use versions::{DEFAULT_SET, Versions};
 
 /// Where the modules are, from the root of the repository.
@@ -52,82 +52,65 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
     let versions = Versions::load(root)?;
     let set = versions.set(DEFAULT_SET)?;
     let av1 = set.directory("av1-spec")?;
+    // `vp9 units …` asks VP9's text what `units …` asks AV1's.
+    let (spec, arguments) = match arguments {
+        ["vp9", rest @ ..] => (&spec::VP9, rest),
+        _ => (&spec::AV1, arguments),
+    };
+    let read = |spec: &spec::Spec| -> Result<Text> {
+        match spec.name {
+            "Vp9" => placed::read(&set.directory(spec.input)?, &pdfs::names(&set)?),
+            _ => markdown::read(&av1),
+        }
+    };
+    let whole = || read(spec);
+    let all_modules = || -> Result<Vec<(String, String)>> {
+        let texts = [&spec::AV1, &spec::VP9].map(|own| text::modules(&read(own)?));
+        Ok(texts.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
+    };
     match arguments {
         ["gen"] => {
-            let modules = generated::files(av1::modules(&av1::read(&av1)?)?)?;
+            let modules = generated::files(all_modules()?)?;
             println!("codecs-notation: {}", generated::write(&root.join(OUT), &modules)?);
             Ok(true)
         }
         ["gen", "--check"] => {
-            let text = av1::read(&av1)?;
-            let mut good = generated::is_right(&root.join(OUT), &generated::files(av1::modules(&text)?)?)?;
-            for piece in &text.pieces {
-                piece.check()?;
+            let mut good = generated::is_right(&root.join(OUT), &generated::files(all_modules()?)?)?;
+            for own in [&spec::AV1, &spec::VP9] {
+                good &= show::is_whole(&read(own)?)?;
             }
-            for open in &text.open {
-                println!(
-                    "codecs-notation: {} is {}: {}",
-                    open.place,
-                    if open.is_meant { "left out" } else { "not read" },
-                    open.why
-                );
-                good &= open.is_meant;
-            }
-            for own in text.open()? {
-                println!("codecs-notation: {own}");
-                good = false;
-            }
-            text.check_names()?;
-            let tables = text.check_sizes()?;
-            let syntax = text.pieces.iter().filter(|piece| piece.is_syntax).count();
-            println!(
-                "codecs-notation: AV1: {syntax} syntax tables and {} blocks of code are read, and give the text back; {} constants, and {tables} \
-                tables of numbers that have the sizes that they say",
-                text.pieces.len() - syntax,
-                text.constants.len()
-            );
-            let count = |own: &State| text.processes.states.values().filter(|state| *state == own).count();
-            println!(
-                "codecs-notation: AV1: {} processes and functions from its words: {} paragraphs are read, {} by hand, {} say nothing that is done, \
-                and {} ask something of streams",
-                text.processes.routines.len(),
-                count(&State::Read),
-                count(&State::ByHand),
-                count(&State::Remark),
-                count(&State::Requires)
-            );
             Ok(good)
         }
         ["paragraphs", section] => {
-            print!("{}", show::paragraphs(&markdown::sections(&av1)?, section));
+            print!("{}", show::paragraphs(&whole()?.sections, section));
             Ok(true)
         }
         ["words", section, paragraph] => {
-            println!("{}", show::words(&markdown::sections(&av1)?, section, paragraph.parse()?)?);
+            println!("{}", show::words(&whole()?.sections, section, paragraph.parse()?)?);
             Ok(true)
         }
         ["steps", name] => {
-            print!("{}", show::steps(&av1::read(&av1)?, name));
+            print!("{}", show::steps(&whole()?, name));
             Ok(true)
         }
         ["open"] => {
-            let all = av1::read(&av1)?.open()?;
+            let all = whole()?.open()?;
             all.iter().for_each(|own| println!("{own}"));
             Ok(all.is_empty())
         }
         ["units", rest @ ..] => {
             let is_unread = rest.first() == Some(&"--unread");
             let asked = &rest[usize::from(is_unread)..];
-            print!("{}", signed::show(root, &av1::read(&av1)?, is_unread, asked)?);
+            print!("{}", signed::show(root, &whole()?, is_unread, asked)?);
             Ok(true)
         }
         ["agree", lane, asked @ ..] if !asked.is_empty() => {
-            let (signed, left) = signed::agree(root, &av1::read(&av1)?, lane, asked)?;
+            let (signed, left) = signed::agree(root, &whole()?, lane, asked)?;
             println!("codecs-notation: {lane} has read {signed} units; {left} of those named are left");
             Ok(true)
         }
         ["forms"] => {
-            print!("{}", show::forms(&av1::read(&av1)?)?);
+            print!("{}", show::forms(&whole()?)?);
             Ok(true)
         }
         ["count", name, "pages", how, path, starts @ ..] => {
@@ -142,7 +125,7 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             // A text by its name, or a file with how it is read: `count 14496-12 tagged <file>`.
             let names = pdfs::names(&set)?;
             let (sections, rest) = match rest {
-                [how @ ("tagged" | "printed" | "numbered" | "scanned"), path, rest @ ..] => {
+                [how @ ("tagged" | "printed" | "numbered" | "scanned" | "placed"), path, rest @ ..] => {
                     (pdfs::read(Path::new(path), "", How::of(how)?, &names)?, rest)
                 }
                 _ if *name == "av1-spec" => (markdown::sections(&av1)?, rest),
@@ -165,8 +148,64 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             }
             Ok(true)
         }
+        ["lines", path, from, to] => {
+            // How each line of some pages stands: its place, its letters, and its cells.
+            let names = pdfs::names(&set)?;
+            let own = pdf_text::document::Document::read(std::fs::read(path)?, &names)?;
+            let pages = from.parse::<usize>()?..=to.parse()?;
+            let below = own.sections.iter().flat_map(|own| {
+                own.heading.iter().map(|line| (line, 'H')).chain(own.blocks.iter().flat_map(|own| {
+                    own.lines.iter().enumerate().map(|(at, line)| (line, if at == 0 { 'B' } else { ' ' }))
+                }))
+            });
+            for (line, what) in below.filter(|(line, _)| pages.contains(&line.page)) {
+                let own = &line.line;
+                let letters = [(own.is_fixed, 'f'), (own.is_bold, 'b'), (own.is_italic, 'i')];
+                let letters: String = letters.iter().map(|(is, c)| if *is { *c } else { '.' }).collect();
+                let cells: Vec<String> = own
+                    .cells
+                    .iter()
+                    .map(|cell| {
+                        format!("{:.0}{}:{}", cell.left, if cell.is_bold { "b" } else { "" }, cell.text)
+                    })
+                    .collect();
+                println!(
+                    "{} {:6.1} {what}{letters} {:4.1} {}",
+                    line.page,
+                    own.base,
+                    own.size,
+                    cells.join(" | ")
+                );
+            }
+            Ok(true)
+        }
+        ["text", section] => {
+            print!("{}", placed::printed(&whole()?.sections, section));
+            Ok(true)
+        }
+        ["pieces"] => {
+            let own = whole()?;
+            let (pieces, open) = (&own.pieces, &own.open);
+            for one in open {
+                println!("{} {} ({}): {}", one.section, one.piece, one.place, one.why);
+            }
+            let count = |is_one: &dyn Fn(&codecs_notation::tree::Item) -> bool| {
+                pieces.iter().flat_map(|own| &own.items).filter(|own| is_one(own)).count()
+            };
+            use codecs_notation::tree::Item;
+            println!(
+                "{} pieces are read, {} are open; {} functions, {} tables, {} steps, {} values",
+                pieces.len(),
+                open.len(),
+                count(&|own| matches!(own, Item::Function(_))),
+                count(&|own| matches!(own, Item::Table(..))),
+                count(&|own| matches!(own, Item::Step(_))),
+                count(&|own| matches!(own, Item::Value(_)))
+            );
+            Ok(open.is_empty())
+        }
         ["signs", section, piece] => {
-            println!("{}", read::numbered(&markdown::sections(&av1)?, section, piece.parse()?)?);
+            println!("{}", read::numbered(&whole()?.sections, section, piece.parse()?)?);
             Ok(true)
         }
         _ => bail!(

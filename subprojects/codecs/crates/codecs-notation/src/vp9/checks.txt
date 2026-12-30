@@ -1,0 +1,124 @@
+# What VP9's text asks of a stream, as `../checks.txt` says it about AV1's (spec 068 FR7).
+
+# Conventions
+defines 4 3
+  is_signed( v, bits ) {
+    return -( 1 << ( bits - 1 ) ) <= v && v <= ( 1 << ( bits - 1 ) ) - 1
+  }
+
+# Frame
+check 7.1 4 frame behind padding_bit
+  require( padding_bit == 0 )
+check 7.1.1 1 trailing_bits behind zero_bit
+  require( zero_bit == 0 )
+check 7.2 1 uncompressed_header behind frame_marker
+  require( frame_marker == 2 )
+check 7.2 3 uncompressed_header behind reserved_zero
+  require( reserved_zero == 0 )
+# What a frame that is kept had besides its size, its subsampling and its depth.
+note 7.2 17 reference_frame_update_process last
+  for ( i = 0; i <= NUM_REF_FRAMES - 1; i++ ) {
+    if ( ( refresh_frame_flags >> i ) & 1 ) {
+      Ref_Profile[ i ] = Profile
+      Ref_Color_Space[ i ] = color_space
+    }
+  }
+check 7.2 17 uncompressed_header behind ref_frame_idx
+  if ( is_written( RefFrameWidth[ ref_frame_idx[ i ] ] ) ) {
+    require( RefBitDepth[ ref_frame_idx[ i ] ] == BitDepth && Ref_Profile[ ref_frame_idx[ i ] ] == Profile )
+    require( RefSubsamplingX[ ref_frame_idx[ i ] ] == subsampling_x && RefSubsamplingY[ ref_frame_idx[ i ] ] == subsampling_y )
+    require( Ref_Color_Space[ ref_frame_idx[ i ] ] == color_space )
+  }
+check 7.2.1 1 frame_sync_code behind frame_sync_byte_0
+  require( frame_sync_byte_0 == 0x49 )
+check 7.2.1 2 frame_sync_code behind frame_sync_byte_1
+  require( frame_sync_byte_1 == 0x83 )
+check 7.2.1 3 frame_sync_code behind frame_sync_byte_2
+  require( frame_sync_byte_2 == 0x42 )
+check 7.2.2 3 color_config behind color_space
+  require( color_space != CS_RGB || profile_low_bit == 1 )
+check 7.2.2 6 color_config last
+  require( profile_low_bit == 0 || subsampling_x == 0 || subsampling_y == 0 )
+check 7.2.2 7 color_config behind reserved_zero
+  require( reserved_zero == 0 )
+check 7.2.5 3-7 frame_size_with_refs last
+  isNear = 0
+  for ( i = 0; i <= 2; i++ ) {
+    w = RefFrameWidth[ ref_frame_idx[ i ] ]
+    h = RefFrameHeight[ ref_frame_idx[ i ] ]
+    isNear = isNear || ( w <= 2 * FrameWidth && h <= 2 * FrameHeight && FrameWidth <= 16 * w && FrameHeight <= 16 * h )
+  }
+  require( isNear )
+check 7.2.10 18 segmentation_params behind feature_sign
+  require( feature_sign == 0 || segmentation_abs_or_delta_update == 0 )
+check 7.2.11 3 tile_info behind tile_cols_log2
+  require( tile_cols_log2 <= 6 )
+check 7.3.4 1 inv_remap_prob first
+  require( deltaProb < MAX_PROB )
+check 7.4.3 4-6 decode_partition behind subsize
+  require( subsize < BLOCK_8X8 || get_plane_block_size( subsize, 1 ) != BLOCK_INVALID )
+check 7.4.11 3 inter_block_mode_info first
+  require( !seg_feature_active( SEG_LVL_SKIP ) || MiSize >= BLOCK_8X8 )
+check 7.4.13 3 read_mv last
+  for ( comp = 0; comp <= 1; comp++ )
+    require( -( 1 << 14 ) < Mv[ ref ][ comp ] && Mv[ ref ][ comp ] < ( 1 << 14 ) - 1 )
+
+# Decoding
+check 8.2 4 load_probs first
+  require( is_written( Area_skip_prob[ ctx ][ 0 ] ) )
+check 8.2 5 uncompressed_header behind ref_frame_idx
+  require( is_written( RefFrameWidth[ ref_frame_idx[ i ] ] ) )
+check 8.6.2 16 2d_inverse_transform first
+  for ( i = 0; i < ( 1 << n ); i++ )
+    for ( j = 0; j < ( 1 << n ); j++ )
+      require( is_signed( Dequant[ i ][ j ], 8 + BitDepth ) )
+check 9.2.1 3 initialization_process_for_boolean_decoder first
+  require( sz >= 1 )
+check 9.2.1 7 initialization_process_for_boolean_decoder behind Marker
+  require( Marker == 0 )
+check 9.2.2 18 boolean_decoding_process behind newBit
+  require( BoolMaxBits > 0 )
+check 9.2.3 3 exit_process_for_boolean_decoder last
+  for ( i = Padding_Start; i < get_position( ); i++ )
+    require( bit_at( i ) == 0 )
+check 8.5.2.3 9-13 motion_vector_scaling_process behind refIdx
+  require( 2 * FrameWidth >= RefFrameWidth[ refIdx ] )
+  require( 2 * FrameHeight >= RefFrameHeight[ refIdx ] )
+  require( FrameWidth <= 16 * RefFrameWidth[ refIdx ] )
+  require( FrameHeight <= 16 * RefFrameHeight[ refIdx ] )
+check 8.7.1.6 3 inverse_adst4_process last
+  require( is_signed( v, 8 + BitDepth ) )
+  for ( i = 0; i <= 3; i++ )
+    require( is_signed( T[ i ], 8 + BitDepth ) )
+check 8.7.1.1 2,9 B last
+  require( is_signed( T[ a ], 8 + BitDepth ) )
+  require( is_signed( T[ b ], 8 + BitDepth ) )
+check 8.7.1.1 2,34 H last
+  require( is_signed( T[ a ], 8 + BitDepth ) )
+  require( is_signed( T[ b ], 8 + BitDepth ) )
+# The other processes that write into the array.
+check 8.7.1.1 2 SH last
+  require( is_signed( T[ a ], 8 + BitDepth ) )
+  require( is_signed( T[ b ], 8 + BitDepth ) )
+check 8.7.1.1 2 inverse_adst8_process last
+  for ( i = 0; i < 8; i++ )
+    require( is_signed( T[ i ], 8 + BitDepth ) )
+check 8.7.1.1 2 inverse_adst16_process last
+  for ( i = 0; i < 16; i++ )
+    require( is_signed( T[ i ], 8 + BitDepth ) )
+check 8.7.1.1 2 inverse_walsh_hadamard_transform_process last
+  for ( i = 0; i < 4; i++ )
+    require( is_signed( T[ i ], 8 + BitDepth ) )
+check 9.2.3 4 frame first
+  lastByte = 0
+  for ( i = 0; i < 8; i++ )
+    lastByte = 2 * lastByte + bit_at( get_position( ) + 8 * ( sz - 1 ) + i )
+  require( ( lastByte & 0xe0 ) != 0xc0 )
+# What the other way to a butterfly would have between its steps: streams keep to it whichever way a decoder takes.
+check 8.7.1.1 19-20,25 B first
+  if ( case3 == 0 && ( angle & 31 ) == 16 ) {
+    v = ( angle & 32 ) ? T[ a ] + T[ b ] : T[ a ] - T[ b ]
+    w = ( angle & 32 ) ? -T[ a ] + T[ b ] : T[ a ] + T[ b ]
+    require( is_signed( v, 8 + BitDepth ) )
+    require( is_signed( w, 8 + BitDepth ) )
+  }

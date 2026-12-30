@@ -1,0 +1,10 @@
+# not yet: libvpx
+# The first 24 of the 32 bytes of a frame of 16 by 16 samples. Behind the end of a frame VP9's specification reads zeros (§9.2.2), and asks streams never to need them.
+# libvpx refuses such a frame. What is given is the MD5 of its samples.
+
+vp9 824983420000f000f60038241c18f00000307000004aa5a8
+
+standard, ffmpeg:
+done ceaece0ef95980fef6de5ee1c36faae7
+libvpx:
+nothing

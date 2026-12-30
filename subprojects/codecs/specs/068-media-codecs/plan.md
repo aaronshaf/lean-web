@@ -4,7 +4,7 @@ Lane: media, which also has spec 027 when this is complete. The texts first: eac
 
 ## Order of work
 
-The numbers are those of `cargo xtask coverage Codecs` on Dec 30 2026. AV1 is the only text with a reader of its own; those that count by their sections, or as one unit when they are PDFs, will have many more.
+The numbers are those of `cargo xtask coverage Codecs` on Dec 30 2026. AV1 and VP9 are the texts with a reader of their own so far; those that count by their sections, or as one unit when they are PDFs, will have many more.
 
 | | Piece | Requirements | What is there to read |
 |---|---|---|---|
@@ -16,7 +16,7 @@ The numbers are those of `cargo xtask coverage Codecs` on Dec 30 2026. AV1 is th
 | 6 | **AV1 to its end**, before anything new: what its elements mean (`marks.txt`) and what streams keep to (`checks.txt`), tiles at a large scale (§7.3), its levels (Annex A), the model of a decoder (Annex E), and the theorems about its symbols and transforms | FR6, FR20 | written; what waits for its second reader is in `cargo xtask coverage Codecs`. The theorems are to come |
 | 7 | **VP8 to its end**: the narrative of RFC 6386 beside its program | FR8, FR20 | written: its C as Lean, held against the program, and a mark for each of 999 sentences, tables and formulas. The theorem is to come |
 | 8 | **A faster way to run the trees** (spec 068 DEC-5): Lean functions made of them, by the back end that VP8's program has. Earlier, when the evaluator gets in the way of 6 | FR19, FR21 | nothing |
-| 9 | **VP9**, and to its end, before the next one | FR7 | a PDF of the same authors, whose notation is that of AV1 |
+| 9 | **VP9**, and to its end, before the next one | FR7 | written, through AV1's reader: 83 tables of syntax, 126 pieces of code and 82 tables of numbers; 587 of its paragraphs are read and 108 are said by hand. What waits for its second reader is in `cargo xtask coverage Codecs`. libvpx's 314 test vectors are to come |
 | 10 | **H.264 and H.265**, one after the other: a reader of the tables of each PDF, and no new evaluator | FR9 | two PDFs |
 | 11 | **Boxes** from the description language of ISO/IEC 14496-1, for MP4 here and for HEIF and AVIF in `Images` | FR1 | ISO/IEC 14496-12, 14496-14, 14496-15, 23001-7, AV1 in ISOBMFF |
 | 12 | **Matroska, Ogg, WAV, transport streams**, and the byte streams of Media Source Extensions | FR2 to FR5 | RFC 9559, RFC 8794: 465 units |

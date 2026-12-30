@@ -491,6 +491,20 @@ Where AV1's specification, last modified on 2023-06-12, leaves a decoder without
 | §E.4.7, §E.6.1, §E.6.6, which shown frames are consecutive in a stream with layers in space | Times grow from one shown frame to the next. But a unit shows a frame of each layer (§7.5), and all of it is for one instant (§2), so no such stream could keep to that | libaom's encoder, by the source of 3.15.3 (`decoder_model_process_frame` in `av1/encoder/level.c`): each shown frame is a picture with a time of its own | A unit is one picture, that of its highest layer, and all of its frames have its time |
 | §7.11.3.4, §7.20, samples and frames that a stream uses and never had | Streams have them | libaom refuses some of these frames, and dav1d others | The run ends by the name of the process that decides something by one of them, or that shows it |
 
+## VP9
+
+Where VP9's specification, version 0.7 of 22 February 2017, leaves a decoder without an answer or the choice to whoever uses it (spec 068). libvpx 1.17.0 and FFmpeg 7.1.5's own decoder were run on Dec 30 2026, and so were Chromium 159.0.8154.112 and Firefox 162.0.2, both through WebCodecs. What they do otherwise than the text is in [disagreements.md](disagreements.md#vp9).
+
+| Where | What the text says | What decoders do | Here |
+|---|---|---|---|
+| §7.2, a frame that shows a reference which has nothing | It asks streams for their references only where a frame is decoded from one (§8.2) | libvpx and FFmpeg refuse the frame. As the first chunk of a stream Chromium refuses it, since it is no key frame, and Firefox shows nothing and says nothing | The run ends with an error by name, `undefined "show"`, and nothing is shown |
+| §7.2.2, the primaries of `color_space` 1 | BT.601, which has two sets of them | FFmpeg says which matrix it is, and that it does not know the primaries. Chromium and Firefox give a decoded frame the colors of BT.709 and samples that do not use all their values, for each of the first six numbers and for both ranges, when the string of the codec names no colors | Those for 525 lines, and what the stream says for all others |
+| §8.7.1.1, numbers in a transform that need more bits than a stream may ask for | Streams keep to 8 bits more than a sample has | libvpx, by its source: 32 bits, or 8 more than a sample has when it is built to do as hardware does (`vpx_dsp/inv_txfm.h`) | Nothing is lost: every number is exact |
+| §8.5.2.4, §8.10, samples and frames that a stream uses and never had | Streams have them | libvpx and FFmpeg refuse a first frame that is made from others | The run ends by the name of the process that decides something by one of them |
+| §A.1, how much larger than its frame a picture is in a decoder | Up to 32 samples more at the right and below | libvpx's encoder, by its source, counts none | Up to the end of the largest transform block, whose sides are 32 |
+| §A.1, the size of the buffer for levels 5.2 to 6.2 | It is still to be said | libvpx's encoder, by its source, has numbers that it calls tentative | Nothing is asked for |
+| §A.1, which references are "used" | Nothing more | libvpx's encoder, by its source: the places that are written or taken from behind a key frame | The same |
+
 ## RFC 6386, VP8
 
 Where the RFC leaves something to whoever uses a decoder of VP8 (spec 068 FR8). Which of them a browser takes is found with its profile (spec 068 FR17).

@@ -5,10 +5,10 @@ use std::path::Path;
 use anyhow::Result;
 use units::marks::Declarations;
 
-use crate::av1::Text;
 use crate::coverage::LEAN;
 use crate::markdown::{Kind, Section};
 use crate::marks::Known;
+use crate::text::Text;
 use crate::words::phrases::paragraph;
 
 /// Signs with their numbers, from 1, a line for each.
@@ -70,6 +70,43 @@ pub fn forms(text: &Text) -> Result<String> {
         }
     }
     Ok(out)
+}
+
+/// Whether all of a text is read and gives the text back: says what is not, and how much there is of each kind.
+pub fn is_whole(text: &Text) -> Result<bool> {
+    use crate::processes::State;
+    let name = text.spec.name.to_uppercase();
+    let mut good = true;
+    for open in &text.open {
+        let how = if open.is_meant { "left out" } else { "not read" };
+        println!("codecs-notation: {} is {how}: {}", open.place, open.why);
+        good &= open.is_meant;
+    }
+    for own in text.open()? {
+        println!("codecs-notation: {own}");
+        good = false;
+    }
+    let syntax = text.pieces.iter().filter(|piece| piece.is_syntax).count();
+    println!(
+        "codecs-notation: {name}: {syntax} syntax tables and {} blocks of code are read, and give the text back; {} constants",
+        text.pieces.len() - syntax,
+        text.constants.len()
+    );
+    let count = |own: &State| text.processes.states.values().filter(|state| *state == own).count();
+    println!(
+        "codecs-notation: {name}: {} processes and functions from its words: {} paragraphs are read, {} by hand, {} say nothing that is done, {} ask \
+        something of streams, and {} are held elsewhere",
+        text.processes.routines.len(),
+        count(&State::Read),
+        count(&State::ByHand),
+        count(&State::Remark),
+        count(&State::Requires),
+        count(&State::Elsewhere)
+    );
+    let tables = text.check_sizes()?;
+    println!("codecs-notation: {name}: {tables} tables of numbers have the sizes that they say");
+    text.check_names()?;
+    Ok(good)
 }
 
 /// The statements that are made of the words about a process, by its name or its section.

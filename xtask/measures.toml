@@ -160,6 +160,16 @@ lean = ["Codecs.Av1", "Codecs.Notation"]
 [av1-spec.comparisons]
 "codecs/av1-decoders" = "frames made of the text's own trees of syntax with random symbols, and broken streams made of these, in libaom and dav1d"
 
+[vp9-bitstream]
+lean = ["Codecs.Vp9", "Codecs.Notation"]
+
+[vp9-bitstream.suites]
+"codecs/notation/vp9" = "340 cases, the signs of every piece of its syntax, its code and its tables"
+"codecs/vp9" = "335 streams, libvpx's 314 test vectors and our own cases"
+
+[vp9-bitstream.comparisons]
+"codecs/vp9-decoders" = "frames made of the text's own trees of syntax with random symbols, and broken streams made of these, in libvpx and FFmpeg"
+
 [rfc6386]
 lean = ["Codecs.Vp8", "Codecs.C"]
 

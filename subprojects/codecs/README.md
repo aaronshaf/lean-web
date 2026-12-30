@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Codecs`.
 
-**It decodes AV1 and VP8**, each by a program that is made of its own specification when the library is built. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
+**It decodes AV1, VP9 and VP8**, each by a program that is made of its own specification when the library is built. The other formats come after them, in the same way ([plan](specs/068-media-codecs/plan.md)).
 
 ```lean
 import Codecs.Av1.Check
@@ -73,6 +73,25 @@ def key : ByteArray := ⟨#[
 
 The program is that of RFC 6386, whose C defines the format. It is much faster: a second of video of 176 by 144 samples takes about half a second. The C that the RFC shows before its program is in `Codecs.C.Narrative`, with an encoder of bools that the program doesn't have.
 
+`Codecs.Vp9` takes a chunk at a time, a frame or a superframe with several, and gives the frames that it shows:
+
+```lean
+import Codecs.Vp9.Decode
+
+open Codecs
+
+/-- A key frame of 16 by 16 samples in one color. -/
+def key : ByteArray := ⟨#[
+  0x82, 0x49, 0x83, 0x42, 0x00, 0x00, 0xf0, 0x00, 0xf6, 0x00, 0x38, 0x24, 0x1c, 0x18, 0xf0, 0x00,
+  0x00, 0x30, 0x70, 0x00, 0x00, 0x4a, 0xa5, 0xa8, 0x46, 0x7f, 0xc1, 0x20, 0xff, 0xac, 0xdc, 0x00]⟩
+
+-- the first sample of its luma and of its two planes of chroma
+#eval (Vp9.decode key Vp9.start).output.2.map fun frame => frame.planes.map (·.sample 0 0)
+-- [#[116, 166, 97]]
+```
+
+`Vp9.check` holds a stream to what the text asks of it, and `Vp9.Levels` says what of it is beyond a level (`import Codecs.Vp9.Check`). It gives libvpx's samples for the small streams that we made with libvpx's encoder; libvpx's own test vectors, with frames that change their size, 4:4:4 and more than 8 bits, have not run yet.
+
 What the specification says in its own notation is there as data too: every syntax table, every function in pseudo-code, every table of numbers and every name for a number.
 
 ```lean
@@ -110,7 +129,7 @@ def halve : Stmt := .give (some (.choice (.between .gt (.name "n") (.num 1)) (.b
 
 - [Spec 068](specs/068-media-codecs/spec.md) says what it has to do, and which tests hold it to that. Its [plan](specs/068-media-codecs/plan.md) has the order of the work.
 - `lean/Codecs/` is its library, `Codecs`. It may import `Raster`, `Compression` and `Crypto`, and Lean's own library. `Codecs/Gen/` is made from the texts by `cargo xtask gen`.
-- `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples.
+- `crates/` has its Rust tools: `codecs-notation` reads the texts, `codecs-c` the programs in C that some of them have, and `codecs-tests` has the suites. `cargo xtask conformance codecs/notation` compares everything that the library has of a text with the text, sign by sign; `codecs/av1` and `codecs/vp8` decode the streams of dav1d's test data and of libvpx's test vectors and compare the sums of their samples, and `codecs/vp9` those of `tests/profiles/vp9-bitstream/`.
 
 To build it and to check it alone, from the root of the repository:
 

@@ -64,9 +64,14 @@ pub fn of_table(block: &Block) -> Result<Vec<(String, Expr)>> {
     let Some((head, rows)) = rows.split_first() else { return Ok(vec![]) };
     // Where the name is, and where its value. A table with two such columns says what the values of both are for one of a third.
     let names: Vec<usize> = (1..head.len()).filter(|&at| head[at].starts_with("Name of ")).collect();
-    let is_of_names = |own: &String| matches!(&**own, "Symbol name" | "Symbol" | "Constant");
+    let is_of_names =
+        |own: &String| matches!(&**own, "Symbol name" | "Symbol" | "Constant" | "Name of constant");
     let (name, value) = match (&head[..], &names[..]) {
-        ([first, second, ..], []) if is_of_names(first) && second == "Value" => (0, 1),
+        ([first, second, ..], [])
+            if is_of_names(first) && matches!(&**second, "Value" | "Value of constant") =>
+        {
+            (0, 1)
+        }
         (_, [name]) => (*name, *name - 1),
         _ => return Ok(vec![]),
     };
