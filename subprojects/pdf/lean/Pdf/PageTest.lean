@@ -363,4 +363,19 @@ def pages_are_shown : Bool :=
 
 #guard pages_are_shown
 
+/-- spec 070 FR13: the numbers of the example, for the lights of a Trinitron screen and the white D65, come out to one unit of their last
+place, with the sign that the printed formula does not give (8.6.5.3, `docs/spec-issues/pdf-second-light.md`). The lights of sRGB have some of
+the second number each, and together they are exactly the white. -/
+def lights_together_are_white : Bool :=
+  let white : Rat × Rat := (3127 / 10000, 3290 / 10000)
+  let (_, first, second, third) :=
+    ColorSpace.ofChromaticities (625 / 1000, 340 / 1000) (280 / 1000, 595 / 1000) (155 / 1000, 70 / 1000) white
+  let isAs (light : Xyz) (printed : List Rat) : Bool := ([light.x, light.y, light.z].zip printed).all fun (own, printed) =>
+    10000 * own - 1 ≤ printed && printed ≤ 10000 * own + 1
+  let (sum, red, green, blue) := ColorSpace.ofChromaticities (64 / 100, 33 / 100) (30 / 100, 60 / 100) (15 / 100, 6 / 100) white
+  isAs first [4497, 2446, 252] && isAs second [3163, 6720, 1412] && isAs third [1845, 833, 9227]
+    && sum.x = 3127 / 3290 && sum.y = 1 && sum.z = 3583 / 3290 && 0 < red.y && 0 < green.y && 0 < blue.y
+
+#guard lights_together_are_white
+
 end Pdf.PageTest

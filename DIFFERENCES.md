@@ -1518,6 +1518,17 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
+## PDF
+
+### The second light of a `CalRGB` space has the other sign (ISO 32000-2, 8.6.5.3)
+
+- **The reference**: a formula for each of the three lights of such a space, by their chromaticities and those of its white. The one for the second light gives it with the wrong sign.
+- **Here** ([pdf-second-light](docs/spec-issues/pdf-second-light.md)): the same formula with the other sign.
+- **Why**: the example of the same clause has 0.6720 for that light, where the formula gives -0.6721, and only with the other sign do the three lights together give the white.
+- **Who does so**: nobody was asked. A file has the numbers that come out, so no viewer calculates them.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `Pdf.PageTest.lights_together_are_white`, with the example of the clause and the lights of sRGB.
+
 ## WGSL
 
 The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correction of its grammar is in `subprojects/shaders/spec-data/wgsl/20261128/corrections.txt`, with the name in brackets: the reader reads the page as it is, and the generated grammar has these changes, for every profile. The other entries are by profile (`Shaders.Wgsl.Profile`): `standard` does what the text says, and that of a browser what the browser does. Chromium 159.0.8154.112 and Firefox 162.0.2 were run. WebKit's build for Linux has no WebGPU, so its profile is by its source at 89ba57fa, until somebody runs a build that has it.
