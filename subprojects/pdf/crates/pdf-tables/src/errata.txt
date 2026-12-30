@@ -1,0 +1,212 @@
+# What the corrections of ISO 32000-2 do that say something instead of standing in the text, and what its remarks are. Each is named by the
+# number of its object in the file. None of their words are here, for the text may not be passed on (spec 003 FR14).
+
+# Pages with text that the structure of the file has nothing for, by their numbers in the file.
+#   16      whom the text belongs to, before it begins
+#   1020    how two corrections of 7.3.10 look, which stand on its own page too
+[no structure]
+16
+1020
+
+# Tables whose head has another word on the next page.
+[other heads]
+269
+273
+
+# Rows that the file has as one and the page shows as several: the table, the number of the row, and for each of its rows the paragraph that is
+# in each cell, by the number of the cell and that of the paragraph in it. `-` for an empty cell.
+[torn rows]
+377 32 1.1 2.1 3.1 4.1 / - 3.2 4.2 4.1
+
+# Sentences that begin right behind another one, with nothing between them that says so: the table, and the row, the cell, the paragraph and the
+# word that begins, as in `phrases.txt`. A paragraph of its own begins there.
+[new paragraphs]
+295:3.3.5:32
+
+# Pages whose last paragraph goes on on the next one, where neither its last word nor the first one there says so.
+[goes on]
+200
+
+# Corrections that say what to do. All others are put in where they stand, as they are.
+#   line N          only this line of it stands in the text
+#   lines from N    this line and those behind it
+#   but the remark  what is in the parentheses at its end says how it looks
+#   paragraph       it is a paragraph of its own
+#   inside a word   it is letters that a word lacks
+#   nothing         it says how something looks
+#   not done        it gives a clause another number, and the text and everybody else refer to it by the old one
+[corrections]
+1444 paragraph
+1448 paragraph
+1476 inside a word
+1792 but the remark
+1800 but the remark
+1903 lines from 2, paragraph
+2067 lines from 2
+2139 not done
+2186 lines from 2, but the remark
+3034 lines from 2
+3604 but the remark
+4098 lines from 2
+4115 lines from 2
+4712 paragraph
+4771 lines from 2
+4791 not done
+4946 paragraph
+5052 but the remark
+5056 but the remark
+5344 lines from 2
+5874 but the remark
+6554 nothing
+6560 nothing
+6562 nothing
+7092 not done
+7325 lines from 2
+7457 not done
+8631 but the remark
+9723 but the remark
+9828 but the remark
+12967 lines from 2
+14663 but the remark
+
+# Remarks beside the text.
+#   note            explains something, and nothing has to be because of it
+#   editors         is about how the text looks, is spelled or is numbered
+#   text            sentences that are put in, of which something has to be
+#   reference       another document that the text refers to
+#   grammar         a file with the syntax of a number
+#   page            says that a page behind the text has a correction: `text.rs` reads those; `of N in C`: the table N of that page is in C
+#   row of N        a row of this table; `behind K`: behind the one of this key, otherwise at its end
+#   since V in N    every entry of this table came with this version
+[remarks]
+1182 editors
+1186 editors
+1221 editors
+1239 editors
+1249 reference
+1266 reference
+1274 editors
+1278 text
+1288 text
+1424 note
+1452 text
+1497 note
+1505 note
+1529 note
+1612 note
+1635 note
+1839 note
+1892 text
+1896 note
+1936 note
+1958 note
+2045 note
+2063 note
+2118 editors
+2143 page
+2160 note
+2224 note
+2438 note
+2442 note
+2633 note
+2669 note
+3055 note
+3072 note
+3075 note
+3167 row of 52 behind halftone
+3312 note
+3578 editors
+3610 note
+3614 note
+3644 note
+3649 note
+3653 note
+3657 note
+3661 note
+3778 note
+3782 note
+3906 note
+4014 text
+4130 note
+4134 text
+4138 editors
+4289 note
+4299 note
+4316 note
+4366 page of 125a in 9.10.3
+4374 note
+4482 note
+4534 note
+4547 note
+4852 text
+4856 text
+5009 note
+5154 note
+5251 editors
+5399 note
+5423 text
+5843 note
+5938 note
+5960 note
+5980 editors
+5998 editors
+6027 since 2.0 in 261
+6040 since 2.0 in 262
+6046 editors
+6079 editors
+6096 editors
+6179 editors
+6431 note
+6764 note
+6796 editors
+7180 note
+7248 note
+7343 note
+7365 note
+7385 editors
+7398 page
+7451 editors
+7482 note
+7505 text
+7575 editors
+7607 note
+7640 note
+7653 page
+7673 note
+7677 note
+7681 note
+7699 note
+7768 note
+7781 note
+7793 note
+7797 note
+7805 note
+7840 note
+7872 note
+7902 text
+7908 note
+8031 note
+8408 note
+8454 note
+8520 editors
+8605 note
+8676 note
+8688 editors
+8693 editors
+8694 editors
+8707 note
+8819 reference
+8867 grammar
+8868 grammar
+8940 grammar
+8943 grammar
+9834 editors
+9951 note
+10313 note
+11185 note
+11657 text
+14353 editors
+14706 text
+14747 row of 322
+14930 row of 335
+14999 note

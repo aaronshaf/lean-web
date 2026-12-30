@@ -91,6 +91,7 @@ pub fn pictures(glyphs: &[Glyph], pictures: &[Picture]) -> (Vec<Glyph>, Vec<Rule
                     font,
                     quarters: 0,
                     is_artifact: false,
+                    mark: None,
                 };
                 of(place, sign).unwrap_or(alone)
             })),

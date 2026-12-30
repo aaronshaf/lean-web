@@ -8,7 +8,7 @@ Counted from the texts on Dec 30 2026.
 
 | Text | What it has |
 |---|---|
-| ISO 32000-2:2020 | 440 tables, 306 of them with 1,712 entries of dictionaries; 981 sections with 1,973 paragraphs that ask for something; 140 figures; 635 corrections marked in the text |
+| ISO 32000-2:2020 | 1,248 units: 459 tables, 306 of them with 1,712 entries of dictionaries; 757 clauses with text of their own and 15 pages of corrections, of which 607 ask for something, and 74 have figures; 17 remarks that put something in. 635 corrections are marked in the text |
 | ISO/TS 32001 to 32005 | extensions: hashes, signatures, AES-GCM, integrity, structure types of both namespaces |
 | T.4 clause 4 and T.6 | the same 195 code words for lengths of runs in both, 9 modes, 11 code words of the uncompressed mode, 1 flow chart |
 | T.88 | 70 tables, 14 pictures of templates, 42 of structures and fields, 22 flow charts |
@@ -16,8 +16,8 @@ Counted from the texts on Dec 30 2026.
 
 ## Steps, in the order of the units that each unlocks
 
-1. **The tables of entries of ISO 32000-2** (FR3): 1,712 entries by one reader. The text is a tagged PDF, so its own marks say what is a table, a row and a cell, and its corrections are marks too. A cell of the third column has a form: required or not, since which version, default value, possible values. Shown by `xtask gen --check`, which prints every cell back.
-2. **Its other tables** (FR3): 134, of some 60 forms: operators, flags, enumerations, character sets, hint tables, structure types with their parents.
+1. **The tables of entries of ISO 32000-2** (FR3): 1,712 entries by one reader, `crates/pdf-tables`. **Done**, but for the sentences. The text is a tagged PDF, so its own marks say what is a table, a row and a cell, and its corrections are marks too. A cell of the third column has a form: required or not, since which version, default value, possible values. `phrases.txt` has what each form means, and `xtask gen --check` prints every cell back. All of the parentheses are terms, and so are 352 lists of values and 352 defaults. 3,962 sentences are none, or say more than their term, and count as open: 1,698 of them ask for something, and are read with the clauses that their tables are in.
+2. **Its other tables** (FR3): 138 with a number, of some 60 forms, and 15 without one. **Done**, but for the sentences and for 14 small ones: 127 tables with 2,121 rows are lists of `Pdf.Gen`, by the lines of `rows.txt`, and 12 only show something. The 14 are pieces of a clause (the data of meshes, overprinting, which signatures know which hashes) and are read with it. Many facts stand in two tables, and `Pdf.DataTest` says that both agree: the operators in three places, the codes of PDFDocEncoding in two, the 712 relations of the structure from both sides. 1,590 sentences are open, 371 of which ask for something.
 3. **Syntax and structure** (FR1, FR2, FR5 without the decoders below, FR8): clause 7, 139 sections: objects, files with cross references, filters, the 16 algorithms of encryption, trees, functions (FR9).
 4. **Content streams** (FR12, FR13): clauses 8 to 11, 291 sections: the graphics state, every operator, color, patterns, images, text, fonts (FR10), halftones, transparency.
 5. **Interactive features** (FR16): clause 12, 167 sections; then clauses 13 and 14, 235 sections.
@@ -30,8 +30,7 @@ Theorems (FR22) come with the step that has what they are about.
 
 ## What this needs from others
 
-- **tooling**: a way to take a text of which everybody has a copy of their own.
-- **crypto**: the reader of PDFs as texts, to which step 1 adds the structure and the corrections; RC4, which spec 063 leaves out until something reaches it.
+- **crypto**: RC4, which spec 063 leaves out until something reaches it.
 - **compression-unicode**: LZW with PDF's order of bits and `EarlyChange`. **images**: JPEG with four components and Adobe's marker. **fonts**: glyphs by their name and by their number, and the fonts that viewers draw as FreeType does. Type 1 fonts are ours, with an interpreter of their own: their charstrings differ from those of Type 2 in more than a few operators (FR10).
 
 ## Not yet

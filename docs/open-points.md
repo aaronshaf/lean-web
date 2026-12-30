@@ -215,3 +215,12 @@ Where the texts that `subprojects/compression/` follows (spec 062) leave a decod
 | GIF89a, appendix F, the end of the data before End of Information | It has to be the last code | All three show what was decoded | More input is asked for, `needsInput`, and what an image makes of that is the image's (spec 066) |
 
 The examples of RFC 8878 have some mistakes, and the tests have them as its errata correct them: 6441 and 6442, which are verified, and those in [DIFFERENCES.md](../DIFFERENCES.md#compression-formats). One of the examples that Zstandard's own tests give for valid frames is none: `28b5 2ffd 2000 1500 0000 00` has no content, and so its window and Block_Maximum_Size (§3.1.1.2.4) are no bytes, but its block has two. The reference decoder refuses it too, and `compression/vectors` expects that. With a larger window it is a frame.
+
+## PDF
+
+Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the viewers yet.
+
+| What | ISO 32000-2 | The viewers of Chromium and Firefox | Here |
+|---|---|---|---|
+| 7.3.7, two entries of a dictionary with one key | They must not be there. Nothing says what a reader does with them | ? | The first one counts |
+| Table 383, `Checked` and `checked` in one dictionary | Both are the same entry, the second one as older versions wrote it. Nothing about both | ? | `Checked` counts |

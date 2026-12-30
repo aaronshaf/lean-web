@@ -9,7 +9,7 @@ defaultTargets = [
   "Protocol", "Ecma", "EcmaEngine", "EcmaParse", "Host", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
   "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
-  "Wasm", "Pdf",
+  "Wasm",
 ]
 
 [leanOptions]

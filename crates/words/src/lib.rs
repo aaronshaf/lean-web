@@ -8,3 +8,4 @@ mod runs;
 mod text;
 
 pub use compare::{Found, Own, Passes, words_of};
+pub use text::text_of;

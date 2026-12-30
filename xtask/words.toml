@@ -60,6 +60,7 @@ corrections = ["rfc-errata", "rfc-errata-later"]
 "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)" = "no: Unicode's annexes, reports and the chapters of its standard"
 "(c) ISO and Unicode, Inc.; free to read and copy under Unicode's terms of use" = "no: the list of ISO 15924"
 "the ITU's, which gives it out free of charge and keeps its rights" = "no: the ITU's Recommendations"
+"ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")" = "no: ISO's texts"
 "the Khronos Group's: free to implement from, not to redistribute" = "no: Khronos's specifications"
 "MIT (LICENSE.txt; the README says \"This repository is licensed under the MIT license\"); the page itself says only \"Copyright © 2015 Khronos Group\"" = "no: WebGL, one of Khronos's specifications, until somebody decides whether the license of its repository is enough"
 "Ecma International's text and software licenses (\"Copyright & Software License\")" = "no: the proposal of Temporal"
@@ -101,7 +102,9 @@ tls-trust-anchor-ids = "yes: its notice is the newer RFCs' word for word"
 # What anybody would write though one of the texts has the same words, each with why. A line lets the words pass wherever they stand, so it is
 # for no sentence of a text, and one that nothing needs is refused.
 [turns]
+"1 0 obj type catalog pages 2 0 r" = "how a PDF begins, in tests"
 "3 unicode language and locale identifiers part 2 general" = "names of parts of UTS #35"
+"adobe technical note 5177 the type 2 charstring format" = "the title of a text that others refer to"
 "all software contained in this document" = "by which a license is known"
 "annex d large scale tile md" = "of the name of a file of AV1's specification"
 "object is itself an ordinary object" = "of ECMA-262's sentences, with another object"

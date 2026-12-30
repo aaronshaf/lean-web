@@ -106,8 +106,8 @@ impl Names {
         Names { read: [(font.to_string(), read)].into(), ..Names::small() }
     }
 
-    /// A few names, for tests.
-    #[cfg(test)]
+    /// A few names, for tests here and of the programs that read PDFs.
+    #[doc(hidden)]
     pub fn small() -> Names {
         let glyphs = list(
             "# a comment\nA;0041\nalpha;03B1\nbraceleft;007B\nspace;0020\ntwochars;05D3 05B2\nparenlefttp;F8EB\n",

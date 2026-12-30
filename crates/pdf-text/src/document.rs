@@ -263,7 +263,7 @@ fn destinations(file: &File, root: &Dictionary) -> Result<BTreeMap<Vec<u8>, Obje
 }
 
 /// A string for people: in UTF-16 behind a mark, or in an encoding that has ASCII (7.9.2.2).
-fn text_string(bytes: &[u8]) -> String {
+pub(crate) fn text_string(bytes: &[u8]) -> String {
     match bytes {
         [0xFE, 0xFF, rest @ ..] => {
             let units: Vec<u16> =
@@ -271,9 +271,56 @@ fn text_string(bytes: &[u8]) -> String {
             String::from_utf16_lossy(&units)
         }
         [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        _ => bytes.iter().map(|b| char::from(*b)).collect(),
+        _ => bytes
+            .iter()
+            .map(|b| OF_TEXT.iter().find(|(code, _)| code == b).map_or(char::from(*b), |(_, c)| *c))
+            .collect(),
     }
 }
+
+/// Where the encoding for such strings is another one than Latin-1 (Annex D.3).
+const OF_TEXT: [(u8, char); 40] = [
+    (0x18, '\u{2D8}'),
+    (0x19, '\u{2C7}'),
+    (0x1A, '\u{2C6}'),
+    (0x1B, '\u{2D9}'),
+    (0x1C, '\u{2DD}'),
+    (0x1D, '\u{2DB}'),
+    (0x1E, '\u{2DA}'),
+    (0x1F, '\u{2DC}'),
+    (0x80, '\u{2022}'),
+    (0x81, '\u{2020}'),
+    (0x82, '\u{2021}'),
+    (0x83, '\u{2026}'),
+    (0x84, '\u{2014}'),
+    (0x85, '\u{2013}'),
+    (0x86, '\u{192}'),
+    (0x87, '\u{2044}'),
+    (0x88, '\u{2039}'),
+    (0x89, '\u{203A}'),
+    (0x8A, '\u{2212}'),
+    (0x8B, '\u{2030}'),
+    (0x8C, '\u{201E}'),
+    (0x8D, '\u{201C}'),
+    (0x8E, '\u{201D}'),
+    (0x8F, '\u{2018}'),
+    (0x90, '\u{2019}'),
+    (0x91, '\u{201A}'),
+    (0x92, '\u{2122}'),
+    (0x93, '\u{FB01}'),
+    (0x94, '\u{FB02}'),
+    (0x95, '\u{141}'),
+    (0x96, '\u{152}'),
+    (0x97, '\u{160}'),
+    (0x98, '\u{178}'),
+    (0x99, '\u{17D}'),
+    (0x9A, '\u{131}'),
+    (0x9B, '\u{142}'),
+    (0x9C, '\u{153}'),
+    (0x9D, '\u{161}'),
+    (0x9E, '\u{17E}'),
+    (0xA0, '\u{20AC}'),
+];
 
 /// So many lines at the top and at the bottom of a page can be a header or a footer.
 const EDGE: usize = 3;

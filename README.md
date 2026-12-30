@@ -65,8 +65,9 @@ To try a file inside of lean-web itself, without a project: `lake env lean MyFil
 | [Node](lean/Node/README.md) | `Node` | what Node's own JavaScript gets from C++, as a list; no program runs yet |
 | [WebAssembly](subprojects/wasm/README.md) | `Wasm` | the standard's definitions and arithmetic; no module runs yet |
 | [Media codecs](subprojects/codecs/README.md) | `Codecs` | the syntax, pseudo-code and tables of AV1's specification, as data; nothing is decoded yet |
+| [PDF](subprojects/pdf/README.md) | `Pdf` | what each kind of dictionary may have, and a check by it; no file is read yet. It needs a copy of the standard that you ask for |
 
-Images, media elements, networking, shaders, PDF and Intl have no code yet.
+Images, media elements, networking, shaders and Intl have no code yet.
 
 ## How it fits together
 

@@ -152,6 +152,10 @@ type Source = (String, PathBuf);
 struct Corpus {
     tests: Vec<Source>,
     texts: Vec<Source>,
+    /// The texts that nobody can fetch, and the libraries that are made from them. Only for these do they say where something comes from: another
+    /// library has the same literals where nobody has the text.
+    own_copies: Vec<Source>,
+    made_from_them: BTreeSet<String>,
     /// The names of the suites.
     suites: BTreeSet<String>,
     /// The strings of our own programs, each by its path.
@@ -566,12 +570,17 @@ fn compare(
     };
     let words: Vec<Key> = said.keys().filter_map(names).flatten().collect();
     let in_texts = look(&corpus.texts, &Index::of(in_tests.keys().chain(&words)))?;
+    let in_copies = look(&corpus.own_copies, &Index::of(in_tests.keys().chain(&words)))?;
+    let is_in_a_text = |literal: &Literal, key: &Key| {
+        let is_made_from_one = || corpus.made_from_them.contains(generate::library_of(&said[literal].0));
+        in_texts.contains_key(key) || in_copies.contains_key(key) && is_made_from_one()
+    };
     let mut last = None;
     for Sought { literal, bytes, parts, .. } in wanted.found(&in_tests) {
         // The first of its parts that a test has, and no text and no line, and as much as follows it without a gap.
         let mut wrong: Option<(Range<usize>, &str)> = None;
         for (place, key) in parts {
-            let Some(test) = in_tests.get(&key).filter(|_| !in_texts.contains_key(&key)) else { continue };
+            let Some(test) = in_tests.get(&key).filter(|_| !is_in_a_text(literal, &key)) else { continue };
             let its: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].has(literal, &key)).collect();
             if its.is_empty() {
                 match &mut wrong {
@@ -584,7 +593,7 @@ fn compare(
         }
         // One finding for a literal, although it can be looked for in several forms.
         let Some((place, test)) = wrong.filter(|_| last != Some(literal)) else { continue };
-        if names(literal).is_some_and(|words| words.iter().all(|word| in_texts.contains_key(word))) {
+        if names(literal).is_some_and(|words| words.iter().all(|word| is_in_a_text(literal, word))) {
             continue;
         }
         last = Some(literal);
@@ -663,12 +672,20 @@ impl Corpus {
                 corpus.suites.insert(name.to_string());
             }
             // A text that nobody can fetch, and nobody has got here. What is made from it is not here either.
-            if input.versions.values().any(|pin| pin.by_hand.is_some()) && set.if_there(name)?.is_none() {
+            let is_by_hand = input.versions.values().any(|pin| pin.by_hand.is_some());
+            if is_by_hand && set.if_there(name)?.is_none() {
                 continue;
             }
+            let before = corpus.texts.len();
             for directory in [set.directory(name)?, set.directory_of_profiles(name)?] {
                 corpus.add(name, &directory, tests, texts)?;
             }
+            if is_by_hand {
+                corpus.own_copies.extend(corpus.texts.split_off(before));
+            }
+        }
+        if !corpus.own_copies.is_empty() {
+            corpus.made_from_them = generate::made_by_hand_here(repo)?;
         }
         let mut tests_apart = Vec::new();
         for folder in layout::folders() {
@@ -695,9 +712,14 @@ impl Corpus {
                 corpus.tests.extend(files.into_iter().filter(|(name, _)| !name.starts_with(&expected)));
             }
         }
-        for sources in [&mut corpus.tests, &mut corpus.texts] {
+        for sources in [&mut corpus.tests, &mut corpus.texts, &mut corpus.own_copies] {
             sources.sort();
             sources.dedup();
+        }
+        // What a text says as a PDF is compressed. A PDF of a test is looked at as it is.
+        let texts = corpus.texts.iter_mut().chain(&mut corpus.own_copies);
+        for (name, place) in texts.filter(|(name, _)| name.ends_with(".pdf")) {
+            *place = crate::words::plain(repo, place).with_context(|| format!("the text of {name}"))?;
         }
         Ok(corpus)
     }
@@ -1204,7 +1226,8 @@ mod tests {
             let (tests, texts) = (write(TESTS), write(TEXTS));
             let programs =
                 PROGRAMS.iter().map(|(path, text)| (path.to_string(), strings_of_rust(text))).collect();
-            Demo { corpus: Corpus { tests, texts, suites: ["demo262".to_string()].into(), programs }, root }
+            let suites = ["demo262".to_string()].into();
+            Demo { corpus: Corpus { tests, texts, suites, programs, ..Corpus::default() }, root }
         }
 
         /// What is refused in a library module with this text, each with its line.
@@ -1512,6 +1535,23 @@ mod tests {
         ] {
             assert_eq!(demo.refused(example, "").len(), 1, "{example}");
         }
+    }
+
+    /// spec 002 FR17, spec 003 FR7: a text that nobody can fetch says something for the libraries that are made from it, and for no other: that
+    /// one says the same where nobody has the text.
+    #[test]
+    fn a_text_of_ones_own_is_for_what_is_made_from_it() {
+        let mut demo = Demo::new("copies");
+        let module = "def a := \"an odd input\"";
+        assert_eq!(demo.refused(module, "").len(), 1);
+        let place = demo.root.join("own.txt");
+        std::fs::write(&place, "It has an odd input.").unwrap();
+        demo.corpus.own_copies = vec![("own/own.txt".to_string(), place)];
+        assert_eq!(demo.refused(module, "").len(), 1);
+        let listed = "[strings]\n\"an odd input\" = \"an engine\"\n";
+        assert_eq!(demo.refused(module, listed), Vec::<String>::new());
+        demo.corpus.made_from_them = ["Ecma".to_string()].into();
+        assert_eq!(demo.refused(module, ""), Vec::<String>::new());
     }
 
     /// spec 002 FR17: a name that a generator puts together from the words of a text is no test's, and one that somebody writes

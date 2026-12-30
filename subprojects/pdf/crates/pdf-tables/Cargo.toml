@@ -1,0 +1,25 @@
+[package]
+name = "pdf-tables"
+description = "The tables of ISO 32000-2, from the text with its corrections, as Lean (spec 070 FR3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Pdf/Gen/"
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "iso32000-2"]
+
+[package.metadata.coverage]
+inputs = ["iso32000-2"]
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding"]
+
+[dependencies]
+anyhow.workspace = true
+pdf-text = { path = "../../../../crates/pdf-text" }
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

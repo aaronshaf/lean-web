@@ -30,7 +30,7 @@ Each text at the version a version set pins (spec 003 FR7, FR12), under its own 
 
 - **FR1 — Syntax and structure.** The reader MUST parse every construct of ISO 32000-2's clause 7: the lexical conventions and every object type (booleans, numbers with their limits, literal and hexadecimal strings with their escapes, names with `#` escapes, arrays, dictionaries, streams with `Length`, `Filter`, `DecodeParms` and external files, null, indirect objects and references); the file structure (header, body, cross-reference tables, trailer, `startxref`, `%%EOF`); cross-reference streams and object streams; hybrid-reference files; incremental updates with their chains of `Prev`; and linearization with its hint tables, each in every version that readers accept.
 - **FR2 — The document.** The document catalog, the page tree with inherited attributes, page boundaries (`MediaBox`, `CropBox`, `BleedBox`, `TrimBox`, `ArtBox`), `Rotate` and `UserUnit`, name trees and number trees, file specifications and embedded files, page labels, metadata (the `Info` dictionary and XMP streams), and the document's version as its header and catalog give it, MUST be read as clause 7 says, with the types and constraints of its tables checked for every object read (FR3).
-- **FR3 — The model as data.** Every table of ISO 32000-2 that has the entries of a dictionary (306 tables with 1,712 entries, nearly all of one form) MUST be read by one reader, with the corrections made where the text marks them, and the reader's typed objects generated from it: every object with its keys, types, required keys, possible values and the versions that have them, so that no object kind is written by hand. The reader MUST print back what it read, word for word, and count what of a cell it can say only as prose. The other tables that are data (operators, flags, character sets, hint tables, structure types) are read the same way. What a file has that these tables refuse is reported as the viewer of each profile treats it (ignored, repaired or refused, FR17).
+- **FR3 — The model as data.** Every table of ISO 32000-2 that has the entries of a dictionary (306 tables with 1,712 entries, nearly all of one form) MUST be read by one reader, with the corrections made where the text marks them, and the reader's typed objects generated from it: every object with its keys, types, required keys, possible values and the versions that have them, so that no object kind is written by hand. The reader MUST print back what it read, word for word, find every letter and every correction of the file in what it read, and count what of a cell it can say only as prose: a term says all that a sentence does, or the sentence stays one, by a number that its words give. The other tables that are data (operators, flags, character sets, hint tables, structure types) are read the same way. What a file has that these tables refuse is reported as the viewer of each profile treats it (ignored, repaired or refused, FR17).
 - **FR4 — Repair.** What each profile's viewer does with a broken file MUST be that viewer's, found by running it on generated broken files (FR16): reconstructing the cross-reference table by scanning for objects, a wrong `Length`, a missing `endstream` or `endobj`, a trailer that is missing or wrong, an object number used twice, and offsets that point elsewhere. The standards profile MUST refuse what the text refuses.
 
 ### Streams, encryption, functions
@@ -93,9 +93,21 @@ Each text at the version a version set pins (spec 003 FR7, FR12), under its own 
 ```lean
 namespace Pdf
 
+/-- What a table says of one key, made from the text (FR3): `Gen.Catalog.PageLayout`. -/
+structure Entry where
+  key : Key
+  kinds : List Kind          -- `.name`, `.arrayOf .number`
+  needs : List Need          -- `.requiredIf (.has "Encrypt")`, `.since ⟨1, 4⟩`, `.indirect`
+  values : List Value
+  default : Option Default
+  prose : List Nat           -- the sentences that are to be read, by their numbers
+
+/-- What a table refuses of a dictionary, each with its key. -/
+def Table.check : Table → Place → Dictionary → List (Key × Problem)
+
 /-- What reading gives: the objects by number and generation, the trailer, and how it ended (spec 062's three parts). -/
 structure File where
-  objects : Std.TreeMap (Nat × Nat) Object
+  objects : Objects          -- each by its number and generation
   trailer : Dict
   version : Version
 
@@ -115,7 +127,7 @@ end Pdf
 |---|---|---|
 | FR1 | `TODO pdf_syntax_cases` (every object type, both reference forms, incremental updates, linearized files) | unit |
 | FR2 | `TODO pdf_document_cases`; `TODO suite pdf/examples` | unit, conformance |
-| FR3 | `TODO xtask gen --check` (the round trip of the tables); `TODO every_object_kind_from_the_model` | integration, unit |
+| FR3 | `xtask gen --check` (every cell printed back from its terms and its sentences, every letter of the file in what was read, every table and clause that an entry names there; in the other tables a picture, an object and a reference are printed by their own words); of the reader, with a text made up for it: `a_text_is_read_from_its_file`, `corrections_are_in_what_is_read`, `a_text_that_is_not_understood_is_refused`, `phrases_read_words`, `wordings_stand_at_their_places`, `the_list_has_no_words`, `values_are_objects`, `a_row_is_read`, `conditions_shapes_and_references`, `a_reference_can_be_in_a_sentence`, `what_a_term_does_not_say_is_left`, `values_come_later`, `what_is_for_some_is_required_of_them`, `two_sentences_with_one_number_are_refused`, `what_is_not_read_stops`, `corrections_do_what_they_say`, `a_table_is_lean`; of the check: `Pdf.CheckTest.every_table_is_there`, `Pdf.CheckTest.values_have_a_type`, `Pdf.CheckTest.nothing_is_refused`, `Pdf.CheckTest.what_is_wrong_is_named`, `Pdf.CheckTest.null_is_not_there`, `Pdf.CheckTest.arrays_have_a_shape`, `Pdf.CheckTest.entries_exclude_others`, `Pdf.CheckTest.versions_and_conditions`, `Pdf.CheckTest.values_that_are_not_there`, `Pdf.CheckTest.values_are_of_their_type`, `Pdf.CheckTest.pages_inherit`, `Pdf.CheckTest.others_are_not_inherited`, `Pdf.CheckTest.what_is_above_can_be_said`, `Pdf.CheckTest.references_lead_to_an_object`, `Pdf.CheckTest.conditions_know_what_is_not_there`, `Pdf.CheckTest.numbers_need_a_page`, `Pdf.CheckTest.rows_are_about_many_keys`, `Pdf.CheckTest.conditions_are_about_entries`, `theorem Pdf.Table.required_is_there`, `theorem Pdf.Table.kind_is_right`, `theorem Pdf.Table.found_iff`; of the other tables: `rows_are_terms`, `nothing_of_a_row_is_lost`, `tables_have_their_shapes`, `what_no_column_has_is_refused`, `every_line_of_the_list_is_a_form`, `tables_are_put_right`, `a_list_is_lean`, `Pdf.DataTest.operators_are_the_same_everywhere`, `Pdf.DataTest.flags_have_their_own_bits`, `Pdf.DataTest.codes_are_of_one_character`, `Pdf.DataTest.encodings_agree`, `Pdf.DataTest.sizes_are_there`, `Pdf.DataTest.relations_are_the_same_on_both_sides`; `TODO every_sentence_of_the_tables_is_read` | integration, unit, proof |
 | FR4 | `TODO xtask differential pdf/chromium` (broken files), `TODO xtask differential pdf/firefox` | differential |
 | FR5 | `TODO filters_with_every_parameter`; `TODO theorem Pdf.filters_invert` | unit, proof |
 | FR6 | `TODO suite pdf/jbig2` (T.88's bitstreams and the corpora's JBIG2 streams) | conformance |

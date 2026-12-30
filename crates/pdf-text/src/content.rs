@@ -28,6 +28,16 @@ pub struct Glyph {
     /// How far the text is turned, in quarters, against the clock.
     pub quarters: u8,
     pub is_artifact: bool,
+    /// The marked content that it is in, by which the structure of a tagged file finds it.
+    pub mark: Option<Mark>,
+}
+
+/// Marked content with a number (14.7.4.4). The numbers of a drawing inside of a page are its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Mark {
+    /// The object of the drawing, or nothing for the contents of the page itself.
+    pub drawing: Option<u32>,
+    pub number: u32,
 }
 
 /// A straight line, or a thin box, across or down.
@@ -181,6 +191,9 @@ struct State {
     is_hidden: bool,
     /// Whether what is filled, and what is stroked, is white: on a white page it shows nothing.
     is_white: (bool, bool),
+    /// The drawing that is being drawn, by its object, and the marked content that it, or the page, is in.
+    drawing: Option<u32>,
+    mark: Option<Mark>,
 }
 
 /// Content that is no part of what the author says.
@@ -225,6 +238,8 @@ impl<'a> Reading<'a> {
             rise: 0.0,
             is_hidden: false,
             is_white: (false, false),
+            drawing: None,
+            mark: None,
         };
         let operators = self.file.contents_of(page)?;
         self.run(&operators, &page.resources, state, &mut shown, 0)?;
@@ -307,8 +322,9 @@ impl<'a> Reading<'a> {
         let mut before: Vec<Object> = Vec::new();
         // Of the text, and of the start of its line (9.4.2).
         let (mut text, mut line) = (Matrix::SAME, Matrix::SAME);
-        // Marked content: whether each is an artifact, and which.
+        // Marked content: whether each is an artifact, and which, and the number that each has.
         let mut marked: Vec<Option<Artifact>> = Vec::new();
+        let mut marks: Vec<Option<Mark>> = Vec::new();
         // The path that is being made: where it is, where it began, and its straight parts.
         let mut path: Vec<[(f64, f64); 2]> = Vec::new();
         let (mut here, mut start) = ((0.0, 0.0), (0.0, 0.0));
@@ -323,6 +339,7 @@ impl<'a> Reading<'a> {
             let matrix = || Matrix([number(0), number(1), number(2), number(3), number(4), number(5)]);
             let is_of_page = marked.contains(&Some(Artifact::OfPage));
             let is_artifact = marked.iter().any(Option::is_some);
+            let mark = marks.iter().rev().flatten().next().copied().or(state.mark);
             let next_line = |down: f64, line: &mut Matrix| {
                 *line = Matrix([1.0, 0.0, 0.0, 1.0, 0.0, down]).then(*line);
                 *line
@@ -387,7 +404,7 @@ impl<'a> Reading<'a> {
                             Object::String(string) => {
                                 let into = if is_of_page { &mut apart } else { &mut *shown };
                                 let into = (!state.is_hidden).then_some(into);
-                                text = show(string, &state, text, is_artifact, into)?;
+                                text = show(string, &state, text, (is_artifact, mark), into)?;
                             }
                             other => {
                                 let back = other.number().unwrap_or(0.0) / 1000.0 * state.size * state.scale;
@@ -417,9 +434,13 @@ impl<'a> Reading<'a> {
                     let is_of_page = kind.as_ref().and_then(Object::name) == Some("Pagination");
                     let artifact = if is_of_page { Artifact::OfPage } else { Artifact::Other };
                     marked.push((tag == "Artifact").then_some(artifact));
+                    let number = self.file.get(&entries, "MCID")?.and_then(|n| n.integer());
+                    let number = number.and_then(|n| u32::try_from(n).ok());
+                    marks.push(number.map(|number| Mark { drawing: state.drawing, number }));
                 }
                 "EMC" => {
                     marked.pop();
+                    marks.pop();
                 }
                 "Do" => {
                     let name = before.first().and_then(Object::name).unwrap_or_default();
@@ -435,7 +456,17 @@ impl<'a> Reading<'a> {
                             let own = own.as_ref().and_then(Object::array).unwrap_or_default();
                             let own: Vec<f64> = own.iter().filter_map(Object::number).collect();
                             let own = <[f64; 6]>::try_from(own).map_or(Matrix::SAME, Matrix);
-                            let inside = State { matrix: own.then(state.matrix), ..state.clone() };
+                            let number = match objects.get(name) {
+                                Some(Object::Reference(number)) => Some(*number),
+                                _ => None,
+                            };
+                            let mark = marks.iter().rev().flatten().next().copied().or(state.mark);
+                            let inside = State {
+                                matrix: own.then(state.matrix),
+                                drawing: number,
+                                mark,
+                                ..state.clone()
+                            };
                             let mut resources = resources.clone();
                             resources.extend(self.file.dictionary(&stream.dictionary, "Resources")?);
                             let operators = self.file.contents(&stream)?;
@@ -571,7 +602,7 @@ fn show(
     string: &[u8],
     state: &State,
     mut text: Matrix,
-    is_artifact: bool,
+    (is_artifact, mark): (bool, Option<Mark>),
     mut shown: Option<&mut Shown>,
 ) -> Result<Matrix> {
     let font = state.font.as_ref().context("text without a font")?;
@@ -602,6 +633,7 @@ fn show(
                 font: font.clone(),
                 quarters,
                 is_artifact,
+                mark,
             });
         }
         text = Matrix([1.0, 0.0, 0.0, 1.0, width, 0.0]).then(text);

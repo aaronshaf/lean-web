@@ -181,7 +181,7 @@ pub fn reads(tree: &Tree) -> Result<BTreeMap<String, BTreeSet<String>>> {
 }
 
 /// The library that a directory of generated modules is in.
-fn library_of(directory: &str) -> &str {
+pub fn library_of(directory: &str) -> &str {
     let inside = layout::inside(directory, "lean/").unwrap_or_default();
     inside.split('/').next().unwrap_or_default()
 }

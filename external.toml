@@ -3579,7 +3579,7 @@ license = "its authors', only to read"
 # stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
 [adobe-glyph-list]
 title = "Adobe's lists of the names of glyphs, with their characters"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
 
 # No releases since: a version is the day of its commit, the newest one.
@@ -3593,7 +3593,7 @@ license = "BSD-3-Clause (in each file)"
 
 [adobe-core14-metrics]
 title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { fixed = "Adobe's of May 1997, which no longer change" }
 
 [adobe-core14-metrics.versions.1997-05]
@@ -8447,6 +8447,19 @@ license = "Microsoft's, only to read (https://learn.microsoft.com/en-us/legal/te
 "cleartype.md" = "https://learn.microsoft.com/en-us/typography/cleartype/truetypecleartype?accept=text/markdown"
 
 # What OpenType's `CFF ` table is by reference.
+# PDF, with the corrections that the PDF Association marks in the text itself: Errata Collection 3, of June 2026. The association hands it
+# out by a form, and each copy names whoever got it, in a line that is appended to the file.
+[iso32000-2]
+title = "ISO 32000-2:2020, Document management — Portable document format — Part 2: PDF 2.0"
+used-by = ["gen"]
+latest = { fixed = "a new collection of errata comes with a file of its own, which somebody has to ask for" }
+
+[iso32000-2.versions.2020-ec3]
+by-hand = "https://pdfa.org/sponsored-standards"
+files = { "iso32000-2.pdf" = "sha256:2a66e288b78ab075e312f83a6815742bd4991d94dbd0bd1a7572c4ecc3d757e7" }
+hash = "sha256:a0aaa08814d09f3d6c0bdbbd511df92a0d6741ae36c62397a00a33196bcbb425"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
 [cff]
 title = "Adobe's Technical Notes #5176 and #5177: the Compact Font Format, and its charstrings"
 read-by = "people"

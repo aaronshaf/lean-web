@@ -5,6 +5,7 @@
 pub mod content;
 mod corrections;
 pub mod document;
+pub mod edits;
 mod file;
 mod filter;
 pub mod font;
@@ -13,6 +14,7 @@ pub mod lines;
 pub mod names;
 mod object;
 mod signs;
+pub mod structure;
 pub mod units;
 
 use std::path::{Path, PathBuf};
@@ -24,6 +26,7 @@ pub use document::Document;
 pub use file::{File, Page};
 pub use names::Names;
 pub use object::Object;
+pub use structure::Tagged;
 
 use crate::units::Text;
 

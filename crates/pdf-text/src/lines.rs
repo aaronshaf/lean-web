@@ -331,7 +331,7 @@ fn is_beside(other: &Piece, small: &Piece) -> bool {
 }
 
 /// So far apart, in parts of the size, are glyphs with a space between them, and columns.
-const SPACE: f64 = 0.16;
+pub(crate) const SPACE: f64 = 0.16;
 const COLUMN: f64 = 1.0;
 
 /// The smallest gap between two columns in a line. The words of a line that is as long as the others can stand far apart, all as far
@@ -528,6 +528,7 @@ mod tests {
                 font,
                 quarters: 0,
                 is_artifact: false,
+                mark: None,
             }
         };
         text.chars().enumerate().map(glyph).collect()
@@ -674,7 +675,17 @@ mod tests {
     /// A glyph where a page has it: its text, its left and right end, its base and its size.
     fn glyph(text: &str, left: f64, right: f64, base: f64, size: f64) -> Glyph {
         let font = Rc::new(Font::plain("Times"));
-        Glyph { text: text.to_string(), left, right, base, size, font, quarters: 0, is_artifact: false }
+        Glyph {
+            text: text.to_string(),
+            left,
+            right,
+            base,
+            size,
+            font,
+            quarters: 0,
+            is_artifact: false,
+            mark: None,
+        }
     }
 
     fn rule(left: f64, right: f64, top: f64, bottom: f64) -> Rule {

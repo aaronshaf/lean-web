@@ -1,0 +1,159 @@
+# What the words of a text made up for the tests mean, in the form of `phrases.txt`, with the words themselves: they are ours.
+[key-cell]
+.name $k -- this key
+  $k:key
+
+[kinds]
+$a -- one
+  $a:kind
+$a, $b -- two
+  $a:kind or $b:kind
+
+[kind]
+.name -- a name
+  name
+.array -- an array
+  array
+.integer -- an integer
+  integer
+.number -- a number
+  number
+.boolean -- true or false
+  boolean
+.dictionary -- a dictionary
+  dictionary
+
+[needs]
+$a -- one
+  $a:need
+$a, $b -- one and the next
+  $a:need , $b:needs
+
+[need]
+.required -- it has to be there
+  Needed
+  needed
+.optional -- it can be missing
+  Free
+.since $v -- it came with this version
+  from $v:version on
+.requiredIf $c -- it has to be there where something is so
+  Needed when $c:condition
+.otherwise .ignored -- in all other cases nobody looks at it
+  and else of no use
+.onlyIf $f -- it says something only for some
+  just for $f:those
+.indirect -- it has to be a reference
+  somewhere else
+
+[condition]
+$c -- one thing
+  $c:simple
+(.and $a $b) -- two things
+  $a:simple and $b:simple
+
+[simple]
+(.has $k) -- the entry is there
+  there is $k:key
+
+[those]
+(.fact .isChoiceField) -- fields with a list
+  lists
+
+[variable]
+. -- no value
+  n
+
+[cases]
+$a -- one
+  $a:case
+$a | $b -- one and the next
+  $a:case , $b:cases
+
+[case]
+{ object := $x } -- in all versions
+  $x:object
+{ object := $x, since := some $v } -- since this one
+  $x:object ( from $v:version on )
+
+[lead-in]
+. -- all values come behind it
+  One of these :
+
+[valued]
+$c -- all values
+  It is $c:inline .
+{ object := $x, since := some $v } -- one more since a version
+  From $v:version on $x:styled is one too .
+
+[inline]
+$a -- one
+  $a:choice
+$a | $b -- two
+  $a:choice or $b:choice
+  $a:choice , or $b:choice
+
+[choice]
+{ object := $x } -- in all versions
+  $x:styled
+  $x:styled $r:remark
+  $x:styled for $_:whose
+
+[whose]
+. -- it says nothing more
+  a $_:one-word box
+  an $_:one-word $_:one-word box
+
+[opening]
+. -- the list is an open one
+  There can be others
+
+[leads]
+.indirect -- it has to be a reference
+  It leads to
+
+[shape]
+{ kind := some $k, count := some $n, range := some ($a, $b) } -- so many of one type between two numbers
+  $n:count $k:several from $a:decimal to $b:decimal
+
+[several]
+.number -- numbers
+  numbers
+
+[default]
+$d -- the value that holds without it
+  Without it : $d:default-value .
+
+[default-value]
+.value $x -- this one
+  $x:styled
+  $x:styled $r:remark
+
+[default-behind]
+. -- the value before it holds without the entry
+  So it is without it .
+
+[yes]
+true -- it is so
+  Yes
+false -- it is not
+  No
+
+[no-name]
+. -- there is none
+  Nothing shorter
+
+[behind-a-name]
+. -- how it is written, or where more is said
+  small
+  see
+
+[element]
+. -- one of several words
+  piece of it
+
+[occurrence]
+.any -- any number of times
+  often
+.inA -- as A says
+  [ x ]
