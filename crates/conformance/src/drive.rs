@@ -586,7 +586,7 @@ mod tests {
             write("suite/test/other/x.js", "/*---\n---*/");
             write(
                 "expectations/skip.toml",
-                "[directories]\nother = \"of another standard\"\n[features]\n[editions]\n",
+                "[directories]\nother = \"of another standard\"\n[features]\n[editions]\n[proposals]\n",
             );
             let suite = Test262 {
                 suite: root.join("suite"),

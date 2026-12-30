@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::expectations::{Cause, NO_EDITION};
+use crate::expectations::{Cause, NO_EDITION, is_in};
 use crate::metadata::{Flag, Metadata};
 
 /// How a run executes its test.
@@ -110,6 +110,8 @@ struct SkipList {
     directories: BTreeMap<String, String>,
     features: BTreeMap<String, String>,
     editions: BTreeMap<String, Vec<String>>,
+    /// The proposals that we have, each with the input that is its text.
+    proposals: BTreeMap<String, String>,
 }
 
 impl Skips {
@@ -147,14 +149,24 @@ impl Skips {
         for feature in skips.editions.keys().chain(skips.foreign.keys()) {
             ensure!(skips.known.contains(feature), "the skip list names `{feature}`, which test262 does not");
         }
+        for feature in list.proposals.keys() {
+            ensure!(
+                skips.proposals.remove(feature),
+                "test262 does not list `{feature}` as a proposal any more"
+            );
+        }
         Ok(skips)
     }
 
-    /// Why a test is not run for where it is.
+    /// Why a test is not run for where it is: in a directory on the list, or by its own name there.
     pub fn directory(&self, test: &str) -> Option<&str> {
-        let is_inside =
-            |directory: &str| test.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/'));
-        self.directories.iter().find(|(directory, _)| is_inside(directory)).map(|(_, why)| why.as_str())
+        self.directories.iter().find(|(place, _)| is_in(test, place)).map(|(_, why)| why.as_str())
+    }
+
+    /// The places on the list that none of these tests is in.
+    pub fn without_a_test(&self, tests: &[String]) -> Vec<&str> {
+        let is_empty = |place: &&String| !tests.iter().any(|test| is_in(test, place));
+        self.directories.keys().filter(is_empty).map(String::as_str).collect()
     }
 
     /// Why a test is not run with this edition of ECMA-262, if it is not: for good where no edition has what it is
@@ -211,10 +223,11 @@ mod tests {
         assert_eq!((modes(&raw), preludes(&raw)), (vec![Mode::Raw], vec![]));
     }
 
-    const FEATURES: &str = "## Proposed language features\n#\n# text\n\n# A\n## a note\ndecorators\n\
-        ## Standard language features\nTemporal\nlet  # a comment\n## Test-Harness Features\nIsHTMLDDA\n";
-    const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n[features]\nIsHTMLDDA = \"only browsers have it\"\n\
-        [editions]\nes2027 = [\"Temporal\"]\n";
+    const FEATURES: &str = "## Proposed language features\n#\n# text\n\n# A\n## a note\ndecorators\nIntl.Era-monthcode\n\
+        ## Standard language features\niterator-chunking\nlet  # a comment\n## Test-Harness Features\nIsHTMLDDA\n";
+    const LIST: &str = "[directories]\nintl402 = \"no ECMA-402\"\n\"harness/one.js\" = \"no harness\"\n[features]\n\
+        IsHTMLDDA = \"only browsers have it\"\n\
+        [editions]\nes2027 = [\"iterator-chunking\"]\n[proposals]\n\"Intl.Era-monthcode\" = \"tc39-intl-era-monthcode\"\n";
 
     /// spec 004 FR1: a test with the flags `module` and `raw` is a module without the harness. One of
     /// test262's two expects an error of the resolution phase, which only a module has.
@@ -235,10 +248,12 @@ mod tests {
         };
         assert_eq!(reason("a.js", "features: [let]", "es2026"), None);
         assert_eq!(
-            reason("a.js", "features: [let, Temporal]", "es2026").unwrap(),
-            "skip: Temporal is in es2027"
+            reason("a.js", "features: [let, iterator-chunking]", "es2026").unwrap(),
+            "skip: iterator-chunking is in es2027"
         );
-        assert_eq!(reason("a.js", "features: [Temporal]", "es2027"), None);
+        assert_eq!(reason("a.js", "features: [iterator-chunking]", "es2027"), None);
+        // A proposal that we have is run, with every edition.
+        assert_eq!(reason("a.js", "features: [let, Intl.Era-monthcode]", "es2026"), None);
         // What no edition has is left out for good, and what a later one has only as long as this one is meant.
         assert_eq!(
             reason("a.js", "features: [decorators]", "es2027").unwrap(),
@@ -250,6 +265,12 @@ mod tests {
         );
         assert_eq!(reason("intl402/a.js", "features: [let]", "es2026").unwrap(), "skip: no ECMA-402");
         assert_eq!(reason("intl402x/a.js", "features: [let]", "es2026"), None);
+        // A single file can be on the list, too.
+        assert_eq!(reason("harness/one.js", "features: [let]", "es2026").unwrap(), "skip: no harness");
+        assert_eq!(reason("harness/one.js.js", "features: [let]", "es2026"), None);
+        let tests = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
+        assert_eq!(skips.without_a_test(&tests(&["harness/one.js", "intl402/a.js", "a.js"])), [""; 0]);
+        assert_eq!(skips.without_a_test(&tests(&["harness/two.js", "intl402/a.js"])), ["harness/one.js"]);
         assert_eq!(reason("a.js", "flags: [CanBlockIsFalse]", "es2026"), None);
         assert!(skips.reason("a.js", &metadata("features: [lett]"), "es2026").is_err());
     }
@@ -257,7 +278,9 @@ mod tests {
     /// spec 004 FR16: the skip list names only features test262 has.
     #[test]
     fn skip_list_names_known_features() {
-        assert!(Skips::read(&LIST.replace("Temporal", "Temporel"), FEATURES).is_err());
+        assert!(Skips::read(&LIST.replace("iterator-chunking", "iterator-chunks"), FEATURES).is_err());
+        // One that test262 lists as standard by now is no proposal.
+        assert!(Skips::read(&LIST.replace("Intl.Era-monthcode", "let"), FEATURES).is_err());
         assert!(Skips::read(&LIST.replace("IsHTMLDDA", "IsHTMLDDB"), FEATURES).is_err());
         assert!(Skips::read(LIST, &FEATURES.replace("## Proposed", "## Suggested")).is_err());
     }

@@ -62,6 +62,8 @@ impl Runs for Test262 {
     fn outside(&self, slices: &[String]) -> Result<Vec<String>> {
         let skips = self.skips()?;
         let mut tests = runs::tests(&self.suite, "")?;
+        let gone = skips.without_a_test(&tests);
+        ensure!(gone.is_empty(), "the skip list names what test262 does not have: {}", gone.join(", "));
         tests
             .retain(|test| !slices.iter().any(|slice| is_in(test, slice)) && skips.directory(test).is_none());
         Ok(tests)
@@ -146,7 +148,8 @@ mod tests {
         std::fs::write(root.join("test/a.js"), "/*---\nflags: [raw]\n---*/").unwrap();
         std::fs::write(root.join("test/b.js"), "/*---\nflags: [raw, CanBlockIsFalse]\n---*/").unwrap();
         std::fs::write(root.join("features.txt"), "## Standard language features\nlet\n").unwrap();
-        std::fs::write(root.join("skip.toml"), "[directories]\n[features]\n[editions]\n").unwrap();
+        std::fs::write(root.join("skip.toml"), "[directories]\n[features]\n[editions]\n[proposals]\n")
+            .unwrap();
         let suite = Test262 { suite: root.clone(), skips: root.join("skip.toml"), edition: "es2026".into() };
         let plan = suite.plan(&[String::new()]);
         std::fs::remove_dir_all(&root).unwrap();

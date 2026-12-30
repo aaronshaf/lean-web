@@ -2,8 +2,47 @@
 
 # Directories of test/, each with its reason.
 [directories]
-"intl402" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
-"staging/intl402" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+# Of intl402 only the tests of Temporal run yet: the others wait for ECMA-402.
+"intl402/Array" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/BigInt" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Collator" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Date" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/DateTimeFormat" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/DisplayNames" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/DurationFormat" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/FallbackSymbol" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Intl" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/ListFormat" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Locale" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Number" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/NumberFormat" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/PluralRules" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/RelativeTimeFormat" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/Segmenter" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/String" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/TypedArray" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/constructors-string-and-single-element-array.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/constructors-taint-Object-prototype-2.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/constructors-taint-Object-prototype.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/default-locale-is-canonicalized.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/default-locale-is-supported.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/fallback-locales-are-supported.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/language-tags-canonicalized.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/language-tags-invalid.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/language-tags-valid.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/language-tags-with-underscore.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-consistent-with-resolvedOptions.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-default-locale-and-zxx-locale.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-duplicate-elements-removed.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-empty-and-undefined.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-locales-arg-coered-to-object.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-locales-arg-empty-array.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-returned-array-elements-are-not-frozen.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-taint-Array-2.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-taint-Array.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-test-option-localeMatcher.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-throws-if-element-not-string-or-object.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
+"intl402/supportedLocalesOf-unicode-extensions-ignored.js" = "ECMA-402 comes with spec 017 (spec 013 FR7)"
 
 # Features that no edition of ECMA-262 has, although test262 does not list them as proposed: none is left out.
 [features]
@@ -20,3 +59,7 @@ es2027 = [
   "iterator-includes",
   "joint-iteration",
 ]
+
+# Proposals that we have although no edition does, each with the input that has its text (spec 010 FR10). test262 lists them as proposed.
+[proposals]
+"Intl.Era-monthcode" = "tc39-intl-era-monthcode"
