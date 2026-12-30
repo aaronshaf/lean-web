@@ -1,0 +1,462 @@
+import Shaders.Wgsl.Check.Scope
+import Shaders.Wgsl.Pure
+
+/-!
+# The types of expressions
+
+WGSL §6.1: “Type checking a successfully parsed WGSL module is the process of mapping each expression to its static type, and verifying that type
+requirements of each statement are satisfied.” The rules are the text's, by its tables; here an expression and what its parts are is given to
+them, and what the chosen rule asks for is done: reading from memory, and conversions. A const-expression is evaluated at once (§8.1.1).
+-/
+
+namespace Shaders.Wgsl
+
+open Raster.Real
+
+/-- An expression with what is known of it. -/
+structure Typed where
+  place : Place
+  term : Term
+  type : Ty
+  kind : ExpressionKind
+  /-- Its value, if it is a const-expression that is evaluated. -/
+  value : Option Value
+deriving Repr
+
+/-- §8.1: “An expression is a const-expression if all its identifiers resolve to” constant things, “An expression is an override-expression if” they
+are at most overrides, and “A runtime expression is an expression that is neither a const-expression nor an override-expression.” -/
+def ExpressionKind.join : ExpressionKind → ExpressionKind → ExpressionKind
+  | .runtime, _ | _, .runtime => .runtime
+  | .override, _ | _, .override => .override
+  | .constant, .constant => .constant
+
+def Typed.fact (e : Typed) : Fact := ⟨e.type, e.kind = .constant⟩
+
+/-- The context in which a const-expression is evaluated. -/
+def early : Context := { isEarly := true }
+
+/-- An expression whose value is worked out, if it is a const-expression that is evaluated. -/
+def known (env : Env) (place : Place) (term : Term) (type : Ty) (kind : ExpressionKind) (value : Evaluated Value) : Check Typed := do
+  if kind = .constant ∧ env.isEvaluated then
+    let v ← value.orReject place
+    return { place, term := .constant type v, type, kind, value := some v }
+  else return { place, term, type, kind, value := none }
+
+/-- Do what a rule needs of an expression: read it from memory, and convert it. -/
+def Typed.to (env : Env) (e : Typed) (t : Fit) : Check Typed := do
+  let e ← if t.loads then
+      -- “Inside a function, a reference is automatically dereferenced (read from) to satisfy type rules”.
+      if !env.isInFunction then reject e.place .noRule else
+      match e.type with
+      | .ref _ store _ => pure { e with term := .load e.term store, type := store, kind := .runtime, value := none }
+      | .swizzle _ s _ kept => let t := Ty.vec kept s; pure { e with term := .load e.term t, type := t, kind := .runtime, value := none }
+      | _ => pure e
+    else pure e
+  if e.type = t.type then return e
+  else match e.value with
+    | some v => known env e.place (.convert e.term t.type) t.type e.kind (v.convert true t.type)
+    | none => return { e with term := .convert e.term t.type, type := t.type }
+
+/-- An expression in the concretization of its type (§6.1.2). -/
+def Typed.concrete (env : Env) (e : Typed) : Check Typed := do
+  match concretization env.types e.type with
+  | none => reject e.place .noRule
+  | some t => match (targets e.type).find? (·.type = t) with
+    | some target => e.to env target
+    | none => reject e.place .noRule
+
+/-- An expression that has to be of a type, by a feasible automatic conversion. -/
+def Typed.as (env : Env) (e : Typed) (t : Ty) (why : Rejection) : Check Typed := do
+  match (targets e.type).find? (·.type = t) with
+  | some target => e.to env target
+  | none => reject e.place why
+
+/-- The rule for an expression. -/
+def choose (env : Env) (place : Place) (phrase : Phrase) : Check Candidate :=
+  match resolve env.types phrase.facts (candidates env.types phrase) with
+  | .ok c => pure c
+  | .error .noRule => reject place .noRule
+  | .error .ambiguous => reject place .ambiguous
+
+/-- Refuse operands that are known and that an operator or a function cannot have. -/
+def checkOperands (env : Env) (place : Place) (name : String) (all : List Typed) (template : List TemplateArgument := []) : Check Unit :=
+  if !env.isEvaluated then pure () else
+  let s := match all.head?.map (·.type) with
+    | some (.scalar s) | some (.vec _ (.is s)) => s
+    | _ => .bool
+  match refuseCall env.types s name template (all.map fun e => some e.type) (all.map (·.value)) with
+  | some f => reject place (.fault f)
+  | none => pure ()
+
+/-! ## Names -/
+
+/-- What a name is as an expression (§8.12, §8.13, §8.16). -/
+def checkName (env : Env) (name : Name) : Check Typed := do
+  let place := name.place
+  match env.resolve name.text with
+  | none => reject place (.unresolved name.text)
+  | some (.constant t v) => match v with
+    | some v => return { place, term := .constant t v, type := t, kind := .constant, value := v }
+    | none => return { place, term := .constant t (.struct []), type := t, kind := .constant, value := none }
+  | some (.override t) => return { place, term := .override name.text t, type := t, kind := .override, value := none }
+  -- “If a variable has store type T, address space AS, and access mode AM, then its reference type is ref<AS,T,AM>.”
+  | some (.variable is space store access) =>
+    let t := Ty.ref (.is space) store (.is access)
+    return { place, term := .variable is t, type := t, kind := .runtime, value := none }
+  | some (.value number t) => return { place, term := .value number t, type := t, kind := .runtime, value := none }
+  | some (.needs .f16) => reject place .f16NotEnabled
+  | some (.needs extension) => reject place (.extensionNotEnabled extension)
+  | some _ => reject place (.notAValue name.text)
+
+/-! ## Parts of values and of memory (§8.5, §8.6) -/
+
+/-- How many parts a type has that an index can ask for, if that is known. “N is the number of components of the vector type”, “N is the number of
+columns of the matrix type”, “N is the element count of the fixed-size array type”. -/
+def Ty.partCount? : Ty → Option Nat
+  | .vec (.is n) _ | .mat (.is n) _ _ | .array _ (some (.is n)) => some n
+  | .ref _ store _ | .ptr _ store _ => store.partCount?
+  | .swizzle _ _ _ (.is kept) => some kept
+  | _ => none
+
+/-- Whether an expression is a reference to a component of a vector. -/
+def Term.isVectorComponent : Term → Bool
+  | .component of _ _ | .index of _ _ => match of.type? with
+    | some (.ref _ (.vec _ _) _) | some (.ptr _ (.vec _ _) _) | some (.swizzle ..) => true
+    | _ => false
+  | _ => false
+
+/-- §4.1.2: what a language extension adds is there if the implementation supports it. -/
+def needsLanguage (env : Env) (place : Place) (is : LanguageExtension) : Check Unit :=
+  if env.types.features.supported.contains is then pure () else reject place (.languageFeature is)
+
+/-- The language extension that a built-in function belongs to (§4.1.2): “Additionally, adds the textureBarrier built-in function.” “Supports using 32-bit integer
+scalars packing 4-component vectors of 8-bit integers as inputs to the dot product instructions with dot4U8Packed and dot4I8Packed built-in functions. Additionally, adds
+packing and unpacking instructions with packed 4-component vectors of 8-bit integers with pack4xI8, pack4xU8, pack4xI8Clamp, pack4xU8Clamp, unpack4xI8, and unpack4xU8
+built-in functions.” §17.14: “These functions all require the buffer_view language feature.” -/
+def languageOf (name : String) : Option LanguageExtension :=
+  if name = "textureBarrier" then some .readonly_and_readwrite_storage_textures
+  else if name ∈ ["dot4U8Packed", "dot4I8Packed", "pack4xI8", "pack4xU8", "pack4xI8Clamp", "pack4xU8Clamp", "unpack4xI8", "unpack4xU8"] then
+    some .packed_4x8_integer_dot_product
+  else if name ∈ ["bufferView", "bufferArrayView", "bufferLength"] then some .buffer_view
+  else none
+
+/-- `e.x` -/
+def checkDot (env : Env) (base : Typed) (name : Name) : Check Typed := do
+  if let .ptr _ _ _ := base.type then needsLanguage env name.place .pointer_composite_access
+  let c ← choose env name.place (.dot base.fact name.text)
+  let some target := c.choices.head? | reject name.place .noRule
+  let base ← base.to env target
+  let part (indices : List Nat) : Check Typed := do
+    -- Without swizzle views the vector is read, and the result is made of its components.
+    let base := match base.type, c.result with
+      | .ref _ store _, .vec _ _ | .ptr _ store _, .vec _ _ => { base with term := Term.load base.term store, type := store }
+      | _, _ => base
+    match indices, c.result with
+    | [i], _ => known env base.place (.component base.term i c.result) c.result base.kind (base.value.elim (.error .outOfBounds) (·.at i))
+    | _, _ => known env base.place (.swizzle base.term indices c.result) c.result base.kind (base.value.elim (.error .outOfBounds) (·.select indices))
+  match base.type with
+  | .vec .. | .swizzle .. | .ref _ (.vec ..) _ | .ptr _ (.vec ..) _ => match swizzleIndices name.text with
+    -- “Letter z is valid only when N is 3 or 4.” “Letter w is valid only when N is 4.” “Letter b is valid only when N is 3 or 4.” “Letter a is valid only when N
+    -- is 4.”
+    | some indices => if base.type.partCount?.any fun n => indices.any (n ≤ ·) then reject name.place .noRule else part indices
+    | none => reject name.place .noRule
+  | _ => known env base.place (.member base.term name.text c.result) c.result base.kind (base.value.elim (.error .outOfBounds) (·.member name.text))
+
+/-- `e[i]` -/
+def checkIndex (env : Env) (place : Place) (base index : Typed) : Check Typed := do
+  if let .ptr _ _ _ := base.type then needsLanguage env place .pointer_composite_access
+  -- “When an abstract vector value e is indexed by an expression that is not a const-expression, then the vector is concretized before the index is
+  -- applied.”
+  let c ← choose env place (.index base.fact index.fact)
+  let [first, second] := c.choices | reject place .noRule
+  let base ← base.to env first
+  let index ← index.to env second
+  -- “If i is outside the range [0,N-1]: It is a shader-creation error if i is a const-expression.” “If i is a signed integer, and i is less than 0: It
+  -- is a shader-creation error if i is a const-expression.”
+  if env.isEvaluated then
+    match index.value with
+    | some (.scalar _ (.int i _ _)) =>
+      if i < 0 ∨ base.type.partCount?.any (· ≤ i) then reject index.place (.fault .outOfBounds)
+    | _ => pure ()
+  let kind := base.kind.join index.kind
+  let value : Evaluated Value := match base.value, index.value with
+    | some v, some (.scalar _ (.int i _ _)) => v.at i.toNat
+    | _, _ => .error .outOfBounds
+  known env base.place (.index base.term index.term c.result) c.result kind value
+
+/-! ## Operators (§8.7 to §8.10, §8.14, §8.15) -/
+
+def checkUnary (env : Env) (place : Place) (operator : String) (operand : Typed) : Check Typed := do
+  let c ← choose env place (.unary operator operand.fact)
+  let some target := c.choices.head? | reject place .noRule
+  let operand ← operand.to env target
+  match operator with
+  | "&" => match operand.type with
+    | .ref (.is .handle) _ _ => reject place .addressOfHandle
+    | _ =>
+      if operand.term.isVectorComponent then reject place .addressOfComponent
+      return { place, term := .address operand.term c.result, type := c.result, kind := .runtime, value := none }
+  | "*" => return { place, term := .content operand.term c.result, type := c.result, kind := .runtime, value := none }
+  | _ =>
+    let name := if operator = "-" then "neg" else operator
+    known env place (.unary operator operand.term c.result) c.result operand.kind (operand.value.elim (.error .outOfBounds) fun v => evaluate early name [v])
+
+/-- A binary operator, whose right operand is not looked at yet: “evaluates e2 only if e1 is false”, “evaluates e2 only if e1 is true”. -/
+def checkBinary (env : Env) (place : Place) (operator : String) (left right : Typed) : Check Typed := do
+  let c ← choose env place (.binary operator left.fact right.fact)
+  let [first, second] := c.choices | reject place .noRule
+  let left ← left.to env first
+  let right ← right.to env second
+  checkOperands env place operator [left, right]
+  let kind := left.kind.join right.kind
+  let decided : Option Value := match operator, left.value with
+    | "&&", some (.scalar _ (.bool false _)) | "||", some (.scalar _ (.bool true _)) => left.value
+    | _, _ => none
+  let value : Evaluated Value := match decided, left.value, right.value with
+    | some v, _, _ => .ok v
+    | none, some a, some b => evaluate early operator [a, b]
+    | _, _, _ => .error .outOfBounds
+  -- A comparison that another allowed result would decide otherwise.
+  let e ← known env left.place (.binary operator left.term right.term c.result) c.result kind value
+  if e.value.any (!·.isSure) ∧ c.result = .scalar .bool then modify fun notes => { notes with unsure := place :: notes.unsure }
+  return e
+
+/-- Whether the right side of an operator is not evaluated, for the left side decides. -/
+def Typed.decides (left : Typed) (operator : String) : Bool := match operator, left.value with
+  | "&&", some (.scalar _ (.bool false _)) | "||", some (.scalar _ (.bool true _)) => true
+  | _, _ => false
+
+/-! ## Calls (§8.11, §17.1) -/
+
+/-- A call that has been checked: what it is, and its type if it has a value. -/
+structure Called where
+  place : Place
+  name : String
+  term : Term
+  type : Option Ty
+  kind : ExpressionKind
+  value : Option Value
+  mustUse : Bool
+deriving Repr
+
+/-- “The use of subgroup and quad built-in functions requires the subgroups extension to be enabled.” -/
+def needsSubgroups (name : String) : Bool := name.startsWith "subgroup" ∨ name.startsWith "quad"
+
+/-- A call of a built-in function, or of a value constructor that is one. -/
+def checkBuiltin (env : Env) (callee : Name) (name : String) (template : List TemplateArgument) (arguments : List Typed) : Check Called := do
+  let place := callee.place
+  if needsSubgroups name ∧ !env.types.features.enabled.contains .subgroups then reject place (.extensionNotEnabled .subgroups)
+  if let some is := languageOf name then needsLanguage env place is
+  let facts := arguments.map Typed.fact
+  let all := functionCandidates env.types name template facts
+  let c ← match resolve env.types facts (all.map (·.1)) with
+    | .ok c => pure c
+    | .error .noRule => reject place (.arguments callee.text)
+    | .error .ambiguous => reject place .ambiguous
+  let some (_, signature) := all.find? fun (d, _) => d.choices = c.choices ∧ d.result = c.result | reject place .noRule
+  let arguments ← (arguments.zip c.choices).mapM fun (e, t) => e.to env t
+  -- Which arguments “must be a const-expression” is not in the table.
+  let mustBeConst (e : Typed) (i : Nat) : Bool := match e.type with
+    | .vec _ (.is s) => hasOffset name && s.isInteger && i + 1 = arguments.length
+    | .scalar _ => name = "textureGather" ∧ i = 0 ∨ (name = "subgroupBroadcast" ∨ name = "quadBroadcast") ∧ i = 1
+    | _ => false
+  if arguments.zipIdx.any fun (e, i) => mustBeConst e i && e.kind ≠ .constant then
+    reject place (.argumentNotConst name)
+  checkOperands env place name arguments template
+  let returns := signature.returns.map fun _ => c.result
+  let kind := if signature.attributes.isConst then arguments.foldl (fun k e => k.join e.kind) .constant else .runtime
+  let site : Site := { place, filters := env.filters, arguments := arguments.map (·.place) }
+  let term : Term := .call site (.builtin name template) (arguments.map (·.term)) returns
+  match returns with
+  | none => return { place, name := callee.text, term, type := none, kind, value := none, mustUse := false }
+  | some t =>
+    let value : Evaluated Value := match arguments.mapM (·.value) with
+      | some values => callBuiltin early name t values
+      | none => .error .outOfBounds
+    let e ← known env place term t kind value
+    return { place, name := callee.text, term := e.term, type := some t, kind, value := e.value, mustUse := signature.attributes.mustUse }
+
+/-- The zero value of a type: “a corresponding built-in function written in WGSL as the type followed by an empty pair of parentheses”. -/
+def checkZero (env : Env) (callee : Name) (t : Ty) : Check Called := do
+  let place := callee.place
+  if !(env.types.isIn t .constructible && env.types.isIn t .concrete) then reject place (.arguments callee.text)
+  let members (name : String) : Option (List (String × Ty)) := (env.types.structure? name).map fun s => s.members.map fun m => (m.name, m.type)
+  let value : Evaluated Value := match Value.zeroWith members ((env.types.traits t).depth + 2) t with
+    | some v => .ok v
+    | none => .error (.unsupported "a zero value")
+  let e ← known env place (.call { place, filters := env.filters } (.zero t) [] (some t)) t .constant value
+  return { place, name := callee.text, term := e.term, type := some t, kind := .constant, value := e.value, mustUse := true }
+
+/-- A call of a type: a value constructor. -/
+def checkConstructor (env : Env) (callee : Name) (t : Ty) (arguments : List Typed) : Check Called := do
+  let place := callee.place
+  match arguments, t with
+  | [], _ => checkZero env callee t
+  -- “Construct a structure of type S from members.”
+  | _, .struct name => match env.types.structure? name with
+    | none => reject place (.notCallable callee.text)
+    | some s =>
+      if !s.traits.constructible then reject place (.arguments callee.text)
+      let some choices := fitsParameters (s.members.map (·.type)) (arguments.map Typed.fact) | reject place (.arguments callee.text)
+      let arguments ← (arguments.zip choices).mapM fun (e, t) => e.to env t
+      let kind := arguments.foldl (fun k e => k.join e.kind) .constant
+      let value : Evaluated Value := match arguments.mapM (·.value) with
+        | some values => .ok (.struct ((s.members.map (·.name)).zip values))
+        | none => .error .outOfBounds
+      let e ← known env place (.call { place, filters := env.filters } (.struct name) (arguments.map (·.term)) (some t)) t kind value
+      return { place, name := callee.text, term := e.term, type := some t, kind, value := e.value, mustUse := true }
+  | _, _ => match t.constructor? with
+    | some (name, template) => checkBuiltin env callee name template arguments
+    | none => reject place (.arguments callee.text)
+
+/-- A call of a user-defined function. -/
+def checkFunction (env : Env) (callee : Name) (h : Header) (arguments : List Typed) : Check Called := do
+  let place := callee.place
+  if h.isEntryPoint then reject place (.callsEntryPoint callee.text)
+  let some choices := fitsParameters h.parameters (arguments.map Typed.fact) | reject place (.arguments callee.text)
+  let arguments ← (arguments.zip choices).mapM fun (e, t) => e.to env t
+  let term : Term := .call { place, filters := env.filters } (.function callee.text) (arguments.map (·.term)) h.returns
+  return { place, name := callee.text, term, type := h.returns, kind := .runtime, value := none, mustUse := h.mustUse }
+
+/-! ## All expressions -/
+
+/-- §6.2.9, §6.3: the count of elements of an array, or the size of a buffer. -/
+def checkCount (env : Env) (e : Typed) (source : Expr) : Check (Slot Nat) := do
+  if e.kind = .runtime then reject e.place .countNotEarly
+  -- What is abstract gets the type that it has where nothing else asks for one, `i32`.
+  let e ← e.concrete env
+  if !(e.type = .scalar .i32 ∨ e.type = .scalar .u32) then reject e.place .countNotInteger
+  match e.value with
+  | some (.scalar _ (.int n _ _)) => if n ≤ 0 then reject e.place .countNotPositive else return .is n.toNat
+  | _ =>
+    -- “They are both fixed-sized with element counts specified as identifiers resolving to the same declaration of a pipeline-overridable
+    -- constant.” Any other expression makes a type of its own, for which its place stands.
+    let key := match source with
+      | .name is none => is.text
+      | _ => s!"@{e.place}"
+    modify fun notes => { notes with counts := if (notes.counts.lookup key).isSome then notes.counts else (key, e.term) :: notes.counts }
+    return .param key
+
+/-- Whether an array or a structure can have a type in it, by §6.2.9: “a scalar type; a vector type; a matrix type; an atomic type; an array type having
+a creation-fixed footprint; a structure type having a creation-fixed footprint.” -/
+def isElement (Γ : Types) (t : Ty) : Bool := match t with
+  | .scalar _ | .vec _ _ | .mat _ _ _ | .atomic _ => true
+  | .array _ _ | .struct _ => (Γ.traits t).creationFixed
+  | _ => false
+
+/-- Whether a variable in an address space can have a store type, by the table of §7. -/
+def isStoreType (Γ : Types) (space : AddressSpace) (access : AccessMode) (t : Ty) : Bool :=
+  Gen.declarations.any fun d => (match d.form with
+    | .var [own] mode => own = space ∧ mode = access
+    | .var [] mode => space = .handle ∧ mode = access
+    | _ => false) && d.types.any fun classes => classes.all (Γ.isIn t)
+
+/-- What a type has to be where a module writes it. -/
+def checkWritten (env : Env) (place : Place) (t : Ty) : Check Unit := do
+  let Γ := env.types
+  match t with
+  | .array of _ => if !isElement Γ of then reject place .elementType
+  | .buffer (some (.is n)) =>
+    let unit := if Γ.features.enabled.contains .f16 then 2 else 4
+    if n % unit ≠ 0 then reject place .bufferSize
+  | .ptr (.is space) store (.is access) =>
+    if !(Asked.isValidAccess space access && isStoreType Γ space access store) then reject place .pointerType
+  | _ => pure ()
+
+/-- The type that a type-generator makes of a template list. -/
+def checkGenerated (env : Env) (is : Name) (own : List TemplateArgument) : Check Ty := do
+  match env.resolve is.text with
+  | none => reject is.place (.unresolved is.text)
+  -- `buffer` is a type and a type-generator.
+  | some .generator | some (.type (.buffer none)) => pure ()
+  | some _ => reject is.place (.notAType is.text)
+  match is.text, own with
+  | "ptr", [.enumerant (.space space), _, _] => if space ≠ .storage then reject is.place .accessWritten
+  | _, _ => pure ()
+  match typeOf env.types is.text own with
+  | none => reject is.place (.notAType is.text)
+  | some t =>
+    checkWritten env is.place t
+    -- “Allows the use of read and read_write access modes with storage textures.”
+    match t with
+    | .texture (.storage _ _ _ (.is .write)) => pure ()
+    | .texture (.storage _ _ _ _) => needsLanguage env is.place .readonly_and_readwrite_storage_textures
+    | _ => pure ()
+    return t
+
+/-- A call with its template list and its arguments, whose function may return nothing. -/
+def checkCall (env : Env) (callee : Name) (own : Option (List TemplateArgument)) (arguments : List Typed) : Check Called := do
+  match env.resolve callee.text with
+  | none => reject callee.place (.unresolved callee.text)
+  | some (.function h) => match own with
+    | none => checkFunction env callee h arguments
+    | some _ => reject callee.place (.notCallable callee.text)
+  | some .builtin => checkBuiltin env callee callee.text (own.getD []) arguments
+  | some (.type t) => match own with
+    | none => checkConstructor env callee t arguments
+    -- `buffer<64>` is the only type that can be written with a template list and without one, and has no constructor.
+    | some _ => reject callee.place (.notCallable callee.text)
+  | some .generator => match own with
+    | none => checkBuiltin env callee callee.text [] arguments
+    | some own => do checkConstructor env callee (← checkGenerated env callee own) arguments
+  | some (.needs .f16) => reject callee.place .f16NotEnabled
+  | some _ => reject callee.place (.notCallable callee.text)
+
+/-- A call where a value has to be. -/
+def Called.typed (c : Called) : Check Typed := match c.type with
+  | some type => return { place := c.place, term := c.term, type, kind := c.kind, value := c.value }
+  | none => reject c.place (.noValue c.name)
+
+mutual
+/-- The type of an expression. -/
+def checkExpr (env : Env) : Expr → Check Typed
+  | .literal place token text => do
+    let (s, x) ← (literalValue token text).orReject place
+    if s = .f16 ∧ !env.types.features.enabled.contains .f16 then reject place .f16NotEnabled
+    let v := Value.scalar s x
+    return { place, term := .constant (.scalar s) v, type := .scalar s, kind := .constant, value := v }
+  | .name is none => checkName env is
+  | .name is (some _) => reject is.place (.notAValue is.text)
+  | .paren _ inside => checkExpr env inside
+  | .unary place operator operand => do checkUnary env place operator (← checkExpr env operand)
+  | .binary place operator left right => do
+    let left ← checkExpr env left
+    -- §8.1.1: “the left-hand side evaluates to false, and so the right-hand side is not evaluated.”
+    let right ← checkExpr { env with isEvaluated := env.isEvaluated ∧ !left.decides operator } right
+    checkBinary env place operator left right
+  | .dot base name => do checkDot env (← checkExpr env base) name
+  | .index place base index => do checkIndex env place (← checkExpr env base) (← checkExpr env index)
+  | .call callee none arguments => do (← checkCall env callee none (← checkAll env arguments)).typed
+  | .call callee (some template) arguments => do
+    let own ← checkTemplate env template
+    (← checkCall env callee (some own) (← checkAll env arguments)).typed
+
+def checkAll (env : Env) : List Expr → Check (List Typed)
+  | [] => return []
+  | e :: rest => return (← checkExpr env e) :: (← checkAll env rest)
+
+/-- What is in a template list (§8.18). A const-expression there is evaluated, whatever is around it: “E is a subexpression of an expression OuterE such
+that evaluation of E is required to determine the static type of OuterE”. -/
+def checkTemplate (env : Env) : List Expr → Check (List TemplateArgument)
+  | [] => return []
+  | e :: rest => do
+    let env := { env with isEvaluated := true }
+    let one : TemplateArgument ← match e with
+      | .name is none => match env.resolve is.text with
+        | some (.type t) => pure (.type t)
+        | some (.enumerant is) => pure (.enumerant is)
+        | some (.needs .f16) => reject is.place .f16NotEnabled
+        | some .generator => reject is.place (.notAType is.text)
+        | _ => checkCount env (← checkName env is) e >>= (pure <| .count ·)
+      | .name is (some all) => pure (.type (← checkGenerated env is (← checkTemplate env all)))
+      | e => checkCount env (← checkExpr env e) e >>= (pure <| .count ·)
+    return one :: (← checkTemplate env rest)
+end
+
+/-- The type that an expression denotes, where a type has to be. -/
+def checkType (env : Env) (e : Expr) : Check Ty := do
+  match ← checkTemplate env [e] with
+  | [.type t] => return t
+  | _ => reject e.place (.notAType "")
+
+end Shaders.Wgsl

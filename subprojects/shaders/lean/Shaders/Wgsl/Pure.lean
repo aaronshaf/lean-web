@@ -27,6 +27,8 @@ column-major matrix from column vectors.” “Construction of an array from ele
 def construct (isEarly : Bool) (result : Ty) (arguments : List Value) : Evaluated Value :=
   let all (s : Scalar) : Evaluated (List Approx) := (arguments.flatMap Value.scalars).mapM fun (own, x) => convertScalar isEarly own s x
   match result with
+  -- “T()” of any other type is a zero value, which is made without a declaration (`Value.zeroWith`).
+  | .mat .. | .array .. => if arguments.isEmpty then .error (.unsupported "a constructor without arguments") else composite
   | .scalar s => do match ← all s with
     | [x] => return .scalar s x
     | _ => throw (.unsupported "a constructor")
@@ -35,15 +37,16 @@ def construct (isEarly : Bool) (result : Ty) (arguments : List Value) : Evaluate
     -- §17.1.2.17: “Returns the value vec2(0,0).”
     | [] => return .vec s (List.replicate n (.zero s))
     | all => return .vec s all
-  | .mat _ (.is rows) (.is s) => return .mat s (columnsOf rows (← all s))
-  | .array of _ => return .array (← arguments.mapM (Value.convert isEarly of))
   | _ => .error (.unsupported "a constructor")
+where
+  composite : Evaluated Value := match result with
+    | .mat _ (.is rows) (.is s) => do return .mat s (columnsOf rows (← (arguments.flatMap Value.scalars).mapM fun (own, x) => convertScalar isEarly own s x))
+    | .array of _ => do return .array (← arguments.mapM (Value.convert isEarly of))
+    | _ => .error (.unsupported "a constructor")
 
 /-- The value of a call of a function that can be in a const-expression, from the values of its arguments. -/
 def callBuiltin (c : Context) (name : String) (result : Ty) (arguments : List Value) : Evaluated Value :=
   match name, arguments with
-  -- “T()” is a zero value, which the type alone says (`Value.zeroWith`).
-  | _, [] => .error (.unsupported s!"the function {name} without arguments")
   | "bool", _ | "i32", _ | "u32", _ | "f32", _ | "f16", _ | "vec2", _ | "vec3", _ | "vec4", _ | "array", _ | "mat2x2", _ | "mat2x3", _
   | "mat2x4", _ | "mat3x2", _ | "mat3x3", _ | "mat3x4", _ | "mat4x2", _ | "mat4x3", _ | "mat4x4", _ => construct c.isEarly result arguments
   | "bitcast", [v] => bitcast c.isEarly result v

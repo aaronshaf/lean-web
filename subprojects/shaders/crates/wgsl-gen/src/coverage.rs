@@ -24,6 +24,9 @@ const ASKS: &[&str] = &["must", "shall", "should", "may", "required", "recommend
 /// The reserved words are written as a rule that the grammar does not have (§16.2).
 const RESERVED: &str = "_reserved";
 
+/// The section that repeats for IANA what the text says elsewhere, with who may be asked (Appendix A).
+const REGISTRATION: &str = "text-wgsl-media-type";
+
 /// What a unit waits for that is tied to its Lean and that nobody else has looked at.
 const SECOND: &str = "a second reader";
 
@@ -124,7 +127,12 @@ pub fn units(page: &str, text: &Text, marks: &mut Marks) -> Result<Vec<Read>> {
             continue;
         }
         // What is in an informative section or in an index is left out, unless something that is to be done calls it.
-        let excluded = other.aside.filter(|_| !other.ids.iter().any(|id| called.contains(id)));
+        let aside = if other.heading == REGISTRATION {
+            Some("its section registers a media type")
+        } else {
+            other.aside
+        };
+        let excluded = aside.filter(|_| !other.ids.iter().any(|id| called.contains(id)));
         let mut next = |of: &str, kind: &'static str| {
             let n = counts.entry((of.to_string(), kind)).or_default();
             *n += 1;

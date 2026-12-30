@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts and the rules that apply to an expression, and its tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, its types with their layouts, the checks of a whole module with every error that the standard names, and its tables as data. **What is not there yet:** running a module, GLSL ES, and the pipelines.
 
 ## Use it from Lean
 
@@ -102,6 +102,29 @@ def third : Option (Rat × Rat) := match evaluate { isEarly := false } "/" [.sca
 -- 1 / 3 in `f32` can be off by 2.5 units in the last place, each of which is 2⁻²⁵: these are the first and the last number within them
 #eval third.map fun (low, high) => ((1 / 3 - low) * 2 ^ 25, (high - 1 / 3) * 2 ^ 25)
 -- some ((5 : Rat)/3, (7 : Rat)/3)
+```
+
+**`createModule` checks a module**: names and scopes, the type of every expression, constants with their errors, statements with their behaviors, attributes, entry points, aliases, and whether barriers and derivatives are only in uniform control flow (§15.2). It gives the module with its types, or the first error with its place:
+
+```lean
+import Shaders.Wgsl.Check.Program
+open Shaders.Wgsl
+
+def say (text : String) : String := match createModule text with
+  | .ok m => reprStr (m.program.functions.map (·.name))
+  | .error (.syntax why) => reprStr why
+  | .error (.rejected why) => reprStr why.why
+
+#eval say "@compute @workgroup_size(4) fn main() { var x = 1 + 2.5; x *= 2; }"
+-- "[\"main\"]"
+#eval say "fn f() { var x: i32 = 2.5; }"
+-- "Shaders.Wgsl.Rejection.initializerType"
+#eval say "const n = 7 / (3 - 3);"
+-- "Shaders.Wgsl.Rejection.fault (Shaders.Wgsl.Fault.divisionByZero)"
+
+-- the derivative of `x` needs all four invocations of a quad, and only some of them may get there
+#eval say "@fragment fn main(@location(0) x: f32) { if x > 0 { _ = dpdx(x); } }"
+-- "Shaders.Wgsl.Rejection.notUniform (some (Shaders.Wgsl.TriggeringRule.derivative_uniformity))"
 ```
 
 **`Types` says how values lie in memory** (§14.4), which a program has to know that writes the buffers of a shader:
