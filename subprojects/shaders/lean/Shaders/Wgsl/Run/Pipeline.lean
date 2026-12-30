@@ -22,10 +22,12 @@ inductive PipelineError where
   | countNotPositive
   /-- §6.3, of the size of a buffer: “Otherwise, It is a pipeline-creation error.” -/
   | bufferSize
-  /-- §12.15: “A pipeline-creation error results if any specified parameter evaluates to a non-positive value”. -/
+  /-- §12.15: “A pipeline-creation error results if any specified parameter evaluates to a non-positive value or exceeds an upper bound specified by the WebGPU API, or if the product of the parameter values
+  exceeds the upper bound specified by the WebGPU API”. -/
   | workgroupSize
   /-- §12.14: “If the value is not a power of two, then: […] It is a pipeline-creation error if the expression is an override-expression.” “A pipeline-creation error results if
-  the x-dimension of the entry point’s workgroup_size is not a multiple of the subgroup_size value.” -/
+  the x-dimension of the entry point’s workgroup_size is not a multiple of the subgroup_size value.” “A pipeline-creation error results if the value is greater than subgroupMaxSize or smaller than
+  subgroupMinSize.” -/
   | subgroupSize
   /-- §13.3.3: “It is a pipeline-creation error if a WGSL variable in a resource interface is bound to an incompatible WebGPU binding member or binding type”. -/
   | binding (variable_ : String)
@@ -69,18 +71,54 @@ def checkLayout (variables : List GlobalVariable) (layout : List LayoutEntry) : 
   | some (group, binding) =>
     if layout.any fun e => e.group = group && e.binding = binding && e.isFor v then none else some (.binding v.name)
 
-/-- A pair of a texture and a sampler that a function uses together where the sampler filters and the format cannot be filtered. -/
+/-- A texture or a sampler in a function: a variable of the module by its name, or a formal parameter by its place. -/
+inductive HandleSource where
+  | variable (name : String)
+  | parameter (place : Nat)
+deriving DecidableEq, Repr
+
+/-- The texture or the sampler that an expression is. `names` has what each parameter and each let-declaration of the function is, by its number. -/
+def Term.handle? (names : List (Nat × HandleSource)) : Term → Option HandleSource
+  | .load e _ => e.handle? names
+  | .variable (.global name) _ => some (.variable name)
+  | .value n _ => names.lookup n
+  | _ => none
+
+/-- What the parameters and the let-declarations of a function are, if they are textures or samplers. -/
+def Routine.handles (f : Routine) : List (Nat × HandleSource) :=
+  (commandsOf f.body).foldl (init := f.parameters.zipIdx.map fun (p, i) => (p.number, .parameter i)) fun names c => match c with
+    | .bind n e => match e.handle? names with
+      | some is => (n, is) :: names
+      | none => names
+    | _ => names
+
+/-- The textures and samplers that a function uses together, in a built-in function or in the functions that it calls, of which `others` has the pairs. -/
+def Routine.sampled (f : Routine) (others : List (String × List (HandleSource × HandleSource))) : List (HandleSource × HandleSource) :=
+  let names := f.handles
+  (f.terms.flatMap fun
+    | .call _ (.builtin _ _) arguments _ =>
+      let texture := arguments.find? fun e => match e.type? with | some (.texture _) => true | _ => false
+      let sampler := arguments.find? fun e => match e.type? with | some .sampler | some .comparisonSampler => true | _ => false
+      match texture.bind (·.handle? names), sampler.bind (·.handle? names) with
+      | some t, some s => [(t, s)]
+      | _, _ => []
+    | .call _ (.function name) arguments _ =>
+      let here : HandleSource → Option HandleSource
+        | .parameter i => arguments[i]?.bind (·.handle? names)
+        | is => some is
+      ((others.lookup name).getD []).filterMap fun (t, s) => do return (← here t, ← here s)
+    | _ => []).eraseDups
+
+/-- A texture and a sampler that a shader uses together where the sampler filters and the format cannot be filtered. Each function comes after those that it calls. -/
 def checkFiltering (functions : List Routine) (variables : List GlobalVariable) (layout : List LayoutEntry) : Option PipelineError :=
-  let entry (name : String) : Option LayoutEntry := do
+  let type (name : String) : Option String := do
     let v ← variables.find? (·.name = name)
     let (group, binding) ← v.binding
-    layout.find? fun e => e.group = group ∧ e.binding = binding
-  (functions.flatMap Routine.terms).findSome? fun
-    | .call _ (.builtin _ _) arguments _ =>
-      let handles := arguments.filterMap fun | .load (.variable (.global name) _) _ | .variable (.global name) _ => entry name |>.map (name, ·) | _ => none
-      match handles.find? (·.2.member = "texture"), handles.find? (·.2.member = "sampler") with
-      | some (texture, t), some (sampler, s) => if s.type = some "filtering" ∧ t.type ≠ some "float" ∧ t.type ≠ some "depth" then some (.filtering texture sampler) else none
-      | _, _ => none
+    (← layout.find? fun e => e.group = group ∧ e.binding = binding).type
+  let pairs := functions.foldl (init := []) fun all f => (f.name, f.sampled all) :: all
+  (pairs.flatMap (·.2)).findSome? fun
+    | (.variable texture, .variable sampler) =>
+      if type sampler = some "filtering" ∧ type texture ≠ some "float" ∧ type texture ≠ some "depth" then some (.filtering texture sampler) else none
     | _ => none
 
 /-! ## From one stage to the next (§13.3.1.4) -/
@@ -185,12 +223,7 @@ def fold (s : Specialization) : Term → Evaluated Term
     -- “It is a pipeline-creation error if i is an override-expression.”
     match known i with
     | some (.scalar _ (.int n _ _)) =>
-      let count := match e.type? with
-        | some (.ref _ t _) | some (.ptr _ t _) | some t => match t with
-          | .vec (.is n) _ | .mat (.is n) _ _ | .array _ (some (.is n)) => some n
-          | _ => none
-        | none => none
-      if n < 0 ∨ count.any (· ≤ n) then throw .outOfBounds
+      if n < 0 ∨ (e.type?.bind Ty.partCount?).any (· ≤ n) then throw .outOfBounds
       match e with
       | .constant _ v => return .constant t (← v.at n.toNat)
       | e => return .index e i (t.withCounts s.counts)
@@ -284,26 +317,24 @@ private def integerOf : Term → Option Int
   | .constant _ (.scalar _ (.int n _ _)) => some n
   | _ => none
 
+/-- What a device allows an entry point of a compute stage (WebGPU §3.6.2, §3.6.2.4), with the defaults that WebGPU has for each. -/
+structure ComputeLimits where
+  /-- `maxComputeWorkgroupSizeX`, `maxComputeWorkgroupSizeY` and `maxComputeWorkgroupSizeZ`. -/
+  workgroupSize : Nat × Nat × Nat := (256, 256, 64)
+  /-- `maxComputeInvocationsPerWorkgroup`. -/
+  invocations : Nat := 256
+  /-- `subgroupMinSize` and `subgroupMaxSize`. -/
+  subgroupSizes : Nat × Nat := (4, 128)
+deriving DecidableEq, Repr
+
 /-- Create the stage of a pipeline for an entry point. `constants` has “the value […] provided by the WebGPU pipeline-creation method”, by “the base-10 representation of the
 pipeline constant ID if specified, and otherwise the declared name of the constant.” (§7.2.2) `layout` is that of the pipeline, if it is known: “When constructing the WebGPU pipeline, the texture
 variable's store type and binding must be compatible with the corresponding bind group layout entry.” (§6.6) -/
-def createStage (p : Program) (name : String) (constants : List (String × Value) := []) (layout : Option (List LayoutEntry) := none) : Except PipelineError ShaderStage := do
+def createStage (p : Program) (name : String) (constants : List (String × Value) := []) (layout : Option (List LayoutEntry) := none)
+    (limits : ComputeLimits := {}) : Except PipelineError ShaderStage := do
   let some entry := p.functions.find? fun f => f.name = name ∧ f.stage.isSome | throw (.noEntryPoint name)
   let some stage := entry.stage | throw (.noEntryPoint name)
   let early {α : Type} (e : Evaluated α) : Except PipelineError α := e.mapError .fault
-  -- The overrides come after those that they mention.
-  let values ← p.overrides.foldlM (init := ([] : List (String × Value))) fun values o => do
-    let key := match o.id with
-      | some id => toString id
-      | none => o.name
-    match constants.lookup key, o.initializer with
-    | some v, _ => return (o.name, v.settled) :: values
-    -- An override without a value is an error only if the shader uses it.
-    | none, none => return values
-    | none, some e => match Specialization.fold { types := p.types, values } e with
-      | .ok (.constant _ v) => return (o.name, v.settled) :: values
-      | .ok _ | .error (.unsupported _) => return values
-      | .error f => throw (.fault f)
   let functions := reach p.functions name
   let variables := staticVariables p functions
   if let some layout := layout then
@@ -320,6 +351,19 @@ def createStage (p : Program) (name : String) (constants : List (String × Value
   let own := overridesIn (functions.flatMap Routine.terms ++ partsOfAll others)
   -- Each override comes after those that its initializer has.
   let used := p.overrides.foldr (init := own) fun o used => if used.contains o.name then overridesIn (partsOfAll o.initializer.toList) ++ used else used
+  -- “code unrelated to the entry point is effectively stripped before compilation” (§2.1), so an initializer is only evaluated where it “forms part of the shader for the entry point” (§8.1.2). The overrides
+  -- come after those that they mention.
+  let values ← (p.overrides.filter (used.contains ·.name)).foldlM (init := ([] : List (String × Value))) fun values o => do
+    let key := match o.id with
+      | some id => toString id
+      | none => o.name
+    match constants.lookup key, o.initializer with
+    | some v, _ => return (o.name, v.settled) :: values
+    | none, none => return values
+    | none, some e => match Specialization.fold { types := p.types, values } e with
+      | .ok (.constant _ v) => return (o.name, v.settled) :: values
+      | .ok _ | .error (.unsupported _) => return values
+      | .error f => throw (.fault f)
   if let some missing := used.find? fun name => (values.lookup name).isNone then throw (.noValue missing)
   -- The counts in the types of variables.
   let mut counts : List (String × Nat) := []
@@ -352,9 +396,11 @@ def createStage (p : Program) (name : String) (constants : List (String × Value
     | some n => if n ≤ 0 then throw .workgroupSize else pure n.toNat
     | none => throw .workgroupSize
   let workgroupSize := (sizes.getD 0 1, sizes.getD 1 1, sizes.getD 2 1)
+  let (x, y, z) := workgroupSize
+  if stage = .compute ∧ (x > limits.workgroupSize.1 ∨ y > limits.workgroupSize.2.1 ∨ z > limits.workgroupSize.2.2 ∨ x * y * z > limits.invocations) then throw .workgroupSize
   let subgroupSize ← entry.subgroupSize.mapM fun e => match integerOf e with
     | some n =>
-      if n ≤ 0 ∨ 2 ^ n.toNat.log2 ≠ n ∨ workgroupSize.1 % n.toNat ≠ 0 then throw .subgroupSize else pure n.toNat
+      if n < limits.subgroupSizes.1 ∨ n > limits.subgroupSizes.2 ∨ n ≤ 0 ∨ 2 ^ n.toNat.log2 ≠ n ∨ workgroupSize.1 % n.toNat ≠ 0 then throw .subgroupSize else pure n.toNat
     | none => throw .subgroupSize
   return { types := p.types, stage, entry, functions := functions.reverse, variables, workgroupSize, subgroupSize }
 

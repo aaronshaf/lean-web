@@ -34,12 +34,12 @@ def integerFunction (s : Scalar) (name : String) (all : List Int) : Evaluated In
   let bits (n : Int) : Nat := toBits s n
   match name, all with
   -- §8.8: “If T is an integer scalar type and e evaluates to the largest negative value, then the result is e.”
-  | "neg", [a] => ofExact s (-a)
+  | "neg", [a] => .ok (wrap s (-a))
   -- §8.10: “Each bit in the result is the opposite of the corresponding bit in e.”
   | "~", [a] => .ok (wrap s (-a - 1))
   -- “If e is an unsigned integer scalar type, then the result is e. If e is a signed integer scalar type and evaluates to the largest negative
   -- value, then the result is e.”
-  | "abs", [a] => ofExact s a.natAbs
+  | "abs", [a] => .ok (wrap s a.natAbs)
   | "sign", [a] => .ok a.sign
   | "max", [a, b] => .ok (max a b)
   | "min", [a, b] => .ok (min a b)

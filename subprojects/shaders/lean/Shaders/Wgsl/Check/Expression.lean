@@ -110,14 +110,6 @@ def checkName (env : Env) (name : Name) : Check Typed := do
 
 /-! ## Parts of values and of memory (§8.5, §8.6) -/
 
-/-- How many parts a type has that an index can ask for, if that is known. “N is the number of components of the vector type”, “N is the number of
-columns of the matrix type”, “N is the element count of the fixed-size array type”. -/
-def Ty.partCount? : Ty → Option Nat
-  | .vec (.is n) _ | .mat (.is n) _ _ | .array _ (some (.is n)) => some n
-  | .ref _ store _ | .ptr _ store _ => store.partCount?
-  | .swizzle _ _ _ (.is kept) => some kept
-  | _ => none
-
 /-- Whether an expression is a reference to a component of a vector. -/
 def Term.isVectorComponent : Term → Bool
   | .component of _ _ | .index of _ _ => match of.type? with
@@ -351,7 +343,19 @@ def isStoreType (Γ : Types) (space : AddressSpace) (access : AccessMode) (t : T
     | .var [] mode => space = .handle ∧ mode = access
     | _ => false) && d.types.any fun classes => classes.all (Γ.isIn t)
 
-/-- What a type has to be where a module writes it. -/
+/-- Whether a call of a built-in function can return this pointer type, as those of §17.14 do. -/
+def isReturned (Γ : Types) (t : Ty) : Bool := builtinFunctions.any fun f => f.signatures.any fun s => match s.returns with
+  | some (.ptr space store access) => (languageOf s.name).all Γ.features.supported.contains && match Substitution.matchType [] (.ptr space store access) t with
+    | none => false
+    | some σ =>
+      let names := (Ty.ptr space store access).names
+      let premises := f.premises.filter fun p => (Asked.needs p).all names.contains
+      let q : Asked := { types := Γ, place := .argument, facts := [], names := [], subject := none }
+      !(q.askAll premises.length premises ⟨σ, []⟩).isEmpty
+  | _ => false
+
+/-- What a type has to be where a module writes it. §6.4.3, of a pointer type: “it must also be valid to declare a variable or return that type from a function call, somewhere in the program, with the
+pointer type’s address space, store type, and access mode.” -/
 def checkWritten (env : Env) (place : Place) (t : Ty) : Check Unit := do
   let Γ := env.types
   match t with
@@ -360,7 +364,7 @@ def checkWritten (env : Env) (place : Place) (t : Ty) : Check Unit := do
     let unit := if Γ.features.enabled.contains .f16 then 2 else 4
     if n % unit ≠ 0 then reject place .bufferSize
   | .ptr (.is space) store (.is access) =>
-    if !(Asked.isValidAccess space access && isStoreType Γ space access store) then reject place .pointerType
+    if !(Asked.isValidAccess space access && isStoreType Γ space access store || isReturned Γ t) then reject place .pointerType
   | _ => pure ()
 
 /-- The type that a type-generator makes of a template list. -/

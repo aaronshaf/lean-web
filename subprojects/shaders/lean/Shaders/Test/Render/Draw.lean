@@ -131,6 +131,21 @@ def tests_decide_what_is_written : Bool :=
 
 #guard tests_decide_what_is_written
 
+/-- spec 067 FR7: a depth bias is as large as the greatest depth of the primitive asks, of what clipping leaves of it (§10.3.6, §23.2.4): two corners are at depth ¼, and the third would be at 8. -/
+def biases_go_by_the_clipped_primitive : Bool :=
+  let run (vertices : String) (bias : Int) : Option Nat := do
+    let depth := target (.ofDepth .«32float») 4 1 0
+    let o ← drawn vertices one 3 (fun p => { p with depthStencil := some { depthCompare := .always, depthWrites := true, bias } }) { depth := some depth }
+    (bitsIn (← o.attachments.depthStencil.depth)).head?
+  let deep := "vec4f(-1, 1, 0.25, 1), vec4f(-1, -1, 0.25, 1), vec4f(3, 1, 8, 1)"
+  let flat := "vec4f(-1, 1, 0.25, 1), vec4f(-1, -1, 0.25, 1), vec4f(3, 1, 0.25, 1)"
+  let units (all : String) (bias : Int) : Option Rat := do
+    let of (n : Nat) : Option Rat := (binary32.ofBits n).map (·.toRat)
+    return ((← of (← run all bias)) - (← of (← run all 0))) * 2 ^ 25
+  units deep 1 = some 4 ∧ units deep 2 = some 8 ∧ units flat 1 = some 1
+
+#guard biases_go_by_the_clipped_primitive
+
 /-- spec 067 FR7: colors are blended by the factors and the operation, and only the channels of the mask change. -/
 def colors_are_blended : Bool :=
   let vertex := stageOf (positions square) "v"

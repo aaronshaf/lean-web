@@ -167,4 +167,12 @@ def Term.type? : Term → Option Ty
   | .swizzle _ _ t | .member _ _ t | .index _ _ t | .address _ t | .content _ t => some t
   | .call _ _ _ t => t
 
+/-- How many parts a type has that an index can ask for, if that is known. “N is the number of components of the vector type”, “N is the number of
+columns of the matrix type”, “N is the element count of the fixed-size array type”. -/
+def Ty.partCount? : Ty → Option Nat
+  | .vec (.is n) _ | .mat (.is n) _ _ | .array _ (some (.is n)) => some n
+  | .ref _ store _ | .ptr _ store _ => store.partCount?
+  | .swizzle _ _ _ (.is kept) => some kept
+  | _ => none
+
 end Shaders.Wgsl

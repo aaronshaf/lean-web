@@ -238,6 +238,10 @@ def refusals : List (String × Rejection) := [
     (statement "var a = 1.5; a++;", .assignment),
     ("@group(0) @binding(0) var<uniform> a: i32; fn f() { a = 1; }", .assignment),
     (statement "var v = vec2f(); v.xx = v;", .sameComponent),
+    (statement "var v = vec4f(); v.xx.xy = vec2f();", .sameComponent),
+    (statement "var v = vec4f(); v.xyx.xz += vec2f();", .sameComponent),
+    ("fn f(p: ptr<function, array<u32>>) {}", .pointerType),
+    ("fn f(p: ptr<workgroup, texture_2d<f32>>) {}", .pointerType),
     (statement "let a = true; const_assert a;", .assertNotConst),
     ("const_assert 1 > 2;", .assertFailed),
     ("struct S { a: i32, a: f32 }", .memberTwice "a"),
@@ -375,7 +379,9 @@ def truths : List String := [
     "all(unpack4x8unorm(0xff0000ffu) == vec4f(1, 0, 0, 1)) && unpack2x16float(0x3c00c000u).x == -2",
     "pack2x16float(vec2f(1, -2)) == 0xc0003c00u && all(unpack4xI8(0xff01u) == vec4i(-1, 0, 0, 0)) == false && pack4xU8(vec4u(1, 2, 3, 4)) == 0x04030201u",
     "0x1p-149f == 1.40129846432481707092e-45f && 0x1.fffffep+127f == 3.40282346638528859812e+38f",
-    "0xa.fp+2 == 43.75 && 0X.3 == 0.1875 && 0x1P+4f == 16 && 1e-3 * 1000 == 1 && 0x7fffffffi == 2147483647i"
+    "0xa.fp+2 == 43.75 && 0X.3 == 0.1875 && 0x1P+4f == 16 && 1e-3 * 1000 == 1 && 0x7fffffffi == 2147483647i",
+    -- §8.8, §17.5.1: “If T is an integer scalar type and e evaluates to the largest negative value, then the result is e.”
+    "-(-9223372036854775807 - 1) == -9223372036854775807 - 1 && abs(-9223372036854775807 - 1) == -9223372036854775807 - 1 && -(-2147483647i - 1) == -2147483647i - 1"
   ]
 
 /-- spec 067 FR1: const-expressions have the values that the text gives them. -/
@@ -406,6 +412,9 @@ def modules : List String := [
     "alias A = array<vec4f, 3>; var<private> a: A;",
     "override n: u32 = 4; var<workgroup> a: array<f32, n>; var<workgroup> b: array<f32, 2 * n>;",
     "fn f(p: ptr<function, vec2f>) { p.x = 1; (*p).y = 2; p.xy = p.yx; }",
+    -- What only a function returns (§6.4.3, §17.14.1).
+    "fn f(p: ptr<workgroup, array<u32>>) -> u32 { return p[0]; } fn g(p: ptr<uniform, array<vec4f>>) -> vec4f { return p[0]; }",
+    "fn f() { var v = vec4f(); v.zyx.yx = vec2f(1, 2); v.xy.x = 1; }",
     "fn f() -> i32 { switch 1u { case 1, 2: { return 1; } default { return 2; } } }",
     "fn f(a: i32) -> i32 { for (var i = 0; i < a; i++) { if i == 3 { continue; } else if i > 4 { break; } } return a; }",
     "fn f() { var v = vec4f(); v.xz += vec2f(1); v[2] = 1; }",

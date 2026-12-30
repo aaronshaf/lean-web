@@ -119,6 +119,8 @@ structure Shape where
   interpolate : (isLinear : Bool) → List Number → Dyadic → Dyadic → Option Number
   /-- “the maximum of the horizontal and vertical slopes of the fragment's depth value” (§10.3.6), of a polygon. -/
   slope : Number := .exact 0
+  /-- The greatest depth of a polygon, before the viewport's range. -/
+  greatestDepth : Number := .exact 0
 
 /-- The whole numbers from the floor of the least of some numbers to behind the ceiling of the greatest, with one more on each side. -/
 private def around (all : List Dyadic) : Int × Int := match all with
@@ -177,6 +179,10 @@ def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDe
     let x := a.range.abs
     let y := b.range.abs
     ({ value := greatest (abs a.value) (abs b.value), range := ⟨greatest x.low y.low, greatest x.high y.high⟩ } : Number)
+  -- What is rasterized is what clipping leaves (§23.2.4): no point of it is deeper than the deepest corner, nor than 1 if depth is clipped. Near the eye the depth can be any.
+  let whole : Number := ⟨1, ⟨0, twoTo 128⟩⟩
+  let corner (c : Corner) : Number := if 0 < c.w.range.low then (c.z.div? c.w).getD whole else whole
+  let greatestDepth := [corner q, corner r].foldl (fun (m : Number) n => ⟨greatest m.value n.value, ⟨greatest m.range.low n.range.low, greatest m.range.high n.range.high⟩⟩) (corner p)
   return {
     box := boxOf corners vp
     isFront := isCounter
@@ -198,7 +204,8 @@ def triangle (corners : List Corner) (vp : Viewport) (l : Latitude) (unclippedDe
           let plane := Plane.blend edges values
           near l x y fun x y => (plane.at_ x y).div? (sum.at_ x y)
       | [] => none
-    slope := slope.getD (.exact 0) }
+    slope := slope.getD (.exact 0)
+    greatestDepth := if unclippedDepth then greatestDepth else ⟨least 1 greatestDepth.value, greatestDepth.range.rising (least 1)⟩ }
 
 /-- §23.2.5.1, a point: “A single FragmentDestination is selected within the pixel containing the framebuffer coordinates of the point.” -/
 def point (c : Corner) (vp : Viewport) (l : Latitude) (unclippedDepth : Bool) : Option Shape := do

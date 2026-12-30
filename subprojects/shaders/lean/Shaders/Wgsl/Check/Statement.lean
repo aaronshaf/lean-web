@@ -108,10 +108,15 @@ def chooseAssignment (env : Env) (place : Place) (pick : AssignmentForm → Opti
   | .ok c => return c.choices
   | .error _ => reject place .assignment
 
+/-- The IndexList of a swizzle view: which components of the vector in memory it has, also where it is formed from another view (§8.6.2). -/
+def Term.viewed? : Term → Option (List Nat)
+  | .swizzle of indices _ => some (match of.viewed? with
+    | some inner => indices.filterMap fun i => inner[i]?
+    | none => indices)
+  | _ => none
+
 /-- “The indices in IndexList must be all distinct from each other.” -/
-def Term.hasDistinctParts : Term → Bool
-  | .swizzle _ indices _ => indices.eraseDups.length = indices.length
-  | _ => true
+def Term.hasDistinctParts (t : Term) : Bool := t.viewed?.all fun indices => indices.eraseDups.length = indices.length
 
 def checkAssign (env : Env) (place : Place) (left right : Typed) : Check Command := do
   let choices ← chooseAssignment env place (fun | .assign a b => some [a, b] | _ => none) [left, right]

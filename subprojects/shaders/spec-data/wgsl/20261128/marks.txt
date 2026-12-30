@@ -1080,7 +1080,7 @@ enable-extensions-sec/requirement-2 data syntax-translation_unit, syntax-enable_
   Like other directives, if an enable directive is present, it must appear
 enable-extensions-sec/prose-6 head
   The valid enable-extensions are listed in the following table.
-enable-extensions-sec/table-1/cell-6 Shaders.Wgsl.checkWritten, Shaders.Wgsl.checkExpr
+enable-extensions-sec/table-1/cell-6 Shaders.Wgsl.predeclared, Shaders.Wgsl.checkTemplate, Shaders.Wgsl.checkName, Shaders.Wgsl.checkCall
   The f16 type is valid to use in the WGSL module. Otherwise, using f16
 enable-extensions-sec/table-1/cell-9 Shaders.Wgsl.checkAttribute
   The built-in variable clip_distances is valid to use in the WGSL module.
@@ -1914,7 +1914,7 @@ ref-ptr-types/prose-7 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.writtenTypes
   store type, and
 ref-ptr-types/prose-8 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.writtenTypes
   sometimes by access mode, as specified in § 14.3 Address Spaces.
-ref-ptr-types/requirement-3 Shaders.Wgsl.checkWritten
+ref-ptr-types/requirement-3 Shaders.Wgsl.checkWritten, Shaders.Wgsl.isReturned, Shaders.Wgsl.isStoreType
   If a pointer type appears in the program source, it must also be valid to
 ref-ptr-types/prose-9 Shaders.Wgsl.Reference
   Reference types and pointer types are both sets of memory views: a
@@ -1956,7 +1956,7 @@ swizzle-view-types/prose-14 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
   _oldContents_ is intended to be the vector stored in the memory
 swizzle-view-types/prose-15 Shaders.Wgsl.swizzleWrite, Shaders.Wgsl.assignTo
   Vector _update_ of type vec_K_<_S_>
-swizzle-view-types/requirement-1 Shaders.Wgsl.checkAssign, Shaders.Wgsl.Term.hasDistinctParts
+swizzle-view-types/requirement-1 Shaders.Wgsl.checkAssign, Shaders.Wgsl.Term.hasDistinctParts, Shaders.Wgsl.Term.viewed?
   All indices in _IndexList_ must be distinct from each other. This
 swizzle-view-types/prose-16 Shaders.Wgsl.swizzleWrite
   Variables:
@@ -2238,6 +2238,8 @@ texture-sampler-types/prose-39 head
   max anisotropy
 texture-sampler-types/prose-41 Shaders.Wgsl.Types.traits, Shaders.Wgsl.Handle, Shaders.Wgsl.SamplerState
   Samplers cannot be created in WGSL modules and their state (e.g. the
+texture-sampler-types/prose-42 Shaders.Wgsl.checkFiltering, Shaders.Wgsl.Routine.sampled, Shaders.Wgsl.Routine.handles
+  It is a pipeline-creation error if a filtering sampler (i.e. any sampler
 texel-formats/prose-1 Shaders.Wgsl.Texture.storage
   In WGSL, certain texture types are parameterized by texel format.
 texel-format Shaders.Wgsl.TexelFormatLayout
@@ -2468,7 +2470,7 @@ var-decls/prose-9 Shaders.Wgsl.checkSpace
   The access mode is specified second, if present, as one of the
 var-decls/requirement-3 Shaders.Wgsl.checkSpace
   The address space must be specified if the access mode is specified.
-var-decls/requirement-4 Shaders.Wgsl.checkSpace
+var-decls/requirement-4 Shaders.Wgsl.checkSpace, Shaders.Wgsl.checkBinding
   Variables in the private, storage, uniform, workgroup, and handle address
 var-decls/requirement-5 Shaders.Wgsl.checkSpace
   The access mode always has a default value, and except for variables in
@@ -3050,7 +3052,7 @@ swizzle-assignment-section/prose-1 Shaders.Wgsl.expressionRules
   This section only applies when the swizzle_assignment language extension
 swizzle-assignment Shaders.Wgsl.checkAssign, Shaders.Wgsl.assignTo, Shaders.Wgsl.swizzleWrite
   An assignment is a swizzle assignment when the left-hand side is a
-swizzle-assignment-section/table-1/cell-6 Shaders.Wgsl.checkAssign, Shaders.Wgsl.run, Shaders.Wgsl.assignTo
+swizzle-assignment-section/table-1/cell-6 Shaders.Wgsl.checkAssign, Shaders.Wgsl.Term.hasDistinctParts, Shaders.Wgsl.Term.viewed?, Shaders.Wgsl.run, Shaders.Wgsl.assignTo
   By convention sv = (p, IndexList) Constraints: The indices in IndexList
 phony-assignment Shaders.Wgsl.checkAssign, Shaders.Wgsl.run
   An assignment is a phony assignment when the left-hand side is the
@@ -3076,7 +3078,7 @@ compound-assignment-sec/prose-14 reader
   By convention swizzle view _e1_ can be written (_p_, _IndexList_)
 compound-assignment-sec/prose-15 Shaders.Wgsl.checkUpdate
   The same constraints apply as for swizzle assignment:
-compound-assignment-sec/requirement-2 Shaders.Wgsl.checkUpdate, Shaders.Wgsl.Term.hasDistinctParts
+compound-assignment-sec/requirement-2 Shaders.Wgsl.checkUpdate, Shaders.Wgsl.checkAssign, Shaders.Wgsl.Term.hasDistinctParts, Shaders.Wgsl.Term.viewed?
   The indices in _IndexList_ must be all distinct from each other.
 increment-statement Shaders.Wgsl.checkStep, Shaders.Wgsl.run
   An increment statement adds 1 to the contents of a variable. A decrement
@@ -3112,21 +3114,21 @@ case-clause data syntax-case_clause
   A case clause is the `'case'` token followed by a comma-separated list of
 default-alone-clause data syntax-default_alone_clause
   A default-alone clause is the `'default'` token followed by a body in the
-default-clause Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+default-clause Shaders.Wgsl.checkSelectors, Shaders.Wgsl.checkStmt, Shaders.Wgsl.runCases
   A default clause is either:
-switch-statement/prose-10 Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+switch-statement/prose-10 Shaders.Wgsl.checkSelectors, Shaders.Wgsl.checkStmt, Shaders.Wgsl.runCases
   a case clause where `'default'` appears as one of its selectors, or
-switch-statement/prose-11 Shaders.Wgsl.checkClauses, Shaders.Wgsl.run
+switch-statement/prose-11 Shaders.Wgsl.checkSelectors, Shaders.Wgsl.checkStmt, Shaders.Wgsl.runCases
   a default-alone clause.
-switch-statement/requirement-1 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
+switch-statement/requirement-1 Shaders.Wgsl.checkStmt, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   Each switch statement must have exactly one default clause.
-switch-statement/requirement-2 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
+switch-statement/requirement-2 Shaders.Wgsl.checkStmt, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   The `'default'` token must not appear more than once in a single
 switch-statement/requirement-3 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   Type rule precondition: For a single switch statement, the selector
 switch-statement/requirement-4 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   The expressions in the case_selectors must be const-expressions.
-switch-statement/requirement-5 Shaders.Wgsl.checkClauses, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
+switch-statement/requirement-5 Shaders.Wgsl.checkStmt, Shaders.Wgsl.checkSelectors, Shaders.Wgsl.selectorType
   Two different case selector expressions in the same switch statement must
 switch-statement/prose-12 Shaders.Wgsl.run
   If the selector value equals the value of an expression in a
@@ -3490,7 +3492,7 @@ align-attr/table-1/cell-2 Shaders.Wgsl.checkStructure, Shaders.Wgsl.Types.measur
   Constrains the placement of a structure member in memory. Must only be
 binding-attr/table-1/cell-2 Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkAttribute
   Specifies the binding number of the resource in a bind group. See §
-blend-src-attr/table-1/cell-2 Shaders.Wgsl.checkLocations, Shaders.Wgsl.checkData, Shaders.Wgsl.checkAttribute
+blend-src-attr/table-1/cell-2 Shaders.Wgsl.checkAttributes, Shaders.Wgsl.checkMember, Shaders.Wgsl.checkLocations, Shaders.Wgsl.checkData, Shaders.Wgsl.checkAttribute
   Specifies a part of the fragment output when the feature
 builtin-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkData
   Specifies that the associated object is a built-in value, as denoted by
@@ -3502,7 +3504,7 @@ group-attr/table-1/cell-2 Shaders.Wgsl.checkVariable, Shaders.Wgsl.checkAttribut
   Specifies the binding group of the resource. See § 13.3.2 Resource
 id-attr/table-1/cell-2 Shaders.Wgsl.checkOverride, Shaders.Wgsl.checkAttribute
   Specifies a numeric identifier as an alternate name for a
-interpolate-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkData
+interpolate-attr/table-1/cell-2 Shaders.Wgsl.checkAttributes, Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkData
   Specifies how the user-defined IO must be interpolated. See § 13.3.1.4
 invariant-attr/table-1/cell-2 Shaders.Render.Vertex, Shaders.Render.Vertex.isSamePosition, Shaders.Wgsl.checkAttributes
   When applied to the position built-in output value of a vertex shader,
@@ -3512,10 +3514,14 @@ must-use-attr/table-1/cell-2 Shaders.Wgsl.checkRoutine, Shaders.Wgsl.checkCallSt
   Specifies that a call to this function must be used as an expression.
 size-attr/table-1/cell-2 Shaders.Wgsl.checkStructure, Shaders.Wgsl.Types.measureMember, Shaders.Wgsl.checkAttribute
   Specifies the number of bytes reserved for a structure member. This
+subgroup-size-attr/table-1 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.createStage, Shaders.Wgsl.ComputeLimits
+  `subgroup_size` Attribute | Description | Specifies the subgroup size for
 subgroup-size-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkEntryPoint
   Specifies the subgroup size for a compute shader invocation. Must only be
 subgroup-size-attr/table-1/cell-4 Shaders.Wgsl.checkAttribute
   Must only be used when the subgroup_size_control extension is enabled.
+workgroup-size-attr/table-1 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.createStage, Shaders.Wgsl.ComputeLimits
+  `workgroup_size` Attribute | Description | Specifies the x, y, and z
 workgroup-size-attr/table-1/cell-2 Shaders.Wgsl.checkAttribute, Shaders.Wgsl.checkEntryPoint, Shaders.Wgsl.createStage
   Specifies the x, y, and z dimensions of the workgroup grid for the
 shader-stage-attributes Shaders.Wgsl.checkRoutine, Shaders.Wgsl.checkAttribute
@@ -3804,7 +3810,7 @@ interpolation/prose-16 Shaders.Wgsl.IoAttributes.interpolates
   Otherwise, `center` is assumed.
 interpolation/requirement-3 Shaders.Wgsl.checkData
   User-defined vertex outputs and fragment inputs of scalar or vector
-interpolation/prose-17 Shaders.Wgsl.IoAttributes.interpolates
+interpolation/prose-17 Shaders.Wgsl.checkInterstage, Shaders.Wgsl.IoAttributes.interpolates
   Interstage interface validation checks that, within a render pipeline,
 resource Shaders.Wgsl.GlobalVariable
   A resource is an object which provides access to data external to a

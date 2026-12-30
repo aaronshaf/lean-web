@@ -100,7 +100,7 @@ def compareFragment (f : CompareFunction) (value stored : Approx) : Decision :=
   .ofApprox (f.test (number value) (number stored))
 
 /-- The biased depth of a fragment (§10.3.6): “Let r be the minimum positive representable value > 0 in the format converted to a 32-bit float. Let maxDepthSlope be the maximum of the horizontal and vertical slopes of the fragment's depth
-value.” “Constant depth bias added to each triangle fragment.” Reading (`docs/spec-issues/webgpu-rasterization.md`): `2^(exp(max depth in primitive) - r)` for a floating point format takes the number of its fraction bits for r. -/
+value.” “Constant depth bias added to each triangle fragment.” “max depth in primitive” is that of the primitive that is rasterized, which clipping can have made smaller: it's at least the depth of this fragment. Reading (`docs/spec-issues/webgpu-rasterization.md`): `2^(exp(max depth in primitive) - r)` for a floating point format takes the number of its fraction bits for r. -/
 def biasedDepth (s : DepthStencilState) (depth : TexelFormatLayout) (p : Primitive) (vp : Viewport) (most : Number) (z : Number) : Number :=
   if !p.shape.isPolygon ∨ (s.bias = 0 ∧ s.biasSlopeScale = 0) then z
   else
@@ -109,7 +109,7 @@ def biasedDepth (s : DepthStencilState) (depth : TexelFormatLayout) (p : Primiti
     -- “If format is a unorm format”, “Otherwise, if format is a float format”.
     let unit : Number := if isFloat then
         let of (x : Dyadic) : Dyadic := match exponent x with | some e => twoTo (e - 23) | none => 0
-        ⟨of most.value, ⟨of most.range.low, of most.range.high⟩⟩
+        ⟨of most.value, ⟨of (least most.range.low z.range.low), of most.range.high⟩⟩
       else let r := quotient 64 1 (2 ^ bits - 1 : Nat); ⟨r.middle, r⟩
     let slope := p.shape.slope.times (vp.maxDepth - vp.minDepth)
     let bias := (unit.times (s.bias : Dyadic)).add (slope.times s.biasSlopeScale)
@@ -310,8 +310,7 @@ def mergeSample (m : MergeState) (primitives : Array Primitive) (f : Fragment) (
           | some z => match depth with
             | none => z.toApprox
             | some a =>
-              let most := ((p.vertices.filterMap Vertex.corner?).filterMap fun c => c.z.div? c.w).map m.viewport.depthOf |>.foldl (fun (m : Number) n => ⟨greatest m.value n.value, ⟨greatest m.range.low n.range.low, greatest m.range.high n.range.high⟩⟩) (.exact 0)
-              (biasedDepth state a.image.layout p m.viewport most z).toApprox
+              (biasedDepth state a.image.layout p m.viewport (m.viewport.depthOf p.shape.greatestDepth) z).toApprox
       -- “Set fragment.depth to clamp(value, vp.minDepth, vp.maxDepth).” “The depth input to this stage, if any, is clamped to the current [[viewport]] depth range (regardless of whether the fragment shader stage writes the frag_depth builtin).”
       let z : Approx := match z with
         | .float v range _ =>

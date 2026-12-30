@@ -220,4 +220,54 @@ def overrides_are_put_in : Bool :=
 
 #guard overrides_are_put_in
 
+/-- spec 067 FR2: of an override that a shader does not use, the initializer is not evaluated (§2.1, §8.1.2), and an index of a swizzle view that an override gives is within the view. -/
+def only_the_code_of_the_shader_counts : Bool :=
+  let error (text : String) (constants : List (String × Value) := []) : Option PipelineError := match pipeline text constants with
+    | some (.error e) => some e
+    | _ => none
+  let main (body : String) := "@compute @workgroup_size(1) fn main() {" ++ body ++ "}"
+  error ("override y: u32 = 0; override x = 1u / y; " ++ main "") = none &&
+  error ("override y: u32 = 0; override x = 1u / y; fn g() -> u32 { return x; } " ++ main "") = none &&
+  error ("override y: u32 = 0; override x = 1u / y; " ++ main "_ = x;") = some (.fault .divisionByZero) &&
+  error ("override y: u32 = 0; override x = 1u / y; " ++ main "_ = x;") [("x", .scalar .u32 (.ofInt 1))] = none &&
+  error ("override i = 3; " ++ main "var v: vec4f; v.xy[i] = 1;") = some (.fault .outOfBounds) &&
+  error ("override i = 1; " ++ main "var v: vec4f; v.xy[i] = 1;") = none
+
+#guard only_the_code_of_the_shader_counts
+
+/-- spec 067 FR2: the size of a workgroup and that of a subgroup are within what the device allows (§12.14, §12.15). -/
+def sizes_are_within_the_limits : Bool :=
+  let error (attributes : String) (limits : ComputeLimits := {}) : Option PipelineError :=
+    match createModule ("enable subgroups, subgroup_size_control; @compute " ++ attributes ++ " fn main() {}") with
+    | .error _ => some (.noEntryPoint "main")
+    | .ok c => match createStage c.program "main" [] none limits with
+      | .error e => some e
+      | .ok _ => none
+  let large : ComputeLimits := { workgroupSize := (1024, 1024, 1024), invocations := 1024, subgroupSizes := (8, 16) }
+  error "@workgroup_size(256)" = none && error "@workgroup_size(257)" = some .workgroupSize && error "@workgroup_size(16, 17)" = some .workgroupSize &&
+  error "@workgroup_size(1, 1, 65)" = some .workgroupSize && error "@workgroup_size(1, 1, 65)" large = none && error "@workgroup_size(32, 33)" large = some .workgroupSize &&
+  error "@workgroup_size(64) @subgroup_size(4)" = none && error "@workgroup_size(64) @subgroup_size(4)" large = some .subgroupSize &&
+  error "@workgroup_size(64) @subgroup_size(16)" large = none && error "@workgroup_size(64) @subgroup_size(32)" large = some .subgroupSize &&
+  error "@workgroup_size(256) @subgroup_size(256)" = some .subgroupSize
+
+#guard sizes_are_within_the_limits
+
+/-- spec 067 FR2: a sampler that filters is not used with a texture that cannot be filtered, also where both go through a function or a let-declaration (§6.6). -/
+def filtering_needs_a_format_for_it : Bool :=
+  let text (body : String) := "@group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler; @group(0) @binding(2) var u: texture_2d<f32>;
+    fn f(a: vec2f, x: texture_2d<f32>, y: sampler) -> vec4f { return textureSampleLevel(x, y, a, 0); }
+    fn g(y: sampler, x: texture_2d<f32>) -> vec4f { return f(vec2f(), x, y); }
+    @compute @workgroup_size(1) fn main() { _ = textureLoad(u, vec2u(), 0); " ++ body ++ " }"
+  let error (body sampler : String) : Option PipelineError := match createModule (text body) with
+    | .error _ => some (.noEntryPoint "main")
+    | .ok c => match createStage c.program "main" [] (some [⟨0, 0, "texture", some "unfilterable-float"⟩, ⟨0, 1, "sampler", some sampler⟩, ⟨0, 2, "texture", some "float"⟩]) with
+      | .error e => some e
+      | .ok _ => none
+  ["_ = textureSampleLevel(t, s, vec2f(), 0);", "_ = f(vec2f(), t, s);", "_ = g(s, t);", "let a = t; _ = textureSampleLevel(a, s, vec2f(), 0);", "let r = s; _ = textureSampleLevel(t, r, vec2f(), 0);",
+    "let r = s; let q = r; let a = t; _ = textureSampleLevel(a, q, vec2f(), 0);", "let a = t; let r = s; _ = g(r, a);"].all fun body =>
+    error body "filtering" = some (.filtering "t" "s") && error body "non-filtering" = none &&
+      error (body.replace "(t," "(u," |>.replace ", t" ", u" |>.replace "= t;" "= u;") "filtering" = none
+
+#guard filtering_needs_a_format_for_it
+
 end Shaders.Test.Wgsl.Run
