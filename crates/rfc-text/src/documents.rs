@@ -52,8 +52,13 @@ impl Documents {
         Ok(found)
     }
 
+    /// The text that a page is about, by the line at its beginning that says it.
+    fn about(&self, page: &str) -> Option<String> {
+        page.lines().find_map(|line| line.strip_prefix("**Clause**: ")).and_then(self.named)
+    }
+
     /// What is not there of the page, the line in the list of the pages and the entry in `DIFFERENCES.md` that every correction has, and the
-    /// entries that are about no correction.
+    /// entries that are about no correction. A page has to say which text it is about: by that its quotations are compared.
     pub fn missing(&self, root: &Path) -> Result<Vec<String>> {
         let (list, differences) = (read(root, &format!("{PAGES}/README.md"))?, read(root, DIFFERENCES)?);
         let own = section(&differences, self.section).unwrap_or_default();
@@ -65,9 +70,12 @@ impl Documents {
             .collect();
         let corrections = self.corrections(root)?;
         let mut found = Vec::new();
-        for (page, _) in &corrections {
-            if !root.join(format!("{PAGES}/{page}.md")).is_file() {
+        for (page, text) in &corrections {
+            let path = format!("{PAGES}/{page}.md");
+            if !root.join(&path).is_file() {
                 found.push(format!("the correction `{page}` has no page in {PAGES}"));
+            } else if self.about(&read(root, &path)?).as_ref() != Some(text) {
+                found.push(format!("the page `{page}` has no line `**Clause**: …` that names {text}"));
             }
             if !list.contains(&format!("\n| [{page}]({page}.md) | ")) {
                 found.push(format!("the page `{page}` has no line in {PAGES}/README.md"));
@@ -88,13 +96,19 @@ impl Documents {
         Ok(found)
     }
 
-    /// What the documents quote of a text, by the pieces that are about one.
+    /// What the documents quote of a text, by the pieces that are about one: all pages, entries, departures and open points.
     pub fn quoted(&self, root: &Path) -> Result<Vec<Quoted>> {
         let mut found = Vec::new();
-        for (page, text) in self.corrections(root)? {
-            let at = format!("{PAGES}/{page}.md");
-            let quotations = quotations(&read(root, &at)?);
-            found.push(Quoted { at, text, quotations });
+        // A page says at its beginning what it is about, whether the text is corrected for it or not.
+        let mut pages: Vec<_> =
+            std::fs::read_dir(root.join(PAGES))?.map(|file| Ok(file?.file_name())).collect::<Result<_>>()?;
+        pages.sort();
+        for name in pages {
+            let at = format!("{PAGES}/{}", name.to_str().context("the name of a page is no text")?);
+            let page = read(root, &at)?;
+            if let Some(text) = self.about(&page) {
+                found.push(Quoted { at, text, quotations: quotations(&page) });
+            }
         }
         // An entry has its text in the title, a section of the departures too, and an open point in the first cell of its line.
         let differences = read(root, DIFFERENCES)?;
@@ -175,7 +189,7 @@ mod tests {
             "data/rfc1/2001/corrections.txt",
             "correction one-page (§1)\n    a\n  becomes\n    b\n\ncorrection two-page (§1)\n    c\n  becomes\n    d\n",
         );
-        write("docs/spec-issues/one-page.md", "It has “a”.");
+        write("docs/spec-issues/one-page.md", "**Clause**: RFC 1, 2001, §1.\n\nIt has “a”.");
         write("docs/spec-issues/README.md", "\n| [one-page](one-page.md) | x |\n");
         write(
             "DIFFERENCES.md",
@@ -190,10 +204,21 @@ mod tests {
             missing.len() == 4 && missing.iter().zip(without).all(|(own, part)| own.contains(part)),
             "{missing:?}"
         );
-        write("docs/spec-issues/two-page.md", "It has “d”.");
+        // One that does not say which text it is about, or names another one, would be compared with none.
+        for clause in ["**Clauses**: RFC 1, 2001, §2.", "**Clause**: RFC 2, 2002, §2."] {
+            write(
+                "docs/spec-issues/two-page.md",
+                &format!("{clause}\n\nIt has “what the text does not say”."),
+            );
+            assert!(own.missing(&root).unwrap()[0].contains("no line `**Clause**: …` that names rfc1"));
+        }
+        write("docs/spec-issues/two-page.md", "**Clause**: RFC 1, 2001, §2.\n\nIt has “d”.");
+        write("docs/spec-issues/three-page.md", "**Clause**: §1 of another text.\n\nIt has “x”.");
+        // One that corrects nothing.
+        write("docs/spec-issues/zero-page.md", "**Clause**: RFC 1, 2001, §3.\n\nIt has “e”.");
         let quoted: Vec<String> =
             own.quoted(&root).unwrap().into_iter().flat_map(|one| one.quotations).collect();
         std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(quoted, ["a", "d", "a", "b", "c"]);
+        assert_eq!(quoted, ["a", "d", "e", "a", "b", "c"]);
     }
 }
