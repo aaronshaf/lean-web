@@ -1797,3 +1797,39 @@ valid/types:_Types,_Recursive_Types,_paragraph_1 Wasm.Spec.Rectype_ok, Wasm.Spec
 valid/types:_Types,_Recursive_Types,_paragraph_2,_a_note Wasm.Spec.Subtype_ok
 valid/types:_Types,_Recursive_Types,_paragraph_3,_a_note reader
 valid/types:_Types,_Limits,_paragraph_1 Wasm.Spec.Limits_ok
+
+# appendix/index-instructions, appendix/index-rules, appendix/index-types
+appendix/index-instructions:_the_index Wasm.Spec.Binstr, Wasm.Spec.Tplaininstr_, Wasm.Spec.Tblockinstr_, Wasm.Spec.Instr_ok, Wasm.Spec.Step; issue wasm-indices
+appendix/index-rules:_the_index Wasm.Spec.Module_ok, Wasm.Spec.Instr_ok, Wasm.Spec.Store_ok, Wasm.Spec.Config_ok, Wasm.Result_ok, Wasm.Spec.Instrtype_sub, Wasm.Spec.Extend_store, Wasm.Spec.Instr_const, Wasm.Spec.Step; issue wasm-indices
+appendix/index-types:_the_index Wasm.Index.codes_of_types, Wasm.Index.codes_are_numbers, Wasm.Index.every_code_is_there, Wasm.Index.reserved_begin_no_type; issue wasm-indices
+
+# metadata/binary
+metadata/binary:_Binary_Format,_Code_Metadata,_paragraph_1 Wasm.CodeMetadataItem, Wasm.CodeAt
+metadata/binary:_Binary_Format,_Code_Metadata,_paragraph_2 Wasm.MetadataFormat
+metadata/binary:_Binary_Format,_Code_Metadata,_paragraph_3 Wasm.MetadataFormat.InOneSection, Wasm.MetadataFormat.sectionName, Wasm.Spec.Bcodemetadatasec
+metadata/binary:_code_metadata_section Wasm.Spec.Bcodemetadatasec
+metadata/binary:_code_metadata Wasm.Spec.Bcodemetadata
+metadata/binary:_code_metadata_function Wasm.Spec.Bcodemetadatafunc
+metadata/binary:_code_metadata_item Wasm.Spec.Bcodemetadataitem
+metadata/binary:_Binary_Format,_Code_Metadata,_paragraph_4 Wasm.CodeAt, Wasm.InstrAt, Wasm.InBlock, Wasm.MetadataFormat
+metadata/binary:_Binary_Format,_Code_Metadata,_paragraph_5 Wasm.MetadataOrdered, Wasm.Spec.Bcodemetadata, Wasm.Test.Metadata.order_is_asked; issue wasm-words-beside-rules
+metadata/binary:_Binary_Format,_Code_Metadata,_Branch_Hints,_paragraph_1 Wasm.branchHints
+metadata/binary:_Binary_Format,_Code_Metadata,_Branch_Hints,_paragraph_2 Wasm.BranchHint.MayStandAt, Wasm.BranchHintsOk, Wasm.Test.Metadata.others_have_no_hint
+metadata/binary:_Binary_Format,_Code_Metadata,_Branch_Hints,_paragraph_3 Wasm.BranchHint
+metadata/binary:_Binary_Format,_Code_Metadata,_Branch_Hints,_paragraph_4 Wasm.branchHints, Wasm.MetadataFormat.InOneSection, Wasm.Spec.Bbranchhintsec
+metadata/binary:_branch_hint_section Wasm.Spec.Bbranchhintsec
+metadata/binary:_branch_hint Wasm.Spec.Bbranchhint
+metadata/binary:_unlikely Wasm.Spec.Bunlikely
+metadata/binary:_likely Wasm.Spec.Blikely
+metadata/binary:_Binary_Format,_Code_Metadata,_Branch_Hints,_paragraph_5 Wasm.BranchHint, Wasm.hintAt, Wasm.Test.Metadata.hint_is_found
+
+# metadata/intro
+metadata/intro:_Introduction,_paragraph_1 Wasm.MetadataFormat, Wasm.Spec.Bcodemetadatasec
+metadata/intro:_Introduction,_paragraph_2 Wasm.metadata_is_custom
+metadata/intro:_Introduction,_paragraph_3 reader
+metadata/intro:_Introduction,_Dependencies,_paragraph_1 reader
+
+# metadata/text
+metadata/text:_Text_Format,_Code_Metadata,_paragraph_1 Wasm.AttachedAt, Wasm.BeginsInstr
+metadata/text:_code_metadata_annotation Wasm.Spec.Tcodemetadataannot
+metadata/text:_Text_Format,_Code_Metadata,_paragraph_2 Wasm.Spec.Tcodemetadataannot

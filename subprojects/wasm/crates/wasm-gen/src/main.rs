@@ -22,6 +22,8 @@ mod corrections;
 mod coverage;
 mod formulas;
 mod given;
+#[cfg(test)]
+mod indices;
 mod lean;
 mod marks;
 mod numerics;

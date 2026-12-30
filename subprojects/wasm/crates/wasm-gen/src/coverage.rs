@@ -30,6 +30,9 @@ use crate::source::Source;
 const DOCUMENT: &str = "document/core";
 const CHAPTERS: &[&str] = &["intro", "syntax", "valid", "exec", "binary", "text", "appendix"];
 
+/// The document about metadata of code beside it, whose pages are read as a chapter.
+const METADATA: (&str, &str) = ("metadata", "document/metadata/code");
+
 const SENTENCE: &str = "a sentence that says what must be";
 /// A paragraph where no word says that it asks for something.
 const UNREAD: &str = "somebody to look at it";
@@ -64,8 +67,9 @@ pub fn units(
         source.files.0.iter().filter(|name| !name.is_empty()).map(|name| (name.clone(), 0)).collect();
     let mut out = definitions(source, corrected, generated, &mut read)?;
     let functions = Functions::of(source, directory)?;
-    for chapter in CHAPTERS {
-        let folder = directory.join(DOCUMENT).join(chapter);
+    let chapters = CHAPTERS.iter().map(|chapter| (*chapter, format!("{DOCUMENT}/{chapter}")));
+    for (chapter, place) in chapters.chain([(METADATA.0, METADATA.1.to_string())]) {
+        let folder = directory.join(&place);
         let entries = fs::read_dir(&folder).with_context(|| format!("reading {}", folder.display()))?;
         let mut names = Vec::new();
         for entry in entries {
@@ -81,11 +85,11 @@ pub fn units(
         names.sort_unstable();
         ensure!(!names.is_empty(), "no text in {}", folder.display());
         for (name, own) in &names {
-            let file = folder.join(format!("{name}.rst"));
-            let text = if file.is_file() { fs::read_to_string(&file)? } else { String::new() };
+            let file = folder.join(own);
+            let text = fs::read_to_string(&file)?;
             let of_page = document(&format!("{chapter}/{name}"), &text, &functions);
             let of_page = of_page.with_context(|| format!("in {}", file.display()))?;
-            read.insert(format!("{DOCUMENT}/{chapter}/{own}"), of_page.len());
+            read.insert(format!("{place}/{own}"), of_page.len());
             out.extend(of_page);
         }
     }
@@ -439,7 +443,7 @@ fn document(file: &str, text: &str, functions: &Functions) -> Result<Vec<Unit>> 
     let name = file.rsplit('/').next().unwrap_or(file);
     if name.starts_with("index-") {
         // Tables are units as a whole.
-        add("the index".into(), "table", "the indices of the document", "");
+        add("the index".into(), "table", "the indices of the document", text);
         return Ok(out);
     }
     for section in sections(text)? {
@@ -772,18 +776,26 @@ Then go on.
         assert_eq!(quoted, page);
     }
 
-    /// spec 016 FR17, spec 060 FR12: what is quoted of the productions for custom sections and annotations is what the page says, and none of them is left
-    /// out.
+    /// spec 016 FR17, spec 060 FR12: what is quoted of the productions for custom sections, annotations and code metadata is what the pages say, and none of
+    /// them is left out.
     #[test]
     fn productions_of_custom_sections_are_quoted() {
-        let quoted = quoted("Custom");
-        let page = lines_of("document/core/appendix/custom.rst", Of::Formula);
-        let wrong: Vec<&String> = quoted.iter().filter(|line| !page.contains(line)).collect();
-        assert_eq!(wrong, Vec::<&String>::new());
-        let productions: Vec<&String> = page.iter().filter(|line| line.contains("\\production{")).collect();
-        assert!(productions.len() > 20, "{} productions", productions.len());
-        let missing: Vec<&&String> = productions.iter().filter(|line| !quoted.contains(line)).collect();
-        assert_eq!(missing, Vec::<&&String>::new());
+        let metadata = "document/metadata/code";
+        let pages = [
+            ("Custom", vec!["document/core/appendix/custom.rst".to_string()], 20),
+            ("Metadata", vec![format!("{metadata}/binary.rst"), format!("{metadata}/text.rst")], 8),
+        ];
+        for (module, pages, most) in pages {
+            let quoted = quoted(module);
+            let page: Vec<String> = pages.iter().flat_map(|page| lines_of(page, Of::Formula)).collect();
+            let wrong: Vec<&String> = quoted.iter().filter(|line| !page.contains(line)).collect();
+            assert_eq!(wrong, Vec::<&String>::new());
+            let productions: Vec<&String> =
+                page.iter().filter(|line| line.contains("\\production{")).collect();
+            assert!(productions.len() > most, "{module}: {} productions", productions.len());
+            let missing: Vec<&&String> = productions.iter().filter(|line| !quoted.contains(line)).collect();
+            assert_eq!(missing, Vec::<&&String>::new());
+        }
     }
 
     /// spec 004 FR25, spec 016 FR1: what `gen` does not write yet waits for its construct, and what a definition needs are units.
