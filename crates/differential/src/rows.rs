@@ -95,9 +95,9 @@ fn javascriptcore(line: &str, texts: &[Text], ours: &str, theirs: &str) -> Optio
         return Some("temporal-months-of-a-duration");
     }
     let is_json = line.contains("JSON.stringify(") || line.ends_with(".toJSON()");
-    if is_json && ours.contains("[u-ca=") {
-        let is_same = without_calendars(ours) == without_calendars(theirs);
-        return is_same.then_some("temporal-calendar-in-json");
+    // What is another day in both is about the calendar.
+    if is_json && ours.contains("[u-ca=") && without_calendars(ours) == without_calendars(theirs) {
+        return Some("temporal-calendar-in-json");
     }
     calendar(line, ours, theirs)
 }
@@ -196,8 +196,9 @@ fn is_another_number_of_months(line: &str, ours: &str, theirs: &str) -> bool {
 /// nineteen years, after which the years of this calendar are as before. It refuses what is left then, and gives the month too many where no days are
 /// asked for.
 fn has_a_hebrew_month_too_many(line: &str, ours: &str, theirs: &str) -> bool {
+    // A line can have the second day in front of what is between the two.
     let months = |text: &str| -> Option<f64> {
-        let text = text.trim_start_matches('-');
+        let text = text.rsplit(' ').next()?.trim_start_matches('-');
         let months = text.strip_prefix('P').and_then(|rest| rest.split_once('M')).map(|(months, _)| months);
         months.unwrap_or(text).parse().ok()
     };
@@ -618,6 +619,24 @@ mod tests {
         ),
         ("day('coptic', '1967-04-09').toPlainDateTime().toString()", "x[u-ca=coptic]", "x", None),
         (
+            "Temporal.PlainDate.from('+275760-08-29[u-ca=chinese]').toPlainMonthDay().toJSON()",
+            "1972-08-23[u-ca=chinese]",
+            "1972-10-06[u-ca=chinese]",
+            Some("temporal-years-that-nobody-published"),
+        ),
+        (
+            "JSON.stringify([Temporal.PlainDate.from('-271821-12-16[u-ca=hebrew]').toPlainMonthDay(), 1])",
+            r#"["1972-02-24[u-ca=hebrew]",1]"#,
+            r#"["1972-02-23[u-ca=hebrew]",1]"#,
+            Some("temporal-years-before-one"),
+        ),
+        (
+            "JSON.stringify([Temporal.PlainDate.from('1980-12-16[u-ca=hebrew]').toPlainMonthDay(), 1])",
+            r#"["1972-02-24[u-ca=hebrew]",1]"#,
+            r#"["1972-02-23[u-ca=hebrew]",1]"#,
+            None,
+        ),
+        (
             "day('chinese', '2014-07-01').toPlainYearMonth().add({ months: 54 })",
             "2018-11-08 //2018/10/M10",
             "2018-11-07 //2018/10/M10",
@@ -679,6 +698,12 @@ mod tests {
         (
             "day('hebrew', '1903-03-14').until(day('hebrew', '1922-03-14'), { largestUnit: 'month' })",
             "P234M29D",
+            REFUSED,
+            Some("temporal-hebrew-months-of-nineteen-years"),
+        ),
+        (
+            "beside('hebrew', '2032-07-01', 6766, (one, two) => one.until(two, { largestUnit: 'months' }))",
+            "2051-01-09[u-ca=hebrew] am/5811/5811/4/M04/25 P229M3D",
             REFUSED,
             Some("temporal-hebrew-months-of-nineteen-years"),
         ),
@@ -756,7 +781,8 @@ mod tests {
         ),
     ];
 
-    /// spec 004 FR6, FR26, spec 006 FR16: a row explains what its program shows, and nothing else that comes of a line of the same kind.
+    /// spec 004 FR6, FR26, spec 006 FR16: a row explains what its program shows, and nothing else that comes of a line of the same kind, also where the
+    /// line gives a string of JSON or has something in front of what the row is about.
     #[test]
     fn rows_explain_what_their_programs_show() {
         for (engine, examples) in

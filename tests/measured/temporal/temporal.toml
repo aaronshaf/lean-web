@@ -1,10 +1,10 @@
 # Written by `cargo xtask measure temporal` (spec 006 FR16), and by nobody else.
-lean = "914a61ee9a21fa021ed9bc2f70782990"
-seed = "1798654932413"
+lean = "0838b528e63e14b425f32a50a03509ae"
+seed = "1798660159164"
 seconds = 600
-cases = 1341244
+cases = 1449781
 differ = 0
-time = 1798655549
+time = 1798660780
 
 [inputs]
 javascriptcore = "331672 sha256:8255cf8e71f6a095c0565eb9d23c0a037e36764cdcbd3ef3a4e83c6087a23f07"
