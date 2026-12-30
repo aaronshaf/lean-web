@@ -19,9 +19,14 @@ versions.workspace = true
 [package.metadata.coverage]
 inputs = ["ecma262"]
 every = ["*.html"]
-words = { ecma262 = ["units", "<units>"], "*" = ["web", "units", "<text>", "<units>"] }
-beside = { ecma262 = ["units", "--lean", "<units>"] }
+beside = { ecma262 = ["units", "--lean", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
 sees = ["external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues"]
+
+[package.metadata.coverage.words]
+ecma262 = ["units", "<units>"]
+ecma402 = ["units", "--text", "ecma402", "<units>"]
+tc39-temporal = ["units", "--text", "tc39-temporal", "<units>"]
+"*" = ["web", "units", "<text>", "<units>"]
 
 [lints]
 workspace = true

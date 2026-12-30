@@ -377,7 +377,8 @@ inputs = ["<input>", …]                # the texts that it reads
 every = ["<pattern>", …]               # every text with a file of such a name that is in no other crate's inputs: "rfc*.txt"
 reads = ["<input>", …]                 # what it reads beside them, and is no text whose units count
 words = { "<input>" = ["<word>", …] }  # what it is asked for what units say, `*` for every text that has no line of its own: `<text>` is the name of the
-                                       # text, `<units>` are those of the units, and `<inputs>` stands for the inputs, as for `coverage`
+                                       # text, `<units>` are those of the units, and `<inputs>` stands for the inputs, as for `coverage`; the name of
+                                       # another crate in front has the program of that one asked, `["rfc-text", "show", …]`
 beside = { "<input>" = ["<word>", …] } # the same for a second reader, with the Lean of each unit beside what it says; without it, `words`
 sees = ["<path>", …]                   # all that it reads of the repository besides its inputs, from the root: files, and directories with all that is
                                        # in them; with `external.toml` it finds each input that is here. What it answers is kept by these (`target/coverage/answers/`)

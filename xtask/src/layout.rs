@@ -178,7 +178,8 @@ pub struct Counts {
     #[serde(default)]
     pub sees: Option<Vec<String>>,
     /// What its program is asked for what units say (`cargo xtask next --words`), by the text, or `*` for every other one. `<text>` stands for the name of
-    /// the text and `<units>` for those of the units, and `<inputs>` for the inputs, as for `coverage`.
+    /// the text and `<units>` for those of the units, and `<inputs>` for the inputs, as for `coverage`. When the first word is the name of another crate with a
+    /// program, that one is asked.
     #[serde(default)]
     pub words: BTreeMap<String, Vec<String>>,
     /// The same for who reads what another one has written (`--waiting`): it shows the mark of each unit and the Lean that this names beside what it says. A text

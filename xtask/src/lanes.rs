@@ -264,8 +264,13 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
 
 /// What these units say, by their texts.
 fn print_words(repo: &Repo, texts: &Texts, units: Vec<(&str, Vec<&str>)>, is_beside: bool) -> Result<()> {
-    for (text, units) in units {
-        match texts.words(repo, text, &units, is_beside)? {
+    let of_each: Vec<Result<Option<String>>> = std::thread::scope(|scope| {
+        let ask = |(text, units): &(&str, Vec<&str>)| texts.words(repo, text, units, is_beside);
+        let asked: Vec<_> = units.iter().map(|one| scope.spawn(move || ask(one))).collect();
+        asked.into_iter().map(|one| one.join().expect("no thread panicked")).collect()
+    });
+    for ((text, _), words) in units.into_iter().zip(of_each) {
+        match words? {
             Some(words) => println!("\n{}", words.trim_end()),
             None => println!("\nthe reader of {text} has no command that shows what a unit says"),
         }

@@ -702,13 +702,10 @@ impl Texts {
         let Texts(known) = self;
         let all = readers_in(&known.tree)?;
         let (text, reader) = known.reader_of(&all, name)?;
-        let of = |all: &'_ BTreeMap<String, Vec<String>>| all.get(name).or_else(|| all.get("*")).cloned();
-        let beside = if is_beside { of(&reader.counts.beside) } else { None };
-        let line = beside.or_else(|| of(&reader.counts.words));
-        let Some(line) = line else { return Ok(None) };
+        let Some((package, line)) = shows(&all, reader, name, is_beside) else { return Ok(None) };
         let programs = Programs::build(repo)?;
-        let mut program = programs.command(&reader.package);
-        for word in &line {
+        let mut program = programs.command(package);
+        for word in line {
             match word.as_str() {
                 "<units>" => program.args(units),
                 "<inputs>" => &mut program,
@@ -1824,6 +1821,23 @@ fn said(
         ensure!(all == of_files, "{package} counts {all} units of {text}, and {of_files} in its files");
     }
     Ok((units, read, findings))
+}
+
+/// What shows the words of a text's units: a program and what it is asked, by the manifest of the text's reader. With `is_beside` it is what shows their Lean, too,
+/// where the reader has that. `rfc-text` can show every RFC, whoever reads it: the first word can be the name of another crate.
+fn shows<'a>(
+    all: &'a [Reader],
+    reader: &'a Reader,
+    text: &str,
+    is_beside: bool,
+) -> Option<(&'a str, &'a [String])> {
+    let of = |all: &'a BTreeMap<String, Vec<String>>| all.get(text).or_else(|| all.get("*"));
+    let beside = if is_beside { of(&reader.counts.beside) } else { None };
+    let line = beside.or_else(|| of(&reader.counts.words))?;
+    Some(match line.split_first() {
+        Some((first, rest)) if all.iter().any(|other| other.package == *first) => (first, rest),
+        _ => (&reader.package, line),
+    })
 }
 
 /// What a reader prints about its texts.
@@ -4084,6 +4098,42 @@ mod tests {
             own(&[("One", "# One ``` # no ```"), ("Two", "## Two"), ("Three", "<h3>Three</h3> more")])
         );
         assert_eq!(of("a.dat", "a  b\n"), own(&[("", "a b")]));
+    }
+
+    /// spec 006 FR15: what shows the words of a text's units is the reader's own program, or that of another crate whose name stands in front; for a second reader
+    /// it is the one that shows the Lean as well, where there is one.
+    #[test]
+    fn units_are_shown_by_a_program() {
+        let reader = |package: &str, entries: &str| Reader {
+            package: package.to_string(),
+            counts: toml::from_str(entries).unwrap(),
+        };
+        let all = [
+            reader("rfcs", "words = { \"*\" = [\"show\", \"<text>\"] }"),
+            reader(
+                "tables",
+                "words = { a = [\"rfcs\", \"show\"], b = [\"units\"] }\nbeside = { b = [\"units\", \"--lean\"] }",
+            ),
+            reader("silent", ""),
+        ];
+        let of = |package: usize, text: &str, is_beside: bool| {
+            let shown = shows(&all, &all[package], text, is_beside);
+            shown.map(|(program, words)| format!("{program}: {}", words.join(" ")))
+        };
+        assert_eq!(of(0, "x", false).unwrap(), "rfcs: show <text>");
+        assert_eq!([of(1, "a", false), of(1, "a", true)].map(Option::unwrap), ["rfcs: show", "rfcs: show"]);
+        assert_eq!(
+            [of(1, "b", false), of(1, "b", true)].map(Option::unwrap),
+            ["tables: units", "tables: units --lean"]
+        );
+        assert_eq!([of(1, "c", false), of(2, "a", true)], [None, None]);
+        // Every line of this project says once where the names of the units go.
+        for own in readers_in(&Tree::load(&Repo::find().unwrap()).unwrap()).unwrap() {
+            for (text, words) in own.counts.words.iter().chain(&own.counts.beside) {
+                let places = words.iter().filter(|word| *word == "<units>").count();
+                assert_eq!(places, 1, "{} for {text}: {words:?}", own.package);
+            }
+        }
     }
 
     /// spec 004 FR25: each text goes to the crate that names it, or to the one that reads all of its kind. No text has two.

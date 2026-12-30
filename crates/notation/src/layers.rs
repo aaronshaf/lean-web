@@ -46,6 +46,16 @@ pub fn layers(edition: &Edition) -> Result<Vec<Layer>> {
     }
 }
 
+/// The text of an input: the edition itself, or the one of its layers' texts that is of that input.
+pub fn of_input(edition: Edition, input: &str, versions: &Versions) -> Result<Edition> {
+    if edition.input == input {
+        return Ok(edition);
+    }
+    let later = there(&edition, &layers(&edition)?, versions, true)?.1;
+    let of = later.into_iter().find(|text| text.input == input);
+    of.with_context(|| format!("no text of `{input}` comes after {}, or it is not here", edition.name))
+}
+
 /// Read them: one on a line, `<name>: <texts> in <directory>`.
 pub fn parse(text: &str) -> Result<Vec<Layer>> {
     let mut out: Vec<Layer> = Vec::new();

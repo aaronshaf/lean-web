@@ -18,6 +18,7 @@ checks = [
 [package.metadata.coverage]
 inputs = ["rfc1950", "rfc1951", "rfc1952", "rfc7932", "rfc8878", "rfc9659"]
 reads = ["rfc-errata"]
+words = { "*" = ["rfc-text", "show", "<text>", "<units>", "<inputs>"] }
 
 [dependencies]
 anyhow.workspace = true

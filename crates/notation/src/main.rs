@@ -22,7 +22,8 @@
 //! it by places (`places.rs`).
 //!
 //! `units` prints the units of ECMA-262 with their text and their marks, `mark` writes marks into the layouts, and `read` says that a
-//! lane has read them (`units::marks`), all that are named but for those behind `--but`.
+//! lane has read them (`units::marks`), all that are named but for those behind `--but`. With `--text ecma402`, or the name of another input, these are the
+//! units of the text that comes after the edition and is of that input.
 //!
 //! Exit status: 0 all is well, 1 something was found, 2 could not run.
 
@@ -112,6 +113,8 @@ struct Words<'a> {
     chosen: Option<&'a String>,
     /// `--by <lane>`
     reader: Option<&'a String>,
+    /// `--text <input>`
+    input: Option<&'a String>,
 }
 
 impl<'a> Words<'a> {
@@ -122,6 +125,7 @@ impl<'a> Words<'a> {
             match arg.as_str() {
                 "--edition" => words.chosen = Some(rest.next().context("--edition needs a name")?),
                 "--by" => words.reader = Some(rest.next().context("--by needs a lane")?),
+                "--text" => words.input = Some(rest.next().context("--text needs the name of an input")?),
                 // What stands behind it is not signed, so it stays where it is.
                 "--but" => words.names.push("--but"),
                 flag if flag.starts_with("--") => words.flags.push(flag),
@@ -134,8 +138,9 @@ impl<'a> Words<'a> {
     /// The names for a command of `web`, which has no option but `--but`. One that is only taken out would sign what nobody has read:
     /// `web agree <lane> <text> --help` all of the text, and `--butt <unit>` the one unit that is wrong.
     fn of_web(&self) -> Result<&[&'a str]> {
-        let given =
-            self.flags.first().copied().or(self.chosen.map(|_| "--edition")).or(self.reader.map(|_| "--by"));
+        let given = self.flags.first().copied();
+        let given = given.or(self.chosen.map(|_| "--edition")).or(self.reader.map(|_| "--by"));
+        let given = given.or(self.input.map(|_| "--text"));
         match given {
             Some(flag) => bail!("`web` has no option {flag}"),
             None => Ok(&self.names),
@@ -147,7 +152,7 @@ impl<'a> Words<'a> {
 fn run(args: &[String]) -> Result<bool> {
     let (command, rest) = args.split_first().context("a command: gen or draft")?;
     let words = Words::of(rest)?;
-    let Words { names, flags, chosen, reader } = &words;
+    let Words { names, flags, chosen, reader, input } = &words;
     let known = |known: &[&str]| -> Result<()> {
         match flags.iter().find(|f| !known.contains(f)) {
             Some(flag) => bail!("`{command}` has no option {flag}"),
@@ -246,8 +251,12 @@ fn run(args: &[String]) -> Result<bool> {
         "units" | "mark" | "read" => {
             known(&["--lean", "--unread"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
-            let name = chosen.map_or(latest, String::as_str);
-            let mut units = Units::new(&clauses::project(&versions)?, &Edition::named(&versions, name)?)?;
+            let edition = Edition::named(&versions, chosen.map_or(latest, String::as_str))?;
+            let edition = match input {
+                Some(input) => layers::of_input(edition, input, &versions)?,
+                None => edition,
+            };
+            let mut units = Units::new(&clauses::project(&versions)?, &edition)?;
             match (command.as_str(), names.as_slice()) {
                 ("units", _) => {
                     let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
@@ -536,7 +545,7 @@ mod tests {
             Words::of(&agree).unwrap().of_web().unwrap(),
             ["agree", "crypto", "dom", "node", "--but", "root"]
         );
-        for option in ["--help", "--butt root", "--by crypto", "--edition es2026"] {
+        for option in ["--help", "--butt root", "--by crypto", "--edition es2026", "--text ecma402"] {
             let given = line(&format!("agree crypto dom node {option}"));
             assert!(Words::of(&given).unwrap().of_web().is_err(), "{option}");
         }
