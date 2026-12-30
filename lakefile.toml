@@ -224,6 +224,12 @@ name = "lean-web-crypto"
 srcDir = "subprojects/crypto/lean"
 root = "Crypto.Run.Main"
 
+# WebAssembly, for its suites (spec 016 FR8).
+[[lean_exe]]
+name = "lean-web-wasm"
+srcDir = "subprojects/wasm/lean"
+root = "Wasm.Run.Main"
+
 # The runner of the suites of codecs (spec 068 FR19, FR21).
 [[lean_exe]]
 name = "lean-web-codecs"

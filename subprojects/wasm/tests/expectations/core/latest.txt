@@ -1,0 +1,839 @@
+# wasm/core with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance wasm/core --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run address
+run align
+run annotations
+run binary
+run binary-leb128
+run block
+run br
+run br_if
+run br_on_non_null
+run br_on_null
+run br_table
+run bulk-memory
+run call
+run call_indirect
+run call_ref
+run comments
+run const
+run conversions
+run custom
+run data
+run elem
+run endianness
+run exceptions
+run exports
+run f32
+run f32_bitwise
+run f32_cmp
+run f64
+run f64_bitwise
+run f64_cmp
+run fac
+run float_exprs
+run float_literals
+run float_memory
+run float_misc
+run forward
+run func
+run func_ptrs
+run gc
+run global
+run i32
+run i64
+run id
+run if
+run imports
+run inline-module
+run instance
+run int_exprs
+run int_literals
+run labels
+run left-to-right
+run linking
+run load
+run local_get
+run local_init
+run local_set
+run local_tee
+run loop
+run memory
+run memory64
+run memory_grow
+run memory_redundancy
+run memory_size
+run memory_trap
+run multi-memory
+run names
+run nop
+run obsolete-keywords
+run ref
+run ref_as_non_null
+run ref_func
+run ref_is_null
+run ref_null
+run relaxed-simd
+run return
+run return_call
+run return_call_indirect
+run return_call_ref
+run select
+run simd
+run skip-stack-guard-page
+run stack
+run start
+run store
+run switch
+run table
+run table_get
+run table_grow
+run table_set
+run table_size
+run token
+run traps
+run type
+run type-canon
+run type-equivalence
+run type-rec
+run unreachable
+run unreached-invalid
+run unreached-valid
+run unwind
+run utf8-custom-section-id
+run utf8-import-field
+run utf8-import-module
+run utf8-invalid-encoding
+
+skip: unsupported: instances
+  bulk-memory/table_copy/instances/register-1
+  bulk-memory/table_init/instances/register-1
+  elem/instances/ (3 runs)
+  exceptions/tag/instances/ (3 runs)
+  exceptions/try_table/instances/register-1
+  gc/i31/instances/register-1
+  gc/type-subtyping/instances/ (11 runs)
+  global/instances/register-1
+  imports/instances/ (6 runs)
+  instance/instances/ (6 runs)
+  linking/instances/ (11 runs)
+  memory64/memory64-imports/instances/ (8 runs)
+  memory64/table_copy64/instances/register-1
+  memory64/table_init64/instances/register-1
+  memory_grow/instances/register-1
+  memory_grow/instances/register-2
+  multi-memory/imports0/instances/register-1
+  multi-memory/imports2/instances/register-1
+  multi-memory/imports3/instances/register-1
+  multi-memory/imports4/instances/ (3 runs)
+  multi-memory/linking0/instances/register-1
+  multi-memory/linking1/instances/register-1
+  multi-memory/linking2/instances/register-1
+  multi-memory/linking3/instances/register-1
+  multi-memory/linking3/instances/register-2
+  multi-memory/load1/instances/register-1
+  multi-memory/memory_grow/instances/register-1
+  multi-memory/memory_size_import/instances/register-1
+  multi-memory/store1/instances/register-1
+  multi-memory/store1/instances/register-2
+  multi-memory/store2/instances/register-1
+  ref_func/instances/register-1
+  simd/simd_linking/instances/register-1
+  table/instances/register-1
+  table_grow/instances/register-1
+  table_grow/instances/register-2
+  type-equivalence/instances/ (6 runs)
+  type-rec/instances/register-1
+
+skip: unsupported: the machine
+  address/run/ (255 runs)
+  align/run/ (48 runs)
+  block/run/ (52 runs)
+  br/run/ (76 runs)
+  br_if/run/ (88 runs)
+  br_on_non_null/run/ (8 runs)
+  br_on_null/run/ (6 runs)
+  br_table/run/ (161 runs)
+  bulk-memory/bulk/run/ (104 runs)
+  bulk-memory/memory_copy/run/ (4353 runs)
+  bulk-memory/memory_fill/run/ (25 runs)
+  bulk-memory/memory_init/run/ (154 runs)
+  bulk-memory/table_copy/run/ (1675 runs)
+  bulk-memory/table_fill/run/ (35 runs)
+  bulk-memory/table_init/run/ (683 runs)
+  call/run/ (72 runs)
+  call_indirect/run/ (134 runs)
+  call_ref/run/ (27 runs)
+  comments/run/ (5 runs)
+  const/run/ (300 runs)
+  conversions/run/ (593 runs)
+  data/run/ (16 runs)
+  elem/run/ (48 runs)
+  endianness/run/ (68 runs)
+  exceptions/cast/run/ (4 runs)
+  exceptions/tag/run/ (4 runs)
+  exceptions/throw/run/ (9 runs)
+  exceptions/throw_ref/run/ (18 runs)
+  exceptions/try_table/run/ (55 runs)
+  exports/run/ (9 runs)
+  f32/run/ (2500 runs)
+  f32_bitwise/run/ (360 runs)
+  f32_cmp/run/ (2400 runs)
+  f64/run/ (2500 runs)
+  f64_bitwise/run/ (360 runs)
+  f64_cmp/run/ (2400 runs)
+  fac/run/ (7 runs)
+  float_exprs/run/ (829 runs)
+  float_literals/run/ (99 runs)
+  float_memory/run/ (84 runs)
+  float_misc/run/ (470 runs)
+  forward/run/ (4 runs)
+  func/run/ (96 runs)
+  func_ptrs/run/ (26 runs)
+  gc/array/run/ (41 runs)
+  gc/array_copy/run/ (38 runs)
+  gc/array_fill/run/ (26 runs)
+  gc/array_init_data/run/ (43 runs)
+  gc/array_init_elem/run/ (30 runs)
+  gc/array_new_data/run/ (24 runs)
+  gc/array_new_elem/run/ (19 runs)
+  gc/br_on_cast/run/ (32 runs)
+  gc/br_on_cast_fail/run/ (32 runs)
+  gc/extern/run/ (17 runs)
+  gc/i31/run/ (65 runs)
+  gc/ref_cast/run/ (48 runs)
+  gc/ref_eq/run/ (82 runs)
+  gc/ref_test/run/ (70 runs)
+  gc/struct/run/ (19 runs)
+  gc/type-subtyping/run/ (37 runs)
+  global/run/ (67 runs)
+  i32/run/ (374 runs)
+  i64/run/ (384 runs)
+  if/run/ (124 runs)
+  imports/run/ (127 runs)
+  instance/run/ (12 runs)
+  int_exprs/run/ (89 runs)
+  int_literals/run/ (30 runs)
+  labels/run/ (25 runs)
+  left-to-right/run/ (95 runs)
+  linking/run/ (139 runs)
+  load/run/ (37 runs)
+  local_get/run/ (19 runs)
+  local_init/run/ (4 runs)
+  local_set/run/ (19 runs)
+  local_tee/run/ (55 runs)
+  loop/run/ (78 runs)
+  memory/run/ (53 runs)
+  memory64/address64/run/ (238 runs)
+  memory64/align64/run/ (48 runs)
+  memory64/bulk64/run/ (65 runs)
+  memory64/call_indirect64/run/assert_return-1
+  memory64/endianness64/run/ (68 runs)
+  memory64/float_memory64/run/ (84 runs)
+  memory64/load64/run/ (37 runs)
+  memory64/memory64-imports/run/ (30 runs)
+  memory64/memory64/run/ (45 runs)
+  memory64/memory_copy64/run/ (4353 runs)
+  memory64/memory_copy_mixed/run/ (36 runs)
+  memory64/memory_fill64/run/ (25 runs)
+  memory64/memory_grow64/run/ (49 runs)
+  memory64/memory_init64/run/ (154 runs)
+  memory64/memory_redundancy64/run/ (7 runs)
+  memory64/memory_trap64/run/ (170 runs)
+  memory64/table_copy64/run/ (1675 runs)
+  memory64/table_fill64/run/ (70 runs)
+  memory64/table_get64/run/ (10 runs)
+  memory64/table_grow64/run/ (25 runs)
+  memory64/table_init64/run/ (776 runs)
+  memory64/table_set64/run/ (18 runs)
+  memory64/table_size64/run/ (36 runs)
+  memory_grow/run/ (89 runs)
+  memory_redundancy/run/ (7 runs)
+  memory_size/run/ (36 runs)
+  memory_trap/run/ (180 runs)
+  multi-memory/address0/run/ (91 runs)
+  multi-memory/address1/run/ (126 runs)
+  multi-memory/align0/run/ (4 runs)
+  multi-memory/data1/ (14 runs)
+  multi-memory/data_drop0/run/ (10 runs)
+  multi-memory/float_exprs0/run/ (13 runs)
+  multi-memory/float_exprs1/run/assert_return-1
+  multi-memory/float_exprs1/run/assert_return-2
+  multi-memory/float_memory0/run/ (28 runs)
+  multi-memory/imports0/run/ (6 runs)
+  multi-memory/imports1/run/ (4 runs)
+  multi-memory/imports2/run/ (14 runs)
+  multi-memory/imports3/run/ (8 runs)
+  multi-memory/imports4/run/ (8 runs)
+  multi-memory/linking0/run/ (4 runs)
+  multi-memory/linking1/run/ (9 runs)
+  multi-memory/linking2/run/ (8 runs)
+  multi-memory/linking3/run/ (10 runs)
+  multi-memory/load0/run/assert_return-1
+  multi-memory/load0/run/assert_return-2
+  multi-memory/load1/run/ (15 runs)
+  multi-memory/load2/run/ (37 runs)
+  multi-memory/memory-multi/run/ (4 runs)
+  multi-memory/memory_copy0/run/ (28 runs)
+  multi-memory/memory_copy1/run/ (13 runs)
+  multi-memory/memory_fill0/run/ (15 runs)
+  multi-memory/memory_grow/run/ (47 runs)
+  multi-memory/memory_init0/run/ (12 runs)
+  multi-memory/memory_size0/run/ (7 runs)
+  multi-memory/memory_size1/run/ (14 runs)
+  multi-memory/memory_size2/run/ (20 runs)
+  multi-memory/memory_size_import/run/ (4 runs)
+  multi-memory/memory_trap0/run/ (13 runs)
+  multi-memory/memory_trap1/run/ (167 runs)
+  multi-memory/start0/run/ (8 runs)
+  multi-memory/store0/run/ (4 runs)
+  multi-memory/store1/run/ (8 runs)
+  multi-memory/store2/run/ (22 runs)
+  multi-memory/traps0/run/ (14 runs)
+  names/run/ (485 runs)
+  nop/run/ (83 runs)
+  ref_as_non_null/run/ (4 runs)
+  ref_func/run/ (10 runs)
+  ref_is_null/run/ (18 runs)
+  ref_null/run/ (32 runs)
+  relaxed-simd/i16x8_relaxed_q15mulr_s/run/assert_return-1
+  relaxed-simd/i16x8_relaxed_q15mulr_s/run/assert_return-2
+  relaxed-simd/i8x16_relaxed_swizzle/run/ (5 runs)
+  relaxed-simd/relaxed_dot_product/run/ (11 runs)
+  relaxed-simd/relaxed_laneselect/run/ (11 runs)
+  relaxed-simd/relaxed_madd_nmadd/run/ (18 runs)
+  relaxed-simd/relaxed_min_max/run/ (24 runs)
+  return/run/ (63 runs)
+  return_call/run/ (36 runs)
+  return_call_indirect/run/ (50 runs)
+  return_call_ref/run/ (35 runs)
+  select/run/ (124 runs)
+  simd/simd_address/run/ (42 runs)
+  simd/simd_align/run/ (8 runs)
+  simd/simd_bit_shift/run/ (211 runs)
+  simd/simd_bitwise/run/ (139 runs)
+  simd/simd_boolean/run/ (259 runs)
+  simd/simd_const/run/ (265 runs)
+  simd/simd_conversions/run/ (232 runs)
+  simd/simd_f32x4/run/ (772 runs)
+  simd/simd_f32x4_arith/run/ (1803 runs)
+  simd/simd_f32x4_cmp/run/ (2581 runs)
+  simd/simd_f32x4_pmin_pmax/run/ (3872 runs)
+  simd/simd_f32x4_rounding/run/ (176 runs)
+  simd/simd_f64x2/run/ (793 runs)
+  simd/simd_f64x2_arith/run/ (1806 runs)
+  simd/simd_f64x2_cmp/run/ (2659 runs)
+  simd/simd_f64x2_pmin_pmax/run/ (3872 runs)
+  simd/simd_f64x2_rounding/run/ (176 runs)
+  simd/simd_i16x8_arith/run/ (181 runs)
+  simd/simd_i16x8_arith2/run/ (151 runs)
+  simd/simd_i16x8_cmp/run/ (433 runs)
+  simd/simd_i16x8_extadd_pairwise_i8x16/run/ (16 runs)
+  simd/simd_i16x8_extmul_i8x16/run/ (104 runs)
+  simd/simd_i16x8_q15mulr_sat_s/run/ (26 runs)
+  simd/simd_i16x8_sat_arith/run/ (204 runs)
+  simd/simd_i32x4_arith/run/ (181 runs)
+  simd/simd_i32x4_arith2/run/ (121 runs)
+  simd/simd_i32x4_cmp/run/ (433 runs)
+  simd/simd_i32x4_dot_i16x8/run/ (28 runs)
+  simd/simd_i32x4_extadd_pairwise_i16x8/run/ (16 runs)
+  simd/simd_i32x4_extmul_i16x8/run/ (104 runs)
+  simd/simd_i32x4_trunc_sat_f32x4/run/ (102 runs)
+  simd/simd_i32x4_trunc_sat_f64x2/run/ (102 runs)
+  simd/simd_i64x2_arith/run/ (187 runs)
+  simd/simd_i64x2_arith2/run/ (21 runs)
+  simd/simd_i64x2_cmp/run/ (102 runs)
+  simd/simd_i64x2_extmul_i32x4/run/ (104 runs)
+  simd/simd_i8x16_arith/run/ (121 runs)
+  simd/simd_i8x16_arith2/run/ (184 runs)
+  simd/simd_i8x16_cmp/run/ (413 runs)
+  simd/simd_i8x16_sat_arith/run/ (188 runs)
+  simd/simd_int_to_int_extend/run/ (228 runs)
+  simd/simd_lane/run/ (274 runs)
+  simd/simd_load/run/ (17 runs)
+  simd/simd_load16_lane/run/ (32 runs)
+  simd/simd_load32_lane/run/ (20 runs)
+  simd/simd_load64_lane/run/ (12 runs)
+  simd/simd_load8_lane/run/ (48 runs)
+  simd/simd_load_extend/run/ (84 runs)
+  simd/simd_load_splat/run/ (112 runs)
+  simd/simd_load_zero/run/ (27 runs)
+  simd/simd_select/run/ (6 runs)
+  simd/simd_splat/run/ (158 runs)
+  simd/simd_store/run/ (17 runs)
+  simd/simd_store16_lane/run/ (32 runs)
+  simd/simd_store32_lane/run/ (20 runs)
+  simd/simd_store64_lane/run/ (12 runs)
+  simd/simd_store8_lane/run/ (48 runs)
+  skip-stack-guard-page/run/ (10 runs)
+  stack/run/ (5 runs)
+  start/run/ (11 runs)
+  store/run/ (9 runs)
+  switch/run/ (26 runs)
+  table/run/ (5 runs)
+  table_get/run/ (10 runs)
+  table_grow/run/ (43 runs)
+  table_set/run/ (18 runs)
+  table_size/run/ (36 runs)
+  traps/run/ (32 runs)
+  type-equivalence/run/ (4 runs)
+  type-rec/run/ (5 runs)
+  unreachable/run/ (63 runs)
+  unreached-valid/run/ (11 runs)
+  unwind/run/ (49 runs)
+
+skip: unsupported: the text format
+  address/text/ (4 runs)
+  align/text/ (71 runs)
+  annotations/ (75 runs)
+  block/text/ (16 runs)
+  br/text/assert_malformed-1
+  br/text/module-1
+  br_if/text/module-1
+  br_on_non_null/text/ (3 runs)
+  br_on_null/text/ (3 runs)
+  br_table/text/ (3 runs)
+  bulk-memory/bulk/text/ (13 runs)
+  bulk-memory/memory_copy/text/ (33 runs)
+  bulk-memory/memory_fill/text/ (11 runs)
+  bulk-memory/memory_init/text/ (29 runs)
+  bulk-memory/table-sub/text/module-1
+  bulk-memory/table_copy/text/ (52 runs)
+  bulk-memory/table_fill/text/module-1
+  bulk-memory/table_init/text/ (41 runs)
+  call/text/ (3 runs)
+  call_indirect/text/ (14 runs)
+  call_ref/text/ (4 runs)
+  comments/text/ (12 runs)
+  const/text/ (478 runs)
+  conversions/text/module-1
+  data/text/ (33 runs)
+  elem/text/ (63 runs)
+  endianness/text/module-1
+  exceptions/cast/text/module-1
+  exceptions/tag/text/ (6 runs)
+  exceptions/throw/text/module-1
+  exceptions/throw_ref/text/module-1
+  exceptions/throw_ref/text/module-2
+  exceptions/try_table/text/ (8 runs)
+  exports/text/ (57 runs)
+  f32/text/ (3 runs)
+  f32_bitwise/text/module-1
+  f32_cmp/text/module-1
+  f64/text/ (3 runs)
+  f64_bitwise/text/module-1
+  f64_cmp/text/module-1
+  fac/text/module-1
+  float_exprs/text/ (98 runs)
+  float_literals/text/ (79 runs)
+  float_memory/text/ (6 runs)
+  float_misc/text/module-1
+  forward/text/module-1
+  func/text/ (39 runs)
+  func_ptrs/text/ (3 runs)
+  gc/array/text/ (8 runs)
+  gc/array_copy/text/module-1
+  gc/array_copy/text/module-2
+  gc/array_fill/text/module-1
+  gc/array_init_data/text/ (3 runs)
+  gc/array_init_elem/text/ (3 runs)
+  gc/array_new_data/text/ (6 runs)
+  gc/array_new_elem/text/ (5 runs)
+  gc/br_on_cast/text/ (4 runs)
+  gc/br_on_cast_fail/text/ (4 runs)
+  gc/extern/text/module-1
+  gc/extern/text/module-2
+  gc/i31/text/ (7 runs)
+  gc/ref_cast/text/ (4 runs)
+  gc/ref_eq/text/module-1
+  gc/ref_test/text/ (4 runs)
+  gc/struct/text/ (8 runs)
+  gc/type-subtyping/text/ (46 runs)
+  global/text/ (12 runs)
+  i32/text/ (3 runs)
+  i64/text/ (3 runs)
+  id/ (7 runs)
+  if/text/ (29 runs)
+  imports/text/ (87 runs)
+  inline-module/ (3 runs)
+  instance/text/ (5 runs)
+  int_exprs/text/ (19 runs)
+  int_literals/text/ (21 runs)
+  labels/text/module-1
+  left-to-right/text/module-1
+  linking/text/ (24 runs)
+  load/text/ (14 runs)
+  local_get/text/module-1
+  local_init/text/module-1
+  local_init/text/module-2
+  local_set/text/module-1
+  local_tee/text/module-1
+  loop/text/ (16 runs)
+  memory/text/ (15 runs)
+  memory64/address64/text/ (4 runs)
+  memory64/align64/text/ (72 runs)
+  memory64/bulk64/text/ (5 runs)
+  memory64/call_indirect64/text/module-1
+  memory64/endianness64/text/module-1
+  memory64/float_memory64/text/ (6 runs)
+  memory64/load64/text/ (14 runs)
+  memory64/memory64-imports/text/ (40 runs)
+  memory64/memory64/text/ (10 runs)
+  memory64/memory_copy64/text/ (33 runs)
+  memory64/memory_copy_mixed/text/module-1
+  memory64/memory_fill64/text/ (11 runs)
+  memory64/memory_grow64/text/ (5 runs)
+  memory64/memory_init64/text/ (29 runs)
+  memory64/memory_redundancy64/text/module-1
+  memory64/memory_trap64/text/module-1
+  memory64/memory_trap64/text/module-2
+  memory64/table64/text/ (12 runs)
+  memory64/table_copy64/text/ (52 runs)
+  memory64/table_copy_mixed/text/module-1
+  memory64/table_fill64/text/module-1
+  memory64/table_get64/text/module-1
+  memory64/table_grow64/text/module-1
+  memory64/table_grow64/text/module-2
+  memory64/table_init64/text/ (44 runs)
+  memory64/table_set64/text/module-1
+  memory64/table_size64/text/module-1
+  memory_grow/text/ (9 runs)
+  memory_redundancy/text/module-1
+  memory_size/text/ (4 runs)
+  memory_trap/text/module-1
+  memory_trap/text/module-2
+  multi-memory/address0/text/module-1
+  multi-memory/address1/text/module-1
+  multi-memory/align0/text/module-1
+  multi-memory/data0/ (7 runs)
+  multi-memory/data_drop0/text/module-1
+  multi-memory/exports0/ (8 runs)
+  multi-memory/float_exprs0/text/module-1
+  multi-memory/float_exprs1/text/module-1
+  multi-memory/float_memory0/text/module-1
+  multi-memory/float_memory0/text/module-2
+  multi-memory/imports0/text/module-1
+  multi-memory/imports1/text/module-1
+  multi-memory/imports2/text/ (5 runs)
+  multi-memory/imports3/text/module-1
+  multi-memory/imports4/text/ (5 runs)
+  multi-memory/linking0/text/module-1
+  multi-memory/linking1/text/ (4 runs)
+  multi-memory/linking2/text/module-1
+  multi-memory/linking2/text/module-2
+  multi-memory/linking3/text/module-1
+  multi-memory/linking3/text/module-2
+  multi-memory/load0/text/module-1
+  multi-memory/load1/text/module-1
+  multi-memory/load1/text/module-2
+  multi-memory/load2/text/module-1
+  multi-memory/memory-multi/text/module-1
+  multi-memory/memory-multi/text/module-2
+  multi-memory/memory_copy0/text/module-1
+  multi-memory/memory_copy1/text/module-1
+  multi-memory/memory_fill0/text/module-1
+  multi-memory/memory_grow/text/ (3 runs)
+  multi-memory/memory_init0/text/module-1
+  multi-memory/memory_size0/text/module-1
+  multi-memory/memory_size1/text/module-1
+  multi-memory/memory_size2/text/module-1
+  multi-memory/memory_size_import/text/module-1
+  multi-memory/memory_size_import/text/module-2
+  multi-memory/memory_trap0/text/module-1
+  multi-memory/memory_trap1/text/module-1
+  multi-memory/start0/text/module-1
+  multi-memory/store0/text/module-1
+  multi-memory/store1/text/ (3 runs)
+  multi-memory/store2/text/module-1
+  multi-memory/store2/text/module-2
+  multi-memory/traps0/text/module-1
+  names/text/ (5 runs)
+  nop/text/module-1
+  obsolete-keywords/ (11 runs)
+  ref/text/module-1
+  ref_as_non_null/text/module-1
+  ref_as_non_null/text/module-2
+  ref_func/text/ (3 runs)
+  ref_is_null/text/module-1
+  ref_is_null/text/module-2
+  ref_null/text/module-1
+  ref_null/text/module-2
+  relaxed-simd/i16x8_relaxed_q15mulr_s/text/module-1
+  relaxed-simd/i32x4_relaxed_trunc/text/module-1
+  relaxed-simd/i8x16_relaxed_swizzle/text/module-1
+  relaxed-simd/relaxed_dot_product/text/module-1
+  relaxed-simd/relaxed_laneselect/text/module-1
+  relaxed-simd/relaxed_madd_nmadd/text/module-1
+  relaxed-simd/relaxed_madd_nmadd/text/module-2
+  relaxed-simd/relaxed_min_max/text/module-1
+  return/text/module-1
+  return_call/text/ (3 runs)
+  return_call_indirect/text/ (14 runs)
+  return_call_ref/text/ (5 runs)
+  select/text/ (3 runs)
+  simd/simd_address/text/ (5 runs)
+  simd/simd_align/text/ (80 runs)
+  simd/simd_bit_shift/text/ (17 runs)
+  simd/simd_bitwise/text/module-1
+  simd/simd_bitwise/text/module-2
+  simd/simd_boolean/text/ (6 runs)
+  simd/simd_const/text/ (487 runs)
+  simd/simd_conversions/text/ (32 runs)
+  simd/simd_f32x4/text/ (10 runs)
+  simd/simd_f32x4_arith/text/ (3 runs)
+  simd/simd_f32x4_cmp/text/ (8 runs)
+  simd/simd_f32x4_pmin_pmax/text/ (9 runs)
+  simd/simd_f32x4_rounding/text/ (17 runs)
+  simd/simd_f64x2/text/module-1
+  simd/simd_f64x2/text/module-2
+  simd/simd_f64x2_arith/text/ (3 runs)
+  simd/simd_f64x2_cmp/text/ (8 runs)
+  simd/simd_f64x2_pmin_pmax/text/ (9 runs)
+  simd/simd_f64x2_rounding/text/ (17 runs)
+  simd/simd_i16x8_arith/text/module-1
+  simd/simd_i16x8_arith/text/module-2
+  simd/simd_i16x8_arith2/text/ (4 runs)
+  simd/simd_i16x8_cmp/text/module-1
+  simd/simd_i16x8_cmp/text/module-2
+  simd/simd_i16x8_extadd_pairwise_i8x16/text/module-1
+  simd/simd_i16x8_extmul_i8x16/text/module-1
+  simd/simd_i16x8_q15mulr_sat_s/text/module-1
+  simd/simd_i16x8_sat_arith/text/ (6 runs)
+  simd/simd_i32x4_arith/text/module-1
+  simd/simd_i32x4_arith/text/module-2
+  simd/simd_i32x4_arith2/text/ (14 runs)
+  simd/simd_i32x4_cmp/text/ (12 runs)
+  simd/simd_i32x4_dot_i16x8/text/module-1
+  simd/simd_i32x4_extadd_pairwise_i16x8/text/module-1
+  simd/simd_i32x4_extmul_i16x8/text/module-1
+  simd/simd_i32x4_trunc_sat_f32x4/text/module-1
+  simd/simd_i32x4_trunc_sat_f64x2/text/module-1
+  simd/simd_i64x2_arith/text/module-1
+  simd/simd_i64x2_arith/text/module-2
+  simd/simd_i64x2_arith2/text/module-1
+  simd/simd_i64x2_arith2/text/module-2
+  simd/simd_i64x2_cmp/text/module-1
+  simd/simd_i64x2_extmul_i32x4/text/module-1
+  simd/simd_i8x16_arith/text/module-1
+  simd/simd_i8x16_arith/text/module-2
+  simd/simd_i8x16_arith2/text/ (8 runs)
+  simd/simd_i8x16_cmp/text/module-1
+  simd/simd_i8x16_cmp/text/module-2
+  simd/simd_i8x16_sat_arith/text/ (14 runs)
+  simd/simd_int_to_int_extend/text/module-1
+  simd/simd_lane/text/ (118 runs)
+  simd/simd_linking/text/module-1
+  simd/simd_linking/text/module-2
+  simd/simd_load/text/ (17 runs)
+  simd/simd_load16_lane/text/module-1
+  simd/simd_load32_lane/text/module-1
+  simd/simd_load64_lane/text/module-1
+  simd/simd_load8_lane/text/module-1
+  simd/simd_load_extend/text/ (8 runs)
+  simd/simd_load_splat/text/ (6 runs)
+  simd/simd_load_zero/text/ (8 runs)
+  simd/simd_memory-multi/text/module-1
+  simd/simd_select/text/module-1
+  simd/simd_splat/text/ (5 runs)
+  simd/simd_store/text/ (5 runs)
+  simd/simd_store16_lane/text/ (3 runs)
+  simd/simd_store32_lane/text/ (3 runs)
+  simd/simd_store64_lane/text/ (3 runs)
+  simd/simd_store8_lane/text/ (3 runs)
+  skip-stack-guard-page/text/module-1
+  stack/text/module-1
+  stack/text/module-2
+  start/text/ (6 runs)
+  store/text/ (8 runs)
+  switch/text/module-1
+  table/text/ (21 runs)
+  table_get/text/module-1
+  table_grow/text/ (9 runs)
+  table_set/text/module-1
+  table_size/text/module-1
+  token/ (62 runs)
+  traps/text/ (4 runs)
+  type/ (3 runs)
+  type-canon/text/module-1
+  type-canon/text/module-2
+  type-equivalence/text/ (21 runs)
+  type-rec/text/ (11 runs)
+  unreachable/text/module-1
+  unreached-valid/text/ (3 runs)
+  unwind/text/module-1
+  utf8-invalid-encoding/ (186 runs)
+
+skip: unsupported: validation
+  address/invalid/assert_invalid-1
+  align/invalid/ (44 runs)
+  binary/invalid/assert_invalid-1
+  block/invalid/ (155 runs)
+  br/invalid/ (20 runs)
+  br_if/invalid/ (30 runs)
+  br_on_non_null/invalid/assert_invalid-1
+  br_on_null/invalid/assert_invalid-1
+  br_table/invalid/ (24 runs)
+  bulk-memory/memory_copy/invalid/ (64 runs)
+  bulk-memory/memory_fill/invalid/ (64 runs)
+  bulk-memory/memory_init/invalid/ (67 runs)
+  bulk-memory/table-sub/invalid/assert_invalid-1
+  bulk-memory/table-sub/invalid/assert_invalid-2
+  bulk-memory/table_fill/invalid/ (9 runs)
+  bulk-memory/table_init/invalid/ (67 runs)
+  call/invalid/ (19 runs)
+  call_indirect/invalid/ (25 runs)
+  call_ref/invalid/ (4 runs)
+  conversions/invalid/ (25 runs)
+  data/invalid/ (20 runs)
+  elem/invalid/ (28 runs)
+  exceptions/tag/invalid/assert_invalid-1
+  exceptions/tag/invalid/assert_invalid-2
+  exceptions/throw/invalid/ (3 runs)
+  exceptions/throw_ref/invalid/assert_invalid-1
+  exceptions/throw_ref/invalid/assert_invalid-2
+  exceptions/try_table/invalid/ (9 runs)
+  exports/invalid/ (32 runs)
+  f32/invalid/ (11 runs)
+  f32_bitwise/invalid/ (3 runs)
+  f32_cmp/invalid/ (6 runs)
+  f64/invalid/ (11 runs)
+  f64_bitwise/invalid/ (3 runs)
+  f64_cmp/invalid/ (6 runs)
+  func/invalid/ (52 runs)
+  func_ptrs/invalid/ (7 runs)
+  gc/array/invalid/ (6 runs)
+  gc/array_copy/invalid/ (4 runs)
+  gc/array_fill/invalid/ (3 runs)
+  gc/array_init_data/invalid/assert_invalid-1
+  gc/array_init_data/invalid/assert_invalid-2
+  gc/array_init_elem/invalid/ (3 runs)
+  gc/br_on_cast/invalid/ (6 runs)
+  gc/br_on_cast_fail/invalid/ (6 runs)
+  gc/extern/invalid/ (4 runs)
+  gc/ref_cast/invalid/ (4 runs)
+  gc/ref_eq/invalid/ (6 runs)
+  gc/ref_test/invalid/ (3 runs)
+  gc/struct/invalid/ (4 runs)
+  gc/type-subtyping/invalid/ (42 runs)
+  global/invalid/ (40 runs)
+  i32/invalid/ (83 runs)
+  i64/invalid/ (29 runs)
+  if/invalid/ (92 runs)
+  imports/invalid/assert_invalid-1
+  labels/invalid/ (3 runs)
+  load/invalid/ (46 runs)
+  local_get/invalid/ (16 runs)
+  local_init/invalid/ (4 runs)
+  local_set/invalid/ (33 runs)
+  local_tee/invalid/ (42 runs)
+  loop/invalid/ (27 runs)
+  memory/invalid/ (22 runs)
+  memory64/align64/invalid/ (37 runs)
+  memory64/load64/invalid/ (47 runs)
+  memory64/memory64/invalid/ (14 runs)
+  memory64/memory_copy64/invalid/ (64 runs)
+  memory64/memory_copy_mixed/invalid/ (6 runs)
+  memory64/memory_fill64/invalid/ (64 runs)
+  memory64/memory_init64/invalid/ (67 runs)
+  memory64/table64/invalid/assert_invalid-1
+  memory64/table64/invalid/assert_invalid-2
+  memory64/table_copy_mixed/invalid/ (3 runs)
+  memory64/table_fill64/invalid/ (9 runs)
+  memory64/table_init64/invalid/ (67 runs)
+  memory_grow/invalid/ (9 runs)
+  memory_size/invalid/assert_invalid-1
+  memory_size/invalid/assert_invalid-2
+  multi-memory/memory_size3/invalid/assert_invalid-1
+  multi-memory/memory_size3/invalid/assert_invalid-2
+  nop/invalid/ (4 runs)
+  ref/invalid/ (12 runs)
+  ref_as_non_null/invalid/assert_invalid-1
+  ref_func/invalid/ (4 runs)
+  ref_is_null/invalid/assert_invalid-1
+  ref_is_null/invalid/assert_invalid-2
+  return/invalid/ (20 runs)
+  return_call/invalid/ (14 runs)
+  return_call_indirect/invalid/ (20 runs)
+  return_call_ref/invalid/ (13 runs)
+  select/invalid/ (30 runs)
+  simd/simd_address/invalid/assert_invalid-1
+  simd/simd_address/invalid/assert_invalid-2
+  simd/simd_align/invalid/ (12 runs)
+  simd/simd_bit_shift/invalid/ (24 runs)
+  simd/simd_bitwise/invalid/ (28 runs)
+  simd/simd_boolean/invalid/ (12 runs)
+  simd/simd_conversions/invalid/ (18 runs)
+  simd/simd_f32x4/invalid/ (8 runs)
+  simd/simd_f32x4_arith/invalid/ (16 runs)
+  simd/simd_f32x4_cmp/invalid/ (18 runs)
+  simd/simd_f32x4_pmin_pmax/invalid/ (6 runs)
+  simd/simd_f32x4_rounding/invalid/ (8 runs)
+  simd/simd_f64x2/invalid/ (8 runs)
+  simd/simd_f64x2_arith/invalid/ (16 runs)
+  simd/simd_f64x2_cmp/invalid/ (18 runs)
+  simd/simd_f64x2_pmin_pmax/invalid/ (6 runs)
+  simd/simd_f64x2_rounding/invalid/ (8 runs)
+  simd/simd_i16x8_arith/invalid/ (11 runs)
+  simd/simd_i16x8_arith2/invalid/ (17 runs)
+  simd/simd_i16x8_cmp/invalid/ (30 runs)
+  simd/simd_i16x8_extadd_pairwise_i8x16/invalid/ (4 runs)
+  simd/simd_i16x8_extmul_i8x16/invalid/ (12 runs)
+  simd/simd_i16x8_q15mulr_sat_s/invalid/ (3 runs)
+  simd/simd_i16x8_sat_arith/invalid/ (12 runs)
+  simd/simd_i32x4_arith/invalid/ (11 runs)
+  simd/simd_i32x4_arith2/invalid/ (14 runs)
+  simd/simd_i32x4_cmp/invalid/ (30 runs)
+  simd/simd_i32x4_dot_i16x8/invalid/ (3 runs)
+  simd/simd_i32x4_extadd_pairwise_i16x8/invalid/ (4 runs)
+  simd/simd_i32x4_extmul_i16x8/invalid/ (12 runs)
+  simd/simd_i32x4_trunc_sat_f32x4/invalid/ (4 runs)
+  simd/simd_i32x4_trunc_sat_f64x2/invalid/ (4 runs)
+  simd/simd_i64x2_arith/invalid/ (11 runs)
+  simd/simd_i64x2_arith2/invalid/assert_invalid-1
+  simd/simd_i64x2_arith2/invalid/assert_invalid-2
+  simd/simd_i64x2_cmp/invalid/ (10 runs)
+  simd/simd_i64x2_extmul_i32x4/invalid/ (12 runs)
+  simd/simd_i8x16_arith/invalid/ (8 runs)
+  simd/simd_i8x16_arith2/invalid/ (19 runs)
+  simd/simd_i8x16_cmp/invalid/ (30 runs)
+  simd/simd_i8x16_sat_arith/invalid/ (12 runs)
+  simd/simd_int_to_int_extend/invalid/ (24 runs)
+  simd/simd_lane/invalid/ (83 runs)
+  simd/simd_load/invalid/ (5 runs)
+  simd/simd_load16_lane/invalid/ (3 runs)
+  simd/simd_load32_lane/invalid/ (3 runs)
+  simd/simd_load64_lane/invalid/ (3 runs)
+  simd/simd_load8_lane/invalid/ (3 runs)
+  simd/simd_load_extend/invalid/ (12 runs)
+  simd/simd_load_splat/invalid/ (8 runs)
+  simd/simd_load_zero/invalid/ (4 runs)
+  simd/simd_splat/invalid/ (22 runs)
+  simd/simd_store/invalid/ (6 runs)
+  simd/simd_store16_lane/invalid/ (3 runs)
+  simd/simd_store32_lane/invalid/ (3 runs)
+  simd/simd_store64_lane/invalid/ (3 runs)
+  simd/simd_store8_lane/invalid/ (3 runs)
+  start/invalid/ (3 runs)
+  store/invalid/ (51 runs)
+  switch/invalid/assert_invalid-1
+  table/invalid/ (19 runs)
+  table_get/invalid/ (5 runs)
+  table_grow/invalid/ (7 runs)
+  table_set/invalid/ (7 runs)
+  table_size/invalid/assert_invalid-1
+  table_size/invalid/assert_invalid-2
+  type-equivalence/invalid/assert_invalid-1
+  type-rec/invalid/ (10 runs)
+  unreached-invalid/ (126 runs)

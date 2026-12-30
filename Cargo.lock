@@ -716,6 +716,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "wasm-tests"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde_json",
+]
+
+[[package]]
 name = "wgsl-gen"
 version = "0.0.0"
 dependencies = [

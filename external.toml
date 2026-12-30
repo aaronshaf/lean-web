@@ -560,7 +560,7 @@ license = "W3C Software and Document License"
 # of the core specification that was built from that commit.
 [wasm]
 title = "The WebAssembly specification: its source, its documents, its suites, and the tests of its tool"
-used-by = ["gen"]
+used-by = ["gen", "conformance wasm/core"]
 latest = { page = "https://www.w3.org/standards/history/wasm-core-2/", pattern = "-wasm-core-2-{version}/" }
 
 [wasm.versions.20261211]
