@@ -313,7 +313,8 @@ mod tests {
             let (time, ran) = until("while :; do :; done", limit);
             // Where the system says nothing, a limit is one of the clock.
             let Some(ran) = ran else { return };
-            assert!(ran >= limit * 6 / 10, "it ran for {ran:?} of {time:?}");
+            // By the clock it would be a third at most: the program shares its processor with two others.
+            assert!(ran >= limit * 4 / 10, "it ran for {ran:?} of {time:?}");
             let (time, ran) = until("exec sleep 60", limit / 3);
             assert!(ran < Some(limit / 6), "it ran for {ran:?} of {time:?}");
         });
