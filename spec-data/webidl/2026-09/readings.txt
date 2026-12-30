@@ -193,6 +193,7 @@ default-iterator-object-target 108eca11c528d94e notation
 default-method-steps 34c2e5b6c82c0561 notation
 define-the-attributes e738a68f80ef3f2b notation
 define-the-global-property-references 0c26c7def625f2bb notation
+dfn-associated-realm 62b0a994269322eb notation
 dfn-async-iterable-declaration 58c31263dd81fb58 raster-images
 dfn-asynchronous-iterator-prototype-object d750abd3999cd759 notation
 dfn-attribute c42074a65c5ee706 raster-images
@@ -207,8 +208,10 @@ dfn-conforming-implementation 267e5b05f3777dad notation
 dfn-conforming-javascript-implementation 77af568ddd7fb5bb notation
 dfn-conforming-set-of-idl-fragments ef571e3a35033fe1 notation
 dfn-constant 51d16ad30449312d raster-images
-dfn-convert-ecmascript-to-idl-value 4731003642c8c348 notation
+dfn-convert-ecmascript-to-idl-value e652911f59fff012 notation
+dfn-convert-idl-to-javascript-value eb4463b7e5de8dc9 notation
 dfn-create-exception d8036ed8ffea8c41 notation
+dfn-create-frozen-array 392efc90a682348a notation
 dfn-default-asynchronous-iterator-object 1ded311af7cbfbca notation
 dfn-default-iterator-object 967b885766429e7c notation
 dfn-definition 47252d71fc1c6bdc raster-images
@@ -252,6 +255,7 @@ dfn-json-types 69a65090f2b055b3 notation
 dfn-legacy-callback-interface-object 99a1a3a663f392a9 notation
 dfn-legacy-factory-function a77aa4bb0ce656a5 notation
 dfn-legacy-platform-object 696b2e1dff44dade notation
+dfn-map-entries 05172473a875c8f3 notation
 dfn-map-size-getter 1333352c2d758dd9 notation
 dfn-maplike cca5c516b0c84b2c raster-images
 dfn-maplike-declaration b749ff6ac9b645ba raster-images
@@ -288,6 +292,7 @@ dfn-regular-attribute 7ba6781c2e960a8c notation
 dfn-regular-operation fdc3f5fc38ef5eac notation
 dfn-reserved-identifier f737e688e31bcaa0 raster-images
 dfn-return-type cc45de580893f891 raster-images
+dfn-set-entries f8de17221f32909c notation
 dfn-set-size-getter 26a8d78ac14c37cd notation
 dfn-set-the-value-of-a-new-indexed-property aeb9d8202d619ba5 notation
 dfn-set-the-value-of-a-new-named-property adacee955c424812 notation
@@ -298,6 +303,7 @@ dfn-setlike-declaration 3eed10da73024969 raster-images
 dfn-simple-exception 223d1a904177141d notation
 dfn-special-keyword 092753de60c67313 raster-images
 dfn-special-operation 092753de60c67313 raster-images
+dfn-specific-type 51d0123fe8a2838f notation
 dfn-static-attribute c68c324debea5c4d raster-images
 dfn-static-operation c68c324debea5c4d raster-images
 dfn-string-type 8f0da5899ce2eb49 notation
@@ -322,6 +328,8 @@ dom-domexception-message 84fea0871b39587d notation
 dom-domexception-name 0017f9db3b889669 notation
 dom-quotaexceedederror-quota 01cb02c2a18712fc notation
 dom-quotaexceedederror-requested 19a60c39456cd71c notation
+domexception-message 81023a7f7272cc7b notation
+domexception-name de075fb39a286199 notation
 effective-overload-set-tuple-callable adf21c36c900d8fe notation
 end-of-iteration 9e4b1d0aad8dcdeb notation
 es-to-USVString e70bb8271f06984d notation
@@ -500,6 +508,7 @@ helper:EntriesWithTypeListsOfLength 74d801d0e5ecd12b notation
 helper:EntryWithOneOfTheTypes b102c98b52260517 notation
 helper:ExposedIn fb2fcd1f3ceb1cd0 notation
 helper:ExposedRegularAttributesOf 76f27a7719f4439d notation
+helper:GiveTheFirstValues f432f7a4e2edbec9 notation
 helper:HasACodeUnitAbove 60ba925784c49f95 notation
 helper:HasADefaultValue d4f054cba63bfdc5 notation
 helper:HasOnlyJSONTypes 6c933a5b1c410ae8 notation
@@ -531,13 +540,16 @@ helper:IsTheStringifierUnforgeable 669918a9c96bc426 notation
 helper:IsVariadic b3eae0dc7654cb15 notation
 helper:LegacyFactoryFunctionsNamed 3d38e022c9808825 notation
 helper:LongestTypeList a99ce3041446eb30 notation
-helper:MakeAnObjectThatImplements 1094595f4eef1974 notation
+helper:MakeAnObjectThatImplements 50196135b91d1cec notation
 helper:MembersNamed d47d72b2f3c5e8c3 notation
 helper:MostArguments 3016afded2b479a0 notation
 helper:NamespacesExposedIn bd5d4141517c4f05 notation
+helper:NewDictionary 36433e9fb3ab60a7 notation
+helper:NoteTheSpecificType fab9ddf6f96ac72e notation
+helper:NoteTheTypesOf 8024e77848fba335 notation
 helper:ObservableArrayAttributesOf 567e24a722b05943 notation
 helper:OverriddenConstructorStepsOr b574eca4816f6217 notation
-helper:ReactInEitherCase fe10e52f752d2395 notation
+helper:ReactInEitherCase fd2a2db0e0a76879 notation
 helper:ReasonOfTheRejectedPromise b8defca0b7d09aef notation
 helper:RunSteps bef64c4b00b321b1 notation
 helper:RunTheGetterStepsOf 499f993dc05fe253 notation
@@ -552,10 +564,12 @@ helper:TheInitialObjectsOf b32c28ca085b59dc notation
 helper:TheIntegerInBase 8f7fba28b0c5fdde notation
 helper:TheKindOfOperation 576cc3de13679db4 notation
 helper:TheMathematicalValueOfANumericLiteral 0b10ac202325556e notation
+helper:TheMemberTypeThatMatches 84f283ea0a7f8bcb notation
 helper:TheNearestInteger a3d97eb15e5fdc27 notation
 helper:TheResultOfPerforming 2cf5183bcb45f5d6 notation
 helper:TheSequenceTypeIn 6065181d8ba9ce42 notation
 helper:TheSinglePrecisionNumberClosestTo 5738ceb92aaa226d notation
+helper:TheTypeParameterOf 4815ff2f81039eb5 notation
 helper:TreatsNonObjectAsNull 90408574d13c6702 notation
 helper:TypeOfANumber ab08a6d0f20bfe0f notation
 helper:TypeOfAString 2ecdec91443e22f7 notation
@@ -598,6 +612,7 @@ idl-USVString/requirement-1 76cc9cf7179a5f6b raster-images
 idl-USVString/requirement-2 a6cf1ccd9e7d5af3 notation
 idl-annotated-types/requirement-1 7b92ac19562fa340 raster-images
 idl-any/prose-1 743c00021abc687e notation
+idl-any/prose-2 37ca5eeafc6199e3 notation
 idl-async-iterable-declaration/production-1 0ab3e376dc224438 notation
 idl-async-iterable-declaration/production-2 863fac9d7f2d9e08 notation
 idl-async-iterable-declaration/production-3 6cfccaba5f774511 notation
@@ -768,6 +783,7 @@ idl-enums/production-5 5c6ffc0742a1a129 notation
 idl-enums/prose-1 705ea7577df70799 notation
 idl-enums/prose-2 07f81ec858847b8b raster-images
 idl-enums/requirement-1 4b7c3faba02bed01 notation
+idl-exceptions/prose-1 02a18689a5095120 notation
 idl-exceptions/prose-2 eb755bf342f91fae notation
 idl-exceptions/prose-3 02ccec8923d0870c notation
 idl-exceptions/prose-4 ed09d4b2c6f7776b notation
@@ -1040,6 +1056,7 @@ idl-short/prose-2 d9b8bbe37d39fc6e notation
 idl-special-operations/prose-1 733451822b75b9c3 notation
 idl-special-operations/prose-2 033379e53d13a8d9 notation
 idl-special-operations/prose-3 7c91420b8806ac42 raster-images
+idl-special-operations/prose-4 c33da57779928b2b notation
 idl-special-operations/requirement-1 637c570ecb8c70d6 raster-images
 idl-special-operations/requirement-2 9e2d35bd94a3d38b raster-images
 idl-special-operations/requirement-3 6dbbbca0ca713398 raster-images
@@ -1103,6 +1120,7 @@ idl-union/production-1 666a354381b0d040 notation
 idl-union/production-2 4b05cb251e837114 notation
 idl-union/production-3 41e42195b33e9864 notation
 idl-union/production-4 232f1ceadac4947c notation
+idl-union/prose-1 303abe6ba84b2271 notation
 idl-union/prose-10 a3b9da105aa5d95b notation
 idl-union/prose-2 5bb67c78090a0f09 notation
 idl-union/prose-3 d18ac46acc3783cf notation
@@ -1146,6 +1164,7 @@ interface-prototype-object/prose-3 f941c67794d770ae notation
 interface-prototype-object/prose-4 757c12bd3ba41ed6 notation
 interface-prototype-object/prose-5 15cc7e51622fb9b8 notation
 interface-prototype-object/prose-6 66b6fe8892f77699 notation
+internally-create-a-new-object-implementing-the-interface 0894cad80aa00d23 notation
 invoke-a-callback-function+1 8b35c6942857b588 notation
 is-a-platform-object 8d203067029543a1 notation
 javascript-binding/prose-1 b4de74ad16be69dd notation
@@ -1160,10 +1179,12 @@ javascript-binding/requirement-3 fa29666bfe08df1b notation
 javascript-binding/requirement-4 30ba1f6bd7914749 notation
 javascript-throw dfacb1f7039e84d1 notation
 js-ByteString/prose-1 75546ebfffb43318 notation
+js-DOMException-specialness/prose-1 2d5c49065ed9f1a7 notation
 js-DOMException-specialness/requirement-1 23c34216447b42da notation
 js-DOMString/prose-1 a0f294b7031335e3 notation
 js-USVString/prose-1 8f5054050d09409e notation
 js-any/prose-1 cb42bf1b827c0574 notation
+js-any/prose-2 1b6fd28f8eef602a notation
 js-async-iterable/prose-1 99b56d1387d08af9 notation
 js-async-iterator-type-parameter 0890d1264c75990f notation
 js-async-iterator-underlying-record 7ee75d0703618ae5 notation
@@ -1212,6 +1233,7 @@ js-environment/prose-6 07c63ae1138515e7 notation
 js-environment/prose-7 2e9b5877f82bcde5 notation
 js-environment/prose-8 9d27d59156be6391 notation
 js-environment/prose-9 cfac225cf0132f19 notation
+js-environment/requirement-1 ac0c97d98515f347 notation
 js-exception-objects/prose-1 e0004eb631c6530e notation
 js-exception-objects/prose-2 51dd65b0b3f1fbd5 notation
 js-extended-attributes/prose-1 e2cf11015a874779 notation
@@ -1235,6 +1257,7 @@ js-iterator-prototype-object/requirement-1 66a9820f123e6cea notation
 js-legacy-extended-attributes/prose-1 81936e199a345ba1 notation
 js-legacy-extended-attributes/requirement-1 723e42de9cad7abb notation
 js-legacy-platform-objects/prose-1 9e96d608e3a996a2 notation
+js-legacy-platform-objects/prose-2 d9a860ab8c6d4772 notation
 js-legacy-platform-objects/prose-3 25548ec6bdf777f8 notation
 js-legacy-platform-objects/prose-4 c86a492cab0d81a3 notation
 js-legacy-platform-objects/prose-5 cfc6f3baef6e6b04 notation
@@ -1279,6 +1302,7 @@ js-observable-arrays/prose-3 e31d7769ae972d8e notation
 js-observable-arrays/prose-4 f2252c79e75b48d2 notation
 js-octet/prose-1 000463d1ed13ce8d notation
 js-operations/prose-1 ffb4f3bbb1d1813e notation
+js-operations/prose-2 f8b63232ffd5cc3c notation
 js-platform-objects/prose-1 53ba0412b5a74c51 notation
 js-platform-objects/prose-2 c14edaa1280a26e9 notation
 js-platform-objects/prose-3 dc4f9b21ca09e544 notation
@@ -1328,6 +1352,7 @@ js-type-mapping/prose-2 505522e0ae9bc00c notation
 js-undefined/prose-1 1d9a623dc72e5830 notation
 js-undefined/prose-2 ab46a271b70d73ee notation
 js-union/prose-1 0b6ae85b8fef8e0f notation
+js-union/prose-2 b7d4d24044f946ff notation
 js-unsigned-long-long/prose-1 5b10b7ae77f18845 notation
 js-unsigned-long/prose-1 bd07447dfb7bd424 notation
 js-unsigned-short/prose-1 becdc69adebd302f notation
@@ -1427,7 +1452,7 @@ place:define-the-iteration-methods#2.3.1.4 7cfdd314076a7580 notation
 place:dfn-attribute-getter#1.1.3 52d426a788d8bdd1 notation
 place:dfn-attribute-getter#1.2 627a9d6da55df284 notation
 place:dfn-attribute-getter#1.2.2 0a23134ae8003239 notation
-place:dfn-create-frozen-array#1 aec01f8fd1fc8fda notation
+place:dfn-create-frozen-array#1 052ed80c9c5340ec notation
 place:dfn-create-operation-function#2.1.7.2 4ae5f2b42029b6bd notation
 place:dfn-create-operation-function#2.1.9 70b858cdb7479b37 notation
 place:dfn-create-operation-function#2.2 5e4e1e2d43c24e86 notation
@@ -1577,6 +1602,8 @@ place:web-idl-arguments-list-converting#4.1 b38523dee877781f notation
 priv-sec/prose-1 c5ad65705bf7d969 notation
 priv-sec/prose-2 2f1fd42c2d019a3c notation
 priv-sec/prose-3 757b423fef21e1ee notation
+quotaexceedederror-quota 034b148e4c0827c1 notation
+quotaexceedederror-requested e0a904a7db291007 notation
 realm-is-global-prototype-chain-mutable e19f0954c9a7cf83 notation
 record-type 4eaec1b03021493a raster-images
 required-dictionary-member 68577753f4946d53 raster-images
