@@ -64,6 +64,10 @@ pub struct Lang {
     pub tried: RefCell<Map<Option<(String, bool)>>>,
     /// The productions of the instructions in the binary format.
     pub instructions: RefCell<Vec<super::con::Con>>,
+    /// The productions of the plain instructions in the text format.
+    pub keywords: RefCell<Vec<super::con::Con>>,
+    /// The words that stand in the grammars of the text format.
+    pub words: RefCell<BTreeSet<String>>,
 }
 
 /// What can become of a clause whose patterns match, as far as the steps before its result tell.

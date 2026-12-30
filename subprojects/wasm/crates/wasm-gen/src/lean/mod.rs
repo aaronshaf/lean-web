@@ -13,6 +13,7 @@ mod exp;
 mod fun;
 mod gram;
 mod hand;
+mod keywords;
 mod mutants;
 mod names;
 mod opcodes;

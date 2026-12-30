@@ -762,3 +762,62 @@ fn instructions_have_rows() {
         assert!(error.contains(why), "{production}: {error}");
     }
 }
+
+/// spec 016 FR2: the parser has a row for each plain instruction, by its keyword, with what follows it, and the instruction with its proofs. The
+/// words of all grammars are there, too. The generator stops at a production that no row can have, and where a keyword that is read by hand is in none.
+#[test]
+fn keywords_have_rows() {
+    use super::con::{Con, Item};
+    let con = |premises: &[&str], proofs: &[(&str, &str)], conclusion: &str| {
+        let mut items = vec![Item::Binder("I".into(), "IdCtxt".into())];
+        items.extend(proofs.iter().map(|(name, prop)| Item::Proof((*name).into(), (*prop).into())));
+        items.extend(premises.iter().map(|premise| Item::Premise((*premise).into())));
+        Con { name: "OF_A_TEST".into(), items, conclusion: conclusion.into() }
+    };
+    let row = |premises: &[&str], proofs: &[(&str, &str)], conclusion: &str| {
+        super::keywords::row(&con(premises, proofs, conclusion))
+            .map(|row| row.unwrap_or_else(|| "by hand".into()))
+    };
+    let said = |premises: &[&str], conclusion: &str| row(premises, &[], conclusion).unwrap();
+    assert_eq!(said(&[], "Spec.Tplaininstr_ I [\"nop\"] Instr.NOP"), "  (\"nop\", .alone (Instr.NOP))");
+    assert_eq!(
+        said(&["Spec.Tlabelidx_ I bs l"], "Spec.Tplaininstr_ I ([\"br\"] ++ bs) (Instr.BR l)"),
+        "  (\"br\", .index .labelidx fun l => (Instr.BR l))"
+    );
+    // The operands keep the order in which they are written, whatever order the instruction has.
+    assert_eq!(
+        said(
+            &["Spec.Ttableidx_ I bs x", "Spec.Telemidx_ I bs_1 y"],
+            "Spec.Tplaininstr_ I ([\"init\"] ++ bs ++ bs_1) (Instr.INIT y x)"
+        ),
+        "  (\"init\", .indices .tableidx .elemidx fun x y => (Instr.INIT y x))"
+    );
+    assert_eq!(
+        said(
+            &["Spec.Ttypeidx_ I bs x", "Spec.Tfieldidx__ I x bs_1 i"],
+            "Spec.Tplaininstr_ I ([\"get\"] ++ bs ++ bs_1) (Instr.GET x i)"
+        ),
+        "  (\"get\", .field fun x i => (Instr.GET x i))"
+    );
+    assert_eq!(
+        row(
+            &["Spec.Tmemidx_ I bs x", "Spec.Tmemarg_ 2 bs_1 ao", "Spec.Tlaneidx bs_2 i"],
+            &[("h", "Sz.mk_ok 16"), ("h_1", "Instr.LOAD_ok h")],
+            "Spec.Tplaininstr_ I ([\"load\"] ++ bs ++ bs_1 ++ bs_2) (Instr.LOAD (Sz.mk 16 h) h_1 x ao i)"
+        )
+        .unwrap(),
+        "  (\"load\", .memoryLane 2 fun x ao i => (Instr.LOAD (Sz.mk 16 (by decide +kernel)) (by unfold Instr.LOAD_ok; decide +kernel) x ao i))"
+    );
+    assert_eq!(
+        said(&["whatever it says"], "Spec.Tplaininstr_ I ([\"select\"] ++ bs) (Instr.SELECT ts?)"),
+        "by hand"
+    );
+    let error =
+        row(&["Spec.Tblocktype_ I bs bt"], &[], "Spec.Tplaininstr_ I ([\"new\"] ++ bs) (Instr.NEW bt)")
+            .unwrap_err();
+    assert!(error.to_string().contains("an operand that no row has"), "{error}");
+    let words = ["then", "(", "br"].map(String::from).into();
+    let error = super::keywords::module(&[con(&[], &[], "Spec.Tplaininstr_ I [\"nop\"] Instr.NOP")], &words)
+        .unwrap_err();
+    assert!(error.to_string().contains("no production has the keyword select"), "{error}");
+}

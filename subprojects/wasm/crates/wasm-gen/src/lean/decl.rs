@@ -15,10 +15,10 @@ use super::fun::{self, Decl};
 use super::gram::{self, Gram};
 use super::hand::{self, Status};
 use super::names;
-use super::opcodes;
 use super::pat::{Pat, Supply, coerced, missing};
 use super::rel;
 use super::types::*;
+use super::{keywords, opcodes};
 use crate::source::Source;
 
 /// What the generator writes, and what it could not.
@@ -83,11 +83,15 @@ fn clauses(source: &Source, lang: &Lang, last: &str, modules: &mut Vec<(String, 
     clauses.len()
 }
 
-/// The module that has the rows from which the decoder reads instructions.
+/// The module that has the rows from which the decoder reads instructions, and the one from which the parser does.
 fn instructions(lang: &Lang, out: &mut Generated) -> Result<()> {
     let all = lang.instructions.borrow();
     if !all.is_empty() {
         out.modules.push(("Opcodes.lean".to_string(), opcodes::module(&all)?));
+    }
+    let all = lang.keywords.borrow();
+    if !all.is_empty() {
+        out.modules.push(("Keywords.lean".to_string(), keywords::module(&all, &lang.words.borrow())?));
     }
     Ok(())
 }
@@ -171,6 +175,8 @@ impl Lang {
             asks: RefCell::default(),
             tried: RefCell::default(),
             instructions: RefCell::default(),
+            keywords: RefCell::default(),
+            words: RefCell::default(),
         })
     }
 }
@@ -213,6 +219,7 @@ fn write(source: &Source, lang: &mut Lang) -> Result<Generated> {
     lang.casts.borrow_mut().clear();
     lang.larger.borrow_mut().clear();
     lang.instructions.borrow_mut().clear();
+    lang.keywords.borrow_mut().clear();
     let mut w = Writer {
         lang,
         text: String::new(),

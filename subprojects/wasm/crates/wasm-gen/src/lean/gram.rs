@@ -19,6 +19,9 @@ use super::types::*;
 /// The grammar of the instructions in the binary format, from which their rows come (`opcodes.rs`).
 const INSTRUCTIONS: &str = "Binstr";
 
+/// The grammar of the plain instructions in the text format, from which their rows come (`keywords.rs`).
+const PLAIN: &str = "Tplaininstr_";
+
 /// What the strings of a grammar are made of.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Letter {
@@ -320,7 +323,10 @@ impl<'l> Symbols<'_, 'l> {
                 }
                 format!("[{}]", self.letter.literal(*n))
             }
-            TextG(s) if self.letter == Letter::Token => format!("[{}]", literal(s)),
+            TextG(s) if self.letter == Letter::Token => {
+                self.lang().words.borrow_mut().insert(String::from_utf8_lossy(s).into_owned());
+                format!("[{}]", literal(s))
+            }
             TextG(s) if s.is_empty() => "[]".into(),
             TextG(s) => format!("{}.toList", literal(s)),
             AltG(gs) => {
@@ -790,6 +796,8 @@ fn inductive(lang: &Lang, g: &Gram) -> Result<(String, Vec<String>)> {
         out += &con.text();
         if &*g.id.it == INSTRUCTIONS {
             lang.instructions.borrow_mut().push(con);
+        } else if &*g.id.it == PLAIN {
+            lang.keywords.borrow_mut().push(con);
         }
     }
     // The equations, those for one phrase and those for several.
