@@ -5,7 +5,7 @@
       {{grammar}}
     </emu-grammar>
     <h2>Supplemental Syntax</h2>
-    <p>
+    <p>{{= EcmaParse.Es2026.CoverTest.every_cover_is_asked_for, EcmaParse.Parse.nodes_sound, EcmaParse.Es2026.Test.cover_grammar_cases}}
       When processing an instance of the production<br>
       <emu-grammar>CallExpression : CoverCallExpressionAndAsyncArrowHead</emu-grammar><br>
       the interpretation of |CoverCallExpressionAndAsyncArrowHead| is refined using the following grammar:
@@ -427,7 +427,7 @@
             <dd>{{= Host.Hooks.getImportMetaProperties}}It allows hosts to provide property keys and values for the object returned from `import.meta`.</dd>
           </dl>
 
-          <p>The default implementation of HostGetImportMetaProperties is to return a new empty List.</p>
+          <p>{{= Host.Hooks.getImportMetaProperties}}The default implementation of HostGetImportMetaProperties is to return a new empty List.</p>
         </emu-clause>
 
         <emu-clause id="sec-hostfinalizeimportmeta" type="host-defined abstract operation">
@@ -439,9 +439,9 @@
             <dd>{{= Host.Hooks.finalizeImportMeta}}It allows hosts to perform any extraordinary operations to prepare the object returned from `import.meta`.</dd>
           </dl>
 
-          <p>Most hosts will be able to simply define HostGetImportMetaProperties, and leave HostFinalizeImportMeta with its default behaviour. However, HostFinalizeImportMeta provides an "escape hatch" for hosts which need to directly manipulate the object before it is exposed to ECMAScript code.</p>
+          <p>{{= steps sec-meta-properties-runtime-semantics-evaluation; Host.Hooks.finalizeImportMeta}}Most hosts will be able to simply define HostGetImportMetaProperties, and leave HostFinalizeImportMeta with its default behaviour. However, HostFinalizeImportMeta provides an "escape hatch" for hosts which need to directly manipulate the object before it is exposed to ECMAScript code.</p>
 
-          <p>The default implementation of HostFinalizeImportMeta is to return ~unused~.</p>
+          <p>{{= Host.Hooks.finalizeImportMeta}}The default implementation of HostFinalizeImportMeta is to return ~unused~.</p>
         </emu-clause>
       </emu-clause>
     </emu-clause>

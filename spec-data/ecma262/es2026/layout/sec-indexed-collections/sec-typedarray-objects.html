@@ -1,6 +1,6 @@
   <emu-clause id="sec-typedarray-objects">
     <h1>TypedArray Objects</h1>
-    <p>A _TypedArray_ presents an array-like view of an underlying binary data buffer (<emu-xref href="#sec-arraybuffer-objects"></emu-xref>). A <dfn variants="TypedArray element types">TypedArray element type</dfn> is the underlying binary scalar data type that all elements of a _TypedArray_ instance have. There is a distinct _TypedArray_ constructor, listed in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, for each of the supported element types. Each constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> has a corresponding distinct prototype object.</p>
+    <p>{{= EcmaEngine.RealmTest.typed_array_constructors; data table-the-typedarray-constructors; steps sec-allocatetypedarray, sec-typedarraygetelement}}A _TypedArray_ presents an array-like view of an underlying binary data buffer (<emu-xref href="#sec-arraybuffer-objects"></emu-xref>). A <dfn variants="TypedArray element types">TypedArray element type</dfn> is the underlying binary scalar data type that all elements of a _TypedArray_ instance have. There is a distinct _TypedArray_ constructor, listed in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, for each of the supported element types. Each constructor in <emu-xref href="#table-the-typedarray-constructors"></emu-xref> has a corresponding distinct prototype object.</p>
     <emu-table id="{{table}}" caption="The TypedArray Constructors" oldids="table-49">
       <table>
         <thead>
@@ -237,17 +237,17 @@
         </tr>
       </table>
     </emu-table>
-    <p>In the definitions below, references to _TypedArray_ should be replaced with the appropriate constructor name from the above table.</p>
+    <p>{{= EcmaEngine.RealmTest.typed_array_constructors; steps sec-typedarray}}In the definitions below, references to _TypedArray_ should be replaced with the appropriate constructor name from the above table.</p>
 
     <emu-clause id="sec-%typedarray%-intrinsic-object">
       <h1>The %TypedArray% Intrinsic Object</h1>
       <p>{{fact}}</p>
       <ul>
-        <li>is a constructor function object that all of the _TypedArray_ constructor objects inherit from.</li>
-        <li>along with its corresponding prototype object, provides common properties that are inherited by all _TypedArray_ constructors and their instances.</li>
-        <li>does not have a global name or appear as a property of the global object.</li>
-        <li>acts as the abstract superclass of the various _TypedArray_ constructors.</li>
-        <li>will throw an error when invoked, because it is an abstract class constructor. The _TypedArray_ constructors do not perform a `super` call to it.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}is a constructor function object that all of the _TypedArray_ constructor objects inherit from.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.typed_array_constructors, EcmaEngine.RealmTest.objects_are_their_entries}}along with its corresponding prototype object, provides common properties that are inherited by all _TypedArray_ constructors and their instances.</li>
+        <li>{{= EcmaEngine.RealmTest.typed_array_constructors}}does not have a global name or appear as a property of the global object.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}acts as the abstract superclass of the various _TypedArray_ constructors.</li>
+        <li>{{= steps sec-%typedarray%, sec-typedarray}}will throw an error when invoked, because it is an abstract class constructor. The _TypedArray_ constructors do not perform a `super` call to it.</li>
       </ul>
 
       <emu-clause id="sec-%typedarray%" type="built-in function">
@@ -293,7 +293,7 @@
 
       <emu-clause oldids="sec-get-%typedarray%-@@species" id="sec-get-%typedarray%-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -311,7 +311,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
       </ul>
 
       <emu-clause id="sec-%typedarray%.prototype.at" type="built-in function">
@@ -323,7 +323,7 @@
 
       <emu-clause id="sec-get-%typedarray%.prototype.buffer" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`.prototype.buffer` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`.prototype.buffer` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -331,7 +331,7 @@
 
       <emu-clause id="sec-get-%typedarray%.prototype.bytelength" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -339,7 +339,7 @@
 
       <emu-clause id="sec-get-%typedarray%.prototype.byteoffset" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`.prototype.byteOffset` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`.prototype.byteOffset` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -496,11 +496,11 @@
 
       <emu-clause id="sec-get-%typedarray%.prototype.length" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`.prototype.length` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`.prototype.length` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>This function is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
+        <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic; steps}}This function is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
       </emu-clause>
 
       <emu-clause id="sec-%typedarray%.prototype.map" type="built-in function">
@@ -545,7 +545,7 @@
 
       <emu-clause id="sec-%typedarray%.prototype.set" oldids="sec-%typedarray%.prototype.set-overloaded-offset" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method sets multiple values in this _TypedArray_, reading the values from _source_. The details differ based upon the type of _source_. The optional _offset_ value indicates the first element index in this _TypedArray_ where values are written. If omitted, it is assumed to be 0.</p>
+        <p>{{= steps sec-%typedarray%.prototype.set, sec-settypedarrayfromarraylike, sec-settypedarrayfromtypedarray}}This method sets multiple values in this _TypedArray_, reading the values from _source_. The details differ based upon the type of _source_. The optional _offset_ value indicates the first element index in this _TypedArray_ where values are written. If omitted, it is assumed to be 0.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -601,7 +601,7 @@
 
       <emu-clause id="sec-%typedarray%.prototype.sort" oldids="sec-typedarraysortcompare" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This is a distinct method that, except as described below, implements the same requirements as those of `Array.prototype.sort` as defined in <emu-xref href="#sec-array.prototype.sort"></emu-xref>. The implementation of this method may be optimized with the knowledge that the *this* value is an object that has a fixed length and whose integer-indexed properties are not sparse.</p>
+        <p>{{= steps sec-%typedarray%.prototype.sort, sec-sortindexedproperties, sec-comparetypedarrayelements}}This is a distinct method that, except as described below, implements the same requirements as those of `Array.prototype.sort` as defined in <emu-xref href="#sec-array.prototype.sort"></emu-xref>. The implementation of this method may be optimized with the knowledge that the *this* value is an object that has a fixed length and whose integer-indexed properties are not sparse.</p>
         <p>This method is not generic. The *this* value must be an object with a [[TypedArrayName]] internal slot.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
@@ -614,7 +614,7 @@
 
       <emu-clause id="sec-%typedarray%.prototype.subarray" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a new _TypedArray_ whose element type is the element type of this _TypedArray_ and whose ArrayBuffer is the ArrayBuffer of this _TypedArray_, referencing the elements in the interval from _start_ (inclusive) to _end_ (exclusive). If either _start_ or _end_ is negative, it refers to an index from the end of the array, as opposed to from the beginning.</p>
+        <p>{{= steps}}This method returns a new _TypedArray_ whose element type is the element type of this _TypedArray_ and whose ArrayBuffer is the ArrayBuffer of this _TypedArray_, referencing the elements in the interval from _start_ (inclusive) to _end_ (exclusive). If either _start_ or _end_ is negative, it refers to an index from the end of the array, as opposed to from the beginning.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -625,7 +625,7 @@
       <emu-clause id="sec-%typedarray%.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
         <p>{{prose}}</p>
-        <p>This method is not generic. ValidateTypedArray is called with the *this* value and ~seq-cst~ as arguments prior to evaluating the algorithm. If its result is an abrupt completion that exception is thrown instead of evaluating the algorithm.</p>
+        <p>{{= steps}}This method is not generic. ValidateTypedArray is called with the *this* value and ~seq-cst~ as arguments prior to evaluating the algorithm. If its result is an abrupt completion that exception is thrown instead of evaluating the algorithm.</p>
         <emu-note>
           <p>If the ECMAScript implementation includes the ECMA-402 Internationalization API this method is based upon the algorithm for `Array.prototype.toLocaleString` that is in the ECMA-402 specification.</p>
         </emu-note>
@@ -675,7 +675,7 @@
 
       <emu-clause oldids="sec-get-%typedarray%.prototype-@@tostringtag" id="sec-get-%typedarray%.prototype-%symbol.tostringtag%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>%TypedArray%`.prototype[%Symbol.toStringTag%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}%TypedArray%`.prototype[%Symbol.toStringTag%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -778,10 +778,10 @@
       <h1>The _TypedArray_ Constructors</h1>
       <p>{{fact}}</p>
       <ul>
-        <li>is an intrinsic object that has the structure described below, differing only in the name used as the constructor name instead of _TypedArray_, in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, except where otherwise noted.</li>
-        <li>is a function whose behaviour differs based upon the number and types of its arguments. The actual behaviour of a call of _TypedArray_ depends upon the number and kind of arguments that are passed to it.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _TypedArray_ behaviour must include a `super` call to the _TypedArray_ constructor to create and initialize the subclass instance with the internal state necessary to support the %TypedArray%`.prototype` built-in methods.</li>
+        <li>{{= EcmaEngine.RealmTest.typed_array_constructors; steps sec-typedarray}}is an intrinsic object that has the structure described below, differing only in the name used as the constructor name instead of _TypedArray_, in <emu-xref href="#table-the-typedarray-constructors"></emu-xref>, except where otherwise noted.</li>
+        <li>{{= steps sec-typedarray}}is a function whose behaviour differs based upon the number and types of its arguments. The actual behaviour of a call of _TypedArray_ depends upon the number and kind of arguments that are passed to it.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-typedarray}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-typedarray}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _TypedArray_ behaviour must include a `super` call to the _TypedArray_ constructor to create and initialize the subclass instance with the internal state necessary to support the %TypedArray%`.prototype` built-in methods.</li>
       </ul>
 
       <emu-clause id="sec-typedarray" oldids="sec-typedarray-length,sec-typedarray-object" type="built-in function">
@@ -892,7 +892,7 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[ViewedArrayBuffer]] or any other of the internal slots that are specific to _TypedArray_ instance objects.</li>
       </ul>
 
       <emu-clause id="sec-typedarray.prototype.bytes_per_element">
@@ -909,6 +909,6 @@
 
     <emu-clause id="sec-properties-of-typedarray-instances">
       <h1>Properties of _TypedArray_ Instances</h1>
-      <p>_TypedArray_ instances are TypedArrays. Each _TypedArray_ instance inherits properties from the corresponding _TypedArray_ prototype object. Each _TypedArray_ instance has the following internal slots: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]].</p>
+      <p>{{= steps sec-allocatetypedarray, sec-typedarraycreate; EcmaEngine.ObjectsTest.slots_are_given}}_TypedArray_ instances are TypedArrays. Each _TypedArray_ instance inherits properties from the corresponding _TypedArray_ prototype object. Each _TypedArray_ instance has the following internal slots: [[ViewedArrayBuffer]], [[TypedArrayName]], [[ContentType]], [[ByteLength]], [[ByteOffset]], and [[ArrayLength]].</p>
     </emu-clause>
   </emu-clause>

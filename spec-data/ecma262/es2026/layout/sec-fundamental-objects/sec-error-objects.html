@@ -1,7 +1,7 @@
   <emu-clause id="sec-error-objects">
     <h1>Error Objects</h1>
-    <p>Instances of Error objects are thrown as exceptions when runtime errors occur. The Error objects may also serve as base objects for user-defined exception classes.</p>
-    <p>When an ECMAScript implementation detects a runtime error, it throws a new instance of one of the _NativeError_ objects defined in <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref> or a new instance of the AggregateError object defined in <emu-xref href="#sec-aggregate-error-objects"></emu-xref>.</p>
+    <p>{{= Ecma.Machine.Prim.newError; steps sec-error-message, sec-nativeerror, sec-aggregate-error}}Instances of Error objects are thrown as exceptions when runtime errors occur. The Error objects may also serve as base objects for user-defined exception classes.</p>
+    <p>{{= EcmaEngine.UsesTest.errors_are_native_errors}}When an ECMAScript implementation detects a runtime error, it throws a new instance of one of the _NativeError_ objects defined in <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref> or a new instance of the AggregateError object defined in <emu-xref href="#sec-aggregate-error-objects"></emu-xref>.</p>
 
     <emu-clause id="sec-error-constructor">
       <h1>The Error Constructor</h1>
@@ -9,8 +9,8 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Error object when called as a function rather than as a constructor. Thus the function call `Error(…)` is equivalent to the object creation expression `new Error(…)` with the same arguments.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-error-message}}creates and initializes a new Error object when called as a function rather than as a constructor. Thus the function call `Error(…)` is equivalent to the object creation expression `new Error(…)` with the same arguments.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-error-message}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Error behaviour must include a `super` call to the Error constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-error-message" type="built-in function">
@@ -51,7 +51,7 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
         <li>{{fact}}</li>
       </ul>
 
@@ -81,70 +81,70 @@
 
     <emu-clause id="sec-properties-of-error-instances">
       <h1>Properties of Error Instances</h1>
-      <p>Error instances are ordinary objects that inherit properties from the Error prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is to identify Error, AggregateError, and _NativeError_ instances as Error objects within `Object.prototype.toString` and `Error.isError`.</p>
+      <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-error-message, sec-ordinarycreatefromconstructor}}Error instances are ordinary objects that inherit properties from the Error prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is to identify Error, AggregateError, and _NativeError_ instances as Error objects within `Object.prototype.toString` and `Error.isError`.</p>
     </emu-clause>
 
     <emu-clause id="sec-native-error-types-used-in-this-standard">
       <h1>Native Error Types Used in This Standard</h1>
-      <p>A new instance of one of the _NativeError_ objects below or of the AggregateError object is thrown when a runtime error is detected. All _NativeError_ objects share the same structure, as described in <emu-xref href="#sec-nativeerror-object-structure"></emu-xref>.</p>
+      <p>{{= EcmaEngine.UsesTest.errors_are_native_errors, EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}A new instance of one of the _NativeError_ objects below or of the AggregateError object is thrown when a runtime error is detected. All _NativeError_ objects share the same structure, as described in <emu-xref href="#sec-nativeerror-object-structure"></emu-xref>.</p>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-evalerror">
         <h1>EvalError</h1>
         <p>{{fact}}</p>
-        <p>This exception is not currently used within this specification. This object remains for compatibility with previous editions of this specification.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed}}This exception is not currently used within this specification. This object remains for compatibility with previous editions of this specification.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-rangeerror">
         <h1>RangeError</h1>
         <p>{{fact}}</p>
-        <p>Indicates a value that is not in the set or range of allowable values.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed}}Indicates a value that is not in the set or range of allowable values.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-referenceerror">
         <h1>ReferenceError</h1>
         <p>{{fact}}</p>
-        <p>Indicate that an invalid reference has been detected.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed}}Indicate that an invalid reference has been detected.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-syntaxerror">
         <h1>SyntaxError</h1>
         <p>{{fact}}</p>
-        <p>Indicates that a parsing error has occurred.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed}}Indicates that a parsing error has occurred.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-typeerror">
         <h1>TypeError</h1>
         <p>{{fact}}</p>
-        <p>TypeError is used to indicate an unsuccessful operation when none of the other _NativeError_ objects are an appropriate indication of the failure cause.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed, EcmaEngine.UsesTest.errors_are_native_errors}}TypeError is used to indicate an unsuccessful operation when none of the other _NativeError_ objects are an appropriate indication of the failure cause.</p>
       </emu-clause>
 
       <emu-clause id="sec-native-error-types-used-in-this-standard-urierror">
         <h1>URIError</h1>
         <p>{{fact}}</p>
-        <p>Indicates that one of the global URI handling functions was used in a way that is incompatible with its definition.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed}}Indicates that one of the global URI handling functions was used in a way that is incompatible with its definition.</p>
       </emu-clause>
     </emu-clause>
 
     <emu-clause id="sec-nativeerror-object-structure">
       <h1>_NativeError_ Object Structure</h1>
-      <p>Each of these objects has the structure described below, differing only in the name used as the constructor name and in the *"name"* property of the prototype object.</p>
-      <p>For each error object, references to _NativeError_ in the definition should be replaced with the appropriate error object name from <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref>.</p>
+      <p>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries; steps sec-nativeerror}}Each of these objects has the structure described below, differing only in the name used as the constructor name and in the *"name"* property of the prototype object.</p>
+      <p>{{= steps sec-nativeerror}}For each error object, references to _NativeError_ in the definition should be replaced with the appropriate error object name from <emu-xref href="#sec-native-error-types-used-in-this-standard"></emu-xref>.</p>
 
       <emu-clause id="sec-nativeerror-constructors">
         <h1>The _NativeError_ Constructors</h1>
         <p>{{fact}}</p>
         <ul>
-          <li>creates and initializes a new _NativeError_ object when called as a function rather than as a constructor. A call of the object as a function is equivalent to calling it as a constructor with the same arguments. Thus the function call <code><var>NativeError</var>(&hellip;)</code> is equivalent to the object creation expression <code>new <var>NativeError</var>(&hellip;)</code> with the same arguments.</li>
-          <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-nativeerror}}creates and initializes a new _NativeError_ object when called as a function rather than as a constructor. A call of the object as a function is equivalent to calling it as a constructor with the same arguments. Thus the function call <code><var>NativeError</var>(&hellip;)</code> is equivalent to the object creation expression <code>new <var>NativeError</var>(&hellip;)</code> with the same arguments.</li>
+          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-nativeerror}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified _NativeError_ behaviour must include a `super` call to the _NativeError_ constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
         </ul>
 
         <emu-clause id="sec-nativeerror" type="built-in function">
           <h1>{{header}}</h1>
-          <p>Each _NativeError_ function performs the following steps when called:</p>
+          <p>{{= head}}Each _NativeError_ function performs the following steps when called:</p>
           <emu-alg>
             {{steps}}
           </emu-alg>
-          <p>The actual value of the string passed in step <emu-xref href="#step-nativeerror-ordinarycreatefromconstructor"></emu-xref> is either *"%EvalError.prototype%"*, *"%RangeError.prototype%"*, *"%ReferenceError.prototype%"*, *"%SyntaxError.prototype%"*, *"%TypeError.prototype%"*, or *"%URIError.prototype%"* corresponding to which _NativeError_ constructor is being defined.</p>
+          <p>{{= steps}}The actual value of the string passed in step <emu-xref href="#step-nativeerror-ordinarycreatefromconstructor"></emu-xref> is either *"%EvalError.prototype%"*, *"%RangeError.prototype%"*, *"%ReferenceError.prototype%"*, *"%SyntaxError.prototype%"*, *"%TypeError.prototype%"*, or *"%URIError.prototype%"* corresponding to which _NativeError_ constructor is being defined.</p>
         </emu-clause>
       </emu-clause>
 
@@ -169,7 +169,7 @@
         <p>{{fact}}</p>
         <ul>
           <li>{{fact}}</li>
-          <li>is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not an Error instance and does not have an [[ErrorData]] internal slot.</li>
           <li>{{fact}}</li>
         </ul>
 
@@ -191,7 +191,7 @@
 
       <emu-clause id="sec-properties-of-nativeerror-instances">
         <h1>Properties of _NativeError_ Instances</h1>
-        <p>_NativeError_ instances are ordinary objects that inherit properties from their _NativeError_ prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-nativeerror, sec-ordinarycreatefromconstructor}}_NativeError_ instances are ordinary objects that inherit properties from their _NativeError_ prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
       </emu-clause>
     </emu-clause>
 
@@ -204,8 +204,8 @@
         <ul>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
-          <li>creates and initializes a new AggregateError object when called as a function rather than as a constructor. Thus the function call `AggregateError(…)` is equivalent to the object creation expression `new AggregateError(…)` with the same arguments.</li>
-          <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-aggregate-error}}creates and initializes a new AggregateError object when called as a function rather than as a constructor. Thus the function call `AggregateError(…)` is equivalent to the object creation expression `new AggregateError(…)` with the same arguments.</li>
+          <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-aggregate-error}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AggregateError behaviour must include a `super` call to the AggregateError constructor to create and initialize subclass instances with an [[ErrorData]] internal slot.</li>
         </ul>
 
         <emu-clause id="sec-aggregate-error" type="built-in function">
@@ -234,11 +234,11 @@
 
       <emu-clause id="sec-properties-of-the-aggregate-error-prototype-objects">
         <h1>Properties of the AggregateError Prototype Object</h1>
-        <p>The <dfn>AggregateError prototype object</dfn>:</p>
+        <p>{{= head}}The <dfn>AggregateError prototype object</dfn>:</p>
         <ul>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
-          <li>is not an Error instance or an AggregateError instance and does not have an [[ErrorData]] internal slot.</li>
+          <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not an Error instance or an AggregateError instance and does not have an [[ErrorData]] internal slot.</li>
           <li>{{fact}}</li>
         </ul>
 
@@ -260,7 +260,7 @@
 
       <emu-clause id="sec-properties-of-aggregate-error-instances">
         <h1>Properties of AggregateError Instances</h1>
-        <p>AggregateError instances are ordinary objects that inherit properties from their AggregateError prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
+        <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-aggregate-error, sec-ordinarycreatefromconstructor}}AggregateError instances are ordinary objects that inherit properties from their AggregateError prototype object and have an [[ErrorData]] internal slot whose value is *undefined*. The only specified use of [[ErrorData]] is by `Object.prototype.toString` (<emu-xref href="#sec-object.prototype.tostring"></emu-xref>) and `Error.isError` (<emu-xref href="#sec-error.iserror"></emu-xref>) to identify Error, AggregateError, or _NativeError_ instances.</p>
       </emu-clause>
     </emu-clause>
 

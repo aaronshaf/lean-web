@@ -7,9 +7,9 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Number object when called as a constructor.</li>
-        <li>performs a type conversion when called as a function rather than as a constructor.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Number behaviour must include a `super` call to the Number constructor to create and initialize the subclass instance with a [[NumberData]] internal slot.</li>
+        <li>{{= steps sec-number-constructor-number-value}}creates and initializes a new Number object when called as a constructor.</li>
+        <li>{{= steps sec-number-constructor-number-value}}performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-number-constructor-number-value}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Number behaviour must include a `super` call to the Number constructor to create and initialize the subclass instance with a [[NumberData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-number-constructor-number-value" type="built-in function">
@@ -100,7 +100,7 @@
       <emu-clause id="sec-number.min_value">
         <h1>{{property}}</h1>
         <p>{{fact}}</p>
-        <p>In the IEEE 754-2019 double precision binary representation, the smallest possible value is a denormalized number. If an implementation does not support denormalized values, the value of `Number.MIN_VALUE` must be the smallest non-zero positive value that can actually be represented by the implementation.</p>
+        <p>{{= EcmaEngine.Binary64.forms; data}}In the IEEE 754-2019 double precision binary representation, the smallest possible value is a denormalized number. If an implementation does not support denormalized values, the value of `Number.MIN_VALUE` must be the smallest non-zero positive value that can actually be represented by the implementation.</p>
         <p>{{fact}}</p>
       </emu-clause>
 
@@ -148,8 +148,8 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
       </ul>
-      <p>Unless explicitly stated otherwise, the methods of the Number prototype object defined below are not generic and the *this* value passed to them must be either a Number value or an object that has a [[NumberData]] internal slot that has been initialized to a Number value.</p>
-      <p>The phrase “this Number value” within the specification of a method refers to the result returned by calling the abstract operation ThisNumberValue with the *this* value of the method invocation passed as the argument.</p>
+      <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic; steps sec-thisnumbervalue}}Unless explicitly stated otherwise, the methods of the Number prototype object defined below are not generic and the *this* value passed to them must be either a Number value or an object that has a [[NumberData]] internal slot that has been initialized to a Number value.</p>
+      <p>{{= steps sec-thisnumbervalue}}The phrase “this Number value” within the specification of a method refers to the result returned by calling the abstract operation ThisNumberValue with the *this* value of the method invocation passed as the argument.</p>
 
       <emu-clause id="sec-number.prototype.constructor">
         <h1>{{property}}</h1>
@@ -158,7 +158,7 @@
 
       <emu-clause id="sec-number.prototype.toexponential" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a String containing this Number value represented in decimal exponential notation with one digit before the significand's decimal point and _fractionDigits_ digits after the significand's decimal point. If _fractionDigits_ is *undefined*, it includes as many significand digits as necessary to uniquely specify the Number (just like in ToString except that in this case the Number is always output in exponential notation).</p>
+        <p>{{= steps}}This method returns a String containing this Number value represented in decimal exponential notation with one digit before the significand's decimal point and _fractionDigits_ digits after the significand's decimal point. If _fractionDigits_ is *undefined*, it includes as many significand digits as necessary to uniquely specify the Number (just like in ToString except that in this case the Number is always output in exponential notation).</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -191,14 +191,14 @@
 
       <emu-clause id="sec-number.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-number.prototype.tolocalestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>{{prose}}</p>
-        <p>The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-number.prototype.tolocalestring}}The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
       </emu-clause>
 
       <emu-clause id="sec-number.prototype.toprecision" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a String containing this Number value represented either in decimal exponential notation with one digit before the significand's decimal point and <emu-eqn>_precision_ - 1</emu-eqn> digits after the significand's decimal point or in decimal fixed notation with _precision_ significant digits. If _precision_ is *undefined*, it calls ToString instead.</p>
+        <p>{{= steps}}This method returns a String containing this Number value represented either in decimal exponential notation with one digit before the significand's decimal point and <emu-eqn>_precision_ - 1</emu-eqn> digits after the significand's decimal point or in decimal fixed notation with _precision_ significant digits. If _precision_ is *undefined*, it calls ToString instead.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -214,7 +214,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>This method is not generic; it throws a *TypeError* exception if its *this* value is not a Number or a Number object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
+        <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic; steps}}This method is not generic; it throws a *TypeError* exception if its *this* value is not a Number or a Number object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
         <p>{{fact}}</p>
       </emu-clause>
 
@@ -239,6 +239,6 @@
 
     <emu-clause id="sec-properties-of-number-instances">
       <h1>Properties of Number Instances</h1>
-      <p>Number instances are ordinary objects that inherit properties from the Number prototype object. Number instances also have a [[NumberData]] internal slot. The [[NumberData]] internal slot is the Number value represented by this Number object.</p>
+      <p>{{= steps sec-number-constructor-number-value, sec-toobject, sec-ordinarycreatefromconstructor}}Number instances are ordinary objects that inherit properties from the Number prototype object. Number instances also have a [[NumberData]] internal slot. The [[NumberData]] internal slot is the Number value represented by this Number object.</p>
     </emu-clause>
   </emu-clause>

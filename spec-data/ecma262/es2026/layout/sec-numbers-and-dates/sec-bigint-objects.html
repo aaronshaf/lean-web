@@ -7,8 +7,8 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>performs a type conversion when called as a function rather than as a constructor.</li>
-        <li>is not intended to be used with the `new` operator or to be subclassed. It may be used as the value of an `extends` clause of a class definition but a `super` call to the BigInt constructor will cause an exception.</li>
+        <li>{{= steps sec-bigint-constructor-number-value}}performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new, EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-bigint-constructor-number-value}}is not intended to be used with the `new` operator or to be subclassed. It may be used as the value of an `extends` clause of a class definition but a `super` call to the BigInt constructor will cause an exception.</li>
       </ul>
 
       <emu-clause id="sec-bigint-constructor-number-value" type="built-in function">
@@ -68,10 +68,10 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not a BigInt object; it does not have a [[BigIntData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a BigInt object; it does not have a [[BigIntData]] internal slot.</li>
         <li>{{fact}}</li>
       </ul>
-      <p>The phrase “this BigInt value” within the specification of a method refers to the result returned by calling the abstract operation ThisBigIntValue with the *this* value of the method invocation passed as the argument.</p>
+      <p>{{= steps sec-thisbigintvalue}}The phrase “this BigInt value” within the specification of a method refers to the result returned by calling the abstract operation ThisBigIntValue with the *this* value of the method invocation passed as the argument.</p>
 
       <emu-clause id="sec-bigint.prototype.constructor">
         <h1>{{property}}</h1>
@@ -80,9 +80,9 @@
 
       <emu-clause id="sec-bigint.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-bigint.prototype.tolocalestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>{{prose}}</p>
-        <p>The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-bigint.prototype.tolocalestring}}The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
       </emu-clause>
 
       <emu-clause id="sec-bigint.prototype.tostring" type="built-in function">
@@ -94,7 +94,7 @@
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>This method is not generic; it throws a *TypeError* exception if its *this* value is not a BigInt or a BigInt object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
+        <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic; steps}}This method is not generic; it throws a *TypeError* exception if its *this* value is not a BigInt or a BigInt object. Therefore, it cannot be transferred to other kinds of objects for use as a method.</p>
       </emu-clause>
 
       <emu-clause id="sec-bigint.prototype.valueof" type="built-in function">
@@ -124,6 +124,6 @@
 
     <emu-clause id="sec-properties-of-bigint-instances">
       <h1>Properties of BigInt Instances</h1>
-      <p>BigInt instances are ordinary objects that inherit properties from the BigInt prototype object. BigInt instances also have a [[BigIntData]] internal slot. The [[BigIntData]] internal slot is the BigInt value represented by this BigInt object.</p>
+      <p>{{= steps sec-toobject, sec-ordinaryobjectcreate}}BigInt instances are ordinary objects that inherit properties from the BigInt prototype object. BigInt instances also have a [[BigIntData]] internal slot. The [[BigIntData]] internal slot is the BigInt value represented by this BigInt object.</p>
     </emu-clause>
   </emu-clause>

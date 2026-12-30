@@ -1,6 +1,6 @@
   <emu-clause id="sec-weak-ref-objects">
     <h1>WeakRef Objects</h1>
-    <p>A WeakRef is an object that is used to refer to a target object or symbol without preserving it from garbage collection. WeakRefs can be dereferenced to allow access to the target value, if the target hasn't been reclaimed by garbage collection.</p>
+    <p>{{= Ecma.Machine.Garbage.isWeak, Ecma.Machine.Garbage.collect; steps sec-weak-ref-target, sec-weak-ref.prototype.deref, sec-weakrefderef}}A WeakRef is an object that is used to refer to a target object or symbol without preserving it from garbage collection. WeakRefs can be dereferenced to allow access to the target value, if the target hasn't been reclaimed by garbage collection.</p>
 
     <emu-clause id="sec-weak-ref-constructor">
       <h1>The WeakRef Constructor</h1>
@@ -10,10 +10,10 @@
         <li>
           is the initial value of the *"WeakRef"* property of the global object.
         </li>
-        <li>
+        <li>{{= steps sec-weak-ref-target}}
           creates and initializes a new WeakRef when called as a constructor.
         </li>
-        <li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-weak-ref-target}}
           is not intended to be called as a function and will throw an exception when called in that manner.
         </li>
         <li>
@@ -56,7 +56,7 @@
           has a [[Prototype]] internal slot whose value is %Object.prototype%.
         </li>
         <li>{{fact}}</li>
-        <li>does not have a [[WeakRefTarget]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[WeakRefTarget]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-weak-ref.prototype.constructor" normative-optional>
@@ -117,6 +117,6 @@
 
     <emu-clause id="sec-properties-of-weak-ref-instances">
       <h1>Properties of WeakRef Instances</h1>
-      <p>WeakRef instances are ordinary objects that inherit properties from the WeakRef prototype object. WeakRef instances also have a [[WeakRefTarget]] internal slot.</p>
+      <p>{{= steps sec-weak-ref-target, sec-ordinarycreatefromconstructor}}WeakRef instances are ordinary objects that inherit properties from the WeakRef prototype object. WeakRef instances also have a [[WeakRefTarget]] internal slot.</p>
     </emu-clause>
   </emu-clause>

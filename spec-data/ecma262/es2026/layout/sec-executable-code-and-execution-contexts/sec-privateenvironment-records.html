@@ -1,7 +1,7 @@
   <emu-clause id="sec-privateenvironment-records">
     <h1>PrivateEnvironment Records</h1>
     <p>{{= Ecma.Machine.isRecordOf; data table-privateenvironment-records; steps sec-newprivateenvironment}}A <dfn id="privateenvironment-record" variants="PrivateEnvironment Records">PrivateEnvironment Record</dfn> is a specification mechanism used to track Private Names based upon the lexical nesting structure of |ClassDeclaration|s and |ClassExpression|s in ECMAScript code. They are similar to, but distinct from, Environment Records. Each PrivateEnvironment Record is associated with a |ClassDeclaration| or |ClassExpression|. Each time such a class is evaluated, a new PrivateEnvironment Record is created to record the Private Names declared by that class.</p>
-    <p>Each PrivateEnvironment Record has the fields defined in <emu-xref href="#table-privateenvironment-records"></emu-xref>.</p>
+    <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-privateenvironment-records}}Each PrivateEnvironment Record has the fields defined in <emu-xref href="#table-privateenvironment-records"></emu-xref>.</p>
     <emu-table id="table-privateenvironment-records" caption="{{members * Fields}}">
       <table>
         <thead>
@@ -44,7 +44,7 @@
 
     <emu-clause id="sec-privateenvironment-record-operations">
       <h1>PrivateEnvironment Record Operations</h1>
-      <p>The following abstract operations are used in this specification to operate upon PrivateEnvironment Records:</p>
+      <p>{{= head}}The following abstract operations are used in this specification to operate upon PrivateEnvironment Records:</p>
 
       <emu-clause id="sec-newprivateenvironment" type="abstract operation">
         <h1>

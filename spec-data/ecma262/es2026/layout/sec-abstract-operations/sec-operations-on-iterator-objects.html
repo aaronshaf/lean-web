@@ -1,11 +1,11 @@
   <emu-clause id="sec-operations-on-iterator-objects">
     <h1>Operations on Iterator Objects</h1>
-    <p>See Common Iteration Interfaces (<emu-xref href="#sec-iteration"></emu-xref>).</p>
+    <p>{{= data sec-iterable-interface, sec-iterator-interface, sec-asynciterable-interface, sec-asynciterator-interface, sec-iteratorresult-interface}}See Common Iteration Interfaces (<emu-xref href="#sec-iteration"></emu-xref>).</p>
 
     <emu-clause id="sec-iterator-records">
       <h1>Iterator Records</h1>
       <p>{{= Ecma.Machine.isRecordOf; data table-iterator-record-fields}}An <dfn variants="Iterator Records">Iterator Record</dfn> is a Record value used to encapsulate an iterator or async iterator along with the `next` method.</p>
-      <p>Iterator Records have the fields listed in <emu-xref href="#table-iterator-record-fields"></emu-xref>.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-iterator-record-fields}}Iterator Records have the fields listed in <emu-xref href="#table-iterator-record-fields"></emu-xref>.</p>
       <emu-table id="table-iterator-record-fields" caption="{{members * Fields}}">
         <table>
           <thead>
@@ -189,11 +189,11 @@
 
     <emu-clause id="sec-ifabruptcloseiterator" aoid="IfAbruptCloseIterator">
       <h1>{{header}}</h1>
-      <p>IfAbruptCloseIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
+      <p>{{= head}}IfAbruptCloseIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
       <emu-alg>
         {{use}}
       </emu-alg>
-      <p>means the same thing as:</p>
+      <p>{{= steps}}means the same thing as:</p>
       <emu-alg>
         {{steps}}
       </emu-alg>
@@ -214,11 +214,11 @@
 
     <emu-clause id="sec-ifabruptcloseasynciterator" aoid="IfAbruptCloseAsyncIterator">
       <h1>{{header}}</h1>
-      <p>IfAbruptCloseAsyncIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
+      <p>{{= head}}IfAbruptCloseAsyncIterator is a shorthand for a sequence of algorithm steps that use an Iterator Record. An algorithm step of the form:</p>
       <emu-alg>
         {{use}}
       </emu-alg>
-      <p>means the same thing as:</p>
+      <p>{{= steps}}means the same thing as:</p>
       <emu-alg>
         {{steps}}
       </emu-alg>

@@ -1,6 +1,6 @@
   <emu-clause id="sec-array-objects">
     <h1>Array Objects</h1>
-    <p>Arrays are exotic objects that give special treatment to a certain class of property names. See <emu-xref href="#sec-array-exotic-objects"></emu-xref> for a definition of this special treatment.</p>
+    <p>{{= Ecma.Terms.exoticObject; steps sec-array-exotic-objects-defineownproperty-p-desc, sec-arraycreate, sec-arraysetlength}}Arrays are exotic objects that give special treatment to a certain class of property names. See <emu-xref href="#sec-array-exotic-objects"></emu-xref> for a definition of this special treatment.</p>
 
     <emu-clause id="sec-array-constructor">
       <h1>The Array Constructor</h1>
@@ -8,10 +8,10 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Array when called as a constructor.</li>
-        <li>also creates and initializes a new Array when called as a function rather than as a constructor. Thus the function call `Array(…)` is equivalent to the object creation expression `new Array(…)` with the same arguments.</li>
-        <li>is a function whose behaviour differs based upon the number and types of its arguments.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the exotic Array behaviour must include a `super` call to the Array constructor to initialize subclass instances that are Array exotic objects. However, most of the `Array.prototype` methods are generic methods that are not dependent upon their *this* value being an Array exotic object.</li>
+        <li>{{= steps sec-array}}creates and initializes a new Array when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-array}}also creates and initializes a new Array when called as a function rather than as a constructor. Thus the function call `Array(…)` is equivalent to the object creation expression `new Array(…)` with the same arguments.</li>
+        <li>{{= steps sec-array}}is a function whose behaviour differs based upon the number and types of its arguments.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-array}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the exotic Array behaviour must include a `super` call to the Array constructor to initialize subclass instances that are Array exotic objects. However, most of the `Array.prototype` methods are generic methods that are not dependent upon their *this* value being an Array exotic object.</li>
       </ul>
 
       <emu-clause id="sec-array" oldids="sec-array-constructor-array,sec-array-len,sec-array-items" type="built-in function">
@@ -82,7 +82,7 @@
 
       <emu-clause oldids="sec-get-array-@@species" id="sec-get-array-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`Array[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`Array[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -115,7 +115,7 @@
 
       <emu-clause id="sec-array.prototype.concat" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns an array containing the array elements of the object followed by the array elements of each argument.</p>
+        <p>{{= steps}}This method returns an array containing the array elements of the object followed by the array elements of each argument.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -368,7 +368,7 @@
 
       <emu-clause id="sec-array.prototype.indexof" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method compares _searchElement_ to the elements of the array, in ascending order, using the IsStrictlyEqual algorithm, and if found at one or more indices, returns the smallest such index; otherwise, it returns *-1*<sub>𝔽</sub>.</p>
+        <p>{{= steps}}This method compares _searchElement_ to the elements of the array, in ascending order, using the IsStrictlyEqual algorithm, and if found at one or more indices, returns the smallest such index; otherwise, it returns *-1*<sub>𝔽</sub>.</p>
         <emu-note>
           <p>The optional second argument _fromIndex_ defaults to *+0*<sub>𝔽</sub> (i.e. the whole array is searched). If it is greater than or equal to the length of the array, *-1*<sub>𝔽</sub> is returned, i.e. the array will not be searched. If it is less than *-0*<sub>𝔽</sub>, it is used as the offset from the end of the array to compute _fromIndex_. If the computed index is less than or equal to *+0*<sub>𝔽</sub>, the whole array will be searched.</p>
         </emu-note>
@@ -383,7 +383,7 @@
 
       <emu-clause id="sec-array.prototype.join" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method converts the elements of the array to Strings, and then concatenates these Strings, separated by occurrences of the _separator_. If no separator is provided, a single comma is used as the separator.</p>
+        <p>{{= steps}}This method converts the elements of the array to Strings, and then concatenates these Strings, separated by occurrences of the _separator_. If no separator is provided, a single comma is used as the separator.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -513,7 +513,7 @@
 
       <emu-clause id="sec-array.prototype.shift" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method removes the first element of the array and returns it.</p>
+        <p>{{= steps}}This method removes the first element of the array and returns it.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -525,7 +525,7 @@
 
       <emu-clause id="sec-array.prototype.slice" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns an array containing the elements of the array from element _start_ up to, but not including, element _end_ (or through the end of the array if _end_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_length_ + _start_</emu-eqn> where _length_ is the length of the array. If _end_ is negative, it is treated as <emu-eqn>_length_ + _end_</emu-eqn> where _length_ is the length of the array.</p>
+        <p>{{= steps}}This method returns an array containing the elements of the array from element _start_ up to, but not including, element _end_ (or through the end of the array if _end_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_length_ + _start_</emu-eqn> where _length_ is the length of the array. If _end_ is negative, it is treated as <emu-eqn>_length_ + _end_</emu-eqn> where _length_ is the length of the array.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -558,7 +558,7 @@
 
       <emu-clause id="sec-array.prototype.sort" oldids="sec-sortcompare" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method sorts the elements of this array. If _comparator_ is not *undefined*, it should be a function that accepts two arguments _x_ and _y_ and returns a negative Number if _x_ &lt; _y_, a positive Number if _x_ > _y_, or a zero otherwise.</p>
+        <p>{{= steps sec-array.prototype.sort, sec-sortindexedproperties, sec-comparearrayelements}}This method sorts the elements of this array. If _comparator_ is not *undefined*, it should be a function that accepts two arguments _x_ and _y_ and returns a negative Number if _x_ &lt; _y_, a positive Number if _x_ > _y_, or a zero otherwise.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -656,11 +656,11 @@
 
       <emu-clause id="sec-array.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used.</p>
+        <p>{{= steps; text ecma402#sup-array.prototype.tolocalestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used.</p>
         <emu-note>
           <p>The first edition of ECMA-402 did not include a replacement specification for this method.</p>
         </emu-note>
-        <p>The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-array.prototype.tolocalestring}}The meanings of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
         <p>This method performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -710,7 +710,7 @@
 
       <emu-clause id="sec-array.prototype.unshift" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method prepends the arguments to the start of the array, such that their order within the array is the same as the order in which they appear in the argument list.</p>
+        <p>{{= steps}}This method prepends the arguments to the start of the array, such that their order within the array is the same as the order in which they appear in the argument list.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -758,13 +758,13 @@
 
     <emu-clause id="sec-properties-of-array-instances">
       <h1>Properties of Array Instances</h1>
-      <p>Array instances are Array exotic objects and have the internal methods specified for such objects. Array instances inherit properties from the Array prototype object.</p>
-      <p>Array instances have a *"length"* property, and a set of enumerable properties with array index names.</p>
+      <p>{{= EcmaEngine.ObjectsTest.essential_methods; steps sec-array, sec-arraycreate, sec-array-exotic-objects-defineownproperty-p-desc}}Array instances are Array exotic objects and have the internal methods specified for such objects. Array instances inherit properties from the Array prototype object.</p>
+      <p>{{= steps sec-array-exotic-objects-defineownproperty-p-desc, sec-arraycreate}}Array instances have a *"length"* property, and a set of enumerable properties with array index names.</p>
 
       <emu-clause id="sec-properties-of-array-instances-length">
         <h1>length</h1>
         <p>The *"length"* property of an Array instance is a data property whose value is always numerically greater than the name of every configurable own property whose name is an array index.</p>
-        <p>The *"length"* property initially has the attributes { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <p>{{= steps sec-arraycreate, sec-validateandapplypropertydescriptor}}The *"length"* property initially has the attributes { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
         <emu-note>
           <p>Reducing the value of the *"length"* property has the side-effect of deleting own array elements whose array index is between the old and new length values. However, non-configurable properties can not be deleted. Attempting to set the *"length"* property of an Array to a value that is numerically less than or equal to the largest numeric own property name of an existing non-configurable <emu-xref href="#array-index">array-indexed</emu-xref> property of the array will result in the length being set to a numeric value that is one greater than that non-configurable numeric own property name. See <emu-xref href="#sec-array-exotic-objects-defineownproperty-p-desc"></emu-xref>.</p>
         </emu-note>
@@ -792,7 +792,7 @@
         <h1>The %ArrayIteratorPrototype% Object</h1>
         <p>{{fact}}</p>
         <ul>
-          <li>has properties that are inherited by all Array Iterator objects.</li>
+          <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-createarrayiterator}}has properties that are inherited by all Array Iterator objects.</li>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
           <li>has the following properties:</li>
@@ -814,7 +814,7 @@
 
       <emu-clause id="sec-properties-of-array-iterator-instances">
         <h1>Properties of Array Iterator Instances</h1>
-        <p>Array Iterator instances are ordinary objects that inherit properties from the %ArrayIteratorPrototype% intrinsic object. Array Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-internal-slots-of-array-iterator-instances"></emu-xref>.</p>
+        <p>{{= steps sec-createarrayiterator, sec-ordinaryobjectcreate; data table-internal-slots-of-array-iterator-instances}}Array Iterator instances are ordinary objects that inherit properties from the %ArrayIteratorPrototype% intrinsic object. Array Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-internal-slots-of-array-iterator-instances"></emu-xref>.</p>
         <emu-table id="table-internal-slots-of-array-iterator-instances" caption="{{members Internal Slots of * Instances}}" oldids="table-48">
           <table>
             <tr>

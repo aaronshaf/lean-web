@@ -1,6 +1,6 @@
   <emu-clause id="sec-generatorfunction-objects">
     <h1>GeneratorFunction Objects</h1>
-    <p>GeneratorFunctions are functions that are usually created by evaluating |GeneratorDeclaration|s, |GeneratorExpression|s, and |GeneratorMethod|s. They may also be created by calling the %GeneratorFunction% intrinsic.</p>
+    <p>{{= steps sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-runtime-semantics-definemethod, sec-runtime-semantics-methoddefinitionevaluation, sec-generatorfunction, sec-createdynamicfunction}}GeneratorFunctions are functions that are usually created by evaluating |GeneratorDeclaration|s, |GeneratorExpression|s, and |GeneratorMethod|s. They may also be created by calling the %GeneratorFunction% intrinsic.</p>
     <emu-figure id="figure-2" caption="Generator Objects Relationships" informative>
       <img alt="A staggering variety of boxes and arrows." height="700" src="img/figure-2.svg" width="900">
     </emu-figure>
@@ -10,14 +10,14 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>is a subclass of `Function`.</li>
-        <li>creates and initializes a new GeneratorFunction when called as a function rather than as a constructor. Thus the function call `GeneratorFunction (…)` is equivalent to the object creation expression `new GeneratorFunction (…)` with the same arguments.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified GeneratorFunction behaviour must include a `super` call to the GeneratorFunction constructor to create and initialize subclass instances with the internal slots necessary for built-in GeneratorFunction behaviour. All ECMAScript syntactic forms for defining generator function objects create direct instances of GeneratorFunction. There is no syntactic means to create instances of GeneratorFunction subclasses.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}is a subclass of `Function`.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-generatorfunction, sec-createdynamicfunction}}creates and initializes a new GeneratorFunction when called as a function rather than as a constructor. Thus the function call `GeneratorFunction (…)` is equivalent to the object creation expression `new GeneratorFunction (…)` with the same arguments.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-generatorfunction, sec-createdynamicfunction}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified GeneratorFunction behaviour must include a `super` call to the GeneratorFunction constructor to create and initialize subclass instances with the internal slots necessary for built-in GeneratorFunction behaviour. All ECMAScript syntactic forms for defining generator function objects create direct instances of GeneratorFunction. There is no syntactic means to create instances of GeneratorFunction subclasses.</li>
       </ul>
 
       <emu-clause id="sec-generatorfunction" type="built-in function">
         <h1>{{header}}</h1>
-        <p>The last argument (if any) specifies the body (executable code) of a generator function; any preceding arguments specify formal parameters.</p>
+        <p>{{= steps sec-generatorfunction, sec-createdynamicfunction}}The last argument (if any) specifies the body (executable code) of a generator function; any preceding arguments specify formal parameters.</p>
         <p>This function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -32,7 +32,7 @@
       <h1>Properties of the GeneratorFunction Constructor</h1>
       <p>{{fact}}</p>
       <ul>
-        <li>is a standard built-in function object that inherits from the Function constructor.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}is a standard built-in function object that inherits from the Function constructor.</li>
         <li>{{fact}}</li>
         <li oldids="sec-generatorfunction.length">{{fact}}</li>
         <li>{{fact}}</li>
@@ -52,7 +52,7 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref> or <emu-xref href="#table-internal-slots-of-generator-instances"></emu-xref>.</li>
+        <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref> or <emu-xref href="#table-internal-slots-of-generator-instances"></emu-xref>.</li>
         <li>{{fact}}</li>
       </ul>
 
@@ -77,23 +77,23 @@
 
     <emu-clause id="sec-generatorfunction-instances">
       <h1>GeneratorFunction Instances</h1>
-      <p>Every GeneratorFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*.</p>
-      <p>Each GeneratorFunction instance has the following own properties:</p>
+      <p>{{= steps sec-ordinaryfunctioncreate, sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-createdynamicfunction; data table-internal-slots-of-ecmascript-function-objects}}Every GeneratorFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*.</p>
+      <p>{{= head}}Each GeneratorFunction instance has the following own properties:</p>
 
       <emu-clause id="sec-generatorfunction-instances-length">
         <h1>length</h1>
-        <p>The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to GeneratorFunction instances.</p>
+        <p>{{= steps sec-setfunctionlength, sec-ordinaryfunctioncreate}}The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to GeneratorFunction instances.</p>
       </emu-clause>
 
       <emu-clause id="sec-generatorfunction-instances-name">
         <h1>name</h1>
-        <p>The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to GeneratorFunction instances.</p>
+        <p>{{= steps sec-setfunctionname, sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-createdynamicfunction}}The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to GeneratorFunction instances.</p>
       </emu-clause>
 
       <emu-clause id="sec-generatorfunction-instances-prototype">
         <h1>prototype</h1>
-        <p>Whenever a GeneratorFunction instance is created another ordinary object is also created and is the initial value of the generator function's *"prototype"* property. The value of the prototype property is used to initialize the [[Prototype]] internal slot of a newly created Generator when the generator function object is invoked using [[Call]].</p>
-        <p>This property has the attributes { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <p>{{= steps sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-createdynamicfunction, sec-runtime-semantics-evaluategeneratorbody}}Whenever a GeneratorFunction instance is created another ordinary object is also created and is the initial value of the generator function's *"prototype"* property. The value of the prototype property is used to initialize the [[Prototype]] internal slot of a newly created Generator when the generator function object is invoked using [[Call]].</p>
+        <p>{{= steps sec-runtime-semantics-instantiategeneratorfunctionobject, sec-runtime-semantics-instantiategeneratorfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-createdynamicfunction}}This property has the attributes { [[Writable]]: *true*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
         <emu-note>
           <p>Unlike Function instances, the object that is the value of a GeneratorFunction's *"prototype"* property does not have a *"constructor"* property whose value is the GeneratorFunction instance.</p>
         </emu-note>

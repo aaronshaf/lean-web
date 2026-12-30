@@ -1,6 +1,6 @@
   <emu-clause id="sec-map-objects">
     <h1>Map Objects</h1>
-    <p>Maps are collections of key/value pairs where both the keys and values may be arbitrary ECMAScript language values. A distinct key value may only occur in one key/value pair within the Map's collection. Distinct key values are discriminated using the semantics of the SameValueZero comparison algorithm.</p>
+    <p>{{= steps sec-map-iterable, sec-map.prototype.set, sec-canonicalizekeyedcollectionkey}}Maps are collections of key/value pairs where both the keys and values may be arbitrary ECMAScript language values. A distinct key value may only occur in one key/value pair within the Map's collection. Distinct key values are discriminated using the semantics of the SameValueZero comparison algorithm.</p>
     <p>Maps must be implemented using either hash tables or other mechanisms that, on average, provide access times that are sublinear on the number of elements in the collection. The data structure used in this specification is only intended to describe the required observable semantics of Maps. It is not intended to be a viable implementation model.</p>
 
     <emu-clause id="sec-map-constructor">
@@ -9,9 +9,9 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Map when called as a constructor.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Map behaviour must include a `super` call to the Map constructor to create and initialize the subclass instance with the internal state necessary to support the `Map.prototype` built-in methods.</li>
+        <li>{{= steps sec-map-iterable}}creates and initializes a new Map when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-map-iterable}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-map-iterable}}may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Map behaviour must include a `super` call to the Map constructor to create and initialize the subclass instance with the internal state necessary to support the `Map.prototype` built-in methods.</li>
       </ul>
 
       <emu-clause id="sec-map-iterable" type="built-in function">
@@ -71,7 +71,7 @@
 
       <emu-clause oldids="sec-get-map-@@species" id="sec-get-map-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`Map[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`Map[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -89,7 +89,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have a [[MapData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[MapData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-map.prototype.clear" type="built-in function">
@@ -191,7 +191,7 @@
 
       <emu-clause id="sec-get-map.prototype.size" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`Map.prototype.size` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`Map.prototype.size` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -219,7 +219,7 @@
 
     <emu-clause id="sec-properties-of-map-instances">
       <h1>Properties of Map Instances</h1>
-      <p>Map instances are ordinary objects that inherit properties from the Map prototype object. Map instances also have a [[MapData]] internal slot.</p>
+      <p>{{= steps sec-map-iterable, sec-ordinarycreatefromconstructor}}Map instances are ordinary objects that inherit properties from the Map prototype object. Map instances also have a [[MapData]] internal slot.</p>
     </emu-clause>
 
     <emu-clause id="sec-map-iterator-objects">
@@ -243,7 +243,7 @@
         <h1>The %MapIteratorPrototype% Object</h1>
         <p>{{fact}}</p>
         <ul>
-          <li>has properties that are inherited by all Map Iterator objects.</li>
+          <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-createmapiterator}}has properties that are inherited by all Map Iterator objects.</li>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
           <li>has the following properties:</li>

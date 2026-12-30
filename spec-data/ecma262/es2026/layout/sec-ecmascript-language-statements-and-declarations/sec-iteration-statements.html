@@ -444,10 +444,10 @@
           <h1>The %ForInIteratorPrototype% Object</h1>
           <p>{{fact}}</p>
           <ul>
-            <li>has properties that are inherited by all For-In Iterator objects.</li>
+            <li>{{= data; steps sec-createforiniterator}}has properties that are inherited by all For-In Iterator objects.</li>
             <li>{{fact}}</li>
             <li>{{fact}}</li>
-            <li>is never directly accessible to ECMAScript code.</li>
+            <li>{{= EcmaEngine.RealmTest.never_reached, EcmaEngine.UsesTest.uses_are_listed; steps sec-enumerate-object-properties, sec-createforiniterator, sec-runtime-semantics-forinofheadevaluation}}is never directly accessible to ECMAScript code.</li>
             <li>has the following properties:</li>
           </ul>
 
@@ -461,7 +461,7 @@
 
         <emu-clause id="sec-properties-of-for-in-iterator-instances">
           <h1>Properties of For-In Iterator Instances</h1>
-          <p>For-In Iterator instances are ordinary objects that inherit properties from the %ForInIteratorPrototype% intrinsic object. For-In Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-for-in-iterator-instance-slots"></emu-xref>.</p>
+          <p>{{= steps sec-createforiniterator; data table-for-in-iterator-instance-slots}}For-In Iterator instances are ordinary objects that inherit properties from the %ForInIteratorPrototype% intrinsic object. For-In Iterator instances are initially created with the internal slots listed in <emu-xref href="#table-for-in-iterator-instance-slots"></emu-xref>.</p>
           <emu-table id="table-for-in-iterator-instance-slots" caption="{{members Internal Slots of * Instances}}">
             <table>
               <thead>

@@ -23,7 +23,7 @@
       <emu-grammar type="definition">
         {{grammar keep=HexDigit}}
       </emu-grammar>
-      <p>The |SourceCharacter| immediately following a |NumericLiteral| must not be an |IdentifierStart| or |DecimalDigit|.</p>
+      <p>{{= EcmaParse.Separated, EcmaParse.Es2026.Test.number_cases}}The |SourceCharacter| immediately following a |NumericLiteral| must not be an |IdentifierStart| or |DecimalDigit|.</p>
       <emu-note>
         <p>For example: `3in` is an error and not the two input elements `3` and `in`.</p>
       </emu-note>
@@ -41,7 +41,7 @@
 
       <emu-clause id="sec-static-semantics-mv" oldids="sec-additional-syntax-numeric-literals-status-semantics">
         <h1>Static Semantics: {{rules}}</h1>
-        <p>A numeric literal stands for a value of the Number type or the BigInt type.</p>
+        <p>{{= steps sec-numericvalue}}A numeric literal stands for a value of the Number type or the BigInt type.</p>
         <ul>
           <li>
             {{value}}
@@ -206,7 +206,7 @@
       <emu-grammar type="definition">
         {{grammar}}
       </emu-grammar>
-      <p>The definition of the nonterminal |HexDigit| is given in <emu-xref href="#sec-literals-numeric-literals"></emu-xref>. |SourceCharacter| is defined in <emu-xref href="#sec-source-text"></emu-xref>.</p>
+      <p>{{= reader}}The definition of the nonterminal |HexDigit| is given in <emu-xref href="#sec-literals-numeric-literals"></emu-xref>. |SourceCharacter| is defined in <emu-xref href="#sec-source-text"></emu-xref>.</p>
       <emu-note>
         <p>&lt;LF> and &lt;CR> cannot appear in a string literal, except as part of a |LineContinuation| to produce the empty code points sequence. The proper way to include either in the String value of a string literal is to use an escape sequence such as `\\n` or `\\u000A`.</p>
       </emu-note>
@@ -505,8 +505,8 @@
       <emu-note>
         <p>A regular expression literal is an input element that is converted to a RegExp object (see <emu-xref href="#sec-regexp-regular-expression-objects"></emu-xref>) each time the literal is evaluated. Two regular expression literals in a program evaluate to regular expression objects that never compare as `===` to each other even if the two literals' contents are identical. A RegExp object may also be created at runtime by `new RegExp` or calling the RegExp constructor as a function (see <emu-xref href="#sec-regexp-constructor"></emu-xref>).</p>
       </emu-note>
-      <p>The productions below describe the syntax for a regular expression literal and are used by the input element scanner to find the end of the regular expression literal. The source text comprising the |RegularExpressionBody| and the |RegularExpressionFlags| are subsequently parsed again using the more stringent ECMAScript Regular Expression grammar (<emu-xref href="#sec-patterns"></emu-xref>).</p>
-      <p>An implementation may extend the ECMAScript Regular Expression grammar defined in <emu-xref href="#sec-patterns"></emu-xref>, but it must not extend the |RegularExpressionBody| and |RegularExpressionFlags| productions defined below or the productions used by these productions.</p>
+      <p>{{= steps sec-primary-expression-regular-expression-literals-static-semantics-early-errors, sec-isvalidregularexpressionliteral, sec-regular-expression-literals-runtime-semantics-evaluation}}The productions below describe the syntax for a regular expression literal and are used by the input element scanner to find the end of the regular expression literal. The source text comprising the |RegularExpressionBody| and the |RegularExpressionFlags| are subsequently parsed again using the more stringent ECMAScript Regular Expression grammar (<emu-xref href="#sec-patterns"></emu-xref>).</p>
+      <p>{{= EcmaParse.Es2026.edition_ok, EcmaParse.Es2026.AnnexB.edition_ok}}An implementation may extend the ECMAScript Regular Expression grammar defined in <emu-xref href="#sec-patterns"></emu-xref>, but it must not extend the |RegularExpressionBody| and |RegularExpressionFlags| productions defined below or the productions used by these productions.</p>
       <h2>Syntax</h2>
       <emu-grammar type="definition">
         {{grammar}}

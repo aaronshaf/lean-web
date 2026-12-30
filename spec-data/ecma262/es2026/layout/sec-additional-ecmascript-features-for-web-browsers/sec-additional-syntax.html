@@ -8,13 +8,13 @@
       <emu-grammar type="definition">
         {{grammar}}
       </emu-grammar>
-      <p>Similar to a |MultiLineComment| that contains a line terminator code point, a |SingleLineHTMLCloseComment| is considered to be a |LineTerminator| for purposes of parsing by the syntactic grammar.</p>
+      <p>{{= EcmaParse.hasLineTerminator, EcmaParse.Es2026.AnnexB.Test.html_like_comment_cases}}Similar to a |MultiLineComment| that contains a line terminator code point, a |SingleLineHTMLCloseComment| is considered to be a |LineTerminator| for purposes of parsing by the syntactic grammar.</p>
     </emu-annex>
 
     <emu-annex id="sec-regular-expressions-patterns">
       <h1>Regular Expressions Patterns</h1>
       <p>{{fact}}</p>
-      <p>This alternative pattern grammar and semantics only changes the syntax and semantics of BMP patterns. The following grammar extensions include productions parameterized with the [UnicodeMode] parameter. However, none of these extensions change the syntax of Unicode patterns recognized when parsing with the [UnicodeMode] parameter present on the goal symbol.</p>
+      <p>{{= EcmaParse.Es2026.AnnexB.PatternTest.pattern_mode_cases}}This alternative pattern grammar and semantics only changes the syntax and semantics of BMP patterns. The following grammar extensions include productions parameterized with the [UnicodeMode] parameter. However, none of these extensions change the syntax of Unicode patterns recognized when parsing with the [UnicodeMode] parameter present on the goal symbol.</p>
       <h2>Syntax</h2>
       <emu-grammar type="definition">
         {{grammar}}
@@ -32,7 +32,7 @@
             {{error}}
           </li>
         </ul>
-        <p>Additionally, the rules for the following productions are modified with the addition of the <ins>highlighted</ins> text:</p>
+        <p>{{= head}}Additionally, the rules for the following productions are modified with the addition of the <ins>highlighted</ins> text:</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <ul>
           <li>
@@ -90,7 +90,7 @@
 
       <emu-annex id="sec-compilesubpattern-annexb" oldids="sec-regular-expression-patterns-semantics">
         <h1>Runtime Semantics: {{rules}}</h1>
-        <p>The semantics of CompileSubpattern is extended as follows:</p>
+        <p>{{= head}}The semantics of CompileSubpattern is extended as follows:</p>
 
         <p>{{fact}}</p>
         <p>{{fact}}</p>
@@ -119,7 +119,7 @@
         <h1>Runtime Semantics: {{rules}}</h1>
         <p>The semantics of <emu-xref href="#sec-compiletocharset"></emu-xref> is extended as follows:</p>
 
-        <p>The following two rules replace the corresponding rules of CompileToCharSet.</p>
+        <p>{{= head}}The following two rules replace the corresponding rules of CompileToCharSet.</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           {{steps}}
@@ -129,7 +129,7 @@
           {{steps}}
         </emu-alg>
 
-        <p>In addition, the following rules are added to CompileToCharSet.</p>
+        <p>{{= head}}In addition, the following rules are added to CompileToCharSet.</p>
         <emu-grammar>{{rule}}</emu-grammar>
         <emu-alg>
           {{steps}}
@@ -156,7 +156,7 @@
       <emu-annex id="sec-parsepattern-annexb">
         <h1>Static Semantics: {{header}}</h1>
         <p>The semantics of <emu-xref href="#sec-parsepattern"></emu-xref> is extended as follows:</p>
-        <p>The abstract operation ParsePattern takes arguments _patternText_ (a sequence of Unicode code points), _u_ (a Boolean), and _v_ (a Boolean). It performs the following steps when called:</p>
+        <p>{{= head}}The abstract operation ParsePattern takes arguments _patternText_ (a sequence of Unicode code points), _u_ (a Boolean), and _v_ (a Boolean). It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>

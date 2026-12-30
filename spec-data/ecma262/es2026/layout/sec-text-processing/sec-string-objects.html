@@ -7,9 +7,9 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new String object when called as a constructor.</li>
-        <li>performs a type conversion when called as a function rather than as a constructor.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified String behaviour must include a `super` call to the String constructor to create and initialize the subclass instance with a [[StringData]] internal slot.</li>
+        <li>{{= steps sec-string-constructor-string-value}}creates and initializes a new String object when called as a constructor.</li>
+        <li>{{= steps sec-string-constructor-string-value}}performs a type conversion when called as a function rather than as a constructor.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-string-constructor-string-value}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified String behaviour must include a `super` call to the String constructor to create and initialize the subclass instance with a [[StringData]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-string-constructor-string-value" type="built-in function">
@@ -31,7 +31,7 @@
 
       <emu-clause id="sec-string.fromcharcode" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function may be called with any number of arguments which form the rest parameter _codeUnits_.</p>
+        <p>{{= steps}}This function may be called with any number of arguments which form the rest parameter _codeUnits_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -41,7 +41,7 @@
 
       <emu-clause id="sec-string.fromcodepoint" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function may be called with any number of arguments which form the rest parameter _codePoints_.</p>
+        <p>{{= steps}}This function may be called with any number of arguments which form the rest parameter _codePoints_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -57,7 +57,7 @@
 
       <emu-clause id="sec-string.raw" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function may be called with a variable number of arguments. The first argument is _template_ and the remainder of the arguments form the List _substitutions_.</p>
+        <p>{{= steps}}This function may be called with a variable number of arguments. The first argument is _template_ and the remainder of the arguments form the List _substitutions_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -78,7 +78,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
       </ul>
-      <p>Unless explicitly stated otherwise, the methods of the String prototype object defined below are not generic and the *this* value passed to them must be either a String value or an object that has a [[StringData]] internal slot that has been initialized to a String value.</p>
+      <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic}}Unless explicitly stated otherwise, the methods of the String prototype object defined below are not generic and the *this* value passed to them must be either a String value or an object that has a [[StringData]] internal slot that has been initialized to a String value.</p>
 
       <emu-clause id="sec-string.prototype.at" type="built-in function">
         <h1>{{header}}</h1>
@@ -222,13 +222,13 @@
 
       <emu-clause id="sec-string.prototype.localecompare" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
-        <p>This method returns a Number other than *NaN* representing the result of an implementation-defined locale-sensitive String comparison of the *this* value (converted to a String _S_) with _that_ (converted to a String _thatValue_). The result is intended to correspond with a sort order of String values according to conventions of the host environment's current locale, and will be negative when _S_ is ordered before _thatValue_, positive when _S_ is ordered after _thatValue_, and zero in all other cases (representing no relative ordering between _S_ and _thatValue_).</p>
-        <p>Before performing the comparisons, this method performs the following steps to prepare the Strings:</p>
+        <p>{{= steps; text ecma402#sup-String.prototype.localeCompare; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; choice}}This method returns a Number other than *NaN* representing the result of an implementation-defined locale-sensitive String comparison of the *this* value (converted to a String _S_) with _that_ (converted to a String _thatValue_). The result is intended to correspond with a sort order of String values according to conventions of the host environment's current locale, and will be negative when _S_ is ordered before _thatValue_, positive when _S_ is ordered after _thatValue_, and zero in all other cases (representing no relative ordering between _S_ and _thatValue_).</p>
+        <p>{{= head}}Before performing the comparisons, this method performs the following steps to prepare the Strings:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
-        <p>The meaning of the optional second and third parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not assign any other interpretation to those parameter positions.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-String.prototype.localeCompare}}The meaning of the optional second and third parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not assign any other interpretation to those parameter positions.</p>
         <p>{{fact}}</p>
         <emu-note>
           <p>This method itself is not directly suitable as an argument to `Array.prototype.sort` because the latter requires a function of two arguments.</p>
@@ -277,7 +277,7 @@
 
       <emu-clause id="sec-string.prototype.matchall" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method performs a regular expression match of the String representing the *this* value against _regexp_ and returns an iterator that yields match results. Each match result is an Array containing the matched portion of the String as the first element, followed by the portions matched by any capturing groups. If the regular expression never matches, the returned iterator does not yield any match results.</p>
+        <p>{{= steps sec-string.prototype.matchall, sec-regexp-prototype-%symbol.matchall%, sec-%regexpstringiteratorprototype%.next}}This method performs a regular expression match of the String representing the *this* value against _regexp_ and returns an iterator that yields match results. Each match result is an Array containing the matched portion of the String as the first element, followed by the portions matched by any capturing groups. If the regular expression never matches, the returned iterator does not yield any match results.</p>
         <p>It performs the following steps when called:</p>
 
         <emu-alg>
@@ -412,7 +412,7 @@
 
       <emu-clause id="sec-string.prototype.slice" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting this object to a String, starting from index _start_ and running to, but not including, index _end_ (or through the end of the String if _end_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_sourceLength_ + _start_</emu-eqn> where _sourceLength_ is the length of the String. If _end_ is negative, it is treated as <emu-eqn>_sourceLength_ + _end_</emu-eqn> where _sourceLength_ is the length of the String. The result is a String value, not a String object.</p>
+        <p>{{= steps}}This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting this object to a String, starting from index _start_ and running to, but not including, index _end_ (or through the end of the String if _end_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_sourceLength_ + _start_</emu-eqn> where _sourceLength_ is the length of the String. If _end_ is negative, it is treated as <emu-eqn>_sourceLength_ + _end_</emu-eqn> where _sourceLength_ is the length of the String. The result is a String value, not a String object.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -424,7 +424,7 @@
 
       <emu-clause id="sec-string.prototype.split" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns an Array into which substrings of the result of converting this object to a String have been stored. The substrings are determined by searching from left to right for occurrences of _separator_; these occurrences are not part of any String in the returned array, but serve to divide up the String value. The value of _separator_ may be a String of any length or it may be an object, such as a RegExp, that has a %Symbol.split% method.</p>
+        <p>{{= steps}}This method returns an Array into which substrings of the result of converting this object to a String have been stored. The substrings are determined by searching from left to right for occurrences of _separator_; these occurrences are not part of any String in the returned array, but serve to divide up the String value. The value of _separator_ may be a String of any length or it may be an object, such as a RegExp, that has a %Symbol.split% method.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -458,9 +458,9 @@
 
       <emu-clause id="sec-string.prototype.substring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting this object to a String, starting from index _start_ and running to, but not including, index _end_ of the String (or through the end of the String if _end_ is *undefined*). The result is a String value, not a String object.</p>
-        <p>If either argument is *NaN* or negative, it is replaced with zero; if either argument is strictly greater than the length of the String, it is replaced with the length of the String.</p>
-        <p>If _start_ is strictly greater than _end_, they are swapped.</p>
+        <p>{{= steps}}This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting this object to a String, starting from index _start_ and running to, but not including, index _end_ of the String (or through the end of the String if _end_ is *undefined*). The result is a String value, not a String object.</p>
+        <p>{{= steps}}If either argument is *NaN* or negative, it is replaced with zero; if either argument is strictly greater than the length of the String, it is replaced with the length of the String.</p>
+        <p>{{= steps}}If _start_ is strictly greater than _end_, they are swapped.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -472,10 +472,10 @@
 
       <emu-clause id="sec-string.prototype.tolocalelowercase" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-string.prototype.tolocalelowercase; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>This method interprets a String value as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</p>
         <p>{{prose}}</p>
-        <p>The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-string.prototype.tolocalelowercase}}The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be a String object. Therefore, it can be transferred to other kinds of objects for use as a method.</p>
         </emu-note>
@@ -483,10 +483,10 @@
 
       <emu-clause id="sec-string.prototype.tolocaleuppercase" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-string.prototype.tolocaleuppercase; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>This method interprets a String value as a sequence of UTF-16 encoded code points, as described in <emu-xref href="#sec-ecmascript-language-types-string-type"></emu-xref>.</p>
         <p>{{prose}}</p>
-        <p>The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-string.prototype.tolocaleuppercase}}The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
         <emu-note>
           <p>This method is intentionally generic; it does not require that its *this* value be a String object. Therefore, it can be transferred to other kinds of objects for use as a method.</p>
         </emu-note>
@@ -530,7 +530,7 @@
 
       <emu-clause id="sec-string.prototype.towellformed" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a String representation of this object with all leading surrogates and trailing surrogates that are not part of a surrogate pair replaced with U+FFFD (REPLACEMENT CHARACTER).</p>
+        <p>{{= steps}}This method returns a String representation of this object with all leading surrogates and trailing surrogates that are not part of a surrogate pair replaced with U+FFFD (REPLACEMENT CHARACTER).</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -608,7 +608,7 @@
 
       <emu-clause id="sec-string.prototype-%symbol.iterator%" oldids="sec-string.prototype-@@iterator,sec-createstringiterator,sec-properties-of-string-iterator-instances,table-46,table-internal-slots-of-string-iterator-instances" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns an iterator object that iterates over the code points of a String value, returning each code point as a String value.</p>
+        <p>{{= steps}}This method returns an iterator object that iterates over the code points of a String value, returning each code point as a String value.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -619,13 +619,13 @@
 
     <emu-clause id="sec-properties-of-string-instances">
       <h1>Properties of String Instances</h1>
-      <p>String instances are String exotic objects and have the internal methods specified for such objects. String instances inherit properties from the String prototype object. String instances also have a [[StringData]] internal slot. The [[StringData]] internal slot is the String value represented by this String object.</p>
-      <p>String instances have a *"length"* property, and a set of enumerable properties with integer-indexed names.</p>
+      <p>{{= steps sec-string-constructor-string-value, sec-stringcreate}}String instances are String exotic objects and have the internal methods specified for such objects. String instances inherit properties from the String prototype object. String instances also have a [[StringData]] internal slot. The [[StringData]] internal slot is the String value represented by this String object.</p>
+      <p>{{= steps sec-stringcreate, sec-stringgetownproperty, sec-string-exotic-objects-ownpropertykeys}}String instances have a *"length"* property, and a set of enumerable properties with integer-indexed names.</p>
 
       <emu-clause id="sec-properties-of-string-instances-length">
         <h1>length</h1>
-        <p>The number of elements in the String value represented by this String object.</p>
-        <p>Once a String object is initialized, this property is unchanging. It has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
+        <p>{{= steps sec-stringcreate}}The number of elements in the String value represented by this String object.</p>
+        <p>{{= steps sec-stringcreate, sec-validateandapplypropertydescriptor}}Once a String object is initialized, this property is unchanging. It has the attributes { [[Writable]]: *false*, [[Enumerable]]: *false*, [[Configurable]]: *false* }.</p>
       </emu-clause>
     </emu-clause>
 
@@ -637,7 +637,7 @@
         <h1>The %StringIteratorPrototype% Object</h1>
         <p>{{fact}}</p>
         <ul>
-          <li>has properties that are inherited by all String Iterator objects.</li>
+          <li>{{= EcmaEngine.RealmTest.iterator_prototypes; steps sec-string.prototype-%symbol.iterator%}}has properties that are inherited by all String Iterator objects.</li>
           <li>{{fact}}</li>
           <li>{{fact}}</li>
           <li>has the following properties:</li>

@@ -1,14 +1,14 @@
   <emu-clause id="sec-reflect-object">
     <h1>The Reflect Object</h1>
-    <p>The Reflect object:</p>
+    <p>{{= head}}The Reflect object:</p>
     <ul>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
-      <li>is not a function object.</li>
-      <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
-      <li>does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}is not a function object.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
     </ul>
 
     <emu-clause id="sec-reflect.apply" type="built-in function">

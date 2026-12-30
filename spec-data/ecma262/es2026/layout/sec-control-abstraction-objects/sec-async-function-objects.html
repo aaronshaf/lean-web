@@ -1,6 +1,6 @@
   <emu-clause id="sec-async-function-objects">
     <h1>AsyncFunction Objects</h1>
-    <p>AsyncFunctions are functions that are usually created by evaluating |AsyncFunctionDeclaration|s, |AsyncFunctionExpression|s, |AsyncMethod|s, and |AsyncArrowFunction|s. They may also be created by calling the %AsyncFunction% intrinsic.</p>
+    <p>{{= steps sec-runtime-semantics-instantiateasyncfunctionobject, sec-runtime-semantics-instantiateasyncfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-instantiateasyncarrowfunctionexpression, sec-async-function-constructor-arguments, sec-createdynamicfunction}}AsyncFunctions are functions that are usually created by evaluating |AsyncFunctionDeclaration|s, |AsyncFunctionExpression|s, |AsyncMethod|s, and |AsyncArrowFunction|s. They may also be created by calling the %AsyncFunction% intrinsic.</p>
 
     <emu-clause id="sec-async-function-constructor">
       <h1>The AsyncFunction Constructor</h1>
@@ -8,14 +8,14 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>is a subclass of `Function`.</li>
-        <li>creates and initializes a new AsyncFunction when called as a function rather than as a constructor. Thus the function call `AsyncFunction(…)` is equivalent to the object creation expression `new AsyncFunction(…)` with the same arguments.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AsyncFunction behaviour must include a `super` call to the AsyncFunction constructor to create and initialize a subclass instance with the internal slots necessary for built-in async function behaviour. All ECMAScript syntactic forms for defining async function objects create direct instances of AsyncFunction. There is no syntactic means to create instances of AsyncFunction subclasses.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}is a subclass of `Function`.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-async-function-constructor-arguments, sec-createdynamicfunction}}creates and initializes a new AsyncFunction when called as a function rather than as a constructor. Thus the function call `AsyncFunction(…)` is equivalent to the object creation expression `new AsyncFunction(…)` with the same arguments.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-async-function-constructor-arguments, sec-createdynamicfunction}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified AsyncFunction behaviour must include a `super` call to the AsyncFunction constructor to create and initialize a subclass instance with the internal slots necessary for built-in async function behaviour. All ECMAScript syntactic forms for defining async function objects create direct instances of AsyncFunction. There is no syntactic means to create instances of AsyncFunction subclasses.</li>
       </ul>
 
       <emu-clause id="sec-async-function-constructor-arguments" type="built-in function">
         <h1>{{header}}</h1>
-        <p>The last argument (if any) specifies the body (executable code) of an async function. Any preceding arguments specify formal parameters.</p>
+        <p>{{= steps sec-async-function-constructor-arguments, sec-createdynamicfunction}}The last argument (if any) specifies the body (executable code) of an async function. Any preceding arguments specify formal parameters.</p>
         <p>This function performs the following steps when called:</p>
 
         <emu-alg>
@@ -31,7 +31,7 @@
 
       <p>{{fact}}</p>
       <ul>
-        <li>is a standard built-in function object that inherits from the Function constructor.</li>
+        <li>{{= EcmaEngine.RealmTest.subclasses, EcmaEngine.RealmTest.objects_are_their_entries}}is a standard built-in function object that inherits from the Function constructor.</li>
         <li>{{fact}}</li>
         <li oldids="sec-async-function-constructor-length">{{fact}}</li>
         <li>{{fact}}</li>
@@ -52,7 +52,7 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>.</li>
+        <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a function object and does not have an [[ECMAScriptCode]] internal slot or any other of the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>.</li>
         <li>{{fact}}</li>
       </ul>
 
@@ -76,17 +76,17 @@
     <emu-clause id="sec-async-function-instances">
       <h1>AsyncFunction Instances</h1>
 
-      <p>Every AsyncFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*. AsyncFunction instances are not constructors and do not have a [[Construct]] internal method. AsyncFunction instances do not have a prototype property as they are not constructable.</p>
-      <p>Each AsyncFunction instance has the following own properties:</p>
+      <p>{{= steps sec-ordinaryfunctioncreate, sec-runtime-semantics-instantiateasyncfunctionobject, sec-runtime-semantics-instantiateasyncfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-instantiateasyncarrowfunctionexpression, sec-createdynamicfunction; data table-internal-slots-of-ecmascript-function-objects}}Every AsyncFunction instance is an ECMAScript function object and has the internal slots listed in <emu-xref href="#table-internal-slots-of-ecmascript-function-objects"></emu-xref>. The value of the [[IsClassConstructor]] internal slot for all such instances is *false*. AsyncFunction instances are not constructors and do not have a [[Construct]] internal method. AsyncFunction instances do not have a prototype property as they are not constructable.</p>
+      <p>{{= head}}Each AsyncFunction instance has the following own properties:</p>
 
       <emu-clause id="sec-async-function-instances-length">
         <h1>length</h1>
-        <p>The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to AsyncFunction instances.</p>
+        <p>{{= steps sec-setfunctionlength, sec-ordinaryfunctioncreate}}The specification for the *"length"* property of Function instances given in <emu-xref href="#sec-function-instances-length"></emu-xref> also applies to AsyncFunction instances.</p>
       </emu-clause>
 
       <emu-clause id="sec-async-function-instances-name">
         <h1>name</h1>
-        <p>The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to AsyncFunction instances.</p>
+        <p>{{= steps sec-setfunctionname, sec-runtime-semantics-instantiateasyncfunctionobject, sec-runtime-semantics-instantiateasyncfunctionexpression, sec-runtime-semantics-methoddefinitionevaluation, sec-runtime-semantics-instantiateasyncarrowfunctionexpression, sec-createdynamicfunction}}The specification for the *"name"* property of Function instances given in <emu-xref href="#sec-function-instances-name"></emu-xref> also applies to AsyncFunction instances.</p>
       </emu-clause>
     </emu-clause>
 

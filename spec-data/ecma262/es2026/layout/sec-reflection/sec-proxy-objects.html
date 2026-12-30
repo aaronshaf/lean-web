@@ -7,8 +7,8 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Proxy object when called as a constructor.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= steps sec-proxy-target-handler, sec-proxycreate}}creates and initializes a new Proxy object when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-proxy-target-handler, sec-proxycreate}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
       </ul>
 
       <emu-clause id="sec-proxy-target-handler" type="built-in function">
@@ -25,13 +25,13 @@
       <p>{{fact}}</p>
       <ul>
         <li>{{fact}}</li>
-        <li>does not have a *"prototype"* property because Proxy objects do not have a [[Prototype]] internal slot that requires initialization.</li>
+        <li>{{= EcmaEngine.RealmTest.prototype_properties, EcmaEngine.RealmTest.objects_are_their_entries; steps sec-proxycreate}}does not have a *"prototype"* property because Proxy objects do not have a [[Prototype]] internal slot that requires initialization.</li>
         <li>has the following properties:</li>
       </ul>
 
       <emu-clause id="sec-proxy.revocable" oldids="sec-proxy-revocation-functions" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function creates a revocable Proxy object.</p>
+        <p>{{= steps}}This function creates a revocable Proxy object.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}

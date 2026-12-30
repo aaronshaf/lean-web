@@ -1,23 +1,23 @@
   <emu-clause id="sec-ecmascript-specification-types">
     <h1>ECMAScript Specification Types</h1>
-    <p>A specification type corresponds to meta-values that are used within algorithms to describe the semantics of ECMAScript language constructs and ECMAScript language types. The specification types include Reference Record, List, Completion Record, Property Descriptor, Environment Record, Abstract Closure, and Data Block. Specification type values are specification artefacts that do not necessarily correspond to any specific entity within an ECMAScript implementation. Specification type values may be used to describe intermediate results of ECMAScript expression evaluation but such values cannot be stored as properties of objects or values of ECMAScript language variables.</p>
+    <p>{{= Ecma.Terms.languageValue, Ecma.Notation.Ty, Ecma.Property}}A specification type corresponds to meta-values that are used within algorithms to describe the semantics of ECMAScript language constructs and ECMAScript language types. The specification types include Reference Record, List, Completion Record, Property Descriptor, Environment Record, Abstract Closure, and Data Block. Specification type values are specification artefacts that do not necessarily correspond to any specific entity within an ECMAScript implementation. Specification type values may be used to describe intermediate results of ECMAScript expression evaluation but such values cannot be stored as properties of objects or values of ECMAScript language variables.</p>
 
     <emu-clause id="sec-enum-specification-type">
       <h1>The Enum Specification Type</h1>
-      <p><dfn variants="enum,enums">Enums</dfn> are values which are internal to the specification and not directly observable from ECMAScript code. Enums are denoted in upper kebab case using a ~sans-serif~ typeface. For instance, a Completion Record's [[Type]] field takes on values like ~normal~, ~return~, or ~throw~. Enums have no characteristics other than their name. The name of an enum serves no purpose other than to distinguish it from other enums, and implies nothing about its usage or meaning in context.</p>
+      <p>{{= Ecma.Notation.Lit.enum, Ecma.Terms.withoutIdentity, Ecma.Terms.languageValue}}<dfn variants="enum,enums">Enums</dfn> are values which are internal to the specification and not directly observable from ECMAScript code. Enums are denoted in upper kebab case using a ~sans-serif~ typeface. For instance, a Completion Record's [[Type]] field takes on values like ~normal~, ~return~, or ~throw~. Enums have no characteristics other than their name. The name of an enum serves no purpose other than to distinguish it from other enums, and implies nothing about its usage or meaning in context.</p>
     </emu-clause>
 
     <emu-clause id="sec-list-and-record-specification-type">
       <h1>The List and Record Specification Types</h1>
       <p>{{= Ecma.Terms.elementOfAList, Ecma.Laws.length_eq, Ecma.Laws.elem_eq}}The <dfn variants="Lists">List</dfn> type is used to explain the evaluation of argument lists (see <emu-xref href="#sec-argument-lists"></emu-xref>) in `new` expressions, in function calls, and in other algorithms where a simple ordered list of values is needed. Values of the List type are simply ordered sequences of list elements containing the individual values. These sequences may be of any length. The elements of a list may be randomly accessed using 0-origin indices. For notational convenience an array-like syntax can be used to access List elements. For example, _arguments_[2] is shorthand for saying the 3<sup>rd</sup> element of the List _arguments_.</p>
-      <p>When an algorithm iterates over the elements of a List without specifying an order, the order used is the order of the elements in the List.</p>
-      <p>For notational convenience within this specification, a literal syntax can be used to express a new List value. For example, « 1, 2 » defines a List value that has two elements each of which is initialized to a specific value. A new empty List can be expressed as « ».</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.list_literals}}When an algorithm iterates over the elements of a List without specifying an order, the order used is the order of the elements in the List.</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.list_literals}}For notational convenience within this specification, a literal syntax can be used to express a new List value. For example, « 1, 2 » defines a List value that has two elements each of which is initialized to a specific value. A new empty List can be expressed as « ».</p>
       <p>{{= EcmaEngine.ListCorrect.concatenates}}In this specification, the phrase "the <dfn id="list-concatenation">list-concatenation</dfn> of _A_, _B_, ..." (where each argument is a possibly empty List) denotes a new List value whose elements are the concatenation of the elements (in order) of each of the arguments (in order).</p>
       <p>{{= Ecma.Terms.lexicographicCodeUnitOrder; steps sec-islessthan}}As applied to a List of Strings, the phrase "sorted according to <dfn id="lexicographic-code-unit-order">lexicographic code unit order</dfn>" means sorting by the numeric value of each code unit up to the length of the shorter string, and sorting the shorter string before the longer string if all are equal, as described in the abstract operation IsLessThan.</p>
       <p>{{= Ecma.Terms.fieldsOfARecord, Ecma.Laws.field_setField}}The <dfn variants="Records">Record</dfn> type is used to describe data aggregations within the algorithms of this specification. A Record type value consists of one or more named fields. The value of each field is an ECMAScript language value or specification value. Field names are always enclosed in double brackets, for example [[Value]].</p>
-      <p>For notational convenience within this specification, an object literal-like syntax can be used to express a Record value. For example, { [[Field1]]: 42, [[Field2]]: *false*, [[Field3]]: ~empty~ } defines a Record value that has three fields, each of which is initialized to a specific value. Field name order is not significant. Any fields that are not explicitly listed are considered to be absent.</p>
-      <p>In specification text and algorithms, dot notation may be used to refer to a specific field of a Record value. For example, if R is the record shown in the previous paragraph then R.[[Field2]] is shorthand for “the field of R named [[Field2]]”.</p>
-      <p>Schema for commonly used Record field combinations may be named, and that name may be used as a prefix to a literal Record value to identify the specific kind of aggregations that is being described. For example: PropertyDescriptor { [[Value]]: 42, [[Writable]]: *false*, [[Configurable]]: *true* }.</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.record_literals, Ecma.Terms.fieldsOfARecord}}For notational convenience within this specification, an object literal-like syntax can be used to express a Record value. For example, { [[Field1]]: 42, [[Field2]]: *false*, [[Field3]]: ~empty~ } defines a Record value that has three fields, each of which is initialized to a specific value. Field name order is not significant. Any fields that are not explicitly listed are considered to be absent.</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.record_literals, Ecma.Terms.fieldsOfARecord}}In specification text and algorithms, dot notation may be used to refer to a specific field of a Record value. For example, if R is the record shown in the previous paragraph then R.[[Field2]] is shorthand for “the field of R named [[Field2]]”.</p>
+      <p>{{= Ecma.Notation.Expr.record, EcmaEngine.SchemaTest.records_have_their_fields}}Schema for commonly used Record field combinations may be named, and that name may be used as a prefix to a literal Record value to identify the specific kind of aggregations that is being described. For example: PropertyDescriptor { [[Value]]: 42, [[Writable]]: *false*, [[Configurable]]: *true* }.</p>
     </emu-clause>
 
     <emu-clause id="sec-set-and-relation-specification-type">
@@ -56,7 +56,7 @@
     <emu-clause id="sec-completion-record-specification-type">
       <h1>The Completion Record Specification Type</h1>
       <p>{{= Ecma.Terms.completion; data table-completion-record-fields}}The <dfn variants="Completion Records">Completion Record</dfn> specification type is used to explain the runtime propagation of values and control flow such as the behaviour of statements (`break`, `continue`, `return` and `throw`) that perform nonlocal transfers of control.</p>
-      <p>Completion Records have the fields defined in <emu-xref href="#table-completion-record-fields"></emu-xref>.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-completion-record-fields}}Completion Records have the fields defined in <emu-xref href="#table-completion-record-fields"></emu-xref>.</p>
       <emu-table id="table-completion-record-fields" caption="{{members * Fields}}" oldids="table-8">
         <table>
           <thead>
@@ -107,7 +107,7 @@
           </tr>
         </table>
       </emu-table>
-      <p>The following shorthand terms are sometimes used to refer to Completion Records.</p>
+      <p>{{= head}}The following shorthand terms are sometimes used to refer to Completion Records.</p>
       <ul>
         <li>{{= Ecma.Terms.completion}}<dfn variants="normal completions">normal completion</dfn> refers to any Completion Record with a [[Type]] value of ~normal~.</li>
         <li>{{= Ecma.Terms.completion}}<dfn variants="break completions">break completion</dfn> refers to any Completion Record with a [[Type]] value of ~break~.</li>
@@ -117,7 +117,7 @@
         <li>{{= Ecma.Terms.completion}}<dfn variants="abrupt completions">abrupt completion</dfn> refers to any Completion Record with a [[Type]] value other than ~normal~.</li>
         <li>{{= Ecma.Terms.completion}}a <dfn variants="normal completions containing">normal completion containing</dfn> some type of value refers to a normal completion that has a value of that type in its [[Value]] field.</li>
       </ul>
-      <p>Callable objects that are defined in this specification only return a normal completion or a throw completion. Returning any other kind of Completion Record is considered an editorial error.</p>
+      <p>{{= EcmaEngine.HeaderTest.completions_of_functions}}Callable objects that are defined in this specification only return a normal completion or a throw completion. Returning any other kind of Completion Record is considered an editorial error.</p>
       <p>Implementation-defined callable objects must return either a normal completion or a throw completion.</p>
 
       <emu-clause id="sec-normalcompletion" type="abstract operation">
@@ -170,7 +170,7 @@
     <emu-clause id="sec-reference-record-specification-type" oldids="sec-reference-specification-type">
       <h1>The Reference Record Specification Type</h1>
       <p>{{= Ecma.Machine.isRecordOf; data table-reference-record-fields}}The <dfn variants="Reference Records">Reference Record</dfn> type is used to explain the behaviour of such operators as `delete`, `typeof`, the assignment operators, the `super` keyword and other language features. For example, the left-hand operand of an assignment is expected to produce a Reference Record.</p>
-      <p>A Reference Record is a resolved name or (possibly not-yet-resolved) property binding; its fields are defined by <emu-xref href="#table-reference-record-fields"></emu-xref>.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-reference-record-fields}}A Reference Record is a resolved name or (possibly not-yet-resolved) property binding; its fields are defined by <emu-xref href="#table-reference-record-fields"></emu-xref>.</p>
 
       <emu-table id="table-reference-record-fields" caption="{{members * Fields}}">
         <table>
@@ -204,7 +204,7 @@
         </table>
       </emu-table>
 
-      <p>The following abstract operations are used in this specification to operate upon Reference Records:</p>
+      <p>{{= head}}The following abstract operations are used in this specification to operate upon Reference Records:</p>
 
       <emu-clause id="sec-ispropertyreference" type="abstract operation" oldids="ao-ispropertyreference">
         <h1>
@@ -316,7 +316,7 @@
       <h1>The Property Descriptor Specification Type</h1>
       <p>{{= Ecma.Machine.isRecordOf; data table-object-property-attributes}}The <dfn variants="Property Descriptors">Property Descriptor</dfn> type is used to explain the manipulation and reification of Object property attributes. A Property Descriptor is a Record with zero or more fields, where each field's name is an attribute name and its value is a corresponding attribute value as specified in <emu-xref href="#sec-property-attributes"></emu-xref>. The schema name used within this specification to tag literal descriptions of Property Descriptor records is “PropertyDescriptor”.</p>
       <p>{{= Ecma.Terms.fullyPopulated; steps sec-isaccessordescriptor, sec-isdatadescriptor, sec-isgenericdescriptor, sec-topropertydescriptor}}Property Descriptor values may be further classified as data Property Descriptors and accessor Property Descriptors based upon the existence or use of certain fields. A data Property Descriptor is one that includes any fields named either [[Value]] or [[Writable]]. An accessor Property Descriptor is one that includes any fields named either [[Get]] or [[Set]]. Any Property Descriptor may have fields named [[Enumerable]] and [[Configurable]]. A Property Descriptor value may not be both a data Property Descriptor and an accessor Property Descriptor; however, it may be neither (in which case it is a generic Property Descriptor). A <dfn>fully populated Property Descriptor</dfn> is one that is either an accessor Property Descriptor or a data Property Descriptor and that has all of the corresponding fields defined in <emu-xref href="#table-object-property-attributes"></emu-xref>.</p>
-      <p>The following abstract operations are used in this specification to operate upon Property Descriptor values:</p>
+      <p>{{= head}}The following abstract operations are used in this specification to operate upon Property Descriptor values:</p>
 
       <emu-clause id="sec-isaccessordescriptor" type="abstract operation">
         <h1>
@@ -387,15 +387,15 @@
 
     <emu-clause id="sec-lexical-environment-and-environment-record-specification-types">
       <h1>The Environment Record Specification Type</h1>
-      <p>The Environment Record type is used to explain the behaviour of name resolution in nested functions and blocks. This type and the operations upon it are defined in <emu-xref href="#sec-environment-records"></emu-xref>.</p>
+      <p>{{= data sec-the-environment-record-type-hierarchy, table-abstract-methods-of-environment-records}}The Environment Record type is used to explain the behaviour of name resolution in nested functions and blocks. This type and the operations upon it are defined in <emu-xref href="#sec-environment-records"></emu-xref>.</p>
     </emu-clause>
 
     <emu-clause id="sec-abstract-closure">
       <h1>The Abstract Closure Specification Type</h1>
       <p>{{= Ecma.Terms.abstractClosure, Ecma.Terms.invokeClosure}}The <dfn variants="Abstract Closures">Abstract Closure</dfn> specification type is used to refer to algorithm steps together with a collection of values. Abstract Closures are meta-values and are invoked using function application style such as _closure_(_arg1_, _arg2_). Like abstract operations, invocations perform the algorithm steps described by the Abstract Closure.</p>
-      <p>In algorithm steps that create an Abstract Closure, values are captured with the verb "capture" followed by a list of aliases. When an Abstract Closure is created, it captures the value that is associated with each alias at that time. In steps that specify the algorithm to be performed when an Abstract Closure is called, each captured value is referred to by the alias that was used to capture the value.</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.closures, Ecma.Terms.abstractClosure}}In algorithm steps that create an Abstract Closure, values are captured with the verb "capture" followed by a list of aliases. When an Abstract Closure is created, it captures the value that is associated with each alias at that time. In steps that specify the algorithm to be performed when an Abstract Closure is called, each captured value is referred to by the alias that was used to capture the value.</p>
       <p>If an Abstract Closure returns a Completion Record, that Completion Record must be either a normal completion or a throw completion.</p>
-      <p>Abstract Closures are created inline as part of other algorithms, shown in the following example.</p>
+      <p>{{= EcmaEngine.AlgorithmConventionsTest.closures, Ecma.Terms.abstractClosure}}Abstract Closures are created inline as part of other algorithms, shown in the following example.</p>
       <emu-alg example>
         1. Let _addend_ be 41.
         1. Let _closure_ be a new Abstract Closure with parameters (_x_) that captures _addend_ and performs the following steps when called:
@@ -408,11 +408,11 @@
     <emu-clause id="sec-data-blocks">
       <h1>Data Blocks</h1>
       <p>{{= Ecma.Terms.byteValue, Ecma.Terms.newDataBlock, Ecma.Terms.newBlockIsDistinct, Ecma.Machine.Act.storeBytes}}The <dfn variants="Data Blocks">Data Block</dfn> specification type is used to describe a distinct and mutable sequence of byte-sized (8 bit) numeric values. A <dfn variants="byte values">byte value</dfn> is an integer in the inclusive interval from 0 to 255. A Data Block value is created with a fixed number of bytes that each have the initial value 0.</p>
-      <p>For notational convenience within this specification, an array-like syntax can be used to access the individual bytes of a Data Block value. This notation presents a Data Block value as a 0-based <emu-not-ref>integer-indexed</emu-not-ref> sequence of bytes. For example, if _db_ is a 5 byte Data Block value then _db_[2] can be used to access its 3<sup>rd</sup> byte.</p>
+      <p>{{= Ecma.Terms.elementOfAList, Ecma.Terms.newDataBlock}}For notational convenience within this specification, an array-like syntax can be used to access the individual bytes of a Data Block value. This notation presents a Data Block value as a 0-based <emu-not-ref>integer-indexed</emu-not-ref> sequence of bytes. For example, if _db_ is a 5 byte Data Block value then _db_[2] can be used to access its 3<sup>rd</sup> byte.</p>
       <p>{{= Ecma.Terms.sharedDataBlock, Ecma.Terms.withIdentity}}A data block that resides in memory that can be referenced from multiple agents concurrently is designated a <dfn variants="Shared Data Blocks">Shared Data Block</dfn>. A Shared Data Block has an identity (for the purposes of equality testing Shared Data Block values) that is <em>address-free</em>: it is tied not to the virtual addresses the block is mapped to in any process, but to the set of locations in memory that the block represents. Two data blocks are equal only if the sets of the locations they contain are equal; otherwise, they are not equal and the intersection of the sets of locations they contain is empty. Finally, Shared Data Blocks can be distinguished from Data Blocks.</p>
-      <p>The semantics of Shared Data Blocks is defined using Shared Data Block events by the memory model. Abstract operations below introduce Shared Data Block events and act as the interface between evaluation semantics and the event semantics of the memory model. The events form a candidate execution, on which the memory model acts as a filter. Please consult the memory model for full semantics.</p>
-      <p>Shared Data Block events are modelled by Records, defined in the memory model.</p>
-      <p>The following abstract operations are used in this specification to operate upon Data Block values:</p>
+      <p>{{= steps sec-createsharedbytedatablock, sec-copydatablockbytes, sec-getrawbytesfromsharedblock, sec-getvaluefrombuffer}}The semantics of Shared Data Blocks is defined using Shared Data Block events by the memory model. Abstract operations below introduce Shared Data Block events and act as the interface between evaluation semantics and the event semantics of the memory model. The events form a candidate execution, on which the memory model acts as a filter. Please consult the memory model for full semantics.</p>
+      <p>{{= data table-readsharedmemory-fields, table-writesharedmemory-fields, table-rmwsharedmemory-fields}}Shared Data Block events are modelled by Records, defined in the memory model.</p>
+      <p>{{= head}}The following abstract operations are used in this specification to operate upon Data Block values:</p>
 
       <emu-clause id="sec-createbytedatablock" type="abstract operation">
         <h1>
@@ -450,7 +450,7 @@
 
     <emu-clause id="sec-privateelement-specification-type">
       <h1>The PrivateElement Specification Type</h1>
-      <p>The PrivateElement type is a Record used in the specification of private class fields, methods, and accessors. Although Property Descriptors are not used for private elements, private fields behave similarly to non-configurable, non-enumerable, writable data properties, private methods behave similarly to non-configurable, non-enumerable, non-writable data properties, and private accessors behave similarly to non-configurable, non-enumerable accessor properties.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; steps sec-privatefieldadd, sec-privatemethodoraccessoradd, sec-privateget, sec-privateset; data table-privateelement-fields}}The PrivateElement type is a Record used in the specification of private class fields, methods, and accessors. Although Property Descriptors are not used for private elements, private fields behave similarly to non-configurable, non-enumerable, writable data properties, private methods behave similarly to non-configurable, non-enumerable, non-writable data properties, and private accessors behave similarly to non-configurable, non-enumerable accessor properties.</p>
       <p>{{= Ecma.Machine.isRecordOf; data table-privateelement-fields}}Values of the PrivateElement type are Record values whose fields are defined by <emu-xref href="#table-privateelement-fields"></emu-xref>. Such values are referred to as <dfn variants="PrivateElement">PrivateElements</dfn>.</p>
       <emu-table id="table-privateelement-fields" caption="{{members * Fields}}">
         <table>
@@ -546,7 +546,7 @@
 
     <emu-clause id="sec-classfielddefinition-record-specification-type">
       <h1>The ClassFieldDefinition Record Specification Type</h1>
-      <p>The ClassFieldDefinition type is a Record used in the specification of class fields.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-classfielddefinition-fields}}The ClassFieldDefinition type is a Record used in the specification of class fields.</p>
       <p>{{= Ecma.Machine.isRecordOf; data table-classfielddefinition-fields}}Values of the ClassFieldDefinition type are Record values whose fields are defined by <emu-xref href="#table-classfielddefinition-fields"></emu-xref>. Such values are referred to as <dfn variants="ClassFieldDefinition Record">ClassFieldDefinition Records</dfn>.</p>
       <emu-table id="table-classfielddefinition-fields" caption="{{members * Fields}}">
         <table>
@@ -597,7 +597,7 @@
     <emu-clause id="sec-classstaticblockdefinition-record-specification-type">
       <h1>The ClassStaticBlockDefinition Record Specification Type</h1>
       <p>{{= Ecma.Machine.isRecordOf; data table-classstaticblockdefinition-record-fields}}A <dfn variants="ClassStaticBlockDefinition Records">ClassStaticBlockDefinition Record</dfn> is a Record value used to encapsulate the executable code for a class static initialization block.</p>
-      <p>ClassStaticBlockDefinition Records have the fields listed in <emu-xref href="#table-classstaticblockdefinition-record-fields"></emu-xref>.</p>
+      <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-classstaticblockdefinition-record-fields}}ClassStaticBlockDefinition Records have the fields listed in <emu-xref href="#table-classstaticblockdefinition-record-fields"></emu-xref>.</p>
       <emu-table id="table-classstaticblockdefinition-record-fields" caption="{{members * Fields}}">
         <table>
           <thead>

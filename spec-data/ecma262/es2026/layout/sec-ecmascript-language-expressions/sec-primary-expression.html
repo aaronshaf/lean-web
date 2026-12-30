@@ -5,7 +5,7 @@
       {{grammar}}
     </emu-grammar>
     <h2>Supplemental Syntax</h2>
-    <p>
+    <p>{{= EcmaParse.Es2026.CoverTest.every_cover_is_asked_for, EcmaParse.Parse.nodes_sound, EcmaParse.Es2026.Test.cover_grammar_cases}}
       When processing an instance of the production<br>
       <emu-grammar>PrimaryExpression[Yield, Await] : CoverParenthesizedExpressionAndArrowParameterList[?Yield, ?Await]</emu-grammar><br>
       the interpretation of |CoverParenthesizedExpressionAndArrowParameterList| is refined using the following grammar:
@@ -28,7 +28,7 @@
 
     <emu-clause id="sec-identifier-reference">
       <h1>Identifier Reference</h1>
-      <p>See <emu-xref href="#sec-identifiers"></emu-xref> for |IdentifierReference|.</p>
+      <p>{{= steps sec-identifiers-runtime-semantics-evaluation}}See <emu-xref href="#sec-identifiers"></emu-xref> for |IdentifierReference|.</p>
     </emu-clause>
 
     <emu-clause id="sec-primary-expression-literals">
@@ -64,7 +64,7 @@
       <emu-note>
         <p>An |ArrayLiteral| is an expression describing the initialization of an Array, using a list, of zero or more expressions each of which represents an array element, enclosed in square brackets. The elements need not be literals; they are evaluated each time the array initializer is evaluated.</p>
       </emu-note>
-      <p>Array elements may be elided at the beginning, middle or end of the element list. Whenever a comma in the element list is not preceded by an |AssignmentExpression| (i.e., a comma at the beginning or after another comma), the missing array element contributes to the length of the Array and increases the index of subsequent elements. Elided array elements are not defined. If an element is elided at the end of an array, that element does not contribute to the length of the Array.</p>
+      <p>{{= steps sec-runtime-semantics-arrayaccumulation, sec-array-initializer-runtime-semantics-evaluation}}Array elements may be elided at the beginning, middle or end of the element list. Whenever a comma in the element list is not preceded by an |AssignmentExpression| (i.e., a comma at the beginning or after another comma), the missing array element contributes to the length of the Array and increases the index of subsequent elements. Elided array elements are not defined. If an element is elided at the end of an array, that element does not contribute to the length of the Array.</p>
       <h2>Syntax</h2>
       <emu-grammar type="definition">
         {{grammar}}
@@ -286,17 +286,17 @@
 
     <emu-clause id="sec-function-defining-expressions">
       <h1>Function Defining Expressions</h1>
-      <p>See <emu-xref href="#sec-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : FunctionExpression</emu-grammar>.</p>
-      <p>See <emu-xref href="#sec-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : GeneratorExpression</emu-grammar>.</p>
-      <p>See <emu-xref href="#sec-class-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : ClassExpression</emu-grammar>.</p>
-      <p>See <emu-xref href="#sec-async-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncFunctionExpression</emu-grammar>.</p>
-      <p>See <emu-xref href="#sec-async-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncGeneratorExpression</emu-grammar>.</p>
+      <p>{{= steps sec-function-definitions-runtime-semantics-evaluation}}See <emu-xref href="#sec-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : FunctionExpression</emu-grammar>.</p>
+      <p>{{= steps sec-generator-function-definitions-runtime-semantics-evaluation}}See <emu-xref href="#sec-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : GeneratorExpression</emu-grammar>.</p>
+      <p>{{= steps sec-class-definitions-runtime-semantics-evaluation}}See <emu-xref href="#sec-class-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : ClassExpression</emu-grammar>.</p>
+      <p>{{= steps sec-async-function-definitions-runtime-semantics-evaluation}}See <emu-xref href="#sec-async-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncFunctionExpression</emu-grammar>.</p>
+      <p>{{= steps sec-asyncgenerator-definitions-evaluation}}See <emu-xref href="#sec-async-generator-function-definitions"></emu-xref> for <emu-grammar>PrimaryExpression : AsyncGeneratorExpression</emu-grammar>.</p>
     </emu-clause>
 
     <emu-clause id="sec-primary-expression-regular-expression-literals">
       <h1>Regular Expression Literals</h1>
       <h2>Syntax</h2>
-      <p>See <emu-xref href="#sec-literals-regular-expression-literals"></emu-xref>.</p>
+      <p>{{= steps sec-regular-expression-literals-runtime-semantics-evaluation}}See <emu-xref href="#sec-literals-regular-expression-literals"></emu-xref>.</p>
 
       <emu-clause id="sec-primary-expression-regular-expression-literals-static-semantics-early-errors">
         <h1>Static Semantics: Early Errors</h1>

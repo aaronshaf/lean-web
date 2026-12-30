@@ -1,10 +1,10 @@
   <emu-annex id="sec-additional-built-in-properties">
     <h1>Additional Built-in Properties</h1>
-    <p>When the ECMAScript host is a web browser the following additional properties of the standard built-in objects are defined.</p>
+    <p>{{= EcmaEngine.RealmTest.objects_are_their_entries}}When the ECMAScript host is a web browser the following additional properties of the standard built-in objects are defined.</p>
 
     <emu-annex id="sec-additional-properties-of-the-global-object">
       <h1>Additional Properties of the Global Object</h1>
-      <p>The entries in <emu-xref href="#table-additional-well-known-intrinsic-objects"></emu-xref> are added to <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>.</p>
+      <p>{{= data}}The entries in <emu-xref href="#table-additional-well-known-intrinsic-objects"></emu-xref> are added to <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>.</p>
       <emu-table id="{{table}}" caption="Additional Well-known Intrinsic Objects" oldids="table-60">
         <table>
           <thead>
@@ -47,8 +47,8 @@
 
       <emu-annex id="sec-escape-string" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function is a property of the global object. It computes a new version of a String value in which certain code units have been replaced by a hexadecimal escape sequence.</p>
-        <p>When replacing a code unit of numeric value less than or equal to 0x00FF, a two-digit escape sequence of the form <code>%<var>xx</var></code> is used. When replacing a code unit of numeric value strictly greater than 0x00FF, a four-digit escape sequence of the form <code>%u<var>xxxx</var></code> is used.</p>
+        <p>{{= steps}}This function is a property of the global object. It computes a new version of a String value in which certain code units have been replaced by a hexadecimal escape sequence.</p>
+        <p>{{= steps}}When replacing a code unit of numeric value less than or equal to 0x00FF, a two-digit escape sequence of the form <code>%<var>xx</var></code> is used. When replacing a code unit of numeric value strictly greater than 0x00FF, a four-digit escape sequence of the form <code>%u<var>xxxx</var></code> is used.</p>
         <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
@@ -61,7 +61,7 @@
 
       <emu-annex id="sec-unescape-string" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function is a property of the global object. It computes a new version of a String value in which each escape sequence of the sort that might be introduced by the `escape` function is replaced with the code unit that it represents.</p>
+        <p>{{= steps}}This function is a property of the global object. It computes a new version of a String value in which each escape sequence of the sort that might be introduced by the `escape` function is replaced with the code unit that it represents.</p>
         <p>{{fact}}</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
@@ -75,7 +75,7 @@
 
       <emu-annex id="sec-string.prototype.substr" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting the *this* value to a String, starting from index _start_ and running for _length_ code units (or through the end of the String if _length_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_sourceLength_ + _start_</emu-eqn> where _sourceLength_ is the length of the String. The result is a String value, not a String object.</p>
+        <p>{{= steps}}This method returns a <emu-not-ref>substring</emu-not-ref> of the result of converting the *this* value to a String, starting from index _start_ and running for _length_ code units (or through the end of the String if _length_ is *undefined*). If _start_ is negative, it is treated as <emu-eqn>_sourceLength_ + _start_</emu-eqn> where _sourceLength_ is the length of the String. The result is a String value, not a String object.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}

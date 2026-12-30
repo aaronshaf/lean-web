@@ -1,20 +1,20 @@
   <emu-clause id="sec-promise-objects">
     <h1>Promise Objects</h1>
-    <p>A Promise is an object that is used as a placeholder for the eventual results of a deferred (and possibly asynchronous) computation.</p>
-    <p>Any Promise is in one of three mutually exclusive states: <em>fulfilled</em>, <em>rejected</em>, and <em>pending</em>:</p>
+    <p>{{= steps sec-promise-executor, sec-promise.prototype.then, sec-createresolvingfunctions}}A Promise is an object that is used as a placeholder for the eventual results of a deferred (and possibly asynchronous) computation.</p>
+    <p>{{= data table-internal-slots-of-promise-instances; steps sec-fulfillpromise, sec-rejectpromise, sec-promise-executor}}Any Promise is in one of three mutually exclusive states: <em>fulfilled</em>, <em>rejected</em>, and <em>pending</em>:</p>
     <ul>
-      <li>
+      <li>{{= steps sec-performpromisethen, sec-fulfillpromise}}
         A promise `p` is fulfilled if `p.then(f, r)` will immediately enqueue a Job to call the function `f`.
       </li>
-      <li>
+      <li>{{= steps sec-performpromisethen, sec-rejectpromise}}
         A promise `p` is rejected if `p.then(f, r)` will immediately enqueue a Job to call the function `r`.
       </li>
-      <li>
+      <li>{{= steps sec-performpromisethen, sec-promise-executor}}
         A promise is pending if it is neither fulfilled nor rejected.
       </li>
     </ul>
-    <p>A promise is said to be <em>settled</em> if it is not pending, i.e. if it is either fulfilled or rejected.</p>
-    <p>A promise is <em>resolved</em> if it is settled or if it has been “locked in” to match the state of another promise. Attempting to resolve or reject a resolved promise has no effect. A promise is <em>unresolved</em> if it is not resolved. An unresolved promise is always in the pending state. A resolved promise may be pending, fulfilled or rejected.</p>
+    <p>{{= steps sec-fulfillpromise, sec-rejectpromise}}A promise is said to be <em>settled</em> if it is not pending, i.e. if it is either fulfilled or rejected.</p>
+    <p>{{= steps sec-createresolvingfunctions}}A promise is <em>resolved</em> if it is settled or if it has been “locked in” to match the state of another promise. Attempting to resolve or reject a resolved promise has no effect. A promise is <em>unresolved</em> if it is not resolved. An unresolved promise is always in the pending state. A resolved promise may be pending, fulfilled or rejected.</p>
 
     <emu-clause id="sec-promise-abstract-operations">
       <h1>Promise Abstract Operations</h1>
@@ -22,7 +22,7 @@
       <emu-clause id="sec-promisecapability-records">
         <h1>PromiseCapability Records</h1>
         <p>{{= Ecma.Machine.isRecordOf; data table-promisecapability-record-fields; steps sec-newpromisecapability}}A <dfn variants="PromiseCapability Records">PromiseCapability Record</dfn> is a Record value used to encapsulate a Promise or promise-like object along with the functions that are capable of resolving or rejecting that promise. PromiseCapability Records are produced by the NewPromiseCapability abstract operation.</p>
-        <p>PromiseCapability Records have the fields listed in <emu-xref href="#table-promisecapability-record-fields"></emu-xref>.</p>
+        <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-promisecapability-record-fields}}PromiseCapability Records have the fields listed in <emu-xref href="#table-promisecapability-record-fields"></emu-xref>.</p>
         <emu-table id="table-promisecapability-record-fields" caption="{{members * Fields}}" oldids="table-57">
           <table>
             <thead>
@@ -76,11 +76,11 @@
 
         <emu-clause id="sec-ifabruptrejectpromise" aoid="IfAbruptRejectPromise">
           <h1>{{header}}</h1>
-          <p>IfAbruptRejectPromise is a shorthand for a sequence of algorithm steps that use a PromiseCapability Record. An algorithm step of the form:</p>
+          <p>{{= head}}IfAbruptRejectPromise is a shorthand for a sequence of algorithm steps that use a PromiseCapability Record. An algorithm step of the form:</p>
           <emu-alg>
             {{use}}
           </emu-alg>
-          <p>means the same thing as:</p>
+          <p>{{= head}}means the same thing as:</p>
           <emu-alg>
             {{steps}}
           </emu-alg>
@@ -90,7 +90,7 @@
       <emu-clause id="sec-promisereaction-records">
         <h1>PromiseReaction Records</h1>
         <p>{{= Ecma.Machine.isRecordOf; data table-promisereaction-record-fields; steps sec-performpromisethen, sec-newpromisereactionjob}}A <dfn variants="PromiseReaction Records">PromiseReaction Record</dfn> is a Record value used to store information about how a promise should react when it becomes resolved or rejected with a given value. PromiseReaction Records are created by the PerformPromiseThen abstract operation, and are used by the Abstract Closure returned by NewPromiseReactionJob.</p>
-        <p>PromiseReaction Records have the fields listed in <emu-xref href="#table-promisereaction-record-fields"></emu-xref>.</p>
+        <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-promisereaction-record-fields}}PromiseReaction Records have the fields listed in <emu-xref href="#table-promisereaction-record-fields"></emu-xref>.</p>
         <emu-table id="table-promisereaction-record-fields" caption="{{members * Fields}}" oldids="table-58">
           <table>
             <thead>
@@ -226,7 +226,7 @@
           <dt>description</dt>
           <dd>{{= Host.Hooks.promiseRejectionTracker}}It allows host environments to track promise rejections.</dd>
         </dl>
-        <p>The default implementation of HostPromiseRejectionTracker is to return ~unused~.</p>
+        <p>{{= Host.Hooks.promiseRejectionTracker}}The default implementation of HostPromiseRejectionTracker is to return ~unused~.</p>
 
         <emu-note>
           <p>HostPromiseRejectionTracker is called in two scenarios:</p>
@@ -282,9 +282,9 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Promise when called as a constructor.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Promise behaviour must include a `super` call to the Promise constructor to create and initialize the subclass instance with the internal state necessary to support the `Promise` and `Promise.prototype` built-in methods.</li>
+        <li>{{= steps sec-promise-executor}}creates and initializes a new Promise when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-promise-executor}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-promise-executor}}may be used as the value in an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Promise behaviour must include a `super` call to the Promise constructor to create and initialize the subclass instance with the internal state necessary to support the `Promise` and `Promise.prototype` built-in methods.</li>
       </ul>
 
       <emu-clause id="sec-promise-executor" type="built-in function">
@@ -312,7 +312,7 @@
 
       <emu-clause id="sec-promise.all" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns a new promise which is fulfilled with an array of fulfillment values for the passed promises, or rejects with the reason of the first passed promise that rejects. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
+        <p>{{= steps sec-promise.all, sec-performpromiseall}}This function returns a new promise which is fulfilled with an array of fulfillment values for the passed promises, or rejects with the reason of the first passed promise that rejects. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -345,7 +345,7 @@
 
       <emu-clause id="sec-promise.allsettled" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns a promise that is fulfilled with an array of promise state snapshots, but only after all the original promises have settled, i.e. become either fulfilled or rejected. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
+        <p>{{= steps sec-promise.allsettled, sec-performpromiseallsettled}}This function returns a promise that is fulfilled with an array of promise state snapshots, but only after all the original promises have settled, i.e. become either fulfilled or rejected. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -367,7 +367,7 @@
 
       <emu-clause id="sec-promise.any" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns a promise that is fulfilled by the first given promise to be fulfilled, or rejected with an `AggregateError` holding the rejection reasons if all of the given promises are rejected. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
+        <p>{{= steps sec-promise.any, sec-performpromiseany}}This function returns a promise that is fulfilled by the first given promise to be fulfilled, or rejected with an `AggregateError` holding the rejection reasons if all of the given promises are rejected. It resolves all elements of the passed iterable to promises as it runs this algorithm.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -395,7 +395,7 @@
 
       <emu-clause id="sec-promise.race" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns a new promise which is settled in the same way as the first passed promise to settle. It resolves all elements of the passed _iterable_ to promises as it runs this algorithm.</p>
+        <p>{{= steps sec-promise.race, sec-performpromiserace}}This function returns a new promise which is settled in the same way as the first passed promise to settle. It resolves all elements of the passed _iterable_ to promises as it runs this algorithm.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -420,7 +420,7 @@
 
       <emu-clause id="sec-promise.reject" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns a new promise rejected with the passed argument.</p>
+        <p>{{= steps}}This function returns a new promise rejected with the passed argument.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -431,7 +431,7 @@
 
       <emu-clause id="sec-promise.resolve" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns either a new promise resolved with the passed argument, or the argument itself if the argument is a promise produced by this constructor.</p>
+        <p>{{= steps sec-promise.resolve, sec-promise-resolve}}This function returns either a new promise resolved with the passed argument, or the argument itself if the argument is a promise produced by this constructor.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -466,7 +466,7 @@
 
       <emu-clause id="sec-promise.withResolvers" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns an object with three properties: a new promise together with the `resolve` and `reject` functions associated with it.</p>
+        <p>{{= steps}}This function returns an object with three properties: a new promise together with the `resolve` and `reject` functions associated with it.</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -474,7 +474,7 @@
 
       <emu-clause oldids="sec-get-promise-@@species" id="sec-get-promise-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`Promise[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`Promise[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -492,7 +492,7 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have a [[PromiseState]] internal slot or any of the other internal slots of Promise instances.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[PromiseState]] internal slot or any of the other internal slots of Promise instances.</li>
       </ul>
 
       <emu-clause id="sec-promise.prototype.catch" type="built-in function">
@@ -546,7 +546,7 @@
 
     <emu-clause id="sec-properties-of-promise-instances">
       <h1>Properties of Promise Instances</h1>
-      <p>Promise instances are ordinary objects that inherit properties from the Promise prototype object (the intrinsic, %Promise.prototype%). Promise instances are initially created with the internal slots described in <emu-xref href="#table-internal-slots-of-promise-instances"></emu-xref>.</p>
+      <p>{{= steps sec-promise-executor, sec-ordinarycreatefromconstructor; data table-internal-slots-of-promise-instances}}Promise instances are ordinary objects that inherit properties from the Promise prototype object (the intrinsic, %Promise.prototype%). Promise instances are initially created with the internal slots described in <emu-xref href="#table-internal-slots-of-promise-instances"></emu-xref>.</p>
       <emu-table id="table-internal-slots-of-promise-instances" caption="{{members Internal Slots of * Instances}}" oldids="table-59">
         <table>
           <thead>

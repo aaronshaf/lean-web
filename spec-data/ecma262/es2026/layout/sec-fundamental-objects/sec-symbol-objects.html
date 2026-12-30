@@ -7,10 +7,10 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>returns a new Symbol value when called as a function.</li>
-        <li>is not intended to be used with the `new` operator.</li>
-        <li>is not intended to be subclassed.</li>
-        <li>may be used as the value of an `extends` clause of a class definition but a `super` call to it will cause an exception.</li>
+        <li>{{= steps sec-symbol-description}}returns a new Symbol value when called as a function.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-symbol-description}}is not intended to be used with the `new` operator.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-symbol-description}}is not intended to be subclassed.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new, EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-symbol-description}}may be used as the value of an `extends` clause of a class definition but a `super` call to it will cause an exception.</li>
       </ul>
 
       <emu-clause id="sec-symbol-description" type="built-in function">
@@ -177,7 +177,7 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not a Symbol instance and does not have a [[SymbolData]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a Symbol instance and does not have a [[SymbolData]] internal slot.</li>
         <li>{{fact}}</li>
       </ul>
 
@@ -188,7 +188,7 @@
 
       <emu-clause id="sec-symbol.prototype.description" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`Symbol.prototype.description` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`Symbol.prototype.description` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -234,7 +234,7 @@
 
       <emu-clause oldids="sec-symbol.prototype-@@toprimitive" id="sec-symbol.prototype-%symbol.toprimitive%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method is called by ECMAScript language operators to convert a Symbol object to a primitive value.</p>
+        <p>{{= steps sec-symbol.prototype-%symbol.toprimitive%, sec-toprimitive}}This method is called by ECMAScript language operators to convert a Symbol object to a primitive value.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -255,7 +255,7 @@
 
     <emu-clause id="sec-properties-of-symbol-instances">
       <h1>Properties of Symbol Instances</h1>
-      <p>Symbol instances are ordinary objects that inherit properties from the Symbol prototype object. Symbol instances have a [[SymbolData]] internal slot. The [[SymbolData]] internal slot is the Symbol value represented by this Symbol object.</p>
+      <p>{{= steps sec-toobject, sec-ordinaryobjectcreate}}Symbol instances are ordinary objects that inherit properties from the Symbol prototype object. Symbol instances have a [[SymbolData]] internal slot. The [[SymbolData]] internal slot is the Symbol value represented by this Symbol object.</p>
     </emu-clause>
 
     <emu-clause id="sec-abstract-operations-for-symbols">

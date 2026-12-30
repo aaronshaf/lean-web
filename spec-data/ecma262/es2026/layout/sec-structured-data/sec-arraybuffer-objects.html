@@ -3,7 +3,7 @@
 
     <emu-clause id="sec-arraybuffer-notation">
       <h1>Notation</h1>
-      <p>The descriptions below in this section, <emu-xref href="#sec-atomics-object"></emu-xref>, and <emu-xref href="#sec-memory-model"></emu-xref> use the read-modify-write modification function internal data structure.</p>
+      <p>{{= head}}The descriptions below in this section, <emu-xref href="#sec-atomics-object"></emu-xref>, and <emu-xref href="#sec-memory-model"></emu-xref> use the read-modify-write modification function internal data structure.</p>
       <p>{{closure}}</p>
       <ul>
         <li>They perform all their algorithm steps atomically.</li>
@@ -21,9 +21,9 @@
 
     <emu-clause id="sec-fixed-length-and-resizable-arraybuffer-objects">
       <h1>Fixed-length and Resizable ArrayBuffer Objects</h1>
-      <p>A <dfn>fixed-length ArrayBuffer</dfn> is an ArrayBuffer whose byte length cannot change after creation.</p>
-      <p>A <dfn>resizable ArrayBuffer</dfn> is an ArrayBuffer whose byte length may change after creation via calls to <emu-xref href="#sec-arraybuffer.prototype.resize" title></emu-xref>.</p>
-      <p>The kind of ArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-arraybuffer-length" title></emu-xref>.</p>
+      <p>{{= steps sec-isfixedlengtharraybuffer, sec-arraybuffer.prototype.resize}}A <dfn>fixed-length ArrayBuffer</dfn> is an ArrayBuffer whose byte length cannot change after creation.</p>
+      <p>{{= steps sec-isfixedlengtharraybuffer, sec-arraybuffer.prototype.resize}}A <dfn>resizable ArrayBuffer</dfn> is an ArrayBuffer whose byte length may change after creation via calls to <emu-xref href="#sec-arraybuffer.prototype.resize" title></emu-xref>.</p>
+      <p>{{= steps sec-arraybuffer-length, sec-allocatearraybuffer}}The kind of ArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-arraybuffer-length" title></emu-xref>.</p>
     </emu-clause>
 
     <emu-clause id="sec-abstract-operations-for-arraybuffer-objects">
@@ -124,13 +124,13 @@
           <dd>{{= Host.Hooks.resizeArrayBuffer; choice}}It gives the host an opportunity to perform implementation-defined resizing of _buffer_. If the host chooses not to handle resizing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
         </dl>
 
-        <p>The implementation of HostResizeArrayBuffer must conform to the following requirements:</p>
+        <p>{{= head}}The implementation of HostResizeArrayBuffer must conform to the following requirements:</p>
         <ul>
           <li>The abstract operation does not detach _buffer_.</li>
           <li>If the abstract operation completes normally with ~handled~, _buffer_.[[ArrayBufferByteLength]] is _newByteLength_.</li>
         </ul>
 
-        <p>The default implementation of HostResizeArrayBuffer is to return NormalCompletion(~unhandled~).</p>
+        <p>{{= Host.Hooks.resizeArrayBuffer}}The default implementation of HostResizeArrayBuffer is to return NormalCompletion(~unhandled~).</p>
       </emu-clause>
 
       <emu-clause id="sec-isfixedlengtharraybuffer" type="abstract operation">
@@ -267,9 +267,9 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new ArrayBuffer when called as a constructor.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified ArrayBuffer behaviour must include a `super` call to the ArrayBuffer constructor to create and initialize subclass instances with the internal state necessary to support the `ArrayBuffer.prototype` built-in methods.</li>
+        <li>{{= steps sec-arraybuffer-length, sec-allocatearraybuffer}}creates and initializes a new ArrayBuffer when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-arraybuffer-length, sec-allocatearraybuffer}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-arraybuffer-length, sec-allocatearraybuffer}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified ArrayBuffer behaviour must include a `super` call to the ArrayBuffer constructor to create and initialize subclass instances with the internal state necessary to support the `ArrayBuffer.prototype` built-in methods.</li>
       </ul>
 
       <emu-clause id="sec-arraybuffer-length" type="built-in function">
@@ -305,7 +305,7 @@
 
       <emu-clause oldids="sec-get-arraybuffer-@@species" id="sec-get-arraybuffer-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`ArrayBuffer[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`ArrayBuffer[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -323,12 +323,12 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have an [[ArrayBufferData]] or [[ArrayBufferByteLength]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have an [[ArrayBufferData]] or [[ArrayBufferByteLength]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-get-arraybuffer.prototype.bytelength" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`ArrayBuffer.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`ArrayBuffer.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -341,7 +341,7 @@
 
       <emu-clause id="sec-get-arraybuffer.prototype.detached" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`ArrayBuffer.prototype.detached` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`ArrayBuffer.prototype.detached` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -349,7 +349,7 @@
 
       <emu-clause id="sec-get-arraybuffer.prototype.maxbytelength" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`ArrayBuffer.prototype.maxByteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`ArrayBuffer.prototype.maxByteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -357,7 +357,7 @@
 
       <emu-clause id="sec-get-arraybuffer.prototype.resizable" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`ArrayBuffer.prototype.resizable` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`ArrayBuffer.prototype.resizable` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -404,9 +404,9 @@
 
     <emu-clause id="sec-properties-of-the-arraybuffer-instances">
       <h1>Properties of ArrayBuffer Instances</h1>
-      <p>ArrayBuffer instances inherit properties from the ArrayBuffer prototype object. ArrayBuffer instances each have an [[ArrayBufferData]] internal slot, an [[ArrayBufferByteLength]] internal slot, and an [[ArrayBufferDetachKey]] internal slot. ArrayBuffer instances which are resizable each have an [[ArrayBufferMaxByteLength]] internal slot.</p>
-      <p>ArrayBuffer instances whose [[ArrayBufferData]] is *null* are considered to be detached and all operators to access or modify data contained in the ArrayBuffer instance will fail.</p>
-      <p>ArrayBuffer instances whose [[ArrayBufferDetachKey]] is set to a value other than *undefined* need to have all DetachArrayBuffer calls passing that same "detach key" as an argument, otherwise a TypeError will result. This internal slot is only ever set by certain embedding environments, not by algorithms in this specification.</p>
+      <p>{{= steps sec-allocatearraybuffer; EcmaEngine.ObjectsTest.slots_are_given}}ArrayBuffer instances inherit properties from the ArrayBuffer prototype object. ArrayBuffer instances each have an [[ArrayBufferData]] internal slot, an [[ArrayBufferByteLength]] internal slot, and an [[ArrayBufferDetachKey]] internal slot. ArrayBuffer instances which are resizable each have an [[ArrayBufferMaxByteLength]] internal slot.</p>
+      <p>{{= steps sec-isdetachedbuffer, sec-detacharraybuffer, sec-getvaluefrombuffer, sec-setvalueinbuffer, sec-isvalidintegerindex, sec-isviewoutofbounds}}ArrayBuffer instances whose [[ArrayBufferData]] is *null* are considered to be detached and all operators to access or modify data contained in the ArrayBuffer instance will fail.</p>
+      <p>{{= EcmaEngine.UsesTest.uses_are_listed; steps sec-detacharraybuffer}}ArrayBuffer instances whose [[ArrayBufferDetachKey]] is set to a value other than *undefined* need to have all DetachArrayBuffer calls passing that same "detach key" as an argument, otherwise a TypeError will result. This internal slot is only ever set by certain embedding environments, not by algorithms in this specification.</p>
     </emu-clause>
 
     <emu-clause id="sec-resizable-arraybuffer-guidelines">

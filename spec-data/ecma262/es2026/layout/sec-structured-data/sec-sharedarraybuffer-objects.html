@@ -3,9 +3,9 @@
 
     <emu-clause id="sec-fixed-length-and-growable-sharedarraybuffer-objects">
       <h1>Fixed-length and Growable SharedArrayBuffer Objects</h1>
-      <p>A <dfn>fixed-length SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length cannot change after creation.</p>
+      <p>{{= steps sec-isgrowablesharedarraybuffer, sec-sharedarraybuffer.prototype.grow}}A <dfn>fixed-length SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length cannot change after creation.</p>
       <p>{{= steps sec-isgrowablesharedarraybuffer, sec-sharedarraybuffer.prototype.grow}}A <dfn>growable SharedArrayBuffer</dfn> is a SharedArrayBuffer whose byte length may increase after creation via calls to <emu-xref href="#sec-sharedarraybuffer.prototype.grow" title></emu-xref>.</p>
-      <p>The kind of SharedArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-sharedarraybuffer-length" title></emu-xref>.</p>
+      <p>{{= steps sec-sharedarraybuffer-length, sec-allocatesharedarraybuffer}}The kind of SharedArrayBuffer object that is created depends on the arguments passed to <emu-xref href="#sec-sharedarraybuffer-length" title></emu-xref>.</p>
     </emu-clause>
 
     <emu-clause id="sec-abstract-operations-for-sharedarraybuffer-objects">
@@ -58,7 +58,7 @@
           <dt>description</dt>
           <dd>{{= Host.Hooks.growSharedArrayBuffer; choice}}It gives the host an opportunity to perform implementation-defined growing of _buffer_. If the host chooses not to handle growing of _buffer_, it may return ~unhandled~ for the default behaviour.</dd>
         </dl>
-        <p>The implementation of HostGrowSharedArrayBuffer must conform to the following requirements:</p>
+        <p>{{= head}}The implementation of HostGrowSharedArrayBuffer must conform to the following requirements:</p>
         <ul>
           <li>If the abstract operation does not complete normally with ~unhandled~, and _newByteLength_ &lt; the current byte length of the _buffer_ or _newByteLength_ > _buffer_.[[ArrayBufferMaxByteLength]], throw a *RangeError* exception.</li>
           <li>Let _AR_ be the Agent Record of the surrounding agent. Let _isLittleEndian_ be _AR_.[[LittleEndian]]. If the abstract operation completes normally with ~handled~, a WriteSharedMemory or ReadModifyWriteSharedMemory event whose [[Order]] is ~seq-cst~, [[Payload]] is NumericToRawBytes(~biguint64~, _newByteLength_, _isLittleEndian_), [[Block]] is _buffer_.[[ArrayBufferByteLengthData]], [[ByteIndex]] is 0, and [[ElementSize]] is 8 is added to the surrounding agent's candidate execution such that racing calls to <emu-xref href="#sec-sharedarraybuffer.prototype.grow" title></emu-xref> are not "lost", i.e. silently do nothing.</li>
@@ -69,7 +69,7 @@
           <p>This is in contrast with HostResizeArrayBuffer, which is guaranteed that 0 ≤ _newByteLength_ ≤ _buffer_.[[ArrayBufferMaxByteLength]].</p>
         </emu-note>
 
-        <p>The default implementation of HostGrowSharedArrayBuffer is to return NormalCompletion(~unhandled~).</p>
+        <p>{{= Host.Hooks.growSharedArrayBuffer}}The default implementation of HostGrowSharedArrayBuffer is to return NormalCompletion(~unhandled~).</p>
       </emu-clause>
     </emu-clause>
 
@@ -79,12 +79,12 @@
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new SharedArrayBuffer when called as a constructor.</li>
-        <li>is not intended to be called as a function and will throw an exception when called in that manner.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified SharedArrayBuffer behaviour must include a `super` call to the SharedArrayBuffer constructor to create and initialize subclass instances with the internal state necessary to support the `SharedArrayBuffer.prototype` built-in methods.</li>
+        <li>{{= steps sec-sharedarraybuffer-length, sec-allocatesharedarraybuffer}}creates and initializes a new SharedArrayBuffer when called as a constructor.</li>
+        <li>{{= EcmaEngine.FunctionsTest.constructors_without_new; steps sec-sharedarraybuffer-length, sec-allocatesharedarraybuffer}}is not intended to be called as a function and will throw an exception when called in that manner.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-sharedarraybuffer-length, sec-allocatesharedarraybuffer}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified SharedArrayBuffer behaviour must include a `super` call to the SharedArrayBuffer constructor to create and initialize subclass instances with the internal state necessary to support the `SharedArrayBuffer.prototype` built-in methods.</li>
       </ul>
 
-      <p>Whenever a host does not provide concurrent access to SharedArrayBuffers it may omit the *"SharedArrayBuffer"* property of the global object.</p>
+      <p>{{= choice sec-sharedarraybuffer-constructor}}Whenever a host does not provide concurrent access to SharedArrayBuffers it may omit the *"SharedArrayBuffer"* property of the global object.</p>
 
       <emu-note>
         <p>Unlike an `ArrayBuffer`, a `SharedArrayBuffer` cannot become detached, and its internal [[ArrayBufferData]] slot is never *null*.</p>
@@ -115,7 +115,7 @@
 
       <emu-clause oldids="sec-sharedarraybuffer-@@species" id="sec-sharedarraybuffer-%symbol.species%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`SharedArrayBuffer[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`SharedArrayBuffer[%Symbol.species%]` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -130,12 +130,12 @@
         <li>{{fact}}</li>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>does not have an [[ArrayBufferData]] or [[ArrayBufferByteLength]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}does not have an [[ArrayBufferData]] or [[ArrayBufferByteLength]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-get-sharedarraybuffer.prototype.bytelength" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`SharedArrayBuffer.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`SharedArrayBuffer.prototype.byteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -160,7 +160,7 @@
 
       <emu-clause id="sec-get-sharedarraybuffer.prototype.growable" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`SharedArrayBuffer.prototype.growable` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`SharedArrayBuffer.prototype.growable` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -168,7 +168,7 @@
 
       <emu-clause id="sec-get-sharedarraybuffer.prototype.maxbytelength" type="built-in function">
         <h1>{{header}}</h1>
-        <p>`SharedArrayBuffer.prototype.maxByteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
+        <p>{{= EcmaEngine.RealmTest.accessors_without_a_setter; steps}}`SharedArrayBuffer.prototype.maxByteLength` is an accessor property whose set accessor function is *undefined*. Its get accessor function performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -191,7 +191,7 @@
 
     <emu-clause id="sec-properties-of-the-sharedarraybuffer-instances">
       <h1>Properties of SharedArrayBuffer Instances</h1>
-      <p>SharedArrayBuffer instances inherit properties from the SharedArrayBuffer prototype object. SharedArrayBuffer instances each have an [[ArrayBufferData]] internal slot. SharedArrayBuffer instances which are not growable each have an [[ArrayBufferByteLength]] internal slot. SharedArrayBuffer instances which are growable each have an [[ArrayBufferByteLengthData]] internal slot and an [[ArrayBufferMaxByteLength]] internal slot.</p>
+      <p>{{= steps sec-allocatesharedarraybuffer; EcmaEngine.ObjectsTest.slots_are_given}}SharedArrayBuffer instances inherit properties from the SharedArrayBuffer prototype object. SharedArrayBuffer instances each have an [[ArrayBufferData]] internal slot. SharedArrayBuffer instances which are not growable each have an [[ArrayBufferByteLength]] internal slot. SharedArrayBuffer instances which are growable each have an [[ArrayBufferByteLengthData]] internal slot and an [[ArrayBufferMaxByteLength]] internal slot.</p>
 
       <emu-note>
         <p>SharedArrayBuffer instances, unlike ArrayBuffer instances, are never detached.</p>

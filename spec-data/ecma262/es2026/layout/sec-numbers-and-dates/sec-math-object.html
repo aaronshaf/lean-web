@@ -1,14 +1,14 @@
   <emu-clause id="sec-math-object">
     <h1>The Math Object</h1>
-    <p>The Math object:</p>
+    <p>{{= head}}The Math object:</p>
     <ul>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
       <li>{{fact}}</li>
-      <li>is not a function object.</li>
-      <li>does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
-      <li>does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}is not a function object.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Construct]] internal method; it cannot be used as a constructor with the `new` operator.</li>
+      <li>{{= EcmaEngine.RealmTest.not_functions, EcmaEngine.RealmTest.objects_are_their_entries}}does not have a [[Call]] internal method; it cannot be invoked as a function.</li>
     </ul>
     <emu-note>
       <p>In this specification, the phrase “the Number value for _x_” has a technical meaning defined in <emu-xref href="#sec-ecmascript-language-types-number-type"></emu-xref>.</p>
@@ -90,7 +90,7 @@
 
       <emu-clause id="sec-math.abs" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the absolute value of _x_; the result has the same magnitude as _x_ but has positive sign.</p>
+        <p>{{= steps}}This function returns the absolute value of _x_; the result has the same magnitude as _x_ but has positive sign.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -171,7 +171,7 @@
 
       <emu-clause id="sec-math.ceil" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the smallest (closest to -∞) integral Number value that is not less than _x_. If _x_ is already an integral Number, the result is _x_.</p>
+        <p>{{= steps}}This function returns the smallest (closest to -∞) integral Number value that is not less than _x_. If _x_ is already an integral Number, the result is _x_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -233,7 +233,7 @@
 
       <emu-clause id="sec-math.floor" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the greatest (closest to +∞) integral Number value that is not greater than _x_. If _x_ is already an integral Number, the result is _x_.</p>
+        <p>{{= steps}}This function returns the greatest (closest to +∞) integral Number value that is not greater than _x_. If _x_ is already an integral Number, the result is _x_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -322,7 +322,7 @@
 
       <emu-clause id="sec-math.max" type="built-in function">
         <h1>{{header}}</h1>
-        <p>Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the largest of the resulting values.</p>
+        <p>{{= steps}}Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the largest of the resulting values.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -335,7 +335,7 @@
 
       <emu-clause id="sec-math.min" type="built-in function">
         <h1>{{header}}</h1>
-        <p>Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the smallest of the resulting values.</p>
+        <p>{{= steps}}Given zero or more arguments, this function calls ToNumber on each of the arguments and returns the smallest of the resulting values.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -357,12 +357,12 @@
       <emu-clause id="sec-math.random" type="built-in function">
         <h1>{{header}}</h1>
         <p>{{prose}}</p>
-        <p>Each `Math.random` function created for distinct realms must produce a distinct sequence of values from successive calls.</p>
+        <p>{{= choice}}Each `Math.random` function created for distinct realms must produce a distinct sequence of values from successive calls.</p>
       </emu-clause>
 
       <emu-clause id="sec-math.round" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the Number value that is closest to _x_ and is integral. If two integral Numbers are equally close to _x_, then the result is the Number value that is closer to +∞. If _x_ is already integral, the result is _x_.</p>
+        <p>{{= steps}}This function returns the Number value that is closest to _x_ and is integral. If two integral Numbers are equally close to _x_, then the result is the Number value that is closer to +∞. If _x_ is already integral, the result is _x_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -377,7 +377,7 @@
 
       <emu-clause id="sec-math.sign" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the sign of _x_, indicating whether _x_ is positive, negative, or zero.</p>
+        <p>{{= steps}}This function returns the sign of _x_, indicating whether _x_ is positive, negative, or zero.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -407,7 +407,7 @@
 
       <emu-clause id="sec-math.sqrt" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the square root of _x_.</p>
+        <p>{{= EcmaEngine.Binary64.view_sqrt; steps}}This function returns the square root of _x_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -416,7 +416,7 @@
 
       <emu-clause id="sec-math.sumprecise" type="built-in function">
         <h1>{{header}}</h1>
-        <p>Given an iterable of Numbers, this function sums each value in the iterable and returns their sum. If any value is not a Number it throws a *TypeError* exception.</p>
+        <p>{{= steps}}Given an iterable of Numbers, this function sums each value in the iterable and returns their sum. If any value is not a Number it throws a *TypeError* exception.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -449,7 +449,7 @@
 
       <emu-clause id="sec-math.trunc" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This function returns the integral part of the number _x_, removing any fractional digits. If _x_ is already integral, the result is _x_.</p>
+        <p>{{= steps}}This function returns the integral part of the number _x_, removing any fractional digits. If _x_ is already integral, the result is _x_.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}

@@ -4,12 +4,12 @@
 
     <emu-clause id="sec-ecmascript-language-types-undefined-type">
       <h1>The Undefined Type</h1>
-      <p>The Undefined type has exactly one value, called *undefined*. Any variable that has not been assigned a value has the value *undefined*.</p>
+      <p>{{= Ecma.Terms.undefinedAndNull; steps sec-let-and-const-declarations-runtime-semantics-evaluation, sec-variable-statement-runtime-semantics-evaluation, sec-functiondeclarationinstantiation}}The Undefined type has exactly one value, called *undefined*. Any variable that has not been assigned a value has the value *undefined*.</p>
     </emu-clause>
 
     <emu-clause id="sec-ecmascript-language-types-null-type">
       <h1>The Null Type</h1>
-      <p>The Null type has exactly one value, called *null*.</p>
+      <p>{{= Ecma.Terms.undefinedAndNull}}The Null type has exactly one value, called *null*.</p>
     </emu-clause>
 
     <emu-clause id="sec-ecmascript-language-types-boolean-type">
@@ -22,17 +22,17 @@
       <p>{{= Ecma.Terms.string, Ecma.Terms.strings_are_sequences, Ecma.Terms.elements_of_a_string; choice}}The <dfn variants="is a String,is not a String">String type</dfn> is the set of all ordered sequences of zero or more 16-bit unsigned integer values (“elements”) up to a maximum length of 2<sup>53</sup> - 1 elements. The String type is generally used to represent textual data in a running ECMAScript program, in which case each element in the String is treated as a UTF-16 code unit value. Each element is regarded as occupying a position within the sequence. These positions are indexed with non-negative integers. The first element (if any) is at index 0, the next element (if any) at index 1, and so on. The length of a String is the number of elements (i.e., 16-bit values) within it. The empty String has length zero and therefore contains no elements.</p>
       <p>{{= Ecma.Terms.surrogates}}ECMAScript operations that do not interpret String contents apply no further semantics. Operations that do interpret String values treat each element as a single UTF-16 code unit. However, ECMAScript does not restrict the value of or relationships between these code units, so operations that further interpret String contents as sequences of Unicode code points encoded in UTF-16 must account for ill-formed subsequences. Such operations apply special treatment to every code unit with a numeric value in the inclusive interval from 0xD800 to 0xDBFF (defined by the Unicode Standard as a <dfn id="leading-surrogate" variants="leading surrogates">leading surrogate</dfn>, or more formally as a <dfn id="high-surrogate-code-unit" variants="high-surrogate code units">high-surrogate code unit</dfn>) and every code unit with a numeric value in the inclusive interval from 0xDC00 to 0xDFFF (defined as a <dfn id="trailing-surrogate" variants="trailing surrogates">trailing surrogate</dfn>, or more formally as a <dfn id="low-surrogate-code-unit" variants="low-surrogate code units">low-surrogate code unit</dfn>) using the following rules:</p>
       <ul>
-        <li>
+        <li>{{= steps sec-utf16decodesurrogatepair, sec-codepointat; Ecma.Terms.surrogates}}
           A code unit that is not a leading surrogate and not a trailing surrogate is interpreted as a code point with the same value.
         </li>
-        <li>
+        <li>{{= steps sec-utf16decodesurrogatepair, sec-codepointat; Ecma.Terms.surrogates}}
           A sequence of two code units, where the first code unit _c1_ is a leading surrogate and the second code unit _c2_ a trailing surrogate, is a <dfn id="surrogate-pair" variants="surrogate pairs">surrogate pair</dfn> and is interpreted as a code point with the value (_c1_ - 0xD800) × 0x400 + (_c2_ - 0xDC00) + 0x10000. (See <emu-xref href="#sec-utf16decodesurrogatepair"></emu-xref>)
         </li>
-        <li>
+        <li>{{= steps sec-utf16decodesurrogatepair, sec-codepointat; Ecma.Terms.surrogates}}
           A code unit that is a leading surrogate or trailing surrogate, but is not part of a surrogate pair, is interpreted as a code point with the same value.
         </li>
       </ul>
-      <p>The function `String.prototype.normalize` (see <emu-xref href="#sec-string.prototype.normalize"></emu-xref>) can be used to explicitly normalize a String value. `String.prototype.localeCompare` (see <emu-xref href="#sec-string.prototype.localecompare"></emu-xref>) internally normalizes String values, but no other operations implicitly normalize the strings upon which they operate. Operation results are not language- and/or locale-sensitive unless stated otherwise.</p>
+      <p>{{= steps sec-string.prototype.normalize, sec-string.prototype.localecompare; EcmaEngine.UsesTest.uses_are_listed}}The function `String.prototype.normalize` (see <emu-xref href="#sec-string.prototype.normalize"></emu-xref>) can be used to explicitly normalize a String value. `String.prototype.localeCompare` (see <emu-xref href="#sec-string.prototype.localecompare"></emu-xref>) internally normalizes String values, but no other operations implicitly normalize the strings upon which they operate. Operation results are not language- and/or locale-sensitive unless stated otherwise.</p>
       <emu-note>
         <p>The rationale behind this design was to keep the implementation of Strings as simple and high-performing as possible. If ECMAScript source text is in Normalized Form C, string literals are guaranteed to also be normalized, as long as they do not contain any Unicode escape sequences.</p>
       </emu-note>
@@ -79,13 +79,13 @@
     <emu-clause id="sec-ecmascript-language-types-symbol-type">
       <h1>The Symbol Type</h1>
       <p>{{= Ecma.Terms.symbol, Ecma.Terms.propertyKey}}The <dfn variants="is a Symbol,is not a Symbol">Symbol type</dfn> is the set of all non-String values that may be used as the key of an Object property (<emu-xref href="#sec-object-type"></emu-xref>).</p>
-      <p>Each Symbol is unique and immutable.</p>
-      <p>Each Symbol has an immutable [[Description]] internal slot whose value is either a String or *undefined*.</p>
+      <p>{{= Ecma.Terms.symbol, Ecma.Terms.withIdentity, Ecma.Machine.Prim.newSymbol, EcmaEngine.UsesTest.uses_are_listed; steps sec-symbol-description}}Each Symbol is unique and immutable.</p>
+      <p>{{= Ecma.Machine.Prim.newSymbol, EcmaEngine.UsesTest.uses_are_listed; steps sec-symbol-description, sec-symbol.for}}Each Symbol has an immutable [[Description]] internal slot whose value is either a String or *undefined*.</p>
 
       <emu-clause id="sec-well-known-symbols">
         <h1>Well-Known Symbols</h1>
-        <p>Well-known symbols are built-in Symbol values that are explicitly referenced by algorithms of this specification. They are typically used as the keys of properties whose values serve as extension points of a specification algorithm. Unless otherwise specified, well-known symbols values are shared by all realms (<emu-xref href="#sec-code-realms"></emu-xref>).</p>
-        <p>Within this specification a well-known symbol is referred to using the standard <emu-xref href="#sec-well-known-intrinsic-objects">intrinsic notation</emu-xref> where the intrinsic is one of the values listed in <emu-xref href="#table-well-known-symbols"></emu-xref>.</p>
+        <p>{{= Ecma.Machine.createSymbols, Ecma.Machine.createAgent; data table-well-known-symbols}}Well-known symbols are built-in Symbol values that are explicitly referenced by algorithms of this specification. They are typically used as the keys of properties whose values serve as extension points of a specification algorithm. Unless otherwise specified, well-known symbols values are shared by all realms (<emu-xref href="#sec-code-realms"></emu-xref>).</p>
+        <p>{{= Ecma.Notation.Lit.symbol; data table-well-known-symbols}}Within this specification a well-known symbol is referred to using the standard <emu-xref href="#sec-well-known-intrinsic-objects">intrinsic notation</emu-xref> where the intrinsic is one of the values listed in <emu-xref href="#table-well-known-symbols"></emu-xref>.</p>
         <emu-note>Previous editions of this specification used a notation of the form @@name, where the current edition would use `%Symbol.name%`. In particular, the following names were used: @@asyncIterator, @@hasInstance, @@isConcatSpreadable, @@<emu-not-ref>iterator</emu-not-ref>, @@match, @@matchAll, @@replace, @@search, @@species, @@split, @@toPrimitive, @@toStringTag, and @@unscopables.</emu-note>
         <emu-table id="{{table}}" caption="Well-known Symbols" oldids="table-1">
           <table>
@@ -252,7 +252,7 @@
 
     <emu-clause id="sec-numeric-types">
       <h1>Numeric Types</h1>
-      <p>ECMAScript has two built-in numeric types: Number and BigInt. The following abstract operations are defined over these numeric types. The "Result" column shows the return type, along with an indication if it is possible for some invocations of the operation to return an abrupt completion.</p>
+      <p>{{= EcmaEngine.ObjectsTest.numeric_operations; data table-numeric-type-ops}}ECMAScript has two built-in numeric types: Number and BigInt. The following abstract operations are defined over these numeric types. The "Result" column shows the return type, along with an indication if it is possible for some invocations of the operation to return an abrupt completion.</p>
       <emu-table id="table-numeric-type-ops" caption="{{members * Operations}}">
         <table>
           <thead>
@@ -703,7 +703,7 @@
           </tr>
         </table>
       </emu-table>
-      <p>Because the numeric types are in general not convertible without loss of precision or truncation, the ECMAScript language provides no implicit conversion among these types. Programmers must explicitly call `Number` and `BigInt` functions to convert among types when calling a function which requires another type.</p>
+      <p>{{= steps sec-tonumber, sec-tobigint, sec-applystringornumericbinaryoperator, sec-number-constructor-number-value, sec-bigint-constructor-number-value}}Because the numeric types are in general not convertible without loss of precision or truncation, the ECMAScript language provides no implicit conversion among these types. Programmers must explicitly call `Number` and `BigInt` functions to convert among types when calling a function which requires another type.</p>
       <emu-note>
         <p>The first and subsequent editions of ECMAScript have provided, for certain operators, implicit numeric conversions that could lose precision or truncate. These legacy implicit conversions are maintained for backward compatibility, but not provided for BigInt in order to minimize opportunity for programmer error, and to leave open the option of generalized <em>value types</em> in a future edition.</p>
       </emu-note>
@@ -1271,13 +1271,13 @@
       <emu-note>
         <p>Every non-negative safe integer has a corresponding integer index. Every 32-bit unsigned integer except <emu-eqn>2<sup>32</sup> - 1</emu-eqn> has a corresponding array index. *"-0"* is neither an integer index nor an array index.</p>
       </emu-note>
-      <p>Property keys are used to access properties and their values. There are two kinds of access for properties: <em>get</em> and <em>set</em>, corresponding to value retrieval and assignment, respectively. The properties accessible via get and set access includes both <em>own properties</em> that are a direct part of an object and <em>inherited properties</em> which are provided by another associated object via a property inheritance relationship. Inherited properties may be either own or inherited properties of the associated object. Each own property of an object must each have a key value that is distinct from the key values of the other own properties of that object.</p>
-      <p>All objects are logically collections of properties, but there are multiple forms of objects that differ in their semantics for accessing and manipulating their properties. Please see <emu-xref href="#sec-object-internal-methods-and-internal-slots"></emu-xref> for definitions of the multiple forms of objects.</p>
-      <p>In addition, some objects are callable; these are referred to as functions or function objects and are described further below. All functions in ECMAScript are members of the Object type.</p>
+      <p>{{= Ecma.Terms.propertyKeysStayDistinct, Ecma.Laws.setProp_eq, Ecma.Laws.prop_isSome; steps sec-ordinaryget, sec-ordinaryset}}Property keys are used to access properties and their values. There are two kinds of access for properties: <em>get</em> and <em>set</em>, corresponding to value retrieval and assignment, respectively. The properties accessible via get and set access includes both <em>own properties</em> that are a direct part of an object and <em>inherited properties</em> which are provided by another associated object via a property inheritance relationship. Inherited properties may be either own or inherited properties of the associated object. Each own property of an object must each have a key value that is distinct from the key values of the other own properties of that object.</p>
+      <p>{{= Ecma.Terms.ordinaryObject, Ecma.Terms.exoticObject, Ecma.Terms.immutablePrototype}}All objects are logically collections of properties, but there are multiple forms of objects that differ in their semantics for accessing and manipulating their properties. Please see <emu-xref href="#sec-object-internal-methods-and-internal-slots"></emu-xref> for definitions of the multiple forms of objects.</p>
+      <p>{{= Ecma.Terms.functionObject, Ecma.Terms.object}}In addition, some objects are callable; these are referred to as functions or function objects and are described further below. All functions in ECMAScript are members of the Object type.</p>
 
       <emu-clause id="sec-property-attributes">
         <h1>Property Attributes</h1>
-        <p>Attributes are used in this specification to define and explain the state of Object properties as described in <emu-xref href="#table-object-property-attributes"></emu-xref>. Unless specified explicitly, the initial value of each attribute is its Default Value.</p>
+        <p>{{= Ecma.Property, Ecma.Machine.Act.fieldOr, Ecma.Machine.Act.flag; data table-object-property-attributes}}Attributes are used in this specification to define and explain the state of Object properties as described in <emu-xref href="#table-object-property-attributes"></emu-xref>. Unless specified explicitly, the initial value of each attribute is its Default Value.</p>
         <emu-table id="table-object-property-attributes" caption="{{members Attributes of an Object *}}" oldids="table-2,table-3,table-4,table-data-property-attributes,table-accessor-property-attributes,table-default-attribute-values">
           <table>
             <thead>
@@ -1397,29 +1397,29 @@
 
       <emu-clause id="sec-object-internal-methods-and-internal-slots">
         <h1>Object Internal Methods and Internal Slots</h1>
-        <p>The actual semantics of objects, in ECMAScript, are specified via algorithms called <em>internal methods</em>. Each object in an ECMAScript engine is associated with a set of internal methods that defines its runtime behaviour. These internal methods are not part of the ECMAScript language. They are defined by this specification purely for expository purposes. However, each object within an implementation of ECMAScript must behave as specified by the internal methods associated with it. The exact manner in which this is accomplished is determined by the implementation.</p>
+        <p>{{= Ecma.Machine.internalMethodOf, Ecma.Machine.resolve}}The actual semantics of objects, in ECMAScript, are specified via algorithms called <em>internal methods</em>. Each object in an ECMAScript engine is associated with a set of internal methods that defines its runtime behaviour. These internal methods are not part of the ECMAScript language. They are defined by this specification purely for expository purposes. However, each object within an implementation of ECMAScript must behave as specified by the internal methods associated with it. The exact manner in which this is accomplished is determined by the implementation.</p>
         <p>Internal method names are polymorphic. This means that different object values may perform different algorithms when a common internal method name is invoked upon them. That actual object upon which an internal method is invoked is the “target” of the invocation. If, at runtime, the implementation of an algorithm attempts to use an internal method of an object that the object does not support, a *TypeError* exception is thrown.</p>
-        <p>Internal slots correspond to internal state that is associated with objects, Symbols, or Private Names and used by various ECMAScript specification algorithms. Internal slots are not object properties and they are not inherited. Depending upon the specific internal slot specification, such state may consist of values of any ECMAScript language type or of specific ECMAScript specification type values. Unless explicitly specified otherwise, internal slots are allocated as part of the process of creating an object, Symbol, or Private Name and may not be dynamically added. Unless specified otherwise, the initial value of an internal slot is the value *undefined*. Various algorithms within this specification create values that have internal slots. However, the ECMAScript language provides no direct way to manipulate internal slots.</p>
-        <p>All objects have an internal slot named [[PrivateElements]], which is a List of PrivateElements. This List represents the values of the private fields, methods, and accessors for the object. Initially, it is an empty List.</p>
-        <p>Internal methods and internal slots are identified within this specification using names enclosed in double square brackets [[ ]].</p>
-        <p><emu-xref href="#table-essential-internal-methods"></emu-xref> summarizes the <em>essential internal methods</em> used by this specification that are applicable to all objects created or manipulated by ECMAScript code. Every object must have algorithms for all of the essential internal methods. However, all objects do not necessarily use the same algorithms for those methods.</p>
+        <p>{{= EcmaEngine.ObjectsTest.slots_are_given, Ecma.Machine.Prim.slots, Ecma.Laws.setProp_eq}}Internal slots correspond to internal state that is associated with objects, Symbols, or Private Names and used by various ECMAScript specification algorithms. Internal slots are not object properties and they are not inherited. Depending upon the specific internal slot specification, such state may consist of values of any ECMAScript language type or of specific ECMAScript specification type values. Unless explicitly specified otherwise, internal slots are allocated as part of the process of creating an object, Symbol, or Private Name and may not be dynamically added. Unless specified otherwise, the initial value of an internal slot is the value *undefined*. Various algorithms within this specification create values that have internal slots. However, the ECMAScript language provides no direct way to manipulate internal slots.</p>
+        <p>{{= Ecma.Machine.Prim.createObject; steps sec-makebasicobject}}All objects have an internal slot named [[PrivateElements]], which is a List of PrivateElements. This List represents the values of the private fields, methods, and accessors for the object. Initially, it is an empty List.</p>
+        <p>{{= reader}}Internal methods and internal slots are identified within this specification using names enclosed in double square brackets [[ ]].</p>
+        <p>{{= EcmaEngine.ObjectsTest.essential_methods, Ecma.Machine.internalMethodOf; data table-essential-internal-methods}}<emu-xref href="#table-essential-internal-methods"></emu-xref> summarizes the <em>essential internal methods</em> used by this specification that are applicable to all objects created or manipulated by ECMAScript code. Every object must have algorithms for all of the essential internal methods. However, all objects do not necessarily use the same algorithms for those methods.</p>
         <p>{{= Ecma.Terms.ordinaryObject}}An <dfn id="ordinary-object" variants="ordinary objects">ordinary object</dfn> is an object that satisfies all of the following criteria:</p>
         <ul>
-          <li>
+          <li>{{= Ecma.Terms.ordinaryObject}}
             For the internal methods listed in <emu-xref href="#table-essential-internal-methods"></emu-xref>, the object uses those defined in <emu-xref href="#sec-ordinary-object-internal-methods-and-internal-slots"></emu-xref>.
           </li>
-          <li>
+          <li>{{= Ecma.Terms.ordinaryObject}}
             If the object has a [[Call]] internal method, it uses either the one defined in <emu-xref href="#sec-ecmascript-function-objects-call-thisargument-argumentslist"></emu-xref> or the one defined in <emu-xref href="#sec-built-in-function-objects-call-thisargument-argumentslist"></emu-xref>.
           </li>
-          <li>
+          <li>{{= Ecma.Terms.ordinaryObject}}
             If the object has a [[Construct]] internal method, it uses either the one defined in <emu-xref href="#sec-ecmascript-function-objects-construct-argumentslist-newtarget"></emu-xref> or the one defined in <emu-xref href="#sec-built-in-function-objects-construct-argumentslist-newtarget"></emu-xref>.
           </li>
         </ul>
         <p>{{= Ecma.Terms.notOrdinary}}An <dfn id="exotic-object" variants="exotic objects">exotic object</dfn> is an object that is not an ordinary object.</p>
-        <p>This specification recognizes different kinds of exotic objects by those objects' internal methods. An object that is behaviourally equivalent to a particular kind of exotic object (such as an Array exotic object or a bound function exotic object), but does not have the same collection of internal methods specified for that kind, is not recognized as that kind of exotic object.</p>
-        <p>The “Signature” column of <emu-xref href="#table-essential-internal-methods"></emu-xref> and other similar tables describes the invocation pattern for each internal method. The invocation pattern always includes a parenthesized list of descriptive parameter names. If a parameter name is the same as an ECMAScript type name then the name describes the required type of the parameter value. If an internal method explicitly returns a value, its parameter list is followed by the symbol “→” and the type name of the returned value. The type names used in signatures refer to the types defined in clause <emu-xref href="#sec-ecmascript-data-types-and-values"></emu-xref> augmented by the following additional names. “<em>any</em>” means the value may be any ECMAScript language type.</p>
-        <p>In addition to its parameters, an internal method always has access to the object that is the target of the method invocation.</p>
-        <p>An internal method implicitly returns a Completion Record, either a normal completion that wraps a value of the return type shown in its invocation pattern, or a throw completion.</p>
+        <p>{{= Ecma.Terms.exoticObject, EcmaEngine.ObjectKindTest.one_other_method_makes_another_kind}}This specification recognizes different kinds of exotic objects by those objects' internal methods. An object that is behaviourally equivalent to a particular kind of exotic object (such as an Array exotic object or a bound function exotic object), but does not have the same collection of internal methods specified for that kind, is not recognized as that kind of exotic object.</p>
+        <p>{{= EcmaEngine.ObjectsTest.essential_methods, EcmaEngine.HeaderTest.normal_return_types; data table-essential-internal-methods}}The “Signature” column of <emu-xref href="#table-essential-internal-methods"></emu-xref> and other similar tables describes the invocation pattern for each internal method. The invocation pattern always includes a parenthesized list of descriptive parameter names. If a parameter name is the same as an ECMAScript type name then the name describes the required type of the parameter value. If an internal method explicitly returns a value, its parameter list is followed by the symbol “→” and the type name of the returned value. The type names used in signatures refer to the types defined in clause <emu-xref href="#sec-ecmascript-data-types-and-values"></emu-xref> augmented by the following additional names. “<em>any</em>” means the value may be any ECMAScript language type.</p>
+        <p>{{= Ecma.Machine.resolve}}In addition to its parameters, an internal method always has access to the object that is the target of the method invocation.</p>
+        <p>{{= EcmaEngine.HeaderTest.completions_of_functions, EcmaEngine.HeaderTest.normal_return_types}}An internal method implicitly returns a Completion Record, either a normal completion that wraps a value of the return type shown in its invocation pattern, or a throw completion.</p>
         <emu-table id="table-essential-internal-methods" caption="{{internal}}" oldids="table-5">
           <table>
             <thead>
@@ -1598,7 +1598,7 @@
             </tr>
           </table>
         </emu-table>
-        <p>The semantics of the essential internal methods for ordinary objects and standard exotic objects are specified in clause <emu-xref href="#sec-ordinary-and-exotic-objects-behaviours"></emu-xref>. If any specified use of an internal method of an exotic object is not supported by an implementation, that usage must throw a *TypeError* exception when attempted.</p>
+        <p>{{= EcmaEngine.CallTest.calls_find_their_operations, EcmaEngine.ObjectsTest.essential_methods}}The semantics of the essential internal methods for ordinary objects and standard exotic objects are specified in clause <emu-xref href="#sec-ordinary-and-exotic-objects-behaviours"></emu-xref>. If any specified use of an internal method of an exotic object is not supported by an implementation, that usage must throw a *TypeError* exception when attempted.</p>
       </emu-clause>
 
       <emu-clause id="sec-invariants-of-the-essential-internal-methods">
@@ -1608,7 +1608,7 @@
         <p>An implementation must not allow these invariants to be circumvented in any manner such as by providing alternative interfaces that implement the functionality of the essential internal methods without enforcing their invariants.</p>
         <h2>Definitions:</h2>
         <ul>
-          <li>
+          <li>{{= Ecma.Machine.resolve}}
             The <em>target</em> of an internal method is the object upon which the internal method is called.
           </li>
           <li>
@@ -1617,22 +1617,22 @@
           <li>
             A <em>non-existent</em> property is a property that does not exist as an own property on a non-extensible target.
           </li>
-          <li>
+          <li>{{= steps sec-samevalue}}
             All references to <em>SameValue</em> are according to the definition of the SameValue algorithm.
           </li>
         </ul>
         <h2>Return value:</h2>
-        <p>The value returned by any internal method must be a Completion Record with either:</p>
+        <p>{{= EcmaEngine.HeaderTest.completions_of_functions, EcmaEngine.HeaderTest.normal_return_types; steps sec-normalcompletion, sec-throwcompletion}}The value returned by any internal method must be a Completion Record with either:</p>
         <ul>
-          <li>[[Type]] = ~normal~, [[Target]] = ~empty~, and [[Value]] = a value of the "normal return type" shown below for that internal method, or</li>
-          <li>[[Type]] = ~throw~, [[Target]] = ~empty~, and [[Value]] = any ECMAScript language value.</li>
+          <li>{{= EcmaEngine.HeaderTest.completions_of_functions, EcmaEngine.HeaderTest.normal_return_types; steps sec-normalcompletion, sec-throwcompletion}}[[Type]] = ~normal~, [[Target]] = ~empty~, and [[Value]] = a value of the "normal return type" shown below for that internal method, or</li>
+          <li>{{= EcmaEngine.HeaderTest.completions_of_functions, EcmaEngine.HeaderTest.normal_return_types; steps sec-normalcompletion, sec-throwcompletion}}[[Type]] = ~throw~, [[Target]] = ~empty~, and [[Value]] = any ECMAScript language value.</li>
         </ul>
         <emu-note>
           <p>An internal method must not return a continue completion, a break completion, or a return completion.</p>
         </emu-note>
         <h2>[[GetPrototypeOf]] ( )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is either Object or Null.
           </li>
           <li>
@@ -1671,7 +1671,7 @@
         </ul>
         <h2>[[GetOwnProperty]] ( _P_ )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is either Property Descriptor or Undefined.
           </li>
           <li>
@@ -1724,7 +1724,7 @@
         </ul>
         <h2>[[Get]] ( _P_, _Receiver_ )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is any ECMAScript language type.
           </li>
           <li>
@@ -1757,13 +1757,13 @@
         </ul>
         <h2>[[OwnPropertyKeys]] ( )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is List.
           </li>
           <li>
             The returned List must not contain any duplicate entries.
           </li>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             Each element of the returned List must be a property key.
           </li>
           <li>
@@ -1775,16 +1775,16 @@
         </ul>
         <h2>[[Call]] ( )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is any ECMAScript language type.
           </li>
         </ul>
         <h2>[[Construct]] ( )</h2>
         <ul>
-          <li>
+          <li>{{= EcmaEngine.HeaderTest.normal_return_types}}
             The normal return type is Object.
           </li>
-          <li>
+          <li>{{= EcmaEngine.ObjectKindTest.every_constructor_is_a_function; steps sec-boundfunctioncreate, sec-proxycreate, sec-makeconstructor}}
             The target must also have a [[Call]] internal method.
           </li>
         </ul>
@@ -1792,8 +1792,8 @@
 
       <emu-clause id="sec-well-known-intrinsic-objects">
         <h1>Well-Known Intrinsic Objects</h1>
-        <p>Well-known intrinsics are built-in objects that are explicitly referenced by the algorithms of this specification and which usually have realm-specific identities. Unless otherwise specified each intrinsic object actually corresponds to a set of similar objects, one per realm.</p>
-        <p>Within this specification a reference such as %name% means the intrinsic object, associated with the current realm, corresponding to the name. A reference such as %name.a.b% means, as if the *"b"* property of the value of the *"a"* property of the intrinsic object %name% was accessed prior to any ECMAScript code being evaluated. Determination of the current realm and its intrinsics is described in <emu-xref href="#sec-execution-contexts"></emu-xref>. The well-known intrinsics are listed in <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>.</p>
+        <p>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-createintrinsics; data table-well-known-intrinsic-objects}}Well-known intrinsics are built-in objects that are explicitly referenced by the algorithms of this specification and which usually have realm-specific identities. Unless otherwise specified each intrinsic object actually corresponds to a set of similar objects, one per realm.</p>
+        <p>{{= Ecma.Machine.Prim.intrinsic, EcmaEngine.ObjectsTest.dotted_names; data table-well-known-intrinsic-objects}}Within this specification a reference such as %name% means the intrinsic object, associated with the current realm, corresponding to the name. A reference such as %name.a.b% means, as if the *"b"* property of the value of the *"a"* property of the intrinsic object %name% was accessed prior to any ECMAScript code being evaluated. Determination of the current realm and its intrinsics is described in <emu-xref href="#sec-execution-contexts"></emu-xref>. The well-known intrinsics are listed in <emu-xref href="#table-well-known-intrinsic-objects"></emu-xref>.</p>
         <emu-table id="{{table}}" caption="Well-Known Intrinsic Objects" oldids="table-7">
           <table>
             <thead>

@@ -9,7 +9,7 @@
       <p>There may be agents that can communicate by message passing that cannot share memory; they are never in the same agent cluster.</p>
     </emu-note>
 
-    <p>Every agent belongs to exactly one agent cluster.</p>
+    <p>{{= Host.Cluster, Host.Cluster.begin}}Every agent belongs to exactly one agent cluster.</p>
 
     <emu-note>
       <p>The agents in a cluster need not all be alive at some particular point in time. If agent <b>A</b> creates another agent <b>B</b>, after which <b>A</b> terminates and <b>B</b> creates agent <b>C</b>, the three agents are in the same cluster if <b>A</b> could share some memory with <b>B</b> and <b>B</b> could share some memory with <b>C</b>.</p>

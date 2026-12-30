@@ -11,7 +11,7 @@
         <p>{{= Ecma.Terms.timeValue; steps sec-day, sec-timewithinday}}An ECMAScript <dfn variants="time values">time value</dfn> is a Number, either a finite integral Number representing an instant in time to millisecond precision or *NaN* representing no specific instant. A time value that is a multiple of <emu-eqn>24 × 60 × 60 × 1000 = 86,400,000</emu-eqn> (i.e., is 86,400,000 × _d_ for some integer _d_) represents the instant at the start of the UTC day that follows the epoch by _d_ whole UTC days (preceding the epoch for negative _d_). Every other finite time value _t_ is defined relative to the greatest preceding time value _s_ that is such a multiple, and represents the instant that occurs within the same UTC day as _s_ but follows it by (_t_ - _s_) milliseconds.</p>
         <p>Time values do not account for UTC leap seconds—there are no time values representing instants within positive leap seconds, and there are time values representing instants removed from the UTC timeline by negative leap seconds. However, the definition of time values nonetheless yields piecewise alignment with UTC, with discontinuities only at leap second boundaries and zero difference outside of leap seconds.</p>
         <p>A Number can exactly represent all integers from -9,007,199,254,740,992 to 9,007,199,254,740,992 (<emu-xref href="#sec-number.min_safe_integer"></emu-xref> and <emu-xref href="#sec-number.max_safe_integer"></emu-xref>). A time value supports a slightly smaller range of -8,640,000,000,000,000 to 8,640,000,000,000,000 milliseconds. This yields a supported time value range of exactly -100,000,000 days to 100,000,000 days relative to midnight at the beginning of 1 January 1970 UTC.</p>
-        <p>The exact moment of midnight at the beginning of 1 January 1970 UTC is represented by the time value *+0*<sub>𝔽</sub>.</p>
+        <p>{{= steps sec-day, sec-hourfromtime}}The exact moment of midnight at the beginning of 1 January 1970 UTC is represented by the time value *+0*<sub>𝔽</sub>.</p>
         <emu-note>
           <p>In the proleptic Gregorian calendar, leap years are precisely those which are both divisible by 4 and either divisible by 400 or not divisible by 100.</p>
           <p>The 400 year cycle of the proleptic Gregorian calendar contains 97 leap years. This yields an average of 365.2425 days per year, which is 31,556,952,000 milliseconds. Therefore, the maximum range a Number could represent exactly with millisecond precision is approximately -285,426 to 285,426 years relative to 1970. The smaller range supported by a time value as specified in this section is approximately -273,790 to 273,790 years relative to 1970.</p>
@@ -20,7 +20,7 @@
 
       <emu-clause id="sec-time-related-constants">
         <h1>Time-related Constants</h1>
-        <p>These constants are referenced by algorithms in the following sections.</p>
+        <p>{{= head}}These constants are referenced by algorithms in the following sections.</p>
         <emu-eqn id="eqn-HoursPerDay" aoid="HoursPerDay">{{fact}}</emu-eqn>
         <emu-eqn id="eqn-MinutesPerHour" aoid="MinutesPerHour">{{fact}}</emu-eqn>
         <emu-eqn id="eqn-SecondsPerMinute" aoid="SecondsPerMinute">{{fact}}</emu-eqn>
@@ -250,7 +250,7 @@
           Each available named time zone identifier is associated with exactly one available named time zone.
           Each available named time zone is associated with exactly one primary time zone identifier and zero or more non-primary time zone identifiers.
         </p>
-        <p>
+        <p>{{= steps sec-availablenamedtimezoneidentifiers, sec-systemtimezoneidentifier}}
           ECMAScript implementations must support an available named time zone with the identifier *"UTC"*, which must be the primary time zone identifier for the UTC time zone.
           In addition, implementations may support any number of other available named time zones.
         </p>
@@ -277,7 +277,7 @@
           When the input represents a local time skipped because of a positive time zone transition (e.g. when daylight saving time begins or the time zone offset is increased due to a time zone rule change), the returned List will be empty.
           Otherwise, the returned List will have one element.
         </p>
-        <p>The default implementation of GetNamedTimeZoneEpochNanoseconds, to be used for ECMAScript implementations that do not include local political rules for any time zones, performs the following steps when called:</p>
+        <p>{{= head}}The default implementation of GetNamedTimeZoneEpochNanoseconds, to be used for ECMAScript implementations that do not include local political rules for any time zones, performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -294,8 +294,8 @@
         </h1>
         <dl class="header">
         </dl>
-        <p>The returned integer represents the offset from UTC of the named time zone identified by _timeZoneIdentifier_, at the instant corresponding with _epochNanoseconds_ relative to the epoch, both in nanoseconds.</p>
-        <p>The default implementation of GetNamedTimeZoneOffsetNanoseconds, to be used for ECMAScript implementations that do not include local political rules for any time zones, performs the following steps when called:</p>
+        <p>{{= steps}}The returned integer represents the offset from UTC of the named time zone identified by _timeZoneIdentifier_, at the instant corresponding with _epochNanoseconds_ relative to the epoch, both in nanoseconds.</p>
+        <p>{{= head}}The default implementation of GetNamedTimeZoneOffsetNanoseconds, to be used for ECMAScript implementations that do not include local political rules for any time zones, performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
         </emu-alg>
@@ -307,7 +307,7 @@
       <emu-clause id="sec-time-zone-identifier-record">
         <h1>Time Zone Identifier Record</h1>
         <p>{{= Ecma.Machine.isRecordOf; data table-time-zone-identifier-record-fields}}A <dfn variants="Time Zone Identifier Records">Time Zone Identifier Record</dfn> is a Record used to describe an available named time zone identifier and its corresponding primary time zone identifier.</p>
-        <p>Time Zone Identifier Records have the fields listed in <emu-xref href="#table-time-zone-identifier-record-fields"></emu-xref>.</p>
+        <p>{{= EcmaEngine.SchemaTest.records_have_their_fields; data table-time-zone-identifier-record-fields}}Time Zone Identifier Records have the fields listed in <emu-xref href="#table-time-zone-identifier-record-fields"></emu-xref>.</p>
         <emu-table id="table-time-zone-identifier-record-fields" caption="{{members * Fields}}">
           <table>
             <thead>
@@ -343,7 +343,7 @@
             The List is ordered according to the [[Identifier]] field of each Time Zone Identifier Record.
           </dd>
         </dl>
-        <p>
+        <p>{{= steps; text ecma402#sup-availablenamedtimezoneidentifiers}}
           Time zone aware implementations, including all implementations that implement the ECMA-402 Internationalization API, must implement the AvailableNamedTimeZoneIdentifiers abstract operation as specified in the ECMA-402 specification.
           For implementations that are not time zone aware, AvailableNamedTimeZoneIdentifiers performs the following steps when called:
         </p>
@@ -420,7 +420,7 @@
           For example, the maximum time value is 8.64 × 10<sup>15</sup>, corresponding with *"+275760-09-13T00:00:00Z"*.
           In an environment where the local time zone offset is ahead of UTC by 1 hour at that instant, it is represented by the larger input of 8.64 × 10<sup>15</sup> + 3.6 × 10<sup>6</sup>, corresponding with *"+275760-09-13T01:00:00+01:00"*.
         </p>
-        <p>If political rules for the local time _t_ are not available within the implementation, the result is _t_ because SystemTimeZoneIdentifier returns *"UTC"* and GetNamedTimeZoneOffsetNanoseconds returns 0.</p>
+        <p>{{= steps sec-getnamedtimezoneepochnanoseconds, sec-getnamedtimezoneoffsetnanoseconds, sec-systemtimezoneidentifier, sec-utc-t}}If political rules for the local time _t_ are not available within the implementation, the result is _t_ because SystemTimeZoneIdentifier returns *"UTC"* and GetNamedTimeZoneOffsetNanoseconds returns 0.</p>
         <emu-note>
           <p>It is required for time zone aware implementations (and recommended for all others) to use the time zone information of the IANA Time Zone Database <a href="https://www.iana.org/time-zones/">https://www.iana.org/time-zones/</a>.</p>
           <p>
@@ -717,10 +717,10 @@ THH:mm:ss.sss
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>creates and initializes a new Date when called as a constructor.</li>
-        <li>returns a String representing the current time (UTC) when called as a function rather than as a constructor.</li>
-        <li>is a function whose behaviour differs based upon the number and types of its arguments.</li>
-        <li>may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Date behaviour must include a `super` call to the Date constructor to create and initialize the subclass instance with a [[DateValue]] internal slot.</li>
+        <li>{{= steps sec-date}}creates and initializes a new Date when called as a constructor.</li>
+        <li>{{= steps sec-date}}returns a String representing the current time (UTC) when called as a function rather than as a constructor.</li>
+        <li>{{= steps sec-date}}is a function whose behaviour differs based upon the number and types of its arguments.</li>
+        <li>{{= EcmaEngine.RealmTest.objects_are_their_entries; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-date}}may be used as the value of an `extends` clause of a class definition. Subclass constructors that intend to inherit the specified Date behaviour must include a `super` call to the Date constructor to create and initialize the subclass instance with a [[DateValue]] internal slot.</li>
       </ul>
 
       <emu-clause id="sec-date" oldids="sec-date-constructor-date,sec-date-value,sec-date-year-month-date-hours-minutes-seconds-ms" type="built-in function">
@@ -789,10 +789,10 @@ THH:mm:ss.sss
       <ul>
         <li>{{fact}}</li>
         <li>{{fact}}</li>
-        <li>is not a Date instance and does not have a [[DateValue]] internal slot.</li>
+        <li>{{= EcmaEngine.RealmTest.prototypes_are_no_instances, EcmaEngine.RealmTest.objects_are_their_entries}}is not a Date instance and does not have a [[DateValue]] internal slot.</li>
         <li>{{fact}}</li>
       </ul>
-      <p>Unless explicitly defined otherwise, the methods of the Date prototype object defined below are not generic and the *this* value passed to them must be an object that has a [[DateValue]] internal slot that has been initialized to a time value.</p>
+      <p>{{= EcmaEngine.FunctionsTest.methods_that_are_not_generic}}Unless explicitly defined otherwise, the methods of the Date prototype object defined below are not generic and the *this* value passed to them must be an object that has a [[DateValue]] internal slot that has been initialized to a time value.</p>
 
       <emu-clause id="sec-date.prototype.constructor">
         <h1>{{property}}</h1>
@@ -1121,7 +1121,7 @@ THH:mm:ss.sss
 
       <emu-clause id="sec-date.prototype.tojson" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method provides a String representation of a Date for use by `JSON.stringify` (<emu-xref href="#sec-json.stringify"></emu-xref>).</p>
+        <p>{{= steps}}This method provides a String representation of a Date for use by `JSON.stringify` (<emu-xref href="#sec-json.stringify"></emu-xref>).</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -1136,23 +1136,23 @@ THH:mm:ss.sss
 
       <emu-clause id="sec-date.prototype.tolocaledatestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-date.prototype.tolocaledatestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>{{prose}}</p>
-        <p>The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-date.prototype.tolocaledatestring}}The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
       </emu-clause>
 
       <emu-clause id="sec-date.prototype.tolocalestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-date.prototype.tolocalestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>{{prose}}</p>
-        <p>The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-date.prototype.tolocalestring}}The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
       </emu-clause>
 
       <emu-clause id="sec-date.prototype.tolocaletimestring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
+        <p>{{= steps; text ecma402#sup-date.prototype.tolocaletimestring; choice}}An ECMAScript implementation that includes the ECMA-402 Internationalization API must implement this method as specified in the ECMA-402 specification. If an ECMAScript implementation does not include the ECMA-402 API the following specification of this method is used:</p>
         <p>{{prose}}</p>
-        <p>The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
+        <p>{{= EcmaEngine.FunctionsTest.reserved_parameters; text ecma402#sup-date.prototype.tolocaletimestring}}The meaning of the optional parameters to this method are defined in the ECMA-402 specification; implementations that do not include ECMA-402 support must not use those parameter positions for anything else.</p>
       </emu-clause>
 
       <emu-clause id="sec-date.prototype.tostring" type="built-in function">
@@ -1403,7 +1403,7 @@ THH:mm:ss.sss
 
       <emu-clause id="sec-date.prototype.toutcstring" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method returns a String value representing the instant in time corresponding to the *this* value. The format of the String is based upon "HTTP-date" from RFC 7231, generalized to support the full range of times supported by ECMAScript Dates.</p>
+        <p>{{= steps sec-date.prototype.toutcstring, sec-timestring, sec-datestring}}This method returns a String value representing the instant in time corresponding to the *this* value. The format of the String is based upon "HTTP-date" from RFC 7231, generalized to support the full range of times supported by ECMAScript Dates.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -1420,7 +1420,7 @@ THH:mm:ss.sss
 
       <emu-clause oldids="sec-date.prototype-@@toprimitive" id="sec-date.prototype-%symbol.toprimitive%" type="built-in function">
         <h1>{{header}}</h1>
-        <p>This method is called by ECMAScript language operators to convert a Date to a primitive value. The allowed values for _hint_ are *"default"*, *"number"*, and *"string"*. Dates are unique among built-in ECMAScript object in that they treat *"default"* as being equivalent to *"string"*, All other built-in ECMAScript objects treat *"default"* as being equivalent to *"number"*.</p>
+        <p>{{= steps sec-date.prototype-%symbol.toprimitive%, sec-toprimitive, sec-ordinarytoprimitive}}This method is called by ECMAScript language operators to convert a Date to a primitive value. The allowed values for _hint_ are *"default"*, *"number"*, and *"string"*. Dates are unique among built-in ECMAScript object in that they treat *"default"* as being equivalent to *"string"*, All other built-in ECMAScript objects treat *"default"* as being equivalent to *"number"*.</p>
         <p>It performs the following steps when called:</p>
         <emu-alg>
           {{steps}}
@@ -1432,6 +1432,6 @@ THH:mm:ss.sss
 
     <emu-clause id="sec-properties-of-date-instances">
       <h1>Properties of Date Instances</h1>
-      <p>Date instances are ordinary objects that inherit properties from the Date prototype object. Date instances also have a [[DateValue]] internal slot. The [[DateValue]] internal slot is the time value represented by this Date.</p>
+      <p>{{= steps sec-date, sec-ordinarycreatefromconstructor}}Date instances are ordinary objects that inherit properties from the Date prototype object. Date instances also have a [[DateValue]] internal slot. The [[DateValue]] internal slot is the time value represented by this Date.</p>
     </emu-clause>
   </emu-clause>
