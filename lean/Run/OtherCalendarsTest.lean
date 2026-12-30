@@ -3,9 +3,10 @@ import Run.CalendarRunsTest
 /-!
 # Temporal in other calendars
 
-What the sentences of Temporal and of the proposal "Intl era and monthCode" say of the calendars that are not that of ISO 8601: their names, years and
-eras, and the days of the week. An example that a sentence gives is one here. Which fields a date needs is in `CalendarFieldsTest`, and dates that aren't
-there and sums in `CalendarSumsTest`. -/
+What the sentences of Temporal and of the proposal "Intl era and monthCode" say of the calendars that are not that of ISO 8601: their names and the days of
+the week. An example that a sentence gives is one here. Years are in `CalendarYearsTest` and `CalendarErasTest`, which fields a date needs in `CalendarFieldsTest`, dates that aren't
+there in `CalendarClampedTest` and `CalendarReferenceTest`, and sums in `CalendarSumsTest` and `CalendarBetweenTest`: these run beside each other, for the kernel takes stock Lean
+seconds for each date. -/
 
 namespace Run.OtherCalendarsTest
 
@@ -21,32 +22,6 @@ theorem other_names : calendars.length = 18 ∧ others.length = 15 ∧ (others.m
       (calendars.map fun c => if c == u%"islamicc".units then some u%"islamic-civil".units else if c == u%"ethiopic-amete-alem".units then
         some u%"ethioaa".units else some c) ++
         [some u%"islamic-civil".units] := by decide +kernel
-
-/-! ## Years and eras -/
-
-/-- spec 010 FR10, FR12 (`sup-temporal-calendar-date-records`): the era, the year of the era and the arithmetic year of a date in each calendar are
-what CalendarDateEra, CalendarDateEraYear and CalendarDateArithmeticYear give, whose steps go by the tables of eras and of epoch years. -/
-theorem years_of_dates : cases.all (fun (c, y, m, d) =>
-    let same (f operation : Name) : Cond := .is (.field (var n%"date") f) (.call operation [str c, var n%"iso"])
-    ends [.let_ 1 n%"iso" (isoDate y m d), .let_ 2 n%"date" (.call n%"CalendarISOToDate" [str c, var n%"iso"]),
-      .assert 3 (.and [same n%"Era" n%"CalendarDateEra", same n%"EraYear" n%"CalendarDateEraYear",
-        same n%"Year" n%"CalendarDateArithmeticYear"])] (math 1) == fine) = true := by
-  decide +kernel
-
-/-- spec 010 FR10, FR12 (`sec-temporal-calendarsupportsera`, `sec-temporal-calendardatearithmeticyearforerayear`): year 1 of an ~epoch~ era is the
-arithmetic year 1, that of a ~negative~ era the year 0, and a larger one is an earlier year; that of an ~offset~ era is its offset. For a date of each
-calendar the year of its era leads back to its arithmetic year. -/
-theorem years_of_eras :
-    ([(u%"gregory", u%"ce", 1), (u%"gregory", u%"ad", 2020), (u%"gregory", u%"bce", 1), (u%"gregory", u%"bc", 5), (u%"japanese", u%"reiwa", 1),
-      (u%"japanese", u%"heisei", 31), (u%"ethiopic", u%"aa", 5500), (u%"roc", u%"broc", 1)].map fun (c, e, n) =>
-      integerOf (.call n%"CalendarDateArithmeticYearForEraYear" [str c, str e, math n])) =
-        [some 1, some 2020, some 0, some (-4), some 2019, some 2019, some 0, some 0] ∧
-    cases.all (fun (c, y, m, d) =>
-      ends [.let_ 1 n%"date" (.call n%"CalendarISOToDate" [str c, isoDate y m d]),
-      .assert 2 (.or [.is (.field (var n%"date") n%"Era") (.lit .undefined),
-      .is (.call n%"CalendarDateArithmeticYearForEraYear" [str c, .field (var n%"date") n%"Era",
-        .field (var n%"date") n%"EraYear"]) (.field (var n%"date") n%"Year")])] (math 1) == fine) = true := by
-  decide +kernel
 
 /-- spec 010 FR10, FR12 (`sup-temporal-calendar-date-records`): the day of the week is that of ISO 8601 in each calendar, and a week has seven days.
 No calendar has numbers for its weeks. -/

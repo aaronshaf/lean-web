@@ -1,5 +1,6 @@
-import EcmaEngine.Everywhere
-import Run.TemporalRunsTest
+import Run.TemporalRounded1Test
+import Run.TemporalRounded2Test
+import Run.TemporalRounded3Test
 
 /-!
 # Temporal's rounding modes
@@ -9,20 +10,6 @@ What the names of the modes do to a number, against the steps of the program tha
 namespace Run.TemporalTest
 
 open Ecma Ecma.Notation Machine EcmaEngine Everywhere EcmaEngine.Test EcmaEngine.StepsTest
-
-/-- What a rounding mode does to a number, by its name. -/
-def rounded (mode : Name) (x : Rat) : Int :=
-  let below := x.floor
-  let rest := x - below
-  if rest = 0 then below else
-  let up := below + 1
-  let towardsZero := if x < 0 then up else below
-  let awayFromZero := if x < 0 then below else up
-  let nearest (tie : Int) := if rest < 1 / 2 then below else if 1 / 2 < rest then up else tie
-  if mode = n%"ceil" then up else if mode = n%"floor" then below else if mode = n%"expand" then awayFromZero else if mode = n%"trunc" then towardsZero
-  else if mode = n%"half-ceil" then nearest up else if mode = n%"half-floor" then nearest below else if mode = n%"half-expand" then
-    nearest awayFromZero
-  else if mode = n%"half-trunc" then nearest towardsZero else nearest (if below % 2 = 0 then below else up)
 
 /-- spec 010 FR10, FR12 (Temporal, `sec-temporal-getroundingmodeoption`): the rounding modes are the nine values in the first column of their table,
 and those without a sign the five that GetUnsignedRoundingMode returns. -/
@@ -38,6 +25,21 @@ is to round the number itself by the mode. What it depends on is the sign, how t
 the quarters from -3 to 3 have every case. -/
 theorem unsigned_modes_round_the_same : (column n%"table-temporal-rounding-modes:Rounding Mode").all (fun mode =>
     ((List.range 25).map (Int.ofNat · - 12)).all fun q =>
-      integerOf (.call n%"RoundNumberToIncrement" [math q 4, math 1, enum mode]) == some (rounded mode (mkRat q 4))) = true := by decide +kernel
+      integerOf (.call n%"RoundNumberToIncrement" [math q 4, math 1, enum mode]) == some (rounded mode (mkRat q 4))) = true := by
+  have hn : (column n%"table-temporal-rounding-modes:Rounding Mode").length = 9 := by decide +kernel
+  refine List.all_eq_true.mpr fun mode h => ?_
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
+  have hr : isRoundedSo i = true := by
+    match i, Nat.lt_of_lt_of_eq hi hn with
+    | 0, _ => exact rounded0
+    | 1, _ => exact rounded1
+    | 2, _ => exact rounded2
+    | 3, _ => exact rounded3
+    | 4, _ => exact rounded4
+    | 5, _ => exact rounded5
+    | 6, _ => exact rounded6
+    | 7, _ => exact rounded7
+    | 8, _ => exact rounded8
+  simpa only [isRoundedSo, List.getElem?_eq_getElem hi] using hr
 
 end Run.TemporalTest
