@@ -1,4 +1,4 @@
-# What sentences say of the fields that RFCs and drafts draw in QUIC's notation, and what the notation leaves to them.
+# What sentences say of the fields that RFCs and drafts draw in QUIC's notation or below a ruler of bits, and what these leave to them.
 #
 # A block is about the structures of a section and of those inside of it, and of the others that are named behind `also`. A field is
 # given with what is said of it, and below that is the sentence, with `{n}` in the place of a number that is taken from it:
@@ -18,6 +18,14 @@
 #   Type: bit FIN {n}                     this bit of it says something else
 #   ACK Flag: bit {n}                     where it is in its byte
 #   Type: WT_CLOSE_SESSION is {n}         the number that this name stands for
+#   Chunk Length: bytes of all            its value is the number of the bytes of everything, itself and what is before it included
+#   Chunks: several Chunk                 it is frames, or structures, with this name …
+#   Chunks: several Chunk, padded to {n} bytes                   … each with bytes behind it up to a multiple of a number …
+#   Errors: several Cause, padded to {n} bytes but for the last  … that can be missing at the end
+#   Address: one Parameter                it is one of them, which can be padded in the same way
+#   Rest: if there is more                it is there when there are bytes for it
+#   Length: is {n}                        its value, which a drawing leaves out
+#   Cause Code: {n} bits                  how many bits it has, where a drawing shows others
 #   Type: shortest                        it takes as few bytes as it can
 #   Fixed Bit: free                       it can have another value than the one that is drawn
 #   Reserved: zero                        it is zero when nobody says what it means
@@ -237,3 +245,191 @@ webtrans-http3 6
 webtrans-http2 6.4
   Type: means
     Stream data consists of any number of 0x190B4D3C capsules followed by a terminal 0x190B4D3B capsule.
+
+rfc9260 3
+  Common Header: one Common Header
+    An SCTP packet is composed of a common header and chunks.
+
+rfc9260 3.2, also rfc9260 3.3, rfc3758 3.2, rfc5061 4.1, rfc6525 3.1, rfc8260 2
+  Chunk Flags: zero
+    Unless otherwise specified, they are set to 0 on transmit and are ignored on receipt.
+  Chunk Length: bytes of all
+    This value represents the size of the chunk in bytes, including the Chunk Type, Chunk Flags, Chunk Length, and Chunk Value fields.
+
+rfc9260 3.2, also rfc9260 3
+  Chunk: several Chunk, padded to {n} bytes
+    If the length of the chunk is not a multiple of {n} bytes, the sender MUST pad the chunk with all zero bytes, and this padding is not included in the Chunk Length field.
+
+rfc9260 3.2.1, also rfc9260 3.3.2.1, rfc9260 3.3.3.1, rfc9260 3.3.5, rfc3758 3.1, rfc5061 4.2, rfc6525 4
+  Parameter Length: bytes of all
+    The Parameter Length field contains the size of the parameter in bytes, including the Parameter Type, Parameter Length, and Parameter Value fields.
+
+rfc9260 3.2.1, also rfc9260 3.3.2, rfc9260 3.3.3
+  Optional/Variable-Length Parameters: several Parameter, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+
+rfc9260 3.2.1, also rfc9260 3.3.5, rfc9260 3.3.6
+  Heartbeat Information TLV: several Parameter, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+
+rfc9260 3.2.1, also rfc9260 3.3.7, rfc9260 3.3.10, rfc5061 4.2.3
+  Error Causes: several Cause, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+
+rfc9260 3.2.1, also rfc5061 4.1
+  ASCONF Parameter: several Parameter, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+  ASCONF Parameter Response: several Parameter, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+
+rfc9260 3.2.1, also rfc6525 3.1
+  Re-configuration Parameter: several Parameter, padded to {n} bytes but for the last
+    If the length of the parameter is not a multiple of {n} bytes, the sender pads the parameter at the end (i.e., after the Parameter Value field) with all zero bytes.
+
+rfc9260 3.3.1
+  Res: zero
+    All set to 0 on transmit and ignored on receipt.
+  I bit: means
+    The (I)mmediate bit MAY be set by the sender whenever the sender of a DATA chunk can benefit from the corresponding SACK chunk being sent back without delay.
+  U bit: means
+    The (U)nordered bit, if set to 1, indicates that this is an unordered DATA chunk, and there is no Stream Sequence Number assigned to this DATA chunk.
+  B bit: means
+    The (B)eginning fragment bit, if set, indicates the first fragment of a user message.
+  E bit: means
+    The (E)nding fragment bit, if set, indicates the last fragment of a user message.
+
+rfc9260 3.3.4
+  Number of Gap Ack Blocks: times Gap Ack Block
+    Indicates the number of Gap Ack Blocks included in this SACK chunk.
+  Number of Duplicate TSNs: times Duplicate TSN
+    This field contains the number of duplicate TSNs the endpoint has received.
+
+rfc9260 3.3.5
+  Heartbeat Length: bytes of all
+    Set to the size of the chunk in bytes, including the chunk header and the Heartbeat Information field.
+  Heartbeat Information TLV: means
+    Defined as a variable-length parameter using the format described in Section 3.2.1
+
+rfc9260 3.3.6
+  Heartbeat Ack Length: bytes of all
+    Set to the size of the chunk in bytes, including the chunk header and the Heartbeat Information field.
+  Heartbeat Information TLV: means
+    This field MUST contain the Heartbeat Info parameter (as defined in Section 3.3.5) of the Heartbeat Request to which this Heartbeat Acknowledgement is responding.
+
+rfc9260 8.3, also rfc9260 3.3.5, rfc9260 3.3.6
+  Heartbeat Information TLV: means
+    The receiver of the HEARTBEAT chunk SHOULD immediately respond with a HEARTBEAT ACK chunk that contains the Heartbeat Information TLV, together with any other received TLVs, copied unchanged from the received HEARTBEAT chunk.
+
+rfc9260 3.3.7, also rfc9260 3.3.13
+  Reserved: zero
+    Set to 0 on transmit and ignored on receipt.
+  T bit: means
+    The T bit is set to 0 if the sender filled in the Verification Tag expected by the peer.
+
+rfc9260 3.3.10, also rfc9260 3.3.7, rfc5061 4.2.3
+  Error Causes: means
+    Error causes are defined as variable-length parameters using the format described in Section 3.2.1
+
+rfc9260 3.3.10, also rfc5061 4.3
+  Cause Code: {n} bits
+    Cause Code: {n} bits (unsigned integer)
+  Cause Length: {n} bits
+    Cause Length: {n} bits (unsigned integer)
+  Cause Length: bytes of all
+    Set to the size of the parameter in bytes, including the Cause Code, Cause Length, and Cause-Specific Information fields.
+
+rfc9260 3.3.10.1
+  Reserved: zero
+    It is set to all 0's on transmit and ignored on receipt.
+
+rfc9260 3.3.10.2
+  Number of missing params: times Missing Param Type
+    This field contains the number of parameters contained in the Cause-Specific Information field.
+
+rfc9260 3.3.10.11
+  New Address TLVs: several Address Parameter
+    Note: Each New Address TLV is an exact copy of the TLV that was found in the INIT chunk that was new, including the Parameter Type and the Parameter Length.
+
+rfc3758 3.2
+  New Cumulative TSN: means
+    This indicates the new cumulative TSN to the data receiver.
+
+rfc5061 4.1.1
+  Address Parameter: one Address Parameter
+    This field contains an address parameter, either IPv6 or IPv4, from [RFC4960].
+  ASCONF Parameter: means
+    Each address configuration change is represented by a TLV parameter, as defined in Section 4.2.
+
+rfc5061 4.1.2
+  ASCONF Parameter Response: means
+    The ASCONF Parameter Response is used in the ASCONF-ACK to report the status of ASCONF processing.
+
+rfc5061 4.2.1
+  Address Parameter: one Address Parameter
+    This field contains an IPv4 or IPv6 address parameter
+
+rfc5061 4.2.2
+  Address Parameter: one Address Parameter
+    This field contains an IPv4 or IPv6 address parameter
+
+rfc5061 4.2.4
+  Address Parameter: one Address Parameter
+    This field contains an IPv4 or IPv6 address parameter
+
+rfc6525 3.1
+  Re-configuration Parameter: means
+    Note that each RE-CONFIG chunk holds at least one parameter and at most two parameters.
+
+rfc6525 4.1
+  Stream Number: means
+    If no streams are listed, then all streams are to be reset.
+
+rfc6525 4.2
+  Stream Number: means
+    If no streams are listed, then all streams are to be reset.
+
+rfc6525 4.5
+  Reserved: zero
+    It SHOULD be set to 0 by the sender and ignored by the receiver.
+
+rfc6525 4.6
+  Reserved: zero
+    It SHOULD be set to 0 by the sender and ignored by the receiver.
+
+rfc6525 4.4
+  Next TSNs: if there is more
+    Either both optional fields (Sender's Next TSN and Receiver's Next TSN) MUST be present, or no field.
+
+rfc8260 2.1
+  Res: zero
+    They MUST be set to 0 by the sender and MUST be ignored by the receiver.
+  I bit: means
+    The (I)mmediate Bit, if set, indicates that the receiver SHOULD NOT delay the sending of the corresponding SACK chunk.
+  U bit: means
+    The (U)nordered bit, if set, indicates the user message is unordered.
+  B bit: means
+    The (B)eginning fragment bit, if set, indicates the first fragment of a user message.
+  E bit: means
+    The (E)nding fragment bit, if set, indicates the last fragment of a user message.
+  Reserved: zero
+    It MUST be set to 0 by the sender and MUST be ignored by the receiver.
+  Payload Protocol Identifier / Fragment Sequence Number: means
+    If the B bit is set, this field contains the PPID of the user message.
+
+rfc8260 2.3.1
+  Reserved: zero
+    It MUST be set to 0 by the sender and MUST be ignored by the receiver.
+  U bit: means
+    The U bit specifies if the Message Identifier of this entry refers to unordered messages (U bit is set) or ordered messages (U bit is not set).
+
+rfc8832 5.1
+  Message Type: is {n}
+    The value of this field is {n}, as specified in Section 8.2.1.
+  Label Length: bytes of Label
+    The length of the label field in bytes.
+  Protocol Length: bytes of Protocol
+    The length of the protocol field in bytes.
+
+rfc8832 5.2
+  Message Type: is {n}
+    The value of this field is {n}, as specified in Section 8.2.1.

@@ -61,6 +61,8 @@ pub struct Field {
 pub struct Structure {
     pub name: String,
     pub fields: Vec<Field>,
+    /// The lines that draw it, where it is drawn below a ruler of bits (`crate::drawings`).
+    pub picture: Option<Vec<String>>,
 }
 
 impl Extent {
@@ -101,12 +103,23 @@ impl Value {
         Ok(value)
     }
 
+    /// One number, as the text writes it.
+    pub fn is(first: u64, written: String) -> Value {
+        Value { first, last: None, name: None, written }
+    }
+
     pub fn has(&self, number: u64) -> bool {
         self.first <= number && number <= self.last.unwrap_or(self.first)
     }
 }
 
 impl Field {
+    /// One of another notation.
+    pub fn new(name: String, extent: Extent, value: Option<Value>, is_repeated: bool) -> Field {
+        let (is_optional, comment, has_comma, is_apart) = (false, None, false, false);
+        Field { name, extent, value, is_optional, is_repeated, comment, has_comma, is_apart }
+    }
+
     /// `[Offset (i)],`
     fn read(line: &str) -> Result<Field> {
         let (line, comment) = match line.split_once('#') {
@@ -183,13 +196,16 @@ impl Structure {
             fields.push(Field { is_apart, ..Field::read(line)? });
             is_apart = false;
         }
-        let structure = Structure { name: name.to_string(), fields };
+        let structure = Structure { name: name.to_string(), fields, picture: None };
         ensure!(structure.print() == lines, "it was read as {}", structure.print().join(" "));
         Ok((structure, count))
     }
 
     /// The lines of the text, without the spaces before them.
     pub fn print(&self) -> Vec<String> {
+        if let Some(picture) = &self.picture {
+            return picture.clone();
+        }
         let mut lines = vec![format!("{} {{", self.name)];
         for field in &self.fields {
             if field.is_apart {

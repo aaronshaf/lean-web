@@ -26,6 +26,7 @@ use crate::abnf::{self, Rule, Rules};
 use crate::corrections::{
     Changed, Correction, corrected, corrected_sections, errata_in, in_the_corrected, of_errata,
 };
+use crate::drawings::Drawing;
 use crate::layouts::Structure;
 use crate::notation::{Construct, Named, constructs, form};
 use crate::pages::{Paragraph, indentation, mark, paragraphs};
@@ -82,7 +83,7 @@ pub struct Reading {
     /// Those of them whose words were given to a reader of tables, drawings or code, and those whose words have a check value too.
     pub(crate) given: BTreeSet<(usize, usize)>,
     pub(crate) checked: BTreeSet<(usize, usize)>,
-    /// Those that are structures in QUIC's notation, in the same way.
+    /// Those that are structures in QUIC's notation, or fields below a ruler of bits, in the same way.
     pub(crate) drawn: BTreeSet<(usize, usize)>,
     /// Those with rules in ABNF, which are read without their comments.
     pub(crate) ruled: BTreeMap<(usize, usize), Range<usize>>,
@@ -432,6 +433,31 @@ impl Reading {
                 self.done.extend((i..i + count).map(|i| (own, i)));
                 self.drawn.extend((i..i + count).map(|i| (own, i)));
                 i += count;
+            }
+            if !all.is_empty() {
+                found.push((section.name.clone(), all));
+            }
+        }
+        Ok(found)
+    }
+
+    /// The fields below a ruler of bits, by the names of the sections, but for those that are left out. They say the same in any order, so nothing
+    /// has to be read before them.
+    pub fn drawings(&mut self) -> Result<Vec<(String, Vec<Drawing>)>> {
+        let mut found = Vec::new();
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+            let mut all = Vec::new();
+            for (i, paragraph) in section.paragraphs.iter().enumerate() {
+                if self.done.contains(&(own, i)) || !Drawing::is_one(paragraph) {
+                    continue;
+                }
+                let read = Drawing::read(paragraph);
+                let (drawing, start) =
+                    read.with_context(|| format!("§{}: `{}`", section.name, paragraph.lines[0].trim()))?;
+                ensure!(start == 0, "§{}: words stand above a drawing", section.name);
+                all.push(drawing);
+                self.done.insert((own, i));
+                self.drawn.insert((own, i));
             }
             if !all.is_empty() {
                 found.push((section.name.clone(), all));

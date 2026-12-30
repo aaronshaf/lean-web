@@ -3,6 +3,7 @@
 //! there: "The purpose of this format is to summarize, not define, protocol elements" (RFC 9000, 1.3). Sentences say it, and each of
 //! them is found in its text and quoted where it is used (`sentences`).
 
+mod drawn;
 mod frames;
 mod packet;
 mod sentences;
@@ -11,17 +12,18 @@ use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, ensure};
-use rfc_text::layouts::Structure;
+use rfc_text::layouts::{Field, Structure};
 use rfc_text::phrases::number;
 use rfc_text::reading::Reading;
 
-use self::packet::{Filled, Others, Packet, fixed};
+use self::packet::{Filled, Other, Others, Packet};
 use self::sentences::{Says, Sentence};
+use crate::layout::Shape;
 use crate::lean::{self, Files};
 use crate::whole;
 
 /// The texts, each with the namespace for what it draws.
-pub const SOURCES: [(&str, &str); 13] = [
+pub const SOURCES: [(&str, &str); 19] = [
     ("rfc8999", "Quic.Invariants"),
     ("rfc9000", "Quic"),
     ("rfc9221", "Quic"),
@@ -35,13 +37,22 @@ pub const SOURCES: [(&str, &str); 13] = [
     ("rfc9297", "Http"),
     ("webtrans-http3", "WebTransport"),
     ("webtrans-http2", "WebTransport"),
+    ("rfc9260", "Sctp"),
+    ("rfc3758", "Sctp"),
+    ("rfc5061", "Sctp"),
+    ("rfc6525", "Sctp"),
+    ("rfc8260", "Sctp"),
+    ("rfc8832", "Dcep"),
 ];
+
+/// The texts that draw their fields below a ruler of bits.
+const RULED: [&str; 6] = ["rfc9260", "rfc3758", "rfc5061", "rfc6525", "rfc8260", "rfc8832"];
 
 /// Structures that say in their name where they belong. There they are called without that.
 const PREFIXES: [(&str, &str); 2] = [("HTTP/2 ", "Http2"), ("HTTP/3 ", "Http3")];
 
 /// The namespaces, each with its module and what it has.
-const SPACES: [(&str, &str, &str); 7] = [
+const SPACES: [(&str, &str, &str); 9] = [
     ("Quic.Invariants", "QuicInvariants", "What packets of every version of QUIC have (RFC 8999)."),
     ("Quic", "Quic", "The packets and frames of QUIC version 1 (RFC 9000), with those that other RFCs add."),
     (
@@ -58,6 +69,12 @@ const SPACES: [(&str, &str, &str); 7] = [
         "WebTransport",
         "The streams and capsules of WebTransport over HTTP/3 and over HTTP/2 (draft-ietf-webtrans-http3, draft-ietf-webtrans-http2).",
     ),
+    (
+        "Sctp",
+        "Sctp",
+        "The packets, chunks, parameters and error causes of SCTP (RFC 9260), with those that RFC 3758, RFC 5061, RFC 6525 and RFC 8260 add.",
+    ),
+    ("Dcep", "Dcep", "The messages with which a data channel is opened (RFC 8832)."),
 ];
 
 /// A structure that a text shows once more and that another namespace has: the text, its name there, and the namespace and the name of the
@@ -116,6 +133,10 @@ pub struct Said {
 
 pub fn read(name: &str, text: &mut Reading) -> Result<Said> {
     let mut structures = text.structures()?;
+    if RULED.contains(&name) {
+        ensure!(structures.is_empty(), "it draws its fields in two ways");
+        structures = drawn::structures(name, &text.drawings()?)?;
+    }
     let sentences = sentences::all()?;
     let of_text = || sentences.iter().filter(|own| own.place.text == name);
     let of = |own: &Sentence| text.says(&format!("§{}", own.place.section), &own.words);
@@ -140,7 +161,7 @@ pub fn count(all: &[Said]) -> String {
     let structures: usize = all.iter().flat_map(|said| &said.structures).map(|(_, own)| own.len()).sum();
     let sentences: usize = all.iter().map(|said| said.values.len()).sum();
     format!(
-        "QUIC's notation: {structures} structures in {} texts, with {sentences} sentences about their fields",
+        "QUIC's notation, and fields below a ruler of bits: {structures} structures in {} texts, with {sentences} sentences about their fields",
         all.len()
     )
 }
@@ -158,10 +179,11 @@ fn at(text: &str, section: &str) -> String {
 
 /// `NEW_CONNECTION_ID Frame` is `NewConnectionIdFrame`, and `1-RTT Packet` is `OneRttPacket`.
 fn camel(own: &str) -> String {
-    let words = own.split([' ', '_', '-', '/']).map(|word| match word {
+    let words = own.split([' ', '_', '-', '/']).filter(|word| !word.is_empty()).map(|word| match word {
         "0" => "Zero".to_string(),
         "1" => "One".to_string(),
-        _ if word.chars().any(|c| c.is_ascii_lowercase()) => word.to_string(),
+        // `Out of Resource` is `OutOfResource`.
+        _ if word.chars().any(|c| c.is_ascii_lowercase()) => word[..1].to_uppercase() + &word[1..],
         _ => word[..1].to_string() + &word[1..].to_lowercase(),
     });
     words.collect()
@@ -199,7 +221,8 @@ fn packets<'a, T: Borrow<Said>>(
                 // What several texts have stands once.
                 let known = found.get_mut(space).and_then(|all| all.iter_mut().find(|one| one.called == own));
                 if let Some(known) = known {
-                    let is_same = known.drawn.print()[1..] == drawn.print()[1..] && known.text != *text;
+                    let says = |own: &Structure| own.fields.iter().map(Field::said).collect::<Vec<_>>();
+                    let is_same = says(known.drawn) == says(drawn) && known.text != *text;
                     ensure!(is_same, "{} is another one in {} and in {text}", drawn.name, known.text);
                     known.is_in(text, section);
                     continue;
@@ -254,21 +277,21 @@ pub fn files<T: Borrow<Said>>(all: &[T], is_shown: bool) -> Result<Files> {
 /// The structures of a namespace, each behind those that it uses, with all its frames as one type. `elsewhere` are frames that stand in another
 /// namespace.
 fn body(space: &str, packets: &[Packet], elsewhere: &[(&str, &Packet)], is_shown: bool) -> Result<String> {
-    let of = |packet: &Packet| (packet.called.to_string(), (packet.name.clone(), fixed(packet.drawn)));
+    let other = |path: &str, bytes| Other { path: path.into(), bytes, shape: Shape::Codec };
+    let of = |packet: &Packet| (packet.called.to_string(), other(&packet.name, packet.fixed()));
     let mut others: Others = packets.iter().map(of).collect();
     // The structures whose bytes another one counts, and which do not always have as many.
     let counted = packets.iter().filter(|packet| packet.counts_all()).flat_map(|packet| packet.used(&others));
-    let counted: BTreeSet<String> = counted.filter(|own| others[own].1.is_none()).collect();
+    let counted: BTreeSet<String> =
+        counted.filter(|own| others.get(own).is_some_and(|own| own.bytes.is_none())).collect();
     let mut frames = frames::Frames::of(space, packets, elsewhere)?;
-    if let Some(frames) = &frames {
-        others.insert(frames.name().into(), (frames.name().into(), None));
-    }
+    others.extend(frames.iter().map(|own| (own.name().to_string(), other(&camel(own.name()), None))));
     let mut body = String::new();
-    let mut shapes = BTreeMap::new();
+    let mut shapes: BTreeMap<String, Shape> = BTreeMap::new();
     let mut waiting: Vec<&Packet> = packets.iter().collect();
-    while !waiting.is_empty() || frames.is_some() {
+    while !waiting.is_empty() || !frames.is_empty() {
         let is_ready = |packet: &&Packet| packet.used(&others).iter().all(|own| shapes.contains_key(own));
-        if let Some(next) = waiting.iter().position(is_ready) {
+        let (name, shape) = if let Some(next) = waiting.iter().position(is_ready) {
             let packet = waiting.remove(next);
             let own = || format!("{}, {}: {}", packet.text, packet.section, packet.drawn.name);
             let layout = packet.layout(&others, is_shown).with_context(own)?;
@@ -276,12 +299,21 @@ fn body(space: &str, packets: &[Packet], elsewhere: &[(&str, &Packet)], is_shown
             if counted.contains(packet.called) {
                 body += &layout.size()?;
             }
-            shapes.insert(packet.called.to_string(), layout.shape()?);
+            (packet.called.to_string(), layout.shape()?)
         } else {
-            let frames = frames.take().context("structures use each other")?;
-            body += &frames.lean(&shapes)?;
-            shapes.insert(frames.name().into(), crate::layout::Shape::Part);
+            let is_here = |name: &str| packets.iter().any(|packet| packet.called == name);
+            let next = frames.iter().position(|own| own.is_ready(&shapes, is_here));
+            let names = || waiting.iter().map(|packet| packet.called).collect::<Vec<_>>().join(", ");
+            let next = next.with_context(|| format!("structures use each other: {}", names()))?;
+            let own = frames.remove(next);
+            let (lean, shape) = own.lean(&shapes)?;
+            body += &lean;
+            (own.name().to_string(), shape)
+        };
+        if let Some(other) = others.get_mut(&name) {
+            other.shape = shape;
         }
+        shapes.insert(name, shape);
     }
     Ok(body)
 }
@@ -535,6 +567,87 @@ def OwnPacket.codec : Codec OwnPacket :=
         ] {
             assert!(lean.contains(&own), "{own}: {lean}");
         }
+    }
+
+    /// spec 069 FR1: a length can count itself and what is before it, as those of SCTP do (RFC 9260, 3.2), and a drawing that says how much it is has to
+    /// be right.
+    #[test]
+    fn lengths_can_count_everything() {
+        let drawn = "A {\n  Type (8) = 1,\n  Length (16),\n  B (8),\n  C (..),\n}\n";
+        let sentence = "rfc9000 1\n  Length: bytes of all\n    Of all.\n";
+        let lean = written("Other", drawn, sentence, &[]).unwrap();
+        assert!(lean.contains("(Whole.rest.called \"C\")).counting \"Length\" 2 3)"), "{lean}");
+        assert!(!lean.contains("length : Nat"), "{lean}");
+        let fixed = |bytes: u64| {
+            drawn.replace("Length (16)", &format!("Length (16) = {bytes}")).replace("C (..)", "C (8)")
+        };
+        assert!(
+            written("Other", &fixed(5), sentence, &[]).unwrap().contains("(Codec.number 2).constant 0x05")
+        );
+        for (drawn, why) in [
+            (fixed(6), "it has 5 bytes, and says 6"),
+            (drawn.replace("Length (16)", "Length (4),\n  D (4)"), "Length is a part of a byte"),
+            (drawn.replace("Type (8) = 1", "D (..)"), "what is before Length has no length"),
+        ] {
+            let found = written("Other", &drawn, sentence, &[])
+                .err()
+                .map_or_else(String::new, |own| format!("{own:#}"));
+            assert!(found.contains(why), "{drawn}: `{found}`");
+        }
+    }
+
+    /// spec 069 FR1: a field can be other structures by a sentence, with bytes behind them up to a multiple of a number that can be missing at the
+    /// end, and one that is there when there is more.
+    #[test]
+    fn structures_can_have_padding() {
+        let drawn = "A {\n  Items (8),\n}\n\nB {\n  C (8),\n}\n";
+        for (says, of, codec) in [
+            ("several B, padded to {n} bytes", "List (Padded B)", "(Part.many (B.codec.padded 4 false))"),
+            (
+                "several B, padded to {n} bytes but for the last",
+                "List (Padded B)",
+                "(Part.many (B.codec.padded 4 true))",
+            ),
+            ("one B, padded to {n} bytes but for the last", "Padded B", "(B.codec.padded 4 true)"),
+            ("several B", "List B", "(Whole.many B.codec)"),
+            ("one B", "B", "(B.codec.called"),
+        ] {
+            let lean =
+                written("Other", drawn, &format!("rfc9000 1\n  Items: {says}\n    Up to {{n}}.\n"), &["4"])
+                    .unwrap();
+            assert!(lean.contains(&format!("  items : {of}\n")) && lean.contains(codec), "{says}: {lean}");
+        }
+        let more = "A {\n  D (8),\n  [B (8)],\n}\n\nB {\n  C (8),\n}\n";
+        let lean = written("Other", more, "rfc9000 1\n  B: if there is more\n    Or not.\n", &[]).unwrap();
+        assert!(
+            lean.contains("  b : Option B := none\n") && lean.contains("(B.codec.orNothing.called \"B\")"),
+            "{lean}"
+        );
+    }
+
+    /// spec 069 FR1: a sentence says how many bits a field has where a drawing shows others, and what its value is where it shows none.
+    #[test]
+    fn sentences_correct_a_drawing() {
+        let drawn = "A {\n  B (9),\n  C (7),\n}\n";
+        let sentences = "rfc9000 1\n  B: {n} bits\n    B: {n} bits.\n  C: {n} bits\n    C: {n} bits.\n  C: is {n}\n    It is {n}.\n";
+        let lean = written("Other", drawn, sentences, &["8", "8", "0x03"]).unwrap();
+        assert!(lean.contains("((Codec.number 1).called \"B\")"), "{lean}");
+        assert!(lean.contains("(((Codec.number 1).constant 0x03).called \"C\")"), "{lean}");
+        let twice = drawn.replace("C (7)", "C (7) = 1");
+        let found = format!("{:#}", written("Other", &twice, sentences, &["8", "8", "0x03"]).unwrap_err());
+        assert!(found.contains("C has a value already"), "{found}");
+    }
+
+    /// spec 069 FR1, FR16: a structure with the name of a kind says its type, or stops: nobody would find it among the others.
+    #[test]
+    fn every_frame_says_its_type() {
+        let drawn =
+            "ONE Message {\n  Message Type (8) = 1,\n}\n\nOTHER Message {\n  Message Typ (8) = 2,\n}\n";
+        let found = format!("{:#}", written("Dcep", drawn, "", &[]).unwrap_err());
+        assert!(found.contains("OTHER Message does not say its Message Type"), "{found}");
+        assert!(
+            written("Dcep", &drawn.replace("Typ (", "Type ("), "", &[]).unwrap().contains("| other (message")
+        );
     }
 
     /// spec 069 FR1: names of the texts are those of types in Lean.

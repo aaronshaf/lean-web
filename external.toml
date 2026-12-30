@@ -6271,7 +6271,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8832]
 title = "RFC 8832, WebRTC Data Channel Establishment Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8832.versions.2021-01]
@@ -8017,7 +8017,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9260]
 title = "RFC 9260, Stream Control Transmission Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9260.versions.2022-06]
@@ -10479,7 +10479,7 @@ license = """the Internet Society's, which permits copying it and implementing i
 
 [rfc3758]
 title = "RFC 3758, Stream Control Transmission Protocol (SCTP) Partial Reliability Extension"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc3758.versions.2004-05]
@@ -10489,7 +10489,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc5061]
 title = "RFC 5061, Stream Control Transmission Protocol (SCTP) Dynamic Address Reconfiguration"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc5061.versions.2007-09]
@@ -10499,7 +10499,7 @@ license = """BCP 78's, which permits copying it and implementing it ("Full Copyr
 
 [rfc6525]
 title = "RFC 6525, Stream Control Transmission Protocol (SCTP) Stream Reconfiguration"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc6525.versions.2012-02]
@@ -10519,7 +10519,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8260]
 title = "RFC 8260, Stream Schedulers and User Message Interleaving for the Stream Control Transmission Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8260.versions.2017-11]

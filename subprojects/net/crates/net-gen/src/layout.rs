@@ -41,6 +41,10 @@ pub enum Kind {
     Structure(String, Option<u64>, Shape),
     /// Several of them, and how many.
     Many(Box<Kind>, Size),
+    /// One with bytes behind it up to a multiple of so many, and whether these can be missing at the end.
+    Padded(Box<Kind>, u64, bool),
+    /// One that is there when there are bytes for it.
+    Maybe(Box<Kind>),
 }
 
 /// What a field says.
@@ -76,6 +80,8 @@ pub enum Node {
     Alone(Field),
     /// What has so many bytes together.
     Sized(Expression, Vec<Node>),
+    /// What stands behind a field that counts its bytes, those of the field itself and so many before that.
+    Counting(Field, u64, Vec<Node>),
 }
 
 /// How the number is written that a group is.
@@ -206,7 +212,9 @@ impl Kind {
             Kind::Bytes(..) => "Bytes".into(),
             Kind::Variable => "VarInt".into(),
             Kind::Structure(path, ..) => path.clone(),
-            Kind::Many(one, _) => format!("List {}", one.of()),
+            Kind::Many(one, _) => format!("List {}", bracketed(&one.of())),
+            Kind::Padded(one, ..) => format!("Padded {}", bracketed(&one.of())),
+            Kind::Maybe(one) => format!("Option {}", bracketed(&one.of())),
         }
     }
 
@@ -221,7 +229,9 @@ impl Kind {
                 Ok(bytes) => format!("{bytes} * {own}.length"),
                 Err(_) => format!("({own}.map (·.size)).sum"),
             },
-            Kind::Bits(_) | Kind::Least => bail!("nobody asks for the size of {self:?}"),
+            Kind::Bits(_) | Kind::Least | Kind::Padded(..) | Kind::Maybe(_) => {
+                bail!("nobody asks for the size of {self:?}")
+            }
         })
     }
 
@@ -250,6 +260,16 @@ impl Kind {
                 };
                 (format!("({codec}.only ({is_right}) .length)"), shape)
             }
+            Kind::Padded(one, to, can_miss) => {
+                let (codec, shape) = one.codec()?;
+                ensure!(shape == Shape::Codec, "nobody knows where what is padded ends");
+                (format!("({codec}.padded {to} {can_miss})"), Shape::Part)
+            }
+            Kind::Maybe(one) => {
+                let (codec, shape) = one.codec()?;
+                ensure!(shape == Shape::Codec, "nobody knows whether something is there");
+                (format!("{codec}.orNothing"), Shape::Whole)
+            }
             Kind::Many(one, size) => {
                 let (one, shape) = one.codec()?;
                 match (size, shape) {
@@ -271,7 +291,9 @@ impl Node {
         match self {
             Node::Group(fields, _) => fields.iter().collect(),
             Node::Alone(field) => vec![field],
-            Node::Sized(_, nodes) => nodes.iter().flat_map(Node::fields).collect(),
+            Node::Sized(_, nodes) | Node::Counting(_, _, nodes) => {
+                nodes.iter().flat_map(Node::fields).collect()
+            }
         }
     }
 
@@ -279,7 +301,9 @@ impl Node {
         match self {
             Node::Group(fields, _) => fields.iter_mut().collect(),
             Node::Alone(field) => vec![field],
-            Node::Sized(_, nodes) => nodes.iter_mut().flat_map(Node::fields_mut).collect(),
+            Node::Sized(_, nodes) | Node::Counting(_, _, nodes) => {
+                nodes.iter_mut().flat_map(Node::fields_mut).collect()
+            }
         }
     }
 
@@ -293,6 +317,7 @@ impl Node {
                 None => bytes.to_string(),
             },
             Node::Group(_, On::Least) => bail!("nobody asks for the size of a type"),
+            Node::Counting(field, ..) => bail!("{} says the size itself", field.said),
             Node::Alone(field) => match (&field.when, &field.kind) {
                 (None, kind) => kind.size(&format!("{{{}}}", field.name))?,
                 (Some(_), Kind::Bits(bits)) => when(field, bits / 8),
@@ -396,6 +421,18 @@ impl Writer<'_> {
                     [_] => format!("({codec}{whole}.sized {size})"),
                     _ => format!("((\n{:indent$}  {codec}){whole}.sized {size})", ""),
                 };
+                Ok(Piece { codec, shape: Shape::Codec, read })
+            }
+            Node::Counting(field, before, nodes) => {
+                let Kind::Bits(bits) = field.kind else { bail!("{} is no number", field.said) };
+                let own = bits / 8;
+                let Piece { codec, shape, read } = self.all(nodes, indent + 2)?;
+                let whole = if shape == Shape::Whole { "" } else { ".whole" };
+                let codec = match &nodes[..] {
+                    [_] => format!("{codec}{whole}"),
+                    _ => format!("(\n{:indent$}  {codec}){whole}", ""),
+                };
+                let codec = format!("({codec}.counting \"{}\" {own} {})", field.said, before + own);
                 Ok(Piece { codec, shape: Shape::Codec, read })
             }
             Node::Group(fields, on) => {

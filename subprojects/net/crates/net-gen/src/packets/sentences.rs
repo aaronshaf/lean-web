@@ -28,12 +28,31 @@ pub enum Says {
     Bit(String, Option<String>),
     /// The number that this name stands for.
     Name(String),
+    /// How many bytes there are, those of this field and of all before it included.
+    All,
+    /// Its value is this number, which the drawing does not say.
+    Is,
+    /// It has this many bits, whatever a drawing shows.
+    Bits,
+    /// It is there when there are bytes for it.
+    More,
+    /// It is one structure or frame with this name, or several of them, and as long, whatever a drawing shows.
+    One(String, Padding),
+    Several(String, Padding),
     Mask,
     Shortest,
     Free,
     Zero,
     AreBytes,
     Means,
+}
+
+/// Whether a structure has bytes behind it up to a multiple of a number that a sentence says, and whether these can be missing at the end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Padding {
+    No,
+    Always,
+    ButTheLast,
 }
 
 /// The number of a section, and its text.
@@ -95,6 +114,17 @@ pub(super) fn read(file: &str) -> Result<Vec<Sentence>> {
     Ok(found)
 }
 
+impl Padding {
+    /// `Chunk`, `Chunk, padded to {n} bytes` and `Parameter, padded to {n} bytes but for the last`.
+    fn read(text: &str) -> (&str, Padding) {
+        match text.split_once(", padded to {n} bytes") {
+            Some((name, "")) => (name, Padding::Always),
+            Some((name, " but for the last")) => (name, Padding::ButTheLast),
+            _ => (text, Padding::No),
+        }
+    }
+}
+
 impl Says {
     fn read(text: &str) -> Result<Says> {
         Ok(match text {
@@ -106,6 +136,10 @@ impl Says {
             "shortest" => Says::Shortest,
             "free" => Says::Free,
             "zero" => Says::Zero,
+            "bytes of all" => Says::All,
+            "is {n}" => Says::Is,
+            "{n} bits" => Says::Bits,
+            "if there is more" => Says::More,
             "bytes" => Says::AreBytes,
             "means" => Says::Means,
             _ => {
@@ -119,6 +153,12 @@ impl Says {
                     Says::Times(field)
                 } else if let Some(of) = begins("as in ") {
                     Says::Like(of)
+                } else if let Some(name) = begins("one ") {
+                    let (name, padding) = Padding::read(&name);
+                    Says::One(name.into(), padding)
+                } else if let Some(name) = begins("several ") {
+                    let (name, padding) = Padding::read(&name);
+                    Says::Several(name.into(), padding)
                 } else if let Some(name) = text.strip_suffix(" is {n}") {
                     Says::Name(name.into())
                 } else if let Some(field) = begins("{n} bytes with ") {

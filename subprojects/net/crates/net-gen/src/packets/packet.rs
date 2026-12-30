@@ -1,20 +1,27 @@
 //! One structure in QUIC's notation, as what Lean has of it (`crate::layout`).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use anyhow::{Context as _, Result, bail, ensure};
-use rfc_text::layouts::{Extent, Field as Drawn, Structure};
+use rfc_text::layouts::{Extent, Field as Drawn, Structure, Value};
 use rfc_text::phrases::number;
 
-use super::sentences::{Says, Sentence};
+use super::sentences::{Padding, Says, Sentence};
 use super::{ANY_FRAME, CALLED, ENCRYPTED, IN_PARTS, LENGTHS_BY_NAME, PADDING, at, camel};
 use crate::layout::{self, Expression, Field, Kind, Layout, Node, On, Role, Shape, Size};
 use crate::lean::bracketed;
 
-/// The structures of a namespace by their names in the text, each with that in Lean, and how many bytes it has when these are always as
-/// many.
-pub type Others = BTreeMap<String, (String, Option<u64>)>;
+/// The structures of a namespace, and all frames of a kind, by their names in the text.
+pub type Others = BTreeMap<String, Other>;
+
+/// The name in Lean, how many bytes it has when these are always as many, and whether it says where it ends, which is known when it is written.
+pub struct Other {
+    pub path: String,
+    pub bytes: Option<u64>,
+    pub shape: Shape,
+}
 
 /// The sentences with what stands in the holes of each, by their numbers.
 pub type Filled<'a> = Vec<(&'a Sentence, &'a [String])>;
@@ -34,7 +41,7 @@ pub struct Packet<'a> {
 }
 
 struct Named<'a> {
-    drawn: &'a Drawn,
+    drawn: Cow<'a, Drawn>,
     /// What the sentences call it, and its name in Lean.
     called: String,
     name: String,
@@ -50,22 +57,14 @@ struct Said<'a> {
 
 /// `Last-Stream-ID` is `last_stream_id`.
 pub fn snake(own: &str) -> String {
-    own.to_lowercase().replace([' ', '-', '/'], "_")
+    let own = own.to_lowercase().replace(['\'', '.'], "");
+    own.split([' ', '-', '/']).filter(|word| !word.is_empty()).collect::<Vec<_>>().join("_")
 }
 
 /// So many bits as bytes.
 fn bytes(bits: u64) -> Result<u64> {
     ensure!(bits.is_multiple_of(8), "{bits} bits are no bytes");
     Ok(bits / 8)
-}
-
-/// How many bytes a structure has, when these are always as many.
-pub fn fixed(drawn: &Structure) -> Option<u64> {
-    let bits = drawn.fields.iter().map(|field| match field.extent {
-        Extent::Bits(bits) if !field.is_optional && !field.is_repeated => Some(bits),
-        _ => None,
-    });
-    bits.sum::<Option<u64>>().map(|bits| bits / 8)
 }
 
 /// The field of another structure that this one is identical to. A length that nobody says here is the one that it has there.
@@ -94,6 +93,17 @@ impl Named<'_> {
     /// The number that it is.
     fn value(&self) -> String {
         if self.drawn.extent == Extent::Variable { format!("{}.value", self.own()) } else { self.own() }
+    }
+
+    /// The structure or the frames that it is, by a sentence or by its own name: "By convention, individual fields reference a complex field by
+    /// using the name of the complex field" (RFC 9000, 1.3). A field with the name of the structure that it is in is not that one.
+    fn refers<'b>(&'b self, within: &str, others: &Others) -> Option<&'b String> {
+        let said = self.said.iter().find_map(|own| match own.says {
+            Says::One(name, _) | Says::Several(name, _) => Some(name),
+            _ => None,
+        });
+        let is_other = |own: &&String| **own != ENCRYPTED && **own != within && others.contains_key(*own);
+        said.or(Some(&self.drawn.name).filter(is_other))
     }
 
     fn quoted(&self) -> String {
@@ -144,7 +154,7 @@ impl<'a> Packet<'a> {
             let like =
                 said.iter().find_map(|own| if let Says::Like(of) = own.says { Some(of) } else { None });
             let own = like.map(|of| as_in(field, of, of_text)).transpose()?.unwrap_or(field);
-            fields.push(Named { drawn: own, called, name, said });
+            fields.push(Named { drawn: with_sentences(own, &said)?, called, name, said });
         }
         // Of two packets in one section, one can say the length of a field that who reads the other one has to know.
         let counts = |own: &Said| if let Says::Bytes(of, _) = own.says { Some(of.clone()) } else { None };
@@ -181,13 +191,21 @@ impl<'a> Packet<'a> {
 
     /// The other structures that its fields are.
     pub fn used(&self, others: &Others) -> Vec<String> {
-        let names = self.drawn.fields.iter().map(|field| &field.name);
-        names.filter(|own| *own != ENCRYPTED && others.contains_key(*own)).cloned().collect()
+        self.fields.iter().filter_map(|field| field.refers(self.called, others)).cloned().collect()
     }
 
-    /// The first and the last type that a frame has.
-    pub fn types(&self) -> Option<(u64, u64)> {
-        let value = self.drawn.fields.iter().find(|field| field.name == "Type")?.value.as_ref()?;
+    /// How many bytes it has, when these are always as many.
+    pub fn fixed(&self) -> Option<u64> {
+        let bits = self.fields.iter().map(|own| match own.drawn.extent {
+            Extent::Bits(bits) if !own.drawn.is_optional && !own.drawn.is_repeated => Some(bits),
+            _ => None,
+        });
+        bits.sum::<Option<u64>>().map(|bits| bits / 8)
+    }
+
+    /// The first and the last value of the field that says what kind of frame it is.
+    pub fn types(&self, field: &str) -> Option<(u64, u64)> {
+        let value = self.fields.iter().find(|own| own.drawn.name == field)?.drawn.value.as_ref()?;
         Some((value.first, value.last.unwrap_or(value.first)))
     }
 
@@ -208,7 +226,7 @@ impl<'a> Packet<'a> {
 
     /// When a field is there, by what is read before it.
     fn when(&self, own: &Named) -> Result<Option<Expression>> {
-        if !own.drawn.is_optional {
+        if !own.drawn.is_optional || own.is(&Says::More) {
             return Ok(None);
         }
         for said in &own.said {
@@ -289,22 +307,22 @@ impl<'a> Packet<'a> {
         known: &mut Vec<(String, String)>,
         is_inside: bool,
     ) -> Result<Kind> {
-        let drawn = own.drawn;
-        // "By convention, individual fields reference a complex field by using the name of the complex field" (RFC 9000, 1.3).
-        let other = others.get(&drawn.name).filter(|_| drawn.name != ENCRYPTED);
+        let drawn = &own.drawn;
+        let other = own.refers(self.called, others);
+        let other =
+            other.map(|name| others.get(name).with_context(|| format!("there is no {name}"))).transpose()?;
         let one = match (drawn.extent, other) {
-            (extent, Some((path, bytes))) => {
+            (extent, Some(Other { path, bytes, shape })) => {
                 let is_it = match extent {
                     Extent::Bits(bits) => *bytes == Some(self::bytes(bits)?),
                     // A frame has a byte at least, its type.
                     Extent::Between(least, most) => {
-                        most.is_none() && least == (drawn.name == ANY_FRAME).then_some(8)
+                        most.is_none() && least.is_none_or(|least| least == 8 && drawn.name == ANY_FRAME)
                     }
                     Extent::Variable => false,
                 };
                 ensure!(is_it, "{} has another length than {path}", drawn.name);
-                let shape = if drawn.name == ANY_FRAME { Shape::Part } else { Shape::Codec };
-                Kind::Structure(path.clone(), *bytes, shape)
+                Kind::Structure(path.clone(), *bytes, *shape)
             }
             (Extent::Bits(bits), _) if own.is(&Says::AreBytes) => {
                 Kind::Bytes(Size::Is(Expression(bytes(bits)?.to_string())), 0, None)
@@ -321,6 +339,23 @@ impl<'a> Packet<'a> {
                 }
             },
         };
+        let padded = own.said.iter().find_map(|said| match said.says {
+            Says::One(_, padding) | Says::Several(_, padding) if *padding != Padding::No => {
+                Some((said.number, *padding == Padding::ButTheLast))
+            }
+            _ => None,
+        });
+        let one = match padded {
+            Some((to, can_miss)) => Kind::Padded(
+                Box::new(one),
+                to.context("nobody says to how many bytes it is padded")?,
+                can_miss,
+            ),
+            None => one,
+        };
+        if own.is(&Says::More) {
+            return Ok(Kind::Maybe(Box::new(one)));
+        }
         if !drawn.is_repeated {
             return Ok(one);
         }
@@ -349,7 +384,7 @@ impl<'a> Packet<'a> {
         };
         let Some(last) = value.last else {
             return Ok(match kind {
-                _ if own.is(&Says::Free) => (is(shown(value.first)), None),
+                _ if own.is(&Says::Free) || own.is(&Says::Zero) => (is(shown(value.first)), None),
                 // How many bytes a number of variable length takes still says something.
                 Kind::Variable => (is(shown(value.first)), Some((value.first, value.first))),
                 _ => (Role::Constant(value.first), None),
@@ -430,8 +465,14 @@ impl<'a> Packet<'a> {
             let kind = self.kind(own, others, known, bits > 0)?;
             let (role, range) = self.role(own, &kind)?;
             let comment = own.drawn.comment.as_ref().filter(|(_, said)| *said != own.called);
-            let comment = comment.map_or(String::new(), |(_, said)| format!(" {said}."));
+            // Below a ruler of bits it stands behind the name in brackets.
+            let comment = comment.map_or(String::new(), |(_, said)| match self.drawn.picture {
+                Some(_) => format!(" ({said})"),
+                None => format!(" {said}."),
+            });
             let doc = own.quoted() + &comment;
+            // What is drawn below bits stands above all fields.
+            let is_shown = is_shown && self.drawn.picture.is_none();
             let doc = match (is_shown, doc.is_empty()) {
                 (true, true) => format!("`{}`", own.drawn.said()),
                 (true, false) => format!("`{}`:{doc}", own.drawn.said()),
@@ -504,6 +545,27 @@ impl<'a> Packet<'a> {
                     Says::Bytes(of, 0) => format!("{}.size", self.field(of)?.own()),
                     Says::Bytes(of, less) => format!("{}.size - {less}", self.field(of)?.own()),
                     Says::Times(of) => format!("{}.length", self.field(of)?.own()),
+                    Says::All => {
+                        let at = places[self.fields.iter().position(|own| own.name == by.name).unwrap_or(0)];
+                        if let Some(value) = &by.drawn.value {
+                            let Expression(size) = layout::size(&nodes)?;
+                            ensure!(
+                                size == value.first.to_string(),
+                                "it has {size} bytes, and says {}",
+                                value.first
+                            );
+                            continue;
+                        }
+                        let rest = nodes.split_off(at + 1);
+                        let Some(Node::Alone(count)) = nodes.pop() else {
+                            bail!("{} is a part of a byte", by.called)
+                        };
+                        let before = layout::size(&nodes)?.0.parse().ok();
+                        let before =
+                            before.with_context(|| format!("what is before {} has no length", by.called))?;
+                        nodes.push(Node::Counting(count, before, rest));
+                        continue;
+                    }
                     Says::Behind(of) => {
                         let first =
                             self.fields.iter().position(|own| own.called == *of).context("no such field")?;
@@ -542,19 +604,42 @@ impl<'a> Packet<'a> {
             // A bit that says something of its own is there.
             let said = own.said.iter().filter(|said| !matches!(said.says, Says::Bit(_, None)));
             let said: String = said.map(|said| said.quoted.as_str()).collect();
-            let comment = own.drawn.comment.as_ref().map_or(String::new(), |(_, said)| format!(" {said}."));
+            let comment = own.drawn.comment.as_ref().filter(|_| self.drawn.picture.is_none());
+            let comment = comment.map_or(String::new(), |(_, said)| format!(" {said}."));
             if !said.is_empty() || !comment.is_empty() {
                 let _ = write!(more, " {}:{said}{comment}", own.drawn.name);
             }
         }
         let doc = format!("{} ({})", self.drawn.name, self.place);
         let mut drawing = if is_shown { self.drawn.print() } else { Vec::new() };
-        let count = drawing.len();
+        let count = if self.drawn.picture.is_none() { drawing.len() } else { 0 };
         for line in drawing.iter_mut().take(count.saturating_sub(1)).skip(1).filter(|line| !line.is_empty()) {
             line.insert_str(0, "  ");
         }
         Ok(Layout { name: self.name.clone(), doc, drawing, more, nodes, known })
     }
+}
+
+/// A field with what sentences say of it otherwise than a drawing.
+fn with_sentences<'a>(own: &'a Drawn, said: &[Said]) -> Result<Cow<'a, Drawn>> {
+    let mut own = Cow::Borrowed(own);
+    for said in said {
+        let number = || said.number.with_context(|| format!("no number is in{}", said.quoted));
+        match said.says {
+            Says::Is => {
+                ensure!(own.value.is_none(), "{} has a value already", own.name);
+                own.to_mut().value = Some(Value::is(number()?, String::new()));
+            }
+            Says::Bits => own.to_mut().extent = Extent::Bits(number()?),
+            Says::One(..) => own.to_mut().extent = Extent::Between(None, None),
+            Says::Several(..) => {
+                let own = own.to_mut();
+                (own.extent, own.is_repeated) = (Extent::Between(None, None), true);
+            }
+            _ => {}
+        }
+    }
+    Ok(own)
 }
 
 /// Says that a field has this value. How many bytes it takes, and whether it is there, it still says itself.

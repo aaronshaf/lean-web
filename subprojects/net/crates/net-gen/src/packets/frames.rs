@@ -1,30 +1,44 @@
-//! All frames of a protocol as one type, and all capsules: which one stands somewhere is told by its type, a number at its beginning.
+//! All frames of a protocol as one type, and all capsules, chunks and parameters: which one stands somewhere is told by its type, a number at
+//! its beginning.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context as _, Result, ensure};
 
-use super::cited;
 use super::packet::{Packet, snake};
+use super::{camel, cited};
 use crate::layout::Shape;
 use crate::lean::{self, comment};
 
-/// What the frames are called, how the type of one is read, what it is of that, and what stands for a frame of a type that nobody knows, in Lean
-/// and in the text.
+/// What the frames are called, the field with their type, how the type of one is read, what it is of that, and what stands for a frame of a type
+/// that nobody knows, in Lean and in the text.
 struct Protocol {
     space: &'static str,
     name: &'static str,
+    /// The names of those that it has, when these are not all with its own at their end.
+    only: &'static [&'static str],
+    field: &'static str,
     look: &'static str,
     of_type: &'static str,
     unknown: Option<(&'static str, &'static str)>,
 }
 
-const PROTOCOLS: [Protocol; 4] = [
-    Protocol { space: "Quic", name: "Frame", look: "VarInt.least", of_type: "firstType", unknown: None },
+const PROTOCOLS: [Protocol; 9] = [
+    Protocol {
+        space: "Quic",
+        name: "Frame",
+        only: &[],
+        field: "Type",
+        look: "VarInt.least",
+        of_type: "firstType",
+        unknown: None,
+    },
     Protocol {
         space: "Http2",
         name: "Frame",
+        only: &[],
+        field: "Type",
         look: "((Codec.number 3).and fun _ => Codec.number 1)",
         of_type: "(fun (_, type) => firstType type)",
         unknown: Some(("HttpFrame", "HTTP Frame")),
@@ -32,6 +46,8 @@ const PROTOCOLS: [Protocol; 4] = [
     Protocol {
         space: "Http3",
         name: "Frame",
+        only: &[],
+        field: "Type",
         look: "VarInt.codec",
         of_type: "(fun type => firstType type.value)",
         unknown: Some(("FrameFormat", "HTTP/3 Frame Format")),
@@ -39,9 +55,56 @@ const PROTOCOLS: [Protocol; 4] = [
     Protocol {
         space: "WebTransport",
         name: "Capsule",
+        only: &[],
+        field: "Type",
         look: "VarInt.codec",
         of_type: "(fun type => firstType type.value)",
         unknown: Some(("Http.Capsule", "Capsule")),
+    },
+    Protocol {
+        space: "Sctp",
+        name: "Chunk",
+        only: &[],
+        field: "Chunk Type",
+        look: "(Codec.number 1)",
+        of_type: "firstType",
+        unknown: Some(("AnyChunk", "Any Chunk")),
+    },
+    Protocol {
+        space: "Sctp",
+        name: "Parameter",
+        only: &[],
+        field: "Parameter Type",
+        look: "(Codec.number 2)",
+        of_type: "firstType",
+        unknown: Some(("AnyParameter", "Any Parameter")),
+    },
+    Protocol {
+        space: "Sctp",
+        name: "Address Parameter",
+        only: &["IPv4 Address Parameter", "IPv6 Address Parameter"],
+        field: "Parameter Type",
+        look: "(Codec.number 2)",
+        of_type: "firstType",
+        unknown: None,
+    },
+    Protocol {
+        space: "Sctp",
+        name: "Cause",
+        only: &[],
+        field: "Cause Code",
+        look: "(Codec.number 2)",
+        of_type: "firstType",
+        unknown: Some(("AnyCause", "Any Cause")),
+    },
+    Protocol {
+        space: "Dcep",
+        name: "Message",
+        only: &[],
+        field: "Message Type",
+        look: "(Codec.number 1)",
+        of_type: "firstType",
+        unknown: None,
     },
 ];
 
@@ -63,26 +126,49 @@ struct Kind<'a> {
 }
 
 impl<'a> Frames<'a> {
-    /// Those among the structures of a namespace, and among some of others, if it is one of a protocol with frames.
+    /// Those of each kind among the structures of a namespace, and among some of others.
     pub fn of(
         space: &str,
         packets: &'a [Packet<'a>],
         elsewhere: &[(&str, &'a Packet<'a>)],
-    ) -> Result<Option<Frames<'a>>> {
-        let Some(protocol) = PROTOCOLS.iter().find(|own| own.space == space) else { return Ok(None) };
+    ) -> Result<Vec<Frames<'a>>> {
+        let of = PROTOCOLS.iter().filter(|own| own.space == space);
+        of.map(|protocol| Frames::one(protocol, packets, elsewhere)).collect()
+    }
+
+    fn one(
+        protocol: &'static Protocol,
+        packets: &'a [Packet<'a>],
+        elsewhere: &[(&str, &'a Packet<'a>)],
+    ) -> Result<Frames<'a>> {
         let kind = |packet: &'a Packet<'a>, path: String| {
             let own = packet.called.strip_suffix(protocol.name)?.strip_suffix(' ')?;
+            let is_unknown = protocol.unknown.is_some_and(|(_, said)| said == packet.drawn.name);
+            if is_unknown || !protocol.only.is_empty() && !protocol.only.contains(&packet.called) {
+                return None;
+            }
             let name = lean::name(&snake(own));
-            let (first, last) = packet.types()?;
-            Some(Kind { packet, path, name, first, last })
+            // Nobody would look for one that is left out here.
+            let types = packet.types(protocol.field);
+            let types =
+                types.with_context(|| format!("{} does not say its {}", packet.called, protocol.field));
+            Some(types.map(|(first, last)| Kind { packet, path, name, first, last }))
         };
         let own = packets.iter().filter_map(|packet| kind(packet, packet.name.clone()));
         let others =
             elsewhere.iter().filter_map(|(of, packet)| kind(packet, format!("{of}.{}", packet.name)));
-        let mut kinds: Vec<Kind> = own.chain(others).collect();
+        let mut kinds: Vec<Kind> = own.chain(others).collect::<Result<_>>()?;
         kinds.sort_by_key(|kind| kind.first);
         ensure!(kinds.is_sorted_by(|one, next| one.last < next.first), "two frames have the same type");
-        Ok(Some(Frames { protocol, kinds }))
+        Ok(Frames { protocol, kinds })
+    }
+
+    /// Whether all of them are written that `shapes` knows, so that the whole can be. What stands for one that nobody knows can be of another
+    /// namespace.
+    pub fn is_ready(&self, shapes: &BTreeMap<String, Shape>, is_here: impl Fn(&str) -> bool) -> bool {
+        let unknown = self.protocol.unknown.map(|(_, own)| own);
+        let all = self.kinds.iter().map(|kind| kind.packet.called).chain(unknown);
+        all.filter(|own| is_here(own)).all(|own| shapes.contains_key(own))
     }
 
     /// What one of them is called.
@@ -91,9 +177,10 @@ impl<'a> Frames<'a> {
     }
 
     /// The type, and how it is written. `shapes` says which frames have no end of their own.
-    pub fn lean(&self, shapes: &BTreeMap<String, Shape>) -> Result<String> {
+    pub fn lean(&self, shapes: &BTreeMap<String, Shape>) -> Result<(String, Shape)> {
         let Protocol { name: whole, look, of_type, unknown, .. } = self.protocol;
-        let word = whole.to_lowercase();
+        let word = whole.rsplit(' ').next().unwrap_or(whole).to_lowercase();
+        let whole = &camel(whole);
         // One frame that has no end of its own is enough for the whole to have none.
         let is_part = |kind: &Kind| shapes.get(kind.packet.called) == Some(&Shape::Part);
         let has_part = self.kinds.iter().any(is_part);
@@ -131,13 +218,14 @@ impl<'a> Frames<'a> {
         let texts: Vec<String> = texts.into_iter().collect();
         let doc = comment(&format!("A {word} of any kind ({}).", lean::listed(&texts)), 0);
         let form = if has_part { "Part" } else { "Codec" };
-        Ok(format!(
+        let lean = format!(
             "\n{doc}inductive {whole} where\n{cases}deriving DecidableEq, Repr\n\nnamespace {whole}\n\n\
              /-- The first type of the {word}s of the same kind. -/\ndef kind : {whole} → Option Nat\n{kinds}\n\
              /-- The first type of the {word}s that are of the same kind as one with this type. -/\n\
              def firstType (type : Nat) : Option Nat :=\n{types}  else none\n\n\
              /-- How a {word} is written. -/\ndef codec : {form} {whole} :=\n  .among {look} {of_type} kind fun\n{forms}\n\
              end {whole}\n"
-        ))
+        );
+        Ok((lean, if has_part { Shape::Part } else { Shape::Codec }))
     }
 }

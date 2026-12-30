@@ -10,7 +10,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use anyhow::Result;
 
 use crate::abnf;
-use crate::pages::Paragraph;
+use crate::drawings::Drawing;
+use crate::pages::{Paragraph, indentation};
 use crate::phrases::{Place, with_places};
 use crate::presentation::{is_comment, is_others, is_unordered};
 use crate::reading::Reading;
@@ -97,6 +98,7 @@ fn changes(reading: &Reading) -> Vec<Change> {
             |i: usize| values.iter().any(|value| starts[i] <= value.start && value.end <= starts[i + 1]);
         for (i, paragraph) in section.paragraphs.iter().enumerate() {
             let definitions = Definitions::of(reading, own, i);
+            let is_box = is_drawn(i) && Drawing::is_one(paragraph);
             for (n, line) in paragraph.lines.iter().enumerate() {
                 // Definitions are read without their comments.
                 let is_of_definition = |place: &Range<usize>| {
@@ -113,15 +115,24 @@ fn changes(reading: &Reading) -> Vec<Change> {
                             values.iter().any(|value| value.start <= start && start < value.end)
                         })
                 };
+                // A line of a box says where it begins and ends, and nothing more.
+                let tokens = if is_box && Drawing::has_edge(paragraph, n) {
+                    std::iter::once(indentation(line)..line.len()).collect()
+                } else {
+                    tokens(line)
+                };
                 found.extend(
-                    tokens(line).into_iter().filter(is_read).map(|place| Change::Word(own, i, n, place)),
+                    tokens
+                        .iter()
+                        .filter(|place| is_read(place))
+                        .map(|place| Change::Word(own, i, n, place.clone())),
                 );
                 let is_shown = shown(i, n).is_some();
                 if is_given(i)
                     || is_drawn(i)
                     || is_ruled(i, n)
                     || is_shown
-                    || tokens(line).iter().any(is_of_definition)
+                    || tokens.iter().any(is_of_definition)
                 {
                     found.push(Change::Without(own, i, n));
                     found.push(Change::Twice(own, i, n));
@@ -241,7 +252,11 @@ impl Change {
                 (own, i, n)
             }
             Change::Twice(own, i, n) => {
-                let line = &reading.rfc.sections[*own].paragraphs[*i].lines[*n];
+                let paragraph = &reading.rfc.sections[*own].paragraphs[*i];
+                if reading.drawn.contains(&(*own, *i)) && Drawing::is_one(paragraph) {
+                    return Drawing::is_same(paragraph, &self.made(reading).1[*i]);
+                }
+                let line = &paragraph.lines[*n];
                 let start = line.len() - line.trim_start().len();
                 // A rule can stand twice, and so can a comment and an example.
                 return reading.shown.contains_key(&(*own, *i))
@@ -251,6 +266,10 @@ impl Change {
             Change::ParagraphBehind(..) => return false,
         };
         let paragraph = &reading.rfc.sections[*own].paragraphs[*i];
+        if reading.drawn.contains(&(*own, *i)) && Drawing::is_one(paragraph) {
+            let (_, paragraphs) = self.made(reading);
+            return paragraphs.get(*i).is_some_and(|other| Drawing::is_same(paragraph, other));
+        }
         if reading.ruled.contains_key(&(*own, *i)) {
             // Rules can stand in any order, and with any comment.
             let is_only_comment = |n: usize| {
@@ -344,6 +363,36 @@ mod tests {
 
     const TEXT: &str = "\n1.  Fields\n\n   A field has 14 bits.\n\n      Name  Bits\n      ----  ----\n      LEN   5\n      DIST  9\n\n      \
                         for (i = 0; i < n; i++) {\n         int a;\n         f(i, a);\n      }\n";
+
+    /// spec 003 FR8, spec 069 FR1: every change of a drawing below a ruler of bits is noticed, but for those that draw the same; and a reader that
+    /// drops a name is found.
+    #[test]
+    fn changes_of_drawings_are_noticed() {
+        let edge = "+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+";
+        let numbers = "    0                   1\n    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5\n";
+        let value = "   \\                               \\\n   /             Value             /\n";
+        let text = format!(
+            "\n1.  A\n\n{numbers}   {edge}\n   |   Type = 1    |    Length     |\n   {edge}\n{value}   {edge}\n"
+        );
+        let shown = |reading: &mut Reading| {
+            let parts = reading.drawings()?[0].1[0].parts()?;
+            Ok(parts.iter().map(|part| format!("{part:?}")).collect::<Vec<_>>())
+        };
+        let mut reading = Reading::new(&text);
+        let written = shown(&mut reading).unwrap();
+        let (found, count) = unnoticed(&reading, &written, shown);
+        assert!(found.is_empty() && count > 50, "{count}: {found:?}");
+        // The second part is the length.
+        let dropped = |reading: &mut Reading| {
+            let mut parts = shown(reading)?;
+            parts.remove(1);
+            Ok(parts)
+        };
+        let mut reading = Reading::new(&text);
+        let written = dropped(&mut reading).unwrap();
+        let (found, _) = unnoticed(&reading, &written, dropped);
+        assert_eq!(found, ["1: `Lengtg` for `Length` in `|   Type = 1    |    Length     |`"]);
+    }
 
     /// What is written of the text by a reader that looks at everything, or drops something.
     fn read(reading: &mut Reading, drops: &str) -> Result<String> {

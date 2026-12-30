@@ -388,6 +388,138 @@ def part (w : Whole α) : Part α where
 
 end Whole
 
+/-- How many bytes are missing behind so many up to a multiple of `to`. -/
+def paddingOf (to size : Nat) : Nat :=
+  (to - size % to) % to
+
+/-- Bytes behind something that has `size` of them, up to a multiple of `to`. Whoever reads ignores what they are, so a value
+has them. Where they `canMiss`, they can be missing at the end, and then nothing can stand behind them: the length of a chunk of
+SCTP counts "any padding of variable-length parameters other than the last parameter in the chunk" (RFC 9260, 3.2). -/
+def Part.padding (to size : Nat) (canMiss : Bool) : Part Bytes where
+  write own := Fault.demand (own.size = paddingOf to size ∨ canMiss ∧ own.size = 0) .length (.ok own)
+  isOpen own := own.size ≠ paddingOf to size
+  read bytes pos stop := if canMiss ∧ pos = stop then .ok (.empty, pos) else
+    Fault.demand (pos := pos) (pos + paddingOf to size ≤ stop) .short
+      (.ok (bytes.extract pos (pos + paddingOf to size), pos + paddingOf to size))
+  read_part {own bytes pos next stop} le room whole h last := by
+    obtain ⟨right, h⟩ := Fault.demand_ok.mp h
+    cases h
+    have right := of_decide_eq_true right
+    have here : (bytes.extract pos next).size = next - pos := by rw [ByteArray.size_extract]; omega
+    rw [here] at right last
+    by_cases same : canMiss = true ∧ pos = stop
+    · obtain ⟨_, same⟩ := same
+      subst same
+      rw [ite_eq_left ⟨‹_›, rfl⟩, show next = pos by omega, ByteArray.extract_same]
+    · rw [ite_eq_right same]
+      by_cases all : next - pos = paddingOf to size
+      · rw [show pos + paddingOf to size = next by omega]
+        exact Fault.demand_ok.mpr ⟨decide_eq_true room, rfl⟩
+      · have := last (decide_eq_true all)
+        rcases right with right | ⟨can, right⟩
+        · exact absurd right all
+        · exact absurd ⟨can, by omega⟩ same
+  write_read {bytes pos next stop own} le whole h := by
+    split at h
+    · rename_i same
+      cases h
+      refine ⟨Nat.le_refl _, le, ?_, fun _ => same.2⟩
+      rw [ByteArray.extract_same]
+      exact Fault.demand_ok.mpr ⟨decide_eq_true (Or.inr ⟨same.1, rfl⟩), rfl⟩
+    · obtain ⟨room, h⟩ := Fault.demand_ok.mp h
+      cases h
+      have room := of_decide_eq_true room
+      have here {n : Nat} (h : pos + n ≤ stop) : (bytes.extract pos (pos + n)).size = n := by
+        rw [ByteArray.size_extract]; omega
+      refine ⟨Nat.le_add_right .., room, Fault.demand_ok.mpr ⟨decide_eq_true (Or.inl (here room)), rfl⟩, fun isOpen => ?_⟩
+      exact absurd (here room) (of_decide_eq_true isOpen)
+
+/-- A value, and the bytes behind it up to a multiple of a number, which nobody has to look at. -/
+structure Padded (α : Type) where
+  value : α
+  padding : Bytes := .empty
+deriving DecidableEq, Repr
+
+/-- A value with bytes behind it up to a multiple of `to`, as `Part.padding` has them. -/
+def Codec.padded {α : Type} (c : Codec α) (to : Nat) (canMiss : Bool) : Part (Padded α) where
+  write p := do
+    let own ← c.write p.value
+    let behind ← (Part.padding to own.size canMiss).write p.padding
+    return own ++ behind
+  isOpen p := match c.write p.value with
+    | .ok own => (Part.padding to own.size canMiss).isOpen p.padding
+    | .error _ => false
+  read bytes pos stop := do
+    let (value, middle) ← c.read bytes pos
+    Fault.demand (pos := pos) (middle ≤ stop) .short do
+      let (padding, next) ← (Part.padding to (middle - pos) canMiss).read bytes middle stop
+      return ({ value, padding }, next)
+  read_part {p bytes pos next stop} le room size h last := by
+    obtain ⟨first, hc, h⟩ := bind_ok.mp h
+    obtain ⟨second, hd, h⟩ := bind_ok.mp h
+    obtain ⟨here, one, two⟩ := extract_of_append le (Nat.le_trans room size) (Except.ok.inj h)
+    have within : pos + first.size ≤ bytes.size := Nat.le_trans here (Nat.le_trans room size)
+    have read := c.read_part (Nat.le_add_right pos first.size) within (by rw [← one]; exact hc)
+    simp only [hc] at last
+    refine bind_ok.mpr ⟨_, read, Fault.demand_ok.mpr ⟨decide_eq_true (Nat.le_trans here room), ?_⟩⟩
+    refine bind_ok.mpr ⟨(p.padding, next), ?_, rfl⟩
+    rw [Nat.add_sub_cancel_left]
+    exact (Part.padding to first.size canMiss).read_part here room size (by rw [← two]; exact hd) last
+  write_read {bytes pos next stop p} le size h := by
+    obtain ⟨⟨a, middle⟩, one, h⟩ := bind_ok.mp h
+    obtain ⟨here, h⟩ := Fault.demand_ok.mp h
+    obtain ⟨⟨b, last⟩, two, h⟩ := bind_ok.mp h
+    cases h
+    obtain ⟨le', _, first⟩ := c.write_read one
+    have here := of_decide_eq_true here
+    have count : (bytes.extract pos middle).size = middle - pos := by rw [ByteArray.size_extract]; omega
+    obtain ⟨le'', room, second, isLast⟩ := (Part.padding to (middle - pos) canMiss).write_read here size two
+    rw [← count] at second isLast
+    refine ⟨Nat.le_trans le' le'', room, bind_ok.mpr ⟨_, first, bind_ok.mpr ⟨_, second, ?_⟩⟩, fun isOpen => ?_⟩
+    · exact congrArg Except.ok (extract_join le' le'')
+    · simp only [first] at isOpen
+      exact isLast isOpen
+
+/-- A value behind a number of `n` bytes that says how many bytes the value has, and `before` more: this number and what stands
+before it are counted too. Chunks and parameters of SCTP have such a length (RFC 9260, 3.2 and 3.2.1). -/
+def Whole.counting {α : Type} (w : Whole α) (name : String) (n before : Nat) : Codec α where
+  write a := do
+    let own ← w.write a
+    let count ← ((Codec.number n).called name).write (before + own.size)
+    return count ++ own
+  read bytes pos := do
+    let (count, start) ← ((Codec.number n).called name).read bytes pos
+    Fault.within name (Fault.demand (before ≤ count) .length (.ok ()) pos)
+    (w.sized (count - before)).read bytes start
+  read_write {a own} h around after := by
+    obtain ⟨own, write, h⟩ := bind_ok.mp h
+    obtain ⟨count, hn, h⟩ := bind_ok.mp h
+    cases h
+    have one := ((Codec.number n).called name).read_write hn around (own ++ after)
+    have sized : (w.sized own.size).write a = .ok own :=
+      bind_ok.mpr ⟨own, write, Fault.demand_ok.mpr ⟨decide_eq_true rfl, rfl⟩⟩
+    have two := (w.sized own.size).read_write sized (around ++ count) after
+    simp only [ByteArray.size_append, ByteArray.append_assoc] at one two ⊢
+    have right : before ≤ before + own.size := Nat.le_add_right ..
+    refine bind_ok.mpr ⟨_, one, bind_ok.mpr ⟨(), ?_, ?_⟩⟩
+    · exact Fault.within_ok.mpr (Fault.demand_ok.mpr ⟨decide_eq_true right, rfl⟩)
+    rw [Nat.add_sub_cancel_left, two, Nat.add_assoc]
+  write_read {bytes pos next a} h := by
+    obtain ⟨⟨count, start⟩, one, h⟩ := bind_ok.mp h
+    obtain ⟨_, right, h⟩ := bind_ok.mp h
+    obtain ⟨right, _⟩ := Fault.demand_ok.mp (Fault.within_ok.mp right)
+    have right := of_decide_eq_true right
+    obtain ⟨le, _, first⟩ := ((Codec.number n).called name).write_read one
+    obtain ⟨le', size, second⟩ := (w.sized (count - before)).write_read h
+    obtain ⟨own, write, second⟩ := bind_ok.mp second
+    obtain ⟨here, second⟩ := Fault.demand_ok.mp second
+    cases second
+    have here := of_decide_eq_true here
+    refine ⟨Nat.le_trans le le', size, bind_ok.mpr ⟨_, write, bind_ok.mpr ⟨bytes.extract pos start, ?_, ?_⟩⟩⟩
+    · rw [here, Nat.add_sub_cancel' right]
+      exact first
+    · exact congrArg Except.ok (extract_join le le')
+
 /-- As many bytes as this, or all of them when nobody says how many. -/
 def Part.upTo : Option Nat → Part Bytes
   | some n => (Codec.bytes n).part

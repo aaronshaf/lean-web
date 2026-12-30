@@ -1,0 +1,84 @@
+# What we call the fields that a section draws below a ruler of bits: the texts give the drawings no names. Several of one section stand in the
+# order of the text. Behind the name can stand:
+#
+#   each Skipped Stream       what a group of fields is called that is drawn several times, where the drawing has no name for it
+#   optional Next TSNs        what the fields are called together that are drawn with `(optional)`
+#   without PAD               a field at the end that is drawn, and that the length does not count
+
+rfc9260
+  3 Packet
+  3.1 Common Header
+  3.2 Any Chunk
+  3.2.1 Any Parameter
+  3.3.1 DATA Chunk
+  3.3.2 INIT Chunk
+  3.3.2.1.1 IPv4 Address Parameter
+  3.3.2.1.2 IPv6 Address Parameter
+  3.3.2.1.3 Cookie Preservative Parameter
+  3.3.2.1.4 Host Name Address Parameter
+  3.3.2.1.5 Supported Address Types Parameter
+  3.3.3 INIT ACK Chunk
+  3.3.3.1.1 State Cookie Parameter
+  3.3.3.1.2 Unrecognized Parameter
+  3.3.4 SACK Chunk
+  3.3.5 HEARTBEAT Chunk
+  3.3.5 Heartbeat Info Parameter
+  3.3.6 HEARTBEAT ACK Chunk
+  3.3.7 ABORT Chunk
+  3.3.8 SHUTDOWN Chunk
+  3.3.9 SHUTDOWN ACK Chunk
+  3.3.10 ERROR Chunk
+  3.3.10 Any Cause
+  3.3.10.1 Invalid Stream Identifier Cause
+  3.3.10.2 Missing Mandatory Parameter Cause
+  3.3.10.3 Stale Cookie Cause
+  3.3.10.4 Out of Resource Cause
+  3.3.10.5 Unresolvable Address Cause
+  3.3.10.6 Unrecognized Chunk Type Cause
+  3.3.10.7 Invalid Mandatory Parameter Cause
+  3.3.10.8 Unrecognized Parameters Cause
+  3.3.10.9 No User Data Cause
+  3.3.10.10 Cookie Received While Shutting Down Cause
+  3.3.10.11 Restart of an Association with New Addresses Cause
+  3.3.10.12 User-Initiated Abort Cause
+  3.3.10.13 Protocol Violation Cause
+  3.3.11 COOKIE ECHO Chunk
+  3.3.12 COOKIE ACK Chunk
+  3.3.13 SHUTDOWN COMPLETE Chunk
+
+rfc3758
+  3.1 Forward-TSN-Supported Parameter
+  3.2 FORWARD TSN Chunk, each Skipped Stream
+
+rfc5061
+  4.1.1 ASCONF Chunk
+  4.1.2 ASCONF-ACK Chunk
+  4.2.1 Add IP Address Parameter
+  4.2.2 Delete IP Address Parameter
+  4.2.3 Error Cause Indication Parameter
+  4.2.4 Set Primary IP Address Parameter
+  4.2.5 Success Indication Parameter
+  4.2.6 Adaptation Layer Indication Parameter
+  4.2.7 Supported Extensions Parameter, without PAD
+  4.3.1 Request to Delete Last Remaining IP Address Cause
+  4.3.2 Operation Refused Due to Resource Shortage Cause
+  4.3.3 Request to Delete Source IP Address Cause
+  4.3.4 Association Aborted Due to Illegal ASCONF-ACK Cause
+  4.3.5 Request Refused No Authorization Cause
+
+rfc6525
+  3.1 RE-CONFIG Chunk
+  4.1 Outgoing SSN Reset Request Parameter
+  4.2 Incoming SSN Reset Request Parameter
+  4.3 SSN/TSN Reset Request Parameter
+  4.4 Re-configuration Response Parameter, optional Next TSNs
+  4.5 Add Outgoing Streams Request Parameter
+  4.6 Add Incoming Streams Request Parameter
+
+rfc8260
+  2.1 I-DATA Chunk
+  2.3.1 I-FORWARD-TSN Chunk, each Skipped Message
+
+rfc8832
+  5.1 DATA_CHANNEL_OPEN Message
+  5.2 DATA_CHANNEL_ACK Message

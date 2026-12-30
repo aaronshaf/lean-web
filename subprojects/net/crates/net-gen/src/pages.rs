@@ -21,8 +21,8 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
         assert_eq!(DOCUMENTS.missing(&root).unwrap(), Vec::<String>::new());
         let quoted = DOCUMENTS.quoted(&root).unwrap();
-        // Those about RFC 5246, RFC 6066 and RFC 9147 are about no correction.
-        for text in ["rfc5246", "rfc6066", "rfc6347", "rfc9147"] {
+        // Only that about RFC 6347 is about a correction.
+        for text in ["rfc5246", "rfc6066", "rfc6347", "rfc9147", "rfc9260"] {
             let is_page = |one: &&Quoted| one.text == text && one.at.starts_with("docs/spec-issues/");
             assert!(quoted.iter().find(is_page).is_some_and(|one| !one.quotations.is_empty()), "{text}");
         }
