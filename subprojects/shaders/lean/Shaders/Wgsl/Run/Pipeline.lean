@@ -385,6 +385,7 @@ def createStage (p : Program) (name : String) (constants : List (String × Value
       | .error f => throw (.fault f)
   let s : Specialization := { types := p.types, values, counts }
   let functions ← early (functions.mapM s.routine)
+  if let some (_, why) := refuseViews p.types functions then throw (.fault why)
   let some entry := functions.find? (·.name = name) | throw (.noEntryPoint name)
   let variables ← early (variables.mapM fun v => do
     let initializer ← match v.initializer with

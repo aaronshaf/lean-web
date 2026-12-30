@@ -162,6 +162,44 @@ def ends_are_reached : Bool :=
 
 #guard ends_are_reached
 
+/-- What each of these is where it has to be known before the shader runs: a number, or an error because something overflows, first for functions that IEEE 754 has and then for others (§15.7.2, §15.7.4). -/
+def earlyResults : List (Scalar × String × Option Fault) := [
+    -- By the formula of the table the first two overflow, and the third one is `log(0)`.
+    (.f32, "asinh(1e30)", none), (.f32, "acosh(1e30)", none), (.f32, "asinh(-10000.0)", none), (.abstractFloat, "asinh(-1e200)", none), (.abstractFloat, "acosh(1e200)", none),
+    (.f32, "tan(1.5)", none), (.f32, "atan2(1.0, 0.0)", none), (.f32, "sinh(80.0)", none), (.f32, "sinh(100.0)", some .floatOverflow), (.f32, "cosh(-100.0)", some .floatOverflow),
+    (.f32, "acosh(0.5)", some .floatOverflow), (.f32, "sqrt(-1.0)", some .floatOverflow), (.f32, "pow(1e20, 2.0)", some .floatOverflow), (.f32, "pow(1e20, -1e38)", none),
+    (.f32, "pow(0.0, 0.0)", none), (.f32, "pow(0.0, 0.5)", none), (.f32, "pow(0.0, -0.5)", some .floatOverflow), (.f32, "pow(-1.0, 2.0)", some .floatOverflow), (.f32, "pow(1.0, 1e38)", none),
+    (.f32, "pow(0.5, -1e38)", some .floatOverflow), (.f32, "pow(0.5, 1e38)", none),
+    -- The result of each would be a number, and a product or a quotient on the way to it is none.
+    (.f32, "normalize(vec2(1e20, 1e20))", some .floatOverflow), (.f32, "length(vec2(1e20, 1e20))", some .floatOverflow),
+    (.f32, "faceForward(vec2(1.0, 2.0), vec2(1e20, 0.0), vec2(1e20, 0.0))", some .floatOverflow), (.f32, "refract(vec2(1e20, 0.0), vec2(1e20, 0.0), 1.0)", some .floatOverflow),
+    (.f32, "1e38 % 1e-5", some .floatOverflow), (.f32, "normalize(vec2(3.0, 4.0))", none), (.f32, "faceForward(vec2(1.0, 2.0), vec2(1.0, 0.0), vec2(1.0, 0.0))", none),
+    (.f32, "1e30 % 1e-5", none)
+  ]
+
+/-- spec 067 FR1, FR2: whether a function of IEEE 754 is an error is a matter of its result, and that of another one also of what its formula goes through. -/
+def errors_are_those_of_the_function : Bool := earlyResults.all fun (s, text, fault) => match valueOf s text true, fault with
+  | .ok _, none => true
+  | .error f, some g => f = g
+  | _, _ => false
+
+#guard errors_are_those_of_the_function
+
+/-- spec 067 FR2: the hyperbolic functions and their inverses are what they are for numbers close to 0 and far from it, by values that were worked out with 60 digits. -/
+def hyperbolic_functions_have_their_values : Bool :=
+  let isNear (name : String) (x y : Rat) : Bool := match operation binary32 name with
+    | some o => match o.bounds [.point (Rat.toDyadic x 200)] with
+      | some i => let error := (y.abs + 1 / 10 ^ 30) / 10 ^ 14; y - error ≤ i.low.toRat ∧ i.high.toRat ≤ y + error ∧ i.low.toRat ≤ y + error ∧ y - error ≤ i.high.toRat
+      | none => false
+    | none => false
+  isNear "asinh" 1 (881373587019543025 / 10 ^ 18) ∧ isNear "asinh" (-1) (-881373587019543025 / 10 ^ 18) ∧ isNear "asinh" (1 / 10 ^ 25) (1 / 10 ^ 25) ∧
+  isNear "asinh" (10 ^ 30) (697706999703813158 / 10 ^ 16) ∧ isNear "acosh" 2 (1316957896924816709 / 10 ^ 18) ∧ isNear "acosh" (10 ^ 30) (697706999703813158 / 10 ^ 16) ∧
+  isNear "sinh" 1 (1175201193643801457 / 10 ^ 18) ∧ isNear "sinh" (-1) (-1175201193643801457 / 10 ^ 18) ∧ isNear "sinh" (1 / 10 ^ 25) (1 / 10 ^ 25) ∧
+  isNear "cosh" 1 (1543080634815243778 / 10 ^ 18) ∧ isNear "cosh" (-1) (1543080634815243778 / 10 ^ 18) ∧ isNear "tanh" (1 / 10 ^ 25) (1 / 10 ^ 25) ∧
+  isNear "sin" (1 / 10 ^ 25) (1 / 10 ^ 25) ∧ isNear "asin" (1 / 10 ^ 25) (1 / 10 ^ 25) ∧ isNear "atan" (-1 / 10 ^ 25) (-1 / 10 ^ 25)
+
+#guard hyperbolic_functions_have_their_values
+
 /-- What Chromium 159.0.8154.112 and Firefox 162.0.2 both gave for these expressions in a compute shader on SwiftShader (Dec 30 2026), where each number came from a buffer,
 by its bits. -/
 def ofBrowsers : List (String × Nat) := [

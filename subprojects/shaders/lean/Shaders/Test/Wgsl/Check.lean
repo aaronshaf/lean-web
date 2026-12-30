@@ -193,6 +193,13 @@ def refusals : List (String × Rejection) := [
     ("@group(0) @binding(0) var<storage> a: atomic<u32>;", .atomicPlace),
     ("enable atomic_vec2u_min_max; var<workgroup> a: atomic<vec2u>;", .atomicPlace),
     ("var<workgroup> a: buffer;", .bufferPlace),
+    ("override n = 8; fn f(p: ptr<storage, buffer<n>>) {}", .pointerType),
+    ("override n = 8; fn f(p: ptr<uniform, buffer<n>>) {}", .pointerType),
+    ("fn f(p: ptr<private, buffer<8>>) {}", .pointerType),
+    -- A buffer is as large as the variable that it comes from, through all calls (§17.14).
+    ("@group(0) @binding(0) var<storage> b: buffer<8>; fn g(p: ptr<storage, buffer>) { _ = bufferView<vec4f>(p, 0); } fn f() { g(&b); }", .fault (.argumentsOf "bufferView")),
+    ("var<workgroup> b: buffer<32>; fn h(p: ptr<workgroup, buffer>, n: u32) { _ = bufferArrayView<array<u32>>(p, n, 40); } fn g(p: ptr<workgroup, buffer>) { h(p, 0); } fn f() { g(&b); }",
+      .fault (.argumentsOf "bufferArrayView")),
     ("@location(0) var<private> a: i32;", .attributePlace .location),
     ("struct S { @interpolate(flat) a: i32 }", .attributePlace .interpolate),
     (statement "@must_use if true {}", .attributePlace .must_use),
@@ -273,6 +280,8 @@ def refusals : List (String × Rejection) := [
     ("@compute @workgroup_size(1) fn f() { _ = dpdx(1.0); }", .builtinInStage "dpdx" .compute),
     ("@fragment fn f() { workgroupBarrier(); }", .builtinInStage "workgroupBarrier" .fragment),
     (statement "loop {}", .behavior "f"),
+    -- §9.7.1 asks for a behavior of each statement, also where no control flow gets to it.
+    (statement "return; loop {}", .behavior "f"),
     ("fn f() -> i32 { if true { return 1; } }", .behavior "f"),
     ("fn g(p: ptr<function, i32>, q: ptr<function, i32>) { *p = *q; } fn f() { var a = 1; g(&a, &a); }", .aliased "g"),
     ("var<private> a: i32; fn g(p: ptr<private, i32>) { *p = a; } fn f() { g(&a); }", .aliased "g"),
@@ -389,6 +398,19 @@ def const_expressions_have_their_values : Bool := truths.all fun text => isModul
 
 #guard const_expressions_have_their_values
 
+/-- spec 067 FR1, FR15: the four rules that WebGPU's conformance suite contradicts, by the text: a literal beyond the greatest `f32` (`docs/spec-issues/wgsl-greatest-literal.md`), a pointer that is written and has
+the root of another argument, used or not (`docs/spec-issues/wgsl-unused-aliases.md`), an abstract number that becomes an `f32` beside an `i32` (`docs/spec-issues/wgsl-ldexp-of-abstract-numbers.md`), and 0 to the
+power of 0 (`docs/spec-issues/wgsl-power-of-zero.md`). -/
+def suites_are_told_from_the_text : Bool :=
+  let calling (body : String) : String := s!"fn g(a: ptr<function, i32>, b: ptr<function, i32>) \{ {body} } fn f() \{ var x = 0; g(&x, &x); }"
+  refusal "const a = 3.4028234663852886e+38f;" = some (some (.fault .notRepresentable)) ∧
+  isModule "const a = 3.40282346638528859812e+38f; const b: f32 = 3.4028234663852886e+38; const_assert a == 0x1.fffffep+127f; const_assert b == 0x1.fffffep+127f;" ∧
+  refusal (calling "*a = 1;") = some (some (.aliased "g")) ∧ refusal (calling "*b = 1;") = some (some (.aliased "g")) ∧ isModule (calling "_ = *a;") ∧ isModule (calling "") ∧
+  refusal "const a = ldexp(1.0, 1023i);" = some (some (.fault (.argumentsOf "ldexp"))) ∧ isModule "const a = ldexp(1.0, 1023); const b = ldexp(1.0, 127i);" ∧
+  isModule "const_assert pow(0.0, 0.0) == 1 && pow(0f, 0f) == 1 && pow(0f, 2f) == 0;" ∧ refusal "const a = pow(0f, -1f);" = some (some (.fault .floatOverflow))
+
+#guard suites_are_told_from_the_text
+
 /-- spec 067 FR1: the numbers of the tables of §6.2.3 and §6.2.4 are the same in decimal and in hexadecimal. -/
 def limits_are_the_same : Bool :=
   let same (a b : String) : Bool := isModule s!"enable f16; const_assert {a} == {b};"
@@ -412,8 +434,11 @@ def modules : List String := [
     "alias A = array<vec4f, 3>; var<private> a: A;",
     "override n: u32 = 4; var<workgroup> a: array<f32, n>; var<workgroup> b: array<f32, 2 * n>;",
     "fn f(p: ptr<function, vec2f>) { p.x = 1; (*p).y = 2; p.xy = p.yx; }",
-    -- What only a function returns (§6.4.3, §17.14.1).
+    -- What only a function returns (§6.5.3, §17.14.1).
     "fn f(p: ptr<workgroup, array<u32>>) -> u32 { return p[0]; } fn g(p: ptr<uniform, array<vec4f>>) -> vec4f { return p[0]; }",
+    -- What only an argument is converted to (§6.1.2), and a buffer that is large enough for what a function sees in it.
+    "fn f(p: ptr<uniform, buffer>) -> u32 { return bufferLength(p); } fn g(p: ptr<workgroup, buffer>) { _ = bufferView<vec4f>(p, 0); }",
+    "@group(0) @binding(0) var<uniform> b: buffer<16>; fn g(p: ptr<uniform, buffer>) { _ = bufferView<vec4f>(p, 0); if false && bufferLength(p) == 0 { } } fn f() { g(&b); }",
     "fn f() { var v = vec4f(); v.zyx.yx = vec2f(1, 2); v.xy.x = 1; }",
     "fn f() -> i32 { switch 1u { case 1, 2: { return 1; } default { return 2; } } }",
     "fn f(a: i32) -> i32 { for (var i = 0; i < a; i++) { if i == 3 { continue; } else if i > 4 { break; } } return a; }",

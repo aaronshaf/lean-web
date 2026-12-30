@@ -69,6 +69,8 @@ def notUniform : List (String × String × Option TriggeringRule) := [
     ("fn f(p: ptr<function, u32>) { if *p > 0 { workgroupBarrier(); } *p = 0; }", "var x = i; f(&x);", none),
     ("fn f(p: ptr<function, u32>) -> u32 { return *p; }", "var x = i; if f(&x) > 0 { workgroupBarrier(); }", none),
     ("fn f(p: ptr<function, u32>) { *p = own; }", "var x = 0u; f(&x); if x > 0 { workgroupBarrier(); }", none),
+    -- What a function writes is only written where it is called (`docs/spec-issues/wgsl-uniformity.md`).
+    ("fn f(p: ptr<function, u32>) { *p = 1; }", "var x = 0u; if i > 0 { f(&x); } if x > 0 { workgroupBarrier(); }", none),
     ("fn f() { workgroupBarrier(); }", "if i > 0 { f(); }", none),
     ("", "var x = i; let p = &x; if *p > 0 { workgroupBarrier(); }", none),
     ("", "var a = array(1u, 2u); var x = i; let p = &a[x]; x = 0; if *p > 0 { workgroupBarrier(); }", none),

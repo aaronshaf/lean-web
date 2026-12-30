@@ -51,6 +51,8 @@ structure ParameterTags where
   mayBeNonUniform : Bool := false
   /-- “the reachable parameters recorded previously”: those that what this one points to depends on after the call, and whether it is their contents. -/
   sources : List (Nat × Bool) := []
+  /-- Whether what this one points to after the call depends on the control flow where the function begins. -/
+  isWrittenInFlow : Bool := false
 deriving Repr, Inhabited
 
 /-- The tags of a function. -/
@@ -296,6 +298,8 @@ def callNode (cf : Nat) (tags : Tags) (arguments : List Argument) (isBuiltin : B
       let after ← node (own.sources.map fun (j, isContents) => if isContents then (before[j]?).getD cf else (arguments[j]?.map (·.node)).getD cf)
       -- “If the corresponding parameter has a pointer parameter tag of PointerParameterMayBeNonUniform, then add an edge from Vout(call) to MayBeNonUniform”.
       if own.mayBeNonUniform then edge after mayBeNonUniform
+      -- Reading (`docs/spec-issues/wgsl-uniformity.md`): what a function writes is only written where it is called.
+      if own.isWrittenInFlow then edge after cf
       if !isFull then edge after old
       -- “If the parameter tag is ParameterContentsRequiredToBeUniform.S, add an edge from RequiredToBeUniform.S to Vout(call)”.
       require own.contentsRequired after
@@ -603,6 +607,7 @@ def analyze (scope : Scope) (hasSubgroupScope : Bool) (tags : List (String × Ta
       affectsReturn := fromReturn.getD (parameter i) false
       contentsAffectReturn := fromReturn.getD (contents i) false
       mayBeNonUniform := after.getD mayBeNonUniform false
+      isWrittenInFlow := after.getD start false
       sources := (List.range count).flatMap fun j =>
         (if after.getD (parameter j) false then [(j, false)] else []) ++ if after.getD (contents j) false then [(j, true)] else [] }
   ({ tags with returnsNonUniform := fromReturn.getD mayBeNonUniform false, parameters }, diagnostics)

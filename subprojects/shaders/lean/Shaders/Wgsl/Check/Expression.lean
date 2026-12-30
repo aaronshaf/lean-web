@@ -343,6 +343,24 @@ def isStoreType (Γ : Types) (space : AddressSpace) (access : AccessMode) (t : T
     | .var [] mode => space = .handle ∧ mode = access
     | _ => false) && d.types.any fun classes => classes.all (Γ.isIn t)
 
+/-- Why no variable in an address space can have a store type, if none can: what §6.2.8, §6.3, the table of §7 and §14.4.5 say. -/
+def refusesVariable (Γ : Types) (space : AddressSpace) (access : AccessMode) (store : Ty) : Option Rejection :=
+  let traits := Γ.traits store
+  -- “Fixed-size buffers may only be instantiated by variables in the storage, uniform, and workgroup address spaces. In the storage and uniform address spaces, the size must be a
+  -- const-expression. Runtime-sized buffers can only be instantiated by variables in the storage address space.”
+  let isBufferPlaced := match store with
+    | .buffer none => space = .storage
+    | .buffer (some (.is _)) => space = .storage ∨ space = .uniform ∨ space = .workgroup
+    | .buffer (some (.param _)) => space = .workgroup
+    | _ => true
+  if traits.hasAtomic ∧ !(space = .workgroup ∨ space = .storage ∧ access = .read_write) then some .atomicPlace
+  else if traits.hasWideAtomic ∧ space ≠ .storage then some .atomicPlace
+  else if !isBufferPlaced then some .bufferPlace
+  else if !isStoreType Γ space access store then
+    some (if space = .handle ∧ !(Γ.isIn store .texture || Γ.isIn store .sampler) then .addressSpace else .declaredType)
+  else if (space = .storage ∨ space = .uniform ∨ space = .immediate) ∧ !Γ.obeysLayout space false (traits.depth + 1) store then some .layout
+  else none
+
 /-- Whether a call of a built-in function can return this pointer type, as those of §17.14 do. -/
 def isReturned (Γ : Types) (t : Ty) : Bool := builtinFunctions.any fun f => f.signatures.any fun s => match s.returns with
   | some (.ptr space store access) => (languageOf s.name).all Γ.features.supported.contains && match Substitution.matchType [] (.ptr space store access) t with
@@ -354,8 +372,9 @@ def isReturned (Γ : Types) (t : Ty) : Bool := builtinFunctions.any fun f => f.s
       !(q.askAll premises.length premises ⟨σ, []⟩).isEmpty
   | _ => false
 
-/-- What a type has to be where a module writes it. §6.4.3, of a pointer type: “it must also be valid to declare a variable or return that type from a function call, somewhere in the program, with the
-pointer type’s address space, store type, and access mode.” -/
+/-- What a type has to be where a module writes it. §6.5.3, of a pointer type: “it must also be valid to declare a variable or return that type from a function call, somewhere in the program, with the
+pointer type’s address space, store type, and access mode.” By these words there is no `ptr<uniform, buffer>`, and yet §17.14 has functions with such a parameter, and §6.1.2 converts
+`ptr<uniform, buffer<64>>` to it for an argument: it is taken here where a buffer with a size can be (`docs/spec-issues/wgsl-pointers-to-buffers.md`). -/
 def checkWritten (env : Env) (place : Place) (t : Ty) : Check Unit := do
   let Γ := env.types
   match t with
@@ -364,7 +383,10 @@ def checkWritten (env : Env) (place : Place) (t : Ty) : Check Unit := do
     let unit := if Γ.features.enabled.contains .f16 then 2 else 4
     if n % unit ≠ 0 then reject place .bufferSize
   | .ptr (.is space) store (.is access) =>
-    if !(Asked.isValidAccess space access && isStoreType Γ space access store || isReturned Γ t) then reject place .pointerType
+    let isConverted := match store with
+      | .buffer none => space = .uniform ∨ space = .workgroup
+      | _ => false
+    if !(Asked.isValidAccess space access && ((refusesVariable Γ space access store).isNone || isConverted) || isReturned Γ t) then reject place .pointerType
   | _ => pure ()
 
 /-- The type that a type-generator makes of a template list. -/

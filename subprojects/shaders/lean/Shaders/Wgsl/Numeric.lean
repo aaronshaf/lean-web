@@ -96,6 +96,19 @@ private def isComparison (name : String) : Bool := name ∈ ["==", "!=", "<", "<
 private def parts (all : List Approx) : List Extended × List (Option Interval) :=
   (all.map fun | .float x _ _ => x | _ => .nan, all.map fun | .float _ i _ => i | _ => none)
 
+/-- The functions that IEEE 754 has (its clauses 5.4.1 and 9.2). §15.7.2: “The intermediate result for an operation produces overflow, infinity, or a NaN if and only if IEEE-754 would
+require the operation to signal an overflow, invalid operation, or division by zero exception.” So for these the exact result says whether there is an error, and the formula of the table only says how
+far a result can be from it: `asinh(-10000.0f)` is a number, though `x + sqrt(x * x + 1.0)` is 0 there. Of the others §15.7.4 says: “When evaluating the inherited-from expression, subexpression
+evaluations are subject to other rules for floating-point evaluation, including those regarding rounding, overflow, reassociation, fusion, and flush-to-zero.” So `normalize(vec2(1e20f, 1e20f))` is an
+error where it has to be known, because its `dot` is too great. “A WebGPU implementation may implement the operation differently, with better accuracy or with greater tolerance for extreme inputs”, and
+where browsers do is in `docs/open-points.md`.
+
+IEEE 754 has `fma` too (its clause 5.4.1), and it is none of these. §15.7.2: “Some built-in functions in WGSL have different semantics from the corresponding IEEE-754 operation.” “For example the WGSL
+§ 17.5.32 fma function may expand to an ordinary multiply (including a rounding step) and an add (and another rounding step), while the IEEE-754 fusedMultiplyAdd operation requires that only final rounding
+step occurs.” So its product can overflow by itself. -/
+def isOfIeee (name : String) : Bool :=
+  name ∈ ["sqrt", "inverseSqrt", "exp", "exp2", "log", "log2", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "pow"]
+
 /-- A function of floating point numbers. `formula` evaluates an expression of §15.7.4.1 for its arguments. -/
 def floats (c : Context) (s : Scalar) (f : Format) (name : String) (all : List Approx)
     (formula : List String → String → Evaluated Value) : Evaluated Approx :=
@@ -114,21 +127,24 @@ def floats (c : Context) (s : Scalar) (f : Format) (name : String) (all : List A
         | _ => .any
       let range := if !c.hasBounds then none else
         row.range name s f ranges (own.bind fun o => (ranges.mapM id).bind o.bounds) inherited
-      match own with
-      | some o => finish c.isEarly ((o.exact values).nearest f) range
-      | none =>
-        -- The expressions that a function is as accurate as; there is one of them for each kind of argument.
-        let expression := (row.f32.findSome? fun
-          | .inherited e | .inheritedByShape _ e => some e
-          | .worse all => all.findSome? fun | .inherited e => some e | _ => none
-          | _ => none)
-        match expression with
-        | none => .error (.unsupported s!"the function {name}")
-        | some e => match formula row.parameters e with
-          -- What goes on inside is not an expression of the module, and only the result has to be finite.
-          | .ok (.scalar _ (.float x _ _)) => finish c.isEarly x range
-          | .ok _ => .error (.unsupported s!"the function {name}")
+      -- The expressions that a function is as accurate as; there is one of them for each kind of argument.
+      let expression := (row.f32.findSome? fun
+        | .inherited e | .inheritedByShape _ e => some e
+        | .worse all => all.findSome? fun | .inherited e => some e | _ => none
+        | _ => none)
+      match own, expression with
+      | some o, some e =>
+        -- `x % y` is exact here, and its quotient can be too great where the remainder is not.
+        if c.isEarly ∧ !isOfIeee name then match formula row.parameters e with
+          | .ok _ => finish c.isEarly ((o.exact values).nearest f) range
           | .error fault => .error fault
+        else finish c.isEarly ((o.exact values).nearest f) range
+      | some o, none => finish c.isEarly ((o.exact values).nearest f) range
+      | none, none => .error (.unsupported s!"the function {name}")
+      | none, some e => match formula row.parameters e with
+        | .ok (.scalar _ (.float x _ _)) => finish c.isEarly x range
+        | .ok _ => .error (.unsupported s!"the function {name}")
+        | .error fault => .error fault
 
 /-- A function of scalars of one type. -/
 def scalars (c : Context) (s : Scalar) (name : String) (all : List Approx) (formula : List String → String → Evaluated Value) :
@@ -249,8 +265,8 @@ def apply : (fuel : Nat) → Context → (name : String) → List Value → Eval
     let all := if isArithmetic name then all else all.map Value.settled
     let of (c : Context) (name : String) (all : List Value) : Evaluated Value :=
       if isArithmetic name then apply fuel c name all else (apply fuel c name all).map Value.settled
-    -- Inside of an expression of the table nothing is an expression of the module, so that nothing there is an error.
-    let inner := of { c with isEarly := false }
+    -- What is not finite inside of an expression of the table is an error where IEEE 754 does not have the function itself.
+    let inner := of { c with isEarly := c.isEarly && !isOfIeee name }
     let own := of c
     let s := (all.findSome? Value.scalarType?).getD .bool
     -- A result that is made with the functions of the module's own expressions has to be finite too.

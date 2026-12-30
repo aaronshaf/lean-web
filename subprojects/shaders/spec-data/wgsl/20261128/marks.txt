@@ -1612,7 +1612,7 @@ atomic-types/prose-2 Shaders.Wgsl.Shared.atomic, Shaders.Wgsl.conversionRank
   the only valid operations on atomic objects are the atomic builtin
 atomic-types/requirement-1 Shaders.Wgsl.conversionRank, Shaders.Wgsl.isDeclarable
   An expression must not evaluate to an atomic type.
-atomic-types/requirement-2 Shaders.Wgsl.checkVariable
+atomic-types/requirement-2 Shaders.Wgsl.refusesVariable
   Atomic types may only be instantiated by variables in the workgroup
 atomic-types/prose-3 Shaders.Wgsl.Shared.region
   The memory scope of operations on the type is determined by the address
@@ -1798,7 +1798,7 @@ buffer-types/prose-2 Shaders.Wgsl.Types.traits, Shaders.Wgsl.viewOf
   Buffer types are not constructible and can only be accessed after
 buffer-types/requirement-1 Shaders.Wgsl.conversionRank, Shaders.Wgsl.isDeclarable
   An expression must not evaluate to a buffer type.
-buffer-types/requirement-2 Shaders.Wgsl.checkVariable
+buffer-types/requirement-2 Shaders.Wgsl.refusesVariable
   Fixed-size buffers may only be instantiated by variables in the storage,
 buffer-types/prose-3 head
   If _N_ is not greater than 0:
@@ -1870,7 +1870,7 @@ storable-types/prose-8 Shaders.Wgsl.Types.traits
   a sampler type
 storable-types/prose-9 Shaders.Wgsl.Types.traits
   a buffer type
-host-shareable-types/requirement-1 Shaders.Wgsl.checkVariable
+host-shareable-types/requirement-1 Shaders.Wgsl.refusesVariable
   Host-shareable types are used to describe the contents of buffers which
 host-shareable Shaders.Wgsl.Types.traits, Shaders.Wgsl.Types.isIn
   A type is host-shareable if it is both concrete and one of:
@@ -1914,7 +1914,7 @@ ref-ptr-types/prose-7 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.writtenTypes
   store type, and
 ref-ptr-types/prose-8 Shaders.Wgsl.checkGenerated, Shaders.Wgsl.writtenTypes
   sometimes by access mode, as specified in § 14.3 Address Spaces.
-ref-ptr-types/requirement-3 Shaders.Wgsl.checkWritten, Shaders.Wgsl.isReturned, Shaders.Wgsl.isStoreType
+ref-ptr-types/requirement-3 Shaders.Wgsl.checkWritten, Shaders.Wgsl.refusesVariable, Shaders.Wgsl.isReturned
   If a pointer type appears in the program source, it must also be valid to
 ref-ptr-types/prose-9 Shaders.Wgsl.Reference
   Reference types and pointer types are both sets of memory views: a
@@ -3406,7 +3406,7 @@ call-site Shaders.Wgsl.Site
   The location of a function call is referred to as a call site,
 const-functions Shaders.Wgsl.checkBuiltin, Shaders.Wgsl.evaluate
   A function declared with a const attribute can be evaluated at
-const-funcs/prose-1 reader
+const-funcs/prose-1 Shaders.Wgsl.checkAttribute
   It is a shader-creation error if the function contains any expressions
 function-restriction/requirement-1 Shaders.Wgsl.checkEntryPoint
   A vertex shader must return the position built-in output value.
@@ -3912,7 +3912,7 @@ memory-layouts/prose-1 reader
   The layout of types in WGSL is independent of address space. Strictly
 memory-layout Shaders.Wgsl.Types.measure, Shaders.Wgsl.Types.read, Shaders.Wgsl.Types.write
   Because buffer data are shared without reformatting or translation, it is
-memory-layouts/requirement-1 Shaders.Wgsl.checkVariable, Shaders.Wgsl.isStoreType
+memory-layouts/requirement-1 Shaders.Wgsl.refusesVariable, Shaders.Wgsl.isStoreType
   The store type of a buffer variable must be host-shareable, with fully
 memory-layouts/requirement-2 Shaders.Wgsl.checkVariable
   Each buffer variable must be declared in either the uniform or storage
@@ -4084,7 +4084,7 @@ address-space-layout-constraints/prose-1 head
   The storage and uniform address spaces have different layout constraints
 address-space-layout-constraints/prose-2 Shaders.Wgsl.Types.obeysLayout, Shaders.Wgsl.Types.requiredAlign
   All address spaces except uniform have the same constraints as the
-address-space-layout-constraints/requirement-1 Shaders.Wgsl.Types.obeysLayout, Shaders.Wgsl.checkVariable
+address-space-layout-constraints/requirement-1 Shaders.Wgsl.Types.obeysLayout, Shaders.Wgsl.refusesVariable
   All structure and array types directly or indirectly referenced by a
 requiredalignof Shaders.Wgsl.Types.requiredAlign
   In this section we define RequiredAlignOf(_S_, _C_) as the byte offset
@@ -5050,7 +5050,7 @@ differences-from-ieee754/prose-3 reader
   No floating point exceptions are generated.
 differences-from-ieee754/prose-4 Shaders.Wgsl.finish
   A floating point operation in WGSL will produce an intermediate result
-differences-from-ieee754/prose-5 Shaders.Wgsl.finish
+differences-from-ieee754/prose-5 Shaders.Wgsl.isOfIeee, Shaders.Wgsl.finish
   Consider an operation on finite operands. The intermediate result for an
 differences-from-ieee754/requirement-2 Shaders.Wgsl.Extended
   Signaling NaNs may not be generated. In an intermediate calculation, any
@@ -5146,9 +5146,9 @@ floating-point-accuracy/prose-11 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.al
   A relative error bound expressed as ULP.
 inherited-from Shaders.Wgsl.Accuracy.allows, Shaders.Wgsl.evalFormula
   An expression that the accuracy is inherited from. That is, the accuracy
-floating-point-accuracy/prose-12 Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operations.range
+floating-point-accuracy/prose-12 Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operations.range, Shaders.Wgsl.isOfIeee
   When evaluating the inherited-from expression, subexpression evaluations
-floating-point-accuracy/requirement-2 reader
+floating-point-accuracy/requirement-2 Shaders.Wgsl.isOfIeee, Shaders.Wgsl.otherFormulas
   A WebGPU implementation may implement the operation differently, with
 floating-point-accuracy/prose-13 Shaders.Wgsl.Accuracy.allows, Shaders.Wgsl.coverAll
   When the accuracy for an operation is specified over an input range, the
@@ -5630,9 +5630,9 @@ modf-builtin/table-6/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
   Splits the components of e into fractional and whole number parts. The
 normalize-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
   Returns a unit vector in the same direction as e. The domain is all
-pow-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+pow-builtin/table-1/cell-6 Shaders.Wgsl.operation, Shaders.Wgsl.evalFormula
   Returns e1 raised to the power e2. Component-wise when T is a vector.
-pow-builtin/table-1/cell-8 Shaders.Wgsl.floats, Shaders.Wgsl.Operation.special
+pow-builtin/table-1/cell-8 Shaders.Wgsl.operation
   The set of all pairs of extended reals (x,y) except: x < 0. x is 1 and y
 quantizeToF16-builtin/table-1/cell-6 Shaders.Wgsl.apply
   Quantizes a 32-bit floating point value e as if e were converted to a
@@ -6160,7 +6160,7 @@ buffer-view-builtin-functions/prose-6 Shaders.Wgsl.leastSize
   StrideOf(_T_), if _T_ is a runtime-sized array
 buffer-view-builtin-functions/prose-7 Shaders.Wgsl.leastSize
   ArrayOffset(_T_) + StrideOf(array<_E_>) if _T_ is a structure whose last
-buffer-view-builtin-functions/prose-8 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
+buffer-view-builtin-functions/prose-8 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf, Shaders.Wgsl.refuseViews
   Since buffer pointer arguments to function calls can undergo automatic
 buffer-view-builtin-functions/prose-9 Shaders.Wgsl.Reference, Shaders.Wgsl.viewOf
   The size of the originating variable, or

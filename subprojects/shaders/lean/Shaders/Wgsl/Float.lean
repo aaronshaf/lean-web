@@ -68,6 +68,14 @@ private def truncatedQuotient (x y : Dyadic) : Int :=
 /-- `√(1 - x²)` for `x` from -1 to 1. -/
 private def coside (p : Nat) (x : Dyadic) : Option Interval := sqrt p (1 - x * x)
 
+/-- Bounds of a function that is nearly `x` around 0, where it is no further from `x` than `|x|³`: with a number of digits behind the point that is always the same, nothing
+would be left of a small number. -/
+private def nearZero (g : Dyadic → Option Interval) (x : Dyadic) : Option Interval :=
+  if abs x < twoTo (-64) then let cube := abs (x * x * x); some ⟨x - cube, x + cube⟩ else g x
+
+/-- So many digits that `√(x² + 1)` is more than `x` in them. -/
+private def digitsOfRoot (p : Nat) (x : Dyadic) : Nat := p + 2 * ((exponent x).getD 0).toNat
+
 /-- The operations whose exact results are needed: those of which §15.7.4.1 says more than an expression that is as accurate. Operators are called by
 their signs, and the negation `neg`. -/
 def operation (f : Format) (name : String) : Option Operation :=
@@ -171,11 +179,33 @@ def operation (f : Format) (name : String) : Option Operation :=
   -- “Returns the natural logarithm of e.” “Returns the base-2 logarithm of e.”
   | "log" => some (logarithm (ln p))
   | "log2" => some (logarithm (log2 p))
+  -- “Returns e1 raised to the power e2.” The domain of §17.5.46 leaves out a negative number, a power of 1 that is infinite and an infinite number to the power of 0: “This rule arises from the fact the result may
+  -- be computed as exp2(y * log2(x)).” It has the pair of 0 and 0, where that formula has none, and IEEE 754-2019 says in clause 9.2.1 that a power of 0 is 1 for every number, without an exception.
+  | "pow" => some {
+      bounds := fun
+        | [x, y] => if x.low < 0 then none else if y.low = 0 ∧ y.high = 0 then some (.point 1) else if x.low = 0 then none else do
+          -- Of so great a power nothing is left but whether it is far more or far less than any number.
+          let e := y.mul (← x.log2 p)
+          let far : Dyadic := twoTo 20
+          Interval.exp2 p ⟨greatest (-far) (least far e.low), greatest (-far) (least far e.high)⟩
+        | _ => none
+      special := fun
+        | [.nan _, _] | [_, .nan _] => .nan
+        | [x, y] =>
+          let zeroIf (is : Bool) : Exact := if is then .between (.point 0) else .infinity false
+          if x.isNegative then .nan
+          -- 0 to a positive power is 0, and to a negative one a division by zero.
+          else if x.isZero then zeroIf !y.isNegative
+          else match x with
+            -- One of the two is infinite.
+            | .finite a => if a = 1 then .nan else zeroIf (decide (1 < a) == y.isNegative)
+            | _ => if y.isZero then .nan else zeroIf y.isNegative
+        | _ => .nan }
   -- “Returns the sine of e, where e is in radians.” “Returns the cosine of e, where e is in radians.”
-  | "sin" => some { bounds := fun | [a] => a.sin p | _ => none }
+  | "sin" => some { bounds := fun | [a] => if a.abs.high < twoTo (-64) then a.risingBounds (nearZero fun _ => none) else a.sin p | _ => none }
   | "cos" => some { bounds := fun | [a] => a.cos p | _ => none }
   | "atan" => some {
-      bounds := fun | [a] => some (a.arctan p) | _ => none
+      bounds := fun | [a] => a.risingBounds (nearZero fun x => some (arctan p x)) | _ => none
       special := fun
         | [.infinity a] => .between (let half := ((pi p).overNat 2).interval p; if a then half.neg else half)
         | _ => .nan }
@@ -199,17 +229,47 @@ def operation (f : Format) (name : String) : Option Operation :=
   | "asin" => some {
       bounds := fun
         | [a] => if a.low < -1 ∨ 1 < a.high then none else
-          a.risingBounds fun x => (coside p x).bind fun side => Interval.arctan2 p (.point x) side
+          a.risingBounds <| nearZero fun x => (coside p x).bind fun side => Interval.arctan2 p (.point x) side
         | _ => none }
   | "acos" => some {
       bounds := fun
         | [a] => if a.low < -1 ∨ 1 < a.high then none else
           a.fallingBounds fun x => (coside p x).bind fun side => Interval.arctan2 p side (.point x)
         | _ => none }
+  -- “Returns the inverse hyperbolic sine (sinh⁻¹) of y, as a hyperbolic angle.” It is ln (y + √(y² + 1)), and of a negative number the same with the other sign.
+  | "asinh" => some {
+      bounds := fun
+        | [a] => a.risingBounds <| nearZero fun x =>
+          let of (x : Dyadic) : Option Interval := (sqrt (digitsOfRoot p x) (x * x + 1)).bind fun root => ((Interval.point x).add root).ln p
+          if x < 0 then (of (-x)).map (·.neg) else of x
+        | _ => none
+      special := fun | [.infinity a] => .infinity a | _ => .nan }
+  -- “Returns the inverse hyperbolic cosine (cosh⁻¹) of x, as a hyperbolic angle.” “Interval [1, +∞]”. It is ln (x + √(x² - 1)).
+  | "acosh" => some {
+      bounds := fun
+        | [a] => if a.low < 1 then none else
+          a.risingBounds fun x => (sqrt (digitsOfRoot p x) (x * x - 1)).bind fun root => ((Interval.point x).add root).ln p
+        | _ => none
+      special := fun | [.infinity false] => .infinity false | _ => .nan }
+  -- “Approximates the pure mathematical function (e^a − e^−a)÷2, but not necessarily computed that way.” “Approximates the pure mathematical function (e^a + e^−a)÷2, but
+  -- not necessarily computed that way.”
+  | "sinh" => some {
+      bounds := fun | [a] => a.risingBounds <| nearZero fun x => do return ((← exp p x).sub (← exp p (-x))).mul (.point (twoTo (-1))) | _ => none
+      special := fun
+        | [.infinity a] => .infinity a
+        | [.finite x] => .infinity (x < 0)
+        | _ => .nan }
+  | "cosh" => some {
+      bounds := fun
+        | [a] =>
+          let of (x : Dyadic) : Option Interval := do return ((← exp p x).add (← exp p (-x))).mul (.point (twoTo (-1)))
+          a.abs.risingBounds of
+        | _ => none
+      special := fun | [.nan] => .nan | [_] => .infinity false | _ => .nan }
   -- “Approximates the pure mathematical function (e^a − e^−a) ÷ (e^a + e^−a)”, which is (1 - q) / (1 + q) for q = e^(-2a).
   | "tanh" => some {
       bounds := fun
-        | [a] => a.risingBounds fun x =>
+        | [a] => a.risingBounds <| nearZero fun x =>
           let of (x : Dyadic) : Interval := match exp p (-2 * x) with
             | some q => ((Interval.point 1).sub q).div p ((Interval.point 1).add q)
             | none => .point 1

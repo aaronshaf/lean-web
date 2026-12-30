@@ -168,20 +168,7 @@ def checkVariable (env : Env) (b : Binding) (template : Option (List Expr)) : Ch
   let (store, e) ← checkInitializer env b.name b.type b.initializer false
   if let some e := e then
     if e.kind = .runtime then reject e.place .initializerNotEarly
-  let traits := Γ.traits store
-  if traits.hasAtomic ∧ !(space = .workgroup ∨ space = .storage ∧ access = .read_write) then reject place .atomicPlace
-  if traits.hasWideAtomic ∧ space ≠ .storage then reject place .atomicPlace
-  if let .buffer size := store then
-    -- “Fixed-size buffers may only be instantiated by variables in the storage, uniform, and workgroup address spaces.”
-    let isAllowed := match size with
-      | none => space = .storage
-      | some (.is _) => space = .storage ∨ space = .uniform ∨ space = .workgroup
-      | some (.param _) => space = .workgroup
-    if !isAllowed then reject place .bufferPlace
-  if !isStoreType Γ space access store then
-    reject place (if space = .handle ∧ !(Γ.isIn store .texture || Γ.isIn store .sampler) then .addressSpace else .declaredType)
-  if space = .storage ∨ space = .uniform ∨ space = .immediate then
-    if !Γ.obeysLayout space false (traits.depth + 1) store then reject place .layout
+  if let some why := refusesVariable Γ space access store then reject place why
   let isResource := space = .storage ∨ space = .uniform ∨ space = .handle
   let binding ← match a.group, a.binding with
     | some g, some n => if isResource then pure (some (g, n)) else reject place (.bindingNotAllowed name)

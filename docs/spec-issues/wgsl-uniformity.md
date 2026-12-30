@@ -15,6 +15,7 @@
 | 5 | §15.2.7, “the reachable parameters recorded previously” | Nothing before records them | “add an edge from Vout(call) to each corresponding arg_i” | those whose nodes `Value_return_i_contents` reaches |
 | 6 | §15.2.6, `e1 = e2` with an index on the left side | The index: the node `LV` leads to it, and the value of the variable after the statement is another node | the note beside it: “LV is the result value from the value analysis.” | the value of the variable has an edge to `LV` |
 | 7 | §15.2.6, the end of a function without `return` | What the function leaves in the memory of its pointer parameters: only `return` has the edges from `Value_return_i_contents` | §11.2: “A user-defined function with no return type returns when it executes a return statement, or when execution reaches the end of its function body.” | the end of the body has them too, if control flow gets there |
+| 8 | §15.2.7, the value `Vout(call)` of a variable after a call | Whether the call was there at all. A function that writes a literal through its pointer gives `Vout(call)` no edge, so after `if i > 0 { set(&x); }` the variable `x` is uniform | For `x = 1;` in the same place §15.2.6 has an edge from the variable to the literal, and §15.2.8 one from the literal to the control flow | an edge from `Vout(call)` to `CF`, where what the parameter points to after the call depends on the control flow in which the function begins |
 
 **A module** for the third row, whose barrier only some invocations reach:
 
@@ -35,6 +36,8 @@ fn main(@builtin(local_invocation_index) i: u32) {
 
 **What the transcription does.** The tables of rules are read as they are, and `Shaders.Wgsl.Uniformity` follows them with the readings above. `Shaders.Test.Wgsl.Uniformity` has a module for each row.
 
-**What others do.** Not run yet. The browsers' answers come with spec 067's profiles.
+**What others do.** Asked for the eighth row alone: Chromium 159.0.8154.112 refuses such a module, as it is read here, and also one whose function writes nothing through its pointer, which is taken here. Firefox 162.0.2 takes both (`getCompilationInfo()` with WebGPU on SwiftShader, Dec 30 2026). WebKit's build for Linux has no WebGPU, and was not run. The browsers' answers for the other rows come with spec 067's profiles.
+
+**In the conformance suite.** At commit 0042084b of gpuweb/cts, `src/webgpu/shader/validation/uniformity/uniformity.spec.ts` has the module of the eighth row, and expects an error.
 
 **Known elsewhere.** Not searched yet.

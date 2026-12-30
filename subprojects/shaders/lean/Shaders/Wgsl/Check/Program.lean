@@ -32,6 +32,7 @@ def checkProgram (p : Program) : Except Rejected (List Uniformity.Diagnostic) :=
   if let some (site, name) := (accessesOf p.functions).2 then throw ⟨site.place, .aliased name⟩
   if !p.types.features.supported.contains .unrestricted_pointer_parameters then
     if let some site := partPassed p.functions then throw ⟨site.place, .languageFeature .unrestricted_pointer_parameters⟩
+  if let some (site, why) := refuseViews p.types p.functions then throw ⟨site.place, .fault why⟩
   for f in p.functions do
     if let some stage := f.stage then
       if let some (place, why) := checkEntryPoint p f stage then throw ⟨place, why⟩

@@ -48,11 +48,12 @@ def holds (q : BehaviorQuery) (premises : List BehaviorPremise) : Bool := (premi
 
 end BehaviorQuery
 
-/-- The behaviors of a statement of this form with these parts, if a rule applies. -/
+/-- The behaviors of a statement of this form with these parts, if a rule applies. “Behavior analysis must be able to determine a non-empty behavior for each statement, and function.”, so there is none
+for `loop { }`, also where no control flow gets to it. -/
 def behaviorOf (form : Statement) (parts : List (String × List Behavior)) (each : List (List Behavior) := []) : Option (List Behavior) :=
-  Gen.behaviors.findSome? fun rule =>
+  (Gen.behaviors.findSome? fun rule =>
     if rule.statement ≠ form then none
-    else (rule.premises.foldlM BehaviorQuery.ask { parts, each }).map (·.value rule.result)
+    else (rule.premises.foldlM BehaviorQuery.ask { parts, each }).map (·.value rule.result)).filter (!·.isEmpty)
 
 /-- The behaviors of a `continuing` with the `break if` at its end, if it has one. -/
 def behaviorOfContinuing (body : Option (List Behavior)) (breakIf : Option Term) : Option (List Behavior) := match breakIf with
@@ -96,7 +97,6 @@ end
 of its body must be a subset of {Next, Return}.” -/
 def Routine.hasValidBehavior (f : Routine) : Bool := match behaviorOfAll f.body with
   | none => false
-  | some all =>
-    !all.isEmpty && if f.returns.isSome then all.all (· = .«return») else all.all fun b => b = .next || b = .«return»
+  | some all => if f.returns.isSome then all.all (· = .«return») else all.all fun b => b = .next || b = .«return»
 
 end Shaders.Wgsl

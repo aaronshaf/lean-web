@@ -1,3 +1,4 @@
+import Shaders.Wgsl.Pure
 import Shaders.Wgsl.Term
 
 /-!
@@ -98,6 +99,74 @@ def partPassed (functions : List Routine) : Option Site := functions.findSome? f
   f.terms.findSome? fun
     | .call site (.function _) arguments _ => if arguments.any isPart then some site else none
     | _ => none
+
+/-! ## Views of buffers through calls (§17.14) -/
+
+/-- A call of `bufferView` or `bufferArrayView` for a formal parameter without a size, with what is known of its offset and of its size. -/
+structure View where
+  name : String
+  space : AddressSpace
+  type : Ty
+  offset : Option Int
+  size : Option Int
+deriving DecidableEq, Repr
+
+mutual
+/-- An expression and all in it that is evaluated where the operands that are known are what they are (§8.1.1). -/
+def Term.evaluated (t : Term) : List Term := t :: match t with
+  | .constant _ _ | .override _ _ | .variable _ _ | .value _ _ => []
+  | .load a _ | .convert a _ | .unary _ a _ | .component a _ _ | .swizzle a _ _ | .member a _ _ | .address a _ | .content a _ => a.evaluated
+  | .binary op a b _ => a.evaluated ++ match op, a with
+    | "&&", .constant _ (.scalar _ (.bool false _)) | "||", .constant _ (.scalar _ (.bool true _)) => []
+    | _, _ => b.evaluated
+  | .index a b _ => a.evaluated ++ b.evaluated
+  | .call _ _ arguments _ => evaluatedOfAll arguments
+
+def evaluatedOfAll : List Term → List Term
+  | [] => []
+  | t :: rest => t.evaluated ++ evaluatedOfAll rest
+end
+
+/-- An argument as it was before it became one of the parameter's type. -/
+def Term.unconverted : Term → Term
+  | .convert e _ => e.unconverted
+  | e => e
+
+/-- The integer that an expression is, if it is known. -/
+def Term.integer? : Term → Option Int
+  | .constant _ (.scalar _ (.int n _ _)) => some n
+  | _ => none
+
+/-- The views that a function takes of its parameters without a size, in itself and in the functions that it calls, of which `others` has them; and the first call that gives one of these a
+buffer which is too small for a view. “The buffer size used for any buffer view built-in function is the minimum buffer size encountered for the particular originating variable used with the call.” -/
+def Routine.views (Γ : Types) (f : Routine) (others : List (String × List (Nat × View))) : List (Nat × View) × Option (Site × Fault) :=
+  let names := f.roots
+  (evaluatedOfAll ((commandsOf f.body).flatMap Command.terms)).foldl (init := ([], none)) fun (views, bad) t => match t with
+    | .call _ (.builtin name [.type t]) (p :: rest) _ =>
+      if name ≠ "bufferView" ∧ name ≠ "bufferArrayView" then (views, bad)
+      else match p.type?, p.root names with
+        | some (.ptr (.is space) (.buffer none) _), some (.parameter i) =>
+          ((i, { name, space, type := t, offset := rest[0]?.bind Term.integer?, size := rest[1]?.bind Term.integer? }) :: views, bad)
+        | _, _ => (views, bad)
+    | .call site (.function name) arguments _ => ((others.lookup name).getD []).foldl (init := (views, bad)) fun (views, bad) (i, view) =>
+      match arguments[i]?.map Term.unconverted with
+      | none => (views, bad)
+      | some a => match a.type? with
+        | some (.ptr _ (.buffer (some (.is bytes))) _) =>
+          (views, bad.or ((refuseView Γ view.space view.type view.name (some bytes) view.offset view.size).map (site, ·)))
+        | some (.ptr _ (.buffer none) _) => match a.root names with
+          | some (.parameter j) => ((j, view) :: views, bad)
+          | _ => (views, bad)
+        | _ => (views, bad)
+    | _ => (views, bad)
+
+/-- The first call that gives a function a buffer which is too small for what the function sees in it. Each function comes after those that it calls. “Since buffer pointer arguments to function
+calls can undergo automatic conversion to the parameter’s type, implementations will use interprocedural analysis to check for both invalid memory references and ensure correct results.” -/
+def refuseViews (Γ : Types) (functions : List Routine) : Option (Site × Fault) :=
+  (functions.foldl (init := (([] : List (String × List (Nat × View))), none)) fun (all, bad) f =>
+    let (views, own) := f.views Γ all
+    -- A function that is called several times has the same views each time.
+    ((f.name, views.eraseDups) :: all, bad.or own)).2
 
 /-! ## Reading and writing (§11.4.1.2, §14.5.1) -/
 
