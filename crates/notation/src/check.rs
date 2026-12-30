@@ -142,8 +142,9 @@ pub fn untranscribed(lines: &[String]) -> usize {
         {
             count = count.saturating_sub(1);
         }
-        // `Set.prototype.keys ( )` can be a property that has a function of another clause for its value.
-        if ["{{header}}", "{{rules}}", "{{property}}"].iter().any(|said| tag.contains(said)) {
+        // `Set.prototype.keys ( )` can be a property that has a function of another clause for its value. A header can say how its lines
+        // stand, `{{header open}}`.
+        if ["{{header}}", "{{header ", "{{rules}}", "{{property}}"].iter().any(|said| tag.contains(said)) {
             count = count.saturating_sub(1);
             header = false;
         }
@@ -710,9 +711,9 @@ Repeated($x)
         assert_eq!(lost(&now, &now), Vec::<&str>::new());
     }
 
-    /// spec 010 FR2, spec 002 FR13: what counts as missing. A function can be a property with a function of another clause for its value, and
-    /// the condition of an early error can be an algorithm. A section that the text itself calls non-normative lacks nothing. Steps that are
-    /// text are missing in every other place.
+    /// spec 010 FR2, spec 002 FR13, spec 004 FR25: what counts as missing. A function can be a property with a function of another clause for
+    /// its value, the condition of an early error can be an algorithm, and a header can say how its lines stand. A section that the text itself
+    /// calls non-normative lacks nothing. Steps that are text are missing in every other place.
     #[test]
     fn only_what_is_text_is_missing() {
         let lines = |text: &str| text.lines().map(str::to_string).collect::<Vec<_>>();
@@ -721,6 +722,12 @@ Repeated($x)
         let error = "<li>\n<p>{{error}}</p>\n<emu-alg>\n{{more}}\n{{more}}\n</emu-alg>\n</li>";
         for (text, count) in [
             (format!("{function}<h1>{{{{header}}}}</h1>\n<emu-alg>\n{{{{steps}}}}\n</emu-alg>"), 0),
+            (
+                format!(
+                    "{function}<h1>\n{{{{header open flat}}}}\n</h1>\n<emu-alg>\n{{{{steps}}}}\n</emu-alg>"
+                ),
+                0,
+            ),
             (format!("{function}<h1>{{{{property}}}} ( )</h1>\n<p>{{{{fact}}}}</p>"), 0),
             (format!("{function}<h1>a ( )</h1>\n<p>It is another one.</p>"), 1),
             (format!("{function}<h1>a ( )</h1>\n{steps}"), 2),
