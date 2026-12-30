@@ -17,11 +17,10 @@ use serde::{Deserialize, Serialize};
 use versions::{DEFAULT_SET, Version, Versions};
 
 use crate::cli::{Args, Verdict};
-use crate::modules::{self, Module};
 use crate::programs::Programs;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
-use crate::{commits, coverage, fetch, generate, layout, processes};
+use crate::{commits, coverage, fetch, layout, processes};
 
 /// Whose words may be here, and what may be said all the same.
 const LIST: &str = "xtask/words.toml";
@@ -43,9 +42,6 @@ struct List {
     licenses: BTreeMap<String, String>,
     /// The same for the texts of one input, whatever its license says.
     texts: BTreeMap<String, String>,
-    /// The inputs whose words may not be here, and that correct others: what is generated with one may be in a release.
-    #[serde(default)]
-    corrections: BTreeSet<String>,
     /// What anybody would write though such a text has it too, each with why.
     turns: BTreeMap<String, String>,
 }
@@ -122,9 +118,6 @@ struct Found {
 
 pub fn words(repo: &Repo, args: &Args) -> Result<Verdict> {
     let base = args.value("base").map_or_else(|| repo.merge_base(), |rev| Ok(rev.to_string()))?;
-    if !with_corrections(&Tree::load(repo)?, &list(repo)?)?.is_empty() {
-        generate::write_silently(repo)?;
-    }
     let (verdict, without) = check(repo, &base)?;
     if let Some(without) = without {
         println!("{without}");
@@ -132,16 +125,7 @@ pub fn words(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(verdict)
 }
 
-/// The directories of the modules that are generated with corrections whose words may not be here.
-fn with_corrections(tree: &Tree, list: &List) -> Result<Vec<String>> {
-    let reads = generate::reads(tree)?;
-    let has_one = |package: &String| reads[package].iter().any(|input| list.corrections.contains(input));
-    let own = generate::packages(tree)?.into_iter().filter(|(package, _)| has_one(package));
-    Ok(own.flat_map(|(_, writes)| writes).collect())
-}
-
-/// The files that git has, the messages of the commits since this one, and what is generated with corrections, as it is here. With what it
-/// went without: a server need not keep every text.
+/// The files that git has, and the messages of the commits since this one. With what it went without: a server need not keep every text.
 pub fn check(repo: &Repo, base: &str) -> Result<(Verdict, Option<String>)> {
     check_with(repo, &built(repo)?, base)
 }
@@ -161,14 +145,6 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let commits = commits::since(repo, base)?.into_iter();
     files.extend(commits.map(|commit| (format!("commit {}", commit.hash), commit.message)));
     let messages = files.len() - of_the_files;
-    let directories = with_corrections(&tree, &list)?;
-    if !directories.is_empty() {
-        let is_one = |module: &Module| directories.iter().any(|own| module.path.starts_with(own));
-        let generated = modules::load(repo)?.into_iter().filter(is_one);
-        files.extend(generated.map(|module| (module.path, module.text)));
-        ensure!(files.len() > of_the_files + messages, "what is generated is not here: `cargo xtask gen`");
-    }
-    let generated = files.len() - of_the_files - messages;
     let titles: BTreeSet<String> = versions.inputs().map(|(_, input)| input.title.clone()).collect();
     let turns: Vec<String> = list.turns.keys().cloned().collect();
     let asked = Files { files, names: titles.into_iter().collect(), turns: turns.clone() };
@@ -200,8 +176,7 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let verdict = tree::report("words", &mut findings);
     let count = texts.texts.len();
     println!(
-        "words: {of_the_files} files, {messages} messages and {generated} generated modules against {count} texts whose words may not be \
-         here"
+        "words: {of_the_files} files and {messages} messages against {count} texts whose words may not be here"
     );
     let without = without.into_iter().collect::<Vec<_>>().join(", ");
     Ok((
@@ -264,7 +239,7 @@ fn unused(list: &List, versions: &Versions) -> Vec<Finding> {
     let inputs: BTreeSet<&str> = versions.inputs().map(|(name, _)| name).collect();
     let of_licenses = list.licenses.keys().filter(|license| !licenses.contains(license.as_str()));
     let of_licenses = of_licenses.map(|license| format!("no version in {PINS} has the license `{license}`"));
-    let of_texts = list.texts.keys().chain(&list.corrections).filter(|name| !inputs.contains(name.as_str()));
+    let of_texts = list.texts.keys().filter(|name| !inputs.contains(name.as_str()));
     let of_texts = of_texts.map(|name| format!("{PINS} has no input `{name}`"));
     of_licenses.chain(of_texts).map(|message| Finding::new(LIST, 0, message)).collect()
 }
@@ -533,34 +508,6 @@ mod tests {
                 .unwrap()
         );
         assert!(of("[licenses]\n\"free\" = \"yes: a\"\n[texts]\n[turns]\n").is_err());
-    }
-
-    /// spec 003 FR14: what is generated with a correction may be in a release, so its words are looked for there. What is made of another such text
-    /// is in none.
-    #[test]
-    fn what_is_made_with_a_correction_has_none_of_its_words() {
-        let module = "-- The keeper writes the hour into the green book.\ndef hour := 3\n";
-        let of = |corrections: &str, reads: &str, module: &str| {
-            let list = format!("corrections = [{corrections}]\n{LICENSES}[texts]\n[turns]\n");
-            let manifest = format!(
-                "[package]\nname = \"dns\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\nreads = [\"{reads}\"]\n"
-            );
-            let (scratch, base) = with_texts(
-                "words-corrections",
-                &[
-                    (".gitignore", "external/\ntarget/\nGen/\n"),
-                    (LIST, &list),
-                    ("subprojects/net/crates/dns/Cargo.toml", &manifest),
-                    ("subprojects/net/lean/Net/Gen/A.lean", module),
-                    ("lean/README.md", ""),
-                ],
-            );
-            passes(&scratch, &base).unwrap().0
-        };
-        assert!(!of("\"lamps\"", "lamps", module));
-        assert!(of("\"lamps\"", "lamps", "def hour := 3\n"));
-        assert!(of("\"lamps\"", "boats", module) && of("", "lamps", module));
-        assert!(!of("\"goats\"", "boats", ""));
     }
 
     /// spec 003 FR14: without all texts nobody can say whose words are whose. One that its server does not keep may be missing, and whoever looked

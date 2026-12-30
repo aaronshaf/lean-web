@@ -12,7 +12,7 @@ use crate::sections::Number;
 /// The input with the list.
 pub const INPUT: &str = "rfc-errata";
 
-/// The input with the pages, `rfc8878-9223.html`. The RFC Editor changes a page in its place, so it may be gone (`kept-for`).
+/// The input with the pages, `rfc8878-9223.html`. The RFC Editor changes a page in its place, so the repository has these, as it has the list.
 pub const LATER: &str = "rfc-errata-later";
 
 /// The file of that input.

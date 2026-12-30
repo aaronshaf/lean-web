@@ -1,10 +1,6 @@
 # Whose words may be in the repository (spec 003 FR14, DEC-9), and what may be said though one of the others says it too. `cargo xtask words`
 # reads this. A text on which nobody has decided counts as one whose words may not be here.
 
-# Of these texts a generator takes a corrected number or rule and no words, so what is generated with them may be in a release, and their words
-# are looked for there too.
-corrections = ["rfc-errata", "rfc-errata-later"]
-
 # By the license that `external.toml` has for a version: `yes`, with the words of FR14 that let its texts be quoted, or `no`: these are cited by
 # the numbers of their sections, and what is generated from one is made when the project is built.
 [licenses]
@@ -77,7 +73,7 @@ corrections = ["rfc-errata", "rfc-errata-later"]
 "the EBU's" = "no: EBU Tech 3306"
 "the maintenance agency's (SIX), which publishes the list free" = "no: the list of ISO 4217"
 "Microsoft's Intellectual Property Rights Notice for Open Specifications Documentation, as the text says" = "no: MS-NLMP"
-"the RFC Editor's, which names none for it" = "no: the errata of RFCs"
+"the RFC Editor's, which names none for it" = "yes: the errata of RFCs, which are in this repository by vjeux's decision (spec 003 DEC-11)"
 "none that the repository names" = "no: nobody has decided on a text without a license"
 "the FIDO Alliance's, which keeps its rights" = "no: nobody has decided on it"
 "not named in the text" = "no: the texts of SM2, SM3 and SM4"
@@ -115,8 +111,6 @@ webtrans-http3 = "yes: its notice is the newer RFCs' word for word"
 "annex d large scale tile md" = "of the name of a file of AV1's specification"
 "object is itself an ordinary object" = "of ECMA-262's sentences, with another object"
 "the greatest integer that is not greater than" = "what a floor is"
-"the key words must and may in this document are to" = "of the sentence that BCP 14 asks every text to have, in a test"
 "the unicode character database do not" = "where a generated file is from, and `Do not edit`"
 "era era year year month month code day hour minute second millisecond" = "the names of a calendar's fields, which are values of the program"
-"match and if unmodified since are" = "two names of fields that RFC 9110 has, and what one says of both"
 "minute second millisecond microsecond nanosecond offset time zone" = "the same names, up to the last one"

@@ -3123,7 +3123,7 @@ license = "IETF Trust's Legal Provisions, with Revised BSD for code (its section
 [rfc-errata]
 title = "The RFC Editor's errata, all of them, as of February 12 2026"
 used-by = ["gen", "coverage"]
-latest = { fixed = "its address gives the list of today, so a newer copy of the Internet Archive's is looked for by hand" }
+latest = { fixed = "its address gives the list of today, so this repository has the copy that is read" }
 
 [rfc-errata.versions.2026-02-12]
 files = { "errata.json.gz" = "https://web.archive.org/web/20260212101046id_/https://www.rfc-editor.org/errata.json" }
@@ -3133,8 +3133,7 @@ license = "the RFC Editor's, which names none for it"
 [rfc-errata-later]
 title = "The technical errata of the RFCs of spec 062 and spec 063 that were reported, verified, held for an update or taken back after that copy"
 used-by = ["gen"]
-kept-for = "as long as the page of none of them changes"
-latest = { fixed = "the RFC Editor has no address that lists only these" }
+latest = { fixed = "the RFC Editor has no address that lists only these, and changes a page in its place, so this repository has the pages that are read" }
 
 [rfc-errata-later.versions.2026-12-29.files]
 "rfc5280-9259.html" = "https://www.rfc-editor.org/errata/eid9259"

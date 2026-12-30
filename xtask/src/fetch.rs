@@ -15,6 +15,7 @@ use crate::cli::{self, Args, Verdict};
 use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
+use crate::tree::{Finding, Tree};
 use crate::{generate, layout};
 use crate::{whole, words};
 
@@ -396,13 +397,69 @@ fn bring(repo: &Repo, directory: &Path, pin: &Version) -> Result<()> {
     let work = parent.join(format!(".fetching-{}", std::process::id()));
     let tree = work.join("tree");
     fs::create_dir_all(&tree).with_context(|| format!("creating {}", tree.display()))?;
-    let result = download(repo, &work, &tree, pin).context(NotThere).and_then(|()| {
-        let (hash, files) = tree_hash(&tree)?;
-        ensure!(hash == pin.hash, "{files} files with the hash {hash}; external.toml says {}", pin.hash);
-        put_in_place(&tree, directory)
-    });
+    let result =
+        download(repo, Some(&own(repo, directory)), &work, &tree, pin).context(NotThere).and_then(|()| {
+            let (hash, files) = tree_hash(&tree)?;
+            ensure!(hash == pin.hash, "{files} files with the hash {hash}; external.toml says {}", pin.hash);
+            put_in_place(&tree, directory)
+        });
     fs::remove_dir_all(&work).with_context(|| format!("removing {}", work.display()))?;
     result
+}
+
+/// The inputs that the repository has itself, as they are (DEC-11), each beside a notice that says whose it is.
+const OWN: &str = "inputs";
+const NOTICE: &str = "LICENSE.md";
+
+/// Every version of an input that the repository has itself is the one that is pinned, file by file, and says whose it is.
+pub fn check_own(repo: &Repo, tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
+    let mut findings = Vec::new();
+    let mut there: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
+    for path in tree.files.keys().chain(&tree.binary) {
+        match path.split('/').collect::<Vec<_>>()[..] {
+            [OWN, input, version, file] => there.entry((input, version)).or_default().push(file),
+            [OWN, ..] => {
+                findings.push(Finding::new(
+                    path,
+                    0,
+                    "is no `inputs/<input>/<version>/<file>` (spec 003 FR7)",
+                ));
+            }
+            _ => {}
+        }
+    }
+    for ((name, version), files) in there {
+        let directory = format!("{OWN}/{name}/{version}");
+        let input = versions.inputs().find(|(own, _)| *own == name).map(|(_, input)| input);
+        let Some(pin) = input.and_then(|input| input.versions.get(version)) else {
+            findings.push(Finding::new(&directory, 0, "is not in external.toml (spec 003 FR7)"));
+            continue;
+        };
+        let notice = tree.files.get(&format!("{directory}/{NOTICE}"));
+        if notice.is_none_or(|text| text.trim().is_empty()) {
+            let message = "has no LICENSE.md that says whose it is and where it is from (spec 003 FR7)";
+            findings.push(Finding::new(&directory, 0, message));
+        }
+        let mut lines = Vec::new();
+        for file in files.into_iter().filter(|file| *file != NOTICE) {
+            let path = repo.path(&directory).join(file);
+            let content = fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+            lines.push((file.to_string(), sha256(&content)));
+        }
+        let hash = hash_of(lines);
+        if hash != pin.hash {
+            let message =
+                format!("is something else than external.toml pins: its hash is {hash} (spec 003 FR7)");
+            findings.push(Finding::new(&directory, 0, message));
+        }
+    }
+    Ok(findings)
+}
+
+/// Where the repository would have files of this version itself: `inputs/<input>/<version>/`.
+fn own(repo: &Repo, directory: &Path) -> PathBuf {
+    let names: Vec<_> = directory.components().rev().take(2).collect();
+    names.iter().rev().fold(repo.path(OWN), |path, name| path.join(name))
 }
 
 /// Make what was brought the version's directory, with its hash beside it.
@@ -464,17 +521,24 @@ impl Outside for Network<'_> {
     fn bring(&self, pin: &Version, to: &Path) -> Result<String> {
         let work = self.work.with_file_name("brought");
         fs::create_dir_all(&work).with_context(|| format!("creating {}", work.display()))?;
-        download(self.repo, &work, to, pin)?;
+        download(self.repo, None, &work, to, pin)?;
         Ok(tree_hash(to)?.0)
     }
 }
 
-fn download(repo: &Repo, work: &Path, tree: &Path, pin: &Version) -> Result<()> {
+/// Bring what is pinned. A file that is in `own` is taken from there, and its address says where that is from; the hash is held to what is pinned as ever. Without
+/// `own`, as for `fetch --pin`, everything comes from its address.
+fn download(repo: &Repo, own: Option<&Path>, work: &Path, tree: &Path, pin: &Version) -> Result<()> {
     if let (Some(url), Some(commit)) = (&pin.git, &pin.commit) {
         checkout(repo, &work.join("git"), tree, url, commit, &pin.paths)?;
     }
     for (name, url) in &pin.files {
-        save(repo, url, &tree.join(name))?;
+        match own.map(|own| own.join(name)).filter(|here| here.is_file()) {
+            Some(here) => {
+                fs::copy(&here, tree.join(name)).with_context(|| format!("copying {}", here.display()))?;
+            }
+            None => save(repo, url, &tree.join(name))?,
+        }
     }
     for (name, url) in &pin.archives {
         let (archive, to) = (work.join("archive"), tree.join(name));
@@ -596,7 +660,7 @@ pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
         }
         Ok(lines)
     };
-    let mut lines = std::thread::scope(|scope| -> Result<Vec<(String, String)>> {
+    let lines = std::thread::scope(|scope| -> Result<Vec<(String, String)>> {
         let threads: Vec<_> = (0..threads).map(|_| scope.spawn(take)).collect();
         let mut lines = Vec::new();
         for thread in threads {
@@ -604,12 +668,18 @@ pub fn tree_hash(directory: &Path) -> Result<(String, usize)> {
         }
         Ok(lines)
     })?;
+    let count = lines.len();
+    Ok((hash_of(lines), count))
+}
+
+/// The hash of files, each by its path and the hash of its content.
+fn hash_of(mut lines: Vec<(String, String)>) -> String {
     lines.sort();
     let mut all = Sha256::new();
     for (path, hash) in &lines {
         all.update(format!("{hash}  {path}\n"));
     }
-    Ok((format!("sha256:{}", hex(&all.finalize())), lines.len()))
+    format!("sha256:{}", hex(&all.finalize()))
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -905,6 +975,82 @@ mod tests {
         assert!(
             !is_here(&directory, &pin(&other)).unwrap() && !is_here(&base.join("v2"), &pin(&hash)).unwrap()
         );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7, DEC-11: a file that the repository has itself is taken from there and not from its address, and only as it is pinned.
+    #[test]
+    fn a_file_of_the_repository_is_taken_from_there() {
+        let base = std::env::temp_dir().join(format!("lean-web-own-file-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let repo = Repo { root: base.clone() };
+        let own = base.join("inputs/list/1");
+        fs::create_dir_all(&own).unwrap();
+        fs::write(own.join("a.txt"), "it").unwrap();
+        let hash = tree_hash(&own).unwrap().0;
+        // What stands beside it is no part of the input.
+        fs::write(own.join("LICENSE.md"), "whose it is").unwrap();
+        let pin = |hash: &str, names: &[&str]| Version {
+            // Nobody answers at this address.
+            files: names.iter().map(|name| (name.to_string(), "https://127.0.0.1:1/".to_string())).collect(),
+            hash: hash.to_string(),
+            ..Version::default()
+        };
+        let there = base.join("external/list/1");
+        bring(&repo, &there, &pin(&hash, &["a.txt"])).unwrap();
+        assert_eq!(fs::read_to_string(there.join("a.txt")).unwrap(), "it");
+        assert_eq!((stamp(&there), fs::read_dir(&there).unwrap().count()), (Some(hash.clone()), 1));
+        let other = bring(&repo, &there, &pin(&format!("sha256:{}", "0".repeat(64)), &["a.txt"]));
+        assert!(format!("{:#}", other.unwrap_err()).contains(&hash));
+        assert_eq!(fs::read_to_string(there.join("a.txt")).unwrap(), "it");
+        // What is only being pinned comes from its address: a file of that name in the directory that the command runs in, such as `LICENSE`, is another one.
+        assert!(Path::new("Cargo.toml").is_file());
+        let (work, to) = (base.join("work"), base.join("to"));
+        fs::create_dir_all(&work).unwrap();
+        fs::create_dir_all(&to).unwrap();
+        assert!(download(&repo, None, &work, &to, &pin(&hash, &["Cargo.toml"])).is_err());
+        assert!(!to.join("Cargo.toml").exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7, DEC-11: what the repository has of an input is what is pinned, no file more or less, and somebody says whose it is.
+    #[test]
+    fn what_the_repository_has_is_as_it_is_pinned() {
+        let base = std::env::temp_dir().join(format!("lean-web-own-inputs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let repo = Repo { root: base.clone() };
+        let hash = hash_of(vec![("a.txt".to_string(), sha256(b"it"))]);
+        let external = format!(
+            "[list]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n[list.versions.1]\n\
+             files = {{ \"a.txt\" = \"https://example.com/a\" }}\nhash = \"{hash}\"\nlicense = \"x\"\n"
+        );
+        let versions = Versions::parse(&base, &external, "[latest]\nlist = \"1\"\n").unwrap();
+        let found = |files: &[(&str, &str)]| {
+            for (path, text) in files {
+                let path = base.join(path);
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, text).unwrap();
+            }
+            let findings = check_own(&repo, &Tree::of(files), &versions).unwrap();
+            findings.into_iter().map(|finding| finding.message).collect::<Vec<_>>().join("; ")
+        };
+        let notice = ("inputs/list/1/LICENSE.md", "somebody's");
+        let file = ("inputs/list/1/a.txt", "it");
+        assert_eq!(found(&[notice, file, ("lean/A.lean", "")]), "");
+        assert!(
+            found(&[file]).contains("LICENSE.md") && found(&[file, (notice.0, " ")]).contains("LICENSE.md")
+        );
+        for wrong in
+            [&[notice][..], &[notice, (file.0, "other")], &[notice, file, ("inputs/list/1/b.txt", "")]]
+        {
+            assert!(found(wrong).contains("something else than external.toml pins"), "{wrong:?}");
+        }
+        assert!(found(&[("inputs/list/2/a.txt", "it")]).contains("not in external.toml"));
+        assert!(found(&[("inputs/a.txt", "it")]).contains("inputs/<input>/<version>/<file>"));
+        // Those of this project are.
+        let repo = Repo::find().unwrap();
+        let findings = check_own(&repo, &Tree::load(&repo).unwrap(), &Versions::load(&repo.root).unwrap());
+        assert!(findings.unwrap().is_empty());
         fs::remove_dir_all(&base).unwrap();
     }
 

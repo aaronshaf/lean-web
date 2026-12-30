@@ -83,8 +83,7 @@ struct Texts<'a> {
 impl Texts<'_> {
     fn new(set: VersionSet<'_>, given: Inputs) -> Result<Texts<'_>> {
         let names: Vec<&str> = TEXTS.iter().map(|(name, _)| *name).collect();
-        // The RFC Editor changes the pages of the later errata in their places, so they may be gone. A build does without them, for nothing that
-        // is generated depends on them, and `--check` holds it to that where they are here.
+        // Nothing that is generated depends on the pages of the later errata, and `--check` holds it to that.
         let list = set.directory(errata::INPUT)?;
         let pages = set.if_there(errata::LATER)?;
         let errata = errata::published(&list, pages.as_deref(), &names)?;
