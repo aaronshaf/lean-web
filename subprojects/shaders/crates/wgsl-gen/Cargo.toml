@@ -1,0 +1,25 @@
+[package]
+name = "wgsl-gen"
+description = "WGSL's grammar, type rules, built-in functions and tables in Lean, read from its text and printed back (spec 067 FR3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Shaders/Wgsl/Gen/"
+reads = ["wgsl", "unicode-identifiers"]
+transcribes = true
+
+[package.metadata.coverage]
+inputs = ["wgsl"]
+
+[dependencies]
+anyhow.workspace = true
+notation.workspace = true
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

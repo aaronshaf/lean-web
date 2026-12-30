@@ -7172,9 +7172,19 @@ files = { "spec.html" = "https://www.w3.org/TR/2025/WD-network-error-logging-202
 hash = "sha256:c020826beb75618f4b251845b177efe2c3bec501aa4971741b5567181a134f83"
 license = "W3C Software and Document License"
 
+[unicode-identifiers]
+title = "The characters of identifiers in Unicode 14.0.0, the version that WGSL names"
+used-by = ["gen"]
+latest = { fixed = "WGSL §3.7 names this version" }
+
+[unicode-identifiers.versions."14.0.0"]
+files = { "DerivedCoreProperties.txt" = "https://www.unicode.org/Public/14.0.0/ucd/DerivedCoreProperties.txt" }
+hash = "sha256:10eee6864925b0d872da05ab9c48656c97548f12f970d33415a67c549605c537"
+license = "Unicode-3.0 (https://www.unicode.org/license.txt)"
+
 [wgsl]
 title = "WebGPU Shading Language"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { page = "https://www.w3.org/standards/history/WGSL/", pattern = "-WGSL-{version}/" }
 
 [wgsl.versions.20261128]

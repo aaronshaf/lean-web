@@ -248,3 +248,13 @@ Where the texts that `subprojects/net/` follows (spec 069) leave a client a choi
 | Where | What the text says | What browsers do | Here |
 |---|---|---|---|
 | RFC 9000 §12.4, a type of a frame in more bytes than it needs | “An endpoint MAY treat the receipt of a frame type that uses a longer encoding than necessary as a connection error of type PROTOCOL_VIOLATION.” | ? | No frame has such a type, so its packet is refused. None is written |
+
+## WebGPU Shading Language
+
+Where WGSL lets an implementation choose. "?" means that nobody has looked at the browsers yet.
+
+| Section | What it leaves open | The browsers | Here |
+|---|---|---|---|
+| §2.2 Errors | Whether a shader is refused that satisfies every requirement, because it is too complex or because of a defect | Chromium 159.0.8154.112 refuses more than 127 parentheses in one another, and Firefox 162.0.2 more than 198 (*seen*, with WebGPU on SwiftShader, Dec 30 2026) | None is refused |
+| §2.4 Limits | Whether a module is taken that goes beyond the limits of the table | Of blocks in one another, both take 127, which is the limit, and no more (*seen*, in the same way). The other limits: ? | It is taken |
+| §3.3 Comments | Which comment is meant where two begin at one place: in `/*/*/ */ */` the first five characters are one, and so are all of them | Chromium 159.0.8154.112 and Firefox 162.0.2: all of them (*seen*, in the same way) | All of them |

@@ -831,3 +831,43 @@ The references are the texts that spec 068 names. Those of AV1, VP9 and the ITU 
 - **Who does so**: libdav1d 1.5.4 and libaom 3.15.3, run on Dec 30 2026 on dav1d's test data. The page has two streams that decode to their samples with these readings alone.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `slips_are_corrected`, `corrections_of_codecs_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece prints back, and every table has its sizes); the suite `codecs/notation`.
+
+## WGSL
+
+The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correction of its grammar is in `subprojects/shaders/spec-data/wgsl/20261128/corrections.txt`, with the name in brackets: the reader reads the page as it is, and the generated grammar has these changes, for every profile. The other entries are by profile (`Shaders.Wgsl.Profile`): `standard` does what the text says, and that of a browser what the browser does. Chromium 159.0.8154.112 and Firefox 162.0.2 were run. WebKit's build for Linux has no WebGPU, so its profile is by its source at 89ba57fa, until somebody runs a build that has it.
+
+### A built-in value can have a depth mode (§12.4, `builtin_attr`)
+
+- **The reference**: no rule of the grammar has a second parameter for the attribute `builtin`, so `@builtin(frag_depth, greater)` is a syntax error.
+- **Here** ([wgsl-depth-mode](docs/spec-issues/wgsl-depth-mode.md)): the attribute has an optional second parameter, with every profile. Whether a depth mode is there is a matter of the language extension `fragment_depth`, which Firefox does not have.
+- **Why**: §13.3.1.1.2 describes the parameter and shows it in an example, and the conformance suite of WebGPU expects it (`parse_frag_depth` in `shader_io/builtins.spec.ts`, gpuweb/cts at commit 0042084b).
+- **Who does so**: Chromium, run; WebKit, by its source (`Parser.cpp`, lines 741 to 756). Firefox does not have the extension and refuses it, as §13.3.1.1.2 allows.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent", and each browser profile does what its browser does. Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Corrections.built_in_values_have_depth_modes`; `wgsl_corrections_have_a_page_and_an_entry`.
+
+### The character behind the `=` of an assignment can begin a template list, by profile (§3.9)
+
+- **The reference**: at an equals sign the algorithm that finds template lists advances twice, past the sign and past what stands behind it. So in `let x=1u<c>>1u;` it takes `u` for a name and `<c>` for its list, and the module is none.
+- **Here** ([wgsl-assignment-in-template-lists](docs/spec-issues/wgsl-assignment-in-template-lists.md)): with the profiles `chromium`, `firefox` and `webkit` it advances once. `standard` follows the text.
+- **Why**: the browsers do so. The note in that step means the equals sign by "this code point", so it is a slip of the text.
+- **Who does so**: Chromium and Firefox, run; WebKit, by its source (`Parser.cpp`, lines 494 to 583).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Parse.assignments_have_template_lists`, `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
+
+### A comment without an end is an error, by profile (§3.3)
+
+- **The reference**: with no other `*/` behind it `/*/*/` is a whole comment, for the `/` in it can be a text; and what begins like a comment and has no end is none.
+- **Here** ([wgsl-nested-comments](docs/spec-issues/wgsl-nested-comments.md)): with the profiles `chromium`, `firefox` and `webkit` every `/*` begins a comment, in another one too, and one without an end is an error. `standard` follows the text.
+- **Why**: the browsers do so.
+- **Who does so**: Chromium and Firefox, run; WebKit, by its source (`Lexer.cpp`, lines 583 to 611).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Parse.comments_have_ends`, `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
+
+### What the name of a rule for diagnostics can be, by profile (§3.7, §3.8)
+
+- **The reference**: such a name is no identifier, so it may start with two underscores; and it may not be a keyword or a reserved word.
+- **Here** ([wgsl-names-of-diagnostics](docs/spec-issues/wgsl-names-of-diagnostics.md)): with the profiles `chromium`, `firefox` and `webkit` no name starts with two underscores, and with `firefox` a rule can have a keyword or a reserved word for its name. `standard` follows the text.
+- **Why**: the browsers do so.
+- **Who does so**: Chromium and Firefox, run; WebKit, by its source (`Lexer.cpp`, lines 537 and 541).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.

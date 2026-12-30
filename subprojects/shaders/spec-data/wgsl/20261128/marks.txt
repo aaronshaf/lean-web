@@ -1,0 +1,762 @@
+# What makes true what WGSL says outside of its grammar and its tables: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `wgsl-gen mark` writes the words, and `wgsl-gen coverage` compares them.
+parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.removeComments, Shaders.Wgsl.withoutComments, Shaders.Wgsl.templateLists
+  Parsing Remove comments: • Replace the first comment with a space code
+intro/prose-1 reader
+  WebGPU Shading Language (WGSL) is the shader language for. That is, an
+overview/prose-1 reader
+  WebGPU issues a unit of work to the GPU in the form of a GPU command.
+overview/prose-2 reader
+  Both kinds of pipelines use shaders written in WGSL.
+overview/prose-7 head
+  When executing a shader stage, the implementation:
+overview/prose-14 reader
+  A WGSL program is organized into:
+overview/prose-15 reader
+  Directives, which specify module-level behavior controls.
+overview/prose-16 reader
+  Functions, which specify execution behavior.
+overview/prose-17 reader
+  Statements, which are declarations or units of executable behavior.
+overview/prose-18 reader
+  Literals, which are text representations for pure mathematical values.
+overview/prose-19 reader
+  Constants, each providing a name for a value computed at a specific time.
+overview/prose-20 reader
+  Variables, each providing a name for memory holding a value.
+overview/prose-21 reader
+  Expressions, each of which combines a set of values to produce a result
+overview/prose-22 reader
+  Types, each of which describes:
+overview/prose-23 reader
+  A set of values.
+overview/prose-24 reader
+  Constraints on supported expressions.
+overview/prose-25 reader
+  The semantics of those expressions.
+overview/prose-26 reader
+  Attributes, which modify an object to specify extra information such as:
+overview/prose-27 reader
+  Specifying the interfaces to entry points.
+overview/prose-28 reader
+  Specifying diagnostic filters.
+overview/prose-29 reader
+  WGSL is an imperative language: behavior is specified as a sequence of
+overview/prose-30 reader
+  Declare constants or variables.
+overview/prose-31 reader
+  Modify the contents of variables.
+overview/prose-32 reader
+  Modify execution order using structured programming constructs:
+overview/requirement-1 reader
+  Selective execution: if (with optional `else if` and `else` clauses),
+overview/prose-33 reader
+  Repetition: loop, while, for.
+overview/prose-34 reader
+  Escaping a nested execution construct: continue, break, break if.
+overview/prose-35 reader
+  Refactoring: function call and return.
+overview/prose-36 reader
+  Evaluate expressions to compute values as part of the above behaviors.
+overview/prose-37 reader
+  Check assumptions at shader creation time on constant expressions.
+overview/prose-38 reader
+  WGSL is statically typed: each value computed by a particular expression
+overview/prose-39 reader
+  WGSL has types describing booleans and numbers (integers and floating
+overview/prose-40 reader
+  WGSL has very limited implicit conversions and promotions. It only
+overview/prose-44 reader
+  Meet the uniformity requirements of certain primitive operations,
+overview/prose-45 reader
+  Coordinate potentially conflicting accesses to shared variables, to avoid
+overview/requirement-3 reader
+  WGSL sometimes permits several possible behaviors for a given feature.
+behavioral-requirements reader
+  Behavioral requirements are actions the implementation will perform when
+syntax-notation/prose-1 reader
+  Following syntax notation describes the conventions of the syntactic
+syntax-notation/prose-2 reader
+  Italic text on both sides of a rule indicates a syntax rule.
+syntax-notation/prose-3 reader
+  Bold monospace text starting and ending with single quotes (') on the
+syntax-notation/prose-4 reader
+  A colon (:) in regular text registers a syntax rule.
+syntax-notation/prose-5 reader
+  A vertical bar (|) in regular text indicates alternatives.
+syntax-notation/requirement-1 reader
+  An question mark (?) in regular text indicates that previous keyword,
+syntax-notation/prose-6 reader
+  An asterisk (*) in regular text indicates that previous keyword, token,
+syntax-notation/prose-7 reader
+  A plus (+) in regular text indicates that previous keyword, token, rule,
+syntax-notation/prose-8 reader
+  A matching pair of opening parenthesis (() and closing parenthesis ()) in
+angles reader
+  Angles:
+terms-and-notation/prose-2 reader
+  The reference ray for measuring angles is the ray from the origin (0,0)
+terms-and-notation/prose-3 reader
+  Let θ be the angle subtended by a comparison ray and the reference ray.
+terms-and-notation/prose-5 reader
+  Examples:
+terms-and-notation/prose-6 reader
+  The angle 0 points from the origin to the right, toward (1,0)
+terms-and-notation/prose-7 reader
+  The angle 2π points from the origin to the right, toward (1,0)
+terms-and-notation/prose-8 reader
+  The angle π/4 points from the origin to the point (1,1)
+terms-and-notation/prose-9 reader
+  The angle π/2 points from the origin to the point (0,1)
+terms-and-notation/prose-10 reader
+  The angle π points from the origin to the point (-1,0)
+terms-and-notation/prose-11 reader
+  The angle (3/2)π points from the origin to the point (0,-1)
+hyperbolic-angle reader
+  A hyperbolic angle is a unitless area, not an angle in the traditional
+terms-and-notation/prose-12 reader
+  Consider the hyperbola _x_<sup>2</sup> - _y_<sup>2</sup> = 1 for _x_ > 0.
+terms-and-notation/prose-13 reader
+  Let _R_ be a ray from the origin to some point (_x_, _y_) on the
+terms-and-notation/prose-14 reader
+  Let _a_ be twice the area enclosed by _R_, the _x_ axis, and the curve of
+terms-and-notation/prose-15 reader
+  Consider _a_ to be positive when _R_ is above the _x_ axis, and negative
+terms-and-notation/prose-16 reader
+  Then the area _a_ is a hyperbolic angle such that _x_ is the hyperbolic
+terms-and-notation/prose-18 reader
+  The half-open interval [a,b) is the set of numbers x such that a ≤ x <
+terms-and-notation/prose-19 reader
+  The half-open interval (a,b] is the set of numbers x such that a < x ≤
+wgsl-module/requirement-1 data syntax-translation_unit
+  A module is a sequence of optional directives followed by module scope
+wgsl-module/prose-2 reader
+  Directives, which specify module-level behavior controls.
+wgsl-module/prose-3 reader
+  Functions, which specify execution behavior.
+wgsl-module/prose-4 reader
+  Statements, which are declarations or units of executable behavior.
+wgsl-module/prose-5 reader
+  Literals, which are text representations for pure mathematical values.
+wgsl-module/prose-6 reader
+  Variables, each providing a name for memory holding a value.
+wgsl-module/prose-7 reader
+  Constants, each providing a name for a value computed at a specific time.
+wgsl-module/prose-8 reader
+  Expressions, each of which combines a set of values to produce a result
+wgsl-module/prose-9 reader
+  Types, each of which describes:
+wgsl-module/prose-10 reader
+  A set of values.
+wgsl-module/prose-11 reader
+  Constraints on supported expressions.
+wgsl-module/prose-12 reader
+  The semantics of those expressions.
+wgsl-module/prose-13 reader
+  Attributes, which modify an object to specify extra information such as:
+wgsl-module/prose-14 reader
+  Specifying the interfaces to entry points.
+wgsl-module/prose-15 reader
+  Specifying diagnostic filters.
+shader-lifecycle/requirement-1 reader
+  There are four key events in the lifecycle of a WGSL program and the
+shader-lifecycle/prose-1 head
+  The events are:
+shader-lifecycle/prose-6 head
+  This occurs when all work in the shader completes:
+shader-lifecycle/prose-10 reader
+  The events are ordered due to:
+shader-lifecycle/prose-11 reader
+  data dependencies: shader execution requires a pipeline, and a pipeline
+shader-lifecycle/requirement-2 reader
+  causality: the shader must start executing before it can finish
+errors/requirement-1 head
+  A WebGPU implementation may fail to process a shader for two reasons:
+uncategorized-error choice
+  An uncategorized error may occur even when all WGSL and WebGPU
+errors/requirement-2 reader
+  The shaders are too complex, exceeding the capabilities of the
+errors/prose-1 reader
+  A defect in the WebGPU implementation.
+errors/requirement-3 head
+  A processing error may occur during three phases in the shader lifecycle:
+errors/prose-5 reader
+  When unclear from context, this specification indicates whether failure
+errors/prose-6 head
+  The consequences of an error are as follows:
+errors/prose-9 head
+  If a dynamic error occurs:
+diagnostics/prose-1 head
+  A diagnostic has the following properties:
+diagnostic-severity data diagnostic-severity-control-names
+  The severity of a diagnostic is one of the following, ordered from
+diagnostics/prose-9 head
+  The name of a triggering rule is either:
+diagnostics/prose-10 data syntax-diagnostic_rule_name
+  a diagnostic_name_token, or
+diagnostics/prose-11 data syntax-diagnostic_rule_name
+  two diagnostic_name_token tokens, separated by a period `'.'` (U+002E).
+filterable-triggering-rules/requirement-3 reader
+  Future versions of this specification may remove a particular rule or
+diagnostic-filtering/prose-11 reader
+  WGSL's diagnostic filters are designed so their affected ranges nest
+limits/requirement-1 data limits; choice
+  A WGSL implementation will support shaders that satisfy the following
+textual-structure/prose-1 reader
+  The `text/wgsl` media type is used to identify content as a WGSL module.
+textual-structure/prose-2 Shaders.Wgsl.parse, Shaders.Wgsl.tokensFrom
+  A WGSL module is Unicode text using the UTF-8 encoding, with no byte
+textual-structure/prose-3 Shaders.Wgsl.parse, Shaders.Wgsl.withoutComments
+  WGSL module text consists of a sequence of Unicode code points, grouped
+textual-structure/prose-4 Shaders.Wgsl.parse, Shaders.Wgsl.withoutComments
+  comments
+textual-structure/prose-5 Shaders.Wgsl.parse, Shaders.Wgsl.withoutComments
+  tokens
+textual-structure/prose-6 Shaders.Wgsl.parse, Shaders.Wgsl.withoutComments
+  blankspaces
+textual-structure/requirement-1 Shaders.Wgsl.parse, Shaders.Wgsl.SyntaxError.nullCodePoint
+  The program text must not include a null code point (`U+0000`).
+parsing/prose-1 head
+  To parse a WGSL module:
+parsing/prose-2 Shaders.Wgsl.parse, Shaders.Wgsl.SyntaxError
+  A shader-creation error results if:
+parsing/prose-3 Shaders.Wgsl.candidate, Shaders.Wgsl.SyntaxError.noToken
+  the entire source text cannot be converted into a finite sequence of
+parsing/prose-4 Shaders.Wgsl.parser, Shaders.Wgsl.SyntaxError.unexpected, Shaders.Wgsl.SyntaxError.unfinished
+  the translation_unit grammar rule does not match the entire token
+blankspace-and-line-breaks/prose-1 Shaders.Wgsl.isBlank
+  space (`U+0020`)
+blankspace-and-line-breaks/prose-2 Shaders.Wgsl.isBlank
+  horizontal tab (`U+0009`)
+blankspace-and-line-breaks/prose-3 Shaders.Wgsl.isBlank
+  line feed (`U+000A`)
+blankspace-and-line-breaks/prose-4 Shaders.Wgsl.isBlank
+  vertical tab (`U+000B`)
+blankspace-and-line-breaks/prose-5 Shaders.Wgsl.isBlank
+  form feed (`U+000C`)
+blankspace-and-line-breaks/prose-6 Shaders.Wgsl.isBlank
+  carriage return (`U+000D`)
+blankspace-and-line-breaks/prose-7 Shaders.Wgsl.isBlank
+  next line (`U+0085`)
+blankspace-and-line-breaks/prose-8 Shaders.Wgsl.isBlank
+  left-to-right mark (`U+200E`)
+blankspace-and-line-breaks/prose-9 Shaders.Wgsl.isBlank
+  right-to-left mark (`U+200F`)
+blankspace-and-line-breaks/prose-10 Shaders.Wgsl.isBlank
+  line separator (`U+2028`)
+blankspace-and-line-breaks/prose-11 Shaders.Wgsl.isBlank
+  paragraph separator (`U+2029`)
+line-break Shaders.Wgsl.isLineBreak
+  A line break is a contiguous sequence of blankspace code points
+blankspace-and-line-breaks/prose-12 Shaders.Wgsl.isLineBreak
+  line feed (`U+000A`)
+blankspace-and-line-breaks/prose-13 Shaders.Wgsl.isLineBreak
+  vertical tab (`U+000B`)
+blankspace-and-line-breaks/prose-14 Shaders.Wgsl.isLineBreak
+  form feed (`U+000C`)
+blankspace-and-line-breaks/prose-15 Shaders.Wgsl.isLineBreak
+  carriage return (`U+000D`) when not also followed by line feed (`U+000A`)
+blankspace-and-line-breaks/prose-16 Shaders.Wgsl.isLineBreak
+  carriage return (`U+000D`) followed by line feed (`U+000A`)
+blankspace-and-line-breaks/prose-17 Shaders.Wgsl.isLineBreak
+  next line (`U+0085`)
+blankspace-and-line-breaks/prose-18 Shaders.Wgsl.isLineBreak
+  line separator (`U+2028`)
+blankspace-and-line-breaks/prose-19 Shaders.Wgsl.isLineBreak
+  paragraph separator (`U+2029`)
+comment Shaders.Wgsl.withoutComments, Shaders.Wgsl.removeComments
+  A comment is a span of text that does not influence the validity or
+line-ending-comment Shaders.Wgsl.skipLine
+  A line-ending comment is a kind of comment consisting of the two code
+comments/prose-1 Shaders.Wgsl.skipLine
+  the next line break, or
+comments/prose-2 Shaders.Wgsl.skipLine
+  the end of the program.
+block-comment Shaders.Wgsl.blockComment, Shaders.Wgsl.skipBlock
+  A block comment is a kind of comment consisting of:
+comments/prose-3 Shaders.Wgsl.skipBlock
+  The two code points `/*` (`U+002F` followed by `U+002A`)
+comments/prose-4 Shaders.Wgsl.skipBlock
+  Then any sequence of:
+comments/prose-5 Shaders.Wgsl.skipBlock
+  A block comment, or
+comments/prose-6 Shaders.Wgsl.blockComment, Shaders.Wgsl.skipBlock; issue wgsl-nested-comments; choice
+  Text that does not contain either `*/` (`U+002A` followed by `U+002F`) or
+comments/prose-7 Shaders.Wgsl.skipBlock
+  Then the two code points `*/` (`U+002A` followed by `U+002F`)
+token Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  A token is a contiguous sequence of code points forming one of:
+tokens/prose-1 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  a literal.
+tokens/prose-2 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  a keyword.
+tokens/prose-3 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  a reserved word.
+tokens/prose-4 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  a syntactic token.
+tokens/prose-5 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  an identifier.
+tokens/prose-6 Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.longestToken
+  a context-dependent name.
+literal data syntax-literal
+  A literal is one of:
+boolean-literal data syntax-bool_literal
+  A boolean literal: either `true` or `false`.
+numeric-literal data syntax-int_literal, syntax-float_literal
+  A numeric literal: either an integer literal or a floating point literal,
+numeric-literals/prose-1 data syntax-int_literal, syntax-float_literal
+  The form of a numeric literal is defined via pattern-matching.
+integer-literal data syntax-int_literal
+  An integer literal is:
+numeric-literals/prose-2 data syntax-decimal_int_literal, syntax-hex_int_literal
+  An integer specified as any of:
+numeric-literals/prose-3 data syntax-decimal_int_literal, syntax-hex_int_literal
+  `0`
+numeric-literals/prose-4 data syntax-decimal_int_literal, syntax-hex_int_literal
+  A sequence of decimal digits, where the first digit is not `0`.
+numeric-literals/prose-5 data syntax-decimal_int_literal, syntax-hex_int_literal
+  `0x` or `0X` followed by a sequence of hexadecimal digits.
+numeric-literals/requirement-1 data syntax-decimal_int_literal, syntax-hex_int_literal
+  Then an optional `i` or `u` suffix.
+floating-point-literal data syntax-float_literal
+  A floating point literal is either a decimal floating point literal or a
+decimal-floating-point-literal data syntax-decimal_float_literal
+  A decimal floating point literal is:
+numeric-literals/requirement-2 data syntax-decimal_float_literal
+  A significand, specified as a sequence of digits, with an optional
+numeric-literals/requirement-3 data syntax-decimal_float_literal
+  Then an optional exponent suffix consisting of:
+numeric-literals/prose-13 data syntax-decimal_float_literal
+  `e` or `E`.
+numeric-literals/requirement-4 data syntax-decimal_float_literal
+  Then an exponent specified as an decimal number with an optional leading
+numeric-literals/requirement-5 data syntax-decimal_float_literal
+  Then an optional `f` or `h` suffix.
+numeric-literals/requirement-6 data syntax-decimal_float_literal
+  At least one of the decimal point, or the exponent, or the `f` or `h`
+numeric-literals/prose-19 head
+  The mathematical value of a decimal floating point literal is computed as
+hexadecimal-floating-point-literal data syntax-hex_float_literal
+  A hexadecimal floating point literal is:
+numeric-literals/prose-29 data syntax-hex_float_literal
+  A `0x` or `0X` prefix
+numeric-literals/requirement-7 data syntax-hex_float_literal
+  Then a significand, specified as a sequence of hexadecimal digits, with
+numeric-literals/requirement-8 data syntax-hex_float_literal
+  Then an optional exponent suffix consisting of:
+numeric-literals/prose-30 data syntax-hex_float_literal
+  `p` or `P`
+numeric-literals/requirement-9 data syntax-hex_float_literal
+  Then an exponent specified as an decimal number with an optional leading
+numeric-literals/requirement-10 data syntax-hex_float_literal
+  Then an optional `f` or `h` suffix.
+numeric-literals/requirement-11 data syntax-hex_float_literal
+  At least one of the hexadecimal point, or the exponent must be present.
+numeric-literals/prose-34 head
+  The mathematical value of a hexadecimal floating point literal is
+keyword data keyword-summary
+  A keyword is a token which refers to a predefined language concept. See
+identifier data syntax-ident_pattern_token
+  An identifier is a kind of token used as a name. See § 5 Declaration and
+identifiers/prose-1 reader
+  WGSL uses two grammar nonterminals to separate use cases:
+identifiers/prose-2 data syntax-ident
+  An ident is used to name a declared object.
+identifiers/prose-3 data syntax-member_ident
+  A member_ident is used to name a member of a structure type.
+identifiers/prose-6 data identifiers, syntax-ident_pattern_token
+  The form of an identifier is based on the Unicode Standard Annex #31 for,
+identifiers/prose-8 reader
+  This means identifiers with non-ASCII code points like these are valid:
+identifiers/prose-9 head
+  With the following exceptions:
+identifiers/requirement-1 Shaders.Wgsl.candidate, Shaders.Wgsl.SyntaxError.reserved
+  An identifier must not have the same spelling as a keyword or as a
+identifiers/requirement-2 data syntax-ident_pattern_token
+  An identifier must not be `_` (a single underscore, `U+005F`).
+identifiers/requirement-3 Shaders.Wgsl.parse, Shaders.Wgsl.underscored, Shaders.Wgsl.SyntaxError.underscores
+  An identifier must not start with `__` (two underscores, `U+005F`
+identifiers/prose-11 reader
+  Unicode Character Database for Unicode Version 14.0.0 includes
+context-dependent-name Shaders.Wgsl.candidate
+  A context-dependent name is a token used to name a concept, but only in
+attribute-names/prose-1 reader
+  See § 12 Attributes.
+attribute-names/prose-2 head
+  The attribute names are:
+attribute-names/prose-3 data
+  `'align'`
+attribute-names/prose-4 data
+  `'binding'`
+attribute-names/prose-5 data
+  `'builtin'`
+attribute-names/prose-6 data
+  `'compute'`
+attribute-names/prose-7 data
+  `'const'`
+attribute-names/prose-8 data
+  `'diagnostic'`
+attribute-names/prose-9 data
+  `'fragment'`
+attribute-names/prose-10 data
+  `'group'`
+attribute-names/prose-11 data
+  `'id'`
+attribute-names/prose-12 data
+  `'interpolate'`
+attribute-names/prose-13 data
+  `'invariant'`
+attribute-names/prose-14 data
+  `'location'`
+attribute-names/prose-15 data
+  `'blend_src'`
+attribute-names/requirement-1 data
+  `'must_use'`
+attribute-names/prose-16 data
+  `'size'`
+attribute-names/prose-17 data
+  `'vertex'`
+attribute-names/prose-18 data
+  `'workgroup_size'`
+attribute-names/prose-19 data
+  `'subgroup_size'`
+built-in-value-name-token data syntax-builtin_value_name
+  A built-in value name-token is a token used in the name of a built-in
+builtin-value-names/prose-1 reader
+  See § 13.3.1.1 Built-in Inputs and Outputs.
+builtin-value-names/prose-3 head
+  The built-in value names are:
+builtin-value-names/prose-4 data builtin-inputs-outputs
+  `'vertex_index'`
+builtin-value-names/prose-5 data builtin-inputs-outputs
+  `'instance_index'`
+builtin-value-names/prose-6 data builtin-inputs-outputs
+  `'position'`
+builtin-value-names/prose-7 data builtin-inputs-outputs
+  `'front_facing'`
+builtin-value-names/prose-8 data builtin-inputs-outputs
+  `'frag_depth'`
+builtin-value-names/prose-9 data builtin-inputs-outputs
+  `'sample_index'`
+builtin-value-names/prose-10 data builtin-inputs-outputs
+  `'sample_mask'`
+builtin-value-names/prose-11 data builtin-inputs-outputs
+  `'local_invocation_id'`
+builtin-value-names/prose-12 data builtin-inputs-outputs
+  `'local_invocation_index'`
+builtin-value-names/prose-13 data builtin-inputs-outputs
+  `'global_invocation_id'`
+builtin-value-names/prose-14 data builtin-inputs-outputs
+  `'global_invocation_index'`
+builtin-value-names/prose-15 data builtin-inputs-outputs
+  `'workgroup_id'`
+builtin-value-names/prose-16 data builtin-inputs-outputs
+  `'workgroup_index'`
+builtin-value-names/prose-17 data builtin-inputs-outputs
+  `'num_workgroups'`
+builtin-value-names/prose-18 data builtin-inputs-outputs
+  `'subgroup_invocation_id'`
+builtin-value-names/prose-19 data builtin-inputs-outputs
+  `'subgroup_size'`
+builtin-value-names/prose-20 data builtin-inputs-outputs
+  `'primitive_index'`
+builtin-value-names/prose-21 data builtin-inputs-outputs
+  `'subgroup_id'`
+builtin-value-names/prose-22 data builtin-inputs-outputs
+  `'num_subgroups'`
+diagnostic-name-token data syntax-diagnostic_name_token
+  A diagnostic name-token is a token used in the name of a diagnostic
+diagnostic-rule-names/prose-1 reader
+  See § 2.3 Diagnostics.
+diagnostic-rule-names/prose-3 head
+  The pre-defined diagnostic rule names are:
+diagnostic-rule-names/prose-4 data
+  `'derivative_uniformity'`
+diagnostic-rule-names/prose-5 data
+  `'subgroup_uniformity'`
+diagnostic-severity-control-names/prose-1 data syntax-severity_control_name
+  The valid diagnostic filter severity control names are listed in § 2.3
+diagnostic-severity-control-names/prose-3 head
+  The diagnostic filter severity control names are:
+diagnostic-severity-control-names/prose-4 data
+  `'error'`
+diagnostic-severity-control-names/prose-5 data
+  `'warning'`
+diagnostic-severity-control-names/prose-6 data
+  `'info'`
+diagnostic-severity-control-names/prose-7 data
+  `'off'`
+extension-names/prose-1 data syntax-enable_extension_name
+  The valid enable-extension names are listed in § 4.1.1 Enable Extensions
+extension-names/prose-3 head
+  The enable-extension names are:
+extension-names/prose-4 data enable-extensions-sec
+  `'f16'`
+extension-names/prose-5 data enable-extensions-sec
+  `'clip_distances'`
+extension-names/prose-6 data enable-extensions-sec
+  `'dual_source_blending'`
+extension-names/prose-7 data enable-extensions-sec
+  `'subgroups'`
+extension-names/prose-8 data enable-extensions-sec
+  `'primitive_index'`
+extension-names/prose-9 data enable-extensions-sec
+  `'subgroup_size_control'`
+extension-names/prose-10 data syntax-language_extension_name
+  The valid language extension names are listed in § 4.1.2 Language
+extension-names/prose-12 head
+  The language extension names are:
+extension-names/prose-13 data language-extensions-sec
+  `'readonly_and_readwrite_storage_textures'`
+extension-names/prose-14 data language-extensions-sec
+  `'packed_4x8_integer_dot_product'`
+extension-names/prose-15 data language-extensions-sec
+  `'unrestricted_pointer_parameters'`
+extension-names/prose-16 data language-extensions-sec
+  `'pointer_composite_access'`
+extension-names/prose-17 data language-extensions-sec
+  `'uniform_buffer_standard_layout'`
+extension-names/prose-18 data language-extensions-sec
+  `'subgroup_id'`
+extension-names/prose-19 data language-extensions-sec
+  `'subgroup_uniformity'`
+extension-names/prose-20 data language-extensions-sec
+  `'texture_and_sampler_let'`
+extension-names/prose-21 data language-extensions-sec
+  `'texture_formats_tier1'`
+extension-names/prose-22 data language-extensions-sec
+  `'linear_indexing'`
+extension-names/prose-23 data language-extensions-sec
+  `'immediate_address_space'`
+extension-names/prose-24 data language-extensions-sec
+  `'fragment_depth'`
+extension-names/prose-25 data language-extensions-sec
+  `'buffer_view'`
+extension-names/prose-26 data language-extensions-sec
+  `'swizzle_assignment'`
+interpolation-type-name-token data syntax-interpolate_type_name
+  An interpolation type name-token is a token used in the name of an
+interpolation-type-names/prose-1 reader
+  See § 13.3.1.4 Interpolation.
+interpolation-type-names/prose-2 head
+  The interpolation type names are:
+interpolation-type-names/prose-3 data
+  `'perspective'`
+interpolation-type-names/prose-4 data
+  `'linear'`
+interpolation-type-names/prose-5 data
+  `'flat'`
+interpolation-sampling-name-token data syntax-interpolate_sampling_name
+  An interpolation sampling name-token is a token used in the name of an
+interpolation-sampling-names/prose-1 reader
+  See § 13.3.1.4 Interpolation.
+interpolation-sampling-names/prose-3 head
+  The interpolation sampling names are:
+interpolation-sampling-names/prose-4 data
+  `'center'`
+interpolation-sampling-names/prose-5 data
+  `'centroid'`
+interpolation-sampling-names/prose-6 data
+  `'sample'`
+interpolation-sampling-names/prose-7 data
+  `'first'`
+interpolation-sampling-names/prose-8 data
+  `'either'`
+swizzle-names/prose-1 data syntax-swizzle_name
+  The swizzle names are used in vector access expressions and swizzle view
+depth-mode-name-token data depth-mode-names
+  A depth mode name-token is a token used in the frag_depth builtin when
+depth-mode-names/prose-1 data
+  `'less'`
+depth-mode-names/prose-2 data
+  `'greater'`
+template-list Shaders.Wgsl.templateLists
+  Ignoring comments and blankspace, a template list is:
+template-lists-sec/prose-1 Shaders.Wgsl.TemplateList
+  An initial `'<'` (U+003C) code point, then
+template-parameters data syntax-template_list
+  A comma-separated list of one or more template parameters, then
+template-lists-sec/requirement-1 data syntax-template_list
+  An optional trailing comma, then
+template-lists-sec/prose-2 Shaders.Wgsl.TemplateList
+  A terminating `'>'` (U+003E) code point.
+template-lists-sec/prose-3 reader
+  The form of a template parameter is implicitly defined by the template
+template-lists-sec/prose-4 reader
+  The `'<'` (U+003C) and `'>'` (U+003E) code points that delimit a template
+template-lists-sec/prose-5 reader
+  A comparison operator in a relational_expression.
+template-lists-sec/prose-6 reader
+  A shift operator in a shift_expression.
+template-lists-sec/prose-7 reader
+  A compound_assignment_operator for performing a shift operation followed
+template-lists-sec/prose-8 Shaders.Wgsl.parse, Shaders.Wgsl.templateLists
+  The syntactic ambiguity is resolved in favour of template lists:
+template-lists-sec/prose-9 Shaders.Wgsl.parse, Shaders.Wgsl.templateLists
+  Template lists are discovered in an early phase of parsing, before
+template-lists-sec/prose-10 Shaders.Wgsl.scan
+  During tokenization in a later phase, the initial `'<'` (U+003C) of a
+template-lists-sec/prose-11 head
+  The template list discovery algorithm is given below. It uses the
+template-lists-sec/prose-12 reader
+  A template parameter is an expression, and therefore does not start with
+template-lists-sec/prose-13 reader
+  An expression does not contain code points `';'` (U+003B), `'{'`
+template-lists-sec/prose-14 reader
+  An expression does not contain an assignment.
+template-lists-sec/prose-15 reader
+  The only time a `'='` (U+003D) code point appears is as part of a
+template-lists-sec/requirement-2 Shaders.Wgsl.Discovery.step
+  Template list delimiters respect nested expressions formed by parentheses
+template-list-discovery Shaders.Wgsl.Discovery.go, Shaders.Wgsl.templateLists
+  Algorithm: Template list discovery
+template-lists-sec/prose-17 head
+  Record types:
+template-lists-sec/prose-18 Shaders.Wgsl.UnclosedCandidate
+  Let _UnclosedCandidate_ be a record type containing:
+template-lists-sec/prose-19 Shaders.Wgsl.UnclosedCandidate
+  _position_, a location in the source text
+template-lists-sec/prose-20 Shaders.Wgsl.UnclosedCandidate
+  _depth_, an integer, the expression nesting depth at _position_
+template-lists-sec/prose-21 Shaders.Wgsl.TemplateList
+  Let _TemplateList_ be a record type containing:
+template-lists-sec/prose-22 Shaders.Wgsl.TemplateList
+  _startPosition_, the source location of the `'<'` (U+003C) code point
+template-lists-sec/prose-23 Shaders.Wgsl.TemplateList
+  _endPosition_, the source location of the `'>'` (U+003E) code point that
+template-lists-sec/prose-32 Shaders.Wgsl.Discovery.step
+  If ident_pattern_token matches the text at _CurrentPosition_, then:
+template-lists-sec/prose-33 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past the ident_pattern_token.
+template-lists-sec/prose-34 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past blankspace and comments, if present.
+template-lists-sec/prose-35 Shaders.Wgsl.Discovery.step
+  If `'<'` (U+003C) appears at _CurrentPosition_, then:
+template-lists-sec/prose-36 Shaders.Wgsl.Discovery.step
+  Push
+template-lists-sec/prose-37 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ to the next code point.
+template-lists-sec/prose-38 Shaders.Wgsl.Discovery.step
+  If `'<'` (U+003C) appears at _CurrentPosition_, then:
+template-lists-sec/prose-39 Shaders.Wgsl.Discovery.step
+  Pop the top entry from the _Pending_ stack.
+template-lists-sec/prose-40 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-41 Shaders.Wgsl.Discovery.step
+  If `'='` (U+003D) appears at _CurrentPosition_, then:
+template-lists-sec/prose-42 Shaders.Wgsl.Discovery.step
+  Pop the top entry from the _Pending_ stack.
+template-lists-sec/prose-43 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-44 Shaders.Wgsl.Discovery.step
+  Start the next iteration of the loop.
+template-lists-sec/prose-45 Shaders.Wgsl.Discovery.step
+  If `'>'` (U+003E) appears at _CurrentPosition_ then:
+template-lists-sec/prose-46 Shaders.Wgsl.Discovery.step
+  If _Pending_ is not empty, then let _T_ be its top entry, and if
+template-lists-sec/prose-47 Shaders.Wgsl.Discovery.step
+  Add _TemplateList_(_startPosition_=_T_._position_,
+template-lists-sec/prose-48 Shaders.Wgsl.Discovery.step
+  Pop _T_ off the _Pending_ stack.
+template-lists-sec/prose-49 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-50 Shaders.Wgsl.Discovery.step
+  Otherwise, this code point does not end a template list:
+template-lists-sec/prose-51 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point.
+template-lists-sec/prose-52 Shaders.Wgsl.Discovery.step
+  If `'='` (U+003D) appears at _CurrentPosition_ then:
+template-lists-sec/prose-53 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point.
+template-lists-sec/prose-54 Shaders.Wgsl.Discovery.step
+  Start the next iteration of the loop.
+template-lists-sec/prose-55 Shaders.Wgsl.Discovery.step
+  If `'('` (U+0028) or `'['` (U+005B) appears at _CurrentPosition_ then:
+template-lists-sec/prose-56 Shaders.Wgsl.Discovery.step
+  Add 1 to _NestingDepth_.
+template-lists-sec/prose-57 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-58 Shaders.Wgsl.Discovery.step
+  If `')'` (U+0029) or `']'` (U+005D) appears at _CurrentPosition_ then:
+template-lists-sec/prose-59 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.pop
+  Pop entries from the _Pending_ stack until it is empty, or until the its
+template-lists-sec/prose-60 Shaders.Wgsl.Discovery.step
+  Set _NestingDepth_ to 0 or _NestingDepth_ − 1, whichever is larger.
+template-lists-sec/prose-61 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-62 Shaders.Wgsl.Discovery.step
+  If `'!'` (U+0021) appears at _CurrentPosition_ then:
+template-lists-sec/prose-63 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point.
+template-lists-sec/prose-64 Shaders.Wgsl.Discovery.step
+  If `'='` (U+003D) appears at _CurrentPosition_ then:
+template-lists-sec/prose-65 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point.
+template-lists-sec/prose-66 Shaders.Wgsl.Discovery.step
+  Start the next iteration of the loop.
+template-lists-sec/prose-67 Shaders.Wgsl.Discovery.step
+  If `'='` (U+003D) appears at _CurrentPosition_ then:
+template-lists-sec/prose-68 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point.
+template-lists-sec/prose-69 Shaders.Wgsl.Discovery.step
+  If `'='` (U+003D) appears at _CurrentPosition_ then:
+template-lists-sec/prose-70 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-71 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.clear
+  Set _NestingDepth_ to 0.
+template-lists-sec/prose-72 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.clear
+  Remove all entries from the _Pending_ stack.
+template-lists-sec/prose-73 Shaders.Wgsl.Discovery.step; issue wgsl-assignment-in-template-lists
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-74 Shaders.Wgsl.Discovery.step
+  If `';'` (U+003B) or `'{'` (U+007B) or `':'` (U+003A) appears at
+template-lists-sec/prose-75 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.clear
+  Set _NestingDepth_ to 0.
+template-lists-sec/prose-76 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.clear
+  Remove all entries from the _Pending_ stack.
+template-lists-sec/prose-77 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past this code point, and start the next
+template-lists-sec/prose-78 Shaders.Wgsl.Discovery.step
+  If `'&&'` or `'||'` matches the text at _CurrentPosition_ then:
+template-lists-sec/prose-79 Shaders.Wgsl.Discovery.step, Shaders.Wgsl.Discovery.pop
+  Pop entries from the _Pending_ stack until it is empty, or until the its
+template-lists-sec/prose-80 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past the two code points, and start the next
+template-lists-sec/prose-81 Shaders.Wgsl.Discovery.step
+  Advance _CurrentPosition_ past the current code point.
+template-lists-sec/prose-82 Shaders.Wgsl.parse, Shaders.Wgsl.scan
+  After template list discovery completes, parsing will attempt to match
+directive data syntax-global_directive
+  A directive is a token sequence which modifies how a WGSL program is
+directives/requirement-1 data syntax-translation_unit
+  Directives are optional. If present, all directives must appear before
+extensions/prose-1 reader
+  WGSL is expected to evolve over time.
+extension reader
+  An extension is a named grouping of a coherent set of modifications to
+extensions/prose-2 reader
+  Addition of new concepts and behaviors via new syntax, including:
+extensions/prose-3 reader
+  declarations, statements, attributes, and built-in functions.
+extensions/prose-4 reader
+  Removal of restrictions in the current specification or in previously
+extensions/prose-5 reader
+  Syntax for reducing the set of permissible behaviors.
+extensions/prose-6 reader
+  Syntax for limiting the features available to a part of the program.
+extensions/prose-7 reader
+  A description of how the extension interacts with the existing
+extensions/prose-8 reader
+  Hypothetically, extensions could:
+extensions/prose-9 reader
+  Add numeric scalar types, such as different bit width integers.
+extensions/prose-10 reader
+  Add syntax to constrain floating point rounding mode.
+enable-extensions-sec/requirement-2 data syntax-translation_unit, syntax-enable_extension_name
+  Like other directives, if an enable directive is present, it must appear
+language-extensions-sec/requirement-1 data syntax-translation_unit, syntax-language_extension_name
+  Like other directives, if a requires-directive is present, it must appear
+declaration data syntax-global_decl
+  A declaration associates an identifier with one of the following kinds of
+abstract-types/prose-2 reader
+  A numeric literal without a suffix denotes a value in an abstract numeric

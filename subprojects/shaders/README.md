@@ -2,13 +2,118 @@
 
 What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of OpenGL ES and WebGPU.
 
-**There is no code here yet.** How to use it from Lean will stand here with its first code.
-
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-- [Spec 067](specs/067-shaders-and-gpu/spec.md) says what it has to do, and which tests hold it to that.
-- `lean/Shaders/` is its library, `Shaders`. It may import `Raster`, and Lean's own library.
-- `spec-data/` is for what it transcribes from a standard and other data, `tests/` for its own cases and what its suites are expected to do, and `crates/` for its Rust tools, each once there is one.
+**What is there:** the parser of WGSL, and WGSL's type rules, built-in functions and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
+
+## Use it from Lean
+
+How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Shaders`. Each block below is a whole file, and `-- …` has what a command prints.
+
+**`parse` reads a module** and gives its tree by the grammar of the standard, or why it is none, with the place as a number of characters from the start:
+
+```lean
+import Shaders.Wgsl.Parse
+open Shaders.Wgsl
+
+def shader := "
+@fragment
+fn main(@location(0) color: vec4<f32>) -> @location(0) vec4<f32> {
+  return color * 0.5; // half as bright
+}"
+
+#eval (parse shader).isOk
+-- true
+
+-- `if` is a keyword, and nothing can be assigned to a sum
+#eval (parse "fn if() {}").toOption.isSome
+-- false
+#eval match parse "fn f() { a + b = 1; }" with
+  | .ok _ => "a module"
+  | .error why => reprStr why
+-- "Shaders.Wgsl.SyntaxError.unexpected 11 \"+\""
+```
+
+The leaves of a tree are its tokens, each with its name in the grammar, its characters and its place:
+
+```lean
+import Shaders.Wgsl.Parse
+open Shaders.Wgsl
+
+#eval (parse "const n = array<vec2<u32>>();").toOption.map fun tree =>
+  tree.leaves.map fun (_, text, _) => text
+-- some ["const", "n", "=", "array", "<", "vec2", "<", "u32", ">", ">", "(", ")", ";"]
+```
+
+**A profile says where browsers do otherwise than the text.** Without one `parse` follows the words of the standard; `Profile.chromium`, `Profile.firefox` and `Profile.webkit` do what these browsers do, and [disagreements.md](../../docs/disagreements.md#wgsl) lists the places:
+
+```lean
+import Shaders.Wgsl.Parse
+open Shaders.Wgsl
+
+-- by the words `/*/*/` is a whole comment; for the browsers another one begins in it, and has no end
+#eval (parse "/*/*/ const a = 1;").isOk
+-- true
+#eval (parse "/*/*/ const a = 1;" .chromium).isOk
+-- false
+```
+
+Two theorems say what a tree is, for every profile and every module that `parse` takes: one of the grammar for a `translation_unit`, whose leaves are the whole text but for blankspace and comments.
+
+```lean
+import Shaders.Wgsl.Parse
+open Shaders.Wgsl
+
+#check @parse_derives
+-- @parse_derives : ∀ {source : String} {profile : Profile} {tree : SyntaxTree},
+--   parse source profile = Except.ok tree →
+--     Shaders.Syntax.Derives grammar (Shaders.Syntax.Symbol.list Nonterminal.translation_unit) tree
+#check @parse_reads
+-- @parse_reads : ∀ {source : String} {profile : Profile} {tree : SyntaxTree},
+--   parse source profile = Except.ok tree →
+--     ∃ chars, removeComments profile source.toList = Except.ok chars ∧ Reads 0 chars (Shaders.Syntax.Tree.leaves tree)
+```
+
+**The standard's tables are lists.** `Gen.functions` has every built-in function with the ways to call it and what its type parameters stand for, `Gen.rules` the type rules of expressions, `Gen.texelFormats` the formats of storage textures, and so on:
+
+```lean
+import Shaders.Wgsl.Gen.Functions
+import Shaders.Wgsl.Gen.Modules
+import Shaders.Wgsl.Gen.Types
+open Shaders.Wgsl
+
+-- the functions that sample a texture
+#eval ((Gen.functions.flatMap (·.signatures)).map (·.name)).eraseDups.filter (·.startsWith "textureSample")
+-- ["textureSample", "textureSampleBias", "textureSampleCompare", "textureSampleCompareLevel", "textureSampleGrad",
+--  "textureSampleLevel", "textureSampleBaseClampToEdge"]
+
+-- the channels of `rgb10a2unorm`
+#eval (Gen.texelFormats.find? (·.format == .rgb10a2unorm)).map (·.channels)
+-- some (Shaders.Wgsl.ChannelFormats.each
+--   [(['r', 'g', 'b'], Shaders.Wgsl.ChannelFormat.«10unorm»), (['a'], Shaders.Wgsl.ChannelFormat.«2unorm»)])
+
+-- a vector of three elements: 12 bytes at a multiple of 16, or 6 at a multiple of 8
+#eval (Gen.layouts.filter fun l => l.types.1.any fun | .vec (.is 3) _ => true | _ => false).map fun l =>
+  (l.types, l.align, l.size)
+-- [(([Shaders.Wgsl.Ty.vec (Shaders.Wgsl.Slot.is 3) (Shaders.Wgsl.Slot.param "T")],
+--    [Shaders.Wgsl.Premise.oneOf
+--       "T"
+--       [Shaders.Wgsl.Ty.scalar (Shaders.Wgsl.Scalar.bool),
+--        Shaders.Wgsl.Ty.scalar (Shaders.Wgsl.Scalar.i32),
+--        Shaders.Wgsl.Ty.scalar (Shaders.Wgsl.Scalar.u32),
+--        Shaders.Wgsl.Ty.scalar (Shaders.Wgsl.Scalar.f32)]]),
+--   Shaders.Wgsl.Bytes.bytes 16,
+--   Shaders.Wgsl.Bytes.bytes 12),
+--  (([Shaders.Wgsl.Ty.vec (Shaders.Wgsl.Slot.is 3) (Shaders.Wgsl.Slot.is (Shaders.Wgsl.Scalar.f16))], []),
+--   Shaders.Wgsl.Bytes.bytes 8,
+--   Shaders.Wgsl.Bytes.bytes 6)]
+```
+
+## What is in this folder
+
+- [Spec 067](specs/067-shaders-and-gpu/spec.md) says what it has to do and which tests hold it to that, and its [plan](specs/067-shaders-and-gpu/plan.md) what comes when.
+- `lean/Shaders/` is its library, `Shaders`: `Syntax/` for what the grammar of any language needs, and `Wgsl/`. It may import `Raster`, and Lean's own library.
+- `crates/wgsl-gen` reads the text of WGSL and writes `lean/Shaders/Wgsl/Gen/`. `spec-data/wgsl/` has the words that it knows, with their license.
 
 To build it and to check it alone, from the root of the repository:
 

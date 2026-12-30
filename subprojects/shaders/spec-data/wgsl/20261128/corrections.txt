@@ -1,0 +1,14 @@
+# Corrections of WGSL's grammar (spec 067 FR17): rules that do not have what the text says elsewhere. Each has a page in docs/spec-issues/
+# and an entry in DIFFERENCES.md. How they are written: subprojects/shaders/crates/wgsl-gen/src/corrections.rs.
+
+correction wgsl-depth-mode
+  rule
+    builtin_attr :
+    '@' 'builtin' '(' builtin_value_name ',' ? ')'
+  becomes
+    builtin_attr :
+    '@' 'builtin' '(' builtin_value_name ',' ? ')'
+    | '@' 'builtin' '(' builtin_value_name ',' depth_mode_name ',' ? ')'
+
+    depth_mode_name :
+    ident_pattern_token

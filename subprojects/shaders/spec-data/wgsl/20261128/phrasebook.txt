@@ -1,0 +1,2009 @@
+# What the words of WGSL's tables mean, in the types of `Shaders.Wgsl` (spec 067 FR3).
+#
+# A line that starts at the margin is Lean, and the lines below it are the words that mean it. `{x:kind}` is a hole for words of another
+# kind, `{x:kind,}` for several with commas or “or” between them, `{x:kind&}` for several with commas or “and”, `{x:kind*}` for any number one
+# after the other, and `{nothing}` for no words. `{{` and `}}` are braces of the text. Where the text ends its lines says nothing.
+#
+# The kinds without a part of their own: `name` is a name of the text as a string, `number` and `decimal` are numbers, `sign` an operator,
+# `code` a whole piece of code, `word` one word or sign, `text` everything up to the end. The name of an enumeration is a kind too.
+#
+# `[table <list> : <type>]` says which tables become the list, by their header, and what a row of it is in Lean: `{0}` is the first column.
+# A column is read as a kind, as `kind*` when a cell has several, or as `prose`, whose words nobody has read yet: they are printed back
+# and counted as open. `aside` is what asks for nothing: notes, examples, references to other sections.
+
+
+# ---- The names that are enumerations: where the text lists them.
+
+[enumeration AccessMode]
+The access modes (§14.2).
+  table memory-access-mode/1
+
+[enumeration AddressSpace]
+The address spaces (§14.3).
+  table address-space/1
+
+[enumeration TexelFormat]
+The texel formats for storage textures (§6.6.1).
+  table texel-formats/2
+
+[enumeration ChannelFormat]
+The channel formats (§6.6.1).
+  table texel-formats/1
+
+[enumeration EnableExtension]
+The enable-extensions (§4.1.1).
+  table enable-extensions-sec/1
+
+[enumeration LanguageExtension]
+The language extensions (§4.1.2).
+  table language-extensions-sec/1
+
+[enumeration AttributeName]
+The names of attributes (§3.8.1).
+  list attribute-names/1
+
+[enumeration BuiltinValue]
+The names of built-in values (§13.3.1.1).
+  table builtin-inputs-outputs/1
+
+[enumeration TriggeringRule]
+The rules that trigger a diagnostic (§3.8.3).
+  list diagnostic-rule-names/1
+
+[enumeration Severity]
+The severities that a diagnostic can have, and `off` (§3.8.4).
+  list diagnostic-severity-control-names/1
+
+[enumeration InterpolationType]
+The interpolation types (§3.8.6).
+  list interpolation-type-names/1
+
+[enumeration InterpolationSampling]
+The interpolation samplings (§3.8.7).
+  list interpolation-sampling-names/1
+
+[enumeration DepthMode]
+The depth modes (§3.8.9).
+  list depth-mode-names/1
+
+
+# ---- Types.
+
+# The names that stand for a type in a rule.
+[type parameter]
+"T"
+  T
+"T1"
+  T1
+"T2"
+  T2
+"TN"
+  TN
+"TB"
+  TB
+"TS"
+  TS
+"S"
+  S
+"ST"
+  ST
+"V"
+  V
+"E"
+  E
+"I"
+  I
+"C"
+  C
+"A"
+  A
+"L"
+  L
+"CF"
+  CF
+"OI"
+  OI
+"SI"
+  SI
+
+# The names that stand for a number.
+[count parameter]
+"N"
+  N
+"N1"
+  N1
+"N2"
+  N2
+"K"
+  K
+"K_in"
+  K_{{in}}
+"K_Z"
+  K_{{Z}}
+"C"
+  C
+"R"
+  R
+
+[count]
+.is {n}
+  {n:number}
+.param {x}
+  {x:count parameter}
+
+[space]
+.is {a}
+  {a:AddressSpace}
+.param "AS"
+  AS
+
+[access]
+.is {a}
+  {a:AccessMode}
+.param "AM"
+  AM
+.param "A"
+  A
+.param "Access"
+  Access
+
+[format]
+.param "F"
+  F
+.param "Format"
+  Format
+
+[scalar]
+.bool
+  bool
+.abstractInt
+  AbstractInt
+.abstractFloat
+  AbstractFloat
+.i32
+  i32
+.u32
+  u32
+.f32
+  f32
+.f16
+  f16
+
+[component]
+.is {s}
+  {s:scalar}
+.param {x}
+  {x:type parameter}
+
+[type]
+.scalar {s}
+  {s:scalar}
+.param {x}
+  {x:type parameter}
+.vec {n} {t}
+  vec{n:count}<{t:component}>
+.mat {c} {r} {t}
+  mat{c:count}x{r:count}<{t:component}>
+.atomic {t}
+  atomic<{t:type}>
+.array {t} (some {n})
+  array<{t:type}, {n:count}>
+.array {t} none
+  array<{t:type}>
+.buffer (some {n})
+  buffer<{n:count}>
+.buffer none
+  buffer
+.ref {a} {t} {m}
+  ref<{a:space}, {t:type}, {m:access}>
+.ptr {a} {t} {m}
+  ptr<{a:space}, {t:type}, {m:access}>
+# A bracket is in the wrong place in the second table of §8.5.1.2, where a vector has an access mode.
+.ref {a} (.vec {n} {t}) {m}
+  ref<{a:space}, vec{n:count}<{t:component}, {m:access}>>
+.ptr {a} (.vec {n} {t}) {m}
+  ptr<{a:space}, vec{n:count}<{t:component}, {m:access}>>
+# §14.3 says which access mode a pointer to `workgroup` has where none is written.
+.ptr (.is .workgroup) {t} (.is .read_write)
+  ptr<workgroup, {t:type}>
+.swizzle {a} {t} {n} {k}
+  swizzle<{a:space}, {t:component}, {n:count}, {k:count}>
+.texture {t}
+  {t:texture}
+.sampler
+  sampler
+.comparisonSampler
+  sampler_comparison
+.parts .frexp none .f32
+  __frexp_result_f32
+.parts .frexp none .f16
+  __frexp_result_f16
+.parts .frexp none .abstractFloat
+  __frexp_result_abstract
+.parts .frexp (some (.param "N")) .f32
+  __frexp_result_vecN_f32
+.parts .frexp (some (.param "N")) .f16
+  __frexp_result_vecN_f16
+.parts .frexp (some (.param "N")) .abstractFloat
+  __frexp_result_vecN_abstract
+.parts .modf none .f32
+  __modf_result_f32
+.parts .modf none .f16
+  __modf_result_f16
+.parts .modf none .abstractFloat
+  __modf_result_abstract
+.parts .modf (some (.param "N")) .f32
+  __modf_result_vecN_f32
+.parts .modf (some (.param "N")) .f16
+  __modf_result_vecN_f16
+.parts .modf (some (.param "N")) .abstractFloat
+  __modf_result_vecN_abstract
+.exchanged {t}
+  __atomic_compare_exchange_result<{t:type}>
+.allTypes
+  AllTypes
+
+[texture]
+.sampled .d1 false {t}
+  texture_1d<{t:component}>
+.sampled .d2 false {t}
+  texture_2d<{t:component}>
+.sampled .d2 true {t}
+  texture_2d_array<{t:component}>
+.sampled .d3 false {t}
+  texture_3d<{t:component}>
+.sampled .cube false {t}
+  texture_cube<{t:component}>
+.sampled .cube true {t}
+  texture_cube_array<{t:component}>
+.multisampled {t}
+  texture_multisampled_2d<{t:component}>
+.depth .d2 false
+  texture_depth_2d
+.depth .d2 true
+  texture_depth_2d_array
+.depth .cube false
+  texture_depth_cube
+.depth .cube true
+  texture_depth_cube_array
+.depthMultisampled
+  texture_depth_multisampled_2d
+.external
+  texture_external
+.storage .d1 false {f} {a}
+  texture_storage_1d<{f:format}, {a:access}>
+.storage .d2 false {f} {a}
+  texture_storage_2d<{f:format}, {a:access}>
+.storage .d2 true {f} {a}
+  texture_storage_2d_array<{f:format}, {a:access}>
+.storage .d3 false {f} {a}
+  texture_storage_3d<{f:format}, {a:access}>
+
+
+# ---- What a rule asks for before its conclusion holds (§6.1, §8, §9.2, §17).
+
+# Classes of types: a type is in one of them, or has all of several.
+[classes]
+[.abstract]
+  abstract
+[.concrete]
+  concrete
+[.scalar]
+  scalar
+  a scalar type
+[.vector]
+  vector
+[.struct]
+  a structure type
+[.concrete, .scalar]
+  a concrete scalar
+  a concrete scalar type
+[.concrete, .integerScalar]
+  a concrete integer scalar
+[.concrete, .numericScalar]
+  concrete numeric scalar
+[.concrete, .numericVector]
+  concrete numeric vector
+[.constructible]
+  constructible
+[.concrete, .constructible]
+  concrete and constructible
+  a concrete constructible type
+[.storable]
+  a storable type
+[.pointer]
+  a pointer type
+[.texture]
+  a texture type
+[.sampler]
+  a sampler type
+[.hostShareable]
+  a host-shareable type
+[.hostShareable, .withoutFixedFootprint]
+  a host-shareable type without a fixed footprint
+
+[letter]
+'x'
+  x
+'y'
+  y
+'z'
+  z
+'w'
+  w
+'r'
+  r
+'g'
+  g
+'b'
+  b
+'a'
+  a
+
+[literal]
+.integer
+  integer literal
+.floating
+  floating point literal
+
+[suffix]
+none
+  no suffix
+some 'i'
+  i suffix
+some 'u'
+  u suffix
+some 'f'
+  f suffix
+some 'h'
+  h suffix
+
+[premise]
+.typed {x} [{t}]
+  {x:name,}: {t:type}
+.typed [{x}] [{t}, {u}]
+  {x:name}: {t:type} or {u:type}
+.eachTyped "e" "T"
+  e1: T1 ... eN: TN
+.oneOf {x} {t}
+  {x:type parameter} is {t:type,}
+  {x:type parameter} is one of {t:type,}
+.oneOfOthers {x} {y} {t}
+  {x:type parameter} is not {y:type parameter} and is {t:type,}
+.is {x} {c}
+  {x:type parameter} is {c:classes,}
+.count {x} [{a}, {b}]
+  {x:count parameter} is {a:number} or {b:number}
+.count {x} [{a}, {b}, {c}]
+  {x:count parameter} in {{{a:number},{b:number},{c:number}}}
+.count {x} [{n}]
+  where {x:count parameter} = {n:number}
+.atLeast {x} {n}
+  where {x:count parameter} ≥ {n:number}
+.letter {x} {l}
+  {x:name} is the letter {l:letter,}
+.constant {x}
+  {x:name} is a const-expression
+.supported {f} true
+  {f:LanguageExtension} is supported
+.supported {f} false
+  {f:LanguageExtension} is not supported
+.ifVector {b} {t} {v} {s}
+  {b:type parameter} is {v:type} if {t:type parameter} is a vector, otherwise {b:type parameter} is {s:type}
+.ifType {b} {t} {u} {s} {v}
+  {b:type parameter} is {s:type} when {t:type parameter} is {u:type}, otherwise {b:type parameter} is {v:type}
+# §8.5.4, §8.6: names of members and of several components.
+.member {m} {s} {t}
+  {m:name} is the identifier name of a member of {s:type parameter}, having type {t:type parameter}
+.indices "Z" (.param "K") "I"
+  The swizzle name Z represents the K indices I = « Idx_{{0}}, ..., Idx_{{K−1}} »
+.indices "Z" (.param "K_Z") "I_Z"
+  The swizzle name Z represents the K_{{Z}} indices I_{{Z}} = « I_{{Z}} [0], ..., I_{{Z}} [K_{{Z}} −1] »
+# §8.3: what a literal looks like.
+.literal {e} {k} {s}
+  {e:name} is an {k:literal} with {s:suffix}
+  {e:name} is a {k:literal} with {s:suffix}
+# §8.12, §8.13, §8.16 to §8.18: what an identifier resolves to.
+.variable {v} "AS" "T" "AM"
+  {v:name} is an identifier resolving to an in-scope variable declared in address space AS with store type T and access mode AM
+.declared {a} .parameter "T"
+  {a:name} is an identifier resolving to an in-scope formal parameter declaration with type T
+.declared {c} .const "T"
+  {c:name} is an identifier resolving to an in-scope const-declaration with type T
+.declared {c} .override "T"
+  {c:name} is an identifier resolving to an in-scope override-declaration with type T
+.declared {c} .let "T"
+  {c:name} is an identifier resolving to an in-scope let-declaration with type T
+.enumerant {e} "E"
+  {e:name} is an identifier resolving to a predeclared enumerant belonging to enumeration type E
+.predeclaredType {t}
+  {t:name} is an identifier resolving to a predeclared type
+.typeAlias {a}
+  {a:name} is an identifier resolving to a type alias
+.struct {s}
+  {s:name} is an identifier resolving to the declaration of a structure type
+.typeGenerator {g}
+  {g:name} is an identifier resolving to a type-generator
+# §6.5, §9.2: address spaces and access modes.
+.anySpace "AS"
+  AS is an address space
+.anyAccess {m}
+  {m:access parameter} is an access mode
+.anyFormat "F"
+  F is a texel format
+.accessIs {m} {a}
+  {m:access parameter} is {a:AccessMode,}
+  access mode {m:access parameter} is {a:AccessMode,}
+.spaceIs "AS" {a}
+  AS is one of {a:AddressSpace,}
+.writable "AS"
+  AS is a writable address space
+  Address space AS is writable
+.validType (.vec (.param "N") (.param "S")), .validType (.vec (.param "K") (.param "S"))
+  N and K are integers such that both vecN<S> and vecK<S> are valid vector types
+.validType {t}
+  {t:type} is a valid pointer type
+# §17.
+.structOf "S" "T"
+  S is a constructible structure type with members having types T1 ... TN
+.bothVectors {a} {b}
+  {a:type parameter} is a vector if and only if {b:type parameter} is a vector
+.bothAbstract {a} {b}
+  {a:type parameter} can only be abstract if {b:type parameter} is also abstract and vice versa
+.channelType "CF" "F"
+  CF depends on the storage texel format F. See the texel format table for the mapping of texel format to channel format
+.runtimeElement {t}
+  {t:type parameter} is an element type for a runtime-sized array
+.accessIs {m} {a}, .validAccess {m} "AS"
+  access mode {m:access parameter} is {a:AccessMode,} and must be valid for AS
+.validAccess {m} "AS"
+  {m:access parameter} is a valid access mode for AS
+.withoutAtomicOrBuffer {t}
+  {t:type parameter} must not be or contain an atomic or buffer type
+  {t:type parameter} must not be nor contain an atomic or buffer type
+.layoutAllowed {t} "AS"
+  {t:type parameter} must satisfy the address space layout constraints for AS
+
+[access parameter]
+"AM"
+  AM
+"A"
+  A
+
+
+# ---- The conclusion of a rule: the form of an expression, and its type.
+
+[expression]
+"e"
+  e
+"e1"
+  e1
+"e2"
+  e2
+"es"
+  es
+"ev"
+  ev
+"m"
+  m
+"s"
+  s
+"v"
+  v
+"r"
+  r
+"p"
+  p
+"pr"
+  pr
+"sv"
+  sv
+"a"
+  a
+"c"
+  c
+"t"
+  t
+
+[conclusion]
+(.literal "true", {t})
+  true: {t:type}
+(.literal "false", {t})
+  false: {t:type}
+(.itself {e}, {t})
+  {e:expression}: {t:type}
+(.paren {e}, {t})
+  ({e:expression}): {t:type}
+(.unary {o} {e}, {t})
+  {o:sign}{e:expression}: {t:type}
+(.binary {o} {a} {b}, {t})
+  {a:expression} {o:sign} {b:expression}: {t:type}
+(.component {e} {l}, {t})
+  {e:expression}.{l:letter}: {t:type}
+(.components {e} ["I", "J"], {t})
+  {e:expression}.IJ: {t:type}
+(.components {e} ["I", "J", "K"], {t})
+  {e:expression}.IJK: {t:type}
+(.components {e} ["I", "J", "K", "L"], {t})
+  {e:expression}.IJKL: {t:type}
+(.swizzle {e} "Z", {t})
+  {e:expression}.Z: {t:type}
+(.member {e} "M", {t})
+  {e:expression}.M: {t:type}
+(.index {e} "i", {t})
+  {e:expression}[i]: {t:type}
+(.generated "tg" "e" false, {t})
+  tg _template_args_start e1, ..., eN _template_args_end: {t:type}
+(.generated "tg" "e" true, {t})
+  tg _template_args_start e1, ..., eN, _template_args_end: {t:type}
+
+# What a rule of §8.8 says that its expression is: `V(es)` is the vector whose components are all `es`.
+[operand]
+.itself {e}
+  {e:expression}
+.filled "V" {e}
+  V({e:expression})
+
+[meaning]
+some ({o}, {a}, {b})
+  {a:operand} {o:sign} {b:operand}
+
+[module Rules]
+The rules for the types of expressions, for the statements that write to memory, and for conversions (§6.1, §8, §9.2, §9.3).
+  Shaders.Wgsl.Rule
+
+[table rules : Rule]
+{ name := {name}, premises := {0}, conclusions := {1} }
+  Precondition: premise* | Conclusion: conclusion* | Description: prose
+[table mixedRules : Rule × Option (String × Operand × Operand)]
+({ name := {name}, premises := {0}, conclusions := {1} }, {2})
+  @arithmetic-expr/3 Preconditions: premise* | Conclusions: conclusion* | Semantics: meaning
+[table matrixRules : Rule]
+{ name := {name}, premises := {0}, conclusions := {1} }
+  @arithmetic-expr/4 Preconditions: premise* | Conclusions: conclusion* | Semantics: prose
+# §6.1 shows how a rule is read on these two.
+[table exampleRules : Rule]
+{ name := {name}, premises := {0}, conclusions := {1} }
+  Precondition: premise* | Conclusion: conclusion*
+
+
+# ---- Statements (§9.2, §9.3).
+
+[assignment]
+.assign "r" "e"
+  r = e
+.assign "sv" "e"
+  sv = e
+.phony "e"
+  _ = e
+.increment "r"
+  r++
+.decrement "r"
+  r--
+
+[table assignments : AssignmentRule]
+{ name := {name}, premises := {0}, form := {1} }
+  Precondition: premise* | Statement: assignment | Description: prose
+
+[compound]
+{o}
+  e1 {o:sign} e2
+
+[expansion]
+{o}
+  e1 = e1 {o:sign} (e2)
+
+# `e1 += e2` is `e1 = e1 + (e2)`.
+[table compoundAssignments : String × String]
+({0}, {1})
+  Statement: compound | Expansion: expansion
+
+
+# ---- Conversions (§6.1.2).
+
+[conversion source]
+{t}, []
+  {t:type}
+{t}, [.anySpace "AS", .accessIs "AM" {a}]
+  {t:type} for address space AS, and where access mode AM is {a:AccessMode,}.
+{t}, [.argument]
+  {t:type} where Src is the type of an argument to a function call
+
+[conversion target]
+{t}, []
+  {t:type}
+{t}, [.bothConstant "N1" "N2", .parameter]
+  {t:type} where N1 and N2 are both const-expressions and Dest is the type of the formal parameter for the argument in Src
+{t}, [.parameter]
+  {t:type} where Dest is the type of the formal parameter for the argument in Src
+{t}, [.otherwise]
+  {t:type} where above cases don’t apply
+
+[conversion rank]
+.is {n}
+  {n:number}
+.ofComponents {s} {t}
+  ConversionRank({s:type parameter},{t:type parameter})
+.ifLess {n} {a} {b}
+  {n:number} if {a:count parameter} < {b:count parameter}, infinity otherwise
+.infinite
+  infinity
+
+[table conversions : Conversion]
+{ name := {name}, source := ({0}), target := ({1}), rank := {2} }
+  Src: conversion source | Dest: conversion target | ConversionRank(Src,Dest): conversion rank | Description: prose
+
+
+[module Types]
+Which types and which names for them there are, with their greatest values, their formats and how they lie in memory (§3.5.2, §6, §14).
+  Shaders.Wgsl.Table
+
+
+# ---- Literals, and the values that a type goes up to (§3.5.2, §6.2).
+
+[plain suffix]
+none
+  {nothing}
+some 'i'
+  i
+some 'u'
+  u
+some 'f'
+  f
+some 'h'
+  h
+
+[words]
+{w}
+  {w:word*}
+
+[table literalTypes : LiteralKind × Option Char × Ty × List String]
+({0}, {1}, {2}, {3})
+  Numeric Literal: literal | Suffix: plain suffix | Type: type | Examples: words
+
+# Each value is an expression.
+[table integerLimits : Ty × String × String]
+({0}, {1}, {2})
+  Type: type | Lowest value: text | Highest value: text
+[table floatLimits : Ty × String × String × String × String]
+({0}, {1}, {2}, {3}, {4})
+  Type: type | Smallest positive subnormal: text | Smallest positive normal: text | Largest positive finite: text | Largest finite power of 2: text
+
+
+# ---- Which types there are (§6.2 to §6.6, §6.10).
+
+[type conditions]
+[.count "N" [2, 3, 4], .is "T" [[.scalar]]]
+  Vector of N components of type T. N must be in {{2, 3, 4}} and T must be one of the scalar types. We say T is the component type of the vector.
+[.count "C" [2, 3, 4], .count "R" [2, 3, 4], .oneOf "T" {t}]
+  Matrix of C columns and R rows of type T, where C and R are both in {{2, 3, 4}}, and T must be {t:type,}. Equivalently, it can be viewed as C column vectors of type vecR<T>.
+[.oneOf "T" {t}]
+  Atomic of type T. T must be either {t:type,}.
+[.enabled .atomic_vec2u_min_max, .halves 0 1]
+  Atomic of type vec2<u32>. A value of this type denotes an unsigned 64-bit integer type, with the 32 least significant bits in vector component 0, and the 32 most significant bits in vector component 1. Enabled by the atomic_vec2u_min_max extension.
+[]
+  A fixed-size array with N elements of type E. N is called the element count of the array.
+  A runtime-sized buffer.
+  Sampler. Mediates access to a sampled texture.
+  Comparison sampler. Mediates access to a depth texture.
+[.specificContexts]
+  A runtime-sized array of elements of type E. These may only appear in specific contexts.
+[.overrideCount "N"]
+  A fixed-size buffer with N bytes of storage. N must be an override-expression.
+
+[table typeForms : Ty × List Premise]
+({0}, {1})
+  Type: type | Description: type conditions
+
+# The declaration of a structure, whose form §6.2.10's grammar has, and what it asks for.
+[structure form]
+()
+  struct AStructName {{ M_{{1}} : T_{{1}}, ... M_{{N}} : T_{{N}}, }}
+
+[table structures]
+()
+  @struct-types/1 Type: structure form | Description: prose
+
+[table viewTypes : List Premise × Ty]
+({0}, {1})
+  Constraint: premise* | Type: type | Description: prose
+
+[required]
+none
+  {nothing}
+some {e}
+  {e:LanguageExtension}
+
+[required f16]
+false
+  {nothing}
+true
+  Requires the f16 extension.
+
+# The names that stand for a type, and whether they need the extension f16.
+[table aliases : String × Ty × Bool]
+({0}, {1}, {2})
+  Predeclared alias: name | Original type: type | Restrictions: required f16
+
+[enumerated]
+.accessMode
+  access mode
+.addressSpace
+  address space
+.texelFormat
+  texel format
+
+[enumerant]
+.access {a}
+  {a:AccessMode}
+.space {a}
+  {a:AddressSpace}
+.format {a}
+  {a:TexelFormat}
+
+[table enumerants : Enumeration × Enumerant × Option LanguageExtension]
+({0}, {1}, {2})
+  Enumeration (Cannot be spelled in WGSL): enumerated | Predeclared enumerant: enumerant | Required language extension: required
+
+[dimension]
+.d1
+  1D
+.d2
+  2D
+.d3
+  3D
+.cube
+  Cube
+
+[yes]
+true
+  Yes
+false
+  No
+
+[table textureTypes : Ty × Dimension × Bool]
+({0}, {1}, {2})
+  Type: type | Dimensionality: dimension | Arrayed: yes
+
+[table typeGenerators : String]
+{0}
+  Predeclared type-generator: name | Cross-reference: aside
+
+
+[sampler names]
+[{a}, {b}]
+  {a:type} {b:type}
+
+[code samplerTypes : List Ty]
+{0}
+  6.6.7 sampler names
+
+
+# ---- Formats (§6.6.1).
+
+[stored]
+.integer {a} {b}
+  unsigned integer v ∈ {{{a:number},...,{b:number}}}
+.integer (-{a}) {b}
+  signed integer v ∈ {{-{a:number},...,{b:number}}}
+.integer 0 (2 ^ {n} - 1)
+  {n:number}-bit unsigned integer value v
+.integer (-2 ^ ({n} - 1)) (2 ^ ({n} - 1) - 1)
+  {n:number}-bit signed integer value v
+.float 5 10
+  IEEE-754 binary16 16-bit floating point value v
+.float 8 23
+  IEEE-754 binary32 32-bit floating point value v
+.unsignedFloat {a} {b}
+  10-bit floating point value: {a:number} bits of biased exponent, {b:number} bits of fraction v
+  11-bit floating point value: {a:number} bits of biased exponent, {b:number} bits of fraction v
+
+[loaded]
+.over {n}
+  v ÷ {n:number}
+.itself
+  v
+
+[written]
+.within {a} {b}
+  max({a:number}, min({b:number}, T))
+.within (-{a}) {b}
+  max(-{a:number}, min({b:number}, T))
+.atMost {n}
+  min({n:number}, T)
+.atLeast {n}
+  max({n:number}, T)
+.quantized
+  quantizeToF16(T)
+.itself
+  T
+
+[table channelFormats : ChannelLayout]
+{ format := {0}, bits := {1}, stored := {2}, type := {3}, loaded := {4}, written := {5} }
+  Channel format: ChannelFormat | Number of stored bits: number | Interpretation of stored bits: stored | Shader type: scalar | Shader value (Channel Transfer Function): loaded | Write value T (Inverse Channel Transfer Function): written
+
+[channel format]
+.all {f}
+  {f:ChannelFormat}
+.each {c}
+  {c:channel group*}
+
+[channel group]
+({l}, {f})
+  {l:letter,}: {f:ChannelFormat}
+
+[channel]
+.channel {l}
+  CTF({l:letter})
+.constant 0
+  0
+  0u
+  0.0
+.constant 1
+  1
+  1u
+  1.0
+
+[shader value]
+({t}, {c})
+  vec4<{t:scalar}>({c:channel,})
+
+[table texelFormats : TexelLayout]
+{ format := {0}, channels := {1}, order := {2}, value := {3}, extension := {4} }
+  Texel format: TexelFormat | Channel format: channel format | Channels in memory order: letters | Corresponding shader value: shader value | Required language extension: required
+
+[letters]
+{l}
+  {l:letter,}
+
+
+[module Modules]
+Extensions, limits, diagnostics, declarations, attributes, built-in values and resources (§2, §4, §7, §12, §13).
+  Shaders.Wgsl.Table
+
+
+# The form of an identifier in the terms of UAX31.
+[identifier profile]
+{ start := [.xidStart, .underscore], continues := [.start, .xidContinue], medial := [] }
+  <Identifier> := <Start> <Continue>* (<Medial> <Continue>+)* <Start> := XID_Start + U+005F <Continue> := <Start> + XID_Continue <Medial> :=
+
+[code identifierProfiles : IdentifierProfile]
+{0}
+  3.7 identifier profile
+
+
+# ---- Extensions, limits and diagnostics (§2.3, §2.4, §4.1).
+
+[feature name]
+{f}
+  "{f:feature}"
+
+[feature]
+"shader-f16"
+  shader-f16
+"clip-distances"
+  clip-distances
+"dual-source-blending"
+  dual-source-blending
+"subgroups"
+  subgroups
+"primitive-index"
+  primitive-index
+"subgroup-size-control"
+  subgroup-size-control
+"atomic-vec2u-min-max"
+  atomic-vec2u-min-max
+
+# The feature of WebGPU that a device needs for each enable-extension.
+[table enableExtensions : EnableExtension × String]
+({0}, {1})
+  WGSL enable-extension: EnableExtension | WebGPU GPUFeatureName: feature name | Description: prose
+
+[table languageExtensions : LanguageExtension]
+{0}
+  WGSL language extension: LanguageExtension | Description: prose
+
+[limit]
+.members
+  Maximum number of members in a structure type
+.nestingOfTypes
+  Maximum nesting depth of a composite type
+.nestingOfStatements
+  Maximum nesting depth of brace-enclosed statements in a function
+.parameters
+  Maximum number of parameters for a function
+.caseSelectors
+  Maximum number of case selector values in a switch statement. The sum of, for each case statement, the number of case values, including the default clause.
+.privateBytes
+  Maximum combined byte-size of all variables instantiated in the private address space that are statically accessed by a single shader
+.functionBytes
+  Maximum combined byte-size of all variables instantiated in the function address space that are declared in a single function
+.workgroupBytes true
+  Maximum combined byte-size of all variables instantiated in the workgroup address space that are statically accessed by a single shader For the purposes of this limit, a fixed-footprint array is treated as a creation-fixed footprint array when substituting the override value. This maps the WebGPU maxComputeWorkgroupStorageSize limit into a standalone WGSL limit.
+.immediateBytes
+  Maximum byte-size of an immediate data variable. This maps the WebGPU maxImmediateSize limit into a standalone WGSL limit.
+.elementsOfConstructor
+  Maximum number of elements in value constructor expression of array type
+
+# What every implementation takes at least.
+[table limits : Limit × Nat]
+({0}, {1})
+  Limit: limit | Minimum supported value: number
+
+[table triggeringRules : TriggeringRule × Severity]
+({0}, {1})
+  Filterable Triggering Rule: TriggeringRule | Default Severity: Severity | Triggering Location: prose | Description: prose
+
+[placement]
+.compound
+  Beginning of a compound statement.
+.function
+  Beginning of a function declaration.
+.if
+  Beginning of an if statement.
+.switch
+  Beginning of a switch statement.
+.switchBody
+  Beginning of a switch_body.
+.loop
+  Beginning of a loop statement.
+.while
+  Beginning of a while statement.
+.for
+  Beginning of a for statement.
+.loopBody
+  Immediately before the opening brace ('{{') of the loop body of a loop, while, or for loop.
+.continuing
+  Beginning of a continuing_compound_statement.
+
+# What a diagnostic filter at a place is about: all of what begins there.
+[affected]
+.compound
+  The compound statement.
+.function
+  The function declaration.
+.if
+  The if statement: the if_clause and all associated else_if_clause and else_clause clauses, including all controlling condition expressions.
+.switch
+  The switch statement: the selector expression and the switch_body.
+.switchBody
+  The switch_body.
+.loop
+  The loop statement.
+.while
+  The while statement: both the condition expression and the loop body.
+.for
+  The for statement: the for_header and the loop body.
+.loopBody
+  The loop body.
+.continuing
+  The continuing_compound_statement.
+
+[table filterPlacements : FilterPlacement × FilterPlacement]
+({0}, {1})
+  Placement: placement | Affected Range: affected
+
+
+# ---- Declarations (§7).
+
+[declaration]
+.const
+  const
+.override
+  override
+.let
+  let
+.var [.storage] .read
+  var<storage, read> var<storage>
+.var [.storage] .read_write
+  var<storage, read_write>^{{5,6}}
+.var [.uniform] .read
+  var<uniform>
+.var [.immediate] .read
+  var<immediate>
+.var [.workgroup] .read_write
+  var<workgroup>^{{6,8}}
+.var [.private] .read_write
+  var<private>
+.var [.function] .read_write
+  var<function> var
+# A variable for a texture or a sampler has no address space in its declaration (§14.3: `handle`).
+.var [] .read
+  var^{{5}}
+  var
+
+[mutable]
+true
+  Mutable
+false
+  Immutable
+  Immutable^{{7}}
+
+[scope]
+.module
+  Module
+.function
+  Function
+  function
+
+[effective type]
+[[.constructible]]
+  Constructible (Concrete or abstract)
+[[.concrete, .scalar]]
+  Concrete scalar
+[[.concrete, .constructible], [.pointer], [.texture, .if .texture_and_sampler_let], [.sampler, .if .texture_and_sampler_let]]
+  Concrete constructible or pointer type. Additionally, if the texture_and_sampler_let feature is supported, texture or sampler types.
+[[.concrete, .hostShareable]]
+  Concrete host-shareable
+[[.concrete, .constructible, .hostShareable], [.fixedSizeBuffer]]
+  Concrete constructible host-shareable or fixed-size buffer
+[[.concrete, .constructible, .hostShareable, .withoutArray]]
+  Concrete constructible host-shareable, excluding arrays and structures containing array members
+[[.texture]]
+  Texture
+[[.sampler]]
+  Sampler
+[[.concrete, .plain, .fixedFootprint], [.fixedSizeBuffer]]
+  Concrete plain type with a fixed footprint or a fixed-size buffer^{{9}}
+[[.concrete, .constructible]]
+  Concrete constructible
+
+[initializer]
+.required
+  Required
+.optional
+  Optional^{{3}}
+  Optional^{{10}}
+.disallowed
+  Disallowed
+  Disallowed^{{10}}
+
+[expression kinds]
+[]
+  {nothing}
+{k}
+  {k:expression kind,}
+
+[expression kind]
+.constant
+  const-expression
+.override
+  override-expression
+.runtime
+  runtime expression
+
+[resource]
+none
+  No
+  No^{{4}}
+some .storageBuffer
+  Yes. storage buffer
+some .uniformBuffer
+  Yes. uniform buffer
+some .immediateData
+  Yes. immediate data
+some .texture
+  Yes. texture resource
+some .sampler
+  Yes. sampler resource
+
+[table declarations : DeclarationKind]
+{ form := {0}, isMutable := {1}, scopes := {2}, types := {3}, initializer := {4}, expressions := {5}, resource := {6} }
+  Declaration: declaration | Mutability: mutable | Scope: scopes | Effective-value-type^{1}: effective type | Initializer Support: initializer | Initializer Expression^{2}: expression kinds | Part of Resource Interface: resource
+
+[scopes]
+{s}
+  {s:scope,}
+
+
+# ---- Attributes (§12) and built-in values (§13.3.1.1).
+
+[attribute caption]
+{a}
+  {a:AttributeName} Attribute
+
+[attribute parameter]
+.none
+  None
+.constant [.i32, .u32]
+  Must be a const-expression that resolves to an i32 or u32.
+.constant [.i32, .u32], .oneOf [{a}, {b}]
+  Must be a const-expression that resolves to an i32 or u32 with value of {a:number} or {b:number}.
+.positive
+  Must be positive.
+.nonNegative
+  Must be non-negative.
+.powerOfTwo
+  Must be a power of 2.
+.builtinValue
+  Must be a built-in value name-token for a built-in value.
+.severity 1
+  The first parameter is a severity_control_name.
+.triggeringRule 2
+  The second parameter is a diagnostic_rule_name token specifying a triggering rule.
+.interpolationType 1
+  The first parameter must be an interpolation type name-token for an interpolation type.
+.interpolationSampling 2
+  The second parameter, if present, must be an interpolation sampling name-token for the interpolation sampling.
+.constantOrOverride [.i32, .u32]
+  must be a const-expression or an override-expression that resolves to an i32 or u32.
+.errorUnlessPowerOfTwo
+  If the value is not a power of two, then: It is a shader-creation error if the expression is a const-expression. It is a pipeline-creation error if the expression is an override-expression.
+.workgroupSizeIsMultiple
+  A pipeline-creation error results if the x-dimension of the entry point’s workgroup_size is not a multiple of the subgroup_size value.
+.withinSubgroupSizes
+  A pipeline-creation error results if the value is greater than subgroupMaxSize or smaller than subgroupMinSize.
+.mayFailToCompile
+  Pipeline creation may result in an uncategorized error due to register pressure or specific hardware limitations even when the value is between subgroupMinSize and subgroupMaxSize.
+.many 1 3
+  Takes one, two, or three parameters.
+.eachConstantOrOverride
+  Each parameter must be a const-expression or an override-expression.
+.sameType [.i32, .u32]
+  All parameters must be the same type, either i32 or u32.
+.constantsArePositive
+  A shader-creation error results if any specified parameter is a const-expression that evaluates to a non-positive value.
+.withinWorkgroupLimits
+  A pipeline-creation error results if any specified parameter evaluates to a non-positive value or exceeds an upper bound specified by the WebGPU API, or if the product of the parameter values exceeds the upper bound specified by the WebGPU API (see WebGPU § 3.6.2 Limits).
+
+[table attributes : AttributeName × List AttributeParameter]
+({c}, {2})
+  down | caption: attribute caption | Description: prose | [Requires]: prose | Parameters: attribute parameter*
+
+[stage]
+.vertex
+  vertex
+.fragment
+  fragment
+.compute
+  compute
+
+[stages]
+{s}
+  {s:stage,}
+
+[direction]
+.input
+  input
+  Input
+.output
+  output
+  Output
+
+[built-in type]
+{t}, none
+  {t:type}
+{t}, some {n}
+  {t:type} (N ≤ {n:number})
+
+[extension]
+.enable {e}
+  {e:EnableExtension}
+.language {e}
+  {e:LanguageExtension}
+
+[extensions]
+[]
+  {nothing}
+{e}
+  {e:extension&}
+
+[table builtinValues : BuiltinValueForm]
+{ value := {0}, stage := {1}, direction := {2}, type := ({3}), extensions := {4} }
+  Name: BuiltinValue | Stage: stage | Direction: direction | Type: built-in type | Extension: extensions
+
+# The same again, with a table for each.
+[table describedValues : BuiltinValue × List Stage × Direction × Ty]
+({0}, {1}, {3}, {2})
+  down | Name: BuiltinValue | Stage: stages | Type: described type | Direction: direction | Description: prose
+
+[described type]
+{t}
+  {t:type}
+  {t:type};
+
+
+# ---- Resources and memory (§13.3, §14).
+
+[wgsl resource]
+[.uniformBuffer]
+  uniform buffer
+[.storageBuffer .read_write]
+  storage buffer with read_write access
+[.storageBuffer .read]
+  storage buffer with read access
+[.sampler]
+  sampler
+[.comparisonSampler]
+  sampler_comparison
+[.sampledTexture, .depthTexture, .multisampledTexture]
+  sampled texture, depth texture, or multisampled texture
+[.storageTexture .write]
+  write-only storage texture
+[.storageTexture .read_write]
+  read-write storage texture
+[.storageTexture .read]
+  read-only storage texture
+[.externalTexture]
+  external texture
+
+[binding value]
+some "uniform"
+  "uniform"
+some "storage"
+  "storage"
+some "read-only-storage"
+  "read-only-storage"
+some "filtering"
+  "filtering"
+some "non-filtering"
+  "non-filtering"
+some "comparison"
+  "comparison"
+some "float"
+  "float"
+some "unfilterable-float"
+  "unfilterable-float"
+some "sint"
+  "sint"
+some "uint"
+  "uint"
+some "depth"
+  "depth"
+some "write-only"
+  "write-only"
+some "read-write"
+  "read-write"
+some "read-only"
+  "read-only"
+none
+  (not applicable)
+
+[binding type]
+some {n}
+  {n:name}
+none
+  (not applicable)
+
+[table resourceBindings : List WgslResource × String × Option String × Option String]
+({0}, {1}, {2}, {3})
+  WGSL resource: wgsl resource | WebGPU binding member: name | WebGPU binding type: binding type | WebGPU binding type: binding value
+
+# Whether memory can be read and written.
+[accesses]
+(true, false)
+  Supports read accesses, but not writes.
+(false, true)
+  Supports write accesses, but not reads.
+(true, true)
+  Supports both read and write accesses.
+
+[table accessModes : AccessMode × Bool × Bool]
+({0}, {1})
+  Access mode: AccessMode | Supported accesses: accesses
+
+[sharing]
+.invocation
+  Same invocation only
+.workgroup
+  Invocations in the same compute shader workgroup
+.stage
+  Invocations in the same shader stage
+
+[table addressSpaces : AddressSpace × Sharing × AccessMode]
+({0}, {1}, {2})
+  Address space: AddressSpace | Sharing among invocations: sharing | Default access mode: AccessMode | Notes: prose
+
+[laid out]
+{t}, []
+  {t:type,}
+[.scalar .bool], []
+  bool See Note.
+[{t}], [.oneOf {x} {u}]
+  {t:type}, {x:type parameter} is {u:type,}
+# The rule is for every component type, which it leaves out.
+[.mat {c} {r} (.param "T")], []
+  mat{c:count}x{r:count} (col-major) (General form)
+[.param "S"], [.is "S" [[.struct]]]
+  struct S with members M_{{1}}...M_{{N}}
+  struct S
+
+[bytes]
+.bytes {n}
+  {n:number}
+.count {x}
+  {x:count parameter}
+.alignOf {t}
+  AlignOf({t:type})
+.alignOf (.vec {r} (.param "T"))
+  AlignOf(vec{r:count})
+.sizeOf {t}
+  SizeOf({t:type})
+.sizeOf (.array (.vec {r} (.param "T")) (some {c}))
+  SizeOf(array<vec{r:count}, {c:count}>)
+.roundUp {a} {b}
+  roundUp({a:bytes}, {b:bytes})
+.greatestAlignOfMembers "S"
+  max(AlignOfMember(S,1), ... , AlignOfMember(S,N))
+.roundUp {a} (.pastLastMember "S")
+  roundUp({a:bytes}, justPastLastMember) where justPastLastMember = OffsetOfMember(S,N) + SizeOfMember(S,N)
+.times (.count "N") {b}
+  N × {b:bytes}
+.times .runtimeCount {b}
+  NRuntime × {b:bytes} where NRuntime is the runtime-determined number of elements of T
+.notApplicable
+  N/A
+.attachedBuffer
+  The size of the attached WebGPU GPUBuffer
+
+[table layouts : Layout]
+{ types := ({0}), align := {1}, size := {2} }
+  Host-shareable or fixed footprint type T: laid out | AlignOf(T): bytes | SizeOf(T): bytes
+
+# Whether a type can be there otherwise than through a view of a buffer.
+[required align]
+({b}, .allowed)
+  {b:bytes}
+({b}, .unlessUniform)
+  {b:bytes} Disallowed if C is uniform except as the result of a buffer_view built-in function
+({b}, .never)
+  {b:bytes} Disallowed except as the result of a buffer_view built-in function
+
+[table requiredAligns : RequiredAlign]
+{ types := ({0}), standard := {1}, uniform := {2} }
+  Host-shareable or fixed footprint type S, assuming S can appear in C: laid out | RequiredAlignOf(S, C), uniform_buffer_standard_layout is supported or C is not uniform: required align | RequiredAlignOf(S, C), uniform_buffer_standard_layout is not supported and C is uniform: required align
+
+
+[module Analyses]
+The behaviors of statements, and what the uniformity analysis makes of statements and expressions (§9.7, §15.2).
+  Shaders.Wgsl.Analysis
+
+
+# ---- Behaviors (§9.7.1). The names are those that the tables give to the parts of a statement.
+
+[statement]
+.empty
+  empty statement
+.compound
+  {{s}}
+.sequence
+  s1 s2
+.declare
+  var x: T;
+  var x;
+.declareLet
+  let x = e;
+.declareWith
+  var x = e;
+.assign
+  x = e;
+  e1 = e2;
+.phony
+  _ = e;
+  _ = e
+.callWithout
+  f() Function call statement without arguments
+.call
+  f(e1, ..., en);
+  f(e1,...,eN) Function call statement with arguments
+.return
+  return;
+.returnValue
+  return e;
+.discard
+  discard;
+.break
+  break;
+.breakIf
+  break if e;
+.continue
+  continue;
+.constAssert
+  const_assert e;
+.if
+  if e s1 else s2
+.loop
+  loop {{s1 continuing {{s2}}}}
+.switch
+  switch e {{case c1: s1 ... case cn: sn}}
+  switch e {{ case _: s1 case _: s2 ... case _: s3 }}
+  switch e case _: s_1 .. case _: s_n
+
+[behavior]
+.next
+  Next
+.break
+  Break
+.continue
+  Continue
+.return
+  Return
+
+[behaviors]
+{b}
+  {{{b:behavior,}}}
+
+# A set of behaviors, made of those of the parts.
+[behavior set]
+{a}
+  {a:behavior union}
+.without {a} {b}
+  {a:behavior atom}∖{b:behaviors}
+.without {a} [{b}]
+  {a:behavior atom}∖{b:behavior}
+
+[behavior union]
+{a}
+  {a:behavior atom}
+.union {a} {b}
+  {a:behavior atom} ∪ {b:behavior union}
+
+[behavior atom]
+.of {b}
+  {b:behaviors}
+.named {n}
+  {n:behavior name}
+.all "B"
+  B1 ∪ ... ∪ Bn
+{a}
+  ({a:behavior set})
+
+[behavior name]
+"B"
+  B
+"B1"
+  B1
+"B2"
+  B2
+
+[behavior premise]
+.names {s} {b}
+  {s:part}: {b:behavior name}
+.namesAll "s" "B"
+  s1: B1 ... sn: Bn
+.names "f" "B"
+  f has behavior B
+.has {b} (.named {n}) true
+  {b:behavior} in {n:behavior name}
+.has {b} (.named {n}) false
+  {b:behavior} not in {n:behavior name}
+.has {b} {s} true
+  {b:behavior} is in {s:behavior set}
+.has {b} {s} false
+  {b:behavior} is not in {s:behavior set}
+.is (.named {n}) {b} true
+  {n:behavior name} = {b:behaviors}
+.is (.named {n}) {b} false
+  {n:behavior name} ≠ {b:behaviors}
+.meets (.named {n}) {b} false
+  None of {b:behaviors} are in {n:behavior name}
+
+[part]
+"s"
+  s
+"s1"
+  s1
+"s2"
+  s2
+
+[table behaviors : BehaviorRule]
+{ statement := {0}, premises := {1}, result := {2} }
+  Statement: statement | Preconditions: behavior premise* | Resulting behavior: behavior set
+
+
+# ---- Uniformity (§15.2).
+
+# What `S` stands for in a tag: a severity.
+[call site tag]
+.requiredToBeUniform "S" {s}
+  CallSiteRequiredToBeUniform.S, where S is one of the severities: {s:Severity,}.
+.noRestriction
+  CallSiteNoRestriction
+
+[function tag]
+.returnValueMayBeNonUniform
+  ReturnValueMayBeNonUniform
+.noRestriction
+  NoRestriction
+
+[parameter tag]
+.requiredToBeUniform "S" {s}
+  ParameterRequiredToBeUniform.S, where S is one of the severities: {s:Severity,}.
+.contentsRequiredToBeUniform "S" {s}
+  ParameterContentsRequiredToBeUniform.S, where S is one of the severities: {s:Severity,}.
+.noRestriction
+  ParameterNoRestriction
+
+[parameter return tag]
+.contentsRequiredToBeUniform
+  ParameterReturnContentsRequiredToBeUniform
+.noRestriction
+  ParameterReturnNoRestriction
+
+[pointer parameter tag]
+.mayBeNonUniform
+  PointerParameterMayBeNonUniform
+.noRestriction
+  PointerParameterNoRestriction
+
+[table callSiteTags : CallSiteTag]
+{0}
+  Call Site Tag: call site tag | Description: prose
+[table functionTags : FunctionTag]
+{0}
+  Function Tag: function tag | Description: prose
+[table parameterTags : ParameterTag]
+{0}
+  Parameter Tag: parameter tag | Description: prose
+[table parameterReturnTags : ParameterReturnTag]
+{0}
+  Parameter Return Tag: parameter return tag | Description: prose
+[table pointerParameterTags : PointerParameterTag]
+{0}
+  Pointer Parameter Tag: pointer parameter tag | Description: prose
+
+# §15.2.5: the value of a variable after a statement, and the values that it comes from.
+[assigned]
+({s}, none, [])
+  {s:statement}
+(.assign, some .fullReference, [])
+  r = e; where r is a full reference to variable x
+(.assign, some .partialReference, [])
+  r = e; where r is a partial reference to variable x
+(.assign, some .fullSwizzle, [])
+  sv = e; where sv is a full swizzle view with originating variable x
+(.assign, some .partialSwizzle, [])
+  sv = e; where sv is a partial swizzle view with originating variable x
+(.sequence, none, [.has .next (.part "s1") true])
+  s1 s2 where Next is in behavior of s1.
+(.if, none, [.has .next (.part "s1") true, .has .next (.part "s2") true])
+  if e s1 else s2 where Next is in the behaviors of both s1 and s2
+(.if, none, [.has .next (.part "s1") true, .has .next (.part "s2") false])
+  if e s1 else s2 where Next is in the behavior of s1, but not s2
+(.if, none, [.has .next (.part "s2") true, .has .next (.part "s1") false])
+  if e s1 else s2 where Next is in the behavior of s2, but not s1
+
+[value]
+.into "next"
+  Vin(next)
+.into "s1"
+  Vin(s1)
+.into "s2"
+  Vin(s2)
+.into "s_i"
+  Vin(s_{{i}})
+.out "s_i"
+  Vout(s_{{i}})
+.out "S"
+  Vout(S)
+.out "prev"
+  Vout(prev)
+.out "s1"
+  Vout(s1)
+.out "s2"
+  Vout(s2)
+.of "0"
+  V(0)
+.of "e"
+  V(e)
+
+[source]
+({v}, .always)
+  {v:value}
+({v}, .when (.meets (.part "s1") {b} true))
+  {v:value} if the behavior of s1 intersects {b:behaviors}
+({v}, .when (.has {b} (.part "s1") true))
+  {v:value} if {b:behavior} is in the behavior of s1
+({v}, .leaving {b} "s1" "s2")
+  {v:value} for all s_{{i}} in s1 whose behavior is {{{b:behavior}}} and transfer control to s2
+({v}, .leaving {b} "s1" "next")
+  {v:value} for all s_{{i}} in s1 whose behavior is {{{b:behavior}}} and transfer control to next
+({v}, .ending [{a}, {b}])
+  {v:value}, for all s_{{i}} whose behavior includes {a:behavior} or {b:behavior}, and
+(.out "s_j", .leaving {b} "s_j" "next")
+  Vout(s_{{j}}) for all statements inside s_{{j}} whose behavior is {{{b:behavior}}} and trasfer control to next
+
+[table assignedValues : AssignedValue]
+{ statement := {0}, result := {1}, sources := {2} }
+  Statement: assigned | Result: value | Edges from the Result: source*
+
+# §15.2.6: a node of the graph, by the name that the rules give it.
+[node]
+"CF"
+  CF
+"CF'"
+  CF'
+"CF1"
+  CF1
+"CF2"
+  CF2
+"CFend"
+  CFend
+"V"
+  V
+"V1"
+  V1
+"V2"
+  V2
+"LV"
+  LV
+"RV"
+  RV
+"L1"
+  L1
+"L2"
+  L2
+"X"
+  X
+"Result"
+  Result
+"Value_return"
+  Value_return
+"Value_return_i_contents"
+  Value_return_i_contents
+"param_i"
+  param_i
+"MayBeNonUniform"
+  MayBeNonUniform
+
+[nodes]
+[]
+  {nothing}
+[{n}]
+  {n:node}
+
+[analyzed]
+({s}, [])
+  {s:statement}
+(.sequence, [.has .next (.part "s1") true])
+  s1 s2, with Next in behavior of s1
+(.sequence, [.has .next (.part "s1") false])
+  s1 s2, without Next in behavior of s1
+({s}, [.is .whole {b} true])
+  {s:statement} with behavior {b:behaviors}
+({s}, [.is .whole [.next] false])
+  {s:statement} with another behavior
+(.loopWithout, [.has .return (.part "s1") false])
+  loop {{s1}} Return not in behavior of s1
+(.loopWithout, [.has .return (.part "s1") true])
+  loop {{s1}} Return in behavior of s1
+(.loop, [.is (.part "s1") {b} true])
+  loop {{s1 continuing {{s2}}}} s1 has behavior {b:behaviors}
+(.loop, [.either (.part "s1") {a} {b}])
+  loop {{s1 continuing {{s2}}}} s1 has behavior {a:behaviors} or {b:behaviors}
+(.loop, [.meets (.part "s1") {b} true])
+  loop {{s1 continuing {{s2}}}} s1's behaviour intersects {b:behaviors}
+
+[analysis]
+.of {n} {p} {m}
+  ({n:node}, {p:analyzed part}) => {m:node}
+.ofLeft {n} {p} {m}
+  LHSValue: ({n:node}, {p:analyzed part}) => {m:node}
+.ofEach "V" "s" "CF_"
+  (V, s_1) => CF_1 ... (V, s_n) => CF_n
+.ofCall false
+  Invoke function call analysis: (CF, f()) => Result
+  Invoke function call analysis: (CF, f(e1,...,eN)) => Result
+.ofCall true
+  Invoke function call analysis: LHSValue: (CF, f()) => Result
+  Invoke function call analysis: LHSValue: (CF, f(e1,...,eN)) => Result
+.valueBefore "X"
+  X is the node corresponding to the value of "x" at the input to the statement containing this expression
+.valueAfter "X"
+  X is the node corresponding to the value of "x" at the output of the statement containing this expression.
+.nodeOf "X"
+  X is the node corresponding to "x"
+
+[analyzed part]
+"s"
+  s
+"s1"
+  s1
+"s2"
+  s2
+"e"
+  e
+"e1"
+  e1
+"e2"
+  e2
+
+[resulting]
+({n}, [])
+  {n:node}
+({n}, [.has {b} (.part "s1") false])
+  {n:node} if {b:behavior} not in behavior of s1
+({n}, [.has {b} (.part "s1") true])
+  {n:node} if {b:behavior} in behavior of s1
+
+[edge]
+{ source := {a}, targets := [{b}] }
+  {a:node} -> {b:node}
+{ source := {a}, targets := {b} }
+  {a:node} -> {{{b:node,}}}
+{ source := {a}, targets := {b}, when := [.meets (.part "s1") {c} true] }
+  {a:node} -> {{{b:node,}}}, if behavior of s1 intersects {c:behaviors}
+  {a:node} -> {{{b:node,}}} if behavior of s1 intersects {c:behaviors}
+{ source := {a}, targets := [{b}], when := [.meets (.part "s1") {c} false] }
+  {a:node} -> {b:node}, if behavior of s1 does not intersect {c:behaviors}
+  {a:node} -> {b:node} if behavior of s1 does not intersect {c:behaviors}
+{ source := "CFend", targets := ["CF_i"], each := true }
+  CFend -> {{CF_1, ..., CF_n}}
+{ source := {a}, targets := ["Vin(prev)"], each := true }
+  For each function address space pointer parameter i, {a:node} -> Vin(prev) (see § 15.2.5 Function-scope Variable Value Analysis)
+
+[table uniformityOfStatements : UniformityRule (Statement × List BehaviorPremise)]
+{ form := {0}, nodes := {1}, analyses := {2}, result := {3}, edges := {4} }
+  Statement: analyzed | New nodes: nodes | Recursive analyses: analysis* | Resulting control flow node: resulting | New edges: edge*
+
+[root]
+.memoryView true
+  where the identifier appears as the root identifier of a memory view expression, MVE, and the load rule is invoked on MVE during type checking
+.memoryView false
+  where the identifier appears as the root identifier of a memory view expression, MVE, and the load rule is not invoked on MVE during type checking
+.swizzleView true
+  where the identifier appears as the root identifier of a swizzle view expression, SVE, and the swizzle view load rule is invoked on SVE during type checking
+.swizzleView false
+  where the identifier appears as the root identifier of a swizzle view expression, SVE, and the swizzle view load rule is not invoked on SVE during type checking
+
+[used]
+.shortCircuit "||"
+  e1 || e2
+.shortCircuit "&&"
+  e1 && e2
+.literal
+  Literal
+.variable .function none
+  identifier resolving to function-scope variable "x"
+.variable .function (some {r})
+  identifier resolving to function-scope variable "x", {r:root}
+# The second one says that the rule is invoked, and means that it is not: docs/spec-issues/wgsl-slips.md.
+.pointerParameter (.memoryView false)
+  identifier resolving to function-scope variable "x", where "x" is the desugared pointer parameter i, and where the identifier appears as the root identifier of a memory view expression, MVE, and the load rule is not invoked on MVE during type checking
+.pointerParameter (.swizzleView false)
+  identifier resolving to function-scope variable "x", where "x" is the desugared pointer parameter i, and where the identifier appears as the root identifier of a swizzle view expression, SVE, and the swizzle view load rule is invoked on SVE during type checking
+.value
+  identifier resolving to const-declaration, override-declaration, let-declaration, or non-built-in formal parameter of non-pointer type "x"
+.valueOrParameter
+  identifier resolving to const-declaration, override-declaration, let-declaration, or formal parameter "x"
+.sharedPointer {r}
+  identifier resolving to a formal parameter of pointer type in the storage, workgroup, or private address spaces with a non-read-only access mode {r:root}
+.readOnlyPointer
+  identifier resolving to a formal parameter of pointer type in an address space other than function with a read-only access mode
+.builtinValue true
+  identifier resolving to uniform built-in value "x"
+.builtinValue false
+  identifier resolving to non-uniform built-in value "x"
+.readOnlyVariable
+  identifier resolving to read-only module-scope variable "x"
+.variable .module (some {r})
+  identifier resolving to non-read-only module-scope variable "x" {r:root}
+.variable .module none
+  identifier resolving to module-scope variable "x"
+.paren
+  ( e )
+.unary
+  op e, where op is a unary operator
+.binary
+  e1 op e2, where op is a non-short-circuiting binary operator
+.member
+  e.field, where field is a structure member name
+.swizzle
+  e.swiz, where swiz is a swizzle name
+.indirection
+  *e
+.addressOf
+  &e
+.index
+  e2[e1]
+.callWithout
+  f() Function call expression without arguments
+.call
+  f(e1,...,eN) Function call expression with arguments
+
+[table uniformityOfValues : UniformityRule Used]
+{ form := {0}, nodes := {1}, analyses := {2}, result := ({3}, []), edges := {4} }
+  Expression: used | New nodes: nodes | Recursive analyses: analysis* | Resulting value node: node | New edges: edge*
+[table uniformityOfTargets : UniformityRule Used]
+{ form := {0}, nodes := {1}, analyses := {2}, result := ({3}, []), edges := {4} }
+  Expression: used | New nodes: nodes | Recursive analyses: analysis* | Resulting variable node: node | New edges: edge*
+
+
+[module Functions]
+The built-in functions, and how accurate they are (§15.7.4.1, §17).
+  Shaders.Wgsl.Function
+
+
+# ---- Built-in functions (§17).
+
+[attributes]
+{ isConst := true, mustUse := true }
+  @const @must_use
+{ isConst := false, mustUse := true }
+  @must_use
+{ isConst := false, mustUse := false }
+  {nothing}
+
+[template parameter]
+.type {t}
+  {t:type}
+.count "N"
+  N
+
+[template parameters]
+[]
+  {nothing}
+{t}
+  <{t:template parameter,}>
+
+[parameter]
+.one {x} {t}
+  {x:name}: {t:type}
+.more
+  ...
+
+[parameters]
+[]
+  ()
+{p}
+  ({p:parameter,})
+
+[returned]
+none
+  {nothing}
+some {t}
+  -> {t:type}
+
+[signature]
+{ attributes := {a}, name := {f}, template := {g}, parameters := {p}, returns := {r} }
+  {a:attributes} fn {f:name}{g:template parameters}{p:parameters}{r:returned}
+
+# Where a function is defined, for each component of its arguments.
+[domain]
+.interval (.at (-{a})) (.at {b})
+  Interval [−{a:number}, {b:number}]
+.interval (.at {a}) .infinity
+  Interval [{a:number}, +∞]
+.interval .beforeInfinity .beforeInfinity
+  Interval (−∞, +∞)
+
+[table functions : Function]
+{ signatures := {0}, premises := {1}, domain := {3} }
+  down | Overload/Overloads: signature* | [Parameterization/Preconditions]: premise* | Description: prose | [Scalar domain/Domain]: domain? | []: aside | []: aside
+{ signatures := [{1}], premises := {0}, domain := none }
+  Parameterization: premise* | Overload: signature
+
+[component of gather]
+{l}
+  {l:letter}
+
+# Which texel each component of `textureGather` is from: the higher or the lower coordinate.
+[gathered]
+(false, true)
+  (u_{{min}},v_{{max}})
+(true, true)
+  (u_{{max}},v_{{max}})
+(true, false)
+  (u_{{max}},v_{{min}})
+(false, false)
+  (u_{{min}},v_{{min}})
+
+[table gatheredTexels : Char × Bool × Bool]
+({0}, {1})
+  Result component: component of gather | Relative texel coordinate: gathered
+
+[table textureParameters]
+()
+  plain | code | prose
+
+[declared function]
+{ signatures := [{s}], premises := [], domain := none }
+  {s:signature}
+{ signatures := [{s}], premises := [], domain := none, members := [("old_value", .param "T"), ("exchanged", .scalar .bool)] }
+  {s:signature} struct __atomic_compare_exchange_result<T> {{ old_value : T, // old value stored in the atomic exchanged : bool // true if the exchange was done }}
+
+# The declarations of §17.8, which have no table.
+[code atomicFunctions : Function]
+{0}
+  17.8. declared function
+
+
+# ---- Examples in the text that are tables.
+
+[accessor]
+"r"
+  r
+"rg"
+  rg
+"rgb"
+  rgb
+"rgba"
+  rgba
+
+# What `e.r` and so on are for an `e` of type `vec4<f32>` (§8.5.1).
+[table accessorExamples : String × Ty]
+({0}, {1})
+  Accessor: accessor | Result type: type
+
+
+# ---- Accuracy (§15.7.4.1).
+
+# A power of 2, and π.
+[bound]
+2 ^ (-{n})
+  2^{{-{n:number}}}
+2 ^ {n}
+  2^{{{n:number}}}
+{n}
+  {n:decimal}
+
+[accuracy]
+.exact
+  Correct result
+.rounded
+  Correctly rounded
+.roundedWhen .zeroOrNormal
+  Correctly rounded, when x is zero or normal
+.ulp {n}
+  {n:decimal} ULP
+.ulpOf {a} {b}
+  {a:number} + {b:number} * |x| ULP
+.when (.magnitude {x} ({a}) ({b})) (.ulp {n})
+  {n:decimal} ULP for |{x:name}| in the range [{a:bound}, {b:bound}]
+.when (.magnitudeOfNormal {x} ({a}) ({b}) {y}) (.ulp {n})
+  {n:decimal} ULP for |{x:name}| in the range [{a:bound}, {b:bound}], and {y:name} is finite and normal
+.when (.outside "x" ({a}) ({b})) (.ulp {n})
+  {n:decimal} ULP when x is outside the interval [{a:bound}, {b:bound}]
+.absolute ({m} / 10 ^ {n})
+  Absolute error {m:decimal}×10^{{-{n:number}}}
+.when (.inside "x" ({a}) ({b})) (.absolute ({e}))
+  Absolute error at most {e:bound} when x is in the interval [{a:bound}, {b:bound}]
+.when .withinPi (.absolute ({e}))
+  Absolute error at most {e:bound} when x is in the interval [-π, π]
+.any
+  Infinite ULP
+.worse [{a}, {b}]
+  The worse of: {a:accuracy} {b:accuracy}
+.inherited {e}
+  Inherited from {e:code}
+.inheritedWhere {e} [{t}]
+  Inherited from {e:code}, where {t:code}
+.inheritedUnless {e} {k} {c}
+  Inherited from {e:code}, where {k:code} If {c:code} the result is precisely 0.0
+.inheritedByShape {v} {s}
+  Inherited from {v:code} in the vector case, and {s:code} in the scalar case
+.inheritedByIndex {e} "i" "j"
+  Inherited from {e:code} where i ≠ j
+.inheritedSum {e}
+  Inherited from sum of {e:code}
+.reduced .sum .all
+  Inherited from sum of x for all active invocations in the subgroup
+.reduced .sum .before
+  Inherited from the sum of x for all active invocations in the subgroup whose subgroup invocation IDs are less than the current invocation’s ID
+.reduced .sum .upTo
+  Inherited from the sum of x for all active invocations in the subgroup whose subgroup invocation IDs are less than or equal to current invocation’s ID
+.reduced .product .all
+  Inherited from the product of x for all active invocations in the subgroup
+.reduced .product .before
+  Inherited from the product of x_{{i}} for all active invocations in the subgroup whose subgroup invocation ID is less than ID of the i’th invocation
+.reduced .product .upTo
+  Inherited from the product of x_{{i}} for all active invocations in the subgroup whose subgroup invocation ID is less than or equal to ID of the i’th invocation
+.reduced .max .all
+  Inherited from max(x) for all active invocations in the subgroup
+.reduced .min .all
+  Inherited from min(x) for all active invocations in the subgroup
+.roundedIntermediate
+  Correctly rounded intermediate result value. Correct result
+.eitherOfSubnormal
+  If both x and y are subnormal, the result may be either input
+.median "min(max(x,low),high)"
+  The infinitely precise result is computed as either min(max(x,low),high), or with a median-of-3-values formulation. These may differ when low > high.
+.anySubnormal
+  If x and either low or high are subnormal, the result may be any of the subnormal values. This follows from the possible results from the min and max functions on subnormal inputs.
+.notApplicable
+  N/A
+
+[table accuracies : List String × List Accuracy × List Accuracy]
+({0}, {1}, {2})
+  Expression: code* | Accuracy for f32: accuracy* | Accuracy for f16: accuracy*
+  Built-in Function: code* | Accuracy for f32: accuracy* | Accuracy for f16: accuracy*

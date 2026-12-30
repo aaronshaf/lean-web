@@ -677,6 +677,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "wgsl-gen"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "notation",
+ "units",
+ "versions",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
