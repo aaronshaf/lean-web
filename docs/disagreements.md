@@ -133,6 +133,14 @@ Seen in the same three engines, through `Intl.Segmenter`.
 | `tag-characters-in-clusters` | a tag character after a letter is in its grapheme cluster, by the file with the values of Grapheme_Cluster_Break (UAX #29 §3.1; [the table of the annex](spec-issues/tag-characters-in-clusters.md) says otherwise) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 | `digits-in-sentences` | no sentence ends between a full stop and a digit, and which characters are digits says the file with the values of Sentence_Break (UAX #29, SB6; [the table of the annex](spec-issues/digits-in-sentences.md) has fewer) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 
+## UTS #10, collation
+
+Seen in the same three engines, through `Intl.Collator`.
+
+| Case | What the standard says | What they do | Not yet here |
+|---|---|---|---|
+| `contractions-behind-blocked-marks` | a letter and a mark that are one letter of the table are found with other marks between them, also behind one that is blocked (UTS #10 §7.2, S2.1.1; [§3.5](spec-issues/contractions-behind-blocked-marks.md) says otherwise) | all three do so. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+
 ## OpenType
 
 What the libraries that browsers draw and shape text with do otherwise than OpenType 1.9.1 says: FreeType 2.15.0, HarfBuzz 15.2.0 and skrifa 0.50.0. All seen on Dec 29 2026 by running them on a font for each line, but for version 2.0 of `CBDT`, which is in the sources of FreeType and HarfBuzz and in three fonts of HarfBuzz's tests. The fonts become cases with the comparison with these libraries (spec 064 FR2). `Fonts` does as the text says, and has no profile of a library yet. What the text leaves open is in [open-points.md](open-points.md#fonts).

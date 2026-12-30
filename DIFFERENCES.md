@@ -429,6 +429,18 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux's rule of Dec 28 2026: each engine profile does what its live engine does, and the `test262` profile what test262 asserts. Coordinator's decision, the same day.
 - **Tests**: `tests/profiles/unicode-version.js`, on the four profiles and the three engines; test262's `built-ins/RegExp/property-escapes/generated`.
 
+## Unicode's algorithms
+
+The references are the Unicode Standard and what belongs to it, whose words are not here. A page has what the text says.
+
+### A separator stands before the text in a sort key (UTS #10 §7.3, S3.10)
+
+- **The reference**: the text is appended to the weights of the last level, with nothing between the two.
+- **Here** ([sort-keys-without-a-separator](docs/spec-issues/sort-keys-without-a-separator.md)): a 0 is between them, as between two levels.
+- **Why**: a character would be compared with a weight, and a difference at the last level would count before one at the level before it. ICU 78.2 and 78.3, the libraries of JavaScriptCore's build 331672 and of Node 26.15.1, have a separator there, and so do appendix A.3.2 of the text itself and the comments of Unicode's test files.
+- **Approval**: vjeux's rule above, Dec 28 2026: what is live.
+- **Tests**: `Unicode.CollationTest.text_without_a_separator`, `Unicode.Collation.Collator.compare_eq_levels`.
+
 ## Compression formats
 
 The references are RFC 1951 (DEFLATE), RFC 7932 (Brotli) and RFC 8878 (Zstandard). Each difference with a page is a correction in `subprojects/compression/spec-data/<text>/<version>/corrections.txt`, by the name of that page: what is generated is from the text with these changes, and so is what the library is held to. An erratum that the RFC Editor verified belongs to the text and is no difference (5948, 6441, 6442, 7297 and 7517). The streams of the pages ran on Dec 29 2026.

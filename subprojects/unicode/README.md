@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `cargo xtask build Unicode`. Each block below is a whole file, and `-- …` has what a command prints.
 
-`import Unicode.Casing.Text` has all of what is here, `import Unicode.Text` all but the case of texts, and `open Unicode` their names.
+`import Unicode.Text` has the characters and the forms of strings, `import Unicode.Casing.Text` their case too, `import Unicode.Collation.Text` their order, and `open Unicode` the names of all.
 
 **A property of a character** is a function of a version. `reference` is the newest one, Unicode 18.0.0:
 
@@ -89,6 +89,29 @@ open Unicode
 
 The four ways to match are the standard's (`CaselessMatching`), and `reference.titlecaseWords` gives title case to a text that is divided into words.
 
+**The order of strings** for people, by Unicode's collation algorithm: letters first, then accents, then case, and punctuation not at all.
+
+```lean
+import Unicode.Collation.Text
+open Unicode Collation
+
+#eval ["zebra", "Émile", "co-op", "Zürich", "emil", "coop", "Coop"].mergeSort (·.collate · |>.isLE)
+-- ["co-op", "coop", "Coop", "emil", "Émile", "zebra", "Zürich"]
+
+-- the same letters, whatever their accents and case are
+#eval "Élève".collate "eleve" { strength := 1 }
+-- Ordering.eq
+
+-- punctuation as characters like all others
+#eval "co-op".collate "coop" { variables := .nonIgnorable }
+-- Ordering.lt
+
+#eval sortKey (ofDatabase reference) {} "Nil".codePoints
+-- [9767, 9614, 9691, 0, 32, 32, 32, 0, 8, 2, 2]
+```
+
+This is the default order, which no language has exactly; the tailorings of CLDR for each of them come next.
+
 **Another version of Unicode** is another argument. Those that are here answer side by side:
 
 ```lean
@@ -130,13 +153,23 @@ example (s : String) : s.isCaselessMatch s.lowercase = true := isCaselessMatch_l
 example (s : String) : s.casefold.casefold = s.casefold := casefold_casefold reference_mem s false
 ```
 
-**What isn't here yet:** the division of texts into clusters, words and sentences, line breaks, the order of bidirectional texts, collation and domain names; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
+And the order of strings is one that a sort can use, by any table and any settings: whoever sorts by it can rely on that without looking at the data.
+
+```lean
+import Unicode.Collation.Text
+open Unicode Collation
+
+example (c : Collator) (a b d : List Nat) (h : c.le a b) (h' : c.le b d) : c.le a d := c.le_trans h h'
+example (s : String) : s.collate (s.normalize .nfd) = .eq := collate_normalize reference_mem s .nfd {} rfl
+```
+
+**What isn't here yet:** the division of texts into clusters, words and sentences, line breaks, the order of bidirectional texts, the orders of single languages and domain names; [the plan](specs/061-unicode/plan.md) has their order. The data for them are here already, as `reference.wordBreak` and `reference.bidiClass`. The names of characters, such as LATIN SMALL LETTER E, are left out on purpose, because nothing in a browser reads them ([spec 061](specs/061-unicode/spec.md) FR18).
 
 ## What is in this folder
 
 - [Spec 061](specs/061-unicode/spec.md) says what it has to do, and which tests hold it to that.
 - Its [plan](specs/061-unicode/plan.md) says in which order, and what is done.
-- `lean/Unicode/` is its library, `Unicode`. It imports nothing but Lean's own library. The Character Database, normalization and case are there, in versions 17.0.0 and 18.0.0; the other algorithms come next.
+- `lean/Unicode/` is its library, `Unicode`. It imports nothing but Lean's own library. The Character Database, normalization, case and collation are there, in versions 17.0.0 and 18.0.0; the other algorithms come next.
 - `crates/unicode-tables` generates the database's tables from the files that Unicode publishes, and `crates/unicode-tests` has the suites, which read them once more.
 - `tests/` has what the suites are expected to do. The annexes are cited by the numbers of their sections and definitions, and none of their words are here ([spec 003](../../specs/003-repository-and-tooling/spec.md) FR14).
 
@@ -148,5 +181,6 @@ To check it alone, from the root of the repository:
 cargo xtask conformance unicode/database
 cargo xtask conformance unicode/normalization
 cargo xtask conformance unicode/casing
+cargo xtask conformance unicode/collation
 cargo xtask full-check --cycle --sub-project unicode
 ```

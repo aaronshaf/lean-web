@@ -19,6 +19,10 @@ inputs = ["unicode"]
 runner = "lean-web-unicode"
 inputs = ["unicode"]
 
+[package.metadata.suites.collation]
+runner = "lean-web-unicode"
+inputs = ["unicode-tests"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true

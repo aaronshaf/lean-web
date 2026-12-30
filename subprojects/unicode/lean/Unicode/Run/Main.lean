@@ -1,23 +1,27 @@
 import Protocol.Batch
 import Unicode.Casing.Mappings
+import Unicode.Collation.Keys
 
 /-!
 # The program for the suites (spec 061 FR17)
 
-`lean-web-unicode` answers a line of JSON for each line of JSON. A request has the `"version"` of the standard, and `"ask"` says
-what is asked. Values are written as the files of the Character Database write them:
+`lean-web-unicode` answers a line of JSON for each line of JSON. A request has the `"version"` of the standard, and `"ask"`
+says what is asked. Values are written as the files of the Character Database write them:
 
-* `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code point
-  that a mapping has as itself is `#`, and where there is no value it is empty;
+* `property`, with its `"name"`: `{"runs": [[0, "Cc"], [32, "Zs"], …]}`, from which code point on it has which value. A code
+  point that a mapping has as itself is `#`, and where there is no value it is empty;
 * `domains`: the same for the status, the mapping and the note of `IdnaMappingTable.txt`, with semicolons between them;
-* `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code point
-  has by itself, then each of the strings, and how many strings are in the tree;
+* `collation`, `emoji` and `variations`, each with `"strings"`: `{"of": […], "strings": […], "count": …}`: what every code
+  point has by itself, then each of the strings, and how many strings are in the tree;
 * `names`: every property with its names, and those of its values;
 * `lists`: what the other files say that is about a few characters;
 * `normalize`, with `"texts"`: `{"texts": [[…], …]}`: of each text its NFC, NFD, NFKC and NFKD;
 * `changed`: `{"changed": […]}`: every code point that one of these forms changes;
-* `cases`, with a `"language"` where there is one: for every code point its upper, lower and title case, its folding, the one of
-  Turkic languages, and the simple forms of the first four, with semicolons between them, as `property` has it;
+* `cases`, with a `"language"` where there is one: for every code point its upper, lower and title case, its folding, the one
+  of Turkic languages, and the simple forms of the first four, with semicolons between them, as `property` has it;
+* `sortKeys`, with `"texts"` and `"variables"` that is `shifted` or `non-ignorable`: `{"keys": […], "orders": "<=>…"}`, the
+  key of each text by the default table with four levels and the text itself, and how each one after the first compares with
+  the one before it;
 * `convert`, with `"texts"` and `"to"` that is `upper` or `lower`, and a `"language"`: `{"texts": […]}` in that case.
 -/
 
@@ -143,6 +147,15 @@ def ofCases (db : Database) (language : Option String) : Json :=
   let value (c : Nat) : Option (List (List Nat)) := let own := own c; if own.all (· = [c]) then none else some own
   runs value fun | none => "#" | some texts => ";".intercalate (texts.map fun text => spaced (text.map hex))
 
+def ofSortKeys (db : Database) (variables : Collation.VariableWeighting) (texts : List (List Nat)) : Json :=
+  let collator : Collation.Collator := { table := Collation.ofDatabase db, settings := { variables, strength := 4, isIdentical := true } }
+  let key (text : List Nat) : Json := .arr ((Collation.sortKey collator.table collator.settings text).map fun (n : Nat) => .num n)
+  let sign (a b : List Nat) : Char := match collator.compare a b with
+    | .lt => '<'
+    | .eq => '='
+    | .gt => '>'
+  .obj [("keys", .arr (texts.map key)), ("orders", .str (.ofList (List.zipWith sign (texts.drop 1) texts)))]
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let version ← request.get "version" Json.str?
@@ -171,6 +184,12 @@ def respond (request : Json) : Except String (IO Json) := do
   | "normalize" => return pure (ofTexts db (← strings "texts"))
   | "changed" => pure (pure (.obj [("changed", .arr (changedBelow db codePoints []))]))
   | "cases" => pure (pure (ofCases db ((request.field? "language").bind Json.str?)))
+  | "sortKeys" =>
+    let texts ← strings "texts"
+    match ← request.get "variables" Json.str? with
+    | "shifted" => return pure (ofSortKeys db .shifted texts)
+    | "non-ignorable" => return pure (ofSortKeys db .nonIgnorable texts)
+    | other => .error s!"no way to weigh variable elements `{other}`"
   | "convert" =>
     let language := (request.field? "language").bind Json.str?
     let to ← request.get "to" Json.str?
