@@ -2,14 +2,19 @@
 
 This directory includes material copied from or derived from the source of the [WebAssembly Core
 Specification](https://www.w3.org/TR/2026/CRD-wasm-core-2-20261211/), the W3C Candidate Recommendation Draft of December
-11 2026: the files of `specification/wasm-latest/` in
+11 2026: the files of `specification/wasm-latest/` and of `document/core/` in
 [WebAssembly/spec](https://github.com/WebAssembly/spec) at commit `c92c47aa986f7e88a1bf355a17aaeeaa401f23ca`.
 Copyright © 2026 World Wide Web Consortium; the repository's own pages say “2017-2025, WebAssembly Community Group”.
 
-`corrections.txt` quotes lines of that source and says beside each what it is changed to. The changes are this project's, and
-neither the Community Group nor W3C has seen them.
+`corrections.txt` quotes lines of the source and of the document, and says beside each what it is changed to. The changes are
+this project's, and neither the Community Group nor W3C has seen them. Comments in `subprojects/wasm/`, its specs and the pages
+of `docs/` quote sentences and formulas of the document, each with where it is.
 
-The material is under the notice and license below, and not under the MIT license of the rest of the repository.
+This material is under the notice and license below, and not under the MIT license of the rest of the repository.
+
+A few lines are from two other directories of the same commit: names, values and one comment of the core test suite (`test/`), and
+three lines of what the official tool prints (`spectec/test-frontend/TEST.md`). These are under the Apache License 2.0, whose text
+is in [`crates/spectec/LICENSE.md`](../../../crates/spectec/LICENSE.md). Each is quoted as it is, with its file and line.
 
 ```
 W3C SOFTWARE AND DOCUMENT NOTICE AND LICENSE

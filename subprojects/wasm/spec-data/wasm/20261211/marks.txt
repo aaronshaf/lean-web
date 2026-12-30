@@ -2,3 +2,217 @@
 # (`crates/wasm-gen/src/marks.rs` has what there is). `wasm-gen units <unit>` prints the words of a unit, and with `--lean` what its mark
 # names. A mark counts when a second agent has read it, which `readings.txt` keeps.
 
+# exec/numerics
+exec/numerics:_Numerics,_paragraph_1 reader
+exec/numerics:_Numerics,_paragraph_2 Wasm.Nans.mem_nans, Wasm.Spec.binop_
+exec/numerics:_Numerics,_paragraph_3 Wasm.Spec.binop_, Wasm.Integers.division_has_no_result, Wasm.Sentences.remainder_has_no_result, Wasm.Sentences.truncation_has_no_result
+exec/numerics:_Numerics,_paragraph_4 Wasm.Spec.fcopysign_, Wasm.Spec.fmin_, Wasm.firstTaken, Wasm.Spec.fmin__eq_first; issue wasm-nan-order
+exec/numerics:_Numerics,_paragraph_5,_a_note Wasm.Spec.fcopysign_
+exec/numerics:_Numerics,_paragraph_6,_a_note Wasm.Spec.fcopysign_
+exec/numerics:_Numerics,_paragraph_7,_a_note Wasm.Spec.fcopysign_
+exec/numerics:_Numerics,_paragraph_8,_a_note Wasm.Spec.fcopysign_
+exec/numerics:_Numerics,_paragraph_9 Wasm.Document.lifted, Wasm.Document.lifted_to_pairs, Wasm.Sentences.lengths_must_be_equal
+exec/numerics:_Numerics,_formula_1 Wasm.Document.lifted, Wasm.Document.lifted_to_pairs
+exec/numerics:_Numerics,_paragraph_10,_a_note reader
+exec/numerics:_Numerics,_paragraph_11,_a_note reader
+exec/numerics:_Numerics,_paragraph_12,_a_note reader
+exec/numerics:_Numerics,_paragraph_13,_a_note issue wasm-words-beside-formulas
+exec/numerics:_Numerics,_paragraph_14 reader
+exec/numerics:_Numerics,_paragraph_15 Wasm.Bit
+exec/numerics:_Numerics,_paragraph_16 Wasm.FNMag
+exec/numerics:_Numerics,_paragraph_17 Wasm.Sentences.rational_magnitudes
+exec/numerics:_Numerics,_paragraph_18 Wasm.Integers.signed_is_bijective, Wasm.Sentences.bits_are_bijective, Wasm.Sentences.bytes_are_bijective, Wasm.Sentences.lanes_are_bijective
+exec/numerics:_Numerics,_paragraph_19 head
+exec/numerics:_Numerics,_paragraph_20 Wasm.Spec.sat_u_, Wasm.Spec.sat_s_, Wasm.Integers.saturation_clamps
+exec/numerics:_Numerics,_paragraph_21 Wasm.Integers.saturation_clamps
+exec/numerics:_Numerics,_formula_3 Wasm.Document.sat_u_
+exec/numerics:_Numerics,_paragraph_22 Wasm.Integers.saturation_clamps
+exec/numerics:_Numerics,_formula_4 Wasm.Document.sat_s_
+exec/numerics:_Numerics,_Representations,_paragraph_1 head
+exec/numerics:_Numerics,_Representations,_paragraph_2 Wasm.Spec.zbytes_, Wasm.Spec.size, Wasm.Spec.psize
+exec/numerics:_Numerics,_Representations,_paragraph_3 Wasm.Sentences.bits_are_bijective
+exec/numerics:_Numerics,_Representations,_Integers,_paragraph_1 Wasm.Numbers.ibits_iff, Wasm.Numbers.number_eq_sum
+exec/numerics:_Numerics,_Representations,_Integers,_paragraph_2 Wasm.Spec.iand_, Wasm.Spec.ior_, Wasm.Spec.ixor_, Wasm.Spec.inot_
+exec/numerics:_Numerics,_Representations,_Floating-Point,_paragraph_1 head
+exec/numerics:_Numerics,_Representations,_Floating-Point,_paragraph_2 Wasm.Spec.M, Wasm.Spec.E
+exec/numerics:_Numerics,_Representations,_Vectors,_paragraph_1 Wasm.vN, Wasm.Spec.vbytes_, Wasm.Shape.X_ok, Wasm.Spec.lanes_
+exec/numerics:_Numerics,_Representations,_Vectors,_paragraph_2 Wasm.Sentences.lanes_are_bijective
+exec/numerics:_Numerics,_Representations,_Vectors,_paragraph_3 head
+exec/numerics:_Numerics,_Representations,_Storage,_paragraph_1 head
+exec/numerics:_Numerics,_Representations,_Storage,_paragraph_2 Wasm.Sentences.bytes_are_bijective
+exec/numerics:_Numerics,_Integer_Operations,_Sign_Interpretation,_paragraph_1 Wasm.iN, Wasm.Spec.signed_, Wasm.Integers.signed_eq
+exec/numerics:_Numerics,_Integer_Operations,_Sign_Interpretation,_formula_1 Wasm.Document.signed_
+exec/numerics:_Numerics,_Integer_Operations,_Sign_Interpretation,_paragraph_2 Wasm.Integers.signed_is_bijective
+exec/numerics:_Numerics,_Integer_Operations,_Boolean_Interpretation,_paragraph_1 head
+exec/numerics:_Numerics,_Integer_Operations,_Boolean_Interpretation,_formula_1 Wasm.Document.bool
+exec/numerics:_Numerics,_Integer_Operations,_iadd_N(i_1,_i_2) Wasm.Document.iadd_
+exec/numerics:_Numerics,_Integer_Operations,_isub_N(i_1,_i_2) Wasm.Document.isub_
+exec/numerics:_Numerics,_Integer_Operations,_imul_N(i_1,_i_2) Wasm.Document.imul_
+exec/numerics:_Numerics,_Integer_Operations,_idivu_N(i_1,_i_2) Wasm.Document.idiv_, Wasm.Integers.idiv_u
+exec/numerics:_Numerics,_Integer_Operations,_idivs_N(i_1,_i_2) Wasm.Document.idiv_, Wasm.Integers.idiv_s
+exec/numerics:_Numerics,_Integer_Operations,_iremu_N(i_1,_i_2) Wasm.Document.irem_, Wasm.Integers.idiv_u
+exec/numerics:_Numerics,_Integer_Operations,_irems_N(i_1,_i_2) Wasm.Document.irem_, Wasm.Integers.irem_s
+exec/numerics:_Numerics,_Integer_Operations,_ieq_N(i_1,_i_2) Wasm.Document.ieq_
+exec/numerics:_Numerics,_Integer_Operations,_ine_N(i_1,_i_2) Wasm.Document.ine_
+exec/numerics:_Numerics,_Integer_Operations,_iltu_N(i_1,_i_2) Wasm.Document.ilt_
+exec/numerics:_Numerics,_Integer_Operations,_ilts_N(i_1,_i_2) Wasm.Document.ilt_
+exec/numerics:_Numerics,_Integer_Operations,_igtu_N(i_1,_i_2) Wasm.Document.igt_
+exec/numerics:_Numerics,_Integer_Operations,_igts_N(i_1,_i_2) Wasm.Document.igt_
+exec/numerics:_Numerics,_Integer_Operations,_ileu_N(i_1,_i_2) Wasm.Document.ile_
+exec/numerics:_Numerics,_Integer_Operations,_iles_N(i_1,_i_2) Wasm.Document.ile_
+exec/numerics:_Numerics,_Integer_Operations,_igeu_N(i_1,_i_2) Wasm.Document.ige_
+exec/numerics:_Numerics,_Integer_Operations,_iges_N(i_1,_i_2) Wasm.Document.ige_
+exec/numerics:_Numerics,_Integer_Operations,_iminu_N(i_1,_i_2) Wasm.Document.imin_
+exec/numerics:_Numerics,_Integer_Operations,_imins_N(i_1,_i_2) Wasm.Document.imin_
+exec/numerics:_Numerics,_Integer_Operations,_imaxu_N(i_1,_i_2) Wasm.Document.imax_
+exec/numerics:_Numerics,_Integer_Operations,_imaxs_N(i_1,_i_2) Wasm.Document.imax_
+exec/numerics:_Numerics,_Integer_Operations,_iaddsatu_N(i_1,_i_2) Wasm.Document.iadd_sat_
+exec/numerics:_Numerics,_Integer_Operations,_iaddsats_N(i_1,_i_2) Wasm.Document.iadd_sat_
+exec/numerics:_Numerics,_Integer_Operations,_isubsatu_N(i_1,_i_2) Wasm.Document.isub_sat_
+exec/numerics:_Numerics,_Integer_Operations,_isubsats_N(i_1,_i_2) Wasm.Document.isub_sat_
+exec/numerics:_Numerics,_Integer_Operations,_ieqz_N(i) Wasm.Document.ieqz_
+exec/numerics:_Numerics,_Integer_Operations,_inez_N(i) Wasm.Document.inez_
+exec/numerics:_Numerics,_Integer_Operations,_iextendMs_N(i) Wasm.Document.iextend_
+exec/numerics:_Numerics,_Integer_Operations,_iabs_N(i) Wasm.Document.iabs_
+exec/numerics:_Numerics,_Integer_Operations,_ineg_N(i) Wasm.Document.ineg_
+exec/numerics:_Numerics,_Integer_Operations,_idivu_N(i_1,_i_2),_paragraph_1,_a_note Wasm.Integers.division_has_no_result
+exec/numerics:_Numerics,_Integer_Operations,_idivs_N(i_1,_i_2),_paragraph_1,_a_note Wasm.Integers.division_has_no_result
+exec/numerics:_Numerics,_Integer_Operations,_iremu_N(i_1,_i_2),_paragraph_1,_a_note Wasm.Sentences.remainder_has_no_result
+exec/numerics:_Numerics,_Integer_Operations,_irems_N(i_1,_i_2),_paragraph_1,_a_note Wasm.Sentences.remainder_has_no_result
+exec/numerics:_Numerics,_Integer_Operations,_iremu_N(i_1,_i_2),_paragraph_2,_a_note Wasm.Sentences.quotient_and_remainder
+exec/numerics:_Numerics,_Integer_Operations,_irems_N(i_1,_i_2),_paragraph_2,_a_note Wasm.Sentences.signed_quotient_and_remainder
+exec/numerics:_Numerics,_Floating-Point_Operations,_paragraph_1 Wasm.Sentences.Rounded, Wasm.Sentences.fadd_rounds, Wasm.Sentences.fsub_rounds, Wasm.Sentences.fmul_rounds, Wasm.Sentences.fdiv_rounds, Wasm.Sentences.fma_rounds, Wasm.Numbers.sqrt_iff, Wasm.Sentences.results_are_whole; issue wasm-fma-cases
+exec/numerics:_Numerics,_Floating-Point_Operations,_paragraph_2 Wasm.Sentences.fadd_rounds, Wasm.Sentences.fsub_rounds, Wasm.Sentences.fmul_rounds, Wasm.Sentences.fdiv_rounds, Wasm.Sentences.fma_rounds, Wasm.Numbers.sqrt_iff, Wasm.Numbers.float_iff
+exec/numerics:_Numerics,_Floating-Point_Operations,_paragraph_3 Wasm.Sentences.payloads_may_be_kept
+exec/numerics:_Numerics,_Floating-Point_Operations,_paragraph_4 Wasm.Sentences.HasAResult, Wasm.Sentences.every_operator_has_a_result, Wasm.Sentences.comparisons_have_a_result, Wasm.Sentences.conversions_have_a_result, Wasm.Test.convert_defined, Wasm.Test.trunc_sat_defined, Wasm.Symmetric.nans_congr
+exec/numerics:_Numerics,_Floating-Point_Operations,_paragraph_5,_a_note reader
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_1 Wasm.Numbers.float_iff
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_2 Wasm.Numbers.Exact
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_3 Wasm.Numbers.limit, Wasm.Sentences.limits; issue wasm-words-beside-formulas
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_4 Wasm.Numbers.Candidate
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_5 Wasm.Numbers.CandidatePair
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_6 head
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_7 Wasm.Numbers.Ieee.zero
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_8 Wasm.Numbers.Ieee.exact
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_9 Wasm.Numbers.Ieee.above
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_10 Wasm.Numbers.Ieee.below
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_11 Wasm.Numbers.Ieee.closest
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_12 Wasm.Numbers.Closest.first
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_13 Wasm.Numbers.Closest.second
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_14 Wasm.Numbers.Closest.first_even, Wasm.Numbers.Even
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_15 Wasm.Numbers.Closest.second_even, Wasm.Sentences.one_is_even
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_16 head
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_17 Wasm.Numbers.Rectify.neg_zero
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_18 Wasm.Numbers.Rectify.zero
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_19 head
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_20 Wasm.Numbers.Rectify.neg_limit, Wasm.Sentences.limits_have_the_sign
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_21 Wasm.Numbers.Rectify.limit, Wasm.Sentences.limits_have_the_sign
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_22 Wasm.Numbers.Rectify.exact
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_paragraph_23 head
+exec/numerics:_Numerics,_Floating-Point_Operations,_Rounding,_formula_2 Wasm.Numbers.Exact, Wasm.Numbers.limit, Wasm.Numbers.Candidate, Wasm.Numbers.CandidatePair, Wasm.Numbers.Even, Wasm.Numbers.Rectify, Wasm.Numbers.Closest, Wasm.Numbers.Ieee, Wasm.Numbers.float_iff
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_paragraph_1 Wasm.Sentences.fadd_gives, Wasm.Sentences.fsub_gives, Wasm.Sentences.fmul_gives, Wasm.Sentences.fdiv_gives, Wasm.Sentences.fma_gives, Wasm.Sentences.fmin_gives, Wasm.Sentences.whole_gives, Wasm.Sentences.pmin_of_a_nan, Wasm.Nans.promote_nan, Wasm.Sentences.madd_gives, Wasm.Sentences.relaxed_min_of_a_nan; issue wasm-nans-of-pmin
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_paragraph_2 Wasm.Nans.mem_nans
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_paragraph_3 Wasm.Nans.mem_nans
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_paragraph_4 Wasm.Nans.nans_deterministic
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_paragraph_5 head
+exec/numerics:_Numerics,_Floating-Point_Operations,_NaN_Propagation,_formula_1 Wasm.Nans.mem_nans, Wasm.Nans.nans_deterministic, Wasm.Spec.nans_; issue wasm-nan-order
+exec/numerics:_Numerics,_Floating-Point_Operations,_fsub_N(z_1,_z_2),_paragraph_1,_a_note Wasm.Sentences.difference_is_a_sum
+exec/numerics:_Numerics,_Floating-Point_Operations,_fma_N(z_1,_z_2,_z_3) Wasm.Spec.fma_, Wasm.Sentences.fma_rounds; issue wasm-fma-cases
+exec/numerics:_Numerics,_Conversions,_extendu_{M,N}(i),_paragraph_1,_a_note Wasm.Sentences.unsigned_extension_keeps_the_value
+exec/numerics:_Numerics,_Conversions,_truncu_{M,N}(z),_paragraph_1,_a_note Wasm.Sentences.truncation_has_no_result
+exec/numerics:_Numerics,_Conversions,_truncs_{M,N}(z),_paragraph_1,_a_note Wasm.Sentences.truncation_has_no_result
+exec/numerics:_Numerics,_Vector_Operations,_paragraph_1 reader
+exec/numerics:_Numerics,_Vector_Operations,_ivbitmask_N(i^m) Wasm.Document.ivbitmask_, Wasm.Document.mask_eq, Wasm.Spec.document_ivbitmask_; issue wasm-bitmask-order, wasm-words-beside-formulas
+exec/numerics:_Numerics,_Vector_Operations,_ivswizzle(i^n,_j^n) Wasm.Document.ivswizzle_, Wasm.Document.iswizzle_lane_, Wasm.Spec.document_ivswizzle_, Wasm.Spec.document_iswizzle_lane_
+exec/numerics:_Numerics,_Vector_Operations,_ivshuffle(j^n,_i_1^n,_i_2^n) Wasm.Document.ivshuffle_, Wasm.Spec.document_ivshuffle_
+exec/numerics:_Numerics,_Vector_Operations,_ivaddpairwise_N(i^{2m}) Wasm.Document.ivadd_pairwise_, Wasm.Spec.document_ivadd_pairwise_
+exec/numerics:_Numerics,_Vector_Operations,_ivmul_N(i_1^m,_i_2^m) Wasm.Document.ivmul_, Wasm.Spec.document_ivmul_
+exec/numerics:_Numerics,_Vector_Operations,_ivdot_N(i_1^{2m},_i_2^{2m}) Wasm.Document.ivdot_, Wasm.Spec.document_ivdot_; issue wasm-words-beside-formulas
+exec/numerics:_Numerics,_Vector_Operations,_ivdotsat_N(i_1^m,_i_2^m) Wasm.Document.ivdot_sat_, Wasm.Spec.document_ivdot_sat_; issue wasm-words-beside-formulas
+exec/numerics:_Numerics,_Vector_Operations,_vextunop_{X{sh}_1,_X{sh}_2}(c) Wasm.Document.vextunop__, Wasm.Spec.document_vextunop__
+exec/numerics:_Numerics,_Vector_Operations,_vextbinop_{X{sh}_1,_X{sh}_2}(c_1,_c_2) Wasm.Document.vextbinop__, Wasm.Document.ivextbinop__, Wasm.Spec.document_vextbinop__, Wasm.Spec.document_ivextbinop__
+exec/numerics:_Numerics,_Vector_Operations,_vextbinop_{X{sh}_1,_X{sh}_2}(c_1,_c_2),_paragraph_1,_a_note reader
+exec/numerics:_Numerics,_Vector_Operations,_vextternop_{X{sh}_1,_X{sh}_2}(c_1,_c_2,_c_3) Wasm.Document.vextternop__, Wasm.Spec.document_vextternop__
+exec/numerics:_Numerics,_Vector_Operations,_vextternop_{X{sh}_1,_X{sh}_2}(c_1,_c_2,_c_3),_paragraph_1,_a_note reader
+exec/numerics:_Numerics,_Vector_Operations,_VNARROW{K_}sx_{X{sh}_1,_X{sh}_2}(c_1,_c_2) Wasm.Document.vnarrowop__, Wasm.Spec.document_vnarrowop__; issue wasm-narrow-second-vector
+exec/numerics:_Numerics,_Vector_Operations,_vcvtop{K_}half^?{K_}zero^?_{X{sh}_1,_X{sh}_2}(i) Wasm.Document.vcvtop__, Wasm.Document.mem_setproduct, Wasm.Spec.document_vcvtop__, Wasm.Spec.document_convert_h, Wasm.Spec.document_convert_k, Wasm.Spec.document_convert_n, Wasm.Spec.document_convert_if
+exec/numerics:_Numerics,_Relaxed_Operations,_paragraph_1 Wasm.Choices, Wasm.Spec.Steps; choice
+exec/numerics:_Numerics,_Relaxed_Operations,_paragraph_2 Wasm.Relaxed2, Wasm.Relaxed4, Wasm.Document.parameters_are_defined, Wasm.Sentences.first_choice, Wasm.Sentences.first_of_four
+exec/numerics:_Numerics,_Relaxed_Operations,_formula_1 Wasm.Document.relaxed, Wasm.Document.relaxed2, Wasm.Document.relaxed4
+exec/numerics:_Numerics,_Relaxed_Operations,_paragraph_3,_a_note Wasm.Choices, Wasm.Spec.frelaxed_min_
+exec/numerics:_Numerics,_Relaxed_Operations,_paragraph_4,_a_note choice
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmadd_N(z_1,_z_2,_z_3),_paragraph_1,_a_note Wasm.Sentences.madd_is_unfused, Wasm.Sentences.choices_make_a_difference
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxednmadd_N(z_1,_z_2,_z_3),_paragraph_1,_a_note Wasm.Spec.frelaxed_nmadd_
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmin_N(z_1,_z_2),_paragraph_1,_a_note Wasm.Sentences.relaxed_min_is_min, Wasm.Sentences.relaxed_min_depends, Wasm.Sentences.relaxed_min_of_a_nan, Wasm.Sentences.choices_make_a_difference
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmax_N(z_1,_z_2),_paragraph_1,_a_note Wasm.Sentences.relaxed_min_is_min, Wasm.Sentences.relaxed_min_depends, Wasm.Sentences.relaxed_min_of_a_nan, Wasm.Sentences.choices_make_a_difference
+exec/numerics:_Numerics,_Relaxed_Operations,_irelaxedq15mulrs_N(i_1,_i_2),_paragraph_1,_a_note Wasm.Sentences.relaxed_q15_is_q15, Wasm.Sentences.relaxed_q15_depends, Wasm.Sentences.choices_make_a_difference
+exec/numerics:_Numerics,_Relaxed_Operations,_relaxedtrunc^u_{M,N}(z),_paragraph_1,_a_note Wasm.Sentences.relaxed_trunc_is_sat, Wasm.Sentences.relaxed_trunc_depends, Wasm.Sentences.relaxed_trunc_out_of_range
+exec/numerics:_Numerics,_Relaxed_Operations,_relaxedtrunc^s_{M,N}(z),_paragraph_1,_a_note Wasm.Sentences.relaxed_trunc_is_sat, Wasm.Sentences.relaxed_trunc_depends, Wasm.Sentences.relaxed_trunc_out_of_range
+exec/numerics:_Numerics,_Relaxed_Operations,_ivrelaxedswizzle(i^n,_j^n) Wasm.Document.ivrelaxed_swizzle_, Wasm.Document.irelaxed_swizzle_lane_, Wasm.Spec.document_ivrelaxed_swizzle_, Wasm.Spec.document_irelaxed_swizzle_lane_
+exec/numerics:_Numerics,_Relaxed_Operations,_ivrelaxedswizzle(i^n,_j^n),_paragraph_1,_a_note Wasm.Sentences.relaxed_swizzle_is_swizzle, Wasm.Sentences.relaxed_swizzle_depends, Wasm.Sentences.choices_make_a_difference
+exec/numerics:_Numerics,_Relaxed_Operations,_ivrelaxeddot_N(i_1^{2m},_i_2^{2m}) Wasm.Document.ivrelaxed_dot_, Wasm.Spec.document_ivrelaxed_dot_
+exec/numerics:_Numerics,_Relaxed_Operations,_ivrelaxeddot_N(i_1^{2m},_i_2^{2m}),_paragraph_1,_a_note Wasm.Sentences.relaxed_dot_is_dot, Wasm.Sentences.relaxed_dot_depends, Wasm.Sentences.dot_of_a_negative_number
+exec/numerics:_Numerics,_Relaxed_Operations,_irelaxedlaneselect_N(i_1,_i_2,_i_3),_paragraph_1,_a_note Wasm.Sentences.relaxed_select_is_select, Wasm.Sentences.relaxed_select_depends, Wasm.Sentences.choices_make_a_difference
+
+# The words beside the formulas that the generated functions are from.
+exec/numerics:_Numerics,_Integer_Operations,_inot_N(i) Wasm.Spec.inot_, Wasm.Integers.inot_
+exec/numerics:_Numerics,_Integer_Operations,_irev_N(i) Wasm.Spec.irev_, Wasm.Integers.irev_; issue wasm-bit-reversal
+exec/numerics:_Numerics,_Integer_Operations,_iand_N(i_1,_i_2) Wasm.Spec.iand_, Wasm.Integers.iand_
+exec/numerics:_Numerics,_Integer_Operations,_iandnot_N(i_1,_i_2) Wasm.Spec.iandnot_, Wasm.Integers.iandnot_
+exec/numerics:_Numerics,_Integer_Operations,_ior_N(i_1,_i_2) Wasm.Spec.ior_, Wasm.Integers.ior_
+exec/numerics:_Numerics,_Integer_Operations,_ixor_N(i_1,_i_2) Wasm.Spec.ixor_, Wasm.Integers.ixor_
+exec/numerics:_Numerics,_Integer_Operations,_ishl_N(i_1,_i_2) Wasm.Spec.ishl_, Wasm.Integers.ishl_
+exec/numerics:_Numerics,_Integer_Operations,_irotl_N(i_1,_i_2) Wasm.Spec.irotl_, Wasm.Integers.irotl_
+exec/numerics:_Numerics,_Integer_Operations,_irotr_N(i_1,_i_2) Wasm.Spec.irotr_, Wasm.Integers.irotr_
+exec/numerics:_Numerics,_Integer_Operations,_ishru_N(i_1,_i_2) Wasm.Spec.ishr_, Wasm.Integers.ishr_u
+exec/numerics:_Numerics,_Integer_Operations,_ishrs_N(i_1,_i_2) Wasm.Spec.ishr_, Wasm.Integers.ishr_s, Wasm.Integers.ishr_value
+exec/numerics:_Numerics,_Integer_Operations,_iclz_N(i) Wasm.Spec.iclz_, Wasm.Integers.iclz_, Wasm.Numbers.iclz_iff
+exec/numerics:_Numerics,_Integer_Operations,_ictz_N(i) Wasm.Spec.ictz_, Wasm.Integers.ictz_, Wasm.Numbers.ictz_iff
+exec/numerics:_Numerics,_Integer_Operations,_ipopcnt_N(i) Wasm.Spec.ipopcnt_, Wasm.Numbers.ipopcnt_iff, Wasm.Numbers.ones
+exec/numerics:_Numerics,_Integer_Operations,_ibitselect_N(i_1,_i_2,_i_3) Wasm.Spec.ibitselect_, Wasm.Integers.ibitselect_
+exec/numerics:_Numerics,_Integer_Operations,_iavgru_N(i_1,_i_2) Wasm.Spec.iavgr_, Wasm.Integers.iavgr_
+exec/numerics:_Numerics,_Integer_Operations,_iq15mulrsats_N(i_1,_i_2) Wasm.Spec.iq15mulr_sat_, Wasm.Integers.iq15mulr_sat_, Wasm.Integers.q15_fits; issue wasm-q15-product
+exec/numerics:_Numerics,_Floating-Point_Operations,_fadd_N(z_1,_z_2) Wasm.Spec.fadd_, Wasm.Sentences.fadd_rounds, Wasm.Sentences.fadd_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fsub_N(z_1,_z_2) Wasm.Spec.fsub_, Wasm.Sentences.fsub_rounds, Wasm.Sentences.fsub_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fmul_N(z_1,_z_2) Wasm.Spec.fmul_, Wasm.Sentences.fmul_rounds, Wasm.Sentences.fmul_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fdiv_N(z_1,_z_2) Wasm.Spec.fdiv_, Wasm.Sentences.fdiv_rounds, Wasm.Sentences.fdiv_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fmin_N(z_1,_z_2) Wasm.Spec.fmin_, Wasm.Sentences.fmin_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fmax_N(z_1,_z_2) Wasm.Spec.fmax_, Wasm.Sentences.fmin_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fcopysign_N(z_1,_z_2) Wasm.Spec.fcopysign_
+exec/numerics:_Numerics,_Floating-Point_Operations,_feq_N(z_1,_z_2) Wasm.Spec.feq_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fne_N(z_1,_z_2) Wasm.Spec.fne_
+exec/numerics:_Numerics,_Floating-Point_Operations,_flt_N(z_1,_z_2) Wasm.Spec.flt_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fgt_N(z_1,_z_2) Wasm.Spec.fgt_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fle_N(z_1,_z_2) Wasm.Spec.fle_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fge_N(z_1,_z_2) Wasm.Spec.fge_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fpmin_N(z_1,_z_2) Wasm.Spec.fpmin_; issue wasm-nans-of-pmin
+exec/numerics:_Numerics,_Floating-Point_Operations,_fpmax_N(z_1,_z_2) Wasm.Spec.fpmax_; issue wasm-nans-of-pmin
+exec/numerics:_Numerics,_Floating-Point_Operations,_fabs_N(z) Wasm.Spec.fabs_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fneg_N(z) Wasm.Spec.fneg_
+exec/numerics:_Numerics,_Floating-Point_Operations,_fsqrt_N(z) Wasm.Spec.fsqrt_, Wasm.Numbers.sqrt_iff, Wasm.Sentences.whole_gives
+exec/numerics:_Numerics,_Floating-Point_Operations,_fceil_N(z) Wasm.Spec.fceil_, Wasm.Sentences.results_are_whole, Wasm.Sentences.whole_gives, Wasm.Numbers.ceilz_iff
+exec/numerics:_Numerics,_Floating-Point_Operations,_ffloor_N(z) Wasm.Spec.ffloor_, Wasm.Sentences.results_are_whole, Wasm.Sentences.whole_gives, Wasm.Spec.floorz_iff
+exec/numerics:_Numerics,_Floating-Point_Operations,_ftrunc_N(z) Wasm.Spec.ftrunc_, Wasm.Sentences.results_are_whole, Wasm.Sentences.whole_gives, Wasm.Numbers.truncz_iff, Wasm.Numbers.truncz_neg
+exec/numerics:_Numerics,_Floating-Point_Operations,_fnearest_N(z) Wasm.Spec.fnearest_, Wasm.Sentences.results_are_whole, Wasm.Sentences.whole_gives, Wasm.Numbers.nearz_iff
+exec/numerics:_Numerics,_Conversions,_extendu_{M,N}(i) Wasm.Spec.extend__, Wasm.Integers.extend__
+exec/numerics:_Numerics,_Conversions,_extends_{M,N}(i) Wasm.Spec.extend__, Wasm.Integers.extend__
+exec/numerics:_Numerics,_Conversions,_wrap_{M,N}(i) Wasm.Spec.wrap__, Wasm.Integers.wrap__
+exec/numerics:_Numerics,_Conversions,_truncu_{M,N}(z) Wasm.Spec.trunc__, Wasm.Sentences.truncation_has_no_result, Wasm.Numbers.truncz_iff
+exec/numerics:_Numerics,_Conversions,_truncs_{M,N}(z) Wasm.Spec.trunc__, Wasm.Sentences.truncation_has_no_result, Wasm.Numbers.truncz_iff; issue wasm-signed-truncation
+exec/numerics:_Numerics,_Conversions,_truncsatu_{M,N}(z) Wasm.Spec.trunc_sat__, Wasm.Integers.saturation_clamps
+exec/numerics:_Numerics,_Conversions,_truncsats_{M,N}(z) Wasm.Spec.trunc_sat__, Wasm.Integers.saturation_clamps; issue wasm-signed-truncation
+exec/numerics:_Numerics,_Conversions,_promote_{M,N}(z) Wasm.Spec.promote__, Wasm.Sentences.promote_keeps_the_value, Wasm.Nans.promote_nan; issue wasm-nan-width
+exec/numerics:_Numerics,_Conversions,_demote_{M,N}(z) Wasm.Spec.demote__, Wasm.Numbers.float_iff, Wasm.Nans.promote_nan; issue wasm-nan-width, wasm-words-beside-formulas
+exec/numerics:_Numerics,_Conversions,_convertu_{M,N}(i) Wasm.Spec.convert__, Wasm.Numbers.float_iff
+exec/numerics:_Numerics,_Conversions,_converts_{M,N}(i) Wasm.Spec.convert__, Wasm.Numbers.float_iff, Wasm.Integers.signed_eq
+exec/numerics:_Numerics,_Conversions,_reinterpret_{t_1,t_2}(c) Wasm.Spec.reinterpret__, Wasm.Sentences.bits_are_bijective
+exec/numerics:_Numerics,_Conversions,_narrows_{M,N}(i) Wasm.Spec.narrow__, Wasm.Integers.narrow__
+exec/numerics:_Numerics,_Conversions,_narrowu_{M,N}(i) Wasm.Spec.narrow__, Wasm.Integers.narrow__
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmadd_N(z_1,_z_2,_z_3) Wasm.Spec.frelaxed_madd_, Wasm.Relaxed2
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxednmadd_N(z_1,_z_2,_z_3) Wasm.Spec.frelaxed_nmadd_, Wasm.Spec.fminus_
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmin_N(z_1,_z_2) Wasm.Spec.frelaxed_min_, Wasm.Relaxed4; issue wasm-relaxed-nan-sign
+exec/numerics:_Numerics,_Relaxed_Operations,_frelaxedmax_N(z_1,_z_2) Wasm.Spec.frelaxed_max_, Wasm.Relaxed4; issue wasm-relaxed-nan-sign
+exec/numerics:_Numerics,_Relaxed_Operations,_irelaxedq15mulrs_N(i_1,_i_2) Wasm.Spec.irelaxed_q15mulr_, Wasm.Relaxed2
+exec/numerics:_Numerics,_Relaxed_Operations,_relaxedtrunc^u_{M,N}(z) Wasm.Spec.relaxed_trunc__, Wasm.Relaxed2; issue wasm-relaxed-truncation
+exec/numerics:_Numerics,_Relaxed_Operations,_relaxedtrunc^s_{M,N}(z) Wasm.Spec.relaxed_trunc__, Wasm.Relaxed2; issue wasm-relaxed-truncation
+exec/numerics:_Numerics,_Relaxed_Operations,_irelaxedlaneselect_N(i_1,_i_2,_i_3) Wasm.Spec.irelaxed_laneselect_, Wasm.Sentences.relaxed_select, Wasm.Relaxed2
