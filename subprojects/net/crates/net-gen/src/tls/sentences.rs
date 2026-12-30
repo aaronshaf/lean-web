@@ -157,6 +157,7 @@ impl Sentence {
                 };
                 let signed = case.members.iter().find(is_signed).context("a case that signs nothing")?;
                 let words = Block::words(std::slice::from_ref(signed)).join(" ");
+                ensure!(words.contains(there), "it does not sign {there}");
                 let words = words.replacen(there, here, 1);
                 let (signed, _) = words.rsplit_once('}').context("a structure without an end")?;
                 read_cases(&format!("case rsa: {signed}}}; case anonymous: struct {{}};"))?

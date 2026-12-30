@@ -1,5 +1,8 @@
 //! How Lean writes names and modules.
 
+/// Lean files, each with its path in `Gen/`.
+pub type Files = Vec<(String, String)>;
+
 /// Words that are no names in Lean.
 const KEYWORDS: [&str; 64] = [
     "abbrev",
@@ -93,6 +96,23 @@ pub fn comment(text: &str, indent: usize) -> String {
         }
     }
     lines.join("\n") + "\n"
+}
+
+/// A comment with lines of a text that stay as they are.
+pub fn shown(before: &str, drawing: &[String], behind: &str) -> String {
+    if drawing.is_empty() {
+        return comment(&format!("{before}. {behind}"), 0);
+    }
+    let first = comment(&format!("{before}:"), 0);
+    let first = first.strip_suffix(" -/\n").unwrap_or(&first);
+    let behind = comment(behind, 0);
+    let behind = behind.strip_prefix("/-- ").or(behind.strip_prefix("/--\n")).unwrap_or(&behind);
+    format!("{first}\n```\n{}\n```\n{behind}", drawing.join("\n"))
+}
+
+/// In parentheses if it is more than one word.
+pub fn bracketed(own: &str) -> String {
+    if own.contains(' ') { format!("({own})") } else { own.to_string() }
 }
 
 /// A list with `and` before its last element.

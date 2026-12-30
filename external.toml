@@ -7084,7 +7084,7 @@ license = "W3C Community Contributor License Agreement"
 
 [rfc9113]
 title = "RFC 9113, HTTP/2"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9113.versions.2022-06]
@@ -7094,7 +7094,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9114]
 title = "RFC 9114, HTTP/3"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9114.versions.2022-06]
@@ -7844,7 +7844,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc8999]
 title = "RFC 8999, Version-Independent Properties of QUIC"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc8999.versions.2021-05]
@@ -7854,7 +7854,7 @@ license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its se
 
 [rfc9000]
 title = "RFC 9000, QUIC: A UDP-Based Multiplexed and Secure Transport"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9000.versions.2021-05]
@@ -7934,7 +7934,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9218]
 title = "RFC 9218, Extensible Prioritization Scheme for HTTP"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9218.versions.2022-06]
@@ -7954,7 +7954,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9221]
 title = "RFC 9221, An Unreliable Datagram Extension to QUIC"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9221.versions.2022-03]
@@ -7974,7 +7974,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9287]
 title = "RFC 9287, Greasing the QUIC Bit"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9287.versions.2022-08]
@@ -7984,7 +7984,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9297]
 title = "RFC 9297, HTTP Datagrams and the Capsule Protocol"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9297.versions.2022-08]
@@ -8004,7 +8004,7 @@ license = """IETF Trust's Legal Provisions, with Revised BSD for code (its secti
 
 [rfc9368]
 title = "RFC 9368, Compatible Version Negotiation for QUIC"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "an RFC does not change" }
 
 [rfc9368.versions.2023-05]

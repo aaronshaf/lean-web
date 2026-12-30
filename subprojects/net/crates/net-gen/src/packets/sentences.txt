@@ -1,0 +1,214 @@
+# What sentences say of the fields that nine RFCs draw in QUIC's notation, and what the notation leaves to them.
+#
+# A block is about the structures of a section and of those inside of it, and of the others that are named behind `also`. A field is
+# given with what is said of it, and below that is the sentence, with `{n}` in the place of a number that is taken from it:
+#
+#   Length: bytes of Token                its value is the number of the bytes of Token
+#   Length: bytes of Token, less 1        … less one
+#   Length: bytes behind Type             … of everything behind Type
+#   Count: times Range                    its value is how often Range is there
+#   Data: to the end                      it goes to the end when nobody says how many bytes it has
+#   ID: of known length                   who reads it knows how many bytes it has
+#   ID: as in ONE Frame                   it is the field with its name of that structure, and as long
+#   Skipped Part: {n} bytes with Number   Number and it have so many bytes together
+#   Pad Length: with PADDED Flag          it is there when that flag is set
+#   Counts: with type {n}                 it is there in a frame of this type
+#   Counts: without type {n}              it is there in a frame of another type
+#   Type: bit LEN {n} for Length          this bit of it says whether Length is there
+#   Type: bit FIN {n}                     this bit of it says something else
+#   ACK Flag: bit {n}                     where it is in its byte
+#   Type: shortest                        it takes as few bytes as it can
+#   Fixed Bit: free                       it can have another value than the one that is drawn
+#   Reserved: zero                        it is zero when nobody says what it means
+#   Address: bytes                        it is no number
+#   Type: means                           what its values mean
+
+rfc8999 5.1, also rfc8999 6
+  Destination Connection ID Length: bytes of Destination Connection ID
+    The next byte contains the length in bytes of the Destination Connection ID field that follows it.
+  Source Connection ID Length: bytes of Source Connection ID
+    The next byte contains the length in bytes of the Source Connection ID field that follows it.
+
+rfc8999 5.2
+  Destination Connection ID: of known length
+    The length of the Destination Connection ID is not encoded in packets with a short header and is not constrained by this specification.
+
+rfc9287 3, also rfc9000 17, rfc9001 5
+  Fixed Bit: free
+    An endpoint that advertises the grease_quic_bit transport parameter MUST accept packets with the QUIC Bit set to a value of 0.
+
+rfc9000 5.1, also rfc9000 17.3, rfc9001 5.4.1
+  Destination Connection ID: of known length
+    Packets with short headers (Section 17.3) only include the Destination Connection ID and omit the explicit length.
+
+rfc9000 12.4, also rfc9000 19, rfc9221 4
+  Type: shortest
+    To ensure simple and efficient implementations of frame parsing, a frame type MUST use the shortest possible encoding.
+
+rfc9000 17.2, also rfc9001 5.4.1, rfc9001 5.8
+  Destination Connection ID Length: bytes of Destination Connection ID
+    The byte following the version contains the length in bytes of the Destination Connection ID field that follows it.
+  Source Connection ID Length: bytes of Source Connection ID
+    The byte following the Destination Connection ID contains the length in bytes of the Source Connection ID field that follows it.
+  Reserved Bits: zero
+    The value included prior to protection MUST be set to 0.
+  Packet Number Length: bytes of Packet Number, less 1
+    the length of the Packet Number field is the value of this field plus one.
+  Length: bytes behind Length
+    This is the length of the remainder of the packet (that is, the Packet Number and Payload fields) in bytes, encoded as a variable-length integer (Section 16).
+
+rfc9000 17.2.2, also rfc9001 5.4.1
+  Token Length: bytes of Token
+    A variable-length integer specifying the length of the Token field, in bytes.
+
+rfc9000 17.3.1
+  Reserved Bits: zero
+    The value included prior to protection MUST be set to 0.
+  Packet Number Length: bytes of Packet Number, less 1
+    the length of the Packet Number field is the value of this field plus one.
+
+rfc9000 18
+  Transport Parameter Length: bytes of Transport Parameter Value
+    The Transport Parameter Length field contains the length of the Transport Parameter Value field in bytes.
+
+rfc9000 18.2
+  IPv4 Address: bytes
+    The four-byte IPv4 Address field is followed by the associated two-byte IPv4 Port field.
+  Connection ID Length: bytes of Connection ID
+    After address and port pairs, a Connection ID Length field describes the length of the following Connection ID field.
+  Connection ID: as in NEW_CONNECTION_ID Frame
+    The Connection ID and Stateless Reset Token fields of a preferred address are identical in syntax and semantics to the corresponding fields of a NEW_CONNECTION_ID frame (Section 19.15).
+  Stateless Reset Token: as in NEW_CONNECTION_ID Frame
+    The Connection ID and Stateless Reset Token fields of a preferred address are identical in syntax and semantics to the corresponding fields of a NEW_CONNECTION_ID frame (Section 19.15).
+
+rfc9000 19.3
+  ECN Counts: with type {n}
+    If the frame type is {n}, ACK frames also contain the cumulative count of QUIC packets with associated ECN marks received on the connection up until this point.
+  ACK Range Count: times ACK Range
+    A variable-length integer specifying the number of ACK Range fields in the frame.
+
+rfc9000 19.6
+  Length: bytes of Crypto Data
+    A variable-length integer specifying the length of the Crypto Data field in this CRYPTO frame.
+
+rfc9000 19.7
+  Token Length: bytes of Token
+    A variable-length integer specifying the length of the token in bytes.
+
+rfc9000 19.8
+  Type: bit OFF {n} for Offset
+    The OFF bit ({n}) in the frame type is set to indicate that there is an Offset field present.
+  Type: bit LEN {n} for Length
+    The LEN bit ({n}) in the frame type is set to indicate that there is a Length field present.
+  Type: bit FIN {n}
+    The FIN bit ({n}) indicates that the frame marks the end of the stream.
+  Length: bytes of Stream Data
+    A variable-length integer specifying the length of the Stream Data field in this STREAM frame.
+  Stream Data: to the end
+    When the LEN bit is set to 0, the Stream Data field consumes all the remaining bytes in the packet.
+
+rfc9000 19.11
+  Type: means
+    A MAX_STREAMS frame with a type of 0x12 applies to bidirectional streams, and a MAX_STREAMS frame with a type of 0x13 applies to unidirectional streams.
+
+rfc9000 19.14
+  Type: means
+    A STREAMS_BLOCKED frame of type 0x16 is used to indicate reaching the bidirectional stream limit, and a STREAMS_BLOCKED frame of type 0x17 is used to indicate reaching the unidirectional stream limit.
+
+rfc9000 19.15
+  Length: bytes of Connection ID
+    An 8-bit unsigned integer containing the length of the connection ID.
+
+rfc9000 19.19
+  Frame Type: without type {n}
+    The application-specific variant of CONNECTION_CLOSE (type {n}) does not include this field.
+  Reason Phrase Length: bytes of Reason Phrase
+    A variable-length integer specifying the length of the reason phrase in bytes.
+
+rfc9001 5.4.2, also rfc9001 5.4.1
+  Skipped Part: {n} bytes with Packet Number
+    The sample of ciphertext is taken starting from an offset of {n} bytes after the start of the Packet Number field.
+
+rfc9001 5.8
+  Original Destination Connection ID Length: bytes of Original Destination Connection ID
+    The ODCID Length field contains the length in bytes of the Original Destination Connection ID field that follows it, encoded as an 8-bit unsigned integer.
+
+rfc9221 4
+  Type: bit LEN {n} for Length
+    The least significant bit of the Type field in the DATAGRAM frame is the LEN bit ({n}), which indicates whether there is a Length field present
+  Length: bytes of Datagram Data
+    A variable-length integer specifying the length of the Datagram Data field in bytes.
+  Datagram Data: to the end
+    When the LEN bit is set to 0, the Datagram Data field extends to the end of the QUIC packet.
+
+rfc9113 4.1, also rfc9113 6, rfc9218 7.1
+  Length: bytes behind Stream Identifier
+    The length of the frame payload expressed as an unsigned 24-bit integer in units of octets.
+  Unused Flags: zero
+    Unused flags MUST be ignored on receipt and MUST be left unset (0x00) when sending.
+  Reserved: zero
+    The semantics of this bit are undefined, and the bit MUST remain unset (0x00) when sending and MUST be ignored when receiving.
+
+rfc9113 6.1
+  Pad Length: bytes of Padding
+    An 8-bit field containing the length of the frame padding in units of octets.
+  Pad Length: with PADDED Flag
+    This field is conditional and is only present if the PADDED flag is set.
+  PADDED Flag: bit {n}
+    PADDED ({n}): When set, the PADDED flag indicates that the Pad Length field and any padding that it describes are present.
+  END_STREAM Flag: bit {n}
+    END_STREAM ({n}): When set, the END_STREAM flag indicates that this frame is the last that the endpoint will send for the identified stream.
+
+rfc9113 6.2
+  Pad Length: bytes of Padding
+    An 8-bit field containing the length of the frame padding in units of octets.
+  Pad Length: with PADDED Flag
+    This field is only present if the PADDED flag is set.
+  Exclusive: with PRIORITY Flag
+    Exclusive: A single-bit flag. This field is only present if the PRIORITY flag is set.
+  Stream Dependency: with PRIORITY Flag
+    Stream Dependency: A 31-bit stream identifier. This field is only present if the PRIORITY flag is set.
+  Weight: with PRIORITY Flag
+    Weight: An unsigned 8-bit integer. This field is only present if the PRIORITY flag is set.
+  PRIORITY Flag: bit {n}
+    PRIORITY ({n}): When set, the PRIORITY flag indicates that the Exclusive, Stream Dependency, and Weight fields are present.
+  PADDED Flag: bit {n}
+    PADDED ({n}): When set, the PADDED flag indicates that the Pad Length field and any padding that it describes are present.
+  END_HEADERS Flag: bit {n}
+    END_HEADERS ({n}): When set, the END_HEADERS flag indicates that this frame contains an entire field block (Section 4.3) and is not followed by any CONTINUATION frames.
+  END_STREAM Flag: bit {n}
+    END_STREAM ({n}): When set, the END_STREAM flag indicates that the field block (Section 4.3) is the last that the endpoint will send for the identified stream.
+
+rfc9113 6.5
+  ACK Flag: bit {n}
+    ACK ({n}): When set, the ACK flag indicates that this frame acknowledges receipt and application of the peer's SETTINGS frame.
+
+rfc9113 6.6
+  Pad Length: bytes of Padding
+    An 8-bit field containing the length of the frame padding in units of octets.
+  Pad Length: with PADDED Flag
+    This field is only present if the PADDED flag is set.
+  PADDED Flag: bit {n}
+    PADDED ({n}): When set, the PADDED flag indicates that the Pad Length field and any padding that it describes are present.
+  END_HEADERS Flag: bit {n}
+    END_HEADERS ({n}): When set, the END_HEADERS flag indicates that this frame contains an entire field block (Section 4.3) and is not followed by any CONTINUATION frames.
+
+rfc9113 6.7
+  ACK Flag: bit {n}
+    ACK ({n}): When set, the ACK flag indicates that this PING frame is a PING response.
+
+rfc9113 6.10
+  END_HEADERS Flag: bit {n}
+    END_HEADERS ({n}): When set, the END_HEADERS flag indicates that this frame ends a field block (Section 4.3).
+
+rfc9114 7.1, also rfc9114 7.2, rfc9218 7.2
+  Length: bytes behind Length
+    A variable-length integer that describes the length in bytes of the Frame Payload.
+
+rfc9218 7.2
+  Type: means
+    PRIORITY_UPDATE with a frame type of 0xF0700 is used for request streams, while PRIORITY_UPDATE with a frame type of 0xF0701 is used for push streams.
+
+rfc9297 3.2, also rfc9297 3.5
+  Capsule Length: bytes behind Capsule Length
+    The length, in bytes, of the Capsule Value field, which follows this field, encoded as a variable-length integer.

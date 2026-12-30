@@ -1,3 +1,4 @@
+import Net.Gen.Examples.Rfc8422
 import Net.Gen.Examples.Rfc9001
 import Net.Gen.Tls.Tls13
 
@@ -111,15 +112,18 @@ theorem labels_of_rfc9001 :
   decide +kernel
 
 /-- spec 069 FR2: extensions whose bytes their texts print: "the entire encoding of the extension is ff 01 00 01 00" (RFC 5746,
-3.2), "the entire encoding of the extension is 00 17 00 00" (RFC 7627, 5.1), and the empty SessionTicket extension, "Extension
-type 35" and "Length of extension contents" (RFC 5077, A). -/
+3.2), "the entire encoding of the extension is 00 17 00 00" (RFC 7627, 5.1), the empty SessionTicket extension, "Extension
+type 35" and "Length of extension contents" (RFC 5077, A), and that of "a client that only supports secp256r1 (aka NIST P-256;
+value 23 = 0x0017) and secp384r1 (aka NIST P-384; value 24 = 0x0018) and prefers to use secp256r1" (RFC 8422, 5.1.1). -/
 theorem extensions_that_texts_print :
     let written (type : ExtensionType) (data : Option Bytes) :=
       data.bind fun extension_data => (Extension.codec.write { extension_type := type, extension_data }).toOption
     written .renegotiation_info (RenegotiationInfo.codec.write { renegotiated_connection := .empty }).toOption =
       some (hex "ff01 0001 00") ∧
     written .extended_master_secret (some .empty) = some (hex "0017 0000") ∧
-    written .SessionTicket (some .empty) = some (hex "0023 0000") := by
+    written .SessionTicket (some .empty) = some (hex "0023 0000") ∧
+    written .supported_groups (Tls13.NamedGroupList.codec.write { named_group_list := [.secp256r1, .secp384r1] }).toOption =
+      some Net.Examples.Rfc8422.supported_groups := by
   decide +kernel
 
 end Net.Test

@@ -5,7 +5,9 @@
 
 mod codes;
 mod examples;
+mod layout;
 mod lean;
+mod packets;
 mod pages;
 mod tls;
 mod whole;
@@ -21,6 +23,8 @@ use rfc_text::{corrections, errata};
 use units::citations::Citation;
 use units::{Role, Tree};
 use versions::{DEFAULT_SET, VersionSet, Versions};
+
+use crate::lean::Files;
 
 /// Where the corrections of the texts are, `<text>/<version>/corrections.txt`, from the root of the repository.
 const DATA: &str = "subprojects/net/spec-data";
@@ -50,35 +54,7 @@ fn run(arguments: &[String]) -> Result<bool> {
     };
     let versions = Versions::load(Path::new("."))?;
     let set = versions.set(DEFAULT_SET)?;
-    let mut texts = Vec::new();
-    let mut all = Vec::new();
-    for source in &tls::SOURCES {
-        let own = || source.text.to_string();
-        let (mut text, corrected) = reading(&set, source.text).with_context(own)?;
-        all.push(tls::read(source, &mut text, &corrected).with_context(own)?);
-        texts.push((text, corrected));
-    }
-    let (files, count) = tls::files(&all, None)?;
-    println!("{count}");
-    let mut is_all_noticed = true;
-    if is_check {
-        for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&texts).enumerate() {
-            let read = |text: &mut Reading| {
-                let mut all: Vec<&tls::Said> = all.iter().collect();
-                let own = tls::read(source, text, corrected)?;
-                all[i] = &own;
-                Ok(tls::files(&all, Some(&files))?.0)
-            };
-            let (unnoticed, count) = unnoticed(text, &files, read);
-            unnoticed.iter().for_each(|change| println!("{} {change}: nobody would notice", source.text));
-            println!(
-                "{}: {} of {count} changes of what is read are noticed",
-                source.text,
-                count - unnoticed.len()
-            );
-            is_all_noticed &= unnoticed.is_empty();
-        }
-    }
+    let (files, is_all_noticed) = files(&set, is_check)?;
     let paths = files.iter().map(|(name, lean)| (Path::new(DIRECTORY).join(name), lean));
     let stale: Vec<(PathBuf, &String)> =
         paths.filter(|(path, lean)| !std::fs::read_to_string(path).is_ok_and(|old| old == **lean)).collect();
@@ -92,6 +68,66 @@ fn run(arguments: &[String]) -> Result<bool> {
     }
     println!("{DIRECTORY}: {} Lean files, {} changed", files.len(), stale.len());
     Ok(true)
+}
+
+/// All files, and whether every change of what is read is noticed, if that is asked.
+fn files(set: &VersionSet, is_check: bool) -> Result<(Files, bool)> {
+    let mut texts = Vec::new();
+    let mut all = Vec::new();
+    for source in &tls::SOURCES {
+        let (mut text, corrected) = reading(set, source.text).with_context(|| source.text.to_string())?;
+        all.push(tls::read(source, &mut text, &corrected).with_context(|| source.text.to_string())?);
+        texts.push((text, corrected));
+    }
+    let (mut files, count) = tls::files(&all, None)?;
+    println!("{count}");
+    let mut drawings = Vec::new();
+    let mut drawn = Vec::new();
+    for (name, _) in packets::SOURCES {
+        let (mut text, _) = reading(set, name).with_context(|| name.to_string())?;
+        drawn.push(packets::read(name, &mut text).with_context(|| name.to_string())?);
+        drawings.push(text);
+    }
+    let packets = packets::files(&drawn, true)?;
+    println!("{}", packets::count(&drawn));
+    let mut is_all_noticed = true;
+    if is_check {
+        for (i, (source, (text, corrected))) in tls::SOURCES.iter().zip(&texts).enumerate() {
+            is_all_noticed &= is_noticed(source.text, text, &files, |text| {
+                let own = tls::read(source, text, corrected)?;
+                Ok(tls::files(&with(&all, i, &own), Some(&files))?.0)
+            });
+        }
+        let packets = packets::files(&drawn, false)?;
+        for (i, ((name, _), text)) in packets::SOURCES.iter().zip(&drawings).enumerate() {
+            is_all_noticed &= is_noticed(name, text, &packets, |text| {
+                let own = packets::read(name, text)?;
+                packets::files(&with(&drawn, i, &own), false)
+            });
+        }
+    }
+    files.extend(packets);
+    Ok((files, is_all_noticed))
+}
+
+/// What all texts say, with another one in this place.
+fn with<'a, T>(all: &'a [T], place: usize, own: &'a T) -> Vec<&'a T> {
+    let mut all: Vec<&T> = all.iter().collect();
+    all[place] = own;
+    all
+}
+
+/// Whether every change of what is read of a text gives other files.
+fn is_noticed(
+    name: &str,
+    text: &Reading,
+    files: &Files,
+    read: impl Fn(&mut Reading) -> Result<Files> + Sync,
+) -> bool {
+    let (unnoticed, count) = unnoticed(text, files, read);
+    unnoticed.iter().for_each(|change| println!("{name} {change}: nobody would notice"));
+    println!("{name}: {} of {count} changes of what is read are noticed", count - unnoticed.len());
+    unnoticed.is_empty()
 }
 
 /// Whether every sentence that the library quotes is in the section that it names, and what the documents quote is in the text that they are

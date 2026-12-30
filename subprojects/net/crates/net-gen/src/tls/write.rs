@@ -8,7 +8,7 @@ use rfc_text::presentation::{Block, Case, Field, Label, Length, Member, Number, 
 
 use super::world::{Code, Definition, Key, Kind, Places, World, camel, enumeration, number_type, said, used};
 use super::{Count, NOWHERE, SOURCES, USED};
-use crate::lean::{comment, listed, name};
+use crate::lean::{bracketed, comment, listed, name};
 use crate::whole;
 
 /// What the text takes from elsewhere, `Hash.length`, by its name in Lean, each with its type.
@@ -488,6 +488,7 @@ impl<'a> Writer<'a> {
         ensure!(!form.is_whole, "{of} has no end of its own");
         let one = form.codec.context("elements that nobody can write")?;
         let list = if is_bytes { "Bytes".to_string() } else { format!("List {}", form.of) };
+        let one = if one.starts_with('(') { one } else { bracketed(&one) };
         let whole = if is_bytes { "Whole.rest".to_string() } else { format!("(Whole.many {one})") };
         let codec = match length {
             Length::Fixed(size) => {
@@ -709,10 +710,7 @@ impl Arm {
             ),
         };
         let other = if is_only { "" } else { " | _ => none" };
-        format!(
-            ".map {to} (fun | {from} => some {given}{other})\n      \
-             (fun _ b h => by cases b <;> cases h <;> rfl) (fun _ _ _ => rfl)\n"
-        )
+        format!(".map {to} (fun | {from} => some {given}{other})\n")
     }
 }
 
@@ -863,8 +861,7 @@ fn quoted(comments: &[String]) -> String {
     comments.iter().map(|said| format!("\"{said}\" ")).collect()
 }
 
-/// `RFC 9846, 4.2.2 and B.3.1; RFC 5246, 7.4.1.2`, and behind them the sections that say more than what is written of them:
-/// `see RFC 5246, A.1`.
+/// `RFC 9846, B.3.1`, and behind it the sections that say more than what is written of them, which are only named: `see RFC 5246, 6.2.3.1`.
 fn cited(places: &Places) -> String {
     let (mut own, mut named) = (Vec::new(), Vec::new());
     for (text, sections) in places {

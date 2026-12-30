@@ -65,6 +65,8 @@ fn changes(reading: &Reading) -> Vec<Change> {
     let mut found = Vec::new();
     for (own, section) in reading.rfc.sections.iter().enumerate() {
         let is_given = |i: usize| reading.given.contains(&(own, i));
+        // Which of two structures is first says nothing, and all that is in one of them does.
+        let is_drawn = |i: usize| reading.drawn.contains(&(own, i));
         let (_, ends, places) = with_places(&section.paragraphs);
         let values = reading.values.get(&own).map_or(&[][..], Vec::as_slice);
         let starts: Vec<usize> = [0].into_iter().chain(ends.iter().copied()).collect();
@@ -80,6 +82,7 @@ fn changes(reading: &Reading) -> Vec<Change> {
                 };
                 let is_read = |place: &Range<usize>| {
                     is_given(i)
+                        || is_drawn(i)
                         || is_of_definition(place)
                         || at(&places, i, n, place.start).is_some_and(|start| {
                             values.iter().any(|value| value.start <= start && start < value.end)
@@ -88,7 +91,7 @@ fn changes(reading: &Reading) -> Vec<Change> {
                 found.extend(
                     tokens(line).into_iter().filter(is_read).map(|place| Change::Word(own, i, n, place)),
                 );
-                if is_given(i) || tokens(line).iter().any(is_of_definition) {
+                if is_given(i) || is_drawn(i) || tokens(line).iter().any(is_of_definition) {
                     found.push(Change::Without(own, i, n));
                     found.push(Change::Twice(own, i, n));
                     if paragraph.lines.get(n + 1).is_some_and(|next| next.trim() != line.trim()) {

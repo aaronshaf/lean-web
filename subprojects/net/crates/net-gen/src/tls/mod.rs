@@ -18,7 +18,8 @@ use self::world::{World, code, places};
 use self::write::Writer;
 use crate::codes::{self, Codes};
 use crate::examples::{self, Example};
-use crate::lean::listed;
+use crate::lean::{Files, listed};
+use crate::whole;
 
 /// Where the definitions of a text go: the namespace in `Net`, and for those of the section that shows how the language is written, another.
 pub struct Source {
@@ -108,12 +109,44 @@ const LEFT_OUT: [(&str, &str, &str); 1] = [(
     "the first message of a client that also speaks SSL 2.0, which none does any more (RFC 6176)",
 )];
 
-/// What only shows how something is written, with other words in the place of these.
-const SHOWN: [(&str, &str, &str); 3] = [
-    ("rfc9846", "§3.6", "struct { T1 f1; T2 f2; ... Tn fn; } T;"),
-    ("rfc9846", "§3.7", "struct { T1 f1 = 8; /* T.f1 must always be 8 */ T2 f2; } T;"),
-    ("rfc9846", "§B.4", "CipherSuite TLS_AEAD_HASH = VALUE;"),
+/// Paragraphs that define nothing, each with the reason.
+const SHOWN: [(&str, &str, &str, &str); 9] = [
+    ("rfc9846", "§3.5", "enum { e1(v1), e2(v2), ... , en(vn) [[, (n)]] } Te;", HOW),
+    ("rfc9846", "§3.6", "struct { T1 f1; T2 f2; ... Tn fn; } T;", HOW),
+    ("rfc9846", "§3.7", "struct { T1 f1 = 8; /* T.f1 must always be 8 */ T2 f2; } T;", HOW),
+    (
+        "rfc9846",
+        "§3.8",
+        "struct { T1 f1; T2 f2; .... Tn fn; select (E) { case e1: Te1 [[fe1]]; case e2: Te2 [[fe2]]; .... case en: Ten [[fen]]; }; \
+         } Tv;",
+        HOW,
+    ),
+    ("rfc9846", "§B.4", "CipherSuite TLS_AEAD_HASH = VALUE;", HOW),
+    ("rfc5246", "§4.5", "enum { e1(v1), e2(v2), ... , en(vn) [[, (n)]] } Te;", HOW),
+    (
+        "rfc5246",
+        "§4.6.1",
+        "struct { T1 f1; T2 f2; .... Tn fn; select (E) { case e1: Te1; case e2: Te2; case e3: case e4: Te3; .... case en: Ten; } \
+         [[fv]]; } [[Tv]];",
+        HOW,
+    ),
+    (
+        "rfc5246",
+        "§6.1",
+        "/* The algorithms specified in CompressionMethod, PRFAlgorithm, BulkCipherAlgorithm, and MACAlgorithm may be added to. */",
+        "it only says that there can be others",
+    ),
+    (
+        "rfc5246",
+        "§A.6",
+        "/* Other values may be added to the algorithms specified in CompressionMethod, PRFAlgorithm, BulkCipherAlgorithm, and \
+         MACAlgorithm. */",
+        "it only says that there can be others",
+    ),
 ];
+
+/// The language says of itself how something is written.
+const HOW: &str = "it shows how something is written, with other words in the place of these";
 
 /// A structure that another text calls by this name and that none defines (RFC 6347, 4.3.1).
 const NOWHERE: &str = "CipherSpec";
@@ -160,9 +193,6 @@ const UNNAMED: [(&str, &str, &str); 2] =
 /// Fields that other structures name as if they were types: `case key_sha1_hash: SHA1Hash;` (RFC 6066, 6).
 const TYPES_OF_FIELDS: [(&str, &str, &str); 1] = [("Tls", "URLAndHash", "SHA1Hash")];
 
-/// Lean files, each with its path in `Gen/`.
-pub type Files = Vec<(String, String)>;
-
 /// What a text says: its definitions by section, and what stands elsewhere.
 pub struct Said {
     blocks: Vec<(String, Arc<Vec<Placed>>)>,
@@ -170,6 +200,7 @@ pub struct Said {
     /// What stands in the holes of the sentences about structures.
     values: Vec<Vec<String>>,
     examples: Vec<Example>,
+    /// The sections with something else in them that nobody has read yet.
     /// The corrections with which it is read, as the library names them.
     corrections: Vec<String>,
 }
@@ -207,17 +238,17 @@ pub fn read(source: &Source, text: &mut Reading, corrections: &[String]) -> Resu
     for (_, section, why) in LEFT_OUT.iter().filter(|(of, ..)| *of == source.text) {
         text.skip_section(section, why)?;
     }
-    for (_, section, words) in SHOWN.iter().filter(|(of, ..)| *of == source.text) {
-        text.leave(
-            section,
-            words,
-            "it shows how something is written, with other words in the place of these",
-        )?;
-    }
+    // What looks like a definition is left out before they are read.
+    let shown = SHOWN.iter().filter(|(of, ..)| *of == source.text);
+    let (before, behind): (Vec<_>, Vec<_>) = shown.partition(|(.., why)| *why == HOW);
+    before.iter().try_for_each(|(_, section, words, why)| text.leave(section, words, why))?;
     let blocks = text.definitions()?;
+    behind.iter().try_for_each(|(_, section, words, why)| text.leave(section, words, why))?;
     let codes = Codes::read(source.text, text)?;
     let values = sentences::read(source.text, text)?;
     let examples = examples::read(source.text, text)?;
+    let own = blocks.iter().map(|(section, _)| section).chain(codes.all.iter().map(|own| &own.section));
+    whole::check(source.text, text, own)?;
     // Its other parts are read later, and `gen --check` asks for none of them.
     text.ask_for_no_more();
     Ok(Said { blocks, codes, values, examples, corrections: corrections.to_vec() })
@@ -231,7 +262,7 @@ pub fn files<T: Borrow<Said>>(all: &[T], expected: Option<&Files>) -> Result<(Fi
     let mut files = Vec::new();
     for (space, bases, about) in SPACES {
         let body = writer.space(space)?;
-        let mut imports = vec!["Net.Wire.Codec".to_string()];
+        let mut imports = vec!["Net.Wire.Part".to_string()];
         imports.extend(bases.iter().map(|base| format!("Net.Gen.Tls.{base}")));
         imports.sort_unstable();
         let path = format!("Tls/{space}");

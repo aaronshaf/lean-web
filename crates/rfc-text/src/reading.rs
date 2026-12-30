@@ -23,7 +23,8 @@ use units::citations::Citation;
 use units::sentences::{Form, Passage, Quotation};
 
 use crate::corrections::{Changed, Correction, corrected, corrected_sections, in_the_corrected, of_errata};
-use crate::notation::{Named, form};
+use crate::layouts::Structure;
+use crate::notation::{Construct, Named, constructs, form};
 use crate::pages::{Paragraph, mark, paragraphs};
 use crate::phrases::{self, Said};
 use crate::presentation::{self, Placed};
@@ -63,6 +64,8 @@ pub struct Reading {
     /// Those of them whose words were given to a reader of tables, drawings or code, and those whose words have a check value too.
     pub(crate) given: BTreeSet<(usize, usize)>,
     pub(crate) checked: BTreeSet<(usize, usize)>,
+    /// Those that are structures in QUIC's notation, in the same way.
+    pub(crate) drawn: BTreeSet<(usize, usize)>,
     /// Those with definitions in TLS's presentation language, and the paragraph and its line with which these begin.
     pub(crate) defined: BTreeMap<(usize, usize), (usize, usize)>,
     /// These definitions, by the number of the section.
@@ -115,6 +118,7 @@ impl Reading {
             at: BTreeMap::new(),
             given: BTreeSet::new(),
             checked: BTreeSet::new(),
+            drawn: BTreeSet::new(),
             defined: BTreeMap::new(),
             blocks: BTreeMap::new(),
             values: BTreeMap::new(),
@@ -228,6 +232,53 @@ impl Reading {
             }
             if !blocks.is_empty() {
                 found.push((section.name.clone(), blocks));
+            }
+        }
+        Ok(found)
+    }
+
+    /// The next paragraph with an example that begins with these words. It says what it is about itself, so there can be something before it
+    /// that nobody has read yet.
+    pub fn example(&mut self, name: &str, beginning: &str) -> Result<Paragraph> {
+        let (own, section) = self.section(name)?;
+        let is_it = |(i, paragraph): &(usize, &Paragraph)| {
+            !self.done.contains(&(own, *i)) && paragraph.lines[0].trim_start().starts_with(beginning)
+        };
+        let found = section.paragraphs.iter().enumerate().find(is_it);
+        let (i, paragraph) = found.with_context(|| format!("{name} has no example `{beginning}`"))?;
+        let paragraph = paragraph.clone();
+        let start = phrases::in_one_line(&section.paragraphs[..i]).0.len();
+        self.go_on(own, start)?;
+        self.done.insert((own, i));
+        self.given.insert((own, i));
+        Ok(paragraph)
+    }
+
+    /// The structures in QUIC's notation, by the names of the sections, but for those that are left out. They say the same in any order, so
+    /// nothing has to be read before them.
+    pub fn structures(&mut self) -> Result<Vec<(String, Vec<Structure>)>> {
+        let mut found = Vec::new();
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+            let mut all = Vec::new();
+            let mut i = 0;
+            while i < section.paragraphs.len() {
+                let read = if self.done.contains(&(own, i)) {
+                    None
+                } else {
+                    Structure::read(&section.paragraphs[i..])
+                };
+                let Some(read) = read else {
+                    i += 1;
+                    continue;
+                };
+                let (structure, count) = read.with_context(|| format!("§{}", section.name))?;
+                all.push(structure);
+                self.done.extend((i..i + count).map(|i| (own, i)));
+                self.drawn.extend((i..i + count).map(|i| (own, i)));
+                i += count;
+            }
+            if !all.is_empty() {
+                found.push((section.name.clone(), all));
             }
         }
         Ok(found)
@@ -665,6 +716,15 @@ impl Reading {
         own.peek().is_none() || own.any(is_in)
     }
 
+    /// What a section has besides sentences that nobody has read yet: tables, formulas, steps and the like.
+    pub fn unread_constructs(&self, name: &str) -> Result<BTreeSet<Construct>> {
+        let (own, section) = self.section(name)?;
+        let is_read = |i: usize| self.done.contains(&(own, i)) || self.defined.contains_key(&(own, i));
+        let unread = section.paragraphs.iter().enumerate().filter(|(i, _)| !is_read(*i));
+        let unread: Vec<Paragraph> = unread.map(|(_, paragraph)| paragraph.clone()).collect();
+        Ok(constructs(&unread, self.named))
+    }
+
     /// What was left out, each with its section and the reason, in the order of the text.
     pub fn left_out(&self) -> Vec<(String, String, String)> {
         let mut found = Vec::new();
@@ -759,6 +819,30 @@ mod tests {
         assert_eq!(Reading::new(&text).digits("§1").unwrap(), format!("{a}{b}{a}"));
         let between = text.replace(&format!("{b}\n"), &format!("{b}\n\n   A word.\n"));
         assert!(Reading::new(&between).digits("§1").is_err() && Reading::new(TEXT).digits("§1").is_err());
+    }
+
+    /// spec 069 FR1, spec 003 FR8: an example is read though something before it is not, once and in the order of the text, and what else a section
+    /// has is told: a formula, but not its sentences.
+    #[test]
+    fn examples_can_stand_behind_what_nobody_reads() {
+        let text = "\n1.  A\n\n   Here is a formula, and two values.\n\n      x = (a << 2) + 1\n\n      00 01\n      02\n\n      03 04\n";
+        let mut reading = Reading::new(text);
+        assert!(reading.unread_constructs("§1").unwrap().contains(&Construct::Formula));
+        assert_eq!(reading.example("§1", "00 01").unwrap().lines.len(), 2);
+        assert!(reading.example("§1", "00 01").is_err() && reading.example("§1", "05").is_err());
+        assert_eq!(reading.example("§1", "03").unwrap().lines.len(), 1);
+        assert_eq!(reading.unread_constructs("§1").unwrap(), [Construct::Formula].into());
+        let mut reading = Reading::new(text);
+        reading.example("§1", "03").unwrap();
+        assert!(reading.example("§1", "00 01").is_err());
+        reading.leave("§1", "x = (a << 2) + 1", "an example").unwrap_err();
+        let mut reading = Reading::new(text);
+        reading.leave("§1", "x = (a << 2) + 1", "an example").unwrap();
+        reading.example("§1", "00 01").unwrap();
+        reading.example("§1", "03").unwrap();
+        assert!(
+            reading.unread_constructs("§1").unwrap().is_empty() && reading.unread_constructs("§2").is_err()
+        );
     }
 
     /// spec 003 FR8: a formal part that nobody reads is refused, and one is read by a table, by a sentence, or left out with a reason.

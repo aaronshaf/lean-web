@@ -6,6 +6,7 @@ pub mod changes;
 pub mod corrections;
 pub mod documents;
 pub mod errata;
+pub mod layouts;
 pub mod notation;
 pub mod pages;
 pub mod phrases;

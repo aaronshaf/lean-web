@@ -82,6 +82,14 @@ def Fault.within {α : Type} (name : String) : Except Fault α → Except Fault 
 theorem Fault.within_ok {α : Type} {name : String} {r : Except Fault α} {a : α} : within name r = .ok a ↔ r = .ok a := by
   cases r <;> simp [within]
 
+/-- Where something wrong begins that does not say it itself. -/
+def Fault.at {α : Type} (pos : Nat) : Except Fault α → Except Fault α
+  | .ok a => .ok a
+  | .error fault => .error { fault with pos := fault.pos.or pos }
+
+theorem Fault.at_ok {α : Type} {pos : Nat} {r : Except Fault α} {a : α} : Fault.at pos r = .ok a ↔ r = .ok a := by
+  cases r <;> simp [Fault.at]
+
 theorem Fault.demand_ok {α : Type} {holds : Bool} {wrong : Wrong} {pos : Option Nat} {r : Except Fault α} {a : α} :
     demand holds wrong r pos = .ok a ↔ holds = true ∧ r = .ok a := by
   cases holds <;> simp [demand]
@@ -184,9 +192,11 @@ def bytes (n : Nat) : Codec Bytes where
     have room : pos + n ≤ bytes.size := of_decide_eq_true room
     exact ⟨Nat.le_add_right .., room, Fault.demand_ok.mpr ⟨decide_eq_true (by rw [ByteArray.size_extract]; omega), rfl⟩⟩
 
-/-- The same values in another form: `to` gives it, and `from?` goes back where there is a way. -/
-def map (c : Codec α) (to : α → β) (from? : β → Option α) (h : ∀ a b, from? b = some a → to a = b)
-    (h' : ∀ a own, c.write a = .ok own → from? (to a) = some a) : Codec β where
+/-- The same values in another form: `to` gives it, and `from?` goes back where there is a way. The proofs are those for one of the
+constructors of a type and what is behind it. -/
+def map (c : Codec α) (to : α → β) (from? : β → Option α)
+    (h : ∀ a b, from? b = some a → to a = b := by intro _ b h; cases b <;> cases h <;> rfl)
+    (h' : ∀ a own, c.write a = .ok own → from? (to a) = some a := by intros; rfl) : Codec β where
   write b := match from? b with
     | some a => c.write a
     | none => .error { wrong := .value }
@@ -248,6 +258,11 @@ def only (c : Codec α) (isRight : α → Bool) (wrong : Wrong) : Codec α where
 reads what somebody else wrote can take another one there too: then `isFixed` is false. -/
 def fixed [BEq α] (c : Codec α) (isFixed : Bool) (value : α) : Codec α := c.only (fun a => !isFixed || a == value) .value
 
+/-- A field that always has this value, and so says nothing: "x (L) = C: Indicates that x has a fixed value of C" (RFC 9000, 1.3). -/
+def constant [BEq α] [LawfulBEq α] (c : Codec α) (value : α) : Codec Unit :=
+  (c.only (· == value) .value).map (fun _ => ()) (fun _ => some value) (fun _ _ _ => rfl)
+    (fun a own h => by rw [eq_of_beq (Fault.demand_ok.mp h).1])
+
 /-- Nothing can stand here. This is what is left of a variant for a value of its selector that has no case, and where no number
 of bytes stands before it: "There must be a case arm for every element of the enumeration declared in the select" (RFC 5246,
 4.6.1), and what the bytes of another one would be, nobody says. -/
@@ -256,6 +271,25 @@ def never (wrong : Wrong) : Codec α where
   read _ pos := .error { wrong, pos }
   read_write h := nomatch h
   write_read h := nomatch h
+
+/-- The values without the fields that the others determine, as the number of the bytes that follow it: `to` leaves these fields out,
+`all` says what they are, and `determined` is what has to be that when they are read. -/
+def without {δ : Type} [DecidableEq δ] (c : Codec α) (to : α → β) (all : β → α) (determined : α → δ)
+    (h' : ∀ a, determined (all (to a)) = determined a → all (to a) = a) (h : ∀ b, to (all b) = b := by intro; rfl) : Codec β where
+  write := c.write ∘ all
+  read bytes pos := do
+    let (a, next) ← c.read bytes pos
+    Fault.demand (determined (all (to a)) = determined a) .length (.ok (to a, next)) pos
+  read_write {b own} hb before after := by
+    refine bind_ok.mpr ⟨_, c.read_write hb before after, Fault.demand_ok.mpr ⟨decide_eq_true ?_, ?_⟩⟩
+    · rw [h]
+    · rw [h]
+  write_read {bytes pos next b} hb := by
+    obtain ⟨⟨a, _⟩, read, hb⟩ := bind_ok.mp hb
+    obtain ⟨same, hb⟩ := Fault.demand_ok.mp hb
+    cases hb
+    obtain ⟨le, size, write⟩ := c.write_read read
+    exact ⟨le, size, by rw [Function.comp_apply, h' a (of_decide_eq_true same)]; exact write⟩
 
 /-- What is wrong in it is said to be in this field. -/
 def called (name : String) (c : Codec α) : Codec α where
@@ -296,6 +330,45 @@ def and (c : Codec α) (d : α → Codec β) : Codec (α × β) where
     obtain ⟨le', size, second⟩ := (d a).write_read two
     refine ⟨Nat.le_trans le le', size, bind_ok.mpr ⟨_, first, bind_ok.mpr ⟨_, second, ?_⟩⟩⟩
     exact congrArg Except.ok (extract_join le le')
+
+/-- As many values as this, one after the other. -/
+def times (c : Codec α) : (n : Nat) → Codec (List α)
+  | 0 => nothing.map (fun _ => []) (fun | [] => some () | _ => none)
+      (fun _ b h => by cases b <;> simp at h ⊢) (fun _ _ _ => rfl)
+  | n + 1 => (c.and fun _ => times c n).map (fun (a, more) => a :: more) (fun | a :: more => some (a, more) | [] => none)
+      (fun _ b h => by cases b <;> simp at h; subst h; rfl) (fun _ _ _ => rfl)
+
+/-- A value that is there when this holds: "[x (L)]: Indicates that x is optional and has a length of L" (RFC 9000, 1.3). -/
+def when (is : Bool) (c : Codec α) : Codec (Option α) :=
+  if is then c.map some id (fun _ _ h => h.symm) (fun _ _ _ => rfl)
+  else nothing.map (fun _ => none) (fun | none => some () | some _ => none)
+    (fun _ b h => by cases b <;> simp at h ⊢) (fun _ _ _ => rfl)
+
+/-- Two fields that are there or not together. -/
+def apart (c : Codec (Option (α × β))) : Codec (Option α × Option β) :=
+  c.map (fun both => (both.map (·.1), both.map (·.2)))
+    (fun | (some a, some b) => some (some (a, b)) | (none, none) => some none | _ => none)
+    (fun _ (a, b) h => by cases a <;> cases b <;> simp at h <;> subst h <;> rfl)
+    (fun a _ _ => by cases a <;> rfl)
+
+/-- What stands at the beginning of some bytes stands there too when these are a part of others. -/
+theorem read_there (c : Codec α) {own : Bytes} {a : α} {next : Nat} (h : c.read own 0 = .ok (a, next))
+    (before after : Bytes) : c.read (before ++ own ++ after) before.size = .ok (a, before.size + next) := by
+  obtain ⟨_, size, write⟩ := c.write_read h
+  have := c.read_write write before (own.extract next own.size ++ after)
+  rw [ByteArray.size_extract, Nat.min_eq_left size, Nat.sub_zero, ← ByteArray.append_assoc,
+    ByteArray.append_assoc (a := before), extract_join (Nat.zero_le _) size, ByteArray.extract_zero_size] at this
+  exact this
+
+/-- And what stands at a place of some bytes stands at the beginning of a part that begins there. -/
+theorem read_here (c : Codec α) {bytes : Bytes} {pos middle next : Nat} {a : α}
+    (h : c.read bytes pos = .ok (a, middle)) (room : middle ≤ next) (size : next ≤ bytes.size) :
+    c.read (bytes.extract pos next) 0 = .ok (a, middle - pos) := by
+  obtain ⟨le, _, write⟩ := c.write_read h
+  have := c.read_write write .empty (bytes.extract middle next)
+  rw [ByteArray.empty_append, extract_join le room, ByteArray.size_empty, Nat.zero_add, ByteArray.size_extract,
+    Nat.min_eq_left (Nat.le_trans room size)] at this
+  exact this
 
 /-- What is written is read wherever its bytes are. -/
 theorem read_part (c : Codec α) {bytes : Bytes} {pos stop : Nat} {a : α} (le : pos ≤ stop) (size : stop ≤ bytes.size)
@@ -426,8 +499,9 @@ def called (name : String) (w : Whole α) : Whole α where
   read_iff le size := by rw [Fault.within_ok, Fault.within_ok, w.read_iff le size]
 
 /-- The same values in another form: `to` gives it, and `from?` goes back where there is a way. -/
-def map (w : Whole α) (to : α → β) (from? : β → Option α) (h : ∀ a b, from? b = some a → to a = b)
-    (h' : ∀ a own, w.write a = .ok own → from? (to a) = some a) : Whole β where
+def map (w : Whole α) (to : α → β) (from? : β → Option α)
+    (h : ∀ a b, from? b = some a → to a = b := by intro _ b h; cases b <;> cases h <;> rfl)
+    (h' : ∀ a own, w.write a = .ok own → from? (to a) = some a := by intros; rfl) : Whole β where
   write b := match from? b with
     | some a => w.write a
     | none => .error { wrong := .value }
@@ -472,139 +546,72 @@ def only (w : Whole α) (isRight : α → Bool) (wrong : Wrong) : Whole α where
       obtain ⟨right, write⟩ := Fault.demand_ok.mp h
       exact bind_ok.mpr ⟨a, (w.read_iff le size).mpr write, Fault.demand_ok.mpr ⟨right, rfl⟩⟩
 
+/-- The values without the fields that the others determine, as `Codec.without` has them. -/
+def without {δ : Type} [DecidableEq δ] (w : Whole α) (to : α → β) (all : β → α) (determined : α → δ)
+    (h' : ∀ a, determined (all (to a)) = determined a → all (to a) = a) (h : ∀ b, to (all b) = b := by intro; rfl) : Whole β where
+  write := w.write ∘ all
+  read bytes pos stop := do
+    let a ← w.read bytes pos stop
+    Fault.demand (determined (all (to a)) = determined a) .length (.ok (to a)) pos
+  read_iff {b bytes pos stop} le size := by
+    constructor
+    · intro hb
+      obtain ⟨a, read, hb⟩ := bind_ok.mp hb
+      obtain ⟨same, hb⟩ := Fault.demand_ok.mp hb
+      cases hb
+      rw [Function.comp_apply, h' a (of_decide_eq_true same)]
+      exact (w.read_iff le size).mp read
+    · intro hb
+      refine bind_ok.mpr ⟨_, (w.read_iff le size).mpr hb, Fault.demand_ok.mpr ⟨decide_eq_true ?_, ?_⟩⟩
+      · rw [h]
+      · rw [h]
+
 /-- Nothing can stand here. -/
 def never (wrong : Wrong) : Whole α where
   write _ := .error { wrong }
   read _ pos _ := .error { wrong, pos }
   read_iff _ _ := by simp
 
-/-- The bytes of values one after the other, behind those that are there already. -/
-def writeMany (c : Codec α) (out : Bytes) : List α → Except Fault Bytes
-  | [] => .ok out
-  | a :: more => do
-    let own ← c.write a
-    Fault.demand (own.size ≠ 0) .empty (writeMany c (out ++ own) more)
-
-/-- The values from a position up to `stop`, at most as many as `fuel`. -/
-def readMany (c : Codec α) (bytes : Bytes) (stop : Nat) : (fuel pos : Nat) → Except Fault (List α)
-  | 0, pos => Fault.demand (pos = stop) .empty (.ok []) pos
-  | fuel + 1, pos => if pos = stop then .ok [] else do
-    let (a, next) ← c.read bytes pos
-    Fault.demand (pos := pos) (next ≤ stop) .short <| Fault.demand (pos := pos) (next ≠ pos) .empty do
-      let more ← readMany c bytes stop fuel next
-      return a :: more
-
-/-- The same behind values that are there already. No call waits for the one after it, however many values there are. -/
-def readManyOnto (c : Codec α) (bytes : Bytes) (stop : Nat) (out : Array α) : (fuel pos : Nat) → Except Fault (List α)
-  | 0, pos => Fault.demand (pos = stop) .empty (.ok out.toList) pos
-  | fuel + 1, pos => if pos = stop then .ok out.toList else match c.read bytes pos with
-    | .error fault => .error fault
-    | .ok (a, next) =>
-      Fault.demand (pos := pos) (next ≤ stop) .short <| Fault.demand (pos := pos) (next ≠ pos) .empty <|
-        readManyOnto c bytes stop (out.push a) fuel next
-
-theorem readManyOnto_eq (c : Codec α) (bytes : Bytes) (stop : Nat) (out : Array α) (fuel pos : Nat) :
-    readManyOnto c bytes stop out fuel pos = (readMany c bytes stop fuel pos).map (out.toList ++ ·) := by
-  induction fuel generalizing out pos with
-  | zero =>
-    rw [readManyOnto, readMany, Fault.demand, Fault.demand]
-    split <;> simp [Except.map]
-  | succ fuel ih =>
-    rw [readManyOnto, readMany]
-    split
-    · simp [Except.map]
-    · cases c.read bytes pos with
-      | error fault => rfl
-      | ok read =>
-        obtain ⟨a, next⟩ := read
-        simp only [ih, Fault.demand, bind, Except.bind, pure, Except.pure]
-        split
-        · split
-          · cases readMany c bytes stop fuel next <;> simp [Except.map]
-          · rfl
-        · rfl
-
-/-- What runs in the place of `readMany`. -/
-def readManyInOne (c : Codec α) (bytes : Bytes) (stop fuel pos : Nat) : Except Fault (List α) :=
-  readManyOnto c bytes stop #[] fuel pos
-
-@[csimp] theorem readMany_eq_readManyInOne : @readMany = @readManyInOne := by
-  funext α c bytes stop fuel pos
-  rw [readManyInOne, readManyOnto_eq]
-  cases readMany c bytes stop fuel pos <;> simp [Except.map]
-
-/-- What is written stands behind what was there. -/
-theorem writeMany_behind (c : Codec α) {out bytes : Bytes} {all : List α} (h : writeMany c out all = .ok bytes) :
-    ∃ own, bytes = out ++ own := by
-  induction all generalizing out with
-  | nil => cases h; exact ⟨.empty, ByteArray.append_empty.symm⟩
-  | cons a more ih =>
-    obtain ⟨own, _, h⟩ := bind_ok.mp h
-    obtain ⟨rest, h⟩ := ih (Fault.demand_ok.mp h).2
-    exact ⟨own ++ rest, by rw [h, ByteArray.append_assoc]⟩
-
-theorem writeMany_readMany (c : Codec α) {bytes : Bytes} {stop : Nat} {all : List α} (out : Bytes) (fuel pos : Nat)
-    (h : readMany c bytes stop fuel pos = .ok all) (le : pos ≤ stop) :
-    writeMany c out all = .ok (out ++ bytes.extract pos stop) := by
-  induction fuel generalizing pos out all with
-  | zero =>
-    obtain ⟨here, h⟩ := Fault.demand_ok.mp h
-    cases h
-    rw [show pos = stop from of_decide_eq_true here, ByteArray.extract_same, ByteArray.append_empty]
-    rfl
-  | succ fuel ih =>
-    rw [readMany] at h
-    split at h
-    · cases h
-      rw [‹pos = _›, ByteArray.extract_same, ByteArray.append_empty]
-      rfl
-    · obtain ⟨⟨a, next⟩, one, h⟩ := bind_ok.mp h
+/-- What stands before the last bytes, and these, `n` of them. -/
+def ending (w : Whole α) (n : Nat) (last : Whole β) : Whole (α × β) where
+  write p := do
+    let first ← w.write p.1
+    let second ← last.write p.2
+    Fault.demand (second.size = n) .length (.ok (first ++ second))
+  read bytes pos stop := Fault.demand (pos := pos) (pos + n ≤ stop) .short do
+    let a ← w.read bytes pos (stop - n)
+    let b ← last.read bytes (stop - n) stop
+    return (a, b)
+  read_iff {p bytes pos stop} le size := by
+    constructor
+    · intro h
       obtain ⟨room, h⟩ := Fault.demand_ok.mp h
-      obtain ⟨ne, h⟩ := Fault.demand_ok.mp h
-      obtain ⟨more, two, h⟩ := bind_ok.mp h
+      obtain ⟨a, one, h⟩ := bind_ok.mp h
+      obtain ⟨b, two, h⟩ := bind_ok.mp h
       cases h
-      have room : next ≤ stop := of_decide_eq_true room
-      have ne : next ≠ pos := of_decide_eq_true ne
-      obtain ⟨le', _, first⟩ := c.write_read one
-      refine bind_ok.mpr ⟨_, first, Fault.demand_ok.mpr ⟨decide_eq_true ?_, ?_⟩⟩
+      have room : pos + n ≤ stop := of_decide_eq_true room
+      refine bind_ok.mpr ⟨_, (w.read_iff (by omega) (by omega)).mp one,
+        bind_ok.mpr ⟨_, (last.read_iff (Nat.sub_le ..) size).mp two, Fault.demand_ok.mpr ⟨decide_eq_true ?_, ?_⟩⟩⟩
       · rw [ByteArray.size_extract]
         omega
-      · rw [ih _ next two room, ByteArray.append_assoc, extract_join le' room]
-
-theorem readMany_writeMany (c : Codec α) {bytes : Bytes} {stop : Nat} (size : stop ≤ bytes.size) (all : List α) (out : Bytes)
-    (fuel pos : Nat) (h : writeMany c out all = .ok (out ++ bytes.extract pos stop)) (le : pos ≤ stop)
-    (enough : stop - pos ≤ fuel) : readMany c bytes stop fuel pos = .ok all := by
-  induction all generalizing fuel pos out with
-  | nil =>
-    have := congrArg ByteArray.size (Except.ok.inj h)
-    rw [ByteArray.size_append, ByteArray.size_extract] at this
-    have here : pos = stop := by omega
-    cases fuel <;> simp [readMany, Fault.demand, here]
-  | cons a more ih =>
-    obtain ⟨first, one, h⟩ := bind_ok.mp h
-    obtain ⟨some', h⟩ := Fault.demand_ok.mp h
-    have some' : first.size ≠ 0 := of_decide_eq_true some'
-    obtain ⟨second, all⟩ := writeMany_behind c h
-    rw [ByteArray.append_assoc] at all
-    obtain ⟨room, own, rest⟩ := extract_of_append le size (append_cancel all.symm)
-    obtain ⟨fuel, rfl⟩ : ∃ less, fuel = less + 1 := ⟨fuel - 1, by omega⟩
-    have here := c.read_part (Nat.le_add_right pos first.size) (Nat.le_trans room size) (by rw [← own]; exact one)
-    have h : writeMany c (out ++ first) more = .ok (out ++ first ++ bytes.extract (pos + first.size) stop) := by
-      rw [h, ← rest, all, ByteArray.append_assoc]
-    have there := ih (out ++ first) fuel (pos + first.size) h room (by omega)
-    rw [readMany, ite_eq_right (by omega)]
-    exact bind_ok.mpr ⟨_, here, Fault.demand_ok.mpr ⟨decide_eq_true room,
-      Fault.demand_ok.mpr ⟨decide_eq_true (by omega), bind_ok.mpr ⟨_, there, rfl⟩⟩⟩⟩
-
-/-- Values one after the other, as many as the bytes have: "The length of an encoded vector must be an exact multiple of the
-length of a single element (e.g., a 17-byte vector of uint16 would be illegal)" (RFC 9846, 3.4). What RFC 5246, 4.3 says of it
-is meant so too, by erratum 4750. -/
-def many (c : Codec α) : Whole (List α) where
-  write := writeMany c .empty
-  read bytes pos stop := readMany c bytes stop (stop - pos) pos
-  read_iff le size :=
-    ⟨fun h => by rw [writeMany_readMany c _ _ _ h le, ByteArray.empty_append],
-      fun h => readMany_writeMany c size _ .empty _ _ (by rw [h, ByteArray.empty_append]) le (Nat.le_refl _)⟩
+      · rw [extract_join (by omega) (Nat.sub_le ..)]
+    · intro h
+      obtain ⟨first, one, h⟩ := bind_ok.mp h
+      obtain ⟨second, two, h⟩ := bind_ok.mp h
+      obtain ⟨same, h⟩ := Fault.demand_ok.mp h
+      have same : second.size = n := of_decide_eq_true same
+      have h : first ++ second = bytes.extract pos stop := Except.ok.inj h
+      have sizes := congrArg ByteArray.size h
+      rw [ByteArray.size_append, ByteArray.size_extract, Nat.min_eq_left size] at sizes
+      obtain ⟨room, own, rest⟩ := extract_of_append le size h
+      have here : pos + first.size = stop - n := by omega
+      rw [here] at own rest
+      refine Fault.demand_ok.mpr ⟨decide_eq_true (by omega), bind_ok.mpr ⟨p.1, (w.read_iff (by omega) (by omega)).mpr ?_,
+        bind_ok.mpr ⟨p.2, (last.read_iff (Nat.sub_le ..) size).mpr ?_, rfl⟩⟩⟩
+      · rw [← own]
+        exact one
+      · rw [← rest]
+        exact two
 
 /-- A value in as many bytes as this: "T' occupies n bytes in the data stream, where n is a multiple of the size of T. The
 length of the vector is not included in the encoded stream" (RFC 9846, 3.4). -/
@@ -677,6 +684,11 @@ that is written by one of the notations here, for each of their pieces brings it
 theorem codecs_round_trip {α : Type} (c : Codec α) (a : α) (bytes : Bytes) :
     c.write a = .ok bytes ↔ c.parse bytes = .ok a :=
   c.whole.parse_iff.symm
+
+/-- spec 069 FR2, spec 069 FR23: the same for what goes to the end of its bytes, as many packets do. -/
+theorem wholes_round_trip {α : Type} (w : Whole α) (a : α) (bytes : Bytes) :
+    w.write a = .ok bytes ↔ w.parse bytes = .ok a :=
+  w.parse_iff.symm
 
 /-- spec 069 FR2: two values are never written as the same bytes. -/
 theorem Codec.write_injective {α : Type} (c : Codec α) {a b : α} {bytes : Bytes} (ha : c.write a = .ok bytes)

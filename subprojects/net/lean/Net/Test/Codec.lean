@@ -1,4 +1,4 @@
-import Net.Wire.Codec
+import Net.Wire.Part
 
 /-!
 # Tests of what all codecs are made of

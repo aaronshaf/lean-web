@@ -243,9 +243,12 @@ fn token(text: &str) -> Option<usize> {
     Some(length)
 }
 
-/// What the comments in some space say: the one that stands behind something in its line, and those in the lines below it.
+/// What the comments in some space say: the one that stands behind something, in its line or further to the right than what follows, and those in
+/// the lines below it.
 fn comments(space: &str) -> (Option<String>, Vec<String>) {
     let (mut behind, mut above) = (None, Vec::new());
+    // At the end of a text nothing follows.
+    let next = space.rsplit('\n').next().filter(|next| next.trim().is_empty()).map_or(0, str::len);
     let mut rest = space;
     let mut is_same_line = true;
     while let Some(at) = rest.find(['/', '\n']) {
@@ -261,7 +264,7 @@ fn comments(space: &str) -> (Option<String>, Vec<String>) {
         let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
         if start.starts_with('\n') {
             is_same_line = false;
-        } else if is_same_line && behind.is_none() {
+        } else if behind.is_none() && above.is_empty() && (is_same_line || at > next) {
             behind = Some(said).filter(|said| !said.is_empty());
         } else if !said.is_empty() {
             above.push(said);

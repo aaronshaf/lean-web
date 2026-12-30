@@ -2,8 +2,13 @@
 //! somebody writes all that it says. These here somebody has read: they say nothing but how something is written, and that is all here. So
 //! they are cited, `RFC 9846, B.3.1`, and count as done.
 
+use std::collections::BTreeSet;
+
+use anyhow::{Result, ensure};
+use rfc_text::reading::Reading;
+
 /// Each text with its sections.
-const WHOLE: [(&str, &str); 25] = [
+const WHOLE: [(&str, &str); 29] = [
     ("rfc9846", "3.4 3.5 3.8 B.1 B.2 B.3 B.3.1 B.3.1.1 B.3.1.2 B.3.1.3 B.3.2 B.3.3 B.3.4 B.3.5"),
     ("rfc8879", "7.2"),
     ("rfc9345", "4.1"),
@@ -13,7 +18,7 @@ const WHOLE: [(&str, &str); 25] = [
     ("tls-mldsa", "3 5"),
     ("rfc8998", "1 2"),
     ("tls-trust-anchor-ids", "7.2"),
-    ("rfc5246", "4.6.1 4.8 A.2 A.3 A.4 A.4.1 A.4.2 A.4.3 A.4.4 A.6"),
+    ("rfc5246", "4.6.1 4.8 A.1 A.2 A.3 A.4 A.4.1 A.4.2 A.4.3 A.4.4 A.6"),
     ("rfc5077", "7"),
     ("rfc5288", "5"),
     ("rfc5289", "5"),
@@ -29,6 +34,10 @@ const WHOLE: [(&str, &str); 25] = [
     ("rfc9849", "11.2"),
     ("rfc6962", "6"),
     ("rfc9162", "4.5 4.6 4.11 4.12 6.3"),
+    ("rfc8999", "5.1 5.2"),
+    ("rfc9000", "18 19.1"),
+    ("rfc9113", "6.5.1"),
+    ("rfc9221", "4"),
 ];
 
 /// The sections, each with its text.
@@ -38,4 +47,15 @@ pub fn all() -> impl Iterator<Item = (&'static str, &'static str)> {
 
 pub fn has(text: &str, section: &str) -> bool {
     all().any(|own| own == (text, section))
+}
+
+/// Of a section that is read whole nobody can have left a table, a formula, steps or a drawing. `sections` are those that somebody reads
+/// something of.
+pub fn check<'a>(name: &str, text: &Reading, sections: impl Iterator<Item = &'a String>) -> Result<()> {
+    let sections: BTreeSet<&String> = sections.filter(|section| has(name, section)).collect();
+    for section in sections {
+        let unread = text.unread_constructs(&format!("§{section}"))?;
+        ensure!(unread.is_empty(), "§{section} counts as read whole, and nobody reads its {unread:?}");
+    }
+    Ok(())
 }

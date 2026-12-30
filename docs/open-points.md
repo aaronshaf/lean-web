@@ -238,3 +238,11 @@ Where the texts that `subprojects/images/` follows (spec 066) leave a decoder wi
 | PNG 3 §13.1, a critical chunk that is damaged or has something wrong | It “may be regarded as a fatal error”, and an image viewer “can ignore an invalid PLTE chunk in a truecolor image” | ? | It ends the reading, but for a palette that only suggests colors (`Reading.isFatal`) |
 | PNG 3 §11.3.2.6, `cICP` with a full range flag from 2 to 255 | What 0 and 1 mean | ? | The chunk is not used, as one with a value that nobody knows |
 | PNG 3 §13.2, a chunk that is no critical one and has something wrong | It “can be handled by ignoring the whole chunk as though it were an unknown chunk type” | ? | So it is, but for what is only recommended to an encoder, which is noted |
+
+## Network protocols
+
+Where the texts that `subprojects/net/` follows (spec 069) leave a client a choice. "?" means nobody has checked.
+
+| Where | What the text says | What browsers do | Here |
+|---|---|---|---|
+| RFC 9000 §12.4, a type of a frame in more bytes than it needs | “An endpoint MAY treat the receipt of a frame type that uses a longer encoding than necessary as a connection error of type PROTOCOL_VIOLATION.” | ? | No frame has such a type, so its packet is refused. None is written |
