@@ -5,7 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::coverage::{CALLER, Listed, State, UNSEEN};
-use crate::layout;
+use crate::modules::Module;
+use crate::{deps, layout};
 
 /// What a unit of a text waits for that no crate reads begins with this.
 const READER: &str = "a reader of ";
@@ -22,12 +23,24 @@ pub fn by_name<'a>(units: impl IntoIterator<Item = &'a Listed>) -> Units<'a> {
 }
 
 /// The text that a file is work on: `css-values-4` for `spec-data/css-values-4/20240312/marks.txt`, in any part of the project. Who has read a text, what it is and its
-/// license are no work on it.
+/// license are no work on it, and neither is what a program writes about every text at once (`notation web lists`, `coverage --rules`).
 pub fn text_of(path: &str) -> Option<&str> {
     let (text, rest) = layout::inside(path, "spec-data/")?.split_once('/')?;
     let file = rest.rsplit('/').next()?;
-    let is_about = ["readings.txt", "about.txt"].contains(&file) || file.starts_with("LICENSE");
+    let is_about = ABOUT.contains(&file) || file.starts_with("LICENSE");
     (!is_about).then_some(text)
+}
+
+const ABOUT: [&str; 5] = ["readings.txt", "about.txt", "missing.txt", "dictionary.txt", "rules.txt"];
+
+/// The texts that a module of Lean cites in its comments, each with the places, `rfc9110 9.3.1`: a unit is written by that, too, and no file of `spec-data/` says so. What a test
+/// cites is written nowhere.
+pub fn cited_in(path: &str, source: &str) -> BTreeSet<(String, String)> {
+    let is_module = path.ends_with(".lean") && layout::inside(path, "lean/").is_some();
+    if !is_module || deps::is_test(&Module::new(path, "").name) {
+        return BTreeSet::new();
+    }
+    units::Tree::cited_in(path, source)
 }
 
 /// How many units have moved, each in one of these ways.

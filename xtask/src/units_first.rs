@@ -28,16 +28,15 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     };
     let (handed, mut findings) = by_lanes(&commits, &lanes);
     let of_texts: Vec<_> = handed.iter().filter(|(name, _)| lanes.is_writing(name)).collect();
-    let mut of_others: Vec<&Commit> = Vec::new();
     for (name, own) in handed.iter().filter(|(name, _)| !lanes.is_writing(name)) {
         println!("{name}: {} commits, of a lane that writes no text", own.len());
-        of_others.extend(own);
     }
+    let work = Work::of(repo, &commits)?;
     if commits.iter().any(|commit| commit.changed.iter().any(|path| path == lanes::FILE)) {
         let wrong = Lanes::of(repo)?.wrong(&Texts::of(repo)?);
         findings.extend(wrong.into_iter().map(|what| Finding::new(lanes::FILE, 0, what)));
     }
-    if of_texts.is_empty() && written_in(&of_others).is_empty() {
+    if of_texts.is_empty() && work.0.is_empty() {
         return Ok(tree::report("units first", &mut findings));
     }
     let Some(before) = coverage::listed_at(repo, &base)? else {
@@ -76,15 +75,14 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     let read = |way: Way| if let Way::SecondReading(text) = way { Some(text) } else { None };
     let read: BTreeSet<String> =
         commits.iter().flat_map(|commit| Way::of(&commit.message).0).filter_map(read).collect();
-    let of_others_texts = written_in(&of_others);
     let is_asked = |text: &str, subsystem: &str| {
         read.contains(text)
             || waited_for.contains(text)
-            || of_others_texts.contains(text)
+            || work.0.contains_key(text)
             || steps.iter().chain(&later).any(|step| step.is_for(text, subsystem))
     };
     let now = coverage::listed_here(repo, &texts, &is_asked)?;
-    findings.extend(ahead_of_its_lane(&of_others, &lanes, &before, &now));
+    findings.extend(ahead_of_its_lane(&work, &commits, &lanes, &before, &now));
     if let Some(names) = of_one_text(&of_texts, &lanes, &before) {
         println!("{names} write the same: what one of them wrote counts for each");
     }
@@ -99,18 +97,57 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(tree::report("units first", &mut findings))
 }
 
-/// The texts whose transcriptions or marks some commits change, `css-values-4` for `spec-data/css-values-4/20240312/marks.txt`. Who has read a text is no work on it.
-fn written_in(commits: &[&Commit]) -> BTreeSet<String> {
-    let changed = commits.iter().flat_map(|commit| &commit.changed);
-    changed.filter_map(|path| written::text_of(path)).map(str::to_string).collect()
+/// The texts that some commits work on, each with the last commit that does: by a file of its transcription or its marks, `spec-data/css-values-4/20240312/marks.txt`, or by a
+/// module of Lean that cites a place of it which it did not cite before. A text that only a changed reader finds more of is none of them.
+#[derive(Debug, Default)]
+struct Work(BTreeMap<String, String>);
+
+impl Work {
+    fn of(repo: &Repo, commits: &[Commit]) -> Result<Work> {
+        let mut found = Work::default();
+        for commit in commits {
+            found.add(
+                commit,
+                &commit
+                    .changed
+                    .iter()
+                    .filter_map(|path| written::text_of(path))
+                    .map(str::to_string)
+                    .collect(),
+            );
+            for path in commit.changed.iter().filter(|path| path.ends_with(".lean")) {
+                let at = |rev: &str| {
+                    // One that is new had nothing, and one that is gone has nothing.
+                    repo::output(repo.command("git").args(["show", &format!("{rev}:{path}")]))
+                        .unwrap_or_default()
+                };
+                let cited = |rev: &str| written::cited_in(path, &at(rev));
+                let old = cited(&format!("{}^", commit.hash));
+                let new = cited(&commit.hash).into_iter().filter(|place| !old.contains(place));
+                found.add(commit, &new.map(|(text, _)| text).collect());
+            }
+        }
+        Ok(found)
+    }
+
+    fn add(&mut self, commit: &Commit, texts: &BTreeSet<String>) {
+        self.0.extend(texts.iter().map(|text| (text.clone(), commit.hash.clone())));
+    }
 }
 
-/// What the lanes without texts bring of a text whose own lane has something to finish before it, the coordinator among them: whoever lands it, nobody begins a part
-/// before the one in front of it is finished (spec 006 FR1, DEC-19).
-fn ahead_of_its_lane(commits: &[&Commit], lanes: &Lanes, before: &Listing, now: &Listing) -> Vec<Finding> {
+/// What a hand-off brings of a text whose own lane has something to finish before it, whoever lands it, the coordinator and another lane that writes texts among them: nobody
+/// begins a part before the one in front of it is finished (spec 006 FR1, DEC-19).
+fn ahead_of_its_lane(
+    work: &Work,
+    commits: &[Commit],
+    lanes: &Lanes,
+    before: &Listing,
+    now: &Listing,
+) -> Vec<Finding> {
     let mut found = Vec::new();
     let mut parts: BTreeMap<&str, Option<Part<'_>>> = BTreeMap::new();
-    for text in written_in(commits) {
+    for (text, hash) in &work.0 {
+        let text = text.as_str();
         let of = |all: &'_ Listing| -> Vec<Listed> {
             all.units.iter().filter(|unit| unit.text == text).cloned().collect()
         };
@@ -123,16 +160,25 @@ fn ahead_of_its_lane(commits: &[&Commit], lanes: &Lanes, before: &Listing, now: 
             let (old, new) = (own(&old), own(&new));
             let moved = Moved::of(&by_name(&old), &by_name(&new));
             let written = moved.written + moved.marked;
-            let whose = lanes.of_text(&text, subsystem);
+            let whose = lanes.of_text(text, subsystem);
             for lane in &whose {
                 let of_lane = || lanes.lane(lane).ok()?.part(lane, &before.units, &before.measured);
                 parts.entry(lane).or_insert_with(of_lane);
             }
-            let is_there = |lane: &&str| parts[*lane].as_ref().is_none_or(|part| part.has(&text, subsystem));
-            if written == 0 || whose.is_empty() || whose.iter().any(is_there) {
+            let is_there = |lane: &&str| parts[*lane].as_ref().is_none_or(|part| part.has(text, subsystem));
+            // What a lane brings of its own later steps is told with what it has to do first (`Judged::later`).
+            let of_itself = |commit: &&Commit| {
+                let named = commits::labelled(&commit.message, "Lane:");
+                named.iter().any(|name| whose.contains(&name.as_str()))
+            };
+            let last = commits.iter().rev().find(|commit| commit.hash == *hash);
+            if written == 0
+                || whose.is_empty()
+                || whose.iter().any(is_there)
+                || last.as_ref().is_some_and(of_itself)
+            {
                 continue;
             }
-            let last = commits.iter().rev().find(|commit| written_in(&[commit]).contains(&text));
             let lane = whose[0];
             let part = parts[lane].as_ref().map(ToString::to_string).unwrap_or_default();
             found.extend(last.map(|commit| {
@@ -197,8 +243,8 @@ pub fn needs_counts(repo: &Repo, base: &str, is_counted: bool) -> Result<bool> {
     let Some(lanes) = order_at(repo, base)? else { return Ok(false) };
     let commits = commits::since(repo, base)?;
     let (handed, _) = by_lanes(&commits, &lanes);
-    let is_judged = handed.keys().any(|name| lanes.is_writing(name))
-        || !written_in(&commits.iter().collect::<Vec<_>>()).is_empty();
+    let is_judged =
+        handed.keys().any(|name| lanes.is_writing(name)) || !Work::of(repo, &commits)?.0.is_empty();
     Ok(is_judged && (!is_counted || coverage::has_first_marks(repo, base)?))
 }
 
@@ -1317,10 +1363,27 @@ mod tests {
     fn whoever_lands_it_the_order_holds() {
         let lanes = Lanes::read("[tooling]\nfree = \"builds\"\n[media]\nsteps = [\"av1\", \"vp8\"]").unwrap();
         let before = apart(&["av1:1 a table", "vp8:1 a table", "vp8:2 a table"]);
-        let of = |now: &[&str], changed: &[&str]| -> Vec<String> {
-            let commits = [commit("1", "Land it", changed)];
-            let found = ahead_of_its_lane(&commits.iter().collect::<Vec<_>>(), &lanes, &before, &apart(now));
+        let work = |commits: &[Commit]| {
+            let mut work = Work::default();
+            for own in commits {
+                work.add(
+                    own,
+                    &own.changed
+                        .iter()
+                        .filter_map(|path| written::text_of(path))
+                        .map(str::to_string)
+                        .collect(),
+                );
+            }
+            work
+        };
+        let landed = |commits: &[Commit], work: &Work, before: &Listing, now: &Listing| -> Vec<String> {
+            let found = ahead_of_its_lane(work, commits, &lanes, before, now);
             found.into_iter().map(|own| own.message).collect()
+        };
+        let of = |now: &[&str], changed: &[&str]| {
+            let commits = [commit("1", "Land it", changed)];
+            landed(&commits, &work(&commits), &before, &apart(now))
         };
         let marks = "subprojects/codecs/spec-data/vp8/1/marks.txt";
         let written = ["av1:1 a table", "vp8:1 done", "vp8:2 read once"];
@@ -1336,11 +1399,51 @@ mod tests {
         assert_eq!(of(&written, &["subprojects/codecs/spec-data/vp8/1/readings.txt"]), [""; 0]);
         assert_eq!(of(&["av1:1 done", "vp8:1 a table"], &["spec-data/av1/1/marks.txt"]), [""; 0]);
         assert_eq!(of(&["av1:1 a table", "vp8:1 a figure", "vp8:2 a table"], &[marks]), [""; 0]);
+        // What is written by a comment in Lean changes no file of the text.
+        let lean = [commit("1", "Land it", &["subprojects/codecs/lean/Codecs/Vp8/Decode.lean"])];
+        let cited = Work([("vp8".to_string(), "1".to_string())].into());
+        assert_eq!(landed(&lean, &cited, &before, &apart(&written)).len(), 1);
+        assert_eq!(landed(&lean, &Work::default(), &before, &apart(&written)), [""; 0]);
+        // Another lane that writes texts is held to it like everybody; the text's own lane is told by what it has to do first.
+        let by = |lane: &str| {
+            let commits = [commit("1", &format!("Write it\n\nLane: {lane}"), &[marks])];
+            landed(&commits, &work(&commits), &before, &apart(&written)).len()
+        };
+        assert_eq!((by("tooling"), by("media")), (1, 0));
         // Once AV1 is written and measured, VP8 is the lane's part.
         let done = apart(&["av1:1 done", "vp8:1 a table", "vp8:2 a table"]);
         let commits = [commit("1", "Land it", &[marks])];
         let now = apart(&["av1:1 done", "vp8:1 done", "vp8:2 done"]);
-        assert!(ahead_of_its_lane(&commits.iter().collect::<Vec<_>>(), &lanes, &done, &now).is_empty());
+        assert_eq!(landed(&commits, &work(&commits), &done, &now), [""; 0]);
+    }
+
+    /// spec 006 FR1: work on a text is a file of its own that is another one, or a place that a module of Lean cites and did not cite before. A test's citation is none, a module
+    /// that only moved is none, and neither is what a program writes about every text.
+    #[test]
+    fn work_on_a_text_is_seen_in_lean_too() {
+        let scratch = crate::repo::Scratch::new("work-on-a-text");
+        let repo = &scratch.0;
+        let lean = "subprojects/net/lean/Net/Http.lean";
+        let old = "/-- The method (RFC 9110 §9.1). -/ def a := 1";
+        let base = scratch.commit(&[(lean, Some(old)), ("spec-data/dom/1/marks.txt", Some("a"))], "One");
+        let of = || -> Vec<String> {
+            Work::of(repo, &commits::since(repo, &base).unwrap()).unwrap().0.into_keys().collect()
+        };
+        scratch.commit(&[(lean, Some("/-- The method (RFC 9110 §9.1). -/ def a := 2"))], "Two");
+        scratch.commit(
+            &[("spec-data/dom/1/missing.txt", Some("a")), ("spec-data/dom/1/readings.txt", Some("a"))],
+            "Three",
+        );
+        let test = "subprojects/net/lean/Net/HttpTest.lean";
+        scratch.commit(&[(test, Some("/-- RFC 9112 §2.1 -/ theorem a : 1 = 1 := rfl"))], "Four");
+        assert_eq!(of(), [""; 0]);
+        scratch.commit(
+            &[(lean, Some("/-- The method (RFC 9110 §9.1), GET (RFC 9110 §9.3.1). -/ def a := 2"))],
+            "Five",
+        );
+        assert_eq!(of(), ["rfc9110"]);
+        scratch.commit(&[("spec-data/dom/1/marks.txt", Some("b"))], "Six");
+        assert_eq!(of(), ["dom", "rfc9110"]);
     }
 
     /// spec 006 FR14: every commit names its lane, once, and one that the order has; a lane that writes texts does not change the order.

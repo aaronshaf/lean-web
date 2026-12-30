@@ -182,6 +182,13 @@ impl Tree {
         self.generated.extend(generated);
     }
 
+    /// The places of texts that the comments of one module cite, each text with a section, or with nothing where it is named as a whole.
+    pub fn cited_in(path: &str, source: &str) -> BTreeSet<(String, String)> {
+        let mut own = Tree::default();
+        own.add(path, source);
+        own.places.into_keys().map(|(text, section)| (text, section.unwrap_or_default())).collect()
+    }
+
     /// Add what the comments of one module say. `path` is from the root of the repository.
     pub fn add(&mut self, path: &str, source: &str) {
         let role = if is_test(path) { Role::Test } else { Role::Library };

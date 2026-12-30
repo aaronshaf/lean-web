@@ -503,6 +503,9 @@ struct Count {
     /// The lane whose branch says how far a unit is, where that is not what main has.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_texts")]
     by: BTreeMap<(String, String), String>,
+    /// Where every branch was, also those that nobody counts.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    tips: BTreeMap<String, String>,
     /// The texts of the part that each lane has to finish before anything else (spec 006 FR1), so that whoever looks at what an agent does between two pushes knows them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     parts: BTreeMap<String, BTreeSet<String>>,
@@ -902,35 +905,124 @@ fn sources(count: &Count) -> String {
     out
 }
 
-/// The texts on which the branches of each lane have done something since an earlier count: files of theirs that are not as they were then, and not as main has them.
-fn worked_on(repo: &Repo, then: Option<&Count>, now: &Count) -> Result<BTreeMap<String, BTreeSet<String>>> {
-    let changed = |from: &str, to: &str| -> Result<BTreeSet<String>> {
-        let files = git(repo, &["diff", "--name-only", "--no-renames", from, to])?;
-        Ok(files.lines().map(str::to_string).collect())
+/// What somebody has done on a branch since an earlier count, or has landed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Worked {
+    /// The lane that writes texts and whose branch it is; none where nobody says it, and for what is on main.
+    lane: Option<String>,
+    /// `wip/css-marks`, or `main`.
+    branch: String,
+    /// The texts of which files are other ones, or of which a module of Lean cites another place.
+    texts: BTreeSet<String>,
+    /// Whether the code of a program is another one, which can find more in texts that nobody touches.
+    has_new_code: bool,
+}
+
+/// The branches below `refs` that main does not have, each with its commit and when that was made.
+fn tips(repo: &Repo, refs: &str) -> Result<Vec<(String, String, u64)>> {
+    const FORMAT: &str = "--format=%(objectname) %(committerdate:unix) %(refname)";
+    let list = git(repo, &["for-each-ref", FORMAT, "--no-merged", MAIN, refs])?;
+    let one = |line: &str| -> Result<(String, String, u64)> {
+        let mut words = line.splitn(3, ' ');
+        let mut next = || words.next().unwrap_or_default();
+        let (commit, time, name) = (next(), next().parse()?, next());
+        Ok((name.strip_prefix(refs).unwrap_or(name).to_string(), commit.to_string(), time))
     };
-    let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for own in &now.branches {
-        let mut files = changed(&left_main(repo, &now.main, &own.commit)?, &own.commit)?;
-        let before = then.and_then(|then| then.branches.iter().find(|before| before.name == own.name));
-        // One whose commit is not here any more counts whole.
-        if let Some(Ok(since)) = before.map(|before| changed(&before.commit, &own.commit)) {
-            files.retain(|file| since.contains(file));
+    list.lines().map(one).collect()
+}
+
+/// What was done since an earlier count on every branch, whatever it is called, and what has landed: what is neither as it was then nor as main has it. Whoever is not to go on at
+/// `state/<lane>` could go on beside it, and nobody would see it.
+fn worked_on(
+    repo: &Repo,
+    lanes: &Lanes,
+    then: Option<&Count>,
+    main: &str,
+    tips: &[(String, String, u64)],
+) -> Result<Vec<Worked>> {
+    let since = then.map_or(0, |then| then.time);
+    let between = |old: &str, from: &str, to: &str| -> Result<(BTreeSet<String>, bool)> {
+        let changed = |from: &str| -> Result<BTreeSet<String>> {
+            let files = git(repo, &["diff", "--name-only", "--no-renames", from, to])?;
+            Ok(files.lines().map(str::to_string).collect())
+        };
+        let (new, mut files) = (changed(old)?, changed(from)?);
+        files.retain(|file| new.contains(file));
+        let mut texts: BTreeSet<String> =
+            files.iter().filter_map(|file| written::text_of(file)).map(str::to_string).collect();
+        for file in files.iter().filter(|file| file.ends_with(".lean")) {
+            // One that is new had nothing.
+            let at = |rev: &str| git(repo, &["show", &format!("{rev}:{file}")]).unwrap_or_default();
+            let known: BTreeSet<_> =
+                [old, from].iter().flat_map(|rev| written::cited_in(file, &at(rev))).collect();
+            let cited = written::cited_in(file, &at(to)).into_iter().filter(|place| !known.contains(place));
+            texts.extend(cited.map(|(text, _)| text));
         }
-        let texts = files.iter().filter_map(|file| written::text_of(file)).map(str::to_string);
-        found.entry(own.lane.clone()).or_default().extend(texts);
+        Ok((texts, files.iter().any(|file| file.contains("crates/"))))
+    };
+    let is_here = |commit: &str| git(repo, &["cat-file", "-e", &format!("{commit}^{{commit}}")]).is_ok();
+    let mut found = Vec::new();
+    if let Some(old) = then.map(|then| then.main.as_str()).filter(|old| *old != main && is_here(old)) {
+        let (texts, has_new_code) = between(old, old, main)?;
+        found.push(Worked { lane: None, branch: "main".to_string(), texts, has_new_code });
+    }
+    for (name, commit, time) in tips {
+        // The branch with the counts comes from no commit of main's.
+        let Ok(from) = left_main(repo, main, commit) else { continue };
+        let before = then.and_then(|then| {
+            let counted =
+                then.branches.iter().find(|before| before.name == *name).map(|before| &before.commit);
+            then.tips.get(name).or(counted)
+        });
+        let old = match before {
+            Some(before) if before == commit => continue,
+            // One whose commit is not here any more counts whole.
+            Some(before) => {
+                if is_here(before) {
+                    before.clone()
+                } else {
+                    from.clone()
+                }
+            }
+            None if *time < since => continue,
+            None if then.is_none() => from.clone(),
+            // One that nobody had seen counts by its commits since then.
+            None => {
+                let last = ["rev-list", "-1", &format!("--before={since}"), commit, &format!("^{from}")];
+                Some(git(repo, &last)?).filter(|last| !last.is_empty()).unwrap_or_else(|| from.clone())
+            }
+        };
+        let (texts, has_new_code) = between(&old, &from, commit)?;
+        let said = git(
+            repo,
+            &["log", "--format=%(trailers:key=Lane,valueonly,separator=%x2C)", &format!("{from}..{commit}")],
+        )?;
+        let said = said.lines().map(str::trim).find(|lane| !lane.is_empty()).unwrap_or_default();
+        let of_name = lanes.writing().map(|(lane, _)| lane.as_str()).filter(|lane| {
+            let more = name.strip_prefix("state/").and_then(|name| name.strip_prefix(lane));
+            more.is_some_and(|more| more.is_empty() || more.starts_with('-'))
+        });
+        let lane = of_name.max_by_key(|lane| lane.len()).or(Some(said).filter(|lane| lanes.is_writing(lane)));
+        found.push(Worked { lane: lane.map(str::to_string), branch: name.clone(), texts, has_new_code });
     }
     Ok(found)
 }
 
 /// Who has worked on something else than the part that they have to finish first (spec 006 FR1, DEC-19), since an earlier count: units of another text that they have
 /// written or said to ask for nothing, on a branch or on main, whoever landed them, and texts that come later in their own order. Reading for others is no such work.
+///
+/// Where a branch says no lane that writes texts, what it changes is told to the lane that has the text and is not at it yet. What a changed program has found in a text that
+/// nobody has touched is nobody's work.
 fn outside(
     lanes: &Lanes,
     parts: &BTreeMap<&str, Part<'_>>,
     then: &Count,
     now: &Count,
-    worked_on: &BTreeMap<String, BTreeSet<String>>,
+    worked_on: &[Worked],
 ) -> Vec<String> {
+    let is_along = |text: &str| {
+        worked_on.iter().any(|own| own.has_new_code) && !worked_on.iter().any(|own| own.texts.contains(text))
+    };
     let (old, new) = (then.units(), now.units());
     let was_open: BTreeSet<Name<'_>> = old.iter().filter(|unit| is_open(&unit.state)).map(name).collect();
     let owners = Owners::of(lanes, new.iter());
@@ -941,7 +1033,7 @@ fn outside(
     let mut written: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
     for unit in &new {
         let is_written = matches!(unit.state, State::Done | State::ReadOnce | State::NothingYet);
-        if !is_written || !was_open.contains(&name(unit)) {
+        if !is_written || !was_open.contains(&name(unit)) || is_along(&unit.text) {
             continue;
         }
         let of = |count: &'_ Count| count.by.get(&(unit.text.clone(), unit.unit.clone())).cloned();
@@ -966,8 +1058,26 @@ fn outside(
                 && own.iter().any(|unit| steps.iter().any(|step| is_in(step, unit)))
         };
         let units = written.remove(lane).unwrap_or_default();
-        let files = worked_on.get(*lane).into_iter().flatten().filter(|text| is_later(text));
-        let files: Vec<&str> = files.map(String::as_str).filter(|text| !units.contains_key(text)).collect();
+        // By the branches where it is, those of nobody and what has landed only where no lane that has the text is at it.
+        let mut files: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for own in worked_on.iter().filter(|own| own.lane.as_ref().is_none_or(|own| own == lane)) {
+            let is_nobodys = |text: &str| {
+                own.lane.is_some()
+                    || !parts.keys().any(|other| {
+                        new.iter().any(|unit| {
+                            unit.text == text
+                                && has(other, unit)
+                                && owners.lanes(unit).iter().any(|own| own == other)
+                        })
+                    })
+            };
+            let texts = own.texts.iter().map(String::as_str);
+            let texts = texts.filter(|text| is_later(text) && !units.contains_key(text) && is_nobodys(text));
+            let texts: Vec<&str> = texts.collect();
+            if !texts.is_empty() {
+                files.insert(&own.branch, texts);
+            }
+        }
         let mut units: Vec<(&str, usize)> = units.into_iter().collect();
         units.sort_by_key(|(_, units)| std::cmp::Reverse(*units));
         let more = units.split_off(units.len().min(5));
@@ -977,8 +1087,13 @@ fn outside(
             let units = more.iter().map(|(_, units)| units).sum();
             what.push(format!("{} units of {} more texts", grouped(units), more.len()));
         }
-        if !files.is_empty() {
-            what.push(format!("files of {}", files.join(", ")));
+        for (branch, texts) in &files {
+            let more = if texts.len() > 5 {
+                format!(" and {} more texts", grouped(texts.len() - 5))
+            } else {
+                String::new()
+            };
+            what.push(format!("files of {}{more} on {branch}", texts[..texts.len().min(5)].join(", ")));
         }
         if !what.is_empty() {
             found.push(format!(
@@ -1022,7 +1137,9 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
         let own = units.iter().filter(|unit| part.has(&unit.text, &unit.subsystem));
         now.parts.insert(lane.to_string(), own.map(|unit| unit.text.clone()).collect());
     }
-    let worked_on = worked_on(repo, then.as_ref(), &now)?;
+    let tips = tips(repo, args.value("refs").unwrap_or(REFS))?;
+    let worked_on = worked_on(repo, &lanes, then.as_ref(), &now.main, &tips)?;
+    now.tips = tips.into_iter().map(|(name, commit, _)| (name, commit)).collect();
     let nothing = Count { states: now.states.clone(), ..Count::default() };
     let outside = outside(&lanes, &parts, then.as_ref().unwrap_or(&nothing), &now, &worked_on);
     match &outside[..] {
@@ -1364,18 +1481,23 @@ mod tests {
             ..Count::default()
         };
         let then = count(&["av1:1 a table", "av1:2 a table", "html:1 -", "html:2 -", "rfc1:1 -"], &[]);
-        let of = |now: &Count, files: &[(&str, &str)]| {
+        let of_code = |now: &Count, files: &[(&str, &str)], has_new_code: bool| {
             let own = now.units();
             let measured = crate::measures::All::new();
             let parts = lanes
                 .writing()
                 .filter_map(|(name, lane)| Some((name.as_str(), lane.part(name, &own, &measured)?)));
-            let mut worked_on: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-            files.iter().for_each(|(lane, text)| {
-                _ = worked_on.entry(lane.to_string()).or_default().insert(text.to_string())
-            });
+            let one = |(lane, text): &(&str, &str)| Worked {
+                lane: Some(lane.to_string()).filter(|lane| !lane.is_empty()),
+                branch: if lane.is_empty() { "wip/a".to_string() } else { format!("state/{lane}") },
+                texts: [text.to_string()].into(),
+                has_new_code,
+            };
+            let mut worked_on: Vec<Worked> = files.iter().map(one).collect();
+            worked_on.push(Worked { branch: "main".to_string(), has_new_code, ..Worked::default() });
             outside(&lanes, &parts.collect(), &then, now, &worked_on)
         };
+        let of = |now: &Count, files: &[(&str, &str)]| of_code(now, files, false);
         let part = "media has to finish Codecs, with 1 units to be written and 0 things to be measured. Since then it has worked on";
         // On its branch: AV1 is its part, and HTML is not.
         let now = ["av1:1 done", "av1:2 a table", "html:1 once", "html:2 nothing", "rfc1:1 -"];
@@ -1386,8 +1508,18 @@ mod tests {
         // Files alone, before anything counts; those of a text that is not in its order, or of its part, say nothing.
         let half = ["av1:1 done", "av1:2 a table", "html:1 -", "html:2 a figure", "rfc1:1 -"];
         let files = [("media", "html"), ("media", "av1"), ("media", "rfc1"), ("net", "html")];
-        assert_eq!(of(&count(&half, &[]), &files), [format!("{part} files of html")]);
+        assert_eq!(of(&count(&half, &[]), &files), [format!("{part} files of html on state/media")]);
         assert_eq!(of(&count(&half, &[]), &files[1..]), [""; 0]);
+        // A branch that says nobody's name is told to the lane that has the text and is not at it; of a text of somebody's part it says nothing.
+        let nobodys = [("", "html"), ("", "av1"), ("", "rfc1"), ("", "wgsl")];
+        assert_eq!(of(&count(&half, &[]), &nobodys), [format!("{part} files of html on wip/a")]);
+        assert_eq!(of(&count(&half, &[]), &nobodys[1..]), [""; 0]);
+        // What a changed program finds in a text that nobody has touched is nobody's work.
+        assert_eq!(of_code(&count(&now, &by), &[("media", "av1")], true), [""; 0]);
+        assert_eq!(
+            of_code(&count(&now, &by), &[("media", "html")], true),
+            [format!("{part} 2 units of html")]
+        );
         // Who helps another lane before its own part is finished.
         let helped = ["av1:1 a table", "av1:2 a table", "html:1 -", "html:2 -", "rfc1:1 done"];
         let found = of(&count(&helped, &[("rfc1", "1", "media")]), &[]);
@@ -1425,13 +1557,51 @@ mod tests {
         };
         let count =
             |commit: &str| Count { main: main.clone(), branches: vec![of(commit)], ..Count::default() };
-        let texts =
-            |then: Option<&Count>| worked_on(repo, then, &count(&head())).unwrap().remove("media").unwrap();
-        assert_eq!(texts(Some(&count(&then))), ["html".to_string()].into());
-        assert_eq!(texts(None), ["av1".to_string(), "html".to_string()].into());
+        let lanes =
+            Lanes::read("[media]\nsteps = [\"av1\"]\n[net]\nsteps = [\"rfc1\"]\n[tooling]\nfree = \"tools\"")
+                .unwrap();
+        let worked = |then: Option<&Count>, tips: &[(&str, &str, u64)]| {
+            let tips: Vec<_> = tips
+                .iter()
+                .map(|(name, commit, time)| (name.to_string(), commit.to_string(), *time))
+                .collect();
+            worked_on(repo, &lanes, then, &main, &tips).unwrap()
+        };
+        let shown = |all: Vec<Worked>| -> Vec<(Option<String>, String, String)> {
+            let one =
+                |own: Worked| (own.lane, own.branch, own.texts.into_iter().collect::<Vec<_>>().join(" "));
+            all.into_iter().map(one).collect()
+        };
+        let own = |lane: &str, branch: &str, texts: &str| {
+            (Some(lane.to_string()).filter(|lane| !lane.is_empty()), branch.to_string(), texts.to_string())
+        };
+        let now = head();
+        let state = [("state/media", now.as_str(), 9)];
+        assert_eq!(shown(worked(Some(&count(&then)), &state)), [own("media", "state/media", "html")]);
+        assert_eq!(shown(worked(None, &state)), [own("media", "state/media", "av1 html")]);
+        let gone = count("0123456789abcdef0123456789abcdef01234567");
+        assert_eq!(shown(worked(Some(&gone), &state)), [own("media", "state/media", "av1 html")]);
+        // Nothing has moved since; and what has landed since then is looked at too.
+        assert_eq!(worked(Some(&count(&now)), &state), []);
+        let landed = Count { main: main.clone(), ..count(&now) };
+        let with_main = worked_on(repo, &lanes, Some(&landed), &now, &[]).unwrap();
+        assert_eq!(shown(with_main), [own("", "main", "av1 html")]);
+        // Beside `state/<lane>`: whose a branch is, its name or one of its commits says, or nobody. One that somebody saw at the last count counts from there.
+        let named = scratch.commit(&[("spec-data/rfc1/1/marks.txt", Some("a"))], "Four\n\nLane: net");
+        let tips = [
+            ("wip/x", now.as_str(), 9),
+            ("state/media-2", now.as_str(), 9),
+            ("wip/net", named.as_str(), 9),
+            ("dev/old", now.as_str(), 0),
+        ];
+        let then = Count { time: 1, tips: [("wip/net".to_string(), now.clone())].into(), ..count(&then) };
         assert_eq!(
-            texts(Some(&count("0123456789abcdef0123456789abcdef01234567"))),
-            ["av1".to_string(), "html".to_string()].into()
+            shown(worked(Some(&then), &tips)),
+            [
+                own("", "wip/x", "av1 html"),
+                own("media", "state/media-2", "av1 html"),
+                own("net", "wip/net", "rfc1")
+            ]
         );
     }
 
