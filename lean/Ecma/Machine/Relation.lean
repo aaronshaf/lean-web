@@ -175,9 +175,19 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
       (i : Runs1 P c alg pc L dst fs p (.nextSuch x r t skip))
       (h : seekNext (env P c fs) t x r mostInAStep L c.store = .ok (.more, L') σ) :
       Step P H c none { tick c with frames := .alg alg pc L' dst :: fs, store := σ }
+  /-- "For each" comes to the first element for which a condition holds, and what is done with it returns. -/
+  | first {c alg pc L dst fs p x r xs t skip L' σ}
+      (i : Runs1 P c alg pc L dst fs p (.first x r xs t skip))
+      (h : lookForFirst (env P c fs) L x r xs t c.store = .ok (true, L') σ) :
+      Step P H c none { tick c with frames := .alg alg (pc + 1) L' dst :: fs, store := σ }
+  /-- It holds for none. -/
+  | notFirst {c alg pc L dst fs p x r xs t skip L' σ}
+      (i : Runs1 P c alg pc L dst fs p (.first x r xs t skip))
+      (h : lookForFirst (env P c fs) L x r xs t c.store = .ok (false, L') σ) :
+      Step P H c none { tick c with frames := .alg alg (pc + 1 + skip) L' dst :: fs, store := σ }
   | search {c alg pc L dst fs p what d x xs t found v σ}
       (i : Runs1 P c alg pc L dst fs p (.search what d x xs t))
-      (h : find (env P c fs) L what t x (allElements (eval (env P c fs) L (.elements xs) c.store)) = .ok found σ)
+      (h : lookFor (env P c fs) L what x xs t c.store = .ok found σ)
       (hv : what.answer found = some v) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) (setLocal (setFound L x found) d v) dst :: fs, store := σ }
@@ -305,7 +315,7 @@ theorem exec_limit_host {alg pc L dst} {fs : List (Frame M.toSorts)} {cx ag k p}
     · next why _ _ => cases why <;> cases hs; rfl
   | _ =>
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, nextFound, searched, assertThat, resumeWith, runContext, suspendWith] at hs
+      nextOf, nextFound, firstFound, searched, assertThat, resumeWith, runContext, suspendWith] at hs
     repeat' (first | exact absurd hs value | (cases hs; done) | (cases hs; rfl) | split at hs)
     all_goals (next why _ _ => cases why <;> cases hs; rfl)
 
@@ -401,6 +411,11 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, nextFound, h]
+    rfl
+  | first i h | notFirst i h =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, firstFound, h]
     rfl
   | search i h hv =>
     refine .inl ⟨?_, rfl⟩
@@ -595,6 +610,12 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     · next hs => cases h; exact .noneSuch r hs
     · next hs => cases h; exact .noneYet r hs
     · cases h
+  | first x l xs t skip =>
+    simp only [exec, firstFound] at h
+    split at h
+    · next hs => cases h; exact .first r hs
+    · next hs => cases h; exact .notFirst r hs
+    · cases h
   | search what d x xs t =>
     simp only [exec, searched] at h
     split at h
@@ -695,7 +716,7 @@ theorem of_needs {c c₀ : Config M H} {f} (h : step P H c = .needs c₀ f) :
   | _ =>
     exfalso
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, nextFound, searched, assertThat, resumeWith, runContext, suspendWith] at h
+      nextOf, nextFound, firstFound, searched, assertThat, resumeWith, runContext, suspendWith] at h
     repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- A step that asks for a choice gives back the configuration it was made from. -/

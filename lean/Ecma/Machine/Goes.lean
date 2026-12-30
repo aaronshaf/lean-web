@@ -68,6 +68,11 @@ theorem goes_such {x r skip : Nat} {t : Test} {o : Sought} {L' : Locals M} (hf :
       (.alg a (match o with | .found => pc + 1 | .nothing => pc + 1 + skip | .more => pc) L' dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, hs]; cases o <;> rfl
 
+theorem goes_first {x r skip : Nat} {xs : Exp} {t : Test} {found : Bool} {L' : Locals M} (hf : fetch P a pc = some ⟨p, .first x r xs t skip⟩)
+    (hs : lookForFirst ⟨P, below, cx, ag⟩ L x r xs t σ = .ok (found, L') σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (match found with | true => pc + 1 | false => pc + 1 + skip) L' dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, hs]; cases found <;> rfl
+
 theorem goes_assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) (ht : test ⟨P, below, cx, ag⟩ L t σ = .ok true σ') :
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, ht]; rfl

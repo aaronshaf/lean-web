@@ -1,10 +1,13 @@
+import Ecma.Lower.LoopCorrect
+import EcmaEngine.PrimTest
 import EcmaEngine.Store
 
 /-!
 # Tests of the indexes of Lists
 
-`Index.find_first` and `Store.locate_eq` say for every List that a look into an index finds what one finds in going through the List. Here are wrong
-ways to do that, refuted, and what a store knows of a List after questions and writes.
+`Index.find_first` and `Store.locate_eq` say for every List that a look into an index finds what one finds in going through the List, and
+`Ecma.Lower.first_is_each` that the loops of the text go there in one step. Here are wrong ways to do each of these, refuted, and what a store knows
+of a List after questions and writes.
 -/
 
 namespace EcmaEngine.IndexTest
@@ -158,5 +161,60 @@ theorem not_keeping_other_keys : ¬ ∀ (n : Nat) (cells : Memory Cell n) (x : I
   injection nowhere with nowhere
   rw [show i.find same (keyOf after f (elemsAt after 0)) (str 2) j 0 = none from nowhere] at found
   exact absurd found (by decide +kernel)
+
+/-! ## Loops that go to the first element
+
+The same loop two ways: `Ecma.Lower.first_is_each` says that they do the same, and the kernel runs both. When what is done with an element returns,
+lowering has `first` for the loop, and otherwise it goes on with the next one. -/
+
+open Ecma.Notation Ecma.Machine EcmaEngine.Test
+
+/-- Looks for _n_ among the values of `count` entries, whose keys are 0 … `count` - 1, the first one being ~empty~, and returns ten times the value of
+the one that it finds, or the key of the last one. The loop has another step after it returns when `slow`. -/
+def lookUp (id : Name) (slow : Bool) (count : Int) : Alg := alg id [n%"n"] [
+  .let_ 1 n%"xs" (.list []),
+  .forEach 2 n%"i" (.prim .integersFromTo [num 0, num (count - 1)]) [
+    .if_ 0x0201 (.is (var n%"i") (num 0)) [.act 0x020101 .append [.record n%"Entry" [n%"Key", n%"Value"] [.lit (.enum n%"empty"), num 7], var n%"xs"]] [
+      .act 0x020102 .append [.record n%"Entry" [n%"Key", n%"Value"] [.prim .toNumber [var n%"i"], var n%"i"], var n%"xs"]]],
+  .let_ 3 n%"k" (.prim .toNumber [var n%"n"]),
+  .forEach 4 n%"x" (var n%"xs") ([.if_ 0x0401 (.and [.not (.is (.field (var n%"x") n%"Key") (.lit (.enum n%"empty"))),
+      .is (.field (var n%"x") n%"Key") (var n%"k")]) [.return_ 0x040101 (.prim .mul [.field (var n%"x") n%"Value", num 10])] []] ++
+    match slow with | true => [.set 0x0402 (var n%"k") (var n%"k")] | false => []),
+  .return_ 5 (.field (var n%"x") n%"Value")]
+
+/-- The same with something done before it returns, and with the elements that are the keys themselves. -/
+def lookUpAndPut (id : Name) (slow : Bool) (count : Int) : Alg := alg id [n%"n"] [
+  .let_ 1 n%"xs" (.list []), .let_ 2 n%"seen" (.list []),
+  .forEach 3 n%"i" (.prim .integersFromTo [num 1, num count]) [.act 0x0301 .append [.prim .toNumber [var n%"i"], var n%"xs"]],
+  .let_ 4 n%"k" (.prim .toNumber [var n%"n"]),
+  .forEach 5 n%"x" (var n%"xs") ([.if_ 0x0501 (.is (var n%"x") (var n%"k")) [
+      .act 0x050101 .append [var n%"x", var n%"seen"], .assert 0x050102 (.contains (var n%"seen") (var n%"k")),
+      .return_ 0x050103 (.prim .add [.prim .toMath [.index (var n%"seen") (num 0)], num 1000])] []] ++
+    match slow with | true => [.set 0x0502 (var n%"k") (var n%"k")] | false => []),
+  .return_ 6 (.prim .toMath [var n%"x"])]
+
+def program : Machine.Program :=
+  lower { algs := .ofEntries (([lookUp n%"a1" false 6, lookUp n%"b1" true 6, lookUp n%"a2" false 40, lookUp n%"b2" true 40, lookUpAndPut n%"a3" false 5,
+    lookUpAndPut n%"b3" true 5, lookUpAndPut n%"a4" false 40, lookUpAndPut n%"b4" true 40]).map fun a => (a.id, a)) } PrimTest.parser
+
+/-- How many instructions `first` an algorithm has. -/
+def firsts (id : Name) : Nat := match program.def? id with
+  | some (.proc q) => q.code.toList.countP (·.instr matches .first ..)
+  | _ => 0
+
+/-- What an algorithm returns, without its number of steps. -/
+def endOf (id : Name) (n : Int) : Option Int := match outcomeOf program 100000 id [n] with
+  | .returns r _ _ => some r
+  | _ => none
+
+/-- spec 011 FR4, FR18: a loop that goes to the first element with a key gives what the one gives that goes through all of them: when it is there, and
+when it is not and the alias has the last element afterwards. -/
+theorem loops_that_go_to_the_first :
+    [n%"a1", n%"a2", n%"a3", n%"a4"].map firsts = [1, 1, 1, 1] ∧ [n%"b1", n%"b2", n%"b3", n%"b4"].map firsts = [0, 0, 0, 0] ∧
+    ([0, 1, 3, 5, 6] : List Int).map (endOf n%"a1") = [some 5, some 10, some 30, some 50, some 5] ∧
+    ([0, 1, 5, 6] : List Int).map (endOf n%"a3") = [some 5, some 1001, some 1005, some 5] ∧
+    ([(n%"a1", n%"b1"), (n%"a2", n%"b2"), (n%"a3", n%"b3"), (n%"a4", n%"b4")].all fun (a, b) => ([0, 1, 3, 5, 6, 39, 40, 41] : List Int).all fun n =>
+      decide (endOf a n = endOf b n)) = true := by
+  decide +kernel
 
 end EcmaEngine.IndexTest

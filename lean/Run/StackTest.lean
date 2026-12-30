@@ -15,7 +15,7 @@ stack_grows_only_in
   -- one step of an algorithm: its expressions and conditions, the arguments of a call, the locals
   Ecma.Machine.eval Ecma.Machine.evalAll Ecma.Machine.evalArgs Ecma.Machine.test Ecma.Machine.testAll Ecma.Machine.testAny Ecma.Machine.isAIn
   Ecma.Machine.isAnyOfIn Ecma.Machine.fieldsAreIn Ecma.Machine.capture Ecma.Machine.kidArgs Ecma.Machine.closuresFor Ecma.Machine.bindArgs
-  Ecma.Machine.initialLocals Ecma.Machine.setNth
+  Ecma.Machine.initialLocals Ecma.Machine.setNth Ecma.Machine.Exp.reads Ecma.Machine.Exp.anyReads Ecma.Machine.Test.reads Ecma.Machine.Test.anyReads
   -- the fields and slots that the standard gives to one kind of record or object
   Ecma.present Ecma.withField Ecma.without Ecma.Machine.Prim.names Ecma.Machine.Prim.slots
   -- the standard: its algorithms, its tables, the intrinsic objects of a realm

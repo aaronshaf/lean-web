@@ -91,6 +91,56 @@ inductive Test where
   | containsByValue (xs x : Exp)
 deriving Inhabited
 
+/-- A question about the element in a local that compares its key with another value: "_p_.[[Key]] is _P_", "SameValue(_e_, _value_) is *true*". A
+model can know where a List has a key without asking this of one element after the other (`Ops.locate`). -/
+structure ByKey where
+  /-- The field of the element that is the key; `none` when the element itself is. -/
+  field : Option Name
+  /-- What it is compared with, which is the same for all elements. -/
+  key : Exp
+  /-- Whether SameValue compares them. It says no about anything that is no value of the language. -/
+  isSameValue : Bool
+
+/-- What an expression reads when it is the key of the element in `x`. -/
+def Exp.keyField? (x : Nat) : Exp → Option (Option Name)
+  | .var y => match Nat.beq y x with
+    | true => some none
+    | false => none
+  | .field (.var y) f => match Nat.beq y x with
+    | true => some (some f)
+    | false => none
+  | _ => none
+
+/-- Whether an expression is what another local than `x` has, or a field of that. -/
+def Exp.isApart (x : Nat) : Exp → Bool
+  | .var y | .field (.var y) _ => !Nat.beq y x
+  | _ => false
+
+/-- Whether two fields are the same. -/
+def isSameField : Option Name → Option Name → Bool
+  | none, none => true
+  | some f, some g => Nat.beq f g
+  | _, _ => false
+
+/-- "the key of `x` is …", or what SameValue says of the two. -/
+def Test.comparesKey? (x : Nat) : Test → Option ByKey
+  | .is (.same .value a b) (.lit (.bool true)) => match a.keyField? x, b.isApart x with
+    | some field, true => some { field, key := b, isSameValue := true }
+    | _, _ => none
+  | .is a b => match a.keyField? x, b.isApart x with
+    | some field, true => some { field, key := b, isSameValue := false }
+    | _, _ => none
+  | _ => none
+
+/-- The same, also for "_p_.[[Key]] is not ~empty~ and" it, which passes over the entries that were deleted. -/
+def Test.byKey? (x : Nat) : Test → Option ByKey
+  | .and [.not (.is a (.lit (.enum _))), t] => match a.keyField? x, t.comparesKey? x with
+    | some field, some q => match isSameField field q.field with
+      | true => some q
+      | false => none
+    | _, _ => none
+  | t => t.comparesKey? x
+
 /-- The operators that mathematical values and Numbers can stand in together: those of arithmetic (§5.2.6). -/
 def isArithmetic : Prim → Bool
   | .add | .sub | .mul | .div | .pow | .modulo | .min | .max | .clamp => true
@@ -161,6 +211,9 @@ inductive Instr where
   /-- Take elements out of the local `rest`, each into `x`, up to the first for which `c` holds; skip when there is none. One step looks at
   `mostInAStep` of them at most, and is taken again when more are left. -/
   | nextSuch (x rest : Nat) (c : Test) (skip : Nat)
+  /-- Put the first element of the List `xs` for which `c` holds in `x`; skip when there is none, and then `x` has the last one. This is a loop that
+  does something in one round only, since that returns. After it the local `rest` has no elements left, as after a loop. -/
+  | first (x rest : Nat) (xs : Exp) (c : Test) (skip : Nat)
   /-- Look for an element of the List `xs`, in the local `x`, and put the answer in the local `dst`; `x` has the element that was
   found. A condition with calls in it is not here: a search for that is a loop. -/
   | search (what : Search) (dst x : Nat) (xs : Exp) (c : Test)

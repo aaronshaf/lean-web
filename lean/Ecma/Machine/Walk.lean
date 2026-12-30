@@ -318,23 +318,6 @@ theorem Goes.one {fs fs' : List (Frame M.toSorts)}
 
 /-! ### Locals -/
 
-theorem local?_setLocal (L : Locals M) (i j : Nat) (v : Value M) (hi : i < L.size) :
-    local? (setLocal L i v) j = if i = j then v else local? L j := by
-  rw [local?_eq, setLocal_eq]
-  simp only [localAt, setLocalAt, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds]
-  by_cases h : i = j
-  · subst h; simp [hi]
-  · simp [h]
-
-theorem local?_same {L : Locals M} {i : Nat} (v : Value M) (hi : i < L.size) : local? (setLocal L i v) i = v := by
-  rw [local?_setLocal L i i v hi]; simp
-
-theorem local?_other {L : Locals M} {i j : Nat} (v : Value M) (hi : i < L.size) (h : i ≠ j) : local? (setLocal L i v) j = local? L j := by
-  rw [local?_setLocal L i j v hi]; simp [h]
-
-theorem size_setLocal (L : Locals M) (i : Nat) (v : Value M) : (setLocal L i v).size = L.size := by
-  rw [setLocal_eq]; simp [setLocalAt]
-
 theorem length_pad : ∀ (vs : List (Value M)) (n : Nat), vs.length ≤ n → (initialLocals.pad vs n).length = n
   | [], n, _ => by simp [initialLocals.pad]
   | v :: vs, n, h => by

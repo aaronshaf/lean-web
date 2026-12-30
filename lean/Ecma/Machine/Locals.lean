@@ -60,6 +60,32 @@ def setLocalAt (L : Array (Val S)) (i : Nat) (v : Val S) : Array (Val S) := L.se
   apply Array.ext'
   simp [setLocal, setLocalAt, setNth_eq]
 
+theorem local?_setLocal (L : Array (Val S)) (i j : Nat) (v : Val S) (hi : i < L.size) :
+    local? (setLocal L i v) j = if i = j then v else local? L j := by
+  rw [local?_eq, setLocal_eq]
+  simp only [localAt, setLocalAt, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds]
+  by_cases h : i = j
+  · subst h; simp [hi]
+  · simp [h]
+
+theorem local?_same {L : Array (Val S)} {i : Nat} (v : Val S) (hi : i < L.size) : local? (setLocal L i v) i = v := by
+  rw [local?_setLocal L i i v hi]; simp
+
+/-- Setting one local leaves the others. -/
+theorem local?_apart {L : Array (Val S)} {i j : Nat} (v : Val S) (h : i ≠ j) : local? (setLocal L i v) j = local? L j := by
+  rw [local?_eq, setLocal_eq]
+  simp only [localAt, setLocalAt, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds]
+  simp [h]
+
+theorem local?_other {L : Array (Val S)} {i j : Nat} (v : Val S) (_ : i < L.size) (h : i ≠ j) : local? (setLocal L i v) j = local? L j :=
+  local?_apart v h
+
+theorem size_setLocal (L : Array (Val S)) (i : Nat) (v : Val S) : (setLocal L i v).size = L.size := by
+  rw [setLocal_eq]; simp [setLocalAt]
+
+theorem setLocal_again (L : Array (Val S)) (x : Nat) (v w : Val S) : setLocal (setLocal L x v) x w = setLocal L x w := by
+  simp only [setLocal_eq, setLocalAt, Array.setIfInBounds_setIfInBounds]
+
 /-- The element at an index of a list, if there is one. -/
 def nth? {α : Type} : List α → Nat → Option α
   | [], _ => none

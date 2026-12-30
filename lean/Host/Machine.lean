@@ -94,7 +94,7 @@ theorem done_host {c c' : Config M H} {v : Value M} (h : step P H c = .done v c'
     simp only [exec, suspendWith] at h
     repeat' (first | exact returnValue_done h | (cases h; done) | split at h)
   | _ =>
-    simp only [exec, putIn, putInField, putInList, actOn, acted, normalOnly, branchOn, nextOf, nextFound,
+    simp only [exec, putIn, putInField, putInList, actOn, acted, normalOnly, branchOn, nextOf, nextFound, firstFound,
       searched, assertThat, resumeWith, runContext] at h
     repeat' (first | (cases h; done) | split at h)
 
@@ -145,7 +145,7 @@ theorem needs_from_op {c c₀ : Config M H} {k : H.Choice → Option (Config M H
   | _ =>
     exfalso
     simp only [exec, putIn, putInField, putInList, actOn, acted, returned, unwrapped, normalOnly, branchOn,
-      nextOf, nextFound, searched, assertThat, resumeWith, runContext, suspendWith] at h
+      nextOf, nextFound, firstFound, searched, assertThat, resumeWith, runContext, suspendWith] at h
     repeat' (first | (cases h; done) | exact returnValue_not_needs h | split at h)
 
 /-- spec 014 FR3: a choice the configuration does not allow ends the run there. -/

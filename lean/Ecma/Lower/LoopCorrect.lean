@@ -202,4 +202,303 @@ theorem question_is_the_body : ∀ {body : List Op} {d t yes}, question? body = 
     · next hs => cases h; rw [Nat.eq_of_beq_eq_true hs]; rfl
     · cases h
 
+/-! ## A loop that ends with the first element
+
+"For each …, do: if _p_.[[Key]] is …, return _p_.[[Value]]". When what is done with an element returns, it is done with the first one for which the
+question is answered with yes, and one step can go there (`Instr.first`). The model may know where that is without going through the List
+(`Ecma.Machine.lookForFirst_eq`). Only the local with the elements that are left is another one then, and nothing reads it (`goesToFirst`). -/
+
+/-- What a "For each" step visits in a value: these elements, and what is left of it after them. -/
+inductive Visits : Value M → List (Value M) → Value M → Prop where
+  | nil {v} (h : v.visit = some none) : Visits v [] v
+  | cons {v u w vs left} (h : v.visit = some (some (u, w))) (hw : Visits w vs left) : Visits v (u :: vs) left
+
+theorem visits_itemsOf {v : Value M} : (∃ vs left, itemsOf v = some (vs, left) ∧ Visits v vs left) ∨ itemsOf v = none ∧ v.visit = none := by
+  cases v with
+  | rest vs =>
+    refine .inl ⟨vs, _, rfl, ?_⟩
+    induction vs with
+    | nil => exact .nil rfl
+    | cons v vs ih => exact .cons rfl ih
+  | interval a n d =>
+    refine .inl ⟨_, _, rfl, ?_⟩
+    induction n generalizing a with
+    | zero => cases d with
+      | true => rw [show a - ((0 : Nat) : Int) = a from Int.sub_zero a]; exact .nil rfl
+      | false => rw [show a + ((0 : Nat) : Int) = a from Int.add_zero a]; exact .nil rfl
+    | succ n ih =>
+      refine .cons rfl ?_
+      have := ih (Val.after d a)
+      cases d with
+      | true => rwa [show Val.after true a - (n : Int) = a - ((n + 1 : Nat) : Int) by unfold Val.after; simp only; omega] at this
+      | false => rwa [show Val.after false a + (n : Int) = a + ((n + 1 : Nat) : Int) by unfold Val.after; simp only; omega] at this
+  | _ => exact .inr ⟨rfl, rfl⟩
+
+/-- Locals are the same when each of them is. -/
+theorem locals_ext {L L' : Locals M} (hs : L.size = L'.size) (h : ∀ i, local? L i = local? L' i) : L = L' := by
+  apply Array.ext hs
+  intro i hi hi'
+  have := h i
+  simp only [local?_eq, localAt] at this
+  simpa [hi, hi'] using this
+
+theorem _root_.Ecma.Machine.SameBut.eq_set {L L' : Locals M} (h : SameBut r L L') (hr : r < L.size) : L = setLocal L' r (local? L r) := by
+  refine locals_ext (by rw [size_setLocal, h.1]) fun i => ?_
+  by_cases hi : i = r
+  · subst hi; rw [local?_same _ (h.1 ▸ hr)]
+  · rw [local?_apart _ (Ne.symm hi)]; exact h.2 i hi
+
+/-- What `seekNext` gives where going through all of the elements gives this, with the same locals but for `r`, which has `left` at the end. -/
+def Follows (r : Nat) (left : Value M) (all : Res M (Bool × Locals M)) (next : Res M (Sought × Locals M)) : Prop :=
+  match all with
+  | .ok (true, L₀) σ => ∃ L, next = .ok (.found, L) σ ∧ SameBut r L L₀
+  | .ok (false, L₀) σ => ∃ L, next = .ok (.nothing, L) σ ∧ L = setLocal L₀ r left
+  | .fail why σ => next = .fail why σ
+
+theorem seekNext_seekFirst {E : Env M} (hx : x ≠ r) (ht : t.reads r = false) {v left : Value M} {vs : List (Value M)} (hv : Visits v vs left) :
+    ∀ (most : Nat) (L L₀ : Locals M) (σ : M.Store), vs.length < most → r < L.size → SameBut r L L₀ → local? L r = v →
+      Follows r left (seekFirst E t x vs L₀ σ) (seekNext E t x r most L σ) := by
+  induction hv with
+  | nil h => exact fun
+    | 0, _, _, _, hm, _, _, _ => absurd hm (Nat.not_lt_zero _)
+    | most + 1, L, L₀, σ, _, hr, hs, hl => ⟨L, by unfold seekNext; rw [hl, h], by rw [← hl]; exact hs.eq_set hr⟩
+  | cons h _ ih => exact fun
+    | 0, _, _, _, hm, _, _, _ => absurd hm (Nat.not_lt_zero _)
+    | most + 1, L, L₀, σ, hm, hr, hs, hl => by
+      rename_i v u w vs left _
+      have hs' : SameBut r (setLocal (setLocal L r w) x u) (setLocal L₀ x u) := by
+        refine SameBut.set ⟨by rw [size_setLocal]; exact hs.1, fun i hi => ?_⟩ x u
+        rw [local?_apart w (Ne.symm hi)]; exact hs.2 i hi
+      have hr' : r < (setLocal (setLocal L r w) x u).size := by rw [size_setLocal, size_setLocal]; exact hr
+      have hl' : local? (setLocal (setLocal L r w) x u) r = w := by
+        rw [local?_apart u hx, local?_same w hr]
+      have hn : seekNext E t x r (most + 1) L σ = match test E (setLocal (setLocal L r w) x u) t σ with
+          | .ok true σ => .ok (.found, setLocal (setLocal L r w) x u) σ
+          | .ok false σ => seekNext E t x r most (setLocal (setLocal L r w) x u) σ
+          | .fail why σ => .fail why σ := by
+        show (match (local? L r).visit with
+          | some (some (v, rest)) => match test E (setLocal (setLocal L r rest) x v) t σ with
+            | .ok true σ => .ok (.found, setLocal (setLocal L r rest) x v) σ
+            | .ok false σ => seekNext E t x r most (setLocal (setLocal L r rest) x v) σ
+            | .fail why σ => .fail why σ
+          | some none => .ok (.nothing, L) σ
+          | none => .fail (.stuck n%"not a List") σ : Res M (Sought × Locals M)) = _
+        rw [hl, h]
+      rw [hn, seekFirst_cons, test_same hs' t σ ht]
+      cases test E (setLocal L₀ x u) t σ with
+      | fail why σ' => exact rfl
+      | ok b σ' => cases b with
+        | true => exact ⟨_, rfl, hs'⟩
+        | false => exact ih most _ _ σ' (Nat.lt_of_succ_lt_succ hm) hr' hs' hl'
+
+/-- An instruction, and the code behind it. -/
+theorem Has.cons {l : Line} {os : List Op} (h : Has P a pc (.line l :: os)) : fetch P a pc = some l ∧ Has P a (pc + 1) os :=
+  ⟨h 0 l rfl, fun i l' hl => by have := h (i + 1) l' hl; rwa [show pc + (i + 1) = pc + 1 + i by omega] at this⟩
+
+section
+variable {a' : AlgId} {pc' : Nat} {xs : Exp} (hloop : Has P a pc (ops p [.eval r (.elements xs)] ++ eachLeft p x r (asked d t yes)))
+  (hfirst : Has P a' pc' (toFirst d x r xs t yes)) (h : goesToFirst x r t yes = true)
+include hloop hfirst h
+
+variable (H) in
+/-- spec 002 FR3, spec 011 FR4, FR18: `first` does what the loop does that asks the question of one element after the other, in no more steps. `P` has
+both, at two places. From the same locals and store, after its one step `first` is where the loop comes to: at what is done with the element, with the
+same locals but for the elements that are left, or behind the loop with the same locals. When it has a fault, the loop comes to the same one, at a
+step of the same text. For every List, store, model, host and budget. -/
+theorem first_is_each (L : Locals M) (hr : r < L.size) (σ : M.Store) :
+    (∃ L₁ L₂ σ' k, GoesTo P H cx ag 1 (.alg a' pc' L dst :: below) σ (.alg a' (pc' + 1) L₂ dst :: below) σ' ∧
+      GoesTo P H cx ag (1 + k) (.alg a pc L dst :: below) σ (.alg a (pc + 3) L₁ dst :: below) σ' ∧ SameBut r L₁ L₂) ∨
+    (∃ L' σ' k, GoesTo P H cx ag 1 (.alg a' pc' L dst :: below) σ (.alg a' (pc' + 1 + yes.length) L' dst :: below) σ' ∧
+      GoesTo P H cx ag (1 + k) (.alg a pc L dst :: below) σ (.alg a (pc + 4 + yes.length) L' dst :: below) σ') ∨
+    ∃ why σ' k pc₁ L₁ σ₁ s, (s = p ∨ s = d) ∧ StopsAt P H cx ag a' d why pc' L dst below σ σ' ∧
+      GoesTo P H cx ag k (.alg a pc L dst :: below) σ (.alg a pc₁ L₁ dst :: below) σ₁ ∧ StopsAt P H cx ag a s why pc₁ L₁ dst below σ₁ σ' := by
+  obtain ⟨heval, hloop⟩ : _ ∧ Has P a (pc + 1) (eachLeft p x r (asked d t yes)) := Has.cons hloop
+  have hf : fetch P a' pc' = some ⟨d, .first x r xs t yes.length⟩ := (Has.cons hfirst).1
+  obtain ⟨hx, ht⟩ : x ≠ r ∧ t.reads r = false := by
+    unfold goesToFirst at h
+    split at h
+    · rw [Bool.and_eq_true, Bool.and_eq_true] at h
+      exact ⟨fun e => (by have := h.1.1; subst e; rw [Nat.beq_refl] at this; cases this), by simpa using h.1.2⟩
+    · cases h
+  -- the elements
+  cases he : eval ⟨P, below, cx, ag⟩ L (.elements xs) σ with
+  | fail why σ' =>
+    refine .inr (.inr ⟨why, σ', 0, pc, L, σ, p, .inl rfl, fun h m => ?_, .refl _, fun h m => ?_⟩)
+    · rw [step_at hf]; simp only [exec, lookForFirst, he]; rfl
+    · rw [step_at heval]; simp only [exec, he]; rfl
+  | ok v σ₁ =>
+    have go₁ := goes_eval (H := H) (dst := dst) heval he
+    rcases visits_itemsOf (v := v) with ⟨vs, left, hi, hv⟩ | ⟨hi, hv⟩
+    case inr =>
+      -- no List
+      refine .inr (.inr ⟨.stuck n%"not a List", σ₁, 1, pc + 1, _, σ₁, p, .inl rfl, fun h m => ?_, go₁, fun h m => ?_⟩)
+      · rw [step_at hf]; simp only [exec, lookForFirst, he, goToFirst, hi]; rfl
+      · have hnext : fetch P a (pc + 1) = some ⟨p, .next x r (yes.length + 2)⟩ := hloop.at 0 (by rw [lines_each]; rfl)
+        rw [step_at hnext]; simp only [exec, nextOf, local?_same v hr, hv]; rfl
+    have hfind : lookForFirst ⟨P, below, cx, ag⟩ L x r xs t σ = withLeft r left (seekFirst ⟨P, below, cx, ag⟩ t x vs L σ₁) := by
+      simp only [lookForFirst, he, goToFirst, hi]
+    have does := each_does H hloop cx ag dst below (vs.length + 1) (setLocal L r v) σ₁
+    have follows := seekNext_seekFirst (E := ⟨P, below, cx, ag⟩) hx ht hv (vs.length + 1) (setLocal L r v) L σ₁ (Nat.lt_succ_self _)
+      (by rw [size_setLocal]; exact hr) ⟨by rw [size_setLocal], fun i hi => local?_apart v (Ne.symm hi)⟩ (local?_same v hr)
+    cases hs : seekFirst ⟨P, below, cx, ag⟩ t x vs L σ₁ with
+    | fail why σ' =>
+      rw [hs] at follows hfind
+      rw [show seekNext ⟨P, below, cx, ag⟩ t x r (vs.length + 1) (setLocal L r v) σ₁ = .fail why σ' from follows] at does
+      obtain ⟨k, pc₁, L₁, σ₂, s, hs', h₁, h₂⟩ := does
+      refine .inr (.inr ⟨why, σ', 1 + k, pc₁, L₁, σ₂, s, hs', fun h m => ?_, go₁.trans h₁, h₂⟩)
+      rw [step_at hf]; simp only [exec, hfind]; rfl
+    | ok o σ' =>
+      obtain ⟨found, L₀⟩ := o
+      rw [hs] at follows hfind
+      have go := goes_first (H := H) (dst := dst) hf (show lookForFirst ⟨P, below, cx, ag⟩ L x r xs t σ = .ok (found, setLocal L₀ r left) σ' from hfind)
+      cases found with
+      | true =>
+        obtain ⟨L', hn, hb⟩ := follows
+        rw [hn] at does
+        obtain ⟨k, h₁⟩ := does
+        exact .inl ⟨L', _, σ', k, go, go₁.trans h₁,
+          ⟨by rw [size_setLocal]; exact hb.1, fun i hi => by rw [local?_apart left (Ne.symm hi)]; exact hb.2 i hi⟩⟩
+      | false =>
+        obtain ⟨L', hn, hb⟩ := follows
+        rw [hn] at does
+        obtain ⟨k, h₁⟩ := does
+        subst hb
+        rw [show pc + 1 + 3 + yes.length = pc + 4 + yes.length by omega] at h₁
+        exact .inr (.inl ⟨_, σ', k, go, go₁.trans h₁⟩)
+
+end
+
+/-- The first instruction of code that returns, when more comes behind it, only goes on to the next one. -/
+theorem returnsWithout_cons {l : Line} {o : Op} {os : List Op} (h : returnsWithout r (.line l :: o :: os) = true) :
+    goesOnWithout r l.instr = true ∧ returnsWithout r (o :: os) = true := by
+  have he : returnsWithout r (.line l :: o :: os) = (goesOnWithout r l.instr && returnsWithout r (o :: os)) := by
+    obtain ⟨_, i⟩ := l
+    cases i <;> rfl
+  rwa [he, Bool.and_eq_true] at h
+
+/-- No jump is in the code that returns, so it stands in a loop as it is. -/
+theorem inLoop_returns (r : Nat) : ∀ {yes : List Op}, returnsWithout r yes = true → ∀ n, inLoop n yes = yes
+  | [], h, _ => by cases h
+  | .break_ _ :: _, h, _ | .continue_ _ :: _, h, _ => by cases h
+  | .line _ :: [], _, _ => rfl
+  | .line l :: _ :: _, h, n => congrArg (Op.line l :: ·) (inLoop_returns r (returnsWithout_cons h).2 (n - 1))
+
+/-- The step that `first` goes to when there is such an element, and that the loop goes to, is the same code: `yes`. Behind it is what comes after the
+loop. -/
+theorem same_code_when_first {xs : Exp} {a' : AlgId} {pc' : Nat} (hloop : Has P a pc (ops p [.eval r (.elements xs)] ++ eachLeft p x r (asked d t yes)))
+    (hfirst : Has P a' pc' (toFirst d x r xs t yes)) (h : goesToFirst x r t yes = true) :
+    returnsWithout r yes = true ∧ Has P a (pc + 3) yes ∧ Has P a' (pc' + 1) yes := by
+  have hy : returnsWithout r yes = true := by
+    unfold goesToFirst at h
+    split at h
+    · rw [Bool.and_eq_true] at h; exact h.2
+    · cases h
+  refine ⟨hy, fun i l hl => ?_, (Has.cons hfirst).2⟩
+  obtain ⟨_, hloop⟩ : _ ∧ Has P a (pc + 1) (eachLeft p x r (asked d t yes)) := Has.cons hloop
+  have := hloop (i + 2) l (by
+    rw [lines_each, inLoop_returns r hy]; simp only [List.getElem?_cons_succ]
+    rw [List.getElem?_append_left (List.getElem?_eq_some_iff.1 hl).1]; exact hl)
+  rwa [show pc + 1 + (i + 2) = pc + 3 + i by omega] at this
+
+/-- What a step at `pc` of `a` and one at `pc'` of `a'` come to, when they do the same: both go on to their next instruction, with the same context
+stack and store and with locals that are the same but for `r`; or they return the same value to what called them; or they stop for the same reason, at
+the same step of the text. -/
+def Alike (r : Nat) (a : AlgId) (pc : Nat) (a' : AlgId) (pc' dst : Nat) (below : List (Frame M.toSorts)) (ag : Ref) (h : H.State) (k : Nat)
+    (one other : StepResult M H) : Prop :=
+  (∃ cx σ L L', SameBut r L L' ∧ one = .next ⟨.alg a (pc + 1) L dst :: below, cx, ag, σ, h, k⟩ ∧
+    other = .next ⟨.alg a' (pc' + 1) L' dst :: below, cx, ag, σ, h, k⟩) ∨
+  (∃ cx v σ, one = returnValue dst below cx ag h k v σ ∧ other = returnValue dst below cx ag h k v σ) ∨
+  ∃ cx σ L L' s, (one = .stop (.assertionFailed a s) ⟨.alg a pc L dst :: below, cx, ag, σ, h, k⟩ ∧
+      other = .stop (.assertionFailed a' s) ⟨.alg a' pc' L' dst :: below, cx, ag, σ, h, k⟩) ∨
+    ∃ why : Fault, one = .stop (why.stop a s) ⟨.alg a pc L dst :: below, cx, ag, σ, h, k⟩ ∧
+      other = .stop (why.stop a' s) ⟨.alg a' pc' L' dst :: below, cx, ag, σ, h, k⟩
+
+/-- spec 011 FR18, spec 002 FR3: what is done with the element is the same. Each instruction of the code that returns does the same at both places,
+when the locals are the same but for `r`: none of them reads that one, and they are the same but for `r` at the next instruction, too. -/
+theorem same_steps_when_first : ∀ {yes : List Op}, returnsWithout r yes = true → ∀ {i : Nat} {l : Line}, (linesOf yes)[i]? = some l →
+    ∀ {L L' : Locals M}, SameBut r L L' → ∀ (a : AlgId) (pc : Nat) (a' : AlgId) (pc' dst : Nat) (below : List (Frame M.toSorts)) (cx : List Ref)
+      (ag : Ref) (h : H.State) (k : Nat) (σ : M.Store), Alike r a pc a' pc' dst below ag h k
+        (exec a pc L dst below cx ag k l.at H h ⟨P, below, cx, ag⟩ σ l.instr)
+        (exec a' pc' L' dst below cx ag k l.at H h ⟨P, below, cx, ag⟩ σ l.instr)
+  | [], hy, _, _, _, _, _, _ => by cases hy
+  | .break_ _ :: _, hy, _, _, _, _, _, _ | .continue_ _ :: _, hy, _, _, _, _, _, _ => by cases hy
+  | .line l :: o :: os, hy, i + 1, l', hl, _, _, hs => same_steps_when_first (returnsWithout_cons hy).2 hl hs
+  | .line _ :: [], _, i + 1, _, hl, _, _, _ => by cases hl
+  | .line ⟨q, ins⟩ :: [], hy, 0, _, hl, L, L', hs => fun a pc a' pc' dst below cx ag h k σ => by
+    cases hl
+    cases ins with
+    | ret e =>
+      have he : e.reads r = false := by simpa [returnsWithout] using hy
+      simp only [exec, eval_same hs e σ he]
+      cases eval ⟨P, below, cx, ag⟩ L' e σ with
+      | ok v σ => exact .inr (.inl ⟨cx, v, σ, rfl, rfl⟩)
+      | fail why σ => exact .inr (.inr ⟨cx, σ, _, _, q, .inr ⟨why, rfl, rfl⟩⟩)
+    | _ => unfold returnsWithout at hy; simp [returnsWithout] at hy
+  | .line ⟨q, ins⟩ :: o :: os, hy, 0, _, hl, L, L', hs => fun a pc a' pc' dst below cx ag h k σ => by
+    cases hl
+    have hi := (returnsWithout_cons hy).1
+    have fails (cx : List Ref) (σ : M.Store) (L L' : Locals M) (why : Fault) : Alike r a pc a' pc' dst below ag h k
+        (stopHere a pc L dst below cx ag h k q why σ : StepResult M H) (stopHere a' pc' L' dst below cx ag h k q why σ) :=
+      .inr (.inr ⟨cx, σ, L, L', q, .inr ⟨why, rfl, rfl⟩⟩)
+    have fails' (cx : List Ref) (σ : M.Store) (L L' : Locals M) : Alike r a pc a' pc' dst below ag h k
+        (assertionFailed a pc L dst below cx ag h k q σ : StepResult M H) (assertionFailed a' pc' L' dst below cx ag h k q σ) :=
+      .inr (.inr ⟨cx, σ, L, L', q, .inl ⟨rfl, rfl⟩⟩)
+    cases ins with
+    | eval d e =>
+      have he : e.reads r = false := by simpa [goesOnWithout] using hi
+      simp only [exec, eval_same hs e σ he]
+      cases eval ⟨P, below, cx, ag⟩ L' e σ with
+      | ok v σ => exact .inl ⟨cx, σ, _, _, hs.set d v, rfl, rfl⟩
+      | fail why σ => exact fails ..
+    | setField o f e =>
+      have he : Exp.anyReads r [o, e] = false := by simpa [goesOnWithout] using hi
+      simp only [exec, evalAll_same hs [o, e] σ he]
+      unfold putInField
+      split
+      · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
+      · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
+      · exact fails ..
+      · exact fails ..
+    | act act args =>
+      have he : Exp.anyReads r args = false := by simpa [goesOnWithout] using hi
+      simp only [exec, evalArgs_same hs args σ he]
+      unfold actOn
+      split
+      · unfold acted
+        split
+        · exact .inl ⟨_, _, _, _, hs, rfl, rfl⟩
+        · exact fails ..
+      · exact fails ..
+    | assert t =>
+      have ht : t.reads r = false := by simpa [goesOnWithout] using hi
+      simp only [exec, test_same hs t σ ht]
+      unfold assertThat
+      split
+      · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
+      · exact fails' ..
+      · exact fails ..
+    | search what d x xs t =>
+      have ht : xs.reads r = false ∧ t.reads r = false := by simpa [goesOnWithout] using hi
+      simp only [exec, lookFor_same hs what x ht.1 ht.2 σ]
+      unfold searched
+      split
+      · next found _ _ =>
+        split
+        · refine .inl ⟨cx, _, _, _, SameBut.set ?_ d _, rfl, rfl⟩
+          cases found with
+          | none => exact hs
+          | some v => exact hs.set x v
+        · exact fails' ..
+      · exact fails ..
+    | _ => cases hi
+
+/-- spec 011 FR4: the code of a "For each" step is the loop that `first_is_each` speaks of, or `first` when it goes to one element. -/
+theorem forEachOf_first {xs : Exp} {body : List Op} {d t yes} (hx : elementsOf xs = .elements xs) (hq : question? body = some (d, t, yes))
+    (h : goesToFirst x r t yes = true) : forEachOf p x r xs body = toFirst d x r xs t yes ∧
+      ops p [.eval r (elementsOf xs)] ++ eachLeft p x r body = ops p [.eval r (.elements xs)] ++ eachLeft p x r (asked d t yes) := by
+  refine ⟨?_, by rw [hx, question_is_the_body hq]⟩
+  unfold forEachOf
+  rw [hx, hq]
+  simp only [h]
+
 end Ecma.Lower

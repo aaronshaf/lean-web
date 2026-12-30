@@ -489,6 +489,120 @@ def isSortingTypedArray : List (Frame M.toSorts) → Bool
       | false => isSortingTypedArray fs
     | _, _ => isSortingTypedArray fs
 
+/-! ## Where a List has a value -/
+
+/-- Lists with fewer elements than this are gone through, which takes less time than to ask a model where it has a key. -/
+def fewest : Nat := 16
+
+/-- The first position from `i` on of an element that `is` says yes to. -/
+@[specialize] def positionIn (is : Value M → Bool) : (i : Nat) → List (Value M) → Option Nat
+  | _, [] => none
+  | i, w :: ws => match is w with
+    | true => some i
+    | false => positionIn is (i + 1) ws
+
+/-- Where the List at `r` has the value `v` first, from `start` on, and the store. -/
+def positionOf (v : Value M) (r : Ref) (start : Nat) (σ : M.Store) : Option Nat × M.Store :=
+  (positionIn (isSame v) start ((M.elems σ r).drop start), σ)
+
+/-- `positionOf`, as compiled code does it: the model knows where a List has an element (`Ops.locate`). -/
+def positionKnowing (v : Value M) (r : Ref) (start : Nat) (σ : M.Store) : Option Nat × M.Store :=
+  match Nat.blt (M.length σ r) fewest || !v.isKey with
+  | true => (positionIn (isSame v) start ((M.elems σ r).drop start), σ)
+  | false => match M.locate σ r none v start with
+    | (some found, σ) => (found, σ)
+    | (none, σ) => (positionIn (isSame v) start ((M.elems σ r).drop start), σ)
+
+/-- `isSame` of a value that can be looked for by its key (§5.2.8). -/
+theorem isSame_key {v : Value M} (h : v.isKey = true) (w : Value M) : isSame w v = sameKey M.strIs M.numIs M.bigIs w v := by
+  cases w with
+  | prop o k => cases v <;> first | (cases h; done) | (cases k <;> rfl)
+  | _ => cases v <;> first | (cases h; done) | rfl
+
+theorem isSame_key' {v : Value M} (h : v.isKey = true) (w : Value M) : isSame v w = sameKey M.strIs M.numIs M.bigIs w v := by
+  have str (s t : M.Str) : M.strIs s t = M.strIs t s := by rw [Bool.eq_iff_iff, M.laws.strIs_iff, M.laws.strIs_iff]; exact eq_comm
+  have num (x y : M.Number) : M.numIs x y = M.numIs y x := by rw [Bool.eq_iff_iff, M.laws.numIs_iff, M.laws.numIs_iff]; exact eq_comm
+  have big (x y : M.BigInt) : M.bigIs x y = M.bigIs y x := by rw [Bool.eq_iff_iff, M.laws.bigIs_iff, M.laws.bigIs_iff]; exact eq_comm
+  have nat (a b : Nat) : Nat.beq a b = Nat.beq b a := by rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq]; exact eq_comm
+  cases v <;> first
+    | (cases h; done)
+    | (cases w <;> first | rfl | exact str .. | exact num .. | exact big .. | exact nat .. | exact Bool.beq_comm)
+
+/-- What is found by its key is what is found when one goes through the List. -/
+theorem positionIn_firstAt {v : Value M} (h : v.isKey = true) {field : Ref → Name → Value M} : ∀ {ws : List (Value M)} {i : Nat} {found : Option Nat},
+    firstAt (keyIn field none) (sameKey M.strIs M.numIs M.bigIs · v) i ws = some found → positionIn (isSame v) i ws = found
+  | [], _, _, hf => by cases hf; rfl
+  | w :: ws, i, found, hf => by
+    unfold firstAt at hf
+    unfold positionIn
+    rw [isSame_key' h]
+    split at hf
+    · cases hf
+    · next k hk =>
+      obtain ⟨rfl, _⟩ := there_iff.1 hk
+      split at hf
+      · next hs => rw [hs]; cases hf; rfl
+      · next hs => rw [hs]; exact positionIn_firstAt h hf
+
+/-- spec 011 FR18, spec 002 FR3: compiled code finds the same position, and the store is the same. -/
+@[csimp] theorem positionOf_eq : @positionOf = @positionKnowing := by
+  funext M v r start σ
+  unfold positionKnowing
+  split
+  · rfl
+  · next h =>
+    have h : v.isKey = true := by simpa using (Bool.or_eq_false_iff.1 h).2
+    rw [M.laws.locate_eq]
+    split
+    · next found σ' he =>
+      injection he with hf hs
+      subst hs
+      rw [← positionIn_firstAt h hf]; rfl
+    · next he => injection he with _ hs; subst hs; rfl
+
+/-- There is a position when one of the elements is the value. -/
+theorem isSome_positionIn (is : Value M → Bool) : ∀ (ws : List (Value M)) (i : Nat), (positionIn is i ws).isSome = ws.any is
+  | [], _ => rfl
+  | w :: ws, i => by
+    unfold positionIn
+    rw [List.any_cons]
+    split
+    · next h => rw [h]; rfl
+    · next h => rw [h, Bool.false_or]; exact isSome_positionIn is ws (i + 1)
+
+/-- Whether a List has an element twice. -/
+def haveDuplicates (r : Ref) (σ : M.Store) : Bool := hasDuplicates isSame (M.elems σ r)
+
+/-- Whether one of some values, the first of which is at `i`, is in the List again behind its place. The store knows more after each question. -/
+def duplicatesFrom (r : Ref) : (i : Nat) → List (Value M) → M.Store → Bool
+  | _, [], _ => false
+  | i, v :: vs, σ => match positionOf v r (i + 1) σ with
+    | (some _, _) => true
+    | (none, σ) => duplicatesFrom r (i + 1) vs σ
+
+/-- `haveDuplicates`, as compiled code does it: it asks for each element where it is the next time, and not for each two whether they are the same. -/
+def haveDuplicatesKnowing (r : Ref) (σ : M.Store) : Bool := duplicatesFrom r 0 (M.elems σ r) σ
+
+theorem duplicatesFrom_eq (r : Ref) (σ : M.Store) : ∀ (vs : List (Value M)) (i : Nat), (M.elems σ r).drop i = vs →
+    duplicatesFrom r i vs σ = hasDuplicates isSame vs
+  | [], _, _ => rfl
+  | v :: vs, i, h => by
+    have next : (M.elems σ r).drop (i + 1) = vs := by rw [← List.drop_drop, h]; rfl
+    show (match (positionIn (isSame v) (i + 1) ((M.elems σ r).drop (i + 1)), σ) with
+      | (some _, _) => true
+      | (none, σ) => duplicatesFrom r (i + 1) vs σ) = _
+    rw [next]
+    have some_ := isSome_positionIn (isSame v) vs (i + 1)
+    unfold hasDuplicates
+    cases hp : positionIn (isSame v) (i + 1) vs with
+    | some j => rw [hp] at some_; rw [← some_]; rfl
+    | none => rw [hp] at some_; rw [← some_]; exact duplicatesFrom_eq r σ vs (i + 1) next
+
+/-- spec 011 FR18, spec 002 FR3: compiled code gives the same answer. -/
+@[csimp] theorem haveDuplicates_eq : @haveDuplicates = @haveDuplicatesKnowing := by
+  funext M r σ
+  exact (duplicatesFrom_eq r σ _ 0 rfl).symm
+
 /-- The meaning of each `Ecma.Notation.Pred`: its constructor quotes the sentence. -/
 def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fault Bool
   | .isFinite, [.num x] => match M.numView x with
@@ -507,7 +621,8 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isEmpty, [.list r] => .ok (Nat.beq (M.length σ r) 0)
   | .isEmpty, [.text s] => .ok (Nat.beq (M.strLength s) 0)
   | .isEmpty, [.str s] => .ok (Nat.beq (M.strLength s) 0)
-  | .hasDuplicates, .list r :: more => .ok (hasDuplicates (sameIn (!more.isEmpty)) (M.elems σ r))
+  | .hasDuplicates, [.list r] => .ok (haveDuplicates r σ)
+  | .hasDuplicates, .list r :: _ => .ok (hasDuplicates isSameByValue (M.elems σ r))
   | .sameCodeUnits, [.str a, .str b] => .ok (M.strIs a b)
   | .isStrictModeCode, [.node _ n] => .ok n.strict
   | .hasUseStrictDirective, [.node t n] => hasUseStrict σ t n
@@ -1064,6 +1179,34 @@ def listHas (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
   | [.str s, .math (.int (.ofNat u))] => .ok ((M.strUnits s).any (Nat.beq u))
   | _ => badTest
 
+/-- The same of evaluated expressions, and the store after it. -/
+def containsOf (vs : Res M (List (Value M))) : Res M Bool := aboutAll listHas vs
+
+/-- `containsOf`, as compiled code does it. -/
+def containsKnowing : Res M (List (Value M)) → Res M Bool
+  | .ok [.list r, v] σ => match positionOf v r 0 σ with
+    | (found, σ) => .ok found.isSome σ
+  | vs => aboutAll listHas vs
+
+theorem isAmong_eq (v : Value M) : ∀ ws : List (Value M), isAmong v ws = ws.any (isSame v)
+  | [] => rfl
+  | w :: ws => by
+    unfold isAmong
+    rw [List.any_cons]
+    split
+    · next h => rw [h]; rfl
+    · next h => rw [h, Bool.false_or]; exact isAmong_eq v ws
+
+/-- spec 011 FR18, spec 002 FR3: it is the same answer, and the same store. -/
+@[csimp] theorem containsOf_eq : @containsOf = @containsKnowing := by
+  funext M vs
+  unfold containsKnowing
+  split
+  · next r v σ =>
+    show Res.ok (isAmong v (M.elems σ r)) σ = Res.ok (positionIn (isSame v) 0 (M.elems σ r)).isSome σ
+    rw [isSome_positionIn, isAmong_eq]
+  · rfl
+
 /-- "`xs` contains `x`", by value. -/
 def listHasByValue (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
   match vs with
@@ -1120,7 +1263,7 @@ def test (E : Env M) (L : Locals M) : Test → M.Store → Res M Bool
   | .hasField e f, σ => about (hasFieldOf f) (eval E L e σ)
   | .hasSlot e f, σ => about (hasSlotOf f) (eval E L e σ)
   | .hasInternalMethod e m, σ => about (fun v σ => .ok (hasInternalMethod E σ m v)) (eval E L e σ)
-  | .contains xs x, σ => aboutAll listHas (evalAll E L [xs, x] σ)
+  | .contains xs x, σ => containsOf (evalAll E L [xs, x] σ)
   | .isInstanceOf e alts, σ => about (isOneOfAlts alts) (eval E L e σ)
   | .pred p args, σ => aboutAll (fun vs σ => predicate E σ p vs) (evalAll E L args σ)
   | .isByValue a bs, σ => aboutAll firstIsAmongByValue (evalAll E L (a :: bs) σ)
@@ -1181,14 +1324,47 @@ def find (E : Env M) (L : Locals M) (what : Search) (c : Test) (x : Nat) : Res M
     | .one => seekOne E c x vs none L σ
   | .fail why σ => .fail why σ
 
+/-- Puts one value after the other in the local `x`, up to the first that makes a condition true: whether there is one. -/
+def seekFirst (E : Env M) (c : Test) (x : Nat) : List (Value M) → Locals M → M.Store → Res M (Bool × Locals M)
+  | [], L, σ => .ok (false, L) σ
+  | v :: vs, L, σ =>
+    let L := setLocal L x v
+    match test E L c σ with
+    | .ok true σ => .ok (true, L) σ
+    | .ok false σ => seekFirst E c x vs L σ
+    | .fail why σ => .fail why σ
+
+/-- What a "For each" step goes over, and what is left of it after the last one. -/
+def itemsOf : Value M → Option (List (Value M) × Value M)
+  | .rest vs => some (vs, .rest [])
+  | .interval a n d => some (Val.integers d a n, .interval (match d with | true => a - n | false => a + n) 0 d)
+  | _ => none
+
+/-- The locals after a loop, in which `rest` has what is left. -/
+def withLeft (rest : Nat) (left : Value M) : Res M (Bool × Locals M) → Res M (Bool × Locals M)
+  | .ok (found, L) σ => .ok (found, setLocal L rest left) σ
+  | .fail why σ => .fail why σ
+
+/-- Goes to the first of the elements of a value that makes a condition true. -/
+def goToFirst (E : Env M) (L : Locals M) (c : Test) (x rest : Nat) : Res M (Value M) → Res M (Bool × Locals M)
+  | .ok v σ => match itemsOf v with
+    | some (vs, left) => withLeft rest left (seekFirst E c x vs L σ)
+    | none => .fail (.stuck n%"not a List") σ
+  | .fail why σ => .fail why σ
+
+/-- What `search` finds in the List `xs`. -/
+def lookFor (E : Env M) (L : Locals M) (what : Search) (x : Nat) (xs : Exp) (c : Test) (σ : M.Store) : Res M (Option (Value M)) :=
+  find E L what c x (allElements (eval E L (.elements xs) σ))
+
+/-- Whether `first` finds something in the List `xs`, and the locals after it. -/
+def lookForFirst (E : Env M) (L : Locals M) (x rest : Nat) (xs : Exp) (c : Test) (σ : M.Store) : Res M (Bool × Locals M) :=
+  goToFirst E L c x rest (eval E L (.elements xs) σ)
+
 /-- The answer of a search, from the element that it found. -/
 def Search.answer : Search → Option (Value M) → Option (Value M)
   | .any, found | .one, found => some (.bool found.isSome)
   | .all, found => some (.bool found.isNone)
   | .the, found => found
-
-theorem setLocal_again (L : Locals M) (x : Nat) (v w : Value M) : setLocal (setLocal L x v) x w = setLocal L x w := by
-  simp only [setLocal_eq, setLocalAt, Array.setIfInBounds_setIfInBounds]
 
 /-- spec 011 FR4, FR2: "contains an element `x` such that", "every element", "the element such that". When the condition is true or false
 for each of the values, a search gives the first one for which it is what is wanted. -/

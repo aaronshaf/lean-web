@@ -21,6 +21,7 @@ Compiled code is faster than its definition in one way that needs no entry here:
 - `Raster.widen_eq` and `Raster.narrow_eq`, for the conversions between binary32 and binary64: a few operations on the bits, in the place of a mantissa and an exponent of any size.
 - `EcmaEngine.Pairs.set_eq`, for the properties of an object and the bindings of an Environment Record: with more than 16 keys they go over from a list to a table;
 - the theorems `…_eq` beside the operations of `EcmaEngine.Store` whose names end with `Knowing`: they keep what is known of Lists that were asked for elements by their keys, and give the same store;
+- `Ecma.Machine.lookFor_eq`, `lookForFirst_eq`, `positionOf_eq`, `containsOf_eq` and `haveDuplicates_eq`, for what steps ask of the elements of a List by their keys: with 16 elements and more they ask the model where it has a key;
 - a loop for each function that would take a stack frame for every element of a program's List or String (spec 011 FR17):
   `Ecma.eq_eachOnto`, and the theorems `…_eq` beside functions named `…Loop` and `…ByLoop`, in `Ecma/`, `Ecma/Machine/`,
   `EcmaEngine/`, `EcmaParse/Lex/`, `Host/Test/State.lean` and `Protocol/Json.lean`.

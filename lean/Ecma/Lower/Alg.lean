@@ -1,5 +1,6 @@
 import Ecma.Lower.Collect
 import Ecma.Lower.Prose
+import Ecma.Machine.Reads
 
 /-!
 # Lowering an algorithm
@@ -123,7 +124,7 @@ def retarget (x t : Nat) : List Instr → List Instr
 
 /-- Whether an instruction only goes on to the next one. -/
 def isStraight : Instr → Bool
-  | .branch .. | .jump _ | .loop _ | .next .. => false
+  | .branch .. | .jump _ | .loop _ | .next .. | .nextSuch .. | .first .. => false
   | _ => true
 
 /-- Code that puts the value of a piece in the local `x`. In code with branches, more than one instruction can put the value in
@@ -582,13 +583,42 @@ def question? : List Op → Option (StepPath × Test × List Op)
     | false => none
   | _ => none
 
+/-- Whether an instruction only goes on to the next one, and doesn't read the local `r`. One that is not among these is taken for one that does. -/
+def goesOnWithout (r : Nat) : Instr → Bool
+  | .eval _ e => !e.reads r
+  | .setField o _ e => !Exp.anyReads r [o, e]
+  | .act _ args => !Exp.anyReads r args
+  | .assert t => !t.reads r
+  | .search _ _ _ xs t => !xs.reads r && !t.reads r
+  | _ => false
+
+/-- Whether code goes from its first instruction to the last one, which returns, and none of them reads the local `r`. -/
+def returnsWithout (r : Nat) : List Op → Bool
+  | [.line ⟨_, .ret e⟩] => !e.reads r
+  | .line ⟨_, i⟩ :: os => goesOnWithout r i && returnsWithout r os
+  | _ => false
+
+/-- "For each _x_ of `xs`, do: if `t`, then `yes`", where `yes` returns, so that it is done for one element at most, and `t` asks for its key. One step
+goes to that element (`Instr.first`). This does what `eachLeft` does (`Ecma.Lower.first_is_each`). -/
+def toFirst (d : StepPath) (x rest : Nat) (xs : Exp) (t : Test) (yes : List Op) : List Op :=
+  ops d [.first x rest xs t yes.length] ++ yes
+
+/-- Whether a loop is of that kind. -/
+def goesToFirst (x rest : Nat) (t : Test) (yes : List Op) : Bool :=
+  match t.byKey? x with
+  | some _ => !Nat.beq x rest && !t.reads rest && returnsWithout rest yes
+  | none => false
+
 /-- "For each _x_ of `xs`, do": the elements that are left are in the local `rest`. A loop over the child nodes of a Parse Node takes them one by one,
 also when it asks one question: compiled code takes the walks of an operation over a tree in one go, and knows them by their steps
 (`Ecma.Machine.Walk`). -/
 def forEachOf (p : StepPath) (x rest : Nat) (xs : Exp) (body : List Op) : List Op :=
-  ops p [.eval rest (elementsOf xs)] ++ match elementsOf xs, question? body with
-    | .childNodes _, _ | _, none => eachLeft p x rest body
-    | _, some (d, t, yes) => eachSuch p d x rest t yes
+  let all := ops p [.eval rest (elementsOf xs)]
+  match elementsOf xs, question? body with
+  | .childNodes _, _ | _, none => all ++ eachLeft p x rest body
+  | _, some (d, t, yes) => match goesToFirst x rest t yes with
+    | true => toFirst d x rest xs t yes
+    | false => all ++ eachSuch p d x rest t yes
 
 /-- The lines of an algorithm. A jump that is in no loop is an error of the transcription. -/
 def linesOf : List Op → List Line

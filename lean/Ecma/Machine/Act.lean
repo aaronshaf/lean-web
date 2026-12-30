@@ -89,37 +89,14 @@ def removeLast (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref
     | vs => .ok (M.setElems σ r vs.dropLast) cx
   | _ => badArgs σ
 
-/-- The elements with the first one that `is` says yes to replaced by `w`. -/
-@[specialize] def replaced (is : Value M → Bool) (w : Value M) : List (Value M) → List (Value M)
-  | [] => []
-  | x :: xs => match is x with
-    | true => w :: xs
-    | false => x :: replaced is w xs
-
-/-- `replaced` in a loop. -/
-@[specialize] def replacedLoop (is : Value M → Bool) (w : Value M) : (done xs : List (Value M)) → List (Value M)
-  | done, [] => done.reverse
-  | done, x :: xs => match is x with
-    | true => done.reverseAux (w :: xs)
-    | false => replacedLoop is w (x :: done) xs
-
-theorem replacedLoop_eq (is : Value M → Bool) (w : Value M) : ∀ xs done : List (Value M),
-    replacedLoop is w done xs = done.reverse ++ replaced is w xs
-  | [], done => by simp [replacedLoop, replaced]
-  | x :: xs, done => by
-    rw [replacedLoop, replaced]
-    split
-    · simp [List.reverseAux_eq]
-    · rw [replacedLoop_eq is w xs]; simp
-
-@[specialize] def replacedByLoop (is : Value M → Bool) (w : Value M) (xs : List (Value M)) : List (Value M) := replacedLoop is w [] xs
-
-@[csimp] theorem replaced_eq : @replaced = @replacedByLoop := by
-  funext M is w xs; rw [replacedByLoop, replacedLoop_eq]; rfl
-
+/-- The first element that is `v` becomes `w`: when none is, nothing changes. -/
 def replace (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | v :: .list r :: w :: more => .ok (M.setElems σ r (replaced (sameIn (!more.isEmpty) v) w (M.elems σ r))) cx
+  | v :: .list r :: w :: more => match (match more with
+      | [] => positionOf v r 0 σ
+      | _ :: _ => (positionIn (isSameByValue v) 0 (M.elems σ r), σ)) with
+    | (some i, σ) => .ok (M.setElem σ r i w) cx
+    | (none, σ) => .ok σ cx
   | _ => badArgs σ
 
 /-- The elements with `v` before position `i`; `none` when there are fewer than `i`. -/
