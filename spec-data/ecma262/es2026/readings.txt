@@ -100,6 +100,7 @@ sec-agent-clusters/prose-6 2906b02fddf6a2e6 notation
 sec-agent-clusters/requirement-1 872fd83715580448 machine
 sec-agent-clusters/requirement-2 16adcd66a5e09deb machine
 sec-agent-clusters/requirement-3 9c30d09be34876a3 notation
+sec-agent-clusters/requirement-4 08b2986f02e1603b notation
 sec-agent-clusters/requirement-5 59d9e3a098720c5b notation
 sec-agent-event-records/definition-1 d012936af8bae207 machine
 sec-agent-event-records/table-1/cell-1-3 a5074ef94b6bf1b3 machine
@@ -111,7 +112,7 @@ sec-agents/definition-1 03454c4c72043e36 machine
 sec-agents/definition-2 aba79b3ff4af8fa3 machine
 sec-agents/definition-3 bb066e024f17c502 machine
 sec-agents/prose-1 699fb83b0e9a367d machine
-sec-agents/requirement-1 6af1fb0ec272adc7 notation
+sec-agents/requirement-1 d6041e197bd2315d notation
 sec-agents/table-1/cell-1-3 1237446239c5afce machine
 sec-agents/table-1/cell-2-3 5ccbcae6aca8c9b3 machine
 sec-agents/table-1/cell-3-3 667db0cd325944c8 machine
@@ -368,7 +369,7 @@ sec-create-default-export-synthetic-module/prose-2 abc77501665dde5a machine
 sec-createarrayfromlist/prose-2 c836344910b46c68 machine
 sec-createarrayiterator/prose-2 ca3a93757d471277 machine
 sec-createasyncfromsynciterator/prose-2 d9c039f3f66b836b machine
-sec-createbuiltinfunction/prose-2 e0879b8ca96b9ba6 notation
+sec-createbuiltinfunction/prose-2 759768be7d45cd32 notation
 sec-createbuiltinfunction/requirement-1 9a080e33ce3fc6ae machine
 sec-createdataproperty/prose-2 256ae8a7140e22a7 machine
 sec-createdatapropertyorthrow/prose-2 a90e4eb525e59ad1 machine
@@ -629,6 +630,9 @@ sec-forbidden-extensions/requirement-7 5e117932fbcd4af8 parser
 sec-forbidden-extensions/requirement-8 fe0fab446d2094af parser
 sec-forbidden-extensions/requirement-9 8d2d34c5bbc23039 machine
 sec-forward-progress/prose-1 b67be707f0339c3a machine
+sec-forward-progress/prose-2 4183a4f03b90e1e7 notation
+sec-forward-progress/prose-3 77eca362c1f8ecd8 notation
+sec-forward-progress/prose-4 83f97e9f8b64f9b5 notation
 sec-forward-progress/prose-5 3a2d4731b142741b notation
 sec-forward-progress/requirement-1 28e71cec14da29d9 notation
 sec-function-calls-runtime-semantics-evaluation/definition-1 6982b32d551ae37e machine
@@ -1037,6 +1041,7 @@ sec-literals-numeric-literals/requirement-1 9aecb87a28366f19 parser
 sec-literals-regular-expression-literals/prose-1 8f0ce10004aceb35 parser
 sec-literals-regular-expression-literals/requirement-1 39335bd7fbf2e905 parser
 sec-literals-string-literals/prose-1 3e485c8fc01d8160 parser
+sec-liveness/definition-1 f642a1496a4f2f40 notation
 sec-liveness/definition-2 72f3308dd262f8ac machine
 sec-liveness/prose-1 6679f6050e018804 machine
 sec-localtime/requirement-1 3714b47080e49342 machine
