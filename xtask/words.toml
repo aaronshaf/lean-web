@@ -99,12 +99,15 @@ sm4-draft = "no: the texts of SM2, SM3 and SM4"
 tls-mldsa = "yes: its notice is the newer RFCs' word for word"
 tls-mlkem = "yes: its notice is the newer RFCs' word for word"
 tls-trust-anchor-ids = "yes: its notice is the newer RFCs' word for word"
+webtrans-http2 = "yes: its notice is the newer RFCs' word for word"
+webtrans-http3 = "yes: its notice is the newer RFCs' word for word"
 
 # What anybody would write though one of the texts has the same words, each with why. A line lets the words pass wherever they stand, so it is
 # for no sentence of a text, and one that nothing needs is refused.
 [turns]
 "1 0 obj type catalog pages 2 0 r" = "how a PDF begins, in tests"
 "3 unicode language and locale identifiers part 2 general" = "names of parts of UTS #35"
+"a rtcp fb 99 nack a rtcp fb 99 nack pli a rtcp fb 99 ccm fir a rtcp fb 99" = "lines of the offer that Firefox makes, in a test"
 "adobe technical note 5177 the type 2 charstring format" = "the title of a text that others refer to"
 "all software contained in this document" = "by which a license is known"
 "annex d large scale tile md" = "of the name of a file of AV1's specification"

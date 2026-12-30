@@ -59,7 +59,7 @@ fn named(sections: &'static str) -> Vec<&'static str> {
 /// The rules that every text can use: "Certain basic rules are in uppercase" (RFC 5234, B.1).
 const CORE: &str = "rfc5234";
 
-pub const SOURCES: [Source; 41] = [
+pub const SOURCES: [Source; 43] = [
     within(
         source(
             CORE,
@@ -200,6 +200,22 @@ pub const SOURCES: [Source; 41] = [
         "SdpEncryptedExtensions",
         "Extensions of RTP's header that are encrypted (RFC 6904).",
         &["rfc8285", "rfc8866"],
+    ),
+    // Whose attribute says which extended reports of RTCP one wants.
+    within(
+        source(
+            "rfc3611",
+            "SdpExtendedReports",
+            "The extended reports of RTCP in descriptions of sessions (RFC 3611).",
+            &["rfc8866"],
+        ),
+        "5.1",
+    ),
+    source(
+        "rfc5576",
+        "SdpSource",
+        "The attributes of one source in descriptions of sessions (RFC 5576).",
+        &["rfc8866"],
     ),
     source(
         "rfc8851",
@@ -834,7 +850,7 @@ fn pointed(words: &str) -> Option<(Option<&str>, &str, Option<&str>)> {
     if let Some((name, label)) = words.split_once(" definition from ") {
         return Some((Some(name), label, None));
     }
-    // `as defined in section 4.2 of [RFC4585]`, `as defined in [RFC4566]`, `Defined in RFC 4566`
+    // `as defined in section 4.2 of [RFC4585]`, `as defined in [RFC4566]`, `as defined in RFC 4566`, `Defined in RFC 4566`
     if let Some(rest) = words.strip_prefix("as defined in section ") {
         let (section, label) = rest.split_once(" of [")?;
         return Some((None, label.strip_suffix(']')?, Some(section)));
@@ -842,7 +858,8 @@ fn pointed(words: &str) -> Option<(Option<&str>, &str, Option<&str>)> {
     if let Some(label) = words.strip_prefix("as defined in [") {
         return Some((None, label.strip_suffix(']')?, None));
     }
-    words.strip_prefix("Defined in ").map(|label| (None, label, None))
+    let label = words.strip_prefix("as defined in ").or(words.strip_prefix("Defined in "));
+    label.filter(|label| label.starts_with("RFC ")).map(|label| (None, label, None))
 }
 
 impl<'a> Node<'a> {

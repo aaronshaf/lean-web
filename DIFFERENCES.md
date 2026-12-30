@@ -580,9 +580,9 @@ The references are the RFCs and drafts of spec 069. Each difference with a page 
 - **The reference**: a structure that ends with `compression_methods`.
 - **Here** ([dtls-client-hello-extensions](docs/spec-issues/dtls-client-hello-extensions.md)): extensions follow, or nothing, as erratum 3917 says. It is reported and not verified.
 - **Why**: TLS 1.2 has them there, and §4.2 has its messages “With these exceptions”, of which this is none.
-- **Who does so**: OpenSSL 3.5.9, whose client and server need `use_srtp` there. What Chromium, Firefox and WebKit send for WebRTC is open until somebody captures it.
+- **Who does so**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 for WebRTC, as clients and as servers, and OpenSSL 3.5.9. All of them need `use_srtp` there, from which the keys of the media come.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: `Net.Test.messages_of_dtls_are_those_of_tls`, `Net.Test.OpenSsl.messages_of_openssl`; `corrections_of_network_protocols_have_a_page_and_an_entry`.
+- **Tests**: `Net.Test.messages_of_dtls_are_those_of_tls`, `Net.Test.OpenSsl.messages_of_openssl`, `Net.Test.Browsers.hellos_have_extensions`, `Net.Test.Browsers.handshakes_of_dtls12`; `corrections_of_network_protocols_have_a_page_and_an_entry`.
 
 ## WebAssembly
 

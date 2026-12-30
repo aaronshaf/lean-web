@@ -133,9 +133,11 @@
     "mse-byte-stream-format-mpeg-audio",
     "mse-byte-stream-format-registry",
     "mse-byte-stream-format-webm",
+    "rfc3611",
     "rfc4585",
     "rfc5104",
     "rfc5450",
+    "rfc5506",
     "rfc7941",
     "rfc8285",
     "rfc8851",
@@ -268,6 +270,8 @@
     "rfc9114",
     "rfc9429",
     "rfc9842",
+    "webtrans-http2",
+    "webtrans-http3",
 ]
 "WebDriver" = ["webdriver-bidi", "webdriver2"]
 
@@ -509,8 +513,10 @@ rfc9842 = ["4", "5"]
 
 [units."Network protocols"]
 # What the attributes of a description of a session look like.
+rfc3611 = ["5.1"]
 rfc4585 = ["4.2"]
 rfc5104 = ["7.1"]
+rfc5506 = ["5"]
 rfc7692 = ["1", "2", "3", "4", "5", "5.1", "5.2", "6", "6.1", "6.2", "7.3", "8", "9.1", "9.2"]
 rfc8285 = ["8"]
 rfc8851 = ["10"]

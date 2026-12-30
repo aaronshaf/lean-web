@@ -892,6 +892,18 @@ rfc6236 = "2011-05"
 rfc6904 = "2013-04"
 rfc8830 = "2021-01"
 rfc2978 = "2000-10"
+rfc3758 = "2004-05"
+rfc5061 = "2007-09"
+rfc6525 = "2012-02"
+rfc7496 = "2015-04"
+rfc8260 = "2017-11"
+rfc5576 = "2009-06"
+rfc3611 = "2003-11"
+rfc5506 = "2009-04"
+rfc8336 = "2018-03"
+rfc9412 = "2023-06"
+webtrans-http3 = "17"
+webtrans-http2 = "16"
 
 # What the engines of this set bring themselves, and their profiles have (spec 012 FR8).
 [latest.profiles]
