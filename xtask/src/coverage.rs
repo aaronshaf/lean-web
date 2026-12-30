@@ -13,6 +13,7 @@ use std::process::Command;
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Cause, NO_EDITION, NO_TEST, Reason, Status, Summary};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
 use crate::citations::{Citation, citations};
@@ -335,7 +336,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     if args.flag("share") {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--share` is about every text");
-        return share(repo);
+        return share(repo, args.value("by"));
     }
     if args.flag("check") {
         ensure!(args.positional.is_empty(), "`--check` is about every text");
@@ -605,26 +606,86 @@ pub fn listed_as_here(repo: &Repo, commit: &str, listing: Listing) -> Result<Lis
     Ok(Listing { units, ..listing })
 }
 
-/// What some texts of another commit have, by its own readers, in a tree of its own that stays with what was built there. It is kept by what the commit has,
-/// and the caller always asks for the same texts there.
-pub fn listed_of(
-    repo: &Repo,
-    directory: &str,
-    commit: &str,
-    is_asked: &dyn Fn(&str, &str) -> bool,
-) -> Result<Listing> {
-    let hash =
-        repo::output(repo.command("git").args(["rev-parse", "--verify", &format!("{commit}^{{tree}}")]))?;
-    let kept = repo.path(directory).with_extension("counts").join(format!("{}.json", hash.trim()));
-    if kept.is_file() {
-        return Ok(read_counts(&kept)?.listed().unwrap_or_default());
+/// What a commit has of all its texts, for who counts many commits (`progress.rs`): as somebody has counted it already, here or for everybody, or else by the readers of
+/// that commit, in a tree of its own, with the programs that this checkout keeps (`Programs::kept`), and by the rules of this checkout for whose a unit is and how far.
+/// What is counted so is kept apart from what `coverage --check` holds a change to: nothing that lands rests on it.
+pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing> {
+    let tree = format!("{commit}^{{tree}}");
+    let tree = repo::output(repo.command("git").args(["rev-parse", "--verify", &tree]))?.trim().to_string();
+    let place = |directory: &str| repo.path(directory).join(format!("{tree}.json"));
+    let mut known = Vec::new();
+    for path in [place(COUNTED), place(COUNTS)].iter().filter(|path| path.is_file()) {
+        known.push(read_counts(path)?);
     }
-    let tree = second_tree::open(repo, directory)?;
-    second_tree::go_to(repo, &tree, commit)?;
-    let texts = Texts::of(&tree)?;
-    let counts = Tally::of(&tree, &texts.0, &texts.counted(&tree, is_asked)?)?;
-    write(&kept, &counts)?;
-    Ok(counts.listed().unwrap_or_default())
+    if let Some((from, text)) = counts::given(repo, &tree)? {
+        known.push(Tally::read(&text).with_context(|| format!("reading the counts of {commit} in {from}"))?);
+    }
+    for counts in &known {
+        // A text can have come since, and an old program did not say how far each unit is.
+        if let Some(listed) = counts.listed()
+            && !has_come(repo, commit, &counts.gone)?
+        {
+            return Ok(listed);
+        }
+    }
+    let there = second_tree::open(repo, directory)?;
+    second_tree::go_to(repo, &there, commit)?;
+    // What did not count will not count now, as long as the same inputs are here: a lane has to push something else.
+    let failed = place(COUNTED).with_extension("failed");
+    let inputs = inputs_there(&there)?;
+    if let Some((before, why)) = std::fs::read_to_string(&failed).unwrap_or_default().split_once('\n')
+        && before == inputs
+    {
+        bail!("{why}");
+    }
+    let count = || -> Result<Tally> {
+        let programs = Programs::kept(repo, &there)?;
+        generate::write_by(&there, &programs)?;
+        let known = Known::of(&there)?;
+        let start = |package: &str| programs.command(package);
+        let (units, _) = known.count(&there, &readers_in(&known.tree)?, &start)?;
+        Tally::of_units(&known, &units)
+    };
+    let counts = match count() {
+        Ok(counts) => counts,
+        Err(why) => {
+            std::fs::create_dir_all(repo.path(COUNTED))?;
+            std::fs::write(&failed, format!("{inputs}\n{why:#}"))?;
+            return Err(why);
+        }
+    };
+    write(&place(COUNTED), &counts)?;
+    counts.listed().context("it says how far each unit is")
+}
+
+/// A number for the inputs that a checkout has, of those that it pins.
+fn inputs_there(repo: &Repo) -> Result<String> {
+    let versions = Versions::load(&repo.root)?;
+    let mut hash = Sha256::new();
+    for (name, input) in versions.inputs() {
+        for version in input.versions.keys() {
+            let there = versions::stamp(&versions.directory(name, version)).unwrap_or_default();
+            hash.update(format!("{name} {version} {there}\n"));
+        }
+    }
+    Ok(hash.finalize().iter().take(16).map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// Where these are.
+const COUNTED: &str = "target/coverage/branches";
+
+/// The texts that lanes have counted themselves and given to everybody, for nobody else has them (`coverage --share --by <lane>`): each with the lane, when that was,
+/// and its units.
+pub fn given_by_lanes(
+    repo: &Repo,
+    is_lane: &dyn Fn(&str) -> bool,
+) -> Result<Vec<(String, u64, Vec<Listed>)>> {
+    let mut found = Vec::new();
+    for (lane, time, text) in counts::of_lanes(repo)?.into_iter().filter(|(lane, ..)| is_lane(lane)) {
+        let counts = Tally::read(&text).with_context(|| format!("reading what {lane} has counted"))?;
+        found.push((lane, time, counts.listed().map(|listed| listed.units).unwrap_or_default()));
+    }
+    Ok(found)
 }
 
 /// What this checkout has of the texts that are asked for: as `coverage --check` has kept it of the same tree, or counted now, by the readers of these alone.
@@ -640,17 +701,34 @@ pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> 
     Ok(Tally::of(repo, &texts.0, &texts.counted(repo, is_asked)?)?.listed().unwrap_or_default())
 }
 
-/// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now.
-fn share(repo: &Repo) -> Result<Verdict> {
+/// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now. With a lane it is what that has counted on its own machine, of
+/// texts that nobody else has: only those that anybody may be missing, which `progress` takes from there.
+fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
     ensure!(is_clean(repo)?, "something here is in no commit, and counts are for one");
     let kept = kept(repo, "HEAD^{tree}")?;
+    let known = Known::of(repo)?;
     if !kept.is_file() {
-        let (known, programs) = (Known::of(repo)?, Programs::build(repo)?);
+        let programs = Programs::build(repo)?;
         let (counted, _) =
             known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
         write(&kept, &Tally::of(repo, &known, &counted)?)?;
     }
-    println!("{}", counts::share(repo, &kept)?);
+    let Some(lane) = lane else {
+        println!("{}", counts::share(repo, &kept)?);
+        return Ok(Verdict::Pass);
+    };
+    let mut counts = read_counts(&kept)?;
+    let is_rare = |name: &str| {
+        known.there.iter().any(|text| text.name == name && may_be_gone(&known.versions, &text.input))
+    };
+    let states = counts.states.get_or_insert_default();
+    states.retain(|text, _| is_rare(text));
+    ensure!(!states.is_empty(), "every text here is one that `fetch` brings, so everybody can count it");
+    let names = states.keys().cloned().collect::<Vec<_>>().join(", ");
+    let counts = Tally { states: counts.states, ..Tally::default() };
+    let path = repo.path(COUNTED).join(format!("of-{lane}.json"));
+    write(&path, &counts)?;
+    println!("{names}: {}", counts::share_of_lane(repo, &path, lane)?);
     Ok(Verdict::Pass)
 }
 
@@ -800,7 +878,7 @@ struct Tally {
     gone: BTreeSet<String>,
     /// How far each unit is, by text and subsystem. A commit from before `units-first` does not say it.
     #[serde(default)]
-    states: Option<BTreeMap<String, BTreeMap<String, States>>>,
+    states: Option<AllStates>,
     /// What each text lacks besides its units (`measures.rs`): it goes by the generated Lean too, which git does not have.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     measured: measures::All,
@@ -809,10 +887,42 @@ struct Tally {
     asked: measures::Asked,
 }
 
+/// Units by their texts and their subsystems, as counts are written.
+pub type AllStates = BTreeMap<String, BTreeMap<String, States>>;
+
+/// How far these units are, to be written.
+pub fn states_of<'a>(units: impl IntoIterator<Item = &'a Listed>) -> AllStates {
+    let mut all = AllStates::new();
+    for Listed { text, unit, subsystem, state } in units {
+        all.entry(text.clone())
+            .or_default()
+            .entry(subsystem.clone())
+            .or_default()
+            .add(unit.clone(), state.clone());
+    }
+    all
+}
+
+/// The same units, read again.
+pub fn units_of(all: &AllStates) -> Vec<Listed> {
+    let mut units = Vec::new();
+    for (text, subsystems) in all {
+        for (subsystem, states) in subsystems {
+            units.extend(states.units().into_iter().map(|(unit, state)| Listed {
+                text: text.clone(),
+                unit: unit.to_string(),
+                subsystem: subsystem.clone(),
+                state,
+            }));
+        }
+    }
+    units
+}
+
 /// Units by how far they are (`State`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct States {
+pub struct States {
     done: BTreeSet<String>,
     read_once: BTreeSet<String>,
     /// By why they are left out.
@@ -825,9 +935,8 @@ struct States {
 }
 
 impl States {
-    fn add(&mut self, unit: &Unit) {
-        let name = unit.unit.clone();
-        match unit.state() {
+    fn add(&mut self, name: String, state: State) {
+        match state {
             State::Done => drop(self.done.insert(name)),
             State::ReadOnce => drop(self.read_once.insert(name)),
             State::LeftOut(why) => drop(self.left_out.entry(why).or_default().insert(name)),
@@ -868,33 +977,24 @@ impl Tally {
     }
 
     fn of(repo: &Repo, known: &Known, counted: &Counted) -> Result<Tally> {
-        let set = known.versions.set(DEFAULT_SET)?;
-        let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
-        let gone = known.gone.iter().map(name).collect::<Result<_>>()?;
-        let mut states: BTreeMap<String, BTreeMap<String, States>> = BTreeMap::new();
-        for (subsystem, unit) in &counted.units {
-            let of_text = states.entry(unit.text.clone()).or_default();
-            of_text.entry(subsystem.clone()).or_default().add(unit);
-        }
         let units: Vec<Listed> = counted.listed().collect();
         let gate = Gate::of(repo, &known.tree, &Explains::of(&known.tree))?;
         let (measured, asked) = (gate.all(&units), gate.asked());
-        Ok(Tally { done: counted.done(&known.versions)?, gone, states: Some(states), measured, asked })
+        Ok(Tally { measured, asked, ..Tally::of_units(known, counted)? })
+    }
+
+    /// The same without what measures the texts.
+    fn of_units(known: &Known, counted: &Counted) -> Result<Tally> {
+        let set = known.versions.set(DEFAULT_SET)?;
+        let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
+        let gone = known.gone.iter().map(name).collect::<Result<_>>()?;
+        let states = states_of(&counted.listed().collect::<Vec<_>>());
+        Ok(Tally { done: counted.done(&known.versions)?, gone, states: Some(states), ..Tally::default() })
     }
 
     /// How far each unit is; none when who counted did not say.
     fn listed(&self) -> Option<Listing> {
-        let mut units = Vec::new();
-        for (text, subsystems) in self.states.as_ref()? {
-            for (subsystem, states) in subsystems {
-                units.extend(states.units().into_iter().map(|(unit, state)| Listed {
-                    text: text.clone(),
-                    unit: unit.to_string(),
-                    subsystem: subsystem.clone(),
-                    state,
-                }));
-            }
-        }
+        let units = units_of(self.states.as_ref()?);
         let gone = self.gone.iter().map(|name| text_of(name).to_string()).collect();
         Some(Listing { units, gone, measured: self.measured.clone(), asked: self.asked.clone() })
     }
@@ -1099,6 +1199,17 @@ fn not_known(before: &Tally, now: &Tally) -> Vec<Finding> {
     before.gone.iter().filter(|name| !now.gone.contains(*name)).map(of).collect()
 }
 
+/// The units that these messages call undone, by text and name: a commit has found them wrong (`Undone: <text>:<unit>: <why>`).
+pub fn undone<'a>(messages: impl Iterator<Item = &'a str>) -> BTreeSet<(String, String)> {
+    let mut found = BTreeSet::new();
+    for line in messages.flat_map(|message| commits::labelled(message, "Undone:")) {
+        if let Some((unit, _)) = Said::undone(&line) {
+            found.insert(unit);
+        }
+    }
+    found
+}
+
 /// What the commits say of counts that fall.
 #[derive(Debug, Default)]
 struct Said {
@@ -1109,16 +1220,19 @@ struct Said {
 }
 
 impl Said {
+    /// The unit of a line `Undone: <text>:<unit>: <why>`, and why.
+    fn undone(line: &str) -> Option<((String, String), String)> {
+        let (text, rest) = line.split_once(':')?;
+        let (unit, why) = rest.split_once(": ")?;
+        let is_whole = [text, unit, why].iter().all(|part| !part.trim().is_empty());
+        is_whole.then(|| ((text.trim().to_string(), unit.trim().to_string()), why.to_string()))
+    }
+
     fn read(messages: &[String]) -> Result<Said> {
         let mut said = Said::default();
         for message in messages {
             for line in commits::labelled(message, "Undone:") {
-                let parsed = line.split_once(':').and_then(|(text, rest)| {
-                    let (unit, why) = rest.split_once(": ")?;
-                    let is_whole = [text, unit, why].iter().all(|part| !part.trim().is_empty());
-                    is_whole.then(|| ((text.trim().to_string(), unit.trim().to_string()), why.to_string()))
-                });
-                let (unit, why) = parsed
+                let (unit, why) = Said::undone(&line)
                     .with_context(|| format!("`Undone: {line}` is not `Undone: <text>:<unit>: <why>`"))?;
                 said.undone.insert(unit, why);
             }
@@ -3744,7 +3858,11 @@ mod tests {
             (all(&before).units, all(&before).transcribed)
         );
         let mut states = States::default();
-        after.units.iter().filter(|(_, unit)| unit.unit == *own).for_each(|(_, unit)| states.add(unit));
+        after
+            .units
+            .iter()
+            .filter(|(_, unit)| unit.unit == *own)
+            .for_each(|(_, unit)| states.add(unit.unit.clone(), unit.state()));
         assert_eq!(states.units()[own.as_str()], state(&after));
         let done = before.listed().find(|unit| unit.text == "one" && unit.state == State::Done).unwrap().unit;
         assert!(count(&done).is_err() && count("77").is_err());

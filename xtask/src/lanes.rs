@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::cli::{Args, Verdict};
 use crate::coverage::{self, Explains, Listed, State, Texts, UNSEEN, grouped};
 use crate::measures::{All, Gate, Measured, Progress};
-use crate::rate;
+use crate::progress;
 use crate::repo::Repo;
 use crate::tree::Tree;
 
@@ -342,11 +342,6 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     let texts = Texts::of(repo)?;
     let wrong = lanes.wrong(&texts);
     ensure!(wrong.is_empty(), "{FILE}: {}", wrong.join("; "));
-    if let Some(when) = args.value("since") {
-        ensure!(args.positional.is_empty() && !args.flag("words"), "`--since` is about all lanes");
-        print!("{}", rate::since(repo, &lanes, &texts, when, args.value("refs").unwrap_or(rate::REFS))?);
-        return Ok(Verdict::Pass);
-    }
     let [name] = &args.positional[..] else {
         ensure!(!args.flag("words"), "`--words` is about the units of one lane");
         let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
@@ -360,6 +355,9 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(why) = &lane.free {
         println!("{name} writes no text: {why}");
         return Ok(Verdict::Pass);
+    }
+    for why in progress::not_counted(repo, name)? {
+        println!("NOT COUNTED, so nobody sees what is written there: {why}\n");
     }
     if args.flag("waiting") {
         return waiting(repo, name, lane, &texts, most, args.flag("words"));

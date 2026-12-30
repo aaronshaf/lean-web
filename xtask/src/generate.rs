@@ -582,8 +582,13 @@ pub fn write_silently(repo: &Repo) -> Result<()> {
     if is_there() {
         return Ok(());
     }
+    write_by(repo, &Programs::build(repo)?)
+}
+
+/// The same with these programs, in the tree that they are for.
+pub fn write_by(repo: &Repo, programs: &Programs) -> Result<()> {
     let (generators, _) = there(repo)?;
-    for said in at_once(&Programs::build(repo)?, &generators, &["gen"]) {
+    for said in at_once(programs, &generators, &["gen"]) {
         let (verdict, text) = said?;
         ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
     }

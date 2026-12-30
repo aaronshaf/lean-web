@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
+use sha2::{Digest as _, Sha256};
 use versions::Versions;
 
 use crate::generate::Program;
@@ -321,6 +322,42 @@ impl Crates {
 
 /// What builds every crate.
 const OF_ALL: [&str; 2] = ["rust-toolchain.toml", ".cargo/config.toml"];
+
+/// A number for what a crate is built from: its files and those of the crates of ours that it needs, the packages from outside by their entries in the lock file, the
+/// workspace and the toolchain. Where a checkout stands is no part of that: only tests ask for it (`a_program_is_what_its_crates_have`).
+pub fn number_of(tree: &Tree, package: &str) -> Result<String> {
+    let own: BTreeMap<String, String> =
+        layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
+    let lock = read_lock(tree.files.get("Cargo.lock").context("no Cargo.lock")?)?;
+    let mut parts: BTreeMap<String, String> = BTreeMap::new();
+    for path in OF_ALL.into_iter().chain(["Cargo.toml"]) {
+        parts.extend(tree.files.get(path).map(|text| (path.to_string(), text.clone())));
+    }
+    let (mut open, mut seen) = (vec![package.to_string()], BTreeSet::new());
+    while let Some(name) = open.pop() {
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        let entries = lock.get(&name).with_context(|| format!("Cargo.lock has no `{name}`"))?;
+        open.extend(entries.iter().flat_map(needs));
+        match own.get(&name) {
+            Some(directory) => {
+                let files = tree.under(directory, "");
+                parts.extend(files.map(|(path, text)| (path.to_string(), text.to_string())));
+            }
+            None => {
+                let shown = entries.iter().map(ToString::to_string).collect();
+                parts.insert(format!("{name} of the lock file"), shown);
+            }
+        }
+    }
+    let mut hash = Sha256::new();
+    for part in parts.iter().flat_map(|(name, text)| [name, text]) {
+        hash.update((part.len() as u64).to_le_bytes());
+        hash.update(part);
+    }
+    Ok(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
+}
 
 /// The names of what a package of the lock file depends on: `serde`, or `serde 1.0.219` where there are several.
 fn needs(entry: &toml::Value) -> Vec<String> {

@@ -337,9 +337,13 @@ fn is_here(directory: &Path, pin: &Version) -> Result<bool> {
     Ok(is_pinned)
 }
 
+/// Where files are that another branch pins for a version of which this commit pins others: `<input>/<version>-<hash>`, each as `fetch` would have it at its own place,
+/// with its hash beside it. Whoever counts all branches puts them there (spec 006 FR15).
+const OTHERS: &str = "external/.others";
+
 /// Give another checkout the inputs that its commit pins, as links to the ones that are here. `fetch` brings
 /// it the others, in their own place: the same version can have another hash on another commit, and what is
-/// here must stay as this commit pins it.
+/// here must stay as this commit pins it. What is in `OTHERS` is given too.
 pub fn lend(repo: &Repo, other: &Repo) -> Result<()> {
     let ours = Versions::load(&repo.root)?;
     let theirs = Versions::load(&other.root)?;
@@ -347,7 +351,10 @@ pub fn lend(repo: &Repo, other: &Repo) -> Result<()> {
         for (version, pin) in &input.versions {
             let (from, to) = (ours.directory(name, version), theirs.directory(name, version));
             let is_pinned = |directory: &Path| stamp(directory).is_some_and(|hash| hash == pin.hash);
-            if !is_pinned(&from) || is_pinned(&to) {
+            let hash = pin.hash.trim_start_matches("sha256:");
+            let of_others = repo.path(OTHERS).join(name).join(format!("{version}-{hash}"));
+            let Some(from) = [from, of_others].into_iter().find(|from| is_pinned(from)) else { continue };
+            if is_pinned(&to) {
                 continue;
             }
             // Of a link, this removes the link.
@@ -1310,6 +1317,16 @@ mod tests {
         lend(&ours, &theirs).unwrap();
         assert_eq!(read(&theirs, "same"), (Some("1".into()), Some(hash("1"))));
         assert_eq!(read(&theirs, "other"), (None, None));
+        // Unless somebody has put these files beside the ones that are pinned here.
+        let beside = ours.path(OTHERS).join("other").join(format!("v1-{}", "3".repeat(64)));
+        fs::create_dir_all(&beside).unwrap();
+        fs::write(beside.join("x"), "3").unwrap();
+        lend(&ours, &theirs).unwrap();
+        assert_eq!(read(&theirs, "other"), (None, None));
+        fs::write(stamp_path(&beside), hash("3")).unwrap();
+        lend(&ours, &theirs).unwrap();
+        assert_eq!(read(&theirs, "other"), (Some("3".into()), Some(hash("3"))));
+        assert_eq!(read(&ours, "other"), (Some("2".into()), Some(hash("2"))));
 
         // The commit's own is brought in the place of what is not pinned, a link or not.
         bring(&theirs, "other", "3");

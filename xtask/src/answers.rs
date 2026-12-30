@@ -307,10 +307,14 @@ mod tests {
             fs::write(self.0.join(path), text).unwrap();
         }
 
+        /// Another process writes the program: whatever this one starts at the same moment, in another test, has its open files for as long as it takes to begin, and a
+        /// file that somebody can write cannot be started.
         fn program(&self, script: &str) {
             let runs = self.0.join("runs");
-            self.write("reader", &format!("#!/bin/sh\necho >> {}\n{script}\n", runs.display()));
-            fs::set_permissions(self.0.join("reader"), fs::Permissions::from_mode(0o755)).unwrap();
+            self.write("reader.txt", &format!("#!/bin/sh\necho >> {}\n{script}\n", runs.display()));
+            let mut install = Command::new("install");
+            install.args(["-m", "755"]).args([self.0.join("reader.txt"), self.0.join("reader")]);
+            assert!(install.status().unwrap().success());
         }
 
         fn with<T>(&self, sees: &[&str], f: impl Fn(&Command, &[String], &[(String, PathBuf)]) -> T) -> T {

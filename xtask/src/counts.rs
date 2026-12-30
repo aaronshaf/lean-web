@@ -18,12 +18,42 @@ pub const VARIABLE: &str = "LEAN_WEB_COUNTS";
 const HERE: &str = "refs/heads/counts";
 const THERE: &str = "refs/remotes/*/counts";
 
+/// What lanes have counted on their own machines, `counts-<lane>`: one has a text that nobody else may have. Only `progress` asks for these.
+const OF_LANES: [&str; 2] = ["refs/heads/counts-*", "refs/remotes/*/counts-*"];
+
 /// Of how many of the newest commits the counts stay.
 const KEPT: usize = 20;
 
 /// The counts of a tree on one of these branches, with its name; none when nobody has them, or nobody else's are asked for.
 pub fn shared(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
-    if is_own() { Ok(None) } else { look_up(repo, tree) }
+    if is_own() { Ok(None) } else { given(repo, tree) }
+}
+
+/// The same for who only wants to know how far something is, on any machine.
+pub fn given(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let hash = git(&["rev-parse", "--verify", tree])?.trim().to_string();
+    for branch in git(&["for-each-ref", "--format=%(refname)", HERE, THERE])?.lines() {
+        if let Some(file) = files(repo, branch)?.get(&hash) {
+            return Ok(Some((branch.to_string(), git(&["cat-file", "blob", file])?)));
+        }
+    }
+    Ok(None)
+}
+
+/// What each lane has counted itself last, with when that was given.
+pub fn of_lanes(repo: &Repo) -> Result<Vec<(String, u64, String)>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let mut found = Vec::new();
+    let format = "--format=%(refname) %(committerdate:unix)";
+    for line in git(&["for-each-ref", "--sort=-committerdate", format, OF_LANES[0], OF_LANES[1]])?.lines() {
+        let (branch, time) = line.split_once(' ').context("git says a name and a time")?;
+        let lane = branch.rsplit_once("/counts-").context("it is one of these")?.1.to_string();
+        if let Some(file) = files(repo, branch)?.into_values().next() {
+            found.push((lane, time.parse()?, git(&["cat-file", "blob", &file])?));
+        }
+    }
+    Ok(found)
 }
 
 /// Whether this is a machine that lands, which counts everything itself.
@@ -31,19 +61,8 @@ pub fn is_own() -> bool {
     std::env::var_os(VARIABLE).is_some_and(|whose| whose == "own")
 }
 
-fn look_up(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
-    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
-    let hash = git(&["rev-parse", "--verify", tree])?.trim().to_string();
-    for branch in git(&["for-each-ref", "--format=%(refname)", HERE, THERE])?.lines() {
-        if files(repo, branch)?.contains_key(&hash) {
-            return Ok(Some((branch.to_string(), git(&["show", &format!("{branch}:{hash}.json")])?)));
-        }
-    }
-    Ok(None)
-}
-
-/// The files of the branch, by the trees that they are about.
-fn files(repo: &Repo, branch: &str) -> Result<BTreeMap<String, String>> {
+/// The files of a branch with counts, `<name>.json`, by these names, each with its hash.
+pub fn files(repo: &Repo, branch: &str) -> Result<BTreeMap<String, String>> {
     let list = repo::output(repo.command("git").args(["ls-tree", branch]))?;
     let read = |line: &str| {
         let (about, name) = line.split_once('\t')?;
@@ -52,8 +71,31 @@ fn files(repo: &Repo, branch: &str) -> Result<BTreeMap<String, String>> {
     Ok(list.lines().filter_map(read).collect())
 }
 
-/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has. The branch has one commit, which takes the place of the one
-/// before: what is not needed any more is gone.
+/// Have a branch here consist of these files, by their names as in `files`. It has one commit, which takes the place of the one before: what is not needed any more is gone.
+pub fn put(repo: &Repo, branch: &str, all: &BTreeMap<String, String>, message: &str) -> Result<()> {
+    let git = |args: &[&str]| -> Result<String> {
+        Ok(repo::output(repo.command("git").args(args))?.trim().to_string())
+    };
+    let list: String = all.iter().map(|(name, hash)| format!("100644 blob {hash}\t{name}.json\n")).collect();
+    let commit = git(&["commit-tree", &written(repo, &list)?, "-m", message])?;
+    git(&["update-ref", branch, &commit])?;
+    Ok(())
+}
+
+/// Give what a lane has counted on its own machine to everybody, on a branch of its own that has nothing else: of a text that nobody else has.
+pub fn share_of_lane(repo: &Repo, counts: &Path, lane: &str) -> Result<String> {
+    let path = counts.to_str().context("a path in UTF-8")?;
+    let hash = repo::output(repo.command("git").args(["hash-object", "-w", "--no-filters", path]))?;
+    let branch = format!("{HERE}-{lane}");
+    let all = [(lane.to_string(), hash.trim().to_string())].into();
+    put(repo, &branch, &all, "What a lane has counted of the texts that nobody else has")?;
+    Ok(format!(
+        "{branch} has it: `git push <the hub> {}` gives it to everybody",
+        branch.trim_start_matches("refs/heads/")
+    ))
+}
+
+/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has.
 pub fn share(repo: &Repo, counts: &Path) -> Result<String> {
     let git = |args: &[&str]| -> Result<String> {
         Ok(repo::output(repo.command("git").args(args))?.trim().to_string())
@@ -63,19 +105,14 @@ pub fn share(repo: &Repo, counts: &Path) -> Result<String> {
     let mut all = if there { files(repo, HERE)? } else { BTreeMap::new() };
     let path = counts.to_str().context("a path in UTF-8")?;
     all.insert(own.clone(), git(&["hash-object", "-w", "--no-filters", path])?);
-    let mut newest: Vec<String> = Vec::new();
+    let mut newest: BTreeMap<String, String> = BTreeMap::new();
     for tree in git(&["log", "-1000", "--format=%T", "HEAD"])?.lines() {
-        if all.contains_key(tree) && !newest.iter().any(|own| own == tree) && newest.len() < KEPT {
-            newest.push(tree.to_string());
+        if let Some(hash) = all.get(tree).filter(|_| newest.len() < KEPT) {
+            newest.insert(tree.to_string(), hash.clone());
         }
     }
-    newest.sort();
-    let list: String =
-        newest.iter().map(|tree| format!("100644 blob {}\t{tree}.json\n", all[tree])).collect();
-    let tree = written(repo, &list)?;
-    let commit = git(&["commit-tree", &tree, "-m", "What each commit has of its texts"])?;
-    git(&["update-ref", HERE, &commit])?;
-    ensure!(look_up(repo, "HEAD^{tree}")?.is_some(), "the counts of {own} are not on {HERE}");
+    put(repo, HERE, &newest, "What each commit has of its texts")?;
+    ensure!(newest.contains_key(&own), "the counts of {own} are not on {HERE}");
     Ok(format!("{HERE} has the counts of {own}, and of {} commits before it", newest.len() - 1))
 }
 
@@ -102,7 +139,7 @@ mod tests {
     fn counts_are_shared_by_their_trees() {
         let scratch = Scratch::new("counts");
         let repo = &scratch.0;
-        let of = |revision: &str| look_up(repo, &format!("{revision}^{{tree}}")).unwrap();
+        let of = |revision: &str| given(repo, &format!("{revision}^{{tree}}")).unwrap();
         let place = std::env::temp_dir().join(format!("lean-web-counts-{}.json", std::process::id()));
         let share = |counts: &str| {
             std::fs::write(&place, counts).unwrap();
@@ -120,6 +157,14 @@ mod tests {
         scratch.git(&["update-ref", "refs/remotes/hub/counts", HERE]);
         scratch.git(&["update-ref", "-d", HERE]);
         assert_eq!(of("HEAD"), Some(("refs/remotes/hub/counts".to_string(), "two".to_string())));
+        // What a lane has counted by itself is for `progress` alone, whatever commit it is about.
+        std::fs::write(&place, "pdf's").unwrap();
+        share_of_lane(repo, &place, "pdf").unwrap();
+        scratch.git(&["update-ref", "refs/remotes/hub/counts-pdf", "refs/heads/counts-pdf"]);
+        scratch.git(&["update-ref", "-d", "refs/heads/counts-pdf"]);
+        let own = of_lanes(repo).unwrap();
+        assert_eq!((own.len(), own[0].0.as_str(), own[0].2.as_str()), (1, "pdf", "pdf's"));
+        assert_eq!(of("HEAD").unwrap().1, "two");
         scratch.git(&["update-ref", HERE, "refs/remotes/hub/counts"]);
         scratch.git(&["update-ref", "-d", "refs/remotes/hub/counts"]);
         for i in 3..=KEPT + 2 {

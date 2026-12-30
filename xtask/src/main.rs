@@ -35,9 +35,9 @@ mod own_suites;
 mod pin;
 mod processes;
 mod programs;
+mod progress;
 mod public_check;
 mod queue;
-mod rate;
 mod reach;
 mod readmes;
 mod replay;
@@ -121,7 +121,7 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Flag {
                 name: "share",
-                help: "put the counts of the newest commit on the branch `counts`, so that nobody else has to make them",
+                help: "put the counts of the newest commit on the branch `counts`, so that nobody else has to make them; with `--by <lane>` those of the texts that nobody can fetch, on `counts-<lane>`, for `progress`",
             },
             Arg::Value {
                 name: "show",
@@ -150,7 +150,11 @@ pub const COMMANDS: &[Command] = &[
                 value: "text",
                 help: "say that the lane `--by` has read the marks of these units (`<unit>...`), or of all, and held them to the text",
             },
-            Arg::Value { name: "by", value: "lane", help: "with `--sign`: who has read them" },
+            Arg::Value {
+                name: "by",
+                value: "lane",
+                help: "with `--sign`: who has read them; with `--share`: whose count it is",
+            },
             Arg::Values { name: "but", value: "unit", help: "with `--sign`: those that are not signed" },
             Arg::Positional {
                 name: "subsystem",
@@ -189,16 +193,6 @@ pub const COMMANDS: &[Command] = &[
                 name: "waiting",
                 help: "print the units that the lane has written and nobody else has read, for who reads them; with --words, beside their Lean",
             },
-            Arg::Value {
-                name: "since",
-                value: "when",
-                help: "how many units each lane has written and signed since a time, `30 minutes ago`, or a commit, by its branch",
-            },
-            Arg::Value {
-                name: "refs",
-                value: "prefix",
-                help: "where the branches of the lanes are, instead of refs/remotes/hub/",
-            },
             Arg::Positional {
                 name: "lane",
                 help: "one of those in xtask/lanes.toml",
@@ -208,6 +202,24 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: lanes::next,
+    },
+    Command {
+        name: "progress",
+        summary: "How far the whole project is: every text by what is on main and on the branches of all lanes, unit by unit, and what could not be counted.",
+        serves: &[Req(6, 13), Req(6, 15)],
+        args: &[
+            Arg::Value {
+                name: "since",
+                value: "when",
+                help: "also what each lane has written, left out and signed since a time, `2 hours ago`, or a commit, by the counts that were kept",
+            },
+            Arg::Value {
+                name: "refs",
+                value: "prefix",
+                help: "where the branches of the lanes are, instead of refs/remotes/hub/",
+            },
+        ],
+        run: progress::progress,
     },
     Command {
         name: "units-first",
