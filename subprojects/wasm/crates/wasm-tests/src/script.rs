@@ -12,6 +12,33 @@ pub enum Node {
     List(Vec<Node>),
 }
 
+/// A node as it is written in a script, with every byte of a string that is no plain character in hexadecimal digits.
+impl std::fmt::Display for Node {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Node::Word(word) => f.write_str(word),
+            Node::Text(text) => {
+                f.write_str("\"")?;
+                for byte in text {
+                    match byte {
+                        b'"' | b'\\' => write!(f, "\\{byte:02x}")?,
+                        0x20..0x7F => write!(f, "{}", char::from(*byte))?,
+                        _ => write!(f, "\\{byte:02x}")?,
+                    }
+                }
+                f.write_str("\"")
+            }
+            Node::List(nodes) => {
+                f.write_str("(")?;
+                for (i, node) in nodes.iter().enumerate() {
+                    write!(f, "{}{node}", if i == 0 { "" } else { " " })?;
+                }
+                f.write_str(")")
+            }
+        }
+    }
+}
+
 impl Node {
     pub fn list(&self) -> Option<&[Node]> {
         match self {

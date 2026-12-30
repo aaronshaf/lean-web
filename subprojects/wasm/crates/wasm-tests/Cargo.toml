@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-# The scripts of the core specification. Their modules in text form and the runs of modules are skipped until the parser and the machine are there.
+# The scripts of the core specification, with every module and every command in them.
 [package.metadata.suites.core]
 runner = "lean-web-wasm"
 inputs = ["wasm"]

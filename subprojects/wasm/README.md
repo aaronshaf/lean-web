@@ -33,9 +33,9 @@ def about (bytes : ByteArray) : String := match Binary.decode bytes with
 #eval about add
 -- "[3] [add]"
 #eval about (add.extract 0 40)
--- "length out of bounds (at byte 32)"
+-- "a length reaches beyond the end (at byte 32)"
 #eval about "<html>".toUTF8
--- "magic header not detected (at byte 0)"
+-- "the first four bytes are not those of a module (at byte 0)"
 
 -- What is read is what the standard's grammar derives from these bytes, and there is no other module
 example (bytes : ByteArray) (m : Module) : Binary.decode bytes = .ok m ↔ Spec.Bmodule bytes.data.toList m := Binary.decode_iff

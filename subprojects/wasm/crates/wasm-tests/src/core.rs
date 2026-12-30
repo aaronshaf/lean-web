@@ -1,8 +1,7 @@
 //! `wasm/core`: the scripts in `test/core/` of the specification's repository. Every module and every assertion is a case.
 //!
-//! What a module in text form is, and what a module does, nothing here can answer yet: such a case is asked with what it needs, and Lean says
-//! that it is not there. A module in binary form is decoded. One that is meant to be malformed has to be refused for the reason that the script
-//! gives, and any other one has to be read, also where the script goes on to say that it is not valid.
+//! The commands of a script build on each other, so Lean runs a whole script when it is asked for the first of its commands, and says for each what
+//! came of it. What a script expects is read here, without Lean, and compared here.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,7 +10,9 @@ use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Case, Inputs, Suite, Verdict};
 use serde_json::{Value, json};
 
+use crate::pattern::pattern;
 use crate::script::{Node, read};
+use crate::words::{BEFORE, words};
 
 pub struct Core;
 
@@ -29,22 +30,21 @@ impl Suite for Core {
         for path in files {
             let name = path.strip_prefix(&root)?.with_extension("");
             let name = name.to_str().context("a name that is no text")?;
+            let file = path.to_str().context("a path that is no text")?;
             let script = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-            cases.extend(cases_of(name, &script).with_context(|| format!("in {}", path.display()))?);
+            cases.extend(cases_of(name, file, &script).with_context(|| format!("in {}", path.display()))?);
         }
         Ok(cases)
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
-        let said = answer["malformed"].as_str();
-        match (case.expected["malformed"].as_str(), said) {
-            (None, None) if answer["module"] == json!(true) => Verdict::pass(),
-            (None, Some(said)) => Verdict::fail(format!("refused: {said}")),
-            // The reference interpreter compares them like this, too.
-            (Some(why), Some(said)) if said.starts_with(why) => Verdict::pass(),
-            (Some(why), Some(said)) => Verdict::fail(format!("refused with \"{said}\", for \"{why}\"")),
-            (Some(why), None) => Verdict::fail(format!("read, and not refused for \"{why}\"")),
-            (None, None) => Verdict::fail(format!("an answer that nobody knows: {answer}")),
+        let expected = match read(case.expected.as_str().unwrap_or_default().as_bytes()) {
+            Ok(nodes) => nodes,
+            Err(why) => return Verdict::fail(format!("the case does not read: {why:#}")),
+        };
+        match judged(&expected, answer) {
+            Ok(()) => Verdict::pass(),
+            Err(why) => Verdict::fail(format!("{why:#}")),
         }
     }
 }
@@ -63,84 +63,132 @@ fn scripts(directory: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// The words that begin a declaration of a module. Such declarations can stand in a script by themselves, and those that follow each other are one module.
+const DECLARATIONS: &[&str] =
+    &["type", "rec", "import", "func", "table", "memory", "tag", "global", "export", "start", "elem", "data"];
+
 /// The cases of a script: `binary/binary/assert_malformed-12` is the twelfth command of `binary.wast` that has this name, and is about the binary
 /// format. The name in the middle is what a command is about, so that a slice can have all of one kind.
-fn cases_of(script: &str, text: &[u8]) -> Result<Vec<Case>> {
+fn cases_of(script: &str, file: &str, text: &[u8]) -> Result<Vec<Case>> {
     let mut counts = BTreeMap::new();
     let mut cases = Vec::new();
+    let mut is_open = false;
     for command in read(text)? {
-        let command = command.list().context("a command is a list")?;
-        let name = command.first().and_then(Node::word).context("a command has a name")?;
+        let list = command.list().context("a command is a list")?;
+        let word = list.first().and_then(Node::word).context("a command has a name")?;
+        let is_declaration = DECLARATIONS.contains(&word);
+        if is_declaration && std::mem::replace(&mut is_open, true) {
+            continue;
+        }
+        is_open = is_declaration;
+        let name = if is_declaration { "module" } else { word };
         let count = counts.entry(name.to_string()).or_insert(0);
         *count += 1;
-        let Asked { about, request, expected } =
-            asked(name, &command[1..]).with_context(|| format!("the command `{name}` number {count}"))?;
-        cases.push(Case { id: format!("{script}/{about}/{name}-{count}"), request, expected });
+        let about =
+            about(name, &list[1..]).with_context(|| format!("the command `{name}` number {count}"))?;
+        let expected = expectation(name, &list[1..])?;
+        // What cannot be read is a mistake here, and nobody has to wait for Lean to see it.
+        read(expected.as_bytes()).and_then(|nodes| check(&nodes)).with_context(|| format!("`{expected}`"))?;
+        cases.push(Case {
+            id: format!("{script}/{about}/{name}-{count}"),
+            request: json!({ "script": file, "before": BEFORE, "command": cases.len() }),
+            expected: json!(expected),
+        });
     }
     Ok(cases)
 }
 
-/// What Lean is asked for a command, and what is right.
-struct Asked {
-    /// `binary`, `text`, `invalid`, `run` or `instances`.
-    about: &'static str,
-    request: Value,
-    expected: Value,
-}
-
-impl Asked {
-    /// A command that nothing in Lean can do yet, with what it needs.
-    fn later(about: &'static str, what: &str) -> Asked {
-        Asked { about, request: json!({ "needs": what }), expected: json!({}) }
-    }
-}
-
-fn asked(name: &str, arguments: &[Node]) -> Result<Asked> {
+/// `binary`, `text`, `invalid`, `run` or `instances`.
+fn about(name: &str, arguments: &[Node]) -> Result<&'static str> {
     Ok(match name {
-        "module" => module(arguments, json!({})),
+        "module" => form(arguments),
         "assert_malformed" => {
-            let [given, why] = arguments else { bail!("a module and a reason") };
-            let given = given.list().filter(|given| given.first().and_then(Node::word) == Some("module"));
-            let why = why.text().context("the reason is a string")?;
-            module(&given.context("no module")?[1..], json!({ "malformed": String::from_utf8_lossy(why) }))
+            let given = arguments.first().and_then(Node::list).context("no module")?;
+            ensure!(given.first().and_then(Node::word) == Some("module"), "no module");
+            form(&given[1..])
         }
-        "assert_invalid" => {
-            let [given, _] = arguments else { bail!("a module and a reason") };
-            let given = given.list().filter(|given| given.first().and_then(Node::word) == Some("module"));
-            let mut asked = module(&given.context("no module")?[1..], json!({}));
-            // It has to be read before anybody can say that it is not valid. That it was read is no answer to the assertion.
-            asked.request["needs"] = json!("validation");
-            Asked { about: "invalid", ..asked }
-        }
+        "assert_invalid" => "invalid",
         "assert_return" | "assert_trap" | "assert_exhaustion" | "assert_exception" | "assert_unlinkable"
-        | "invoke" | "get" => Asked::later("run", "the machine"),
-        "register" => Asked::later("instances", "instances"),
-        // The declarations of a module can stand in a script by themselves.
-        "type" | "rec" | "import" | "func" | "table" | "memory" | "tag" | "global" | "export" | "start"
-        | "elem" | "data" => Asked::later("text", "the text format"),
+        | "invoke" | "get" => "run",
+        "register" => "instances",
         _ => bail!("nobody knows this command"),
     })
 }
 
-/// A module: `definition? <name>? binary <string>*`, `quote <string>*`, an instance of another one, or a module in text form.
-fn module(arguments: &[Node], expected: Value) -> Asked {
-    let mut words = arguments.iter().map(|node| node.word().unwrap_or_default());
-    let mut form = words.next().unwrap_or_default();
-    if form == "instance" {
-        return Asked::later("instances", "instances");
+/// The form of a module: `definition? <name>? binary <string>*`, `quote <string>*`, an instance of another one, or a module in text form.
+fn form(arguments: &[Node]) -> &'static str {
+    let words = arguments.iter().map(|node| node.word().unwrap_or_default());
+    let mut words = words.skip_while(|word| *word == "definition" || word.starts_with('$'));
+    match words.next().unwrap_or_default() {
+        "instance" => "instances",
+        "binary" => "binary",
+        _ => "text",
     }
-    if form == "definition" {
-        form = words.next().unwrap_or_default();
+}
+
+/// What a command expects, as nodes: the word of the answer, and what has to be in it.
+fn expectation(name: &str, arguments: &[Node]) -> Result<String> {
+    let why = || -> Result<String> {
+        let why = arguments.get(1).and_then(Node::text).context("the reason is a string")?;
+        Ok(Node::Text(why.to_vec()).to_string())
+    };
+    Ok(match name {
+        "module" | "register" => "done".to_string(),
+        "invoke" | "get" => "values_of_any_kind".to_string(),
+        "assert_return" => {
+            let patterns: Vec<String> = arguments.iter().skip(1).map(Node::to_string).collect();
+            format!("values {}", patterns.join(" "))
+        }
+        "assert_trap" => format!("trap {}", why()?),
+        "assert_exhaustion" => format!("exhausted {}", why()?),
+        "assert_exception" => "exception".to_string(),
+        "assert_unlinkable" => format!("unlinkable {}", why()?),
+        "assert_malformed" => format!("malformed {}", why()?),
+        "assert_invalid" => format!("invalid {}", why()?),
+        _ => bail!("nobody knows this command"),
+    })
+}
+
+/// Whether what a command expects can be compared.
+fn check(expected: &[Node]) -> Result<()> {
+    match expected.first().and_then(Node::word) {
+        Some("values") => expected[1..].iter().try_for_each(|node| pattern(node).map(drop)),
+        _ => Ok(()),
     }
-    if form.starts_with('$') {
-        form = words.next().unwrap_or_default();
+}
+
+/// Compare an answer with what is expected.
+fn judged(expected: &[Node], answer: &Value) -> Result<()> {
+    let answer = answer.as_object().context("an answer that says nothing")?;
+    let at = answer.get("at").and_then(Value::as_str).unwrap_or_default();
+    let (kind, said) = answer.iter().find(|(key, _)| *key != "at").context("an answer that says nothing")?;
+    let shown = said.as_str().map_or_else(|| said.to_string(), str::to_string);
+    let (word, rest) = expected.split_first().context("nothing is expected")?;
+    let word = word.word().context("a word")?;
+    if word == "values_of_any_kind" {
+        ensure!(kind == "values", "{kind}: {shown}");
+        return Ok(());
     }
-    if form != "binary" {
-        return Asked::later("text", "the text format");
+    if word == "values" {
+        ensure!(kind == "values", "{kind}: {shown}, for values");
+        let values = said.as_array().context("values are a list")?;
+        ensure!(values.len() == rest.len(), "{} values, for {}", values.len(), rest.len());
+        for (value, node) in values.iter().zip(rest) {
+            let value = value.as_str().context("a value is a string")?;
+            ensure!(pattern(node)?.is(value), "another value");
+        }
+        return Ok(());
     }
-    let bytes = arguments.iter().filter_map(Node::text).flatten();
-    let digits: String = bytes.map(|byte| format!("{byte:02x}")).collect();
-    Asked { about: "binary", request: json!({ "decode": digits }), expected }
+    let wanted = rest.first().and_then(Node::text).map(String::from_utf8_lossy);
+    let wanted = wanted.as_deref().unwrap_or_default();
+    ensure!(kind == word, "{kind}: {shown}, for {word} {wanted}");
+    if word == "done" || word == "exception" {
+        return Ok(());
+    }
+    let words = words(kind, &shown, at).with_context(|| format!("{kind}: nobody has words for {shown}"))?;
+    // The reference interpreter compares them like this, too.
+    ensure!(words.starts_with(wanted), "{kind}: {shown}, which is `{words}`, for `{wanted}`");
+    Ok(())
 }
 
 #[cfg(test)]
@@ -148,60 +196,92 @@ mod tests {
     use super::*;
 
     fn case(script: &str) -> Case {
-        let mut cases = cases_of("a/b", script.as_bytes()).unwrap();
+        let mut cases = cases_of("a/b", "b.wast", script.as_bytes()).unwrap();
         cases.pop().unwrap()
     }
 
-    /// spec 016 FR8: every command is a case, and Lean is asked for the bytes of a module.
+    /// spec 016 FR8: every command is a case, and Lean is asked for it by its number. Declarations that follow each other are one module.
     #[test]
     fn commands_are_cases() {
-        let script = "(module) (module $a binary \"\\00a\" \"sm\") (module definition binary) (module definition $b quote \"(\") (module instance) (func)\n\
-             (assert_malformed (module binary \"\\01\") \"unexpected end\") (assert_invalid (module) \"type mismatch\") (assert_invalid (module binary \"\\02\") \"type mismatch\") (register \"a\")\n\
-             (assert_return (invoke \"f\"))";
-        let cases = cases_of("a/b", script.as_bytes()).unwrap();
-        let said: Vec<String> =
-            cases.iter().map(|case| format!("{} {} {}", case.id, case.request, case.expected)).collect();
+        let script = "(module) (module $a binary \"\\00a\" \"sm\") (module definition binary) (module definition $b quote \"(\") (module instance) (func) (memory 1)\n\
+             (assert_malformed (module binary \"\\01\") \"unexpected end\") (func) (assert_invalid (module) \"type mismatch\") (register \"a\") (invoke \"f\")\n\
+             (assert_return (invoke \"f\") (i32.const 1) (ref.extern)) (assert_trap (invoke \"f\") \"unreachable\") (assert_exception (invoke \"f\"))";
+        let cases = cases_of("a/b", "b.wast", script.as_bytes()).unwrap();
+        let said: Vec<String> = cases
+            .iter()
+            .map(|case| {
+                format!("{} {} {}", case.request["command"], case.id, case.expected.as_str().unwrap())
+            })
+            .collect();
         assert_eq!(
             said,
             [
-                r#"a/b/text/module-1 {"needs":"the text format"} {}"#,
-                r#"a/b/binary/module-2 {"decode":"0061736d"} {}"#,
-                r#"a/b/binary/module-3 {"decode":""} {}"#,
-                r#"a/b/text/module-4 {"needs":"the text format"} {}"#,
-                r#"a/b/instances/module-5 {"needs":"instances"} {}"#,
-                r#"a/b/text/func-1 {"needs":"the text format"} {}"#,
-                r#"a/b/binary/assert_malformed-1 {"decode":"01"} {"malformed":"unexpected end"}"#,
-                r#"a/b/invalid/assert_invalid-1 {"needs":"validation"} {}"#,
-                r#"a/b/invalid/assert_invalid-2 {"decode":"02","needs":"validation"} {}"#,
-                r#"a/b/instances/register-1 {"needs":"instances"} {}"#,
-                r#"a/b/run/assert_return-1 {"needs":"the machine"} {}"#,
+                "0 a/b/text/module-1 done",
+                "1 a/b/binary/module-2 done",
+                "2 a/b/binary/module-3 done",
+                "3 a/b/text/module-4 done",
+                "4 a/b/instances/module-5 done",
+                "5 a/b/text/module-6 done",
+                "6 a/b/binary/assert_malformed-1 malformed \"unexpected end\"",
+                "7 a/b/text/module-7 done",
+                "8 a/b/invalid/assert_invalid-1 invalid \"type mismatch\"",
+                "9 a/b/instances/register-1 done",
+                "10 a/b/run/invoke-1 values_of_any_kind",
+                "11 a/b/run/assert_return-1 values (i32.const 1) (ref.extern)",
+                "12 a/b/run/assert_trap-1 trap \"unreachable\"",
+                "13 a/b/run/assert_exception-1 exception",
             ]
         );
-        assert!(
-            cases_of("a", b"(assert_nothing)").is_err()
-                && cases_of("a", b"(assert_malformed (module))").is_err()
-        );
+        assert!(cases.iter().all(|case| case.request["script"] == "b.wast"));
+        for script in
+            ["(assert_nothing)", "(assert_malformed (module))", "(assert_return (invoke \"f\") (nothing))"]
+        {
+            assert!(cases_of("a", "a.wast", script.as_bytes()).is_err(), "{script}");
+        }
     }
 
-    /// spec 016 FR8, FR12: a module that is malformed has to be refused for the reason that the script gives, and another one read.
+    /// spec 016 FR8, FR12: a module has to be refused in the way and for the reason that the script gives, a call has to end as it says, and its
+    /// values are those that it names. An answer of another kind is never right.
     #[test]
-    fn reasons_are_judged() {
+    fn reasons_and_values_are_judged() {
         let judge = |script: &str, answer: Value| {
             Core.judge(&case(script), &answer).status == conformance::Status::Pass
         };
         let malformed = "(assert_malformed (module binary \"\") \"unexpected end\")";
-        assert!(judge("(module binary)", json!({ "module": true })));
-        assert!(!judge("(module binary)", json!({ "malformed": "unexpected end", "place": 0 })));
-        assert!(judge(
-            malformed,
-            json!({ "malformed": "unexpected end of section or function", "place": 0 })
-        ));
-        assert!(!judge(malformed, json!({ "malformed": "magic header not detected", "place": 0 })));
+        assert!(judge(malformed, json!({ "malformed": "sectionEnd", "at": "" })));
+        for answer in [
+            json!({ "malformed": "magicHeader", "at": "" }),
+            json!({ "malformed": "nobody knows this one", "at": "" }),
+            json!({ "invalid": "unexpectedEnd" }),
+            json!({ "done": true }),
+            json!({ "broken": "unexpected end" }),
+            json!({}),
+        ] {
+            assert!(!judge(malformed, answer.clone()), "{answer}");
+        }
         assert!(
-            !judge(malformed, json!({ "module": true })) && !judge("(module binary)", json!({ "other": 1 }))
+            judge("(module)", json!({ "done": true }))
+                && !judge("(module)", json!({ "invalid": "constant" }))
         );
-        // A module that is said not to be valid has to be read all the same.
-        let invalid = "(assert_invalid (module binary \"\") \"type mismatch\")";
-        assert!(!judge(invalid, json!({ "malformed": "unexpected end", "place": 0 })));
+        assert!(
+            judge("(invoke \"f\")", json!({ "values": ["i32:1"] }))
+                && !judge("(invoke \"f\")", json!({ "trap": "unreachable" }))
+        );
+        let returns = "(assert_return (invoke \"f\") (i32.const 1) (f32.const nan:canonical))";
+        assert!(judge(returns, json!({ "values": ["i32:1", "f32:2143289344"] })));
+        for answer in [
+            json!({ "values": ["i32:2", "f32:2143289344"] }),
+            json!({ "values": ["i32:1", "f32:0"] }),
+            json!({ "values": ["i32:1"] }),
+            json!({ "values": ["i32:1", "f32:2143289344", "i32:0"] }),
+            json!({ "trap": "unreachable" }),
+        ] {
+            assert!(!judge(returns, answer.clone()), "{answer}");
+        }
+        let traps = "(assert_trap (invoke \"f\") \"uninitialized element\")";
+        assert!(
+            judge(traps, json!({ "trap": "uninitializedElement 2" }))
+                && !judge(traps, json!({ "trap": "undefinedElement 2" }))
+        );
     }
 }

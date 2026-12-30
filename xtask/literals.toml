@@ -104,30 +104,6 @@
 # Of network protocols (spec 069).
 'Content-Disposition: attachment; filename="' = "RFC 6266 §5, where a line of the page ends behind the semicolon"
 
-# Of WebAssembly's errors. These are an exception to what the head of this file says: they are the core suite's own words, because spec 016 FR12 asks
-# that the text of an error starts with what the suite expects (its DEC-5). Which condition failed is found by the grammar, and by nothing of a test.
-"unexpected end of section or function" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"magic header not detected" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"unknown binary version" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"integer representation too long" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"integer too large" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed UTF-8 encoding" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed section id" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"section size mismatch" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"unexpected content after last section" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"length out of bounds" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"END opcode expected" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"illegal opcode " = "the core suite's words for this condition, as spec 016 FR12 asks"
-"function and code section have inconsistent lengths" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"data count and data section have inconsistent lengths" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"data count section required" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed import kind" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed limits flags" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed memop flags" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed mutability" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"malformed reference type" = "the core suite's words for this condition, as spec 016 FR12 asks"
-"too many locals" = "the core suite's words for this condition, as spec 016 FR12 asks"
-
 [numbers]
 "999999999999999" = "the largest Integer of RFC 9651 §3.3.1, which writes it with commas"
 "86399999999999" = "a nanosecond less than 86400 seconds: the largest offset that Temporal's InterpretISODateTimeOffset takes, whose section says where the interval ends"

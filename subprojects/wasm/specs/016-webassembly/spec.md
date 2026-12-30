@@ -98,7 +98,7 @@ namespace Wasm
 --   Bmodule : List Byte → Module → Prop           Tmodule : List Char → Module → Prop
 
 /-- Why bytes, a text or a module is refused. The specification says only that it is an error;
-    the reason is the condition that failed, with the wording of the core suite: one constructor
+    the reason is the condition that failed: one constructor
     for each condition (FR12), with a byte offset, or a line and a column. -/
 inductive Binary.Error where
   | malformed (why : Malformed) (place : Nat)
@@ -203,7 +203,7 @@ end Embed
 - **FR9 — Types.** Number, vector, packed and reference types; the three hierarchies of heap types with their bottoms (`none`, `nofunc`, `noextern`, `noexn`); recursive types, closed by rolling and unrolling and equal up to that (iso-recursive); final and open types with their supertypes; limits with 32-bit and 64-bit addresses; and matching of every one MUST be decidable functions, proved to answer what the source's relations say.
 - **FR10 — Numbers.** The integer operators MUST be exact on bits. The floating-point operators MUST be the exact real operation rounded to the nearest value, ties to even, for every format the source names, with `sqrt`, `ceil`, `floor`, `trunc`, `nearest` and the fused multiply-add among them, never the processor's; conversions between all formats, trapping and saturating, MUST be exact; subnormals, signed zeros, infinities and NaN payloads MUST be as the document says. A compiled run MAY use hardware only through a proved equality (spec 012 DEC-1).
 - **FR11 — Execution.** Every instruction of the table MUST be executed by its rules. The conditions that end a run in a trap are, and each MUST be told apart: `unreachable`; division or remainder by zero; the overflow of a signed division; a conversion of a NaN, an infinity or a value out of range by a trapping conversion; an access out of the bounds of a memory, a table, an array, or a data or element segment; an element of a table that is undefined or null where a function is called; a function of another type in `call_indirect`; a failed `ref.cast`; a null reference in `call_ref`, `return_call_ref`, `throw_ref`, `ref.as_non_null`, `i31.get_s`, `i31.get_u` and every struct and array instruction. Bulk operations that trap MUST change nothing; instantiation that traps MUST leave what it wrote before, as the specification says. Tail calls MUST NOT grow the stack, those to host functions included.
-- **FR12 — Errors.** The core specification says that decoding, validation and instantiation answer with an error, not which one. The semantics MUST name the condition that failed, with the place where it did, one name for each condition; its text MUST start with what the core suite's assertion expects, as the reference interpreter's does, so that a module refused for another reason is a failure. In the bindings each condition MUST become the exception that the JS API names:
+- **FR12 — Errors.** The core specification says that decoding, validation and instantiation answer with an error, not which one. The semantics MUST name the condition that failed, with the place where it did, one name for each condition, in words of its own. The runner of the core suite says which words of the suite mean which condition (DEC-5), and compares how they begin, as the reference interpreter does, so that a module refused for another reason is a failure. In the bindings each condition MUST become the exception that the JS API names:
 
   | Where | Exception |
   |---|---|
@@ -269,7 +269,9 @@ Threads, promise integration, `'wasm-unsafe-eval'` and the legacy exception inst
 
 ### DEC-5 — Errors say which condition failed
 
-The specification gives an error without saying which. The core suite expects a message, and the reference interpreter compares its start; WPT expects the class of the exception. A semantics that only answered "error" could refuse a module for the wrong reason and pass. So each condition has a name, and its text starts as the suite's does. Engines' texts are the profile's and are not compared unless asked for (spec 004 FR7). Proposed by the wasm lane; coordinator's decision, Dec 28 2026.
+The specification gives an error without saying which. The core suite expects a message, and the reference interpreter compares its start; WPT expects the class of the exception. A semantics that only answered "error" could refuse a module for the wrong reason and pass. So each condition has a name. Engines' texts are the profile's and are not compared unless asked for (spec 004 FR7). Proposed by the wasm lane; coordinator's decision, Dec 28 2026.
+
+At first the text of each condition began as the suite's does. Since Dec 30 2026 the library has words of its own, and the runner, `wasm-tests`, has those of the suite for each name: what a suite says is no part of a library (spec 002 FR17). Coordinator's decision.
 
 ### DEC-6 — WASI, proposals no engine ships, and arm64
 
