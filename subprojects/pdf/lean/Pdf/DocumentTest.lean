@@ -1,3 +1,4 @@
+import Pdf.FilterTest
 import Pdf.Interactive.Comment
 import Pdf.Interactive.Document
 import Pdf.PageTest
@@ -8,9 +9,15 @@ import Pdf.PageTest
 
 namespace Pdf.DocumentTest
 
-open PageTest
+open PageTest FilterTest
 
 def text (value : String) : Object := .string value.toUTF8
+
+/-- A minimal XMP packet for `Metadata` streams. -/
+def xmp : ByteArray := "<?xpacket begin=\"\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"></x:xmpmeta>".toUTF8
+
+/-- The same bytes with an RFC 1950 wrapper (`FilterTest.stored`). -/
+def xmpCompressed : ByteArray := stored xmp
 
 /-- A file with two pages, with entries for its catalog and its first page, and other objects from the number 10 on. -/
 def file? (catalog page : Dictionary) (others : List Object := []) (draws : String := "") : Option File :=
@@ -57,6 +64,52 @@ def documents_are_found_their_way_through : Bool :=
   found == some ([("One", some 0, none), ("Two", none, some 1)], some 1, ["i", "A-7"], none)
 
 #guard documents_are_found_their_way_through
+
+/-! ## Metadata, identifiers and piece information (14.3 to 14.5) -/
+
+/-- spec 070 FR2: the document information dictionary, XMP metadata streams, trailer identifiers, and page-piece data are read. -/
+def metadata_is_read : Bool :=
+  let first := "AAAAAAAAAAAAAAAA".toUTF8
+  let second := "BBBBBBBBBBBBBBBB".toUTF8
+  let found := do
+    let bytes ← Write.file? ⟨2, 0⟩ [
+        (1, .dictionary [("Type", name "Catalog"), ("Pages", .reference 2 0), ("Metadata", .reference 7 0)]),
+        (2, .dictionary [("Type", name "Pages"), ("Kids", .array [.reference 3 0]), ("Count", .integer 1)]),
+        (3, .dictionary [("Type", name "Page"), ("Parent", .reference 2 0), ("Resources", .dictionary []),
+          ("MediaBox", integers [0, 0, 100, 100]),
+          ("LastModified", text "D:20261230120000Z"),
+          ("PieceInfo", .dictionary [("Maker", .dictionary [("Private", text "left"), ("LastModified", text "D:20261230120000Z")])])]),
+        (6, .dictionary [("Title", text "Title"), ("Author", text "Author"), ("Subject", text "Subject"), ("Keywords", text "one, two"),
+          ("CreationDate", text "D:20260101000000Z"), ("ModDate", text "D:20261230120000Z"), ("Trapped", name "True")]),
+        (7, .stream [("Type", name "Metadata"), ("Subtype", name "XML")] xmp),
+        (8, .stream [("Type", name "Metadata"), ("Subtype", name "XML"), ("Filter", name "FlateDecode")] xmpCompressed)]
+      [("Root", .reference 1 0), ("Info", .reference 6 0), ("ID", .array [.string first, .string second])]
+    let file ← (File.read bytes).toOption
+    let place := file.place
+    let catalog := file.catalog
+    let information := file.information
+    let page ← file.pages.toOption >>= fun pages => pages.head?
+    let modified := date? "D:20261230120000Z"
+    let compressed ← Write.file? ⟨2, 0⟩ [(1, .dictionary [("Metadata", .reference 8 0)]), (8, .stream
+        [("Type", name "Metadata"), ("Subtype", name "XML"), ("Filter", name "FlateDecode")] xmpCompressed)] [("Root", .reference 1 0)]
+    let compressed ← (File.read compressed).toOption
+    return (information, place.metadata? catalog {}, file.identifiers?, matching (first, first) (first, second),
+      matching (first, second) (first, second), matching (first, first) (second, second),
+      place.leftBy? page.entries "Maker" modified, place.leftBy? page.entries "Maker" none,
+      place.leftBy? page.entries "Other" modified, compressed.place.metadata? compressed.catalog {})
+  let isXmp (read : Except Stop (Option ByteArray)) :=
+    match read with | .ok (some bytes) => bytes == xmp | _ => false
+  match found with
+  | some (information, catalogMeta, ids, matchOtherState, matchSame, matchOther, byDate, byPage, absent, flateMeta) =>
+    information.created == some { year := 2026, month := 1, day := 1 }
+      && information.modified == some { year := 2026, month := 12, day := 30, hour := 12 }
+      && information.texts == [("Title", "Title"), ("Author", "Author"), ("Subject", "Subject"), ("Keywords", "one, two")]
+      && information.isTrapped == some true && isXmp catalogMeta && ids == some (first, second)
+      && matchOtherState == .otherState && matchSame == .same && matchOther == .other && byDate == some (text "left", true)
+      && byPage == some (text "left", true) && absent == none && isXmp flateMeta
+  | none => false
+
+#guard metadata_is_read
 
 /-! ## Annotations and forms (12.5, 12.7) -/
 
