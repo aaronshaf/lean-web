@@ -147,13 +147,61 @@ def bytesOf (image : Decoded) (isTransformed : Bool) : ByteArray :=
       let sample := all.map fun component => valueAt mostH mostV component x y
       (if isTransformed then untransformed sample else sample).foldl (fun output value => output.push value.toNat.toUInt8) output
 
+/-- A marker's name, without going through `reprStr` (whose `Std.Format.be` is `partial`, spec 005 FR2). -/
+def markerName : Marker → String
+  | .sof0 => "sof0" | .sof1 => "sof1" | .sof2 => "sof2" | .sof3 => "sof3"
+  | .sof5 => "sof5" | .sof6 => "sof6" | .sof7 => "sof7" | .jpg => "jpg"
+  | .sof9 => "sof9" | .sof10 => "sof10" | .sof11 => "sof11"
+  | .sof13 => "sof13" | .sof14 => "sof14" | .sof15 => "sof15"
+  | .dht => "dht" | .dac => "dac" | .rst n => s!"rst {n}"
+  | .soi => "soi" | .eoi => "eoi" | .sos => "sos"
+  | .dqt => "dqt" | .dnl => "dnl" | .dri => "dri"
+  | .dhp => "dhp" | .exp => "exp" | .app n => s!"app {n}"
+  | .jpgN n => s!"jpgN {n}" | .com => "com" | .tem => "tem" | .res n => s!"res {n}"
+
+/-- Why the JPEG decoder stopped, without `reprStr` (spec 005 FR2). -/
+def stopName : Images.Jpeg.Stop → String
+  | .input => "input"
+  | .marker code => s!"marker {code}"
+  | .lines => "lines"
+  | .nothing list index => s!"nothing {list} {index}"
+  | .nowhere => "nowhere"
+  | .endless => "endless"
+  | .noImage => "noImage"
+  | .onlyTables => "onlyTables"
+  | .segment code => s!"segment {code}"
+  | .misplaced code => s!"misplaced {code}"
+  | .plain => "plain"
+  | .noComponent id => s!"noComponent {id}"
+  | .noTable kind place => s!"noTable {kind} {place}"
+  | .limit _ => "limit"
+  | .plan => "plan"
+
+/-- What problem the JPEG decoder recorded, without `reprStr` (spec 005 FR2). -/
+def problemName : Images.Jpeg.Problem → String
+  | .parameter _ => "parameter"
+  | .components => "components"
+  | .tooManyUnits => "tooManyUnits"
+  | .skipped count => s!"skipped {count}"
+  | .misplaced code => s!"misplaced {code}"
+  | .damaged interval why => s!"damaged {interval} ({stopName why})"
+  | .restart expected found => s!"restart {expected} {found}"
+  | .incomplete => "incomplete"
+  | .lines => "lines"
+  | .progression => "progression"
+  | .restartInterval => "restartInterval"
+  | .precision => "precision"
+  | .tableChanged => "tableChanged"
+  | .noQuantization place => s!"noQuantization {place}"
+  | .hierarchy => "hierarchy"
+
 /-- Why the filter doesn't take an image, by the note and by 7.4.8, if there is a reason. -/
 def refusal? (segments : List (Marker × ByteArray)) (coding : Coding) (header : FrameHeader) : Option String :=
   -- Several scans are for a progressive frame only (the note, section 6).
   let scans := (segments.filter (·.1 = .sos)).length
   if !isTaken coding header then some "a frame that the filter doesn't take"
   else if scans ≠ 1 && coding.process ≠ .progressive then some "several scans of a frame that is not progressive"
-  else (segments.find? (!isKnown ·.1)).map fun (marker, _) => s!"the marker {reprStr marker}"
+  else (segments.find? (!isKnown ·.1)).map fun (marker, _) => s!"the marker {markerName marker}"
 
 /-- The data of an image, and how many bytes it has read: up to its last marker. An entry of table 13 is the only parameter (0x9a33c809). -/
 def decode (place : Place) (parameters : Dictionary) (data : ByteArray) (limits : Limits) : Except Stop (ByteArray × Nat) := do
@@ -165,9 +213,9 @@ def decode (place : Place) (parameters : Dictionary) (data : ByteArray) (limits 
   if limits.data < header.X * header.Y * components then throw (.limit "decoded data")
   match Images.Jpeg.decode data with
   | .error .input => throw (.wrong ⟨data.size, .dataEnd⟩)
-  | .error why => refuse (reprStr why)
+  | .error why => refuse (stopName why)
   | .ok image =>
-    if let some problem := image.problems.find? (!isAllowed coding ·) then refuse (reprStr problem)
+    if let some problem := image.problems.find? (!isAllowed coding ·) then refuse (problemName problem)
     if !image.isWhole then throw (.wrong ⟨data.size, .dataEnd⟩)
     let parameter := match Gen.DctParameters.get place parameters Gen.DctParameters.ColorTransform with
       | some (.integer n) => some n.toNat
