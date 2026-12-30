@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::coverage::{Listed, State, UNSEEN};
+use crate::coverage::{CALLER, Listed, State, UNSEEN};
 
 /// What a unit of a text waits for that no crate reads begins with this.
 const READER: &str = "a reader of ";
@@ -51,6 +51,10 @@ impl Moved {
                 (Some(State::ToWrite(old)), State::Done | State::ReadOnce) => {
                     let is_taken = old.len() == 1 && old.contains(FIRST_ENTRY);
                     *(if is_taken { &mut moved.taken } else { &mut moved.written }) += 1;
+                }
+                // One that waits only for a caller in another text is written.
+                (Some(State::ToWrite(_)), State::Undecided(what)) if what.starts_with(CALLER) => {
+                    moved.written += 1;
                 }
                 (Some(State::ToWrite(_)), State::LeftOut(_) | State::Undecided(_)) => moved.left_out += 1,
                 (Some(State::ToWrite(old)), State::ToWrite(new)) => {
@@ -119,6 +123,7 @@ mod tests {
             ("a:7", State::Done),
             ("a:8", State::ReadOnce),
             ("a:9", waits(&["a table"])),
+            ("a:12", waits(&["a table"])),
             ("b:x", waits(&["a reader of PDFs"])),
         ]);
         let now = listed(&[
@@ -132,11 +137,12 @@ mod tests {
             ("a:9", waits(&["a figure"])),
             ("a:10", State::Done),
             ("a:11", waits(&["a table"])),
+            ("a:12", State::Undecided("a caller: b#1".into())),
             ("b:1", waits(&["a table"])),
         ]);
         let moved = Moved::of(&by_name(&before), &by_name(&now));
         let expected = Moved {
-            written: 1,
+            written: 2,
             left_out: 1,
             waits_less: 1,
             seen: 1,

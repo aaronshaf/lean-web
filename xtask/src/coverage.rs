@@ -225,7 +225,8 @@ pub enum State {
     LeftOut(String),
     /// With what it waits for.
     ToWrite(BTreeSet<String>),
-    /// Nobody can write it before somebody has decided something, with where the question stands. It is open, and no lane can do anything for it.
+    /// Nobody can write it before somebody has decided something, with where the question stands; or it is written and waits for a caller in another text, `a caller: …`. It is
+    /// open, and its lane can do nothing for it.
     Undecided(String),
 }
 
@@ -238,10 +239,23 @@ impl Unit {
             Some(why) => State::LeftOut(why.clone()),
             None if self.waits.is_empty() => State::Done,
             None if self.is_read_once() => State::ReadOnce,
-            None => State::ToWrite(self.waits.iter().cloned().collect()),
+            None => match self.caller() {
+                Some(caller) => State::Undecided(caller.to_string()),
+                None => State::ToWrite(self.waits.iter().cloned().collect()),
+            },
         }
     }
+
+    /// Who has to call it, when it waits for nothing else but a second reader: it is written, and the call is another text's to write.
+    fn caller(&self) -> Option<&str> {
+        let is_other = |what: &&String| !what.starts_with(CALLER) && !what.starts_with(SECOND_READER);
+        let first = self.waits.iter().find(|what| what.starts_with(CALLER))?;
+        self.waits.iter().find(is_other).is_none().then_some(first)
+    }
 }
+
+/// What an operation waits for that no algorithm calls yet, and of which its text says who has to: `a caller: html#update-the-rendering`.
+pub const CALLER: &str = "a caller: ";
 
 /// How many units there are, and how many of them are done.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -3866,6 +3880,26 @@ mod tests {
         assert_eq!(states.units()[own.as_str()], state(&after));
         let done = before.listed().find(|unit| unit.text == "one" && unit.state == State::Done).unwrap().unit;
         assert!(count(&done).is_err() && count("77").is_err());
+        // One that is written and that another text has to call is open too, and its lane can do nothing for it; one that waits for something else is not written.
+        let of = |waits: &[&str]| {
+            let waits = waits.iter().map(ToString::to_string).collect();
+            Unit {
+                text: "one".into(),
+                unit: "9".into(),
+                kind: Some(Kind::Algorithm),
+                waits,
+                uses: vec![],
+                excluded: None,
+                subsystem: None,
+            }
+            .state()
+        };
+        let caller = "a caller: html#update-the-rendering";
+        for waits in [&[caller][..], &["a second reader", caller]] {
+            assert_eq!(of(waits), State::Undecided(caller.to_string()));
+        }
+        assert!(matches!(of(&["a table", caller]), State::ToWrite(_)));
+        assert_eq!(of(&["a second reader"]), State::ReadOnce);
     }
 
     /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.

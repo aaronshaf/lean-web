@@ -43,13 +43,13 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     texts.names().for_each(|(text, subsystem)| subsystems.entry(text).or_default().push(subsystem));
     let tree = Tree::load(repo)?;
     let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
-    findings.extend(gate.wrong(repo, &texts)?);
+    findings.extend(gate.wrong(repo, &texts, &lanes)?);
     findings.extend(less_asked(&commits, &before, &gate));
     // The texts that decide: those of the steps that each lane writes or measures, those that something of these waits for, and those that somebody says to have read
     // for others.
     let steps = of_texts.iter().map(|(name, _)| {
         let lane = lanes.lane(name)?;
-        let at = lane.at(&before.units, &before.measured);
+        let at = lane.at(name, &before.units, &before.measured);
         let own = at.into_iter().flat_map(|at| at.measures.into_iter().chain([at.step]));
         Ok(own.map(|own| &lane.steps[own]).collect::<Vec<_>>())
     });
@@ -57,9 +57,9 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     // A lane that measures what is written writes nothing of the later steps: these are counted, too.
     let later: Vec<&Step> = of_texts
         .iter()
-        .filter_map(|(name, _)| lanes.lane(name).ok())
-        .filter_map(|lane| {
-            let at = lane.at(&before.units, &before.measured)?;
+        .filter_map(|(name, _)| Some((name, lanes.lane(name).ok()?)))
+        .filter_map(|(name, lane)| {
+            let at = lane.at(name, &before.units, &before.measured)?;
             (!at.writes).then(|| &lane.steps[at.step + 1..])
         })
         .flatten()
@@ -112,7 +112,8 @@ fn of_one_text(handed: &[(&String, &Vec<&Commit>)], lanes: &Lanes, before: &List
     let mut at: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for (name, _) in handed {
         let lane = lanes.lane(name).ok();
-        let step = lane.and_then(|lane| Some(&lane.steps[lane.at(&before.units, &before.measured)?.step]));
+        let step =
+            lane.and_then(|lane| Some(&lane.steps[lane.at(name, &before.units, &before.measured)?.step]));
         at.entry(step.map(Step::to_string).unwrap_or_default()).or_default().push(name);
     }
     let same = at.into_iter().find(|(step, names)| !step.is_empty() && names.len() > 1);
@@ -289,9 +290,9 @@ impl Judged {
     /// the next, and a subsystem is measured before the next. What a program has read along in another text is no work on that one, and is only said.
     fn later(&mut self, judge: &Judge<'_>, at: &At, commits: &[&Commit]) {
         // Whoever has written this step to its end in the same hand-off is at the next one, or measures it with those before it.
-        let Judge { lane, now, .. } = *judge;
+        let Judge { name, lane, now, .. } = *judge;
         let of = |at: At| at.measures.last().copied().unwrap_or(at.step).max(at.step);
-        let is_now = lane.at(&now.units, &now.measured).map_or(lane.steps.len(), of);
+        let is_now = lane.at(name, &now.units, &now.measured).map_or(lane.steps.len(), of);
         let end = at.step.max(is_now);
         let Later { written, along } = judge.of_later_steps(end, commits);
         let show = |units: &BTreeMap<String, usize>| {
@@ -307,7 +308,7 @@ impl Judged {
                     "{step} has to be measured first, with all that is written of its subsystem, and the next one comes after that (spec 006 FR16). It lacks:\n{}",
                     at.measures
                         .iter()
-                        .map(|own| Lacks::of(&lane.steps[*own], &now.units, &now.measured).show())
+                        .map(|own| Lacks::of(name, &lane.steps[*own], &now.units, &now.measured).show())
                         .collect::<String>()
                 ),
                 left => format!(
@@ -347,20 +348,29 @@ struct Unlocked {
     then: Listing,
 }
 
-/// What some steps lack to be measured, before a hand-off and after it.
+/// What some steps lack to be measured, before a hand-off and after it, and what else the lane measures: suites of texts that others write.
 struct Measuring<'a> {
+    name: &'a str,
+    lane: &'a Lane,
     steps: Vec<&'a Step>,
     old: Vec<Lacks>,
     new: Vec<Lacks>,
 }
 
 impl<'a> Measuring<'a> {
-    fn of(steps: Vec<&'a Step>, before: &Listing, now: &Listing) -> Measuring<'a> {
+    fn of(
+        name: &'a str,
+        lane: &'a Lane,
+        steps: Vec<&'a Step>,
+        before: &Listing,
+        now: &Listing,
+    ) -> Measuring<'a> {
         let of = |all: &Listing| -> Vec<Lacks> {
-            steps.iter().map(|step| Lacks::of(step, &all.units, &all.measured)).collect()
+            let own = steps.iter().map(|step| Lacks::of(name, step, &all.units, &all.measured));
+            own.chain([Lacks::for_others(name, lane, &all.measured)]).collect()
         };
         let (old, new) = (of(before), of(now));
-        Measuring { steps, old, new }
+        Measuring { name, lane, steps, old, new }
     }
 
     fn by_name(lacks: &[Lacks]) -> BTreeMap<(&str, &str), Progress> {
@@ -384,7 +394,7 @@ impl<'a> Measuring<'a> {
             return Ok(Some(format!("says that it unlocks {what} of {entry}, which does not lack that")));
         };
         Ok(earlier(entry, what)?.and_then(|Unlocked { commit, then }| {
-            let then = Measuring::of(self.steps.clone(), &then, &then);
+            let then = Measuring::of(self.name, self.lane, self.steps.clone(), &then, &then);
             let is_same = Self::by_name(&then.old).get(&(entry, what)) == Some(was);
             is_same.then(|| {
                 format!("unlocks {what} of {entry} again: {commit} did, and it has come no further since")
@@ -421,7 +431,7 @@ impl Judge<'_> {
             };
             gone.filter(is_it).cloned().collect::<Vec<_>>()
         };
-        let at = lane.at(&before.units, &before.measured);
+        let at = lane.at(name, &before.units, &before.measured);
         let mut gone = lane.steps.iter().enumerate().map(|(i, step)| (i, step, is_gone(step)));
         let gone = gone.find(|(.., gone)| !gone.is_empty());
         if let Some((_, step, gone)) = gone.filter(|(i, ..)| at.as_ref().is_none_or(|at| *i <= at.step)) {
@@ -437,7 +447,8 @@ impl Judge<'_> {
         };
         judged.later(self, &at, commits);
         let step = &lane.steps[at.step];
-        let measuring = Measuring::of(at.measures.iter().map(|own| &lane.steps[*own]).collect(), before, now);
+        let steps = at.measures.iter().map(|own| &lane.steps[*own]).collect();
+        let measuring = Measuring::of(name, lane, steps, before, now);
         if !at.writes {
             let measured = self.measures(&measuring, commits, &ways, earlier)?;
             judged.says.extend(measured.says);
@@ -988,6 +999,55 @@ mod tests {
         assert!(found.len() == 1 && found[0].contains("measures av1, vp8, opus"), "{found:?}");
         assert!(says[0].starts_with("media: av1, vp8, opus is written"), "{says:?}");
         assert_eq!(judged(&with(&all, &two), &with(&all, &one), &["Repair a run"], None).0, [""; 0]);
+        // A suite of a text of which something is still to be written carries nothing.
+        let begun = ["av1:1 done", "av1:2 a table", "vp8:1 a table", "opus:1 a table"];
+        let found = judged(&with(&begun, &two), &with(&begun, &one), &["Repair a run"], None).0;
+        assert!(found.len() == 1 && found[0].contains("writes no unit: media writes av1"), "{found:?}");
+    }
+
+    /// spec 006 FR16: what another lane measures of a text holds that lane and not the one that writes it, and it carries what that lane hands over, wherever it is itself.
+    #[test]
+    fn what_another_lane_measures_holds_nobody_else() {
+        let of_gpu = measures::by_lane("[av1.by-lane]\n\"codecs/av1\" = \"gpu\"\n");
+        let measured = |passing: usize, open: usize| {
+            measures::gate_of(
+                &[(measures_file(), of_gpu.clone()), measures::compared()],
+                &measures::suite(passing, open),
+            )
+        };
+        let (two, one) = (measured(100, 2), measured(101, 1));
+        let lanes = Lanes::read(ORDER).unwrap();
+        let subsystems =
+            BTreeMap::from([("av1", vec!["Codecs"]), ("vp8", vec!["Codecs"]), ("wgsl", vec!["Shaders"])]);
+        let all = |lines: &[&str], gate: &Gate| {
+            let mut all = listing(lines);
+            all.units
+                .iter_mut()
+                .filter(|unit| unit.text == "wgsl")
+                .for_each(|unit| unit.subsystem = "Shaders".into());
+            Listing { measured: gate.all(&all.units), ..all }
+        };
+        let units = ["av1:1 done", "vp8:1 done", "opus:1 done", "wgsl:1 a table"];
+        let of = |name: &str, gates: (&Gate, &Gate), message: &str| {
+            let (before, now) = (all(&units, gates.0), all(&units, gates.1));
+            let lane = lanes.lane(name).unwrap();
+            let judge =
+                Judge { name, lane, lanes: &lanes, before: &before, now: &now, subsystems: &subsystems };
+            let judged = judge.judge(&[&commit("1", message, &[])], &|_, _| Ok(None)).unwrap();
+            (judged.findings.into_iter().map(|own| own.message).collect::<Vec<_>>(), judged.says)
+        };
+        // media has only VP8 and Opus to measure, and is not asked for the suite.
+        let (found, _) = of("media", (&two, &two), "Write nothing");
+        assert!(found.len() == 1 && found[0].contains("that measures vp8, opus."), "{found:?}");
+        assert!(!found[0].contains("codecs/av1"), "{found:?}");
+        // gpu writes WGSL, and what brings the suite further lands all the same.
+        let (found, says) = of("gpu", (&two, &one), "Repair a run");
+        assert!(
+            found.is_empty() && says.concat().contains("measured further: codecs/av1 for av1"),
+            "{found:?}, {says:?}"
+        );
+        assert_eq!(of("gpu", (&two, &two), "Run it again").0.len(), 1);
+        assert_eq!(of("gpu", (&two, &two), "Build a runner\n\nUnlocks: av1: codecs/av1").0, [""; 0]);
     }
 
     /// spec 006 FR16: nor is a later text begun while this one has units to be written, whatever a commit writes of this one or says that it is. What a changed reader

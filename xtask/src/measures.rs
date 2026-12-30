@@ -16,7 +16,7 @@ use versions::{DEFAULT_SET, Versions};
 
 use crate::cli::{Args, Verdict};
 use crate::coverage::{self, Explains, Listed, State, Texts, grouped};
-use crate::lanes::Name;
+use crate::lanes::{Lanes, Name};
 use crate::modules::{self, Module};
 use crate::own_suites::OwnSuite;
 use crate::repo::{self, Repo};
@@ -52,7 +52,16 @@ pub struct Measure {
     /// The suites and comparisons that need another text too, each with that text: they are asked for when that is written.
     #[serde(default)]
     pub after: BTreeMap<String, String>,
+    /// The lane that measures it, where several write its text (spec 006 FR16). Without one it is whoever writes the text.
+    #[serde(default)]
+    by: Option<String>,
+    /// The suites and comparisons that another lane does, each with that lane: what it needs is that lane's work.
+    #[serde(default, rename = "by-lane")]
+    by_lane: BTreeMap<String, String>,
 }
+
+/// The lane whose work it is when a run of test262 ends at the limit of its steps, whatever text it is about: how many steps an answer takes is the machine's.
+const OF_STEPS: &str = "machine";
 
 /// Names, each with what it is, or the reason why there is none.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -103,7 +112,9 @@ impl Measures {
                 );
             }
             let names: BTreeSet<&String> = measure.names().collect();
-            if let Some(other) = measure.after.keys().find(|name| !names.contains(name)) {
+            if let Some(other) =
+                measure.after.keys().chain(measure.by_lane.keys()).find(|name| !names.contains(name))
+            {
                 bail!("{FILE}: {text} has no suite and no comparison `{other}` that could wait");
             }
         }
@@ -158,6 +169,31 @@ impl Measures {
             (entry.clone(), named.map(what).chain(modules).collect())
         };
         self.0.iter().map(of).collect()
+    }
+
+    /// What is wrong with the lanes that entries name, held against the order of the lanes: one that is none, and a text that several lanes write when its entry does not say
+    /// which of them measures it. `texts` has every text, each with a subsystem.
+    fn wrong_lanes(&self, lanes: &Lanes, texts: &BTreeSet<(&str, &str)>) -> Vec<String> {
+        let mut found = Vec::new();
+        for (entry, measure) in &self.0 {
+            for lane in measure.by.iter().chain(measure.by_lane.values()) {
+                if !lanes.is_writing(lane) {
+                    found.push(format!("{entry}: `{lane}` is no lane that writes texts"));
+                }
+            }
+            let own = texts
+                .iter()
+                .filter(|(text, subsystem)| self.get(text, subsystem).is_some_and(|(own, _)| own == entry));
+            let several =
+                own.map(|(text, subsystem)| lanes.of_text(text, subsystem)).find(|own| own.len() > 1);
+            if let Some(several) = several.filter(|_| measure.by.is_none()) {
+                found.push(format!(
+                    "{entry}: {} write it, so `by` has to say who measures it",
+                    several.join(" and ")
+                ));
+            }
+        }
+        found
     }
 
     /// What is wrong with the names, held against the texts, each with a subsystem, and the modules that there are.
@@ -277,6 +313,9 @@ pub struct Open {
     pub open: usize,
     /// How many of these are asked for: they are in a slice that runs, and no list leaves them out.
     pub asked: usize,
+    /// How many of the open ones end at the limit of their steps, in test262: those are one lane's work, whatever text they are about.
+    #[serde(default)]
+    pub of_steps: usize,
     /// What they say, the most first.
     pub most: Vec<(String, usize)>,
 }
@@ -356,6 +395,10 @@ pub struct Measured {
     /// The name of its entry, or its own when it has none.
     pub entry: String,
     pub lacks: Vec<Lack>,
+    /// Which lanes do what it lacks, by the names of the suites and comparisons: what stands here holds these lanes and no others, and what does not, whoever writes the
+    /// text.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub whose: BTreeMap<String, BTreeSet<String>>,
     /// The comparisons that were done on other Lean than this, less than a day ago: they are to be done again, and the next text need not wait for that.
     #[serde(default)]
     pub again: Vec<String>,
@@ -371,6 +414,20 @@ impl Measured {
     /// How far everything is that is lacking, by its name.
     pub fn by_name(&self) -> BTreeMap<&str, Progress> {
         self.lacks.iter().map(|lack| (lack.name().unwrap_or_default(), lack.progress())).collect()
+    }
+
+    /// What a lane has to do of it, and what it lacks that others do, each with these. Runs of a suite that end at the limit of their steps are one lane's; the others of
+    /// that suite are not.
+    pub fn of_lane(&self, lane: &str) -> (Vec<&Lack>, Vec<(&Lack, String)>) {
+        let (mut own, mut others) = (Vec::new(), Vec::new());
+        for lack in &self.lacks {
+            let whose = self.whose.get(lack.name().unwrap_or_default());
+            match whose.filter(|whose| !whose.contains(lane)) {
+                Some(whose) => others.push((lack, whose.iter().cloned().collect::<Vec<_>>().join(" and "))),
+                None => own.push(lack),
+            }
+        }
+        (own, others)
     }
 }
 
@@ -464,6 +521,9 @@ impl There {
             }
             found.asked += if is_asked { *runs } else { 0 };
             found.open += runs;
+            if suite == TEST262 && cause.status == Status::Timeout {
+                found.of_steps += runs;
+            }
             *by_what.entry(cause.to_string()).or_default() += runs;
         }
         if let Some(missing) = published.checked_sub(found.all).filter(|missing| *missing > 0) {
@@ -688,8 +748,10 @@ impl Gate {
     }
 
     /// What is wrong with the entries, held against the texts, each with a subsystem, and the modules of this checkout.
-    pub fn wrong(&self, repo: &Repo, texts: &Texts) -> Result<Vec<Finding>> {
-        let wrong = self.measures.wrong(&modules::load(repo)?, &texts.names().collect());
+    pub fn wrong(&self, repo: &Repo, texts: &Texts, lanes: &Lanes) -> Result<Vec<Finding>> {
+        let texts = texts.names().collect();
+        let mut wrong = self.measures.wrong(&modules::load(repo)?, &texts);
+        wrong.extend(self.measures.wrong_lanes(lanes, &texts));
         Ok(wrong.into_iter().map(|what| Finding::new(FILE, 0, format!("{what} (spec 006 FR16)"))).collect())
     }
 
@@ -725,14 +787,20 @@ impl Gate {
         let (mut open, mut later, mut none) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
         for (&(text, subsystem), stand) in stands.0.iter().filter(|((_, subsystem), _)| is_asked(subsystem)) {
             let measured = self.measured((text, subsystem), &|text| stands.is_written(text));
-            let Measured { entry, lacks, again, later: waits, none: nothing } = &measured;
+            let Measured { entry, lacks, again, later: waits, none: nothing, whose } = &measured;
             let is_through = stand.is_read && lacks.is_empty() && again.is_empty() && waits.is_empty();
             let counts = by_subsystem.entry(subsystem).or_default();
             for (count, is_so) in counts.iter_mut().zip([true, stand.is_written, stand.is_read, is_through]) {
                 *count += usize::from(is_so);
             }
             if stand.is_written {
-                open.extend(lacks.iter().map(|lack| format!("{entry}: {lack}")));
+                open.extend(lacks.iter().map(|lack| match whose.get(lack.name().unwrap_or_default()) {
+                    Some(lanes) => {
+                        let lanes = lanes.iter().map(String::as_str).collect::<Vec<_>>().join(" and ");
+                        format!("{entry}, which {lanes} does: {lack}")
+                    }
+                    None => format!("{entry}: {lack}"),
+                }));
                 open.extend(again.iter().map(|name| {
                     format!("{entry}: {name} is to be compared again, for its Lean is another one since")
                 }));
@@ -833,10 +901,22 @@ impl Gate {
             }
         }
         for lack in found {
-            let after = lack.name().and_then(|name| measure.after.get(name)).filter(|text| !is_written(text));
+            let name = lack.name().unwrap_or_default();
+            // `by` is for all of an entry, `by-lane` for one of its names. What only steps hold back is the machine's, whoever measures the rest.
+            let by = measure.by_lane.get(name).or(measure.by.as_ref());
+            let mut whose: Option<BTreeSet<String>> = by.map(|lane| BTreeSet::from([lane.clone()]));
+            if let Lack::Runs { open, .. } = &lack
+                && open.of_steps == open.open
+            {
+                whose = Some(BTreeSet::from([OF_STEPS.to_string()]));
+            }
+            let after = measure.after.get(name).filter(|text| !is_written(text));
             match after {
                 Some(text) => out.later.push((lack, text.clone())),
-                None => out.lacks.push(lack),
+                None => {
+                    out.whose.extend(whose.map(|whose| (name.to_string(), whose)));
+                    out.lacks.push(lack);
+                }
             }
         }
         let none = [("suites", &measure.suites), ("comparisons", &measure.comparisons)];
@@ -924,7 +1004,73 @@ pub mod tests {
     }
 
     pub fn through() -> Gate {
-        gate_of(&[(RECORD, record(LEAST, 0))], &suite(120, 0))
+        gate_of(&[compared()], &suite(120, 0))
+    }
+
+    /// The record of AV1's comparison that is good.
+    pub fn compared() -> (&'static str, String) {
+        (RECORD, record(LEAST, 0))
+    }
+
+    /// The entries with something more for AV1.
+    pub fn by_lane(more: &str) -> String {
+        MEASURES.replace("[vp8]", &format!("{more}[vp8]"))
+    }
+
+    /// spec 006 FR16: an entry can say which lane measures it, where several write its text, or which does one of its suites; and a run of test262 that ends at the limit of
+    /// its steps is machine's. All of it stays open.
+    #[test]
+    fn a_suite_can_be_of_another_lane() {
+        let of = |gate: &Gate, lane: &str| -> (Vec<String>, Vec<String>) {
+            let measured = gate.measured(("av1", "Codecs"), &|_| true);
+            let (own, others) = measured.of_lane(lane);
+            let name = |lack: &Lack| lack.name().unwrap_or_default().to_string();
+            (
+                own.into_iter().map(name).collect(),
+                others.into_iter().map(|(lack, whose)| format!("{}: {whose}", name(lack))).collect(),
+            )
+        };
+        let names = |all: &[&str]| all.iter().map(ToString::to_string).collect::<Vec<_>>();
+        let gate = |more: &str| gate_of(&[(FILE, by_lane(more))], &suite(100, 20));
+        let plain = gate("");
+        assert_eq!(of(&plain, "media"), (names(&["codecs/av1", "codecs/dav1d"]), vec![]));
+        let one = gate("[av1.by-lane]\n\"codecs/av1\" = \"check\"\n");
+        assert_eq!(of(&one, "media"), (names(&["codecs/dav1d"]), names(&["codecs/av1: check"])));
+        assert_eq!(of(&one, "check"), (names(&["codecs/av1", "codecs/dav1d"]), vec![]));
+        let by = MEASURES.replace("[av1]\n", "[av1]\nby = \"machine\"\n");
+        let all = gate_of(&[(FILE, by.clone())], &suite(100, 20));
+        assert_eq!(of(&all, "notation").0, [""; 0]);
+        assert_eq!(of(&all, "machine").0.len(), 2);
+        // Of test262, runs that end at the limit of their steps, when nothing else is left.
+        let steps =
+            "[av1]\nlean = [\"Codecs\"]\ncomparisons = \"none: a\"\n[av1.suites]\ntest262 = \"10 runs\"\n";
+        let runs = |others: &[(&str, &str, usize)]| {
+            gate_of(&[(FILE, steps.to_string())], &whole("test262", 5, others))
+        };
+        let slow = runs(&[("built-ins", "timeout: out of steps", 5)]);
+        assert_eq!(of(&slow, "parser"), (vec![], names(&["test262: machine"])));
+        let wrong = runs(&[("built-ins", "timeout: out of steps", 4), ("built-ins", "fail: 3", 1)]);
+        assert_eq!(of(&wrong, "parser"), (names(&["test262"]), vec![]));
+        let crash =
+            gate_of(&[(FILE, MEASURES.into())], &whole("codecs/av1", 100, &[("a", "timeout: a", 20)]));
+        assert_eq!(of(&crash, "media").0[0], "codecs/av1");
+        // Several lanes write a text: its entry says who measures it, and names a lane that there is.
+        let lanes = Lanes::read(
+            "[notation]\nsteps = [\"av1\"]\n[machine]\nsteps = [\"av1\"]\n[media]\nsteps = [\"vp8\"]",
+        )
+        .unwrap();
+        let texts = BTreeSet::from([("av1", "Codecs"), ("vp8", "Codecs")]);
+        let wrong = |text: &str| Measures::read(text).unwrap().wrong_lanes(&lanes, &texts);
+        assert_eq!(
+            wrong(MEASURES),
+            ["av1: machine and notation write it, so `by` has to say who measures it"]
+        );
+        assert_eq!(wrong(&by), [""; 0]);
+        assert_eq!(
+            wrong(&by.replace("\"machine\"", "\"nobody\"")),
+            ["av1: `nobody` is no lane that writes texts"]
+        );
+        assert!(Measures::read(&by_lane("[av1.by-lane]\nother = \"check\"\n")).is_err());
     }
 
     fn record(cases: usize, differ: usize) -> String {

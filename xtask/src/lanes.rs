@@ -9,8 +9,8 @@ use anyhow::{Context as _, Result, bail, ensure};
 use serde::Deserialize;
 
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, Explains, Listed, State, Texts, UNSEEN, grouped};
-use crate::measures::{All, Gate, Measured, Progress};
+use crate::coverage::{self, CALLER, Explains, Listed, State, Texts, UNSEEN, grouped};
+use crate::measures::{All, Gate, Lack, Measured, Progress};
 use crate::progress;
 use crate::repo::Repo;
 use crate::tree::Tree;
@@ -179,6 +179,13 @@ impl Lanes {
         self.0.get(name).is_some_and(|lane| lane.free.is_none())
     }
 
+    /// The lanes that write what is a subsystem's of a text.
+    pub fn of_text(&self, text: &str, subsystem: &str) -> Vec<&str> {
+        let is_its =
+            |(_, lane): &(&String, &Lane)| lane.steps.iter().any(|step| step.is_for(text, subsystem));
+        self.writing().filter(is_its).map(|(name, _)| name.as_str()).collect()
+    }
+
     pub fn lane(&self, name: &str) -> Result<&Lane> {
         let all = || self.0.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
         self.0.get(name).with_context(|| format!("{FILE} has no lane `{name}`: there are {}", all()))
@@ -240,19 +247,62 @@ impl Numbers {
     }
 }
 
-/// What the texts of a step lack besides their units, once all of these are written, by the names of their entries.
+/// What the texts of a step lack besides their units that a lane has to do, by the names of their entries, and what others do. A text with a unit that nobody has written
+/// is not measured yet, nor is what is measured together with it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Lacks {
     of: BTreeMap<String, Measured>,
+    /// What other lanes do for these texts, by the entry, each with these lanes.
+    others: BTreeSet<(String, Lack, String)>,
 }
 
 impl Lacks {
-    /// Of all texts of a step.
-    pub fn of(step: &Step, all: &[Listed], measured: &All) -> Lacks {
-        let texts: BTreeSet<(&str, &str)> =
-            step.units(all).into_iter().map(|unit| (unit.text.as_str(), unit.subsystem.as_str())).collect();
-        let own = texts.into_iter().filter_map(|(text, subsystem)| measured.get(text)?.get(subsystem));
-        Lacks { of: own.map(|own| (own.entry.clone(), own.clone())).collect() }
+    /// Of all texts of a step, as this lane has them.
+    pub fn of(lane: &str, step: &Step, all: &[Listed], measured: &All) -> Lacks {
+        let mut is_written: BTreeMap<(&str, &str), bool> = BTreeMap::new();
+        for unit in step.units(all) {
+            *is_written.entry((&unit.text, &unit.subsystem)).or_insert(true) &=
+                !matches!(unit.state, State::ToWrite(_));
+        }
+        let own: Vec<(&Measured, bool)> = is_written
+            .into_iter()
+            .filter_map(|((text, subsystem), is_written)| {
+                Some((measured.get(text)?.get(subsystem)?, is_written))
+            })
+            .collect();
+        let is_begun =
+            |entry: &str| own.iter().any(|(other, is_written)| other.entry == entry && !is_written);
+        let mut lacks = Lacks::default();
+        for (measured, _) in own.iter().filter(|(measured, _)| !is_begun(&measured.entry)) {
+            let (mine, others) = measured.of_lane(lane);
+            let entry = &measured.entry;
+            lacks.others.extend(others.into_iter().map(|(lack, whose)| (entry.clone(), lack.clone(), whose)));
+            let mine = mine.into_iter().cloned().collect();
+            lacks.of.insert(entry.clone(), Measured { lacks: mine, ..(*measured).clone() });
+        }
+        lacks
+    }
+
+    /// What a lane measures of texts that others write (`by-lane` in `xtask/measures.toml`). It holds that lane nowhere, and what brings it further can land.
+    pub fn for_others(name: &str, lane: &Lane, measured: &All) -> Lacks {
+        let mut lacks = Lacks::default();
+        for (text, subsystems) in measured {
+            for (subsystem, measured) in subsystems {
+                if lane.steps.iter().any(|step| step.is_for(text, subsystem)) {
+                    continue;
+                }
+                let is_own = |lack: &&Lack| {
+                    let whose = measured.whose.get(lack.name().unwrap_or_default());
+                    whose.is_some_and(|whose| whose.contains(name))
+                };
+                let own: Vec<Lack> = measured.lacks.iter().filter(is_own).cloned().collect();
+                if !own.is_empty() {
+                    let entry = measured.entry.clone();
+                    lacks.of.insert(entry.clone(), Measured { entry, lacks: own, ..Measured::default() });
+                }
+            }
+        }
+        lacks
     }
 
     /// Whether the lane has to do something for one of them before its next text.
@@ -292,6 +342,9 @@ impl Lacks {
                 let _ = writeln!(out, "    - {none}");
             }
         }
+        for (entry, lack, whose) in &self.others {
+            let _ = writeln!(out, "  {entry}, which {whose} does:\n    - {lack}");
+        }
         out
     }
 }
@@ -309,15 +362,15 @@ pub struct At {
 
 impl Lane {
     /// Where a lane is; none when all of its order is written and measured. It writes every text of a subsystem, one after the other, before it has to measure any of
-    /// them, and it measures all of them before it writes the first of another subsystem (spec 006 FR14, FR16).
-    pub fn at(&self, all: &[Listed], measured: &All) -> Option<At> {
+    /// them, and it measures all of them before it writes the first of another subsystem (spec 006 FR14, FR16). What another lane measures of its texts does not hold it.
+    pub fn at(&self, name: &str, all: &[Listed], measured: &All) -> Option<At> {
         let is_to_write =
             |step: &Step| step.units(all).iter().any(|unit| matches!(unit.state, State::ToWrite(_)));
         let subsystems = |step: usize| -> BTreeSet<&str> {
             self.steps[step].units(all).into_iter().map(|unit| unit.subsystem.as_str()).collect()
         };
         let is_beside = |one: usize, other: usize| !subsystems(one).is_disjoint(&subsystems(other));
-        let lacks = |step: &usize| Lacks::of(&self.steps[*step], all, measured).is_open();
+        let lacks = |step: &usize| Lacks::of(name, &self.steps[*step], all, measured).is_open();
         let lacking: Vec<usize> = (0..self.steps.len()).filter(lacks).collect();
         let next = self.steps.iter().position(is_to_write);
         let before = |end: usize| lacking.iter().copied().filter(move |step| *step < end);
@@ -347,7 +400,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
         let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
         let all = texts.units(repo, &|_, _| true)?;
         lanes.0.iter().try_for_each(|(name, lane)| has_units(name, &lane.steps, &all, &missing))?;
-        let each = where_each_is(&lanes, &all, &missing, &gate_of(repo, &texts)?.all(&all));
+        let each = where_each_is(&lanes, &all, &missing, &gate_of(repo, &texts, &lanes)?.all(&all));
         print!("{each}{}", nobody_writes(&lanes, &all, &texts));
         return Ok(Verdict::Pass);
     };
@@ -362,7 +415,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     if args.flag("waiting") {
         return waiting(repo, name, lane, &texts, most, args.flag("words"));
     }
-    let gate = gate_of(repo, &texts)?;
+    let gate = gate_of(repo, &texts, &lanes)?;
     let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
     let read = |steps: &[Step]| -> Result<(Vec<Listed>, All)> {
         let is_own = |text: &str, subsystem: &str| steps.iter().any(|step| step.is_for(text, subsystem));
@@ -379,7 +432,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     if Numbers::of(&lane.steps[0].units(&all)).to_write == 0 && lane.steps.len() > 1 {
         (all, measured) = read(&lane.steps)?;
     }
-    let at = lane.at(&all, &measured);
+    let at = lane.at(name, &all, &measured);
     let end = at.as_ref().map_or(lane.steps.len(), |at| at.step + 1);
     for step in &lane.steps[..end] {
         let missing = missing(step);
@@ -387,7 +440,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     let measures = |i: &usize| at.as_ref().is_some_and(|at| at.measures.contains(i));
     for (i, step) in lane.steps[..end].iter().enumerate() {
-        let (numbers, lacks) = (Numbers::of(&step.units(&all)), Lacks::of(step, &all, &measured));
+        let (numbers, lacks) = (Numbers::of(&step.units(&all)), Lacks::of(name, step, &all, &measured));
         if numbers.to_write > 0 {
             continue;
         }
@@ -420,15 +473,15 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
         let names = steps.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
         println!("{name} measures {names}: step {} of {}\n", step + 1, lane.steps.len());
         let units: Vec<&Listed> = steps.iter().flat_map(|own| own.units(&all)).collect();
-        print!("{}\nWhat it lacks to be through (spec 006 FR16):\n", said(&Numbers::of(&units)));
-        steps.iter().for_each(|own| print!("{}", Lacks::of(own, &all, &measured).show()));
+        print!("{}\nWhat it lacks to be through (spec 006 FR16):\n", said(&units));
+        steps.iter().for_each(|own| print!("{}", Lacks::of(name, own, &all, &measured).show()));
         return Ok(Verdict::Pass);
     }
     let own = &lane.steps[step];
     let units = own.units(&all);
     println!("{name} writes {own}: step {} of {}\n", step + 1, lane.steps.len());
     let shown = shown(&units, matches!(own, Step::Several(_)), most);
-    print!("{}{}", said(&Numbers::of(&units)), shown.text);
+    print!("{}{}", said(&units), shown.text);
     if args.flag("words") {
         print_words(repo, &texts, shown.units, false)?;
     }
@@ -436,10 +489,10 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
 }
 
 /// What measures the texts of this checkout.
-fn gate_of(repo: &Repo, texts: &Texts) -> Result<Gate> {
+fn gate_of(repo: &Repo, texts: &Texts, lanes: &Lanes) -> Result<Gate> {
     let tree = Tree::load(repo)?;
     let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
-    let wrong: Vec<String> = gate.wrong(repo, texts)?.iter().map(ToString::to_string).collect();
+    let wrong: Vec<String> = gate.wrong(repo, texts, lanes)?.iter().map(ToString::to_string).collect();
     ensure!(wrong.is_empty(), "{}", wrong.join("\n"));
     Ok(gate)
 }
@@ -543,16 +596,37 @@ fn nobody_writes(lanes: &Lanes, all: &[Listed], texts: &Texts) -> String {
     if out.is_empty() { out } else { format!("\nTo be written, and in the order of no lane:\n{out}") }
 }
 
-/// How far a step is, in two lines.
-fn said(numbers: &Numbers) -> String {
+/// How far a step is, in a few lines.
+fn said(units: &[&Listed]) -> String {
+    let numbers = Numbers::of(units);
     let [to_write, unseen, done, read_once, left_out] = numbers.shown();
-    let undecided = match numbers.undecided {
-        0 => String::new(),
-        count => format!("{} wait for a decision, and hold no lane.\n", grouped(count)),
-    };
+    // What a lane can do nothing for, by what that waits for: who has to call it, or a decision.
+    let mut callers: BTreeMap<&str, usize> = BTreeMap::new();
+    for unit in units {
+        if let State::Undecided(what) = &unit.state
+            && let Some(caller) = what.strip_prefix(CALLER)
+        {
+            *callers.entry(caller).or_default() += 1;
+        }
+    }
+    let of_callers: usize = callers.values().sum();
+    let mut waiting = String::new();
+    if numbers.undecided > of_callers {
+        let count = grouped(numbers.undecided - of_callers);
+        let _ = writeln!(waiting, "{count} wait for a decision, and hold no lane.");
+    }
+    if of_callers > 0 {
+        let names: Vec<&str> = callers.keys().copied().collect();
+        let count = grouped(of_callers);
+        let _ = writeln!(
+            waiting,
+            "{count} are written and wait for who has to call them in another text, and hold no lane: {}.",
+            names.join(", ")
+        );
+    }
     format!(
         "{to_write} units are to be written, {unseen} of them paragraphs that nobody has looked at.\n\
-         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n{undecided}"
+         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n{waiting}"
     )
 }
 
@@ -632,7 +706,7 @@ fn where_each_is(
             let _ = writeln!(out, "| {name} | no text: {why} | | | | | |");
             continue;
         }
-        let at = lane.at(all, measured);
+        let at = lane.at(name, all, measured);
         let gone = steps.iter().map(missing).enumerate().find(|(_, missing)| !missing.is_empty());
         if let Some((i, missing)) = gone.filter(|(i, _)| at.as_ref().is_none_or(|at| *i <= at.step)) {
             let what = missing.join("; ");
@@ -645,7 +719,7 @@ fn where_each_is(
             continue;
         };
         let things: usize =
-            measures.iter().map(|own| Lacks::of(&steps[*own], all, measured).by_name().len()).sum();
+            measures.iter().map(|own| Lacks::of(name, &steps[*own], all, measured).by_name().len()).sum();
         let lacks = match things {
             0 => String::new(),
             things => format!(", and {things} things have to measure what is written"),
@@ -665,7 +739,6 @@ fn where_each_is(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::measures::Lack;
 
     fn unit(place: &str, state: State) -> Listed {
         let (subsystem, rest) = place.split_once('|').unwrap();
@@ -822,18 +895,19 @@ mod tests {
                 let own = Measured { entry: unit.text.clone(), lacks, ..Measured::default() };
                 (unit.text.clone(), BTreeMap::from([(unit.subsystem.clone(), own)]))
             };
-            lane.at(&all, &all.iter().map(of).collect()).map(|at| (at.step, at.writes, at.measures))
+            lane.at("a", &all, &all.iter().map(of).collect()).map(|at| (at.step, at.writes, at.measures))
         };
         let all = ["av1", "vp8", "html", "dom"];
         for (written, lacking, expected) in [
-            ([false, false, false], &all[..], Some((0, true, vec![0]))),
+            // What measures a text comes when all of it is written.
+            ([false, false, false], &all[..], Some((0, true, vec![]))),
             // VP8 comes next, also when nothing has measured AV1 yet.
-            ([true, false, false], &all, Some((1, true, vec![0, 1]))),
-            ([true, false, false], &["vp8"], Some((1, true, vec![1]))),
+            ([true, false, false], &all, Some((1, true, vec![0]))),
+            ([true, false, false], &["vp8"], Some((1, true, vec![]))),
             // HTML is of another subsystem: it comes when both are measured.
             ([true, true, false], &all, Some((0, false, vec![0, 1]))),
             ([true, true, false], &["vp8", "html"], Some((1, false, vec![1]))),
-            ([true, true, false], &["html"], Some((2, true, vec![2]))),
+            ([true, true, false], &["html"], Some((2, true, vec![]))),
             ([true, true, true], &["av1", "dom"], Some((0, false, vec![0]))),
             ([true, true, true], &["html", "dom"], Some((2, false, vec![2, 3]))),
             // One whose units are open again is written before anything else goes on.

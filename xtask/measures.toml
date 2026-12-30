@@ -6,10 +6,14 @@
 # - `comparisons`: the programs that do the same, each with the inputs that a program makes for them, and how much these reach. A record has 10,000 cases at least;
 #   where that is too many, the line begins with how many are enough, and says why.
 # - `after`: of these, the ones that need another text too, each with that text.
+# - `by`: the lane that measures it, where several write its text; and `by-lane`: single suites and comparisons that another lane does, each with that lane. They stay open
+#   and hold that lane alone. A run of test262 that ends at the limit of its steps is machine's, whatever text it is about.
 # `"none: <why>"` stands where nobody has published one. The lane that writes a text writes its entry; the coordinator reads each. How the runs went is not here: that
 # is in the expectations, and in `tests/measured/`, which `cargo xtask measure <entry>` writes.
 
 [ecma262]
+# notation writes it too, and goes on when its units are written.
+by = "machine"
 lean = ["Ecma", "EcmaParse", "EcmaEngine", "Run"]
 
 [ecma262.suites]
@@ -34,8 +38,9 @@ texts = ["Temporal: tc39-temporal", "Temporal: *"]
 calendars = "90,015 years, every one from -2500 to 3500 in all fifteen calendars, in V8, SpiderMonkey and JavaScriptCore"
 temporal = "programs that a grammar writes on add, subtract, until, since, with, from and round, in all three engines"
 
-[temporal.after]
-"test262/intl402/Temporal" = "ecma402"
+[temporal.by-lane]
+# What its open runs need is an `Intl` that runs, and the names of time zones.
+"test262/intl402/Temporal" = "intl"
 
 [ecma402]
 # With the chapter of Temporal that amends it.
@@ -153,6 +158,12 @@ lean = ["Web"]
 [canvas.comparisons]
 "web/canvas" = "calls that a program makes one after the other, with what they return and throw, and the pixels, in Chromium and Firefox"
 
+[canvas.by-lane]
+# check builds what runs the tests of WPT.
+"wpt/html/canvas" = "check"
+"wpt/html/semantics/embedded-content/the-canvas-element" = "check"
+"wpt/imagebitmap-renderingcontext" = "check"
+
 [geometry]
 lean = ["Web"]
 
@@ -162,6 +173,9 @@ lean = ["Web"]
 [geometry.comparisons]
 "web/geometry" = "constructors, methods and `toString` of random matrices, points, rectangles and quads, with NaN, the infinities and -0 among the numbers, in Chromium and Firefox"
 
+[geometry.by-lane]
+"wpt/css/geometry" = "check"
+
 [svg2]
 lean = ["Web"]
 
@@ -170,3 +184,6 @@ lean = ["Web"]
 
 [svg2.comparisons]
 "web/svg" = "random path data, transforms and layouts of text, their lengths, points, boxes and matrices, in Chromium and Firefox"
+
+[svg2.by-lane]
+"wpt/svg" = "check"
