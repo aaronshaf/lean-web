@@ -1,0 +1,75 @@
+# Which sections of the texts of cryptography something of ours asks for, and why the others do not count (`units::scope`, spec 006 FR11). Spec 063 DEC-3 has it
+# by technology, for people.
+
+# Hashes, codes and derivation
+rfc3174 only -: in fips180-4: it defines SHA-1
+rfc6234 only -: in fips180-4, rfc2104, rfc5869: they define what its program computes
+sm3-draft only 8: in sm3: GB/T 32905 defines SM3; only the object identifiers stand here alone
+sp800-185 without 5, 6, 7.3: spec 063 DEC-3: TupleHash and ParallelHash
+ripemd160 without 3.2, 3.3: nothing that a browser or Node does reaches it: RIPEMD-128, -256 and -320
+blake2 without 2.10, 2.11: nothing that a browser or Node does reaches it: trees of BLAKE2 and BLAKE2bp, BLAKE2sp
+sp800-208 only 2.3: spec 063 DEC-3: LMS and XMSS; SHA-256/192 is all that Node takes
+sp800-56c without 4: spec 063 DEC-3: derivation in one step, which only other schemes have
+rfc8018 without 5.1, 6.1, A.1, A.3, B.2.4: spec 063 DEC-3: PBKDF1, PBES1 and RC5
+
+# Ciphers
+rfc3686 only -: nothing that a browser or Node does reaches it: counters of IPsec's packets
+sm4-draft only 9: in sm4, sp800-38a: GB/T 32907 defines SM4 and SP 800-38A its modes; only the object identifiers stand here alone
+sp800-38f without 7, Algorithm 7, Algorithm 8, Algorithm 9, Algorithm 10: spec 063 DEC-3: key wrap with Triple DES
+rfc3217 without 4: spec 063 DEC-3: key wrap with RC2
+
+# After quantum computers
+fips204 without 5.4, Algorithm 4, Algorithm 5: spec 063 DEC-3: HashML-DSA
+fips205 without 10.2.2, Algorithm 23, Algorithm 25: spec 063 DEC-3: HashSLH-DSA
+
+# Curves, RSA, DSA, Diffie-Hellman
+fips186-4 without 5.1, 5.2, 5.3, 5.5, 6, B.3, B.4, B.5, C.7, C.8, C.9, C.10, D: in fips186-5, sp800-186, sec2: they have it; this edition is here for DSA and X9.31
+fips186-5 without 7.8: spec 063 DEC-3: HashEdDSA
+sp800-186 without 3.2.1.6, 3.2.1.7: spec 063 DEC-3: W-25519 and W-448
+sp800-186 without 3.2.3.3, B, C, G.3: nothing that a browser or Node does reaches it: E448, how curves were found, and normal bases
+sec1 without 3.4, 3.6, 3.7, 3.8, 3.9, 5, 6.2, B.2.4, B.2.6, B.2.7, B.2.8, B.2.9, B.4, B.5.2, C.6: spec 063 DEC-3: ECIES, ECMQV and what they are built on
+sec1 without 4.1.6, 4.1.7: nothing that a browser or Node does reaches it: keys from signatures, and signatures on oneself
+sec2 without Version 1.0/1.1, Version 1.0/1.2, Version 1.0/1.3, Version 1.0/1.5, Version 1.0/2.5, Version 1.0/2.6, Version 1.0/2.7, Version 1.0/2.8, Version 1.0/2.9, Version 1.0/3.4, Version 1.0/3.6, Version 1.0/3.7, Version 1.0/3.8, Version 1.0/3.9, Version 1.0/3.10: in sec2: version 2 has it; version 1 is here for its other 13 curves
+sm2 without Part 3, Part 4, Part 5/B, Part 5/C: refused by node 26.15.1: SM2's key exchange and encryption
+sm2 without Part 1/D, Part 1/B.3: nothing that a browser or Node does reaches it: how curves are found
+sm2-draft only -: in sm2: GB/T 32918 defines SM2
+sp800-56a only 5.6.2.3, 5.7.1, 6.1.2.2, C, D: nothing that a browser or Node does reaches it: schemes of key agreement with keys that stay the same; RFC 10024 asks for one without
+sp800-56b without 7.2.2: in rfc8017: it has OAEP
+sp800-56b only 6.1, 6.2, 7.1, 7.2.1, B: spec 063 DEC-3: schemes of key agreement and transport
+rfc2409 only 6: nothing that a browser or Node does reaches it: IKE; its groups are Node's
+rfc2631 without 2.1.2, 2.1.3, 2.1.4, 2.1.6, 2.1.7: spec 063 DEC-3: X9.42's derivation
+rfc6979 only 3.2, A.2.5: in fips186-5: A.3.3 has the same number k for ECDSA, which NIST's files ask for; no pinned browser signs that way, and Node doesn't
+wtls only A/124-310: nothing that a browser or Node does reaches it: WAP's protocol; its curves are Node's
+
+# Keys and certificates
+x501 only 9, 13.3.3, 13.4.8, 13.5.2, A, B: nothing that a browser or Node does reaches it: what a directory does; names count, and the module from which older ones import
+x509 without 11, 13, 14, 15, 16, 17, 18, 19, G, H, K: nothing that a browser or Node does reaches it: attribute certificates, lists of who may do what, and directories
+x509 only 6.2, 7.2, 7.3, A: in rfc5280: it profiles it, and spec 063 FR4 and FR10 go by that
+x520 only A, C: nothing that a browser or Node does reaches it: attributes of a directory; the modules from which older ones import
+rfc2630 only A: in rfc5652: it replaced it; RFC 2985 imports from its module
+rfc2315 only 7, 8, 9.4, 13, 14: in rfc5652: it replaced it; RFC 7292 takes ContentInfo and DigestInfo from it
+rfc5652 without 7, 9: nothing that a browser or Node does reaches it: messages of CMS that are only digested or authenticated; ISO 32000-2, 7.6.5 asks for the enveloped ones
+rfc2985 only 1, 2, 5.5, 6.1, A: nothing that a browser or Node does reaches it: attributes of directories and of signed messages; PKCS #12 takes two from it
+rfc3281 only B: nothing that a browser or Node does reaches it: attribute certificates
+rfc3739 only 3.2.6, A: nothing that a browser or Node does reaches it: what whoever makes a certificate for a person writes in it; Firefox reads its statements
+rfc8692 only -: nothing that a browser or Node does reaches it: signatures with SHAKE in certificates
+rfc9629 only 6: nothing that a browser or Node does reaches it: messages of CMS; RFC 9935 imports from its module
+rfc9814 only A: nothing that a browser or Node does reaches it: messages of CMS; RFC 9909 imports from its module
+rfc7517 without 7, C: nothing that a browser or Node does reaches it: encrypted keys as JSON
+rfc7518 without 5: spec 063 DEC-3: JOSE's AES in CBC mode with HMAC
+rfc7518 without 4, B, C: nothing that a browser or Node does reaches it: encryption of JOSE
+rfc8037 without 3.2, A.6, A.7: nothing that a browser or Node does reaches it: encryption of JOSE
+rfc9052 only 1, 7, 9, 11, C.7: nothing that a browser or Node does reaches it: messages of COSE; WebAuthn takes keys and names of algorithms
+rfc9053 without 3, 4, 5, 6: nothing that a browser or Node does reaches it: messages of COSE
+
+# What several specs share
+rfc5054 only -: refused by node 26.15.1: SRP: Node lists four suites, and nothing gives them a name and a password
+rfc4346 only 4.7/6-9, 7.4.3/24-27: spec 063 DEC-3: TLS 1.1; the 36 bytes are what `md5-sha1` gives in Node's `createHash` and `sign`
+rfc4279 only 6: spec 063 DEC-3: keys that both sides know in TLS 1.2; its suites have their numbers
+rfc5489 only 6: spec 063 DEC-3: the same with elliptic curves; its suites have their numbers
+rfc8734 only 4: spec 063 DEC-3: Brainpool's curves in TLS 1.3; its groups have their numbers
+rfc8998 only 1, 2, 3.5, A: spec 063 DEC-3: SM2 to SM4 in TLS 1.3; its suites and groups have their numbers, and its two authenticated ciphers are what `createCipheriv` has as `sm4-gcm` and `sm4-ccm`
+tls-mlkem only 4.1: spec 063 DEC-3: ML-KEM by itself in TLS 1.3; its groups have their numbers, and both browsers offer it with X25519 alone
+rfc9497 without 4.1, A.1: spec 063 DEC-3: ristretto255
+rfc9497 without 3.3.3, 4.2, 4.3, 4.5, A.2, A.3, A.5: nothing that a browser or Node does reaches it: other suites than that of Private State Tokens
+rfc9562 without 5.1, 5.2, 5.3, 5.5, 5.6, 5.8, 5.9, 5.10, 6.4, 6.5, 6.6, 6.10, A.1, A.2, A.4, A.5, B: nothing that a browser or Node does reaches it: other versions of UUIDs than 4 and 7
