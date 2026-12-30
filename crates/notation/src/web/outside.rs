@@ -22,7 +22,7 @@ use super::*;
 use crate::coverage::{PROSE, READING, SECOND, SENTENCE, UNWRITTEN};
 use crate::dictionary::{Claim, Dictionary};
 use crate::known::{self, Known};
-use units::marks::{self, Readings, Signed, marks};
+use units::marks::{self, Readings, Signed, in_one_word, marks};
 
 /// Why a unit is left out by its mark.
 const READER: &str = "it explains, and asks for nothing";
@@ -950,8 +950,8 @@ pub fn agree(outside: &Outside, lane: &str, web: &Web, names: &[&str]) -> Result
     let (signatures, left) = signed.of_waiting(&waiting, |unit, name| is_asked(unit, &[name]))?;
     let count = signatures.len();
     readings.sign(signatures, lane);
-    let mut there: BTreeSet<String> = units.iter().map(|read| read.name.clone()).collect();
-    there.extend(outside.helpers(web).map(|(name, _)| Helper::line(name)));
+    let mut there: BTreeSet<String> = units.iter().map(|read| in_one_word(&read.name)).collect();
+    there.extend(outside.helpers(web).map(|(name, _)| in_one_word(&Helper::line(name))));
     there.extend(web.book.definitions.iter().map(|(id, _)| format!("{HEADER}{id}")));
     // A wording is the same in every text, so one that this text has no more can be in another. A sentence goes with its algorithm.
     let is_there = |line: &str| match line.strip_prefix(PLACE).and_then(|place| place.rsplit_once('#')) {

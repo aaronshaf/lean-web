@@ -103,24 +103,51 @@ fn main() -> ExitCode {
     }
 }
 
+/// The words of a command line.
+#[derive(Default)]
+struct Words<'a> {
+    names: Vec<&'a str>,
+    flags: Vec<&'a str>,
+    /// `--edition <name>`
+    chosen: Option<&'a String>,
+    /// `--by <lane>`
+    reader: Option<&'a String>,
+}
+
+impl<'a> Words<'a> {
+    fn of(rest: &'a [String]) -> Result<Words<'a>> {
+        let mut words = Words::default();
+        let mut rest = rest.iter();
+        while let Some(arg) = rest.next() {
+            match arg.as_str() {
+                "--edition" => words.chosen = Some(rest.next().context("--edition needs a name")?),
+                "--by" => words.reader = Some(rest.next().context("--by needs a lane")?),
+                // What stands behind it is not signed, so it stays where it is.
+                "--but" => words.names.push("--but"),
+                flag if flag.starts_with("--") => words.flags.push(flag),
+                name => words.names.push(name),
+            }
+        }
+        Ok(words)
+    }
+
+    /// The names for a command of `web`, which has no option but `--but`. One that is only taken out would sign what nobody has read:
+    /// `web agree <lane> <text> --help` all of the text, and `--butt <unit>` the one unit that is wrong.
+    fn of_web(&self) -> Result<&[&'a str]> {
+        let given =
+            self.flags.first().copied().or(self.chosen.map(|_| "--edition")).or(self.reader.map(|_| "--by"));
+        match given {
+            Some(flag) => bail!("`web` has no option {flag}"),
+            None => Ok(&self.names),
+        }
+    }
+}
+
 /// Run a command; `false` when it found something wrong.
 fn run(args: &[String]) -> Result<bool> {
     let (command, rest) = args.split_first().context("a command: gen or draft")?;
-    let mut flags = Vec::new();
-    let mut names = Vec::new();
-    let mut chosen = None;
-    let mut reader = None;
-    let mut rest = rest.iter();
-    while let Some(arg) = rest.next() {
-        match arg.as_str() {
-            "--edition" => chosen = Some(rest.next().context("--edition needs a name")?),
-            "--by" => reader = Some(rest.next().context("--by needs a lane")?),
-            // What stands behind it is not signed, so it stays where it is.
-            "--but" => names.push("--but"),
-            flag if flag.starts_with("--") => flags.push(flag),
-            name => names.push(name),
-        }
-    }
+    let words = Words::of(rest)?;
+    let Words { names, flags, chosen, reader } = &words;
     let known = |known: &[&str]| -> Result<()> {
         match flags.iter().find(|f| !known.contains(f)) {
             Some(flag) => bail!("`{command}` has no option {flag}"),
@@ -196,7 +223,7 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--write", "--problems", "--lose"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let name = chosen.map_or(latest, String::as_str);
-            draft_parts(&Edition::named(&versions, name)?, &names, &flags)
+            draft_parts(&Edition::named(&versions, name)?, names, flags)
         }
         "words" | "places" => {
             known(&[])?;
@@ -211,10 +238,10 @@ fn run(args: &[String]) -> Result<bool> {
             }
             Ok(true)
         }
-        "web" => web::run(&versions, &names),
+        "web" => web::run(&versions, words.of_web()?),
         "coverage" => {
             known(&["--input"])?;
-            coverage::print(&versions, &names)
+            coverage::print(&versions, names)
         }
         "units" | "mark" | "read" => {
             known(&["--lean", "--unread"])?;
@@ -224,13 +251,13 @@ fn run(args: &[String]) -> Result<bool> {
             match (command.as_str(), names.as_slice()) {
                 ("units", _) => {
                     let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
-                    marking::print(&units, &names, &marking::Asked { lean, unread })?;
+                    marking::print(&units, names, &marking::Asked { lean, unread })?;
                 }
                 ("mark", [file]) => marking::mark(&units, &edition::read(Path::new(file))?)?,
                 ("mark", _) => bail!("`mark` needs a file with a unit and its mark on each line"),
                 _ => {
                     let lane = reader.context("`read` needs the lane of the reader: --by <lane>")?;
-                    marking::read(&mut units, lane, &names)?;
+                    marking::read(&mut units, lane, names)?;
                 }
             }
             Ok(true)
@@ -494,4 +521,24 @@ fn write_parts(
     }
     edition.write_missing(&now)?;
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 006 FR15: `web agree` signs nothing when it is given an option that `web` does not have, and leaves what stands behind `--but`.
+    #[test]
+    fn web_refuses_options() {
+        let line = |line: &str| -> Vec<String> { line.split(' ').map(str::to_string).collect() };
+        let agree = line("agree crypto dom node --but root");
+        assert_eq!(
+            Words::of(&agree).unwrap().of_web().unwrap(),
+            ["agree", "crypto", "dom", "node", "--but", "root"]
+        );
+        for option in ["--help", "--butt root", "--by crypto", "--edition es2026"] {
+            let given = line(&format!("agree crypto dom node {option}"));
+            assert!(Words::of(&given).unwrap().of_web().is_err(), "{option}");
+        }
+    }
 }

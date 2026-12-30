@@ -715,8 +715,9 @@ fn write(path: &Path, text: &str) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
-/// Who has read which sentence: `sec-object-type/definition-1 0123456789abcdef machine`. One of the phrasebook has its line as its name
-/// there, with `_` for a space.
+/// Who has read which sentence: `sec-object-type/definition-1 0123456789abcdef machine`. A line has three words, so a name has `_` for a space
+/// there: that of a sentence of the phrasebook, which is its words, and that of a helper such as `initial DOMRectList`. Whoever asks can
+/// write the name with its spaces.
 #[derive(Default)]
 pub struct Readings(BTreeMap<String, (u64, String)>);
 
@@ -770,29 +771,31 @@ impl Readings {
 
     /// The lane that has read the unit as it is.
     pub fn by(&self, unit: &str, number: u64) -> Option<&str> {
-        self.0.get(unit).filter(|(read, _)| *read == number).map(|(_, lane)| lane.as_str())
+        self.0.get(&in_one_word(unit)).filter(|(read, _)| *read == number).map(|(_, lane)| lane.as_str())
     }
 
     /// Whether somebody has read the unit as it is.
     pub fn has(&self, unit: &str, number: u64) -> bool {
-        self.0.get(unit).is_some_and(|(read, _)| *read == number)
+        self.0.get(&in_one_word(unit)).is_some_and(|(read, _)| *read == number)
     }
 
     /// Whether somebody has read the unit when it said or meant something else.
     pub fn had(&self, unit: &str, number: u64) -> bool {
-        self.0.get(unit).is_some_and(|(read, _)| *read != number)
+        self.0.get(&in_one_word(unit)).is_some_and(|(read, _)| *read != number)
     }
 
     /// Say that a lane has read the unit as it is.
     pub fn add(&mut self, unit: &str, number: u64, lane: &str) {
-        self.0.insert(unit.to_string(), (number, lane.to_string()));
+        self.0.insert(in_one_word(unit), (number, lane.to_string()));
     }
 
     /// Take out what is not there any more.
     pub fn keep(&mut self, there: &BTreeSet<String>) {
+        let there = in_words(there);
         self.keep_if(|unit| there.contains(unit));
     }
 
+    /// The same, with a question about each name, which has `_` for a space.
     pub fn keep_if(&mut self, is_there: impl Fn(&str) -> bool) {
         self.0.retain(|unit, _| is_there(unit));
     }
@@ -804,13 +807,56 @@ impl Readings {
 
     /// What it has a reading of that is not there any more.
     pub fn gone(&self, there: &BTreeSet<String>) -> Vec<&str> {
+        let there = in_words(there);
         self.0.keys().filter(|unit| !there.contains(*unit)).map(String::as_str).collect()
     }
+}
+
+/// A name as `readings.txt` has it.
+pub fn in_one_word(name: &str) -> String {
+    name.replace(' ', "_")
+}
+
+fn in_words(names: &BTreeSet<String>) -> BTreeSet<String> {
+    names.iter().map(|name| in_one_word(name)).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 006 FR15: who signs with an option that nobody knows signs nothing: `--butt <unit>` would sign what is wrong, and `--help` everything.
+    #[test]
+    fn unknown_options_sign_nothing() {
+        assert!(Signed::of(&["a", "--but", "b"]).is_ok() && Signed::of(&[]).is_ok());
+        for words in [&["--help"][..], &["a", "--butt", "b"], &["a", "--but", "b", "--all"]] {
+            assert!(Signed::of(words).is_err(), "{words:?}");
+        }
+    }
+
+    /// spec 006 FR15: a name with a space comes back from the file as it was signed, for whoever asks with the space, and stays when what is not
+    /// there any more is taken out.
+    #[test]
+    fn names_with_spaces_are_read_back() {
+        let directory = std::env::temp_dir().join(format!("units-readings-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let name = "helper:initial DOMRectList";
+        let mut readings = Readings::default();
+        readings.sign(BTreeMap::from([(name.to_string(), 7), ("one".to_string(), 8)]), "crypto");
+        readings.write(&directory).unwrap();
+        let mut back = Readings::at(&directory).unwrap();
+        std::fs::remove_dir_all(&directory).unwrap();
+        assert!(
+            back.has(name, 7)
+                && back.by(name, 7) == Some("crypto")
+                && back.had(name, 9)
+                && !back.has(name, 9)
+        );
+        let there = BTreeSet::from([name.to_string()]);
+        assert_eq!(back.gone(&there), ["one"]);
+        back.keep(&there);
+        assert!(back.has(name, 7) && !back.has("one", 8) && back.gone(&there).is_empty());
+    }
 
     /// spec 006 FR15: who reads a lot of units sees each declaration in full once, and its name from then on; what is short stands there again.
     #[test]

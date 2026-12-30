@@ -208,7 +208,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | FR12 | `review: each spec's audit commit, read` | review |
 | FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `the_map_is_read`; `xtask coverage` (spec 004 FR25); `coverage_prints_every_subsystem_of_the_map`, `a_subsystem_is_complete_when_nothing_is_left`; `review: each status gives every row` | review, unit |
 | FR14 | `xtask next`; `lanes_have_their_texts_in_order`, `written_is_told_from_read`, `next_prints_the_units_that_come_next`, `each_lane_is_at_its_first_open_step`, `every_name_of_a_step_has_units`; `xtask units-first`; `units_first_refuses_what_writes_none`, `a_new_reader_counts`, `a_written_text_is_measured`, `other_ways_are_held_to_the_counts`, `every_commit_names_its_lane`, `units_move_in_one_way_each`; `review: units written by each lane, every half hour` | unit, review |
-| FR15 | `xtask next --since yesterday`; `a_lanes_work_is_on_its_branch`, `signatures_are_counted_by_lane`; `what_waits_for_a_reader_is_listed`; `review: units written and read by each lane, every half hour; fifty marks of each lane that say that there is nothing to do, every day` | unit, review |
+| FR15 | `xtask next --since yesterday`; `a_lanes_work_is_on_its_branch`, `signatures_are_counted_by_lane`; `what_waits_for_a_reader_is_listed`; `unknown_options_sign_nothing`, `web_refuses_options`, `names_with_spaces_are_read_back`; `review: units written and read by each lane, every half hour; fifty marks of each lane that say that there is nothing to do, every day` | unit, review |
 
 ## Decision log
 
