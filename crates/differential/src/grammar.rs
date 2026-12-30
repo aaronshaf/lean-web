@@ -95,7 +95,7 @@ impl Grammar {
         Grammar::read(GRAMMAR)
     }
 
-    fn read(text: &'static str) -> Result<Grammar> {
+    pub fn read(text: &'static str) -> Result<Grammar> {
         let mut sorts: BTreeMap<&'static str, Vec<Line>> = BTreeMap::new();
         for (i, line) in text.lines().enumerate().filter(|(_, l)| !l.is_empty() && !l.starts_with('#')) {
             let read = || -> Result<(&'static str, Line)> {
@@ -249,6 +249,13 @@ pub struct Writer<'a> {
 const DEEPEST: usize = 14;
 
 impl Writer<'_> {
+    /// One thing of a sort by itself, outside of any program.
+    pub fn thing(grammar: &Grammar, sort: &'static str, random: Random) -> Node {
+        let mut writer =
+            Writer { grammar, random, scopes: vec![Scope::default()], soon: Vec::new(), left: 200, tags: 0 };
+        writer.write(sort, 0)
+    }
+
     /// The program of a seed for an engine, and its mode.
     pub fn program(grammar: &Grammar, engine: &'static str, seed: u64) -> (Node, &'static str) {
         let mut random = Random(seed);

@@ -23,10 +23,16 @@ pub const OWN: &[(&str, &[&str])] = &[
     ("javascriptcore", &["node", "javascriptcore"]),
     (PARSE, &["node", "test262", "spidermonkey", "javascriptcore"]),
     (NUMERIC, &["node"]),
+    (LINES[0], &["node", "spidermonkey", "javascriptcore"]),
+    (LINES[1], &["node", "spidermonkey", "javascriptcore"]),
 ];
 /// Whether texts are programs, for all engines, and one operation on numbers at a time.
 const PARSE: &str = "parse";
 const NUMERIC: &str = "numbers";
+/// Calls of Temporal, and every year of its calendars, in all engines: a line each.
+const LINES: [&str; 2] = ["temporal", "calendars"];
+/// What the command line can name.
+pub const NAMED: &[&str] = &[ENGINES[0], ENGINES[1], ENGINES[2], LINES[0], LINES[1]];
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
 const NUMBERS: (&str, &str) = ("lean-web-numbers", ".lake/build/bin/lean-web-numbers");
@@ -47,14 +53,24 @@ enum What {
     Parse,
     /// Whether each engine and profile does what the kept programs say.
     Profiles,
+    /// What all engines say of a line.
+    Lines(usize),
 }
 
 impl What {
+    /// An engine, or what is compared line by line in all of them.
+    fn named(name: &str) -> Result<What> {
+        let at = |names: &[&str]| names.iter().position(|own| *own == name);
+        let found = at(ENGINES).map(What::Engine).or_else(|| at(&LINES).map(What::Lines));
+        found.with_context(|| format!("no comparison `{name}`"))
+    }
+
     fn argument(self) -> &'static str {
         match self {
             What::Engine(at) => PROFILES[at].1,
             What::Parse => PROFILES[0].1,
             What::Profiles => "profiles",
+            What::Lines(at) => LINES[at],
         }
     }
 
@@ -63,6 +79,7 @@ impl What {
             What::Engine(at) => PROFILES[at].0,
             What::Parse => "parse",
             What::Profiles => "profiles",
+            What::Lines(at) => LINES[at],
         };
         format!("target/differential/{name}")
     }
@@ -87,9 +104,8 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
         let options = ["--seed", seed, "--seconds", seconds.unwrap_or("0")];
         return numbers(repo, set, options.into_iter().chain(cases).collect());
     }
-    let engine = args.positional.first().map_or(ENGINES[0], String::as_str);
-    let engine = ENGINES.iter().position(|name| *name == engine).context("no such engine")?;
-    let what = if args.flag("parse") { What::Parse } else { What::Engine(engine) };
+    let name = args.positional.first().map_or(ENGINES[0], String::as_str);
+    let what = if args.flag("parse") { What::Parse } else { What::named(name)? };
     let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)];
     Ok(Verdict::pass_if(programs(repo, set, what, options.into_iter().chain(cases).collect())?))
 }
@@ -145,14 +161,10 @@ pub fn now() -> Result<String> {
 /// Compare for so many seconds, by a name of `OWN`; whether nothing differs.
 pub fn compare(repo: &Repo, set: &str, name: &str, seed: &str, seconds: &str) -> Result<Verdict> {
     let options = vec!["--seed", seed, "--seconds", seconds];
-    let engine = ENGINES.iter().position(|engine| *engine == name);
     match name {
         NUMERIC => numbers(repo, set, options),
         PARSE => Ok(Verdict::pass_if(programs(repo, set, What::Parse, options)?)),
-        _ => {
-            let what = What::Engine(engine.with_context(|| format!("no comparison `{name}`"))?);
-            Ok(Verdict::pass_if(programs(repo, set, what, options)?))
-        }
+        _ => Ok(Verdict::pass_if(programs(repo, set, What::named(name)?, options)?)),
     }
 }
 
@@ -240,8 +252,10 @@ mod tests {
     /// spec 003 FR16, spec 004 FR6: what one comparison finds, another does not take for its own or clear away.
     #[test]
     fn each_comparison_has_a_place_for_its_finds() {
-        let all = [What::Engine(0), What::Engine(1), What::Engine(2), What::Parse, What::Profiles];
-        let places: BTreeSet<String> = all.into_iter().map(What::found).collect();
+        let lines = [What::Lines(0), What::Lines(1)];
+        let engines = [What::Engine(0), What::Engine(1), What::Engine(2)];
+        let all: Vec<What> = engines.into_iter().chain([What::Parse, What::Profiles]).chain(lines).collect();
+        let places: BTreeSet<String> = all.iter().copied().map(What::found).collect();
         assert_eq!(places.len(), all.len());
         assert!(places.contains("target/differential/node") && places.contains("target/differential/parse"));
         assert!(!places.contains(DIFFERENT));

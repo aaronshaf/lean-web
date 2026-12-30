@@ -1,0 +1,723 @@
+# Calls of Temporal, each a case by itself: `say(() => …)` prints what it gives, or the name of what it throws. The form is that of `grammar.txt`.
+# What `day`, `fields`, `own` and `several` are is in `temporal.js`. Time zones by name are not there yet, but for UTC.
+
+case 2 $date
+case 2 $time
+case 2 $datetime
+case 2 $yearmonth
+case 2 $monthday
+case 2 $instant
+case 3 $zoned
+case 2 $duration
+case 3 $date.$add($length$overflow)
+case 3 $datetime.$add($length$overflow)
+case 2 $time.$add($length)
+case 2 $yearmonth.$add($months$overflow)
+case 1 $yearmonth.$add($length$overflow)
+case 3 $zoned.$add($length$overflow)
+case 2 $instant.$add($hours)
+case 1 $instant.$add($length)
+case 3 $date.$until($date$betweendates)
+case 3 $datetime.$until($datetime$between)
+case 2 $time.$until($time$betweentimes)
+case 2 $yearmonth.$until($yearmonth$betweenmonths)
+case 2 $instant.$until($instant$betweentimes)
+case 3 $zoned.$until($zoned$between)
+case 3 $datetime.toZonedDateTime('+01:00').$until($datetime.toZonedDateTime('+01:00')$between)
+case 4 $duration.round({ $rounding })
+case 1 $duration.round('$unit')
+case 3 $duration.total({ unit: '$unit'$relative })
+case 1 $duration.total('$unit')
+case 1 $duration.with({ $part, $part })
+case 2 Temporal.Duration.compare($duration, $duration$comparerelative)
+case 2 $datetime.round({ $roundingtime })
+case 2 $zoned.round({ $roundingtime })
+case 1 $time.round({ $roundingtime })
+case 1 $time.round('$unit')
+case 2 $instant.round({ $roundingtime })
+case 2 $time.toString($showing)
+case 2 $datetime.toString($showing)
+case 2 $instant.toString($showing)
+case 2 $zoned.toString($showingzoned)
+case 3 $duration.toString($showing)
+case 1 $date.toString($showingdate)
+case 1 $yearmonth.toString($showingdate)
+case 1 $monthday.toString($showingdate)
+case 2 $date.with({ $datefield, $datefield }$overflow)
+case 1 $datetime.with({ $datefield, $timefield }$overflow)
+case 1 $time.with({ $timefield, $timefield }$overflow)
+case 2 $zoned.with({ $datefield, $timefield }$zonedoptions)
+case 1 $yearmonth.with({ $datefield }$overflow)
+case 1 $monthday.with({ $datefield }$overflow)
+case 3 several($date, 'dayOfWeek dayOfYear weekOfYear yearOfWeek daysInWeek daysInMonth daysInYear monthsInYear inLeapYear monthCode era eraYear')
+case 1 several($datetime, 'hour minute second millisecond microsecond nanosecond dayOfWeek weekOfYear yearOfWeek daysInMonth')
+case 2 several($zoned, 'hoursInDay offset offsetNanoseconds epochMilliseconds epochNanoseconds timeZoneId calendarId dayOfWeek')
+case 1 several($yearmonth, 'daysInMonth daysInYear monthsInYear inLeapYear monthCode era eraYear')
+case 1 several($duration, 'sign blank years months weeks days hours minutes seconds milliseconds microseconds nanoseconds')
+case 1 several($instant, 'epochMilliseconds epochNanoseconds')
+case 1 $duration.$negate()
+case 1 $zoned.startOfDay()
+case 1 $zoned.getTimeZoneTransition('next')
+case 1 $zoned.withTimeZone('$zone')
+case 1 $zoned.withPlainTime($timevalue)
+case 1 $datetime.withPlainTime($timevalue)
+case 1 $datetime.withCalendar('$calendar')
+case 1 $zoned.withCalendar('$calendar')
+case 1 $zoned.$part2()
+case 1 $datetime.$part1()
+case 1 $date.$part3()
+case 1 $date.toPlainDateTime($timevalue)
+case 1 $date.toZonedDateTime($zonevalue)
+case 1 $instant.toZonedDateTimeISO('$zone')
+case 2 $monthday.toPlainDate({ year: $year })
+case 1 $yearmonth.toPlainDate({ day: $day })
+case 1 Temporal.PlainDate.compare($date, $date)
+case 1 Temporal.PlainDateTime.compare($datetime, $datetime)
+case 1 Temporal.PlainTime.compare($time, $time)
+case 1 Temporal.PlainYearMonth.compare($yearmonth, $yearmonth)
+case 1 Temporal.Instant.compare($instant, $instant)
+case 1 Temporal.ZonedDateTime.compare($zoned, $zoned)
+case 1 $date.equals($date)
+case 1 $zoned.equals($zoned)
+case 1 $monthday.equals($monthday)
+case 1 $any + 1
+case 1 $any.valueOf()
+case 1 $any.toJSON()
+case 1 $anyone.compare($any, $any)
+case 1 JSON.stringify([$any, $any])
+case 8 Temporal.PlainDate.from(fields($dayin, { $whole })$overflow)
+case 4 Temporal.PlainYearMonth.from(fields($dayin, { $someofmonth, $someofmonth, $someofmonth })$overflow)
+case 5 Temporal.PlainMonthDay.from(fields($dayin, { $whole })$overflow)
+case 3 Temporal.PlainMonthDay.from(fields($dayin, { $someof* })$overflow)
+case 8 Temporal.$type.from($oddtext)
+case 3 Temporal.PlainMonthDay.from({ calendar: '$calendar', monthCode: '$monthcode', day: $day }$overflow)
+case 4 $dayin.with(changes($dayin, { $someof* })$overflow)
+case 6 $dayin.$add($daylength$overflow)
+case 4 beside('$calendar', '$isodate', $days, (one, two) => one.$until(two$betweendates))
+case 2 beside('$calendar', '$isodate', $days, (one, two) => one.toPlainYearMonth().$until(two.toPlainYearMonth()$betweenmonths))
+case 3 several($dayin, 'dayOfYear daysInMonth daysInYear monthsInYear inLeapYear dayOfWeek weekOfYear')
+case 2 $dayin.toPlainYearMonth().$add($months$overflow)
+case 2 $dayin.toPlainYearMonth()
+case 2 $dayin.toPlainMonthDay()
+
+# A text with one character more, or one less.
+oddtext 2 broken('$datetext$notes', $place, '$change')
+oddtext 2 broken('$datetimetext$offsetornot$notes', $place, '$change')
+oddtext 2 broken('$timetext$notes', $place, '$change')
+oddtext 2 broken('$yearmonthtext$notes', $place, '$change')
+oddtext 2 broken('$monthdaytext$notes', $place, '$change')
+oddtext 1 broken('$datetimetext$offsetornot[$zone]$notes', $place, '$change')
+oddtext 2 broken('$lengthtext', $place, '$change')
+type 2 PlainDate
+type 2 PlainTime
+type 2 PlainDateTime
+type 2 PlainYearMonth
+type 2 PlainMonthDay
+type 1 Instant
+type 1 ZonedDateTime
+type 2 Duration
+place 2 $digit
+place 2 1$digit
+place 1 2$digit
+place 1 3$digit
+change 4 $nothing
+change 1 x
+change 2 -
+change 1 :
+change 1 1
+change 1 0
+change 2 $blank
+change 1 .
+change 1 Z
+change 1 [
+change 1 ]
+change 1 T
+change 1 P
+change 1 +
+change 1 \u2212
+blank 1  $nothing
+
+anyone 1 Temporal.PlainDate
+anyone 1 Temporal.PlainTime
+anyone 1 Temporal.PlainDateTime
+anyone 1 Temporal.PlainYearMonth
+anyone 1 Temporal.Instant
+anyone 1 Temporal.ZonedDateTime
+anyone 1 Temporal.Duration
+
+any 1 $date
+any 1 $time
+any 1 $datetime
+any 1 $instant
+any 1 $zoned
+any 1 $duration
+any 1 $yearmonth
+any 1 $monthday
+
+add 2 add
+add 1 subtract
+until 2 until
+until 1 since
+negate 1 negated
+negate 1 abs
+part1 1 toPlainDate
+part1 1 toPlainTime
+part2 1 toPlainDate
+part2 1 toPlainTime
+part2 1 toPlainDateTime
+part2 1 toInstant
+part3 1 toPlainYearMonth
+part3 1 toPlainMonthDay
+
+date 4 Temporal.PlainDate.from('$datetext$notes'$overflow)
+date 2 Temporal.PlainDate.from({ year: $year, $monthfield, day: $day }$overflow)
+date 2 new Temporal.PlainDate($year, $month, $day)
+date 1 Temporal.PlainDate.from('$datetimetext$offsetornot$notes')
+date 1 $dayin
+time 3 Temporal.PlainTime.from('$timetext$notes')
+time 1 Temporal.PlainTime.from('T$timetext$notes')
+time 2 new Temporal.PlainTime($hour, $minute, $minute, $thousand, $thousand, $thousand)
+time 1 Temporal.PlainTime.from({ $timefield, $timefield }$overflow)
+time 1 Temporal.PlainTime.from('$datetimetext$notes')
+datetime 4 Temporal.PlainDateTime.from('$datetimetext$notes'$overflow)
+datetime 2 new Temporal.PlainDateTime($year, $month, $day, $hour, $minute, $minute, $thousand, $thousand, $thousand)
+datetime 2 Temporal.PlainDateTime.from({ year: $year, $monthfield, day: $day, $timefield, $timefield }$overflow)
+datetime 1 $date.toPlainDateTime($timevalue)
+yearmonth 3 Temporal.PlainYearMonth.from('$yearmonthtext$notes'$overflow)
+yearmonth 2 Temporal.PlainYearMonth.from({ year: $year, $monthfield }$overflow)
+yearmonth 1 new Temporal.PlainYearMonth($year, $month)
+yearmonth 1 $date.toPlainYearMonth()
+monthday 3 Temporal.PlainMonthDay.from('$monthdaytext$notes'$overflow)
+monthday 2 Temporal.PlainMonthDay.from({ $monthfield, day: $day, year: $year }$overflow)
+monthday 2 Temporal.PlainMonthDay.from({ monthCode: '$monthcode', day: $day }$overflow)
+monthday 1 new Temporal.PlainMonthDay($month, $day)
+monthday 1 $date.toPlainMonthDay()
+instant 4 Temporal.Instant.from('$datetimetext$offset$notes')
+instant 1 Temporal.Instant.fromEpochMilliseconds($milliseconds)
+instant 1 Temporal.Instant.fromEpochNanoseconds($sign$nonzero$digit$digit$digit$digit$digit$digit$nanoseconds)
+instant 1 Temporal.Instant.fromEpochNanoseconds($milliseconds)
+instant 2 new Temporal.Instant($sign$nonzero$digit$digit$digit$digit$digit$digit$nanoseconds)
+zoned 4 Temporal.ZonedDateTime.from('$datetimetext$offsetornot[$zone]$notes'$zonedoptions)
+zoned 2 Temporal.ZonedDateTime.from({ year: $year, $monthfield, day: $day, $timefield, timeZone: '$zone' }$zonedoptions)
+zoned 1 Temporal.ZonedDateTime.from({ year: $year, month: $month, day: $day, offset: '$offset', timeZone: '$zone' }$zonedoptions)
+zoned 2 $datetime.toZonedDateTime('$zone')
+zoned 1 $instant.toZonedDateTimeISO('$zone')
+duration 4 Temporal.Duration.from($length)
+duration 2 new Temporal.Duration($few, $few, $few, $some, $some, $some, $some, $thousand, $thousand, $thousand)
+duration 1 new Temporal.Duration(0, 0, 0, $some, $some, $some, $many, $many, $many, $many)
+duration 1 new Temporal.Duration($few, $some)
+
+dayin 1 day('$calendar', '$isodate')
+isodate 6 19$digit$digit-$mm-$dd
+isodate 6 20$digit$digit-$mm-$dd
+isodate 1 $digit$digit$digit$digit-$mm-$dd
+isodate 1 -00$twothousand$digit$digit$digit-$mm-$dd
+twothousand 1 0
+twothousand 1 1
+twothousand 1 2
+calendar 1 buddhist
+calendar 2 chinese
+calendar 1 coptic
+calendar 1 dangi
+calendar 1 ethioaa
+calendar 1 ethiopic
+calendar 2 gregory
+calendar 3 hebrew
+calendar 1 indian
+calendar 1 islamic-civil
+calendar 1 islamic-tbla
+calendar 1 islamic-umalqura
+calendar 2 japanese
+calendar 1 persian
+calendar 1 roc
+# Of its own value a field has what is added, and in brackets a value of its own.
+someof 6 year: $near
+someof 3 era: own, eraYear: $near
+someof 1 era: ['$era']
+someof 1 eraYear: [$some]
+someof 6 monthCode: own
+someof 2 monthCode: ['$monthcode']
+someof 3 month: $near
+someof 1 month: [$month]
+someof 7 day: $near
+someof 2 day: [$day]
+someof 1 year: [undefined]
+someofmonth 6 year: $near
+someofmonth 3 era: own, eraYear: $near
+someofmonth 1 era: ['$era']
+someofmonth 1 eraYear: [$some]
+someofmonth 6 monthCode: own
+someofmonth 2 monthCode: ['$monthcode']
+someofmonth 3 month: $near
+someofmonth 1 month: [$month]
+whole 4 year: $near, monthCode: own, day: $near
+whole 3 year: $near, month: $near, day: $near
+whole 3 era: own, eraYear: $near, monthCode: own, day: $near
+whole 3 year: $near, monthCode: ['$monthcode'], day: [$day]
+whole 1 year: $near, era: own, eraYear: own, month: own, monthCode: own, day: own
+whole 4 $someof, $someof, $someof, $someof
+whole 1 $someof, $someof
+near 8 0
+near 1 1
+near 1 -1
+near 1 2
+near 1 -5
+era 1 be
+era 1 am
+era 1 aa
+era 2 bce
+era 2 ce
+era 1 bc
+era 1 ad
+era 1 shaka
+era 2 ah
+era 1 bh
+era 1 meiji
+era 1 taisho
+era 1 showa
+era 1 heisei
+era 1 reiwa
+era 1 ap
+era 1 roc
+era 1 broc
+era 1 x
+daylength 4 { $daypart, $daypart }
+daylength 2 { $daypart }
+daylength 1 { months: $sign$some, days: $sign$some }
+daypart 2 years: $sign$some
+daypart 2 months: $sign$some
+daypart 1 weeks: $sign$few
+daypart 2 days: $sign$thousand
+days 2 $sign$some
+days 3 $sign$thousand
+days 1 $sign$nonzero$digit$digit$digit
+
+year 14 2024
+year 14 2023
+year 14 2020
+year 6 2019
+year 6 2021
+year 6 2022
+year 1 2000
+year 1 1970
+year 1 1969
+year 1 1972
+year 1 1900
+year 1 2100
+year 1 1
+year 1 0
+year 1 -1
+year 1 9999
+year 1 10000
+year 1 275760
+year 1 -271821
+year 1 275761
+year 1 -271822
+yeartext 12 2024
+yeartext 12 2023
+yeartext 12 2020
+yeartext 6 2019
+yeartext 3 20$digit$digit
+yeartext 3 19$digit$digit
+yeartext 1 $digit$digit$digit$digit
+yeartext 1 +002024
+yeartext 1 -000001
+yeartext 1 -000000
+yeartext 1 +275760
+yeartext 1 -271821
+yeartext 1 +275761
+yeartext 1 -271822
+month 2 1
+month 3 2
+month 1 3
+month 1 4
+month 1 6
+month 1 9
+month 1 11
+month 2 12
+month 1 13
+month 1 0
+mm 1 01
+mm 3 02
+mm 1 03
+mm 1 04
+mm 1 05
+mm 1 06
+mm 1 07
+mm 1 08
+mm 1 09
+mm 1 10
+mm 1 11
+mm 2 12
+day 2 1
+day 1 2
+day 1 15
+day 1 27
+day 2 28
+day 3 29
+day 3 30
+day 3 31
+day 1 0
+day 1 32
+day 1 7
+dd 2 01
+dd 1 0$nonzero
+dd 1 1$digit
+dd 1 2$oneToEight
+oneToEight 1 1
+oneToEight 1 5
+oneToEight 2 8
+ddall 4 $dd
+ddall 2 29
+ddall 2 30
+ddall 2 31
+monthfield 2 month: $month
+monthfield 2 monthCode: '$monthcode'
+monthfield 1 month: $month, monthCode: '$monthcode'
+monthcode 6 M$mm
+monthcode 3 M$mm$L
+monthcode 1 M13
+monthcode 1 M00L
+monthcode 1 M05L
+monthcode 1 M1
+hour 2 0
+hour 2 23
+hour 1 12
+hour 1 11
+hour 1 $nonzero
+hour 1 1$digit
+minute 2 0
+minute 2 59
+minute 1 30
+minute 1 $nonzero
+minute 1 4$digit
+thousand 3 0
+thousand 2 999
+thousand 1 500
+thousand 1 $nonzero$digit$digit
+thousand 1 $nonzero
+few 3 0
+few 2 1
+few 1 2
+few 1 3
+some 2 0
+some 2 1
+some 1 $nonzero
+some 2 $nonzero$digit
+some 1 24
+some 1 60
+some 1 30
+many 1 $thousand
+many 1 $nonzero$digit$digit$digit$digit$digit$digit
+many 1 $nonzero$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit
+digit 1 0
+digit 1 1
+digit 1 2
+digit 1 3
+digit 1 4
+digit 1 5
+digit 1 6
+digit 1 7
+digit 1 8
+digit 1 9
+nonzero 1 1
+nonzero 1 2
+nonzero 1 3
+nonzero 1 4
+nonzero 1 5
+nonzero 1 6
+nonzero 1 7
+nonzero 1 8
+nonzero 1 9
+sign 3 $nothing
+sign 2 -
+milliseconds 1 0
+milliseconds 2 $sign$nonzero$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit
+milliseconds 1 8.64e15
+milliseconds 1 8640000000000001
+milliseconds 1 1.5
+nanoseconds 1 000000000n
+nanoseconds 1 000000001n
+nanoseconds 1 999999999n
+nanoseconds 1 $digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$digit$n
+
+datetext 6 $yeartext-$mm-$ddall
+datetext 1 $yeartext$mm$ddall
+yearmonthtext 3 $yeartext-$mm
+yearmonthtext 1 $yeartext$mm
+yearmonthtext 1 $yeartext-$mm-$ddall
+monthdaytext 3 $mm-$ddall
+monthdaytext 1 $mm$ddall
+monthdaytext 1 --$mm-$ddall
+monthdaytext 1 $yeartext-$mm-$ddall
+hh 2 00
+hh 2 23
+hh 2 1$digit
+hh 1 0$digit
+hh 1 24
+mi 2 00
+mi 2 59
+mi 2 3$digit
+mi 1 0$digit
+mi 1 60
+fraction 4 $nothing
+fraction 1 .$digit
+fraction 1 .$digit$digit$digit
+fraction 1 .$digit$digit$digit$digit$digit$digit
+fraction 2 .$digit$digit$digit$digit$digit$digit$digit$digit$digit
+fraction 1 ,5
+timetext 5 $hh:$mi:$mi$fraction
+timetext 2 $hh:$mi
+timetext 1 $hh$mi$mi$fraction
+timetext 1 $hh$mi
+timetext 1 $hh
+datetimetext 6 $datetext$T$timetext
+datetimetext 1 $datetext$timebehind
+timebehind 1 t$timetext
+timebehind 1  $timetext
+timebehind 1 $nothing
+offset 3 Z
+offset 1 z
+offset 2 +00:00
+offset 2 -05:00
+offset 2 +05:30
+offset 1 +0530
+offset 1 -08
+offset 1 +23:59
+offset 1 -00:00
+offset 1 +01:00
+offset 1 +14:00
+offset 1 -00:00:01
+offset 1 +01:00:00.5
+offsetornot 3 $nothing
+offsetornot 2 $offset
+zone 4 UTC
+zone 1 utc
+zone 1 +00:00
+zone 2 -05:00
+zone 2 +05:30
+zone 2 +01:00
+zone 1 -23:59
+zone 1 +0530
+zone 1 +01:00:00
+notes 12 $nothing
+notes 1 [u-ca=iso8601]
+notes 1 [u-ca=$calendar]
+notes 1 [foo=bar]
+notes 1 [!foo=bar]
+notes 1 [!u-ca=iso8601]
+notes 1 [u-ca=ISO8601]
+notes 1 [UTC]
+notes 1 [+01:00]
+notes 1 [u-ca=iso8601][u-ca=gregory]
+notes 1 [!u-ca=iso8601][u-ca=iso8601]
+notes 1 [UTC][u-ca=hebrew]
+timevalue 2 '$timetext'
+timevalue 1 { $timefield }
+timevalue 1 $time
+timevalue 1 $nothing
+zonevalue 2 '$zone'
+zonevalue 2 { timeZone: '$zone', plainTime: '$timetext' }
+
+overflow 6 $nothing
+overflow 2 , { overflow: 'constrain' }
+overflow 3 , { overflow: 'reject' }
+overflow 1 , { overflow: 'Constrain' }
+zonedoptions 4 $nothing
+zonedoptions 1 , { offset: 'use' }
+zonedoptions 1 , { offset: 'ignore' }
+zonedoptions 1 , { offset: 'prefer' }
+zonedoptions 1 , { offset: 'reject', overflow: 'reject' }
+zonedoptions 1 , { disambiguation: 'later' }
+
+length 3 { $part, $part }
+length 2 { $part }
+length 2 { $part, $part, $part, $part }
+length 1 { $minus, $minus, $minus }
+length 4 '$lengthtext'
+length 1 { $part, $minus }
+months 2 { years: $sign$few }
+months 2 { months: $sign$some }
+months 2 { years: $few, months: $some }
+hours 3 { $timepart, $timepart }
+hours 1 { $timepart }
+part 1 years: $few
+part 1 months: $some
+part 1 weeks: $few
+part 2 days: $some
+part 2 $timepart
+minus 1 years: -$few
+minus 1 months: -$some
+minus 1 weeks: -$few
+minus 1 days: -$some
+minus 1 hours: -$some
+minus 1 minutes: -$some
+minus 1 nanoseconds: -$thousand
+timepart 2 hours: $some
+timepart 2 minutes: $some
+timepart 2 seconds: $some
+timepart 1 milliseconds: $thousand
+timepart 1 microseconds: $thousand
+timepart 1 nanoseconds: $thousand
+timepart 1 seconds: $many
+timepart 1 hours: 1.5
+lengthtext 3 $signtext$P$daystext
+lengthtext 3 $signtext$P$daystext$T$timestext
+lengthtext 3 $signtext$P$T$timestext
+signtext 4 $nothing
+signtext 1 -
+signtext 1 +
+daystext 1 $few$Y
+daystext 1 $some$M
+daystext 1 $few$W
+daystext 2 $some$D
+daystext 1 $few$Y$some$M
+daystext 1 $few$M$some$D
+daystext 1 $few$Y$few$M$few$W$some$D
+timestext 1 $some$H
+timestext 1 $some$M
+timestext 2 $some$fraction$S
+timestext 1 $some$H$some$M
+timestext 1 $some$H$some$M$some$fraction$S
+timestext 1 $some.5H
+timestext 1 $some.25M
+
+T 1 T
+P 1 P
+Y 1 Y
+M 1 M
+W 1 W
+D 1 D
+H 1 H
+S 1 S
+L 1 L
+n 1 n
+
+unit 1 year
+unit 1 months
+unit 1 week
+unit 2 day
+unit 2 hour
+unit 1 minutes
+unit 1 second
+unit 1 millisecond
+unit 1 microseconds
+unit 1 nanosecond
+timeunit 2 hour
+timeunit 1 minutes
+timeunit 1 second
+timeunit 1 millisecond
+timeunit 1 microsecond
+timeunit 1 nanoseconds
+dayunit 1 year
+dayunit 1 months
+dayunit 1 week
+dayunit 1 day
+mode 1 ceil
+mode 1 floor
+mode 1 expand
+mode 1 trunc
+mode 1 halfCeil
+mode 1 halfFloor
+mode 1 halfExpand
+mode 1 halfTrunc
+mode 1 halfEven
+increment 2 1
+increment 2 2
+increment 1 3
+increment 1 4
+increment 2 5
+increment 1 6
+increment 1 8
+increment 1 10
+increment 1 12
+increment 1 15
+increment 1 24
+increment 1 30
+increment 1 100
+increment 1 500
+increment 1 0
+increment 1 2.5
+option 3 largestUnit: '$unit'
+option 3 smallestUnit: '$unit'
+option 2 roundingMode: '$mode'
+option 2 roundingIncrement: $increment
+option 1 largestUnit: 'auto'
+# Units that fit each other.
+pair 1 largestUnit: 'year', smallestUnit: '$unit'
+pair 1 largestUnit: 'day', smallestUnit: '$timeunit'
+pair 1 largestUnit: 'month', smallestUnit: 'day'
+pair 1 largestUnit: 'year', smallestUnit: 'month'
+pair 1 largestUnit: 'hour', smallestUnit: '$timeunit'
+between 3 $nothing
+between 2 , { $option* }
+between 3 , { $pair, roundingMode: '$mode' }
+between 2 , { $pair, roundingMode: '$mode', roundingIncrement: $increment }
+betweendates 3 $nothing
+betweendates 3 , { largestUnit: '$dayunit' }
+betweendates 2 , { largestUnit: 'year', smallestUnit: '$dayunit', roundingMode: '$mode' }
+betweendates 1 , { smallestUnit: '$dayunit', roundingMode: '$mode', roundingIncrement: $increment }
+betweendates 1 , { $option* }
+betweenmonths 3 $nothing
+betweenmonths 2 , { largestUnit: 'month' }
+betweenmonths 1 , { smallestUnit: 'year', roundingMode: '$mode' }
+betweenmonths 1 , { $option* }
+betweentimes 3 $nothing
+betweentimes 2 , { largestUnit: '$timeunit' }
+betweentimes 2 , { largestUnit: 'hour', smallestUnit: '$timeunit', roundingMode: '$mode' }
+betweentimes 1 , { largestUnit: 'hour', smallestUnit: '$timeunit', roundingMode: '$mode', roundingIncrement: $increment }
+betweentimes 1 , { $option* }
+rounding 2 $pair, roundingMode: '$mode'$relative
+rounding 2 $pair, roundingMode: '$mode', roundingIncrement: $increment$relative
+rounding 2 largestUnit: '$unit'$relative
+rounding 2 smallestUnit: '$unit'$relative
+rounding 1 $option$relative
+roundingtime 2 smallestUnit: '$timeunit'
+roundingtime 1 smallestUnit: 'day', roundingMode: '$mode'
+roundingtime 2 smallestUnit: '$timeunit', roundingMode: '$mode'
+roundingtime 2 smallestUnit: '$timeunit', roundingMode: '$mode', roundingIncrement: $increment
+roundingtime 1 $option
+relative 2 $nothing
+relative 2 , relativeTo: '$datetext'
+relative 2 , relativeTo: $date
+relative 1 , relativeTo: '$datetimetext'
+relative 2 , relativeTo: $zoned
+relative 1 , relativeTo: { year: $year, month: $month, day: $day }
+comparerelative 2 $nothing
+comparerelative 1 , { relativeTo: '$datetext' }
+comparerelative 1 , { relativeTo: $zoned }
+showing 2 $nothing
+showing 3 { fractionalSecondDigits: $places, roundingMode: '$mode' }
+showing 2 { fractionalSecondDigits: $places }
+showing 2 { smallestUnit: '$timeunit', roundingMode: '$mode' }
+showing 1 { calendarName: '$howshown' }
+showingzoned 2 $showing
+showingzoned 1 { offset: 'never', timeZoneName: '$zonename', calendarName: '$howshown' }
+showingdate 1 $nothing
+showingdate 2 { calendarName: '$howshown' }
+places 1 0
+places 1 1
+places 1 3
+places 1 6
+places 2 9
+places 1 'auto'
+places 1 10
+places 1 2.7
+howshown 1 auto
+howshown 1 always
+howshown 1 never
+howshown 1 critical
+zonename 1 auto
+zonename 1 never
+zonename 1 critical
+datefield 2 year: $year
+datefield 2 month: $month
+datefield 1 monthCode: '$monthcode'
+datefield 3 day: $day
+timefield 2 hour: $hour
+timefield 2 minute: $minute
+timefield 1 second: $minute
+timefield 1 millisecond: $thousand
+timefield 1 nanosecond: $thousand
+timefield 1 hour: 24
+timefield 1 minute: 60

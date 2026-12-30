@@ -17,9 +17,11 @@
 mod compare;
 mod garbage;
 mod grammar;
+mod lines;
 mod parse;
 mod productions;
 mod profiles;
+mod rows;
 mod tokens;
 mod tree;
 
@@ -146,14 +148,16 @@ fn run(args: &[String]) -> Result<bool> {
         return cases(&settings.cases, sides(0, CHOSEN));
     }
     let engine = ENGINES.iter().find(|engine| engine.profile == settings.engine);
+    if let Some((_, about)) = lines::ABOUT.iter().find(|(name, _)| *name == settings.engine) {
+        remove_programs(&settings.directory)?;
+        let search = (settings.seed, settings.seconds, settings.jobs);
+        return lines::search(*about, (&ours, &engines), &settings.directory, search);
+    }
     let programs_of = match &settings.parse {
         Some(suite) => Programs::Parsed(parse::Programs::load(suite, &settings.skips, &settings.edition)?),
         None => Programs::Written(Grammar::load()?, engine.context("no engine to compare with")?.profile),
     };
-    // What an earlier run left would pass for this one's.
-    for path in programs(&settings.directory)? {
-        std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
-    }
+    remove_programs(&settings.directory)?;
     let search = Search {
         settings: &settings,
         programs: programs_of,
@@ -195,7 +199,7 @@ fn engines(settings: &Settings, adapter: &str) -> Result<Vec<(Engine, Program)>>
     if let Some(shell) = &settings.javascriptcore {
         engines.push((javascriptcore, Program { path: shell.join("jsc"), args: args(&[]) }));
     }
-    if settings.engine != PROFILES {
+    if ENGINES.iter().any(|engine| engine.profile == settings.engine) {
         let first = engines.iter().position(|(engine, _)| engine.profile == settings.engine);
         let first = first.with_context(|| format!("no engine `{}`, or it is not there", settings.engine))?;
         engines[..=first].rotate_right(1);
@@ -206,6 +210,14 @@ fn engines(settings: &Settings, adapter: &str) -> Result<Vec<(Engine, Program)>>
 /// The programs in a directory.
 fn programs(directory: &Path) -> Result<Vec<PathBuf>> {
     files(directory, &["js"])
+}
+
+/// Take away what an earlier run left there, which would pass for this one's.
+fn remove_programs(directory: &Path) -> Result<()> {
+    for path in programs(directory)? {
+        std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
+    }
+    Ok(())
 }
 
 /// The files of a directory with one of these endings, by their names.
