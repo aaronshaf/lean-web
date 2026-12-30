@@ -12,6 +12,7 @@ mod packets;
 mod pages;
 mod registries;
 mod tls;
+mod traces;
 mod whole;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -106,7 +107,15 @@ fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
     }
     let registries = registries::files(&listed);
     println!("{}", registries::count(&listed));
+    let (mut trace, _) = texts.read(traces::SOURCE).context(traces::SOURCE)?;
+    let shown = traces::read(&mut trace).context(traces::SOURCE)?;
+    println!("{}", traces::count(&shown));
+    let shown = vec![traces::module(&shown)];
     let mut is_all_noticed = true;
+    if is_check {
+        is_all_noticed &=
+            is_noticed(traces::SOURCE, &trace, &shown, |text| Ok(vec![traces::module(&traces::read(text)?)]));
+    }
     if is_check {
         for (i, (name, text)) in registries::SOURCES.iter().zip(&lists).enumerate() {
             is_all_noticed &= is_noticed(name, text, &registries, |text| {
@@ -142,6 +151,7 @@ fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
     files.extend(packets);
     files.extend(rules);
     files.extend(registries);
+    files.extend(shown);
     Ok((files, is_all_noticed))
 }
 

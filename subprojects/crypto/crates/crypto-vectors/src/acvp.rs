@@ -303,7 +303,7 @@ fn ecc_cdh(group: &Value, test: &Value) -> Result<Asked> {
     Ok(vec![("", request, expected)])
 }
 
-/// The curve of a group of XECDH: Curve448's X448 is not there yet, and the runner answers it as unsupported.
+/// The curve of a group of XECDH.
 fn xecdh_op(group: &Value, op: &'static str) -> Result<String> {
     match text(group, "curve")? {
         "Curve25519" => Ok(op.to_string()),

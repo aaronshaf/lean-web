@@ -24,6 +24,7 @@
 "--module" = "an option of `lean-web-run` (spec 004 FR18)"
 "$0123456789abcdefghijklmnopqrstu" = "a part of the order in which V8 sorts the characters of ASCII; Node gives the whole of it"
 "1,2,840,113549" = "RFC 8017 §B.1: the first arcs of the object identifiers of RSADSI, for id-md5"
+"2,840,113549,1,1" = "RFC 8017 §B.1 and RFC 4055 §2.2: id-mgf1, the eighth of pkcs-1, whose arcs the texts write as words"
 "42774,42784,42785,42889,42890" = "UAX #29, table 3: U+A716 to U+A78A, characters that are ALetter by name"
 "4194,4196,4199,4205,4227" = "UAX #29, table 2: U+1062 to U+1083, characters that are no SpacingMark"
 "4304,4346,4349,4351" = "UAX #29, table 4: the Georgian letters that are not Lower"

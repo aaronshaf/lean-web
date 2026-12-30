@@ -2,6 +2,7 @@ import Crypto.Curve.Ecdsa
 import Crypto.Curve.Ed25519
 import Crypto.Curve.Nist
 import Crypto.Curve.X25519
+import Crypto.Curve.X448
 import Crypto.Run.Request
 
 /-! # Curves: points, keys, ECDH and ECDSA -/
@@ -112,6 +113,16 @@ def x25519PublicKey (r : Json) : Answer := do
 /-- Whether bytes are a public key of X25519: 32 of them, which the RFC accepts whatever they are (5). -/
 def x25519Check (r : Json) : Answer := do
   return .obj [("valid", .bool ((← bytes r "public").size == 32))]
+
+/-- X448 (RFC 7748, 5): the same three. -/
+def x448 (r : Json) : Answer := do
+  match X448.derive (← bytes r "private") (← bytes r "public") with
+  | some secret => return .obj [("secret", Json.ofHex secret), ("zero", .bool (X25519.isAllZero secret))]
+  | none => return failed "a key of another length"
+def x448PublicKey (r : Json) : Answer := do
+  return value? "public" (X448.derive (← bytes r "private") X448.basePoint) "a key of another length"
+def x448Check (r : Json) : Answer := do
+  return .obj [("valid", .bool ((← bytes r "public").size == 56))]
 
 /-- The context of a request: none for Ed25519, and the bytes of `context` for Ed25519ctx. -/
 def contextOf (r : Json) : Except String (Option ByteArray) := do

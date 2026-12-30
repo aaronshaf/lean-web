@@ -260,8 +260,12 @@ const fn printed(
     Printed { text, section, beginning, values }
 }
 
-const PRINTED: [Printed; 18] = [
+const PRINTED: [Printed; 22] = [
     printed("rfc8422", "5.1.1", "00 0A 00 06", &[("", "supported_groups")]),
+    printed("rfc9846", "4.2.3", "CF 21 AD 74", &[("", "retry_random")]),
+    printed("rfc9846", "4.2.3", "44 4F 57 4E 47 52 44 01", &[("", "downgrade_to_12")]),
+    printed("rfc9846", "4.2.3", "44 4F 57 4E 47 52 44 00", &[("", "downgrade_below_12")]),
+    printed("rfc9846", "4.5.2", "20202020", &[("", "signed_content")]),
     printed("rfc9001", "A.1", "client in:", &[("client in:", "client_in")]),
     printed("rfc9001", "A.1", "server in:", &[("server in:", "server_in")]),
     printed("rfc9001", "A.1", "quic key:", &[("quic key:", "quic_key")]),

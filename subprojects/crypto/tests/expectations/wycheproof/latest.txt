@@ -147,6 +147,7 @@ run rsa_three_primes_oaep_2048_sha1_mgf1sha1
 run rsa_three_primes_oaep_3072_sha224_mgf1sha224
 run rsa_three_primes_oaep_4096_sha256_mgf1sha256
 run x25519
+run x448
 
 timeout: out of time
   pbkdf2_hmacsha1/4

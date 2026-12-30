@@ -33,6 +33,7 @@ const READ: &[(&str, Reader)] = &[
     ("ecdh_secp384r1_ecpoint", ecdh),
     ("ecdh_secp521r1_ecpoint", ecdh),
     ("x25519_test", x25519),
+    ("x448_test", x25519),
     ("ed25519_test", ed25519),
     ("rsa_oaep_", rsa_oaep),
     ("rsa_three_primes_oaep_", rsa_oaep),
@@ -65,7 +66,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("ecdsa_secp521r1", "signatures in DER are not there yet (spec 063 FR8)"),
     ("ed448", "Ed448 is not there yet"),
     ("x25519_", "the formats of keys are not there yet"),
-    ("x448", "X448 is not there yet"),
+    ("x448_", "the formats of keys are not there yet"),
     ("rsa_pss_", "the formats of keys are not there yet"),
     ("primality", "Node's tests of primality are not there yet (spec 063 FR19)"),
     ("hpke_", "HPKE is not there yet"),
@@ -360,13 +361,19 @@ fn ecdsa_p1363(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     Ok(vec![("", request, json!({ "valid": is_valid(test)? }))])
 }
 
-/// X25519 (RFC 7748, 5). Of what Wycheproof calls acceptable, the RFC defines the result too: points of the twist, of small
+/// X25519 and X448 (RFC 7748, 5). Of what Wycheproof calls acceptable, the RFC defines the result too: points of the twist, of small
 /// order and with a u-coordinate that is not canonical all give the shared secret that the test has (5); whether it is all zeros
 /// is a check of its own (6.1), which `zero` answers.
 fn x25519(_: &File, group: &Value, test: &Value) -> Result<Asked> {
-    ensure!(group["curve"] == "curve25519", "which curve is {}?", group["curve"]);
-    let request = json!({ "op": "x25519", "private": test["private"], "public": test["public"] });
-    let zero = test["shared"].as_str().context("no shared secret")?.chars().all(|digit| digit == '0');
+    let op = match group["curve"].as_str() {
+        Some("curve25519") => "x25519",
+        Some("curve448") => "x448",
+        other => bail!("which curve is {other:?}?"),
+    };
+    let request = json!({ "op": op, "private": test["private"], "public": test["public"] });
+    // A key of another length gives none, and its secret is empty.
+    let shared = test["shared"].as_str().context("no shared secret")?;
+    let zero = !shared.is_empty() && shared.chars().all(|digit| digit == '0');
     let expected = match test["result"].as_str() {
         Some("valid" | "acceptable") => json!({ "secret": test["shared"], "zero": zero }),
         Some("invalid") => no_result(),

@@ -36,9 +36,10 @@ struct Table {
 const HTTP: &str = "Registries/Http";
 const HTTP2: &str = "Registries/Http2";
 const HPACK: &str = "Registries/Hpack";
+const TLS: &str = "Registries/Tls";
 
 /// The modules, each with its namespace and what it has.
-const MODULES: [(&str, &str, &str); 3] = [
+const MODULES: [(&str, &str, &str); 4] = [
     (
         HTTP,
         "Net.Http.Registry",
@@ -50,12 +51,26 @@ const MODULES: [(&str, &str, &str); 3] = [
         "The codes of HTTP/2: errors, settings, and the cipher suites that it prohibits (RFC 9113).",
     ),
     (HPACK, "Net.Hpack", "The two tables of HPACK (RFC 7541, A and B)."),
+    (
+        TLS,
+        "Net.Tls13",
+        "In which messages of TLS 1.3 each extension may stand (RFC 9846, 4.3), and its groups over finite fields (RFC 7919).",
+    ),
 ];
 
 const FIELDS: &[&str] = &["Field Name", "Status", "Section", "Comments"];
 const NAMED: &[&str] = &["Name", "Description", "Section"];
 
-const TABLES: [Table; 14] = [
+const TABLES: [Table; 15] = [
+    Table {
+        text: "rfc9846",
+        section: "4.3",
+        head: &["Extension", "TLS 1.3"],
+        of: &[Text, Text],
+        module: TLS,
+        name: "extensionPlaces",
+        about: "The extensions with their references, and the messages in which each may stand.",
+    },
     Table {
         text: "rfc9110",
         section: "9.1",
@@ -197,9 +212,9 @@ const CODES: [(&str, &str, &str, &str); 4] = [
 const SHOWS: [&str; 7] = ["rfc9110", "rfc9111", "rfc9112", "rfc5861", "rfc8246", "rfc9213", "rfc9218"];
 
 /// Every text that is read here.
-pub const SOURCES: [&str; 11] = [
+pub const SOURCES: [&str; 13] = [
     "rfc9110", "rfc9111", "rfc9112", "rfc5861", "rfc8246", "rfc9213", "rfc9218", "rfc9651", "rfc7541",
-    "rfc9113", "rfc8441",
+    "rfc9113", "rfc8441", "rfc9846", "rfc7919",
 ];
 
 /// The names that begin the examples of fields.
@@ -273,7 +288,7 @@ struct Block {
 }
 
 /// A string of Lean.
-fn quoted(own: &str) -> String {
+pub fn quoted(own: &str) -> String {
     format!("\"{}\"", own.replace('\\', "\\\\").replace('"', "\\\"").replace("\r\n", "\\r\\n"))
 }
 
@@ -457,6 +472,34 @@ fn suites(text: &mut Reading) -> Result<Definition> {
     let about = "The cipher suites of TLS 1.2 that HTTP/2 prohibits (RFC 9113, A).";
     let lean = format!("\n{}def prohibitedSuites : List String := {}\n", comment(about, 0), listed(&names));
     Ok(Definition { module: HTTP2, lean })
+}
+
+/// The groups of RFC 7919, each with its name, its number in the registry, its generator and its prime.
+fn finite_fields(text: &mut Reading) -> Result<Definition> {
+    let mut rows = Vec::new();
+    for i in 1..=5 {
+        let section = format!("A.{i}");
+        let own = text.sections().iter().find(|one| one.name == section);
+        let name = own.with_context(|| format!("no §{section}"))?.title.clone();
+        let place = format!("§{section}");
+        let [number] = text.numbers(&place, "has registry value {n} and is calculated from the")?;
+        // Its own words stand at the end of a page, and so with the paragraph before it. Its half, q, begins with 7.
+        let own = places(text, &section, |one| one.lines[0].trim_start().starts_with("FFFFFFFF"))?;
+        ensure!(own.len() == 1, "§{section} has {} primes", own.len());
+        let digits: String = text.example_at(&place, own[0])?.lines.concat().split_whitespace().collect();
+        let digits = digits.to_lowercase();
+        ensure!(digits.bytes().all(|b| b.is_ascii_hexdigit()), "`{digits}` is no number");
+        let [generator] = text.numbers(&place, "The generator is: g = {n}")?;
+        rows.push(format!("({}, {number}, {generator}, 0x{digits})", quoted(&name)));
+    }
+    let about =
+        "The groups over finite fields: name, number in the registry, generator and prime (RFC 7919, A).";
+    let lean = format!(
+        "\n{}def finiteFields : List (String × Nat × Nat × Nat) := {}\n",
+        comment(about, 0),
+        listed(&rows)
+    );
+    Ok(Definition { module: TLS, lean })
 }
 
 /// HPACK's code: `( 47)  |011000  18  [ 6]`, for each octet and for the end of a string.
@@ -752,6 +795,7 @@ pub fn read(name: &'static str, text: &mut Reading) -> Result<Said> {
             said.blocks = blocks(text)?;
         }
         "rfc9113" => said.definitions.push(suites(text)?),
+        "rfc7919" => said.definitions.push(finite_fields(text)?),
         _ => {}
     }
     Ok(said)

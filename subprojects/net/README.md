@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And all of HTTP but version 3, as a client has it: requests and responses, HTTP/1.1, HTTP/2 with HPACK, structured fields, and the cache. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And all of HTTP but version 3, as a client has it: requests and responses, HTTP/1.1, HTTP/2 with HPACK, structured fields, and the cache. And a client of TLS 1.3, with its records. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -192,12 +192,32 @@ open Net Net.Http
 -- some (57, [":method=GET", ":scheme=http", ":path=/", ":authority=www.example.com"])
 ```
 
-**Not there yet:** the rest: keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
+**A connection of TLS 1.3** is a value too. It gives the bytes to send, and takes those that came, together with what somebody found out about the server's certificates. Every random byte comes from you:
+
+```lean
+import Net.Tls.Connection
+open Net Net.Tls13
+
+-- as many bytes as a client needs, all the same: a real one takes other ones for each connection
+def chance : Chance :=
+  { random := ⟨Array.replicate 32 1⟩, session := ⟨Array.replicate 32 2⟩
+    share := fun group => ⟨Array.replicate (randomSize true group) 3⟩ }
+
+def offer : Offer := { serverName := some "example.org".toUTF8, protocols := ["h2".toUTF8, "http/1.1".toUTF8] }
+
+-- the record with the ClientHello, and nothing to say yet
+#eval (Connection.start {} offer chance).map fun (_, bytes, events) => (bytes.size, bytes.extract 0 6, events.length)
+-- some (215, hex "1603 0100 d201", 0)
+```
+
+What comes from the server goes into `received`. It gives the client's answers and its events: the certificates, for which it waits until you say `certified`, the protocol, data, tickets, and the end. `send` and `close` are for the application.
+
+**Not there yet:** the rest: TLS 1.2, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 
 - [Spec 069](specs/069-network-protocols/spec.md) says what it has to do, and which tests hold it to that.
-- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, `lean/Net/Grammar/` how a grammar is read, `lean/Net/Http/` HTTP, and `lean/Net/Gen/` what is generated from the RFCs.
+- `lean/Net/` is its library, `Net`. It may import `Compression` and `Crypto`, and Lean's own library. `lean/Net/Wire/` has how values become bytes, `lean/Net/Grammar/` how a grammar is read, `lean/Net/Http/` HTTP, `lean/Net/Tls/` TLS, and `lean/Net/Gen/` what is generated from the RFCs.
 - `crates/net-gen` reads the RFCs and generates it, `spec-data/` has the licenses and the corrections of what is read, and what makes each sentence of a text true (`marks.txt`), and `tests/` will have its own cases and what its suites are expected to do.
 
 To build it and to check it alone, from the root of the repository:
