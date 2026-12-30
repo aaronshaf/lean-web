@@ -48,6 +48,7 @@ mod test_knowledge;
 mod text;
 mod texts;
 mod tree;
+mod units_first;
 mod whole;
 mod words;
 
@@ -151,6 +152,13 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: lanes::next,
+    },
+    Command {
+        name: "units-first",
+        summary: "Refuse a hand-off of a lane that writes no unit of its text while one is to be written, and brings, repairs and reads nothing.",
+        serves: &[Req(6, 14)],
+        args: &[BASE],
+        run: units_first::units_first,
     },
     Command {
         name: "files",

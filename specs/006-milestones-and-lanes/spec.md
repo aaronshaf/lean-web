@@ -207,7 +207,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | FR11 | `what_lands_was_read` (with `Read-by:`, spec 002 FR11); `review: hand-offs moved to the backup after 30 minutes, corrected texts confirmed` | unit, review |
 | FR12 | `review: each spec's audit commit, read` | review |
 | FR13 | `review: the map names every subsystem of spec 001 FR10 items 1 to 4 and changes with each assignment`; `the_map_is_read`; `xtask coverage` (spec 004 FR25); `coverage_prints_every_subsystem_of_the_map`, `a_subsystem_is_complete_when_nothing_is_left`; `review: each status gives every row` | review, unit |
-| FR14 | `xtask next`; `lanes_have_their_texts_in_order`, `written_is_told_from_read`, `next_prints_the_units_that_come_next`, `each_lane_is_at_its_first_open_step`, `every_name_of_a_step_has_units`; `TODO units_first` (a hand-off that writes no unit is refused); `review: units written by each lane, every half hour` | unit, review |
+| FR14 | `xtask next`; `lanes_have_their_texts_in_order`, `written_is_told_from_read`, `next_prints_the_units_that_come_next`, `each_lane_is_at_its_first_open_step`, `every_name_of_a_step_has_units`; `xtask units-first`; `units_first_refuses_what_writes_none`, `a_new_reader_counts`, `a_written_text_is_measured`, `other_ways_are_held_to_the_counts`, `every_commit_names_its_lane`; `review: units written by each lane, every half hour` | unit, review |
 | FR15 | `review: units written and read by each lane, every half hour; fifty marks of each lane that say that there is nothing to do, every day` | review |
 
 ## Decision log

@@ -539,13 +539,45 @@ pub struct Listed {
     pub state: State,
 }
 
+/// How far every unit is, and the texts that were not there: nobody knows it of theirs.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Listing {
+    pub units: Vec<Listed>,
+    pub gone: BTreeSet<String>,
+}
+
+/// What a commit has, counted by its own program as for `coverage --check`; none when that does not say it yet.
+pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
+    let commit = format!("{commit}^{{commit}}");
+    let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
+    let count: &Counting<'_> = &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo);
+    Ok(at_base(repo, commit.trim(), count)?.listed())
+}
+
+/// What this checkout has: as `coverage --check` has kept it of the same tree, or counted now.
+pub fn listed_here(repo: &Repo) -> Result<Listing> {
+    let kept = kept(repo, "HEAD^{tree}")?;
+    if is_clean(repo)? && kept.is_file() {
+        let counts = read_counts(&kept)?;
+        let is_all = !has_come(repo, "HEAD", &counts.gone)?;
+        if let Some(listed) = counts.listed().filter(|_| is_all) {
+            return Ok(listed);
+        }
+    }
+    generate::write_silently(repo)?;
+    let known = Known::of(repo)?;
+    let programs = Programs::build(repo)?;
+    let (counted, _) = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let counts = Tally::of(&known, &counted)?;
+    keep(repo, &counts)?;
+    Ok(counts.listed().unwrap_or_default())
+}
+
 /// The texts of a checkout, for who asks for the units of some of them (`lanes.rs`).
 pub struct Texts(Known);
 
 impl Texts {
-    /// Comments of generated modules say what is written too, so these are written first.
     pub fn of(repo: &Repo) -> Result<Texts> {
-        generate::write_silently(repo)?;
         Ok(Texts(Known::of(repo)?))
     }
 
@@ -693,6 +725,55 @@ struct Tally {
     done: AllDone,
     /// The texts that were not there when it was counted, by the same names.
     gone: BTreeSet<String>,
+    /// How far each unit is, by text and subsystem. A commit from before `units-first` does not say it.
+    #[serde(default)]
+    states: Option<BTreeMap<String, BTreeMap<String, States>>>,
+}
+
+/// Units by how far they are (`State`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct States {
+    done: BTreeSet<String>,
+    read_once: BTreeSet<String>,
+    /// By why they are left out.
+    left_out: BTreeMap<String, BTreeSet<String>>,
+    /// By what they wait for: one can wait for several things.
+    to_write: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl States {
+    fn add(&mut self, unit: &Unit) {
+        let name = unit.unit.clone();
+        match unit.state() {
+            State::Done => drop(self.done.insert(name)),
+            State::ReadOnce => drop(self.read_once.insert(name)),
+            State::LeftOut(why) => drop(self.left_out.entry(why).or_default().insert(name)),
+            State::ToWrite(waits) => {
+                for what in waits {
+                    self.to_write.entry(what).or_default().insert(name.clone());
+                }
+            }
+        }
+    }
+
+    fn units(&self) -> BTreeMap<&str, State> {
+        let mut found = BTreeMap::new();
+        found.extend(self.done.iter().map(|unit| (unit.as_str(), State::Done)));
+        found.extend(self.read_once.iter().map(|unit| (unit.as_str(), State::ReadOnce)));
+        for (why, units) in &self.left_out {
+            found.extend(units.iter().map(|unit| (unit.as_str(), State::LeftOut(why.clone()))));
+        }
+        for (what, units) in &self.to_write {
+            for unit in units {
+                match found.entry(unit).or_insert_with(|| State::ToWrite(BTreeSet::new())) {
+                    State::ToWrite(waits) => drop(waits.insert(what.clone())),
+                    other => *other = State::ToWrite([what.clone()].into()),
+                }
+            }
+        }
+        found
+    }
 }
 
 impl Tally {
@@ -700,7 +781,28 @@ impl Tally {
         let set = known.versions.set(DEFAULT_SET)?;
         let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
         let gone = known.gone.iter().map(name).collect::<Result<_>>()?;
-        Ok(Tally { done: counted.done(&known.versions)?, gone })
+        let mut states: BTreeMap<String, BTreeMap<String, States>> = BTreeMap::new();
+        for (subsystem, unit) in &counted.units {
+            let of_text = states.entry(unit.text.clone()).or_default();
+            of_text.entry(subsystem.clone()).or_default().add(unit);
+        }
+        Ok(Tally { done: counted.done(&known.versions)?, gone, states: Some(states) })
+    }
+
+    /// How far each unit is; none when who counted did not say.
+    fn listed(&self) -> Option<Listing> {
+        let mut units = Vec::new();
+        for (text, subsystems) in self.states.as_ref()? {
+            for (subsystem, states) in subsystems {
+                units.extend(states.units().into_iter().map(|(unit, state)| Listed {
+                    text: text.clone(),
+                    unit: unit.to_string(),
+                    subsystem: subsystem.clone(),
+                    state,
+                }));
+            }
+        }
+        Some(Listing { units, gone: self.gone.iter().map(|name| text_of(name).to_string()).collect() })
     }
 
     /// Every text, by its name and its version.
@@ -1110,10 +1212,15 @@ fn write(path: &Path, counts: &Tally) -> Result<()> {
 
 /// Keep the counts of this commit, which is the base of the next one; not when something here is in no commit.
 fn keep(repo: &Repo, counts: &Tally) -> Result<()> {
-    if repo::output(repo.command("git").args(["status", "--porcelain"]))?.is_empty() {
+    if is_clean(repo)? {
         write(&kept(repo, "HEAD^{tree}")?, counts)?;
     }
     Ok(())
+}
+
+/// Whether everything here is in the newest commit.
+fn is_clean(repo: &Repo) -> Result<bool> {
+    Ok(repo::output(repo.command("git").args(["status", "--porcelain"]))?.is_empty())
 }
 
 /// The texts that nobody has pinned yet: they are not in the counts, and are named for that.
@@ -2833,7 +2940,7 @@ mod tests {
         };
         // One that nobody has pinned any more is gone with what was done; one that is only not on this machine is not.
         assert_eq!(fewer(&before.done, &now(&of(&["two 1"]))).len(), 3);
-        let absent = Tally { done: of(&["two 1"]), gone: ["one 1".to_string()].into() };
+        let absent = Tally { done: of(&["two 1"]), gone: ["one 1".to_string()].into(), ..Tally::default() };
         assert_eq!((fewer(&before.done, &absent).len(), not_known(&before, &absent).len()), (0, 0));
         // At the base the files of `one` were not there: what was done of it is not known, which has to be said.
         assert_eq!(not_known(&absent, &before).len(), 1);
@@ -2884,7 +2991,7 @@ mod tests {
             assert_eq!(recount(&before, wrong), (1, 1, 0), "{wrong}");
         }
         // The old one was not there when the base was counted.
-        let absent = Tally { done: [].into(), gone: ["one 1".to_string()].into() };
+        let absent = Tally { gone: ["one 1".to_string()].into(), ..Tally::default() };
         let now = Tally { done: with(&next), ..Tally::default() };
         assert!(not_known(&absent, &now)[0].message.contains("`Recounted: one: 1 -> 2, not known: <why>`"));
         assert_eq!(recount(&absent, "1 -> 2, not known"), (0, 0, 0));

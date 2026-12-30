@@ -20,7 +20,7 @@ use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
     commits, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes, spec_check,
-    specs,
+    specs, units_first,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -50,6 +50,7 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         let commits = commits::since(repo, base)?;
         let specs = specs::read(&tree).0;
         findings.extend(commits::check(&commits, &specs));
+        findings.extend(units_first::check_named(repo, base, &commits)?);
         let messages: Vec<&str> = commits.iter().map(|commit| commit.message.as_str()).collect();
         findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
         if is_landing {
@@ -178,6 +179,9 @@ const LOGS: &str = "target/landing/logs";
 /// The step that others wait for: what they run and look at is built in it.
 const BUILDS: &str = "lean: both Leans build";
 
+/// The step that counts the units of the texts, here and at the base.
+const COUNTS: &str = "coverage --check";
+
 /// Whether the steps of a landing run beside each other: where there are processors and memory for the builds, `replay`, the tests and the suites
 /// together. On one with 174 processors they take 60 GB. On a smaller machine they run one after the other, each with all processors.
 fn has_room() -> bool {
@@ -222,14 +226,15 @@ impl Jobs<'_> {
             // with 87, and 144 s with 58.
             jobs.push(job(BUILDS, build, &[], processors::all() * 2 / 3));
         }
-        if has(Check::Coverage) {
-            jobs.push(job(
-                "coverage --check",
-                self.xtask(&["coverage", "--check", "--base", base])?,
-                &[],
-                12,
-            ));
+        let is_counted = has(Check::Coverage);
+        if is_counted {
+            jobs.push(job(COUNTS, self.xtask(&["coverage", "--check", "--base", base])?, &[], 12));
         }
+        // Of the same counts, which `coverage --check` keeps.
+        let counts = if is_counted || !units_first::needs_counts(repo, base)? { 1 } else { 12 };
+        jobs.push(
+            job("units first", self.xtask(&["units-first", "--base", base])?, &[], counts).behind(COUNTS),
+        );
         for (package, command) in plan
             .generators()
             .map(|these| generate::checks(repo, programs, these))
@@ -771,7 +776,8 @@ mod tests {
                 "rust: tests",
                 BUILDS,
                 "lean: replay",
-                "coverage --check",
+                COUNTS,
+                "units first",
                 "test262"
             ]
             .into_iter()
@@ -788,7 +794,14 @@ mod tests {
         let names: Vec<&str> = none.iter().map(|(name, ..)| name.as_str()).collect();
         assert_eq!(
             names,
-            [BUILDS, "rust: tests of the tools", "words", "deps --external", own[0].name.as_str()]
+            [
+                BUILDS,
+                "units first",
+                "rust: tests of the tools",
+                "words",
+                "deps --external",
+                own[0].name.as_str()
+            ]
         );
         assert_eq!(none[0].1, ["build", "--both", "--no-library", "--also", own[0].runner()]);
         // Of a library, the modules that the change reaches are replayed, and the others not; and when it reaches none that is there, as when a

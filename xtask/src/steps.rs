@@ -39,13 +39,20 @@ pub struct Job {
     pub command: Command,
     /// The steps that have to pass before it starts, for it needs what they make. One that is not in the same run is not waited for.
     pub after: Vec<&'static str>,
+    /// One that has to be over before it starts, however it ends: it keeps something that this one would have to make again.
+    pub behind: Option<&'static str>,
     /// How many processors it can keep busy: more of them do not make it quicker.
     pub processors: usize,
 }
 
 impl Job {
     pub fn new(name: &str, command: Command, after: &[&'static str], processors: usize) -> Job {
-        Job { name: name.to_string(), command, after: after.to_vec(), processors }
+        Job { name: name.to_string(), command, after: after.to_vec(), behind: None, processors }
+    }
+
+    /// The same behind another step.
+    pub fn behind(self, step: &'static str) -> Job {
+        Job { behind: Some(step), ..self }
     }
 }
 
@@ -103,6 +110,7 @@ impl Steps {
         let mut waiting = jobs;
         for job in &mut waiting {
             job.after.retain(|name| names.iter().any(|own| own == name));
+            job.behind = job.behind.filter(|name| names.iter().any(|own| own == name));
         }
         let mut running: Vec<Running> = Vec::new();
         let mut looked_at = Instant::now();
@@ -121,7 +129,7 @@ impl Steps {
                     self.could_not_run(job.name, &why);
                     continue;
                 }
-                if job.after.iter().any(|need| ended(need).is_none()) {
+                if job.after.iter().chain(&job.behind).any(|need| ended(need).is_none()) {
                     left.push(job);
                     continue;
                 }
@@ -350,6 +358,18 @@ mod tests {
         let (_, ended, ..) =
             run(vec![job("a", "true", &["b"]), job("b", "true", &["a"]), job("c", "true", &[])], 9);
         assert_eq!(ended, [of("a", not), of("b", not), of("c", Ended::Passed)]);
+        // What only has to be over before another starts may fail, and is not waited for where it is not asked for.
+        let (_, ended, order, _) = run(
+            vec![
+                job("a", "true", &[]).behind("b"),
+                job("b", "sleep 0.05; exit 1", &[]),
+                job("c", "true", &[]).behind("z"),
+            ],
+            9,
+        );
+        assert_eq!(ended, [of("a", Ended::Passed), of("b", Ended::Failed), of("c", Ended::Passed)]);
+        let at = |line: &str| order.iter().position(|own| own == line);
+        assert!(at("+a") > at("-b") && at("+c") < at("-b"), "{order:?}");
         std::fs::remove_dir_all(&place).unwrap();
     }
 

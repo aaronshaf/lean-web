@@ -85,12 +85,12 @@ impl Step {
         }
     }
 
-    fn is_for(&self, text: &str, subsystem: &str) -> bool {
+    pub fn is_for(&self, text: &str, subsystem: &str) -> bool {
         self.names().iter().any(|name| name.is_for(text, subsystem))
     }
 
     /// The units that are this step's, in the order of its names, and of each text in the order that its reader has them.
-    fn units<'a>(&self, all: &'a [Listed]) -> Vec<&'a Listed> {
+    pub fn units<'a>(&self, all: &'a [Listed]) -> Vec<&'a Listed> {
         let mut found: Vec<(usize, &Listed)> = Vec::new();
         for unit in all {
             found.extend(self.names().iter().position(|name| name.has(unit)).map(|place| (place, unit)));
@@ -122,6 +122,18 @@ impl Lanes {
     pub fn of(repo: &Repo) -> Result<Lanes> {
         let text = std::fs::read_to_string(repo.path(FILE)).with_context(|| format!("reading {FILE}"))?;
         Lanes::read(&text)
+    }
+
+    /// The lanes that another order has and this one does not.
+    pub fn add_new(&mut self, other: Lanes) {
+        for (name, lane) in other.0 {
+            self.0.entry(name).or_insert(lane);
+        }
+    }
+
+    /// Whether a lane has texts to write.
+    pub fn is_writing(&self, name: &str) -> bool {
+        self.0.get(name).is_some_and(|lane| lane.free.is_none())
     }
 
     pub fn lane(&self, name: &str) -> Result<&Lane> {
