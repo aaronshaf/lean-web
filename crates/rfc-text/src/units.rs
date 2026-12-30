@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 use units::citations::{Citation, references as called};
+use units::marked::is_only_a_number;
 use units::rules::{Bound, bound};
 use units::sentences::{Form, Passage};
 use units::{Kind, Role, Said, Tree, Unit};
@@ -12,7 +13,7 @@ use units::{Kind, Role, Said, Tree, Unit};
 use crate::errata::Erratum;
 use crate::notation::{Construct, Named, construct_of_each, constructs, form};
 use crate::pages::indentation;
-use crate::reading::{Account, Reading};
+use crate::reading::{Part, Reading};
 use crate::references::{self, References};
 use crate::sections::{Rfc, Section, words};
 
@@ -143,10 +144,10 @@ pub enum Left {
     Elsewhere,
 }
 
-/// The units of a text that is read whole (`crate::reading`). What is done is told by the reading and not by the names of sections in comments,
-/// for who names a section has not all that it says, and can say that it is not here: a unit is done when every sentence and every formal part of
-/// it is read, or quoted by the library. Of a part that is left out for a reason, `left` says what there is to do for it all the same, and the
-/// unit waits for that. One that is left out whole, with nothing to do, has the reasons, and nothing waits for it.
+/// The units of a text that is read whole (`crate::reading`): each part of each section, `5.1/2`, as it is with its corrections. What is done is told by the reading and not
+/// by the names of sections in comments, for who names a section has not all that it says, and can say that it is not here: a part is done when all of it is read, or
+/// quoted by the library. Of one that is left out for a reason, `left` says what there is to do for it all the same, and it waits for that. One with nothing to do has the
+/// reason, and nothing waits for it.
 pub fn of_reading(
     of: &Text,
     reading: &Reading,
@@ -155,70 +156,71 @@ pub fn of_reading(
     left: impl Fn(&str) -> Left,
 ) -> Result<Vec<Unit>> {
     let is_cited = |number| tree.told_of_erratum(number).is_some_and(|told| told.is_by(Role::Library));
-    let accounts = reading.accounts(of.cited, tree.quotations(of.cited), is_cited);
-    let (reasons, empty) = (reading.left_out(), passage_of(of.text));
+    let parts = reading.accounts_of_parts(of.cited, tree.quotations(of.cited), is_cited);
+    let empty = passage_of(of.text);
     let (rfc, named) = reading.itself();
-    let mut found: Vec<Unit> =
-        units_of(of, rfc, named, errata, tree).into_iter().map(|said| said.unit).collect();
-    let mut left_out = BTreeSet::new();
-    for unit in &mut found {
-        let own: Vec<&Account> = accounts.iter().filter(|account| account.section == unit.unit).collect();
-        // One that a decision gives up stays that, and an erratum has no paragraphs.
-        if own.is_empty() || unit.excluded.is_some() {
+    let references = References::of(rfc);
+    let mut found = Vec::new();
+    for said in units_of(of, rfc, named, errata, tree) {
+        // An erratum has no paragraphs, and what another library has counts as it does there.
+        let is_elsewhere = |part: &Part| {
+            let why = part.left_out.as_deref();
+            why.is_some_and(|why| matches!(left(why), Left::Elsewhere))
+        };
+        let own = parts.get(&said.unit.unit).filter(|own| !own.iter().any(is_elsewhere));
+        let Some(own) = own else {
+            let one = units::Counted {
+                text: of.name.to_string(),
+                cited: of.cited.to_string(),
+                file: String::new(),
+                units: vec![said],
+            };
+            found.extend(units::marked::by_comments_alone(tree, &one).into_iter().map(|said| said.unit));
             continue;
-        }
-        let why = reasons.iter().filter(|(section, ..)| *section == unit.unit);
-        let why: BTreeSet<&str> = why.map(|(_, why, _)| why.as_str()).collect();
-        if why.iter().any(|why| matches!(left(why), Left::Elsewhere)) {
-            continue;
-        }
-        let mut waits = BTreeSet::new();
-        let prose = own.iter().filter(|account| account.form == Form::Prose);
-        for sentence in prose.flat_map(|account| &account.open) {
+        };
+        let is_one = |part: &Part| part.form != Form::Prose || !is_only_a_number(&part.text);
+        for (i, part) in own.iter().enumerate().filter(|(_, part)| is_one(part)) {
             let mut passage = empty.clone();
-            passage.push(sentence, Form::Prose);
-            waits.extend(passage.sentences().into_iter().map(|(binding, _)| binding.waits()));
-        }
-        let is_open = |i: usize| own.iter().any(|account| account.number == i && !account.open.is_empty());
-        let open = reading.constructs(&format!("§{}", unit.unit), is_open)?;
-        waits.extend(open.iter().map(|construct| construct.waits()));
-        let is_data = unit.kind == Kind::Data;
-        if waits.is_empty() && own.iter().any(|account| !account.open.is_empty()) {
-            waits.insert(if is_data { EXAMPLES } else { WORDS });
-        }
-        // Who reads an example has to run it, too.
-        if is_data && unit.waits.iter().any(|what| what == EXAMPLES) {
-            waits.insert(EXAMPLES);
-        }
-        waits.extend(why.iter().filter_map(|why| match left(why) {
-            Left::ToDo(what) => Some(what),
-            _ => None,
-        }));
-        if waits.is_empty() && own.iter().all(|account| account.left_out.is_some()) {
-            unit.excluded = Some(why.into_iter().collect::<Vec<_>>().join("; "));
-            if unit.kind == Kind::Definition {
+            passage.push(&part.text, part.form);
+            let bindings: BTreeSet<&str> =
+                passage.sentences().into_iter().map(|(binding, _)| binding.waits()).collect();
+            let kind = match part.construct {
+                _ if said.unit.kind == Kind::Data => Kind::Data,
+                Some(construct) => kind(&[construct].into(), &Passage::default(), false),
+                None if !bindings.is_empty() => Kind::Requirement,
+                None if part.is_open => Kind::Prose,
+                None => Kind::Definition,
+            };
+            let mut waits = BTreeSet::new();
+            if part.is_open {
+                waits.extend(match part.construct {
+                    _ if kind == Kind::Data => vec![EXAMPLES],
+                    Some(construct) => vec![construct.waits()],
+                    None if bindings.is_empty() => vec![PROSE],
+                    None => bindings.into_iter().collect(),
+                });
+            }
+            // Who reads an example has to run it, too.
+            if kind == Kind::Data && said.unit.waits.iter().any(|what| what == EXAMPLES) {
+                waits.insert(EXAMPLES);
+            }
+            let why = part.left_out.as_deref();
+            if let Some(Left::ToDo(what)) = why.map(&left) {
+                waits.insert(what);
+            }
+            // One that a decision gives up stays that.
+            let why = why.filter(|_| waits.is_empty()).map(str::to_string);
+            let excluded = said.unit.excluded.clone().or(why);
+            found.push(Unit {
+                text: of.name.to_string(),
+                unit: format!("{}/{}", said.unit.unit, i + 1),
                 // No word of it binds, and it turned out to define nothing.
-                unit.kind = Kind::Prose;
-            }
-            left_out.insert(unit.unit.clone());
+                kind: if excluded.is_some() && kind == Kind::Definition { Kind::Prose } else { kind },
+                waits: waits.into_iter().map(str::to_string).collect(),
+                uses: uses(of, rfc, &references, &said.unit.unit, &part.text).into_iter().collect(),
+                excluded,
+            });
         }
-        unit.waits = waits.into_iter().map(str::to_string).collect();
-    }
-    // The number of a section means what is below it, too: of one that is left out, only that is something to wait for.
-    let to_do: Vec<String> =
-        found.iter().map(|unit| unit.unit.clone()).filter(|name| !left_out.contains(name)).collect();
-    for unit in &mut found {
-        let mut uses = BTreeSet::new();
-        for name in std::mem::take(&mut unit.uses) {
-            if left_out.contains(&name) {
-                let is_below =
-                    |other: &&String| **other != unit.unit && other.starts_with(&format!("{name}."));
-                uses.extend(to_do.iter().filter(is_below).cloned());
-            } else {
-                uses.insert(name);
-            }
-        }
-        unit.uses = uses.into_iter().collect();
     }
     Ok(found)
 }
@@ -232,6 +234,22 @@ pub use units::marked::{EXAMPLES, PROSE};
 /// Whether a section only thanks or refers, and so is no part of what the text says.
 pub fn is_apart(section: &Section) -> bool {
     says_nothing_of_its_subject(&section.title) || references::is_list(section)
+}
+
+/// What a section refers to in these words: other sections, and other texts. `[?]` stands in front of a section that is not there.
+fn uses(of: &Text, rfc: &Rfc, references: &References, section: &str, says: &str) -> BTreeSet<String> {
+    let name = |place: Citation| match place.section {
+        // A section that this text has not is one of another, which it names in other words.
+        Some(other) if place.text == of.cited && rfc.section(&other).is_none() => {
+            Some(format!("[?]:{other}"))
+        }
+        Some(other) if place.text == of.cited => (other != section).then_some(other),
+        // A text that only gives more information is no part of what the section says; a place in one is.
+        None if place.text == of.cited || references.informative.contains(&place.text) => None,
+        None => Some(place.text),
+        Some(other) => Some(format!("{}:{other}", place.text)),
+    };
+    called(says, of.cited, &references.labels).into_iter().filter_map(name).collect()
 }
 
 /// The unit of a section; none for one that only thanks or refers, or that has nothing but sections.
@@ -277,24 +295,8 @@ fn unit(
             waits.insert(WORDS);
         }
     }
-    let name = |place: Citation| match place.section {
-        // A section that this text has not is one of another, which it names in other words.
-        Some(other) if place.text == of.cited && rfc.section(&other).is_none() => {
-            Some(format!("[?]:{other}"))
-        }
-        Some(other) if place.text == of.cited => (other != section.name).then_some(other),
-        // A text that only gives more information is no part of what the section says; a place in one is.
-        None if place.text == of.cited || references.informative.contains(&place.text) => None,
-        None => Some(place.text),
-        Some(other) => Some(format!("{}:{other}", place.text)),
-    };
-    let uses = |says: &str| -> BTreeSet<String> {
-        called(says, of.cited, &references.labels).into_iter().filter_map(name).collect()
-    };
-    let of_parts = match tree.is_marked(of.name) {
-        true => passage.parts().into_iter().map(|(_, says)| uses(says)).collect(),
-        false => vec![],
-    };
+    let uses = |says: &str| uses(of, rfc, references, &section.name, says);
+    let of_parts = passage.parts().into_iter().map(|(_, says)| uses(says)).collect();
     let unit = Unit {
         text: of.name.to_string(),
         unit: section.name.clone(),
@@ -532,8 +534,8 @@ Acknowledgements
         assert!(test.contains("3.1: steps; 3.2: a definition in words") && !test.contains("4.1"), "{test}");
     }
 
-    /// spec 004 FR25: of a text that is read whole a unit is done when all that it says is read or quoted, whatever comments name it. One that is left
-    /// out whole has the reasons, and nobody waits for it; one with something left out that is still to do waits for that.
+    /// spec 004 FR25: of a text that is read whole each part is a unit, done when all that it says is read or quoted, whatever comments name its section. One that is left
+    /// out has the reason, and nobody waits for it; one with something left out that is still to do waits for that. The number of a step is no sentence.
     #[test]
     fn units_of_a_reading_are_done_by_what_is_read() {
         let mut reading = Reading::new(TEXT);
@@ -551,28 +553,31 @@ Acknowledgements
         };
         let found = of_reading(&text, &reading, &[], &tree, left).unwrap();
         let expected = [
-            "1 Prose waits  uses ",
-            "2 Prose waits a definition in words uses ",
-            "3 Requirement waits a writer uses 3.1 rfc5280:4.1.2.7",
-            "3.1 Algorithm waits steps uses 3 [?]:7.7 [X]:9.9",
-            "3.2 Definition waits a writer uses rfc3629",
-            "4.1 Data waits examples and test vectors uses ",
-            "5 Prose waits a definition in words uses ",
-            "5.1 Prose waits a definition in words uses ",
+            "1/1 Prose waits  uses ",
+            "2/1 Prose waits somebody to look at it uses ",
+            "3/1 Requirement waits  uses 3.1 rfc5280:4.1.2.7",
+            "3/2 Requirement waits a writer uses ",
+            "3.1/2 Algorithm waits steps uses 3",
+            "3.1/4 Algorithm waits steps uses [X]:9.9",
+            "3.1/5 Algorithm waits steps uses [?]:7.7",
+            "3.2/1 Definition waits a writer uses rfc3629",
+            "4.1/1 Data waits examples and test vectors uses ",
+            "5/1 Prose waits somebody to look at it uses ",
+            "5.1/1 Prose waits somebody to look at it uses ",
         ];
         assert_eq!(shown(&found), expected);
         let left_out: Vec<_> =
             found.iter().filter_map(|unit| Some((&unit.unit[..], unit.excluded.as_deref()?))).collect();
-        assert_eq!(left_out, [("1", why)]);
-        // What names a section that is left out waits for what is below it.
+        assert_eq!(left_out, [("1/1", why)]);
+        // One that another library has counts as it does there: by what that quotes, sentence by sentence.
         let mut reading = Reading::new(TEXT);
         reading.skip_section("§3", why).unwrap();
-        let found = of_reading(&text, &reading, &[], &tree, |_| Left::Nothing).unwrap();
-        let of = |name: &str| found.iter().find(|unit| unit.unit == name).unwrap().uses.join(" ");
-        assert_eq!(of("3.1"), "3.2 [?]:7.7 [X]:9.9");
-        // One that another library has counts as it does there.
         let found = of_reading(&text, &reading, &[], &tree, |_| Left::Elsewhere).unwrap();
-        let three = found.iter().find(|unit| unit.unit == "3").unwrap();
-        assert_eq!((three.excluded.as_deref(), three.waits.is_empty()), (None, false));
+        let of = |name: &str| found.iter().find(|unit| unit.unit == name).unwrap();
+        assert_eq!((of("3/1").excluded.as_deref(), of("3/1").waits.len()), (None, 1));
+        tree.add(library, "/-- RFC 9999, 3: \"A key MUST have 32 bytes (see Section 3.1 and RFC 5280, Section 4.1.2.7).\" -/");
+        let found = of_reading(&text, &reading, &[], &tree, |_| Left::Elsewhere).unwrap();
+        let waits = |name: &str| found.iter().find(|unit| unit.unit == name).unwrap().waits.join(" & ");
+        assert_eq!([waits("3/1"), waits("3/2")], ["", "a sentence that says what may be"]);
     }
 }

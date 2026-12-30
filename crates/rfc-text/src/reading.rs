@@ -28,7 +28,7 @@ use crate::corrections::{
 };
 use crate::drawings::Drawing;
 use crate::layouts::Structure;
-use crate::notation::{Construct, Named, constructs, form};
+use crate::notation::{Construct, Named, construct_of_each, constructs, form};
 use crate::pages::{Paragraph, indentation, mark, paragraphs};
 use crate::phrases::{self, Said};
 use crate::presentation::{self, Placed};
@@ -48,6 +48,19 @@ pub struct Account {
     pub text: String,
     /// What it says that nobody accounts for.
     pub open: Vec<String>,
+    /// Why nothing of it has to be here, where all of it is left out.
+    pub left_out: Option<String>,
+}
+
+/// What is known of a sentence, or of a paragraph that is no prose.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Part {
+    pub form: Form,
+    /// Of which construct its paragraph is; none for prose.
+    pub construct: Option<Construct>,
+    pub text: String,
+    /// Whether it says something that nobody accounts for.
+    pub is_open: bool,
     /// Why nothing of it has to be here, where all of it is left out.
     pub left_out: Option<String>,
 }
@@ -935,6 +948,46 @@ impl Reading {
                     text: text[start..end].trim().to_string(),
                 });
             }
+        }
+        found
+    }
+
+    /// What is known of each part of each section, in its order: a sentence of its prose, or a paragraph that is none (`Passage::parts`).
+    pub fn accounts_of_parts(
+        &self,
+        name: &str,
+        quotations: &[Quotation],
+        is_cited: impl Fn(u32) -> bool,
+    ) -> BTreeMap<String, Vec<Part>> {
+        let mut found = BTreeMap::new();
+        for (own, section) in self.rfc.sections.iter().enumerate().filter(|(_, section)| !is_apart(section)) {
+            let quotations: Vec<&Quotation> =
+                quotations.iter().filter(|one| one.is_from(name, &section.name)).collect();
+            let skipped = self.skipped.get(&own).map_or(&[][..], Vec::as_slice);
+            let left: Vec<Range<usize>> = skipped.iter().map(|(place, _)| place.clone()).collect();
+            let said = [self.accounted(own, &quotations, &is_cited), left.clone()].concat();
+            let passage = self.passage_of(own);
+            let (open, not_left_out) =
+                (passage.places_not_said(&quotations, &said), passage.places_not_said(&[], &left));
+            let constructs = construct_of_each(&section.paragraphs, self.named);
+            let part = |(i, place): (usize, Range<usize>)| {
+                let is_in = |other: &Range<usize>| other.start < place.end && place.start < other.end;
+                let form = form(&section.paragraphs[i], self.named);
+                let is_open = match form {
+                    Form::Prose => open.iter().any(is_in),
+                    _ => !self.done.contains(&(own, i)),
+                };
+                let is_left_out = !is_open && !not_left_out.iter().any(is_in);
+                let mut why = skipped.iter().filter(|(place, _)| is_in(place)).map(|(_, why)| why.clone());
+                Part {
+                    form,
+                    construct: constructs[i],
+                    text: passage.text()[place.clone()].to_string(),
+                    is_open,
+                    left_out: if is_left_out { why.next() } else { None },
+                }
+            };
+            found.insert(section.name.clone(), passage.places_of_parts().into_iter().map(part).collect());
         }
         found
     }

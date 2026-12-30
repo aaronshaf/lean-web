@@ -4,6 +4,7 @@
 //!   one with all that is wrong with it and with the comments that name them (spec 004 FR25);
 //! - `rules <text>`: the file of the rules of a text whose words may not be here (`rules`);
 //! - `sentences <text>`: each part of the text with its name, by which a mark calls it (`marked`);
+//! - `left-out <text>`: the sentences that bind and stand in a section that does not count (`scope`), each with why;
 //! - `marks <text> <file>`: the file of the marks of a text, with those of a file that somebody has written;
 //! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks;
 //! - `show <text> [<unit> …]`: these units and those below them, with each rule beside the comments that name it, and with the marks and the Lean
@@ -18,6 +19,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use crate::marked::{self, Shown};
 use crate::marks::Signed;
 use crate::rules::{self, Other, Rules};
+use crate::scope;
 use crate::sentences::Passage;
 use crate::tree::Tree;
 use crate::unit::{Inputs, Unit, inputs, read_line, wrong_line};
@@ -31,7 +33,7 @@ pub struct Said {
     pub passage: Passage,
     /// Whether something cites the section, so that what nobody can quote of it is done.
     pub is_cited: bool,
-    /// What each part of the passage refers to, as `Unit::uses` has it; only of a text that has marks (`Tree::is_marked`).
+    /// What each part of the passage refers to, as `Unit::uses` has it.
     pub uses: Vec<BTreeSet<String>>,
 }
 
@@ -65,9 +67,10 @@ pub fn run(
                 let version = version(&inputs, text)?;
                 let is_marked = tree.directory_of_marks(text, version).is_some();
                 // Also when nothing is wrong: `coverage` refuses a file of rules of which nobody says that it was held to its text.
-                if is_marked || tree.files_of_rules(text).is_some() {
-                    let mut wrong = wrong(&tree, text, version, &all)?;
-                    wrong.extend(marked::apply(root, &tree, (text, version), &mut all)?);
+                let is_held = is_marked || tree.files_of_rules(text).is_some();
+                let mut wrong = if is_held { wrong(&tree, text, version, &all)? } else { vec![] };
+                wrong.extend(marked::apply(root, &tree, (text, version), &mut all)?);
+                if is_held {
                     writeln!(out, "{}", wrong_line(text, &wrong))?;
                 }
             }
@@ -107,6 +110,25 @@ pub fn run(
             let (of, signed) = ((text, version(&inputs, text)?), Signed::of(names)?);
             write!(out, "{}", marked::sign(root, &tree, of, &read(&inputs, &tree)?, lane, &signed)?)?;
         }
+        ["left-out", text] => {
+            // For a second agent, who reads what stands there all the same.
+            let tree = Tree::read(root)?;
+            let scope = scope::of_a_tree(root)?;
+            for own in read(&inputs, &tree)?.iter().filter(|own| own.text == text) {
+                for Said { unit, passage, .. } in &own.units {
+                    let binds: Vec<_> =
+                        passage.places_that_bind(&[]).into_iter().map(|(place, ..)| place).collect();
+                    let places = passage.places_of_parts();
+                    for (i, (_, place)) in places.into_iter().enumerate() {
+                        let name = format!("{}/{}", unit.unit, i + 1);
+                        let is_one = binds.iter().any(|own| own.start < place.end && place.start < own.end);
+                        if let Some(line) = scope.of(text, &name, &[]).filter(|_| is_one) {
+                            writeln!(out, "{name} ({})\n  {}", line.reason, &passage.text()[place])?;
+                        }
+                    }
+                }
+            }
+        }
         ["show", text, ref names @ ..] => {
             let tree = Tree::read(root)?;
             let all = read(&inputs, &tree)?;
@@ -114,7 +136,7 @@ pub fn run(
             write!(out, "{}", shown.show(names)?)?;
         }
         _ => bail!(
-            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `marks <text> <file>`, \
+            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `left-out <text>`, `marks <text> <file>`, \
              `sign <text> <lane> [<unit> …] [--but <unit> …]` and `show <text> [<unit> …]`, each with `--input <text>=<directory> …`"
         ),
     }

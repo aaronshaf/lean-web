@@ -14,6 +14,8 @@ use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Cause, NO_EDITION, NO_TEST, Reason, Status, Summary};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
+use units::marked::SECOND_OF_NOTHING;
+use units::scope::{self, Line, Scope, Why};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
 use crate::citations::{Citation, citations};
@@ -75,6 +77,123 @@ struct Whose {
     /// their own, `UNDECIDED`.
     #[serde(skip)]
     undecided: BTreeMap<String, BTreeMap<String, String>>,
+    /// The sections that do not count, from the `spec-data/scope.txt` of every part of the project (`units::scope`), with the path of each, and what is wrong with their
+    /// lines.
+    #[serde(skip)]
+    scope: Scoped,
+}
+
+/// The lines of all files that say which sections do not count.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Scoped {
+    /// Of all files together, and each text's own file.
+    lines: Scope,
+    files: BTreeMap<String, String>,
+    wrong: Vec<Finding>,
+}
+
+impl Scoped {
+    fn of(tree: &Tree) -> Scoped {
+        let mut all = Scoped::default();
+        let place = format!("spec-data/{}", scope::FILE);
+        for (path, text) in tree.files.iter().filter(|(path, _)| layout::part(path).1 == place) {
+            let mut own = Scope::default();
+            for (line, why) in own.add(text) {
+                all.wrong.push(Finding::new(path, line, format!("{why} (spec 004 FR25)")));
+            }
+            all.lines.add(text);
+            for line in own.lines() {
+                // One text has its lines in one file, so that who reads one sees all of them.
+                if let Some(other) =
+                    all.files.insert(line.text.clone(), path.clone()).filter(|own| own != path)
+                {
+                    let what = format!("{} has lines in {other} too (spec 004 FR25)", line.text);
+                    all.wrong.push(Finding::new(path, line.at, what));
+                }
+            }
+        }
+        all
+    }
+
+    fn find(&self, text: &str, line: usize, what: &str) -> Finding {
+        let path = self.files.get(text).map_or(WHOSE, String::as_str);
+        Finding::new(path, line, format!("{what} (spec 004 FR25)"))
+    }
+
+    /// What is wrong with reasons that name something: a decision, a text or a program that is not there, or that itself does not count, and a version that is pinned no
+    /// more, so that the program has to be asked again. `is_decision` and `version` say what there is.
+    fn wrong_reasons(
+        &self,
+        is_decision: &dyn Fn(&str, &str) -> bool,
+        version: &dyn Fn(&str) -> Option<String>,
+    ) -> Vec<Finding> {
+        let wrong = |line: &Line| match &line.why {
+            Why::Decision(spec, item) if !is_decision(spec, item) => {
+                Some(format!("spec {spec} has no {item}"))
+            }
+            Why::Refused(program, asked) => match version(program) {
+                None => Some(format!("external.toml has no program `{program}`")),
+                Some(pinned) if pinned != *asked => {
+                    Some(format!("{program} {pinned} is pinned now, and nobody has asked that one"))
+                }
+                Some(_) => None,
+            },
+            Why::Others(texts) => texts.iter().find_map(|other| match () {
+                () if *other == line.text && self.lines.is_whole(other) => {
+                    Some(format!("nothing of {other} counts, so that it says nothing for itself"))
+                }
+                () if version(other).is_none() => Some(format!("external.toml has no text `{other}`")),
+                () if self.lines.is_whole(other) => Some(format!("{other}, which it names, counts nowhere")),
+                () => None,
+            }),
+            _ => None,
+        };
+        let all = self.lines.lines().filter_map(|line| Some(self.find(&line.text, line.at, &wrong(line)?)));
+        all.chain(self.wrong.iter().cloned()).collect()
+    }
+
+    /// The units of a text that do not count, each with why; and what is wrong: a line about a section that is not there, or a unit of such a section that something of ours
+    /// is about, for then something does reach it.
+    fn apply(&self, units: &mut [Unit]) -> Vec<Finding> {
+        let mut found = Vec::new();
+        let mut names: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for unit in units.iter() {
+            names.entry(&unit.text).or_default().push(&unit.unit);
+        }
+        for (text, units) in names {
+            for (line, section) in self.lines.gone(text, units.into_iter()) {
+                found.push(self.find(text, line, &format!("{text} has no `{section}`")));
+            }
+        }
+        let mut ours: BTreeMap<(String, usize, String, String), usize> = BTreeMap::new();
+        for unit in units {
+            let about = if scope::is_a_correction(&unit.unit) { &unit.uses[..] } else { &[] };
+            let Some(line) = self.lines.of(&unit.text, &unit.unit, about) else { continue };
+            // A decision left it out before, or it turned out to ask for nothing.
+            if unit.excluded.as_ref().is_some_and(|why| is_a_decision(why)) || unit.is_nothing() {
+                continue;
+            }
+            // Whoever has marked it as something that asks for nothing has written nothing for it.
+            let is_ours = unit.is_transcribed() || unit.is_read_once() && unit.waits != [SECOND_OF_NOTHING];
+            if is_ours {
+                let section = unit.unit.rsplit_once('/').filter(|_| is_a_part(&unit.unit));
+                let section = section.map_or(unit.unit.as_str(), |(section, _)| section).to_string();
+                let place = (unit.text.clone(), line.at, line.reason.clone(), section);
+                *ours.entry(place).or_default() += 1;
+                continue;
+            }
+            unit.excluded = Some(line.reason.clone());
+            unit.waits.clear();
+        }
+        for ((text, line, reason, section), units) in ours {
+            let what = format!(
+                "{text}:{section} is said not to count, `{reason}`, and something of ours is about {} of it",
+                if units == 1 { "one unit".to_string() } else { format!("{} units", grouped(units)) }
+            );
+            found.push(self.find(&text, line, &what));
+        }
+        found
+    }
 }
 
 /// A part of an input: a directory, a file, or a pattern for some of these.
@@ -215,6 +334,14 @@ fn is_a_decision(why: &str) -> bool {
     why.starts_with("spec ") && why.contains(" DEC-")
 }
 
+/// Whether something is left out since its section or its text does not count, and not since whoever looked at it found that it asks for nothing.
+pub fn is_apart(why: &str) -> bool {
+    is_a_decision(why) || scope::is_a_reason(why)
+}
+
+/// What a file waits for that no program reads begins with this.
+pub const NO_READER: &str = "a reader of ";
+
 /// How far a unit is, for who asks what is to be written (spec 006 FR14).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum State {
@@ -334,6 +461,8 @@ struct Counted {
     without_calls: BTreeSet<String>,
     /// The texts that `xtask/coverage.toml` leaves out as a whole.
     left_out: BTreeSet<String>,
+    /// What is wrong with the lines that say which sections do not count.
+    wrong: Vec<Finding>,
 }
 
 pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -425,6 +554,7 @@ impl Known {
 
     fn with(repo: &Repo, whose: Whose) -> Result<Known> {
         let tree = Tree::load(repo)?;
+        let whose = Whose { scope: Scoped::of(&tree), ..whose };
         let rows = map::rows(&tree)?;
         let versions = Versions::load(&repo.root)?;
         let about = texts::of_specs(repo)?;
@@ -569,10 +699,20 @@ impl Known {
         cannot: &mut Cannot<'_>,
     ) -> Result<(Counted, Vec<Finding>)> {
         let set = self.versions.set(DEFAULT_SET)?;
-        let (units, wrong) =
+        let (units, mut wrong) =
             read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), start, cannot)?;
         let counted = Counted::new(self.rows.clone(), units, &self.there, &self.whose);
-        Ok((counted.with_context(|| format!("counting in {}", repo.root.display()))?, wrong))
+        let counted = counted.with_context(|| format!("counting in {}", repo.root.display()))?;
+        wrong.extend(counted.wrong.iter().cloned());
+        let specs = specs::read(&self.tree).0;
+        let is_decision = |spec: &str, item: &str| {
+            let item = item.strip_prefix("DEC-").and_then(|number| number.parse().ok());
+            let spec = spec.parse().ok().and_then(|number: u16| specs.get(&number));
+            spec.zip(item).is_some_and(|(spec, item)| spec.decisions.contains(&item))
+        };
+        let version = |name: &str| Some(set.version(name).ok()?.to_string());
+        wrong.extend(self.whose.scope.wrong_reasons(&is_decision, &version));
+        Ok((counted, wrong))
     }
 }
 
@@ -604,13 +744,24 @@ pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
     Ok(at_base(repo, commit.trim(), count)?.listed())
 }
 
-/// The same with the texts that have got their first marks since: they count by their sentences now, whose names nobody would find among the units of
-/// that commit's own count.
+/// The same with the texts that count by other parts since: those that have got their first marks, and all RFCs and PDFs where the base still counted a text without marks
+/// by its sections. Nobody would find their names among the units of that commit's own count.
 pub fn listed_as_here(repo: &Repo, commit: &str, listing: Listing) -> Result<Listing> {
     let known = Known::of(repo)?;
     let texts = first_marks(repo, &known.tree, commit)?;
-    let is_asked = |name: &str| texts.contains_key(name);
-    if texts.is_empty() {
+    let is_of_sections = is_of_sections(repo, commit)?;
+    let mut readers: BTreeMap<String, String> = BTreeMap::new();
+    if is_of_sections {
+        let all = readers_in(&known.tree)?;
+        for (reader, own) in self::readers(&all, &known.there, files_of)?.0 {
+            readers.extend(own.into_iter().map(|text| (text.name.clone(), reader.package.clone())));
+        }
+    }
+    let is_asked = |name: &str| {
+        let reader = readers.get(name).map(String::as_str);
+        texts.contains_key(name) || matches!(reader, Some("rfc-text" | "pdf-text" | "compression-tables"))
+    };
+    if texts.is_empty() && !is_of_sections {
         return Ok(listing);
     }
     let none = AllDone::new();
@@ -861,6 +1012,21 @@ struct Done {
 }
 
 impl Done {
+    /// What these texts have together, each unit with the name of its text.
+    fn of_all(names: &[String], all: &AllDone) -> Done {
+        let of = |part: fn(&Done) -> &BTreeSet<String>| {
+            let of_one = |name: &String| {
+                part(&all[name]).iter().map(|unit| format!("{}:{unit}", text_of(name))).collect::<Vec<_>>()
+            };
+            names.iter().flat_map(of_one).collect()
+        };
+        Done {
+            units: of(|own| &own.units),
+            transcribed: of(|own| &own.transcribed),
+            closed: of(|own| &own.closed),
+        }
+    }
+
     /// What another way to count makes of the same text and the same tree, or another version of the text: `units 20 -> 17 (3 gone),
     /// transcribed 3 -> 3, closed 3 -> 3`, with how many of the old ones are not among the new, by their names.
     fn change(&self, new: &Done) -> String {
@@ -1048,8 +1214,10 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let at_base =
         at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))?;
     let mut before = at_base.clone();
-    let is_same =
-        |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
+    let is_same = |name: &&String| {
+        newer(name, &now.done).is_none()
+            && (said.recounted.contains_key(text_of(name)) || said.recounted.contains_key(EVERY))
+    };
     let again = match before.names().any(|name| is_same(&name)) {
         true => by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done), &|_| true)?.done,
         false => AllDone::new(),
@@ -1224,6 +1392,9 @@ pub fn undone<'a>(messages: impl Iterator<Item = &'a str>) -> BTreeSet<(String, 
     found
 }
 
+/// What a line `Recounted: *: …` is about: all texts that a new way to count takes apart in another way.
+const EVERY: &str = "*";
+
 /// What the commits say of counts that fall.
 #[derive(Debug, Default)]
 struct Said {
@@ -1270,7 +1441,29 @@ impl Said {
     /// refused.
     fn recount(&self, before: &mut Tally, now: &AllDone, again: &AllDone) -> Vec<Finding> {
         let mut findings = Vec::new();
-        for (text, (said, _)) in &self.recounted {
+        if let Some((said, _)) = self.recounted.get(EVERY) {
+            // All texts that have no line of their own and that this checkout counts in another way, as one.
+            let is_other = |name: &&String| {
+                !self.recounted.contains_key(text_of(name))
+                    && again.get(*name).is_some_and(|new| before.done[*name] != *new)
+            };
+            let names: Vec<String> = before.done.keys().filter(is_other).cloned().collect();
+            let (old, new) = (Done::of_all(&names, &before.done), Done::of_all(&names, again));
+            let change = old.change(&new);
+            if change == *said {
+                before.done.extend(names.into_iter().map(|name| (name.clone(), again[&name].clone())));
+            } else {
+                findings.push(Finding::new(
+                    EVERY,
+                    0,
+                    format!(
+                        "all texts are said to be recounted with the change `{said}`, and this checkout makes this one of {}: `{change}` (spec 004 FR25)",
+                        grouped(names.len())
+                    ),
+                ));
+            }
+        }
+        for (text, (said, _)) in self.recounted.iter().filter(|(text, _)| *text != EVERY) {
             let names: Vec<String> = before.names().filter(|name| text_of(name) == text).cloned().collect();
             let mut find = |message: String| findings.push(Finding::new(text, 0, message));
             if names.is_empty() {
@@ -1433,6 +1626,12 @@ fn by_ours(
     let mut counts = Tally::of(&tree, &known, &counted)?;
     again.extend(std::mem::take(&mut counts.done));
     Ok(Tally { done: again, ..counts })
+}
+
+/// Whether the readers of a commit count a text by its sections until it has marks: those from before the count by sentences do, and have no file of what does not count.
+fn is_of_sections(repo: &Repo, commit: &str) -> Result<bool> {
+    let there = ["ls-tree", "--name-only", commit, "crates/units/src/scope.rs"];
+    Ok(repo::output(repo.command("git").args(there))?.trim().is_empty())
 }
 
 /// The files of marks that a commit does not have and this checkout does, each by its text.
@@ -2111,7 +2310,7 @@ fn sections(text: &Text, files: &[String], copied: &[PathBuf]) -> Result<Vec<Uni
         text: text.name.clone(),
         unit: if heading.is_empty() { path.to_string() } else { format!("{path}: {heading}") },
         kind: None,
-        waits: vec![format!("a reader of {reader}")],
+        waits: vec![format!("{NO_READER}{reader}")],
         uses: Vec::new(),
         excluded: None,
         subsystem: None,
@@ -2385,7 +2584,8 @@ fn of_numbers(text: &str) -> Vec<(usize, String)> {
 }
 
 impl Counted {
-    fn new(rows: Vec<Row>, units: Vec<Unit>, texts: &[Text], whose: &Whose) -> Result<Counted> {
+    fn new(rows: Vec<Row>, mut units: Vec<Unit>, texts: &[Text], whose: &Whose) -> Result<Counted> {
+        let wrong = whose.scope.apply(&mut units);
         let of_text: BTreeMap<&str, &str> =
             texts.iter().map(|text| (text.name.as_str(), text.subsystem.as_str())).collect();
         // The units that are of another subsystem, by the text and the name; a name stands for its sentences too, where these are units.
@@ -2466,7 +2666,7 @@ impl Counted {
         }
         let is_closed = closed(&found);
         let left_out = whose.left_out.keys().cloned().collect();
-        Ok(Counted { rows, units: found, is_closed, unread, without_calls, left_out })
+        Ok(Counted { rows, units: found, is_closed, unread, without_calls, left_out, wrong })
     }
 
     /// What is done, by text and version. A part of an input has the version of the input.
@@ -2516,6 +2716,7 @@ impl Counted {
             unread: self.unread.clone(),
             without_calls: self.without_calls.clone(),
             left_out: self.left_out.clone(),
+            wrong: Vec::new(),
         }
     }
 
@@ -2691,10 +2892,10 @@ fn is_a_part(name: &str) -> bool {
     place.is_some_and(|place| !place.is_empty() && place.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
-/// `coverage --show`, `--sentences`, `--rules`, `--mark` and `--sign`: what one text says, and what is said of it. None of these when it is asked for
+/// `coverage --show`, `--sentences`, `--left-out`, `--rules`, `--mark` and `--sign`: what one text says, and what is said of it. None of these when it is asked for
 /// nothing of one text.
 fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict>> {
-    const ASKS: [&str; 5] = ["show", "sentences", "rules", "mark", "sign"];
+    const ASKS: [&str; 6] = ["show", "sentences", "left-out", "rules", "mark", "sign"];
     let asked: Vec<(&str, &str)> = ASKS.iter().filter_map(|ask| Some((*ask, args.value(ask)?))).collect();
     let by = args.value("by");
     ensure!(
@@ -2704,7 +2905,7 @@ fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict
     let [(ask, name)] = asked[..] else {
         ensure!(
             asked.is_empty(),
-            "one of `--show`, `--sentences`, `--rules`, `--mark` and `--sign` at a time"
+            "one of `--show`, `--sentences`, `--left-out`, `--rules`, `--mark` and `--sign` at a time"
         );
         return Ok(None);
     };
@@ -3841,6 +4042,105 @@ mod tests {
         assert_eq!(of(&whose), [r#"`[units."Words"]` has to name `one`"#]);
         whose.units.entry("Words".to_string()).or_default().insert("one".to_string(), Vec::new());
         assert_eq!(of(&whose), [""; 0]);
+    }
+
+    /// spec 004 FR25: the units of a section that does not count are left out with the reason of its line, and what is wrong with a line is said: a section that is not
+    /// there, a reason that names what is not there or not pinned any more, and a unit that something of ours is about.
+    #[test]
+    fn what_does_not_count_is_left_out() {
+        let file = "subprojects/box/spec-data/scope.txt";
+        let of = |lines: &str| {
+            let tree =
+                Tree::of(&[(file, lines), ("spec-data/scope.txt", "two only a, b: spec 001 DEC-3: x")]);
+            let whose = Whose { scope: Scoped::of(&tree), ..Whose::default() };
+            let texts = [text("one", "Shapes"), text("two", "Words")];
+            let lines = LINES.replace(
+                r#""unit":"3.1","kind":"algorithm","waits":[]"#,
+                r#""unit":"3.1/2","kind":"algorithm","waits":["steps"]"#,
+            );
+            let counted = Counted::new(rows(), units(&lines), &texts, &whose).unwrap();
+            let version = |name: &str| {
+                [("two", "1"), ("node", "26")]
+                    .iter()
+                    .find(|(own, _)| *own == name)
+                    .map(|(_, version)| version.to_string())
+            };
+            let mut wrong = counted.wrong.clone();
+            wrong.extend(whose.scope.wrong_reasons(&|spec, item| (spec, item) == ("001", "DEC-3"), &version));
+            let left_out: Vec<String> = counted
+                .units
+                .iter()
+                .filter_map(|(_, unit)| {
+                    Some(format!("{}:{} {}", unit.text, unit.unit, unit.excluded.as_ref()?))
+                })
+                .collect();
+            (
+                left_out,
+                wrong
+                    .into_iter()
+                    .map(|own| format!("{}:{}: {}", own.path, own.line, own.message))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let decision = "one:6 spec 001 DEC-3".to_string();
+        let of_two = "two:c spec 001 DEC-3: x".to_string();
+        let (left_out, wrong) = of("one without 3.1, 4.2: in two: it says so\n");
+        assert_eq!(wrong, [""; 0]);
+        let expected = [
+            "one:3.1/2 in two: it says so".into(),
+            "one:4.2 in two: it says so".into(),
+            decision.clone(),
+            of_two.clone(),
+        ];
+        assert_eq!(left_out, expected);
+        for (line, what) in [
+            ("one without 3.1, 7: people do it", "one has no `7`"),
+            (
+                "one without 3: people do it",
+                "one:3.2 is said not to count, `people do it`, and something of ours is about one unit of it",
+            ),
+            ("one without 3.1: spec 001 DEC-4: x", "spec 001 has no DEC-4"),
+            ("one without 3.1: in three: x", "external.toml has no text `three`"),
+            (
+                "one without 3.1: refused by node 24: x",
+                "node 26 is pinned now, and nobody has asked that one",
+            ),
+            ("one without 3.1: refused by deno 2: x", "external.toml has no program `deno`"),
+            ("one without 3.1: since it is long", "`since it is long` does not say what it is"),
+            ("two without c: people do it", "two has lines in spec-data/scope.txt too"),
+        ] {
+            let (_, wrong) = of(line);
+            assert!(wrong.contains(&format!("{file}:1: {what} (spec 004 FR25)")), "{line}: {wrong:?}");
+        }
+    }
+
+    /// spec 004 FR25: one line can be for all texts that a new program takes apart in another way, with what that changes of all of them together.
+    #[test]
+    fn all_texts_can_be_counted_in_another_way() {
+        let of = |units: &[&str], done: &[&str]| Done {
+            units: units.iter().map(ToString::to_string).collect(),
+            transcribed: done.iter().map(ToString::to_string).collect(),
+            closed: BTreeSet::new(),
+        };
+        let all = |one: Done, two: Done, three: Done| -> AllDone {
+            [("one 1".to_string(), one), ("two 1".to_string(), two), ("three 1".to_string(), three)].into()
+        };
+        let old = all(of(&["1", "2"], &["1"]), of(&["1"], &["1"]), of(&["1"], &["1"]));
+        let again =
+            all(of(&["1/1", "1/2", "2/1"], &["1/1", "1/2"]), of(&["1/1"], &["1/1"]), of(&["1"], &["1"]));
+        let before = Tally { done: old.clone(), ..Tally::default() };
+        let recount = |lines: &str| {
+            let (mut base, said) = (before.clone(), Said::read(&[format!("x\n\n{lines}")]).unwrap());
+            (said.recount(&mut base, &again, &again).len(), base.done)
+        };
+        let change = "units 3 -> 4 (3 gone), transcribed 2 -> 3 (2 gone), closed 0 -> 0";
+        assert_eq!(recount(&format!("Recounted: *: {change}: sentences")), (0, again.clone()));
+        assert_eq!(recount("Recounted: *: units 3 -> 5: sentences"), (1, old.clone()));
+        // A text with a line of its own is not among them.
+        let own = "Recounted: two: units 1 -> 1 (1 gone), transcribed 1 -> 1 (1 gone), closed 0 -> 0: x";
+        assert_eq!(recount(&format!("Recounted: *: {change}: sentences\n{own}")).0, 1);
+        let rest = "units 2 -> 3 (2 gone), transcribed 1 -> 2 (1 gone), closed 0 -> 0";
+        assert_eq!(recount(&format!("Recounted: *: {rest}: sentences\n{own}")), (0, again.clone()));
     }
 
     /// spec 006 FR16: a unit that waits for a decision is open, says where the question stands, and is none that a lane has to write. A line about one that is done, or

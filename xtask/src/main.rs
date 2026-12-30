@@ -140,6 +140,11 @@ pub const COMMANDS: &[Command] = &[
                 help: "print every sentence of a text with its name, `5.3/2`, by which a mark calls it",
             },
             Arg::Value {
+                name: "left-out",
+                value: "text",
+                help: "print the sentences of a text that bind and stand in a section that does not count (`spec-data/scope.txt`), each with why, for who holds these lines to it",
+            },
+            Arg::Value {
                 name: "mark",
                 value: "text",
                 help: "put the marks of a file (`<file>`) into `spec-data/<text>/<version>/marks.txt`: a unit or a sentence with its mark in each line; when \

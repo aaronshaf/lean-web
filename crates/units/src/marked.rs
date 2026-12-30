@@ -17,9 +17,10 @@
 //! A mark counts when a second agent has read it, and `readings.txt` keeps that with a number for the words, the mark and the Lean that it names:
 //! when one of them changes, it has to be read again.
 //!
-//! A text with such a file counts by its parts: each is a unit, `5.3/2`. It is done by its mark, or by that of all of its unit, or when a library
-//! quotes it, or names its rule, and cites the section; what is no prose is done when a library cites the section, for nobody could quote it. It is
-//! left out when its mark says that it needs nothing. A sentence that nobody marks and in which no word binds is one that nobody has looked at.
+//! Every text counts by its parts, whether it has such a file or not, so that how much there is to do does not depend on whether somebody has begun: each is a unit,
+//! `5.3/2`. It is done by its mark, or by that of all of its unit, or when a library quotes it, or names its rule, and cites the section; what is no prose is done when a
+//! library cites the section, for nobody could quote it. It is left out when its mark says that it needs nothing. A sentence that nobody marks and in which no word binds
+//! is one that nobody has looked at.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -38,8 +39,9 @@ use crate::unit::{Kind, Unit};
 pub const FILE: &str = "marks.txt";
 pub const READINGS: &str = "readings.txt";
 
-/// What a unit waits for whose marks nobody else has read.
+/// What a unit waits for whose marks nobody else has read, and what one does whose mark says that it needs nothing: nobody has written anything for that.
 pub const SECOND: &str = "a second reader";
+pub const SECOND_OF_NOTHING: &str = "a second reader of what asks for nothing";
 
 /// What a sentence waits for that no word of binds, and what an example does.
 pub const PROSE: &str = "somebody to look at it";
@@ -224,8 +226,9 @@ impl Marked<'_> {
                 lean.add(&text(&module)?);
             }
         }
+        // Only a mark asks what is pinned, and most texts have none.
         let pins = root.join("external.toml");
-        let pins = if pins.is_file() { text(&pins)? } else { String::new() };
+        let pins = if !markings.is_empty() && pins.is_file() { text(&pins)? } else { String::new() };
         Ok(Marked { root, pins, markings, readings, lean })
     }
 
@@ -302,14 +305,14 @@ impl Marked<'_> {
         numbers.get(name).is_some_and(|number| self.readings.has(&name.show(), *number))
     }
 
-    /// Say of a unit that comments do not account for what its mark makes of it, the first of these names that has one.
+    /// Say of a unit what its mark makes of it, the first of these names that has one. One that nobody else has read waits for that, whatever comments account for; one
+    /// that is read says of a unit that comments account for nothing more.
     fn mark(&self, unit: &mut Unit, names: &[Name], numbers: &Numbers) {
         if unit.excluded.is_some() {
             unit.waits.clear();
+            return;
         }
-        let name = names.iter().find(|name| numbers.contains_key(name));
-        let Some(name) = name.filter(|_| !unit.waits.is_empty()) else { return };
-        unit.waits = if self.is_read(name, numbers) { vec![] } else { vec![SECOND.to_string()] };
+        let Some(name) = names.iter().find(|name| numbers.contains_key(name)) else { return };
         let own = marks(&self.markings[name].mark).unwrap_or_default();
         let reason = match own[..] {
             [Mark::Reader] => Some(READER),
@@ -317,7 +320,12 @@ impl Marked<'_> {
             [Mark::Out(why)] => Some(why),
             _ => None,
         };
-        unit.excluded = reason.filter(|_| unit.waits.is_empty()).map(str::to_string);
+        if !self.is_read(name, numbers) {
+            unit.waits = vec![if reason.is_some() { SECOND_OF_NOTHING } else { SECOND }.to_string()];
+        } else if !unit.waits.is_empty() {
+            unit.waits.clear();
+            unit.excluded = reason.map(str::to_string);
+        }
     }
 
     /// The units of the parts of a unit. What has no words, as a correction, stays one.
@@ -330,7 +338,10 @@ impl Marked<'_> {
             self.mark(&mut unit, &[whole], numbers);
             return vec![of(unit)];
         }
-        let own = parts.into_iter().enumerate().map(|(i, (kind, waits))| {
+        // The number of an item is no sentence, though it has a place among them: the marks go by these.
+        let own = parts.into_iter().zip(said.passage.parts()).enumerate();
+        let own = own.filter(|(_, (_, (form, says)))| *form != Form::Prose || !is_only_a_number(says));
+        let own = own.map(|(i, ((kind, waits), _))| {
             let mut unit = Unit {
                 unit: format!("{}/{}", said.unit.unit, i + 1),
                 kind,
@@ -344,6 +355,15 @@ impl Marked<'_> {
         });
         own.collect()
     }
+}
+
+/// Whether these words are only the number or the sign of an item: `4.`, `(a)`, `o`, `iii)`.
+pub fn is_only_a_number(says: &str) -> bool {
+    let own = says.trim_matches(['(', ')', '.', '[', ']', ':', ' ']);
+    let is_roman = || own.bytes().all(|byte| b"ivxIVX".contains(&byte));
+    let is_dotted = || own.split('.').all(|part| part.bytes().all(|byte| byte.is_ascii_digit()));
+    let is_short = own.chars().count() <= 1 || is_roman() || is_dotted();
+    is_short && !says.contains(' ')
 }
 
 /// What each part of a unit is, and what it waits for by what comments cite, quote and name: nothing when they account for it.
@@ -433,11 +453,22 @@ fn there<'a>(root: &'a Path, tree: &Tree, (text, version): Of) -> Result<(Marked
     Ok((Marked::new(root, markings, Readings::at(directory)?)?, wrong))
 }
 
-/// Make a unit of each part of a text that has a file of marks; and say what is wrong with that.
+/// The units of the parts of a text by what comments cite, quote and name alone, whatever marks it has: for a reader that knows more of each part than they say.
+pub fn by_comments_alone(tree: &Tree, own: &Counted) -> Vec<Said> {
+    let all = std::slice::from_ref(own);
+    let says = Says::of(&own.text, all, tree);
+    let marked = Marked {
+        root: Path::new("."),
+        pins: String::new(),
+        markings: Markings::new(),
+        readings: Readings::default(),
+        lean: Declarations::default(),
+    };
+    own.units.iter().flat_map(|said| marked.parts(&says, &own.cited, said, &Numbers::new())).collect()
+}
+
+/// Make a unit of each part of a text; and say what is wrong with its file of marks, where it has one.
 pub fn apply(root: &Path, tree: &Tree, of: Of, all: &mut [Counted]) -> Result<Vec<String>> {
-    if tree.directory_of_marks(of.0, of.1).is_none() {
-        return Ok(vec![]);
-    }
     let (marked, mut wrong) = there(root, tree, of)?;
     let says = Says::of(of.0, all, tree);
     let (numbers, of_marks) = marked.numbers(&says);
@@ -724,10 +755,10 @@ mod tests {
 
     const MARKS: &str = "3/1 reader\n  A box is a\n3/2 Box.lid\n  Its lid MUST be blue.\n4 choice\n  How long\nerratum_7 issue keys\n";
 
-    /// spec 004 FR25: a text that has marks counts by its sentences. One is done by its mark or by that of its section when a second agent has read
+    /// spec 004 FR25: a text counts by its sentences. One is done by its mark or by that of its section when a second agent has read
     /// it, and is left out when it needs nothing; the others wait as they did.
     #[test]
-    fn sentences_are_units_where_a_text_has_marks() {
+    fn sentences_are_units() {
         let project = Project::new("units");
         let must = "a sentence that says what must be";
         let open = [
@@ -741,7 +772,7 @@ mod tests {
         assert_eq!(project.units("# nothing yet\n"), (open.to_vec(), vec![]));
         let mut once = open.clone();
         for (i, name) in [(0, "3/1"), (1, "3/2"), (4, "4/1"), (5, "erratum 7")] {
-            once[i] = format!("{name} {SECOND}");
+            once[i] = format!("{name} {}", if i == 0 { SECOND_OF_NOTHING } else { SECOND });
         }
         assert_eq!(project.units(MARKS), (once.to_vec(), vec![]));
         project.sign(&["3", "4", "--but", "3/2"]).unwrap();
@@ -775,23 +806,38 @@ mod tests {
         assert_eq!(wrong, ["readings.txt has 4, which has no mark"]);
     }
 
-    /// spec 004 FR25: what a library quotes, or cites where nobody can quote it, is done without a mark; and a section that is only cited is not.
+    /// spec 004 FR25: what a library quotes, or cites where nobody can quote it, is done without a mark; and a section that is only cited is not. A text counts so
+    /// without a file of marks too.
     #[test]
     fn sentences_are_done_by_comments_too() {
         let project = Project::new("comments");
-        let done = |comment: &str| {
+        let count = |comment: &str| {
             project.write("lean/Box/Key.lean", &format!("/-- {comment} -/\ndef key := 1\n"));
-            project.write("spec-data/rfc9000/1/marks.txt", "# none\n");
             let (tree, mut all) = (project.tree(), text());
             all[0].units[0].is_cited = tree.told("rfc9000", "3").is_some();
             apply(&project.0, &tree, ("rfc9000", "1"), &mut all).unwrap();
-            let done = all.remove(0).units.into_iter().filter(|said| said.unit.waits.is_empty());
+            all.remove(0).units
+        };
+        let done = |comment: &str| {
+            let done = count(comment).into_iter().filter(|said| said.unit.waits.is_empty());
             done.map(|said| said.unit.unit).collect::<Vec<_>>().join(" ")
         };
-        assert_eq!(done("RFC 9000, 3: the bits."), "3/4");
-        assert_eq!(done("RFC 9000, 3: \"Its lid MUST be blue.\""), "3/2 3/4");
-        assert_eq!(done("RFC 9000, 3: \"A box is a thing.\""), "3/1 3/4");
-        assert_eq!(done("RFC 9000, 4: \"Its lid MUST be blue.\""), "");
+        for file in [None, Some("# none\n")] {
+            if let Some(file) = file {
+                project.write("spec-data/rfc9000/1/marks.txt", file);
+            }
+            assert_eq!(done("RFC 9000, 3: the bits."), "3/4");
+            assert_eq!(done("RFC 9000, 3: \"Its lid MUST be blue.\""), "3/2 3/4");
+            assert_eq!(done("RFC 9000, 3: \"A box is a thing.\""), "3/1 3/4");
+            assert_eq!(done("RFC 9000, 4: \"Its lid MUST be blue.\""), "");
+        }
+        // A mark that nobody has signed waits for its reader, whatever a comment quotes; with the signature the sentence is done.
+        let quoted = "RFC 9000, 3: \"Its lid MUST be blue.\"";
+        project.write("spec-data/rfc9000/1/marks.txt", "3/2 Box.lid\n  Its lid MUST be blue.\n");
+        assert_eq!(done(quoted), "3/4");
+        assert_eq!(count(quoted)[1].unit.waits, [SECOND]);
+        project.sign(&["3/2"]).unwrap();
+        assert_eq!(done(quoted), "3/2 3/4");
     }
 
     /// spec 004 FR25, spec 006 FR15: marks are taken by the hundred, all or none, and an error has every line that is wrong.

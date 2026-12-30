@@ -312,6 +312,8 @@ fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     for (path, inside) in layout::under(tree, "spec-data/") {
         match inside.split('/').collect::<Vec<_>>()[..] {
             [_, _, WITHOUT_WORDS] => {}
+            // What does not count, of every text of the part.
+            [units::scope::FILE] => {}
             [standard, version, file]
                 if WITH_THESE.contains(&file)
                     && tree.files.contains_key(&format!(
@@ -516,6 +518,7 @@ mod tests {
             ("spec-data/a/2/x.txt", ""),
             ("spec-data/b/1/LICENSE.md", " "),
             ("spec-data/README.md", ""),
+            ("spec-data/scope.txt", "a only 1: people do it"),
             // The numbers of a text's sentences are none of its words.
             ("spec-data/c/1/rules.txt", "1\t1\t5\t0"),
             ("spec-data/c/1/marks.txt", "1/1 reader"),

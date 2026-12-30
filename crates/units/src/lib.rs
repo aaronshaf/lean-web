@@ -10,6 +10,7 @@ pub mod marked;
 pub mod marks;
 mod program;
 pub mod rules;
+pub mod scope;
 pub mod sentences;
 mod tree;
 mod unit;

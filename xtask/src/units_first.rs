@@ -12,6 +12,7 @@ use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
 use crate::coverage::{self, Explains, Listed, Listing, State, Texts, grouped};
 use crate::lanes::{self, At, Lacks, Lane, Lanes, Step};
+use crate::layout;
 use crate::measures::{self, Gate, Progress};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding, Tree};
@@ -348,6 +349,12 @@ struct Unlocked {
     then: Listing,
 }
 
+/// Whether a commit does nothing but say which sections of texts do not count.
+fn is_only_of_scope(commit: &Commit) -> bool {
+    let is_one = |path: &String| layout::part(path).1.strip_prefix("spec-data/") == Some(units::scope::FILE);
+    !commit.changed.is_empty() && commit.changed.iter().all(is_one)
+}
+
 /// What some steps lack to be measured, before a hand-off and after it, and what else the lane measures: suites of texts that others write.
 struct Measuring<'a> {
     name: &'a str,
@@ -480,7 +487,8 @@ impl Judge<'_> {
                 };
                 late.extend(wrong.map(|what| found(commit, format!("{what} (spec 006 FR14)"))));
             }
-            if ways.is_empty() {
+            // What only says which sections do not count writes no unit, and is no less needed: how much is left is not known without it. A second agent reads it.
+            if ways.is_empty() && !is_only_of_scope(commit) {
                 without.push(commit);
             }
         }
@@ -544,7 +552,7 @@ impl Judge<'_> {
                 judged.findings.extend(wrong.map(|what| found(commit, format!("{what} (spec 006 FR16)"))));
             }
             // What brings a suite further is often several commits: its runner, its expectations, what it found.
-            if ways.is_empty() && !is_said && further.is_empty() {
+            if ways.is_empty() && !is_said && further.is_empty() && !is_only_of_scope(commit) {
                 judged.findings.push(found(
                     commit,
                     format!(
@@ -787,6 +795,35 @@ mod tests {
     fn with(line: &str) -> Vec<&str> {
         let place = line.split_once(' ').unwrap().0;
         BEFORE.iter().map(|own| if own.starts_with(&format!("{place} ")) { line } else { *own }).collect()
+    }
+
+    /// spec 004 FR25, spec 006 FR14: a commit that only says which sections of texts do not count lands though it writes no unit, and one that does something else beside
+    /// that does not.
+    #[test]
+    fn what_does_not_count_can_be_said_at_any_time() {
+        let lanes = Lanes::read(ORDER).unwrap();
+        let subsystems = BTreeMap::from([("av1", vec!["Codecs"])]);
+        let of = |units: &[&str], changed: &[&str]| {
+            let all = listing(units);
+            let gate = measures::gate_of(&[], &measures::suite(100, 2));
+            let all = Listing { measured: gate.all(&all.units), ..all };
+            let lane = lanes.lane("media").unwrap();
+            let judge = Judge {
+                name: "media",
+                lane,
+                lanes: &lanes,
+                before: &all,
+                now: &all,
+                subsystems: &subsystems,
+            };
+            judge.judge(&[&commit("1", "Say it", changed)], &|_, _| Ok(None)).unwrap().findings.len()
+        };
+        let scope = "subprojects/codecs/spec-data/scope.txt";
+        for units in [&BEFORE[..], &["av1:1 done", "vp8:1 done", "opus:1 done"]] {
+            assert_eq!(of(units, &[scope]), 0);
+            assert_eq!(of(units, &[scope, "crates/a/src/b.rs"]), 1);
+            assert_eq!(of(units, &["subprojects/codecs/spec-data/av1/1/marks.txt"]), 1);
+        }
     }
 
     /// spec 006 FR14: while a text has a unit that nobody has written, a hand-off of its lane writes some: one that is done now, waits for a second reader only or is

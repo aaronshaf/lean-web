@@ -199,7 +199,10 @@ fn joined<'a>(
 struct Numbers {
     done: usize,
     read_once: usize,
-    left_out: usize,
+    /// Left out since they ask for nothing: whoever has looked at them says so, or the text does.
+    nothing: usize,
+    /// Left out since their section does not count: by a decision, or by a line of `spec-data/scope.txt`.
+    apart: usize,
     left: usize,
     /// Those of them that are paragraphs which nobody has looked at.
     unseen: usize,
@@ -212,7 +215,8 @@ impl Numbers {
             match &unit.state {
                 State::Done => all.done += 1,
                 State::ReadOnce => all.read_once += 1,
-                State::LeftOut(_) => all.left_out += 1,
+                State::LeftOut(why) if coverage::is_apart(why) => all.apart += 1,
+                State::LeftOut(_) => all.nothing += 1,
                 State::Undecided(_) => all.left += 1,
                 State::ToWrite(waits) => {
                     all.left += 1;
@@ -223,25 +227,64 @@ impl Numbers {
         all
     }
 
+    /// What somebody has looked at: how many of these ask for nothing says how much of the rest will.
     fn shown(&self) -> String {
-        let Numbers { done, read_once, left_out, left, unseen } = *self;
-        let (closed, all) = (done + read_once + left_out, done + read_once + left_out + left);
-        let share = closed * 1000 / all.max(1);
-        let cells = [all, done, read_once, left_out, left, unseen].map(grouped);
-        format!("{} | {}.{} %", cells.join(" | "), share / 10, share % 10)
+        let Numbers { done, read_once, nothing, apart, left, unseen } = *self;
+        let share = |part: usize, all: usize| {
+            let share = part * 1000 / all.max(1);
+            format!("{}.{} %", share / 10, share % 10)
+        };
+        let written = done + read_once;
+        let seen = written + nothing + left - unseen;
+        let cells = [written + nothing + apart + left, written, read_once, nothing, apart, left, unseen];
+        format!(
+            "{} | {} | {} |",
+            cells.map(grouped).join(" | "),
+            share(written, written + left),
+            share(nothing, seen)
+        )
     }
 }
 
-/// A row for each subsystem of the map, those without a unit too, and one for all of them.
-fn table(subsystems: &[String], units: &[&Listed]) -> String {
+/// The texts that no program reads and that have no sections by which they could be counted: one unit stands for all of each, and says nothing of how much there is.
+fn not_taken_apart(units: &[Listed]) -> BTreeSet<&str> {
+    let mut texts: BTreeMap<&str, Vec<&Listed>> = BTreeMap::new();
+    units.iter().for_each(|unit| texts.entry(&unit.text).or_default().push(unit));
+    let is_one = |units: &[&Listed]| {
+        let is_read =
+            |waits: &BTreeSet<String>| !waits.iter().all(|what| what.starts_with(coverage::NO_READER));
+        matches!(units, [Listed { state: State::ToWrite(waits), .. }] if !is_read(waits))
+    };
+    texts.into_iter().filter(|(_, units)| is_one(units)).map(|(text, _)| text).collect()
+}
+
+/// A row for each subsystem of the map, those without a unit too, and one for all of them; and the texts that are in none.
+fn table(subsystems: &[String], units: &[Listed]) -> String {
     let mut out = String::from(
-        "| Subsystem | Units | Done | Read once | Left out | Left | Of these not looked at | Written or left out |\n|---|---|---|---|---|---|---|---|\n",
+        "| Subsystem | Units | Written | Of these read once | Ask for nothing | Do not count | To be written | Of these not looked at | Written of what counts | Of what was looked at, asks for nothing |\n\
+         |---|---|---|---|---|---|---|---|---|---|\n",
     );
+    let apart = not_taken_apart(units);
+    let counted = || units.iter().filter(|unit| !apart.contains(unit.text.as_str()));
     for subsystem in subsystems {
-        let own = units.iter().copied().filter(|unit| unit.subsystem == *subsystem);
-        let _ = writeln!(out, "| {subsystem} | {} |", Numbers::of(own).shown());
+        let own = counted().filter(|unit| unit.subsystem == *subsystem);
+        let _ = writeln!(out, "| {subsystem} | {}", Numbers::of(own).shown());
     }
-    let _ = writeln!(out, "| **All** | {} |", Numbers::of(units.iter().copied()).shown());
+    let _ = writeln!(out, "| **All** | {}", Numbers::of(counted()).shown());
+    if !apart.is_empty() {
+        let mut of_each: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for unit in units.iter().filter(|unit| apart.contains(unit.text.as_str())) {
+            of_each.entry(&unit.subsystem).or_default().push(&unit.text);
+        }
+        let _ = writeln!(
+            out,
+            "\nIn no number, for no program reads them yet, so that nobody knows how much they say: {} texts.",
+            apart.len()
+        );
+        for (subsystem, texts) in of_each {
+            let _ = writeln!(out, "- {subsystem}: {}", texts.join(", "));
+        }
+    }
     out
 }
 
@@ -827,7 +870,7 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     let subsystems: Vec<String> =
         map::rows(&Tree::load(repo)?)?.into_iter().map(|row| row.subsystem).collect();
     let units = now.units();
-    print!("{}{}", table(&subsystems, &units.iter().collect::<Vec<_>>()), sources(&now));
+    print!("{}{}", table(&subsystems, &units), sources(&now));
     if let Some(asked) = since {
         let nearest = all.iter().min_by_key(|(time, _)| time.abs_diff(asked));
         match nearest.map(|(_, hash)| read_kept(repo, hash)).transpose()? {
@@ -997,7 +1040,7 @@ mod tests {
     /// spec 006 FR13, FR15: every subsystem has its row, those without a text too, and the rows add up to the total.
     #[test]
     fn the_rows_add_up() {
-        let all = units(&[
+        let mut all = units(&[
             "av1:1 done",
             "av1:2 once",
             "av1:3 out",
@@ -1005,20 +1048,31 @@ mod tests {
             "av1:5 asked",
             "html:1 a table",
             "html:2 done",
+            "h264:h264.pdf a reader of PDFs",
+            "csv:1 a reader of data",
+            "csv:2 a reader of data",
         ]);
+        all.push(Listed { state: State::LeftOut("people do it: others".into()), ..all[2].clone() });
+        all[10].unit = "9".into();
+        all[2].state = State::LeftOut("it explains, and asks for nothing".into());
         let rows = ["Codecs", "Web", "Nothing"].map(str::to_string);
-        let out = table(&rows, &all.iter().collect::<Vec<_>>());
+        let out = table(&rows, &all);
         let lines: Vec<&str> = out.lines().skip(2).collect();
+        // One unit stands for all of a text that no program can take apart: it is no number, and is named.
         assert_eq!(
             lines,
             [
-                "| Codecs | 5 | 1 | 1 | 1 | 2 | 1 | 60.0 % |",
-                "| Web | 2 | 1 | 0 | 0 | 1 | 0 | 50.0 % |",
-                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % |",
-                "| **All** | 7 | 2 | 1 | 1 | 3 | 1 | 57.1 % |"
+                "| Codecs | 8 | 2 | 1 | 1 | 1 | 4 | 1 | 33.3 % | 16.6 % |",
+                "| Web | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 50.0 % | 0.0 % |",
+                "| Nothing | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 % | 0.0 % |",
+                "| **All** | 10 | 3 | 1 | 1 | 1 | 5 | 1 | 37.5 % | 12.5 % |",
+                "",
+                "In no number, for no program reads them yet, so that nobody knows how much they say: 1 texts.",
+                "- Codecs: h264",
             ]
         );
     }
+
     /// spec 006 FR15: a lane's work is on `state/<lane>` and beside it on `state/<lane>-<more>`, or else on the branch with the newest commit that names the lane, as long
     /// as that has not landed. What a branch has changed begins behind the commits that main has too under other names.
     #[test]

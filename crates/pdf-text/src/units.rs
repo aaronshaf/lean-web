@@ -297,10 +297,7 @@ impl Reader<'_> {
             }
         }
         let uses = self.uses(name, &prose);
-        let of_parts = match tree.is_marked(&of.name) {
-            true => passage.parts().into_iter().map(|(_, says)| self.uses(name, says)).collect(),
-            false => vec![],
-        };
+        let of_parts = passage.parts().into_iter().map(|(_, says)| self.uses(name, says)).collect();
         let unit = Unit {
             text: of.name.clone(),
             kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
