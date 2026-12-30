@@ -4,7 +4,7 @@ PDF documents as browsers show them: the file and its objects, decryption, the s
 
 **What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point or in any pixel: paths, colors, patterns, shadings, images, forms and transparency, and the fields and texts that a file has no picture of. A document can be opened, clicked and filled in: its actions, its forms with the data that come in and go out, its groups, and what a URL with a fragment asks for. Annotations, outlines, the structure of a document and its text are read as well.
 
-**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in CCITT fax, JBIG2 and JPEG 2000 stay encoded; those in JPEG are decoded. And no browser's viewer has been compared with any of this.
+**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in JBIG2 and JPEG 2000 stay encoded; those in JPEG and in fax are decoded. And no browser's viewer has been compared with any of this.
 
 **This is the one library that needs a file from you.** It is made from ISO 32000-2, which the PDF Association gives to whoever asks at <https://pdfa.org/sponsored-standards>. Without your copy of it `Pdf` is left out, and everything else of lean-web is built and checked.
 
@@ -12,7 +12,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 - [Spec 070](specs/070-pdf/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Pdf/` is its library, `Pdf`. It may import `Unicode`, `Compression`, `Crypto`, `Fonts`, `Raster` and `Images`, and Lean's own library.
-- `crates/` has its Rust tools: `pdf-tables` reads the standard's tables, and `pdf-tests` has the suites. `tests/` has files for them and what they are expected to do.
+- `crates/` has its Rust tools: `pdf-tables` reads the standard's tables, `itu-tables` those of the ITU's texts for the decoders, and `pdf-tests` has the suites. `tests/` has files for them and what they are expected to do.
 
 ## Build it
 
@@ -203,6 +203,34 @@ def clicks : Except Stop (Option String × List String) := do
 ```
 
 `Fragment.opened` does the same for an address with a fragment, such as `#page=3&zoom=200`.
+
+**Read and write a fax.** Scanned pages in PDF and TIFF files are often lines of black and white in one of the codings of fax machines. `Fax.decode` reads all of them, and `Fax.Encode.picture` writes them. A line is given by the places where its color changes.
+
+```lean
+import Pdf.Fax.Encode
+
+open Pdf
+
+/-- Group 4, with 16 dots in a line. `blackIs1` lets a 1 of the decoded bytes be black. -/
+def parameters : Fax.Parameters := { k := -1, columns := 16, blackIs1 := true }
+
+/-- An arrow: the first line is black from 7 up to 9, the second one from 6 up to 10, and so on. -/
+def arrow : ByteArray := Fax.Encode.picture parameters [[7, 9], [6, 10], [5, 11], [7, 9], [7, 9]]
+
+/-- The lines as text. -/
+def shown (data : ByteArray) : String := match Fax.decode data parameters with
+  | .error why => toString (repr why)
+  | .ok (bytes, _) => String.join (bytes.toList.mapIdx fun i byte =>
+    String.ofList ((List.range 8).map fun j => if byte.toNat.testBit (7 - j) then '#' else '.') ++ if i % 2 = 1 then "\n" else "")
+
+#eval IO.print s!"{arrow.size} bytes\n{shown arrow}"
+-- 8 bytes
+-- .......##.......
+-- ......####......
+-- .....######.....
+-- .......##.......
+-- .......##.......
+```
 
 **What the standard lists.** `Pdf.Gen` has a list for each of 127 other tables: the operators with their operands, the flags with their bits, the characters with their codes in each encoding, the filters, actions and annotations, and what can be in what in the structure of a document.
 

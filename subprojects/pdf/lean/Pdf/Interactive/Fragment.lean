@@ -5,8 +5,8 @@ import Pdf.Interactive.Session
 # What stands behind a URL (ISO 32000-2, annex O; RFC 8118, §3)
 
 `#page=3&zoom=200` says which part of a document to show and what to do with it: `Fragment.opened` does it, one parameter after the other
-from left to right. Coordinates are in the space of the page, but those of a window and of a rectangle to mark are counted from the upper
-left corner of the page.
+from left to right, and those that lead to a page show that one (table O.1: 0x43c736b3, 0x67af2de0, 0x5fe4982c). Coordinates are in the space
+of the page, but those of a window and of a rectangle to mark are counted from the upper left corner of the page.
 
 Told to whoever writes a URL: O.2.2, 0xfcd2d985; tables O.1 and O.2: 0x5168791c, 0x834249ae.
 -/

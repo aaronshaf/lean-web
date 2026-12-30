@@ -411,15 +411,16 @@ fn numbered(words: &[String]) -> Option<(usize, Text)> {
         Some(("MS", name)) if is_capital(name) => return one(String::new()),
         _ => {}
     }
-    // `T.81`, whether or not `ITU-T` is before it, and `H.264/AVC`. A number of one digit is one of an annex.
+    // `T.81`, whether or not `ITU-T` is before it, and `H.264/AVC`. A number of one digit is one of an annex, but for `T.4` and `T.6`.
     let number = first.split('/').next()?;
     let (series, own) = number.split_once('.')?;
-    let sector = match series {
-        "BT" => "R",
-        "T" | "H" | "G" | "X" => "T",
+    let (sector, shortest) = match series {
+        "BT" => ("R", 2),
+        "T" => ("T", 1),
+        "H" | "G" | "X" => ("T", 2),
         _ => return None,
     };
-    if own.chars().take_while(char::is_ascii_digit).count() < 2 {
+    if own.chars().take_while(char::is_ascii_digit).count() < shortest {
         return None;
     }
     of(1, format!("ITU-{sector} {number}"), format!("https://www.itu.int/rec/{sector}-REC-{number}"))
@@ -871,13 +872,15 @@ mod tests {
             names("RFC 8851 to RFC 8853, and `draft-ietf-tls-mlkem`"),
             ["RFC 8852", "RFC 8851", "RFC 8853", "draft-ietf-tls-mlkem"]
         );
-        let numbers = "T.81, ITU-T H.264/AVC, BT.709-6, UAX #29, FIPS 203, SP 800-38A, ISO/IEC 14496-12:2022, IEC 61966-2-1, ECMA-402";
+        let numbers = "T.81, ITU-T H.264/AVC, BT.709-6, T.4 and T.6, UAX #29, FIPS 203, SP 800-38A, ISO/IEC 14496-12:2022, IEC 61966-2-1, ECMA-402";
         assert_eq!(
             names(numbers),
             [
                 "ITU-T T.81",
                 "ITU-T H.264",
                 "ITU-R BT.709-6",
+                "ITU-T T.4",
+                "ITU-T T.6",
                 "UAX #29",
                 "FIPS 203",
                 "SP 800-38A",

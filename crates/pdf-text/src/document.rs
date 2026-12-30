@@ -440,8 +440,19 @@ struct Heading {
 
 impl Heading {
     fn new(at: usize, lines: usize, number: Option<Number>, title: String) -> Heading {
-        let name = number.as_ref().map_or_else(|| title.clone(), Number::to_string);
+        let name = number.as_ref().map_or_else(|| name(&title), Number::to_string);
         Heading { at, lines, number, name, title }
+    }
+}
+
+/// What a heading without a number is called: by its title, and an appendix with a Roman number by that, `Appendix II`, for its letters are those of an annex too.
+fn name(title: &str) -> String {
+    let words: Vec<&str> = title.split_whitespace().take(2).collect();
+    match words[..] {
+        [kind @ ("Annex" | "Appendix"), roman] if roman.bytes().all(|b| b"IVX".contains(&b)) => {
+            format!("{kind} {roman}")
+        }
+        _ => title.to_string(),
     }
 }
 
@@ -590,6 +601,8 @@ fn headings(lines: &[Placed], outline: &[Entry]) -> Headings {
                 let heading = Heading::new(at, lines, Some(written), title);
                 found.push(Heading { number: Some(number.clone()), ..heading });
             }
+            // An item of a list, `14   Extension`, can have its number in bold letters. A clause has them for its title too, and a part of one has a dot.
+            None if candidate.lines == 0 && !candidate.number.to_string().contains('.') => {}
             None => others.push(candidate.at),
         }
     }
@@ -1162,6 +1175,23 @@ mod tests {
         assert_eq!(shown(&document), expected);
     }
 
+    /// spec 004 FR25: an appendix with a Roman number is called by that and not by its title, as Appendix II of T.4.
+    #[test]
+    fn appendices_have_roman_numbers() {
+        let page: &[(&str, f64, f64, &str)] = &[
+            ("(1   Scope)", 60.0, 700.0, "F2"),
+            ("(Appendix II)", 280.0, 660.0, "F2"),
+            ("(Signs)", 280.0, 640.0, "F2"),
+            ("(Of keys.)", 60.0, 620.0, "F1"),
+        ];
+        let document = read(&[page], &[("1 Scope", 1), ("Appendix II Signs", 1)]);
+        assert_eq!(names(&document), ["1", "Appendix II"]);
+        assert_eq!(
+            [name("Appendix III"), name("Appendix of keys"), name("Introduction")],
+            ["Appendix III", "Appendix of keys", "Introduction"]
+        );
+    }
+
     /// spec 004 FR25: the name of a production can read like the title of the next clause: `SubtypeElements` stands in X.680, 50.6, in
     /// front of clause 51. The heading is the line with the number.
     #[test]
@@ -1212,6 +1242,24 @@ mod tests {
         let letters = ["1", "Annex A", "Annex B", "Annex C", "Annex D", "Annex E", "Annex F", "Annex G"];
         let more = ["Annex H", "H.1", "Annex J", "J.1", "Annex K"];
         assert_eq!(numbered(&[&letters[..], &more].concat()), all("1 A B C D E F G H H.1 J J.1 K", ""));
+    }
+
+    /// spec 004 FR25: the items of a list can have their numbers in bold letters at the margin, as those of T.88's clause 7.3 do. They are no
+    /// headings, and nobody misses them.
+    #[test]
+    fn items_with_bold_numbers_are_no_headings() {
+        let page: &[(&str, f64, f64, &str)] = &[
+            ("(1   Kinds)", 60.0, 700.0, "F2"),
+            ("(They have these numbers:)", 60.0, 680.0, "F1"),
+            ("(0)", 60.0, 660.0, "F2"),
+            ("(Keys)", 100.0, 660.0, "F1"),
+            ("(14)", 60.0, 640.0, "F2"),
+            ("(Others)", 100.0, 640.0, "F1"),
+            ("(2   Keys)", 60.0, 620.0, "F2"),
+            ("(They open.)", 60.0, 600.0, "F1"),
+        ];
+        let document = read(&[page], &[("1 Kinds", 1), ("2 Keys", 1)]);
+        assert_eq!((names(&document).join(" "), document.passed_over), ("1 2".to_string(), vec![]));
     }
 
     /// spec 004 FR25: a definition's term is bold, and what it says of it is no title, however much of the line the term has.

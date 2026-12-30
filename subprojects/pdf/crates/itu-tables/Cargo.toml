@@ -1,0 +1,22 @@
+[package]
+name = "itu-tables"
+description = "The tables of the ITU's texts that only PDF needs, for fax now, as Lean (spec 070 FR5; spec 003 FR8)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Pdf/Itu/Gen/"
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "t4", "t6"]
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+pdf-text = { path = "../../../../crates/pdf-text" }
+units.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

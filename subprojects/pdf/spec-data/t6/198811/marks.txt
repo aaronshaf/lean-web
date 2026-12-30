@@ -1,0 +1,79 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+FACSIMILE_CODING_SCHEMES_AND_CODING_CONTROL_FUNCTIONS_FOR_GROUP_4_FACSIMILE_APPARATUS/1 head
+2.1/1 reader
+2.1/2 reader
+2.1/3 out it is for whoever writes a file, and a reader takes any
+2.2/1 head
+2.2/2 Pdf.Fax.line
+2.2/3 Pdf.Fax.next
+2.2/4 Pdf.Fax.State
+2.2/5 head
+2.2/6 Pdf.Fax.line
+2.2/9 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/10 Pdf.FaxTest.modes_of_the_figures
+2.2/12 Pdf.Fax.Encode.two
+2.2/13 Pdf.Fax.Encode.two
+2.2/14 Pdf.Fax.Encode.two
+2.2/18 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/19 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/20 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/23 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/24 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/25 Pdf.Fax.modeWords, Pdf.Fax.line
+2.2/40 Pdf.Fax.line, Pdf.Fax.run, Pdf.Fax.runWords
+2.2/46 Pdf.Fax.Gen.white, Pdf.Fax.Gen.black
+2.2/49 Pdf.Fax.Gen.long
+2.2/51 Pdf.Fax.Gen.long
+2.2/55 Pdf.Fax.Encode.two
+2.2/56 Pdf.Fax.Encode.two
+2.2/57 Pdf.Fax.Encode.two
+2.2/60 Pdf.Fax.Encode.two, Pdf.Fax.line
+2.2/61 Pdf.Fax.Encode.two, Pdf.Fax.line
+2.2/62 Pdf.Fax.Encode.two
+2.2/63 Pdf.Fax.line
+2.2/64 reader
+2.2/66 Pdf.Fax.Encode.two
+2.2/67 Pdf.Fax.Encode.two, Pdf.Fax.line
+2.2/68 Pdf.Fax.Encode.two, Pdf.Fax.line
+2.2/69 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/70 Pdf.Fax.whiteWords, Pdf.Fax.blackWords
+2.2/71 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/72 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/73 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/74 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/75 Pdf.Fax.run, Pdf.Fax.Encode.run
+2.2/76 Pdf.Fax.Encode.two
+2.2/77 reader
+2.2/78 head
+2.2/79 head
+2.2/80 Pdf.Fax.line
+2.2/81 Pdf.Fax.line
+2.2/82 Pdf.Fax.line
+2.2/83 head
+2.2/84 Pdf.Fax.line
+2.2/85 Pdf.Fax.line
+2.2/86 Pdf.Fax.line
+2.3/1 head
+2.3/2 Pdf.Fax.rawWords, Pdf.Fax.line
+2.3/3 Pdf.Fax.rawWords, Pdf.Fax.line
+2.3/4 Pdf.Fax.line, Pdf.Fax.lines
+2.3/5 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/6 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/7 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/8 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/9 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/10 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/11 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
+2.3/12 Pdf.Fax.rawAt, Pdf.Fax.line
+2.4/1 head
+2.4/3 Pdf.Fax.lines, Pdf.Fax.Encode.picture
+2.4/4 Pdf.Fax.Gen.endOfBlock, Pdf.Fax.Gen.endOfLine
+2.4/8 Pdf.Fax.wholeBytes, Pdf.Fax.Encode.aligned
+2.4/9 Pdf.Fax.wholeBytes, Pdf.Fax.Encode.aligned
+2.4/10 Pdf.Fax.wholeBytes, Pdf.Fax.Encode.aligned
+2.4/12 Pdf.Fax.line
+2.4/14 Pdf.Fax.line
+2.4/15 choice
+3/1 reader
+4/1 reader

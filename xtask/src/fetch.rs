@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -550,13 +551,21 @@ fn download(repo: &Repo, own: Option<&Path>, work: &Path, tree: &Path, pin: &Ver
     for (name, url) in &pin.archives {
         let (archive, to) = (work.join("archive"), tree.join(name));
         save(repo, url, &archive)?;
-        fs::create_dir(&to).with_context(|| format!("creating {}", to.display()))?;
-        if url.ends_with(".zip") {
-            let file = fs::File::open(&archive).with_context(|| format!("reading {}", archive.display()))?;
-            zip::ZipArchive::new(file)?.extract(&to).with_context(|| format!("unpacking {url}"))?;
-        } else {
-            repo::output(repo.command("tar").arg("-xf").arg(&archive).arg("-C").arg(&to))?;
-        }
+        unpack(repo, &archive, &to).with_context(|| format!("unpacking {url}"))?;
+    }
+    Ok(())
+}
+
+/// Unpack an archive into a new directory. A zip is known by its first bytes, for its address can end in anything.
+fn unpack(repo: &Repo, archive: &Path, to: &Path) -> Result<()> {
+    fs::create_dir(to).with_context(|| format!("creating {}", to.display()))?;
+    let mut file = fs::File::open(archive).with_context(|| format!("reading {}", archive.display()))?;
+    let mut first = Vec::new();
+    file.by_ref().take(4).read_to_end(&mut first)?;
+    if first == b"PK\x03\x04" {
+        zip::ZipArchive::new(file)?.extract(to)?;
+    } else {
+        repo::output(repo.command("tar").arg("-xf").arg(archive).arg("-C").arg(to))?;
     }
     Ok(())
 }
@@ -1130,6 +1139,43 @@ mod tests {
                 (vec!["spec".to_string()], Verdict::Pass, Verdict::Pass)
             );
             fs::remove_dir_all(there.parent().unwrap()).unwrap();
+        }
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// spec 003 FR7: an archive is unpacked by what it is, whatever its address ends in: the ITU's zips have none of that name.
+    #[test]
+    fn archives_are_known_by_their_bytes() {
+        let base = std::env::temp_dir().join(format!("lean-web-archives-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("in/a")).unwrap();
+        fs::write(base.join("in/a/one.txt"), "it").unwrap();
+        // One file `a/one.txt` with the content `it`, not compressed.
+        let name = b"a/one.txt";
+        let sum = !b"it".iter().fold(!0_u32, |sum, byte| {
+            (0..8).fold(sum ^ u32::from(*byte), |sum, _| sum >> 1 ^ 0xEDB8_8320 & (sum & 1).wrapping_neg())
+        });
+        let sizes = [&sum.to_le_bytes()[..], &[2, 0, 0, 0], &[2, 0, 0, 0], &[9, 0]].concat();
+        let own =
+            [b"PK\x03\x04", &[20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0][..], &sizes, &[0, 0], name, b"it"].concat();
+        let entry =
+            [b"PK\x01\x02", &[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0x21, 0][..], &sizes, &[0; 16][..], name]
+                .concat();
+        let end = [
+            b"PK\x05\x06",
+            &[0, 0, 0, 0, 1, 0, 1, 0][..],
+            &u32::try_from(entry.len()).unwrap().to_le_bytes(),
+            &u32::try_from(own.len()).unwrap().to_le_bytes(),
+            &[0, 0],
+        ]
+        .concat();
+        fs::write(base.join("zip"), [own, entry, end].concat()).unwrap();
+        let repo = Repo { root: base.clone() };
+        repo::output(repo.command("tar").args(["-czf", "tar", "-C", "in", "a"])).unwrap();
+        for archive in ["zip", "tar"] {
+            let to = base.join(format!("from-{archive}"));
+            unpack(&repo, &base.join(archive), &to).unwrap();
+            assert_eq!(fs::read_to_string(to.join("a/one.txt")).unwrap(), "it", "{archive}");
         }
         fs::remove_dir_all(&base).unwrap();
     }

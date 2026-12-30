@@ -382,15 +382,19 @@ impl<'a> Cursor<'a> {
             self.at += own.len();
             return Some(name.to_string());
         }
-        // The ITU's, which have two digits at least: `X.690`, `T.81`, `G.723.1`.
+        // The ITU's, which have two digits at least, but for the old ones on fax: `X.690`, `T.81`, `G.723.1`, `T.4`.
         const LETTERS: [char; 8] = ['E', 'G', 'H', 'I', 'Q', 'T', 'V', 'X'];
         let letter = self.rest().chars().next().filter(|c| LETTERS.contains(c))?;
         self.at += 1;
         if !self.eat(".") {
             return None;
         }
-        // `E.10` and `I.12` can be sections of appendices.
-        let shortest = if matches!(letter, 'E' | 'I') { 3 } else { 2 };
+        // `E.10` and `I.12` can be sections of appendices, and `G.4` is one. No text here has an appendix T.
+        let shortest = match letter {
+            'E' | 'I' => 3,
+            'T' => 1,
+            _ => 2,
+        };
         let mut name = letter.to_ascii_lowercase().to_string();
         name += self.number().filter(|number| number.len() >= shortest)?;
         let start = self.at;
@@ -938,6 +942,7 @@ mod tests {
             ("FIPS 180-4, 5.1, X.690, 8.1", "fips180-4:5.1 x690:8.1"),
             ("RFC 5280, A.1 and X.509", "rfc5280:A.1 x509:*"),
             ("T.81, B.2.3", "t81:B.2.3"),
+            ("T.4, 4.1.2, T.6, 2.2.1, and G.4", "t4:4.1.2 t6:2.2.1 t6:G.4"),
             ("RFC 80321a, RFCs", ""),
             ("draft-ietf-tls-mldsa-06, 3.1", "draft-ietf-tls-mldsa:3.1"),
             (

@@ -8862,6 +8862,60 @@ files = { "5176.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/
 hash = "sha256:349a8db0cdd755e06f7578a96c737f1eae4b9b775f9b3df55054113ffdc8357f"
 license = "Adobe's, only to read"
 
+# Tables 6 and 11 of ISO 32000-2 name both for CCITTFaxDecode.
+[t4]
+title = "ITU-T T.4, Group 3 facsimile: how a line of a picture is coded, by itself or by the one above it"
+used-by = ["gen", "coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-T.4/en", pattern = "T-REC-T.4-{version}-I\"" }
+
+[t4.versions.200307]
+files = { "t4.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.4-200307-I!!PDF-E&type=items" }
+hash = "sha256:35697752d5eaea6a2121abc6c6ed46759ff1472519fbe0c42873c27bc94d4317"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[t6]
+title = "ITU-T T.6, Group 4 facsimile: every line of a picture coded by the one above it"
+used-by = ["gen", "coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-T.6/en", pattern = "T-REC-T.6-{version}-I\"" }
+
+[t6.versions.198811]
+files = { "t6.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.6-198811-I!!PDF-E&type=items" }
+hash = "sha256:8ab9ae171e8fe50bea8ca0d3233799e158af303a411e4ac52c27fa9d0e14018c"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+# Table 6 of ISO 32000-2 names JBIG2 for JBIG2Decode. The ITU gives this one out only with its test data and its own software, in one archive;
+# these two have a notice of their own, `Software/Copyright Notice.txt`, which lets a decoder be tested with them.
+[t88]
+title = "ITU-T T.88, JBIG2: pictures of two colors, coded without loss or with it"
+used-by = ["gen", "coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-T.88/en", pattern = "T-REC-T.88-{version}-I\"" }
+
+[t88.versions.201808]
+archives = { recommendation = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.88-201808-I!!SOFT-ZST-E&type=items" }
+hash = "sha256:a142d7a742a6f266fc2f315ecec4f9132818870cc04bb7e174d7cab08c7f561e"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+# Table 6 of ISO 32000-2 names JPEG 2000 for JPXDecode.
+[t800]
+title = "ITU-T T.800, JPEG 2000: the core coding system"
+used-by = ["gen", "coverage"]
+latest = { fixed = "the edition of July 2024 is sold, and vjeux chose this one (spec 070 DEC-5)" }
+
+[t800.versions.201906]
+files = { "t800.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.800-201906-S!!PDF-E&type=items" }
+hash = "sha256:370f03ef2287c17b93975ffcc82a5a1d7233b12ffce9346fe2480db646bdac61"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
+[t803]
+title = "ITU-T T.803, JPEG 2000: how a decoder is tested, and how far it may be off"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-T.803/en", pattern = "T-REC-T.803-{version}-I\"" }
+
+[t803.versions.202402]
+files = { "t803.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-T.803-202402-I!!PDF-E&type=items" }
+hash = "sha256:0610274e6724af4754a0b54e1e43aa6cd3901e216a94370f97c6d8ea0067e420"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
+
 # Table 13 of ISO 32000-2 leaves the exact rules of DCTDecode to it. Adobe took it down, so this is a copy that somebody has in a repository.
 [dct-filters]
 title = "Adobe's Technical Note #5116: the DCT filters of PostScript Level 2, by which PDF has JPEG"

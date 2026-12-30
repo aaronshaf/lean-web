@@ -81,8 +81,8 @@ pub fn coverage(inputs: &[(String, PathBuf)], tree: &Tree) -> Result<Vec<Counted
     found.sort_by_key(|(i, _)| *i);
     let counted = |(i, units): (usize, Result<Vec<Said>>)| {
         let (text, path) = &texts[i];
-        // `parts` looks for PDFs in the directory of the input itself, so that this is the path in it.
-        let file = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        // By its path in the input, for it can be in an archive.
+        let file = path.strip_prefix(directory(&text.name)?)?.to_string_lossy().into_owned();
         Ok(Counted { text: text.name.clone(), cited: text.cited.clone(), file, units: units? })
     };
     found.into_iter().map(counted).collect()
@@ -116,15 +116,28 @@ fn read(path: &Path, names: &Names) -> Result<Document> {
     Ok(document)
 }
 
-/// The PDFs of an input, with how each is cited.
+/// The PDFs of an input, with how each is cited: those in its directory, or, where it has none, those in the archives that it came in.
 fn parts(name: &str, directory: &Path) -> Result<Vec<(Text, PathBuf)>> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(directory)
-        .with_context(|| format!("reading {}", directory.display()))?
-        .map(|entry| Ok(entry?.path()))
-        .collect::<Result<_>>()?;
-    files.retain(|path| path.extension().is_some_and(|extension| extension == "pdf"));
+    let inside = |directory: &Path| -> Result<Vec<PathBuf>> {
+        std::fs::read_dir(directory)
+            .with_context(|| format!("reading {}", directory.display()))?
+            .map(|entry| Ok(entry?.path()))
+            .collect()
+    };
+    let is_pdf = |path: &PathBuf| path.extension().is_some_and(|extension| extension == "pdf");
+    let all = inside(directory)?;
+    let mut files: Vec<PathBuf> = all.iter().filter(|path| is_pdf(path)).cloned().collect();
+    if files.is_empty() {
+        for archive in all.iter().filter(|path| path.is_dir()) {
+            files.extend(inside(archive)?.into_iter().filter(is_pdf));
+        }
+        ensure!(files.len() == 1, "{name} has {} PDFs in its archives", files.len());
+        return Ok(vec![(
+            Text { name: name.to_string(), cited: name.to_string(), part: String::new() },
+            files.remove(0),
+        )]);
+    }
     files.sort();
-    ensure!(!files.is_empty(), "{name} has no PDF");
     let of = |path: PathBuf| {
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let (cited, part) = match stem.as_str() {

@@ -243,7 +243,7 @@
     "skia/drawing",
 ]
 "Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
-"PDF" = ["dct-filters"]
+"PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88"]
 "Codecs" = [
     "ebu-tech-3306",
     "g711",
@@ -454,6 +454,8 @@ siphash-vectors = "test vectors"
 "skia/src/sksl/codegen/SkSLSPIRV*" = "for a GPU"
 "skia/src/sksl/codegen/SkSLWGSL*" = "for a GPU"
 spidermonkey = "an engine to compare with"
+"t88/recommendation/Software" = "test data, the ITU's own software and whose they are"
+"t88/recommendation/*.docx" = "the same text as the PDF beside it"
 "tc39-temporal/spec.html" = "its introduction, and the list of the files that have its text"
 "tc39-temporal/spec/biblio.json" = "where its links to ECMA-402 lead"
 test262 = "a suite"

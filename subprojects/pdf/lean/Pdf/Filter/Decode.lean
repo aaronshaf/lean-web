@@ -1,5 +1,6 @@
 import Compression.Zlib
 import Pdf.Check
+import Pdf.Fax.Decode
 import Pdf.Filter.Ascii
 import Pdf.Filter.Dct
 import Pdf.Filter.Lzw
@@ -42,6 +43,21 @@ def unpredicted (place : Place) (parameters : Dictionary) (data : ByteArray) : E
       columns := number Gen.FlateLzwParameters.Columns }
   Predictor.undo (number Gen.FlateLzwParameters.Predictor) layout data
 
+/-- The parameters of CCITTFaxDecode (7.4.6: 0xa83df259, 0xd778b1cd; table 11), which have to be those that the data were made with
+(0x198cfa3f). Of `K` only the sign counts (0x33e7c418, 0xab7056fe, 0x430425a3, 0x11063c68). -/
+def faxParameters (place : Place) (parameters : Dictionary) : Fax.Parameters :=
+  let get := Gen.FaxParameters.get place parameters
+  let number := number place Gen.FaxParameters parameters
+  let isOn (entry : Entry) : Bool := get entry == some (.boolean true)
+  { k := match get Gen.FaxParameters.K with | some (.integer k) => k | _ => 0
+    endOfLine := isOn Gen.FaxParameters.EndOfLine
+    isByteAligned := isOn Gen.FaxParameters.EncodedByteAlign
+    columns := number Gen.FaxParameters.Columns
+    rows := number Gen.FaxParameters.Rows
+    endOfBlock := isOn Gen.FaxParameters.EndOfBlock
+    blackIs1 := isOn Gen.FaxParameters.BlackIs1
+    damaged := number Gen.FaxParameters.DamagedRowsBeforeError }
+
 /-- What one filter gives (table 6), with its parameters. JPEG is ISO/IEC 10918 (4.2, 0x21403ac4), and the fax filters are those of T.4 and
 T.6 (0x3fa3354f). -/
 def undo (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
@@ -56,7 +72,7 @@ def undo (place : Place) (limits : Limits) (name : String) (parameters : Diction
   | "FlateDecode" =>
     let (data, _) ← flate data limits
     unpredicted place parameters data
-  | "CCITTFaxDecode" => throw (.unsupported "CCITTFaxDecode (7.4.6)")
+  | "CCITTFaxDecode" => return (← Fax.decode data (faxParameters place parameters) limits.data).1
   | "JBIG2Decode" => throw (.unsupported "JBIG2Decode (7.4.7)")
   | "DCTDecode" => return (← Dct.decode place parameters data limits).1
   | "JPXDecode" => throw (.unsupported "JPXDecode (7.4.9)")
