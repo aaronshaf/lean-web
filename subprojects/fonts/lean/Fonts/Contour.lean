@@ -400,7 +400,63 @@ theorem loop_of_contour {l : List (OutlinePoint α)} {c : Contour} (h : d.contou
               exact ⟨_, us, hu, hc⟩
         next => cases h
 
+/-! ## Contours without cubic curves -/
+
+/-- What is open in a contour that has no control points of cubic curves. -/
+def Open.isPlain : Open α → Prop
+  | .none | .quadratic _ => True
+  | _ => False
+
+theorem next_plain {o : Open α} (ho : Open.isPlain o) {p : OutlinePoint α} (hp : p.kind ≠ .cubic) :
+    ∃ s? o', d.next o p = .ok (s?, o') ∧ Open.isPlain o' := by
+  cases o <;> simp only [Open.isPlain] at ho <;> cases hk : p.kind <;> simp only [next, hk] <;>
+    first | exact absurd hk hp | exact ⟨_, _, rfl, trivial⟩
+
+theorem along_plain {l : List (OutlinePoint α)} (h : ∀ p ∈ l, p.kind ≠ .cubic) {o : Open α} (ho : Open.isPlain o) :
+    ∃ ss o', d.along o l = .ok (ss, o') ∧ Open.isPlain o' := by
+  induction l generalizing o with
+  | nil => exact ⟨[], o, rfl, ho⟩
+  | cons p l ih =>
+    obtain ⟨s?, o1, h1, h2⟩ := next_plain (d := d) ho (h p (by simp))
+    obtain ⟨ts, o2, h3, h4⟩ := ih (fun q hq => h q (by simp [hq])) h2
+    exact ⟨_, o2, along_cons.mpr ⟨s?, o1, ts, h1, h3, rfl⟩, h4⟩
+
+theorem segments_plain (start : Point) {l : List (OutlinePoint α)} (h : ∀ p ∈ l, p.kind ≠ .cubic) :
+    ∃ ss, d.segments start .none [] l = .ok ss := by
+  obtain ⟨ts, o, h1, h2⟩ := along_plain (d := d) h (o := .none) trivial
+  rw [segments_eq, h1]
+  cases o <;> simp only [Open.isPlain] at h2 <;> exact ⟨_, rfl⟩
+
 end Drawing
+
+/-- What a function that draws contours has to give: a contour of `glyf`, which has no cubic curves, can be read whichever of its points is
+written first. -/
+def ReadsQuadratics (contour : List (OutlinePoint α) → Read Contour) : Prop :=
+  ∀ l, l ≠ [] → (∀ p ∈ l, p.kind ≠ .cubic) → ∃ c, contour l = .ok c
+
+/-- spec 064 FR2: no start of a contour without cubic curves is a fault. -/
+theorem contour_of_quadratics (d : Drawing α) : ReadsQuadratics d.contour := by
+  intro l hl h
+  cases l with
+  | nil => exact absurd rfl hl
+  | cons first rest =>
+    obtain ⟨last, hlast⟩ : ∃ last, (first :: rest).getLast? = some last := ⟨_, List.getLast?_cons⟩
+    have hf := h first (by simp)
+    have hz := h last (List.mem_of_getLast? hlast)
+    simp only [Drawing.contour, hlast]
+    split
+    · obtain ⟨ss, e⟩ := Drawing.segments_plain (d := d) (d.at_ first) (l := rest) (fun p hp => h p (by simp [hp]))
+      exact ⟨_, by rw [e]; rfl⟩
+    · split
+      · obtain ⟨ss, e⟩ := Drawing.segments_plain (d := d) (d.at_ last) (l := (first :: rest).dropLast)
+          (fun p hp => h p (List.dropLast_subset _ hp))
+        exact ⟨_, by rw [e]; rfl⟩
+      · rename_i h1 h2
+        have : last.kind = first.kind := by
+          cases a : first.kind <;> cases b : last.kind <;> simp_all
+        rw [ite_eq_left this]
+        obtain ⟨ss, e⟩ := Drawing.segments_plain (d := d) (d.between last first) h
+        exact ⟨_, by rw [e]; rfl⟩
 
 /-- What a function that draws contours has to keep: whichever point a font writes first, what bounds the contour is the same, if both can be
 read. A contour that has only control points of cubic curves is another one with another first point, so nothing is said of it. -/
@@ -449,15 +505,24 @@ theorem winding_turned {n : Nat} {ps qs : List Piece} (h : Turned ps qs) (q : Po
   have e : ∀ a b, flattenAll n (a ++ b) = flattenAll n a ++ flattenAll n b := fun a b => by simp [flattenAll]
   rw [e, e, sidesOf_append, sidesOf_append, winding_append, winding_append, Int.add_comm]
 
-/-- spec 064 FR2: what a contour fills is the same wherever the font begins it, by either rule. -/
-theorem inside_of_contour_closed (d : Drawing α) {l m : List (OutlinePoint α)} {c c' : Contour} (h : d.contour (l ++ m) = .ok c)
-    (h' : d.contour (m ++ l) = .ok c') (hk : ∃ p ∈ l ++ m, p.kind ≠ .cubic) (rule : FillRule) (q : Point) :
-    Path.Inside rule [c] q ↔ Path.Inside rule [c'] q := by
-  have key : ∀ n, inside rule (Path.flatten n [c]) q = inside rule (Path.flatten n [c']) q := by
+theorem flattenAll_append (n : Nat) (a b : List Piece) : flattenAll n (a ++ b) = flattenAll n a ++ flattenAll n b := by
+  simp [flattenAll]
+
+/-- spec 064 FR2: what a glyph fills is the same wherever the font begins one of its contours, whatever others it has. -/
+theorem inside_of_path_with_contour (d : Drawing α) {l m : List (OutlinePoint α)} {c c' : Contour} (h : d.contour (l ++ m) = .ok c)
+    (h' : d.contour (m ++ l) = .ok c') (hk : ∃ p ∈ l ++ m, p.kind ≠ .cubic) (before after : Path) (rule : FillRule) (q : Point) :
+    Path.Inside rule (before ++ c :: after) q ↔ Path.Inside rule (before ++ c' :: after) q := by
+  have key : ∀ n, inside rule (Path.flatten n (before ++ c :: after)) q = inside rule (Path.flatten n (before ++ c' :: after)) q := by
     intro n
     have ht := winding_turned (n := n) (curves_of_contour_closed d l m c c' h h' hk) q
     rw [boundsOf, boundsOf, flattenAll_isPoint, flattenAll_isPoint] at ht
-    simp only [inside, Path.flatten, Path.pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, ht]
+    simp only [inside, Path.flatten, Path.pieces, List.flatMap_append, List.flatMap_cons, flattenAll_append, sidesOf_append, winding_append, ht]
   simp only [Path.Inside, key]
+
+/-- spec 064 FR2: and so for a contour alone. -/
+theorem inside_of_contour_closed (d : Drawing α) {l m : List (OutlinePoint α)} {c c' : Contour} (h : d.contour (l ++ m) = .ok c)
+    (h' : d.contour (m ++ l) = .ok c') (hk : ∃ p ∈ l ++ m, p.kind ≠ .cubic) (rule : FillRule) (q : Point) :
+    Path.Inside rule [c] q ↔ Path.Inside rule [c'] q :=
+  inside_of_path_with_contour d h h' hk [] [] rule q
 
 end Fonts

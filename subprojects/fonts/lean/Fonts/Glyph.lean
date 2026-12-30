@@ -98,7 +98,8 @@ def Font.outline (f : Font) (instance_ : Coordinates) (glyph : Nat) (options : O
 /-! ## The path -/
 
 /-- The path of a glyph at a size in pixels per em: in pixels, x to the right and y down, with the glyph's origin at (0, 0). The nonzero
-rule says what is inside of it, for every kind of outline (`docs/open-points.md` says why). -/
+rule says what is inside of it, for every kind of outline (`docs/open-points.md` says why). Every size is taken: 0 draws all of a glyph in
+one point, and a size below 0 turns it over. -/
 def Font.path (f : Font) (instance_ : Coordinates) (glyph : Nat) (pixelsPerEm : Rat) (options : OutlineOptions := {}) : Read Raster.Path := do
   let options := { options with size? := some (options.size?.getD (pixelsPerEm, pixelsPerEm)) }
   let path ← (← f.outline instance_ glyph options).path

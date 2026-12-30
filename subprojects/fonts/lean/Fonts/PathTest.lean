@@ -85,7 +85,7 @@ def contours_from_every_start : Bool :=
 
 /-! ## Wrong ones
 
-`curves_of_contour_closed` refuses each of these (spec 005 FR13). -/
+`curves_of_contour_closed` refuses each of these but the last, which `contour_of_quadratics` refuses (spec 005 FR13). -/
 
 /-- What one list has and the other does not is in no way of turning it. -/
 theorem not_turned {β : Type} {a b : List β} {x : β} (ha : x ∈ a) (hb : x ∉ b) : ¬Turned a b := by
@@ -123,6 +123,12 @@ theorem pairs_depend_on_the_start :
   fun h => not_turned (x := .curve ⟨⟨3 / 2, -3 / 2⟩, ⟨1, -2⟩, ⟨3, -4⟩, ⟨4, -9 / 2⟩⟩) (by decide +kernel) (by decide +kernel)
     (h [c 1 2] [c 3 4, c 5 5, c 2 1] _ _ rfl rfl)
 
+/-- spec 064 FR2: a function that finds a fault in every contour gives no two that differ, and still reads none. -/
+theorem never_reading_is_wrong :
+    let never (_ : List (OutlinePoint Rat)) : Read Contour := throw "a contour"
+    AnyStart never ∧ ¬ReadsQuadratics never :=
+  ⟨fun _ _ _ _ h _ _ => (nomatch h), fun h => (h [on 0 0] (by simp) (by simp [on])).elim fun _ h => nomatch h⟩
+
 /-! ## Glyphs at a size -/
 
 /-- A glyph as a path at a size. -/
@@ -135,6 +141,16 @@ theorem paths_of_glyphs :
     path TrueType.Test.triangles 0 20 = some [] ∧
     path (Cff.Test.cff [[14], Cff.Test.triangle]) 1 100 =
       some [{ start := ⟨0, 0⟩, segments := [.line ⟨9 / 10, 0⟩, .line ⟨9 / 10, -9 / 10⟩, .line ⟨0, -9 / 10⟩] }] := by
+  decide +kernel
+
+/-- spec 064 FR2: the font says how many units are in an em: with 2,048, a unit is half a pixel at 1,024 pixels per em. A size of 0 draws
+everything in one point, and one below 0 turns the glyph over. -/
+theorem sizes_of_glyphs :
+    let triangle := FileTest.words [1, 0, 0, 100, 200, 2, 0] ++ [0x31, 0x33, 0x26, 100, 50, 200]
+    let drawn := path (TrueType.Test.font [[], triangle] [("head", FileTest.headTable 2048 100)]) 1
+    drawn 1024 = some [{ start := ⟨0, 0⟩, segments := [.line ⟨50, 0⟩, .quad ⟨25, -100⟩ ⟨0, 0⟩] }] ∧
+    drawn 0 = some [{ start := ⟨0, 0⟩, segments := [.line ⟨0, 0⟩, .quad ⟨0, 0⟩ ⟨0, 0⟩] }] ∧
+    drawn (-1024) = some [{ start := ⟨0, 0⟩, segments := [.line ⟨-50, 0⟩, .quad ⟨-25, 100⟩ ⟨0, 0⟩] }] := by
   decide +kernel
 
 /-- A charstring with a flex that is less deep than half a pixel until 100 pixels per em: `0 0 rmoveto 100 0 100 5 100 0 100 0 100 -5 100 0
