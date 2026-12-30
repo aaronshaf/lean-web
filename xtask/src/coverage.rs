@@ -37,7 +37,7 @@ const UNSEEN: &str = "somebody to look at it";
 const SHOWN: usize = 25;
 
 /// `xtask/coverage.toml`.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 struct Whose {
     /// Texts by their subsystem: an input, or `<input>/<path>` for a part of it.
@@ -341,15 +341,34 @@ struct Known {
 
 impl Known {
     fn of(repo: &Repo) -> Result<Known> {
+        Known::with(repo, Whose::of(repo)?)
+    }
+
+    fn with(repo: &Repo, whose: Whose) -> Result<Known> {
         let tree = Tree::load(repo)?;
         let rows = map::rows(&tree)?;
         let versions = Versions::load(&repo.root)?;
         let about = texts::of_specs(repo)?;
-        let whose = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
-        let whose: Whose = toml::from_str(&whose).with_context(|| format!("reading {WHOSE}"))?;
         let texts = whose_is_each(&rows, &about, &versions, versions.set(DEFAULT_SET)?, &whose)?;
         let (there, gone) = texts.into_iter().partition(|text: &Text| text.directory.is_dir());
         Ok(Known { tree, rows, versions, about, whose, there, gone })
+    }
+
+    /// The same checkout for the readers of another one. In which files of a text nothing is depends on who reads them, so that one says it, for
+    /// every input that has texts in both, and the same version.
+    fn read_by(self, repo: &Repo, readers: &Known) -> Result<Known> {
+        let (own, theirs) = (self.versions.set(DEFAULT_SET)?, readers.versions.set(DEFAULT_SET)?);
+        let has_texts = |known: &Known, input: &str| {
+            known.there.iter().chain(&known.gone).any(|text| text.input == input)
+        };
+        let is_same = |input: &str, version: &str| {
+            theirs.version(input).is_ok_and(|other| other == version)
+                && has_texts(&self, input)
+                && has_texts(readers, input)
+        };
+        let same = own.own().filter(|(input, version, _)| is_same(input, version));
+        let whose = self.whose.with_files_of(&readers.whose, &same.map(|(input, ..)| input).collect());
+        Known::with(repo, whose)
     }
 
     /// An error when one of these texts is not here and `fetch` could bring it.
@@ -465,7 +484,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let is_same =
         |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
     let again = match before.names().any(|name| is_same(&name)) {
-        true => by_ours(repo, &commit)?.done,
+        true => by_ours(repo, &known, &commit)?.done,
         false => AllDone::new(),
     };
     findings.extend(said.recount(&mut before, &now.done, &again));
@@ -739,14 +758,14 @@ fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Co
     read_counts(kept)
 }
 
-/// What this checkout makes of the base: this program, and its own readers, which were built when it was counted. One that the base does not
-/// have reads its texts there, too.
-fn by_ours(repo: &Repo, commit: &str) -> Result<Tally> {
+/// What this checkout makes of the base: this program, and its own readers, which were built when it was counted, with what it says of the files
+/// that have no text in them. A reader that the base does not have reads its texts there, too.
+fn by_ours(repo: &Repo, ours: &Known, commit: &str) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
-    let known = Known::of(&tree)?;
-    let counted = known.count(&tree, &readers_in(&Tree::load(repo)?)?, &|package| {
+    let known = Known::of(&tree)?.read_by(&tree, ours)?;
+    let counted = known.count(&tree, &readers_in(&ours.tree)?, &|package| {
         let mut command = Command::new(repo.path("target/release").join(package));
         command.current_dir(&tree.root);
         command
@@ -815,8 +834,7 @@ pub struct NoText(Whose);
 
 /// What the lines of `[no-text]` say.
 pub fn no_text_of_inputs(repo: &Repo) -> Result<NoText> {
-    let whose = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
-    Ok(NoText(toml::from_str(&whose).with_context(|| format!("reading {WHOSE}"))?))
+    Whose::of(repo).map(NoText)
 }
 
 impl NoText {
@@ -1921,6 +1939,23 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
 }
 
 impl Whose {
+    fn of(repo: &Repo) -> Result<Whose> {
+        let text = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
+        toml::from_str(&text).with_context(|| format!("reading {WHOSE}"))
+    }
+
+    /// The same with what another checkout says of the files of these inputs that are no text, instead of what this one says of them. All
+    /// other lines stay: whether an input is a text at all, and which texts it has.
+    fn with_files_of(&self, other: &Whose, inputs: &BTreeSet<&str>) -> Whose {
+        let is_text = |name: &String| self.texts.values().flatten().any(|text| text == name);
+        let is_about_files =
+            |name: &String| name.contains('/') && inputs.iter().any(|input| part_for(name, input).is_some());
+        let own = self.no_text.iter().filter(|(name, _)| !is_about_files(name));
+        let others = other.no_text.iter().filter(|(name, _)| is_about_files(name) && !is_text(name));
+        let no_text = own.chain(others).map(|(name, why)| (name.clone(), why.clone())).collect();
+        Whose { no_text, ..self.clone() }
+    }
+
     /// Everything that has to say why.
     fn reasons(&self) -> impl Iterator<Item = (&String, &String)> {
         self.no_text.iter().chain(&self.left_out).chain(&self.not_pinned).chain(&self.held)
@@ -2541,6 +2576,26 @@ mod tests {
                 assert!(other != text && serde_json::from_str::<Tally>(&other).is_err(), "{other}");
             }
         }
+    }
+
+    /// spec 004 FR25: when this checkout counts the base, its own lines say in which files of a text nothing is, for that depends on who reads
+    /// them; the rest is as the base says it, and so is all of an input that is in another version here, or in no pin.
+    #[test]
+    fn our_readers_read_the_base_by_our_lines_about_files() {
+        let whose = |lines: &[&str]| Whose {
+            texts: [("Shapes".to_string(), vec!["one/whole.html".to_string()])].into(),
+            no_text: lines.iter().map(|line| (line.to_string(), "it is".to_string())).collect(),
+            ..Whose::default()
+        };
+        let base = whose(&["one/changes.html", "old/index.html", "part-*/cover.html", "suite"]);
+        let ours =
+            whose(&["one/cover.html", "one/whole.html", "old/cover.html", "new/cover.html", "another"]);
+        let read = base.with_files_of(&ours, &["one", "part-a"].into());
+        assert_eq!(
+            read.no_text.into_keys().collect::<Vec<_>>(),
+            ["old/index.html", "one/cover.html", "suite"]
+        );
+        assert_eq!(read.texts, base.texts);
     }
 
     /// spec 004 FR25: the constructs come largest first, each with all the units that wait for it, and those of one subsystem alone when
