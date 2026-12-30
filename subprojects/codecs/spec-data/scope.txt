@@ -1,0 +1,20 @@
+# Which sections of the texts of media codecs a browser or Node does, or a text that counts goes to (spec 068 DEC-8). `<text> without <sections>: <reason>` or
+# `<text> only <sections>: <reason why the rest does not count>`. A section stands for all below it.
+
+# Video
+h264 without F, G, H, I: nothing that a browser or Node does reaches it: scalable, multiview and three-dimensional video, whose NAL units FFmpeg's decoder passes over
+h265 without F, G, H, I: nothing that a browser or Node does reaches it: scalable, multiview and three-dimensional video
+
+# Containers
+h222-0 only 2.1, 2.2, 2.3, 2.4, 2.6.8, 2.6.9, 2.6.16, 2.6.17, 2.6.28, 2.6.29, 2.7, 2.14, A: nothing that a browser or Node does reaches it: descriptors and codecs that Chromium's parser of transport streams does not know
+iso14496-12 without 9, 11, A, B, D, G, H, J: nothing that a browser or Node does reaches it: hint tracks, how the format is extended, and informative annexes
+iso14496-15 only 1, 2, 3, 4, 5, 8, E: nothing that a browser or Node does reaches it: scalable and multiview video, VVC, EVC and LCEVC
+iso14496-1 only 6.2.1, 6.2.2, 6.2.6: nothing that a browser or Node does reaches it: scenes, streams of objects and their clocks; an `esds` box has three of its descriptors
+iso23001-7 without 11, A: nothing that a browser or Node does reaches it: the same as XML, and a scheme that hides start codes
+
+# Audio
+iso14496-3 only 1.3, 1.4, 1.5, 1.6, 1.7, 1.A, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6.1, 4.6.2, 4.6.3, 4.6.6, 4.6.7, 4.6.8, 4.6.9, 4.6.11, 4.6.13, 4.6.16, 4.6.17, 4.6.18, 4.6.19, 4.6.20, 4.A.1, 4.A.2, 4.A.3, 4.A.6, 8.6.4, 8.6.5, 8.6.6, 8.A: nothing that a browser or Node does reaches it: speech and parametric codecs, TwinVQ, BSAC, structured audio, lossless codecs, scalable AAC and encoders
+iso13818-7 without C, D, E, F, G: nothing that a browser or Node does reaches it: encoders, patents, and how something is registered
+iso14496-26 only 7.1, 7.4, 7.17, 7.18: nothing that a browser or Node does reaches it: how decoders of other codecs are tested
+iso11172-3 without C, D, E, F, G, H: nothing that a browser or Node does reaches it: encoders and models of hearing
+iso13818-3 without 2.5, C, D, E, F, G, H, I: nothing that a browser or Node does reaches it: more than two channels, encoders and models of hearing

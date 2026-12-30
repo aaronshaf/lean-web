@@ -209,8 +209,8 @@ fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
         let code = text.lines().take_while(|line| line.trim() != "#[cfg(test)]").enumerate();
         for (i, line) in code.filter(|(_, line)| !line.trim_start().starts_with("//")) {
             // Every second piece of a line split at quotes is the text of a literal. One of a few digits can be anything: `08` is a
-            // revision of a draft, and a token that a program can have.
-            let is_a_number = |text: &str| text.len() < 4 && text.bytes().all(|byte| byte.is_ascii_digit());
+            // revision of a draft, and a token that a program can have; `2020` is the edition of a standard, and a year.
+            let is_a_number = |text: &str| text.len() < 5 && text.bytes().all(|byte| byte.is_ascii_digit());
             let names =
                 line.split('"').skip(1).step_by(2).filter(|text| names.contains(text) && !is_a_number(text));
             for name in names {
@@ -474,7 +474,7 @@ mod tests {
         assert_eq!(found(check(&tree)), roots);
     }
 
-    /// spec 003 FR13: a version is named only where versions are recorded; tests may name them. A number of one to three digits is not
+    /// spec 003 FR13: a version is named only where versions are recorded; tests may name them. A number of one to four digits is not
     /// taken for one, for a program that a test writes can have it as well.
     #[test]
     fn no_version_checks_outside_records() {
@@ -487,9 +487,10 @@ mod tests {
             ("lean/Run/Main.lean", "def edition := \"es2026\""),
             ("lean/Run/Editions.lean", "def edition := \"es2026\""),
             ("external.toml", "\"es2026\""),
-            ("crates/a/src/tokens.rs", "[\"010\", \"08\", \"1.4\"]"),
+            ("crates/a/src/tokens.rs", "[\"010\", \"08\", \"2020\", \"1.4\"]"),
         ]);
-        let findings = check_versions(&tree, &BTreeSet::from(["es2026", "26.15.1", "08", "010", "1.4"]));
+        let names = BTreeSet::from(["es2026", "26.15.1", "08", "010", "2020", "1.4"]);
+        let findings = check_versions(&tree, &names);
         let found: Vec<String> = findings.iter().map(|f| format!("{}:{}", f.path, f.line)).collect();
         assert_eq!(found, ["crates/a/src/lib.rs:2", "crates/a/src/tokens.rs:1", "lean/Run/Main.lean:1"]);
     }

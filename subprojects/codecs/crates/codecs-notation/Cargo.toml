@@ -12,13 +12,19 @@ writes = "lean/Codecs/Gen/"
 reads = ["av1-spec"]
 
 [package.metadata.coverage]
-inputs = ["av1-spec"]
-words = { av1-spec = ["units", "<units>"] }
+inputs = [
+    "av1-spec", "bt2020", "bt2100", "bt601", "bt709", "ebu-tech-3306", "g711", "h222-0", "h264", "h265", "h273", "icc", "icc-v2",
+    "iso11172-3", "iso13818-3", "iso13818-7", "iso14496-1", "iso14496-12", "iso14496-14", "iso14496-15", "iso14496-26", "iso14496-3",
+    "iso23001-7", "vp9-bitstream",
+]
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding"]
+words = { av1-spec = ["units", "<units>"], "*" = ["show", "<text>", "<units>", "<inputs>"] }
 beside = { av1-spec = ["units", "<units>"] }
 
 [dependencies]
 anyhow.workspace = true
 generated.workspace = true
+pdf-text = { path = "../../../../crates/pdf-text" }
 units.workspace = true
 versions.workspace = true
 

@@ -23,6 +23,7 @@ use crate::marks::{Known, Mark};
 use crate::processes::State;
 use crate::scopes;
 use crate::signed;
+use crate::texts;
 use crate::tree::{Expr, Function, Item, Stmt};
 
 const AV1: &str = "av1-spec";
@@ -52,9 +53,14 @@ pub fn print(arguments: &[String]) -> Result<()> {
     use std::io::Write as _;
     let (inputs, others) = units::inputs(arguments)?;
     ensure!(others.is_empty(), "no option {}", others.join(" "));
+    if inputs.iter().any(|(name, _)| name != AV1) {
+        let others = inputs.iter().filter(|(name, _)| name != AV1);
+        let others = others
+            .flat_map(|(name, directory)| ["--input".to_string(), format!("{name}={}", directory.display())]);
+        texts::run(&std::iter::once("coverage".to_string()).chain(others).collect::<Vec<_>>())?;
+    }
     let mut out = std::io::stdout().lock();
-    for (name, directory) in inputs {
-        ensure!(name == AV1, "`{name}` is no text that this program reads");
+    for (_, directory) in inputs.into_iter().filter(|(name, _)| name == AV1) {
         let (units, read) = of_av1(&directory)?;
         writeln!(out, "{}", units::read_line(AV1, &read))?;
         for unit in units {

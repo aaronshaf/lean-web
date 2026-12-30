@@ -243,7 +243,22 @@
 ]
 "Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
 "PDF" = ["dct-filters"]
-"Codecs" = ["ebu-tech-3306", "g711", "h264", "iamf", "id3v2", "minimp3", "rfc6386", "vorbis-1", "vp9-bitstream"]
+"Codecs" = [
+    "ebu-tech-3306",
+    "g711",
+    "h264",
+    "iamf",
+    "id3v2",
+    "iso11172-3",
+    "iso13818-3",
+    "iso14496-12",
+    "iso14496-26",
+    "iso23001-7",
+    "minimp3",
+    "rfc6386",
+    "vorbis-1",
+    "vp9-bitstream",
+]
 "Network protocols" = [
     "httpbis-rfc6265bis",
     "httpbis-unencoded-digest",
@@ -504,18 +519,11 @@ rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 # fetch them, so they are not pinned; they are read outside of the repository and cited by clause, and their units are to be done like all others.
 [held]
 "ISO 21496-1" = "gain maps (spec 066)"
-"ISO/IEC 13818-7" = "MPEG-2 AAC with its corrigenda (spec 068 FR13)"
-"ISO/IEC 14496-1" = "the descriptors in `esds` (spec 068 FR1)"
-"ISO/IEC 14496-12" = "ISOBMFF (spec 066, spec 068 FR1)"
-"ISO/IEC 14496-14" = "MP4 (spec 068 FR1)"
-"ISO/IEC 14496-15" = "NAL units in MP4 (spec 068 FR1)"
 "ISO/IEC 14496-22" = "Open Font Format, for what OpenType's pages leave out (spec 064)"
-"ISO/IEC 14496-3" = "AAC (spec 068 FR13)"
 "ISO/IEC 18181-1" = "JPEG XL's codestream (spec 066 FR16)"
 "ISO/IEC 18181-2" = "JPEG XL's file format (spec 066 FR16)"
 "ISO/IEC 18181-3" = "JPEG XL's conformance (spec 066 FR16)"
 "ISO/IEC 23000-22" = "MIAF (spec 066)"
-"ISO/IEC 23001-7" = "common encryption (spec 063, spec 068)"
 "ISO/IEC 23008-12" = "HEIF with its amendments (spec 066)"
 
 # Runs of a suite that are for another subsystem than the suite's own, by what they say: `<suite>: <reason>`.

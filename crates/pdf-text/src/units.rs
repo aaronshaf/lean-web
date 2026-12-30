@@ -436,7 +436,7 @@ mod tests {
         let block = |text: &&str| Block { lines: text.split(" / ").map(|text| line(text, page)).collect() };
         let number = rfc_text::sections::Number::parse(name);
         let blocks = paragraphs.iter().map(block).collect();
-        Section { name: name.to_string(), number, title: title.to_string(), page, blocks }
+        Section { name: name.to_string(), number, title: title.to_string(), page, heading: vec![], blocks }
     }
 
     fn shown(document: &Document, corrections: &[Correction], tree: &Tree) -> Vec<String> {

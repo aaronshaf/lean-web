@@ -5,6 +5,7 @@
 pub mod charts;
 pub mod content;
 mod corrections;
+mod crypt;
 pub mod document;
 pub mod edits;
 mod file;

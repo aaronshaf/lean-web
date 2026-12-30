@@ -275,6 +275,8 @@ pub struct Reading<'a> {
     file: &'a File,
     names: &'a Names,
     fonts: BTreeMap<u32, Rc<Font>>,
+    /// Whether letters count that nobody sees: those that a program has read from the picture of a page and put behind it.
+    pub has_hidden: bool,
 }
 
 /// So deep can a drawing be in another one.
@@ -282,7 +284,7 @@ const DEEPEST: usize = 16;
 
 impl<'a> Reading<'a> {
     pub fn new(file: &'a File, names: &'a Names) -> Reading<'a> {
-        Reading { file, names, fonts: BTreeMap::new() }
+        Reading { file, names, fonts: BTreeMap::new(), has_hidden: false }
     }
 
     pub fn page(&mut self, page: &Page) -> Result<Shown> {
@@ -535,7 +537,7 @@ impl<'a> Reading<'a> {
                         match object {
                             Object::String(string) => {
                                 let into = if is_of_page { &mut apart } else { &mut *shown };
-                                let into = (!state.is_hidden).then_some(into);
+                                let into = (!state.is_hidden || self.has_hidden).then_some(into);
                                 text = show(string, &state, text, (is_artifact, mark), into)?;
                             }
                             other => {

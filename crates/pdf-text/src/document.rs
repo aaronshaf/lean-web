@@ -43,6 +43,8 @@ pub struct Section {
     /// Nothing where the number stands before the text itself: `8.2.1   Every key shall be a number.`
     pub title: String,
     pub page: usize,
+    /// The lines of its heading.
+    pub heading: Vec<Placed>,
     pub blocks: Vec<Block>,
 }
 
@@ -75,10 +77,25 @@ impl Document {
     pub fn read_without(
         bytes: Vec<u8>,
         names: &Names,
+        take: impl FnMut(usize, &mut Shown) -> Result<()>,
+    ) -> Result<Document> {
+        Document::read_pages(bytes, names, false, take)
+    }
+
+    /// A text whose pages are pictures, by the letters that a program has read from these: they stand behind each picture, and nobody sees them.
+    pub fn read_scanned(bytes: Vec<u8>, names: &Names) -> Result<Document> {
+        Document::read_pages(bytes, names, true, |_, _| Ok(()))
+    }
+
+    fn read_pages(
+        bytes: Vec<u8>,
+        names: &Names,
+        has_hidden: bool,
         mut take: impl FnMut(usize, &mut Shown) -> Result<()>,
     ) -> Result<Document> {
         let file = File::read(bytes)?;
         let mut reading = Reading::new(&file, names);
+        reading.has_hidden = has_hidden;
         let mut document = Document::default();
         let mut pages: Vec<Vec<Line>> = Vec::new();
         let mut marked: Vec<Vec<Line>> = Vec::new();
@@ -113,7 +130,8 @@ impl Document {
                 document.words.extend(word.split('-').map(str::to_string));
             }
         }
-        let headings = headings(&lines, &outline);
+        // Of what a program has read, nothing says which letters are other ones.
+        let headings = if has_hidden { Headings::default() } else { headings(&lines, &outline) };
         for two in headings.found.windows(2) {
             ensure!(
                 two[0].at + two[0].lines <= two[1].at,
@@ -141,6 +159,7 @@ impl Document {
                 number: heading.number.clone(),
                 title: heading.title.clone(),
                 page: lines[heading.at].page,
+                heading: lines[heading.at..heading.at + heading.lines].to_vec(),
                 blocks: blocks(&lines[heading.at + heading.lines..end], &layout),
             });
         }
@@ -426,6 +445,7 @@ impl Heading {
     }
 }
 
+#[derive(Default)]
 struct Headings {
     found: Vec<Heading>,
     missing: Vec<String>,

@@ -58,6 +58,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "generated",
+ "pdf-text",
  "units",
  "versions",
 ]
@@ -404,6 +405,7 @@ dependencies = [
  "flate2",
  "processors",
  "rfc-text",
+ "sha2",
  "units",
  "versions",
  "zip",

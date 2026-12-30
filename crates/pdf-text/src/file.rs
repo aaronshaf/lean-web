@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::crypt::Key;
 use crate::filter;
 use crate::object::{Dictionary, Object, Reader, Stream};
 
@@ -23,6 +24,8 @@ pub struct File {
     places: BTreeMap<u32, Option<Place>>,
     pub trailer: Dictionary,
     streams: RefCell<BTreeMap<u32, Rc<Vec<Object>>>>,
+    /// Of a file that is encrypted, once it is known.
+    key: Option<Key>,
 }
 
 /// A page with what it inherits (7.7.3.4).
@@ -45,8 +48,13 @@ impl File {
     pub fn read(bytes: Vec<u8>) -> Result<File> {
         let start = position(&bytes, b"startxref", true).context("no `startxref`: is it a PDF?")?;
         let at = Reader::new(&bytes, start + 9).next()?.and_then(|n| n.integer());
-        let mut file =
-            File { places: BTreeMap::new(), trailer: Dictionary::new(), streams: RefCell::default(), bytes };
+        let mut file = File {
+            places: BTreeMap::new(),
+            trailer: Dictionary::new(),
+            streams: RefCell::default(),
+            bytes,
+            key: None,
+        };
         let mut next = vec![usize::try_from(at.context("no number behind `startxref`")?)?];
         let mut seen = BTreeSet::new();
         // The newest part comes first, and what it says of an object counts.
@@ -64,7 +72,11 @@ impl File {
                 file.trailer.entry(key).or_insert(value);
             }
         }
-        ensure!(!file.trailer.contains_key("Encrypt"), "it is encrypted");
+        // Its own dictionary is the only one whose strings are open.
+        if let Some(encrypt) = file.trailer.get("Encrypt") {
+            let own = file.resolve(encrypt)?;
+            file.key = Some(Key::of(own.dictionary().context("no dictionary behind `Encrypt`")?)?);
+        }
         Ok(file)
     }
 
@@ -169,7 +181,10 @@ impl File {
                 let (own, object) =
                     self.object_at(at).with_context(|| format!("the object {number}, at {at}"))?;
                 ensure!(own == number, "the object {own} is where {number} should be");
-                Ok(object)
+                Ok(match &self.key {
+                    Some(key) => key.open_all(object),
+                    None => object,
+                })
             }
             Some(Place::In(stream, index)) => {
                 let objects = self.objects_in(stream).with_context(|| format!("the objects in {stream}"))?;
@@ -259,6 +274,9 @@ impl File {
         let filters = list(self.get(&stream.dictionary, "Filter")?)?;
         let parameters = list(self.get(&stream.dictionary, "DecodeParms")?)?;
         let mut data = self.bytes[stream.at..end].to_vec();
+        if let Some(key) = &self.key {
+            data = key.open(&data);
+        }
         let names =
             filters.iter().map(|filter| Ok(filter.name().context("a filter without a name")?.to_string()));
         let names: Vec<String> = names.collect::<Result<_>>()?;

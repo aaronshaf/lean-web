@@ -38,6 +38,8 @@ pub enum Kind {
     Note,
     /// A drawing, or the picture of a formula.
     Picture,
+    /// The number and the name of a table or a picture, which stand beside it.
+    Caption,
     /// What the page does not show.
     Comment,
     Heading,

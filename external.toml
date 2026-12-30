@@ -4484,6 +4484,118 @@ files = { "tech3306v1_1.pdf" = "https://tech.ebu.ch/docs/tech/tech3306v1_1.pdf" 
 hash = "sha256:a1bf58708168293ec0500ab7e6e96a2d25ca8ad9b9af41345db7a04d6c6446fc"
 license = "the EBU's"
 
+# ISO's texts about codecs. ISO sells them, so each person gets a copy of their own, and a shop writes on each page whose copy it is: no two have the same hash, and
+# these are those of the copy that is read here. Without one, a text is not counted, and nothing else is missing.
+[iso14496-12]
+title = "ISO/IEC 14496-12:2026, Coding of audio-visual objects — Part 12: ISO base media file format"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-12.versions.2026]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-12.pdf" = "sha256:1ceae18ad465dd64e27592cb7b3efebf00730a557b9e4f4325a6677148e119a1" }
+hash = "sha256:09660ffcaed827e859e8410827891c562c6e033305772fdb38d46c6e0b7be7a8"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso14496-14]
+title = "ISO/IEC 14496-14:2020, Coding of audio-visual objects — Part 14: MP4 file format"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-14.versions.2020]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-14.pdf" = "sha256:c12b8bddbbdccedc97cea9a66bf13511208a35ef3383426dfda61c16b2bdf993" }
+hash = "sha256:e5c75eccf750ba81a191a417275a5338725915e2608b342378aff2f143eef796"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso14496-15]
+title = "ISO/IEC 14496-15:2024, Coding of audio-visual objects — Part 15: Carriage of network abstraction layer (NAL) unit structured video in the ISO base media file format"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-15.versions.2024]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-15.pdf" = "sha256:74e62f3e44705c625241e5d9776098a53a3d59d0be7760f8f34eb0a98328b16e" }
+hash = "sha256:4f2ce0e3a67d081289ac4ec9047dfd241fb02d80814fe3b770a1bd690f2e1f6d"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso14496-1]
+title = "ISO/IEC 14496-1:2026, Coding of audio-visual objects — Part 1: Systems"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-1.versions.2026]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-1.pdf" = "sha256:2246b07f4d08c1190db7e5b408971620d13eeee527ead4f1e7ab4eb6b9cd5aac" }
+hash = "sha256:a5d7d9dac056ab5443f995f3104e6abc406ee3d99114ee6ebb3b59c59f346d7d"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso23001-7]
+title = "ISO/IEC 23001-7:2023, MPEG systems technologies — Part 7: Common encryption in ISO base media file format files"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso23001-7.versions.2023]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso23001-7.pdf" = "sha256:1fbce6b975b44a7f92bf10f86c831c8828bb7946990cee73bf81b0cdb9c8998c" }
+hash = "sha256:13d5b5b56100385e7b0bf67321fafe27f66d071eea26e091a6905e0d3719333f"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso14496-3]
+title = "ISO/IEC 14496-3:2019, Coding of audio-visual objects — Part 3: Audio"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-3.versions.2019]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-3.pdf" = "sha256:7eb5033a36bdebb9d5f5172a479ec0c539b551ab055adc99fa3711a194c92527" }
+hash = "sha256:e35c6672371225497d5a7ae2aa1a306a8aad8919fb4330fa2f2c8d17a14c06d4"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso14496-26]
+title = "ISO/IEC 14496-26:2024, Coding of audio-visual objects — Part 26: Audio conformance"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso14496-26.versions.2024]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso14496-26.pdf" = "sha256:f9e3dd2d6cd8328ff5bf7f0806da9afa1e245a4822b2f006833da68bef7ee48d" }
+hash = "sha256:736eb5aaa2259be10a816940733512e2da6a0a192eccef18ae9ba24667bd9a85"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso13818-7]
+title = "ISO/IEC 13818-7:2006, Generic coding of moving pictures and associated audio information — Part 7: Advanced Audio Coding (AAC), with its two corrigenda"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso13818-7.versions.2006]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso13818-7.pdf" = "sha256:53220ce40ad29e72dba31ca62bfe1f03dfcc79d31a4203c2c14367d2bb0da5a3", "corrigendum-1.pdf" = "sha256:f8daf037b05e29c28b2025e0434c31ac3fe09fde322cfb1eb80dc9ae9203c06e", "corrigendum-2.pdf" = "sha256:747ebf90b9a9ed4b0d550487c3fd719ff7be2cc007bd13a38aa3154eb7cdb01a" }
+hash = "sha256:019d3ad11fb4aa467545010e4f263c4f2ba3597f8c1912aa7bd75b6f6d13b69c"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso11172-3]
+title = "ISO/IEC 11172-3:1993, Coding of moving pictures and associated audio for digital storage media at up to about 1,5 Mbit/s — Part 3: Audio, with its corrigendum"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso11172-3.versions.1993]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso11172-3.pdf" = "sha256:bf62806553bcac317d3880918331ab41777f707517a13b7277953bbc14cac579", "corrigendum-1.pdf" = "sha256:101317a24b9d825d7235ec4707ec1e9cb2b0305bd5029db047f428d3ed0e97a0" }
+hash = "sha256:2ffaaa1fbdf630a162975525ad31a2546f9079c467d997bca3912905765a763a"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso13818-3]
+title = "ISO/IEC 13818-3:1998, Generic coding of moving pictures and associated audio information — Part 3: Audio"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso13818-3.versions.1998]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso13818-3.pdf" = "sha256:aac0144bc1bfc4aacdc7edd96468325dfbad6143b29806ec77331606a0ab664a" }
+hash = "sha256:ef63a163b090e51863bad1dcf962a84cc1f8f4fe7aaf3cc695319be5c12b02ef"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
 [id3v2]
 title = "ID3 tag version 2.3.0 and 2.4.0 (only their headers' lengths count: the tags are skipped)"
 read-by = "people"
