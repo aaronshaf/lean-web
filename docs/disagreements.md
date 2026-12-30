@@ -142,6 +142,68 @@ What the same three do otherwise than Adobe's Technical Notes #5176 and #5177 sa
 | – | A charstring can compute, with 20 operators from `and` to `roll`, and one of them, `random`, gives it a number (#5177 §4.4 to §4.6) | as the text says | knows none of them, and leaves them out with the numbers before them | does not know `random` |
 | – | A FontMatrix leads from the units of charstrings to the em, so it can slant a glyph (#5176 Table 9) | as the text says | reads no FontMatrix, and draws no slant | as the text says |
 
+## RFC 1951, DEFLATE
+
+What decoders of the compressed formats do otherwise than the RFCs, or than each other: Node, whose zlib, Brotli and Zstandard are the reference decoders, and `DecompressionStream`, responses with a content coding and images in the browsers. Seen with the zlib 1.4, the Brotli 1.2.1 and the Zstandard 1.6.0 in Node 26.15.1, and in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413, on Dec 29 2026. WebKit's build for Linux decodes no Zstandard. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#compression-formats)).
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc1951/distance-codes-31` | a header has 1 to 32 distance codes, and a decompressor “must accept the full range of possible values” (§3.2.7, §3.3) | all four refuse more than 30 | |
+| `rfc1951/distance-codes-32` | the same | the same | |
+
+## RFC 7932, Brotli
+
+The reference decoder does not look whether what a header announces is there, and Node and all three browsers have it.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc7932/unused-block-type` | NBLTYPES “must equal to the largest block type plus one in that block category” (§6) | all four take a header that announces a type which no block has | |
+| `rfc7932/same-block-type` | “The subsequent blocks within each block category must have different block types” (§2) | all four take a switch to the same type | |
+| `rfc7932/unused-tree` | NTREES “must equal the number of different values in the context map” (§7.3) | all four take a prefix code that no context uses | |
+
+## RFC 8878, Zstandard
+
+The reference decoder takes frames that the text does not allow, and Node, Chromium and Firefox have it.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc8878/distribution-of-1-symbol` | “Note that there must be two or more symbols with nonzero probability” (§4.1.1) | all three take a table with one | |
+| `rfc8878/13-symbols-of-weights` | a table has no more symbols than expected (§4.1.1), and weights are from 0 to 11 | all three take more. When the accuracy log is 5, up to 92 | |
+| `rfc8878/trees-of-12-bits` | “This specification limits the maximum code length to 11 bits” (§4.2.1) | all three take codes of 12 bits; one of the dictionaries in Zstandard's own tests has such codes | |
+| `rfc8878/table-after-its-block` | nothing of a table whose description needs more bits than its block has | all three go on with the last four bytes of the block again, and take what they find | `chromium`, `firefox`, `node` |
+| `rfc8878/literals-left-over` | “If a bitstream is not entirely and exactly consumed […] the decoding process is considered faulty” (§4.2.2) | all three take some of these: where they decode two literals at once, and in four streams of eight bytes and more each on 64-bit processors, on x86 only on those with BMI2 | `chromium`, `firefox`, `node` |
+| `rfc8878/offset-beyond-the-window` | an offset is not larger than Window_Size (§3.1.1.4, [corrected](spec-issues/zstandard-offsets-of-the-window.md)) | all three do not look, and go back as far as their memory has data, which depends on the pieces in which the input comes | `chromium`, `firefox`, `node` |
+| `rfc8878/window-above-128-MB` | windows have up to 3.75 TB, and a decoder may refuse what is too large for it (§3.1.1.1.2) | Node takes 2²⁷ bytes unless it is told otherwise. When all of a frame is there at the first call and the frame says its size, the reference decoder does not look, and so all three take it | `chromium`, `firefox`, `node-at-once` |
+| `rfc8878/dictionary-of-7-bytes` | dictionaries of raw content “must be at least 8 bytes” (§5) | Node takes shorter ones. Browsers have dictionaries only in the content coding `dcz` | |
+| `rfc8878/dictionary-with-the-number-0` | “Dictionary_ID can be any value, except 0” (§5) | Node takes it as one without a number | |
+| `rfc8878/dictionary-in-the-last-block` | a dictionary is in reach “[a]s long as the amount of data decoded from this frame is less than or equal to Window_Size” (§5) | Node asks at the beginning of a block, so all of one that begins before that reaches it | |
+| `rfc8878/dictionary-after-the-window` | after that it “is no longer accessible” (§5) | in Node it still is when all of the frame was there at the first call and the frame says its size | `node-at-once` |
+
+## RFC 9659, the content coding zstd
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc9659/window-above-8-MB` | a decoder has to take windows of up to 8 MB, and an encoder must not ask for more (§3) | Chromium and Firefox refuse more. Node knows no coding, and has the limit of its Zstandard | |
+
+## RFC 9841, shared Brotli
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc9841/copy-over-the-end-of-the-dictionary` | a copy that goes over the end of the LZ77 dictionary “continues to copy […] from the regular LZ77 window starting at the beginning” (§3.2) | Node, whose Brotli is the reference decoder, refuses it | |
+
+## GIF89a, LZW
+
+What browsers make of an image whose codes GIF89a does not describe (its appendix F and its cover sheet). Seen in Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 on Dec 29 2026, with images whose rows are one pixel each. A case has the values of each image up to where the browser stops.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `gif89a/code-above-the-table` | nothing of a code above the next one that the table will have | Chromium ends the image there. Firefox and WebKit take it for that next one | |
+| `gif89a/first-code-that-is-no-value` | nothing of a first code after a Clear code that is no value | Chromium ends the image there. In Firefox and WebKit it stands for the last value of the entry that it had before | |
+| `gif89a/table-of-the-image-before` | nothing of what a table has when an image begins, but that it is empty | in Firefox the entries are what the images before in the same file left, and in WebKit they are zeros. What comes before the last value of such an entry is what WebKit's memory had, and no case can say that | |
+| `gif89a/code-size-of-1` | the minimum code size is 2 at least | all three take 1 and 0 too, and in Chromium the codes get longer one code sooner than in the others | |
+| `gif89a/code-size-of-9` | an image has at most 8 bits for a value | Firefox takes sizes up to 12 and WebKit up to 11, where values lose their upper bits. Chromium shows nothing of the image | |
+| `gif89a/code-size-of-12` | the same | only Firefox takes 12 | |
+
 ## WebAssembly, its text format
 
 What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).

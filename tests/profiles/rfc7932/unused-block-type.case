@@ -1,0 +1,9 @@
+# A meta-block that says that it has two types of blocks of commands, and has only blocks of the first one. NBLTYPESI "must equal to the
+# largest block type plus one in that block category" (RFC 7932 §6). The reference decoder does not look.
+
+brotli e2004044010040848528814800
+
+standard:
+error.unusedBlockType
+chromium, firefox, node, webkit:
+done 6161616161616161

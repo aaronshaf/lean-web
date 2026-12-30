@@ -1,0 +1,11 @@
+# A minimum code size of 9. The values of an image have 8 bits at most (GIF89a, appendix F). Firefox and WebKit take it, and the values lose
+# their upper bits.
+
+gif 9 2 0022c35280
+
+standard:
+error.codeSize
+chromium:
+nothing
+firefox, webkit:
+200 44

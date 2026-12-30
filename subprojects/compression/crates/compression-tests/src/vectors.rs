@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::case::{Format, Hex, crc32, read_hex};
 use crate::node::{self, LIMITS, Node, name_of};
-use crate::{edges, errata, golden, rfc7692, wuffs};
+use crate::{edges, errata, golden, profiles, rfc7692, wuffs};
 
 pub struct Vectors;
 
@@ -35,10 +35,14 @@ impl Suite for Vectors {
         cases.extend(wuffs::cases(&inputs.directory("wuffs")?.join("test/data"))?);
         cases.extend(golden::cases(inputs.directory("zstd")?, &mut node)?);
         cases.extend(edges::cases(&mut node)?);
+        cases.extend(profiles::cases(inputs.own(), &mut node)?);
         Ok(cases)
     }
 
     fn judge(&self, case: &Case, answer: &Value) -> Verdict {
+        if case.id.starts_with(profiles::CASES) {
+            return profiles::judge(case, answer);
+        }
         let ended = answer.get("ended").and_then(Value::as_str).unwrap_or("no answer");
         let expected = case.expected["ended"].as_str().unwrap_or_default();
         let is_right = match expected {

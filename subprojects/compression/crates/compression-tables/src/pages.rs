@@ -141,7 +141,12 @@ mod tests {
         assert_eq!(named("More than 30 codes (RFC 1951 §3.2.7)").as_deref(), Some("rfc1951"));
         assert_eq!((named("GIF89a, appendix F"), named("RFC x")), (None, None));
         let found = quoted(&root()).unwrap();
-        for (start, text) in [(PAGES, "rfc8878"), (DIFFERENCES, "rfc1951")] {
+        for (start, text) in [
+            (PAGES, "rfc8878"),
+            (DIFFERENCES, "rfc1951"),
+            (DISAGREEMENTS, "rfc7932"),
+            (OPEN_POINTS, "rfc1952"),
+        ] {
             let is_one = |one: &&Quoted| one.at.starts_with(start) && one.text == text;
             assert!(found.iter().filter(is_one).any(|one| !one.quotations.is_empty()), "{start} {text}");
         }

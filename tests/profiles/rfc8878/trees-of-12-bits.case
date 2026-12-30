@@ -1,0 +1,9 @@
+# A Huffman tree whose longest codes have 12 bits. "This specification limits the maximum code length to 11 bits" (RFC 8878 §4.2.1). The
+# reference decoder takes 12, and one of the dictionaries in its own tests has such codes.
+
+zstd 28b52ffd00006500001200028bcba9876543210300
+
+standard:
+error.treeDepth
+chromium, firefox, node:
+done 00

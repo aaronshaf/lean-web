@@ -8,7 +8,7 @@ use anyhow::{Context as _, Result, ensure};
 use conformance::{Limits, Program, Worker};
 use serde_json::{Map, Value, json};
 
-use crate::case::{Case, Decoded, Format, Hex, answer};
+use crate::case::{Case, Decoded, Format, Hex, SHOWN, answer};
 
 /// What one answer may take, of Node and of the Lean program.
 pub const LIMITS: Limits = Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 };
@@ -160,10 +160,24 @@ impl Node {
     }
 
     pub fn decode(&mut self, case: &Case) -> Result<Decoded> {
-        let mut decoded: Decoded = answer(self.0.ask(case)?)?;
+        self.asked(case.format, &json!(case))
+    }
+
+    /// The same with the output, if it is not too long; and what Zstandard's decoder gives when all of a frame is there at the first call.
+    pub fn shown(&mut self, case: &Case, at_once: bool) -> Result<Decoded> {
+        let mut request = json!(case);
+        request["show"] = json!(SHOWN);
+        if at_once {
+            request["atOnce"] = json!(true);
+        }
+        self.asked(case.format, &request)
+    }
+
+    fn asked(&mut self, format: Format, request: &Value) -> Result<Decoded> {
+        let mut decoded: Decoded = answer(self.0.ask(request)?)?;
         if let Some(message) = decoded.ended.strip_prefix("error: ") {
             // One that has no name here is a difference, and shown as it is.
-            let name = name_of(case.format, message).unwrap_or_else(|| format!("`{message}`"));
+            let name = name_of(format, message).unwrap_or_else(|| format!("`{message}`"));
             decoded.ended = format!("error.{name}");
         }
         Ok(decoded)

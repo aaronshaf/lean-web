@@ -13,10 +13,13 @@ import Protocol.Batch
 * it is asked `{"format": …, "data": "<hexadecimal digits>"}`, and may be told `"rules": "reference"`, where the text and the
   reference decoder are not the same, `"dictionary": "<digits>"`, and the limits `"output": <bytes>` and `"window": <bytes>`. LZW
   has no reference decoder, and takes the rules `"wuffs"`, `"firefox"` and `"webkit"`; the minimum code size of an image is its
-  `"size"`;
+  `"size"`. The format `"gif"` has the `"images"` of a file, each with a `"size"`, its `"data"` and how many values it has, its
+  `"area"`;
 * it answers `{"ended": …, "used": …, "seen": …, "size": …, "crc32": …}`: how the run ended (`done`, `needsInput`, `limit.` and
   its name, `error.` and its name), how many bytes were used, how many it takes to see that end, and the size and the CRC-32 of
-  the output. With `"crc64": true` it gives the CRC-64 too, which the names of some published streams have.
+  the output. With `"crc64": true` it gives the CRC-64 too, which the names of some published streams have, and with
+  `"show": <bytes>` the `"output"` itself, if it is no longer than that. Each of the images of a file has an answer of its own
+  in `"images"`.
 -/
 
 namespace Compression.Run
@@ -55,15 +58,26 @@ def crc64 (bytes : ByteArray) : String :=
   let digits := String.ofList (Nat.toDigits 16 (crc ^^^ ((0 : UInt64) - 1)).toNat)
   "".pushn '0' (16 - digits.length) ++ digits
 
-/-- What a decoder makes of some bytes. -/
-def answer {ε : Type} [Repr ε] (decode : ByteArray → Decoded ε) (data : ByteArray) (hasCrc64 : Bool) : Json :=
+/-- What a decoder makes of some bytes. An output of up to `shown` bytes is shown. -/
+def answer {ε : Type} [Repr ε] (decode : ByteArray → Decoded ε) (data : ByteArray) (hasCrc64 : Bool) (shown : Option Nat) :
+    Json :=
   let d := decode data
   let seen := match d.ended with
     | .done => d.used
     | .needsInput => data.size
     | .limit _ | .error _ => fewest decode data 64 0 data.size
   .obj ([("ended", .str (ending d.ended)), ("used", .num d.used), ("seen", .num seen), ("size", .num d.output.size),
-    ("crc32", .num (Crc32.of d.output).toNat)] ++ if hasCrc64 then [("crc64", .str (crc64 d.output))] else [])
+    ("crc32", .num (Crc32.of d.output).toNat)] ++ (if hasCrc64 then [("crc64", .str (crc64 d.output))] else []) ++
+    if shown.any (d.output.size ≤ ·) then [("output", .ofHex d.output)] else [])
+
+/-- What the images of a GIF come to, one after the other: how each ends, and its values. The table goes from one to the next, for
+Firefox has only one; whether the next image sees it is in the rules. -/
+def images (rules : Lzw.Rules) : List (Nat × ByteArray × Nat) → Lzw.Table → List Json
+  | [], _ => []
+  | (size, codes, area) :: rest, table =>
+    let d := Lzw.expand size codes {} rules table (some area)
+    .obj [("ended", .str (ending d.ended)), ("output", .ofHex d.output)] ::
+      images rules rest (if rules.startsAnew then #[] else d.table)
 
 /-- A field that may be missing. -/
 def optional {α : Type} (name : String) (as : Json → Option α) (request : Json) : Except String (Option α) :=
@@ -71,10 +85,14 @@ def optional {α : Type} (name : String) (as : Json → Option α) (request : Js
   | none => .ok none
   | some _ => some <$> request.get name as
 
+/-- An image of a request: its minimum code size, its codes, and how many values it has. -/
+def image? (image : Json) : Option (Nat × ByteArray × Nat) := do
+  return (← image.field? "size" >>= Json.nat?, ← image.field? "data" >>= Json.hex?, ← image.field? "area" >>= Json.nat?)
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let format ← request.get "format" Json.str?
-  let data ← request.get "data" Json.hex?
+  let data ← if format = "gif" then pure .empty else request.get "data" Json.hex?
   let limits : Limits := { output := ← optional "output" Json.nat? request, window := ← optional "window" Json.nat? request }
   let dictionary ← optional "dictionary" Json.hex? request
   let named := (← optional "rules" Json.str? request).getD "standard"
@@ -87,8 +105,9 @@ def respond (request : Json) : Except String (IO Json) := do
   let isReference := named == "reference"
   let rules : Deflate.Rules := if isReference then .zlib else .standard
   let hasCrc64 := (request.field? "crc64").isSome
+  let shown ← optional "show" Json.nat? request
   let answer {ε : Type} [Repr ε] (decode : ByteArray → Decoded ε) : Except String (IO Json) :=
-    pure (pure (answer decode data hasCrc64))
+    pure (pure (answer decode data hasCrc64 shown))
   match format with
   | "deflate" => answer (Deflate.decode · limits rules (dictionary.getD .empty))
   | "zlib" => answer (Zlib.decode · limits rules dictionary.toList)
@@ -100,6 +119,9 @@ def respond (request : Json) : Except String (IO Json) := do
   | "lzw" =>
     let size ← request.get "size" Json.nat?
     answer (Lzw.decode size · limits lzw)
+  | "gif" =>
+    let all ← request.get "images" fun images => images.arr? >>= (·.mapM image?)
+    return pure (.obj [("images", .arr (images lzw all #[]))])
   | "zstd" | "zstd-file" =>
     let rules : Zstd.Rules := if isReference then .reference else .standard
     let known : Except Zstd.Error Zstd.Dictionary := match dictionary with

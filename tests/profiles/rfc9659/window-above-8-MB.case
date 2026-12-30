@@ -1,0 +1,9 @@
+# A frame with a window of 9 MB. For the content coding "zstd" a decoder has to take up to 8 MB, and an encoder may not ask for more (RFC
+# 9659 §3). Chromium and Firefox refuse more; Node has no such limit, for it knows no coding.
+
+zstd 28b52ffd00691100006869
+
+standard, node:
+done 6869
+chromium, firefox:
+error

@@ -1,0 +1,11 @@
+# The first code after a Clear code is no value. GIF89a, appendix F, does not say what that is. Chromium ends the image there; in Firefox and
+# WebKit it stands for the last value of the entry that it had before.
+
+gif 2 8 8c468f0b
+
+standard:
+1 2 3 error.firstCode
+chromium:
+1 2 3
+firefox, webkit:
+1 2 3 3 1 2 3 1

@@ -151,7 +151,7 @@ function decodeFrames(dictionary, data) {
   }
 }
 
-function decoded(format, dictionary, data) {
+function decoded(format, dictionary, data, show) {
   if (format.startsWith("zstd") && dictionary) {
     try {
       zlib.createZstdDecompress({ dictionary }).close();
@@ -161,12 +161,24 @@ function decoded(format, dictionary, data) {
   }
   const { ended, used, seen, output } =
     format === "zstd-file" ? decodeFrames(dictionary, data) : decode(format, dictionary, data);
-  return { ended, used, seen, size: output.length, crc32: zlib.crc32(output) };
+  const all = { ended, used, seen, size: output.length, crc32: zlib.crc32(output) };
+  return output.length <= show ? { ...all, output: output.toString("hex") } : all;
+}
+
+// The same when all of a frame of Zstandard is there at the first call, and nothing says how much of it is used.
+function decodedAtOnce(dictionary, data, show) {
+  try {
+    const output = zlib.zstdDecompressSync(data, dictionary && { dictionary });
+    const all = { ended: "done", used: data.length, seen: data.length, size: output.length, crc32: zlib.crc32(output) };
+    return output.length <= show ? { ...all, output: output.toString("hex") } : all;
+  } catch (error) {
+    return { ended: `error: ${error.code}`, used: 0, seen: 0, size: 0, crc32: 0 };
+  }
 }
 
 const bytes = (digits) => (typeof digits === "string" ? Buffer.from(digits, "hex") : undefined);
 
-function answer({ versions, encode, format, options, flush, dictionary, data }) {
+function answer({ versions, encode, format, options, flush, dictionary, data, show = -1, atOnce }) {
   if (versions) return process.versions;
   if (encode) {
     const own = format.startsWith("brotli") || format === "zstd"
@@ -177,7 +189,7 @@ function answer({ versions, encode, format, options, flush, dictionary, data }) 
     const stream = flush ? flushed(encoder, all, bytes(data), flush) : encoder.whole(bytes(data), all);
     return stream.toString("hex");
   }
-  return decoded(format, bytes(dictionary), bytes(data));
+  return atOnce ? decodedAtOnce(bytes(dictionary), bytes(data), show) : decoded(format, bytes(dictionary), bytes(data), show);
 }
 
 require("readline")

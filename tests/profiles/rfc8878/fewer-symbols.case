@@ -1,0 +1,7 @@
+# A table for the lengths of literals whose description has two of its 36 symbols. By the last sentence of RFC 8878 §4.1.1 that is corrupt,
+# and nearly every frame has such tables: the correction zstandard-number-of-symbols has only more symbols than expected refused.
+
+zstd 28b52ffd00004d000008610194103f000023
+
+standard, chromium, firefox, node:
+done 61616161

@@ -1,0 +1,17 @@
+# The second image of a file begins with a code that is no value. Firefox has one table for all images, so it stands for what the first image
+# left there; WebKit has zeros when an image begins.
+
+gif 2 3 8c56, 2 2 340a
+
+standard:
+1 2 3
+error.firstCode
+chromium:
+1 2 3
+nothing
+firefox:
+1 2 3
+2 0
+webkit:
+1 2 3
+0 0

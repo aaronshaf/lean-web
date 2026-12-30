@@ -26,6 +26,7 @@ theorem fields_of_a_header :
     ((headerOf whole).map fun h => (h.isText, h.time, h.system)) = some (true, 0x386D4380, 3) ∧
     ((headerOf whole).map fun h => (h.isSmallest, h.isFastest)) = some (true, false) ∧
     ((headerOf (whole.set! 8 4)).isNone && (headerOf (plain.set! 8 4)).any fun h => h.isFastest && !h.isSmallest) = true ∧
+    ((headerOf plain).map fun h => (h.isSmallest, h.isFastest)) = some (false, false) ∧
     ((headerOf whole).bind (·.subfields?)) = some [⟨(0x41, 0x70), ⟨#[7]⟩⟩, ⟨(0x78, 0x79), ⟨#[8, 9]⟩⟩] ∧
     ((headerOf whole).bind (·.subfields?)).map (·.map (·.about?)) = some [some "Apollo file type information", none] ∧
     ((headerOf whole).bind (·.name?)) = some "é.t" ∧ ((headerOf whole).bind (·.comment?)) = some ["a", "b"] ∧

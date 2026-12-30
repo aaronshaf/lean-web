@@ -249,7 +249,7 @@ def subfieldsFrom (extra : ByteArray) : (fuel i : Nat) → Option (List Subfield
     let start := i + Gen.Gzip.subfieldBytes
     let stop := start + Gen.Gzip.LEN.of head
     if i = extra.size then some []
-    else if extra.size < start || extra.size < stop then none
+    else if extra.size < stop then none
     else do
       let rest ← subfieldsFrom extra fuel stop
       return ⟨(Gen.Gzip.SI1.of head, Gen.Gzip.SI2.of head), extra.extract start stop⟩ :: rest

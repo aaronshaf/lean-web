@@ -1,0 +1,318 @@
+//! The cases of `tests/profiles/` that are about these formats (spec 004 FR20, spec 062 FR13): inputs for which not all decoders do the same, or
+//! not what the text says, with what each profile gives.
+//!
+//! An input is a line with a format, a stream, and a dictionary if there is one: `zstd 28b5… with 3132…`; or the images of a GIF, each with its
+//! minimum code size, how many values it has, and its codes: `gif 2 3 4c2a05, 2 2 8c05`. A profile gives a line, or one for each image. A stream
+//! is `done` with its output, or an `error`, whose name only the text's own profile has, because implementations have other ones. An image has
+//! its values, up to an error, and nobody sees the rest.
+//!
+//! What gives an answer does not judge: `answers` has what the library says and what the implementation does, each where there is one. The
+//! suite `compression/vectors` holds both to the files, until `cargo xtask profiles` does.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use anyhow::{Context as _, Result, ensure};
+use conformance::{Case, GIVEN, Given, Program, Verdict, Worker};
+use serde_json::{Value, json};
+
+use crate::case::{self, Decoded, Format, Hex, SHOWN, WINDOW, answer, read_hex};
+use crate::node::{self, LIMITS, Node};
+
+/// What the names of these cases in the suite begin with.
+pub const CASES: &str = "profiles/";
+
+/// The folders of `tests/profiles/` that are about these formats, by the names of their texts in `external.toml`.
+const TEXTS: [&str; 6] = ["gif89a", "rfc1951", "rfc7932", "rfc8878", "rfc9659", "rfc9841"];
+
+/// The profile that does what the text says.
+const STANDARD: &str = "standard";
+/// Node, whose decoders get their input in pieces; and Zstandard's when all of a frame is there at the first call, which has fewer checks.
+const NODE: &str = "node";
+const NODE_AT_ONCE: &str = "node-at-once";
+
+/// The largest window that Chromium and Firefox take for the content coding `zstd` (RFC 9659 §3).
+const CODING: usize = 1 << 23;
+
+/// What a case is about.
+enum Input {
+    Stream(case::Case),
+    Images(Vec<Image>),
+}
+
+struct Image {
+    size: u64,
+    area: usize,
+    codes: Hex,
+}
+
+impl Input {
+    fn read(line: &str) -> Result<Input> {
+        let (format, rest) = line.split_once(' ').with_context(|| format!("`{line}` has no input"))?;
+        if format == "gif" {
+            return Ok(Input::Images(rest.split(", ").map(Image::read).collect::<Result<_>>()?));
+        }
+        let format: Format =
+            serde_json::from_value(json!(format)).with_context(|| format!("no format `{format}`"))?;
+        let (data, dictionary) = match rest.split_once(" with ") {
+            Some((data, dictionary)) => (data, Some(Hex(read_hex(dictionary)?))),
+            None => (rest, None),
+        };
+        Ok(Input::Stream(case::Case { format, data: Hex(read_hex(data)?), dictionary }))
+    }
+
+    /// What the library is asked for a profile, if it has it.
+    fn request(&self, profile: &str) -> Option<Value> {
+        match self {
+            Input::Stream(stream) => {
+                let (rules, window) = match profile {
+                    STANDARD => ("standard", None),
+                    NODE => ("reference", stream.format.is_zstd().then_some(WINDOW)),
+                    "chromium" | "firefox" => ("reference", stream.format.is_zstd().then_some(CODING)),
+                    // WebKit's build for Linux decodes no Zstandard.
+                    "webkit" if !stream.format.is_zstd() => ("reference", None),
+                    _ => return None,
+                };
+                let mut request = json!(stream);
+                request["rules"] = json!(rules);
+                request["show"] = json!(SHOWN);
+                if let Some(window) = window {
+                    request["window"] = json!(window);
+                }
+                Some(request)
+            }
+            Input::Images(images) => {
+                let rules = match profile {
+                    "chromium" => "wuffs",
+                    STANDARD | "firefox" | "webkit" => profile,
+                    _ => return None,
+                };
+                let of =
+                    |image: &Image| json!({ "size": image.size, "area": image.area, "data": image.codes });
+                let images: Vec<Value> = images.iter().map(of).collect();
+                Some(json!({ "format": "gif", "images": images, "rules": rules }))
+            }
+        }
+    }
+
+    /// What Node gives, for the two profiles that are about it.
+    fn of_node(&self, node: &mut Node, profile: &str) -> Result<Option<Vec<String>>> {
+        let Input::Stream(stream) = self else { return Ok(None) };
+        let at_once = match profile {
+            NODE => false,
+            NODE_AT_ONCE => true,
+            _ => return Ok(None),
+        };
+        Ok(Some(vec![line(profile, &node.shown(stream, at_once)?)]))
+    }
+}
+
+impl Image {
+    fn read(text: &str) -> Result<Image> {
+        let parts: Vec<&str> = text.split(' ').collect();
+        let [size, area, codes] = parts[..] else { anyhow::bail!("`{text}` is no image") };
+        Ok(Image { size: size.parse()?, area: area.parse()?, codes: Hex(read_hex(codes)?) })
+    }
+}
+
+/// What a decoder gives for a stream. An output that is too long to be shown has its size and its CRC-32.
+fn line(profile: &str, decoded: &Decoded) -> String {
+    match (decoded.ended.as_str(), &decoded.output) {
+        ("done", Some(Hex(bytes))) => {
+            format!("done {}", bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>())
+        }
+        ("done", None) => format!("done {} bytes, CRC-32 {:08x}", decoded.size, decoded.crc32),
+        ("needsInput", _) => "needs input".to_string(),
+        (ended, _) if profile == STANDARD => ended.to_string(),
+        _ => "error".to_string(),
+    }
+}
+
+/// What the library gives, a line for a stream and one for each image.
+fn lines(profile: &str, answer: &Value) -> Result<Vec<String>> {
+    let Some(images) = answer.get("images").and_then(Value::as_array) else {
+        return Ok(vec![line(profile, &serde_json::from_value(answer.clone())?)]);
+    };
+    let of = |image: &Value| -> Result<String> {
+        let digits = image["output"].as_str().context("an image has no values")?;
+        let mut said: Vec<String> = read_hex(digits)?.iter().map(u8::to_string).collect();
+        let ended = image["ended"].as_str().context("an image has no end")?;
+        if profile == STANDARD && ended.starts_with("error.") {
+            said.push(ended.to_string());
+        } else if said.is_empty() {
+            said.push("nothing".to_string());
+        }
+        Ok(said.join(" "))
+    };
+    images.iter().map(of).collect()
+}
+
+/// The cases of the suite, a run for each profile that the library has. What Node gives has to be what the file says.
+pub fn cases(own: &Path, node: &mut Node) -> Result<Vec<Case>> {
+    let profiles = own.join("../../../tests/profiles");
+    let mut cases = Vec::new();
+    for text in TEXTS {
+        let folder = profiles.join(text);
+        let entries = std::fs::read_dir(&folder).with_context(|| format!("reading {}", folder.display()))?;
+        for entry in entries {
+            let path = entry?.path();
+            let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
+            ensure!(path.extension().is_some_and(|ending| ending == GIVEN), "{} is no case", path.display());
+            let id = format!("{CASES}{text}/{name}");
+            cases.extend(cases_of(&id, &path, node).with_context(|| id.clone())?);
+        }
+    }
+    ensure!(!cases.is_empty(), "no case in {}", profiles.display());
+    cases.sort_by(|one: &Case, other| one.id.cmp(&other.id));
+    Ok(cases)
+}
+
+fn cases_of(id: &str, path: &Path, node: &mut Node) -> Result<Vec<Case>> {
+    let given = Given::read(&std::fs::read_to_string(path)?)?;
+    let input = Input::read(&given.input)?;
+    let mut cases = Vec::new();
+    for (profile, gives) in &given.gives {
+        if let Some(theirs) = input.of_node(node, profile)? {
+            ensure!(theirs == *gives, "{profile} gives {theirs:?}, and not {gives:?}");
+        }
+        let is_not_yet = given.not_yet.contains(profile);
+        match input.request(profile) {
+            Some(request) => cases.push(Case {
+                id: format!("{id}/{profile}"),
+                request,
+                expected: json!({ "profile": profile, "gives": gives, "notYet": is_not_yet }),
+            }),
+            None => {
+                ensure!(is_not_yet, "the library has no profile `{profile}` for this, and it does not say so")
+            }
+        }
+    }
+    Ok(cases)
+}
+
+/// Whether the library gives what the file says of a profile, or something else where it says `not yet`.
+pub fn judge(case: &Case, answer: &Value) -> Verdict {
+    let profile = case.expected["profile"].as_str().unwrap_or_default();
+    let ours = match lines(profile, answer) {
+        Ok(ours) => ours,
+        Err(why) => return Verdict::fail(format!("no answer: {why}")),
+    };
+    match (json!(ours) == case.expected["gives"], case.expected["notYet"] == true) {
+        (true, false) | (false, true) => Verdict::pass(),
+        (true, true) => Verdict::fail("does so by now, and the file says `not yet`"),
+        (false, false) => Verdict::fail(format!("gives {}", ours.join(", "))),
+    }
+}
+
+/// `profiles --runner <program> --input node=<directory> <file>…`: a line of JSON for each case and profile, with what the library gives and
+/// what the implementation does. One of the two is missing where there is none.
+pub fn main(arguments: impl Iterator<Item = String>) -> ExitCode {
+    match run(arguments) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(why) => {
+            eprintln!("{why:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run(mut arguments: impl Iterator<Item = String>) -> Result<()> {
+    let (mut runner, mut inputs, mut files) = (PathBuf::new(), BTreeMap::new(), Vec::<PathBuf>::new());
+    while let Some(argument) = arguments.next() {
+        match argument.as_str() {
+            "--runner" => runner = arguments.next().context("--runner has no value")?.into(),
+            "--input" => {
+                let value = arguments.next().context("--input has no value")?;
+                let (name, directory) = value.split_once('=').context("--input is <name>=<directory>")?;
+                inputs.insert(name.to_string(), PathBuf::from(directory));
+            }
+            _ => files.push(argument.into()),
+        }
+    }
+    let mut lean = Worker::new(Program { path: runner, args: Vec::new() }, LIMITS);
+    let mut node =
+        Node::new(node::program(inputs.get("node").context("no --input node=<directory>")?)?, LIMITS);
+    for path in files {
+        let part = |path: Option<&Path>| -> Result<String> {
+            let name = path.and_then(Path::file_stem).and_then(|name| name.to_str());
+            Ok(name
+                .with_context(|| {
+                    format!("{} is in no folder of a text", path.map_or(Path::new(""), |p| p).display())
+                })?
+                .to_string())
+        };
+        let name = format!("{}/{}", part(path.parent())?, part(Some(&path))?);
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let given = Given::read(&text).with_context(|| name.clone())?;
+        let input = Input::read(&given.input).with_context(|| name.clone())?;
+        for profile in given.gives.keys() {
+            let mut said = json!({ "case": name, "profile": profile });
+            if let Some(request) = input.request(profile) {
+                let ours: Value = answer(lean.ask(&request)?)?;
+                said["ours"] = json!(lines(profile, &ours)?);
+            }
+            if let Some(theirs) = input.of_node(&mut node, profile)? {
+                said["theirs"] = json!(theirs);
+            }
+            println!("{said}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 062 FR13, spec 004 FR20: an input is a stream, with a dictionary or without one, or the images of a GIF; what a profile gives is a line
+    /// for the stream or for each image; and an implementation has no names for its errors.
+    #[test]
+    fn cases_say_what_a_profile_gives() {
+        let stream = Input::read("zstd 28b5 with 3132").unwrap();
+        let request = stream.request("chromium").unwrap();
+        assert_eq!((&request["dictionary"], &request["window"]), (&json!("3132"), &json!(1 << 23)));
+        assert!(stream.request("webkit").is_none() && stream.request(NODE_AT_ONCE).is_none());
+        assert_eq!(Input::read("brotli 21").unwrap().request("webkit").unwrap()["rules"], "reference");
+        let images = Input::read("gif 2 3 4c2a05, 9 2 00").unwrap();
+        assert_eq!(
+            images.request("chromium").unwrap()["images"][1],
+            json!({ "size": 9, "area": 2, "data": "00" })
+        );
+        for wrong in ["zstd", "lz4 00", "zstd 0", "gif 2 4c", "gif 2 3 4c 5"] {
+            assert!(Input::read(wrong).is_err(), "{wrong}");
+        }
+        let decoded = |ended: &str, output: Value| json!({ "ended": ended, "used": 1, "seen": 1, "size": 2, "crc32": 255, "output": output });
+        let said = |profile: &str, ended: &str, output: Value| {
+            lines(profile, &decoded(ended, output)).unwrap().join("|")
+        };
+        assert_eq!(said(NODE, "done", json!("6162")), "done 6162");
+        assert_eq!(said(NODE, "done", Value::Null), "done 2 bytes, CRC-32 000000ff");
+        assert_eq!(
+            (said(STANDARD, "error.offset", Value::Null), said(NODE, "error.offset", Value::Null)),
+            ("error.offset".into(), "error".into())
+        );
+        assert_eq!(
+            (said(NODE, "limit.window", Value::Null), said(NODE, "needsInput", Value::Null)),
+            ("error".into(), "needs input".into())
+        );
+        let file = json!({ "images": [{ "ended": "error.firstCode", "output": "0102" }, { "ended": "error.codeSize", "output": "" }] });
+        assert_eq!(lines(STANDARD, &file).unwrap(), ["1 2 error.firstCode", "error.codeSize"]);
+        assert_eq!(lines("chromium", &file).unwrap(), ["1 2", "nothing"]);
+    }
+
+    /// spec 062 FR13, spec 004 FR20: a case passes when the library gives what it says, and one that is `not yet` when it does not.
+    #[test]
+    fn a_case_that_is_not_yet_has_to_be_another_one() {
+        let case = |gives: &str, is_not_yet: bool| Case {
+            id: "a".into(),
+            request: Value::Null,
+            expected: json!({ "profile": NODE, "gives": [gives], "notYet": is_not_yet }),
+        };
+        let answer = json!({ "ended": "error.offset", "used": 0, "seen": 1, "size": 0, "crc32": 0 });
+        let is_right =
+            |gives: &str, is_not_yet: bool| judge(&case(gives, is_not_yet), &answer) == Verdict::pass();
+        assert!(is_right("error", false) && is_right("done 00", true));
+        assert!(!is_right("error", true) && !is_right("done 00", false));
+    }
+}

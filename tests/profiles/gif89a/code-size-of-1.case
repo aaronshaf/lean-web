@@ -1,0 +1,11 @@
+# A minimum code size of 1. It is 2 at least (GIF89a, appendix F). All three browsers take it, and in Chromium the codes get longer one code
+# sooner.
+
+gif 1 4 9260
+
+standard:
+error.codeSize
+chromium:
+0 1 1 0
+firefox, webkit:
+0 1 0 0

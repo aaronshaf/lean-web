@@ -1,0 +1,10 @@
+# A minimum code size of 12, which is the largest that Firefox takes. WebKit takes up to 11.
+
+gif 12 2 001019b0840008
+
+standard:
+error.codeSize
+chromium, webkit:
+nothing
+firefox:
+200 44

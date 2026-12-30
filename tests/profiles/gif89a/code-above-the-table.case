@@ -1,0 +1,11 @@
+# A code above the next one that the table will have. GIF89a, appendix F, does not say what that is. Chromium ends the image there; Firefox
+# and WebKit take it for that next one.
+
+gif 2 6 8ca651
+
+standard:
+1 2 3 error.unknownCode
+chromium:
+1 2 3
+firefox, webkit:
+1 2 3 3 3 1

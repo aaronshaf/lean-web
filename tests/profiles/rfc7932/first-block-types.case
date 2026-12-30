@@ -1,0 +1,7 @@
+# The first switch of a category goes back to the block type before the first one, which is 1 by RFC 7932 §6 and 0 by §10. The correction
+# brotli-first-block-types follows §6: with 0 the second command would have one byte too many.
+
+brotli 4201400401004084852881480000
+
+standard, chromium, firefox, node, webkit:
+done 6161616161616161616161

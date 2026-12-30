@@ -3,7 +3,8 @@
 //!
 //! `compression-tests <suite> …` runs a suite, as `cargo xtask conformance compression/<suite>` calls it, and
 //! `compression-tests compare <comparison> …` a comparison, as `cargo xtask differential compression/<comparison>`
-//! does.
+//! does. `compression-tests profiles --runner <program> --input node=<directory> <file>…` says what the library and its references
+//! give for cases of `tests/profiles/`.
 
 mod bits;
 mod brotli;
@@ -15,6 +16,7 @@ mod encoders;
 mod errata;
 mod golden;
 mod node;
+mod profiles;
 mod random;
 mod rfc7692;
 mod vectors;
@@ -28,6 +30,9 @@ fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1).peekable();
     if arguments.next_if(|first| first == "compare").is_some() {
         return compare::main(arguments);
+    }
+    if arguments.next_if(|first| first == "profiles").is_some() {
+        return profiles::main(arguments);
     }
     let made = encoders::Encoders::of("encoders", encoders::made);
     let published = encoders::Encoders::of("corpora", encoders::published);

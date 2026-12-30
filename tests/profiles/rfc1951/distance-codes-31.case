@@ -1,0 +1,9 @@
+# A block whose header has 31 distance codes, of which it uses the first one. The text has 1 to 32 of them, and a decompressor "must
+# accept the full range of possible values" (RFC 1951 §3.2.7, §3.3); zlib takes up to 30.
+
+deflate 0dde81000000008020d6fc253e130b
+
+standard:
+done 61616161
+chromium, firefox, node, webkit:
+error

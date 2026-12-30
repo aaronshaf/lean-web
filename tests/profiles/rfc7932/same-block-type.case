@@ -1,0 +1,9 @@
+# A switch to a block of the type of the one before it. "The subsequent blocks within each block category must have different block types"
+# (RFC 7932 §2). The reference decoder does not look.
+
+brotli e201408401004084852881480000
+
+standard:
+error.sameBlockType
+chromium, firefox, node, webkit:
+done 61616161616161616161616161616161

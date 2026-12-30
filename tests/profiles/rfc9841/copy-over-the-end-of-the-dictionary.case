@@ -1,0 +1,9 @@
+# A copy of four bytes from the last two of the LZ77 dictionary. It "continues to copy […] from the regular LZ77 window starting at the
+# beginning" (RFC 9841 §3.2). The reference decoder refuses it.
+
+brotli 620000000440081250 with 6162
+
+standard:
+done 61626162
+node:
+error

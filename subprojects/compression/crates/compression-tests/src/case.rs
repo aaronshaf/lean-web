@@ -66,6 +66,9 @@ pub struct Case {
     pub dictionary: Option<Hex>,
 }
 
+/// The longest output that is shown, and not only its size and its CRC-32.
+pub const SHOWN: usize = 64;
+
 /// What a decoder makes of it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Decoded {
@@ -78,6 +81,9 @@ pub struct Decoded {
     /// What came out: how much, and its CRC-32.
     pub size: usize,
     pub crc32: u32,
+    /// All of it, when it was to be shown and is short enough.
+    #[serde(default)]
+    pub output: Option<Hex>,
 }
 
 /// The rules that the Lean side has to follow, so that it does what the other one does.
@@ -91,7 +97,7 @@ struct Asked<'a> {
 }
 
 /// The largest window that Zstandard's reference decoder takes when nothing else is said.
-const WINDOW: usize = (1 << 27) + 1;
+pub const WINDOW: usize = (1 << 27) + 1;
 
 /// Ask the Lean program, with the rules of a reference.
 pub fn ask(lean: &mut Worker, case: &Case, rules: &str) -> Result<Decoded> {

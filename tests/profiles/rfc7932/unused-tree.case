@@ -1,0 +1,9 @@
+# Two prefix codes for literals, and a context map in which the second one is not. NTREESL "must equal the number of different values in
+# the context map" (RFC 7932 §7.3). The reference decoder does not look.
+
+brotli 020000002110612116880400
+
+standard:
+error.unusedTree
+chromium, firefox, node, webkit:
+done 61

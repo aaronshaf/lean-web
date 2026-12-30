@@ -708,6 +708,7 @@ mod tests {
         let cases = departures(&repo.join("tests/profiles"), "").unwrap();
         assert!(cases.len() > 70 && cases.iter().any(|(_, not_yet)| not_yet.is_empty()), "{}", cases.len());
         assert_eq!(recorded(&page).unwrap(), cases);
+        assert!(cases.iter().any(|(name, _)| repo.join(format!("tests/profiles/{name}.{GIVEN}")).is_file()));
         let table = "| Case | What |\n|---|---|\n| `a-b` | x | y | `v8`, `spidermonkey` |\n| `url/c` | `x` | y | |\n| – | x | y | |\n";
         let lines = recorded(table).unwrap();
         assert_eq!(
