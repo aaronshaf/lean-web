@@ -535,6 +535,19 @@ pub fn with(root: &Path, tree: &Tree, of: Of, all: &[Counted], given: &str) -> R
     Ok(out)
 }
 
+/// The file of the readings of a text without those of marks that are there no more: when a mark goes away, who has read it has read nothing that is left. Nothing when the
+/// text has no such file.
+pub fn readings_of_marks(root: &Path, tree: &Tree, of: Of) -> Result<String> {
+    let has_some = tree.directory_of_marks(of.0, of.1).is_some_and(|own| own.join(READINGS).is_file());
+    if !has_some {
+        return Ok(String::new());
+    }
+    let (mut marked, _) = there(root, tree, of)?;
+    let names: BTreeSet<String> = marked.markings.keys().map(Name::show).collect();
+    marked.readings.keep(&names);
+    Ok(marked.readings.show(HEAD_OF_READINGS))
+}
+
 /// The marks in the order of the text; those of units that it has not come last.
 fn in_order<'a>(says: &Says, all: &[Counted], markings: &'a Markings) -> Vec<(&'a Name, &'a Marking)> {
     let units = all.iter().filter(|own| own.text == says.text).flat_map(|own| &own.units);
@@ -905,6 +918,27 @@ mod tests {
         let error = project.take("3/1 text rfc9002#1\n").unwrap_err().to_string();
         assert!(error.contains("external.toml has no text [rfc9002]"), "{error}");
         assert!(project.take("3/1 text rfc9001#1\n").is_ok());
+    }
+
+    /// spec 004 FR25, spec 006 FR15: a mark that goes away takes its signature with it, and those of the others stay.
+    #[test]
+    fn a_reading_goes_with_its_mark() {
+        let project = Project::new("gone");
+        project.write("spec-data/rfc9000/1/marks.txt", MARKS);
+        let readings =
+            || readings_of_marks(&project.0, &project.tree(), ("rfc9000", "1")).expect("it is read");
+        assert_eq!(readings(), "");
+        project.sign(&["3"]).unwrap();
+        let before = readings();
+        let names = |file: &str| {
+            let own = file.lines().filter(|line| !line.starts_with('#'));
+            own.map(|line| line.split(' ').next().unwrap_or_default().to_string()).collect::<Vec<_>>()
+        };
+        assert_eq!(names(&before), ["3/1", "3/2"]);
+        let file = project.take("3/1 -\n").unwrap();
+        assert_eq!(project.units(&file).1, ["readings.txt has 3/1, which has no mark"]);
+        project.write("spec-data/rfc9000/1/readings.txt", &readings());
+        assert_eq!((names(&readings()), project.units(&file).1), (vec!["3/2".to_string()], vec![]));
     }
 
     /// spec 003 FR14, spec 004 FR25: no words stand under the marks of a text whose words may not be here.

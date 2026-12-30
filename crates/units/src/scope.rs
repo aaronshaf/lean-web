@@ -150,6 +150,11 @@ pub fn is_a_reason(reason: &str) -> bool {
     why(reason).is_ok()
 }
 
+/// The same without a decision, which can leave a section out by its spec alone.
+pub fn is_a_reason_of_a_line(reason: &str) -> bool {
+    matches!(why(reason), Ok(Why::Others(_) | Why::Refused(..) | Why::ByItself(_)))
+}
+
 /// What a reason says.
 fn why(reason: &str) -> Result<Why> {
     let (first, rest) = reason.split_once(": ").unwrap_or((reason, ""));

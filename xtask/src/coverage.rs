@@ -656,6 +656,20 @@ impl Known {
         Ok(format!("{}{}", layout::part(&spec.path).0, inside(file)))
     }
 
+    /// Take the signatures away of marks that are there no more, once the file of the marks is written: what somebody has read of them is about nothing now. Says how many
+    /// went.
+    fn forget_readings(&self, repo: &Repo, name: &str) -> Result<Option<String>> {
+        let path = self.place_of(name, "readings.txt")?;
+        let Ok(before) = std::fs::read_to_string(repo.path(&path)) else { return Ok(None) };
+        let now = self.ask_of(repo, "readings", name, &[])?;
+        let gone = before.lines().count().saturating_sub(now.lines().count());
+        if gone == 0 {
+            return Ok(None);
+        }
+        write_file(repo, &path, &now)?;
+        Ok(Some(format!("{path}: {} readings of marks that are there no more went, too", grouped(gone))))
+    }
+
     /// How many lines a file of marks or of readings has, and how many of these it had not before.
     fn how_many(&self, path: &str, now: &str) -> Vec<String> {
         let lines = |text: &str| -> BTreeSet<String> {
@@ -2967,9 +2981,10 @@ fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict
         known.how_many(&path, &said)
     };
     changes.iter().for_each(|line| println!("{line}"));
-    let path = repo.path(&path);
-    std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
-    std::fs::write(&path, said).with_context(|| format!("writing {}", path.display()))?;
+    write_file(repo, &path, &said)?;
+    if ask == "mark" {
+        known.forget_readings(repo, name)?.iter().for_each(|line| println!("{line}"));
+    }
     Ok(Some(Verdict::Pass))
 }
 
@@ -3025,12 +3040,17 @@ impl<'a> Marker<'a> {
         }
         let said = self.known.ask_of(self.repo, "marks", &self.name, &[given])?;
         let path = self.known.place_of(&self.name, "marks.txt")?;
-        let changes = self.known.how_many(&path, &said);
-        let path = self.repo.path(&path);
-        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
-        std::fs::write(&path, said).with_context(|| format!("writing {}", path.display()))?;
+        let mut changes = self.known.how_many(&path, &said);
+        write_file(self.repo, &path, &said)?;
+        changes.extend(self.known.forget_readings(self.repo, &self.name)?);
         Ok(changes)
     }
+}
+
+fn write_file(repo: &Repo, path: &str, text: &str) -> Result<()> {
+    let path = repo.path(path);
+    std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+    std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
 }
 
 /// Whether a name is that of a section of a numbered text: `5.1.7`, `A`, `B.2`.

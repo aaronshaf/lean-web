@@ -14,6 +14,8 @@ use anyhow::{Context as _, Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
+use units::scope;
+
 use crate::cli::{Args, Verdict};
 use crate::coverage::{self, AllStates, Listed, State, UNSEEN, grouped};
 use crate::lanes::Lanes;
@@ -283,6 +285,31 @@ fn table(subsystems: &[String], units: &[Listed]) -> String {
         );
         for (subsystem, texts) in of_each {
             let _ = writeln!(out, "- {subsystem}: {}", texts.join(", "));
+        }
+    }
+    // A line of `spec-data/scope.txt` is seen by what it leaves out: a subsystem without any has not said yet which sections of its texts count.
+    let has_a_line = |own: &[&Listed]| {
+        own.iter().any(|unit| matches!(&unit.state, State::LeftOut(why) if scope::is_a_reason_of_a_line(why)))
+    };
+    let mut owes = Vec::new();
+    for subsystem in subsystems {
+        let own: Vec<&Listed> = counted().filter(|unit| unit.subsystem == *subsystem).collect();
+        let numbers = Numbers::of(own.iter().copied());
+        if numbers.left > 0 && !has_a_line(&own) {
+            owes.push((numbers, subsystem));
+        }
+    }
+    owes.sort_by_key(|(numbers, subsystem)| (std::cmp::Reverse(numbers.left), subsystem.as_str()));
+    if !owes.is_empty() {
+        let all: usize = owes.iter().map(|(numbers, _)| numbers.left).sum();
+        let _ = writeln!(
+            out,
+            "\nWithout a line that says which sections count (`spec-data/scope.txt`), so that this may be less: {} of what is to be written.",
+            grouped(all)
+        );
+        for (Numbers { left, unseen, .. }, subsystem) in owes {
+            let _ =
+                writeln!(out, "- {subsystem}: {}, {} of them not looked at", grouped(left), grouped(unseen));
         }
     }
     out
@@ -1085,7 +1112,19 @@ mod tests {
                 "",
                 "In no number, for no program reads them yet, so that nobody knows how much they say: 1 texts.",
                 "- Codecs: h264",
+                "",
+                "Without a line that says which sections count (`spec-data/scope.txt`), so that this may be less: 1 of what is to be written.",
+                "- Web: 1, 0 of them not looked at",
             ]
+        );
+        // One whose lines are none, though a decision leaves a section out, owes them; the largest comes first.
+        all[10].state = State::LeftOut("spec 001 DEC-3".into());
+        let out = table(&rows, &all);
+        assert!(
+            out.ends_with(
+                "written.\n- Codecs: 4, 1 of them not looked at\n- Web: 1, 0 of them not looked at\n"
+            ),
+            "{out}"
         );
     }
 

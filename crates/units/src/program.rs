@@ -7,6 +7,7 @@
 //! - `left-out <text>`: the sentences that bind and stand in a section that does not count (`scope`), each with why;
 //! - `list <text>`: the same with its kind, what it waits for and its mark, for who marks many at once;
 //! - `marks <text> <file>`: the file of the marks of a text, with those of a file that somebody has written;
+//! - `readings <text>`: the file of the readings of a text without those of marks that are there no more;
 //! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks;
 //! - `show <text> [<unit> …]`: these units and those below them, with each rule beside the comments that name it, and with the marks and the Lean
 //!   that they name, for who holds these to the text; without a name, all that have a mark which nobody else has read.
@@ -114,6 +115,10 @@ pub fn run(
             let of = (text, version(&inputs, text)?);
             write!(out, "{}", marked::with(root, &tree, of, &read(&inputs, &tree)?, &given)?)?;
         }
+        ["readings", text] => {
+            let tree = Tree::read(root)?;
+            write!(out, "{}", marked::readings_of_marks(root, &tree, (text, version(&inputs, text)?))?)?;
+        }
         ["sign", text, lane, ref names @ ..] => {
             let tree = Tree::read(root)?;
             let (of, signed) = ((text, version(&inputs, text)?), Signed::of(names)?);
@@ -145,7 +150,7 @@ pub fn run(
             write!(out, "{}", shown.show(names)?)?;
         }
         _ => bail!(
-            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `list <text>`, `left-out <text>`, `marks <text> <file>`, \
+            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `list <text>`, `left-out <text>`, `marks <text> <file>`, `readings <text>`, \
              `sign <text> <lane> [<unit> …] [--but <unit> …]` and `show <text> [<unit> …]`, each with `--input <text>=<directory> …`"
         ),
     }
