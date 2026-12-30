@@ -1,0 +1,168 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  Modern deployments of HTTP often use multiple layers of caching.
+1/2 reader
+  For example, a website might use a cache on the origin server itself; it
+1/3 reader
+  Because it is often desirable to control these different classes of
+1/4 reader
+  For example, if a publisher has a mechanism to invalidate the contents of
+1/5 reader
+  The HTTP Cache-Control response header field (defined in Section 5.2 of
+1/6 reader
+  However, it is relatively undifferentiated; while some cache directives
+1/7 reader
+  This is problematic especially as the number of caching extensions grows
+1/8 reader
+  Some implementations have defined ad hoc control mechanisms to overcome
+1/9 reader
+  Section 2 defines a standard framework for targeted cache control using
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  A Targeted Cache-Control Header Field (hereafter "targeted field") is an
+2/2 reader
+  However, it has a distinct field name that indicates the target for its
+2/3 reader
+  For example:
+2/4 Net.Test.Caching.targeted_fields_of_rfc9213
+  CDN-Cache-Control: max-age=60
+2/5 reader
+  is a targeted field that applies to CDNs, as defined in Section 3.
+2.1/1 out what an intermediary does is outside of the browser
+  Targeted fields are Dictionary Structured Fields (Section 3.2 of
+2.1/2 out what an intermediary does is outside of the browser
+  Each member of the Dictionary is an HTTP cache response directive
+2.1/3 reader
+  Note that while targeted fields often have the same syntax as
+2.1/4 reader
+  Because cache directives are not defined in terms of structured data
+2.1/5 out what an intermediary does is outside of the browser
+  Section 5.2 of [HTTP-CACHING] defines cache directive values to be either
+2.1/6 out what an intermediary does is outside of the browser
+  This means that cache directives that have no value will be mapped to a
+2.1/7 out what an intermediary does is outside of the browser
+  When the value is a quoted-string, it will be mapped to a String (Section
+2.1/8 out what an intermediary does is outside of the browser
+  For example, the max-age directive (Section 5.2.2.1 of [HTTP-CACHING])
+2.1/9 out what an intermediary does is outside of the browser
+  Implementations MUST NOT generate values that violate these inferred
+2.1/10 out what an intermediary does is outside of the browser
+  In particular, string values whose first character is not alphabetic or
+2.1/11 out what an intermediary does is outside of the browser
+  Implementations SHOULD NOT consume values that violate these inferred
+2.1/12 out what an intermediary does is outside of the browser
+  For example, a consuming implementation that coerces a max-age with a
+2.1/13 out what an intermediary does is outside of the browser
+  Parameters received on cache directives are to be ignored, unless other
+2.1/14 out what an intermediary does is outside of the browser
+  If a targeted field in a given response is empty, or a parsing error is
+2.2/1 out what an intermediary does is outside of the browser
+  A cache that implements this specification maintains a target list.
+2.2/2 out what an intermediary does is outside of the browser
+  A target list is an ordered list of the targeted field names that it uses
+2.2/3 out what an intermediary does is outside of the browser
+  The target list might be fixed, user configurable, or generated per
+2.2/4 reader
+  For example, a CDN cache might support both CDN-Cache-Control and a
+2.2/5 head
+  Its target list would be:
+2.2/6 out what an intermediary does is outside of the browser
+  [ExampleCDN-Cache-Control, CDN-Cache-Control]
+2.2/7 out what an intermediary does is outside of the browser
+  When a cache that implements this specification receives a response with
+2.2/8 out what an intermediary does is outside of the browser
+  Note that this occurs on a response-by-response basis; if no member of
+2.2/9 out what an intermediary does is outside of the browser
+  Targeted fields that are not on a cache's target list MUST NOT change
+2.2/10 head
+  Caches that use a targeted field MUST implement the semantics of the
+2.2/11 out what an intermediary does is outside of the browser
+  * max-age
+2.2/12 out what an intermediary does is outside of the browser
+  * must-revalidate
+2.2/13 out what an intermediary does is outside of the browser
+  * no-store
+2.2/14 out what an intermediary does is outside of the browser
+  * no-cache
+2.2/15 out what an intermediary does is outside of the browser
+  * private
+2.2/16 out what an intermediary does is outside of the browser
+  Furthermore, they SHOULD implement other cache directives (including
+2.2/17 out what an intermediary does is outside of the browser
+  The semantics and precedence of cache directives in a targeted field are
+2.2/18 out what an intermediary does is outside of the browser
+  In particular, no-store and no-cache make max-age inoperative, and
+2.3/1 reader
+  HTTP caching has a single, end-to-end freshness model defined in Section
+2.3/2 reader
+  When additional freshness mechanisms are only available to some caches
+2.3/3 reader
+  In particular, a targeted cache might have longer freshness lifetimes
+2.3/4 head
+  For example, a response stored by a CDN cache might be served with the
+2.3/5 Net.Test.Caching.targeted_fields_of_rfc9213
+  Age: 1800 Cache-Control: max-age=600 CDN-Cache-Control: max-age=3600
+2.3/6 reader
+  From the CDN's perspective, this response is still fresh after being
+2.3/7 reader
+  See [AGE-PENALTY] for more discussion.
+2.3/8 reader
+  When the targeted cache has a strong coherence mechanism (e.g., the
+2.3/9 head
+  Some techniques seen in deployments include:
+2.3/10 reader
+  * Removing the Age header field
+2.3/11 reader
+  * Updating the Date header field value to the current time
+2.3/12 reader
+  * Updating the Expires header field value to the current time, plus any
+2.3/13 reader
+  This specification does not place any specific requirements on
+2.4/1 out it says how standards are to be written
+  A targeted field for a particular class of cache can be defined by
+2.4/2 out it says how standards are to be written
+  Registration requests can use this document as the specification
+2.4/3 out it says how standards are to be written
+  Alternatively, if other documentation for the field has been created, it
+2.4/4 reader
+  By convention, targeted fields have the suffix "-Cache-Control", e.g.,
+2.4/5 out what an intermediary does is outside of the browser
+  However, this suffix MUST NOT be used on its own to identify targeted
+3/1 out what an intermediary does is outside of the browser
+  The CDN-Cache-Control response header field is a targeted field (Section
+3/2 out what an intermediary does is outside of the browser
+  It applies to caches that are part of a distributed network that operate
+3/3 out what an intermediary does is outside of the browser
+  CDN caches that use CDN-Cache-Control will typically forward this header
+3/4 out what an intermediary does is outside of the browser
+  However, they MAY remove it when this is undesirable (for example, when
+3.1/1 reader
+  For example, the following header fields would instruct a CDN cache
+3.1/2 Net.Test.Caching.targeted_fields_of_rfc9213
+  Cache-Control: max-age=60, s-maxage=120 CDN-Cache-Control: max-age=600
+3.1/3 reader
+  These header fields would instruct a CDN cache to consider the response
+3.1/4 Net.Test.Caching.targeted_fields_of_rfc9213
+  CDN-Cache-Control: max-age=600 Cache-Control: no-store
+3.1/5 reader
+  Because CDN-Cache-Control is not present, this header field would prevent
+3.1/6 Net.Test.Caching.targeted_fields_of_rfc9213
+  Cache-Control: no-store
+3.1/7 reader
+  Whereas these would prevent all caches except for CDN caches from storing
+3.1/8 Net.Test.Caching.targeted_fields_of_rfc9213
+  Cache-Control: no-store CDN-Cache-Control: none
+3.1/9 reader
+  (Note that 'none' is not a registered cache directive; it is here to
+4/1 reader
+  IANA has registered the following entry in the "Hypertext Transfer
+4/2 reader
+  Field Name: CDN-Cache-Control Status: permanent Specification Document:
+5/1 reader
+  The security considerations of HTTP caching [HTTP-CACHING] apply.
+5/2 reader
+  The ability to carry multiple caching policies on a response can result
+5/3 out it says what others may consider
+  For this reason, care must be exercised.

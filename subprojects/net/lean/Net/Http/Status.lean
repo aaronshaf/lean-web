@@ -76,17 +76,19 @@ inductive Interim where
   /-- "the 100 response indicates that the server wishes to receive the request content […] The client ought to continue sending
   the request and discard the 100 response" (RFC 9110, 15.2.1), when it had asked for that. -/
   | sendContent
-  /-- The protocols that the connection goes on with (RFC 9110, 7.8 and 15.2.2). -/
+  /-- The protocols that the connection goes on with, by the names under which the client knows them: "Although protocol names
+  are registered with a preferred case, recipients SHOULD use case-insensitive comparison when matching each protocol-name to
+  supported protocols" (RFC 9110, 7.8 and 15.2.2). One that the client did not ask for is as it came. -/
   | switch (protocols : List Bytes)
   /-- Nothing for this connection. `103` can have links that somebody else reads. -/
   | ignore
 deriving DecidableEq, Repr
 
 /-- What an interim response means for the connection. `isWaiting` says that the client waits with its content (RFC 9110,
-10.1.1). -/
-def Interim.of (isWaiting : Bool) (status : Nat) (headers : Fields) : Interim :=
+10.1.1), and `known` are the protocols that it asked for. -/
+def Interim.of (isWaiting : Bool) (known : List Bytes) (status : Nat) (headers : Fields) : Interim :=
   if status = 100 then if isWaiting then .sendContent else .ignore
-  else if status = 101 then .switch (headers.members "Upgrade")
+  else if status = 101 then .switch ((headers.members "Upgrade").map fun own => (known.find? (sameName own)).getD own)
   else .ignore
 
 /-- The status codes whose responses can be reused with a lifetime that a cache guesses: "Responses with status codes that are
@@ -142,5 +144,11 @@ def Identified.of (method : Bytes) (status : Nat) (headers : Fields) (isTarget :
   else match headers.value? "Content-Location" with
     | some uri => if isTarget uri then .target else .claimed uri
     | Option.none => .unknown
+
+/-- What the content of a request is (RFC 9110, 6.4.2): with a `Content-Location` "the sender asserts that the content is a
+representation of the resource identified by the Content-Location field value", which nobody can trust without another proof,
+and "[o]therwise, the content is unidentified by HTTP". -/
+def Identified.ofRequest (content : Option Bytes) (headers : Fields) : Identified :=
+  if content.isNone then .none else (headers.value? "Content-Location").elim .unknown .claimed
 
 end Net.Http

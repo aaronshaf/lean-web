@@ -234,14 +234,17 @@ deriving DecidableEq, Repr
 /-- What stands in a request: the target in the form that its method and its way ask for (RFC 9112, 3.2). `isProxied` says that
 the request goes to a proxy, without a tunnel. An `OPTIONS` for the server as a whole is `isServer`: "When a client wishes to
 request OPTIONS for the server as a whole, as opposed to a specific named resource of that server, the client MUST send only
-"*"" (RFC 9112, 3.2.4), and to a proxy an address without a path and a query. `CONNECT` has "only the host and port of the
-tunnel destination", with "the scheme's default port if the target URI elides the port" (RFC 9112, 3.2.3), for "[t]here is no default port" (RFC 9110, 9.3.6). -/
+"*"" (RFC 9112, 3.2.4), and to a proxy an address without a path and a query. No address has who asks in it: "A sender MUST NOT
+generate the userinfo subcomponent (and its "@" delimiter) when an "http" or "https" URI reference is generated within a message
+as a target URI or field value" (RFC 9110, 4.2.4). `CONNECT` has "only the host and port of the tunnel destination", with "the
+scheme's default port if the target URI elides the port" (RFC 9112, 3.2.3), for "[t]here is no default port" (RFC 9110,
+9.3.6). -/
 def targetFor (method : Bytes) (uri : Uri) (isProxied isServer : Bool) : Option Target :=
   if method == "CONNECT".toUTF8 then
     uri.origin?.map fun origin => .authority (Authority.parse (uri.authority.getD .empty)).host origin.port
   else if method == "OPTIONS".toUTF8 && isServer then
-    if isProxied then some (.absolute (Uri.write { uri with path := .empty, query := none, fragment := none }))
-      else some .asterisk
+    let whole := { uri with authority := uri.authority.map withoutUserinfo, path := .empty, query := none, fragment := none }
+    if isProxied then some (.absolute whole.write) else some .asterisk
   else if isProxied then
     some (.absolute (Uri.write { uri with authority := uri.authority.map withoutUserinfo, fragment := none }))
   else

@@ -1,3 +1,5 @@
+import Compression.Gzip
+import Compression.Zlib
 import Net.Http.Status
 
 /-!
@@ -104,7 +106,8 @@ def MediaRange.covers (range : MediaRange) (own : MediaType) : Bool :=
   range.type.all (· == own.type) && range.subtype.all (· == own.subtype) && range.parameters.all own.parameters.contains
 
 /-- How much a range says: "Media ranges can be overridden by more specific media ranges or specific media types. If more than
-one media range applies to a given type, the most specific reference has precedence", so `text/plain;format=flowed` goes before `text/plain`, that before `text/*`, and all before `*/*` (RFC 9110, 12.5.1). -/
+one media range applies to a given type, the most specific reference has precedence", so `text/plain;format=flowed` goes before
+`text/plain`, that before `text/*`, and all before `*/*` (RFC 9110, 12.5.1). -/
 def MediaRange.precision (range : MediaRange) : Nat :=
   range.type.isSome.toNat + range.subtype.isSome.toNat + range.parameters.length
 
@@ -185,6 +188,23 @@ deriving DecidableEq, Repr
 /-- The coding of a name, among those of RFC 9110. -/
 def ContentCoding.of? (name : Bytes) : Option ContentCoding :=
   [("compress".toUTF8, ContentCoding.compress), ("deflate".toUTF8, .deflate), ("gzip".toUTF8, .gzip)].lookup (codingName name)
+
+/-- The data of a coding, or none when it is not in its format or when nobody here can read it. "The "deflate" coding is a
+"zlib" data format [RFC1950] containing a "deflate" compressed data stream [RFC1951]" (RFC 9110, 8.4.1.2), and "[t]he "gzip"
+coding is an LZ77 coding with a 32-bit Cyclic Redundancy Check (CRC) that is commonly produced by the gzip file compression
+program [RFC1952]" (RFC 9110, 8.4.1.3). `compress` has no text that says its bytes, and no browser reads it. -/
+def ContentCoding.decode (own : ContentCoding) (limits : Compression.Limits) (bytes : Bytes) : Option Bytes :=
+  let all {ε : Type} (decoded : Compression.Decoded ε) : Option Bytes := match decoded.ended with
+    | .done => some decoded.output
+    | _ => none
+  match own with
+  | .compress => none
+  | .deflate => all (Compression.Zlib.decode bytes limits)
+  | .gzip => all (Compression.Gzip.decodeFile bytes limits)
+
+/-- The data of a message without its content codings, the last one undone first. -/
+def decodedContent (limits : Compression.Limits) (headers : Fields) (content : Bytes) : Option Bytes :=
+  (contentCodings headers).reverse.foldlM (fun bytes name => (ContentCoding.of? name).bind (·.decode limits bytes)) content
 
 /-! ## Languages -/
 

@@ -69,7 +69,9 @@ where
       else if b == 0x2c && deep == 0 then now.reverse :: go false false 0 [] more
       else go false false deep (b :: now) more
 
-/-- The members of a field that is a list, from all of its lines: what several lines of one name say is one list (RFC 9110, 5.3), and "multiple trailer field lines with the same name have the equivalent semantics as appending the multiple values as a list of members" (RFC 9110, 6.5.2). -/
+/-- The members of a field that is a list, from all of its lines: what several lines of one name say is one list (RFC 9110,
+5.3), and "multiple trailer field lines with the same name have the equivalent semantics as appending the multiple values as a
+list of members" (RFC 9110, 6.5.2). -/
 def Fields.members (fields : Fields) (name : String) : List Bytes :=
   (fields.values name).flatMap Http.members
 
@@ -150,7 +152,8 @@ def dateOf (days : Int) : Int × Int × Int :=
 HTTP-date formats" (RFC 9110, 5.6.7). `isLenient` compares without looking at case, as a cache should (RFC 9111, 4.2). `now` is
 for a year of two digits: "Recipients of a timestamp value in rfc850-date format, which uses a two-digit year, MUST interpret a
 timestamp that appears to be more than 50 years in the future as representing the most recent year in the past that had the same
-last two digits." -/
+last two digits." The day is one that its month has and the time one that a day has, for they "are the same as those defined for
+the Internet Message Format" (RFC 9110, 5.6.7), where a minute can have a second 60 (RFC 5322, 3.3). -/
 def readDate (now : Time) (value : Bytes) (isLenient : Bool := false) : Option Time := do
   let value := if isLenient then canonical value else value
   let found ← Http.HTTP_date.find value
@@ -160,17 +163,23 @@ def readDate (now : Time) (value : Bytes) (isLenient : Bool := false) : Option T
   let day ← match one Http.day with
     | some day => decimal? day
     | none => do decimal? (trim ((← one Http.date3).extract 4 6))
-  let time := (← number Http.hour) * 3600 + (← number Http.minute) * 60 + (← number Http.second)
+  let (hour, minute, second) := (← number Http.hour, ← number Http.minute, ← number Http.second)
+  guard (hour < 24 && minute < 60 && second ≤ 60)
+  let time := hour * 3600 + minute * 60 + second
   let at_ (year : Int) : Time := dayNumber year (month + 1) day * 86400 + time
+  -- Whether the month has this day: the day that has its number is it again.
+  let isDay (year : Int) : Bool := dateOf (dayNumber year (month + 1) day) == (year, (month + 1 : Int), (day : Int))
   match number Http.year with
-  | some year => return at_ year
+  | some year => if isDay year then return at_ year else none
   | none =>
     let short ← decimal? ((← one Http.date2).extract 7 9)
     let (thisYear, _, _) := dateOf (now.fdiv 86400)
     let year := thisYear - thisYear % 100 + 100 + short
-    -- The last year with these two digits that is not more than 50 years ahead.
-    let years := [year, year - 100, year - 200]
-    return at_ ((years.find? fun year => at_ year ≤ now + 50 * 365 * 86400 + 12 * 86400).getD year)
+    -- The last year with these two digits that is not more than 50 years ahead: this day and time 50 years from now.
+    let limit := let (_, month, day) := dateOf (now.fdiv 86400)
+      dayNumber (thisYear + 50) month day * 86400 + now.fmod 86400
+    let own ← [year, year - 100, year - 200].find? fun year => at_ year ≤ limit
+    if isDay own then return at_ own else none
 where
   /-- Names in the case that the grammar has. -/
   canonical (value : Bytes) : Bytes :=
@@ -227,15 +236,26 @@ def contentLength (isStrict : Bool) (fields : Fields) : Option (Option Nat) :=
 def connectionOptions (fields : Fields) : List Bytes :=
   fields.names "Connection"
 
-/-- The fields that concern one connection only although nobody lists them: `Proxy-Connection`, `Keep-Alive`, `TE`, `Transfer-Encoding` and `Upgrade` (RFC 9110, 7.6.1). -/
+/-- The fields that concern one connection only although nobody lists them: `Proxy-Connection`, `Keep-Alive`, `TE`,
+`Transfer-Encoding` and `Upgrade` (RFC 9110, 7.6.1). -/
 def connectionFields : List String :=
   ["Connection", "Proxy-Connection", "Keep-Alive", "TE", "Transfer-Encoding", "Upgrade"]
+
+/-- The fields of a message that say something to whoever receives it: "a connection-specific field received without a
+corresponding connection option usually indicates that the field has been improperly forwarded by an intermediary and ought to
+be ignored by the recipient" (RFC 9110, 7.6.1). `Transfer-Encoding` has no option of its own, for the framing of the message is
+what it says, and that has been read. -/
+def heardFields (fields : Fields) : Fields :=
+  let options := connectionOptions fields
+  fields.filter fun own => !["Proxy-Connection", "Keep-Alive", "TE", "Upgrade"].any (sameName own.name ·.toUTF8) ||
+    options.contains (lower own.name)
 
 /-- With the options that its own fields need: "When a field aside from Connection is used to supply control information for or
 about the current connection, the sender MUST list the corresponding field name within the Connection header field" (RFC 9110,
 7.6.1); a sender of `TE` has to list that (RFC 9110, 10.1.4), and one of `Upgrade` too (RFC 9110, 7.8). -/
 def withConnectionOptions (fields : Fields) : Fields :=
-  let needed := ["TE", "Upgrade"].filter fun name => fields.has name && !(connectionOptions fields).contains (lower name.toUTF8)
+  let needed := ["Keep-Alive", "TE", "Upgrade"].filter fun name =>
+    fields.has name && !(connectionOptions fields).contains (lower name.toUTF8)
   if needed.isEmpty then fields
   else
     let options := (fields.members "Connection").map id ++ needed.map String.toUTF8

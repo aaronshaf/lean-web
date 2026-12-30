@@ -1,3 +1,4 @@
+import Net.Gen.Grammar.Http1
 import Net.Http.Negotiate
 import Net.Http.Uri
 
@@ -493,38 +494,83 @@ def anticipatesContent (method : Bytes) : Bool :=
 section" (RFC 9110, 7.2); its own ones; and one of the two that say where the body ends: "A sender MUST NOT send a
 Content-Length header field in any message that contains a Transfer-Encoding header field" (RFC 9112, 6.2). -/
 def Asked.headers (own : Asked) : Fields :=
+  -- "A sender that intends to generate one or more trailer fields in a message SHOULD generate a Trailer header field in the
+  -- header section of that message to indicate which fields might be present in the trailers" (RFC 9110, 6.6.2).
+  let trailers := match own.body with
+    | some (.parts _ trailers _) => if trailers.isEmpty || own.fields.has "Trailer" then []
+        else [{ name := "Trailer".toUTF8, value := join commaSpace (trailers.map (·.name)).eraseDups }]
+    | _ => []
   let framing := match own.body with
     | some (.known content) => [field "Content-Length" (toString content.size)]
     | some (.parts _ _ codings) =>
       [{ name := "Transfer-Encoding".toUTF8, value := join commaSpace (codings ++ ["chunked".toUTF8]) }]
     | none => if anticipatesContent own.method then [field "Content-Length" "0"] else []
   { name := "Host".toUTF8, value :=
-    own.host } :: withConnectionOptions (own.fields.without ["Host", "Content-Length", "Transfer-Encoding"]) ++ framing
+    own.host } :: withConnectionOptions (own.fields.without ["Host", "Content-Length", "Transfer-Encoding"]) ++ trailers ++
+      framing
+
+/-- The fields that are for everybody who gets the content, and so no option of a connection: "A sender MUST NOT send a
+connection option corresponding to a field that is intended for all recipients of the content. For example, Cache-Control is
+never appropriate as a connection option" (RFC 9110, 7.6.1): all that RFC 9110 and 9111 register, but for the ones of a
+connection. -/
+def isForAll (option : Bytes) : Bool :=
+  !connectionFields.any (sameName option ·.toUTF8) &&
+    ((Registry.fields.map (·.1)) ++ Registry.cachingFields.map (·.1)).any (sameName option ·.toUTF8)
+
+/-- What a sender knows of the fields that it sends, for those that no RFC here defines. -/
+structure Knowledge where
+  /-- The fields that may stand in trailers by their definition: "A sender MUST NOT generate a trailer field unless the sender
+  knows the corresponding header field name's definition permits the field to be sent in trailers" (RFC 9110, 6.5.1). -/
+  trailers : List String := []
+  /-- More fields whose value is a list. -/
+  lists : List String := []
+deriving DecidableEq, Repr
+
+/-- The fields of RFC 9110 and 9111 whose value is a list, `#element` in their grammar, so that several lines can have them. -/
+def listFields : List String :=
+  ["Accept", "Accept-Charset", "Accept-Encoding", "Accept-Language", "Accept-Ranges", "Allow", "Authentication-Info",
+    "Connection",
+    "Content-Encoding", "Content-Language", "Expect", "If-Match", "If-None-Match", "Proxy-Authenticate",
+      "Proxy-Authentication-Info",
+    "TE", "Trailer", "Upgrade", "Vary", "Via", "WWW-Authenticate", "Cache-Control", "Pragma"]
+
+/-- Whether no field stands there twice whose value is no list: "a sender MUST NOT generate multiple field lines with the same
+name in a message (whether in the headers or trailers) […], unless that field's definition allows multiple field line values to
+be recombined as a comma-separated list" (RFC 9110, 5.3). -/
+def isOnceEach (known : Knowledge) (headers trailers : Fields) : Bool :=
+  let names := (headers ++ trailers).map fun own => lower own.name
+  let lists := (listFields ++ known.lists).map fun name => lower name.toUTF8
+  names.all fun name => lists.contains name || names.count name = 1
 
 /-- Whether a body can be sent to this server. Chunks only go to one that has HTTP/1.1: "A client MUST NOT send a request
 containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions)" (RFC 9112,
 6.1), and "MUST NOT use the chunked transfer coding" either (RFC 9112, 6.3). The codings before them have a name, and chunks
 come once: "A sender MUST NOT apply the chunked transfer coding more than once to a message body" (RFC 9112, 6.1). A trailer is
-a field like the others, with no CR or LF in it (RFC 9112, 2.2), and none that says where the body ends. -/
-def Sending.isValid (server : Server) : Sending → Bool
+a field like the others, with no CR or LF in it (RFC 9112, 2.2), and one that the sender knows to be one. -/
+def Sending.isValid (known : Knowledge) (server : Server) : Sending → Bool
   | .known _ => true
   | .parts _ trailers codings =>
     server.isNew && codings.all (fun own => isToken own && lower own != "chunked".toUTF8) &&
-      trailers.all fun own => isToken own.name && isValue own.value &&
-        !["Transfer-Encoding", "Content-Length", "Host", "Trailer"].any fun name => sameName own.name name.toUTF8
+      trailers.all fun own => isToken own.name && isValue own.value && known.trailers.any (sameName own.name ·.toUTF8)
 
-/-- Whether a request can be sent to this server: its method is a token, its target has no white space (RFC 9112, 3.2), its
-fields have the form of fields, so that there is no CR, LF or line folding in them (RFC 9112, 2.2 and 5.2), its body is one that
-the server can read, and a request that has no content of its own says so: "A client MUST NOT send content in a TRACE request"
-(RFC 9110, 9.3.8), and "[a] CONNECT request message does not have content" (RFC 9110, 9.3.6). Codings are part of its body and
-no field of its own. "A client MUST NOT send the chunked transfer coding name in TE" (RFC 9112, 7.4), and `Proxy-Connection`
-does not go out: "clients are encouraged not to send the Proxy-Connection header field in any requests" (RFC 9112, C.2.2). -/
-def Asked.isValid (own : Asked) (server : Server) : Bool :=
-  isToken own.method && own.target.write.size != 0 && own.target.write.toList.all (fun b => 0x21 ≤ b && b != 0x7f) &&
+/-- Whether a request can be sent to this server: its method is a token, its target and its host have the form that the grammar
+asks for, so that there is no white space in them (RFC 9112, 3.2), its fields have the form of fields, so that there is no CR,
+LF or line folding in them (RFC 9112, 2.2 and 5.2) and each stands there once if it is no list, its body is one that the server
+can read, and a request that has no content of its own says so: "A client MUST NOT send content in a TRACE request" (RFC 9110,
+9.3.8), and "[a] CONNECT request message does not have content" (RFC 9110, 9.3.6). Codings are part of its body and no field of
+its own. "A client MUST NOT send the chunked transfer coding name in TE" (RFC 9112, 7.4), and `Proxy-Connection` does not go
+out: "clients are encouraged not to send the Proxy-Connection header field in any requests" (RFC 9112, C.2.2). "A sender MUST
+NOT generate protocol elements that do not match the grammar defined by the corresponding ABNF rules" (RFC 9110, 2.2). -/
+def Asked.isValid (own : Asked) (server : Server) (known : Knowledge := {}) : Bool :=
+  isToken own.method && (Grammar.Http1.request_target.find own.target.write).isSome &&
+    (own.host.size = 0 || (Grammar.Http.Host.find own.host).isSome) &&
   own.headers.all (fun own => isToken own.name && isValue own.value) &&
+  isOnceEach known own.headers (match own.body with | some (.parts _ trailers _) => trailers | _ => []) &&
+  (connectionOptions own.fields).all (fun option => isToken option && !isForAll option) &&
   !own.fields.has "Transfer-Encoding" && !own.fields.has "Proxy-Connection" &&
   (transferCodings own.fields).all (fun (name, _) => name != "chunked".toUTF8) &&
-  own.body.all (·.isValid server) && (own.body.isNone || !(own.method == "TRACE".toUTF8 || own.method == "CONNECT".toUTF8))
+  own.body.all (·.isValid known server) &&
+    (own.body.isNone || !(own.method == "TRACE".toUTF8 || own.method == "CONNECT".toUTF8))
 
 /-- The bytes of a request (RFC 9112, 2.1 and 3): "A request-line begins with a method token, followed by a single space (SP),
 the request-target, and another single space (SP), and ends with the protocol version". No white space stands before the first
@@ -553,14 +599,17 @@ structure Habit where
   alwaysSaysKeepAlive : Bool := false
 deriving DecidableEq, Repr
 
-/-- A request with what its client has to say of the connection. One that says something of it already keeps that. -/
+/-- A request with what its client has to say of the connection. One that says `close` already keeps that. "A client that does not
+support persistent connections MUST send the "close" connection option in every request message" (RFC 9112, 9.3), also where the
+request asks to keep it, and then it doesn't ask for that. -/
 def Asked.withHabit (own : Asked) (habit : Habit) (server : Server) (isProxied : Bool) : Asked :=
   let options := connectionOptions own.fields
   let add (option : String) : Asked :=
-    let all := own.fields.members "Connection" ++ [option.toUTF8]
+    let all := (own.fields.members "Connection").filter (lower · != "keep-alive".toUTF8) ++ [option.toUTF8]
     { own with fields := own.fields.set { name := "Connection".toUTF8, value := join commaSpace all } }
-  if options.contains "close".toUTF8 || options.contains "keep-alive".toUTF8 then own
+  if options.contains "close".toUTF8 then own
   else if !habit.persists then add "close"
+  else if options.contains "keep-alive".toUTF8 then own
   else if habit.alwaysSaysKeepAlive || habit.asksToKeepAlive && server.isOld && !isProxied then add "keep-alive"
   else own
 

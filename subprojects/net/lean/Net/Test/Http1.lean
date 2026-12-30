@@ -17,13 +17,16 @@ open Net.Http Net.Http1
 /-- A server that is known to have HTTP/1.1. -/
 def new : Server := { version := some { major := 1, minor := 1 } }
 
+/-- A sender that knows `X` and `A` to be fields for trailers. -/
+def knowing : Knowledge := { trailers := ["X", "A"] }
+
 /-- The request for an address, as text. -/
 def asked (method uri : String) (isProxied isServer : Bool) (fields : Fields := []) (body : Option Sending := none)
     (server : Server := new) : Option String := do
   let uri := Uri.parse uri.toUTF8
   let own : Asked := { method := method.toUTF8, target := ← targetFor method.toUTF8 uri isProxied isServer, host := hostOf uri,
                        fields, body }
-  if own.isValid server then String.fromUTF8? own.write else none
+  if own.isValid server knowing then String.fromUTF8? own.write else none
 
 /-- spec 069 FR2, FR7: the requests that RFC 9112, 3.2.1 to 3.2.4 prints, in the four forms of their target. Three of them stand
 there without `Host`, which every request has. -/
@@ -49,7 +52,8 @@ with a trailer (RFC 9112, 3.2 and 7.1; RFC 9110, 7.6.1 and 10.1.4). -/
 def request_in_chunks : Bool :=
   asked "POST" "http://a@b.c:80/x?y#z" false false [field "TE" "trailers"] (some (.parts ["hello".toUTF8, .empty,
     "0123456789abcdef".toUTF8] [field "X" "1"])) ==
-    some "POST /x?y HTTP/1.1\r\nHost: b.c:80\r\nTE: trailers\r\nConnection: TE\r\nTransfer-Encoding: chunked\r\n\r\n\
+    some "POST /x?y HTTP/1.1\r\nHost: b.c:80\r\nTE: trailers\r\nConnection: TE\r\nTrailer: X\r\n\
+      Transfer-Encoding: chunked\r\n\r\n\
       5\r\nhello\r\n10\r\n0123456789abcdef\r\n0\r\nX: 1\r\n\r\n" &&
     asked "GET" "http://b.c/ x" false false == none && asked "GET" "http://b.c/" false false [field "X" "a\r\nY: b"] == none
 
@@ -75,6 +79,33 @@ def requests_that_nobody_sends : Bool :=
 
 #guard requests_that_nobody_sends
 
+/-- spec 069 FR5, FR7: what RFC 9110 lets nobody send: a target and a host that are none by the grammar, who asks in an address
+(4.2.4), a field twice that is no list (5.3), a trailer that nobody knows to be one (6.5.1), a field for everybody as an option
+of the connection (7.6.1); and `Trailer` and `Keep-Alive` with their names (6.6.2, 7.6.1). -/
+def messages_that_rfc9110_refuses : Bool :=
+  let own (target : Target) (host : String) (fields : Fields := []) (body : Option Sending := none) : Asked :=
+    { method := "GET".toUTF8, target, host := host.toUTF8, fields, body }
+  let isSent (own : Asked) (known : Knowledge := {}) : Bool := own.isValid new known
+  isSent (own (.origin "/a".toUTF8 none) "b.c:80") && !isSent (own (.origin "/ä\"<>".toUTF8 none) "b.c") &&
+    !isSent (own (.origin "/a".toUTF8 none) "a b/c") && isSent (own .asterisk "") &&
+      !isSent (own (.origin .empty none) "b.c") &&
+  asked "OPTIONS" "http://u:p@a.b" true true == some "OPTIONS http://a.b HTTP/1.1\r\nHost: a.b\r\n\r\n" &&
+  !isSent (own .asterisk "a" [field "Content-Type" "a/b", field "content-type" "a/c"]) &&
+    isSent (own .asterisk "a" [field "Accept" "a/b", field "accept" "a/c"]) &&
+    !isSent (own .asterisk "a" [field "X" "1", field "X" "2"]) &&
+    isSent (own .asterisk "a" [field "X" "1", field "X" "2"]) { lists := ["X"] } &&
+  !isSent (own .asterisk "a" [] (some (.parts [] [field "Content-Length" "5"]))) &&
+    !isSent (own .asterisk "a" [] (some (.parts [] [field "Digest" "5"]))) &&
+    isSent (own .asterisk "a" [] (some (.parts [] [field "Digest" "5"]))) { trailers := ["Digest"] } &&
+  !isSent (own .asterisk "a" [field "Connection" "cache-control"]) &&
+    isSent (own .asterisk "a" [field "Connection" "close, x"]) &&
+  asked "GET" "http://a/" false false [field "Keep-Alive" "5"] ==
+    some "GET / HTTP/1.1\r\nHost: a\r\nKeep-Alive: 5\r\nConnection: Keep-Alive\r\n\r\n" &&
+  heardFields [field "Keep-Alive" "5", field "X" "1"] == [field "X" "1"] &&
+    (heardFields [field "Keep-Alive" "5", field "Connection" "keep-alive"]).length == 2
+
+#guard messages_that_rfc9110_refuses
+
 /-- spec 069 FR7: what a client says of the connection: `close` in every request when it keeps none open, and `keep-alive` to a
 server that has only HTTP/1.0 and no proxy before it (RFC 9112, 9.3 and C.2.2). -/
 def habits_of_a_client : Bool :=
@@ -86,7 +117,8 @@ def habits_of_a_client : Bool :=
     says { asksToKeepAlive := true } old == some "keep-alive" &&
     says { asksToKeepAlive := true } old true == none && says { asksToKeepAlive := true } new == none &&
     says { alwaysSaysKeepAlive := true } new == some "keep-alive" &&
-    says { persists := false } new false { own with fields := [field "Connection" "close"] } == some "close"
+    says { persists := false } new false { own with fields := [field "Connection" "close"] } == some "close" &&
+    says { persists := false } new false { own with fields := [field "Connection" "Keep-Alive, TE"] } == some "TE, close"
 
 #guard habits_of_a_client
 
@@ -123,7 +155,8 @@ def responses_of_http1 : Bool :=
       HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5;a=b\r\nhello\r\nA\r\n0123456789\r\n\
       0\r\nX: y\r\n\r\nHTTP/1.1 204 \r\n\r\n" ==
     ["interim 100", "200 [Transfer-Encoding=chunked] hello0123456789 [X=y]", "204 []  []"] &&
-  seen ["HEAD"] "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\n" == ["200 [Content-Length=5, Connection=close]  []"] &&
+  seen ["HEAD"] "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\n" ==
+    ["200 [Content-Length=5, Connection=close]  []"] &&
   seen ["GET", "PUT"] "HTTP/1.0 200\r\nA: b\r\n  c\r\n\r\nxyz" (some .orderly) == ["200 [A=b c] xyz []", "unanswered PUT"] &&
     seen ["GET"] "HTTP/1.1 200 OK\r\n\r\nxyz" (some .broken) == ["200 [] xyz [] cut"] &&
   seen ["GET"] "HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nxyz" (some .orderly) == ["200 [Content-Length=9] xyz [] cut"] &&
@@ -246,7 +279,16 @@ def dates_of_rfc9110 : Bool :=
       read "0" == none &&
     (read "Friday, 01-Jan-76 00:00:00 GMT").map writeDate == some "Wed, 01 Jan 2076 00:00:00 GMT".toUTF8 &&
       (read "Friday, 01-Jan-77 00:00:00 GMT").map writeDate == some "Sat, 01 Jan 1977 00:00:00 GMT".toUTF8 &&
-    [-719162 * 86400, -86400, 0, 951782400, 4102444800].all fun time => read (String.fromUTF8! (writeDate time)) == some time
+    ([-719162 * 86400, -86400, 0, 951782400, 4102444800].all fun time =>
+      read (String.fromUTF8! (writeDate time)) == some time) &&
+  -- More than 50 years ahead or not, by the date and not by a number of days; and days and times that there are none of.
+  (let now : Time := 784111777
+   (readDate now "Sunday, 06-Nov-44 08:49:37 GMT".toUTF8).map writeDate == some "Sun, 06 Nov 2044 08:49:37 GMT".toUTF8 &&
+    (readDate now "Monday, 06-Nov-44 08:49:38 GMT".toUTF8).map writeDate == some "Mon, 06 Nov 1944 08:49:38 GMT".toUTF8 &&
+    (readDate now "Saturday, 05-Nov-44 08:49:37 GMT".toUTF8).map writeDate == some "Sat, 05 Nov 2044 08:49:37 GMT".toUTF8) &&
+  ["Mon, 31 Feb 2000 00:00:00 GMT", "Tue, 29 Feb 2000 25:00:00 GMT", "Tue, 29 Feb 2000 00:60:00 GMT",
+    "Tue, 29 Feb 2000 00:00:61 GMT", "Thu, 29 Feb 1900 00:00:00 GMT"].all (fun own => read own == none) &&
+    (read "Tue, 29 Feb 2000 23:59:60 GMT").isSome
 
 #guard dates_of_rfc9110
 

@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And of HTTP version 1.1, HPACK and structured fields, as a client has them. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And HTTP as a client has it: requests and responses, version 1.1, HPACK, structured fields, and the cache. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -179,7 +179,7 @@ def answers : List Http1.Event :=
 -- [(200, some "hello")]
 ```
 
-`Net.Http` has what all versions share: addresses, methods and status codes, the fields and what they say. `Net.Http1` has a connection, `Net.Hpack` the compression of fields, and `Net.Structured` the fields that are lists, dictionaries or items:
+`Net.Http` has what all versions share: addresses, the fields and what they say, redirects, authentication, conditions, ranges, and the cache (`look` says what to do with a request, `take` what a response does to what is stored). `Net.Http1` has a connection, `Net.Hpack` the compression of fields, and `Net.Structured` the fields that are lists, dictionaries or items:
 
 ```lean
 import Compression.Bytes
@@ -192,7 +192,7 @@ open Net Net.Http
 -- some (57, [":method=GET", ":scheme=http", ":path=/", ":authority=www.example.com"])
 ```
 
-**Not there yet:** the rest: the cache, HTTP/2's connection, keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
+**Not there yet:** the rest: HTTP/2's connection, keys and records of TLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 
