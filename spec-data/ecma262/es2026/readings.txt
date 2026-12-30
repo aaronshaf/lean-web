@@ -164,6 +164,7 @@ sec-conformance/requirement-2 9170fd2868b0a403 machine
 sec-conformance/requirement-3 1b409e1f1501de40 machine
 sec-conformance/requirement-4 7f9a78cda6eae433 machine
 sec-conformance/requirement-5 1340abc78c1d6ede machine
+sec-conformance/requirement-7 d9c1d6fddf1a363b machine
 sec-construct/prose-2 633958f869df8553 machine
 sec-constructor/prose-1 bee808ebf081196f machine
 sec-context-free-grammars/definition-2 7f870faf369c7789 machine
@@ -289,6 +290,7 @@ sec-ecmascript-language-types-symbol-type/definition-1 3bc35c2ec68596fd machine
 sec-ecmascript-language-types/definition-1 049feefca0db35b0 machine
 sec-ecmascript-overview/prose-1 ddf53aa362e595ce machine
 sec-ecmascript-overview/prose-2 9e6ce005adafbfab machine
+sec-ecmascript-overview/prose-3 3d3e53059c41517f machine
 sec-ecmascript-overview/prose-4 b04ca0c09a676b5b machine
 sec-ecmascript-overview/prose-5 c7a3fd1585c2cb07 machine
 sec-ecmascript-overview/requirement-1 afeab3f9f356243b machine
@@ -380,7 +382,7 @@ sec-hourfromtime/prose-2 a86f1c39460be422 machine
 sec-identity/definition-1 af6d04fef6119501 machine
 sec-identity/prose-1 2d40533707bfaf10 machine
 sec-identity/prose-2 808ca0c5b9494956 machine
-sec-identity/prose-3 a90d44ebe5596d48 machine
+sec-identity/prose-3 e919578727b005b0 machine
 sec-identity/prose-4 3563e639784383aa machine
 sec-immutable-prototype-exotic-objects/definition-1 4391a6bdc2bd94da machine
 sec-implicit-normal-completion/prose-1 a9f180816474c525 machine
@@ -390,6 +392,7 @@ sec-implicit-normal-completion/prose-4 b156f54c7e24a2c0 machine
 sec-implicit-normal-completion/prose-5 57fc325855611a85 machine
 sec-implicit-normal-completion/prose-6 04d30e028a5ed639 machine
 sec-implicit-normal-completion/prose-7 04d30e028a5ed639 machine
+sec-implicit-normal-completion/prose-8 e97542b7a85ab121 machine
 sec-implicit-normal-completion/prose-9 4df4330aaae94b73 machine
 sec-importedlocalnames/prose-2 8213a413eb5670ed machine
 sec-inherited-property/prose-1 9f18350318bbab99 machine
@@ -631,6 +634,8 @@ sec-objects/prose-1 5caa6191c7c296a4 machine
 sec-objects/prose-2 6cf8ab51b9331568 machine
 sec-objects/prose-3 bc13cf6818a13336 machine
 sec-objects/prose-4 9b089d098e861af2 machine
+sec-objects/requirement-1 e7b3c5ba94b6448e machine
+sec-objects/requirement-2 b67181215f103ee5 machine
 sec-objects/requirement-3 2be0eeb974c5bc5c machine
 sec-ordinary-object/requirement-1 e0c1819afa15e7c4 machine
 sec-ordinarycreatefromconstructor/requirement-1 76c01252605a3e74 machine
@@ -792,10 +797,12 @@ sec-settypedarrayfromtypedarray/prose-2 851e6e5ef11d3556 machine
 sec-setviewvalue/prose-2 bc410faabd7e5263 machine
 sec-shallowestcontainedjsonvalue/prose-2 e118f8c771c601c9 machine
 sec-shorthands-for-unwrapping-completion-records/prose-1 5d874416b0e17c9a notation
+sec-shorthands-for-unwrapping-completion-records/prose-2 7d6635b5635a1aef machine
 sec-shorthands-for-unwrapping-completion-records/prose-3 71a413f42d3b0cc9 machine
 sec-shorthands-for-unwrapping-completion-records/prose-4 442fd68e78b4a7a8 machine
 sec-shorthands-for-unwrapping-completion-records/prose-5 810c8f76693e5b47 notation
 sec-shorthands-for-unwrapping-completion-records/prose-6 8399b8fff4c54ac6 notation
+sec-shorthands-for-unwrapping-completion-records/prose-7 f4fdde336f349cee machine
 sec-sortindexedproperties/definition-2 3654414309d40890 machine
 sec-source-text-module-records/definition-1 394340bafa2b6a84 machine
 sec-source-text-module-records/definition-2 d9bc7dc398117e79 machine
