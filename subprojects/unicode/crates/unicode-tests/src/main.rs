@@ -3,6 +3,7 @@
 //!
 //! `unicode-tests <suite> …` runs a suite, as `cargo xtask conformance unicode/<suite>` calls it.
 
+mod casing;
 mod database;
 mod files;
 mod normalization;
@@ -11,5 +12,5 @@ mod xml;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    conformance::main(&[&database::Database, &normalization::Normalization])
+    conformance::main(&[&database::Database, &normalization::Normalization, &casing::Casing])
 }

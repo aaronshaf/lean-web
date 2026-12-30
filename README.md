@@ -58,7 +58,7 @@ To try a file inside of lean-web itself, without a project: `lake env lean MyFil
 | [Parsing JavaScript](lean/EcmaParse/README.md) | `EcmaParse` | parses scripts, modules and patterns, with proofs about the parser |
 | [The web platform](lean/Web/README.md) | `Web` | domains in ASCII; the rest is being built |
 | [Compression](subprojects/compression/README.md) | `Compression` | decodes DEFLATE, zlib, gzip, Brotli, Zstandard and GIF's LZW |
-| [Unicode](subprojects/unicode/README.md) | `Unicode` | the Character Database and the normalization forms |
+| [Unicode](subprojects/unicode/README.md) | `Unicode` | the Character Database, the normalization forms and the case of texts |
 | [Cryptography](subprojects/crypto/README.md) | `Crypto` | hashes, MACs, ciphers, signatures, key agreement |
 | [Fonts](subprojects/fonts/README.md) | `Fonts` | reads font files and gives the outlines of glyphs |
 | [Drawing](subprojects/raster/README.md) | `Raster` | exact coverage of a path, and a canvas as Chromium draws it |

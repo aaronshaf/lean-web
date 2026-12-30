@@ -1,6 +1,5 @@
 import Protocol.Batch
-import Unicode.Database
-import Unicode.Normalization.Forms
+import Unicode.Casing.Mappings
 
 /-!
 # The program for the suites (spec 061 FR17)
@@ -16,7 +15,10 @@ what is asked. Values are written as the files of the Character Database write t
 * `names`: every property with its names, and those of its values;
 * `lists`: what the other files say that is about a few characters;
 * `normalize`, with `"texts"`: `{"texts": [[…], …]}`: of each text its NFC, NFD, NFKC and NFKD;
-* `changed`: `{"changed": […]}`: every code point that one of these forms changes.
+* `changed`: `{"changed": […]}`: every code point that one of these forms changes;
+* `cases`, with a `"language"` where there is one: for every code point its upper, lower and title case, its folding, the one of
+  Turkic languages, and the simple forms of the first four, with semicolons between them, as `property` has it;
+* `convert`, with `"texts"` and `"to"` that is `upper` or `lower`, and a `"language"`: `{"texts": […]}` in that case.
 -/
 
 namespace Unicode.Run
@@ -133,6 +135,14 @@ def changedBelow (db : Database) : (n : Nat) → (found : List Json) → List Js
   | 0, found => found
   | n + 1, found => changedBelow db n (if forms.all fun form => db.normalize form [n] = [n] then found else .num n :: found)
 
+def ofCases (db : Database) (language : Option String) : Json :=
+  let own (c : Nat) : List (List Nat) := [db.toUppercase [c] language, db.toLowercase [c] language,
+    db.titlecaseWords [[c]] language, db.toCasefold [c], db.toCasefold [c] true, [db.simpleMapping .upper c],
+    [db.simpleMapping .lower c], [db.simpleMapping .title c], [db.simpleFolding c]]
+  -- A character that has no case is itself nine times, and `#` stands for that.
+  let value (c : Nat) : Option (List (List Nat)) := let own := own c; if own.all (· = [c]) then none else some own
+  runs value fun | none => "#" | some texts => ";".intercalate (texts.map fun text => spaced (text.map hex))
+
 /-- The answer to a request. -/
 def respond (request : Json) : Except String (IO Json) := do
   let version ← request.get "version" Json.str?
@@ -160,6 +170,17 @@ def respond (request : Json) : Except String (IO Json) := do
   | "lists" => pure (pure (ofLists db))
   | "normalize" => return pure (ofTexts db (← strings "texts"))
   | "changed" => pure (pure (.obj [("changed", .arr (changedBelow db codePoints []))]))
+  | "cases" => pure (pure (ofCases db ((request.field? "language").bind Json.str?)))
+  | "convert" =>
+    let language := (request.field? "language").bind Json.str?
+    let to ← request.get "to" Json.str?
+    let texts ← strings "texts"
+    let convert (f : List Nat → List Nat) : IO Json :=
+      pure (.obj [("texts", .arr (texts.map fun text => .arr ((f text).map fun (c : Nat) => .num c)))])
+    match to with
+    | "upper" => return convert (db.toUppercase · language)
+    | "lower" => return convert (db.toLowercase · language)
+    | _ => .error s!"no case `{to}`"
   | other => return pure (Protocol.unsupported other)
 
 end Unicode.Run

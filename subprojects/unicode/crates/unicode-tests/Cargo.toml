@@ -15,6 +15,10 @@ inputs = ["unicode", "unicode-xml"]
 runner = "lean-web-unicode"
 inputs = ["unicode"]
 
+[package.metadata.suites.casing]
+runner = "lean-web-unicode"
+inputs = ["unicode"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true

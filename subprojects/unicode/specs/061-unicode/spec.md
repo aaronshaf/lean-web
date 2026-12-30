@@ -99,7 +99,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
 | FR5 | `TODO suite unicode/collation`; `TODO each_rule_and_setting_of_a_tailoring` | conformance, unit |
 | FR6 | `review: no table of the UCD outside subprojects/unicode/` | review |
 | FR7 | `theorem Unicode.DatabaseTest.versions_answer_side_by_side`; `theorem Unicode.TextTest.versions_are_arguments` | proof |
-| FR8 | `TODO suite unicode/casing` (every code point against UnicodeData.txt and SpecialCasing.txt); `TODO special_casing_conditions` | conformance, unit |
+| FR8 | `suite unicode/casing` (every code point alone in five languages, and texts around every character with a condition, against UnicodeData.txt, SpecialCasing.txt and CaseFolding.txt); `theorem Unicode.CasingTest.final_sigma_by_its_word`, `Unicode.CasingTest.lithuanian_dots`, `Unicode.CasingTest.turkic_letters`, `Unicode.CasingTest.other_languages`, `Unicode.CasingTest.words_in_title_case`, `Unicode.CasingTest.table_3_18`, `Unicode.CasingTest.cases_are_of_nfd`, `Unicode.CasingTest.ways_of_matching`, `Unicode.CasingTest.decomposed_before_folding`, `Unicode.CasingTest.turkic_matching`; `theorem Unicode.Database.toCasefold_toLowercase`, `Unicode.Database.toCasefold_toUppercase`, `Unicode.Database.toCasefold_titlecaseWords`, `Unicode.Database.isCaselessMatch_of_areEquivalent`; for strings: `theorem Unicode.codePoints_uppercase`, `Unicode.codePoints_lowercase`, `Unicode.codePoints_casefold`, `Unicode.isCaselessMatch_iff`; `TODO words_have_title_case` (R3 by the words of UAX #29); `theorem Unicode.CasingTest.identifiers_are_composed`; `TODO tailored_cases` (Greek capitals and the Dutch IJ; and what §3.13 only mentions: the letter after an apostrophe in title case, ß to ẞ, and since 18.0.0 the iota subscript behind its marks) | conformance, proof |
 | FR9 | `TODO script_runs_cases`; `TODO arabic_marks_are_ordered` (the examples of UAX #53) | unit |
 | FR10 | `TODO suite unicode/emoji` | conformance |
 | FR11 | `TODO suite unicode/idna`; `TODO punycode_samples` (RFC 3492 §7.1) | conformance, unit |
@@ -111,7 +111,7 @@ Engines ship different versions of this data and tailor some of the algorithms, 
 | FR17 | `TODO suite unicode` (every suite above, for every version) | conformance |
 | FR18 | `review` | review |
 | FR19 | `TODO profiles_say_what_engines_do` | differential |
-| FR20 | `theorem Unicode.Database.normalize_normalize`; `theorem Unicode.Database.areEquivalent_iff`; `theorem Unicode.codePoints_normalize`, `theorem Unicode.normalize_normalize` (the same for strings), `theorem Unicode.TextTest.surrogates_are_no_characters`; `theorem Unicode.Database.isNormalized_of_quickCheck_yes`; `theorem Unicode.Database.isNormalized_of_quickCheck_no`; `theorem Unicode.Hangul.compose_iff`; `TODO theorem Unicode.Bidi.reorder_perm`; `TODO theorem Unicode.Collator.compare_total` | proof |
+| FR20 | `theorem Unicode.Database.normalize_normalize`; `theorem Unicode.Database.areEquivalent_iff`; `theorem Unicode.codePoints_normalize`, `theorem Unicode.normalize_normalize` (the same for strings), `theorem Unicode.TextTest.surrogates_are_no_characters`; `theorem Unicode.Database.isNormalized_of_quickCheck_yes`; `theorem Unicode.Database.isNormalized_of_quickCheck_no`; `theorem Unicode.Hangul.compose_iff`; `theorem Unicode.Database.toCasefold_idempotent`, `theorem Unicode.casefold_casefold`; `TODO theorem Unicode.Bidi.reorder_perm`; `TODO theorem Unicode.Collator.compare_total` | proof |
 | FR21 | `TODO xtask differential chromium --unicode` | differential |
 
 ## Decision log

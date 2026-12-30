@@ -157,7 +157,7 @@ Every subsystem of spec 001 FR10's items 1 to 4, who works on it now, and where 
 | WebGL and WebGPU | 026 | gpu, after Shaders | M19 |
 | Media and audio | 027 | media, after Codecs | M20 |
 | Security policies | 029 | check (the texts of its list, after the web platform's dependencies; DEC-9) | M21 |
-| Unicode | 061 | compression-unicode, after compression | M16 |
+| Unicode | 061 | compression-unicode (boundaries, bidirectional text, emoji, identifiers, domain names), after compression; intl (case, collation) | M16 |
 | Compression | 062 | compression-unicode | M16 |
 | Cryptography | 063 | crypto | M16 |
 | Fonts | 064 | fonts | M17 |
