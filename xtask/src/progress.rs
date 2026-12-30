@@ -540,18 +540,24 @@ struct Counted {
     changed: usize,
 }
 
-/// A unit with what the next count needs of its state: whether it is open, and whether somebody has looked at it.
+/// A unit with what the next count needs of its state: whether it is open and has a reader, whether somebody has looked at it, and why it does not count.
 fn plain(unit: &Listed) -> Listed {
     let state = match &unit.state {
         State::ToWrite(waits) => {
             let is_first_entry = waits.len() == 1 && waits.contains(FIRST_ENTRY);
-            let what = match waits.contains(UNSEEN) {
-                true => UNSEEN,
-                false if is_first_entry => FIRST_ENTRY,
-                false => "something",
+            // One that no program reads is in no number, and is named.
+            let reader =
+                waits.iter().find(|_| waits.iter().all(|what| what.starts_with(coverage::NO_READER)));
+            let what = match reader {
+                Some(reader) => reader,
+                None if waits.contains(UNSEEN) => UNSEEN,
+                None if is_first_entry => FIRST_ENTRY,
+                None => "something",
             };
             State::ToWrite([what.to_string()].into())
         }
+        // Only what does not count says why, for that has a column of its own, and shows which subsystems have said it.
+        State::LeftOut(why) if coverage::is_apart(why) => State::LeftOut(why.clone()),
         State::LeftOut(_) => State::LeftOut(String::new()),
         other => other.clone(),
     };
@@ -1080,7 +1086,7 @@ mod tests {
         assert_eq!(together(&main, &[by_sections])[2], "av1:3 once main");
     }
 
-    /// spec 006 FR13, FR15: every subsystem has its row, those without a text too, and the rows add up to the total.
+    /// spec 006 FR13, FR15: every subsystem has its row, those without a text too, and the rows add up to the total. What is kept of a count makes the same table.
     #[test]
     fn the_rows_add_up() {
         let mut all = units(&[
@@ -1117,6 +1123,8 @@ mod tests {
                 "- Web: 1, 0 of them not looked at",
             ]
         );
+        // What is kept of a count says the same.
+        assert_eq!(table(&rows, &all.iter().map(plain).collect::<Vec<_>>()), out);
         // One whose lines are none, though a decision leaves a section out, owes them; the largest comes first.
         all[10].state = State::LeftOut("spec 001 DEC-3".into());
         let out = table(&rows, &all);
