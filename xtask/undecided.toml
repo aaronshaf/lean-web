@@ -2,6 +2,11 @@
 # any part of it, and where the question stands or which decision it is. They count as open, a text that has one is not through, and they hold no lane. Only the
 # coordinator, who asks vjeux, and tooling change this file: a line goes when the answer has come, or when its time has.
 
+[ecma262]
+# What the memory model says of all programs: that each has an execution, and that one without a data race behaves as if its events came one after the other.
+"sec-valid-executions/prose-8" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"sec-data-race-freedom/prose-2" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+
 [wasm]
 # What the standard states about all programs, and the sentence of the embedding that follows from it.
 "appendix/properties: Theorem (Preservation)" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
