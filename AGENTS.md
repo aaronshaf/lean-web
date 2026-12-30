@@ -24,7 +24,7 @@ These rules apply to every contributor, human or agent. The specs in [specs/](sp
 - **One place for departures** (vjeux, Dec 29 2026: "Yes make one place for the whole project"): what an engine, a browser, Node or a sub-project's reference does otherwise than its text goes in `docs/disagreements.md` with its case in `tests/profiles/`; what we mean to do otherwise goes in `DIFFERENCES.md` with vjeux's approval; what a text leaves open goes in `docs/open-points.md`. Nowhere else (spec 004 FR26).
 - **Specs first.** Read the spec and its `plan.md` before coding. No spec, or a wrong one: ask vjeux in one line before widening scope. Decisions go into specs with their date and vjeux's words.
 - **Your lane owns its directories** (spec 006). Touch another lane's only for a small interface fix, named as such.
-- **Lean for the semantics and proofs, Rust for tools,** through `cargo xtask`. No shell or Python scripts (spec 002 FR2).
+- **Lean for the semantics and proofs, Rust for tools,** through `cargo xtask`. No scripts in shell, Python or JavaScript, also none beside the repository that you mean to throw away (vjeux, Dec 30 2026: "Please stop writing python scripts too"; spec 002 FR2, DEC-6).
 - **Tests cite what they protect**: `/-- spec 012 FR4: ... -/` in Lean, `/// spec 040 FR3: ...` in Rust. A requirement without a test is not done.
 - **Every bug is a sweep.** A fix carries a `Sweep:` line (siblings audited, siblings fixed) and a test that fails without it (spec 002 FR7).
 - **Small commits, one concern each,** rebased on `main`, naming the requirements they touch. `cargo xtask pre-push` before pushing; landing checks take under five minutes (spec 002 FR10, FR15).
