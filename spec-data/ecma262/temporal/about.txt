@@ -3,6 +3,7 @@ title: Temporal
 input: tc39-temporal
 file: spec.html
 edition: es2026
+after: next
 without: sec-temporal-intl amends ECMA-402
 instead: UTCOffset of sec-time-zone-offset-strings #667a3db4d1306faf
 differs: sec-systemtimezoneidentifier #748e681278c77857

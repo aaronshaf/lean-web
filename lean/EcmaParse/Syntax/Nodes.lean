@@ -117,13 +117,12 @@ namespace Roles
 
 /-- Whether the semicolons of a production can always be inserted. -/
 def freeSemi (nt : Name) : Bool :=
-  !([n%"EmptyStatement", n%"ForStatement", n%"LexicalDeclaration", n%"DoWhileStatement"].any
-    (Nat.beq nt))
+  !([n%"EmptyStatement", n%"ForStatement", n%"DoWhileStatement"].any (Nat.beq nt) || headDeclarations.any (Nat.beq nt))
 
 theorem semiOf_free {nt : Name} (h : freeSemi nt = true) (env : Name → Bool) : semiOf nt env = .free := by
   simp only [freeSemi, List.any_cons, List.any_nil, Bool.or_false, Bool.not_eq_true',
     Bool.or_eq_false_iff] at h
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := h
+  obtain ⟨⟨h₁, h₂, h₃⟩, h₄⟩ := h
   simp only [semiOf, h₁, h₂, h₃, h₄, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false]
 
 theorem sameSymbol_eq : ∀ {a b : Symbol}, sameSymbol a b = true → a = b

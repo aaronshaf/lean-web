@@ -4,7 +4,7 @@
 //! it, or a clause of the first level without its subclauses. Each part has a notation file, and
 //! beside it, under `layout/`, its layout and its words.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -196,7 +196,7 @@ impl Edition {
     }
 
     /// The texts that it is after, with their clauses.
-    fn before(&self) -> Result<Vec<(&str, Spec)>> {
+    pub fn before(&self) -> Result<Vec<(&str, Spec)>> {
         self.after.iter().map(|text| Ok((text.name.as_str(), text.text()?))).collect()
     }
 
@@ -221,14 +221,36 @@ impl Edition {
     }
 
     fn text_with(&self, changes: Changes) -> Result<Spec> {
-        Spec::read(&self.source.join(&self.file), changes)
+        let spec = Spec::read(&self.source.join(&self.file), changes)?;
+        let chosen = self.chosen()?;
+        if chosen.is_empty() { Ok(spec) } else { spec.only(&chosen) }
+    }
+
+    /// The text with all of its clauses, also with those that are not read: what a mark can name.
+    pub fn whole_text(&self) -> Result<Spec> {
+        Spec::read(&self.source.join(&self.file), Changes::Made)
+    }
+
+    /// The clauses that are read of a text that is a whole standard, as the draft of the next edition: `has: explicit resource management:
+    /// sec-disposeresources, …`, a line for each thing that it is read for. A text without such lines is read whole.
+    pub fn chosen(&self) -> Result<BTreeSet<String>> {
+        let mut out = BTreeSet::new();
+        for line in if self.is_later() { self.about("has")? } else { vec![] } {
+            let clauses =
+                line.split_once(": ").with_context(|| format!("not `<what>: <clauses>`: {line}"))?.1;
+            for clause in clauses.split(", ") {
+                ensure!(out.insert(clause.to_string()), "{} has {clause} twice", self.name);
+            }
+        }
+        Ok(out)
     }
 
     /// Fail when a clause of a later text that takes the place of one of the edition was written for other steps than that one has: what the
     /// edition says there would get lost. `about.txt` has the differences that somebody has looked at, by a number made of the lines:
     /// `differs: sec-timestring #0123456789abcdef`.
     pub fn check_old_steps(&self, transcribed: &[Transcribed]) -> Result<()> {
-        if !self.is_later() {
+        // A whole standard says nothing of what was there before: each of its clauses has all of its steps, and what differs is what it is read for.
+        if !self.is_later() || !self.chosen()?.is_empty() {
             return Ok(());
         }
         let (before, texts) = (self.text_with(Changes::Undone)?, self.before()?);

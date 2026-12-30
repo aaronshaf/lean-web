@@ -6,6 +6,7 @@
 [latest]
 lean = "4.37.1"
 ecma262 = "es2026"
+ecma262-draft = "2026-12-23"
 ecma404 = "edition-3"
 test262 = "2026-12-28"
 dom = "2026-12"

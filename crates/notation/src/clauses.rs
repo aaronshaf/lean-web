@@ -27,6 +27,7 @@ use crate::texts::Read;
 
 /// Why a part of the text is not to be done.
 const INFORMATIVE: &str = "the text says that the section is not normative";
+const AS_BEFORE: &str = "the clause that this one takes the place of says it in the same words";
 
 /// The lines of a clause that are in no clause inside it, each with its place in the file.
 pub type Own = Vec<(usize, String)>;
@@ -317,40 +318,54 @@ fn introduces(text: &[Part], i: usize, data: &[Part], has_more: bool) -> Result<
     Ok(())
 }
 
-/// Fail when a mark names steps or data, and the clause that it means has none.
-fn is_there(mark: &Mark, own: &spec::Clause, clauses: &BTreeMap<&str, &Clause>, spec: &Spec) -> Result<()> {
-    // Steps say what an operation does, and are no data.
-    let is_data = |item: &Item| match item {
-        Item::Algorithm(header, _) => !header.facts.is_empty(),
-        Item::Rules(..) | Item::Rule(..) | Item::Errors(..) => false,
-        _ => true,
-    };
-    let has_steps = |item: &Item| match item {
-        Item::Algorithm(_, steps) | Item::Rule(_, steps) | Item::Property(_, _, steps) => !steps.is_empty(),
-        Item::Errors(..) => true,
-        _ => false,
-    };
-    let (what, ids, is_it): (_, _, &dyn Fn(&Item) -> bool) = match mark {
-        Mark::Steps(ids) => ("steps", ids, &has_steps),
-        Mark::Data(ids) => ("data", ids, &is_data),
-        _ => return Ok(()),
-    };
-    let own = [own.id.clone()];
-    for id in if ids.is_empty() { &own[..] } else { ids } {
-        // The id of a table is that of its clause's data.
-        let of_table = |clause: &&spec::Clause| {
-            let lines = &spec.lines[clause.start..clause.end];
-            lines.iter().any(|line| line.contains("<emu-table") && spec::attribute(line, "id") == Some(id))
+/// What a mark of a text can name: the steps and the data of its own clauses, and those of the texts before it when it is read for some of its clauses
+/// only.
+struct There<'a> {
+    clauses: &'a BTreeMap<&'a str, &'a Clause>,
+    spec: &'a Spec,
+    before: &'a [Defined],
+}
+
+impl There<'_> {
+    /// Fail when a mark says that steps or data do something, and there are none: steps are no data. A mark without ids is about the sentence's own
+    /// clause.
+    fn has(&self, mark: &Mark, own: &spec::Clause) -> Result<()> {
+        // Steps say what an operation does, and are no data.
+        let is_data = |item: &Item| match item {
+            Item::Algorithm(header, _) => !header.facts.is_empty(),
+            Item::Rules(..) | Item::Rule(..) | Item::Errors(..) => false,
+            _ => true,
         };
-        let all = spec.all();
-        let clause = clauses.get(id.as_str()).copied().or_else(|| {
-            let holder = all.iter().rev().copied().find(of_table)?;
-            clauses.get(holder.id.as_str()).copied()
-        });
-        let found = clause.is_some_and(|clause| clause.items.iter().any(is_it));
-        ensure!(found, "`{id}` has no {what} here");
+        let (what, ids, is_it): (_, _, &dyn Fn(&Item) -> bool) = match mark {
+            Mark::Steps(ids) => ("steps", ids, &are_steps),
+            Mark::Data(ids) => ("data", ids, &is_data),
+            _ => return Ok(()),
+        };
+        let is_before = |id: &String| {
+            self.before.iter().any(|text| match mark {
+                Mark::Steps(_) => text.with_steps.contains(id),
+                _ => text.data_of.contains_key(id),
+            })
+        };
+        let own = [own.id.clone()];
+        for id in if ids.is_empty() { &own[..] } else { ids } {
+            // The id of a table is that of its clause's data.
+            let of_table = |clause: &&spec::Clause| {
+                let lines = &self.spec.lines[clause.start..clause.end];
+                lines
+                    .iter()
+                    .any(|line| line.contains("<emu-table") && spec::attribute(line, "id") == Some(id))
+            };
+            let all = self.spec.all();
+            let clause = self.clauses.get(id.as_str()).copied().or_else(|| {
+                let holder = all.iter().rev().copied().find(of_table)?;
+                self.clauses.get(holder.id.as_str()).copied()
+            });
+            let found = clause.is_some_and(|clause| clause.items.iter().any(is_it));
+            ensure!(found || !ids.is_empty() && is_before(id), "`{id}` has no {what} here");
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 /// What `docs`, the Lean and the inputs have that a mark can name, and who has read which.
@@ -378,7 +393,7 @@ impl Units {
         let before = edition.after.iter().rev().map(of).collect::<Result<_>>()?;
         let read = Read::new(edition)?;
         let title = edition.is_later().then_some(edition.title.as_str());
-        let known = project.of_a_text(&edition.text()?, &read.book, title);
+        let known = project.of_a_text(&edition.whole_text()?, &read.book, title);
         Ok(Units { read, library: Library { known, readings: Readings::at(&edition.data)? }, before })
     }
 
@@ -436,13 +451,11 @@ impl<'a> Marked<'a> {
         new: &mut Unit,
         library: &Library,
         clause: &spec::Clause,
-        clauses: &BTreeMap<&str, &Clause>,
-        spec: &Spec,
+        there: &There,
         introduces: impl Fn() -> Result<()>,
     ) -> Result<()> {
         let known = library.known.check(&self.marks, &clause.id);
-        let there =
-            known.and_then(|()| self.marks.iter().try_for_each(|mark| is_there(mark, clause, clauses, spec)));
+        let there = known.and_then(|()| self.marks.iter().try_for_each(|mark| there.has(mark, clause)));
         let there = there.and_then(|()| if self.marks[0] == Mark::Head { introduces() } else { Ok(()) });
         there.with_context(|| format!("the mark of {}", new.unit))?;
         // It is only left out when somebody else says so, too.
@@ -492,9 +505,59 @@ fn cells_of<'a>(text: &'a Part, data: Option<&'a Part>, holes: &[&Held]) -> Vec<
     own.map(|(cell, of)| (cell, of.mark.as_deref())).collect()
 }
 
+/// Whether an item says what an operation does.
+fn are_steps(item: &Item) -> bool {
+    match item {
+        Item::Algorithm(_, steps) | Item::Rule(_, steps) | Item::Property(_, _, steps) => !steps.is_empty(),
+        Item::Errors(..) => true,
+        _ => false,
+    }
+}
+
+/// The units that are data of each clause, and by the id of each table in it as well.
+fn with_tables(
+    spec: &Spec,
+    mut data_of: BTreeMap<String, BTreeSet<String>>,
+) -> BTreeMap<String, BTreeSet<String>> {
+    for clause in spec.all() {
+        let Some(units) = data_of.get(&clause.id).cloned() else { continue };
+        let tables = spec.lines[clause.start..clause.end].iter().filter(|line| line.contains("<emu-table"));
+        for id in tables.filter_map(|line| spec::attribute(line, "id")) {
+            data_of.entry(id.to_string()).or_insert_with(|| units.clone());
+        }
+    }
+    data_of
+}
+
 /// Which units define what the texts of the web call of an edition.
 pub fn defined(versions: &Versions, edition: &Edition) -> Result<Defined> {
     Ok(Units::new(&project(versions)?, edition)?.with_what_they_define()?.1)
+}
+
+/// The words of a sentence, without the tags around them and without the marks that a later edition puts around a name: the draft writes
+/// `` `Array` `` where ES2026 has the word alone.
+fn same_words(text: &str) -> String {
+    without_tags(text).replace(['`', '*', '"'], "").split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// For a text that is read for some of its clauses: what those of the texts before it say that these take the place of, sentence by sentence.
+fn said_before(edition: &Edition) -> Result<BTreeMap<String, BTreeSet<String>>> {
+    let mut out = BTreeMap::new();
+    let chosen = edition.chosen()?;
+    if chosen.is_empty() {
+        return Ok(out);
+    }
+    for (_, spec) in edition.before()? {
+        for (id, own) in
+            own_lines(spec.lines.iter().cloned()).into_iter().filter(|(id, _)| chosen.contains(id))
+        {
+            let says = parts(&own).into_iter().flat_map(|part| {
+                part.cells.into_iter().map(|cell| cell.text).chain([part.text]).collect::<Vec<_>>()
+            });
+            out.insert(id, says.map(|text| same_words(&text)).collect());
+        }
+    }
+    Ok(out)
 }
 
 /// The units of a text, and what they define. `before` is what the texts define that it is after.
@@ -521,6 +584,10 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
     let layout = own_lines(numbered(transcribed).into_iter());
     let missing: BTreeMap<String, usize> = crate::check::missing(&spec, transcribed).into_iter().collect();
     let informative = informative(&spec);
+    // A text that is read for some of its clauses can name what those before it have.
+    let theirs = if edition.chosen()?.is_empty() { &[] } else { before };
+    let there = There { clauses: &clauses, spec: &spec, before: theirs };
+    let as_before = said_before(edition)?;
     // Nothing is said yet of the chapters that amend another standard, not even what a sentence means wherever it stands.
     let left_out: Vec<&spec::Clause> =
         spec.clauses.iter().filter(|top| edition.leaves_out(&top.id)).collect();
@@ -620,7 +687,7 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
                     ..one(unit, kind, waits)
                 };
                 if let Some(marked) = &marked {
-                    marked.tell(&mut new, library, clause, &clauses, &spec, || {
+                    marked.tell(&mut new, library, clause, &there, || {
                         introduces(&parts_of, i, &data, has_more)
                     })?;
                     // What it says beside its data can be only for the reader; the data is not.
@@ -648,7 +715,7 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
                         ..one(unit, kind, waits)
                     };
                     if let Some(marked) = &marked {
-                        marked.tell(&mut new, library, clause, &clauses, &spec, || {
+                        marked.tell(&mut new, library, clause, &there, || {
                             bail!("nothing stands under a cell")
                         })?;
                     }
@@ -683,6 +750,16 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
         if let Some(why) = informative.contains(&clause.id).then_some(INFORMATIVE) {
             out[first..].iter_mut().for_each(|unit| unit.excluded = Some(why));
         }
+        // What a clause says as the one of the edition does, whose place it takes, is a unit there: its data, and the marks of its sentences.
+        if let Some(theirs) = as_before.get(&clause.id) {
+            let as_theirs = |unit: &&mut Unit| {
+                let is_a_sentence = !matches!(unit.kind, "algorithm" | "production" | "table");
+                is_a_sentence && theirs.contains(&same_words(&unit.says))
+            };
+            for unit in out[first..].iter_mut().filter(as_theirs) {
+                (unit.excluded, unit.waits) = (Some(AS_BEFORE), BTreeSet::new());
+            }
+        }
     }
     let is_called = |sort: &Sort| matches!(sort, Sort::Operation | Sort::Directed | Sort::Method);
     for ((_, name), units) in defined.iter().filter(|((sort, _), _)| is_called(sort)) {
@@ -693,10 +770,20 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
         for id in unit.uses.iter().filter(|used| used.starts_with('#')).cloned().collect::<Vec<_>>() {
             unit.uses.remove(&id);
             let of_clause = data_of.get(&id[1..]).cloned();
-            let named = of_clause.or_else(|| Some(BTreeSet::from([terms.with_id(&id[1..])?.clone()])));
-            let named = named.with_context(|| format!("no unit has `{id}`, which {} names", unit.unit))?;
-            let others = named.into_iter().filter(|named| *named != unit.unit);
-            unit.uses.extend(others.map(|named| format!("{}:{named}", edition.input)));
+            let ours = of_clause.or_else(|| Some(BTreeSet::from([terms.with_id(&id[1..])?.clone()])));
+            let named = |text: &str, units: BTreeSet<String>| {
+                units.into_iter().map(|named| format!("{text}:{named}")).collect::<Vec<_>>()
+            };
+            let units = match ours {
+                Some(ours) => {
+                    named(&edition.input, ours.into_iter().filter(|named| *named != unit.unit).collect())
+                }
+                None => theirs
+                    .iter()
+                    .find_map(|text| Some(named(&text.text, text.data_of.get(&id[1..])?.clone())))
+                    .with_context(|| format!("no unit has `{id}`, which {} names", unit.unit))?,
+            };
+            unit.uses.extend(units);
         }
         let used = terms.used(text).into_iter().filter(|used| *used != unit.unit);
         unit.uses.extend(used.map(|used| format!("{}:{used}", edition.input)));
@@ -704,8 +791,12 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
             unit.uses.extend(of.terms.used(text).into_iter().map(|used| format!("{}:{used}", of.text)));
         }
     }
+    let has_steps = |clause: &&Clause| clause.items.iter().any(are_steps);
+    let with_steps = transcribed.iter().flat_map(|part| &part.clauses).filter(has_steps);
     let defined = Defined {
         ids: links(&spec, &all, &terms, &out),
+        with_steps: with_steps.map(|clause| clause.id.clone()).collect(),
+        data_of: with_tables(&spec, data_of),
         ..with_ours(edition, book, transcribed, defined, terms)?
     };
     uses(&defined, before, &calls, &mut out)?;
@@ -897,10 +988,10 @@ fn links(
         for (at, _) in line.match_indices(" oldids=\"") {
             let tag = &line[line[..at].rfind('<').unwrap_or(0)..];
             let now = spec::attribute(tag, "id").and_then(|id| out.get(id).cloned());
-            let before = spec::attribute(tag, "oldids").unwrap_or_default().split(',');
-            for (id, units) in before.zip(std::iter::repeat(now)).filter_map(|(id, units)| Some((id, units?)))
+            for (id, units) in
+                spec::old_ids(tag).zip(std::iter::repeat(now)).filter_map(|(id, units)| Some((id, units?)))
             {
-                out.entry(id.trim().to_string()).or_insert(units);
+                out.entry(id.to_string()).or_insert(units);
             }
         }
     }
@@ -931,7 +1022,7 @@ fn with_ours(
         ours.insert(named(header.kind, &header.name), BTreeSet::new());
     }
     let (text, families) = (edition.input.clone(), families(transcribed));
-    Ok(Defined { text, units, ours, families, ids: BTreeMap::new(), terms })
+    Ok(Defined { text, units, ours, families, terms, ..Defined::default() })
 }
 
 /// Say of each unit which others it calls. A name that nothing defines is an error. `before` is what the texts define that it is after.
@@ -1295,9 +1386,9 @@ mod tests {
         let read = read.expect("it is notation");
         let clauses: BTreeMap<&str, &Clause> =
             read.iter().map(|clause| (clause.id.as_str(), clause)).collect();
+        let there = There { clauses: &clauses, spec: &spec, before: &[] };
         let is_there = |text: &str, own: usize| {
-            let marks = marks(text).expect("it is a mark");
-            marks.iter().all(|mark| super::is_there(mark, &spec.clauses[own], &clauses, &spec).is_ok())
+            marks(text).expect("it is a mark").iter().all(|mark| there.has(mark, &spec.clauses[own]).is_ok())
         };
         assert!(is_there("data", 0) && is_there("data table-a", 1) && is_there("data sec-a", 1));
         assert!(!is_there("steps", 0) && !is_there("data", 1) && !is_there("data sec-b", 0));
@@ -1306,11 +1397,20 @@ mod tests {
         let read = crate::file::parse("clause sec-b\n\n  operation A(): anything\n    return 1\n");
         let read = read.expect("it is notation");
         let clauses = BTreeMap::from([("sec-b", &read[0])]);
+        let there = There { clauses: &clauses, spec: &spec, before: &[] };
         let is_there = |text: &str| {
-            let marks = marks(text).expect("it is a mark");
-            marks.iter().all(|mark| super::is_there(mark, &spec.clauses[1], &clauses, &spec).is_ok())
+            marks(text).expect("it is a mark").iter().all(|mark| there.has(mark, &spec.clauses[1]).is_ok())
         };
         assert!(is_there("steps") && !is_there("data"));
+        // A text that is read for some of its clauses can name those of the texts before it beside its own.
+        let mut other = Defined::default();
+        other.with_steps.insert("sec-c".to_string());
+        other.data_of.insert("sec-d".to_string(), BTreeSet::new());
+        let before = [other];
+        let there = There { before: &before, ..there };
+        let has = |text: &str| there.has(&marks(text).expect("it is a mark")[0], &spec.clauses[1]).is_ok();
+        assert!(has("steps sec-b, sec-c") && has("data sec-d") && has("steps sec-c"));
+        assert!(!has("steps sec-d") && !has("data sec-c, sec-d") && !has("data") && !is_there("steps sec-c"));
     }
 
     /// spec 010 FR12: a sentence of the phrasebook is a whole sentence of the text, with a reference for `{x}` and any words for `…`.

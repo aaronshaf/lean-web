@@ -1,5 +1,5 @@
-import Ecma.Gen.Es2026.AnnexB.Later.Program
-import Intl.Gen.Later.Program
+import Ecma.Gen.Es2026.AnnexB.Next.Later.Program
+import Intl.Gen.Next.Later.Program
 import Intl.Gen.Program
 
 /-!
@@ -13,9 +13,9 @@ namespace Intl.AmendedTest
 open Ecma Ecma.Notation
 
 /-- ES2026 with Annex B, Temporal, ECMA-402 and what Temporal changes in it. -/
-abbrev P : Program := Ecma.Gen.Es2026.AnnexB.Later.Intl.program
+abbrev P : Program := Ecma.Gen.Es2026.AnnexB.Next.Later.Intl.program
 /-- With Temporal alone, and with ECMA-402 alone. -/
-abbrev T : Program := Ecma.Gen.Es2026.AnnexB.Later.program
+abbrev T : Program := Ecma.Gen.Es2026.AnnexB.Next.Later.program
 abbrev I : Program := Ecma.Gen.Es2026.AnnexB.Intl.program
 
 /-- spec 017 FR23, spec 010 FR10: every algorithm and every object of the two texts is there, but for three operations of ECMA-402 that nothing calls any more: a duration

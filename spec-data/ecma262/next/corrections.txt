@@ -1,0 +1,47 @@
+# What is generated differently from how the draft writes it (docs/notation.md, "Corrections"). Each has a page in docs/spec-issues/.
+
+# A module that awaits runs in AsyncBlockStart, and there nothing disposes of its resources.
+correction resources-of-a-module-that-awaits
+  in sec-source-text-module-record-execute-module ExecuteModule
+  step 4.2
+    perform AsyncBlockStart(capability, module.[[ECMAScriptCode]], moduleContext)
+  becomes
+    let body = closure() captures (module)
+      let result = Completion(Evaluation of module.[[ECMAScriptCode]])
+      return ? DisposeResources(module.[[Environment]].[[DisposableResourceStack]], result)
+    perform AsyncBlockStart(capability, body, moduleContext)
+
+# No Parse Node has an |AwaitExpression| in it any more: what it is covered by is there.
+correction await-behind-its-cover
+  in sec-unary-operators
+  adds
+    rules Contains
+
+    rule UnaryExpression : CoverAwaitExpressionAndAwaitUsingDeclarationHead
+      if symbol is symbol |AwaitExpression| then return true
+      return Contains of |CoverAwaitExpressionAndAwaitUsingDeclarationHead| with (symbol)
+
+# V8 does not have the iterators' newest functions yet.
+correction iterators-of-the-draft
+  in sec-iterator.zip Iterator.zip
+  leaves out
+
+correction iterators-of-the-draft
+  in sec-iterator.zipkeyed Iterator.zipKeyed
+  leaves out
+
+correction iterators-of-the-draft
+  in sec-iterator.prototype.chunks Iterator.prototype.chunks
+  leaves out
+
+correction iterators-of-the-draft
+  in sec-iterator.prototype.windows Iterator.prototype.windows
+  leaves out
+
+correction iterators-of-the-draft
+  in sec-iterator.prototype.includes Iterator.prototype.includes
+  leaves out
+
+correction iterators-of-the-draft
+  in sec-iterator.prototype.join Iterator.prototype.join
+  leaves out

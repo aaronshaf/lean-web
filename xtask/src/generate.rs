@@ -51,7 +51,15 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
         "notation",
         &["lean/Ecma/Gen/", "lean/Web/Gen/", "lean/Intl/Gen/"],
         true,
-        &["ecma262", "ecma402", "ecma404", "tc39-intl-era-monthcode", "tc39-temporal", "webidl"],
+        &[
+            "ecma262",
+            "ecma262-draft",
+            "ecma402",
+            "ecma404",
+            "tc39-intl-era-monthcode",
+            "tc39-temporal",
+            "webidl",
+        ],
     ),
     // What Node's own JavaScript asks of C++.
     ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
@@ -760,6 +768,7 @@ mod tests {
             inputs(&["Run"]).unwrap(),
             set(&[
                 "ecma262",
+                "ecma262-draft",
                 "ecma402",
                 "ecma404",
                 "tc39-intl-era-monthcode",

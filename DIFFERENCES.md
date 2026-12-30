@@ -461,6 +461,37 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`, `replace_asks_another_regexp`; `tests/profiles/sticky-replace-from-the-start.js`, `split-after-a-change.js` and `split-without-a-method.js`.
 
+## The draft after ES2026
+
+Each difference here is a correction in `spec-data/ecma262/next/corrections.txt`, with the name in brackets, of the finished features that the pinned draft of ECMA-262 (Dec 23 2026, commit db75a09a) has and ES2026 has not, which all profiles but `strict-spec` have (spec 010 FR10). “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 30 2026.
+
+### A module that awaits disposes of its resources (§16.2.1.7.3.2 of the draft, step 4.b)
+
+- **The reference**: ExecuteModule evaluates a module without `await` and disposes of its resources then. A module with `await` is given to AsyncBlockStart, which evaluates it and settles the promise, and disposes of nothing.
+- **Here** ([resources-of-a-module-that-awaits](docs/spec-issues/resources-of-a-module-that-awaits.md)): AsyncBlockStart gets a closure that evaluates the module and disposes of its resources, as the other branch does.
+- **Why**: read as written, nothing disposes of what a module declares with `await using`.
+- **All three engines** dispose of it when the module ends, and test262 asks for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `language/statements/await-using`, `staging/explicit-resource-management`.
+
+### `await` in parameters is refused behind its cover, too (§13.5 of the draft)
+
+- **The reference**: "It is a Syntax Error if |ArrowParameters| Contains |AwaitExpression| is *true*", and so in the parameters of asynchronous functions. In the draft no node has an |AwaitExpression| as a child: a |CoverAwaitExpressionAndAwaitUsingDeclarationHead| is there, which covers it, and Contains does not look at what a node covers.
+- **Here** ([await-behind-its-cover](docs/spec-issues/await-behind-its-cover.md)): Contains has a rule for |UnaryExpression| : |CoverAwaitExpressionAndAwaitUsingDeclarationHead|, which contains an |AwaitExpression| and what the cover contains.
+- **Why**: read as written, `await` would be allowed in all these parameters, which ES2026 refuses.
+- **All three engines** refuse it, and test262 asks for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `language/expressions/async-generator/early-errors-expression-formals-contains-await-expr.js` and `built-ins/AsyncGeneratorFunction/instance-await-expr-in-param.js`.
+
+### The newest functions of iterators, by profile (§27.1.3.2.4, §27.1.3.2.5 and §27.1.3.3 of the draft)
+
+- **The reference**: `Iterator.zip` and `zipKeyed`, and `chunks`, `includes`, `join` and `windows` of iterators.
+- **Here** ([iterators-of-the-draft](docs/spec-issues/iterators-of-the-draft.md)): the profile `v8` has none of the six. `spidermonkey`, `javascriptcore` and `test262` have them all.
+- **Why**: each engine profile has what its engine ships turned on.
+- **The engines**: SpiderMonkey and JavaScriptCore have them, V8 has not.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/what-came-after-es2026.js`.
+
 ## Temporal
 
 Each difference here is a correction in `spec-data/ecma262/temporal/corrections.txt`, with the name in brackets, of the proposal's text of Dec 21 2026, which all profiles but `strict-spec` have (spec 010 FR10). The words of this text are not in the repository (spec 003 FR14), so its sections are named by their ids and its steps by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 29 2026.

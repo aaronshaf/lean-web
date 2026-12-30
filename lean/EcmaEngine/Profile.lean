@@ -84,7 +84,7 @@ def v8 : Profile where
   operatorRoom := .v8
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"empty-match-inside-a-pair",
-    n%"loaded-modules-of-a-realm", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
+    n%"iterators-of-the-draft", n%"loaded-modules-of-a-realm", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
   callers := .v8
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8

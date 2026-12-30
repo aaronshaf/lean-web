@@ -60,6 +60,7 @@
 "free variables" = "an error message of our own tactic"
 "isBefore" = "a variable of an operation of our own, for the same"
 "javascriptcore" = "the name of a profile (spec 012 FR8)"
+"iterators-of-the-draft" = "the name of one of our corrections (spec 010 FR7), which its page in `docs/spec-issues/` and its program in `tests/profiles/` have too"
 "limit-of-an-iterator" = "the name of one of our corrections (spec 010 FR7), after our own program in `tests/profiles/`, which had it first"
 "link_literal: {" = "how our own command `link_literal` begins an error message"
 "no number" = "an answer of `lean-web-crypto` (spec 063)"
@@ -165,7 +166,7 @@ modules = ["lean/EcmaEngine/Profile.lean", "lean/Host/Test/Program.lean", "lean/
 why = "the name of a profile, for what test262 asserts (spec 002 FR1), and of the host of the runner (spec 004 FR18)"
 
 [suites.unicode]
-modules = ["lean/Ecma/Gen/Es2026/AnnexB/Later/Program.lean", "lean/Ecma/Gen/Es2026/AnnexB/Program.lean", "lean/Ecma/Gen/Es2026/Clauses/RegexpRegularExpressionObjects.lean", "lean/Ecma/Gen/Es2026/Program.lean", "lean/Intl/Gen/Later/Program.lean", "lean/Intl/Gen/Program.lean"]
+modules = ["lean/Ecma/Gen/Es2026/AnnexB/Next/Later/Program.lean", "lean/Ecma/Gen/Es2026/AnnexB/Next/Program.lean", "lean/Ecma/Gen/Es2026/AnnexB/Program.lean", "lean/Ecma/Gen/Es2026/Clauses/RegexpRegularExpressionObjects.lean", "lean/Ecma/Gen/Es2026/Program.lean", "lean/Intl/Gen/Next/Later/Program.lean", "lean/Intl/Gen/Program.lean"]
 why = "the name of a property of regular expressions, for their flag `u` (ECMA-262 §22.2.6.18)"
 
 [suites.wuffs]

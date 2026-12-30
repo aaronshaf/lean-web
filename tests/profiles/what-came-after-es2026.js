@@ -1,6 +1,5 @@
-// not yet: v8, spidermonkey, javascriptcore
-// What the standard got after ES2026 and engines have already. test262's tests of it are left out by their features, so
-// the profile of test262 has the text of ES2026.
+// What the standard got after ES2026 and engines have already (spec 010 FR10), from the draft of the next edition. V8 does not have the
+// functions of iterators yet (docs/spec-issues/iterators-of-the-draft.md).
 const parses = (text) => { try { new Function(text); return true; } catch { return false; } };
 const has = (object, names) => names.map((name) => typeof object?.[name]).join();
 log(parses('{ using x = null; }'), parses('async () => { await using x = null; }'));
@@ -14,16 +13,10 @@ true true
 "function,function,function"
 "function" "function"
 "undefined,undefined" "undefined,undefined,undefined,undefined"
-spidermonkey, javascriptcore:
+spidermonkey, javascriptcore, test262:
 true true
 "symbol,symbol"
 "function,function,function"
 "function" "function"
 "function,function" "function,function,function,function"
-test262:
-false false
-"undefined,undefined"
-"undefined,undefined,undefined"
-"undefined" "undefined"
-"undefined,undefined" "undefined,undefined,undefined,undefined"
 */

@@ -1,4 +1,6 @@
-# Which later texts go together in which program (docs/notation.md, "Later texts"): `<name>: <texts> in <directory>`.
-Later: temporal, era-monthcode in lean/Ecma/Gen/Es2026/AnnexB/Later
+# Which later texts go together in which program (docs/notation.md, "Later texts"): `<name>: <texts> in <directory>`. The draft of the next
+# edition is under the license of ECMA-262, so a release can have the program with it; none has those with another text (spec 003 FR14).
+Next: next in lean/Ecma/Gen/Es2026/AnnexB/Next
+Next.Later: temporal, era-monthcode in lean/Ecma/Gen/Es2026/AnnexB/Next/Later
 Intl: ecma402/13 in lean/Intl/Gen
-Later.Intl: ecma402/13, temporal-intl in lean/Intl/Gen/Later
+Next.Later.Intl: ecma402/13, temporal-intl in lean/Intl/Gen/Next/Later

@@ -144,10 +144,13 @@ def readRule : EarlyRule → Option Rule
 /-- “When processing an instance of the production |CallExpression| : |CoverCallExpressionAndAsyncArrowHead|
 the interpretation of |CoverCallExpressionAndAsyncArrowHead| is refined using the following grammar”:
 |CallMemberExpression| (§13.3). Here the standard has no “must cover” rule, because every instance
-does. -/
+does. The draft after ES2026 says the same of |UnaryExpression| : |CoverAwaitExpressionAndAwaitUsingDeclarationHead| and
+|AwaitExpression| (its §13.5). -/
 def refined : List (Name × Rule) :=
   [(n%"CallExpression",
-    (n%"CoverCallExpressionAndAsyncArrowHead", 0, [], n%"CallMemberExpression"))]
+    (n%"CoverCallExpressionAndAsyncArrowHead", 0, [], n%"CallMemberExpression")),
+   (n%"UnaryExpression",
+    (n%"CoverAwaitExpressionAndAwaitUsingDeclarationHead", 0, [], n%"AwaitExpression"))]
 
 /-- The “must cover” rules of an alternative of `nt`. `none` when one of them cannot be read. -/
 def rulesOf (early : NameMap (List EarlyCase)) (nt : Name) (a : Alternative) : Option (List Rule) :=

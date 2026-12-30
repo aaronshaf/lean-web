@@ -1432,9 +1432,7 @@ impl Drafter<'_> {
         }
         let tag = &self.lines[start];
         let ids = spec::attribute(tag, "id").into_iter();
-        // A comma is between them, and in one text a space (“Intl era and monthCode”, AvailableCalendars), which no id has.
-        let old = spec::attribute(tag, "oldids").into_iter();
-        let ids = ids.chain(old.flat_map(|old| old.split([',', ' ']).filter(|id| !id.is_empty())));
+        let ids = ids.chain(spec::old_ids(tag));
         let heading = self.lines[start..].iter().take(6).find_map(|line| line.trim().strip_prefix("<h1>"));
         let link = heading.and_then(|heading| spec::attribute(names::linked(heading).0, "href"));
         let link = link.and_then(|link| link.split_once('#')).map(|(_, id)| id);

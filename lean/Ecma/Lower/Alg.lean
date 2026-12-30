@@ -382,11 +382,13 @@ def eventsListOf (owner : AlgId) (a : Action) (args : List Expr) : Option Action
     | _, _ => none
   | _, _ => none
 
-/-- Whether the closures of an algorithm are read-modify-write modification functions: "a read-modify-write modification function
-… takes two Lists of byte values as arguments and returns a List of byte values" (§25.1.1). -/
-def makesModification (owner : AlgId) : Bool :=
-  [n%"%Atomics.add%", n%"%Atomics.and%", n%"%Atomics.exchange%", n%"%Atomics.or%", n%"%Atomics.sub%", n%"%Atomics.xor%"].any
-    (Nat.beq owner)
+/-- Whether the closures of an algorithm give a value and no Completion Record, by what the text says that they are: "a read-modify-write
+modification function … takes two Lists of byte values as arguments and returns a List of byte values" (§25.1.1); and IteratorZip takes "an
+Abstract Closure that takes a List of ECMAScript language values and returns an ECMAScript language value" (§27.1.3.4.1 of the draft after ES2026),
+which `Iterator.zip` and `Iterator.zipKeyed` make. -/
+def givesValues (owner : AlgId) : Bool :=
+  [n%"%Atomics.add%", n%"%Atomics.and%", n%"%Atomics.exchange%", n%"%Atomics.or%", n%"%Atomics.sub%", n%"%Atomics.xor%", n%"%Iterator.zip%",
+    n%"%Iterator.zipKeyed%"].any (Nat.beq owner)
 
 /-- MakeDay without what an implementation finds out of range. -/
 def everyDay : AlgId := n%"#MakeDay"
@@ -758,10 +760,10 @@ def lowerExpr (c : Ctx) : Expr → L (Piece Exp)
     let locals := union (union (outside ++ own) (names.map .alias) ++ rest) ((steps body).filter known)
     -- The steps of a closure are within the algorithm that creates it, so they return Completion Records
     -- when that algorithm does; those of a Job always do (§9.5), and so do those of "all built-in functions"
-    -- (§5.2.4.4). A read-modify-write modification function gives a List of bytes (§25.1.1).
+    -- (§5.2.4.4). What the text says to give a value gives it as it is.
     let inner : Ctx := {
       grammar := c.grammar, owner := id, locals, size := locals.length, params := names
-      wrap := (c.wrap && !makesModification c.owner) || job || isFunction
+      wrap := (c.wrap && !givesValues c.owner) || job || isFunction
       hasThis := c.hasThis || isFunction
       quantities := c.quantities }
     match lowerSteps inner body {} with

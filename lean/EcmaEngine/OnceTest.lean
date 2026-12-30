@@ -1,4 +1,4 @@
-import Ecma.Gen.Es2026.AnnexB.Later.Program
+import Ecma.Gen.Es2026.AnnexB.Next.Later.Program
 import Ecma.Lower.LoopCorrect
 import EcmaEngine.SeekTest
 
@@ -81,7 +81,7 @@ def makesOnly (P : Notation.Program) (f : Name) : Bool :=
 was there: all that they do, and all that is called for it, is to make new Lists and Strings, with Annex B or without, and with the texts that came
 after ES2026. -/
 theorem names_only_make_lists :
-    [Ecma.Gen.Es2026.program, Ecma.Gen.Es2026.AnnexB.program, Ecma.Gen.Es2026.AnnexB.Later.program].all (fun P => names.all (makesOnly P)) = true ∧
+    [Ecma.Gen.Es2026.program, Ecma.Gen.Es2026.AnnexB.program, Ecma.Gen.Es2026.AnnexB.Next.Later.program].all (fun P => names.all (makesOnly P)) = true ∧
     [n%"VarDeclaredNames", n%"LexicallyDeclaredNames"].all Lower.namesOf = true := by
   decide +kernel
 

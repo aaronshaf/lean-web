@@ -37,7 +37,7 @@ def ends (steps : List Notation.Step) (e : Expr) : End :=
   let main := StepsTest.main steps e
   let algs := .ofEntries (withCalled 600 (n%"RoundMVResult" :: found callsIn main) [(main.id, main)])
   let sdos := .ofEntries (operations.filterMap fun f => (later.sdos.find? f).map (f, ·))
-  let P := lower { algs, sdos, tables := later.tables, productions := later.productions } EcmaParse.Es2026.AnnexB.Later.edition.ops
+  let P := lower { algs, sdos, tables := later.tables, productions := later.productions } EcmaParse.Es2026.AnnexB.Next.Later.edition.ops
   match start P onlyAnswers n%"Main" [] () with
   | .error _ => .stops
   | .ok c => match run 300000 P onlyAnswers c [] with

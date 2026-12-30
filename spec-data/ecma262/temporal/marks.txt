@@ -476,7 +476,7 @@ sec-temporal-iso-year-month-records/definition-1 Ecma.Machine.isRecordOf, Run.Te
 sec-temporal-iso-year-month-records/prose-1 data
 sec-temporal-iso-year-month-records/table-1/cell-1-3 steps sec-temporal-balanceisoyearmonth
 sec-temporal-iso-year-month-records/table-1/cell-2-3 steps sec-temporal-balanceisoyearmonth
-sec-temporal-iso8601grammar/definition-1 data; EcmaParse.Es2026.AnnexB.Later.edition_ok
+sec-temporal-iso8601grammar/definition-1 data; EcmaParse.Es2026.AnnexB.Next.Later.edition_ok
 sec-temporal-iso8601grammar/prose-1 reader
 sec-temporal-iso8601grammar/prose-10 data
 sec-temporal-iso8601grammar/prose-11 data; steps sec-temporal-parseisodatetime

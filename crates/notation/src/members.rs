@@ -502,7 +502,8 @@ pub fn intrinsics(parts: &[&Transcribed]) -> Result<Vec<(String, Option<String>)
                 bail!("not an intrinsic: {row:?}")
             };
             let global = match global {
-                Term::Node("text", text) => Some(text[0].text().to_string()),
+                // ES2026 writes `` `Array` ``, and its next edition *"Array"*.
+                Term::Node("text" | "string", text) => Some(text[0].text().to_string()),
                 Term::Node("enum", _) => None,
                 _ => bail!("not the name of a global: {global:?}"),
             };

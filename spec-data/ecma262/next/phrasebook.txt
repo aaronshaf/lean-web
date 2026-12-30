@@ -1,0 +1,53 @@
+# The words that the draft uses beside those of ES2026 (docs/notation.md, "Later texts").
+[claims]
+_funcObj_ is a synthetic function created by ClassStaticBlockDefinitionEvaluation step <emu-xref href="#step-synthetic-class-static-block-fn"></emu-xref>
+
+[unnamed]
+CanSignalSpinWait: “supports signaling … that the current executing code is in a spin-wait loop” (sec-atomics.pause)
+SignalSpinWait: “send that signal”, in the same step
+
+[typenames]
+DisposableResource Record
+
+[members]
+Disposable interface
+AsyncDisposable interface
+
+[kind]
+closure(List of language value): language value
+  an Abstract Closure that takes a List of ECMAScript language values and returns an ECMAScript language value
+
+function object
+  a function object that returns a promise {of-a-promise}
+
+[atom]
+%SuppressedError.prototype%
+  the SuppressedError prototype object {title}
+%DisposableStack.prototype%
+  the DisposableStack prototype object {title}
+%AsyncDisposableStack.prototype%
+  the AsyncDisposableStack prototype object {title}
+
+[test]
+$x is not a (+∞𝔽 | -∞𝔽 | $t)
+  $x is not one of *+∞<sub>𝔽</sub>*, *-∞<sub>𝔽</sub>*, or $t:onetype {not-one-of}
+
+[line]
+assert #isEmpty($xs)
+  Assert: $xs is an empty List. {empty}
+for each round in #integersFromTo(1, $n)
+  Repeat $n times:
+let $x = closure($ps...) captures ()
+  Let _$x_ be a new Abstract Closure with parameters ($ps{,}) that captures nothing and performs the following steps when called:
+# A hint for the machine, which no program can see.
+if CanSignalSpinWait() is true then perform SignalSpinWait()
+  If the execution environment of the ECMAScript implementation supports signaling to the operating system or CPU that the current executing code is in a spin-wait loop, send that signal.
+
+[operations]
+clause sec-atomics.pause
+
+  implementation operation CanSignalSpinWait(): Boolean
+    return false
+
+  implementation operation SignalSpinWait(): ~unused~
+    return ~unused~

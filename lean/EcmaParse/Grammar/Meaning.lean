@@ -237,12 +237,15 @@ def argMask (env : Name → Bool) (args : List Arg) : List Name → Nat
 def available (env : Name → Bool) (guards : List (Bool × Name)) : Bool :=
   guards.all fun (b, p) => env p == b
 
+/-- The declarations that the header of a `for` statement can start with. Those with `using` are of the draft after ES2026. -/
+def headDeclarations : List Name := [n%"LexicalDeclaration", n%"UsingDeclaration", n%"AwaitUsingDeclaration"]
+
 /-- Where the semicolons of a production stand. The first semicolon in the header of
-`for (let x = 1; ; )` ends a |LexicalDeclaration| without the parameter `In`; the grammar has such
+`for (let x = 1; ; )` ends such a declaration without the parameter `In`; the grammar has such
 an instance only there (`semicolons_never_inserted` checks it on the transcription). -/
 def semiOf (nt : Name) (env : Name → Bool) : Semi :=
   if Nat.beq nt n%"EmptyStatement" || Nat.beq nt n%"ForStatement" then .never
-  else if Nat.beq nt n%"LexicalDeclaration" && !env n%"In" then .never
+  else if headDeclarations.any (Nat.beq nt) && !env n%"In" then .never
   else if Nat.beq nt n%"DoWhileStatement" then .doWhile
   else .free
 

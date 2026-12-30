@@ -31,8 +31,13 @@ hash = "sha256:6c52e55917caf63071d927093ba32c0159ae5ef2228f6172ae5cc6c6c84d56df"
 license = "Ecma International text and software policies (LICENSE.md)"
 
 # The draft of the next edition, at the commit that spec 010 FR10 names: what is merged there and in no edition yet is transcribed
-# from it, for the engines that ship it. No version set takes it for ECMA-262.
-[ecma262.versions.draft-2026-12-23]
+# from it, for the engines that ship it. It is an input of its own, since a version set has one ECMA-262, and this one beside it.
+[ecma262-draft]
+title = "ECMA-262, the draft of the next edition"
+used-by = ["gen", "coverage"]
+latest = { head = "https://github.com/tc39/ecma262" }
+
+[ecma262-draft.versions.2026-12-23]
 git = "https://github.com/tc39/ecma262"
 commit = "db75a09a00ea648ad4e66657162e7b43f21922f8"
 hash = "sha256:ec34e94c04a073d6fc35ee7cca10332121386748f28ee72a47173a02b511cc26"

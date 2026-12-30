@@ -39,6 +39,10 @@ def sourceGoals : List (Name × Nat) :=
    (n%"ArrowFormalParameters", 3), (n%"AssignmentPattern", 0), (n%"AssignmentPattern", 1),
    (n%"AssignmentPattern", 2), (n%"AssignmentPattern", 3), (n%"AsyncArrowHead", 0)]
 
+/-- Those of the texts that came after ES2026: what `await using` is covered by, with every value of [Yield] where it has that parameter. -/
+def laterSourceGoals : List (Name × Nat) :=
+  sourceGoals ++ [(n%"AwaitExpression", 0), (n%"AwaitExpression", 1), (n%"AwaitUsingDeclarationHead", 0)]
+
 /-- The goal symbols that algorithms parse a whole text with, outside of source text. Patterns have grammars of
 their own. -/
 def textGoals : List (Name × Nat) :=

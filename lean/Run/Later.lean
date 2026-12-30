@@ -1,4 +1,4 @@
-import EcmaParse.Es2026.AnnexB.Later.Parser
+import EcmaParse.Es2026.AnnexB.Next.Later.Parser
 import Run.Test262
 
 /-!
@@ -15,7 +15,7 @@ open Ecma EcmaEngine
 these that are here are what every engine ships and test262 asks for (spec 010 FR10). -/
 def program? (p : Profile) : Except String Machine.Program :=
   match p.annexB with
-  | true => Test262.withHost Ecma.Gen.Es2026.AnnexB.Later.program EcmaParse.Es2026.AnnexB.Later.edition.ops
+  | true => Test262.withHost Ecma.Gen.Es2026.AnnexB.Next.Later.program EcmaParse.Es2026.AnnexB.Next.Later.edition.ops
   | false => Test262.program? p
 
 end Run.Later

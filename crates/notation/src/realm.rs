@@ -303,9 +303,10 @@ fn made_by(steps: &[Line]) -> Result<Vec<Property>> {
 }
 
 /// Fail unless the sentence about a property names the property of the heading: by its path,
-/// `Promise.prototype`, or by its key, *"constructor"*.
+/// `Promise.prototype`, or by its key, *"constructor"*, %Symbol.iterator% or, as the draft writes it, `` `%Symbol.iterator%` ``.
 fn names_it(named: &Term, path: &str, key: &Key) -> Result<()> {
     let same = match (named, key) {
+        (Term::Node("text", parts), Key::Symbol(key)) if parts[0].text() == format!("%{key}%") => true,
         // `Iterator.prototype[%Symbol.toStringTag%]` has spaces in a heading.
         (Term::Node("text", parts), _) => parts[0].text() == path.replace(' ', ""),
         (Term::Node("string", parts), Key::Text(key)) => parts[0].text() == key,

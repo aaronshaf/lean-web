@@ -118,6 +118,10 @@ pub struct Defined {
     /// The units that a link to an id of the text leads to. There are none where it only explains something.
     pub ids: BTreeMap<String, BTreeSet<String>>,
     pub terms: Terms,
+    /// What marks can name of it: by the id of a clause or of a table in it, the units that are its data, and the clauses that have steps. A text
+    /// that is read for some of its clauses only has the others from here.
+    pub data_of: BTreeMap<String, BTreeSet<String>>,
+    pub with_steps: BTreeSet<String>,
 }
 
 /// What a text describes once for several of a kind: the word that it has for them, and their names.

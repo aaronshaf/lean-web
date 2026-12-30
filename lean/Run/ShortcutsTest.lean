@@ -37,7 +37,7 @@ theorem published (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.program par
 
 theorem withAnnexB (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.program parser = some (partsOf Es2026) := rfl
 
-theorem withLaterTexts (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.Later.program parser = some (partsOf Es2026) := rfl
+theorem withLaterTexts (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser = some (partsOf Es2026) := rfl
 
 theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : linkedParts es parser = some (partsOf Es2026))
     (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasShortcuts P := by

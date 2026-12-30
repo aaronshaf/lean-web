@@ -6,6 +6,7 @@
 [texts]
 "ECMA-262" = [
     "ecma262",
+    "ecma262-draft",
     "tc39-await-dictionary",
     "tc39-defer-import-eval",
     "tc39-error-capturestacktrace",
@@ -398,6 +399,11 @@ cavp = "test vectors"
 cavp-unread = "test vectors that no suite reads yet"
 chromium = "a browser to compare with"
 dav1d-test-data = "test vectors"
+"ecma262-draft/biblio" = "what others build their pages with"
+"ecma262-draft/esmeta-ignore.json" = "what the page is checked with"
+"ecma262-draft/scripts" = "what the page is built with"
+"ecma262-draft/table-*.html" = "the tables of Unicode's properties, which are in no clause that is read of the draft"
+"ecma262-draft/*.md" = "what the repository says of itself"
 "ecma262/biblio" = "what others build their pages with"
 "ecma262/esmeta-ignore.json" = "what the page is checked with"
 "ecma262/scripts" = "what the page is built with"

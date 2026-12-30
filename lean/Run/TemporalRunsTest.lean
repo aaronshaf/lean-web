@@ -1,9 +1,9 @@
-import Ecma.Gen.Es2026.AnnexB.Later.Program
+import Ecma.Gen.Es2026.AnnexB.Next.Later.Program
 import EcmaEngine.CalendarsTest
 import EcmaEngine.Everywhere
 import EcmaEngine.PrimTest
 import EcmaEngine.StepsTest
-import EcmaParse.Es2026.AnnexB.Later.Parser
+import EcmaParse.Es2026.AnnexB.Next.Later.Parser
 
 /-!
 # Temporal in the kernel
@@ -16,7 +16,7 @@ namespace Run.TemporalTest
 open Ecma Ecma.Notation Machine EcmaEngine Everywhere EcmaEngine.Test EcmaEngine.StepsTest
 
 /-- The program with Temporal. -/
-def later : Notation.Program := Ecma.Gen.Es2026.AnnexB.Later.program
+def later : Notation.Program := Ecma.Gen.Es2026.AnnexB.Next.Later.program
 
 /-- The names of the functions that a list of steps calls. -/
 def callsIn : Look Name := { expr := fun | .call f _ => [f] | _ => [] }
@@ -66,11 +66,11 @@ def calendars : List (List Nat) := match (later.algs.find? n%"AvailableCalendars
   | _ => []
 
 /-- What the parser with Temporal says of a text: whether it is one of a goal symbol. -/
-def isText (goal : Name) (args : Nat) (s : List Nat) : Bool := EcmaParse.Es2026.AnnexB.Later.edition.parse goal args false s matches .ok _
+def isText (goal : Name) (args : Nat) (s : List Nat) : Bool := EcmaParse.Es2026.AnnexB.Next.Later.edition.parse goal args false s matches .ok _
 
 /-- Whether it says that it is none. -/
 def isNone (goal : Name) (args : Nat) (s : List Nat) : Bool :=
-    EcmaParse.Es2026.AnnexB.Later.edition.parse goal args false s matches .error (.syntaxError _)
+    EcmaParse.Es2026.AnnexB.Next.Later.edition.parse goal args false s matches .error (.syntaxError _)
 
 /-- The enums that a type has. -/
 def enumsOf : Ty → List Name

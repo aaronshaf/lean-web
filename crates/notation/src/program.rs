@@ -269,14 +269,19 @@ pub fn with_layers(
     around.insert("", Around { modules: namespace.clone(), definitions: definitions_of(&with_annex) });
     let of_edition = Around { modules: target.namespace.to_string(), definitions: definitions_of(&plain) };
     out.extend(files(&inner, &only_changed(&of_edition, &namespace, ANNEX, with_annex), "AnnexB/"));
-    let asked = corrections::asked_for(&parts)?;
+    // The corrections that a program asks for, by the name of its layer.
+    let mut asked = BTreeMap::from([("", corrections::asked_for(&parts)?)]);
     let mut of_layers = Vec::new();
     let title = format!("{title} and the texts that came after it");
+    // The grammar of modules of each layer, by its name, where it is not that of the edition.
+    let mut of_modules: BTreeMap<&str, Definitions> = BTreeMap::new();
     for one in layers {
-        let of_layer = || -> Result<(String, String, Modules, BTreeSet<String>)> {
-            let mut parts: Vec<Part> =
-                merged.parts.iter().map(|part| Part::new(None, part.clone())).collect();
+        let of_layer = || -> Result<(String, String, Modules, BTreeSet<String>, Definitions)> {
+            // What the texts change is what the edition says, and the annex then changes that: `for (var x = 1 in y)` is one more alternative also of
+            // a production that a text has another one for.
             let meanings = Meanings(&book.types);
+            let of_edition = main.iter().chain(annex).map(|part| Part::new(None, (*part).clone()));
+            let mut parts: Vec<Part> = of_edition.collect();
             parts.iter_mut().for_each(|part| meanings.put_in(&mut part.part));
             // Two texts can ask the host for the same.
             let mut host = meanings.of_host(&book.host)?;
@@ -287,28 +292,105 @@ pub fn with_layers(
             }
             let declared = host.iter().map(|(_, header)| header.name.clone()).collect();
             later::merge(&mut parts, &one.texts, &declared)?;
+            let (annexed, before): (Vec<Part>, Vec<Part>) =
+                parts.into_iter().partition(|one| one.part.in_annex());
+            let grammar = module_grammar(&before, &definitions_of(&plain))?;
+            let merged = annex::merge(
+                &before.iter().map(|one| &one.part).collect::<Vec<_>>(),
+                &annexed.iter().map(|one| &one.part).collect::<Vec<_>>(),
+            )?;
+            let of = before.iter().chain(&annexed).map(|one| one.of.clone());
+            // Those of the texts come last, in their order.
+            let (theirs, ours): (Vec<_>, Vec<_>) =
+                of.zip(&merged.parts).partition(|(of, _): &(Option<String>, _)| of.is_some());
+            let (of, parts): (Vec<_>, Vec<_>) = ours.into_iter().chain(theirs).unzip();
             let namespace = format!("{namespace}.{}", one.layer.name);
             let target = Target { namespace: &namespace, title: &title };
-            let (of, parts): (Vec<_>, Vec<_>) = parts.iter().map(|one| (one.of.clone(), &one.part)).unzip();
             let with = With { as_blocks: &merged.as_blocks, texts: &of, host: &host, named };
             let whole = modules(&target, &one.book, &parts, with)?;
-            // The corrections of its texts that only some profiles have. Those of the edition are listed there.
-            let asked = &corrections::asked_for(&parts)? - &asked;
-            Ok((one.layer.modules()?, namespace, whole, asked))
+            // The corrections of its texts that only some profiles have. Those of the programs around it are listed there.
+            let ours = corrections::asked_for(&parts)?;
+            Ok((one.layer.modules()?, namespace, whole, ours, grammar))
         };
-        let (own, namespace, whole, asked) =
+        let (own, namespace, whole, ours, grammar) =
             of_layer().with_context(|| format!("in the layer {}", one.layer.name))?;
         let outer = &around[one.layer.outer().unwrap_or_default()];
+        let own_corrections = &ours - &asked[one.layer.outer().unwrap_or_default()];
         let definitions = definitions_of(&whole);
         let changed = only_changed(outer, &own, LATER, whole);
         let mut files = files(&Target { namespace: &namespace, title: &title }, &changed, "");
-        if !asked.is_empty() {
-            files.insert("Corrections.lean".to_string(), corrections::module(&namespace, &asked));
+        if !own_corrections.is_empty() {
+            files.insert("Corrections.lean".to_string(), corrections::module(&namespace, &own_corrections));
         }
+        // A layer with the grammar of the one that it is in uses that.
+        let is_known =
+            grammar.is_empty() || of_modules.get(one.layer.outer().unwrap_or_default()) == Some(&grammar);
+        if !is_known {
+            let doc = "The grammar of modules with the texts after the edition: Annex B does not apply to them, so it is the main text's with what these texts change.";
+            let imports = vec![format!("{}.Productions", target.namespace)];
+            let one_module =
+                Module { imports, doc: doc.to_string(), definitions: grammar.clone(), ..Module::default() };
+            let namespace = format!("{}.{}", target.namespace, one.layer.name);
+            files.insert("ModuleGrammar.lean".to_string(), module(&one_module, &namespace));
+        }
+        of_modules.insert(&one.layer.name, grammar);
+        asked.insert(&one.layer.name, ours);
         of_layers.push(files);
         around.insert(&one.layer.name, Around { modules: own, definitions });
     }
     Ok((out, of_layers))
+}
+
+/// The productions of these parts that are not those of the edition, whose definitions are `known`, with the table of all that a |Module| can have
+/// in it and of those of the edition: nothing where they are all the edition's.
+fn module_grammar(parts: &[Part], known: &Known) -> Result<Definitions> {
+    let of_parts: Vec<&Transcribed> = parts.iter().map(|one| &one.part).collect();
+    let named = named(&of_parts)?;
+    let items = || of_parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+    // From |Module| down, and what a node has to cover, which no production names.
+    let uses = instances::uses(&parts.iter().map(|one| one.part.clone()).collect::<Vec<_>>());
+    let mut reached = BTreeSet::from(["Module".to_string()]);
+    for item in items() {
+        if let Item::Errors(_, errors) = item {
+            errors.iter().for_each(|error| covers(error, &mut reached));
+        }
+    }
+    let mut open: Vec<String> = reached.iter().cloned().collect();
+    while let Some(within) = open.pop() {
+        for (name, by) in &uses {
+            if by.iter().any(|(parent, _)| *parent == within) && reached.insert(name.clone()) {
+                open.push(name.clone());
+            }
+        }
+    }
+    let (mut out, mut names) = (Definitions::new(), Vec::new());
+    for production in
+        items().filter_map(|item| if let Item::Grammar(all) = item { Some(all) } else { None }).flatten()
+    {
+        let id = definition(&production.name);
+        let mut one = Definitions::new();
+        define(&id, "Production", "", &self::production(production, &named)?, &mut one);
+        let is_changed = known.get(&id) != Some(&one[0].1);
+        if !reached.contains(&production.name) && !known.contains_key(&id) {
+            continue;
+        }
+        names.push(production.name.clone());
+        if is_changed && reached.contains(&production.name) {
+            out.extend(one);
+        }
+    }
+    if !out.is_empty() {
+        out.extend(production_table(&Tables { productions: names, ..Tables::default() }));
+    }
+    Ok(out)
+}
+
+/// The nonterminals that an early error rule asks a node to cover.
+fn covers(rule: &Term, out: &mut BTreeSet<String>) {
+    if let Term::Node("mustcover", parts) = rule {
+        out.insert(parts[1].text().to_string());
+    }
+    rule.parts().iter().for_each(|part| covers(part, out));
 }
 
 /// A program that others are in: where its modules are, `Ecma.Gen.Es2026.AnnexB`, and what it defines.

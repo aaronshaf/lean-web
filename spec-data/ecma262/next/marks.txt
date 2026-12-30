@@ -1,0 +1,65 @@
+# What makes the sentences of the draft true here, of those that ES2026 does not have (docs/notation.md, "Sentences outside the lists").
+
+sec-well-known-symbols/table-1/cell-1-3 steps sec-getdisposemethod, sec-asyncdisposablestack.prototype.use, sec-let-and-const-declarations-runtime-semantics-evaluation
+sec-well-known-symbols/table-1/cell-3-3 steps sec-getdisposemethod, sec-disposablestack.prototype.use, sec-asyncdisposablestack.prototype.use, sec-let-and-const-declarations-runtime-semantics-evaluation
+sec-well-known-intrinsic-objects/table-1/cell-5-3 data sec-asyncdisposablestack-constructor
+sec-well-known-intrinsic-objects/table-1/cell-20-3 data sec-disposablestack-constructor
+sec-well-known-intrinsic-objects/table-1/cell-61-3 data sec-suppressederror-constructor
+
+sec-ifabruptcloseiterators/prose-1 head
+sec-ifabruptcloseiterators/prose-2 steps
+sec-operations-on-disposable-objects/prose-1 head
+sec-disposableresource-records/definition-1 Ecma.Machine.isRecordOf, EcmaEngine.NextTest.environments_have_a_stack; data table-disposableresource-record-fields; steps sec-adddisposableresource
+sec-disposableresource-records/prose-1 EcmaEngine.NextTest.records_have_their_fields; data table-disposableresource-record-fields
+sec-disposableresource-records/table-1/cell-1-3 steps sec-adddisposableresource, sec-disposeresources
+sec-disposableresource-records/table-1/cell-2-3 steps sec-let-and-const-declarations-runtime-semantics-evaluation, sec-disposablestack.prototype.use, sec-asyncdisposablestack.prototype.use, sec-disposablestack.prototype.adopt, sec-asyncdisposablestack.prototype.adopt, sec-disposablestack.prototype.defer, sec-asyncdisposablestack.prototype.defer
+sec-disposableresource-records/table-1/cell-3-3 steps sec-disposeresources
+sec-declarative-environment-records/requirement-1 EcmaEngine.NextTest.environments_have_a_stack; steps sec-block-runtime-semantics-evaluation, sec-runtime-semantics-forloopevaluation, sec-function-definitions-runtime-semantics-evaluation, sec-runtime-semantics-evaluateclassstaticblockbody, sec-source-text-module-record-execute-module; issue resources-of-a-module-that-awaits
+
+sec-unary-operators/prose-1 EcmaParse.Es2026.NextTest.covers_of_await, EcmaParse.Es2026.NextTest.every_cover_is_asked_for, EcmaParse.Parse.nodes_sound
+sec-let-and-const-declarations/prose-1 EcmaParse.Es2026.NextTest.covers_of_await, EcmaParse.Es2026.NextTest.every_cover_is_asked_for, EcmaParse.Parse.nodes_sound
+
+sec-error-objects/prose-1 EcmaEngine.NextTest.errors_are_known
+sec-properties-of-error-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-error-message, sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-native-error-types-used-in-this-standard/prose-1 EcmaEngine.NextTest.errors_are_known, EcmaEngine.RealmTest.subclasses
+sec-properties-of-nativeerror-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-nativeerror, sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-properties-of-aggregate-error-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-aggregate-error, sec-ordinarycreatefromconstructor; issue what-instances-are
+
+sec-suppressederror-constructor/prose-1 EcmaEngine.NextTest.constructors; steps sec-suppressederror
+sec-suppressederror-constructor/requirement-3 EcmaEngine.NextTest.constructors; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-suppressederror; issue what-instances-are
+sec-properties-of-the-suppressederror-prototype-object/definition-1 data
+sec-properties-of-the-suppressederror-prototype-object/prose-1 EcmaEngine.NextTest.prototypes_are_no_instances
+sec-properties-of-suppressederror-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-suppressederror, sec-ordinarycreatefromconstructor; issue what-instances-are
+
+sec-atomics.pause/prose-1 steps
+sec-iterator.prototype.join/prose-1 steps
+
+sec-disposable-interface/definition-1 data
+sec-asyncdisposable-interface/definition-1 data
+
+sec-disposablestack-objects/requirement-1 steps sec-disposablestack.prototype.use, sec-disposablestack.prototype.dispose, sec-disposeresources
+sec-disposablestack-objects/prose-1 steps sec-disposablestack, sec-disposablestack.prototype.dispose, sec-disposablestack.prototype.move
+sec-disposablestack-constructor/prose-1 steps sec-disposablestack
+sec-disposablestack-constructor/prose-2 EcmaEngine.NextTest.constructors; steps sec-disposablestack
+sec-disposablestack-constructor/requirement-3 EcmaEngine.NextTest.constructors; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-disposablestack; issue what-instances-are
+sec-properties-of-the-disposablestack-prototype-object/definition-1 data
+sec-properties-of-the-disposablestack-prototype-object/prose-1 EcmaEngine.NextTest.prototypes_are_no_instances
+sec-get-disposablestack.prototype.disposed/prose-1 EcmaEngine.NextTest.accessors_without_a_setter; steps
+sec-properties-of-disposablestack-instances/prose-1 data table-internal-slots-of-disposablestack-instances; steps sec-disposablestack, sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-properties-of-disposablestack-instances/table-1/cell-1-3 steps sec-disposablestack.prototype.dispose
+sec-properties-of-disposablestack-instances/table-1/cell-2-3 steps sec-adddisposableresource, sec-disposeresources
+
+sec-asyncdisposablestack-objects/requirement-1 steps sec-asyncdisposablestack.prototype.use, sec-asyncdisposablestack.prototype.disposeAsync, sec-disposeresources
+sec-asyncdisposablestack-objects/prose-1 steps sec-asyncdisposablestack, sec-asyncdisposablestack.prototype.disposeAsync, sec-asyncdisposablestack.prototype.move
+sec-asyncdisposablestack-constructor/prose-1 steps sec-asyncdisposablestack
+sec-asyncdisposablestack-constructor/prose-2 EcmaEngine.NextTest.constructors; steps sec-asyncdisposablestack
+sec-asyncdisposablestack-constructor/requirement-3 EcmaEngine.NextTest.constructors; steps sec-runtime-semantics-classdefinitionevaluation, sec-super-keyword-runtime-semantics-evaluation, sec-asyncdisposablestack; issue what-instances-are
+sec-properties-of-the-asyncdisposablestack-prototype-object/definition-1 data
+sec-properties-of-the-asyncdisposablestack-prototype-object/prose-1 EcmaEngine.NextTest.prototypes_are_no_instances
+sec-get-asyncdisposablestack.prototype.disposed/prose-1 EcmaEngine.NextTest.accessors_without_a_setter; steps
+sec-properties-of-asyncdisposablestack-instances/prose-1 data table-internal-slots-of-asyncdisposablestack-instances; steps sec-asyncdisposablestack, sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-properties-of-asyncdisposablestack-instances/table-1/cell-1-3 steps sec-asyncdisposablestack.prototype.disposeAsync
+sec-properties-of-asyncdisposablestack-instances/table-1/cell-2-3 steps sec-adddisposableresource, sec-disposeresources
+
+sec-disposable-interface/table-1/cell-1-3 steps sec-disposeresources, sec-block-runtime-semantics-evaluation, sec-source-text-module-record-execute-module, sec-adddisposableresource
+sec-asyncdisposable-interface/table-1/cell-1-3 steps sec-disposeresources, sec-block-runtime-semantics-evaluation, sec-source-text-module-record-execute-module, sec-adddisposableresource; issue resources-of-a-module-that-awaits

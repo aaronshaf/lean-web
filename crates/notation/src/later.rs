@@ -119,6 +119,8 @@ fn defined_by(item: &Item) -> Result<Vec<String>> {
         Item::Grammar(productions) => {
             productions.iter().map(|production| format!("|{}|", production.name)).collect()
         }
+        // Annex B has other steps for an operation of the main text, which are not another operation.
+        Item::Algorithm(header, _) if header.kind == Kind::Redefinition => vec![],
         Item::Algorithm(header, _) => vec![alg_id(header)?],
         Item::Property(path, ..) => vec![format!("the property {path}")],
         Item::Members(members) => vec![format!("the {} of {}", members.kind, members.of)],
@@ -1570,6 +1572,98 @@ $n - 2
         assert_eq!(before["Corrections.lean"], after["Corrections.lean"]);
         let own = lean(&after, "AnnexB/Later/Corrections.lean");
         assert!(own.contains("namespace Test.Gen.AnnexB.Later ") && own.contains("n%\"one-more\""), "{own}");
+    }
+
+    /// spec 010 FR10: a text that is a whole standard is read for the clauses that `has` names. The others are neither read nor counted, also where
+    /// no wording is known; a clause of the edition is replaced, and what it says as that one does is a unit there and not here.
+    #[test]
+    fn a_whole_standard_is_read_for_some_clauses() {
+        let texts = Texts::new("some");
+        let clause = |id: &str, header: &str, more: &str, steps: &str| {
+            format!(
+                "<emu-clause id=\"{id}\" type=\"abstract operation\">\n  <h1>{header}</h1>\n  <dl class=\"header\">\n  </dl>\n{more}  <emu-alg>\n{steps}  </emu-alg>\n</emu-clause>\n"
+            )
+        };
+        let more = "  <p>It counts.</p>\n  <p>Twice, in this edition.</p>\n";
+        let next = [
+            clause("sec-old", "Old ( ): an integer", more, "    1. Return New(2).\n"),
+            clause("sec-new", "New ( _n_: an integer ): an integer", "", "    1. Return _n_.\n"),
+            clause(
+                "sec-unknown",
+                "Unknown ( ): an integer",
+                "",
+                "    1. Whatever stands here is not read.\n",
+            ),
+        ];
+        let about = "has: counting: sec-old, sec-new\n";
+        let text = texts.another("next", &[&texts.edition], &next.concat(), about);
+        assert_eq!(text.chosen().expect("it says so").len(), 2);
+        let made = texts.made_of(&[&text], "Later: next").expect("it fits");
+        assert!(lean(&made, "AnnexB/Later/Next/New.lean").contains("def «New» "));
+        assert!(lean(&made, "AnnexB/Later/Clauses.lean").contains("def «Old» "));
+        assert!(!made.values().any(|text| text.contains("Unknown")));
+
+        // The edition has one of the two sentences.
+        let path = texts.edition.source.join("spec.html");
+        let old = edition::read(&path).expect("it reads");
+        let with = old.replace(
+            "    <h1>Old ( ): an integer</h1>\n    <dl class=\"header\">\n    </dl>\n",
+            "    <h1>Old ( ): an integer</h1>\n    <dl class=\"header\">\n    </dl>\n    <p>It counts.</p>\n",
+        );
+        assert_ne!(old, with);
+        texts.write(&path, &with);
+        let units =
+            Units::new(&Known::default(), &text).and_then(|units| units.all()).expect("they are counted");
+        let state = |name: &str| {
+            units
+                .iter()
+                .find(|unit| unit.unit == name)
+                .map(|unit| (unit.excluded.is_some(), unit.waits.len()))
+        };
+        assert_eq!(state("sec-old/prose-1"), Some((true, 0)));
+        assert_eq!(state("sec-old/prose-2"), Some((false, 1)));
+        assert_eq!((state("sec-new"), state("sec-unknown")), (Some((false, 0)), None));
+
+        for (about, expected) in [
+            ("has: counting: sec-old, sec-none\n", "the text has no clauses sec-none"),
+            ("has: counting: sec-old\nhas: again: sec-old\n", "next has sec-old twice"),
+            ("has: sec-old\n", "not `<what>: <clauses>`"),
+        ] {
+            texts.write(&text.data.join("about.txt"), about);
+            let error = format!("{:#}", texts.made_of(&[&text], "Later: next").expect_err("it is refused"));
+            assert!(error.contains(expected), "{error}");
+        }
+    }
+
+    /// spec 010 FR10, spec 015 FR16: Annex B does not apply to modules and a later text does. So a layer whose texts change what a |Module| can have
+    /// in it, or what a node there must cover, has a grammar for modules: the edition's with these changes, and without what only the annex has.
+    #[test]
+    fn a_layer_has_a_grammar_of_modules() {
+        let texts = Texts::new("modules");
+        let grammar =
+            |productions: &str| format!("<emu-grammar type=\"definition\">\n{productions}  </emu-grammar>\n");
+        let clause =
+            |id: &str, more: &str| format!("<emu-clause id=\"{id}\">\n  <h1>G</h1>\n  {more}</emu-clause>\n");
+        let own = "    Module :\n      Item\n\n    Item :\n      `a`\n";
+        let annex = "<emu-annex id=\"sec-additional-ecmascript-features-for-web-browsers\" normative>";
+        let path = texts.edition.source.join("spec.html");
+        let old = edition::read(&path).expect("it reads");
+        texts.write(&path, &old.replace(annex, &format!("{}{annex}", clause("sec-modules", &grammar(own)))));
+        let made = |productions: &str| {
+            let text =
+                texts.another("next", &[&texts.edition], &clause("sec-modules", &grammar(productions)), "");
+            texts.made_of(&[&text], "Later: next").expect("it fits")
+        };
+        let new = made(
+            "    Module :\n      Item\n\n    Item :\n      `a`\n      Other\n\n    Other :\n      `b`\n\n    Apart :\n      `c`\n",
+        );
+        let modules = lean(&new, "AnnexB/Later/ModuleGrammar.lean");
+        assert!(modules.contains("namespace Test.Gen.Later") && modules.contains("def «Item» "), "{modules}");
+        assert!(modules.contains("def «Other» ") && !modules.contains("Apart"), "{modules}");
+        // The same grammar needs none, and neither does a production that no module has.
+        assert!(!made(own).contains_key("AnnexB/Later/ModuleGrammar.lean"));
+        let apart = made(&format!("{own}\n    Apart :\n      `c`\n"));
+        assert!(!apart.contains_key("AnnexB/Later/ModuleGrammar.lean"));
     }
 
     /// spec 010 FR12, spec 004 FR25: the sentences of a text without layouts have their marks in a file, each by the name of its unit.

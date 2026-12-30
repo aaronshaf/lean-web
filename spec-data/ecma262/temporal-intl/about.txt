@@ -3,7 +3,7 @@ title: Temporal's amendments to ECMA-402
 input: tc39-temporal
 file: spec/intl.html
 edition: es2026
-after: temporal, ecma402/13
+after: next, temporal, ecma402/13
 takes-away: sec-formatoffsettimezoneidentifier of ecma402/13, for Temporal's has it with one parameter more
 takes-away: sec-getavailablenamedtimezoneidentifier of ecma402/13, for Temporal has it, too
 differs: sec-getunsignedroundingmode-deleted #f4ccac34d4ed7feb

@@ -554,9 +554,17 @@ fn applies_a_field(term: &Term) -> bool {
     here || term.parts().iter().any(applies_a_field)
 }
 
-/// The names of the errors of the language (ECMA-262 §20.5.5).
-const NATIVE_ERRORS: &[&str] =
-    &["EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError", "AggregateError"];
+/// The names of the errors of the language (ECMA-262 §20.5.5 to §20.5.7, and the draft's §20.5.8).
+const NATIVE_ERRORS: &[&str] = &[
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+    "AggregateError",
+    "SuppressedError",
+];
 
 /// The names of the exceptions of the web (Web IDL §2.8.1). `SyntaxError` is one of both: the link says which.
 const DOM_EXCEPTIONS: &[&str] = &[

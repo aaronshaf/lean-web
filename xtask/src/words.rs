@@ -555,6 +555,7 @@ mod tests {
         }
         for (name, may) in [
             ("ecma262", true),
+            ("ecma262-draft", true),
             ("ecma402", false),
             ("uax31", false),
             ("unicode", true),

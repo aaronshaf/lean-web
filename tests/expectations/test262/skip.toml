@@ -51,15 +51,10 @@
 # spec-data/, by the first edition that has them. The source is the "Expected Publication Year" of
 # https://github.com/tc39/proposals/blob/main/finished-proposals.md; none of them is in es2026's
 # spec.html. Features test262 lists as proposed are in no edition, and are skipped without an entry.
+# All that there are today run, since we have them from the standard's draft (spec 010 FR10; `ecma262-draft`).
 [editions]
-es2027 = [
-  "Atomics.pause",
-  "explicit-resource-management",
-  "iterator-chunking",
-  "iterator-includes",
-  "joint-iteration",
-]
 
 # Proposals that we have although no edition does, each with the input that has its text (spec 010 FR10). test262 lists them as proposed.
 [proposals]
 "Intl.Era-monthcode" = "tc39-intl-era-monthcode"
+"Iterator.prototype.join" = "ecma262-draft"

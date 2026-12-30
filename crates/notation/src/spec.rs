@@ -1,5 +1,6 @@
 //! The published text of the standard: `spec.html`, cut into its clauses.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -38,6 +39,7 @@ pub struct Clause {
 }
 
 /// The standard's text.
+#[derive(Debug)]
 pub struct Spec {
     /// The lines of `spec.html`, with the files it imports where it does.
     pub lines: Vec<String>,
@@ -55,6 +57,12 @@ pub fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(rest.split_once('"')?.0)
 }
 
+/// The ids that a clause or a paragraph had before, by its tag. A comma is between two of them, and in some texts a space (the draft after ES2026, and
+/// “Intl era and monthCode”), which no id has.
+pub fn old_ids(tag: &str) -> impl Iterator<Item = &str> {
+    attribute(tag, "oldids").into_iter().flat_map(|ids| ids.split([',', ' '])).filter(|id| !id.is_empty())
+}
+
 /// Whether a tag has an attribute without a value: `<emu-annex id="…" normative>`.
 pub fn has_flag(tag: &str, name: &str) -> bool {
     tag.trim_end_matches('>').split(' ').any(|part| part == name)
@@ -68,6 +76,18 @@ pub enum Changes {
     Made,
     /// As the other text was before.
     Undone,
+}
+
+/// A paragraph that ends in “is refined using the following grammar:” introduces a grammar that defines something (§5.1.4), and the draft of
+/// 2026-12-23 does not say so in the tag of the one for |AwaitExpression| (its §13.5). Here it does.
+fn define_what_refines(lines: &mut [String]) {
+    for i in 2..lines.len() {
+        let introduces = lines[i - 1].trim() == "</p>"
+            && lines[i - 2].trim_end().ends_with(" is refined using the following grammar:");
+        if introduces && lines[i].trim() == "<emu-grammar>" {
+            lines[i] = lines[i].replace("<emu-grammar>", "<emu-grammar type=\"definition\">");
+        }
+    }
 }
 
 /// A text that says what it changes in another one has what it takes out between `<del>` and `</del>`, and what it puts in between
@@ -164,7 +184,8 @@ impl Spec {
                 all.push((At { file: Some(file.clone()), line: i + 1 }, line.to_string()));
             }
         }
-        let (places, lines): (Vec<At>, Vec<String>) = with_changes(all, changes)?.into_iter().unzip();
+        let (places, mut lines): (Vec<At>, Vec<String>) = with_changes(all, changes)?.into_iter().unzip();
+        define_what_refines(&mut lines);
         let mut open: Vec<Clause> = Vec::new();
         let mut clauses: Vec<Clause> = Vec::new();
         let mut annexes = 0;
@@ -202,6 +223,43 @@ impl Spec {
         Ok(Spec { lines, places, imports, clauses })
     }
 
+    /// The text with only these of its clauses, each with its own lines and with those of them that are inside of it. One that is inside of none
+    /// of them is of the first level then. They keep their numbers, and their lines the places that they have in the files.
+    pub fn only(&self, ids: &BTreeSet<String>) -> Result<Spec> {
+        let mut out = Spec { lines: vec![], places: vec![], imports: self.imports.clone(), clauses: vec![] };
+        for clause in &self.clauses {
+            let taken = self.take(clause, ids, &mut out);
+            out.clauses.extend(taken);
+        }
+        let there = out.all().iter().map(|clause| clause.id.clone()).collect::<BTreeSet<_>>();
+        let gone: Vec<&str> = ids.difference(&there).map(String::as_str).collect();
+        ensure!(gone.is_empty(), "the text has no clauses {}", gone.join(", "));
+        Ok(out)
+    }
+
+    /// Put the lines of a clause that are asked for behind those of `out`, and give the clauses that they are of.
+    fn take(&self, clause: &Clause, ids: &BTreeSet<String>, out: &mut Spec) -> Vec<Clause> {
+        let is_asked = ids.contains(&clause.id);
+        let copy = |lines: std::ops::Range<usize>, out: &mut Spec| {
+            if is_asked {
+                out.lines.extend_from_slice(&self.lines[lines.clone()]);
+                out.places.extend_from_slice(&self.places[lines]);
+            }
+        };
+        let (start, mut at, mut children) = (out.lines.len(), clause.start, Vec::new());
+        for child in &clause.children {
+            copy(at..child.start, out);
+            children.extend(self.take(child, ids, out));
+            at = child.end;
+        }
+        copy(at..clause.end, out);
+        if !is_asked {
+            return children;
+        }
+        let (id, number) = (clause.id.clone(), clause.number.clone());
+        vec![Clause { id, number, start, end: out.lines.len(), children }]
+    }
+
     /// The file that a line is from, by its name.
     pub fn file_of(&self, line: usize) -> &str {
         self.places[line].file.as_deref().unwrap_or(MAIN)
@@ -231,6 +289,60 @@ mod tests {
         let spec = Spec::cut(text, &imported, Changes::None).unwrap();
         let of: Vec<&str> = (0..spec.lines.len()).map(|line| spec.file_of(line)).collect();
         assert_eq!(of, [MAIN, "t.html", "t.html", MAIN, "u.html", MAIN]);
+    }
+
+    /// spec 010 FR10: a text that is a whole standard can be read for some of its clauses. Each keeps its number and the places of its lines, and what
+    /// stands in it of the others is not there.
+    #[test]
+    fn some_clauses_of_a_text_are_a_text() {
+        let text = "<emu-clause id=\"a\">\n<h1>A</h1>\n<emu-clause id=\"b\">\n<p>B.</p>\n<emu-clause id=\"c\">\n<p>C.</p>\n</emu-clause>\n\
+                    </emu-clause>\n<emu-clause id=\"d\">\n<p>D.</p>\n</emu-clause>\n<p>A again.</p>\n</emu-clause>";
+        let spec = Spec::parse(text).unwrap();
+        let only = |ids: &[&str]| spec.only(&ids.iter().map(|id| id.to_string()).collect());
+        let shown = |spec: &Spec| {
+            let of = |clause: &&Clause| {
+                format!("{} {}: {}", clause.number, clause.id, spec.lines[clause.start..clause.end].join(" "))
+            };
+            spec.all().iter().map(of).collect::<Vec<_>>()
+        };
+        let one = "<emu-clause id=\"c\"> <p>C.</p> </emu-clause>";
+        assert_eq!(shown(&only(&["c"]).unwrap()), [format!("1.1.1 c: {one}")]);
+        assert_eq!(
+            shown(&only(&["a", "c"]).unwrap()),
+            [
+                format!("1 a: <emu-clause id=\"a\"> <h1>A</h1> {one} <p>A again.</p> </emu-clause>"),
+                format!("1.1.1 c: {one}")
+            ]
+        );
+        let two = only(&["c", "d"]).unwrap();
+        assert_eq!(two.clauses.len(), 2);
+        assert_eq!(two.places.iter().map(|at| at.line).collect::<Vec<_>>(), [5, 6, 7, 9, 10, 11]);
+        assert_eq!(only(&["c", "e"]).unwrap_err().to_string(), "the text has no clauses e");
+    }
+
+    /// spec 010 FR10, FR12: a clause is found by the ids that it had before, with a comma between two of them or a space.
+    #[test]
+    fn ids_that_a_clause_had_before() {
+        let of = |tag: &str| old_ids(tag).map(str::to_string).collect::<Vec<_>>().join(";");
+        assert_eq!(of("<emu-clause id=\"a\" oldids=\"b,c\">"), "b;c");
+        assert_eq!(of("<emu-clause id=\"a\" oldids=\"b, c d\">"), "b;c;d");
+        assert_eq!(of("<emu-clause id=\"a\">"), "");
+    }
+
+    /// spec 010 FR10: the grammar behind “is refined using the following grammar:” defines something, also where its tag does not say so.
+    #[test]
+    fn a_grammar_that_refines_defines() {
+        let text = |tag: &str, words: &str| {
+            let spec = Spec::parse(&format!(
+                "<emu-clause id=\"a\">\n<h1>A</h1>\n<p>\nIt is {words}\n</p>\n{tag}\nB :\n`b`\n</emu-grammar>\n</emu-clause>"
+            ));
+            spec.unwrap().lines[5].clone()
+        };
+        let defines = "<emu-grammar type=\"definition\">";
+        let refines = "is refined using the following grammar:";
+        assert_eq!(text("<emu-grammar>", refines), defines);
+        assert_eq!(text(defines, refines), defines);
+        assert_eq!(text("<emu-grammar>", "this one:"), "<emu-grammar>");
     }
 
     /// spec 010 FR10: a text that says what it changes in another one is read with its changes: words in a line, whole lines, and what goes on

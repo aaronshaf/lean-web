@@ -19,7 +19,7 @@ versions.workspace = true
 [package.metadata.coverage]
 inputs = ["ecma262"]
 every = ["*.html"]
-beside = { ecma262 = ["units", "--lean", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
+beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "--lean", "--text", "ecma262-draft", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
 # Marks can name the Lean of every sub-project, too.
 sees = [
     "external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues",
@@ -30,6 +30,7 @@ sees = [
 
 [package.metadata.coverage.words]
 ecma262 = ["units", "<units>"]
+ecma262-draft = ["units", "--text", "ecma262-draft", "<units>"]
 ecma402 = ["units", "--text", "ecma402", "<units>"]
 tc39-intl-era-monthcode = ["units", "--text", "tc39-intl-era-monthcode", "<units>"]
 tc39-temporal = ["units", "--text", "tc39-temporal", "<units>"]
