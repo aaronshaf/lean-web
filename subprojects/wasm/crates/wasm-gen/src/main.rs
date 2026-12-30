@@ -111,7 +111,7 @@ fn run(args: &[String]) -> Result<bool> {
         }
         _ => bail!(
             "the commands: gen [--check] [--coverage] [--times], coverage --input wasm=<directory>, source <file>, units [--lean] \
-             [<unit>...], and read --by <lane> <unit>... [--but <unit>...]; units are named by how they start"
+             [<unit>...], and read --by <lane> <unit>... [--but <unit>...]; a unit is named by its name, or several by how theirs start"
         ),
     }
     let versions = Versions::load(Path::new("."))?;

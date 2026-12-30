@@ -113,13 +113,14 @@ impl Marked {
         Ok(out)
     }
 
-    /// Print units with their marks: those whose names start so, or all of the document's that wait. With `lean`, what the mark names.
-    pub fn print(&self, units: &[Unit], starts: &[&str], lean: bool) -> Result<()> {
+    /// Print units with their marks: those that are asked for, or all of the document's that wait. With `lean`, what the mark names.
+    pub fn print(&self, units: &[Unit], names: &[&str], lean: bool) -> Result<()> {
+        let is_named = named(units);
         let mut once = Once::default();
         for unit in units.iter().filter(|unit| !unit.says.is_empty()) {
             let name = name_of(&unit.name);
-            let is_asked = starts.iter().any(|start| name.starts_with(start));
-            if !is_asked && (!starts.is_empty() || unit.waits.is_none()) {
+            let is_asked = names.iter().any(|asked| is_named(&name, asked));
+            if !is_asked && (!names.is_empty() || unit.waits.is_none()) {
                 continue;
             }
             let mark = self.by_unit.get(&name).map_or("-", String::as_str);
@@ -134,7 +135,7 @@ impl Marked {
         Ok(())
     }
 
-    /// Say that a lane has read the marks of the units whose names start so.
+    /// Say that a lane has read the marks of the units that are asked for.
     pub fn second(&mut self, units: &[Unit], lane: &str, words: &[&str]) -> Result<String> {
         let signed = Signed::of(words)?;
         ensure!(!signed.names.is_empty(), "which units: `read --by <lane> <unit> …`");
@@ -144,23 +145,31 @@ impl Marked {
                 .map(|unit| (unit, name_of(&unit.name)))
                 .filter(|(_, name)| self.by_unit.contains_key(name))
         };
-        for start in &signed.names {
+        let is_named = named(units);
+        for asked in &signed.names {
             ensure!(
-                marked().any(|(_, name)| name.starts_with(start)),
-                "no unit with a mark has a name that starts with `{start}`"
+                marked().any(|(_, name)| is_named(&name, asked)),
+                "no unit with a mark has the name `{asked}` or one that starts so"
             );
         }
-        let is_asked = |name: &str| signed.names.iter().any(|start| name.starts_with(start));
+        let is_asked = |name: &str| signed.names.iter().any(|asked| is_named(name, asked));
         let mut waiting = Vec::new();
         for (unit, name) in marked().filter(|(unit, name)| unit.waits == Some(SECOND) && is_asked(name)) {
             let number = self.number(unit, &self.by_unit[&name])?;
             waiting.push((name.clone(), (name, number)));
         }
-        let (readings, left) = signed.of_waiting(&waiting, |name, start| name.starts_with(start))?;
+        let (readings, left) = signed.of_waiting(&waiting, is_named)?;
         self.readings.sign(readings, lane);
         self.readings.write_with(&self.directory, HEAD)?;
         Ok(format!("{} read, and {left} are left as they were", waiting.len() - left))
     }
+}
+
+/// Whether a unit is asked for by a name: the one that is called so, or else each whose name starts so. The first paragraph of a page is not the
+/// tenth as well.
+fn named(units: &[Unit]) -> impl Fn(&str, &str) -> bool + use<> {
+    let all: BTreeSet<String> = units.iter().map(|unit| name_of(&unit.name)).collect();
+    move |name, asked| name == asked || !all.contains(asked) && name.starts_with(asked)
 }
 
 /// The lines of `marks.txt`, without its comments.
@@ -219,6 +228,20 @@ mod tests {
         let other = marked(mark, "namespace Wasm\ndef f := 2\nend Wasm\n");
         let other = Marked { readings: first.readings, ..other };
         assert_eq!(waits(&other, "It is 1."), Some(SECOND));
+    }
+
+    /// spec 016 FR1, spec 010 FR12: who signs a unit by its name signs no other one, and who signs a page signs all of it.
+    #[test]
+    fn a_whole_name_asks_for_one_unit() {
+        let units = ["exec/x: paragraph 1", "exec/x: paragraph 10", "exec/y: paragraph 1"]
+            .map(|name| Unit { name: name.into(), ..unit("It.") });
+        let is_named = named(&units);
+        let asked = |by: &str| {
+            units.iter().map(|unit| name_of(&unit.name)).filter(|name| is_named(name, by)).collect::<Vec<_>>()
+        };
+        assert_eq!(asked("exec/x:_paragraph_1"), ["exec/x:_paragraph_1"]);
+        assert_eq!(asked("exec/x"), ["exec/x:_paragraph_1", "exec/x:_paragraph_10"]);
+        assert!(asked("exec/x:_paragraph_2").is_empty());
     }
 
     /// spec 016 FR1, spec 010 FR12: a mark names a unit and Lean that there are, and says it in the words of the project.
