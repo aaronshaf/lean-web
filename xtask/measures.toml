@@ -107,7 +107,7 @@ lean = ["Compression"]
 lean = ["Wasm"]
 
 [wasm.suites]
-"wasm/core" = "65,537 commands of the core test suite at its pinned commit, 268 scripts"
+"wasm/core" = "65,535 commands of the core test suite at its pinned commit, 268 scripts"
 
 [wasm.comparisons]
 "wasm/node" = "modules that a grammar writes, in V8"
