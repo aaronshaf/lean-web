@@ -234,10 +234,15 @@ fn generate(
     let own = read()?;
     let later: Vec<Read> = later.iter().map(Read::new).collect::<Result<_>>()?;
     [&own].into_iter().chain(&later).try_for_each(|read| read.show())?;
-    let files = lean_of(&own, &later)?;
+    // Making it a second time needs nothing of the first.
+    let (files, again) = std::thread::scope(|scope| {
+        let again = check.then(|| scope.spawn(|| lean_of(&read()?, &later)));
+        (lean_of(&own, &later), again.map(|made| made.join().expect("no thread ends early")))
+    });
+    let files = files?;
     let mut ok = true;
-    if check {
-        if lean_of(&read()?, &later)? != files {
+    if let Some(again) = again {
+        if again? != files {
             println!("generating twice gives two results");
             ok = false;
         }

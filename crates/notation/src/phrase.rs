@@ -17,7 +17,8 @@
 //! narrower category, and `$xs{,}`, `$xs{,and}`, `$xs{,or}` join a list with commas, with “and” and
 //! with “or”. Inside a mark (`_$x_`, `[[$f]]`) it is a name.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -828,7 +829,7 @@ impl Phrasebook {
         if prose::untokenize(&tokens) != text {
             return None;
         }
-        let solver = Solver { book: self, tokens: &tokens };
+        let solver = Solver { book: self, tokens: &tokens, known: RefCell::default() };
         // Two phrases for one term can have the same label, and then the first of them is what it means.
         let is_printed =
             |choices: &Choices| self.print(term, category, choices).is_ok_and(|shown| shown == text);
@@ -1078,7 +1079,13 @@ pub fn capitalize(text: &str) -> String {
 struct Solver<'a> {
     book: &'a Phrasebook,
     tokens: &'a [Token],
+    /// What was found already. A part can be asked for in as many ways as the parts around it can be said, so without this a line whose
+    /// parentheses are in one another takes twice as long for each pair, or more.
+    known: RefCell<HashMap<Asked, Vec<Match>>>,
 }
+
+/// What `Solver::term` is asked for: the term, by where it is in memory, its index, the category, the token, and whether a capital can be there.
+type Asked = (*const Term, usize, String, usize, bool);
 
 /// Where a match ends, and the labels it used.
 type Match = (usize, Choices);
@@ -1089,6 +1096,17 @@ const MATCHES: usize = 64;
 impl Solver<'_> {
     /// The ways the term's words can start at token `at`.
     fn term(&self, term: &Term, index: usize, category: &str, at: usize, capital: bool) -> Vec<Match> {
+        let asked = (std::ptr::from_ref(term), index, category.to_string(), at, capital);
+        if let Some(known) = self.known.borrow().get(&asked) {
+            return known.clone();
+        }
+        let found = self.search(term, index, category, at, capital);
+        self.known.borrow_mut().insert(asked, found.clone());
+        found
+    }
+
+    /// The same, looked for.
+    fn search(&self, term: &Term, index: usize, category: &str, at: usize, capital: bool) -> Vec<Match> {
         let mut out: Vec<Match> = Vec::new();
         let usual = self.book.usual(term, category).map(|p| p.line);
         for phrase in self.book.of_category(category) {
@@ -1620,6 +1638,24 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
             let error = read_pattern("line", wrong).expect_err("it is no pattern").to_string();
             assert!(error.contains(why) || error.contains("without end"), "{wrong}: {error}");
         }
+    }
+
+    /// spec 010 FR3, spec 002 FR10: a part is looked for once at each place, however many ways there are to say what is around it. Without that,
+    /// this line takes longer than anybody waits: each pair of parentheses made it take 2.7 times as long.
+    #[test]
+    fn parentheses_in_one_another_are_solved_once() {
+        let book = "[atom]\n@var($x)\n  _$x_\n$x\n  ($x:sum) {parens}\n\n[product]\n$a * $b\n  $a:product × $b:power\n\n[sum]\n$a + $b\n  $a:sum + $b:product\n";
+        let book = Phrasebook::parse(book).expect("the phrasebook reads");
+        let term = |depth| {
+            let code = (0..depth).fold("a".to_string(), |code, _| format!("({code} + b) * c"));
+            parse::expr(&code).expect("a term")
+        };
+        let words = book.print(&term(2), "sum", &vec![]).expect("it has words");
+        assert_eq!(words, "((_a_ + _b_) × _c_ + _b_) × _c_");
+        let term = term(60);
+        let words = book.print(&term, "sum", &vec![]).expect("it has words");
+        assert_eq!(book.solve(&term, "sum", &words), Some(vec![]));
+        assert_eq!(book.solve(&term, "sum", &words.replacen("_a_", "_d_", 1)), None);
     }
 
     /// spec 010 FR2: a table that steps look something up in, with the numbers of its columns, and whether steps name them.
