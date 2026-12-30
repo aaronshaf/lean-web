@@ -573,6 +573,27 @@ paths = [
 hash = "sha256:247832a262c4f214f01ac5c732f7a06fd8714aa0757b136f90f2d47478631af8"
 license = "W3C Software and Document License for document/ and specification/; Apache-2.0 for the rest (LICENSE)"
 
+# The JavaScript API and the Web API of the same commit, as the W3C published them on that day: the pages say `c92c47aa…` as their revision.
+[wasm-js-api]
+title = "WebAssembly JavaScript Interface"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/wasm-js-api-2/", pattern = "-wasm-js-api-2-{version}/" }
+
+[wasm-js-api.versions.20261211]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-wasm-js-api-2-20261211/" }
+hash = "sha256:31018925b423ad95afe0e112e57afa8fb0b3c5519d9a591555731cd14e8f2bc9"
+license = "W3C Software and Document License"
+
+[wasm-web-api]
+title = "WebAssembly Web API"
+used-by = ["gen"]
+latest = { page = "https://www.w3.org/standards/history/wasm-web-api-2/", pattern = "-wasm-web-api-2-{version}/" }
+
+[wasm-web-api.versions.20261211]
+files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-wasm-web-api-2-20261211/" }
+hash = "sha256:d68488b38b7e0ee663334805b40f1e147d96ab1a3cf5edc7ee7a874f729ba2b5"
+license = "W3C Software and Document License"
+
 # The proposals of WebAssembly that the engines ship (spec 016, spec 010 FR10) and those still in work, for people to
 # read and for the version sets `wasm-shipped` and `wasm-proposals`. A proposal's repository is a copy of the
 # specification with its changes; each is pinned at its newest commit.

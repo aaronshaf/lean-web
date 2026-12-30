@@ -18,9 +18,9 @@
 ]
 "WebAssembly" = [
     "wasm",
-    "wasm/document/js-api",
+    "wasm-js-api",
+    "wasm-web-api",
     "wasm/document/legacy",
-    "wasm/document/web-api",
     "wasm-acquire-release-atomics/proposals/acquire-release-atomics",
     "wasm-compact-import-section/document/core",
     "wasm-compact-import-section/proposals/compact-import-section",
@@ -454,6 +454,8 @@ vp8-test-vectors = "test vectors"
 "wasm-*/document" = "WebAssembly's text as the proposal found it, or another proposal's, and nothing of its own; where it has something, that part is a text"
 "wasm-*/proposals" = "proposals that are in WebAssembly's text by now"
 "wasm-*/specification/wasm-latest" = "WebAssembly's source as the proposal found it, and nothing of its own; where it has something, that part is a text"
+"wasm/document/js-api" = "the source of `wasm-js-api`, which has the page as it is published"
+"wasm/document/web-api" = "the source of `wasm-web-api`, which has the page as it is published"
 "wasm/spectec" = "what the official tool says of the source, to compare with"
 "wasm*/document/core/index.bs" = "the W3C's cover of the same document"
 "wasm*/document/deploy.sh" = "what the documents are built with"
