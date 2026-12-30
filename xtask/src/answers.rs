@@ -42,8 +42,7 @@ pub fn ask(command: &Command, sees: &[String], inputs: &[(String, PathBuf)]) -> 
     if let Some(number) = &before
         && let Ok(answer) = fs::read_to_string(kept.join(number))
     {
-        // The newest used ones stay.
-        fs::File::options().write(true).open(kept.join(number))?.set_modified(SystemTime::now())?;
+        is_used(&kept.join(number))?;
         return Ok(answer);
     }
     let view = View::of(&root, &name, sees)?;
@@ -99,7 +98,7 @@ pub fn kept<T: Serialize + DeserializeOwned>(
     if let Some(before) = &before
         && !is_held
     {
-        fs::File::options().write(true).open(place.join(number))?.set_modified(SystemTime::now())?;
+        is_used(&place.join(number))?;
         return serde_json::from_str(before)
             .with_context(|| format!("reading {}", place.join(number).display()));
     }
@@ -122,6 +121,14 @@ pub fn number_of_parts(parts: &[(String, String)]) -> String {
         hash.update(part);
     }
     hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Say that an answer was used just now, for the ones used last stay. What is written says so with this too: the system gives a file that it writes a time that is up to a
+/// hundredth of a second behind the clock, so that it would look older than one that was used before it.
+fn is_used(path: &Path) -> Result<()> {
+    let file = fs::File::options().write(true).open(path);
+    let file = file.with_context(|| format!("opening {}", path.display()))?;
+    file.set_modified(SystemTime::now()).with_context(|| format!("using {}", path.display()))
 }
 
 /// The same command in another directory.
@@ -235,6 +242,7 @@ fn keep(kept: &Path, key: &str, answer: &str) -> Result<()> {
     fs::create_dir_all(kept)?;
     let part = kept.join(format!(".{key}.{}", std::process::id()));
     fs::write(&part, answer)?;
+    is_used(&part)?;
     fs::rename(&part, kept.join(key))?;
     let mut all: Vec<_> = entries(kept)?
         .into_iter()
@@ -317,6 +325,25 @@ impl Drop for View {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 004 FR25: the answers that were used last stay, by one clock for one that was only read and one that is written right behind it, however close they are. The system gives a
+    /// file that is written the time of its own last tick, unless somebody has asked for a time since then: so each round waits for a tick.
+    #[test]
+    fn the_answers_used_last_stay() {
+        let place = std::env::temp_dir().join(format!("lean-web-used-{}", std::process::id()));
+        let time = |name: &str| fs::metadata(place.join(name)).unwrap().modified().unwrap();
+        keep(&place, "read", "0").unwrap();
+        for i in 0..40 {
+            let written = format!("written-{i}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            is_used(&place.join("read")).unwrap();
+            keep(&place, &written, "0").unwrap();
+            assert!(time("read") <= time(&written), "{i}");
+        }
+        assert_eq!(fs::read_dir(&place).unwrap().count(), MOST);
+        assert!(place.join("read").exists() && place.join("written-39").exists());
+        fs::remove_dir_all(&place).unwrap();
+    }
 
     /// spec 004 FR25, spec 002 FR10: what somebody has answered is taken again under the same number, and asked for under another one or none; the newest few stay.
     #[test]
