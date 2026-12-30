@@ -9,12 +9,12 @@ use anyhow::Result;
 
 use crate::cli::{Args, Verdict};
 use crate::commits::{self, Commit};
-use crate::coverage::{self, Listed, Listing, State, Texts, grouped};
+use crate::coverage::{self, Explains, Listed, Listing, State, Texts, grouped};
 use crate::lanes::{self, Lacks, Lane, Lanes, Step};
 use crate::measures::{self, Gate, Progress};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding, Tree};
-use crate::written::{Moved, by_name};
+use crate::written::{self, Moved, by_name};
 
 /// `cargo xtask units-first`.
 pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -41,7 +41,7 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut subsystems: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     texts.names().for_each(|(text, subsystem)| subsystems.entry(text).or_default().push(subsystem));
     let tree = Tree::load(repo)?;
-    let gate = Gate::of(repo, &tree, &coverage::explains(&tree))?;
+    let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
     findings.extend(gate.wrong(repo, &texts)?);
     findings.extend(less_asked(&commits, &before, &gate));
     // The texts that decide: those of the step that each lane is at, those that something of these waits for, and those that somebody says to have read for others.
@@ -166,11 +166,12 @@ fn by_lanes<'a>(commits: &'a [Commit], lanes: &Lanes) -> (BTreeMap<String, Vec<&
             find(format!("is of the lane `{name}`, which {} does not have (spec 006 FR14)", lanes::FILE));
             continue;
         }
-        if commit.changed.iter().any(|path| path == lanes::FILE) && lanes.is_writing(name) {
-            find(format!(
-                "changes {}, which only the tooling lane and the coordinator do (spec 006 FR14)",
-                lanes::FILE
-            ));
+        for file in [lanes::FILE, coverage::UNDECIDED] {
+            if commit.changed.iter().any(|path| path == file) && lanes.is_writing(name) {
+                find(format!(
+                    "changes {file}, which only the tooling lane and the coordinator do (spec 006 FR14, FR16)"
+                ));
+            }
         }
         handed.entry(name.clone()).or_default().push(commit);
     }
@@ -180,8 +181,8 @@ fn by_lanes<'a>(commits: &'a [Commit], lanes: &Lanes) -> (BTreeMap<String, Vec<&
 /// What a commit says that it does besides writing units.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Way {
-    /// It repairs a wrong answer: `<what was asked> gave <what came>; <text, section> says <what>`, with that text.
-    Repair(String),
+    /// It repairs a wrong answer: `<what was asked> gave <what came>; <text, section> says <what>`.
+    Repair,
     /// It brings what units of a text wait for: `<text>: <what>`.
     Unlocks(String, String),
     /// It says of units of a text that somebody else wrote that they are right, or what is not.
@@ -196,9 +197,9 @@ impl Way {
     fn of(message: &str) -> (Vec<Way>, Vec<String>) {
         let (mut ways, mut wrong) = (Vec::new(), Vec::new());
         for line in commits::labelled(message, "Repair:") {
-            match repaired(&line) {
-                Some(text) => ways.push(Way::Repair(text.to_string())),
-                None => wrong.push(format!(
+            match is_repair(&line) {
+                true => ways.push(Way::Repair),
+                false => wrong.push(format!(
                     "`Repair: {line}` is not `Repair: <what was asked> gave <what came>; <text>, <section> says <what>`"
                 )),
             }
@@ -228,14 +229,16 @@ impl Way {
     }
 }
 
-/// The text of a line that has all three: what was asked, what came, and what the text says at a place in it.
-fn repaired(line: &str) -> Option<&str> {
-    let (asked, rest) = line.split_once(" gave ")?;
-    let (came, rest) = rest.split_once("; ")?;
-    let (place, says) = rest.split_once(" says ")?;
-    let (text, section) = place.split_once(", ")?;
-    let parts = [asked, came, text, section, says].map(str::trim);
-    parts.iter().all(|part| !part.is_empty() && !part.starts_with('<')).then_some(text.trim())
+/// Whether a line has all three: what was asked, what came, and what the text says at a place in it.
+fn is_repair(line: &str) -> bool {
+    let parts = || {
+        let (asked, rest) = line.split_once(" gave ")?;
+        let (came, rest) = rest.split_once("; ")?;
+        let (place, says) = rest.split_once(" says ")?;
+        let (text, section) = place.split_once(", ")?;
+        Some([asked, came, text, section, says].map(str::trim))
+    };
+    parts().is_some_and(|parts| parts.iter().all(|part| !part.is_empty() && !part.starts_with('<')))
 }
 
 /// How many commits a step carries that has moved so. A unit that was written carries one, and so does each that waits for less or that somebody has looked at. What
@@ -286,6 +289,48 @@ struct Judged {
     findings: Vec<Finding>,
 }
 
+impl Judged {
+    /// Units of a later step are refused while this one is not through, whatever else comes with them and whatever line says what it is. What a program has read along
+    /// in another text is no work on that one, and is only said.
+    fn later(&mut self, judge: &Judge<'_>, step: &Step, commits: &[&Commit]) {
+        let Later { written, along } = judge.of_later_steps(step, commits);
+        let show = |units: &BTreeMap<String, usize>| {
+            let each = units.iter().map(|(text, units)| format!("{} of {text}", grouped(*units)));
+            each.collect::<Vec<_>>().join(", ")
+        };
+        if let Some(commit) = commits.last().filter(|_| !written.is_empty()) {
+            let left = step.units(&judge.now.units);
+            let left = left.iter().filter(|unit| matches!(unit.state, State::ToWrite(_))).count();
+            let lacks = match left {
+                0 => format!("It lacks:\n{}", Lacks::of(step, &judge.now.units, &judge.now.measured).show()),
+                left => format!("{} units of it are to be written", grouped(left)),
+            };
+            self.findings.push(found(
+                commit,
+                format!(
+                    "comes with units of a later step: {}. {step} is not through, and the next text comes after that (spec 006 FR16). {lacks}",
+                    show(&written)
+                ),
+            ));
+        }
+        if !along.is_empty() {
+            let name = judge.name;
+            self.says.push(format!(
+                "{name}: a reader that is changed here has read along, in later steps: {}",
+                show(&along)
+            ));
+        }
+    }
+}
+
+/// How many units of the lane's later steps were to be written and are not any more, by their texts.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Later {
+    written: BTreeMap<String, usize>,
+    /// Of texts of which the hand-off changes no file, by a hand-off that changes the code of a program.
+    along: BTreeMap<String, usize>,
+}
+
 /// The newest earlier commit of the same lane that unlocked the same, by the text and the words, with how far each unit and what measures them was there; none when
 /// there is no such commit.
 type Earlier<'a> = dyn Fn(&str, &str) -> Result<Option<Unlocked>> + 'a;
@@ -332,6 +377,7 @@ impl Judge<'_> {
                 .push(format!("without a judgment on {name}, which writes {step}: {gone} is not here"));
             return Ok(judged);
         }
+        judged.later(self, step, commits);
         if !is_to_write(step, before) {
             let measured = self.measures(step, commits, &ways, earlier)?;
             judged.says.extend(measured.says);
@@ -399,34 +445,6 @@ impl Judge<'_> {
         let (was, is) = (old.by_name(), new.by_name());
         let further = further(&was, &is);
         let mut judged = Judged::default();
-        // What is repaired of a later text can be units that somebody else has opened again: these pass, and are said.
-        let is_repaired =
-            |text: &str| ways.iter().flatten().any(|way| matches!(way, Way::Repair(own) if own == text));
-        let show = |units: &BTreeMap<String, usize>| {
-            units
-                .iter()
-                .map(|(text, units)| format!("{} of {text}", grouped(*units)))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
-        let (repaired, later): (BTreeMap<_, _>, BTreeMap<_, _>) =
-            self.of_later_steps(step).into_iter().partition(|(text, _)| is_repaired(text));
-        if let Some(commit) = commits.last().filter(|_| !later.is_empty()) {
-            judged.findings.push(found(
-                commit,
-                format!(
-                    "comes with units of a later step: {}. {step} is not through, and the next text comes after that (spec 006 FR16):\n{}",
-                    show(&later),
-                    new.show()
-                ),
-            ));
-        }
-        if !repaired.is_empty() {
-            judged.says.push(format!(
-                "{name}: also writes units of a later step, which a repair names: {}, while {step} is not through",
-                show(&repaired)
-            ));
-        }
         let how = match &further[..] {
             [] => "nothing that measures it has come further".to_string(),
             _ => format!("measured further: {}", further.join(", ")),
@@ -436,7 +454,7 @@ impl Judge<'_> {
             let mut is_said = false;
             for way in ways {
                 let wrong = match way {
-                    Way::Repair(_) => None,
+                    Way::Repair => None,
                     Way::SecondReading(_) | Way::Recounted(_) => {
                         self.is_not_so(way, &step.units(&before.units), None, &mut BTreeSet::new())?
                     }
@@ -469,9 +487,9 @@ impl Judge<'_> {
         Ok(judged)
     }
 
-    /// How many units of the lane's later steps were to be written and are written or left out now, by their texts. What another lane's order has too can be that
-    /// one's.
-    fn of_later_steps(&self, step: &Step) -> BTreeMap<String, usize> {
+    /// How many units of the lane's later steps this hand-off has written. What another lane's order has too can be that one's, and what a reader takes by itself with
+    /// the first entry of a text is nobody's.
+    fn of_later_steps(&self, step: &Step, commits: &[&Commit]) -> Later {
         let Judge { lane, lanes, before, now, .. } = *self;
         let has =
             |steps: &[Step], unit: &Listed| steps.iter().any(|own| own.is_for(&unit.text, &unit.subsystem));
@@ -483,20 +501,25 @@ impl Judge<'_> {
                 && !has(&lane.steps[..=at], unit)
                 && !others.iter().any(|other| has(&other.steps, unit))
         };
-        let is_to_write = |unit: &&Listed| matches!(unit.state, State::ToWrite(_));
-        let open: BTreeSet<(&str, &str)> = before
-            .units
-            .iter()
-            .filter(is_to_write)
-            .map(|unit| (unit.text.as_str(), unit.unit.as_str()))
-            .collect();
-        let mut found: BTreeMap<String, usize> = BTreeMap::new();
-        for unit in now.units.iter().filter(|unit| !is_to_write(unit) && is_later(unit)) {
-            if open.contains(&(unit.text.as_str(), unit.unit.as_str())) {
-                *found.entry(unit.text.clone()).or_default() += 1;
+        let is_open = |state: &State| matches!(state, State::ToWrite(waits) if !(waits.len() == 1 && waits.contains(written::FIRST_ENTRY)));
+        let of_before = before.units.iter().filter(|unit| is_open(&unit.state));
+        let open: BTreeSet<(&str, &str)> =
+            of_before.map(|unit| (unit.text.as_str(), unit.unit.as_str())).collect();
+        let changes = |is_it: &dyn Fn(&str) -> bool| {
+            commits.iter().any(|commit| commit.changed.iter().any(|path| is_it(path)))
+        };
+        let has_new_code = changes(&|path| path.contains("crates/"));
+        let mut later = Later::default();
+        for unit in now.units.iter().filter(|unit| is_later(unit)) {
+            let is_written = matches!(unit.state, State::Done | State::ReadOnce | State::LeftOut(_));
+            if is_written && open.contains(&(unit.text.as_str(), unit.unit.as_str())) {
+                let own = format!("spec-data/{}/", unit.text);
+                let is_along = has_new_code && !changes(&|path| path.contains(&own));
+                let of = if is_along { &mut later.along } else { &mut later.written };
+                *of.entry(unit.text.clone()).or_default() += 1;
             }
         }
-        found
+        later
     }
 
     /// What a commit says and what the counts do not have. An earlier unlocking of the same is only looked for where the line has to carry the hand-off.
@@ -508,7 +531,7 @@ impl Judge<'_> {
         unlocked: &mut BTreeSet<(String, String)>,
     ) -> Result<Option<String>> {
         Ok(match way {
-            Way::Repair(_) => None,
+            Way::Repair => None,
             Way::Recounted(text) => {
                 let is_there = step.iter().any(|unit| unit.text == *text);
                 (!is_there).then(|| {
@@ -713,15 +736,13 @@ mod tests {
         ] {
             assert_eq!(refused(&with(writes), &["Write"]), [""; 0], "{writes}");
         }
-        for writes_none in [
-            "vp8:1 done",
-            "av1:3 a table",
-            "av1:1 a table, a formula, a figure",
-            "av1:2 a table",
-            "av1:6 done",
-        ] {
+        for writes_none in
+            ["av1:3 a table", "av1:1 a table, a formula, a figure", "av1:2 a table", "av1:6 done"]
+        {
             assert_eq!(refused(&with(writes_none), &["Write"]).len(), 1, "{writes_none}");
         }
+        // One of the next text is no unit of this step, and comes too early (FR16).
+        assert_eq!(refused(&with("vp8:1 done"), &["Write"]).len(), 2);
         // A unit that its reader does not find any more is none that was written. Whoever counts a text of the step in another way says so, and that line is held
         // to the counts by `coverage --check`.
         assert_eq!(refused(&BEFORE[1..], &["Read it in another way"]).len(), 1);
@@ -825,7 +846,7 @@ mod tests {
         for back in [(&one, &two), (&more, &one), (&two, &two), (&two, &nothing)] {
             assert_eq!(judged(&written, back, &["Run the suite"], None).0.len(), 1);
         }
-        // Units of a later step do not come with it, nor with a repair of this one. Those of a text that a repair names do, and are said.
+        // Units of a later step do not come with it, nor with a repair, of this text or of theirs.
         for (gates, message) in [
             ((&two, &one), "Repair one run"),
             ((&two, &two), "R\n\nRepair: a stream gave 3; av1, 7.2 says 4"),
@@ -834,12 +855,8 @@ mod tests {
             assert!(found.len() == 1 && found[0].contains("units of a later step: 1 of vp8"), "{found:?}");
             assert_eq!(judged(&written, gates, &[message], None).0, [""; 0]);
         }
-        let (found, says) = judged(&next, (&two, &two), &["R\n\nRepair: a key gave 3; vp8, 9 says 4"], None);
-        assert_eq!(found, [""; 0]);
-        assert!(
-            says[0].contains("also writes units of a later step") && says[0].contains("1 of vp8"),
-            "{says:?}"
-        );
+        let of_theirs = "R\n\nRepair: a key gave 3; vp8, 9 says 4";
+        assert_eq!(judged(&next, (&two, &two), &[of_theirs], None).0.len(), 1);
         // Another lane can have written those of a text that is in its order too.
         let shared = Lanes::read(&ORDER.replace("[\"wgsl\"]", "[\"wgsl\", \"vp8\"]")).unwrap();
         let (before, now) = (with(&written, &two), with(&next, &one));
@@ -867,11 +884,46 @@ mod tests {
         assert!(found[0].contains("media writes vp8, opus, of which 2 are to be written"), "{found:?}");
     }
 
-    /// spec 006 FR16: a lane does not take a suite out of what its text is asked for, nor put it off: that is for a commit which the coordinator has read.
+    /// spec 006 FR16: nor is a later text begun while this one has units to be written, whatever a commit writes of this one or says that it is. What a changed reader
+    /// takes along in texts of which nothing else is changed is said, and what the first entry of a text brings by itself is nobody's work.
+    #[test]
+    fn a_later_text_is_not_begun_early() {
+        let before = listing(&["av1:1 a table", "av1:2 a table", "vp8:1 a table", "vp8:2 a table"]);
+        let half = listing(&["av1:1 done", "av1:2 a table", "vp8:1 done", "vp8:2 left out"]);
+        let none = listing(&["av1:1 a table", "av1:2 a table", "vp8:1 done", "vp8:2 a table"]);
+        for (now, message, units) in [
+            (&half, "Write a unit, and VP8", 2),
+            (&none, "Write VP8\n\nUnlocks: av1: a table", 1),
+            (&none, "Write VP8\n\nRepair: a key gave 3; vp8, 9 says 4", 1),
+        ] {
+            let (found, _) = judged(&before, now, &[message], None);
+            let what = format!("units of a later step: {units} of vp8");
+            assert!(found.len() == 1 && found[0].contains(&what), "{message}: {found:?}");
+        }
+        let lanes = Lanes::read(ORDER).unwrap();
+        let subsystems = BTreeMap::from(["av1", "vp8", "opus"].map(|text| (text, vec!["Codecs"])));
+        let with = |now: &Listing, changed: &[&str]| {
+            let lane = lanes.lane("media").unwrap();
+            let judge =
+                Judge { name: "media", lane, lanes: &lanes, before: &before, now, subsystems: &subsystems };
+            let judged = judge.judge(&[&commit("1", "Read tables", changed)], &|_, _| Ok(None)).unwrap();
+            (judged.findings.len(), judged.says.concat())
+        };
+        let (found, says) = with(&half, &["crates/notation/src/web.rs", "spec-data/av1/1/marks.txt"]);
+        assert!(found == 0 && says.contains("has read along, in later steps: 2 of vp8"), "{says}");
+        assert_eq!(with(&half, &["crates/notation/src/web.rs", "spec-data/vp8/1/marks.txt"]).0, 1);
+        assert_eq!(with(&half, &["spec-data/av1/1/marks.txt"]).0, 1);
+        let first = listing(&["av1:1 a table", "vp8:1 the transcription of its text"]);
+        let taken = listing(&["av1:1 done", "vp8:1 read once"]);
+        assert_eq!(judged(&first, &taken, &["Write a unit"], None).0, [""; 0]);
+    }
+
+    /// spec 006 FR16: a lane does not take a suite out of what its text is asked for, nor put it off, nor have a record be about less Lean: that is for a commit which
+    /// the coordinator has read.
     #[test]
     fn nobody_is_asked_for_less() {
         let asked = |line: &str| measures::gate(&[(measures_file(), line)]);
-        let entry = "[av1]\nlean = [\"Codecs\"]\ncomparisons = \"none: a\"\n";
+        let entry = "[av1]\nlean = [\"Codecs.Av1\"]\ncomparisons = \"none: a\"\n";
         let two =
             format!("{entry}suites = {{ \"codecs/av1\" = \"120 streams\", \"codecs/b\" = \"5 cases\" }}\n");
         let before = Listing { asked: asked(&two).asked(), ..Listing::default() };
@@ -881,9 +933,11 @@ mod tests {
         };
         assert_eq!(found(&two, "A", measures_file()), [""; 0]);
         assert_eq!(found(&two.replace("[av1]", "[other]\ntexts = [\"av1\"]"), "A", measures_file()), [""; 0]);
+        assert_eq!(found(&two.replace("Codecs.Av1", "Codecs"), "A", measures_file()), [""; 0]);
         let less = [
             two.replace(", \"codecs/b\" = \"5 cases\"", ""),
             two.replace("120 streams", "119 streams"),
+            two.replace("Codecs.Av1", "Codecs.Av1.Decode"),
             format!("{two}after = {{ \"codecs/b\" = \"vp8\" }}\n"),
         ];
         for now in &less {
@@ -977,11 +1031,12 @@ mod tests {
             commit("3", "C\n\nLane: gpu\nLane: media", &[]),
             commit("4", "D\n\nLane: nobody", &[]),
             commit("5", "E\n\nLane: gpu", &[lanes::FILE]),
-            commit("6", "F\n\nLane: tooling", &[lanes::FILE]),
+            commit("6", "F\n\nLane: tooling", &[lanes::FILE, coverage::UNDECIDED]),
+            commit("7", "G\n\nLane: gpu", &[coverage::UNDECIDED]),
         ];
         let (handed, findings) = by_lanes(&commits, &lanes);
         assert_eq!(handed.keys().collect::<Vec<_>>(), ["gpu", "media", "tooling"]);
         let wrong: Vec<&str> = findings.iter().map(|own| own.path.as_str()).collect();
-        assert_eq!(wrong, ["commit 2", "commit 3", "commit 4", "commit 5"]);
+        assert_eq!(wrong, ["commit 2", "commit 3", "commit 4", "commit 5", "commit 7"]);
     }
 }

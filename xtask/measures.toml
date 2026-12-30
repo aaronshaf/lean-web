@@ -23,8 +23,8 @@ parse = "whether texts are programs, in all three engines: test262's, changed on
 numbers = "one operation on Numbers at a time, in V8"
 
 [temporal]
-texts = ["tc39-temporal", "Temporal: *"]
 lean = ["Ecma", "EcmaParse", "EcmaEngine"]
+texts = ["Temporal: tc39-temporal", "Temporal: *"]
 
 [temporal.suites]
 "test262/built-ins/Temporal" = "9,164 runs, and 82 tests of what no edition has"
@@ -34,7 +34,12 @@ lean = ["Ecma", "EcmaParse", "EcmaEngine"]
 calendars = "90,015 years, every one from -2500 to 3500 in all fifteen calendars, in V8, SpiderMonkey and JavaScriptCore"
 temporal = "programs that a grammar writes on add, subtract, until, since, with, from and round, in all three engines"
 
+[temporal.after]
+"test262/intl402/Temporal" = "ecma402"
+
 [ecma402]
+# With the chapter of Temporal that amends it.
+texts = ["ecma402", "Intl: tc39-temporal"]
 lean = ["Intl"]
 
 [ecma402.suites]
@@ -42,9 +47,6 @@ lean = ["Intl"]
 
 [ecma402.comparisons]
 intl = "calls of all ten constructors and of the `toLocale` functions, over the locales and the options of Node, in V8"
-
-[ecma402.after]
-"test262/intl402" = "tc39-temporal"
 
 [uts10]
 lean = ["Unicode"]
@@ -71,8 +73,8 @@ texts = ["x680", "x681", "x682", "x683"]
 lean = ["Crypto"]
 
 [asn1.suites]
-"crypto/asn1c" = "1 file at least, all of asn1c's `tests/tests-asn1c-compiler`: its number comes with its pin"
-"crypto/asn1-otp" = "1 file at least, all of Erlang/OTP's `lib/asn1/test/asn1_SUITE_data`: its number comes with its pin"
+"crypto/asn1c" = "296 modules, all of asn1c's `tests/tests-asn1c-compiler`"
+"crypto/asn1-otp" = "360 modules, all of Erlang/OTP's `lib/asn1/test/asn1_SUITE_data`"
 "crypto/modules" = "66 modules of the RFCs that this project reads: each parses, is printed back, and has no name without a definition"
 
 [asn1.comparisons]

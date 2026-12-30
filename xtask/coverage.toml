@@ -519,6 +519,10 @@ rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 # Those below the headings about `canvas`.
 html = []
 
+[units."Intl"]
+# The chapter of Temporal that amends ECMA-402.
+tc39-temporal = []
+
 [units."Compression"]
 rfc9842 = ["4", "5"]
 

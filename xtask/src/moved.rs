@@ -47,7 +47,9 @@ pub fn forget_others(repo: &Repo, built_in: &str) -> Result<bool> {
         let whose = if owner.is_empty() { "nobody knows which checkout" } else { owner.trim() };
         println!("the programs in target/ are built again: they are from {whose}, and this is {here}");
         for profile in [&[][..], &["--release"]] {
+            // What is in this checkout, wherever this program was built.
             let mut clean = repo::cargo(repo);
+            clean.env_remove("CARGO_TARGET_DIR");
             clean.args(["clean", "--quiet", "--workspace"]).args(profile);
             ensure!(repo::run(&mut clean)?, "`cargo clean` failed");
         }

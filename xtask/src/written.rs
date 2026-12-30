@@ -11,7 +11,7 @@ const READER: &str = "a reader of ";
 
 /// What a unit waits for that a reader takes by itself, a definition with a phrase or a block of IDL, as long as nothing of its text is transcribed. The first
 /// entry of the text makes all of these count as written, and they are no work of anybody.
-const FIRST_ENTRY: &str = "the transcription of its text";
+pub const FIRST_ENTRY: &str = "the transcription of its text";
 
 /// Units by their texts and names, each with how far it is.
 pub type Units<'a> = BTreeMap<(&'a str, &'a str), &'a State>;
@@ -52,7 +52,7 @@ impl Moved {
                     let is_taken = old.len() == 1 && old.contains(FIRST_ENTRY);
                     *(if is_taken { &mut moved.taken } else { &mut moved.written }) += 1;
                 }
-                (Some(State::ToWrite(_)), State::LeftOut(_)) => moved.left_out += 1,
+                (Some(State::ToWrite(_)), State::LeftOut(_) | State::Undecided(_)) => moved.left_out += 1,
                 (Some(State::ToWrite(old)), State::ToWrite(new)) => {
                     if old.contains(UNSEEN) && !new.contains(UNSEEN) {
                         moved.seen += 1;
@@ -62,7 +62,7 @@ impl Moved {
                 }
                 (Some(_), State::ToWrite(_)) => moved.back += 1,
                 (None, State::Done | State::ReadOnce | State::LeftOut(_)) => moved.new += 1,
-                (None, State::ToWrite(_)) | (Some(_), _) => {}
+                (None, State::ToWrite(_) | State::Undecided(_)) | (Some(_), _) => {}
             }
         }
         let is_open = |state: &State| matches!(state, State::ToWrite(_));

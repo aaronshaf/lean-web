@@ -15,7 +15,7 @@ use sha2::{Digest as _, Sha256};
 use versions::{DEFAULT_SET, Versions};
 
 use crate::cli::{Args, Verdict};
-use crate::coverage::{Listed, State, Texts, grouped};
+use crate::coverage::{self, Explains, Listed, State, Texts, grouped};
 use crate::lanes::Name;
 use crate::modules::{self, Module};
 use crate::own_suites::OwnSuite;
@@ -145,14 +145,17 @@ impl Measures {
         self.0.values().flat_map(|measure| measure.suites.named())
     }
 
-    /// What each entry is asked for: its suites with how many tests these have, its comparisons, and what of both waits for which text.
+    /// What each entry is asked for: its suites with how many tests these have, its comparisons, what of both waits for which text, and the modules that a record is
+    /// about.
     fn asked(&self) -> Asked {
         let of = |(entry, measure): (&String, &Measure)| {
             let what = |(name, what): (&String, &String)| {
                 let after = measure.after.get(name).cloned();
                 (name.clone(), (number_at_the_start(what).unwrap_or(0), after))
             };
-            (entry.clone(), measure.suites.named().chain(measure.comparisons.named()).map(what).collect())
+            let modules = measure.lean.iter().map(|start| (format!("{MODULES}{start}"), (0, None)));
+            let named = measure.suites.named().chain(measure.comparisons.named());
+            (entry.clone(), named.map(what).chain(modules).collect())
         };
         self.0.iter().map(of).collect()
     }
@@ -189,19 +192,28 @@ impl Measures {
     }
 }
 
-/// What each entry is asked for, by the names of its suites and comparisons: how many tests or cases, and the text that one waits for.
+/// What each entry is asked for, by the names of its suites and comparisons: how many tests or cases, and the text that one waits for. Its modules are there as
+/// `modules <start>`.
 pub type Asked = BTreeMap<String, BTreeMap<String, (usize, Option<String>)>>;
 
-/// What an entry asked for at one commit and does not any more at another: a suite or a comparison that is gone, that has fewer tests, or that waits for a text. Who
-/// is to be measured does not decide that (spec 006 FR16).
+const MODULES: &str = "modules ";
+
+/// What an entry asked for at one commit and does not any more at another: a suite or a comparison that is gone, that has fewer tests, or that waits for a text, and
+/// modules whose change made a record void. Who is to be measured does not decide that (spec 006 FR16).
 pub fn less_asked(before: &Asked, now: &Asked) -> Vec<String> {
     let mut found = Vec::new();
     for (entry, was) in before {
         for (name, (number, after)) in was {
-            // An entry can be put together with others under a new name.
-            let of_entry = now.get(entry).and_then(|own| own.get(name));
-            let is_now = of_entry.or_else(|| now.values().find_map(|own| own.get(name)));
-            found.extend(match is_now {
+            // An entry can be put together with others under a new name, and name more modules by the one around them.
+            let is_it = |own: &&String| match (name.strip_prefix(MODULES), own.strip_prefix(MODULES)) {
+                (Some(start), Some(around)) => is_within(start, around),
+                _ => *own == name,
+            };
+            let of = |own: &'_ BTreeMap<String, (usize, Option<String>)>| {
+                own.iter().find(|(own, _)| is_it(own)).map(|(_, asked)| asked.clone())
+            };
+            let is_now = now.get(entry).and_then(of).or_else(|| now.values().find_map(of));
+            found.extend(match &is_now {
                 None => Some(format!("{entry} is not asked for {name} any more")),
                 Some((now, _)) if now < number => Some(format!(
                     "{entry} is asked for {} of {name}, and was for {}",
@@ -362,20 +374,18 @@ impl Measured {
     }
 }
 
-/// The one place where a suite's own mistakes are.
-const DISAGREEMENTS: &str = "docs/disagreements.md";
-
-/// Whether a run that does not pass is as it is meant to be. A wrong answer can be one that the suite has against the text, by the page of the disagreements. A test that
-/// was not run is left out since it is none, since no edition has what it is about, or by a decision; what the Lean cannot do yet is left out by a decision alone. One
-/// that ends in a crash, or at a limit, is ours whatever explains it.
+/// Whether a run that does not pass is as it is meant to be. A wrong answer can be one that the suite has against the text, by a row of the page of the disagreements. A
+/// test that was not run is left out since it is none, since no edition has what it is about, or by a decision; what the Lean cannot do yet is left out by a decision
+/// alone. One that ends in a crash, or at a limit, is ours whatever explains it.
 fn is_meant(cause: &Cause, is_explained: &dyn Fn(&Cause) -> bool) -> bool {
     let by = cause.explained.as_deref().unwrap_or_default();
+    let is_a_row = coverage::row_of(by).is_some();
     match cause.status {
         Status::Fail => is_explained(cause),
         Status::Skip if cause.why.starts_with("unsupported") => {
-            is_explained(cause) && ![DISAGREEMENTS, NO_EDITION, NO_TEST].contains(&by)
+            is_explained(cause) && !is_a_row && ![NO_EDITION, NO_TEST].contains(&by)
         }
-        Status::Skip => is_explained(cause) && by != DISAGREEMENTS,
+        Status::Skip => is_explained(cause) && !is_a_row,
         Status::Pass | Status::Crash | Status::Timeout => false,
     }
 }
@@ -599,7 +609,7 @@ fn compared(repo: &Repo, tree: &Tree, measure: &Measure, name: &str, inputs: &[S
 /// How far each text is, by its name and a subsystem.
 struct Stands<'a>(BTreeMap<(&'a str, &'a str), Stand>);
 
-/// Whether a text has no unit left to write, and none that waits for a second reader either.
+/// Whether a text has no unit left that somebody can write, and none that waits for a second reader or a decision either.
 #[derive(Clone, Copy)]
 struct Stand {
     is_written: bool,
@@ -613,7 +623,7 @@ impl Stands<'_> {
             let stand = all.entry((text, subsystem)).or_insert(Stand { is_written: true, is_read: true });
             let is_written = !matches!(state, State::ToWrite(_));
             stand.is_written &= is_written;
-            stand.is_read &= is_written && *state != State::ReadOnce;
+            stand.is_read &= is_written && !matches!(state, State::ReadOnce | State::Undecided(_));
         }
         Stands(all)
     }
@@ -645,11 +655,11 @@ pub struct Gate {
 
 impl Gate {
     /// That of a checkout, whose generated modules are there.
-    pub fn of(repo: &Repo, tree: &Tree, is_explained: &dyn Fn(&Cause) -> bool) -> Result<Gate> {
+    pub fn of(repo: &Repo, tree: &Tree, explains: &Explains) -> Result<Gate> {
         let Some(measures) = Measures::of(tree)? else { return Ok(Gate::default()) };
         let time = repo::output(repo.command("git").args(["log", "-1", "--format=%ct"]))?;
         let suites = ask(repo, tree, &measures)?;
-        Gate::with(tree, measures, suites, &modules::load(repo)?, time.trim().parse()?, is_explained)
+        Gate::with(tree, measures, suites, &modules::load(repo)?, time.trim().parse()?, explains)
     }
 
     fn with(
@@ -658,13 +668,15 @@ impl Gate {
         suites: Suites,
         modules: &[Module],
         time: i64,
-        is_explained: &dyn Fn(&Cause) -> bool,
+        explains: &Explains,
     ) -> Result<Gate> {
         let there = There::of(tree, suites)?;
         let causes =
             there.suites.values().flatten().flat_map(|whole| &whole.others).map(|(_, cause, _)| cause);
-        let explained =
-            causes.filter(|cause| is_explained(cause)).filter_map(|cause| cause.explained.clone()).collect();
+        let explained = causes
+            .filter(|cause| explains.is_meant(cause))
+            .filter_map(|cause| cause.explained.clone())
+            .collect();
         let compared = measures.0.iter().filter(|(_, own)| own.comparisons.named().next().is_some());
         let lean = compared.map(|(entry, own)| (entry.clone(), number_of_lean(modules, &own.lean))).collect();
         Ok(Gate { measures, asks: true, there, explained, lean, time })
@@ -805,10 +817,12 @@ impl Gate {
                 continue;
             };
             let is_of_this = self.lean.get(entry) == Some(&record.lean) && record.inputs == *inputs;
+            // A record of a time to come would never get old.
+            let is_new = (0..DAY).contains(&(self.time - record.time));
             let Record { cases, differ, seconds, .. } = *record;
             if seconds < SECONDS {
                 found.push(Lack::NotCompared { name: name(), is_void: false });
-            } else if !is_of_this && (differ > 0 || self.time - record.time >= DAY) {
+            } else if !is_of_this && (differ > 0 || !is_new) {
                 found.push(Lack::NotCompared { name: name(), is_void: true });
             } else if cases < least {
                 found.push(Lack::TooFew { name: name(), cases, least });
@@ -843,6 +857,7 @@ pub mod tests {
     const CRATE: &str = "[package]\nname = \"codecs-tests\"\n[package.metadata.comparisons.dav1d]\nrunner = \"r\"\ninputs = [\"dav1d\"]\n";
     const RECORD: &str = "tests/measured/av1/codecs/dav1d.toml";
     const LEAN: &str = "subprojects/codecs/lean/Codecs/Av1/Decode.lean";
+    const SPEC: &str = "# Spec\n\n- **FR1 — A.** A MUST b.\n\n## Decision log\n\n### DEC-3 — What is left out\n\nFilm grain.\n";
     const PINS: &str = "[dav1d]\ntitle = \"x\"\nused-by = [\"differential codecs/dav1d\"]\nlatest = { fixed = \"x\" }\n\
         [dav1d.versions.1]\nfiles = { \"a\" = \"https://x.org/a\" }\n\
         hash = \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\nlicense = \"MIT\"\n";
@@ -867,6 +882,8 @@ pub mod tests {
             ("subprojects/codecs/crates/codecs-tests/Cargo.toml", CRATE),
             ("external.toml", PINS),
             ("versions.toml", "[latest]\ndav1d = \"1\"\n"),
+            (coverage::DISAGREEMENTS, "| Case | What |\n|---|---|\n| `a-case` | the suite wants 4 |\n"),
+            ("subprojects/codecs/specs/068-a/spec.md", SPEC),
         ];
         let all: Vec<(&str, &str)> =
             all.into_iter().chain(files.iter().map(|(path, text)| (*path, text.as_str()))).collect();
@@ -877,12 +894,9 @@ pub mod tests {
             .take(1)
             .map(|(path, text)| Module::new(path, text))
             .collect();
-        let explains = ["docs/disagreements.md", "spec 068 DEC-3", NO_EDITION, NO_TEST];
-        let is_explained =
-            |cause: &Cause| cause.explained.as_deref().is_some_and(|by| explains.contains(&by));
         let tree = Tree::of(&all);
         let measures = Measures::of(&tree).unwrap().unwrap();
-        Gate::with(&tree, measures, suites.clone(), &modules, NOW, &is_explained).unwrap()
+        Gate::with(&tree, measures, suites.clone(), &modules, NOW, &Explains::of(&tree)).unwrap()
     }
 
     /// AV1's suite, of which so many of 120 runs pass and so many others do not, and the rest are asked for by nobody.
@@ -890,7 +904,7 @@ pub mod tests {
         whole("codecs/av1", passing, &[("all", "fail: x", open), ("all", NOT_ASKED, 120 - passing - open)])
     }
 
-    /// A suite with what its other runs say, each with its place: `fail (docs/disagreements.md): x`.
+    /// A suite with what its other runs say, each with its place: `fail (docs/disagreements.md, a-case): x`.
     fn whole(name: &str, passing: usize, others: &[(&str, &str, usize)]) -> Suites {
         let cause = |line: &str| match line {
             NOT_ASKED => Cause::left_out(NOT_ASKED, None),
@@ -941,19 +955,26 @@ pub mod tests {
         assert_eq!(not_known, ["codecs/av1: an input is not here", "codecs/dav1d: nobody has compared it"]);
         assert_eq!(lacks(&through()), [""; 0]);
         assert_eq!(gate(&[]).measured(("opus", "Codecs"), &|_| true).lacks, [Lack::Nothing]);
-        // Other Lean, but for its comments, and another input make a record void after a day; one that differs is none that passes, and one of few cases neither.
+        // Other Lean, but for its comments, and another input make a record void after a day, or one of a time to come at once; one that differs is none that passes, and
+        // one of few cases neither.
         let with = |files: &[(&str, String)]| {
             gate_of(&[&[(RECORD, record(LEAST, 0))], files].concat(), &suite(120, 0))
         };
         assert_eq!(lacks(&with(&[(LEAN, "-- one\ndef a := 1\n".into())])), [""; 0]);
-        let old = (RECORD, record(LEAST, 0).replace(&BEFORE.to_string(), &(NOW - 2 * DAY).to_string()));
+        let of_time = |time: i64| (RECORD, record(LEAST, 0).replace(&BEFORE.to_string(), &time.to_string()));
+        let old = of_time(NOW - 2 * DAY);
         for (path, text) in [(LEAN, "def a := 2\n".to_string()), ("external.toml", PINS.replace(":0", ":1"))]
         {
             let new = with(&[(path, text.clone())]);
             assert_eq!(lacks(&new), [""; 0]);
             assert_eq!(new.measured(("av1", "Codecs"), &|_| true).again, ["codecs/dav1d"]);
-            let found = lacks(&with(&[(path, text), old.clone()]));
-            assert!(found.len() == 1 && found[0].contains("another one since it was compared"), "{found:?}");
+            for other in [&old, &of_time(NOW + 1000 * DAY)] {
+                let found = lacks(&with(&[(path, text.clone()), other.clone()]));
+                assert!(
+                    found.len() == 1 && found[0].contains("another one since it was compared"),
+                    "{found:?}"
+                );
+            }
         }
         assert_eq!(lacks(&with(&[old])), [""; 0]);
         assert_eq!(
@@ -998,7 +1019,7 @@ pub mod tests {
             lacks(&gate_of(&[(RECORD, record(LEAST, 0))], &whole("codecs/av1", 118, &[("all", line, 2)])))
         };
         for line in [
-            "fail (docs/disagreements.md): 3 for 4",
+            "fail (docs/disagreements.md, a-case): 3 for 4",
             "skip (spec 068 DEC-3): unsupported: a profile that nobody has",
             "skip (no test): a picture",
             "skip (spec 004 FR16): a proposal",
@@ -1008,11 +1029,13 @@ pub mod tests {
         for line in [
             "fail: 3 for 4",
             "fail (docs/other.md): 3 for 4",
-            "crash (docs/disagreements.md): out of memory",
-            "timeout (docs/disagreements.md): out of time",
+            "fail (docs/disagreements.md): 3 for 4",
+            "fail (docs/disagreements.md, no-case): 3 for 4",
+            "crash (docs/disagreements.md, a-case): out of memory",
+            "timeout (docs/disagreements.md, a-case): out of time",
             "skip: unsupported: the machine",
-            "skip (docs/disagreements.md): unsupported: the machine",
-            "skip (docs/disagreements.md): a list",
+            "skip (docs/disagreements.md, a-case): unsupported: the machine",
+            "skip (docs/disagreements.md, a-case): a list",
             "skip (spec 004 FR16): unsupported: the machine",
             "skip: ECMA-402 comes later",
         ] {

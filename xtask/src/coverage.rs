@@ -70,6 +70,10 @@ struct Whose {
     /// has in the same file.
     #[serde(default)]
     copies: BTreeMap<String, Vec<String>>,
+    /// Units that wait for a decision, by their text and their names there, in which `*` is any part, each with where the question stands: they are in a file of
+    /// their own, `UNDECIDED`.
+    #[serde(skip)]
+    undecided: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 /// A part of an input: a directory, a file, or a pattern for some of these.
@@ -199,6 +203,12 @@ impl Unit {
     }
 }
 
+/// The units that wait for a decision (spec 006 FR16).
+pub const UNDECIDED: &str = "xtask/undecided.toml";
+
+/// What such a unit waits for begins with this, and goes on with where the question stands.
+const DECISION: &str = "a decision: ";
+
 /// Whether what leaves something out is a decision: `spec 063 DEC-3`.
 fn is_a_decision(why: &str) -> bool {
     why.starts_with("spec ") && why.contains(" DEC-")
@@ -214,10 +224,15 @@ pub enum State {
     LeftOut(String),
     /// With what it waits for.
     ToWrite(BTreeSet<String>),
+    /// Nobody can write it before somebody has decided something, with where the question stands. It is open, and no lane can do anything for it.
+    Undecided(String),
 }
 
 impl Unit {
     fn state(&self) -> State {
+        if let Some(asked) = self.waits.iter().find_map(|what| what.strip_prefix(DECISION)) {
+            return State::Undecided(asked.to_string());
+        }
         match &self.excluded {
             Some(why) => State::LeftOut(why.clone()),
             None if self.waits.is_empty() => State::Done,
@@ -346,20 +361,20 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     let verdict = tree::report("coverage", &mut wrong);
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
-    let specs = specs::read(&known.tree).0;
+    let explains = Explains::of(&known.tree);
     let suites = expected(repo, &known, set, &args.positional)?;
     let left: Vec<Left> = known
         .rows
         .iter()
         .filter(|row| args.positional.is_empty() || args.positional.contains(&row.subsystem))
-        .map(|row| Left::of(row, &counted, &known, &specs, &suites))
+        .map(|row| Left::of(row, &counted, &known, &explains, &suites))
         .collect();
     print!("{}", what_is_left(left, !args.positional.is_empty()));
-    let gate = Gate::of(repo, &known.tree, &explains(&known.tree))?;
+    let gate = Gate::of(repo, &known.tree, &explains)?;
     let units: Vec<Listed> = counted.listed().collect();
     print!("{}", gate.show(&units, &args.positional));
     for row in known.rows.iter().filter(|row| args.positional.contains(&row.subsystem)) {
-        print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &specs, &suites, true)));
+        print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &explains, &suites, true)));
     }
     if !known.gone.is_empty() {
         println!("\nNot here, and so not counted, and nothing that calls them is closed:");
@@ -804,6 +819,9 @@ struct States {
     left_out: BTreeMap<String, BTreeSet<String>>,
     /// By what they wait for: one can wait for several things.
     to_write: BTreeMap<String, BTreeSet<String>>,
+    /// By where the question stands that they wait for.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    undecided: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl States {
@@ -813,6 +831,7 @@ impl States {
             State::Done => drop(self.done.insert(name)),
             State::ReadOnce => drop(self.read_once.insert(name)),
             State::LeftOut(why) => drop(self.left_out.entry(why).or_default().insert(name)),
+            State::Undecided(asked) => drop(self.undecided.entry(asked).or_default().insert(name)),
             State::ToWrite(waits) => {
                 for what in waits {
                     self.to_write.entry(what).or_default().insert(name.clone());
@@ -827,6 +846,9 @@ impl States {
         found.extend(self.read_once.iter().map(|unit| (unit.as_str(), State::ReadOnce)));
         for (why, units) in &self.left_out {
             found.extend(units.iter().map(|unit| (unit.as_str(), State::LeftOut(why.clone()))));
+        }
+        for (asked, units) in &self.undecided {
+            found.extend(units.iter().map(|unit| (unit.as_str(), State::Undecided(asked.clone()))));
         }
         for (what, units) in &self.to_write {
             for unit in units {
@@ -855,7 +877,7 @@ impl Tally {
             of_text.entry(subsystem.clone()).or_default().add(unit);
         }
         let units: Vec<Listed> = counted.listed().collect();
-        let gate = Gate::of(repo, &known.tree, &explains(&known.tree))?;
+        let gate = Gate::of(repo, &known.tree, &Explains::of(&known.tree))?;
         let (measured, asked) = (gate.all(&units), gate.asked());
         Ok(Tally { done: counted.done(&known.versions)?, gone, states: Some(states), measured, asked })
     }
@@ -2236,6 +2258,7 @@ impl Counted {
         let mut found = Vec::new();
         let mut names = BTreeSet::new();
         let (mut unread, mut without_calls) = (BTreeSet::new(), BTreeSet::new());
+        let mut waited: BTreeSet<(String, String)> = BTreeSet::new();
         for mut unit in units {
             ensure!(!unit.unit.is_empty(), "a unit of {} has no name", unit.text);
             ensure!(
@@ -2263,6 +2286,17 @@ impl Counted {
             if let Some(why) = whose.left_out.get(&unit.text) {
                 unit.excluded = Some(why.clone());
             }
+            let undecided = whose.undecided.get(&unit.text).into_iter().flatten();
+            if let Some((name, asked)) = undecided.into_iter().find(|(name, _)| matches(name, &unit.unit)) {
+                ensure!(
+                    unit.excluded.is_none() && !unit.is_transcribed(),
+                    "{UNDECIDED}: `{name}` of {} waits for a decision no more: `{}` is done",
+                    unit.text,
+                    unit.unit
+                );
+                unit.waits = vec![format!("{DECISION}{asked}")];
+                waited.insert((unit.text.clone(), name.clone()));
+            }
             if unit.kind.is_none() && unit.excluded.is_none() {
                 unread.insert(unit.text.clone());
             }
@@ -2277,6 +2311,11 @@ impl Counted {
         let mut gone = elsewhere.keys().filter(|place| !is_there.contains(place));
         if let Some((text, unit)) = gone.find(|(text, _)| has_units(text)) {
             bail!("{WHOSE}: `{text}` has no unit `{unit}`");
+        }
+        let named = whose.undecided.iter().flat_map(|(text, own)| own.keys().map(move |name| (text, name)));
+        let mut gone = named.filter(|(text, name)| !waited.contains(&(text.to_string(), name.to_string())));
+        if let Some((text, name)) = gone.find(|(text, _)| has_units(text)) {
+            bail!("{UNDECIDED}: `{text}` has no unit `{name}`");
         }
         let is_closed = closed(&found);
         let left_out = whose.left_out.keys().cloned().collect();
@@ -2582,18 +2621,13 @@ struct Expected {
 impl Expected {
     /// The runs that do not pass, those that are as they are meant to be apart from the others: by what they say, each with the subsystem that
     /// they are for, and how many they are. A suite of which nobody knows what it says has one that is not.
-    fn not_passing<'a>(
-        &'a self,
-        whose: &'a Whose,
-        specs: &BTreeMap<u16, Spec>,
-        is_meant: bool,
-    ) -> Vec<Says<'a>> {
+    fn not_passing<'a>(&'a self, whose: &'a Whose, explains: &Explains, is_meant: bool) -> Vec<Says<'a>> {
         let said = match &self.said {
             Ok(said) => said,
             Err(_) if is_meant => return Vec::new(),
             Err(why) => return vec![(&self.subsystem, why.clone(), 1)],
         };
-        let own = said.reasons.iter().filter(|reason| is_explained(&reason.cause, specs) == is_meant);
+        let own = said.reasons.iter().filter(|reason| explains.is_meant(&reason.cause) == is_meant);
         let of = |reason: &'a Reason| {
             let own = whose.runs.get(&self.says(&reason.cause)).unwrap_or(&self.subsystem);
             (own.as_str(), format!("{}, {}", self.name, reason.cause), reason.runs)
@@ -2607,22 +2641,45 @@ impl Expected {
     }
 }
 
-/// What says of a run of a checkout or a commit whether it is as it is meant to be.
-pub fn explains(tree: &Tree) -> impl Fn(&Cause) -> bool + use<> {
-    let specs = specs::read(tree).0;
-    move |cause| is_explained(cause, &specs)
+/// What says of a run of a checkout whether it is as it is meant to be.
+pub struct Explains {
+    specs: BTreeMap<u16, Spec>,
+    /// The rows of `docs/disagreements.md`, each by the name of its case: `| `caller-of-a-function` | …`.
+    rows: BTreeSet<String>,
 }
 
-/// Whether a run that does not pass is as it is meant to be, by what explains it and never by what it says: a decision or a requirement that is
-/// there and leaves something out by its title, `spec 063 DEC-3`; that no edition has it; that it is no test; or the page of the disagreements.
-fn is_explained(cause: &Cause, specs: &BTreeMap<u16, Spec>) -> bool {
-    let Some(explained) = &cause.explained else { return false };
-    let leaves_out = |Citation { spec, item, .. }: Citation| {
-        let title = specs.get(&spec).zip(item).and_then(|(spec, item)| spec.titles.get(&item));
-        title.is_some_and(|title| title.ends_with("left out"))
-    };
-    [NO_EDITION, NO_TEST, "docs/disagreements.md"].contains(&explained.as_str())
-        || citations(explained).into_iter().any(leaves_out)
+/// The one place of what implementations and suites do otherwise than their texts (spec 004 FR26).
+pub const DISAGREEMENTS: &str = "docs/disagreements.md";
+
+/// The rows of that page.
+pub fn disagreements(tree: &Tree) -> BTreeSet<String> {
+    let page = tree.files.get(DISAGREEMENTS).map_or("", String::as_str);
+    let rows = page.lines().filter_map(|line| line.strip_prefix("| `")?.split_once('`'));
+    rows.map(|(name, _)| name.to_string()).collect()
+}
+
+/// The row that an explanation names: `docs/disagreements.md, caller-of-a-function`.
+pub fn row_of(explained: &str) -> Option<&str> {
+    explained.strip_prefix(DISAGREEMENTS)?.strip_prefix(", ").map(str::trim)
+}
+
+impl Explains {
+    pub fn of(tree: &Tree) -> Explains {
+        Explains { specs: specs::read(tree).0, rows: disagreements(tree) }
+    }
+
+    /// Whether a run that does not pass is as it is meant to be, by what explains it and never by what it says: a decision or a requirement that is there and leaves
+    /// something out by its title, `spec 063 DEC-3`; that no edition has it; that it is no test; or a row of the page of the disagreements.
+    pub fn is_meant(&self, cause: &Cause) -> bool {
+        let Some(explained) = &cause.explained else { return false };
+        let leaves_out = |Citation { spec, item, .. }: Citation| {
+            let title = self.specs.get(&spec).zip(item).and_then(|(spec, item)| spec.titles.get(&item));
+            title.is_some_and(|title| title.ends_with("left out"))
+        };
+        [NO_EDITION, NO_TEST].contains(&explained.as_str())
+            || row_of(explained).is_some_and(|row| self.rows.contains(row))
+            || citations(explained).into_iter().any(leaves_out)
+    }
 }
 
 /// Every suite of the project; with names, those that say something about these subsystems.
@@ -2663,8 +2720,14 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
 
 impl Whose {
     fn of(repo: &Repo) -> Result<Whose> {
-        let text = std::fs::read_to_string(repo.path(WHOSE)).with_context(|| format!("reading {WHOSE}"))?;
-        toml::from_str(&text).with_context(|| format!("reading {WHOSE}"))
+        let read = |path| std::fs::read_to_string(repo.path(path)).with_context(|| format!("reading {path}"));
+        let mut whose: Whose = toml::from_str(&read(WHOSE)?).with_context(|| format!("reading {WHOSE}"))?;
+        // A commit from before this one has no such file.
+        if repo.path(UNDECIDED).is_file() {
+            whose.undecided =
+                toml::from_str(&read(UNDECIDED)?).with_context(|| format!("reading {UNDECIDED}"))?;
+        }
+        Ok(whose)
     }
 
     /// The same with what another checkout says of the files of these inputs that are no text, instead of what this one says of them. All
@@ -2766,11 +2829,11 @@ struct Left {
 fn not_passing(
     row: &Row,
     whose: &Whose,
-    specs: &BTreeMap<u16, Spec>,
+    explains: &Explains,
     suites: &[Expected],
     is_meant: bool,
 ) -> Vec<(String, usize)> {
-    let all = suites.iter().flat_map(|suite| suite.not_passing(whose, specs, is_meant));
+    let all = suites.iter().flat_map(|suite| suite.not_passing(whose, explains, is_meant));
     let own = all.filter(|(subsystem, ..)| *subsystem == row.subsystem);
     let mut runs: Vec<(String, usize)> = own.map(|(_, said, runs)| (said, runs)).collect();
     runs.sort_by_key(|(said, runs)| (std::cmp::Reverse(*runs), said.clone()));
@@ -2778,13 +2841,7 @@ fn not_passing(
 }
 
 impl Left {
-    fn of(
-        row: &Row,
-        counted: &Counted,
-        known: &Known,
-        specs: &BTreeMap<u16, Spec>,
-        suites: &[Expected],
-    ) -> Left {
+    fn of(row: &Row, counted: &Counted, known: &Known, explains: &Explains, suites: &[Expected]) -> Left {
         let written: Vec<&texts::About> = row.specs.iter().filter_map(|spec| known.about.get(spec)).collect();
         let missing = || written.iter().flat_map(|about| &about.missing);
         let held = missing().filter(|name| known.whose.held.contains_key(*name));
@@ -2794,8 +2851,8 @@ impl Left {
             own.map(|text| text.name.clone()).collect()
         };
         let count = counted.count(|subsystem, _| subsystem == row.subsystem);
-        let runs = not_passing(row, &known.whose, specs, suites, false);
-        let plans = row.specs.iter().filter_map(|spec| specs.get(spec)).flat_map(|spec| &spec.rows);
+        let runs = not_passing(row, &known.whose, explains, suites, false);
+        let plans = row.specs.iter().filter_map(|spec| explains.specs.get(spec)).flat_map(|spec| &spec.rows);
         let todo = plans.flat_map(|plan| {
             let entries = plan.entries.iter().chain(&plan.explained);
             entries.filter_map(move |entry| match entry {
@@ -2951,6 +3008,9 @@ mod tests {
     const SPEC_OF_WORDS: &str = "# Spec\n\n**Status**: Active | **Lane**: a\n\n- **FR1 — A.** A MUST b.\n\n\
         ## Verification plan\n\n| FR | Verification | Type |\n|---|---|---|\n| FR1 | PLAN | unit |\n\n\
         ## Decision log\n\n### DEC-3 — What is left out\n\nEd448.\n\n### DEC-4 — What is taken\n\nEd25519.\n";
+
+    /// A page of the disagreements with one row.
+    const PAGE: &str = "| Case | What the text says |\n|---|---|\n| `a-case` | 4 |\n";
 
     /// Two texts: of `one` all calls are known, and `two` says of none what it calls.
     const LINES: &str = r#"{"text":"one","unit":"3.1","kind":"algorithm","waits":[],"uses":["3.2","4"]}
@@ -3481,12 +3541,12 @@ mod tests {
             let path = format!("specs/{number:03}-a/spec.md");
             let (plan, level) = plan.split_once(" | ").unwrap_or((plan, "unit"));
             let spec = SPEC_OF_WORDS.replace("PLAN | unit", &format!("{plan} | {level}"));
-            let (specs, _) = specs::read(&Tree::of(&[(&path, &spec)]));
+            let explains = Explains::of(&Tree::of(&[(&path, &spec), (DISAGREEMENTS, PAGE)]));
             Left::of(
                 &row,
                 &counted,
                 &known,
-                &specs,
+                &explains,
                 &[suite("Words", causes), suite("Shapes", vec![cause(Status::Fail, "x", None)])],
             )
         };
@@ -3501,20 +3561,21 @@ mod tests {
             by("§ 002 DEC-3"),
             cause(Status::Skip, "decorators is a proposal", Some(NO_EDITION)),
             cause(Status::Skip, "it is the license", Some(NO_TEST)),
-            cause(Status::Fail, "another answer", Some("docs/disagreements.md")),
+            cause(Status::Fail, "another answer", Some("docs/disagreements.md, a-case")),
         ];
         assert!(of(done, &[], explained.clone(), "`TODO theorem A.b`").is_complete());
         // They are shown with what explains them, apart from those that are left.
-        let (specs, _) = specs::read(&Tree::of(&[("specs/002-a/spec.md", SPEC_OF_WORDS)]));
+        let explains =
+            Explains::of(&Tree::of(&[("specs/002-a/spec.md", SPEC_OF_WORDS), (DISAGREEMENTS, PAGE)]));
         let row = rows().into_iter().find(|row| row.subsystem == "Words").unwrap();
         let all = [suite("Words", [explained, vec![cause(Status::Fail, "x", None)]].concat())];
-        let runs = |is_meant| not_passing(&row, &Whose::default(), &specs, &all, is_meant);
+        let runs = |is_meant| not_passing(&row, &Whose::default(), &explains, &all, is_meant);
         assert_eq!(runs(false), [("Words/a, fail: x".to_string(), 3)]);
         assert_eq!(as_meant("Words", &[]), "");
         assert_eq!(
             as_meant("Words", &runs(true)),
             "\nWhat runs for Words say that do not pass and are not meant to:\n       \
-             3  Words/a, fail (docs/disagreements.md): another answer\n       \
+             3  Words/a, fail (docs/disagreements.md, a-case): another answer\n       \
              3  Words/a, skip (no test): it is the license\n       \
              3  Words/a, skip (spec 002 DEC-3): unsupported: Ed448\n       \
              3  Words/a, skip (spec 004 FR16): decorators is a proposal\n"
@@ -3537,6 +3598,11 @@ mod tests {
             (of(done, &[], vec![by("§ 002")], ""), "a spec, and nothing in it"),
             (of(done, &[], vec![cause(Status::Timeout, "out of steps", None)], ""), "a timeout"),
             (of(done, &[], vec![cause(Status::Fail, "x", Some("docs/open-points.md"))], ""), "an open point"),
+            (of(done, &[], vec![cause(Status::Fail, "x", Some(DISAGREEMENTS))], ""), "a page without a case"),
+            (
+                of(done, &[], vec![cause(Status::Fail, "x", Some("docs/disagreements.md, b"))], ""),
+                "a case that is not there",
+            ),
             (of(done, &[], Vec::new(), "`TODO suite words/a`"), "a suite to be built"),
             (of(done, &[], Vec::new(), "`TODO words_match` | differential"), "a comparison that is a test"),
         ] {
@@ -3617,6 +3683,41 @@ mod tests {
         assert_eq!(of(&whose), [""; 0]);
     }
 
+    /// spec 006 FR16: a unit that waits for a decision is open, says where the question stands, and is none that a lane has to write. A line about one that is done, or
+    /// about none, is refused.
+    #[test]
+    fn what_waits_for_a_decision_holds_no_lane() {
+        let texts = [text("one", "Shapes"), text("two", "Words")];
+        let count = |name: &str| {
+            let mut whose = Whose::default();
+            let own = BTreeMap::from([(name.to_string(), "asked on Dec 30".to_string())]);
+            whose.undecided.insert("one".to_string(), own);
+            Counted::new(rows(), units(LINES), &texts, &whose)
+        };
+        let before = Counted::new(rows(), units(LINES), &texts, &Whose::default()).unwrap();
+        let open: Vec<Listed> = before
+            .listed()
+            .filter(|unit| unit.text == "one" && matches!(unit.state, State::ToWrite(_)))
+            .collect();
+        let own = &open[0].unit;
+        let after = count(own).unwrap();
+        let state = |counted: &Counted| {
+            counted.listed().find(|unit| unit.text == "one" && unit.unit == *own).unwrap().state
+        };
+        assert_eq!(state(&after), State::Undecided("asked on Dec 30".to_string()));
+        // It counts as open, and what is kept of a commit says so too.
+        let all = |counted: &Counted| counted.count(|_, unit| unit.text == "one");
+        assert_eq!(
+            (all(&after).units, all(&after).transcribed),
+            (all(&before).units, all(&before).transcribed)
+        );
+        let mut states = States::default();
+        after.units.iter().filter(|(_, unit)| unit.unit == *own).for_each(|(_, unit)| states.add(unit));
+        assert_eq!(states.units()[own.as_str()], state(&after));
+        let done = before.listed().find(|unit| unit.text == "one" && unit.state == State::Done).unwrap().unit;
+        assert!(count(&done).is_err() && count("77").is_err());
+    }
+
     /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.
     #[test]
     fn runs_are_for_the_subsystem_that_they_need() {
@@ -3632,7 +3733,7 @@ mod tests {
         let own = whose("test262: x is in es2027", "Words");
         assert!(own.check_runs(&rows(), &all).is_ok());
         let of = |is_meant| -> Vec<(&str, usize)> {
-            let all = all[0].not_passing(&own, &BTreeMap::new(), is_meant).into_iter();
+            let all = all[0].not_passing(&own, &Explains::of(&Tree::default()), is_meant).into_iter();
             all.map(|(subsystem, _, runs)| (subsystem, runs)).collect()
         };
         assert_eq!((of(false), of(true)), (vec![("Words", 5), ("Shapes", 2)], vec![]));

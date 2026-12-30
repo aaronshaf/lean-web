@@ -202,10 +202,10 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-619003-1.js [non-strict]
 
-fail (docs/disagreements.md): Test262Error: Expected SameValue(«undefined», «"y"») to be true (runtime)
+fail (docs/disagreements.md, what-only-engines-have): Test262Error: Expected SameValue(«undefined», «"y"») to be true (runtime)
   staging/sm/statements/regress-642975.js [non-strict, strict]
 
-fail (docs/disagreements.md): TypeError (runtime)
+fail (docs/disagreements.md, caller-of-a-function): TypeError (runtime)
   built-ins/Function/15.3.5.4_2-12gs.js [non-strict]
   built-ins/Function/15.3.5.4_2-14gs.js [non-strict]
   built-ins/Function/15.3.5.4_2-75gs.js [non-strict]

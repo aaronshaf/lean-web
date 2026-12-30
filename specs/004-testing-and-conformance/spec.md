@@ -174,7 +174,7 @@ run <slice>
 
 - `run` names a slice that runs when nobody names one. Every test of the suite is in such a slice or on the skip list, and a suite with one that is neither does not run at all.
 - The word is a status, `fail`, `crash`, `timeout` or `skip`, or `long` for runs that pass with more steps than a landing waits for. What the runs say is one line, as the runner reports it.
-- The explanation is a page of this repository, a requirement or a decision, or `after <version>` for a test of what came after a version that the version set picks (FR16). It is written by hand and stays while the run says the same.
+- The explanation is a page of this repository, a requirement or a decision, or `after <version>` for a test of what came after a version that the version set picks (FR16). For the page of the disagreements it names the row too, `docs/disagreements.md, <case>`, which has to be there. It is written by hand and stays while the run says the same.
 - Under it, indented by two spaces, are the runs that say so: a test by its path from the suite's root, with its modes (`non-strict`, `strict`, `module`, `raw`), or a case by its name, which has none. A directory stands for all its runs while every one of them is skipped for one reason; the number of its runs has to be right, and nothing else in it is listed.
 - For WPT a test is its path with its variant, its mode is the scope, and a subtest follows behind ` | `, with a line feed in its name written as `\n`.
 - `--update` writes the file sorted, with a head that says all this, so that the same results give the same bytes.

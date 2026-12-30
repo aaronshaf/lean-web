@@ -16,10 +16,10 @@ steps = ["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]
 steps = ["ecma262", "ECMA-262: *", "Workers, storage and devices: *"]
 
 [parser]
-steps = ["tc39-temporal", "Temporal: *", "Web platform: html"]
+steps = ["Temporal: tc39-temporal", "Temporal: *", "Web platform: html"]
 
 [intl]
-steps = ["ecma402", "uts10", "Intl: *", "Security policies: *"]
+steps = ["ecma402", "uts10", "Intl: tc39-temporal", "Intl: *", "Security policies: *"]
 
 [check]
 steps = [

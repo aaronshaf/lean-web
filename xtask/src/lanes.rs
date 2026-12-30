@@ -9,7 +9,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use serde::Deserialize;
 
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, Listed, State, Texts, UNSEEN, grouped};
+use crate::coverage::{self, Explains, Listed, State, Texts, UNSEEN, grouped};
 use crate::measures::{All, Gate, Measured, Progress};
 use crate::rate;
 use crate::repo::Repo;
@@ -51,14 +51,17 @@ pub struct Name {
     subsystem: Option<String>,
     /// The name of a text, where `*` is any part of it.
     text: String,
+    /// What other lanes name by itself is theirs, and no part of a `*` here.
+    but: Vec<Name>,
 }
 
 impl From<String> for Name {
     fn from(name: String) -> Name {
-        match name.split_once(": ") {
-            Some((subsystem, text)) => Name { subsystem: Some(subsystem.into()), text: text.into() },
-            None => Name { subsystem: None, text: name },
-        }
+        let (subsystem, text) = match name.split_once(": ") {
+            Some((subsystem, text)) => (Some(subsystem.into()), text.into()),
+            None => (None, name),
+        };
+        Name { subsystem, text, but: Vec::new() }
     }
 }
 
@@ -72,7 +75,9 @@ impl std::fmt::Display for Name {
 impl Name {
     /// Whether it is for a text with units of this subsystem.
     pub fn is_for(&self, text: &str, subsystem: &str) -> bool {
-        coverage::matches(&self.text, text) && self.subsystem.as_ref().is_none_or(|own| own == subsystem)
+        coverage::matches(&self.text, text)
+            && self.subsystem.as_ref().is_none_or(|own| own == subsystem)
+            && !self.but.iter().any(|other| other.is_for(text, subsystem))
     }
 
     /// Whether it names one text and not all whose names have a form.
@@ -89,6 +94,13 @@ impl Step {
     pub fn names(&self) -> &[Name] {
         match self {
             Step::One(name) => std::slice::from_ref(name),
+            Step::Several(names) => names,
+        }
+    }
+
+    fn names_mut(&mut self) -> &mut [Name] {
+        match self {
+            Step::One(name) => std::slice::from_mut(name),
             Step::Several(names) => names,
         }
     }
@@ -117,14 +129,31 @@ impl std::fmt::Display for Step {
 
 impl Lanes {
     pub fn read(text: &str) -> Result<Lanes> {
-        let lanes: Lanes = toml::from_str(text).with_context(|| format!("reading {FILE}"))?;
+        let mut lanes: Lanes = toml::from_str(text).with_context(|| format!("reading {FILE}"))?;
         for (name, lane) in &lanes.0 {
             let is_one = lane.steps.is_empty() != lane.free.is_none();
             ensure!(is_one, "{FILE}: {name} has either `steps` or `free`, with why it writes no text");
             let empty = lane.steps.iter().any(|step| step.names().is_empty());
             ensure!(!empty, "{FILE}: a step of {name} has no text");
         }
+        lanes.leave_to_others();
         Ok(lanes)
+    }
+
+    /// A text that a lane names by itself is that lane's, and no part of what another one has by a `*`: when parser has `Web platform: html`, check's
+    /// `Web platform: *` is without it. A text that two lanes name is of both.
+    fn leave_to_others(&mut self) {
+        let mut named: Vec<(String, Name)> = Vec::new();
+        for (lane, Lane { steps, .. }) in &self.0 {
+            let own = steps.iter().flat_map(Step::names).filter(|name| name.is_one());
+            named.extend(own.map(|name| (lane.clone(), name.clone())));
+        }
+        for (lane, Lane { steps, .. }) in &mut self.0 {
+            for name in steps.iter_mut().flat_map(Step::names_mut).filter(|name| !name.is_one()) {
+                name.but =
+                    named.iter().filter(|(other, _)| other != lane).map(|(_, one)| one.clone()).collect();
+            }
+        }
     }
 
     pub fn of(repo: &Repo) -> Result<Lanes> {
@@ -137,6 +166,7 @@ impl Lanes {
         for (name, lane) in other.0 {
             self.0.entry(name).or_insert(lane);
         }
+        self.leave_to_others();
     }
 
     /// The lanes that have texts to write.
@@ -182,6 +212,8 @@ struct Numbers {
     to_write: usize,
     /// Those of them that are paragraphs which nobody has looked at.
     unseen: usize,
+    /// Those that wait for a decision and hold no lane.
+    undecided: usize,
 }
 
 impl Numbers {
@@ -192,6 +224,7 @@ impl Numbers {
                 State::Done => all.done += 1,
                 State::ReadOnce => all.read_once += 1,
                 State::LeftOut(_) => all.left_out += 1,
+                State::Undecided(_) => all.undecided += 1,
                 State::ToWrite(waits) => {
                     all.to_write += 1;
                     all.unseen += usize::from(waits.iter().any(|what| what == UNSEEN));
@@ -351,7 +384,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
 /// What measures the texts of this checkout.
 fn gate_of(repo: &Repo, texts: &Texts) -> Result<Gate> {
     let tree = Tree::load(repo)?;
-    let gate = Gate::of(repo, &tree, &coverage::explains(&tree))?;
+    let gate = Gate::of(repo, &tree, &Explains::of(&tree))?;
     let wrong: Vec<String> = gate.wrong(repo, texts)?.iter().map(ToString::to_string).collect();
     ensure!(wrong.is_empty(), "{}", wrong.join("\n"));
     Ok(gate)
@@ -459,9 +492,13 @@ fn nobody_writes(lanes: &Lanes, all: &[Listed], texts: &Texts) -> String {
 /// How far a step is, in two lines.
 fn said(numbers: &Numbers) -> String {
     let [to_write, unseen, done, read_once, left_out] = numbers.shown();
+    let undecided = match numbers.undecided {
+        0 => String::new(),
+        count => format!("{} wait for a decision, and hold no lane.\n", grouped(count)),
+    };
     format!(
         "{to_write} units are to be written, {unseen} of them paragraphs that nobody has looked at.\n\
-         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n"
+         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n{undecided}"
     )
 }
 
@@ -629,13 +666,35 @@ mod tests {
         assert_eq!(of(wrong).len(), 5);
     }
 
+    /// spec 006 FR13, FR14: a text that a lane has by its name is no part of what another one has by a `*`, and one that two lanes name is of both.
+    #[test]
+    fn a_text_is_of_the_lane_that_names_it() {
+        let all = units();
+        let order = "[one]\nsteps = [\"av1\", \"Web platform: html\", \"Codecs: *\"]\n[two]\nsteps = [\"av1\", \"Codecs: *\", \"*\"]\n";
+        let of = |lanes: &Lanes, lane: &str| -> Vec<Vec<String>> {
+            let show = |unit: &&Listed| format!("{}:{}", unit.text, unit.unit);
+            let steps = &lanes.lane(lane).unwrap().steps;
+            steps.iter().map(|step| step.units(&all).iter().map(show).collect()).collect()
+        };
+        let lanes = Lanes::read(order).unwrap();
+        let sizes = |lane: &str| of(&lanes, lane).iter().map(Vec::len).collect::<Vec<_>>();
+        // `Codecs: *` is without AV1 for both, since the other one names it, and neither loses it.
+        assert_eq!((sizes("one"), sizes("two")), (vec![5, 1, 2], vec![5, 2, 3]));
+        assert_eq!(of(&lanes, "two")[2], ["vp8:1", "vp8:2", "html:2"]);
+        // One that comes with a lane that is new here counts, too.
+        let mut old = Lanes::read("[two]\nsteps = [\"*\"]").unwrap();
+        assert_eq!(of(&old, "two")[0].len(), all.len());
+        old.add_new(Lanes::read("[one]\nsteps = [\"html\"]").unwrap());
+        assert_eq!(of(&old, "two")[0].len(), all.len() - 2);
+    }
+
     /// spec 006 FR14: a unit that only waits for its second reader is written, and so is one that is left out with its reason; a paragraph that nobody has looked
     /// at is not.
     #[test]
     fn written_is_told_from_read() {
         let all = units();
         let own: Vec<&Listed> = all.iter().filter(|unit| unit.text == "av1").collect();
-        let numbers = Numbers { done: 1, read_once: 1, left_out: 1, to_write: 2, unseen: 1 };
+        let numbers = Numbers { done: 1, read_once: 1, left_out: 1, to_write: 2, unseen: 1, undecided: 0 };
         assert_eq!(Numbers::of(&own), numbers);
     }
 

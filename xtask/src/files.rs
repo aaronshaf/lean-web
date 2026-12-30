@@ -7,6 +7,7 @@ use versions::Versions;
 
 use crate::citations;
 use crate::cli::{Args, Verdict};
+use crate::coverage;
 use crate::generate;
 use crate::layout;
 use crate::repo::Repo;
@@ -84,14 +85,17 @@ fn check_dependencies(tree: &Tree) -> Result<Vec<Finding>> {
 /// Every expectations file can be read, and what explains a run in one holds (spec 004 FR5, FR16): a page of
 /// this repository, a requirement, which `spec-check` finds, or `after <version>`, for a test of what came
 /// after a version that the file's version set picks. With a newer version in the set, such a line has to go.
+/// For the page of the disagreements it is one of its rows, `docs/disagreements.md, <case>`: the page alone would explain everything.
 fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec<Finding> {
     let mut findings = Vec::new();
+    let rows = coverage::disagreements(tree);
     let files = layout::under(tree, "tests/expectations/").filter(|(path, _)| path.ends_with(".txt"));
     for (path, text) in files.map(|(path, _)| (path, &tree.files[path])) {
         let set = path.rsplit('/').next().and_then(|name| name.strip_suffix(".txt")).unwrap_or_default();
         let picks = |version: &str| sets.get(set).is_some_and(|picked| picked.contains(version));
         let holds = |why: &str| {
-            tree.files.contains_key(why)
+            (tree.files.contains_key(why) && why != coverage::DISAGREEMENTS)
+                || coverage::row_of(why).is_some_and(|row| rows.contains(row))
                 || why.strip_prefix("after ").is_some_and(picks)
                 || citations::citations(why).iter().any(|c| c.item.is_some())
         };
@@ -100,7 +104,9 @@ fn check_expectations(tree: &Tree, sets: &BTreeMap<&str, BTreeSet<&str>>) -> Vec
             Ok(expected) => {
                 for why in expected.explanations().into_iter().filter(|why| !holds(why)) {
                     let message = format!(
-                        "explains a run by `{why}`, which is no page that is there, no requirement, and not `after` a version of the set `{set}`"
+                        "explains a run by `{why}`, which is no page that is there, no `{}, <case>` with a case that has a line there, no requirement, and not \
+                         `after` a version of the set `{set}`",
+                        coverage::DISAGREEMENTS
                     );
                     findings.push(Finding::new(path, 0, message));
                 }
@@ -218,9 +224,15 @@ fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
     findings
 }
 
-/// Tools are Rust, no crate has `unsafe` code, and generated files are not committed.
+/// Tools are Rust, no crate has `unsafe` code, and generated files are not committed. A program in JavaScript is a test, or one that a Rust program gives to an
+/// engine (`include_str!`): any other would be a tool.
 fn check(tree: &Tree) -> Vec<Finding> {
     let mut findings = Vec::new();
+    let is_given_to_an_engine = |path: &str| {
+        let (directory, name) = path.rsplit_once('/').unwrap_or(("", path));
+        let given = format!("include_str!(\"{name}\")");
+        tree.under(&format!("{directory}/"), ".rs").any(|(_, text)| text.contains(&given))
+    };
     for (path, text) in &tree.files {
         if generate::is_generated(path) {
             let message = "is generated: `cargo xtask gen` writes it, and git ignores it (spec 003 FR8)";
@@ -232,6 +244,14 @@ fn check(tree: &Tree) -> Vec<Finding> {
                 path,
                 0,
                 "is a script: tools are Rust, run by `cargo xtask` (spec 002 FR2)",
+            ));
+        }
+        let is_a_test = path.starts_with("tests/") || path.contains("/tests/") || path.starts_with("inputs/");
+        if ["js", "mjs", "cjs", "ts"].contains(&extension) && !is_a_test && !is_given_to_an_engine(path) {
+            findings.push(Finding::new(
+                path,
+                0,
+                "is a program in JavaScript that is no test and that no Rust program beside it gives to an engine: tools are Rust (spec 002 FR2)",
             ));
         }
     }
@@ -325,7 +345,8 @@ mod tests {
         findings.into_iter().map(|f| f.path).collect()
     }
 
-    /// spec 002 FR2: shell and Python scripts are refused, by name and by their first line.
+    /// spec 002 FR2: shell and Python scripts are refused, by name and by their first line, and so is JavaScript that is no test and that no Rust program beside it
+    /// gives to an engine.
     #[test]
     fn scripts_are_refused() {
         let tree = Tree::of(&[
@@ -335,9 +356,16 @@ mod tests {
             ("tools/d", "#!/usr/bin/env python3\n"),
             ("tests/hashbang.js", "#!/usr/bin/env node\n"),
             ("xtask/src/other.rs", "#![allow(unused)]\n"),
+            ("crates/a/src/count.js", "1"),
+            ("crates/a/src/page.js", "2"),
+            ("crates/a/src/sides.rs", "const PAGE: &str = include_str!(\"page.js\");\n"),
+            ("subprojects/b/tests/c/d.js", "3"),
             ("docs/a.md", "run `sh x`"),
         ]);
-        assert_eq!(found(check(&tree)), ["tools/a.sh", "tools/b.py", "tools/c", "tools/d"]);
+        assert_eq!(
+            found(check(&tree)),
+            ["crates/a/src/count.js", "tools/a.sh", "tools/b.py", "tools/c", "tools/d"]
+        );
     }
 
     /// spec 003 FR8: a generated file that was added against .gitignore is refused.
@@ -390,10 +418,17 @@ mod tests {
             ("fail (after es2025): x\n  a.js [strict]", true),
             ("fail (after): x\n  a.js [strict]", true),
             ("fail (docs/b.md): x\n  a.js [strict]", true),
+            ("fail (docs/disagreements.md, a-case): x\n  a.js [strict]", false),
+            ("fail (docs/disagreements.md, b): x\n  a.js [strict]", true),
+            ("fail (docs/disagreements.md): x\n  a.js [strict]", true),
             ("fail (a gap in the standard): x\n  a.js [strict]", true),
             ("fails a.js [strict]: x", true),
         ] {
-            let tree = Tree::of(&[("tests/expectations/suite/latest.txt", line), ("docs/a.md", "")]);
+            let tree = Tree::of(&[
+                ("tests/expectations/suite/latest.txt", line),
+                ("docs/a.md", ""),
+                (coverage::DISAGREEMENTS, "| `a-case` | it does otherwise |"),
+            ]);
             assert_eq!(check_expectations(&tree, &sets).len(), usize::from(refused), "{line}");
         }
     }

@@ -138,12 +138,21 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     Ok(true)
 }
 
-/// The units of a text without those of a file in it that is a text of its own: a chapter of Temporal amends ECMA-402, and is counted as that.
+/// The units of a text without those of a file in it that is a text of its own: a chapter of Temporal amends ECMA-402, and is counted as that. Whoever writes
+/// ECMA-402 writes that chapter, too.
 pub fn own_units(units: Vec<Unit>, text: &Edition, all: &[Edition]) -> Vec<Unit> {
     let others = all.iter().filter(|other| other.input == text.input && other.name != text.name);
     let files: Vec<&Path> = others.map(|other| Path::new(&other.file)).collect();
-    units.into_iter().filter(|unit| !files.contains(&unit.page.as_path())).collect()
+    let own = units.into_iter().filter(|unit| !files.contains(&unit.page.as_path()));
+    own.map(|unit| {
+        let is_of_402 = unit.text == "tc39-temporal" && unit.page.ends_with(AMENDS_402);
+        Unit { subsystem: is_of_402.then_some("Intl").or(unit.subsystem), ..unit }
+    })
+    .collect()
 }
+
+/// The chapter of Temporal that amends ECMA-402.
+const AMENDS_402: &str = "spec/intl.html";
 
 /// What holds a sentence back, from where its readings end: the words there, with names, values and numbers taken out. A sentence whose
 /// readings get to its end without being one is told by how it begins.
