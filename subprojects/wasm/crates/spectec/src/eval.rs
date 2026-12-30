@@ -44,6 +44,24 @@ fn index(e: &Exp) -> Option<usize> {
     }
 }
 
+/// The sequence that `x*` ranges over, where the body is `x` itself.
+fn whole<'e>(body: &Exp, ite: &'e IterExp) -> Option<&'e Exp> {
+    match (&body.it, ite.vars.as_slice()) {
+        (VarE(x), [(y, xs)]) if x.it == y.it => Some(xs),
+        _ => None,
+    }
+}
+
+/// The length of a sequence, if a pattern says it.
+fn length(e: &Exp) -> Option<usize> {
+    match &e.it {
+        ListE(es) => Some(es.len()),
+        IterE(_, IterExp { iter: Iter::ListN(n, _), .. }) => index(n),
+        CatE(e1, e2) => Some(length(e1)? + length(e2)?),
+        _ => None,
+    }
+}
+
 fn head_normal(e: &Exp) -> bool {
     match &e.it {
         BoolE(_) | NumE(_) | TextE(_) | OptE(_) | ListE(_) | TupE(_) | CaseE(..) | StrE(..) => true,
@@ -53,6 +71,9 @@ fn head_normal(e: &Exp) -> bool {
 }
 
 pub fn is_value(e: &Exp) -> bool {
+    if e.done.get() {
+        return true;
+    }
     match &e.it {
         BoolE(_) | NumE(_) | TextE(_) | OptE(None) => true,
         ListE(es) | TupE(es) => es.iter().all(is_value),
@@ -248,6 +269,17 @@ impl Env {
     }
 
     pub fn reduce_exp(&self, st: bool, e: &Exp) -> R<Exp> {
+        if e.done.get() {
+            return Ok((e.clone(), true));
+        }
+        let (out, ok) = self.reduce_once(st, e)?;
+        if self.strict && !st && ok && is_value(&out) {
+            out.done.set(true);
+        }
+        Ok((out, ok))
+    }
+
+    fn reduce_once(&self, st: bool, e: &Exp) -> R<Exp> {
         if let Some(trace) = &self.trace {
             trace.steps.update(|n| n + 1);
             if trace.limit.get() > 0 && trace.steps.get() > trace.limit.get() {
@@ -300,9 +332,16 @@ impl Env {
                     Partial::New(it) => it,
                     Partial::Left => e1.it.clone(),
                     Partial::Right => e2.it.clone(),
-                    Partial::Unknown => BinE(*op, *t, e1, e2),
-                    Partial::Undefined => {
+                    // Two numbers without a result: a remainder by 0, a difference that is no natural number. The official tool leaves
+                    // it as it is and does not say that it is undefined.
+                    Partial::Unknown if !(self.strict && is_value(&e1) && is_value(&e2)) => {
+                        BinE(*op, *t, e1, e2)
+                    }
+                    Partial::Unknown | Partial::Undefined => {
                         ok = false;
+                        if *op == BinOp::Pow && matches!(&e2.it, NumE(n) if n.is_large()) {
+                            self.too_large();
+                        }
                         BinE(*op, *t, e1, e2)
                     }
                 }
@@ -441,13 +480,46 @@ impl Env {
                 }
                 // A parameter, or a function without a definition.
                 if def.clauses.is_empty() {
+                    let choice = self.trace.as_ref().and_then(|t| t.choices.borrow().get(&x.it).cloned());
+                    if let Some(choice) = choice {
+                        return Ok((choice, ok));
+                    }
+                    if let [a] = out.as_slice()
+                        && let ExpA(e1) = &a.it
+                        && let NumE(q) = &e1.it
+                        && let Some(n) = q.builtin(&x.it)
+                    {
+                        return Ok(match n {
+                            Some(n) => (at(NumE(n), e), ok),
+                            None => (at(CallE(x.clone(), out), e), false),
+                        });
+                    }
                     return Ok((at(CallE(x.clone(), out), e), ok));
                 }
+                let trace = self.trace.as_ref().filter(|_| self.strict && !st && ok);
+                let place = trace.and_then(|t| t.memo.borrow().place(x, &out));
+                if let (Some(trace), Some(place)) = (trace, place)
+                    && let Some(known) = trace.memo.borrow().find(place, x, &out)
+                {
+                    return Ok(known);
+                }
+                let was_too_large = trace.is_some_and(|t| t.too_large.get());
+                let keep = |args: Vec<Arg>, result: (Exp, bool)| {
+                    if let (Some(trace), Some(place)) = (trace, place)
+                        && trace.too_large.get() == was_too_large
+                    {
+                        trace.memo.borrow_mut().keep(place, x, args, result.clone());
+                    }
+                    Ok(result)
+                };
                 match get!(ok, self.reduce_clauses(st, x, &out, &def.clauses)) {
-                    None => CallE(x.clone(), out),
+                    None => {
+                        let call = at(CallE(x.clone(), out.clone()), e);
+                        return keep(out, (call, ok));
+                    }
                     Some(e) => {
                         let e = get!(ok, r(&e));
-                        return Ok((e, ok));
+                        return keep(out, (e, ok));
                     }
                 }
             }
@@ -552,6 +624,12 @@ impl Env {
         if !bounded && es.is_empty() || !es.iter().all(|e| head_normal(e)) {
             return stuck(true);
         }
+        if let (Iter::List, Some(xs)) = (&ite.iter, whole(e1, &ite))
+            && matches!(xs.it, ListE(_))
+            && eq_typ(&e.note, &xs.note)
+        {
+            return Ok((xs.clone(), true));
+        }
         match &ite.iter {
             Iter::Opt => {
                 if es.iter().all(|e| option(e).is_none()) {
@@ -578,8 +656,16 @@ impl Env {
                 self.reduce_exp(st, &at(IterE(e1.clone(), ite), e))
             }
             Iter::ListN(n, x) => {
-                let Some(n) = index(n) else { return stuck(true) };
-                if n > LONGEST {
+                let Some(n) = index(n) else {
+                    // It is no number yet, or a number of more than 32 bits.
+                    if matches!(n.it, NumE(_)) {
+                        self.too_large();
+                    }
+                    return stuck(true);
+                };
+                let longest = self.trace.as_ref().map_or(0, |t| t.longest.get());
+                if n > if longest > 0 { longest } else { LONGEST } {
+                    self.too_large();
                     return stuck(true);
                 }
                 if !es.iter().all(|e| elements(e).len() == n) {
@@ -786,6 +872,12 @@ impl Env {
         }
     }
 
+    /// Whether the patterns of a clause can be those of the arguments, which are values.
+    pub fn can_match(&self, args: &[Arg], clause: &Clause) -> bool {
+        let mut f = |s: &Subst, a: &Arg, b: &Arg| self.match_arg(false, s, a, b);
+        !matches!(match_list(&Subst::default(), args, &clause.args, &mut f), Ok((_, false)))
+    }
+
     fn reduce_clauses(&self, st: bool, x: &Id, args: &[Arg], clauses: &[Clause]) -> R<Option<Exp>> {
         // Whether a clause so far might apply.
         let mut open = false;
@@ -818,6 +910,12 @@ impl Env {
             }
         }
         Ok((None, open))
+    }
+
+    fn too_large(&self) {
+        if let Some(t) = &self.trace {
+            t.too_large.set(true);
+        }
     }
 
     /// What premises define beside `s`, if they hold.
@@ -1059,9 +1157,10 @@ impl Env {
                 Ok((get!(ok, r), ok))
             }
             (ListE(xs), CatE(y2, y3)) => {
-                let split = match (&y2.it, &y3.it) {
-                    (ListE(ys), _) if ys.len() <= xs.len() => Some(ys.len()),
-                    (_, ListE(ys)) if ys.len() <= xs.len() => Some(xs.len() - ys.len()),
+                // The official tool only knows the length of a list that is written with its elements.
+                let split = match (length(y2), length(y3)) {
+                    (Some(n), _) if n <= xs.len() => Some(n),
+                    (None, Some(n)) if n <= xs.len() => Some(xs.len() - n),
                     _ => None,
                 };
                 let Some(n) = split else { return Ok((None, false)) };
@@ -1139,6 +1238,12 @@ impl Env {
         y1: &Exp,
         ite: &IterExp,
     ) -> R<Option<Subst>> {
+        // `x*` alone is the whole sequence.
+        if let (ListE(_), Iter::List, Some(whole)) = (&x.it, &ite.iter, whole(y1, ite))
+            && eq_typ(&x.note, &whole.note)
+        {
+            return self.match_normal(st, s, x, whole);
+        }
         let mut ok = true;
         let mut inner = s.clone();
         ite.vars.iter().for_each(|(v, _)| inner.remove_var(v));

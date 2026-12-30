@@ -11,7 +11,7 @@ pub enum NumTyp {
 }
 
 /// A number with its type. A rational is in lowest terms with a positive denominator.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Num {
     Nat(Z),
     Int(Z),
@@ -50,6 +50,9 @@ pub enum CmpOp {
     Le,
     Ge,
 }
+
+/// A power with an exponent that is larger than this is not computed.
+const LARGEST: u32 = 1 << 14;
 
 /// The type an operator works on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -224,8 +227,16 @@ impl Num {
         }
     }
 
+    /// Whether no power with this exponent is computed.
+    pub fn is_large(&self) -> bool {
+        let (Num::Nat(n) | Num::Int(n) | Num::Rat(n, _)) = self;
+        n.abs().to_u32().is_none_or(|n| n > LARGEST)
+    }
+
     pub fn bin(op: BinOp, a: &Num, b: &Num) -> Option<Num> {
         use Num::*;
+        // The official tool would write out any power.
+        let exponent = |y: &Z| y.to_u32().filter(|y| *y <= LARGEST);
         let exact = |x: &Z, y: &Z| {
             if y.is_zero() {
                 return None;
@@ -248,10 +259,10 @@ impl Num {
             (BinOp::Div, Rat(n, d), Rat(m, e)) if !m.is_zero() => rat(n.mul(e), d.mul(m)),
             (BinOp::Mod, Nat(x), Nat(y)) if !y.is_zero() => Nat(x.div_rem(y).1),
             (BinOp::Mod, Int(x), Int(y)) if !y.is_zero() => Int(x.div_rem(y).1),
-            (BinOp::Pow, Nat(x), Nat(y)) => Nat(x.pow(y.to_u32()?)),
-            (BinOp::Pow, Int(x), Int(y)) if !y.is_neg() => Int(x.pow(y.to_u32()?)),
+            (BinOp::Pow, Nat(x), Nat(y)) => Nat(x.pow(exponent(y)?)),
+            (BinOp::Pow, Int(x), Int(y)) if !y.is_neg() => Int(x.pow(exponent(y)?)),
             (BinOp::Pow, Rat(n, d), Rat(m, e)) if e.is_one() && !m.is_neg() => {
-                let e = m.to_u32()?;
+                let e = exponent(m)?;
                 rat(n.pow(e), d.pow(e))
             }
             (BinOp::Pow, Rat(n, _), Rat(m, e)) if e.is_one() && !n.is_zero() => {
@@ -262,6 +273,35 @@ impl Num {
             }
             _ => return None,
         })
+    }
+
+    /// The functions on numbers that no clause of the source can compute, by their names in `wasm-gen`'s `numerics.spectec`. They are
+    /// not the official tool's. The inner `None` is that the function is undefined there.
+    pub fn builtin(&self, x: &str) -> Option<Option<Num>> {
+        let Num::Rat(n, d) = self else { return None };
+        // The greatest integer that is not above.
+        let floor = |n: &Z, d: &Z| {
+            let (q, r) = n.div_rem(d);
+            if n.is_neg() && !r.is_zero() { q.sub(&Z::from(1)) } else { q }
+        };
+        match x {
+            "floorz" => Some(Some(Num::Int(floor(n, d)))),
+            // The greatest i with 2^i below or at the number.
+            "log2z" if n.is_neg() || n.is_zero() => Some(None),
+            "log2z" => {
+                let i = n.bits() as i64 - d.bits() as i64;
+                let is_above = |i: i64| {
+                    let two = |i: i64| Z::from(2).pow(i.unsigned_abs() as u32);
+                    let (n, d) =
+                        if i < 0 { (n.mul(&two(i)), d.clone()) } else { (n.clone(), d.mul(&two(i))) };
+                    n >= d
+                };
+                Some(Some(Num::Int(Z::from(if is_above(i) { i } else { i - 1 }))))
+            }
+            "sqrtz" if n.is_neg() => Some(None),
+            "sqrtz" => Some(Some(Num::Nat(floor(n, d).sqrt()))),
+            _ => None,
+        }
     }
 
     /// The laws the official tool simplifies with when an operand is not a number.

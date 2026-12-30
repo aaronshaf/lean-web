@@ -190,17 +190,20 @@ impl Subst {
     }
 
     pub fn exp(&self, e: &Exp) -> Exp {
-        if self.is_empty() {
+        if self.is_empty() || e.done.get() {
             return e.clone();
+        }
+        if let VarE(x) = &e.it
+            && let Some(d) = self.var.get(&x.it)
+        {
+            let out = exp(d.it.clone(), e.at, self.typ(&e.note));
+            out.done.set(d.done.get());
+            return out;
         }
         let f = |e: &Exp| self.exp(e);
         let fs = |es: &[Exp]| es.iter().map(f).collect::<Vec<_>>();
         let it = match &e.it {
-            VarE(x) => match self.var.get(&x.it) {
-                None => VarE(x.clone()),
-                Some(d) => d.it.clone(),
-            },
-            BoolE(_) | NumE(_) | TextE(_) => e.it.clone(),
+            VarE(_) | BoolE(_) | NumE(_) | TextE(_) => e.it.clone(),
             SizeE(g) => SizeE(self.sym(g)),
             UnE(op, t, e1) => UnE(*op, *t, f(e1)),
             BinE(op, t, e1, e2) => BinE(*op, *t, f(e1), f(e2)),

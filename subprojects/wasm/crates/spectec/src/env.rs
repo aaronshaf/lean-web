@@ -3,7 +3,8 @@
 use crate::el::{Dots, strip_var_sub};
 use crate::il::*;
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
 
 /// What is known about a syntax type.
@@ -91,16 +92,91 @@ pub enum Outcome {
     Undefined,
 }
 
+/// A function and its arguments, with the result, which is undefined where the second part of that is `false`.
+type Kept = (Name, Vec<Arg>, (Exp, bool));
+
+/// What calls gave. A changed function only makes a difference to those that use it, so the others need not be computed again.
+#[derive(Debug, Default)]
+pub struct Memo {
+    /// By a hash of the function and its arguments.
+    calls: HashMap<u64, Vec<Kept>>,
+    /// Whether calls are kept, and the functions that are not the same all the time, whose calls are not.
+    pub is_on: bool,
+    pub changed: Rc<BTreeSet<Name>>,
+}
+
+impl Memo {
+    pub fn clear(&mut self) {
+        self.calls.clear();
+    }
+
+    /// The place of a call, if it is one that is kept.
+    pub(crate) fn place(&self, x: &Id, args: &[Arg]) -> Option<u64> {
+        if !self.is_on || self.changed.contains(&x.it) {
+            return None;
+        }
+        let mut hash = DefaultHasher::new();
+        x.it.hash(&mut hash);
+        for a in args {
+            match &a.it {
+                ExpA(e) if crate::eval::is_value(e) => hash_value(e, &mut hash),
+                DefA(y) if !self.changed.contains(&y.it) => y.it.hash(&mut hash),
+                TypA(_) => {}
+                _ => return None,
+            }
+        }
+        Some(hash.finish())
+    }
+
+    pub(crate) fn find(&self, place: u64, x: &Id, args: &[Arg]) -> Option<(Exp, bool)> {
+        let same = |(y, others, _): &&Kept| {
+            *y == x.it && others.len() == args.len() && others.iter().zip(args).all(|(a, b)| eq_arg(a, b))
+        };
+        self.calls.get(&place)?.iter().find(same).map(|(.., result)| result.clone())
+    }
+
+    pub(crate) fn keep(&mut self, place: u64, x: &Id, args: Vec<Arg>, result: (Exp, bool)) {
+        self.calls.entry(place).or_default().push((x.it.clone(), args, result));
+    }
+}
+
+/// What tells most values apart; `eq_exp` tells the others.
+fn hash_value(e: &Exp, hash: &mut DefaultHasher) {
+    match &e.it {
+        BoolE(b) => b.hash(hash),
+        NumE(n) => n.hash(hash),
+        TextE(t) => t.hash(hash),
+        ListE(es) | TupE(es) => {
+            es.len().hash(hash);
+            es.iter().for_each(|e| hash_value(e, hash));
+        }
+        OptE(e) => {
+            e.is_some().hash(hash);
+            e.iter().for_each(|e| hash_value(e, hash));
+        }
+        CaseE(_, e, _) | SubE(e, ..) => hash_value(e, hash),
+        StrE(fields, _) => fields.iter().for_each(|(_, e)| hash_value(e, hash)),
+        _ => {}
+    }
+}
+
 /// What the evaluator did.
 #[derive(Debug, Default)]
 pub struct Trace {
+    pub memo: RefCell<Memo>,
     /// How many expressions it reduced, and after how many it stops with an error, if not 0.
     pub steps: Cell<u64>,
     pub limit: Cell<u64>,
     /// The clauses that it came to, by the function and their places, and what became of them.
     pub outcomes: RefCell<BTreeSet<(Name, usize, Outcome)>>,
+    /// Whether there was something that is too large to compute: then what is not a value is not undefined.
+    pub too_large: Cell<bool>,
+    /// The longest sequence that it computes, if not 0, where the official tool computes any.
+    pub longest: Cell<usize>,
     /// Why the last premise failed.
     pub(crate) why: Cell<Outcome>,
+    /// The values of constants that have no clauses, by their names: what the source leaves to whoever uses it.
+    pub choices: RefCell<Map<Exp>>,
 }
 
 pub fn undeclared<T>(x: &Id, what: &str) -> Result<T, Error> {

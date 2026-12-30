@@ -53,6 +53,69 @@ fn sub_mag(a: &[u32], b: &[u32]) -> Vec<u32> {
     trim(out)
 }
 
+/// The quotient and the remainder by a number that is not 0: algorithm D of Knuth's volume 2, 4.3.1.
+fn div_mag(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
+    if cmp_mag(a, b) == Ordering::Less {
+        return (vec![], a.to_vec());
+    }
+    if let [d] = b {
+        let mut rem = 0u64;
+        let mut quot = vec![0; a.len()];
+        for (i, x) in a.iter().enumerate().rev() {
+            let t = (rem << 32) | u64::from(*x);
+            quot[i] = (t / u64::from(*d)) as u32;
+            rem = t % u64::from(*d);
+        }
+        return (quot, vec![rem as u32]);
+    }
+    // Both are shifted, so that the divisor's first digit is 2^31 or more: then the quotient of two digits by it is at most 2 too large.
+    let (n, m) = (b.len(), a.len() - b.len());
+    let shift = b[n - 1].leading_zeros();
+    let shifted = |x: &[u32], i: usize| {
+        let of = |i: usize| x.get(i).map_or(0, |d| u64::from(*d));
+        let below = if i == 0 { 0 } else { of(i - 1) };
+        ((((of(i) << 32) | below) << shift) >> 32) as u32
+    };
+    let v: Vec<u32> = (0..n).map(|i| shifted(b, i)).collect();
+    let mut u: Vec<u32> = (0..=a.len()).map(|i| shifted(a, i)).collect();
+    let mut quot = vec![0; m + 1];
+    for j in (0..=m).rev() {
+        let two = (u64::from(u[j + n]) << 32) | u64::from(u[j + n - 1]);
+        let (mut q, mut r) = (two / u64::from(v[n - 1]), two % u64::from(v[n - 1]));
+        while q >> 32 != 0 || q * u64::from(v[n - 2]) > (r << 32) | u64::from(u[j + n - 2]) {
+            q -= 1;
+            r += u64::from(v[n - 1]);
+            if r >> 32 != 0 {
+                break;
+            }
+        }
+        let (mut borrow, mut carry) = (0i64, 0u64);
+        for i in 0..n {
+            let p = q * u64::from(v[i]) + carry;
+            carry = p >> 32;
+            let t = i64::from(u[i + j]) - borrow - (p & 0xFFFF_FFFF) as i64;
+            u[i + j] = t as u32;
+            borrow = i64::from(t < 0);
+        }
+        let t = i64::from(u[j + n]) - borrow - carry as i64;
+        u[j + n] = t as u32;
+        if t < 0 {
+            // The digit was one too large.
+            q -= 1;
+            let mut carry = 0u64;
+            for i in 0..n {
+                let t = u64::from(u[i + j]) + u64::from(v[i]) + carry;
+                u[i + j] = t as u32;
+                carry = t >> 32;
+            }
+            u[j + n] = (u64::from(u[j + n]) + carry) as u32;
+        }
+        quot[j] = q as u32;
+    }
+    let rem = (0..n).map(|i| (((u64::from(u[i + 1]) << 32) | u64::from(u[i])) >> shift) as u32);
+    (quot, rem.collect())
+}
+
 impl Z {
     fn new(neg: bool, mag: Vec<u32>) -> Z {
         let mag = trim(mag);
@@ -114,25 +177,7 @@ impl Z {
     /// The quotient and the remainder, rounding towards zero.
     pub fn div_rem(&self, o: &Z) -> (Z, Z) {
         assert!(!o.is_zero(), "division by zero");
-        let mut quot = vec![0u32; self.mag.len()];
-        let mut rem: Vec<u32> = Vec::new();
-        for i in (0..self.mag.len()).rev() {
-            for bit in (0..32).rev() {
-                let mut carry = (self.mag[i] >> bit) & 1;
-                for d in rem.iter_mut() {
-                    let next = *d >> 31;
-                    *d = (*d << 1) | carry;
-                    carry = next;
-                }
-                if carry != 0 {
-                    rem.push(carry);
-                }
-                if cmp_mag(&rem, &o.mag) != Ordering::Less {
-                    rem = sub_mag(&rem, &o.mag);
-                    quot[i] |= 1 << bit;
-                }
-            }
-        }
+        let (quot, rem) = div_mag(&self.mag, &o.mag);
         (Z::new(self.neg != o.neg, quot), Z::new(self.neg, rem))
     }
 
@@ -146,6 +191,27 @@ impl Z {
             e >>= 1;
         }
         out
+    }
+
+    /// How many bits the magnitude has.
+    pub fn bits(&self) -> u32 {
+        self.mag.last().map_or(0, |d| self.mag.len() as u32 * 32 - d.leading_zeros())
+    }
+
+    /// The greatest number whose square is not above this one, which is not negative: by Newton's method, from above.
+    pub fn sqrt(&self) -> Z {
+        if self.is_zero() {
+            return Z::zero();
+        }
+        let two = Z::from(2);
+        let mut s = two.pow(self.bits() / 2 + 1);
+        loop {
+            let next = s.add(&self.div_rem(&s).0).div_rem(&two).0;
+            if next >= s {
+                return s;
+            }
+            s = next;
+        }
     }
 
     /// The digits of `s` in `radix`, underscores left out.
@@ -233,6 +299,23 @@ mod tests {
         assert_eq!(Z::parse(&big.to_string(), 10), big);
         let (q, r) = big.sub(&Z::from(1)).div_rem(&Z::from(1_000_000_007));
         assert_eq!(q.mul(&Z::from(1_000_000_007)).add(&r), big.sub(&Z::from(1)));
+        // Digits at the edges: those where the first guess of a digit of the quotient is one or two too large are among them.
+        let digits = [0i64, 1, 0x7FFF_FFFF, 0x8000_0000, 0x8000_0001, 0xFFFF_FFFE, 0xFFFF_FFFF];
+        let of = |ds: &[i64]| ds.iter().fold(Z::zero(), |n, d| n.mul(&Z::from(1 << 32)).add(&Z::from(*d)));
+        for i in 0..digits.len().pow(4) {
+            let a: Vec<i64> = (0..4).map(|k| digits[i / digits.len().pow(k) % digits.len()]).collect();
+            for j in 1..digits.len().pow(3) {
+                let b: Vec<i64> = (0..3).map(|k| digits[j / digits.len().pow(k) % digits.len()]).collect();
+                let (a, b) = (of(&a), of(&b));
+                let (q, r) = a.div_rem(&b);
+                assert!(r < b && q.mul(&b).add(&r) == a, "{a} / {b}");
+            }
+        }
+        // The greatest number whose square is not above.
+        for n in (0..200).map(Z::from).chain([big.clone(), big.sub(&Z::from(1)), Z::from(3).pow(161)]) {
+            let (s, one) = (n.sqrt(), Z::from(1));
+            assert!(s.mul(&s) <= n && n < s.add(&one).mul(&s.add(&one)), "the root of {n}");
+        }
         for a in -20i64..=20 {
             for b in -20i64..=20 {
                 let (x, y) = (Z::from(a), Z::from(b));

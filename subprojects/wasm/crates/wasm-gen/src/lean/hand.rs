@@ -74,7 +74,6 @@ const NOT_FOUND: &[(&str, usize, usize, &str)] = &[
     ("growmem", 1, 29, "`growing_a_memory`"),
     ("growtable", 1, 14, "`growing_a_table`"),
     ("iabs_", 1, 3, "0 is its own negative"),
-    ("idiv_", 1, 2, "`division_has_no_result`"),
     ("idiv_", 4, 19, "`division_has_no_result`"),
     ("imax_", 2, 3, EQUAL),
     ("imax_", 3, 2, EQUAL),

@@ -4,6 +4,7 @@ pub use crate::atom::{Atom, Mix, Mixop};
 use crate::el::Hint;
 pub use crate::num::*;
 pub use crate::source::*;
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -64,12 +65,16 @@ pub struct ExpN {
     pub it: ExpK,
     pub at: Region,
     pub note: Typ,
+    /// Whether the strict evaluator is done with it: it is a value, and nothing in it is to be replaced.
+    pub done: Cell<bool>,
 }
 
 pub type Exp = Rc<ExpN>;
 
 pub fn exp(it: ExpK, at: Region, note: Typ) -> Exp {
-    Rc::new(ExpN { it, at, note })
+    // A literal is a value, whoever comes to it first: so the evaluator needs as many steps for it every time.
+    let done = matches!(it, ExpK::BoolE(_) | ExpK::NumE(_) | ExpK::TextE(_));
+    Rc::new(ExpN { it, at, note, done: Cell::new(done) })
 }
 
 /// `checked` in `CaseE` and `StrE`: whether the value is known to satisfy the premises of its
