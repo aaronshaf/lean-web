@@ -27,7 +27,7 @@ use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{answers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts};
+use crate::{answers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts, words};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
@@ -2960,6 +2960,66 @@ fn of_one_text(repo: &Repo, args: &Args, known: &Known) -> Result<Option<Verdict
     std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
     std::fs::write(&path, said).with_context(|| format!("writing {}", path.display()))?;
     Ok(Some(Verdict::Pass))
+}
+
+/// A text for who marks many of its sentences at once (`marking.rs`): what its reader says of each, and where their marks go.
+pub struct Marker<'a> {
+    repo: &'a Repo,
+    known: Known,
+    programs: Programs,
+    name: String,
+    /// Whether it is a web standard: the reader of these keeps their marks itself, and wants to see what they are about.
+    is_web: bool,
+    has_words: bool,
+}
+
+impl<'a> Marker<'a> {
+    pub fn of(repo: &'a Repo, name: &str) -> Result<Marker<'a>> {
+        let known = Known::of(repo)?;
+        let all = readers_in(&known.tree)?;
+        let (text, reader) = known.reader_of(&all, name)?;
+        let is_web = reader.package == "notation";
+        let has_words = words::may_be_quoted(repo, &known.versions, &text.input)?;
+        Ok(Marker {
+            repo,
+            programs: Programs::build(repo)?,
+            name: name.to_string(),
+            is_web,
+            has_words,
+            known,
+        })
+    }
+
+    /// Every sentence in a line, with a TAB between its name, kind, state, mark and words.
+    pub fn list(&self) -> Result<String> {
+        match self.is_web {
+            true => repo::output(self.programs.command("notation").args(["web", "units", &self.name])),
+            false => self.known.ask_of(self.repo, "list", &self.name, &[]),
+        }
+    }
+
+    /// What stands under the mark of a sentence with these words in a file for `take`.
+    pub fn under(&self, words: &str, beginning: &str) -> Option<String> {
+        let number = || format!("#{:016x}", units::marks::number_of(words));
+        self.is_web.then(|| if self.has_words { beginning.to_string() } else { number() })
+    }
+
+    /// Put the marks of a file into the one of the text, all or none; and say how many these are.
+    pub fn take(&self, given: &Path) -> Result<Vec<String>> {
+        let given = given.to_str().context("a path in UTF-8")?;
+        if self.is_web {
+            let said =
+                repo::output(self.programs.command("notation").args(["web", "mark", &self.name, given]))?;
+            return Ok(said.lines().map(str::to_string).collect());
+        }
+        let said = self.known.ask_of(self.repo, "marks", &self.name, &[given])?;
+        let path = self.known.place_of(&self.name, "marks.txt")?;
+        let changes = self.known.how_many(&path, &said);
+        let path = self.repo.path(&path);
+        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+        std::fs::write(&path, said).with_context(|| format!("writing {}", path.display()))?;
+        Ok(changes)
+    }
 }
 
 /// Whether a name is that of a section of a numbered text: `5.1.7`, `A`, `B.2`.

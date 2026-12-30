@@ -74,6 +74,15 @@ fn list(repo: &Repo) -> Result<List> {
     List::read(&fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?)
 }
 
+/// Whether the words of an input may be here, in the version that the project goes by.
+pub fn may_be_quoted(repo: &Repo, versions: &Versions, input: &str) -> Result<bool> {
+    let version = versions.set(DEFAULT_SET)?.version(input)?;
+    let pin =
+        versions.inputs().find(|(name, _)| *name == input).and_then(|(_, own)| own.versions.get(version));
+    let pin = pin.with_context(|| format!("{PINS} has no {input} {version}"))?;
+    list(repo)?.may_be_here(input, &pin.license, is_draft(pin))
+}
+
 /// Whether a version is an Internet-Draft, by its address.
 fn is_draft(pin: &Version) -> bool {
     pin.addresses().any(|address| address.contains("/draft-"))

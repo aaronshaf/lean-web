@@ -50,12 +50,8 @@ steps = [
 ]
 
 [net]
-steps = [
-    # The notations of all texts first, then the prose of each, in the order of the plan of spec 069. Beside TLS 1.3 are its test vectors and the values that a client puts in to be passed over.
-    ["rfc9110", "rfc9112", "rfc9111", "rfc5861", "rfc8246", "rfc9213", "rfc9651", "rfc7541", "rfc9113", "rfc9218", "rfc8441", "rfc9846", "rfc8448", "rfc8701"],
-    ["rfc5246", "rfc9000", "rfc9001", "rfc9002", "rfc8999", "rfc9147", "rfc6347"],
-    "Network protocols: *",
-]
+# One step: the notations and the marks of all its texts come first, and then their Lean, by technology in the order of the plan of spec 069.
+steps = ["Network protocols: *"]
 
 [fonts]
 # The four were written together, before a text had to be measured first.

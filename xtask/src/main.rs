@@ -27,6 +27,7 @@ mod layout;
 mod lean;
 mod literals;
 mod map;
+mod marking;
 mod measures;
 mod modules;
 mod moved;
@@ -170,6 +171,28 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: coverage::coverage,
+    },
+    Command {
+        name: "mark",
+        summary: "Mark the sentences of a text by rules, and show the next ones that no rule is about.",
+        serves: &[Req(6, 15), Req(4, 25)],
+        args: &[
+            Arg::Value {
+                name: "next",
+                value: "number",
+                help: "how many sentences to show that no rule is about; 300 without it",
+            },
+            Arg::Value { name: "from", value: "sentence", help: "show those that stand behind this one" },
+            Arg::Positional {
+                name: "text",
+                help: "a text that `coverage` counts by its sentences, and then the file with the rules, whose form `xtask/src/marking.rs` says. What they made \
+                       stands beside it, in `<rules>.made`",
+                min: 2,
+                max: 2,
+                one_of: &[],
+            },
+        ],
+        run: marking::mark,
     },
     Command {
         name: "measure",

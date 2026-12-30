@@ -5,6 +5,7 @@
 //! - `rules <text>`: the file of the rules of a text whose words may not be here (`rules`);
 //! - `sentences <text>`: each part of the text with its name, by which a mark calls it (`marked`);
 //! - `left-out <text>`: the sentences that bind and stand in a section that does not count (`scope`), each with why;
+//! - `list <text>`: the same with its kind, what it waits for and its mark, for who marks many at once;
 //! - `marks <text> <file>`: the file of the marks of a text, with those of a file that somebody has written;
 //! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks;
 //! - `show <text> [<unit> …]`: these units and those below them, with each rule beside the comments that name it, and with the marks and the Lean
@@ -99,6 +100,14 @@ pub fn run(
                 }
             }
         }
+        ["list", text] => {
+            let tree = Tree::read(root)?;
+            write!(
+                out,
+                "{}",
+                marked::list(root, &tree, (text, version(&inputs, text)?), &read(&inputs, &tree)?)?
+            )?;
+        }
         ["marks", text, file] => {
             let tree = Tree::read(root)?;
             let given = std::fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
@@ -136,7 +145,7 @@ pub fn run(
             write!(out, "{}", shown.show(names)?)?;
         }
         _ => bail!(
-            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `left-out <text>`, `marks <text> <file>`, \
+            "the commands are `{package} coverage`, `rules <text>`, `sentences <text>`, `list <text>`, `left-out <text>`, `marks <text> <file>`, \
              `sign <text> <lane> [<unit> …] [--but <unit> …]` and `show <text> [<unit> …]`, each with `--input <text>=<directory> …`"
         ),
     }

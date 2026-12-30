@@ -580,6 +580,39 @@ pub fn sign(
     Ok(marked.readings.show(HEAD_OF_READINGS))
 }
 
+/// Every sentence of a text in a line of its own, with a TAB between its name, its kind, what it waits for, its mark and its words: for who marks many at once
+/// (`cargo xtask mark`). What is left out has why in brackets, and what has no mark a `-`.
+pub fn list(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<String> {
+    let (marked, _) = there(root, tree, of)?;
+    let says = Says::of(of.0, all, tree);
+    let (numbers, _) = marked.numbers(&says);
+    let mut out = String::new();
+    for own in all.iter().filter(|own| own.text == of.0) {
+        for said in &own.units {
+            let (whole, words) = (Name::of(&said.unit.unit, None), said.passage.parts());
+            for part in marked.parts(&says, &own.cited, said, &numbers) {
+                let Unit { unit, kind, waits, excluded, .. } = part.unit;
+                // Its place is what its name ends with, and not that in this list: the number of an item has a place too, and is no sentence.
+                let place = unit.strip_prefix(said.unit.unit.as_str());
+                let place: Option<usize> = place.and_then(|rest| rest.strip_prefix('/')?.parse().ok());
+                let name = Name::of(&said.unit.unit, place);
+                let marking = marked.markings.get(&name).or_else(|| marked.markings.get(&whole));
+                let state = excluded.map_or_else(|| waits.join("; "), |why| format!("({why})"));
+                let says = place.and_then(|place| words.get(place - 1)).map_or("", |(_, words)| words);
+                let _ = writeln!(
+                    out,
+                    "{}\t{}\t{state}\t{}\t{}",
+                    name.show(),
+                    serde_json::to_value(kind)?.as_str().context("a kind is a word")?,
+                    marking.map_or("-", |marking| marking.mark.as_str()),
+                    on_a_line(says)
+                );
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// A text for who holds the repository to it, on a screen and never in a file: what it says beside what accounts for it.
 pub struct Shown<'a> {
     root: &'a Path,
@@ -888,6 +921,54 @@ mod tests {
             !file.contains("box") && !file.contains("blue") && file.contains("\n3/2 Box.lid\n4 choice\n")
         );
         assert_eq!(project.units(&file).1, [""; 0]);
+    }
+
+    /// spec 006 FR15: who marks many sentences at once gets each with what accounts for it, also of a text that nobody has marked yet.
+    #[test]
+    fn sentences_are_listed_with_their_marks() {
+        let project = Project::new("listed");
+        let list_of = |all: &[Counted]| {
+            let tree = project.tree();
+            super::list(&project.0, &tree, ("rfc9000", "1"), all).unwrap()
+        };
+        let list = || list_of(&text());
+        let must = "a sentence that says what must be";
+        let open = [
+            format!("3/1\tprose\t{PROSE}\t-\tA box is a thing."),
+            format!("3/2\trequirement\t{must}\t-\tIts lid MUST be blue."),
+            format!("3/3\tprose\t{PROSE}\t-\tIt is so."),
+            "3/4\ttable\ta table\t-\tName Bits".into(),
+            format!("4/1\tprose\t{PROSE}\t-\tHow long is open."),
+            format!("erratum_7\tdefinition\t{must}\t-\t"),
+        ];
+        assert_eq!(list().lines().collect::<Vec<_>>(), open);
+        project.write("spec-data/rfc9000/1/marks.txt", MARKS);
+        project.sign(&["3"]).unwrap();
+        let mut marked = open;
+        for (i, line) in [
+            (0, format!("3/1\tprose\t({READER})\treader\tA box is a thing.")),
+            (1, "3/2\trequirement\t\tBox.lid\tIts lid MUST be blue.".into()),
+            (4, format!("4/1\tprose\t{SECOND}\tchoice\tHow long is open.")),
+            (5, format!("erratum_7\tdefinition\t{SECOND}\tissue keys\t")),
+        ] {
+            marked[i] = line;
+        }
+        assert_eq!(list().lines().collect::<Vec<_>>(), marked);
+
+        // The number of an item has a place among the sentences, and stands in no line.
+        let mut all = text();
+        all[0].units.truncate(1);
+        all[0].units[0].passage = Passage::default();
+        all[0].units[0].passage.push("4. A box is a thing. It is so.", Form::Prose);
+        project.write("spec-data/rfc9000/1/marks.txt", "3/3 reader\n  It is so.\n");
+        let listed = list_of(&all);
+        assert_eq!(
+            listed.lines().collect::<Vec<_>>(),
+            [
+                format!("3/2\tprose\t{PROSE}\t-\tA box is a thing."),
+                format!("3/3\tprose\t{SECOND_OF_NOTHING}\treader\tIt is so.")
+            ]
+        );
     }
 
     /// spec 004 FR25, spec 006 FR15: who reads sees each sentence with its mark and what that names of the Lean, once.

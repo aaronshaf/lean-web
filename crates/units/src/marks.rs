@@ -86,6 +86,9 @@ const REASONS: &[&str] = &[
     "what a server does is a choice",
     "what an intermediary does is outside of the browser",
     "it is for whoever writes a file, and a reader takes any",
+    "it asks something of authors, and nothing of who reads what they make",
+    "it is about a user interface, which no program can see",
+    "it asks something of tools that check or write documents, or of user agents that are no browser",
 ];
 
 /// What a mark says.
