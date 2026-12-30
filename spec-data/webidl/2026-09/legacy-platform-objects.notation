@@ -1,0 +1,127 @@
+# Legacy platform objects (§3.9), and what §2.5.6 asks of the interfaces that have them. The Record of an interface has the operation
+# that declares each of its getters, setters and its deleter, and the algorithms that its own standard describes: `supported property
+# names of X` and `supported property indices of X`.
+
+prose dfn-support-indexed-properties: By extension, a platform object is said to support indexed properties if it implements an interface that itself does.
+
+  operation SupportsIndexedProperties(O)
+    if IndexedPropertyGetterOf(O) is ~none~ then return false
+    return true
+
+prose dfn-support-named-properties: By extension, a platform object is said to support named properties if it implements an interface that itself does.
+
+  operation SupportsNamedProperties(O)
+    if NamedPropertyGetterOf(O) is ~none~ then return false
+    return true
+
+prose dfn-indexed-property-getter: Getters and setters come in two varieties: ones that take a `DOMString` as a property name, known as named property getters and named property setters, and ones that take an `unsigned long` as a property index, known as indexed property getters and indexed property setters.
+
+  operation IndexedPropertyGetterOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[indexed property getter]] then return interface.[[indexed property getter]]
+    return ~none~
+
+# A named properties object has the names of its realm's global object (§3.7.4), so the steps are run with that as the object.
+
+prose dfn-determine-the-value-of-a-named-property: If the operation used to declare the named property getter did not have an identifier, then the interface definition must be accompanied by a description of how to determine the value of a named property for a given property name.
+
+  operation ValueOfANamedProperty(O, operation, P): normal(anything) | throw
+    if O has slot [[named interface]] then return ? RunTheMethodSteps(operation, O.[[Realm]].[[GlobalObject]], « P »)
+    return ? RunTheMethodSteps(operation, O, « P »)
+
+prose dfn-indexed-property-setter: Getters and setters come in two varieties: ones that take a `DOMString` as a property name, known as named property getters and named property setters, and ones that take an `unsigned long` as a property index, known as indexed property getters and indexed property setters.
+
+  operation IndexedPropertySetterOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[indexed property setter]] then return interface.[[indexed property setter]]
+    return ~none~
+
+prose dfn-named-property-getter: Getters and setters come in two varieties: ones that take a `DOMString` as a property name, known as named property getters and named property setters, and ones that take an `unsigned long` as a property index, known as indexed property getters and indexed property setters.
+
+  operation NamedPropertyGetterOf(O)
+    if O has slot [[named interface]] then return O.[[named interface]].[[named property getter]]
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[named property getter]] then return interface.[[named property getter]]
+    return ~none~
+
+prose dfn-named-property-setter: Getters and setters come in two varieties: ones that take a `DOMString` as a property name, known as named property getters and named property setters, and ones that take an `unsigned long` as a property index, known as indexed property getters and indexed property setters.
+
+  operation NamedPropertySetterOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[named property setter]] then return interface.[[named property setter]]
+    return ~none~
+
+prose dfn-named-property-deleter: There is only one variety of deleter: named property deleters.
+
+  operation NamedPropertyDeleterOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[named property deleter]] then return interface.[[named property deleter]]
+    return ~none~
+
+prose dfn-legacy-platform-object: Legacy platform objects are platform objects that implement an interface which does not have a [`Global`] extended attribute, and which supports indexed properties, named properties, or both.
+
+  operation SupportsIndexedOrNamedProperties(interfaces)
+    if some interface in interfaces satisfies (interface has field [[indexed property getter]] or interface has field [[named property getter]]) then return true
+    return false
+
+prose dfn-supported-property-indices: These indices are called the supported property indices.
+
+  operation SupportedPropertyIndicesOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[supported property indices]] then return interface.[[supported property indices]].(O)
+    return « »
+
+prose dfn-supported-property-indices: These indices are called the supported property indices.
+
+  operation IsASupportedPropertyIndex(O, index)
+    if some supported in SupportedPropertyIndicesOf(O) satisfies (supported = index) then return true
+    return false
+
+prose dfn-supported-property-names: These names are called the supported property names.
+
+  operation SupportedPropertyNamesOf(O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if interface has field [[supported property names]] then return interface.[[supported property names]].(O)
+    return « »
+
+prose dfn-supported-property-names: These names are called the supported property names.
+
+  operation IsASupportedPropertyName(O, P)
+    if P is a String and SupportedPropertyNamesOf(O) contains P then return true
+    return false
+
+prose dfn-named-property-visibility: The named property visibility algorithm is used to determine if a given named property is exposed on an object.
+
+  operation VisibleNamedPropertiesOf(O)
+    let names = « »
+    for each P in SupportedPropertyNamesOf(O)
+      if IsNamedPropertyVisible(P, O) is true then #append(P, names)
+    return names
+
+prose LegacyOverrideBuiltIns+1: If the [`LegacyOverrideBuiltIns`] extended attribute appears on an interface, it indicates that for a legacy platform object implementing the interface, properties corresponding to all of the object's supported property names will appear to be on the object, regardless of what other properties exist on the object or its prototype chain.
+
+  operation ImplementsAnInterfaceThatOverridesBuiltIns(O)
+    if some interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]]) satisfies (interface has field [[LegacyOverrideBuiltIns]]) then return true
+    return false
+
+prose LegacyUnenumerableNamedProperties+1: If the [`LegacyUnenumerableNamedProperties`] extended attribute appears on a interface that supports named properties, it indicates that all the interface's named properties are unenumerable.
+
+  operation HasUnenumerableNamedProperties(I)
+    if some interface in InclusiveInheritedInterfaces(I) satisfies (interface has field [[LegacyUnenumerableNamedProperties]]) then return true
+    return false
+
+prose dfn-unforgeable-property-name: A property name is an unforgeable property name on a given platform object _O_ if the object implements an interface that has an interface member with that identifier and that interface member is unforgeable on any of the interfaces that _O_ implements.
+
+  operation IsAnUnforgeablePropertyName(P, O)
+    for each interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]])
+      if some member in interface.[[unforgeable regular attributes]] satisfies (member.[[identifier]] is P) then return true
+      if some member in interface.[[unforgeable regular operations]] satisfies (member.[[identifier]] is P) then return true
+    return false
+
+prose Global+1: If the [`Global`] extended attribute appears on an interface
+
+  operation ImplementsAnInterfaceThatIsGlobal(O)
+    if some interface in InclusiveInheritedInterfaces(O.[[PrimaryInterface]]) satisfies (interface has field [[Global]]) then return true
+    return false
+
+# What an interface object and an interface prototype object have besides (§3.7.6, §3.7.7, §3.7.9, §3.7.10).

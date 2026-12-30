@@ -4,7 +4,7 @@ The web platform. `Gen/` has the algorithms of the standards, generated from the
 
 ## Use it from Lean
 
-**No page runs yet.** The web's standards are being written one by one, each whole before the next. The Infra Standard, which all others are written with, is the first; Web IDL, Encoding, URL, DOM and Fetch come next.
+**No page runs yet.** The web's standards are being written one by one, each whole before the next. The Infra Standard, which all others are written with, and Web IDL are the first two; Encoding, URL, DOM and Fetch come next.
 
 **Run an algorithm of the Infra Standard.** `gives` runs the steps that the standard has for a definition, on values that are written as the standard writes them: `.s` is a string, `.bs` a byte sequence, `.xs` a list, `.e` a value such as failure.
 
@@ -48,6 +48,28 @@ example : same (gives n%"ForgivingBase64Decode" [.s u%" Zm\n9v\t"]) (.bs [0x66, 
 ```
 
 `InfraTest.lean` and `InfraListsTest.lean` have nearly three hundred of these.
+
+**Read an IDL fragment**, by the grammar of the Web IDL Standard, and ask which of the standard's requirements it does not satisfy:
+
+```lean
+import Web.Idl.Attributes
+
+open Ecma Web.Idl
+
+/-- What a fragment does not satisfy, or that it is none. -/
+def broken (fragment : String) : String := match definitions (fragment.toList.map Char.toNat) with
+  | .ok all => toString ((Rules.broken all).map Name.toString)
+  | .error _ => "no IDL fragment"
+
+#eval broken "[Exposed=*] interface Point { constructor(optional double x = 0); readonly attribute double x; };"
+-- "[]"
+#eval broken "interface Point { undefined move(DOMString? to); undefined move(long to); };"
+-- "[interfacesAreExposed]"
+#eval broken "interface Point"
+-- "no IDL fragment"
+```
+
+`Rules.criteria` has the seventy requirements by their names. Each is a definition with the standard's sentence above it (`Idl/Rules.lean`, `Idl/Collections.lean`, `Idl/Attributes.lean`).
 
 **Bring a domain into ASCII**, as URLs do. This one is written by hand and knows ASCII domains only; the whole operation will come from its own text:
 

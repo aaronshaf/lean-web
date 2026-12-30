@@ -1,0 +1,26 @@
+clause dom-quotaexceedederror-quotaexceedederror: The `new` `QuotaExceededError`(_message_, _options_) constructor steps are:
+
+  operation new QuotaExceededError(thisObject, message, options)
+    set thisObject.[[name]] = "QuotaExceededError"
+    set thisObject.[[message]] = message
+    if MapHas(options, "quota") is true then
+      if options["quota"] < 0 then throw RangeError
+      set thisObject.[[quota]] = options["quota"]
+    if MapHas(options, "requested") is true then
+      if options["requested"] < 0 then throw RangeError
+      set thisObject.[[requested]] = options["requested"]
+    if thisObject.[[quota]] is not null and thisObject.[[requested]] is not null and thisObject.[[requested]] < thisObject.[[quota]] then throw RangeError
+
+clause idl-DOMException-derived-predefineds/2: Predefined `DOMException` derived interfaces
+
+  operation QuotaExceededErrorSerializationSteps(value, serialized)
+    perform DOMExceptionSerializationSteps(value, serialized)
+    set serialized.[[Quota]] = value.[[quota]]
+    set serialized.[[Requested]] = value.[[requested]]
+
+clause idl-DOMException-derived-predefineds/3: Predefined `DOMException` derived interfaces
+
+  operation QuotaExceededErrorDeserializationSteps(value, serialized)
+    perform DOMExceptionDeserializationSteps(value, serialized)
+    set value.[[quota]] = serialized.[[Quota]]
+    set value.[[requested]] = serialized.[[Requested]]

@@ -1,0 +1,9 @@
+clause dom-domexception-name: The `name` getter steps are to
+
+  operation get DOMException.name(thisObject)
+    return thisObject.[[name]]
+
+clause dom-domexception-message: The `message` getter steps are to
+
+  operation get DOMException.message(thisObject)
+    return thisObject.[[message]]

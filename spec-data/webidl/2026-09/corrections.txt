@@ -1,0 +1,154 @@
+# What is generated differently from how the Web IDL Standard writes it, because the text contradicts itself or stops
+# a run (spec 010 FR7). Each has a page in docs/spec-issues/ and an entry in DIFFERENCES.md. The transcription itself
+# says what the standard says.
+
+correction result-of-a-legacy-platform-object-set
+  in legacy-platform-object-set SetOfALegacyPlatformObject
+  step 3
+    perform ? OrdinarySetWithOwnDescriptor(O, P, V, Receiver, ownDesc)
+  becomes
+    return ? OrdinarySetWithOwnDescriptor(O, P, V, Receiver, ownDesc)
+
+correction function-that-is-not-there-yet
+  in create-an-interface-object CreateAnInterfaceObject
+  step 7
+    set F.[[Unforgeables]] = unforgeables
+  becomes
+    note "step 10 does it, when _F_ is there"
+
+correction function-that-is-not-there-yet
+  in create-an-interface-object CreateAnInterfaceObject
+  step 10
+    let F = CreateBuiltinFunction(steps, length, id, « [[Unforgeables]] », realm, constructorProto)
+  becomes
+    let F = CreateBuiltinFunction(steps, length, id, « [[Unforgeables]] », realm, constructorProto)
+    set F.[[Unforgeables]] = unforgeables
+
+correction method-of-an-object-that-has-no-name
+  in js-to-async-iterable ConvertToAsyncSequence
+  step 2
+    let method = ? GetMethod(obj, %Symbol.asyncIterator%)
+  becomes
+    let method = ? GetMethod(V, %Symbol.asyncIterator%)
+
+correction method-of-an-object-that-has-no-name
+  in js-to-async-iterable ConvertToAsyncSequence
+  step 3.1
+    set syncMethod = ? GetMethod(obj, %Symbol.iterator%)
+  becomes
+    let syncMethod = ? GetMethod(V, %Symbol.iterator%)
+
+correction method-of-the-wrong-kind
+  in es-to-union ConvertToUnion
+  step 11.1.1.2
+    if asyncMethod is not undefined then return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "async" }
+  becomes
+    if asyncMethod is not undefined then return Record { [[object]]: V, [[method]]: asyncMethod, [[type]]: "async" }
+
+correction identifier-of-another-function
+  in dfn-attribute-setter CreateAnAttributeSetter
+  step 5
+    let name = #stringConcat("set ", id)
+  becomes
+    let name = #stringConcat("set ", attribute.[[identifier]])
+
+correction arguments-in-another-order
+  in creating-an-observable-array-exotic-object CreateAnObservableArrayExoticObject
+  step 18
+    let preventExtensions = CreateBuiltinFunction(steps(given O: return ? PreventExtensionsTrapOfAnObservableArray(this, O)), « », 0, "", realm)
+  becomes
+    let preventExtensions = CreateBuiltinFunction(steps(given O: return ? PreventExtensionsTrapOfAnObservableArray(this, O)), 0, "", « », realm)
+
+correction arguments-in-another-order
+  in creating-an-observable-array-exotic-object CreateAnObservableArrayExoticObject
+  step 20
+    let set = CreateBuiltinFunction(steps(given O, P, V, Receiver: return ? SetTrapOfAnObservableArray(this, O, P, V, Receiver)), « », 4, "", realm)
+  becomes
+    let set = CreateBuiltinFunction(steps(given O, P, V, Receiver: return ? SetTrapOfAnObservableArray(this, O, P, V, Receiver)), 4, "", « », realm)
+
+correction interfaces-that-an-interface-inherits-from
+  in interface-inclusive-inherited-interfaces InclusiveInheritedInterfaces
+  step 3.2
+    set interface = I.[[inherited interface]]
+  becomes
+    set interface = interface.[[inherited interface]]
+
+correction null-for-a-usvstring
+  in es-to-USVString ConvertToUSVString
+  step 1
+    let string = ? ConvertToDOMString(V, TheIDLType("DOMString"))
+  becomes
+    let string = ? ConvertToDOMString(V, type)
+
+correction observable-arrays-of-a-prototype
+  in define-the-attributes DefineTheAttributes
+  step 1.8
+    if attr.[[type]].[[kind]] is ~observable array type~ then perform SetTheBackingObservableArray(target, attr, CreateAnObservableArrayExoticObject(realm, attr.[[type]].[[type parameter]], attr.[[set an indexed value]], attr.[[delete an indexed value]]))
+  becomes
+    note "each object gets its own when it is made: MakeAnObjectThatImplements"
+
+correction overload-with-a-sequence-inside-of-a-type
+  in dfn-overload-resolution-algorithm ResolveAnOverload
+  step 14
+    if i = d and method is not undefined then
+      let V = args[i]
+      let T = S[0][1][i]
+      assert T.[[kind]] is ~sequence type~
+      #append(? CreateASequenceFromAnIterable(T.[[type parameter]], V, method), values)
+      set i = i + 1
+  becomes
+    if i = d and method is not undefined and TheSequenceTypeIn(S[0][1][i]) is not ~none~ then
+      let V = args[i]
+      let T = TheSequenceTypeIn(S[0][1][i])
+      assert T.[[kind]] is ~sequence type~
+      #append(? CreateASequenceFromAnIterable(T.[[type parameter]], V, method), values)
+      set i = i + 1
+
+correction objects-that-a-realm-has-once
+  in create-an-interface-object CreateAnInterfaceObject
+  step 11
+    let proto = CreateAnInterfacePrototypeObject(I, realm)
+  becomes
+    let objects = TheInitialObjectsOf(I, realm)
+    set objects.[[interface object]] = F
+    let proto = CreateAnInterfacePrototypeObject(I, realm)
+    set objects.[[interface prototype object]] = proto
+
+correction objects-that-a-realm-has-once
+  in define-the-global-property-references DefineTheGlobalPropertyReferences
+  step 3.1.2
+    let interfaceObject = CreateAnInterfaceObject(interface, id, realm)
+  becomes
+    let interfaceObject = InterfaceObjectOf(interface, realm)
+
+correction objects-that-a-realm-has-once
+  in create-a-namespace-object CreateANamespaceObject
+  step 5.2
+    let interfaceObject = CreateAnInterfaceObject(interface, id, realm)
+  becomes
+    let interfaceObject = InterfaceObjectOf(interface, realm)
+
+correction properties-that-no-step-defines
+  in create-an-interface-prototype-object CreateAnInterfacePrototypeObject
+  step 15
+    return interfaceProtoObj
+  becomes
+    perform DefineTheClassString(interfaceProtoObj, ClassStringOfAnInterfacePrototypeObject(interface))
+    perform DefineTheDeclaredProperties(interface, interfaceProtoObj, realm)
+    return interfaceProtoObj
+
+correction properties-that-no-step-defines
+  in create-a-named-properties-object CreateANamedPropertiesObject
+  step 4
+    let obj = MakeBasicObject(« [[Prototype]], [[Extensible]], [[Realm]], [[named interface]] »)
+  becomes
+    let obj = MakeBasicObject(« [[Prototype]], [[Extensible]], [[Realm]], [[named interface]] »)
+    perform DefineTheClassString(obj, ClassStringOfANamedPropertiesObject(interface))
+
+correction properties-that-no-step-defines
+  in create-a-namespace-object CreateANamespaceObject
+  step 6
+    return namespaceObject
+  becomes
+    perform DefineTheClassString(namespaceObject, ClassStringOfANamespaceObject(namespace))
+    return namespaceObject

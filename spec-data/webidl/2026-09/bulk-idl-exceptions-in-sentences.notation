@@ -1,0 +1,9 @@
+clause dom-quotaexceedederror-quota: The `quota` getter steps are to
+
+  operation get QuotaExceededError.quota(thisObject)
+    return thisObject.[[quota]]
+
+clause dom-quotaexceedederror-requested: The `requested` getter steps are to
+
+  operation get QuotaExceededError.requested(thisObject)
+    return thisObject.[[requested]]

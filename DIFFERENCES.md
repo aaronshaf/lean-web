@@ -8,6 +8,105 @@ Every intended difference between lean-web's semantics and its references (ECMA-
 
 Each entry gives: the reference and the clause or API, what the reference does, what lean-web does, why, the approval, and the tests that pin the difference.
 
+## Web IDL
+
+### An assignment to a legacy platform object has a result (Web IDL §3.9.2, step 3)
+
+- **The reference**: the internal method [[Set]] of a legacy platform object ends with “Perform ? OrdinarySetWithOwnDescriptor(_O_, _P_, _V_, _Receiver_, _ownDesc_)” and returns nothing. An internal method [[Set]] has to return a Boolean (ECMA-262 §10.1).
+- **Here** ([result-of-a-legacy-platform-object-set](docs/spec-issues/result-of-a-legacy-platform-object-set.md)): the step returns what OrdinarySetWithOwnDescriptor returns. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `Reflect.set(document.getElementsByTagName("p"), "x", 1)` has no result, and neither has an assignment in strict mode code, which throws a *TypeError* for *false*.
+- **All three browsers** return a Boolean. Firefox 162.0.1 and WebKit 27.2 return the one that the corrected step gives. Chromium 159.0.8154.112 returns *true* also where nothing is set, which its profile does not do yet.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### An interface object gets its slot when it is there (Web IDL §3.7.1, steps 7 and 10)
+
+- **The reference**: step 7 is “Set _F_.[[Unforgeables]] to _unforgeables_”, and step 10 makes _F_.
+- **Here** ([function-that-is-not-there-yet](docs/spec-issues/function-that-is-not-there-yet.md)): step 7 does nothing, and step 10 sets the slot. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, no interface object can be made.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A sequence that is read asynchronously asks its own value for the methods (Web IDL §3.2.22, steps 2 and 3.1)
+
+- **The reference**: both steps have GetMethod(obj, …), and nothing says what _obj_ is.
+- **Here** ([method-of-an-object-that-has-no-name](docs/spec-issues/method-of-an-object-that-has-no-name.md)): both ask _V_, the value that is converted. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, no value can be converted to such a sequence.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A union takes the asynchronous method for an async sequence (Web IDL §3.2.24, step 11.1.1.2)
+
+- **The reference**: the step takes _syncMethod_, which only the next step makes.
+- **Here** ([method-of-the-wrong-kind](docs/spec-issues/method-of-the-wrong-kind.md)): it takes _asyncMethod_. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the step stops for every object with an asynchronous iterator.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The name of a setter is made of its attribute's identifier (Web IDL §3.7.6, the attribute setter, step 5)
+
+- **The reference**: the step uses _id_, an alias of the steps inside of the setter.
+- **Here** ([identifier-of-another-function](docs/spec-issues/identifier-of-another-function.md)): it uses the identifier of _attribute_, as the getter's step does. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, no setter can be made. The three browsers have the name `set id` for that of `Element.prototype.id`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Two functions of an observable array are made with their arguments in order (Web IDL §3.10, steps 18 and 20)
+
+- **The reference**: CreateBuiltinFunction gets the List of slots, the length and the name, in this order.
+- **Here** ([arguments-in-another-order](docs/spec-issues/arguments-in-another-order.md)): it gets the length, the name and the List, as the six other functions of the same algorithm do. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the length of a function is a List.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### The interfaces that one inherits from end (Web IDL §2.2, step 3.2)
+
+- **The reference**: the step sets _interface_ to the interface that _I_ inherits from, and _I_ never changes.
+- **Here** ([interfaces-that-an-interface-inherits-from](docs/spec-issues/interfaces-that-an-interface-inherits-from.md)): it is the interface that _interface_ inherits from. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the loop never ends.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `[LegacyNullToEmptyString]` holds for a `USVString` (Web IDL §3.2.12, step 1)
+
+- **The reference**: the step converts to a `DOMString` without the extended attribute, which §3.4.6 has for both types.
+- **Here** ([null-for-a-usvstring](docs/spec-issues/null-for-a-usvstring.md)): the `DOMString` has the extended attributes of the type. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the extended attribute does nothing there. No pinned text uses it so.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Each object has its own observable arrays (Web IDL §3.7.6, step 1.8)
+
+- **The reference**: the step gives the array to the object that the attribute is defined on, which is the prototype; the getter asks the object that it is called on.
+- **Here** ([observable-arrays-of-a-prototype](docs/spec-issues/observable-arrays-of-a-prototype.md)): an object gets its arrays when it is made. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `document.adoptedStyleSheets` has no value. In the three browsers each document has its own.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### An overload with a sequence inside of a type is resolved (Web IDL §3.6, step 14)
+
+- **The reference**: the step asserts that the type at the index is a sequence type, and the steps before it come there with a union, a nullable type and an async sequence too.
+- **Here** ([overload-with-a-sequence-inside-of-a-type](docs/spec-issues/overload-with-a-sequence-inside-of-a-type.md)): the step is for the sequence type that the type is or has. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, a run stops at the assertion.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A realm has one interface object for each interface (Web IDL §3.7.1, §3.8.2, §3.13.1)
+
+- **The reference**: three places create an interface object, and none looks for one that is there.
+- **Here** ([objects-that-a-realm-has-once](docs/spec-issues/objects-that-a-realm-has-once.md)): the realm keeps the first one, and the others ask for it. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `Text.prototype.constructor` is not `Text`. In the three browsers it is.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### What sentences say of a prototype object is defined with it (Web IDL §3.7.3, §3.7.4, §3.7.8, §3.7.11 to §3.13)
+
+- **The reference**: the class string, the stringifier and what a maplike or setlike declaration brings are in sentences, and the steps that create the object have none of them.
+- **Here** ([properties-that-no-step-defines](docs/spec-issues/properties-that-no-step-defines.md)): the last step of each defines them, in this order. The correction is in `spec-data/webidl/2026-09/corrections.txt`, and holds in every profile.
+- **Why**: read as written, they would never be there.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
 ## ECMA-262
 
 Each difference here is a correction in `spec-data/ecma262/es2026/corrections.txt`, with the name in brackets: the transcription says what the standard says, and the generated Lean has another step in its place. A page in `docs/spec-issues/` has the steps, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 164.0a1 and JavaScriptCore 331672@main, which ran the page's program on Dec 28 2026. Each entry holds in every profile unless it says otherwise.

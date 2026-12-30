@@ -35,13 +35,13 @@ struct Generator {
 /// The main project's.
 const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
-    // ECMA-262 and the texts of the web are in `spec-data/`. ECMA-262's own text says which operations a text that came after it can name. Of
+    // ECMA-262 and the texts of the web are in `spec-data/`. The grammar of Web IDL is taken from its page. ECMA-262's own text says which operations a text that came after it can name. Of
     // a text whose words must not be here it writes nothing where that is not.
     (
         "notation",
         &["lean/Ecma/Gen/", "lean/Web/Gen/", "lean/Intl/Gen/"],
         true,
-        &["ecma262", "ecma402", "ecma404", "tc39-temporal"],
+        &["ecma262", "ecma402", "ecma404", "tc39-temporal", "webidl"],
     ),
     // What Node's own JavaScript asks of C++.
     ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
@@ -750,7 +750,7 @@ mod tests {
         assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
         assert_eq!(
             inputs(&["Run"]).unwrap(),
-            set(&["ecma262", "ecma402", "ecma404", "tc39-temporal", "unicode"])
+            set(&["ecma262", "ecma402", "ecma404", "tc39-temporal", "unicode", "webidl"])
         );
         assert!(inputs(&["Nothing"]).is_err());
         assert!(inputs(&["compression"]).unwrap_err().to_string().contains("there is `Compression`"));

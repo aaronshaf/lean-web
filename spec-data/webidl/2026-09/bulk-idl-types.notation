@@ -1,0 +1,36 @@
+clause dfn-flattened-union-member-types: The flattened member types of a union type, possibly annotated, is a set of types determined as follows:
+
+  operation FlattenedMemberTypes(type)
+    let T = type
+    let S = « »
+    for each U in MemberTypes(T)
+      if U.[[kind]] is ~annotated type~ then set U = U.[[inner type]]
+      if U.[[kind]] is ~nullable type~ then set U = U.[[inner type]]
+      if U.[[kind]] is ~union type~ then perform ExtendASet(S, FlattenedMemberTypes(U))
+      else perform AddToSet(U, S)
+    return S
+
+clause dfn-number-of-nullable-member-types: The number of nullable member types of a union type is an integer determined as follows:
+
+  operation NumberOfNullableMemberTypes(type)
+    let T = type
+    let n = 0
+    for each U in MemberTypes(T)
+      if WithoutAnnotations(U).[[kind]] is ~nullable type~ then
+        set n = n + 1
+        set U = WithoutAnnotations(U).[[inner type]]
+      if WithoutAnnotations(U).[[kind]] is ~union type~ then
+        let m = NumberOfNullableMemberTypes(U)
+        set n = n + m
+    return n
+
+clause idl-type-extended-attribute-associated-with: The extended attributes associated with an IDL type _type_ are determined as follows:
+
+  operation ExtendedAttributesAssociatedWith(type)
+    let extendedAttributes = « »
+    if type has field [[annotations]] then perform ExtendASet(extendedAttributes, type.[[annotations]])
+    if type has field [[union type]] then perform ExtendASet(extendedAttributes, ExtendedAttributesAssociatedWith(type.[[union type]]))
+    if type has field [[argument]] then perform ExtendASet(extendedAttributes, ThoseApplicableToTypes(type.[[argument]].[[extended attributes]]))
+    if type has field [[dictionary member]] then perform ExtendASet(extendedAttributes, ThoseApplicableToTypes(type.[[dictionary member]].[[extended attributes]]))
+    if type has field [[typedef]] then perform ExtendASet(extendedAttributes, ExtendedAttributesAssociatedWith(type.[[typedef]]))
+    return extendedAttributes

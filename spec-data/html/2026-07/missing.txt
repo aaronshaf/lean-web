@@ -3,8 +3,6 @@
 # operation stops and names it. `notation web lists` writes this list, and `gen --check` compares it.
 
 [operations]
-ANewPromise: OffscreenCanvas.convertToBlob
-APromiseRejectedWith: OffscreenCanvas.convertToBlob
 AddAStraightLineToTheStartOfTheArc: EllipseMethodSteps
 AddTheArcOfAnEllipse: EllipseMethodSteps
 AddThePoint: CanvasPath.arcTo, CanvasPath.bezierCurveTo, CanvasPath.lineTo, CanvasPath.quadraticCurveTo
@@ -24,8 +22,6 @@ ConnectTheLastPointByACubicCurve: CanvasPath.bezierCurveTo
 ConnectTheLastPointByAQuadraticCurve: CanvasPath.quadraticCurveTo
 ConnectTheLastPointByAStraightLine: CanvasPath.lineTo
 ConnectToThePreviousPointByAStraightLine: CanvasPath.arcTo
-ConvertAnyToJavaScript: HTMLCanvasElement.getContext, OffscreenCanvas.getContext
-ConvertToIDL: The2DContextCreationAlgorithm, TheImageBitmapRenderingContextCreationAlgorithm, TheOffscreen2DContextCreationAlgorithm
 ConvertedToAColorSpace: PaintAShapeOrImage
 CopyOfABitmap: HTMLCanvasElement.toBlob
 CopyOfAPath: TraceAPath
@@ -58,7 +54,6 @@ InfiniteTransparentBlackBitmapLike: TheShadowOf
 InformTheUserOfTheFocus: DrawFocusIfNeeded
 InitializeAnImageDataObject: CanvasImageData.createImageData, CanvasImageData.createImageDataOfDomContext2dCreateimagedataImagedata, CanvasImageData.getImageData
 IntendedPath: IsPointInPathSteps, IsPointInStrokeSteps
-InvokeACallbackFunction: HTMLCanvasElement.toBlob
 IsABlendModeOrACompositeMode: set CanvasCompositing.globalCompositeOperation
 IsACSSColor: get CanvasFillStrokeStyles.fillStyle, get CanvasFillStrokeStyles.strokeStyle
 IsADescendant: DrawFocusIfNeeded
@@ -81,7 +76,6 @@ NewBitmap: TheOffscreen2DContextCreationAlgorithm
 NewBlankBitmapLike: OffscreenCanvas.transferToImageBitmap
 NewBlobRepresenting: HTMLCanvasElement.toBlob, OffscreenCanvas.convertToBlob
 NewCanvasPattern: CanvasFillStrokeStyles.createPattern
-NewDOMException: CanvasFillStrokeStyles.createPattern, CanvasGradient.addColorStop, CanvasImageData.createImageData, CanvasImageData.getImageData, CanvasPath.arcTo, CheckTheUsabilityOfTheImageArgument, EllipseMethodSteps, HTMLCanvasElement.getContext, HTMLCanvasElement.toBlob, HTMLCanvasElement.toDataURL, HTMLCanvasElement.transferControlToOffscreen, ImageBitmapRenderingContext.transferFromImageBitmap, OffscreenCanvas.convertToBlob, OffscreenCanvas.getContext, OffscreenCanvas.transferToImageBitmap, PutPixelsFromAnImageDataOntoABitmap, TheTransferStepsOfOffscreenCanvas
 NewImageBitmapWithTheDataOf: OffscreenCanvas.transferToImageBitmap
 NewObject: CanvasImageData.createImageData, CanvasImageData.createImageDataOfDomContext2dCreateimagedataImagedata, CanvasImageData.getImageData, The2DContextCreationAlgorithm, TheImageBitmapRenderingContextCreationAlgorithm, TheOffscreen2DContextCreationAlgorithm, new Path2D
 NewOffscreenCanvasWithTheSizeOf: HTMLCanvasElement.transferControlToOffscreen
@@ -99,13 +93,11 @@ PruneAllZeroLengthLineSegments: TraceAPath
 QueueAGlobalTask: OffscreenCanvas.convertToBlob
 QueueAnElementTask: HTMLCanvasElement.toBlob
 QuotientOf: CanvasPath.roundRect
-Reject: OffscreenCanvas.convertToBlob
 RemoveTheSubpathsWithoutLines: TraceAPath
 RenderedOnAnInfiniteTransparentBlackBitmap: PaintAShapeOrImage
 ReplaceTheInnerPointsByJoins: TraceAPath
 ResetTheDrawingState: ResetTheRenderingContextToItsDefaultState
 ResizeTheBitmap: SetBitmapDimensions
-Resolve: OffscreenCanvas.convertToBlob
 ScaledRadii: CanvasPath.roundRect
 SerializeAColorForHTML: get CanvasFillStrokeStyles.fillStyle, get CanvasFillStrokeStyles.strokeStyle
 SerializeTheBitmapAsAFile: HTMLCanvasElement.toBlob, HTMLCanvasElement.toDataURL, OffscreenCanvas.convertToBlob

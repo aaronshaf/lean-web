@@ -1,0 +1,116 @@
+clause idl-constants: The value of an |integer| token is an integer whose value is determined as follows:
+
+  operation TheValueOfAnIntegerToken(token)
+    let S = token
+    if StartsWith(S, "-") is true then let sign = - 1 else let sign = 1
+    in parts
+      if StartsWith(WithoutASingleLeading(S, "-"), "0X") is true or StartsWith(WithoutASingleLeading(S, "-"), "0x") is true then
+        let base = 16
+      else if StartsWith(WithoutASingleLeading(S, "-"), "0") is true then
+        let base = 8
+      else
+        let base = 10
+    let number = TheIntegerInBase(S, base)
+    return sign * number
+
+clause decimal-token-value: The value of a |decimal| token is either an IEEE 754 single-precision floating point number or an IEEE 754 double-precision floating point number, depending on the type of the constant, dictionary member or optional argument it is being used as the value for, determined as follows:
+
+  operation TheValueOfADecimalToken(token, type)
+    let S = token
+    let result = TheMathematicalValueOfANumericLiteral(S)
+    if type.[[kind]] is one of (~float~, ~unrestricted float~) then return TheSinglePrecisionNumberClosestTo(result)
+    else return #toNumber(result)
+
+clause decimal-token-value+1: The value of a constant value specified as `Infinity`, `-Infinity`, or `NaN` is either an IEEE 754 single-precision floating point number or an IEEE 754 double-precision floating point number, depending on the type of the constant, dictionary member, or optional argument it is being used as the value for:
+
+  operation TheValueOfASpecialNumber(token, type)
+    if type.[[kind]] is ~unrestricted float~ and token is "Infinity" then
+      return +∞𝔽
+    else if type.[[kind]] is ~unrestricted double~ and token is "Infinity" then
+      return +∞𝔽
+    else if type.[[kind]] is ~unrestricted float~ and token is "-Infinity" then
+      return -∞𝔽
+    else if type.[[kind]] is ~unrestricted double~ and token is "-Infinity" then
+      return -∞𝔽
+    else if type.[[kind]] is ~unrestricted float~ and token is "NaN" then
+      return NaN𝔽
+    else if type.[[kind]] is ~unrestricted double~ and token is "NaN" then
+      return NaN𝔽
+
+clause value-of-string-literal-tokens: Optional argument default values can also be specified using a |string| token, whose value is a string type determined as follows:
+
+  operation TheValueOfAStringToken(token, type)
+    let S = CodeUnitSubstringByPositions(token, 1, StringLength(token) - 1)
+    in parts
+      if type.[[kind]] is one of (~DOMString~, ~USVString~, ~enumeration type~) then
+        return S
+      else if type.[[kind]] is ~ByteString~ then
+        in one step
+          assert HasACodeUnitAbove(S, 255) is false
+          return IsomorphicEncode(S)
+
+clause compute-the-effective-overload-set: The algorithm below describes how to compute the effective overload set. The following input variables are used, if they are required: • the identifier of the operation or legacy factory function is _A_ • the argument count is _N_ • the interface is _I_ Whenever an argument of an extended attribute is mentioned, it is referring to an argument of the extended attribute's named argument list.
+
+  operation ComputeTheEffectiveOverloadSet(kind, A, N, I)
+    let S = « »
+    let F = « » and then
+      if kind is ~regular operations~ then
+        set F = MembersNamed(I.[[regular operations]], A)
+      else if kind is ~static operations~ then
+        set F = MembersNamed(I.[[static operations]], A)
+      else if kind is ~constructors~ then
+        set F = I.[[constructor operations]]
+      else if kind is ~legacy factory functions~ then
+        set F = LegacyFactoryFunctionsNamed(I, A)
+    let maxarg = MostArguments(F)
+    let max = #max(maxarg, N)
+    for each X in F
+      let arguments = X.[[arguments]]
+      let n = #listLength(arguments)
+      let types = « »
+      let optionalityValues = « »
+      for each argument in arguments
+        #append(argument.[[type]], types)
+        #append(OptionalityValue(argument), optionalityValues)
+      perform AddToSet(« X, types, optionalityValues », S)
+      if IsVariadic(X) is true then
+        for each i in #integersFromTo(n, max - 1)
+          let t = « »
+          let o = « »
+          for each j in #integersFromTo(0, n - 1)
+            #append(types[j], t)
+            #append(optionalityValues[j], o)
+          for each j in #integersFromTo(n, i)
+            #append(types[n - 1], t)
+            #append("variadic", o)
+          perform AddToSet(« X, t, o », S)
+      let i = n - 1
+      while i >= 0
+        if arguments[i].[[optional]] is false and arguments[i].[[variadic]] is false then break
+        let t = « »
+        let o = « »
+        for each j in #integersFromTo(0, i - 1)
+          #append(types[j], t)
+          #append(optionalityValues[j], o)
+        perform AddToSet(« X, t, o », S)
+        set i = i - 1
+    return S
+
+clause dfn-distinguishable: Two types are distinguishable if the following algorithm returns true.
+
+  operation IsDistinguishable(one, other)
+    if IncludesANullableType(one) is true and IncludesANullableOrADictionaryType(other) is true or IncludesANullableType(other) is true and IncludesANullableOrADictionaryType(one) is true then return false
+    if IsAUnionOrNullableUnionType(one) is true and IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+    if IsAUnionOrNullableUnionType(one) is true or IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+    let a = InnermostType(one); let b = InnermostType(other) and then
+      in parts
+        note "• interface types • buffer source types"
+      in parts
+        note "• dictionary types • record types • callback interface types"
+      in parts
+        note "• sequence types • frozen array types"
+    return IsMarkedIn(« « undefined, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●", ~empty~, "●", "●" », « "boolean", ~empty~, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●", "●", "●" », « "numeric types", ~empty~, ~empty~, ~empty~, "(b)", "●", "●", "●", "●", "●", "●", "●", "●" », « "bigint", ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●" », « "string types", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●", "(d)", "●" », « "object", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ », « "symbol", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●" », « "interface-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "(a)", "●", "●", "●", "●" », « "callback function", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "(c)", "●", "●" », « "dictionary-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●" », « "async sequence", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ », « "sequence-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ » », a, b) and then
+      note "The two identified interface-like types are not the same, and no single platform object implements both interface-like types."
+      note "The types are distinguishable, but there is a separate restriction on their use in overloading below. Please also note the advice about using unions of these types."
+      note "A callback function that does not have [`LegacyTreatNonObjectAsNull`] extended attribute is distinguishable from a type in the dictionary-like category."
+      note "The types are distinguishable, but when converting from an ECMAScript value, a string object is never converted to an async sequence type (even if it has a %Symbol.iterator% method), if a string type is also in the overload set or union."

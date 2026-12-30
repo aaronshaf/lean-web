@@ -1,0 +1,1131 @@
+# The words of the Web IDL Standard. The words every web standard uses are in the phrasebook of the Infra
+# Standard.
+#
+# What the IDL declares is Records: an interface with its members, an operation with its arguments, a type
+# with what it is made of. An extended attribute is a field of the declaration it is on, with its argument
+# as the value: `interface has field [[Global]]`. A page has one realm, so an interface's object and its
+# prototype object are fields of its Record.
+#
+# An IDL value of an interface type is the platform object itself, one of an integer type a mathematical
+# value, a dictionary a Record, and a callback a Record with the object, its callback context and its type.
+
+[host]
+dfn-create-operation-function: host operation RunTheMethodSteps(operation, thisObject, values)
+dfn-interface: host operation DeclareTheInterfaces()
+dfn-interface: host operation TheInterface(name)
+legacy-platform-object-ownpropertykeys: host operation OwnStringKeysInOrder(O)
+
+[slots]
+callback context
+default value
+type
+
+[atom]
+NewTarget
+  `NewTarget`
+passedArguments
+  the passed arguments
+~constructors~
+  constructors
+~missing~
+  the special value “missing”
+"optional"
+  “optional”
+- 1
+  −1
+#runningContext()
+  the running execution context
+Property Descriptor { [[Get]]: $g, [[Set]]: $s, [[Enumerable]]: $e, [[Configurable]]: $c }
+  the PropertyDescriptor{[[Getter]]: $g, [[Setter]]: $s, [[Enumerable]]: $e, [[Configurable]]: $c}
+@record(Property Descriptor, $fs)
+  the PropertyDescriptor{$fs{,}} {the}
+  PropertyDescriptor{$fs{,}}
+« $x »
+  «$x» {tight}
+« »
+  an empty list {empty}
+  an ordered set {set}
+  a type list {types}
+  an optionality list {optionality}
+$xs[$i - $n]
+  $xs:atom[$i:atom − $n:atom]
+
+[product]
+$a modulo $b
+  $a:product modulo $b:power
+
+[power]
+$a ^ $b
+  $a:atom<sup>$b</sup>
+- ($x ^ $b)
+  −$x:atom<sup>$b</sup>
+  -$x:atom<sup>$b</sup> {hyphen}
+
+[sum]
+$a - $b
+  $a:sum − $b:single
+
+[single]
+$v
+  the IDL interface type value that represents a reference to $v {reference}
+#listLength($x)
+  the size of $x
+#max($a, $b)
+  max($a, $b)
+#min($a, $b)
+  min($a, $b)
+$x.[[identifier]]
+  $x:single's identifier
+  the identifier of interface $x {interface}
+  the identifier of $x {of}
+$x.[[type]]
+  the type of $x {of}
+$r.[[GlobalObject]]
+  $r:single's global object
+$r.[[HostDefined]]
+  $r:single's settings object
+"$s"
+  the string *"$s"* {string}
+InterfaceObjectOf($i, $r)
+  the interface object of $i in $r
+InterfacePrototypeObjectOf($i, $r)
+  the interface prototype object for $i in $r
+CreateAnInterfacePrototypeObject($i, $r)
+  the result of creating an interface prototype object of interface $i in $r
+CreateANamedPropertiesObject($i, $r)
+  the result of creating a named properties object for $i and $r
+? CreateAPlatformObject($i, $r, $n)
+  the result of internally creating a new object implementing $i, with $r and $n
+ShortestArgumentList($s)
+  the length of the shortest argument list of the entries in $s
+  the length of the shortest argument list in the entries in $s {in}
+LongestTypeList($s)
+  the length of the longest type list of the entries in $s
+DistinguishingArgumentIndex($s)
+  the distinguishing argument index for the entries of $s
+? ResolveAnOverload($s, $a)
+  the result of passing $s and $a to the overload resolution algorithm
+#stringConcat($s, $t)
+  $s prepended to $t
+CreateAnAttributeGetter($a, $i, $r)
+  the result of creating an attribute getter given $a, $i, and $r
+CreateAnAttributeSetter($a, $i, $r)
+  the result of creating an attribute setter given $a, $i, and $r
+CreateAnOperationFunction($o, $i, $r)
+  the result of creating an operation function given $o, $i, and $r
+? $a.[[getter steps]].($o)
+  the result of running the getter steps of $a with $o as this
+? RunTheMethodSteps($o, $t, $v)
+  the result of running the method steps of $o, with $t as this and $v as the argument values
+InterfacesExposedIn($r)
+  a list that contains every interface that is exposed in $r
+InclusiveInheritedInterfaces($i)
+  the inclusive inherited interfaces of $i
+InterfaceObjectOf($i, $r).[[Unforgeables]]
+  the value of the [[Unforgeables]] slot of the interface object of $i in $r
+$v.[[object]]
+  the JavaScript object corresponding to $v
+AssociatedRealm($o)
+  $o:single's associated realm
+$c.[[type]].[[return type]]
+  $c:single's return type
+undefined
+  the unique `undefined` IDL value {idl}
+  the unique `undefined` value {idl-value}
+
+[test]
+$x is a Boolean
+  $x is a Boolean
+$x is a Number
+  $x is a Number
+$x is a BigInt
+  $x is a BigInt
+$x is an Object
+  $x is an Object
+$x is not an Object
+  $x is not an Object
+IsExposed($m, $r) is false
+  $m is not exposed in $r
+IsExposed($m, $r) is true
+  $m is exposed in $r
+$a.[[unforgeable]] is true
+  $a is unforgeable
+IsAPlatformObject($v) is true
+  $v is a platform object
+Implements($v, $i) is true
+  $v implements $i
+Implements($v, $i) is false
+  $v does not implement $i
+  $v does not implement the interface $i {the-interface}
+$i.[[identifier]] is "$n"
+  $i is `$n`
+  $i is the `$n` interface {the}
+$x has field [[$f]]
+  $x is declared with the [`$f`] extended attribute
+  $x is declared with a [`$f`] extended attribute {a}
+  the $x is declared with a [`$f`] extended attribute {the-a}
+  $x was specified with the [`$f`] extended attribute {specified}
+$x has no field [[$f]]
+  $x is not declared with the [`$f`] extended attribute
+  $x was not specified with the [`$f`] extended attribute {specified}
+  the [`$f`] extended attribute was not specified on $x {on}
+$t.[[kind]] is ~promise type~
+  $t is a promise type
+$t.[[kind]] is not ~promise type~
+  $t is not a promise type
+$t.[[kind]] is ~observable array type~
+  $t is an observable array type
+  $t is an observable array type with type argument _T_ {argument}
+$t.[[kind]] is ~enumeration type~
+  $t is an enumeration
+$t.[[kind]] is one of (~undefined~, ~any~)
+  $t is `undefined` or `any`
+#isEmpty($i.[[constructor operations]])
+  $i was not declared with a constructor operation
+not #isEmpty($i.[[constructor operations]])
+  $i was declared with a constructor operation
+$i.[[inherited interface]] is not null
+  $i is declared to inherit from another interface
+IsGlobalPrototypeChainMutable($r) is true
+  $r:single's is global prototype chain mutable is true
+not #isEmpty($i.[[unscopable members]])
+  $i has any member declared with the [`Unscopable`] extended attribute
+$c is a throw
+  $c is an abrupt completion
+$c is a normal
+  $c is an IDL value
+#listLength($s) > 1
+  there is more than one entry in $s
+IsVariadic($x) is true
+  $x is declared to be variadic
+$a >= $b
+  $a ≥ $b
+$a < $b
+  $a < $b
+IsAnArrayIndex($p) is true
+  $p is an array index
+$x is a String
+  $x is a String
+$x is not a String
+  $x is not a String
+SupportsIndexedProperties($o) is true
+  $o supports indexed properties
+SupportsNamedProperties($o) is true
+  $o supports named properties
+IsASupportedPropertyIndex(O, $i) is true
+  $i is a supported property index
+IsASupportedPropertyIndex(O, $i) is false
+  $i is not a supported property index
+IsASupportedPropertyName(O, $p) is false
+  $p is not a supported property name
+ImplementsAnInterfaceThatIsGlobal($o) is false
+  $o does not implement an interface with the [`Global`] extended attribute
+IsAnUnforgeablePropertyName($p, $o) is false
+  $p is not an unforgeable property name of $o
+IndexedPropertySetterOf($o) is not ~none~
+  $o implements an interface with an indexed property setter
+IndexedPropertySetterOf($o) is ~none~
+  $o does not implement an interface with an indexed property setter
+NamedPropertySetterOf($o) is not ~none~
+  $o implements an interface with a named property setter
+NamedPropertySetterOf($o) is ~none~
+  $o does not implement an interface with a named property setter
+NamedPropertyDeleterOf($o) is ~none~
+  $o does not implement an interface with a named property deleter
+ImplementsAnInterfaceThatOverridesBuiltIns($o) is true
+  $o implements an interface with the [`LegacyOverrideBuiltIns`] extended attribute
+not #hasOwnProperty($o, $p)
+  $o does not have an own property named $p
+#hasOwnProperty($o, $p)
+  $o has an own property with name $p
+IsDataDescriptor($d) is false
+  the result of calling IsDataDescriptor($d) is false
+operation.[[identifier]] is ""
+  _operation_ was defined without an identifier
+$d has field [[indexed property getter]]
+  $d has an indexed property getter
+$d has field [[value iterator]]
+  $d has a value iterator
+$d has field [[pair iterator]]
+  $d has a pair iterator
+
+[both]
+$i has field [[Global]] and $i has field [[named property getter]]
+  $i is declared with the [`Global`] extended attribute, and $i supports named properties
+$i has field [[Global]] or $i has field [[is inherited by a global interface]]
+  $i is declared with the [`Global`] extended attribute, or $i is in the set of inherited interfaces of an interface that is declared with the [`Global`] extended attribute
+SupportsNamedProperties($o) is true and ImplementsAnInterfaceThatIsGlobal($o) is false and IsNamedPropertyVisible($p, $o) is true
+  $o supports named properties, $o does not implement an interface with the [`Global`] extended attribute and the result of calling the named property visibility algorithm with property name $p and object $o is true
+operation.[[return type]].[[kind]] is ~boolean~ and result is false
+  _operation_ was declared with a return type of `boolean` and the steps returned false
+
+[step]
+set thisObject.[[name]] = name
+  set this's name to _name_
+set thisObject.[[message]] = message
+  set this's message to _message_
+return thisObject.[[name]]
+  return this's name
+return thisObject.[[message]]
+  return this's message
+throw $e
+  throw a(n) `$e`
+perform DefineTheUnforgeableRegularOperations($i, $t, $r)
+  define the unforgeable regular operations of $i on $t, given $r
+perform DefineTheUnforgeableRegularAttributes($i, $t, $r)
+  define the unforgeable regular attributes of $i on $t, given $r
+perform DefineTheConstants($i, $t, $r)
+  define the constants of interface $i on $t given $r
+  define the constants of $i on $t given $r {of}
+perform DefineTheRegularAttributes($i, $t, $r)
+  define the regular attributes of $i on $t given $r
+  define the regular attributes of $i on $t, given $r {comma}
+perform DefineTheRegularOperations($i, $t, $r)
+  define the regular operations of $i on $t given $r
+  define the regular operations of $i on $t, given $r {comma}
+perform DefineTheAttributes($as, $d, $t, $r)
+  define the attributes $as of $d on $t given $r
+perform DefineTheOperations($os, $d, $t, $r)
+  define the operations $os of $d on $t given $r
+perform DefineTheGlobalPropertyReferences($t, $r)
+  define the global property references on $t, given $r
+perform ? PerformASecurityCheck($v, $i, $k)
+  perform a security check, passing $v, $i, and $k
+perform ? RunTheMethodSteps($c, $o, $v)
+  perform the constructor steps of $c with $o as this and $v as the argument values
+perform ? $a.[[setter steps]].($o, $v)
+  perform the setter steps of $a, with $o as this and $v as the given value
+perform PrepareToRunScript($s)
+  prepare to run script with $s
+perform PrepareToRunACallback($s)
+  prepare to run a callback with $s
+perform CleanUpAfterRunningScript($s)
+  clean up after running script with $s
+perform CleanUpAfterRunningACallback($s)
+  clean up after running a callback with $s
+perform SetImmutablePrototypeMethods($o)
+  set the internal methods of $o which are specific to immutable prototype exotic objects to the definitions specified in ECMA-262 Immutable prototype exotic objects
+set $o.[[SetPrototypeOf]] = algorithm "SetPrototypeOfAPlatformObject"
+  set $o:atom.[[SetPrototypeOf]] as defined in § 3.8.1 [[SetPrototypeOf]]
+return $c
+  throw $c:atom.[[Value]] {completion}
+perform AddToSet(« $x, $y, $z », $xs)
+  ⟦append⟧(infra#set-append) the tuple ($x, $y, $z) to $xs
+perform ? InvokeAnIndexedPropertySetter($o, $p, $v)
+  invoke the indexed property setter on $o with $p and $v
+perform ? InvokeANamedPropertySetter($o, $p, $v)
+  invoke the named property setter on $o with $p and $v
+perform DefineTheIterationMethods($i, $t, $r)
+  define the iteration methods of $i on $t given $r
+perform DefineTheAsynchronousIterationMethods($i, $t, $r)
+  define the asynchronous iteration methods of $i on $t given $r
+perform DefineTheStaticAttributes($i, $t, $r)
+  define the static attributes of interface $i on $t given $r
+perform DefineTheStaticOperations($i, $t, $r)
+  define the static operations of interface $i on $t given $r
+set $o.[[GetOwnProperty]] = algorithm "GetOwnPropertyOfALegacyPlatformObject"
+  set $o:atom.[[GetOwnProperty]] as defined in § 3.9.1 [[GetOwnProperty]]
+set $o.[[Set]] = algorithm "SetOfALegacyPlatformObject"
+  set $o:atom.[[Set]] as defined in § 3.9.2 [[Set]]
+set $o.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyOfALegacyPlatformObject"
+  set $o:atom.[[DefineOwnProperty]] as defined in § 3.9.3 [[DefineOwnProperty]]
+set $o.[[Delete]] = algorithm "DeleteOfALegacyPlatformObject"
+  set $o:atom.[[Delete]] as defined in § 3.9.4 [[Delete]]
+set $o.[[PreventExtensions]] = algorithm "PreventExtensionsOfALegacyPlatformObject"
+  set $o:atom.[[PreventExtensions]] as defined in § 3.9.5 [[PreventExtensions]]
+set $o.[[OwnPropertyKeys]] = algorithm "OwnPropertyKeysOfALegacyPlatformObject"
+  set $o:atom.[[OwnPropertyKeys]] as defined in § 3.9.6 [[OwnPropertyKeys]]
+
+[line]
+let x = ? ConvertToInt(V, 64, "unsigned", type)
+  Let _x_ be ? ConvertToInt(_V_, 64, *"unsigned"*).
+let x = ? ConvertToInt(V, 64, "signed", type)
+  Let _x_ be ? ConvertToInt(_V_, 64, *"signed"*).
+let x = ? ConvertToInt(V, 32, "unsigned", type)
+  Let _x_ be ? ConvertToInt(_V_, 32, *"unsigned"*).
+let x = ? ConvertToInt(V, 32, "signed", type)
+  Let _x_ be ? ConvertToInt(_V_, 32, *"signed"*).
+let x = ? ConvertToInt(V, 16, "unsigned", type)
+  Let _x_ be ? ConvertToInt(_V_, 16, *"unsigned"*).
+let x = ? ConvertToInt(V, 16, "signed", type)
+  Let _x_ be ? ConvertToInt(_V_, 16, *"signed"*).
+let x = ? ConvertToInt(V, 8, "unsigned", type)
+  Let _x_ be ? ConvertToInt(_V_, 8, *"unsigned"*).
+let x = ? ConvertToInt(V, 8, "signed", type)
+  Let _x_ be ? ConvertToInt(_V_, 8, *"signed"*).
+@note($t)
+  $t:rest {unread}
+$s
+  $s:Step {no-stop}
+if $c then
+  If $c, then {no-colon}
+  If ↪ $c: {case}
+else if $c then
+  Otherwise, if ↪ $c: {case}
+throw $e
+  Throw a(n) `$e`.
+let $x = $e
+  Initialize _$x_ to $e.
+  Initialize _$x_ to be $e. {be}
+let $x = ~uninitialized~
+  Let _$x_ be an uninitialized variable.
+  Let _$x_ be determined as follows: {cases}
+let steps = closure(rest passedArguments)
+  Let _steps_ be the following series of steps:
+let steps = OverriddenConstructorStepsOr(I, closure(rest passedArguments))
+  Let _steps_ be _I_'s overridden constructor steps if they exist, or the following steps otherwise:
+let steps = closure(rest args)
+  Let _steps_ be the following series of steps, given function argument values _args_:
+let result = RunSteps(closure())
+  Try running the following steps:
+catch $e of result
+  And then, if an exception _$e_ was thrown:
+landing
+  At this point _completion_ will be set to an IDL value or an abrupt completion.
+if thisArg is not present then set thisArg = $e
+  If _thisArg_ was not given, let _thisArg_ be $e.
+for each $x in $xs
+  For each attribute _$x_ of $xs: {attribute}
+  For each operation _$x_ of $xs: {operation}
+  For each operation or extended attribute _$x_ in $xs: {operation-in}
+  For each element _$x_ of $xs: {element}
+  For every _$x_ of $xs: {every}
+  For every interface _$x_ in $xs: {interface}
+for each $x in CallbackInterfacesWithConstants($r)
+  For every callback interface _$x_ that is exposed in $r and on which constants are defined:
+for each $x in NamespacesExposedIn($r)
+  For every namespace _$x_ that is exposed in $r:
+for each $i in #integersFromTo($a, $b - 1)
+  For each _$i_ in the range $a to $b, exclusive:
+for each $i in #integersFromTo($a, $b)
+  For each _$i_ in the range $a to $b, inclusive:
+let ($a, $b) = $e
+  Let <_$a_, _$b_> be $e.
+
+# Interface objects.
+
+let $s = ComputeTheEffectiveOverloadSet(~constructors~, $a, $n, $i)
+  Compute the effective overload set for constructors with identifier $a on interface $i and with argument count $n, and let _$s_ be the result.
+let O = object
+  Let _O_ be _object_, converted to a JavaScript value.
+assert Implements($o, $i) is true
+  Assert: $o is an object that implements $i.
+if $i.[[inherited interface]] is not null then set $t = InterfaceObjectOf($i.[[inherited interface]], $r)
+  If $i inherits from some other interface _P_, then set $t to the interface object of _P_ in $r.
+set F.[[Unforgeables]] = unforgeables
+  Set _F_.[[Unforgeables]] to _unforgeables_.
+let F = CreateBuiltinFunction(steps, length, id, « [[Unforgeables]] », realm, constructorProto)
+  Let _F_ be CreateBuiltinFunction(_steps_, _length_, _id_, « [[Unforgeables]] », _realm_, _constructorProto_).
+let proto = CreateAnInterfacePrototypeObject(I, realm)
+  Let _proto_ be the result of creating an interface prototype object of interface _I_ in _realm_.
+else if $i.[[inherited interface]] is not null then set $t = InterfacePrototypeObjectOf($i.[[inherited interface]], $r)
+  Otherwise, if $i is declared to inherit from another interface, then set $t to the interface prototype object in $r of that inherited interface.
+
+# Members.
+
+for each $c in $d.[[constants]]
+  For each constant _$c_ that is a member of $d:
+for each $m in ExposedIn(realm, $i.[[unscopable members]])
+  For each exposed member _$m_ of $i that is declared with the [`Unscopable`] extended attribute:
+let $v = ! ConvertToJavaScript($c.[[value]], $c.[[type]])
+  Let _$v_ be the result of converting $c:single's IDL value to a JavaScript value.
+let $as = $d.[[regular attributes]]
+  Let _$as_ be the list of regular attributes that are members of $d.
+let $as = $d.[[unforgeable regular attributes]]
+  Let _$as_ be the list of unforgeable regular attributes that are members of $d.
+let $os = $d.[[regular operations]]
+  Let _$os_ be the list of regular operations that are members of $d.
+let $os = $d.[[unforgeable regular operations]]
+  Let _$os_ be the list of unforgeable regular operations that are members of $d.
+set $as = WithoutTheUnforgeable($as)
+  Remove from $as all the attributes that are unforgeable.
+  Remove from $as all the operations that are unforgeable. {operations}
+if $c then let $x = $a else let $x = $b
+  Let _$x_ be $a if $c and $b otherwise. {no-commas}
+  Let _$x_ be $a if $c, or $b otherwise. {or-otherwise}
+
+# Getters and setters.
+
+if this is not one of (null, undefined) then let $v = this else let $v = $r.[[GlobalObject]]
+  Let _$v_ be the this value, if it is not null or undefined, or $r:single's global object otherwise. (This will subsequently cause a `TypeError` in a few steps, if the global object does not implement _target_ and [`LegacyLenientThis`] is not specified.)
+  Let _$v_ be the this value, if it is not null or undefined, or $r:single's global object otherwise. (This will subsequently cause a `TypeError` in a few steps, if the global object does not implement _target_.) {operation}
+if $t.[[is a namespace]] is true then
+  If $t is a namespace:
+if $t.[[is a namespace]] is false and $a.[[static]] is false then
+  If $t is an interface, and $a is a regular attribute:
+  If $t is an interface, and $a is not a static operation: {operation}
+if $a.[[static]] is false then
+  If $a is a regular attribute:
+if $a.[[type]].[[kind]] is ~observable array type~ then return BackingObservableArray($o, $a)
+  If $a:single's type is an observable array type, then return $o:single's backing observable array exotic object for $a.
+assert $a.[[read only]] is true
+  Assert: $a is read only.
+if $a.[[read only]] is true and $a has no field [[LegacyLenientSetter]] and $a has no field [[PutForwards]] and $a has no field [[Replaceable]] then return undefined
+  If $a is read only and does not have a [`LegacyLenientSetter`], [`PutForwards`] or [`Replaceable`] extended attribute, return undefined; there is no attribute setter function.
+if not #isEmpty(passedArguments) then set $v = passedArguments[0]
+  If any arguments were passed, then set $v to the value of the first argument passed.
+let forwardId = attribute.[[PutForwards]]
+  Let _forwardId_ be the identifier argument of the [`PutForwards`] extended attribute.
+let name = #stringConcat("set ", id)
+  Let _name_ be the string *"set "* prepended to _id_.
+if attribute.[[type]].[[values]] does not contain $s then return undefined
+  If $s is not one of the enumeration's values, then return undefined.
+else let $v = $s
+  Otherwise, _$v_ is the enumeration value equal to $s.
+let $x = ? ConvertToIDL($v, $t)
+  Let _$x_ be the result of converting $v to an IDL value of $t.
+return ? ConvertToJavaScript($v, attribute.[[type]])
+  Return the result of converting $v to a JavaScript value of the type _attribute_ is declared as.
+else return ThrowCompletion(E)
+  Otherwise, end these steps and allow the exception to propagate.
+
+# Operations.
+
+let $s = ComputeTheEffectiveOverloadSet(TheKindOfOperation(op), $a, $n, $i)
+  Compute the effective overload set for regular operations (if _op_ is a regular operation) or for static operations (if _op_ is a static operation) with identifier $a on $i and with argument count $n, and let _$s_ be the result.
+return ? ConvertToJavaScript(R, op.[[return type]])
+  Return _R_, converted to a JavaScript value.
+if op.[[return type]].[[kind]] is ~promise type~ then $s
+  If _op_ has a return type that is a promise type, then $s.
+
+# Platform objects.
+
+else if SupportsIndexedOrNamedProperties($is) is true then
+  Otherwise, if $is contains an interface which supports indexed properties, named properties, or both:
+if $i has no field [[LegacyNoInterfaceObject]] and $i has no field [[LegacyNamespace]] then
+  If $i is not declared with the [`LegacyNoInterfaceObject`] or [`LegacyNamespace`] extended attributes, then:
+if $i has field [[LegacyWindowAlias]] and Implements($t, TheInterface("$w")) is true then
+  If the $i is declared with a [`LegacyWindowAlias`] extended attribute, and $t implements the `$w` interface, then:
+
+# The effective overload set.
+
+let F = « »
+  Let _F_ be an ordered set with items as follows, according to the kind of effective overload set:
+if kind is ~regular operations~ then
+  If ↪ For regular operations:
+else if kind is ~static operations~ then
+  Otherwise, if ↪ For static operations:
+else if kind is ~constructors~ then
+  Otherwise, if ↪ For constructors:
+else if kind is ~legacy factory functions~ then
+  Otherwise, if ↪ For legacy factory functions:
+set F = MembersNamed(I.[[regular operations]], A)
+  The elements of _F_ are the regular operations with identifier _A_ defined on interface _I_.
+set F = MembersNamed(I.[[static operations]], A)
+  The elements of _F_ are the static operations with identifier _A_ defined on interface _I_.
+set F = I.[[constructor operations]]
+  The elements of _F_ are the constructor operations on interface _I_.
+set F = LegacyFactoryFunctionsNamed(I, A)
+  The elements of _F_ are the [`LegacyFactoryFunction`] extended attributes on interface _I_ whose named argument lists' identifiers are _A_.
+let $m = MostArguments($f)
+  Let _$m_ be the maximum number of arguments the operations, legacy factory functions, or callback functions in $f are declared to take. For variadic operations and legacy factory functions, the argument on which the ellipsis appears counts as a single argument.
+let $as = $x.[[arguments]]
+  Let _$as_ be the list of arguments $x is declared to take.
+#append(OptionalityValue($a), $xs)
+  ⟦Append⟧(infra#list-append) *"variadic"* to $xs if $a is a final, variadic argument, *"optional"* if $a is optional, and *"required"* otherwise.
+if $as[$i].[[optional]] is false and $as[$i].[[variadic]] is false then break
+  If $as:atom[$i] is not optional (i.e., it is not marked as *"optional"* and is not a final, variadic argument), then break.
+
+# Overload resolution. An entry of the set is a List: the operation, its type list, its optionality list.
+
+set $s = EntriesWithTypeListsOfLength($s, $n)
+  Remove from $s all entries whose type list is not of length $n.
+let $v = « »
+  Initialize _$v_ to be an empty list, where each entry will be either an IDL value or the special value “missing”.
+if $c then set $d = DistinguishingArgumentIndex($s)
+  If $c, then set $d to be the distinguishing argument index for the entries of $s.
+let $t = $s[0][1][$i]
+  Let _$t_ be the type at index $i in the type list of any entry in $s.
+  Let _$t_ be the type at index $i in the type list of the remaining entry in $s. {remaining}
+let $o = $s[0][2][$i]
+  Let _$o_ be the value at index $i in the list of optionality values of any entry in $s.
+  Let _$o_ be the value at index $i in the list of optionality values of the remaining entry in $s. {remaining}
+let $c = $s[0][0]
+  Let _$c_ be the operation or extended attribute of the single entry in $s.
+if HasADefaultValue(S[0][0], $i) is true then #append(? DefaultValue(S[0][0], $i), $vs)
+  If the argument at index $i is declared with a default value, then append to $vs that default value.
+if HasADefaultValue($c, $i) is true then #append(? DefaultValue($c, $i), $vs)
+  If $c:single's argument at index $i is declared with a default value, then append to $vs that default value.
+else if $c.[[arguments]][$i].[[variadic]] is false then #append(~missing~, $vs)
+  Otherwise, if $c:single's argument at index $i is not variadic, then append to $vs the special value “missing”.
+else #append(? ConvertToIDL($v, $t), $vs)
+  Otherwise, append to $vs the result of converting $v to IDL type $t.
+while $i < #listLength($c.[[arguments]])
+  While $i is less than the number of arguments $c is declared to take:
+return « $a, $b »
+  Return the pair <$a, $b>.
+if $a = $b then
+  If $a = $b, then:
+if $a = $b and $c then
+  If $a = $b and $c, then
+
+# Calling back.
+
+else
+  Otherwise, _args_[_i_] is an IDL value:
+let $r = ? ConvertAnyToJavaScript($v)
+  Let _$r_ be the result of converting $v to a JavaScript value. Rethrow any exceptions.
+set $xs = #take($xs, $n)
+  Truncate $xs to contain $n items.
+let $a = Completion(ConvertToAJavaScriptArgumentsList($b)) or jump to "return" with completion
+  Let _$a_ be the result of converting $b to a JavaScript arguments list. If this throws an exception, set _completion_ to the completion value representing the thrown exception and jump to the step labeled return.
+if $c then set $x = ThrowCompletion(#newError(~TypeError~)); jump to "return"
+  If $c, then set $x to Completion Record { [[Type]]: throw, [[Value]]: a newly created `TypeError` object, [[Target]]: empty }, and jump to the step labeled return.
+if $c then set $x = $e; jump to "return"
+  If $c, set $x to $e and jump to the step labeled return.
+set $x = $e
+  Set $x to $e (overriding the provided value).
+set completion = Completion(ConvertToIDL($v, value.[[type]].[[return type]]))
+  Set _completion_ to the result of converting $v to an IDL value of the same type as the operation's return type. If this throws an exception, set _completion_ to the completion value representing the thrown exception.
+set completion = Completion(ConvertToIDL($v, $c.[[type]].[[return type]]))
+  Set _completion_ to the result of converting $v to an IDL value of the same type as $c:single's return type. If this throws an exception, set _completion_ to the completion value representing the thrown exception.
+if $c is a throw and value.[[type]].[[return type]].[[kind]] is not ~promise type~ then return $c
+  If $c is an abrupt completion and the operation has a return type that is not a promise type, throw $c:atom.[[Value]].
+return ? ConvertToIDL($v, value.[[type]].[[return type]])
+  Return the result of converting $v to the operation's return type.
+return ? ConvertToIDL($v, callable.[[type]].[[return type]])
+  Return the result of converting $v to the callback function's return type.
+perform ReportAnException($v, $r.[[GlobalObject]])
+  Report an exception $v for $r:single's global object.
+
+# Types.
+
+return undefined
+  returning the unique `undefined` value, ignoring _V_.
+if $v is null then return null
+  If $v is null, then return the null `object?` reference.
+if $v is a Boolean then return $v
+  If $v is a Boolean, then return the `boolean` value that represents the same truth value.
+if $v is a Number then return ? ConvertToUnrestrictedDouble($v)
+  If $v is a Number, then return the result of converting $v to an `unrestricted double`.
+if $v is a BigInt then return ? ConvertToBigInt($v)
+  If $v is a BigInt, then return the result of converting $v to a `bigint`.
+if $v is a String then return ? ConvertToDOMString($v, TheIDLType("DOMString"))
+  If $v is a String, then return the result of converting $v to a `DOMString`.
+if $v is a Symbol then return ? ConvertToSymbol($v)
+  If $v is a Symbol, then return the result of converting $v to a `symbol`.
+if $v is an Object then return $v
+  If $v is an Object, then return an IDL `object` value that references $v.
+let x = ToBoolean($v)
+  Let _x_ be the result of computing ToBoolean($v).
+return x
+  Return the IDL `boolean` value that is the one that represents the same truth value as the JavaScript Boolean value _x_.
+  Return the IDL `DOMString` value that represents the same sequence of code units as the one the JavaScript String value _x_ represents. {DOMString}
+  Return the IDL `double` value that represents the same numeric value as _x_. {double}
+  Return the IDL `unrestricted double` value that represents the same numeric value as _x_. {unrestricted}
+if x is NaN𝔽 then return NaN𝔽
+  If _x_ is NaN, then return the IDL `unrestricted double` value that represents the IEEE 754 NaN value with the bit pattern 0x7ff8000000000000.
+if $v is null and ExtendedAttributesAssociatedWith(type) contains "LegacyNullToEmptyString" then return ""
+  If $v is null and the conversion is to an IDL type associated with the [`LegacyNullToEmptyString`] extended attribute, then return the `DOMString` value that represents the empty string.
+let string = ? ConvertToDOMString($v, TheIDLType("DOMString"))
+  Let _string_ be the result of converting $v to a `DOMString`.
+return ConvertToScalarValueString(string)
+  Return an IDL `USVString` value that is the result of converting _string_ to a sequence of scalar values.
+return $v
+  Return the IDL `object` value that is a reference to the same object as $v.
+if $c then return V
+  If $c, then return the IDL interface type value that represents a reference to that platform object.
+return Record { [[object]]: $v, [[callback context]]: TheIncumbentSettingsObject(), [[type]]: type }
+  Return the IDL callback interface type value that represents a reference to $v, with the incumbent settings object as the callback context.
+  Return the IDL callback function type value that represents a reference to the same object that $v represents, with the incumbent settings object as the callback context. {function}
+if IsCallable($v) is false and treatsNonObjectAsNull is false then throw $e
+  If the result of calling IsCallable($v) is false and the conversion to an IDL value is not being performed due to $v being assigned to an attribute whose type is a nullable callback function that is annotated with [`LegacyTreatNonObjectAsNull`], then throw a(n) `$e`.
+let S = ? ToString($v)
+  Let _S_ be the result of calling ? ToString($v).
+if E.[[values]] does not contain $s then throw $e
+  If $s is not one of _E_'s enumeration values, then throw a(n) `$e`.
+return S
+  Return the enumeration value of type _E_ that is equal to _S_.
+
+# Integers. An IDL integer is a mathematical value.
+
+if signedness is "$s" then let $x = $n
+  If _signedness_ is *"$s"*, then let _$x_ be $n.
+else let $x = $n
+  Otherwise let _$x_ be $n.
+if x is -0𝔽 then set x = 0𝔽
+  If _x_ is −0, then set _x_ to +0.
+if ExtendedAttributesAssociatedWith(type) contains "EnforceRange" then
+  If the conversion is to an IDL type associated with the [`EnforceRange`] extended attribute, then:
+if x is not NaN𝔽 and ExtendedAttributesAssociatedWith(type) contains "Clamp" then
+  If _x_ is not NaN and the conversion is to an IDL type associated with the [`Clamp`] extended attribute, then:
+if x is one of (NaN𝔽, 0𝔽, +∞𝔽, -∞𝔽) then return 0
+  If _x_ is NaN, +0, +∞, or −∞, then return +0.
+if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) then throw $e
+  If _x_ is NaN, +∞, or −∞, then throw a(n) `$e`.
+if signedness is "signed" and $x >= $a then return $x - $b
+  If _signedness_ is *"signed"* and $x ≥ $a, then return $x − $b.
+let r = #floor(#abs(#toMath(n)))
+  Let _r_ be floor(abs(_n_)).
+if n < 0𝔽 then return - 1 * r
+  If _n_ < 0, then return -1 × _r_.
+
+# Dictionaries. A dictionary is an ordered map with an entry for each member that is there (§2.7).
+
+if jsDict is not an Object and jsDict is not one of (undefined, null) then throw $e
+  If _jsDict_ is not an Object and _jsDict_ is neither undefined nor null, then throw a(n) `$e`.
+let idlDict = MapOf()
+  Let _idlDict_ be an empty ordered map, representing a dictionary of type _D_.
+let dictionaries = InclusiveInheritedDictionaries(D)
+  Let _dictionaries_ be a list consisting of _D_ and all of _D_'s inherited dictionaries, in order from least to most derived.
+for each $x in $xs
+  For each dictionary _$x_ in $xs, in order: {dictionary}
+for each $m in InLexicographicalOrder($d.[[members]])
+  For each dictionary member _$m_ declared on $d, in lexicographical order:
+else
+  Otherwise, {comma}
+let $x = ? ConvertToIDL($v, $m.[[type]])
+  Let _$x_ be the result of converting $v to an IDL value whose type is the type $m is declared to be of.
+else if $v is undefined and $m has field [[default value]] then
+  Otherwise, if $v is undefined but $m has a default value, then:
+let $x = ? DefaultMemberValue($m)
+  Let _$x_ be $m:single's default value.
+else if $v is undefined and $m.[[required]] is true then throw $e
+  Otherwise, if $v is undefined and $m is required, then throw a(n) `$e`.
+
+# Nullable types, promises and unions.
+
+if $v is not an Object and treatsNonObjectAsNull is true then return null
+  If $v is not an Object, and the conversion to an IDL value is being performed due to $v being assigned to an attribute whose type is a nullable callback function that is annotated with [`LegacyTreatNonObjectAsNull`], then return the IDL nullable type `_T_?` value null.
+else if $v is undefined and IncludesUndefined(T) is true then return undefined
+  Otherwise, if $v is undefined, and _T_ includes undefined, return the unique `undefined` value.
+else if $v is one of (null, undefined) then return null
+  Otherwise, if $v is null or undefined, then return the IDL nullable type `_T_?` value null.
+else return ? ConvertToIDL($v, T)
+  Otherwise, return the result of converting $v using the rules for the inner IDL type `T`.
+if value is null then return null
+  If the IDL nullable type `_T_?` value is null, then the JavaScript value is null.
+else return ? ConvertToJavaScript(value, T)
+  Otherwise, the JavaScript value is the result of converting the IDL nullable type value to the inner IDL type _T_.
+if IncludesUndefined(type) is true and $v is undefined then return undefined
+  If the union type includes undefined and $v is undefined, then return the unique `undefined` value.
+if IncludesANullableType(type) is true and $v is one of (null, undefined) then return null
+  If the union type includes a nullable type and $v is null or undefined, then return the IDL value null.
+let types = FlattenedMemberTypes(type)
+  Let _types_ be the flattened member types of the union type.
+if $v is one of (null, undefined) then
+  If $v is null or undefined, then:
+if InterfaceTypeImplementedBy(types, $v) is true then return $v
+  If _types_ includes an interface type that $v implements, then return the IDL value that is a reference to the object $v.
+if IncludesTypeOfKind(types, ~object~) is true then return $v
+  If _types_ includes `object`, then return the IDL value that is a reference to the object $v.
+if $v is an Object and $v has slot [[$s]] and IsSharedArrayBuffer($v) is false then
+  If $v is an Object, $v has an [[$s]] internal slot, and IsSharedArrayBuffer($v) is false, then:
+if $v is an Object and $v has slot [[$s]] and IsSharedArrayBuffer($v) is true then
+  If $v is an Object, $v, has an [[$s]] internal slot, and IsSharedArrayBuffer($v) is true, then:
+if $v is an Object and $v has slot [[$s]] then
+  If $v is an Object and $v has a [[$s]] internal slot, then:
+if IncludesTypeOfKind(types, ~async sequence type~) is true then
+  If _types_ includes an async sequence type, then
+if IncludesTypeOfKind(types, ~sequence type~) is true then
+  If _types_ includes a sequence type, then
+if IncludesTypeOfKind(types, ~frozen array type~) is true then
+  If _types_ includes a frozen array type, then
+if IncludesTypeOfKind(types, ~dictionary type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~dictionary type~))
+  If _types_ includes a dictionary type, then return the result of converting $v to that dictionary type.
+if IncludesTypeOfKind(types, ~record type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~record type~))
+  If _types_ includes a record type, then return the result of converting $v to that record type.
+if IncludesTypeOfKind(types, ~callback function type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~callback function type~))
+  If _types_ includes a callback function type, then return the result of converting $v to that callback function type.
+if IncludesTypeOfKind(types, ~callback interface type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~callback interface type~))
+  If _types_ includes a callback interface type, then return the result of converting $v to that callback interface type.
+if IncludesTypeOfKind(types, ~boolean~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~boolean~))
+  If _types_ includes `boolean`, then return the result of converting $v to `boolean`.
+if IncludesTypeOfKind(types, ~numeric type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~numeric type~))
+  If _types_ includes a numeric type, then return the result of converting $v to that numeric type.
+if IncludesTypeOfKind(types, ~bigint~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~bigint~))
+  If _types_ includes `bigint`, then return the result of converting $v to `bigint`
+  If _types_ includes `bigint`, then return the result of converting $v to `bigint`. {stop}
+if IncludesTypeOfKind(types, ~string type~) is true then return ? ConvertToIDL($v, TypeOfKind(types, ~string type~))
+  If _types_ includes a string type, then return the result of converting $v to that type.
+if IncludesTypeOfKind(types, ~numeric type~) is true and IncludesTypeOfKind(types, ~bigint~) is true then return ? ConvertToBigIntOrNumeric($v, types)
+  If _types_ includes a numeric type and `bigint`, then return the result of converting $v to either that numeric type or `bigint`.
+
+# Definitions.
+
+set interface = I.[[inherited interface]]
+  Set _interface_ to the interface that _I_ inherits from, if any, and null otherwise.
+
+# Named properties.
+
+if $i.[[inherited interface]] is not null then set $t = InterfacePrototypeObjectOf($i.[[inherited interface]], $r)
+  If $i is declared to inherit from another interface, then set $t to the interface prototype object in $r for the inherited interface.
+set obj.[[GetOwnProperty]] = algorithm "GetOwnPropertyOfANamedPropertiesObject"; set obj.[[named interface]] = interface; set obj.[[Realm]] = realm
+  Set _obj_.[[GetOwnProperty]] as specified in § 3.7.4.1 [[GetOwnProperty]].
+set obj.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyOfANamedPropertiesObject"
+  Set _obj_.[[DefineOwnProperty]] as specified in § 3.7.4.2 [[DefineOwnProperty]].
+set obj.[[Delete]] = algorithm "DeleteOfANamedPropertiesObject"
+  Set _obj_.[[Delete]] as specified in § 3.7.4.3 [[Delete]].
+set obj.[[SetPrototypeOf]] = algorithm "SetPrototypeOfANamedPropertiesObject"
+  Set _obj_.[[SetPrototypeOf]] as specified in § 3.7.4.4 [[SetPrototypeOf]].
+set obj.[[PreventExtensions]] = algorithm "PreventExtensionsOfANamedPropertiesObject"
+  Set _obj_.[[PreventExtensions]] as specified in § 3.7.4.5 [[PreventExtensions]].
+let A = O.[[named interface]]
+  Let _A_ be the interface for the named properties object _O_.
+if IsNamedPropertyVisible($p, $o) is true then
+  If the result of running the named property visibility algorithm with property name $p and object $o is true, then:
+if operation.[[identifier]] is "" then set value = ? ValueOfANamedProperty(O, operation, P)
+  If _operation_ was defined without an identifier, then set _value_ to the result of performing the steps listed in the interface description to determine the value of a named property with _P_ as the name.
+else set value = ? ValueOfANamedProperty(O, operation, P)
+  Otherwise, _operation_ was defined with an identifier. Set _value_ to the result of performing the steps listed in the description of _operation_ with _P_ as the only argument value.
+let desc = Property Descriptor { }
+  Let _desc_ be a newly created Property Descriptor with no fields.
+set desc.[[Value]] = ! ConvertAnyToJavaScript(value)
+  Set _desc_.[[Value]] to the result of converting _value_ to a JavaScript value.
+if HasUnenumerableNamedProperties(A) is true then set desc.[[Enumerable]] = false else set desc.[[Enumerable]] = true
+  If _A_ implements an interface with the [`LegacyUnenumerableNamedProperties`] extended attribute, then set _desc_.[[Enumerable]] to false, otherwise set it to true.
+set $a = $x; set $b = $y
+  Set $a to $x and $b to $y.
+if IsGlobalPrototypeChainMutable($o.[[Realm]]) is true then return OrdinarySetPrototypeOf($o, $v)
+  If $o:single's associated realm's is global prototype chain mutable is true, return ? OrdinarySetPrototypeOf($o, $v).
+if IsASupportedPropertyName($o, $p) is false then return false
+  If $p is not a supported property name of $o, then return false.
+if #hasOwnProperty($o, $p) then return false
+  If $o has an own property named $p, then return false.
+if ImplementsAnInterfaceThatOverridesBuiltIns($o) is true then return true
+  If $o implements an interface that has the [`LegacyOverrideBuiltIns`] extended attribute, then return true.
+let $x = ! $o.[[GetPrototypeOf]]()
+  Let _$x_ be $o:atom.[[GetPrototypeOf]]().
+set $x = ! $o.[[GetPrototypeOf]]()
+  Set $x to $o:atom.[[GetPrototypeOf]]().
+if $x has no slot [[named interface]] and #hasOwnProperty($x, $p) then return false
+  If $x is not a named properties object, and $x has an own property named $p, then return false.
+
+# DefineMethodProperty asserts that its object has no non-configurable properties (ECMA-262 §10.2.8), which a
+# `Window` has: `window` and `document` are unforgeable. This is what it does after the assertion.
+
+perform ! DefinePropertyOrThrow($t, $id, Property Descriptor { [[Value]]: $o, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+  Perform DefineMethodProperty($t, $id, $o, false).
+
+# Promises.
+
+if x is not present then set x = undefined
+  If _x_ is not given, then let it be the `undefined` value.
+let $v = ! ConvertAnyToJavaScript($x)
+  Let _$v_ be the result of converting $x to a JavaScript value.
+let x = ? ToString(V)
+  Let _x_ be ? ToString(_V_).
+if HasACodeUnitAbove($x, 255) is true then throw $e
+  If the value of any element of $x is greater than 255, then throw a(n) `$e`.
+return IsomorphicEncode(x)
+  Return an IDL `ByteString` value whose length is the length of _x_, and where the value of each element is the value of the corresponding element of _x_. {ByteString}
+# Legacy platform objects. An index is an integer once it is an IDL value; the key of a property is a String of it. The steps that an
+# interface description lists for its operation are the operation's own, so both kinds are run the same way.
+
+if $a is $b then
+  If $a and $b are the same object, then:
+let $i = #toMath(! ToUint32($p))
+  Let _$i_ be the result of calling ! ToUint32($p).
+  Let _$i_ be ! ToUint32($p). {plain}
+let $i = #toMath(? ToUint32($p))
+  Let _$i_ be the result of calling ? ToUint32($p).
+  Let _$i_ be ? ToUint32($p). {plain}
+let operation = IndexedPropertyGetterOf(O)
+  Let _operation_ be the operation used to declare the indexed property getter.
+let operation = NamedPropertyGetterOf(O)
+  Let _operation_ be the operation used to declare the named property getter.
+let operation = IndexedPropertySetterOf(O)
+  Let _operation_ be the operation used to declare the indexed property setter.
+let operation = NamedPropertySetterOf(O)
+  Let _operation_ be the operation used to declare the named property setter.
+let operation = NamedPropertyDeleterOf(O)
+  Let _operation_ be the operation used to declare the named property deleter.
+if operation.[[identifier]] is "" then set $v = ? RunTheMethodSteps(operation, O, « $i »)
+  If _operation_ was defined without an identifier, then set $v to the result of performing the steps listed in the interface description to determine the value of an indexed property with $i as the index.
+else set $v = ? RunTheMethodSteps(operation, O, « $i »)
+  Otherwise, _operation_ was defined with an identifier. Set $v to the result of performing the method steps of _operation_ with _O_ as this and « $i » as the argument values.
+if $c then set desc.[[Writable]] = true else set desc.[[Writable]] = false
+  If $c, then set _desc_.[[Writable]] to true, otherwise set it to false.
+if HasUnenumerableNamedProperties(O.[[PrimaryInterface]]) is true then set desc.[[Enumerable]] = false else set desc.[[Enumerable]] = true
+  If _O_ implements an interface with the [`LegacyUnenumerableNamedProperties`] extended attribute, then set _desc_.[[Enumerable]] to false, otherwise set it to true.
+if IsASupportedPropertyName(O, $p) is false then let $x = true else let $x = false
+  Let _$x_ be true if $p is not a supported property name, and false otherwise.
+if IsASupportedPropertyIndex(O, $p) is false then let $x = true else let $x = false
+  Let _$x_ be true if $p is not a supported property index, and false otherwise.
+let T = operation.[[arguments]][1].[[type]]
+  Let _T_ be the type of the second argument of _operation_.
+let $x = ? ConvertToIDL($v, $t)
+  Let _$x_ be the result of converting $v to an IDL value of type $t.
+if creating is true then perform ? operation.[[steps for a new property]].(O, $p, $v)
+  If _creating_ is true, then perform the steps listed in the interface description to set the value of a new indexed property with $p as the index and $v as the value.
+  If _creating_ is true, then perform the steps listed in the interface description to set the value of a new named property with $p as the name and $v as the value. {named}
+else perform ? operation.[[steps for an existing property]].(O, $p, $v)
+  Otherwise, _creating_ is false. Perform the steps listed in the interface description to set the value of an existing indexed property with $p as the index and $v as the value.
+  Otherwise, _creating_ is false. Perform the steps listed in the interface description to set the value of an existing named property with $p as the name and $v as the value. {named}
+else perform ? RunTheMethodSteps(operation, O, « $p, $v »)
+  Otherwise, _operation_ was defined with an identifier. Perform the method steps of _operation_ with _O_ as this and « $p, $v » as the argument values.
+else
+  Otherwise, _operation_ was defined with an identifier: {identifier}
+let result = ? RunTheMethodSteps(operation, O, « $p »)
+  Perform the steps listed in the interface description to delete an existing named property with $p as the name.
+  Perform method steps of _operation_ with _O_ as this and « $p » as the argument values. {identifier}
+if result is false then return false
+  If the steps indicated that the deletion failed, then return false.
+if OrdinaryGetOwnProperty(O, P).[[Configurable]] is false then return false
+  If the property is not configurable, then return false.
+else #removeOwnProperty(P, O)
+  Otherwise, remove the property from _O_.
+let keys = « »
+  Let _keys_ be a new empty list of JavaScript String and Symbol values.
+for each index in InAscendingNumericalOrder(SupportedPropertyIndicesOf(O)) do #append(! ToString(#toNumber(index)), keys)
+  For each _index_ of _O_'s supported property indices, in ascending numerical order, append ! ToString(_index_) to _keys_.
+for each P in VisibleNamedPropertiesOf(O) do #append(P, keys)
+  For each _P_ of _O_'s supported property names that is visible according to the named property visibility algorithm, append _P_ to _keys_.
+for each P in OwnStringKeysInOrder(O) do #append(P, keys)
+  For each _P_ of _O_'s own property keys that is a String, in ascending chronological order of property creation, append _P_ to _keys_.
+for each P in #ownSymbolKeys(O) do #append(P, keys)
+  For each _P_ of _O_'s own property keys that is a Symbol, in ascending chronological order of property creation, append _P_ to _keys_.
+assert not #hasDuplicates(keys)
+  Assert: _keys_ has no duplicate items.
+if $n is not an integral Number then return false
+  If IsInteger($n) is false, then return false.
+if $n is -0𝔽 then return false
+  If $n is −0, then return false.
+if $n < 0𝔽 then return false
+  If $n < 0, then return false.
+if #toMath(index) >= 2 ^ 32 - 1 then return false
+  If _index_ ≥ 2<sup>32</sup> − 1, then return false.
+let $as = $d.[[static attributes]]
+  Let _$as_ be the list of static attributes that are members of $d.
+let $os = $d.[[static operations]]
+  Let _$os_ be the list of static operations that are members of $d.
+if $d has no field [[asynchronously iterable declaration]] then return ~unused~
+  If $d does not have an an asynchronously iterable declaration (of either sort), then return.
+assert not ($d has field [[indexed property getter]] or $d has field [[value iterator]] or $d has field [[pair iterator]])
+  Assert: $d does not have an indexed property getter or an iterable declaration.
+if $d.[[asynchronously iterable declaration]] is ~pair~ then
+  If $d has a pair asynchronously iterable declaration, then define the %Symbol.asyncIterator% and `entries` methods:
+  If $d has a pair asynchronously iterable declaration, then define the `keys` method: {keys}
+
+[line]
+if ExposureSet($x) is not ~*~ and ImplementsOneOf(realm.[[GlobalObject]], ExposureSet($x)) is false then return false
+  If $x:single's exposure set is not `*`, and _realm_.[[GlobalObject]] does not implement an interface that is in $x:single's exposure set, then return false.
+if IsASecureContext(realm.[[HostDefined]]) is false and IsConditionallyExposed($x, "SecureContext") is true then return false
+  If _realm_'s settings object is not a secure context, and $x is conditionally exposed on [`SecureContext`], then return false.
+if realm.[[HostDefined]].[[cross-origin isolated capability]].() is false and IsConditionallyExposed($x, "CrossOriginIsolated") is true then return false
+  If _realm_'s settings object's cross-origin isolated capability is false, and $x is conditionally exposed on [`CrossOriginIsolated`], then return false.
+else if #listLength(S) > 1 then throw $e
+  Otherwise: throw a(n) `$e`.
+if P is "length" then return #toNumber(length)
+  If _P_ is *"length"*, then return _length_.
+#append(! ToString(#toNumber(i)), keys)
+  Append ! ToString(_i_) to _keys_.
+let R = ? RunTheGetterStepsOf(attribute, target, idlObject)
+  Let _R_ be the result of running the getter steps of _attribute_ with _idlObject_ as this.
+let value = ? RunTheGetterStepsOf(attr, I, object)
+  Let _value_ be the result of running the getter steps of _attr_ with _object_ as this.
+return ! CreateAPlatformObject(interface, realm, undefined)
+  Return the result of internally creating a new object implementing _interface_, with _realm_ and undefined.
+perform ? SetTheLength(oa.[[ProxyHandler]], 0𝔽)
+  Set the length of _oa_.[[ProxyHandler]] to 0.
+if #toNumber(uint32Len) != numberLen then throw $e
+  If _uint32Len_ ≠ _numberLen_, then throw a(n) `$e` exception.
+set x = #min(#max(#toExtendedMath(x), lowerBound), upperBound)
+  Set _x_ to min(max(_x_, _lowerBound_), _upperBound_).
+else return ? ConvertToIDLFor(V, T, treatsNonObjectAsNull)
+  Otherwise, return the result of converting _V_ using the rules for the inner IDL type _T_.
+let idlValue = ? ConvertToIDLFor(V, attribute.[[type]], TreatsNonObjectAsNull(attribute.[[type]]))
+  Let _idlValue_ be the result of converting _V_ to an IDL value of _attribute_'s type.
+let obj = MakeBasicObject(« [[Prototype]], [[Extensible]], [[Realm]], [[named interface]] »)
+  Let _obj_ be MakeBasicObject(« [[Prototype]], [[Extensible]] »).
+let instance = MakeAnObjectThatImplements(interface, slots, realm)
+  Let _instance_ be MakeBasicObject(_slots_).
+let iteratorRecord = ? GetIteratorFromMethod(iterable, method); let S = « »
+  Let _iteratorRecord_ be ? GetIteratorFromMethod(_iterable_, _method_).
+set $xs = SortedByInheritance($xs)
+  Sort $xs in such a way that if _A_ and _B_ are items of $xs, and _A_ inherits from _B_, _A_ has a higher index in $xs than _B_.
+
+[definitions]
+named-properties-object-preventextensions: operation PreventExtensionsOfANamedPropertiesObject(O)
+named-properties-object-setprototypeof: operation SetPrototypeOfANamedPropertiesObject(O, V): normal(anything) | throw
+named-properties-object-delete: operation DeleteOfANamedPropertiesObject(O, P)
+named-properties-object-defineownproperty: operation DefineOwnPropertyOfANamedPropertiesObject(O, P, Desc)
+named-properties-object-getownproperty: operation GetOwnPropertyOfANamedPropertiesObject(O, P): normal(anything) | throw
+idl-DOMException-derived-predefineds/3: operation QuotaExceededErrorDeserializationSteps(value, serialized)
+idl-DOMException-derived-predefineds/2: operation QuotaExceededErrorSerializationSteps(value, serialized)
+idl-DOMException/3: operation DOMExceptionDeserializationSteps(value, serialized)
+dom-domexception-code+2: operation DOMExceptionSerializationSteps(value, serialized)
+js-creating-throwing-exceptions/4: operation ThrowAnException(type): throw
+js-creating-throwing-exceptions/3: operation CreateAnExceptionDerivedFromDOMException(type, initialization)
+js-creating-throwing-exceptions/2: operation NewDOMException(name)
+js-creating-throwing-exceptions: operation CreateASimpleException(T)
+js-observable-array-set: operation SetTrapOfAnObservableArray(thisObject, O, P, V, Receiver): normal(anything) | throw
+js-observable-array-preventExtensions: operation PreventExtensionsTrapOfAnObservableArray(thisObject, O): normal(anything) | throw
+js-observable-array-ownKeys: operation OwnKeysTrapOfAnObservableArray(thisObject, O): normal(anything) | throw
+js-observable-array-has: operation HasTrapOfAnObservableArray(thisObject, O, P): normal(anything) | throw
+js-observable-array-getOwnPropertyDescriptor: operation GetOwnPropertyDescriptorTrapOfAnObservableArray(thisObject, O, P): normal(anything) | throw
+js-observable-array-get: operation GetTrapOfAnObservableArray(thisObject, O, P, Receiver): normal(anything) | throw
+js-observable-array-deleteProperty: operation DeletePropertyTrapOfAnObservableArray(thisObject, O, P): normal(anything) | throw
+js-observable-array-defineProperty: operation DefinePropertyTrapOfAnObservableArray(thisObject, O, P, descriptorObj): normal(anything) | throw
+js-set-clear/1: operation TheClearStepsOfASetlike(thisObject, A): normal(anything) | throw
+js-set-delete/1: operation TheDeleteStepsOfASetlike(thisObject, A, valueArg): normal(anything) | throw
+js-set-add/1: operation TheAddStepsOfASetlike(thisObject, A, valueArg): normal(anything) | throw
+js-set-has/1: operation TheHasStepsOfASetlike(thisObject, A, valueArg): normal(anything) | throw
+js-set-forEach/1: operation TheForEachStepsOfASetlike(thisObject, A, callbackFn, thisArg): normal(anything) | throw
+js-set-values/1: operation TheValuesStepsOfASetlike(thisObject, A): normal(anything) | throw
+js-set-entries/1: operation TheEntriesStepsOfASetlike(thisObject, A): normal(anything) | throw
+js-set-size/1: operation TheSizeStepsOfASetlike(thisObject, A): normal(anything) | throw
+js-map-clear/1: operation TheClearStepsOfAMaplike(thisObject, A): normal(anything) | throw
+js-map-delete/1: operation TheDeleteStepsOfAMaplike(thisObject, A, keyArg): normal(anything) | throw
+js-map-set/1: operation TheSetStepsOfAMaplike(thisObject, A, keyArg, valueArg): normal(anything) | throw
+js-map-has/1: operation TheHasStepsOfAMaplike(thisObject, A, keyArg): normal(anything) | throw
+js-map-get/1: operation TheGetStepsOfAMaplike(thisObject, A, keyArg): normal(anything) | throw
+js-map-forEach/1: operation TheForEachStepsOfAMaplike(thisObject, A, callbackFn, thisArg): normal(anything) | throw
+js-map-values/1: operation TheValuesStepsOfAMaplike(thisObject, A): normal(anything) | throw
+js-map-keys/1: operation TheKeysStepsOfAMaplike(thisObject, A): normal(anything) | throw
+js-map-entries/1: operation TheEntriesStepsOfAMaplike(thisObject, A): normal(anything) | throw
+js-map-size/1: operation TheSizeStepsOfAMaplike(thisObject, A): normal(anything) | throw
+create-a-set-iterator: operation CreateASetIterator(set, kind): normal(anything) | throw
+create-a-map-iterator: operation CreateAMapIterator(map, kind): normal(anything) | throw
+js-asynchronous-iterator-prototype-object/2: operation TheReturnStepsOfAnAsynchronousIterator(thisObject, value, theInterface): normal(anything) | throw
+js-asynchronous-iterator-prototype-object: operation TheNextStepsOfAnAsynchronousIterator(thisObject, theInterface): normal(anything) | throw
+js-iterator-prototype-object/2: operation TheNextStepsOfAnIterator(thisObject, theInterface): normal(anything) | throw
+js-stringifier/1: operation TheStepsOfAStringifier(thisObject, interface): normal(anything) | throw
+collect-attribute-values: operation CollectAttributeValues(object, I, map): normal(anything) | throw
+collect-attribute-values-of-an-inheritance-stack: operation CollectAttributeValuesOfAnInheritanceStack(object, stack, map): normal(anything) | throw
+default-tojson-steps: operation TheDefaultToJSONSteps(I, thisObject): normal(anything) | throw
+create-a-legacy-factory-function: operation CreateALegacyFactoryFunction(id, I, realm)
+implementation-check-an-object: operation ImplementationCheckAnObject(jsValue, interface, name, type): normal(anything) | throw
+dfn-global-name: operation GlobalNames(I)
+own-exposure-set: operation OwnExposureSet(C)
+js-observable-array: operation TheBackingList(obj, attribute)
+create-frozen-array-from-iterable: operation CreateAFrozenArrayFromAnIterable(T, iterable, method): normal(anything) | throw
+dfn-create-frozen-array: operation CreateAFrozenArray(values, T): normal(anything) | throw
+arraybufferview-create: operation CreateAnArrayBufferView(type, bytes, realm): normal(anything) | throw
+async-iterator-close: operation CloseAnAsyncIterator(iterator, reason): normal(anything) | throw
+wait-for-all: operation WaitForAll(promises, successSteps, failureSteps)
+upon-rejection: operation UponRejection(promise, steps): normal(anything) | throw
+upon-fulfillment: operation UponFulfillment(promise, steps): normal(anything) | throw
+dfn-perform-steps-once-promise-is-settled: operation React(promise, optional fulfilledSteps, optional rejectedSteps): normal(anything) | throw
+dfn-number-of-nullable-member-types: operation NumberOfNullableMemberTypes(type)
+dfn-flattened-union-member-types: operation FlattenedMemberTypes(type)
+dfn-distinguishable: operation IsDistinguishable(one, other)
+value-of-string-literal-tokens: operation TheValueOfAStringToken(token, type)
+decimal-token-value+1: operation TheValueOfASpecialNumber(token, type)
+decimal-token-value: operation TheValueOfADecimalToken(token, type)
+idl-constants: operation TheValueOfAnIntegerToken(token)
+compute-the-effective-overload-set: operation ComputeTheEffectiveOverloadSet(kind, A, N, I)
+dfn-overload-resolution-algorithm: operation ResolveAnOverload(S, args): normal(List) | throw
+web-idl-arguments-list-converting: operation ConvertToAJavaScriptArgumentsList(args): normal(List) | throw
+call-a-user-objects-operation: operation CallAUserObjectsOperation(value, opName, args, optional thisArg): normal(anything) | throw
+invoke-a-callback-function+1: operation InvokeACallbackFunction(callable, args, exceptionBehavior, optional thisArg): normal(anything) | throw
+interface-inclusive-inherited-interfaces: operation InclusiveInheritedInterfaces(I)
+dom-domexception-domexception: operation new DOMException(thisObject, message, name)
+dom-domexception-name: operation get DOMException.name(thisObject)
+dom-domexception-message: operation get DOMException.message(thisObject)
+dfn-exposed: operation IsExposed(construct, realm)
+create-an-interface-object: operation CreateAnInterfaceObject(I, id, realm)
+create-an-interface-prototype-object: operation CreateAnInterfacePrototypeObject(interface, realm)
+define-the-constants: operation DefineTheConstants(definition, target, realm)
+define-the-regular-attributes: operation DefineTheRegularAttributes(definition, target, realm)
+define-the-unforgeable-regular-attributes: operation DefineTheUnforgeableRegularAttributes(definition, target, realm)
+define-the-attributes: operation DefineTheAttributes(attributes, definition, target, realm)
+dfn-attribute-getter: operation CreateAnAttributeGetter(attribute, target, realm)
+dfn-attribute-setter: operation CreateAnAttributeSetter(attribute, target, realm)
+define-the-regular-operations: operation DefineTheRegularOperations(definition, target, realm)
+define-the-unforgeable-regular-operations: operation DefineTheUnforgeableRegularOperations(definition, target, realm)
+define-the-operations: operation DefineTheOperations(operations, definition, target, realm)
+dfn-create-operation-function: operation CreateAnOperationFunction(op, target, realm)
+new: operation NewObjectImplementing(interface, realm)
+define-the-global-property-references: operation DefineTheGlobalPropertyReferences(target, realm)
+create-a-named-properties-object: operation CreateANamedPropertiesObject(interface, realm)
+named-properties-object-getownproperty+1: operation GetOwnPropertyOfANamedPropertiesObject(O, P): normal(anything) | throw
+named-properties-object-defineownproperty+1: operation DefineOwnPropertyOfANamedPropertiesObject(O, P, Desc): normal(anything) | throw
+named-properties-object-delete+1: operation DeleteOfANamedPropertiesObject(O, P): normal(anything) | throw
+named-properties-object-setprototypeof+1: operation SetPrototypeOfANamedPropertiesObject(O, V): normal(anything) | throw
+named-properties-object-preventextensions+1: operation PreventExtensionsOfANamedPropertiesObject(O): normal(anything) | throw
+legacy-platform-object-getownproperty: operation GetOwnPropertyOfALegacyPlatformObject(O, P): normal(anything) | throw
+legacy-platform-object-set: operation SetOfALegacyPlatformObject(O, P, V, Receiver): normal(anything) | throw
+legacy-platform-object-defineownproperty: operation DefineOwnPropertyOfALegacyPlatformObject(O, P, Desc): normal(anything) | throw
+legacy-platform-object-delete: operation DeleteOfALegacyPlatformObject(O, P): normal(anything) | throw
+legacy-platform-object-preventextensions: operation PreventExtensionsOfALegacyPlatformObject(O): normal(anything) | throw
+legacy-platform-object-ownpropertykeys: operation OwnPropertyKeysOfALegacyPlatformObject(O): normal(anything) | throw
+LegacyPlatformObjectGetOwnProperty: operation LegacyPlatformObjectGetOwnProperty(O, P, ignoreNamedProps): normal(anything) | throw
+invoke-indexed-setter: operation InvokeAnIndexedPropertySetter(O, P, V): normal(anything) | throw
+invoke-named-setter: operation InvokeANamedPropertySetter(O, P, V): normal(anything) | throw
+dfn-named-property-visibility: operation IsNamedPropertyVisible(P, O)
+define-the-static-attributes: operation DefineTheStaticAttributes(definition, target, realm)
+define-the-static-operations: operation DefineTheStaticOperations(definition, target, realm)
+define-the-iteration-methods: operation DefineTheIterationMethods(definition, target, realm)
+define-the-asynchronous-iteration-methods: operation DefineTheAsynchronousIterationMethods(definition, target, realm)
+platform-object-setprototypeof: operation SetPrototypeOfAPlatformObject(O, V): normal(anything) | throw
+a-new-promise: operation ANewPromise(realm): normal(anything) | throw
+a-promise-resolved-with: operation APromiseResolvedWith(x, realm): normal(anything) | throw
+a-promise-rejected-with: operation APromiseRejectedWith(r, realm): normal(anything) | throw
+resolve: operation Resolve(p, optional x)
+reject: operation Reject(p, r)
+es-to-any: operation ConvertToAny(V): normal(anything) | throw
+es-to-boolean: operation ConvertToBoolean(V): normal(anything) | throw
+es-to-byte: operation ConvertToByte(V, type): normal(anything) | throw
+es-to-octet: operation ConvertToOctet(V, type): normal(anything) | throw
+es-to-short: operation ConvertToShort(V, type): normal(anything) | throw
+es-to-unsigned-short: operation ConvertToUnsignedShort(V, type): normal(anything) | throw
+es-to-long: operation ConvertToLong(V, type): normal(anything) | throw
+es-to-unsigned-long: operation ConvertToUnsignedLong(V, type): normal(anything) | throw
+es-to-long-long: operation ConvertToLongLong(V, type): normal(anything) | throw
+es-to-unsigned-long-long: operation ConvertToUnsignedLongLong(V, type): normal(anything) | throw
+es-to-float: operation ConvertToFloat(V): normal(anything) | throw
+es-to-unrestricted-float: operation ConvertToUnrestrictedFloat(V): normal(anything) | throw
+unrestricted-float-to-es: operation ConvertUnrestrictedFloatToJavaScript(value)
+es-to-double: operation ConvertToDouble(V): normal(anything) | throw
+es-to-unrestricted-double: operation ConvertToUnrestrictedDouble(V): normal(anything) | throw
+unrestricted-double-to-es: operation ConvertUnrestrictedDoubleToJavaScript(value)
+es-to-bigint: operation ConvertToBigInt(V): normal(anything) | throw
+bigint-to-es: operation ConvertBigIntToJavaScript(value)
+converted-to-a-numeric-type-or-bigint: operation ConvertToANumericTypeOrBigInt(V, T): normal(anything) | throw
+es-to-DOMString: operation ConvertToDOMString(V, type): normal(anything) | throw
+es-to-ByteString: operation ConvertToByteString(V): normal(anything) | throw
+es-to-USVString: operation ConvertToUSVString(V, type): normal(anything) | throw
+es-to-object: operation ConvertToObject(V): normal(anything) | throw
+es-to-symbol: operation ConvertToSymbol(V): normal(anything) | throw
+es-to-interface: operation ConvertToInterface(V, I): normal(anything) | throw
+es-to-callback-interface: operation ConvertToCallbackInterface(V, type): normal(anything) | throw
+es-to-dictionary: operation ConvertToDictionaryType(jsDict, D): normal(anything) | throw
+dictionary-to-es: operation ConvertDictionaryToJavaScript(V, D)
+es-to-enumeration: operation ConvertToEnumeration(V, E): normal(anything) | throw
+es-to-callback-function: operation ConvertToCallbackFunction(V, type, treatsNonObjectAsNull): normal(anything) | throw
+es-to-nullable: operation ConvertToNullable(V, T, treatsNonObjectAsNull): normal(anything) | throw
+nullable-to-es: operation ConvertNullableToJavaScript(value, T): normal(anything) | throw
+es-to-sequence: operation ConvertToSequence(V, T): normal(anything) | throw
+creating-an-observable-array-exotic-object: operation CreateAnObservableArrayExoticObject(realm, T, setAlgorithm, deleteAlgorithm)
+end-of-iteration: value ~end of iteration~
+sequence-to-es: operation ConvertSequenceToJavaScript(S, T)
+create-sequence-from-iterable: operation CreateASequenceFromAnIterable(T, iterable, method): normal(anything) | throw
+js-to-async-iterable: operation ConvertToAsyncSequence(V, T): normal(anything) | throw
+async-sequence-to-js: operation ConvertAsyncSequenceToJavaScript(V)
+async-sequence-open: operation OpenAnAsyncSequence(sequence, T): normal(anything) | throw
+es-to-record: operation ConvertToRecord(O, K, V): normal(anything) | throw
+record-to-es: operation ConvertRecordToJavaScript(D, K, V)
+es-to-promise: operation ConvertToPromise(V): normal(anything) | throw
+es-to-union: operation ConvertToUnion(V, type): normal(anything) | throw
+es-to-buffer-source: operation ConvertToArrayBuffer(V, type): normal(anything) | throw
+js-buffer-source-types/2: operation ConvertToSharedArrayBuffer(V, type): normal(anything) | throw
+js-buffer-source-types/3: operation ConvertToDataView(V, type): normal(anything) | throw
+js-buffer-source-types/4: operation ConvertToTypedArray(V, type): normal(anything) | throw
+js-frozen-array: operation ConvertToFrozenArray(V, T): normal(anything) | throw
+abstract-opdef-converttoint: operation ConvertToInt(V, bitLength, signedness, type): normal(anything) | throw
+dfn-dictionary: nothing
+dfn-promise-type: nothing
+dfn-enumeration: nothing
+dfn-unforgeable-on-an-interface: nothing
+dfn-associated-realm: operation AssociatedRealm(object)
+internally-create-a-new-object-implementing-the-interface: operation CreateAPlatformObject(interface, realm, newTarget): normal(Object) | throw
+
+# Items whose words have no link: a List, and slots.
+
+[line]
+else #append(~missing~, values)
+  Otherwise, append to _values_ the special value “missing”.
+if interface.[[identifier]] is "DOMException" then #append([[ErrorData]], slots)
+  If _interface_ is `DOMException`, append [[ErrorData]] to _slots_.
+
+# What the categories and the letters of the table of distinguishable types stand for (§2.5.8): `CategoryOf` and `IsSatisfied` have it.
+
+[notes]
+• interface types • buffer source types
+• dictionary types • record types • callback interface types
+• sequence types • frozen array types
+The two identified interface-like types are not the same, and no single platform object implements both interface-like types.
+The types are distinguishable, but there is a separate restriction on their use in overloading below. Please also note the advice about using unions of these types.
+A callback function that does not have [`LegacyTreatNonObjectAsNull`] extended attribute is distinguishable from a type in the dictionary-like category.
+The types are distinguishable, but when converting from an ECMAScript value, a string object is never converted to an async sequence type (even if it has a %Symbol.iterator% method), if a string type is also in the overload set or union.

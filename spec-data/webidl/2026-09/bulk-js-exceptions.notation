@@ -1,0 +1,31 @@
+clause js-creating-throwing-exceptions: To create a simple exception of type _T_:
+
+  operation CreateASimpleException(T)
+    let message = AnImplementationDefinedMessage()
+    let args = « message »
+    let constructor = #intrinsicNamed(#currentRealm(), #stringConcat("%", T, "%"))
+    return ! Construct(constructor, args)
+
+clause js-creating-throwing-exceptions/2: Creating and throwing exceptions
+
+  operation NewDOMException(name)
+    assert IsInTheDOMExceptionNamesTable(name) is true
+    let ex = NewObjectImplementing(TheInterface("DOMException"), #currentRealm())
+    set ex.[[name]] = name
+    set ex.[[message]] = AnImplementationDefinedMessage()
+    return ex
+
+clause js-creating-throwing-exceptions/3: Creating and throwing exceptions
+
+  operation CreateAnExceptionDerivedFromDOMException(type, initialization)
+    let ex = NewObjectImplementing(TheInterface(type), #currentRealm())
+    set ex.[[name]] = type
+    set ex.[[message]] = AnImplementationDefinedMessage()
+    perform initialization.(ex)
+    return ex
+
+clause js-creating-throwing-exceptions/4: Creating and throwing exceptions
+
+  operation ThrowAnException(type): normal | throw
+    let O = CreateAnException(type)
+    return ThrowCompletion(O)

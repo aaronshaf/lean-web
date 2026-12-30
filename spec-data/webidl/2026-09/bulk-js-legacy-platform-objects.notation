@@ -1,0 +1,154 @@
+clause legacy-platform-object-getownproperty: The [[GetOwnProperty]] internal method of every legacy platform object _O_ must behave as follows when called with property name _P_:
+
+  operation GetOwnPropertyOfALegacyPlatformObject(O, P): normal | throw
+    return ? LegacyPlatformObjectGetOwnProperty(O, P, false)
+
+clause legacy-platform-object-set: The [[Set]] internal method of every legacy platform object _O_ must behave as follows when called with property name _P_, value _V_, and JavaScript language value _Receiver_:
+
+  operation SetOfALegacyPlatformObject(O, P, V, Receiver): normal | throw
+    if O is Receiver then
+      if IndexedPropertySetterOf(O) is not ~none~ and IsAnArrayIndex(P) is true then
+        perform ? InvokeAnIndexedPropertySetter(O, P, V)
+        return true
+      if NamedPropertySetterOf(O) is not ~none~ and P is a String then
+        perform ? InvokeANamedPropertySetter(O, P, V)
+        return true
+    let ownDesc = ? LegacyPlatformObjectGetOwnProperty(O, P, true)
+    perform ? OrdinarySetWithOwnDescriptor(O, P, V, Receiver, ownDesc)
+
+clause legacy-platform-object-defineownproperty: When the [[DefineOwnProperty]] internal method of a legacy platform object _O_ is called with property key _P_ and Property Descriptor _Desc_, the following steps must be taken:
+
+  operation DefineOwnPropertyOfALegacyPlatformObject(O, P, Desc): normal | throw
+    if SupportsIndexedProperties(O) is true and IsAnArrayIndex(P) is true then
+      if IsDataDescriptor(Desc) is false then return false
+      if IndexedPropertySetterOf(O) is ~none~ then return false
+      perform ? InvokeAnIndexedPropertySetter(O, P, Desc.[[Value]])
+      return true
+    if SupportsNamedProperties(O) is true and ImplementsAnInterfaceThatIsGlobal(O) is false and P is a String and IsAnUnforgeablePropertyName(P, O) is false then
+      if IsASupportedPropertyName(O, P) is false then let creating = true else let creating = false
+      if ImplementsAnInterfaceThatOverridesBuiltIns(O) is true or not #hasOwnProperty(O, P) then
+        if creating is false and NamedPropertySetterOf(O) is ~none~ then return false
+        if NamedPropertySetterOf(O) is not ~none~ then
+          if IsDataDescriptor(Desc) is false then return false
+          perform ? InvokeANamedPropertySetter(O, P, Desc.[[Value]])
+          return true
+    return ! OrdinaryDefineOwnProperty(O, P, Desc)
+
+clause legacy-platform-object-delete: The [[Delete]] internal method of every legacy platform object _O_ must behave as follows when called with property name _P_.
+
+  operation DeleteOfALegacyPlatformObject(O, P): normal | throw
+    if SupportsIndexedProperties(O) is true and IsAnArrayIndex(P) is true then
+      let index = #toMath(! ToUint32(P))
+      if IsASupportedPropertyIndex(O, index) is false then return true
+      return false
+    if SupportsNamedProperties(O) is true and ImplementsAnInterfaceThatIsGlobal(O) is false and IsNamedPropertyVisible(P, O) is true then
+      if NamedPropertyDeleterOf(O) is ~none~ then return false
+      let operation = NamedPropertyDeleterOf(O)
+      if operation.[[identifier]] is "" then
+        let result = ? RunTheMethodSteps(operation, O, « P »)
+        if result is false then return false
+      else
+        let result = ? RunTheMethodSteps(operation, O, « P »)
+        if operation.[[return type]].[[kind]] is ~boolean~ and result is false then return false
+      return true
+    if #hasOwnProperty(O, P) then
+      if OrdinaryGetOwnProperty(O, P).[[Configurable]] is false then return false
+      else #removeOwnProperty(P, O)
+    return true
+
+clause legacy-platform-object-preventextensions: When the [[PreventExtensions]] internal method of a legacy platform object is called, the following steps are taken:
+
+  operation PreventExtensionsOfALegacyPlatformObject(O): normal | throw
+    return false
+
+clause legacy-platform-object-ownpropertykeys: When the [[OwnPropertyKeys]] internal method of a legacy platform object _O_ is called, the following steps are taken:
+
+  operation OwnPropertyKeysOfALegacyPlatformObject(O): normal | throw
+    let keys = « »
+    if SupportsIndexedProperties(O) is true then
+      for each index in InAscendingNumericalOrder(SupportedPropertyIndicesOf(O)) do #append(! ToString(#toNumber(index)), keys)
+    if SupportsNamedProperties(O) is true then
+      for each P in VisibleNamedPropertiesOf(O) do #append(P, keys)
+    for each P in OwnStringKeysInOrder(O) do #append(P, keys)
+    for each P in #ownSymbolKeys(O) do #append(P, keys)
+    assert not #hasDuplicates(keys)
+    return keys
+
+clause is-an-array-index: To determine if a property name _P_ is an array index, the following algorithm is applied:
+
+  operation IsAnArrayIndex(P)
+    if P is not a String then return false
+    let index = CanonicalNumericIndexString(P)
+    if index is undefined then return false
+    if index is not an integral Number then return false
+    if index is -0𝔽 then return false
+    if index < 0𝔽 then return false
+    if #toMath(index) >= 2 ^ 32 - 1 then return false
+    return true
+
+clause dfn-named-property-visibility: The named property visibility algorithm is used to determine if a given named property is exposed on an object. Some named properties are not exposed on an object depending on whether the [`LegacyOverrideBuiltIns`] extended attribute was used. The algorithm operates as follows, with property name _P_ and object _O_:
+
+  operation IsNamedPropertyVisible(P, O)
+    if IsASupportedPropertyName(O, P) is false then return false
+    if #hasOwnProperty(O, P) then return false
+    if ImplementsAnInterfaceThatOverridesBuiltIns(O) is true then return true
+    let prototype = ! O.[[GetPrototypeOf]]()
+    while prototype is not null
+      if prototype has no slot [[named interface]] and #hasOwnProperty(prototype, P) then return false
+      set prototype = ! prototype.[[GetPrototypeOf]]()
+    return true
+
+clause invoke-indexed-setter: To invoke an indexed property setter on a platform object _O_ with property name _P_ and JavaScript value _V_, the following steps must be performed:
+
+  operation InvokeAnIndexedPropertySetter(O, P, V): normal | throw
+    let index = #toMath(? ToUint32(P))
+    if IsASupportedPropertyIndex(O, index) is false then let creating = true else let creating = false
+    let operation = IndexedPropertySetterOf(O)
+    let T = operation.[[arguments]][1].[[type]]
+    let value = ? ConvertToIDL(V, T)
+    if operation.[[identifier]] is "" then
+      if creating is true then perform ? operation.[[steps for a new property]].(O, index, value)
+      else perform ? operation.[[steps for an existing property]].(O, index, value)
+    else perform ? RunTheMethodSteps(operation, O, « index, value »)
+
+clause invoke-named-setter: To invoke a named property setter on a platform object _O_ with property name _P_ and JavaScript value _V_, the following steps must be performed:
+
+  operation InvokeANamedPropertySetter(O, P, V): normal | throw
+    if IsASupportedPropertyName(O, P) is false then let creating = true else let creating = false
+    let operation = NamedPropertySetterOf(O)
+    let T = operation.[[arguments]][1].[[type]]
+    let value = ? ConvertToIDL(V, T)
+    if operation.[[identifier]] is "" then
+      if creating is true then perform ? operation.[[steps for a new property]].(O, P, value)
+      else perform ? operation.[[steps for an existing property]].(O, P, value)
+    else perform ? RunTheMethodSteps(operation, O, « P, value »)
+
+clause LegacyPlatformObjectGetOwnProperty: The LegacyPlatformObjectGetOwnProperty abstract operation performs the following steps when called with an object _O_, a property name _P_, and a boolean _ignoreNamedProps_ value:
+
+  operation LegacyPlatformObjectGetOwnProperty(O, P, ignoreNamedProps): normal | throw
+    if SupportsIndexedProperties(O) is true and IsAnArrayIndex(P) is true then
+      let index = #toMath(! ToUint32(P))
+      if IsASupportedPropertyIndex(O, index) is true then
+        let operation = IndexedPropertyGetterOf(O)
+        let value = ~uninitialized~
+        if operation.[[identifier]] is "" then set value = ? RunTheMethodSteps(operation, O, « index »)
+        else set value = ? RunTheMethodSteps(operation, O, « index »)
+        let desc = Property Descriptor {  }
+        set desc.[[Value]] = ! ConvertAnyToJavaScript(value)
+        if IndexedPropertySetterOf(O) is not ~none~ then set desc.[[Writable]] = true else set desc.[[Writable]] = false
+        set desc.[[Enumerable]] = true; set desc.[[Configurable]] = true
+        return desc
+      set ignoreNamedProps = true
+    if SupportsNamedProperties(O) is true and ignoreNamedProps is false then
+      if IsNamedPropertyVisible(P, O) is true then
+        let operation = NamedPropertyGetterOf(O)
+        let value = ~uninitialized~
+        if operation.[[identifier]] is "" then set value = ? ValueOfANamedProperty(O, operation, P)
+        else set value = ? RunTheMethodSteps(operation, O, « P »)
+        let desc = Property Descriptor {  }
+        set desc.[[Value]] = ! ConvertAnyToJavaScript(value)
+        if NamedPropertySetterOf(O) is not ~none~ then set desc.[[Writable]] = true else set desc.[[Writable]] = false
+        if HasUnenumerableNamedProperties(O.[[PrimaryInterface]]) is true then set desc.[[Enumerable]] = false else set desc.[[Enumerable]] = true
+        set desc.[[Configurable]] = true
+        return desc
+    return OrdinaryGetOwnProperty(O, P)

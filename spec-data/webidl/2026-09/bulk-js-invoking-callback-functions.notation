@@ -1,0 +1,51 @@
+clause invoke-a-callback-function+1: The _exceptionBehavior_ argument must be supplied if, and only if, _callable_'s return type is not a promise type. If _callable_'s return type is neither `undefined` nor `any`, it must be *"rethrow"*.
+
+  operation InvokeACallbackFunction(callable, args, exceptionBehavior, optional thisArg): normal | throw
+    let completion = ~uninitialized~
+    if thisArg is not present then set thisArg = undefined
+    let F = callable.[[object]]
+    if IsCallable(F) is false then
+      return ? ConvertToIDL(undefined, callable.[[type]].[[return type]])
+    let realm = AssociatedRealm(F)
+    let relevantSettings = realm.[[the realm s settings object]]
+    let storedSettings = callable.[[callback context]]
+    perform PrepareToRunScript(relevantSettings)
+    perform PrepareToRunACallback(storedSettings)
+    let jsArgs = Completion(ConvertToAJavaScriptArgumentsList(args)) or jump to "return" with completion
+    let callResult = Completion(Call(F, thisArg, jsArgs))
+    if callResult is a throw then set completion = callResult; jump to "return"
+    set completion = Completion(ConvertToIDL(callResult.[[Value]], callable.[[type]].[[return type]]))
+    [return] landing
+      perform CleanUpAfterRunningACallback(storedSettings)
+      perform CleanUpAfterRunningScript(relevantSettings)
+      if completion is a normal then return completion
+      assert completion is a throw
+      if exceptionBehavior is "rethrow" then return completion
+      else if exceptionBehavior is "report" then
+        assert callable.[[type]].[[return type]].[[kind]] is one of (~undefined~, ~any~)
+        perform ReportAnException(completion.[[Value]], realm.[[GlobalObject]])
+        return undefined
+      assert callable.[[type]].[[return type]].[[kind]] is ~promise type~
+      let rejectedPromise = ! Call(%Promise.reject%, %Promise%, « completion.[[Value]] »)
+      return ? ConvertToIDL(rejectedPromise, callable.[[type]].[[return type]])
+
+clause construct-a-callback-function: To construct a callback function type value _callable_ with a Web IDL arguments list _args_, perform the following steps. These steps will either return an IDL value or throw an exception.
+
+  operation ConstructACallbackFunctionTypeValue(callable, args): normal | throw
+    let completion = ~uninitialized~
+    let F = callable.[[object]]
+    if IsConstructor(F) is false then throw TypeError
+    let realm = AssociatedRealm(F)
+    let relevantSettings = realm.[[the realm s settings object]]
+    let storedSettings = callable.[[callback context]]
+    perform PrepareToRunScript(relevantSettings)
+    perform PrepareToRunACallback(storedSettings)
+    let jsArgs = Completion(ConvertToAJavaScriptArgumentsList(args)) or jump to "return" with completion
+    let callResult = Completion(Construct(F, jsArgs))
+    if callResult is a throw then set completion = callResult; jump to "return"
+    set completion = Completion(ConvertToIDL(callResult.[[Value]], callable.[[type]].[[return type]]))
+    [return] landing
+      perform CleanUpAfterRunningACallback(storedSettings)
+      perform CleanUpAfterRunningScript(relevantSettings)
+      if completion is a throw then return completion
+      return completion

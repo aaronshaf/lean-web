@@ -1,0 +1,1846 @@
+# What the words of this text's steps mean here: under each meaning the wordings that say it, with a place for each part ($a) and
+# with the links of the words. The steps are printed back with them, and what is printed is the published text (docs/notation.md,
+# "The dictionary of a text"). `notation web lists` writes this file, and `gen --check` compares it.
+#
+# In a web standard these words of the notation call what the Infra Standard defines (spec-data/infra/): x[i] is ItemAt, set x[i] = v is
+# SetItemAt, x contains i is IsAnItemOf, #isEmpty(x) is HasNoItems, #listLength(x) is SizeOf, #copy(x) is CloneOf, #remove(i, x) is
+# RemoveItem, and for each (k, v) in x goes through PairsOf(x).
+
+[expr]
+! $a
+  ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) $a
+"optional"
+  “optional”
+"quota"
+  ⟦*"quota"*⟧(#dom-quotaexceedederroroptions-quota)
+"requested"
+  ⟦*"requested"*⟧(#dom-quotaexceedederroroptions-requested)
+#currentRealm()
+  the ⟦current realm⟧(ecma262#current-realm)
+#listLength($a)
+  $a's ⟦size⟧(infra#list-size)
+  the length of $a
+  the ⟦size⟧(infra#list-size) of $a
+#max($a, $b)
+  ⟦max⟧(ecma262#eqn-max)($a, $b)
+#min($a, $b)
+  min($a, $b)
+#newError(~TypeError~)
+  a new ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror)
+#stringConcat($a, $b)
+  $a prepended to $b
+$a
+  the IDL ⟦interface type⟧(#idl-interface) value that represents a reference to $a
+  the string $a
+$a * $b
+  $a × $b
+$a + $b
+  $a + $b
+$a - $b
+  $a − $b
+$a ^ $b
+  $a<sup>$b</sup>
+$a modulo $b
+  $a ⟦modulo⟧(ecma262#eqn-modulo) $b
+$a.()
+  the result of running $a
+$a.[[$b]]
+  $a.[[$b]]
+$a.[[$b]]()
+  $a.[[$b]]()
+$a.[[$c]]($b)
+  $a.[[$c]]($b)
+$a.[[$d]]($b, $c)
+  $a.[[$d]]($b, $c)
+$a.[[$e]]($b, $c, $d)
+  $a.[[$e]]($b, $c, $d)
+$a.[[%ArrayBuffer%]]
+  $a.⟦[[%ArrayBuffer%]]⟧(ecma262#sec-arraybuffer-constructor)
+$a.[[%Error.prototype%]]
+  $a.⟦[[%Error.prototype%]]⟧(ecma262#sec-properties-of-the-error-prototype-object)
+$a.[[%Function.prototype%]]
+  $a.⟦[[%Function.prototype%]]⟧(ecma262#sec-properties-of-the-function-prototype-object)
+$a.[[%Object.prototype%]]
+  $a.⟦[[%Object.prototype%]]⟧(ecma262#sec-properties-of-the-object-prototype-object)
+$a.[[%Promise%]]
+  $a.⟦[[%Promise%]]⟧(ecma262#sec-promise-constructor)
+$a.[[%SharedArrayBuffer%]]
+  $a.⟦[[%SharedArrayBuffer%]]⟧(ecma262#sec-sharedarraybuffer-constructor)
+$a.[[callback context]]
+  $a's ⟦callback context⟧(#dfn-callback-context)
+$a.[[identifier]]
+  $a's ⟦identifier⟧(#dfn-identifier)
+  the identifier of interface $a
+  the ⟦identifier⟧(#dfn-identifier) of $a
+$a.[[index]]
+  $a's index
+  $a's ⟦index⟧(#default-iterator-object-index)
+$a.[[is finished]]
+  $a's ⟦is finished⟧(#default-asynchronous-iterator-object-is-finished)
+$a.[[key]]
+  $a's ⟦key⟧(#value-pair-key)
+$a.[[kind]]
+  $a's ⟦kind⟧(#default-asynchronous-iterator-object-kind)
+  $a's ⟦kind⟧(#default-iterator-object-kind)
+$a.[[message]]
+  $a's ⟦message⟧(#domexception-message)
+$a.[[method]]
+  $a's ⟦method⟧(#js-async-sequence-method)
+$a.[[name]]
+  $a's ⟦name⟧(#domexception-name)
+$a.[[object]]
+  $a's ⟦object⟧(#js-async-sequence-object)
+  the JavaScript object corresponding to $a
+$a.[[ongoing promise]]
+  $a's ⟦ongoing promise⟧(#default-asynchronous-iterator-object-ongoing-promise)
+$a.[[quota]]
+  $a's ⟦quota⟧(#quotaexceedederror-quota)
+$a.[[requested]]
+  $a's ⟦requested⟧(#quotaexceedederror-requested)
+$a.[[the realm s global object]]
+  $a's ⟦global object⟧(html#concept-realm-global)
+$a.[[the realm s settings object]]
+  $a's ⟦settings object⟧(html#concept-realm-settings-object)
+$a.[[type parameter]]
+  $a's ⟦type parameter⟧(#js-async-iterator-type-parameter)
+$a.[[type]]
+  $a's type
+  $a's ⟦type⟧(#js-async-sequence-type)
+  the type of $a
+$a.[[type]].[[return type]]
+  $a's ⟦return type⟧(#dfn-return-type)
+$a.[[underlying record]]
+  $a's ⟦underlying record⟧(#js-async-iterator-underlying-record)
+$a.[[value]]
+  $a's ⟦value⟧(#value-pair-value)
+$a[$b - $c]
+  $a[$b − $c]
+$a[$b]
+  $a[$b]
+%Array.prototype.entries%
+  ⟦%Array.prototype.entries%⟧(ecma262#sec-array.prototype.entries)
+%Array.prototype.forEach%
+  ⟦%Array.prototype.forEach%⟧(ecma262#sec-array.prototype.foreach)
+%Array.prototype.keys%
+  ⟦%Array.prototype.keys%⟧(ecma262#sec-array.prototype.keys)
+%Array.prototype.values%
+  ⟦%Array.prototype.values%⟧(ecma262#sec-array.prototype.values)
+%MapIteratorPrototype%
+  ⟦%MapIteratorPrototype%⟧(ecma262#sec-%mapiteratorprototype%-object)
+%Object.prototype%
+  ⟦%Object.prototype%⟧(ecma262#sec-properties-of-the-object-prototype-object)
+%Promise%
+  ⟦%Promise%⟧(ecma262#sec-promise-constructor)
+%Promise.reject%
+  ⟦%Promise.reject%⟧(ecma262#sec-promise.reject)
+%SetIteratorPrototype%
+  ⟦%SetIteratorPrototype%⟧(ecma262#sec-%setiteratorprototype%-object)
+%Symbol.asyncIterator%
+  ⟦%Symbol.asyncIterator%⟧(ecma262#sec-well-known-symbols)
+%Symbol.iterator%
+  ⟦%Symbol.iterator%⟧(ecma262#sec-well-known-symbols)
+%Symbol.unscopables%
+  ⟦%Symbol.unscopables%⟧(ecma262#sec-well-known-symbols)
+- ($a ^ $b)
+  -$a<sup>$b</sup>
+  −$a<sup>$b</sup>
+- 1
+  −1
+? $a
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) $a
+? APromiseRejectedWith($a, #currentRealm())
+  ⟦a promise rejected with⟧(#a-promise-rejected-with) $a
+? APromiseResolvedWith($a, #currentRealm())
+  ⟦a promise resolved with⟧(#a-promise-resolved-with) $a
+? ConvertToIDL($a, TheIDLType("ArrayBuffer"))
+  the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer)
+? ConvertToIDL($a, TheIDLType("SharedArrayBuffer"))
+  the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer)
+? ConvertToIDL($a, TheIDLType("any"))
+  the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type ⟦`any`⟧(#idl-any)
+? CreateAPlatformObject($a, $b, $c)
+  the result of ⟦internally creating a new object implementing⟧(#internally-create-a-new-object-implementing-the-interface) $a, with $b and $c
+? IteratorResult($a, $b)
+  the ⟦iterator result⟧(#iterator-result) for $a and $b
+? ResolveAnOverload($a, $b)
+  the result of passing $a and $b to the ⟦overload resolution algorithm⟧(#dfn-overload-resolution-algorithm)
+? RunTheMethodSteps($a, $b, $c)
+  the result of running the ⟦method steps⟧(#method-steps) of $a, with $b as ⟦this⟧(#this) and $c as the argument values
+? SetTheIndexedValue($a, $b, $c)
+  the result of ⟦setting the indexed value⟧(#observable-array-exotic-object-set-the-indexed-value) given $a, $b, and $c
+? SetTheLength($a, $b)
+  the result of ⟦setting the length⟧(#observable-array-exotic-object-set-the-length) given $a and $b
+AllocateArrayBuffer($a, $b)
+  ⟦AllocateArrayBuffer⟧(ecma262#sec-allocatearraybuffer)($a, $b)
+AllocateSharedArrayBuffer($a, $b)
+  ⟦AllocateSharedArrayBuffer⟧(ecma262#sec-allocatesharedarraybuffer)($a, $b)
+ArrayCreate($a)
+  ⟦ArrayCreate⟧(ecma262#sec-arraycreate)($a)
+AssociatedRealm($a)
+  $a's ⟦associated realm⟧(#dfn-associated-realm)
+ByteSequenceLength($a)
+  $a's ⟦length⟧(infra#byte-sequence-length)
+ByteSequenceOf(« »)
+  the empty ⟦byte sequence⟧(infra#byte-sequence)
+Call($a, $b, $c)
+  ⟦Call⟧(ecma262#sec-call)($a, $b, $c)
+CanonicalNumericIndexString($a)
+  ⟦CanonicalNumericIndexString⟧(ecma262#sec-canonicalnumericindexstring)($a)
+Completion($a)
+  ⟦Completion⟧(ecma262#sec-completion-record-specification-type)($a)
+Construct($a, $b)
+  ⟦Construct⟧(ecma262#sec-construct)($a, $b)
+CreateALegacyCallbackInterfaceObject($a, $b, $c)
+  the result of ⟦creating a legacy callback interface object⟧(#create-a-legacy-callback-interface-object) for $a with $b in $c
+CreateALegacyFactoryFunction($a, $b, $c)
+  the result of ⟦creating a legacy factory function⟧(#create-a-legacy-factory-function) with $a for $b in $c
+CreateANamedPropertiesObject($a, $b)
+  the result of ⟦creating a named properties object⟧(#create-a-named-properties-object) for $a and $b
+CreateANamespaceObject($a, $b)
+  the result of ⟦creating a namespace object⟧(#create-a-namespace-object) for $a in $b
+CreateAnArrayBuffer($a, $b)
+  the result of ⟦creating⟧(#arraybuffer-create) an ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) from $a in $b
+CreateAnAttributeGetter($a, $b, $c)
+  the result of creating an ⟦attribute getter⟧(#dfn-attribute-getter) given $a, $b, and $c
+CreateAnAttributeSetter($a, $b, $c)
+  the result of creating an ⟦attribute setter⟧(#dfn-attribute-setter) given $a, $b, and $c
+CreateAnInterfaceObject($a, $b, $c)
+  the result of ⟦creating an interface object⟧(#create-an-interface-object) for $a with $b in $c
+CreateAnOperationFunction($a, $b, $c)
+  the result of ⟦creating an operation function⟧(#dfn-create-operation-function) given $a, $b, and $c
+CreateArrayFromList($a)
+  ⟦CreateArrayFromList⟧(ecma262#sec-createarrayfromlist)($a)
+CreateAsyncFromSyncIterator($a)
+  ⟦CreateAsyncFromSyncIterator⟧(ecma262#sec-createasyncfromsynciterator)($a)
+CreateBuiltinFunction($a, $b, $c, $d)
+  ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)($a, $b, $c, $d)
+CreateBuiltinFunction($a, $b, $c, $d, $e)
+  ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)($a, $b, $c, $d, $e)
+CreateDataProperty($a, $b, $c)
+  ⟦CreateDataProperty⟧(ecma262#sec-createdataproperty)($a, $b, $c)
+CreateDataPropertyOrThrow($a, $b, $c)
+  ⟦CreateDataPropertyOrThrow⟧(ecma262#sec-createdatapropertyorthrow)($a, $b, $c)
+CreateIteratorFromClosure($a, $b, $c)
+  ⟦CreateIteratorFromClosure⟧(ecma262#sec-createiteratorfromclosure)($a, $b, $c)
+CreateIteratorResultObject($a, $b)
+  ⟦CreateIteratorResultObject⟧(ecma262#sec-createiterresultobject)($a, $b)
+DefinePropertyOrThrow($a, $b, $c)
+  ⟦DefinePropertyOrThrow⟧(ecma262#sec-definepropertyorthrow)($a, $b, $c)
+DetachArrayBuffer($a)
+  ⟦DetachArrayBuffer⟧(ecma262#sec-detacharraybuffer)($a)
+FromPropertyDescriptor($a)
+  ⟦FromPropertyDescriptor⟧(ecma262#sec-frompropertydescriptor)($a)
+GeneratorYield($a)
+  ⟦GeneratorYield⟧(ecma262#sec-generatoryield)($a)
+Get($a, $b)
+  ⟦Get⟧(ecma262#sec-get-o-p)($a, $b)
+GetFunctionRealm($a)
+  ⟦GetFunctionRealm⟧(ecma262#sec-getfunctionrealm)($a)
+GetIteratorFromMethod($a, $b)
+  ⟦GetIteratorFromMethod⟧(ecma262#sec-getiteratorfrommethod)($a, $b)
+GetMethod($a, $b)
+  ⟦GetMethod⟧(ecma262#sec-getmethod)($a, $b)
+InclusiveInheritedInterfaces($a)
+  the ⟦inclusive inherited interfaces⟧(#interface-inclusive-inherited-interfaces) of $a
+IntegerPart($a)
+  ⟦IntegerPart⟧(#abstract-opdef-integerpart)($a)
+InterfaceObjectOf($a, $b)
+  the ⟦interface object⟧(#dfn-interface-object) of $a in $b
+InterfaceObjectOf($a, $b).[[$c]]
+  the value of the [[$c]] slot of the ⟦interface object⟧(#dfn-interface-object) of $a in $b
+InterfacePrototypeObjectOf($a, $b)
+  the ⟦interface prototype object⟧(#dfn-interface-prototype-object) for $a in $b
+InterfacesExposedIn($a)
+  a ⟦list⟧(infra#list) that contains every ⟦interface⟧(#dfn-interface) that is ⟦exposed⟧(#dfn-exposed) in $a
+IsAccessorDescriptor($a)
+  ⟦IsAccessorDescriptor⟧(ecma262#sec-isaccessordescriptor)($a)
+IsCallable($a)
+  ⟦IsCallable⟧(ecma262#sec-iscallable)($a)
+IsConstructor($a)
+  ⟦IsConstructor⟧(ecma262#sec-isconstructor)($a)
+IsDetachedBuffer($a)
+  ⟦IsDetachedBuffer⟧(ecma262#sec-isdetachedbuffer)($a)
+IsSharedArrayBuffer($a)
+  ⟦IsSharedArrayBuffer⟧(ecma262#sec-issharedarraybuffer)($a)
+IteratorComplete($a)
+  ⟦IteratorComplete⟧(ecma262#sec-iteratorcomplete)($a)
+IteratorNext($a)
+  ⟦IteratorNext⟧(ecma262#sec-iteratornext)($a)
+IteratorStepValue($a)
+  ⟦IteratorStepValue⟧(ecma262#sec-iteratorstepvalue)($a)
+IteratorValue($a)
+  ⟦IteratorValue⟧(ecma262#sec-iteratorvalue)($a)
+LegacyPlatformObjectGetOwnProperty($a, $b, $c)
+  ⟦LegacyPlatformObjectGetOwnProperty⟧(#LegacyPlatformObjectGetOwnProperty)($a, $b, $c)
+LongestTypeList($a)
+  the length of the longest type list of the entries in $a
+MakeBasicObject($a)
+  ⟦MakeBasicObject⟧(ecma262#sec-makebasicobject)($a)
+MapOf()
+  a new ⟦ordered map⟧(infra#ordered-map)
+NewPromiseCapability($a)
+  ⟦NewPromiseCapability⟧(ecma262#sec-newpromisecapability)($a)
+NewTarget
+  ⟦`NewTarget`⟧(ecma262#sec-built-in-function-objects)
+OrdinaryDefineOwnProperty($a, $b, $c)
+  ⟦OrdinaryDefineOwnProperty⟧(ecma262#sec-ordinarydefineownproperty)($a, $b, $c)
+OrdinaryGetOwnProperty($a, $b)
+  ⟦OrdinaryGetOwnProperty⟧(ecma262#sec-ordinarygetownproperty)($a, $b)
+OrdinaryObjectCreate($a)
+  ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a)
+OrdinaryObjectCreate($a, $b)
+  ⟦OrdinaryObjectCreate⟧(ecma262#sec-ordinaryobjectcreate)($a, $b)
+OrdinarySetWithOwnDescriptor($a, $b, $c, $d, $e)
+  ⟦OrdinarySetWithOwnDescriptor⟧(ecma262#sec-ordinarysetwithowndescriptor)($a, $b, $c, $d, $e)
+PerformPromiseThen($a, $b, $b, $c)
+  ⟦PerformPromiseThen⟧(ecma262#sec-performpromisethen)($a, $b, $b, $c)
+PerformPromiseThen($a, $b, $c)
+  ⟦PerformPromiseThen⟧(ecma262#sec-performpromisethen)($a, $b, $c)
+PerformPromiseThen($a, $b, $c, $d)
+  ⟦PerformPromiseThen⟧(ecma262#sec-performpromisethen)($a, $b, $c, $d)
+PopFrom($a)
+  the result of ⟦popping⟧(infra#stack-pop) from $a
+Property Descriptor { $a, $b, $c, $d }
+  PropertyDescriptor{$a, $b, $c, $d}
+  the PropertyDescriptor{$a, $b, $c, $d}
+Property Descriptor { [[Get]]: $a, [[Set]]: $b, [[$e]]: $c, [[$f]]: $d }
+  the PropertyDescriptor{[[Getter]]: $a, [[Setter]]: $b, [[$e]]: $c, [[$f]]: $d}
+ProxyCreate($a, $b)
+  ⟦ProxyCreate⟧(ecma262#sec-proxycreate)($a, $b)
+Set($a, $b, $c, $d)
+  ⟦Set⟧(ecma262#sec-set-o-p-v-throw)($a, $b, $c, $d)
+SetImmutablePrototype($a, $b)
+  ⟦SetImmutablePrototype⟧(ecma262#sec-set-immutable-prototype)($a, $b)
+SetIntegrityLevel($a, $b)
+  ⟦SetIntegrityLevel⟧(ecma262#sec-setintegritylevel)($a, $b)
+ShortestArgumentList($a)
+  the length of the shortest argument list in the entries in $a
+  the length of the shortest argument list of the entries in $a
+ToBigInt($a)
+  ⟦ToBigInt⟧(ecma262#sec-tobigint)($a)
+ToNumber($a)
+  ⟦ToNumber⟧(ecma262#sec-tonumber)($a)
+ToNumeric($a)
+  ⟦ToNumeric⟧(ecma262#sec-tonumeric)($a)
+ToObject($a)
+  ⟦ToObject⟧(ecma262#sec-toobject)($a)
+ToPropertyDescriptor($a)
+  ⟦ToPropertyDescriptor⟧(ecma262#sec-topropertydescriptor)($a)
+ToString($a)
+  ⟦ToString⟧(ecma262#sec-tostring)($a)
+[[$a]]
+  [[$a]]
+closure($a)
+  the following steps given argument _$a_
+false
+  false
+null
+  null
+passedArguments
+  the passed arguments
+thisObject
+  ⟦this⟧(#this)
+true
+  true
+undefined
+  the unique ⟦`undefined`⟧(#idl-undefined) IDL value
+  undefined
+  ⟦`undefined`⟧(#idl-undefined)
+~end of iteration~
+  ⟦end of iteration⟧(#end-of-iteration)
+~missing~
+  the special value “missing”
+« $a »
+  « $a »
+  «$a»
+« $a, $a »
+  « $a, $a »
+« $a, $b »
+  « $a, $b »
+« $a, $b, $c »
+  « $a, $b, $c »
+« $a, $b, $c, $d »
+  « $a, $b, $c, $d »
+« »
+  a ⟦type list⟧(#type-list)
+  an empty list
+  an empty ⟦list⟧(infra#list)
+  an ⟦optionality list⟧(#optionality-list)
+  an ⟦ordered set⟧(infra#ordered-set)
+  « »
+
+[cond]
+#hasOwnProperty($a, $b)
+  $a has an own property with name $b
+#isEmpty($a)
+  $a is empty
+#isEmpty($a.[[constructor operations]])
+  $a was not declared with a ⟦constructor operation⟧(#idl-constructors)
+#listLength($a) > 1
+  there is more than one entry in $a
+$a < $b
+  $a < $b
+  $a is less than $b
+$a <= $b
+  $a ≤ $b
+$a > $b
+  $a > $b
+$a >= $b
+  $a is greater than or equal to $b
+  $a ≥ $b
+$a and $b
+  $a and $b
+$a and $b and $c
+  $a, $b, and $c
+$a and $b and $c and $d
+  $a, $b, $c, and $d
+$a contains $b
+  $a ⟦contains⟧(infra#list-contain) $b
+$a has field [[Default]]
+  $a is declared with a [⟦`Default`⟧(#Default)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has field [[Global]]
+  $a is declared with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has field [[Global]] and $a has field [[named property getter]]
+  $a is declared with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute), and $a ⟦supports named properties⟧(#dfn-support-named-properties)
+$a has field [[Global]] or $a has field [[is inherited by a global interface]]
+  $a is declared with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute), or $a is in the set of ⟦inherited interfaces⟧(#dfn-inherited-interfaces) of an interface that is declared with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has field [[LegacyFactoryFunction]]
+  the $a is declared with a [⟦`LegacyFactoryFunction`⟧(#LegacyFactoryFunction)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has field [[LegacyLenientSetter]]
+  $a is declared with a [⟦`LegacyLenientSetter`⟧(#LegacyLenientSetter)] extended attribute
+$a has field [[LegacyLenientThis]]
+  $a was specified with the [⟦`LegacyLenientThis`⟧(#LegacyLenientThis)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has field [[PutForwards]]
+  $a is declared with a [⟦`PutForwards`⟧(#PutForwards)] extended attribute
+$a has field [[Replaceable]]
+  $a is declared with the [⟦`Replaceable`⟧(#Replaceable)] extended attribute
+$a has field [[indexed property getter]]
+  $a has an ⟦indexed property getter⟧(#dfn-indexed-property-getter)
+$a has field [[pair iterator]]
+  $a has a ⟦pair iterator⟧(#dfn-pair-iterator)
+$a has field [[value iterator]]
+  $a has a ⟦value iterator⟧(#dfn-value-iterator)
+$a has no field [[Global]]
+  $a is not declared with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has no field [[LegacyLenientThis]]
+  $a was not specified with the [⟦`LegacyLenientThis`⟧(#LegacyLenientThis)] ⟦extended attribute⟧(#dfn-extended-attribute)
+$a has no field [[LegacyNoInterfaceObject]]
+  the [⟦`LegacyNoInterfaceObject`⟧(#LegacyNoInterfaceObject)] ⟦extended attribute⟧(#dfn-extended-attribute) was not specified on $a
+$a has no slot [[$b]]
+  $a does not have a [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots)
+  $a does not have an [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots)
+$a has slot [[$b]]
+  $a has a [[$b]] internal slot
+  $a has a [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots)
+$a is $b
+  $a equals $b
+  $a is $b
+$a is a BigInt
+  $a ⟦is a BigInt⟧(ecma262#sec-ecmascript-language-types-bigint-type)
+$a is a Boolean
+  $a ⟦is a Boolean⟧(ecma262#sec-ecmascript-language-types-boolean-type)
+$a is a Number
+  $a ⟦is a Number⟧(ecma262#sec-ecmascript-language-types-number-type)
+$a is a String
+  $a ⟦is a String⟧(ecma262#sec-ecmascript-language-types-string-type)
+$a is a normal
+  $a is an IDL value
+$a is a throw
+  $a is an ⟦abrupt completion⟧(ecma262#sec-completion-record-specification-type)
+$a is an Object
+  $a ⟦is an Object⟧(ecma262#sec-object-type)
+$a is not $b
+  $a is not $b
+$a is not a $b
+  $a ⟦is not $b⟧(ecma262#sec-ecmascript-language-types-symbol-type)
+$a is not a String
+  $a ⟦is not a String⟧(ecma262#sec-ecmascript-language-types-string-type)
+$a is not an Object
+  $a ⟦is not an Object⟧(ecma262#sec-object-type)
+$a is not null
+  $a is not null
+$a is not present
+  $a is not given
+$a is one of ($b, $c)
+  $a is either $b or $c
+$a is present
+  $a is present
+$a or $b
+  $a or $b
+  $a, or $b
+$a.[[identifier]] is ""
+  $a was defined without an ⟦identifier⟧(#dfn-identifier)
+$a.[[identifier]] is "DOMException"
+  $a is the ⟦`DOMException`⟧(#idl-DOMException) ⟦interface⟧(#dfn-interface)
+$a.[[kind]] is not ~promise type~
+  $a is not a ⟦promise type⟧(#dfn-promise-type)
+$a.[[kind]] is one of (~undefined~, ~any~)
+  $a is ⟦`undefined`⟧(#idl-undefined) or ⟦`any`⟧(#idl-any)
+$a.[[kind]] is ~enumeration type~
+  $a is an ⟦enumeration⟧(#dfn-enumeration)
+$a.[[kind]] is ~observable array type~
+  $a is an ⟦observable array type⟧(#dfn-observable-array-type) with type argument _T_
+$a.[[kind]] is ~promise type~
+  $a is a ⟦promise type⟧(#dfn-promise-type)
+$a.[[return type]].[[kind]] is ~boolean~ and result is false
+  $a was declared with a ⟦return type⟧(#dfn-return-type) of ⟦`boolean`⟧(#idl-boolean) and the steps returned false
+$a.[[unforgeable]] is true
+  $a is ⟦unforgeable⟧(#dfn-unforgeable-on-an-interface)
+Exists($a, $b) is true
+  $a[$b] exists
+  $a[$b] ⟦exists⟧(infra#map-exists)
+HasDefaultMethodSteps($a) is true
+  $a ⟦has default method steps⟧(#has-default-method-steps)
+Implements($a, $b) is false
+  $a does not ⟦implement⟧(#implements) $b
+  $a does not ⟦implement⟧(#implements) the interface $b
+Implements($a, $b) is true
+  $a ⟦implements⟧(#implements) $b
+ImplementsAnInterfaceThatIsGlobal($a) is false
+  $a does not implement an ⟦interface⟧(#dfn-interface) with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute)
+ImplementsAnInterfaceThatOverridesBuiltIns($a) is true
+  $a ⟦implements⟧(#implements) an interface with the [⟦`LegacyOverrideBuiltIns`⟧(#LegacyOverrideBuiltIns)] ⟦extended attribute⟧(#dfn-extended-attribute)
+IndexedPropertySetterOf($a) is not ~none~
+  $a ⟦implements⟧(#implements) an interface with an ⟦indexed property setter⟧(#dfn-indexed-property-setter)
+IndexedPropertySetterOf($a) is ~none~
+  $a does not implement an interface with an ⟦indexed property setter⟧(#dfn-indexed-property-setter)
+IsAPlatformObject($a) is true
+  $a ⟦is a platform object⟧(#is-a-platform-object)
+IsASupportedPropertyIndex(O, $a) is false
+  $a is not a ⟦supported property index⟧(#dfn-supported-property-indices)
+IsASupportedPropertyIndex(O, $a) is true
+  $a is a ⟦supported property index⟧(#dfn-supported-property-indices)
+IsAValuePair($a) is true
+  $a is a ⟦value pair⟧(#value-pair)
+IsAnArrayIndex($a) is true
+  $a ⟦is an array index⟧(#is-an-array-index)
+IsAnUnforgeablePropertyName($a, $b) is false
+  $a is not an ⟦unforgeable property name⟧(#dfn-unforgeable-property-name) of $b
+IsDataDescriptor($a) is false
+  the result of calling ⟦IsDataDescriptor⟧(ecma262#sec-isdatadescriptor)($a) is false
+IsExposed($a, $b) is false
+  $a is not ⟦exposed⟧(#dfn-exposed) in $b
+IsExposed($a, $b) is true
+  $a is ⟦exposed⟧(#dfn-exposed) in $b
+IsGlobalPrototypeChainMutable($a) is true
+  $a's ⟦is global prototype chain mutable⟧(#realm-is-global-prototype-chain-mutable) is true
+IsVariadic($a) is true
+  $a is declared to be ⟦variadic⟧(#dfn-variadic)
+MapHas($a, $b) is true
+  $a[$b] is present
+NamedPropertyDeleterOf($a) is ~none~
+  $a does not implement an interface with a ⟦named property deleter⟧(#dfn-named-property-deleter)
+NamedPropertySetterOf($a) is not ~none~
+  $a ⟦implements⟧(#implements) an interface with a ⟦named property setter⟧(#dfn-named-property-setter)
+NamedPropertySetterOf($a) is ~none~
+  $a does not implement an interface with a ⟦named property setter⟧(#dfn-named-property-setter)
+SupportsIndexedProperties($a) is true
+  $a ⟦supports indexed properties⟧(#dfn-support-indexed-properties)
+SupportsNamedProperties($a) is true
+  $a ⟦supports named properties⟧(#dfn-support-named-properties)
+SupportsNamedProperties($a) is true and ImplementsAnInterfaceThatIsGlobal($a) is false and IsNamedPropertyVisible($b, $a) is true
+  $a ⟦supports named properties⟧(#dfn-support-named-properties), $a does not implement an ⟦interface⟧(#dfn-interface) with the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute) and the result of calling the ⟦named property visibility algorithm⟧(#dfn-named-property-visibility) with property name $b and object $a is true
+not #hasOwnProperty($a, $b)
+  $a does not have an own property named $b
+not #isEmpty($a)
+  $a ⟦is not empty⟧(infra#list-is-empty)
+not #isEmpty($a.[[constructor operations]])
+  $a was declared with a ⟦constructor operation⟧(#idl-constructors)
+not #isEmpty($a.[[unscopable members]])
+  $a has any ⟦member⟧(#dfn-member) declared with the [⟦`Unscopable`⟧(#Unscopable)] ⟦extended attribute⟧(#dfn-extended-attribute)
+
+[type]
+Symbol
+  a Symbol
+
+[step]
+#append($a, $b)
+  ⟦append⟧(infra#list-append) $a to $b
+continue
+  ⟦continue⟧(infra#iteration-continue)
+let $b = $a
+  let _$b_ be $a
+perform $a.($b)
+  perform $a given $b
+perform ? CollectAttributeValuesOfAnInheritanceStack($a, $b, $c)
+  invoke ⟦collect attribute values of an inheritance stack⟧(#collect-attribute-values-of-an-inheritance-stack) given $a, $b, and $c
+perform ? PerformASecurityCheck($a, $b, $c)
+  ⟦perform a security check⟧(#dfn-perform-a-security-check), passing $a, $b, and $c
+return $a
+  return $a
+  throw $a.[[Value]]
+return ~unused~
+  abort these steps
+set $a = $b
+  set $a to $b
+throw RangeError
+  throw a ⟦`RangeError`⟧(#exceptiondef-rangeerror)
+throw TypeError
+  throw a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) exception
+  ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror)
+
+[line]
+#append(! ToString(#toNumber($a)), $b)
+  ⟦Append⟧(infra#list-append) ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a) to $b.
+#append($a, $b)
+  ⟦Append⟧(infra#list-append) $a to $b.
+#append(? ConvertToIDL($b, $c), $a)
+  Initialize $a<sub>_i_</sub> to the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to an IDL value of type $c.
+#append(? CreateASequenceFromAnIterable($b.[[type parameter]], $c, $d), $a)
+  Append to $a the result of ⟦creating a sequence⟧(#create-sequence-from-iterable) of type $b from $c and $d.
+#append(OptionalityValue($b), $a)
+  ⟦Append⟧(infra#list-append) *"variadic"* to $a if $b is a final, variadic argument, *"optional"* if $b is ⟦optional⟧(#dfn-optional-argument), and *"required"* otherwise.
+#appendAll($b, $a)
+  ⟦Extend⟧(infra#list-extend) $a with $b.
+#remove($a, $b)
+  ⟦Remove⟧(infra#list-remove) $a from $b.
+#removeLast($a)
+  ⟦Remove⟧(infra#list-remove) the last item from $a.
+$a and then
+  $a
+assert $a
+  Assert: $a.
+  ⟦Assert⟧(infra#assert): $a.
+assert $a has field [[Exposed]]
+  Assert: The [⟦`Exposed`⟧(#Exposed)] ⟦extended attribute⟧(#dfn-extended-attribute) is specified on $a.
+assert $a has slot [[ArrayBufferData]]
+  Assert: $a is an ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) or ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer) object.
+assert $a has slot [[DataView]] or ByteSequenceLength($b) modulo ElementSizeOf($a) = 0
+  Assert: if $a is not a ⟦`DataView`⟧(#idl-DataView), then $b's ⟦length⟧(infra#byte-sequence-length) ⟦modulo⟧(ecma262#eqn-modulo) the ⟦element size⟧(ecma262#table-the-typedarray-constructors) of $a's type is 0.
+assert $a is not ~end of iteration~ and $a is not a value pair
+  Assert: $a is a value of the type that appears in the declaration.
+assert $a is null or $a.[[construct]] is ~interface~
+  Assert: $a is an ⟦interface⟧(#dfn-interface) or null.
+assert $a.[[asynchronously iterable declaration]] is ~value~
+  Assert: $a has a ⟦value asynchronously iterable declaration⟧(#value-asynchronously-iterable-declaration).
+assert $a.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~, ~partial interface~, ~partial interface mixin~, ~partial namespace~, ~interface mixin~)
+  Assert: $a is an ⟦interface member⟧(#dfn-interface-member), ⟦interface mixin member⟧(#interface-mixin-member), ⟦namespace member⟧(#dfn-namespace-member), ⟦partial interface⟧(#dfn-partial-interface), ⟦partial interface mixin⟧(#partial-interface-mixin), ⟦partial namespace⟧(#dfn-partial-namespace), or ⟦interface mixin⟧(#interface-mixin).
+assert $a.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~)
+  Assert: $a is an ⟦interface⟧(#dfn-interface), ⟦callback interface⟧(#dfn-callback-interface) or ⟦namespace⟧(#dfn-namespace).
+assert $a.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~, ~interface member~, ~interface mixin member~, ~namespace member~)
+  Assert: $a is an ⟦interface⟧(#dfn-interface), ⟦callback interface⟧(#dfn-callback-interface), ⟦namespace⟧(#dfn-namespace), ⟦interface member⟧(#dfn-interface-member), ⟦interface mixin member⟧(#interface-mixin-member), or ⟦namespace member⟧(#dfn-namespace-member).
+assert $a.[[kind]] is ~sequence type~
+  Assert: $a is a ⟦sequence type⟧(#sequence-type).
+assert $a.[[read only]] is true
+  Assert: $a is ⟦read only⟧(#dfn-read-only).
+assert HasACodeUnitAbove($a, 255) is false
+  Assert: $a doesn't contain any ⟦code points⟧(infra#code-point) higher than U+00FF.
+assert HasTheRegularAttribute($a, $b) is true
+  Assert: $a ⟦implements⟧(#implements) an ⟦interface⟧(#dfn-interface) with the ⟦regular attribute⟧(#dfn-regular-attribute) $b.
+assert Implements($a, $b) is true
+  Assert: $a is an object that ⟦implements⟧(#implements) $b.
+assert IsInTheDOMExceptionNamesTable($a) is true
+  Assert: $a appears in the ⟦`DOMException` names table⟧(#dfn-error-names-table).
+assert not #hasDuplicates($a)
+  Assert: $a has no duplicate items.
+assert not #threw()
+  Assert: the above step never throws an exception.
+assert not ($a has field [[indexed property getter]] or $a has field [[value iterator]] or $a has field [[pair iterator]])
+  Assert: $a does not have an ⟦indexed property getter⟧(#dfn-indexed-property-getter) or an ⟦iterable declaration⟧(#dfn-iterable-declaration).
+assert type.[[name]] is "DataView" or ByteSequenceLength($a) modulo ElementSizeOf(type) = 0
+  Assert: if the type is not ⟦`DataView`⟧(#idl-DataView), then $a's ⟦length⟧(infra#byte-sequence-length) ⟦modulo⟧(ecma262#eqn-modulo) the ⟦element size⟧(ecma262#table-the-typedarray-constructors) of that type is 0.
+catch E of result
+  And then, if ⟦an exception _E_ was thrown⟧(#an-exception-was-thrown):
+else
+  Otherwise,
+  Otherwise, _args_[_i_] is an IDL value:
+  Otherwise, _operation_ was defined with an identifier:
+  Otherwise:
+  ↪ Otherwise
+else #append(? ConvertToIDL($b, $c), $a)
+  Otherwise, append to $a the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to IDL type $c.
+else #append(? ConvertToIDL($b[$c], definition.[[arguments of the asynchronously iterable declaration]][$c].[[type]]), $a)
+  Otherwise, ⟦append⟧(infra#list-append) to $a the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b[$c] to the IDL type given in the ⟦asynchronously iterable declaration⟧(#dfn-async-iterable-declaration)'s argument list at index $c.
+else #append(~$b~, $a)
+  Otherwise, ⟦append⟧(infra#list-append) to $a the special value *"$b"*.
+else #append(~missing~, $a)
+  Otherwise, append to $a the special value “missing”.
+else #removeOwnProperty(P, $a)
+  Otherwise, remove the property from $a.
+else $a
+  Else, $a.
+  Otherwise, $a.
+else if #listLength($a) > 1 and EntryWithOneOfTheTypes($a, $b, « ~any~ ») is not ~none~ then set $a = « EntryWithOneOfTheTypes($a, $b, « ~any~ ») »
+  Otherwise: if there is an entry in $a that has ⟦`any`⟧(#idl-any) at position $b of its type list, then remove from $a all other entries.
+else if #listLength($a) > 1 and EntryWithOneOfTheTypes($a, $b, « ~bigint~ ») is not ~none~ then set $a = « EntryWithOneOfTheTypes($a, $b, « ~bigint~ ») »
+  Otherwise: if there is an entry in $a that has one of the following types at position $b of its type list, • ⟦`bigint`⟧(#idl-bigint) • a ⟦nullable⟧(#dfn-nullable-type) ⟦`bigint`⟧(#idl-bigint) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $a all other entries.
+else if #listLength($a) > 1 and EntryWithOneOfTheTypes($a, $b, « ~boolean~ ») is not ~none~ then set $a = « EntryWithOneOfTheTypes($a, $b, « ~boolean~ ») »
+  Otherwise: if there is an entry in $a that has one of the following types at position $b of its type list, • ⟦`boolean`⟧(#idl-boolean) • a ⟦nullable⟧(#dfn-nullable-type) ⟦`boolean`⟧(#idl-boolean) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $a all other entries.
+else if #listLength($a) > 1 and EntryWithOneOfTheTypes($a, $b, « ~numeric type~ ») is not ~none~ then set $a = « EntryWithOneOfTheTypes($a, $b, « ~numeric type~ ») »
+  Otherwise: if there is an entry in $a that has one of the following types at position $b of its type list, • a ⟦numeric type⟧(#dfn-numeric-type) • a ⟦nullable⟧(#dfn-nullable-type) ⟦numeric type⟧(#dfn-numeric-type) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $a all other entries.
+else if #listLength($a) > 1 and EntryWithOneOfTheTypes($a, $b, « ~string type~ ») is not ~none~ then set $a = « EntryWithOneOfTheTypes($a, $b, « ~string type~ ») »
+  Otherwise: if there is an entry in $a that has one of the following types at position $b of its type list, • a ⟦string type⟧(#dfn-string-type) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $a all other entries.
+else if #listLength($b) > 1 and $a is a BigInt and EntryWithOneOfTheTypes($b, $c, « ~bigint~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~bigint~ ») »
+  Otherwise: if $a ⟦is a BigInt⟧(ecma262#sec-ecmascript-language-types-bigint-type) and there is an entry in $b that has one of the following types at position $c of its type list, • ⟦`bigint`⟧(#idl-bigint) • a ⟦nullable⟧(#dfn-nullable-type) ⟦`bigint`⟧(#idl-bigint) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if #listLength($b) > 1 and $a is a Boolean and EntryWithOneOfTheTypes($b, $c, « ~boolean~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~boolean~ ») »
+  Otherwise: if $a ⟦is a Boolean⟧(ecma262#sec-ecmascript-language-types-boolean-type) and there is an entry in $b that has one of the following types at position $c of its type list, • ⟦`boolean`⟧(#idl-boolean) • a ⟦nullable⟧(#dfn-nullable-type) ⟦`boolean`⟧(#idl-boolean) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if #listLength($b) > 1 and $a is a Number and EntryWithOneOfTheTypes($b, $c, « ~numeric type~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~numeric type~ ») »
+  Otherwise: if $a ⟦is a Number⟧(ecma262#sec-ecmascript-language-types-number-type) and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦numeric type⟧(#dfn-numeric-type) • a ⟦nullable⟧(#dfn-nullable-type) ⟦numeric type⟧(#dfn-numeric-type) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if #listLength(S) > 1 then throw TypeError
+  Otherwise: ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+else if $a is an Object and $a has slot [[$d]] and EntryWithOneOfTheTypes($b, $c, « ~$d~, ~object~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~$d~, ~object~ ») »
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type), $a has a [[$d]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), and there is an entry in $b that has one of the following types at position $c of its type list, • ⟦`DataView`⟧(#idl-DataView) • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of either of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if $a is an Object and $a has slot [[$d]] and EntryWithOneOfTheTypes($b, $c, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») »
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type), $a has an [[$d]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), and there is an entry in $b that has one of the following types at position $c of its type list, • ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) • ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer) • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of either of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if $a is an Object and $a has slot [[$d]] and EntryWithOneOfTheTypes($b, $c, « ~typed array type with the name of V~, ~object~ », $a) is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~typed array type with the name of V~, ~object~ », $a) »
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type), $a has a [[$d]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦typed array type⟧(#dfn-typed-array-type) whose name is equal to the value of $a's [[$d]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots) • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of either of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if $a is one of (null, undefined) and EntryWithOneOfTheTypes($b, $c, « ~nullable, dictionary or including one~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~nullable, dictionary or including one~ ») »
+  Otherwise: if $a is null or undefined, and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦nullable type⟧(#dfn-nullable-type) • a ⟦dictionary type⟧(#idl-dictionary) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type) or ⟦annotated⟧(#annotated-types) union type that ⟦includes a nullable type⟧(#dfn-includes-a-nullable-type) or that has a ⟦dictionary type⟧(#idl-dictionary) in its ⟦flattened members⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if $a is one of (null, undefined) then return null
+  Otherwise, if $a is null or undefined, then return the IDL ⟦nullable type⟧(#dfn-nullable-type) `_T_?` value null.
+else if $a is undefined and $b has field [[default value]] then
+  Otherwise, if $a is undefined but $b has a ⟦default value⟧(#dfn-dictionary-member-default-value), then:
+else if $a is undefined and $b.[[required]] is true then throw TypeError
+  Otherwise, if $a is undefined and $b is ⟦required⟧(#required-dictionary-member), then throw a ⟦`TypeError`⟧(#exceptiondef-typeerror).
+else if $a is undefined and IncludesUndefined($b) is true then return undefined
+  Otherwise, if $a is undefined, and $b ⟦includes undefined⟧(#dfn-includes-undefined), return the unique ⟦`undefined`⟧(#idl-undefined) value.
+else if $a then
+  Otherwise, if $a, then:
+  Otherwise, if $a:
+else if $a then $b
+  Else if $a, $b.
+  Otherwise, if $a, then $b.
+else if $a.[[arguments]][$b].[[variadic]] is false then #append(~missing~, $c)
+  Otherwise, if $a's argument at index $b is not variadic, then append to $c the special value “missing”.
+else if $a.[[asynchronously iterable declaration]] is ~pair~ then
+  Otherwise, if $a has a ⟦pair asynchronously iterable declaration⟧(#pair-asynchronously-iterable-declaration):
+else if $a.[[inherited interface]] is not null then set $b = InterfacePrototypeObjectOf($a.[[inherited interface]], $c)
+  Otherwise, if $a is declared to inherit from another interface, then set $b to the ⟦interface prototype object⟧(#dfn-interface-prototype-object) in $c of that ⟦inherited interface⟧(#dfn-inherited-interfaces).
+else if $b is $a then
+  ↪ $a {$b is not named}
+else if C.[[Exposed]] is a List then let $a = C.[[Exposed]] and then
+  ↪ If the [⟦`Exposed`⟧(#Exposed)] ⟦extended attribute⟧(#dfn-extended-attribute) ⟦takes an identifier list⟧(#dfn-xattr-identifier-list) _$a_
+else if C.[[Exposed]] is ~*~ then
+  ↪ If the [⟦`Exposed`⟧(#Exposed)] ⟦extended attribute⟧(#dfn-extended-attribute) ⟦takes a wildcard⟧(#dfn-xattr-wildcard)
+else if I.[[Global]] is a List then
+  ↪ If the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute) ⟦takes an identifier list⟧(#dfn-xattr-identifier-list)
+else if IsAPlatformObject($a) is true and EntryWithOneOfTheTypes($b, $c, « ~interface type that V implements~, ~object~ », $a) is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~interface type that V implements~, ~object~ », $a) »
+  Otherwise: if $a ⟦is a platform object⟧(#is-a-platform-object), and there is an entry in $b that has one of the following types at position $c of its type list, • an ⟦interface type⟧(#idl-interface) that $a ⟦implements⟧(#implements) • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if IsCallable($a) is true and EntryWithOneOfTheTypes($b, $c, « ~callback function type~, ~object~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~callback function type~, ~object~ ») »
+  Otherwise: if ⟦IsCallable⟧(ecma262#sec-iscallable)($a) is true, and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦callback function⟧(#dfn-callback-function) type • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+else if StartsWith(WithoutASingleLeading(S, "-"), "0") is true then
+  ↪ U+0030 (0)
+else if SupportsIndexedOrNamedProperties($a) is true then
+  Otherwise, if $a contains an ⟦interface⟧(#dfn-interface) which ⟦supports indexed properties⟧(#dfn-support-indexed-properties), ⟦named properties⟧(#dfn-support-named-properties), or both:
+else if interface.[[stringifier]] is not ~declaration~ then
+  ↪ on an ⟦attribute⟧(#dfn-attribute)
+else if kind is ~constructors~ then
+  ↪ For constructors
+else if kind is ~legacy factory functions~ then
+  ↪ For legacy factory functions
+else if kind is ~static operations~ then
+  ↪ For static operations
+else if type.[[kind]] is ~ByteString~ then
+  ↪ ⟦`ByteString`⟧(#idl-ByteString)
+else if type.[[kind]] is ~unrestricted double~ and token is "$a" then
+  ↪ Type ⟦`unrestricted double`⟧(#idl-unrestricted-double), constant value `$a`
+else if type.[[kind]] is ~unrestricted float~ and token is "$a" then
+  ↪ Type ⟦`unrestricted float`⟧(#idl-unrestricted-float), constant value `$a`
+else let $b = $a
+  Otherwise let _$b_ be $a.
+  Otherwise, _$b_ is the enumeration value equal to $a.
+else perform ? RunTheMethodSteps($c, $d, « $a, $b »)
+  Otherwise, $c was defined with an identifier. Perform the ⟦method steps⟧(#method-steps) of $c with $d as ⟦this⟧(#this) and « $a, $b » as the argument values.
+else perform ? operation.[[steps for an existing property]].(O, $a, $b)
+  Otherwise, _creating_ is false. Perform the steps listed in the interface description to ⟦set the value of an existing indexed property⟧(#dfn-set-the-value-of-an-existing-indexed-property) with $a as the index and $b as the value.
+  Otherwise, _creating_ is false. Perform the steps listed in the interface description to ⟦set the value of an existing named property⟧(#dfn-set-the-value-of-an-existing-named-property) with $a as the name and $b as the value.
+else perform AddToSet($a, $b)
+  Otherwise, $a is not a ⟦union type⟧(#dfn-union-type). Add $a to $b.
+else return #toNumber($a)
+  Otherwise, the ⟦|decimal|⟧(#prod-decimal) token is being used as the value for a ⟦`double`⟧(#idl-double) or ⟦`unrestricted double`⟧(#idl-unrestricted-double), and the value of the ⟦|decimal|⟧(#prod-decimal) token is the IEEE 754 double-precision floating point number closest to $a.
+else return ? ConvertToIDL($a, T)
+  Otherwise, return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a using the rules for the ⟦inner IDL type⟧(#dfn-inner-type) `T`.
+else return ? ConvertToJavaScript(value, $a)
+  Otherwise, the JavaScript value is the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) the IDL ⟦nullable type⟧(#dfn-nullable-type) value to the ⟦inner IDL type⟧(#dfn-inner-type) $a.
+else return ThrowCompletion(E)
+  Otherwise, end these steps and allow the exception to propagate.
+else return value
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value.
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL ⟦`unrestricted float`⟧(#idl-unrestricted-float) value.
+else set $a = $a.[[declared on]]
+  Otherwise, set $a to be the ⟦interface⟧(#dfn-interface), ⟦partial interface⟧(#dfn-partial-interface), ⟦interface mixin⟧(#interface-mixin), ⟦partial interface mixin⟧(#partial-interface-mixin), ⟦namespace⟧(#dfn-namespace), or ⟦partial namespace⟧(#dfn-partial-namespace) $a is declared on.
+else set $a = $a.[[original]]
+  Otherwise, set $a to be the original ⟦interface⟧(#dfn-interface), ⟦interface mixin⟧(#interface-mixin), or ⟦namespace⟧(#dfn-namespace) definition of $a.
+else set $a = ? RunTheMethodSteps($c, $d, « $b »)
+  Otherwise, $c was defined with an identifier. Set $a to the result of performing the ⟦method steps⟧(#method-steps) of $c with $d as ⟦this⟧(#this) and « $b » as the argument values.
+else set $b = ? ValueOfANamedProperty(O, $a, $c)
+  Otherwise, $a was defined with an identifier. Set $b to the result of performing the steps listed in the description of $a with $c as the only argument value.
+for each $a in LegacyFactoryFunctionIdentifiersOf(interface)
+  ⟦For every⟧(infra#list-iterate) ⟦identifier⟧(#legacyfactoryfunction-identifier) _$a_ in [⟦`LegacyFactoryFunction`⟧(#LegacyFactoryFunction)]'s ⟦identifiers⟧(#legacyfactoryfunction-identifier):
+for each $a in interface.[[LegacyWindowAlias]]
+  ⟦For every⟧(infra#list-iterate) ⟦identifier⟧(#legacywindowalias-identifier) _$a_ in [⟦`LegacyWindowAlias`⟧(#LegacyWindowAlias)]'s ⟦identifiers⟧(#legacywindowalias-identifier):
+for each $b in $a
+  For each dictionary _$b_ in $a, in order:
+  ⟦For each⟧(infra#list) element _$b_ of $a:
+  ⟦For each⟧(infra#list-iterate) _$b_ in $a:
+  ⟦For each⟧(infra#list-iterate) _$b_ of $a:
+  ⟦For each⟧(infra#list-iterate) operation or extended attribute _$b_ in $a:
+  ⟦For each⟧(infra#list-iterate) ⟦attribute⟧(#dfn-attribute) _$b_ of $a:
+  ⟦For each⟧(infra#list-iterate) ⟦operation⟧(#dfn-operation) _$b_ of $a:
+  ⟦For each⟧(infra#map-iterate) _$b_ of $a:
+  ⟦For every⟧(infra#list-iterate) _$b_ of $a:
+  ⟦For every⟧(infra#list-iterate) ⟦interface⟧(#dfn-interface) _$b_ in $a:
+for each $b in $a.[[constants]]
+  ⟦For each⟧(infra#list-iterate) ⟦constant⟧(#dfn-constant) _$b_ that is a ⟦member⟧(#dfn-member) of $a:
+for each $b in CallbackInterfacesWithConstants($a)
+  ⟦For every⟧(infra#list-iterate) ⟦callback interface⟧(#dfn-callback-interface) _$b_ that is ⟦exposed⟧(#dfn-exposed) in $a and on which ⟦constants⟧(#dfn-constant) are defined:
+for each $b in ExposedIn(realm, $a.[[unscopable members]])
+  ⟦For each⟧(infra#list-iterate) ⟦exposed⟧(#dfn-exposed) ⟦member⟧(#dfn-member) _$b_ of $a that is declared with the [⟦`Unscopable`⟧(#Unscopable)] ⟦extended attribute⟧(#dfn-extended-attribute):
+for each $b in ExposedRegularAttributesOf($a, object.[[Realm]])
+  ⟦for each⟧(infra#list-iterate) ⟦exposed⟧(#dfn-exposed) ⟦regular attribute⟧(#dfn-regular-attribute) _$b_ that is an ⟦interface member⟧(#dfn-interface-member) of $a, in order:
+for each $b in InLexicographicalOrder($a.[[members]])
+  For each dictionary member _$b_ declared on $a, in lexicographical order:
+for each $b in MemberTypes($a)
+  For each ⟦member type⟧(#dfn-union-member-type) _$b_ of $a:
+for each $b in NamespacesExposedIn($a)
+  ⟦For every⟧(infra#list-iterate) ⟦namespace⟧(#dfn-namespace) _$b_ that is ⟦exposed⟧(#dfn-exposed) in $a:
+for each $c in #integersFromTo($a, $b - 1)
+  ⟦For each⟧(infra#list-iterate) _$c_ in ⟦the range⟧(infra#the-exclusive-range) $a to $b, exclusive:
+for each $c in #integersFromTo($a, $b)
+  ⟦For each⟧(infra#list-iterate) _$c_ in ⟦the range⟧(infra#the-range) $a to $b, inclusive:
+for each $d in #ownSymbolKeys($b) do #append($a, $c)
+  ⟦For each⟧(infra#list) $a of $b's own property keys that is a Symbol, in ascending chronological order of property creation, ⟦append⟧(infra#list) _$d_ to $c.
+for each $d in InAscendingNumericalOrder(SupportedPropertyIndicesOf($b)) do #append(! ToString(#toNumber($a)), $c)
+  ⟦for each⟧(infra#list) $a of $b's ⟦supported property indices⟧(#dfn-supported-property-indices), in ascending numerical order, ⟦append⟧(infra#list) ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)(_$d_) to $c.
+for each $d in OwnStringKeysInOrder($b) do #append($a, $c)
+  ⟦For each⟧(infra#list) $a of $b's own property keys that is a String, in ascending chronological order of property creation, ⟦append⟧(infra#list) _$d_ to $c.
+for each $d in VisibleNamedPropertiesOf($b) do #append($a, $c)
+  ⟦for each⟧(infra#list) $a of $b's ⟦supported property names⟧(#dfn-supported-property-names) that is visible according to the ⟦named property visibility algorithm⟧(#dfn-named-property-visibility), ⟦append⟧(infra#list) _$d_ to $c.
+for each $e in TheExclusiveRange($b, $b + ByteSequenceLength($c)) do perform SetValueInBuffer($d, $a, ~uint8~, #toNumber(ByteWithIndex($c, $a - $b)), true, ~unordered~)
+  For $a in ⟦the range⟧(infra#the-exclusive-range) $b to $b + $c's ⟦length⟧(infra#byte-sequence-length), exclusive, perform ⟦SetValueInBuffer⟧(ecma262#sec-setvalueinbuffer)($d, _$e_, Uint8, $c[_$e_ - $b], true, Unordered).
+for each ($b, $c) in $a
+  ⟦For each⟧(infra#map-iterate) _$b_ → _$c_ of $a,
+  ⟦For each⟧(infra#map-iterate) _$b_ → _$c_ of $a:
+for each interface in InterfacesExposedIn(realm) satisfying ($a has field [[LegacyNamespace]] and $a.[[LegacyNamespace]] is $b.[[identifier]])
+  For each ⟦exposed⟧(#dfn-exposed) ⟦interface⟧(#dfn-interface) $a which has the [⟦`LegacyNamespace`⟧(#LegacyNamespace)] extended attribute with the identifier of $b as its argument,
+if #hasOwnProperty($a, $b) then return false
+  If $a has an own property named $b, then return false.
+if #listLength($b) > 1 and $a is an Object and EntryWithOneOfTheTypes($b, $c, « ~async sequence type~ ») is not ~none~ and not ($a has slot [[$d]] and EntryWithOneOfTheTypes($b, $c, « ~string type~ ») is not ~none~) then let entry = EntryWithOneOfTheTypes($b, $c, « ~async sequence type~ ») and then
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type) and there is an entry in $b that has one of the following types at position $c of its type list, • an ⟦async sequence type⟧(#async-sequence-type) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) and the following are not all true, • $a has a [[$d]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots) • $b has one of the following types at position $c of its type list, • a ⟦string type⟧(#dfn-string-type) • a ⟦nullable⟧(#dfn-nullable-type) version of a ⟦string type⟧(#dfn-string-type) • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is a ⟦string type⟧(#dfn-string-type) • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) and after performing the following steps,
+if #listLength($b) > 1 and $a is an Object and EntryWithOneOfTheTypes($b, $c, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») is not ~none~ then set $b = « EntryWithOneOfTheTypes($b, $c, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») »
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type) and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦callback interface type⟧(#idl-callback-interface) • a ⟦dictionary type⟧(#idl-dictionary) • a ⟦record type⟧(#record-type) • ⟦`object`⟧(#idl-object) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) then remove from $b all other entries.
+if #listLength($b) > 1 and $a is an Object and EntryWithOneOfTheTypes($b, $c, « ~sequence type~ ») is not ~none~ then let entry = EntryWithOneOfTheTypes($b, $c, « ~sequence type~ ») and then
+  Otherwise: if $a ⟦is an Object⟧(ecma262#sec-object-type) and there is an entry in $b that has one of the following types at position $c of its type list, • a ⟦sequence type⟧(#sequence-type) • a ⟦nullable⟧(#dfn-nullable-type) version of any of the above types • an ⟦annotated type⟧(#annotated-types) whose ⟦inner type⟧(#annotated-types-inner-type) is one of the above types • a ⟦union type⟧(#dfn-union-type), ⟦nullable⟧(#dfn-nullable-type) union type, or ⟦annotated⟧(#annotated-types) union type that has one of the above types in its ⟦flattened member types⟧(#dfn-flattened-union-member-types) and after performing the following steps,
+if #listLength($b) > 1 and $a is not undefined then set $b = « entry »
+  $a is not undefined, then remove from $b all other entries.
+if #threw($a) then
+  If this threw an exception $a, then:
+if #toMath($a) >= 2 ^ 32 - 1 then return false
+  If $a ≥ 2<sup>32</sup> − 1, then return false.
+if $a != $b - 1 then return false
+  If $a ≠ $b − 1, then return false.
+if $a != $b then throw RangeError
+  If $a ≠ $b, then throw a ⟦`RangeError`⟧(#exceptiondef-rangeerror) exception.
+if $a < 0𝔽 then return - 1 * $b
+  If $a < 0, then return -1 × $b.
+if $a < 0𝔽 then return false
+  If $a < 0, then return false.
+if $a = $b and $c then
+  If $a = $b and $c, then
+if $a = $b then
+  If $a = $b, then:
+if $a = $b then #append($c, $d.[[$e]])
+  If $a = $b, then ⟦append⟧(infra#list-append) $c to $d.[[$e]].
+if $a >= #listLength($b) or $b[$a] is undefined then
+  If $a ≥ $b's ⟦size⟧(infra#list-size), or if $b[$a] is undefined, then:
+if $a has field [[$b]] and $a.[[$b]] is false then return false
+  If $a.[[$b]] is present and has the value false, then return false.
+if $a has field [[$b]] and $a.[[$b]] is true then return false
+  If $a.[[$b]] is present and has the value true, then return false.
+if $a has field [[Exposed]] then return ExposureSetIntersection($a, $b)
+  If the [⟦`Exposed`⟧(#Exposed)] ⟦extended attribute⟧(#dfn-extended-attribute) is specified on $a, return the ⟦exposure set intersection⟧(#exposure-set-intersection) of $a and $b.
+if $a has field [[LegacyNamespace]] then
+  If $a has a [⟦`LegacyNamespace`⟧(#LegacyNamespace)] ⟦extended attribute⟧(#dfn-extended-attribute), then:
+if $a has field [[LegacyWindowAlias]] and Implements($b, TheInterface("Window")) is true then
+  If the $a is declared with a [⟦`LegacyWindowAlias`⟧(#LegacyWindowAlias)] ⟦extended attribute⟧(#dfn-extended-attribute), and $b implements the ⟦`Window`⟧(html#window) ⟦interface⟧(#dfn-interface), then:
+if $a has field [[annotations]] then perform ExtendASet($b, $a.[[annotations]])
+  If $a appears as part of a ⟦|TypeWithExtendedAttributes|⟧(#prod-TypeWithExtendedAttributes) production, ⟦append⟧(infra#set-append) each of the ⟦extended attributes⟧(#dfn-extended-attribute) present in the production's ⟦|ExtendedAttributeList|⟧(#prod-ExtendedAttributeList) to $b.
+if $a has field [[argument]] then perform ExtendASet($b, ThoseApplicableToTypes($a.[[argument]].[[extended attributes]]))
+  If $a appears as part of a ⟦|Type|⟧(#prod-Type) production directly within an ⟦|Argument|⟧(#prod-Argument) production, ⟦append⟧(infra#set-append) to $b all of the ⟦extended attributes⟧(#dfn-extended-attribute) present in the production's ⟦|ExtendedAttributeList|⟧(#prod-ExtendedAttributeList) that are ⟦applicable to types⟧(#extended-attributes-applicable-to-types).
+if $a has field [[asynchronous iterator initialization steps]] then perform ? $a.[[asynchronous iterator initialization steps]].($b, $c, $d)
+  Run the ⟦asynchronous iterator initialization steps⟧(#asynchronous-iterator-initialization-steps) for $a with $b, $c, and $d, if any such steps exist.
+if $a has field [[dictionary member]] then perform ExtendASet($b, ThoseApplicableToTypes($a.[[dictionary member]].[[extended attributes]]))
+  If $a appears as part of a ⟦|Type|⟧(#prod-Type) production directly within a ⟦|DictionaryMember|⟧(#prod-DictionaryMember) production, ⟦append⟧(infra#set-append) to $b all of the ⟦extended attributes⟧(#dfn-extended-attribute) present in the production's ⟦|ExtendedAttributeList|⟧(#prod-ExtendedAttributeList) that are ⟦applicable to types⟧(#extended-attributes-applicable-to-types).
+if $a has field [[typedef]] then perform ExtendASet($b, ExtendedAttributesAssociatedWith($a.[[typedef]]))
+  If $a is a ⟦typedef⟧(#dfn-typedef), ⟦append⟧(infra#set-append) the ⟦extended attributes associated with⟧(#idl-type-extended-attribute-associated-with) the ⟦type being given a new name⟧(#type-being-given-a-new-name) to $b.
+if $a has field [[union type]] then perform ExtendASet($b, ExtendedAttributesAssociatedWith($a.[[union type]]))
+  If $a is a ⟦member type⟧(#dfn-union-member-type) of a ⟦union type⟧(#dfn-union-type) _U_, ⟦append⟧(infra#set-append) each of the ⟦extended attributes associated with⟧(#idl-type-extended-attribute-associated-with) _U_ to $b.
+if $a has no field [[LegacyNoInterfaceObject]] and $a has no field [[LegacyNamespace]] then
+  If $a is not declared with the [⟦`LegacyNoInterfaceObject`⟧(#LegacyNoInterfaceObject)] or [⟦`LegacyNamespace`⟧(#LegacyNamespace)] ⟦extended attributes⟧(#dfn-extended-attribute), then:
+if $a has no field [[asynchronously iterable declaration]] then return ~unused~
+  If $a does not have an an ⟦asynchronously iterable declaration⟧(#dfn-async-iterable-declaration) (of either sort), then return.
+if $a has no slot [[named interface]] and #hasOwnProperty($a, $b) then return false
+  If $a is not a ⟦named properties object⟧(#dfn-named-properties-object), and $a has an own property named $b, then return false.
+if $a has slot [[ArrayBufferData]] then return $a
+  If $a is a ⟦buffer type⟧(#buffer-types) instance, then return $a.
+if $a is $b then
+  If $a and $b are the same object, then:
+if $a is $b then return #toNumber($c)
+  If $a is $b, then return $c.
+if $a is $b then return FromPropertyDescriptor(Property Descriptor { [[$d]]: false, [[$e]]: false, [[$f]]: true, [[$g]]: #toNumber($c) })
+  If $a is $b, then return ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦FromPropertyDescriptor⟧(ecma262#sec-frompropertydescriptor)(PropertyDescriptor{[[$d]]: false, [[$e]]: false, [[$f]]: true, [[$g]]: $c }).
+if $a is +0𝔽 and ($b < 0𝔽 or $b is -0𝔽) then return -0𝔽
+  If $a is +0 and $b is negative, return −0.
+if $a is +∞𝔽 then return +∞𝔽
+  If $a is 2<sup>128</sup>, return +∞.
+if $a is -0𝔽 then return false
+  If $a is −0, then return false.
+if $a is -0𝔽 then set $a = +0𝔽
+  If $a is -0, set $a to +0.
+if $a is -0𝔽 then set $a = 0𝔽
+  If $a is −0, then set $a to +0.
+if $a is -∞𝔽 then return -∞𝔽
+  If $a is −2<sup>128</sup>, return −∞.
+if $a is NaN𝔽 then return NaN𝔽
+  If $a is NaN, then return the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value that represents the IEEE 754 NaN value with the bit pattern 0x7ff8000000000000.
+  If $a is NaN, then return the IDL ⟦`unrestricted float`⟧(#idl-unrestricted-float) value that represents the IEEE 754 NaN value with the bit pattern 0x7fc00000.
+if $a is a BigInt then return ? ConvertToBigInt($a)
+  If $a ⟦is a BigInt⟧(ecma262#sec-ecmascript-language-types-bigint-type), then return the result of ⟦converting⟧(#js-to-bigint) $a to a ⟦`bigint`⟧(#idl-bigint).
+if $a is a Boolean then return $a
+  If $a ⟦is a Boolean⟧(ecma262#sec-ecmascript-language-types-boolean-type), then return the ⟦`boolean`⟧(#idl-boolean) value that represents the same truth value.
+if $a is a Number then return ? ConvertToUnrestrictedDouble($a)
+  If $a ⟦is a Number⟧(ecma262#sec-ecmascript-language-types-number-type), then return the result of ⟦converting⟧(#js-to-unrestricted-double) $a to an ⟦`unrestricted double`⟧(#idl-unrestricted-double).
+if $a is a String then return ? ConvertToDOMString($a, TheIDLType("DOMString"))
+  If $a ⟦is a String⟧(ecma262#sec-ecmascript-language-types-string-type), then return the result of ⟦converting⟧(#js-to-DOMString) $a to a ⟦`DOMString`⟧(#idl-DOMString).
+if $a is a Symbol then return ? ConvertToSymbol($a)
+  If $a ⟦is a Symbol⟧(ecma262#sec-ecmascript-language-types-symbol-type), then return the result of ⟦converting⟧(#js-symbol) $a to a ⟦`symbol`⟧(#idl-symbol).
+if $a is a throw and value.[[type]].[[return type]].[[kind]] is not ~promise type~ then return $a
+  If $a is an ⟦abrupt completion⟧(ecma262#sec-completion-record-specification-type) and the operation has a ⟦return type⟧(#dfn-return-type) that is not a ⟦promise type⟧(#dfn-promise-type), throw $a.[[Value]].
+if $a is a throw then perform ! Call($b.[[Reject]], undefined, « $a.[[Value]] »); return $b.[[Promise]] else set $a = $a.[[Value]]
+  ⟦IfAbruptRejectPromise⟧(ecma262#sec-ifabruptrejectpromise)($a, $b).
+if $a is an Object and $a has slot [[$b]] and IsSharedArrayBuffer($a) is false then
+  If $a ⟦is an Object⟧(ecma262#sec-object-type), $a has an [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), and ⟦IsSharedArrayBuffer⟧(ecma262#sec-issharedarraybuffer)($a) is false, then:
+if $a is an Object and $a has slot [[$b]] and IsSharedArrayBuffer($a) is true then
+  If $a ⟦is an Object⟧(ecma262#sec-object-type), $a, has an [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), and ⟦IsSharedArrayBuffer⟧(ecma262#sec-issharedarraybuffer)($a) is true, then:
+if $a is an Object and $a has slot [[$b]] then
+  If $a ⟦is an Object⟧(ecma262#sec-object-type) and $a has a [[$b]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), then:
+if $a is an Object then return $a
+  If $a ⟦is an Object⟧(ecma262#sec-object-type), then return an IDL ⟦`object`⟧(#idl-object) value that references $a.
+if $a is not NaN𝔽 and ExtendedAttributesAssociatedWith(type) contains "Clamp" then
+  If $a is not NaN and the conversion is to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`Clamp`⟧(#Clamp)] extended attribute, then:
+if $a is not an Object and $a is not one of (undefined, null) then throw TypeError
+  If $a ⟦is not an Object⟧(ecma262#sec-object-type) and $a is neither undefined nor null, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $a is not an Object and treatsNonObjectAsNull is true then return null
+  If $a ⟦is not an Object⟧(ecma262#sec-object-type), and the conversion to an IDL value is being performed due to $a being assigned to an ⟦attribute⟧(#dfn-attribute) whose type is a ⟦nullable⟧(#dfn-nullable-type) ⟦callback function⟧(#dfn-callback-function) that is annotated with [⟦`LegacyTreatNonObjectAsNull`⟧(#LegacyTreatNonObjectAsNull)], then return the IDL ⟦nullable type⟧(#dfn-nullable-type) `_T_?` value null.
+if $a is not an Object or $a has no slot [[$c]] or $a.[[$c]] is not $b.[[name]] then throw TypeError
+  If $a ⟦is not an Object⟧(ecma262#sec-object-type), or $a does not have a [[$c]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots) with a value equal to $b's name, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $a is not an integral Number then return false
+  If ⟦IsInteger⟧(ecma262#sec-isinteger)($a) is false, then return false.
+if $a is not present then set $a = undefined
+  If $a is not given, then let it be the ⟦`undefined`⟧(#idl-undefined) value.
+if $a is not undefined then return ? CreateAFrozenArrayFromAnIterable(TypeOfKind(types, ~frozen array type~).[[type parameter]], $b, $a)
+  If $a is not undefined, return the result of ⟦creating a frozen array⟧(#create-frozen-array-from-iterable) of that type from $b and $a.
+if $a is not undefined then return ? CreateASequenceFromAnIterable(TypeOfKind(types, ~sequence type~).[[type parameter]], $b, $a)
+  If $a is not undefined, return the result of ⟦creating a sequence⟧(#create-sequence-from-iterable) of that type from $b and $a.
+if $a is not undefined then return Record { [[object]]: $b, [[method]]: $a, [[type]]: $c }
+  If $a is not undefined, return an IDL ⟦async sequence⟧(#idl-async-iterable-type) value with ⟦object⟧(#js-async-sequence-object) set to $b, ⟦method⟧(#js-async-sequence-method) set to $a, and ⟦type⟧(#js-async-sequence-type) set to $c.
+if $a is not undefined then return Record { [[object]]: $b, [[method]]: $c, [[type]]: $d }
+  If $a is not undefined, return an IDL ⟦async sequence⟧(#idl-async-iterable-type) value with ⟦object⟧(#js-async-sequence-object) set to $b, ⟦method⟧(#js-async-sequence-method) set to $c, and ⟦type⟧(#js-async-sequence-type) set to $d.
+if $a is null and ExtendedAttributesAssociatedWith(type) contains "LegacyNullToEmptyString" then return ""
+  If $a is null and the conversion is to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`LegacyNullToEmptyString`⟧(#LegacyNullToEmptyString)] extended attribute, then return the ⟦`DOMString`⟧(#idl-DOMString) value that represents the empty string.
+if $a is null then return OwnExposureSet($b)
+  If $a is null, return $b's ⟦own exposure set⟧(#own-exposure-set).
+if $a is null then return null
+  If $a is null, then return the null ⟦`object?`⟧(#idl-object) reference.
+if $a is one of (+∞𝔽, -∞𝔽) then throw TypeError
+  If $a is 2<sup>128</sup> or −2<sup>128</sup>, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $a is one of (NaN𝔽, +∞𝔽, -∞𝔽) then throw TypeError
+  If $a is NaN, +∞, or −∞, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $a is one of (NaN𝔽, 0𝔽, +∞𝔽, -∞𝔽) then return 0
+  If $a is NaN, +0, +∞, or −∞, then return +0.
+if $a is one of (null, undefined) then
+  If $a is null or undefined, then:
+if $a is undefined and some entry in $b satisfies (entry[2][$c] is "optional") then set $b = « the entry in $b satisfying (entry[2][$c] is "optional") »
+  If $a is undefined, and there is an entry in $b whose list of ⟦optionality values⟧(#dfn-optionality-value) has “optional” at index $c, then remove from $b all other entries.
+if $a is ~done~ then return $b
+  If $a is done, then return an IDL sequence value of type ⟦sequence<_T_>⟧(#sequence-type) of length _i_, where the value of the element at index _j_ is $b<sub>_j_</sub>.
+if $a then
+  If $a, then
+  If $a, then:
+  If $a:
+  ↪ $a
+if $a then $b
+  If $a, $b.
+  If $a, then $b.
+if $a then $b else $c
+  If $a, then $b; otherwise $c.
+if $a then return V
+  If $a, then return the IDL ⟦interface type⟧(#idl-interface) value that represents a reference to that platform object.
+if $a then set $b = $c; jump to "return"
+  If $a, set $b to $c and jump to the step labeled ⟦return⟧(#call-user-object-operation-return).
+  If $a, set $b to $c and jump to the step labeled ⟦return⟧(#construct-return).
+  If $a, set $b to $c and jump to the step labeled ⟦return⟧(#invoke-return).
+if $a then set $b = DistinguishingArgumentIndex($c)
+  If $a, then set $b to be the ⟦distinguishing argument index⟧(#dfn-distinguishing-argument-index) for the entries of $c.
+if $a then set $b = ThrowCompletion(#newError(~TypeError~)); jump to "return"
+  If $a, then set $b to ⟦Completion Record⟧(ecma262#sec-completion-record-specification-type) { [[Type]]: throw, [[Value]]: a newly created ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror) object, [[Target]]: empty }, and jump to the step labeled ⟦return⟧(#call-user-object-operation-return).
+if $a then set $b.[[$c]] = true else set $b.[[$c]] = false
+  If $a, then set $b.[[$c]] to true, otherwise set it to false.
+if $a.[[asynchronously iterable declaration]] is ~pair~ then
+  If $a has a ⟦pair asynchronously iterable declaration⟧(#pair-asynchronously-iterable-declaration), then define the `keys` method:
+  If $a has a ⟦pair asynchronously iterable declaration⟧(#pair-asynchronously-iterable-declaration), then define the ⟦%Symbol.asyncIterator%⟧(ecma262#sec-well-known-symbols) and `entries` methods:
+if $a.[[asynchronously iterable declaration]] is ~value~ then perform ! DefinePropertyOrThrow($b, %Symbol.asyncIterator%, Property Descriptor { [[Value]]: $c, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+  If $a has a ⟦value asynchronously iterable declaration⟧(#value-asynchronously-iterable-declaration), then perform ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦DefineMethodProperty⟧(ecma262#sec-definemethodproperty)($b, ⟦%Symbol.asyncIterator%⟧(ecma262#sec-well-known-symbols), $c, false).
+if $a.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~) then
+  If $a is an ⟦interface member⟧(#dfn-interface-member), ⟦interface mixin member⟧(#interface-mixin-member), or ⟦namespace member⟧(#dfn-namespace-member), then:
+if $a.[[construct]] is one of (~partial interface~, ~partial interface mixin~, ~partial namespace~) then
+  If $a is a ⟦partial interface⟧(#dfn-partial-interface), ⟦partial interface mixin⟧(#partial-interface-mixin), or ⟦partial namespace⟧(#dfn-partial-namespace), then:
+if $a.[[construct]] is ~interface mixin member~ then let $b = $a.[[host interface]] else let $b = null
+  Let _$b_ be $a's ⟦host interface⟧(#host-interfaces) if $a is an ⟦interface mixin member⟧(#interface-mixin-member), or null otherwise.
+if $a.[[construct]] is ~interface mixin~ then
+  If $a is an ⟦interface mixin⟧(#interface-mixin), then:
+if $a.[[identifier]] is "" then set $b = ? ValueOfANamedProperty(O, $a, $c)
+  If $a was defined without an ⟦identifier⟧(#dfn-identifier), then set $b to the result of performing the steps listed in the interface description to ⟦determine the value of a named property⟧(#dfn-determine-the-value-of-a-named-property) with $c as the name.
+if $a.[[identifier]] is "DOMException" then #append([[$c]], $b)
+  If $a is ⟦`DOMException`⟧(#idl-DOMException), append [[$c]] to $b.
+if $a.[[inherited interface]] is not null then set $b = InterfaceObjectOf($a.[[inherited interface]], $c)
+  If $a inherits from some other interface _P_, then set $b to the ⟦interface object⟧(#dfn-interface-object) of _P_ in $c.
+if $a.[[inherited interface]] is not null then set $b = InterfacePrototypeObjectOf($a.[[inherited interface]], $c)
+  If $a is declared to inherit from another interface, then set $b to the ⟦interface prototype object⟧(#dfn-interface-prototype-object) in $c for the ⟦inherited interface⟧(#dfn-inherited-interfaces).
+if $a.[[is a namespace]] is false and $b.[[static]] is false then
+  If $a is an ⟦interface⟧(#dfn-interface), and $b is a ⟦regular attribute⟧(#dfn-regular-attribute):
+  If $a is an ⟦interface⟧(#dfn-interface), and $b is not a ⟦static operation⟧(#dfn-static-operation):
+if $a.[[is a namespace]] is true then
+  If $a is a ⟦namespace⟧(#dfn-namespace):
+if $a.[[kind]] is ~annotated type~ then set $a = $a.[[inner type]]
+  If $a is an ⟦annotated type⟧(#annotated-types), then set $a to be the ⟦inner type⟧(#annotated-types-inner-type) of $a.
+if $a.[[kind]] is ~nullable type~ then set $a = $a.[[inner type]]
+  If $a is a ⟦nullable type⟧(#dfn-nullable-type), then set $a to be the ⟦inner type⟧(#dfn-inner-type) of $a.
+if $a.[[kind]] is ~union type~ then perform ExtendASet($b, FlattenedMemberTypes($a))
+  If $a is a ⟦union type⟧(#dfn-union-type), then add to $b the ⟦flattened member types⟧(#dfn-flattened-union-member-types) of $a.
+if $a.[[read only]] is true and $a has no field [[LegacyLenientSetter]] and $a has no field [[PutForwards]] and $a has no field [[Replaceable]] then return undefined
+  If $a is ⟦read only⟧(#dfn-read-only) and does not have a [⟦`LegacyLenientSetter`⟧(#LegacyLenientSetter)], [⟦`PutForwards`⟧(#PutForwards)] or [⟦`Replaceable`⟧(#Replaceable)] ⟦extended attribute⟧(#dfn-extended-attribute), return undefined; there is no ⟦attribute setter⟧(#dfn-attribute-setter) function.
+if $a.[[static]] is false then
+  If $a is a ⟦regular attribute⟧(#dfn-regular-attribute):
+if $a.[[type]].[[kind]] is ~observable array type~ then perform SetTheBackingObservableArray($b, $a, CreateAnObservableArrayExoticObject($c, $a.[[type]].[[type parameter]], $a.[[set an indexed value]], $a.[[delete an indexed value]]))
+  If $a's type is an ⟦observable array type⟧(#dfn-observable-array-type) with type argument _T_, then set $b's ⟦backing observable array exotic object⟧(#backing-observable-array-exotic-object) for $a to the result of ⟦creating an observable array exotic object⟧(#creating-an-observable-array-exotic-object) in $c, given _T_, $a's ⟦set an indexed value⟧(#observable-array-attribute-set-an-indexed-value) algorithm, and $a's ⟦delete an indexed value⟧(#observable-array-attribute-delete-an-indexed-value) algorithm.
+if $a.[[type]].[[kind]] is ~observable array type~ then return BackingObservableArray($b, $a)
+  If $a's type is an ⟦observable array type⟧(#dfn-observable-array-type), then return $b's ⟦backing observable array exotic object⟧(#backing-observable-array-exotic-object) for $a.
+if $a[$b].[[$c]] is false and $a[$b].[[variadic]] is false then break
+  If $a[$b] is not ⟦optional⟧(#dfn-optional-argument) (i.e., it is not marked as *"$c"* and is not a final, variadic argument), then ⟦break⟧(infra#iteration-break).
+if $b is $a then
+  ↪ $a {$b is not named}
+if $b is $c then let $d = $a
+  If $b is $c, then let _$d_ be $a.
+if $b is not present then set $b = $a
+  If $b was not given, let $b be $a.
+if $b then let $d = $a else let $d = $c
+  Let _$d_ be $a if $b and $c otherwise.
+  Let _$d_ be $a if $b, or $c otherwise.
+  Let _$d_ be $a if $b, or else $c.
+if $b.[[HostDefined]].[[cross-origin isolated capability]].() is false and IsConditionallyExposed($a, "CrossOriginIsolated") is true then return false
+  If $b's ⟦settings object⟧(html#concept-realm-settings-object)'s ⟦cross-origin isolated capability⟧(html#concept-settings-object-cross-origin-isolated-capability) is false, and $a is ⟦conditionally exposed⟧(#dfn-conditionally-exposed) on [⟦`CrossOriginIsolated`⟧(#CrossOriginIsolated)], then return false.
+if $b.[[return type]].[[kind]] is ~promise type~ then $a
+  If $b has a ⟦return type⟧(#dfn-return-type) that is a ⟦promise type⟧(#dfn-promise-type), then $a.
+if $b.[[values]] does not contain $a then throw TypeError
+  If $a is not one of $b's ⟦enumeration values⟧(#dfn-enumeration-value), then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if $c is true then perform ? operation.[[steps for a new property]].(O, $a, $b)
+  If $c is true, then perform the steps listed in the interface description to ⟦set the value of a new indexed property⟧(#dfn-set-the-value-of-a-new-indexed-property) with $a as the index and $b as the value.
+  If $c is true, then perform the steps listed in the interface description to ⟦set the value of a new named property⟧(#dfn-set-the-value-of-a-new-named-property) with $a as the name and $b as the value.
+if $c.[[identifier]] is "" then set $a = ? RunTheMethodSteps($c, O, « $b »)
+  If $c was defined without an ⟦identifier⟧(#dfn-identifier), then set $a to the result of performing the steps listed in the interface description to ⟦determine the value of an indexed property⟧(#dfn-determine-the-value-of-an-indexed-property) with $b as the index.
+if $d is $e and $a >= $b then return $a - $c
+  If $d is $e and $a ≥ $b, then return $a − $c.
+if C.[[Exposed]] is a String then let $a = C.[[Exposed]] and then
+  ↪ If the [⟦`Exposed`⟧(#Exposed)] ⟦extended attribute⟧(#dfn-extended-attribute) ⟦takes an identifier⟧(#dfn-xattr-identifier) _$a_
+if DeclaresADefaultToJSONOperation($a) is true then
+  If a `toJSON` operation with a [⟦`Default`⟧(#Default)] ⟦extended attribute⟧(#dfn-extended-attribute) is declared on $a, then
+if ExposureSet($a) is not ~$c~ and ImplementsOneOf($b.[[$d]], ExposureSet($a)) is false then return false
+  If $a's ⟦exposure set⟧(#dfn-exposure-set) is not `$c`, and $b.[[$d]] does not implement an ⟦interface⟧(#dfn-interface) that is in $a's ⟦exposure set⟧(#dfn-exposure-set), then return false.
+if ExposureSet($a) is ~$c~ then return OwnExposureSet($b)
+  If $a's ⟦exposure set⟧(#dfn-exposure-set) is `$c`, return $b's ⟦own exposure set⟧(#own-exposure-set).
+if ExtendedAttributesAssociatedWith(type) contains "EnforceRange" then
+  If the conversion is to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`EnforceRange`⟧(#EnforceRange)] ⟦extended attribute⟧(#dfn-extended-attribute), then:
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer($a) is false then throw TypeError
+  If the conversion is not to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`AllowResizable`⟧(#AllowResizable)] ⟦extended attribute⟧(#dfn-extended-attribute), and ⟦IsFixedLengthArrayBuffer⟧(ecma262#sec-isfixedlengtharraybuffer)($a) is false, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer($a.[[$b]]) is false then throw TypeError
+  If the conversion is not to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`AllowResizable`⟧(#AllowResizable)] ⟦extended attribute⟧(#dfn-extended-attribute), and ⟦IsFixedLengthArrayBuffer⟧(ecma262#sec-isfixedlengtharraybuffer)($a.[[$b]]) is false, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowShared" and IsSharedArrayBuffer($a.[[$b]]) is true then throw TypeError
+  If the conversion is not to an IDL type ⟦associated with⟧(#idl-type-extended-attribute-associated-with) the [⟦`AllowShared`⟧(#AllowShared)] ⟦extended attribute⟧(#dfn-extended-attribute), and ⟦IsSharedArrayBuffer⟧(ecma262#sec-issharedarraybuffer)($a.[[$b]]) is true, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if HasACodeUnitAbove($a, 255) is true then throw TypeError
+  If the value of any ⟦element⟧(ecma262#sec-ecmascript-language-types-string-type) of $a is greater than 255, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if HasADefaultValue($a, $b) is true then #append(? DefaultValue($a, $b), $c)
+  If $a's argument at index $b is declared with a ⟦default value⟧(#dfn-optional-argument-default-value), then append to $c that default value.
+if HasADefaultValue(S[0][0], $a) is true then #append(? DefaultValue(S[0][0], $a), $b)
+  If the argument at index $a is declared with a ⟦default value⟧(#dfn-optional-argument-default-value), then append to $b that default value.
+if HasOtherDataAttached($a) is true then perform DeserializeAndAttachOtherData($a, $b)
+  If any other data is attached to $a, then deserialize and attach it to $b.
+if HasTheExtendedAttribute($b, $a) is true then return true
+  If the $a ⟦extended attribute⟧(#dfn-extended-attribute) is specified on $b, then return true.
+if HasUnenumerableNamedProperties($a) is true then set $b.[[$c]] = false else set $b.[[$c]] = true
+  If $a ⟦implements⟧(#implements) an interface with the [⟦`LegacyUnenumerableNamedProperties`⟧(#LegacyUnenumerableNamedProperties)] ⟦extended attribute⟧(#dfn-extended-attribute), then set $b.[[$c]] to false, otherwise set it to true.
+if HasUnenumerableNamedProperties($a.[[PrimaryInterface]]) is true then set $b.[[$c]] = false else set $b.[[$c]] = true
+  If $a ⟦implements⟧(#implements) an interface with the [⟦`LegacyUnenumerableNamedProperties`⟧(#LegacyUnenumerableNamedProperties)] ⟦extended attribute⟧(#dfn-extended-attribute), then set $b.[[$c]] to false, otherwise set it to true.
+if I.[[Global]] is a String then
+  ↪ If the [⟦`Global`⟧(#Global)] ⟦extended attribute⟧(#dfn-extended-attribute) ⟦takes an identifier⟧(#dfn-xattr-identifier)
+if Implements($a, interface) is false then throw TypeError
+  If $a does not ⟦implement⟧(#implements) the ⟦interface⟧(#dfn-interface) on which the stringifier was declared, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if ImplementsAnInterfaceThatOverridesBuiltIns($a) is true then return true
+  If $a ⟦implements⟧(#implements) an interface that has the [⟦`LegacyOverrideBuiltIns`⟧(#LegacyOverrideBuiltIns)] ⟦extended attribute⟧(#dfn-extended-attribute), then return true.
+if IncludesANullableType(one) is true and IncludesANullableOrADictionaryType(other) is true or IncludesANullableType(other) is true and IncludesANullableOrADictionaryType(one) is true then return false
+  If one type ⟦includes a nullable type⟧(#dfn-includes-a-nullable-type) and the other type either ⟦includes a nullable type⟧(#dfn-includes-a-nullable-type), is a ⟦union type⟧(#dfn-union-type) with ⟦flattened member types⟧(#dfn-flattened-union-member-types) including a ⟦dictionary type⟧(#idl-dictionary), or is a ⟦dictionary type⟧(#idl-dictionary), return false.
+if IncludesANullableType(type) is true and $a is one of (null, undefined) then return null
+  If the ⟦union type⟧(#dfn-union-type) ⟦includes a nullable type⟧(#dfn-includes-a-nullable-type) and $a is null or undefined, then return the IDL value null.
+if IncludesTypeOfKind($a, ~ArrayBuffer~) is true then return ? ConvertToIDL($b, TypeOfKind($a, ~ArrayBuffer~))
+  If $a includes ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer).
+if IncludesTypeOfKind($a, ~DataView~) is true then return ? ConvertToIDL($b, TypeOfKind($a, ~DataView~))
+  If $a includes ⟦`DataView`⟧(#idl-DataView), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to ⟦`DataView`⟧(#idl-DataView).
+if IncludesTypeOfKind($a, ~SharedArrayBuffer~) is true then return ? ConvertToIDL($b, TypeOfKind($a, ~SharedArrayBuffer~))
+  If $a includes ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer).
+if IncludesTypeOfKind($a, ~async sequence type~) is true then
+  If $a includes an ⟦async sequence type⟧(#async-sequence-type), then
+if IncludesTypeOfKind($a, ~frozen array type~) is true then
+  If $a includes a ⟦frozen array type⟧(#dfn-frozen-array-type), then
+if IncludesTypeOfKind($a, ~sequence type~) is true then
+  If $a includes a ⟦sequence type⟧(#sequence-type), then
+if IncludesTypeOfKind($a, ~string type~) is false or $b has no slot [[$c]] then
+  If $a does not include a ⟦string type⟧(#dfn-string-type) or $b does not have a [[$c]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), then
+if IncludesTypeOfKind($b, ~bigint~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~bigint~))
+  If $b includes ⟦`bigint`⟧(#idl-bigint), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to ⟦`bigint`⟧(#idl-bigint)
+  If $b includes ⟦`bigint`⟧(#idl-bigint), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to ⟦`bigint`⟧(#idl-bigint).
+if IncludesTypeOfKind($b, ~boolean~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~boolean~))
+  If $b includes ⟦`boolean`⟧(#idl-boolean), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to ⟦`boolean`⟧(#idl-boolean).
+if IncludesTypeOfKind($b, ~callback function type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~callback function type~))
+  If $b includes a ⟦callback function⟧(#dfn-callback-function) type, then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that callback function type.
+if IncludesTypeOfKind($b, ~callback interface type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~callback interface type~))
+  If $b includes a ⟦callback interface⟧(#dfn-callback-interface) type, then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that ⟦callback interface type⟧(#idl-callback-interface).
+if IncludesTypeOfKind($b, ~dictionary type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~dictionary type~))
+  If $b includes a ⟦dictionary type⟧(#idl-dictionary), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that dictionary type.
+if IncludesTypeOfKind($b, ~numeric type~) is true and IncludesTypeOfKind($b, ~bigint~) is true then return ? ConvertToBigIntOrNumeric($a, $b)
+  If $b includes a ⟦numeric type⟧(#dfn-numeric-type) and ⟦`bigint`⟧(#idl-bigint), then return the result of ⟦converting⟧(#converted-to-a-numeric-type-or-bigint) $a to either that ⟦numeric type⟧(#dfn-numeric-type) or ⟦`bigint`⟧(#idl-bigint).
+if IncludesTypeOfKind($b, ~numeric type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~numeric type~))
+  If $b includes a ⟦numeric type⟧(#dfn-numeric-type), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that ⟦numeric type⟧(#dfn-numeric-type).
+if IncludesTypeOfKind($b, ~object~) is true then return $a
+  If $b includes ⟦`object`⟧(#idl-object), then return the IDL value that is a reference to the object $a.
+if IncludesTypeOfKind($b, ~record type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~record type~))
+  If $b includes a ⟦record type⟧(#record-type), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that record type.
+if IncludesTypeOfKind($b, ~string type~) is true then return ? ConvertToIDL($a, TypeOfKind($b, ~string type~))
+  If $b includes a ⟦string type⟧(#dfn-string-type), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to that type.
+if IncludesUndefined(type) is true and $a is undefined then return undefined
+  If the ⟦union type⟧(#dfn-union-type) ⟦includes undefined⟧(#dfn-includes-undefined) and $a is undefined, then return the unique ⟦`undefined`⟧(#idl-undefined) value.
+if InterfaceTypeImplementedBy($b, $a) is true then return $a
+  If $b includes an ⟦interface type⟧(#idl-interface) that $a ⟦implements⟧(#implements), then return the IDL value that is a reference to the object $a.
+if IsADefaultAsynchronousIteratorObject($a, $b) is false then
+  If $a is not a ⟦default asynchronous iterator object⟧(#dfn-default-asynchronous-iterator-object) for $b, then:
+if IsADefaultIteratorObject($a, $b) is false then throw TypeError
+  If $a is not a ⟦default iterator object⟧(#dfn-default-iterator-object) for $b, then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if IsAJSONType(attr.[[type]]) is true then set $b[$c] = $a
+  If $a is a ⟦JSON type⟧(#dfn-json-types), then ⟦set⟧(infra#map-set) $b[$c] to $a.
+if IsAPlatformObject($a) is true then perform ? PerformASecurityCheck($a, $b, $c)
+  If $a is a ⟦platform object⟧(#dfn-platform-object), then ⟦perform a security check⟧(#dfn-perform-a-security-check), passing: • the platform object $a • the identifier $b • the type $c
+  If $a ⟦is a platform object⟧(#is-a-platform-object), then ⟦perform a security check⟧(#dfn-perform-a-security-check), passing: • the platform object $a, • the identifier $b, and • the type $c.
+if IsAPlatformObject($a) is true then perform ? PerformASecurityCheck($a, IdentifierOfTheStringifier(interface), $b)
+  If $a ⟦is a platform object⟧(#is-a-platform-object), then ⟦perform a security check⟧(#dfn-perform-a-security-check), passing: • the platform object $a, • the ⟦identifier⟧(#dfn-identifier) of the ⟦stringifier⟧(#dfn-stringifier), and • the type $b.
+if IsASecureContext($b.[[HostDefined]]) is false and IsConditionallyExposed($a, "SecureContext") is true then return false
+  If $b's ⟦settings object⟧(html#concept-realm-settings-object) is not a ⟦secure context⟧(html#secure-context), and $a is ⟦conditionally exposed⟧(#dfn-conditionally-exposed) on [⟦`SecureContext`⟧(#SecureContext)], then return false.
+if IsASupportedPropertyIndex(O, $a) is false then let $b = true else let $b = false
+  Let _$b_ be true if $a is not a ⟦supported property index⟧(#dfn-supported-property-indices), and false otherwise.
+if IsASupportedPropertyName($b, $a) is false then return false
+  If $a is not a ⟦supported property name⟧(#dfn-supported-property-names) of $b, then return false.
+if IsASupportedPropertyName(O, $a) is false then let $b = true else let $b = false
+  Let _$b_ be true if $a is not a ⟦supported property name⟧(#dfn-supported-property-names), and false otherwise.
+if IsAUnionOrNullableUnionType(one) is true and IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+  If both types are either a ⟦union type⟧(#dfn-union-type) or ⟦nullable⟧(#dfn-nullable-type) ⟦union type⟧(#dfn-union-type), return true if each member type of the one is distinguishable with each member type of the other, or false otherwise.
+if IsAUnionOrNullableUnionType(one) is true or IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+  If one type is a ⟦union type⟧(#dfn-union-type) or nullable union type, return true if each ⟦member type⟧(#dfn-union-member-type) of the union type is distinguishable with the non-union type, or false otherwise.
+if IsAnItemOf($b, $a) is true then return true else return false
+  If $a ⟦contains⟧(infra#list-contain) $b, then return true, otherwise return false.
+if IsCallable($a) is false and treatsNonObjectAsNull is false then throw TypeError
+  If the result of calling ⟦IsCallable⟧(ecma262#sec-iscallable)($a) is false and the conversion to an IDL value is not being performed due to $a being assigned to an ⟦attribute⟧(#dfn-attribute) whose type is a ⟦nullable⟧(#dfn-nullable-type) ⟦callback function⟧(#dfn-callback-function) that is annotated with [⟦`LegacyTreatNonObjectAsNull`⟧(#LegacyTreatNonObjectAsNull)], then ⟦throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+if IsGlobalPrototypeChainMutable($a.[[Realm]]) is true then return OrdinarySetPrototypeOf($a, $b)
+  If $a's ⟦associated realm⟧(#dfn-associated-realm)'s ⟦is global prototype chain mutable⟧(#realm-is-global-prototype-chain-mutable) is true, return ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦OrdinarySetPrototypeOf⟧(ecma262#sec-ordinarysetprototypeof)($a, $b).
+if IsNamedPropertyVisible($a, $b) is true then
+  If the result of running the ⟦named property visibility algorithm⟧(#dfn-named-property-visibility) with property name $a and object $b is true, then:
+if MapHas($a, $b) is true then return ! ConvertAnyToJavaScript($a[$b])
+  If $a[$b] ⟦exists⟧(infra#map-exists), then return $a[$b], ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+if OrdinaryGetOwnProperty(O, P).[[Configurable]] is false then return false
+  If the property is not configurable, then return false.
+if OwnExposureSet($a) is ~$c~ then return ExposureSet($b)
+  If $a's ⟦own exposure set⟧(#own-exposure-set) is `$c`, return $b's ⟦exposure set⟧(#dfn-exposure-set).
+if StartsWith($a, "-") is true then let $b = - 1 else let $b = 1
+  Let _$b_ be −1 if $a begins with U+002D (-), and 1 otherwise.
+if StartsWith(WithoutASingleLeading(S, "-"), "0X") is true or StartsWith(WithoutASingleLeading(S, "-"), "0x") is true then
+  ↪ U+0030 (0), U+0058 (X) ↪ U+0030 (0), U+0078 (x)
+if TypedArrayTypeNamed($a, $b.[[$c]]) is not ~none~ then return ? ConvertToIDL($b, TypedArrayTypeNamed($a, $b.[[$c]]))
+  If $a includes a ⟦typed array type⟧(#dfn-typed-array-type) whose name is the value of $b's [[$c]] ⟦internal slot⟧(ecma262#sec-object-internal-methods-and-internal-slots), then return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $b to that type.
+if WasFulfilled($a) is true then let $b = ? ValueOfTheFulfilledPromise($a) and then
+  If $a was fulfilled with value _$b_, then:
+if WasRejected($a) is true then let $b = ReasonOfTheRejectedPromise($a) and then
+  If $a was rejected with reason _$b_, then:
+if WithoutAnnotations($a).[[kind]] is ~nullable type~ then
+  If $a is a ⟦nullable type⟧(#dfn-nullable-type), then:
+if WithoutAnnotations($a).[[kind]] is ~union type~ then
+  If $a is a ⟦union type⟧(#dfn-union-type), then:
+if attribute.[[type]].[[values]] does not contain $a then return undefined
+  If $a is not one of the ⟦enumeration's values⟧(#dfn-enumeration-value), then return undefined.
+if definition.[[arguments of the asynchronously iterable declaration]][$a] has field [[default value]] then #append(? DefaultValueOf(definition.[[arguments of the asynchronously iterable declaration]][$a]), $b)
+  If the argument to the ⟦asynchronously iterable declaration⟧(#dfn-async-iterable-declaration) at index $a is declared with a ⟦default value⟧(#dfn-optional-argument-default-value), then ⟦append⟧(infra#list-append) that default value to $b.
+if fulfilledSteps is present then let $c = ? TheResultOfPerforming(fulfilledSteps, $a, $b) else let $c = $a
+  If there is a set of steps to be run if the promise was fulfilled, then let _$c_ be the result of performing them, given $a if $b is not ⟦`undefined`⟧(#idl-undefined). Otherwise, let _$c_ be $a.
+if interface.[[stringifier]] is ~declaration~ then
+  ↪ as a declaration
+if kind is ~regular operations~ then
+  ↪ For regular operations
+if not #isEmpty(passedArguments) then set $a = passedArguments[0]
+  If any arguments were passed, then set $a to the value of the first argument passed.
+if rejectedSteps is present then let $b = ? rejectedSteps.($a) else let $b = ? APromiseRejectedWith($a, #currentRealm())
+  If there is a set of steps to be run if the promise was rejected, then let _$b_ be the result of performing them, given $a. Otherwise, let _$b_ be ⟦a promise rejected with⟧(#a-promise-rejected-with) $a.
+if result is false then return false
+  If the steps indicated that the deletion failed, then return false.
+if this is not one of (null, undefined) then let $b = this else let $b = $a.[[GlobalObject]]
+  Let _$b_ be the this value, if it is not null or undefined, or $a's ⟦global object⟧(html#concept-realm-global) otherwise. (This will subsequently cause a ⟦`TypeError`⟧(#exceptiondef-typeerror) in a few steps, if the global object does not implement _target_ and [⟦`LegacyLenientThis`⟧(#LegacyLenientThis)] is not specified.)
+  Let _$b_ be the this value, if it is not null or undefined, or $a's ⟦global object⟧(html#concept-realm-global) otherwise. (This will subsequently cause a ⟦`TypeError`⟧(#exceptiondef-typeerror) in a few steps, if the global object does not implement _target_.)
+if type.[[kind]] is one of (~DOMString~, ~USVString~, ~enumeration type~) then
+  ↪ ⟦`DOMString`⟧(#idl-DOMString) ↪ ⟦`USVString`⟧(#idl-USVString) ↪ an ⟦enumeration⟧(#dfn-enumeration) type
+if type.[[kind]] is one of (~float~, ~unrestricted float~) then return TheSinglePrecisionNumberClosestTo($a)
+  If the ⟦|decimal|⟧(#prod-decimal) token is being used as the value for a ⟦`float`⟧(#idl-float) or ⟦`unrestricted float`⟧(#idl-unrestricted-float), then the value of the ⟦|decimal|⟧(#prod-decimal) token is the IEEE 754 single-precision floating point number closest to $a.
+if type.[[kind]] is ~unrestricted float~ and token is "$a" then
+  The value of a constant value specified as `$a`, `-Infinity`, or `NaN` is either an IEEE 754 single-precision floating point number or an IEEE 754 double-precision floating point number, depending on the type of the constant, dictionary member, or optional argument it is being used as the value for: ↪ Type ⟦`unrestricted float`⟧(#idl-unrestricted-float), constant value `$a`
+if value is NaN𝔽 then return NaN𝔽
+  If the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value is a NaN, then the Number value is NaN.
+  If the IDL ⟦`unrestricted float`⟧(#idl-unrestricted-float) value is a NaN, then the Number value is NaN.
+if value is null then return null
+  If the IDL ⟦nullable type⟧(#dfn-nullable-type) `_T_?` value is null, then the JavaScript value is null.
+in parts
+  Define the `forEach` method:
+  Define the `keys` method:
+  Define the `values` method:
+  Define the `values`, and possibly ⟦%Symbol.asyncIterator%⟧(ecma262#sec-well-known-symbols), methods:
+  Define the ⟦%Symbol.iterator%⟧(ecma262#sec-well-known-symbols) and `entries` methods:
+  Depending on how `stringifier` was specified:
+  Depending on the type of the argument:
+  Let _base_ be the base of the number based on the ⟦scalar values⟧(infra#scalar-value) that follow the optional leading U+002D (-):
+  Let _idlValue_ be determined as follows:
+  Let _result_ be a value determined by the value of _kind_:
+  ↪ dictionary-like
+  ↪ interface-like
+  ↪ sequence-like
+landing
+  Return: at this point _completion_ will be set to an IDL value or an ⟦abrupt completion⟧(ecma262#sec-completion-record-specification-type).
+let $a = ! ArrayCreate(0)
+  Let _$a_ be a new Array object created as if by the expression `[]`.
+let $a = #intrinsicNamed(#currentRealm(), #stringConcat("%", T, "%"))
+  Let _$a_ be ⟦current realm⟧(ecma262#current-realm).[[Intrinsics]].[[%_T_%]].
+let $a = 0
+  Initialize _$a_ to be 0.
+let $a = ? GetMethod(obj, %Symbol.asyncIterator%)
+  Let _$a_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦GetMethod⟧(ecma262#sec-getmethod)(obj, ⟦%Symbol.asyncIterator%⟧(ecma262#sec-well-known-symbols)).
+let $a = ? ToObject(this)
+  Let _$a_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToObject⟧(ecma262#sec-toobject)(this value).
+let $a = A.[[maplike declaration]].[[key type]]
+  Let _$a_ be the key type specified in the ⟦maplike declaration⟧(#dfn-maplike-declaration).
+let $a = A.[[maplike declaration]].[[key type]]; let $b = A.[[maplike declaration]].[[value type]]
+  Let _$a_ be the key type specified in the ⟦maplike declaration⟧(#dfn-maplike-declaration), and _$b_ be the value type.
+let $a = A.[[setlike declaration]].[[value type]]
+  Let _$a_ be the value type specified in the ⟦setlike declaration⟧(#dfn-setlike-declaration).
+let $a = AnImplementationDefinedMessage()
+  Let _$a_ be an ⟦implementation-defined⟧(infra#implementation-defined) message appropriate for the exceptional situation. The calling specification may contain information to to help implementations construct this message. Implementations need to be cautious not to leak sensitive or secured information when constructing this message, e.g., by including the URL of a cross-origin frame, or information which could identify the user.
+let $a = CodeUnitSubstringByPositions(token, 1, StringLength(token) - 1)
+  Let _$a_ be the sequence of ⟦scalar values⟧(infra#scalar-value) matched by the ⟦|string|⟧(#prod-string) token with its leading and trailing U+0022 (") ⟦scalar values⟧(infra#scalar-value) removed.
+let $a = CreateAnException(type)
+  Let _$a_ be the result of ⟦creating an exception⟧(#dfn-create-exception) with the same arguments.
+let $a = FlattenedMemberTypes(type)
+  Let _$a_ be the ⟦flattened member types⟧(#dfn-flattened-union-member-types) of the ⟦union type⟧(#dfn-union-type).
+let $a = IndexedPropertyGetterOf(O)
+  Let _$a_ be the operation used to declare the indexed property getter.
+let $a = IndexedPropertySetterOf(O)
+  Let _$a_ be the operation used to declare the indexed property setter.
+let $a = MakeBasicObject(« [[$b]], [[$c]], [[Realm]], [[named interface]] »)
+  Let _$a_ be ⟦MakeBasicObject⟧(ecma262#sec-makebasicobject)(« [[$b]], [[$c]] »).
+let $a = MapOf()
+  Let _$a_ be a new empty instance of ⟦`record&lt;_K_, _V_>`⟧(#idl-record).
+  Let _$a_ be an empty ⟦ordered map⟧(infra#ordered-map), representing a dictionary of type _D_.
+let $a = NamedPropertyDeleterOf(O)
+  Let _$a_ be the operation used to declare the named property deleter.
+let $a = NamedPropertyGetterOf(O)
+  Let _$a_ be the operation used to declare the named property getter.
+let $a = NamedPropertySetterOf(O)
+  Let _$a_ be the operation used to declare the named property setter.
+let $a = NewObjectImplementing(TheInterface("DOMException"), #currentRealm())
+  Let _$a_ be a ⟦new⟧(#new) ⟦`DOMException`⟧(#idl-DOMException) created in the ⟦current realm⟧(ecma262#current-realm).
+let $a = Property Descriptor {  }
+  Let _$a_ be a newly created ⟦Property Descriptor⟧(ecma262#sec-property-descriptor-specification-type) with no fields.
+let $a = attribute.[[PutForwards]]
+  Let _$a_ be the identifier argument of the [⟦`PutForwards`⟧(#PutForwards)] extended attribute.
+let $a = closure($b)
+  Let _$a_ be the following steps given _$b_:
+  Let _$a_ be the following steps, given _$b_:
+let $a = closure($b, $c)
+  Let _$a_ be the following series of steps, given function argument values _$b_ and _$c_:
+let $a = closure()
+  Let _$a_ be a new ⟦Abstract Closure⟧(ecma262#sec-abstract-closure) with no parameters that captures _map_ and _kind_ and performs the following steps when called:
+  Let _$a_ be a new ⟦Abstract Closure⟧(ecma262#sec-abstract-closure) with no parameters that captures _set_ and _kind_ and performs the following steps when called:
+  Let _$a_ be the following steps:
+let $a = closure(rest $b)
+  Let _$a_ be the following series of steps, given function argument values _$b_:
+let $a = closure(rest passedArguments)
+  Let _$a_ be the following series of steps:
+  Let _$a_ be the following steps:
+let $a = interface.[[LegacyNamespace]]
+  Let _$a_ be the identifier argument of the [⟦`LegacyNamespace`⟧(#LegacyNamespace)] ⟦extended attribute⟧(#dfn-extended-attribute).
+let $a = theInterface
+  Let _$a_ be the ⟦interface⟧(#dfn-interface) for which the ⟦asynchronous iterator prototype object⟧(#dfn-asynchronous-iterator-prototype-object) exists.
+  Let _$a_ be the ⟦interface⟧(#dfn-interface) for which the ⟦iterator prototype object⟧(#dfn-iterator-prototype-object) exists.
+let $a = thisObject
+  Let _$a_ be the this value.
+let $a = token
+  Let _$a_ be the sequence of ⟦scalar values⟧(infra#scalar-value) matched by the ⟦|decimal|⟧(#prod-decimal) token.
+  Let _$a_ be the sequence of ⟦scalar values⟧(infra#scalar-value) matched by the ⟦|integer|⟧(#prod-integer) token.
+let $a = type
+  Let _$a_ be the IDL type _V_ is being converted to.
+  Let _$a_ be the ⟦union type⟧(#dfn-union-type).
+let $a = ~single-precision numbers, with 2^128 and its opposite~
+  Let _$a_ be the set of finite IEEE 754 single-precision floating point values except −0, but with two special values added: 2<sup>128</sup> and −2<sup>128</sup>.
+let $a = ~uninitialized~
+  Let _$a_ be an uninitialized variable.
+let $a = « »
+  Initialize _$a_ to be an empty list, where each entry will be either an IDL value or the special value “missing”.
+  Initialize _$a_ to ∅.
+  Let _$a_ be a new empty ⟦list⟧(infra#list) of JavaScript String and Symbol values.
+  Let _$a_ be a new empty ⟦set⟧(infra#ordered-set).
+  Let _$a_ be a new ⟦stack⟧(infra#stack).
+  Let _$a_ be an ⟦ordered set⟧(infra#ordered-set) with ⟦items⟧(infra#list-item) as follows, according to the kind of ⟦effective overload set⟧(#dfn-effective-overload-set):
+let $b = ! $a.[[$c]]()
+  Let _$b_ be $a.[[$c]]().
+let $b = ! ConvertAnyToJavaScript($a)
+  Let _$b_ be $a ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+  Let _$b_ be $a, ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a to a JavaScript value.
+let $b = ! ConvertToJavaScript($a.[[value]], $a.[[type]])
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a's IDL value to a JavaScript value.
+let $b = ! ToString(#toNumber($a))
+  Let _$b_ be the result of calling ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
+let $b = #floor(#abs(#toMath($a)))
+  Let _$b_ be ⟦floor⟧(ecma262#eqn-floor)(⟦abs⟧(ecma262#eqn-abs)($a)).
+let $b = #intrinsicNamed($a, #stringConcat("%", type.[[name]], "%"))
+  Let _$b_ be the appropriate constructor from $a.[[Intrinsics]] for the type of ⟦`ArrayBufferView`⟧(#ArrayBufferView) being created.
+let $b = #listLength($a.[[arguments of the asynchronously iterable declaration]])
+  Let _$b_ be the number of arguments of $a's ⟦asynchronously iterable declaration⟧(#dfn-async-iterable-declaration), or 0 if the ⟦asynchronously iterable declaration⟧(#dfn-async-iterable-declaration) does not have an argument list.
+let $b = #listOf($a, null)
+  Let _$b_ be a ⟦list⟧(infra#list) containing $a null values.
+let $b = #toMath(! ToUint32($a))
+  Let _$b_ be the result of calling ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)($a).
+  Let _$b_ be ⟦!⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)($a).
+let $b = #toMath(? ToUint32($a))
+  Let _$b_ be the result of calling ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)($a).
+  Let _$b_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToUint32⟧(ecma262#sec-touint32)($a).
+let $b = $a
+  Initialize _$b_ to $a.
+  Initialize _$b_ to be $a.
+  Let _$b_ be $a, ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+  Let _$b_ be $a.
+  Let _$b_ be $a:
+  _$b_ is $a.
+let $b = $a.[[arguments]]
+  Let _$b_ be the ⟦list⟧(infra#list) of arguments $a is declared to take.
+let $b = $a.[[arguments]][1].[[type]]
+  Let _$b_ be the type of the second argument of $a.
+let $b = $a.[[map entries]]
+  Let _$b_ be the ⟦map entries⟧(#dfn-map-entries) of the IDL value that represents a reference to $a.
+let $b = $a.[[named interface]]
+  Let _$b_ be the ⟦interface⟧(#dfn-interface) for the ⟦named properties object⟧(#dfn-named-properties-object) $a.
+let $b = $a.[[regular attributes]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦regular attributes⟧(#dfn-regular-attribute) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a.[[regular operations]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦regular operations⟧(#dfn-regular-operation) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a.[[set entries]]
+  Let _$b_ be $a's ⟦set entries⟧(#dfn-set-entries).
+  Let _$b_ be the ⟦set entries⟧(#dfn-set-entries) of the IDL value that represents a reference to $a.
+let $b = $a.[[static attributes]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦static attributes⟧(#dfn-static-attribute) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a.[[static operations]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦static operations⟧(#dfn-static-operation) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a.[[unforgeable regular attributes]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦unforgeable⟧(#dfn-unforgeable-on-an-interface) ⟦regular attributes⟧(#dfn-regular-attribute) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a.[[unforgeable regular operations]]
+  Let _$b_ be the ⟦list⟧(infra#list) of ⟦unforgeable⟧(#dfn-unforgeable-on-an-interface) ⟦regular operations⟧(#dfn-regular-operation) that are ⟦members⟧(#dfn-member) of $a.
+let $b = $a[0][0]
+  Let _$b_ be the ⟦operation⟧(#dfn-operation) or ⟦extended attribute⟧(#dfn-extended-attribute) of the single entry in $a.
+let $b = (? interface.[[get the next iteration result]].($a.[[target]], $a)).[[Promise]]
+  Let _$b_ be the result of ⟦getting the next iteration result⟧(#dfn-get-the-next-iteration-result) with $a's ⟦target⟧(#default-asynchronous-iterator-object-target) and $a.
+let $b = ? ANewPromise($a)
+  Let _$b_ be ⟦a new promise⟧(#a-new-promise) of type ⟦`Promise&lt;sequence&lt;_T_>>`⟧(#sequence-type) in $a.
+let $b = ? ConvertAnyToJavaScript($a)
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a to a JavaScript value. Rethrow any exceptions.
+let $b = ? ConvertArgumentsForAnAsynchronousIteratorMethod(definition, $a)
+  Let _$b_ be the result of ⟦converting arguments for an asynchronous iterator method⟧(#converting-arguments-for-an-asynchronous-iterator-method) given $a.
+let $b = ? ConvertToDOMString($a, TheIDLType("DOMString"))
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to a ⟦`DOMString`⟧(#idl-DOMString).
+let $b = ? ConvertToIDL($a, TheIDLType("Function"))
+  Let _$b_ be $a, ⟦converted⟧(#dfn-convert-ecmascript-to-idl-value) to a ⟦`Function`⟧(#Function).
+let $b = ? ConvertToSequence($a, attribute.[[type]].[[type parameter]])
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type ⟦sequence<_T_>⟧(#sequence-type).
+let $b = ? DefaultMemberValue($a)
+  Let _$b_ be $a's default value.
+let $b = ? ToObject($a)
+  Let _$b_ to ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToObject⟧(ecma262#sec-toobject)($a).
+let $b = ? ToString($a)
+  Let _$b_ be the result of calling ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
+  Let _$b_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
+let $b = ByteSequenceOf(#listOf($a, 0))
+  Let _$b_ be a new ⟦byte sequence⟧(infra#byte-sequence) of ⟦length⟧(infra#byte-sequence-length) equal to $a.
+let $b = Completion(ConvertToAJavaScriptArgumentsList($a)) or jump to "return" with $c
+  Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#call-user-object-operation-return).
+  Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#construct-return).
+  Let _$b_ be the result of ⟦converting⟧(#web-idl-arguments-list-converting) $a to a JavaScript arguments list. If this throws an exception, set _$c_ to the completion value representing the thrown exception and jump to the step labeled ⟦return⟧(#invoke-return).
+let $b = ConvertSequenceToJavaScript(values, $a)
+  Let _$b_ be the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) the sequence of values of type $a to a JavaScript value.
+let $b = CreateAnInheritanceStack($a)
+  Let _$b_ be the result of ⟦creating an inheritance stack⟧(#create-an-inheritance-stack) for ⟦interface⟧(#dfn-interface) $a.
+let $b = InclusiveInheritedDictionaries($a)
+  Let _$b_ be a list consisting of $a and all of $a's ⟦inherited dictionaries⟧(#dfn-inherited-dictionaries), in order from least to most derived.
+let $b = MakeAnObjectThatImplements(interface, $a, realm)
+  Let _$b_ be ⟦MakeBasicObject⟧(ecma262#sec-makebasicobject)($a).
+let $b = MostArguments($a)
+  Let _$b_ be the maximum number of arguments the operations, legacy factory functions, or callback functions in $a are declared to take. For ⟦variadic⟧(#dfn-variadic) operations and legacy factory functions, the argument on which the ellipsis appears counts as a single argument.
+let $b = NewObjectImplementing(TheInterface($a), #currentRealm())
+  Let _$b_ be a ⟦new⟧(#new) instance of the ⟦interface⟧(#dfn-interface) identified by $a, created in the ⟦current realm⟧(ecma262#current-realm).
+let $b = NumberOfNullableMemberTypes($a)
+  Let _$b_ be the ⟦number of nullable member types⟧(#dfn-number-of-nullable-member-types) of $a.
+let $b = OverriddenConstructorStepsOr($a, closure(rest passedArguments))
+  Let _$b_ be $a's ⟦overridden constructor steps⟧(#overridden-constructor-steps) if they exist, or the following steps otherwise:
+let $b = TheIntegerInBase(S, $a)
+  Let _$b_ be the result of interpreting all remaining ⟦scalar values⟧(infra#scalar-value) following the optional leading U+002D (-) character and any ⟦scalar values⟧(infra#scalar-value) indicating the base as an integer specified in base $a.
+let $b = TheMathematicalValueOfANumericLiteral($a)
+  Let _$b_ be the Mathematical Value that would be obtained if $a were parsed as a JavaScript ⟦|NumericLiteral|⟧(ecma262#sec-literals-numeric-literals).
+let $b = ToBoolean($a)
+  Let _$b_ be the result of computing ⟦ToBoolean⟧(ecma262#sec-toboolean)($a).
+let $b = ValuePairsToIterateOver($a)
+  Let _$b_ be $a's list of ⟦value pairs to iterate over⟧(#dfn-value-pairs-to-iterate-over).
+let $b = ValuePairsToIterateOver($a.[[target]])
+  Let _$b_ be $a's ⟦target⟧(#default-iterator-object-target)'s ⟦value pairs to iterate over⟧(#dfn-value-pairs-to-iterate-over).
+let $c = ! ConvertAnyToJavaScript($a); let $d = ! ConvertAnyToJavaScript($b)
+  Let _$c_ and _$d_ be $a and $b ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+let $c = #stringConcat($a, $b)
+  Let _$c_ be the string $a prepended to $b.
+let $c = $a[$b]
+  Let _$c_ be the entry in $a at index $b.
+  Let _$c_ be the value in $a at index $b.
+let $c = $b[0][1][$a]
+  Let _$c_ be the type at index $a in the type list of any entry in $b.
+  Let _$c_ be the type at index $a in the type list of the remaining entry in $b.
+let $c = $b[0][2][$a]
+  Let _$c_ be the value at index $a in the list of ⟦optionality values⟧(#dfn-optionality-value) of any entry in $b.
+  Let _$c_ be the value at index $a in the list of ⟦optionality values⟧(#dfn-optionality-value) of the remaining entry in $b.
+let $c = ? ConvertToIDL($a, $b)
+  Let _$c_ be $a ⟦converted to an IDL value⟧(#dfn-convert-ecmascript-to-idl-value) of type $b.
+  Let _$c_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type $b.
+let $c = ? ConvertToIDL($a, $b.[[$d]])
+  Let _$c_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to the type given by $b.[[$d]].
+let $c = ? ConvertToIDL($a, $b.[[type]])
+  Let _$c_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value whose type is the type $b is declared to be of.
+let $c = ? ConvertToIDLFor($a, $b.[[type]], TreatsNonObjectAsNull($b.[[type]]))
+  _$c_ is the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of $b's type.
+let $c = ? ConvertToInt($a, 16, $b, type)
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ConvertToInt⟧(#abstract-opdef-converttoint)($a, 16, $b).
+let $c = ? ConvertToInt($a, 32, $b, type)
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ConvertToInt⟧(#abstract-opdef-converttoint)($a, 32, $b).
+let $c = ? ConvertToInt($a, 64, $b, type)
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ConvertToInt⟧(#abstract-opdef-converttoint)($a, 64, $b).
+let $c = ? ConvertToInt($a, 8, $b, type)
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ConvertToInt⟧(#abstract-opdef-converttoint)($a, 8, $b).
+let $c = ? ConvertToSequence($a, $b)
+  Let _$c_ be the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to IDL type ⟦sequence<$b>⟧(#sequence-type).
+let $c = ? GetIteratorFromMethod($a, $b); let S = « »
+  Let _$c_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦GetIteratorFromMethod⟧(ecma262#sec-getiteratorfrommethod)($a, $b).
+let $c = ? RunTheGetterStepsOf($a, I, $b)
+  Let _$c_ be the result of running the ⟦getter steps⟧(#getter-steps) of $a with $b as ⟦this⟧(#this).
+let $c = ? RunTheGetterStepsOf($a, target, $b)
+  Let _$c_ be the result of running the ⟦getter steps⟧(#getter-steps) of $a with $b as ⟦this⟧(#this).
+let $c = BackingObservableArray($a, $b)
+  Let _$c_ be $a's $b's ⟦backing observable array exotic object⟧(#backing-observable-array-exotic-object).
+  Let _$c_ be $a's ⟦backing observable array exotic object⟧(#backing-observable-array-exotic-object) for $b.
+let $c = ComputeTheEffectiveOverloadSet(~legacy factory functions~, $a, 0, $b)
+  ⟦Compute the effective overload set⟧(#compute-the-effective-overload-set) for legacy factory functions with ⟦identifier⟧(#dfn-identifier) $a on ⟦interface⟧(#dfn-interface) $b and with argument count 0, and let _$c_ be the result.
+let $c = CreateAnInterfacePrototypeObject($a, $b)
+  Let _$c_ be the result of ⟦creating an interface prototype object⟧(#create-an-interface-prototype-object) of ⟦interface⟧(#dfn-interface) $a in $b.
+let $c = CreateBuiltinFunction($a, 0, "keys", « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)($a, 0, *"keys`, « », $b).
+let $c = CreateBuiltinFunction(steps(given O, P, Receiver: return ? GetTrapOfAnObservableArray(this, O, P, Receiver)), 3, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.3 get⟧(#js-observable-array-get), 3, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O, P, V, Receiver: return ? SetTrapOfAnObservableArray(this, O, P, V, Receiver)), « », 4, $a, $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.8 set⟧(#js-observable-array-set), « », 4, $a, $b).
+let $c = CreateBuiltinFunction(steps(given O, P, descriptorObj: return ? DefinePropertyTrapOfAnObservableArray(this, O, P, descriptorObj)), 3, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.1 defineProperty⟧(#js-observable-array-defineProperty), 3, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O, P: return ? DeletePropertyTrapOfAnObservableArray(this, O, P)), 2, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.2 deleteProperty⟧(#js-observable-array-deleteProperty), 2, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O, P: return ? GetOwnPropertyDescriptorTrapOfAnObservableArray(this, O, P)), 2, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.4 getOwnPropertyDescriptor⟧(#js-observable-array-getOwnPropertyDescriptor), 2, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O, P: return ? HasTrapOfAnObservableArray(this, O, P)), 2, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.5 has⟧(#js-observable-array-has), 2, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O: return ? OwnKeysTrapOfAnObservableArray(this, O)), 1, $a, « », $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.6 ownKeys⟧(#js-observable-array-ownKeys), 1, $a, « », $b).
+let $c = CreateBuiltinFunction(steps(given O: return ? PreventExtensionsTrapOfAnObservableArray(this, O)), « », 0, $a, $b)
+  Let _$c_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)(the steps from ⟦§ 3.10.7 preventExtensions⟧(#js-observable-array-preventExtensions), « », 0, $a, $b).
+let $c = InterfacePrototypeObjectOf($a, $b)
+  Let _$c_ be the ⟦interface prototype object⟧(#dfn-interface-prototype-object) of ⟦interface⟧(#dfn-interface) $a in $b.
+let $c = TheClosestIn($a, #toExtendedMath($b))
+  Let _$c_ be the number in $a that is closest to $b, selecting the number with an even significand if there are two ⟦equally close values⟧(ecma262#sec-ecmascript-language-types-number-type). (The two special values 2<sup>128</sup> and −2<sup>128</sup> are considered to have even significands for this purpose.)
+let $d = ? CreateASequenceFromAnIterable($a, $b, $c)
+  Let _$d_ be the result of ⟦creating a sequence⟧(#create-sequence-from-iterable) of type ⟦sequence<$a>⟧(#sequence-type) from $b and $c.
+let $d = ? ImplementationCheckAnObject(thisObject, $a, $b, $c)
+  Let _$d_ be the this value, ⟦implementation-checked⟧(#implementation-check-an-object) against $a with identifier $b and type $c.
+let $d = ComputeTheEffectiveOverloadSet(~constructors~, $a, $c, $b)
+  ⟦Compute the effective overload set⟧(#compute-the-effective-overload-set) for constructors with ⟦identifier⟧(#dfn-identifier) $a on ⟦interface⟧(#dfn-interface) $b and with argument count $c, and let _$d_ be the result.
+let $d = ComputeTheEffectiveOverloadSet(~legacy factory functions~, $a, $c, $b)
+  ⟦Compute the effective overload set⟧(#compute-the-effective-overload-set) for legacy factory functions with ⟦identifier⟧(#dfn-identifier) $a on ⟦interface⟧(#dfn-interface) $b and with argument count $c, and let _$d_ be the result.
+let $d = NewDefaultAsynchronousIteratorObject($a, $b, $c, false, realm)
+  Let _$d_ be a newly created ⟦default asynchronous iterator object⟧(#dfn-default-asynchronous-iterator-object) for $a with $b as its ⟦target⟧(#default-asynchronous-iterator-object-target), $c as its ⟦kind⟧(#default-asynchronous-iterator-object-kind), and ⟦is finished⟧(#default-asynchronous-iterator-object-is-finished) set to false.
+let $e = ComputeTheEffectiveOverloadSet(TheKindOfOperation($d), $a, $c, $b)
+  ⟦Compute the effective overload set⟧(#compute-the-effective-overload-set) for ⟦regular operations⟧(#dfn-regular-operation) (if $d is a regular operation) or for ⟦static operations⟧(#dfn-static-operation) (if $d is a static operation) with ⟦identifier⟧(#dfn-identifier) $a on $b and with argument count $c, and let _$e_ be the result.
+let $f = CreateBuiltinFunction($a, $b, $c, « [[$g]] », $d, $e)
+  Let _$f_ be ⟦CreateBuiltinFunction⟧(ecma262#sec-createbuiltinfunction)($a, $b, $c, « [[$g]] », $d, $e).
+let ($b, $c) = $a
+  Let <_$b_, _$c_> be $a.
+let T = TheTypeParameterOf(promise); let $a = closure($b)
+  Let _$a_ be the following steps given argument _$b_:
+let a = InnermostType(one); let b = InnermostType(other)
+  Consider the two *"innermost"* types derived by taking each type's ⟦inner type⟧(#annotated-types-inner-type) if it is an ⟦annotated type⟧(#annotated-types), and then taking its ⟦inner type⟧(#dfn-inner-type) inner type if the result is a ⟦nullable type⟧(#dfn-nullable-type). If these two innermost types appear or are in categories appearing in the following table and there is a “●” mark in the corresponding entry or there is a letter in the corresponding entry and the designated additional requirement below the table is satisfied, then return true. Otherwise return false. Categories:
+let base = $a
+  The base is $a.
+let result = ? RunTheMethodSteps($b, $c, « $a »)
+  Perform ⟦method steps⟧(#method-steps) of $b with $c as ⟦this⟧(#this) and « $a » as the argument values.
+let result = ? RunTheMethodSteps(operation, O, « $a »)
+  Perform the steps listed in the interface description to ⟦delete an existing named property⟧(#dfn-delete-an-existing-named-property) with $a as the name.
+let result = RunSteps(closure())
+  Try running the following steps:
+perform ! DefinePropertyOrThrow($a, $b, Property Descriptor { [[Value]]: $c, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+  Perform ⟦DefineMethodProperty⟧(ecma262#sec-definemethodproperty)($a, $b, $c, false).
+perform $a
+  Perform $a.
+perform $a.($b)
+  Perform $a given $b.
+perform ? $a.($b)
+  Perform $a with $b.
+perform ? $a.[[$c]].($a.[[$d]][$b], $b)
+  Perform the algorithm steps given by $a.[[$c]], given $a.[[$d]][$b] and $b.
+perform ? $a.[[$d]].($b, $c)
+  Perform the algorithm steps given by $a.[[$d]], given $b and $c.
+perform ? $a.[[$d]].[[$e]].($b[$c], $c)
+  Perform the algorithm steps given by $a.[[$d]].[[$e]], given $b[$c] and $c.
+perform ? $a.[[setter steps]].($b, $c)
+  Perform the ⟦setter steps⟧(#setter-steps) of $a, with $b as ⟦this⟧(#this) and $c as ⟦the given value⟧(#the-given-value).
+perform ? Call($a, $b, « $c, $c, $d »)
+  Perform ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦Call⟧(ecma262#sec-call)($a, $b, « $c, $c, $d»).
+perform ? CollectAttributeValues($a, $b, $c)
+  Invoke ⟦collect attribute values⟧(#collect-attribute-values) given $a, $b, and $c.
+perform ? CollectAttributeValuesOfAnInheritanceStack($a, $b, $c)
+  Invoke ⟦collect attribute values of an inheritance stack⟧(#collect-attribute-values-of-an-inheritance-stack) given $a, $b, and $c.
+perform ? InvokeACallbackFunction($a, $b, "rethrow", $c)
+  ⟦Invoke⟧(#invoke-a-callback-function) $a with $b and with $c as the ⟦callback this value⟧(#dfn-callback-this-value).
+perform ? InvokeANamedPropertySetter($a, $b, $c)
+  ⟦Invoke the named property setter⟧(#invoke-named-setter) on $a with $b and $c.
+perform ? InvokeAnIndexedPropertySetter($a, $b, $c)
+  ⟦Invoke the indexed property setter⟧(#invoke-indexed-setter) on $a with $b and $c.
+perform ? RunTheMethodSteps($a, $b, $c)
+  Perform the ⟦constructor steps⟧(#constructor-steps) of $a with $b as ⟦this⟧(#this) and $c as the argument values.
+perform ? SetTheLength($a.[[$b]], 0𝔽)
+  ⟦Set the length⟧(#observable-array-exotic-object-set-the-length) of $a.[[$b]] to 0.
+perform ? WriteAByteSequence($a, $b)
+  ⟦Write⟧(#arraybuffer-write) $a into $b.
+perform ? WriteAByteSequence($a, $b, $c)
+  ⟦Write⟧(#arraybuffer-write) $a into $b with ⟦startingOffset⟧(#arraybuffer-write-startingoffset) set to $c.
+perform AddToSet($a, $b)
+  ⟦Append⟧(infra#set-append) $a to $b.
+perform AddToSet(« $a, $b, $c », $d)
+  ⟦Append⟧(infra#set-append) the ⟦tuple⟧(infra#tuple) ($a, $b, $c) to $d.
+perform AttachASerializedRepresentationOfOtherData(value, $a)
+  User agents should attach a serialized representation of any interesting accompanying data which are not yet specified, notably the `line` and `column` properties, to $a.
+perform CleanUpAfterRunningACallback($a)
+  ⟦Clean up after running a callback⟧(html#clean-up-after-running-a-callback) with $a.
+perform CleanUpAfterRunningScript($a)
+  ⟦Clean up after running script⟧(html#clean-up-after-running-script) with $a.
+perform ClearAMap($a)
+  ⟦Clear⟧(infra#map-clear) $a.
+perform DOMExceptionDeserializationSteps($b, $a)
+  Run the ⟦`DOMException`⟧(#idl-DOMException) ⟦deserialization steps⟧(html#deserialization-steps) given $a and $b.
+perform DOMExceptionSerializationSteps($a, $b)
+  Run the ⟦`DOMException`⟧(#idl-DOMException) ⟦serialization steps⟧(html#serialization-steps) given $a and $b.
+perform DefineTheAsynchronousIterationMethods($a, $b, $c)
+  ⟦Define the asynchronous iteration methods⟧(#define-the-asynchronous-iteration-methods) of $a on $b given $c.
+perform DefineTheAttributes($a, $b, $c, $d)
+  ⟦Define the attributes⟧(#define-the-attributes) $a of $b on $c given $d.
+perform DefineTheConstants($a, $b, $c)
+  ⟦Define the constants⟧(#define-the-constants) of $a on $b given $c.
+  ⟦Define the constants⟧(#define-the-constants) of ⟦interface⟧(#dfn-interface) $a on $b given $c.
+perform DefineTheGlobalPropertyReferences($a, $b)
+  ⟦Define the global property references⟧(#define-the-global-property-references) on $a, given $b.
+perform DefineTheIterationMethods($a, $b, $c)
+  ⟦Define the iteration methods⟧(#define-the-iteration-methods) of $a on $b given $c.
+perform DefineTheOperations($a, $b, $c, $d)
+  ⟦Define the operations⟧(#define-the-operations) $a of $b on $c given $d.
+perform DefineTheRegularAttributes($a, $b, $c)
+  ⟦Define the regular attributes⟧(#define-the-regular-attributes) of $a on $b given $c.
+  ⟦Define the regular attributes⟧(#define-the-regular-attributes) of $a on $b, given $c.
+perform DefineTheRegularOperations($a, $b, $c)
+  ⟦Define the regular operations⟧(#define-the-regular-operations) of $a on $b given $c.
+  ⟦Define the regular operations⟧(#define-the-regular-operations) of $a on $b, given $c.
+perform DefineTheStaticAttributes($a, $b, $c)
+  ⟦Define the static attributes⟧(#define-the-static-attributes) of ⟦interface⟧(#dfn-interface) $a on $b given $c.
+perform DefineTheStaticOperations($a, $b, $c)
+  ⟦Define the static operations⟧(#define-the-static-operations) of ⟦interface⟧(#dfn-interface) $a on $b given $c.
+perform DefineTheUnforgeableRegularAttributes($a, $b, $c)
+  ⟦Define the unforgeable regular attributes⟧(#define-the-unforgeable-regular-attributes) of $a on $b, given $c.
+perform DefineTheUnforgeableRegularOperations($a, $b, $c)
+  ⟦Define the unforgeable regular operations⟧(#define-the-unforgeable-regular-operations) of $a on $b, given $c.
+perform MapRemove($a, $b)
+  ⟦Remove⟧(infra#map-remove) $a[$b].
+perform PrepareToRunACallback($a)
+  ⟦Prepare to run a callback⟧(html#prepare-to-run-a-callback) with $a.
+perform PrepareToRunScript($a)
+  ⟦Prepare to run script⟧(html#prepare-to-run-script) with $a.
+perform PushOnto($a, $b)
+  ⟦Push⟧(infra#stack-push) $a onto $b.
+perform QueueAMicrotask(steps(perform $a.(« »)))
+  ⟦Queue a microtask⟧(html#queue-a-microtask) to perform $a given « ».
+perform Reject($a, $b)
+  ⟦Reject⟧(#reject) $a with $b.
+perform ReportAnException($a, $b.[[GlobalObject]])
+  ⟦Report an exception⟧(html#report-an-exception) $a for $b's ⟦global object⟧(html#concept-realm-global).
+perform Resolve($a, $b)
+  ⟦Resolve⟧(#resolve) $a with $b.
+perform SetImmutablePrototypeMethods($a)
+  Set the internal methods of $a which are specific to ⟦immutable prototype exotic objects⟧(ecma262#immutable-prototype-exotic-object) to the definitions specified in ⟦ECMA-262 Immutable prototype exotic objects⟧(ecma262#sec-immutable-prototype-exotic-objects).
+perform WaitForAll($a, $b, $c)
+  ⟦Wait for all⟧(#wait-for-all) with $a, given $b and $c.
+perform initialization.($a)
+  Perform any additional initialization on $a as described by the caller.
+repeat
+  Repeat
+return ! ConvertAnyToJavaScript(SizeOf($a))
+  Return $a's ⟦size⟧(infra#list-size), ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+  Return $a's ⟦size⟧(infra#map-size), ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+return ! CreateAPlatformObject($a, $b, undefined)
+  Return the result of ⟦internally creating a new object implementing⟧(#internally-create-a-new-object-implementing-the-interface) $a, with $b and undefined.
+return $a
+  Return $a
+  Return $a.
+  Return the IDL value of type _T_ that is a reference to the same object as $a.
+  Return the IDL ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) value that is a reference to the same object as $a.
+  Return the IDL ⟦`DOMString`⟧(#idl-DOMString) value that represents the same sequence of code units as the one the JavaScript String value $a represents.
+  Return the IDL ⟦`DataView`⟧(#idl-DataView) value that is a reference to the same object as $a.
+  Return the IDL ⟦`SharedArrayBuffer`⟧(#idl-SharedArrayBuffer) value that is a reference to the same object as $a.
+  Return the IDL ⟦`bigint`⟧(#idl-bigint) value that represents the same numeric value as $a.
+  Return the IDL ⟦`boolean`⟧(#idl-boolean) value that is the one that represents the same truth value as the JavaScript Boolean value $a.
+  Return the IDL ⟦`byte`⟧(#idl-byte) value that represents the same numeric value as $a.
+  Return the IDL ⟦`double`⟧(#idl-double) value that represents the same numeric value as $a.
+  Return the IDL ⟦`long long`⟧(#idl-long-long) value that represents the same numeric value as $a.
+  Return the IDL ⟦`long`⟧(#idl-long) value that represents the same numeric value as $a.
+  Return the IDL ⟦`object`⟧(#idl-object) value that is a reference to the same object as $a.
+  Return the IDL ⟦`octet`⟧(#idl-octet) value that represents the same numeric value as $a.
+  Return the IDL ⟦`short`⟧(#idl-short) value that represents the same numeric value as $a.
+  Return the IDL ⟦`symbol`⟧(#idl-symbol) value that is a reference to the same symbol as $a.
+  Return the IDL ⟦`unrestricted double`⟧(#idl-unrestricted-double) value that represents the same numeric value as $a.
+  Return the IDL ⟦`unsigned long long`⟧(#idl-unsigned-long-long) value that represents the same numeric value as $a.
+  Return the IDL ⟦`unsigned long`⟧(#idl-unsigned-long) value that represents the same numeric value as $a.
+  Return the IDL ⟦`unsigned short`⟧(#idl-unsigned-short) value that represents the same numeric value as $a.
+  Return the enumeration value of type _E_ that is equal to $a.
+  The value of the ⟦|string|⟧(#prod-string) token is $a.
+  The ⟦`quota`⟧(=dom-quotaexceedederror-quota) getter steps are to return $a.
+  The ⟦`requested`⟧(=dom-quotaexceedederror-requested) getter steps are to return $a.
+  The ⟦own exposure set⟧(#own-exposure-set) is the ⟦set⟧(infra#ordered-set) $a.
+return (? $a.[[asynchronous iterator return]].($b.[[target]], $b, $c)).[[Promise]]
+  Return the result of running the ⟦asynchronous iterator return⟧(#asynchronous-iterator-return) algorithm for $a, given $b's ⟦target⟧(#default-asynchronous-iterator-object-target), $b, and $c.
+return +∞𝔽
+  The value is the IEEE 754 double-precision positive infinity value.
+  The value is the IEEE 754 single-precision positive infinity value.
+return -∞𝔽
+  The value is the IEEE 754 double-precision negative infinity value.
+  The value is the IEEE 754 single-precision negative infinity value.
+return ? ConvertAnyToJavaScript($a)
+  Return $a, ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+  Return the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a to a String value.
+return ? ConvertToIDL($a, $b)
+  Return the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a to $b.
+return ? ConvertToIDL($a, callable.[[type]].[[return type]])
+  Return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to the callback function's return type.
+return ? ConvertToIDL($a, type)
+  Return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a into the given type.
+return ? ConvertToIDL($a, value.[[type]].[[return type]])
+  Return the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to the operation's return type.
+return ? ConvertToJavaScript($a, $b.[[type]])
+  Return the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $a to a JavaScript value of the type $b is declared as.
+return ? ConvertToJavaScript($a, op.[[return type]])
+  Return $a, ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+return ? CreateAFrozenArray($a, T)
+  Return the result of ⟦creating a frozen array⟧(#dfn-create-frozen-array) from $a.
+return ? CreateAMapIterator($a, $b)
+  Return the result of ⟦creating a map iterator⟧(#create-a-map-iterator) from $a with kind $b.
+return ? CreateASequenceFromAnIterable(T, $a, $b)
+  Return the result of ⟦creating a sequence⟧(#create-sequence-from-iterable) from $a and $b.
+return ? CreateASetIterator($a, $b)
+  Return the result of ⟦creating a set iterator⟧(#create-a-set-iterator) from $a with kind $b.
+return ? React($a, closure($b))
+  Return the result of ⟦reacting⟧(#dfn-perform-steps-once-promise-is-settled) to $a with the following fulfillment steps, given _$b_:
+return ? ReactInEitherCase($a, closure())
+  Return the result of ⟦reacting⟧(#dfn-perform-steps-once-promise-is-settled) to $a:
+return Concatenate(« $a, $b », ".")
+  Return the ⟦concatenation⟧(infra#string-concatenate) of « $a, $b » with separator U+002E (.).
+return ConvertToScalarValueString($a)
+  Return an IDL ⟦`USVString`⟧(#idl-USVString) value that is the result of ⟦converting⟧(infra#javascript-string-convert) $a to a sequence of ⟦scalar values⟧(infra#scalar-value).
+return FromPropertyDescriptor(Property Descriptor { [[$b]]: true, [[$c]]: true, [[$d]]: true, [[$e]]: $a })
+  Return ⟦FromPropertyDescriptor⟧(ecma262#sec-frompropertydescriptor)(PropertyDescriptor{[[$b]]: true, [[$c]]: true, [[$d]]: true, [[$e]]: $a }).
+return I.[[Global]]
+  the identifier list
+return Intersection(OwnExposureSet($a), ExposureSet($b))
+  Return the ⟦intersection⟧(infra#set-intersection) of $a's ⟦own exposure set⟧(#own-exposure-set) and $b's ⟦exposure set⟧(#dfn-exposure-set).
+return IsMarkedIn(« « undefined, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●", ~empty~, "●", "●" », « "boolean", ~empty~, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●", "●", "●" », « "numeric types", ~empty~, ~empty~, ~empty~, "(b)", "●", "●", "●", "●", "●", "●", "●", "●" », « "bigint", ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●", "●", "●", "●" », « "string types", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●", "(d)", "●" », « "object", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ », « "symbol", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●", "●", "●", "●" », « "interface-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "(a)", "●", "●", "●", "●" », « "callback function", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "(c)", "●", "●" », « "dictionary-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, "●", "●" », « "async sequence", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ », « "sequence-like", ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~, ~empty~ » », a, b) and then
+  ‖ ∅ ‖ undefined ‖ boolean ‖ numeric types ‖ bigint ‖ string types ‖ object ‖ symbol ‖ interface-like ‖ callback function ‖ dictionary-like ‖ async sequence ‖ sequence-like ‖ | undefined | ∅ | ● | ● | ● | ● | ● | ● | ● | ● | ∅ | ● | ● | | boolean | ∅ | ∅ | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | | numeric types | ∅ | ∅ | ∅ | (b) | ● | ● | ● | ● | ● | ● | ● | ● | | bigint | ∅ | ∅ | ∅ | ∅ | ● | ● | ● | ● | ● | ● | ● | ● | | string types | ∅ | ∅ | ∅ | ∅ | ∅ | ● | ● | ● | ● | ● | (d) | ● | | object | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ● | ∅ | ∅ | ∅ | ∅ | ∅ | | symbol | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ● | ● | ● | ● | ● | | interface-like | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | (a) | ● | ● | ● | ● | | callback function | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | (c) | ● | ● | | dictionary-like | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ● | ● | | async sequence | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | | sequence-like | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ |
+return IsomorphicEncode($a)
+  Return an IDL ⟦`ByteString`⟧(#idl-ByteString) value whose length is the length of $a, and where the value of each element is the value of the corresponding element of $a.
+  The value of the ⟦|string|⟧(#prod-string) token is the ⟦isomorphic encoding⟧(infra#isomorphic-encode) of $a.
+return NaN𝔽
+  The value is the IEEE 754 double-precision NaN value with the bit pattern 0x7ff8000000000000.
+  The value is the IEEE 754 single-precision NaN value with the bit pattern 0x7fc00000.
+return NewDefaultIteratorObject($a, $b, $c, 0, realm)
+  Return a newly created ⟦default iterator object⟧(#dfn-default-iterator-object) for $a, with $b as its ⟦target⟧(#default-iterator-object-target), $c as its ⟦kind⟧(#default-iterator-object-kind), and ⟦index⟧(#default-iterator-object-index) set to 0.
+return OwnExposureSet($a)
+  Return $a's ⟦own exposure set⟧(#own-exposure-set).
+return Record { [[object]]: $a, [[callback context]]: TheIncumbentSettingsObject(), [[type]]: type }
+  Return the IDL ⟦callback function type⟧(#idl-callback-function) value that represents a reference to the same object that $a represents, with the ⟦incumbent settings object⟧(html#incumbent-settings-object) as the ⟦callback context⟧(#dfn-callback-context).
+  Return the IDL ⟦callback interface type⟧(#idl-callback-interface) value that represents a reference to $a, with the ⟦incumbent settings object⟧(html#incumbent-settings-object) as the ⟦callback context⟧(#dfn-callback-context).
+return Record { [[object]]: $a, [[method]]: $b, [[type]]: $c }
+  Return an IDL ⟦async sequence⟧(#idl-async-iterable-type) value with ⟦object⟧(#js-async-sequence-object) set to $a, ⟦method⟧(#js-async-sequence-method) set to $b, and ⟦type⟧(#js-async-sequence-type) set to $c.
+return Record { [[underlying record]]: $a, [[type parameter]]: $b }
+  Return an ⟦async iterator⟧(#async-iterator) value with ⟦underlying record⟧(#js-async-iterator-underlying-record) set to $a and ⟦type parameter⟧(#js-async-iterator-type-parameter) set to $b.
+return ThrowCompletion($a)
+  Throw $a.
+  ⟦Throw⟧(#javascript-throw) $a.
+return thisObject.[[message]]
+  The ⟦`message`⟧(=dom-domexception-message) getter steps are to return ⟦this⟧(#this)'s ⟦message⟧(#domexception-message).
+return thisObject.[[name]]
+  The ⟦`name`⟧(=dom-domexception-name) getter steps are to return ⟦this⟧(#this)'s ⟦name⟧(#domexception-name).
+return value
+  Return the ⟦`BigInt`⟧(ecma262#sec-bigint-objects) value that represents the same numeric value as the IDL ⟦`bigint`⟧(#idl-bigint) value.
+return ~$a~
+  The ⟦own exposure set⟧(#own-exposure-set) is `$a`.
+return ~unused~
+  Return.
+return « $a »
+  The ⟦own exposure set⟧(#own-exposure-set) is the ⟦set⟧(infra#ordered-set) « $a ».
+return « $a, $b »
+  Return the pair <$a, $b>.
+return « I.[[Global]] »
+  « the given ⟦identifier⟧(#dfn-identifier) »
+set $a = ! $a.[[$b]]()
+  Set $a to $a.[[$b]]().
+set $a = ! ConvertAnyToJavaScript($a)
+  Set $a to be $a ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+set $a = ! ConvertAnyToJavaScript($a); set $b = ! ConvertAnyToJavaScript($b)
+  Set $a and $b to each ⟦converted to a JavaScript value⟧(#dfn-convert-idl-to-javascript-value).
+set $a = #min(#max(#toExtendedMath($a), $b), $c)
+  Set $a to ⟦min⟧(ecma262#eqn-min)(⟦max⟧(ecma262#eqn-max)($a, $b), $c).
+set $a = #take($a, $b)
+  Truncate $a to contain $b items.
+set $a = $a.[[declared on]]
+  Set $a to the ⟦interface⟧(#dfn-interface), ⟦partial interface⟧(#dfn-partial-interface), ⟦interface mixin⟧(#interface-mixin), ⟦partial interface mixin⟧(#partial-interface-mixin), ⟦namespace⟧(#dfn-namespace), or ⟦partial namespace⟧(#dfn-partial-namespace) $a is declared on.
+set $a = $a.[[inherited interface]]
+  Let $a be that ⟦interface⟧(#dfn-interface).
+set $a = $a.[[original]]
+  Set $a to the original ⟦interface⟧(#dfn-interface), ⟦interface mixin⟧(#interface-mixin), or ⟦namespace⟧(#dfn-namespace) definition of $a.
+set $a = $b
+  Set $a to $b (overriding the provided value).
+  Set $a to $b.
+  To ⟦mark as handled⟧(=mark-a-promise-as-handled) a ⟦`Promise&lt;_T_>`⟧(#idl-promise) _promise_, set $a to $b.
+  ⟦Set⟧(infra#map-set) $a to $b.
+set $a = $b.[[constructor operations]]
+  The elements of $a are the ⟦constructor operations⟧(#idl-constructors) on interface $b.
+set $a = $b.[[inherited interface]]
+  Set $a to the ⟦interface⟧(#dfn-interface) that $b ⟦inherits⟧(#dfn-inherit) from, if any, and null otherwise.
+set $a = $b; set $c = $b
+  Set $a to $b and $c to $b.
+set $a = $c; set $b = $c
+  Set $a and $b to $c.
+set $a = ? GetMethod(obj, %Symbol.iterator%)
+  Set $a to ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦GetMethod⟧(ecma262#sec-getmethod)(obj, ⟦%Symbol.iterator%⟧(ecma262#sec-well-known-symbols)).
+set $a = ? RunTheDefaultMethodSteps($b, target, $c, $d)
+  Set $a to the result of running the ⟦default method steps⟧(#default-method-steps) for $b, with $c as ⟦this⟧(#this) and $d as the argument values.
+set $a = ? RunTheGetterStepsOf(interface.[[stringifier]], interface, $b)
+  Set $a to the result of running the ⟦getter steps⟧(#getter-steps) of the attribute (or those listed in the ⟦getter steps⟧(#getter-steps) of the inherited attribute, if this attribute is declared to ⟦inherit its getter⟧(#dfn-inherit-getter)), with $b as ⟦this⟧(#this).
+set $a = ? interface.[[stringification behavior]].(O)
+  Set $a to the result of performing the ⟦stringification behavior⟧(#dfn-stringification-behavior) of the interface.
+set $a = Emptied($a)
+  ⟦Empty⟧(infra#list-empty) $a.
+set $a = EntriesWithTypeListsOfLength($a, $b)
+  Remove from $a all entries whose type list is not of length $b.
+set $a = LegacyFactoryFunctionsNamed($b, $c)
+  The elements of $a are the [⟦`LegacyFactoryFunction`⟧(#LegacyFactoryFunction)] ⟦extended attributes⟧(#dfn-extended-attribute) on interface $b whose ⟦named argument lists'⟧(#dfn-xattr-named-argument-list) identifiers are $c.
+set $a = MembersNamed($c.[[regular operations]], $b)
+  The elements of $a are the ⟦regular operations⟧(#dfn-regular-operation) with identifier $b defined on interface $c.
+set $a = MembersNamed($c.[[static operations]], $b)
+  The elements of $a are the ⟦static operations⟧(#dfn-static-operation) with identifier $b defined on interface $c.
+set $a = SortedByInheritance($a)
+  Sort $a in such a way that if _A_ and _B_ are ⟦items⟧(infra#list-item) of $a, and _A_ ⟦inherits⟧(#dfn-inherit) from _B_, _A_ has a higher index in $a than _B_.
+set $a = TheNearestInteger($a)
+  Round $a to the nearest integer, choosing the even integer if it lies halfway between two, and choosing +0 rather than −0.
+set $a = ValuePairsToIterateOver($b)
+  Set $a to $b's current list of ⟦value pairs to iterate over⟧(#dfn-value-pairs-to-iterate-over). (It might have changed.)
+set $a = WithoutAnnotations($a).[[inner type]]
+  Set $a to be the ⟦inner type⟧(#dfn-inner-type) of $a.
+set $a = WithoutTheUnforgeable($a)
+  ⟦Remove⟧(infra#list-remove) from $a all the ⟦attributes⟧(#dfn-attribute) that are ⟦unforgeable⟧(#dfn-unforgeable-on-an-interface).
+  ⟦Remove⟧(infra#list-remove) from $a all the ⟦operations⟧(#dfn-operation) that are ⟦unforgeable⟧(#dfn-unforgeable-on-an-interface).
+set $a.[[$b]] = algorithm "DefineOwnPropertyOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.3 [[DefineOwnProperty]]⟧(#legacy-platform-object-defineownproperty).
+set $a.[[$b]] = algorithm "DefineOwnPropertyOfANamedPropertiesObject"
+  Set $a.[[$b]] as specified in ⟦§ 3.7.4.2 [[DefineOwnProperty]]⟧(#named-properties-object-defineownproperty).
+set $a.[[$b]] = algorithm "DeleteOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.4 [[Delete]]⟧(#legacy-platform-object-delete).
+set $a.[[$b]] = algorithm "DeleteOfANamedPropertiesObject"
+  Set $a.[[$b]] as specified in ⟦§ 3.7.4.3 [[Delete]]⟧(#named-properties-object-delete).
+set $a.[[$b]] = algorithm "GetOwnPropertyOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.1 [[GetOwnProperty]]⟧(#legacy-platform-object-getownproperty).
+set $a.[[$b]] = algorithm "GetOwnPropertyOfANamedPropertiesObject"; set $a.[[named interface]] = interface; set $a.[[Realm]] = realm
+  Set $a.[[$b]] as specified in ⟦§ 3.7.4.1 [[GetOwnProperty]]⟧(#named-properties-object-getownproperty).
+set $a.[[$b]] = algorithm "OwnPropertyKeysOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.6 [[OwnPropertyKeys]]⟧(#legacy-platform-object-ownpropertykeys).
+set $a.[[$b]] = algorithm "PreventExtensionsOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.5 [[PreventExtensions]]⟧(#legacy-platform-object-preventextensions).
+set $a.[[$b]] = algorithm "PreventExtensionsOfANamedPropertiesObject"
+  Set $a.[[$b]] as specified in ⟦§ 3.7.4.5 [[PreventExtensions]]⟧(#named-properties-object-preventextensions).
+set $a.[[$b]] = algorithm "SetOfALegacyPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.9.2 [[Set]]⟧(#legacy-platform-object-set).
+set $a.[[$b]] = algorithm "SetPrototypeOfANamedPropertiesObject"
+  Set $a.[[$b]] as specified in ⟦§ 3.7.4.4 [[SetPrototypeOf]]⟧(#named-properties-object-setprototypeof).
+set $a.[[$b]] = algorithm "SetPrototypeOfAPlatformObject"
+  Set $a.[[$b]] as defined in ⟦§ 3.8.1 [[SetPrototypeOf]]⟧(#platform-object-setprototypeof).
+set $a.[[$c]] = ! ConvertAnyToJavaScript($b)
+  Set $a.[[$c]] to the result of ⟦converting⟧(#dfn-convert-idl-to-javascript-value) $b to a JavaScript value.
+set $a.[[$c]] = $b
+  Set $a.[[$c]] to $b.
+set $a.[[$c]] = AnImplementationDefinedStringDerivedFrom($b.[[$c]])
+  Set $a.[[$c]] to an implementation-defined string derived from $b.[[$c]].
+set $a.[[message]] = AnImplementationDefinedMessage()
+  Set $a's ⟦message⟧(#domexception-message) to an ⟦implementation-defined⟧(infra#implementation-defined) message appropriate for the exceptional situation. The calling specification may contain information to to help implementations construct this message. Implementations need to be cautious not to leak sensitive or secured information when constructing this message, e.g., by including the URL of a cross-origin frame, or information which could identify the user.
+set $b = Completion(ConvertToIDL($a, value.[[type]].[[return type]]))
+  Set $b to the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of the same type as the operation's return type. If this throws an exception, set $b to the completion value representing the thrown exception.
+set $c = Completion(ConvertToIDL($a, $b.[[type]].[[return type]]))
+  Set $c to the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of the same type as $b's return type. If this throws an exception, set $c to the completion value representing the thrown exception.
+set $c = TheBytesOfTheBuffer($d, $a, $a + $b)
+  For _i_ in ⟦the range⟧(infra#the-exclusive-range) $a to $a + $b, exclusive, set $c[_i_ − $a] to ⟦GetValueFromBuffer⟧(ecma262#sec-getvaluefrombuffer)($d, _i_, Uint8, true, Unordered).
+set thisObject.[[message]] = $a
+  Set ⟦this⟧(#this)'s ⟦message⟧(#domexception-message) to $a.
+set thisObject.[[name]] = $a
+  Set ⟦this⟧(#this)'s ⟦name⟧(#domexception-name) to $a.
+throw TypeError
+  ⟦Throw⟧(#javascript-throw) a ⟦`TypeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-typeerror).
+while $a
+  While $a:
+  ⟦While⟧(infra#iteration-while) $a:
+while $a < #listLength($b.[[arguments]])
+  While $a is less than the number of arguments $b is declared to take:
+while $a.[[inherited interface]] is not null
+  ⟦While⟧(infra#iteration-while) $a ⟦inherits⟧(#dfn-inherit) from an ⟦interface⟧(#dfn-interface),
+
+[field]
+[[$b]]: $a
+  [[$b]]: $a
+
+[notes]
+A callback function that does not have [`LegacyTreatNonObjectAsNull`] extended attribute is distinguishable from a type in the dictionary-like category.
+The two identified interface-like types are not the same, and no single platform object implements both interface-like types.
+The types are distinguishable, but there is a separate restriction on their use in overloading below. Please also note the advice about using unions of these types.
+The types are distinguishable, but when converting from an ECMAScript value, a string object is never converted to an async sequence type (even if it has a %Symbol.iterator% method), if a string type is also in the overload set or union.
+• dictionary types • record types • callback interface types
+• interface types • buffer source types
+• sequence types • frozen array types

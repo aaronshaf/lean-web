@@ -1,0 +1,710 @@
+# What sentences of `webidl` say, one by one.
+
+[line]
+if interface has field [[LegacyNamespace]] then
+  If _interface_ has a [`LegacyNamespace`] extended attribute, then:
+return Concatenate(« namespace, identifier », ".")
+  Return the concatenation of « _namespace_, _identifier_ » with separator U+002E (.).
+if StartsWith(S, "-") is true then let sign = - 1 else let sign = 1
+  Let _sign_ be −1 if _S_ begins with U+002D (-), and 1 otherwise.
+let result = TheMathematicalValueOfANumericLiteral(S)
+  Let _result_ be the Mathematical Value that would be obtained if _S_ were parsed as a JavaScript |NumericLiteral|.
+return +∞𝔽
+  The value is the IEEE 754 single-precision positive infinity value.
+return +∞𝔽
+  The value is the IEEE 754 double-precision positive infinity value.
+return -∞𝔽
+  The value is the IEEE 754 single-precision negative infinity value.
+return -∞𝔽
+  The value is the IEEE 754 double-precision negative infinity value.
+return NaN𝔽
+  The value is the IEEE 754 single-precision NaN value with the bit pattern 0x7fc00000.
+return NaN𝔽
+  The value is the IEEE 754 double-precision NaN value with the bit pattern 0x7ff8000000000000.
+return S
+  The value of the |string| token is _S_.
+assert HasACodeUnitAbove(S, 255) is false
+  Assert: _S_ doesn't contain any code points higher than U+00FF.
+return IsomorphicEncode(S)
+  The value of the |string| token is the isomorphic encoding of _S_.
+perform DOMExceptionSerializationSteps(value, serialized)
+  Run the `DOMException` serialization steps given _value_ and _serialized_.
+perform DOMExceptionDeserializationSteps(value, serialized)
+  Run the `DOMException` deserialization steps given _serialized_ and _value_.
+let S = « »
+  Initialize _S_ to ∅.
+for each U in MemberTypes(T)
+  For each member type _U_ of _T_:
+if U.[[kind]] is ~annotated type~ then set U = U.[[inner type]]
+  If _U_ is an annotated type, then set _U_ to be the inner type of _U_.
+if U.[[kind]] is ~nullable type~ then set U = U.[[inner type]]
+  If _U_ is a nullable type, then set _U_ to be the inner type of _U_.
+if U.[[kind]] is ~union type~ then perform ExtendASet(S, FlattenedMemberTypes(U))
+  If _U_ is a union type, then add to _S_ the flattened member types of _U_.
+else perform AddToSet(U, S)
+  Otherwise, _U_ is not a union type. Add _U_ to _S_.
+set U = WithoutAnnotations(U).[[inner type]]
+  Set _U_ to be the inner type of _U_.
+let m = NumberOfNullableMemberTypes(U)
+  Let _m_ be the number of nullable member types of _U_.
+let extendedAttributes = « »
+  Let _extendedAttributes_ be a new empty set.
+if type has field [[annotations]] then perform ExtendASet(extendedAttributes, type.[[annotations]])
+  If _type_ appears as part of a |TypeWithExtendedAttributes| production, append each of the extended attributes present in the production's |ExtendedAttributeList| to _extendedAttributes_.
+if type has field [[union type]] then perform ExtendASet(extendedAttributes, ExtendedAttributesAssociatedWith(type.[[union type]]))
+  If _type_ is a member type of a union type _U_, append each of the extended attributes associated with _U_ to _extendedAttributes_.
+if type has field [[argument]] then perform ExtendASet(extendedAttributes, ThoseApplicableToTypes(type.[[argument]].[[extended attributes]]))
+  If _type_ appears as part of a |Type| production directly within an |Argument| production, append to _extendedAttributes_ all of the extended attributes present in the production's |ExtendedAttributeList| that are applicable to types.
+if type has field [[dictionary member]] then perform ExtendASet(extendedAttributes, ThoseApplicableToTypes(type.[[dictionary member]].[[extended attributes]]))
+  If _type_ appears as part of a |Type| production directly within a |DictionaryMember| production, append to _extendedAttributes_ all of the extended attributes present in the production's |ExtendedAttributeList| that are applicable to types.
+if type has field [[typedef]] then perform ExtendASet(extendedAttributes, ExtendedAttributesAssociatedWith(type.[[typedef]]))
+  If _type_ is a typedef, append the extended attributes associated with the type being given a new name to _extendedAttributes_.
+return x
+  Return the IDL `byte` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `octet` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `short` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `unsigned short` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `long` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `unsigned long` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `long long` value that represents the same numeric value as _x_.
+return x
+  Return the IDL `unsigned long long` value that represents the same numeric value as _x_.
+set x = TheNearestInteger(x)
+  Round _x_ to the nearest integer, choosing the even integer if it lies halfway between two, and choosing +0 rather than −0.
+let S = ~single-precision numbers, with 2^128 and its opposite~
+  Let _S_ be the set of finite IEEE 754 single-precision floating point values except −0, but with two special values added: 2<sup>128</sup> and −2<sup>128</sup>.
+let y = TheClosestIn(S, #toExtendedMath(x))
+  Let _y_ be the number in _S_ that is closest to _x_, selecting the number with an even significand if there are two equally close values. (The two special values 2<sup>128</sup> and −2<sup>128</sup> are considered to have even significands for this purpose.)
+if y is one of (+∞𝔽, -∞𝔽) then throw TypeError
+  If _y_ is 2<sup>128</sup> or −2<sup>128</sup>, then throw a `TypeError`.
+if y is +0𝔽 and (x < 0𝔽 or x is -0𝔽) then return -0𝔽
+  If _y_ is +0 and _x_ is negative, return −0.
+if x is NaN𝔽 then return NaN𝔽
+  If _x_ is NaN, then return the IDL `unrestricted float` value that represents the IEEE 754 NaN value with the bit pattern 0x7fc00000.
+if y is +∞𝔽 then return +∞𝔽
+  If _y_ is 2<sup>128</sup>, return +∞.
+if y is -∞𝔽 then return -∞𝔽
+  If _y_ is −2<sup>128</sup>, return −∞.
+return x
+  Return the IDL `bigint` value that represents the same numeric value as _x_.
+return ? ConvertToIDL(x, T)
+  Return the result of converting _x_ to _T_.
+return V
+  Return the IDL `symbol` value that is a reference to the same symbol as _V_.
+let A = ! ArrayCreate(0)
+  Let _A_ be a new Array object created as if by the expression `[]`.
+let V = S[i]
+  Let _V_ be the value in _S_ at index _i_.
+let P = ! ToString(#toNumber(i))
+  Let _P_ be the result of calling ! ToString(_i_).
+repeat
+  Repeat.
+if next is ~done~ then return S
+  If _next_ is done, then return an IDL sequence value of type sequence<_T_> of length _i_, where the value of the element at index _j_ is _S_<sub>_j_</sub>.
+#append(? ConvertToIDL(next, T), S)
+  Initialize _S_<sub>_i_</sub> to the result of converting _next_ to an IDL value of type _T_.
+return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "sync" }
+  Return an IDL async sequence value with object set to _V_, method set to _syncMethod_, and type set to *"sync"*.
+return Record { [[object]]: V, [[method]]: method, [[type]]: "async" }
+  Return an IDL async sequence value with object set to _V_, method set to _method_, and type set to *"async"*.
+return Record { [[underlying record]]: iterator, [[type parameter]]: T }
+  Return an async iterator value with underlying record set to _iterator_ and type parameter set to _T_.
+let result = MapOf()
+  Let _result_ be a new empty instance of `record<_K_, _V_>`.
+let typedKey = ? ConvertToIDL(key, K)
+  Let _typedKey_ be _key_ converted to an IDL value of type _K_.
+let typedValue = ? ConvertToIDL(value, V)
+  Let _typedValue_ be _value_ converted to an IDL value of type _V_.
+let jsKey = ! ConvertAnyToJavaScript(key)
+  Let _jsKey_ be _key_ converted to a JavaScript value.
+let jsValue = ! ConvertAnyToJavaScript(value)
+  Let _jsValue_ be _value_ converted to a JavaScript value.
+return ? ConvertAnyToJavaScript(result)
+  Return _result_, converted to a JavaScript value.
+perform ? steps.(v)
+  Perform _steps_ with _v_.
+perform ? steps.(r)
+  Perform _steps_ with _r_.
+let result = #listOf(total, null)
+  Let _result_ be a list containing _total_ null values.
+let promise = ? ANewPromise(realm)
+  Let _promise_ be a new promise of type `Promise<sequence<_T_>>` in _realm_.
+perform WaitForAll(promises, successSteps, failureSteps)
+  Wait for all with _promises_, given _successSteps_ and _failureSteps_.
+if IncludesTypeOfKind(types, ~ArrayBuffer~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~ArrayBuffer~))
+  If _types_ includes `ArrayBuffer`, then return the result of converting _V_ to `ArrayBuffer`.
+if IncludesTypeOfKind(types, ~SharedArrayBuffer~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~SharedArrayBuffer~))
+  If _types_ includes `SharedArrayBuffer`, then return the result of converting _V_ to `SharedArrayBuffer`.
+if IncludesTypeOfKind(types, ~DataView~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~DataView~))
+  If _types_ includes `DataView`, then return the result of converting _V_ to `DataView`.
+if TypedArrayTypeNamed(types, V.[[TypedArrayName]]) is not ~none~ then return ? ConvertToIDL(V, TypedArrayTypeNamed(types, V.[[TypedArrayName]]))
+  If _types_ includes a typed array type whose name is the value of _V_'s [[TypedArrayName]] internal slot, then return the result of converting _V_ to that type.
+if IncludesTypeOfKind(types, ~string type~) is false or V has no slot [[StringData]] then
+  If _types_ does not include a string type or _V_ does not have a [[StringData]] internal slot, then
+if asyncMethod is not undefined then return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "async" }
+  If _asyncMethod_ is not undefined, return an IDL async sequence value with object set to _V_, method set to _syncMethod_, and type set to *"async"*.
+if syncMethod is not undefined then return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "sync" }
+  If _syncMethod_ is not undefined, return an IDL async sequence value with object set to _V_, method set to _syncMethod_, and type set to *"sync"*.
+return V
+  Return the IDL `ArrayBuffer` value that is a reference to the same object as _V_.
+return V
+  Return the IDL `SharedArrayBuffer` value that is a reference to the same object as _V_.
+return V
+  Return the IDL `DataView` value that is a reference to the same object as _V_.
+if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not T.[[name]] then throw TypeError
+  If _V_ is not an Object, or _V_ does not have a [[TypedArrayName]] internal slot with a value equal to _T_'s name, then throw a `TypeError`.
+return V
+  Return the IDL value of type _T_ that is a reference to the same object as _V_.
+perform QueueAMicrotask(steps(perform successSteps.(« »)))
+  Queue a microtask to perform _successSteps_ given « ».
+
+[line]
+let namespace = interface.[[LegacyNamespace]]
+  Let _namespace_ be the identifier argument of the [`LegacyNamespace`] extended attribute.
+let S = token
+  Let _S_ be the sequence of scalar values matched by the |integer| token.
+if StartsWith(WithoutASingleLeading(S, "-"), "0X") is true or StartsWith(WithoutASingleLeading(S, "-"), "0x") is true then
+  If the scalar values that follow the optional leading U+002D (-) is U+0030 (0), U+0058 (X) or U+0030 (0), U+0078 (x):
+else if StartsWith(WithoutASingleLeading(S, "-"), "0") is true then
+  Otherwise, if the scalar values that follow the optional leading U+002D (-) is U+0030 (0):
+let number = TheIntegerInBase(S, base)
+  Let _number_ be the result of interpreting all remaining scalar values following the optional leading U+002D (-) character and any scalar values indicating the base as an integer specified in base _base_.
+let S = token
+  Let _S_ be the sequence of scalar values matched by the |decimal| token.
+if type.[[kind]] is one of (~float~, ~unrestricted float~) then return TheSinglePrecisionNumberClosestTo(result)
+  If the |decimal| token is being used as the value for a `float` or `unrestricted float`, then the value of the |decimal| token is the IEEE 754 single-precision floating point number closest to _result_.
+else return #toNumber(result)
+  Otherwise, the |decimal| token is being used as the value for a `double` or `unrestricted double`, and the value of the |decimal| token is the IEEE 754 double-precision floating point number closest to _result_.
+if type.[[kind]] is ~unrestricted float~ and token is "Infinity" then
+  If the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted float`, constant value `Infinity`:
+else if type.[[kind]] is ~unrestricted double~ and token is "Infinity" then
+  Otherwise, if the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted double`, constant value `Infinity`:
+else if type.[[kind]] is ~unrestricted float~ and token is "-Infinity" then
+  Otherwise, if the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted float`, constant value `-Infinity`:
+else if type.[[kind]] is ~unrestricted double~ and token is "-Infinity" then
+  Otherwise, if the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted double`, constant value `-Infinity`:
+else if type.[[kind]] is ~unrestricted float~ and token is "NaN" then
+  Otherwise, if the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted float`, constant value `NaN`:
+else if type.[[kind]] is ~unrestricted double~ and token is "NaN" then
+  Otherwise, if the type of the constant, dictionary member, or optional argument it is being used as the value for is Type `unrestricted double`, constant value `NaN`:
+let S = CodeUnitSubstringByPositions(token, 1, StringLength(token) - 1)
+  Let _S_ be the sequence of scalar values matched by the |string| token with its leading and trailing U+0022 (") scalar values removed.
+if type.[[kind]] is one of (~DOMString~, ~USVString~, ~enumeration type~) then
+  If the type of the argument is `DOMString`, `USVString`, or an enumeration type:
+else if type.[[kind]] is ~ByteString~ then
+  Otherwise, if the type of the argument is `ByteString`:
+let T = type
+  Let _T_ be the union type.
+if value is NaN𝔽 then return NaN𝔽
+  If the IDL `unrestricted float` value is a NaN, then the Number value is NaN.
+else return value
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL `unrestricted float` value.
+if value is NaN𝔽 then return NaN𝔽
+  If the IDL `unrestricted double` value is a NaN, then the Number value is NaN.
+else return value
+  Otherwise, the Number value is the one that represents the same numeric value as the IDL `unrestricted double` value.
+return value
+  Return the `BigInt` value that represents the same numeric value as the IDL `bigint` value.
+return ? CreateASequenceFromAnIterable(T, V, method)
+  Return the result of creating a sequence from _V_ and _method_.
+let method = ? GetMethod(obj, %Symbol.asyncIterator%)
+  Let _method_ be ? GetMethod(obj, %Symbol.asyncIterator%).
+set syncMethod = ? GetMethod(obj, %Symbol.iterator%)
+  Set _syncMethod_ to ? GetMethod(obj, %Symbol.iterator%).
+if fulfilledSteps is present then let result = ? TheResultOfPerforming(fulfilledSteps, value, T) else let result = value
+  If there is a set of steps to be run if the promise was fulfilled, then let _result_ be the result of performing them, given _value_ if _T_ is not `undefined`. Otherwise, let _result_ be _value_.
+if rejectedSteps is present then let result = ? rejectedSteps.(reason) else let result = ? APromiseRejectedWith(reason, #currentRealm())
+  If there is a set of steps to be run if the promise was rejected, then let _result_ be the result of performing them, given _reason_. Otherwise, let _result_ be a promise rejected with _reason_.
+if method is not undefined then return ? CreateASequenceFromAnIterable(TypeOfKind(types, ~sequence type~).[[type parameter]], V, method)
+  If _method_ is not undefined, return the result of creating a sequence of that type from _V_ and _method_.
+if method is not undefined then return ? CreateAFrozenArrayFromAnIterable(TypeOfKind(types, ~frozen array type~).[[type parameter]], V, method)
+  If _method_ is not undefined, return the result of creating a frozen array of that type from _V_ and _method_.
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V) is false then throw TypeError
+  If the conversion is not to an IDL type associated with the [`AllowResizable`] extended attribute, and IsFixedLengthArrayBuffer(_V_) is false, then throw a `TypeError`.
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowShared" and IsSharedArrayBuffer(V.[[ViewedArrayBuffer]]) is true then throw TypeError
+  If the conversion is not to an IDL type associated with the [`AllowShared`] extended attribute, and IsSharedArrayBuffer(_V_.[[ViewedArrayBuffer]]) is true, then throw a `TypeError`.
+if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V.[[ViewedArrayBuffer]]) is false then throw TypeError
+  If the conversion is not to an IDL type associated with the [`AllowResizable`] extended attribute, and IsFixedLengthArrayBuffer(_V_.[[ViewedArrayBuffer]]) is false, then throw a `TypeError`.
+let T = type
+  Let _T_ be the IDL type _V_ is being converted to.
+assert type.[[name]] is "DataView" or ByteSequenceLength(bytes) modulo ElementSizeOf(type) = 0
+  Assert: if the type is not `DataView`, then _bytes_'s length modulo the element size of that type is 0.
+let constructor = #intrinsicNamed(realm, #stringConcat("%", type.[[name]], "%"))
+  Let _constructor_ be the appropriate constructor from _realm_.[[Intrinsics]] for the type of `ArrayBufferView` being created.
+return ? ConvertToIDL(jsView, type)
+  Return the result of converting _jsView_ into the given type.
+assert jsBufferSource has slot [[ArrayBufferData]]
+  Assert: _jsBufferSource_ is an `ArrayBuffer` or `SharedArrayBuffer` object.
+let bytes = ByteSequenceOf(#listOf(length, 0))
+  Let _bytes_ be a new byte sequence of length equal to _length_.
+set bytes = TheBytesOfTheBuffer(jsArrayBuffer, offset, offset + length)
+  For _i_ in the range _offset_ to _offset_ + _length_, exclusive, set _bytes_[_i_ − _offset_] to GetValueFromBuffer(_jsArrayBuffer_, _i_, Uint8, true, Unordered).
+if bufferSource has slot [[ArrayBufferData]] then return bufferSource
+  If _bufferSource_ is a buffer type instance, then return _bufferSource_.
+for each i in TheExclusiveRange(startingOffset, startingOffset + ByteSequenceLength(bytes)) do perform SetValueInBuffer(jsArrayBuffer, i, ~uint8~, #toNumber(ByteWithIndex(bytes, i - startingOffset)), true, ~unordered~)
+  For _i_ in the range _startingOffset_ to _startingOffset_ + _bytes_'s length, exclusive, perform SetValueInBuffer(_jsArrayBuffer_, _i_, Uint8, _bytes_[_i_ - _startingOffset_], true, Unordered).
+assert view has slot [[DataView]] or ByteSequenceLength(bytes) modulo ElementSizeOf(view) = 0
+  Assert: if _view_ is not a `DataView`, then _bytes_'s length modulo the element size of _view_'s type is 0.
+let values = ? ConvertToSequence(V, T)
+  Let _values_ be the result of converting _V_ to IDL type sequence<_T_>.
+let array = ConvertSequenceToJavaScript(values, T)
+  Let _array_ be the result of converting the sequence of values of type _T_ to a JavaScript value.
+let values = ? CreateASequenceFromAnIterable(T, iterable, method)
+  Let _values_ be the result of creating a sequence of type sequence<_T_> from _iterable_ and _method_.
+assert HasTheRegularAttribute(obj, attribute) is true
+  Assert: _obj_ implements an interface with the regular attribute _attribute_.
+let oa = BackingObservableArray(obj, attribute)
+  Let _oa_ be _obj_'s backing observable array exotic object for _attribute_.
+if C.[[Exposed]] is a String then let I = C.[[Exposed]] and then
+  If the [`Exposed`] extended attribute takes an identifier _I_:
+return « I »
+  The own exposure set is the set « _I_ ».
+else if C.[[Exposed]] is a List then let I = C.[[Exposed]] and then
+  Otherwise, if the [`Exposed`] extended attribute takes an identifier list _I_:
+return I
+  The own exposure set is the set _I_.
+else if C.[[Exposed]] is ~*~ then
+  Otherwise, if the [`Exposed`] extended attribute takes a wildcard:
+return ~*~
+  The own exposure set is `*`.
+assert C.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~, ~partial interface~, ~partial interface mixin~, ~partial namespace~, ~interface mixin~)
+  Assert: _C_ is an interface member, interface mixin member, namespace member, partial interface, partial interface mixin, partial namespace, or interface mixin.
+assert H is null or H.[[construct]] is ~interface~
+  Assert: _H_ is an interface or null.
+if H is null then return OwnExposureSet(C)
+  If _H_ is null, return _C_'s own exposure set.
+if OwnExposureSet(C) is ~*~ then return ExposureSet(H)
+  If _C_'s own exposure set is `*`, return _H_'s exposure set.
+if ExposureSet(H) is ~*~ then return OwnExposureSet(C)
+  If _H_'s exposure set is `*`, return _C_'s own exposure set.
+return Intersection(OwnExposureSet(C), ExposureSet(H))
+  Return the intersection of _C_'s own exposure set and _H_'s exposure set.
+assert C.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~, ~interface member~, ~interface mixin member~, ~namespace member~)
+  Assert: _C_ is an interface, callback interface, namespace, interface member, interface mixin member, or namespace member.
+if C.[[construct]] is ~interface mixin member~ then let H = C.[[host interface]] else let H = null
+  Let _H_ be _C_'s host interface if _C_ is an interface mixin member, or null otherwise.
+if C.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~) then
+  If _C_ is an interface member, interface mixin member, or namespace member, then:
+if C has field [[Exposed]] then return ExposureSetIntersection(C, H)
+  If the [`Exposed`] extended attribute is specified on _C_, return the exposure set intersection of _C_ and _H_.
+set C = C.[[declared on]]
+  Set _C_ to the interface, partial interface, interface mixin, partial interface mixin, namespace, or partial namespace _C_ is declared on.
+if C.[[construct]] is one of (~partial interface~, ~partial interface mixin~, ~partial namespace~) then
+  If _C_ is a partial interface, partial interface mixin, or partial namespace, then:
+set C = C.[[original]]
+  Set _C_ to the original interface, interface mixin, or namespace definition of _C_.
+assert C.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~)
+  Assert: _C_ is an interface, callback interface or namespace.
+assert C has field [[Exposed]]
+  Assert: The [`Exposed`] extended attribute is specified on _C_.
+return OwnExposureSet(C)
+  Return _C_'s own exposure set.
+assert construct.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~, ~interface member~, ~interface mixin member~, ~namespace member~)
+  Assert: _construct_ is an interface, callback interface, namespace, interface member, interface mixin member, or namespace member.
+if construct.[[construct]] is ~interface mixin member~ then let H = construct.[[host interface]] else let H = null
+  Let _H_ be _construct_'s host interface if _construct_ is an interface mixin member, or null otherwise.
+if construct.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~) then
+  If _construct_ is an interface member, interface mixin member, or namespace member, then:
+if HasTheExtendedAttribute(construct, exposureCondition) is true then return true
+  If the _exposureCondition_ extended attribute is specified on _construct_, then return true.
+else set construct = construct.[[declared on]]
+  Otherwise, set _construct_ to be the interface, partial interface, interface mixin, partial interface mixin, namespace, or partial namespace _construct_ is declared on.
+if construct.[[construct]] is one of (~partial interface~, ~partial interface mixin~, ~partial namespace~) then
+  If _construct_ is a partial interface, partial interface mixin, or partial namespace, then:
+else set construct = construct.[[original]]
+  Otherwise, set _construct_ to be the original interface, interface mixin, or namespace definition of _construct_.
+assert construct.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~)
+  Assert: _construct_ is an interface, callback interface or namespace.
+if I.[[Global]] is a String then
+  If the [`Global`] extended attribute takes an identifier:
+return « I.[[Global]] »
+  « the given identifier »
+else if I.[[Global]] is a List then
+  Otherwise, if the [`Global`] extended attribute takes an identifier list:
+return I.[[Global]]
+  the identifier list
+if V is undefined and some entry in S satisfies (entry[2][i] is "optional") then set S = « the entry in S satisfying (entry[2][i] is "optional") »
+  If _V_ is undefined, and there is an entry in _S_ whose list of optionality values has “optional” at index _i_, then remove from _S_ all other entries.
+else if V is one of (null, undefined) and EntryWithOneOfTheTypes(S, i, « ~nullable, dictionary or including one~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~nullable, dictionary or including one~ ») »
+  Otherwise: if _V_ is null or undefined, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a nullable type • a dictionary type • an annotated type whose inner type is one of the above types • a union type or annotated union type that includes a nullable type or that has a dictionary type in its flattened members then remove from _S_ all other entries.
+else if IsAPlatformObject(V) is true and EntryWithOneOfTheTypes(S, i, « ~interface type that V implements~, ~object~ », V) is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~interface type that V implements~, ~object~ », V) »
+  Otherwise: if _V_ is a platform object, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • an interface type that _V_ implements • `object` • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if V is an Object and V has slot [[ArrayBufferData]] and EntryWithOneOfTheTypes(S, i, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») »
+  Otherwise: if _V_ is an Object, _V_ has an [[ArrayBufferData]] internal slot, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `ArrayBuffer` • `SharedArrayBuffer` • `object` • a nullable version of either of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if V is an Object and V has slot [[DataView]] and EntryWithOneOfTheTypes(S, i, « ~DataView~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~DataView~, ~object~ ») »
+  Otherwise: if _V_ is an Object, _V_ has a [[DataView]] internal slot, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `DataView` • `object` • a nullable version of either of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if V is an Object and V has slot [[TypedArrayName]] and EntryWithOneOfTheTypes(S, i, « ~typed array type with the name of V~, ~object~ », V) is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~typed array type with the name of V~, ~object~ », V) »
+  Otherwise: if _V_ is an Object, _V_ has a [[TypedArrayName]] internal slot, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a typed array type whose name is equal to the value of _V_'s [[TypedArrayName]] internal slot • `object` • a nullable version of either of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if IsCallable(V) is true and EntryWithOneOfTheTypes(S, i, « ~callback function type~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~callback function type~, ~object~ ») »
+  Otherwise: if IsCallable(_V_) is true, and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a callback function type • `object` • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~async sequence type~ ») is not ~none~ and not (V has slot [[StringData]] and EntryWithOneOfTheTypes(S, i, « ~string type~ ») is not ~none~) then let entry = EntryWithOneOfTheTypes(S, i, « ~async sequence type~ ») and then
+  Otherwise: if _V_ is an Object and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • an async sequence type • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types and the following are not all true, • _V_ has a [[StringData]] internal slot • _S_ has one of the following types at position _i_ of its type list, • a string type • a nullable version of a string type • an annotated type whose inner type is a string type • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types and after performing the following steps,
+if #listLength(S) > 1 and method is not undefined then set S = « entry »
+  _method_ is not undefined, then remove from _S_ all other entries.
+if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~sequence type~ ») is not ~none~ then let entry = EntryWithOneOfTheTypes(S, i, « ~sequence type~ ») and then
+  Otherwise: if _V_ is an Object and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a sequence type • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types and after performing the following steps,
+if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») »
+  Otherwise: if _V_ is an Object and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a callback interface type • a dictionary type • a record type • `object` • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and V is a Boolean and EntryWithOneOfTheTypes(S, i, « ~boolean~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~boolean~ ») »
+  Otherwise: if _V_ is a Boolean and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `boolean` • a nullable `boolean` • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and V is a Number and EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») »
+  Otherwise: if _V_ is a Number and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a numeric type • a nullable numeric type • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and V is a BigInt and EntryWithOneOfTheTypes(S, i, « ~bigint~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~bigint~ ») »
+  Otherwise: if _V_ is a BigInt and there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `bigint` • a nullable `bigint` • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+assert T.[[kind]] is ~sequence type~
+  Assert: _T_ is a sequence type.
+#append(? CreateASequenceFromAnIterable(T.[[type parameter]], V, method), values)
+  Append to _values_ the result of creating a sequence of type _T_ from _V_ and _method_.
+let object = ? ToObject(jsValue)
+  Let _object_ to ? ToObject(_jsValue_).
+if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, name, type)
+  If _object_ is a platform object, then perform a security check, passing: • the platform object _object_ • the identifier _name_ • the type _type_.
+let S = ComputeTheEffectiveOverloadSet(~legacy factory functions~, id, n, I)
+  Compute the effective overload set for legacy factory functions with identifier _id_ on interface _I_ and with argument count _n_, and let _S_ be the result.
+let S = ComputeTheEffectiveOverloadSet(~legacy factory functions~, id, 0, I)
+  Compute the effective overload set for legacy factory functions with identifier _id_ on interface _I_ and with argument count 0, and let _S_ be the result.
+let proto = InterfacePrototypeObjectOf(I, realm)
+  Let _proto_ be the interface prototype object of interface _I_ in _realm_.
+if attr.[[type]].[[kind]] is ~observable array type~ then perform SetTheBackingObservableArray(target, attr, CreateAnObservableArrayExoticObject(realm, attr.[[type]].[[type parameter]], attr.[[set an indexed value]], attr.[[delete an indexed value]]))
+  If _attr_'s type is an observable array type with type argument _T_, then set _target_'s backing observable array exotic object for _attr_ to the result of creating an observable array exotic object in _realm_, given _T_, _attr_'s set an indexed value algorithm, and _attr_'s delete an indexed value algorithm.
+let newValues = ? ConvertToSequence(V, attribute.[[type]].[[type parameter]])
+  Let _newValues_ be the result of converting _V_ to an IDL value of type sequence<_T_>.
+let oa = BackingObservableArray(idlObject, attribute)
+  Let _oa_ be _idlObject_'s _attribute_'s backing observable array exotic object.
+perform ? oa.[[ProxyHandler]].[[SetAlgorithm]].(newValues[i], i)
+  Perform the algorithm steps given by _oa_.[[ProxyHandler]].[[SetAlgorithm]], given _newValues_[_i_] and _i_.
+set R = ? RunTheDefaultMethodSteps(operation, target, idlObject, values)
+  Set _R_ to the result of running the default method steps for _operation_, with _idlObject_ as this and _values_ as the argument values.
+let stack = CreateAnInheritanceStack(I)
+  Let _stack_ be the result of creating an inheritance stack for interface _I_.
+for each (key, value) in map
+  For each _key_ → _value_ of _map_,
+let k = ! ConvertAnyToJavaScript(key)
+  Let _k_ be _key_ converted to a JavaScript value.
+let v = ! ConvertAnyToJavaScript(value)
+  Let _v_ be _value_ converted to a JavaScript value.
+if DeclaresADefaultToJSONOperation(I) is true then
+  If a `toJSON` operation with a [`Default`] extended attribute is declared on _I_:
+for each attr in ExposedRegularAttributesOf(I, object.[[Realm]])
+  For each exposed regular attribute _attr_ that is an interface member of _I_, in order:
+if IsAJSONType(attr.[[type]]) is true then set map[id] = value
+  If _value_ is a JSON type, then set _map_[_id_] to _value_.
+let stack = « »
+  Let _stack_ be a new stack.
+while I.[[inherited interface]] is not null
+  While _I_ inherits from an interface,
+set I = I.[[inherited interface]]
+  Let _I_ be that interface.
+let thisValue = thisObject
+  Let _thisValue_ be the this value.
+if IsAPlatformObject(O) is true then perform ? PerformASecurityCheck(O, IdentifierOfTheStringifier(interface), "method")
+  If _O_ is a platform object, then perform a security check, passing: • the platform object _O_, • the identifier of the stringifier, and • the type *"method"*.
+if Implements(O, interface) is false then throw TypeError
+  If _O_ does not implement the interface on which the stringifier was declared, then throw a `TypeError`.
+if interface.[[stringifier]] is ~declaration~ then
+  If how `stringifier` was specified is as a declaration:
+set V = ? interface.[[stringification behavior]].(O)
+  Set _V_ to the result of performing the stringification behavior of the interface.
+else if interface.[[stringifier]] is not ~declaration~ then
+  Otherwise, if how `stringifier` was specified is on an attribute:
+set V = ? RunTheGetterStepsOf(interface.[[stringifier]], interface, O)
+  Set _V_ to the result of running the getter steps of the attribute (or those listed in the getter steps of the inherited attribute, if this attribute is declared to inherit its getter), with _O_ as this.
+return ? ConvertAnyToJavaScript(V)
+  Return the result of converting _V_ to a String value.
+in parts
+  Define the %Symbol.iterator% and `entries` methods:
+let jsValue = ? ToObject(this)
+  Let _jsValue_ be ? ToObject(this value).
+return NewDefaultIteratorObject(definition, jsValue, "key+value", 0, realm)
+  Return a newly created default iterator object for _definition_, with _jsValue_ as its target, *"key+value"* as its kind, and index set to 0.
+in parts
+  Define the `keys` method:
+return NewDefaultIteratorObject(definition, jsValue, "key", 0, realm)
+  Return a newly created default iterator object for _definition_, with _jsValue_ as its target, *"key"* as its kind, and index set to 0.
+in parts
+  Define the `values` method:
+return NewDefaultIteratorObject(definition, jsValue, "value", 0, realm)
+  Return a newly created default iterator object for _definition_, with _jsValue_ as its target, *"value"* as its kind, and index set to 0.
+in parts
+  Define the `forEach` method:
+let steps = closure(callback, thisArg)
+  Let _steps_ be the following series of steps, given function argument values _callback_ and _thisArg_:
+let idlCallback = ? ConvertToIDL(callback, TheIDLType("Function"))
+  Let _idlCallback_ be _callback_, converted to a `Function`.
+let pairs = ValuePairsToIterateOver(idlObject)
+  Let _pairs_ be _idlObject_'s list of value pairs to iterate over.
+set pairs = ValuePairsToIterateOver(idlObject)
+  Set _pairs_ to _idlObject_'s current list of value pairs to iterate over. (It might have changed.)
+let interface = theInterface
+  Let _interface_ be the interface for which the iterator prototype object exists.
+if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, "next", "method")
+  If _object_ is a platform object, then perform a security check, passing: • the platform object _object_, • the identifier *"next"*, and • the type *"method"*.
+if IsADefaultIteratorObject(object, interface) is false then throw TypeError
+  If _object_ is not a default iterator object for _interface_, then throw a `TypeError`.
+let pair = values[index]
+  Let _pair_ be the entry in _values_ at index _index_.
+let idlArgs = ? ConvertArgumentsForAnAsynchronousIteratorMethod(definition, args)
+  Let _idlArgs_ be the result of converting arguments for an asynchronous iterator method given _args_.
+let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "key+value", false, realm)
+  Let _iterator_ be a newly created default asynchronous iterator object for _definition_ with _idlObject_ as its target, *"key+value"* as its kind, and is finished set to false.
+let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "key", false, realm)
+  Let _iterator_ be a newly created default asynchronous iterator object for _definition_ with _idlObject_ as its target, *"key"* as its kind, and is finished set to false.
+let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "value", false, realm)
+  Let _iterator_ be a newly created default asynchronous iterator object for _definition_ with _idlObject_ as its target, *"value"* as its kind, and is finished set to false.
+if definition has field [[asynchronous iterator initialization steps]] then perform ? definition.[[asynchronous iterator initialization steps]].(idlObject, iterator, idlArgs)
+  Run the asynchronous iterator initialization steps for _definition_ with _idlObject_, _iterator_, and _idlArgs_, if any such steps exist.
+let F = CreateBuiltinFunction(steps, 0, "keys", « », realm)
+  Let _F_ be CreateBuiltinFunction(_steps_, 0, *"keys`, « », _realm_).
+in parts
+  Define the `values`, and possibly %Symbol.asyncIterator%, methods:
+if definition.[[asynchronously iterable declaration]] is ~value~ then perform ! DefinePropertyOrThrow(target, %Symbol.asyncIterator%, Property Descriptor { [[Value]]: F, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+  If _definition_ has a value asynchronously iterable declaration, then perform ! DefineMethodProperty(_target_, %Symbol.asyncIterator%, _F_, false).
+let argCount = #listLength(definition.[[arguments of the asynchronously iterable declaration]])
+  Let _argCount_ be the number of arguments of _definition_'s asynchronously iterable declaration, or 0 if the asynchronously iterable declaration does not have an argument list.
+if i >= #listLength(args) or args[i] is undefined then
+  If _i_ ≥ _args_'s size, or if _args_[_i_] is undefined, then:
+if definition.[[arguments of the asynchronously iterable declaration]][i] has field [[default value]] then #append(? DefaultValueOf(definition.[[arguments of the asynchronously iterable declaration]][i]), idlArgs)
+  If the argument to the asynchronously iterable declaration at index _i_ is declared with a default value, then append that default value to _idlArgs_.
+else #append(~missing~, idlArgs)
+  Otherwise, append to _idlArgs_ the special value *"missing"*.
+else #append(? ConvertToIDL(args[i], definition.[[arguments of the asynchronously iterable declaration]][i].[[type]]), idlArgs)
+  Otherwise, append to _idlArgs_ the result of converting _args_[_i_] to the IDL type given in the asynchronously iterable declaration's argument list at index _i_.
+let interface = theInterface
+  Let _interface_ be the interface for which the asynchronous iterator prototype object exists.
+if object is a throw then perform ! Call(thisValidationPromiseCapability.[[Reject]], undefined, « object.[[Value]] »); return thisValidationPromiseCapability.[[Promise]] else set object = object.[[Value]]
+  IfAbruptRejectPromise(_object_, _thisValidationPromiseCapability_).
+if #threw(e) then
+  If this threw an exception _e_, then:
+if IsADefaultAsynchronousIteratorObject(object, interface) is false then
+  If _object_ is not a default asynchronous iterator object for _interface_, then:
+let nextPromise = (? interface.[[get the next iteration result]].(object.[[target]], object)).[[Promise]]
+  Let _nextPromise_ be the result of getting the next iteration result with _object_'s target and _object_.
+else if interface.[[asynchronously iterable declaration]] is ~pair~ then
+  Otherwise, if _interface_ has a pair asynchronously iterable declaration:
+assert interface.[[asynchronously iterable declaration]] is ~value~
+  Assert: _interface_ has a value asynchronously iterable declaration.
+assert next is not ~end of iteration~ and next is not a value pair
+  Assert: _next_ is a value of the type that appears in the declaration.
+let value = ! ConvertAnyToJavaScript(next)
+  Let _value_ be _next_, converted to a JavaScript value.
+if object is a throw then perform ! Call(returnPromiseCapability.[[Reject]], undefined, « object.[[Value]] »); return returnPromiseCapability.[[Promise]] else set object = object.[[Value]]
+  IfAbruptRejectPromise(_object_, _returnPromiseCapability_).
+if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, "return", "method")
+  If _object_ is a platform object, then perform a security check, passing: • the platform object _object_, • the identifier *"return"*, and • the type *"method"*.
+return (? interface.[[asynchronous iterator return]].(object.[[target]], object, value)).[[Promise]]
+  Return the result of running the asynchronous iterator return algorithm for _interface_, given _object_'s target, _object_, and _value_.
+let O = ? ImplementationCheckAnObject(thisObject, A, "size", "getter")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"size"* and type *"getter"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "entries", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"entries"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "keys", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"keys"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "values", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"values"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "forEach", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"forEach"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "get", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"get"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "has", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"has"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "set", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"set"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "delete", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"delete"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "clear", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"clear"* and type *"method"*.
+let O = ? ImplementationCheckAnObject(thisObject, A, "add", "method")
+  Let _O_ be the this value, implementation-checked against _A_ with identifier *"add"* and type *"method"*.
+let map = O.[[map entries]]
+  Let _map_ be the map entries of the IDL value that represents a reference to _O_.
+return ! ConvertAnyToJavaScript(SizeOf(map))
+  Return _map_'s size, converted to a JavaScript value.
+let closure = closure()
+  Let _closure_ be a new Abstract Closure with no parameters that captures _map_ and _kind_ and performs the following steps when called:
+set key = ! ConvertAnyToJavaScript(key); set value = ! ConvertAnyToJavaScript(value)
+  Set _key_ and _value_ to each converted to a JavaScript value.
+return ? CreateAMapIterator(map, "key+value")
+  Return the result of creating a map iterator from _map_ with kind *"key+value"*.
+return ? CreateAMapIterator(map, "key")
+  Return the result of creating a map iterator from _map_ with kind *"key"*.
+return ? CreateAMapIterator(map, "value")
+  Return the result of creating a map iterator from _map_ with kind *"value"*.
+let jsKey = ! ConvertAnyToJavaScript(key); let jsValue = ! ConvertAnyToJavaScript(value)
+  Let _jsKey_ and _jsValue_ be _key_ and _value_ converted to a JavaScript value.
+let keyType = A.[[maplike declaration]].[[key type]]
+  Let _keyType_ be the key type specified in the maplike declaration.
+let key = ? ConvertToIDL(keyArg, keyType)
+  Let _key_ be _keyArg_ converted to an IDL value of type _keyType_.
+if key is -0𝔽 then set key = +0𝔽
+  If _key_ is -0, set _key_ to +0.
+if MapHas(map, key) is true then return ! ConvertAnyToJavaScript(map[key])
+  If _map_[_key_] exists, then return _map_[_key_], converted to a JavaScript value.
+let keyType = A.[[maplike declaration]].[[key type]]; let valueType = A.[[maplike declaration]].[[value type]]
+  Let _keyType_ be the key type specified in the maplike declaration, and _valueType_ be the value type.
+let value = ? ConvertToIDL(valueArg, valueType)
+  Let _value_ be _valueArg_ converted to an IDL value of type _valueType_.
+let set = O.[[set entries]]
+  Let _set_ be the set entries of the IDL value that represents a reference to _O_.
+return ! ConvertAnyToJavaScript(SizeOf(set))
+  Return _set_'s size, converted to a JavaScript value.
+let closure = closure()
+  Let _closure_ be a new Abstract Closure with no parameters that captures _set_ and _kind_ and performs the following steps when called:
+set entry = ! ConvertAnyToJavaScript(entry)
+  Set _entry_ to be _entry_ converted to a JavaScript value.
+return ? CreateASetIterator(set, "key+value")
+  Return the result of creating a set iterator from _set_ with kind *"key+value"*.
+return ? CreateASetIterator(set, "value")
+  Return the result of creating a set iterator from _set_ with kind *"value"*.
+perform ? Call(callbackFn, thisArg, « jsValue, jsValue, O »)
+  Perform ? Call(_callbackFn_, _thisArg_, « _jsValue_, _jsValue_, _O_»).
+let valueType = A.[[setlike declaration]].[[value type]]
+  Let _valueType_ be the value type specified in the setlike declaration.
+if value is -0𝔽 then set value = +0𝔽
+  If _value_ is -0, set _value_ to +0.
+if IsAnItemOf(value, set) is true then return true else return false
+  If _set_ contains _value_, then return true, otherwise return false.
+for each id in interface.[[LegacyWindowAlias]]
+  For every identifier _id_ in [`LegacyWindowAlias`]'s identifiers:
+for each id in LegacyFactoryFunctionIdentifiersOf(interface)
+  For every identifier _id_ in [`LegacyFactoryFunction`]'s identifiers:
+let defineProperty = CreateBuiltinFunction(steps(given O, P, descriptorObj: return ? DefinePropertyTrapOfAnObservableArray(this, O, P, descriptorObj)), 3, "", « », realm)
+  Let _defineProperty_ be CreateBuiltinFunction(the steps from § 3.10.1 defineProperty, 3, *""*, « », _realm_).
+let deleteProperty = CreateBuiltinFunction(steps(given O, P: return ? DeletePropertyTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+  Let _deleteProperty_ be CreateBuiltinFunction(the steps from § 3.10.2 deleteProperty, 2, *""*, « », _realm_).
+let get = CreateBuiltinFunction(steps(given O, P, Receiver: return ? GetTrapOfAnObservableArray(this, O, P, Receiver)), 3, "", « », realm)
+  Let _get_ be CreateBuiltinFunction(the steps from § 3.10.3 get, 3, *""*, « », _realm_).
+let getOwnPropertyDescriptor = CreateBuiltinFunction(steps(given O, P: return ? GetOwnPropertyDescriptorTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+  Let _getOwnPropertyDescriptor_ be CreateBuiltinFunction(the steps from § 3.10.4 getOwnPropertyDescriptor, 2, *""*, « », _realm_).
+let has = CreateBuiltinFunction(steps(given O, P: return ? HasTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+  Let _has_ be CreateBuiltinFunction(the steps from § 3.10.5 has, 2, *""*, « », _realm_).
+let ownKeys = CreateBuiltinFunction(steps(given O: return ? OwnKeysTrapOfAnObservableArray(this, O)), 1, "", « », realm)
+  Let _ownKeys_ be CreateBuiltinFunction(the steps from § 3.10.6 ownKeys, 1, *""*, « », _realm_).
+let preventExtensions = CreateBuiltinFunction(steps(given O: return ? PreventExtensionsTrapOfAnObservableArray(this, O)), « », 0, "", realm)
+  Let _preventExtensions_ be CreateBuiltinFunction(the steps from § 3.10.7 preventExtensions, « », 0, *""*, _realm_).
+let set = CreateBuiltinFunction(steps(given O, P, V, Receiver: return ? SetTrapOfAnObservableArray(this, O, P, V, Receiver)), « », 4, "", realm)
+  Let _set_ be CreateBuiltinFunction(the steps from § 3.10.8 set, « », 4, *""*, _realm_).
+let handler = thisObject
+  Let _handler_ be the this value.
+if descriptor has field [[Configurable]] and descriptor.[[Configurable]] is true then return false
+  If _descriptor_.[[Configurable]] is present and has the value true, then return false.
+if descriptor has field [[Enumerable]] and descriptor.[[Enumerable]] is true then return false
+  If _descriptor_.[[Enumerable]] is present and has the value true, then return false.
+if descriptor has field [[Writable]] and descriptor.[[Writable]] is false then return false
+  If _descriptor_.[[Writable]] is present and has the value false, then return false.
+if descriptor has field [[Configurable]] and descriptor.[[Configurable]] is false then return false
+  If _descriptor_.[[Configurable]] is present and has the value false, then return false.
+if descriptor has field [[Enumerable]] and descriptor.[[Enumerable]] is false then return false
+  If _descriptor_.[[Enumerable]] is present and has the value false, then return false.
+if index != oldLen - 1 then return false
+  If _index_ ≠ _oldLen_ − 1, then return false.
+perform ? handler.[[DeleteAlgorithm]].(handler.[[BackingList]][index], index)
+  Perform the algorithm steps given by _handler_.[[DeleteAlgorithm]], given _handler_.[[BackingList]][_index_] and _index_.
+assert not #threw()
+  Assert: the above step never throws an exception.
+if P is "length" then return FromPropertyDescriptor(Property Descriptor { [[Configurable]]: false, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: #toNumber(length) })
+  If _P_ is *"length"*, then return ! FromPropertyDescriptor(PropertyDescriptor{[[Configurable]]: false, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: _length_ }).
+return FromPropertyDescriptor(Property Descriptor { [[Configurable]]: true, [[Enumerable]]: true, [[Writable]]: true, [[Value]]: jsValue })
+  Return FromPropertyDescriptor(PropertyDescriptor{[[Configurable]]: true, [[Enumerable]]: true, [[Writable]]: true, [[Value]]: _jsValue_ }).
+if uint32Len != numberLen then throw RangeError
+  If _uint32Len_ ≠ _numberLen_, then throw a `RangeError` exception.
+perform ? handler.[[DeleteAlgorithm]].(handler.[[BackingList]][indexToDelete], indexToDelete)
+  Perform the algorithm steps given by _handler_.[[DeleteAlgorithm]], given _handler_.[[BackingList]][_indexToDelete_] and _indexToDelete_.
+let idlValue = ? ConvertToIDL(V, handler.[[Type]])
+  Let _idlValue_ be the result of converting _V_ to the type given by _handler_.[[Type]].
+perform ? handler.[[SetAlgorithm]].(idlValue, index)
+  Perform the algorithm steps given by _handler_.[[SetAlgorithm]], given _idlValue_ and _index_.
+if index = oldLen then #append(idlValue, handler.[[BackingList]])
+  If _index_ = _oldLen_, then append _idlValue_ to _handler_.[[BackingList]].
+for each interface in InterfacesExposedIn(realm) satisfying (interface has field [[LegacyNamespace]] and interface.[[LegacyNamespace]] is namespace.[[identifier]])
+  For each exposed interface _interface_ which has the [`LegacyNamespace`] extended attribute with the identifier of _namespace_ as its argument,
+let message = AnImplementationDefinedMessage()
+  Let _message_ be an implementation-defined message appropriate for the exceptional situation. The calling specification may contain information to to help implementations construct this message. Implementations need to be cautious not to leak sensitive or secured information when constructing this message, e.g., by including the URL of a cross-origin frame, or information which could identify the user.
+let constructor = #intrinsicNamed(#currentRealm(), #stringConcat("%", T, "%"))
+  Let _constructor_ be current realm.[[Intrinsics]].[[%_T_%]].
+assert IsInTheDOMExceptionNamesTable(name) is true
+  Assert: _name_ appears in the `DOMException` names table.
+set ex.[[message]] = AnImplementationDefinedMessage()
+  Set _ex_'s message to an implementation-defined message appropriate for the exceptional situation. The calling specification may contain information to to help implementations construct this message. Implementations need to be cautious not to leak sensitive or secured information when constructing this message, e.g., by including the URL of a cross-origin frame, or information which could identify the user.
+let ex = NewObjectImplementing(TheInterface(type), #currentRealm())
+  Let _ex_ be a new instance of the interface identified by _type_, created in the current realm.
+perform initialization.(ex)
+  Perform any additional initialization on _ex_ as described by the caller.
+let O = CreateAnException(type)
+  Let _O_ be the result of creating an exception with the same arguments.
+set serialized.[[Stack]] = AnImplementationDefinedStringDerivedFrom(value.[[Stack]])
+  Set _serialized_.[[Stack]] to an implementation-defined string derived from _value_.[[Stack]].
+perform AttachASerializedRepresentationOfOtherData(value, serialized)
+  User agents should attach a serialized representation of any interesting accompanying data which are not yet specified, notably the `line` and `column` properties, to _serialized_.
+if HasOtherDataAttached(serialized) is true then perform DeserializeAndAttachOtherData(serialized, value)
+  If any other data is attached to _serialized_, then deserialize and attach it to _value_.
+
+[line]
+else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~string type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~string type~ ») »
+  Otherwise: if there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a string type • a nullable version of any of the above types • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») »
+  Otherwise: if there is an entry in _S_ that has one of the following types at position _i_ of its type list, • a numeric type • a nullable numeric type • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~boolean~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~boolean~ ») »
+  Otherwise: if there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `boolean` • a nullable `boolean` • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~bigint~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~bigint~ ») »
+  Otherwise: if there is an entry in _S_ that has one of the following types at position _i_ of its type list, • `bigint` • a nullable `bigint` • an annotated type whose inner type is one of the above types • a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types then remove from _S_ all other entries.
+else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~any~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~any~ ») »
+  Otherwise: if there is an entry in _S_ that has `any` at position _i_ of its type list, then remove from _S_ all other entries.
+
+let i = 0
+  Initialize _i_ to be 0.
+let steps = closure(rest passedArguments)
+  Let _steps_ be the following steps:
+let values = ValuePairsToIterateOver(object.[[target]])
+  Let _values_ be _object_'s target's value pairs to iterate over.
+let set = O.[[set entries]]
+  Let _set_ be _O_'s set entries.
+let map = O.[[map entries]]
+  Let _map_ be _O_'s map entries.
+if WithoutAnnotations(U).[[kind]] is ~nullable type~ then
+  If _U_ is a nullable type, then:
+if WithoutAnnotations(U).[[kind]] is ~union type~ then
+  If _U_ is a union type, then:
+if C.[[construct]] is ~interface mixin~ then
+  If _C_ is an interface mixin, then:
+if construct.[[construct]] is ~interface mixin~ then
+  If _construct_ is an interface mixin, then:
+
+[line]
+in parts
+  ↪ interface-like
+in parts
+  ↪ dictionary-like
+in parts
+  ↪ sequence-like
+
+[line]
+if IncludesANullableType(one) is true and IncludesANullableOrADictionaryType(other) is true or IncludesANullableType(other) is true and IncludesANullableOrADictionaryType(one) is true then return false
+  If one type includes a nullable type and the other type either includes a nullable type, is a union type with flattened member types including a dictionary type, or is a dictionary type, return false.
+if IsAUnionOrNullableUnionType(one) is true and IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+  If both types are either a union type or nullable union type, return true if each member type of the one is distinguishable with each member type of the other, or false otherwise.
+if IsAUnionOrNullableUnionType(one) is true or IsAUnionOrNullableUnionType(other) is true then return EachIsDistinguishableWithEach(one, other)
+  If one type is a union type or nullable union type, return true if each member type of the union type is distinguishable with the non-union type, or false otherwise.
+return IsMarkedIn($t, a, b) and then
+  ‖ ∅ ‖ undefined ‖ boolean ‖ numeric types ‖ bigint ‖ string types ‖ object ‖ symbol ‖ interface-like ‖ callback function ‖ dictionary-like ‖ async sequence ‖ sequence-like ‖ $t:table
+
+[line]
+note "it shows how somebody else would write it"
+  …
+[line]
+return ? CreateAFrozenArray(values, T)
+  Return the result of creating a frozen array from _values_.
+
+[line]
+let a = InnermostType(one); let b = InnermostType(other)
+  Consider the two *"innermost"* types derived by taking each type's inner type if it is an annotated type, and then taking its inner type inner type if the result is a nullable type. If these two innermost types appear or are in categories appearing in the following table and there is a “●” mark in the corresponding entry or there is a letter in the corresponding entry and the designated additional requirement below the table is satisfied, then return true. Otherwise return false. Categories:
+[line]
+let T = TheTypeParameterOf(promise); let onFulfilledSteps = closure(V)
+  Let _onFulfilledSteps_ be the following steps given argument _V_:
+let ex = NewObjectImplementing(TheInterface("DOMException"), #currentRealm())
+  Let _ex_ be a new `DOMException` created in the current realm.

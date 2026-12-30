@@ -1,0 +1,12 @@
+clause create-a-namespace-object: The namespace object for a given namespace _namespace_ and realm _realm_ is created as follows:
+
+  operation CreateANamespaceObject(namespace, realm)
+    let namespaceObject = OrdinaryObjectCreate(realm.[[Intrinsics]].[[%Object.prototype%]])
+    perform DefineTheRegularAttributes(namespace, namespaceObject, realm)
+    perform DefineTheRegularOperations(namespace, namespaceObject, realm)
+    perform DefineTheConstants(namespace, namespaceObject, realm)
+    for each interface in InterfacesExposedIn(realm) satisfying (interface has field [[LegacyNamespace]] and interface.[[LegacyNamespace]] is namespace.[[identifier]])
+      let id = interface.[[identifier]]
+      let interfaceObject = CreateAnInterfaceObject(interface, id, realm)
+      perform ! DefinePropertyOrThrow(namespaceObject, id, Property Descriptor { [[Value]]: interfaceObject, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    return namespaceObject

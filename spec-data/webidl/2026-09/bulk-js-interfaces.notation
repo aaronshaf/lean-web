@@ -1,0 +1,819 @@
+clause implementation-check-an-object: To implementation-check an object _jsValue_ against the interface _interface_, with the identifier _name_ and the type _type_:
+
+  operation ImplementationCheckAnObject(jsValue, interface, name, type): normal | throw
+    let object = ? ToObject(jsValue)
+    if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, name, type)
+    if Implements(object, interface) is false then throw TypeError
+    return object
+
+clause create-an-interface-object: The interface object for a given interface _I_ with identifier _id_ and in realm _realm_ is created as follows:
+
+  operation CreateAnInterfaceObject(I, id, realm)
+    let steps = OverriddenConstructorStepsOr(I, closure(rest passedArguments))
+      if #isEmpty(I.[[constructor operations]]) then throw TypeError
+      if NewTarget is undefined then throw TypeError
+      let args = passedArguments
+      let n = #listLength(args)
+      let id = I.[[identifier]]
+      let S = ComputeTheEffectiveOverloadSet(~constructors~, id, n, I)
+      let (constructor, values) = ? ResolveAnOverload(S, args)
+      let object = ? CreateAPlatformObject(I, realm, NewTarget)
+      perform ? RunTheMethodSteps(constructor, object, values)
+      let O = object
+      assert Implements(O, I) is true
+      assert O.[[Realm]] is realm
+      return O
+    let constructorProto = realm.[[Intrinsics]].[[%Function.prototype%]]
+    if I.[[inherited interface]] is not null then set constructorProto = InterfaceObjectOf(I.[[inherited interface]], realm)
+    let unforgeables = OrdinaryObjectCreate(null)
+    perform DefineTheUnforgeableRegularOperations(I, unforgeables, realm)
+    perform DefineTheUnforgeableRegularAttributes(I, unforgeables, realm)
+    set F.[[Unforgeables]] = unforgeables
+    let length = 0
+    if not #isEmpty(I.[[constructor operations]]) then
+      let S = ComputeTheEffectiveOverloadSet(~constructors~, id, 0, I)
+      set length = ShortestArgumentList(S)
+    let F = CreateBuiltinFunction(steps, length, id, « [[Unforgeables]] », realm, constructorProto)
+    let proto = CreateAnInterfacePrototypeObject(I, realm)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: proto, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    perform DefineTheConstants(I, F, realm)
+    perform DefineTheStaticAttributes(I, F, realm)
+    perform DefineTheStaticOperations(I, F, realm)
+    return F
+
+clause create-a-legacy-factory-function: The legacy factory function with identifier _id_ for a given interface _I_ in realm _realm_ is created as follows:
+
+  operation CreateALegacyFactoryFunction(id, I, realm)
+    let steps = closure(rest passedArguments)
+      if NewTarget is undefined then throw TypeError
+      let args = passedArguments
+      let n = #listLength(args)
+      let S = ComputeTheEffectiveOverloadSet(~legacy factory functions~, id, n, I)
+      let (constructor, values) = ? ResolveAnOverload(S, args)
+      let object = ? CreateAPlatformObject(I, realm, NewTarget)
+      perform ? RunTheMethodSteps(constructor, object, values)
+      let O = object
+      assert Implements(O, I) is true
+      assert O.[[Realm]] is realm
+      return O
+    let S = ComputeTheEffectiveOverloadSet(~legacy factory functions~, id, 0, I)
+    let length = ShortestArgumentList(S)
+    let F = CreateBuiltinFunction(steps, length, id, « », realm)
+    let proto = InterfacePrototypeObjectOf(I, realm)
+    perform ! DefinePropertyOrThrow(F, "prototype", Property Descriptor { [[Value]]: proto, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+    return F
+
+clause create-an-interface-prototype-object: The interface prototype object for a given interface _interface_ and realm _realm_ is created as follows:
+
+  operation CreateAnInterfacePrototypeObject(interface, realm)
+    let proto = null
+    if interface has field [[Global]] and interface has field [[named property getter]] then set proto = CreateANamedPropertiesObject(interface, realm)
+    else if interface.[[inherited interface]] is not null then set proto = InterfacePrototypeObjectOf(interface.[[inherited interface]], realm)
+    else if interface.[[identifier]] is "DOMException" then set proto = realm.[[Intrinsics]].[[%Error.prototype%]]
+    else set proto = realm.[[Intrinsics]].[[%Object.prototype%]]
+    assert proto is an Object
+    let interfaceProtoObj = null
+    if IsGlobalPrototypeChainMutable(realm) is true then
+      set interfaceProtoObj = OrdinaryObjectCreate(proto)
+    else if interface has field [[Global]] or interface has field [[is inherited by a global interface]] then
+      set interfaceProtoObj = MakeBasicObject(« [[Prototype]], [[Extensible]] »)
+      set interfaceProtoObj.[[Prototype]] = proto
+      perform SetImmutablePrototypeMethods(interfaceProtoObj)
+    else set interfaceProtoObj = OrdinaryObjectCreate(proto)
+    if not #isEmpty(interface.[[unscopable members]]) then
+      let unscopableObject = OrdinaryObjectCreate(null)
+      for each member in ExposedIn(realm, interface.[[unscopable members]])
+        let id = member.[[identifier]]
+        perform ! CreateDataPropertyOrThrow(unscopableObject, id, true)
+      let desc = Property Descriptor { [[Value]]: unscopableObject, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true }
+      perform ! DefinePropertyOrThrow(interfaceProtoObj, %Symbol.unscopables%, desc)
+    if interface has no field [[Global]] then
+      perform DefineTheRegularAttributes(interface, interfaceProtoObj, realm)
+      perform DefineTheRegularOperations(interface, interfaceProtoObj, realm)
+      perform DefineTheIterationMethods(interface, interfaceProtoObj, realm)
+      perform DefineTheAsynchronousIterationMethods(interface, interfaceProtoObj, realm)
+    perform DefineTheConstants(interface, interfaceProtoObj, realm)
+    if interface has no field [[LegacyNoInterfaceObject]] then
+      let constructor = InterfaceObjectOf(interface, realm)
+      let desc = Property Descriptor { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true, [[Value]]: constructor }
+      perform ! DefinePropertyOrThrow(interfaceProtoObj, "constructor", desc)
+    return interfaceProtoObj
+
+clause create-a-named-properties-object: The named properties object for a given interface _interface_ and realm _realm_, is created as follows:
+
+  operation CreateANamedPropertiesObject(interface, realm)
+    let proto = null
+    if interface.[[inherited interface]] is not null then set proto = InterfacePrototypeObjectOf(interface.[[inherited interface]], realm)
+    else set proto = realm.[[Intrinsics]].[[%Object.prototype%]]
+    let obj = MakeBasicObject(« [[Prototype]], [[Extensible]], [[Realm]], [[named interface]] »)
+    set obj.[[GetOwnProperty]] = algorithm "GetOwnPropertyOfANamedPropertiesObject"; set obj.[[named interface]] = interface; set obj.[[Realm]] = realm
+    set obj.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyOfANamedPropertiesObject"
+    set obj.[[Delete]] = algorithm "DeleteOfANamedPropertiesObject"
+    set obj.[[SetPrototypeOf]] = algorithm "SetPrototypeOfANamedPropertiesObject"
+    set obj.[[PreventExtensions]] = algorithm "PreventExtensionsOfANamedPropertiesObject"
+    set obj.[[Prototype]] = proto
+    return obj
+
+clause named-properties-object-getownproperty: When the [[GetOwnProperty]] internal method of a named properties object _O_ is called with property key _P_, the following steps are taken:
+
+  operation GetOwnPropertyOfANamedPropertiesObject(O, P): normal | throw
+    let A = O.[[named interface]]
+    let object = O.[[Realm]].[[the realm s global object]]
+    assert Implements(object, A) is true
+    if IsNamedPropertyVisible(P, object) is true then
+      let operation = NamedPropertyGetterOf(O)
+      let value = ~uninitialized~
+      if operation.[[identifier]] is "" then set value = ? ValueOfANamedProperty(O, operation, P)
+      else set value = ? ValueOfANamedProperty(O, operation, P)
+      let desc = Property Descriptor {  }
+      set desc.[[Value]] = ! ConvertAnyToJavaScript(value)
+      if HasUnenumerableNamedProperties(A) is true then set desc.[[Enumerable]] = false else set desc.[[Enumerable]] = true
+      set desc.[[Writable]] = true; set desc.[[Configurable]] = true
+      return desc
+    return OrdinaryGetOwnProperty(O, P)
+
+clause named-properties-object-defineownproperty: When the [[DefineOwnProperty]] internal method of a named properties object is called, the following steps are taken:
+
+  operation DefineOwnPropertyOfANamedPropertiesObject(O, P, Desc)
+    return false
+
+clause named-properties-object-delete: When the [[Delete]] internal method of a named properties object is called, the following steps are taken:
+
+  operation DeleteOfANamedPropertiesObject(O, P)
+    return false
+
+clause named-properties-object-setprototypeof: When the [[SetPrototypeOf]] internal method of a named properties object _O_ is called with JavaScript language value _V_, the following step is taken:
+
+  operation SetPrototypeOfANamedPropertiesObject(O, V): normal | throw
+    if IsGlobalPrototypeChainMutable(O.[[Realm]]) is true then return OrdinarySetPrototypeOf(O, V)
+    return ? SetImmutablePrototype(O, V)
+
+clause named-properties-object-preventextensions: When the [[PreventExtensions]] internal method of a named properties object is called, the following steps are taken:
+
+  operation PreventExtensionsOfANamedPropertiesObject(O)
+    return false
+
+clause define-the-constants: To define the constants of interface, callback interface, or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheConstants(definition, target, realm)
+    for each const in definition.[[constants]]
+      if IsExposed(const, realm) is false then continue
+      let value = ! ConvertToJavaScript(const.[[value]], const.[[type]])
+      let desc = Property Descriptor { [[Writable]]: false, [[Enumerable]]: true, [[Configurable]]: false, [[Value]]: value }
+      let id = const.[[identifier]]
+      perform ! DefinePropertyOrThrow(target, id, desc)
+
+clause define-the-regular-attributes: To define the regular attributes of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheRegularAttributes(definition, target, realm)
+    let attributes = definition.[[regular attributes]]
+    set attributes = WithoutTheUnforgeable(attributes)
+    perform DefineTheAttributes(attributes, definition, target, realm)
+
+clause define-the-static-attributes: To define the static attributes of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheStaticAttributes(definition, target, realm)
+    let attributes = definition.[[static attributes]]
+    perform DefineTheAttributes(attributes, definition, target, realm)
+
+clause define-the-unforgeable-regular-attributes: To define the unforgeable regular attributes of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheUnforgeableRegularAttributes(definition, target, realm)
+    let attributes = definition.[[unforgeable regular attributes]]
+    perform DefineTheAttributes(attributes, definition, target, realm)
+
+clause define-the-attributes: To define the attributes _attributes_ of interface or namespace _definition_ on _target_ given realm _realm_, run the following steps:
+
+  operation DefineTheAttributes(attributes, definition, target, realm)
+    for each attr in attributes
+      if IsExposed(attr, realm) is false then continue
+      let getter = CreateAnAttributeGetter(attr, definition, realm)
+      let setter = CreateAnAttributeSetter(attr, definition, realm)
+      if attr.[[unforgeable]] is true then let configurable = false else let configurable = true
+      let desc = Property Descriptor { [[Get]]: getter, [[Set]]: setter, [[Enumerable]]: true, [[Configurable]]: configurable }
+      let id = attr.[[identifier]]
+      perform ! DefinePropertyOrThrow(target, id, desc)
+      if attr.[[type]].[[kind]] is ~observable array type~ then perform SetTheBackingObservableArray(target, attr, CreateAnObservableArrayExoticObject(realm, attr.[[type]].[[type parameter]], attr.[[set an indexed value]], attr.[[delete an indexed value]]))
+
+clause dfn-attribute-getter: The attribute getter is created as follows, given an attribute _attribute_, a namespace or interface _target_, and a realm _realm_:
+
+  operation CreateAnAttributeGetter(attribute, target, realm)
+    let steps = closure(rest passedArguments)
+      let result = RunSteps(closure())
+        let idlObject = null
+        if target.[[is a namespace]] is false and attribute.[[static]] is false then
+          if this is not one of (null, undefined) then let jsValue = this else let jsValue = realm.[[GlobalObject]]
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, attribute.[[identifier]], "getter")
+          if Implements(jsValue, target) is false then
+            if attribute has field [[LegacyLenientThis]] then return undefined
+            else throw TypeError
+          if attribute.[[type]].[[kind]] is ~observable array type~ then return BackingObservableArray(jsValue, attribute)
+          set idlObject = jsValue
+        let R = ? RunTheGetterStepsOf(attribute, target, idlObject)
+        return ? ConvertToJavaScript(R, attribute.[[type]])
+      catch E of result
+        if attribute.[[type]].[[kind]] is ~promise type~ then return ! Call(%Promise.reject%, %Promise%, « E »)
+        else return ThrowCompletion(E)
+    let name = #stringConcat("get ", attribute.[[identifier]])
+    let F = CreateBuiltinFunction(steps, 0, name, « », realm)
+    return F
+
+clause dfn-attribute-setter: The attribute setter is created as follows, given an attribute _attribute_, a namespace or interface _target_, and a realm _realm_:
+
+  operation CreateAnAttributeSetter(attribute, target, realm)
+    if target.[[is a namespace]] is true then
+      assert attribute.[[read only]] is true
+      return undefined
+    if attribute.[[read only]] is true and attribute has no field [[LegacyLenientSetter]] and attribute has no field [[PutForwards]] and attribute has no field [[Replaceable]] then return undefined
+    assert attribute.[[type]].[[kind]] is not ~promise type~
+    let steps = closure(rest passedArguments)
+      let V = undefined
+      if not #isEmpty(passedArguments) then set V = passedArguments[0]
+      let id = attribute.[[identifier]]
+      let idlObject = null
+      if attribute.[[static]] is false then
+        if this is not one of (null, undefined) then let jsValue = this else let jsValue = realm.[[GlobalObject]]
+        if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, id, "setter")
+        if Implements(jsValue, target) is true then let validThis = true else let validThis = false
+        if validThis is false and attribute has no field [[LegacyLenientThis]] then throw TypeError
+        if attribute has field [[Replaceable]] then
+          perform ? CreateDataPropertyOrThrow(jsValue, id, V)
+          return undefined
+        if validThis is false then return undefined
+        if attribute has field [[LegacyLenientSetter]] then return undefined
+        if attribute has field [[PutForwards]] then
+          let Q = ? Get(jsValue, id)
+          if Q is not an Object then throw TypeError
+          let forwardId = attribute.[[PutForwards]]
+          perform ? Set(Q, forwardId, V, false)
+          return undefined
+        set idlObject = jsValue
+        if attribute.[[type]].[[kind]] is ~observable array type~ then
+          let newValues = ? ConvertToSequence(V, attribute.[[type]].[[type parameter]])
+          let oa = BackingObservableArray(idlObject, attribute)
+          perform ? SetTheLength(oa.[[ProxyHandler]], 0𝔽)
+          let i = 0
+          while i < #listLength(newValues)
+            perform ? oa.[[ProxyHandler]].[[SetAlgorithm]].(newValues[i], i)
+            #append(newValues[i], oa.[[ProxyHandler]].[[BackingList]])
+          return undefined
+      in parts
+        if attribute.[[type]].[[kind]] is ~enumeration type~ then
+          let S = ? ToString(V)
+          if attribute.[[type]].[[values]] does not contain S then return undefined
+          else let idlValue = S
+        else
+          let idlValue = ? ConvertToIDLFor(V, attribute.[[type]], TreatsNonObjectAsNull(attribute.[[type]]))
+      perform ? attribute.[[setter steps]].(idlObject, idlValue)
+      return undefined
+    let name = #stringConcat("set ", id)
+    let F = CreateBuiltinFunction(steps, 1, name, « », realm)
+    return F
+
+clause define-the-regular-operations: To define the regular operations of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheRegularOperations(definition, target, realm)
+    let operations = definition.[[regular operations]]
+    set operations = WithoutTheUnforgeable(operations)
+    perform DefineTheOperations(operations, definition, target, realm)
+
+clause define-the-static-operations: To define the static operations of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheStaticOperations(definition, target, realm)
+    let operations = definition.[[static operations]]
+    perform DefineTheOperations(operations, definition, target, realm)
+
+clause define-the-unforgeable-regular-operations: To define the unforgeable regular operations of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheUnforgeableRegularOperations(definition, target, realm)
+    let operations = definition.[[unforgeable regular operations]]
+    perform DefineTheOperations(operations, definition, target, realm)
+
+clause define-the-operations: To define the operations _operations_ of interface or namespace _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheOperations(operations, definition, target, realm)
+    for each op in operations
+      if IsExposed(op, realm) is false then continue
+      let method = CreateAnOperationFunction(op, definition, realm)
+      if op.[[unforgeable]] is true then let modifiable = false else let modifiable = true
+      let desc = Property Descriptor { [[Value]]: method, [[Writable]]: modifiable, [[Enumerable]]: true, [[Configurable]]: modifiable }
+      let id = op.[[identifier]]
+      perform ! DefinePropertyOrThrow(target, id, desc)
+
+clause dfn-create-operation-function: To create an operation function, given an operation _op_, a namespace or interface _target_, and a realm _realm_:
+
+  operation CreateAnOperationFunction(op, target, realm)
+    let id = op.[[identifier]]
+    let steps = closure(rest args)
+      let result = RunSteps(closure())
+        let idlObject = null
+        if target.[[is a namespace]] is false and op.[[static]] is false then
+          if this is not one of (null, undefined) then let jsValue = this else let jsValue = realm.[[GlobalObject]]
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, id, "method")
+          if Implements(jsValue, target) is false then throw TypeError
+          set idlObject = jsValue
+        let n = #listLength(args)
+        let S = ComputeTheEffectiveOverloadSet(TheKindOfOperation(op), id, n, target)
+        let (operation, values) = ? ResolveAnOverload(S, args)
+        let R = null
+        if operation has field [[Default]] then
+          assert HasDefaultMethodSteps(operation) is true
+          set R = ? RunTheDefaultMethodSteps(operation, target, idlObject, values)
+        else set R = ? RunTheMethodSteps(operation, idlObject, values)
+        return ? ConvertToJavaScript(R, op.[[return type]])
+      catch E of result
+        if op.[[return type]].[[kind]] is ~promise type~ then return ! Call(%Promise.reject%, %Promise%, « E »)
+        else return ThrowCompletion(E)
+    let S = ComputeTheEffectiveOverloadSet(TheKindOfOperation(op), id, 0, target)
+    let length = ShortestArgumentList(S)
+    let F = CreateBuiltinFunction(steps, length, id, « », realm)
+    return F
+
+clause default-tojson-steps: The default toJSON steps for an interface _I_ are:
+
+  operation TheDefaultToJSONSteps(I, thisObject): normal | throw
+    let map = MapOf()
+    let stack = CreateAnInheritanceStack(I)
+    perform ? CollectAttributeValuesOfAnInheritanceStack(thisObject, stack, map)
+    let result = OrdinaryObjectCreate(%Object.prototype%)
+    for each (key, value) in map
+      let k = ! ConvertAnyToJavaScript(key)
+      let v = ! ConvertAnyToJavaScript(value)
+      perform ! CreateDataPropertyOrThrow(result, k, v)
+    return result
+
+clause collect-attribute-values-of-an-inheritance-stack: To collect attribute values of an inheritance stack given a platform object _object_, a stack _stack_, and an ordered map _map_:
+
+  operation CollectAttributeValuesOfAnInheritanceStack(object, stack, map): normal | throw
+    let I = PopFrom(stack)
+    perform ? CollectAttributeValues(object, I, map)
+    if not #isEmpty(stack) then perform ? CollectAttributeValuesOfAnInheritanceStack(object, stack, map)
+
+clause collect-attribute-values: To collect attribute values given a platform object _object_, an interface _I_, and an ordered map _map_:
+
+  operation CollectAttributeValues(object, I, map): normal | throw
+    if DeclaresADefaultToJSONOperation(I) is true then
+      for each attr in ExposedRegularAttributesOf(I, object.[[Realm]])
+        let id = attr.[[identifier]]
+        let value = ? RunTheGetterStepsOf(attr, I, object)
+        if IsAJSONType(attr.[[type]]) is true then set map[id] = value
+
+clause create-an-inheritance-stack: To create an inheritance stack for interface _I_, run the following steps:
+
+  operation CreateAnInheritanceStack(I)
+    let stack = « »
+    perform PushOnto(I, stack)
+    while I.[[inherited interface]] is not null
+      set I = I.[[inherited interface]]
+      perform PushOnto(I, stack)
+    return stack
+
+clause js-stringifier/1: The value of the property is the built-in function object CreateBuiltinFunction(_toStringSteps_, 0, *"toString"*, « »), where _toStringSteps_ is the following algorithm:
+
+  operation TheStepsOfAStringifier(thisObject, interface): normal | throw
+    let thisValue = thisObject
+    let O = ? ToObject(thisValue)
+    if IsAPlatformObject(O) is true then perform ? PerformASecurityCheck(O, IdentifierOfTheStringifier(interface), "method")
+    if Implements(O, interface) is false then throw TypeError
+    let V = ~uninitialized~
+    in parts
+      if interface.[[stringifier]] is ~declaration~ then
+        set V = ? interface.[[stringification behavior]].(O)
+      else if interface.[[stringifier]] is not ~declaration~ then
+        set V = ? RunTheGetterStepsOf(interface.[[stringifier]], interface, O)
+    return ? ConvertAnyToJavaScript(V)
+
+clause define-the-iteration-methods: To define the iteration methods of interface _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheIterationMethods(definition, target, realm)
+    if definition has field [[indexed property getter]] then
+      perform ! DefinePropertyOrThrow(target, %Symbol.iterator%, Property Descriptor { [[Value]]: %Array.prototype.values%, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      if definition has field [[value iterator]] then
+        perform ! CreateDataPropertyOrThrow(target, "entries", %Array.prototype.entries%)
+        perform ! CreateDataPropertyOrThrow(target, "keys", %Array.prototype.keys%)
+        perform ! CreateDataPropertyOrThrow(target, "values", %Array.prototype.values%)
+        perform ! CreateDataPropertyOrThrow(target, "forEach", %Array.prototype.forEach%)
+    else if definition has field [[pair iterator]] then
+      in parts
+        let steps = closure(rest passedArguments)
+          let jsValue = ? ToObject(this)
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "%Symbol.iterator%", "method")
+          if Implements(jsValue, definition) is false then throw TypeError
+          return NewDefaultIteratorObject(definition, jsValue, "key+value", 0, realm)
+        let F = CreateBuiltinFunction(steps, 0, "entries", « », realm)
+        perform ! DefinePropertyOrThrow(target, %Symbol.iterator%, Property Descriptor { [[Value]]: F, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+        perform ! CreateDataPropertyOrThrow(target, "entries", F)
+      in parts
+        let steps = closure(rest passedArguments)
+          let jsValue = ? ToObject(this)
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "keys", "method")
+          if Implements(jsValue, definition) is false then throw TypeError
+          return NewDefaultIteratorObject(definition, jsValue, "key", 0, realm)
+        let F = CreateBuiltinFunction(steps, 0, "keys", « », realm)
+        perform ! CreateDataPropertyOrThrow(target, "keys", F)
+      in parts
+        let steps = closure(rest passedArguments)
+          let jsValue = ? ToObject(this)
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "values", "method")
+          if Implements(jsValue, definition) is false then throw TypeError
+          return NewDefaultIteratorObject(definition, jsValue, "value", 0, realm)
+        let F = CreateBuiltinFunction(steps, 0, "values", « », realm)
+        perform ! CreateDataPropertyOrThrow(target, "values", F)
+      in parts
+        let steps = closure(callback, thisArg)
+          let jsValue = ? ToObject(this)
+          if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "forEach", "method")
+          if Implements(jsValue, definition) is false then throw TypeError
+          let idlCallback = ? ConvertToIDL(callback, TheIDLType("Function"))
+          let idlObject = jsValue
+          let pairs = ValuePairsToIterateOver(idlObject)
+          let i = 0
+          while i < #listLength(pairs)
+            let pair = pairs[i]
+            perform ? InvokeACallbackFunction(idlCallback, « pair.[[value]], pair.[[key]], idlObject », "rethrow", thisArg)
+            set pairs = ValuePairsToIterateOver(idlObject)
+            set i = i + 1
+        let F = CreateBuiltinFunction(steps, 1, "forEach", « », realm)
+        perform ! CreateDataPropertyOrThrow(target, "forEach", F)
+
+clause iterator-result: The iterator result for a value pair _pair_ and a kind _kind_ is given by the following steps:
+
+  operation IteratorResult(pair, kind): normal | throw
+    in parts
+      if kind is "key" then
+        let idlKey = pair.[[key]]
+        let key = ! ConvertAnyToJavaScript(idlKey)
+        let result = key
+      else if kind is "value" then
+        let idlValue = pair.[[value]]
+        let value = ! ConvertAnyToJavaScript(idlValue)
+        let result = value
+      else if kind is "key+value" then
+        let idlKey = pair.[[key]]
+        let idlValue = pair.[[value]]
+        let key = ! ConvertAnyToJavaScript(idlKey)
+        let value = ! ConvertAnyToJavaScript(idlValue)
+        let array = ! ArrayCreate(2)
+        perform ! CreateDataPropertyOrThrow(array, "0", key)
+        perform ! CreateDataPropertyOrThrow(array, "1", value)
+        let result = array
+    return CreateIteratorResultObject(result, false)
+
+clause js-iterator-prototype-object/2: An iterator prototype object must have a `next` data property with attributes { [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true } and whose value is the built-in function object CreateBuiltinFunction(_nextSteps_, 0, *"next"*, « »), where _nextSteps_ is the following algorithm:
+
+  operation TheNextStepsOfAnIterator(thisObject, theInterface): normal | throw
+    let interface = theInterface
+    let thisValue = thisObject
+    let object = ? ToObject(thisValue)
+    if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, "next", "method")
+    if IsADefaultIteratorObject(object, interface) is false then throw TypeError
+    let index = object.[[index]]
+    let kind = object.[[kind]]
+    let values = ValuePairsToIterateOver(object.[[target]])
+    let len = #listLength(values)
+    if index >= len then return CreateIteratorResultObject(undefined, true)
+    let pair = values[index]
+    set object.[[index]] = index + 1
+    return ? IteratorResult(pair, kind)
+
+clause define-the-asynchronous-iteration-methods: To define the asynchronous iteration methods of interface _definition_ on _target_, given realm _realm_, run the following steps:
+
+  operation DefineTheAsynchronousIterationMethods(definition, target, realm)
+    if definition has no field [[asynchronously iterable declaration]] then return ~unused~
+    assert not (definition has field [[indexed property getter]] or definition has field [[value iterator]] or definition has field [[pair iterator]])
+    if definition.[[asynchronously iterable declaration]] is ~pair~ then
+      let steps = closure(rest args)
+        let jsValue = ? ToObject(this)
+        if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "%Symbol.asyncIterator%", "method")
+        if Implements(jsValue, definition) is false then throw TypeError
+        let idlObject = jsValue
+        let idlArgs = ? ConvertArgumentsForAnAsynchronousIteratorMethod(definition, args)
+        let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "key+value", false, realm)
+        if definition has field [[asynchronous iterator initialization steps]] then perform ? definition.[[asynchronous iterator initialization steps]].(idlObject, iterator, idlArgs)
+        return iterator
+      let F = CreateBuiltinFunction(steps, 0, "entries", « », realm)
+      perform ! DefinePropertyOrThrow(target, %Symbol.asyncIterator%, Property Descriptor { [[Value]]: F, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! CreateDataPropertyOrThrow(target, "entries", F)
+    if definition.[[asynchronously iterable declaration]] is ~pair~ then
+      let steps = closure(rest args)
+        let jsValue = ? ToObject(this)
+        if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "keys", "method")
+        if Implements(jsValue, definition) is false then throw TypeError
+        let idlObject = jsValue
+        let idlArgs = ? ConvertArgumentsForAnAsynchronousIteratorMethod(definition, args)
+        let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "key", false, realm)
+        if definition has field [[asynchronous iterator initialization steps]] then perform ? definition.[[asynchronous iterator initialization steps]].(idlObject, iterator, idlArgs)
+        return iterator
+      let F = CreateBuiltinFunction(steps, 0, "keys", « », realm)
+      perform ! CreateDataPropertyOrThrow(target, "keys", F)
+    in parts
+      let steps = closure(rest args)
+        let jsValue = ? ToObject(this)
+        if IsAPlatformObject(jsValue) is true then perform ? PerformASecurityCheck(jsValue, "values", "method")
+        if Implements(jsValue, definition) is false then throw TypeError
+        let idlObject = jsValue
+        let idlArgs = ? ConvertArgumentsForAnAsynchronousIteratorMethod(definition, args)
+        let iterator = NewDefaultAsynchronousIteratorObject(definition, idlObject, "value", false, realm)
+        if definition has field [[asynchronous iterator initialization steps]] then perform ? definition.[[asynchronous iterator initialization steps]].(idlObject, iterator, idlArgs)
+        return iterator
+      let F = CreateBuiltinFunction(steps, 0, "values", « », realm)
+      perform ! CreateDataPropertyOrThrow(target, "values", F)
+      if definition.[[asynchronously iterable declaration]] is ~value~ then perform ! DefinePropertyOrThrow(target, %Symbol.asyncIterator%, Property Descriptor { [[Value]]: F, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause converting-arguments-for-an-asynchronous-iterator-method: To convert arguments for an asynchronous iterator method, given an interface _definition_ that has an asynchronously iterable declaration and a list of JavaScript values _args_:
+
+  operation ConvertArgumentsForAnAsynchronousIteratorMethod(definition, args): normal | throw
+    let idlArgs = « »
+    let argCount = #listLength(definition.[[arguments of the asynchronously iterable declaration]])
+    let i = 0
+    while i < argCount
+      if i >= #listLength(args) or args[i] is undefined then
+        if definition.[[arguments of the asynchronously iterable declaration]][i] has field [[default value]] then #append(? DefaultValueOf(definition.[[arguments of the asynchronously iterable declaration]][i]), idlArgs)
+        else #append(~missing~, idlArgs)
+      else #append(? ConvertToIDL(args[i], definition.[[arguments of the asynchronously iterable declaration]][i].[[type]]), idlArgs)
+      set i = i + 1
+    return idlArgs
+
+clause js-asynchronous-iterator-prototype-object: An asynchronous iterator prototype object must have a `next` data property with attributes { [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true } and whose value is the built-in function object CreateBuiltinFunction(_nextSteps_, 0, *"next"*, « »), where _nextSteps_ is the following algorithm:
+
+  operation TheNextStepsOfAnAsynchronousIterator(thisObject, theInterface): normal | throw
+    let interface = theInterface
+    let thisValidationPromiseCapability = ! NewPromiseCapability(%Promise%)
+    let thisValue = thisObject
+    let object = Completion(ToObject(thisValue))
+    if object is a throw then perform ! Call(thisValidationPromiseCapability.[[Reject]], undefined, « object.[[Value]] »); return thisValidationPromiseCapability.[[Promise]] else set object = object.[[Value]]
+    in one step
+      if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, "next", "method")
+      if #threw(e) then
+        perform ! Call(thisValidationPromiseCapability.[[Reject]], undefined, « e »)
+        return thisValidationPromiseCapability.[[Promise]]
+    if IsADefaultAsynchronousIteratorObject(object, interface) is false then
+      let error = #newError(~TypeError~)
+      perform ! Call(thisValidationPromiseCapability.[[Reject]], undefined, « error »)
+      return thisValidationPromiseCapability.[[Promise]]
+    let nextSteps = closure()
+      let nextPromiseCapability = ! NewPromiseCapability(%Promise%)
+      if object.[[is finished]] is true then
+        let result = CreateIteratorResultObject(undefined, true)
+        perform ! Call(nextPromiseCapability.[[Resolve]], undefined, « result »)
+        return nextPromiseCapability.[[Promise]]
+      let kind = object.[[kind]]
+      let nextPromise = (? interface.[[get the next iteration result]].(object.[[target]], object)).[[Promise]]
+      let fulfillSteps = closure(next)
+        set object.[[ongoing promise]] = null
+        if next is ~end of iteration~ then
+          set object.[[is finished]] = true
+          return CreateIteratorResultObject(undefined, true)
+        else if interface.[[asynchronously iterable declaration]] is ~pair~ then
+          assert IsAValuePair(next) is true
+          return ? IteratorResult(next, kind)
+        else
+          assert interface.[[asynchronously iterable declaration]] is ~value~
+          assert next is not ~end of iteration~ and next is not a value pair
+          let value = ! ConvertAnyToJavaScript(next)
+          return CreateIteratorResultObject(value, false)
+      let onFulfilled = CreateBuiltinFunction(fulfillSteps, 1, "", « »)
+      let rejectSteps = closure(reason)
+        set object.[[ongoing promise]] = null
+        set object.[[is finished]] = true
+        return ThrowCompletion(reason)
+      let onRejected = CreateBuiltinFunction(rejectSteps, 1, "", « »)
+      perform PerformPromiseThen(nextPromise, onFulfilled, onRejected, nextPromiseCapability)
+      return nextPromiseCapability.[[Promise]]
+    let ongoingPromise = object.[[ongoing promise]]
+    if ongoingPromise is not null then
+      let afterOngoingPromiseCapability = ! NewPromiseCapability(%Promise%)
+      let onSettled = CreateBuiltinFunction(nextSteps, 0, "", « »)
+      perform PerformPromiseThen(ongoingPromise, onSettled, onSettled, afterOngoingPromiseCapability)
+      set object.[[ongoing promise]] = afterOngoingPromiseCapability.[[Promise]]
+    else
+      set object.[[ongoing promise]] = nextSteps.()
+    return object.[[ongoing promise]]
+
+clause js-asynchronous-iterator-prototype-object/2: If an asynchronous iterator return algorithm is defined for the interface, then the asynchronous iterator prototype object must have a `return` data property with attributes { [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true } and whose value is the built-in function object CreateBuiltinFunction(_returnSteps_, 1, *"return"*, « »), where _returnSteps_ is the following algorithm taking one argument _value_:
+
+  operation TheReturnStepsOfAnAsynchronousIterator(thisObject, value, theInterface): normal | throw
+    let interface = theInterface
+    let returnPromiseCapability = ! NewPromiseCapability(%Promise%)
+    let thisValue = thisObject
+    let object = Completion(ToObject(thisValue))
+    if object is a throw then perform ! Call(returnPromiseCapability.[[Reject]], undefined, « object.[[Value]] »); return returnPromiseCapability.[[Promise]] else set object = object.[[Value]]
+    in one step
+      if IsAPlatformObject(object) is true then perform ? PerformASecurityCheck(object, "return", "method")
+      if #threw(e) then
+        perform ! Call(returnPromiseCapability.[[Reject]], undefined, « e »)
+        return returnPromiseCapability.[[Promise]]
+    if IsADefaultAsynchronousIteratorObject(object, interface) is false then
+      let error = #newError(~TypeError~)
+      perform ! Call(returnPromiseCapability.[[Reject]], undefined, « error »)
+      return returnPromiseCapability.[[Promise]]
+    let returnSteps = closure()
+      let returnPromiseCapability = ! NewPromiseCapability(%Promise%)
+      if object.[[is finished]] is true then
+        let result = CreateIteratorResultObject(value, true)
+        perform ! Call(returnPromiseCapability.[[Resolve]], undefined, « result »)
+        return returnPromiseCapability.[[Promise]]
+      set object.[[is finished]] = true
+      return (? interface.[[asynchronous iterator return]].(object.[[target]], object, value)).[[Promise]]
+    let ongoingPromise = object.[[ongoing promise]]
+    if ongoingPromise is not null then
+      let afterOngoingPromiseCapability = ! NewPromiseCapability(%Promise%)
+      let onSettled = CreateBuiltinFunction(returnSteps, 0, "", « »)
+      perform PerformPromiseThen(ongoingPromise, onSettled, onSettled, afterOngoingPromiseCapability)
+      set object.[[ongoing promise]] = afterOngoingPromiseCapability.[[Promise]]
+    else
+      set object.[[ongoing promise]] = returnSteps.()
+    let fulfillSteps = closure()
+      return CreateIteratorResultObject(value, true)
+    let onFulfilled = CreateBuiltinFunction(fulfillSteps, 1, "", « »)
+    perform PerformPromiseThen(object.[[ongoing promise]], onFulfilled, undefined, returnPromiseCapability)
+    return returnPromiseCapability.[[Promise]]
+
+clause js-map-size/1: The map size getter is the built-in function object CreateBuiltinFunction(_sizeSteps_, 0, *"get size"*, « »), where _sizeSteps_ is the following algorithm:
+
+  operation TheSizeStepsOfAMaplike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "size", "getter")
+    let map = O.[[map entries]]
+    return ! ConvertAnyToJavaScript(SizeOf(map))
+
+clause create-a-map-iterator: To create a map iterator from a map _map_ and a _kind_ which is either *"key+value"*, *"key"*, or *"value"*:
+
+  operation CreateAMapIterator(map, kind): normal | throw
+    let closure = closure()
+      for each (key, value) in map
+        set key = ! ConvertAnyToJavaScript(key); set value = ! ConvertAnyToJavaScript(value)
+        if kind is "key" then let result = key
+        else if kind is "value" then let result = value
+        else let result = CreateArrayFromList(« key, value »)
+        perform ? GeneratorYield(CreateIteratorResultObject(result, false))
+      return undefined
+    return CreateIteratorFromClosure(closure, "%MapIteratorPrototype%", %MapIteratorPrototype%)
+
+clause js-map-entries/1: The value of the property is the built-in function object CreateBuiltinFunction(_entriesSteps_, 0, *"entries"*, « »), where _entriesSteps_ is the following algorithm:
+
+  operation TheEntriesStepsOfAMaplike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "entries", "method")
+    let map = O.[[map entries]]
+    return ? CreateAMapIterator(map, "key+value")
+
+clause js-map-keys/1: The value of the property is the built-in function object CreateBuiltinFunction(_keysSteps_, 0, *"keys"*, « »), where _keysSteps_ is the following algorithm:
+
+  operation TheKeysStepsOfAMaplike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "keys", "method")
+    let map = O.[[map entries]]
+    return ? CreateAMapIterator(map, "key")
+
+clause js-map-values/1: The value of the property is the built-in function object CreateBuiltinFunction(_valuesSteps_, 0, *"values"*, « »), where _valuesSteps_ is the following algorithm:
+
+  operation TheValuesStepsOfAMaplike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "values", "method")
+    let map = O.[[map entries]]
+    return ? CreateAMapIterator(map, "value")
+
+clause js-map-forEach/1: The value of the property is the built-in function object CreateBuiltinFunction(_forEachSteps_, 1, *"forEach"*, « »), where _forEachSteps_ is the following algorithm taking arguments _callbackFn_ and _thisArg_:
+
+  operation TheForEachStepsOfAMaplike(thisObject, A, callbackFn, thisArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "forEach", "method")
+    let map = O.[[map entries]]
+    if IsCallable(callbackFn) is false then throw TypeError
+    for each (key, value) in map
+      let jsKey = ! ConvertAnyToJavaScript(key); let jsValue = ! ConvertAnyToJavaScript(value)
+      perform ? Call(callbackFn, thisArg, « jsValue, jsKey, O »)
+    return undefined
+
+clause js-map-get/1: The value of the property is the built-in function object CreateBuiltinFunction(_getSteps_, 1, *"get"*, « »), where _getSteps_ is the following algorithm taking one argument _keyArg_:
+
+  operation TheGetStepsOfAMaplike(thisObject, A, keyArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "get", "method")
+    let map = O.[[map entries]]
+    let keyType = A.[[maplike declaration]].[[key type]]
+    let key = ? ConvertToIDL(keyArg, keyType)
+    if key is -0𝔽 then set key = +0𝔽
+    if MapHas(map, key) is true then return ! ConvertAnyToJavaScript(map[key])
+
+clause js-map-has/1: The value of the property is the built-in function object CreateBuiltinFunction(_hasSteps_, 1, *"has"*, « »), where _hasSteps_ is the following algorithm taking one argument _keyArg_:
+
+  operation TheHasStepsOfAMaplike(thisObject, A, keyArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "has", "method")
+    let map = O.[[map entries]]
+    let keyType = A.[[maplike declaration]].[[key type]]
+    let key = ? ConvertToIDL(keyArg, keyType)
+    if key is -0𝔽 then set key = +0𝔽
+    if Exists(map, key) is true then return true else return false
+
+clause js-map-set/1: The value of the property is the built-in function object CreateBuiltinFunction(_setSteps_, 2, *"set"*, « »), where _setSteps_ is the following algorithm taking arguments _keyArg_ and _valueArg_:
+
+  operation TheSetStepsOfAMaplike(thisObject, A, keyArg, valueArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "set", "method")
+    let map = O.[[map entries]]
+    let keyType = A.[[maplike declaration]].[[key type]]; let valueType = A.[[maplike declaration]].[[value type]]
+    let key = ? ConvertToIDL(keyArg, keyType)
+    if key is -0𝔽 then set key = +0𝔽
+    let value = ? ConvertToIDL(valueArg, valueType)
+    set map[key] = value
+    return O
+
+clause js-map-delete/1: The value of the property is the built-in function object CreateBuiltinFunction(_deleteSteps_, 1, *"delete"*, « »), where _deleteSteps_ is the following algorithm taking one argument _keyArg_:
+
+  operation TheDeleteStepsOfAMaplike(thisObject, A, keyArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "delete", "method")
+    let map = O.[[map entries]]
+    let keyType = A.[[maplike declaration]].[[key type]]
+    let key = ? ConvertToIDL(keyArg, keyType)
+    if key is -0𝔽 then set key = +0𝔽
+    if Exists(map, key) is true then let retVal = true else let retVal = false
+    perform MapRemove(map, key)
+    return retVal
+
+clause js-map-clear/1: The value of the property is the built-in function object CreateBuiltinFunction(_clearSteps_, 0, *"clear"*, « »), where _clearSteps_ is the following algorithm:
+
+  operation TheClearStepsOfAMaplike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "clear", "method")
+    let map = O.[[map entries]]
+    perform ClearAMap(map)
+    return undefined
+
+clause js-set-size/1: The set size getter is the built-in function object CreateBuiltinFunction(_sizeSteps_, 0, *"get size"*, « »), where _sizeSteps_ is the following algorithm:
+
+  operation TheSizeStepsOfASetlike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "size", "getter")
+    let set = O.[[set entries]]
+    return ! ConvertAnyToJavaScript(SizeOf(set))
+
+clause create-a-set-iterator: To create a set iterator from a set _set_ and a _kind_ which is either *"key+value"* or *"value"*:
+
+  operation CreateASetIterator(set, kind): normal | throw
+    let closure = closure()
+      for each entry in set
+        set entry = ! ConvertAnyToJavaScript(entry)
+        if kind is "value" then let result = entry
+        else let result = CreateArrayFromList(« entry, entry »)
+        perform ? GeneratorYield(CreateIteratorResultObject(result, false))
+      return undefined
+    return CreateIteratorFromClosure(closure, "%SetIteratorPrototype%", %SetIteratorPrototype%)
+
+clause js-set-entries/1: The value of the property is the built-in function object CreateBuiltinFunction(_entriesSteps_, 0, *"entries"*, « »), where _entriesSteps_ is the following algorithm:
+
+  operation TheEntriesStepsOfASetlike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "entries", "method")
+    let set = O.[[set entries]]
+    return ? CreateASetIterator(set, "key+value")
+
+clause js-set-values/1: The value of the property is the built-in function object CreateBuiltinFunction(_valuesSteps_, 0, *"values"*, « »), where _valuesSteps_ is the following algorithm:
+
+  operation TheValuesStepsOfASetlike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "values", "method")
+    let set = O.[[set entries]]
+    return ? CreateASetIterator(set, "value")
+
+clause js-set-forEach/1: The value of the property is the built-in function object CreateBuiltinFunction(_forEachSteps_, 1, *"forEach"*, « »), where _forEachSteps_ is the following algorithm taking arguments _callbackFn_ and _thisArg_:
+
+  operation TheForEachStepsOfASetlike(thisObject, A, callbackFn, thisArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "forEach", "method")
+    let set = O.[[set entries]]
+    if IsCallable(callbackFn) is false then throw TypeError
+    for each value in set
+      let jsValue = ! ConvertAnyToJavaScript(value)
+      perform ? Call(callbackFn, thisArg, « jsValue, jsValue, O »)
+    return undefined
+
+clause js-set-has/1: The value of the property is the built-in function object CreateBuiltinFunction(_hasSteps_, 1, *"has"*, « »), where _hasSteps_ is the following algorithm taking one argument _valueArg_:
+
+  operation TheHasStepsOfASetlike(thisObject, A, valueArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "has", "method")
+    let set = O.[[set entries]]
+    let valueType = A.[[setlike declaration]].[[value type]]
+    let value = ? ConvertToIDL(valueArg, valueType)
+    if value is -0𝔽 then set value = +0𝔽
+    if IsAnItemOf(value, set) is true then return true else return false
+
+clause js-set-add/1: The value of the property is the built-in function object CreateBuiltinFunction(_addSteps_, 1, *"add"*, « »), where _addSteps_ is the following algorithm taking one argument _valueArg_:
+
+  operation TheAddStepsOfASetlike(thisObject, A, valueArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "add", "method")
+    let set = O.[[set entries]]
+    let valueType = A.[[setlike declaration]].[[value type]]
+    let value = ? ConvertToIDL(valueArg, valueType)
+    if value is -0𝔽 then set value = +0𝔽
+    perform AddToSet(value, set)
+    return O
+
+clause js-set-delete/1: The value of the property is the built-in function object CreateBuiltinFunction(_deleteSteps_, 1, *"delete"*, « »), where _deleteSteps_ is the following algorithm taking one argument _valueArg_:
+
+  operation TheDeleteStepsOfASetlike(thisObject, A, valueArg): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "delete", "method")
+    let set = O.[[set entries]]
+    let valueType = A.[[setlike declaration]].[[value type]]
+    let value = ? ConvertToIDL(valueArg, valueType)
+    if value is -0𝔽 then set value = +0𝔽
+    if set contains value then let retVal = true else let retVal = false
+    #remove(value, set)
+    return retVal
+
+clause js-set-clear/1: The value of the property is the built-in function object CreateBuiltinFunction(_clearSteps_, 0, *"clear"*, « »), where _clearSteps_ is the following algorithm:
+
+  operation TheClearStepsOfASetlike(thisObject, A): normal | throw
+    let O = ? ImplementationCheckAnObject(thisObject, A, "clear", "method")
+    let set = O.[[set entries]]
+    set set = Emptied(set)
+    return undefined

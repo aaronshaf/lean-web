@@ -1,0 +1,26 @@
+# What is missing here (spec 004 FR17, FR25): the steps that are left out, by algorithm and place, the operations that the algorithms
+# call and nothing defines, and the words of the text that neither a step nor a unit has. A run that gets to such a step or
+# operation stops and names it. `notation web lists` writes this list, and `gen --check` compares it.
+
+[operations]
+CleanUpAfterRunningACallback: CallAUserObjectsOperation, ConstructACallbackFunctionTypeValue, InvokeACallbackFunction
+CleanUpAfterRunningScript: CallAUserObjectsOperation, ConstructACallbackFunctionTypeValue, InvokeACallbackFunction
+CreateAnArrayBuffer: CreateAnArrayBufferView
+IsASecureContext: IsExposed
+OwnStringKeysInOrder: OwnPropertyKeysOfALegacyPlatformObject
+PerformASecurityCheck: CreateAnAttributeGetter, CreateAnAttributeSetter, CreateAnOperationFunction, DefineTheAsynchronousIterationMethods, DefineTheIterationMethods, ImplementationCheckAnObject, TheNextStepsOfAnAsynchronousIterator, TheNextStepsOfAnIterator, TheReturnStepsOfAnAsynchronousIterator, TheStepsOfAStringifier
+PrepareToRunACallback: CallAUserObjectsOperation, ConstructACallbackFunctionTypeValue, InvokeACallbackFunction
+PrepareToRunScript: CallAUserObjectsOperation, ConstructACallbackFunctionTypeValue, InvokeACallbackFunction
+QueueAMicrotask: WaitForAll
+RealmOf: AssociatedRealm
+ReportAnException: InvokeACallbackFunction
+RunTheMethodSteps: CreateALegacyFactoryFunction, CreateAnInterfaceObject, CreateAnOperationFunction, DeleteOfALegacyPlatformObject, InvokeANamedPropertySetter, InvokeAnIndexedPropertySetter, LegacyPlatformObjectGetOwnProperty, ValueOfANamedProperty
+TheIDLDeclarations: AreNotTheSameAndNoObjectImplementsBoth, CallbackInterfacesWithConstants, InterfacesExposedIn, NamespacesExposedIn
+TheIDLType: ConvertAnyToJavaScript, ConvertToAny, CreateASharedArrayBufferFromAByteSequence, CreateAnArrayBufferFromAByteSequence, DefineTheIterationMethods, React, TheTypeParameterOf, TransferAnArrayBuffer, TypeOfANumber, TypeOfAString, UnderlyingBuffer, WriteAByteSequenceInWebidl
+TheIncumbentSettingsObject: ConvertToCallbackFunction, ConvertToCallbackInterface
+TheInterface: CreateAnExceptionDerivedFromDOMException, DefineTheGlobalPropertyReferences, NewDOMException
+TheSettingsObject: AssociatedRealm
+
+# The aliases that the text begins with “Set” and not with “Let”: whoever reads the steps sees here that no name is one with a mistake.
+[begun with set]
+ConvertToAsyncSequence: syncMethod

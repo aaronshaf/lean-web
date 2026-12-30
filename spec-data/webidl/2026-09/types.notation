@@ -1,0 +1,375 @@
+# Types (§2.13), and JavaScript values and IDL values (§3.2). A type is a Record with its [[kind]], which is the name that the text has for it:
+# ~unsigned long~, ~DOMString~, ~sequence type~. What it is made of is in its other fields. An annotated type is one of its own, with the
+# extended attributes in [[annotations]] and the type that they annotate in [[inner type]]. A typedef is the type being given a new name.
+
+prose dfn-integer-type: The following types are known as integer types: `byte`, `octet`, `short`, `unsigned short`, `long`, `unsigned long`, `long long` and `unsigned long long`.
+
+  operation IsAnIntegerType(type)
+    if type.[[kind]] is one of (~byte~, ~octet~, ~short~, ~unsigned short~, ~long~, ~unsigned long~, ~long long~, ~unsigned long long~) then return true else return false
+
+prose dfn-numeric-type: The following types are known as numeric types: the integer types, `float`, `unrestricted float`, `double` and `unrestricted double`.
+
+  operation IsANumericType(type)
+    if IsAnIntegerType(type) is true or type.[[kind]] is one of (~float~, ~unrestricted float~, ~double~, ~unrestricted double~) then return true else return false
+
+prose dfn-primitive-type: The primitive types are `bigint`, `boolean` and the numeric types.
+
+  operation IsAPrimitiveType(type)
+    if IsANumericType(type) is true or type.[[kind]] is one of (~bigint~, ~boolean~) then return true else return false
+
+prose dfn-string-type: The string types are `DOMString`, all enumeration types, `ByteString` and `USVString`.
+
+  operation IsAStringType(type)
+    if type.[[kind]] is one of (~DOMString~, ~enumeration type~, ~ByteString~, ~USVString~) then return true else return false
+
+prose buffer-types: The buffer types are `ArrayBuffer` and `SharedArrayBuffer`.
+
+  operation IsABufferType(type)
+    if type.[[kind]] is one of (~ArrayBuffer~, ~SharedArrayBuffer~) then return true else return false
+
+prose buffer-view-types: The buffer view types are `DataView` and the typed array types.
+
+  operation IsABufferViewType(type)
+    if type.[[kind]] is one of (~DataView~, ~typed array type~) then return true else return false
+
+prose dfn-buffer-source-type: The buffer source types are the buffer types and the buffer view types.
+
+  operation IsABufferSourceType(type)
+    if IsABufferType(type) is true or IsABufferViewType(type) is true then return true else return false
+
+prose dfn-object-type: The `object` type, all interface types, and all callback interface types are known as object types.
+
+  operation IsAnObjectType(type)
+    if type.[[kind]] is one of (~object~, ~interface type~, ~callback interface type~) then return true else return false
+
+helper idl-types: whether a type is of a kind, which is its own or one of those that the text has a name for, as “a string type”
+
+  operation IsOfTheKind(type, kind)
+    if type.[[kind]] is kind then return true
+    if kind is ~integer type~ then return IsAnIntegerType(type)
+    if kind is ~numeric type~ then return IsANumericType(type)
+    if kind is ~string type~ then return IsAStringType(type)
+    if kind is ~buffer source type~ then return IsABufferSourceType(type)
+    return false
+
+helper dfn-inner-type: a type without its annotations
+
+  operation WithoutAnnotations(type)
+    if type.[[kind]] is ~annotated type~ then return WithoutAnnotations(type.[[inner type]])
+    return type
+
+prose dfn-union-member-type: The types which comprise the union type are known as the union's member types.
+
+  operation MemberTypes(type)
+    return WithoutAnnotations(type).[[member types]]
+
+prose dfn-includes-a-nullable-type: A type includes a nullable type if:
+
+  operation IncludesANullableType(type)
+    if type.[[kind]] is ~nullable type~ then return true
+    if type.[[kind]] is ~annotated type~ then return IncludesANullableType(type.[[inner type]])
+    if type.[[kind]] is ~union type~ and NumberOfNullableMemberTypes(type) is 1 then return true
+    return false
+
+prose dfn-includes-undefined: A type includes undefined if:
+
+  operation IncludesUndefined(type)
+    if type.[[kind]] is ~undefined~ then return true
+    if type.[[kind]] is one of (~nullable type~, ~annotated type~) then return IncludesUndefined(type.[[inner type]])
+    if type.[[kind]] is ~union type~ and some member in type.[[member types]] satisfies (IncludesUndefined(member) is true) then return true
+    return false
+
+prose extended-attributes-applicable-to-types: The following extended attributes are applicable to types: [`AllowResizable`], [`AllowShared`], [`Clamp`], [`EnforceRange`], and [`LegacyNullToEmptyString`].
+
+  operation ThoseApplicableToTypes(attributes)
+    return all name in attributes satisfying (name is one of ("AllowResizable", "AllowShared", "Clamp", "EnforceRange", "LegacyNullToEmptyString"))
+
+helper dfn-flattened-union-member-types: the first of some types that is of a kind, or ~none~
+
+  operation TypeOfKind(types, kind)
+    for each type in types
+      if IsOfTheKind(WithoutAnnotations(type), kind) is true then return type
+    return ~none~
+
+helper dfn-flattened-union-member-types: “_types_ includes a string type”
+
+  operation IncludesTypeOfKind(types, kind)
+    if TypeOfKind(types, kind) is ~none~ then return false else return true
+
+helper es-to-union: “an interface type that _V_ implements”
+
+  operation InterfaceTypeImplementedBy(types, V)
+    if some type in types satisfies (type.[[kind]] is ~interface type~ and Implements(V, type.[[interface]]) is true) then return true
+    return false
+
+helper es-to-union: “a typed array type whose name is …”, or ~none~
+
+  operation TypedArrayTypeNamed(types, name)
+    for each type in types
+      let inner = WithoutAnnotations(type)
+      if inner.[[kind]] is ~typed array type~ and inner.[[name]] is name then return type
+    return ~none~
+
+helper es-to-union: “the result of converting _V_ to either that numeric type or `bigint`”
+
+  operation ConvertToBigIntOrNumeric(V, types): normal(anything) | throw
+    return ? ConvertToANumericTypeOrBigInt(V, TypeOfKind(types, ~numeric type~))
+
+# Which types are JSON types (§2.5.3.1).
+
+prose dfn-json-types: The JSON types are:
+
+  operation IsAJSONType(type)
+    let kind = type.[[kind]]
+    if IsANumericType(type) is true or kind is ~boolean~ or IsAStringType(type) is true then return true
+    if kind is one of (~nullable type~, ~annotated type~) then return IsAJSONType(type.[[inner type]])
+    if kind is ~union type~ and every member in type.[[member types]] satisfies (IsAJSONType(member) is true) then return true
+    if kind is one of (~sequence type~, ~frozen array type~) then return IsAJSONType(type.[[type parameter]])
+    if kind is ~dictionary type~ then return HasOnlyJSONTypes(type.[[dictionary]])
+    if kind is ~record type~ then return IsAJSONType(type.[[value type]])
+    if kind is ~object~ then return true
+    if kind is ~interface type~ then return DeclaresAToJSONOperation(type.[[interface]])
+    return false
+
+helper dfn-json-types: “dictionary types where the types of all members declared on the dictionary and all its inherited dictionaries are JSON types”
+
+  operation HasOnlyJSONTypes(dictionary)
+    for each one in InclusiveInheritedDictionaries(dictionary)
+      if some member in one.[[members]] satisfies (IsAJSONType(member.[[type]]) is false) then return false
+    return true
+
+helper dfn-json-types: “interface types that have a `toJSON` operation declared on themselves or one of their inherited interfaces”
+
+  operation DeclaresAToJSONOperation(interface)
+    if some one in InclusiveInheritedInterfaces(interface) satisfies (some operation in one.[[regular operations]] satisfies (operation.[[identifier]] is "toJSON")) then return true
+    return false
+
+# The two conversions.
+
+prose dfn-convert-ecmascript-to-idl-value: For each IDL type, it is described how JavaScript values are converted to an IDL value when passed to a platform object expecting that type
+
+  operation ConvertToIDL(V, type): normal(anything) | throw
+    return ? ConvertToIDLFor(V, type, false)
+
+helper es-to-callback-function: `ConvertToIDL`, with whether “the conversion to an IDL value is being performed due to _V_ being assigned to an attribute whose type is a nullable callback function that is annotated with [`LegacyTreatNonObjectAsNull`]”
+
+  operation ConvertToIDLFor(V, type, treatsNonObjectAsNull): normal(anything) | throw
+    let own = WithoutAnnotations(type)
+    let kind = own.[[kind]]
+    if kind is ~any~ then return ? ConvertToAny(V)
+    if kind is ~undefined~ then return undefined
+    if kind is ~boolean~ then return ? ConvertToBoolean(V)
+    if kind is ~byte~ then return ? ConvertToByte(V, type)
+    if kind is ~octet~ then return ? ConvertToOctet(V, type)
+    if kind is ~short~ then return ? ConvertToShort(V, type)
+    if kind is ~unsigned short~ then return ? ConvertToUnsignedShort(V, type)
+    if kind is ~long~ then return ? ConvertToLong(V, type)
+    if kind is ~unsigned long~ then return ? ConvertToUnsignedLong(V, type)
+    if kind is ~long long~ then return ? ConvertToLongLong(V, type)
+    if kind is ~unsigned long long~ then return ? ConvertToUnsignedLongLong(V, type)
+    if kind is ~float~ then return ? ConvertToFloat(V)
+    if kind is ~unrestricted float~ then return ? ConvertToUnrestrictedFloat(V)
+    if kind is ~double~ then return ? ConvertToDouble(V)
+    if kind is ~unrestricted double~ then return ? ConvertToUnrestrictedDouble(V)
+    if kind is ~bigint~ then return ? ConvertToBigInt(V)
+    if kind is ~DOMString~ then return ? ConvertToDOMString(V, type)
+    if kind is ~ByteString~ then return ? ConvertToByteString(V)
+    if kind is ~USVString~ then return ? ConvertToUSVString(V, type)
+    if kind is ~object~ then return ? ConvertToObject(V)
+    if kind is ~symbol~ then return ? ConvertToSymbol(V)
+    if kind is ~interface type~ then return ? ConvertToInterface(V, own.[[interface]])
+    if kind is ~callback interface type~ then return ? ConvertToCallbackInterface(V, own)
+    if kind is ~dictionary type~ then return ? ConvertToDictionaryType(V, own.[[dictionary]])
+    if kind is ~enumeration type~ then return ? ConvertToEnumeration(V, own)
+    if kind is ~callback function type~ then return ? ConvertToCallbackFunction(V, own, treatsNonObjectAsNull)
+    if kind is ~nullable type~ then return ? ConvertToNullable(V, own.[[inner type]], treatsNonObjectAsNull)
+    if kind is ~sequence type~ then return ? ConvertToSequence(V, own.[[type parameter]])
+    if kind is ~async sequence type~ then return ? ConvertToAsyncSequence(V, own.[[type parameter]])
+    if kind is ~record type~ then return ? ConvertToRecord(V, own.[[key type]], own.[[value type]])
+    if kind is ~promise type~ then return ? ConvertToPromise(V)
+    if kind is ~union type~ then return ? ConvertToUnion(V, type)
+    if kind is ~ArrayBuffer~ then return ? ConvertToArrayBuffer(V, type)
+    if kind is ~SharedArrayBuffer~ then return ? ConvertToSharedArrayBuffer(V, type)
+    if kind is ~DataView~ then return ? ConvertToDataView(V, type)
+    if kind is ~typed array type~ then return ? ConvertToTypedArray(V, type)
+    assert kind is ~frozen array type~
+    return ? ConvertToFrozenArray(V, own.[[type parameter]])
+
+# A Record is the value of a callback, of a promise or of an async sequence, or a map, which stands for a dictionary or a record; a List is a
+# sequence, a mathematical value an integer, and a byte sequence a `ByteString`. Every other value is the same in both languages.
+
+helper es-to-callback-function: “_V_ being assigned to an attribute whose type is a nullable callback function that is annotated with [`LegacyTreatNonObjectAsNull`]”, for the type of the attribute. The conversion gets the answer, since only the attribute setter converts a value for that reason
+
+  operation TreatsNonObjectAsNull(type)
+    let own = WithoutAnnotations(type)
+    if own.[[kind]] is ~nullable type~ and WithoutAnnotations(own.[[inner type]]) has field [[LegacyTreatNonObjectAsNull]] then return true
+    return false
+
+prose dfn-convert-idl-to-javascript-value: how IDL values of that type are converted to JavaScript values when returned from a platform object.
+
+  operation ConvertToJavaScript(value, type): normal(anything) | throw
+    let own = WithoutAnnotations(type)
+    let kind = own.[[kind]]
+    if kind is one of (~any~, ~union type~) then return ? ConvertAnyToJavaScript(value)
+    if IsAnIntegerType(own) is true then return #toNumber(value)
+    if kind is ~unrestricted float~ then return ConvertUnrestrictedFloatToJavaScript(value)
+    if kind is ~unrestricted double~ then return ConvertUnrestrictedDoubleToJavaScript(value)
+    if kind is ~bigint~ then return ConvertBigIntToJavaScript(value)
+    if kind is ~ByteString~ then return IsomorphicDecode(value)
+    if kind is ~dictionary type~ then return ConvertDictionaryToJavaScript(value, own.[[dictionary]])
+    if kind is ~nullable type~ then return ? ConvertNullableToJavaScript(value, own.[[inner type]])
+    if kind is ~sequence type~ then return ConvertSequenceToJavaScript(value, own.[[type parameter]])
+    if kind is ~async sequence type~ then return ConvertAsyncSequenceToJavaScript(value)
+    if kind is ~record type~ then return ConvertRecordToJavaScript(value, own.[[key type]], own.[[value type]])
+    if kind is one of (~callback interface type~, ~callback function type~) then return value.[[object]]
+    if kind is ~promise type~ then return value.[[Promise]]
+    return value
+
+prose any-to-js: An IDL `any` value is converted to a JavaScript value according to the rules for converting the specific type of the IDL `any` value as described in the remainder of this section.
+
+  operation ConvertAnyToJavaScript(value): normal(anything) | throw
+    if value is a mathematical value then return #toNumber(value)
+    if value is a byte sequence then return IsomorphicDecode(value)
+    if value is a List then return ConvertSequenceToJavaScript(value, TheIDLType("any"))
+    if value is an ordered map Record then return ConvertRecordToJavaScript(value, TheIDLType("DOMString"), TheIDLType("any"))
+    if value is a PromiseCapability Record then return value.[[Promise]]
+    if value is a Record then return value.[[object]]
+    return value
+
+helper es-to-ByteString: “the value of any element of _x_ is greater than 255”
+
+  operation HasACodeUnitAbove(string, n)
+    if some unit in #codeUnits(string) satisfies (#numericValue(unit) > n) then return true else return false
+
+helper abstract-opdef-converttoint: “the nearest integer, choosing the even integer if it lies halfway between two, and choosing +0 rather than −0”, for a mathematical value, which has one zero
+
+  operation TheNearestInteger(exact)
+    let below = #floor(exact)
+    let part = exact - below
+    if 2 * part < 1 or (2 * part = 1 and #isEven(below)) then return below
+    return below + 1
+
+# Dictionaries (§2.7).
+
+prose dfn-inherited-dictionaries: The inherited dictionaries of a given dictionary _D_ is the set of all dictionaries that _D_ inherits from, directly or indirectly.
+
+  operation InheritedDictionaries(D)
+    if D.[[inherited dictionary]] is null then return « »
+    let E = D.[[inherited dictionary]]
+    let result = InheritedDictionaries(E)
+    #append(E, result)
+    return result
+
+helper es-to-dictionary: “a list consisting of _D_ and all of _D_'s inherited dictionaries, in order from least to most derived”
+
+  operation InclusiveInheritedDictionaries(D)
+    let result = InheritedDictionaries(D)
+    #append(D, result)
+    return result
+
+helper es-to-dictionary: “each dictionary member _member_ declared on _dictionary_, in lexicographical order”: by the code units of their identifiers
+
+  operation InLexicographicalOrder(members)
+    return SortInAscendingOrder(members, steps(given a, b: return IsCodeUnitLessThan(a.[[identifier]], b.[[identifier]])))
+
+# A default value (§2.5.3, §2.7) is a Record with the [[token]] that the IDL has: a value, ~[]~ or ~{}~, or a String with the token.
+
+prose dfn-dictionary-member-default-value: If the identifier for an optional dictionary member is followed by a U+003D (=) and a value (matching |DefaultValue|), then that gives the dictionary member its default value
+
+  operation DefaultMemberValue(member): normal(anything) | throw
+    return ? DefaultValueOf(member)
+
+prose dfn-optional-argument-default-value: If the argument's identifier is followed by a U+003D (=) and a value (matching |DefaultValue|), then that gives the optional argument its default value.
+
+  operation DefaultValueOf(construct): normal(anything) | throw
+    let given = construct.[[default value]]
+    if given.[[token]] is ~[]~ then return « »
+    if given.[[token]] is ~{}~ then return ? ConvertToIDL(undefined, construct.[[type]])
+    if given has field [[integer]] then return TheConstantOfAType(TheValueOfAnIntegerToken(given.[[integer]]), construct.[[type]])
+    if given has field [[decimal]] then return TheValueOfADecimalToken(given.[[decimal]], TypeOfANumber(construct.[[type]]))
+    if given has field [[special number]] then return TheValueOfASpecialNumber(given.[[special number]], TypeOfANumber(construct.[[type]]))
+    if given has field [[string]] then return TheValueOfAStringToken(given.[[string]], TypeOfAString(construct.[[type]]))
+    return given.[[token]]
+
+helper dfn-optional-argument-default-value: the type among those of a value that a number in the IDL is one of
+
+  operation TypeOfANumber(type)
+    let own = WithoutAnnotations(type)
+    if own.[[kind]] is ~nullable type~ then return TypeOfANumber(own.[[inner type]])
+    if own.[[kind]] is ~union type~ then return WithoutAnnotations(TypeOfKind(FlattenedMemberTypes(own), ~numeric type~))
+    if own.[[kind]] is ~any~ then return TheIDLType("unrestricted double")
+    return own
+
+helper dfn-optional-argument-default-value: the type among those of a value that a string in the IDL is one of
+
+  operation TypeOfAString(type)
+    let own = WithoutAnnotations(type)
+    if own.[[kind]] is ~nullable type~ then return TypeOfAString(own.[[inner type]])
+    if own.[[kind]] is ~union type~ then return WithoutAnnotations(TypeOfKind(FlattenedMemberTypes(own), ~string type~))
+    if own.[[kind]] is ~any~ then return TheIDLType("DOMString")
+    return own
+
+helper idl-constants: an integer as a value of a type: a Number where the type is one with a fractional part
+
+  operation TheConstantOfAType(integer, type)
+    if TypeOfANumber(type).[[kind]] is one of (~float~, ~unrestricted float~) then return TheSinglePrecisionNumberClosestTo(integer)
+    if TypeOfANumber(type).[[kind]] is one of (~double~, ~unrestricted double~) then return #toNumber(integer)
+    return integer
+
+helper idl-constants: “the result of interpreting all remaining scalar values following the optional leading U+002D (-) character and any scalar values indicating the base as an integer specified in base _base_”
+
+  operation TheIntegerInBase(S, base)
+    let digits = WithoutASingleLeading(S, "-")
+    if base is 16 then set digits = CodeUnitSubstringToTheEnd(digits, 2)
+    if digits is "" then return 0
+    return #integerInRadix(digits, base)
+
+helper decimal-token-value: “the Mathematical Value that would be obtained if _S_ were parsed as a JavaScript |NumericLiteral|”
+
+  operation TheMathematicalValueOfANumericLiteral(S)
+    let negative = StartsWith(S, "-")
+    let literal = #parse(StringToCodePoints(WithoutASingleLeading(S, "-")), |NumericLiteral|)
+    let value = MV of literal
+    if negative is true then return - 1 * value
+    return value
+
+helper decimal-token-value: “the IEEE 754 single-precision floating point number closest to _result_”
+
+  operation TheSinglePrecisionNumberClosestTo(x)
+    if x < 0 then return - TheSinglePrecisionNumberClosestTo(- x)
+    if x = 0 then return +0𝔽
+    let e = -149
+    while x >= 2 ^ (e + 24)
+      set e = e + 1
+    let closest = TheNearestInteger(x / 2 ^ e) * 2 ^ e
+    if closest >= 2 ^ 128 then return +∞𝔽
+    return #toNumber(closest)
+
+helper es-to-float: “the number in _S_ that is closest to _x_, selecting the number with an even significand if there are two equally close values”. The two special values of the set, 2<sup>128</sup> and −2<sup>128</sup>, are +∞ and −∞ here, which is what IEEE 754 makes of them
+
+  operation TheClosestIn(S, x)
+    assert S is ~single-precision numbers, with 2^128 and its opposite~
+    if x is +∞ then return +∞𝔽
+    if x is -∞ then return -∞𝔽
+    return TheSinglePrecisionNumberClosestTo(x)
+
+# Platform objects (§3.8), and objects with values of their own.
+
+prose implements: A JavaScript value _value_ implements an interface _interface_ if _value_ is a platform object and the inclusive inherited interfaces of _value_.[[PrimaryInterface]] contains _interface_.
+
+  operation Implements(value, interface)
+    if IsAPlatformObject(value) is false then return false
+    if InclusiveInheritedInterfaces(value.[[PrimaryInterface]]) contains interface then return true
+    return false
+
+prose is-a-platform-object: A JavaScript value _value_ is a platform object if _value_ is an Object and if _value_ has a [[PrimaryInterface]] internal slot.
+
+  operation IsAPlatformObject(value)
+    if value is an Object and value has slot [[PrimaryInterface]] then return true
+    return false
+
+prose dfn-associated-realm: However, we note that in the case of platform objects, the associated realm is equal to the object's relevant realm, and for non-exotic function objects (i.e. not callable proxies, and not bound functions) the associated realm is equal to the value of the function object's [[Realm]] internal slot.
+
+  operation AssociatedRealm(object)
+    if object has slot [[Realm]] then return object.[[Realm]]
+    return RealmOf(TheSettingsObject())

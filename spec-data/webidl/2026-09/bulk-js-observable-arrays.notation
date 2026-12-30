@@ -1,0 +1,154 @@
+clause creating-an-observable-array-exotic-object: To create an observable array exotic object in a realm _realm_, given Web IDL type _T_ and algorithms _setAlgorithm_ and _deleteAlgorithm_:
+
+  operation CreateAnObservableArrayExoticObject(realm, T, setAlgorithm, deleteAlgorithm)
+    let innerArray = ! ArrayCreate(0)
+    let handler = OrdinaryObjectCreate(null, « [[Type]], [[SetAlgorithm]], [[DeleteAlgorithm]], [[BackingList]] »)
+    set handler.[[Type]] = T
+    set handler.[[SetAlgorithm]] = setAlgorithm
+    set handler.[[DeleteAlgorithm]] = deleteAlgorithm
+    let defineProperty = CreateBuiltinFunction(steps(given O, P, descriptorObj: return ? DefinePropertyTrapOfAnObservableArray(this, O, P, descriptorObj)), 3, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "defineProperty", defineProperty)
+    let deleteProperty = CreateBuiltinFunction(steps(given O, P: return ? DeletePropertyTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "deleteProperty", deleteProperty)
+    let get = CreateBuiltinFunction(steps(given O, P, Receiver: return ? GetTrapOfAnObservableArray(this, O, P, Receiver)), 3, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "get", get)
+    let getOwnPropertyDescriptor = CreateBuiltinFunction(steps(given O, P: return ? GetOwnPropertyDescriptorTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "getOwnPropertyDescriptor", getOwnPropertyDescriptor)
+    let has = CreateBuiltinFunction(steps(given O, P: return ? HasTrapOfAnObservableArray(this, O, P)), 2, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "has", has)
+    let ownKeys = CreateBuiltinFunction(steps(given O: return ? OwnKeysTrapOfAnObservableArray(this, O)), 1, "", « », realm)
+    perform ! CreateDataPropertyOrThrow(handler, "ownKeys", ownKeys)
+    let preventExtensions = CreateBuiltinFunction(steps(given O: return ? PreventExtensionsTrapOfAnObservableArray(this, O)), « », 0, "", realm)
+    perform ! CreateDataPropertyOrThrow(handler, "preventExtensions", preventExtensions)
+    let set = CreateBuiltinFunction(steps(given O, P, V, Receiver: return ? SetTrapOfAnObservableArray(this, O, P, V, Receiver)), « », 4, "", realm)
+    perform ! CreateDataPropertyOrThrow(handler, "set", set)
+    return ! ProxyCreate(innerArray, handler)
+
+clause js-observable-array-defineProperty: The steps for the `defineProperty` proxy trap for observable array exotic objects, given _O_, _P_, and _descriptorObj_ are as follows:
+
+  operation DefinePropertyTrapOfAnObservableArray(thisObject, O, P, descriptorObj): normal | throw
+    let handler = thisObject
+    let descriptor = ! ToPropertyDescriptor(descriptorObj)
+    if P is "length" then
+      if IsAccessorDescriptor(descriptor) is true then return false
+      if descriptor has field [[Configurable]] and descriptor.[[Configurable]] is true then return false
+      if descriptor has field [[Enumerable]] and descriptor.[[Enumerable]] is true then return false
+      if descriptor has field [[Writable]] and descriptor.[[Writable]] is false then return false
+      if descriptor.[[Value]] is present then return ? SetTheLength(handler, descriptor.[[Value]])
+      return true
+    if IsAnArrayIndex(P) is true then
+      if IsAccessorDescriptor(descriptor) is true then return false
+      if descriptor has field [[Configurable]] and descriptor.[[Configurable]] is false then return false
+      if descriptor has field [[Enumerable]] and descriptor.[[Enumerable]] is false then return false
+      if descriptor has field [[Writable]] and descriptor.[[Writable]] is false then return false
+      if descriptor.[[Value]] is present then return ? SetTheIndexedValue(handler, P, descriptor.[[Value]])
+      return true
+    return ? O.[[DefineOwnProperty]](P, descriptor)
+
+clause js-observable-array-deleteProperty: The steps for the `deleteProperty` proxy trap for observable array exotic objects, given _O_ and _P_, are as follows:
+
+  operation DeletePropertyTrapOfAnObservableArray(thisObject, O, P): normal | throw
+    let handler = thisObject
+    if P is "length" then return false
+    if IsAnArrayIndex(P) is true then
+      let oldLen = #listLength(handler.[[BackingList]])
+      let index = #toMath(! ToUint32(P))
+      if index != oldLen - 1 then return false
+      perform ? handler.[[DeleteAlgorithm]].(handler.[[BackingList]][index], index)
+      #removeLast(handler.[[BackingList]])
+      return true
+    return ? O.[[Delete]](P)
+
+clause js-observable-array-get: The steps for the `get` proxy trap for observable array exotic objects, given _O_, _P_, and _Receiver_, are as follows:
+
+  operation GetTrapOfAnObservableArray(thisObject, O, P, Receiver): normal | throw
+    let handler = thisObject
+    let length = #listLength(handler.[[BackingList]])
+    if P is "length" then return #toNumber(length)
+    if IsAnArrayIndex(P) is true then
+      let index = #toMath(! ToUint32(P))
+      if index >= length then return undefined
+      let jsValue = ! ConvertAnyToJavaScript(handler.[[BackingList]][index])
+      assert not #threw()
+      return jsValue
+    return ? O.[[Get]](P, Receiver)
+
+clause js-observable-array-getOwnPropertyDescriptor: The steps for the `getOwnPropertyDescriptor` proxy trap for observable array exotic objects, given _O_ and _P_, are as follows:
+
+  operation GetOwnPropertyDescriptorTrapOfAnObservableArray(thisObject, O, P): normal | throw
+    let handler = thisObject
+    let length = #listLength(handler.[[BackingList]])
+    if P is "length" then return FromPropertyDescriptor(Property Descriptor { [[Configurable]]: false, [[Enumerable]]: false, [[Writable]]: true, [[Value]]: #toNumber(length) })
+    if IsAnArrayIndex(P) is true then
+      let index = #toMath(! ToUint32(P))
+      if index >= length then return undefined
+      let jsValue = ! ConvertAnyToJavaScript(handler.[[BackingList]][index])
+      assert not #threw()
+      return FromPropertyDescriptor(Property Descriptor { [[Configurable]]: true, [[Enumerable]]: true, [[Writable]]: true, [[Value]]: jsValue })
+    return FromPropertyDescriptor(? O.[[GetOwnProperty]](P))
+
+clause js-observable-array-has: The steps for the `has` proxy trap for observable array exotic objects, given _O_ and _P_, are as follows:
+
+  operation HasTrapOfAnObservableArray(thisObject, O, P): normal | throw
+    let handler = thisObject
+    if P is "length" then return true
+    if IsAnArrayIndex(P) is true then
+      let index = #toMath(! ToUint32(P))
+      if index < #listLength(handler.[[BackingList]]) then return true
+      return false
+    return ? O.[[HasProperty]](P)
+
+clause js-observable-array-ownKeys: The steps for the `ownKeys` proxy trap for observable array exotic objects, given _O_, are as follows:
+
+  operation OwnKeysTrapOfAnObservableArray(thisObject, O): normal | throw
+    let handler = thisObject
+    let length = #listLength(handler.[[BackingList]])
+    let keys = « »
+    let i = 0
+    while i < length
+      #append(! ToString(#toNumber(i)), keys)
+      set i = i + 1
+    #appendAll(! O.[[OwnPropertyKeys]](), keys)
+    return CreateArrayFromList(keys)
+
+clause js-observable-array-preventExtensions: The steps for the `preventExtensions` proxy trap for observable array exotic objects are as follows:
+
+  operation PreventExtensionsTrapOfAnObservableArray(thisObject, O): normal | throw
+    return false
+
+clause js-observable-array-set: The steps for the `set` proxy trap for observable array exotic objects, given _O_, _P_, _V_, and _Receiver_, are as follows:
+
+  operation SetTrapOfAnObservableArray(thisObject, O, P, V, Receiver): normal | throw
+    let handler = thisObject
+    if P is "length" then return ? SetTheLength(handler, V)
+    if IsAnArrayIndex(P) is true then return ? SetTheIndexedValue(handler, P, V)
+    return ? O.[[Set]](P, V, Receiver)
+
+clause observable-array-exotic-object-set-the-length: To set the length of an observable array exotic object given _handler_ and _newLen_:
+
+  operation SetTheLength(handler, newLen): normal | throw
+    let uint32Len = #toMath(? ToUint32(newLen))
+    let numberLen = ? ToNumber(newLen)
+    if uint32Len != numberLen then throw RangeError
+    let oldLen = #listLength(handler.[[BackingList]])
+    if uint32Len > oldLen then return false
+    let indexToDelete = oldLen - 1
+    while indexToDelete >= uint32Len
+      perform ? handler.[[DeleteAlgorithm]].(handler.[[BackingList]][indexToDelete], indexToDelete)
+      #removeLast(handler.[[BackingList]])
+      set indexToDelete = indexToDelete - 1
+    return true
+
+clause observable-array-exotic-object-set-the-indexed-value: To set the indexed value of an observable array exotic object given _handler_, _P_, and _V_:
+
+  operation SetTheIndexedValue(handler, P, V): normal | throw
+    let oldLen = #listLength(handler.[[BackingList]])
+    let index = #toMath(! ToUint32(P))
+    if index > oldLen then return false
+    let idlValue = ? ConvertToIDL(V, handler.[[Type]])
+    if index < oldLen then
+      perform ? handler.[[DeleteAlgorithm]].(handler.[[BackingList]][index], index)
+    perform ? handler.[[SetAlgorithm]].(idlValue, index)
+    if index = oldLen then #append(idlValue, handler.[[BackingList]])
+    else set handler.[[BackingList]][index] = idlValue
+    return true

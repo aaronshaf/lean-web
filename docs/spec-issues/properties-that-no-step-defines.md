@@ -1,0 +1,13 @@
+# Some properties of an interface prototype object stand beside the steps that make it
+
+**Clause**: Web IDL (Review Draft of September 2026) §3.7.3 Interface prototype object, §3.7.4 Named properties objects, §3.7.8 Stringifiers, §3.7.11 Maplike, §3.7.12 Setlike, §3.13 Namespace objects.
+
+**What the text says.** Sentences say which properties there are: “The class string of an interface prototype object is the interface's qualified name.”, “If the interface has an exposed stringifier, then there must exist a property with the following characteristics”, “If an interface _A_ is declared with a maplike declaration, then there exists a number of additional properties on _A_'s interface prototype object.” The steps that create the object have none of them.
+
+**The problem.** The steps say how the object is made, one property after the other, and a program sees their order in `Reflect.ownKeys`. Where these come in it is said nowhere.
+
+**What engines do.** `Object.prototype.toString.call(Text.prototype)` is `[object Text]` in the three browsers, and `Reflect.ownKeys(Headers.prototype)` has %Symbol.toStringTag% behind all the names, since symbols come last.
+
+**What the transcription does.** The last step defines them: the class string, then the stringifier, then what a maplike or a setlike declaration brings. For a namespace object and a named properties object, the class string (`spec-data/webidl/2026-09/corrections.txt`, `properties-that-no-step-defines`); [DIFFERENCES.md](../../DIFFERENCES.md) lists it.
+
+**Known elsewhere.** The upstream issues have not been searched yet; that comes before anything is reported (spec 002 FR8).

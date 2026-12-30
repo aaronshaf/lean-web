@@ -1,0 +1,54 @@
+clause web-idl-arguments-list-converting: To convert a Web IDL arguments list to a JavaScript arguments list, given a Web IDL arguments list _args_, perform the following steps:
+
+  operation ConvertToAJavaScriptArgumentsList(args): normal | throw
+    let jsArgs = « »
+    let i = 0
+    let count = 0
+    while i < #listLength(args)
+      if args[i] is ~missing~ then #append(undefined, jsArgs)
+      else
+        let convertResult = ? ConvertAnyToJavaScript(args[i])
+        #append(convertResult, jsArgs)
+        set count = i + 1
+      set i = i + 1
+    set jsArgs = #take(jsArgs, count)
+    return jsArgs
+
+clause call-a-user-objects-operation: To call a user object's operation, given a callback interface type value _value_, operation name _opName_, Web IDL arguments list _args_, and optional callback this value _thisArg_, perform the following steps. These steps will either return an IDL value or throw an exception.
+
+  operation CallAUserObjectsOperation(value, opName, args, optional thisArg): normal | throw
+    let completion = ~uninitialized~
+    if thisArg is not present then set thisArg = undefined
+    let O = value.[[object]]
+    let realm = AssociatedRealm(O)
+    let relevantSettings = realm.[[the realm s settings object]]
+    let storedSettings = value.[[callback context]]
+    perform PrepareToRunScript(relevantSettings)
+    perform PrepareToRunACallback(storedSettings)
+    let X = O
+    if IsCallable(O) is false then
+      let getResult = Completion(Get(O, opName))
+      if getResult is a throw then set completion = getResult; jump to "return"
+      set X = getResult.[[Value]]
+      if IsCallable(X) is false then set completion = ThrowCompletion(#newError(~TypeError~)); jump to "return"
+      set thisArg = O
+    let jsArgs = Completion(ConvertToAJavaScriptArgumentsList(args)) or jump to "return" with completion
+    let callResult = Completion(Call(X, thisArg, jsArgs))
+    if callResult is a throw then set completion = callResult; jump to "return"
+    set completion = Completion(ConvertToIDL(callResult.[[Value]], value.[[type]].[[return type]]))
+    [return] landing
+      perform CleanUpAfterRunningACallback(storedSettings)
+      perform CleanUpAfterRunningScript(relevantSettings)
+      if completion is a normal then return completion
+      if completion is a throw and value.[[type]].[[return type]].[[kind]] is not ~promise type~ then return completion
+      let rejectedPromise = ! Call(%Promise.reject%, %Promise%, « completion.[[Value]] »)
+      return ? ConvertToIDL(rejectedPromise, value.[[type]].[[return type]])
+
+clause create-a-legacy-callback-interface-object: The legacy callback interface object for a given callback interface _interface_ with identifier _id_ and in realm _realm_ is created as follows:
+
+  operation CreateALegacyCallbackInterfaceObject(interface, id, realm)
+    let steps = closure(rest passedArguments)
+      throw TypeError
+    let F = CreateBuiltinFunction(steps, 0, id, « », realm)
+    perform DefineTheConstants(interface, F, realm)
+    return F

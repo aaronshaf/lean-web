@@ -1,0 +1,126 @@
+# DOMException (§4.4), exceptions (§3.14), and what the steps of the text call in words of ours.
+
+prose dom-domexception-code: The `code` getter steps are to return the legacy code indicated in the `DOMException` names table for this's name, or 0 if no such entry exists in the table.
+
+  operation get DOMException.code(thisObject)
+    let code = LegacyCodeOf(thisObject.[[name]])
+    if code is a mathematical value then return code else return 0
+
+# A row has a name and the number of its legacy code, ~none~ for one that has “—” there.
+
+prose dfn-error-names-table: The `DOMException` names table below lists all the allowed names for instances of the base `DOMException` interface, along with a description of what such names mean, and legacy numeric error code values.
+
+  operation LegacyCodeOf(name)
+    let rows = « « "IndexSizeError", 1 », « "HierarchyRequestError", 3 », « "WrongDocumentError", 4 », « "InvalidCharacterError", 5 », « "NoModificationAllowedError", 7 », « "NotFoundError", 8 », « "NotSupportedError", 9 », « "InUseAttributeError", 10 », « "InvalidStateError", 11 », « "SyntaxError", 12 », « "InvalidModificationError", 13 », « "NamespaceError", 14 », « "InvalidAccessError", 15 », « "TypeMismatchError", 17 », « "SecurityError", 18 », « "NetworkError", 19 », « "AbortError", 20 », « "URLMismatchError", 21 », « "QuotaExceededError", 22 », « "TimeoutError", 23 », « "InvalidNodeTypeError", 24 », « "DataCloneError", 25 », « "EncodingError", ~none~ », « "NotReadableError", ~none~ », « "UnknownError", ~none~ », « "ConstraintError", ~none~ », « "DataError", ~none~ », « "TransactionInactiveError", ~none~ », « "ReadOnlyError", ~none~ », « "VersionError", ~none~ », « "OperationError", ~none~ », « "NotAllowedError", ~none~ », « "OptOutError", ~none~ » »
+    for each row in rows
+      if row[0] is name then return row[1]
+    return ~not in the table~
+
+helper dfn-error-names-table: “_name_ appears in the `DOMException` names table”
+
+  operation IsInTheDOMExceptionNamesTable(name)
+    if LegacyCodeOf(name) is ~not in the table~ then return false else return true
+
+# What an exception is created with is a Record: the type of a simple one, the name of a `DOMException`, or the interface of a derived one with its
+# additional initialization.
+
+prose dfn-create-exception: Simple exceptions can be created by providing their type name. A `DOMException` can be created by providing its name followed by `DOMException`.
+
+  operation CreateAnException(arguments)
+    if arguments has field [[simple exception]] then return CreateASimpleException(arguments.[[simple exception]])
+    if arguments has field [[name]] then return NewDOMException(arguments.[[name]])
+    return CreateAnExceptionDerivedFromDOMException(arguments.[[type]], arguments.[[initialization]])
+
+open js-creating-throwing-exceptions#1: Let _message_ be an implementation-defined message appropriate for the exceptional situation.
+  chosen: the empty String. Every browser has messages of its own, and no program can go by them
+
+  operation AnImplementationDefinedMessage()
+    return ""
+
+open dom-domexception-code+2#3: Set _serialized_.[[Stack]] to an implementation-defined string derived from _value_.[[Stack]].
+  chosen: the same String
+
+  operation AnImplementationDefinedStringDerivedFrom(stack)
+    return stack
+
+open dom-domexception-code+2#4: User agents should attach a serialized representation of any interesting accompanying data which are not yet specified, notably the `line` and `column` properties, to _serialized_.
+  chosen: there is none. An exception has here what the text specifies, and no `line` or `column`
+
+  operation AttachASerializedRepresentationOfOtherData(value, serialized)
+    return ~unused~
+
+helper idl-DOMException: “any other data is attached to _serialized_”
+
+  operation HasOtherDataAttached(serialized)
+    if serialized has field [[other data]] then return true else return false
+
+helper idl-DOMException: “deserialize and attach it to _value_”. No serialization here attaches any, so there is nothing to do it with
+  ignores value: nothing is attached to it
+
+  operation DeserializeAndAttachOtherData(serialized, value)
+    assert HasOtherDataAttached(serialized) is false
+
+# Bytes (§3.2.27).
+
+helper arraybufferview-create: “the element size of _type_”, for a type and for a view: that of ECMA-262's table of the typed arrays (§23.2)
+
+  operation ElementSizeOf(type)
+    if type has slot [[TypedArrayName]] then return TypedArrayElementSize(type)
+    return #tableValue(~table-the-typedarray-constructors~, "Constructor Name and Intrinsic", type.[[name]], "Element Size")
+
+helper dfn-get-buffer-source-copy: “For _i_ in the range _offset_ to _offset_ + _length_, exclusive, set _bytes_[_i_ − _offset_] to GetValueFromBuffer(…)”. Each byte of the new sequence is set once, so it is made from the List of them
+
+  operation TheBytesOfTheBuffer(buffer, from, to)
+    let found = « »
+    for each i in TheExclusiveRange(from, to)
+      #append(#toMath(GetValueFromBuffer(buffer, i, ~uint8~, true, ~unordered~)), found)
+    return ByteSequenceOf(found)
+
+# Order.
+
+helper legacy-platform-object-ownpropertykeys: “in ascending numerical order”
+
+  operation InAscendingNumericalOrder(numbers)
+    return SortInAscendingOrder(numbers, steps(given a, b: if a < b then return true else return false))
+
+# Promises (§3.2.24.1). An IDL value of a promise type is a PromiseCapability Record, and its _T_ is in the field [[type parameter]], where the
+# declaration or the text that made it says one.
+
+helper dfn-perform-steps-once-promise-is-settled: “a `Promise<_T_>` _promise_”: its _T_, and `any` where nothing says it
+
+  operation TheTypeParameterOf(promise)
+    if promise has field [[type parameter]] then return promise.[[type parameter]]
+    return TheIDLType("any")
+
+helper dfn-perform-steps-once-promise-is-settled: “the result of performing them, given _value_ if _T_ is not `undefined`”
+
+  operation TheResultOfPerforming(steps, value, T): normal(anything) | throw
+    if WithoutAnnotations(T).[[kind]] is ~undefined~ then return ? steps.()
+    return ? steps.(value)
+
+helper upon-fulfillment: “reacting to _promise_:” with one list of steps, which asks how it was settled
+
+  operation ReactInEitherCase(promise, steps): normal(anything) | throw
+    return ? React(promise, steps(given value: return ? steps.()), steps(given reason: return ? steps.()))
+
+helper upon-fulfillment: “If _promise_ was fulfilled”
+
+  operation WasFulfilled(promise)
+    if promise.[[Promise]].[[PromiseState]] is ~fulfilled~ then return true else return false
+
+helper upon-rejection: “If _promise_ was rejected”
+
+  operation WasRejected(promise)
+    if promise.[[Promise]].[[PromiseState]] is ~rejected~ then return true else return false
+
+helper upon-fulfillment: “If _promise_ was fulfilled with value _v_”: the value, as one of its type
+
+  operation ValueOfTheFulfilledPromise(promise): normal(anything) | throw
+    assert WasFulfilled(promise) is true
+    return ? ConvertToIDL(promise.[[Promise]].[[PromiseResult]], TheTypeParameterOf(promise))
+
+helper upon-rejection: “If _promise_ was rejected with reason _r_”: the reason
+
+  operation ReasonOfTheRejectedPromise(promise)
+    assert WasRejected(promise) is true
+    return promise.[[Promise]].[[PromiseResult]]

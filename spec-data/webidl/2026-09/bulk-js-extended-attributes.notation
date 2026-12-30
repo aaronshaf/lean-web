@@ -1,0 +1,72 @@
+clause own-exposure-set: The own exposure set is either a set of identifiers or the special value `*`, defined as follows:
+
+  operation OwnExposureSet(C)
+    if C.[[Exposed]] is a String then let I = C.[[Exposed]] and then
+      return « I »
+    else if C.[[Exposed]] is a List then let I = C.[[Exposed]] and then
+      return I
+    else if C.[[Exposed]] is ~*~ then
+      return ~*~
+
+clause exposure-set-intersection: The exposure set intersection of a construct _C_ and interface-or-null _H_ is defined as follows:
+
+  operation ExposureSetIntersection(C, H)
+    assert C.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~, ~partial interface~, ~partial interface mixin~, ~partial namespace~, ~interface mixin~)
+    assert H is null or H.[[construct]] is ~interface~
+    if H is null then return OwnExposureSet(C)
+    if OwnExposureSet(C) is ~*~ then return ExposureSet(H)
+    if ExposureSet(H) is ~*~ then return OwnExposureSet(C)
+    return Intersection(OwnExposureSet(C), ExposureSet(H))
+
+clause dfn-exposure-set: To get the exposure set of a construct _C_, run the following steps:
+
+  operation ExposureSet(C)
+    assert C.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~, ~interface member~, ~interface mixin member~, ~namespace member~)
+    if C.[[construct]] is ~interface mixin member~ then let H = C.[[host interface]] else let H = null
+    if C.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~) then
+      if C has field [[Exposed]] then return ExposureSetIntersection(C, H)
+      set C = C.[[declared on]]
+    if C.[[construct]] is one of (~partial interface~, ~partial interface mixin~, ~partial namespace~) then
+      if C has field [[Exposed]] then return ExposureSetIntersection(C, H)
+      set C = C.[[original]]
+    if C.[[construct]] is ~interface mixin~ then
+      assert H is not null
+      if C has field [[Exposed]] then return ExposureSetIntersection(C, H)
+      set C = H
+    assert C.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~)
+    assert C has field [[Exposed]]
+    return OwnExposureSet(C)
+
+clause dfn-exposed: An interface, callback interface, namespace, or member _construct_ is exposed in a given realm _realm_ if the following steps return true:
+
+  operation IsExposed(construct, realm)
+    if ExposureSet(construct) is not ~*~ and ImplementsOneOf(realm.[[GlobalObject]], ExposureSet(construct)) is false then return false
+    if IsASecureContext(realm.[[HostDefined]]) is false and IsConditionallyExposed(construct, "SecureContext") is true then return false
+    if realm.[[HostDefined]].[[cross-origin isolated capability]].() is false and IsConditionallyExposed(construct, "CrossOriginIsolated") is true then return false
+    return true
+
+clause dfn-conditionally-exposed: An interface, callback interface, namespace, or member _construct_ is conditionally exposed on a given extended attribute _exposureCondition_ if the following steps return true:
+
+  operation IsConditionallyExposed(construct, exposureCondition)
+    assert construct.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~, ~interface member~, ~interface mixin member~, ~namespace member~)
+    if construct.[[construct]] is ~interface mixin member~ then let H = construct.[[host interface]] else let H = null
+    if construct.[[construct]] is one of (~interface member~, ~interface mixin member~, ~namespace member~) then
+      if HasTheExtendedAttribute(construct, exposureCondition) is true then return true
+      else set construct = construct.[[declared on]]
+    if construct.[[construct]] is one of (~partial interface~, ~partial interface mixin~, ~partial namespace~) then
+      if HasTheExtendedAttribute(construct, exposureCondition) is true then return true
+      else set construct = construct.[[original]]
+    if construct.[[construct]] is ~interface mixin~ then
+      if HasTheExtendedAttribute(construct, exposureCondition) is true then return true
+      else set construct = H
+    assert construct.[[construct]] is one of (~interface~, ~callback interface~, ~namespace~)
+    if HasTheExtendedAttribute(construct, exposureCondition) is true then return true
+    else return false
+
+clause dfn-global-name: The [`Global`] extended attribute also defines the global names for the interface:
+
+  operation GlobalNames(I)
+    if I.[[Global]] is a String then
+      return « I.[[Global]] »
+    else if I.[[Global]] is a List then
+      return I.[[Global]]

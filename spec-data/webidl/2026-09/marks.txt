@@ -1,0 +1,1630 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+dfn-idl-fragment Web.Idl.definitions; data idl-grammar
+  This section describes a language, Web IDL, which can be used to define
+dfn-definition Web.Idl.Definition
+  The different kinds of definitions that can appear in an IDL fragment
+idl/prose-1 data idl-grammar
+  Each definition (matching |Definition|) can be preceded by a list of
+dfn-named-definition Web.Idl.definitionOf, Web.Idl.memberOf, Web.Idl.dictionaryMembersOf
+  Every interface, partial interface definition, namespace, partial
+idl-names/prose-1 Web.Idl.definitionOf, Web.Idl.memberOf, Web.Idl.dictionaryMembersOf
+  For named definitions, the |identifier| token that appears directly after
+idl-names/prose-2 Web.Idl.definitionOf, Web.Idl.memberOf, Web.Idl.dictionaryMembersOf
+  For attributes, typedefs and dictionary members, the final |identifier|
+idl-names/prose-3 Web.Idl.definitionOf, Web.Idl.memberOf, Web.Idl.dictionaryMembersOf
+  For constants, the |identifier| token before the equals sign determines
+idl-names/prose-4 Web.Idl.definitionOf, Web.Idl.memberOf, Web.Idl.dictionaryMembersOf
+  For operations, the |identifier| token that appears after the return type
+idl-names/prose-5 Web.Idl.withoutUnderscore
+  For all of these constructs, the identifier is the value of the
+idl-names/prose-6 Web.Idl.argumentOf, Web.Idl.Tree.identifier
+  Operation arguments can take a slightly wider set of identifiers. In an
+idl-names/prose-7 Web.Idl.argumentOf, Web.Idl.Tree.identifier
+  If an |identifier| token is used, then the identifier of the operation
+dfn-reserved-identifier Web.Idl.Rules.isReserved, Web.Idl.Rules.noNameIsReserved
+  The identifier of any of the abovementioned IDL constructs (except
+idl-names/requirement-1 Web.Idl.Rules.toJSONIsAnOperation
+  Although the *"toJSON"* identifier is not a reserved identifier, it must
+idl-names/requirement-2 Web.Idl.Rules.definitionsHaveTheirOwnNames
+  Within the set of IDL fragments that a given implementation supports, the
+idl-names/prose-8 Web.Idl.meaningOf, Web.Idl.partsOf
+  Within an IDL fragment, a reference to a definition need not appear after
+dfn-interface Web.Idl.Holder.interface, Web.Idl.Part
+  IDL fragments are used to describe object oriented systems. In such
+dfn-interface-member Web.Idl.Member, Web.Idl.membersOf
+  An interface is a specification of a set of interface members (matching
+idl-interfaces/prose-1 reader
+  Interfaces in Web IDL describe how objects that implement the interface
+dfn-inherit Web.Idl.parentOf, Web.Idl.inheritedBy; steps implements
+  An interface can be defined to inherit from another interface. If the
+idl-interfaces/prose-2 steps define-the-attributes, define-the-operations, define-the-constants
+  The order that members appear in has significance for property
+idl-interfaces/requirement-1 steps define-the-regular-attributes, define-the-regular-operations, create-an-interface-prototype-object
+  Interfaces may specify an interface member that has the same name as one
+idl-interfaces/requirement-2 Web.Idl.Rules.interfacesInheritWithoutACycle
+  An interface must not be declared such that its inheritance hierarchy has
+idl-interfaces/prose-3 steps implements
+  Note that general multiple inheritance of interfaces is not supported,
+idl-interfaces/prose-4 data idl-grammar
+  Each interface member can be preceded by a list of extended attributes
+dfn-partial-interface Web.Idl.partsOf, Web.Idl.Rules.partialsHaveTheirWhole
+  The IDL for interfaces can be split into multiple parts by using partial
+idl-interfaces/prose-5 Web.Idl.partsOf
+  The order of appearance of an interface definition and any of its partial
+idl-interfaces/prose-6 reader
+  The relevant language binding determines how interfaces correspond to
+idl-interfaces/prose-7 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to interfaces:
+idl-interfaces/prose-8 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to partial interfaces:
+idl-interfaces/requirement-3 Web.Idl.Rules.interfacesAreExposed
+  Interfaces must be annotated with an [`Exposed`] extended attribute.
+interface-mixin Web.Idl.Holder.mixin, Web.Idl.membersOfInterface
+  An interface mixin is a definition (matching `interface` |MixinRest|)
+interface-mixin-member Web.Idl.Member, Web.Idl.membersOf
+  An interface mixin is a specification of a set of interface mixin members
+idl-interface-mixins/prose-1 Web.Idl.membersOfInterface, Web.Idl.mixinsOf
+  These constants, regular operations, regular attributes, and stringifiers
+idl-interface-mixins/prose-2 data idl-grammar
+  Static attributes, static operations, special operations, and iterable,
+partial-interface-mixin Web.Idl.partsOf, Web.Idl.membersOfInterface, Web.Idl.Rules.partialsHaveTheirWhole
+  As with interfaces, the IDL for interface mixins can be split into
+idl-interface-mixins/prose-3 steps define-the-attributes, define-the-operations, define-the-constants
+  The order that members appear in has significance for property
+idl-interface-mixins/prose-4 Web.Idl.meaningOf
+  Note that unlike interfaces or dictionaries, interface mixins do not
+idl-interface-mixins/prose-5 Web.Idl.Rules.attributesStandWhereTheyCan
+  Of the extended attributes defined in this specification, only the
+includes-statement Web.Idl.Definition.includes, Web.Idl.mixinsOf
+  An includes statement is a definition (matching |IncludesStatement|) used
+include Web.Idl.mixinsOf
+  An includes statement is a definition (matching |IncludesStatement|) used
+idl-interface-mixins/requirement-1 Web.Idl.Rules.includesNameBoth
+  The first identifier must reference a interface _I_. The second
+host-interfaces Web.Idl.hostsOf, Web.Idl.membersOfInterface
+  Each member of _M_ is considered to be a member of each interface _I_,
+idl-interface-mixins/prose-6 Web.Idl.membersOfInterface, Web.Idl.mixinsOf
+  The order of appearance of includes statements affects the order in which
+idl-interface-mixins/prose-7 reader
+  Member order isn't clearly specified, in particular when interface mixins
+idl-interface-mixins/prose-8 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes defined in this specification are applicable to
+dfn-callback-interface Web.Idl.Holder.callbackInterface
+  A callback interface is a definition matching `callback` `interface`
+callback-interface-member Web.Idl.Member, Web.Idl.membersOf
+  A callback interface is a specification of a set of callback interface
+idl-callback-interfaces/requirement-1 Web.Idl.Rules.callbackInterfacesHaveOneOperation
+  Callback interfaces must define exactly one regular operation.
+idl-callback-interfaces/requirement-2 out it says how standards are to be written
+  Specification authors should not define callback interfaces unless
+idl-callback-interfaces/prose-1 reader
+  The definition of `EventListener` as a callback interface is an example
+idl-callback-interfaces/requirement-3 Web.Idl.Rules.callbackInterfacesWithConstantsAreExposed
+  Callback interfaces which declare constants must be annotated with an
+dfn-member Web.Idl.Member, Web.Idl.membersOf
+  Interfaces, interface mixins, and namespaces are specifications of a set
+this steps dfn-attribute-getter, dfn-attribute-setter, dfn-create-operation-function, create-an-interface-object
+  The constructor steps, getter steps, setter steps, and method steps for
+idl-members/prose-1 head
+  Interfaces, interface mixins, callback interfaces and namespaces each
+idl-members/table-1 data idl-grammar
+  ‖ ∅ ‖ Interfaces ‖ Callback interfaces ‖ Interface mixins ‖
+dfn-constant Web.Idl.MemberKind.constant
+  A constant is a declaration (matching |Const|) used to bind a constant
+idl-constants/prose-1 out it says how standards are to be written
+  Constants have in the past primarily been used to define named integer
+idl-constants/requirement-1 Web.Idl.Rules.constantsHaveTheirOwnNames
+  The identifier of a constant must not be the same as the identifier of
+idl-constants/requirement-2 Web.Idl.Rules.constantsHavePrimitiveTypes
+  The type of a constant (matching |ConstType|) must not be any type other
+idl-constants/prose-2 data idl-grammar
+  The |ConstValue| part of a constant declaration gives the value of the
+idl-constants/prose-3 Web.Idl.valueOf; steps dfn-optional-argument-default-value
+  The value of the boolean literal tokens `true` and `false` are the IDL
+idl-constants/requirement-3 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes
+  The type of an |integer| token is the same as the type of the constant,
+idl-constants/prose-4 steps dfn-optional-argument-default-value
+  Type `unrestricted float`, constant value `Infinity`
+idl-constants/prose-5 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 single-precision positive infinity value.
+idl-constants/prose-6 steps dfn-optional-argument-default-value
+  Type `unrestricted double`, constant value `Infinity`
+idl-constants/prose-7 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 double-precision positive infinity value.
+idl-constants/prose-8 steps dfn-optional-argument-default-value
+  Type `unrestricted float`, constant value `-Infinity`
+idl-constants/prose-9 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 single-precision negative infinity value.
+idl-constants/prose-10 steps dfn-optional-argument-default-value
+  Type `unrestricted double`, constant value `-Infinity`
+idl-constants/prose-11 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 double-precision negative infinity value.
+idl-constants/prose-12 steps dfn-optional-argument-default-value
+  Type `unrestricted float`, constant value `NaN`
+idl-constants/prose-13 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 single-precision NaN value with the bit pattern
+idl-constants/prose-14 steps dfn-optional-argument-default-value
+  Type `unrestricted double`, constant value `NaN`
+idl-constants/prose-15 steps dfn-optional-argument-default-value
+  The value is the IEEE 754 double-precision NaN value with the bit pattern
+idl-constants/requirement-4 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes
+  The type of a |decimal| token is the same as the type of the constant,
+idl-constants/requirement-5 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes
+  The value of the `null` token is the special null value that is a member
+idl-constants/requirement-6 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes
+  If _VT_ is the type of the value assigned to a constant, and _DT_ is the
+idl-constants/prose-16 reader
+  Constants are not associated with particular instances of the interface
+idl-constants/prose-17 Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to constants:
+dfn-attribute Web.Idl.MemberKind.attribute, Web.Idl.memberOf
+  An attribute is an interface member or namespace member (matching
+idl-attributes/prose-1 steps define-the-regular-attributes
+  regular attributes, which are those used to declare that objects
+idl-attributes/prose-2 steps define-the-static-attributes
+  static attributes, which are used to declare attributes that are not
+getter-steps steps dfn-attribute-getter
+  The getter steps of an attribute _attr_ should be introduced using text
+setter-steps steps dfn-attribute-setter
+  The setter steps of an attribute _attr_ should be introduced using text
+idl-attributes/requirement-1 Web.Idl.Rules.attributesHaveTheirOwnNames
+  The identifier of an attribute must not be the same as the identifier of
+idl-attributes/requirement-2 Web.Idl.attributeOf, Web.Idl.Rules.attributesHaveNoValueTypes, Web.Idl.Rules.typesAreDefined
+  The type of the attribute is given by the type (matching |Type|) that
+idl-attributes/requirement-3 Web.Idl.Rules.attributesHaveNoValueTypes
+  The type of the attribute, after resolving typedefs, must not be a
+idl-attributes/prose-3 Web.Idl.Rules.attributesHaveNoValueTypes
+  a sequence type
+idl-attributes/prose-4 Web.Idl.Rules.attributesHaveNoValueTypes
+  an async sequence type
+idl-attributes/prose-5 Web.Idl.Rules.attributesHaveNoValueTypes
+  a dictionary type
+idl-attributes/prose-6 Web.Idl.Rules.attributesHaveNoValueTypes
+  a record type
+idl-attributes/prose-7 Web.Idl.Rules.attributesHaveNoValueTypes
+  a union type that has a nullable or non-nullable sequence type,
+dfn-read-only Web.Idl.attributeOf; steps dfn-attribute-setter
+  The attribute is read only if the `readonly` keyword is used before the
+idl-attributes/requirement-4 Web.Idl.Rules.promiseAttributesAreReadOnly
+  Attributes whose type is a promise type must be read only. Additionally,
+dfn-inherit-getter steps dfn-inherit-getter
+  A regular attribute that is not read only can be declared to inherit its
+idl-attributes/prose-8 steps js-stringifier/1
+  When the `stringifier` keyword is used in a regular attribute
+idl-attributes/prose-9 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to regular and static
+idl-attributes/prose-10 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable only to regular
+dfn-operation Web.Idl.MemberKind.operation, Web.Idl.memberOf
+  An operation is an interface member, callback interface member or
+idl-operations/prose-1 steps define-the-regular-operations
+  regular operations, which are those used to declare that objects
+idl-operations/prose-2 steps LegacyPlatformObjectGetOwnProperty, js-stringifier/1
+  special operations, which are used to declare special behavior on objects
+idl-operations/prose-3 steps define-the-static-operations
+  static operations, which are used to declare operations that are not
+idl-operations/requirement-1 Web.Idl.Rules.operationsWithoutANameAreSpecial
+  If an operation has no identifier, then it must be declared to be a
+idl-operations/requirement-2 Web.Idl.Rules.operationsHaveTheirOwnNames
+  The identifier of a regular operation or static operation must not be the
+dfn-return-type Web.Idl.operationOf, Web.Idl.Rules.typesAreDefined
+  The return type of the operation is given by the type (matching |Type|)
+idl-operations/prose-4 data idl-grammar
+  An operation's arguments (matching |ArgumentList|) are given between the
+idl-operations/requirement-3 Web.Idl.Rules.typesAreDefined, Web.Idl.Rules.nullableTypesHaveAnInnerType
+  If the |Type| of an operation argument is an identifier followed by `?`,
+idl-operations/requirement-4 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  If the operation argument type, after resolving typedefs, is a nullable
+idl-operations/requirement-5 Web.Idl.Rules.argumentsHaveTheirOwnNames
+  The identifier of each argument must not be the same as the identifier of
+idl-operations/prose-5 data idl-grammar
+  Each argument can be preceded by a list of extended attributes (matching
+dfn-variadic Web.Idl.isVariadic, Web.Idl.Rules.onlyTheLastArgumentIsVariadic; steps compute-the-effective-overload-set
+  An operation or constructor operation is considered to be variadic if the
+idl-operations/prose-6 Web.Idl.Rules.argumentLists, Web.Idl.isVariadic
+  Extended attributes that take an argument list
+dfn-optional-argument Web.Idl.Argument.optional, Web.Idl.Rules.onlyTheLastArgumentIsVariadic; steps dfn-overload-resolution-algorithm
+  An argument is considered to be an optional argument if it is declared
+dfn-optional-argument-default-value steps dfn-optional-argument-default-value
+  Optional arguments can also have a default value specified. If the
+idl-operations/prose-7 out it says how standards are to be written
+  It is strongly suggested not to use a default value of true for
+idl-operations/requirement-6 Web.Idl.Rules.dictionariesAtTheEndAreOptional
+  If the type of an argument is a dictionary type or a union type that has
+idl-operations/prose-8 Web.Idl.valueOf; steps dfn-optional-argument-default-value
+  When a boolean literal token (`true` or `false`), the `null` token, an
+idl-operations/prose-9 Web.Idl.valueOf; steps dfn-optional-argument-default-value
+  When the `undefined` token is used as the default value, the value is the
+idl-operations/requirement-7 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes; steps dfn-optional-argument-default-value
+  If the type of the optional argument is an enumeration, then its default
+idl-operations/requirement-8 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes; steps dfn-optional-argument-default-value
+  Optional argument default values can also be specified using the two
+idl-operations/requirement-9 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes; steps dfn-optional-argument-default-value
+  Optional argument default values can also be specified using the two
+idl-operations/prose-10 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to operations:
+method-steps steps dfn-create-operation-function
+  The method steps of an operation _operation_ should be introduced using
+idl-tojson-operation/prose-1 reader
+  By declaring a `toJSON` regular operation, an interface specifies how to
+idl-tojson-operation/requirement-1 Web.Idl.Rules.toJSONReturnsAJSONType
+  The `toJSON` regular operation is reserved for this usage. It must take
+idl-tojson-operation/prose-2 steps dfn-json-types
+  numeric types,
+idl-tojson-operation/prose-3 steps dfn-json-types
+  `boolean`,
+idl-tojson-operation/prose-4 steps dfn-json-types
+  string types,
+idl-tojson-operation/prose-5 steps dfn-json-types
+  nullable types whose inner type is a JSON type,
+idl-tojson-operation/prose-6 steps dfn-json-types
+  annotated types whose inner type is a JSON type,
+idl-tojson-operation/prose-7 steps dfn-json-types
+  union types whose member types are JSON types,
+idl-tojson-operation/prose-8 steps dfn-json-types
+  typedefs whose type being given a new name is a JSON type,
+idl-tojson-operation/prose-9 steps dfn-json-types
+  sequence types whose parameterized type is a JSON type,
+idl-tojson-operation/prose-10 steps dfn-json-types
+  frozen array types whose parameterized type is a JSON type,
+idl-tojson-operation/prose-11 steps dfn-json-types
+  dictionary types where the types of all members declared on the
+idl-tojson-operation/prose-12 steps dfn-json-types
+  records where all of their values are JSON types,
+idl-tojson-operation/prose-13 steps dfn-json-types
+  `object`,
+idl-tojson-operation/prose-14 steps dfn-json-types
+  interface types that have a `toJSON` operation declared on themselves or
+idl-tojson-operation/prose-15 reader
+  How the `toJSON` regular operation is made available on an object in a
+idl-constructors/prose-1 steps create-an-interface-object
+  If an interface has a constructor operation member (matching
+idl-constructors/requirement-1 steps create-an-interface-object, compute-the-effective-overload-set
+  Multiple constructor operations may appear on a given interface. For each
+constructor-steps steps create-an-interface-object
+  The constructor steps of a constructor operation that is a member of an
+idl-constructors/requirement-2 out it says how standards are to be written
+  The constructor steps must do nothing, initialize the value passed as
+idl-constructors/prose-2 reader
+  See § 3.7.1 Interface object for details on how a constructor operation
+dfn-stringification-behavior steps js-stringifier/1
+  Prose accompanying the interface must define the stringification behavior
+idl-stringifiers/requirement-1 steps js-stringifier/1; Web.Idl.Rules.stringifiersAreStrings
+  The `stringifier` keyword can also be placed on an attribute. In this
+idl-stringifiers/requirement-2 Web.Idl.Rules.thereIsOneStringifier
+  On a given interface, there must exist at most one stringifier.
+dfn-special-operation Web.Idl.MemberKind.operation, Web.Idl.memberOf
+  A special operation is a declaration of a certain kind of special
+dfn-special-keyword Web.Idl.MemberKind.operation, Web.Idl.memberOf
+  A special operation is a declaration of a certain kind of special
+idl-special-operations/prose-1 head
+  There are three kinds of special operations. The table below indicates
+idl-special-operations/table-1 Web.Idl.Rules.specials; steps LegacyPlatformObjectGetOwnProperty, legacy-platform-object-set, legacy-platform-object-delete
+  ‖ Special operation ‖ Keyword ‖ Purpose ‖ | Getters | `getter` |
+idl-special-operations/prose-2 reader
+  Not all language bindings support all of the four kinds of special object
+idl-special-operations/prose-3 Web.Idl.Rules.specials; steps LegacyPlatformObjectGetOwnProperty, invoke-indexed-setter, invoke-named-setter, legacy-platform-object-delete
+  Defining a special operation with an identifier is equivalent to
+idl-special-operations/requirement-1 data idl-grammar
+  A given special keyword must not appear twice on an operation.
+idl-special-operations/requirement-2 Web.Idl.Rules.specialsAreThereOnce
+  On a given interface, there must exist at most one named property
+idl-special-operations/requirement-3 Web.Idl.Rules.settersHaveTheirGetter
+  If an interface has a setter of a given variety, then it must also have a
+idl-special-operations/requirement-4 Web.Idl.Rules.specialsTakeWhatTheyMust
+  Special operations declared using operations must not be variadic nor
+idl-special-operations/prose-4 steps dfn-indexed-property-getter, dfn-named-property-getter
+  If an object implements more than one interface that defines a given
+dfn-supported-property-indices steps dfn-supported-property-indices
+  If an interface supports indexed properties, then the interface
+idl-indexed-properties/requirement-1 Web.Idl.Rules.indexedInterfacesHaveALength
+  Interfaces that support indexed properties must define an integer-typed
+idl-indexed-properties/requirement-2 Web.Idl.Rules.specialsTakeWhatTheyMust
+  Indexed property getters must be declared to take a single `unsigned
+idl-indexed-properties/prose-1 head
+  The following requirements apply to the definitions of indexed property
+dfn-determine-the-value-of-an-indexed-property steps LegacyPlatformObjectGetOwnProperty
+  If an indexed property getter was specified using an operation with an
+dfn-set-the-value-of-an-existing-indexed-property steps invoke-indexed-setter
+  If an indexed property setter was specified using an operation with an
+dfn-set-the-value-of-a-new-indexed-property steps invoke-indexed-setter
+  If an indexed property setter was specified using an operation with an
+dfn-supported-property-names steps dfn-supported-property-names
+  If an interface supports named properties, then the interface definition
+idl-named-properties/requirement-1 Web.Idl.Rules.specialsTakeWhatTheyMust
+  Named property getters and deleters must be declared to take a single
+idl-named-properties/prose-1 head
+  The following requirements apply to the definitions of named property
+dfn-set-the-value-of-an-existing-named-property steps invoke-named-setter
+  If a named property setter was specified using an operation with an
+dfn-set-the-value-of-a-new-named-property steps invoke-named-setter
+  If a named property setter was specified using an operation with an
+dfn-delete-an-existing-named-property steps legacy-platform-object-delete
+  If a named property deleter was specified using an operation with an
+dfn-static-attribute Web.Idl.memberOf, Web.Idl.Rules.isStatic
+  Static attributes and static operations are ones that are not associated
+dfn-static-operation Web.Idl.memberOf, Web.Idl.Rules.isStatic
+  Static attributes and static operations are ones that are not associated
+idl-static-attributes-and-operations/prose-1 reader
+  It is language binding specific whether it is possible to invoke a static
+idl-overloading/requirement-1 Web.Idl.Rules.overloadsAgreeOnPromises
+  A set of overloaded operations must either:
+idl-overloading/prose-1 Web.Idl.Rules.overloadsAgreeOnPromises
+  contain no operations whose return type is a promise type;
+idl-overloading/prose-2 Web.Idl.Rules.overloadsAgreeOnPromises
+  only contain operations whose return type is a promise type.
+idl-overloading/requirement-2 Web.Idl.Rules.overloadsStandTogether
+  Operations must not be overloaded across interface, partial interface,
+dfn-effective-overload-set steps compute-the-effective-overload-set
+  An effective overload set represents the allowable invocations for a
+idl-overloading/prose-3 steps compute-the-effective-overload-set
+  For regular operations
+idl-overloading/prose-4 steps compute-the-effective-overload-set
+  For static operations
+idl-overloading/prose-5 steps compute-the-effective-overload-set
+  the interface on which the operations are to be found
+idl-overloading/prose-6 steps compute-the-effective-overload-set
+  the identifier of the operations
+idl-overloading/prose-7 steps compute-the-effective-overload-set
+  the number of arguments to be passed
+idl-overloading/prose-8 steps compute-the-effective-overload-set
+  For constructors
+idl-overloading/prose-9 steps compute-the-effective-overload-set
+  the interface on which the constructor operations are to be found
+idl-overloading/prose-10 steps compute-the-effective-overload-set
+  the number of arguments to be passed
+idl-overloading/prose-11 steps compute-the-effective-overload-set
+  For legacy factory functions
+idl-overloading/prose-12 steps compute-the-effective-overload-set
+  the interface on which the [`LegacyFactoryFunction`] extended attributes
+idl-overloading/prose-13 steps compute-the-effective-overload-set
+  the identifier of the legacy factory function
+idl-overloading/prose-14 steps compute-the-effective-overload-set
+  the number of arguments to be passed
+idl-overloading/prose-15 reader
+  An effective overload set is used, among other things, to determine
+idl-overloading/prose-16 steps compute-the-effective-overload-set
+  The items of an effective overload set are tuples of the form (callable,
+idl-overloading/requirement-3 steps compute-the-effective-overload-set
+  Each tuple represents an allowable invocation of the operation,
+idl-overloading/requirement-4 steps compute-the-effective-overload-set
+  The algorithm below describes how to compute the effective overload set.
+idl-overloading/prose-17 steps compute-the-effective-overload-set
+  the identifier of the operation or legacy factory function is _A_
+idl-overloading/prose-18 steps compute-the-effective-overload-set
+  the argument count is _N_
+idl-overloading/prose-19 steps compute-the-effective-overload-set
+  the interface is _I_
+idl-overloading/prose-20 steps compute-the-effective-overload-set
+  Whenever an argument of an extended attribute is mentioned, it is
+dfn-distinguishing-argument-index Web.Idl.Rules.distinguishingIndex, Web.Idl.Rules.overloadsCanBeToldApart; steps dfn-distinguishing-argument-index
+  If there is more than one item in an effective overload set that has a
+idl-overloading/requirement-5 Web.Idl.Rules.overloadsDoNotMixBigInts
+  An effective overload set must not contain more than one item with the
+idl-overloading/requirement-6 Web.Idl.Rules.overloadsAgreeBeforeTheIndex
+  In addition, for each index _j_, where _j_ is less than the
+dfn-iterable Web.Idl.MemberKind.iterable; steps define-the-iteration-methods
+  An interface can be declared to be iterable by using an iterable
+dfn-iterable-declaration Web.Idl.MemberKind.iterable, Web.Idl.memberOf
+  An interface can be declared to be iterable by using an iterable
+idl-iterable/prose-1 steps define-the-iteration-methods
+  Objects implementing an interface that is declared to be iterable support
+value-pair steps value-pair
+  A value pair, given a key type and a value type, is a struct with two
+idl-iterable/requirement-1 Web.Idl.Rules.valueIteratorsAreIndexed; steps define-the-iteration-methods
+  A value iterator must only be declared on an interface that supports
+idl-iterable/requirement-2 Web.Idl.Rules.othersAreNotIndexed
+  A pair iterator must not be declared on an interface that supports
+idl-iterable/requirement-3 Web.Idl.Rules.collectionsKeepTheirNames
+  Interfaces with an iterable declaration must not have any attributes,
+idl-iterable/requirement-4 Web.Idl.Rules.thereIsOneCollection
+  An interface must not have more than one iterable declaration. The
+idl-iterable/prose-2 Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to iterable
+dfn-async-iterable-declaration Web.Idl.MemberKind.asyncIterable, Web.Idl.memberOf
+  An interface can be declared to be asynchronously iterable by using an
+idl-async-iterable-declaration/prose-1 steps define-the-asynchronous-iteration-methods
+  Objects that implement an interface that is declared to be asynchronously
+idl-async-iterable-declaration/requirement-1 Web.Idl.Rules.asyncIterableArgumentsAreOptional
+  If given, an asynchronously iterable declaration's arguments (matching
+dfn-get-the-next-iteration-result steps js-asynchronous-iterator-prototype-object
+  Prose accompanying an interface with an asynchronously iterable
+end-of-iteration steps js-asynchronous-iterator-prototype-object, async-iterator-get-next-value
+  Prose accompanying an interface with an asynchronously iterable
+idl-async-iterable-declaration/prose-2 steps js-asynchronous-iterator-prototype-object
+  for value asynchronously iterable declarations:
+idl-async-iterable-declaration/prose-3 steps js-asynchronous-iterator-prototype-object
+  a value of the type given in the declaration;
+idl-async-iterable-declaration/prose-4 steps js-asynchronous-iterator-prototype-object
+  for pair asynchronously iterable declarations:
+idl-async-iterable-declaration/prose-5 steps js-asynchronous-iterator-prototype-object
+  a tuple containing a value of the first type given in the declaration,
+asynchronous-iterator-return steps js-asynchronous-iterator-prototype-object/2
+  The prose may also define an asynchronous iterator return algorithm. This
+asynchronous-iterator-initialization-steps steps define-the-asynchronous-iteration-methods
+  The prose may also define asynchronous iterator initialization steps.
+idl-async-iterable-declaration/requirement-2 Web.Idl.Rules.collectionsKeepTheirNames
+  Interfaces with an asynchronously iterable declaration must not have any
+idl-async-iterable-declaration/requirement-3 Web.Idl.Rules.thereIsOneCollection
+  An interface must not have more than one asynchronously iterable
+idl-async-iterable-declaration/prose-6 Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attributes are applicable to asynchronously
+idl-async-iterable-declaration/prose-7 reader
+  these extended attributes are not currently taken into account. When they
+dfn-maplike Web.Idl.MemberKind.maplike; steps js-maplike
+  An interface can be declared to be maplike by using a maplike declaration
+dfn-maplike-declaration Web.Idl.MemberKind.maplike, Web.Idl.memberOf
+  An interface can be declared to be maplike by using a maplike declaration
+dfn-map-entries steps create-a-map-iterator, js-map-size/1
+  Objects implementing an interface that is declared to be maplike
+idl-maplike/prose-1 steps create-a-map-iterator, js-map-get/1, js-map-size/1
+  Specification authors can modify the contents of the map entries, which
+idl-maplike/prose-2 steps js-maplike
+  Maplike interfaces support an API for querying the map entries
+idl-maplike/requirement-1 Web.Idl.Rules.Collection.names, Web.Idl.Rules.collectionsKeepTheirNames
+  Maplike interfaces must not have any attributes, constants, or regular
+idl-maplike/requirement-2 Web.Idl.Rules.Collection.names, Web.Idl.Rules.collectionsKeepTheirNames
+  Read–write maplike interfaces must not have any attributes or constants
+idl-maplike/requirement-3 Web.Idl.Rules.thereIsOneCollection, Web.Idl.Rules.othersAreNotIndexed
+  An interface must not have more than one maplike declaration. The
+idl-maplike/prose-3 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes defined in this specification are applicable to
+idl-maplike/prose-4 reader
+  Add example.
+dfn-setlike Web.Idl.MemberKind.setlike; steps js-setlike
+  An interface can be declared to be setlike by using a setlike declaration
+dfn-setlike-declaration Web.Idl.MemberKind.setlike, Web.Idl.memberOf
+  An interface can be declared to be setlike by using a setlike declaration
+dfn-set-entries steps create-a-set-iterator, js-set-size/1
+  Objects implementing an interface that is declared to be setlike
+idl-setlike/prose-1 steps create-a-set-iterator, js-set-has/1, js-set-size/1
+  Specification authors can modify the contents of the set entries, which
+idl-setlike/prose-2 steps js-setlike
+  Setlike interfaces support an API for querying the set entries
+idl-setlike/requirement-1 Web.Idl.Rules.Collection.names, Web.Idl.Rules.collectionsKeepTheirNames
+  Setlike interfaces must not have any attributes, constants, or regular
+idl-setlike/requirement-2 Web.Idl.Rules.Collection.names, Web.Idl.Rules.collectionsKeepTheirNames
+  Read–write setlike interfaces must not have any attributes or constants
+idl-setlike/requirement-3 Web.Idl.Rules.thereIsOneCollection, Web.Idl.Rules.othersAreNotIndexed
+  An interface must not have more than one setlike declaration. The
+idl-setlike/prose-3 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes defined in this specification are applicable to
+idl-setlike/prose-4 reader
+  Add example.
+dfn-namespace Web.Idl.Holder; steps create-a-namespace-object
+  A namespace is a definition (matching |Namespace|) that declares a global
+dfn-namespace-member Web.Idl.Member, Web.Idl.membersOf; steps create-a-namespace-object
+  A namespace is a specification of a set of namespace members (matching
+dfn-partial-namespace Web.Idl.partsOf, Web.Idl.Rules.partialsHaveTheirWhole
+  As with interfaces, the IDL for namespaces can be split into multiple
+idl-namespaces/prose-1 steps create-a-namespace-object
+  The order that members appear in has significance for property
+idl-namespaces/prose-2 Web.Idl.meaningOf
+  Note that unlike interfaces or dictionaries, namespaces do not create
+idl-namespaces/prose-3 Web.Idl.Rules.attributesStandWhereTheyCan
+  Of the extended attributes defined in this specification, only the
+idl-namespaces/requirement-1 Web.Idl.Rules.namespacesAreExposed
+  Namespaces must be annotated with the [`Exposed`] extended attribute.
+dfn-dictionary Web.Idl.DictionaryPart; steps es-to-dictionary
+  A dictionary is a definition (matching |Dictionary|) used to define an
+dfn-dictionary-member Web.Idl.DictionaryMember, Web.Idl.dictionaryMembersOf
+  A dictionary is a definition (matching |Dictionary|) used to define an
+idl-dictionaries/prose-1 steps es-to-dictionary, dictionary-to-es
+  Dictionary instances do not retain a reference to their language-specific
+idl-dictionaries/requirement-1 Web.Idl.Rules.attributesHaveNoValueTypes, Web.Idl.Rules.constantsHavePrimitiveTypes
+  Dictionaries must not be used as the type of an attribute or constant.
+dfn-inherit-dictionary Web.Idl.parentOfDictionary, Web.Idl.Rules.dictionariesInheritWithoutACycle
+  A dictionary can be defined to inherit from another dictionary. If the
+idl-dictionaries/requirement-2 Web.Idl.Rules.dictionariesInheritWithoutACycle
+  A dictionary must not be declared such that its inheritance hierarchy has
+required-dictionary-member Web.Idl.DictionaryMember.required; steps es-to-dictionary
+  Dictionary members can be specified as required, meaning that converting
+dictionary-member-optional Web.Idl.DictionaryMember.required; steps es-to-dictionary
+  Dictionary members can be specified as required, meaning that converting
+idl-dictionaries/requirement-3 out it says how standards are to be written
+  Note that specifying dictionary members as required only has an
+idl-dictionaries/requirement-4 steps es-to-dictionary, dictionary-to-es
+  A given dictionary value of type _D_ can have entries for each of the
+idl-dictionaries/prose-2 out it says how standards are to be written
+  As with operation argument default values, it is strongly encouraged not
+idl-dictionaries/requirement-5 steps es-to-dictionary, dictionary-to-es
+  An ordered map with string keys can be implicitly treated as a dictionary
+idl-dictionaries/requirement-6 Web.Idl.dictionaryMembersOf, Web.Idl.Rules.typesAreDefined, Web.Idl.Rules.nullableTypesHaveAnInnerType
+  Each dictionary member (matching |DictionaryMember|) is specified as a
+idl-dictionaries/requirement-7 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  If the type of the dictionary member, after resolving typedefs, is a
+idl-dictionaries/requirement-8 Web.Idl.valueOf, Web.Idl.Rules.valuesFitTheirTypes; steps dfn-optional-argument-default-value
+  When a boolean literal token (`true` or `false`), the `null` token, an
+idl-dictionaries/requirement-9 Web.Idl.Rules.fits, Web.Idl.Rules.valuesFitTheirTypes
+  If the type of the dictionary member is an enumeration, then its default
+idl-dictionaries/requirement-10 Web.Idl.dictionaryMembersOf; steps es-to-dictionary
+  If the type of the dictionary member is preceded by the `required`
+idl-dictionaries/requirement-11 Web.Idl.Rules.includesDictionary, Web.Idl.Rules.dictionariesDoNotIncludeThemselves
+  The type of a dictionary member must not include the dictionary it
+idl-dictionaries/prose-3 Web.Idl.Rules.includesDictionary
+  the type is _D_
+idl-dictionaries/prose-4 Web.Idl.Rules.includesDictionary
+  the type is a dictionary that inherits from _D_
+idl-dictionaries/prose-5 Web.Idl.Rules.includesDictionary
+  the type is a nullable type whose inner type includes _D_
+idl-dictionaries/prose-6 Web.Idl.Rules.includesDictionary
+  the type is a sequence type or frozen array whose element type includes
+idl-dictionaries/prose-7 Web.Idl.Rules.includesDictionary
+  the type is a union type, one of whose member types includes _D_
+idl-dictionaries/prose-8 Web.Idl.Rules.includesDictionary
+  the type is a dictionary, one of whose members or inherited members has a
+idl-dictionaries/prose-9 Web.Idl.Rules.includesDictionary
+  the type is `record<_K_, _V_>` where _V_ includes _D_
+dfn-partial-dictionary Web.Idl.membersOfDictionary, Web.Idl.Rules.partialsHaveTheirWhole
+  As with interfaces, the IDL for dictionaries can be split into multiple
+idl-dictionaries/prose-10 steps es-to-dictionary, dictionary-to-es
+  The order of the dictionary members on a given dictionary is such that
+idl-dictionaries/requirement-12 Web.Idl.Rules.dictionaryMembersHaveTheirOwnNames
+  The identifier of a dictionary member must not be the same as that of
+idl-dictionaries/prose-11 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes are applicable to dictionaries.
+dfn-simple-exception steps js-creating-throwing-exceptions
+  A simple exception is identified by one of the following types:
+exceptiondef-evalerror steps js-creating-throwing-exceptions
+  `EvalError`
+exceptiondef-rangeerror steps js-creating-throwing-exceptions
+  `RangeError`
+exceptiondef-referenceerror steps js-creating-throwing-exceptions
+  `ReferenceError`
+exceptiondef-typeerror steps js-creating-throwing-exceptions
+  `TypeError`
+exceptiondef-urierror steps js-creating-throwing-exceptions
+  `URIError`
+idl-exceptions/prose-1 steps js-creating-throwing-exceptions
+  These correspond to all of the JavaScript error objects (apart from
+idl-exceptions/prose-2 reader
+  The second kind of exception is a `DOMException`, which provides further
+idl-exceptions/prose-3 reader
+  The final kind of exception is a derived interface of `DOMException`.
+dfn-create-exception steps dfn-create-exception
+  Simple exceptions can be created by providing their type name. A
+dfn-throw steps js-creating-throwing-exceptions/4
+  Simple exceptions can be created by providing their type name. A
+idl-exceptions/prose-4 reader
+  The resulting behavior from creating and throwing an exception is
+idl-DOMException-error-names/requirement-1 out it says how standards are to be written
+  When creating or throwing a `DOMException`, specifications must use one
+idl-DOMException-error-names/prose-1 reader
+  The `DOMException` names marked as deprecated are kept for legacy
+idl-DOMException-error-names/table-1 steps dfn-error-names-table
+  ‖ Name ‖ Description ‖ Legacy code name and value ‖ |
+idl-DOMException-derived-interfaces/prose-1 out it says how standards are to be written
+  When an exception needs to carry additional
+idl-DOMException-derived-interfaces/requirement-1 out it says how standards are to be written
+  The identifier of the interface must end with `Error`, and must not be
+idl-DOMException-derived-interfaces/requirement-2 out it says how standards are to be written
+  The interface must have a constructor operation which sets the instance's
+idl-DOMException-derived-interfaces/requirement-3 out it says how standards are to be written
+  Their constructor operation must take as its first parameter an optional
+idl-DOMException-derived-interfaces/requirement-4 out it says how standards are to be written
+  Their constructor operation should take as its second parameter a
+idl-DOMException-derived-interfaces/requirement-5 out it says how standards are to be written
+  They should have read only attributes, whose names are the same as the
+idl-DOMException-derived-interfaces/requirement-6 out it says how standards are to be written
+  They should be serializable objects, whose serialization steps and
+idl-DOMException-derived-interfaces/prose-2 steps dfn-create-exception
+  To create or throw a `DOMException` derived interface, supply its
+idl-DOMException-derived-predefineds/prose-1 head
+  This standard so far defines one predefined `DOMException` derived
+idl-DOMException-derived-predefineds/prose-2 reader
+  The `QuotaExceededError` exception can be thrown when a quota is
+idl-DOMException-derived-predefineds/prose-3 data idl-DOMException-derived-predefineds/structure-1; steps idl-DOMException-derived-predefineds/2, idl-DOMException-derived-predefineds/3
+  `QuotaExceededError` objects are serializable objects.
+idl-DOMException-derived-predefineds/prose-4 head
+  Their deserialization steps, given _serialized_ and _value_, are:
+idl-DOMException-derived-predefineds/requirement-1 out it says how standards are to be written
+  Specifications that create or throw a `QuotaExceededError` must not
+dfn-enumeration Web.Idl.Definition.enumeration; steps es-to-enumeration
+  An enumeration is a definition (matching |Enum|) used to declare a type
+dfn-enumeration-value Web.Idl.enumerationValues, Web.Idl.Rules.enumerationsHaveNoDuplicates
+  The enumeration values are specified as a comma-separated list of
+idl-enums/requirement-1 out it says how standards are to be written
+  It is strongly suggested that enumeration values be all lowercase, and
+idl-enums/prose-1 steps es-to-enumeration, dfn-attribute-setter
+  The behavior when a string value that is not a valid enumeration value is
+idl-enums/prose-2 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes defined in this specification are applicable to
+idl-callback-functions/requirement-1 reader
+  The “Custom DOM Elements” spec wants to use callback function types
+dfn-callback-function Web.Idl.Definition.callbackFunction
+  A callback function is a definition (matching `callback` |CallbackRest|)
+idl-callback-functions/prose-1 Web.Idl.definitionOf
+  The identifier on the left of the equals sign gives the name of the
+idl-callback-functions/requirement-2 Web.Idl.Rules.constantsHavePrimitiveTypes
+  Callback functions must not be used as the type of a constant.
+idl-callback-functions/prose-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The following extended attribute is applicable to callback functions:
+dfn-typedef Web.Idl.Definition.typedef, Web.Idl.resolved
+  A typedef is a definition (matching |Typedef|) used to declare a new name
+type-being-given-a-new-name Web.Idl.definitionOf, Web.Idl.resolved
+  The type being given a new name is specified after the `typedef` keyword
+idl-typedefs/requirement-1 Web.Idl.Rules.typedefsNameNoTypedef
+  The |Type| must not be the identifier of the same or another typedef.
+idl-typedefs/prose-1 Web.Idl.Rules.attributesStandWhereTheyCan
+  No extended attributes defined in this specification are applicable to
+idl-objects/prose-1 reader
+  In a given implementation of a set of IDL fragments, an object can be
+dfn-platform-object steps implements, is-a-platform-object
+  Platform objects are objects that implement an interface.
+idl-objects/prose-2 reader
+  In a browser, for example, the browser-implemented DOM objects
+idl-objects/prose-3 reader
+  All other objects in the system would not be treated as platform objects.
+idl-objects/prose-4 steps call-a-user-objects-operation
+  Callback interfaces, on the other hand, can be implemented by any
+idl-types/prose-1 head
+  This section lists the types supported by Web IDL, the set of values or
+dfn-typed-array-type Web.Idl.typedArrayTypes
+  The typed array types are `Int8Array`, `Int16Array`, `Int32Array`,
+idl-types/prose-2 steps dfn-create-operation-function, dfn-attribute-setter
+  When conversions are made from language binding specific types to IDL
+idl-any/prose-1 steps es-to-any, js-any/prose-2
+  The `any` type is the union of all other possible non-union types.
+idl-any/prose-2 steps es-to-any, js-any/prose-2
+  The `any` type is like a discriminated union type, in that each of its
+dfn-specific-type steps es-to-any, js-any/prose-2
+  The particular type of an `any` value is known as its specific type.
+idl-undefined/prose-1 steps dfn-convert-ecmascript-to-idl-value
+  The `undefined` type has a unique value.
+idl-undefined/prose-2 steps dfn-optional-argument-default-value
+  `undefined` constant values in IDL are represented with the `undefined`
+idl-undefined/requirement-1 Web.Idl.Rules.noValueIsUndefined
+  `undefined` must not be used as the type of an argument in any
+idl-boolean/prose-1 steps es-to-boolean
+  The `boolean` type corresponds to booleans.
+idl-boolean/prose-2 Web.Idl.valueOf; steps dfn-optional-argument-default-value
+  `boolean` constant values in IDL are represented with the `true` and
+idl-byte/prose-1 steps es-to-byte
+  The `byte` type corresponds to 8-bit signed integers.
+idl-byte/prose-2 steps idl-constants
+  `byte` constant values in IDL are represented with |integer| tokens.
+idl-octet/prose-1 steps es-to-octet
+  The `octet` type corresponds to 8-bit unsigned integers.
+idl-octet/prose-2 steps idl-constants
+  `octet` constant values in IDL are represented with |integer| tokens.
+idl-short/prose-1 steps es-to-short
+  The `short` type corresponds to 16-bit signed integers.
+idl-short/prose-2 steps idl-constants
+  `short` constant values in IDL are represented with |integer| tokens.
+idl-unsigned-short/prose-1 steps es-to-unsigned-short
+  The `unsigned short` type corresponds to 16-bit unsigned integers.
+idl-unsigned-short/prose-2 steps idl-constants
+  `unsigned short` constant values in IDL are represented with |integer|
+idl-long/prose-1 steps es-to-long
+  The `long` type corresponds to 32-bit signed integers.
+idl-long/prose-2 steps idl-constants
+  `long` constant values in IDL are represented with |integer| tokens.
+idl-unsigned-long/prose-1 steps es-to-unsigned-long
+  The `unsigned long` type corresponds to 32-bit unsigned integers.
+idl-unsigned-long/prose-2 steps idl-constants
+  `unsigned long` constant values in IDL are represented with |integer|
+idl-long-long/prose-1 steps es-to-long-long
+  The `long long` type corresponds to 64-bit signed integers.
+idl-long-long/prose-2 steps idl-constants
+  `long long` constant values in IDL are represented with |integer| tokens.
+idl-unsigned-long-long/prose-1 steps es-to-unsigned-long-long
+  The `unsigned long long` type corresponds to 64-bit unsigned integers.
+idl-unsigned-long-long/prose-2 steps idl-constants
+  `unsigned long long` constant values in IDL are represented with
+idl-float/prose-1 steps es-to-float
+  The `float` type is a floating point numeric type that corresponds to the
+idl-float/prose-2 steps decimal-token-value
+  `float` constant values in IDL are represented with |decimal| tokens.
+idl-float/requirement-1 out it says how standards are to be written
+  Unless there are specific reasons to use a 32-bit floating point type,
+idl-unrestricted-float/prose-1 steps es-to-unrestricted-float
+  The `unrestricted float` type is a floating point numeric type that
+idl-unrestricted-float/prose-2 steps decimal-token-value
+  `unrestricted float` constant values in IDL are represented with
+idl-double/prose-1 steps es-to-double
+  The `double` type is a floating point numeric type that corresponds to
+idl-double/prose-2 steps decimal-token-value
+  `double` constant values in IDL are represented with |decimal| tokens.
+idl-unrestricted-double/prose-1 steps es-to-unrestricted-double
+  The `unrestricted double` type is a floating point numeric type that
+idl-unrestricted-double/prose-2 steps decimal-token-value
+  `unrestricted double` constant values in IDL are represented with
+idl-bigint/prose-1 steps es-to-bigint
+  The `bigint` type is an arbitrary integer type, unrestricted in range.
+idl-bigint/prose-2 steps idl-constants
+  `bigint` constant values in IDL are represented with |integer| tokens.
+idl-DOMString/prose-1 steps es-to-DOMString
+  The `DOMString` type corresponds to strings.
+idl-DOMString/requirement-1 data idl-grammar; steps dfn-optional-argument-default-value
+  There is no way to represent a constant `DOMString` value in IDL,
+idl-ByteString/prose-1 steps es-to-ByteString
+  The `ByteString` type corresponds to byte sequences.
+idl-ByteString/requirement-1 data idl-grammar; steps dfn-optional-argument-default-value
+  There is no way to represent a constant `ByteString` value in IDL,
+idl-ByteString/requirement-2 out it says how standards are to be written
+  Specifications should only use `ByteString` for interfacing with
+idl-USVString/prose-1 steps es-to-USVString
+  The `USVString` type corresponds to scalar value strings. Depending on
+idl-USVString/requirement-1 data idl-grammar; steps dfn-optional-argument-default-value
+  There is no way to represent a constant `USVString` value in IDL,
+idl-USVString/requirement-2 out it says how standards are to be written
+  Specifications should only use `USVString` for APIs that perform text
+idl-object/prose-1 steps es-to-object
+  The `object` type corresponds to the set of all possible non-null object
+idl-object/prose-2 data idl-grammar
+  There is no way to represent a constant `object` value in IDL.
+idl-object/prose-3 steps es-to-nullable
+  To denote a type that includes all possible object references plus the
+idl-symbol/prose-1 steps es-to-symbol
+  The `symbol` type corresponds to the set of all possible symbol values.
+idl-symbol/prose-2 data idl-grammar
+  There is no way to represent a constant `symbol` value in IDL.
+idl-interface/prose-1 steps es-to-interface
+  An identifier that identifies an interface is used to refer to a type
+idl-interface/prose-2 steps es-to-interface
+  An IDL value of the interface type is represented just by an object
+idl-interface/prose-3 data idl-grammar
+  There is no way to represent a constant object reference value for a
+idl-interface/prose-4 steps es-to-nullable
+  To denote a type that includes all possible references to objects
+idl-callback-interface/prose-1 steps es-to-callback-interface
+  An identifier that identifies a callback interface is used to refer to a
+dfn-callback-context steps es-to-callback-interface, es-to-callback-function
+  An IDL value of the interface type is represented by a tuple of an object
+idl-callback-interface/prose-2 data idl-grammar
+  There is no way to represent a constant object reference value for a
+idl-callback-interface/prose-3 steps es-to-nullable
+  To denote a type that includes all possible references to objects plus
+idl-dictionary/prose-1 steps es-to-dictionary
+  An identifier that identifies a dictionary is used to refer to a type
+idl-dictionary/requirement-1 data idl-grammar; steps dictionary-to-es, sequence-to-es, record-to-es
+  The literal syntax for ordered maps may also be used to represent
+idl-enumeration/prose-1 steps es-to-enumeration
+  An identifier that identifies an enumeration is used to refer to a type
+idl-enumeration/requirement-1 data idl-grammar; steps dfn-optional-argument-default-value
+  Like `DOMString`, there is no way to represent a constant enumeration
+idl-callback-function/prose-1 steps es-to-callback-function
+  An identifier that identifies a callback function is used to refer to a
+idl-callback-function/prose-2 steps es-to-callback-function
+  An IDL value of the callback function type is represented by a tuple of
+idl-callback-function/prose-3 data idl-grammar
+  There is no way to represent a constant callback function value in IDL.
+dfn-nullable-type Web.Idl.Ty.nullable, Web.Idl.Rules.nullableTypesHaveAnInnerType; steps es-to-nullable
+  A nullable type is an IDL type constructed from an existing type (called
+dfn-inner-type Web.Idl.Ty.nullable, Web.Idl.innermost; steps dfn-inner-type
+  A nullable type is an IDL type constructed from an existing type (called
+idl-nullable-type/prose-1 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  `any`,
+idl-nullable-type/prose-2 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  a promise type,
+idl-nullable-type/prose-3 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  an observable array type,
+idl-nullable-type/prose-4 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  another nullable type, or
+idl-nullable-type/prose-5 Web.Idl.Rules.nullableTypesHaveAnInnerType
+  a union type that itself includes a nullable type or has a dictionary
+idl-nullable-type/prose-6 steps dfn-optional-argument-default-value, idl-constants
+  Nullable type constant values in IDL are represented in the same way that
+sequence-type steps es-to-sequence, sequence-to-es
+  The sequence<_T_> type is a parameterized type whose values are (possibly
+idl-sequence/prose-1 steps es-to-sequence, sequence-to-es
+  Sequences are always passed by value. In language bindings where a
+idl-sequence/requirement-1 data idl-grammar; steps dictionary-to-es, sequence-to-es, record-to-es
+  The literal syntax for lists may also be used to represent sequences,
+idl-sequence/requirement-2 Web.Idl.Rules.attributesHaveNoValueTypes, Web.Idl.Rules.constantsHavePrimitiveTypes
+  Sequences must not be used as the type of an attribute or constant.
+idl-sequence/prose-2 steps sequence-to-es
+  Any list can be implicitly treated as a `sequence<_T_>`, as long as it
+async-sequence-type steps js-to-async-iterable, async-sequence-open
+  An async sequence type is a parameterized type whose values are
+idl-async-iterable-type/requirement-1 steps async-sequence-open, async-iterator-get-next-value
+  Unlike sequences, which are fixed-length lists where all values are known
+idl-async-iterable-type/prose-1 steps js-to-async-iterable, async-sequence-to-js
+  Async sequences are passed by reference in language bindings where they
+idl-async-iterable-type/requirement-2 Web.Idl.Rules.attributesHaveNoValueTypes, Web.Idl.Rules.constantsHavePrimitiveTypes
+  Async sequences must not be used as the type of an attribute or constant.
+idl-async-iterable-type/prose-2 data idl-grammar
+  There is no way to represent an async sequence value in IDL.
+record-type Web.Idl.Sort_.record; data idl-grammar; steps es-to-record
+  A record type is a parameterized type whose values are ordered maps with
+idl-record/requirement-1 data idl-grammar; steps dictionary-to-es, sequence-to-es, record-to-es
+  The literal syntax for ordered maps may also be used to represent
+idl-record/prose-1 steps es-to-record, record-to-es
+  Records are always passed by value. In language bindings where a record
+idl-record/requirement-2 Web.Idl.Rules.attributesHaveNoValueTypes, Web.Idl.Rules.constantsHavePrimitiveTypes
+  Records must not be used as the type of an attribute or constant.
+idl-record/prose-2 steps record-to-es
+  Any ordered map can be implicitly treated as a `record<_K_, _V_>`, as
+dfn-promise-type steps es-to-promise
+  A promise type is a parameterized type whose values are references to
+idl-promise/requirement-1 Web.Idl.Rules.nullableTypesHaveAnInnerType; data idl-grammar
+  Promise types are non-nullable, but _T_ may be nullable.
+idl-promise/prose-1 data idl-grammar
+  There is no way to represent a promise value in IDL.
+idl-union/prose-1 steps es-to-union
+  Like the `any` type, values of union types have a specific type, which is
+idl-union/requirement-1 Web.Idl.Rules.unionsAreRight
+  The `any` type must not be used as a union member type.
+idl-union/requirement-2 Web.Idl.Rules.unionsAreRight
+  The number of nullable member types of a union type must be 0 or 1, and
+idl-union/prose-2 steps dfn-includes-a-nullable-type
+  the type is a nullable type, or
+idl-union/prose-3 steps dfn-includes-a-nullable-type
+  the type is an annotated type and its inner type is a nullable type, or
+idl-union/prose-4 steps dfn-includes-a-nullable-type
+  the type is a union type and its number of nullable member types is 1.
+idl-union/requirement-3 Web.Idl.Rules.unionsAreRight
+  Each pair of flattened member types in a union type, _T_ and _U_, must be
+idl-union/prose-5 out it says how standards are to be written
+  It is possible to create a union of `bigint` and a numeric type. However,
+idl-union/prose-6 steps dfn-includes-undefined
+  the type is `undefined`, or
+idl-union/prose-7 steps dfn-includes-undefined
+  the type is a nullable type and its inner type includes undefined, or
+idl-union/prose-8 steps dfn-includes-undefined
+  the type is an annotated type and its inner type includes undefined, or
+idl-union/prose-9 steps dfn-includes-undefined
+  the type is a union type and one of its member types includes undefined.
+idl-union/prose-10 steps dfn-optional-argument-default-value, idl-constants
+  Union type constant values in IDL are represented in the same way that
+annotated-types Web.Idl.Ty.annotations, Web.Idl.Ty.annotated
+  Additional types can be created from existing ones by specifying certain
+annotated-types-inner-type Web.Idl.Ty.annotated; steps dfn-inner-type
+  Additional types can be created from existing ones by specifying certain
+idl-annotated-types/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  For any type, the extended attributes associated with it must only
+idl-buffer-source-types/prose-1 head
+  There are a number of types that correspond to sets of all possible
+idl-buffer-source-types/table-1 steps es-to-buffer-source, js-buffer-source-types/2, js-buffer-source-types/3
+  ‖ Type ‖ Kind of buffer ‖ | `ArrayBuffer` | An object that holds a
+idl-buffer-source-types/prose-2 data idl-grammar
+  There is no way to represent a constant value of any of these types in
+idl-buffer-source-types/prose-3 steps es-to-buffer-source, dfn-get-buffer-source-copy, arraybuffer-write
+  At the specification prose level, IDL buffer source types are simply
+idl-frozen-array/requirement-1 Web.Idl.Rules.arraysAreOfAttributes
+  Frozen array types must only be used as the type of regular attributes or
+idl-frozen-array/prose-1 steps dfn-create-frozen-array
+  Since FrozenArray<_T_> values are references, they are unlike sequence
+idl-frozen-array/prose-2 data idl-grammar
+  There is no way to represent a constant frozen array value in IDL.
+dfn-observable-array-type steps creating-an-observable-array-exotic-object
+  An observable array type is a parameterized type whose values are
+idl-observable-array/requirement-1 Web.Idl.Rules.arraysAreOfAttributes
+  The parameterized type _T_ must not be a dictionary type, sequence type,
+idl-observable-array/prose-1 steps creating-an-observable-array-exotic-object
+  Similar to sequence types and frozen array types, observable array types
+idl-observable-array/requirement-2 Web.Idl.Rules.arraysAreOfAttributes
+  Observable array types must only be used as the type of regular
+idl-observable-array/prose-2 head
+  For an attribute whose type is an observable array type, specification
+idl-observable-array/requirement-3 steps observable-array-exotic-object-set-the-indexed-value, js-observable-array-deleteProperty
+  Both of these algorithms are optional, and if not provided, the default
+idl-observable-array/prose-3 steps observable-array-exotic-object-set-the-indexed-value
+  Note that when JavaScript code sets an existing index to a new value,
+idl-observable-array/prose-4 data idl-grammar
+  There is no way to represent a constant observable array value in IDL.
+dfn-extended-attribute Web.Idl.Extended, Web.Idl.extendedOf, Web.Idl.Rules.places
+  An extended attribute is an annotation that can appear on definitions,
+idl-extended-attributes/prose-1 Web.Idl.extendedOne
+  The |ExtendedAttribute| grammar symbol matches nearly any sequence of
+idl-extended-attributes/table-1 Web.Idl.Form, Web.Idl.extendedOne
+  ‖ Grammar symbol ‖ Form ‖ Example ‖ | |ExtendedAttributeNoArgs| |
+idl-extended-attributes/prose-2 Web.Idl.Rules.known
+  This specification defines a number of extended attributes that are
+javascript-binding/prose-1 reader
+  This section describes how definitions written with the IDL defined in §
+javascript-binding/prose-2 steps create-an-interface-object, create-an-interface-prototype-object, create-a-namespace-object, internally-create-a-new-object-implementing-the-interface
+  Unless otherwise specified, objects defined in this section are ordinary
+javascript-binding/requirement-1 steps platform-object-setprototypeof, legacy-platform-object-getownproperty, creating-an-observable-array-exotic-object
+  This section may redefine certain internal methods and internal slots of
+javascript-binding/requirement-2 out it says how standards are to be written
+  As overriding internal JavaScript object methods is a low level operation
+javascript-binding/prose-3 steps create-an-interface-object, create-an-interface-prototype-object, create-a-namespace-object, internally-create-a-new-object-implementing-the-interface
+  Unless otherwise specified, exotic objects defined in this section and
+javascript-binding/prose-4 steps create-an-interface-object, create-an-interface-prototype-object, create-a-namespace-object, internally-create-a-new-object-implementing-the-interface
+  Unless otherwise specified, the [[Extensible]] internal slot of objects
+javascript-binding/prose-5 steps create-an-interface-object, create-an-interface-prototype-object, create-a-namespace-object, internally-create-a-new-object-implementing-the-interface
+  Unless otherwise specified, the [[Prototype]] internal slot of objects
+javascript-binding/requirement-4 text ecma262#sec-algorithm-conventions
+  Algorithms in this section use the conventions described in ECMAScript §
+javascript-throw steps js-creating-throwing-exceptions/4
+  When an algorithm says to throw a _Something_`Error` then this means to
+javascript-binding/prose-6 Ecma.Notation.Expr.returnIfAbrupt
+  Note that algorithm steps can call in to other algorithms and abstract
+dfn-initial-object steps dfn-initial-object
+  In a JavaScript implementation of a given set of IDL fragments, there
+js-environment/prose-1 steps dfn-initial-object
+  interface objects
+js-environment/prose-2 steps dfn-initial-object
+  legacy callback interface objects
+js-environment/prose-3 steps dfn-initial-object
+  legacy factory functions
+js-environment/prose-4 steps dfn-initial-object
+  interface prototype objects
+js-environment/prose-5 steps dfn-initial-object
+  named properties objects
+js-environment/prose-6 steps dfn-initial-object
+  iterator prototype objects
+js-environment/prose-7 steps dfn-initial-object
+  attribute getters
+js-environment/prose-8 steps dfn-initial-object
+  attribute setters
+js-environment/prose-9 steps dfn-initial-object
+  the function objects that correspond to operations
+js-environment/prose-10 steps dfn-initial-object
+  the function objects that correspond to stringifiers
+js-environment/requirement-1 steps dfn-initial-object, create-an-interface-object, create-an-interface-prototype-object
+  Each realm must have its own unique set of each of the initial objects,
+dfn-associated-realm steps dfn-associated-realm
+  Although at the time of this writing the JavaScript specification does
+js-type-mapping/prose-1 reader
+  This section describes how types in the IDL map to types in JavaScript.
+js-type-mapping/prose-2 steps dfn-convert-ecmascript-to-idl-value
+  Note that the sub-sections and algorithms below also apply to annotated
+js-any/prose-1 steps es-to-any
+  Since the IDL `any` type is the union of all other IDL types, it can
+js-undefined/prose-1 steps dfn-convert-ecmascript-to-idl-value
+  A JavaScript value _V_ is converted to an IDL `undefined` value by
+js-undefined/prose-2 steps dfn-convert-idl-to-javascript-value
+  The unique IDL `undefined` value is converted to the JavaScript undefined
+js-boolean/prose-1 steps dfn-convert-idl-to-javascript-value
+  The IDL `boolean` value `true` is converted to the JavaScript true value
+js-integer-types/prose-1 steps abstract-opdef-converttoint, abstract-opdef-integerpart
+  Mathematical operations used in this section, including those defined in
+js-integer-types/prose-2 steps abstract-opdef-converttoint, abstract-opdef-integerpart
+  In effect, where _x_ is a Number value, “operating on _x_” is
+js-byte/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `byte` value to a JavaScript value is a
+js-octet/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `octet` value to a JavaScript value is a
+js-short/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `short` value to a JavaScript value is a
+js-unsigned-short/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `unsigned short` value to a JavaScript
+js-long/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `long` value to a JavaScript value is a
+js-unsigned-long/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `unsigned long` value to a JavaScript
+js-long-long/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `long long` value to a JavaScript value
+js-unsigned-long-long/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `unsigned long long` value to a
+js-float/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `float` value to a JavaScript value is
+js-double/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `double` value to a JavaScript value is
+js-DOMString/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `DOMString` value to a JavaScript value
+js-ByteString/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `ByteString` value to a JavaScript value
+js-USVString/prose-1 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `USVString` value _S_ to a JavaScript
+js-object/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL `object` values are represented by JavaScript Object values.
+js-object/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `object` value to a JavaScript value is
+js-symbol/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL `symbol` values are represented by JavaScript Symbol values.
+js-symbol/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL `symbol` value to a JavaScript value is
+js-interface/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL interface type values are represented by JavaScript Object values
+js-interface/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL interface type value to a JavaScript
+js-callback-interface/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL callback interface type values are represented by JavaScript Object
+js-callback-interface/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL callback interface type value to a
+js-dictionary/prose-1 steps es-to-dictionary, dictionary-to-es
+  IDL dictionary type values are represented by JavaScript Object values.
+js-enumeration/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL enumeration types are represented by JavaScript String values.
+js-enumeration/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL enumeration type value to a JavaScript
+js-callback-function/prose-1 steps dfn-convert-ecmascript-to-idl-value, dfn-convert-idl-to-javascript-value
+  IDL callback function types are represented by JavaScript function
+js-callback-function/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL callback function type value to a
+js-nullable-type/prose-1 steps es-to-nullable, nullable-to-es
+  IDL nullable type values are represented by values of either the
+js-sequence/prose-1 steps sequence-to-es
+  IDL sequence<_T_> values are represented by JavaScript Array values.
+js-async-iterable/prose-1 steps js-to-async-iterable
+  In the JavaScript binding, IDL async sequence values are represented by a
+js-async-sequence-iteration/prose-1 steps async-sequence-open, async-iterator-get-next-value
+  An async sequence is not directly iterated over. Instead, it is first
+async-iterator steps async-sequence-open
+  Async iterators are structs with the following items:
+js-record/prose-1 steps record-to-es
+  IDL record<_K_, _V_> values are represented by JavaScript Object values.
+js-promise/prose-1 steps es-to-promise, a-new-promise
+  IDL promise type values are represented by JavaScript PromiseCapability
+js-promise/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL promise type value to a JavaScript value
+js-promise-manipulation/requirement-1 steps resolve
+  If _T_ is `undefined`, then the _x_ argument is optional, allowing a
+js-union/prose-1 steps es-to-union
+  IDL union type values are represented by JavaScript values that
+js-union/prose-2 steps dfn-convert-idl-to-javascript-value
+  An IDL union type value is converted to a JavaScript value according to
+js-buffer-source-types/prose-1 steps es-to-buffer-source
+  A value of an IDL `ArrayBuffer` is represented by an object of the
+js-buffer-source-types/prose-2 steps js-buffer-source-types/2
+  A value of an IDL `SharedArrayBuffer` is represented by an object of the
+js-buffer-source-types/prose-3 steps js-buffer-source-types/3, js-buffer-source-types/4
+  Values of the IDL buffer view types are represented by objects of the
+js-buffer-source-types/prose-4 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the type is not associated with either the [`AllowResizable`] or
+js-buffer-source-types/prose-5 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the type is associated with the [`AllowResizable`] extended attribute
+js-buffer-source-types/prose-6 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the type is associated with the [`AllowShared`] extended attribute but
+js-buffer-source-types/prose-7 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the type is associated with both the [`AllowResizable`] and the
+js-buffer-source-types/prose-8 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL value of any buffer source type to a
+js-buffer-source-types/requirement-1 out it says how standards are to be written
+  Extreme care must be taken when writing specification text that writes
+js-buffer-source-types/requirement-2 out it says how standards are to be written
+  For the non-shared cases, a more recommended pattern is to transfer the
+js-frozen-array/prose-1 steps dfn-create-frozen-array
+  Values of frozen array types are represented by frozen JavaScript Array
+js-frozen-array/prose-2 steps dfn-convert-idl-to-javascript-value
+  The result of converting an IDL FrozenArray<_T_> value to a JavaScript
+js-observable-array/prose-1 steps js-observable-array
+  Values of observable array types are represented by observable array
+js-observable-array/prose-2 steps dfn-attribute-getter, dfn-attribute-setter
+  Instead of the usual conversion algorithms, observable array types have
+js-extended-attributes/prose-1 head
+  This section defines a number of extended attributes whose presence
+AllowResizable/prose-1 steps es-to-buffer-source, js-buffer-source-types/2
+  If the [`AllowResizable`] extended attribute appears on a buffer type, it
+AllowResizable/prose-2 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the [`AllowResizable`] extended attribute appears on one of the buffer
+AllowResizable/prose-3 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the [`AllowResizable`] extended attribute and the [`AllowShared`]
+AllowResizable/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  The [`AllowResizable`] extended attribute must take no arguments.
+AllowResizable/requirement-2 Web.Idl.Rules.typesHaveTheirAttributes
+  A type that is not a buffer source type must not be associated with the
+AllowResizable/prose-4 reader
+  See the rules for converting JavaScript values to IDL buffer source types
+AllowResizable/prose-5 reader
+  See the example in § 3.3.2 [AllowShared] for example usage of both
+AllowShared/prose-1 steps js-buffer-source-types/3, js-buffer-source-types/4
+  If the [`AllowShared`] extended attribute appears on one of the buffer
+AllowShared/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  The [`AllowShared`] extended attribute must take no arguments.
+AllowShared/requirement-2 Web.Idl.Rules.typesHaveTheirAttributes
+  A type that is not a buffer view type must not be associated with the
+AllowShared/prose-2 reader
+  See the rules for converting JavaScript values to IDL buffer view types
+Clamp/prose-1 steps abstract-opdef-converttoint
+  If the [`Clamp`] extended attribute appears on one of the integer types,
+Clamp/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  The [`Clamp`] extended attribute must take no arguments.
+Clamp/requirement-2 Web.Idl.Rules.typesHaveTheirAttributes
+  A type annotated with the [`Clamp`] extended attribute must not appear in
+Clamp/prose-2 reader
+  See the rules for converting JavaScript values to the various IDL integer
+CrossOriginIsolated/requirement-1 steps dfn-conditionally-exposed, dfn-exposed
+  If the [`CrossOriginIsolated`] extended attribute appears on an
+CrossOriginIsolated/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`CrossOriginIsolated`] extended attribute must take no arguments.
+CrossOriginIsolated/requirement-3 Web.Idl.Rules.overloadsHaveTheSameAttributes
+  If [`CrossOriginIsolated`] appears on an overloaded operation, then it
+CrossOriginIsolated/requirement-4 Web.Idl.Rules.membersDoNotRepeat
+  The [`CrossOriginIsolated`] extended attribute must not be specified both
+CrossOriginIsolated/prose-1 Web.Idl.Rules.membersDoNotRepeat
+  an interface member and its interface or partial interface;
+CrossOriginIsolated/prose-2 Web.Idl.Rules.membersDoNotRepeat
+  an interface mixin member and its interface mixin or partial interface
+CrossOriginIsolated/prose-3 Web.Idl.Rules.membersDoNotRepeat
+  a namespace member and its namespace or partial namespace.
+CrossOriginIsolated/requirement-5 Web.Idl.Rules.inheritingKeepsAttributes
+  An interface without the [`CrossOriginIsolated`] extended attribute must
+Default/requirement-1 steps has-default-method-steps, default-method-steps
+  If the [`Default`] extended attribute appears on a regular operation,
+Default/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`Default`] extended attribute must take no arguments.
+Default/requirement-3 Web.Idl.Rules.attributesStandWhereTheyCan, Web.Idl.Rules.defaultStepsAreThere
+  The [`Default`] extended attribute must not be used on anything other
+EnforceRange/prose-1 steps abstract-opdef-converttoint
+  If the [`EnforceRange`] extended attribute appears on one of the integer
+EnforceRange/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  The [`EnforceRange`] extended attribute must take no arguments.
+EnforceRange/requirement-2 Web.Idl.Rules.typesHaveTheirAttributes
+  A type annotated with the [`EnforceRange`] extended attribute must not
+EnforceRange/prose-2 reader
+  See the rules for converting JavaScript values to the various IDL integer
+Exposed/prose-1 steps own-exposure-set, dfn-exposure-set, dfn-exposed
+  When the [`Exposed`] extended attribute appears on an interface, partial
+Exposed/requirement-1 Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.exposedNamesAreGlobal
+  The [`Exposed`] extended attribute must either take an identifier, take
+Exposed/prose-2 out it says how standards are to be written
+  `[Exposed=*]` is to be used with care. It is only appropriate when an API
+Exposed/requirement-2 Web.Idl.Rules.overloadsHaveTheSameAttributes
+  If [`Exposed`] appears on an overloaded operation, then it must appear
+Exposed/requirement-3 Web.Idl.Rules.membersDoNotRepeat
+  The [`Exposed`] extended attribute must not be specified both on an
+Exposed/requirement-4 Web.Idl.Rules.isWithin, Web.Idl.Rules.exposureIsWithin
+  If [`Exposed`] appears on a partial interface or partial namespace, then
+Exposed/requirement-5 Web.Idl.Rules.isWithin, Web.Idl.Rules.exposureIsWithin
+  If [`Exposed`] appears on an interface or namespace member, then the
+Exposed/requirement-6 Web.Idl.Rules.isWithin, Web.Idl.Rules.exposureIsWithin
+  If [`Exposed`] appears both on a partial interface mixin and its original
+Exposed/requirement-7 Web.Idl.Rules.isWithin, Web.Idl.Rules.exposureIsWithin
+  If [`Exposed`] appears both on an interface mixin member and the
+Exposed/requirement-8 Web.Idl.Rules.isWithin, Web.Idl.Rules.exposureIsWithin
+  If an interface _X_ inherits from another interface _Y_ then the exposure
+Exposed/prose-3 reader
+  See § 3.7 Interfaces, § 3.7.5 Constants, § 3.7.6 Attributes, § 3.7.7
+Global/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`Global`] extended attribute must be one of the forms given above.
+Global/prose-2 head
+  For these global interfaces, the structure of the prototype chain and how
+Global/prose-3 steps create-a-named-properties-object, create-an-interface-prototype-object
+  Any named properties will be exposed on an object in the prototype chain
+Global/prose-4 steps internally-create-a-new-object-implementing-the-interface, create-an-interface-prototype-object
+  Interface members from the interface will correspond to properties on the
+realm-is-global-prototype-chain-mutable steps realm-is-global-prototype-chain-mutable
+  All realms have an is global prototype chain mutable boolean, which can
+Global/prose-5 head
+  If the [`Global`] extended attributes is used on an interface, then:
+Global/requirement-2 Web.Idl.Rules.globalInterfacesAreRight
+  The interface must not define a named property setter.
+Global/requirement-3 Web.Idl.Rules.globalInterfacesAreRight
+  The interface must not define indexed property getters or setters.
+Global/requirement-4 Web.Idl.Rules.globalInterfacesAreRight
+  The interface must not define a constructor operation.
+Global/requirement-5 Web.Idl.Rules.globalInterfacesAreRight
+  The interface must not also be declared with the
+Global/requirement-6 Web.Idl.Rules.globalInterfacesAreRight
+  The interface must not inherit from another interface with the
+Global/requirement-7 Web.Idl.Rules.globalInterfacesAreRight
+  Any other interface must not inherit from it.
+Global/requirement-8 Web.Idl.Rules.namedGettersAreThere
+  If [`Global`] is specified on a partial interface definition, then that
+Global/requirement-9 out it says how standards are to be written
+  The [`Global`] extended attribute must not be used on an interface that
+Global/requirement-10 Web.Idl.Rules.globalMembersHaveTheirOwnNames, Web.Idl.Rules.thereIsOneStringifier, Web.Idl.Rules.thereIsOneCollection
+  If an interface is declared with the [`Global`] extended attribute, then
+Global/prose-6 reader
+  See § 3.7.4 Named properties object for the specific requirements that
+NewObject/requirement-1 out it says how standards are to be written
+  If the [`NewObject`] extended attribute appears on a regular or static
+NewObject/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`NewObject`] extended attribute must take no arguments.
+NewObject/requirement-3 Web.Idl.Rules.attributesStandWhereTheyCan, Web.Idl.Rules.objectsAreNewOrTheSame
+  The [`NewObject`] extended attribute must not be used on anything other
+PutForwards/prose-1 steps dfn-attribute-setter
+  If the [`PutForwards`] extended attribute appears on a read only regular
+PutForwards/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`PutForwards`] extended attribute must take an identifier. Assuming
+PutForwards/prose-2 Web.Idl.Rules.forwardsTo; steps dfn-attribute-setter
+  _A_ is the attribute on which the [`PutForwards`] extended attribute
+PutForwards/prose-3 Web.Idl.Rules.forwardsTo; steps dfn-attribute-setter
+  _I_ is the interface on which _A_ is declared,
+PutForwards/prose-4 Web.Idl.Rules.forwardsTo; steps dfn-attribute-setter
+  _J_ is the interface type that _A_ is declared to be of, and
+PutForwards/prose-5 Web.Idl.Rules.forwardsTo; steps dfn-attribute-setter
+  _N_ is the identifier argument of the extended attribute,
+PutForwards/requirement-2 Web.Idl.Rules.forwardsTo, Web.Idl.Rules.assignmentsAreForwarded; steps dfn-attribute-setter
+  then there must be another attribute _B_ declared on _J_ whose identifier
+PutForwards/requirement-3 Web.Idl.Rules.assignmentsAreForwarded
+  Note that [`PutForwards`]-annotated attributes can be chained. That is,
+PutForwards/requirement-4 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  An attribute with the [`PutForwards`] extended attribute must not also be
+PutForwards/requirement-5 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`PutForwards`] extended attribute must not be used on an attribute
+PutForwards/requirement-6 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`PutForwards`] extended attribute must not be used on a static
+PutForwards/requirement-7 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`PutForwards`] extended attribute must not be used on an attribute
+PutForwards/prose-6 reader
+  See the Attributes section for how [`PutForwards`] is to be implemented.
+Replaceable/prose-1 steps dfn-attribute-setter
+  If the [`Replaceable`] extended attribute appears on a read only regular
+Replaceable/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`Replaceable`] extended attribute must take no arguments.
+Replaceable/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  An attribute with the [`Replaceable`] extended attribute must not also be
+Replaceable/requirement-3 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`Replaceable`] extended attribute must not be used on an attribute
+Replaceable/requirement-4 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`Replaceable`] extended attribute must not be used on a static
+Replaceable/requirement-5 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`Replaceable`] extended attribute must not be used on an attribute
+Replaceable/prose-2 reader
+  See § 3.7.6 Attributes for the specific requirements that the use of
+SameObject/requirement-1 steps dfn-attribute-getter
+  If the [`SameObject`] extended attribute appears on a read only
+SameObject/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`SameObject`] extended attribute must take no arguments.
+SameObject/requirement-3 Web.Idl.Rules.attributesStandWhereTheyCan, Web.Idl.Rules.objectsAreNewOrTheSame
+  The [`SameObject`] extended attribute must not be used on anything other
+SecureContext/requirement-1 steps dfn-conditionally-exposed, dfn-exposed
+  If the [`SecureContext`] extended attribute appears on an interface,
+SecureContext/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`SecureContext`] extended attribute must take no arguments.
+SecureContext/requirement-3 Web.Idl.Rules.overloadsHaveTheSameAttributes
+  If [`SecureContext`] appears on an overloaded operation, then it must
+SecureContext/requirement-4 Web.Idl.Rules.membersDoNotRepeat
+  The [`SecureContext`] extended attribute must not be specified both on
+SecureContext/prose-1 Web.Idl.Rules.membersDoNotRepeat
+  an interface member and its interface or partial interface;
+SecureContext/prose-2 Web.Idl.Rules.membersDoNotRepeat
+  an interface mixin member and its interface mixin or partial interface
+SecureContext/prose-3 Web.Idl.Rules.membersDoNotRepeat
+  a namespace member and its namespace or partial namespace.
+SecureContext/requirement-5 Web.Idl.Rules.inheritingKeepsAttributes
+  An interface without the [`SecureContext`] extended attribute must not
+SecureContext/requirement-6 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  [`SecureContext`] must not be specified on a construct is that is
+Unscopable/prose-1 steps create-an-interface-prototype-object
+  If the [`Unscopable`] extended attribute appears on a regular attribute
+Unscopable/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`Unscopable`] extended attribute must take no arguments.
+Unscopable/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`Unscopable`] extended attribute must not appear on anything other
+Unscopable/requirement-3 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`Unscopable`] extended attribute must not be used on an attribute
+Unscopable/prose-2 reader
+  See § 3.7.3 Interface prototype object for the specific requirements
+js-legacy-extended-attributes/requirement-1 out it says how standards are to be written
+  This section defines a number of extended attributes whose presence
+js-legacy-extended-attributes/prose-1 out it says how standards are to be written
+  Editors who believe they have a good reason for using these extended
+LegacyFactoryFunction/prose-1 out it says how standards are to be written
+  Instead of using this feature, give your interface a constructor
+LegacyFactoryFunction/requirement-1 steps define-the-global-property-references, create-a-legacy-factory-function
+  If the [`LegacyFactoryFunction`] extended attribute appears on an
+legacyfactoryfunction-identifier Web.Idl.Rules.attributesHaveTheirForm; steps legacyfactoryfunction-identifier, create-a-legacy-factory-function
+  The [`LegacyFactoryFunction`] extended attribute must take a named
+LegacyFactoryFunction/requirement-2 Web.Idl.Rules.globalProperties, Web.Idl.Rules.globalPropertiesHaveTheirOwnNames
+  The identifier used for the legacy factory function must not be the same
+LegacyFactoryFunction/requirement-3 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  The [`LegacyFactoryFunction`] and [`Global`] extended attributes must not
+LegacyFactoryFunction/prose-2 reader
+  See § 3.7.2 Legacy factory functions for details on how legacy factory
+LegacyLenientSetter/prose-1 steps dfn-attribute-setter
+  If the [`LegacyLenientSetter`] extended attribute appears on a read only
+LegacyLenientSetter/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`LegacyLenientSetter`] extended attribute must take no arguments. It
+LegacyLenientSetter/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  An attribute with the [`LegacyLenientSetter`] extended attribute must not
+LegacyLenientSetter/requirement-3 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`LegacyLenientSetter`] extended attribute must not be used on an
+LegacyLenientSetter/prose-2 reader
+  See the Attributes section for how [`LegacyLenientSetter`] is to be
+LegacyLenientThis/prose-1 steps dfn-attribute-getter, dfn-attribute-setter
+  If the [`LegacyLenientThis`] extended attribute appears on a regular
+LegacyLenientThis/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`LegacyLenientThis`] extended attribute must take no arguments. It
+LegacyLenientThis/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.attributesStandWhereTheyCan
+  The [`LegacyLenientThis`] extended attribute must not be used on an
+LegacyLenientThis/prose-2 reader
+  See the Attributes section for how [`LegacyLenientThis`] is to be
+LegacyNamespace/prose-1 out it says how standards are to be written
+  Instead of using this feature, interface names can be formed with a
+LegacyNamespace/prose-2 steps create-a-namespace-object, define-the-global-property-references
+  If the [`LegacyNamespace`] extended attribute appears on an interface, it
+LegacyNamespace/requirement-1 Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.namespacesOfInterfacesAreThere
+  The [`LegacyNamespace`] extended attribute must take an identifier. This
+LegacyNamespace/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  The [`LegacyNamespace`] and [`LegacyNoInterfaceObject`] extended
+LegacyNamespace/prose-3 reader
+  See § 3.13.1 Namespace object for details on how an interface is exposed
+LegacyNoInterfaceObject/prose-1 steps define-the-global-property-references
+  If the [`LegacyNoInterfaceObject`] extended attribute appears on an
+LegacyNoInterfaceObject/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`LegacyNoInterfaceObject`] extended attribute must take no
+LegacyNoInterfaceObject/requirement-2 Web.Idl.Rules.interfacesWithoutAnObjectHaveNoStatics
+  The [`LegacyNoInterfaceObject`] extended attribute must not be specified
+LegacyNoInterfaceObject/requirement-3 Web.Idl.Rules.inheritingKeepsAttributes
+  An interface that does not have the [`LegacyNoInterfaceObject`] extended
+LegacyNoInterfaceObject/prose-2 reader
+  See § 3.7 Interfaces for the specific requirements that the use of
+LegacyNullToEmptyString/prose-1 steps es-to-DOMString
+  If the [`LegacyNullToEmptyString`] extended attribute appears on the
+LegacyNullToEmptyString/requirement-1 Web.Idl.Rules.typesHaveTheirAttributes
+  The [`LegacyNullToEmptyString`] extended attribute must not be associated
+LegacyNullToEmptyString/prose-2 reader
+  See § 3.2.10 DOMString for the specific requirements that the use of
+LegacyOverrideBuiltIns/requirement-1 Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.attributesStandApart, Web.Idl.Rules.namedGettersAreThere
+  The [`LegacyOverrideBuiltIns`] extended attribute must take no arguments
+LegacyOverrideBuiltIns/prose-2 Web.Idl.Rules.extendedOfInterface
+  If the [`LegacyOverrideBuiltIns`] extended attribute is specified on a
+LegacyOverrideBuiltIns/prose-3 reader
+  See § 3.9 Legacy platform objects and § 3.9.3 [[DefineOwnProperty]] for
+LegacyTreatNonObjectAsNull/prose-1 steps es-to-callback-function, es-to-nullable
+  If the [`LegacyTreatNonObjectAsNull`] extended attribute appears on a
+LegacyTreatNonObjectAsNull/prose-2 reader
+  See § 3.2.20 Nullable types — T?, § 3.2.19 Callback function types
+LegacyUnenumerableNamedProperties/requirement-1 Web.Idl.Rules.attributesHaveTheirForm, Web.Idl.Rules.namedGettersAreThere
+  The [`LegacyUnenumerableNamedProperties`] extended attribute must take no
+LegacyUnenumerableNamedProperties/requirement-2 Web.Idl.Rules.unenumerableIsSaidOnce; steps LegacyUnenumerableNamedProperties
+  If the [`LegacyUnenumerableNamedProperties`] extended attribute is
+LegacyUnenumerableNamedProperties/prose-2 reader
+  See § 3.9.1 [[GetOwnProperty]] for the specific requirements that the
+LegacyUnforgeable/prose-1 steps define-the-unforgeable-regular-attributes, define-the-unforgeable-regular-operations, dfn-named-property-visibility
+  If the [`LegacyUnforgeable`] extended attribute appears on regular
+dfn-unforgeable-on-an-interface steps define-the-unforgeable-regular-attributes, define-the-unforgeable-regular-operations, dfn-unforgeable-property-name
+  An attribute or operation is said to be unforgeable on a given interface
+LegacyUnforgeable/requirement-1 Web.Idl.Rules.known, Web.Idl.Rules.attributesHaveTheirForm
+  The [`LegacyUnforgeable`] extended attribute must take no arguments.
+LegacyUnforgeable/requirement-2 Web.Idl.Rules.attributesStandWhereTheyCan, Web.Idl.Rules.overloadsHaveTheSameAttributes
+  The [`LegacyUnforgeable`] extended attribute must not appear on anything
+LegacyUnforgeable/requirement-3 Web.Idl.Rules.attributesStandWhereTheyCan, Web.Idl.Rules.overloadsHaveTheSameAttributes
+  The [`LegacyUnforgeable`] extended attribute must not be used on an
+LegacyUnforgeable/requirement-4 Web.Idl.Rules.unforgeableStaysAlone
+  If an attribute or operation _X_ is unforgeable on an interface _A_, and
+LegacyUnforgeable/prose-2 reader
+  See § 3.7.6 Attributes, § 3.7.7 Operations, § 3.8 Platform objects
+LegacyWindowAlias/prose-1 steps define-the-global-property-references
+  If the [`LegacyWindowAlias`] extended attribute appears on an interface,
+legacywindowalias-identifier Web.Idl.Rules.attributesHaveTheirForm; steps define-the-global-property-references
+  The [`LegacyWindowAlias`] extended attribute must either take an
+LegacyWindowAlias/requirement-1 Web.Idl.Rules.globalProperties, Web.Idl.Rules.globalPropertiesHaveTheirOwnNames
+  Each of the identifiers of [`LegacyWindowAlias`] must not be the same as
+LegacyWindowAlias/requirement-2 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  The [`LegacyWindowAlias`] and [`LegacyNoInterfaceObject`] extended
+LegacyWindowAlias/requirement-3 Web.Idl.Rules.known, Web.Idl.Rules.attributesStandApart
+  The [`LegacyWindowAlias`] and [`LegacyNamespace`] extended attributes
+LegacyWindowAlias/requirement-4 Web.Idl.Rules.windowAliasesAreOnWindows
+  The [`LegacyWindowAlias`] extended attribute must not be specified on an
+LegacyWindowAlias/requirement-5 Web.Idl.Rules.windowAliasesAreOnWindows
+  An interface must not have more than one [`LegacyWindowAlias`] extended
+LegacyWindowAlias/prose-2 reader
+  See § 3.7 Interfaces for details on how legacy window aliases are to be
+dfn-perform-a-security-check steps dfn-attribute-getter, dfn-attribute-setter, dfn-create-operation-function
+  Certain algorithms in the sections below are defined to perform a
+js-security/prose-1 steps dfn-attribute-getter, dfn-attribute-setter, dfn-create-operation-function
+  the platform object on which the operation invocation or attribute access
+js-security/prose-2 steps dfn-attribute-getter, dfn-attribute-setter, dfn-create-operation-function
+  the identifier of the operation or attribute, and
+js-security/prose-3 steps dfn-attribute-getter, dfn-attribute-setter, dfn-create-operation-function
+  the type of the function object – *"method"* (when it corresponds to an
+js-interfaces/prose-1 steps define-the-global-property-references
+  If the [`LegacyWindowAlias`] extended attribute was specified on an
+dfn-legacy-factory-function steps define-the-global-property-references, create-a-legacy-factory-function
+  In addition, for every [`LegacyFactoryFunction`] extended attribute on an
+js-interfaces/prose-2 steps implementation-check-an-object
+  Some JavaScript methods defined in this section will perform an
+js-interfaces/prose-3 reader
+  This algo is not yet consistently used everywhere.
+interface-object/prose-1 steps create-an-interface-object
+  The interface object for a given interface is a built-in function object.
+interface-object/prose-2 steps create-an-interface-object
+  If the interface is declared with a constructor operation, then the
+interface-object/prose-3 steps create-an-interface-object
+  Interface objects whose interfaces are not declared with a constructor
+interface-object/prose-4 steps create-an-interface-object
+  An interface object for an interface has an associated object called the
+overridden-constructor-steps steps create-an-interface-object
+  An interface may have overridden constructor steps, which can change the
+interface-object/prose-5 out it says how standards are to be written
+  In general, constructors are described by defining a constructor
+legacy-factory-functions/prose-1 steps create-a-legacy-factory-function
+  A legacy factory function that exists due to one or more
+interface-prototype-object/prose-1 steps js-stringifier
+  Additionally, interface prototype objects get properties declaratively
+interface-prototype-object/prose-2 steps js-stringifier
+  § 3.7.8 Stringifiers,
+interface-prototype-object/prose-3 steps js-stringifier
+  § 3.7.11 Maplike declarations, and
+interface-prototype-object/prose-4 steps js-stringifier
+  § 3.7.12 Setlike declarations.
+interface-prototype-object/prose-5 reader
+  Define those properties imperatively instead.
+dfn-named-properties-object steps create-a-named-properties-object, create-an-interface-prototype-object
+  For every interface declared with the [`Global`] extended attribute that
+js-constants/prose-1 steps create-an-interface-object, create-an-interface-prototype-object, create-a-legacy-callback-interface-object, internally-create-a-new-object-implementing-the-interface
+  Constants are exposed on interface objects, legacy callback interface
+js-attributes/prose-1 steps define-the-static-attributes, define-the-regular-attributes, define-the-unforgeable-regular-attributes, internally-create-a-new-object-implementing-the-interface
+  Static attributes are exposed on the interface object. Regular attributes
+js-operations/prose-1 steps define-the-static-operations, define-the-regular-operations, define-the-unforgeable-regular-operations, internally-create-a-new-object-implementing-the-interface
+  For each unique identifier of an exposed operation defined on the
+js-operations/prose-2 steps dfn-create-operation-function
+  _R_ is assumed to be an IDL value of the type _op_ is declared to return.
+js-default-operations/table-1 steps default-method-steps
+  ‖ Identifier ‖ Default method steps ‖ Return type ‖ | *"toJSON"*
+js-default-operations/requirement-1 Web.Idl.Rules.defaultStepsAreThere
+  A regular operation that does not have default method steps must not be
+js-stringifier/prose-1 steps js-stringifier
+  The name of the property is *"toString"*.
+js-stringifier/prose-3 steps js-stringifier
+  The property has attributes { [[Writable]]: _B_, [[Enumerable]]: true,
+js-default-iterator-object/prose-1 steps dfn-default-iterator-object
+  A default iterator object has three internal values:
+js-iterator-prototype-object/prose-1 steps js-iterator-prototype-object
+  The class string of an iterator prototype object for a given interface is
+js-default-asynchronous-iterator-object/prose-1 steps dfn-default-asynchronous-iterator-object
+  A default asynchronous iterator object has internal values:
+js-asynchronous-iterator-prototype-object/prose-1 steps js-asynchronous-iterator-prototype-object
+  The class string of an asynchronous iterator prototype object for a given
+js-map-entries/prose-1 steps js-map-entries
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-keys/prose-1 steps js-map-keys
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-values/prose-1 steps js-map-values
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-forEach/prose-1 steps js-map-forEach
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-get/prose-1 steps js-map-get
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-has/prose-1 steps js-map-has
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-set/prose-1 steps js-map-set
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-set/requirement-2 out it says how standards are to be written
+  If the interface does declare a `set` method, it should similarly map a
+js-map-delete/prose-1 steps js-map-delete
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-delete/requirement-2 out it says how standards are to be written
+  If the interface does declare a `delete` method, it should similarly map
+js-map-clear/prose-1 steps js-map-clear
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-map-clear/requirement-2 out it says how standards are to be written
+  If the interface does declare a `clear` method, it must preserve the map
+js-set-entries/prose-1 steps js-set-entries
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-values/prose-1 steps js-set-values
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-forEach/prose-1 steps js-set-forEach
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-has/prose-1 steps js-set-has
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-add/prose-1 steps js-set-add
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-add/requirement-2 out it says how standards are to be written
+  If the interface does declare an `add` method, it should similarly map a
+js-set-delete/prose-1 steps js-set-delete
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-delete/requirement-2 out it says how standards are to be written
+  If the interface does declare a `delete` method, it should similarly map
+js-set-clear/prose-1 steps js-set-clear
+  The property has attributes { [[Writable]]: true, [[Enumerable]]: true,
+js-set-clear/requirement-2 out it says how standards are to be written
+  If the interface does declare a `clear` method, it must preserve the set
+js-platform-objects/requirement-1 steps implements
+  Specifications may reference the concept *"_object_ implements
+js-platform-objects/prose-1 steps internally-create-a-new-object-implementing-the-interface, dfn-associated-realm
+  Every platform object is associated with a realm, just as the initial
+dfn-primary-interface steps internally-create-a-new-object-implementing-the-interface
+  The primary interface of a platform object is the value of the object's
+dfn-change-global-environment steps dfn-change-global-environment
+  The realm that a given platform object is associated with can change
+js-platform-objects/prose-2 steps js-stringifier
+  Additionally, platform objects which implement an interface which has a
+js-platform-objects/prose-3 steps js-stringifier
+  § 3.7.8 Stringifiers,
+js-platform-objects/prose-4 steps js-stringifier
+  § 3.7.11 Maplike declarations, and
+js-platform-objects/prose-5 steps js-stringifier
+  § 3.7.12 Setlike declarations.
+js-platform-objects/prose-6 reader
+  Define those properties imperatively instead.
+js-legacy-platform-objects/prose-1 steps legacy-platform-object-getownproperty
+  Legacy platform objects will appear to have additional properties that
+js-legacy-platform-objects/prose-2 steps dfn-indexed-property-getter, dfn-indexed-property-setter
+  It is permissible for an object to implement multiple interfaces that
+js-legacy-platform-objects/prose-3 steps dfn-indexed-property-getter, dfn-indexed-property-setter
+  The indexed property getter that is defined on the derived-most interface
+js-legacy-platform-objects/prose-4 reader
+  Support for getters is handled in § 3.9.1 [[GetOwnProperty]], and for
+js-legacy-platform-objects/prose-5 head
+  Additionally, legacy platform objects have internal methods as defined
+js-legacy-platform-objects/prose-6 steps legacy-platform-object-delete
+  § 3.9.4 [[Delete]],
+js-legacy-platform-objects/prose-7 steps legacy-platform-object-preventextensions
+  § 3.9.5 [[PreventExtensions]], and
+js-legacy-platform-objects/prose-8 steps legacy-platform-object-ownpropertykeys
+  § 3.9.6 [[OwnPropertyKeys]].
+legacy-platform-object-ownpropertykeys/prose-1 steps legacy-platform-object-ownpropertykeys
+  This document does not define a complete property enumeration order for
+observable-array-exotic-object steps creating-an-observable-array-exotic-object
+  An observable array exotic object is a specific type of JavaScript Proxy
+js-observable-arrays/prose-1 head
+  The proxy traps used by observable array exotic objects work to ensure a
+js-observable-arrays/prose-2 steps js-observable-array-defineProperty, js-observable-array-deleteProperty, observable-array-exotic-object-set-the-length, observable-array-exotic-object-set-the-indexed-value
+  The arrays have no holes, i.e. every property in the inclusive range 0
+js-observable-arrays/prose-3 steps js-observable-array-defineProperty, js-observable-array-getOwnPropertyDescriptor
+  The property descriptors for important properties cannot be changed from
+js-observable-arrays/prose-4 steps js-observable-array-preventExtensions
+  Adding additional properties to the array cannot be prevented using, for
+js-user-objects/prose-1 reader
+  As described in § 2.12 Objects implementing interfaces, callback
+js-user-objects/prose-2 steps call-a-user-objects-operation
+  If the object is callable, then the implementation of the operation is
+js-user-objects/prose-3 steps call-a-user-objects-operation
+  Otherwise, the implementation of the operation is calling the result of
+js-user-objects/prose-4 steps es-to-callback-interface
+  Note that JavaScript objects need not have properties corresponding to
+web-idl-arguments-list steps web-idl-arguments-list-converting, dfn-overload-resolution-algorithm
+  A Web IDL arguments list is a list of values each of which is either an
+dfn-legacy-callback-interface-object steps define-the-global-property-references, create-a-legacy-callback-interface-object
+  For every callback interface that is exposed in a given realm and on
+legacy-callback-interface-object/prose-1 steps create-a-legacy-callback-interface-object
+  The legacy callback interface object for a given callback interface is a
+js-invoking-callback-functions/prose-1 steps invoke-a-callback-function+1
+  A JavaScript callable object that is being used as a callback function
+js-invoking-callback-functions/requirement-1 steps invoke-a-callback-function+1
+  To invoke a callback function type value _callable_ with a Web IDL
+js-invoking-callback-functions/requirement-2 out it says how standards are to be written
+  Until call sites are updated to respect this, specifications which fail
+js-invoking-callback-functions/requirement-3 out it says how standards are to be written
+  Some callback functions are instead used as constructors. Such callback
+dfn-namespace-object steps define-the-global-property-references, create-a-namespace-object
+  For every namespace that is exposed in a given realm, a corresponding
+js-namespaces/prose-1 reader
+  The characteristics of a namespace object are described in § 3.13.1
+js-DOMException-specialness/prose-1 steps create-an-interface-prototype-object, js-creating-throwing-exceptions/2
+  In the JavaScript binding, the interface prototype object for
+js-DOMException-specialness/requirement-1 choice
+  Additionally, if an implementation gives native `Error` objects other
+js-exception-objects/prose-1 steps js-creating-throwing-exceptions
+  Simple exceptions are represented by native JavaScript objects of the
+js-exception-objects/prose-2 steps js-creating-throwing-exceptions/2
+  A `DOMException` is represented by a platform object that implements the
+js-creating-throwing-exceptions/prose-1 head
+  To create a `DOMException` given a string _name_:
+js-creating-throwing-exceptions/prose-2 head
+  To create a `DOMException` derived interface given the interface
+js-creating-throwing-exceptions/prose-3 head
+  To throw an exception:
+js-handling-exceptions/requirement-1 Ecma.Notation.Expr.returnIfAbrupt
+  Unless specified otherwise, whenever JavaScript runtime semantics are
+an-exception-was-thrown steps js-asynchronous-iterator-prototype-object, async-iterator-close
+  Per Document conventions, an algorithm specified in this document may
+common/requirement-1 data idl-DOMException/structure-1, ArrayBufferView/structure-1, BufferSource/structure-1, AllowSharedBufferSource/structure-1, Function/structure-1, VoidFunction/structure-1
+  This section specifies some common definitions that all conforming
+ArrayBufferView/prose-1 data ArrayBufferView/structure-1
+  The `ArrayBufferView` typedef is used to represent objects that provide a
+BufferSource/prose-1 data BufferSource/structure-1
+  The `BufferSource` typedef is used to represent objects that are either
+AllowSharedBufferSource/prose-1 data AllowSharedBufferSource/structure-1
+  The `AllowSharedBufferSource` typedef is used to represent objects that
+idl-DOMException/prose-1 head
+  The `DOMException` type is an interface type defined by the following IDL
+idl-DOMException/prose-3 data idl-DOMException/structure-1; steps dom-domexception-code+2, idl-DOMException/3
+  `DOMException` objects are serializable objects.
+Function/prose-1 data Function/structure-1
+  The `Function` callback function type is used for representing function
+VoidFunction/prose-1 data VoidFunction/structure-1
+  The `VoidFunction` callback function type is used for representing
+priv-sec/prose-1 reader
+  This specification defines a conversion layer between JavaScript and IDL
+priv-sec/prose-2 out it says how standards are to be written
+  This specification also provides the ability to use JavaScript values
+priv-sec/prose-3 out it says how standards are to be written
+  This specification makes it possible to interact with `SharedArrayBuffer`
+idl-grammar/prose-1 data idl-grammar
+  This section defines an LL(1) grammar whose start symbol, |Definitions|,
+idl-grammar/prose-2 data idl-grammar
+  Each production in the grammar has on its right hand side either a
+idl-grammar/table-1 Web.Idl.Pattern.longest; data idl-grammar
+  | |integer| | `=` | `/-?([1-9][0-9]*|0[Xx][0-9A-Fa-f]+|0[0-7]*)/` | |
+idl-grammar/requirement-1 Web.Idl.tokens, Web.Idl.longestWritten, Web.Idl.lengths
+  The tokenizer operates on a sequence of scalar values. When tokenizing,
+idl-grammar/prose-3 data idl-grammar
+  The IDL syntax is case sensitive, both for the monospaced terminal
+idl-grammar/prose-4 Web.Idl.tokens
+  Implicitly, any number of |whitespace| and |comment| terminals are
+idl-grammar/prose-5 head
+  The following LL(1) grammar, starting with |Definitions|, matches an IDL
+idl-grammar/prose-6 Web.Idl.extendedOne
+  While the |ExtendedAttribute| non-terminal matches any non-empty sequence
+conformance/prose-1 reader
+  Everything in this specification is normative except for diagrams,
+conformance/prose-2 reader
+  This specification depends on the Infra Standard.
+conformance/prose-3 head
+  The following conformance classes are defined by this specification:
+conformance/requirement-1 Web.Idl.Rules.isConforming, Web.Idl.Rules.criteria
+  A set of IDL fragments is considered to be a conforming set of IDL
+conformance/requirement-2 reader
+  A user agent is considered to be a conforming implementation relative to
+conformance/requirement-3 reader
+  A user agent is considered to be a conforming JavaScript implementation

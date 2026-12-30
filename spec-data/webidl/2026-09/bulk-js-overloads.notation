@@ -1,0 +1,69 @@
+clause dfn-overload-resolution-algorithm: In order to define how function invocations are resolved, the overload resolution algorithm is defined. Its input is an effective overload set, _S_, and a list of JavaScript values, _args_. Its output is a pair consisting of the operation or extended attribute of one of _S_'s entries and a list of IDL values or the special value “missing”. The algorithm behaves as follows:
+
+  operation ResolveAnOverload(S, args): normal | throw
+    let maxarg = LongestTypeList(S)
+    let n = #listLength(args)
+    let argcount = #min(maxarg, n)
+    set S = EntriesWithTypeListsOfLength(S, argcount)
+    if #isEmpty(S) then throw TypeError
+    let d = - 1
+    let method = undefined
+    if #listLength(S) > 1 then set d = DistinguishingArgumentIndex(S)
+    let values = « »
+    let i = 0
+    while i < d
+      let V = args[i]
+      let type = S[0][1][i]
+      let optionality = S[0][2][i]
+      if optionality is "optional" and V is undefined then
+        if HasADefaultValue(S[0][0], i) is true then #append(? DefaultValue(S[0][0], i), values)
+        else #append(~missing~, values)
+      else #append(? ConvertToIDL(V, type), values)
+      set i = i + 1
+    if i = d then
+      let V = args[i]
+      if V is undefined and some entry in S satisfies (entry[2][i] is "optional") then set S = « the entry in S satisfying (entry[2][i] is "optional") »
+      else if V is one of (null, undefined) and EntryWithOneOfTheTypes(S, i, « ~nullable, dictionary or including one~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~nullable, dictionary or including one~ ») »
+      else if IsAPlatformObject(V) is true and EntryWithOneOfTheTypes(S, i, « ~interface type that V implements~, ~object~ », V) is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~interface type that V implements~, ~object~ », V) »
+      else if V is an Object and V has slot [[ArrayBufferData]] and EntryWithOneOfTheTypes(S, i, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~ArrayBuffer~, ~SharedArrayBuffer~, ~object~ ») »
+      else if V is an Object and V has slot [[DataView]] and EntryWithOneOfTheTypes(S, i, « ~DataView~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~DataView~, ~object~ ») »
+      else if V is an Object and V has slot [[TypedArrayName]] and EntryWithOneOfTheTypes(S, i, « ~typed array type with the name of V~, ~object~ », V) is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~typed array type with the name of V~, ~object~ », V) »
+      else if IsCallable(V) is true and EntryWithOneOfTheTypes(S, i, « ~callback function type~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~callback function type~, ~object~ ») »
+      if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~async sequence type~ ») is not ~none~ and not (V has slot [[StringData]] and EntryWithOneOfTheTypes(S, i, « ~string type~ ») is not ~none~) then let entry = EntryWithOneOfTheTypes(S, i, « ~async sequence type~ ») and then
+        let method = ? GetMethod(V, %Symbol.asyncIterator%)
+        if method is undefined then set method = ? GetMethod(V, %Symbol.iterator%)
+      if #listLength(S) > 1 and method is not undefined then set S = « entry »
+      if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~sequence type~ ») is not ~none~ then let entry = EntryWithOneOfTheTypes(S, i, « ~sequence type~ ») and then
+        let method = ? GetMethod(V, %Symbol.iterator%)
+      if #listLength(S) > 1 and method is not undefined then set S = « entry »
+      if #listLength(S) > 1 and V is an Object and EntryWithOneOfTheTypes(S, i, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~callback interface type~, ~dictionary type~, ~record type~, ~object~ ») »
+      else if #listLength(S) > 1 and V is a Boolean and EntryWithOneOfTheTypes(S, i, « ~boolean~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~boolean~ ») »
+      else if #listLength(S) > 1 and V is a Number and EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») »
+      else if #listLength(S) > 1 and V is a BigInt and EntryWithOneOfTheTypes(S, i, « ~bigint~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~bigint~ ») »
+      else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~string type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~string type~ ») »
+      else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~numeric type~ ») »
+      else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~boolean~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~boolean~ ») »
+      else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~bigint~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~bigint~ ») »
+      else if #listLength(S) > 1 and EntryWithOneOfTheTypes(S, i, « ~any~ ») is not ~none~ then set S = « EntryWithOneOfTheTypes(S, i, « ~any~ ») »
+      else if #listLength(S) > 1 then throw TypeError
+    let callable = S[0][0]
+    if i = d and method is not undefined then
+      let V = args[i]
+      let T = S[0][1][i]
+      assert T.[[kind]] is ~sequence type~
+      #append(? CreateASequenceFromAnIterable(T.[[type parameter]], V, method), values)
+      set i = i + 1
+    while i < argcount
+      let V = args[i]
+      let type = S[0][1][i]
+      let optionality = S[0][2][i]
+      if optionality is "optional" and V is undefined then
+        if HasADefaultValue(S[0][0], i) is true then #append(? DefaultValue(S[0][0], i), values)
+        else #append(~missing~, values)
+      else #append(? ConvertToIDL(V, type), values)
+      set i = i + 1
+    while i < #listLength(callable.[[arguments]])
+      if HasADefaultValue(callable, i) is true then #append(? DefaultValue(callable, i), values)
+      else if callable.[[arguments]][i].[[variadic]] is false then #append(~missing~, values)
+      set i = i + 1
+    return « callable, values »

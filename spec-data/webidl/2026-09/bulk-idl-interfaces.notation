@@ -1,0 +1,18 @@
+clause interface-inclusive-inherited-interfaces: The list of inclusive inherited interfaces of an interface _I_ is defined as follows:
+
+  operation InclusiveInheritedInterfaces(I)
+    let result = « »
+    let interface = I
+    while interface is not null
+      #append(interface, result)
+      set interface = I.[[inherited interface]]
+    return result
+
+clause qualified-name: The qualified name of an interface _interface_ is defined as follows:
+
+  operation QualifiedName(interface)
+    let identifier = interface.[[identifier]]
+    if interface has field [[LegacyNamespace]] then
+      let namespace = interface.[[LegacyNamespace]]
+      return Concatenate(« namespace, identifier », ".")
+    return identifier

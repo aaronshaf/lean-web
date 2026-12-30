@@ -1,8 +1,13 @@
-# Copyright and license of what is quoted from this text
+# Copyright and license of the files in this directory
 
-This directory is about the [Web IDL Standard](https://webidl.spec.whatwg.org/), its [Review Draft of September 2026](https://webidl.spec.whatwg.org/review-drafts/2026-09/). Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
+This directory includes material copied from or derived from the [Web IDL Standard](https://webidl.spec.whatwg.org/), its [Review Draft of September 2026](https://webidl.spec.whatwg.org/review-drafts/2026-09/). Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
 
-Sentences and wordings of this text are quoted in this repository: in comments, pages and tests, each with its section, and in the phrasebook of the Infra Standard (`spec-data/infra/`), which has what the texts of the web say in the same words. Nothing in them is changed but that a name in a quotation can stand for another one.
+The changes are:
+
+- the `.notation` files say what the standard's algorithms do in the notation of this project ([docs/notation.md](../../../docs/notation.md)), under the words that introduce them;
+- the phrasebooks and `dictionary.txt` list the standard's wordings beside their notation;
+- `marks.txt` names its other sentences by their first words, and says what makes each true here;
+- `missing.txt` and `corrections.txt` say what is not here yet, and which steps are generated differently.
 
 The material is under the notice and license below, and not under the MIT license of the rest of the repository.
 

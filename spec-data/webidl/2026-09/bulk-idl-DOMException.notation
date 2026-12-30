@@ -1,0 +1,21 @@
+clause dom-domexception-domexception: The `new` `DOMException`(_message_, _name_) constructor steps are:
+
+  operation new DOMException(thisObject, message, name)
+    set thisObject.[[name]] = name
+    set thisObject.[[message]] = message
+
+clause dom-domexception-code+2: Their serialization steps, given _value_ and _serialized_, are:
+
+  operation DOMExceptionSerializationSteps(value, serialized)
+    set serialized.[[Name]] = value.[[name]]
+    set serialized.[[Message]] = value.[[message]]
+    set serialized.[[Stack]] = AnImplementationDefinedStringDerivedFrom(value.[[Stack]])
+    perform AttachASerializedRepresentationOfOtherData(value, serialized)
+
+clause idl-DOMException/3: Their deserialization steps, given _value_ and _serialized_, are:
+
+  operation DOMExceptionDeserializationSteps(value, serialized)
+    set value.[[name]] = serialized.[[Name]]
+    set value.[[message]] = serialized.[[Message]]
+    set value.[[Stack]] = serialized.[[Stack]]
+    if HasOtherDataAttached(serialized) is true then perform DeserializeAndAttachOtherData(serialized, value)

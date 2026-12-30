@@ -1,0 +1,731 @@
+clause es-to-any: A JavaScript value _V_ is converted to an IDL `any` value by running the following algorithm:
+
+  operation ConvertToAny(V): normal | throw
+    if V is undefined then return undefined
+    if V is null then return null
+    if V is a Boolean then return V
+    if V is a Number then return ? ConvertToUnrestrictedDouble(V)
+    if V is a BigInt then return ? ConvertToBigInt(V)
+    if V is a String then return ? ConvertToDOMString(V, TheIDLType("DOMString"))
+    if V is a Symbol then return ? ConvertToSymbol(V)
+    if V is an Object then return V
+
+clause es-to-boolean: A JavaScript value _V_ is converted to an IDL `boolean` value by running the following algorithm:
+
+  operation ConvertToBoolean(V): normal | throw
+    let x = ToBoolean(V)
+    return x
+
+clause es-to-byte: A JavaScript value _V_ is converted to an IDL `byte` value by running the following algorithm:
+
+  operation ConvertToByte(V, type): normal | throw
+    let x = ? ConvertToInt(V, 8, "signed", type)
+    return x
+
+clause es-to-octet: A JavaScript value _V_ is converted to an IDL `octet` value by running the following algorithm:
+
+  operation ConvertToOctet(V, type): normal | throw
+    let x = ? ConvertToInt(V, 8, "unsigned", type)
+    return x
+
+clause es-to-short: A JavaScript value _V_ is converted to an IDL `short` value by running the following algorithm:
+
+  operation ConvertToShort(V, type): normal | throw
+    let x = ? ConvertToInt(V, 16, "signed", type)
+    return x
+
+clause es-to-unsigned-short: A JavaScript value _V_ is converted to an IDL `unsigned short` value by running the following algorithm:
+
+  operation ConvertToUnsignedShort(V, type): normal | throw
+    let x = ? ConvertToInt(V, 16, "unsigned", type)
+    return x
+
+clause es-to-long: A JavaScript value _V_ is converted to an IDL `long` value by running the following algorithm:
+
+  operation ConvertToLong(V, type): normal | throw
+    let x = ? ConvertToInt(V, 32, "signed", type)
+    return x
+
+clause es-to-unsigned-long: A JavaScript value _V_ is converted to an IDL `unsigned long` value by running the following algorithm:
+
+  operation ConvertToUnsignedLong(V, type): normal | throw
+    let x = ? ConvertToInt(V, 32, "unsigned", type)
+    return x
+
+clause es-to-long-long: A JavaScript value _V_ is converted to an IDL `long long` value by running the following algorithm:
+
+  operation ConvertToLongLong(V, type): normal | throw
+    let x = ? ConvertToInt(V, 64, "signed", type)
+    return x
+
+clause es-to-unsigned-long-long: A JavaScript value _V_ is converted to an IDL `unsigned long long` value by running the following algorithm:
+
+  operation ConvertToUnsignedLongLong(V, type): normal | throw
+    let x = ? ConvertToInt(V, 64, "unsigned", type)
+    return x
+
+clause abstract-opdef-integerpart: IntegerPart(_n_):
+
+  operation IntegerPart(n)
+    let r = #floor(#abs(#toMath(n)))
+    if n < 0𝔽 then return - 1 * r
+    else return r
+
+clause abstract-opdef-converttoint: ConvertToInt(_V_, _bitLength_, _signedness_):
+
+  operation ConvertToInt(V, bitLength, signedness, type): normal | throw
+    if bitLength is 64 then
+      let upperBound = 2 ^ 53 - 1
+      if signedness is "unsigned" then let lowerBound = 0
+      else let lowerBound = - (2 ^ 53) + 1
+    else if signedness is "unsigned" then
+      let lowerBound = 0
+      let upperBound = 2 ^ bitLength - 1
+    else
+      let lowerBound = - (2 ^ (bitLength - 1))
+      let upperBound = 2 ^ (bitLength - 1) - 1
+    let x = ? ToNumber(V)
+    if x is -0𝔽 then set x = 0𝔽
+    if ExtendedAttributesAssociatedWith(type) contains "EnforceRange" then
+      if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) then throw TypeError
+      set x = IntegerPart(x)
+      if x < lowerBound or x > upperBound then throw TypeError
+      return x
+    if x is not NaN𝔽 and ExtendedAttributesAssociatedWith(type) contains "Clamp" then
+      set x = #min(#max(#toExtendedMath(x), lowerBound), upperBound)
+      set x = TheNearestInteger(x)
+      return x
+    if x is one of (NaN𝔽, 0𝔽, +∞𝔽, -∞𝔽) then return 0
+    set x = IntegerPart(x)
+    set x = x modulo 2 ^ bitLength
+    if signedness is "signed" and x >= 2 ^ (bitLength - 1) then return x - 2 ^ bitLength
+    else return x
+
+clause es-to-float: A JavaScript value _V_ is converted to an IDL `float` value by running the following algorithm:
+
+  operation ConvertToFloat(V): normal | throw
+    let x = ? ToNumber(V)
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) then throw TypeError
+    let S = ~single-precision numbers, with 2^128 and its opposite~
+    let y = TheClosestIn(S, #toExtendedMath(x))
+    if y is one of (+∞𝔽, -∞𝔽) then throw TypeError
+    if y is +0𝔽 and (x < 0𝔽 or x is -0𝔽) then return -0𝔽
+    return y
+
+clause es-to-unrestricted-float: A JavaScript value _V_ is converted to an IDL `unrestricted float` value by running the following algorithm:
+
+  operation ConvertToUnrestrictedFloat(V): normal | throw
+    let x = ? ToNumber(V)
+    if x is NaN𝔽 then return NaN𝔽
+    let S = ~single-precision numbers, with 2^128 and its opposite~
+    let y = TheClosestIn(S, #toExtendedMath(x))
+    if y is +∞𝔽 then return +∞𝔽
+    if y is -∞𝔽 then return -∞𝔽
+    if y is +0𝔽 and (x < 0𝔽 or x is -0𝔽) then return -0𝔽
+    return y
+
+clause unrestricted-float-to-es: The result of converting an IDL `unrestricted float` value to a JavaScript value is a Number:
+
+  operation ConvertUnrestrictedFloatToJavaScript(value)
+    if value is NaN𝔽 then return NaN𝔽
+    else return value
+
+clause es-to-double: A JavaScript value _V_ is converted to an IDL `double` value by running the following algorithm:
+
+  operation ConvertToDouble(V): normal | throw
+    let x = ? ToNumber(V)
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) then throw TypeError
+    return x
+
+clause es-to-unrestricted-double: A JavaScript value _V_ is converted to an IDL `unrestricted double` value by running the following algorithm:
+
+  operation ConvertToUnrestrictedDouble(V): normal | throw
+    let x = ? ToNumber(V)
+    if x is NaN𝔽 then return NaN𝔽
+    return x
+
+clause unrestricted-double-to-es: The result of converting an IDL `unrestricted double` value to a JavaScript value is a Number:
+
+  operation ConvertUnrestrictedDoubleToJavaScript(value)
+    if value is NaN𝔽 then return NaN𝔽
+    else return value
+
+clause es-to-bigint: A JavaScript value _V_ is converted to an IDL `bigint` value by running the following algorithm:
+
+  operation ConvertToBigInt(V): normal | throw
+    let x = ? ToBigInt(V)
+    return x
+
+clause bigint-to-es: The result of converting an IDL `bigint` value to a JavaScript value is a BigInt:
+
+  operation ConvertBigIntToJavaScript(value)
+    return value
+
+clause converted-to-a-numeric-type-or-bigint: A JavaScript value _V_ is converted to an IDL numeric type _T_ or `bigint` value by running the following algorithm:
+
+  operation ConvertToANumericTypeOrBigInt(V, T): normal | throw
+    let x = ? ToNumeric(V)
+    if x is a BigInt then
+      return x
+    assert x is a Number
+    return ? ConvertToIDL(x, T)
+
+clause es-to-DOMString: A JavaScript value _V_ is converted to an IDL `DOMString` value by running the following algorithm:
+
+  operation ConvertToDOMString(V, type): normal | throw
+    if V is null and ExtendedAttributesAssociatedWith(type) contains "LegacyNullToEmptyString" then return ""
+    let x = ? ToString(V)
+    return x
+
+clause es-to-ByteString: A JavaScript value _V_ is converted to an IDL `ByteString` value by running the following algorithm:
+
+  operation ConvertToByteString(V): normal | throw
+    let x = ? ToString(V)
+    if HasACodeUnitAbove(x, 255) is true then throw TypeError
+    return IsomorphicEncode(x)
+
+clause es-to-USVString: A JavaScript value _V_ is converted to an IDL `USVString` value by running the following algorithm:
+
+  operation ConvertToUSVString(V, type): normal | throw
+    let string = ? ConvertToDOMString(V, TheIDLType("DOMString"))
+    return ConvertToScalarValueString(string)
+
+clause es-to-object: A JavaScript value _V_ is converted to an IDL `object` value by running the following algorithm:
+
+  operation ConvertToObject(V): normal | throw
+    if V is not an Object then throw TypeError
+    return V
+
+clause es-to-symbol: A JavaScript value _V_ is converted to an IDL `symbol` value by running the following algorithm:
+
+  operation ConvertToSymbol(V): normal | throw
+    if V is not a Symbol then throw TypeError
+    return V
+
+clause es-to-interface: A JavaScript value _V_ is converted to an IDL interface type value by running the following algorithm (where _I_ is the interface):
+
+  operation ConvertToInterface(V, I): normal | throw
+    if Implements(V, I) is true then return V
+    throw TypeError
+
+clause es-to-callback-interface: A JavaScript value _V_ is converted to an IDL callback interface type value by running the following algorithm:
+
+  operation ConvertToCallbackInterface(V, type): normal | throw
+    if V is not an Object then throw TypeError
+    return Record { [[object]]: V, [[callback context]]: TheIncumbentSettingsObject(), [[type]]: type }
+
+clause es-to-dictionary: A JavaScript value _jsDict_ is converted to an IDL dictionary type value by running the following algorithm (where _D_ is the dictionary type):
+
+  operation ConvertToDictionaryType(jsDict, D): normal | throw
+    if jsDict is not an Object and jsDict is not one of (undefined, null) then throw TypeError
+    let idlDict = MapOf()
+    let dictionaries = InclusiveInheritedDictionaries(D)
+    for each dictionary in dictionaries
+      for each member in InLexicographicalOrder(dictionary.[[members]])
+        let key = member.[[identifier]]
+        if jsDict is one of (undefined, null) then
+          let jsMemberValue = undefined
+        else
+          let jsMemberValue = ? Get(jsDict, key)
+        if jsMemberValue is not undefined then
+          let idlMemberValue = ? ConvertToIDL(jsMemberValue, member.[[type]])
+          set idlDict[key] = idlMemberValue
+        else if jsMemberValue is undefined and member has field [[default value]] then
+          let idlMemberValue = ? DefaultMemberValue(member)
+          set idlDict[key] = idlMemberValue
+        else if jsMemberValue is undefined and member.[[required]] is true then throw TypeError
+    return idlDict
+
+clause dictionary-to-es: An IDL dictionary value _V_ is converted to a JavaScript Object value by running the following algorithm (where _D_ is the dictionary):
+
+  operation ConvertDictionaryToJavaScript(V, D)
+    let O = OrdinaryObjectCreate(%Object.prototype%)
+    let dictionaries = InclusiveInheritedDictionaries(D)
+    for each dictionary in dictionaries
+      for each member in InLexicographicalOrder(dictionary.[[members]])
+        let key = member.[[identifier]]
+        if Exists(V, key) is true then
+          let idlValue = V[key]
+          let value = ! ConvertAnyToJavaScript(idlValue)
+          perform ! CreateDataPropertyOrThrow(O, key, value)
+    return O
+
+clause es-to-enumeration: A JavaScript value _V_ is converted to an IDL enumeration type value as follows (where _E_ is the enumeration):
+
+  operation ConvertToEnumeration(V, E): normal | throw
+    let S = ? ToString(V)
+    if E.[[values]] does not contain S then throw TypeError
+    return S
+
+clause es-to-callback-function: A JavaScript value _V_ is converted to an IDL callback function type value by running the following algorithm:
+
+  operation ConvertToCallbackFunction(V, type, treatsNonObjectAsNull): normal | throw
+    if IsCallable(V) is false and treatsNonObjectAsNull is false then throw TypeError
+    return Record { [[object]]: V, [[callback context]]: TheIncumbentSettingsObject(), [[type]]: type }
+
+clause es-to-nullable: A JavaScript value _V_ is converted to an IDL nullable type `_T_?` value (where _T_ is the inner type) as follows:
+
+  operation ConvertToNullable(V, T, treatsNonObjectAsNull): normal | throw
+    if V is not an Object and treatsNonObjectAsNull is true then return null
+    else if V is undefined and IncludesUndefined(T) is true then return undefined
+    else if V is one of (null, undefined) then return null
+    else return ? ConvertToIDL(V, T)
+
+clause nullable-to-es: The result of converting an IDL nullable type value to a JavaScript value is:
+
+  operation ConvertNullableToJavaScript(value, T): normal | throw
+    if value is null then return null
+    else return ? ConvertToJavaScript(value, T)
+
+clause es-to-sequence: A JavaScript value _V_ is converted to an IDL sequence<_T_> value as follows:
+
+  operation ConvertToSequence(V, T): normal | throw
+    if V is not an Object then throw TypeError
+    let method = ? GetMethod(V, %Symbol.iterator%)
+    if method is undefined then throw TypeError
+    return ? CreateASequenceFromAnIterable(T, V, method)
+
+clause sequence-to-es: An IDL sequence value _S_ of type sequence<_T_> is converted to a JavaScript Array object as follows:
+
+  operation ConvertSequenceToJavaScript(S, T)
+    let n = #listLength(S)
+    let A = ! ArrayCreate(0)
+    let i = 0
+    while i < n
+      let V = S[i]
+      let E = ! ConvertAnyToJavaScript(V)
+      let P = ! ToString(#toNumber(i))
+      perform ! CreateDataPropertyOrThrow(A, P, E)
+      set i = i + 1
+    return A
+
+clause create-sequence-from-iterable: To create an IDL value of type sequence<_T_> given an iterable _iterable_ and an iterator getter _method_, perform the following steps:
+
+  operation CreateASequenceFromAnIterable(T, iterable, method): normal | throw
+    let iteratorRecord = ? GetIteratorFromMethod(iterable, method); let S = « »
+    let i = 0
+    repeat
+      let next = ? IteratorStepValue(iteratorRecord)
+      if next is ~done~ then return S
+      #append(? ConvertToIDL(next, T), S)
+      set i = i + 1
+
+clause js-to-async-iterable: A JavaScript value _V_ is converted to an IDL async_sequence<_T_> value as follows:
+
+  operation ConvertToAsyncSequence(V, T): normal | throw
+    if V is not an Object then throw TypeError
+    let method = ? GetMethod(obj, %Symbol.asyncIterator%)
+    if method is undefined then
+      set syncMethod = ? GetMethod(obj, %Symbol.iterator%)
+      if syncMethod is undefined then throw TypeError
+      return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "sync" }
+    return Record { [[object]]: V, [[method]]: method, [[type]]: "async" }
+
+clause async-sequence-to-js: An IDL async_sequence<_T_> value _V_ is converted to a JavaScript object as follows:
+
+  operation ConvertAsyncSequenceToJavaScript(V)
+    return V.[[object]]
+
+clause async-sequence-open: To open an `async_sequence<_T_>` _sequence_:
+
+  operation OpenAnAsyncSequence(sequence, T): normal | throw
+    let iterator = ? GetIteratorFromMethod(sequence.[[object]], sequence.[[method]])
+    if sequence.[[type]] is "sync" then set iterator = CreateAsyncFromSyncIterator(iterator)
+    return Record { [[underlying record]]: iterator, [[type parameter]]: T }
+
+clause async-iterator-get-next-value: To get the next value of an async iterator _iterator_:
+
+  operation GetTheNextValue(iterator): normal | throw
+    let nextResult = IteratorNext(iterator.[[underlying record]])
+    if nextResult is a throw then return ? APromiseRejectedWith(nextResult.[[Value]], #currentRealm())
+    let nextPromise = ? APromiseResolvedWith(nextResult.[[Value]], #currentRealm())
+    return ? React(nextPromise, closure(iterResult))
+      if iterResult is not an Object then throw TypeError
+      let done = ? IteratorComplete(iterResult)
+      if done is true then
+        return ~end of iteration~
+      else
+        let V = ? IteratorValue(iterResult)
+        let value = ? ConvertToIDL(V, iterator.[[type parameter]])
+        return value
+
+clause async-iterator-close: To close an `async iterator<_T_>` _iterator_, with an ECMAScript value _reason_:
+
+  operation CloseAnAsyncIterator(iterator, reason): normal | throw
+    let iteratorRecord = iterator.[[underlying record]]
+    let iteratorObj = iteratorRecord.[[Iterator]]
+    let returnMethod = GetMethod(iteratorObj, "return")
+    if returnMethod is a throw then return ? APromiseRejectedWith(returnMethod.[[Value]], #currentRealm())
+    if returnMethod is undefined then return ? APromiseResolvedWith(undefined, #currentRealm())
+    let returnResult = Call(returnMethod.[[Value]], iteratorObj, « reason »)
+    if returnResult is a throw then return ? APromiseRejectedWith(returnResult.[[Value]], #currentRealm())
+    let returnPromise = ? APromiseResolvedWith(returnResult.[[Value]], #currentRealm())
+    return ? React(returnPromise, closure(returnPromiseResult))
+      if returnPromiseResult is not an Object then throw TypeError
+      return undefined
+
+clause es-to-record: A JavaScript value _O_ is converted to an IDL `record<_K_, _V_>` value as follows:
+
+  operation ConvertToRecord(O, K, V): normal | throw
+    if O is not an Object then throw TypeError
+    let result = MapOf()
+    let keys = ? O.[[OwnPropertyKeys]]()
+    for each key in keys
+      let desc = ? O.[[GetOwnProperty]](key)
+      if desc is not undefined and desc.[[Enumerable]] is true then
+        let typedKey = ? ConvertToIDL(key, K)
+        let value = ? Get(O, key)
+        let typedValue = ? ConvertToIDL(value, V)
+        set result[typedKey] = typedValue
+    return result
+
+clause record-to-es: An IDL `record<…>` value _D_ is converted to a JavaScript value as follows:
+
+  operation ConvertRecordToJavaScript(D, K, V)
+    let result = OrdinaryObjectCreate(%Object.prototype%)
+    for each (key, value) in D
+      let jsKey = ! ConvertAnyToJavaScript(key)
+      let jsValue = ! ConvertAnyToJavaScript(value)
+      let created = ! CreateDataProperty(result, jsKey, jsValue)
+      assert created is true
+    return result
+
+clause es-to-promise: A JavaScript value _V_ is converted to an IDL `Promise<_T_>` value as follows:
+
+  operation ConvertToPromise(V): normal | throw
+    let promiseCapability = ? NewPromiseCapability(%Promise%)
+    perform ? Call(promiseCapability.[[Resolve]], undefined, « V »)
+    return promiseCapability
+
+clause a-new-promise: To create a new `Promise<_T_>` in a realm _realm_, perform the following steps:
+
+  operation ANewPromise(realm): normal | throw
+    let constructor = realm.[[Intrinsics]].[[%Promise%]]
+    return ? NewPromiseCapability(constructor)
+
+clause a-promise-resolved-with: To create a resolved promise of type `Promise<_T_>`, with _x_ (a value of type _T_) in a realm _realm_, perform the following steps:
+
+  operation APromiseResolvedWith(x, realm): normal | throw
+    let value = ! ConvertAnyToJavaScript(x)
+    let constructor = realm.[[Intrinsics]].[[%Promise%]]
+    let promiseCapability = ? NewPromiseCapability(constructor)
+    perform ! Call(promiseCapability.[[Resolve]], undefined, « value »)
+    return promiseCapability
+
+clause a-promise-rejected-with: To create a rejected promise of type `Promise<_T_>`, with reason _r_ (a JavaScript value) in a realm _realm_, perform the following steps:
+
+  operation APromiseRejectedWith(r, realm): normal | throw
+    let constructor = realm.[[Intrinsics]].[[%Promise%]]
+    let promiseCapability = ? NewPromiseCapability(constructor)
+    perform ! Call(promiseCapability.[[Reject]], undefined, « r »)
+    return promiseCapability
+
+clause resolve: To resolve a `Promise<_T_>` _p_ with _x_ (a value of type _T_), perform the following steps:
+
+  operation Resolve(p, optional x)
+    if x is not present then set x = undefined
+    let value = ! ConvertAnyToJavaScript(x)
+    perform ! Call(p.[[Resolve]], undefined, « value »)
+
+clause reject: To reject a `Promise<_T_>` _p_ with reason _r_ (a JavaScript value), perform the following steps:
+
+  operation Reject(p, r)
+    perform ! Call(p.[[Reject]], undefined, « r »)
+
+clause dfn-perform-steps-once-promise-is-settled: To react to a `Promise<_T_>` _promise_, given one or two sets of steps to perform, covering when the promise is fulfilled, rejected, or both, perform the following steps:
+
+  operation React(promise, optional fulfilledSteps, optional rejectedSteps): normal | throw
+    let T = TheTypeParameterOf(promise); let onFulfilledSteps = closure(V)
+      let value = ? ConvertToIDL(V, T)
+      if fulfilledSteps is present then let result = ? TheResultOfPerforming(fulfilledSteps, value, T) else let result = value
+      return ? ConvertAnyToJavaScript(result)
+    let onFulfilled = CreateBuiltinFunction(onFulfilledSteps, 1, "", « »)
+    let onRejectedSteps = closure(R)
+      let reason = ? ConvertToIDL(R, TheIDLType("any"))
+      if rejectedSteps is present then let result = ? rejectedSteps.(reason) else let result = ? APromiseRejectedWith(reason, #currentRealm())
+      return ? ConvertAnyToJavaScript(result)
+    let onRejected = CreateBuiltinFunction(onRejectedSteps, 1, "", « »)
+    let constructor = promise.[[Promise]].[[Realm]].[[Intrinsics]].[[%Promise%]]
+    let newCapability = ? NewPromiseCapability(constructor)
+    perform PerformPromiseThen(promise.[[Promise]], onFulfilled, onRejected, newCapability)
+    return newCapability
+
+clause upon-fulfillment: To perform some steps upon fulfillment of a `Promise<_T_>` _promise_ given some steps _steps_ taking a value of type _T_, perform the following steps:
+
+  operation UponFulfillment(promise, steps): normal | throw
+    return ? ReactInEitherCase(promise, closure())
+      if WasFulfilled(promise) is true then let v = ? ValueOfTheFulfilledPromise(promise) and then
+        perform ? steps.(v)
+
+clause upon-rejection: To perform some steps upon rejection of a `Promise<_T_>` _promise_ given some steps _steps_ taking a JavaScript value, perform the following steps:
+
+  operation UponRejection(promise, steps): normal | throw
+    return ? ReactInEitherCase(promise, closure())
+      if WasRejected(promise) is true then let r = ReasonOfTheRejectedPromise(promise) and then
+        perform ? steps.(r)
+
+clause wait-for-all: To wait for all with a list of `Promise<_T_>` values _promises_, with success steps _successSteps_ that take a list of _T_ values and failure steps _failureSteps_ that take a rejection reason `any` value, perform the following steps:
+
+  operation WaitForAll(promises, successSteps, failureSteps)
+    let fullfilledCount = 0
+    let rejected = false
+    let rejectionHandlerSteps = closure(arg)
+      if rejected is true then return ~unused~
+      set rejected = true
+      perform failureSteps.(arg)
+    let rejectionHandler = CreateBuiltinFunction(rejectionHandlerSteps, 1, "", « »)
+    let total = #listLength(promises)
+    if total is 0 then
+      perform QueueAMicrotask(steps(perform successSteps.(« »)))
+      return ~unused~
+    let index = 0
+    let result = #listOf(total, null)
+    for each promise in promises
+      let promiseIndex = index
+      let fulfillmentHandler = closure(arg)
+        set result[promiseIndex] = arg
+        set fullfilledCount = fullfilledCount + 1
+        if fullfilledCount is total then perform successSteps.(result)
+      let fulfillmentHandler = CreateBuiltinFunction(fulfillmentHandler, 1, "", « »)
+      perform PerformPromiseThen(promise, fulfillmentHandler, rejectionHandler)
+      set index = index + 1
+
+clause waiting-for-all-promise: To get a promise for waiting for all with a list of `Promise<_T_>` values _promises_ and a realm _realm_, perform the following steps:
+
+  operation GetAPromiseForWaitingForAll(promises, realm): normal | throw
+    let promise = ? ANewPromise(realm)
+    let successSteps = closure(results)
+      perform Resolve(promise, results)
+    let failureSteps = closure(reason)
+      perform Reject(promise, reason)
+    perform WaitForAll(promises, successSteps, failureSteps)
+    return promise
+
+clause es-to-union: To convert a JavaScript value _V_ to an IDL union type value is done as follows:
+
+  operation ConvertToUnion(V, type): normal | throw
+    if IncludesUndefined(type) is true and V is undefined then return undefined
+    if IncludesANullableType(type) is true and V is one of (null, undefined) then return null
+    let types = FlattenedMemberTypes(type)
+    if V is one of (null, undefined) then
+      if IncludesTypeOfKind(types, ~dictionary type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~dictionary type~))
+    if IsAPlatformObject(V) is true then
+      if InterfaceTypeImplementedBy(types, V) is true then return V
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is an Object and V has slot [[ArrayBufferData]] and IsSharedArrayBuffer(V) is false then
+      if IncludesTypeOfKind(types, ~ArrayBuffer~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~ArrayBuffer~))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is an Object and V has slot [[ArrayBufferData]] and IsSharedArrayBuffer(V) is true then
+      if IncludesTypeOfKind(types, ~SharedArrayBuffer~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~SharedArrayBuffer~))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is an Object and V has slot [[DataView]] then
+      if IncludesTypeOfKind(types, ~DataView~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~DataView~))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is an Object and V has slot [[TypedArrayName]] then
+      if TypedArrayTypeNamed(types, V.[[TypedArrayName]]) is not ~none~ then return ? ConvertToIDL(V, TypedArrayTypeNamed(types, V.[[TypedArrayName]]))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if IsCallable(V) is true then
+      if IncludesTypeOfKind(types, ~callback function type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~callback function type~))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is an Object then
+      if IncludesTypeOfKind(types, ~async sequence type~) is true then
+        if IncludesTypeOfKind(types, ~string type~) is false or V has no slot [[StringData]] then
+          let asyncMethod = ? GetMethod(V, %Symbol.asyncIterator%)
+          if asyncMethod is not undefined then return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "async" }
+          let syncMethod = ? GetMethod(V, %Symbol.iterator%)
+          if syncMethod is not undefined then return Record { [[object]]: V, [[method]]: syncMethod, [[type]]: "sync" }
+      if IncludesTypeOfKind(types, ~sequence type~) is true then
+        let method = ? GetMethod(V, %Symbol.iterator%)
+        if method is not undefined then return ? CreateASequenceFromAnIterable(TypeOfKind(types, ~sequence type~).[[type parameter]], V, method)
+      if IncludesTypeOfKind(types, ~frozen array type~) is true then
+        let method = ? GetMethod(V, %Symbol.iterator%)
+        if method is not undefined then return ? CreateAFrozenArrayFromAnIterable(TypeOfKind(types, ~frozen array type~).[[type parameter]], V, method)
+      if IncludesTypeOfKind(types, ~dictionary type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~dictionary type~))
+      if IncludesTypeOfKind(types, ~record type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~record type~))
+      if IncludesTypeOfKind(types, ~callback interface type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~callback interface type~))
+      if IncludesTypeOfKind(types, ~object~) is true then return V
+    if V is a Boolean then
+      if IncludesTypeOfKind(types, ~boolean~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~boolean~))
+    if V is a Number then
+      if IncludesTypeOfKind(types, ~numeric type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~numeric type~))
+    if V is a BigInt then
+      if IncludesTypeOfKind(types, ~bigint~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~bigint~))
+    if IncludesTypeOfKind(types, ~string type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~string type~))
+    if IncludesTypeOfKind(types, ~numeric type~) is true and IncludesTypeOfKind(types, ~bigint~) is true then return ? ConvertToBigIntOrNumeric(V, types)
+    if IncludesTypeOfKind(types, ~numeric type~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~numeric type~))
+    if IncludesTypeOfKind(types, ~boolean~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~boolean~))
+    if IncludesTypeOfKind(types, ~bigint~) is true then return ? ConvertToIDL(V, TypeOfKind(types, ~bigint~))
+    throw TypeError
+
+clause es-to-buffer-source: A JavaScript value _V_ is converted to an IDL `ArrayBuffer` value by running the following algorithm:
+
+  operation ConvertToArrayBuffer(V, type): normal | throw
+    if V is not an Object or V has no slot [[ArrayBufferData]] then throw TypeError
+    if IsSharedArrayBuffer(V) is true then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V) is false then throw TypeError
+    return V
+
+clause js-buffer-source-types/2: A JavaScript value _V_ is converted to an IDL `SharedArrayBuffer` value by running the following algorithm:
+
+  operation ConvertToSharedArrayBuffer(V, type): normal | throw
+    if V is not an Object or V has no slot [[ArrayBufferData]] then throw TypeError
+    if IsSharedArrayBuffer(V) is false then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V) is false then throw TypeError
+    return V
+
+clause js-buffer-source-types/3: A JavaScript value _V_ is converted to an IDL `DataView` value by running the following algorithm:
+
+  operation ConvertToDataView(V, type): normal | throw
+    if V is not an Object or V has no slot [[DataView]] then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowShared" and IsSharedArrayBuffer(V.[[ViewedArrayBuffer]]) is true then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V.[[ViewedArrayBuffer]]) is false then throw TypeError
+    return V
+
+clause js-buffer-source-types/4: A JavaScript value _V_ is converted to an IDL `Int8Array`, `Int16Array`, `Int32Array`, `Uint8Array`, `Uint16Array`, `Uint32Array`, `Uint8ClampedArray`, `BigInt64Array`, `BigUint64Array`, `Float16Array`, `Float32Array`, or `Float64Array` value by running the following algorithm:
+
+  operation ConvertToTypedArray(V, type): normal | throw
+    let T = type
+    if V is not an Object or V has no slot [[TypedArrayName]] or V.[[TypedArrayName]] is not T.[[name]] then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowShared" and IsSharedArrayBuffer(V.[[ViewedArrayBuffer]]) is true then throw TypeError
+    if ExtendedAttributesAssociatedWith(type) does not contain "AllowResizable" and IsFixedLengthArrayBuffer(V.[[ViewedArrayBuffer]]) is false then throw TypeError
+    return V
+
+clause arraybuffer-create: To create an `ArrayBuffer` from a byte sequence _bytes_ in a realm _realm_:
+
+  operation CreateAnArrayBufferFromAByteSequence(bytes, realm): normal | throw
+    let jsArrayBuffer = ? AllocateArrayBuffer(realm.[[Intrinsics]].[[%ArrayBuffer%]], ByteSequenceLength(bytes))
+    let arrayBuffer = ? ConvertToIDL(jsArrayBuffer, TheIDLType("ArrayBuffer"))
+    perform ? WriteAByteSequence(bytes, arrayBuffer)
+    return arrayBuffer
+
+clause sharedarraybuffer-create: To create a `SharedArrayBuffer` from a byte sequence _bytes_ in a realm _realm_:
+
+  operation CreateASharedArrayBufferFromAByteSequence(bytes, realm): normal | throw
+    let jsSharedArrayBuffer = ? AllocateSharedArrayBuffer(realm.[[Intrinsics]].[[%SharedArrayBuffer%]], ByteSequenceLength(bytes))
+    let sharedArrayBuffer = ? ConvertToIDL(jsSharedArrayBuffer, TheIDLType("SharedArrayBuffer"))
+    perform ? WriteAByteSequence(bytes, sharedArrayBuffer)
+    return sharedArrayBuffer
+
+clause arraybufferview-create: To create one of the `ArrayBufferView` types from a byte sequence _bytes_ in a realm _realm_:
+
+  operation CreateAnArrayBufferView(type, bytes, realm): normal | throw
+    assert type.[[name]] is "DataView" or ByteSequenceLength(bytes) modulo ElementSizeOf(type) = 0
+    let arrayBuffer = CreateAnArrayBuffer(bytes, realm)
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(arrayBuffer)
+    let constructor = #intrinsicNamed(realm, #stringConcat("%", type.[[name]], "%"))
+    let jsView = ! Construct(constructor, « jsArrayBuffer »)
+    return ? ConvertToIDL(jsView, type)
+
+clause dfn-get-buffer-source-copy: To get a copy of the bytes held by the buffer source given a buffer source type instance _bufferSource_:
+
+  operation GetACopyOfTheBytesHeldByTheBufferSource(bufferSource): normal | throw
+    let jsBufferSource = ! ConvertAnyToJavaScript(bufferSource)
+    let jsArrayBuffer = jsBufferSource
+    let offset = 0
+    let length = 0
+    if jsBufferSource has slot [[ViewedArrayBuffer]] then
+      set jsArrayBuffer = jsBufferSource.[[ViewedArrayBuffer]]
+      set offset = jsBufferSource.[[ByteOffset]]
+      set length = jsBufferSource.[[ByteLength]]
+    else
+      assert jsBufferSource has slot [[ArrayBufferData]]
+      set length = jsBufferSource.[[ArrayBufferByteLength]]
+    if IsDetachedBuffer(jsArrayBuffer) is true then return ByteSequenceOf(« »)
+    let bytes = ByteSequenceOf(#listOf(length, 0))
+    set bytes = TheBytesOfTheBuffer(jsArrayBuffer, offset, offset + length)
+    return bytes
+
+clause buffersource-byte-length: The byte length of a buffer source type instance _bufferSource_ is the value returned by the following steps:
+
+  operation ByteLength(bufferSource): normal | throw
+    let jsBufferSource = ! ConvertAnyToJavaScript(bufferSource)
+    if jsBufferSource has slot [[ViewedArrayBuffer]] then return jsBufferSource.[[ByteLength]]
+    return jsBufferSource.[[ArrayBufferByteLength]]
+
+clause buffersource-underlying-buffer: The underlying buffer of a buffer source type instance _bufferSource_ is the value returned by the following steps:
+
+  operation UnderlyingBuffer(bufferSource): normal | throw
+    if bufferSource has slot [[ArrayBufferData]] then return bufferSource
+    let jsBufferView = ! ConvertAnyToJavaScript(bufferSource)
+    let jsBuffer = jsBufferView.[[ViewedArrayBuffer]]
+    if IsSharedArrayBuffer(jsBuffer) is false then return ? ConvertToIDL(jsBuffer, TheIDLType("ArrayBuffer"))
+    return ? ConvertToIDL(jsBuffer, TheIDLType("SharedArrayBuffer"))
+
+clause arraybuffer-write: To write a byte sequence _bytes_ into a buffer type instance _arrayBuffer_, optionally given a _startingOffset_ (default 0):
+
+  operation WriteAByteSequence(bytes, arrayBuffer, optional startingOffset = 0): normal | throw
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(arrayBuffer)
+    assert ByteSequenceLength(bytes) <= jsArrayBuffer.[[ArrayBufferByteLength]] - startingOffset
+    for each i in TheExclusiveRange(startingOffset, startingOffset + ByteSequenceLength(bytes)) do perform SetValueInBuffer(jsArrayBuffer, i, ~uint8~, #toNumber(ByteWithIndex(bytes, i - startingOffset)), true, ~unordered~)
+
+clause arraybufferview-write: To write a byte sequence _bytes_ into an `ArrayBufferView` _view_, optionally given a _startingOffset_ (default 0):
+
+  operation WriteAByteSequenceInWebidl(bytes, view, optional startingOffset = 0): normal | throw
+    let jsView = ! ConvertAnyToJavaScript(view)
+    assert ByteSequenceLength(bytes) <= jsView.[[ByteLength]] - startingOffset
+    assert view has slot [[DataView]] or ByteSequenceLength(bytes) modulo ElementSizeOf(view) = 0
+    let arrayBuffer = ? ConvertToIDL(jsView.[[ViewedArrayBuffer]], TheIDLType("ArrayBuffer"))
+    perform ? WriteAByteSequence(bytes, arrayBuffer, jsView.[[ByteOffset]] + startingOffset)
+
+clause dfn-detach: To detach an `ArrayBuffer` _arrayBuffer_:
+
+  operation DetachAnArrayBuffer(arrayBuffer): normal | throw
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(arrayBuffer)
+    perform ? DetachArrayBuffer(jsArrayBuffer)
+
+clause buffersource-detached: A buffer source type instance _bufferSource_ is detached if the following steps return true:
+
+  operation IsDetached(bufferSource): normal | throw
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(bufferSource)
+    if jsArrayBuffer has slot [[ViewedArrayBuffer]] then set jsArrayBuffer = jsArrayBuffer.[[ViewedArrayBuffer]]
+    return IsDetachedBuffer(jsArrayBuffer)
+
+clause buffersource-transferable: A buffer source type instance _bufferSource_ is transferable if the following steps return true:
+
+  operation IsTransferable(bufferSource): normal | throw
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(bufferSource)
+    if jsArrayBuffer has slot [[ViewedArrayBuffer]] then set jsArrayBuffer = jsArrayBuffer.[[ViewedArrayBuffer]]
+    if IsSharedArrayBuffer(jsArrayBuffer) is true then return false
+    if IsDetachedBuffer(jsArrayBuffer) is true then return false
+    if jsArrayBuffer.[[ArrayBufferDetachKey]] is not undefined then return false
+    return true
+
+clause arraybuffer-transfer: To transfer an `ArrayBuffer` _arrayBuffer_, optionally given a realm _targetRealm_:
+
+  operation TransferAnArrayBuffer(arrayBuffer, optional targetRealm): normal | throw
+    let jsArrayBuffer = ! ConvertAnyToJavaScript(arrayBuffer)
+    if IsDetachedBuffer(jsArrayBuffer) is true then throw TypeError
+    let arrayBufferData = jsArrayBuffer.[[ArrayBufferData]]
+    let arrayBufferByteLength = jsArrayBuffer.[[ArrayBufferByteLength]]
+    perform ? DetachArrayBuffer(jsArrayBuffer)
+    if targetRealm is not present then let targetRealm = #currentRealm()
+    let jsTransferred = ? AllocateArrayBuffer(targetRealm.[[Intrinsics]].[[%ArrayBuffer%]], 0)
+    set jsTransferred.[[ArrayBufferData]] = arrayBufferData
+    set jsTransferred.[[ArrayBufferByteLength]] = arrayBufferByteLength
+    return ? ConvertToIDL(jsTransferred, TheIDLType("ArrayBuffer"))
+
+clause js-frozen-array: A JavaScript value _V_ is converted to an IDL FrozenArray<_T_> value by running the following algorithm:
+
+  operation ConvertToFrozenArray(V, T): normal | throw
+    let values = ? ConvertToSequence(V, T)
+    return ? CreateAFrozenArray(values, T)
+
+clause dfn-create-frozen-array: To create a frozen array from a sequence of values of type _T_, follow these steps:
+
+  operation CreateAFrozenArray(values, T): normal | throw
+    let array = ConvertSequenceToJavaScript(values, T)
+    perform ! SetIntegrityLevel(array, "frozen")
+    return array
+
+clause create-frozen-array-from-iterable: To create an IDL value of type FrozenArray<_T_> given an iterable _iterable_ and an iterator getter _method_, perform the following steps:
+
+  operation CreateAFrozenArrayFromAnIterable(T, iterable, method): normal | throw
+    let values = ? CreateASequenceFromAnIterable(T, iterable, method)
+    return ? CreateAFrozenArray(values, T)
+
+clause js-observable-array: The backing list for an observable array attribute in the JavaScript binding, given a platform object _obj_ and an attribute _attribute_, is the list returned by the following algorithm:
+
+  operation TheBackingList(obj, attribute)
+    assert HasTheRegularAttribute(obj, attribute) is true
+    let oa = BackingObservableArray(obj, attribute)
+    return oa.[[ProxyHandler]].[[BackingList]]

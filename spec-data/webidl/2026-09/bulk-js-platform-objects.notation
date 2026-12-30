@@ -1,0 +1,77 @@
+clause new: To create a new object implementing the interface _interface_, with a realm _realm_, perform the following steps:
+
+  operation NewObjectImplementing(interface, realm)
+    return ! CreateAPlatformObject(interface, realm, undefined)
+
+clause internally-create-a-new-object-implementing-the-interface: To internally create a new object implementing the interface _interface_, with a realm _realm_ and a JavaScript value _newTarget_, perform the following steps:
+
+  operation CreateAPlatformObject(interface, realm, newTarget): normal | throw
+    assert IsExposed(interface, realm) is true
+    if newTarget is undefined then
+      let prototype = InterfacePrototypeObjectOf(interface, realm)
+    else
+      assert IsCallable(newTarget) is true
+      let prototype = ? Get(newTarget, "prototype")
+      if prototype is not an Object then
+        let targetRealm = ? GetFunctionRealm(newTarget)
+        set prototype = InterfacePrototypeObjectOf(interface, targetRealm)
+    let slots = « [[Prototype]], [[Extensible]], [[Realm]], [[PrimaryInterface]] »
+    if interface.[[identifier]] is "DOMException" then #append([[ErrorData]], slots)
+    let instance = MakeAnObjectThatImplements(interface, slots, realm)
+    set instance.[[Realm]] = realm
+    set instance.[[PrimaryInterface]] = interface
+    set instance.[[Prototype]] = prototype
+    let interfaces = InclusiveInheritedInterfaces(interface)
+    for each ancestorInterface in interfaces
+      let unforgeables = InterfaceObjectOf(ancestorInterface, realm).[[Unforgeables]]
+      let keys = ! unforgeables.[[OwnPropertyKeys]]()
+      for each key in keys
+        let descriptor = ! unforgeables.[[GetOwnProperty]](key)
+        perform ! DefinePropertyOrThrow(instance, key, descriptor)
+    if interface has field [[Global]] then
+      perform DefineTheRegularOperations(interface, instance, realm)
+      perform DefineTheRegularAttributes(interface, instance, realm)
+      perform DefineTheIterationMethods(interface, instance, realm)
+      perform DefineTheAsynchronousIterationMethods(interface, instance, realm)
+      perform DefineTheGlobalPropertyReferences(instance, realm)
+      set instance.[[SetPrototypeOf]] = algorithm "SetPrototypeOfAPlatformObject"
+    else if SupportsIndexedOrNamedProperties(interfaces) is true then
+      set instance.[[GetOwnProperty]] = algorithm "GetOwnPropertyOfALegacyPlatformObject"
+      set instance.[[Set]] = algorithm "SetOfALegacyPlatformObject"
+      set instance.[[DefineOwnProperty]] = algorithm "DefineOwnPropertyOfALegacyPlatformObject"
+      set instance.[[Delete]] = algorithm "DeleteOfALegacyPlatformObject"
+      set instance.[[PreventExtensions]] = algorithm "PreventExtensionsOfALegacyPlatformObject"
+      set instance.[[OwnPropertyKeys]] = algorithm "OwnPropertyKeysOfALegacyPlatformObject"
+    return instance
+
+clause define-the-global-property-references: To define the global property references on _target_, given realm _realm_, perform the following steps:
+
+  operation DefineTheGlobalPropertyReferences(target, realm)
+    let interfaces = InterfacesExposedIn(realm)
+    set interfaces = SortedByInheritance(interfaces)
+    for each interface in interfaces
+      if interface has no field [[LegacyNoInterfaceObject]] and interface has no field [[LegacyNamespace]] then
+        let id = interface.[[identifier]]
+        let interfaceObject = CreateAnInterfaceObject(interface, id, realm)
+        perform ! DefinePropertyOrThrow(target, id, Property Descriptor { [[Value]]: interfaceObject, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+        if interface has field [[LegacyWindowAlias]] and Implements(target, TheInterface("Window")) is true then
+          for each id in interface.[[LegacyWindowAlias]]
+            perform ! DefinePropertyOrThrow(target, id, Property Descriptor { [[Value]]: interfaceObject, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      if interface has field [[LegacyFactoryFunction]] then
+        for each id in LegacyFactoryFunctionIdentifiersOf(interface)
+          let legacyFactoryFunction = CreateALegacyFactoryFunction(id, interface, realm)
+          perform ! DefinePropertyOrThrow(target, id, Property Descriptor { [[Value]]: legacyFactoryFunction, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    for each interface in CallbackInterfacesWithConstants(realm)
+      let id = interface.[[identifier]]
+      let interfaceObject = CreateALegacyCallbackInterfaceObject(interface, id, realm)
+      perform ! DefinePropertyOrThrow(target, id, Property Descriptor { [[Value]]: interfaceObject, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+    for each namespace in NamespacesExposedIn(realm)
+      let id = namespace.[[identifier]]
+      let namespaceObject = CreateANamespaceObject(namespace, realm)
+      perform ! DefinePropertyOrThrow(target, id, Property Descriptor { [[Value]]: namespaceObject, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+clause platform-object-setprototypeof: When the [[SetPrototypeOf]] internal method of a platform object _O_ that implements an interface with the [`Global`] extended attribute is called with JavaScript language value _V_, the following step is taken:
+
+  operation SetPrototypeOfAPlatformObject(O, V): normal | throw
+    if IsGlobalPrototypeChainMutable(O.[[Realm]]) is true then return OrdinarySetPrototypeOf(O, V)
+    return ? SetImmutablePrototype(O, V)

@@ -1,0 +1,4 @@
+clause mark-a-promise-as-handled: To mark as handled a `Promise<_T_>` _promise_,
+
+  operation MarkAsHandled(promise)
+    set promise.[[Promise]].[[PromiseIsHandled]] = true

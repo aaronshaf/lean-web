@@ -1,0 +1,190 @@
+# Maplike and setlike declarations (§3.7.11, §3.7.12), and what else the text asks for outside its steps: “these additional properties are described in
+# the sub-sections below”. Each property has an entry; the steps of its function are the list of the same section.
+
+prose js-maplike: If an interface _A_ is declared with a maplike declaration, then there exists a number of additional properties on _A_'s interface prototype object.
+
+  operation DefineTheMaplikeMembers(A, target, realm)
+    if A has no field [[maplike declaration]] then return ~unused~
+    perform DefineTheSizeOfAMaplike(A, target, realm)
+    perform DefineTheEntriesOfAMaplike(A, target, realm)
+    perform DefineTheIteratorOfAMaplike(A, target, realm)
+    perform DefineTheKeysOfAMaplike(A, target, realm)
+    perform DefineTheValuesOfAMaplike(A, target, realm)
+    perform DefineTheForEachOfAMaplike(A, target, realm)
+    perform DefineTheGetOfAMaplike(A, target, realm)
+    perform DefineTheHasOfAMaplike(A, target, realm)
+    perform DefineTheSetOfAMaplike(A, target, realm)
+    perform DefineTheDeleteOfAMaplike(A, target, realm)
+    perform DefineTheClearOfAMaplike(A, target, realm)
+
+prose js-setlike: If an interface _A_ is declared with a setlike declaration, then there exists a number of additional properties on _A_'s interface prototype object.
+
+  operation DefineTheSetlikeMembers(A, target, realm)
+    if A has no field [[setlike declaration]] then return ~unused~
+    perform DefineTheSizeOfASetlike(A, target, realm)
+    perform DefineTheEntriesOfASetlike(A, target, realm)
+    perform DefineTheValuesOfASetlike(A, target, realm)
+    perform DefineTheKeysOfASetlike(A, target, realm)
+    perform DefineTheForEachOfASetlike(A, target, realm)
+    perform DefineTheHasOfASetlike(A, target, realm)
+    perform DefineTheAddOfASetlike(A, target, realm)
+    perform DefineTheDeleteOfASetlike(A, target, realm)
+    perform DefineTheClearOfASetlike(A, target, realm)
+    perform DefineTheIteratorOfASetlike(A, target, realm)
+
+prose js-map-size: There must exist a `size` property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheSizeOfAMaplike(A, target, realm)
+    let G = CreateBuiltinFunction(steps(return ? TheSizeStepsOfAMaplike(this, A)), 0, "get size", « », realm)
+    perform ! DefinePropertyOrThrow(target, "size", Property Descriptor { [[Get]]: G, [[Enumerable]]: true, [[Configurable]]: true })
+
+prose js-map-iterator: There must exist a data property whose name is the %Symbol.iterator% symbol on _A_'s interface prototype object with attributes { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true } and whose value is the function object that is the value of the `entries` property.
+  ignores A, realm: the value is that of a property that is there already
+
+  operation DefineTheIteratorOfAMaplike(A, target, realm)
+    let value = ! Get(target, "entries")
+    perform ! DefinePropertyOrThrow(target, %Symbol.iterator%, Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+prose js-map-entries: There must exist an `entries` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheEntriesOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(return ? TheEntriesStepsOfAMaplike(this, A)), 0, "entries", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "entries", value)
+
+prose js-map-keys: There must exist a `keys` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheKeysOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(return ? TheKeysStepsOfAMaplike(this, A)), 0, "keys", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "keys", value)
+
+prose js-map-values: There must exist a `values` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheValuesOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(return ? TheValuesStepsOfAMaplike(this, A)), 0, "values", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "values", value)
+
+prose js-map-forEach: There must exist a `forEach` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheForEachOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(given callbackFn, thisArg: return ? TheForEachStepsOfAMaplike(this, A, callbackFn, thisArg)), 1, "forEach", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "forEach", value)
+
+prose js-map-get: There must exist a `get` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheGetOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(given keyArg: return ? TheGetStepsOfAMaplike(this, A, keyArg)), 1, "get", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "get", value)
+
+prose js-map-has: There must exist a `has` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheHasOfAMaplike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(given keyArg: return ? TheHasStepsOfAMaplike(this, A, keyArg)), 1, "has", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "has", value)
+
+prose js-map-set: If _A_ does not declare a member with identifier *"set"*, and _A_ was declared with a read–write maplike declaration, then there must exist a `set` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheSetOfAMaplike(A, target, realm)
+    if DeclaresAMember(A, "set") is true or A.[[maplike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(given keyArg, valueArg: return ? TheSetStepsOfAMaplike(this, A, keyArg, valueArg)), 2, "set", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "set", value)
+
+prose js-map-delete: If _A_ does not declare a member with identifier *"delete"*, and _A_ was declared with a read–write maplike declaration, then there must exist a `delete` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheDeleteOfAMaplike(A, target, realm)
+    if DeclaresAMember(A, "delete") is true or A.[[maplike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(given keyArg: return ? TheDeleteStepsOfAMaplike(this, A, keyArg)), 1, "delete", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "delete", value)
+
+prose js-map-clear: If _A_ does not declare a member with identifier *"clear"*, and _A_ was declared with a read–write maplike declaration, then there must exist a `clear` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheClearOfAMaplike(A, target, realm)
+    if DeclaresAMember(A, "clear") is true or A.[[maplike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(return ? TheClearStepsOfAMaplike(this, A)), 0, "clear", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "clear", value)
+
+prose js-set-size: A `size` property must exist on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheSizeOfASetlike(A, target, realm)
+    let G = CreateBuiltinFunction(steps(return ? TheSizeStepsOfASetlike(this, A)), 0, "get size", « », realm)
+    perform ! DefinePropertyOrThrow(target, "size", Property Descriptor { [[Get]]: G, [[Enumerable]]: true, [[Configurable]]: true })
+
+prose js-set-iterator: There must exist a data property whose name is the %Symbol.iterator% symbol on _A_'s interface prototype object with attributes { [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true } and whose value is the function object that is the value of the `values` property.
+  ignores A, realm: the value is that of a property that is there already
+
+  operation DefineTheIteratorOfASetlike(A, target, realm)
+    let value = ! Get(target, "values")
+    perform ! DefinePropertyOrThrow(target, %Symbol.iterator%, Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+prose js-set-entries: There must exist an `entries` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheEntriesOfASetlike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(return ? TheEntriesStepsOfASetlike(this, A)), 0, "entries", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "entries", value)
+
+prose js-set-keys: A `keys` data property must exist on _A_'s interface prototype object with attributes { [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true } and whose value is the function object that is the value of the `values` property.
+  ignores A, realm: the value is that of a property that is there already
+
+  operation DefineTheKeysOfASetlike(A, target, realm)
+    let value = ! Get(target, "values")
+    perform ! CreateDataPropertyOrThrow(target, "keys", value)
+
+prose js-set-values: There must exist a `values` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheValuesOfASetlike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(return ? TheValuesStepsOfASetlike(this, A)), 0, "values", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "values", value)
+
+prose js-set-forEach: There must exist a `forEach` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheForEachOfASetlike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(given callbackFn, thisArg: return ? TheForEachStepsOfASetlike(this, A, callbackFn, thisArg)), 1, "forEach", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "forEach", value)
+
+prose js-set-has: There must exist a `has` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheHasOfASetlike(A, target, realm)
+    let value = CreateBuiltinFunction(steps(given valueArg: return ? TheHasStepsOfASetlike(this, A, valueArg)), 1, "has", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "has", value)
+
+prose js-set-add: If _A_ does not declare a member with identifier *"add"*, and _A_ was declared with a read–write setlike declaration, then there must exist an `add` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheAddOfASetlike(A, target, realm)
+    if DeclaresAMember(A, "add") is true or A.[[setlike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(given valueArg: return ? TheAddStepsOfASetlike(this, A, valueArg)), 1, "add", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "add", value)
+
+prose js-set-delete: If _A_ does not declare a member with identifier *"delete"*, and _A_ was declared with a read–write setlike declaration, then there must exist a `delete` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheDeleteOfASetlike(A, target, realm)
+    if DeclaresAMember(A, "delete") is true or A.[[setlike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(given valueArg: return ? TheDeleteStepsOfASetlike(this, A, valueArg)), 1, "delete", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "delete", value)
+
+prose js-set-clear: If _A_ does not declare a member with identifier *"clear"*, and _A_ was declared with a read–write setlike declaration, then there must exist a `clear` data property on _A_'s interface prototype object with the following characteristics:
+
+  operation DefineTheClearOfASetlike(A, target, realm)
+    if DeclaresAMember(A, "clear") is true or A.[[setlike declaration]].[[read only]] is true then return ~unused~
+    let value = CreateBuiltinFunction(steps(return ? TheClearStepsOfASetlike(this, A)), 0, "clear", « », realm)
+    perform ! CreateDataPropertyOrThrow(target, "clear", value)
+
+helper js-map-set: “_A_ does not declare a member with identifier *"set"*”
+
+  operation DeclaresAMember(A, name)
+    if some member in A.[[members]] satisfies (member.[[identifier]] is name) then return true else return false
+
+# The class strings of the objects that are made for an interface, each at the time it is created.
+
+prose interface-prototype-object: The class string of an interface prototype object is the interface's qualified name.
+
+  operation ClassStringOfAnInterfacePrototypeObject(interface)
+    return QualifiedName(interface)
+
+prose named-properties-object: The class string of a named properties object is the concatenation of the interface's identifier and the string *"Properties"*.
+
+  operation ClassStringOfANamedPropertiesObject(interface)
+    return #stringConcat(interface.[[identifier]], "Properties")
+
+prose namespace-object: The class string of a namespace object is the namespace's identifier.
+
+  operation ClassStringOfANamespaceObject(namespace)
+    return namespace.[[identifier]]

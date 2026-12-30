@@ -209,6 +209,16 @@ What the Infra Standard leaves open for every text of the web, and what holds he
 | §5.1 Lists, "For each _item_ of _list_", and §5.2 Maps, "For each _key_ → _value_ of _map_" | Not what happens when the steps change the list or the map that they go through | They go through what was there when they started: each item once, also one that is removed before its turn, and none that is added. Three texts need that, since they remove the item that they are at and mean to reach the ones after it: "queue reports for delivery" (Attribution Reporting §13), "Update Service Worker Extended Events Set" (Service Workers) and "process the lock request queue" (Web Locks). By an index they would pass over every second item. DOM makes a clone where it wants to be clear about it: "inner invoke" is to pass over listeners that are added (§2.9) |
 | §5.1.3 Ordered sets, the range _n_ to _m_, inclusive | What it is "as long as _m_ is greater than or equal to _n_", and nothing for the rest | An empty set. Infra's own steps need that: the JSON conversion goes through "the range 0 to _length_ − 1, inclusive" of an array that can be empty (§6) |
 
+## Web IDL Standard
+
+What the Web IDL Standard leaves open, and what holds here, the same everywhere.
+
+| Section | What it says | Here |
+|---|---|---|
+| §3.14.1 `DOMException` custom bindings | "if an implementation gives native `Error` objects other special powers or nonstandard properties (such as `line` and `column` properties), it should also expose those on `DOMException` objects" | A native error has nothing here but what the texts give it, and so has a `DOMException`. A program that asks for `line` gets *undefined* |
+| §3.14.3 Creating and throwing exceptions | The message of an exception is "implementation-defined", and appropriate for the situation | The empty String. Every browser has messages of its own, and no program can go by them |
+| §4.4 `DOMException`, serialization steps | What is serialized of the stack is "an implementation-defined string derived from" it, and other data "should" be attached | The same String, and no other data |
+
 ## WebAssembly
 
 What the core specification at the commit of the W3C draft of Dec 11 2026 leaves to an implementation about numbers, and what V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672 do: all *seen* on x86-64 only, on Dec 29 2026, in 69 calls of the relaxed vector operations, once at the start and again after up to 200,000 calls. Which choices allow each result was computed with the generated Lean. Where an engine does what no choice allows, it is in [disagreements.md](disagreements.md).

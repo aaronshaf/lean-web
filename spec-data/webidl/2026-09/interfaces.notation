@@ -1,0 +1,535 @@
+# Interfaces and the objects of a realm (§2.2 to §2.5, §3.3 to §3.7). What the IDL declares is Records (`lean/Web/Idl.lean`): an interface with
+# its members, each of these with what the IDL says of it. A field that is not there is something that the declaration does not have.
+#
+# “Each realm must have its own unique set of each of the initial objects” (§3.1): what a realm has for an interface is a Record in the
+# realm's [[initial objects]].
+
+prose dfn-inherited-interfaces: The inherited interfaces of a given interface _A_ is the set of all interfaces that _A_ inherits from, directly or indirectly.
+
+  operation InheritedInterfaces(A)
+    if A.[[inherited interface]] is null then return « »
+    let B = A.[[inherited interface]]
+    let result = « B »
+    perform ExtendASet(result, InheritedInterfaces(B))
+    return result
+
+# The initial objects of a realm.
+
+helper dfn-initial-object: the Record with the initial objects that a realm has for an interface, a callback interface or a namespace
+
+  operation TheInitialObjectsOf(construct, realm)
+    if realm has no field [[initial objects]] then set realm.[[initial objects]] = « »
+    for each one in realm.[[initial objects]]
+      if one.[[construct]] is construct then return one
+    let made = Record { [[construct]]: construct }
+    #append(made, realm.[[initial objects]])
+    return made
+
+prose dfn-interface-object: The name of the property is the identifier of the interface, and its value is an object called the interface object.
+
+  operation InterfaceObjectOf(interface, realm)
+    let objects = TheInitialObjectsOf(interface, realm)
+    if objects has no field [[interface object]] then perform CreateAnInterfaceObject(interface, interface.[[identifier]], realm)
+    return objects.[[interface object]]
+
+prose dfn-interface-prototype-object: There will exist an interface prototype object for every interface defined, regardless of whether the interface was declared with the [`LegacyNoInterfaceObject`] extended attribute.
+
+  operation InterfacePrototypeObjectOf(interface, realm)
+    let objects = TheInitialObjectsOf(interface, realm)
+    if objects has no field [[interface prototype object]] then perform InterfaceObjectOf(interface, realm)
+    return objects.[[interface prototype object]]
+
+helper realm-is-global-prototype-chain-mutable: “_realm_'s is global prototype chain mutable is true”
+
+  operation IsGlobalPrototypeChainMutable(realm)
+    if realm has field [[is global prototype chain mutable]] and realm.[[is global prototype chain mutable]] is true then return true
+    return false
+
+helper create-an-interface-prototype-object: “the internal methods of _interfaceProtoObj_ which are specific to immutable prototype exotic objects”, which is one: [[SetPrototypeOf]] (ECMA-262 §10.4.7)
+
+  operation SetImmutablePrototypeMethods(object)
+    set object.[[SetPrototypeOf]] = algorithm "immutable prototype exotic object.[[SetPrototypeOf]]"
+
+prose dfn-class-string+1: If an object has a class string _classString_, then the object must, at the time it is created, have a property whose name is the %Symbol.toStringTag% symbol with PropertyDescriptor{[[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true, [[Value]]: _classString_}.
+
+  operation DefineTheClassString(object, classString)
+    perform ! OrdinaryDefineOwnProperty(object, %Symbol.toStringTag%, Property Descriptor { [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true, [[Value]]: classString })
+
+# Exposure (§3.3.5 to §3.3.8).
+
+helper dfn-exposed: “_realm_.[[GlobalObject]] does not implement an interface that is in _construct_'s exposure set”: the set has the global names of interfaces
+
+  operation ImplementsOneOf(object, names)
+    for each interface in InclusiveInheritedInterfaces(object.[[PrimaryInterface]])
+      if some name in GlobalNames(interface) satisfies (IsAnItemOf(name, names) is true) then return true
+    return false
+
+helper dfn-conditionally-exposed: “the _exposureCondition_ extended attribute is specified on _construct_”
+
+  operation HasTheExtendedAttribute(construct, name)
+    if construct.[[extended attributes]] contains name then return true else return false
+
+helper define-the-global-property-references: “every interface that is exposed in _realm_”, “every callback interface _interface_ that is exposed in _realm_”, “every namespace _namespace_ that is exposed in _realm_”
+
+  operation ExposedIn(realm, constructs)
+    return all construct in constructs satisfying (IsExposed(construct, realm) is true)
+
+helper define-the-global-property-references: “a list that contains every interface that is exposed in _realm_”
+
+  operation InterfacesExposedIn(realm)
+    return ExposedIn(realm, TheIDLDeclarations().[[interfaces]])
+
+helper define-the-global-property-references: “every callback interface _interface_ that is exposed in _realm_ and on which constants are defined”
+
+  operation CallbackInterfacesWithConstants(realm)
+    return all interface in ExposedIn(realm, TheIDLDeclarations().[[callback interfaces]]) satisfying (not #isEmpty(interface.[[constants]]))
+
+helper define-the-global-property-references: “every namespace _namespace_ that is exposed in _realm_”
+
+  operation NamespacesExposedIn(realm)
+    return ExposedIn(realm, TheIDLDeclarations().[[namespaces]])
+
+helper define-the-global-property-references: “Sort _interfaces_ in such a way that if _A_ and _B_ are items of _interfaces_, and _A_ inherits from _B_, _A_ has a higher index in _interfaces_ than _B_.”
+
+  operation SortedByInheritance(interfaces)
+    let sorted = « »
+    for each A in interfaces
+      for each B in #reverse(InclusiveInheritedInterfaces(A))
+        if interfaces contains B then perform AddToSet(B, sorted)
+    return sorted
+
+prose legacyfactoryfunction-identifier: The |identifier| that occurs directly after the “`=`” is the [`LegacyFactoryFunction`]'s identifier.
+
+  operation LegacyFactoryFunctionIdentifiersOf(interface)
+    let identifiers = « »
+    for each function in interface.[[legacy factory functions]]
+      perform AddToSet(function.[[identifier]], identifiers)
+    return identifiers
+
+# Overloading (§2.5.8).
+
+helper compute-the-effective-overload-set: “the regular operations with identifier _A_ defined on interface _I_”
+
+  operation MembersNamed(members, name)
+    return all member in members satisfying (member.[[identifier]] is name)
+
+helper compute-the-effective-overload-set: “the [`LegacyFactoryFunction`] extended attributes on interface _I_ whose named argument lists' identifiers are _A_”
+
+  operation LegacyFactoryFunctionsNamed(I, name)
+    return MembersNamed(I.[[legacy factory functions]], name)
+
+helper compute-the-effective-overload-set: “the maximum number of arguments the operations, legacy factory functions, or callback functions in _F_ are declared to take”
+
+  operation MostArguments(callables)
+    let most = 0
+    for each callable in callables
+      set most = #max(most, #listLength(callable.[[arguments]]))
+    return most
+
+prose dfn-optionality-value: An optionality list is a list of three possible optionality values – *"required"*, *"optional"* or *"variadic"* – indicating whether the argument at a given index was declared as being optional or corresponds to a variadic argument
+
+  operation OptionalityValue(argument)
+    if argument.[[variadic]] is true then return "variadic"
+    if argument.[[optional]] is true then return "optional"
+    return "required"
+
+helper dfn-variadic: “_X_ is declared to be variadic”: “if the final argument uses the `...` token just after the argument type”
+
+  operation IsVariadic(callable)
+    if #isEmpty(callable.[[arguments]]) then return false
+    return #last(callable.[[arguments]]).[[variadic]]
+
+prose dfn-distinguishing-argument-index: The lowest such index is termed the distinguishing argument index for the items of the effective overload set with the given type list size.
+
+  operation DistinguishingArgumentIndex(entries)
+    let i = 0
+    while i < #listLength(entries[0][1])
+      if every one in entries satisfies (every other in entries satisfies (one is other or IsDistinguishable(one[1][i], other[1][i]) is true)) then return i
+      set i = i + 1
+    assert false is true
+
+helper dfn-overload-resolution-algorithm: “the length of the longest type list of the entries in _S_”
+
+  operation LongestTypeList(entries)
+    let most = 0
+    for each entry in entries
+      set most = #max(most, #listLength(entry[1]))
+    return most
+
+helper create-an-interface-object: “the length of the shortest argument list of the entries in _S_”
+
+  operation ShortestArgumentList(entries)
+    let least = #listLength(entries[0][1])
+    for each entry in entries
+      set least = #min(least, #listLength(entry[1]))
+    return least
+
+helper dfn-overload-resolution-algorithm: “Remove from _S_ all entries whose type list is not of length _argcount_.”
+
+  operation EntriesWithTypeListsOfLength(entries, count)
+    return all entry in entries satisfying (#listLength(entry[1]) = count)
+
+helper dfn-overload-resolution-algorithm: “the argument at index _i_ is declared with a default value”
+
+  operation HasADefaultValue(callable, i)
+    if i < #listLength(callable.[[arguments]]) and callable.[[arguments]][i] has field [[default value]] then return true
+    return false
+
+helper dfn-overload-resolution-algorithm: “that default value”
+
+  operation DefaultValue(callable, i): normal(anything) | throw
+    return ? DefaultValueOf(callable.[[arguments]][i])
+
+helper dfn-overload-resolution-algorithm: “an entry in _S_ that has one of the following types at position _i_ of its type list, … a nullable version of any of the above types, an annotated type whose inner type is one of the above types, a union type, nullable union type, or annotated union type that has one of the above types in its flattened member types”. Of several there is none that is meant: they are distinguishable.
+
+  operation EntryWithOneOfTheTypes(entries, i, kinds, optional V)
+    for each entry in entries
+      if some kind in kinds satisfies (IsOneOfTheAboveTypes(entry[1][i], kind, V) is true) then return entry
+    return ~none~
+
+helper dfn-overload-resolution-algorithm: whether a type is one of those of `EntryWithOneOfTheTypes`
+
+  operation IsOneOfTheAboveTypes(type, kind, optional V)
+    let own = WithoutAnnotations(type)
+    if kind is ~nullable, dictionary or including one~ then
+      if own.[[kind]] is one of (~nullable type~, ~dictionary type~) then return true
+      if own.[[kind]] is ~union type~ and (IncludesANullableType(own) is true or IncludesTypeOfKind(FlattenedMemberTypes(own), ~dictionary type~) is true) then return true
+      return false
+    if own.[[kind]] is ~nullable type~ then return IsOneOfTheAboveTypes(own.[[inner type]], kind, V)
+    if own.[[kind]] is ~union type~ then
+      if some member in FlattenedMemberTypes(own) satisfies (IsOneOfTheAboveTypes(member, kind, V) is true) then return true
+      return false
+    if kind is ~interface type that V implements~ then
+      if own.[[kind]] is ~interface type~ and Implements(V, own.[[interface]]) is true then return true
+      return false
+    if kind is ~typed array type with the name of V~ then
+      if own.[[kind]] is ~typed array type~ and own.[[name]] is V.[[TypedArrayName]] then return true
+      return false
+    return IsOfTheKind(own, kind)
+
+helper dfn-create-operation-function: “regular operations (if _op_ is a regular operation) or … static operations (if _op_ is a static operation)”
+
+  operation TheKindOfOperation(op)
+    if op.[[static]] is true then return ~static operations~
+    return ~regular operations~
+
+# Which types are distinguishable (§2.5.8). The table has a row and a column for each category, and only the cells on one side of its
+# diagonal: of the two types either can be the one of the row.
+
+helper dfn-distinguishable: the row or column of a type in the table, or ~none~ for one that it does not have
+
+  operation CategoryOf(type)
+    let kind = type.[[kind]]
+    if kind is ~undefined~ then return 0
+    if kind is ~boolean~ then return 1
+    if IsANumericType(type) is true then return 2
+    if kind is ~bigint~ then return 3
+    if IsAStringType(type) is true then return 4
+    if kind is ~object~ then return 5
+    if kind is ~symbol~ then return 6
+    if kind is ~interface type~ or IsABufferSourceType(type) is true then return 7
+    if kind is ~callback function type~ then return 8
+    if kind is one of (~dictionary type~, ~record type~, ~callback interface type~) then return 9
+    if kind is ~async sequence type~ then return 10
+    if kind is one of (~sequence type~, ~frozen array type~) then return 11
+    return ~none~
+
+helper dfn-distinguishable: “there is a “●” mark in the corresponding entry or there is a letter in the corresponding entry and the designated additional requirement below the table is satisfied”. A row begins with its heading
+
+  operation IsMarkedIn(rows, one, other)
+    let i = CategoryOf(one); let j = CategoryOf(other)
+    if i is ~none~ or j is ~none~ then return false
+    let mark = rows[i][j + 1]
+    if mark is ~empty~ then set mark = rows[j][i + 1]
+    if mark is ~empty~ then return false
+    if mark is "●" then return true
+    return IsSatisfied(mark, one, other)
+
+helper dfn-distinguishable: the additional requirements under the table, by their letters. Two of them say only that the types are distinguishable, and what else to mind
+
+  operation IsSatisfied(letter, one, other)
+    if letter is "(a)" then return AreNotTheSameAndNoObjectImplementsBoth(one, other)
+    if letter is "(c)" then
+      if one.[[kind]] is ~callback function type~ then let callback = one else let callback = other
+      if callback has field [[LegacyTreatNonObjectAsNull]] then return false
+      return true
+    assert letter is one of ("(b)", "(d)")
+    return true
+
+helper dfn-distinguishable: “each type's inner type if it is an annotated type, and then taking its inner type inner type if the result is a nullable type”
+
+  operation InnermostType(type)
+    let own = WithoutAnnotations(type)
+    if own.[[kind]] is ~nullable type~ then return WithoutAnnotations(own.[[inner type]])
+    return own
+
+helper dfn-distinguishable: “a union type or nullable union type”
+
+  operation IsAUnionOrNullableUnionType(type)
+    if InnermostType(type).[[kind]] is ~union type~ then return true else return false
+
+helper dfn-distinguishable: “each member type of the one is distinguishable with each member type of the other”, where one that is no union is its only member
+
+  operation EachIsDistinguishableWithEach(one, other)
+    let ones = « one »
+    if IsAUnionOrNullableUnionType(one) is true then set ones = MemberTypes(InnermostType(one))
+    let others = « other »
+    if IsAUnionOrNullableUnionType(other) is true then set others = MemberTypes(InnermostType(other))
+    if every a in ones satisfies (every b in others satisfies (IsDistinguishable(a, b) is true)) then return true
+    return false
+
+helper dfn-distinguishable: “includes a nullable type, is a union type with flattened member types including a dictionary type, or is a dictionary type”
+
+  operation IncludesANullableOrADictionaryType(type)
+    let own = WithoutAnnotations(type)
+    if IncludesANullableType(own) is true or own.[[kind]] is ~dictionary type~ then return true
+    if own.[[kind]] is ~union type~ and IncludesTypeOfKind(FlattenedMemberTypes(own), ~dictionary type~) is true then return true
+    return false
+
+helper dfn-distinguishable: “The two identified interface-like types are not the same, and no single platform object implements both interface-like types.” An object implements the interface that it is made for, and those that this one inherits from.
+
+  operation AreNotTheSameAndNoObjectImplementsBoth(one, other)
+    if one.[[kind]] is not ~interface type~ or other.[[kind]] is not ~interface type~ then
+      if one.[[kind]] is not other.[[kind]] then return true
+      if one.[[kind]] is ~typed array type~ and one.[[name]] is not other.[[name]] then return true
+      return false
+    if some interface in TheIDLDeclarations().[[interfaces]] satisfies (InclusiveInheritedInterfaces(interface) contains one.[[interface]] and InclusiveInheritedInterfaces(interface) contains other.[[interface]]) then return false
+    return true
+
+# Attributes, operations, stringifiers (§3.7.6 to §3.7.8).
+
+helper js-stringifier: “the result of running the getter steps of the attribute (or those listed in the getter steps of the inherited attribute, if this attribute is declared to inherit its getter), with _O_ as this”
+
+  operation RunTheGetterStepsOf(attribute, interface, O): normal(anything) | throw
+    let steps = TheGetterStepsOf(attribute, interface)
+    return ? steps.(O)
+
+helper define-the-regular-attributes: “Remove from _attributes_ all the attributes that are unforgeable.”
+
+  operation WithoutTheUnforgeable(members)
+    return all member in members satisfying (member.[[unforgeable]] is false)
+
+helper dfn-attribute-getter: the steps under “Try running the following steps”
+
+  operation RunSteps(steps): normal(anything) | throw
+    return ? steps.()
+
+prose backing-observable-array-exotic-object: In the JavaScript binding, JavaScript objects that represent platform objects have a backing observable array exotic object for each regular attribute of an observable array type.
+
+  operation BackingObservableArray(object, attribute)
+    return (the one in object.[[backing observable arrays]] satisfying (one.[[attribute]] is attribute)).[[object]]
+
+helper define-the-attributes: “set _target_'s backing observable array exotic object for _attr_ to …”
+
+  operation SetTheBackingObservableArray(target, attribute, object)
+    #append(Record { [[attribute]]: attribute, [[object]]: object }, target.[[backing observable arrays]])
+
+helper create-an-interface-object: “_I_'s overridden constructor steps if they exist, or the following steps otherwise”
+
+  operation OverriddenConstructorStepsOr(I, steps)
+    if I has field [[overridden constructor steps]] then return I.[[overridden constructor steps]]
+    return steps
+
+helper dfn-overload-resolution-algorithm: the sequence type that a type is, or that it has “as one of its flattened member types”, or ~none~
+
+  operation TheSequenceTypeIn(type)
+    let own = InnermostType(type)
+    if own.[[kind]] is ~sequence type~ then return own
+    if own.[[kind]] is not ~union type~ then return ~none~
+    let found = TypeOfKind(FlattenedMemberTypes(own), ~sequence type~)
+    if found is ~none~ then return ~none~
+    return WithoutAnnotations(found)
+
+# What each object of an interface has: “Each `DOMException` object has an associated name and message” (§4.4). The Record of an interface has the
+# internal slots for that in [[slots of its objects]], and the algorithm that gives an object their first values in [[first values of its objects]].
+
+helper internally-create-a-new-object-implementing-the-interface: “MakeBasicObject(_slots_)”, with internal slots for what the standards say that each object of the interface has, and “a backing observable array exotic object for each regular attribute of an observable array type” (§3.2.28). No slot can be added once an object is there (ECMA-262 §6.1.7.2)
+
+  operation MakeAnObjectThatImplements(interface, slots, realm)
+    let interfaces = InclusiveInheritedInterfaces(interface)
+    for each one in interfaces
+      if one has field [[slots of its objects]] then perform ExtendASet(slots, one.[[slots of its objects]])
+      if not #isEmpty(ObservableArrayAttributesOf(one)) then perform AddToSet([[backing observable arrays]], slots)
+    let instance = MakeBasicObject(slots)
+    for each one in interfaces
+      if IsTheStringifierOnEachObject(one) is true then perform DefineTheStringifier(one, instance, realm)
+    if instance has slot [[backing observable arrays]] then set instance.[[backing observable arrays]] = « »
+    for each one in #reverse(interfaces)
+      if one has field [[first values of its objects]] then perform one.[[first values of its objects]].(instance)
+      for each attribute in ObservableArrayAttributesOf(one)
+        let setAlgorithm = steps(given value, index: return ? attribute.[[set an indexed value]].(instance, value, index))
+        let deleteAlgorithm = steps(given value, index: return ? attribute.[[delete an indexed value]].(instance, value, index))
+        let array = CreateAnObservableArrayExoticObject(realm, WithoutAnnotations(attribute.[[type]]).[[type parameter]], setAlgorithm, deleteAlgorithm)
+        set array.[[ProxyHandler]].[[BackingList]] = « »
+        perform SetTheBackingObservableArray(instance, attribute, array)
+    return instance
+
+helper backing-observable-array-exotic-object: “each regular attribute of an observable array type”
+
+  operation ObservableArrayAttributesOf(interface)
+    return all attribute in interface.[[regular attributes]] satisfying (WithoutAnnotations(attribute.[[type]]).[[kind]] is ~observable array type~)
+
+helper js-observable-array: “_obj_ implements an interface with the regular attribute _attribute_”
+
+  operation HasTheRegularAttribute(object, attribute)
+    if some interface in InclusiveInheritedInterfaces(object.[[PrimaryInterface]]) satisfies (interface.[[regular attributes]] contains attribute) then return true
+    return false
+
+prose has-default-method-steps: A regular operation has default method steps if its identifier appears in the first column of the following table.
+
+  operation HasDefaultMethodSteps(operation)
+    if operation.[[identifier]] is "toJSON" then return true
+    return false
+
+prose default-method-steps: In that case, its default method steps are those given by the algorithm linked from the second column of the table
+
+  operation RunTheDefaultMethodSteps(operation, target, thisObject, values): normal(anything) | throw
+    assert operation.[[identifier]] is "toJSON" and #isEmpty(values)
+    return ? TheDefaultToJSONSteps(target, thisObject)
+
+helper collect-attribute-values: “a `toJSON` operation with a [`Default`] extended attribute is declared on _I_”
+
+  operation DeclaresADefaultToJSONOperation(I)
+    if some operation in I.[[regular operations]] satisfies (operation.[[identifier]] is "toJSON" and operation has field [[Default]]) then return true
+    return false
+
+helper collect-attribute-values: “each exposed regular attribute _attr_ that is an interface member of _I_, in order”
+
+  operation ExposedRegularAttributesOf(I, realm)
+    return ExposedIn(realm, I.[[regular attributes]])
+
+helper js-stringifier: “the identifier of the stringifier”. A declaration has none, and its function has the name *"toString"*; one on an attribute has that of the attribute.
+
+  operation IdentifierOfTheStringifier(interface)
+    if interface.[[stringifier]] is ~declaration~ then return "toString"
+    return interface.[[stringifier]].[[identifier]]
+
+prose dfn-inherit-getter: The read only attribute from which the attribute inherits its getter is the attribute with the same identifier on the closest ancestor interface of the one on which the inheriting attribute is defined.
+
+  operation TheGetterStepsOf(attribute, interface)
+    if attribute.[[inherit]] is false then return attribute.[[getter steps]]
+    for each ancestor in InheritedInterfaces(interface)
+      for each other in ancestor.[[regular attributes]]
+        if other.[[identifier]] is attribute.[[identifier]] then return TheGetterStepsOf(other, ancestor)
+    assert false is true
+
+prose js-stringifier: If the interface has an exposed stringifier, then there must exist a property with the following characteristics:
+
+  operation DefineTheStringifier(interface, target, realm)
+    if interface has no field [[stringifier]] then return ~unused~
+    let stringifier = interface.[[stringifier]]
+    if stringifier is not ~declaration~ and IsExposed(stringifier, realm) is false then return ~unused~
+    let toStringSteps = steps(return ? TheStepsOfAStringifier(this, interface))
+    let F = CreateBuiltinFunction(toStringSteps, 0, "toString", « », realm)
+    if IsTheStringifierUnforgeable(interface) is true then let B = false else let B = true
+    perform ! DefinePropertyOrThrow(target, "toString", Property Descriptor { [[Value]]: F, [[Writable]]: B, [[Enumerable]]: true, [[Configurable]]: B })
+
+helper js-stringifier: “the stringifier is unforgeable on the interface”: one that is on an attribute with [`LegacyUnforgeable`]
+
+  operation IsTheStringifierUnforgeable(interface)
+    if interface has no field [[stringifier]] or interface.[[stringifier]] is ~declaration~ then return false
+    return interface.[[stringifier]].[[unforgeable]]
+
+helper js-stringifier: “If the stringifier is unforgeable on the interface or if the interface was declared with the [`Global`] extended attribute”
+
+  operation IsTheStringifierOnEachObject(interface)
+    if IsTheStringifierUnforgeable(interface) is true or interface has field [[Global]] then return true else return false
+
+prose js-stringifier: If the stringifier is unforgeable on the interface or if the interface was declared with the [`Global`] extended attribute, then the property exists on every object that implements the interface. Otherwise, the property exists on the interface prototype object.
+
+  operation DefineTheDeclaredProperties(interface, target, realm)
+    if IsTheStringifierOnEachObject(interface) is false then perform DefineTheStringifier(interface, target, realm)
+    perform DefineTheMaplikeMembers(interface, target, realm)
+    perform DefineTheSetlikeMembers(interface, target, realm)
+
+# Iterators (§2.5.9, §2.5.10, §3.7.9, §3.7.10).
+
+prose dfn-value-pairs-to-iterate-over: Prose accompanying an interface with a pair iterator must define a list of value pairs for each instance of the interface, which is the list of value pairs to iterate over.
+
+  operation ValuePairsToIterateOver(object)
+    for each interface in InclusiveInheritedInterfaces(object.[[PrimaryInterface]])
+      if interface has field [[value pairs to iterate over]] then return interface.[[value pairs to iterate over]].(object)
+    assert false is true
+
+prose dfn-iterator-prototype-object: The iterator prototype object for a given interface is an object that exists for every interface that has a pair iterator.
+
+  operation TheIteratorPrototypeObjectOf(interface, realm)
+    let objects = TheInitialObjectsOf(interface, realm)
+    if objects has no field [[iterator prototype object]] then set objects.[[iterator prototype object]] = CreateAnIteratorPrototypeObject(interface, realm)
+    return objects.[[iterator prototype object]]
+
+prose js-iterator-prototype-object: The [[Prototype]] internal slot of an iterator prototype object must be %Iterator.prototype%.
+
+  operation CreateAnIteratorPrototypeObject(interface, realm)
+    let object = OrdinaryObjectCreate(realm.[[Intrinsics]].[[%Iterator.prototype%]])
+    perform DefineTheClassString(object, #stringConcat(interface.[[identifier]], " Iterator"))
+    let nextSteps = steps(return ? TheNextStepsOfAnIterator(this, interface))
+    let next = CreateBuiltinFunction(nextSteps, 0, "next", « », realm)
+    perform ! CreateDataPropertyOrThrow(object, "next", next)
+    return object
+
+prose dfn-default-iterator-object: A default iterator object for a given interface, target and iteration kind is an object whose [[Prototype]] internal slot is the iterator prototype object for the interface.
+
+  operation NewDefaultIteratorObject(interface, target, kind, index, realm)
+    let object = OrdinaryObjectCreate(TheIteratorPrototypeObjectOf(interface, realm), « [[target]], [[kind]], [[index]], [[iterated interface]] »)
+    set object.[[target]] = target; set object.[[kind]] = kind; set object.[[index]] = index; set object.[[iterated interface]] = interface
+    return object
+
+helper js-iterator-prototype-object: “_object_ is not a default iterator object for _interface_”
+
+  operation IsADefaultIteratorObject(object, interface)
+    if object has slot [[iterated interface]] and object has slot [[index]] and object.[[iterated interface]] is interface then return true
+    return false
+
+prose dfn-asynchronous-iterator-prototype-object: The asynchronous iterator prototype object for a given interface is an object that exists for every interface that has an asynchronously iterable declaration.
+
+  operation TheAsynchronousIteratorPrototypeObjectOf(interface, realm)
+    let objects = TheInitialObjectsOf(interface, realm)
+    if objects has no field [[asynchronous iterator prototype object]] then set objects.[[asynchronous iterator prototype object]] = CreateAnAsynchronousIteratorPrototypeObject(interface, realm)
+    return objects.[[asynchronous iterator prototype object]]
+
+prose js-asynchronous-iterator-prototype-object: The [[Prototype]] internal slot of an asynchronous iterator prototype object must be %AsyncIteratorPrototype%.
+
+  operation CreateAnAsynchronousIteratorPrototypeObject(interface, realm)
+    let object = OrdinaryObjectCreate(realm.[[Intrinsics]].[[%AsyncIteratorPrototype%]])
+    perform DefineTheClassString(object, #stringConcat(interface.[[identifier]], " AsyncIterator"))
+    let nextSteps = steps(return ? TheNextStepsOfAnAsynchronousIterator(this, interface))
+    let next = CreateBuiltinFunction(nextSteps, 0, "next", « », realm)
+    perform ! CreateDataPropertyOrThrow(object, "next", next)
+    if interface has field [[asynchronous iterator return]] then
+      let returnSteps = steps(given value: return ? TheReturnStepsOfAnAsynchronousIterator(this, value, interface))
+      let return = CreateBuiltinFunction(returnSteps, 1, "return", « », realm)
+      perform ! CreateDataPropertyOrThrow(object, "return", return)
+    return object
+
+prose dfn-default-asynchronous-iterator-object: A default asynchronous iterator object for a given interface, target and iteration kind is an object whose [[Prototype]] internal slot is the asynchronous iterator prototype object for the interface.
+
+  operation NewDefaultAsynchronousIteratorObject(interface, target, kind, isFinished, realm)
+    let slots = « [[target]], [[kind]], [[ongoing promise]], [[is finished]], [[iterated interface]] »
+    let object = OrdinaryObjectCreate(TheAsynchronousIteratorPrototypeObjectOf(interface, realm), slots)
+    set object.[[target]] = target; set object.[[kind]] = kind; set object.[[ongoing promise]] = null; set object.[[is finished]] = isFinished
+    set object.[[iterated interface]] = interface
+    return object
+
+helper js-asynchronous-iterator-prototype-object: “_object_ is not a default asynchronous iterator object for _interface_”
+
+  operation IsADefaultAsynchronousIteratorObject(object, interface)
+    if object has slot [[iterated interface]] and object has slot [[is finished]] and object.[[iterated interface]] is interface then return true
+    return false
+
+helper value-pair: “_next_ is a value pair”: “a struct with two items”, its key and its value
+
+  operation IsAValuePair(value)
+    if value is a Record and value has field [[key]] and value has field [[value]] then return true
+    return false
+
+helper end-of-iteration: “_next_ is end of iteration”
+
+  operation IsAnEndOfIteration(value)
+    if value is ~end of iteration~ then return true else return false
+
+prose dfn-change-global-environment: When the realm associated with a platform object is changed, its [[Prototype]] internal slot must be immediately updated to be the interface prototype object of the primary interface from the platform object's newly associated realm.
+
+  operation ChangeTheRealmOf(platformObject, realm)
+    set platformObject.[[Realm]] = realm
+    set platformObject.[[Prototype]] = InterfacePrototypeObjectOf(platformObject.[[PrimaryInterface]], realm)
