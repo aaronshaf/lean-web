@@ -19,7 +19,7 @@ stack_grows_only_in
   -- the fields and slots that the standard gives to one kind of record or object
   Ecma.present Ecma.withField Ecma.without Ecma.Machine.Prim.names Ecma.Machine.Prim.slots
   -- the standard: its algorithms, its tables, the intrinsic objects of a realm
-  Ecma.Lower Ecma.Notation Ecma.Memo.Tree.build Ecma.Machine.Prim.numbersInTable Ecma.Machine.Realm
+  Ecma.Lower Ecma.Notation Ecma.Machine.Prim.numbersInTable Ecma.Machine.Realm
   -- the tree of a source text
   Ecma.ParseNode Ecma.Machine.findRule Ecma.Machine.findOnly Ecma.Machine.countNodes Ecma.Machine.Prim.presentKids Ecma.Machine.kidsOf Ecma.Machine.Walk
   Ecma.Machine.legacyFunctions Ecma.Machine.legacyFunctionsIn Ecma.Machine.saysOf Ecma.Machine.bothOfList

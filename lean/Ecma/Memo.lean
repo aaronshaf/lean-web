@@ -3,10 +3,10 @@ import Ecma.Notation.Name
 /-!
 # Values of a function that compiled code keeps
 
-The machine looks the definition of an algorithm up at every step, by its name, which is a number with a few hundred bits. In a
-search tree of all names that is a third of the time of a run. A `Memo` has values of such a function in search trees of its own,
-one for each length of a name, and every value comes with the proof that it is the function's. So it changes nothing but the time,
-whatever is in it, and the kernel never looks at one.
+The machine looks the definition of an algorithm up at every step, by its name, which is a number with a few hundred bits. A `Memo` has values of such
+a function in a table: the last eight characters of a name and how long it is say where it is, and there it is compared with the few names that have
+the same place. Every value comes with the proof that it is the function's. So a `Memo` changes nothing but the time, whatever is in it, and the kernel
+never looks at one.
 -/
 
 namespace Ecma
@@ -15,35 +15,31 @@ namespace Memo
 
 variable {α : Type} {f : Name → α}
 
-/-- Some values of a function on names. `cut x l r` has the names below `x` on the left and the others on the right. -/
-inductive Tree (f : Name → α) where
+/-- The names with the same place in the table, each with its value. -/
+inductive Place (f : Name → α) where
   | none
-  | one (x : Name) (a : α) (h : f x = a)
-  | cut (x : Name) (l r : Tree f)
+  | one (x : Name) (a : α) (h : f x = a) (more : Place f)
 
 /-- The value for a name: the one that is kept, or a new one. -/
-def Tree.get (x : Name) : Tree f → { a : α // f x = a }
+def Place.get (x : Name) : Place f → { a : α // f x = a }
   | none => ⟨f x, rfl⟩
-  | one y a h => match decEq x y with
+  | one y a h more => match decEq x y with
     | isTrue e => ⟨a, by rw [e]; exact h⟩
-    | isFalse _ => ⟨f x, rfl⟩
-  | cut y l r => match Nat.ble y x with
-    | true => r.get x
-    | false => l.get x
+    | isFalse _ => more.get x
 
-/-- The values for some names, given in increasing order. `fuel` bounds how many there are. -/
-def Tree.build (f : Name → α) : (fuel : Nat) → List Name → Tree f
-  | 0, _ | _, [] => none
-  | _, [x] => one x (f x) rfl
-  | fuel + 1, xs => match xs.drop (xs.length / 2) with
-    | [] => none
-    | y :: ys => cut y (build f fuel (xs.take (xs.length / 2))) (build f fuel (y :: ys))
+/-- The place of a name. The factors are odd and have no pattern: names that are nearly the same, as those of the rules of one operation are, come to
+different places. -/
+@[irreducible] def placeOf (x : Name) : Nat :=
+  (((x.toUInt64 + (Nat.log2 x).toUInt64 * 0x9E3779B97F4A7C15) * 0xBF58476D1CE4E5B9) >>> 51).toNat
+
+/-- How many places there are: `placeOf` leaves 13 bits. -/
+@[irreducible] def howMany : Nat := 8192
 
 end Memo
 
-/-- Some values of a function on names, by the length of the name in bits. -/
+/-- Some values of a function on names, by the places of the names. -/
 structure Memo {α : Type} (f : Name → α) where
-  trees : Array (Memo.Tree f)
+  places : Array (Memo.Place f)
 
 namespace Memo
 
@@ -54,24 +50,25 @@ def empty : Memo f := ⟨#[]⟩
 
 /-- The value for a name: the one that is kept, or a new one. -/
 def get (m : Memo f) (x : Name) : { a : α // f x = a } :=
-  match m.trees[Nat.log2 x]? with
-  | some t => t.get x
+  match m.places[placeOf x]? with
+  | some p => p.get x
   | none => ⟨f x, rfl⟩
 
 /-- The values for some names. -/
 def of (f : Name → α) (names : List Name) : Memo f :=
-  let longest := names.foldl (fun n x => max n (Nat.log2 x)) 0
-  let byLength : Array (List Name) :=
-    names.foldl (fun a x => a.modify (Nat.log2 x) (x :: ·)) (Array.replicate (longest + 1) [])
-  ⟨byLength.map fun xs => .build f xs.length (xs.mergeSort Nat.ble)⟩
+  ⟨names.foldl (fun ps x => ps.modify (placeOf x) (.one x (f x) rfl)) (Array.replicate howMany .none)⟩
 
 /-- `f`, with the values of a `Memo`. Which `Memo` it is makes no difference. -/
 def apply (m : Squash (Memo f)) (x : Name) : α :=
   Quot.lift (fun m : Memo f => (m.get x).1) (fun a b _ => (a.get x).2.symm.trans (b.get x).2) m
 
-theorem apply_eq (m : Squash (Memo f)) (x : Name) : apply m x = f x := by
+/-- A function of a `Memo` that is right for each one is right for one in a `Squash`. The kernel doesn't look into `g` here: that would compute places. -/
+theorem lift_eq {β : Type} {g : Memo f → β} {b : β} (h : ∀ m, g m = b) (same : ∀ m m' : Memo f, True → g m = g m') (m : Squash (Memo f)) :
+    Quot.lift g same m = b := by
   induction m using Quot.ind with
-  | _ m => exact (m.get x).2.symm
+  | _ m => exact h m
+
+theorem apply_eq (m : Squash (Memo f)) (x : Name) : apply m x = f x := lift_eq (fun m => (m.get x).2.symm) _ m
 
 end Memo
 
