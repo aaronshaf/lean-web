@@ -26,6 +26,7 @@ use notation::prose::{self, Kind, Mark, Token};
 
 use crate::file::{self, Clause, Item};
 use crate::lean;
+use crate::once::can_repeat;
 use crate::parse;
 use crate::term::Term;
 
@@ -877,14 +878,6 @@ fn fixed(pattern: &Term) -> usize {
 pub fn unify<'t>(pattern: &Term, term: &'t Term, index: usize) -> Option<Filled<'t>> {
     let mut filled = Filled::new();
     fits(pattern, term, index, &mut filled).then_some(filled)
-}
-
-/// Whether a term can stand twice in the meaning of a phrase although the text has it once. Evaluated
-/// twice, a call can give two different Records, or take twice as long at every level of a recursion.
-fn can_repeat(term: &Term) -> bool {
-    const NOT: &[&str] =
-        &["call", "method", "apply", "sdo", "expand", "try", "bang", "record", "closure", "jobclosure"];
-    !NOT.iter().any(|head| term.is(head)) && term.parts().iter().all(can_repeat)
 }
 
 fn fits<'t>(pattern: &Term, term: &'t Term, index: usize, filled: &mut Filled<'t>) -> bool {

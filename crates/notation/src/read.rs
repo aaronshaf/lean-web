@@ -17,6 +17,7 @@ use notation::prose::{self, Kind, Mark, Text, Token};
 use notation::whatwg;
 
 use crate::names::Names;
+use crate::once;
 use crate::parse;
 use crate::phrase::{
     CALL, FLAG, Join, Part, Phrase, Phrasebook, Piece, ROWS, TABLE, mark_of, same, schema_named,
@@ -852,7 +853,7 @@ impl Reader<'_> {
             for (end, found, open, cost) in
                 self.pieces(&phrase.template, is_own_line(phrase), true, at, vec![], start)
             {
-                if let Some(term) = phrase.filled(&found) {
+                if let Some(term) = self.filled(phrase, &found) {
                     let of = ends_with_of(&phrase.template);
                     add(&mut reads, Read { end, term, level: *level, open, cost, of });
                 }
@@ -923,7 +924,7 @@ impl Reader<'_> {
                         _ => self.pieces(&phrase.template[1..], is_own_line(phrase), false, end, found, cost),
                     };
                     for (end, found, open, cost) in whole {
-                        if let Some(term) = phrase.filled(&found) {
+                        if let Some(term) = self.filled(phrase, &found) {
                             let of = ends_with_of(&phrase.template);
                             add(&mut reads, Read { end, term, level, open, cost, of });
                         }
@@ -934,6 +935,11 @@ impl Reader<'_> {
         let reads = Rc::new(reads);
         self.known.borrow_mut().insert(key, reads.clone());
         reads
+    }
+
+    /// What a phrase means with these parts. In a text of the web, what the words have once and the meaning twice is computed once.
+    fn filled(&self, phrase: &Phrase, found: &[(String, Term)]) -> Option<Term> {
+        phrase.filled(found).or_else(|| self.links.and_then(|_| once::filled(phrase, found)))
     }
 
     /// What the link at a token means, and the category of that.

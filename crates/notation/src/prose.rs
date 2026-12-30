@@ -575,8 +575,8 @@ fn token(rest: &str) -> (Kind, usize) {
     plain(first.len_utf8())
 }
 
-/// The length of a word: letters and digits, with `-`, `.`, `'` and `::` inside. A `'s` at the end is a
-/// token of its own.
+/// The length of a word: letters and digits, with `-`, `'` and `::` inside, and with a `.` in a name such as `Temporal.PlainDate`. In
+/// `this.name` and `$x.width` the dot is a token, and so is a `'s` at the end.
 fn word_length(rest: &str) -> usize {
     let mut len = 0;
     loop {
@@ -591,8 +591,9 @@ fn word_length(rest: &str) -> usize {
         if after.starts_with("'s") && !after[2..].starts_with(|c: char| c.is_alphanumeric()) {
             return len;
         }
+        let is_name = rest.starts_with(|c: char| c.is_uppercase());
         // `Date-Time`, `doesn't`, `Temporal.PlainDate`
-        if joins("-") || joins("'") || joins("’") || joins(".") {
+        if joins("-") || joins("'") || joins("’") || is_name && joins(".") {
             len += after.chars().next().expect("a mark").len_utf8();
         } else if joins("::") {
             len += 2;
@@ -747,6 +748,14 @@ mod tests {
         assert_eq!(
             kinds("realm's (a::b)"),
             vec![plain("realm"), plain("'s"), plain("("), plain("a::b"), plain(")")]
+        );
+        // A name can have a dot in it. Behind a variable or a word it is a token: “set this.message to _message_” (WebGPU §10).
+        assert_eq!(
+            kinds("Temporal.PlainDate this.name _x_.width."),
+            ["Temporal.PlainDate", "this", ".", "name", "", ".", "width", "."].map(|word| match word {
+                "" => marked(Mark::Alias, "x"),
+                word => plain(word),
+            })
         );
         assert_eq!(
             kinds("2<sup>32</sup> × ~a~"),
