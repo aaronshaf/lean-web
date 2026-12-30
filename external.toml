@@ -1287,9 +1287,9 @@ paths = [
   "html/webappapis/structured-clone", "html/webappapis/timers", "streams", "uievents/order-of-events",
   "url", "webidl", "webmessaging", "webstorage", "wasm", "content-security-policy/wasm-unsafe-eval", "IndexedDB/resources",
   "service-workers/service-worker/resources", "css/geometry", "html/canvas", "html/semantics/embedded-content/the-canvas-element",
-  "imagebitmap-renderingcontext", "svg",
+  "imagebitmap-renderingcontext", "svg", "css/filter-effects", "css/css-masking", "webgl", "webgpu",
 ]
-hash = "sha256:1bb7d3a148fce3f93a8e52d1cc08ee278041b57c2336991a025d38029132d31b"
+hash = "sha256:c845152e225bdc28c706d5dfc779d5952393ec68113fca13a6aa37552b175247"
 license = "BSD-3-Clause (LICENSE.md)"
 
 # What WPT has of w3c/webref: the IDL of every web standard, taken out of its page. It is a text, and the rest of WPT is tests.
@@ -10976,3 +10976,24 @@ latest = { page = "https://datatracker.ietf.org/doc/draft-ietf-webtrans-http2/",
 files = { "draft.txt" = "https://www.ietf.org/archive/id/draft-ietf-webtrans-http2-16.txt" }
 hash = "sha256:fa93423fa3bea31572ce3488ed11995fadeb99e40ee3cef896fa3c8c7e4bee9d"
 license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
+
+# SVG Animations calls it the normative definition of nearly all of its attributes.
+[smil-animation]
+title = "SMIL Animation"
+used-by = ["coverage"]
+latest = { page = "https://www.w3.org/standards/history/smil-animation/", pattern = "-smil-animation-{version}/" }
+
+[smil-animation.versions.20010904]
+hash = "sha256:ce9977d5784b7cb0aedd617ba155b445147f36c5cf731eea26981fbef3751633"
+license = "W3C Document License"
+
+[smil-animation.versions.20010904.files]
+"spec.html" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/"
+"AccumGraph.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/AccumGraph.png"
+"DiscreteGraph.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/DiscreteGraph.png"
+"LinearGraph.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/LinearGraph.png"
+"PacedGraph.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/PacedGraph.png"
+"interpSpline01.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline01.png"
+"interpSpline02.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline02.png"
+"interpSpline03.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline03.png"
+"interpSpline04.png" = "https://www.w3.org/TR/2001/REC-smil-animation-20010904/interpSpline04.png"

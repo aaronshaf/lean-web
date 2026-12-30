@@ -972,9 +972,10 @@ mod tests {
         }
     }
 
-    /// Texts of the W3C that its list of what is current does not have: an obsolete one, the last HTML with `keygen`, and the
+    /// Texts of the W3C that its list of what is current does not have: an obsolete one, the last HTML with `keygen`, SMIL Animation, on which SVG Animations rests, and the
     /// Recommendations on XML itself, its namespaces and its style sheets, which HTML links.
-    const OLD: [&str; 5] = ["css-device-adapt-1", "html51", "xml", "xml-names", "xml-stylesheet"];
+    const OLD: [&str; 6] =
+        ["css-device-adapt-1", "html51", "smil-animation", "xml", "xml-names", "xml-stylesheet"];
 
     /// spec 003 FR7: what is pinned is known as such by where it comes from: every text of W3C, WHATWG and the IETF that is pinned.
     #[test]

@@ -86,7 +86,7 @@
     "html-aria",
     "svg-aam-1-0",
 ]
-"Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "svg-animations", "svg-integration", "svg-paths", "svg2"]
+"Canvas, SVG and frames" = ["css-masking", "filter-effects", "filter-effects-2", "smil-animation", "svg-animations", "svg-integration", "svg-paths", "svg2"]
 "Workers, storage and devices" = [
     "ambient-light",
     "ctap",
