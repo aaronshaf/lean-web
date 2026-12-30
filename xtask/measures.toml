@@ -307,3 +307,63 @@ suites = "none: the text's repository and WPT have no tests of it, and the encod
 
 [ift.comparisons]
 "fonts/ift" = "fonts that the working group's encoder 46bc01c4 cuts into patches, extended for random sets of characters, features and axes, in fontations 47a30161"
+
+[jpeg]
+# T.83 has test data for T.81, and is sold. What browsers show is libjpeg-turbo's, so its sums and its own decoder are the answers.
+texts = ["t81", "t871", "t872"]
+lean = ["Images.Jpeg", "Images.Gen.Jpeg"]
+
+[jpeg.suites]
+"images/jpeg" = "193 files with their pictures: the 94 sums of libjpeg-turbo's own tests, 52 of `jpeg-decoder`, 23 of Firefox 162.0.2, 18 of `exif-orientation-examples` and 6 of `image`"
+
+[jpeg.comparisons]
+"images/jpeg" = "files of every process, sampling, precision and way of coding that a program writes, whole and damaged, and the 3,258 seeds of libjpeg-turbo's fuzzers, in Chromium, Firefox and WebKit, and in libjpeg-turbo where no browser reads them"
+
+[png]
+lean = ["Images.Png", "Images.Gen.Png"]
+
+[png.suites]
+"images/png" = "423 files: the 176 of PngSuite, of which Firefox 162.0.2 has 133 pixel by pixel, 201 of libpng's `contrib/testpngs` and `contrib/pngsuite`, and 46 of Wuffs with their sums"
+"wpt/png" = "73 test files of WPT"
+"wpt/apng" = "2 test files of WPT"
+
+[png.comparisons]
+"images/png" = "files of every color type, depth, filter and interlacing with random chunks, and animations, whole and damaged, in Chromium, Firefox and WebKit"
+
+[png.by-lane]
+# check builds what runs the tests of WPT.
+"wpt/png" = "check"
+"wpt/apng" = "check"
+
+[gif89a]
+lean = ["Images.Gif", "Images.Gen.Gif"]
+
+[gif89a.suites]
+"images/gif" = "51 files with their pictures: 31 of Wuffs, of which 15 are made for one defect each, 12 of `image` with each of their frames, and 8 of Firefox 162.0.2"
+"wpt/gif" = "1 test file of WPT"
+
+[gif89a.comparisons]
+"images/gif" = "files of random blocks, frames, disposals and codes, whole and damaged, and 733 seeds of libjpeg-turbo's fuzzers, in Chromium, Firefox and WebKit"
+
+[gif89a.by-lane]
+"wpt/gif" = "check"
+
+[rfc9649]
+lean = ["Images.Webp", "Images.Gen.Webp"]
+
+[rfc9649.suites]
+"images/webp" = "167 files with their pictures: the 131 of libwebp's test data, 26 of Wuffs, 9 of `image` with each of their frames, and 1 of Firefox 162.0.2"
+
+[rfc9649.comparisons]
+"images/webp" = "lossless images of random transforms and codes, lossy ones with alpha of each filter, and animations, whole and damaged, in Chromium, Firefox and WebKit"
+
+[bitmaps]
+# Microsoft's pages on bitmaps, icons and cursors.
+texts = ["win32-docs", "sdk-api"]
+lean = ["Images.Bmp", "Images.Ico", "Images.Gen.Bmp", "Images.Gen.Ico"]
+
+[bitmaps.suites]
+"images/bmp" = "398 files: the 91 of BMP Suite 2.8, 210 of Firefox 162.0.2, which has a picture for each and for 72 of the BMP Suite, 86 of `image` and 11 of Wuffs with their sums"
+
+[bitmaps.comparisons]
+"images/bmp" = "bitmaps of every header, depth, compression and mask, icons and cursors of them and of PNG files, whole and damaged, and 580 seeds of libjpeg-turbo's fuzzers, in Chromium, Firefox and WebKit"
