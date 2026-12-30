@@ -6,6 +6,10 @@ use std::path::PathBuf;
 use anyhow::{Context as _, Result, bail};
 use serde::Serialize;
 
+/// How the name of a unit begins that is an operation which steps call and nothing defines, `operations:Keep`. Whoever defines it writes a unit of its own, and
+/// this one is gone.
+pub const UNDEFINED: &str = "operations:";
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {

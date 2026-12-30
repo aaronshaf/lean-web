@@ -14,6 +14,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{Cause, NO_EDITION, NO_TEST, Reason, Status, Summary};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
+use units::UNDEFINED;
 use units::marked::SECOND_OF_NOTHING;
 use units::scope::{self, Line, Scope, Why};
 use versions::{DEFAULT_SET, VersionSet, Versions};
@@ -1353,7 +1354,10 @@ fn fewer(before: &AllDone, now: &Tally) -> Vec<Finding> {
         let (before, after) = (sentences(&old.units), sentences(&new.units));
         let is_renamed =
             |unit: &String| section_of(unit).is_some_and(|own| after.get(own) >= before.get(own));
-        let gone: BTreeSet<String> = old.units.iter().filter(|unit| !is_renamed(unit)).cloned().collect();
+        // An operation that nothing defined was never done, and whoever defines it has written what was missing.
+        let is_defined = |unit: &String| unit.starts_with(UNDEFINED);
+        let gone = old.units.iter().filter(|unit| !is_renamed(unit) && !is_defined(unit));
+        let gone: BTreeSet<String> = gone.cloned().collect();
         if let Some((count, some)) = lost(&gone, &new.units) {
             find(format!(
                 "its reader does not find {count} units any more that it found at the base: {some}. If it is right not to, a commit says \
@@ -3685,6 +3689,9 @@ mod tests {
         assert_eq!(lost(&["a/prose-1"], &["b/requirement-1"]), 1);
         assert_eq!(lost(&["a/prose-1"], &["a/table-1"]), 1);
         assert_eq!(lost(&["a/table-1", "a/prose-1"], &["a/prose-1", "a/prose-2"]), 1);
+        // Somebody has written the operation that steps called and nothing defined.
+        assert_eq!(lost(&["a", "operations:Keep"], &["a", "a/prose-1"]), 0);
+        assert_eq!(lost(&["a", "operations:Keep"], &["a/prose-1"]), 1);
     }
 
     /// spec 004 FR25: who counts in another way says what that changes, as it is measured, and hides nothing else. A text that nobody could

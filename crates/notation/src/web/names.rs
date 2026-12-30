@@ -168,7 +168,7 @@ impl<'a> Names<'a> {
             }
             match self.units_of(name) {
                 Some(units) => out.uses.extend(units),
-                None => drop(out.uses.insert(format!("operations:{}", calls::show(name)))),
+                None => drop(out.uses.insert(format!("{}{}", units::UNDEFINED, calls::show(name)))),
             }
         }
         out

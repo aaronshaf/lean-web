@@ -418,7 +418,7 @@ impl<'a> Outside<'a> {
             let waits = home.map_or_else(|| UNDEFINED.to_string(), |target| format!("{ELSEWHERE}{target}"));
             let unit = Unit {
                 text: web.name.clone(),
-                unit: format!("operations:{name}"),
+                unit: format!("{}{name}", units::UNDEFINED),
                 kind: "algorithm",
                 waits: BTreeSet::from([waits]),
                 uses: BTreeSet::new(),
