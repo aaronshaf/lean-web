@@ -156,3 +156,13 @@ What its two parsers do otherwise than the core specification, or than each othe
 | An annotation in which another one has an empty id, `(@x (@""))`, or in which a dollar sign has no name after it, `(@x $)` and `(@x $"")` | reads them | refuses them | reads them |
 | An annotation with an id in quotation marks and no space after it: `(@"x"y)` | reads it | reads it | refuses it |
 | A text with nothing in it | a module without anything | the same | refuses it |
+
+## WebAssembly, its relaxed vector operations
+
+What the engines do otherwise than the core specification at the commit of the W3C draft of Dec 11 2026: V8 in Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672. All was seen on x86-64 only, on Dec 29 2026. What the specification leaves open, and what each engine does there, is in [open-points.md](open-points.md#webassembly). Nothing here runs WebAssembly yet, so no profile does any of this (spec 016 FR3).
+
+| Case | What the specification says | What they do | Not yet here |
+|---|---|---|---|
+| `wasm/relaxed-laneselect` | either each bit of the mask chooses for its bit, or the highest bit of a lane's mask for the whole lane (`irelaxed_laneselect`, in the prose, the formula and the source) | in lanes of 16 bits all three let the highest bit of each byte choose for that byte. The core suite allows this there, with the words “special case for i16x8 to allow pblendvb”. In lanes of 32 and 64 bits SpiderMonkey and JavaScriptCore do the same, and V8 takes the highest bit of the lane; the suite has no mask that would show it | `v8`, `spidermonkey`, `javascriptcore` |
+| `wasm/relaxed-trunc-later` | for a NaN and a number out of range, what `trunc_sat` gives or any number; whether two calls can give two is open: by the notes of the text they can, by an editor's answer in [#2269](https://github.com/WebAssembly/spec/issues/2269) they can't ([wasm-relaxed-truncation](spec-issues/wasm-relaxed-truncation.md)). So this departs by the second reading only | JavaScriptCore gives what `trunc_sat` gives once it has compiled the function, and another number before | `v8`, `spidermonkey`, `javascriptcore` |
+| `wasm/relaxed-laneselect-later` | “parameters are constant during the execution of any given program” | JavaScriptCore chooses by the bytes of the mask at first, and bit by bit once it has compiled the function, after about 100 to 1,000 calls | `v8`, `spidermonkey`, `javascriptcore` |

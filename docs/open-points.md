@@ -158,3 +158,23 @@ What the Infra Standard leaves open for every text of the web, and what holds he
 | §5 Data structures, "contains", "equal to", "appears in the list" | Not when two lists, tuples or structs count as the same item | Two tuples are the same when all their items are, since "a tuple is a struct whose items are ordered" and the texts write them as values, `(200, OK)`. So are two lists: Fetch and HTML use lists as keys of maps, and "the list « 1 » contains …" is said of lists that were just made. A struct that is no tuple, and a map, is the same as itself only |
 | §5.1 Lists, "For each _item_ of _list_", and §5.2 Maps, "For each _key_ → _value_ of _map_" | Not what happens when the steps change the list or the map that they go through | They go through what was there when they started: each item once, also one that is removed before its turn, and none that is added. Three texts need that, since they remove the item that they are at and mean to reach the ones after it: "queue reports for delivery" (Attribution Reporting §13), "Update Service Worker Extended Events Set" (Service Workers) and "process the lock request queue" (Web Locks). By an index they would pass over every second item. DOM makes a clone where it wants to be clear about it: "inner invoke" is to pass over listeners that are added (§2.9) |
 | §5.1.3 Ordered sets, the range _n_ to _m_, inclusive | What it is "as long as _m_ is greater than or equal to _n_", and nothing for the rest | An empty set. Infra's own steps need that: the JSON conversion goes through "the range 0 to _length_ − 1, inclusive" of an array that can be empty (§6) |
+
+## WebAssembly
+
+What the core specification at the commit of the W3C draft of Dec 11 2026 leaves to an implementation about numbers, and what V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672 do: all *seen* on x86-64 only, on Dec 29 2026, in 69 calls of the relaxed vector operations, once at the start and again after up to 200,000 calls. Which choices allow each result was computed with the generated Lean. Where an engine does what no choice allows, it is in [disagreements.md](disagreements.md).
+
+The answer here is the whole set that the specification allows (`P : Choices`), and in the deterministic profile the first one. No run depends on any of it yet; each engine's profile will do as its engine does (spec 016 FR3).
+
+| Parameter (“Relaxed Operations”) | What it chooses between, from 0 | `v8` | `spidermonkey` | `javascriptcore` |
+|---|---|---|---|---|
+| `R_fmadd` | two roundings, one after the product and one after the sum; one rounding | 1 | 1 | 0 |
+| `R_fmin`, `R_fmax` | for a NaN and for two zeroes: what `fmin` and `fmax` give; the first operand; the second; the operand that is no NaN, and of the zeroes -0 or +0 | 2 | 2 | 2 |
+| `R_idot` | the bytes of the second vector have signs; they have none, and the sum of two products is cut off at 16 bits | 1 | 1 | 1 |
+| `R_idot_add` | the sums of two products have 16 bits; they have 32 | 0 | 0 | 0 |
+| `R_iq15mulr` | for -1 times -1, the largest number; -1 | 1 | 1 | 1 |
+| `R_trunc_s` | for a NaN and out of range: what `trunc_sat` gives; any number | 1, always `80000000` | 1, always `80000000` | 1, `80000000`; what `trunc_sat` gives once the function is compiled |
+| `R_trunc_u` | the same | 0 | 1. From `f32`: `80000000` for a NaN and an infinity, `ffffffff` for -1.5, 0 for 2^32 and 2^40. From `f64`: 0 for a NaN, `fffffffe` for -1, 5 for 2^32 + 5 | 1. From `f32`: `80000000` for a NaN and from 2^32 on, and below 0 what the signed operation gives. From `f64`: 0 for a NaN and below 0, and 5 for 2^32 + 5; what `trunc_sat` gives once the function is compiled |
+| `R_swizzle` | for an index from 16 to 127: 0; the lane at the rest of a division by 16 | 1 | 1 | 1 |
+| `R_laneselect` | each bit of the mask for its bit; the highest bit for the lane | 1, but for lanes of 16 bits | 1 for lanes of 8 bits | 1 for lanes of 8 bits, and 0 everywhere once the function is compiled |
+
+The specification lets each execution of an operation give another NaN (“NaN Propagation”). Seen so far: a sum of a NaN and a number is that NaN, made quiet, and `∞ - ∞` and `0 · ∞ + 1` are the canonical NaN with a minus sign, in all three. Which of several NaNs an operation gives was only looked at for the fused multiply-add: V8 and SpiderMonkey give the first one, and so does JavaScriptCore until the function is compiled, and then the third one. Every other operation is still to be measured.
