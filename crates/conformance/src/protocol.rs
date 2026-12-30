@@ -51,6 +51,15 @@ const CASES: &[Case] = &[
         ..CASE
     },
     Case {
+        name: "jobs of a script that throws",
+        source: "const e = new TypeError('b'); Promise.resolve().then(() => print('c')).then(() => { print('d'); throw 1; });
+            Promise.resolve().then(() => { e.constructor = RangeError; }); print('a'); throw e;",
+        completion: Completion::Throw,
+        error: Some("TypeError"),
+        printed: &["a", "c", "d"],
+        ..CASE
+    },
+    Case {
         name: "syntax error",
         source: "print('a'); if (",
         completion: Completion::ParseError,

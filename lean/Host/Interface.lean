@@ -371,7 +371,7 @@ every state a run reaches (every cause a queue remembers exists, for example); t
 
 A stop is not an answer, so an operation that is not implemented breaks no law. That a job runs only on
 an empty execution context stack is about the algorithm that takes jobs from the queue, not about one
-operation; it is stated with each environment's main loop. -/
+operation; it is stated with each environment's main loop: `Host.Test.job_starts` and `job_ends` for the test host. -/
 structure Laws {M : Model} (e : Environment M) (valid : e.State → Prop) : Prop where
   valid_keeps : ∀ alg args step σ s s', valid s → Leads s' (e.op alg args step σ s) → valid s'
   /-- HostEnqueuePromiseJob: “It schedules _job_ to be performed at some future time.” (§9.5.5) -/

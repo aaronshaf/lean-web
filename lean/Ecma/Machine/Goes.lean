@@ -107,4 +107,25 @@ theorem goes_call {d : Nat} {f : AlgId} {args : List Exp} {vs vs' : List (Value 
     show seenByProgram P (m + 1) (started a pc L dst below cx ag h (m + 1) p q d (bindArgs false q.params vs σ')) = _
     rw [hb]; rfl
 
+/-! ## Steps that change the execution context stack -/
+
+/-- `GoesTo` when the execution context stack may be another one afterwards. -/
+def Comes (P : Program) (H : HostOps M) (ag : Ref) (k : Nat) (cx : List Ref) (fs : List (Frame M.toSorts)) (σ : M.Store) (cx' : List Ref)
+    (fs' : List (Frame M.toSorts)) (σ' : M.Store) : Prop :=
+  ∀ h m n cs, run (k + n) P H ⟨fs, cx, ag, σ, h, m⟩ cs = run n P H ⟨fs', cx', ag, σ', h, m + k⟩ cs
+
+theorem GoesTo.comes {k : Nat} {fs fs' : List (Frame M.toSorts)} (h : GoesTo P H cx ag k fs σ fs' σ') : Comes P H ag k cx fs σ cx fs' σ' := h
+
+theorem Comes.trans {j k : Nat} {cx' cx'' : List Ref} {fs fs' fs'' : List (Frame M.toSorts)} (h₁ : Comes P H ag j cx fs σ cx' fs' σ')
+    (h₂ : Comes P H ag k cx' fs' σ' cx'' fs'' σ'') : Comes P H ag (j + k) cx fs σ cx'' fs'' σ'' := fun h m n cs => by
+  rw [Nat.add_assoc, h₁ h m, h₂ h (m + j), Nat.add_assoc]
+
+theorem goes_act {act : Notation.Action} {args : List Exp} {vs : List (Value M)} {cx' : List Ref} (hf : fetch P a pc = some ⟨p, .act act args⟩)
+    (he : evalArgs ⟨P, below, cx, ag⟩ L args σ = .ok vs σ') (ha : Act.run act ⟨P, below, cx, ag⟩ vs σ' cx = .ok σ'' cx') :
+    Comes P H ag 1 cx (.alg a pc L dst :: below) σ cx' (.alg a (pc + 1) L dst :: below) σ'' := fun h m n cs => by
+  rw [Nat.add_comm 1 n]
+  have hs : step P H ⟨.alg a pc L dst :: below, cx, ag, σ, h, m⟩ = .next ⟨.alg a (pc + 1) L dst :: below, cx', ag, σ'', h, m + 1⟩ := by
+    rw [step_at hf]; simp only [exec, he, actOn, ha, acted, goOn]; rfl
+  simp only [run, hs]
+
 end Ecma.Machine

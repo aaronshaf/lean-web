@@ -25,6 +25,8 @@ structure PendingJob (M : Model) where
   realm : Value M
   /-- the cause of the code that enqueued it, which is the code that settled the promise -/
   cause : CauseId
+  /-- the Script Record or Module Record that was active when it was enqueued, or *null* (§9.5.5) -/
+  scriptOrModule : Value M := .null
 
 namespace Jobs
 variable {M : Model} {State : Type}
@@ -39,9 +41,9 @@ def cause? : Value M → Option CauseId
 
 @[simp] theorem cause?_causeValue (c : CauseId) : cause? (causeValue (M := M) c) = some c := rfl
 
-/-- The queue after HostEnqueuePromiseJob: the job is last, and remembers why it was enqueued. -/
-def enqueue (l : Ledger) (queue : List (PendingJob M)) (job realm : Value M) : List (PendingJob M) :=
-  queue ++ [⟨job, realm, l.current⟩]
+/-- The queue after HostEnqueuePromiseJob: the job is last, and remembers why it was enqueued, and by which script. -/
+def enqueue (l : Ledger) (queue : List (PendingJob M)) (job realm : Value M) (scriptOrModule : Value M := .null) : List (PendingJob M) :=
+  queue ++ [⟨job, realm, l.current, scriptOrModule⟩]
 
 /-- Take the first job; the code that runs from here on runs because of what enqueued it. -/
 def dequeue (l : Ledger) : List (PendingJob M) → Option (PendingJob M × Ledger × List (PendingJob M))

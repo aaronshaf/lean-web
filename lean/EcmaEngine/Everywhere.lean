@@ -81,4 +81,64 @@ theorem forall_algs {p : Notation.Program} {holds : Alg → Bool} (h₁ : all ho
   · obtain ⟨e, he, ha⟩ := List.mem_flatMap.mp ha
     exact List.all_eq_true.mp (all_iff.mp h₂ e he) a ha
 
+/-! ## What stands in an algorithm -/
+
+/-- What is looked for in steps: in each expression, condition and step, wherever it stands. -/
+structure Look (α : Type) where
+  expr : Expr → List α := fun _ => []
+  cond : Cond → List α := fun _ => []
+  step : Step → List α := fun _ => []
+
+mutual
+/-- What `f` finds in an expression and in all that it is made of, the steps of closures as well. -/
+def inExpr (f : Look α) (e : Expr) : List α :=
+  f.expr e ++ match e with
+  | .closure _ _ _ body => inSteps f body
+  | .list es | .record _ _ es | .call _ es | .prim _ es => inExprs f es
+  | .field e _ | .returnIfAbrupt e | .mustBeNormal e => inExpr f e
+  | .index e i => inExpr f e ++ inExpr f i
+  | .method e _ es | .internalMethod e _ es | .apply e es | .sdo _ e es => inExpr f e ++ inExprs f es
+  | .find _ xs c => inExpr f xs ++ inCond f c
+  | .var _ | .lit _ | .thisValue | .newTarget | .thisNode | .child _ _ => []
+def inExprs (f : Look α) : List Expr → List α
+  | [] => []
+  | e :: es => inExpr f e ++ inExprs f es
+def inCond (f : Look α) (c : Cond) : List α :=
+  f.cond c ++ match c with
+  | .is a b | .compare _ a b | .contains a b => inExpr f a ++ inExpr f b
+  | .isOneOf a bs => inExpr f a ++ inExprs f bs
+  | .isA e _ | .isPresent e | .hasField e _ | .hasSlot e _ | .hasInternalMethod e _ | .isInstanceOf e _ => inExpr f e
+  | .not c => inCond f c
+  | .and cs | .or cs => inConds f cs
+  | .implies c d => inCond f c ++ inCond f d
+  | .exists_ _ xs c | .forall_ _ xs c | .existsOne _ xs c => inExpr f xs ++ inCond f c
+  | .pred _ args => inExprs f args
+def inConds (f : Look α) : List Cond → List α
+  | [] => []
+  | c :: cs => inCond f c ++ inConds f cs
+def inStep (f : Look α) (s : Step) : List α :=
+  f.step s ++ match s with
+  | .set _ to e => inExpr f to ++ inExpr f e
+  | .act _ _ args => inExprs f args
+  | .let_ _ _ e | .lets _ _ e | .return_ _ e | .perform _ e => inExpr f e
+  | .if_ _ c yes no => inCond f c ++ inSteps f yes ++ inSteps f no
+  | .while_ _ c body | .until_ _ c body => inCond f c ++ inSteps f body
+  | .repeat_ _ body => inSteps f body
+  | .forEach _ _ xs body => inExpr f xs ++ inSteps f body
+  | .assert _ c => inCond f c
+  | .throw_ _ _ | .break_ _ | .continue_ _ | .claim _ | .note _ => []
+def inSteps (f : Look α) : List Step → List α
+  | [] => []
+  | s :: ss => inStep f s ++ inSteps f ss
+end
+
+/-- The steps of an algorithm: none where a host or somebody else has them. -/
+def stepsOf (a : Alg) : List Step :=
+  match a.body with
+  | .steps ss | .hostDefault ss => ss
+  | .hostDefined | .untranscribed => []
+
+/-- What `f` finds in an algorithm. -/
+def found (f : Look α) (a : Alg) : List α := inSteps f (stepsOf a)
+
 end EcmaEngine.Everywhere

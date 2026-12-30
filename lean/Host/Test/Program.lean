@@ -357,21 +357,44 @@ def evaluateMain : Alg := operation n%"TestHost.EvaluateMain" [n%"context", n%"m
   .act 3 .removeContext [var n%"context"],
   .return_ 4 (var n%"promise")]
 
-/-- Runs a job that the host gives, as the substeps of the step `p`: “At some future point in time, when there is no running
-context in the agent for which the job is scheduled and that agent's execution context stack is empty, the implementation
-must: Perform any host-defined preparation steps. Invoke the Job Abstract Closure. Perform any host-defined cleanup steps,
-after which the execution context stack must be empty.” (§9.5) -/
-def runNext (p : StepPath) (job : Expr) : List Step := [
-  .let_ (p * 256 + 1) n%"next" job,
-  .let_ (p * 256 + 2) n%"context" (.prim .newContext []),
-  .act (p * 256 + 3) .setComponent [var n%"context", .lit (.enum n%"Function"), .lit .null],
-  .act (p * 256 + 4) .setComponent [var n%"context", .lit (.enum n%"Realm"), .field (var n%"next") n%"Realm"],
-  .act (p * 256 + 5) .setComponent [var n%"context", .lit (.enum n%"ScriptOrModule"), .lit .null],
-  .act (p * 256 + 6) .pushContext [var n%"context"],
-  .let_ (p * 256 + 7) n%"result" (.call n%"Completion" [.apply (.field (var n%"next") n%"Job") []]),
-  .act (p * 256 + 8) .removeContext [var n%"context"],
-  .if_ (p * 256 + 9) (.isA (var n%"result") (.completion .abrupt .any)) [
-    .perform ((p * 256 + 9) * 256 + 1) (.call n%"HostReportError" [.field (var n%"result") n%"Value"])] []]
+/-- A new execution context with no Function, called `x`, on top of the stack: the substeps of the step `p`. -/
+def push (p : StepPath) (x : Name) (realm scriptOrModule : Expr) : List Step := [
+  .let_ (p * 256 + 1) x (.prim .newContext []),
+  .act (p * 256 + 2) .setComponent [var x, .lit (.enum n%"Function"), .lit .null],
+  .act (p * 256 + 3) .setComponent [var x, .lit (.enum n%"Realm"), realm],
+  .act (p * 256 + 4) .setComponent [var x, .lit (.enum n%"ScriptOrModule"), scriptOrModule],
+  .act (p * 256 + 5) .pushContext [var x]]
+
+/-- “the execution context stack is empty” (§9.4.1) -/
+def stackIsEmpty : Cond := .pred .contextStackEmpty []
+
+/-- Runs a job, a Record that the host gives: “At some future point in time, when there is no running context in the agent for which the job is
+scheduled and that agent's execution context stack is empty, the implementation must: Perform any host-defined preparation steps. Invoke the Job
+Abstract Closure. Perform any host-defined cleanup steps, after which the execution context stack must be empty.” (§9.5)
+
+What was the active script or module when a promise job was enqueued is the active one again (§9.5.5): with a context of its own, whose realm is that
+of the script or module (“The Realm component of _ec_ is _scriptOrModule_.[[Realm]]”). On top of it is one of the job's realm, “such that execution is
+prepared to evaluate ECMAScript code”. `Host.Test.job_starts` and `job_ends` say that these steps do that. -/
+def runJob : Alg := operation n%"TestHost.RunJob" [n%"next"] ([
+  .assert 1 stackIsEmpty,
+  .let_ 2 n%"active" (.field (var n%"next") n%"ScriptOrModule"),
+  .if_ 3 (.is (var n%"active") (.lit .null)) [] (push 0x0301 n%"outer" (.field (var n%"active") n%"Realm") (var n%"active"))] ++
+  push 4 n%"context" (.field (var n%"next") n%"Realm") (.lit .null) ++ [
+  .let_ 5 n%"result" (.call n%"Completion" [.apply (.field (var n%"next") n%"Job") []]),
+  .act 6 .removeContext [var n%"context"],
+  .if_ 7 (.is (var n%"active") (.lit .null)) [] [.act 0x0701 .removeContext [running]],
+  .assert 8 stackIsEmpty,
+  .if_ 9 (.isA (var n%"result") (.completion .abrupt .any)) [
+    .perform 0x0901 (.call n%"HostReportError" [.field (var n%"result") n%"Value"])] [],
+  .return_ 10 unused])
+
+/-- HostEnqueuePromiseJob ( _job_, _realm_ ) (§9.5.5): “Let _scriptOrModule_ be GetActiveScriptOrModule() at the time HostEnqueuePromiseJob is
+invoked.” The job waits with it in the queue, in which “Jobs must run in the same order as the HostEnqueuePromiseJob invocations that scheduled
+them.” -/
+def enqueuePromiseJob : Alg := operation n%"HostEnqueuePromiseJob" [n%"job", n%"realm"] [
+  .let_ 1 n%"scriptOrModule" (.call n%"GetActiveScriptOrModule" []),
+  .perform 2 (.call n%"HostSchedulePromiseJob" [var n%"job", var n%"realm", var n%"scriptOrModule"]),
+  .return_ 3 unused]
 
 /-- Whether an operation of the host says *true*. -/
 def says (question : Name) : Cond := .is (.call question []) (.lit (.bool true))
@@ -384,10 +407,10 @@ can be any. “ECMAScript implementations are expected to call ClearKeptObjects 
 executions completes” (§9.10): engines do when no promise job is left. -/
 def runTasks : Alg := operation n%"TestHost.RunTasks" [] [
   .while_ 1 (.or [says n%"HostHasJob", says n%"HostAwaitsTask"]) [
-    .if_ 0x0101 (says n%"HostHasJob") (runNext 0x0101 (.call n%"HostTakeJob" [])) [],
-    .if_ 0x0102 (.or [says n%"HostHasTask", .and [.not (says n%"HostHasJob"), says n%"HostAwaitsTask"]])
-      (.if_ 0x010200 (says n%"HostHasJob") [] [.perform 0x01020001 (.call n%"ClearKeptObjects" [])] ::
-        runNext 0x0102 (.call n%"HostTakeTask" [])) []],
+    .if_ 0x0101 (says n%"HostHasJob") [.perform 0x010101 (.call n%"TestHost.RunJob" [.call n%"HostTakeJob" []])] [],
+    .if_ 0x0102 (.or [says n%"HostHasTask", .and [.not (says n%"HostHasJob"), says n%"HostAwaitsTask"]]) [
+      .if_ 0x010201 (says n%"HostHasJob") [] [.perform 0x01020101 (.call n%"ClearKeptObjects" [])],
+      .perform 0x010202 (.call n%"TestHost.RunJob" [.call n%"HostTakeTask" []])] []],
   .perform 2 (.call n%"ClearKeptObjects" []),
   .return_ 3 unused]
 
@@ -423,7 +446,7 @@ def enqueueCleanupJob : Alg := operation n%"HostEnqueueFinalizationRegistryClean
 def atoms : List Alg := [
   atomic n%"HostPrint" [n%"text"], atomic n%"HostReportError" [n%"error"],
   atomic n%"HostHasJob" [], atomic n%"HostTakeJob" [], atomic n%"HostHasTask" [], atomic n%"HostAwaitsTask" [],
-  atomic n%"HostTakeTask" [],
+  atomic n%"HostTakeTask" [], atomic n%"HostSchedulePromiseJob" [n%"job", n%"realm", n%"scriptOrModule"],
   atomic n%"HostResolveSpecifier" [n%"base", n%"specifier"], atomic n%"HostStartRead" [n%"path"],
   atomic n%"HostFinishRead" [n%"read"],
   atomic n%"HostIsFirstAgent" [], atomic n%"HostStartAgent" [n%"AR", n%"sourceText", n%"path"],
@@ -436,8 +459,8 @@ def atoms : List Alg := [
 def program : Program where
   algs := .ofEntries (([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agentStart, agentBroadcast,
     agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadModule,
-    newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
+    newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runJob, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
   fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
-    supportedImportAttributes, enqueueCleanupJob]
+    supportedImportAttributes, enqueuePromiseJob, enqueueCleanupJob]
 
 end Host.Test

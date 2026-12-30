@@ -36,14 +36,15 @@ const node = () => {
     }
   };
   return {
-    // Its promise jobs run at the end of each script.
+    // Its promise jobs run at the end of each script, unless it throws.
     realm: () => plain(vm.createContext(vm.constants.DONT_CONTEXTIFY, { microtaskMode: 'afterEvaluate' })),
     check: (source) => void new vm.Script(source),
     checkModule: (source) => void new vm.SourceTextModule(source),
     // Without `displayErrors: false` it reads `stack` of what is thrown, which a program can see.
     run: (realm, source) =>
       void new vm.Script(source).runInContext(realm, { displayErrors: false }),
-    finish: () => {},
+    // Those of a script that throws are left, and run at the end of the next one.
+    finish: (realm) => void new vm.Script('').runInContext(realm),
     read: (file) => fs.readFileSync(file, 'utf8'),
     collect: () => void collect(),
     // The callbacks of each registry are a task of the event loop of their own, and each posts the next one, so a program
@@ -155,12 +156,23 @@ const javascriptcore = (
 const engine =
   typeof process === 'object' ? node() : typeof newGlobal === 'function' ? spidermonkey() : javascriptcore();
 
-// The name of the error's constructor, and its message; what is no error has no name.
+// The name of the error's constructor, and its message; what is no error has no name. No getter of the program runs, as in
+// the semantics: the jobs that a script left which throws come after this.
+const { getOwnPropertyDescriptor, getPrototypeOf } = Object;
+const isObject = (value) => (typeof value === 'object' && value !== null) || typeof value === 'function';
+const property = (object, key) => {
+  for (let o = object; o !== null; o = getPrototypeOf(o)) {
+    const found = getOwnPropertyDescriptor(o, key);
+    if (found) return found.value;
+  }
+  return undefined;
+};
 const show = (error) => {
-  const isObject = (typeof error === 'object' && error !== null) || typeof error === 'function';
-  if (!isObject) return { name: '', message: String(error) };
+  if (!isObject(error)) return { name: '', message: String(error) };
   try {
-    return { name: String(error.constructor.name), message: String(error.message) };
+    const kind = property(error, 'constructor');
+    const text = (value) => (typeof value === 'string' ? value : '');
+    return { name: isObject(kind) ? text(property(kind, 'name')) : '', message: text(property(error, 'message')) };
   } catch {
     return { name: '', message: 'an object that does not say what it is' };
   }
@@ -169,6 +181,7 @@ const show = (error) => {
 // What becomes of a request. Where it yields, the engine goes on with something else first.
 const answering = function* ({ test, mode, preludes, steps, parse }) {
   const printed = [];
+  let isQuiet = false;
   const ended = (completion, file, error = null) =>
     ({ completion, in: file, error, printed: printed.slice(), async: null, steps: 0, recomputed: 0 });
   // One step is not enough for anything.
@@ -184,7 +197,10 @@ const answering = function* ({ test, mode, preludes, steps, parse }) {
   }
   if (mode === 'module') return ended('unsupported', null, { name: 'unsupported', message: 'modules' });
   const realm = engine.realm();
-  const host = { print: (text) => void printed.push(text), collect: engine.collect, make: engine.realm };
+  const print = (text) => {
+    if (!isQuiet) printed.push(text);
+  };
+  const host = { print, collect: engine.collect, make: engine.realm };
   Object.defineProperty(realm, 'host', { value: host, configurable: true });
   engine.run(realm, HOST);
   for (const file of [...preludes, test]) {
@@ -200,13 +216,15 @@ const answering = function* ({ test, mode, preludes, steps, parse }) {
     try {
       engine.run(realm, source);
     } catch (error) {
-      // A script that throws is the end: the jobs it left, and what looking at the error runs, are not part of what
-      // the program did. The jobs run all the same, so that the next program does not have them.
-      const result = ended('throw', place);
-      engine.finish();
-      return { ...result, error: show(error) };
+      // A script that throws is the end, but the jobs that it left run, as in the shells. What looking at the error runs,
+      // where that is a proxy, is not part of what the program did.
+      isQuiet = true;
+      const shown = show(error);
+      isQuiet = false;
+      engine.finish(realm);
+      return ended('throw', place, shown);
     }
-    engine.finish();
+    engine.finish(realm);
   }
   const result = ended('normal', null);
   if (printed.some((line) => line.startsWith('Test262:AsyncTestFailure:'))) result.async = 'failed';

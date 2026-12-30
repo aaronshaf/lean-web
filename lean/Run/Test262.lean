@@ -148,23 +148,34 @@ def refused {α : Type} (P : Machine.Program) (goal : Name) (source : List Nat) 
     | .error _ => "parse-error"
   thrown completion (((M p).elems c.store errors).headD .undefined) c
 
-/-- Run the jobs that are waiting, and those that others start. An error that one of them did not catch ends the request. -/
-def runJobs (P : Machine.Program) (l : Limits (M p)) (r : Live (M p)) : Run (Live (M p)) := do
+/-- Run the jobs that are waiting, and those that others start, to the end. An error that one of them did not catch is in the ledger: “Once evaluation
+of a Job starts, it must run to completion before evaluation of any other Job starts” (§9.5), and the others run all the same. -/
+def runTasks (P : Machine.Program) (l : Limits (M p)) (r : Live (M p)) : Run (Live (M p)) := do
   let (_, r) ← runAlg P l n%"TestHost.RunTasks" [] r
+  return r
+
+/-- `runTasks`, after which an error that nothing caught ends the request. -/
+def runJobs (P : Machine.Program) (l : Limits (M p)) (r : Live (M p)) : Run (Live (M p)) := do
+  let r ← runTasks P l r
   match r.state.ledger.errors.getLast? with
   | some e => fail r.state "throw" e.name e.message
   | none => return r
 
-/-- Run a script in the realm of `context`, then the jobs that are waiting. -/
+/-- Run a script in the realm of `context`, then the jobs that are waiting: those of a script that throws, too, as in the shells of SpiderMonkey and
+JavaScriptCore. What the error says is what it said before they ran. -/
 def runScript (P : Machine.Program) (l : Limits (M p)) (context : Value (M p)) (path : String) (source : List Nat)
     (r : Live (M p)) : Run (Live (M p)) := do
   let (v, r) ← runAlg P l n%"TestHost.RunScript"
     [context, .text ((M p).strOfUnits source), strOf path] r
   match v with
   | .list errors => refused P n%"Script" source errors r.state
-  | .completion t v _ => unless Nat.beq t n%"normal" do thrown "throw" v r.state
-  | _ => pure ()
-  runJobs P l r
+  | .completion t v _ => match Nat.beq t n%"normal" with
+    | true => runJobs P l r
+    | false =>
+      let (name, message) := Host.Test.describe r.state.store v
+      let r ← runTasks P l r
+      fail r.state "throw" name message
+  | _ => runJobs P l r
 
 /-- Say whether a source text is a program, and run nothing (spec 015 FR7). -/
 def parseOnly (P : Machine.Program) (l : Limits (M p)) (context : Value (M p)) (goal : Name) (source : List Nat)

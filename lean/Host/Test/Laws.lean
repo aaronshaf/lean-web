@@ -136,7 +136,7 @@ theorem good_takeJob : Good (M := M) waits takeJob := fun step σ s => by
         jobs := fun u hu => hv.jobs u (by rw [hj]; exact .tail _ hu) }
   · exact .stop
 
-theorem good_enqueuePromiseJob (job realm : Value M) {n} : Good n (enqueuePromiseJob job realm) := fun _ _ s =>
+theorem good_schedulePromiseJob (job realm scriptOrModule : Value M) {n} : Good n (schedulePromiseJob job realm scriptOrModule) := fun _ _ s =>
   .value ⟨fun hv => { hv with
     jobs := fun j hj => by
       rcases List.mem_append.mp hj with hj | hj
@@ -500,7 +500,7 @@ theorem good_ofTestHost (args : List (Value M)) : EachGood (ofTestHost args) := 
     exact ⟨good_printLine a, good_reportError a, good_startRead a, good_finishRead a, good_awaitAgent a, good_begin a,
       good_retrieve a, good_takeReport a, good_timeAfter a, good_sleepUntil a, trivial⟩
   · exact ⟨good_resolveSpecifier _ _, good_report _ _, trivial⟩
-  · exact ⟨good_startAgent _ _ _, good_broadcast _ _ _, trivial⟩
+  · exact ⟨good_schedulePromiseJob _ _ _, good_startAgent _ _ _, good_broadcast _ _ _, trivial⟩
   · trivial
 
 theorem good_atom {alg : AlgId} {args : List (Value M)} {a : Atom M} (h : atom? alg args = some a) : Good a.need a.op := by
@@ -519,7 +519,7 @@ theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((e
   | some f =>
     exact Hooks.run_induction (motive := Good _) hooks (fun _ => pure _) (fun _ => good_makeJobCallback _)
       (fun _ _ _ => good_callJobCallback _ _ _) (fun _ _ => good_enqueueGenericJob _ _)
-      (fun _ _ => good_enqueuePromiseJob _ _) (fun _ _ _ => good_enqueueTimeoutJob _ _ _) (fun _ => unsupported _)
+      (fun _ _ => unsupported _) (fun _ _ _ => good_enqueueTimeoutJob _ _ _) (fun _ => unsupported _)
       (fun _ => list _) (fun _ _ => pure _) (fun _ _ _ _ => unsupported _) (list _) (fun _ _ _ _ => pure _)
       (fun _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) hf
   | none =>
@@ -534,14 +534,19 @@ theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((e
       simp only [hf]
       exact unsupported _
 
+/-- spec 014 FR2, FR9 (§9.5.5): “It schedules _job_ to be performed at some future time.” The steps of HostEnqueuePromiseJob call this operation, after
+which the job is the last one in the queue, with the script or module that has to be active again. -/
+theorem schedules (job realm scriptOrModule : Value M) (step : Nat) (σ : M.Store) (s : State M) :
+    ∃ last : PendingJob M, (environment M).op n%"HostSchedulePromiseJob" [job, realm, scriptOrModule] step σ s =
+      .value unused σ { s with jobs := s.jobs ++ [last] } ∧ last.job = job ∧ last.realm = realm ∧ last.scriptOrModule = scriptOrModule :=
+  ⟨_, rfl, rfl, rfl, rfl⟩
+
 /-- spec 014 FR2: the test host keeps ECMA-262's requirements on hosts, and its ledger only grows. -/
 theorem TestHost.hostLaws : Laws (environment M) State.Valid where
   valid_keeps alg args _ _ _ _ hv hl := ((good_op alg args _ _ _).follows _ hl).valid hv
   enqueue_schedules job realm step σ s s' hl := by
-    change Leads s' (enqueuePromiseJob job realm step σ s) at hl
-    simp only [enqueuePromiseJob, Leads] at hl
-    subst hl
-    simp [environment, Jobs.enqueue]
+    -- it has steps, which call `HostSchedulePromiseJob` (`schedules`)
+    exact hl.elim
   jobs_are_fifo alg args _ _ _ _ hl := by
     rcases ((good_op alg args _ _ _).follows _ hl).fifo with h | ⟨job, h⟩ | ⟨job, h⟩
     · exact .inl (by simp only [environment, h])

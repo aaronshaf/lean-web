@@ -98,7 +98,7 @@ def counted {α : Type} (f : Unit → α) : Unit → α := f
 /-- What the test host has of the program's values, for whatever agent. The pattern names every field of its state, so that a new one has to be
 thought of here. Those that are left out have no value of the program: the ledger keeps errors and effects as text and numbers. -/
 def valuesOf (s : Host.Test.State M) : List (Value M) :=
-  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm]
+  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm, j.scriptOrModule]
   match s with
   | ⟨_ledger, jobs, _reads, _reading, _running, resting, scripts, _begun, _left, waiting, tasks, timers, _timerCount, mail, reports⟩ =>
     match waiting with

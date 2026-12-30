@@ -173,14 +173,22 @@ def printLine (text : Value M) : Op M (State M) := fun step σ s =>
 /-- `HostHasJob ( )`: is there a job to run? -/
 def hasJob : Op M (State M) := fun _ σ s => .value (.bool !s.jobs.isEmpty) σ s
 
-/-- `HostTakeJob ( )`: the job that was enqueued first, as a Record with the fields [[Job]] and [[Realm]].
-What runs from here on runs because of what enqueued it. -/
+/-- A job for the program: a Record with the fields [[Job]], [[Realm]] and [[ScriptOrModule]]. -/
+def jobRecord (job : PendingJob M) (σ : M.Store) : Ref × M.Store :=
+  M.alloc σ n%"Record" [(n%"Job", job.job), (n%"Realm", job.realm), (n%"ScriptOrModule", job.scriptOrModule)]
+
+/-- `HostTakeJob ( )`: the job that was enqueued first. What runs from here on runs because of what enqueued it. -/
 def takeJob : Op M (State M) := fun _ σ s =>
   match Jobs.dequeue s.ledger s.jobs with
   | some (job, ledger, jobs) =>
-    match M.alloc σ n%"Record" [(n%"Job", job.job), (n%"Realm", job.realm)] with
+    match jobRecord job σ with
     | (r, σ) => .value (.record r) σ { s with ledger, jobs }
   | none => .stop (.stuck n%"HostTakeJob" 0 n%"no job")
+
+/-- `HostSchedulePromiseJob ( _job_, _realm_, _scriptOrModule_ )`: a job joins the queue at its end, with the script or module that has to be active
+again when it is invoked. The steps of HostEnqueuePromiseJob (§9.5.5) call it. -/
+def schedulePromiseJob (job realm scriptOrModule : Value M) : Op M (State M) := fun _ σ s =>
+  .value unused σ { s with jobs := Jobs.enqueue s.ledger s.jobs job realm scriptOrModule }
 
 /-- `HostReportError ( _error_ )`: an error that a job threw and nothing caught. -/
 def reportError (error : Value M) : Op M (State M) := fun step σ s =>
@@ -421,7 +429,7 @@ def agentOf (σ : M.Store) : Value M → Option Nat
 /-- HostEnqueueGenericJob ( _job_, _realm_ ) (§9.5.4) -/
 def enqueueGenericJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
   match agentOf σ realm with
-  | some k => .value unused σ { s with tasks := s.tasks ++ [(k, ⟨job, realm, s.ledger.current⟩)] }
+  | some k => .value unused σ { s with tasks := s.tasks ++ [(k, { job, realm, cause := s.ledger.current })] }
   | none => .stop (.stuck n%"HostEnqueueGenericJob" 0 n%"argument types")
 
 /-- HostEnqueueTimeoutJob ( _timeoutJob_, _realm_, _milliseconds_ ) (§9.5.6): “to be performed after at least _milliseconds_
@@ -431,7 +439,7 @@ def enqueueTimeoutJob (job realm milliseconds : Value M) : Op M (State M) := fun
   | some agent, .num x => match Waiting.nanoseconds (duration x) with
     | some ns => .value unused σ { s with
         timerCount := s.timerCount + 1
-        timers := s.timers ++ [⟨agent, s.timerCount, s.waiting.now + ns, job, realm, s.ledger.current⟩] }
+        timers := s.timers ++ [⟨agent, s.timerCount, s.waiting.now + ns, { job, realm, cause := s.ledger.current }⟩] }
     | none => .stop (.stuck n%"HostEnqueueTimeoutJob" 0 n%"argument types")
   | _, _ => .stop (.stuck n%"HostEnqueueTimeoutJob" 0 n%"argument types")
 
@@ -484,10 +492,6 @@ def awaitsTask : Op M (State M) := fun _ σ s =>
   .value (.bool (s.tasks.any (fun t => Nat.beq t.1 s.running) || (firstDue s.running s.timers).isSome ||
     awaitsNotification σ s)) σ s
 
-/-- A job for the program: a Record with the fields [[Job]] and [[Realm]]. -/
-def jobRecord (job : PendingJob M) (σ : M.Store) : Ref × M.Store :=
-  M.alloc σ n%"Record" [(n%"Job", job.job), (n%"Realm", job.realm)]
-
 /-- `HostTakeTask ( )`: waits for a job that is no promise job. One that is scheduled already goes first, then a timer when its
 time has come. -/
 def takeTask : Op M (State M) := fun step σ s =>
@@ -508,7 +512,7 @@ out, because they would lead to WeakRefs whose targets those agents still use, i
 has the Waiter Records of all agents, and the search does not go into those of others (`Garbage.isForeign`). The host collects garbage
 only when a program asks for it, with `$262.gc`. -/
 def State.values (s : State M) : List (Value M) :=
-  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm]
+  let ofJob (j : PendingJob M) : List (Value M) := [j.job, j.realm, j.scriptOrModule]
   s.jobs.flatMap ofJob ++ (s.tasks.filter fun t => Nat.beq t.1 s.running).flatMap (fun t => ofJob t.2) ++
     (s.timers.filter fun t => Nat.beq t.agent s.running).flatMap (fun t => ofJob t.job) ++
     s.waiting.lists.flatMap fun (block, _, wl) => [.record block, .record wl]
@@ -618,6 +622,7 @@ def ofTestHost : (args : List (Value M)) → List (Name × Atom M)
     (n%"HostResolveSpecifier", { op := resolveSpecifier a b }),
     (n%"HostReport", { op := report a b })]
   | [a, b, c] => [
+    (n%"HostSchedulePromiseJob", { op := schedulePromiseJob a b c }),
     (n%"HostStartAgent", { op := startAgent a b c }),
     (n%"HostBroadcast", { op := broadcast a b c })]
   | _ => []
@@ -634,9 +639,6 @@ def need (alg : AlgId) (args : List (Value M)) (σ : M.Store) (s : State M) : Ne
   | some a => a.need σ s
   | none => .others
 
-/-- HostEnqueuePromiseJob ( _job_, _realm_ ) (§9.5.5): the job joins the queue at its end. -/
-def enqueuePromiseJob (job realm : Value M) : Op M (State M) := fun _ σ s =>
-  .value unused σ { s with jobs := Jobs.enqueue s.ledger s.jobs job realm }
 
 /-- The state with another ledger. -/
 def State.setLedger (s : State M) (ledger : Ledger) : State M := { s with ledger }
@@ -646,7 +648,6 @@ def hooks : Hooks M (State M) where
   makeJobCallback := Jobs.makeJobCallback State.ledger
   callJobCallback := Jobs.callJobCallback State.ledger State.setLedger
   enqueueGenericJob := enqueueGenericJob
-  enqueuePromiseJob := enqueuePromiseJob
   enqueueTimeoutJob := enqueueTimeoutJob
 
 /-- The test host (spec 014 FR9). -/

@@ -20,9 +20,9 @@ theorem resolve_cases :
 /-- spec 013 FR5, FR6: garbage is collected for one agent, and the host's references are those that it has for this one: the jobs of
 others would lead to their WeakRefs. The agent 1 runs here, and the last job of each kind is of the agent 0. -/
 theorem references_for_the_agent_that_runs {M : Model} (r : CauseId) :
-    let job (k : Name) : PendingJob M := ⟨.enum k, .null, r⟩
+    let job (k : Name) : PendingJob M := { job := .enum k, realm := .null, cause := r, scriptOrModule := .undefined }
     ({ running := 1, jobs := [job 1], resting := [{ jobs := [job 2] }, {}], tasks := [(1, job 3), (0, job 4)]
        timers := [⟨1, 0, 0, job 5⟩, ⟨0, 1, 0, job 6⟩], waiting := { lists := [(7, 0, 8)] } } : State M).values =
-      [.enum 1, .null, .enum 3, .null, .enum 5, .null, .record 7, .record 8] := rfl
+      [.enum 1, .null, .undefined, .enum 3, .null, .undefined, .enum 5, .null, .undefined, .record 7, .record 8] := rfl
 
 end Host.Test
