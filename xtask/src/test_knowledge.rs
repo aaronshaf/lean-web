@@ -55,6 +55,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     // A suite reads its test fonts; its sources are nobody's test.
     ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
     ("node", &["test/"], &["doc/", "lib/"]),
+    // A suite reads its own files with a program of it.
+    ("node-source", &[], &[""]),
     // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
     ("opentype", &[], &[]),
     // The fields of WebSocket's compression come from this text, and a suite has its streams.
@@ -595,22 +597,34 @@ fn compare(
         _ => None,
     };
     let words: Vec<Key> = said.keys().filter_map(names).flatten().flat_map(Word::keys).collect();
-    let in_texts = look(&corpus.texts, &Index::of(in_tests.keys().chain(&words)))?;
-    let in_copies = look(&corpus.own_copies, &Index::of(in_tests.keys().chain(&words)))?;
+    let found: Vec<Sought<'_>> = wanted.found(&in_tests).collect();
+    // Whoever has a number in one of its forms has it: a text its digits, and a test its bits.
+    let is_a_number = |literal: &Literal| matches!(literal, Literal::Number(_) | Literal::Decimal(_));
+    let is_in_a_test = |sought: &&Sought<'_>| {
+        is_a_number(sought.literal) && sought.parts.iter().any(|(_, key)| in_tests.contains_key(key))
+    };
+    let forms = || found.iter().filter(is_in_a_test).flat_map(|sought| &sought.parts).map(|(_, key)| key);
+    let of_texts = || Index::of(in_tests.keys().chain(&words).chain(forms()));
+    let in_texts = look(&corpus.texts, &of_texts())?;
+    let in_copies = look(&corpus.own_copies, &of_texts())?;
     let is_in_a_text = |literal: &Literal, key: &Key| {
         let is_made_from_one = || corpus.made_from_them.contains(generate::library_of(&said[literal].0));
         in_texts.contains_key(key) || in_copies.contains_key(key) && is_made_from_one()
     };
     let mut last = None;
-    for Sought { literal, bytes, parts, .. } in wanted.found(&in_tests) {
+    for Sought { literal, bytes, parts, .. } in &found {
+        let literal = *literal;
+        if is_a_number(literal) && parts.iter().any(|(_, key)| is_in_a_text(literal, key)) {
+            continue;
+        }
         // The first of its parts that a test has, and no text and no line, and as much as follows it without a gap.
         let mut wrong: Option<(Range<usize>, &str)> = None;
         for (place, key) in parts {
-            let Some(test) = in_tests.get(&key).filter(|_| !is_in_a_text(literal, &key)) else { continue };
-            let its: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].has(literal, &key)).collect();
+            let Some(test) = in_tests.get(key).filter(|_| !is_in_a_text(literal, key)) else { continue };
+            let its: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].has(literal, key)).collect();
             if its.is_empty() {
                 match &mut wrong {
-                    None => wrong = Some((place, test)),
+                    None => wrong = Some((place.clone(), test)),
                     Some((all, _)) if place.start <= all.end => all.end = all.end.max(place.end),
                     Some(_) => {}
                 }
@@ -1344,7 +1358,7 @@ mod tests {
         (DATA, "#data\n<p>one<p>two\n#document\n"),
         (
             FLOATS,
-            "sum(0.30000000000000004, -1.7976931348623157E+308); view.setBigUint64(0, 0x400921fb54442d18n); f('x0123456789abcdefghijklmnopqrstuv');",
+            "sum(0.30000000000000004, -1.7976931348623157E+308); view.setBigUint64(0, 0x400921fb54442d18n); f('x0123456789abcdefghijklmnopqrstuv'); e = 0x4005bf0a8b145769n;",
         ),
     ];
     const PROGRAMS: &[(&str, &str)] = &[
@@ -1356,7 +1370,7 @@ mod tests {
     ];
     const TEXTS: &[(&str, &str)] = &[(
         "ecma262/spec.html",
-        "Return *\"what it gives\"*. A table: 16, 17, 18, 0, 8, 7, 9. a &lt; b &amp;&amp; c dotAll",
+        "Return *\"what it gives\"*. A table: 16, 17, 18, 0, 8, 7, 9. a &lt; b &amp;&amp; c dotAll. <i>e</i> is approximately 2.7182818284590452354.",
     )];
 
     /// spec 002 FR17: a library module does not say what a test says, however either of them writes it: the name of a suite
@@ -1586,6 +1600,9 @@ mod tests {
             "def a := 'a' -- '\ndef b := 1000 + 2001 + 3002 + 4004",
             "def holds : Bool :=\n  f \"an odd input\"\n#guard holds\ndef b := 1",
             "def a := \"a < b && c\"",
+            // The text has the digits of the number, and the test its bits.
+            "def a : UInt64 := 0x4005BF0A8B145769",
+            "def a := 2.718281828459045",
         ] {
             assert_eq!(demo.refused(module, ""), Vec::<String>::new(), "{module}");
         }
