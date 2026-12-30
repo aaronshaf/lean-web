@@ -101,6 +101,8 @@ pub fn untranscribed(lines: &[String]) -> usize {
     let mut note = false;
     let mut table = false;
     let mut condition = false;
+    // Whether the header of the clause's operation is counted.
+    let mut header = false;
     for line in lines {
         let tag = line.trim_start();
         if tag.starts_with("<emu-note") {
@@ -114,9 +116,17 @@ pub fn untranscribed(lines: &[String]) -> usize {
         if note {
             continue;
         }
-        let defines = (tag.starts_with("<emu-alg") && !tag.contains(" example"))
+        // A mark on the steps names the Lean that does what they say (§29.5): then they are no gap, and neither is the header above them. Only the first steps behind
+        // a header are its own.
+        let is_steps = tag.starts_with("<emu-alg") && !tag.contains(" example");
+        let is_marked = is_steps && tag.contains(MARK);
+        count -= usize::from(is_marked && header);
+        header &= !is_steps;
+        let is_header = tag.starts_with("<emu-clause") && tag.contains(" type=\"");
+        header |= is_header;
+        let defines = (is_steps && !is_marked)
             || (tag.starts_with("<emu-grammar type=\"definition\"") && !tag.contains(" example"))
-            || (tag.starts_with("<emu-clause") && tag.contains(" type=\""));
+            || is_header;
         // The body of a hole is a line of its own, right after the tag.
         count += usize::from(defines);
         if tag.starts_with("<emu-alg") {
@@ -135,6 +145,7 @@ pub fn untranscribed(lines: &[String]) -> usize {
         // `Set.prototype.keys ( )` can be a property that has a function of another clause for its value.
         if ["{{header}}", "{{rules}}", "{{property}}"].iter().any(|said| tag.contains(said)) {
             count = count.saturating_sub(1);
+            header = false;
         }
         // An early error that a mark says something about is no gap.
         count += usize::from(
@@ -736,6 +747,31 @@ Repeated($x)
         };
         assert_eq!(section("It has steps."), [("sec-a".to_string(), 1)]);
         assert_eq!(section("This non-normative section has examples."), []);
+    }
+
+    /// spec 004 FR25, spec 010 FR12: steps with a mark, of an operation or of a sentence, are not missing, for the Lean that it names does what they say, and neither is
+    /// the header above them. A mark says nothing of the steps before it or behind it.
+    #[test]
+    fn steps_with_a_mark_are_not_missing() {
+        let function = "<emu-clause id=\"sec-a\" type=\"built-in function\">\n";
+        let steps = "<emu-alg>\n1. Return 1.\n</emu-alg>";
+        let marked = "<emu-alg>{{= Hats.one}}\n1. Return 1.\n</emu-alg>";
+        for (text, count) in [
+            (format!("{function}<h1>a ( )</h1>\n{marked}"), 0),
+            (format!("<p>It is so if the following algorithm returns 1.</p>\n{marked}"), 0),
+            (format!("{function}<h1>{{{{header}}}}</h1>\n{marked}\n{steps}"), 1),
+            (format!("{function}<h1>a ( )</h1>\n<emu-alg>\n{{{{steps}}}}\n</emu-alg>\n{marked}"), 1),
+            (format!("{function}<h1>a ( )</h1>\n{steps}\n{marked}"), 2),
+            (
+                format!(
+                    "{function}<h1>a ( )</h1>\n<emu-alg example>{{{{= Hats.one}}}}\n1. Return 1.\n</emu-alg>\n{steps}"
+                ),
+                2,
+            ),
+        ] {
+            let lines: Vec<String> = text.lines().map(str::to_string).collect();
+            assert_eq!(untranscribed(&lines), count, "{text}");
+        }
     }
 
     /// spec 010 FR3: two sentences can mean the same steps, and each prints as itself.

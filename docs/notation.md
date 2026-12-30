@@ -30,7 +30,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 | `layout/<top clause>/<clause>.words` | Where the standard does not use a construct's usual words, which of the others it uses. |
 | `contents.txt` | The parts of the standard in its order, each with its number: properties are defined in this order. |
 | `phrasebook.txt` | The words of every construct. |
-| `missing.txt` | The clauses with something that is not transcribed yet, and how much. `gen --check` compares it with the transcription. |
+| `missing.txt` | The clauses with something that is not transcribed yet, and how much. Steps with a mark, which names the Lean that does what they say, are nothing that is missing. `gen --check` compares it with the transcription. |
 | `readings.txt` | Who has read which mark of a sentence (see "Sentences outside the lists"). `notation read` writes it. |
 | `corrections.txt` | What the generated Lean has differently, because the standard contradicts itself there, or because engines or test262 do something else. |
 | `LICENSE.md` | The standard's copyright notice and license. |
