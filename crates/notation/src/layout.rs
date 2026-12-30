@@ -199,7 +199,7 @@ fn to_show(item: &Item) -> Vec<Shown> {
             [Shown::Rule].into_iter().chain(known.map(Shown::Error)).collect()
         }
         Item::Algorithm(header, steps) => {
-            let mut parts = vec![Shown::Header];
+            let mut parts = if header.is_in_sentences() { vec![] } else { vec![Shown::Header] };
             if header.receiver.is_some() {
                 parts.push(Shown::For);
             }
@@ -400,6 +400,9 @@ pub fn without_mark(line: &str) -> (String, Option<&str>) {
 /// How a mark starts.
 pub const MARK: &str = "{{= ";
 
+/// The hole of a sentence that says which clause of the edition this one takes the place of, and the place of its words.
+pub const INSTEAD: &str = "instead";
+
 /// The hole of a line: what stands before it, its kind and options, what stands after it.
 fn hole(line: &str) -> Option<(&str, &str, &str, &str)> {
     let (before, rest) = line.split_once("{{")?;
@@ -438,6 +441,18 @@ impl Filler<'_> {
             match hole(line) {
                 // A clause that has files of its own.
                 None | Some((_, "clause", ..)) => out.push(line.to_string()),
+                Some((before, INSTEAD, _, after)) => {
+                    let clause =
+                        open.last().and_then(Option::as_ref).context("a clause without items")?.clause;
+                    let of = clause.of.as_ref().context("a clause in the place of none")?;
+                    let instead = Term::node("enum", vec![Term::word(&of.clause)]);
+                    let fact = Term::node("fact", vec![Term::word("supersedes"), Term::List(vec![instead])]);
+                    // Its words are those of the clause, before the first item.
+                    let whole = Position { clause, item: 0, left: vec![], more: vec![], seen: vec![] };
+                    out.push(format!("{before}{}{after}", self.print(&whole, INSTEAD, &fact, "fact")?));
+                    let (clause, terms) = (clause.id.clone(), vec![fact]);
+                    holes.push(Held { clause, item: 0, defines: false, is_case: false, terms });
+                }
                 Some((before, kind, options, after)) => {
                     let position = open.last_mut().and_then(Option::as_mut);
                     let position = position.with_context(|| {
@@ -663,6 +678,13 @@ impl Filler<'_> {
             // What a table lists the members of, in its caption: `{{members Additional Fields of *s}}`.
             "members" => {
                 let Item::Members(members) = at.next(Shown::Table)? else { bail!("no members here") };
+                if let Some(caption) = options.strip_prefix("= ") {
+                    let of = format!("{} {}", members.kind, members.of);
+                    let is_known =
+                        self.book.captions.iter().any(|known| (&known.0, known.1.as_str()) == (&of, caption));
+                    ensure!(is_known, "the phrasebook has no such caption for {of}");
+                    return Ok(vec![caption.to_string()]);
+                }
                 ensure!(options.contains('*'), "a caption without a place for the name");
                 Ok(vec![options.replacen('*', &in_caption(members.kind, &members.of), 1)])
             }
@@ -781,9 +803,21 @@ impl Filler<'_> {
                     _ => bail!("no table here"),
                 };
                 let row = table.rows[i].parts();
-                // `words`: a calculation, not a value.
-                if options == "words" {
-                    return Ok(vec![self.print(at, &cell_place(i, j), &row[j], "expr")?]);
+                // `words`: a calculation, not a value. `sentence`: what the phrasebook has for cells only.
+                let categories = [("words", "expr"), ("sentence", "cell")];
+                if let Some((_, category)) = categories.iter().find(|(option, _)| *option == options) {
+                    return Ok(vec![self.print(at, &cell_place(i, j), &row[j], category)?]);
+                }
+                if options == "nothing" {
+                    ensure!(
+                        row[j] == Term::node("enum", vec![Term::word("empty")]),
+                        "a cell with {:?}",
+                        row[j]
+                    );
+                    return Ok(vec![String::new()]);
+                }
+                if options == "code points" {
+                    return Ok(vec![code_points_text(row[j].parts()[0].text())]);
                 }
                 if options == "same" {
                     for (k, cell) in row.iter().enumerate().skip(j + 1) {
@@ -1086,6 +1120,28 @@ pub fn cell_text(term: &Term) -> Result<String> {
         ) => Ok(parts[0].text().to_string()),
         Term::Node("string", parts) => Ok(parts[0].text().replace('\\', "\\\\")),
         _ => bail!("not in a table: {term:?}"),
+    }
+}
+
+/// The characters that a cell names: `U+0660 to U+0669`, or `U+3007, U+4E00, U+4E8C`.
+pub fn code_points_of(cell: &str) -> Option<String> {
+    let one = |text: &str| u32::from_str_radix(text.strip_prefix("U+")?, 16).ok();
+    let all: Vec<u32> = match cell.split_once(" to ") {
+        Some((first, last)) => (one(first)?..=one(last)?).collect(),
+        None if cell.contains(", ") => cell.split(", ").map(one).collect::<Option<_>>()?,
+        None => return None,
+    };
+    all.into_iter().map(char::from_u32).collect()
+}
+
+/// How a cell names these characters, the other way round.
+fn code_points_text(characters: &str) -> String {
+    let all: Vec<u32> = characters.chars().map(u32::from).collect();
+    let one = |c: &u32| format!("U+{c:04X}");
+    let is_range = all.windows(2).all(|pair| pair[0] + 1 == pair[1]);
+    match all.as_slice() {
+        [first, .., last] if is_range => format!("{} to {}", one(first), one(last)),
+        _ => all.iter().map(one).collect::<Vec<_>>().join(", "),
     }
 }
 

@@ -135,6 +135,8 @@ def isJoined : Alg := alg n%"IsJoined" [n%"o"] (asks (.pred .isBeingJoined [var 
 
 def big (n : Int) : Expr := .lit (.bigint n)
 
+set_option maxRecDepth 2000 in
+set_option exponentiation.threshold 1000 in
 def programs : List (Name × List Notation.Step) := [
   (n%"Joined", [
     .let_ 1 n%"a" (.prim .newObject [.list []]), .let_ 2 n%"b" (.prim .newObject [.list []]),
@@ -200,6 +202,23 @@ def programs : List (Name × List Notation.Step) := [
     .act 2 .setFieldNamed [var n%"r", .lit (.enum n%"Width"), num 5],
     .return_ 3 (.prim .add [.prim .mul [.prim .fieldNamed [var n%"r", .lit (.enum n%"Width")], num 100],
       .prim .fieldNamed [var n%"r", .lit (.enum n%"Height")]])]),
+  -- the same with a String and with a number, as steps of ECMA-402 have it, and a field that is not there any more
+  (n%"FieldNamedByString", [
+    .let_ 1 n%"r" (.record n%"Hat" [n%"Width"] [num 3]),
+    .act 2 .setFieldNamed [var n%"r", str u%"en-US", num 5],
+    .act 3 .removeField [var n%"r", .lit (.field n%"Width")],
+    .act 4 .setFieldNamed [var n%"r", num 1030, num 7],
+    .act 5 .setFieldNamed [var n%"r", num (-12), num 9],
+    .return_ 6 (.prim .add [.prim .mul [.prim .fieldNamed [var n%"r", str u%"en-US"], num 100],
+      .prim .add [.prim .mul [.prim .fieldNamed [var n%"r", .lit (.field n%"1030")], num 10],
+        .prim .fieldNamed [var n%"r", str u%"-12"]]])]),
+  (n%"HasFieldNamed", [
+    .let_ 1 n%"r" (.record n%"Hat" [n%"Width", n%"Height"] [num 3, num 7]),
+    .act 2 .removeField [var n%"r", .lit (.field n%"Height")],
+    .if_ 3 (.and [.pred .hasFieldNamed [var n%"r", str u%"Width"],
+      .not (.pred .hasFieldNamed [var n%"r", str u%"Height"]), .not (.pred .hasFieldNamed [var n%"r", str u%"\u00e9"])])
+      [.return_ 4 (num 1)] [],
+    .return_ 5 (num 0)]),
   (n%"Contains", asks (.and [
     .contains (.lit (.text [0x67, 0x1F600])) (.lit (.text [0x1F600])),
     .not (.contains (.lit (.text [0x67])) (.lit (.text [0x75]))),
@@ -323,6 +342,9 @@ example : result n%"NewCodeContext" = some 1 := by decide +kernel
 
 /-- spec 011 FR2 (Temporal, `sec-temporal-calendarmergefields`): a field of a Record by a name that is a value, after one was set so. -/
 example : result n%"FieldNamed" = some 507 := by decide +kernel
+
+/-- spec 011 FR2, spec 017 FR1 (ECMA-402 §5, §16.5.13): a String or a number names a field, too, and one that a step removes is not there any more. -/
+example : result n%"FieldNamedByString" = some 579 ∧ result n%"HasFieldNamed" = some 1 := by decide +kernel
 
 /-- spec 012 FR8 (§20.2.3.5): the source text of a built-in function, as V8 writes it. -/
 example : result n%"Native" = some 1 := by decide +kernel

@@ -968,6 +968,41 @@ $n - 2
         );
     }
 
+    /// spec 010 FR10, spec 017 FR22: a clause with an id of its own takes the place of one of the edition when one of its sentences says so. It has all of its
+    /// steps then, and shows none of the old ones, so there is nothing to compare. What it names has to be there.
+    #[test]
+    fn a_sentence_says_what_a_clause_takes_the_place_of() {
+        let texts = Texts::new("said");
+        let clause = |instead: &str| {
+            format!(
+                "<emu-clause id=\"sup-open\" type=\"abstract operation\">\n<h1>Open ( _n_: an integer ): an integer</h1>\n<dl class=\"header\">\n</dl>\n\
+                 <p>This one is there for <emu-xref href=\"#{instead}\"></emu-xref>.</p>\n<emu-alg>\n  1. Return _n_.\n</emu-alg>\n</emu-clause>\n"
+            )
+        };
+        let caps = texts.another("caps/1", &[&texts.edition], &chapter("sec-one", &[clause("sec-open")]), "");
+        let words = "[fact]\nsupersedes(~$c~)\n  This one is there for <emu-xref href=\"#$c\"></emu-xref>.\n";
+        texts.write(&caps.data.join("phrasebook.txt"), words);
+        let made = || texts.made_of(&[&caps], "Caps: caps/1").map_err(|error| format!("{error:#}"));
+        let clauses = lean(&made().expect("it reads"), "AnnexB/Caps/Clauses.lean");
+        assert!(
+            clauses.contains("def «Open» ") && clauses.contains(".return_ 0x01 (.var n%\"n\")"),
+            "{clauses}"
+        );
+        let read = Read::new(&caps).expect("it reads");
+        let transcribed: Vec<Clause> =
+            read.transcribed.iter().flat_map(|part| part.clauses.clone()).collect();
+        let shown = file::show(&transcribed);
+        assert!(
+            shown.starts_with("clause sup-open takes the place of sec-open\n"),
+            "{shown} {:?}",
+            read.transcribed.len()
+        );
+        assert_eq!(file::parse(&shown).expect("it reads"), transcribed);
+        assert!(read.check(&caps.text().expect("it is there")).expect("nothing differs"));
+        texts.write(&caps.source.join("spec.html"), &chapter("sec-one", &[clause("sec-closed")]));
+        assert!(made().expect_err("it is nowhere").contains("the edition has no sec-closed"));
+    }
+
     /// spec 010 FR10: a layer in another has the texts of that one, too, and defines only what is not the same as there. Its modules are where the
     /// layer says, and its names inside of that one's, so that whoever reads the text finds every name.
     #[test]

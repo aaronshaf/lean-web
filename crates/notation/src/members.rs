@@ -354,7 +354,8 @@ fn listed<'a>(term: &'a Term, is_listed: bool, out: &mut BTreeSet<&'a str>) {
         _ => {}
     }
     let lists = match term {
-        Term::Node("list", _) => true,
+        // `[[Field Name]]: [[Weekday]]`: a row of a table that has the names of fields.
+        Term::Node("list" | "init", _) => true,
         Term::Node("act", parts) => parts[0].text() == "append",
         Term::List(_) => is_listed,
         _ => false,

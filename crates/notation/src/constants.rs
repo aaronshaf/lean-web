@@ -8,8 +8,10 @@ use anyhow::{Context, Result, bail, ensure};
 
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Members};
+use crate::lean::literal;
 use crate::phrase::Looked;
-use crate::term::{Line, Term};
+use crate::program::alg_id;
+use crate::term::{Line, SEVERAL, Term};
 
 #[derive(Default)]
 pub struct Constants {
@@ -21,6 +23,26 @@ pub struct Constants {
     headings: BTreeMap<(String, usize), String>,
     /// The fields of each Record that a table lists.
     fields: BTreeMap<String, Vec<Term>>,
+    /// The steps that create a function of each kind that has no name of its own, by the clause that says what it does.
+    functions: BTreeMap<String, Term>,
+}
+
+fn record(of: &str, fields: Vec<(String, Term)>) -> Term {
+    let field = |(name, value): (String, Term)| Term::node("init", vec![Term::word(name), value]);
+    Term::node("record", vec![Term::word(of), Term::List(fields.into_iter().map(field).collect())])
+}
+
+/// The call that creates a function of a kind that sentences describe: “a new Collator compare function” (ECMA-402 §10.3.3).
+fn created(header: &Header) -> Result<Term> {
+    let fact = |name: &str| header.fact(name).with_context(|| format!("{} has no {name}", header.name));
+    let length = Term::node("math", vec![fact("length")?[0].parts()[0].clone()]);
+    let args = vec![
+        Term::node("algorithm", vec![Term::word(alg_id(header)?)]),
+        length,
+        Term::node("string", vec![Term::word("")]),
+        Term::node("list", vec![Term::List(vec![fact("anonymousFunction")?[1].clone()])]),
+    ];
+    Ok(Term::node("call", vec![Term::word("CreateBuiltinFunction"), Term::List(args)]))
 }
 
 /// What a term with one name names.
@@ -87,6 +109,15 @@ impl Constants {
         let mut out = Constants::default();
         for name in definitions.keys() {
             out.define(name, &definitions, &mut Vec::new())?;
+        }
+        for clause in parts.iter().flat_map(|part| &part.clauses) {
+            let headers = clause.items.iter().filter_map(|item| match item {
+                Item::Algorithm(header, _) if header.is_in_sentences() => Some(header),
+                _ => None,
+            });
+            for header in headers {
+                out.functions.insert(clause.id.clone(), created(header)?);
+            }
         }
         for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
             for (i, heading) in item.table().into_iter().flat_map(|t| t.columns.iter().enumerate()) {
@@ -203,6 +234,34 @@ impl Constants {
                     vec![Term::List(cells.with_context(|| format!("no column {term:?}"))?.clone())],
                 )
             }
+            // “each row of” a table: a Record with a field for each column that is looked at.
+            Term::Node("prim", parts) if parts[0].text() == "tableRows" => {
+                let rows = self.rows(&parts[1].parts()[0])?;
+                Term::node(
+                    "list",
+                    vec![Term::List(rows.into_iter().map(|row| record("Record", row)).collect())],
+                )
+            }
+            // “a _r_ with the fields that _table_ calculates”: the names are in its first column.
+            Term::Node("prim", parts) if parts[0].text() == "recordOfColumn" => {
+                let [of, table, column] = parts[1].parts() else { bail!("not a Record: {term:?}") };
+                let mut fields = Vec::new();
+                for row in self.rows(table)? {
+                    let Some((_, Term::Node("fieldname", name))) = row.first() else {
+                        bail!("the first column of {} has no names of fields", named(table))
+                    };
+                    let cell = row.iter().find(|(heading, _)| *heading == named(column));
+                    let (_, cell) =
+                        cell.with_context(|| format!("no column {} to look up", named(column)))?;
+                    fields.push((name[0].text().to_string(), self.term(cell)?));
+                }
+                record(&named(of), fields)
+            }
+            Term::Node("prim", parts) if parts[0].text() == "anonymousFunction" => {
+                let clause = named(&parts[1].parts()[0]);
+                let created = self.functions.get(&clause);
+                created.with_context(|| format!("no function is defined in {clause}"))?.clone()
+            }
             // “the _to_ in the row whose _from_ is _key_”
             Term::Node(head @ ("prim" | "pred"), parts)
                 if matches!(parts[0].text(), "tableValue" | "isInTable") && parts[1].parts().len() > 2 =>
@@ -212,6 +271,20 @@ impl Constants {
                 };
                 let mut args = vec![table.clone(), self.heading(table, from)?, self.term(key)?];
                 args.extend(rest.iter().map(|to| self.heading(table, to)).collect::<Result<Vec<_>>>()?);
+                for column in [&args[1]].into_iter().chain(&args[3..]) {
+                    let cells = self.columns.get(&(named(table), named(column)));
+                    let cells =
+                        cells.with_context(|| format!("no column {} in {}", named(column), named(table)))?;
+                    let no_value = cells.iter().find(|cell| !matches!(literal(cell), Ok(Some(_))));
+                    ensure!(
+                        no_value.is_none(),
+                        "{} in {} has no value: {no_value:?}",
+                        named(column),
+                        named(table)
+                    );
+                    let is_twice = cells.iter().enumerate().any(|(i, cell)| cells[..i].contains(cell));
+                    ensure!(*column != args[1] || !is_twice, "{} has {} twice", named(table), named(column));
+                }
                 Term::Node(head, vec![parts[0].clone(), Term::List(args)])
             }
             Term::Node("prim", parts) if parts[0].text() == "recordOfAll" => {
@@ -225,10 +298,71 @@ impl Constants {
                 let field = |name: &Term| Term::node("init", vec![name.clone(), value.clone()]);
                 Term::node("record", vec![of.clone(), Term::List(fields.iter().map(field).collect())])
             }
+            Term::Node("tamong", parts) => {
+                let mut types: Vec<Term> = Vec::new();
+                for value in self.listed(&parts[0])? {
+                    let kind = Term::node("tvalue", vec![value]);
+                    if !types.contains(&kind) {
+                        types.push(kind);
+                    }
+                }
+                ensure!(!types.is_empty(), "a type without values: {term:?}");
+                if types.len() == 1 {
+                    types.remove(0)
+                } else {
+                    Term::node("teither", vec![Term::List(types)])
+                }
+            }
             Term::Node(head, parts) => Term::Node(head, all(parts)?),
             Term::List(parts) => Term::List(all(parts)?),
             Term::Word(_) | Term::Meta(_) => term.clone(),
         })
+    }
+
+    /// The values of a List that a table has: a column, the cell of one row, or all that the cells of a column list.
+    fn listed(&self, term: &Term) -> Result<Vec<Term>> {
+        let args = |parts: &[Term]| parts[1].parts().to_vec();
+        match term {
+            Term::Node("list", parts) => Ok(parts[0].parts().to_vec()),
+            Term::Node("prim", parts) => match (parts[0].text(), args(parts).as_slice()) {
+                ("tableColumn", _) => self.listed(&self.term(term)?),
+                ("flattened", [lists]) => {
+                    let lists = self.listed(lists)?;
+                    Ok(lists.iter().map(|list| self.listed(list)).collect::<Result<Vec<_>>>()?.concat())
+                }
+                ("tableValue", [table, from, key, to]) => {
+                    let column = |of: &Term| {
+                        let of = self.heading(table, of)?;
+                        let cells = self.columns.get(&(named(table), named(&of)));
+                        cells.with_context(|| format!("no column {} in {}", named(&of), named(table)))
+                    };
+                    let row = column(from)?.iter().position(|cell| cell == key);
+                    let row = row.with_context(|| format!("no row {key:?} in {}", named(table)))?;
+                    self.listed(&column(to)?[row])
+                }
+                _ => bail!("not a List of a table: {term:?}"),
+            },
+            _ => bail!("not a List: {term:?}"),
+        }
+    }
+
+    /// The rows of a table: the heading of each column that is looked at, with the cell.
+    fn rows(&self, table: &Term) -> Result<Vec<Vec<(String, Term)>>> {
+        let table = named(table);
+        let headings: Vec<&String> = self
+            .headings
+            .range((table.clone(), 0)..)
+            .take_while(|((of, _), _)| *of == table)
+            .map(|(_, h)| h)
+            .collect();
+        let columns = headings.iter().map(|heading| &self.columns[&(table.clone(), heading.to_string())]);
+        let columns: Vec<&Vec<Term>> = columns.collect();
+        let height = columns.first().with_context(|| format!("no columns of {table} have a name"))?.len();
+        let row = |i: usize| {
+            let cells = headings.iter().zip(&columns);
+            cells.map(|(heading, cells)| (heading.to_string(), cells[i].clone())).collect()
+        };
+        Ok((0..height).map(row).collect())
     }
 
     /// A column that steps name by its heading, or by the number that it has in the text.
@@ -243,10 +377,13 @@ impl Constants {
         Ok(Term::node("string", vec![Term::word(heading)]))
     }
 
-    /// The value of a cell that a table calculates: `3.6 × 10<sup>12</sup>`.
+    /// The value of a cell that a table calculates: `3.6 × 10<sup>12</sup>`. One that calculates with an alias of the steps is as it is.
     fn cell(&self, cell: &Term) -> Result<Term> {
+        fn has_alias(term: &Term) -> bool {
+            term.is("var") || term.parts().iter().any(has_alias)
+        }
         match cell {
-            Term::Node("prim" | "constant", _) => self.calculated(cell)?.term(),
+            Term::Node("prim" | "constant", _) if !has_alias(cell) => self.calculated(cell)?.term(),
             _ => Ok(cell.clone()),
         }
     }
@@ -268,15 +405,33 @@ impl Constants {
                     let returns = header.returns.as_ref().map(|r| self.term(r)).transpose()?;
                     *header = Header { params, returns, ..header.clone() };
                     *steps = self.lines(steps)?;
-                }
-                Item::Rule(_, steps) | Item::Property(_, _, steps) => *steps = self.lines(steps)?,
-                Item::Table(table) | Item::Members(Members { table: Some(table), .. }) => {
-                    for row in &mut table.rows {
-                        let cells = row.parts().iter().map(|cell| self.cell(cell));
-                        *row = Term::node("row", cells.collect::<Result<Vec<_>>>()?);
+                    // “When such a function _F_ is called”: _F_ is the function that runs. The first step says so with its own, so that the others keep
+                    // their numbers.
+                    if let (Some([function, ..]), Some(first)) = (header.fact("called"), steps.first_mut()) {
+                        let active =
+                            Term::node("prim", vec![Term::word("activeFunction"), Term::List(vec![])]);
+                        let named = Line::of(Term::node("let", vec![function.parts()[0].clone(), active]));
+                        *first = Line {
+                            label: None,
+                            step: Term::node(SEVERAL, vec![]),
+                            body: vec![named, first.clone()],
+                        };
                     }
                 }
+                Item::Rule(_, steps) | Item::Property(_, _, steps) => *steps = self.lines(steps)?,
+                Item::Members(members) => {
+                    members.all =
+                        members.all.iter().map(|member| self.term(member)).collect::<Result<_>>()?;
+                }
                 _ => {}
+            }
+            let table = match item {
+                Item::Table(table) | Item::Members(Members { table: Some(table), .. }) => table,
+                _ => continue,
+            };
+            for row in &mut table.rows {
+                let cells = row.parts().iter().map(|cell| self.cell(cell));
+                *row = Term::node("row", cells.collect::<Result<Vec<_>>>()?);
             }
         }
         Ok(())

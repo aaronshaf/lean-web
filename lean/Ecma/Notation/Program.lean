@@ -154,6 +154,19 @@ inductive IntrinsicKind where
   | exotic (kind : Name)
 deriving DecidableEq, Repr
 
+/-- What an internal slot of an intrinsic object has when the realm is created. -/
+inductive SlotValue where
+  | lit (v : Lit)
+  /-- « *"ca"*, *"hc"*, *"nu"* », a List. -/
+  | list (items : List SlotValue)
+  /-- `Record { [[Key]]: "ca", [[Property]]: "calendar" }`. -/
+  | record (fields : List Name) (values : List SlotValue)
+  /-- A new Symbol in each realm, with this [[Description]]. -/
+  | newSymbol (description : Utf16)
+  /-- What the text leaves to the implementation, by the name of the slot: `%Intl.Collator%.[[AvailableLocales]]`. -/
+  | implementation (name : Name)
+deriving Repr, Inhabited
+
 /-- A well-known intrinsic object (§6.1.7.4), as the realm creates it (§9.3.2). -/
 structure Intrinsic where
   /-- `n%"Array.prototype"` -/
@@ -165,7 +178,7 @@ structure Intrinsic where
   /-- The value of [[Extensible]]. -/
   extensible : Bool := true
   /-- Its other internal slots and their values. -/
-  slots : List (Name × Lit) := []
+  slots : List (Name × SlotValue) := []
   /-- Its own properties, in the order the standard gives them. The *"length"* and *"name"*
   properties of a function are not listed: CreateBuiltinFunction defines them. -/
   properties : List PropertyDef := []

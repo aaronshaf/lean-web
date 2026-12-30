@@ -168,6 +168,10 @@ pub fn places(text: &str, spec: &Spec) -> Result<String> {
             _ if line.is_empty() || line.starts_with(['#', '[']) => line.to_string(),
             "remarks" | "claims" | "members" => place(line),
             "asides" => format!("\"{}\"", place(line.trim_matches('"'))),
+            "captions" => match line.split_once(" | ") {
+                Some((of, caption)) => format!("{of} | {}", place(caption)),
+                None => line.to_string(),
+            },
             "typenames" if !phrase::has_usual_words(line) => {
                 let mut parts = line.splitn(4, " | ").map(str::to_string).collect::<Vec<_>>();
                 parts
@@ -376,6 +380,9 @@ $a - @msPerDay
 #floor($q)
   Let _$x_ be the hat
 
+[captions]
+fields Hat | the hat
+
 [operations]
 clause sec-b
 
@@ -407,6 +414,9 @@ $a - @msPerDay
   @sec-b:5-6.12-39 e=12 $x=19-21 $y=34-36 #NUMBER {either}
 #floor($q)
   @sec-b:4.4-22 $x=9-10 #NUMBER
+
+[captions]
+fields Hat | @sec-b:4.16-22 #NUMBER
 
 [operations]
 clause sec-b

@@ -8291,7 +8291,7 @@ license = "the Alliance for Open Media's (http://aomedia.org/license/) (LICENSE)
 # es2026-candidate-2026-04-01 (that repository makes a branch for each edition, and no tag `es2026`).
 [ecma402]
 title = "ECMA-402, the ECMAScript Internationalization API Specification"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://ecma-international.org/publications-and-standards/standards/ecma-402/", pattern = "ecma-item-edition\">{version}th edition, " }
 
 [ecma402.versions.13]

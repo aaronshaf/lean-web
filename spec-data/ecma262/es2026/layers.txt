@@ -1,2 +1,3 @@
 # Which later texts go together in which program (docs/notation.md, "Later texts"): `<name>: <texts> in <directory>`.
 Later: temporal in lean/Ecma/Gen/Es2026/AnnexB/Later
+Intl: ecma402/13 in lean/Intl/Gen

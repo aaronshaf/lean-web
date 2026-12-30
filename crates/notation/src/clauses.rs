@@ -742,10 +742,7 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
 
 /// The file that a line is from.
 fn page_of(spec: &Spec, edition: &Edition, line: usize) -> PathBuf {
-    match spec.file_of(line) {
-        crate::spec::MAIN => edition.file.clone().into(),
-        imported => imported.into(),
-    }
+    edition.page(spec.file_of(line))
 }
 
 fn one(unit: String, kind: &'static str, waits: Option<&str>) -> Unit {

@@ -894,6 +894,11 @@ def lowerStep (c : Ctx) : Step → L (List Op)
     | (a, s) => match lowerExpr c e s with
       | (b, s) => match combine c (ofTwo (.setField · f) (.unsupported f)) [a, b] s with
         | (q, s) => (ops p (q.code ++ [q.result]), s)
+  | .set p (.prim .fieldNamed [r, n]) e, s => match lowerExpr c r s with
+    | (a, s) => match lowerExpr c n s with
+      | (b, s) => match lowerExpr c e s with
+        | (d, s) => match combine c (.act .setFieldNamed) [a, b, d] s with
+          | (q, s) => (ops p (q.code ++ [q.result]), s)
   | .set p _ _, s => (ops p [.unsupported n%"Set"], s)
   | .if_ p d yes no, s => match lowerCond c d s with
     | (q, s) => match lowerSteps c yes s with

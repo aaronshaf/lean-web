@@ -1,4 +1,5 @@
-import Ecma.Machine.Prim.Reals
+import Ecma.Machine.Prim.Lists
+import Ecma.Machine.Prim.Numbers
 import Ecma.Machine.Prim.Text
 
 /-!
@@ -69,6 +70,13 @@ def newCodeContext (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (V
     | (r, σ) => .ok (.record r) σ
   | _ => badArgs σ
 
+/-- What the implementation has for a field that is not in the Record itself. -/
+def askedField (record f : Name) (σ : M.Store) : Res M (Value M) :=
+  match M.implementation record [.enum f] σ with
+  | some (.ok (v, σ)) => .ok v σ
+  | some (.error what) => .fail (.unsupported what) σ
+  | none => .fail (.unsupported record) σ
+
 /-- A field that must be there. -/
 def fieldOf (σ : M.Store) (r : Ref) (f : Name) : Res M (Value M) :=
   match M.field σ r f with
@@ -79,6 +87,50 @@ def component (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
   match args with
   | [.record c, .enum f] => fieldOf σ c f
   | _ => badArgs σ
+
+/-- The name that an integer is in decimal, with `-` in front of a negative one: a step can call a field by a number (ECMA-402 §16.5.13). -/
+def nameOfInteger : Int → Option Name
+  | .ofNat n => nameOfText (digitUnits 10 n) 0
+  | .negSucc n => nameOfText (0x2D :: digitUnits 10 (n + 1)) 0
+
+/-- The name of the field that a value names. -/
+def fieldName : Value M → Option Name
+  | .enum f => some f
+  | .str s => nameOfText (M.strUnits s) 0
+  | .math (.int n) => nameOfInteger n
+  | _ => none
+
+/-- The Record or the object `v`, and the name of the field `n` of it. -/
+def fieldNameOf (v n : Value M) : Option (Ref × Name) :=
+  match v, fieldName n with
+  | .record r, some f => some (r, f)
+  | .obj r, some f => some (r, f)
+  | _, _ => none
+
+/-- Whether the implementation has such a field. The answer about one that it has not is ~empty~. -/
+def hasAskedField (record f : Name) (σ : M.Store) : Except Fault Bool :=
+  match M.implementation record [.enum f] σ with
+  | some (.ok (.enum v, _)) => .ok (!Nat.beq v n%"empty")
+  | some (.ok _) => .ok true
+  | some (.error what) => .error (.unsupported what)
+  | none => .error (.unsupported record)
+
+def fieldNamed (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [v, n] => match fieldNameOf v n with
+    | some (r, f) => match M.field σ r f, M.field σ r askedBy with
+      | .absent, .enum record => askedField record f σ
+      | .absent, _ => .fail (.stuck f) σ
+      | v, _ => .ok v σ
+    | none => badArgs σ
+  | _ => badArgs σ
+
+def hasFieldNamed (σ : M.Store) (r : Ref) (n : Value M) : Except Fault Bool :=
+  match fieldName n with
+  | some f => match M.field σ r f, M.field σ r askedBy with
+    | .absent, .enum record => hasAskedField record f σ
+    | v, _ => .ok (!v.isAbsent)
+  | none => .ok false
 
 /-- The first context of a stack whose ScriptOrModule is not *null*. -/
 def scriptContext (σ : M.Store) : List Ref → Value M

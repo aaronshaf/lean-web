@@ -483,8 +483,8 @@ inductive Prim where
   it: that component is “*null* if there is no containing class”, and ExecuteModule (§16.2.1.7.3.2) never
   sets it. -/
   | newCodeContext
-  /-- a field of the Record `a` whose name is a value, `b`: a step looks the name up in a table (Temporal,
-  `sec-temporal-calendarmergefields`) -/
+  /-- a field of the Record `a`, or an internal slot of the object `a`, whose name is a value, `b`: a step looks the name up in a table
+  (Temporal, `sec-temporal-calendarmergefields`), or it is a String (ECMA-402 §5) -/
   | fieldNamed
   /-- “`a`'s `b`”: the state component `b` of an execution context, such as LexicalEnvironment
   (§9.4) -/
@@ -696,6 +696,8 @@ inductive Pred where
   | isAccessorProperty
   /-- “`a` has an `b` internal slot”: `b` is a value that names the slot (§10.1.15) -/
   | hasSlotNamed
+  /-- the Record `a` has the field that `b` names, an enum, a String or an integer (ECMA-402 §5) -/
+  | hasFieldNamed
   /-- “`a` has all of the internal slots of a `b` instance” (§14.7.5.10.2.1) -/
   | hasSlotsOf
   /-- “`a` is a fully populated Property Descriptor”: “either an accessor descriptor or a data
@@ -838,8 +840,10 @@ inductive Action where
 
   /-- “Initialize the attribute of `a` whose identifier is `b` to `c`”: the field or internal slot that
   the value `b` names (DOM §2.5). A step can also look the name up in a table (Temporal,
-  `sec-temporal-preparecalendarfields`) -/
+  `sec-temporal-preparecalendarfields`), or it is a String (ECMA-402 §5) -/
   | setFieldNamed
+  /-- The Record `a` does not have the field with the name `b` any more (ECMA-402 §11.1.2). -/
+  | removeField
 
   /- ## Environments (§9.1.1) -/
   /-- “Create a mutable binding in `a` for `b` and record that it is uninitialized. If `c` is *true*,

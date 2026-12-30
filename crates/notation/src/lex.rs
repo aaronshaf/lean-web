@@ -11,6 +11,8 @@ pub enum Tok {
     Prim(String),
     /// `$x`, a place to fill, in the phrasebook.
     Meta(String),
+    /// `_$x_`, the alias whose name fills the place `$x`, in the phrasebook.
+    MetaAlias(String),
     /// `@msPerDay`, a constant that the standard names.
     Constant(String),
     /// `~normal~`
@@ -145,6 +147,13 @@ fn token(rest: &str, fresh: bool) -> Result<(Tok, usize)> {
         let tok =
             if number.starts_with("0x") { Tok::CodeUnit(number, name) } else { Tok::CodePoint(number, name) };
         return Ok((tok, len));
+    }
+    if let Some(named) = rest.strip_prefix("_$")
+        && let len = name_length(named)
+        && let Some(name) = named[..len].strip_suffix('_')
+        && !name.is_empty()
+    {
+        return Ok((Tok::MetaAlias(name.to_string()), 2 + len));
     }
     if let Some(named) = rest.strip_prefix(['#', '$', '@'])
         && named.starts_with(starts_name)
@@ -288,6 +297,8 @@ mod tests {
                 "x derives ⟨A : `(` B⟩ $e",
                 vec![n("x"), n("derives"), Tok::Alternative("A : `(` B".into()), Tok::Meta("e".into())],
             ),
+            // In a phrasebook: a place, and the alias whose name is in a place.
+            ("$e_x _$x_", vec![Tok::Meta("e_x".into()), Tok::MetaAlias("x".into())]),
         ];
         for (text, expected) in cases {
             assert_eq!(tokens(text).unwrap(), expected, "{text}");

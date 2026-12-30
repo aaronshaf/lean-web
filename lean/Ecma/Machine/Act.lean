@@ -262,8 +262,19 @@ def removeOwnProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : L
 
 def setFieldNamed (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.obj o, .enum f, v] => .ok (M.setField σ o f v) cx
-  | [.record r, .enum f, v] => .ok (M.setField σ r f v) cx
+  | [o, n, v] => match o, Prim.fieldName n with
+    | .record r, some f => .ok (M.setField σ r f v) cx
+    -- “Internal slots … may not be dynamically added” (§6.1.7.2).
+    | .obj r, some f => match isThere (M.field σ r f) with
+      | true => .ok (M.setField σ r f v) cx
+      | false => .fail (.stuck f) σ
+    | _, _ => badArgs σ
+  | _ => badArgs σ
+
+/-- A field without a value is none. -/
+def removeField (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
+  match args with
+  | [.record r, .enum f] => .ok (M.setField σ r f .absent) cx
   | _ => badArgs σ
 
 /-! ## Environments (§9.1.1) -/
@@ -510,6 +521,7 @@ def run : Action → Env M → List (Value M) → M.Store → List Ref → Acted
   | .setAttributes => setAttributes
   | .removeOwnProperty => removeOwnProperty
   | .setFieldNamed => setFieldNamed
+  | .removeField => removeField
   | .createMutable => createMutable
   | .createImmutable => createImmutable
   | .setBoundValue => setBoundValue

@@ -79,6 +79,10 @@ theorem Fine.value {s s' : State M} {n : Need} {v : Value M} {σ : M.Store} (h :
 
 theorem Fine.same {s : State M} {n : Need} {v : Value M} {σ : M.Store} : Fine s n (.value v σ s) := .value (.refl s)
 
+/-- It goes on as an algorithm of the program, in the same state. -/
+theorem Fine.call {s : State M} {n : Need} {alg : AlgId} {args : List (Value M)} {σ : M.Store} : Fine s n (.call alg args σ s) :=
+  ⟨fun _ hl => (by cases hl; exact .refl s), fun _ h => (by cases h), fun _ h => (by cases h)⟩
+
 theorem Fine.stop {s : State M} {n : Need} {why : Stop} : Fine s n (.stop why) :=
   ⟨fun _ hl => hl.elim, fun _ h => (by cases h), fun _ h => (by cases h)⟩
 
@@ -514,6 +518,13 @@ theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((e
   have pure (v : Value M) {n} : Good n (Op.pure v) := fun _ _ _ => .same
   have list (vs : List (Value M)) {n} : Good n (Op.list vs) := fun _ _ _ => .same
   have unsupported (what : Name) {n} : Good (M := M) n (.unsupported what) := fun _ _ _ => .stop
+  have ofImplementation {n} : Good (M := M) n (.ofImplementation alg args) := fun _ σ _ => by
+    unfold Op.ofImplementation
+    split
+    · exact .call
+    · exact .same
+    · exact .stop
+    · exact .stop
   unfold Environment.op
   cases hf : (environment M).hooks.run alg args with
   | some f =>
@@ -532,7 +543,7 @@ theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((e
     | none =>
       have hf : (environment M).own alg args = none := by simp only [environment, ha]; rfl
       simp only [hf]
-      exact unsupported _
+      exact ofImplementation
 
 /-- spec 014 FR2, FR9 (§9.5.5): “It schedules _job_ to be performed at some future time.” The steps of HostEnqueuePromiseJob call this operation, after
 which the job is the last one in the queue, with the script or module that has to be active again. -/

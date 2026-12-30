@@ -128,7 +128,7 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .runningContext => runningContext
   | .newContext => newContext
   | .newCodeContext => newCodeContext
-  | .fieldNamed => component
+  | .fieldNamed => fieldNamed
   | .component => component
   | .topScriptContext => topScriptContext
   | .currentRealm => currentRealm

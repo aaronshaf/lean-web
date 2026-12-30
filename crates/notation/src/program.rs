@@ -319,19 +319,28 @@ struct Around {
 
 /// The lookups that a table is for, each with an id, the column that is looked up and the one with the
 /// value. The table's own id is for the first column and the one after it. Where a step names columns, the
-/// id has them: `table-x:Element Type:Element Size`. Only a column without a value twice can be looked up.
+/// id has them: `table-x:Element Type:Element Size`. Only a column without a value twice can be looked up, and only one whose cells are
+/// values: not Lists, or what is to be calculated.
 fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
     let width = table.rows.first().map_or(0, |row| row.parts().len());
-    let mut out = vec![(table.id.clone(), 0, 1.min(width.saturating_sub(1)))];
+    let mut out = Vec::new();
     let unique = |column: usize| {
         let cells: Vec<&Term> = table.rows.iter().map(|row| &row.parts()[column]).collect();
         cells.iter().enumerate().all(|(i, cell)| !cells[..i].contains(cell))
     };
+    let has_values = |column: usize| {
+        table.rows.iter().all(|row| matches!(crate::lean::literal(&row.parts()[column]), Ok(Some(_))))
+    };
+    let second = 1.min(width.saturating_sub(1));
+    if width > 0 && has_values(0) && has_values(second) {
+        out.push((table.id.clone(), 0, second));
+    }
     if !table.columns.is_empty() {
-        for from in (0..width).filter(|&from| unique(from)) {
+        for from in (0..width).filter(|&from| unique(from) && has_values(from)) {
             // Whether something is in the column, whatever stands beside it.
-            out.push((lookup(&table.id, &table.columns[from], None), from, usize::from(from == 0)));
-            for to in (0..width).filter(|&to| to != from) {
+            let beside = (0..width).find(|&to| to != from && has_values(to)).unwrap_or(from);
+            out.push((lookup(&table.id, &table.columns[from], None), from, beside));
+            for to in (0..width).filter(|&to| to != from && has_values(to)) {
                 out.push((lookup(&table.id, &table.columns[from], Some(&table.columns[to])), from, to));
             }
         }

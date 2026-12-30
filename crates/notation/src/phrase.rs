@@ -99,7 +99,7 @@ pub fn signature(head: &str) -> Option<&'static [Sort]> {
         "teither" => &[Types],
         "tany" => &[],
         "tname" | "tnode" => &[Name],
-        "tvalue" => &[Expr],
+        "tvalue" | "tamong" => &[Expr],
         "tlist" | "tnonempty" => &[Type],
         "tcompletion" => &[Name, Type],
         "trecord" => &[Fields],
@@ -167,6 +167,8 @@ pub const ROWS: &[&[&str]] = &[
     &["record"],
     &["closure"],
     &["equation"],
+    // What a cell of a table has beside values and calculations.
+    &["cell"],
 ];
 
 /// The category a place of this sort asks for when the template does not say.
@@ -385,6 +387,8 @@ pub struct Phrasebook {
     /// What tables list the members of and no type is called, where some word of it is written small: `iterator interface`. The caption of
     /// a table has every word capitalized.
     pub members: Vec<String>,
+    /// Captions of tables with members that have none of the usual forms: the kind and the name, as the notation has them, and the caption.
+    pub captions: Vec<(String, String)>,
     /// The tables that steps look something up in.
     pub tables: Vec<Looked>,
     /// What the names of types mean that the generator does not know.
@@ -433,6 +437,7 @@ const SECTIONS: &[&str] = &[
     "sentences",
     "notes",
     "members",
+    "captions",
     "tables",
 ];
 
@@ -444,17 +449,21 @@ pub struct Looked {
     pub columns: Vec<usize>,
     /// Whether steps name its columns. They do when there are more than two.
     pub by_name: bool,
+    /// Whether the first column has Strings that the text writes without a mark: `fluid-ounce`.
+    pub has_plain_keys: bool,
 }
 
 impl Looked {
-    /// `table-white-space-code-points: 1 3`, `table-temporal-rounding-modes: 1 2 by name`
+    /// `table-white-space-code-points: 1 3`, `table-temporal-rounding-modes: 1 2 by name`, `table-units: 1 with plain keys`
     fn read(line: &str) -> Option<Looked> {
         let (id, columns) = line.split_once(": ")?;
+        let (columns, has_plain_keys) =
+            columns.strip_suffix(" with plain keys").map_or((columns, false), |columns| (columns, true));
         let (columns, by_name) =
             columns.strip_suffix(" by name").map_or((columns, false), |columns| (columns, true));
         let column = |text: &str| text.parse::<usize>().ok()?.checked_sub(1);
         let columns: Vec<usize> = columns.split(' ').map(column).collect::<Option<_>>()?;
-        Some(Looked { id: id.to_string(), by_name: by_name || columns.len() > 2, columns })
+        Some(Looked { id: id.to_string(), by_name: by_name || columns.len() > 2, has_plain_keys, columns })
     }
 }
 
@@ -494,6 +503,7 @@ impl Phrasebook {
         let mut sentences = Vec::new();
         let mut notes = BTreeSet::new();
         let mut members = Vec::new();
+        let mut captions = Vec::new();
         let mut mark = String::new();
         let mut implementation = String::new();
         let mut own = String::new();
@@ -599,6 +609,11 @@ impl Phrasebook {
             if category == "notes" {
                 ensure!(!crate::coverage::asks(line), "a note that asks for something: {}", at());
                 ensure!(notes.insert(line.to_string()), "a note is there twice: {}", at());
+                continue;
+            }
+            if category == "captions" {
+                let (of, caption) = line.split_once(" | ").with_context(at)?;
+                captions.push((of.to_string(), caption.to_string()));
                 continue;
             }
             if category == "tables" {
@@ -728,6 +743,7 @@ impl Phrasebook {
             notes,
             members,
             linked: OnceLock::new(),
+            captions,
             tables,
             types,
         })
@@ -1297,7 +1313,7 @@ pub fn read_pattern(category: &str, text: &str) -> Result<Term> {
         return Ok(term);
     }
     match category {
-        "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" => parse::expr(text),
+        "expr" | "sum" | "product" | "power" | "prefix" | "single" | "atom" | "cell" => parse::expr(text),
         "plural" => parse::expr(text),
         "cond" | "either" | "both" | "test" | "classes" | "class" => parse::cond(text),
         "type" | "types" | "onetype" | "kind" | "signature" | "record" => parse::ty(text),
@@ -1716,8 +1732,12 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
     fn tables_have_columns() {
         let of =
             |line: &str| Phrasebook::parse(&format!("[tables]\n{line}\n")).map(|book| book.tables[0].clone());
-        let looked =
-            |columns: &[usize], by_name| Looked { id: "table-a".into(), columns: columns.to_vec(), by_name };
+        let looked = |columns: &[usize], by_name| Looked {
+            id: "table-a".into(),
+            columns: columns.to_vec(),
+            by_name,
+            has_plain_keys: false,
+        };
         assert_eq!(of("table-a: 1 3").expect("it reads"), looked(&[0, 2], false));
         assert_eq!(of("table-a: 1 3 by name").expect("it reads"), looked(&[0, 2], true));
         assert_eq!(of("table-a: 2 3 5").expect("it reads"), looked(&[1, 2, 4], true));

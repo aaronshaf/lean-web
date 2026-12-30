@@ -37,7 +37,12 @@ const GENERATORS: &[(&str, &[&str], bool, &[&str])] = &[
     ("unicode", &["lean/EcmaEngine/Gen/Unicode/"], false, &["unicode"]),
     // ECMA-262 and the texts of the web are in `spec-data/`. ECMA-262's own text says which operations a text that came after it can name. Of
     // a text whose words must not be here it writes nothing where that is not.
-    ("notation", &["lean/Ecma/Gen/", "lean/Web/Gen/"], true, &["ecma262", "ecma404", "tc39-temporal"]),
+    (
+        "notation",
+        &["lean/Ecma/Gen/", "lean/Web/Gen/", "lean/Intl/Gen/"],
+        true,
+        &["ecma262", "ecma402", "ecma404", "tc39-temporal"],
+    ),
     // What Node's own JavaScript asks of C++.
     ("node-source", &["lean/Node/Gen/"], false, &["node-source"]),
 ];
@@ -743,7 +748,10 @@ mod tests {
             |names: &[&str]| inputs_of(&repo, &names.iter().map(|name| name.to_string()).collect::<Vec<_>>());
         assert_eq!(inputs(&["Unicode"]).unwrap(), set(&["unicode"]));
         assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
-        assert_eq!(inputs(&["Run"]).unwrap(), set(&["ecma262", "ecma404", "tc39-temporal", "unicode"]));
+        assert_eq!(
+            inputs(&["Run"]).unwrap(),
+            set(&["ecma262", "ecma402", "ecma404", "tc39-temporal", "unicode"])
+        );
         assert!(inputs(&["Nothing"]).is_err());
         assert!(inputs(&["compression"]).unwrap_err().to_string().contains("there is `Compression`"));
         // What each reads is an input, and one that says so.

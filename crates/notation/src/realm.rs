@@ -433,6 +433,10 @@ impl<'a> Reader<'a> {
 
     /// A built-in function: a getter or a setter, an intrinsic of its own, or the value of a property.
     fn function(&mut self, clause: &str, header: &'a Header) -> Result<()> {
+        // Steps create a function of this kind each time that they ask for one.
+        if header.is_in_sentences() {
+            return Ok(());
+        }
         let facts: Vec<&Term> = header.facts.iter().collect();
         if let Some((accessor @ ("get" | "set"), path)) = header.name.split_once(' ') {
             let (owner, key) = place(path);
@@ -554,6 +558,18 @@ impl<'a> Reader<'a> {
                 }
             }
         }
+        // The clause of an object can say whose property has it first: another clause gives that one the property.
+        for (id, object) in &self.objects {
+            for args in all(&object.facts, "valueOf") {
+                let (owner, key) = (args[0].parts()[0].text(), args[1].parts()[0].text());
+                let property = self.objects.get(owner).into_iter().flat_map(|owner| &owner.properties);
+                let mut property = property.filter(|property| property.key == Key::Text(key.to_string()));
+                let is_it = property.next().is_some_and(
+                    |property| matches!(&property.definition, Definition::Data { value, .. } if *value == intrinsic(id)),
+                );
+                ensure!(is_it, "the {key} of %{owner}% is not %{id}%, as its clause says");
+            }
+        }
         for id in &self.named {
             let symbol = id.starts_with("Symbol.") && id != "Symbol.prototype";
             if !symbol && !self.objects.contains_key(id) {
@@ -572,11 +588,17 @@ impl<'a> Reader<'a> {
         for (id, global) in listed {
             ensure!(self.objects.contains_key(id), "the realm has no %{id}%, which a table lists");
             if let Some(global) = global {
+                // `Intl.Collator`: a property of what the global object has.
+                let (owner, key) = match global.rsplit_once('.') {
+                    Some((owner, key)) => (self.objects.get(owner).map(|it| &it.properties), key),
+                    None => (Some(&self.globals), global.as_str()),
+                };
                 let is_it = |property: &Property| {
-                    property.key == Key::Text(global.clone())
+                    property.key == Key::Text(key.to_string())
                         && matches!(&property.definition, Definition::Data { value, .. } if *value == intrinsic(id))
                 };
-                ensure!(self.globals.iter().any(is_it), "`{global}` is not %{id}%, as a table says");
+                let is_there = owner.is_some_and(|properties| properties.iter().any(is_it));
+                ensure!(is_there, "`{global}` is not %{id}%, as a table says");
             }
         }
         let globals = self.globals.iter().map(definition).collect::<Result<_>>()?;
@@ -654,13 +676,21 @@ impl<'a> Reader<'a> {
         };
         fields.push(("prototype", prototype));
         let mut slots = Vec::new();
-        for args in all(facts, "slot") {
+        let several = all(facts, "slots").into_iter().flat_map(|args| args.chunks(2));
+        for args in all(facts, "slot").into_iter().chain(several) {
             match (args[0].parts()[0].text(), &args[1]) {
                 ("Prototype", _) | ("Extensible", Term::Node("true", _)) => {}
                 ("Extensible", Term::Node("false", _)) => fields.push(("extensible", boolean(false))),
+                // The machine asks the implementation for it, by a name that no other slot has.
+                (slot, Term::Node("enum", given)) if given[0].text() == "implementation-defined" => {
+                    let given = apply(".implementation", vec![name(&format!("%{id}%.[[{slot}]]"))]);
+                    slots.push(pair(name(slot), given));
+                }
                 (slot, of) => {
-                    let of = literal(of)?.with_context(|| format!("the value of [[{slot}]]"))?;
-                    slots.push(atom(format!("({}, {})", name(slot).flat(false), of.flat(false))));
+                    slots.push(pair(
+                        name(slot),
+                        slot_value(of).with_context(|| format!("the value of [[{slot}]]"))?,
+                    ));
                 }
             }
         }
@@ -672,6 +702,33 @@ impl<'a> Reader<'a> {
             fields.push(("properties", Code::List(properties)));
         }
         Ok(Code::Fields(fields))
+    }
+}
+
+fn pair(a: Code, b: Code) -> Code {
+    atom(format!("({}, {})", a.flat(false), b.flat(false)))
+}
+
+/// What an internal slot has when the realm is created, as a `SlotValue`.
+fn slot_value(of: &Term) -> Result<Code> {
+    let each = |all: &[Term]| all.iter().map(slot_value).collect::<Result<Vec<_>>>();
+    match of {
+        Term::Node("list", parts) => Ok(apply(".list", vec![Code::List(each(parts[0].parts())?)])),
+        Term::Node("record", parts) => {
+            let (names, values): (Vec<Code>, Vec<Term>) = parts[1]
+                .parts()
+                .iter()
+                .map(|field| (name(field.parts()[0].text()), field.parts()[1].clone()))
+                .unzip();
+            Ok(apply(".record", vec![Code::List(names), Code::List(each(&values)?)]))
+        }
+        Term::Node("prim", parts) if parts[0].text() == "newSymbol" => match parts[1].parts() {
+            [Term::Node("string", description)] => {
+                Ok(apply(".newSymbol", vec![utf16(description[0].text())]))
+            }
+            _ => bail!("a new Symbol without a String that describes it"),
+        },
+        _ => Ok(apply(".lit", vec![literal(of)?.with_context(|| format!("no value: {of:?}"))?])),
     }
 }
 

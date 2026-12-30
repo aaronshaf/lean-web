@@ -1774,6 +1774,236 @@ clause sec-letters
         }
     }
 
+    /// The words of the tests below, which ECMA-402's tables and sentences have in this form.
+    const TABLES_OF_402: &str = "
+[tables]
+table-hats: 1 2 3
+table-digits: 1 2 with plain keys
+table-kinds: 1 by name with plain keys
+
+[captions]
+fields Hat | What a hat has
+
+[typenames]
+Hat
+
+[type]
+one of #flattened(#tableColumn(~$t~, \"Sizes\"))
+  one of those under Sizes in <emu-xref href=\"#$t\"></emu-xref>
+one of #tableValue(~$t~, \"Name\", $n, \"Sizes\")
+  one of those beside $n in <emu-xref href=\"#$t\"></emu-xref>
+
+[line]
+for each row in #tableRows(~$t~)
+  For each row of <emu-xref href=\"#$t\"></emu-xref>:
+let $x = row.[[$f]]
+  Let _$x_ be what is under $f:title.
+
+[cell]
+« $xs... »
+  $xs:atom{,}
+";
+
+    /// spec 010 FR2, FR3 (ECMA-402): a table can have rows on one line, keys that are Strings without a mark, digits by their code points, Lists of values
+    /// and nothing at all in a cell, and one that lists the members of a Record can have a caption that says so in its own words. All of them go
+    /// around. The type of a field can be one of the values that a table lists.
+    #[test]
+    fn tables_have_plain_keys_digits_and_lists() {
+        let spec = [
+            "  <emu-table id=\"table-kinds\">\n    <table>\n      <tr>\n        <th>Kind</th>\n      </tr>\n      <tr><td>top-hat</td></tr>\n      <tr><td>cap</td></tr>\n    </table>\n  </emu-table>\n"
+                .to_string(),
+            table(
+                "id=\"table-digits\"",
+                &["System", "Digits"],
+                &[&["arab", "U+0660 to U+0669"], &["hanidec", "U+3007, U+4E00, U+4E8C"]],
+            ),
+            table(
+                "id=\"table-hats\"",
+                &["Name", "Sizes", "Default"],
+                &[&["*\"cap\"*", "*\"s\"*, *\"m\"*", "nothing"], &["*\"top\"*", "*\"m\"*, *\"l\"*", "*\"l\"*"]],
+            )
+            .replace("<td>\n          nothing\n        </td>", "<td></td>"),
+            table(
+                "caption=\"What a hat has\"",
+                &["Field", "Value", "Meaning"],
+                &[
+                    &["[[Size]]", "one of those under Sizes in <emu-xref href=\"#table-hats\"></emu-xref>", "It."],
+                    &["[[Top]]", "one of those beside *\"top\"* in <emu-xref href=\"#table-hats\"></emu-xref>", "It."],
+                ],
+            ),
+            steps(
+                "      1. For each row of <emu-xref href=\"#table-hats\"></emu-xref>:\n        1. Let _y_ be what is under Name.\n        1. If _y_ is _x_, return _y_.\n      1. Return _x_.\n",
+            ),
+        ];
+        let standard = standard_of(&format!("{BOOK}{TABLES_OF_402}"), &clause_with(&spec.concat()));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = standard.parts.iter().map(|part| file::show(&part.clauses)).collect::<String>();
+        let notation = "\
+clause sec-e
+
+  table table-kinds (\"Kind\")
+    \"top-hat\"
+    \"cap\"
+
+  table table-digits
+    \"arab\" => `٠١٢٣٤٥٦٧٨٩`
+    \"hanidec\" => `〇一二`
+
+  table table-hats (\"Name\", \"Sizes\", \"Default\")
+    \"cap\" => « \"s\", \"m\" » => ~empty~
+    \"top\" => « \"m\", \"l\" » => \"l\"
+
+  fields Hat
+    [[Size]]: one of #flattened(#tableColumn(~table-hats~, \"Sizes\"))
+    [[Top]]: one of #tableValue(~table-hats~, \"Name\", \"top\", \"Sizes\")
+";
+        assert!(shown.starts_with(notation), "{shown}");
+        let lean = lean_of(&standard);
+        for said in [
+            // The rows are Records, with a field for each column that is looked at.
+            ".record n%\"Record\" [n%\"Name\", n%\"Sizes\", n%\"Default\"] [ .lit (.string u%\"cap\"), .list [.lit (.string u%\"s\"), .lit (.string u%\"m\")], .lit (.enum n%\"empty\")]",
+            // The values of a type, each once.
+            "{ name := n%\"Size\", type := .either [.lit (.string u%\"s\"), .lit (.string u%\"m\"), .lit (.string u%\"l\")] }",
+            "{ name := n%\"Top\", type := .either [.lit (.string u%\"m\"), .lit (.string u%\"l\")] }",
+            "«table-kinds:Kind»",
+        ] {
+            assert!(lean.contains(said), "{said}\n{lean}");
+        }
+    }
+
+    /// spec 010 FR3 (ECMA-402 §5): `[[<_n_>]]` is the field that an alias names, and an alias can have the name `this`.
+    #[test]
+    fn a_field_has_the_name_that_an_alias_has() {
+        let book = "
+[atom]
+@prim(fieldNamed, [$x, @var($n)])
+  $x:atom.[[&lt;_$n_>]]
+  $x:atom.[[&lt;_$n_&gt;]] {entity}
+";
+        let book = format!("{BOOK}{book}");
+        let lines = "      1. Let _n_ be _x_.[[&lt;_x_>]].\n      1. Let _this_ be _x_.[[&lt;_n_&gt;]].\n      1. Return _this_.\n";
+        let standard = standard_of(&book, &clause_with(&steps(lines)));
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = file::show(&standard.parts[0].clauses);
+        let expected = "    let n = #fieldNamed(x, x)\n    let this_ = #fieldNamed(x, n)\n    return this_\n";
+        assert!(shown.ends_with(expected), "{shown}");
+    }
+
+    /// The words of a text that creates functions without a name (ECMA-402 §10.3.3.1).
+    const FUNCTIONS: &str = "
+[fact]
+anonymousFunction(~Size function~, [[$f]])
+  A Size function has no name, and a [[$f]] internal slot.
+called($f, $x, $y)
+  A call of the Size function $f with $x and $y has these steps:
+length($v)
+  Its *\"length\"* is $v.
+
+[single]
+#anonymousFunction(~sec-size-functions~)
+  a new Size function
+
+[atom]
+@number($n)
+  *$n*<sub>𝔽</sub>
+$x.[[$f]]
+  $x:atom.[[$f]]
+";
+
+    /// spec 010 FR2, FR3, FR4 (ECMA-402 §10.3.3.1): a kind of function that has no name and only sentences: which slot it has, what its *"length"* is, and
+    /// the steps of a call, where the function has an alias. It is no object of the realm; the steps that ask for a new one create it.
+    #[test]
+    fn a_function_without_a_name_is_created() {
+        let function = "  <emu-clause id=\"sec-size-functions\">
+    <h1>Size Functions</h1>
+    <p>A Size function has no name, and a [[Hat]] internal slot.</p>
+    <p>A call of the Size function _F_ with _x_ and _y_ has these steps:</p>
+    <emu-alg>
+      1. If _x_ is _y_, return _F_.[[Hat]].
+      1. Return _y_.
+    </emu-alg>
+    <p>Its *\"length\"* is *2*<sub>𝔽</sub>.</p>
+  </emu-clause>
+";
+        let spec = clause_with(
+            &(function.to_string()
+                + &steps("      1. Let _f_ be a new Size function.\n      1. Return _f_.\n")),
+        );
+        let standard = standard_of(&format!("{BOOK}{FUNCTIONS}"), &spec);
+        assert_eq!(wrong(&standard), Vec::<String>::new());
+        let shown = standard.parts.iter().map(|part| file::show(&part.clauses)).collect::<String>();
+        let notation = "\
+clause sec-size-functions
+
+  function Size function(optional x, optional y)
+    where anonymousFunction(~Size function~, [[Hat]])
+    where called(F, x, y)
+    where length(2𝔽)
+    if x is y then return F.[[Hat]]
+    return y
+";
+        assert!(shown.contains(notation), "{shown}");
+        let lean = lean_of(&standard);
+        for said in [
+            "(.call n%\"CreateBuiltinFunction\" [ .lit (.algorithm n%\"%Size function%\"), .lit (.math 2 1), .lit (.string u%\"\"), .list [.lit (.field n%\"Hat\")]])",
+            // The steps keep the numbers that they have in the text.
+            ".let_ 0x01 n%\"F\" (.prim .activeFunction []), .if_ 0x01 (.is",
+            ".return_ 0x02 (.var n%\"y\")",
+        ] {
+            assert!(lean.contains(said), "{said}\n{lean}");
+        }
+    }
+
+    /// spec 010 FR4 (ECMA-402 §8, §9.1): what an internal slot of an intrinsic object has when the realm is created: Lists, Records, a new Symbol, or what
+    /// the implementation has for it, by a name of its own. A clause can also say which property of another object its own one is, and a table by which
+    /// path a program gets there.
+    #[test]
+    fn slots_of_a_realm_have_lists_and_records() {
+        let globals = DEFAULTS.replace("  property Int8Array\n    where see(~sec-typedarrays~)\n", "");
+        let text = |key: &str, path: &str| {
+            format!(
+                "{globals}
+  table table-well-known-intrinsic-objects
+    %Hats.Top% => `{path}`
+
+  object %Hats%
+    where is(%Hats%)
+    where global(\"Hats\")
+    where ordinary()
+    where slot([[Symbol]], #newSymbol(\"hat\"))
+    where slots([[Known]], ~implementation-defined~, [[Keys]], « \"a\", \"b\" »)
+    where slot([[Descriptors]], « Record {{ [[Key]]: \"a\", [[Types]]: « ~boolean~ » }} »)
+
+  property Hats.Top
+    where see(~sec-globals~)
+
+  object %Hats.Top%
+    where is(%Hats.Top%)
+    where constructor(%Hats.Top%)
+    where valueOf(%Hats%, \"{key}\")
+
+  function Hats.Top(size)
+    return size
+"
+            )
+        };
+        let lean = generated("sec-globals", &text("Top", "Hats.Top"), "Program.lean");
+        for said in [
+            "(n%\"Symbol\", .newSymbol u%\"hat\")",
+            "(n%\"Known\", .implementation n%\"%Hats%.[[Known]]\")",
+            "(n%\"Keys\", .list [.lit (.string u%\"a\"), .lit (.string u%\"b\")])",
+            "(n%\"Descriptors\", .list [.record [n%\"Key\", n%\"Types\"] [.lit (.string u%\"a\"), .list [.lit (.enum n%\"boolean\")]]])",
+        ] {
+            assert!(lean.contains(said), "{said}\n{lean}");
+        }
+        let why = |key: &str, path: &str| {
+            generate_from("sec-globals", &text(key, path)).err().map(|e| format!("{e:#}")).unwrap_or_default()
+        };
+        assert_eq!(why("Flat", "Hats.Top"), "the Flat of %Hats% is not %Hats.Top%, as its clause says");
+        assert_eq!(why("Top", "Hats.Flat"), "`Hats.Flat` is not %Hats.Top%, as a table says");
+        assert_eq!(why("Top", "Caps.Top"), "`Caps.Top` is not %Hats.Top%, as a table says");
+    }
+
     /// spec 010 FR4, FR10: a text that comes later can say in one sentence that its object is a property of the global object, and have
     /// constructors that are properties of that object.
     #[test]

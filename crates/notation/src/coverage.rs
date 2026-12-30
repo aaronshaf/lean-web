@@ -118,8 +118,8 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
         out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours));
         let spec = text.text()?;
-        let files = spec.imports.iter().map(String::as_str).chain([text.file.as_str()]);
-        read.entry(text.input.clone()).or_default().extend(files.map(|name| (name.into(), 0)));
+        let files = spec.imports.iter().map(String::as_str).chain([crate::spec::MAIN]);
+        read.entry(text.input.clone()).or_default().extend(files.map(|name| (text.page(name), 0)));
     }
     let is_ours = |name: &str| ours.iter().any(|text| text.input == name);
     let names: BTreeSet<&str> = wanted.keys().copied().filter(|name| !is_ours(name)).collect();

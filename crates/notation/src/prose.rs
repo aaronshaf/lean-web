@@ -24,6 +24,10 @@ pub enum Mark {
     Intrinsic,
     /// `[[Value]]`
     Field,
+    /// `[[&lt;_name_>]]`: the field that the value of an alias names (ECMA-402 §5).
+    FieldOf,
+    /// The same with its `>` written as an entity.
+    FieldOfEntity,
     /// `|Identifier|`
     Nonterminal,
     /// `` `typeof` ``
@@ -48,6 +52,8 @@ pub const MARKS: &[(Mark, &str, &str)] = &[
     (Mark::Clause, "<emu-xref href=\"#", "\"></emu-xref>"),
     (Mark::Title, "<emu-xref href=\"#", "\" title></emu-xref>"),
     (Mark::Str, "*\"", "\"*"),
+    (Mark::FieldOf, "[[&lt;_", "_>]]"),
+    (Mark::FieldOfEntity, "[[&lt;_", "_&gt;]]"),
     (Mark::Alias, "_", "_"),
     (Mark::Bold, "*", "*"),
     (Mark::Enum, "~", "~"),
@@ -64,6 +70,9 @@ const ESCAPES: &[(char, &str, &str)] =
 
 /// Characters that `spec.html` also escapes in code, in headings and tables.
 const ENTITIES: &[(char, &str)] = &[('<', "&lt;"), ('>', "&gt;"), ('&', "&amp;")];
+
+/// The alias `_this_` in the notation, where `this` is the *this* value.
+const OWN_THIS: &str = "this_";
 
 impl Mark {
     /// The text with what the mark needs escaped.
@@ -89,6 +98,7 @@ impl Mark {
             }),
             // Only the `&` is as it is.
             Mark::Raw => Mark::Str.escape(text).replace("&amp;", "&"),
+            Mark::Alias | Mark::FieldOf | Mark::FieldOfEntity if text == OWN_THIS => "this".to_string(),
             _ => text.to_string(),
         }
     }
@@ -97,6 +107,9 @@ impl Mark {
     fn unescape(self, text: &str) -> String {
         if self == Mark::Entity {
             return text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+        }
+        if matches!(self, Mark::Alias | Mark::FieldOf | Mark::FieldOfEntity) && text == "this" {
+            return OWN_THIS.to_string();
         }
         if !matches!(self, Mark::Str | Mark::Code) {
             return text.to_string();
@@ -496,7 +509,7 @@ fn fits(mark: Mark, text: &str) -> bool {
         // The grammar of templates has `` ``` ``.
         Mark::Bytes => !text.is_empty() && !text.contains('`'),
         Mark::Clause | Mark::Title => !text.contains(['"', '<', ' ']),
-        Mark::Alias => named(""),
+        Mark::Alias | Mark::FieldOf | Mark::FieldOfEntity => named(""),
         Mark::Field => named("%.@"),
         // Between the bars of a table there is a space on each side.
         Mark::Nonterminal => named("[],?~+ _") && !text.starts_with(' '),
@@ -708,6 +721,7 @@ mod tests {
             "Let _y_ be the string-concatenation of *\"-\"* and Number::toString(-_x_, _radix_).",
             "If |Statement| is <emu-grammar>Statement : LabelledStatement</emu-grammar>, return `super`.",
             "Assert: _x_ is not ~key+value~ (see <emu-xref href=\"#sec-a\"></emu-xref>).",
+            "Let _this_ be _x_.[[&lt;_n_>]] or _x_.[[&lt;_this_&gt;]].",
         ] {
             assert_eq!(untokenize(&tokens(line)), line);
         }
@@ -756,6 +770,16 @@ mod tests {
                 "" => marked(Mark::Alias, "x"),
                 word => plain(word),
             })
+        );
+        // The field that an alias names (ECMA-402 §5), and an alias that has the name of the *this* value: `this_` in the notation.
+        assert_eq!(
+            kinds("_x_.[[&lt;_n_>]] _this_"),
+            vec![
+                marked(Mark::Alias, "x"),
+                plain("."),
+                marked(Mark::FieldOf, "n"),
+                marked(Mark::Alias, "this_")
+            ]
         );
         assert_eq!(
             kinds("2<sup>32</sup> × ~a~"),

@@ -209,6 +209,12 @@ impl Edition {
         Ok(out)
     }
 
+    /// The path in the directory of the text of a file that `Spec` names: the main one, or one that this imports, which is beside it.
+    pub fn page(&self, name: &str) -> PathBuf {
+        let main = Path::new(&self.file);
+        if name == crate::spec::MAIN { main.to_path_buf() } else { main.with_file_name(name) }
+    }
+
     /// The text, with its changes made when it is a later one.
     pub fn text(&self) -> Result<Spec> {
         self.text_with(if self.is_later() { Changes::Made } else { Changes::None })
@@ -236,6 +242,10 @@ impl Edition {
         }
         for clause in transcribed.iter().flat_map(|part| &part.clauses) {
             let Some(old) = &clause.of else { continue };
+            // It has all of the steps, and none of the old ones to compare.
+            if old.is_said {
+                continue;
+            }
             if old.adds {
                 let shown = words_of_rows(&before, &clause.id);
                 let shows = |line: &String| {

@@ -412,6 +412,55 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026. It is of the kind that he approved himself that day: "AsyncBlockStart accepts `empty`" above, where no program can see the difference either.
 - **Tests**: `corrections_have_a_page_and_fit`; test262: no run of `built-ins/Temporal` stops at the assertion. Without the correction nothing is generated.
 
+## ECMA-402
+
+Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, with the name in brackets, of the 13th edition, which every profile with this text has (spec 017 FR1). The words of this text are not in the repository (spec 003 FR14), so its steps are named by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's programs on Dec 30 2026. No run of test262 has these steps yet: `intl402` comes with the data of the locales.
+
+### Slips in the steps (twenty-one steps of eleven operations and functions, which the page lists)
+
+- **The reference**: these steps give a String where a List is needed, a mathematical value where a Number is and the other way round, name an object that is not there, ask a String whether it is *true*, or look into a variable that a closure cannot have set.
+- **Here** ([intl-slips](docs/spec-issues/intl-slips.md)): each does what another place of the same text says is meant. The page has both places for each.
+- **Why**: read as they are, the steps have no value, fail an assertion, or lose what a program asked for.
+- **All three engines** print what the page's programs print with the corrections.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### A time that is past is written without a minus sign (§18.5.2, step 11)
+
+- **The reference**: the number of a relative time is formatted with its sign, and put into the pattern for what is past.
+- **Here** ([intl-relative-time-sign](docs/spec-issues/intl-relative-time-sign.md)): its absolute value is formatted.
+- **Why**: the pattern says already that it is past: read as written, three hours ago would be `-3 hours ago`.
+- **All three engines** print `3 hours ago`, and test262 asks for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### A leap month has its mark as a number, too (§11.5.5, step 15.6.11)
+
+- **The reference**: a month as a number is that number and nothing else.
+- **Here** ([intl-leap-month-as-a-number](docs/spec-issues/intl-leap-month-as-a-number.md)): the implementation is asked for the string of a leap month.
+- **Why**: a leap month has the number of the month before it, so two months of one year would be written the same. The locales have a mark for it.
+- **All three engines** write it: `闰2` in Chinese, `2bis` in English.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### The separator between a second and its fraction is that of the numbering system (§11.5.5, step 15.3.5)
+
+- **The reference**: what stands before the fraction is a literal of the pattern.
+- **Here** ([intl-decimal-of-seconds](docs/spec-issues/intl-decimal-of-seconds.md)): behind a second, it is the decimal separator that belongs to the digits.
+- **Why**: a pattern is one for a locale, and a program can choose the numbering system. UTS #35 has no such patterns, and says to take the decimal separator.
+- **All three engines** do so: `5.25` with Latin digits and `۵٫۲۵` with those of Persian, for the same locale. Where no second is before the fraction, the literal stays: `Thu, 25`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
+### The width of an hour is that of its cycle (§11.1.2, step 32)
+
+- **The reference**: a format of a locale has one width for the hour, whether it is one of twelve or of twenty-four.
+- **Here** ([intl-hour-of-a-cycle](docs/spec-issues/intl-hour-of-a-cycle.md)): a format can have another one for twelve hours, which then takes its place.
+- **Why**: the locales write them so: one o'clock is `1:00 AM` and `01:00` in English.
+- **All three engines** print these two, and `resolvedOptions` says *"numeric"* for the first and *"2-digit"* for the second.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Tests**: `corrections_have_a_page_and_fit`.
+
 ## Proper tail calls, by profile
 
 - **Reference:** ECMA-262, §15.10 and §15.10.3 (PrepareForTailCall). A call in tail position in strict mode code gives up the execution context of the function it ends, so any number of such calls fits on the stack. The same holds for the calls that `Function.prototype.call`, `Function.prototype.apply` and `Reflect.apply` make.

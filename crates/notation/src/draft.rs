@@ -9,10 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 use notation::grammar::{self, Production};
 
-use crate::file::{self, Clause, Header, Item, KINDS, Kind, Members, Of};
+use crate::file::{self, Clause, Header, Item, KINDS, Kind, MEMBERS, Members, Of};
 use crate::layout::{
-    Place, Rows, Wording, Words, cell_place, figure, in_caption, internal_caption, params_of, rule_text,
-    show_path, split_aside, type_of,
+    INSTEAD, Place, Rows, Wording, Words, cell_place, code_points_of, figure, in_caption, internal_caption,
+    params_of, rule_text, show_path, split_aside, type_of,
 };
 use crate::names::{self, Equation, Names};
 use crate::phrase::{Looked, Phrasebook};
@@ -71,6 +71,12 @@ struct Drafter<'a> {
     asked: RefCell<BTreeSet<String>>,
     /// The line of the heading of the clause being read.
     heading: usize,
+    /// The id of that clause.
+    clause: String,
+    /// What a clause says that it takes the place of, with the sentence's line in the layout and its words.
+    superseded: BTreeMap<String, (String, Hole, Option<Wording>)>,
+    /// The constructor that the clause around it is about.
+    constructor: Option<String>,
     problems: Vec<Problem>,
 }
 
@@ -87,6 +93,9 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(At, String)>) -> Draft
         tested: vec![],
         asked: RefCell::default(),
         heading: 0,
+        clause: String::new(),
+        superseded: BTreeMap::new(),
+        constructor: None,
         problems: vec![],
     };
     let mut open: Vec<(String, String, Vec<Drafted>)> = Vec::new();
@@ -97,6 +106,7 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(At, String)>) -> Draft
         let tag = line.trim_start();
         if tag.starts_with("<emu-clause") || tag.starts_with("<emu-annex") {
             let id = spec::attribute(tag, "id").unwrap_or_default().to_string();
+            drafter.constructor = open.last().and_then(|(_, _, items)| constructor_of(items));
             open.push((id, tag.to_string(), vec![]));
             done.push((i, String::new(), vec![]));
         } else if matches!(tag, "</emu-clause>" | "</emu-annex>") {
@@ -151,10 +161,14 @@ pub fn draft(book: &Phrasebook, names: &Names, text: Vec<(At, String)>) -> Draft
             }
         }
         if !whole.is_empty() {
-            let of = drafter.of_edition(start).unwrap_or_else(|e| {
+            let of = drafter.of_edition(start, &id).unwrap_or_else(|e| {
                 drafter.problem(start, format!("{e:#}"));
                 None
             });
+            if let Some((_, (start, end, lines), wording)) = drafter.superseded.remove(&id) {
+                holes.insert(start, (end, lines));
+                words.0.extend(wording.map(|wording| ((id.clone(), 0, INSTEAD.to_string()), wording)));
+            }
             clauses.push(Clause { id, of, items: whole });
         }
     }
@@ -214,6 +228,16 @@ fn augmented(tag: &str) -> Option<&str> {
     Some(name)
 }
 
+/// The constructor that the items of a clause say something about.
+fn constructor_of(items: &[Drafted]) -> Option<String> {
+    items.iter().rev().find_map(|item| match &item.item {
+        Item::Object(name, facts) if facts.iter().any(|fact| fact.parts()[0].text() == "constructor") => {
+            Some(name.clone())
+        }
+        _ => None,
+    })
+}
+
 /// The indentation of a line.
 fn indent(line: &str) -> &str {
     &line[..line.len() - line.trim_start().len()]
@@ -269,7 +293,8 @@ impl Drafter<'_> {
             self.heading(i, end, clause_tag, items);
             return end;
         }
-        let clause = format!("#{}", spec::attribute(clause_tag, "id").unwrap_or_default());
+        self.clause = spec::attribute(clause_tag, "id").unwrap_or_default().to_string();
+        let clause = format!("#{}", self.clause);
         if let Some(name) = augmented(tag) {
             // “The static semantics of VarDeclaredNames in … are augmented with the following:”
             let mut item = Drafted::new(Item::Rules(name.to_string(), vec![]));
@@ -296,12 +321,17 @@ impl Drafter<'_> {
                 return end;
             }
         }
-        if let Some(text) = tag.strip_prefix("<p>").and_then(|t| t.strip_suffix("</p>"))
+        // The description of an operation can have all that there is of it.
+        let said = [("<p>", "</p>", Kind::Function), ("<dd>", "</dd>", Kind::Operation)];
+        let said = said.iter().find_map(|(open, close, of)| {
+            Some((open, tag.strip_prefix(open)?.strip_suffix(close)?, close, *of))
+        });
+        if let Some((open, text, close, of)) = said
             && let Some(phrase) = self.book.exact("prose", text)
         {
             match items.last_mut() {
                 Some(Drafted { item: Item::Algorithm(header, steps), holes, words, .. })
-                    if header.kind == Kind::Function && steps.is_empty() =>
+                    if header.kind == of && steps.is_empty() =>
                 {
                     // Two sentences can mean the same steps.
                     if let Some(choices) = self.book.solve(&phrase.pattern, "prose", text)
@@ -310,7 +340,7 @@ impl Drafter<'_> {
                         words.insert("p".to_string(), Wording { choices, ..Wording::default() });
                     }
                     *steps = phrase.pattern.several().iter().cloned().map(Line::of).collect();
-                    holes.push((i, i + 1, vec![format!("{}<p>{{{{prose}}}}</p>", indent(&line))]));
+                    holes.push((i, i + 1, vec![format!("{}{open}{{{{prose}}}}{close}", indent(&line))]));
                 }
                 _ => self.problem(i, "steps in prose of nothing"),
             }
@@ -554,8 +584,10 @@ impl Drafter<'_> {
                 // What the phrasebook knows to be a remark is one. In the list of what an object is,
                 // every sentence has to be a fact or a remark.
                 let remark = self.book.remarks.iter().any(|start| text.starts_with(start.as_str()));
-                let listed =
-                    close == "</li>" && matches!(items.last(), Some(Drafted { item: Item::Object(..), .. }));
+                let is_slot = |fact: &Term| fact.parts()[0].text().starts_with("slot");
+                // The list under a sentence about internal slots says what their values are like.
+                let listed = close == "</li>"
+                    && matches!(items.last(), Some(Drafted { item: Item::Object(_, facts), .. }) if !facts.iter().all(is_slot));
                 if !remark && (listed || TELLING.iter().any(|words| text.contains(words))) {
                     self.problem(i, format!("{e:#}"));
                 }
@@ -563,6 +595,12 @@ impl Drafter<'_> {
             }
         };
         let (kind, args) = (fact.parts()[0].text(), fact.parts()[1].parts());
+        if let ("supersedes", [Term::Node("enum", clause)]) = (kind, args) {
+            let hole = (i, end, vec![format!("{}{open}{{{{{INSTEAD}}}}}{close}", indent(&self.lines[i]))]);
+            let said = (clause[0].text().to_string(), hole, words.into_values().next());
+            self.superseded.insert(self.clause.clone(), said);
+            return;
+        }
         let named = args.first().filter(|a| a.is("intrinsic")).map(|a| a.parts()[0].text().to_string());
         match (kind, named) {
             ("functionPrototype" | "objectPrototype" | "dataAttributes" | "accessorAttributes", _) => {
@@ -581,6 +619,27 @@ impl Drafter<'_> {
                 let same = matches!(items.last(), Some(Drafted { item: Item::Object(..), .. }));
                 if !(same && kind == "is") {
                     items.push(Drafted::new(Item::Object(name, vec![])));
+                }
+            }
+            // “Internal slots”: the clause is about those of the constructor that the one around it is about (ECMA-402).
+            ("slot" | "slots", _) if items.is_empty() => {
+                items.extend(self.constructor.clone().map(|name| Drafted::new(Item::Object(name, vec![]))));
+            }
+            ("anonymousFunction", _) => {
+                let header = Header {
+                    kind: Kind::Function,
+                    name: args[0].parts()[0].text().to_string(),
+                    params: vec![],
+                    returns: None,
+                    receiver: None,
+                    skip_return_checks: false,
+                    facts: vec![],
+                };
+                items.push(Drafted::new(Item::Algorithm(header, vec![])));
+            }
+            ("called", _) => {
+                if let Some(Drafted { item: Item::Algorithm(header, _), .. }) = items.last_mut() {
+                    header.params = file::called_with(args);
                 }
             }
             ("value" | "see" | "accessor" | "steps", _) => {
@@ -1306,17 +1365,20 @@ impl Drafter<'_> {
             let mut own = vec![name.clone()];
             for (j, &column) in looked.iter().flat_map(|table| &table.columns).enumerate().skip(1) {
                 let cell = row[column].as_ref().context("a cell that reaches down")?;
-                let (term, hole) = self.cell(cell, (i, j), None, &mut words)?;
+                let (term, hole) = self.cell(cell, (i, j), None, false, &mut words)?;
                 own.push(term);
                 holes.push(hole);
             }
             cells.push(Term::node("row", own));
             all.push(Term::node("member", vec![name, of, Term::List(only)]));
         }
+        // `Field`, `Meaning`: a table that says what each field is there for, and nothing of types.
+        let has_only_meanings = headings.len() == 2 && headings[1] == "Meaning";
         ensure!(
             all.iter().any(|member| !member.parts()[1].is("tany"))
                 || matches!(kind, "slots" | "components")
-                || looked.is_some(),
+                || looked.is_some()
+                || has_only_meanings,
             "no column with the types"
         );
         let table = looked.map(|looked| {
@@ -1345,9 +1407,14 @@ impl Drafter<'_> {
         Some((at, caption.to_string(), self.caption(caption)?))
     }
 
-    /// What the clause that starts on a line does to one of the edition: its id or an old one is that clause's, or its heading links to
-    /// it. Where it leaves out what stays, `[...]`, it adds; so does one with rows of a table and no headings.
-    fn of_edition(&self, start: usize) -> Result<Option<Of>> {
+    /// What the clause that starts on a line does to one of the edition: its id or an old one is that clause's, its heading links to it, or
+    /// one of its sentences says that it takes the place of that one. Where it leaves out what stays, `[...]`, it adds; so does one with
+    /// rows of a table and no headings.
+    fn of_edition(&self, start: usize, id: &str) -> Result<Option<Of>> {
+        if let Some((clause, ..)) = self.superseded.get(id) {
+            ensure!(self.names.edition.contains(clause), "the edition has no {clause}");
+            return Ok(Some(Of { clause: clause.clone(), adds: false, is_said: true }));
+        }
         let tag = &self.lines[start];
         let ids = spec::attribute(tag, "id").into_iter();
         let ids = ids.chain(spec::attribute(tag, "oldids").into_iter().flat_map(|old| old.split(',')));
@@ -1381,7 +1448,7 @@ impl Drafter<'_> {
         }
         let has = |start: &str| own.iter().any(|line| line.starts_with(start));
         let adds = has("<p>[...]</p>") || (has("<emu-table") && !has("<th>") && !has("<th "));
-        Ok(Some(Of { clause, adds }))
+        Ok(Some(Of { clause, adds, is_said: false }))
     }
 
     /// What a table with this caption lists, of what, and the caption with `*` for its name.
@@ -1400,7 +1467,15 @@ impl Drafter<'_> {
             ("optional properties", "", " Optional Properties"),
             ("properties", "", " Properties"),
             ("results", "", " Operations"),
+            ("fields", "", ""),
         ];
+        // One that the phrasebook knows as a whole.
+        if let Some((of, _)) = self.book.captions.iter().find(|(_, known)| known == caption)
+            && let Some((kind, name)) =
+                MEMBERS.iter().find_map(|kind| Some((*kind, of.strip_prefix(kind)?.trim_start())))
+        {
+            return Some((kind, name.to_string(), format!("= {caption}")));
+        }
         // The name with the capitals that it has in a sentence.
         let known = |kind: &str, shown: &str| {
             let types = self.book.phrases.iter().filter(|phrase| phrase.category == "kind");
@@ -1414,8 +1489,8 @@ impl Drafter<'_> {
             let shown = caption.strip_prefix(before)?.strip_suffix(after)?;
             let name = match known(kind, shown) {
                 Some(name) => name,
-                // `Iterator Record Fields`: the Record's own name has the word, too.
-                None if *after == " Record Fields" => return None,
+                // `Iterator Record Fields`: the Record's own name has the word, too. A caption without any other word is the name.
+                None if *after == " Record Fields" || before.is_empty() && after.is_empty() => return None,
                 None => shown.to_string(),
             };
             let is_interface = kind.ends_with("properties");
@@ -1473,7 +1548,9 @@ impl Drafter<'_> {
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         for i in start..end {
             let tag = self.lines[i].trim();
-            if tag == "<tr>" {
+            if let Some(cell) = Cell::alone(&self.lines, i) {
+                rows.push(vec![cell]);
+            } else if tag == "<tr>" {
                 rows.push(vec![]);
             } else if tag.starts_with("<td") {
                 rows.last_mut().context("a cell outside a row")?.push(Cell::at(&self.lines, i)?);
@@ -1528,7 +1605,8 @@ impl Drafter<'_> {
                     // The name of a code point is in the next column.
                     let name = cells.peek().map(|next| next.text.clone());
                     let place = (out.len(), parts.len());
-                    let (term, mut hole) = self.cell(&cell, place, name.as_deref(), &mut words)?;
+                    let is_plain = table.has_plain_keys && parts.is_empty();
+                    let (term, mut hole) = self.cell(&cell, place, name.as_deref(), is_plain, &mut words)?;
                     if !has_begun && !parts.is_empty() {
                         hole.2[0] =
                             hole.2[0].replacen("{{cell", &format!("{{{{cell under={}", parts.len()), 1);
@@ -1555,18 +1633,31 @@ impl Drafter<'_> {
         cell: &Cell,
         (row, column): (usize, usize),
         name: Option<&str>,
+        is_plain: bool,
         words: &mut BTreeMap<String, Wording>,
     ) -> Result<(Term, Hole)> {
         let place = cell_place(row, column);
-        let (before, term, hole, after) = match cell_value(&cell.text, column == 0, name) {
-            Some((before, term, after)) => {
-                (before, term, if column == 0 { "{{key}}" } else { "{{cell}}" }, after)
-            }
-            None => {
-                let term = self.words(&place, &cell.text, "expr", words);
-                let term = term.with_context(|| format!("a cell: {}", cell.text))?;
-                (String::new(), term, "{{cell words}}", String::new())
-            }
+        let kind = if column == 0 { "key" } else { "cell" };
+        let of = |head, text: &str| Term::node(head, vec![Term::word(text)]);
+        let value = match is_plain {
+            true => Some((String::new(), of("string", &cell.text), String::new())),
+            false => cell_value(&cell.text, column == 0, name),
+        };
+        let (before, term, hole, after) = if cell.text.is_empty() {
+            (String::new(), of("enum", "empty"), format!("{{{{{kind} nothing}}}}"), String::new())
+        } else if let Some(text) = code_points_of(&cell.text) {
+            (String::new(), of("text", &text), format!("{{{{{kind} code points}}}}"), String::new())
+        } else if let Some((before, term, after)) = value {
+            (before, term, format!("{{{{{kind}}}}}"), after)
+        } else {
+            let (term, option) = match self.words(&place, &cell.text, "expr", words) {
+                Ok(term) => (term, "words"),
+                Err(e) => match self.words(&place, &cell.text, "cell", words) {
+                    Ok(term) => (term, "sentence"),
+                    Err(_) => return Err(e.context(format!("a cell: {}", cell.text))),
+                },
+            };
+            (String::new(), term, format!("{{{{{kind} {option}}}}}"), String::new())
         };
         Ok((term, cell.hole(&format!("{before}{hole}{after}"))))
     }
@@ -1841,6 +1932,14 @@ impl Cell {
         (self.line, self.line + 1, vec![format!("{}{hole}{}", self.before, self.after)])
     }
 
+    /// The only cell of a row that stands on one line: `<tr><td>acre</td></tr>`.
+    fn alone(lines: &[String], i: usize) -> Option<Cell> {
+        let (indent, rest) = lines[i].split_once("<tr><td>")?;
+        let text = rest.strip_suffix("</td></tr>").filter(|text| !text.contains("<td"))?;
+        let (before, after) = (format!("{indent}<tr><td>"), "</td></tr>".to_string());
+        Some(Cell { line: i, before, text: text.to_string(), after, height: 1 })
+    }
+
     /// The cell whose tag is on line `i`. Its content is on that line too, or on the next.
     fn at(lines: &[String], i: usize) -> Result<Cell> {
         let line = &lines[i];
@@ -1878,7 +1977,8 @@ fn cell_value(text: &str, is_key: bool, name: Option<&str>) -> Option<(String, T
         let term = Term::node("string", vec![Term::word(name)]);
         return Some((String::new(), term, "<br>".to_string()));
     }
-    if let Some(name) = text.strip_prefix('~').and_then(|t| t.strip_suffix('~')) {
+    if let Some(name) = text.strip_prefix('~').and_then(|t| t.strip_suffix('~')).filter(|t| !t.contains('~'))
+    {
         return Some(("~".to_string(), Term::node("enum", vec![Term::word(name)]), "~".to_string()));
     }
     // A Number.
@@ -1928,7 +2028,9 @@ fn cell(text: &str) -> Option<(String, Term, String)> {
         ("string", "*\"", "\"*"),
     ];
     for (head, open, close) in marks {
-        if let Some(inner) = text.strip_prefix(open).and_then(|t| t.strip_suffix(close)) {
+        // Several values, `*"narrow"*, *"short"*`, are not one.
+        let inner = text.strip_prefix(open).and_then(|t| t.strip_suffix(close));
+        if let Some(inner) = inner.filter(|inner| !inner.contains(close)) {
             return Some((open.to_string(), Term::node(head, vec![Term::word(inner)]), close.to_string()));
         }
     }

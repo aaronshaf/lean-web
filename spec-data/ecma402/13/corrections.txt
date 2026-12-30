@@ -1,0 +1,186 @@
+# What is generated differently from how ECMA-402 writes it (docs/notation.md, "Corrections"). Each has a page in docs/spec-issues/. Every profile that
+# has this text has them.
+
+correction intl-slips
+  in sec-Intl.Locale.prototype.maximize Intl.Locale.prototype.maximize
+  step 4 #a617928bc16df8e0
+  becomes
+    return ! Construct(%Intl.Locale%, « maximal »)
+
+correction intl-slips
+  in sec-Intl.Locale.prototype.minimize Intl.Locale.prototype.minimize
+  step 4 #65d4da5c7e0a337e
+  becomes
+    return ! Construct(%Intl.Locale%, « minimal »)
+
+correction intl-slips
+  in sec-Intl.DurationFormat Intl.DurationFormat
+  step 2 #d0b5dbc1fac65ac4
+  has
+    "%Intl.DurationFormat.prototype%"
+  in the place of
+    "%Intl.DurationFormatPrototype%"
+
+correction intl-slips
+  in sec-Intl.DurationFormat Intl.DurationFormat
+  step 8 #2085cc87d715c331
+  becomes
+    let digitalFormat = #fieldNamed(resolvedLocaleData.[[DigitalFormat]], r.[[nu]])
+
+correction intl-slips
+  in sec-Intl.DurationFormat.prototype.formatToParts Intl.DurationFormat.prototype.formatToParts
+  step 7.5 #79b3e0dd22850b16
+  becomes
+    perform ! CreateDataPropertyOrThrow(result, ! ToString(#toNumber(n)), obj)
+
+correction intl-slips
+  in sec-formatnumericseconds FormatNumericSeconds
+  step 13.1 #d93c71e61deb5e96
+  becomes
+    perform ! CreateDataPropertyOrThrow(nfOpts, "maximumFractionDigits", #toNumber(fractionDigits))
+
+correction intl-slips
+  in sec-formatnumericseconds FormatNumericSeconds
+  step 13.2 #b3b7e311b2243d40
+  becomes
+    perform ! CreateDataPropertyOrThrow(nfOpts, "minimumFractionDigits", #toNumber(fractionDigits))
+
+correction intl-slips
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.8.2.4.1 #d93c71e61deb5e96
+  becomes
+    perform ! CreateDataPropertyOrThrow(nfOpts, "maximumFractionDigits", #toNumber(fractionDigits))
+
+correction intl-slips
+  in sec-partitiondurationformatpattern PartitionDurationFormatPattern
+  step 4.8.2.4.2 #b3b7e311b2243d40
+  becomes
+    perform ! CreateDataPropertyOrThrow(nfOpts, "minimumFractionDigits", #toNumber(fractionDigits))
+
+correction intl-slips
+  in sec-PartitionRelativeTimePattern PartitionRelativeTimePattern
+  step 12 #d0710386cce65728
+  becomes
+    let pr = ResolvePlural(relativeTimeFormat.[[PluralRules]], #toMath(value)).[[PluralCategory]]
+
+correction intl-slips
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 2 #a22eb0b2e872c38a
+  becomes
+    let captured = Record { [[hour12]]: undefined }
+
+correction intl-slips
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 3 #8b59a7b257fcae93
+  becomes
+    let modifyResolutionOptions = closure(options) captures (captured)
+      set captured.[[hour12]] = options.[[hour12]]
+      #removeField(options, [[hour12]])
+      if captured.[[hour12]] is not undefined then set options.[[hc]] = null
+      return ~unused~
+
+correction intl-slips
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 5 #f8f7f6db447a55d0
+  becomes
+    set options = optionsResolution.[[Options]]
+    let hour12 = captured.[[hour12]]
+
+correction intl-slips
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 12 #f34de7081fc05b92
+  becomes
+    if hour12 is "true" then
+      let hc = resolvedLocaleData.[[hourCycle12]]
+
+correction intl-slips
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 13 #d33a6f5bff1c1d95
+  becomes
+    else if hour12 is "false" then
+      let hc = resolvedLocaleData.[[hourCycle24]]
+
+correction intl-slips
+  in sec-basicformatmatcher BasicFormatMatcher
+  step 10.2.6.1.5 #60d3ab3141bba33a
+  becomes
+    else if optionsProp is not formatProp then set score = score - removalPenalty
+
+correction intl-slips
+  in sec-basicformatmatcher BasicFormatMatcher
+  step 10.2.6.3.5 #60d3ab3141bba33a
+  becomes
+    else if optionsProp is not formatProp then set score = score - removalPenalty
+
+correction intl-slips
+  in sec-basicformatmatcher BasicFormatMatcher
+  step 10.2.6.5 #e19f513282ec0eb8
+  becomes
+    else if optionsProp is not formatProp then
+      set score = score - removalPenalty
+
+correction intl-slips
+  in sec-basicformatmatcher BasicFormatMatcher
+  step 10.2.7 #3a7fbbb339095c72
+  becomes
+    else if optionsProp is not formatProp then
+      if property is "fractionalSecondDigits" then
+        let values = « 1, 2, 3 »
+      else
+        let values = « "2-digit", "numeric", "narrow", "short", "long" »
+      let optionsPropIndex = #indexOf(values, optionsProp)
+      let formatPropIndex = #indexOf(values, formatProp)
+      let delta = #max(#min(formatPropIndex - optionsPropIndex, 2), - 2)
+      if delta = 2 then set score = score - longMorePenalty
+      else if delta = 1 then set score = score - shortMorePenalty
+      else if delta = - 1 then set score = score - shortLessPenalty
+      else if delta = - 2 then set score = score - longLessPenalty
+
+correction intl-slips
+  in sec-iswellformedlanguagetag IsWellFormedLanguageTag
+  step 11.7 #e5add7aecc79f13d
+  becomes
+    if tlangVariants is not undefined and #hasDuplicates(SubtagsOf(tlangVariants)) then return false
+
+correction intl-relative-time-sign
+  in sec-PartitionRelativeTimePattern PartitionRelativeTimePattern
+  step 11 #2b6ad5ae808a034f
+  becomes
+    let fv = PartitionNumberPattern(relativeTimeFormat.[[NumberFormat]], #abs(#toMath(value)))
+
+correction intl-slips
+  in sec-canonicalcodefordisplaynames CanonicalCodeForDisplayNames
+  step 4.2 #57f1f29399577e50
+  becomes
+    if StringIndexOf(code, "_", 0) is not ~not-found~ then throw RangeError
+
+# Where a locale writes something that the text has no place for, and every engine does what the locale does.
+
+correction intl-leap-month-as-a-number
+  in sec-formatdatetimepattern
+  adds
+    implementation operation LeapMonthInLocale(dateTimeFormat: Intl.DateTimeFormat, month: String): String
+
+correction intl-leap-month-as-a-number
+  in sec-formatdatetimepattern FormatDateTimePattern
+  step 15.6.11 #5c64094554cf1aea
+  becomes
+    if p is "month" and f is one of ("numeric", "2-digit") and #hasFieldNamed(tm, "LeapMonth") then set fv = LeapMonthInLocale(dateTimeFormat, fv)
+    #append(Record { [[Type]]: p, [[Value]]: fv }, result)
+
+correction intl-decimal-of-seconds
+  in sec-formatdatetimepattern FormatDateTimePattern
+  step 15.3.5 #05d48c32e0878cb9
+  becomes
+    let count = #listLength(result)
+    if count > 1 and result[count - 2].[[Type]] is "second" and result[count - 1].[[Type]] is "literal" then
+      let before = result[count - 1]
+      set before.[[Value]] = NumberSymbol(nf, ~decimal separator~)
+    #append(Record { [[Type]]: "fractionalSecond", [[Value]]: fv }, result)
+
+correction intl-hour-of-a-cycle
+  in sec-createdatetimeformat CreateDateTimeFormat
+  step 32 #31bef43951bf63df
+  becomes
+    if hc is one of ("h11", "h12") and #hasFieldNamed(bestFormat, "FormatOfTwelveHours") then set bestFormat = #fieldNamed(bestFormat, "FormatOfTwelveHours")
+    set dateTimeFormat.[[DateTimeFormat]] = bestFormat

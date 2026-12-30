@@ -723,6 +723,18 @@ theorem good_onStore {need : M.Store → Need} (f : StoreOp M) : Good (onStore f
   event {step σ s answer} hf := by unfold onStore at hf; split at hf <;> cases hf
   exact_ {step σ s answer} hf := by unfold onStore at hf; split at hf <;> cases hf
 
+/-- What the implementation of a text answers is nothing of the page's either. -/
+theorem good_ofImplementation {need : M.Store → Need} (alg : AlgId) (args : List (Value M)) : Good (Op.ofImplementation alg args) need where
+  keeps {step σ s s'} hl := by
+    unfold Op.ofImplementation at hl
+    split at hl
+    · cases hl; exact .refl s
+    · cases hl; exact .refl s
+    · exact hl.elim
+    · exact hl.elim
+  event {step σ s answer} hf := by unfold Op.ofImplementation at hf; split at hf <;> cases hf
+  exact_ {step σ s answer} hf := by unfold Op.ofImplementation at hf; split at hf <;> cases hf
+
 theorem good_op (more : StoreOps M) (alg : AlgId) (args : List (Value M)) :
     Good ((environment M more).op alg args) (need alg args) := by
   unfold Environment.op
@@ -740,7 +752,7 @@ theorem good_op (more : StoreOps M) (alg : AlgId) (args : List (Value M)) :
       · next ho => cases hf; exact good_own ho
       · obtain ⟨g, _, rfl⟩ := Option.map_eq_some_iff.mp hf
         exact good_onStore g
-    · exact .unsupported _
+    · exact good_ofImplementation alg args
 
 /-- spec 014 FR2: the page keeps ECMA-262's requirements on hosts, and its ledger only grows. -/
 theorem hostLaws (more : StoreOps M) : Laws (environment M more) State.Valid where

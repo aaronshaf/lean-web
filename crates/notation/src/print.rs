@@ -62,6 +62,7 @@ fn shown(term: &Term) -> (String, Level) {
     };
     let mark = |open: &str, close: &str| format!("{open}{}{close}", name(&parts[0]));
     let text = match (*head, parts.as_slice()) {
+        ("var", [Term::Meta(place)]) => format!("_${place}_"),
         ("var" | "math", [text]) => name(text),
         ("number", _) => mark("", "𝔽"),
         ("bigint", _) => mark("", "ℤ"),
@@ -271,6 +272,7 @@ pub fn ty(term: &Term) -> String {
         ("tname", [text]) => name(text),
         ("tnode", [nt]) => format!("|{}|", name(nt)),
         ("tvalue", [value]) => expr(value),
+        ("tamong", [values]) => format!("one of {}", expr(values)),
         ("tlist", [item]) => format!("List of {}", single_type(item)),
         ("tnonempty", [item]) => format!("nonempty List of {}", single_type(item)),
         ("tcompletion", [kind, content]) => match content.is("tany") {
@@ -496,6 +498,7 @@ const TYPES: &[&str] = &[
     "tname",
     "tnode",
     "tvalue",
+    "tamong",
     "tlist",
     "tnonempty",
     "tcompletion",

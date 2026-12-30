@@ -170,18 +170,17 @@ pub fn boolean(b: bool) -> Code {
     atom(if b { "true" } else { "false" })
 }
 
-/// The generated module's name for a part: `sec-if-statement` is `IfStatement`. A name that ends with `Test` is that of a module with cases
-/// (spec 003 FR2), so `hit-test` is `HitTestSteps`.
+/// The generated module's name for a part: `sec-if-statement` is `IfStatement`. A name does not start with a digit:
+/// `sec-402-well-known-intrinsic-objects` is `The402WellKnownIntrinsicObjects`. One that ends with `Test` is that of a module with
+/// cases (spec 003 FR2), so `hit-test` is `HitTestSteps`.
 pub fn module_of(id: &str) -> String {
-    let name: String = id
-        .strip_prefix("sec-")
-        .unwrap_or(id)
-        .split(['-', '.', '%'])
-        .map(|word| {
-            let mut chars = word.chars();
-            chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
-        })
-        .collect();
+    let words = id.strip_prefix("sec-").unwrap_or(id).split(['-', '.', '%', '/']).map(|word| {
+        let mut chars = word.chars();
+        chars.next().map_or(String::new(), |first| first.to_uppercase().chain(chars).collect())
+    });
+    let the =
+        if id.trim_start_matches("sec-").starts_with(|c: char| c.is_ascii_digit()) { "The" } else { "" };
+    let name: String = [the.to_string()].into_iter().chain(words).collect();
     if name.ends_with("Test") { name + "Steps" } else { name }
 }
 
@@ -264,9 +263,15 @@ pub fn mentions(text: &str, names: &HashSet<String>) -> bool {
     false
 }
 
-/// Whether a String of the code, `u%"…"`, has more than 16 code units. An escape counts with what it is written with.
+/// Whether a String of the code, `u%"…"`, has more than 16 code units. An escape counts with what it is written with. A piece of code can have several of
+/// them, as the row of a table does.
 fn has_a_long_text(code: &Code) -> bool {
-    let is_long = |text: &str| text.starts_with("u%\"") && text.encode_utf16().count() > "u%\"\"".len() + 16;
+    let is_long = |code: &str| {
+        code.split("u%\"").skip(1).any(|text| {
+            let end = text.match_indices('"').find(|(at, _)| !text[..*at].ends_with('\\'));
+            text[..end.map_or(text.len(), |(at, _)| at)].encode_utf16().count() > 16
+        })
+    };
     match code {
         Code::Atom(text) => is_long(text),
         Code::Apply(head, args) => is_long(head) || args.iter().any(has_a_long_text),
@@ -311,6 +316,20 @@ mod tests {
         }
     }
 
+    /// spec 010 FR4, spec 003 FR2: a module has the name of its clause, which doesn't begin with a digit and isn't that of a module with cases.
+    #[test]
+    fn a_module_has_the_name_of_its_clause() {
+        for (id, expected) in [
+            ("sec-if-statement", "IfStatement"),
+            ("sec-Intl.Locale", "IntlLocale"),
+            ("sec-%intlsegmentsprototype%-object", "IntlsegmentsprototypeObject"),
+            ("sec-402-well-known-intrinsic-objects", "The402WellKnownIntrinsicObjects"),
+            ("hit-test", "HitTestSteps"),
+        ] {
+            assert_eq!(module_of(id), expected);
+        }
+    }
+
     /// spec 010 FR5, spec 003 FR17: a definition with a String of more than 16 code units builds without a warning.
     #[test]
     fn long_texts_get_their_option() {
@@ -326,5 +345,15 @@ mod tests {
             define("toLocaleLowerCase")
                 .starts_with("\nset_option exponentiation.threshold 16777216 in\ndef x : Expr")
         );
+        // In one piece with others, as in the row of a table.
+        let row = |a: &str, b: &str| {
+            super::has_a_long_text(&atom(format!("(.string u%\"{a}\", .string u%\"{b}\")")))
+        };
+        assert!(
+            row("mile", "mile-scandinavian")
+                && row("mile-scandinavian", "mile")
+                && row("one \\\"mile\\\" of them", "")
+        );
+        assert!(!row("fluid-ounce", "fluid-ounce") && !row("", "mile-scandinavia"));
     }
 }

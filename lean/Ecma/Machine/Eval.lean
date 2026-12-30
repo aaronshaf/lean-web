@@ -642,8 +642,9 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isDataProperty, args => propertyIs (fun | .data .. => true | _ => false) args σ
   | .isAccessorProperty, args => propertyIs (fun | .accessor .. => true | _ => false) args σ
   | .hasSlotNamed, [.obj o, .enum f] => .ok (isThere (M.field σ o f))
+  | .hasFieldNamed, [.record r, n] => Prim.hasFieldNamed σ r n
   | .isFullyPopulated, [.record d] => .ok (isFullyPopulated σ d)
-  | .hasNoFields, [.record d] => .ok (M.fields σ d).isEmpty
+  | .hasNoFields, [.record d] => (Prim.allFieldsOf σ d).map (·.isEmpty)
   | .hasNoOwnProperties, [.obj o] => .ok (M.propKeys σ o).isEmpty
   | .allConfigurable, [.obj o] => .ok (allConfigurable σ o (M.propKeys σ o))
   | .isIntrinsicName, [.str s] =>
@@ -1216,7 +1217,7 @@ def listHasByValue (vs : List (Value M)) (σ : M.Store) : Except Fault Bool :=
 /-- "`v` has a [[f]] field" -/
 def hasFieldOf (f : Name) (v : Value M) (σ : M.Store) : Except Fault Bool :=
   match v with
-  | .record r | .obj r => .ok (isThere (M.field σ r f))
+  | .record r | .obj r => Prim.hasField σ r f
   | .completion .. => .ok (Nat.beq f n%"Type" || Nat.beq f n%"Value" || Nat.beq f n%"Target")
   | _ => badTest
 

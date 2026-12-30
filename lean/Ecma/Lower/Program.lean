@@ -269,6 +269,12 @@ def localeParameters : List (Name × Nat) :=
    (n%"%Date.prototype.toLocaleDateString%", 2), (n%"%Date.prototype.toLocaleString%", 2),
    (n%"%Date.prototype.toLocaleTimeString%", 2)]
 
+/-- How many parameters of a function are for ECMA-402 alone: none where the function is the one that ECMA-402 defines anew, whose parameters have names of
+their own. -/
+def reservedParameters (a : Alg) : Nat :=
+  let isReserved := a.params.any fun x => Nat.beq x.name n%"reserved1"
+  if isReserved then (localeParameters.lookup a.id).getD 0 else 0
+
 /-- Code that stops the run where one of the first `n` parameters of a built-in function is given. The locals before them are the
 *this* value and NewTarget. -/
 def refuseLocale (n : Nat) : Def → Def
@@ -293,10 +299,11 @@ def tellEnvironment (a : Alg) : Alg :=
 
 /-- The definitions from a source. -/
 def Source.define (p : Notation.Program) : Source → List (Name × Def)
-  | .alg id => match p.algs.find? id, localeParameters.lookup id with
-    | some a, some n => (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
-    | some a, none => defineAlg p.productions (tellEnvironment a)
-    | none, _ => []
+  | .alg id => match p.algs.find? id with
+    | some a => match reservedParameters a with
+      | 0 => defineAlg p.productions (tellEnvironment a)
+      | n => (defineAlg p.productions a).map fun (x, d) => (x, refuseLocale n d)
+    | none => []
   | .copy id of => match p.algs.find? of with
     | some a => defineAlg p.productions { a with id }
     | none => []

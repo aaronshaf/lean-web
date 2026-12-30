@@ -306,5 +306,9 @@ structure Ops extends Sorts where
   /-- "an implementation-defined string that is either the empty String or the string-concatenation of" a space and "an
   implementation-defined timezone name" in parentheses, for UTC (§21.4.4.41.3). -/
   utcName : Utf16
+  /-- What the implementation answers to an operation that a text beside ECMA-262 leaves to it, such as those of ECMA-402: the operation by its
+  name, its arguments, and the store, where it can make a value. An algorithm as the answer means that the operation does what that one does. `none`
+  when the model has no operation of that name, and the name of what is missing when it has no answer to these arguments. -/
+  implementation : Name → List (Val toSorts) → Store → Option (Except Name (Val toSorts × Store)) := fun _ _ _ => none
 
 end Ecma

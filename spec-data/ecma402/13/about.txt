@@ -1,0 +1,5 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: ECMA-402
+input: ecma402
+file: spec/index.html
+edition: es2026

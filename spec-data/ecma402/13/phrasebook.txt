@@ -1,0 +1,920 @@
+# The words that ECMA-402 uses beside those of ES2026, each by its place in the text: its terms do not let us write them down
+# (docs/notation.md, "Words by their place"). `notation words --edition ecma402/13` prints them.
+
+[tables]
+table-402-well-known-intrinsic-objects: 1 2
+table-sanctioned-single-unit-identifiers: 1 by name with plain keys
+table-collator-resolvedoptions-properties: 1 2 3
+table-datetimeformat-components: 1 2 3
+table-datetimeformat-resolvedoptions-properties: 1 2 3
+table-datetimeformat-range-pattern-record: 1 by name
+table-datetimeformat-tolocaltime-record: 1 3 by name
+table-displaynames-resolvedoptions-properties: 1 2 by name
+table-validcodefordatetimefield: 1
+table-durationformat: 1 2 3 4
+table-durationformat-resolvedoptions-properties: 1 2 3
+table-partition-duration-format-pattern: 1 2 3 4
+table-listformat-resolvedoptions-properties: 1 2 by name
+table-locale-weekday-string-value: 1 2 3
+table-numberformat-resolvedoptions-properties: 1 2 3
+table-numbering-system-digits: 1 2 with plain keys
+table-intl-rounding-modes: 1
+table-intl-unsigned-rounding-modes: 1 2 3
+table-pluralrules-resolvedoptions-properties: 1 2 3
+table-relativetimeformat-resolvedoptions-properties: 1 2 by name
+table-segmenter-resolvedoptions-properties: 1 2 by name
+
+[captions]
+fields ToLocalTime Record | @sec-datetimeformat-tolocaltime-records:7.14-43 #97553e921c62248d
+
+[typenames]
+language tag = String
+well-formed language tag = String
+Unicode canonicalized locale identifier | @sec-canonicalizeunicodelocaleid:5.4-44 #33a73f3431d07f62 | @sec-language-tags:7.271-310 #9ab6fdbfbc239912 | String
+Unicode locale extension sequence | @sec-canonicalizeunicodelocaleid:13.126-160 #3ad3cf0f0e30c99f | - | String
+Available Locales List = List of language tag
+Language Priority List = List of language tag
+Pattern String = String
+service constructor = function object
+nonnegative mathematical value | @sec-torawprecision:4.6-38 #af6bf4b4cb1b033e | - | mathematical value
+Intl mathematical value = mathematical value | ~positive-infinity~ | ~negative-infinity~ | ~not-a-number~ | ~negative-zero~
+rounding mode = String
+unsigned rounding mode = ~zero~ | ~infinity~ | ~half-zero~ | ~half-infinity~ | ~half-even~
+Resolution Option Descriptor
+DateTime Format Record
+DateTime Range Pattern Record
+DateTime Range Pattern Format Record
+DateTime Range Pattern Part Record
+DateTime Styles Record
+DateTime Style Record
+DateTime Connector Record
+DateTime Date Range Record
+DateTime Time Range Record
+DateTime Style Range Record
+ToLocalTime Record
+Duration Record
+Duration Unit Options Record
+Intl.Collator = Object with slot [[InitializedCollator]]
+Intl.DateTimeFormat = Object with slot [[InitializedDateTimeFormat]]
+Intl.DisplayNames = Object with slot [[InitializedDisplayNames]]
+Intl.DurationFormat = Object with slot [[InitializedDurationFormat]]
+Intl.ListFormat = Object with slot [[InitializedListFormat]]
+Intl.Locale = Object with slot [[InitializedLocale]]
+Intl.NumberFormat = Object with slot [[InitializedNumberFormat]]
+Intl.PluralRules = Object with slot [[InitializedPluralRules]]
+Intl.RelativeTimeFormat = Object with slot [[InitializedRelativeTimeFormat]]
+Intl.Segmenter = Object with slot [[InitializedSegmenter]]
+Segments instance = Object with slot [[SegmentsSegmenter]]
+Segment Iterator = Object with slot [[IteratingSegmenter]]
+Segment Data object = Object
+
+[kind]
+Intl.DateTimeFormat
+  @sec-createdatetimeformat:9.42-64 #acc4bce1a036bc19 {object}
+Intl.DurationFormat
+  @sec-computefractionaldigits:4.19-34 #5d3eb797e9295f7f {bare}
+Intl.DurationFormat
+  @sec-computefractionaldigits:4.19-41 #b00251fbbaa2c802 {capital}
+  @sec-formatnumerichours:4.19-41 #71147eecc8660d22 {object}
+Intl.NumberFormat
+  @sec-partitionnumberpattern:4.17-55 #b44e5ca77a1aa274 {initialized}
+String
+  @sec-pluralruleselect:8.6-21 #cd056cbd80ea2604 {decimal}
+
+[type]
+$t | $u
+  @normative-references:6.90-116 $t:onetype=90-96 $u:onetype=102-116 #233ab9fe2736950b {bare-comma-or}
+one of #tableValue(~$t~, "Field Name", [[$p]], "Values")
+  @sec-datetimeformat-format-record:17.5-108 $p=7-13 $t=65-95 #d25ed15f0ad25a00
+one of #flattened(#tableColumn(~$t~, "Styles"))
+  @sec-durationformat-unit-options-record:16.5-89 $t=57-76 #31c941e183ce3e83
+
+[types]
+~coerce-options~ | ~require-options~
+  @sec-resolveoptions:8.41-45 #c532a8bf4f92a3e9 {options}
+List of $t
+  @sec-listformatparts:5.35-50 $t:types=44-50 #cf10e4e89024a601 {lists}
+Record
+  @sec-makepartslist:6.20-58 #bc400bc4c9b9aa89 {formatted}
+@trecord($fs)
+  @sec-partitionpattern:5.14-41 $fs:fieldtype{,and}=34-41 #af548022f84dda98 {several}
+
+[fieldtype]
+[[$f]]: anything
+  @sec-api-overview:4.280-297 $f=282-295 #45a3eddde2df3847 {bare}
+
+[kind]
+closure(anything): anything
+  @sec-resolveoptions:9.37-74 #ceab78a99fec79d0
+String
+  @sec-canonicalizeuvalue:4.9-214 #bca8dfdf77ae402c {key}
+unsigned rounding mode
+  @sec-torawprecision:7.25-151 #44ee37b29d26632d {from-column}
+
+# What a text of ECMA-402 calls the letters A to Z without regard to case (§6.1), and what it takes from Unicode Technical Standard #35.
+
+[single]
+ASCIILowercase($s)
+  @sec-iswellformedlanguagetag:12.25-55 $s:single=48-55 #d3de0ab81eb8ffc0
+ASCIIUppercase($s)
+  @sec-case-sensitivity-and-case-mapping:10.93-118 $s:single=116-118 #40b341648803306a
+
+[test]
+ASCIIUppercase($a) is ASCIIUppercase($b)
+  @sec-case-sensitivity-and-case-mapping:10.228-273 $a=228-230 $b=271-273 #1873ff19c4139c39
+
+[line]
+if $c then $s else $t
+  @sec-intl.collator:6.4-113 $c=7-30 $s=33-77 $t=85-112 #571a43ce272fdddb {comma-else}
+  @sec-resolveoptions:19.4-179 $c=7-66 $s=69-119 $t=133-178 #e45976b2bc89ac9a {otherwise}
+  @sec-formatoffsettimezoneidentifier:14.4-136 $c=7-25 $s=28-73 $t=87-135 #75920552cd15cecf {semicolon-otherwise}
+
+[operations]
+clause sec-case-sensitivity-and-case-mapping
+
+  operation ASCIILowercase(S: String): String
+    let R = ""
+    for each c in #codeUnits(S)
+      let n = #numericValue(c)
+      if 0x0041 <= n and n <= 0x005A then set n = n + 32
+      set R = #stringConcat(R, #toString(#toCodeUnit(n)))
+    return R
+
+  operation ASCIIUppercase(S: String): String
+    let R = ""
+    for each c in #codeUnits(S)
+      let n = #numericValue(c)
+      if 0x0061 <= n and n <= 0x007A then set n = n - 32
+      set R = #stringConcat(R, #toString(#toCodeUnit(n)))
+    return R
+
+# The rows of a table, and the fields that a value names (§5).
+
+[line]
+for each row in #tableRows(~$t~)
+  @sec-intl.collator.prototype.resolvedoptions:10.4-133 $t=37-77 #63e0fd74852574bf
+let $x = row.[[$f]]
+  @sec-Intl.DurationFormat.prototype.resolvedOptions:14.4-119 a(n)=16 $f:title=18-27 $x=60-69 $x=97-106 #b98cdf05471e0a1e {if-there-is}
+for each row in #tableRows(~$t~) satisfying ($c)
+  @sec-partitiondurationformatpattern:17.4-171 $c=10-38 $t=81-119 #b012b7d0a00d653b
+
+[single]
+row.[[$f]]
+  @sec-intl.collator.prototype.resolvedoptions:11.15-51 $f:title=19-26 #2e556a42167cf003
+  @sec-createdatetimeformat:60.18-73 $f:title=40-47 #9b7bd24b4c3cb6ea {name-in-column}
+  @sec-partitiondatetimerangepattern:33.23-72 $f:title=45-54 #5c3d5683e0bbbd25 {name-in-row}
+  @sec-createdatetimeformat:64.20-102 $f:title=71-76 #8d5ae4012e3027b8 {strings}
+#fieldNamed($x, $n)
+  @sec-intl.collator.prototype.resolvedoptions:12.15-71 $x:atom=28-37 $n=69-71 #2c7e69f504c3b89d {slot-named}
+  @sec-formatdatetimepattern:59.15-57 $x:atom=28-31 $n=55-57 #cfdca2416f6c573d {field-named}
+  @sec-formatdatetimepattern:59.28-57 $x:atom=28-31 $n=55-57 #29d97c405dc39702 {its-field}
+  @sec-partitiondatetimerangepattern:34.84-131 $x:atom=84-98 $n=121-131 #4234969416607b3a {their-field}
+
+[atom]
+@prim(fieldNamed, [$x, @var($n)])
+  @sec-resolvelocale:23.29-63 $x:atom=29-40 $n=49-59 #eb689c24e8c9d3ba
+  @sec-collationsoflocale:19.29-88 $x:atom=29-62 $n=71-81 #14538436e5ae60d7 {entity}
+
+[test]
+row.[[$f]] is not ~empty~
+  @sec-intl.collator.prototype.resolvedoptions:13.7-48 a(n)=27-28 $f:title=30-42 #66ee55d7ea31289b
+  @sec-intl.datetimeformat.prototype.resolvedoptions:14.7-56 a(n)=16-17 $f:title=19-31 #722cb09f0a02624d {there-is}
+@pred(hasFieldNamed, [$x, @var($n)])
+  @sec-resolvelocale:49.12-47 $x=12-20 $n=41-43 #fbc6b440dd42dfe0
+@not(@pred(hasFieldNamed, [$x, @var($n)]))
+  @sec-getnumberformatpattern:25.7-53 $x=7-16 $n=46-49 #3fdfb6591d0fce5a
+$x has field [[$f]]
+  @sec-resolveoptions:23.7-33 $x=7-12 $f=22-25 #efbd344960ab5fa5 {field-after}
+  @sec-resolvelocale:49.12-47 $x=12-20 $f=36-45 #fbc6b440dd42dfe0 {field-before}
+#hasFieldNamed($x, $n)
+  @sec-partitiondatetimerangepattern:34.7-59 $x=7-21 $n=49-59 #aaf316cad6d400de {whose-name}
+
+# Loops.
+
+[line]
+for each $x in $xs
+  @sec-formatdatetimepattern:35.4-78 $x=45-55 $xs=61-74 #92f5a7ed7f79a3d4 {type-value}
+  @sec-listformatparts:30.4-81 $x=45-52 $xs=58-77 #ab6c2ebe571073da {type-value-in}
+  @sec-FormatRelativeTime:16.4-74 $x=55-58 $xs=64-70 #c5308963ee49c262 {type-value-unit}
+  @sec-Intl.DurationFormat.prototype.format:12.4-74 $x=55-58 $xs=64-70 #9c0849f8394ce29c {type-value-unit-in}
+  @sec-formatdatetimerange:14.4-76 $x=57-60 $xs=66-72 #6406a93ffe1cb925 {type-value-source}
+  @sec-partitiondatetimerangepattern:68.4-112 $x=49-64 $xs=70-108 #4696857660e81da5 {pattern-source}
+  @sec-resolveoptions:22.4-100 $x=43-46 $xs=52-96 #378ecd1cdc6f8c2d {descriptor}
+  @sec-createdatetimeformat:86.4-85 $x=28-31 $xs=37-81 #bfea0e73144d0795 {property-name}
+  @sec-durationsign:12.4-275 $x=20 $xs=26-271 #bcc25c8efd2ef1c4 {value}
+set $x = $x + $n
+  @sec-formatdatetimetoparts:19.4-22 $x=14-16 $n:atom=21 #dcee494b71689950 {increment}
+set $x = $x - $n
+  @sec-createpartsfromlist:37.4-22 $x=14-16 $n:atom=21 #7b2087144f43b2b7 {decrement}
+let $x = $a; let $y = $b
+  @sec-torawfixed:33.4-104 $x=9 $a=15-51 $y=63 $b=69-103 #a012f4de1d8b8e45
+let $x = #first($xs); #removeFirst($xs)
+  @sec-partitionnotationsubpattern:62.4-94 $xs:single=34-41 $x=52-63 #cdc9ac98e4b67eaa
+set $xs = #sortedStrings($xs)
+  @sup-availablenamedtimezoneidentifiers:14.4-65 $xs:single=9-21 #48b5b5d32bfd3495
+
+# Conditions.
+
+[test]
+$x is one of ($ys...)
+  @conformance:3.220-244 $x=220-232 $ys{,or}=237-244 #a7ccea11e0479ead {bare}
+$x is one of ($a, $b, $c)
+  @sup-availablenamedtimezoneidentifiers:45.7-62 $x=7-15 $a=27-37 $b=40-51 $c=56-62 #d7ea6d94a6450df5 {no-comma}
+$x is not one of ($a, $b)
+  @sec-issanctionedsingleunitidentifier:9.583-632 $x=583-586 $a=595-620 $b=625-632 #fa7b875c5730de22 {bare}
+$x is not one of ($a, $b, $c)
+  @sec-getdurationunitoptions:24.7-65 $x=7-12 $a=28-36 $b=39-50 $c=55-65 #52d2d8bbb0cf052d {no-comma}
+$x is not one of ($ys...)
+  @sec-setnumberformatdigitoptions:23.7-107 $x=7-25 $ys{,}=39-105 #0edc0ebef9121fcb {in-list}
+$a > $b
+  @sec-formatdatetimepattern:82.7-28 $a=7-9 $b=27-28 #efee51dcde15bfa6 {greater}
+$a < $b
+  @sec-partitiondatetimerangepattern:41.7-36 $a=7-20 $b=35-36 #0410a12bf92b817c {less}
+$a is $b
+  @sec-weekdaytouvalue:15.7-26 $a=7-10 $b=24-26 #c5c750396de22c9c {equal-to}
+$a is not $b
+  @sec-partitiondatetimerangepattern:38.7-45 $a=7-17 $b=35-45 #0df972bd7b64f96d {equal-to}
+$xs does not contain $x
+  @sec-unicode-extension-components:26.7-48 $x=7-14 $xs=37-48 #32e00b3ab6df25c3 {element}
+some e in $xs satisfies (e.[[$f]] is $v)
+  @sec-resolvelocale:39.7-59 $xs=7-16 $f=46-48 $v=55-59 #00bd0ca0229481a5
+not (some e in $xs satisfies (e.[[$f]] is $v))
+  @sec-unicode-extension-components:29.7-79 $xs=7-16 $f=54-56 $v=63-79 #4066a6800979f435
+$x is not present
+  @sec-collator-compare-functions:10.7-25 $x=7-9 #1e8ccfd54b7d805b {provided}
+$x is not present or $x is undefined
+  @sec-datetime-format-functions:10.7-46 $x=7-12 #6030a3f82e37f6f8
+#hostSupports(~$c~)
+  @sec-intl.datetimeformat:9.7-125 $c=95-112 #4d4592374eaf6908 {constructor-mode}
+$x is present and $x contains $y
+  @sec-resolveoptions:18.7-67 $x=7-25 $y=51-67 #1f92eb8d433eff71 {present-and-contains}
+every s in « $fs... » satisfies (#hasSlotNamed($x, s))
+  @sec-internal-slots:4.17-60 $x=17-27 $fs:atom{,and}=33-45 #8991e2ddffa815e1
+$c
+  @sec-formatnumerictostring:39.70-104 $c:test=79-94 #dbd2394084470b78 {equation}
+
+[either]
+$a or $b or $c
+  @sec-case-sensitivity-and-case-mapping:6.38-119 $a:both=38-42 $b:both=47-113 $c:both=118-119 #3604c4375ca74665 {or-or}
+
+[both]
+$a and $b and $c
+  @scope:3.135-222 $a:test=135-144 $b:test=150-203 $c:test=209-222 #66267054612824e8 {and-and}
+$a < $x and $x < $b
+  @sec-applyunsignedroundingmode:16.12-34 $a=12-15 $x=22-24 $b=31-34 #f17d7e4abeeb23e4 {strict-chain}
+
+[single]
+$e
+  @sup-availablenamedtimezoneidentifiers:76.71-117 $e:atom=85-117 #ad42dd4e08fc9b7f {result-of}
+
+# §6: locale identifiers. Unicode Technical Standard #35 has the grammar and the algorithms.
+
+[test]
+MatchesLocaleNonterminal($s, ~$n~) is false
+  @sec-iswellformedlanguagetag:13.7-102 $s=7-19 $n=52-68 #954c7f0ffbdc298f
+  @sec-canonicalunicodesubdivision:13.7-96 $s=7-19 $n=47-68 #32ab1b1a71928a15 {code}
+MatchesLocaleNonterminal($s, ~$n~) is true
+  @sec-language-tags:12.453-544 $s=453-456 $n=486-510 #b45c4f60fd03df33
+UsesOldLocaleSyntax($s) is true
+  @sec-iswellformedlanguagetag:14.7-221 $s=7-19 #d9823af941a163c5
+UnicodeExtensionOf($s) is not ~empty~
+  @sec-lookupmatchinglocalebyprefix:15.7-59 $s=7-14 #407d343d21f24312
+  @sec-canonicalizeunicodelocaleid:13.59-160 $s=59-68 #a6da9bd6a861e4ef {substring}
+UnicodeExtensionOf($s) is ~empty~
+  @sec-insert-unicode-extension-and-canonicalize:14.12-72 $s=12-19 #95b3cb36e7ee171f
+#hasDuplicates(SubtagsOf($s))
+  @sec-iswellformedlanguagetag:18.7-47 $s=7-16 #1921c36f85ad31ca
+#hasDuplicates($xs)
+  @sec-updatelanguageid:29.7-54 $xs=7-22 #482043e057397e18 {elements}
+#hasDuplicates(SingletonsOf($x))
+  @sec-iswellformedlanguagetag:24.7-59 $x=7-18 #2e6e6b2daba478bb
+#listLength(SubtagsMatching($s, ~$n~)) <= 1
+  @sec-getlocalescript:11.12-138 $s=12-21 $n=84-104 #6970f27dd25ac77d
+some c in #codeUnits($s) satisfies (#numericValue(c) < $a or #numericValue(c) > $b)
+  @sec-iswellformedcurrencycode:14.7-166 $s=7-18 $a=54-59 $b=69-74 #14d87abf66820056
+some unit in #codeUnits($s) satisfies (unit is <0x002D HYPHEN-MINUS>)
+  @sec-lookupmatchinglocalebyprefix:21.7-61 $s=7-14 #8d9e747d0c0a160a
+#stringLength($s) = 4 and IsAlphabetic($s) is true
+  @sec-canonicalcodefordisplaynames:22.12-160 $s=26-31 $s=62-67 #bdc0bc39b0104803
+StringIndexOf($t, $s, 0) is $i and StringIndexOf($t, $s, $i + 1) is ~not-found~
+  @sec-iswellformedunitidentifier:17.12-103 $s=41-49 $t=74-89 $i=101-103 #52b657c9d367792e
+
+[single]
+#substringFrom($s, #stringLength($p))
+  @sec-iswellformedlanguagetag:19.24-71 $s:single=38-50 $p:single=62-71 #0c376d206f194edc
+#substringFrom($s, #stringLength(#first(SubtagsOf($s))))
+  @sec-getlocaleregion:13.26-76 $s:single=40-49 #a6f9d21dd139b452
+#first(SubtagsOf($s))
+  @sec-getlocalelanguage:12.11-40 $s=31-40 #07a23a1204279cd3
+LongestLocalePrefix($s, ~$n~)
+  @sec-iswellformedlanguagetag:28.19-110 $s=41-49 $n=72-76 #6a02e87342ec19f2
+  @sec-canonicalunicodesubdivision:14.20-120 $s=42-54 $n=72-92 #3483478db1e5a289 {code}
+ProcessLocaleId($s)
+  @sec-canonicalizeunicodelocaleid:12.22-363 $s=182-189 #7227bcc773c18b55
+ProcessLocaleValue($k, $v)
+  @sec-canonicalizeuvalue:14.27-315 $v=74-85 $k=105-110 #0138c5688dfd71fb
+UnicodeExtensionOf($s)
+  @sec-lookupmatchinglocalebyprefix:10.512-555 $s=553-555 #a61d8714e69e90eb
+  @sec-canonicalizeunicodelocaleid:14.23-152 $s=143-152 #f19c83dfd8750276 {within}
+WithFirstReplaced($s, $a, $b)
+  @sec-canonicalizeunicodelocaleid:24.22-161 $s=32-41 $a=113-123 $b=148-161 #e2f8889fc2b6d38f
+WithFirstReplaced($s, UnicodeExtensionOf($s), "")
+  @sec-lookupmatchinglocalebyprefix:17.20-104 $s=45-52 #eaa4cd9aa4493c7f
+LastIndexOf($s, $t)
+  @sec-lookupmatchinglocalebyprefix:21.77-131 $s=92-99 $t=127-131 #712bd59140c0d067
+
+[line]
+let $x = LongestLocaleSubstring($s, ~$n~); if _$x_ is ~empty~ then return $r
+  @sec-iswellformedlanguagetag:25.4-247 $x=9-26 $s=84-95 $n=118-139 $r=241-246 #277785b173b5e718
+let $x = LongestLocalePrefix($s, ~$n~); if _$x_ is ~empty~ then return $r
+  @sec-iswellformedlanguagetag:28.4-154 $x=9-13 $s=41-49 $n=72-76 $r=148-153 #a0a1a32864cfcbe7
+let $x = LongestVariantSuffix($s); if _$x_ is ~empty~ then return $r
+  @sec-getlocalevariants:12.4-264 $x=9-16 $s=44-53 $r=253-263 #107ff03e0390038a
+let found = SubtagsMatching($s, ~$n~); if not #isEmpty(found) then return #first(found)
+  @sec-getlocalescript:12.4-132 $s=7-16 $n=57-77 #7930223d133c9a5a
+let $x = LikelySubtags($s, ~add~); if _$x_ is ~error~ then set _$x_ = $s
+  @sec-Intl.Locale.prototype.maximize:7.4-207 $x=9-15 $s=142-157 $x=190-196 $s=202-206 #6a75c903dd7ed44c
+let $x = LikelySubtags($s, ~remove~); if _$x_ is ~error~ then set _$x_ = $s
+  @sec-Intl.Locale.prototype.minimize:7.4-210 $x=9-15 $s=145-160 $x=193-199 $s=205-209 #4148c36699a482a1
+let $x = LikelySubtags($s, ~add~); if _$x_ is ~error~ then return $r
+  @sec-textdirectionoflocale:15.4-195 $x=9-15 $s=142-149 $r=184-194 #197802f5691481a2
+
+[host]
+sec-language-tags: implementation operation MatchesLocaleNonterminal(S: String, nonterminal: anything): Boolean
+sec-language-tags: implementation operation LongestLocalePrefix(S: String, nonterminal: anything): String | ~empty~
+sec-language-tags: implementation operation LongestLocaleSubstring(S: String, nonterminal: anything): String | ~empty~
+sec-language-tags: implementation operation UsesOldLocaleSyntax(S: String): Boolean
+sec-canonicalizeunicodelocaleid: implementation operation ProcessLocaleId(locale: language tag): String
+sec-canonicalizeuvalue: implementation operation ProcessLocaleValue(key: String, value: String): String
+sec-Intl.Locale.prototype.maximize: implementation operation LikelySubtags(locale: language tag, what: ~add~ | ~remove~): String | ~error~
+
+[operations]
+clause sec-language-tags
+
+  operation IsAlphabetic(S: String): Boolean
+    for each c in #codeUnits(ASCIIUppercase(S))
+      if #numericValue(c) < 0x0041 or #numericValue(c) > 0x005A then return false
+    return true
+
+  operation SubtagsOf(S: String): List of String
+    if S is "" then return « »
+    return StringSplitToList(S, "-")
+
+  operation SingletonsOf(S: String): List of String
+    let singletons = all subtag in SubtagsOf(S) satisfying (#stringLength(subtag) = 1)
+    return singletons
+
+  operation SubtagsMatching(S: String, nonterminal: anything): List of String
+    let found = all subtag in SubtagsOf(S) satisfying (MatchesLocaleNonterminal(subtag, nonterminal) is true)
+    return found
+
+  operation UnicodeExtensionOf(tag: String): Unicode locale extension sequence | ~empty~
+    let end = StringIndexOf(tag, "-x-", 0)
+    if end is ~not-found~ then set end = #stringLength(tag)
+    return LongestLocaleSubstring(#substring(tag, 0, end), ~unicode_locale_extensions~)
+
+  operation WithFirstReplaced(S: String, searched: String | ~empty~, replacement: String): String
+    if searched is ~empty~ then return S
+    let i = StringIndexOf(S, searched, 0)
+    if i is ~not-found~ then return S
+    return #stringConcat(#substring(S, 0, i), replacement, #substringFrom(S, i + #stringLength(searched)))
+
+  operation LastIndexOf(S: String, searched: String): nonnegative integer | ~not-found~
+    let i = #stringLength(S) - #stringLength(searched)
+    while i >= 0
+      if #substring(S, i, i + #stringLength(searched)) is searched then return i
+      set i = i - 1
+    return ~not-found~
+
+clause sec-getlocalevariants
+
+  operation LongestVariantSuffix(baseName: String): String | ~empty~
+    let i = StringIndexOf(baseName, "-", 0)
+    while i is not ~not-found~
+      if LongestLocalePrefix(#substringFrom(baseName, i + 1), ~unicode_variant_subtag~) is not ~empty~ then return #substringFrom(baseName, i)
+      set i = StringIndexOf(baseName, "-", i + 1)
+    return ~empty~
+
+[unnamed]
+StringIndexOf: that a text occurs once and where, in sec-iswellformedunitidentifier
+
+# §6.5: the files of the IANA Time Zone Database, by their lines.
+
+[single]
+ZonesAndLinks()
+  @sup-availablenamedtimezoneidentifiers:12.25-115 #81d70c001808d82e
+ZoneOfLink($x)
+  @sup-availablenamedtimezoneidentifiers:19.18-140 $x=37-48 #660d82b738b35455
+CountryCodeOf($x)
+  @sup-availablenamedtimezoneidentifiers:23.35-207 $x=196-207 #292813a7609048dc
+  @sup-availablenamedtimezoneidentifiers:24.29-134 $x=129-134 #1337ce723a91a714 {plain}
+#listLength(LinesOfZoneTab($c))
+  @sup-availablenamedtimezoneidentifiers:28.34-172 $c=150-172 #0dc71f4996648352
+#first(LinesOfZoneTab($c))
+  @sup-availablenamedtimezoneidentifiers:30.29-156 $c=134-156 #a9ad949dfc390079
+TimeZoneOfLine($l)
+  @sup-availablenamedtimezoneidentifiers:31.21-72 $l=56-72 #af3f4ea882aaa10d
+all line in LinesOfTimeZoneFile("backzone") satisfying (#startsWith(line, $a) or #startsWith(line, $b))
+  @sup-availablenamedtimezoneidentifiers:34.31-163 $a=137-145 $b=150-163 #e759b37d79ba0b3d
+RenamedIdentifierOf($x)
+  @sup-availablenamedtimezoneidentifiers:47.31-86 $x=69-77 #7ecd0a071c145177
+
+[test]
+IsLinkName($x) is true
+  @sup-availablenamedtimezoneidentifiers:18.7-64 $x=7-18 #739e0122406600c1
+not (some line in LinesOfTimeZoneFile("zone.tab") satisfies (TimeZoneOfLine(line) is $x))
+  @sup-availablenamedtimezoneidentifiers:18.70-171 $x=70-81 #35f671b0ef70044b
+WaitsToReplace($x) is true
+  @sup-availablenamedtimezoneidentifiers:46.7-101 $x=7-15 #d0a8968125c66d97
+#listLength($l) >= 2 and ZonesAndLinks() contains $a and ZonesAndLinks() contains $b
+  @sup-availablenamedtimezoneidentifiers:39.12-152 $l=12-28 $a=66-85 $b=91-110 #c6fb8975fee876ad
+not #hasDuplicates(UppercaseOfAll($xs))
+  @sup-availablenamedtimezoneidentifiers:13.12-95 $xs=26-38 #e9cdb06cc3f598c0
+some $r in $xs satisfies ($c)
+  @sup-availablenamedtimezoneidentifiers:51.12-91 $xs=12-19 $r=61 $c=74-91 #aea42de48cad4f30 {time-zone}
+#isInTable(~$t~, $x)
+  @sec-issanctionedsingleunitidentifier:12.7-112 $x=7-22 $t=54-93 #d89ef091a47a69d7 {below}
+  @sec-isvaliddatetimefieldcode:12.7-107 $x=7-13 $t=64-94 #45dc12c68d75ec6c {code}
+
+[host]
+sec-use-of-iana-time-zone-database: implementation operation ZonesAndLinks(): List of String
+sec-use-of-iana-time-zone-database: implementation operation IsLinkName(name: String): Boolean
+sec-use-of-iana-time-zone-database: implementation operation ZoneOfLink(name: String): String
+sec-use-of-iana-time-zone-database: implementation operation LinesOfTimeZoneFile(name: String): List of String
+sup-availablenamedtimezoneidentifiers: implementation operation CountryCodeOf(name: String): String
+sup-availablenamedtimezoneidentifiers: implementation operation WaitsToReplace(name: String): Boolean
+sup-availablenamedtimezoneidentifiers: implementation operation RenamedIdentifierOf(name: String): String
+
+[operations]
+clause sec-use-of-iana-time-zone-database
+
+  operation ColumnsOf(line: String): List of String
+    if line is "" or #startsWith(line, "#") then return « »
+    return StringSplitToList(line, #toString(<0x0009 CHARACTER TABULATION>))
+
+  operation LinesOfZoneTab(countryCode: String): List of String
+    let found = all line in LinesOfTimeZoneFile("zone.tab") satisfying (#listLength(ColumnsOf(line)) > 2 and ColumnsOf(line)[0] is countryCode)
+    return found
+
+  operation TimeZoneOfLine(line: String): String | ~empty~
+    let columns = ColumnsOf(line)
+    if #listLength(columns) > 2 then return columns[2]
+    return ~empty~
+
+  operation UppercaseOfAll(xs: List of String): List of String
+    let all = « »
+    for each x in xs
+      #append(ASCIIUppercase(x), all)
+    return all
+
+# §6.6 and §8.
+
+[prose]
+return #sortedStrings(#tableColumn(~table-sanctioned-single-unit-identifiers~, 1))
+  @sec-availablecanonicalunits:5.5-254 #7d5e439539e04442
+
+[fact]
+slot([[$f]], #newSymbol($d))
+  @intl-object:13.5-146 $f=13-26 $d=115-145 #5e11af89957d6ca6
+valueOf(%Intl%, $p)
+  @sec-intl-collator-constructor:7.5-73 $p=33-44 #7ad0309178df3012
+
+[atom]
+$f()
+  @sec-intl.supportedvaluesof:15.18-48 $f=18-45 #60c5e2476c579c65 {space}
+$f($xs...)
+  @sec-intl.supportedvaluesof:26.11-39 $f=11-29 $xs{,}=32-37 #e57c9689b65f0f87 {spaces}
+  @sec-intl.supportedvaluesof:26.11-39 $f=11-29 $xs{,}=32-38 #e57c9689b65f0f87 {space-before}
+@record($r, $fs)
+  @sec-chaindatetimeformat:13.71-194 $r:schema=71-88 $fs{,}=91-192 #2873db20f9050138 {no-space}
+
+# §9.
+
+[onetype]
+-1
+  @sec-use-of-iana-time-zone-database:19.145-146 #07d00b07b497d12b
+Boolean | String | language value
+  @sec-getbooleanorstringnumberformatoption:8.42-80 #e84dce5b2d84f219
+
+[line]
+#removeField($x, [[$f]])
+  @sec-createdatetimeformat:20.4-42 $f=19-24 $x=33-41 #506cb0c110f2420a
+
+# §10 and the other bound functions.
+
+[single]
+#anonymousFunction(~sec-collator-compare-functions~)
+  @sec-intl.collator.prototype.compare:11.15-44 #cb0f4c0be31454e5
+#anonymousFunction(~sec-datetime-format-functions~)
+  @sec-intl.datetimeformat.prototype.format:12.15-84 #6b9c40294748047c
+#anonymousFunction(~sec-number-format-functions~)
+  @sec-intl.numberformat.prototype.format:12.15-82 #672cc3418247d370
+
+[fact]
+anonymousFunction(~Collator compare function~, [[$f]])
+  @sec-collator-compare-functions:4.4-103 $f=79-86 #84411441ac31528c
+anonymousFunction(~DateTime format function~, [[$f]])
+  @sec-datetime-format-functions:4.4-108 $f=78-91 #bc40154b35f777a1
+anonymousFunction(~Number format function~, [[$f]])
+  @sec-number-format-functions:4.4-104 $f=76-87 #947718bb7fae8e0d
+called($f, $x, $y)
+  @sec-collator-compare-functions:5.4-108 $f=37-39 $x=66-68 $y=74-76 #d770b23eeac07baa
+called($f, $x)
+  @sec-datetime-format-functions:5.4-110 $f=36-38 $x=73-78 #0a99f95e1f090596
+  @sec-number-format-functions:5.4-109 $f=34-36 $x=71-77 #ac424cbce38a54df {number}
+length($v)
+  @sec-collator-compare-functions:17.4-77 $v=62-76 #3c6f4ba5fb7f8ee9 {collator}
+  @sec-datetime-format-functions:17.4-76 $v=61-75 #3c0b264e5f1a1a41 {date-time}
+  @sec-number-format-functions:15.4-74 $v=59-73 #085db0d905ef2c5d {number}
+
+# §11: what a date and a time are written with. A result that the text leaves to the implementation is an operation of the host's, with
+# all that it can depend on.
+
+[test]
+#isInTable(~$t~, "$c", $x)
+  @sec-formatdatetimepattern:56.12-116 $x=12-14 $c:title=26-33 $t=73-103 #fda6c0a05a88aeb1
+
+[single]
+#indexOf($xs, $x)
+  @sec-basicformatmatcher:54.30-71 $x=43-55 $xs=64-71 #19019c8bb8343dad
+WithTwoReplaced($s, $a, $b, $c, $d)
+  @sec-date-time-style-format:26.21-173 $s=32-42 $a=63-69 $b=85-108 $c=128-134 $d=150-173 #e60c0dbcae966bcb
+DayPeriodInLocale(dateTimeFormat, $t, $f)
+  @sec-formatdatetimepattern:48.16-185 $t=62-65 $f=88-90 #309593d36777859e
+DayPeriodInLocale(dateTimeFormat, $t, ~any~)
+  @sec-formatdatetimepattern:48.16-185 $t=62-90 #309593d36777859e
+TimeZoneInLocale(dateTimeFormat, $v, $f, tm, epochNanoseconds)
+  @sec-formatdatetimepattern:54.16-427 $v=44-46 $f=69-71 $f=249-251 $f=384-386 $v=418-420 #345f2da7b8730cb2
+DateFieldInLocale(dateTimeFormat, $p, $v, $f, format, tm)
+  @sec-formatdatetimepattern:78.16-390 $v=44-46 $f=69-71 $p=185-187 $f=347-349 $v=381-383 #f8cb0c6b96ea6259
+DateWordInLocale(dateTimeFormat, $v)
+  @sec-formatdatetimepattern:83.16-54 $v=49-54 #46c58fbf27da8425
+UnknownPart($x, $p)
+  @sec-formatdatetimepattern:96.21-122 $x=97-114 $p=120-122 #529f075c8b6be7cd
+  @sec-partitionnumberpattern:74.21-55 $x=45-47 $p=53-55 #aad6bb950b7c9e17 {short}
+#fieldNamed($x, #tableValue(~table-datetimeformat-components~, "Property", p, "Field Name"))
+  @sec-formatdatetimepattern:59.15-98 $x:atom=28-31 #9264f465bf48e575 {matching}
+
+[line]
+perform AddFields($x, $y, « $fs... »)
+  @sec-date-time-style-format:23.4-89 $x=11-18 $y=36-47 $fs:atom{,and}=56-88 #df02387b4f0b9a49
+  @sec-date-time-style-format:24.4-138 $x=11-18 $y=36-47 $fs:atom{,and}=56-125 #19b1b26d3211fdaa {if-present}
+return #recordOfColumn(~ToLocalTime Record~, ~$t~, "Value Calculation for Gregorian Calendar")
+  @sec-tolocaltime:23.4-147 $t=95-133 #070555e430cf0a4d
+return LocalTimeInCalendar(tz, epochNs, timeZoneIdentifier, $c)
+  @sec-tolocaltime:25.4-180 $c=83-92 $c=170-179 #fb26fd50322b87ad
+
+[cell]
+« $xs... »
+  @scope:1.1 $xs:atom{,}=1 #af63b14c8601a37b
+EraOf($y)
+  @sec-datetimeformat-tolocaltime-records:24.5-131 $y=19-63 #7584c7a02686b3fa
+IsInDaylightSavingTime(epochNs, $c, $z)
+  @sec-datetimeformat-tolocaltime-records:74.5-268 $c=90-99 $z=105-124 #fc333a195a817fde
+
+[host]
+sec-formatdatetimepattern: implementation operation DayPeriodInLocale(dateTimeFormat: Intl.DateTimeFormat, time: ToLocalTime Record, style: String | ~any~): String
+sec-formatdatetimepattern: implementation operation TimeZoneInLocale(dateTimeFormat: Intl.DateTimeFormat, timeZone: String, style: String, time: ToLocalTime Record, epochNanoseconds: BigInt): String
+sec-formatdatetimepattern: implementation operation DateFieldInLocale(dateTimeFormat: Intl.DateTimeFormat, field: String, value: anything, style: String, format: Record, time: ToLocalTime Record): String
+sec-formatdatetimepattern: implementation operation DateWordInLocale(dateTimeFormat: Intl.DateTimeFormat, value: anything): String
+sec-formatdatetimepattern: implementation operation UnknownPart(value: anything, name: String): String
+sec-tolocaltime: implementation operation LocalTimeInCalendar(tz: integer, epochNs: BigInt, timeZone: String, calendar: String): ToLocalTime Record
+sec-tolocaltime: implementation operation IsInDaylightSavingTime(epochNs: BigInt, calendar: String, timeZone: String): Boolean
+
+[operations]
+clause sec-date-time-style-format
+
+  operation WithTwoReplaced(S: String, a: String, forA: String, b: String, forB: String): String
+    let i = StringIndexOf(S, a, 0)
+    let j = StringIndexOf(S, b, 0)
+    if i is ~not-found~ and j is ~not-found~ then return S
+    if j is ~not-found~ then return #stringConcat(#substring(S, 0, i), forA, #substringFrom(S, i + #stringLength(a)))
+    if i is ~not-found~ then return #stringConcat(#substring(S, 0, j), forB, #substringFrom(S, j + #stringLength(b)))
+    if i < j then return #stringConcat(#substring(S, 0, i), forA, #substring(S, i + #stringLength(a), j), forB, #substringFrom(S, j + #stringLength(b)))
+    return #stringConcat(#substring(S, 0, j), forB, #substring(S, j + #stringLength(b), i), forA, #substringFrom(S, i + #stringLength(a)))
+
+  operation AddFields(to: Record, from: Record, except: List): ~unused~
+    for each entry in #entries(from)
+      if except does not contain entry[0] then #setFieldNamed(to, entry[0], entry[1])
+    return ~unused~
+
+clause sec-datetimeformat-tolocaltime-records
+
+  operation EraOf(year: Number): String
+    if year < 1𝔽 then return "BC"
+    return "AD"
+
+# §13 and §14.
+
+[line]
+if every x in « $xs... » satisfies (x is undefined) then throw TypeError
+  @sec-todurationrecord:37.4-174 $xs{,and}=7-122 #12ac074bd4711d5c
+
+[single]
+#recordOfAll(~$r~, $v)
+  @sec-todurationrecord:16.20-65 $r:title=26-40 $v=65 #e6f44252fdc91503
+#listLength($xs)
+  @sec-createpartsfromlist:13.18-49 $xs:single=44-49 #5c06b59c2d1ef54a {of}
+TemplateIndex($l, $a, $b)
+  @sec-createpartsfromlist:17.15-113 $l=29-40 $l=65-76 $a=90-98 $b=105-113 #6ec7101bf68f1c23
+  @sec-createpartsfromlist:28.15-131 $l=52-63 $l=88-99 $a=113-118 $b=125-131 #922ac227a993b5ac {defined}
+
+[atom]
+86400
+  @sec-isvalidduration:33.40-45 #eeb405ca5504bee3 {comma}
+
+[host]
+sec-createpartsfromlist: implementation operation TemplateIndex(listFormat: Intl.ListFormat, first: anything, second: anything): nonnegative integer
+
+# §15: what a locale prefers.
+
+[test]
+HasCalendarPreference($r) is true
+  @sec-calendarsoflocale:17.47-105 $r=76-91 #dbf4fb145f73377a
+HasTimeData($r) is true
+  @sec-hourcyclesoflocale:17.47-90 $r=61-76 #efcce84595b96a0a
+LineOrderOf($s) is ~right-to-left~
+  @sec-textdirectionoflocale:18.7-91 $s=67-74 #cb47b2bbc5c09626
+LineOrderOf($s) is ~left-to-right~
+  @sec-textdirectionoflocale:19.7-91 $s=67-74 #52658833dc6e10ae
+
+[single]
+CalendarPreferenceOf($r)
+  @sec-calendarsoflocale:21.18-302 $r=207-220 $r=276-289 #eccc39b9b474bc45
+HourCyclePreferenceOf($r)
+  @sec-hourcyclesoflocale:21.18-363 $r=283-296 $r=337-350 #13bcaab557c10762
+TimeZonesOfRegion($r)
+  @sec-timezonesoflocale:12.18-323 $r=187-194 $r=253-260 #993a32459c42f618
+#sortedStrings($xs)
+  @sec-collationsoflocale:25.20-86 $xs=30-35 #ccf6e34e125b5671 {copy}
+WeekInfoOf($l)
+  @sec-weekinfooflocale:13.15-140 $l=133-140 #a6b12e7a52686a06
+
+[host]
+sec-calendarsoflocale: implementation operation HasCalendarPreference(region: String): Boolean
+sec-calendarsoflocale: implementation operation CalendarPreferenceOf(region: String): List of String
+sec-hourcyclesoflocale: implementation operation HasTimeData(region: String): Boolean
+sec-hourcyclesoflocale: implementation operation HourCyclePreferenceOf(region: String): List of String
+sec-timezonesoflocale: implementation operation TimeZonesOfRegion(region: String): List of String
+sec-textdirectionoflocale: implementation operation LineOrderOf(script: String): ~left-to-right~ | ~right-to-left~ | ~other~
+sec-weekinfooflocale: implementation operation WeekInfoOf(locale: String): Record
+
+[kind]
+integral Number from 1𝔽 to 7𝔽
+  @sec-weekinfooflocale:37.5-229 #8fcd834104ff539a {day}
+nonempty List of integral Number from 1𝔽 to 7𝔽
+  @sec-weekinfooflocale:42.5-174 #f2838a5b4e2f83b7 {days}
+
+# §16: numbers.
+
+[sum]
+$a - $b
+  @normative-references:12.33-54 $a:sum=33-42 $b:product=46-54 #88212fc90b82340d {en-dash}
+$a - $b + $c
+  @sec-torawprecision:15.41-62 $a:sum=41-50 $b:product=52-54 $c:product=56-62 #3bc64bd02b6291c5 {tight}
+
+[power]
+- $x
+  @sec-torawprecision:15.51-62 $x:single=52-62 #dbdb70df82c8e423 {en-dash}
+$a ^ $b
+  @sec-formatdatetimepattern:42.27-71 $a:single=27-28 $b=36-63 #7c3b23624c9f23fd {spaces}
+
+[atom]
+$e
+  @sec-formatnumerictostring:39.70-104 $e:expr=79-94 #dbd2394084470b78 {equation}
+
+[single]
+#toString(#replicate($x, $n))
+  @sec-formatnumerictostring:45.26-89 $n:sum=51-70 $x=87-89 #4f9669b053c339d7 {no-value}
+#radixString($x, 10)
+  @sec-torawprecision:36.15-121 $x=84-86 #ef857b0ce825a4a4 {without-value}
+#floor($x)
+  @sec-computeexponentformagnitude:21.23-79 $x=69-79 #3193294c2e6fd756 {greatest}
+#codeUnitAt($s, #stringLength($s) - 1)
+  @sec-torawprecision:49.32-56 $s=54-56 #283f18415cba87c3
+#listLength($xs)
+  @sec-listformatparts:28-29.31-127 $xs:single=57-122 #c17fa59d3fc0b2fb {list-after}
+FractionDigitsOf($c)
+  @sec-currencydigits:14.11-234 $c=142-151 #007586bfd0862944
+NumberSymbol(numberFormat, ~plus sign~)
+  @sec-partitionnumberpattern:41.28-69 #661274088c0de87a
+NumberSymbol(numberFormat, ~minus sign~)
+  @sec-partitionnumberpattern:44.29-71 #52e18f320f64888c
+NumberSymbol(numberFormat, ~percent sign~)
+  @sec-partitionnumberpattern:47.31-75 #4ec1649a01c2438b
+NumberSymbol(numberFormat, ~grouping separator~)
+  @sec-partitionnotationsubpattern:58.28-78 #4e73d109dced9bab
+NumberSymbol(numberFormat, ~decimal separator~)
+  @sec-partitionnotationsubpattern:67.30-79 #2585fce843167d4b
+NumberSymbol(numberFormat, ~exponent separator~)
+  @sec-partitionnotationsubpattern:77.33-83 #919a6b75f74a6bc5
+NumberSymbol(numberFormat, ~range separator~)
+  @sec-partitionnumberrangepattern:25.28-76 #5d63fcbb4baa928e
+NumberSymbol(numberFormat, ~approximately sign~)
+  @sec-formatapproximately:13.31-95 #ba937e2cf6bf725f
+MeasureInLocale(numberFormat, $u, ~before~, $x, $d, n, exponent)
+  @sec-partitionnumberpattern:52.16-155 $u=49-54 $x=63-65 $d=70-82 $x=110-112 #4f6a097fe923bac1
+MeasureInLocale(numberFormat, $u, ~after~, $x, $d, n, exponent)
+  @sec-partitionnumberpattern:57.16-154 $u=49-54 $x=62-64 $d=69-81 $x=109-111 #338ff706395c6482
+  @sec-partitionnumberpattern:71.16-258 $u=49-58 $x=66-68 $d=73-89 $x=117-119 $u=226-235 $u=242-251 #9ea0e76f17f4f9ee {or-itself}
+PowerInLocale(numberFormat, $e, ~short~, $x, n)
+  @sec-partitionnotationsubpattern:71.27-271 $e=54-63 $x=100-102 #83ad8a2e6c80b4fe
+PowerInLocale(numberFormat, $e, ~long~, $x, n)
+  @sec-partitionnotationsubpattern:74.25-266 $e=52-61 $x=97-99 #0aefbb3c6c9c6a43
+CompactExponent(numberFormat, magnitude)
+  @sec-computeexponentformagnitude:25.22-128 #b90f37947ebff08a
+GroupsOf($f, $x)
+  @sec-partitionnotationsubpattern:59.20-203 $x=130-138 $f:atom=174-187 #a00338869a7f0a0d
+#codePoints(#tableValue(~$t~, numberFormat.[[NumberingSystem]]))
+  @sec-partitionnotationsubpattern:32.20-174 $t=133-161 #100b84670a795a41
+(the r in #tableRows(~$t~) satisfying (r.[[Identifier]] is $m and r.[[Sign]] is $s)).[[Unsigned Rounding Mode]]
+  @sec-getunsignedroundingmode:13.11-251 $t=91-124 $m=195-208 $s=246-251 #ceca67f6c5adf37e
+
+[test]
+#isInTable(~$t~, $x)
+  @sec-partitionnotationsubpattern:31.7-170 $x=11-44 $t=123-151 #912df60e315bf394 {numbering-system}
+$x is $v
+  @conformance:3.113-244 $x=117-232 $v=237-244 #781b6724dc9b5bef {the}
+not #isEmpty($xs)
+  @sec-partitionnotationsubpattern:61.18-43 $xs=18-25 #6546dbfbb1ffb017 {list}
+
+[line]
+if granularity is "word" then
+  @sec-createsegmentdataobject:24.4-37 #308486e3f9e43dcd {code}
+assert #listLength(digits) is 10
+  @sec-partitionnotationsubpattern:33.4-40 #5417cd12da1e1618
+if 0x0030 <= #numericValue(c) and #numericValue(c) <= 0x0039 then
+  @sec-partitionnotationsubpattern:39.4-33 #3642832b8fe659cd
+let magnitude = MagnitudeOf(x)
+  @sec-computeexponent:20.4-40 #835401e407e294f8
+let newMagnitude = MagnitudeOf(formatNumberResult.[[RoundedNumber]])
+  @sec-computeexponent:26.4-78 #f2252eaba1757907
+set x = - x
+  @sec-computeexponent:19.4-18 #8b5067f31b3c5858 {let-equals}
+let n = NumberSymbol(numberFormat, ~not-a-number~)
+  @sec-partitionnumberpattern:16.4-61 #48e0694bbcc7641c
+let n = NumberSymbol(numberFormat, ~positive-infinity~)
+  @sec-partitionnumberpattern:18.4-63 #3551ed16ab48c544
+let n = NumberSymbol(numberFormat, ~negative-infinity~)
+  @sec-partitionnumberpattern:20.4-63 #833ecf39bea67d04
+let s = NumberSymbol(pluralRules, ~not-a-number~)
+  @sec-resolveplural:14.4-61 #f8e5eaee8665340f
+let s = NumberSymbol(pluralRules, ~positive-infinity~)
+  @sec-resolveplural:17.4-63 #ea77abe5f0739993
+let s = NumberSymbol(pluralRules, ~negative-infinity~)
+  @sec-resolveplural:20.4-63 #4d44bcd30365d347
+set $s = #substring($s, 0, #stringLength($s) - 1)
+  @sec-torawprecision:50.4-38 $s=35-37 #6046c374921b4056
+set $n = InNumberingSystem(numberFormat, $n)
+  @sec-partitionnotationsubpattern:47.4-127 $n=53-55 $n=94-96 #ce791fba6c369cee
+if $c then #insertAt($r, $xs, IndexOfApproximatelySign($f, $xs))
+  @sec-formatapproximately:14.4-342 $c=7-38 $r=48-125 $xs=147-154 $f=173-186 $xs=334-341 #e5e0bd61851a0d0c
+let ($n, $e, $r) = AtMostWithPrecision($x, $p)
+  @sec-torawprecision:27.26-221 $n=31-32 $e=40-41 $r=68-69 $r=109-110 $n=133-134 $e=139-140 $p=144-146 $r=180-181 $x=186-188 $r=205-206 #8fda42f88f79ab00
+let ($n, $e, $r) = AtLeastWithPrecision($x, $p)
+  @sec-torawprecision:28.26-221 $n=31-32 $e=40-41 $r=68-69 $r=109-110 $n=133-134 $e=139-140 $p=144-146 $r=180-181 $x=186-188 $r=205-206 #7705dad7c1aa7039
+let ($n, $r) = AtMostWithDigits($x, $f, $i)
+  @sec-torawfixed:22.23-251 $n=28-29 $r=51-52 $r=92-93 $n=112-113 $f=117-119 $n=153-154 $i=164-182 $r=209-210 $x=215-217 $r=235-236 #0486c5f29b3d0c20
+let ($n, $r) = AtLeastWithDigits($x, $f, $i)
+  @sec-torawfixed:23.23-251 $n=28-29 $r=51-52 $r=92-93 $n=112-113 $f=117-119 $n=153-154 $i=164-182 $r=209-210 $x=215-217 $r=235-236 #d6c654fb666adcc4
+
+[step]
+set $t = $e
+  @sec-internationalization-localization-globalization:5.264-642 $t=268-632 $e=637-642 #eace3ea302e1eb4a {be}
+
+[host]
+sec-currencydigits: implementation operation FractionDigitsOf(currency: String): nonnegative integer
+sec-numberformat-abstracts: implementation operation NumberSymbol(format: Object, which: anything): String
+sec-partitionnumberpattern: implementation operation MeasureInLocale(numberFormat: Intl.NumberFormat, measure: String, where: ~before~ | ~after~, x: Intl mathematical value, display: String, digits: String, exponent: integer): String
+sec-partitionnotationsubpattern: implementation operation PowerInLocale(numberFormat: Intl.NumberFormat, exponent: integer, display: ~short~ | ~long~, x: Intl mathematical value, digits: String): String
+sec-partitionnotationsubpattern: implementation operation InNumberingSystem(numberFormat: Intl.NumberFormat, digits: String): String
+sec-partitionnotationsubpattern: implementation operation GroupsOf(numberFormat: Intl.NumberFormat, integer: String): nonempty List of String
+sec-computeexponentformagnitude: implementation operation CompactExponent(numberFormat: Intl.NumberFormat, magnitude: integer): integer
+sec-formatapproximately: implementation operation IndexOfApproximatelySign(numberFormat: Intl.NumberFormat, parts: List of Record): nonnegative integer
+
+[operations]
+clause sec-computeexponent
+
+  operation MagnitudeOf(x: mathematical value): integer
+    let e = 0
+    while 10 ^ (e + 1) <= x
+      set e = e + 1
+    while 10 ^ e > x
+      set e = e - 1
+    return e
+
+clause sec-torawprecision
+
+  operation AtMostWithPrecision(x: mathematical value, p: integer): List
+    let e = MagnitudeOf(x)
+    let n = #floor(x / 10 ^ (e - p + 1))
+    return « n, e, n * 10 ^ (e - p + 1) »
+
+  operation AtLeastWithPrecision(x: mathematical value, p: integer): List
+    let e = MagnitudeOf(x)
+    let n = - #floor(- x / 10 ^ (e - p + 1))
+    if n = 10 ^ p then
+      set n = 10 ^ (p - 1)
+      set e = e + 1
+    return « n, e, n * 10 ^ (e - p + 1) »
+
+clause sec-torawfixed
+
+  operation AtMostWithDigits(x: mathematical value, f: integer, increment: integer): List
+    let n = #floor(x * 10 ^ f / increment) * increment
+    return « n, n / 10 ^ f »
+
+  operation AtLeastWithDigits(x: mathematical value, f: integer, increment: integer): List
+    let n = - #floor(- x * 10 ^ f / increment) * increment
+    return « n, n / 10 ^ f »
+
+# §12 to §20: facts. What the implementation gives is ~implementation-defined~ here: `realm.rs` gives each such slot a name of its own, and
+# the operations that ask for its value have it from the profile.
+
+[fact]
+slot([[$f]], $v)
+  @sec-intl-collator-internal-slots:4.4-166 $f=23-38 $v=59-165 #15a67003e048c9ed {the-value}
+slot([[$f]], ~implementation-defined~)
+  @sec-intl-collator-internal-slots:4.4-166 $f=23-38 #15a67003e048c9ed {given}
+  @sec-Intl.DurationFormat-internal-slots:4.4-166 $f=23-38 #3fba35573a88f068 {given-two-words}
+  @sec-Intl.DisplayNames-internal-slots:10.4-201 $f=23-32 #bc92f9f22d272bc9 {given-more}
+  @sec-intl.datetimeformat-internal-slots:14.4-233 $f=23-32 #9353271eb1702e7d {given-more-for-all}
+  @sec-Intl.DurationFormat-internal-slots:10.4-232 $f=23-32 #bbd6783ae169df4f {given-more-for-all-no-comma}
+  @sec-Intl.ListFormat-internal-slots:14.4-275 $f=23-32 #5e3dd5b450d03959 {given-more-for-each}
+slots([[$f]], ~implementation-defined~, [[$g]], ~implementation-defined~)
+  @sec-intl-collator-internal-slots:12.4-265 $f=24-37 $g=47-62 #2560d3d9ea4acffc {given}
+# Which of the keys that may be there are, is the same in every engine.
+slots([[AvailableLocales]], ~implementation-defined~, [[RelevantExtensionKeys]], « "co", "kf", "kn" »)
+  @sec-intl-collator-internal-slots:4.4-370 #229f23d04a1b698f
+slot([[LocaleExtensionKeys]], « "ca", "co", "fw", "hc", "kf", "kn", "nu" »)
+  @sec-intl.locale-internal-slots:4.4-316 #7ab3fdbb38a14911
+supersedes(~$c~)
+  @sup-String.prototype.localeCompare:4.4-132 $c=85-118 #5d1fcb63f71e91d8
+  @sup-availablenamedtimezoneidentifiers:10.4-125 $c=75-111 #d1cbd38215da1206 {no-standard}
+  @sup-date.prototype.tolocaledatestring:4.4-131 $c=75-111 #de0fc8e02a1c2631 {title}
+value($p, $v)
+  @sec-Intl.DurationFormat.prototype.constructor:4.4-98 $p=25-67 $v=93-97 #1cf6f3dbca3cd7df {intrinsic-object}
+
+[remarks]
+@sec-%intlsegmentsprototype%-object:5.5-27 #aa61c81546b8ba5a
+
+# What the sentences about the locale data and about some Records say that these have, and no table lists.
+[forms]
+options of Intl.DateTimeFormat: [[hour12]]
+options of Intl.Locale: [[fw]]
+locale data of Intl.Collator: [[co]], [[kf]], [[kn]], [[sensitivity]], [[ignorePunctuation]]
+locale data of Intl.DateTimeFormat: [[ca]], [[hc]], [[nu]], [[hourCycle]], [[hourCycle12]], [[hourCycle24]], [[formats]], [[styles]]
+locale data of Intl.DisplayNames: [[types]]
+locale data of Intl.DurationFormat: [[nu]], [[DigitalFormat]]
+digital format of Intl.DurationFormat: [[HourMinuteSeparator]], [[MinuteSecondSeparator]], [[TwoDigitHours]]
+locale data of Intl.ListFormat: [[conjunction]], [[disjunction]], [[unit]]
+template of Intl.ListFormat: [[Pair]], [[Start]], [[Middle]], [[End]]
+locale data of Intl.NumberFormat: [[nu]], [[patterns]], [[notationSubPatterns]]
+number format patterns: [[decimal]], [[percent]], [[currency]], [[unit]]
+number format pattern: [[positivePattern]], [[zeroPattern]], [[negativePattern]]
+notation sub patterns: [[scientific]], [[compact]]
+locale data of Intl.RelativeTimeFormat: [[nu]]
+
+[test]
+#listLength(#itemsIn(symbol |$n|, $x)) > 1
+  @sec-createdatetimeformat:46.7-68 $x=7-19 $n=45-56 #32f613cab4621f47 {more-nodes}
+
+# §17 to §20.
+
+[single]
+PluralCategoriesOf($l, pr.[[Type]])
+  @sec-intl.pluralrules.prototype.resolvedoptions:10.30-287 $l=174-188 #448a8304b98ff23a
+« $x »
+  @sup-availablenamedtimezoneidentifiers:12.25-45 $x=43-45 #8fa91c5ce32d9e27 {containing}
+IsWordLike(segmenter, $t, startIndex, endIndex)
+  @sec-createsegmentdataobject:25.24-141 $t=76-83 #640754ee71e30cdf
+LocalesWithCaseMappings()
+  @sec-transform-case:19.30-318 #fc38a41cd25b018c
+LowercaseInLocale($c, $l)
+  @sec-transform-case:24.27-221 $c=97-108 $l=165-172 #48754bf83e2c7b94
+UppercaseInLocale($c, $l)
+  @sec-transform-case:27.27-222 $c=98-109 $l=166-173 #e7c8d4ea12390e4d
+
+
+[test]
+not #isEmpty($xs)
+  @sec-transform-case:15.7-45 $xs=7-24 #d3a4100d8f3e8e71 {empty-list}
+
+[line]
+let boundary = LastBoundaryAtMost($s, $i, $l, $g)
+  @sec-findboundary:20.4-191 $s=11-18 $i=83-94 $l=140-147 $g=178-190 #757e2e1830e15e7a
+let boundary = FirstBoundaryAfter($s, $i, $l, $g)
+  @sec-findboundary:24.4-170 $s=11-18 $i=92-103 $l=119-126 $g=157-169 #4a1ad699f0f84ab4
+if boundary is not ~empty~ then return boundary
+  @sec-findboundary:21.4-83 #0810b8f5f396a748
+set $x.[[$n]] = $v
+  @sec-Intl.RelativeTimeFormat:22.4-66 $x:atom=8-27 $n=31-42 $v=49-65 #4403bcb1486280b1 {let-field}
+
+[host]
+sec-intl.pluralrules.prototype.resolvedoptions: implementation operation PluralCategoriesOf(locale: String, type: "cardinal" | "ordinal"): List of String
+sec-createsegmentdataobject: implementation operation IsWordLike(segmenter: Intl.Segmenter, S: String, start: nonnegative integer, end: nonnegative integer): Boolean
+sec-findboundary: implementation operation LastBoundaryAtMost(S: String, index: nonnegative integer, locale: String, granularity: String): nonnegative integer | ~empty~
+sec-findboundary: implementation operation FirstBoundaryAfter(S: String, index: nonnegative integer, locale: String, granularity: String): nonnegative integer | ~empty~
+sec-transform-case: implementation operation LocalesWithCaseMappings(): List of String
+sec-transform-case: implementation operation LowercaseInLocale(codePoints: List of code point, locale: String): List of code point
+sec-transform-case: implementation operation UppercaseInLocale(codePoints: List of code point, locale: String): List of code point

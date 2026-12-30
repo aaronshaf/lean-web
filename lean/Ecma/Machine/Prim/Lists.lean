@@ -226,6 +226,25 @@ def occurrences (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
   | .list r :: v :: more => pure (nat (count (sameIn (!more.isEmpty) v) (M.elems σ r))) σ
   | _ => badArgs σ
 
+/-- The field of a Record that says that the implementation has the others: the text calls them implementation-defined, and all of them would be too
+much for the store. Its value is the name that the implementation is asked by, with the name of the field. Only steps that compute the name of a field
+get to them. Any other question about the fields of such a Record that it cannot answer stops the run (`allFieldsOf`). -/
+def askedBy : Name := n%"#fields"
+
+/-- The fields of a Record, all of them; a stop where the implementation has some of them. -/
+def allFieldsOf (σ : M.Store) (r : Ref) : Except Fault (List (Name × Value M)) :=
+  match M.field σ r askedBy with
+  | .enum record => .error (.unsupported record)
+  | _ => .ok (M.fields σ r)
+
+/-- Whether a Record or an object has the field `f`; a stop where only the implementation knows. -/
+def hasField (σ : M.Store) (r : Ref) (f : Name) : Except Fault Bool :=
+  match M.field σ r f with
+  | .absent => match M.field σ r askedBy with
+    | .enum record => .error (.unsupported record)
+    | _ => .ok false
+  | _ => .ok true
+
 /-- A new List of the name and the value of each field. -/
 def pairs : List (Name × Value M) → M.Store → List (Value M) × M.Store
   | [], σ => ([], σ)
@@ -251,8 +270,10 @@ def pairsByLoop (fs : List (Name × Value M)) (σ : M.Store) : List (Value M) ×
 
 def entries (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.record r] => match pairs (M.fields σ r) σ with
-    | (vs, σ) => newList vs σ
+  | [.record r] => match allFieldsOf σ r with
+    | .ok fs => match pairs fs σ with
+      | (vs, σ) => newList vs σ
+    | .error why => .fail why σ
   | _ => badArgs σ
 
 end Ecma.Machine.Prim

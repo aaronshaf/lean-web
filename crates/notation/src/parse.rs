@@ -301,6 +301,7 @@ impl Parser {
                     Ok(Term::Meta(name))
                 }
             }
+            Tok::MetaAlias(name) => Ok(Term::node("var", vec![Term::Meta(name)])),
             Tok::Sym("(") => {
                 let inner = self.expr()?;
                 self.symbol(")")?;
@@ -738,6 +739,11 @@ impl Parser {
                 if name == "List" && of(self, 1) {
                     self.at += 2;
                     return Ok(Term::node("tlist", vec![self.base_type()?]));
+                }
+                // `one of #tableColumn(~table-…~, "Styles")`: one of the values that a table lists.
+                if name == "one" && of(self, 1) {
+                    self.at += 2;
+                    return Ok(Term::node("tamong", vec![self.prefix()?]));
                 }
                 if name == "nonempty" && of(self, 2) {
                     self.at += 3;
@@ -1404,6 +1410,8 @@ mod tests {
             "the r in xs satisfying (r.[[Key]] is k)",
             "all r in xs satisfying (r.[[Key]] is k)",
             "table (`+` => algorithm \"Number::add\", `-` => x)[op]",
+            // A place of a phrasebook, and the alias whose name is in one.
+            "$x + _$x_",
         ] {
             assert_eq!(print::expr(&expr(text).unwrap()), text);
         }
@@ -1441,6 +1449,7 @@ mod tests {
             "Boolean",
             "language value",
             "Property Descriptor | undefined",
+            "List of one of #tableColumn(~table-hats~, \"Name\")",
             "normal(Boolean) | throw",
             "List of List of String",
             "nonempty List of SyntaxError object",

@@ -31,6 +31,15 @@ def pure (v : Value M) : Op M State := fun _ σ s => .value v σ s
 /-- The environment does not implement this operation yet (spec 004 FR17). -/
 def unsupported (what : Name) : Op M State := fun _ _ _ => .stop (.unsupported what)
 
+/-- What the model answers to an operation that a text leaves to implementations, and not to the environment: it knows nothing of the
+environment's state, and does not change it. Where the answer is an algorithm, the operation goes on as that one. -/
+def ofImplementation (alg : AlgId) (args : List (Value M)) : Op M State := fun _ σ s =>
+  match M.implementation alg args σ with
+  | some (.ok (.alg same, σ)) => .call same args σ s
+  | some (.ok (v, σ)) => .value v σ s
+  | some (.error what) => .stop (.unsupported what)
+  | none => .stop (.unsupported alg)
+
 /-- A new List with these elements. -/
 def list (vs : List (Value M)) : Op M State := fun _ σ s =>
   let (r, σ) := M.alloc σ n%"List" []
@@ -340,14 +349,14 @@ structure Environment (M : Model) where
 namespace Environment
 variable {M : Model}
 
-/-- What the environment does for a host-defined operation: the hook of ECMA-262, or one of its own.
-Anything else stops the run and says what is missing (spec 004 FR17). -/
+/-- What the environment does for a host-defined operation: the hook of ECMA-262, one of its own, or what the implementation of a
+text beside ECMA-262 answers. Anything else stops the run and says what is missing (spec 004 FR17). -/
 def op (e : Environment M) (alg : AlgId) (args : List (Value M)) : Op M e.State :=
   match e.hooks.run alg args with
   | some f => f
   | none => match e.own alg args with
     | some f => f
-    | none => .unsupported alg
+    | none => .ofImplementation alg args
 
 /-- The machine's view of an environment (spec 014 FR10, spec 011 FR12). -/
 def toOps (e : Environment M) : HostOps M where

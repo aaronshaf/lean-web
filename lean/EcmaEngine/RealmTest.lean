@@ -73,6 +73,10 @@ def isLiteral (R : Made M) (l : Lit) (v : Value M) : Bool :=
   | .symbol x, .sym r => match M.field R.store R.env.agent x with | .sym r' => Nat.beq r r' | _ => false
   | _, _ => false
 
+/-- Whether a slot has what its entry says. ECMA-262's entries only have literals. The Lists, Records and new Symbols that a later text gives its objects are none of
+these, and nothing here compares them. -/
+def isSlot (R : Made M) (s : SlotValue) (v : Value M) : Bool := match s with | .lit l => isLiteral R l v | _ => false
+
 /-- The internal methods that are an object's own, with their algorithms: all that §10.4 defines for its kind, or those of a built-in function object (§10.3), of which
 [[Construct]] is there only for a constructor. The others are those of every ordinary object, and the machine takes them from there. -/
 def methodsOf (R : Made M) (i : Intrinsic) : List (Name × Name) :=
@@ -91,7 +95,7 @@ def slotsOf (R : Made M) (i : Intrinsic) (own : List (Name × (Value M → Bool)
     | _ => []
   let isNoElements (v : Value M) : Bool := match v with | .list r => Nat.beq (M.length R.store r) 0 | _ => false
   [(n%"Prototype", isLiteral R ((i.prototype.map Lit.intrinsic).getD .null)), (n%"Extensible", isLiteral R (.bool i.extensible))] ++ function ++ own ++
-    [(n%"PrivateElements", isNoElements)] ++ i.slots.map fun (f, l) => (f, isLiteral R l)
+    [(n%"PrivateElements", isNoElements)] ++ i.slots.map fun (f, s) => (f, isSlot R s)
 
 /-- Whether an object has these internal slots and internal methods with these values, and no others. -/
 def hasItsSlots (R : Made M) (i : Intrinsic) (o : Ref) : Bool :=
@@ -388,7 +392,7 @@ theorem accessors_without_a_setter : holds (fun i => i.properties.all fun p => m
 /-- Three objects of a realm, in the order of their names: one that inherits from the next one, has a slot and all sorts of properties, that one, and a constructor
 whose *"prototype"* is the first. `sit` and the getter of `size` are functions that are created for a property. -/
 def few : List Intrinsic := [
-  { id := n%"Hat", clause := n%"test", kind := .ordinary, prototype := some n%"Function.prototype", slots := [(n%"Size", .number (.rational 7 1))],
+  { id := n%"Hat", clause := n%"test", kind := .ordinary, prototype := some n%"Function.prototype", slots := [(n%"Size", .lit (.number (.rational 7 1)))],
     properties := [.data (.string u%"brim") (.lit (.bool true)) true false true, .data (.string u%"maker") (.lit (.intrinsic n%"Make")) true false true,
       .data (.string u%"sit") (.function { alg := n%"Sit", length := 1, name := u%"sit" }) true false true,
       .accessor (.string u%"size") (some (.function { alg := n%"Size", length := 0, name := u%"get size" })) none false true] },
@@ -422,8 +426,8 @@ and one that constructs where the entry doesn't. -/
 theorem other_objects_are_refused : isAsWith n%"Hat" id = some true ∧
     isAsWith n%"Hat" (fun i => { i with prototype := none }) = some false ∧ isAsWith n%"Hat" (fun i => { i with prototype := some n%"Make" }) = some false ∧
     isAsWith n%"Hat" (fun i => { i with extensible := false }) = some false ∧ isAsWith n%"Hat" (fun i => { i with slots := [] }) = some false ∧
-    isAsWith n%"Hat" (fun i => { i with slots := (n%"Colour", .undefined) :: i.slots }) = some false ∧
-    isAsWith n%"Hat" (fun i => { i with slots := [(n%"Size", .number (.rational 8 1))] }) = some false ∧
+    isAsWith n%"Hat" (fun i => { i with slots := (n%"Colour", .lit .undefined) :: i.slots }) = some false ∧
+    isAsWith n%"Hat" (fun i => { i with slots := [(n%"Size", .lit (.number (.rational 8 1)))] }) = some false ∧
     isAsWith n%"Hat" (fun i => { i with properties := i.properties.drop 1 }) = some false ∧
     isAsWith n%"Hat" (fun i => { i with properties := i.properties.reverse }) = some false ∧
     isAsWith n%"Hat" (fun i => { i with properties := i.properties ++ [.data (.string u%"more") (.lit .undefined) true true true] }) = some false ∧

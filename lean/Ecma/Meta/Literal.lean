@@ -81,6 +81,7 @@ deriving instance ToExpr for Notation.FunctionObject
 deriving instance ToExpr for Notation.PropValue
 deriving instance ToExpr for Notation.PropertyDef
 deriving instance ToExpr for Notation.IntrinsicKind
+deriving instance ToExpr for Notation.SlotValue
 deriving instance ToExpr for Notation.Intrinsic
 deriving instance ToExpr for Lower.Source
 

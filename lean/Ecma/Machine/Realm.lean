@@ -142,11 +142,30 @@ def tableProperties (K : Making M) : List PropertyDef → (made : List (Key M.to
     | some p => bind (fun q => tableProperties K ps (q :: made)) (tableProperty K σ p)
     | none => tableProperties K ps made σ
 
+mutual
+
+/-- The value of an internal slot: Lists, Records and Symbols are created for it. -/
+def slotValue (K : Making M) : SlotValue → M.Store → Res M (Value M)
+  | .lit l, σ => tableLiteral K l σ
+  | .list vs, σ => bind Prim.newList (slotValues K vs σ)
+  | .record fields vs, σ => makeRecord n%"Record" fields (slotValues K vs σ)
+  | .newSymbol description, σ => Prim.newSymbol K.env [.str (M.strLit description)] σ
+  | .implementation name, σ => match M.implementation name [] σ with
+    | some (.ok (v, σ)) => .ok v σ
+    -- A Record whose fields are asked for one by one. A slot does not have to be read; whoever asks it for a field is told what is missing.
+    | _ => makeRecord n%"Record" [Prim.askedBy] (.ok [.enum name] σ)
+
+def slotValues (K : Making M) : List SlotValue → M.Store → Res M (List (Value M))
+  | [], σ => .ok [] σ
+  | v :: vs, σ => bind (fun v σ => bind (fun vs => .ok (v :: vs)) (slotValues K vs σ)) (slotValue K v σ)
+
+end
+
 /-- The values of internal slots, after `made`, which has the last one first. -/
-def tableSlots (K : Making M) : List (Name × Lit) → (made : List (Name × Value M)) → M.Store →
+def tableSlots (K : Making M) : List (Name × SlotValue) → (made : List (Name × Value M)) → M.Store →
     Res M (List (Name × Value M))
   | [], made, σ => .ok made.reverse σ
-  | (f, l) :: rest, made, σ => bind (fun v => tableSlots K rest ((f, v) :: made)) (tableLiteral K l σ)
+  | (f, v) :: rest, made, σ => bind (fun v => tableSlots K rest ((f, v) :: made)) (slotValue K v σ)
 
 /-- The [[Prototype]] of an entry, as the first of its slots; *null* is there already. -/
 def prototypeSlot (K : Making M) (p : Option Name) (σ : M.Store) : Res M (List (Name × Value M)) :=

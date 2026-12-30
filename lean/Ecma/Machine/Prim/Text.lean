@@ -13,6 +13,16 @@ open Notation
 
 variable {M : Model}
 
+/-- The name that a text is, if it is ASCII: no other text is a name of a standard or of a database. A name has at least one character, and U+0000 is in
+none: with it at the start, a text would have the name of the rest. -/
+def nameOfText : List Nat → (n : Name) → Option Name
+  | [], n => match n with
+    | 0 => none
+    | n => some n
+  | c :: cs, n => match Nat.blt 0 c && Nat.blt c 128 with
+    | true => nameOfText cs (n * 256 + c)
+    | false => none
+
 /-- The code units a List holds. -/
 def unitsOfVals : List (Value M) → Option (List Nat)
   | [] => some []

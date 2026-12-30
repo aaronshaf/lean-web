@@ -80,6 +80,33 @@ pub struct Header {
     pub facts: Vec<Term>,
 }
 
+/// The parameters that a sentence gives a function without a name of its own: `called(F, x, y)`. Each of them can be missing, as in every
+/// built-in function.
+pub fn called_with(args: &[Term]) -> Vec<Term> {
+    let param = |alias: &Term| {
+        Term::node(
+            "param",
+            vec![Term::word("optional"), alias.parts()[0].clone(), Term::node("tany", vec![])],
+        )
+    };
+    args.iter().skip(1).map(param).collect()
+}
+
+impl Header {
+    /// What the text says about the function, by the name of the fact.
+    pub fn fact(&self, name: &str) -> Option<&[Term]> {
+        let is_it = |fact: &&Term| fact.is("fact") && fact.parts()[0].text() == name;
+        self.facts.iter().find(is_it).map(|fact| fact.parts()[1].parts())
+    }
+
+    /// Whether sentences have all of the header, and no heading: a kind of function that steps create (ECMA-402, §10.3.3.1).
+    pub fn is_in_sentences(&self) -> bool {
+        self.kind == Kind::Function
+            && self.fact("anonymousFunction").is_some_and(|args| args[0].parts()[0].text() == self.name)
+            && self.fact("called").is_some_and(|args| called_with(args) == self.params)
+    }
+}
+
 /// A table that algorithms look something up in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Table {
@@ -213,12 +240,18 @@ pub struct Of {
     pub clause: String,
     /// Whether it adds to that clause. Otherwise it takes its place.
     pub adds: bool,
+    /// Whether a sentence of its own says so (ECMA-402, clause 20), and not its id or its heading.
+    pub is_said: bool,
 }
 
 impl Of {
     /// What stands between the two ids on the line of the clause.
-    fn words(adds: bool) -> &'static str {
-        if adds { " adds to " } else { " in the place of " }
+    fn words(adds: bool, is_said: bool) -> &'static str {
+        match (adds, is_said) {
+            (true, _) => " adds to ",
+            (false, false) => " in the place of ",
+            (false, true) => " takes the place of ",
+        }
     }
 }
 
@@ -267,9 +300,9 @@ pub fn parse(text: &str) -> Result<Vec<Clause>> {
             format!("line {}: expected `clause <id>`, found `{}`", block.line, block.head)
         })?;
         // `clause sec-temporal-date in the place of sec-date`
-        let of = [false, true].into_iter().find_map(|adds| {
-            let (id, clause) = named.split_once(Of::words(adds))?;
-            Some((id, Of { clause: clause.to_string(), adds }))
+        let of = [(false, false), (true, false), (false, true)].into_iter().find_map(|(adds, is_said)| {
+            let (id, clause) = named.split_once(Of::words(adds, is_said))?;
+            Some((id, Of { clause: clause.to_string(), adds, is_said }))
         });
         let (id, of) = of.map_or((named, None), |(id, of)| (id, Some(of)));
         let items = items(block.body, block.line + 1).with_context(|| format!("in clause {id}"))?;
@@ -521,8 +554,10 @@ pub fn show(clauses: &[Clause]) -> String {
         if !out.is_empty() {
             out.push('\n');
         }
-        let of =
-            clause.of.as_ref().map_or(String::new(), |of| format!("{}{}", Of::words(of.adds), of.clause));
+        let of = clause
+            .of
+            .as_ref()
+            .map_or(String::new(), |of| format!("{}{}", Of::words(of.adds, of.is_said), of.clause));
         out += &format!("clause {}{of}\n", clause.id);
         for item in &clause.items {
             out.push('\n');

@@ -245,14 +245,7 @@ def extraWordCharacters (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res
 
 /-! ### Properties (§22.2.2.9.7, §22.2.2.9.8) -/
 
-/-- The name that a source text is. A text that is not ASCII is no name of the database. -/
-def nameOfText : List Nat → (n : Name) → Option Name
-  | [], n => some n
-  | c :: cs, n => match Nat.blt c 128 with
-    | true => nameOfText cs (n * 256 + c)
-    | false => none
-
-/-- The name that a value is as a source text. -/
+/-- The name that a value is as a source text. A text that is not ASCII is no name of the database. -/
 def nameOf (σ : M.Store) (v : Value M) : Option Name :=
   match codePointsVal σ v with
   | some cps => nameOfText cps 0

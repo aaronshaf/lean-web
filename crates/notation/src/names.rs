@@ -122,12 +122,15 @@ impl Names {
         names.directed.extend(WITHOUT_HEADER.iter().map(|n| n.to_string()));
         for clause in spec.all() {
             let tag = &spec.lines[clause.start];
+            let is_directed = spec::attribute(tag, "type") == Some("sdo");
             let heading = spec.lines[clause.start..].iter().take(6).find_map(|line| {
                 let text = line.trim();
                 let text = linked(text.strip_prefix("<h1>").unwrap_or(text)).1;
                 let text = text.strip_prefix("Static Semantics: ").unwrap_or(text);
                 let text = text.strip_prefix("Runtime Semantics: ").unwrap_or(text);
-                text.split_once(" (").map(|(name, _)| name.to_string())
+                // An operation whose heading has only its name: `<h1>Runtime Semantics: StringIntlMV</h1>`.
+                let alone = text.strip_suffix("</h1>").filter(|name| is_directed && !name.contains(' '));
+                text.split_once(" (").map(|(name, _)| name).or(alone).map(str::to_string)
             });
             let shorthand = spec::attribute(tag, "aoid");
             match (heading, spec::attribute(tag, "type")) {

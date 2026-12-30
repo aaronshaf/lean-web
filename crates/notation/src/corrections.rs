@@ -48,7 +48,17 @@
 //!     [+In] B
 //! ```
 //! The number at the end is made of what stands there, so that nothing of a text has to be here whose words must not be (`places.rs`). A
-//! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it.
+//! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it. Where only a part of its line is another one, that
+//! part is enough:
+//! ```text
+//! correction names-of-hats
+//!   in sec-a F
+//!   step 2 #cbf29ce484222325
+//!   has
+//!     "%Hat.prototype%"
+//!   in the place of
+//!     "%HatPrototype%"
+//! ```
 
 use std::collections::BTreeSet;
 
@@ -115,6 +125,8 @@ struct Step {
     becomes: Vec<Line>,
     /// Whether only the line is another one, and the steps under it stay.
     keeps: bool,
+    /// A part of the line, and what is in its place, where all else stays: then `becomes` has nothing.
+    part: Option<(Term, Term)>,
 }
 
 /// The step that is there.
@@ -206,6 +218,17 @@ fn one(lines: &[&str]) -> Result<Correction> {
     let place = field(2, "  step ")?;
     let (path, number) = place.split_once(" #").map_or((place, None), |(path, number)| (path, Some(number)));
     let path = path.split('.').map(str::parse).collect::<Result<_, _>>()?;
+    if lines.get(3) == Some(&"  has") {
+        let written = Written::Number(number.context("the step has no number")?.to_string());
+        let lines: Vec<&str> = lines[4..].iter().copied().filter(|line| !line.trim().is_empty()).collect();
+        let [becomes, "  in the place of", was] = lines.as_slice() else {
+            bail!("a part of the step, `in the place of` and another one expected")
+        };
+        let part = Some((parse::expr(was.trim())?, parse::expr(becomes.trim())?));
+        let step = Step { item: item.to_string(), path, written, becomes: Vec::new(), keeps: false, part };
+        let change = Change::Step(Box::new(step));
+        return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
+    }
     let becomes = lines.iter().position(|line| *line == "  becomes").context("no `becomes`")?;
     let steps = |lines: &[&str]| -> Result<(Vec<Line>, bool)> {
         let lines: Vec<&str> = lines.iter().copied().filter(|line| !line.trim().is_empty()).collect();
@@ -234,8 +257,23 @@ fn one(lines: &[&str]) -> Result<Correction> {
             Written::Line(written.remove(0))
         }
     };
-    let change = Change::Step(Box::new(Step { item: item.to_string(), path, written, becomes, keeps }));
+    let change =
+        Change::Step(Box::new(Step { item: item.to_string(), path, written, becomes, keeps, part: None }));
     Ok(Correction { name, clause: clause.to_string(), change, text: String::new() })
+}
+
+/// A term with something else wherever `was` is in it, and how often that is.
+fn with_part(term: &Term, was: &Term, becomes: &Term, found: &mut usize) -> Term {
+    if term == was {
+        *found += 1;
+        return becomes.clone();
+    }
+    let mut inside = |parts: &[Term]| parts.iter().map(|part| with_part(part, was, becomes, found)).collect();
+    match term {
+        Term::Node(head, parts) => Term::Node(head, inside(parts)),
+        Term::List(parts) => Term::List(inside(parts)),
+        Term::Word(_) | Term::Meta(_) => term.clone(),
+    }
 }
 
 /// Visit every question for a correction of the profile in some steps, `#has(~name~)`, with what it asks for.
@@ -278,7 +316,10 @@ impl Change {
     /// The questions in what a correction puts there.
     fn questions(&self, visit: &mut impl FnMut(&Term) -> Result<()>) -> Result<()> {
         match self {
-            Change::Step(step) => questions(&step.becomes, visit),
+            Change::Step(step) => {
+                step.part.iter().try_for_each(|(_, becomes)| questions_of(becomes, visit))?;
+                questions(&step.becomes, visit)
+            }
             Change::Production(_) | Change::Alternative(_) => Ok(()),
             Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
             Change::LeavesOut(_) => Ok(()),
@@ -394,7 +435,7 @@ impl Correction {
     fn apply(&self, parts: &mut [Transcribed]) -> Result<()> {
         let clause = parts.iter_mut().flat_map(|part| &mut part.clauses).find(|c| c.id == self.clause);
         let clause = clause.with_context(|| format!("no clause {}", self.clause))?;
-        let Step { item, path, written, becomes, keeps } = match &self.change {
+        let Step { item, path, written, becomes, keeps, part } = match &self.change {
             Change::Step(step) => step.as_ref(),
             Change::Production(change) => {
                 let (written, becomes) = change.as_ref();
@@ -480,6 +521,12 @@ impl Correction {
                 ensure!(there == *number, "step {place} has the number {there}, and not {number}:\n{shown}");
             }
         }
+        if let Some((was, becomes)) = part {
+            let mut found = 0;
+            step.step = with_part(&step.step, was, becomes, &mut found);
+            ensure!(found == 1, "that part is in the step {found} times");
+            return Ok(());
+        }
         match becomes.as_slice() {
             [one] if *keeps => step.step = one.step.clone(),
             [one] => (step.step, step.body) = (one.step.clone(), one.body.clone()),
@@ -494,6 +541,7 @@ mod tests {
     use super::*;
     use crate::alternatives::Alternatives;
     use crate::lean::Writer;
+    use std::path::PathBuf;
 
     /// spec 010 FR7, spec 003 FR15: every correction in the repository is about the step it quotes, and has a page that
     /// explains it.
@@ -501,8 +549,20 @@ mod tests {
     fn corrections_have_a_page_and_fit() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut all = 0;
-        let editions = std::fs::read_dir(root.join("spec-data/ecma262")).expect("there are editions");
-        for data in editions.map(|entry| entry.expect("the entry reads").path()) {
+        let inside = |of: PathBuf| {
+            std::fs::read_dir(of).expect("it is there").map(|one| one.expect("it reads").path())
+        };
+        // The editions of ECMA-262, and the texts that come after one, which can be another standard's.
+        let is_later = |data: &PathBuf| data.join("about.txt").is_file();
+        let standards = inside(root.join("spec-data")).filter(|standard| standard.is_dir());
+        let texts: Vec<PathBuf> = standards
+            .flat_map(|standard| {
+                let is_language = standard.ends_with("ecma262");
+                inside(standard).filter(move |data| is_language || is_later(data)).collect::<Vec<_>>()
+            })
+            .collect();
+        assert!(texts.iter().any(|data| data.ends_with("ecma402/13")));
+        for data in texts {
             let name = data.file_name().expect("an edition has a name").to_string_lossy().into_owned();
             let edition = Edition { data, ..Edition::new(&name, std::path::Path::new("")) };
             let corrections = edition.corrections().expect("the corrections read");
@@ -576,6 +636,35 @@ mod tests {
         );
         let error = of(&format!("{whole}\n    return x"), "    return x\n").unwrap_err();
         assert!(error.contains("a step with a number is not written down"), "{error}");
+    }
+
+    /// spec 010 FR7, FR10: where a part of a step is another one, all else of it stays, and nothing else of it is written here. The part has to be there
+    /// once.
+    #[test]
+    fn a_part_of_a_step_is_corrected() {
+        let block = "    if x is \"cap\" then\n      set x = \"hat\" + \"hat\"\n      return x\n";
+        let of = |number: &str, becomes: &str, was: &str| {
+            let text = format!(
+                "correction x\n  in sec-a F\n  step 1{number}\n  has\n    {becomes}\n  in the place of\n    {was}\n"
+            );
+            let part = part(&format!("clause sec-a\n\n  operation F(x: String): String\n{block}"));
+            let parts = parse(&text).and_then(|corrections| apply(vec![part], &corrections));
+            parts.map(|parts| file::show(&parts[0].clauses)).map_err(|e| format!("{e:#}"))
+        };
+        let number = format!(" #{}", places::number_of(block));
+        let shown = of(&number, "\"top\"", "\"cap\"").expect("it is there");
+        assert!(shown.ends_with(&block.replace("\"cap\"", "\"top\"")), "{shown}");
+        // What is under the line is no part of it.
+        assert!(of(&number, "\"top\"", "\"hat\"").unwrap_err().contains("in the step 0 times"));
+        assert!(of("", "\"top\"", "\"cap\"").unwrap_err().contains("the step has no number"));
+        assert!(
+            of(" #cbf29ce484222325", "\"top\"", "\"cap\"").unwrap_err().contains("step 1 has the number")
+        );
+        let error = of(&number, "\"top\"", "\"cap\"\n    \"hat\"").unwrap_err();
+        assert!(error.contains("`in the place of` and another one expected"), "{error}");
+        // It asks for no other correction either.
+        let asks = |name: &str| of(&number, &format!("the r in xs satisfying (#has(~{name}~))"), "\"cap\"");
+        assert!(asks("y").unwrap_err().contains("asks for another correction") && asks("x").is_ok());
     }
 
     /// spec 010 FR7: `…` changes a line and leaves the steps under it; without it, they are a part of the step.
