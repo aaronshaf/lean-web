@@ -9,7 +9,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use crate::marks::units;
 use crate::parse;
 use crate::read::Read;
-use crate::readings::steps;
+use crate::readings::{built_in, steps};
 use crate::scopes::Routine;
 use crate::signs::{Form, Piece};
 use crate::tree::{Function, Item, Stmt};
@@ -69,7 +69,8 @@ impl Checks {
                     for item in
                         parse::items(&Piece::cut(&code, Form::Code, at + 2)?.signs).with_context(what)?
                     {
-                        let Item::Function(function) = item else { bail!("{}: no function", what()) };
+                        let Item::Function(mut function) = item else { bail!("{}: no function", what()) };
+                        function.body = function.body.into_iter().map(built_in).collect();
                         own.functions.push((section.to_string(), places.clone(), function, at + 1));
                     }
                 }

@@ -360,6 +360,8 @@ Where AV1's specification, last modified on 2023-06-12, leaves a decoder without
 | §7.12.3, §7.13.2, §7.13.3, numbers in a transform that need more bits than a stream may ask for | Streams keep to 8 bits more than a sample has, or 16 | Both have registers of 16 or 32 bits, and what is lost depends on the processor | Nothing is lost: every number is exact |
 | §7.3.1, the samples of a picture that no tile of a list covers | A decoder should not change them. Nothing says what they are | ? | 0 |
 | §A.3, when a frame is decoded, in a stream that has no schedule for it | The rate of decoded samples goes by these times. Nothing says them: a decoder that waits for nothing would always go at its full rate | ? | When its temporal unit is shown |
+| §A.3, over which time headers and tiles are counted "per second" | The number received in a second, and nothing says where a second begins | libaom's encoder, by the source of 3.15.3 (`count_frames` in `av1/encoder/level.c`): at each frame that is shown, those of the last second, by the times when frames are shown | At each unit, those of the last second, by the times when units are decoded, for that is when a decoder has the work |
+| §A.3, `MinPicCompressRatio` in a stream that says no times | It goes by the rate of decoded samples, but is never below 0.8 | ? | 0.8 |
 | §A.3, how much smaller a frame has to be coded, for one of 128 bytes or fewer | A quotient by its bytes less 128 | ? | It is small enough |
 | §7.11.3.4, §7.20, samples and frames that a stream uses and never had | Streams have them | libaom refuses some of these frames, and dav1d others | The run ends by the name of the process that decides something by one of them, or that shows it |
 

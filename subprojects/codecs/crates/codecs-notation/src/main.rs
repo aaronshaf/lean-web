@@ -6,8 +6,10 @@
 //! - `gen --check` compares the modules with what `gen` writes, and gives every piece back from what was read of it, byte for byte.
 //! - `coverage --input av1-spec=<directory>` counts the units of the texts (spec 004 FR25).
 //! - `signs <section> <piece>` shows the signs of a piece with their numbers, for a correction.
-//! - `units [--unread] [<unit> …]` shows the units that a mark or a check makes true, with their words and the Lean, and `agree <lane> <unit> …` says that a
-//!   second agent has read them: by their names, by a section (`6.8`), or `all`. `forms` has the paragraphs that a form holds.
+//! - `units [--unread] [<unit> …]` shows the units that a mark or a check makes true, with their words and the Lean, and any other that is asked for by its
+//!   name; `agree <lane> <unit> … [--but <unit> …]` says that a second agent has read those of them that wait: by their names, by a section (`6.8`), or
+//!   `all`. `forms` has the paragraphs that
+//!   a form holds.
 //! - `paragraphs <section>` shows the paragraphs with their numbers, `words <section> <paragraph>` the signs of one, and `steps <process>` what is
 //!   made of the words about a process: for what is said by hand (`readings.txt`). `open` has what is not read, and names that do not fit.
 
@@ -113,10 +115,8 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             Ok(true)
         }
         ["agree", lane, asked @ ..] if !asked.is_empty() => {
-            println!(
-                "codecs-notation: {lane} has read {} units",
-                signed::agree(root, &av1::read(&av1)?, lane, asked)?
-            );
+            let (signed, left) = signed::agree(root, &av1::read(&av1)?, lane, asked)?;
+            println!("codecs-notation: {lane} has read {signed} units; {left} of those named are left");
             Ok(true)
         }
         ["forms"] => {
@@ -128,8 +128,10 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             Ok(true)
         }
         _ => bail!(
-            "the commands are `gen [--check]`, `coverage --input av1-spec=<directory>`, `signs <section> <piece>`, `paragraphs <section>`, \
-            `words <section> <paragraph>`, `steps <process>` and `open`"
+            "the commands are `gen [--check]`, `coverage --input av1-spec=<directory>`, `units [--unread] [<unit>|<section> …]`, \
+            `agree <lane> <unit>|<section>|all … [--but <unit>|<section> …]`, `forms`, `signs <section> <piece>`, `paragraphs <section>`, \
+            `words <section> <paragraph>`, \
+            `steps <process>` and `open`"
         ),
     }
 }

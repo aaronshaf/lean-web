@@ -81,6 +81,8 @@ structure Decoded where
   bytes : Nat
   tiles : List Tile
   columns : Nat
+  /-- Its layer in space. -/
+  spatial : Nat := 0
 deriving Repr, Inhabited
 
 /-- The frames of a temporal unit that an operating point has, and when it is decoded and shown, in seconds. -/
@@ -88,15 +90,17 @@ structure Unit where
   frames : List Decoded
   decodeTime : Option Rat := none
   displayTime : Option Rat := none
+  /-- The number of its coded video sequence, and the structure of layers that this one has. -/
+  sequence : Nat := 0
+  scalability : Option (Nat × Option Scalability) := none
 deriving Inhabited
 
-/-- All that the limits are asked of: a coded video sequence, for one operating point. -/
+/-- All that the limits are asked of: coded video sequences with one header, for one operating point. -/
 structure Stream where
   level : Nat
   tier : Nat
   profile : Nat
   isStill : Bool
-  scalability : Option (Nat × Option Scalability) := none
   units : List Unit
 deriving Inhabited
 
@@ -116,14 +120,14 @@ def leastRatio (own : Limits) (tier : Nat) (isStill : Bool) (decodeRate : Rat) :
   let basis : Rat := if tier = 0 then own.mainRatio else (own.highRatio.getD own.mainRatio)
   if isStill then 4 / 5 else max (4 / 5) (basis * speed)
 
-/-- The size of the largest tile in the sequence. -/
-def largestTile (s : Stream) : Nat := s.units.foldl (init := 0) fun most u => u.frames.foldl (init := most) fun most f =>
+/-- The size of the largest tile in some units. -/
+def largestTile (units : List Unit) : Nat := units.foldl (init := 0) fun most u => u.frames.foldl (init := most) fun most f =>
   f.tiles.foldl (init := most) fun most t => max most (t.width * t.height)
 
 /-- How many layers in time can be decoded beside each other, as a fraction. For a structure that the stream describes, those pictures of a group stand alone that are made from
-none of their own layer. -/
-def parallel (s : Stream) : Nat × Nat := match s.scalability with
-  | some (14, some own) =>
+none of their own layer. One without a group says nothing of that (§6.7.6.1), and then nothing is beside each other. -/
+def parallel (scalability : Option (Nat × Option Scalability)) : Nat × Nat := match scalability with
+  | some (14, some own) => if own.group.isEmpty then (1, 1) else
     let size := own.group.length
     let times := own.group.map (·.temporal)
     let alone := own.group.zipIdx.filter fun (one, i) => one.temporal != 0 && one.references.all fun back => times[(i + size - back % size) % size]? != some one.temporal
@@ -131,16 +135,33 @@ def parallel (s : Stream) : Nat × Nat := match s.scalability with
   | some (14, none) | some (_, none) | none => (1, 1)
   | some (_, some own) => (2 ^ (own.temporalLayers - 1), 1)
 
-/-- The time from each unit to the next one, and for the last one that from the one before. -/
-def spans (times : List (Option Rat)) : List (Option Rat) :=
-  let all := (times.zip (times.drop 1)).map fun (a, b) => do return (← b) - (← a)
-  all ++ [all.getLast?.join]
+/-- The time from each unit to the next one that has a time, and for the last such one that from the one before. None for a unit without a time. -/
+def spans (times : List (Option Rat)) : List (Option Rat) := go none times
+where
+  go (before : Option Rat) : List (Option Rat) → List (Option Rat)
+    | [] => []
+    | none :: rest => none :: go before rest
+    | some time :: rest =>
+      let own := (rest.findSome? id).elim before fun next => some (next - time)
+      own :: go own rest
+
+/-- How many there are of something in the second that ends with each unit, by the times when units are decoded (docs/open-points.md); none for a unit without a time. -/
+def inASecond (units : List Unit) (count : Decoded → Nat) : List (Option Nat) := go units []
+where
+  /-- `before` has the units of the last second with their numbers, the last one first. -/
+  go : List Unit → (before : List (Rat × Nat)) → List (Option Nat)
+    | [], _ => []
+    | u :: rest, before => match u.decodeTime with
+      | none => none :: go rest before
+      | some time =>
+        let before := (time, u.frames.foldl (init := 0) fun sum f => sum + count f) :: before.takeWhile fun one => time - 1 < one.1
+        some (before.foldl (init := 0) fun sum one => sum + one.2) :: go rest before
 
 /-- What is asked for a second, by samples and by time: nothing when no time is known. -/
 def rate (samples : Nat) (span : Option Rat) : Option Rat := span.bind fun t => if t ≤ 0 then none else some (samples / t)
 
 /-- Everything in which a sequence goes beyond its level, by the numbers of the constraints in §A.3; nothing for level 31, which has none. A constraint about a rate is not asked where
-the stream says no time. -/
+the stream says no time. The samples shown are those of the highest layer in space that a unit has, for only these pictures are output (§A.3, §7.18.1). -/
 def problems (s : Stream) : List String := match limits s.level with
   | none => []
   | some own => Id.run do
@@ -148,17 +169,21 @@ def problems (s : Stream) : List String := match limits s.level with
     let ask (isRight : Bool) (number : Nat) (all : List String) : List String := if isRight || all.contains s!"A.3/{number}" then all else all ++ [s!"A.3/{number}"]
     let shownSpans := spans (s.units.map (·.displayTime))
     let decodedSpans := spans (s.units.map (·.decodeTime))
-    for ((u, shown), decoded) in (s.units.zip shownSpans).zip decodedSpans do
+    let headersOf := inASecond s.units fun f => if f.isShownAgain then 0 else 1
+    let tilesOf := inASecond s.units fun f => if f.isShownAgain then 0 else f.tiles.length
+    -- For each unit the largest tile of its sequence.
+    let largest := (s.units.splitBy fun a b => a.sequence == b.sequence).flatMap fun own => List.replicate own.length (largestTile own)
+    for ((u, shown, decoded), headers, tilesInASecond, largest) in (s.units.zip (shownSpans.zip decodedSpans)).zip (headersOf.zip (tilesOf.zip largest)) do
+      let top := u.frames.foldl (init := 0) fun most f => max most f.spatial
       let of (f : Decoded → Nat) := u.frames.foldl (init := 0) fun sum one => sum + f one
-      let displayed := rate (of fun f => if f.isShown || f.isShownAgain then f.width * f.height else 0) shown
+      let displayed := rate (of fun f => if (f.isShown || f.isShownAgain) && f.spatial == top then f.width * f.height else 0) shown
       let made := rate (of fun f => if f.isShownAgain then 0 else f.width * f.height) decoded
-      let headers := rate (of fun f => if f.isShownAgain then 0 else 1) decoded
       all := ask (displayed.all (· ≤ (own.displayRate : Rat))) 29 all
       all := ask (made.all (· ≤ (own.decodeRate : Rat))) 30 all
-      all := ask (headers.all (· ≤ (own.headerRate : Rat))) 31 all
-      all := ask ((rate (of fun f => if f.isShownAgain then 0 else f.tiles.length) decoded).all (· ≤ ((own.tiles * 120 : Nat) : Rat))) 32 all
-      let (count, by_) := parallel s
-      all := ask (headers.all fun headers : Rat => (largestTile s : Rat) * headers * by_ / count ≤ 588251136) 44 all
+      all := ask (headers.all (· ≤ own.headerRate)) 31 all
+      all := ask (tilesInASecond.all (· ≤ own.tiles * 120)) 32 all
+      let (count, by_) := parallel u.scalability
+      all := ask (headers.all fun headers => largest * headers * by_ ≤ 588251136 * count) 44 all
       for f in u.frames do
         if f.isShownAgain then continue
         all := ask (f.width * f.height ≤ own.picture) 26 all
@@ -166,7 +191,7 @@ def problems (s : Stream) : List String := match limits s.level with
         all := ask (f.height ≤ own.height) 28 all
         all := ask (f.tiles.length ≤ own.tiles) 33 all
         all := ask (f.columns ≤ own.tileColumns) 34 all
-        if s.isStill || made.isSome then all := ask ((ratio f s.profile).all (· ≥ leastRatio own s.tier s.isStill (made.getD 0))) 35 all
+        all := ask ((ratio f s.profile).all (· ≥ leastRatio own s.tier s.isStill (made.getD 0))) 35 all
         all := ask (f.codedWidth ≥ 16) 40 all
         all := ask (f.height ≥ 16) 41 all
         for t in f.tiles do

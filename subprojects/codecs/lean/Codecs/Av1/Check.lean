@@ -35,28 +35,38 @@ def kind (frameType : Nat) (isShown isShownAgain hasSequence wasDelayed : Bool) 
   else if frameType != 0 || !hasSequence then none
   else if isShown then some .shownKey else some .delayed
 
-/-- Whether a new coded video sequence begins with a temporal unit: a sequence header stands before its first frame header, and that is a key frame that is shown, of the first layer in
-time (§7.5). -/
-def beginsSequence (hasSequenceBefore : Bool) (frameType : Nat) (isShown isShownAgain : Bool) (temporal : Nat) : Bool :=
-  hasSequenceBefore && frameType == 0 && isShown && !isShownAgain && temporal == 0
-
 end Points
 
-/-- What was seen of one frame. -/
+/-- What the sequence header before a frame says of an operating point (§5.5, §E.1). -/
+structure Said where
+  /-- Which header it is: how many have come that differ from the one before in more than what this says of delays. Frames with one number are one stream for their level and for the model of a
+  decoder. -/
+  number : Nat
+  level : Nat
+  tier : Nat
+  profile : Nat
+  isStill : Bool
+  parameters : Model.Parameters
+deriving Inhabited
+
+/-- What was seen of one frame of an operating point. -/
 structure Seen where
-  /-- The number of its temporal unit. -/
+  /-- The number of its temporal unit, and that of its coded video sequence. The checks count these, for a sequence begins with the first frame header of a unit, also with one that this operating point
+  does not have (§7.5). -/
   unit : Nat
+  sequence : Nat
   point : Option Point
-  /-- Whether a coded video sequence begins with it. -/
-  begins : Bool
   layer : Nat × Nat
   frame : Levels.Decoded
   header : List (String × Rat)
-  /-- The bits from behind the last frame that was decoded to the end of this one. -/
+  /-- The bits of the OBUs from behind the last frame that was decoded to the end of this one, and those from the beginning of the unit on. -/
   bits : Nat
-  /-- For each operating point when it is taken out of the buffer, and when it is shown, in ticks. -/
-  removal : List (Option Nat)
+  unitBits : Nat
+  /-- When it is taken out of the buffer, and when it is shown, in ticks. -/
+  removal : Option Nat
   presentation : Option Nat
+  /-- None where the header has no such operating point. -/
+  said : Option Said
 deriving Inhabited
 
 /-- What a stream is and does wrong. -/
@@ -67,26 +77,27 @@ structure Report where
   ended : End Error := .done
   frames : List Seen := []
   metadata : List OfLayer := []
+  /-- The number of the coded video sequence that each temporal unit belongs to, by the number of the unit. -/
+  sequences : Array Nat := #[0]
   /-- How many operating points its sequence headers have at most. -/
   points : Nat := 1
 deriving Inhabited
 
-/-- The names by which the model's functions ask of a header (§E.4.6, §E.5). -/
+/-- The names by which the model's functions ask of a header, beside the layer (§E.4.6, §E.5). -/
 def headerNames : List String := ["show_existing_frame", "show_frame", "frame_type", "refresh_frame_flags", "frame_to_show_map_idx", "UpscaledWidth", "FrameHeight",
-  "max_frame_width_minus_1", "max_frame_height_minus_1", "spatial_id"]
+  "max_frame_width_minus_1", "max_frame_height_minus_1"]
 
 /-- What is seen of a stream while it goes by. -/
 structure Watch where
   report : Report := {}
   unit : Nat := 0
   hasSequence : Bool := false
-  hasFrame : Bool := false
-  /-- The first bit behind the last group, and the bytes of the OBUs of this frame. -/
-  groupStart : Nat := 0
+  /-- The bits of the OBUs behind the last group, those of this unit, and the bytes of the OBUs of this frame. -/
+  bits : Nat := 0
+  unitBits : Nat := 0
   bytes : Nat := 0
   /-- The references that are delayed points. -/
   delayed : List Nat := []
-  isOpen : Bool := false
 deriving Inhabited
 
 /-- The tiles of the frame whose header was read last (§A.3). -/
@@ -99,27 +110,58 @@ def tiles (l : Linked) (s : Notation.State) : List Levels.Tile :=
     { width := (right - left) * 4, height := (bottom - top) * 4, isRightmost := right == number "MiCols"
       widthInside := number "FrameWidth" - left * 4, heightInside := number "FrameHeight" - top * 4 }
 
-/-- What the header that was read last says of its frame. -/
-def seen (l : Linked) (s : Notation.State) (w : Watch) (bits : Nat) : Seen :=
+/-- What the sequence header that was read last says of the operating point that is decoded; none when it has fewer. What it does not say may still be there from one before it, so each is asked only
+where the header has it. -/
+def said (l : Linked) (s : Notation.State) : Option Said :=
   let number (x : String) : Nat := ((l.number x s).getD 0).toNat
   let has (x : String) : Bool := l.number x s == some 1
+  let point := number "Operating_Point"
+  let at_ (x : String) : Nat := ((l.array x s).number point).toNat
+  if point > number "operating_points_cnt_minus_1" then none else
+    let hasClock := has "timing_info_present_flag"
+    let hasModel := hasClock && has "decoder_model_info_present_flag"
+    let isScheduled := hasModel && at_ "decoder_model_present_for_this_op" == 1
+    let isEqual := hasClock && has "equal_picture_interval"
+    let start : Model.Parameters := { timeScale := 0, unitsInDisplayTick := 0 }
+    some {
+      number := number "Header_Number", level := at_ "seq_level_idx", tier := at_ "seq_tier", profile := number "seq_profile", isStill := has "still_picture"
+      parameters := {
+        timeScale := if hasClock then number "time_scale" else 0, unitsInDisplayTick := if hasClock then number "num_units_in_display_tick" else 0
+        unitsInDecodingTick := if hasModel then number "num_units_in_decoding_tick" else 0
+        isEqual, ticksPerPicture := if isEqual then number "num_ticks_per_picture_minus_1" + 1 else 1, isScheduled
+        decoderDelay := if isScheduled then at_ "decoder_buffer_delay" else start.decoderDelay
+        encoderDelay := if isScheduled then at_ "encoder_buffer_delay" else start.encoderDelay
+        isLowDelay := isScheduled && at_ "low_delay_mode_flag" == 1
+        displayDelay := if has "initial_display_delay_present_flag" && at_ "initial_display_delay_present_for_this_op" == 1 then some (at_ "initial_display_delay_minus_1" + 1) else none
+        removalBits := if hasModel then number "buffer_removal_time_length_minus_1" + 1 else start.removalBits
+        presentationBits := if hasModel then number "frame_presentation_time_length_minus_1" + 1 else start.presentationBits } }
+
+/-- What the header that was read last says of its frame. A frame that is shown again has the size of its reference, and says nothing more (§5.9.2, §7.18.2). -/
+def seen (l : Linked) (s : Notation.State) (w : Watch) : Seen :=
+  let number (x : String) : Nat := ((l.number x s).getD 0).toNat
+  let at_ (x : String) (i : Nat) : Nat := ((l.array x s).number i).toNat
+  let has (x : String) : Bool := l.number x s == some 1
   let isShownAgain := has "show_existing_frame"
-  let isShown := has "show_frame"
+  let isShown := !isShownAgain && has "show_frame"
   let isExtended := has "obu_extension_flag"
   let layer := if isExtended then (number "temporal_id", number "spatial_id") else (0, 0)
-  { unit := w.unit
-    point := Points.kind (number "frame_type") isShown isShownAgain w.hasSequence (w.delayed.contains (number "frame_to_show_map_idx"))
-    begins := !w.hasFrame && Points.beginsSequence w.hasSequence (number "frame_type") isShown isShownAgain layer.1
+  let again := number "frame_to_show_map_idx"
+  let said := said l s
+  let hasModel := has "timing_info_present_flag" && has "decoder_model_info_present_flag"
+  { unit := w.unit, sequence := number "Sequence_Number"
+    point := Points.kind (number "frame_type") isShown isShownAgain w.hasSequence (w.delayed.contains again)
     layer
     frame := {
-      width := number "UpscaledWidth", height := number "FrameHeight", codedWidth := number "FrameWidth", denominator := number "SuperresDenom"
-      usesSuperresolution := has "use_superres", isShown, isShownAgain, bytes := w.bytes
+      width := if isShownAgain then at_ "RefUpscaledWidth" again else number "UpscaledWidth", height := if isShownAgain then at_ "RefFrameHeight" again else number "FrameHeight"
+      codedWidth := number "FrameWidth", denominator := number "SuperresDenom"
+      usesSuperresolution := has "use_superres", isShown, isShownAgain, bytes := w.bytes, spatial := layer.2
       tiles := if isShownAgain then [] else tiles l s, columns := if isShownAgain then 0 else number "TileCols" }
-    header := headerNames.filterMap fun x => (l.number x s).map fun value => (x, (value : Rat))
-    bits
-    removal := (List.range (number "operating_points_cnt_minus_1" + 1)).map fun op : Nat =>
-      if has "buffer_removal_time_present_flag" then let v := (l.array "buffer_removal_time" s).number op; if v = nothing then none else some v.toNat else none
-    presentation := (l.number "frame_presentation_time" s).map (·.toNat) }
+    header := ("spatial_id", (layer.2 : Rat)) :: headerNames.filterMap fun x => (l.number x s).map fun value => (x, (value : Rat))
+    bits := w.bits, unitBits := w.unitBits
+    removal := if !isShownAgain && (said.any (·.parameters.isScheduled)) && has "buffer_removal_time_present_flag" then
+      let v := (l.array "buffer_removal_time" s).number (number "Operating_Point"); if v = nothing then none else some v.toNat else none
+    presentation := if (isShown || isShownAgain) && hasModel && !has "equal_picture_interval" then (l.number "frame_presentation_time" s).map (·.toNat) else none
+    said }
 
 /-- Add a place to those that are there. -/
 def Report.with (r : Report) (place : String) : Report := if r.problems.contains place then r else { r with problems := r.problems ++ [place] }
@@ -135,7 +177,7 @@ def again (l : Linked) (f : String) (all : List Int) (before : Notation.State) (
       again quiet f all before (r.with place) count
     | _, _ => (after, r)
 
-/-- One OBU by the checked program: its bytes begin at `s.position`. -/
+/-- One OBU by the checked program: its bytes begin at `s.position`. One of a layer that the operating point does not have is passed over, and counts for nothing (§5.3.1, §6.4.1). -/
 def watch (l : Linked) (s : Notation.State) (w : Watch) (left : Nat) : Notation.State × Watch :=
   let start := s.position
   let number (x : String) (s : Notation.State) : Nat := ((l.number x s).getD 0).toNat
@@ -153,26 +195,30 @@ def watch (l : Linked) (s : Notation.State) (w : Watch) (left : Nat) : Notation.
   else
     let type := number "obu_type" after
     let size := (after.position - start) / 8
+    let w := if type = 2 then { w with unit := w.unit + 1, hasSequence := false, unitBits := 0, bytes := 0, report := { w.report with sequences := w.report.sequences.push 0 } } else w
+    let w := { w with report := { w.report with sequences := w.report.sequences.modify w.unit fun _ => number "Sequence_Number" after } }
+    if l.number "Is_Dropped" after == some 1 then (after, w) else
+    let w := { w with bits := w.bits + 8 * size, unitBits := w.unitBits + 8 * size }
     let w := match type with
       | 1 => { w with hasSequence := true, report := { w.report with points := max w.report.points (number "operating_points_cnt_minus_1" after + 1) } }
-      | 2 => { w with unit := w.unit + 1, hasSequence := false, hasFrame := false }
-      | 5 => { w with bytes := w.bytes + size, report := { w.report with metadata := w.report.metadata ++ (metadata l after after.position).toList } }
-      | 3 | 4 | 6 | 7 => { w with bytes := w.bytes + size }
+      | 5 => { w with bytes := w.bytes + size, report := { w.report with metadata := w.report.metadata ++ (metadata l after after.position w.unit).toList } }
+      -- A header that comes once more is none of them (§A.3).
+      | 3 | 4 | 6 => { w with bytes := w.bytes + size }
       | _ => w
     -- A header that is new, and a frame whose tiles are all there.
     let isHeader := type == 3 || type == 6
     let isDone := isHeader && l.number "show_existing_frame" after == some 1 || (type == 4 || type == 6) && l.number "SeenFrameHeader" after == some 0
     if !isDone then (after, w)
     else
-      let isShownAgain := l.number "show_existing_frame" after == some 1
-      let own := seen l after w (after.position - w.groupStart)
+      let own := seen l after w
+      let isShownAgain := own.frame.isShownAgain
       let flags := number "refresh_frame_flags" after
       let isIn (i : Nat) : Bool := flags >>> i % 2 == 1
       let delayed := if own.point == some .delayed then (w.delayed.filter (!isIn ·)) ++ (List.range 8).filter isIn else w.delayed.filter fun i => !isIn i || isShownAgain
       (after, { w with
         report := { w.report with frames := w.report.frames ++ [own] }
-        hasFrame := true, bytes := 0, delayed
-        groupStart := if isShownAgain then w.groupStart else after.position })
+        bytes := 0, delayed
+        bits := if isShownAgain then w.bits else 0 })
 
 /-- All OBUs. -/
 def watchAll (l : Linked) : (count : Nat) → Notation.State → Watch → Notation.State × Watch
@@ -227,68 +273,79 @@ def checkPoint (l : Linked) (data : ByteArray) (framing : Framing) (point : Nat)
   -- What is asked of a whole temporal unit is asked where the next one begins, and here.
   if s.signal != .on then w.report else (again l "temporal_delimiter_obu" [] s w.report 64).2
 
-/-- Decode a stream and say what it does not keep to: each of its operating points has to (§7.5). The frames and the metadata are those of the first one. A decoder does not need this: it shows
-what it can (`decode`). -/
-def check (data : ByteArray) (framing : Framing := .plain) : Report := match checkedLinked with
-  | .error why => { ended := .unsupported why }
+/-- A report for each operating point, those of all sequence headers together (§7.5). -/
+def reports (data : ByteArray) (framing : Framing := .plain) : List Report := match checkedLinked with
+  | .error why => [{ ended := .unsupported why }]
   | .ok l =>
     let first := checkPoint l data framing 0
-    (List.range (first.points - 1)).foldl (init := first) fun all n =>
-      let own := checkPoint l data framing (n + 1)
-      { own.problems.foldl Report.with all with ended := if all.ended == .done then own.ended else all.ended }
+    first :: (List.range (first.points - 1)).map fun n => checkPoint l data framing (n + 1)
 
-/-- What each operating point of a stream is for its level and for the model of a decoder. The times are those that the stream says; `clock` gives them where it says none. -/
-def operatingPoints (data : ByteArray) (framing : Framing := .plain) (clock : Option Model.Parameters := none) : List Model.Stream := match checkedLinked with
-  | .error _ => []
-  | .ok l => Id.run do
-    let reports := (List.range (checkPoint l data framing 0).points).map (checkPoint l data framing)
-    -- The sequence header that the stream begins with.
-    let mut s := { l.start with input := data }
-    for _ in [0:data.size] do
-      if s.signal != .on || l.number "obu_type" s == some 1 || s.position / 8 ≥ data.size then break
-      -- The lengths of units stand before the first OBU, and one of its own before each other.
-      let lengths := if framing = .plain then 0 else if s.position = 0 then 3 else 1
-      let (left, first) := (List.range lengths).foldl (init := (data.size - s.position / 8, s.position / 8)) fun (left, at_) _ => (lengthAt data at_).getD (left, at_)
-      s := l.call "open_bitstream_unit" [left] { s with position := 8 * first }
-    let number (x : String) : Nat := ((l.number x s).getD 0).toNat
-    let has (x : String) : Bool := l.number x s == some 1
-    let at_ (x : String) (i : Nat) : Nat := ((l.array x s).number i).toNat
-    let scalability := (reports.flatMap (·.metadata)).findSome? fun one => match one.own with
-      | .scalability mode own => some (mode, own)
-      | _ => none
-    let sizes : List (Nat × Nat) := match scalability with
+/-- One report of these: what any of them has found, and the frames and the metadata of the first one. -/
+def together : List Report → Report
+  | [] => {}
+  | first :: others => others.foldl (init := first) fun all own =>
+    { own.problems.foldl Report.with all with ended := if all.ended == .done then own.ended else all.ended }
+
+/-- Decode a stream and say what it does not keep to: each of its operating points has to (§7.5). The frames and the metadata are those of the first one. A decoder does not need this: it shows
+what it can (`decode`). -/
+def check (data : ByteArray) (framing : Framing := .plain) : Report := together (reports data framing)
+
+/-- The structure of layers that each coded video sequence has, by its number, wherever in it the metadata stands (§6.7.5). -/
+def Report.structures (r : Report) : Array (Option (Nat × Option Scalability)) :=
+  let start : Array (Option (Nat × Option Scalability)) := .replicate (r.sequences.foldl max 0 + 1) none
+  r.metadata.foldl (init := start) fun all one => match one.own with
+    | .scalability mode own => all.modify (r.sequences.getD one.unit 0) (·.or (some (mode, own)))
+    | _ => all
+
+/-- The temporal units of some frames, with their times (§A.3): when the first frame of each is decoded, by the schedule, and when the first one of its frames that are shown is shown. A frame that is shown again
+belongs to the group of the next one that is decoded, and is taken out of the buffer with it (§E.2). Without a schedule a unit is taken to be decoded as it is shown (docs/open-points.md). -/
+def unitsOf (structures : Array (Option (Nat × Option Scalability))) (frames : List Seen) (s : Model.Stream) : List Levels.Unit :=
+  let p := s.parameters
+  let last := (frames.getLast?.map (·.unit)).getD 0
+  -- The first time that there is for each unit.
+  let first (times : List (Nat × Option Rat)) : Array (Option Rat) := times.foldl (init := .replicate (last + 1) none) fun all (unit, time) => all.modify unit (·.or time)
+  let removals := Model.removalTimes s
+  let decoded := first (outOfTheBuffer frames removals)
+  let shown := first (((frames.filter fun f => f.frame.isShown || f.frame.isShownAgain).map (·.unit)).zip (if p.isEqual then [] else Model.shownTimes s))
+  let tick := Model.displayTick p
+  (frames.splitBy fun a b => a.unit == b.unit).map fun own =>
+    let (n, sequence) := (own.head?.map fun f => (f.unit, f.sequence)).getD (0, 0)
+    -- One picture after the other when all are shown for the same time.
+    let shown : Option Rat := if p.timeScale = 0 then none else if p.isEqual then some (n * p.ticksPerPicture * tick) else shown.getD n none
+    { frames := own.map (·.frame), decodeTime := if removals.isEmpty then shown else decoded.getD n none, displayTime := shown, sequence, scalability := structures.getD sequence none }
+where
+  outOfTheBuffer : List Seen → (removals : List Rat) → List (Nat × Option Rat)
+    | [], _ => []
+    | f :: rest, removals => (f.unit, removals.head?) :: outOfTheBuffer rest (if f.frame.isShownAgain then removals else removals.drop 1)
+
+/-- Frames behind one sequence header, for its level and for the model of a decoder. -/
+def streamOf (r : Report) (point : Nat) (first : Said) (frames : List Seen) (clock : Option Model.Parameters) : Model.Stream :=
+  let parameters := if first.parameters.timeScale != 0 then first.parameters else match clock with
+    | some clock => { clock with displayDelay := clock.displayDelay.or first.parameters.displayDelay }
+    | none => first.parameters
+  let structures := r.structures
+  let groups := frames.map fun f : Seen =>
+    let sizes : List (Nat × Nat) := match structures.getD f.sequence none with
       | some (_, some own) => own.sizes.getD []
       | _ => []
-    return (reports.take (number "operating_points_cnt_minus_1" + 1)).zipIdx.map fun (r, op) =>
-      let frames := r.frames
-      let isScheduled := has "decoder_model_info_present_flag" && at_ "decoder_model_present_for_this_op" op == 1
-      let parameters : Model.Parameters := if !has "timing_info_present_flag" then clock.getD { timeScale := 0, unitsInDisplayTick := 0 } else {
-        timeScale := number "time_scale", unitsInDisplayTick := number "num_units_in_display_tick", unitsInDecodingTick := number "num_units_in_decoding_tick"
-        isEqual := has "equal_picture_interval", ticksPerPicture := number "num_ticks_per_picture_minus_1" + 1
-        decoderDelay := if isScheduled then at_ "decoder_buffer_delay" op else 70000
-        encoderDelay := if isScheduled then at_ "encoder_buffer_delay" op else 20000
-        isLowDelay := isScheduled && at_ "low_delay_mode_flag" op == 1, isScheduled
-        displayDelay := if at_ "initial_display_delay_present_for_this_op" op == 1 then some (at_ "initial_display_delay_minus_1" op + 1) else none
-        removalBits := number "buffer_removal_time_length_minus_1" + 1, presentationBits := number "frame_presentation_time_length_minus_1" + 1 }
-      let groups := frames.map fun f : Seen => {
-        bits := f.bits, frame := f.frame
-        header := ("spatial_layer_dimensions_present_flag", if sizes.isEmpty then 0 else 1) :: f.header
-        removal := (f.removal[op]?).join, presentation := f.presentation
-        isAccess := f.point == some .shownKey || f.point == some .delayed, isShownPoint := f.point == some .shownKey || f.point == some .recovery : Model.Group }
-      let stream (units : List Levels.Unit) : Model.Stream :=
-        let level := at_ "seq_level_idx" op
-        { own := { level, tier := at_ "seq_tier" op, profile := number "seq_profile", isStill := has "still_picture", scalability, units }, parameters, groups }
-      -- When the first frame of a unit is decoded, by the schedule. Without one it is taken to be decoded as it is shown.
-      let removals := ((frames.filter (!·.frame.isShownAgain)).map (·.unit)).zip (Model.removalTimes (stream []))
-      -- When the first one of its frames that are shown is shown.
-      let times := ((frames.filter fun f => f.frame.isShown || f.frame.isShownAgain).map (·.unit)).zip (if parameters.isEqual then [] else Model.shownTimes (stream []))
-      let tick := Model.displayTick parameters
-      let units := (List.range ((frames.getLast?.map (·.unit)).getD 0 + 1)).map fun n =>
-        let own := frames.filter (·.unit == n)
-        -- One picture after the other when all are shown for the same time.
-        let shown : Option Rat := if parameters.timeScale = 0 then none else if parameters.isEqual then some (n * parameters.ticksPerPicture * tick)
-          else (times.lookup n).join
-        { frames := own.map (·.frame), decodeTime := (removals.lookup n).or shown, displayTime := shown : Levels.Unit }
-      stream (units.filter (!·.frames.isEmpty))
+    { bits := f.bits, unitBits := f.unitBits, frame := f.frame, sizes
+      header := ("spatial_layer_dimensions_present_flag", if sizes.isEmpty then 0 else 1) :: f.header
+      delays := f.said.bind fun own => if own.parameters.isScheduled then some ⟨own.parameters.decoderDelay, own.parameters.encoderDelay, own.parameters.isLowDelay⟩ else none
+      removal := f.removal, presentation := f.presentation
+      isAccess := f.point == some .shownKey || f.point == some .delayed, isShownPoint := f.point == some .shownKey || f.point == some .recovery : Model.Group }
+  let own (units : List Levels.Unit) : Model.Stream :=
+    { point, own := { level := first.level, tier := first.tier, profile := first.profile, isStill := first.isStill, units }, parameters, groups }
+  own (unitsOf structures frames (own []))
+
+/-- What each operating point is for its level and for the model of a decoder, behind each sequence header of a stream that says something else than the one before: what a header says does not go on into
+sequences behind another one (§E.1). The times are those that the stream says; `clock` gives them where it says none. -/
+def pointsOf (reports : List Report) (clock : Option Model.Parameters := none) : List Model.Stream :=
+  let numbers := ((reports.flatMap fun r => r.frames.filterMap fun f => f.said.map (·.number)).eraseDups).mergeSort
+  numbers.flatMap fun number => reports.zipIdx.filterMap fun (r, point) =>
+    let frames := r.frames.filter fun f => f.said.any (·.number == number)
+    ((frames.head?).bind (·.said)).map fun first => streamOf r point first frames clock
+
+/-- The same for a stream that nobody has looked at yet. -/
+def operatingPoints (data : ByteArray) (framing : Framing := .plain) (clock : Option Model.Parameters := none) : List Model.Stream := pointsOf (reports data framing) clock
 
 end Codecs.Av1

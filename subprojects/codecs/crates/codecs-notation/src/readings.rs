@@ -90,7 +90,7 @@ fn asked(own: Expr) -> Expr {
 }
 
 /// What the notation has no signs for is written as a call: `copy( a, b )`, `forget( a )`, `x = every( 0 )`.
-fn built_in(own: Stmt) -> Stmt {
+pub fn built_in(own: Stmt) -> Stmt {
     let inside = |own: Box<Stmt>| Box::new(built_in(*own));
     match own {
         Stmt::Do(Expr::Call(name, mut inputs)) if name == "copy" && inputs.len() == 2 => {

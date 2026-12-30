@@ -33,6 +33,13 @@ structure Parameters where
   presentationBits : Nat := 32
 deriving Repr, DecidableEq, Inhabited
 
+/-- What a sequence header says of the times of one operating point beside that. It can say others each time (§7.5). -/
+structure Delays where
+  decoder : Nat
+  encoder : Nat
+  isLow : Bool
+deriving Repr, DecidableEq, Inhabited
+
 /-- How many frames are decoded before the first one is shown: ten when nobody says it (§6.4.1). -/
 def delay (p : Parameters) : Nat := p.displayDelay.getD 10
 
@@ -41,11 +48,17 @@ def Parameters.byResources (p : Parameters) : Parameters := { p with isScheduled
 
 /-- Everything that belongs to one frame that is decoded, a decodable frame group, or a frame that is shown again (§E.2). -/
 structure Group where
-  /-- The bits from behind the group before to the end of this one. -/
+  /-- The bits of its OBUs, from behind the group before to the end of this one, and those from the beginning of its temporal unit on, which is where a stream is cut that begins with it. OBUs
+  that the operating point does not have are none of it. -/
   bits : Nat
+  unitBits : Nat := bits
   frame : Levels.Decoded
   /-- What its header says: the numbers of the model's functions. -/
   header : List (String × Rat)
+  /-- The sizes of the layers in space, where the stream says them (§E.4.6). -/
+  sizes : List (Nat × Nat) := []
+  /-- What the sequence header before it says; without that it is what the parameters say. -/
+  delays : Option Delays := none
   /-- Its time of removal and of presentation, in ticks, when it says so. -/
   removal : Option Nat := none
   presentation : Option Nat := none
@@ -55,8 +68,10 @@ structure Group where
   isShownPoint : Bool := false
 deriving Inhabited
 
-/-- A sequence, for one operating point. -/
+/-- Sequences with one header, for one operating point. The parameters are those that it says first. -/
 structure Stream where
+  /-- The number of the operating point. -/
+  point : Nat := 0
   own : Levels.Stream
   parameters : Parameters
   groups : List Group
@@ -65,6 +80,9 @@ deriving Inhabited
 /-- The frames that are decoded, and those that are shown, a frame that is shown again among them. -/
 def Stream.decoded (s : Stream) : List Group := s.groups.filter (!·.frame.isShownAgain)
 def Stream.shown (s : Stream) : List Group := s.groups.filter fun g => g.frame.isShown || g.frame.isShownAgain
+
+/-- Whether a group may come after its time: only where a schedule says when it is due. -/
+def Stream.isLow (s : Stream) (g : Group) : Bool := s.parameters.isScheduled && (g.delays.elim s.parameters.isLowDelay (·.isLow))
 
 /-- The mode in which a stream is asked: by its schedule when each frame that is decoded says its time, but for the first, which has the delay of the decoder; and by the resources of a decoder otherwise
 (§E.3.2, §E.6.1). -/
@@ -131,19 +149,16 @@ def removal (i : Nat) (isLowDelay : Bool) (s : Store) : Option Store := do
   let arrived ← s.get? "LastBitArrival" [i]
   formula (if !isLowDelay then "E.4.4/steps-2" else if timing < arrived then "E.4.4/steps-3" else "E.4.4/steps-4") (s.set "i" [] i)
 
-/-- When the first bit of group `i` comes: behind the group before it, and not earlier than it is needed (§E.4.1). The formula for the first is not read as it is printed (docs/spec-issues/av1-braces.md):
-it is the later one of both. -/
+/-- When the first bit of group `i` comes: behind the group before it, and not earlier than it is needed (§E.4.1). Time begins with the first bit of the first group (§E.2). -/
 def firstArrival (i : Nat) (s : Store) : Option Store := do
   let s ← formula "E.4.1/steps-2" (s.set "i" [] i)
-  let latest ← s.get? "LatestArrivalTime" [i]
-  let before := if i = 0 then some 0 else s.get? "LastBitArrival" [i - 1]
-  let before ← before
-  return s.set "FirstBitArrival" [i] (if i = 0 then 0 else max latest before)
+  if i = 0 then return s.set "FirstBitArrival" [0] 0 else formula "E.4.1/steps-1" s
 
 /-- When its last bit comes (§E.4.2). -/
 def lastArrival (i : Nat) (s : Store) : Option Store := formula "E.4.2/steps-1" (s.set "i" [] i)
 
-/-- When a shown frame is shown: `j` counts the shown ones, and `point` is the last one before it at which decoding can begin (§E.4.7). -/
+/-- When a shown frame is shown: `j` counts the shown ones, and `point` is the last one before it from which times count (§E.4.7): a key frame at which decoding can begin, or the showing of a delayed one.
+A frame between a delayed one and its showing so counts from the point before both. -/
 def presentationTime (p : Parameters) (j point ticks : Nat) (s : Store) : Option Store :=
   let s := (s.set "j" [] j).set "PrevPresent" [] point |>.set "frame_presentation_time" [j] ticks |>.set "num_ticks_per_picture_minus_1" [] ((p.ticksPerPicture : Rat) - 1)
   match formulas.lookup (if p.isEqual then "E.4.7/steps-3" else "E.4.7/steps-2") with
@@ -151,6 +166,11 @@ def presentationTime (p : Parameters) (j point ticks : Nat) (s : Store) : Option
     | .ok (_, s) => some s
     | .error _ => none
   | _ => none
+
+/-- The numbers of a frame's header, and the sizes of the layers, in the places where the functions look for them. -/
+def Group.head (g : Group) (all : Store) : Store :=
+  let sized := g.sizes.zipIdx.foldl (init := all) fun s ((width, height), i) => (s.set "spatial_layer_max_width" [i] width).set "spatial_layer_max_height" [i] height
+  g.header.foldl (init := sized) fun s (name, value) => s.set name [] value
 
 /-- The model's program: the text's functions. A header is read by what stands in the store for it: `Header i` are its numbers. -/
 def program (groups : List Group) : Real.Program where
@@ -167,7 +187,7 @@ def program (groups : List Group) : Real.Program where
       match groups[at_.num.toNat]? with
       | none => return 0
       | some own =>
-        modify fun s => own.header.foldl (init := s.set "next header" [] (at_ + 1)) fun s (name, value) => s.set name [] value
+        modify fun s => own.head (s.set "next header" [] (at_ + 1))
         return 1
     | _ => none
 
@@ -189,12 +209,8 @@ structure Result where
   isWhole : Bool
 deriving Inhabited
 
-/-- The state before anything has come: the numbers of the level and of the sequence, and the sizes of its layers. -/
-def beginning (s : Stream) (own : Levels.Limits) (rate : Nat) : Store :=
-  let sizes := ((s.own.scalability.bind (·.2)).bind (·.sizes)).getD []
-  let start : Store := sizes.zipIdx.foldl (init := {}) fun all ((width, height), i) =>
-    (all.set "spatial_layer_max_width" [i] width).set "spatial_layer_max_height" [i] height
-  start.put [
+/-- The state before anything has come: the numbers of the level and of the sequence. -/
+def beginning (s : Stream) (own : Levels.Limits) (rate : Nat) : Store := Store.put {} [
   ("BitRate", rate), ("BufferSize", rate), ("MaxDecodeRate", own.decodeRate), ("DispCT", displayTick s.parameters), ("DecCT", decodeTick s.parameters),
   ("decoder_buffer_delay", s.parameters.decoderDelay), ("encoder_buffer_delay", s.parameters.encoderDelay),
   ("UsingResourceAvailabilityMode", if s.parameters.isScheduled then 0 else 1), ("operatingPoint", 0),
@@ -223,15 +239,17 @@ def removalTimes (s : Stream) : List Rat := if !s.inItsMode.parameters.isSchedul
   | some all => (List.range s.decoded.length).filterMap fun (i : Nat) => all.get? "ScheduledRemovalTiming" [i]
   | none => []
 
-/-- The times of all groups by the schedule, before a frame is decoded: they do not depend on that (§E.4.1 to §E.4.4). -/
+/-- The times of all groups by the schedule, before a frame is decoded: they do not depend on that (§E.4.1 to §E.4.4). The delays are those of the sequence header before each. -/
 def scheduled (s : Stream) (start : Store) : Option Store := do
   let mut all ← timings s start
   for (g, i) in s.decoded.zipIdx do
+    let delays := g.delays.getD ⟨s.parameters.decoderDelay, s.parameters.encoderDelay, s.parameters.isLowDelay⟩
+    all := all.put [("decoder_buffer_delay", delays.decoder), ("encoder_buffer_delay", delays.encoder)]
     all ← formula "E.4.3/steps-1" ((all.set "i" [] i).set "CodedBits" [i] g.bits)
     all ← firstArrival i all
     all ← lastArrival i all
-    all ← removal i s.parameters.isLowDelay all
-  return all
+    all ← removal i (s.isLow g) all
+  return all.put [("decoder_buffer_delay", s.parameters.decoderDelay), ("encoder_buffer_delay", s.parameters.encoderDelay)]
 
 /-- When each shown frame is shown, once it is known when the first one is (§E.4.7). -/
 def presented (s : Stream) (all : Store) : Option Store := do
@@ -250,9 +268,6 @@ def presented (s : Stream) (all : Store) : Option Store := do
 def shownTimes (s : Stream) : List (Option Rat) := match presented s (Store.put {} [("DispCT", displayTick s.parameters), ("InitialPresentationDelay", 0)]) with
   | some all => (List.range s.shown.length).map fun (j : Nat) => all.get? "PresentationTime" [j]
   | none => s.shown.map fun _ => none
-
-/-- The numbers of a frame's header in the places where the functions look for them. -/
-def Group.head (g : Group) (all : Store) : Store := g.header.foldl (init := all) fun s (name, value) => s.set name [] value
 
 /-- When the first frame is shown. The model's program says it when as many frames are in the pool as have to be (§E.5.2). But before that only the eight references hold frames there, so for more it never does,
 and ten is what holds where a stream says nothing. Then it is the end of the decoding of the last one of so many frames (§E.4.7). For a stream with fewer frames nobody says it. -/
@@ -317,20 +332,20 @@ def problemsOf (s : Stream) : Option (List String) := do
   found := ask (fullness s.decoded.length all ≤ rate) "E.6.3/1" found
   if s.parameters.isScheduled then
     -- A second of bits is what the buffer holds (§A.3), so the bound is 90000.
-    found := ask (s.parameters.decoderDelay != 0 && s.parameters.decoderDelay ≤ 90000) "E.6.8/1" found
+    for delay in s.parameters.decoderDelay :: s.decoded.filterMap fun g => g.delays.map (·.decoder) do found := ask (delay != 0 && delay ≤ 90000) "E.6.8/1" found
   -- What the times of removal would be without a schedule (§E.6.1).
   let resources := if s.parameters.isScheduled then ((run { s with parameters := s.parameters.byResources } own rate).filter (·.isWhole)).map (·.store) else none
   let mut point := 0
   for (g, i) in s.decoded.zipIdx do
     let here := all.set "i" [] i
-    if !s.parameters.isLowDelay then found := ask (!holds "E.6.4/steps-1" here) "E.6.4/1" found
+    if !s.isLow g then found := ask (!holds "E.6.4/steps-1" here) "E.6.4/1" found
     if s.parameters.isScheduled then
-      -- The next one may not be due before this one is decoded, nor before a decoder reads the next header (§E.6.5, whose formula is not read as it is printed: docs/spec-issues/av1-braces.md).
+      -- The next one may not be due before this one is decoded, nor before a decoder reads the next header (§E.6.5).
       if i + 1 < s.decoded.length then
-        let time := (decodeTime (g.head all)).getD 0
-        found := ask (at_ all "ScheduledRemoval" (i + 1) - at_ all "Removal" i ≥ max time (1 / own.headerRate)) "E.6.5/1" found
-      -- The delay of the decoder is not above the time that is left where decoding can begin again (§E.6.2).
+        found := ask (holds "E.6.5/steps-1" (here.set "TimeToDecode" [i] ((decodeTime (g.head all)).getD 0))) "E.6.5/1" found
+      -- The delay of the decoder, which each header can say anew, is not above the time that is left where decoding can begin again (§E.6.2).
       if g.isAccess && i > 0 then
+        let here := here.set "decoder_buffer_delay" [] ((g.delays.map (·.decoder)).getD s.parameters.decoderDelay)
         let here := (formula "E.6.2/steps-1" here).getD here
         found := ask (holds "E.6.2/steps-2" here) "E.6.2/2" found
       -- Its time, from the point from which it counts, is no earlier than that of a decoder that goes as fast as it can.
@@ -358,18 +373,22 @@ def problemsOf (s : Stream) : Option (List String) := do
       if !g.frame.isShownAgain then i := i + 1
   return found
 
-/-- The stream from a point on at which decoding can begin (§E.6.1): at a key frame that is shown, or at one that is shown later, as if it were shown itself and without what is between the two. None where it is
-never shown. -/
+/-- The stream from a point on at which decoding can begin (§E.6.1): at a key frame that is shown, or at one that is shown later, as if it were shown itself and without what is between the two. Then it has all references, as
+its showing gives them to it (§7.21), and the times of the frames behind count from it as they do from its showing. The delays are those of its own header. None where it is never shown. -/
 def Stream.from (s : Stream) (at_ : Nat) : Option Stream := match s.groups.drop at_ with
   | [] => none
   | first :: rest =>
+    let s := match first.delays with
+      | some own => { s with parameters := { s.parameters with decoderDelay := own.decoder, encoderDelay := own.encoder, isLowDelay := own.isLow } }
+      | none => s
+    let first := { first with bits := min first.bits first.unitBits }
     if first.frame.isShown then some { s with groups := first :: rest }
     else match rest.dropWhile (!·.isShownPoint) with
       | shows :: rest =>
         if !shows.frame.isShownAgain then none else
           let first := { first with
             frame := { first.frame with isShown := true }, isShownPoint := true
-            header := ("show_frame", 1) :: first.header.filter (·.1 != "show_frame") }
+            header := ("show_frame", 1) :: ("refresh_frame_flags", 255) :: first.header.filter fun (name, _) => name != "show_frame" && name != "refresh_frame_flags" }
           some { s with groups := first :: rest }
       | [] => none
 

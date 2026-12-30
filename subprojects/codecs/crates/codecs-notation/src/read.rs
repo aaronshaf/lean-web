@@ -11,15 +11,7 @@ use crate::tree::Item;
 const CORRECTIONS: &str = include_str!("corrections.txt");
 
 /// The pieces that nothing is made of, by their section, with the reason.
-const LEFT_OUT: &[(&str, usize, &str)] = &[
-    ("4.8", 1, "it shows what the notation looks like"),
-    ("E.4.1", 1, AS_PRINTED),
-    ("E.6.5", 1, AS_PRINTED),
-];
-
-/// A slip that nothing live settles: the piece stays as its text has it (spec 002 FR1).
-const AS_PRINTED: &str =
-    "it does not parse as it is printed, and no decoder computes it: docs/spec-issues/av1-braces.md";
+const LEFT_OUT: &[(&str, usize, &str)] = &[("4.8", 1, "it shows what the notation looks like")];
 
 /// A sign that a text has too much, or that it lacks.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,10 +81,6 @@ fn pieces_with(sections: &[Section], mut corrections: Vec<Correction>) -> Result
             let place = markdown::at(section, block);
             let form = if block.kind == Kind::Syntax { Form::Table } else { Form::Code };
             if let Some((.., why)) = LEFT_OUT.iter().find(|(own, nth, _)| own == number && *nth == piece) {
-                let parses = Piece::cut(&block.source, form, block.line)
-                    .and_then(|signs| parse::items(&signs.signs))
-                    .is_ok();
-                ensure!(*why != AS_PRINTED || !parses, "{place} parses as it is printed");
                 open.push(Open {
                     section: number.clone(),
                     piece,
@@ -103,8 +91,9 @@ fn pieces_with(sections: &[Section], mut corrections: Vec<Correction>) -> Result
                 continue;
             }
             let own = |one: &mut Correction| one.section == *number && one.piece == piece;
-            let own: Vec<_> = corrections.extract_if(.., own).collect();
+            let mut own: Vec<_> = corrections.extract_if(.., own).collect();
             let read = Piece::cut(&block.source, form, block.line).and_then(|signs| {
+                own.extend(comma(number, piece, &signs.signs));
                 let items = parse::items(&corrected(&signs.signs, &own)?)?;
                 Ok(Read {
                     section: number.clone(),
@@ -131,6 +120,13 @@ fn pieces_with(sections: &[Section], mut corrections: Vec<Correction>) -> Result
         bail!("{} has no piece {} to correct", one.section, one.piece);
     }
     Ok((all, open))
+}
+
+/// The comma behind a formula, where the sentence goes on in which it stands. It is no sign of the notation, and no slip.
+fn comma(section: &str, piece: usize, signs: &[Sign]) -> Option<Correction> {
+    let last = signs.last().filter(|sign| sign.text == ",")?;
+    let (section, sign, page) = (section.to_string(), last.text.clone(), String::new());
+    Some(Correction { section, piece, goes: true, at: signs.len(), sign, page })
 }
 
 /// The signs of a piece with their numbers, a line of the source in a line, for who writes a correction.
@@ -170,6 +166,11 @@ fn corrected(signs: &[Sign], corrections: &[Correction]) -> Result<Vec<Sign>> {
 }
 
 impl Read {
+    /// The piece as the text has it.
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
     /// The signs of what was read, as the text has them.
     pub fn signs(&self) -> Vec<String> {
         let mut signs = Vec::new();
@@ -236,6 +237,14 @@ mod tests {
         };
         read.check().unwrap();
         assert_eq!(read.items.len(), 2);
+        // A formula with the comma of the sentence around it.
+        let (signs, plain) = (cut("a = max( b, c ),"), cut("a = max( b, c )"));
+        let own: Vec<_> = comma("1", 1, &signs.signs).into_iter().collect();
+        assert!(
+            own.len() == 1 && comma("1", 1, &plain.signs).is_none() && parse::items(&signs.signs).is_err()
+        );
+        let texts = |all: &[Sign]| all.iter().map(|sign| sign.text.clone()).collect::<Vec<_>>();
+        assert_eq!(texts(&corrected(&signs.signs, &own).unwrap()), texts(&plain.signs));
     }
 
     /// spec 068 FR21, spec 004 FR26: every correction has a page that explains it, with its row in the list of pages, and an entry in

@@ -33,6 +33,6 @@
 
 **One more, which no stream here shows.** The pseudo-code of §7.3.2 calls a function of §5.11.2 with one argument, and there it has three. It is read as §5.11.2 calls it itself. Then the tiles of a list have the samples that they have in an ordinary frame (`lists_give_the_tiles_of_frames`). No other decoder of such lists was run for it yet.
 
-**Seen, and without effect.** §7.11.2.1, paragraph 45, gives the process of §7.11.2.2 an input that this one does not have. §E.4.6 uses a name for a type of frame that no table has.
+**Seen, and without effect.** §7.11.2.1, paragraph 45, gives the process of §7.11.2.2 an input that this one does not have. §E.4.6 uses a name for a type of frame that no table has. An example in a note of §A.3 calls 960×540 samples 60 times a second a stream of level 3.0. Its own table has 19,975,680 samples a second for that level, and these are 31,104,000, which is level 3.1.
 
 **Known elsewhere.** The one in §7.18.2 is reported: pull request [#360](https://github.com/AOMediaCodec/av1-spec/pull/360) of AOMediaCodec/av1-spec corrects it, and is open. The others are not, as far as we found: we searched all issues and pull requests there on Dec 30 2026.

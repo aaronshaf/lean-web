@@ -7,12 +7,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
-use units::marks::{Declarations, Readings, number_of};
+use units::marks::{Declarations, Readings, Signed, Waiting, number_of};
 
 use crate::av1::Text;
 use crate::coverage::LEAN;
 use crate::markdown::{Block, Kind, Section};
 use crate::marks::{Known, Mark};
+use crate::read::Read;
 
 /// Where the readings are, from the root of the repository.
 const DATA: &str = "subprojects/codecs/spec-data/av1-spec/2023-06-12";
@@ -119,15 +120,30 @@ fn is_asked(unit: &str, asked: &str) -> bool {
     })
 }
 
-/// What is to be read, or all of it: each unit with its words, what makes it true, and the Lean once, where it is first named.
+/// The words of a unit: its block, or the piece of notation that defines the name.
+fn words(text: &Text, unit: &str) -> Result<String> {
+    let own = unit.split_once('/').and_then(|(number, name)| {
+        let section = text.sections.iter().find(|own| own.number == number)?;
+        let defines = |piece: &&Read| {
+            piece.section == number && piece.items.iter().any(|item| item.name() == Some(name))
+        };
+        let piece = text.pieces.iter().find(defines).map(Read::source);
+        piece.or_else(|| block(section, unit).map(|own| &*own.source))
+    });
+    Ok(own.with_context(|| format!("there is no {unit}"))?.to_string())
+}
+
+/// What is to be read, or all of it: each unit with its words, what makes it true, and the Lean once, where it is first named. One that is asked for by its name and has neither a mark nor
+/// a check is shown too: the program reads it, or it is open.
 pub fn show(root: &Path, text: &Text, is_unread: bool, asked: &[&str]) -> Result<String> {
     let readings = readings(root)?;
     let mut out = String::new();
     let mut seen = BTreeSet::new();
     let mut count = 0;
-    for (unit, own) in tied(text)? {
-        let is_meant = asked.is_empty() || asked.iter().any(|one| is_asked(&unit, one));
-        if !is_meant || is_unread && readings.has(&unit, own.number()) {
+    let all = tied(text)?;
+    for (unit, own) in &all {
+        let is_meant = asked.is_empty() || asked.iter().any(|one| is_asked(unit, one));
+        if !is_meant || is_unread && readings.has(unit, own.number()) {
             continue;
         }
         count += 1;
@@ -136,27 +152,38 @@ pub fn show(root: &Path, text: &Text, is_unread: bool, asked: &[&str]) -> Result
             out.push_str(&format!("{}\n", own.shown.trim_end()));
         }
     }
+    for unit in asked.iter().filter(|unit| !is_unread && unit.contains('/') && !all.contains_key(**unit)) {
+        count += 1;
+        out.push_str(&format!("## {unit}\n{}\n  = no mark\n", words(text, unit)?.trim_end()));
+    }
     out.push_str(&format!("{count} units\n"));
     Ok(out)
 }
 
-/// Say that a lane has read units as they are: by their names, by a section above them (`6.8`), or `all`.
-pub fn agree(root: &Path, text: &Text, lane: &str, asked: &[&str]) -> Result<usize> {
+/// Say that a lane has read units as they are, of those that wait: by their names, by a section above them (`6.8`), or `all`, but for those behind `--but`. Gives how many are signed, and how
+/// many of the named ones are left.
+pub fn agree(root: &Path, text: &Text, lane: &str, asked: &[&str]) -> Result<(usize, usize)> {
     let mut readings = readings(root)?;
     let all = tied(text)?;
-    let mut count = 0;
-    for one in asked {
-        let own: Vec<_> = all.iter().filter(|(unit, _)| *one == "all" || is_asked(unit, one)).collect();
-        ensure!(!own.is_empty(), "there is no {one}");
-        for (unit, own) in own {
-            readings.add(unit, own.number(), lane);
-            count += 1;
-        }
+    let signed = Signed::of(asked)?;
+    let is_named = |unit: &str, name: &str| name == "all" || is_asked(unit, name);
+    for name in &signed.names {
+        ensure!(all.keys().any(|unit| is_named(unit, name)), "there is no {name}");
     }
+    let waiting: Vec<Waiting> = all
+        .iter()
+        .filter(|(unit, own)| {
+            !readings.has(unit, own.number()) && signed.names.iter().any(|name| is_named(unit, name))
+        })
+        .map(|(unit, own)| (unit.clone(), (unit.clone(), own.number())))
+        .collect();
+    let (own, left) = signed.of_waiting(&waiting, is_named)?;
+    let count = own.len();
+    readings.sign(own, lane);
     readings.keep(&all.into_keys().collect());
     std::fs::create_dir_all(data(root))?;
     readings.write_with(&data(root), HEAD)?;
-    Ok(count)
+    Ok((count, left))
 }
 
 /// Whether a unit has been read: by itself, or its form.

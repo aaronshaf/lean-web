@@ -91,7 +91,6 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.3 1 uses reserved_obu
 6.4.1 3 uses color_config
 6.4.1 4 head
-6.4.1 12 uses open_bitstream_unit
 6.4.1 14 uses open_bitstream_unit
 6.4.1 18 lean Codecs.Av1.Sequence
 6.4.1 21 lean Codecs.Av1.Model.delay
@@ -121,7 +120,7 @@ gives Codecs.Av1.decodeTiles coded_tile_data
 6.7.6.1 14-15 lean Codecs.Av1.Metadata
 6.7.6.1 18 head
 6.7.6.1 note-1-3 reader
-6.7.7 1,table-1 lean Codecs.Av1.Metadata
+6.7.7 1,table-1 lean Codecs.Av1.Timecode
 6.7.7 7,16 lean Codecs.Av1.Timecode Codecs.Av1.saysNow
 6.8.1 note-2 reader
 6.8.2 1 uses frame_header_obu uncompressed_header
@@ -274,9 +273,10 @@ A.3 table-1 lean Codecs.Av1.Levels.name
 A.3 2-3,table-2-3 lean Codecs.Av1.Levels.limits
 A.3 4,25,46-47 head
 A.3 5-9 lean Codecs.Av1.Levels.Tile
-A.3 10 lean Codecs.Av1.Levels.largestTile
-A.3 11-14 lean Codecs.Av1.Levels.Unit Codecs.Av1.Levels.problems Codecs.Av1.operatingPoints
-A.3 15 lean Codecs.Av1.Levels.compressedSize
+A.3 10 lean Codecs.Av1.Levels.largestTile Codecs.Av1.Levels.problems
+A.3 11-13 lean Codecs.Av1.Levels.problems Codecs.Av1.Levels.spans Codecs.Av1.unitsOf Codecs.Av1.watch
+A.3 14 lean Codecs.Av1.Levels.problems Codecs.Av1.Levels.inASecond Codecs.Av1.unitsOf Codecs.Av1.watch
+A.3 15 lean Codecs.Av1.Levels.compressedSize Codecs.Av1.watch
 A.3 16-17 lean Codecs.Av1.Levels.uncompressedSize
 A.3 18-20 lean Codecs.Av1.Levels.leastRatio
 A.3 21 lean Codecs.Av1.Levels.ratio
@@ -289,42 +289,44 @@ A.4 1-2 lean Codecs.Av1.decode
 A.4 3-9 out it says how fast a decoder is
 A.4 note-1 reader
 B.1 1 head
-B.3 note-1 reader
 
 # The model of a decoder
-E.1 1,3-4,6-10 head
-E.1 2 lean Codecs.Av1.Model.Parameters
+E.1 1,3,6-10 head
+E.1 2,4 lean Codecs.Av1.pointsOf Codecs.Av1.said
 E.1 5 lean Codecs.Av1.Model.problems
 E.2 1,note-1,picture-1 reader
 E.2 2-7 lean Codecs.Av1.Model.Buffers
-E.2 8,11-16 lean Codecs.Av1.Model.Group
+E.2 8,13-16 lean Codecs.Av1.Model.Group
+E.2 11-12 lean Codecs.Av1.Model.Group Codecs.Av1.watch
 E.2 9-10 lean Codecs.Av1.Levels.bitRate
 E.3.1 1-2,12 lean Codecs.Av1.Model.run
 E.3.1 3-11 lean Codecs.Av1.Model.Parameters
 E.3.2 1-10 lean Codecs.Av1.Model.Parameters
 E.3.3 1 reader
-E.4.1 1,2,steps-1-2 lean Codecs.Av1.Model.firstArrival
+E.4.1 1,2,steps-1-2 lean Codecs.Av1.Model.firstArrival Codecs.Av1.Model.scheduled
 E.4.2 1,steps-1 lean Codecs.Av1.Model.lastArrival
 E.4.3 1-5,steps-1-2 lean Codecs.Av1.Model.run
-E.4.4 1-5,steps-1-4 lean Codecs.Av1.Model.removalTiming Codecs.Av1.Model.removal
+E.4.4 1-2,steps-1 lean Codecs.Av1.Model.removalTiming Codecs.Av1.Model.timings
+E.4.4 3-5,steps-2-4 lean Codecs.Av1.Model.removal Codecs.Av1.Model.scheduled
 E.4.5 1-3 lean Codecs.Av1.Model.nextFree
 E.4.6 1,3-4 lean Codecs.Av1.Model.decodeTime
-E.4.7 3,5,steps-1-4 lean Codecs.Av1.Model.presentationTime
+E.4.7 3,5,steps-1-4 lean Codecs.Av1.Model.presentationTime Codecs.Av1.Model.presented
 E.5.1 1,7-8 head
 E.5.1 5,9-10,13 lean Codecs.Av1.Model.Buffers Codecs.Av1.Model.run
 E.5.2 1-2,table-1 lean Codecs.Av1.Model.run Codecs.Av1.Model.Fault
 E.6.1 1,9 head
-E.6.1 2-7 lean Codecs.Av1.Model.problems
-E.6.1 8 lean Codecs.Av1.Levels.problems
-E.6.2 1-2,steps-1-2 lean Codecs.Av1.Model.problems
-E.6.3 1 lean Codecs.Av1.Model.fullness
-E.6.4 1-2,steps-1 lean Codecs.Av1.Model.problems
-E.6.5 1-2 lean Codecs.Av1.Model.problems
-E.6.6 1-2,steps-1 lean Codecs.Av1.Model.problems
-E.6.7 1,steps-1 lean Codecs.Av1.Model.problems
-E.6.8 1 lean Codecs.Av1.Model.problems
+E.6.1 2-5 lean Codecs.Av1.Model.problemsOf
+E.6.1 6-7 lean Codecs.Av1.Model.problems Codecs.Av1.Model.Stream.from
+E.6.1 8 lean Codecs.Av1.Model.problems
+E.6.2 1-2,steps-1-2 lean Codecs.Av1.Model.problemsOf
+E.6.3 1 lean Codecs.Av1.Model.fullness Codecs.Av1.Model.problemsOf
+E.6.4 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
+E.6.5 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
+E.6.6 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
+E.6.7 1,steps-1 lean Codecs.Av1.Model.problemsOf
+E.6.8 1 lean Codecs.Av1.Model.problemsOf
 E.6.8 note-1 reader
-E.6.9 1 lean Codecs.Av1.Model.problems
+E.6.9 1 lean Codecs.Av1.Model.problemsOf
 
 # Bibliography
 F 1-9 reader

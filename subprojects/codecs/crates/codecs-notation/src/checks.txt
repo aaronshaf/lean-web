@@ -22,6 +22,13 @@ given Is_Delimited 0
 check 5.2 1 obu_header behind obu_has_size_field
   require( Is_Delimited || obu_has_size_field == 1 )
 
+# An operating point has only the OBUs of its layers: whoever counts what belongs to it passes over the others.
+given Is_Dropped 0
+note 6.4.1 12-13 obu_header first
+  Is_Dropped = 0
+note 6.4.1 12-13 drop_obu first
+  Is_Dropped = 1
+
 # OBUs
 check 6.2.2 2 obu_header behind obu_forbidden_bit
   require( obu_forbidden_bit == 0 )
@@ -106,13 +113,17 @@ note 6.7.2 3-4 metadata_itut_t35 last
 # What is said of a whole sequence is asked where a unit ends: only then it is known whether another sequence has begun with it.
 note 6.7.6.1 4 scalability_structure behind temporal_group_description_present_flag
   Unit_Temporal_Group = Unit_Temporal_Group || temporal_group_description_present_flag
-check 6.7.6.1 8 uncompressed_header behind ref_frame_idx
-  if ( Has_Layer_References && obu_extension_flag && Ref_Unit[ ref_frame_idx[ i ] ] == Unit_Count && Ref_Spatial[ ref_frame_idx[ i ] ] != spatial_id )
-    require( spatial_layer_ref_id[ spatial_id ] == Ref_Spatial[ ref_frame_idx[ i ] ] )
-given Has_Layer_References 0
-note 6.7.6.1 8 scalability_structure behind spatial_layer_description_present_flag
-  Has_Layer_References = spatial_layer_description_present_flag
-  Unit_Has_Structure = 1
+# The same for the layers in space that a layer is made from in its unit, a bit for each: a structure is about its whole sequence, also where it stands behind a frame.
+note 6.7.6.1 8 uncompressed_header last
+  if ( show_existing_frame == 0 && obu_extension_flag ) {
+    Unit_Layer_Coded[ spatial_id ] = 1
+    if ( !FrameIsIntra )
+      for ( i = 0; i < REFS_PER_FRAME; i++ )
+        if ( Ref_Unit[ ref_frame_idx[ i ] ] == Unit_Count && Ref_Spatial[ ref_frame_idx[ i ] ] != spatial_id )
+          Unit_Layer_Uses[ spatial_id ] = Unit_Layer_Uses[ spatial_id ] | ( 1 << Ref_Spatial[ ref_frame_idx[ i ] ] )
+  }
+note 6.7.6.1 8 scalability_structure last
+  Unit_Layer_References = spatial_layer_description_present_flag
 check 6.7.6.1 5 scalability_structure behind scalability_structure_reserved_3bits
   require( scalability_structure_reserved_3bits == 0 )
 check 6.7.6.1 6 scalability_structure behind spatial_layer_max_width
@@ -176,17 +187,29 @@ check 6.8.2 14-19 uncompressed_header behind current_frame_id
   }
 check 6.8.2 32 uncompressed_header behind refresh_frame_flags
   require( frame_type != INTRA_ONLY_FRAME || refresh_frame_flags != 0xff )
-check 6.8.2 38 uncompressed_header behind ref_frame_idx
-  require( RefValid[ ref_frame_idx[ i ] ] == 1 )
-  require( RefBitDepth[ ref_frame_idx[ i ] ] == BitDepth && RefSubsamplingX[ ref_frame_idx[ i ] ] == subsampling_x )
-  require( RefSubsamplingY[ ref_frame_idx[ i ] ] == subsampling_y && Ref_Profile[ ref_frame_idx[ i ] ] == seq_profile )
-  require( Ref_Matrix[ ref_frame_idx[ i ] ] == matrix_coefficients && Ref_Primaries[ ref_frame_idx[ i ] ] == color_primaries )
-  require( Ref_Transfer[ ref_frame_idx[ i ] ] == transfer_characteristics && Ref_Monochrome[ ref_frame_idx[ i ] ] == mono_chrome )
-check 6.2.3 4 uncompressed_header behind ref_frame_idx
-  if ( obu_extension_flag ) {
-    require( Ref_Temporal[ ref_frame_idx[ i ] ] <= temporal_id )
-    require( Ref_Spatial[ ref_frame_idx[ i ] ] <= spatial_id )
+# A header says each reference, or two of them, by which the process of 7.8 finds all seven: they are asked in both places.
+defines 6.8.2 38
+  is_of_this_format( ref ) {
+    if ( RefValid[ ref ] != 1 )
+      return 0
+    return RefBitDepth[ ref ] == BitDepth && RefSubsamplingX[ ref ] == subsampling_x && RefSubsamplingY[ ref ] == subsampling_y &&
+      Ref_Profile[ ref ] == seq_profile && Ref_Matrix[ ref ] == matrix_coefficients && Ref_Primaries[ ref ] == color_primaries &&
+      Ref_Transfer[ ref ] == transfer_characteristics && Ref_Monochrome[ ref ] == mono_chrome
   }
+check 6.8.2 38 uncompressed_header behind ref_frame_idx
+  require( is_of_this_format( ref_frame_idx[ i ] ) )
+check 6.8.2 38 set_frame_refs_process last
+  for ( at = 0; at < REFS_PER_FRAME; at++ )
+    require( is_of_this_format( ref_frame_idx[ at ] ) )
+defines 6.2.3 4
+  is_of_no_higher_layer( ref ) {
+    return !obu_extension_flag || ( Ref_Temporal[ ref ] <= temporal_id && Ref_Spatial[ ref ] <= spatial_id )
+  }
+check 6.2.3 4 uncompressed_header behind ref_frame_idx
+  require( is_of_no_higher_layer( ref_frame_idx[ i ] ) )
+check 6.2.3 4 set_frame_refs_process last
+  for ( at = 0; at < REFS_PER_FRAME; at++ )
+    require( is_of_no_higher_layer( ref_frame_idx[ at ] ) )
 check 6.8.2 43 uncompressed_header behind expectedFrameId
   require( expectedFrameId[ i ] == RefFrameId[ ref_frame_idx[ i ] ] )
 check 6.8.2 51 loop_filter_params first
@@ -315,11 +338,20 @@ check 7.13.2.6 7 inverse_adst4_process behind b7
 # The order of OBUs: what is there in this temporal unit
 given Unit_Count 0
 given Unit_Shown 0
-given Unit_Has_Frame 0
 given Unit_Has_Sequence 0
 given Unit_Has_Header 0
 given Unit_Begins 0
-given Unit_Has_Structure 0
+given Unit_Is_Known 0
+given Is_Beginning 0
+given Sequence_Number 0
+given Frame_Sequence 0
+given Stream_Has_Frame 0
+given Has_New_Delay 0
+given Unit_Layer_References 0
+given Unit_Layer_Uses 0
+given Unit_Layer_Coded 0
+given Has_Layer_References 0
+given Layer_Uses 0
 given Unit_Temporal_Group 0
 given Unit_Several_Times 0
 given Unit_Enhancement 0
@@ -368,14 +400,31 @@ check 6.7.6.1 4 temporal_delimiter_obu first
   Has_Temporal_Group = Has_Temporal_Group || Unit_Temporal_Group
   Has_Several_Times = Has_Several_Times || Unit_Several_Times
   require( !Has_Temporal_Group || !Has_Several_Times )
+check 6.7.6.1 8 temporal_delimiter_obu first
+  if ( Unit_Begins ) {
+    Has_Layer_References = 0
+    Layer_Uses = every( 0 )
+  }
+  Has_Layer_References = Has_Layer_References || Unit_Layer_References
+  for ( layer = 0; layer < 4; layer++ ) {
+    Layer_Uses[ layer ] = Layer_Uses[ layer ] | Unit_Layer_Uses[ layer ]
+    if ( Has_Layer_References && layer <= spatial_layers_cnt_minus_1 ) {
+      if ( Layer_Uses[ layer ] )
+        require( spatial_layer_ref_id[ layer ] < 4 && Layer_Uses[ layer ] == ( 1 << spatial_layer_ref_id[ layer ] ) )
+      else if ( Unit_Layer_References && Unit_Layer_Coded[ layer ] )
+        require( spatial_layer_ref_id[ layer ] == 255 )
+    }
+  }
 note 7.5 2 temporal_delimiter_obu last
   Unit_Count = Unit_Count + 1
   Unit_Shown = 0
-  Unit_Has_Frame = 0
   Unit_Has_Sequence = 0
   Unit_Has_Header = 0
   Unit_Begins = 0
-  Unit_Has_Structure = 0
+  Unit_Is_Known = 0
+  Unit_Layer_References = 0
+  Unit_Layer_Uses = every( 0 )
+  Unit_Layer_Coded = every( 0 )
   Unit_Temporal_Group = 0
   Unit_Several_Times = 0
   Unit_Enhancement = 0
@@ -386,8 +435,10 @@ note 7.5 2 temporal_delimiter_obu last
   Layer_Has_Frame = every( 0 )
   forget( Layer_Time )
 check 7.5 18 sequence_header_obu first
-  require( !Unit_Has_Frame || Unit_Has_Sequence )
+  require( !Unit_Has_Header || Unit_Has_Sequence )
   Unit_Has_Sequence = 1
+# How many headers there were that differ in more than the parameters of their operating points: what each says of a level and of times is for the frames behind it (`Codecs.Av1.Said`).
+given Header_Number 0
 note 7.5 17 sequence_header_obu first
   Header_Start = get_position( )
   forget( Parameters_End )
@@ -407,8 +458,10 @@ check 7.5 17 sequence_header_obu last
     New_Bits[ count ] = bit_at( at )
     count++
   }
-  if ( isOther || !is_written( Header_Count ) || Header_Count != count )
+  if ( isOther || !is_written( Header_Count ) || Header_Count != count ) {
     Has_Change = 1
+    Header_Number = Header_Number + 1
+  }
   Header_Bits = New_Bits
   Header_Count = count
 note 6.4.5 3 sequence_header_obu last
@@ -417,6 +470,7 @@ note 6.4.5 3 sequence_header_obu last
     if ( decoder_model_info_present_flag && decoder_model_present_for_this_op[ op ] )
       New_Delay[ op ] = decoder_buffer_delay[ op ] + encoder_buffer_delay[ op ]
   }
+  Has_New_Delay = 1
 # A delimiter comes before its unit has begun here. That it has such a header is wrong already (6.2.2, 5).
 check 7.5 13 obu_extension_header last
   if ( obu_type != OBU_TEMPORAL_DELIMITER ) {
@@ -443,34 +497,70 @@ check 7.5 12 tile_group_obu first
 check 7.5 12 frame_header_obu first
   require( SeenFrameHeader == 0 || obu_extension_flag == Frame_Extension )
   Frame_Extension = obu_extension_flag
-# Whether a new coded video sequence begins with the header that is read.
+# What is said of a whole stream, and not of an operating point, is asked at each header of a frame, also of one that is passed over: of that one the first four bits say enough. A stream with layers has them in every header.
+# Whether a new coded video sequence begins with a unit is known at its first one. Gives whether it does so with this one.
 defines 7.5 3-5
-  begins_sequence( ) {
-    return Unit_Has_Sequence && !Unit_Has_Frame && show_existing_frame == 0 && frame_type == KEY_FRAME && show_frame == 1 && ( !obu_extension_flag || temporal_id == 0 )
+  is_new_header( ) {
+    return ( obu_type == OBU_FRAME_HEADER || obu_type == OBU_FRAME ) && obu_size > 0
   }
-note 7.5 3-5 uncompressed_header last
-  if ( begins_sequence( ) ) {
-    Unit_Begins = 1
-    Has_Layer_References = Has_Layer_References && Unit_Has_Structure
+  look_at_header( isAgain, type, isShown ) {
+    isFirst = !Unit_Is_Known
+    if ( isFirst ) {
+      Unit_Begins = Unit_Has_Sequence && !isAgain && type == KEY_FRAME && isShown && ( !obu_extension_flag || temporal_id == 0 )
+      Sequence_Number = Sequence_Number + Unit_Begins
+      Unit_Is_Known = 1
+    }
+    return isFirst && Unit_Begins
   }
-# A header that is not the first one of its sequence has the same sum as the one before. Without delays it is -1.
-check 6.4.5 3 uncompressed_header last
-  if ( Unit_Has_Sequence && !Unit_Has_Frame ) {
+# A header of a sequence that is not the first one has the same sums as the one before. Without delays a sum is -1.
+defines 6.4.5 3
+  are_delays_kept( ) {
+    isKept = 1
     for ( op = 0; op <= operating_points_cnt_minus_1; op++ ) {
-      require( Unit_Begins || !is_written( Delay_Sum[ op ] ) || Delay_Sum[ op ] == New_Delay[ op ] )
+      if ( !Unit_Begins && is_written( Delay_Sum[ op ] ) && Delay_Sum[ op ] != New_Delay[ op ] )
+        isKept = 0
       Delay_Sum[ op ] = New_Delay[ op ]
     }
+    return isKept
+  }
+note 7.5 3-5 drop_obu first
+  if ( is_new_header( ) ) {
+    at = get_position( )
+    Is_Beginning = look_at_header( bit_at( at ), 2 * bit_at( at + 1 ) + bit_at( at + 2 ), bit_at( at + 3 ) )
+  }
+note 7.5 3-5 uncompressed_header last
+  Is_Beginning = look_at_header( show_existing_frame, frame_type, show_frame )
+check 6.4.5 3 drop_obu first
+  if ( Has_New_Delay && is_new_header( ) ) {
+    Has_New_Delay = 0
+    require( are_delays_kept( ) )
+  }
+check 6.4.5 3 uncompressed_header last
+  if ( Has_New_Delay ) {
+    Has_New_Delay = 0
+    require( are_delays_kept( ) )
   }
 # Where the header has changed, a new sequence begins.
+check 7.5 17 drop_obu first
+  if ( is_new_header( ) ) {
+    isWrong = Has_Change && Stream_Has_Frame && !Is_Beginning
+    Has_Change = 0
+    Stream_Has_Frame = 1
+    require( !isWrong )
+  }
 check 7.5 17 uncompressed_header last
-  require( !Has_Change || !Has_Frame || begins_sequence( ) )
+  isWrong = Has_Change && Stream_Has_Frame && !Is_Beginning
   Has_Change = 0
+  Stream_Has_Frame = 1
+  require( !isWrong )
+# The first frame that an operating point has of each sequence is a key frame that is shown.
 check 7.5 7,10,16 uncompressed_header last
-  if ( !Has_Frame && !Is_Large_Scale )
+  if ( ( !Has_Frame || Frame_Sequence != Sequence_Number ) && !Is_Large_Scale ) {
+    Has_Frame = 1
+    Frame_Sequence = Sequence_Number
     require( Has_Sequence && frame_type == KEY_FRAME && show_frame == 1 && show_existing_frame == 0 )
-  Has_Frame = 1
+  }
 note 7.5 8,11 uncompressed_header last
-  Unit_Has_Frame = 1
   layer = obu_extension_flag ? spatial_id : 0
   Unit_Shown = Unit_Shown + ( show_existing_frame || show_frame )
   Layer_Shown[ layer ] = Layer_Shown[ layer ] + ( show_existing_frame || show_frame )
@@ -487,6 +577,12 @@ check B.3 5 obu_header behind obu_type
     require( ( Frame_Units == 1 && Unit_Obus == 0 ) == ( obu_type == OBU_TEMPORAL_DELIMITER ) )
     Unit_Obus = Unit_Obus + 1
   }
+# An OBU can say its size too, beside the length that stands before it.
+note B.3 note-1 open_bitstream_unit first
+  Obu_Start = get_position( )
+check B.3 note-1 open_bitstream_unit behind startPosition
+  if ( Is_Delimited && obu_has_size_field )
+    require( obu_size == sz - ( startPosition - Obu_Start ) / 8 )
 check B.3 6 uncompressed_header first
   if ( Is_Delimited ) {
     require( Unit_Frames == 0 )

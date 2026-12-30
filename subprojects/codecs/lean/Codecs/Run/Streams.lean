@@ -89,7 +89,8 @@ def answer (request : Json) (pieces : List ByteArray) : Except String (String ×
 
 /-- What a stream does not keep to, and what its level and the model of a decoder say of each of its operating points. -/
 def checked (data : ByteArray) (framing : Framing) : Json :=
-  let r := check data framing
+  let all := reports data framing
+  let r := together all
   let ended := match r.ended with
     | .done => "done"
     | .needsInput => "needsInput"
@@ -97,8 +98,8 @@ def checked (data : ByteArray) (framing : Framing) : Json :=
     | .error (.undefined f) => s!"error.undefined.{f}"
     | .limit name => s!"limit.{name}"
     | .unsupported what => s!"unsupported.{what}"
-  let points := (operatingPoints data framing).map fun s => .obj [
-    ("level", .num s.own.level), ("problems", .arr ((Levels.problems s.own).map .str)),
+  let points := (pointsOf all).map fun s => .obj [
+    ("point", .num s.point), ("level", .num s.own.level), ("frames", .num s.groups.length), ("problems", .arr ((Levels.problems s.own).map .str)),
     ("model", match Model.problems s with | some all => .arr (all.map .str) | none => .null)]
   .obj [("ended", .str ended), ("problems", .arr (r.problems.map .str)), ("frames", .num r.frames.length), ("metadata", .num r.metadata.length), ("points", .arr points)]
 

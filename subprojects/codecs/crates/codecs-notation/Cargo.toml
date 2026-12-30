@@ -13,6 +13,8 @@ reads = ["av1-spec"]
 
 [package.metadata.coverage]
 inputs = ["av1-spec"]
+words = { av1-spec = ["units", "<units>"] }
+beside = { av1-spec = ["units", "<units>"] }
 
 [dependencies]
 anyhow.workspace = true

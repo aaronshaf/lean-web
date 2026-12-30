@@ -67,7 +67,7 @@ def Scalability.of (mode : Nat) : Option Scalability := do
 
 /-- A time of day at which something was shown first, taken or meant to be shown (§6.7.7). -/
 structure Timecode where
-  /-- How values of `frames` are left out, by the number of a table. -/
+  /-- How values of `frames` are left out, by the number of a table. It "should" be the same for all pictures of a sequence: that is for whoever writes one, and no stream is wrong where it is not. -/
   counting : Nat
   /-- Whether the time since the one before means nothing. -/
   isApart : Bool
@@ -97,8 +97,9 @@ inductive Metadata where
   | other (type : Nat)
 deriving Inhabited
 
-/-- An OBU of metadata, and the layer that it is about. Without one it is about all of them, from where it stands on (§6.7.1). -/
+/-- An OBU of metadata, the temporal unit in which it stands, by its number, and the layer that it is about. Without one it is about all of them, from where it stands on (§6.7.1). -/
 structure OfLayer where
+  unit : Nat
   layer : Option (Nat × Nat)
   own : Metadata
 deriving Inhabited
@@ -151,11 +152,11 @@ def saysNow (l : Linked) (s : Notation.State) (stop : Nat) : Option Metadata := 
     | other => return .other other
 
 /-- What the OBU of metadata says that was read last, and the layer that it is about. -/
-def metadata (l : Linked) (s : Notation.State) (stop : Nat) : Option OfLayer := do
+def metadata (l : Linked) (s : Notation.State) (stop unit : Nat) : Option OfLayer := do
   let own ← saysNow l s stop
   let layer := match l.number "obu_extension_flag" s, l.number "temporal_id" s, l.number "spatial_id" s with
     | some 1, some temporal, some spatial => some (temporal.toNat, spatial.toNat)
     | _, _, _ => none
-  return { layer, own }
+  return { unit, layer, own }
 
 end Codecs.Av1
