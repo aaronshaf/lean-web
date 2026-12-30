@@ -2205,6 +2205,16 @@ files = { "rfc2202.txt" = "https://www.rfc-editor.org/rfc/rfc2202.txt" }
 hash = "sha256:1bdaee7c6e7db2c700d5d90e6d58063e12ef22e1aa2235daeafd41b36f46b5c0"
 license = "distribution is unlimited (\"Status of This Memo\")"
 
+[rfc2268]
+title = "RFC 2268, A Description of the RC2(r) Encryption Algorithm"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc2268.versions.1998-03]
+files = { "rfc2268.txt" = "https://www.rfc-editor.org/rfc/rfc2268.txt" }
+hash = "sha256:b5d8becdcfd4ee1d0373b3c32a7e0d628f7ba690e675c14d6699af44945e0da9"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
 [rfc2315]
 title = "RFC 2315, PKCS #7: Cryptographic Message Syntax Version 1.5"
 used-by = ["coverage"]
@@ -2295,6 +2305,16 @@ files = { "rfc3281.txt" = "https://www.rfc-editor.org/rfc/rfc3281.txt" }
 hash = "sha256:0de9a43cf75d572c32208dfda7efb61ff555827f44157ecd837770243c3b5e2a"
 license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
 
+[rfc3370]
+title = "RFC 3370, Cryptographic Message Syntax (CMS) Algorithms"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3370.versions.2002-08]
+files = { "rfc3370.txt" = "https://www.rfc-editor.org/rfc/rfc3370.txt" }
+hash = "sha256:615b386ed3bac44efbf683c99fd1192e1634567006b91a1e7cbcc8ba2d7091ee"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
 [rfc3394]
 title = "RFC 3394, Advanced Encryption Standard (AES) Key Wrap Algorithm"
 used-by = ["coverage"]
@@ -2313,6 +2333,16 @@ latest = { fixed = "an RFC does not change" }
 [rfc3526.versions.2003-05]
 files = { "rfc3526.txt" = "https://www.rfc-editor.org/rfc/rfc3526.txt" }
 hash = "sha256:7acf9038939d37cf78f768f87e7d5ffc659949c1d6e2d751031709815cfc0c5f"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc3565]
+title = "RFC 3565, Use of the Advanced Encryption Standard (AES) Encryption Algorithm in Cryptographic Message Syntax (CMS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3565.versions.2003-07]
+files = { "rfc3565.txt" = "https://www.rfc-editor.org/rfc/rfc3565.txt" }
+hash = "sha256:626a7aed9813f234a8de95baa067618643db7a73a0a2ad45e2cb718a4a3ba6bf"
 license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
 
 [rfc3686]
@@ -3509,6 +3539,16 @@ latest = { fixed = "the last version, of January 2010" }
 [sec2.versions."v2.0"]
 hash = "sha256:9b35363e404afd2beed0fc2cae9b818879b8f0162af6efc507e6823958b70545"
 license = "SECG's, free to copy when it is named (on its first page)"
+
+[x660]
+title = "ITU-T X.660, Procedures for the operation of object identifier registration authorities: General procedures and top arcs of the international object identifier tree"
+used-by = ["coverage"]
+latest = { page = "https://www.itu.int/rec/T-REC-X.660/en", pattern = "T-REC-X.660-{version}-I\"" }
+
+[x660.versions.201107]
+files = { "x660.pdf" = "https://www.itu.int/rec/dologin_pub.asp?lang=e&id=T-REC-X.660-201107-I!!PDF-E&type=items" }
+hash = "sha256:0f0b126e2e8ee1f7c2dfb68d5302dc8110687bb00b158e7f6553dac46acf2823"
+license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x680]
 title = "ITU-T X.680, Abstract Syntax Notation One (ASN.1): Specification of basic notation"

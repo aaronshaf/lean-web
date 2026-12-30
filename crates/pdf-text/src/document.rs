@@ -471,6 +471,9 @@ fn contents(lines: &[Placed]) -> Vec<(Number, String)> {
         // The end of an entry that goes over two lines can look like one with a letter.
         let own = if is_letter && is_title { format!("Appendix {own}") } else { own.to_string() };
         let Some((number, title)) = numbered(&own) else { continue };
+        if is_an_edition(&title) {
+            continue;
+        }
         if found.iter().any(|(other, _)| *other >= number) {
             // The clauses are numbered on, and what is numbered from 1 again is something else.
             continue;
@@ -478,6 +481,16 @@ fn contents(lines: &[Placed]) -> Vec<(Number, String)> {
         found.push((number, title));
     }
     found
+}
+
+/// Whether an entry is one of the list of its editions that a Recommendation of the ITU begins with, `4.0 ITU-T X.660 2011-07-29 17`: what stands behind its number ends with
+/// the date when that edition was approved, up to the digits that `contents` has taken for a page.
+fn is_an_edition(title: &str) -> bool {
+    let date = title.split_whitespace().last().unwrap_or_default().trim_end_matches('-');
+    let parts: Vec<&str> = date.split('-').collect();
+    let is_number =
+        |part: &str, digits: usize| part.len() == digits && part.bytes().all(|b| b.is_ascii_digit());
+    matches!(parts[..], [year, month] if is_number(year, 4) && is_number(month, 2))
 }
 
 /// Whether a line begins a definition, `3.2   block: Some bytes that are`: its term is bold, and all behind the colon is not.
@@ -1086,6 +1099,25 @@ mod tests {
         assert_eq!(shown(&read(&pages, &[]))[..3], expected[..3]);
         // An entry that is nowhere is told.
         assert_eq!(read(&pages, &[("1 Scope", 1), ("7 Nothing", 2)]).missing, ["7 Nothing"]);
+    }
+
+    /// spec 004 FR25: a text's own table of contents says which clauses it has, and the list of its editions that a Recommendation of the ITU begins with is none: `2.0`
+    /// and the date of X.660's second edition is no clause 2.0.
+    #[test]
+    fn editions_are_no_contents() {
+        let front: &[(&str, f64, f64, &str)] = &[
+            ("(1.0)", 60.0, 700.0, "F1"),
+            ("(ITU-T K.1   1992-09-10)", 120.0, 700.0, "F1"),
+            ("(7)", 400.0, 700.0, "F1"),
+            ("(2.0)", 60.0, 680.0, "F1"),
+            ("(ITU-T K.1   2004-08-22)", 120.0, 680.0, "F1"),
+            ("(17)", 400.0, 680.0, "F1"),
+            ("(1   Scope ............... 2)", 60.0, 640.0, "F1"),
+            ("(9   Keys since 1992 ............... 2)", 60.0, 620.0, "F1"),
+        ];
+        let text: &[(&str, f64, f64, &str)] =
+            &[("(1   Scope)", 60.0, 700.0, "F2"), ("(Of keys.)", 60.0, 680.0, "F1")];
+        assert_eq!(read(&[front, text], &[("1 Scope", 2)]).missing, ["9 Keys since"]);
     }
 
     fn names(document: &Document) -> Vec<&str> {
