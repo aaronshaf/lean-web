@@ -1237,6 +1237,15 @@ impl Vocabulary {
         self.meanings.get(target)
     }
 
+    /// The definition whose words say that it is this operation: the first one, where several do.
+    pub fn defining(&self, operation: &str) -> Option<&str> {
+        let is_it = |meaning: &Meaning| match meaning {
+            Meaning::Operation(op) | Meaning::Condition(op) => op.name == operation,
+            _ => false,
+        };
+        self.meanings.iter().find(|(_, meaning)| is_it(meaning)).map(|(target, _)| target.as_str())
+    }
+
     /// The fields that some definition says something has.
     pub fn fields(&self) -> impl Iterator<Item = &str> {
         self.meanings.values().filter_map(|meaning| match meaning {

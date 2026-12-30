@@ -9,7 +9,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use serde::Deserialize;
 
 use crate::cli::{Args, Verdict};
-use crate::coverage::{self, CALLER, Explains, Listed, State, Texts, UNSEEN, grouped};
+use crate::coverage::{self, CALLER, DEFINITION, Explains, Listed, State, Texts, UNSEEN, grouped};
 use crate::measures::{All, Gate, Lack, Measured, Progress};
 use crate::progress;
 use crate::repo::Repo;
@@ -600,29 +600,36 @@ fn nobody_writes(lanes: &Lanes, all: &[Listed], texts: &Texts) -> String {
 fn said(units: &[&Listed]) -> String {
     let numbers = Numbers::of(units);
     let [to_write, unseen, done, read_once, left_out] = numbers.shown();
-    // What a lane can do nothing for, by what that waits for: who has to call it, or a decision.
-    let mut callers: BTreeMap<&str, usize> = BTreeMap::new();
+    // What a lane can do nothing for, by what that waits for: who has to call it, a definition of another text, or a decision.
+    let mut of_others: BTreeMap<(&str, &str), usize> = BTreeMap::new();
     for unit in units {
-        if let State::Undecided(what) = &unit.state
-            && let Some(caller) = what.strip_prefix(CALLER)
-        {
-            *callers.entry(caller).or_default() += 1;
+        let State::Undecided(what) = &unit.state else { continue };
+        for start in [CALLER, DEFINITION] {
+            if let Some(whose) = what.strip_prefix(start) {
+                *of_others.entry((start, whose)).or_default() += 1;
+            }
         }
     }
-    let of_callers: usize = callers.values().sum();
+    let count_of = |start: &str| -> usize {
+        of_others.iter().filter(|((own, _), _)| *own == start).map(|(_, units)| units).sum()
+    };
+    let names = |start: &str| {
+        let own = of_others.keys().filter(|(own, _)| *own == start).map(|(_, whose)| *whose);
+        own.collect::<Vec<_>>().join(", ")
+    };
     let mut waiting = String::new();
-    if numbers.undecided > of_callers {
-        let count = grouped(numbers.undecided - of_callers);
-        let _ = writeln!(waiting, "{count} wait for a decision, and hold no lane.");
+    let of_decisions = numbers.undecided - of_others.values().sum::<usize>();
+    if of_decisions > 0 {
+        let _ = writeln!(waiting, "{} wait for a decision, and hold no lane.", grouped(of_decisions));
     }
-    if of_callers > 0 {
-        let names: Vec<&str> = callers.keys().copied().collect();
-        let count = grouped(of_callers);
-        let _ = writeln!(
-            waiting,
-            "{count} are written and wait for who has to call them in another text, and hold no lane: {}.",
-            names.join(", ")
-        );
+    for (start, what) in [
+        (CALLER, "are written and wait for who has to call them in another text"),
+        (DEFINITION, "are called here and defined by another text of ours"),
+    ] {
+        if count_of(start) > 0 {
+            let count = grouped(count_of(start));
+            let _ = writeln!(waiting, "{count} {what}, and hold no lane: {}.", names(start));
+        }
     }
     format!(
         "{to_write} units are to be written, {unseen} of them paragraphs that nobody has looked at.\n\

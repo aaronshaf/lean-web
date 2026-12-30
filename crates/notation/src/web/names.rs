@@ -178,15 +178,24 @@ impl<'a> Names<'a> {
     pub fn missing(&self, text: &str) -> BTreeMap<String, BTreeSet<&str>> {
         let mut out: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
         for (algorithm, called) in self.calls.get(text).into_iter().flatten() {
-            for name in called {
-                let is_known = name.1.starts_with(LEFT_OUT_AT)
-                    || self.helper(name).is_some()
-                    || self.units_of(name).is_some();
-                if !is_known {
-                    out.entry(calls::show(name)).or_default().insert(algorithm);
-                }
+            for name in called.iter().filter(|name| !self.is_defined(name)) {
+                out.entry(calls::show(name)).or_default().insert(algorithm);
             }
         }
         out
+    }
+
+    fn is_defined(&self, name: &Name) -> bool {
+        name.1.starts_with(LEFT_OUT_AT) || self.helper(name).is_some() || self.units_of(name).is_some()
+    }
+
+    /// The same for the count (spec 004 FR25): each stands once in all of the web's texts, in the first one whose algorithms call it. `texts` are all of them in the order
+    /// of their names.
+    pub fn missing_here(&self, text: &str) -> BTreeMap<String, BTreeSet<&str>> {
+        let mut own = self.missing(text);
+        for earlier in self.calls.keys().filter(|other| **other < text) {
+            self.missing(earlier).keys().for_each(|name| drop(own.remove(name)));
+        }
+        own
     }
 }

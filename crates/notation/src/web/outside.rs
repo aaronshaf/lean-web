@@ -46,6 +46,10 @@ const PLACE: &str = "place:";
 /// What a unit waits for where a step is left out: its own, of an entry that quotes the unit, or one of a helper that it calls.
 const LEFT_OUT_THERE: &str = "a step that is left out";
 
+/// What an operation waits for that steps call and nothing defines, and how that begins of one that another text defines, whose lane writes it.
+const UNDEFINED: &str = "an operation that nothing defines";
+const ELSEWHERE: &str = "a definition of another text: ";
+
 /// How many letters of a unit stand under its mark.
 const SHOWN: usize = 72;
 
@@ -396,7 +400,37 @@ impl<'a> Outside<'a> {
             }
             self.rests_on(read);
         }
+        let missing =
+            self.of_missing(web, out.first().map(|read| read.unit.page.clone()).unwrap_or_default());
+        out.extend(missing);
         Ok(out)
+    }
+
+    /// The operations that the steps call and nothing defines, each a unit in the first text that calls it: nobody can finish a text whose steps stop there, and the unit
+    /// that calls one may be read and done. One that another text of ours defines waits for that text. `page` is a file of the text, for they are in none.
+    fn of_missing(&self, web: &Web, page: PathBuf) -> Vec<Read> {
+        let of_one = |(name, callers): (String, BTreeSet<&str>)| {
+            // The words of a definition say which operation it is.
+            let home = self.words.defining(&name).filter(|target| {
+                let text = target.split('#').next().unwrap_or_default();
+                text != web.name && self.library.webs.iter().any(|other| other.name == text)
+            });
+            let waits = home.map_or_else(|| UNDEFINED.to_string(), |target| format!("{ELSEWHERE}{target}"));
+            let unit = Unit {
+                text: web.name.clone(),
+                unit: format!("operations:{name}"),
+                kind: "algorithm",
+                waits: BTreeSet::from([waits]),
+                uses: BTreeSet::new(),
+                excluded: None,
+                subsystem: None,
+                page: page.clone(),
+                says: format!("{} calls it", callers.into_iter().collect::<Vec<_>>().join(", ")),
+                mark: None,
+            };
+            Read { name: unit.unit.clone(), number: 0, unit, as_: String::new(), called: BTreeSet::new() }
+        };
+        self.names.missing_here(&web.name).into_iter().map(of_one).collect()
     }
 
     /// The unit of a list of steps, whose entry is read step by step from its words.
@@ -1053,6 +1087,11 @@ mod tests {
         helper root: the same again\n\n  operation TheSame(node)\n    return node\n\n\
         clause top: To find the top of a _node_:\n\n  operation FindTheTop(node)\n    return RootOf(node)\n";
 
+    /// A text beside the one of `PAGE`, whose first algorithm nobody has written.
+    const OTHER: &str = "<h2 id=boxes><span class=secno>1. </span>Boxes</h2>\
+        <p>To <dfn id=open>open a box</dfn> given a <var>box</var>:<ol><li>Return <var>box</var>.</ol>\
+        <p>To <dfn id=close>close a box</dfn> given a <var>box</var>:<ol><li>Return <var>box</var>.</ol>";
+
     /// A project with one text, in a directory of its own.
     struct Project(PathBuf);
 
@@ -1121,10 +1160,25 @@ mod tests {
             words.add("a", &web.standard()?.definitions());
             words.titled("a", web.standard()?.lists());
             words.said("a", &web.book.definitions)?;
+            // Beside it stands a second text where a test has written one, which says `OTHER`.
+            let mut webs = vec![web];
+            if self.0.join("b").is_dir() {
+                let other = Standard::parse(OTHER)?;
+                words.add("b", &other.definitions());
+                words.titled("b", other.lists());
+                webs.push(Web {
+                    name: "b".into(),
+                    title: "B Standard, 1".into(),
+                    version: "1".into(),
+                    standard: Some(other),
+                    book: Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n")?,
+                    data: self.0.join("b"),
+                });
+            }
             let mut library = Library {
                 inputs: &inputs,
                 versions: inputs.set(versions::DEFAULT_SET)?,
-                webs: vec![web],
+                webs,
                 called: BTreeSet::new(),
                 vocabulary: OnceLock::from(Arc::new(words)),
                 idl: OnceLock::new(),
@@ -1490,6 +1544,43 @@ mod tests {
         };
         let found = project.with(PAGE, missing).expect("they read");
         assert_eq!(found, [("[[Get]]".to_string(), vec!["FindTheTop".to_string()])]);
+    }
+
+    /// spec 004 FR25: an operation that steps call and nothing defines is a unit, in the first text that calls it, so that a text is not done while its steps stop there, though each
+    /// of its own units is read. One that another text defines waits for that text.
+    #[test]
+    fn what_steps_call_and_nothing_defines_is_a_unit() {
+        let project = Project::new("operations");
+        let states = |steps: &str| {
+            project.write("a/entries.notation", &ENTRIES.replace("return RootOf(node)", steps));
+            let units = project.units().into_iter();
+            units.filter(|(unit, _)| unit.starts_with("operations:")).collect::<Vec<_>>()
+        };
+        let one = |name: &str, waits: &str| (format!("operations:{name}"), waits.to_string());
+        assert_eq!(states("return RootOf(node)"), []);
+        assert_eq!(
+            states("return Missing(OpenABox(node))"),
+            [one("Missing", UNDEFINED), one("OpenABox", UNDEFINED)]
+        );
+        // The words of a definition say its name. The algorithm of the one that is written there is no unit here.
+        project.write(
+            "b/entries.notation",
+            "clause close: To close a box given a _box_:\n\n  operation CloseABox(box)\n    return Missing(box)\n",
+        );
+        assert_eq!(
+            states("return Missing(OpenABox(CloseABox(node)))"),
+            [one("Missing", UNDEFINED), one("OpenABox", &format!("{ELSEWHERE}b#open"))]
+        );
+        // `Missing` is that of the text which comes first; both call it.
+        let of_second = |outside: &Outside, _: &Web| {
+            let web = &outside.library.webs[1];
+            let own =
+                |outside: &Outside| outside.names.missing_here(&web.name).into_keys().collect::<Vec<_>>();
+            Ok((outside.names.missing(&web.name).len(), own(outside)))
+        };
+        assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec![]));
+        states("return RootOf(node)");
+        assert_eq!(project.with(PAGE, of_second).unwrap(), (1, vec!["Missing".to_string()]));
     }
 
     /// spec 004 FR25: a link into ECMA-262 leads to the units of what it is to, and one to what is not there leaves its unit open.

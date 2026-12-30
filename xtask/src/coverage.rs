@@ -373,16 +373,20 @@ impl Unit {
         }
     }
 
-    /// Who has to call it, when it waits for nothing else but a second reader: it is written, and the call is another text's to write.
+    /// What another text has to bring, when it waits for nothing else but a second reader: who calls it, or the definition of what our steps call.
     fn caller(&self) -> Option<&str> {
-        let is_other = |what: &&String| !what.starts_with(CALLER) && !what.starts_with(SECOND_READER);
-        let first = self.waits.iter().find(|what| what.starts_with(CALLER))?;
+        let is_of_others = |what: &str| what.starts_with(CALLER) || what.starts_with(DEFINITION);
+        let is_other = |what: &&String| !is_of_others(what) && !what.starts_with(SECOND_READER);
+        let first = self.waits.iter().find(|what| is_of_others(what))?;
         self.waits.iter().find(is_other).is_none().then_some(first)
     }
 }
 
 /// What an operation waits for that no algorithm calls yet, and of which its text says who has to: `a caller: html#update-the-rendering`.
 pub const CALLER: &str = "a caller: ";
+
+/// What an operation waits for that the steps of one text call and that another one of ours defines: `a definition of another text: dom#in-a-document`.
+pub const DEFINITION: &str = "a definition of another text: ";
 
 /// How many units there are, and how many of them are done.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -4283,6 +4287,10 @@ mod tests {
         for waits in [&[caller][..], &["a second reader", caller]] {
             assert_eq!(of(waits), State::Undecided(caller.to_string()));
         }
+        // So is an operation that steps call here and that another text of ours defines; one that nothing defines is this lane's to write.
+        let elsewhere = "a definition of another text: dom#in-a-document";
+        assert_eq!(of(&[elsewhere]), State::Undecided(elsewhere.to_string()));
+        assert!(matches!(of(&["an operation that nothing defines"]), State::ToWrite(_)));
         assert!(matches!(of(&["a table", caller]), State::ToWrite(_)));
         assert_eq!(of(&["a second reader"]), State::ReadOnce);
     }
