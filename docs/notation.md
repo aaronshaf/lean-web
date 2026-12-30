@@ -41,7 +41,7 @@ Everything about an edition is in `spec-data/ecma262/<edition>/`:
 
 ## Later texts
 
-What comes after an edition, a proposal or a chapter that the standard's draft has by now, is a text of its own beside it, `spec-data/ecma262/<name>/`, and `about.txt` says what it is (spec 010 FR10):
+What comes after an edition, a proposal, a chapter that the standard's draft has by now or another standard that changes some of its clauses, is a text of its own: `spec-data/ecma262/<name>/`, or `spec-data/<input>/<version>/` of another standard. `about.txt` says what it is (spec 010 FR10):
 
 ```text
 title: Temporal
@@ -53,15 +53,32 @@ instead: UTCOffset of sec-time-zone-offset-strings #667a3db4d1306faf
 differs: sec-timestring #cbce06c0e539b631
 ```
 
-- **`input` and `file`** say where its text is, and `edition` what it adds to. `without` names a chapter that is about another standard.
+ECMA-402 is such a text, `ecma402/13`, and the chapter of Temporal that amends it is one that comes after both. `about.txt` of that one says so:
+
+```text
+after: temporal, ecma402/13
+takes-away: sec-formatoffsettimezoneidentifier of ecma402/13, for Temporal's has it with one parameter more
+```
+
+- **`input` and `file`** say where its text is, and `edition` what it adds to. `after` has the later texts that it is written for as well: it is read with their names and words, and what it changes is a clause of the last of them that has one with that id. `without` names a chapter that is about another standard, which can be a text of its own.
 - **It uses the edition's words**, and `phrasebook.txt` has those that are its own. Its `corrections.txt` is like that of an edition.
 - **Between `<ins>` and `</ins>`** it has what it adds to the edition's text, and between `<del>` and `</del>` what it takes out: it is read with these changes made.
 - **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`, with a number that is made of the one that is there.
-- **What is changed is there.** `gen` fails when the clause or the production is not in the edition or is another one there, when a heading leads to nothing, when two texts change the same, when a text defines something again without saying what it takes the place of, when a table gets a second row for the same key, when a step still calls or a production still has what is gone, and when a correction of the edition is about what goes, unless the text corrects it too. `gen --check` also compares the heading, the steps and the grammar that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
+- **A text can take a clause of another one away.** It strikes it: a clause between `<del>` and `</del>` has the id of the other one, or that and `-deleted`. What goes although the text does not say so has a line `takes-away` with the reason. The clauses in it have to go, too.
+- **A name of a type means what its own text says**, also in a program with several texts: a “rounding mode” is a String of ECMA-402 and one of nine enums of Temporal. A text that comes after two that say different things has to say what it means itself.
+- **What is changed is there.** `gen` fails when the clause or the production is not in the edition or is another one there, when a heading leads to nothing, when two texts change the same and neither comes after the other, when a text defines something again without saying what it takes the place of (an operation that two of them have with the same header and the same steps is the same one, and there once), when a table gets a second row for the same key, when a step still calls or a production still has what is gone, and when a correction of the edition is about what goes, unless the text corrects it too. `gen --check` also compares the heading, the steps and the grammar that such a clause had before its changes with those of the edition, since the text can have been written for an older one: `differs` has the clauses in which somebody has looked at what is not the same, with a number that is made of both.
 
 **Where the terms of a text do not let us write down what it says**, it has no `contents.txt`, no notation and no layouts. `gen` reads it from the pinned source each time, and every line has to be read; `gen --check` prints it back all the same. What a layout would have is in a file: `marks.txt` has a line `<unit> <mark>` for each sentence that has one (see "Sentences outside the lists").
 
-**The edition with its later texts is a program of its own**, beside that of the edition and that of the edition with Annex B, which are the same whether these texts are there or not. So what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched, and says so; `gen --check` does not.
+**Which of them go together is in `layers.txt` of the edition.** A layer is a program of its own, beside that of the edition and that of the edition with Annex B:
+
+```text
+Later: temporal in lean/Ecma/Gen/Es2026/AnnexB/Later
+Intl: ecma402/13 in lean/Intl/Gen
+Later.Intl: ecma402/13, temporal-intl in lean/Intl/Gen/Later
+```
+
+A line has the name of the layer, the texts that it adds in their order, and where its modules go. `Later.Intl` is inside of `Later`: it has the texts of that one first, and defines only what is not the same as there. So a program with Temporal has it without Intl and with it, and one with Intl has it without Temporal and with it. The programs without a text are the same whether it is there or not: what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched and without the layers that have it, and says so; `gen --check` does not.
 
 ## A transcription file
 
@@ -560,6 +577,6 @@ Each of these is to be done before the first text that it is about is handed off
 
 **With Annex B.** `Ecma.Gen.<Edition>.AnnexB` has `productions`, `earlyErrors` and `program` once more, for the standard with Annex B in it: its productions, rules, early errors and algorithms take the place of those for the same alternative or of the same name, and its objects and properties are added. Only what differs is defined in that namespace. An alternative that the annex adds comes after the others of its production, so their ids stay. Text that “only applies when parsing non-strict code” is an early error for those alternatives, and `asBlocks` says which of them are “processed as if” a function declaration were alone in a block (B.3.3). A profile chooses one of the two programs (spec 012 FR9).
 
-**With later texts.** `Ecma.Gen.<Edition>.AnnexB.Later` has the same tables a third time, for the edition with Annex B and the texts that came after it. Only what differs from the program with Annex B is defined there. What is new in a text is in modules of its own, `AnnexB/Later/<Text>/<Clause>.lean`; what takes the place of something in the edition is where that is, so that the properties of an object keep their order. Every profile but `strict-spec` runs this program (`Run.Later`).
+**With later texts.** Each layer of the texts that came after the edition has the same tables once more ("Later texts"): `Ecma.Gen.<Edition>.AnnexB.Later`, and `….AnnexB.Intl`, `….AnnexB.Later.Intl`. These are names of namespaces, wherever the modules are; only what differs from the program around it is defined in one. What is new in a text is in modules of its own, `<Layer>/<Text>/<Clause>.lean`; what takes the place of something is where that is, so that the properties of an object keep their order. The corrections that only some profiles have are listed in `Corrections` of the edition and of each layer whose texts have some. Every profile but `strict-spec` runs `Later` (`Run.Later`).
 
 The id of an algorithm is its name; a method has its owner in front (`Declarative Environment Record.HasBinding`, `ordinary object.[[Get]]`), a rule its operation and alternative (`BoundNames@LexicalDeclaration.1`), and a built-in function is between percent signs (`%Promise.prototype.then%`). A step has its place, packed: step 3.a.ii is `0x030102`; a step on the line of an `if` has 0 as its last digit.

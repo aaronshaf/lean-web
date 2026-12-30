@@ -24,7 +24,8 @@ use versions::Versions;
 use crate::web;
 
 use crate::clauses::Units;
-use crate::edition::{Edition, LaterText};
+use crate::edition::Edition;
+use crate::layers;
 
 /// What a unit waits for that somebody has read once.
 pub const SECOND: &str = "a second reader";
@@ -108,15 +109,14 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     let mut read: BTreeMap<String, BTreeMap<PathBuf, usize>> = BTreeMap::new();
     // The edition of ECMA-262, and the texts that add to it.
     let edition = Edition::new(set.version("ecma262")?, &set.directory("ecma262")?);
-    let later = edition.later_texts(versions)?.into_iter().map(LaterText::or_else_fetch);
-    let later = later.collect::<Result<Vec<_>>>()?;
-    let ours: Vec<Edition> = [edition.clone()].into_iter().chain(later).collect();
+    let later = layers::there(&edition, &layers::layers(&edition)?, versions, false)?.1;
+    let ours: Vec<Edition> = [edition].into_iter().chain(later).collect();
     let project = crate::clauses::project(versions)?;
     for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
-        out.extend(Units::new(&project, text)?.all()?);
+        out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours));
         let spec = text.text()?;
         let files = spec.imports.iter().map(String::as_str).chain([text.file.as_str()]);
-        read.insert(text.input.clone(), files.map(|name| (name.into(), 0)).collect());
+        read.entry(text.input.clone()).or_default().extend(files.map(|name| (name.into(), 0)));
     }
     let is_ours = |name: &str| ours.iter().any(|text| text.input == name);
     let names: BTreeSet<&str> = wanted.keys().copied().filter(|name| !is_ours(name)).collect();
@@ -141,6 +141,13 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     }
     print!("{text}");
     Ok(true)
+}
+
+/// The units of a text without those of a file in it that is a text of its own: a chapter of Temporal amends ECMA-402, and is counted as that.
+pub fn own_units(units: Vec<Unit>, text: &Edition, all: &[Edition]) -> Vec<Unit> {
+    let others = all.iter().filter(|other| other.input == text.input && other.name != text.name);
+    let files: Vec<&Path> = others.map(|other| Path::new(&other.file)).collect();
+    units.into_iter().filter(|unit| !files.contains(&unit.page.as_path())).collect()
 }
 
 /// What holds a sentence back, from where its readings end: the words there, with names, values and numbers taken out. A sentence whose

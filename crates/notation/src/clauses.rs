@@ -365,8 +365,8 @@ pub struct Library {
 pub struct Units {
     pub read: Read,
     pub library: Library,
-    /// What the edition defines that it adds to.
-    of: Option<Defined>,
+    /// What the texts define that it is after, the last of them first.
+    before: Vec<Defined>,
 }
 
 /// What every text of the project can name in its marks.
@@ -376,14 +376,12 @@ pub fn project(versions: &Versions) -> Result<Known> {
 
 impl Units {
     pub fn new(project: &Known, edition: &Edition) -> Result<Units> {
-        let of = match &edition.of {
-            Some(of) => Some(Units::new(project, of)?.with_what_they_define()?.1),
-            None => None,
-        };
+        let of = |text| anyhow::Ok(Units::new(project, text)?.with_what_they_define()?.1);
+        let before = edition.after.iter().rev().map(of).collect::<Result<_>>()?;
         let read = Read::new(edition)?;
-        let title = edition.of.as_ref().map(|_| edition.title.as_str());
+        let title = edition.is_later().then_some(edition.title.as_str());
         let known = project.of_a_text(&edition.text()?, &read.book, title);
-        Ok(Units { read, library: Library { known, readings: Readings::at(&edition.data)? }, of })
+        Ok(Units { read, library: Library { known, readings: Readings::at(&edition.data)? }, before })
     }
 
     /// All of them, in the order of the text.
@@ -392,7 +390,7 @@ impl Units {
     }
 
     fn with_what_they_define(&self) -> Result<(Vec<Unit>, Defined)> {
-        units(&self.read, &self.library, self.of.as_ref())
+        units(&self.read, &self.library, &self.before)
     }
 }
 
@@ -507,8 +505,8 @@ pub fn defined(versions: &Versions, edition: &Edition) -> Result<Defined> {
     Ok(Units::new(&project(versions)?, edition)?.with_what_they_define()?.1)
 }
 
-/// The units of a text, and what they define. `of` is what the edition defines that the text adds to.
-fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Unit>, Defined)> {
+/// The units of a text, and what they define. `before` is what the texts define that it is after.
+fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit>, Defined)> {
     let Read { edition, book, transcribed, .. } = read;
     let one = |unit: String, kind, waits| Unit {
         text: edition.input.clone(),
@@ -673,7 +671,10 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
             let waits = missing.contains_key(&clause.id).then_some("a function that sentences define");
             calls.push(BTreeSet::new());
             texts.push(String::new());
-            out.push(one(clause.id.clone(), "algorithm", waits));
+            out.push(Unit {
+                page: page_of(&spec, edition, clause.start),
+                ..one(clause.id.clone(), "algorithm", waits)
+            });
         }
         // An operation without steps, which the host has, and a function without any here: the clause is about it.
         for item in clauses.get(clause.id.as_str()).into_iter().flat_map(|clause| &clause.items) {
@@ -707,7 +708,7 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
         }
         let used = terms.used(text).into_iter().filter(|used| *used != unit.unit);
         unit.uses.extend(used.map(|used| format!("{}:{used}", edition.input)));
-        if let Some(of) = of {
+        for of in before {
             unit.uses.extend(of.terms.used(text).into_iter().map(|used| format!("{}:{used}", of.text)));
         }
     }
@@ -715,7 +716,7 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
         ids: links(&spec, &all, &terms, &out),
         ..with_ours(edition, book, transcribed, defined, terms)?
     };
-    uses(&defined, of, &calls, &mut out)?;
+    uses(&defined, before, &calls, &mut out)?;
     // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
     let waiting: BTreeSet<&str> = out
         .iter()
@@ -725,7 +726,15 @@ fn units(read: &Read, library: &Library, of: Option<&Defined>) -> Result<(Vec<Un
     let unseen: Vec<Unit> = missing
         .keys()
         .filter(|id| !waiting.contains(id.as_str()))
-        .map(|id| one(format!("{id}/part-1"), "requirement", Some("a part of a clause that is no data yet")))
+        .map(|id| {
+            let page = all
+                .iter()
+                .find(|clause| clause.id == *id)
+                .map(|clause| page_of(&spec, edition, clause.start));
+            let unit =
+                one(format!("{id}/part-1"), "requirement", Some("a part of a clause that is no data yet"));
+            Unit { page: page.unwrap_or(unit.page.clone()), ..unit }
+        })
         .collect();
     out.extend(unseen);
     Ok((out, defined))
@@ -935,9 +944,9 @@ fn with_ours(
     Ok(Defined { text, units, ours, families, ids: BTreeMap::new(), terms })
 }
 
-/// Say of each unit which others it calls. A name that nothing defines is an error. `of` is what the edition defines that the text adds to.
-fn uses(own: &Defined, of: Option<&Defined>, calls: &[BTreeSet<Name>], out: &mut [Unit]) -> Result<()> {
-    let all: Vec<&Defined> = [own].into_iter().chain(of).collect();
+/// Say of each unit which others it calls. A name that nothing defines is an error. `before` is what the texts define that it is after.
+fn uses(own: &Defined, before: &[Defined], calls: &[BTreeSet<Name>], out: &mut [Unit]) -> Result<()> {
+    let all: Vec<&Defined> = [own].into_iter().chain(before).collect();
     let mut unknown = BTreeSet::new();
     for (unit, called) in out.iter_mut().zip(calls) {
         let (units, more) = calls::units_of(&all, called);

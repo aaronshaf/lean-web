@@ -937,6 +937,41 @@ mod tests {
         assert!(is_left_over("lean/Host/Gen/A.lean", &all));
     }
 
+    /// spec 010 FR10, spec 003 FR8: the programs with later texts go where the notation's generator says that it writes, and it says which texts it
+    /// reads for them.
+    #[test]
+    fn layers_go_where_the_notation_writes() {
+        let tree = Tree::load(&Repo::find().unwrap()).unwrap();
+        let all = generators(&tree).unwrap();
+        let notation = all.iter().find(|generator| generator.package == "notation").unwrap();
+        let of = |file: &'static str| {
+            let files = tree
+                .files
+                .iter()
+                .filter(move |(path, _)| path.starts_with("spec-data/") && path.ends_with(file));
+            files.flat_map(|(path, text)| text.lines().map(move |line| (path, line)))
+        };
+        let layers: Vec<_> =
+            of("/layers.txt").filter_map(|(path, line)| Some((path, line.split_once(" in ")?.1))).collect();
+        assert!(!layers.is_empty());
+        for (path, directory) in layers.iter().filter(|(_, directory)| directory.starts_with("lean/")) {
+            let is_in = |writes: &String| format!("{directory}/").starts_with(writes.as_str());
+            assert!(
+                notation.writes.iter().any(is_in),
+                "{path} has a layer in {directory}, where notation does not write"
+            );
+        }
+        let inputs: Vec<_> =
+            of("/about.txt").filter_map(|(path, line)| Some((path, line.strip_prefix("input: ")?))).collect();
+        assert!(!inputs.is_empty());
+        for (path, input) in inputs {
+            assert!(
+                notation.reads.iter().any(|read| read == input),
+                "{path} is of {input}, which notation does not say it reads"
+            );
+        }
+    }
+
     /// spec 060 FR3, spec 003 FR8: a crate of a sub-project is a generator when it says so, and writes in a `Gen/`
     /// of its folder that nobody else writes.
     #[test]

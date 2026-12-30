@@ -75,7 +75,7 @@ use crate::file::{self, Clause, Header, Item, Kind};
 use crate::layout::Words;
 use crate::phrase::Phrasebook;
 use crate::print;
-use crate::program::{self, Files, LaterTexts, Target};
+use crate::program::{self, Files, Target};
 use crate::read::{self, Language, Own};
 use crate::realm;
 use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
@@ -2884,7 +2884,7 @@ impl Web {
             namespace: format!("Web.Gen.{namespace}"),
             input: self.name.clone(),
             file: String::new(),
-            of: None,
+            after: vec![],
             without: vec![],
         }
     }
@@ -2948,7 +2948,7 @@ impl Web {
         let parts = Web::settled(parts)?;
         let edition = self.edition();
         let parts: Vec<&Transcribed> = parts.iter().collect();
-        program::generate(&target(&edition), &self.book, &parts, &[], &LaterTexts::default())
+        program::generate(&target(&edition), &self.book, &parts, &[])
     }
 
     /// Some parts whose steps are such as the machine has them.

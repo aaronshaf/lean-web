@@ -31,12 +31,12 @@ pub struct Edition {
     pub file: String,
     /// The transcription: `spec-data/ecma262/es2026`.
     pub data: PathBuf,
-    /// The generated modules: `lean/Ecma/Gen/Es2026`. Those of a later text are among the edition's.
+    /// The generated modules: `lean/Ecma/Gen/Es2026`. Those of a later text are where its layers say (`layers.rs`).
     pub lean: PathBuf,
     /// Their namespace: `Ecma.Gen.Es2026`.
     pub namespace: String,
-    /// For a text that adds to an edition and changes it: which edition that is.
-    pub of: Option<Box<Edition>>,
+    /// For a text that adds to others and changes them: these, the edition first and then the later texts that it is read after. An edition has none.
+    pub after: Vec<Edition>,
     /// The name that the text has among the project's inputs.
     pub input: String,
     /// The clauses of its first level that are about another standard.
@@ -108,27 +108,32 @@ impl Part {
 /// what is made without the texts whose words must not be in it (spec 003 FR14, spec 007 FR12).
 pub enum LaterText {
     There(Edition),
-    NotFetched { title: String, input: String, of: String },
+    /// This one, or one that it adds to.
+    NotFetched {
+        title: String,
+        input: String,
+    },
 }
 
 impl LaterText {
-    /// The name of the edition that it came after.
-    fn edition(&self) -> Option<&str> {
-        match self {
-            LaterText::There(text) => text.of.as_ref().map(|of| of.name.as_str()),
-            LaterText::NotFetched { of, .. } => Some(of),
-        }
-    }
-
     /// The text, for whoever cannot do without it.
     pub fn or_else_fetch(self) -> Result<Edition> {
         match self {
             LaterText::There(text) => Ok(text),
-            LaterText::NotFetched { title, input, .. } => {
+            LaterText::NotFetched { title, input } => {
                 bail!("{title} is not fetched; run `cargo xtask fetch {input}`")
             }
         }
     }
+}
+
+/// A clause that a text takes away from another one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gone {
+    pub clause: String,
+    pub text: String,
+    /// The id that it has in the text that strikes it, if one does.
+    pub struck: Option<String>,
 }
 
 /// The three files of a part.
@@ -160,7 +165,7 @@ impl Edition {
             data: directory_of(name),
             lean: Path::new("lean/Ecma/Gen").join(&module),
             namespace: format!("Ecma.Gen.{module}"),
-            of: None,
+            after: vec![],
             input: "ecma262".to_string(),
             without: vec![],
         }
@@ -169,58 +174,44 @@ impl Edition {
     /// The edition or the later text with a name.
     pub fn named(versions: &Versions, name: &str) -> Result<Edition> {
         match directory_of(name).join(ABOUT).is_file() {
-            true => Edition::later(versions, &directory_of(name))?.or_else_fetch(),
+            true => later_text(versions, Path::new(DATA), name)?.or_else_fetch(),
             false => Ok(Edition::new(name, &versions.fetched("ecma262", name)?)),
         }
     }
 
-    /// A text that adds to an edition and changes it: a proposal, or what the standard's draft has after the edition. `about.txt` has
-    /// its title, the input that it is, the file there and the edition, a line for each. The edition can be read when the text is not there.
-    fn later(versions: &Versions, data: &Path) -> Result<LaterText> {
-        let (name, path) = (name_of(data)?, data.join(ABOUT));
-        let text = read(&path)?;
-        let all = |key| text.lines().filter_map(move |line| line.strip_prefix(key)?.strip_prefix(": "));
-        let of = |key| all(key).next().with_context(|| format!("{} does not say its {key}", path.display()));
-        let input = of("input")?;
-        let version = versions.set(versions::DEFAULT_SET)?.version(input)?;
-        let (title, edition) = (of("title")?.to_string(), of("edition")?);
-        let Some(source) = versions.if_there(input, version)? else {
-            return Ok(LaterText::NotFetched { title, input: input.to_string(), of: edition.to_string() });
-        };
-        // It is read with the names that the edition's text declares, so that text has to be there, too.
-        let edition = Edition::named(versions, edition)?;
-        ensure!(edition.of.is_none(), "{} is a later text of a later text", name);
-        Ok(LaterText::There(Edition {
-            name,
-            title,
-            source,
-            file: of("file")?.to_string(),
-            data: data.to_path_buf(),
-            lean: edition.lean.clone(),
-            namespace: edition.namespace.clone(),
-            of: Some(Box::new(edition)),
-            input: input.to_string(),
-            without: all("without")
-                .map(|line| line.split(' ').next().unwrap_or_default().to_string())
-                .collect(),
-        }))
+    /// A text that came after this edition, by its name.
+    pub fn later(&self, versions: &Versions, name: &str) -> Result<LaterText> {
+        // `spec-data/ecma262/es2026`
+        let texts = self.data.ancestors().nth(2).context("the directory of all texts")?;
+        let text = later_text(versions, texts, name)?;
+        if let LaterText::There(text) = &text {
+            let of = &text.after[0].name;
+            ensure!(*of == self.name, "{name} comes after {of}, and not after {}", self.name);
+        }
+        Ok(text)
+    }
+    /// Whether it is a text that comes after an edition.
+    pub fn is_later(&self) -> bool {
+        !self.after.is_empty()
     }
 
-    /// The later texts of the edition, by their names, and whether each is there.
-    pub fn later_texts(&self, versions: &Versions) -> Result<Vec<LaterText>> {
-        let mut out = Vec::new();
-        for path in sorted(self.data.parent().context("the directory of the editions")?)? {
-            if path.join(ABOUT).is_file() {
-                out.push(Edition::later(versions, &path)?);
-            }
+    /// The texts that it is after, with their clauses.
+    fn before(&self) -> Result<Vec<(&str, Spec)>> {
+        self.after.iter().map(|text| Ok((text.name.as_str(), text.text()?))).collect()
+    }
+
+    /// Which text each clause is of among those that it is after, by the ids: the last that has one with that id.
+    pub fn whose(&self) -> Result<BTreeMap<String, String>> {
+        let mut out = BTreeMap::new();
+        for (name, spec) in self.before()? {
+            out.extend(spec.all().iter().map(|clause| (clause.id.clone(), name.to_string())));
         }
-        out.retain(|text| text.edition() == Some(self.name.as_str()));
         Ok(out)
     }
 
     /// The text, with its changes made when it is a later one.
     pub fn text(&self) -> Result<Spec> {
-        self.text_with(if self.of.is_some() { Changes::Made } else { Changes::None })
+        self.text_with(if self.is_later() { Changes::Made } else { Changes::None })
     }
 
     fn text_with(&self, changes: Changes) -> Result<Spec> {
@@ -231,11 +222,18 @@ impl Edition {
     /// edition says there would get lost. `about.txt` has the differences that somebody has looked at, by a number made of the lines:
     /// `differs: sec-timestring #0123456789abcdef`.
     pub fn check_old_steps(&self, transcribed: &[Transcribed]) -> Result<()> {
-        let Some(of) = &self.of else { return Ok(()) };
-        let (now, before) = (of.text()?, self.text_with(Changes::Undone)?);
+        if !self.is_later() {
+            return Ok(());
+        }
+        let (before, texts) = (self.text_with(Changes::Undone)?, self.before()?);
         let known = self.about("differs")?;
         let mut open: Vec<&String> = known.iter().collect();
         let mut problems = Vec::new();
+        // The clauses in the place of others, and those that it strikes, each with the id of the other.
+        let mut changed: Vec<(String, String)> = Vec::new();
+        for gone in self.taken_away()? {
+            changed.extend(gone.struck.map(|id| (id, gone.clause)));
+        }
         for clause in transcribed.iter().flat_map(|part| &part.clauses) {
             let Some(old) = &clause.of else { continue };
             if old.adds {
@@ -246,12 +244,16 @@ impl Edition {
                 problems.extend(shown.first().map(shows));
                 continue;
             }
+            changed.push((clause.id.clone(), old.clause.clone()));
+        }
+        for (id, old) in changed {
             // A clause that is all new says nothing about what was there.
-            let (was, is) = (own_words_of(&before, &clause.id), own_words_of(&now, &old.clause));
+            let now = with_clause(&texts, &old).map(|(_, now)| own_words_of(now, &old));
+            let (was, is) = (own_words_of(&before, &id), now.unwrap_or_default());
             if was == is || was.is_empty() {
                 continue;
             }
-            let differs = format!("{} #{}", clause.id, places::number_of(&format!("{was:?}{is:?}")));
+            let differs = format!("{id} #{}", places::number_of(&format!("{was:?}{is:?}")));
             match open.iter().position(|line| **line == differs) {
                 Some(at) => drop(open.remove(at)),
                 None => {
@@ -280,35 +282,53 @@ impl Edition {
         Ok(())
     }
 
-    /// The edition's phrasebook, which is data like the transcription. A later text has that of its edition and one of its own.
+    /// The edition's phrasebook, which is data like the transcription. A later text has those of the texts that it adds to, and one of its own.
     pub fn phrasebook(&self) -> Result<Phrasebook> {
-        match &self.of {
-            Some(of) => of.phrasebook_with(&[self]),
+        match self.after.split_first() {
+            Some((edition, later)) => {
+                edition.phrasebook_with(&later.iter().chain([self]).collect::<Vec<_>>())
+            }
             None => self.phrasebook_with(&[]),
         }
+    }
+
+    /// The phrasebook that that of a later text goes on with.
+    pub fn phrasebook_before(&self) -> Result<Phrasebook> {
+        let (edition, later) = self.after.split_first().context("an edition goes on with nothing")?;
+        edition.phrasebook_with(&later.iter().collect::<Vec<_>>())
     }
 
     /// What `phrasebook.txt` of this text has, with the words that it has by their place.
     pub fn own_phrasebook(&self) -> Result<String> {
         let path = self.data.join("phrasebook.txt");
         let text = read(&path)?;
-        match self.of {
-            Some(_) => places::words(&text, &self.text()?).with_context(|| format!("in {}", path.display())),
-            None => Ok(text),
+        match self.is_later() {
+            true => places::words(&text, &self.text()?).with_context(|| format!("in {}", path.display())),
+            false => Ok(text),
         }
     }
 
     /// The edition's phrasebook, and after it those of some later texts.
     pub fn phrasebook_with(&self, later: &[&Edition]) -> Result<Phrasebook> {
-        let mut all = String::new();
+        self.phrasebooks(later, true)
+    }
+
+    /// The same for a program with these texts, none of which has to know what the others say.
+    pub fn phrasebook_of_program(&self, later: &[&Edition]) -> Result<Phrasebook> {
+        self.phrasebooks(later, false)
+    }
+
+    fn phrasebooks(&self, later: &[&Edition], is_of_a_text: bool) -> Result<Phrasebook> {
+        let mut all = Vec::new();
         // Which lines are whose, for what is wrong with one.
-        let mut whose = Vec::new();
+        let (mut whose, mut lines) = (Vec::new(), 1);
         for text in [self].iter().chain(later) {
-            whose.push(format!("{} from line {}", text.data.display(), all.lines().count() + 1));
-            all += text.own_phrasebook()?.trim_end_matches('\n');
-            all.push('\n');
+            let own = text.own_phrasebook()?.trim_end_matches('\n').to_string() + "\n";
+            whose.push(format!("{} from line {lines}", text.data.display()));
+            lines += own.lines().count();
+            all.push(own);
         }
-        Phrasebook::parse(&all).with_context(|| format!("in {}", whose.join(", ")))
+        Phrasebook::of_texts(&all, is_of_a_text).with_context(|| format!("in {}", whose.join(", ")))
     }
 
     /// Whether the notation is there. Where the terms of a text do not let us keep what it says, it is made from the text each time.
@@ -344,6 +364,48 @@ impl Edition {
         self.without.iter().any(|id| id == top)
     }
 
+    /// The clauses of other texts that this one takes away. The text strikes them: a clause that is between `<del>` and `</del>` with the id of
+    /// another one, or with that and `-deleted` behind it. And `about.txt` has what goes although the text does not say so, with the reason:
+    /// `takes-away: sec-hats of ecma402/13, for …`.
+    pub fn taken_away(&self) -> Result<Vec<Gone>> {
+        let mut out = Vec::new();
+        for line in self.about("takes-away")? {
+            let read = || {
+                let (clause, rest) = line.split_once(" of ")?;
+                let (text, why) = rest.split_once(", ")?;
+                let gone = Gone { clause: clause.to_string(), text: text.to_string(), struck: None };
+                (!why.trim().is_empty()).then_some(gone)
+            };
+            out.push(read().with_context(|| format!("not `<clause> of <text>, <why>`: {line}"))?);
+        }
+        let (now, before, texts) = (self.text()?, self.text_with(Changes::Undone)?, self.before()?);
+        let left: Vec<&str> = now.all().iter().map(|clause| clause.id.as_str()).collect();
+        for top in before.clauses.iter().filter(|top| !self.leaves_out(&top.id)) {
+            let mut all = Vec::new();
+            top.walk(&mut all);
+            for id in all.iter().map(|clause| clause.id.as_str()).filter(|id| !left.contains(id)) {
+                let clause = id.strip_suffix("-deleted").unwrap_or(id).to_string();
+                let (of, _) = with_clause(&texts, &clause)
+                    .with_context(|| format!("it strikes {id}, and no text before it has {clause}"))?;
+                out.push(Gone { clause, text: of.to_string(), struck: Some(id.to_string()) });
+            }
+        }
+        // With a clause goes what is in it, and the text has to know that.
+        for Gone { clause, text, .. } in &out {
+            let (_, spec) = texts.iter().find(|(name, _)| name == text).with_context(|| {
+                format!("it takes {clause} of {text} away, and does not come after that text")
+            })?;
+            let all = spec.all();
+            let gone = all.iter().find(|known| known.id == *clause);
+            let gone = gone.with_context(|| format!("{text} has no {clause}, which it takes away"))?;
+            let is_gone = |id: &str| out.iter().any(|other| other.text == *text && other.clause == id);
+            if let Some(left) = gone.children.iter().find(|child| !is_gone(&child.id)) {
+                bail!("it takes {clause} of {text} away, and says nothing of {} in it", left.id);
+            }
+        }
+        Ok(out)
+    }
+
     /// The productions that a later text has in the place of some of the edition: `instead: Hat of sec-hats #<number>`.
     pub fn instead(&self) -> Result<Vec<Instead>> {
         let one = |line: String| {
@@ -361,14 +423,15 @@ impl Edition {
         self.about("instead")?.into_iter().map(one).collect()
     }
 
-    /// The operations that the text can name, with those of the edition that it adds to.
+    /// The operations that the text can name, with those of the texts that it adds to.
     pub fn names(&self, spec: &Spec, book: &Phrasebook) -> Result<Names> {
-        let own = Names::new(spec, book)?;
-        let Some(of) = &self.of else { return Ok(own) };
-        let text = of.text()?;
-        let mut theirs = Names::new(&text, book)?;
-        theirs.edition = text.all().iter().map(|clause| clause.id.clone()).collect();
-        Ok(own.with(theirs))
+        let mut out = Names::new(spec, book)?;
+        for (_, text) in self.before()? {
+            let mut theirs = Names::new(&text, book)?;
+            theirs.edition = text.all().iter().map(|clause| clause.id.clone()).collect();
+            out = out.with(theirs);
+        }
+        Ok(out)
     }
 
     /// The steps that are generated differently from how the edition writes them.
@@ -574,9 +637,74 @@ fn name_of(path: &Path) -> Result<String> {
     Ok(name.to_string())
 }
 
+/// The directory of all transcriptions.
+const DATA: &str = "spec-data";
+
 /// Where the transcription with a name is.
 fn directory_of(name: &str) -> PathBuf {
-    Path::new("spec-data/ecma262").join(name)
+    directory_in(Path::new(DATA), name)
+}
+
+/// The same in a directory of all: `ecma262/temporal` for `temporal`, and `ecma402/13` of another standard.
+fn directory_in(texts: &Path, name: &str) -> PathBuf {
+    if name.contains('/') { texts.join(name) } else { texts.join("ecma262").join(name) }
+}
+
+/// The last of some texts that has a clause with this id, and its name.
+fn with_clause<'a>(texts: &'a [(&'a str, Spec)], id: &str) -> Option<(&'a str, &'a Spec)> {
+    let has = |(_, spec): &&(&str, Spec)| spec.all().iter().any(|clause| clause.id == id);
+    texts.iter().rev().find(has).map(|(name, spec)| (*name, spec))
+}
+
+/// A text that adds to an edition and changes it: a proposal, what the standard's draft has after the edition, or a standard that takes the
+/// place of some clauses. `about.txt` has its title, the input that it is, the file there, the edition, and the later texts that it also comes
+/// after, a line for each.
+fn later_text(versions: &Versions, texts: &Path, name: &str) -> Result<LaterText> {
+    let data = directory_in(texts, name);
+    let path = data.join(ABOUT);
+    ensure!(path.is_file(), "there is no later text {name}: no {}", path.display());
+    let text = read(&path)?;
+    let all = |key| text.lines().filter_map(move |line| line.strip_prefix(key)?.strip_prefix(": "));
+    let of = |key| all(key).next().with_context(|| format!("{} does not say its {key}", path.display()));
+    let input = of("input")?;
+    let version = versions.set(versions::DEFAULT_SET)?.version(input)?;
+    let (title, edition) = (of("title")?.to_string(), of("edition")?);
+    let Some(source) = versions.if_there(input, version)? else {
+        return Ok(LaterText::NotFetched { title, input: input.to_string() });
+    };
+    // It is read with the names that the texts before it declare, so they have to be there, too.
+    let edition = Edition {
+        data: directory_in(texts, edition),
+        ..Edition::new(edition, &versions.fetched("ecma262", edition)?)
+    };
+    let mut after = vec![edition.clone()];
+    for other in all("after").flat_map(|names| names.split(", ")) {
+        let other = match later_text(versions, texts, other)? {
+            LaterText::There(other) => other,
+            not_fetched => return Ok(not_fetched),
+        };
+        let is_there = |of: &Edition| after.iter().any(|known| known.name == of.name);
+        if let Some(gap) = other.after.iter().find(|of| !is_there(of)) {
+            bail!(
+                "{name} comes after {}, and not after {}, which that one comes after",
+                other.name,
+                gap.name
+            );
+        }
+        after.push(other);
+    }
+    Ok(LaterText::There(Edition {
+        name: name.to_string(),
+        title,
+        source,
+        file: of("file")?.to_string(),
+        data,
+        lean: edition.lean.clone(),
+        namespace: edition.namespace.clone(),
+        after,
+        input: input.to_string(),
+        without: all("without").map(|line| line.split(' ').next().unwrap_or_default().to_string()).collect(),
+    }))
 }
 
 /// `Es2026`
@@ -604,4 +732,22 @@ pub fn write(path: &Path, text: &str) -> Result<()> {
         std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
     }
     std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 010 FR10: what is compared of a clause is its own, and not what the clauses in it have, which are compared by themselves.
+    #[test]
+    fn the_words_of_a_clause_are_its_own() {
+        let inner =
+            "<emu-clause id=\"b\">\n<h1>B ( )</h1>\n<emu-alg>\n  1. Return 2.\n</emu-alg>\n</emu-clause>\n";
+        let text = format!(
+            "<emu-clause id=\"a\">\n<h1>A ( )</h1>\n{inner}<emu-alg>\n  1. Return 1.\n</emu-alg>\n</emu-clause>\n"
+        );
+        let spec = Spec::parse(&text).expect("it is cut");
+        assert_eq!(own_words_of(&spec, "a"), ["A ( )", "1. Return 1."]);
+        assert_eq!(own_words_of(&spec, "b"), ["B ( )", "1. Return 2."]);
+    }
 }

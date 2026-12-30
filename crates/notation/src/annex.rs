@@ -453,7 +453,7 @@ fn each_rule(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::program::{Files, LaterTexts, Target, generate};
+    use crate::program::{Files, Target, generate};
 
     const MAIN: &str = "\
 clause sec-a
@@ -540,8 +540,7 @@ clause sec-b
     fn generated() -> Files {
         let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
         let target = Target { namespace: "Test.Gen", title: "A test" };
-        generate(&target, &book, &[&part("sec-a", MAIN)], &[&part("sec-b", ANNEX)], &LaterTexts::default())
-            .expect("it generates")
+        generate(&target, &book, &[&part("sec-a", MAIN)], &[&part("sec-b", ANNEX)]).expect("it generates")
     }
 
     /// spec 010 FR2: no steps use a name after a loop has written over it: those of a rule, which has the parameters of its operation, the
@@ -560,7 +559,7 @@ clause sec-b
             more.map(|item| {
                 let grammar = MAIN.split("\n    Item ::").next().expect("the first productions");
                 let text = format!("{grammar}\n{item}").replace("\n\n\n", "\n\n");
-                generate(&target, &book, &[&part("sec-a", &text)], &[], &LaterTexts::default())
+                generate(&target, &book, &[&part("sec-a", &text)], &[])
             })
         };
         for files in made("0") {
@@ -657,13 +656,7 @@ clause sec-b
 ";
         let book = crate::phrase::Phrasebook::parse("[atom]\n@var($x)\n  _$x_\n").expect("it reads");
         let target = Target { namespace: "Test.Gen", title: "A test" };
-        let files = generate(
-            &target,
-            &book,
-            &[&part("sec-a", main)],
-            &[&part("sec-b", annex)],
-            &LaterTexts::default(),
-        );
+        let files = generate(&target, &book, &[&part("sec-a", main)], &[&part("sec-b", annex)]);
         let files = files.expect("it generates");
         let lean = |file: &str| files[file].split_whitespace().collect::<Vec<_>>().join(" ");
         let (clauses, program) = (lean("AnnexB/Clauses.lean"), lean("AnnexB/Program.lean"));

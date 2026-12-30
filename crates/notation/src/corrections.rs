@@ -328,6 +328,34 @@ pub fn by_profile(corrections: &[Correction]) -> Result<BTreeSet<String>> {
     Ok(out)
 }
 
+/// The names of the corrections that only some profiles have, from the steps that ask for them and the properties that they leave out.
+pub fn asked_for(parts: &[&Transcribed]) -> Result<BTreeSet<String>> {
+    fn in_items(item: &Item, out: &mut BTreeSet<String>) -> Result<()> {
+        let facts = match item {
+            Item::Algorithm(header, _) => &header.facts[..],
+            Item::Property(_, facts, _) => facts,
+            _ => &[],
+        };
+        for fact in facts.iter().filter(|fact| fact.is("fact") && fact.parts()[0].text() == LEFT_OUT) {
+            out.insert(name_of(&fact.parts()[1])?);
+        }
+        questions_in(item, &mut |asked| {
+            out.insert(name_of(asked)?);
+            Ok(())
+        })
+    }
+    fn name_of(asked: &Term) -> Result<String> {
+        match asked.parts() {
+            [Term::Node("enum", name)] => Ok(name[0].text().to_string()),
+            _ => bail!("not the name of a correction: {asked:?}"),
+        }
+    }
+    let mut out = BTreeSet::new();
+    let items = parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+    items.into_iter().try_for_each(|item| in_items(item, &mut out))?;
+    Ok(out)
+}
+
 /// The generated module with their names: whoever says what a profile has reads them.
 pub fn module(namespace: &str, names: &BTreeSet<String>) -> String {
     let mut definitions = Definitions::new();

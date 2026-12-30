@@ -238,7 +238,7 @@ mod tests {
 
     use super::*;
     use crate::draft::Draft;
-    use crate::program::{Files, LaterTexts, Target, generate};
+    use crate::program::{Files, Target, generate};
 
     /// A standard with one clause, and the words of the few constructs it uses.
     const SPEC: &str = "\
@@ -577,8 +577,7 @@ clause sec-less
         assert_eq!(file::show(&standard.parts[0].clauses), notation);
         let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files =
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
         let lean = files.values().map(String::as_str).collect::<String>();
         let lean = lean.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
@@ -617,8 +616,7 @@ Repeated($x)
         assert_eq!(wrong(&standard), Vec::<String>::new());
         let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files =
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
         assert!(files["Clauses/OwnOperations.lean"].contains("def «Repeated»"));
         let calls = |text: &String| text.contains(".call n%\"Repeated\" [.var n%\"x\"]");
         assert!(files.values().any(calls), "{:?}", files.keys());
@@ -849,6 +847,24 @@ clause sec-letters
         assert!(problem.contains("1 of the 2 productions of the rule have a |Tail|"), "{problem}");
     }
 
+    /// spec 010 FR1, FR10: an operation has one rule for an alternative with the same children. Another text can have a rule for it as well, whose
+    /// steps nothing would ever run.
+    #[test]
+    fn an_alternative_has_one_rule() {
+        let of = |more: &str| {
+            let first = "clause sec-letters\n\n  grammar\n    Item :\n      Statement `;`?\n      Head\n\n  sdo Letters(): String\n\n";
+            let rule = |of: &str| format!("  rule Item : {of}\n    return \"\"\n\n");
+            let more = format!("clause sec-more-letters\n\n  rules Letters\n\n{}", rule(more));
+            generate_from("sec-letters", &format!("{first}{}{more}", rule("Statement `;`")))
+                .map(|_| ())
+                .map_err(|error| format!("{error:#}"))
+        };
+        let expected = "Letters has two rules for Item.1, in sec-letters and in sec-more-letters";
+        assert_eq!(of("Statement `;`"), Err(expected.to_string()));
+        assert_eq!(of("Head"), Ok(()));
+        assert_eq!(of("Statement"), Ok(()));
+    }
+
     /// spec 010 FR3: a name that is none of these is a grammar symbol, and the generator refuses one
     /// where a Parse Node is needed.
     #[test]
@@ -876,7 +892,7 @@ clause sec-letters
             let (id, top) = ("sec-letters".into(), "sec-a".into());
             let clauses = file::parse(notation).expect("the notation reads");
             let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-            generate(&target, &book, &[&part], &[], &LaterTexts::default())
+            generate(&target, &book, &[&part], &[])
         };
         assert!(generated(notation).is_ok(), "{:?}", generated(notation).err());
         let error = generated(&notation.replace("of |Statement|", "of symbol |Other|"));
@@ -896,7 +912,7 @@ clause sec-letters
         let clauses = file::parse(notation).expect("the notation reads");
         let (layout, words) = Default::default();
         let part = Transcribed { id: id.into(), top: id.into(), clauses, layout, words };
-        generate(&target, &book, &[&part], &[], &LaterTexts::default())
+        generate(&target, &book, &[&part], &[])
     }
 
     /// What the realm of the tests below starts from.
@@ -978,8 +994,7 @@ clause sec-globals
             let parts = crate::corrections::apply(vec![part], &corrections)?;
             let book = Phrasebook::parse(BOOK).expect("the phrasebook reads");
             let target = Target { namespace: "Test.Gen.One", title: "A test" };
-            let files =
-                generate(&target, &book, &parts.iter().collect::<Vec<_>>(), &[], &LaterTexts::default())?;
+            let files = generate(&target, &book, &parts.iter().collect::<Vec<_>>(), &[])?;
             Ok(files["Program.lean"].split_whitespace().collect::<Vec<_>>().join(" "))
         };
         let plain = with("").expect("it generates");
@@ -1328,7 +1343,7 @@ clause sec-c
             let standard = standard_of(BOOK, &spec(name));
             assert_eq!(wrong(&standard), Vec::<String>::new());
             let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default())
+            generate(&target, &standard.book, &parts, &[])
         };
         let files = made("&lt;TAB>").expect("it generates");
         let grammar =
@@ -1347,12 +1362,8 @@ clause sec-c
         let standard = standard(BOOK);
         let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files =
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
-        assert_eq!(
-            files,
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates")
-        );
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
+        assert_eq!(files, generate(&target, &standard.book, &parts, &[]).expect("it generates"));
         let clause = &files["Clauses/Pad.lean"];
         let step = ".if_ 0x02 (.is (.var n%\"n\") (.lit (.math 0 1))) [.return_ 0x0200 (.var n%\"x\")] []";
         assert!(clause.contains(step), "{clause}");
@@ -1373,7 +1384,7 @@ clause sec-c
             crate::before::settle(lines)?;
             let (id, top) = ("sec-pad".into(), "sec-a".into());
             let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-            let mut files = generate(&target, &book, &[&part], &[], &LaterTexts::default())?;
+            let mut files = generate(&target, &book, &[&part], &[])?;
             Ok::<_, anyhow::Error>(files.remove("Clauses/Pad.lean").expect("the clause has a module"))
         };
         let steps = "    abort when x is null\n      set x = Pad(x)\n      for each z in x\n        #append(z, x)\n    \
@@ -1413,8 +1424,7 @@ clause sec-c
             let clauses = clauses.expect("the notation reads");
             let (id, top) = ("sec-pad".into(), "sec-a".into());
             let part = Transcribed { id, top, clauses, layout: String::new(), words: Default::default() };
-            let mut files =
-                generate(&target, &book, &[&part], &[], &LaterTexts::default()).expect("it generates");
+            let mut files = generate(&target, &book, &[&part], &[]).expect("it generates");
             files.remove("Clauses/Pad.lean").expect("the clause has a module")
         };
         let jump = "    let y = Pad(x) or jump to \"return\" with z\n    set z = y\n    [return] landing\n      return z\n";
@@ -1457,8 +1467,7 @@ clause sec-c
     fn lean_of(standard: &Standard) -> String {
         let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let files =
-            generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).expect("it generates");
+        let files = generate(&target, &standard.book, &parts, &[]).expect("it generates");
         files.values().flat_map(|text| text.split_whitespace()).collect::<Vec<_>>().join(" ")
     }
 
@@ -1624,7 +1633,7 @@ clause sec-e
         let standard = standard_of(&format!("{BOOK}{other}"), &clause_with(&(hats() + &steps(lines))));
         let target = Target { namespace: "Test.Gen.One", title: "A test" };
         let parts: Vec<&Transcribed> = standard.parts.iter().collect();
-        let error = generate(&target, &standard.book, &parts, &[], &LaterTexts::default()).err();
+        let error = generate(&target, &standard.book, &parts, &[]).err();
         assert!(format!("{error:?}").contains("table-hats has no column 3 to look up"), "{error:?}");
     }
 

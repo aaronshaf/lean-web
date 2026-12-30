@@ -155,6 +155,49 @@ pub enum Item {
     Property(String, Vec<Term>, Vec<Line>),
 }
 
+impl Header {
+    /// The same with all of its terms changed.
+    pub fn map_terms(&self, change: &impl Fn(&Term) -> Term) -> Header {
+        Header {
+            params: self.params.iter().map(change).collect(),
+            returns: self.returns.as_ref().map(change),
+            receiver: self.receiver.as_ref().map(|(of, alias)| (change(of), alias.clone())),
+            facts: self.facts.iter().map(change).collect(),
+            ..self.clone()
+        }
+    }
+}
+
+impl Item {
+    /// The same with all of its terms changed: those of its header, its steps and its tables.
+    pub fn map_terms(&self, change: &impl Fn(&Term) -> Term) -> Item {
+        let all = |terms: &[Term]| terms.iter().map(change).collect::<Vec<_>>();
+        let lines = |lines: &[Line]| lines.iter().map(|line| line.map_steps(change)).collect::<Vec<_>>();
+        let header = |header: &Header| header.map_terms(change);
+        let table = |table: &Table| Table { rows: all(&table.rows), ..table.clone() };
+        match self {
+            Item::Grammar(productions) => Item::Grammar(productions.clone()),
+            Item::Extension(facts, productions) => Item::Extension(all(facts), productions.clone()),
+            Item::Algorithm(own, steps) => Item::Algorithm(header(own), lines(steps)),
+            Item::Rules(name, facts) => Item::Rules(name.clone(), all(facts)),
+            Item::Rule(productions, steps) => Item::Rule(productions.clone(), lines(steps)),
+            Item::Errors(productions, errors) => Item::Errors(productions.clone(), all(errors)),
+            Item::Table(own) => Item::Table(table(own)),
+            Item::Members(members) => Item::Members(Members {
+                all: all(&members.all),
+                table: members.table.as_ref().map(table),
+                ..members.clone()
+            }),
+            Item::Abstract(of, methods) => Item::Abstract(of.clone(), methods.iter().map(header).collect()),
+            Item::Closure(kind) => Item::Closure(change(kind)),
+            Item::Defaults(facts) => Item::Defaults(all(facts)),
+            Item::Constants(facts) => Item::Constants(all(facts)),
+            Item::Object(name, facts) => Item::Object(name.clone(), all(facts)),
+            Item::Property(path, facts, steps) => Item::Property(path.clone(), all(facts), lines(steps)),
+        }
+    }
+}
+
 /// A clause and what it defines, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Clause {

@@ -153,6 +153,15 @@ impl Line {
         self.label.is_none() && self.body.is_empty()
     }
 
+    /// The line with its step changed, and those under it.
+    pub fn map_steps(&self, change: &impl Fn(&Term) -> Term) -> Line {
+        Line {
+            label: self.label.clone(),
+            step: change(&self.step),
+            body: self.body.iter().map(|line| line.map_steps(change)).collect(),
+        }
+    }
+
     /// The line with every word changed, and those under it.
     pub fn map_words(&self, change: &impl Fn(&str) -> String) -> Line {
         Line {

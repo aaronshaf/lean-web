@@ -461,6 +461,22 @@ impl Looked {
 impl Phrasebook {
     /// Read a phrasebook.
     pub fn parse(text: &str) -> Result<Phrasebook> {
+        Phrasebook::of_texts(&[text.to_string()], true)
+    }
+
+    /// The phrasebooks of several texts as one, each after those that it goes on with. Two that know nothing of each other can call different
+    /// things by one name of a type. When this is the phrasebook of the last one, `is_of_a_text`, what that one says counts, and it has to say it.
+    /// The phrasebook of a program with these texts has no such names: each text says what it means by them (`later::Meanings`).
+    pub fn of_texts(texts: &[String], is_of_a_text: bool) -> Result<Phrasebook> {
+        let text = &texts.concat();
+        // Which of them a line is of.
+        let ends: Vec<usize> = texts
+            .iter()
+            .scan(0, |end, text| {
+                *end += text.lines().count();
+                Some(*end)
+            })
+            .collect();
         let mut phrases = Vec::new();
         let mut claims = Vec::new();
         let mut host = Vec::new();
@@ -545,7 +561,11 @@ impl Phrasebook {
             }
             if category == "host" {
                 let (clause, header) = line.split_once(": ").with_context(at)?;
-                host.push((clause.to_string(), header.to_string()));
+                let one = (clause.to_string(), header.to_string());
+                // Two texts can ask the host for the same.
+                if !host.contains(&one) {
+                    host.push(one);
+                }
                 continue;
             }
             if category == "unnamed" {
@@ -563,7 +583,7 @@ impl Phrasebook {
                 };
                 let names = names.split(", ").map(slot).collect::<Option<Vec<_>>>().with_context(at)?;
                 let known = if category == "created" { &mut slots } else { &mut forms };
-                known.push((kind.to_string(), names));
+                say(known, kind, names).with_context(at)?;
                 continue;
             }
             if category == "asides" {
@@ -582,7 +602,12 @@ impl Phrasebook {
                 continue;
             }
             if category == "tables" {
-                tables.push(Looked::read(line).with_context(at)?);
+                let looked = Looked::read(line).with_context(at)?;
+                // Two texts can look something up in the same table, by the same columns.
+                match tables.iter().find(|known: &&Looked| known.id == looked.id) {
+                    Some(known) => ensure!(*known == looked, "the table has other columns already, {}", at()),
+                    None => tables.push(looked),
+                }
                 continue;
             }
             if category == "sentences" {
@@ -598,7 +623,7 @@ impl Phrasebook {
             }
             if category == "parents" {
                 let (child, parent) = line.split_once(": ").with_context(at)?;
-                parents.push((child.to_string(), parent.to_string()));
+                say(&mut parents, child, parent.to_string()).with_context(at)?;
                 continue;
             }
             if let Some((_, wordings)) = MEMBERS.iter().find(|(name, _)| *name == category) {
@@ -628,7 +653,8 @@ impl Phrasebook {
                     (*name, [one.to_string(), several.to_string()], meaning.first().copied())
                 };
                 if let Some(meaning) = meaning {
-                    types.push((name.to_string(), parse::ty(meaning).with_context(at)?));
+                    let of = ends.iter().take_while(|end| **end <= i).count();
+                    types.push((of, name.to_string(), parse::ty(meaning).with_context(at)?));
                 }
                 let name = Term::node("tname", vec![Term::word(name)]);
                 for (category, words) in ["kind", "types"].into_iter().zip(&words) {
@@ -675,11 +701,10 @@ impl Phrasebook {
                 problems.push(format!("phrasebook line {line}: the words do not name {operation}"));
             }
         }
-        for (i, (name, _)) in types.iter().enumerate() {
-            if lean::is_known_type(name) || types[..i].iter().any(|(other, _)| other == name) {
-                problems.push(format!("[typenames] says what `{name}` is, which has a meaning already"));
-            }
-        }
+        let types = match is_of_a_text {
+            true => types_of(types, texts.len() - 1, &mut problems),
+            false => vec![],
+        };
         problems.extend(
             types
                 .iter()
@@ -837,6 +862,41 @@ impl Phrasebook {
         let found = solver.term(term, 0, category, 0, false).into_iter();
         found.filter(|(end, _)| *end == tokens.len()).map(|(_, choices)| choices).find(is_printed)
     }
+}
+
+/// Note what a line says of a name. Two texts can say the same of it, and nothing else.
+fn say<T: PartialEq>(known: &mut Vec<(String, T)>, name: &str, what: T) -> Result<()> {
+    match known.iter().find(|(other, _)| other == name) {
+        Some((_, other)) => ensure!(*other == what, "another line says something else of `{name}`"),
+        None => known.push((name.to_string(), what)),
+    }
+    Ok(())
+}
+
+/// What the names of types mean for the last of some texts, each once, from what each says.
+fn types_of(
+    said: Vec<(usize, String, Term)>,
+    last: usize,
+    problems: &mut Vec<String>,
+) -> Vec<(String, Term)> {
+    let mut out: Vec<(String, Term)> = Vec::new();
+    let is_new = |i: &usize| said[..*i].iter().all(|(_, other, _)| *other != said[*i].1);
+    for i in (0..said.len()).filter(is_new) {
+        let name = &said[i].1;
+        let all: Vec<_> = said.iter().filter(|(_, other, _)| other == name).collect();
+        let is_twice = all.windows(2).any(|two| two[0].0 == two[1].0);
+        if lean::is_known_type(name) || is_twice {
+            problems.push(format!("[typenames] says what `{name}` is, which has a meaning already"));
+        }
+        let own = all.iter().find(|(text, ..)| *text == last);
+        match own.or(all.first().filter(|(.., first)| all.iter().all(|(.., meaning)| meaning == first))) {
+            Some((_, name, meaning)) => out.push((name.clone(), meaning.clone())),
+            None => problems.push(format!(
+                "[typenames]: `{name}` means one thing in a text and another in the next, and nothing says what it means here"
+            )),
+        }
+    }
+    out
 }
 
 /// Whether what the name of a type means has that name in it, or in what one of its names means.
@@ -1662,6 +1722,33 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
         assert_eq!(of("table-a: 1 3 by name").expect("it reads"), looked(&[0, 2], true));
         assert_eq!(of("table-a: 2 3 5").expect("it reads"), looked(&[1, 2, 4], true));
         assert!(of("table-a: 0 1").is_err() && of("table-a").is_err());
+    }
+
+    /// spec 010 FR10: what a schema is below, which fields objects have and which columns a table has is said once of each name. Two texts can say the
+    /// same of one, and not two things.
+    #[test]
+    fn two_lines_about_a_name_say_the_same() {
+        let of = |section: &str, one: &str, two: &str| {
+            let texts = [format!("[{section}]\n{one}\n"), format!("[{section}]\n{two}\n")];
+            Phrasebook::of_texts(&texts, false).map_err(|error| format!("{error:#}"))
+        };
+        assert_eq!(of("parents", "Top Hat: Hat", "Top Hat: Hat").expect("they agree").parents.len(), 1);
+        assert_eq!(of("created", "a hat: [[Size]]", "a hat: [[Size]]").expect("they agree").slots.len(), 1);
+        assert_eq!(of("tables", "table-a: 1 3", "table-a: 1 3").expect("they agree").tables.len(), 1);
+        for (section, one, two, expected) in [
+            ("parents", "Top Hat: Hat", "Top Hat: Lid", "another line says something else of `Top Hat`"),
+            (
+                "created",
+                "a hat: [[Size]]",
+                "a hat: [[Weight]]",
+                "another line says something else of `a hat`",
+            ),
+            ("forms", "a hat: [[Size]]", "a hat: [[Size]]?", "another line says something else of `a hat`"),
+            ("tables", "table-a: 1 3", "table-a: 1 2", "the table has other columns already"),
+        ] {
+            let error = of(section, one, two).err().expect("they do not agree");
+            assert!(error.contains(expected), "{error}");
+        }
     }
 
     /// spec 010 FR3: a wording is only used where it prints as itself: one without a label that is not the usual one, or with the label of an

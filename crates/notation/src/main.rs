@@ -46,6 +46,7 @@ mod instances;
 mod json;
 mod known;
 mod later;
+mod layers;
 mod layout;
 mod lean;
 mod lex;
@@ -72,8 +73,8 @@ mod vocabulary;
 mod web;
 mod wording;
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -82,9 +83,11 @@ use versions::Versions;
 
 use check::Status;
 use clauses::Units;
-use edition::{Edition, LaterText, Transcribed};
-use later::Later;
-use program::{Files, LaterTexts, Target};
+use corrections::Correction;
+use edition::{Edition, Transcribed};
+use later::{Later, Meanings};
+use layers::Layer;
+use program::{Files, LayerTexts, Target};
 use texts::Read;
 
 fn main() -> ExitCode {
@@ -135,10 +138,8 @@ fn run(args: &[String]) -> Result<bool> {
             for (name, source) in versions.every("ecma262")? {
                 let edition = Edition::new(name, &source);
                 let check = flags.contains(&"--check");
-                let later = match edition.data.is_dir() {
-                    true => later_of(&edition, &versions, !check && names.is_empty())?,
-                    false => vec![],
-                };
+                let all = layers::layers(&edition)?;
+                let (there, later) = layers::there(&edition, &all, &versions, !check && names.is_empty())?;
                 let own: Vec<String> =
                     [&edition].into_iter().chain(&later).map(|text| text.name.clone()).collect();
                 known.extend(own.clone());
@@ -147,23 +148,28 @@ fn run(args: &[String]) -> Result<bool> {
                 }
                 match edition.data.is_dir() {
                     true => {
-                        let coverage = flags.contains(&"--coverage");
-                        let files = generate(&edition, &later, &named, check, coverage, &mut ok)?;
-                        if names.is_empty() {
-                            let inside = edition.lean.strip_prefix(ECMA);
-                            let inside =
-                                inside.context("an edition is in the directory of ECMA-262")?.display();
-                            let own =
-                                files.into_iter().map(|(path, text)| (format!("{inside}/{path}"), text));
-                            ecma.extend(own);
-                        } else {
-                            // The others stay as they are.
-                            ok &= written(&edition.lean, &files, check)?;
+                        let own = Read { named: named.clone(), ..Read::new(&edition)? };
+                        let later = later.iter().map(Read::new).collect::<Result<Vec<_>>>()?;
+                        let made =
+                            generate(&own, &later, &there, check, flags.contains(&"--coverage"), &mut ok)?;
+                        for (directory, files) in made.directories(&edition, &all)? {
+                            match directory.strip_prefix(ECMA) {
+                                Ok(inside) if names.is_empty() => {
+                                    let inside = inside.display();
+                                    ecma.extend(
+                                        files
+                                            .into_iter()
+                                            .map(|(path, text)| (format!("{inside}/{path}"), text)),
+                                    );
+                                }
+                                // The others that are in the directory of ECMA-262 stay as they are.
+                                _ => ok &= written(&directory, &files, check)?,
+                            }
                         }
                         if check {
                             let project = clauses::project(&versions)?;
-                            for text in [&edition].into_iter().chain(&later) {
-                                ok &= marking::check(&Units::new(&project, text)?)?;
+                            for text in [&own].into_iter().chain(&later) {
+                                ok &= marking::check(&Units::new(&project, &text.edition)?)?;
                             }
                         }
                     }
@@ -227,19 +233,38 @@ fn run(args: &[String]) -> Result<bool> {
     }
 }
 
-/// The later texts of an edition. Whoever writes everything `can_do_without` one that is not fetched: the rest is the same without it. Whoever
-/// checks, or asks for one text, cannot.
-fn later_of(edition: &Edition, versions: &Versions, can_do_without: bool) -> Result<Vec<Edition>> {
-    let mut out = Vec::new();
-    for text in edition.later_texts(versions)? {
-        match text {
-            LaterText::NotFetched { title, input, .. } if can_do_without => {
-                println!("without {title}, which is not fetched (`cargo xtask fetch {input}`)");
+/// The Lean of an edition, and that of each layer of the texts that came after it, by the paths in their directories.
+#[derive(PartialEq, Eq)]
+struct Made {
+    edition: Files,
+    layers: Vec<(Layer, Files)>,
+}
+
+impl Made {
+    /// The files of each directory that has some of them, by their paths in it: that of the edition, and those of layers that are not in another
+    /// one. `all` are the layers that the edition has: one that is not made has a directory, too, with nothing in it.
+    fn directories(self, edition: &Edition, all: &[Layer]) -> Result<BTreeMap<PathBuf, Files>> {
+        let places: Vec<&PathBuf> =
+            [&edition.lean].into_iter().chain(all.iter().map(|layer| &layer.lean)).collect();
+        let outermost = |lean: &Path| {
+            let around = places.iter().filter(|place| lean.starts_with(place));
+            around.min_by_key(|place| place.components().count()).map(|place| place.to_path_buf())
+        };
+        let mut out: BTreeMap<PathBuf, Files> =
+            places.iter().filter_map(|place| Some((outermost(place)?, Files::new()))).collect();
+        let layers = self.layers.into_iter().map(|(layer, files)| (layer.lean, files));
+        for (lean, files) in [(edition.lean.clone(), self.edition)].into_iter().chain(layers) {
+            let directory = outermost(&lean).with_context(|| format!("no layer is in {}", lean.display()))?;
+            let inside = lean.strip_prefix(&directory)?.to_path_buf();
+            let known = out.entry(directory).or_default();
+            for (path, text) in files {
+                let path = inside.join(path).to_string_lossy().into_owned();
+                ensure!(!known.contains_key(&path), "two layers write {path}");
+                known.insert(path, text);
             }
-            text => out.push(text.or_else_fetch()?),
         }
+        Ok(out)
     }
-    Ok(out)
 }
 
 /// Where the Lean of ECMA-262 and ECMA-404 is, which nothing else writes.
@@ -254,32 +279,30 @@ fn written(directory: &Path, files: &generated::Files, check: bool) -> Result<bo
     generated::is_right(directory, files)
 }
 
-/// The Lean of an edition with the texts that came after it. What is wrong with it is printed, and `ok` is not true then.
+/// What is made of an edition and of the layers whose texts are there. What is wrong with it is printed, and `ok` is not true then.
 fn generate(
-    edition: &Edition,
-    later: &[Edition],
-    named: &BTreeSet<String>,
+    own: &Read,
+    later: &[Read],
+    there: &[Layer],
     check: bool,
     coverage: bool,
     ok: &mut bool,
-) -> Result<Files> {
-    let read = || Ok::<_, anyhow::Error>(Read { named: named.clone(), ..Read::new(edition)? });
-    let own = read()?;
-    let later: Vec<Read> = later.iter().map(Read::new).collect::<Result<_>>()?;
-    [&own].into_iter().chain(&later).try_for_each(|read| read.show())?;
+) -> Result<Made> {
+    [own].into_iter().chain(later).try_for_each(|read| read.show())?;
     // Making it a second time needs nothing of the first.
-    let (files, again) = std::thread::scope(|scope| {
-        let again = check.then(|| scope.spawn(|| lean_of(&read()?, &later)));
-        (lean_of(&own, &later), again.map(|made| made.join().expect("no thread ends early")))
+    let (made, again) = std::thread::scope(|scope| {
+        let read = || Ok::<_, anyhow::Error>(Read { named: own.named.clone(), ..Read::new(&own.edition)? });
+        let again = check.then(|| scope.spawn(move || lean_of(&read()?, later, there)));
+        (lean_of(own, later, there), again.map(|made| made.join().expect("no thread ends early")))
     });
-    let files = files?;
+    let made = made?;
     if let Some(again) = again
-        && again? != files
+        && again? != made
     {
         println!("generating twice gives two results");
         *ok = false;
     }
-    for read in [&own].into_iter().chain(&later).filter(|_| check || coverage) {
+    for read in [own].into_iter().chain(later).filter(|_| check || coverage) {
         let spec = read.edition.text()?;
         if check {
             *ok &= read.check(&spec)?;
@@ -288,7 +311,7 @@ fn generate(
             show_coverage(&spec, &read.transcribed)?;
         }
     }
-    Ok(files)
+    Ok(made)
 }
 
 /// The parts of an edition's program, and those of Annex B, which changes the grammar and the rules of the
@@ -297,34 +320,71 @@ fn main_and_annex(transcribed: &[Transcribed]) -> (Vec<&Transcribed>, Vec<&Trans
     transcribed.iter().partition(|t| !t.in_annex())
 }
 
-/// The Lean files of an edition, with its corrections and with the texts that came after it.
-fn lean_of(own: &Read, later: &[Read]) -> Result<Files> {
+/// The Lean files of an edition and of some layers, with the corrections of each text.
+fn lean_of(own: &Read, later: &[Read], layers: &[Layer]) -> Result<Made> {
     let edition = &own.edition;
     let target = Target { namespace: &edition.namespace, title: &edition.title };
-    let mut corrections = edition.corrections()?;
-    let mut corrected = corrections::apply(own.transcribed.clone(), &corrections)?;
+    let all = || [own].into_iter().chain(later);
+    let corrections = all().map(|read| Ok((read.edition.name.clone(), read.edition.corrections()?)));
+    let corrections: BTreeMap<String, Vec<_>> = corrections.collect::<Result<_>>()?;
+    let mut corrected = corrections::apply(own.transcribed.clone(), &corrections[&edition.name])?;
     program::implement(&mut corrected, &own.book.implementation)?;
     let (main, annex) = main_and_annex(&corrected);
-    let mut texts = LaterTexts { named: own.named.clone(), ..LaterTexts::default() };
+    let mut texts: BTreeMap<&str, Later> = BTreeMap::new();
     for read in later {
-        let (more, instead) = (read.edition.corrections()?, read.edition.instead()?);
-        later::keeps_corrections(&read.transcribed, &instead, &corrections, &more)
-            .with_context(|| format!("in the text {}", read.edition.name))?;
-        let mut parts = corrections::apply(read.transcribed.clone(), &more)?;
-        // Its phrasebook has what the edition's has first.
-        program::implement(&mut parts, &read.book.implementation[own.book.implementation.len()..])?;
-        parts.extend(program::own_operations(&read.book.operations[own.book.operations.len()..]));
-        corrections.extend(more);
-        texts.texts.push(Later { name: read.edition.name.clone(), parts, instead });
+        let name = &read.edition.name;
+        let text = later_of(read, &corrections).with_context(|| format!("in the text {name}"))?;
+        texts.insert(name, text);
     }
-    if !later.is_empty() {
-        let editions: Vec<&Edition> = later.iter().map(|read| &read.edition).collect();
-        texts.book = Some(edition.phrasebook_with(&editions)?);
+    let mut of_layers = Vec::new();
+    for layer in layers {
+        let names = layers::texts_of(layers, layer);
+        let mut of_layer = Vec::new();
+        for (i, name) in names.iter().enumerate() {
+            let text = texts.get(name).with_context(|| format!("nothing is read of {name}"))?.clone();
+            if let Some(gap) = text.after[1..].iter().find(|other| !names[..i].contains(&other.as_str())) {
+                bail!(
+                    "the layer {} has {name}, and not {gap} in front of it, which it comes after",
+                    layer.name
+                );
+            }
+            of_layer.push(text);
+        }
+        let editions: Vec<&Edition> = names
+            .iter()
+            .filter_map(|name| later.iter().find(|read| read.edition.name == *name))
+            .map(|read| &read.edition)
+            .collect();
+        let book = edition.phrasebook_of_program(&editions)?;
+        of_layers.push(LayerTexts { layer: layer.clone(), texts: of_layer, book });
     }
-    let mut files = program::generate(&target, &own.book, &main, &annex, &texts)?;
-    let names = corrections::by_profile(&corrections)?;
+    let (mut files, made) = program::with_layers(&target, &own.book, &main, &annex, &own.named, &of_layers)?;
+    let names = corrections::by_profile(&corrections[&edition.name])?;
     files.insert("Corrections.lean".to_string(), corrections::module(&edition.namespace, &names));
-    Ok(files)
+    let mut out = Made { edition: files, layers: vec![] };
+    out.layers = layers.iter().cloned().zip(made).collect();
+    Ok(out)
+}
+
+/// A later text as the program takes it, with its corrections. `corrections` are those of every text.
+fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Result<Later> {
+    let edition = &read.edition;
+    // Its phrasebook has first what those of the texts before it have.
+    let before = edition.phrasebook_before()?;
+    let mut text = Later {
+        name: edition.name.clone(),
+        after: edition.after.iter().map(|text| text.name.clone()).collect(),
+        whose: edition.whose()?,
+        parts: corrections::apply(read.transcribed.clone(), &corrections[&edition.name])?,
+        ours: program::own_operations(&read.book.operations[before.operations.len()..]),
+        host: Meanings(&read.book.types).of_host(&read.book.host[before.host.len()..])?,
+        instead: edition.instead()?,
+        gone: edition.taken_away()?,
+    };
+    program::implement(&mut text.parts, &read.book.implementation[before.implementation.len()..])?;
+    later::keeps_corrections(&text, corrections)?;
+    text.parts.iter_mut().chain(&mut text.ours).for_each(|part| Meanings(&read.book.types).put_in(part));
+    Ok(text)
 }
 
 fn show_coverage(spec: &spec::Spec, transcribed: &[Transcribed]) -> Result<()> {
