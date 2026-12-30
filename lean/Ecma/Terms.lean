@@ -950,7 +950,7 @@ theorem surroundingAgent : Prim.agentRecord E [] σ = .ok (.record E.agent) σ :
 
 /-- §5.1.4: "Parse Nodes are considered the same Parse Node if and only if they represent the same span of source text, are instances of the
 same grammar symbol, and resulted from the same parser invocation." The Record of a source text is new for every invocation (`parseText`), and
-the nodes of a tree have different numbers (`EcmaParse`). -/
+the nodes of a tree have different numbers (`EcmaParse.Parse.numbered`). -/
 theorem sameParseNode (t t' : Ref) (n n' : ParseNode) :
     isSame (M := M) (.node t n) (.node t' n') = true ↔ t = t' ∧ n.id = n'.id := by
   show (Nat.beq t t' && Nat.beq n.id n'.id) = true ↔ _
