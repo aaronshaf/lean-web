@@ -24,3 +24,4 @@ workspace = true
 [package.metadata.coverage]
 every = ["rfc*.txt", "draft*.txt"]
 reads = ["rfc-errata"]
+words = { "*" = ["show", "<text>:<unit>"] }

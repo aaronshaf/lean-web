@@ -20,6 +20,7 @@ mod files;
 mod gates;
 mod generate;
 mod lake;
+mod lanes;
 mod layout;
 mod lean;
 mod literals;
@@ -130,6 +131,26 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: coverage::coverage,
+    },
+    Command {
+        name: "next",
+        summary: "Print the units of its text that a lane writes next; without a lane, where each of them is.",
+        serves: &[Req(6, 14), Req(4, 25)],
+        args: &[
+            Arg::Value { name: "most", value: "number", help: "how many units to print, instead of 40" },
+            Arg::Flag {
+                name: "words",
+                help: "print what these units say too, where the reader of their text shows it",
+            },
+            Arg::Positional {
+                name: "lane",
+                help: "one of those in xtask/lanes.toml",
+                min: 0,
+                max: 1,
+                one_of: &[],
+            },
+        ],
+        run: lanes::next,
     },
     Command {
         name: "files",

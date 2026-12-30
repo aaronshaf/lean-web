@@ -1,0 +1,505 @@
+//! What each lane writes, and what comes next there (spec 006 FR14). `xtask/lanes.toml` has the texts of each lane in the order in which it writes
+//! them. A lane is at the first step of these that has a unit which nobody has written, and `cargo xtask next <lane>` prints the units that come
+//! next there.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+use anyhow::{Context as _, Result, bail, ensure};
+use serde::Deserialize;
+
+use crate::cli::{Args, Verdict};
+use crate::coverage::{self, Listed, State, Texts, UNSEEN, grouped};
+use crate::repo::Repo;
+
+/// Where the order is.
+pub const FILE: &str = "xtask/lanes.toml";
+
+/// How many units `next` prints when nobody says how many.
+const SHOWN: usize = 40;
+
+/// The lanes, by their names.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct Lanes(BTreeMap<String, Lane>);
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lane {
+    /// What it writes, one after the other.
+    #[serde(default)]
+    pub steps: Vec<Step>,
+    /// Why it writes none: it builds what the others work with.
+    pub free: Option<String>,
+}
+
+/// A text, or several that are written together.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Step {
+    One(Name),
+    Several(Vec<Name>),
+}
+
+/// Units by their texts: `av1-spec`, `Codecs: *`, or `Canvas, SVG and frames: html` for what is that subsystem's of a text.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(from = "String")]
+pub struct Name {
+    subsystem: Option<String>,
+    /// The name of a text, where `*` is any part of it.
+    text: String,
+}
+
+impl From<String> for Name {
+    fn from(name: String) -> Name {
+        match name.split_once(": ") {
+            Some((subsystem, text)) => Name { subsystem: Some(subsystem.into()), text: text.into() },
+            None => Name { subsystem: None, text: name },
+        }
+    }
+}
+
+impl std::fmt::Display for Name {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.subsystem.iter().try_for_each(|subsystem| write!(f, "{subsystem}: "))?;
+        write!(f, "{}", self.text)
+    }
+}
+
+impl Name {
+    /// Whether it is for a text with units of this subsystem.
+    fn is_for(&self, text: &str, subsystem: &str) -> bool {
+        coverage::matches(&self.text, text) && self.subsystem.as_ref().is_none_or(|own| own == subsystem)
+    }
+
+    fn has(&self, unit: &Listed) -> bool {
+        self.is_for(&unit.text, &unit.subsystem)
+    }
+}
+
+impl Step {
+    pub fn names(&self) -> &[Name] {
+        match self {
+            Step::One(name) => std::slice::from_ref(name),
+            Step::Several(names) => names,
+        }
+    }
+
+    fn is_for(&self, text: &str, subsystem: &str) -> bool {
+        self.names().iter().any(|name| name.is_for(text, subsystem))
+    }
+
+    /// The units that are this step's, in the order of its names, and of each text in the order that its reader has them.
+    fn units<'a>(&self, all: &'a [Listed]) -> Vec<&'a Listed> {
+        let mut found: Vec<(usize, &Listed)> = Vec::new();
+        for unit in all {
+            found.extend(self.names().iter().position(|name| name.has(unit)).map(|place| (place, unit)));
+        }
+        found.sort_by_key(|(place, _)| *place);
+        found.into_iter().map(|(_, unit)| unit).collect()
+    }
+}
+
+impl std::fmt::Display for Step {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let names: Vec<String> = self.names().iter().map(Name::to_string).collect();
+        write!(f, "{}", names.join(", "))
+    }
+}
+
+impl Lanes {
+    pub fn read(text: &str) -> Result<Lanes> {
+        let lanes: Lanes = toml::from_str(text).with_context(|| format!("reading {FILE}"))?;
+        for (name, lane) in &lanes.0 {
+            let is_one = lane.steps.is_empty() != lane.free.is_none();
+            ensure!(is_one, "{FILE}: {name} has either `steps` or `free`, with why it writes no text");
+            let empty = lane.steps.iter().any(|step| step.names().is_empty());
+            ensure!(!empty, "{FILE}: a step of {name} has no text");
+        }
+        Ok(lanes)
+    }
+
+    pub fn of(repo: &Repo) -> Result<Lanes> {
+        let text = std::fs::read_to_string(repo.path(FILE)).with_context(|| format!("reading {FILE}"))?;
+        Lanes::read(&text)
+    }
+
+    pub fn lane(&self, name: &str) -> Result<&Lane> {
+        let all = || self.0.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
+        self.0.get(name).with_context(|| format!("{FILE} has no lane `{name}`: there are {}", all()))
+    }
+
+    /// What is wrong with the names, held against the texts that there are: one that fits none, and one that a lane has twice. It may name a text
+    /// first and all of its subsystem later.
+    fn wrong(&self, texts: &Texts) -> Vec<String> {
+        let mut found = Vec::new();
+        for (lane, Lane { steps, .. }) in &self.0 {
+            let mut seen = BTreeSet::new();
+            for name in steps.iter().flat_map(Step::names) {
+                if !texts.names().any(|(text, subsystem)| name.is_for(text, subsystem)) {
+                    found.push(format!("{lane}: `{name}` is no text that `cargo xtask coverage` prints"));
+                }
+                if !seen.insert(name.to_string()) {
+                    found.push(format!("{lane}: `{name}` is there twice"));
+                }
+            }
+        }
+        found
+    }
+}
+
+/// How many units there are of each state.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Numbers {
+    done: usize,
+    read_once: usize,
+    left_out: usize,
+    to_write: usize,
+    /// Those of them that are paragraphs which nobody has looked at.
+    unseen: usize,
+}
+
+impl Numbers {
+    fn of(units: &[&Listed]) -> Numbers {
+        let mut all = Numbers::default();
+        for unit in units {
+            match &unit.state {
+                State::Done => all.done += 1,
+                State::ReadOnce => all.read_once += 1,
+                State::LeftOut(_) => all.left_out += 1,
+                State::ToWrite(waits) => {
+                    all.to_write += 1;
+                    all.unseen += usize::from(waits.iter().any(|what| what == UNSEEN));
+                }
+            }
+        }
+        all
+    }
+
+    /// Those to be written, and of these the ones that nobody has looked at; those that are done, that wait for a second reader, and that are left out.
+    fn shown(&self) -> [String; 5] {
+        [self.to_write, self.unseen, self.done, self.read_once, self.left_out].map(grouped)
+    }
+}
+
+/// `cargo xtask next`: what a lane writes next, or where each of them is.
+pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let lanes = Lanes::of(repo)?;
+    let most = match args.value("most") {
+        Some(most) => most.parse().with_context(|| format!("`--most {most}` is no number"))?,
+        None => SHOWN,
+    };
+    let texts = Texts::of(repo)?;
+    let wrong = lanes.wrong(&texts);
+    ensure!(wrong.is_empty(), "{FILE}: {}", wrong.join("; "));
+    let [name] = &args.positional[..] else {
+        ensure!(!args.flag("words"), "`--words` is about the units of one lane");
+        let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
+        let all = texts.units(repo, &|_, _| true)?;
+        lanes.0.iter().try_for_each(|(name, lane)| has_units(name, &lane.steps, &all, &missing))?;
+        print!("{}{}", where_each_is(&lanes, &all, &missing), nobody_writes(&lanes, &all, &texts));
+        return Ok(Verdict::Pass);
+    };
+    let lane = lanes.lane(name)?;
+    if let Some(why) = &lane.free {
+        println!("{name} writes no text: {why}");
+        return Ok(Verdict::Pass);
+    }
+    // The first step is where a lane is nearly always, and all others are read at once.
+    for steps in [0..1, 1..lane.steps.len()] {
+        let is_asked = |text: &str, subsystem: &str| {
+            lane.steps[steps.clone()].iter().any(|step| step.is_for(text, subsystem))
+        };
+        let all = texts.units(repo, &is_asked)?;
+        let missing = |step: &Step| texts.missing(&|text, subsystem| step.is_for(text, subsystem));
+        has_units(name, &lane.steps[steps.clone()], &all, &missing)?;
+        for (i, step) in lane.steps.iter().enumerate().filter(|(i, _)| steps.contains(i)) {
+            let missing = missing(step);
+            ensure!(missing.is_empty(), "{name} writes {step}: {}", missing.join("; "));
+            let units = step.units(&all);
+            let numbers = Numbers::of(&units);
+            if numbers.to_write == 0 {
+                continue;
+            }
+            println!("{name} writes {step}: step {} of {}\n", i + 1, lane.steps.len());
+            let shown = shown(&units, matches!(step, Step::Several(_)), most);
+            print!("{}{}", said(&numbers), shown.text);
+            if args.flag("words") {
+                for (text, units) in shown.units {
+                    match texts.words(repo, text, &units)? {
+                        Some(words) => println!("\n{}", words.trim_end()),
+                        None => println!("\nthe reader of {text} has no command that shows what a unit says"),
+                    }
+                }
+            }
+            return Ok(Verdict::Pass);
+        }
+    }
+    println!(
+        "{name} has written every unit of its texts: now their suites, comparisons and speed (spec 006 FR14)"
+    );
+    Ok(Verdict::Pass)
+}
+
+/// Every name of a step has units, or its text is not here. One without any would be passed over as if it were written.
+fn has_units(
+    lane: &str,
+    steps: &[Step],
+    all: &[Listed],
+    missing: &dyn Fn(&Step) -> Vec<String>,
+) -> Result<()> {
+    for step in steps {
+        let empty = step.names().iter().find(|name| !all.iter().any(|unit| name.has(unit)));
+        if let Some(name) = empty.filter(|_| missing(step).is_empty()) {
+            bail!("{FILE}: {lane}: `{name}` has no unit, so nobody could say when it is written");
+        }
+    }
+    Ok(())
+}
+
+/// The subsystems with units that no lane has: they are to be written as well, and all lanes could be done without them.
+fn nobody_writes(lanes: &Lanes, all: &[Listed], texts: &Texts) -> String {
+    let has = |unit: &Listed| {
+        lanes
+            .0
+            .values()
+            .flat_map(|lane| &lane.steps)
+            .any(|step| step.names().iter().any(|name| name.has(unit)))
+    };
+    let nobody: Vec<&Listed> = all.iter().filter(|unit| !has(unit)).collect();
+    let mut out = String::new();
+    for subsystem in texts.subsystems() {
+        let own: Vec<&Listed> = nobody.iter().copied().filter(|unit| unit.subsystem == subsystem).collect();
+        let to_write = Numbers::of(&own).to_write;
+        if to_write > 0 {
+            let of: BTreeSet<&str> = own.iter().map(|unit| unit.text.as_str()).collect();
+            let _ = writeln!(out, "- {subsystem}: {} units of {} texts", grouped(to_write), of.len());
+        } else if !texts.names().any(|(_, own)| own == subsystem) {
+            let _ = writeln!(out, "- {subsystem}: no text of it is pinned");
+        }
+    }
+    if out.is_empty() { out } else { format!("\nTo be written, and in the order of no lane:\n{out}") }
+}
+
+/// How far a step is, in two lines.
+fn said(numbers: &Numbers) -> String {
+    let [to_write, unseen, done, read_once, left_out] = numbers.shown();
+    format!(
+        "{to_write} units are to be written, {unseen} of them paragraphs that nobody has looked at.\n\
+         {done} are done, {read_once} wait for nothing but a second reader, and {left_out} are left out with their reasons.\n"
+    )
+}
+
+/// What `next` prints of units, and those that it names, by their texts.
+struct Shown<'a> {
+    text: String,
+    units: Vec<(&'a str, Vec<&'a str>)>,
+}
+
+/// What the units that nobody has written wait for, the most first, and the units that come next: of one text in its order; of several that are
+/// written together by what they wait for, since they share a notation.
+fn shown<'a>(units: &[&'a Listed], is_group: bool, most: usize) -> Shown<'a> {
+    let open: Vec<(&'a Listed, &'a BTreeSet<String>)> = units
+        .iter()
+        .filter_map(|unit| match &unit.state {
+            State::ToWrite(waits) => Some((*unit, waits)),
+            _ => None,
+        })
+        .collect();
+    let mut held: BTreeMap<&str, usize> = BTreeMap::new();
+    for what in open.iter().flat_map(|(_, waits)| waits.iter()) {
+        *held.entry(what).or_default() += 1;
+    }
+    let mut held: Vec<(&str, usize)> = held.into_iter().collect();
+    held.sort_by_key(|(what, units)| (std::cmp::Reverse(*units), *what));
+    let mut text =
+        String::from("\nWhat they wait for, with how many it holds back; a unit can wait for several:\n");
+    for (what, units) in &held {
+        let _ = writeln!(text, "{:>8}  {what}", grouped(*units));
+    }
+    let of_several = open.iter().map(|(unit, _)| &unit.text).collect::<BTreeSet<_>>().len() > 1;
+    let name =
+        |unit: &Listed| if of_several { format!("{}:{}", unit.text, unit.unit) } else { unit.unit.clone() };
+    let mut named: Vec<&'a Listed> = Vec::new();
+    if is_group {
+        let _ = writeln!(text, "\nThe next {}, by what they wait for:", most.min(open.len()));
+        let mut seen = BTreeSet::new();
+        for (what, _) in &held {
+            let own = open.iter().filter(|(_, waits)| waits.iter().any(|own| own == what));
+            let own: Vec<&'a Listed> =
+                own.map(|(unit, _)| *unit).filter(|unit| !seen.contains(&(&unit.text, &unit.unit))).collect();
+            let own = &own[..own.len().min(most - named.len())];
+            if own.is_empty() {
+                continue;
+            }
+            let _ = writeln!(text, "  {what}");
+            for unit in own {
+                let _ = writeln!(text, "    {}", name(unit));
+                seen.insert((&unit.text, &unit.unit));
+            }
+            named.extend(own);
+        }
+    } else {
+        let _ = writeln!(text, "\nThe next {}, in the order of the text:", most.min(open.len()));
+        for (unit, waits) in open.iter().take(most) {
+            let waits: Vec<&str> = waits.iter().map(String::as_str).collect();
+            let _ = writeln!(text, "    {}: {}", name(unit), waits.join("; "));
+            named.push(unit);
+        }
+    }
+    let mut by_text: Vec<(&'a str, Vec<&'a str>)> = Vec::new();
+    for unit in named {
+        match by_text.iter_mut().find(|(text, _)| *text == unit.text) {
+            Some((_, units)) => units.push(&unit.unit),
+            None => by_text.push((&unit.text, vec![&unit.unit])),
+        }
+    }
+    Shown { text, units: by_text }
+}
+
+/// Where each lane is: its step, and how far that is.
+fn where_each_is(lanes: &Lanes, all: &[Listed], missing: &dyn Fn(&Step) -> Vec<String>) -> String {
+    let mut out = String::from(
+        "| Lane | Writes | To be written | Of these not looked at | Done | Wait for a second reader | Left out |\n|---|---|---|---|---|---|---|\n",
+    );
+    for (name, Lane { steps, free }) in &lanes.0 {
+        if let Some(why) = free {
+            let _ = writeln!(out, "| {name} | no text: {why} | | | | | |");
+            continue;
+        }
+        let at = steps.iter().enumerate().find_map(|(i, step)| {
+            let (numbers, missing) = (Numbers::of(&step.units(all)), missing(step));
+            (numbers.to_write > 0 || !missing.is_empty()).then_some((i, step, numbers, missing))
+        });
+        if let Some((i, step, _, missing)) = at.as_ref().filter(|(.., missing)| !missing.is_empty()) {
+            let what = missing.join("; ");
+            let _ = writeln!(out, "| {name} | {step} ({} of {}): {what} | | | | | |", i + 1, steps.len());
+            continue;
+        }
+        let Some((i, step, numbers, _)) = at else {
+            let _ = writeln!(out, "| {name} | every unit is written | | | | | |");
+            continue;
+        };
+        let numbers = numbers.shown().join(" | ");
+        let _ = writeln!(out, "| {name} | {step} ({} of {}) | {numbers} |", i + 1, steps.len());
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unit(place: &str, state: State) -> Listed {
+        let (subsystem, rest) = place.split_once('|').unwrap();
+        let (text, unit) = rest.split_once(':').unwrap();
+        Listed { text: text.into(), unit: unit.into(), subsystem: subsystem.into(), state }
+    }
+
+    fn waits(what: &[&str]) -> State {
+        State::ToWrite(what.iter().map(ToString::to_string).collect())
+    }
+
+    fn units() -> Vec<Listed> {
+        vec![
+            unit("Codecs|av1:1", waits(&[UNSEEN])),
+            unit("Codecs|av1:2", State::Done),
+            unit("Codecs|av1:3", waits(&["a formula", "a table"])),
+            unit("Codecs|av1:4", State::ReadOnce),
+            unit("Codecs|av1:5", State::LeftOut("spec 068 DEC-3".into())),
+            unit("Codecs|vp8:1", waits(&["a table"])),
+            unit("Codecs|vp8:2", waits(&["a formula"])),
+            unit("Web platform|html:1", waits(&["a definition"])),
+            unit("Canvas, SVG and frames|html:2", waits(&["a definition"])),
+        ]
+    }
+
+    /// spec 006 FR14: the order of the texts of each lane, one after the other or several together, whole or what is a subsystem's of them; a lane without any says
+    /// why, and a name that is no text of the project is refused.
+    #[test]
+    fn lanes_have_their_texts_in_order() {
+        let all = units();
+        let names = |step: &str| -> Vec<String> {
+            let lanes = Lanes::read(&format!("[one]\nsteps = [{step}]")).unwrap();
+            let step = &lanes.lane("one").unwrap().steps[0];
+            step.units(&all).iter().map(|unit| format!("{}:{}", unit.text, unit.unit)).collect()
+        };
+        assert_eq!(names(r#""av1""#).len(), 5);
+        assert_eq!(names(r#""html""#), ["html:1", "html:2"]);
+        assert_eq!(names(r#""Canvas, SVG and frames: html""#), ["html:2"]);
+        assert_eq!(names(r#""Codecs: *""#).len(), 7);
+        // Of several, those of the first name come first, and none comes twice.
+        assert_eq!(names(r#"["vp8", "Codecs: *"]"#)[..3], ["vp8:1", "vp8:2", "av1:1"]);
+        assert_eq!(names(r#"["vp8", "Codecs: *"]"#).len(), 7);
+        for wrong in
+            ["[one]", "[one]\nsteps = [\"a\"]\nfree = \"b\"", "[one]\nsteps = [[]]", "[one]\ntexts = []"]
+        {
+            assert!(Lanes::read(wrong).is_err(), "{wrong}");
+        }
+        let texts = Texts::of(&Repo::find().unwrap()).unwrap();
+        assert_eq!(Lanes::of(&Repo::find().unwrap()).unwrap().wrong(&texts), Vec::<String>::new());
+        let of = |steps: &str| Lanes::read(&format!("[one]\nsteps = [{steps}]")).unwrap().wrong(&texts);
+        assert_eq!(of(r#""rfc8878", ["rfc7932", "rfc19*"], "Compression: *""#), Vec::<String>::new());
+        assert_eq!(of(r#""Canvas, SVG and frames: html", "Web platform: html""#), Vec::<String>::new());
+        let wrong = r#""rfc8878", "rfc1", "Nothing: html", "Compression: ecma*", "Shaders: html", "rfc8878""#;
+        assert_eq!(of(wrong).len(), 5);
+    }
+
+    /// spec 006 FR14: a unit that only waits for its second reader is written, and so is one that is left out with its reason; a paragraph that nobody has looked
+    /// at is not.
+    #[test]
+    fn written_is_told_from_read() {
+        let all = units();
+        let own: Vec<&Listed> = all.iter().filter(|unit| unit.text == "av1").collect();
+        let numbers = Numbers { done: 1, read_once: 1, left_out: 1, to_write: 2, unseen: 1 };
+        assert_eq!(Numbers::of(&own), numbers);
+    }
+
+    /// spec 006 FR14: a name with no unit at all is refused, or its lane would go past it as if it were written; one whose text is not here is not.
+    #[test]
+    fn every_name_of_a_step_has_units() {
+        let all = units();
+        let of = |step: &str, missing: &[&str]| {
+            let lanes = Lanes::read(&format!("[one]\nsteps = [{step}]")).unwrap();
+            let missing: Vec<String> = missing.iter().map(ToString::to_string).collect();
+            has_units("one", &lanes.lane("one").unwrap().steps, &all, &|_| missing.clone())
+        };
+        assert!(of(r#""av1", ["vp8", "Web platform: html"]"#, &[]).is_ok());
+        assert!(of(r#""av1", ["vp8", "Codecs: html"]"#, &[]).is_err());
+        assert!(of(r#""av1", "iso""#, &["iso is not here"]).is_ok());
+    }
+
+    /// spec 006 FR14: `next` prints the units of a text in its order with what each waits for, and those of several texts that are written together by what they
+    /// wait for, what holds back the most first, each once.
+    #[test]
+    fn next_prints_the_units_that_come_next() {
+        let all = units();
+        let of = |text: &str| all.iter().filter(|unit| unit.text == text).collect::<Vec<_>>();
+        let one = shown(&of("av1"), false, 40);
+        let next = "\nThe next 2, in the order of the text:\n    1: somebody to look at it\n    3: a formula; a table\n";
+        assert!(one.text.ends_with(next), "{}", one.text);
+        assert_eq!(one.units, [("av1", vec!["1", "3"])]);
+        assert_eq!(shown(&of("av1"), false, 1).units, [("av1", vec!["1"])]);
+        let both: Vec<&Listed> = [of("av1"), of("vp8")].concat();
+        let several = shown(&both, true, 3);
+        let next =
+            "The next 3, by what they wait for:\n  a formula\n    av1:3\n    vp8:2\n  a table\n    vp8:1\n";
+        assert!(several.text.ends_with(next), "{}", several.text);
+        assert_eq!(several.units, [("av1", vec!["3"]), ("vp8", vec!["2", "1"])]);
+    }
+
+    /// spec 006 FR14: a lane is at its first step with a unit that nobody has written.
+    #[test]
+    fn each_lane_is_at_its_first_open_step() {
+        let lanes = "[a]\nsteps = [\"av1\", \"vp8\"]\n[b]\nsteps = [\"none\", [\"vp8\", \"html\"]]\n[c]\nfree = \"builds\"\n[d]\nsteps = [\"none\"]";
+        let shown = where_each_is(&Lanes::read(lanes).unwrap(), &units(), &|_| Vec::new());
+        let rows: Vec<&str> = shown.lines().skip(2).collect();
+        let all = [
+            "| a | av1 (1 of 2) | 2 | 1 | 1 | 1 | 1 |",
+            "| b | vp8, html (2 of 2) | 4 | 0 | 0 | 0 | 0 |",
+            "| c | no text: builds | | | | | |",
+            "| d | every unit is written | | | | | |",
+        ];
+        assert_eq!(rows, all);
+    }
+}

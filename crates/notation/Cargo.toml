@@ -19,6 +19,7 @@ versions.workspace = true
 [package.metadata.coverage]
 inputs = ["ecma262"]
 every = ["*.html"]
+words = { ecma262 = ["units", "<units>"], "*" = ["web", "units", "<text>", "<units>"] }
 
 [lints]
 workspace = true

@@ -510,7 +510,11 @@ rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 # Runs of a suite that are for another subsystem than the suite's own, by what they say: `<suite>: <reason>`.
 [runs]
 
-# Units of a text that are for another subsystem than the text's own.
+# Units of a text that are for another subsystem than the text's own. An empty list is for a text whose reader says of each unit whose it is.
+[units."Canvas, SVG and frames"]
+# Those below the headings about `canvas`.
+html = []
+
 [units."Compression"]
 rfc9842 = ["4", "5"]
 

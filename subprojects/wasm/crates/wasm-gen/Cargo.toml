@@ -14,6 +14,7 @@ transcribes = true
 
 [package.metadata.coverage]
 inputs = ["wasm"]
+words = { wasm = ["units", "<units>"] }
 
 [dependencies]
 anyhow.workspace = true

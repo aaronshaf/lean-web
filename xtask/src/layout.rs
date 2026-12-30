@@ -173,6 +173,10 @@ pub struct Counts {
     /// What it reads beside them, and is no text whose units count.
     #[serde(default)]
     pub reads: Vec<String>,
+    /// What its program is asked for what units say (`cargo xtask next --words`), by the text, or `*` for every other one. `<text>` stands for the name of
+    /// the text and `<units>` for those of the units. With `<unit>` it is asked for one after the other, and gets the inputs as for `coverage`.
+    #[serde(default)]
+    pub words: BTreeMap<String, Vec<String>>,
 }
 
 /// Every crate of every sub-project.

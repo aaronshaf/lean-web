@@ -29,10 +29,10 @@ use crate::{commits, fetch, generate, own_suites, second_tree, suites, texts};
 const WHOSE: &str = "xtask/coverage.toml";
 
 /// What a unit waits for that nobody but its writer has read.
-const SECOND_READER: &str = "a second reader";
+pub const SECOND_READER: &str = "a second reader";
 
 /// What a paragraph waits for that nobody has looked at.
-const UNSEEN: &str = "somebody to look at it";
+pub const UNSEEN: &str = "somebody to look at it";
 
 /// How many of the constructs are shown when no subsystem is named.
 const SHOWN: usize = 25;
@@ -61,7 +61,8 @@ struct Whose {
     /// A commit before this one has no such table, and `coverage --check` reads its file.
     #[serde(default)]
     runs: BTreeMap<String, String>,
-    /// Units of a text that are for another subsystem than the text's own, by that subsystem and the text.
+    /// Units of a text that are for another subsystem than the text's own, by that subsystem and the text. An empty list is for a text whose reader says of
+    /// each unit whose it is.
     #[serde(default)]
     units: BTreeMap<String, BTreeMap<String, Vec<String>>>,
     /// Texts that are another one with changes in it, each with the inputs that have it without them: only the sections count that none of these
@@ -177,8 +178,11 @@ impl Unit {
         self.excluded.is_none() && self.waits.is_empty()
     }
 
+    /// Whether it waits for nothing but a second reader, of itself or of what it calls (`a second reader of a helper`).
     fn is_read_once(&self) -> bool {
-        self.excluded.is_none() && self.waits == [SECOND_READER]
+        self.excluded.is_none()
+            && !self.waits.is_empty()
+            && self.waits.iter().all(|what| what.starts_with(SECOND_READER))
     }
 
     /// Whether it is a paragraph that nobody has looked at yet. One that somebody has is a unit like any other.
@@ -186,6 +190,29 @@ impl Unit {
         self.excluded.is_none()
             && self.kind == Some(Kind::Prose)
             && self.waits.iter().any(|what| what == UNSEEN)
+    }
+}
+
+/// How far a unit is, for who asks what is to be written (spec 006 FR14).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum State {
+    Done,
+    /// It waits for nothing but a second reader: it is written.
+    ReadOnce,
+    /// With why, or a paragraph that asks for nothing.
+    LeftOut(String),
+    /// With what it waits for.
+    ToWrite(BTreeSet<String>),
+}
+
+impl Unit {
+    fn state(&self) -> State {
+        match &self.excluded {
+            Some(why) => State::LeftOut(why.clone()),
+            None if self.waits.is_empty() => State::Done,
+            None if self.is_read_once() => State::ReadOnce,
+            None => State::ToWrite(self.waits.iter().cloned().collect()),
+        }
     }
 }
 
@@ -242,7 +269,7 @@ impl Count {
 }
 
 /// `12,345`.
-fn grouped(number: usize) -> String {
+pub fn grouped(number: usize) -> String {
     let digits = number.to_string();
     let mut shown = String::new();
     for (i, digit) in digits.chars().enumerate() {
@@ -417,19 +444,27 @@ impl Known {
         Some(versions::to_get(name, input.versions.values().last()?))
     }
 
-    /// What the reader of a text says to `rules <text>`, or to `show <text>:<unit>`: the crate that counts its units.
-    fn ask_of(&self, repo: &Repo, command: &str, what: &str) -> Result<String> {
-        let name = what.split(':').next().unwrap_or_default();
-        let is_here = |text: &&Text| text.name == name;
+    /// The texts that have units of another subsystem, and of which `units` does not say so. Who asks for the units of a subsystem would not have them.
+    fn unsaid(&self, counted: &Counted) -> Vec<String> {
+        unsaid(&self.whose, &self.there, counted)
+    }
+
+    /// A text that is here with the crate that counts its units.
+    fn reader_of<'a>(&'a self, all: &'a [Reader], name: &str) -> Result<(&'a Text, &'a Reader)> {
         if let Some(text) = self.gone.iter().find(|text| text.name == name) {
             bail!("{name} is not here: {}", self.how_to_get_one(&text.input).context("it is no input")?);
         }
-        let text =
-            self.there.iter().find(is_here).with_context(|| format!("no text `{name}` in external.toml"))?;
-        let all = readers_in(&self.tree)?;
-        let (of_each, _) = readers(&all, std::slice::from_ref(text), files_of)?;
+        let text = self.there.iter().find(|text| text.name == name);
+        let text = text.with_context(|| format!("no text `{name}` in external.toml"))?;
+        let (of_each, _) = readers(all, std::slice::from_ref(text), files_of)?;
         let reader = of_each.iter().find(|(_, own)| !own.is_empty()).map(|(reader, _)| *reader);
-        let reader = reader.with_context(|| format!("no crate reads {name}"))?;
+        Ok((text, reader.with_context(|| format!("no crate reads {name}"))?))
+    }
+
+    /// What the reader of a text says to `rules <text>`, or to `show <text>:<unit>`: the crate that counts its units.
+    fn ask_of(&self, repo: &Repo, command: &str, what: &str) -> Result<String> {
+        let all = readers_in(&self.tree)?;
+        let (text, reader) = self.reader_of(&all, what.split(':').next().unwrap_or_default())?;
         let mut program = Programs::build(repo)?.command(&reader.package);
         program.args([command, what]);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
@@ -493,6 +528,122 @@ impl Known {
         let counted = Counted::new(self.rows.clone(), units, &self.there, &self.whose);
         Ok((counted.with_context(|| format!("counting in {}", repo.root.display()))?, wrong))
     }
+}
+
+/// A unit of a text, and how far it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Listed {
+    pub text: String,
+    pub unit: String,
+    pub subsystem: String,
+    pub state: State,
+}
+
+/// The texts of a checkout, for who asks for the units of some of them (`lanes.rs`).
+pub struct Texts(Known);
+
+impl Texts {
+    /// Comments of generated modules say what is written too, so these are written first.
+    pub fn of(repo: &Repo) -> Result<Texts> {
+        generate::write_silently(repo)?;
+        Ok(Texts(Known::of(repo)?))
+    }
+
+    /// Every text, once with each subsystem that it has units of: its own first, and then those that some of its units are for.
+    pub fn names(&self) -> impl Iterator<Item = (&str, &str)> {
+        let all = self.0.there.iter().chain(&self.0.gone);
+        all.flat_map(|text| {
+            let others = self.0.whose.units.iter().filter(|(_, texts)| texts.contains_key(&text.name));
+            std::iter::once(&text.subsystem)
+                .chain(others.map(|(subsystem, _)| subsystem))
+                .map(|subsystem| (text.name.as_str(), subsystem.as_str()))
+        })
+    }
+
+    pub fn subsystems(&self) -> impl Iterator<Item = &str> {
+        self.0.rows.iter().map(|row| row.subsystem.as_str())
+    }
+
+    /// Which of these texts are not here for nobody can fetch them, each with what to do to have it: how far they are is not known. A text is asked for by its
+    /// name and a subsystem that it has units of.
+    pub fn missing(&self, is_asked: &dyn Fn(&str, &str) -> bool) -> Vec<String> {
+        let missing = self.0.gone.iter().filter(|text| self.is_of(text, is_asked));
+        let how = |text: &Text| self.0.how_to_get_one(&text.input).unwrap_or_default();
+        missing.map(|text| format!("{} is not here: {}", text.name, how(text))).collect()
+    }
+
+    fn is_of(&self, text: &Text, is_asked: &dyn Fn(&str, &str) -> bool) -> bool {
+        self.names().any(|(name, subsystem)| name == text.name && is_asked(name, subsystem))
+    }
+
+    /// The units of the texts that are asked for: text by text, and those of each in the order in which its reader has them. Only their readers run.
+    pub fn units(&self, repo: &Repo, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Vec<Listed>> {
+        // Comments of generated modules say what is written too.
+        generate::write_silently(repo)?;
+        let Texts(known) = self;
+        known.has_what_can_be_fetched(|text| self.is_of(text, is_asked))?;
+        let set = known.versions.set(DEFAULT_SET)?;
+        let texts: Vec<Text> =
+            known.there.iter().filter(|text| self.is_of(text, is_asked)).cloned().collect();
+        let programs = Programs::build(repo)?;
+        let start = |package: &str| programs.command(package);
+        let all = readers_in(&known.tree)?;
+        let cannot: &mut Cannot<'_> = &mut |_, _, why| Err(why);
+        let (units, _) = read(&all, set, &texts, &known.whose, &BTreeMap::new(), &start, cannot)?;
+        let counted = Counted::new(known.rows.clone(), units, &known.there, &known.whose)?;
+        let unsaid = known.unsaid(&counted);
+        ensure!(unsaid.is_empty(), "{WHOSE}: {}", unsaid.join("; "));
+        let mut found: Vec<Listed> = Vec::new();
+        for (subsystem, unit) in counted.units {
+            let state = unit.state();
+            found.push(Listed { text: unit.text, unit: unit.unit, subsystem, state });
+        }
+        let place = |name: &str| texts.iter().position(|text| text.name == name);
+        found.sort_by_cached_key(|unit| place(&unit.text));
+        Ok(found)
+    }
+
+    /// What these units of a text say, as its reader shows them; none when that has no command for it.
+    pub fn words(&self, repo: &Repo, name: &str, units: &[&str]) -> Result<Option<String>> {
+        let Texts(known) = self;
+        let all = readers_in(&known.tree)?;
+        let (text, reader) = known.reader_of(&all, name)?;
+        let line = reader.counts.words.get(name).or_else(|| reader.counts.words.get("*"));
+        let Some(line) = line else { return Ok(None) };
+        let programs = Programs::build(repo)?;
+        let run = |units: &[&str]| -> Result<String> {
+            let mut program = programs.command(&reader.package);
+            let is_of_one = line.iter().any(|word| word.contains("<unit>"));
+            for word in line {
+                match word.as_str() {
+                    "<units>" => program.args(units),
+                    word => program.arg(word.replace("<text>", name).replace("<unit>", units[0])),
+                };
+            }
+            // Who is asked for one unit is asked as for all of them: with its inputs.
+            match is_of_one {
+                true => ask(program, known.versions.set(DEFAULT_SET)?, reader, &[text]),
+                false => repo::output(&mut program),
+            }
+        };
+        match line.iter().any(|word| word == "<units>") {
+            true => run(units).map(Some),
+            false => units.iter().map(|unit| run(&[unit])).collect::<Result<String>>().map(Some),
+        }
+    }
+}
+
+fn unsaid(whose: &Whose, texts: &[Text], counted: &Counted) -> Vec<String> {
+    let own: BTreeMap<&str, &str> =
+        texts.iter().map(|text| (text.name.as_str(), text.subsystem.as_str())).collect();
+    let is_said = |subsystem: &str, text: &str| {
+        own.get(text) == Some(&subsystem)
+            || whose.units.get(subsystem).is_some_and(|texts| texts.contains_key(text))
+    };
+    let units = counted.units.iter().map(|(subsystem, unit)| (subsystem, &unit.text));
+    let unsaid: BTreeSet<_> = units.filter(|(subsystem, text)| !is_said(subsystem, text)).collect();
+    let say = |(subsystem, text)| format!("`[units.\"{subsystem}\"]` has to name `{text}`");
+    unsaid.into_iter().map(say).collect()
 }
 
 /// Starts the program of a crate, at the root of the checkout whose texts it counts.
@@ -581,6 +732,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let programs = Programs::build(repo)?;
     let (counted, mut findings) =
         known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    findings.extend(known.unsaid(&counted).into_iter().map(|what| Finding::new(WHOSE, 0, what)));
     let now = Tally::of(&known, &counted)?;
     keep(repo, &now)?;
     let at_base =
@@ -1280,7 +1432,7 @@ fn readers<'a>(
 }
 
 /// Whether a name is one of a pattern, in which `*` is any part of a name.
-fn matches(pattern: &str, name: &str) -> bool {
+pub fn matches(pattern: &str, name: &str) -> bool {
     let mut parts = pattern.split('*');
     let first = parts.next().unwrap_or_default();
     let Some(mut rest) = name.strip_prefix(first) else { return false };
@@ -2491,6 +2643,10 @@ mod tests {
         };
         let two = Count { units: 3, transcribed: 1, unknown: 1, ..Count::default() };
         assert_eq!(seen(r#""waits":["a second reader"]"#), Count { units: 4, read_once: 1, ..two });
+        // Its steps can call something that nobody else has read either: it is written all the same, and with anything else beside it, it is not.
+        let of_helper = r#""waits":["a second reader","a second reader of a helper"]"#;
+        assert_eq!(seen(of_helper), Count { units: 4, read_once: 1, ..two });
+        assert_eq!(seen(r#""waits":["a second reader","a table"]"#), Count { units: 4, ..two });
         assert_eq!(seen(r#""waits":[]"#), Count { units: 4, transcribed: 2, unknown: 2, ..two });
         assert_eq!(seen(r#""excluded":"it only tells what the section is about""#), two);
         assert_eq!(of("Shapes").cells(), "6 | 1 | 4 (80.0 %) | 1 | 1 | 0 | 0");
@@ -3089,6 +3245,15 @@ mod tests {
         ] {
             assert!(count(wrong).is_err(), "{wrong:?}");
         }
+        // A reader can say it of each unit. Then a line names the text, or who asks for a subsystem's units would not ask for this text.
+        let lines = LINES.replacen(r#""unit":"3.1""#, r#""subsystem":"Words","unit":"3.1""#, 1);
+        let mut whose = Whose::default();
+        let of = |whose: &Whose| {
+            unsaid(whose, &texts, &Counted::new(rows(), units(&lines), &texts, whose).unwrap())
+        };
+        assert_eq!(of(&whose), [r#"`[units."Words"]` has to name `one`"#]);
+        whose.units.entry("Words".to_string()).or_default().insert("one".to_string(), Vec::new());
+        assert_eq!(of(&whose), [""; 0]);
     }
 
     /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.
@@ -3612,6 +3777,7 @@ mod tests {
                 inputs: inputs.iter().map(|name| name.to_string()).collect(),
                 every: every.iter().map(|name| name.to_string()).collect(),
                 reads: Vec::new(),
+                ..Counts::default()
             },
         };
         let all = [reader("pages", &["odd"], &["*.html"]), reader("rfcs", &["memo"], &["rfc*.txt"])];
