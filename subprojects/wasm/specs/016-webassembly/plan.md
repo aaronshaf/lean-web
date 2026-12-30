@@ -8,14 +8,14 @@ Lane: wasm. Each task names the requirements it serves and the test that shows i
 |---|---|---|---|
 | there | 1, 2, 4, 5, and of 6 every grammar, with the corrections | the source in Lean, and the document's chapter on numerics | all 997 definitions; 211 units of the chapter |
 | 2, there | 7 | the decoder, with the theorem that it accepts exactly what the grammar derives, and the document's chapter on the binary format | 87 grammars, 645 productions; 127 units of the chapter |
+| 10, there | 4, 10, 13 | what only the document has: the rules, formulas, requirements and paragraphs of its other chapters, the embedding interface, the limits, custom sections and names, and the algorithm of the appendix, as definitions and relations | 1,382 units, and 22 that are open |
 | 3 | 6 | the text parser and the reader of scripts, with the same theorem | 139 grammars, 911 productions |
-| 4 | 8 | the validator, with its theorem, and the algorithm of the appendix | 265 rules, 57 units |
+| 4 | 8 | the validator, with its theorem, after the algorithm of the appendix | 265 rules |
 | 5 | 9 | the machine and instantiation, with their theorem | 245 rules |
 | 6 | 6 to 9 | the core suite, with every failure explained, and the reference interpreter beside it | 65,537 commands in 260 files, of which 62,804 are assertions |
-| 7 | 10, 13 | the embedding interface, the limits, custom sections and names | 36 operations, 64 limits, 24 units |
+| 7 | 10, 13 | the operations of the embedding interface that parse, check and run, the limits of a run, and the readers of custom sections, names and annotations | 9 of 36 operations, 18 of 61 limits |
 | 8 | 13 | the JavaScript API and the Web API, with their suites | 110 and 3 algorithms, 142 files of tests |
 | 9 | 3 | the round trip against the published pages | 1,873 quoted places |
-| 10 | 4 | what only the document has: rules, formulas and requirements, and the rest of its paragraphs | 128 units; 1,085 paragraphs in all chapters |
 | 11 | 12, 11, 10 | the proposals that a pinned engine has on by default, for that engine's profile, threads first (DEC-4 of the spec) | 7 texts |
 
 1. **The pinned input** (FR1, FR8; spec 003 FR7). `wasm` in `external.toml`: the specification's repository at the commit its latest published draft was built from (version `20261211`, the W3C Candidate Recommendation Draft of December 11 2026), with the source, the document, the core test suite and the official tool's own expected outputs; and, with task 3, the published pages of that same commit. Nothing of it is copied into the repository. Shown by `cargo xtask fetch`.
@@ -86,7 +86,7 @@ The official evaluator is made for what the types of the source need, and stops 
 
 What is not there yet, and stops with its name:
 
-- **What the document says of the text format and no grammar does**, with the parser of task 6: that a token is the longest match, that `;;` and `(;` start a comment wherever they stand (in an annotation the grammar can take them for reserved signs, too), that the keywords are the words in the grammars, that every other token is reserved, which space is between tokens, what a fresh identifier is, that abbreviations are expanded in the order in which they appear, that a type use without an index stands for the smallest index of its type, and that such a type comes to the end of the module if it is not there. And which meaning is meant where the grammars give two (`Wasm.Test.TwoMeanings`): `select` without `result` is the instruction without types, a block without a type has no result and not the index of a type, a line comment ends with its line, and the operands of a folded instruction are folded.
+- **A parser that finds what the document says of the text format and no grammar does**, with task 6. `Wasm.Text` states it as relations: `Tokens` between characters and tokens, `Completed` for the types that are inserted, and `IsText` between a text and its module (below). What the parser has to find is that a token is the longest match, that `;;` and `(;` start a comment wherever they stand (in an annotation the grammar can take them for reserved signs, too), that the keywords are the words in the grammars, that every other token is reserved, which space is between tokens, what a fresh identifier is, that abbreviations are expanded in the order in which they appear, that a type use without an index stands for the smallest index of its type, and that such a type comes to the end of the module if it is not there. And which meaning is meant where the grammars give two (`Wasm.Test.TwoMeanings`): `select` without `result` is the instruction without types, a block without a type has no result and not the index of a type, a line comment ends with its line, and the operands of a folded instruction are folded.
 - **The length of `list` and `name`, below 2^32,** which the source has as a side condition. It would be about values of the types being defined, so it is in none of them, and the generated types have values that the source excludes. It is a predicate, `Module.WellFormed`, and `Wasm.Binary.decode_wf` proves that what the decoder gives has it. The parser has to give it too.
 - **The document's notation** (files `X.*`, 30 definitions) shows how the document writes grammars and rules, and defines nothing.
 
@@ -99,6 +99,18 @@ What is not there yet, and stops with its name:
 - **What the grammar asks of a whole module** is asked at the end: as many codes as functions, the data count, and that it is there if an instruction names a data segment. The source says the last one with the free indices of all functions (`$dataidx_funcs`); `dataidx_funcs_iff` proves that looking for the four instructions says the same.
 - **Limits** (FR13): the locals of a function are written in groups, so 30 bytes can ask for four billion of them. `decode` takes the most that a function can have, without one by default, and `decode_within` says what that changes. Nothing else that is read is much larger than its bytes; the JS API's limits on the number of types, functions and the like are about the module and come with the interface (step 7). One limit is the machine's own and has no name yet: each block that is open takes a frame of the stack. With a stack of 8 MB the program ended by a signal at 4,000,000 blocks in one another on one machine, where 3,600,000 were read, and at about 3,200,000 on another. The deepest nest that fits into the largest body of the JS API, 2,551,439, was read on both. FR13 asks that such a run says so, and it does not.
 - **What the theorems leave out:** which error is given, which the core suite shows for 712 modules, each with the reason that it expects.
+
+## What only the document says
+
+Beside the source the document has 1,735 units of its own in its seven chapters, the 211 on numerics and the 127 on the binary format among them: its paragraphs, notes, formulas, productions, steps, limits and operations. `marks.txt` has for 1,720 of them what makes it true, and a second agent has read each (`readings.txt`). 22 are open, seven of them in the document on metadata beside it; `cargo xtask next wasm` lists them. What was written for the others:
+
+- **The text format** (`Wasm.Text`). `Tokens` divides a text by the rule of the longest match, with white space, comments and annotations between the tokens. `Implicit` adds the function types that a text uses without naming them. Both are relations; the parser of step 3 is to be proved to find exactly what they derive. `Strings` and `Comments` are its first pieces and have their theorems.
+- **The embedding interface** (`Wasm.Embed`), 36 operations, each under the document's name. The ones that only look at a store are functions, and what they promise are theorems. The others are relations until their algorithms are there: `module_parse`, `module_validate`, `module_instantiate`, `module_imports`, `module_exports`, `func_invoke`, `ref_type` and the two of matching.
+- **Limits** (`Wasm.Limit`), all 61 dimensions, each with a function that counts it in a module, its bytes, its text or a configuration. `Allowed` has the most that is allowed, which is nothing by default. That a whole run stays below them is for the machine to watch (step 5).
+- **Custom sections and annotations** (`Wasm.Custom`): the grammar of the name section, name annotations, custom annotations, and where a section stands in the module. No reader of them yet.
+- **The validation algorithm** (`Wasm.Algorithm`), every function of the appendix beside its lines. A test compares these with the page. That it answers what the typing rules say is `TODO theorem Wasm.validate_spec` (step 4).
+- **Soundness**: what the document writes beside the source's rules is in `Wasm.Soundness` and `Wasm.Closed`. `Wasm.Principal` has types with variables and states the 11 theorems of the appendix. None of these is proved, and their units stay open until it is (spec 001 DEC-12).
+- **The examples of the notes** are theorems in `Wasm.Test.Notes`.
 
 ## Decisions
 

@@ -13,6 +13,7 @@ appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_14 
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_15 672b549362aac959 gpu
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_16 2c90426096a95a24 gpu
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_17 a819235a68230d30 gpu
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_18,_a_note 7680b43d1d4ff209 gpu
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_2 b85a2884cbc0856f gpu
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_3 4e3eb27341e1e051 gpu
 appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_4 c32437962d19058a gpu
@@ -510,6 +511,9 @@ appendix/properties:_Type_Soundness,_Configuration_Validity,_paragraph_1 6b47c5c
 appendix/properties:_Type_Soundness,_Configuration_Validity,_paragraph_2 a7e1ef93099eedd3 gpu
 appendix/properties:_Type_Soundness,_Configuration_Validity,_paragraph_3 4bfd418a50f1317c gpu
 appendix/properties:_Type_Soundness,_Contexts,_paragraph_1 636dab339cdeba60 gpu
+appendix/properties:_Type_Soundness,_Results,_Results_(REFEXNADDR~a)~THROWREF 61ab565acf48d077 gpu
+appendix/properties:_Type_Soundness,_Results,_Results_TRAP 66369438e7ba55d1 gpu
+appendix/properties:_Type_Soundness,_Results,_Results_val^ast f3d0a0934434c4d6 gpu
 appendix/properties:_Type_Soundness,_Results,_paragraph_1 5b4ac1a81fcb4b14 gpu
 appendix/properties:_Type_Soundness,_Store_Extension,_Array_Instance_arrayinst 6e4e41bfda60a122 gpu
 appendix/properties:_Type_Soundness,_Store_Extension,_Data_Instance_datainst 823c41ed65659196 gpu
@@ -533,6 +537,7 @@ appendix/properties:_Type_Soundness,_Store_Validity,_Export_Instances_{_XINAME~n
 appendix/properties:_Type_Soundness,_Store_Validity,_Field_Values_fieldval dfb37f66e217ce96 gpu
 appendix/properties:_Type_Soundness,_Store_Validity,_Function_Instances_{FITYPE~deftype,_FIMODULE~moduleinst,_FICODE~func} 7eb0ab47f250b5f7 gpu
 appendix/properties:_Type_Soundness,_Store_Validity,_Global_Instances_{_GITYPE~mut~t,_GIVALUE~val_} 1f022b9991bbb5dd gpu
+appendix/properties:_Type_Soundness,_Store_Validity,_Host_Function_Instances_{FITYPE~deftype,_FIHOSTFUNC~X{hf}} 4c153819f8a90192 gpu
 appendix/properties:_Type_Soundness,_Store_Validity,_Host_Function_Instances_{FITYPE~deftype,_FIHOSTFUNC~X{hf}},_paragraph_1,_a_note ea36372b9ddfdd55 gpu
 appendix/properties:_Type_Soundness,_Store_Validity,_Host_Function_Instances_{FITYPE~deftype,_FIHOSTFUNC~X{hf}},_paragraph_2,_a_note 80321b0e13846422 gpu
 appendix/properties:_Type_Soundness,_Store_Validity,_Memory_Instances_{_MITYPE~(addrtype~limits),_MIBYTES~b^ast_} 0b2e06c3c986bb6a gpu
@@ -574,12 +579,19 @@ appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_4,_a_not
 appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_5,_a_note 1d31ff5d01b8ae0d gpu
 appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_6,_a_note ed40541a0a3aa619 gpu
 appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_7 c152a5d51206d734 gpu
+appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_8 58d8f8aec39100ac gpu
+appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_9 b9c5236f833e389f gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_1 8866d849d5d4c427 gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_2,_a_note 9e195dc857018176 gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_3,_a_note 2baacf41a289b515 gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_4 f91d19ea5e71f757 gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_5 947946eb425eafed gpu
 appendix/properties:_Type_System_Properties,_Type_Lattice,_paragraph_6,_a_note 9bbfe6dfdb772ace gpu
+appendix/properties:_heap_type df8f9ce4f2fef804 gpu
+appendix/properties:_nullability c63b72af8466cc20 gpu
+appendix/properties:_reference_type 65635e88561e1ea1 gpu
+appendix/properties:_result_type a54af2a5720ab971 gpu
+appendix/properties:_value_type 88a574dfebd474e4 gpu
 binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_1 73d08b6196fcba4c crypto
 binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_2 9d9aba13d1526e7e crypto
 binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_3 3c8216b7ec9552ff crypto
@@ -711,6 +723,9 @@ exec/conventions:_Conventions,_Formal_Notation,_paragraph_1,_a_note 4e74f4e27c90
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_10 1a851c273b80e1a6 gpu
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_11 0dd13ced789e64af gpu
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_12 9eff9b17f1ad4b3a gpu
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_13,_a_note 747038e407da8485 gpu
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_14,_a_note 9553f7522ffd746e gpu
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_15,_a_note c28010a7fd82694e gpu
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_16,_a_note 9a244a62c79fa211 gpu
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_17,_a_note a6deac9b8a1271c7 gpu
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_2 51e5c41857fabe40 gpu
@@ -754,7 +769,10 @@ exec/instructions:_Instructions,_Exception_Handling,_paragraph_1 20f6dfd37bb4e82
 exec/instructions:_Instructions,_Expressions,_paragraph_1 078367a92122f338 gpu
 exec/instructions:_Instructions,_Expressions,_paragraph_2 e40de1848cb81a36 gpu
 exec/instructions:_Instructions,_Expressions,_paragraph_3 bf9e5b1b0d1991d2 gpu
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_1 d631e847113eab24 gpu
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_2 88b9df723be52b0f gpu
 exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_3 3e0102267317f17b gpu
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_4 c42af4c4e06058a7 gpu
 exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_5,_a_note af3ccce8c63e1149 gpu
 exec/instructions:_Instructions,_Function_Calls,_Invocation_of_function_reference_(REFFUNCADDR~a),_paragraph_1,_a_note e132834c0493fbfd gpu
 exec/instructions:_Instructions,_Function_Calls,_Invocation_of_function_reference_(REFFUNCADDR~a),_the_steps ea58fd51e06889ce gpu
@@ -1623,6 +1641,7 @@ valid/conventions:_Conventions,_Types,_paragraph_3,_a_note 340c705aee568623 gpu
 valid/conventions:_Conventions,_Types,_paragraph_4 88bd31fcc5ec3ca0 gpu
 valid/conventions:_Conventions,_Types,_paragraph_5 b01af2ae45c0985c gpu
 valid/conventions:_Conventions,_Types,_paragraph_6 2a539de11b21264f gpu
+valid/conventions:_Conventions,_Types,_paragraph_7 578b4140f857777c gpu
 valid/conventions:_Conventions,_Types,_paragraph_8,_a_note 719bdb1ba3e7789c gpu
 valid/conventions:_Conventions,_Types,_paragraph_9,_a_note 24324d567a41b238 gpu
 valid/conventions:_Conventions,_paragraph_1 9a6d78bc5f9fac2c gpu
@@ -1658,7 +1677,10 @@ valid/instructions:_Instructions,_Reference_Instructions,_REFCAST~X{rt},_paragra
 valid/instructions:_Instructions,_Reference_Instructions,_REFTEST~X{rt},_paragraph_1,_a_note c6e022a54fa0df3a gpu
 valid/instructions:_Instructions,_Vector_Instructions,_paragraph_1 63301b93f8547772 gpu
 valid/instructions:_Instructions,_paragraph_1 92b0086724e81f01 gpu
+valid/instructions:_Instructions,_paragraph_10,_a_note 1aec1be7693244f3 gpu
 valid/instructions:_Instructions,_paragraph_11,_a_note 63f0ff192c01d6f0 gpu
+valid/instructions:_Instructions,_paragraph_12,_a_note 6b2f22dd289d318d gpu
+valid/instructions:_Instructions,_paragraph_13,_a_note 6bb2dbfd253e7b2b gpu
 valid/instructions:_Instructions,_paragraph_14 6cf1e18012e88bcc gpu
 valid/instructions:_Instructions,_paragraph_2,_a_note 393523f5c2741aed gpu
 valid/instructions:_Instructions,_paragraph_3 29ef07ecfe247ad7 gpu
@@ -1666,6 +1688,8 @@ valid/instructions:_Instructions,_paragraph_4 bda579a44f25dff3 gpu
 valid/instructions:_Instructions,_paragraph_5 8c50208e24d7a377 gpu
 valid/instructions:_Instructions,_paragraph_6 978bb30ae8bcfb8d gpu
 valid/instructions:_Instructions,_paragraph_7 fbfd2ba4a078ffdc gpu
+valid/instructions:_Instructions,_paragraph_8,_a_note 852ad81abb6a68b1 gpu
+valid/instructions:_Instructions,_paragraph_9,_a_note b112371d071cf84e gpu
 valid/matching:_Matching,_Defined_Types,_paragraph_1,_a_note 783c6e05a13534ba gpu
 valid/matching:_Matching,_Instruction_Types,_paragraph_1 ee01af6365fc7d92 gpu
 valid/matching:_Matching,_Instruction_Types,_paragraph_2,_a_note 3d112570ab372a09 gpu

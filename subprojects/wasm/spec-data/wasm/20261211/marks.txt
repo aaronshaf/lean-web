@@ -445,6 +445,7 @@ appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_17 
 appendix/algorithm:_Validation_Algorithm,_Validation_of_Opcode_Sequences,_paragraph_1 Wasm.Algorithm.validate; issue wasm-validation-algorithm
 appendix/algorithm:_validate(opcode) Wasm.Algorithm.validate; issue wasm-validation-algorithm
 appendix/algorithm:_Validation_Algorithm,_Validation_of_Opcode_Sequences,_paragraph_2,_a_note reader
+appendix/algorithm:_Validation_Algorithm,_Data_Structures,_Stacks,_paragraph_18,_a_note Wasm.Algorithm.pop_val, Wasm.Algorithm.push_val, Wasm.Test.Notes.unreachable_does_not_help
 
 # appendix/changes
 appendix/changes:_Change_History,_paragraph_1 reader
@@ -933,8 +934,12 @@ appendix/properties:_Type_System_Properties,_Compositionality,_paragraph_1 head
 appendix/properties:_Type_System_Properties,_Compositionality,_paragraph_2,_a_note Wasm.Spec.Instrs_ok.sub, Wasm.Spec.Instrs_ok.seq
 appendix/properties:_Type_System_Properties,_Compositionality,_paragraph_3 head
 appendix/properties:_Type_System_Properties,_Compositionality,_paragraph_4,_a_note reader
+appendix/properties:_Type_Soundness,_Results,_Results_val^ast Wasm.Result_ok
+appendix/properties:_Type_Soundness,_Results,_Results_(REFEXNADDR~a)~THROWREF Wasm.Result_ok
+appendix/properties:_Type_Soundness,_Results,_Results_TRAP Wasm.Result_ok
 appendix/properties:_Type_Soundness,_Store_Validity,_Store_S Wasm.Spec.Store_ok, Wasm.Spec.ImmutReachable, Wasm.Spec.NotImmutReachable
 appendix/properties:_Type_Soundness,_Store_Validity,_Function_Instances_{FITYPE~deftype,_FIMODULE~moduleinst,_FICODE~func} Wasm.Spec.Funcinst_ok
+appendix/properties:_Type_Soundness,_Store_Validity,_Host_Function_Instances_{FITYPE~deftype,_FIHOSTFUNC~X{hf}} Wasm.HostFunc_ok
 appendix/properties:_Type_Soundness,_Store_Validity,_Data_Instances_{_DIBYTES~b^ast_} Wasm.Spec.Datainst_ok; issue wasm-words-beside-rules
 appendix/properties:_Type_Soundness,_Store_Validity,_Structure_Instances_{_SITYPE~deftype,_SIFIELDS~fieldval^ast_} Wasm.Spec.Structinst_ok; issue wasm-words-beside-rules
 appendix/properties:_Type_Soundness,_Store_Validity,_Array_Instances_{_AITYPE~deftype,_AIFIELDS~fieldval^ast_} Wasm.Spec.Arrayinst_ok; issue wasm-words-beside-rules
@@ -946,6 +951,13 @@ appendix/properties:_Type_Soundness,_Store_Extension,_Memory_Instance_meminst Wa
 appendix/properties:_Type_Soundness,_Store_Extension,_Table_Instance_tableinst Wasm.Spec.Extend_tableinst; issue wasm-words-beside-rules
 appendix/properties:_Type_Soundness,_Store_Validity,_Global_Instances_{_GITYPE~mut~t,_GIVALUE~val_} Wasm.Spec.Globalinst_ok, Wasm.Spec.Ref_ok.sub
 appendix/properties:_Type_Soundness,_Store_Validity,_Table_Instances_{_TITYPE~(addrtype~limits~t),_TIREFS~reff^ast_} Wasm.Spec.Tableinst_ok, Wasm.Spec.Ref_ok.sub
+appendix/properties:_nullability Wasm.Principal.Nullability
+appendix/properties:_heap_type Wasm.Principal.OpenHeapType
+appendix/properties:_reference_type Wasm.Principal.OpenRefType
+appendix/properties:_value_type Wasm.Principal.OpenValType
+appendix/properties:_result_type Wasm.Principal.OpenResultType
+appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_8 Wasm.Principal.NumVecType, Wasm.Principal.OpenValType.numvec
+appendix/properties:_Type_System_Properties,_Principal_Types,_paragraph_9 Wasm.Principal.Substitution, Wasm.Principal.OpenInstrType.subst, Wasm.Principal.OpenInstrType.closed?
 
 # exec/conventions
 exec/conventions:_Conventions,_paragraph_1 Wasm.Spec.instantiate, Wasm.Spec.invoke
@@ -977,6 +989,9 @@ exec/conventions:_Conventions,_Formal_Notation,_paragraph_11 Wasm.Spec.Step.ctxt
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_16,_a_note reader
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_17,_a_note reader
 exec/conventions:_Conventions,_Formal_Notation,_paragraph_12 reader
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_13,_a_note Wasm.Test.Notes.three_steps
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_14,_a_note Wasm.Test.Notes.three_steps
+exec/conventions:_Conventions,_Formal_Notation,_paragraph_15,_a_note Wasm.Test.Notes.three_steps
 
 # exec/instructions
 exec/instructions:_Instructions,_paragraph_1 Wasm.Spec.Step
@@ -1029,6 +1044,9 @@ exec/instructions:_Instructions,_Contextual_Rules,_paragraph_2,_a_note reader
 exec/instructions:_Instructions,_Expressions,_paragraph_1 Wasm.Spec.Eval_expr, Wasm.Spec.Steps
 exec/instructions:_Instructions,_Expressions,_paragraph_2 Wasm.Spec.Eval_expr, Wasm.Spec.Steps
 exec/instructions:_Instructions,_Expressions,_paragraph_3 Wasm.Spec.Step.call_ref_func
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_1 Wasm.HostFunc_ok, Wasm.Spec.Step.call_ref_hostfunc_res
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_2 Wasm.HostFunc_ok, Wasm.Spec.Extend_store, Wasm.Spec.Store_ok
+exec/instructions:_Instructions,_Function_Calls,_Host_Functions,_paragraph_4 Wasm.HostFunc_ok, Wasm.Host.Valid
 
 # exec/modules
 exec/modules:_Modules,_paragraph_1 Wasm.Spec.instantiate, Wasm.Spec.allocmodule, Wasm.Spec.invoke
@@ -1698,6 +1716,7 @@ valid/conventions:_Conventions,_Types,_paragraph_8,_a_note Wasm.Spec.Subtype_ok,
 valid/conventions:_Conventions,_Types,_paragraph_9,_a_note Wasm.TypeUse.REC, Wasm.Spec.rollrt
 valid/conventions:_Conventions,_Defined_Types,_paragraph_3,_a_note Wasm.Spec.rolldt
 valid/conventions:_Conventions,_Defined_Types,_Conventions,_paragraph_4,_a_note Wasm.Spec.rollrt, Wasm.Spec.minus_recs
+valid/conventions:_Conventions,_Types,_paragraph_7 Wasm.ValType.Closed, Wasm.DefType.Closed
 
 # valid/instructions
 valid/instructions:_Instructions,_paragraph_1 Wasm.Spec.Instr_ok, Wasm.InstrType
@@ -1735,7 +1754,12 @@ valid/instructions:_Instructions,_Expressions,_Constant_Expressions,_paragraph_2
 valid/instructions:_Instructions,_Expressions,_Constant_Expressions,_paragraph_3,_a_note reader
 valid/instructions:_Instructions,_paragraph_14 reader
 valid/instructions:_Instructions,_Instruction_Sequences,_paragraph_4,_a_note Wasm.Test.sum_is_typed, Wasm.Spec.Instrs_ok.frame
+valid/instructions:_Instructions,_paragraph_8,_a_note Wasm.Test.Notes.select_is_polymorphic
+valid/instructions:_Instructions,_paragraph_9,_a_note Wasm.Test.Notes.select_is_polymorphic
+valid/instructions:_Instructions,_paragraph_10,_a_note Wasm.Test.Notes.select_is_polymorphic
 valid/instructions:_Instructions,_paragraph_11,_a_note Wasm.Spec.Instr_ok.unreachable
+valid/instructions:_Instructions,_paragraph_12,_a_note Wasm.Test.Notes.unreachable_is_polymorphic; issue wasm-words-beside-rules
+valid/instructions:_Instructions,_paragraph_13,_a_note Wasm.Test.Notes.unreachable_does_not_help
 
 # valid/matching
 valid/matching:_Matching,_paragraph_1 Wasm.Spec.Heaptype_sub, Wasm.Spec.instantiate, Wasm.Spec.Step_read.ref_cast_succeed
