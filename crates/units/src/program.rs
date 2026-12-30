@@ -1,0 +1,246 @@
+//! What a reader of texts is asked, `<package> <command> --input <text>=<directory> …` at the root of the repository, the same for each reader:
+//!
+//! - `coverage`: a line of JSON for every unit of these texts, one for the files of each that were read, and for each that has a file of rules
+//!   one with all that is wrong with it and with the comments that name them (spec 004 FR25);
+//! - `rules <text>`: the file of the rules of a text whose words may not be here (`rules`);
+//! - `show <text>:<unit>`: a unit and those below it, with each rule beside the comments that name it, for who holds these to the text.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write as _;
+use std::path::Path;
+
+use anyhow::{Context as _, Result, bail, ensure};
+
+use crate::rules::{self, Other, Rules};
+use crate::sentences::Passage;
+use crate::tree::Tree;
+use crate::unit::{Inputs, Unit, inputs, read_line, wrong_line};
+
+/// A unit with what it says.
+pub struct Said {
+    pub unit: Unit,
+    /// The name by which comments cite it, `5.1.7`.
+    pub section: String,
+    pub passage: Passage,
+}
+
+/// What is read of one file.
+pub struct Counted {
+    /// The name of its input.
+    pub text: String,
+    /// The one that comments cite it by.
+    pub cited: String,
+    /// The path of the file in the input.
+    pub file: String,
+    pub units: Vec<Said>,
+}
+
+/// Does what a reader is asked. `read` takes the inputs and what the repository says of texts.
+pub fn run(
+    package: &str,
+    arguments: &[String],
+    read: impl Fn(&Inputs, &Tree) -> Result<Vec<Counted>>,
+) -> Result<()> {
+    let root = Path::new(".");
+    let (inputs, others) = inputs(arguments)?;
+    let others: Vec<&str> = others.iter().map(String::as_str).collect();
+    let mut out = std::io::stdout().lock();
+    match others[..] {
+        ["coverage"] => {
+            let tree = Tree::read(root)?;
+            let all = read(&inputs, &tree)?;
+            let mut files: BTreeMap<&str, BTreeMap<String, usize>> = BTreeMap::new();
+            for own in &all {
+                files.entry(&own.text).or_default().insert(own.file.clone(), own.units.len());
+            }
+            for (text, files) in files {
+                writeln!(out, "{}", read_line(text, &files))?;
+                // Also when nothing is wrong: `coverage` refuses a file of rules of which nobody says that it was held to its text.
+                if tree.files_of_rules(text).is_some() {
+                    let wrong = wrong(&tree, text, version(&inputs, text)?, &all)?;
+                    writeln!(out, "{}", wrong_line(text, &wrong))?;
+                }
+            }
+            for own in all.iter().flat_map(|own| &own.units) {
+                writeln!(out, "{}", own.unit.line()?)?;
+            }
+        }
+        ["rules", text] => {
+            let all = read(&inputs, &Tree::read(root)?)?;
+            write!(out, "{}", rules_of(text, &all)?.write(text, version(&inputs, text)?))?;
+        }
+        ["show", place] => {
+            let (text, unit) =
+                place.split_once(':').context("`show` needs a text and a unit, `x690:8.1.3`")?;
+            let tree = Tree::read(root)?;
+            let below = format!("{unit}.");
+            let is_it = |said: &&Said| said.unit.unit == unit || said.unit.unit.starts_with(&below);
+            let mut is_there = false;
+            for own in read(&inputs, &tree)?.iter().filter(|own| own.text == text) {
+                for said in own.units.iter().filter(is_it) {
+                    is_there = true;
+                    writeln!(out, "{}", rules::show(root, &tree, own, said)?)?;
+                }
+            }
+            ensure!(is_there, "{text} has no unit `{unit}`");
+        }
+        _ => bail!(
+            "the commands are `{package} coverage`, `{package} rules <text>` and `{package} show <text>:<unit>`, each with \
+             `--input <text>=<directory> …`"
+        ),
+    }
+    Ok(())
+}
+
+/// The version of a text, which is the name of the directory that it is in.
+fn version<'a>(inputs: &'a Inputs, text: &str) -> Result<&'a str> {
+    let directory = inputs.iter().find(|(name, _)| name == text).map(|(_, directory)| directory);
+    let directory = directory.with_context(|| format!("no `--input {text}=…`"))?;
+    let name = directory.file_name().and_then(|name| name.to_str());
+    name.with_context(|| format!("{} is no version", directory.display()))
+}
+
+/// What the file of rules of a text has, from all of its files. A correction is another text's, and says nothing here.
+fn rules_of(text: &str, all: &[Counted]) -> Result<Rules> {
+    let mut units = Vec::new();
+    let mut places = BTreeSet::new();
+    for own in all.iter().filter(|own| own.text == text) {
+        for said in own.units.iter().filter(|said| !said.passage.is_empty()) {
+            let is_one = said.passage.rules().is_empty() || places.insert((&own.cited, &said.section));
+            ensure!(
+                is_one,
+                "{text} has rules in two units that are cited as {}: nobody could say which of them one is of",
+                said.section
+            );
+            units.push((said.unit.unit.as_str(), &said.passage));
+        }
+    }
+    Ok(Rules::of(units))
+}
+
+/// What is wrong with how the rules of a text are named: its file has others than the text, or a comment names one that is not there, or does
+/// not say what it asks for.
+fn wrong(tree: &Tree, text: &str, version: &str, all: &[Counted]) -> Result<Vec<String>> {
+    let Some(files) = tree.files_of_rules(text) else { return Ok(vec![]) };
+    let Some(file) = files.get(version) else {
+        let write = format!("`cargo xtask coverage --rules {text}` writes it");
+        return Ok(vec![format!("version {version} has no {}: {write}", rules::FILE)]);
+    };
+    let of_text = || all.iter().filter(|own| own.text == text);
+    // Who cites a unit, or names a rule of it.
+    let by = |unit: &str, rule: Option<usize>| {
+        let mut own = of_text().flat_map(|own| own.units.iter().map(move |said| (&own.cited, said)));
+        let (cited, said) = own.find(|(_, said)| said.unit.unit == unit)?;
+        match rule {
+            Some(rule) => tree.told_of_rule(cited, &said.section, rule),
+            None => tree.told(cited, &said.section),
+        }
+    };
+    let mut found = Vec::new();
+    for Other { unit, rule, what } in file.against(&rules_of(text, all)?) {
+        let again = by(&unit, rule).map(|told| {
+            format!("hold {} to the text (`--show {text}:{unit}`), and then ", told.places().join(", "))
+        });
+        let rule = rule.map(|rule| format!(", rule {rule}")).unwrap_or_default();
+        found.push(format!(
+            "{unit}{rule} {what}: {}`cargo xtask coverage --rules {text}`",
+            again.unwrap_or_default()
+        ));
+    }
+    for own in of_text() {
+        let is_there = |section: &str, rule: usize| {
+            let mut units = own.units.iter().filter(|said| said.section == section);
+            rule > 0 && units.any(|said| rule <= said.passage.rules().len())
+        };
+        for (section, rule, told) in
+            tree.rules(&own.cited).filter(|(section, rule, _)| !is_there(section, *rule))
+        {
+            found.push(format!(
+                "{} names {section}, rule {rule}, which is not there",
+                told.places().join(", ")
+            ));
+        }
+        for (at, rule) in tree.stray(&own.cited) {
+            found.push(format!(
+                "{at}: `{rule}` is behind no section of {}, and nobody knows of which it is: `8.1.3.5, rule 3`",
+                own.cited
+            ));
+        }
+        for at in tree.silent(&own.cited) {
+            found.push(format!("{at} names rules and does not say in our own words what they ask for"));
+        }
+    }
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sentences::Form;
+    use crate::unit::Kind;
+
+    /// spec 003 FR14, spec 004 FR25: what is wrong with the rules of a text is said with the comments that name them.
+    #[test]
+    fn rules_are_held_to_who_names_them() {
+        let said = |unit: &str, says: &str| {
+            let mut passage = Passage::default();
+            passage.push(says, Form::Prose);
+            let unit = Unit {
+                text: "x690".into(),
+                unit: unit.into(),
+                kind: Kind::Requirement,
+                waits: vec![],
+                uses: vec![],
+                excluded: None,
+            };
+            Said { section: unit.unit.clone(), unit, passage }
+        };
+        let read = |units: Vec<Said>| {
+            vec![Counted { text: "x690".into(), cited: "x690".into(), file: "x690.pdf".into(), units }]
+        };
+        let before =
+            read(vec![said("4.1", "The lid shall be blue. The key must be new."), said("5", "It must be.")]);
+        let mut tree = Tree::default();
+        let comments =
+            "/-- The lid is a blue one (X.690, 4.1, rule 1). -/ /-- X.690, 4.1, rule 2 and 5, rule 1 -/";
+        tree.add("subprojects/crypto/lean/Crypto/A.lean", comments);
+        let at = "subprojects/crypto/lean/Crypto/A.lean:1";
+        let wrong = |tree: &Tree, all: &[Counted]| wrong(tree, "x690", "2", all).unwrap();
+        // Without a file of rules the text is one that is quoted.
+        assert_eq!(wrong(&tree, &before), Vec::<String>::new());
+        tree.add_rules("x690", "1", rules_of("x690", &before).unwrap());
+        let write = "`cargo xtask coverage --rules x690`";
+        assert_eq!(wrong(&tree, &before), [format!("version 2 has no rules.txt: {write} writes it")]);
+        tree.add_rules("x690", "2", rules_of("x690", &before).unwrap());
+        let silent = format!("{at} names rules and does not say in our own words what they ask for");
+        assert_eq!(wrong(&tree, &before), std::slice::from_ref(&silent));
+        let now = read(vec![said("4.1", "The lid shall be red."), said("6", "It shall be.")]);
+        let expected = [
+            format!("5 is gone: {write}"),
+            format!(
+                "4.1, rule 1 is another sentence: hold {at} to the text (`--show x690:4.1`), and then {write}"
+            ),
+            format!("4.1, rule 2 is gone: hold {at} to the text (`--show x690:4.1`), and then {write}"),
+            format!("6 is new: {write}"),
+            format!("{at} names 4.1, rule 2, which is not there"),
+            format!("{at} names 5, rule 1, which is not there"),
+            silent,
+        ];
+        assert_eq!(wrong(&tree, &now), expected);
+        tree.add(
+            "subprojects/crypto/lean/Crypto/B.lean",
+            "/-- The lid is blue, by rule 1 of X.690, 4.1. -/\ndef b := 1",
+        );
+        let of_b =
+            |found: Vec<String>| found.into_iter().filter(|one| one.contains("B.lean")).collect::<Vec<_>>();
+        let expected = "subprojects/crypto/lean/Crypto/B.lean:1: `rule 1` is behind no section of x690, and nobody knows of which it is: \
+                        `8.1.3.5, rule 3`";
+        assert_eq!(of_b(wrong(&tree, &before)), [expected]);
+        // X.520 has two clauses with one number.
+        let mut twice = read(vec![said("4.1", "The lid shall be red."), said("4.1 (2)", "It is.")]);
+        twice[0].units[1].section = "4.1".into();
+        assert!(rules_of("x690", &twice).is_ok());
+        twice[0].units[1].passage.push("It shall be.", Form::Prose);
+        assert!(rules_of("x690", &twice).is_err());
+    }
+}

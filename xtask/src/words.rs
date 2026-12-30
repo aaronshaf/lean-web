@@ -153,6 +153,7 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
     let Read { texts, says, without } = texts(repo, &versions, &list)?;
     let kept = keep(repo, program, &texts, &says)?;
     let tree = Tree::load(repo)?;
+    findings.extend(rules(&tree, &versions, &list)?);
     let known: BTreeSet<&str> = versions.inputs().map(|(name, _)| name).collect();
     let files = tree.files.iter().filter(|(path, _)| is_asked(path, &known));
     let mut files: Vec<(String, String)> = files.map(|(path, text)| (path.clone(), text.clone())).collect();
@@ -207,6 +208,29 @@ fn check_with(repo: &Repo, program: &Path, base: &str) -> Result<(Verdict, Optio
         verdict,
         (!without.is_empty()).then(|| format!("without the words of these, which are not here: {without}")),
     ))
+}
+
+/// Files of rules (`crates/units`) of texts whose words may be here. Where a text has one, its sentences are named by their places and not
+/// quoted, so that whoever has not the text could not say what a comment is held to.
+fn rules(tree: &Tree, versions: &Versions, list: &List) -> Result<Vec<Finding>> {
+    let mut found = Vec::new();
+    for path in tree.files.keys() {
+        let (_, inside) = layout::part(path);
+        let ["spec-data", input, version, "rules.txt"] = inside.split('/').collect::<Vec<_>>()[..] else {
+            continue;
+        };
+        let pin =
+            versions.inputs().find(|(name, _)| *name == input).and_then(|(_, own)| own.versions.get(version));
+        let Some(pin) = pin else {
+            found.push(Finding::new(path, 0, format!("{PINS} has no {input} {version}")));
+            continue;
+        };
+        if list.may_be_here(input, &pin.license, is_draft(pin))? {
+            let message = "is of a text whose words may be here: its sentences are quoted (spec 004 FR25)";
+            found.push(Finding::new(path, 0, message));
+        }
+    }
+    Ok(found)
 }
 
 fn message(found: &Found) -> String {
@@ -444,6 +468,11 @@ mod tests {
         ] {
             assert_eq!(of(&[(path, quoted)]), (false, None), "{path}");
         }
+
+        // A text that is quoted has no file of rules.
+        assert_eq!(of(&[("spec-data/lamps/1/rules.txt", "# 1")]), (true, None));
+        assert_eq!(of(&[("spec-data/boats/1/rules.txt", "# 1")]), (false, None));
+        assert_eq!(of(&[("subprojects/net/spec-data/lamps/2/rules.txt", "# 1")]), (false, None));
 
         let (scratch, base) = with_texts("words-message", &[]);
         scratch.commit(&[("a.md", Some("nothing"))], &format!("Say something\n\nThere, {quoted}."));

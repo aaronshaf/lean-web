@@ -205,7 +205,7 @@ impl Text {
                 is_all_there = false;
             }
         }
-        let whole = Citation { text: name.to_string(), section: None };
+        let whole = Citation::new(name, None);
         for page in DOCUMENTS.quoted(Path::new("."))?.into_iter().filter(|page| page.text == name) {
             for own in
                 page.quotations.iter().filter(|own| !reading.has(name, own, std::slice::from_ref(&whole)))

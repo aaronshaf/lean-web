@@ -8,6 +8,11 @@
 //! What a text gives a number besides its sections is cited by its name: `FIPS 203, Algorithm 9`, `Algorithms 13 to 15`, and for
 //! what its publisher corrects, `FIPS 186-5, correction 2`.
 //!
+//! A sentence of a text whose words may not be here is named by its place among those of its section that say what must or should be:
+//! `X.690, 8.1.3.5, rule 3`, `X.690, 8.1.3.5, rules 1 to 3 and 5` (`rules`). This cites only these. Who has written down all of a section
+//! says `X.690, 8.1.3.5, with rules 1 to 6`. Behind several sections nobody could say which of them a rule is of, and it is of none. A rule
+//! that stands in another way, `rule 3 of X.690, 8.1.3.5`, is one that goes astray: the comment would cite all of the section.
+//!
 //! A citation says that what the comment is about transcribes the section. One that is only mentioned stands behind `see`:
 //! `TLS asks for the same (see RFC 9846, 4.3.3)`, up to the end of the parenthesis or the sentence.
 
@@ -20,6 +25,15 @@ pub struct Citation {
     pub text: String,
     /// `5.1.7`, `A.2`; none where the text is named as a whole.
     pub section: Option<String>,
+    /// Those of its rules that are named behind it, and then nothing else of it is meant. A few texts have numbers of their own for what they
+    /// call so.
+    pub rules: Vec<usize>,
+}
+
+impl Citation {
+    pub fn new(text: &str, section: Option<String>) -> Citation {
+        Citation { text: text.to_string(), section, rules: vec![] }
+    }
 }
 
 /// What a comment cites.
@@ -30,6 +44,10 @@ pub struct Cited {
     pub texts: BTreeSet<String>,
     /// The numbers of errata.
     pub errata: BTreeSet<u32>,
+    /// How many words it has besides.
+    pub words: usize,
+    /// What it calls a rule with a number, `rule 3`, where no section stands before it that it could be of.
+    pub stray: Vec<String>,
 }
 
 /// What `comment` cites, where `of` is the text of a section that comes without one.
@@ -40,6 +58,11 @@ pub fn citations(comment: &str, of: Option<&str>) -> Cited {
     let mut cursor = Cursor { line: &line, at: 0 };
     let mut is_only_named = false;
     while cursor.at < line.len() {
+        if cursor.is_start_of_word()
+            && let Some(rule) = cursor.stray_rule()
+        {
+            cited.stray.push(rule);
+        }
         is_only_named &= !(cursor.rest().starts_with([')', ';']) || cursor.rest().starts_with(". "));
         if !cursor.is_start_of_word() {
             cursor.step();
@@ -54,29 +77,38 @@ pub fn citations(comment: &str, of: Option<&str>) -> Cited {
             let sections = cursor.sections_of_a_text();
             let whole = sections.is_empty().then_some(None);
             let places = sections.into_iter().map(Some).chain(whole);
-            cited.places.extend(places.map(|section| Citation { text: text.clone(), section }));
+            cited.places.extend(places.map(|section| Citation::new(&text, section)));
             of = Some(text);
         } else if let Some((text, sections)) = cursor.sections_before_a_text() {
-            cited.places.extend(
-                sections.into_iter().map(|section| Citation { text: text.clone(), section: Some(section) }),
-            );
+            cited.places.extend(sections.into_iter().map(|section| Citation::new(&text, Some(section))));
             of = Some(text);
         } else if let Some(errata) = cursor.errata() {
             cited.errata.extend(errata);
         } else if let Some(parts) = cursor.parts() {
             let Some(text) = &of else { continue };
-            cited
-                .places
-                .extend(parts.into_iter().map(|part| Citation { text: text.clone(), section: Some(part) }));
+            cited.places.extend(parts.into_iter().map(|part| Citation::new(text, Some(part))));
         } else if let Some(sections) = cursor.sections_alone() {
             let Some(text) = &of else { continue };
-            cited.places.extend(
-                sections.into_iter().map(|section| Citation { text: text.clone(), section: Some(section) }),
-            );
+            cited.places.extend(sections.into_iter().map(|section| Citation::new(text, Some(section))));
         } else {
+            cited.words += usize::from(cursor.rest().starts_with(char::is_alphabetic));
             cursor.step();
         }
         cited.texts.extend(cited.places[first..].iter().map(|place| place.text.clone()));
+        // `X.690, 8.1.3.4, rule 1, and 10.1, rule 1`
+        let mut is_one = cited.places.len() == first + 1;
+        while let Some(place) = cited.places.pop_if(|place| is_one && place.section.is_some()) {
+            let is_whole = cursor.has_rules() && (cursor.eat(", with") || cursor.eat(" with"));
+            let rules = cursor.rules();
+            let next = if rules.is_empty() { None } else { cursor.next_section() };
+            is_one = next.is_some();
+            let next = next.map(|section| Citation::new(&place.text, Some(section)));
+            if is_whole {
+                cited.places.push(place.clone());
+            }
+            cited.places.push(Citation { rules, ..place });
+            cited.places.extend(next);
+        }
         if is_only_named {
             cited.places.truncate(first);
         }
@@ -96,7 +128,7 @@ pub fn references(prose: &str, own: &str, labels: &Labels) -> Vec<Citation> {
     let mut cursor = Cursor { line: &line, at: 0 };
     let mut found = Vec::new();
     let mut add = |text: &str, sections: Vec<String>| {
-        let place = |section| Citation { text: text.to_string(), section };
+        let place = |section| Citation::new(text, section);
         let whole = sections.is_empty().then(|| place(None));
         found.extend(sections.into_iter().map(|section| place(Some(section))).chain(whole));
     };
@@ -708,6 +740,68 @@ impl<'a> Cursor<'a> {
         None
     }
 
+    /// Whether rules are named here, `, rule 3` or `, with rules 1 to 6`.
+    fn has_rules(&self) -> bool {
+        let rest = self.rest();
+        let rest = [", with", " with", ","].iter().find_map(|word| rest.strip_prefix(word)).unwrap_or(rest);
+        let numbers = [" rule ", " rules "].iter().find_map(|word| rest.strip_prefix(word));
+        numbers.is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+    }
+
+    /// `rule 3` or `Rules 1–3`, which is here and not behind a section.
+    fn stray_rule(&self) -> Option<String> {
+        let rest = self.rest();
+        let word = ["rules ", "rule ", "Rules ", "Rule "].into_iter().find(|word| rest.starts_with(word))?;
+        let digits = rest[word.len()..].bytes().take_while(u8::is_ascii_digit).count();
+        (digits > 0).then(|| rest[..word.len() + digits].to_string())
+    }
+
+    /// `, rule 3`, `, rules 1 to 3 and 5`, behind a section.
+    fn rules(&mut self) -> Vec<usize> {
+        if !self.has_rules() {
+            return vec![];
+        }
+        self.eat(",");
+        let is_one = self.eat(" rule ");
+        self.eat(" rules ");
+        let mut found: Vec<usize> = self.number().and_then(|own| own.parse().ok()).into_iter().collect();
+        while !is_one && !found.is_empty() {
+            let before = self.at;
+            let is_range = self.eat(" to ") || self.eat("–");
+            let is_next = is_range || [", and ", " and ", ", "].iter().any(|between| self.eat(between));
+            // `rules 2 and 3, 4.1`: that is a section.
+            let start = self.at;
+            let is_section = self.section(false).is_some_and(|own| own.contains('.'));
+            self.at = start;
+            let number = if is_next && !is_section { self.number() } else { None };
+            let number: Option<usize> = number.and_then(|own| own.parse().ok());
+            match (number, found.last()) {
+                (Some(number), Some(first)) if is_range && *first < number => {
+                    found.extend(first + 1..=number)
+                }
+                (Some(number), _) => found.push(number),
+                (None, _) => {
+                    self.at = before;
+                    break;
+                }
+            }
+        }
+        found
+    }
+
+    /// `, and 10.1` behind the rules of another section.
+    fn next_section(&mut self) -> Option<String> {
+        let start = self.at;
+        let is_next = [", and ", " and ", ", "].iter().any(|between| self.eat(between));
+        let found = if is_next { self.section(true) } else { None };
+        // `, and 3 more` is none.
+        let found = found.filter(|section| section.contains('.') || self.has_rules());
+        if found.is_none() {
+            self.at = start;
+        }
+        found
+    }
+
     /// `erratum 5930`, `errata 6248 and 6977`.
     fn errata(&mut self) -> Option<Vec<u32>> {
         if !self.eat_word(&["erratum ", "errata "]) {
@@ -755,6 +849,58 @@ mod tests {
     fn read(comment: &str, of: Option<&str>) -> Vec<String> {
         let places = citations(comment, of).places.into_iter();
         places.map(|place| place.text + ":" + place.section.as_deref().unwrap_or("*")).collect()
+    }
+
+    /// spec 003 FR14, spec 004 FR25: the rules that a comment names behind a section, and how many words it has besides.
+    #[test]
+    fn rules_are_named_behind_their_section() {
+        for (comment, rules, words) in [
+            ("The first octet is even (X.690, 8.1.3.5, rule 3).", "x690:8.1.3.5#3", 5),
+            ("X.690, 8.1, rules 1 to 3 and 5: so it is", "x690:8.1#1 x690:8.1#2 x690:8.1#3 x690:8.1#5", 3),
+            ("so (10.1, rules 1, 2, and 4), 7 of them", "x690:10.1#1 x690:10.1#2 x690:10.1#4", 3),
+            (
+                "X.690, 10, rule 1, 10.2, rules 1 and 2, and 11.1, rule 3: a",
+                "x690:10#1 x690:10.2#1 x690:10.2#2 x690:11.1#3",
+                1,
+            ),
+            ("X.690, 8.1, rule 3, and 8.2 say so", "x690:8.1#3", 2),
+            ("X.690, 8.1, with rules 1 and 2, and 8.2, rule 1", "x690:8.1#1 x690:8.1#2 x690:8.2#1", 0),
+            ("(X.690, 8.1 with rule 1)", "x690:8.1#1", 0),
+            ("X.690, 8.1, rule 2 and 5, rule 1, and 7 more", "x690:8.1#2 x690:5#1", 2),
+            ("X.690, 8.1, rules 2 and 5, and annex A, rule 1", "x690:8.1#2 x690:8.1#5 x690:A#1", 1),
+            ("X.690, 8.1, rules 1–3 and 5", "x690:8.1#1 x690:8.1#2 x690:8.1#3 x690:8.1#5", 0),
+            ("X.690, 8.1 and 8.2, rule 3", "", 1),
+            ("as it is there (see X.690, 8.1, rule 3)", "", 4),
+            ("a rule 3, and X.690, 8.1: rule 4", "", 4),
+        ] {
+            let cited = citations(comment, Some("x690"));
+            let of = |place: &Citation| {
+                let section = place.section.clone().unwrap_or_default();
+                let shown = place.rules.iter().map(|number| format!("{}:{section}#{number}", place.text));
+                shown.collect::<Vec<_>>()
+            };
+            let shown: Vec<String> = cited.places.iter().flat_map(of).collect();
+            assert_eq!(shown.join(" "), rules, "{comment}");
+            assert_eq!(cited.words, words, "{comment}");
+        }
+        assert_eq!(read("X.690, 8.1, rule 3, and 8.2 say so", None), ["x690:8.1", "x690:8.2"]);
+        let stray = |comment: &str| citations(comment, None).stray.join(", ");
+        for (comment, expected) in [
+            ("X.690, 8.1.3.5 (rule 3)", "rule 3"),
+            ("X.690, 8.1.3.5: Rules 4 and 5 say so", "Rules 4"),
+            ("rule 3 of X.690, 8.1.3.5", "rule 3"),
+            ("X.690, 8.1.3.5, step 2, rule 3", "rule 3"),
+            ("X.690, 8.1 and 8.2, rule 3", "rule 3"),
+            ("X.690, 8.1.3.5, rules 3 and 4, with a rule for each; its rules; \"8.1, rule 1\"", ""),
+        ] {
+            assert_eq!(stray(comment), expected, "{comment}");
+        }
+        let of_all = |comment: &str| {
+            let places = citations(comment, None).places.into_iter().filter(|place| place.rules.is_empty());
+            places.filter_map(|place| place.section).collect::<Vec<_>>()
+        };
+        assert_eq!(of_all("X.690, 8.1, with rules 1 and 2, 8.2, rule 1, and 8.3"), ["8.1", "8.3"]);
+        assert_eq!(of_all("X.690, 8.1 with rules of its own"), ["8.1"]);
     }
 
     /// spec 004 FR25: the places that a comment names, in every form that the libraries use.

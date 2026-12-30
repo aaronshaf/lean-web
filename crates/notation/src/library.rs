@@ -485,10 +485,11 @@ pub fn data(root: &Path, name: &str, version: &str) -> PathBuf {
     root.join("spec-data").join(name).join(version)
 }
 
-/// Whether such a directory has a transcription. One with a license only is there because sentences of the text are quoted (spec 003 FR14).
+/// Whether such a directory has a transcription. One with a license only is there because sentences of the text are quoted (spec 003 FR14), and
+/// one with `rules.txt` since they are named by their places (`crates/units`).
 pub fn is_transcribed(data: &Path) -> bool {
     let files = std::fs::read_dir(data).into_iter().flatten().flatten();
-    files.into_iter().any(|file| file.file_name() != "LICENSE.md")
+    files.into_iter().any(|file| file.file_name() != "LICENSE.md" && file.file_name() != "rules.txt")
 }
 
 /// What a function gives for each item, on all processors.
@@ -588,13 +589,15 @@ mod tests {
         assert_eq!(found, [("2.0", &[root.join("external/breaks/2.0/spec.html")][..])]);
     }
 
-    /// spec 003 FR14, spec 020 FR1: a text whose sentences are quoted has its license here, and is not transcribed for that.
+    /// spec 003 FR14, spec 020 FR1: a text whose sentences are quoted has its license here, and one whose sentences are named by their places
+    /// has the file of these. It is not transcribed for that.
     #[test]
     fn a_license_is_no_transcription() {
         let data = std::env::temp_dir().join(format!("lean-web-license-only-{}", std::process::id()));
         assert!(!is_transcribed(&data));
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("LICENSE.md"), "Copyright").unwrap();
+        std::fs::write(data.join("rules.txt"), "1\tall\t5\t0").unwrap();
         assert!(!is_transcribed(&data));
         std::fs::write(data.join("ropes.notation"), "").unwrap();
         assert!(is_transcribed(&data));

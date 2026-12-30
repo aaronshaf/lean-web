@@ -270,6 +270,9 @@ fn is_crate_root(path: &str) -> bool {
     )
 }
 
+/// What is made from a text and has none of its words, so that no license goes with it (`crates/units`).
+const WITHOUT_WORDS: &str = "rules.txt";
+
 /// `cargo xtask spec-data --check`: every version of a standard has its license beside it, because
 /// the text there is the standard's (spec 003 FR14).
 pub fn spec_data(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -285,6 +288,7 @@ fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
     let mut versions = BTreeSet::new();
     for (path, inside) in layout::under(tree, "spec-data/") {
         match inside.split('/').collect::<Vec<_>>()[..] {
+            [_, _, WITHOUT_WORDS] => {}
             [standard, version, _, ..] => {
                 versions.insert(format!("{}spec-data/{standard}/{version}", layout::part(path).0));
             }
@@ -468,6 +472,9 @@ mod tests {
             ("spec-data/a/2/x.txt", ""),
             ("spec-data/b/1/LICENSE.md", " "),
             ("spec-data/README.md", ""),
+            // The numbers of a text's sentences are none of its words.
+            ("spec-data/c/1/rules.txt", "1\t1\t5\t0"),
+            ("spec-data/a/2/rules.txt", "1\t1\t5\t0"),
         ]);
         let (findings, versions) = check_spec_data(&tree);
         assert_eq!(found(findings), ["spec-data/README.md", "spec-data/a/2", "spec-data/b/1"]);

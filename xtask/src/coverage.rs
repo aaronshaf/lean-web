@@ -275,7 +275,8 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
         let known = Known::of(repo)?;
         let programs = Programs::build(repo)?;
-        let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+        let (counted, _) =
+            known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
         write(Path::new(file), &Tally::of(&known, &counted)?)?;
         return Ok(Verdict::Pass);
     }
@@ -285,6 +286,23 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         return check(repo, &base);
     }
     let known = Known::of(repo)?;
+    if let Some(what) = args.value("show") {
+        ensure!(args.positional.is_empty(), "`--show` is about one text");
+        print!("{}", known.ask_of(repo, "show", what)?);
+        return Ok(Verdict::Pass);
+    }
+    if let Some(name) = args.value("rules") {
+        ensure!(args.positional.is_empty(), "`--rules` is about one text");
+        let rules = known.ask_of(repo, "rules", name)?;
+        let path = known.place_of_rules(name)?;
+        for line in known.what_rules_change(name, &path, &rules) {
+            println!("{line}");
+        }
+        let path = repo.path(&path);
+        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+        std::fs::write(&path, rules).with_context(|| format!("writing {}", path.display()))?;
+        return Ok(Verdict::Pass);
+    }
     for name in &args.positional {
         let is_one = known.rows.iter().any(|row| row.subsystem == *name);
         let all: Vec<String> = known.rows.iter().map(|row| format!("`{}`", row.subsystem)).collect();
@@ -295,7 +313,9 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     })?;
     let no_text = no_text(&known)?;
     let programs = Programs::build(repo)?;
-    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let (counted, mut wrong) =
+        known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let verdict = tree::report("coverage", &mut wrong);
     print!("{}", counted.show(&args.positional, &known.there));
     let set = known.versions.set(DEFAULT_SET)?;
     let specs = specs::read(&known.tree).0;
@@ -322,7 +342,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         }
         println!("\n{}", of_suites(&suites));
     }
-    Ok(Verdict::Pass)
+    Ok(verdict)
 }
 
 /// What a checkout says of its texts, before anybody reads them.
@@ -386,18 +406,82 @@ impl Known {
     /// The inputs whose texts are not here, each with what to do to have it.
     fn how_to_get(&self) -> Vec<String> {
         let inputs: BTreeSet<&str> = self.gone.iter().map(|text| text.input.as_str()).collect();
-        let how = |name: &str| {
-            let (_, input) = self.versions.inputs().find(|(own, _)| *own == name)?;
-            Some(versions::to_get(name, input.versions.values().last()?))
-        };
-        inputs.into_iter().filter_map(|name| Some(format!("{name}: {}", how(name)?))).collect()
+        inputs
+            .into_iter()
+            .filter_map(|name| Some(format!("{name}: {}", self.how_to_get_one(name)?)))
+            .collect()
     }
 
-    /// The units of every text that is here, each by its reader, whose program `start` starts.
-    fn count(&self, repo: &Repo, readers: &[Reader], start: &Start<'_>) -> Result<Counted> {
-        let units = read(readers, self.versions.set(DEFAULT_SET)?, &self.there, &self.whose, start)?;
-        Counted::new(self.rows.clone(), units, &self.there, &self.whose)
-            .with_context(|| format!("counting in {}", repo.root.display()))
+    fn how_to_get_one(&self, name: &str) -> Option<String> {
+        let (_, input) = self.versions.inputs().find(|(own, _)| *own == name)?;
+        Some(versions::to_get(name, input.versions.values().last()?))
+    }
+
+    /// What the reader of a text says to `rules <text>`, or to `show <text>:<unit>`: the crate that counts its units.
+    fn ask_of(&self, repo: &Repo, command: &str, what: &str) -> Result<String> {
+        let name = what.split(':').next().unwrap_or_default();
+        let is_here = |text: &&Text| text.name == name;
+        if let Some(text) = self.gone.iter().find(|text| text.name == name) {
+            bail!("{name} is not here: {}", self.how_to_get_one(&text.input).context("it is no input")?);
+        }
+        let text =
+            self.there.iter().find(is_here).with_context(|| format!("no text `{name}` in external.toml"))?;
+        let all = readers_in(&self.tree)?;
+        let (of_each, _) = readers(&all, std::slice::from_ref(text), files_of)?;
+        let reader = of_each.iter().find(|(_, own)| !own.is_empty()).map(|(reader, _)| *reader);
+        let reader = reader.with_context(|| format!("no crate reads {name}"))?;
+        let programs = Programs::build_these(repo, &BTreeSet::from([reader.package.clone()]))?;
+        let mut program = programs.command(&reader.package);
+        program.args([command, what]);
+        ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
+    }
+
+    /// Where the file of the rules of a text goes: `spec-data/<text>/<version>/rules.txt` in the part of the project that has the spec of its
+    /// subsystem.
+    fn place_of_rules(&self, name: &str) -> Result<String> {
+        let version = self.versions.set(DEFAULT_SET)?.version(name)?;
+        let inside = format!("spec-data/{name}/{version}/rules.txt");
+        let is_there = |path: &&String| layout::part(path).1 == inside;
+        if let Some(path) = self.tree.files.keys().find(is_there) {
+            return Ok(path.clone());
+        }
+        let subsystem = self.there.iter().find(|text| text.name == name).map(|text| &text.subsystem);
+        let row = self.rows.iter().find(|row| Some(&row.subsystem) == subsystem);
+        let specs = specs::read(&self.tree).0;
+        let spec = row.and_then(|row| row.specs.iter().find_map(|spec| specs.get(spec)));
+        let spec = spec.with_context(|| format!("no spec is about {name}"))?;
+        Ok(format!("{}{inside}", layout::part(&spec.path).0))
+    }
+
+    /// How much is in the file of the rules of a text, and which units are other ones than in the file that is there. Who has written down
+    /// something of these has to look at them.
+    fn what_rules_change(&self, name: &str, path: &str, rules: &str) -> Vec<String> {
+        let is_line = |line: &&str| !line.starts_with('#');
+        let now: BTreeSet<&str> = rules.lines().filter(is_line).collect();
+        let units = now.iter().filter(|line| line.contains("\tall\t")).count();
+        let mut found = vec![format!("{path}: {units} units with {} rules", now.len() - units)];
+        let before = self.tree.files.get(path).map_or("", String::as_str);
+        let others = before.lines().filter(is_line).filter(|line| !now.contains(line));
+        let others: BTreeSet<&str> = others.filter_map(|line| line.split('\t').next()).collect();
+        let is_there = |unit: &str| now.iter().any(|line| line.split('\t').next() == Some(unit));
+        found.extend(others.iter().map(|unit| match is_there(unit) {
+            true => {
+                format!(
+                    "{unit} is another one now: `cargo xtask coverage --show {name}:{unit}` has who names it"
+                )
+            }
+            false => format!("{unit} is gone"),
+        }));
+        found
+    }
+
+    /// The units of every text that is here, each by its reader, whose program `start` starts, and what the readers say is wrong.
+    fn count(&self, repo: &Repo, readers: &[Reader], start: &Start<'_>) -> Result<(Counted, Vec<Finding>)> {
+        let set = self.versions.set(DEFAULT_SET)?;
+        let (units, wrong) =
+            read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), start)?;
+        let counted = Counted::new(self.rows.clone(), units, &self.there, &self.whose);
+        Ok((counted.with_context(|| format!("counting in {}", repo.root.display()))?, wrong))
     }
 }
 
@@ -482,13 +566,13 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
         commits::since(repo, base)?.into_iter().map(|commit| commit.message).collect();
     let said = Said::read(&messages)?;
     let programs = Programs::build(repo)?;
-    let counted = known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let (counted, mut findings) =
+        known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
     let now = Tally::of(&known, &counted)?;
     keep(repo, &now)?;
     let at_base =
         at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))?;
     let mut before = at_base.clone();
-    let mut findings = Vec::new();
     let is_same =
         |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
     let again = match before.names().any(|name| is_same(&name)) {
@@ -772,7 +856,7 @@ fn by_ours(repo: &Repo, programs: &Programs, ours: &Known, commit: &str) -> Resu
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
     let known = Known::of(&tree)?.read_by(&tree, ours)?;
-    let counted = known.count(&tree, &readers_in(&ours.tree)?, &|package| {
+    let (counted, _) = known.count(&tree, &readers_in(&ours.tree)?, &|package| {
         let mut command = programs.command(package);
         command.current_dir(&tree.root);
         command
@@ -1080,6 +1164,11 @@ fn readers_in(tree: &Tree) -> Result<Vec<Reader>> {
     Ok(crates.filter_map(|own| Some(Reader { package: own.name, counts: own.metadata.coverage? })).collect())
 }
 
+/// The names of the files of a text.
+fn files_of(text: &Text) -> Result<Vec<String>> {
+    Ok(text.files()?.iter().map(|path| last(path).to_string()).collect())
+}
+
 /// Each crate with the texts that it reads.
 type OfEach<'a> = Vec<(&'a Reader, Vec<&'a Text>)>;
 
@@ -1131,35 +1220,51 @@ fn matches(pattern: &str, name: &str) -> bool {
     rest.len() >= last.len() && rest.ends_with(last)
 }
 
-/// The units of every text: from its reader, or else its sections.
+/// The texts whose sentences are named by their places, each with the file of these (`crates/units`).
+fn files_of_rules(tree: &Tree) -> BTreeMap<String, String> {
+    let of = |path: &String| match layout::part(path).1.split('/').collect::<Vec<_>>()[..] {
+        ["spec-data", text, _, "rules.txt"] => Some((text.to_string(), path.clone())),
+        _ => None,
+    };
+    tree.files.keys().filter_map(of).collect()
+}
+
+/// The units of every text: from its reader, or else its sections. And what the readers say is wrong.
 fn read(
     all: &[Reader],
     set: VersionSet<'_>,
     texts: &[Text],
     whose: &Whose,
+    with_rules: &BTreeMap<String, String>,
     start: &Start<'_>,
-) -> Result<Vec<Unit>> {
-    let names = |text: &Text| Ok(text.files()?.iter().map(|path| last(path).to_string()).collect());
-    let (of_each, unread) = readers(all, texts, names)?;
+) -> Result<(Vec<Unit>, Vec<Finding>)> {
+    let (of_each, unread) = readers(all, texts, files_of)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
     let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
         let mut asked = Vec::new();
         for (reader, own) in &of_each {
-            asked.push(scope.spawn(move || ask(start(&reader.package), set, reader, own)));
+            let mut program = start(&reader.package);
+            program.arg("coverage");
+            asked.push(scope.spawn(move || ask(program, set, reader, own)));
         }
         asked.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
     });
-    let mut units = Vec::new();
+    let (mut units, mut findings) = (Vec::new(), Vec::new());
     let copied = |text: &Text| -> Result<Vec<PathBuf>> {
         let of = whose.copies.get(&text.name).into_iter().flatten();
         of.map(|input| set.directory(input)).collect()
     };
     for text in unread {
         units.extend(sections(text, &text.files()?, &copied(text)?)?);
+        let of_rules = with_rules.get(&text.name);
+        findings.extend(
+            of_rules.map(|path| Finding::new(path, 0, "no crate reads its text and holds it to that")),
+        );
     }
     for ((Reader { package, .. }, own), lines) in of_each.into_iter().zip(all_lines) {
         let lines = lines.with_context(|| format!("{package} counts its texts"))?;
-        let (mut of_reader, read) = said(package, &own, &lines)?;
+        let (mut of_reader, read, wrong) = said(package, &own, with_rules, &lines)?;
+        findings.extend(wrong);
         for text in own {
             let left = left_of(package, text, read.get(&text.name))?;
             if !left.is_empty() {
@@ -1168,7 +1273,7 @@ fn read(
         }
         units.extend(of_reader);
     }
-    Ok(units)
+    Ok((units, findings))
 }
 
 /// The files of a text that its reader has not read. A text can be of the right kind, and written in a way that the crate does not know yet:
@@ -1210,15 +1315,37 @@ struct Read {
     read: BTreeMap<String, usize>,
 }
 
+/// What its reader says is wrong with how the repository names what a text says: a line of these beside those of the units. A text with a file of
+/// rules has one also where nothing is wrong, so that nobody takes a file for right that was not looked at.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Wrong {
+    text: String,
+    wrong: Vec<String>,
+}
+
 /// The files of each text that its reader has read.
 type AllRead = BTreeMap<String, BTreeMap<String, usize>>;
 
-/// What a reader has printed: the units of its texts, and which files of each it has read.
-fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead)> {
-    let (mut units, mut read) = (Vec::<Unit>::new(), BTreeMap::new());
+/// What a reader has printed: the units of its texts, which files of each it has read, and what is wrong. `with_rules` are the texts whose
+/// sentences are named by their places, each with the file of these.
+fn said(
+    package: &str,
+    own: &[&Text],
+    with_rules: &BTreeMap<String, String>,
+    lines: &str,
+) -> Result<(Vec<Unit>, AllRead, Vec<Finding>)> {
+    let (mut units, mut read, mut findings) = (Vec::<Unit>::new(), BTreeMap::new(), Vec::new());
+    let mut held = BTreeSet::new();
     for line in lines.lines() {
         let context = || format!("{package} prints `{line}`");
         let value: serde_json::Value = serde_json::from_str(line).with_context(context)?;
+        if value.get("wrong").is_some() {
+            let Wrong { text, wrong } = serde_json::from_value(value).with_context(context)?;
+            findings.extend(wrong.into_iter().map(|message| Finding::new(&text, 0, message)));
+            held.insert(text);
+            continue;
+        }
         if value.get("read").is_none() {
             units.push(serde_json::from_value(value).with_context(context)?);
             continue;
@@ -1234,6 +1361,7 @@ fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead
     }
     let counted: BTreeSet<&str> = units.iter().map(|unit| unit.text.as_str()).collect();
     let named = counted.iter().copied().chain(read.keys().map(String::as_str));
+    let named = named.chain(held.iter().map(String::as_str));
     if let Some(other) = named.into_iter().find(|name| own.iter().all(|text| text.name != **name)) {
         bail!("{package} counts `{other}`, which it was not given");
     }
@@ -1244,17 +1372,21 @@ fn said(package: &str, own: &[&Text], lines: &str) -> Result<(Vec<Unit>, AllRead
     if let Some(empty) = read.keys().find(|name| !counted.contains(&name[..])) {
         bail!("{package} has read {empty}, and finds nothing in it");
     }
+    let not_held = own.iter().filter(|text| !held.contains(&text.name));
+    findings.extend(not_held.filter_map(|text| with_rules.get(&text.name)).map(|path| {
+        let message = format!("{package} does not hold it to its text, as `units::run` does");
+        Finding::new(path, 0, message)
+    }));
     for (text, files) in &read {
         let all = units.iter().filter(|unit| unit.text == *text).count();
         let of_files: usize = files.values().sum();
         ensure!(all == of_files, "{package} counts {all} units of {text}, and {of_files} in its files");
     }
-    Ok((units, read))
+    Ok((units, read, findings))
 }
 
 /// What a reader prints about its texts.
 fn ask(mut command: Command, set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<String> {
-    command.arg("coverage");
     let mut given: Vec<(&str, PathBuf)> =
         texts.iter().map(|text| (text.name.as_str(), text.place())).collect();
     for name in &reader.counts.reads {
@@ -3083,8 +3215,28 @@ mod tests {
         let own: Vec<&Text> = texts.iter().collect();
         let unit = r#"{"text":"one","unit":"3.1","kind":"algorithm","waits":[]}"#;
         let read = r#"{"text":"one","read":{"a.html":1,"b.html":0}}"#;
-        let (units, files) = said("pages", &own, &format!("{unit}\n{read}\n")).unwrap();
-        assert_eq!((units.len(), files["one"]["a.html"]), (1, 1));
+        let none = BTreeMap::new();
+        let (units, files, wrong) = said("pages", &own, &none, &format!("{unit}\n{read}\n")).unwrap();
+        assert_eq!((units.len(), files["one"]["a.html"], wrong.len()), (1, 1, 0));
+        // What is wrong with the rules of a text, and not with its reader, is told and counted all the same.
+        let wrong = r#"{"text":"one","wrong":["3.1, rule 1 is new"]}"#;
+        let (units, _, wrong) = said("pages", &own, &none, &format!("{unit}\n{read}\n{wrong}")).unwrap();
+        assert_eq!(
+            (units.len(), &wrong[0].path[..], &wrong[0].message[..]),
+            (1, "one", "3.1, rule 1 is new")
+        );
+        // A file of rules is held to its text by who reads it, and who says nothing of it has not done so.
+        let rules = "subprojects/crypto/spec-data/one/7/rules.txt";
+        let tree = Tree::of(&[(rules, "# x\n"), ("spec-data/two/7/LICENSE.md", "x")]);
+        let with_rules = files_of_rules(&tree);
+        let held = |line: &str| {
+            let lines = format!("{unit}\n{read}\n{line}");
+            said("pages", &own, &with_rules, &lines).unwrap().2
+        };
+        let not_held = held("");
+        assert_eq!((not_held.len(), &not_held[0].path[..]), (1, rules));
+        assert_eq!(not_held[0].message, "pages does not hold it to its text, as `units::run` does");
+        assert_eq!(held(r#"{"text":"one","wrong":[]}"#).len(), 0);
         // Of `two` it says nothing: it could not read it.
         assert!(!files.contains_key("two"));
         for (lines, why) in [
@@ -3105,7 +3257,7 @@ mod tests {
                 "does not say what kind of unit `4` of one is",
             ),
         ] {
-            let error = said("pages", &own, &lines).unwrap_err().to_string();
+            let error = said("pages", &own, &none, &lines).unwrap_err().to_string();
             assert!(error.contains(why), "{error}");
         }
         let place = std::env::temp_dir().join(format!("lean-web-coverage-read-{}", std::process::id()));
@@ -3136,6 +3288,61 @@ mod tests {
             assert!(error.contains(why), "{error}");
         }
         std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 003 FR14, spec 004 FR25: the file of the rules of a text is in the part of the project that has the spec of its subsystem, or where it
+    /// is already; and a unit that is another one than in the file is told.
+    #[test]
+    fn rules_are_beside_their_spec() {
+        let pins = |name: &str| {
+            let hash = "0".repeat(64);
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.7]\n\
+                 files = {{ a = \"https://example.com/a\" }}\nhash = \"sha256:{hash}\"\nlicense = \"MIT\"\n"
+            )
+        };
+        let versions = Versions::parse(
+            Path::new("/nowhere"),
+            &(pins("one") + &pins("two") + &pins("three")),
+            "[latest]\none = \"7\"\ntwo = \"7\"\nthree = \"7\"\n",
+        );
+        let spec = "# Spec 1: X\n\n**Status**: DRAFT\n";
+        let known = Known {
+            tree: Tree::of(&[
+                ("subprojects/crypto/specs/001-shapes/spec.md", spec),
+                ("specs/002-words/spec.md", spec),
+                (
+                    "subprojects/net/spec-data/three/7/rules.txt",
+                    "# x\n1\tall\t5\t0a\n1\t1\t5\t0b\n2\tall\t3\t0c\n4\tall\t3\t0f\n",
+                ),
+            ]),
+            rows: rows(),
+            versions: versions.unwrap(),
+            about: BTreeMap::new(),
+            whose: Whose::default(),
+            there: vec![text("one", "Shapes"), text("two", "Words"), text("three", "Shapes")],
+            gone: vec![],
+        };
+        let place = |name: &str| known.place_of_rules(name).unwrap();
+        assert_eq!(place("one"), "subprojects/crypto/spec-data/one/7/rules.txt");
+        assert_eq!(place("two"), "spec-data/two/7/rules.txt");
+        assert_eq!(place("three"), "subprojects/net/spec-data/three/7/rules.txt");
+        let now = "# y\n1\tall\t6\t0d\n1\t1\t5\t0b\n2\tall\t3\t0c\n3\tall\t9\t0e\n";
+        let expected = [
+            "subprojects/net/spec-data/three/7/rules.txt: 3 units with 1 rules",
+            "1 is another one now: `cargo xtask coverage --show three:1` has who names it",
+            "4 is gone",
+        ];
+        assert_eq!(known.what_rules_change("three", &place("three"), now), expected);
+        // A text that nobody can fetch is asked of the person, not of `fetch` alone.
+        let by_hand = pins("four")
+            .replace("[four.versions.7]", "[four.versions.7]\nby-hand = \"https://example.com/shop\"")
+            .replace("a = \"https://example.com/a\"", &format!("a = \"sha256:{}\"", "0".repeat(64)));
+        let versions = Versions::parse(Path::new("/nowhere"), &by_hand, "[latest]\nfour = \"7\"\n").unwrap();
+        let known = Known { versions, there: vec![], gone: vec![text("four", "Shapes")], ..known };
+        let why = known.ask_of(&Repo { root: "/nowhere".into() }, "rules", "four").unwrap_err().to_string();
+        let how = "four is not here: get your own copy from https://example.com/shop, and run `cargo xtask fetch four --from <file>`";
+        assert_eq!(why, how);
     }
 
     /// spec 004 FR25: of a text that is another one with changes in it, the changes count: what is new or has other words, and what it takes out.

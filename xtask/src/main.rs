@@ -110,6 +110,16 @@ pub const COMMANDS: &[Command] = &[
                 value: "file",
                 help: "write which units of every text are done, as the check of a later commit reads it",
             },
+            Arg::Value {
+                name: "show",
+                value: "text>:<unit",
+                help: "show a unit of a text and those below it, with the comments that name it and its rules, for who holds these to the text",
+            },
+            Arg::Value {
+                name: "rules",
+                value: "text",
+                help: "write the file of the rules of a text whose words may not be here, `spec-data/<text>/<version>/rules.txt`",
+            },
             Arg::Positional {
                 name: "subsystem",
                 help: "a row of spec 006's map, for its texts and all that they wait for; every subsystem without one",

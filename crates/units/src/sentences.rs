@@ -1,5 +1,6 @@
 //! What a passage of a text says that binds: what must, should or may be. And which of it is quoted somewhere.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use crate::citations::{Citation, citations};
@@ -33,16 +34,29 @@ pub enum Form {
     Code,
 }
 
+/// What a text says of words that bind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Convention {
+    /// They do so in small letters and in capitals.
+    #[default]
+    Rfc2119,
+    /// Only in capitals.
+    Rfc8174,
+    /// Nothing. Then capitals are those of a notation, where they are in one: `OPTIONAL` and `MUST CONTAIN` are of ASN.1.
+    None,
+}
+
 /// A passage: paragraphs, and what is no prose between them.
 #[derive(Clone, Debug, Default)]
 pub struct Passage {
     /// Everything, in one line for each paragraph.
     text: String,
+    /// What each paragraph is made of, and how far to the right it begins, in points.
+    paragraphs: Vec<(Form, f64)>,
     words: Vec<Word>,
     /// The words that bind, by their numbers.
     bindings: Vec<(usize, Binding)>,
-    /// Whether the text says that such words bind only in capitals, as RFC 8174 has it.
-    only_capitals: bool,
+    convention: Convention,
 }
 
 #[derive(Clone, Debug)]
@@ -76,10 +90,21 @@ const QUOTES: [char; 6] = ['"', '“', '”', '\'', '’', '‘'];
 impl Passage {
     /// A passage of a text that says that words bind "when, and only when, they appear in all capitals".
     pub fn of_capitals() -> Passage {
-        Passage { only_capitals: true, ..Passage::default() }
+        Passage { convention: Convention::Rfc8174, ..Passage::default() }
+    }
+
+    /// A passage of a text that does not say what words in capitals mean.
+    pub fn without_convention() -> Passage {
+        Passage { convention: Convention::None, ..Passage::default() }
     }
 
     pub fn push(&mut self, paragraph: &str, form: Form) {
+        self.push_at(paragraph, form, 0.0);
+    }
+
+    /// Add a paragraph that begins so many points to the right, which says in which list it stands.
+    pub fn push_at(&mut self, paragraph: &str, form: Form, left: f64) {
+        self.paragraphs.push((form, left));
         let start = self.text.len();
         let line = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
         self.text += &line;
@@ -116,12 +141,14 @@ impl Passage {
             const BE: [&str; 7] = ["is", "are", "be", "was", "were", "been", "being"];
             [1, 2].iter().any(|n| word_before(*n).is_some_and(|word| BE.contains(&word)))
         };
+        let has_convention = self.convention != Convention::None;
+        let has_capitals = has_convention || form == Form::Prose;
         match word {
-            "MUST" | "SHALL" | "REQUIRED" => Some(Binding::Must),
-            "SHOULD" | "RECOMMENDED" | "OUGHT" => Some(Binding::Should),
-            "MAY" => Some(Binding::May),
-            "OPTIONAL" if form == Form::Prose => Some(Binding::May),
-            _ if form == Form::Code || self.only_capitals => None,
+            "MUST" | "SHALL" | "REQUIRED" if has_capitals => Some(Binding::Must),
+            "SHOULD" | "RECOMMENDED" | "OUGHT" if has_capitals => Some(Binding::Should),
+            "MAY" if has_capitals => Some(Binding::May),
+            "OPTIONAL" if has_convention && form == Form::Prose => Some(Binding::May),
+            _ if form == Form::Code || self.convention == Convention::Rfc8174 => None,
             "must" | "Must" | "shall" | "Shall" | "forbidden" | "prohibited" | "disallowed" => {
                 Some(Binding::Must)
             }
@@ -167,6 +194,76 @@ impl Passage {
         let own = &line[start..end];
         let start = from + start + (own.len() - own.trim_start().len());
         start..start + own.trim().len()
+    }
+
+    /// The rules of the passage: its sentences that bind, in their order. An item of a list stands with the sentence that announces it, as
+    /// `If the encoding is primitive, then:`, and one that announces a list stands with those of its items that are no rules by themselves:
+    /// `A sender shall:` says nothing without them. When all of them are rules, it stands with each and is none itself.
+    pub fn rules(&self) -> Vec<Rule> {
+        self.rules_and_more().0
+    }
+
+    /// Whether the passage says something that is part of no rule.
+    pub fn says_more(&self) -> bool {
+        self.rules_and_more().1
+    }
+
+    fn rules_and_more(&self) -> (Vec<Rule>, bool) {
+        let mut found: Vec<Rule> = Vec::new();
+        let mut has_more = false;
+        let mut lists = Lists::default();
+        let mut at = 0;
+        for (line, &(form, left)) in self.text.lines().zip(&self.paragraphs) {
+            let from = at;
+            at += line.len() + 1;
+            let marks = marks_of_an_item(line);
+            // What stands between paragraphs and is about them, or no prose: a note, an example, a formula.
+            let is_note = line.starts_with("NOTE") || line.starts_with("EXAMPLE");
+            let is_beside = marks.is_empty() && (is_note || form != Form::Prose);
+            if !is_beside {
+                lists.place(&marks, left);
+            }
+            let around: Vec<Announced> = if is_beside { vec![] } else { lists.announced() };
+            let mut last = None;
+            let mut start = 0;
+            for end in sentence_ends(line).into_iter().chain([line.len()]) {
+                let own = line[start..end].trim();
+                let bindings = self.bindings_at(from + start..from + end);
+                start = end;
+                if own.is_empty() {
+                    continue;
+                }
+                let mut rule = None;
+                if !bindings.is_empty() {
+                    around.iter().filter_map(|own| own.rule).for_each(|rule| found[rule].has_rules = true);
+                    let before = around.iter().map(|own| format!("{}\n", own.text)).collect();
+                    rule = Some(found.len());
+                    let items = String::new();
+                    found.push(Rule { own: own.to_string(), before, items, bindings, has_rules: false });
+                    lists.now.iter_mut().filter(|_| !is_beside).for_each(|list| list.is_said = true);
+                } else if let Some(of) = lists.now.last().filter(|list| !is_beside && !list.is_said)
+                    && let Some(Announced { rule: Some(of), .. }) = of.announced
+                {
+                    rule = Some(of);
+                    found[of].items += &format!("\n{own}");
+                } else {
+                    has_more = true;
+                }
+                last = announces(own, form).then(|| Announced { text: own.to_string(), rule });
+            }
+            // A note between a sentence and its list changes nothing.
+            if !is_beside || last.is_some() {
+                lists.before = Some(Before { announced: last, left, depth: lists.now.len() });
+            }
+        }
+        found.retain(|rule| !rule.has_rules || !rule.items.is_empty());
+        (found, has_more)
+    }
+
+    /// What the words in a part of the text bind to.
+    fn bindings_at(&self, place: Range<usize>) -> BTreeSet<Binding> {
+        let is_there = |(i, _): &&(usize, Binding)| place.contains(&self.words[*i].place.start);
+        self.bindings.iter().filter(is_there).map(|(_, binding)| *binding).collect()
     }
 
     /// Every sentence that binds, with all that it says.
@@ -303,14 +400,157 @@ impl Passage {
     }
 }
 
+/// A sentence that says what must, should or may be.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rule {
+    pub own: String,
+    /// The sentences that announce the lists that it is in, each with a line break.
+    before: String,
+    /// The items that it announces and that are no rules, each behind a line break.
+    pub items: String,
+    pub bindings: BTreeSet<Binding>,
+    /// Whether it announces some that are.
+    has_rules: bool,
+}
+
+impl Rule {
+    /// All that it says, with what stands around it in its lists.
+    pub fn text(&self) -> String {
+        format!("{}{}{}", self.before, self.own, self.items)
+    }
+}
+
+/// The sentence that announces a list.
+#[derive(Clone, Debug)]
+struct Announced {
+    text: String,
+    /// The rule that it is or belongs to.
+    rule: Option<usize>,
+}
+
+/// Whether a sentence announces a list that stands behind it: with a colon, or in the middle of it, as in `represented by either`.
+fn announces(sentence: &str, form: Form) -> bool {
+    const OPEN: [&str; 16] = [
+        "and", "are", "as", "be", "by", "either", "for", "if", "is", "of", "or", "that", "then", "to",
+        "when", "where",
+    ];
+    let last = sentence.rsplit(' ').next().unwrap_or_default();
+    sentence.ends_with(':') || form == Form::Prose && OPEN.contains(&last)
+}
+
+/// A list of items.
+struct List {
+    /// Nothing where no sentence announces it.
+    announced: Option<Announced>,
+    /// How far to the right its items begin.
+    left: f64,
+    /// What the last item begins with.
+    last: Vec<Mark>,
+    /// Whether the last item has said a rule. What follows there belongs to that, and not to the sentence that announces the list.
+    is_said: bool,
+}
+
+/// The paragraph before, how far to the right it begins, and in how many lists it is.
+struct Before {
+    announced: Option<Announced>,
+    left: f64,
+    depth: usize,
+}
+
+/// The lists that a paragraph is in, the innermost last. A page shows them by how far to the right their items begin.
+#[derive(Default)]
+struct Lists {
+    now: Vec<List>,
+    before: Option<Before>,
+}
+
+/// What begins no further apart than this, in points, is meant to begin at the same place: `10.` begins one digit before `9.`.
+const NEAR: f64 = 8.0;
+
+impl Lists {
+    /// Go on to the next paragraph, which begins with these marks if it is an item.
+    fn place(&mut self, marks: &[Mark], left: f64) {
+        if marks.is_empty() {
+            // Behind the items' marks it is a part of the last one, and else behind the list.
+            self.now.retain(|list| list.left < left - NEAR);
+            return;
+        }
+        let is_here = |list: &List| (list.left - left).abs() <= NEAR;
+        if let Some(at) = self.now.iter().rposition(|list| is_here(list) && !list.next(marks).is_empty()) {
+            self.now.truncate(at + 1);
+            let list = &mut self.now[at];
+            list.last = list.next(marks);
+            list.is_said = false;
+            return;
+        }
+        // A list begins. Where the item before announces it with a colon, it can begin where that one does and is still in it.
+        let before = self.before.take().filter(|own| own.left <= left + NEAR && own.announced.is_some());
+        let depth = before.as_ref().map_or(0, |own| own.depth);
+        let mut at = 0;
+        self.now.retain(|list| {
+            at += 1;
+            list.left < left - NEAR || at <= depth && is_here(list)
+        });
+        let announced = before.and_then(|own| own.announced);
+        self.now.push(List { announced, left, last: marks.to_vec(), is_said: false });
+    }
+
+    /// The sentences that announce these lists.
+    fn announced(&self) -> Vec<Announced> {
+        self.now.iter().filter_map(|list| list.announced.clone()).collect()
+    }
+}
+
+impl List {
+    /// The marks of an item that go on from the last one; none where they do not.
+    fn next(&self, marks: &[Mark]) -> Vec<Mark> {
+        let is_next = |own: &&Mark| {
+            self.last.iter().any(|last| match (last, own) {
+                (Mark::Letter(last), Mark::Letter(own))
+                | (Mark::Digit(last), Mark::Digit(own))
+                | (Mark::Roman(last), Mark::Roman(own)) => last + 1 == *own,
+                (last, own) => (last, *own) == (&Mark::Sign, &Mark::Sign),
+            })
+        };
+        marks.iter().filter(is_next).copied().collect()
+    }
+}
+
+/// What an item begins with: `a)` and `(b)`, `1.`, `iv)`, or a sign.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mark {
+    Letter(usize),
+    Digit(usize),
+    Roman(usize),
+    Sign,
+}
+
+/// What a paragraph begins with that is an item of a list, in every way to read it, for `i)` is a letter and a number; and nothing for others.
+fn marks_of_an_item(line: &str) -> Vec<Mark> {
+    const ROMAN: [&str; 12] = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+    let mark = line.split(' ').next().unwrap_or_default();
+    if matches!(mark, "–" | "—" | "-" | "•" | "*" | "o") {
+        return vec![Mark::Sign];
+    }
+    let Some(inside) = mark.strip_suffix([')', '.']) else { return vec![] };
+    let inside = inside.strip_prefix('(').unwrap_or(inside);
+    let roman = ROMAN.iter().position(|own| *own == inside).map(|n| Mark::Roman(n + 1));
+    let letter = match inside.as_bytes() {
+        [letter @ b'a'..=b'z'] => Some(Mark::Letter(usize::from(letter - b'a') + 1)),
+        _ => None,
+    };
+    let digit = inside.parse().ok().filter(|_| inside.len() < 3).map(Mark::Digit);
+    [roman, letter, digit].into_iter().flatten().collect()
+}
+
 /// So many words of a quotation are from every place where they stand.
 const LONG: usize = 8;
 
 /// How many words a quotation has at least, for one or two are in every text.
 const LEAST: usize = 3;
 
-/// The fewest words of a quotation that say anything.
-const SHORT: usize = 4;
+/// The fewest words that say anything of a sentence: of a quotation, and of a comment for each rule that it names.
+pub const SHORT: usize = 4;
 
 /// What stands between quotation marks: its pieces, for `…` leaves something out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -519,9 +759,9 @@ fn sentences_of(part: &str) -> Vec<&str> {
 }
 
 /// Words with a full stop that ends no sentence.
-const ABBREVIATIONS: [&str; 24] = [
+const ABBREVIATIONS: [&str; 25] = [
     "e.g", "i.e", "etc", "cf", "vs", "sec", "sect", "fig", "al", "no", "nos", "inc", "dr", "mr", "mrs", "st",
-    "approx", "resp", "eq", "pp", "vol", "ed", "eds", "viz",
+    "approx", "resp", "eq", "pp", "vol", "ed", "eds", "viz", "rec",
 ];
 
 /// Where the sentences of a paragraph end.
@@ -602,6 +842,19 @@ mod tests {
         let mut capitals = Passage::of_capitals();
         capitals.push("Keys must be secret, and MUST be long. Nonces should be new.", Form::Prose);
         assert_eq!(capitals.sentences(), [(Must, "Keys must be secret, and MUST be long.")]);
+        // One that does not say what capitals mean has words of ASN.1 in them.
+        let of = |paragraph: &str, form: Form| {
+            let mut passage = Passage::without_convention();
+            passage.push(paragraph, form);
+            passage.sentences().into_iter().map(|(binding, _)| binding).collect::<Vec<_>>()
+        };
+        assert_eq!(of("With OPTIONAL behind it a value shall be new.", Form::Prose), [Must]);
+        assert_eq!(of("With OPTIONAL behind it nobody has to give a value.", Form::Prose), []);
+        assert_eq!(
+            of("top OBJECT-CLASS ::= { MUST CONTAIN {objectClass} } -- it must be so", Form::Notation),
+            [Must]
+        );
+        assert_eq!(of("It MUST be non-critical.", Form::Prose), [Must]);
     }
 
     /// spec 004 FR25: a sentence ends at its full stop, and not at that of an abbreviation, a number or a section.

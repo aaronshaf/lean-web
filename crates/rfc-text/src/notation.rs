@@ -99,6 +99,7 @@ pub fn form(paragraph: &Paragraph, named: Named) -> Form {
     };
     match construct(paragraph, named) {
         Some(Construct::C | Construct::Python) => Form::Code,
+        Some(Construct::Asn1) => Form::Notation,
         _ if paragraph.lines.iter().any(is_of_code) => Form::Code,
         _ => Form::Notation,
     }
@@ -109,7 +110,7 @@ fn is_step(paragraph: &Paragraph) -> bool {
     let first = paragraph.lines[0].trim_start();
     let is_named =
         first.strip_prefix("Step ").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
-    is_named || mark(&paragraph.lines[0]).is_some() && !first.starts_with(['o', '*', '-', '+', '•'])
+    is_named || mark(&paragraph.lines[0]).is_some() && !first.starts_with(['o', '*', '-', '+', '•', '–', '—'])
 }
 
 /// The notation of a paragraph that is no prose; none for a few words, as before an example.

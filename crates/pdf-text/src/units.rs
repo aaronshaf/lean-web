@@ -7,8 +7,9 @@ use rfc_text::notation::{Construct, Named, constructs, form};
 use rfc_text::pages::{Paragraph, paragraphs};
 use rfc_text::units::{PROSE, is_about_a_text, is_of_data, kind, says_nothing_of_its_subject};
 use units::citations::{Labels, references as called};
+use units::rules::{Bound, bound};
 use units::sentences::{Form, Passage};
-use units::{Kind, Role, Told, Tree, Unit};
+use units::{Kind, Role, Said, Tree, Unit};
 
 use crate::corrections::Correction;
 use crate::document::{Block, Document, Section};
@@ -30,6 +31,8 @@ struct Reader<'a> {
     of: &'a Text,
     document: &'a Document,
     named: Named,
+    /// What its passages begin as, by what the text says of words in capitals.
+    empty: Passage,
     /// The algorithms with a number.
     all: BTreeSet<String>,
     tree: &'a Tree,
@@ -56,15 +59,16 @@ fn binds<'a>(blocks: impl Iterator<Item = &'a Block>, document: &Document) -> bo
 }
 
 /// Every unit of a document.
-pub fn units(of: &Text, document: &Document, corrections: &[Correction], tree: &Tree) -> Vec<Unit> {
+pub fn units(of: &Text, document: &Document, corrections: &[Correction], tree: &Tree) -> Vec<Said> {
     let blocks = || document.sections.iter().flat_map(|section| &section.blocks);
     let whole: String = blocks().map(Block::text).collect();
     let numbered: Vec<String> = blocks().filter_map(numbered_part).collect();
     // The numbers of the algorithms go on through all of a text. Where they begin again in a section, they say nothing outside of it.
     let is_once = |name: &String| numbered.iter().filter(|other| *other == name).count() == 1;
     let all = if numbered.iter().all(is_once) { numbered.into_iter().collect() } else { BTreeSet::new() };
-    let reader = Reader { of, document, named: Named::of(&whole), all, tree };
-    let mut found: Vec<Unit> = Vec::new();
+    let empty = if whole.contains("RFC 2119") { Passage::default() } else { Passage::without_convention() };
+    let reader = Reader { of, document, named: Named::of(&whole), empty, all, tree };
+    let mut found: Vec<Said> = Vec::new();
     // What stands before the first heading is a unit where it binds: the covers of most texts do not.
     let announced = announcement(document);
     if announced.is_empty() && binds(document.front.iter(), document) {
@@ -97,18 +101,19 @@ pub fn units(of: &Text, document: &Document, corrections: &[Correction], tree: &
     for (i, correction) in corrections.iter().enumerate() {
         let name = format!("correction {}", i + 1);
         let is_named = tree.told(&of.cited, &name).is_some_and(|told| told.is_by(Role::Library));
-        found.push(Unit {
+        let unit = Unit {
             text: of.name.clone(),
-            unit: name,
+            unit: name.clone(),
             kind: Kind::Requirement,
             waits: if is_named { vec![] } else { vec!["a correction".to_string()] },
             uses: correction.sections.clone(),
             excluded: None,
-        });
+        };
+        found.push(Said { unit, section: name, passage: Passage::default() });
     }
     // X.520 has two clauses with the number 9.1.7.
-    let names: Vec<String> = found.iter().map(|unit| unit.unit.clone()).collect();
-    for (i, unit) in found.iter_mut().enumerate() {
+    let names: Vec<String> = found.iter().map(|own| own.unit.unit.clone()).collect();
+    for (i, Said { unit, .. }) in found.iter_mut().enumerate() {
         let before = names[..i].iter().filter(|name| **name == unit.unit).count();
         if before > 0 {
             unit.unit = format!("{} ({})", unit.unit, before + 1);
@@ -211,9 +216,9 @@ fn goes_on(blocks: &[Block], next: &Block) -> bool {
     is_part || is_step || is_first || is_right || !has_step && next.lines.len() < 4
 }
 
-/// The blocks as paragraphs with their indentation, as an RFC has them. The ITU puts a bar between the names that a text has there and at
-/// the ISO, `Rec. ITU-T X.680 | ISO/IEC 8824-1`, which is not one between the columns of a table.
-fn as_paragraphs(blocks: &[Block]) -> Vec<Paragraph> {
+/// The blocks as paragraphs with their indentation, as an RFC has them, each with how far to the right it begins. The ITU puts a bar between
+/// the names that a text has there and at the ISO, `Rec. ITU-T X.680 | ISO/IEC 8824-1`, which is not one between the columns of a table.
+fn as_paragraphs(blocks: &[Block]) -> Vec<(Paragraph, f64)> {
     let without_bars = |text: String| match text.contains("| ISO")
         || text.contains("Recommendation |")
         || text.ends_with(" |")
@@ -231,28 +236,36 @@ fn as_paragraphs(blocks: &[Block]) -> Vec<Paragraph> {
                 format!("{}{}", " ".repeat(indentation), without_bars(placed.line.text()))
             })
             .collect();
-        paragraphs(&lines)
+        // One that stands further down in the block begins where its own first line does.
+        let mut at = 0;
+        let own = paragraphs(&lines).into_iter().map(|paragraph| {
+            let left = block.lines.get(at).map_or(0.0, |placed| placed.line.left());
+            at += paragraph.lines.len();
+            (paragraph, left)
+        });
+        own.collect::<Vec<_>>()
     };
-    blocks.iter().flat_map(of).filter(|paragraph| !paragraph.lines.is_empty()).collect()
+    blocks.iter().flat_map(of).filter(|(paragraph, _)| !paragraph.lines.is_empty()).collect()
 }
 
 impl Reader<'_> {
     /// The unit of some blocks of a section; none where there are none.
-    fn unit(&self, name: &str, section: &Section, blocks: &[Block]) -> Option<Unit> {
+    fn unit(&self, name: &str, section: &Section, blocks: &[Block]) -> Option<Said> {
         let Reader { of, document, named, tree, .. } = *self;
         let paragraphs = as_paragraphs(blocks);
         if paragraphs.is_empty() {
             return None;
         }
-        let mut passage = Passage::default();
+        let mut passage = self.empty.clone();
         let mut prose = String::new();
-        for paragraph in &paragraphs {
+        for (paragraph, left) in &paragraphs {
             let text = document.joined(&paragraph.text());
-            passage.push(&text, form(paragraph, named));
+            passage.push_at(&text, form(paragraph, named), *left);
             prose += &text;
             prose.push('\n');
         }
         let is_algorithm = name.starts_with("Algorithm ");
+        let paragraphs: Vec<Paragraph> = paragraphs.into_iter().map(|(paragraph, _)| paragraph).collect();
         let mut constructs = constructs(&paragraphs, named);
         if is_algorithm {
             constructs.insert(Construct::Steps);
@@ -265,11 +278,9 @@ impl Reader<'_> {
         let says_nothing =
             passage.sentences().is_empty() && constructs.iter().all(|one| *one == Construct::Figure);
         let is_prose = says_nothing && (is_informative || section.number.is_none());
-        let not_quoted = passage.not_quoted(tree.quotations(&of.cited));
-        let mut waits: BTreeSet<&str> = not_quoted.into_iter().map(|(binding, _)| binding.waits()).collect();
-        let role = if is_data { Role::Test } else { Role::Library };
-        let is_cited = |told: &Told| told.is_by(role) || told.is_by(Role::Library);
-        if !tree.told(&of.cited, name).is_some_and(is_cited) {
+        let Bound { mut waits, is_cited } =
+            bound(&passage, tree, (&of.name, &of.cited), name, is_data, !constructs.is_empty());
+        if !is_cited {
             waits.extend(constructs.iter().map(|construct| construct.waits()));
             if is_prose {
                 waits = [PROSE].into();
@@ -280,14 +291,15 @@ impl Reader<'_> {
             }
         }
         let uses = self.uses(name, &prose);
-        Some(Unit {
+        let unit = Unit {
             text: of.name.clone(),
             kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
             waits: waits.into_iter().map(str::to_string).collect(),
             uses: uses.into_iter().collect(),
             excluded: tree.left_out(&of.cited, name).map(str::to_string),
             unit: format!("{}{name}", of.part),
-        })
+        };
+        Some(Said { unit, section: name.to_string(), passage })
     }
 
     /// What a unit names: other sections and algorithms, and other texts. `[?]` stands in front of a section that is not there.
@@ -425,7 +437,7 @@ mod tests {
         let show = |unit: Unit| {
             format!("{} {:?}: {}; {}", unit.unit, unit.kind, unit.waits.join(" & "), unit.uses.join(" "))
         };
-        units(&of, document, corrections, tree).into_iter().map(show).collect()
+        units(&of, document, corrections, tree).into_iter().map(|own| show(own.unit)).collect()
     }
 
     fn standard() -> Document {

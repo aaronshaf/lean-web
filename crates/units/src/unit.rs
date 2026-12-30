@@ -53,6 +53,11 @@ pub fn read_line(text: &str, files: &BTreeMap<String, usize>) -> String {
     serde_json::json!({"text": text, "read": files}).to_string()
 }
 
+/// The line in which a reader says what is wrong with how the repository names what a text says.
+pub fn wrong_line(text: &str, wrong: &[String]) -> String {
+    serde_json::json!({"text": text, "wrong": wrong}).to_string()
+}
+
 /// The inputs of a command, `--input rfc8032=<directory>` each, and its other arguments.
 pub fn inputs(arguments: &[String]) -> Result<(Inputs, Vec<String>)> {
     let (mut inputs, mut others) = (Vec::new(), Vec::new());

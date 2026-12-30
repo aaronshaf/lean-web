@@ -122,8 +122,8 @@ impl Document {
             }
         }
         let front = headings.found.first().map_or(lines.len(), |heading| heading.at);
-        let leading = leading(&lines);
-        document.front = blocks(&lines[..front], &leading);
+        let layout = Layout::of(&lines);
+        document.front = blocks(&lines[..front], &layout);
         let ends = headings.found.iter().skip(1).map(|heading| heading.at).chain([lines.len()]);
         for (heading, end) in headings.found.iter().zip(ends) {
             document.sections.push(Section {
@@ -131,7 +131,7 @@ impl Document {
                 number: heading.number.clone(),
                 title: heading.title.clone(),
                 page: lines[heading.at].page,
-                blocks: blocks(&lines[heading.at + heading.lines..end], &leading),
+                blocks: blocks(&lines[heading.at + heading.lines..end], &layout),
             });
         }
         Ok(document)
@@ -749,6 +749,41 @@ fn most(values: impl Iterator<Item = i64>) -> i64 {
     counts.into_iter().max_by_key(|(_, count)| *count).map_or(0, |(value, _)| value)
 }
 
+/// How the paragraphs of a document stand on its pages.
+struct Layout {
+    /// How far apart the lines of a paragraph are, by the size of their letters in halves of a point.
+    leading: BTreeMap<i64, f64>,
+    /// How far to the right its lines go.
+    right: f64,
+}
+
+impl Layout {
+    fn of(lines: &[Placed]) -> Layout {
+        let body = body(lines);
+        let is_plain = |line: &&Line| line.cells.len() == 1 && (line.size - body).abs() < 0.3;
+        let mut ends: Vec<f64> =
+            lines.iter().map(|placed| &placed.line).filter(is_plain).map(Line::right).collect();
+        ends.sort_by(f64::total_cmp);
+        // A few lines go beyond: a formula, a long name.
+        let right = ends.get(ends.len() * 49 / 50).copied().unwrap_or(f64::MAX);
+        Layout { leading: leading(lines), right }
+    }
+
+    /// Whether a sentence goes on from one line to the next: it is not at its end, and the first word of the next line had no room in this one.
+    fn goes_on(&self, before: &Line, next: &Line) -> bool {
+        let word = next.cells.first().map_or(0.0, |cell| {
+            let (word, all) = (cell.text.split(' ').next().unwrap_or_default(), &cell.text);
+            (cell.right - cell.left) * word.chars().count() as f64 / all.chars().count().max(1) as f64
+        });
+        let text = before.text();
+        // Not a line of dashes, and not a row of a table before another cell of its first column.
+        let is_text = text.contains(char::is_alphabetic);
+        let is_in_place = before.cells.len() == 1 || next.left() > before.left() - 3.0;
+        let is_full = before.right() + 0.2 * before.size + word > self.right;
+        is_text && is_in_place && is_full && !is_at_its_end(&text)
+    }
+}
+
 /// How far apart the lines of a paragraph are, by the size of their letters in halves of a point.
 fn leading(lines: &[Placed]) -> BTreeMap<i64, f64> {
     let mut counts: BTreeMap<i64, BTreeMap<i64, usize>> = BTreeMap::new();
@@ -770,11 +805,11 @@ fn half(size: f64) -> i64 {
 }
 
 /// The blocks of some lines that follow each other.
-fn blocks(lines: &[Placed], leading: &BTreeMap<i64, f64>) -> Vec<Block> {
+fn blocks(lines: &[Placed], layout: &Layout) -> Vec<Block> {
     let mut found: Vec<Block> = Vec::new();
     for (i, placed) in lines.iter().enumerate() {
         let next = lines.get(i + 1);
-        let joins = found.last().is_some_and(|block| joins(block, placed, next, leading));
+        let joins = found.last().is_some_and(|block| joins(block, placed, next, layout));
         match found.last_mut().filter(|_| joins) {
             Some(block) => block.lines.push(placed.clone()),
             None => found.push(Block { lines: vec![placed.clone()] }),
@@ -784,42 +819,54 @@ fn blocks(lines: &[Placed], leading: &BTreeMap<i64, f64>) -> Vec<Block> {
 }
 
 /// Whether a line goes on with the block before it.
-fn joins(block: &Block, placed: &Placed, next: Option<&Placed>, leading: &BTreeMap<i64, f64>) -> bool {
-    let Some(last) = block.lines.last() else { return false };
+fn joins(block: &Block, placed: &Placed, next: Option<&Placed>, layout: &Layout) -> bool {
+    let (Some(first), Some(last)) = (block.lines.first(), block.lines.last()) else { return false };
     let (line, before) = (&placed.line, &last.line);
     let size = line.size;
     let text = line.text();
-    let is_new = is_item(&text) || part(&text).is_some();
-    if (before.size - size).abs() > 0.6 || line.is_turned != before.is_turned || is_new {
+    if (before.size - size).abs() > 0.6 || line.is_turned != before.is_turned || part(&text).is_some() {
+        return false;
+    }
+    let gap = line.base - before.base;
+    let usual = layout.leading.get(&half(size)).copied().unwrap_or(1.2 * size);
+    let is_same_page = last.page == placed.page;
+    let is_below = match is_same_page {
+        true => (0.0..=usual + 0.25 * size).contains(&gap),
+        false => {
+            (line.left() - before.left()).abs() < 3.0 || block.lines.len() == 1 && is_item(&before.text())
+        }
+    };
+    // Then it says nothing how the line looks: in `modulo the prime number` and `q. A technique for …` it is no item, and a line of names that
+    // are bold is no heading. But an item can follow the one before it that has a full line.
+    let is_next = (line.left() - first.line.left()).abs() < 8.0 && is_next_item(&first.line.text(), &text);
+    let goes_on = is_below && layout.goes_on(before, line) && !is_next;
+    if is_item(&text) && !goes_on {
         return false;
     }
     // The line with the name of an algorithm stands alone.
-    if part(&block.lines[0].line.text()).is_some() && block.lines.len() == 1 {
-        return line.left() > before.left() + 3.0 && line.base - before.base < 1.3 * size;
+    if part(&first.line.text()).is_some() && block.lines.len() == 1 {
+        return line.left() > before.left() + 3.0 && gap < 1.3 * size;
     }
     // A notation in bold letters, and what is no notation. The first line of a definition can be bold for the most part.
-    if line.is_bold != before.is_bold && !defines(before) || line.is_fixed != before.is_fixed {
+    let is_other = line.is_bold != before.is_bold && !defines(before) || line.is_fixed != before.is_fixed;
+    if is_other && !goes_on {
         return false;
     }
-    if last.page != placed.page {
-        let end = before.text();
-        let is_open = !end.trim_end_matches(['"', '”', ')', '\'', '’']).ends_with(['.', ':', '!', '?', ';']);
-        let starts_low = line.text().starts_with(char::is_lowercase);
-        let is_below = (line.left() - before.left()).abs() < 3.0 || block.lines.len() == 1 && is_item(&end);
-        return is_open && is_below || starts_low && is_below;
-    }
-    let gap = line.base - before.base;
-    let usual = leading.get(&half(size)).copied().unwrap_or(1.2 * size);
-    if gap > usual + 0.25 * size || gap < 0.0 {
-        return false;
+    if !is_same_page {
+        return is_below && (!is_at_its_end(&before.text()) || text.starts_with(char::is_lowercase));
     }
     // Papers begin a paragraph with an indentation and no gap.
     let is_indented = line.left() > before.left() + 0.8 * size
         && next.is_some_and(|next| next.page == placed.page && next.line.left() < line.left() - 0.8 * size)
-        && !is_item(&block.lines[0].line.text())
+        && !is_item(&first.line.text())
         && !line.is_bold
         && !line.is_fixed;
-    !is_indented
+    is_below && (goes_on || !is_indented)
+}
+
+/// Whether a line ends as a sentence does, or before a list.
+fn is_at_its_end(line: &str) -> bool {
+    line.trim_end_matches(['"', '”', ')', ']', '\'', '’']).ends_with(['.', ':', '!', '?', ';'])
 }
 
 /// The number of the algorithm that a line names: `Algorithm 9 NTT(f)` (FIPS 203, 4.3), `Algorithm 1: X •Y` and
@@ -836,19 +883,40 @@ pub fn part(line: &str) -> Option<&str> {
     (digits > 0 && (is_marked || is_call)).then_some(number)
 }
 
+/// The signs before the items of a list.
+const SIGNS: [char; 8] = ['•', '–', '—', '▪', '◦', '∙', '·', '○'];
+
 /// Whether a line begins with a mark, a number or a letter as an item of a list does.
 pub fn is_item(text: &str) -> bool {
-    const MARKS: [char; 8] = ['•', '–', '—', '▪', '◦', '∙', '·', '○'];
     let word = text.split(' ').next().unwrap_or_default();
-    if word.chars().count() == 1 && word.starts_with(MARKS) {
+    if word.chars().count() == 1 && word.starts_with(SIGNS) {
         return true;
     }
-    let Some(inside) = word.strip_suffix(['.', ')', ':']) else { return false };
-    let inside = inside.trim_start_matches('(');
+    let Some(inside) = inside_of_a_mark(word) else { return false };
     let is_number = !inside.is_empty() && inside.len() < 4 && inside.bytes().all(|b| b.is_ascii_digit());
     let is_letter = inside.len() == 1 && inside.bytes().all(|b| b.is_ascii_alphabetic());
     let is_roman = !inside.is_empty() && inside.len() < 5 && inside.bytes().all(|b| b"ivx".contains(&b));
     is_number || is_letter || is_roman
+}
+
+/// `a` of `a)`, `(a)`, `a.` and `a:`.
+fn inside_of_a_mark(word: &str) -> Option<&str> {
+    word.strip_suffix(['.', ')', ':']).map(|inside| inside.trim_start_matches('('))
+}
+
+/// Whether an item can be the next one behind another: `b)` behind `a)`, `4:` behind `3:`, and each sign behind the same.
+fn is_next_item(before: &str, line: &str) -> bool {
+    const ROMAN: [&str; 12] = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+    let [before, own] = [before, line].map(|line| line.split(' ').next().unwrap_or_default());
+    if before == own {
+        return own.chars().count() == 1 && own.starts_with(SIGNS);
+    }
+    let Some((before, own)) = inside_of_a_mark(before).zip(inside_of_a_mark(own)) else { return false };
+    let number = |word: &str| word.parse::<u32>().ok();
+    let letter = |word: &str| (word.len() == 1).then(|| u32::from(word.as_bytes()[0]));
+    let roman = |word: &str| ROMAN.iter().position(|own| *own == word).map(|at| at as u32);
+    let is_next = |of: &dyn Fn(&str) -> Option<u32>| of(before).zip(of(own)).is_some_and(|(a, b)| a + 1 == b);
+    is_next(&number) || is_next(&letter) || is_next(&roman)
 }
 
 #[cfg(test)]
@@ -1141,6 +1209,42 @@ mod tests {
         ] {
             assert_eq!(part(line), number, "{line}");
         }
+    }
+
+    /// spec 004 FR25: a sentence goes on in the next line where the word that begins that line had no room in the one before, however it looks:
+    /// it can be a name in bold letters, or begin as an item does. An item behind a full line follows the one before it.
+    #[test]
+    fn sentences_go_on_in_the_next_line() {
+        const FULL: &str =
+            "The prime of this curve is the one of the document that defines the group, and its order is";
+        /// A line as long as that one, which ends with these words.
+        fn full(start: &str, end: &str) -> String {
+            format!("{start}{} {end}", &FULL[..FULL.len() - start.len() - end.len() - 1])
+        }
+        // How many paragraphs the lines are.
+        let count = |lines: &[(&str, &'static str)]| {
+            let texts: Vec<String> = [FULL, FULL]
+                .into_iter()
+                .chain(lines.iter().map(|(text, _)| *text))
+                .map(|text| format!("({text})"))
+                .collect();
+            let fonts = ["F1", "F1"].into_iter().chain(lines.iter().map(|(_, font)| *font));
+            let mut page = vec![("(1   Scope)", 60.0, 700.0, "F2")];
+            for (i, (text, font)) in texts.iter().zip(fonts).enumerate() {
+                page.push((text.as_str(), 60.0, if i < 2 { 680.0 } else { 660.0 } - 12.0 * i as f64, font));
+            }
+            read(&[&page], &[]).sections[0].blocks.len() - 1
+        };
+        let prime = full("", "the prime");
+        assert_eq!(count(&[(&prime, "F1"), ("q. It is odd.", "F1")]), 1);
+        assert_eq!(count(&[(&prime, "F1"), ("modulusOfTheKey of it.", "F2")]), 1);
+        // Not behind a short line, nor behind the end of a sentence.
+        assert_eq!(count(&[("The prime", "F1"), ("q. It is odd.", "F1")]), 2);
+        assert_eq!(count(&[("The prime", "F1"), ("Modulus", "F2")]), 2);
+        assert_eq!(count(&[(&full("", "so."), "F1"), ("q. It is odd.", "F1")]), 2);
+        // The next item of a list.
+        assert_eq!(count(&[(&full("1. ", "and so"), "F1"), ("2. It is odd.", "F1")]), 2);
+        assert_eq!(count(&[(&full("1. ", "and so"), "F1"), ("7. It is odd.", "F1")]), 1);
     }
 
     /// spec 004 FR25: which lines begin an item of a list.

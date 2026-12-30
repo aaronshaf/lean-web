@@ -19,7 +19,7 @@ pub mod units;
 
 use std::path::{Path, PathBuf};
 
-use ::units::{Tree, Unit};
+use ::units::{Counted, Said, Tree};
 use anyhow::{Context as _, Result, ensure};
 
 pub use document::Document;
@@ -30,16 +30,9 @@ pub use structure::Tagged;
 
 use crate::units::Text;
 
-/// What is read of one PDF: the input that it is of, its path there, and its units.
-pub struct Counted {
-    pub text: String,
-    pub file: String,
-    pub units: Vec<Unit>,
-}
-
-/// The units of the texts among these inputs that are PDFs, by what the tree at `root` has of them. The other inputs say what the names
+/// The units of the texts among these inputs that are PDFs, by what a tree has of them. The other inputs say what the names
 /// of glyphs stand for, how wide those of the standard fonts are, and what is corrected: `x690-erratum` is an erratum to `x690`.
-pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Counted>> {
+pub fn coverage(inputs: &[(String, PathBuf)], tree: &Tree) -> Result<Vec<Counted>> {
     const BESIDE: [&str; 4] = [names::GLYPHS, names::METRICS, names::ENCODINGS, corrections::INPUT];
     const ERRATUM: &str = "-erratum";
     let directory = |name: &str| {
@@ -49,14 +42,13 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Counted
     let names =
         Names::read(directory(names::GLYPHS)?, directory(names::METRICS)?, directory(names::ENCODINGS)?)?;
     let corrections = directory(corrections::INPUT)?;
-    let tree = Tree::read(root)?;
     let texts: Vec<(Text, PathBuf)> = inputs
         .iter()
         .filter(|(name, _)| !BESIDE.contains(&name.as_str()) && !name.ends_with(ERRATUM))
         .map(|(name, directory)| parts(name, directory))
         .collect::<Result<Vec<_>>>()?
         .concat();
-    let units = |(text, path): &(Text, PathBuf)| -> Result<Vec<Unit>> {
+    let units = |(text, path): &(Text, PathBuf)| -> Result<Vec<Said>> {
         let document = read(path, &names)?;
         // The text is corrected, and not its addendum.
         let mut corrections =
@@ -66,12 +58,12 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Counted
                 corrections.push(corrections::of_an_erratum(&read(&path, &names)?, &document)?);
             }
         }
-        Ok(units::units(text, &document, &corrections, &tree))
+        Ok(units::units(text, &document, &corrections, tree))
     };
     // A long one takes a second.
     let threads = processors::share();
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let mut found: Vec<(usize, Result<Vec<Unit>>)> = std::thread::scope(|scope| {
+    let mut found: Vec<(usize, Result<Vec<Said>>)> = std::thread::scope(|scope| {
         let work = || {
             let mut own = Vec::new();
             loop {
@@ -84,11 +76,11 @@ pub fn coverage(root: &Path, inputs: &[(String, PathBuf)]) -> Result<Vec<Counted
         workers.into_iter().flat_map(|worker| worker.join().expect("no thread panicked")).collect()
     });
     found.sort_by_key(|(i, _)| *i);
-    let counted = |(i, units): (usize, Result<Vec<Unit>>)| {
+    let counted = |(i, units): (usize, Result<Vec<Said>>)| {
         let (text, path) = &texts[i];
         // `parts` looks for PDFs in the directory of the input itself, so that this is the path in it.
         let file = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        Ok(Counted { text: text.name.clone(), file, units: units? })
+        Ok(Counted { text: text.name.clone(), cited: text.cited.clone(), file, units: units? })
     };
     found.into_iter().map(counted).collect()
 }

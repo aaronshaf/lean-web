@@ -5,9 +5,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
 
-use crate::citations::{Citation, citations, text_of_a_file};
+use crate::citations::{Citation, Cited, citations, text_of_a_file};
 use crate::lean;
-use crate::sentences::{Quotation, placed, quotations};
+use crate::rules::{self, Rules};
+use crate::sentences::{Quotation, SHORT, placed, quotations};
 
 /// What a module is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -18,7 +19,10 @@ pub enum Role {
     Test,
 }
 
-/// What is known of one text, or of one section of it.
+/// The page of what the texts leave open.
+const OPEN_POINTS: &str = "docs/open-points.md";
+
+/// What is known of one text, of one section of it, or of one rule.
 #[derive(Clone, Debug, Default)]
 pub struct Told {
     /// Where it is cited: the files, with the lines of the comments.
@@ -26,6 +30,11 @@ pub struct Told {
 }
 
 impl Told {
+    /// Where it is, `<path>:<line>` of each comment.
+    pub fn places(&self) -> Vec<&str> {
+        self.by.values().flatten().map(String::as_str).collect()
+    }
+
     pub fn is_by(&self, role: Role) -> bool {
         self.by.contains_key(&role)
     }
@@ -37,6 +46,17 @@ pub struct Tree {
     /// By the text and the section.
     places: BTreeMap<(String, Option<String>), Told>,
     errata: BTreeMap<u32, Told>,
+    /// The sections that are cited without a rule of theirs: all that they say.
+    wholes: BTreeMap<(String, String), Told>,
+    /// The rules of a section that are named, by the text, the section and the number.
+    rules: BTreeMap<(String, String, usize), Told>,
+    /// The text and the comment, for each that names rules in fewer words than it takes to say what they ask for: who has not the text would
+    /// not know what it means.
+    silent: BTreeSet<(String, String)>,
+    /// The text, the comment and what it calls a rule, `rule 3`, for each that stands behind no section.
+    stray: BTreeSet<(String, String, String)>,
+    /// The files of rules, by the text and its version.
+    files_of_rules: BTreeMap<String, BTreeMap<String, Rules>>,
     /// What each text is quoted with: the quotations of every comment that names it, or that is in a file about it.
     quotations: BTreeMap<String, Vec<Quotation>>,
     /// The quotations that name a place right behind them, of tests too: where each comment is, the quotation, and the places.
@@ -60,6 +80,9 @@ impl Tree {
             projects.extend(entries(&root.join("subprojects"))?);
         }
         for project in &projects {
+            for (text, version, rules) in rules::of_a_project(project)? {
+                tree.add_rules(&text, &version, rules);
+            }
             let (modules, specs) = (project.join("lean"), project.join("specs"));
             if modules.is_dir() {
                 tree.read_modules(root, &modules)?;
@@ -75,7 +98,7 @@ impl Tree {
                 tree.read_decisions(&name, &text(&spec)?);
             }
         }
-        let open = root.join("docs/open-points.md");
+        let open = root.join(OPEN_POINTS);
         if open.is_file() {
             tree.read_open_points(&text(&open)?);
         }
@@ -134,6 +157,13 @@ impl Tree {
         for place in &cited.places {
             tell(self.places.entry((place.text.clone(), place.section.clone())).or_default());
         }
+        for place in cited.places.iter().filter(|place| place.rules.is_empty()) {
+            if let Some(section) = &place.section {
+                tell(self.wholes.entry((place.text.clone(), section.clone())).or_default());
+            }
+        }
+        self.tell_rules(&cited, role, at);
+        self.tell_stray(&texts, &cited.stray, at);
         for number in cited.errata {
             tell(self.errata.entry(number).or_default());
         }
@@ -148,8 +178,31 @@ impl Tree {
         }
     }
 
+    /// The rules that a comment or a line of the open points names.
+    fn tell_rules(&mut self, cited: &Cited, role: Role, at: &str) {
+        let count: usize = cited.places.iter().map(|place| place.rules.len()).sum();
+        for Citation { text, section, rules } in &cited.places {
+            let Some(section) = section else { continue };
+            for number in rules {
+                let told = self.rules.entry((text.clone(), section.clone(), *number)).or_default();
+                told.by.entry(role).or_default().insert(at.to_string());
+                if cited.words < SHORT * count {
+                    self.silent.insert((text.clone(), at.to_string()));
+                }
+            }
+        }
+    }
+
+    /// What a comment about these texts, or a line of the open points, calls a rule and nobody knows of which section.
+    fn tell_stray(&mut self, texts: &BTreeSet<&str>, rules: &[String], at: &str) {
+        for (text, rule) in texts.iter().flat_map(|text| rules.iter().map(move |rule| (text, rule))) {
+            self.stray.insert((text.to_string(), at.to_string(), rule.clone()));
+        }
+    }
+
     /// What the decisions of a spec leave out: the sections that one cites whose title says so, `### DEC-3 — What is left
-    /// out`. `name` is that of the spec's directory, `063-cryptography`.
+    /// out`. A rule of one is none: the rest of its section would be left out with it. `name` is that of the spec's directory,
+    /// `063-cryptography`.
     pub fn read_decisions(&mut self, name: &str, spec: &str) {
         let number = name.split('-').next().unwrap_or_default();
         let mut decision = None;
@@ -161,7 +214,7 @@ impl Tree {
                 decision = is_one.then(|| format!("spec {number} {item}"));
             }
             let Some(decision) = &decision else { continue };
-            for place in citations(line, None).places {
+            for place in citations(line, None).places.into_iter().filter(|place| place.rules.is_empty()) {
                 if let Some(section) = place.section {
                     self.left_out.insert((place.text, section), decision.clone());
                 }
@@ -180,11 +233,14 @@ impl Tree {
         }
     }
 
-    /// What the page of open points quotes: a sentence that stands there is accounted for (spec 004 FR26). It cites
+    /// What the page of open points quotes, or names by its number: a sentence that stands there is accounted for (spec 004 FR26). It cites
     /// nothing, for a section that is only there is not transcribed.
     pub fn read_open_points(&mut self, page: &str) {
-        for paragraph in page.split("\n\n").flat_map(|part| part.split('\n').collect::<Vec<_>>()) {
+        for (line, paragraph) in page.lines().enumerate() {
             let cited = citations(paragraph, None);
+            let at = format!("{OPEN_POINTS}:{}", line + 1);
+            self.tell_rules(&cited, Role::Library, &at);
+            self.tell_stray(&cited.texts.iter().map(String::as_str).collect(), &cited.stray, &at);
             let quoted = quotations(paragraph, None);
             for text in cited.texts {
                 self.quotations.entry(text).or_default().extend(quoted.iter().cloned());
@@ -195,6 +251,42 @@ impl Tree {
     /// Where a section is cited. A place below it is another one: who cites 5.1.7 has not read 5.1.
     pub fn told(&self, text: &str, section: &str) -> Option<&Told> {
         self.places.get(&(text.to_string(), Some(section.to_string())))
+    }
+
+    /// Where a section is cited with all that it says, and not only a rule of it.
+    pub fn told_of_all(&self, text: &str, section: &str) -> Option<&Told> {
+        self.wholes.get(&(text.to_string(), section.to_string()))
+    }
+
+    /// Where a rule of a section is named.
+    pub fn told_of_rule(&self, text: &str, section: &str, number: usize) -> Option<&Told> {
+        self.rules.get(&(text.to_string(), section.to_string(), number))
+    }
+
+    /// The rules of a text that are named, each by its section and its number, with where.
+    pub fn rules<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, usize, &'a Told)> {
+        let of_text = self.rules.iter().filter(move |((of, ..), _)| of == text);
+        of_text.map(|((_, section, number), told)| (section.as_str(), *number, told))
+    }
+
+    /// The comments that name rules of a text and do not say what they ask for.
+    pub fn silent<'a>(&'a self, text: &'a str) -> impl Iterator<Item = &'a str> {
+        self.silent.iter().filter(move |(of, _)| of == text).map(|(_, at)| at.as_str())
+    }
+
+    /// The comments about a text that call something a rule, `rule 3`, behind no section, each with what it calls so.
+    pub fn stray<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let of_text = self.stray.iter().filter(move |(of, ..)| of == text);
+        of_text.map(|(_, at, rule)| (at.as_str(), rule.as_str()))
+    }
+
+    /// The files of rules of a text, by its versions; none where its words may be here.
+    pub fn files_of_rules(&self, text: &str) -> Option<&BTreeMap<String, Rules>> {
+        self.files_of_rules.get(text)
+    }
+
+    pub(crate) fn add_rules(&mut self, text: &str, version: &str, rules: Rules) {
+        self.files_of_rules.entry(text.to_string()).or_default().insert(version.to_string(), rules);
     }
 
     pub fn told_of_erratum(&self, number: u32) -> Option<&Told> {
@@ -225,7 +317,7 @@ fn text(path: &Path) -> Result<String> {
 }
 
 /// What is in a directory, by name.
-fn entries(directory: &Path) -> Result<Vec<PathBuf>> {
+pub fn entries(directory: &Path) -> Result<Vec<PathBuf>> {
     let read = std::fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))?;
     let mut all = read.map(|entry| Ok(entry?.path())).collect::<Result<Vec<_>>>()?;
     all.sort();

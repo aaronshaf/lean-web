@@ -1,0 +1,18 @@
+# What sm3, version 2018-07-24, says, by its units: for all of a unit, and for each of its sentences that say what must, should or may be
+# by its place among these, how many words it has and a number of them (spec 003 FR14, spec 004 FR25).
+# `cargo xtask coverage --rules sm3` writes this file.
+1	all	88	12b0c2da9091f5ee
+2	all	125	64bde576177dfff9
+3	all	156	098982d48ef7b3c5
+4.1	all	10	655846d7c59e00fa
+4.2	all	16	a0c638daedcf8a35
+4.3	all	66	0a6005a0a2dcb880
+4.4	all	32	541fb0e55566da46
+5.1	all	31	cd847786c857b1ab
+5.2	all	95	f0a3cc76af4cab77
+5.3.1	all	82	8d6cfac896e9db49
+5.3.2	all	67	9a642aebcafaf217
+5.3.3	all	138	a193d42420e48c89
+5.4	all	11	63a0f0bc5e35da6e
+A.1	all	789	6dfefcd50c51ad27
+A.2	all	1565	7e6583e5b54d2691

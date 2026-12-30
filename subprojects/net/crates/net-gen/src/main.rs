@@ -158,7 +158,7 @@ fn is_quoted_where_it_stands(all_texts: &Texts) -> Result<bool> {
     }
     let is_own = |name: &str| Path::new(DATA).join(name).is_dir();
     for page in documents.iter().filter(|page| is_own(&page.text)) {
-        let place = Citation { text: page.text.clone(), section: None };
+        let place = Citation::new(&page.text, None);
         all.extend(page.quotations.iter().map(|own| (page.at.as_str(), own, vec![place.clone()])));
     }
     let mut texts: BTreeMap<String, Reading> = BTreeMap::new();

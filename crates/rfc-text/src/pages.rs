@@ -109,7 +109,7 @@ pub fn mark(line: &str) -> Option<usize> {
                 && inside.len() < 4
                 && inside.bytes().all(|b| b.is_ascii_digit() || b"ivx".contains(&b))
     };
-    let is_mark = matches!(word, "o" | "*" | "-" | "+" | "•" | "--")
+    let is_mark = matches!(word, "o" | "*" | "-" | "+" | "•" | "–" | "—" | "--")
         || word.strip_suffix(['.', ')']).is_some_and(|inside| is_numbered(inside.trim_start_matches('(')));
     (is_mark && !rest.trim().is_empty()).then(|| line.len() - rest.trim_start().len())
 }
@@ -148,7 +148,17 @@ impl Paragraph {
             let is_between = line.starts_with('|') && line.ends_with('|') && line.contains(' ');
             is_between || line.contains(" | ") && !is_of_a_sentence(line)
         };
+        // A call in C, and not the end of an item: `b) this key shall be a green one (with three locks);`.
+        let whole = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let is_call = |line: &&str| line.ends_with(");") && !line.contains(". ");
+        let is_apart = |(at, _): (usize, &str)| whole[..at].ends_with(' ');
+        let is_item_of_words = is_of_a_sentence(&whole)
+            && mark(&whole).is_some()
+            && !whole.contains(['*', '=', '['])
+            && whole.match_indices('(').all(is_apart);
+        let has_calls = lines.iter().any(is_call) && !is_item_of_words;
         if SIGNS.iter().any(|sign| text.contains(sign))
+            || has_calls
             || lines.iter().any(|line| is_cell(line) || is_code(line))
         {
             return false;
@@ -203,8 +213,7 @@ fn is_code(line: &str) -> bool {
         line.starts_with("def ") && line.ends_with(':') || line.starts_with("return ") && line.ends_with(')');
     // What is all in braces is no sentence, whatever its strings say: JSON.
     let is_c = line.ends_with(['{', '}']) && (line.starts_with('{') || !is_of_a_sentence(line))
-        || line.ends_with("};")
-        || line.ends_with(");") && !line.contains(". ");
+        || line.ends_with("};");
     is_python
         || is_c
         || line.starts_with("--")
@@ -342,6 +351,11 @@ mod tests {
         assert!(is_prose(
             "   o  MOST (the longest text that it takes) is 274,877,906,880 bytes, or\n      almost 256 GB."
         ));
+        // An item that ends as a call in C does.
+        assert!(is_prose(
+            "   a) whoever opens the box shall leave the blue key where it is and take the\n      green one (if there is any at all);"
+        ));
+        assert!(is_prose("   – this key shall be a green one for a box of oak (with three locks);"));
         assert!(is_prose(
             // FIPS 180-4, 3.1.
             "If Z is an integer, 0 ≤ Z < 2^{128}, then Z=2^{64}X + Y, where 0 ≤ X < 2^{64} and 0 ≤ Y < 2^{64}."
@@ -354,6 +368,7 @@ mod tests {
             "   Name            Length    Notes\n   ALG_ID          2         a number\n   KEY             32        a key",
             "   d75a980182b10ab7d54bfed3c964073a\n   0ee172f3daa62325af021a68f707511a",
             "   T(i) = HMAC(K, T(i-1) | i)",
+            "   a) then call the function of the state that is there, final(ctx, out);",
             "   0128a1f7837e53b21ee37f0b4d08c76180305d5d854a1bcf3885471610646795\n   7d\n   What comes out of it is a text without a byte.",
             "   {\"busy\": true, \"message\": \"Your call is very important to us\"}",
             "       application_traffic_secret_N+1 =\n           HKDF-Expand-Label(application_traffic_secret_N, the traffic)",

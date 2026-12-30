@@ -4,11 +4,13 @@
 use std::collections::BTreeSet;
 
 use units::citations::references as called;
+use units::rules::{Bound, bound};
 use units::sentences::Passage;
-use units::{Kind, Role, Told, Tree, Unit};
+use units::{Kind, Said, Tree, Unit};
 
 use crate::errata::Erratum;
 use crate::notation::{Construct, Named, constructs, form};
+use crate::pages::indentation;
 use crate::references::{self, References};
 use crate::sections::{Rfc, Section, words};
 
@@ -93,28 +95,30 @@ pub struct Text<'a> {
 }
 
 /// Every unit of a text.
-pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Unit> {
+pub fn units(of: &Text, errata: &[Erratum], tree: &Tree) -> Vec<Said> {
     let Text { name, text, .. } = *of;
     let rfc = Rfc::read(text);
     let named = Named::of(text);
     let references = References::of(&rfc);
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let empty = if line.contains(CAPITALS) { Passage::of_capitals() } else { Passage::default() };
-    let mut found: Vec<Unit> = rfc
+    let mut found: Vec<Said> = rfc
         .sections
         .iter()
         .filter_map(|section| unit(of, section, &rfc, &references, named, empty.clone(), tree))
         .collect();
     for erratum in errata.iter().filter(|erratum| erratum.text == name) {
         let is_named = tree.told_of_erratum(erratum.id).is_some();
-        found.push(Unit {
+        let section = format!("erratum {}", erratum.id);
+        let unit = Unit {
             text: name.to_string(),
-            unit: format!("erratum {}", erratum.id),
+            unit: section.clone(),
             kind: Kind::Requirement,
             waits: if is_named { vec![] } else { vec!["an erratum".to_string()] },
             uses: erratum.section.iter().cloned().collect(),
             excluded: None,
-        });
+        };
+        found.push(Said { unit, section, passage: Passage::default() });
     }
     found
 }
@@ -136,11 +140,13 @@ fn unit(
     named: Named,
     mut passage: Passage,
     tree: &Tree,
-) -> Option<Unit> {
+) -> Option<Said> {
     let mut prose = String::new();
     for paragraph in &section.paragraphs {
         let text = paragraph.text();
-        passage.push(&text, form(paragraph, named));
+        // A column of a page is some 6 points wide.
+        let left = paragraph.lines.first().map_or(0, |line| indentation(line)) as f64 * 6.0;
+        passage.push_at(&text, form(paragraph, named), left);
         prose += &text;
         prose.push('\n');
     }
@@ -152,14 +158,9 @@ fn unit(
         return None;
     }
     let is_prose = says_nothing && is_about_the_text(section, rfc);
-    let mut waits: BTreeSet<&str> = passage
-        .not_quoted(tree.quotations(of.cited))
-        .into_iter()
-        .map(|(binding, _)| binding.waits())
-        .collect();
-    let role = if is_data { Role::Test } else { Role::Library };
-    let is_cited = |told: &Told| told.is_by(role) || told.is_by(Role::Library);
-    if !tree.told(of.cited, &section.name).is_some_and(is_cited) {
+    let Bound { mut waits, is_cited } =
+        bound(&passage, tree, (of.name, of.cited), &section.name, is_data, !constructs.is_empty());
+    if !is_cited {
         waits.extend(constructs.iter().map(|construct| construct.waits()));
         if is_prose {
             waits = [PROSE].into();
@@ -183,14 +184,15 @@ fn unit(
             Some(other) => Some(format!("{}:{other}", place.text)),
         })
         .collect();
-    Some(Unit {
+    let unit = Unit {
         text: of.name.to_string(),
         unit: section.name.clone(),
         kind: if is_prose { Kind::Prose } else { kind(&constructs, &passage, is_data) },
         waits: waits.into_iter().map(str::to_string).collect(),
         uses: uses.into_iter().collect(),
         excluded: tree.left_out(of.cited, &section.name).map(str::to_string),
-    })
+    };
+    Some(Said { unit, section: section.name.clone(), passage })
 }
 
 /// The kind of a unit that has these notations and says this.
@@ -350,7 +352,8 @@ Acknowledgements
     fn read(tree: &Tree) -> Vec<Unit> {
         let erratum = |id, text: &str| Erratum { id, text: text.into(), section: Some("3.1".into()) };
         let text = Text { name: "rfc9999", cited: "rfc9999", text: TEXT };
-        units(&text, &[erratum(17, "rfc9999"), erratum(18, "rfc9998")], tree)
+        let all = units(&text, &[erratum(17, "rfc9999"), erratum(18, "rfc9998")], tree);
+        all.into_iter().map(|own| own.unit).collect()
     }
 
     fn shown(units: &[Unit]) -> Vec<String> {

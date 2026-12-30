@@ -1313,7 +1313,7 @@ mod tests {
                 reading.skip("§1", "it says where more is", &["See Section"]).unwrap();
                 reading.skip_section("§2", "it says nothing").unwrap();
                 let quoted = units::sentences::quotations(quoted, Some("rfc1"));
-                let place = Citation { text: "rfc1".into(), section: Some("1".into()) };
+                let place = Citation::new("rfc1", Some("1".into()));
                 let has = |quotation: &str| reading.has("rfc1", quotation, std::slice::from_ref(&place));
                 assert_eq!((has("It can be 0."), has("It is never 0.")), (true, false));
                 let open = reading.open("rfc1", &quoted, |number| is_cited && number == 7);

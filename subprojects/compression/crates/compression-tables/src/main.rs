@@ -159,7 +159,7 @@ fn run(arguments: &[String]) -> Result<bool> {
         }
         for page in DOCUMENTS.quoted(Path::new("."))? {
             for (name, rfc) in open.iter().filter(|(name, _)| **name == page.text) {
-                let place = Citation { text: (*name).to_string(), section: None };
+                let place = Citation::new(name, None);
                 for quotation in
                     page.quotations.iter().filter(|own| !rfc.has(name, own, std::slice::from_ref(&place)))
                 {

@@ -1,0 +1,21 @@
+# What sm4, version 2018-04-04, says, by its units: for all of a unit, and for each of its sentences that say what must, should or may be
+# by its place among these, how many words it has and a number of them (spec 003 FR14, spec 004 FR25).
+# `cargo xtask coverage --rules sm4` writes this file.
+1	all	34	f55b13354adabf26
+2	all	10	d1c65341ef421de4
+2.1	all	6	42269ab31e439912
+2.2	all	6	0adf1e56557252e7
+2.3	all	10	218f82da21faba72
+2.4	all	6	4a9461da9e16657c
+2.5	all	7	3b33aeb5531cd44a
+2.6	all	11	5207845f3aa271fb
+3	all	24	c1633ea0ca754c1e
+4	all	64	2495c4865b1d938b
+5	all	98	c8cc99043b43c3c5
+6.1	all	42	233153073e617672
+6.2	all	459	fdcc74d704010634
+7.1	all	102	45fb35c4904564ea
+7.2	all	39	4f4662bed0f129d9
+7.3	all	206	c4c1f9c9da184866
+A.1	all	149	8dddfe98f84c8ba3
+A.2	all	80	448c8bc7617fa37c
