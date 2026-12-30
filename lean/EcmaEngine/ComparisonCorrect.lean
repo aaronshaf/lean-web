@@ -92,7 +92,7 @@ theorem test_or {s t : Test} {x y : Bool} (hs : test E L s σ = .ok x σ) (ht : 
   | false => simp only [ifFalse, ht]; cases y <;> rfl
 
 theorem test_isA {t : Notation.Ty} (ha : eval E L a σ = .ok v σ) : test E L (.isA a t) σ = .ok (isA E σ t v) σ := by
-  simp only [test, ha, about, Res.ofExcept]
+  simp only [test, ha, isAOf, about, Res.ofExcept]
 end
 
 /-! ## Numbers

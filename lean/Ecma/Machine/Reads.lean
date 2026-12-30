@@ -133,7 +133,7 @@ mutual
 theorem test_same (h : SameBut r L L') : ∀ (c : Test) (σ : M.Store), c.reads r = false → test E L c σ = test E L' c σ
   | .is a b, σ, hr => congrArg (aboutAll areSame) (evalAll_same h [a, b] σ (by simpa [Exp.anyReads, Test.reads] using hr))
   | .isOneOf a bs, σ, hr => congrArg (aboutAll firstIsAmong) (evalAll_same h (a :: bs) σ hr)
-  | .isA e t, σ, hr => congrArg (about _) (eval_same h e σ hr)
+  | .isA e t, σ, hr => congrArg (isAOf E t) (eval_same h e σ hr)
   | .compare op a b, σ, hr => congrArg (aboutAll (compareTwo op)) (evalAll_same h [a, b] σ (by simpa [Exp.anyReads, Test.reads] using hr))
   | .not c, σ, hr => congrArg negate (test_same h c σ hr)
   | .and cs, σ, hr => testAll_same h cs σ hr

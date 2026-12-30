@@ -1,6 +1,7 @@
 import Ecma.Refs
 import EcmaEngine.Cell
 import EcmaEngine.Cells
+import EcmaEngine.Characters
 import EcmaEngine.Keyed
 
 /-!
@@ -9,7 +10,7 @@ import EcmaEngine.Keyed
 Every value with identity (§5.2.8) is a cell: its kind, fields, elements, properties and bindings, kept as
 plain lists in the order they were made. The store numbers cells in the order they are created.
 
-Beside the cells a store has what is known of Lists that were asked for elements by their keys (`EcmaEngine.Indexes`). It is no part of what a store is:
+Beside the cells a store has what is known of Lists that were asked for elements by their keys (`EcmaEngine.Indexes`) or for their characters (`Texts`). It is no part of what a store is:
 it is in a `Squash`, in which any two are equal. The definitions here never know anything, and so the kernel, which computes with them, has only the
 cells. Compiled code has the versions with `Knowing` in their names, which say after each write what is known still, and each is proved to give the same
 store (`@[csimp]`).
@@ -28,24 +29,26 @@ structure Store where
   cells : Memory Cell size
   /-- What is known of the Lists among them. Two stores with the same cells are equal, whatever is known. -/
   known : Squash (Indexes cells)
+  /-- The same of those that are the characters of a text. -/
+  texts : Squash (Texts cells)
 
 namespace Store
 
 /-- The store with these cells, of whose Lists nothing is known. -/
-def of {n : Nat} (cells : Memory Cell n) : Store := ⟨n, cells, .mk ⟨{}, .nothing⟩⟩
+def of {n : Nat} (cells : Memory Cell n) : Store := ⟨n, cells, .mk ⟨{}, .nothing⟩, .mk .nothing⟩
 
 /-- What is known makes no difference. -/
-theorem knowing {n : Nat} {cells : Memory Cell n} (known : Squash (Indexes cells)) : of cells = ⟨n, cells, known⟩ :=
-  congrArg (Store.mk n cells) (Subsingleton.elim _ _)
+theorem knowing {n : Nat} {cells : Memory Cell n} (known : Squash (Indexes cells)) (texts : Squash (Texts cells)) : of cells = ⟨n, cells, known, texts⟩ :=
+  congr (congrArg (Store.mk n cells) (Subsingleton.elim _ _)) (Subsingleton.elim _ _)
 
-theorem of_cells (σ : Store) : of σ.cells = σ := knowing σ.known
+theorem of_cells (σ : Store) : of σ.cells = σ := knowing σ.known σ.texts
 
 end Store
 
 instance : DecidableEq Store
-  | ⟨n, cells, known⟩, ⟨n', cells', known'⟩ => match decEq n n' with
+  | ⟨n, cells, known, texts⟩, ⟨n', cells', known', texts'⟩ => match decEq n n' with
     | isTrue h => match decEq (h ▸ cells) cells' with
-      | isTrue h' => isTrue (by subst h; subst h'; exact (Store.knowing known).symm.trans (Store.knowing known'))
+      | isTrue h' => isTrue (by subst h; subst h'; exact (Store.knowing known texts).symm.trans (Store.knowing known' texts'))
       | isFalse h' => isFalse (by subst h; intro e; cases e; exact h' rfl)
     | isFalse h => isFalse (by intro e; cases e; exact h rfl)
 
@@ -53,6 +56,14 @@ instance : DecidableEq Store
 @[inline] def Known.after {n m : Nat} {cells : Memory Cell n} {cells' : Memory Cell m} (known : Squash (Indexes cells)) (f : Indexed → Indexed)
     (h : ∀ x, Fits cells x → Fits cells' (f x)) : Squash (Indexes cells') :=
   Quot.lift (fun x : Indexes cells => .mk ⟨f x.1, h x.1 x.2⟩) (fun _ _ _ => Subsingleton.elim _ _) known
+
+/-- What is known of the characters of texts after a cell is another one. -/
+@[inline] def Texts.next {n : Nat} {cells : Memory Cell n} (texts : Squash (Texts cells)) (f : Cell → Cell) (r : Ref) : Squash (Texts (cells.modify f r)) :=
+  Quot.lift (fun x : Texts cells => .mk (x.after f r)) (fun _ _ _ => Subsingleton.elim _ _) texts
+
+/-- And after a new cell, which has no elements yet. -/
+@[inline] def Texts.more {n : Nat} {cells : Memory Cell n} (texts : Squash (Texts cells)) (c : Cell) (h : c.elems = {}) : Squash (Texts (cells.push c)) :=
+  Quot.lift (fun x : Texts cells => .mk (x.new h)) (fun _ _ _ => Subsingleton.elim _ _) texts
 
 namespace Store
 
@@ -214,30 +225,50 @@ theorem fieldAt_eq (σ : Store) : fieldAt σ.cells = σ.field := by
 /-- `locate`, as compiled code does it: a List that is asked for the second time gets an index (`Indexed.locate`). -/
 def locateKnowing (σ : Store) (r : Ref) (f : Option Name) (k : Val sorts) (start : Nat) : Option (Option Nat) × Store :=
   match σ with
-  | ⟨n, cells, known⟩ =>
+  | ⟨n, cells, known, texts⟩ =>
     let row := elemsAt cells r
     match hh : hashOf k with
     | some h => Quot.lift (fun x : Indexes cells =>
         let found := x.1.locate cells r f row k h start
-        (found.1, ⟨n, cells, .mk ⟨found.2, x.2.locate_snd r f k h start⟩⟩))
+        (found.1, ⟨n, cells, .mk ⟨found.2, x.2.locate_snd r f k h start⟩, texts⟩))
       (fun x y _ => Prod.ext ((x.2.locate_fst r f k hh start).trans (y.2.locate_fst r f k hh start).symm)
-        (congrArg (Store.mk n cells) (Subsingleton.elim _ _)))
+        (congrArg (Store.mk n cells · texts) (Subsingleton.elim _ _)))
       known
-    | none => (scan (keyOf cells f row) (same · k) (row.size - start) start, ⟨n, cells, known⟩)
+    | none => (scan (keyOf cells f row) (same · k) (row.size - start) start, ⟨n, cells, known, texts⟩)
 
 /-- spec 011 FR18, spec 002 FR3: it gives the same answer and the same store, whatever is known. -/
 @[csimp] theorem locate_eq : @locate = @locateKnowing := by
   funext σ r f k start
-  obtain ⟨n, cells, known⟩ := σ
-  have he : (Store.mk n cells known).elems r = elemsAt cells r := rfl
+  obtain ⟨n, cells, known, texts⟩ := σ
+  have he : (Store.mk n cells known texts).elems r = elemsAt cells r := rfl
   unfold locate locateKnowing
   rw [he, ← fieldAt_eq]
   simp only
   split
   · next h hh =>
     induction known using Quot.ind with
-    | mk x => exact Prod.ext (x.2.locate_fst r f k hh start).symm (congrArg (Store.mk n cells) (Subsingleton.elim _ _))
+    | mk x => exact Prod.ext (x.2.locate_fst r f k hh start).symm (congrArg (Store.mk n cells · texts) (Subsingleton.elim _ _))
   · exact Prod.ext (scan_from start).symm rfl
+
+/-! ## The characters of a text -/
+
+/-- What is asked of a List of characters (`Ecma.charactersOf`), and the store. -/
+def characters (σ : Store) (r : Ref) (unit : Nat) : Option (Nat × Nat) × Store := (charactersOf unit (σ.elems r).toList, σ)
+
+/-- `characters`, as compiled code does it: a long text is gone through once, and the next question goes on where the last one ended. -/
+def charactersKnowing (σ : Store) (r : Ref) (unit : Nat) : Option (Nat × Nat) × Store :=
+  match σ with
+  | ⟨n, cells, known, texts⟩ => Quot.lift (fun x : Texts cells =>
+      let found := charactersIn x.1 r (elemsAt cells r) unit
+      (found.1, ⟨n, cells, known, .mk ⟨found.2, x.snd r unit⟩⟩))
+    (fun x y _ => Prod.ext ((x.fst r unit).trans (y.fst r unit).symm) (congrArg (Store.mk n cells known) (Subsingleton.elim _ _))) texts
+
+/-- spec 011 FR18, spec 002 FR3: it gives the same answer and the same store, whatever is known. -/
+@[csimp] theorem characters_eq : @characters = @charactersKnowing := by
+  funext σ r unit
+  obtain ⟨n, cells, known, texts⟩ := σ
+  induction texts using Quot.ind with
+  | mk x => exact Prod.ext (x.fst r unit).symm (congrArg (Store.mk n cells known) (Subsingleton.elim _ _))
 
 /-! ## What is known still
 
@@ -246,26 +277,27 @@ What compiled code has in the place of the operations above. -/
 /-- `alloc`: nothing was at the new address. -/
 def allocKnowing (σ : Store) (kind : Name) (fields : List (Name × Val sorts)) : Ref × Store :=
   match σ with
-  | ⟨n, cells, known⟩ => (n, ⟨n + 1, cells.push { kind, fields := present fields }, Known.after known id fun _ h => h.new rfl⟩)
+  | ⟨n, cells, known, texts⟩ =>
+    (n, ⟨n + 1, cells.push { kind, fields := present fields }, Known.after known id fun _ h => h.new rfl, Texts.more texts _ rfl⟩)
 
 @[csimp] theorem alloc_eq : @alloc = @allocKnowing := by
   funext σ k fs
-  obtain ⟨n, cells, known⟩ := σ
-  exact congrArg (Prod.mk n) (knowing _)
+  obtain ⟨n, cells, known, texts⟩ := σ
+  exact congrArg (Prod.mk n) (knowing _ _)
 
 /-- `change`, where `next` is what is known after it. -/
 @[inline] def changeKnowing (f : Cell → Cell) (σ : Store) (r : Ref) (next : {n : Nat} → Memory Cell n → Indexed → Indexed)
     (h : ∀ {n : Nat} {cells : Memory Cell n} (x : Indexed), Fits cells x → Fits (cells.modify f r) (next (cells.modify f r) x)) : Store :=
   match σ with
-  | ⟨n, cells, known⟩ =>
+  | ⟨n, cells, known, texts⟩ =>
     let cells' := cells.modify f r
-    ⟨n, cells', Known.after known (next cells') h⟩
+    ⟨n, cells', Known.after known (next cells') h, Texts.next texts f r⟩
 
 theorem change_eq (f : Cell → Cell) (σ : Store) (r : Ref) (next : {n : Nat} → Memory Cell n → Indexed → Indexed)
     (h : ∀ {n : Nat} {cells : Memory Cell n} (x : Indexed), Fits cells x → Fits (cells.modify f r) (next (cells.modify f r) x)) :
     σ.changeKnowing f r next h = σ.change f r := by
-  obtain ⟨n, cells, known⟩ := σ
-  exact (knowing _).symm
+  obtain ⟨n, cells, known, texts⟩ := σ
+  exact (knowing _ _).symm
 
 def setFieldKnowing (σ : Store) (r : Ref) (f : Name) (v : Val sorts) : Store :=
   σ.changeKnowing (fun c => { c with fields := setIn f v c.fields }) r (fun _ x => x.afterField f v) fun _ h => h.field f v
@@ -362,14 +394,14 @@ million references. Nothing is known of Lists afterwards: an index takes memory,
 def forget {β : Type} (look : β → Val sorts → List Ref → β × List Ref) (been : β) (σ : Store) (again : Thunk Store) (roots : List Ref) :
     (β × Nat) × Store :=
   match σ with
-  | ⟨_, cells, _⟩ => match cells.forget (refsOf look) sizeOf (again.map cell?) 1000000000000 (been, roots) with
+  | ⟨_, cells, _, _⟩ => match cells.forget (refsOf look) sizeOf (again.map cell?) 1000000000000 (been, roots) with
     | (looked, cells) => (looked, .of cells)
 
 /-- spec 011 FR15, FR3: which cells are in memory makes no difference: it is the same store. -/
 theorem forget_eq {β : Type} {look : β → Val sorts → List Ref → β × List Ref} {been : β} {σ : Store} {again : Thunk Store} (h : again.get = σ)
     (roots : List Ref) : (forget look been σ again roots).2 = σ := by
-  obtain ⟨n, cells, known⟩ := σ
-  refine .trans (congrArg Store.of (Memory.forget_eq fun k _ => ?_)) (knowing known)
+  obtain ⟨n, cells, known, texts⟩ := σ
+  refine .trans (congrArg Store.of (Memory.forget_eq fun k _ => ?_)) (knowing known texts)
   show again.get.cell? k = _
   rw [h]
   rfl

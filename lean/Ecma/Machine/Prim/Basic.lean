@@ -168,28 +168,6 @@ def intsOfLoop (vs : List (Value M)) : Option (List Int) := eachOnto (fun | .mat
     | _ => rfl
   | _ => rfl
 
-/-- The natural numbers that a List holds. -/
-def natsOf : List (Value M) → Option (List Nat)
-  | [] => some []
-  | .math (.int (.ofNat n)) :: vs => match natsOf vs with
-    | some ns => some (n :: ns)
-    | none => none
-  | _ => none
-
-/-- `natsOf` in a loop (`Ecma.eachOnto`). -/
-def natsOfLoop (vs : List (Value M)) : Option (List Nat) := eachOnto (fun | .math (.int (.ofNat n)) => some n | _ => none) [] vs
-
-@[csimp] theorem natsOf_eq : @natsOf = @natsOfLoop := by
-  funext M vs
-  refine eq_eachOnto _ (natsOf (M := M)) rfl (fun v vs => ?_) vs
-  cases v with
-  | math a => cases a with
-    | int n => cases n with
-      | ofNat n => cases h : natsOf vs <;> simp only [natsOf, h]
-      | negSucc n => rfl
-    | _ => rfl
-  | _ => rfl
-
 /-- A Number for a value that is one (§6.1.6.1). -/
 def ofView : NumberView → M.Number
   | .nan => M.numNaN

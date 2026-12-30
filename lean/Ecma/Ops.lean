@@ -1,3 +1,4 @@
+import Ecma.Characters
 import Ecma.Keys
 import Ecma.Real
 import Ecma.Calendar
@@ -238,6 +239,9 @@ structure Ops extends Sorts where
   can remember in the store how it found the element. -/
   locate : Store → Ref → (field : Option Name) → (k : Val toSorts) → (start : Nat) → Option (Option Nat) × Store :=
     fun σ r f k start => (firstAt (keyIn (field σ) f) (sameKey strIs numIs bigIs · k) start ((elems σ r).drop start), σ)
+  /-- What a List of characters is asked for (`Ecma.charactersOf`): the largest one, and the index of the one that was obtained from element `unit` of a String; and the
+  same store. A model need not go through the List for each place of a text, and can remember in the store how far it came. -/
+  characters : Store → Ref → (unit : Nat) → Option (Nat × Nat) × Store := fun σ r unit => (charactersOf unit (elems σ r), σ)
 
   /-- The own property of an object with a key (§6.1.7). -/
   prop : Store → Ref → Key toSorts → Option (Property toSorts)

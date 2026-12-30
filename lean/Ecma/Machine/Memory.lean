@@ -17,7 +17,7 @@ it is in none with the last one (`Access.standsFor`).
 
 namespace Ecma.Machine.Memory
 
-open Prim (nat natsOf)
+open Prim (nat)
 
 /-! ## Before and after -/
 

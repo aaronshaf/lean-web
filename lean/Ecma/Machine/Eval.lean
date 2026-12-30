@@ -1114,6 +1114,62 @@ def about (f : Value M → M.Store → Except Fault Bool) : Res M (Value M) → 
   | .ok v σ => .ofExcept σ (f v σ)
   | .fail why σ => .fail why σ
 
+/-- The largest of the integers from 0 on that are of a kind, when all of them up to it are. -/
+def mostOf : Kind → Option Nat
+  | .codePoint => some 0x10FFFF
+  | .codeUnit => some 0xFFFF
+  | .byte => some 0xFF
+  | _ => none
+
+theorem isKind_most {E : Env M} {σ : M.Store} {k : Kind} {most : Nat} (h : mostOf k = some most) (v : Value M) : isKind E σ v k = v.isUpTo most := by
+  have up (n : Nat) : between 0 n v = v.isUpTo n := by
+    unfold between Val.isUpTo
+    split
+    · next m => rw [show Nat.ble 0 m = true from by rw [Nat.ble_eq]; exact Nat.zero_le _, Bool.true_and]
+    · next hv => split
+                 · next m => exact (hv m rfl).elim
+                 · rfl
+  cases k <;> first | (cases h; done) | (cases h; exact up _)
+
+/-- "`v` is a T", asked of an evaluated expression. -/
+def isAOf (E : Env M) (t : Ty) : Res M (Value M) → Res M Bool := about fun v σ => .ok (isA E σ t v)
+
+/-- `isAOf`, as compiled code does it: whether a List has nothing but characters or bytes is asked of the model (`Ops.characters`). The matcher of a regular expression asks it
+for each place of a text, and always of the same List (§22.2.2.2). -/
+def isAKnowing (E : Env M) (t : Ty) : Res M (Value M) → Res M Bool
+  | .ok (.list r) σ => match t with
+    | .listOf (.kind k) => match mostOf k with
+      | some most => match M.characters σ r 0 with
+        | (some (largest, _), σ) => .ok (Nat.ble largest most) σ
+        | (none, σ) => .ok false σ
+      | none => .ok (isA E σ t (.list r)) σ
+    | _ => .ok (isA E σ t (.list r)) σ
+  | .ok v σ => .ok (isA E σ t v) σ
+  | .fail why σ => .fail why σ
+
+/-- spec 011 FR18, spec 002 FR3: compiled code gets the same answer, and the store is the same. -/
+@[csimp] theorem isAOf_eq : @isAOf = @isAKnowing := by
+  funext M E t r
+  unfold isAKnowing
+  split
+  · next r σ =>
+    split
+    · next k =>
+      split
+      · next most hk =>
+        have each : (fun w => isKind E σ w k) = (·.isUpTo most) := funext (isKind_most hk)
+        have : isA E σ (.listOf (.kind k)) (.list r) = (M.elems σ r).all (·.isUpTo most) := by
+          show ((M.elems σ r).all fun w => isAIn false E σ (.kind k) w) = _
+          rw [← each]; rfl
+        show Res.ok (isA E σ (.listOf (.kind k)) (.list r)) σ = _
+        rw [this, all_isUpTo, M.laws.characters_eq]
+        unfold charactersOf
+        cases natsOf (M.elems σ r) <;> rfl
+      · rfl
+    · rfl
+  · rfl
+  · rfl
+
 /-- What a function of values and the store says about evaluated expressions. -/
 def aboutAll (f : List (Value M) → M.Store → Except Fault Bool) : Res M (List (Value M)) → Res M Bool
   | .ok vs σ => .ofExcept σ (f vs σ)
@@ -1254,7 +1310,7 @@ decides. -/
 def test (E : Env M) (L : Locals M) : Test → M.Store → Res M Bool
   | .is a b, σ => aboutAll areSame (evalAll E L [a, b] σ)
   | .isOneOf a bs, σ => aboutAll firstIsAmong (evalAll E L (a :: bs) σ)
-  | .isA e t, σ => about (fun v σ => .ok (isA E σ t v)) (eval E L e σ)
+  | .isA e t, σ => isAOf E t (eval E L e σ)
   | .compare op a b, σ => aboutAll (compareTwo op) (evalAll E L [a, b] σ)
   | .not c, σ => negate (test E L c σ)
   | .and cs, σ => testAll E L cs σ

@@ -375,6 +375,8 @@ structure Laws (O : Ops) : Prop where
   /-- Looking for an element gives the first one, and changes nothing: the store is the same one. -/
   locate_eq : ∀ σ r f k start, O.locate σ r f k start =
     (firstAt (keyIn (O.field σ) f) (sameKey O.strIs O.numIs O.bigIs · k) start ((O.elems σ r).drop start), σ) := by intros; rfl
+  /-- What a List of characters is asked for is a function of its elements, and the store is the same one. -/
+  characters_eq : ∀ σ r unit, O.characters σ r unit = (charactersOf unit (O.elems σ r), σ) := by intros; rfl
 
   /-- An object has a property for a key exactly when the key is among its keys. -/
   prop_isSome : ∀ σ r p, (O.prop σ r p).isSome = (O.propKeys σ r).any (O.keyIs p)

@@ -289,25 +289,29 @@ def nodesIn (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M)
   | [.enum nt, .node t n] => newList ((n.instances nt []).map (.node t)) σ
   | _ => badArgs σ
 
-/-- The index of the character that was obtained from element `unit` of a String: characters beyond U+FFFF were obtained from
-two elements. -/
-def characterAt : (unit i : Nat) → List Nat → Nat
-  | _, i, [] => i
-  | unit, i, c :: cs => match Nat.ble c 0xFFFF, unit with
-    | _, 0 => i
-    | true, unit + 1 => characterAt unit (i + 1) cs
-    | false, 1 => i
-    | false, unit + 2 => characterAt unit (i + 1) cs
+/-- The index of a character among those of a text (§22.2.7.2), and the store. -/
+def indexIn (r : Ref) (unit : Nat) (σ : M.Store) : Res M (Value M) :=
+  match charactersOf unit (M.elems σ r) with
+  | some (_, i) => .ok (nat i) σ
+  | none => badArgs σ
+
+/-- `indexIn`, as compiled code does it: the model knows how far it came the last time (`Ops.characters`). -/
+def indexKnowing (r : Ref) (unit : Nat) (σ : M.Store) : Res M (Value M) :=
+  match M.characters σ r unit with
+  | (some (_, i), σ) => .ok (nat i) σ
+  | (none, σ) => badArgs σ
+
+/-- spec 011 FR18, spec 002 FR3: it gives the same, and the store is the same. -/
+@[csimp] theorem indexIn_eq : @indexIn = @indexKnowing := by
+  funext M r unit σ
+  unfold indexIn indexKnowing
+  rw [M.laws.characters_eq]
+  cases charactersOf unit (M.elems σ r) <;> rfl
 
 def characterIndex (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
-  | [.list r, .math (.int (.ofNat unit))] => match natsOf (M.elems σ r) with
-    | some cs => pure (nat (characterAt unit 0 cs)) σ
-    | none => badArgs σ
+  | [.list r, .math (.int (.ofNat unit))] => indexIn r unit σ
   | _ => badArgs σ
-
-/-- spec 011 FR2: both elements of a surrogate pair were the same character, and past the end there is none. -/
-example : [0, 1, 2, 3, 4, 9].map (characterAt · 0 [0x61, 0x1F600, 0x62]) = [0, 1, 1, 2, 3, 3] := by decide
 
 /-! ## The text of a pattern (§22.2.6.13.1) -/
 

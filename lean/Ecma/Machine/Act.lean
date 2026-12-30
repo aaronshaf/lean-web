@@ -431,7 +431,7 @@ def zeroBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref)
 def storeBytes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.list bytes, .record r, .math (.int (.ofNat i))] =>
-    match Prim.natsOf (M.elems σ bytes), Nat.ble (i + M.length σ bytes) (M.length σ r) with
+    match natsOf (M.elems σ bytes), Nat.ble (i + M.length σ bytes) (M.length σ r) with
     | some _, true => .ok (Memory.storeElems r i (M.elems σ bytes) σ) cx
     | _, _ => .fail (.stuck n%"block index") σ
   | _ => badArgs σ
