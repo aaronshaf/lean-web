@@ -328,7 +328,7 @@ def streamOf (r : Report) (point : Nat) (first : Said) (frames : List Seen) (clo
     let sizes : List (Nat × Nat) := match structures.getD f.sequence none with
       | some (_, some own) => own.sizes.getD []
       | _ => []
-    { bits := f.bits, unitBits := f.unitBits, frame := f.frame, sizes
+    { unit := f.unit, bits := f.bits, unitBits := f.unitBits, frame := f.frame, sizes
       header := ("spatial_layer_dimensions_present_flag", if sizes.isEmpty then 0 else 1) :: f.header
       delays := f.said.bind fun own => if own.parameters.isScheduled then some ⟨own.parameters.decoderDelay, own.parameters.encoderDelay, own.parameters.isLowDelay⟩ else none
       removal := f.removal, presentation := f.presentation

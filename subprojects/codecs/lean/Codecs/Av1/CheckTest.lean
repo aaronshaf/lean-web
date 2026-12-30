@@ -320,21 +320,26 @@ def frameOf (isShown isShownAgain : Bool := false) (width height : Nat := 0) : L
   { width, height, codedWidth := width, denominator := 8, usesSuperresolution := false, isShown, isShownAgain, bytes := 200, columns := 1
     tiles := if isShownAgain then [] else [{ width, height, isRightmost := true, widthInside := width, heightInside := height }] }
 
-/-- A group of so many bits: a key frame at which decoding can begin when `isKey`, and otherwise one that takes the place of the first reference. -/
+/-- A group of so many bits: a key frame at which decoding can begin when `isKey`, and otherwise one that takes the place of the first reference. Its unit is numbered by `numbered`. -/
 def group (bits : Nat) (isKey isShown : Bool := false) (removal presentation : Option Nat := none) : Model.Group :=
-  { bits, frame := frameOf isShown false 352 288, removal, presentation, isAccess := isKey, isShownPoint := isKey && isShown
+  { unit := 0, bits, frame := frameOf isShown false 352 288, removal, presentation, isAccess := isKey, isShownPoint := isKey && isShown
     header := [("show_existing_frame", 0), ("show_frame", if isShown then 1 else 0), ("frame_type", if isKey then 0 else 1), ("refresh_frame_flags", if isKey then 255 else 1),
       ("UpscaledWidth", 352), ("FrameHeight", 288), ("max_frame_width_minus_1", 351), ("max_frame_height_minus_1", 287), ("spatial_id", 0), ("spatial_layer_dimensions_present_flag", 0)] }
 
 /-- The frame of a reference, shown again. -/
 def again (reference : Nat) (isPoint : Bool := false) : Model.Group :=
-  { bits := 0, frame := frameOf true true 352 288, isShownPoint := isPoint, header := [("show_existing_frame", 1), ("show_frame", 0), ("frame_to_show_map_idx", reference), ("frame_type", 0), ("refresh_frame_flags", if isPoint then 255 else 0)] }
+  { unit := 0, bits := 0, frame := frameOf true true 352 288, isShownPoint := isPoint, header := [("show_existing_frame", 1), ("show_frame", 0), ("frame_to_show_map_idx", reference), ("frame_type", 0), ("refresh_frame_flags", if isPoint then 255 else 0)] }
 
-/-- What the model finds in some groups: `ticks` of a clock of 90000 in a second from one picture to the next, and `later` more frames than one before the first is shown. -/
-def modelled (groups : List Model.Group) (ticks : Nat := 3000) (level : Nat := 0) (schedule : Option (Nat × Nat) := none) (later : Nat := 0) (isLow : Bool := false) : Option (List String) :=
+/-- Groups in units with one shown frame each, which is their last one. -/
+def numbered (all : List Model.Group) : List Model.Group :=
+  (all.foldl (init := (1, [])) fun (unit, all) g => (if g.frame.isShown then unit + 1 else unit, { g with unit } :: all)).2.reverse
+
+/-- What the model finds in some groups: `ticks` of a clock of 90000 in a second from one picture to the next, and `later` more frames than one before the first is shown. `isEqual` is false where each frame has a time of
+its own. -/
+def modelled (groups : List Model.Group) (ticks : Nat := 3000) (level : Nat := 0) (schedule : Option (Nat × Nat) := none) (later : Nat := 0) (isLow : Bool := false) (isEqual : Bool := true) : Option (List String) :=
   Model.problems {
-    own := { level, tier := 0, profile := 0, isStill := false, units := [] }, groups
-    parameters := { timeScale := 90000, unitsInDisplayTick := 1, unitsInDecodingTick := if schedule.isSome then 1 else 0, isEqual := true, ticksPerPicture := ticks, displayDelay := some (later + 1)
+    own := { level, tier := 0, profile := 0, isStill := false, units := [] }, groups := if groups.all (·.unit = 0) then numbered groups else groups
+    parameters := { timeScale := 90000, unitsInDisplayTick := 1, unitsInDecodingTick := if schedule.isSome then 1 else 0, isEqual, ticksPerPicture := ticks, displayDelay := some (later + 1)
                     isScheduled := schedule.isSome, decoderDelay := (schedule.map (·.1)).getD 70000, encoderDelay := (schedule.map (·.2)).getD 20000, isLowDelay := isLow } }
 
 /-- A key frame and others behind it, all shown. -/
@@ -413,6 +418,31 @@ def streams_begin_at_later_points : Bool :=
   (s.from 1).map (fun own => (own.parameters.decoderDelay, own.parameters.encoderDelay, own.parameters.isLowDelay)) == some (30000, 7, true) &&
   ({ s with groups := s.groups.take 3 }.from 1).isNone && (s.from 0).map (·.groups.length) == some 5
 #guard streams_begin_at_later_points
+
+/-- spec 068 FR6: times grow from one point at which decoding can begin to the next (§E.6.1). These points are key frames that are shown and key frames that are shown later, and a frame that shows such a one is none (§7.6.2): so
+the time of a recovery point is asked beside that of the picture before it, and the first picture behind a delayed point is not. Here pictures have their own times, in ticks from the last shown key frame on. -/
+def times_grow_until_the_next_point : Bool :=
+  let shownAt (ticks : Nat) : Model.Group := group 1000 false true (presentation := some ticks)
+  let recoveryAt (ticks : Nat) : Model.Group := { again 0 true with presentation := some ticks }
+  let asked (all : List Model.Group) : Option Bool := (modelled (group 1000 true true :: all) (later := 1) (isEqual := false)).map (·.contains "E.6.1/3")
+  asked [shownAt 3000, shownAt 6000] == some false && asked [shownAt 6000, shownAt 6000] == some true &&
+  -- A shown key frame, whose time is that of the picture before it.
+  asked [shownAt 3000, { group 1000 true true with presentation := some 3000 }] == some false &&
+  asked [shownAt 3000, group 1000 true false, shownAt 6000, recoveryAt 9000] == some false && asked [shownAt 3000, group 1000 true false, shownAt 3000, recoveryAt 9000] == some false &&
+  asked [shownAt 3000, group 1000 true false, shownAt 6000, recoveryAt 6000] == some true && asked [shownAt 3000, group 1000 true false, recoveryAt 3000] == some false
+#guard times_grow_until_the_next_point
+
+/-- spec 068 FR6: a unit with several layers in space is one picture, for one instant (§2, §7.5): with equal intervals its frames have one time, and the next picture is that of the next unit (docs/open-points.md). A unit of which an
+operating point has nothing counts for the times all the same (§6.4.3). -/
+def layers_have_one_time : Bool :=
+  let of (unit : Nat) (g : Model.Group) : Model.Group := { g with unit }
+  let layered : List Model.Group := [of 1 (group 1000 true true), of 1 (group 1000 false true), of 2 (group 1000 false true), of 2 (group 1000 false true), of 4 (group 1000 false true)]
+  let times (all : List Model.Group) := Model.shownTimes {
+    own := { level := 0, tier := 0, profile := 0, isStill := false, units := [] }, groups := all, parameters := { timeScale := 90000, unitsInDisplayTick := 1, isEqual := true, ticksPerPicture := 4500 } }
+  times layered == [some 0, some 0, some (1 / 20), some (1 / 20), some (3 / 20)] && modelled layered 4500 (later := 1) == some [] &&
+  -- Two frames of this size take more than 3000 ticks to decode, and the second picture is late then.
+  modelled layered 3000 == some ["E.6.9/1", "E.6.7/1"]
+#guard layers_have_one_time
 
 /-- spec 068 FR6: a time is the remainder of a counter (§6.8.2, §6.8.24): with four bits 14 is followed by 17 where the stream says 1, and by 14 again where it says 14. -/
 def counters_go_on : Bool :=

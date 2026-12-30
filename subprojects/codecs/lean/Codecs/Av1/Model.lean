@@ -48,6 +48,9 @@ def Parameters.byResources (p : Parameters) : Parameters := { p with isScheduled
 
 /-- Everything that belongs to one frame that is decoded, a decodable frame group, or a frame that is shown again (§E.2). -/
 structure Group where
+  /-- The number of its temporal unit. The shown frames of one unit are layers in space of one picture, for one instant (§2, §7.5); and with equal intervals each unit stands one interval behind the one before,
+  also where the operating point has nothing of that one, for the interval is that without dropped frames (§6.4.3). -/
+  unit : Nat
   /-- The bits of its OBUs, from behind the group before to the end of this one, and those from the beginning of its temporal unit on, which is where a stream is cut that begins with it. OBUs
   that the operating point does not have are none of it. -/
   bits : Nat
@@ -251,14 +254,16 @@ def scheduled (s : Stream) (start : Store) : Option Store := do
     all ← removal i (s.isLow g) all
   return all.put [("decoder_buffer_delay", s.parameters.decoderDelay), ("encoder_buffer_delay", s.parameters.encoderDelay)]
 
-/-- When each shown frame is shown, once it is known when the first one is (§E.4.7). -/
+/-- When each shown frame is shown, once it is known when the first one is (§E.4.7). With equal intervals the time goes on by one for each unit. -/
 def presented (s : Stream) (all : Store) : Option Store := do
   let mut all := all
   let mut point := 0
   let mut last := 0
+  let mut unit := (s.shown.head?.map (·.unit)).getD 0
   for (g, j) in s.shown.zipIdx do
     last := counted s.parameters.presentationBits last (← if j = 0 || s.parameters.isEqual then some 0 else g.presentation)
-    all ← presentationTime s.parameters j point last all
+    all ← presentationTime { s.parameters with ticksPerPicture := s.parameters.ticksPerPicture * (g.unit - unit) } j point last all
+    unit := g.unit
     if g.isShownPoint then
       point := j
       last := 0
@@ -313,6 +318,26 @@ def fullness (count : Nat) (s : Store) : Rat := (List.range count).foldl (init :
     if k < i then sum else sum + come
   max most sum
 
+/-- A picture that is output, and when. -/
+structure Picture where
+  group : Group
+  time : Rat
+  /-- Whether decoding can begin at it, or at something between the picture before and it: a random access point is a key frame that is shown, or one that is shown later, and not the frame that shows it (§7.6.2). -/
+  isBehindAccess : Bool
+deriving Inhabited
+
+/-- The pictures that are output, one of each temporal unit: that of its highest layer in space, whose shown frame stands last (§7.5, §7.18.1). `all` has the times of all shown frames. -/
+def pictures (s : Stream) (all : Store) : List Picture := go s.groups 0 false
+where
+  go : List Group → (j : Nat) → (isBehindAccess : Bool) → List Picture
+    | [], _, _ => []
+    | g :: rest, j, isBehindAccess =>
+      let isBehindAccess := isBehindAccess || g.isAccess
+      let isShown (g : Group) : Bool := g.frame.isShown || g.frame.isShownAgain
+      if !isShown g then go rest j isBehindAccess
+      else if (rest.find? isShown).any (·.unit == g.unit) then go rest (j + 1) isBehindAccess
+      else { group := g, time := (all.get? "PresentationTime" [j]).getD 0, isBehindAccess } :: go rest (j + 1) false
+
 /-- Whether a formula that compares holds. One that asks for something that is not there does not. -/
 def holds (unit : String) (s : Store) : Bool := ((formula unit s).bind (·.get? "given")).any (· != 0)
 
@@ -354,23 +379,25 @@ def problemsOf (s : Stream) : Option (List String) := do
         found := ask (since all "ScheduledRemovalTiming" ≥ since other "ScheduledRemovalResource") "E.6.1/5" found
       if g.isAccess then point := i
   if result.hasTimes then
-    let shown := s.shown.toArray
     let mut i : Nat := 0
     let mut j : Nat := 0
     for g in s.groups do
       if g.frame.isShown || g.frame.isShownAgain then
-        let time := at_ all "PresentationTime" j
         -- It is decoded before it is shown (§E.6.7).
         if !g.frame.isShownAgain then
-          let here := ((all.set "i" [] i).set "TimeToDecode" [i] ((decodeTime (g.head all)).getD 0)).set "PresentationTime" [i] time
+          let here := ((all.set "i" [] i).set "TimeToDecode" [i] ((decodeTime (g.head all)).getD 0)).set "PresentationTime" [i] (at_ all "PresentationTime" j)
           found := ask (holds "E.6.7/steps-1" here) "E.6.7/1" found
-        if let some next := shown[j + 1]? then
-          if !next.isShownPoint then found := ask (at_ all "PresentationTime" (j + 1) > time) "E.6.1/3" found
-          let here := (formula "E.4.7/steps-4" (all.set "j" [] j)).getD all
-          let here := here.set "LumaPels" [] (g.frame.width * g.frame.height : Nat)
-          found := ask (holds "E.6.6/steps-1" here) "E.6.6/1" found
         j := j + 1
       if !g.frame.isShownAgain then i := i + 1
+    -- From one picture to the next.
+    let pictures := pictures s all
+    let times := pictures.zipIdx.foldl (init := all) fun all (one, n) => all.set "PresentationTime" [n] one.time
+    for ((one, next), n) in (pictures.zip (pictures.drop 1)).zipIdx do
+      -- Times grow until the next point at which decoding can begin (§E.6.1).
+      if !next.isBehindAccess then found := ask (next.time > one.time) "E.6.1/3" found
+      let here := (formula "E.4.7/steps-4" (times.set "j" [] n)).getD times
+      let here := here.set "LumaPels" [] (one.group.frame.width * one.group.frame.height : Nat)
+      found := ask (holds "E.6.6/steps-1" here) "E.6.6/1" found
   return found
 
 /-- The stream from a point on at which decoding can begin (§E.6.1): at a key frame that is shown, or at one that is shown later, as if it were shown itself and without what is between the two. Then it has all references, as
@@ -387,7 +414,7 @@ def Stream.from (s : Stream) (at_ : Nat) : Option Stream := match s.groups.drop 
       | shows :: rest =>
         if !shows.frame.isShownAgain then none else
           let first := { first with
-            frame := { first.frame with isShown := true }, isShownPoint := true
+            unit := shows.unit, frame := { first.frame with isShown := true }, isShownPoint := true
             header := ("show_frame", 1) :: ("refresh_frame_flags", 255) :: first.header.filter fun (name, _) => name != "show_frame" && name != "refresh_frame_flags" }
           some { s with groups := first :: rest }
       | [] => none

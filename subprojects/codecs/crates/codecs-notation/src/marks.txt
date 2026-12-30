@@ -296,7 +296,11 @@ E.1 2,4 lean Codecs.Av1.pointsOf Codecs.Av1.said
 E.1 5 lean Codecs.Av1.Model.problems
 E.2 1,note-1,picture-1 reader
 E.2 2-7 lean Codecs.Av1.Model.Buffers
-E.2 8,13-16 lean Codecs.Av1.Model.Group
+E.2 8 lean Codecs.Av1.Model.beginning
+E.2 13 lean Codecs.Av1.Model.firstArrival Codecs.Av1.Model.Stream.from
+E.2 14 lean Codecs.Av1.Model.lastArrival
+E.2 15 lean Codecs.Av1.Model.presentationTime Codecs.Av1.Model.presented
+E.2 16 lean Codecs.Av1.Model.displayTick
 E.2 11-12 lean Codecs.Av1.Model.Group Codecs.Av1.watch
 E.2 9-10 lean Codecs.Av1.Levels.bitRate
 E.3.1 1-2,12 lean Codecs.Av1.Model.run
@@ -315,14 +319,15 @@ E.5.1 1,7-8 head
 E.5.1 5,9-10,13 lean Codecs.Av1.Model.Buffers Codecs.Av1.Model.run
 E.5.2 1-2,table-1 lean Codecs.Av1.Model.run Codecs.Av1.Model.Fault
 E.6.1 1,9 head
-E.6.1 2-5 lean Codecs.Av1.Model.problemsOf
+E.6.1 2,4-5 lean Codecs.Av1.Model.problemsOf
+E.6.1 3 lean Codecs.Av1.Model.problemsOf Codecs.Av1.Model.pictures
 E.6.1 6-7 lean Codecs.Av1.Model.problems Codecs.Av1.Model.Stream.from
 E.6.1 8 lean Codecs.Av1.Model.problems
 E.6.2 1-2,steps-1-2 lean Codecs.Av1.Model.problemsOf
 E.6.3 1 lean Codecs.Av1.Model.fullness Codecs.Av1.Model.problemsOf
 E.6.4 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
 E.6.5 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
-E.6.6 1-2,steps-1 lean Codecs.Av1.Model.problemsOf
+E.6.6 1-2,steps-1 lean Codecs.Av1.Model.problemsOf Codecs.Av1.Model.pictures
 E.6.7 1,steps-1 lean Codecs.Av1.Model.problemsOf
 E.6.8 1 lean Codecs.Av1.Model.problemsOf
 E.6.8 note-1 reader
