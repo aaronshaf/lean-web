@@ -19,7 +19,8 @@ steps = ["ecma262", "ECMA-262: *", "Workers, storage and devices: *"]
 steps = ["Temporal: tc39-temporal", "Temporal: *", "Web platform: html"]
 
 [intl]
-steps = ["ecma402", "uts10", "Intl: tc39-temporal", "Intl: *", "Security policies: *"]
+# Temporal's chapter for ECMA-402 is measured with it, by the tests of test262 that need both.
+steps = [["ecma402", "Intl: tc39-temporal"], "uts10", "Intl: *", "Security policies: *"]
 
 [check]
 steps = [
@@ -54,14 +55,15 @@ steps = [
 
 [net]
 steps = [
-    # The notations of all texts first, then the prose of each, in the order of the plan of spec 069.
-    ["rfc9110", "rfc9112", "rfc9111", "rfc5861", "rfc8246", "rfc9213", "rfc9651", "rfc7541", "rfc9113", "rfc9218", "rfc8441"],
-    ["rfc9846", "rfc5246", "rfc9000", "rfc9001", "rfc9002", "rfc8999", "rfc9147", "rfc6347"],
+    # The notations of all texts first, then the prose of each, in the order of the plan of spec 069. TLS 1.3 was written before HTTP had to be measured, so they are measured together.
+    ["rfc9110", "rfc9112", "rfc9111", "rfc5861", "rfc8246", "rfc9213", "rfc9651", "rfc7541", "rfc9113", "rfc9218", "rfc8441", "rfc9846"],
+    ["rfc5246", "rfc9000", "rfc9001", "rfc9002", "rfc8999", "rfc9147", "rfc6347"],
     "Network protocols: *",
 ]
 
 [fonts]
-steps = ["opentype", ["woff", "woff2"], "ift", "Fonts: *"]
+# The four were written together, before a text had to be measured first.
+steps = [["opentype", "woff", "woff2", "ift"], "Fonts: *"]
 
 [raster-images]
 steps = [
@@ -84,7 +86,8 @@ steps = ["rfc6386", "av1-spec", "vp9-bitstream", "h264", "h265", "Codecs: *", "M
 steps = ["wgsl", "Shaders: *", "webgpu", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
 
 [pdf]
-steps = [["iso32000-2", "rfc8118"], "PDF: *"]
+# A file cannot be shown without the decoders of its pictures, fax, JBIG2 and JPEG 2000, so all texts of PDF are measured together.
+steps = ["PDF: *"]
 
 [node]
 steps = ["node-source"]
