@@ -1,0 +1,91 @@
+# Which texts each lane writes, in which order (spec 006 FR14). A step is a text, or several that are written together, by the names that
+# `cargo xtask coverage <subsystem>` prints; `<subsystem>: <text>` is what is that subsystem's of a text, and `*` any part of a name. A lane is at its
+# first step that has a unit which nobody has written, `cargo xtask next <lane>` shows what is next there, and a landing refuses what does something
+# else. Only tooling and the coordinator change this file.
+
+[tooling]
+free = "builds what the others work with"
+
+[coordinator]
+free = "specs, landings and what is read"
+
+[notation]
+steps = ["ecma262", "ECMA-262: *"]
+
+[machine]
+steps = ["ecma262", "ECMA-262: *"]
+
+[parser]
+steps = ["tc39-temporal", "Temporal: *"]
+
+[intl]
+steps = ["ecma402", "uts10", "Intl: *"]
+
+[check]
+steps = [
+    "infra",
+    "webidl",
+    "encoding",
+    "url",
+    "dom",
+    "fetch",
+    "Web platform: html",
+    "Web platform: *",
+    "Workers, storage and devices: *",
+    "Security policies: *",
+]
+
+[wasm]
+steps = ["wasm", "WebAssembly: *"]
+
+[compression-unicode]
+steps = [
+    ["rfc8878", "rfc7932", "rfc1951", "rfc1952", "rfc1950", "rfc9659"],
+    "rfc9841",
+    "Compression: *",
+    "Unicode: *",
+]
+
+[crypto]
+steps = [
+    ["x680", "x681", "x682", "x683", "x690"],
+    ["fips203", "fips204", "fips205"],
+    "Cryptography: *",
+]
+
+[net]
+steps = [
+    # The notations of all texts first, then the prose of each, in the order of the plan of spec 069.
+    ["rfc9110", "rfc9112", "rfc9111", "rfc5861", "rfc8246", "rfc9213", "rfc9651", "rfc7541", "rfc9113", "rfc9218", "rfc8441"],
+    ["rfc9846", "rfc5246", "rfc9000", "rfc9001", "rfc9002", "rfc8999", "rfc9147", "rfc6347"],
+    "Network protocols: *",
+]
+
+[fonts]
+steps = ["opentype", ["woff", "woff2"], "ift", "Fonts: *"]
+
+[raster-images]
+steps = [
+    "Canvas, SVG and frames: html",
+    "geometry",
+    ["compositing", "compositing-2"],
+    ["css-color", "css-color-5", "css-color-hdr"],
+    "Raster: *",
+    "svg2",
+    "Canvas, SVG and frames: *",
+]
+
+[images]
+steps = ["png", ["t81", "t871", "t872"], "rfc9649", "gif89a", "Images: *"]
+
+[media]
+steps = ["av1-spec", "rfc6386", "vp9-bitstream", "h264", "h265", "Codecs: *", "Media and audio: *"]
+
+[gpu]
+steps = ["wgsl", "Shaders: *", "webgpu", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
+
+[pdf]
+steps = ["iso32000-2", "PDF: *"]
+
+[node]
+steps = ["node-source"]
