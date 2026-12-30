@@ -1745,10 +1745,56 @@ fn title_of(heading: &Element) -> String {
     prose_of(heading.children.iter().filter(|node| !is_number(node))).to_string()
 }
 
-/// The id of a heading, which can be on the element around it, or else its words.
+/// What a heading is called: its id, which can be on the element around it, or the name that `name_headings` gave it.
 fn id_of_heading(heading: &Element, around: &Element) -> String {
     let id = own_ids(heading).into_iter().chain(own_ids(around)).next();
-    id.unwrap_or_else(|| title_of(heading).to_lowercase().replace(' ', "-"))
+    id.unwrap_or_else(|| heading.attribute(NAME).to_string())
+}
+
+/// The attribute with the name of a heading without an id.
+const NAME: &str = "#name";
+
+/// Name the headings that have no id: by the number that they begin with. In a text that numbers them so, one without a number is called by its place among all
+/// headings, because the words of some such texts may not be in the repository; in any other, by its words.
+fn name_headings(root: &mut Element) {
+    fn go(element: &mut Element, name: &mut impl FnMut(&mut Element)) {
+        for node in &mut element.children {
+            let Node::Element(child) = node else { continue };
+            if is_heading(child) { name(child) } else { go(child, name) }
+        }
+    }
+    let mut has_numbers = false;
+    go(root, &mut |heading| {
+        has_numbers |= heading.attribute("id").is_empty() && number_in_words(&title_of(heading)).is_some();
+    });
+    let mut seen = 0;
+    go(root, &mut |heading| {
+        seen += 1;
+        let title = title_of(heading);
+        let name = match number_in_words(&title) {
+            Some(number) => number,
+            None if has_numbers => format!("heading-{seen}"),
+            None => title.to_lowercase().replace(' ', "-"),
+        };
+        heading.attributes.push((NAME.to_string(), name));
+    });
+}
+
+/// The number that the words of a heading begin with: `1.1.1` of “1.1.1 Hats”, `a.1` of “A.1 Hats” and `appendix-a` of “Appendix A: Hats”.
+fn number_in_words(title: &str) -> Option<String> {
+    let mut words = title.split(' ');
+    let first = words.next()?.trim_end_matches(['.', ':']).to_lowercase();
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    let is_letter = |part: &str| part.len() == 1 && part.bytes().all(|b| b.is_ascii_lowercase());
+    if matches!(first.as_str(), "appendix" | "annex" | "chapter") {
+        let own = words.next()?.trim_end_matches(['.', ':']).to_lowercase();
+        return (is_number(&own) || is_letter(&own)).then(|| format!("{first}-{own}"));
+    }
+    let mut parts = first.split('.');
+    let begins = parts.next()?;
+    let more: Vec<&str> = parts.collect();
+    let has_number = is_number(begins) || is_letter(begins) && !more.is_empty();
+    (has_number && more.iter().all(|part| is_number(part))).then_some(first.clone())
 }
 
 /// Some words of a page that nothing of what is read of it has.
@@ -1976,6 +2022,7 @@ impl Standard {
             }
         }
         number(&mut root, &mut 0);
+        name_headings(&mut root);
         let mut ids = BTreeMap::new();
         let mut open = vec![(&root, Vec::new())];
         while let Some((element, path)) = open.pop() {
@@ -2452,10 +2499,12 @@ impl Standard {
                     continue;
                 }
                 let is_its_number = |node: &&Node| is_number(node);
-                let number =
-                    child.children.iter().find(is_its_number).map(|node| {
-                        prose(std::slice::from_ref(node)).trim().trim_end_matches('.').to_string()
-                    });
+                let number = child
+                    .children
+                    .iter()
+                    .find(is_its_number)
+                    .map(|node| prose(std::slice::from_ref(node)).trim().trim_end_matches('.').to_string())
+                    .or_else(|| number_in_words(&title_of(child)));
                 out.entry(id_of_heading(child, element)).or_insert(number.unwrap_or_default());
             }
         }
@@ -3202,6 +3251,34 @@ mod tests {
         let others: Vec<String> = page.others().iter().map(|other| other.text.to_string()).collect();
         assert_eq!(others, ["To do it:", "What", "Return shows.", "| One |", "Is it?"]);
         assert_eq!(page.lost(), vec![]);
+    }
+
+    /// spec 004 FR25, spec 003 FR14: a unit under a heading without an id is named by the number of the heading. In a text with such numbers no unit has words of a
+    /// heading in its name.
+    #[test]
+    fn a_heading_without_an_id_is_called_by_its_number() {
+        let headings = [
+            "1.1.1 Hats in the Wind",
+            "2 Caps",
+            "A.1 Lids",
+            "Appendix B: Boxes",
+            "UCA 18.0.0 from 17",
+            "A hat",
+            "3D hats",
+            "<i>Status</i>",
+        ];
+        let text: String =
+            headings.iter().map(|words| format!("<h2>{words}</h2><p>It has one.</p>")).collect();
+        let page =
+            Standard::of(page(&format!("<h2 id=own>7 Own</h2><p>It has one.</p>{text}")).expect("a page"));
+        let called: Vec<String> = page.others().iter().map(|other| other.heading.clone()).collect();
+        assert_eq!(
+            called,
+            ["own", "1.1.1", "2", "a.1", "appendix-b", "heading-6", "heading-7", "heading-8", "heading-9"]
+        );
+        assert_eq!(page.numbers()["1.1.1"], "1.1.1");
+        let without = Standard::parse("<h2>A hat</h2><p>It has one.</p>").expect("a page");
+        assert_eq!(without.others()[0].heading, "a-hat");
     }
 
     /// spec 004 FR25: the symbols of a grammar are words of the sentence that they stand in, as Web IDL has them, and do not end it.
