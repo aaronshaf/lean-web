@@ -1,0 +1,161 @@
+# What the boxes of T.81's flow charts mean that say something in words, and what the names in them are. The words themselves are not here, for
+# nobody may pass them on (spec 003 FR14): each has its place, and a number of its words, which `gen` compares with the text.
+#
+#   <figure> <box> <lines> <number>: <steps>      these lines of the box mean these steps, in the notation of the other boxes
+#   space <figure> <name>                         what stands before the name of a chart, where another one has the same name
+#   bits <name> <count> <figures>                 a register that has so many bits in these figures: what is more is lost
+#   place <name> <figures>                        `Images.Jpeg.Machine` keeps this one itself in these figures
+#   given <names>                                 procedures and numbers that `Images.Jpeg.Machine` has
+#   remark <place> <number>                       what a table says in words, by the names that `tables.rs` has for these places
+
+remark B.1 37c482f2
+remark B.2 da2868b9
+remark B.4 425edd78
+remark B.5 ccb2a752
+remark B.6 13c17393
+remark B.7 549fc9dc
+remark B.8 4be4025a
+remark B.9 570d475f
+remark B.11 b0ddfa46
+remark B.3 631f23e6
+remark B.10 0f635335
+remark D.3 67475f60
+remark D.1 bc5f9cfa
+remark D.4 53f4f26e
+remark E.1 52e62607
+remark F.3 eaf920ed
+remark H.1 fe19b807
+remark H.2 d7f15477
+remark K.8 1c4e496d
+
+# Annex D: the arithmetic coder. B is the byte that BP points to, and Cx the upper half of C (D.1.6, D.2.3). The decoder's interval has 16 bits, as the
+# notes of D.1.7 and D.2.7 have it.
+place B D.8-15 D.20-21
+place Cx D.16-18
+bits A 16 D.16-22
+given Initialize_statistics_areas Interpret_marker Qe_Value Next_Index_LPS Next_Index_MPS Switch_MPS
+# This figure alone has two of the letters of MPS in another order (`docs/spec-issues/jpeg-more-probable-symbol.md`).
+D.2 1 1 0f78875b: MPS(S) = 0
+D.12 1 1 d6a2b044: Initialize_statistics_areas
+D.12 1 4 48691719:
+D.21 4 2 e8d80772: BP = BP – 2
+D.22 1 1 d6a2b044: Initialize_statistics_areas
+D.22 1 4 48691719:
+
+# Annex F: the coders of coefficients. `Append(V,N)` writes the N lowest bits of V, and CSIZE, EOBSIZE say how many bits a number has (F.1.2.1, G.1.2.2). The
+# context-indices are those of the statistical model in use (tables F.4, F.5, G.2). DNL is the second byte of that marker.
+space F.2 Huffman
+space F.5 Arithmetic
+space F.13 Huffman
+space F.20 Arithmetic
+bits B 8 F.18
+given Append CSIZE EOBSIZE NEXTBYTE DNL S0 SE SS SP SN SC X1 X2
+given Process_DNL_marker Terminate_scan Found_marker
+F.2 6 1-2 ee6ea25e: Append(EHUFCO(X’F0’),EHUFSI(X’F0’))
+F.2 7 1-2 a6cbefb3: Append(EHUFCO(X’00’),EHUFSI(X’00’))
+F.3 1 3-4 ca5c01de: Append(EHUFCO(RS),EHUFSI(RS))
+F.3 4 1-2 2ff3600d: Append(ZZ(K),SSSS)
+F.18 8 1 693f7d66: Process_DNL_marker
+F.18 10 1 5f343a43: Found_marker
+F.18 11 1 4807fd74: Terminate_scan
+
+# Annex G: the progressive encoders. The bits of BE and BR are buffered (G.1.2.3).
+space G.6 Progressive
+space G.7 Huffman
+space G.10 Arithmetic
+given Buffer_a_bit Append_BE_buffered_bits Append_BR_buffered_bits
+G.4 2 3-4 c28abd98: Append(EHUFCO(I),EHUFSI(I))
+G.4 2 5-6 99f29e60: Append(EOBRUN,SSSS)
+G.5 1 1-2 ee6ea25e: Append(EHUFCO(X’F0’),EHUFSI(X’F0’))
+G.6 1 3-4 c28abd98: Append(EHUFCO(I),EHUFSI(I))
+G.6 4 1-2 2ff3600d: Append(ZZ(K),SSSS)
+G.7 8 1-2 51d28edf: Buffer_a_bit(LSB ZZ(K))
+G.8 2 1-2 4efc6061: Append_BE_buffered_bits
+G.9 2 1-2 333019d0: Append_BR_buffered_bits
+
+# Annex E: the control procedures. `Next_marker` is the second byte of the marker at which a decoder is, and a question about something else is one of a
+# procedure that gives 1 for yes.
+space E.1 Plain
+space E.6 Plain
+space J.1 Hierarchical
+space J.3 Hierarchical
+size BITS 33
+size CODESIZE 257
+size EHUFCO 256
+size EHUFSI 256
+size FREQ 257
+size HUFFCODE 257
+size HUFFSIZE 257
+size HUFFVAL 257
+size MAXCODE 17
+size MINCODE 17
+size OTHERS 257
+size VALPTR 17
+size ZZ 64
+size Index 0
+size MPS 0
+size Qe 0
+given Next_marker SOI EOI SOS Is_SOF No_image Decoder_setup Interpret_markers Interpret_frame_header Interpret_scan_header Reset_decoder Find_marker
+given Decode_data_unit Frame_ends More_intervals More_MCU
+given Append_SOI Append_EOI Append_tables Append_frame_header Append_DNL Append_scan_header Append_RST First_scan More_scans Reset_encoder Prepare_for_marker
+given Encode_data_unit
+E.1 1 1 ef3b31ee: Append_SOI
+E.1 3 1 01d327a1: Append_EOI
+E.2 1 1 95802209: Append_tables
+E.2 1 2-3 1c703742: Append_frame_header
+E.2 3 1 58beee44: First_scan = 1
+E.2 4 1-2 5b93cd58: Append_DNL
+E.2 5 1 250270fc: More_scans = 1
+E.3 1 1 95802209: Append_tables
+E.3 1 2-3 83c3608c: Append_scan_header
+E.3 3 1 c5fb1cb2: More_intervals = 1
+E.3 4 1 e65676d2: Append_RST(m)
+E.4 3 1 78d0a7f9: More_MCU = 1
+E.5 2 2 53823480: Encode_data_unit
+E.6 1 1 615337f6: Next_marker = SOI
+E.6 3 1 5f343a43: No_image
+E.6 4 1 afcbc2c9: Is_SOF = 1
+E.6 5 1 770acc86: Interpret_markers
+E.7 1 1 ea53a52a: Interpret_frame_header
+E.7 2 1 1f0e1bf5: Next_marker = SOS
+E.7 3 1 770acc86: Interpret_markers
+E.7 5 1 2ff4c668: Frame_ends = 1
+E.8 1 1 28773183: Interpret_scan_header
+E.8 3 1 c5fb1cb2: More_intervals = 1
+E.9 3 1 78d0a7f9: More_MCU = 1
+E.9 4 1 5302abb2: Find_marker
+
+# Annex J: the hierarchical mode. A differential frame is controlled like any other one (J.1.2, J.2.2).
+given Generate_down_sampled_images Append_DHP Append_EXP Differential_frame Upsample_reference_components Generate_differential_components
+given Reconstruct_differential_components Reconstruct_components Reconstruct_first_components More_frames Interpret_markers_of_several Hierarchical
+given Not_hierarchical
+J.1 1 1 8d5f1936: Generate_down_sampled_images
+J.1 1 2 ef3b31ee: Append_SOI
+J.1 1 3 95802209: Append_tables
+J.1 1 4 6eadffcf: Append_DHP
+J.1 2 1 b2b44edd: Differential_frame = 1
+J.1 4 1-2 336e7da0: Upsample_reference_components; Append_EXP
+J.1 4 3 c8ce8dc2: Generate_differential_components
+J.1 4 4 494f396d: Encode_frame
+J.1 4 5 388b1d3e: Reconstruct_differential_components
+J.1 4 6 070ccbed: Reconstruct_components
+J.1 5 1-3 1d1896ac: Reconstruct_first_components
+J.1 6 1 173832a7: More_frames = 1
+J.1 7 1 01d327a1: Append_EOI
+J.3 1 1 615337f6: Next_marker = SOI
+J.3 2 1 770acc86: Interpret_markers_of_several
+J.3 3 1 5f343a43: No_image
+J.3 4 1 2ff4c668: Next_marker = EOI
+J.3 6 1 c2547487: Hierarchical = 1
+J.3 7 1 5ccb5842: Not_hierarchical
+J.3 8 1 b2b44edd: Differential_frame = 1
+J.3 9 1 9619361d: Decode_frame; Reconstruct_first_components
+J.3 10 1 b4f200f7: Upsample_reference_components
+J.3 10 2 15f238a3: Decode_frame
+
+# Annex K: a table of codes from how often each value comes. Without another value, V2 is below 0.
+given Least_frequent Next_least_frequent
+K.1 1 1-2 9fbcefc3: V1 = Least_frequent
+K.1 1 3-4 86268bb9: V2 = Next_least_frequent
+K.1 2 1 580acfda: V2 ≥ 0
+K.3 9 4 e4c3f465: BITS(J) = BITS(J) – 1

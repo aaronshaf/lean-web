@@ -105,22 +105,35 @@ pub struct Page {
 }
 
 impl Page {
-    /// The page that this element is.
-    pub fn read(page: &Element) -> Result<Page> {
-        let body = page.all("body");
-        ensure!(body.len() == 1, "a page has one body, and this one {}", body.len());
-        let text = Rfc { sections: Vec::new(), missing: Vec::new(), renamed: Vec::new(), front: Vec::new() };
-        let mut own = Page {
+    /// A text that has nothing but its sections: no links, and no elements that say what a paragraph is.
+    pub fn of(text: Rfc) -> Page {
+        let mut roles = BTreeMap::new();
+        for (own, section) in text.sections.iter().enumerate() {
+            for (i, paragraph) in section.paragraphs.iter().enumerate() {
+                if paragraph.form == Some(Form::Prose) && is_caption(&paragraph.text()) {
+                    roles.insert((own, Some(i)), Role::Title);
+                }
+            }
+        }
+        Page {
             text,
             ids: BTreeMap::new(),
             links: BTreeMap::new(),
-            roles: BTreeMap::new(),
+            roles,
             apart: Vec::new(),
             drawings: Vec::new(),
             letters: String::new(),
             open: Vec::new(),
             around: Vec::new(),
-        };
+        }
+    }
+
+    /// The page that this element is.
+    pub fn read(page: &Element) -> Result<Page> {
+        let body = page.all("body");
+        ensure!(body.len() == 1, "a page has one body, and this one {}", body.len());
+        let text = Rfc { sections: Vec::new(), missing: Vec::new(), renamed: Vec::new(), front: Vec::new() };
+        let mut own = Page::of(text);
         own.blocks(body[0], "")?;
         let sections = &mut own.text.sections;
         for i in 1..sections.len() {
@@ -471,6 +484,17 @@ fn words(element: &Element) -> String {
     let mut out = String::new();
     plain(element, &mut out);
     out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whether a paragraph is the title of a table or a figure of a Recommendation: `Table B.2 – …`, `Figure 5 – …`. A sentence about one goes on with a word.
+fn is_caption(text: &str) -> bool {
+    let rest = text.strip_prefix("Table ").or_else(|| text.strip_prefix("Figure "));
+    let rest = rest.and_then(|rest| rest.trim_start().split_once([' ', '\u{a0}']));
+    rest.is_some_and(|(number, rest)| {
+        number.chars().any(|c| c.is_ascii_digit())
+            && number.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
+            && rest.trim_start().starts_with(['–', '—'])
+    })
 }
 
 #[cfg(test)]

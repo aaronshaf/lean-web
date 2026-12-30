@@ -72,6 +72,35 @@ def file := picture.encode { compress := store } [.tEXt { keyword := "Title".toU
 -- [{ keyword := "Title", language := "", translated := "", text := "Red" }]
 ```
 
+**A JPEG file,** written and read again. `decode` knows every process of the standard: baseline, 12 bits, progressive, lossless and hierarchical, with Huffman and arithmetic coding.
+
+```lean
+import Images.Jpeg.Decode
+import Images.Jpeg.Encode
+
+open Images.Jpeg
+
+/-- 4 by 2 samples, from black on the left to white on the right. -/
+def gray : Picture := { width := 4, height := 2, components := #[.of 4 2 fun x _ => x * 85] }
+
+def file : ByteArray := (encode gray baseline).toOption.getD .empty
+
+#eval file.size
+-- 592
+#eval (decode file).toOption.map fun d => (d.width, d.height, d.components.map (·.2.values), d.problems)
+-- some (4, 2, #[#[0, 94, 162, 255, 0, 94, 162, 255]], #[])
+
+-- of a file that is cut short, what is there, and what is wrong
+#eval (decode (file.extract 0 583)).toOption.map fun d => (d.isWhole, d.problems.size)
+-- some (false, 1)
+
+-- no image that is wider or higher than you like
+#eval (decode file { side := some 3 }).toOption.isSome
+-- false
+```
+
+Each component comes in its own size, for a file can have fewer samples of its colors than of its luminance. `Files.said` says what a file tells about its colors in the segments of JFIF, the ICC and Adobe, and `Files.toRgb` converts them.
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean
@@ -166,7 +195,7 @@ example (file : ByteArray) (chunks : Array Chunk) (h : datastream.of file = some
 
 `Images.Png.png_grows` says that more bytes never show fewer pixels: each one that is there stays as it is. `Images.Png.reference_round_trip` goes further than the round trip above: whatever a picture has, and in whichever of PNG's color types and depths it is written, the picture that comes back is the same.
 
-**Not there yet:** the other formats. Pixels are as the file has them, and no color is converted. What browsers do otherwise than the standard nobody has looked at here.
+**Not there yet:** the other formats, and what browsers do otherwise than the standards. Pixels of a PNG are as the file has them, and no color is converted. No suite of JPEG files has run yet, and nothing here is fast.
 
 - [Spec 066](specs/066-images/spec.md) says what it has to do, and which tests hold it to that; its [plan](specs/066-images/plan.md) says what comes next.
 - `lean/Images/` is its library, `Images`. It may import `Compression`, `Raster` and `Codecs`, and Lean's own library. What is in `Gen/` is made from the text of the standard when the library is built.

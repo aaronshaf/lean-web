@@ -6,12 +6,17 @@
 //! `images-texts coverage --input png=<directory> …`: the units of these texts, and which of them the library has (spec 004 FR25).
 //!
 //! `images-texts left-out` and `images-texts open`: what is left out, with the reasons, and what nobody has read yet.
+//!
+//! `images-texts units <text> [--open | --unread] [<unit> …]`: units with their words, their marks and the Lean that these name. `images-texts mark <text>
+//! <file>` puts marks into `marks.txt`, and `images-texts agree <lane> <text> <unit> …` says who has read them.
 
 mod coverage;
 mod fields;
 mod formula;
 mod html;
+mod jpeg;
 mod lean;
+mod marks;
 mod page;
 mod png;
 mod table;
@@ -21,6 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail, ensure};
+use pdf_text::Names;
 use rfc_text::changes::unnoticed_by;
 use rfc_text::corrections;
 use rfc_text::documents::{self, Documents};
@@ -29,21 +35,29 @@ use units::Tree;
 use units::citations::Citation;
 use versions::{DEFAULT_SET, Versions};
 
+use crate::marks::{Known, Marks, Said, Tied};
 use crate::page::Page;
 
 /// The Lean files of a text, by their names in the directory.
 type Files = Vec<(String, String)>;
 
-/// A text, by its name in `external.toml`.
+/// A text, by its name in `external.toml`: a page, or a PDF.
 struct Text {
     name: &'static str,
     file: &'static str,
+    /// Whether it is taken apart into tables and drawings by what its pages paint.
+    is_pdf: bool,
     /// The folder of the modules that are written from it, below `LIBRARY`.
     library: &'static str,
     read: fn(&mut Reading) -> Result<Files>,
 }
 
-const TEXTS: &[Text] = &[Text { name: "png", file: "spec.html", library: "Png", read: png::files }];
+const TEXTS: &[Text] = &[
+    Text { name: "png", file: "spec.html", is_pdf: false, library: "Png", read: png::files },
+    Text { name: "t81", file: "t81.pdf", is_pdf: true, library: "Jpeg", read: jpeg::files },
+    Text { name: "t871", file: "t871.pdf", is_pdf: true, library: "Jpeg", read: |_| Ok(Vec::new()) },
+    Text { name: "t872", file: "t872.pdf", is_pdf: true, library: "Jpeg", read: |_| Ok(Vec::new()) },
+];
 
 /// Where the corrections of a text would be, `<text>/<version>/corrections.txt`, from the root of the repository. PNG has none: where it says a
 /// thing twice, the place that defines it is read, and the other one is held to what it prints.
@@ -102,7 +116,7 @@ fn run(arguments: &[String]) -> Result<bool> {
                     let reading = Reading::of_sections(page.text.clone(), &[])?;
                     (page, reading)
                 };
-                let units = coverage::units(text.name, &page, &reading, &tree);
+                let units = text.units(&place.1, &page, &reading, &tree)?;
                 let files = BTreeMap::from([(text.file.to_string(), units.len())]);
                 println!("{}", units::read_line(text.name, &files));
                 for unit in units {
@@ -131,6 +145,14 @@ fn run(arguments: &[String]) -> Result<bool> {
             }
             Ok(generated::is_right(Path::new(DIRECTORY), &generated::files(files)?)? && is_right)
         }
+        // `words.txt` with the numbers of the words as the text has them. Whoever writes them down has read the words.
+        ["words"] => {
+            let text =
+                TEXTS.iter().find(|text| text.is_pdf).context("no text has words that may not be here")?;
+            let page = text.page(&directory(text)?.0)?;
+            print!("{}", jpeg::settled(&mut Reading::of_sections(page.text, &[])?)?);
+            Ok(true)
+        }
         ["left-out"] => {
             for text in TEXTS {
                 for (section, why, what) in text.read(&directory(text)?)?.1.left_out() {
@@ -149,16 +171,132 @@ fn run(arguments: &[String]) -> Result<bool> {
             }
             Ok(true)
         }
+        ["units", name, ref asked @ ..] => {
+            let (options, names): (Vec<&str>, Vec<&str>) =
+                asked.iter().partition(|word| word.starts_with("--"));
+            let filter = match options[..] {
+                [] => |_: Option<&Tied>| true,
+                ["--open"] => |tied: Option<&Tied>| tied.is_none(),
+                ["--unread"] => |tied: Option<&Tied>| tied.is_some_and(|own| !own.is_read),
+                _ => bail!("no such options: {}", options.join(" ")),
+            };
+            let (text, version, waiting) = of_text(name, &directory)?;
+            let (marks, known) = (Marks::read(&text.data(&version))?, text.known()?);
+            for (unit, words) in listed(&names, &waiting)? {
+                let own = marks.tie(&known, unit, words)?;
+                if filter(own.as_ref()) {
+                    let (mark, lean) = own.map_or((String::new(), String::new()), |own| (own.mark, own.lean));
+                    println!("{unit} {mark}\n  {}", words.split_whitespace().collect::<Vec<_>>().join(" "));
+                    lean.lines().for_each(|line| println!("    {line}"));
+                }
+            }
+            Ok(true)
+        }
+        ["mark", name, file] => {
+            let (text, version, waiting) = of_text(name, &directory)?;
+            let new = std::fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
+            let mut marks = Marks::read(&text.data(&version))?;
+            let count = marks.mark(&waiting, &new)?;
+            let known = text.known()?;
+            let mut open = 0;
+            for (unit, words) in &waiting {
+                open += usize::from(marks.tie(&known, unit, words)?.is_none());
+            }
+            println!(
+                "{name}: {count} marks, and {open} of {} units that no program reads have none",
+                waiting.len()
+            );
+            Ok(true)
+        }
+        ["agree", lane, name, ref asked @ ..] if !asked.is_empty() => {
+            let (text, version, waiting) = of_text(name, &directory)?;
+            let (mut marks, known) = (Marks::read(&text.data(&version))?, text.known()?);
+            let mut read = Vec::new();
+            for (unit, words) in listed(asked, &waiting)? {
+                let own = marks.tie(&known, unit, words)?;
+                read.extend(own.map(|own| (unit.clone(), own.number)));
+            }
+            marks.agree(lane, &read, &waiting.iter().map(|(unit, _)| unit.clone()).collect())?;
+            println!("{name}: {lane} has read {} units", read.len());
+            Ok(true)
+        }
         _ => bail!(
-            "the commands are `gen [--check]`, `coverage --input <text>=<directory>`, `left-out` and `open`"
+            "the commands are `gen [--check]`, `coverage --input <text>=<directory>`, `left-out`, `open`, `words`, `units <text> [--open | --unread] [<unit> …]`, \
+             `mark <text> <file>` and `agree <lane> <text> <unit> …`"
         ),
     }
 }
 
+/// A text whose units can have marks, its version, and these units.
+fn of_text(
+    name: &str,
+    directory: &dyn Fn(&Text) -> Result<(PathBuf, String)>,
+) -> Result<(&'static Text, String, Vec<Said>)> {
+    let text = TEXTS.iter().find(|text| text.name == name && text.is_pdf);
+    let text = text.with_context(|| format!("`{name}` is no text whose units have marks"))?;
+    let place = directory(text)?;
+    let (page, reading, _) = text.read(&place)?;
+    let waiting = coverage::waiting(text.name, &page, &reading, &Tree::read(Path::new("."))?);
+    Ok((text, place.1, waiting))
+}
+
+/// The units that some names mean, or all of them.
+fn listed<'a>(names: &[&str], waiting: &'a [Said]) -> Result<Vec<&'a Said>> {
+    if names.is_empty() {
+        return Ok(waiting.iter().collect());
+    }
+    let found = names.iter().map(|name| marks::named(name, waiting)).collect::<Result<Vec<_>>>()?;
+    Ok(found.into_iter().flatten().collect())
+}
+
 impl Text {
+    /// Where its corrections, marks and readings are.
+    fn data(&self, version: &str) -> PathBuf {
+        Path::new(DATA).join(self.name).join(version)
+    }
+
+    /// What the marks of its units can name: everything of the library, the generated modules too.
+    fn known(&self) -> Result<Known> {
+        let mut generated = Vec::new();
+        let directory = Path::new(DIRECTORY).join(self.library);
+        // A checkout from before somebody read the text has none of them, and nor has one that is only counted.
+        let entries = directory.is_dir().then(|| std::fs::read_dir(&directory)).transpose();
+        for entry in
+            entries.with_context(|| format!("reading {}", directory.display()))?.into_iter().flatten()
+        {
+            let path = entry?.path();
+            generated.push((path.display().to_string(), std::fs::read_to_string(&path)?));
+        }
+        Known::read(Path::new("."), Path::new(LIBRARY), &generated)
+    }
+
+    /// Its units, with their marks if it has some.
+    fn units(&self, version: &str, page: &Page, reading: &Reading, tree: &Tree) -> Result<Vec<units::Unit>> {
+        if self.is_pdf {
+            let marks = Marks::read(&self.data(version))?;
+            let unused = marks.unused(&coverage::waiting(self.name, page, reading, tree));
+            ensure!(unused.is_empty(), "{} has marks of units that wait for none: {unused:?}", self.name);
+            return coverage::marked(self.name, page, reading, tree, &marks, &self.known()?);
+        }
+        Ok(coverage::units(self.name, page, reading, tree))
+    }
+
     /// The text itself.
     fn page(&self, directory: &Path) -> Result<Page> {
         let path = directory.join(self.file);
+        if self.is_pdf {
+            let versions = Versions::load(Path::new("."))?;
+            let set = versions.set(DEFAULT_SET)?;
+            let names = Names::read(
+                &set.directory(pdf_text::names::GLYPHS)?,
+                &set.directory(pdf_text::names::METRICS)?,
+                &set.directory(pdf_text::names::ENCODINGS)?,
+            )?;
+            let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+            return Ok(Page::of(
+                jpeg::text::read(bytes, &names).with_context(|| path.display().to_string())?,
+            ));
+        }
         let source = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
         Page::read(&html::read(&source)?).with_context(|| path.display().to_string())
     }
@@ -166,7 +304,7 @@ impl Text {
     /// The text with its corrections, if it has any, after it was read, and its files.
     fn read(&self, (directory, version): &(PathBuf, String)) -> Result<(Page, Reading, Files)> {
         let page = self.page(directory)?;
-        let path = Path::new(DATA).join(self.name).join(version).join("corrections.txt");
+        let path = self.data(version).join("corrections.txt");
         let found = if path.is_file() {
             corrections::parse(&std::fs::read_to_string(&path)?, self.name, &BTreeMap::new())
                 .with_context(|| format!("the corrections in {}", path.display()))?
@@ -214,7 +352,7 @@ impl Text {
                 is_all_there = false;
             }
         }
-        let units = coverage::units(name, &page, &reading, &tree);
+        let units = self.units(&place.1, &page, &reading, &tree)?;
         let is_done = |unit: &&units::Unit| unit.excluded.is_none() && unit.waits.is_empty();
         let left_out = units.iter().filter(|unit| unit.excluded.is_some()).count();
         println!(

@@ -3,14 +3,19 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use anyhow::Result;
 use rfc_text::reading::{Account, Reading};
 use units::sentences::{Form, Passage};
 use units::{Kind, Tree, Unit};
 
+use crate::marks::{Known, Marks, Said, Tied};
 use crate::page::{Page, Place, Role};
 
 /// What a paragraph waits for in which no word says that it asks for something.
 const PROSE: &str = "somebody to look at it";
+
+/// What a unit waits for that has a mark.
+const SECOND: &str = "a second reader";
 
 /// Why no drawing has to be here (§15 of PNG 3, for all of its diagrams).
 const DRAWING: &str = "the text says that diagrams ask for nothing";
@@ -53,7 +58,7 @@ fn found(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Found> 
         };
         let count = counts.entry((own, what)).or_default();
         *count += 1;
-        let name = format!("{}.{what}-{count}", account.section);
+        let name = format!("{}.{what}-{count}", account.section.replace(' ', "_"));
         found.push(Found { place, name, asks_for_nothing: role.and_then(asks_for_nothing), account });
     }
     found
@@ -64,6 +69,42 @@ pub fn open(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<(Str
     let open = found(name, page, reading, tree).into_iter().filter(|unit| unit.asks_for_nothing.is_none());
     open.flat_map(|unit| unit.account.open.into_iter().map(move |sentence| (unit.name.clone(), sentence)))
         .collect()
+}
+
+/// The units that no program reads, each with its words, in the order of the text: those that can have a mark. The words of a table are its lines.
+pub fn waiting(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Said> {
+    let all = found(name, page, reading, tree).into_iter();
+    all.filter(|unit| !unit.account.open.is_empty() && unit.asks_for_nothing.is_none())
+        .map(|unit| (unit.name, unit.account.text))
+        .collect()
+}
+
+/// A unit that has a mark: it waits for a second reader, and is done or left out when it has one.
+fn tied(unit: &mut Unit, tied: Tied) {
+    unit.waits = if tied.is_read { vec![] } else { vec![SECOND.to_string()] };
+    unit.excluded = tied.excluded.filter(|_| tied.is_read);
+    unit.uses = tied.uses;
+}
+
+/// The units of a text whose paragraphs have marks.
+pub fn marked(
+    name: &str,
+    page: &Page,
+    reading: &Reading,
+    tree: &Tree,
+    marks: &Marks,
+    known: &Known,
+) -> Result<Vec<Unit>> {
+    let words: BTreeMap<String, String> = waiting(name, page, reading, tree).into_iter().collect();
+    let mut units = units(name, page, reading, tree);
+    for unit in &mut units {
+        if let Some(words) = words.get(&unit.unit)
+            && let Some(own) = marks.tie(known, &unit.unit, words)?
+        {
+            tied(unit, own);
+        }
+    }
+    Ok(units)
 }
 
 /// The units of a text.

@@ -1,0 +1,1292 @@
+# What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, "Sentences outside the
+# lists"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
+1.paragraph-1 6133b6cd reader
+1.paragraph-2 9b22dfd8 reader
+1.paragraph-3 405eaee5 reader
+1.paragraph-4 0d59beb6 reader
+1.paragraph-5 ee237a89 reader
+1.paragraph-6 cc48c0e5 reader
+1.paragraph-7 e5ad6d59 reader
+3.1.paragraph-1 d4ee1381 head
+3.1.1.paragraph-1 3476dedc Images.Jpeg.tables
+3.1.2.paragraph-1 b5e53472 Images.Jpeg.Sequential.ac
+3.1.3.paragraph-1 1fd3d351 Images.Gen.Jpeg.Decode
+3.1.4.paragraph-1 3f90a7bf Images.Gen.Jpeg.Code_1, Images.Gen.Jpeg.Code_0
+3.1.5.paragraph-1 2a8d3b1c reader
+3.1.6.paragraph-1 fdd99805 reader
+3.1.7.paragraph-1 7023882d reader
+3.1.8.paragraph-1 3ccfab5a Images.Gen.Jpeg.Process.baseline
+3.1.9.paragraph-1 fe1c967e Images.Gen.Jpeg.Decode
+3.1.10.paragraph-1 7514d1b2 reader
+3.1.11.paragraph-1 f6548a5b Images.Jpeg.side
+3.1.12.paragraph-1 a6ba6376 Images.Jpeg.Order
+3.1.13.paragraph-1 7095cb95 Images.Gen.Jpeg.Marker.byte
+3.1.14.paragraph-1 1c4873a1 Images.Jpeg.appendBit, Images.Gen.Jpeg.Stuff_0
+3.1.15.paragraph-1 d4fbe1b7 Images.Gen.Jpeg.Byte_out
+3.1.16.paragraph-1 6ddd39fd Images.Jpeg.overUp
+3.1.17.paragraph-1 83978037 reader
+3.1.18.paragraph-1 861751cb Images.Gen.Jpeg.Registers.C
+3.1.19.paragraph-1 ee39b88d reader
+3.1.20.paragraph-1 bfc3c6f2 reader
+3.1.21.paragraph-1 b7db486c reader
+3.1.22.paragraph-1 728060cb reader
+3.1.23.paragraph-1 3e661ffa reader
+3.1.24.paragraph-1 b25193ce Images.Jpeg.columns
+3.1.25.paragraph-1 bd15bf78 Images.Jpeg.Plane
+3.1.26.paragraph-1 bd7dc73b reader
+3.1.27.paragraph-1 0304756f reader
+3.1.28.paragraph-1 b8053742 reader
+3.1.29.paragraph-1 56109659 Images.Gen.Jpeg.Cond_LPS_exchange, Images.Gen.Jpeg.Cond_MPS_exchange
+3.1.30.paragraph-1 13c91d7a Images.Jpeg.Qe_Value
+3.1.31.paragraph-1 b7e445fa Images.Jpeg.dcModel, Images.Jpeg.acModel
+3.1.32.paragraph-1 15767c57 Images.Jpeg.Model
+3.1.33.paragraph-1 c3e39008 reader
+3.1.34.paragraph-1 34413074 Images.Jpeg.side, Images.Jpeg.DataUnit
+3.1.35.paragraph-1 c30bd8fa Images.Jpeg.Sequential.dc
+3.1.36.paragraph-1 45b74d45 Images.Jpeg.Sequential.dc, Images.Jpeg.Encoder.dc
+3.1.37.paragraph-1 8d4f56fa Images.Jpeg.idct
+3.1.38.paragraph-1 fea900c2 reader
+3.1.39.paragraph-1 17104e20 reader
+3.1.40.paragraph-1 99d48d57 Images.Jpeg.Conditions
+3.1.41.paragraph-1 361c8715 Images.Jpeg.dequantize
+3.1.42.paragraph-1 df33424b Images.Jpeg.Encoder.Generate_differential_components
+3.1.43.paragraph-1 eb520449 Images.Gen.Jpeg.Coding.isDifferential
+3.1.44.paragraph-1 881268f4 reader
+3.1.45.paragraph-1 77ba2b8c reader
+3.1.46.paragraph-1 1f20e49c Images.Jpeg.Picture
+3.1.47.paragraph-1 3e90d710 Images.Jpeg.fdct, Images.Jpeg.idct
+3.1.48.paragraph-1 a242e2c3 Images.Jpeg.Encoder.narrower, Images.Jpeg.Encoder.lower
+3.1.49.paragraph-1 b588ee4c reader
+3.1.50.paragraph-1 f3769e13 reader
+3.1.51.paragraph-1 3871fd94 Images.Jpeg.Decoder.Reset_decoder
+3.1.52.paragraph-1 41f8011c Images.Gen.Jpeg.Registers.BP
+3.1.53.paragraph-1 63d2719a reader
+3.1.54.paragraph-1 a35c04bb reader
+3.1.55.paragraph-1 458cc549 reader
+3.1.56.paragraph-1 37e42341 reader
+3.1.57.paragraph-1 83782846 Images.Gen.Jpeg.Process.sequential
+3.1.58.paragraph-1 8652b354 Images.Jpeg.fdct
+3.1.59.paragraph-1 ed4fba34 Images.Jpeg.Frame
+3.1.60.paragraph-1 f76a2f52 Images.Gen.Jpeg.FrameHeader
+3.1.61.paragraph-1 f6016ea1 Images.Jpeg.placeOf
+3.1.62.paragraph-1 8e1823f4 Images.Jpeg.Pass
+3.1.63.paragraph-1 1a5a626e Images.Jpeg.Progressive.block
+3.1.64.paragraph-1 519e04e7 reader
+3.1.65.paragraph-1 67259e90 Images.Gen.Jpeg.Hierarchical.Encode_image
+3.1.66.paragraph-1 29684a6b Images.Gen.Jpeg.Hierarchical.Decode_image
+3.1.67.paragraph-1 c7bccf9e Images.Gen.Jpeg.Hierarchical.Encode_image
+3.1.68.paragraph-1 5631e19c Images.Gen.Jpeg.FrameComponent.H, Images.Jpeg.columns
+3.1.69.paragraph-1 fc798075 reader
+3.1.70.paragraph-1 17e422b5 Images.Gen.Jpeg.DECODE
+3.1.71.paragraph-1 dc088147 reader
+3.1.72.paragraph-1 06724471 Images.Jpeg.Append
+3.1.73.paragraph-1 40ce4242 Images.Jpeg.Codes
+3.1.74.paragraph-1 8078bb00 reader
+3.1.75.paragraph-1 8c491be3 Images.Jpeg.decode
+3.1.76.paragraph-1 3f50085b Images.Jpeg.Order.of
+3.1.77.paragraph-1 d3767f4e Images.Jpeg.idct
+3.1.78.paragraph-1 553b9318 reader
+3.1.79.paragraph-1 5d50608c Images.Gen.Jpeg.Registers.ST
+3.1.80.paragraph-1 766ff942 Images.Gen.Jpeg.Code_LPS
+3.1.81.paragraph-1 92e27092 Images.Jpeg.shiftDown, Images.Jpeg.shiftUp
+3.1.82.paragraph-1 45e9670a reader
+3.1.83.paragraph-1 998166d2 Images.Jpeg.Lossless.sample
+3.1.84.paragraph-1 e72c33ba reader
+3.1.85.paragraph-1 6dac3fd5 Images.Gen.Jpeg.Marker.of?
+3.1.86.paragraph-1 aaba5cb8 Images.Jpeg.Decoder.segment
+3.1.87.paragraph-1 21a8c616 Images.Jpeg.Order.across
+3.1.88.paragraph-1 ef09289f Images.Jpeg.Order.size
+3.1.89.paragraph-1 56f08815 Images.Gen.Jpeg.Process
+3.1.90.paragraph-1 e9635d67 Images.Gen.Jpeg.Registers.MPS
+3.1.91.paragraph-1 7b2844ab Images.Gen.Jpeg.Coding.isDifferential
+3.1.92.paragraph-1 8ebcbc7d Images.Jpeg.Order.of
+3.1.93.paragraph-1 662ae251 Images.Gen.Jpeg.Parameter
+3.1.94.paragraph-1 50ec7e03 Images.Jpeg.divided, Images.Jpeg.shifted
+3.1.95.paragraph-1 9272345a Images.Gen.Jpeg.FrameHeader.P
+3.1.96.paragraph-1 4afc88f1 Images.Gen.Jpeg.prediction
+3.1.97.paragraph-1 c93a7d09 Images.Gen.Jpeg.states
+3.1.98.paragraph-1 2752ed3f Images.Gen.Jpeg.Registers.A
+3.1.99.paragraph-1 334ac881 Images.Gen.Jpeg.Decode
+3.1.100.paragraph-1 5bdff41a reader
+3.1.101.paragraph-1 fb3ef414 reader
+3.1.102.paragraph-1 8a674591 Images.Jpeg.Progressive.block
+3.1.103.paragraph-1 7997928f Images.Gen.Jpeg.Process.progressive
+3.1.104.paragraph-1 d9bb1231 Images.Gen.Jpeg.QuantizationTable.Q
+3.1.105.paragraph-1 818fddcd Images.Gen.Jpeg.QuantizationTable.Q
+3.1.106.paragraph-1 ad922f07 Images.Jpeg.quantize
+3.1.107.paragraph-1 63c3a5bc Images.Jpeg.Decoding.references
+3.1.108.paragraph-1 d48c93a6 Images.Gen.Jpeg.Renorm_e, Images.Gen.Jpeg.Renorm_d
+3.1.109.paragraph-1 2ece40f6 Images.Gen.Jpeg.RestartInterval.Ri
+3.1.110.paragraph-1 22db665d Images.Gen.Jpeg.Marker.rst
+3.1.111.paragraph-1 94754175 reader
+3.1.112.paragraph-1 f55e254a Images.Jpeg.Plane.at_
+3.1.113.paragraph-1 1f0295b5 Images.Jpeg.Order.unit
+3.1.114.paragraph-1 140bd408 Images.Jpeg.Scan
+3.1.115.paragraph-1 6183704d Images.Gen.Jpeg.ScanHeader
+3.1.116.paragraph-1 3cd15902 Images.Gen.Jpeg.Process.sequential
+3.1.117.paragraph-1 0ad15552 Images.Gen.Jpeg.Process.sequential
+3.1.118.paragraph-1 5a4c6624 Images.Jpeg.Progressive.firstBand
+3.1.119.paragraph-1 f40e4b7f Images.Gen.Jpeg.Registers.ST
+3.1.120.paragraph-1 00188696 Images.Jpeg.Model
+3.1.121.paragraph-1 e2933b1c Images.Jpeg.Model
+3.1.122.paragraph-1 ea2b0ec9 Images.Jpeg.Machine.area
+3.1.123.paragraph-1 00567f0a Images.Jpeg.context
+3.1.124.paragraph-1 df624549 Images.Jpeg.Progressive.laterBand
+3.1.125.paragraph-1 7a1e25b3 Images.Gen.Jpeg.HuffmanTables, Images.Gen.Jpeg.QuantizationTables, Images.Gen.Jpeg.Conditionings
+3.1.126.paragraph-1 bcb55b0a reader
+3.1.127.paragraph-1 e4aa48f2 Images.Jpeg.quantize
+3.1.128.paragraph-1 a5816c0b Images.Jpeg.Decoder.wider, Images.Jpeg.Decoder.higher
+3.1.129.paragraph-1 2517af64 Images.Gen.Jpeg.FrameComponent.V, Images.Jpeg.lines
+3.1.130.paragraph-1 52137e7f Images.Jpeg.appendBit
+3.1.131.paragraph-1 c6f37b1d Images.Gen.Jpeg.zigzag
+3.1.132.paragraph-1 cb1d4921 Images.Gen.Jpeg.prediction
+3.2.paragraph-1 dda8456d head
+3.2.paragraph-2 ddba3fe2 Images.Gen.Jpeg.Registers.A
+3.2.paragraph-3 28e8c6ff Images.Jpeg.Sequential.ac
+3.2.paragraph-4 b4f0dd26 Images.Jpeg.Smoothing.predicted
+3.2.paragraph-5 b89a74cd Images.Gen.Jpeg.ScanHeader.Ah
+3.2.paragraph-6 bf53809d Images.Gen.Jpeg.ScanHeader.Al
+3.2.paragraph-7 a7d3cb01 Images.Gen.Jpeg.ApplicationData.Ap
+3.2.paragraph-8 b278bc45 Images.Gen.Jpeg.Marker.app
+3.2.paragraph-9 fa726117 Images.Jpeg.B.now
+3.2.paragraph-10 df4122d0 Images.Gen.Jpeg.Registers.B2
+3.2.paragraph-11 e47df5db Images.Gen.Jpeg.Registers.BE
+3.2.paragraph-12 e670d768 Images.Gen.Jpeg.Registers.BITS
+3.2.paragraph-13 55eb09b6 Images.Gen.Jpeg.Registers.BP
+3.2.paragraph-14 d4f8aee3 Images.Gen.Jpeg.Registers.BPST
+3.2.paragraph-15 11bea8c7 Images.Gen.Jpeg.Registers.BR
+3.2.paragraph-16 f5b2e905 Images.Gen.Jpeg.Byte_out
+3.2.paragraph-17 4dc99378 Images.Gen.Jpeg.Registers.C
+3.2.paragraph-18 4d5e832b Images.Gen.Jpeg.FrameComponent.C
+3.2.paragraph-19 bff702bb Images.Jpeg.factor
+3.2.paragraph-20 99f3bfc2 Images.Jpeg.factor
+3.2.paragraph-21 e9bc20df Images.Gen.Jpeg.Cond_LPS_exchange
+3.2.paragraph-22 b4cdf44a Images.Jpeg.Cx.put
+3.2.paragraph-23 ab91ff94 Images.Gen.Jpeg.Comment.Cm
+3.2.paragraph-24 ed70bccf Images.Gen.Jpeg.Registers.CNT
+3.2.paragraph-25 203ed242 Images.Gen.Jpeg.Registers.CODE
+3.2.paragraph-26 79cf8cf6 Images.Gen.Jpeg.Registers.CODESIZE
+3.2.paragraph-27 b6c63950 Images.Gen.Jpeg.Marker.com
+3.2.paragraph-28 3b61892f Images.Gen.Jpeg.Conditioning.Cs
+3.2.paragraph-29 e86eefe3 Images.Gen.Jpeg.ScanComponent.Cs
+3.2.paragraph-30 c1c4fe4e Images.Gen.Jpeg.Registers.CT
+3.2.paragraph-31 137f3ed9 Images.Jpeg.Cx.now
+3.2.paragraph-32 f05b8657 Images.Gen.Jpeg.Cond_MPS_exchange
+3.2.paragraph-33 76b04a28 Images.Jpeg.DataUnit
+3.2.paragraph-34 5581088f Images.Jpeg.DataUnit
+3.2.paragraph-35 761caef0 Images.Gen.Jpeg.Registers.D, Images.Jpeg.DC_Context
+3.2.paragraph-36 2cc556ef Images.Gen.Jpeg.Registers.D, Images.Jpeg.DC_Context
+3.2.paragraph-37 c73da6d9 Images.Gen.Jpeg.Marker.dac
+3.2.paragraph-38 9a662b9c Images.Jpeg.X1_Context
+3.2.paragraph-39 623684fb Images.Jpeg.Sequential.dc
+3.2.paragraph-40 b438707d Images.Jpeg.Scan.before
+3.2.paragraph-41 8e6be69d Images.Jpeg.Smoothing.predicted
+3.2.paragraph-42 bbb7aac8 Images.Gen.Jpeg.Marker.dhp
+3.2.paragraph-43 6834816a Images.Gen.Jpeg.Marker.dht
+3.2.paragraph-44 588e987a Images.Gen.Jpeg.Registers.DIFF
+3.2.paragraph-45 bd572e98 Images.Gen.Jpeg.Marker.dnl
+3.2.paragraph-46 664a9ece Images.Gen.Jpeg.Marker.dqt
+3.2.paragraph-47 be24315a Images.Gen.Jpeg.Marker.dri
+3.2.paragraph-48 03a17e09 Images.Gen.Jpeg.magnitudes
+3.2.paragraph-49 63164e44 Images.Gen.Jpeg.encoderSteps
+3.2.paragraph-50 f6705a36 Images.Jpeg.Decoder.Reset_decoder
+3.2.paragraph-51 8eb01f47 Images.Jpeg.Decoder.Reset_decoder
+3.2.paragraph-52 b61b8110 Images.Gen.Jpeg.Expansion.Eh
+3.2.paragraph-53 4fb0ca9e Images.Gen.Jpeg.Registers.EHUFCO
+3.2.paragraph-54 41bad8cf Images.Gen.Jpeg.Registers.EHUFSI
+3.2.paragraph-55 94b0dc0b Images.Gen.Jpeg.Registers.EOB
+3.2.paragraph-56 6818767d Images.Gen.Jpeg.runs
+3.2.paragraph-57 6478b88d Images.Gen.Jpeg.Registers.EOBx
+3.2.paragraph-58 620a30d0 Images.Gen.Jpeg.runs
+3.2.paragraph-59 e00c2ca1 Images.Gen.Jpeg.Marker.eoi
+3.2.paragraph-60 3515ce7a Images.Gen.Jpeg.Expansion.Ev
+3.2.paragraph-61 45820ed7 Images.Gen.Jpeg.Marker.exp
+3.2.paragraph-62 bf42b029 Images.Gen.Jpeg.Registers.FREQ
+3.2.paragraph-63 4ba90169 Images.Gen.Jpeg.FrameComponent.H
+3.2.paragraph-64 f4ddb43c Images.Jpeg.mostH
+3.2.paragraph-65 bbaa39cc Images.Gen.Jpeg.Registers.HUFFCODE
+3.2.paragraph-66 e6282858 Images.Gen.Jpeg.Registers.HUFFSIZE
+3.2.paragraph-67 e84cb621 Images.Gen.Jpeg.Registers.HUFFVAL
+3.2.paragraph-68 791e7ac5 reader
+3.2.paragraph-69 b6f0f4cc Images.Gen.Jpeg.Registers.I
+3.2.paragraph-70 87f70ede Images.Gen.Jpeg.Registers.Index
+3.2.paragraph-71 fb2830a2 reader
+3.2.paragraph-72 fd8a3332 Images.Gen.Jpeg.Registers.J, Images.Gen.Jpeg.Marker.jpg
+3.2.paragraph-73 5fdeedc9 Images.Gen.Jpeg.Marker.jpgN
+3.2.paragraph-74 aebb5c76 reader
+3.2.paragraph-75 306e53f9 Images.Gen.Jpeg.Registers.K
+3.2.paragraph-76 d809c136 Images.Gen.Jpeg.Registers.Kmin
+3.2.paragraph-77 06e21673 Images.Jpeg.AC_Context
+3.2.paragraph-78 be65842c Images.Jpeg.DC_Context
+3.2.paragraph-79 a4f5b755 Images.Gen.Jpeg.HuffmanTable.L
+3.2.paragraph-80 b217d138 Images.Gen.Jpeg.HuffmanTable.L
+3.2.paragraph-81 49de8492 Images.Gen.Jpeg.Conditionings.La
+3.2.paragraph-82 e20b2fe4 Images.Gen.Jpeg.Registers.LASTK
+3.2.paragraph-83 8e16fe94 Images.Gen.Jpeg.Comment.Lc
+3.2.paragraph-84 978a0de2 Images.Gen.Jpeg.NumberOfLines.Ld
+3.2.paragraph-85 1baa59b7 Images.Gen.Jpeg.Expansion.Le
+3.2.paragraph-86 4d57f84e Images.Gen.Jpeg.FrameHeader.Lf
+3.2.paragraph-87 782b2917 Images.Gen.Jpeg.HuffmanTables.Lh
+3.2.paragraph-88 93903f93 Images.Gen.Jpeg.ApplicationData.Lp
+3.2.paragraph-89 37c9d8ef Images.Gen.Jpeg.Code_LPS
+3.2.paragraph-90 c0c2ba76 Images.Gen.Jpeg.QuantizationTables.Lq
+3.2.paragraph-91 6bb0b4ac Images.Gen.Jpeg.RestartInterval.Lr
+3.2.paragraph-92 193d2c91 Images.Gen.Jpeg.ScanHeader.Ls
+3.2.paragraph-93 99eeaa2a reader
+3.2.paragraph-94 10b7e904 Images.Gen.Jpeg.Registers.m
+3.2.paragraph-95 4010c4fd Images.Gen.Jpeg.HuffmanTable.V
+3.2.paragraph-96 f04f3e6c Images.Gen.Jpeg.Registers.M
+3.2.paragraph-97 11784c20 Images.Gen.Jpeg.Decode_Sz_bits
+3.2.paragraph-98 cfbacbea Images.Gen.Jpeg.Registers.MAXCODE
+3.2.paragraph-99 7e59fbf2 Images.Jpeg.Order.size
+3.2.paragraph-100 66f1c80e Images.Jpeg.Order.unit
+3.2.paragraph-101 94f8588f Images.Jpeg.Order.across
+3.2.paragraph-102 35ee0b00 Images.Gen.Jpeg.Registers.MINCODE
+3.2.paragraph-103 995101b9 Images.Gen.Jpeg.Code_MPS
+3.2.paragraph-104 9611e59f Images.Gen.Jpeg.Registers.MPS
+3.2.paragraph-105 84f5caba reader
+3.2.paragraph-106 3b727bb2 Images.Gen.Jpeg.Decode_Sz_bits
+3.2.paragraph-107 7e390651 reader
+3.2.paragraph-108 ed3dd16b Images.Gen.Jpeg.Registers.N
+3.2.paragraph-109 3676dc35 Images.Gen.Jpeg.Registers.Nb
+3.2.paragraph-110 8615e5cd Images.Gen.Jpeg.State.nextLps
+3.2.paragraph-111 ce0c7091 Images.Gen.Jpeg.State.nextMps
+3.2.paragraph-112 d6cf869f Images.Gen.Jpeg.FrameHeader.components
+3.2.paragraph-113 80d83f2e Images.Gen.Jpeg.NumberOfLines.NL
+3.2.paragraph-114 1ae054d5 Images.Gen.Jpeg.ScanHeader.components
+3.2.paragraph-115 e12c0248 Images.Gen.Jpeg.Registers.OTHERS
+3.2.paragraph-116 ecaa24a6 Images.Gen.Jpeg.FrameHeader.P
+3.2.paragraph-117 b150a869 Images.Gen.Jpeg.QuantizationTable.Pq
+3.2.paragraph-118 b3722823 Images.Gen.Jpeg.QuantizationTable.Pq
+3.2.paragraph-119 a0b4385f Images.Jpeg.Scan.before
+3.2.paragraph-120 a13ac59c Images.Gen.Jpeg.ScanHeader.Al
+3.2.paragraph-121 681836f6 Images.Jpeg.Lossless.predicted
+3.2.paragraph-122 409bf06e Images.Jpeg.Smoothing.quantized
+3.2.paragraph-123 76a165a2 Images.Gen.Jpeg.QuantizationTable.Q, Images.Jpeg.placeOf
+3.2.paragraph-124 c68af34e Images.Gen.Jpeg.QuantizationTable.Q, Images.Jpeg.placeOf
+3.2.paragraph-125 b117dd5f Images.Jpeg.Smoothing.quantized
+3.2.paragraph-126 6384fcef Images.Jpeg.Smoothing.quantized
+3.2.paragraph-127 2716ef04 Images.Gen.Jpeg.State.qe
+3.2.paragraph-128 3724a28b Images.Gen.Jpeg.Registers.Qe
+3.2.paragraph-129 4bc77a90 Images.Gen.Jpeg.QuantizationTable.Q
+3.2.paragraph-130 f7508aa1 Images.Jpeg.Decoder.samplesOfBlocks
+3.2.paragraph-131 70e9a49a Images.Gen.Jpeg.Registers.R
+3.2.paragraph-132 b7007b9c Images.Jpeg.dequantize
+3.2.paragraph-133 3cb9f013 Images.Gen.Jpeg.prediction
+3.2.paragraph-134 b4b27fc8 Images.Gen.Jpeg.prediction
+3.2.paragraph-135 03fd64d9 Images.Gen.Jpeg.prediction
+3.2.paragraph-136 793a8fbd Images.Jpeg.Smoothing.quantized
+3.2.paragraph-137 22672d17 Images.Gen.Jpeg.Marker.res
+3.2.paragraph-138 2fc4cb3c Images.Gen.Jpeg.RestartInterval.Ri
+3.2.paragraph-139 2839a7f9 Images.Gen.Jpeg.Registers.RRRR
+3.2.paragraph-140 275ae2c1 Images.Gen.Jpeg.Registers.RS
+3.2.paragraph-141 88b7cc38 Images.Gen.Jpeg.Marker.rst
+3.2.paragraph-142 b36deae5 Images.Jpeg.idct
+3.2.paragraph-143 afec0fd7 Images.Gen.Jpeg.Registers.S
+3.2.paragraph-144 548dff54 Images.Jpeg.fdct, Images.Jpeg.SC
+3.2.paragraph-145 e8b2e92f Images.Gen.Jpeg.ScanHeader.Se
+3.2.paragraph-146 8ed801a7 Images.Jpeg.SE
+3.2.paragraph-147 0b093b40 Images.Gen.Jpeg.Registers.SI
+3.2.paragraph-148 65ed4799 Images.Gen.Jpeg.Registers.SIGN
+3.2.paragraph-149 b9f67a12 Images.Gen.Jpeg.Registers.EHUFSI
+3.2.paragraph-150 2f327192 Images.Jpeg.SLL
+3.2.paragraph-151 4667b011 Images.Jpeg.SLL
+3.2.paragraph-152 c53eb564 Images.Jpeg.SN
+3.2.paragraph-153 f4e36cc6 Images.Gen.Jpeg.Marker.sof0
+3.2.paragraph-154 f81e9d5b Images.Gen.Jpeg.Marker.sof1
+3.2.paragraph-155 0dfe3625 Images.Gen.Jpeg.Marker.sof2
+3.2.paragraph-156 e86aaa59 Images.Gen.Jpeg.Marker.sof3
+3.2.paragraph-157 c76431c1 Images.Gen.Jpeg.Marker.sof5
+3.2.paragraph-158 0097ef08 Images.Gen.Jpeg.Marker.sof6
+3.2.paragraph-159 0fbbc872 Images.Gen.Jpeg.Marker.sof7
+3.2.paragraph-160 d77c89e5 Images.Gen.Jpeg.Marker.sof9
+3.2.paragraph-161 d62bba14 Images.Gen.Jpeg.Marker.sof10
+3.2.paragraph-162 851b7e09 Images.Gen.Jpeg.Marker.sof11
+3.2.paragraph-163 f1e2e3cb Images.Gen.Jpeg.Marker.sof13
+3.2.paragraph-164 f460a21c Images.Gen.Jpeg.Marker.sof14
+3.2.paragraph-165 c721bc8f Images.Gen.Jpeg.Marker.sof15
+3.2.paragraph-166 fbcc47ae Images.Gen.Jpeg.Marker.soi
+3.2.paragraph-167 9c1d69bb Images.Gen.Jpeg.Marker.sos
+3.2.paragraph-168 43aca5e1 Images.Jpeg.SP
+3.2.paragraph-169 c793e094 Images.Jpeg.quantize
+3.2.paragraph-170 494cee75 Images.Jpeg.SRL
+3.2.paragraph-171 22aba38a Images.Jpeg.SRL
+3.2.paragraph-172 a3ca17e8 Images.Gen.Jpeg.ScanHeader.Ss
+3.2.paragraph-173 e3c50849 Images.Jpeg.SS
+3.2.paragraph-174 1508e910 Images.Gen.Jpeg.Registers.SSSS
+3.2.paragraph-175 030a1a48 Images.Gen.Jpeg.Registers.ST
+3.2.paragraph-176 40da7a59 Images.Gen.Jpeg.State.switchMps
+3.2.paragraph-177 a76ab1cb Images.Gen.Jpeg.Registers.Sz
+3.2.paragraph-178 05e39b49 Images.Jpeg.S0
+3.2.paragraph-179 b0b58694 reader
+3.2.paragraph-180 d367e15c Images.Gen.Jpeg.Registers.T, Images.Gen.Jpeg.ScanComponent.Ta
+3.2.paragraph-181 01a36050 Images.Gen.Jpeg.Conditioning.Tb
+3.2.paragraph-182 0bd19304 Images.Gen.Jpeg.HuffmanTable.Tc, Images.Gen.Jpeg.Conditioning.Tc
+3.2.paragraph-183 29cae897 Images.Gen.Jpeg.ScanComponent.Td
+3.2.paragraph-184 ac57bf26 Images.Gen.Jpeg.Marker.tem
+3.2.paragraph-185 05c93790 Images.Gen.Jpeg.HuffmanTable.Th
+3.2.paragraph-186 374ed53e Images.Gen.Jpeg.QuantizationTable.Tq
+3.2.paragraph-187 2d9f3a13 Images.Gen.Jpeg.FrameComponent.Tq
+3.2.paragraph-188 25a86070 Images.Jpeg.DC_Context
+3.2.paragraph-189 ab4cd168 Images.Gen.Jpeg.Registers.V
+3.2.paragraph-190 7e79ca7b Images.Gen.Jpeg.FrameComponent.V
+3.2.paragraph-191 bb523171 Images.Gen.Jpeg.HuffmanTable.V
+3.2.paragraph-192 be657021 Images.Jpeg.mostV
+3.2.paragraph-193 425d1f22 Images.Gen.Jpeg.Registers.V_t
+3.2.paragraph-194 cf497770 Images.Gen.Jpeg.Registers.VALPTR
+3.2.paragraph-195 3c6d762b Images.Gen.Jpeg.Registers.V1
+3.2.paragraph-196 fb8655cb Images.Gen.Jpeg.Registers.V2
+3.2.paragraph-197 dc430f33 Images.Jpeg.columns
+3.2.paragraph-198 301e0c2a Images.Gen.Jpeg.FrameHeader.X
+3.2.paragraph-199 8edd1a41 Images.Gen.Jpeg.Decode_log2_Sz
+3.2.paragraph-200 4760b9ed Images.Gen.Jpeg.Decode_log2_Sz
+3.2.paragraph-201 cc07e4de Images.Jpeg.Encoder.appendDifference
+3.2.paragraph-202 482e8db7 Images.Jpeg.Encoder.appendDifference
+3.2.paragraph-203 4148535b reader
+3.2.paragraph-204 b72884a1 Images.Jpeg.lines
+3.2.paragraph-205 b5391dd1 Images.Gen.Jpeg.FrameHeader.Y
+3.2.paragraph-206 6a458ef5 Images.Gen.Jpeg.Encode_ZRL
+3.2.paragraph-207 c4df0875 Images.Gen.Jpeg.Registers.ZZ
+3.2.paragraph-208 be204370 Images.Gen.Jpeg.Registers.ZZ
+4.paragraph-1 45a0973f reader
+4.1.paragraph-1 0d85b638 reader
+4.1.paragraph-2 22f65d63 reader
+4.1.paragraph-3 362e65c7 reader
+4.1.paragraph-4 c7b13044 reader
+4.1.table-1 4952ac17 reader
+4.1.table-2 eb131b0e reader
+4.1.paragraph-5 1920df8e reader
+4.1.table-3 5d631292 reader
+4.1.paragraph-6 b22399e0 reader
+4.1.paragraph-7 a37e4c22 reader
+4.2.paragraph-1 eb549694 reader
+4.2.paragraph-2 526094e9 reader
+4.2.paragraph-3 9aa4b48d reader
+4.2.paragraph-4 7ca86e80 reader
+4.2.paragraph-5 eb8b1e4d reader
+4.3.paragraph-1 07932f68 reader
+4.3.table-1 8d6fdcdc reader
+4.3.paragraph-2 a05d05fb reader
+4.3.paragraph-3 2769b93e reader
+4.3.paragraph-4 eead93a8 reader
+4.3.paragraph-5 f522b0e8 reader
+4.3.paragraph-6 4f3331a4 reader
+4.4.paragraph-1 15e0f3f7 reader
+4.4.table-1 869aa8d1 reader
+4.4.table-2 744296d8 reader
+4.4.table-3 1ba440c6 reader
+4.4.table-4 c1e7f8f2 reader
+4.4.paragraph-2 5ba935d6 reader
+4.5.paragraph-1 5a91da32 reader
+4.5.paragraph-2 34674e93 reader
+4.5.paragraph-3 5bbc035e reader
+4.5.paragraph-4 6f42e8ab reader
+4.5.paragraph-5 6dae850d reader
+4.5.paragraph-6 e6fd22f3 reader
+4.5.table-1 9d285bc2 reader
+4.6.paragraph-1 785a3c50 reader
+4.6.paragraph-2 5339ace1 reader
+4.7.paragraph-1 dafa1f23 reader
+4.7.paragraph-2 a89aebbe reader
+4.8.paragraph-1 4ea033aa reader
+4.8.1.paragraph-1 3d1e0838 reader
+4.8.1.table-1 7902a961 reader
+4.8.1.paragraph-2 22395b3d reader
+4.8.1.table-2 ef67e57e reader
+4.8.1.paragraph-3 07b1d441 reader
+4.8.1.table-3 0c5ce98b reader
+4.8.2.paragraph-1 ba005d4d reader
+4.9.paragraph-1 04523374 reader
+4.9.paragraph-2 03cc5655 reader
+4.9.paragraph-3 9cd996e0 reader
+4.9.paragraph-4 dbce36c8 reader
+4.9.paragraph-5 604631d5 reader
+4.9.paragraph-6 5a921784 reader
+4.9.paragraph-7 ea4bd292 reader
+4.9.1.paragraph-1 2283f829 reader
+4.9.2.paragraph-1 9258c7dd reader
+4.9.3.paragraph-1 289471f8 reader
+4.10.paragraph-1 2dadcd72 reader
+4.10.paragraph-2 e17c06ae reader
+4.10.paragraph-3 916c8f34 reader
+4.11.paragraph-1 d3a8741e reader
+4.11.table-1 2caa9e60 reader
+4.11.table-2 d9ec073e reader
+4.11.table-3 96db9924 reader
+4.11.table-4 9fc8b203 reader
+5.paragraph-1 bf71a1a3 reader
+5.paragraph-2 2be3f226 Images.Jpeg.decode
+5.paragraph-3 49db77d7 reader
+6.paragraph-1 45dd57a7 reader
+6.paragraph-2 57a3e62d Images.Jpeg.encode
+6.paragraph-3 6dc4be42 head
+6.paragraph-4 bfc32dc1 Images.Jpeg.encode
+6.paragraph-5 6bc810a7 Images.Jpeg.encode
+6.paragraph-6 5614bf95 reader
+6.paragraph-7 ae793f1a reader
+7.paragraph-1 ee2527eb reader
+7.paragraph-2 07a1f819 Images.Jpeg.decode
+7.paragraph-3 cf4c4003 head
+7.paragraph-4 a77204f8 Images.Jpeg.decode
+7.paragraph-5 ea1f9f25 Images.Jpeg.tables, Images.Jpeg.Installed
+7.paragraph-6 93ed78d1 Images.Jpeg.decode
+7.paragraph-7 d4094fdf Images.Jpeg.Decoder.Decode_data_unit
+7.paragraph-8 b00020ad reader
+A.1.paragraph-1 370d71fb reader
+A.1.1.paragraph-1 0fa757a3 Images.Jpeg.columns, Images.Jpeg.lines, Images.Jpeg.mostH, Images.Jpeg.mostV
+A.1.1.paragraph-2 ee836453 Images.Jpeg.columns, Images.Jpeg.lines, Images.Jpeg.mostH, Images.Jpeg.mostV
+A.1.1.paragraph-3 91f02e70 Images.Jpeg.columns, Images.Jpeg.lines, Images.Jpeg.mostH, Images.Jpeg.mostV
+A.1.1.paragraph-4 f37df368 Images.Jpeg.sizes_are_those_of_the_example
+A.1.1.paragraph-5 a0e954d9 Images.Jpeg.sizes_are_those_of_the_example
+A.1.1.paragraph-6 b9243fe2 Images.Jpeg.sizes_are_those_of_the_example
+A.1.1.paragraph-7 d6b755b7 Images.Jpeg.sizes_are_those_of_the_example
+A.1.1.paragraph-8 66a59b85 Images.Jpeg.columns, Images.Jpeg.lines
+A.1.2.paragraph-1 250adb44 Images.Jpeg.Decoded.precision, Images.Gen.Jpeg.FrameHeader.outside
+A.1.3.paragraph-1 96fc2e92 Images.Jpeg.side, Images.Jpeg.Encoder.coefficientsOf
+A.1.3.paragraph-2 a5a3a8f0 Images.Jpeg.side, Images.Jpeg.Encoder.coefficientsOf
+A.1.4.paragraph-1 d03990bd Images.Jpeg.Order.unit, Images.Jpeg.Plane
+A.1.4.table-1 ff036128 reader
+A.2.paragraph-1 b3f25b1b Images.Jpeg.Order.of, Images.Jpeg.Decoder.Interpret_scan_header
+A.2.paragraph-2 145445b1 head
+A.2.1.paragraph-1 d079a88c Images.Jpeg.Order.size
+A.2.2.paragraph-1 3c715ac5 Images.Jpeg.Order.of
+A.2.2.table-1 09acd3f1 reader
+A.2.3.paragraph-1 98d9a7b3 Images.Jpeg.Order.unit
+A.2.3.paragraph-2 a7ee2647 Images.Jpeg.units_are_in_the_order_of_figure_A_3
+A.2.3.table-1 f59d72e5 Images.Jpeg.units_are_in_the_order_of_figure_A_3
+A.2.4.paragraph-1 b5c88045 Images.Jpeg.room, Images.Jpeg.Encoder.coefficientsOf, Images.Jpeg.Plane.nearest
+A.2.4.paragraph-2 38281ecb Images.Jpeg.room, Images.Jpeg.Encoder.coefficientsOf, Images.Jpeg.Plane.nearest
+A.2.4.paragraph-3 2615d466 Images.Jpeg.room, Images.Jpeg.Encoder.samplesOf
+A.2.4.paragraph-4 62bc3fae Images.Jpeg.Decoder.samplesOfBlocks, Images.Jpeg.Decoder.samplesOfLossless
+A.3.1.paragraph-1 ff59fb1d Images.Jpeg.shiftDown, Images.Jpeg.Encoder.coefficientsOf
+A.3.1.paragraph-2 fdabd99b Images.Jpeg.shiftUp, Images.Jpeg.Decoder.samplesOfBlocks
+A.3.2.paragraph-1 b713aeec Images.Jpeg.Encoder.coefficientsOf
+A.3.2.paragraph-2 6d9d9b94 Images.Jpeg.Encoder.coefficientsOf
+A.3.2.paragraph-3 59c9285d Images.Jpeg.Decoder.samplesOfBlocks
+A.3.2.table-1 93d6cbdd reader
+A.3.3.paragraph-1 2033474f head
+A.3.3.paragraph-2 9304b1f2 Images.Jpeg.digits, Images.Jpeg.factor
+A.3.3.paragraph-3 a919300e Images.Jpeg.fdct, Images.Jpeg.factor
+A.3.3.paragraph-4 1b53db18 Images.Jpeg.idct, Images.Jpeg.factor
+A.3.3.paragraph-5 379d6b88 head
+A.3.3.paragraph-6 d98bd0e5 Images.Jpeg.factor
+A.3.3.paragraph-7 9b1ce133 Images.Jpeg.factor
+A.3.3.paragraph-8 e77e2c42 reader
+A.3.4.paragraph-1 bdd30300 Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+A.3.4.paragraph-2 cb7fcc73 Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+A.3.4.paragraph-3 14de9a1d Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+A.3.4.paragraph-4 c955196b Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+A.3.4.paragraph-5 28804e56 reader
+A.3.4.paragraph-6 45acd09f Images.Jpeg.dequantize
+A.3.4.paragraph-7 a348492f Images.Jpeg.dequantize
+A.3.4.paragraph-8 9f961cff reader
+A.3.4.paragraph-9 90c9b96f reader
+A.3.5.paragraph-1 23adec69 Images.Jpeg.Encoder.dc
+A.3.5.paragraph-2 de54de99 Images.Jpeg.Encoder.dc
+A.3.6.paragraph-1 62ee4316 Images.Gen.Jpeg.zigzag
+A.4.paragraph-1 36388726 Images.Jpeg.divided, Images.Jpeg.shifted
+A.4.paragraph-2 fdbb504e Images.Jpeg.divided, Images.Jpeg.Encoder.samplesOf
+A.4.paragraph-3 42aaa1fb Images.Jpeg.shifted, Images.Jpeg.divided, Images.Jpeg.Encoder.progressive
+A.4.paragraph-4 d40c4da2 Images.Jpeg.scaled
+A.5.paragraph-1 1d546001 Images.Gen.Jpeg.prediction, Images.Jpeg.Lossless.predicted
+A.5.paragraph-2 d2853fef Images.Jpeg.signed, Images.Jpeg.modulo, Images.Jpeg.Lossless.sample, Images.Jpeg.Encoder.lossless
+A.5.paragraph-3 815de503 reader
+B.paragraph-1 e67ea1a7 reader
+B.paragraph-2 4771a5fa reader
+B.paragraph-3 15ee83b0 reader
+B.paragraph-4 689e3f7f reader
+B.paragraph-5 0e9bc071 reader
+B.1.paragraph-1 881d536e reader
+B.1.1.paragraph-1 bdae4f0a reader
+B.1.1.1.paragraph-1 59e77c2c Images.Gen.Jpeg.Parameter
+B.1.1.1.paragraph-2 feb6e9d4 Images.Gen.Jpeg.FrameHeader.layout, Images.Gen.Jpeg.ScanComponent.layout
+B.1.1.1.paragraph-3 4c6dcc3b Images.Gen.Jpeg.FrameHeader.layout, Images.Gen.Jpeg.ScanComponent.layout
+B.1.1.2.paragraph-1 db28ea4e Images.Gen.Jpeg.Marker.of?, Images.Jpeg.Decoder.nextMarker
+B.1.1.2.paragraph-2 5975ced2 reader
+B.1.1.3.paragraph-1 c6437252 Images.Gen.Jpeg.Marker.of?, Images.Gen.Jpeg.Marker.isAlone
+B.1.1.4.paragraph-1 5383605f Images.Jpeg.Decoder.segment, Images.Jpeg.Encoder.appendSegment
+B.1.1.5.paragraph-1 037d9dda Images.Jpeg.Encoder.Prepare_for_marker
+B.1.1.5.paragraph-2 ec3852cc head
+B.1.1.5.table-1 af64164c reader
+B.1.1.5.paragraph-3 47a4a68e Images.Jpeg.Encoder.Prepare_for_marker
+B.1.1.5.paragraph-4 c4cd21d7 Images.Jpeg.appendBit, Images.Gen.Jpeg.Stuff_0
+B.1.2.paragraph-1 99f76aa7 reader
+B.1.2.paragraph-2 187b1b2d reader
+B.1.2.paragraph-3 c67b0004 reader
+B.1.2.paragraph-4 338af66b reader
+B.1.2.paragraph-5 4ceaac96 reader
+B.1.2.paragraph-6 4cdd5e85 reader
+B.1.2.paragraph-7 81e44ff0 reader
+B.1.3.paragraph-1 0d8b476b reader
+B.1.3.paragraph-2 9fa999e4 reader
+B.1.3.paragraph-3 6f32a400 reader
+B.1.3.paragraph-4 b8f5bdd8 reader
+B.1.3.paragraph-5 1b996e13 reader
+B.1.3.paragraph-6 10f57457 reader
+B.1.3.paragraph-7 971e93fa reader
+B.1.3.table-1 8ff5dcfa reader
+B.1.4.paragraph-1 d861e5e8 reader
+B.1.4.paragraph-2 7eb48957 reader
+B.1.4.paragraph-3 d51c1c1f reader
+B.1.4.paragraph-4 f14754cf reader
+B.2.paragraph-1 e4ac7fd9 reader
+B.2.1.paragraph-1 71dc26b0 head
+B.2.1.table-1 96266fe3 Images.Gen.Jpeg.Plain.Encode_image, Images.Gen.Jpeg.Encode_frame, Images.Gen.Jpeg.Encode_scan, Images.Gen.Jpeg.Encode_restart_interval
+B.2.1.paragraph-2 5642ff97 head
+B.2.1.paragraph-3 ff69b564 Images.Jpeg.Decoder.start, Images.Gen.Jpeg.Marker.soi
+B.2.1.paragraph-4 46e97fa1 Images.Jpeg.Decoder.Frame_ends, Images.Gen.Jpeg.Marker.eoi
+B.2.1.paragraph-5 2eee7d9c Images.Jpeg.Encoder.Append_RST, Images.Gen.Jpeg.Encode_scan
+B.2.1.paragraph-6 7e52839e Images.Gen.Jpeg.Plain.Encode_image
+B.2.1.paragraph-7 8e0c2fed Images.Gen.Jpeg.Encode_frame
+B.2.1.paragraph-8 682f48b5 Images.Jpeg.Decoder.Interpret_scan_header, Images.Gen.Jpeg.ScanHeader.outside
+B.2.1.paragraph-9 89cdd6ec Images.Gen.Jpeg.Encode_scan
+B.2.1.paragraph-10 c71376b2 Images.Jpeg.Encoder.More_MCU
+B.2.1.paragraph-11 da5f1612 Images.Jpeg.Encoder.appendTablesOf, Images.Jpeg.Decoder.Interpret_markers
+B.2.2.paragraph-1 fb4c221a Images.Gen.Jpeg.FrameHeader
+B.2.2.paragraph-2 4b4116d1 Images.Gen.Jpeg.FrameHeader.outside
+B.2.2.paragraph-3 b78cc196 Images.Gen.Jpeg.Marker.coding?
+B.2.2.paragraph-4 d6431081 Images.Gen.Jpeg.Marker.sof0
+B.2.2.paragraph-5 d121ee7d Images.Gen.Jpeg.Marker.sof1
+B.2.2.paragraph-6 9fd520b6 Images.Gen.Jpeg.Marker.sof2, Images.Gen.Jpeg.Marker.sof3
+B.2.2.paragraph-7 2e121b3d Images.Gen.Jpeg.Marker.sof9
+B.2.2.paragraph-8 0f3c275d Images.Gen.Jpeg.Marker.sof10
+B.2.2.paragraph-9 f8e4ac0b Images.Gen.Jpeg.Marker.sof11
+B.2.2.paragraph-10 70633e4d Images.Gen.Jpeg.FrameHeader.Lf
+B.2.2.paragraph-11 f895eec0 Images.Gen.Jpeg.FrameHeader.P
+B.2.2.paragraph-12 cfe2983f Images.Gen.Jpeg.FrameHeader.Y, Images.Jpeg.Decoder.endOfFirstScan
+B.2.2.paragraph-13 a6ed7f3d Images.Gen.Jpeg.FrameHeader.X, Images.Jpeg.columns
+B.2.2.paragraph-14 1bf96e1a Images.Gen.Jpeg.FrameHeader.layout
+B.2.2.paragraph-15 c5d13093 Images.Jpeg.Decoder.Interpret_frame_header, Images.Jpeg.Decoder.Interpret_scan_header
+B.2.2.paragraph-16 457e0f4b Images.Jpeg.columns, Images.Jpeg.Order.of
+B.2.2.paragraph-17 7b8e2f04 Images.Jpeg.lines, Images.Jpeg.Order.of
+B.2.2.paragraph-18 69c9ddeb Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.Decoder.installQuantization
+B.2.3.paragraph-1 381888ad Images.Gen.Jpeg.ScanHeader
+B.2.3.paragraph-2 7114b032 Images.Jpeg.Order.of
+B.2.3.paragraph-3 07c5054a Images.Gen.Jpeg.ScanHeader.outside
+B.2.3.paragraph-4 45dc8e29 Images.Gen.Jpeg.Marker.sos
+B.2.3.paragraph-5 897dc6aa Images.Gen.Jpeg.ScanHeader.Ls
+B.2.3.paragraph-6 5a181955 Images.Gen.Jpeg.ScanHeader.layout
+B.2.3.paragraph-7 cc8e9c02 Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.isSmallEnough
+B.2.3.paragraph-8 19905812 Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.isSmallEnough
+B.2.3.paragraph-9 40b930e2 reader
+B.2.3.paragraph-10 f37df368 Images.Jpeg.isSmallEnough
+B.2.3.paragraph-11 7b4e43ec Images.Jpeg.isSmallEnough
+B.2.3.paragraph-12 1493e835 Images.Jpeg.isSmallEnough
+B.2.3.paragraph-13 a3239459 Images.Jpeg.isSmallEnough
+B.2.3.paragraph-14 cc3f0042 Images.Jpeg.isSmallEnough
+B.2.3.paragraph-15 d6a3383a Images.Jpeg.Decoder.Interpret_scan_header
+B.2.3.paragraph-16 c0efa557 Images.Jpeg.codesAt, Images.Jpeg.conditionsAt
+B.2.3.paragraph-17 ab5db782 Images.Jpeg.codesAt, Images.Jpeg.conditionsAt, Images.Gen.Jpeg.ScanComponent.outside
+B.2.3.paragraph-18 0e348001 Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Progressive.block, Images.Jpeg.Lossless.sample
+B.2.3.paragraph-19 173fb017 Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Progressive.block, Images.Jpeg.Lossless.sample
+B.2.3.paragraph-20 b6d72631 Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Decoder.isNextOf, Images.Jpeg.Progressive.block
+B.2.3.paragraph-21 0c881e65 Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.Decoder.isNextOf, Images.Jpeg.Progressive.block
+B.2.3.paragraph-22 12b08573 Images.Jpeg.codesAt, Images.Jpeg.conditionsAt, Images.Jpeg.areaOf
+B.2.4.paragraph-1 66b73566 Images.Jpeg.Decoder.Interpret_markers
+B.2.4.paragraph-2 a21ee4d9 Images.Jpeg.Installed, Images.Jpeg.Decoder.installQuantization
+B.2.4.table-1 9f9b4fad Images.Jpeg.Decoder.Interpret_markers
+B.2.4.1.paragraph-1 ba3c3eaf Images.Gen.Jpeg.QuantizationTables.layout
+B.2.4.1.paragraph-2 4965c927 Images.Gen.Jpeg.QuantizationTable.outside
+B.2.4.1.paragraph-3 ffb4a242 Images.Gen.Jpeg.Marker.dqt
+B.2.4.1.paragraph-4 ca3e76f1 Images.Gen.Jpeg.QuantizationTables.Lq
+B.2.4.1.paragraph-5 abd62df1 Images.Gen.Jpeg.QuantizationTable.layout, Images.Jpeg.Decoder.Interpret_scan_header
+B.2.4.1.paragraph-6 9e563d67 Images.Jpeg.Decoder.installQuantization
+B.2.4.1.paragraph-7 d1e1a362 Images.Gen.Jpeg.QuantizationTable.Q, Images.Jpeg.Decoder.samplesOfBlocks
+B.2.4.1.paragraph-8 7eececfc Images.Gen.Jpeg.QuantizationTables.Lq
+B.2.4.1.paragraph-9 ad58b8a3 Images.Jpeg.Decoder.installQuantization, Images.Jpeg.Decoder.Interpret_scan_header
+B.2.4.1.paragraph-10 2aa75077 Images.Jpeg.Decoder.Interpret_scan_header
+B.2.4.2.paragraph-1 ca6a58e7 Images.Gen.Jpeg.HuffmanTables.layout
+B.2.4.2.paragraph-2 b30e7a85 Images.Gen.Jpeg.HuffmanTable.outside
+B.2.4.2.paragraph-3 38659b90 Images.Gen.Jpeg.Marker.dht
+B.2.4.2.paragraph-4 2da298ef Images.Gen.Jpeg.HuffmanTables.Lh
+B.2.4.2.paragraph-5 1450d1db Images.Jpeg.Decoder.installHuffman
+B.2.4.2.paragraph-6 bd3e49ea Images.Jpeg.Decoder.installHuffman
+B.2.4.2.paragraph-7 30e7f45f Images.Gen.Jpeg.HuffmanTable.layout
+B.2.4.2.paragraph-8 ebf1c754 Images.Gen.Jpeg.HuffmanTable.layout
+B.2.4.2.paragraph-9 2ef01f0a Images.Gen.Jpeg.HuffmanTables.Lh
+B.2.4.2.paragraph-10 3ea37744 Images.Gen.Jpeg.HuffmanTables.Lh
+B.2.4.2.paragraph-11 83f0a74c reader
+B.2.4.2.paragraph-12 1b8cb38e Images.Jpeg.Decoder.installHuffman, Images.Jpeg.codesAt
+B.2.4.3.paragraph-1 ea72d4ef Images.Jpeg.Decoder.installConditionings, Images.Jpeg.Decoder.Decoder_setup
+B.2.4.3.paragraph-2 7311b917 Images.Gen.Jpeg.Conditioning.outside
+B.2.4.3.paragraph-3 b8821762 Images.Gen.Jpeg.Marker.dac
+B.2.4.3.paragraph-4 fac1b00a Images.Gen.Jpeg.Conditionings.La
+B.2.4.3.paragraph-5 1450d1db Images.Jpeg.Decoder.installConditionings
+B.2.4.3.paragraph-6 1f642300 Images.Jpeg.Decoder.installConditionings
+B.2.4.3.paragraph-7 c15fca02 Images.Jpeg.Decoder.installConditionings
+B.2.4.3.paragraph-8 25e33e2e Images.Jpeg.Conditions
+B.2.4.4.paragraph-1 ab9671b6 Images.Gen.Jpeg.RestartInterval.layout
+B.2.4.4.paragraph-2 78dcb56b Images.Gen.Jpeg.RestartInterval.outside
+B.2.4.4.paragraph-3 214acbb9 Images.Gen.Jpeg.Marker.dri
+B.2.4.4.paragraph-4 21f606ac Images.Gen.Jpeg.RestartInterval.Lr
+B.2.4.4.paragraph-5 e52e02cc Images.Jpeg.Decoder.More_MCU
+B.2.4.4.paragraph-6 9363d3ec Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.Decoder.Decoder_setup, Images.Jpeg.Decoder.More_MCU
+B.2.4.5.paragraph-1 182e6613 Images.Gen.Jpeg.Comment.layout
+B.2.4.5.paragraph-2 fddc0e86 Images.Gen.Jpeg.Comment.layout
+B.2.4.5.paragraph-3 d2b0a57f Images.Gen.Jpeg.Marker.com
+B.2.4.5.paragraph-4 803a6a22 Images.Gen.Jpeg.Comment.Lc
+B.2.4.5.paragraph-5 6041e9a2 Images.Gen.Jpeg.Comment.Cm
+B.2.4.6.paragraph-1 35dfec2a Images.Gen.Jpeg.ApplicationData.layout
+B.2.4.6.paragraph-2 cf088876 Images.Gen.Jpeg.ApplicationData.layout
+B.2.4.6.paragraph-3 a06fc07d Images.Gen.Jpeg.Marker.app
+B.2.4.6.paragraph-4 3fbe4aa6 Images.Gen.Jpeg.ApplicationData.Lp
+B.2.4.6.paragraph-5 b4394793 Images.Gen.Jpeg.ApplicationData.Ap
+B.2.4.6.paragraph-6 dd62360e reader
+B.2.5.paragraph-1 70a8c9fb Images.Jpeg.Decoder.endOfFirstScan
+B.2.5.paragraph-2 78cdbe7a Images.Gen.Jpeg.NumberOfLines.outside
+B.2.5.paragraph-3 feebdc93 Images.Gen.Jpeg.Marker.dnl
+B.2.5.paragraph-4 269de4ee Images.Gen.Jpeg.NumberOfLines.Ld
+B.2.5.paragraph-5 61574684 Images.Jpeg.Decoder.endOfFirstScan
+B.3.1.paragraph-1 99e7edae Images.Gen.Jpeg.Hierarchical.Encode_image
+B.3.1.table-1 ccc0cd91 Images.Gen.Jpeg.Hierarchical.Encode_image
+B.3.1.paragraph-2 fac11c1f Images.Gen.Jpeg.Hierarchical.Decode_image
+B.3.1.paragraph-3 36deade4 Images.Gen.Jpeg.Marker.coding?, Images.Jpeg.Decoder.isInHierarchy
+B.3.1.paragraph-4 4c0bfeab Images.Jpeg.Decoder.isInHierarchy
+B.3.2.paragraph-1 5405579f Images.Jpeg.Encoder.Append_DHP, Images.Jpeg.Decoder.Interpret_markers
+B.3.2.paragraph-2 12020a15 Images.Jpeg.Encoder.Append_DHP, Images.Jpeg.Decoder.Interpret_markers
+B.3.3.paragraph-1 ddd77b29 Images.Jpeg.Encoder.Append_EXP, Images.Jpeg.Decoder.Upsample_reference_components, Images.Jpeg.Decoder.refuseExpansion, Images.Jpeg.Decoder.Interpret_markers
+B.3.3.paragraph-2 133706a9 Images.Gen.Jpeg.Expansion.outside
+B.3.3.paragraph-3 db0c2c49 Images.Gen.Jpeg.Marker.exp
+B.3.3.paragraph-4 2459195e Images.Gen.Jpeg.Expansion.Le
+B.3.3.paragraph-5 96ee37f2 Images.Jpeg.Decoder.expanded, Images.Jpeg.Encoder.Append_EXP
+B.3.3.paragraph-6 e8c35310 Images.Jpeg.Decoder.expanded, Images.Jpeg.Encoder.Append_EXP
+B.3.3.paragraph-7 59d1d827 Images.Jpeg.Decoder.expanded, Images.Jpeg.Encoder.Append_EXP
+B.4.paragraph-1 99ee2bc7 Images.Jpeg.decode, Images.Jpeg.Installed
+B.5.paragraph-1 b2f1f976 Images.Jpeg.tables, Images.Jpeg.encodeTables
+B.5.table-1 867c2545 Images.Jpeg.encodeTables
+B.6.paragraph-1 aafbfd98 reader
+B.6.paragraph-2 f0251fa0 Images.Jpeg.Encoder.Append_EXP, Images.Jpeg.Decoder.refuseExpansion, Images.Jpeg.Decoder.Interpret_markers
+B.6.table-1 dbe1760b reader
+B.6.paragraph-3 ec4fa50f reader
+B.6.paragraph-4 b05eed1a reader
+B.6.table-2 712cc1bd reader
+B.6.paragraph-5 a954e0a9 reader
+C.paragraph-1 647a0c9e reader
+C.paragraph-2 ea999389 Images.Gen.Jpeg.Generate_code_table, Images.Jpeg.Decoder.hasTooManyCodes
+C.paragraph-3 9cf72c27 Images.Gen.Jpeg.Order_codes
+C.paragraph-4 22ce0c20 Images.Gen.Jpeg.Generate_size_table, Images.Gen.Jpeg.Generate_code_table, Images.Gen.Jpeg.Order_codes, Images.Gen.Jpeg.Sort_input
+C.paragraph-5 32d7fc52 reader
+C.1.paragraph-1 0601c8db Images.Gen.Jpeg.HuffmanTables
+C.2.paragraph-1 f1f1a7e6 Images.Gen.Jpeg.Generate_size_table, Images.Gen.Jpeg.Generate_code_table, Images.Gen.Jpeg.Order_codes
+C.2.paragraph-2 22957363 Images.Gen.Jpeg.Generate_size_table, Images.Gen.Jpeg.Generate_code_table, Images.Gen.Jpeg.Order_codes
+C.2.paragraph-3 7a87e071 Images.Gen.Jpeg.Registers.LASTK
+C.2.paragraph-4 ac549241 Images.Gen.Jpeg.Generate_code_table
+C.2.paragraph-5 3f63580c Images.Gen.Jpeg.Generate_code_table
+C.2.paragraph-6 a5cfcfee Images.Gen.Jpeg.Order_codes
+C.2.paragraph-7 20af6d07 head
+C.3.paragraph-1 c065e816 Images.Jpeg.Append, Images.Jpeg.appendBit
+C.3.paragraph-2 f9d82441 Images.Jpeg.Append, Images.Jpeg.appendBit
+D.paragraph-1 2e607701 reader
+D.paragraph-2 eedf314e reader
+D.paragraph-3 32d7fc52 reader
+D.1.paragraph-1 e316209c Images.Gen.Jpeg.Code_0, Images.Gen.Jpeg.Code_1, Images.Gen.Jpeg.Initenc, Images.Gen.Jpeg.Flush
+D.1.paragraph-2 93efb80b Images.Gen.Jpeg.Code_0, Images.Gen.Jpeg.Code_1, Images.Gen.Jpeg.Initenc, Images.Gen.Jpeg.Flush
+D.1.1.paragraph-1 4b324331 reader
+D.1.1.paragraph-2 7992fd47 reader
+D.1.1.paragraph-3 d3ef7679 reader
+D.1.1.1.paragraph-1 cfa53ce8 reader
+D.1.1.1.paragraph-2 6cff4fc7 reader
+D.1.1.1.paragraph-3 7a55b117 reader
+D.1.1.1.paragraph-4 7ac5e49c reader
+D.1.1.2.paragraph-1 b98f8441 reader
+D.1.1.2.paragraph-2 b3eb9b21 reader
+D.1.2.paragraph-1 dbbb481d Images.Gen.Jpeg.Renorm_e
+D.1.2.paragraph-2 953963cb Images.Gen.Jpeg.Renorm_e
+D.1.2.paragraph-3 2dfa6676 reader
+D.1.2.paragraph-4 24acf115 reader
+D.1.2.paragraph-5 836ed58c reader
+D.1.2.paragraph-6 4f96f184 reader
+D.1.2.paragraph-7 58803b6a reader
+D.1.2.paragraph-8 5f25241a Images.Gen.Jpeg.Code_LPS, Images.Gen.Jpeg.Code_MPS
+D.1.2.paragraph-9 1aa846ba Images.Gen.Jpeg.Code_LPS, Images.Gen.Jpeg.Code_MPS
+D.1.2.paragraph-10 a0b58c32 reader
+D.1.2.paragraph-11 352899e3 Images.Gen.Jpeg.Estimate_Qe_after_MPS, Images.Gen.Jpeg.Estimate_Qe_after_LPS
+D.1.3.paragraph-1 97808784 Images.Gen.Jpeg.Registers.A, Images.Gen.Jpeg.Registers.C, Images.Gen.Jpeg.Byte_out
+D.1.3.table-1 4cc4db29 Images.Gen.Jpeg.Registers.A, Images.Gen.Jpeg.Registers.C, Images.Gen.Jpeg.Byte_out
+D.1.3.paragraph-2 0aee60ad Images.Gen.Jpeg.Registers.A, Images.Gen.Jpeg.Registers.C, Images.Gen.Jpeg.Byte_out
+D.1.3.paragraph-3 289fa152 reader
+D.1.4.paragraph-1 67efbbd2 Images.Gen.Jpeg.Code_0, Images.Gen.Jpeg.Code_1
+D.1.4.paragraph-2 5f2eeaa6 Images.Gen.Jpeg.Code_0, Images.Gen.Jpeg.Code_1
+D.1.4.paragraph-3 2ea725b0 reader
+D.1.4.paragraph-4 0d8e9f20 Images.Gen.Jpeg.Code_LPS
+D.1.4.paragraph-5 80b04963 Images.Gen.Jpeg.Code_LPS
+D.1.4.paragraph-6 d8d9856f Images.Gen.Jpeg.Code_MPS
+D.1.5.1.paragraph-1 b88cb29d reader
+D.1.5.1.paragraph-2 b4addb29 Images.Gen.Jpeg.states, Images.Jpeg.Initialize_statistics_areas
+D.1.5.1.paragraph-3 68b34547 Images.Gen.Jpeg.states, Images.Jpeg.Initialize_statistics_areas
+D.1.5.1.paragraph-4 ab081c5b reader
+D.1.5.2.paragraph-1 21a7f50b Images.Gen.Jpeg.Estimate_Qe_after_MPS, Images.Gen.Jpeg.Estimate_Qe_after_LPS
+D.1.5.2.paragraph-2 9302a2f7 Images.Gen.Jpeg.Estimate_Qe_after_MPS, Images.Gen.Jpeg.Estimate_Qe_after_LPS
+D.1.5.3.paragraph-1 2f4c0216 Images.Gen.Jpeg.Estimate_Qe_after_MPS
+D.1.5.4.paragraph-1 c6790953 Images.Gen.Jpeg.Estimate_Qe_after_LPS
+D.1.6.paragraph-1 e081e610 Images.Gen.Jpeg.Renorm_e
+D.1.6.paragraph-2 8d199df6 Images.Gen.Jpeg.Byte_out
+D.1.6.paragraph-3 d1b2d553 Images.Gen.Jpeg.Byte_out
+D.1.6.paragraph-4 182b7a63 reader
+D.1.6.paragraph-5 f5d302a9 reader
+D.1.6.paragraph-6 d7a05f78 Images.Gen.Jpeg.Byte_out, Images.Gen.Jpeg.Stuff_0, Images.Jpeg.B.put
+D.1.6.paragraph-7 4c2088ea Images.Gen.Jpeg.Byte_out, Images.Gen.Jpeg.Stuff_0, Images.Jpeg.B.put
+D.1.6.paragraph-8 f8effaaf head
+D.1.7.paragraph-1 aa0a8cb3 Images.Gen.Jpeg.Initenc, Images.Jpeg.Initialize_statistics_areas
+D.1.7.paragraph-2 60815271 Images.Gen.Jpeg.Initenc, Images.Jpeg.Initialize_statistics_areas
+D.1.7.paragraph-3 e14f19c1 Images.Gen.Jpeg.Initenc, Images.Jpeg.Initialize_statistics_areas
+D.1.8.paragraph-1 6a7a0d17 Images.Gen.Jpeg.Flush, Images.Gen.Jpeg.Clear_final_bits
+D.1.8.paragraph-2 b13a9792 Images.Gen.Jpeg.Discard_final_zeros
+D.1.8.paragraph-3 aeab6113 Images.Gen.Jpeg.Unstuff_0
+D.2.paragraph-1 f76d1d93 Images.Gen.Jpeg.Decode, Images.Gen.Jpeg.Initdec
+D.2.paragraph-2 7ca8e7d7 Images.Gen.Jpeg.Decode, Images.Gen.Jpeg.Initdec
+D.2.1.paragraph-1 d2abdae2 reader
+D.2.1.paragraph-2 9271a466 reader
+D.2.1.paragraph-3 d606dd5a Images.Gen.Jpeg.Cond_LPS_exchange, Images.Gen.Jpeg.Cond_MPS_exchange
+D.2.2.paragraph-1 11059097 Images.Gen.Jpeg.Decode
+D.2.3.paragraph-1 ef9cd4c4 Images.Jpeg.Cx.now, Images.Jpeg.Cx.put
+D.2.3.table-1 3f36bc84 Images.Jpeg.Cx.now, Images.Jpeg.Cx.put
+D.2.3.paragraph-2 3f6f2759 Images.Jpeg.Cx.now, Images.Jpeg.Cx.put
+D.2.3.paragraph-3 caa57b40 reader
+D.2.4.paragraph-1 1218969f Images.Gen.Jpeg.Decode
+D.2.4.paragraph-2 ef3dbd4c Images.Gen.Jpeg.Cond_LPS_exchange
+D.2.4.paragraph-3 870f38cb Images.Gen.Jpeg.Cond_MPS_exchange
+D.2.5.paragraph-1 3ded279a Images.Gen.Jpeg.Cond_LPS_exchange, Images.Gen.Jpeg.Cond_MPS_exchange
+D.2.6.paragraph-1 9256a358 Images.Gen.Jpeg.Renorm_d
+D.2.6.paragraph-2 ec7cfb9e Images.Gen.Jpeg.Renorm_d
+D.2.6.paragraph-3 52048150 Images.Gen.Jpeg.Byte_in
+D.2.6.paragraph-4 a1a56473 Images.Gen.Jpeg.Byte_in
+D.2.6.paragraph-5 d3fcaeb6 Images.Gen.Jpeg.Unstuff_0
+D.2.6.paragraph-6 54bee7d7 Images.Gen.Jpeg.Unstuff_0
+D.2.7.paragraph-1 4933a2bf Images.Gen.Jpeg.Initdec
+D.2.7.paragraph-2 28a7cc92 Images.Gen.Jpeg.Initdec
+D.2.7.paragraph-3 e14f19c1 Images.Gen.Jpeg.Initdec
+D.3.paragraph-1 e017ea99 Images.Gen.Jpeg.Byte_out, Images.Gen.Jpeg.Byte_in
+E.paragraph-1 6361b998 reader
+E.paragraph-2 f8b3a526 reader
+E.paragraph-3 ec3852cc reader
+E.paragraph-4 461eeee4 reader
+E.paragraph-5 19d00e31 reader
+E.1.1.paragraph-1 b573af9f Images.Gen.Jpeg.Plain.Encode_image
+E.1.2.paragraph-1 eab91d36 Images.Jpeg.Decoder.nextMarker
+E.1.2.paragraph-2 20ca50c5 Images.Gen.Jpeg.Encode_frame
+E.1.2.paragraph-3 dfe82960 Images.Gen.Jpeg.Encode_frame
+E.1.3.paragraph-1 a497deee Images.Gen.Jpeg.Encode_scan
+E.1.3.paragraph-2 fb77446d Images.Gen.Jpeg.Encode_scan
+E.1.4.paragraph-1 65981921 Images.Gen.Jpeg.Encode_restart_interval
+E.1.4.paragraph-2 c617d029 Images.Jpeg.Encoder.Reset_encoder
+E.1.4.paragraph-3 45b1f65f Images.Jpeg.Encoder.Reset_encoder
+E.1.4.paragraph-4 30bc30ac Images.Jpeg.Encoder.Reset_encoder
+E.1.4.paragraph-5 88bf3819 Images.Jpeg.Encoder.Reset_encoder
+E.1.4.paragraph-6 1b77c101 Images.Jpeg.Encoder.Reset_encoder
+E.1.4.paragraph-7 556626d4 Images.Jpeg.Encoder.Prepare_for_marker
+E.1.4.paragraph-8 9da93aff Images.Jpeg.Encoder.Prepare_for_marker
+E.1.4.paragraph-9 75467c6c Images.Jpeg.Encoder.Prepare_for_marker
+E.1.4.paragraph-10 e1a443be Images.Jpeg.Encoder.More_MCU
+E.1.5.paragraph-1 b1acc577 Images.Gen.Jpeg.Encode_MCU
+E.1.5.paragraph-2 8b455734 Images.Gen.Jpeg.Encode_MCU
+E.1.5.paragraph-3 400d291a reader
+E.2.1.paragraph-1 1511c58d Images.Gen.Jpeg.Plain.Decode_image
+E.2.1.paragraph-2 be34ac52 Images.Jpeg.Decoder.Decoder_setup, Images.Jpeg.Decoder.start, Images.Jpeg.Decoder.Is_SOF
+E.2.1.paragraph-3 8458c7a7 Images.Jpeg.Decoder.nextMarker
+E.2.1.paragraph-4 42b96ec8 Images.Jpeg.Decoder.Interpret_markers, Images.Gen.Jpeg.Marker.isInterpreted
+E.2.1.paragraph-5 28590155 Images.Jpeg.Decoder.Interpret_markers, Images.Jpeg.Decoder.goToMarker
+E.2.2.paragraph-1 bb138614 Images.Gen.Jpeg.Decode_frame
+E.2.2.paragraph-2 eecccedc Images.Gen.Jpeg.Decode_frame
+E.2.2.paragraph-3 13bf222e Images.Gen.Jpeg.Marker.isInterpreted
+E.2.3.paragraph-1 f1683ca5 head
+E.2.3.paragraph-2 c9961f2a Images.Gen.Jpeg.Decode_scan
+E.2.4.paragraph-1 ae098113 Images.Jpeg.Decoder.Reset_decoder
+E.2.4.paragraph-2 59529ab5 Images.Jpeg.Decoder.Reset_decoder
+E.2.4.paragraph-3 f4321a23 Images.Jpeg.Decoder.Reset_decoder
+E.2.4.paragraph-4 ab74b7b8 Images.Jpeg.Decoder.Reset_decoder
+E.2.4.paragraph-5 1b77c101 Images.Jpeg.Decoder.Reset_decoder
+E.2.4.paragraph-6 71844d09 Images.Jpeg.Decoder.Find_marker, Images.Jpeg.Decoder.More_intervals, Images.Jpeg.Decoder.endOfFirstScan
+E.2.4.paragraph-7 037e4f29 Images.Jpeg.Decoder.More_MCU
+E.2.5.paragraph-1 fefd2ac1 Images.Gen.Jpeg.Decode_MCU
+E.2.5.paragraph-2 b994203a Images.Gen.Jpeg.Decode_MCU
+E.2.5.paragraph-3 bae6e6e5 reader
+F.paragraph-1 6f5dc5a2 Images.Gen.Jpeg.Process, Images.Gen.Jpeg.Coding
+F.paragraph-2 c8dd35b2 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Decoder.Decode_data_unit
+F.paragraph-3 a9ec197c Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Decoder.Decode_data_unit
+F.paragraph-4 f0caece9 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Decoder.Decode_data_unit
+F.paragraph-5 a5a888cd Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Decoder.Decode_data_unit
+F.paragraph-6 fac0de5a Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Decoder.Decode_data_unit
+F.paragraph-7 1368f729 reader
+F.paragraph-8 52c0bb0a reader
+F.1.1.1.paragraph-1 28f9b2c8 Images.Gen.Jpeg.Encode_MCU
+F.1.1.2.paragraph-1 f475339c Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.2.paragraph-2 68da7266 Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.2.paragraph-3 3572c7f1 Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.2.paragraph-4 52007026 Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.3.paragraph-1 d9c916dc Images.Jpeg.Encoder.coefficientsOf, Images.Jpeg.shiftDown
+F.1.1.3.paragraph-2 d9f3c045 Images.Jpeg.Encoder.coefficientsOf, Images.Jpeg.shiftDown
+F.1.1.4.paragraph-1 ec63cb4e Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.4.paragraph-2 d60ddb40 Images.Jpeg.quantize, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.5.paragraph-1 781b4a84 Images.Jpeg.placeOf, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.5.paragraph-2 6fec3d84 Images.Jpeg.placeOf, Images.Jpeg.Encoder.coefficientsOf
+F.1.1.5.paragraph-3 3d7d96eb Images.Gen.Jpeg.zigzag
+F.1.1.5.paragraph-4 611f324b Images.Jpeg.Encoder.Encode_data_unit
+F.1.1.5.1.paragraph-1 126e4356 Images.Jpeg.Encoder.dc
+F.1.1.5.1.paragraph-2 d7e30823 Images.Jpeg.Encoder.dc
+F.1.1.5.1.paragraph-3 6f269d49 Images.Jpeg.Encoder.Reset_encoder
+F.1.1.5.2.paragraph-1 66b82e85 Images.Jpeg.Encoder.ac
+F.1.2.paragraph-1 b5ee3fc6 Images.Gen.Jpeg.ScanHeader.outside, Images.Jpeg.baseline
+F.1.2.1.1.paragraph-1 4ab00379 Images.Jpeg.Encoder.appendDifference, Images.Jpeg.Decoder.hasTooManyCodes
+F.1.2.1.1.paragraph-2 45957af4 Images.Jpeg.CSIZE
+F.1.2.1.1.paragraph-3 5c9ff04d Images.Jpeg.Encoder.appendDifference
+F.1.2.1.2.paragraph-1 4eeac43b Images.Gen.Jpeg.HuffmanTable.outside, Images.Jpeg.Decoder.codesOf, Images.Gen.Jpeg.luminanceDc
+F.1.2.1.3.paragraph-1 69bca24b Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-2 72ee3656 Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-3 12e155a6 Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-4 21bf26fd Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-5 e662ca5e Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-6 aa687596 Images.Jpeg.Encoder.appendDifference
+F.1.2.1.3.paragraph-7 a273ace8 Images.Jpeg.Encoder.appendDifference
+F.1.2.2.1.paragraph-1 b4d1c054 Images.Gen.Jpeg.Encode_R_ZZ
+F.1.2.2.1.paragraph-2 5453b9c7 Images.Gen.Jpeg.Encode_R_ZZ
+F.1.2.2.1.paragraph-3 dc1738de Images.Gen.Jpeg.Huffman.Encode_AC_coefficients
+F.1.2.2.1.paragraph-4 b5037a05 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients
+F.1.2.2.1.paragraph-5 2bb1cd8c Images.Jpeg.CSIZE
+F.1.2.2.1.paragraph-6 c1eaac0c Images.Gen.Jpeg.Encode_R_ZZ
+F.1.2.2.1.paragraph-7 d17a12f4 Images.Gen.Jpeg.Encode_R_ZZ
+F.1.2.2.1.paragraph-8 07f9a1a7 Images.Gen.Jpeg.Encode_R_ZZ
+F.1.2.2.2.paragraph-1 10137f4f Images.Gen.Jpeg.Order_codes
+F.1.2.2.2.paragraph-2 23d4f0c0 Images.Gen.Jpeg.HuffmanTable.outside, Images.Gen.Jpeg.luminanceAc
+F.1.2.2.3.paragraph-1 908564f6 Images.Gen.Jpeg.Order_codes
+F.1.2.2.3.paragraph-2 b436ef36 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients
+F.1.2.2.3.paragraph-3 078b0fe3 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients
+F.1.2.2.3.paragraph-4 148ce7a3 Images.Jpeg.CSIZE
+F.1.2.3.paragraph-1 e2bf56ce reader
+F.1.2.3.paragraph-2 bf627112 Images.Jpeg.appendBit
+F.1.2.3.paragraph-3 272882b8 Images.Gen.Jpeg.NEXTBIT
+F.1.2.3.paragraph-4 2f9e0cf4 Images.Jpeg.Encoder.Prepare_for_marker
+F.1.3.paragraph-1 f73c1554 Images.Gen.Jpeg.HuffmanTable.outside, Images.Gen.Jpeg.ScanHeader.outside
+F.1.4.paragraph-1 9a2d9059 reader
+F.1.4.paragraph-2 c7462e6c reader
+F.1.4.paragraph-3 6dd03ff5 reader
+F.1.4.paragraph-4 604e74a1 Images.Jpeg.areaOf, Images.Jpeg.allPlaces
+F.1.4.paragraph-5 2acd85a3 Images.Gen.Jpeg.Code_0, Images.Gen.Jpeg.Code_1, Images.Gen.Jpeg.Initenc, Images.Gen.Jpeg.Flush
+F.1.4.paragraph-6 e116b2b9 Images.Jpeg.Encoder.Reset_encoder, Images.Jpeg.Encoder.Prepare_for_marker
+F.1.4.1.paragraph-1 d25244e2 Images.Gen.Jpeg.Encode_DC_DIFF
+F.1.4.1.paragraph-2 6e993048 Images.Gen.Jpeg.Encode_DC_DIFF, Images.Gen.Jpeg.dcContexts
+F.1.4.2.paragraph-1 517fa70a Images.Gen.Jpeg.Arithmetic.Encode_AC_Coefficients
+F.1.4.2.paragraph-2 3b941bcf Images.Gen.Jpeg.Arithmetic.Encode_AC_Coefficients, Images.Gen.Jpeg.acContexts
+F.1.4.3.paragraph-1 8e90bb70 Images.Gen.Jpeg.Encode_V
+F.1.4.3.paragraph-2 c5b4969a reader
+F.1.4.3.1.paragraph-1 31be1f41 Images.Gen.Jpeg.Encode_V
+F.1.4.3.1.paragraph-2 bae14a0e reader
+F.1.4.3.1.paragraph-3 e57c105f Images.Gen.Jpeg.Encode_V
+F.1.4.3.1.paragraph-4 39d92dde reader
+F.1.4.3.1.1.paragraph-1 c1081eea Images.Gen.Jpeg.Encode_sign_of_V
+F.1.4.3.1.1.paragraph-2 9bee2ed8 Images.Gen.Jpeg.Encode_sign_of_V, Images.Gen.Jpeg.dcContexts, Images.Gen.Jpeg.acContexts
+F.1.4.3.1.2.paragraph-1 807490be Images.Gen.Jpeg.Encode_log2_Sz
+F.1.4.3.1.2.paragraph-2 4ec77e2d Images.Gen.Jpeg.Encode_log2_Sz
+F.1.4.3.1.2.paragraph-3 165629a2 Images.Jpeg.Encoder.dc
+F.1.4.3.1.3.paragraph-1 8a5257ce Images.Gen.Jpeg.Encode_Sz_bits
+F.1.4.3.1.3.paragraph-2 a98ab049 Images.Gen.Jpeg.Encode_Sz_bits
+F.1.4.4.paragraph-1 f803a5e6 reader
+F.1.4.4.paragraph-2 a7bf0257 reader
+F.1.4.4.paragraph-3 d6f0f5e4 reader
+F.1.4.4.1.paragraph-1 f29025de reader
+F.1.4.4.1.1.paragraph-1 eab93e7d Images.Gen.Jpeg.dcContexts
+F.1.4.4.1.2.paragraph-1 dee64e73 Images.Jpeg.DC_Context
+F.1.4.4.1.2.table-1 d0567cd0 reader
+F.1.4.4.1.2.paragraph-2 47ae7cb5 Images.Jpeg.DC_Context
+F.1.4.4.1.2.paragraph-3 4e96e4a0 Images.Jpeg.DC_Context
+F.1.4.4.1.2.paragraph-4 5ec53e71 Images.Jpeg.Decoder.installConditionings
+F.1.4.4.1.2.paragraph-5 126af930 reader
+F.1.4.4.1.3.paragraph-1 9872b764 Images.Gen.Jpeg.dcContexts, Images.Jpeg.DC_Context, Images.Jpeg.dcPlaces
+F.1.4.4.1.4.paragraph-1 92cb4595 Images.Jpeg.Conditions
+F.1.4.4.1.5.paragraph-1 0dc92649 Images.Jpeg.Decoder.Reset_decoder
+F.1.4.4.2.paragraph-1 c42829a8 Images.Gen.Jpeg.acContexts, Images.Jpeg.acPlaces, Images.Jpeg.state
+F.1.4.4.2.paragraph-2 7b59ae3f Images.Gen.Jpeg.acContexts, Images.Jpeg.acPlaces, Images.Jpeg.state
+F.1.4.4.2.paragraph-3 afd8808a Images.Jpeg.AC_Context
+F.1.4.4.2.paragraph-4 38b66a99 Images.Gen.Jpeg.acContexts
+F.1.4.4.2.1.paragraph-1 03954ad0 Images.Jpeg.Conditions
+F.1.4.4.2.2.paragraph-1 aa22807d Images.Jpeg.Initialize_statistics_areas, Images.Jpeg.Decoder.Reset_decoder
+F.1.5.paragraph-1 0496b962 Images.Gen.Jpeg.HuffmanTable.outside
+F.1.5.1.paragraph-1 6181e5b6 Images.Jpeg.CSIZE
+F.1.5.1.paragraph-2 02f633cd Images.Jpeg.CSIZE
+F.1.5.2.paragraph-1 b0f4f133 reader
+F.1.6.paragraph-1 17cf40b6 reader
+F.1.6.paragraph-2 eccc88ec reader
+F.2.1.1.paragraph-1 2a97cef9 Images.Gen.Jpeg.Decode_MCU
+F.2.1.2.paragraph-1 da370e53 Images.Jpeg.Sequential.block, Images.Jpeg.Decoder.samplesOfBlocks
+F.2.1.2.paragraph-2 412d07e3 Images.Jpeg.Sequential.block, Images.Jpeg.Decoder.samplesOfBlocks
+F.2.1.2.paragraph-3 ceb8cfef Images.Jpeg.Sequential.block, Images.Jpeg.Decoder.samplesOfBlocks
+F.2.1.2.paragraph-4 ad9ad20d Images.Jpeg.Sequential.block, Images.Jpeg.Decoder.samplesOfBlocks
+F.2.1.3.paragraph-1 79f12521 Images.Jpeg.Sequential.block
+F.2.1.3.1.paragraph-1 b287937d Images.Jpeg.Sequential.dc
+F.2.1.3.1.paragraph-2 eb11e3d9 Images.Jpeg.Decoder.Reset_decoder
+F.2.1.3.2.paragraph-1 3f6b824f Images.Jpeg.Sequential.ac
+F.2.1.4.paragraph-1 c82a059e Images.Jpeg.Decoder.samplesOfBlocks, Images.Jpeg.Installed
+F.2.1.5.paragraph-1 7455d9e3 Images.Jpeg.Decoder.samplesOfBlocks, Images.Jpeg.shiftUp
+F.2.1.5.paragraph-2 54755fd2 Images.Jpeg.Decoder.samplesOfBlocks, Images.Jpeg.shiftUp
+F.2.2.paragraph-1 d757a4c7 Images.Jpeg.Installed
+F.2.2.1.paragraph-1 61cdf2ff Images.Jpeg.decodeDifference
+F.2.2.1.paragraph-2 c25bc7df Images.Jpeg.decodeDifference
+F.2.2.1.paragraph-3 0e3e0bc6 Images.Jpeg.decodeDifference
+F.2.2.1.paragraph-4 9cf18ae7 Images.Jpeg.decodeDifference
+F.2.2.1.paragraph-5 6e7ef06b Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.RECEIVE, Images.Gen.Jpeg.EXTEND
+F.2.2.2.paragraph-1 12cf2245 Images.Gen.Jpeg.Huffman.Decode_AC_coefficients, Images.Gen.Jpeg.Decode_ZZ
+F.2.2.2.paragraph-2 fe09fa8c Images.Gen.Jpeg.Huffman.Decode_AC_coefficients, Images.Gen.Jpeg.Decode_ZZ
+F.2.2.2.paragraph-3 53978dc0 Images.Gen.Jpeg.Huffman.Decode_AC_coefficients
+F.2.2.3.paragraph-1 be528dad Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.Decoder_tables
+F.2.2.3.paragraph-2 b5070ca0 Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.Decoder_tables
+F.2.2.3.paragraph-3 2bc63933 Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.Decoder_tables
+F.2.2.3.paragraph-4 08073ec8 Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.Decoder_tables
+F.2.2.3.paragraph-5 346d8f99 Images.Gen.Jpeg.DECODE, Images.Gen.Jpeg.Decoder_tables
+F.2.2.4.paragraph-1 65be7645 Images.Gen.Jpeg.RECEIVE
+F.2.2.4.table-1 404ed1fb reader
+F.2.2.5.paragraph-1 126b1a59 Images.Gen.Jpeg.NEXTBIT, Images.Jpeg.NEXTBYTE
+F.2.2.5.paragraph-2 2a2a82ce Images.Gen.Jpeg.NEXTBIT, Images.Jpeg.NEXTBYTE
+F.2.2.5.paragraph-3 01b1a2d4 Images.Jpeg.Decoder.Decode_data_unit, Images.Jpeg.Found_marker
+F.2.2.5.paragraph-4 de7fc5de Images.Jpeg.Process_DNL_marker, Images.Jpeg.Terminate_scan
+F.2.3.paragraph-1 cd235dc9 Images.Jpeg.Installed
+F.2.4.paragraph-1 e5332c0c reader
+F.2.4.paragraph-2 60b10585 Images.Gen.Jpeg.Decode, Images.Gen.Jpeg.Initdec
+F.2.4.paragraph-3 832ff3ec Images.Jpeg.Decoder.Reset_decoder
+F.2.4.paragraph-4 c0afa471 Images.Jpeg.Sequential.difference, Images.Jpeg.Sequential.ac
+F.2.4.paragraph-5 d16ae15b Images.Jpeg.areaOf, Images.Jpeg.allPlaces
+F.2.4.1.paragraph-1 8849ca65 Images.Gen.Jpeg.Decode_DC_DIFF
+F.2.4.1.paragraph-2 95a6a5b3 Images.Gen.Jpeg.Decode_DC_DIFF
+F.2.4.1.paragraph-3 8e649fce Images.Gen.Jpeg.Decode_DC_DIFF
+F.2.4.2.paragraph-1 8251cd85 Images.Gen.Jpeg.Arithmetic.Decode_AC_coefficients
+F.2.4.2.paragraph-2 d139cecb Images.Gen.Jpeg.Arithmetic.Decode_AC_coefficients
+F.2.4.2.paragraph-3 fba09263 Images.Gen.Jpeg.Arithmetic.Decode_AC_coefficients
+F.2.4.3.paragraph-1 c6f7cfbc Images.Gen.Jpeg.Decode_V
+F.2.4.3.1.paragraph-1 c661aa8c Images.Gen.Jpeg.Decode_V
+F.2.4.3.1.1.paragraph-1 a096b61f Images.Gen.Jpeg.Decode_sign_of_V
+F.2.4.3.1.1.paragraph-2 84b61ccc Images.Gen.Jpeg.Decode_sign_of_V
+F.2.4.3.1.1.paragraph-3 1214782d Images.Gen.Jpeg.Decode_sign_of_V
+F.2.4.3.1.2.paragraph-1 95c5e8d7 Images.Gen.Jpeg.Decode_log2_Sz
+F.2.4.3.1.2.paragraph-2 e7be1491 Images.Gen.Jpeg.Decode_log2_Sz
+F.2.4.3.1.3.paragraph-1 0afde0cf Images.Gen.Jpeg.Decode_Sz_bits
+F.2.4.3.1.3.paragraph-2 8a420bb7 Images.Gen.Jpeg.Decode_Sz_bits
+F.2.4.4.paragraph-1 079ae74a reader
+F.2.4.4.paragraph-2 26a19a11 reader
+F.2.4.4.paragraph-3 800aa6fb Images.Jpeg.Decoder.Decode_data_unit, Images.Jpeg.Problem.damaged
+F.2.4.4.paragraph-4 64a2a0de Images.Jpeg.Decoder.Decode_data_unit, Images.Jpeg.Problem.damaged
+F.2.4.4.paragraph-5 feb3aa9a reader
+F.2.4.4.paragraph-6 0ee6a2aa Images.Jpeg.Decoder.More_intervals
+F.2.5.paragraph-1 e8d58acd Images.Jpeg.decodeDifference
+F.2.5.1.paragraph-1 54d6eac5 Images.Jpeg.CSIZE
+F.2.5.2.paragraph-1 3de21917 Images.Jpeg.CSIZE
+F.2.6.paragraph-1 5d993db5 reader
+F.2.6.paragraph-2 ce6973d1 reader
+G.paragraph-1 756911d4 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-2 af3f21f2 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-3 5c059100 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-4 8544b82a Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-5 32450cfe Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-6 4c349159 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-7 7c644509 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-8 d70c2caf Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-9 aeacf1af Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Progressive.block
+G.paragraph-10 9cafc143 reader
+G.paragraph-11 52c0bb0a reader
+G.paragraph-12 ea41d150 Images.Jpeg.Installed
+G.paragraph-13 52923573 reader
+G.paragraph-14 66c57ea1 Images.Jpeg.Progressive.block
+G.paragraph-15 22fd7755 Images.Jpeg.Progressive.dc, Images.Jpeg.Progressive.firstBand
+G.paragraph-16 f671e91e Images.Jpeg.Progressive.block
+G.paragraph-17 a1d1767b head
+G.1.1.1.paragraph-1 d2759185 Images.Gen.Jpeg.Plain.Encode_image, Images.Gen.Jpeg.Encode_MCU
+G.1.1.1.paragraph-2 7e15259d reader
+G.1.1.1.paragraph-3 990ea93d reader
+G.1.1.1.table-1 437b80c0 reader
+G.1.1.1.paragraph-4 dbd3beee Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.progressive
+G.1.1.1.paragraph-5 c2448ada Images.Jpeg.Encoder.Encode_data_unit, Images.Jpeg.Encoder.progressive
+G.1.1.1.1.paragraph-1 568118ad Images.Jpeg.Decoder.Interpret_scan_header, Images.Jpeg.Decoder.isNextOf
+G.1.1.1.2.paragraph-1 8256ee95 Images.Jpeg.Decoder.isNextOf, Images.Jpeg.Encoder.progressive
+G.1.1.1.2.paragraph-2 6a810078 Images.Jpeg.Decoder.isNextOf, Images.Jpeg.Encoder.progressive
+G.1.1.2.paragraph-1 d11b62f9 Images.Jpeg.Encoder.progressive
+G.1.1.2.1.paragraph-1 bb584320 Images.Jpeg.Encoder.progressive
+G.1.1.2.2.paragraph-1 3e30f8eb Images.Jpeg.Encoder.progressive
+G.1.2.1.paragraph-1 313731dc Images.Jpeg.Encoder.progressive, Images.Jpeg.Encoder.bit
+G.1.2.1.paragraph-2 78ec8bce Images.Jpeg.Encoder.progressive, Images.Jpeg.Encoder.bit
+G.1.2.2.paragraph-1 fbc34e01 Images.Gen.Jpeg.Encode_AC_coefficients_SS, Images.Gen.Jpeg.runs
+G.1.2.2.paragraph-2 c3a9ef0f reader
+G.1.2.2.paragraph-3 98931801 reader
+G.1.2.2.paragraph-4 9f89cd4d Images.Gen.Jpeg.Encode_EOBRUN, Images.Jpeg.EOBSIZE
+G.1.2.2.paragraph-5 e5a96cef Images.Gen.Jpeg.Encode_AC_coefficients_SS
+G.1.2.2.paragraph-6 42671d35 Images.Jpeg.Encoder.Reset_encoder, Images.Jpeg.Encoder.Prepare_for_marker
+G.1.2.2.paragraph-7 d7cbfb7e head
+G.1.2.2.paragraph-8 99347c03 Images.Gen.Jpeg.Encode_AC_coefficients_SS
+G.1.2.2.paragraph-9 99c77365 Images.Jpeg.Encoder.progressive, Images.Jpeg.divided
+G.1.2.2.paragraph-10 ba41a7cb Images.Jpeg.Encoder.progressive, Images.Jpeg.divided
+G.1.2.2.paragraph-11 04c18ec7 Images.Jpeg.EOBSIZE, Images.Jpeg.CSIZE
+G.1.2.3.paragraph-1 7ae64909 reader
+G.1.2.3.paragraph-2 c1068e89 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA, Images.Gen.Jpeg.Progressive.Encode_R_ZZ
+G.1.2.3.paragraph-3 e1f77bf0 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA, Images.Gen.Jpeg.Progressive.Encode_R_ZZ
+G.1.2.3.paragraph-4 b8492966 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA, Images.Gen.Jpeg.Progressive.Encode_R_ZZ
+G.1.2.3.paragraph-5 17e44631 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA, Images.Gen.Jpeg.Progressive.Encode_R_ZZ
+G.1.2.3.paragraph-6 03355ce4 Images.Gen.Jpeg.Progressive.Encode_R_ZZ
+G.1.2.3.paragraph-7 2f071b5f Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.2.3.paragraph-8 292a7aa1 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.2.3.paragraph-9 19ec81a8 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.2.3.paragraph-10 196dfb10 Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.2.3.paragraph-11 bfc10941 Images.Jpeg.Encoder.lastOne
+G.1.2.3.paragraph-12 03f99a14 reader
+G.1.2.3.paragraph-13 d727de53 Images.Jpeg.Encoder.Reset_encoder, Images.Jpeg.Encoder.Prepare_for_marker, Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.2.3.paragraph-14 648edc77 Images.Jpeg.Encoder.Reset_encoder, Images.Jpeg.Encoder.Prepare_for_marker, Images.Gen.Jpeg.Huffman.Encode_AC_coefficients_SA
+G.1.3.1.paragraph-1 1ec56a51 Images.Jpeg.Encoder.progressive, Images.Jpeg.Encoder.bit
+G.1.3.1.paragraph-2 a90b4c44 Images.Jpeg.Encoder.progressive, Images.Jpeg.Encoder.bit
+G.1.3.2.paragraph-1 4520960c Images.Jpeg.Encoder.progressive, Images.Jpeg.Encoder.endOf
+G.1.3.2.paragraph-2 76243709 reader
+G.1.3.2.paragraph-3 96481724 Images.Jpeg.goodKx
+G.1.3.2.paragraph-4 6e9093a9 Images.Jpeg.goodKx
+G.1.3.2.paragraph-5 87d08b67 reader
+G.1.3.3.paragraph-1 c7df6180 Images.Gen.Jpeg.Arithmetic.Encode_AC_coefficients_SA
+G.1.3.3.paragraph-2 6c5e708e Images.Gen.Jpeg.Arithmetic.Encode_AC_coefficients_SA, Images.Gen.Jpeg.CodeSA_ZZ
+G.1.3.3.paragraph-3 524cdd5f Images.Gen.Jpeg.Arithmetic.Encode_AC_coefficients_SA, Images.Gen.Jpeg.CodeSA_ZZ
+G.1.3.3.paragraph-4 038c95aa Images.Gen.Jpeg.refinedContexts, Images.Jpeg.state
+G.1.3.3.1.paragraph-1 e2bb1c34 Images.Gen.Jpeg.refinedContexts, Images.Jpeg.refinedPlaces, Images.Jpeg.state
+G.2.paragraph-1 eb18c2a3 Images.Jpeg.Decoder.samplesOfBlocks
+G.2.paragraph-2 39ac8449 Images.Jpeg.Installed
+G.2.paragraph-3 8cb0b59e Images.Jpeg.Progressive.firstBand, Images.Jpeg.Progressive.laterBand, Images.Jpeg.Progressive.laterBandOfDecisions
+H.paragraph-1 e080d75c Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Lossless.sample
+H.paragraph-2 14c5b54f Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Lossless.sample
+H.paragraph-3 020c3f68 Images.Gen.Jpeg.hierarchicalProcesses, Images.Jpeg.Lossless.sample
+H.paragraph-4 f617ccdf reader
+H.paragraph-5 67640ed6 reader
+H.paragraph-6 f4bd0d3c reader
+H.paragraph-7 5e01a062 reader
+H.1.1.paragraph-1 fde36aea Images.Jpeg.Encoder.lossless
+H.1.1.paragraph-2 08ba7554 Images.Jpeg.Encoder.samplesOf
+H.1.1.paragraph-3 592859bf Images.Jpeg.Encoder.Reset_encoder, Images.Jpeg.Lossless.predicted
+H.1.1.paragraph-4 7929240c Images.Jpeg.Decoder.Interpret_scan_header
+H.1.2.paragraph-1 c1d20cef Images.Gen.Jpeg.prediction
+H.1.2.1.paragraph-1 df74d552 Images.Gen.Jpeg.prediction
+H.1.2.1.paragraph-2 2197bbc5 Images.Gen.Jpeg.prediction
+H.1.2.1.paragraph-3 fd0a0587 Images.Gen.Jpeg.ScanHeader.outside
+H.1.2.1.paragraph-4 892f75e7 Images.Jpeg.Lossless.predicted, Images.Jpeg.Lossless.firstLine
+H.1.2.1.paragraph-5 e282ea10 Images.Jpeg.Lossless.predicted, Images.Jpeg.Lossless.firstLine
+H.1.2.1.paragraph-6 fe7462d0 Images.Gen.Jpeg.prediction
+H.1.2.1.paragraph-7 fb29f30f Images.Gen.Jpeg.prediction
+H.1.2.1.paragraph-8 2ebfbf95 Images.Jpeg.Encoder.lossless, Images.Jpeg.Lossless.sample
+H.1.2.2.paragraph-1 c242848f Images.Jpeg.Encoder.appendDifference, Images.Jpeg.decodeDifference
+H.1.2.3.paragraph-1 08e58da1 reader
+H.1.2.3.1.paragraph-1 9fa7161e Images.Jpeg.L_Context, Images.Jpeg.Conditions.classOf
+H.1.2.3.1.paragraph-2 f633e429 Images.Jpeg.Lossless.difference
+H.1.2.3.2.paragraph-1 5e66f33e Images.Jpeg.L_Context, Images.Jpeg.losslessPlaces
+H.1.2.3.2.paragraph-2 ee93b878 Images.Jpeg.X1_Context
+H.1.2.3.2.paragraph-3 dc172683 Images.Gen.Jpeg.losslessContexts
+H.1.2.3.3.paragraph-1 3eddf2cc Images.Jpeg.Conditions, Images.Jpeg.Decoder.installConditionings
+H.1.2.3.4.paragraph-1 aa22807d Images.Jpeg.Initialize_statistics_areas, Images.Jpeg.Decoder.Reset_decoder
+H.2.paragraph-1 2e8e3cb2 Images.Jpeg.Installed, Images.Jpeg.Lossless.sample
+H.2.1.paragraph-1 500f428e Images.Jpeg.Decoder.Decode_data_unit, Images.Jpeg.side
+H.2.1.paragraph-2 6ac83498 Images.Jpeg.Decoder.Reset_decoder, Images.Jpeg.Lossless.predicted
+H.2.1.paragraph-3 440dfc79 Images.Jpeg.Decoder.Interpret_scan_header
+H.2.2.paragraph-1 e9a6db1c Images.Jpeg.Lossless.sample
+H.2.2.paragraph-2 2be82280 Images.Jpeg.Lossless.sample, Images.Jpeg.Decoder.samplesOfLossless
+H.2.2.paragraph-3 01e233da reader
+J.paragraph-1 238bd1a3 reader
+J.paragraph-2 5b5d8785 Images.Gen.Jpeg.Hierarchical.Decode_image
+J.paragraph-3 2d014f44 Images.Jpeg.hierarchicalProcess?, Images.Gen.Jpeg.hierarchicalProcesses
+J.paragraph-4 7d644afb Images.Gen.Jpeg.Hierarchical.Decode_image, Images.Jpeg.Decoder.isInHierarchy
+J.paragraph-5 9e4b514c Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
+J.paragraph-6 f5ed1839 Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
+J.paragraph-7 c91a8fc4 Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
+J.paragraph-8 46eb3601 reader
+J.paragraph-9 52c0bb0a reader
+J.paragraph-10 83c3e2ff reader
+J.1.1.paragraph-1 b6bf38e1 Images.Gen.Jpeg.Hierarchical.Encode_image
+J.1.1.paragraph-2 31bacc8b reader
+J.1.1.paragraph-3 46bcdcce Images.Jpeg.Encoder.Append_DHP
+J.1.1.paragraph-4 6f722a8d Images.Jpeg.Encoder.Generate_differential_components, Images.Jpeg.Encoder.Reconstruct_components
+J.1.1.paragraph-5 3e7ec8b2 Images.Jpeg.Encoder.Upsample_reference_components, Images.Jpeg.Encoder.Append_EXP, Images.Jpeg.Decoder.Upsample_reference_components, Images.Jpeg.Decoder.Interpret_markers
+J.1.1.paragraph-6 89a4faaa Images.Jpeg.Decoder.goToHeader
+J.1.1.paragraph-7 d1fc41ca Images.Jpeg.Encoder.Generate_differential_components, Images.Jpeg.Decoder.plus
+J.1.1.paragraph-8 606f4530 Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
+J.1.1.paragraph-9 9f7f98da Images.Jpeg.Decoder.follows, Images.Jpeg.Decoder.isInHierarchy
+J.1.1.1.paragraph-1 fb11835c reader
+J.1.1.2.paragraph-1 663c5cbe Images.Jpeg.Decoder.wider, Images.Jpeg.Decoder.higher
+J.1.1.2.table-1 496f6dba reader
+J.1.1.2.paragraph-2 dbf84813 head
+J.1.1.2.paragraph-3 1366607a Images.Jpeg.Decoder.wider, Images.Jpeg.Decoder.higher
+J.1.1.2.paragraph-4 c5b8fb08 Images.Jpeg.Decoder.wider, Images.Jpeg.Decoder.higher
+J.1.1.2.paragraph-5 28c2661b Images.Jpeg.Decoder.expanded
+J.1.2.paragraph-1 2a32e5b5 Images.Gen.Jpeg.Hierarchical.Encode_image
+J.1.3.paragraph-1 20e03840 head
+J.1.3.1.paragraph-1 70647577 Images.Jpeg.Encoder.coefficientsOf, Images.Jpeg.Encoder.dc
+J.1.3.2.paragraph-1 73f7566f Images.Jpeg.Encoder.lossless, Images.Jpeg.Encoder.samplesOf, Images.Gen.Jpeg.ScanHeader.outside
+J.1.4.paragraph-1 0dbaaf2d Images.Jpeg.CSIZE
+J.1.4.paragraph-2 40cb895b reader
+J.2.1.paragraph-1 77feaada Images.Gen.Jpeg.Hierarchical.Decode_image
+J.2.1.paragraph-2 fc8ff142 Images.Jpeg.Decoder.Interpret_markers_of_several, Images.Jpeg.Decoder.Hierarchical
+J.2.1.paragraph-3 03f02065 Images.Jpeg.Decoder.Differential_frame, Images.Jpeg.Decoder.Upsample_reference_components
+J.2.1.paragraph-4 92716bf3 Images.Jpeg.Decoder.Reconstruct_components, Images.Jpeg.Decoder.plus
+J.2.2.paragraph-1 d8e9c008 Images.Gen.Jpeg.Hierarchical.Decode_image
+J.2.3.paragraph-1 b8fd0411 head
+J.2.3.1.paragraph-1 ead90af6 Images.Jpeg.Decoder.samplesOfBlocks, Images.Jpeg.Sequential.dc
+J.2.3.2.paragraph-1 c3d25552 Images.Jpeg.Lossless.predicted, Images.Jpeg.Decoder.samplesOfLossless
+J.2.4.paragraph-1 17d9231c Images.Jpeg.CSIZE
+K.paragraph-1 22bef20c reader
+K.1.paragraph-1 97e17e3a reader
+K.1.paragraph-2 4bca62a2 reader
+K.2.paragraph-1 5f91de73 reader
+K.2.paragraph-2 393ece24 reader
+K.2.paragraph-3 b8c3d3df Images.Gen.Jpeg.Code_size
+K.2.paragraph-4 9dd4891d Images.Gen.Jpeg.Code_size
+K.2.paragraph-5 7fb35801 reader
+K.2.paragraph-6 5e38d6db Images.Jpeg.tableFor
+K.2.paragraph-7 98964a6c Images.Jpeg.leastFrequent
+K.2.paragraph-8 45cbb1b4 Images.Jpeg.leastFrequent
+K.2.paragraph-9 e0240db1 Images.Gen.Jpeg.Count_BITS
+K.2.paragraph-10 3ec79c1e Images.Gen.Jpeg.Adjust_BITS
+K.2.paragraph-11 1cce697f Images.Gen.Jpeg.Sort_input
+K.2.paragraph-12 b983af32 Images.Gen.Jpeg.Sort_input
+K.3.paragraph-1 8c34be0e reader
+K.3.1.paragraph-1 8489cd33 reader
+K.3.2.paragraph-1 3ab629c0 reader
+K.3.2.paragraph-2 9e3475ae reader
+K.3.2.paragraph-3 80df9c50 reader
+K.3.2.paragraph-4 2781f2fa reader
+K.3.2.paragraph-5 e0eb560a reader
+K.3.2.paragraph-6 e96478bf reader
+K.3.2.paragraph-7 e4b4e97b reader
+K.3.3.1.paragraph-1 ed7aa8be head
+K.3.3.1.paragraph-2 52d5e98d head
+K.3.3.1.paragraph-4 df529232 head
+K.3.3.1.paragraph-6 1282bc73 head
+K.3.3.1.paragraph-8 df529232 head
+K.3.3.2.paragraph-1 301872dc head
+K.3.3.2.paragraph-2 fe232530 head
+K.3.3.2.paragraph-4 5f13e72c head
+K.3.3.2.paragraph-16 d46efd2b head
+K.3.3.2.paragraph-18 aecf7564 head
+K.4.1.paragraph-1 767d4d83 head
+K.4.1.paragraph-3 2b79174c Images.Gen.Jpeg.encoderSteps, Images.Gen.Jpeg.decoderSteps
+K.4.1.paragraph-4 4be39b39 Images.Gen.Jpeg.encoderSteps
+K.4.1.paragraph-5 25245ab1 Images.Gen.Jpeg.decoderSteps
+K.4.1.paragraph-6 0c91d398 head
+K.5.paragraph-1 5f1a4b1a reader
+K.5.paragraph-2 8a9b96c8 Images.Jpeg.Encoder.narrower, Images.Jpeg.Encoder.lower
+K.5.table-1 f30148cd Images.Jpeg.Encoder.narrower, Images.Jpeg.Encoder.lower
+K.5.paragraph-3 0ed08b39 Images.Jpeg.Encoder.narrower, Images.Jpeg.Encoder.lower
+K.5.paragraph-4 76f30aef Images.Jpeg.Encoder.narrower, Images.Jpeg.Encoder.lower
+K.6.paragraph-1 4a439f1e reader
+K.6.paragraph-2 d5ac509b reader
+K.6.paragraph-3 ffc748c0 reader
+K.6.paragraph-4 57e94d45 reader
+K.6.paragraph-5 a5eab997 reader
+K.6.paragraph-6 e98bf735 reader
+K.6.paragraph-7 8f4f34c2 reader
+K.6.paragraph-8 a8bdb01c reader
+K.7.paragraph-1 26ebdd85 reader
+K.7.1.paragraph-1 aab11568 reader
+K.7.1.paragraph-2 e871f64e reader
+K.7.1.paragraph-3 a82a7550 reader
+K.7.1.paragraph-4 648d2162 reader
+K.7.2.paragraph-1 b218bcbd reader
+K.7.2.paragraph-2 2160a3fb reader
+K.7.2.table-1 f8bf8e4d reader
+K.7.2.1.paragraph-1 043bea90 reader
+K.7.2.1.paragraph-2 9e553c4b reader
+K.7.2.2.paragraph-1 94c55192 reader
+K.8.paragraph-1 5a354886 reader
+K.8.paragraph-2 4b148b79 Images.Jpeg.Smoothing.predicted
+K.8.paragraph-3 5bf7ad1b head
+K.8.1.paragraph-1 d5498ca9 reader
+K.8.1.paragraph-2 72494258 reader
+K.8.1.paragraph-3 01bc53f4 reader
+K.8.1.paragraph-4 f87120c3 reader
+K.8.1.table-1 7a478710 reader
+K.8.1.paragraph-5 10518ada reader
+K.8.1.paragraph-6 c4a947b5 Images.Jpeg.Smoothing.predicted
+K.8.1.paragraph-7 1f2dfdd5 Images.Jpeg.Smoothing.predicted
+K.8.1.paragraph-8 ef7cd1c8 head
+K.8.1.paragraph-9 4d71afb6 Images.Jpeg.Smoothing.predicted
+K.8.1.paragraph-10 443c2777 reader
+K.8.2.paragraph-1 3204c84e Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-2 2ee0f37b Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-3 4a93bf3e Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-4 7b142de7 Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-5 c655f1c7 Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-6 bf9a26c8 Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-7 d2a16c71 Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-8 0cb8430b Images.Jpeg.Smoothing.quantized
+K.8.2.paragraph-9 8a319b18 Images.Jpeg.Smoothing.allowed
+K.9.paragraph-1 bffa36ab reader
+K.9.table-1 616a9df3 reader
+K.9.paragraph-2 29b35ce1 reader
+K.9.paragraph-3 5a4666a2 reader
+K.9.paragraph-4 922a6830 reader
+K.9.paragraph-5 b1446e68 reader
+K.10.paragraph-1 cd4d14d9 head
+K.10.paragraph-2 6c617f28 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-3 5e0901e5 head
+K.10.paragraph-4 35a2ecc2 head
+K.10.paragraph-5 2c77ade3 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-6 fe682982 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-7 7a87168d Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-8 a0bd6906 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-9 9a10db24 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-10 e6142adb Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-11 65048f84 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-12 779ad769 Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-13 79b0a22c Images.Jpeg.shifts_and_quotients_are_those_of_the_example
+K.10.paragraph-14 050e8c81 reader
+K.10.paragraph-15 4b91a6a1 reader
+L.1.paragraph-1 4dc2610d reader
+L.1.paragraph-2 f2fc2015 reader
+L.1.paragraph-3 87a74c54 reader
+L.1.paragraph-4 373095d0 reader
+L.1.paragraph-5 4e4fa833 reader
+L.1.paragraph-6 086b8b1a reader
+L.2.paragraph-1 28f3c142 reader
+L.2.paragraph-2 9d344afc reader
+L.2.paragraph-3 b9ef811d reader
+L.2.paragraph-4 841b4357 reader
+L.2.paragraph-5 a1adb914 reader
+L.2.paragraph-6 b643ae2b reader
+L.2.paragraph-7 c395ce0f reader
+L.2.paragraph-8 4dce9220 reader
+L.2.paragraph-9 6c709f29 reader
+L.2.paragraph-10 3aec6632 reader
+L.2.paragraph-11 d67777cd reader
+L.2.paragraph-12 53a586b3 reader
+L.2.paragraph-13 8d6254f2 reader
+L.2.paragraph-14 9cf84385 reader
+L.3.paragraph-1 25aefbf5 reader
+L.3.paragraph-2 c275990e reader
+L.3.paragraph-3 9d33f158 reader
+L.3.paragraph-4 7940e753 reader
+L.3.paragraph-5 ad5dfa0c reader
+L.3.paragraph-6 84c3d9bc reader
+L.3.paragraph-7 74529d07 reader
+M.1.paragraph-1 1863a82e reader
+M.1.paragraph-2 33aa8959 reader
+M.1.paragraph-3 47f3dd13 reader
+M.1.paragraph-4 ee4e520e reader
+M.1.paragraph-5 bdbedd91 reader
+M.1.paragraph-6 bd67aed7 reader
+M.1.paragraph-7 0a8c4aa4 reader
+M.1.paragraph-8 d4cd5c94 reader
+M.1.paragraph-9 40a60b26 reader
+M.2.paragraph-1 f7e8c9b0 reader
+M.2.paragraph-2 e4677af5 reader
+M.2.paragraph-3 984c8fc9 reader
+M.2.paragraph-4 071bbcef reader
+M.2.paragraph-5 3e95c0d1 reader
+M.2.paragraph-6 99c353c9 reader
+M.2.paragraph-7 171a8817 reader
+M.2.paragraph-8 df97e5c2 reader
+M.2.paragraph-9 20c3dcc0 reader
+M.2.paragraph-10 329be0c2 reader
+M.2.paragraph-11 7d5664d8 reader
+M.2.paragraph-12 fd348319 reader
+M.3.paragraph-1 8b82b8a4 reader
+M.3.paragraph-2 ab82a1b7 reader
+M.3.paragraph-3 b20f8548 reader
+M.3.paragraph-4 bfa044bb reader
+M.3.paragraph-5 44b9876f reader
+M.3.paragraph-6 08271653 reader
+M.4.paragraph-1 9b752ad4 reader
+M.4.paragraph-2 9b9a3114 reader
+M.4.paragraph-3 c5e126b8 reader
+M.4.paragraph-4 e249e05f reader
+M.4.paragraph-5 6c6d0e06 reader
+M.4.paragraph-6 b1e3fbc0 reader
+M.4.paragraph-7 605f5133 reader
+M.4.paragraph-8 076fff24 reader
+M.4.paragraph-9 bf110bf4 reader
+M.4.paragraph-10 11b2ca8f reader
+M.5.paragraph-1 8bfab665 reader

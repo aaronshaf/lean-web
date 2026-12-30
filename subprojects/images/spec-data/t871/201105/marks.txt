@@ -1,0 +1,189 @@
+# What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, "Sentences outside the
+# lists"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
+Summary.paragraph-1 f167cd59 reader
+History.paragraph-1 c68bcc00 reader
+History.paragraph-2 c14856e2 reader
+History.paragraph-3 56e52d40 reader
+FOREWORD.paragraph-1 24ae14e4 reader
+FOREWORD.paragraph-2 b8b64c37 reader
+FOREWORD.paragraph-3 9e89c7f2 reader
+FOREWORD.paragraph-4 aea677ee reader
+FOREWORD.paragraph-5 50eafcc6 reader
+FOREWORD.paragraph-6 e1d64a85 reader
+FOREWORD.paragraph-7 5aa93525 reader
+FOREWORD.paragraph-8 3f026e3e reader
+FOREWORD.paragraph-9 d47a3218 reader
+FOREWORD.paragraph-10 8e709400 reader
+FOREWORD.paragraph-11 4c4cefda reader
+FOREWORD.paragraph-12 439dd613 reader
+Table_of_Contents.paragraph-1 2e192b19 reader
+Table_of_Contents.paragraph-2 6941da0e reader
+Table_of_Contents.paragraph-3 10d7eed2 reader
+Table_of_Contents.paragraph-4 9251edb6 reader
+Table_of_Contents.paragraph-5 4a6fd30f reader
+Table_of_Contents.paragraph-6 fd50189e reader
+Table_of_Contents.paragraph-7 8b2e6d4e reader
+Table_of_Contents.paragraph-8 7ec16c2c reader
+Table_of_Contents.paragraph-9 5d882c9d reader
+Table_of_Contents.paragraph-10 09f2a313 reader
+Table_of_Contents.paragraph-11 a3d98e8b reader
+Table_of_Contents.paragraph-12 a13ab678 reader
+Table_of_Contents.paragraph-13 aef3c836 reader
+1.paragraph-1 46de01cd reader
+1.paragraph-2 e8e53fa2 reader
+2.1.paragraph-1 b838349b reader
+2.2.paragraph-1 33548ed8 reader
+2.3.paragraph-1 1e45e64b reader
+3.paragraph-1 99350633 head
+3.1.paragraph-1 0cb0009c reader
+3.2.paragraph-1 a72f4f02 Images.Jpeg.Files.Extension
+3.2.paragraph-2 d38399ed reader
+4.paragraph-1 1faa423a head
+4.paragraph-2 59bca6f9 reader
+4.paragraph-3 957ae555 reader
+4.paragraph-4 17d01d61 reader
+4.paragraph-5 790fff4f reader
+4.paragraph-6 f4dcc9c1 reader
+4.paragraph-7 be2e9e3b reader
+4.paragraph-8 6cac7e6f reader
+4.paragraph-9 47af5aa9 reader
+4.paragraph-10 6f494a29 reader
+4.paragraph-11 844ed1d6 reader
+4.paragraph-12 6eb81c07 reader
+4.paragraph-13 38152fe7 reader
+5.paragraph-1 33c65977 reader
+5.paragraph-2 0c7ff7ee Images.Jpeg.decode
+5.paragraph-3 326b6e07 Images.Jpeg.Problem
+5.paragraph-4 d54ea380 Images.Jpeg.Files.isJfif
+6.1.paragraph-1 5c9cb438 Images.Jpeg.Files.isJfif
+6.1.paragraph-2 456fd6cb Images.Jpeg.Files.isJfif
+6.1.paragraph-3 51188ae3 Images.Jpeg.Files.isJfif
+6.1.paragraph-4 b8f4be24 reader
+6.2.paragraph-1 dabcac12 Images.Jpeg.Files.colors?, Images.Jpeg.Files.ofSignals
+6.2.paragraph-2 1697901b reader
+6.2.paragraph-3 fc637867 Images.Jpeg.Files.Colors.ycc
+6.3.paragraph-1 f03092f2 Images.Jpeg.Files.Jfif, Images.Jpeg.Files.isJfif, Images.Jpeg.Files.said
+6.3.paragraph-2 775baa4f reader
+6.4.paragraph-1 e25e920a Images.Jpeg.Files.Extension, Images.Jpeg.Files.isJfif, Images.Jpeg.Files.said
+6.4.paragraph-2 5ce5ac10 reader
+6.5.paragraph-1 4650f50f Images.Jpeg.Files.said, Images.Jpeg.Files.isJfif
+7.paragraph-1 d5cb10ee Images.Jpeg.Files.ofSignals
+7.paragraph-2 be43e20a Images.Jpeg.Files.ofSignals
+7.paragraph-3 f877efeb Images.Jpeg.Files.ofSignals
+7.paragraph-4 9d22cad5 Images.Jpeg.Files.ofSignals
+7.paragraph-5 6f071223 Images.Jpeg.Files.ofSignals
+7.paragraph-6 b56fef4c Images.Jpeg.Files.round, Images.Jpeg.Files.clamp
+7.paragraph-7 4f633fcd Images.Jpeg.Files.round
+7.paragraph-8 6abc45b3 Images.Jpeg.Files.clamp
+7.paragraph-9 6db842d6 Images.Jpeg.Files.clamp
+7.paragraph-10 743f6eb3 Images.Jpeg.Files.clamp
+7.paragraph-11 5d4b38ba Images.Jpeg.Files.clamp
+7.paragraph-12 0ed93120 Images.Jpeg.Files.ofSignals, Images.Jpeg.Files.ofRgb
+7.paragraph-13 a5f3a1b7 Images.Jpeg.Files.ofSignals, Images.Jpeg.Files.ofRgb
+7.paragraph-14 adbb6867 Images.Jpeg.Files.ofSignals, Images.Jpeg.Files.ofRgb
+7.paragraph-15 cb806025 Images.Jpeg.Files.ofRgb
+7.paragraph-16 99a455ae Images.Jpeg.Files.ofRgb
+7.paragraph-17 3c03ce5c Images.Jpeg.Files.ofRgb
+7.paragraph-18 6e35be2e Images.Jpeg.Files.ofRgbShort
+7.paragraph-19 236e6293 Images.Jpeg.Files.ofRgbShort
+7.paragraph-20 a11bed0c Images.Jpeg.Files.ofRgbShort
+7.paragraph-21 589def59 Images.Jpeg.Files.ofRgbShort
+7.paragraph-22 467f881a reader
+7.paragraph-23 aa9b23c2 Images.Jpeg.Files.toRgb
+7.paragraph-24 9e517cca Images.Jpeg.Files.toRgb
+7.paragraph-25 db83ce6a Images.Jpeg.Files.toRgb
+7.paragraph-26 8af4f515 Images.Jpeg.Files.toRgb
+7.paragraph-27 6e35be2e Images.Jpeg.Files.toRgbShort
+7.paragraph-28 86a7906d Images.Jpeg.Files.toRgbShort
+7.paragraph-29 3864f720 Images.Jpeg.Files.toRgbShort
+7.paragraph-30 4d61bfb9 Images.Jpeg.Files.toRgbShort
+7.paragraph-31 7a4f8ce2 Images.Jpeg.Files.Rgb
+7.paragraph-32 40398902 reader
+7.paragraph-33 b165b196 reader
+8.paragraph-1 63dea48c Images.Jpeg.Files.offset, Images.Jpeg.Plane
+9.paragraph-1 e7ce9990 Images.Jpeg.Files.offset
+9.paragraph-2 c2156cbf Images.Jpeg.Files.offset
+9.paragraph-3 85f16413 Images.Jpeg.Files.offset
+9.paragraph-4 2ab1e819 Images.Jpeg.Files.offset
+9.paragraph-5 07abe094 Images.Jpeg.Files.offset
+9.paragraph-6 2ab1e819 Images.Jpeg.Files.offset
+9.paragraph-7 6979fb13 head
+9.paragraph-8 d78bef44 Images.Jpeg.Files.offset
+9.paragraph-9 5459eadc Images.Jpeg.Files.offset
+9.paragraph-10 af63e44c Images.Jpeg.Files.offset
+9.paragraph-11 160b07c6 Images.Jpeg.Files.offset
+9.paragraph-12 ba6f4bde Images.Jpeg.Files.offset
+9.paragraph-13 af63e44c Images.Jpeg.Files.offset
+9.paragraph-14 22d02bcb Images.Jpeg.Files.offset
+9.paragraph-15 a772446f reader
+9.paragraph-16 574b3c5e Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-17 5f115fc5 Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-18 afcbf762 Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-19 ef97d5d0 Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-20 24547375 Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-21 4783caec Images.Jpeg.offsets_are_those_of_the_example
+9.paragraph-22 53e0ab0e reader
+9.paragraph-23 5437c5b6 reader
+9.paragraph-24 795407bd reader
+10.1.paragraph-1 3ae9cab5 Images.Jpeg.Files.Jfif.layout
+10.1.paragraph-2 d48281ca Images.Jpeg.Encoder.Append_SOI
+10.1.paragraph-3 580a1122 Images.Jpeg.Files.Jfif.layout
+10.1.paragraph-4 9441671b Images.Jpeg.Files.Jfif.Lp
+10.1.paragraph-5 de8a9343 Images.Jpeg.Files.jfif
+10.1.paragraph-6 1e9a9dcc Images.Jpeg.Files.Jfif.version, Images.Jpeg.Files.Jfif.isInRange
+10.1.paragraph-7 caa2e522 Images.Jpeg.Files.Units
+10.1.paragraph-8 2ca76ddc Images.Jpeg.Files.Units
+10.1.paragraph-9 930959b1 Images.Jpeg.Files.Units
+10.1.paragraph-10 a7c7b44e Images.Jpeg.Files.Units
+10.1.paragraph-11 f7f9cb03 Images.Jpeg.Files.Units
+10.1.paragraph-12 fdd4fe75 Images.Jpeg.Files.Jfif.isInRange
+10.1.paragraph-13 5f4fd63d Images.Jpeg.Files.Jfif.isInRange
+10.1.paragraph-14 9f288ca2 Images.Jpeg.Files.Jfif.layout
+10.1.paragraph-15 28f91a3d Images.Jpeg.Files.Jfif.layout
+10.1.paragraph-16 55c97fb0 Images.Jpeg.Files.Jfif.layout
+10.1.paragraph-17 4d329a8e Images.Jpeg.Files.isJfif
+10.1.paragraph-20 cb0ec631 Images.Jpeg.Files.isJfif
+10.1.paragraph-21 10aea0d8 Images.Jpeg.Files.isJfif
+10.1.paragraph-22 0bda0c49 Images.Jpeg.Files.isJfif
+10.1.paragraph-23 bbdaef50 Images.Jpeg.Files.isJfif
+10.1.paragraph-24 b785fe68 Images.Jpeg.Files.isJfif
+10.1.paragraph-28 2b2ed7ca Images.Jpeg.Encoder.Append_EOI
+10.1.paragraph-29 bd3ee47f Images.Jpeg.Files.Jfif.pixels
+10.2.paragraph-1 926bed63 Images.Jpeg.Files.Extension.of?
+10.2.paragraph-2 b1970a9b Images.Jpeg.Files.Extension.of?
+10.2.paragraph-3 af49735b Images.Jpeg.Files.Extension.of?
+10.2.paragraph-4 87eeb28f Images.Jpeg.Files.jfxx
+10.2.paragraph-5 a6fb270f Images.Jpeg.Files.Extension.of?
+10.2.paragraph-6 35871eea Images.Jpeg.Files.Extension.of?
+10.2.paragraph-7 a3142892 Images.Jpeg.Files.Extension.of?
+10.2.paragraph-8 d9947c26 Images.Jpeg.Files.Extension.of?
+10.2.paragraph-9 eff8498b Images.Jpeg.Files.Extension.of?
+10.3.paragraph-1 5c2fde3a Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.isThumbnail
+10.3.paragraph-2 5f68daa8 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.isThumbnail
+10.3.paragraph-3 d48281ca Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.isThumbnail
+10.3.paragraph-6 cb0ec631 Images.Jpeg.Files.isThumbnail
+10.3.paragraph-7 10aea0d8 Images.Jpeg.Files.isThumbnail
+10.3.paragraph-8 0bda0c49 Images.Jpeg.Files.isThumbnail, Images.Jpeg.Files.isNumbered
+10.3.paragraph-9 bbdaef50 Images.Jpeg.Files.isThumbnail, Images.Jpeg.Files.isNumbered
+10.3.paragraph-10 7a5584bb Images.Jpeg.Files.isThumbnail, Images.Jpeg.Files.isNumbered
+10.3.paragraph-14 2b2ed7ca Images.Jpeg.Files.isThumbnail
+10.3.paragraph-15 f7da14a7 Images.Jpeg.Files.isThumbnail
+10.4.paragraph-1 b8e25f64 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.palette
+10.4.paragraph-2 6c6a8f0e Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.palette
+10.4.paragraph-3 5b96205d Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.palette
+10.4.paragraph-4 d8ef3ac6 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.palette
+10.4.paragraph-5 9b465093 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.palette
+10.5.paragraph-1 5f79b1b4 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.rgb
+10.5.paragraph-2 3ea41afa Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.rgb
+10.5.paragraph-3 b96931f8 Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.rgb
+10.5.paragraph-4 cab56f4a Images.Jpeg.Files.Extension.of?, Images.Jpeg.Files.Extension.rgb
+10.5.paragraph-5 18cccadc reader
+Bibliography.paragraph-1 db1577aa reader
+Bibliography.paragraph-2 60b558ea reader
+Bibliography.paragraph-3 659902d3 reader
+Bibliography.paragraph-4 e0ad06b5 reader
+Bibliography.paragraph-5 52def675 reader
+Bibliography.paragraph-6 474467be reader
+Bibliography.paragraph-7 44d4d39b reader
+Bibliography.table-1 b623214c reader
+Bibliography.paragraph-8 83abc38a reader

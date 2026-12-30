@@ -152,7 +152,9 @@
 "0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409" = "P-521: the order of its group, as SP 800-186 gives it; compared with OpenSSL's parameters of the curve"
 
 [bytes]
+"0202020101020101" = "T.81, figure A.3: the sampling factors of its four components"
 "0a030103020303030403050306030703" = "the numbers of the sections of RFC 9260 from §3.3.10.1 on, in the list of the names of its drawings"
+"4943435f50524f46494c4500" = "T.872 §6.5.2: ICC_PROFILE with a zero behind it, which begins the segments of a color profile"
 
 # The name of a suite is also the name of something else, in these modules only.
 
