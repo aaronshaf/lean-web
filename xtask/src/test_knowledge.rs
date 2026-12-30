@@ -252,7 +252,7 @@ fn of_generators(tree: &Tree) -> Result<(Vec<Said>, Vec<Finding>)> {
                 inside.starts_with("tests/") || tests_apart.iter().any(|tests| is_part_of(path, tests));
             !is_about_it && !is_test
         }
-        None => data.iter().any(|data| path.starts_with(data)),
+        None => !is_about_units(path) && data.iter().any(|data| path.starts_with(data)),
     };
     let mut findings = Vec::new();
     let mut refuse = |path: &str, line: usize, what: &str| {
@@ -295,6 +295,12 @@ fn of_generators(tree: &Tree) -> Result<(Vec<Said>, Vec<Finding>)> {
         refuse(path, 0, "it is no text");
     }
     Ok((found, findings))
+}
+
+/// Whether a file of `spec-data/` says what makes each unit of a text true, or who has read that: names of units, `6.2/14`, and of Lean, which
+/// no generator writes into a module.
+fn is_about_units(path: &str) -> bool {
+    matches!(path.rsplit('/').next(), Some("marks.txt" | "readings.txt"))
 }
 
 /// The file that another one names, by its path from there; nothing for one outside of the repository.
@@ -1781,6 +1787,8 @@ mod tests {
             ("subprojects/net/crates/other/Cargo.toml", "[package]\nname = \"other\"\n"),
             ("subprojects/net/crates/other/src/main.rs", "const E: u32 = 19761121;\n"),
             ("subprojects/net/spec-data/rfc1/a.txt", "octets 19761122\n"),
+            ("subprojects/net/spec-data/rfc1/marks.txt", "1.19761125/3 reader\n"),
+            ("subprojects/net/spec-data/rfc1/readings.txt", "1.19761126/3 00000000deadbeef net\n"),
             ("subprojects/fonts/spec-data/cmap/a.txt", "19761123\n"),
         ];
         for (path, text) in files {
@@ -1800,8 +1808,8 @@ mod tests {
         )
     }
 
-    /// spec 002 FR17: what a generated module has as numbers is looked for in its generator, in what that is built from and in its data, with
-    /// the digits of its strings; what the generated module has as a string is looked for as ever, and tests of a generator are none of it.
+    /// spec 002 FR17: what a generated module has as numbers is looked for in its generator, in what that is built from and in its data but for the
+    /// names of units, with the digits of its strings; what the generated module has as a string is looked for as ever, and tests of a generator are none of it.
     #[test]
     fn numbers_of_a_generator_are_its_own() {
         let (repo, tree, _) = with_a_generator("own-numbers");
