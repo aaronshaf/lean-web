@@ -364,3 +364,11 @@ def pages_are_shown : Bool :=
 #guard pages_are_shown
 
 end Pdf.PageTest
+
+/-- spec 070 FR13: `Pdf.ColorSpace.ofChromaticities` computes positive primary luminances and white point `Y = 1` (ISO 32000-2 §8.6.5.3). -/
+def ofChromaticities_white_point : Bool :=
+  let (cw, c1, c2, c3) :=
+    Pdf.ColorSpace.ofChromaticities (64 / 100, 33 / 100) (30 / 100, 60 / 100) (15 / 100, 6 / 100) (3127 / 10000, 3290 / 10000)
+  cw.y == 1 && cw.x == 3127 / 3290 && cw.z == 3583 / 3290 && 0 < c1.y && 0 < c2.y && 0 < c3.y
+
+#guard ofChromaticities_white_point

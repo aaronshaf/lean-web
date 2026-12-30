@@ -150,7 +150,7 @@ def ofChromaticities (red green blue white : Rat × Rat) (r g b : Rat := 1) : Xy
   let z := yw * ((xg - xb) * yr - (xr - xb) * yg + (xr - xg) * yb)
   let part (x y own : Rat) (sum : Rat) : Xyz := let y' := y / own * sum / z; ⟨y' * x / y, y', y' * ((1 - x) / y - 1)⟩
   let first := part xr yr r ((xg - xb) * yw - (xw - xb) * yg + (xw - xg) * yb)
-  let second := part xg yg g ((xr - xb) * yw - (xw - xb) * yr + (xw - xr) * yb)
+  let second := part xg yg g ((xw - xb) * yr - (xr - xb) * yw + (xr - xw) * yb)
   let third := part xb yb b ((xr - xg) * yw - (xw - xg) * yr + (xw - xr) * yg)
   (⟨first.x * r + second.x * g + third.x * b, first.y * r + second.y * g + third.y * b, first.z * r + second.z * g + third.z * b⟩, first,
       second, third)
