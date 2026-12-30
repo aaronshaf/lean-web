@@ -253,6 +253,35 @@ def isLanguageValue : Val S → Bool
 
 end Val
 
+/-- A value of the language (§6.1), which is what a property of an object and a variable of a program have. "Specification type values may be used to
+describe intermediate results of ECMAScript expression evaluation but such values cannot be stored as properties of objects or values of ECMAScript
+language variables" (§6.2): not a List, a Record, an enum or a mathematical value. -/
+structure LanguageValue (S : Sorts) where
+  val : Val S
+  isLanguageValue : val.isLanguageValue = true
+
+namespace LanguageValue
+variable {S : Sorts}
+
+def undefined : LanguageValue S := ⟨.undefined, rfl⟩
+def str (s : S.Str) : LanguageValue S := ⟨.str s, rfl⟩
+def num (x : S.Number) : LanguageValue S := ⟨.num x, rfl⟩
+
+end LanguageValue
+
+/-- The value as one of the language, if it is one. -/
+@[inline] def Val.language? {S : Sorts} (v : Val S) : Option (LanguageValue S) :=
+  match h : v.isLanguageValue with
+  | true => some ⟨v, h⟩
+  | false => none
+
+theorem Val.language?_eq_some {S : Sorts} {v : Val S} {w : LanguageValue S} : v.language? = some w ↔ w.val = v := by
+  obtain ⟨w, hw⟩ := w
+  unfold Val.language?
+  split
+  · simp only [Option.some.injEq, LanguageValue.mk.injEq]; exact eq_comm
+  · next h => simp only [reduceCtorEq, false_iff]; rintro rfl; rw [hw] at h; cases h
+
 /-- A property key: "either a String or a Symbol" (§6.1.7). -/
 inductive Key (S : Sorts) where
   | str (s : S.Str)
@@ -272,14 +301,16 @@ def Val.key? {S : Sorts} : Val S → Option (Key S)
 /-- An own property of an object: the attributes of a data property or of an accessor property
 (§6.1.7.1). -/
 inductive Property (S : Sorts) where
-  | data (value : Val S) (writable enumerable configurable : Bool)
-  | accessor (get set : Val S) (enumerable configurable : Bool)
+  | data (value : LanguageValue S) (writable enumerable configurable : Bool)
+  | accessor (get set : LanguageValue S) (enumerable configurable : Bool)
 
 /-- A binding of a Declarative Environment Record (§9.1.1.1), or of a Module one (§9.1.1.5). -/
 inductive Binding (S : Sorts) where
-  /-- A binding with its value (`Val.absent` until it is initialized) and what the steps that create it
-  record: whether it is mutable, whether it is a strict binding, whether it may be deleted. -/
-  | direct (value : Val S) (mutable strict deletable : Bool)
+  /-- A binding with its value and what the steps that create it record: whether it is mutable, whether it is a strict binding, whether
+  it may be deleted. -/
+  | direct (value : LanguageValue S) (mutable strict deletable : Bool)
+  /-- The same before it is initialized: it has no value. -/
+  | uninitialized (mutable strict deletable : Bool)
   /-- "an immutable indirect binding … that references _M_ and _N2_ as its target binding"
   (§9.1.1.5.5, CreateImportBinding). -/
   | indirect (module : Val S) (name : S.Str)
@@ -300,6 +331,9 @@ instance : DecidableEq (Key S)
   | .str _, .sym _ => isFalse (by simp)
   | .sym _, .str _ => isFalse (by simp)
 
+instance : DecidableEq (LanguageValue S)
+  | ⟨v, _⟩, ⟨w, _⟩ => decidable_of_iff (v = w) (by simp)
+
 instance : DecidableEq (Property S)
   | .data v w e c, .data v' w' e' c' =>
     decidable_of_iff (v = v' ∧ w = w' ∧ e = e' ∧ c = c') (by simp)
@@ -311,9 +345,11 @@ instance : DecidableEq (Property S)
 instance : DecidableEq (Binding S)
   | .direct v m s d, .direct v' m' s' d' =>
     decidable_of_iff (v = v' ∧ m = m' ∧ s = s' ∧ d = d') (by simp)
+  | .uninitialized m s d, .uninitialized m' s' d' => decidable_of_iff (m = m' ∧ s = s' ∧ d = d') (by simp)
   | .indirect m n, .indirect m' n' => decidable_of_iff (m = m' ∧ n = n') (by simp)
-  | .direct .., .indirect .. => isFalse (by simp)
-  | .indirect .., .direct .. => isFalse (by simp)
+  | .direct .., .uninitialized .. | .direct .., .indirect .. => isFalse (by simp)
+  | .uninitialized .., .direct .. | .uninitialized .., .indirect .. => isFalse (by simp)
+  | .indirect .., .direct .. | .indirect .., .uninitialized .. => isFalse (by simp)
 
 instance : DecidableEq (Frame S)
   | .alg i p l d, .alg i' p' l' d' =>

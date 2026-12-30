@@ -456,7 +456,9 @@ theorem same_steps_when_first : ∀ {yes : List Op}, returnsWithout r yes = true
       unfold putInField
       split
       · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
-      · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
+      · split
+        · exact .inl ⟨cx, _, _, _, hs, rfl, rfl⟩
+        · exact fails ..
       · exact fails ..
       · exact fails ..
     | act act args =>

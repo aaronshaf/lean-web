@@ -27,7 +27,8 @@ def asked (flags : Utf16) (lastIndex : Expr) (isUnchanged isOwn : Bool) : List E
       completes n%"Call" [n%"F", n%"V", n%"argumentsList"] (field n%"V" n%"Number")]
     (main (.set 1 (.field (.field (var n%"realm") n%"Intrinsics") n%"RegExp.prototype [ Symbol.replace ]") (.prim .newObject [.list []]) ::
         .let_ 1 n%"other" (.prim .newObject [.list []]) :: .let_ 1 n%"none" (.prim .newObject [.list []]) ::
-        regExp n%"R" 1 ++ [.set 1 (field n%"R" n%"Other") (var n%"other"),
+        object n%"R" [(n%"Number", num 1), (n%"OriginalFlags", .lit (.string flags)), (n%"OriginalSource", .lit (.string u%"")),
+          (n%"RegExpMatcher", none_), (n%"Other", var n%"other")] ++ [
           .let_ 1 n%"F" (.prim .newBuiltinFunction [.lit (.algorithm n%"%String.prototype.replace%"), .list []])])
       (.prim .evaluateBuiltin [var n%"F", .lit (.string u%"abc"), .list [var n%"R", .lit (.string u%"-")], none_]))
 

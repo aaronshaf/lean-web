@@ -182,12 +182,16 @@ def setInternalMethod (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : L
   | [.obj o, .enum m, .alg a] => .ok (M.setField σ o m (.alg a)) cx
   | _ => badArgs σ
 
-/-- The field of a Property Descriptor if it has it, and otherwise the attribute's default value
-(§6.1.7.1, Table 3). -/
-def fieldOr (σ : M.Store) (desc : Ref) (f : Name) (dflt : Value M) : Value M :=
+/-- The field of a Property Descriptor if it has it, and otherwise the attribute's default value (§6.1.7.1, Table 3); `none` when it has something
+that no property can have (§6.2). -/
+def fieldOr (σ : M.Store) (desc : Ref) (f : Name) (dflt : LanguageValue M.toSorts) : Option (LanguageValue M.toSorts) :=
   match M.field σ desc f with
-  | .absent => dflt
-  | v => v
+  | .absent => some dflt
+  | v => v.language?
+
+/-- A step gives a property or a variable something that is no value of the language: "such values cannot be stored as properties of objects or
+values of ECMAScript language variables" (§6.2). -/
+def notOfTheLanguage (σ : M.Store) : Acted M := .fail (.stuck n%"no language value") σ
 
 /-- `fieldOr` for an attribute that is a Boolean; the default is *false*. -/
 def flag (σ : M.Store) (desc : Ref) (f : Name) : Bool :=
@@ -197,50 +201,51 @@ def flag (σ : M.Store) (desc : Ref) (f : Name) : Bool :=
 
 def createDataProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [k, .obj o, .record d] => match k.key? with
-    | some k => .ok (M.setProp σ o k (.data (fieldOr σ d n%"Value" .undefined)
-        (flag σ d n%"Writable") (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
-    | none => badArgs σ
+  | [k, .obj o, .record d] => match k.key?, fieldOr σ d n%"Value" .undefined with
+    | some k, some v => .ok (M.setProp σ o k (.data v (flag σ d n%"Writable") (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
+    | some _, none => notOfTheLanguage σ
+    | none, _ => badArgs σ
   | _ => badArgs σ
 
 def createAccessorProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [k, .obj o, .record d] => match k.key? with
-    | some k => .ok (M.setProp σ o k (.accessor (fieldOr σ d n%"Get" .undefined)
-        (fieldOr σ d n%"Set" .undefined) (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
-    | none => badArgs σ
+  | [k, .obj o, .record d] => match k.key?, fieldOr σ d n%"Get" .undefined, fieldOr σ d n%"Set" .undefined with
+    | some k, some g, some s => .ok (M.setProp σ o k (.accessor g s (flag σ d n%"Enumerable") (flag σ d n%"Configurable"))) cx
+    | some _, _, _ => notOfTheLanguage σ
+    | none, _, _ => badArgs σ
   | _ => badArgs σ
 
 def replaceWithAccessor (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [k, .obj o, .bool configurable, .bool enumerable, .record d] => match k.key? with
-    | some k => .ok (M.setProp σ o k (.accessor (fieldOr σ d n%"Get" .undefined)
-        (fieldOr σ d n%"Set" .undefined) enumerable configurable)) cx
-    | none => badArgs σ
+  | [k, .obj o, .bool configurable, .bool enumerable, .record d] =>
+    match k.key?, fieldOr σ d n%"Get" .undefined, fieldOr σ d n%"Set" .undefined with
+    | some k, some g, some s => .ok (M.setProp σ o k (.accessor g s enumerable configurable)) cx
+    | some _, _, _ => notOfTheLanguage σ
+    | none, _, _ => badArgs σ
   | _ => badArgs σ
 
 def replaceWithData (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [k, .obj o, .bool configurable, .bool enumerable, .record d] => match k.key? with
-    | some k => .ok (M.setProp σ o k (.data (fieldOr σ d n%"Value" .undefined)
-        (flag σ d n%"Writable") enumerable configurable)) cx
-    | none => badArgs σ
+  | [k, .obj o, .bool configurable, .bool enumerable, .record d] => match k.key?, fieldOr σ d n%"Value" .undefined with
+    | some k, some v => .ok (M.setProp σ o k (.data v (flag σ d n%"Writable") enumerable configurable)) cx
+    | some _, none => notOfTheLanguage σ
+    | none, _ => badArgs σ
   | _ => badArgs σ
 
 /-- A property with the fields of a Property Descriptor written over its attributes; `none` when the
-descriptor has a field the property has no attribute for. -/
+descriptor has a field the property has no attribute for, or a value that no property can have. -/
 def written (σ : M.Store) (d : Ref) : Property M.toSorts → Option (Property M.toSorts)
-  | .data v w e c => match M.field σ d n%"Get", M.field σ d n%"Set" with
-    | .absent, .absent => some (.data (fieldOr σ d n%"Value" v)
+  | .data v w e c => match M.field σ d n%"Get", M.field σ d n%"Set", fieldOr σ d n%"Value" v with
+    | .absent, .absent, some v => some (.data v
         (match M.field σ d n%"Writable" with | .bool b => b | _ => w)
         (match M.field σ d n%"Enumerable" with | .bool b => b | _ => e)
         (match M.field σ d n%"Configurable" with | .bool b => b | _ => c))
-    | _, _ => none
-  | .accessor g s e c => match M.field σ d n%"Value", M.field σ d n%"Writable" with
-    | .absent, .absent => some (.accessor (fieldOr σ d n%"Get" g) (fieldOr σ d n%"Set" s)
+    | _, _, _ => none
+  | .accessor g s e c => match M.field σ d n%"Value", M.field σ d n%"Writable", fieldOr σ d n%"Get" g, fieldOr σ d n%"Set" s with
+    | .absent, .absent, some g, some s => some (.accessor g s
         (match M.field σ d n%"Enumerable" with | .bool b => b | _ => e)
         (match M.field σ d n%"Configurable" with | .bool b => b | _ => c))
-    | _, _ => none
+    | _, _, _, _ => none
 
 def setAttributes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
@@ -248,7 +253,7 @@ def setAttributes (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List 
     | some k => match M.prop σ o k with
       | some p => match written σ d p with
         | some p => .ok (M.setProp σ o k p) cx
-        | none => .fail (.stuck n%"no such attribute") σ
+        | none => .fail (.stuck n%"no such attribute or value") σ
       | none => .fail (.stuck n%"no such property") σ
     | none => badArgs σ
   | _ => badArgs σ
@@ -282,27 +287,28 @@ def removeField (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Re
 def createMutable (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, .bool deletable] =>
-    .ok (M.setBinding σ env n (.direct .absent true false deletable)) cx
+    .ok (M.setBinding σ env n (.uninitialized true false deletable)) cx
   | _ => badArgs σ
 
 def createImmutable (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n, .bool strict] =>
-    .ok (M.setBinding σ env n (.direct .absent false strict false)) cx
+    .ok (M.setBinding σ env n (.uninitialized false strict false)) cx
   | _ => badArgs σ
 
 def setBoundValue (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
-  | [.record env, .str n, v] => match M.binding σ env n with
-    | some (.direct _ m s d) => .ok (M.setBinding σ env n (.direct v m s d)) cx
-    | _ => .fail (.stuck n%"no such binding") σ
+  | [.record env, .str n, v] => match v.language?, M.binding σ env n with
+    | some v, some (.direct _ m s d) | some v, some (.uninitialized m s d) => .ok (M.setBinding σ env n (.direct v m s d)) cx
+    | none, _ => notOfTheLanguage σ
+    | _, _ => .fail (.stuck n%"no such binding") σ
   | _ => badArgs σ
 
 /-- A binding with a value is initialized: there is nothing more to record. -/
 def recordInitialized (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args with
   | [.record env, .str n] => match M.binding σ env n with
-    | some (.direct .absent _ _ _) => .fail (.stuck n%"uninitialized binding") σ
+    | some (.uninitialized ..) => .fail (.stuck n%"uninitialized binding") σ
     | some _ => .ok σ cx
     | none => .fail (.stuck n%"no such binding") σ
   | _ => badArgs σ

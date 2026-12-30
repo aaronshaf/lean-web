@@ -137,8 +137,8 @@ where
     | some p => is p v && hasInternalMethod R.env R.store n%"Call" v
     | none => isLiteral R .undefined v
   isProperty (p : PropertyDef) (key : Key M.toSorts) : Bool := match p, M.prop R.store o key with
-    | .data _ v w e c, some (.data v' w' e' c') => is v v' && w == w' && e == e' && c == c'
-    | .accessor _ g s e c, some (.accessor g' s' e' c') => isAccessor g g' && isAccessor s s' && e == e' && c == c'
+    | .data _ v w e c, some (.data v' w' e' c') => is v v'.val && w == w' && e == e' && c == c'
+    | .accessor _ g s e c, some (.accessor g' s' e' c') => isAccessor g g'.val && isAccessor s s'.val && e == e' && c == c'
     | _, _ => false
   isKey (k : PropKey) (key : Key M.toSorts) : Bool := match k, key with
     | .string s, .str t => M.strUnits t == s.units
@@ -161,8 +161,8 @@ def isNew (R : Made M) (f : FunctionObject) : Value M → Bool
 /-- The functions that are created for the properties of an object, as the object has them. -/
 def newOnes (R : Made M) (o : Ref) (ps : List PropertyDef) : List Ref := ps.flatMap fun p => match (Prim.keyOf R.env R.store (keyOf p)).key? with
   | some key => match p, M.prop R.store o key with
-    | .data _ (.function _) .., some (.data (.obj f) ..) => [f]
-    | .accessor _ g s .., some (.accessor g' s' ..) => of g g' ++ of s s'
+    | .data _ (.function _) .., some (.data ⟨.obj f, _⟩ ..) => [f]
+    | .accessor _ g s .., some (.accessor g' s' ..) => of g g'.val ++ of s s'.val
     | _, _ => []
   | none => []
 where

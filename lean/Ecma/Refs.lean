@@ -160,29 +160,31 @@ def Frame.refs {S : Sorts} : Frame S → List Ref
 
 /-- The addresses in an own property, in front of `acc`. -/
 def Property.addRefs {S : Sorts} : Property S → (acc : List Ref) → List Ref
-  | .data v _ _ _, acc => v.addRefs acc
-  | .accessor g s _ _, acc => g.addRefs (s.addRefs acc)
+  | .data v _ _ _, acc => v.val.addRefs acc
+  | .accessor g s _ _, acc => g.val.addRefs (s.val.addRefs acc)
 
 /-- The addresses in an own property. -/
 def Property.refs {S : Sorts} : Property S → List Ref
-  | .data v _ _ _ => v.refs
-  | .accessor g s _ _ => g.refs ++ s.refs
+  | .data v _ _ _ => v.val.refs
+  | .accessor g s _ _ => g.val.refs ++ s.val.refs
 
 /-- The addresses in an own property, in front of those in `acc` (`Val.addRefsBy`). -/
 @[inline] def Property.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) :
     Property S → β × List Ref
-  | .data v _ _ _ => v.addRefsBy look acc
-  | .accessor g s _ _ => g.addRefsBy look (s.addRefsBy look acc)
+  | .data v _ _ _ => v.val.addRefsBy look acc
+  | .accessor g s _ _ => g.val.addRefsBy look (s.val.addRefsBy look acc)
 
 /-- The addresses in a binding: its value, or the module that it refers to. -/
 def Binding.refs {S : Sorts} : Binding S → List Ref
-  | .direct v _ _ _ => v.refs
+  | .direct v _ _ _ => v.val.refs
+  | .uninitialized .. => []
   | .indirect m _ => m.refs
 
 /-- The addresses in a binding, in front of those in `acc` (`Val.addRefsBy`). -/
 @[inline] def Binding.addRefsBy {S : Sorts} {β : Type} (look : β → Val S → List Ref → β × List Ref) (acc : β × List Ref) :
     Binding S → β × List Ref
-  | .direct v _ _ _ => v.addRefsBy look acc
+  | .direct v _ _ _ => v.val.addRefsBy look acc
+  | .uninitialized .. => acc
   | .indirect m _ => m.addRefsBy look acc
 
 theorem Property.mem_addRefs {S : Sorts} {p : Property S} {acc : List Ref} {s : Ref} :

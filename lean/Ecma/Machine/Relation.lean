@@ -44,7 +44,8 @@ inductive Step (P : Program) (H : HostOps M) : Config M H → Option H.Choice �
         frames := .alg alg (pc + 1) L dst :: fs, store := M.setField σ a f v }
   | setFieldObject {c alg pc L dst fs p r f e a v σ}
       (i : Runs1 P c alg pc L dst fs p (.setField r f e))
-      (h : evalAll (env P c fs) L [r, e] c.store = .ok [.obj a, v] σ) :
+      (h : evalAll (env P c fs) L [r, e] c.store = .ok [.obj a, v] σ)
+      (hs : isThere (M.field σ a f) = true) :
       Step P H c none { tick c with
         frames := .alg alg (pc + 1) L dst :: fs, store := M.setField σ a f v }
   | setElem {c alg pc L dst fs p l j e w a n v σ}
@@ -397,10 +398,15 @@ theorem step_of_Step {c c' : Config M H} {x} (h : Step P H c x c') :
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     rfl
-  | eval i h | setFieldRecord i h | setFieldObject i h | branchYes i h | branchNo i h | assert i h =>
+  | eval i h | setFieldRecord i h | branchYes i h | branchNo i h | assert i h =>
     refine .inl ⟨?_, rfl⟩
     rw [step_of_runs1 i]
     simp only [exec, h]
+    rfl
+  | setFieldObject i h hs =>
+    refine .inl ⟨?_, rfl⟩
+    rw [step_of_runs1 i]
+    simp only [exec, h, putInField, hs]
     rfl
   | nextElement i h | noElement i h =>
     refine .inl ⟨?_, rfl⟩
@@ -491,7 +497,10 @@ theorem Step_of_next {c c' : Config M H} (h : step P H c = .next c') : Step P H 
     simp only [exec, putInField] at h
     split at h
     · next hv => cases h; exact .setFieldRecord r hv
-    · next hv => cases h; exact .setFieldObject r hv
+    · next hv =>
+      split at h
+      · next hs => cases h; exact .setFieldObject r hv hs
+      · cases h
     · cases h
     · cases h
   | setElem l j e =>

@@ -650,10 +650,10 @@ def predicate (E : Env M) (σ : M.Store) : Pred → List (Value M) → Except Fa
   | .isIntrinsicName, [.str s] =>
     .ok (Prim.intrinsic E (Prim.nameOfUnits 0 (M.strUnits s)) σ).isSome
   | .hasBinding, [.record env, .str n] => .ok (M.binding σ env n).isSome
-  | .isUninitialized, args => bindingIs (fun | .direct .absent _ _ _ => true | _ => false) args σ
-  | .isMutable, args => bindingIs (fun | .direct _ m _ _ => m | _ => false) args σ
-  | .isStrictBinding, args => bindingIs (fun | .direct _ _ s _ => s | .indirect .. => true) args σ
-  | .isDeletable, args => bindingIs (fun | .direct _ _ _ d => d | _ => false) args σ
+  | .isUninitialized, args => bindingIs (fun | .uninitialized .. => true | _ => false) args σ
+  | .isMutable, args => bindingIs (fun | .direct _ m _ _ | .uninitialized m _ _ => m | _ => false) args σ
+  | .isStrictBinding, args => bindingIs (fun | .direct _ _ s _ | .uninitialized _ s _ => s | .indirect .. => true) args σ
+  | .isDeletable, args => bindingIs (fun | .direct _ _ _ d | .uninitialized _ _ d => d | _ => false) args σ
   | .isIndirect, args => bindingIs (fun | .indirect .. => true | _ => false) args σ
   | .contextStackEmpty, [] => .ok E.context.isEmpty
   | .isSuspended, [_] => .ok false

@@ -422,7 +422,7 @@ inductive Read (M : Model) where
 def read (σ : M.Store) (key : Utf16) : (fuel : Nat) → Ref → Read M
   | 0, _ => .unknown
   | fuel + 1, o => match M.prop σ o (.str (M.strLit key)), M.field σ o n%"ProxyTarget", M.field σ o n%"Prototype" with
-    | some (.data (.str s) _ _ _), .absent, _ => .string s
+    | some (.data ⟨.str s, _⟩ _ _ _), .absent, _ => .string s
     | none, .absent, .obj p => read σ key fuel p
     | none, .absent, .null => .absent
     | _, _, _ => .unknown

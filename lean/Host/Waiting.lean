@@ -195,11 +195,13 @@ structure Keeps (w w' : Waiting) : Prop where
   exclusive : w.Exclusive → w'.Exclusive
   /-- The clock never goes back. -/
   clock : w.now ≤ w'.now
+  /-- Where a WaiterList Record is found, the same one is found from then on. -/
+  found : ∀ b j wl, find b j w.lists = some wl → find b j w'.lists = some wl
 
-theorem Keeps.refl (w : Waiting) : Keeps w w := ⟨id, Nat.le_refl _⟩
+theorem Keeps.refl (w : Waiting) : Keeps w w := ⟨id, Nat.le_refl _, fun _ _ _ => id⟩
 
 theorem Keeps.trans {w₁ w₂ w₃ : Waiting} (h₁ : Keeps w₁ w₂) (h₂ : Keeps w₂ w₃) : Keeps w₁ w₃ :=
-  ⟨h₂.exclusive ∘ h₁.exclusive, Nat.le_trans h₁.clock h₂.clock⟩
+  ⟨h₂.exclusive ∘ h₁.exclusive, Nat.le_trans h₁.clock h₂.clock, fun b j wl => h₂.found b j wl ∘ h₁.found b j wl⟩
 
 theorem owner?_none {wl : Ref} {ps : List (Ref × Nat)} (h : owner? wl ps = none) : wl ∉ ps.map (·.1) := by
   induction ps with
@@ -267,14 +269,46 @@ theorem Does.imp {L : In State} {f : Op M State} {R R' : State → Waiting → W
     (hR : ∀ s w w', R s w w' → R' s w w') : Does L f R' := fun step σ s s' hl =>
   (h step σ s s' hl).imp id fun ⟨w, hs, hw⟩ => ⟨w, hs, hR _ _ _ hw⟩
 
+/-- The WaiterList Records that there are stay where they are found, whatever is added. -/
+theorem find_cons {b j wl : Nat} {l : Ref × Nat × Ref} {ls : List (Ref × Nat × Ref)} (h : find b j ls = some wl) (hn : find l.1 l.2.1 ls = none) :
+    find b j (l :: ls) = some wl := by
+  obtain ⟨b', j', wl'⟩ := l
+  unfold find
+  split
+  · next he =>
+    simp only [Bool.and_eq_true, Nat.beq_eq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    rw [hn] at h; cases h
+  · exact h
+
+/-- spec 013 FR6 (§25.4.2): “a lookup in the store of WaiterList Records by (_block_, _i_) will result in the same WaiterList Record in any agent in the
+agent cluster.” What a lookup gives, a lookup gives again: whichever agent makes it, whatever is in the store and whatever else has changed in the
+host. The WaiterList Record is still the one that is found there after every step of the cluster (`Host.Test.TestHost.cluster_step`). -/
+theorem waiterList_again {block i : Value M} {step : Nat} {σ σ₁ : M.Store} {s s₁ : State} {v : Value M}
+    (hL : ∀ s w, L.get (L.set s w) = w) (h : waiterList L block i step σ s = .value v σ₁ s₁) :
+    ∃ b j wl, block = .record b ∧ i = .math (.int (.ofNat j)) ∧ v = .record wl ∧ find b j (L.get s₁).lists = some wl ∧
+      ∀ step' σ' s', find b j (L.get s').lists = some wl → waiterList L block i step' σ' s' = .value v σ' s' := by
+  unfold waiterList at h
+  split at h
+  · next b j =>
+    have again : ∀ wl step' σ' s', find b j (L.get s').lists = some wl →
+        waiterList (M := M) L (.record b) (.math (.int (.ofNat j))) step' σ' s' = .value (.record wl) σ' s' := fun wl step' σ' s' hf => by
+      simp only [waiterList, hf]
+    split at h
+    · next wl hf => cases h; exact ⟨b, j, wl, rfl, rfl, rfl, hf, again wl⟩
+    · cases h
+      refine ⟨b, j, _, rfl, rfl, rfl, ?_, again _⟩
+      rw [hL]; simp [find]
+  · cases h
+
 theorem waiterList_does (block i : Value M) :
-    Does L (waiterList L block i) fun _ w w' => ∃ ls, w' = { w with lists := ls } := by
+    Does L (waiterList L block i) fun _ w w' => ∃ b j wl, find b j w.lists = none ∧ w' = { w with lists := (b, j, wl) :: w.lists } := by
   intro step σ s s' h
   unfold waiterList at h
   split at h
   · split at h
     · exact .inl h
-    · exact .inr ⟨_, h, _, rfl⟩
+    · next hf => exact .inr ⟨_, h, _, _, _, hf, rfl⟩
   · exact h.elim
 
 theorem enterCriticalSection_does (WL : Value M) :
@@ -349,36 +383,37 @@ theorem wakeAgent_does (signifier : Value M) :
   · exact .inr ⟨_, h, _, rfl, rfl⟩
   · exact h.elim
 
-/-! Every operation keeps what `Keeps` says: a critical section has one agent at most, and the clock never goes back. -/
+/-! Every operation keeps what `Keeps` says: a critical section has one agent at most, the clock never goes back, and the WaiterList Record for an index
+in a block stays the same one. -/
 
 theorem waiterList_keeps (block i : Value M) : Does L (waiterList L block i) fun _ => Keeps :=
-  (waiterList_does L block i).imp fun _ _ _ ⟨_, h⟩ => h ▸ ⟨id, Nat.le_refl _⟩
+  (waiterList_does L block i).imp fun _ _ _ ⟨_, _, _, hn, h⟩ => h ▸ ⟨id, Nat.le_refl _, fun _ _ _ hf => find_cons hf hn⟩
 
 theorem enterCriticalSection_keeps (WL : Value M) : Does L (enterCriticalSection L WL) fun _ => Keeps :=
   (enterCriticalSection_does L WL).imp fun _ _ _ ⟨_, _, hn, h⟩ =>
-    h ▸ ⟨fun hw => List.nodup_cons.mpr ⟨owner?_none hn, hw⟩, Nat.le_refl _⟩
+    h ▸ ⟨fun hw => List.nodup_cons.mpr ⟨owner?_none hn, hw⟩, Nat.le_refl _, fun _ _ _ => id⟩
 
 theorem leaveCriticalSection_keeps (WL : Value M) : Does L (leaveCriticalSection L WL) fun _ => Keeps :=
   (leaveCriticalSection_does L WL).imp fun _ _ _ ⟨_, _, h⟩ =>
-    h ▸ ⟨fun hw => hw.sublist ((leave_sublist _ _).map _), Nat.le_refl _⟩
+    h ▸ ⟨fun hw => hw.sublist ((leave_sublist _ _).map _), Nat.le_refl _, fun _ _ _ => id⟩
 
 theorem isInCriticalSection_keeps (WL : Option (Value M)) : Does L (isInCriticalSection L WL) fun _ => Keeps :=
   (isInCriticalSection_does L WL).imp fun _ _ _ h => h.elim
 
 theorem goOnFrom_keeps (t : Nat) (value : Nat → Value M) : Does L (goOnFrom L t value) fun _ => Keeps :=
-  (goOnFrom_does L t value).imp fun _ _ _ ⟨_, _, hw, h⟩ => h ▸ ⟨id, hw⟩
+  (goOnFrom_does L t value).imp fun _ _ _ ⟨_, _, hw, h⟩ => h ▸ ⟨id, hw, fun _ _ _ => id⟩
 
 theorem waitUntil_keeps (time : Math) : Does L (waitUntil (M := M) L time) fun _ => Keeps :=
-  (waitUntil_does L time).imp fun _ _ _ ⟨_, _, _, _, hw, h⟩ => h ▸ ⟨id, hw⟩
+  (waitUntil_does L time).imp fun _ _ _ ⟨_, _, _, _, hw, h⟩ => h ▸ ⟨id, hw, fun _ _ _ => id⟩
 
 theorem suspendAgent_keeps (time : Value M) : Does L (suspendAgent L time) fun _ => Keeps :=
   (suspendAgent_does L time).imp fun _ _ _ h => by
     rcases h with ⟨_, h⟩ | ⟨_, _, _, _, _, _, hw, h⟩
-    · exact h ▸ ⟨id, Nat.le_refl _⟩
-    · exact h ▸ ⟨id, hw⟩
+    · exact h ▸ ⟨id, Nat.le_refl _, fun _ _ _ => id⟩
+    · exact h ▸ ⟨id, hw, fun _ _ _ => id⟩
 
 theorem wakeAgent_keeps (signifier : Value M) : Does L (wakeAgent L signifier) fun _ => Keeps :=
-  (wakeAgent_does L signifier).imp fun _ _ _ ⟨_, _, h⟩ => h ▸ ⟨id, Nat.le_refl _⟩
+  (wakeAgent_does L signifier).imp fun _ _ _ ⟨_, _, h⟩ => h ▸ ⟨id, Nat.le_refl _, fun _ _ _ => id⟩
 
 /-- spec 013 FR6, §25.4.3.11: a wake-up is not lost. An agent that was woken goes on at once when it suspends itself, whatever
 the time it was going to wait for. -/

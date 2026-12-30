@@ -1,7 +1,7 @@
 import Ecma.Calendar
 import Ecma.Machine.Eval
 import Ecma.Machine.Memory
-import Ecma.Machine.Step
+import Ecma.Machine.Relation
 
 /-!
 # What the terms of ECMA-262 mean here
@@ -28,6 +28,47 @@ theorem languageValue : isA E σ (.kind .languageValue) v = true ↔
     v = .undefined ∨ v = .null ∨ (∃ b, v = .bool b) ∨ (∃ s, v = .str s) ∨ (∃ r, v = .sym r) ∨ (∃ x, v = .num x) ∨
       (∃ x, v = .big x) ∨ ∃ r, v = .obj r := by
   cases v <;> simp [isAIn, isKind, Val.isLanguageValue]
+
+/-- §6.2: specification type values "cannot be stored as properties of objects or values of ECMAScript language variables": what a store says of a
+property of an object and of a variable, in every model and after any steps, is a value of the language. A variable that is imported has the one that
+is in the module, and one that isn't initialized has none. -/
+theorem storedValues :
+    (∀ (o : Ref) (k : Key M.toSorts) v w e c, M.prop σ o k = some (.data v w e c) → v.val.isLanguageValue = true) ∧
+    (∀ (o : Ref) (k : Key M.toSorts) g s e c, M.prop σ o k = some (.accessor g s e c) → g.val.isLanguageValue = true ∧ s.val.isLanguageValue = true) ∧
+    ∀ (env : Ref) (n : M.Str) v m s d, M.binding σ env n = some (.direct v m s d) → v.val.isLanguageValue = true :=
+  ⟨fun _ _ v _ _ _ _ => v.isLanguageValue, fun _ _ g s _ _ _ => ⟨g.isLanguageValue, s.isLanguageValue⟩, fun _ _ v _ _ _ _ => v.isLanguageValue⟩
+
+/-- §6.2, §6.2.3, §9.1, §9.4: so no property and no variable has a List, a Record such as an Environment Record or an execution context, an Abstract
+Closure, a Completion Record, a Parse Node, an enum or a mathematical value: "It is impossible for an ECMAScript program to directly access or
+manipulate such values". -/
+theorem noSpecificationValue (v : LanguageValue M.toSorts) : (∀ r, v.val ≠ .list r) ∧ (∀ r, v.val ≠ .record r) ∧ (∀ x, v.val ≠ .enum x) ∧
+    (∀ x, v.val ≠ .math x) ∧ (∀ a cs, v.val ≠ .closure a cs) ∧ (∀ t w x, v.val ≠ .completion t w x) ∧ (∀ t n, v.val ≠ .node t n) ∧
+    ∀ a, v.val ≠ .alg a := by
+  obtain ⟨v, h⟩ := v
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> rintro rfl <;> cases h
+
+/-- §6.1.7.2: internal slots "are allocated as part of the process of creating an object, Symbol, or Private Name and may not be dynamically added":
+where the object doesn't have the slot [[`f`]] that a step sets, there is no next step; where it does, the step changes the value of this slot and nothing
+else. -/
+theorem slotsAreNotAdded {P : Machine.Program} {H : HostOps M} {c : Config M H} {alg pc L dst fs p r f e} {o : Ref} {v : Value M} {σ : M.Store}
+    (i : Runs1 P c alg pc L dst fs p (.setField r f e)) (h : evalAll (Machine.env P c fs) L [r, e] c.store = .ok [.obj o, v] σ) :
+    (isThere (M.field σ o f) = false → ∀ x c', ¬ Machine.Step P H c x c') ∧
+      ∀ {x c'}, Machine.Step P H c x c' → c'.store = M.setField σ o f v := by
+  have hstep := step_of_runs1 (H := H) i
+  simp only [exec, h, putInField] at hstep
+  refine ⟨fun hn x c' hs => ?_, fun {x c'} hs => ?_⟩ <;> rcases step_spec.1 hs with ⟨hs, _⟩ | ⟨_, _, hs, _⟩ <;> rw [hs] at hstep
+  · rw [hn] at hstep; cases hstep
+  · rw [hn] at hstep; cases hstep
+  · split at hstep
+    · cases hstep; rfl
+    · cases hstep
+  · split at hstep <;> cases hstep
+
+/-- The same for the step that sets the slot whose name a value has. -/
+theorem slotsAreNotAddedByName {E : Machine.Env M} {o : Ref} {n v : Value M} {σ : M.Store} {f : Name} {cx : List Ref} (hn : Prim.fieldName n = some f) :
+    (isThere (M.field σ o f) = false → Act.setFieldNamed E [.obj o, n, v] σ cx = .fail (.stuck f) σ) ∧
+      (isThere (M.field σ o f) = true → Act.setFieldNamed E [.obj o, n, v] σ cx = .ok (M.setField σ o f v) cx) := by
+  constructor <;> intro h <;> simp only [Act.setFieldNamed, hn, h]
 
 /-- §4.4.5: "member of one of the types Undefined, Null, Boolean, Number, BigInt, Symbol, or String": a value of the language that is no object. -/
 theorem primitiveValue : (isA E σ (.kind .languageValue) v && !isA E σ .object v) = true ↔

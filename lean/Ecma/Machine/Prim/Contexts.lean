@@ -25,8 +25,8 @@ def newRecord (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value 
 def boundValue (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [.record env, .str n] => match M.binding σ env n with
-    | some (.direct .absent _ _ _) => .fail (.stuck n%"uninitialized binding") σ
-    | some (.direct v _ _ _) => pure v σ
+    | some (.uninitialized ..) => .fail (.stuck n%"uninitialized binding") σ
+    | some (.direct v _ _ _) => pure v.val σ
     | _ => .fail (.stuck n%"no such binding") σ
   | _ => badArgs σ
 

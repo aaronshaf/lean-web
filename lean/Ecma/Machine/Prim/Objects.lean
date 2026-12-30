@@ -295,7 +295,7 @@ def ownProperty (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Valu
 def attributeOf : Property M.toSorts → Name → Option (Value M)
   | .data v w e c, a =>
     match Nat.beq a n%"Value" with
-    | true => some v
+    | true => some v.val
     | false => match Nat.beq a n%"Writable" with
       | true => some (.bool w)
       | false => match Nat.beq a n%"Enumerable" with
@@ -305,9 +305,9 @@ def attributeOf : Property M.toSorts → Name → Option (Value M)
           | false => none
   | .accessor g s e c, a =>
     match Nat.beq a n%"Get" with
-    | true => some g
+    | true => some g.val
     | false => match Nat.beq a n%"Set" with
-      | true => some s
+      | true => some s.val
       | false => match Nat.beq a n%"Enumerable" with
         | true => some (.bool e)
         | false => match Nat.beq a n%"Configurable" with

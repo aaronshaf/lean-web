@@ -133,7 +133,7 @@ runs. `fuel` bounds the prototype chain. -/
 def dataProperty (σ : M.Store) (key : M.Str) : (fuel : Nat) → Ref → Option (Value M)
   | 0, _ => none
   | f + 1, o => match M.prop σ o (.str key) with
-    | some (.data v ..) => some v
+    | some (.data v ..) => some v.val
     | some _ => none
     | none => match M.field σ o n%"Prototype" with
       | .obj p => dataProperty σ key f p

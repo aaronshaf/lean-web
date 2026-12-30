@@ -199,13 +199,18 @@ def key : Key EcmaEngine.sorts → Expr
   | .str s => mkApp2 (const ``Key.str) sorts (toExpr s)
   | .sym r => mkApp2 (const ``Key.sym) sorts (nat r)
 
+/-- What a property or a variable has. That it is a value of the language is what the kernel computes of its constructor. -/
+def languageValue (v : LanguageValue EcmaEngine.sorts) : LitM Expr :=
+  return mkApp3 (const ``LanguageValue.mk) sorts (← value v.val) (mkApp2 (.const ``Eq.refl [1]) (const ``Bool) (const ``Bool.true))
+
 def property : Property EcmaEngine.sorts → LitM Expr
-  | .data v w e c => return mkApp5 (const ``Property.data) sorts (← value v) (bool w) (bool e) (bool c)
+  | .data v w e c => return mkApp5 (const ``Property.data) sorts (← languageValue v) (bool w) (bool e) (bool c)
   | .accessor g s e c =>
-    return mkApp5 (const ``Property.accessor) sorts (← value g) (← value s) (bool e) (bool c)
+    return mkApp5 (const ``Property.accessor) sorts (← languageValue g) (← languageValue s) (bool e) (bool c)
 
 def binding : Binding EcmaEngine.sorts → LitM Expr
-  | .direct v m s d => return mkApp5 (const ``Binding.direct) sorts (← value v) (bool m) (bool s) (bool d)
+  | .direct v m s d => return mkApp5 (const ``Binding.direct) sorts (← languageValue v) (bool m) (bool s) (bool d)
+  | .uninitialized m s d => return mkApp4 (const ``Binding.uninitialized) sorts (bool m) (bool s) (bool d)
   | .indirect m n => return mkApp3 (const ``Binding.indirect) sorts (← value m) (toExpr n)
 
 def frame : Frame EcmaEngine.sorts → LitM Expr

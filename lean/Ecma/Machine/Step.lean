@@ -263,10 +263,13 @@ def putIn (d : Nat) : Res M (Value M) → StepResult M H
   | .ok v σ => goOnWith alg pc L dst fs cx ag h k d v σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 
-/-- `setField` -/
+/-- `setField`. An internal slot must be there: "internal slots are allocated as part of the process of creating an object, Symbol, or Private Name
+and may not be dynamically added" (§6.1.7.2). A Record can get a field that it didn't have. -/
 def putInField (f : Name) : Res M (List (Value M)) → StepResult M H
   | .ok [.record r, v] σ => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
-  | .ok [.obj r, v] σ => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
+  | .ok [.obj r, v] σ => match isThere (M.field σ r f) with
+    | true => goOn alg pc L dst fs ag h k cx (M.setField σ r f v)
+    | false => stopHere alg pc L dst fs cx ag h k p (.stuck f) σ
   | .ok _ σ => stopHere alg pc L dst fs cx ag h k p (.stuck f) σ
   | .fail why σ => stopHere alg pc L dst fs cx ag h k p why σ
 

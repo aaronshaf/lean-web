@@ -126,11 +126,16 @@ def property (K : Making M) (k : PropKey) (p : Property M.toSorts) (σ : M.Store
   | some key => .ok (key, p) σ
   | none => .fail (.unsupported n%"property key") σ
 
+/-- A value of a table as one of the language, which is what a property can have (§6.2). -/
+def language : Res M (Value M) → Res M (LanguageValue M.toSorts) := bind fun v σ => match v.language? with
+  | some v => .ok v σ
+  | none => .fail (.stuck n%"no language value") σ
+
 /-- The property that a table entry describes. The functions it needs are created. -/
 def tableProperty (K : Making M) (σ : M.Store) : PropertyDef → Res M (Key M.toSorts × Property M.toSorts)
-  | .data k v w e c => bind (fun v => property K k (.data v w e c)) (tableValue K v σ)
-  | .accessor k g s e c => bind (fun g => bind (fun s => property K k (.accessor g s e c)) ∘ accessorValue K s)
-      (accessorValue K g σ)
+  | .data k v w e c => bind (fun v => property K k (.data v w e c)) (language (tableValue K v σ))
+  | .accessor k g s e c => bind (fun g => bind (fun s => property K k (.accessor g s e c)) ∘ language ∘ accessorValue K s)
+      (language (accessorValue K g σ))
   | .only .. => .fail (.stuck n%"property") σ
 
 /-- The properties that table entries describe, in the order of the table, after `made`, which has the last one

@@ -46,18 +46,20 @@ structure Follows (s s' : State M) : Prop where
   running : s'.running = s.running
   /-- The clock does not go back. -/
   clock : s.waiting.now ≤ s'.waiting.now
+  /-- A WaiterList Record is found where it was. -/
+  found : ∀ b j wl, Waiting.find b j s.waiting.lists = some wl → Waiting.find b j s'.waiting.lists = some wl
 
-theorem Follows.refl (s : State M) : Follows s s := ⟨id, .refl _, .inl rfl, rfl, Nat.le_refl _⟩
+theorem Follows.refl (s : State M) : Follows s s := ⟨id, .refl _, .inl rfl, rfl, Nat.le_refl _, fun _ _ _ => id⟩
 
 /-- An operation that touches neither the ledger, nor the promise jobs, nor what the agents wait for. -/
 theorem Follows.keep {s s' : State M} (hv : s.Valid → s'.Valid) (hl : s'.ledger = s.ledger) (hj : s'.jobs = s.jobs)
     (hr : s'.running = s.running) (hw : s'.waiting = s.waiting) : Follows s s' :=
-  ⟨hv, hl ▸ .refl _, .inl hj, hr, hw ▸ Nat.le_refl _⟩
+  ⟨hv, hl ▸ .refl _, .inl hj, hr, hw ▸ Nat.le_refl _, hw ▸ fun _ _ _ => id⟩
 
 /-- An operation that only adds to the ledger, or goes on because of another cause. -/
 theorem Follows.ledger {s : State M} {l : Ledger} (hw : s.Valid → l.WF) (hg : s.ledger.Grows l) :
     Follows s { s with ledger := l } :=
-  ⟨fun hv => hv.withLedger (hw hv) hg.next, hg, .inl rfl, rfl, Nat.le_refl _⟩
+  ⟨fun hv => hv.withLedger (hw hv) hg.next, hg, .inl rfl, rfl, Nat.le_refl _, fun _ _ _ => id⟩
 
 /-- What a choice does: it is the result of the read that the agent is waiting for, a time that is not before the last one, or
 a random number, which changes nothing. -/
@@ -135,7 +137,7 @@ theorem good_takeJob : Good (M := M) waits takeJob := fun step σ s => by
       rw [hj] at hd
       simp only [Jobs.dequeue, Option.some.injEq, Prod.mk.injEq] at hd
       obtain ⟨rfl, rfl, rfl⟩ := hd
-      refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inr (.inr ⟨j, hj⟩), rfl, Nat.le_refl _⟩
+      refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inr (.inr ⟨j, hj⟩), rfl, Nat.le_refl _, fun _ _ _ => id⟩
       exact { hv.withLedger (hv.ledger.enter (hv.jobs j (by rw [hj]; exact .head _))) (Nat.le_refl _) with
         jobs := fun u hu => hv.jobs u (by rw [hj]; exact .tail _ hu) }
   · exact .stop
@@ -145,7 +147,7 @@ theorem good_schedulePromiseJob (job realm scriptOrModule : Value M) {n} : Good 
     jobs := fun j hj => by
       rcases List.mem_append.mp hj with hj | hj
       · exact hv.jobs j hj
-      · obtain rfl := List.mem_singleton.mp hj; exact hv.ledger.current }, .refl _, .inr (.inl ⟨_, rfl⟩), rfl, Nat.le_refl _⟩
+      · obtain rfl := List.mem_singleton.mp hj; exact hv.ledger.current }, .refl _, .inr (.inl ⟨_, rfl⟩), rfl, Nat.le_refl _, fun _ _ _ => id⟩
 
 theorem good_makeJobCallback (callback : Value M) {n} : Good n (Jobs.makeJobCallback State.ledger callback) := fun _ _ _ => .same
 
@@ -222,7 +224,7 @@ theorem follows_waiting {f : Op M (State M)} (h : Waiting.Does waitingIn f fun _
     {s s' : State M} (hl : Leads s' (f step σ s)) : Follows s s' := by
   rcases h step σ s s' hl with rfl | ⟨w, rfl, hk⟩
   · exact .refl _
-  · exact ⟨fun hv => { hv with waiting := hk.exclusive hv.waiting }, .refl _, .inl rfl, rfl, hk.clock⟩
+  · exact ⟨fun hv => { hv with waiting := hk.exclusive hv.waiting }, .refl _, .inl rfl, rfl, hk.clock, hk.found⟩
 
 /-- An operation that changes no more than the `Waiting`, and is fine where it asks for a choice. -/
 theorem Fine.waiting {f : Op M (State M)} (h : Waiting.Does waitingIn f fun _ => Waiting.Keeps) {step : Nat} {σ : M.Store}
@@ -300,7 +302,7 @@ theorem good_wakeAgent (signifier : Value M) : Good waits (Waiting.wakeAgent wai
 theorem good_startAgent (AR sourceText path : Value M) : Good waits (startAgent AR sourceText path) := fun step σ s => by
   unfold startAgent
   split
-  · refine .value ⟨fun hv => ?_, Ledger.grows_spawn _ _ _, .inl rfl, rfl, Nat.le_refl _⟩
+  · refine .value ⟨fun hv => ?_, Ledger.grows_spawn _ _ _, .inl rfl, rfl, Nat.le_refl _, fun _ _ _ => id⟩
     have hv' := hv.withLedger (hv.ledger.spawn .task fun p hp => by
       obtain rfl := List.mem_singleton.mp hp; exact hv.ledger.current) (Nat.le_succ _)
     refine { hv' with resting := fun r hr => ?_ }
@@ -363,7 +365,7 @@ theorem good_retrieve (AR : Value M) : Good waits (retrieve AR) := fun step σ s
   · exact .stop
   · next events m mail _ hm =>
     obtain ⟨hm, hs⟩ := takeFirst_mem hm
-    refine .value ⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, Nat.le_refl _⟩
+    refine .value ⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, Nat.le_refl _, fun _ _ _ => id⟩
     have hv' := hv.withLedger (hv.ledger.begin (.message 0) (parents := [s.ledger.current, m.cause]) fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl
@@ -442,7 +444,7 @@ theorem good_takeTask : Good (M := M) (fun _ => needOfTask) takeTask := fun step
   split
   · next k job tasks ht =>
     obtain ⟨ht, hs⟩ := takeFirst_mem ht
-    refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inl rfl, rfl, Nat.le_refl _⟩
+    refine .value ⟨fun hv => ?_, Ledger.grows_enter _ _, .inl rfl, rfl, Nat.le_refl _, fun _ _ _ => id⟩
     exact { hv.withLedger (hv.ledger.enter (hv.tasks _ ht)) (Nat.le_refl _) with tasks := fun u hu => hv.tasks u (hs u hu) }
   · show Fine s (needOfTask s) _
     unfold needOfTask
@@ -455,7 +457,7 @@ theorem good_takeTask : Good (M := M) (fun _ => needOfTask) takeTask := fun step
       | now ns =>
         have h : Nat.max t.due s.waiting.now ≤ ns := Nat.le_of_ble_eq_true h
         have h := Nat.le_trans (Nat.le_max_right _ _) h
-        refine ⟨⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, h⟩, h, rfl⟩
+        refine ⟨⟨fun hv => ?_, Ledger.grows_begin _ _ _, .inl rfl, rfl, h, fun _ _ _ => id⟩, h, rfl⟩
         have hv' := hv.withLedger (hv.ledger.begin (.timer t.id) (parents := [t.job.cause]) fun p hp => by
           obtain rfl := List.mem_singleton.mp hp; exact hv.timers t ht) (Nat.le_succ _)
         exact { hv' with timers := fun u hu => hv'.timers u (List.mem_filter.mp hu).1, waiting := hv.waiting }
@@ -652,20 +654,23 @@ theorem enter_keeps (k : Nat) (s : State M) :
     · exact hv'.resting r h
     · exact ⟨hv.ledger.current, hv.jobs⟩
 
-/-- spec 014 FR2, FR10, spec 013 FR6: whichever agent takes a step, the state stays valid (so a critical section has one agent
-at most), the ledger only grows and the clock does not go back. -/
+/-- spec 014 FR2, FR10, spec 013 FR6: whichever agent takes a step, the state stays valid (so a critical section has one agent at most), the ledger
+only grows, the clock does not go back, and “a lookup in the store of WaiterList Records by (_block_, _i_) will result in the same WaiterList Record in
+any agent in the agent cluster” (§25.4.2, `Host.Waiting.waiterList_again`). -/
 theorem TestHost.cluster_step {P : Machine.Program} {C C' : Cluster (environment M).toOps} {k : Nat} {x : Option Choice}
     (h : Cluster.Step P (agents M) C k x C') :
-    (C.host.Valid → C'.host.Valid) ∧ C.host.ledger.Grows C'.host.ledger ∧ C.host.waiting.now ≤ C'.host.waiting.now := by
+    (C.host.Valid → C'.host.Valid) ∧ C.host.ledger.Grows C'.host.ledger ∧ C.host.waiting.now ≤ C'.host.waiting.now ∧
+      ∀ b j wl, Waiting.find b j C.host.waiting.lists = some wl → Waiting.find b j C'.host.waiting.lists = some wl := by
   refine h.host_induction
-    (motive := fun (s s' : State M) => (s.Valid → s'.Valid) ∧ s.ledger.Grows s'.ledger ∧ s.waiting.now ≤ s'.waiting.now)
-    (fun s => ⟨id, .refl _, Nat.le_refl _⟩)
-    (fun h₁ h₂ => ⟨h₂.1 ∘ h₁.1, h₁.2.1.trans h₂.2.1, Nat.le_trans h₁.2.2 h₂.2.2⟩)
+    (motive := fun (s s' : State M) => (s.Valid → s'.Valid) ∧ s.ledger.Grows s'.ledger ∧ s.waiting.now ≤ s'.waiting.now ∧
+      ∀ b j wl, Waiting.find b j s.waiting.lists = some wl → Waiting.find b j s'.waiting.lists = some wl)
+    (fun s => ⟨id, .refl _, Nat.le_refl _, fun _ _ _ => id⟩)
+    (fun h₁ h₂ => ⟨h₂.1 ∘ h₁.1, h₁.2.1.trans h₂.2.1, Nat.le_trans h₁.2.2.1 h₂.2.2.1, fun b j wl => h₂.2.2.2 b j wl ∘ h₁.2.2.2 b j wl⟩)
     (fun k s => ?_) (fun alg args step σ s s' hl => ?_)
   · obtain ⟨hv, hg, hw⟩ := enter_keeps k s
-    exact ⟨hv, hg, Nat.le_of_eq (congrArg Waiting.now hw).symm⟩
+    exact ⟨hv, hg, Nat.le_of_eq (congrArg Waiting.now hw).symm, fun b j wl hf => (congrArg (fun w => Waiting.find b j w.lists) hw).trans hf⟩
   · have := (good_op alg args step σ s).follows s' hl
-    exact ⟨this.valid, this.grows, this.clock⟩
+    exact ⟨this.valid, this.grows, this.clock, this.found⟩
 
 /-- spec 014 FR3, FR9: the choices that a run of the test host takes, and what they do. The result of a read is for the agent
 that waits for it, a time is never before the last one, and neither a random number nor what is collected of the garbage changes
