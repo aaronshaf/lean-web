@@ -1,4 +1,5 @@
 import Ecma.Ops
+import EcmaEngine.Callers
 
 /-!
 # Profiles
@@ -55,6 +56,8 @@ structure Profile where
   /-- The corrections it has, by their names in DIFFERENCES.md: where it does something else than the text says. One that
   every profile has is a part of the program, and not here. -/
   corrections : List Name := []
+  /-- How it finds out who called a function, where a function says that (`caller-of-a-function`). -/
+  callers : Callers
   /-- What stands after `()` in the source text of a function that has none of its own (§20.2.3.5). -/
   nativeCode : Utf16
   /-- How `Math.sin` and its companions are computed (§21.3.2), and powers (§6.1.6.1.3). -/
@@ -80,8 +83,9 @@ def v8 : Profile where
     arguments := 125430, dataBlockBytes := 140737488355328, errors := rangeErrors }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"empty-match-inside-a-pair",
+  corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"empty-match-inside-a-pair",
     n%"loaded-modules-of-a-realm", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
+  callers := .v8
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
   otherDates := .v8
@@ -98,7 +102,8 @@ def spidermonkey : Profile where
       ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"arguments", [], n%"RangeError"⟩] }
   operatorRoom := .spidermonkey
   annexB := true
-  corrections := [n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
+  corrections := [n%"caller-of-a-function", n%"caller-on-the-prototype", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
+  callers := .spidermonkey
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -112,8 +117,9 @@ def javascriptcore : Profile where
     arguments := 638740, dataBlockBytes := 17179869184, errors := rangeErrors }
   operatorRoom := .ofResult
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
+  corrections := [n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
     n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap", n%"split-in-javascriptcore", n%"sticky-replace-from-the-start"]
+  callers := .javascriptcore
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
   otherDates := .unknown
@@ -125,7 +131,8 @@ def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
+  corrections := [n%"caller-of-a-function", n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"own-caller-of-a-function", n%"promise-try-without-a-wrap"]
+  callers := .spidermonkey
   nativeCode := v8.nativeCode
   mathFunctions := .v8
   otherDates := .v8

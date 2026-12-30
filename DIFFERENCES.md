@@ -380,6 +380,33 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/promise-try-without-a-wrap.js`; test262: the 4 runs of `built-ins/Promise/try/avoids-wrap.js` and `avoids-wrap-for-subclass.js` fail without the correction and pass with it.
 
+### A function that is not strict says who called it, and with what, by profile (ES2026 §10.2.1, step 2, §10.2.2, step 4, and §19.2.1.1, step 20)
+
+- **The reference**: a function has no *"caller"* and no *"arguments"*. §17.1 lets an implementation add them to a function that is not strict, and does not say what they are.
+- **Here** ([caller-of-a-function](docs/spec-issues/caller-of-a-function.md)): with the profiles `v8`, `spidermonkey`, `javascriptcore` and `test262`, *"caller"* is the function that called the latest call, or *null*, and *"arguments"* a new object with its arguments. What a built-in function, `eval`, a generator, an async function or the initializer of a field in between does to the search is a table per engine (`EcmaEngine.Callers`); `test262` has that of SpiderMonkey. `strict-spec` has neither property.
+- **Why**: each engine profile does what its engine does, and `test262` what test262 asserts.
+- **The engines**: all three do so, and differ in that table.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.CallerTest.callers_by_engine`, `never_a_strict_function`; `tests/profiles/caller-of-a-function.js` and `caller-through-functions.js`; test262: the 37 runs of 36 tests that ask for the two properties (21 in `built-ins/Function`, 2 in `language/arguments-object`, 13 in `staging/sm`) fail without the correction and pass with it.
+
+### `caller` and `arguments` of `Function.prototype` answer, by profile (ES2026 §10.2.4, step 1)
+
+- **The reference**: the four functions of the two properties are %ThrowTypeError%, whatever function they are asked for.
+- **Here** ([caller-on-the-prototype](docs/spec-issues/caller-on-the-prototype.md)): with the profiles `v8`, `spidermonkey` and `javascriptcore` they are four functions of their own, `get caller` and so on, that answer for a function that is not strict and throw a *TypeError* for any other value. `test262` and `strict-spec` follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: all three do so. test262 asserts the text, and every engine fails that test.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.no_caller`; `tests/profiles/caller-of-a-function.js`; test262's `built-ins/ThrowTypeError/unique-per-realm-function-proto.js` passes with the profile `test262`.
+
+### A function that is not strict has its own `caller` and `arguments`, for test262 (ES2026 §10.2.5, step 3)
+
+- **The reference**: a function has neither property. §17.1 says what an own *"caller"* must not be, if an implementation adds one.
+- **Here** ([own-caller-of-a-function](docs/spec-issues/own-caller-of-a-function.md)): with the profile `test262` a function that is not strict and has [[Construct]] gets both as own accessor properties. No other profile has them.
+- **Why**: test262 asks for the functions of the text on `Function.prototype`, and for an answer from `f.caller`: only own properties give both.
+- **The engines**: none has own properties; they answer on `Function.prototype` (see above).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.no_caller`; `tests/profiles/caller-of-a-function.js`; the same 37 runs of test262.
+
 ### A match of nothing between the halves of a surrogate pair, by profile (ES2026 §22.2.7.2, §22.2.2.7.1 and §22.2.6.14)
 
 - **The reference**: with the flag `u` or `v` a String is a list of characters, and a match begins at one of them. `split` asks only at characters.

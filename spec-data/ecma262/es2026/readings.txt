@@ -356,7 +356,7 @@ sec-conformance/requirement-2 9170fd2868b0a403 machine
 sec-conformance/requirement-3 1b409e1f1501de40 machine
 sec-conformance/requirement-4 7f9a78cda6eae433 machine
 sec-conformance/requirement-5 1340abc78c1d6ede machine
-sec-conformance/requirement-6 2e31853e0014e14e machine
+sec-conformance/requirement-6 77687dc6c6d969e3 notation
 sec-conformance/requirement-7 d9c1d6fddf1a363b machine
 sec-construct/prose-2 633958f869df8553 machine
 sec-constructor/prose-1 bee808ebf081196f machine
@@ -369,7 +369,7 @@ sec-create-default-export-synthetic-module/prose-2 abc77501665dde5a machine
 sec-createarrayfromlist/prose-2 c836344910b46c68 machine
 sec-createarrayiterator/prose-2 ca3a93757d471277 machine
 sec-createasyncfromsynciterator/prose-2 d9c039f3f66b836b machine
-sec-createbuiltinfunction/prose-2 759768be7d45cd32 notation
+sec-createbuiltinfunction/prose-2 bd54be37504e8a0a notation
 sec-createbuiltinfunction/requirement-1 9a080e33ce3fc6ae machine
 sec-createdataproperty/prose-2 256ae8a7140e22a7 machine
 sec-createdatapropertyorthrow/prose-2 a90e4eb525e59ad1 machine
@@ -622,9 +622,9 @@ sec-forbidden-extensions/requirement-1 f37a8f3c1e927357 parser
 sec-forbidden-extensions/requirement-10 b1a315b1ed76ad8d parser
 sec-forbidden-extensions/requirement-11 5810b6f3b57dec86 parser
 sec-forbidden-extensions/requirement-12 8885c1a2ba4edeb2 machine
-sec-forbidden-extensions/requirement-2 72b8cf334418edef parser
-sec-forbidden-extensions/requirement-3 c5addfd1c48a1b41 parser
-sec-forbidden-extensions/requirement-4 90266c352270f434 parser
+sec-forbidden-extensions/requirement-2 7732f4a5e34d4d58 notation
+sec-forbidden-extensions/requirement-3 3c4ada08ab2d7f64 notation
+sec-forbidden-extensions/requirement-4 96a6125045d3bf7f notation
 sec-forbidden-extensions/requirement-5 4870943cbe8e27ef parser
 sec-forbidden-extensions/requirement-6 763d6190ab95f08d parser
 sec-forbidden-extensions/requirement-7 5e117932fbcd4af8 parser
@@ -835,14 +835,14 @@ sec-hostresizearraybuffer/prose-3 6ac8d3b88793f363 machine
 sec-hostresizearraybuffer/prose-4 e5e95feca5d07db5 machine
 sec-hostresizearraybuffer/requirement-1 1c64b7a5b4dcd82e machine
 sec-hostresizearraybuffer/requirement-2 99aa5bc584073b6d machine
-sec-hosts-and-implementations/definition-1 39ad60e021ea57ae machine
+sec-hosts-and-implementations/definition-1 6e048b588950e126 notation
 sec-hosts-and-implementations/definition-2 eae26c0667f530a0 machine
 sec-hosts-and-implementations/definition-3 f59a093d5086357c machine
 sec-hosts-and-implementations/definition-4 d77d9a5cc0609d3b machine
 sec-hosts-and-implementations/definition-5 346c3dbac41c0830 machine
 sec-hosts-and-implementations/definition-6 76a0a8296b9dd5d1 machine
 sec-hosts-and-implementations/prose-1 b0787a99765266af machine
-sec-hosts-and-implementations/prose-2 cb5e0f3e2f50606f machine
+sec-hosts-and-implementations/prose-2 f55a526474e3669f notation
 sec-hosts-and-implementations/requirement-1 9bf4e2923309935e machine
 sec-hosts-and-implementations/requirement-2 ee80466fae07edb1 machine
 sec-hosts-and-implementations/requirement-3 df405cdfb26044c7 machine
@@ -1868,7 +1868,7 @@ sec-terms-and-definitions-boolean-value/prose-1 e48d31fe9d3d02c2 machine
 sec-terms-and-definitions-function/requirement-1 1a0e818c689c1c6d machine
 sec-terms-and-definitions-host-defined/prose-1 0da65fafa83c52ed machine
 sec-terms-and-definitions-implementation-approximated/requirement-1 5ef355d00e8447d9 machine
-sec-terms-and-definitions-implementation-defined/prose-1 a8318227efcafd6b machine
+sec-terms-and-definitions-implementation-defined/prose-1 5d988712e7802393 notation
 sec-terms-and-definitions-infinity/prose-1 90a5dddff45ed811 machine
 sec-terms-and-definitions-nan/prose-1 af46c5635ddacc51 machine
 sec-terms-and-definitions-null-type/prose-1 bf73f088fddcfc48 machine

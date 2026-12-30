@@ -34,6 +34,16 @@ inductive NumberView where
   | real (q : Rat)
 deriving DecidableEq
 
+/-- What the *"caller"* of a function is, seen from a function that it was called by (DIFFERENCES.md, `caller-of-a-function`). -/
+inductive SeenAs where
+  /-- That function. -/
+  | itself
+  /-- Whoever called that one. -/
+  | past
+  /-- *null* -/
+  | nobody
+deriving DecidableEq, Repr
+
 /-- The value for a name in a list of pairs. -/
 def find? {α : Type} (f : Name) : List (Name × α) → Option α
   | [] => none
@@ -282,6 +292,9 @@ structure Ops extends Sorts where
   /-- Whether the implementation does what a correction says: a place where DIFFERENCES.md follows the engines instead of the
   text, by its name. -/
   has : Name → Bool
+  /-- How the *"caller"* of a function shows a built-in function, by its algorithm, or another kind of code: `eval`, `generator` (and async functions), `iterator` for a generator of the text,
+  `field` for the initializer of a class field, and `defaultConstructor` for the constructor of a class that has none. -/
+  seenAsCaller : Name → SeenAs
   /-- What stands after `()` in the source text of a function that has none of its own: "`{ [native code] }`" with
   the engine's white space (§20.2.3.5). -/
   nativeCode : Utf16

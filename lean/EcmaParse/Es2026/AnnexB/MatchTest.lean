@@ -38,6 +38,7 @@ def matchAt : Alg := alg n%"MatchAt" [n%"P", n%"S", n%"u", n%"v", n%"i"] [
   .return_ 15 (.field (var n%"r") n%"EndIndex")]
 
 -- ES2026 with this operation.
+set_option maxRecDepth 100000 in
 link_literal Es := [Ecma.Gen.Es2026.AnnexB.program, { algs := .ofEntries [(matchAt.id, matchAt)] }]
 
 abbrev M : Model := EcmaEngine.model .test262

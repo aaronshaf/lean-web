@@ -290,8 +290,8 @@ pub fn define(name: &str, kind: &str, doc: &str, code: &Code, definitions: &mut 
         // code units.
         out.push_str("set_option exponentiation.threshold 16777216 in\n");
     }
-    if kind == "NameMap Idl.Missing" || kind == "Alg" && code.longest() > 32 {
-        // Some thousand entries in one tree, and an algorithm with very many steps.
+    if matches!(kind, "NameMap Idl.Missing" | "NameMap Intrinsic") || kind == "Alg" && code.longest() > 32 {
+        // Some thousand entries in one tree, or some hundred with their properties, and an algorithm with very many steps.
         out.push_str("set_option maxRecDepth 100000 in\n");
     }
     if !doc.is_empty() {

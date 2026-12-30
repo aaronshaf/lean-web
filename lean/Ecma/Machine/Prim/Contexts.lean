@@ -56,6 +56,30 @@ def secondContext (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Va
   | [], _ :: c :: _ => pure (.record c) σ
   | _, _ => .fail (.stuck n%"execution context stack") σ
 
+/-- The contexts that no call in tail position took the place of (`Act.discardResources`). -/
+def keptContexts (σ : M.Store) (cs : List Ref) : List Ref :=
+  cs.filter fun c => match M.field σ c n%"discarded" with
+    | .bool true => false
+    | _ => true
+
+def executionContexts (E : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  match args with
+  | [] => newList ((keptContexts σ E.context).map .record) σ
+  | _ => badArgs σ
+
+/-- A built-in function is known by its algorithm. -/
+def seenAsCaller (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
+  let answer (what : Name) (itself : Value M) : Res M (Value M) := match M.seenAsCaller what with
+    | .itself => pure itself σ
+    | .past => pure (.enum n%"past") σ
+    | .nobody => pure .null σ
+  match args with
+  | [.enum kind] => answer kind (.enum n%"itself")
+  | [.obj f] => match M.field σ f n%"Behaviour" with
+    | .alg a | .closure a _ => answer a (.obj f)
+    | _ => badArgs σ
+  | _ => badArgs σ
+
 def newContext (_ : Env M) (args : List (Value M)) (σ : M.Store) : Res M (Value M) :=
   match args with
   | [] => match M.alloc σ n%"execution context" [] with

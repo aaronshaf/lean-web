@@ -587,3 +587,128 @@ correction promise-try-without-a-wrap
         return promiseCapability.[[Promise]]
       return ? PromiseResolve(C, status.[[Value]])
     let promiseCapability = ? NewPromiseCapability(C)
+
+# A function that is not strict says who called it, and with what: `caller` and `arguments`, which the standard leaves room for
+# (sec-forbidden-extensions). What an engine makes of a built-in function in between, of `eval` and of generators is `#seenAsCaller`.
+correction caller-of-a-function
+  in sec-ecmascript-function-objects-call-thisargument-argumentslist [[Call]]
+  step 2
+    let calleeContext = PrepareForOrdinaryCall(F, undefined)
+  becomes
+    let calleeContext = PrepareForOrdinaryCall(F, undefined)
+    if #has(~caller-of-a-function~) and F.[[Strict]] is false and F has method [[Construct]] then set #component(calleeContext, ~Arguments~) = argumentsList
+
+correction caller-of-a-function
+  in sec-ecmascript-function-objects-construct-argumentslist-newtarget [[Construct]]
+  step 4
+    let calleeContext = PrepareForOrdinaryCall(F, newTarget)
+  becomes
+    let calleeContext = PrepareForOrdinaryCall(F, newTarget)
+    if #has(~caller-of-a-function~) and F.[[Strict]] is false and F has method [[Construct]] then set #component(calleeContext, ~Arguments~) = argumentsList
+
+correction caller-of-a-function
+  in sec-performeval PerformEval
+  step 20
+    let evalContext = #newCodeContext()
+  becomes
+    let evalContext = #newCodeContext()
+    if #has(~caller-of-a-function~) then set #component(evalContext, ~IsEval~) = true
+
+correction caller-of-a-function
+  in sec-execution-contexts
+  adds
+    components execution context
+      ~Arguments~
+      ~IsEval~
+
+correction caller-of-a-function
+  in sec-addrestrictedfunctionproperties
+  adds
+    operation SaysItsCaller(func: language value): Boolean
+      if func is an ECMAScript function object and func has method [[Construct]] and func.[[Strict]] is false then return true
+      return false
+
+    operation CallerOf(F: ECMAScript function object): function object | null
+      let isBelow = false
+      for each context in #executionContexts()
+        if isBelow is true then
+          let seen = CallerInContext(context)
+          if seen is not ~past~ then return seen
+        else if #component(context, ~Function~) is F then set isBelow = true
+      return null
+
+    operation CallerInContext(context: execution context): function object | null | ~past~
+      let code = #component(context, ~Function~)
+      if code is null then
+        if #component(context, ~IsEval~) is present then return #seenAsCaller(~eval~)
+        if #component(context, ~Generator~) is present then return #seenAsCaller(~iterator~)
+        return null
+      if code is not an ECMAScript function object then return #seenAsCaller(code)
+      let body = code.[[ECMAScriptCode]]
+      if body is an |Initializer| then return #seenAsCaller(~field~)
+      if code.[[Strict]] is true then return null
+      if body is a |GeneratorBody| or body is an |AsyncGeneratorBody| or body is an |AsyncFunctionBody| or body is an |AsyncConciseBody| then
+        if #seenAsCaller(~generator~) is null then return null
+      return code
+
+    operation ArgumentsOf(F: ECMAScript function object): Object | null
+      for each context in #executionContexts()
+        if #component(context, ~Function~) is F then return ArgumentsObjectOf(F, #component(context, ~Arguments~))
+      return null
+
+    operation ArgumentsObjectOf(F: ECMAScript function object, argumentsList: List of language value): Object
+      if IsSimpleParameterList of F.[[FormalParameters]] is false then return CreateUnmappedArgumentsObject(argumentsList)
+      let obj = OrdinaryObjectCreate(%Object.prototype%, « [[ParameterMap]] »)
+      set obj.[[ParameterMap]] = undefined
+      let index = 0
+      for each val in argumentsList
+        perform ! CreateDataPropertyOrThrow(obj, ! ToString(#toNumber(index)), val)
+        set index = index + 1
+      perform ! DefinePropertyOrThrow(obj, "length", Property Descriptor { [[Value]]: #toNumber(index), [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Value]]: F, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! DefinePropertyOrThrow(obj, %Symbol.iterator%, Property Descriptor { [[Value]]: %Array.prototype.values%, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      return obj
+
+# In the engines `Function.prototype` has them, and nothing else: they ask who *this* is.
+correction caller-on-the-prototype
+  in sec-addrestrictedfunctionproperties AddRestrictedFunctionProperties
+  step 1
+    assert realm.[[Intrinsics]] has field [[%ThrowTypeError%]]
+  becomes
+    if #has(~caller-on-the-prototype~) then return ~unused~
+    assert realm.[[Intrinsics]] has field [[%ThrowTypeError%]]
+
+correction caller-on-the-prototype
+  in sec-addrestrictedfunctionproperties
+  adds
+    function get Function.prototype.arguments
+      where #has(~caller-on-the-prototype~)
+      if SaysItsCaller(this) is false then throw TypeError
+      return ArgumentsOf(this)
+
+    function set Function.prototype.arguments(value)
+      where #has(~caller-on-the-prototype~)
+      if SaysItsCaller(this) is false then throw TypeError
+      return undefined
+
+    function get Function.prototype.caller
+      where #has(~caller-on-the-prototype~)
+      if SaysItsCaller(this) is false then throw TypeError
+      return CallerOf(this)
+
+    function set Function.prototype.caller(value)
+      where #has(~caller-on-the-prototype~)
+      if SaysItsCaller(this) is false then throw TypeError
+      return undefined
+
+# test262 asserts both: that `Function.prototype` has the functions that throw, and that a function which is not strict answers. So each
+# such function has the two properties itself, with the functions of `caller-on-the-prototype`.
+correction own-caller-of-a-function
+  in sec-makeconstructor MakeConstructor
+  step 3
+    set F.[[ConstructorKind]] = ~base~
+  becomes
+    set F.[[ConstructorKind]] = ~base~
+    if #has(~own-caller-of-a-function~) and SaysItsCaller(F) is true then
+      perform ! DefinePropertyOrThrow(F, "arguments", Property Descriptor { [[Get]]: %get Function.prototype.arguments%, [[Set]]: %set Function.prototype.arguments%, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! DefinePropertyOrThrow(F, "caller", Property Descriptor { [[Get]]: %get Function.prototype.caller%, [[Set]]: %set Function.prototype.caller%, [[Enumerable]]: false, [[Configurable]]: true })

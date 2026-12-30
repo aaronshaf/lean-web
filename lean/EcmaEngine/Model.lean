@@ -89,6 +89,7 @@ open Ecma
     | .spidermonkey, .power => BigIntRoom.powerSpiderMonkey (p.limits.bigIntBits / 64) x.natAbs y.natAbs
   annexB := p.annexB
   has := fun x => p.corrections.any (Nat.beq x)
+  seenAsCaller := p.callers.of
   nativeCode := p.nativeCode
   approximatePower := match p.mathFunctions with
     | .v8 => fun x y => some (V8.power x y)

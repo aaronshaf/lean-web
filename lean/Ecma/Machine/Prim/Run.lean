@@ -160,6 +160,8 @@ def run : Notation.Prim → Env M → List (Value M) → M.Store → Res M (Valu
   | .nativeFunctionSource => nativeFunctionSource
   | .listSeparator => listSeparator
   | .secondContext => secondContext
+  | .executionContexts => executionContexts
+  | .seenAsCaller => seenAsCaller
   | .occurrences => occurrences
   | .tableValue => tableValue
   | .codeUnitsAsCodePoints => codeUnitsAsCodePoints

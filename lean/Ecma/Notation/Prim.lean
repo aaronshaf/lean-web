@@ -494,6 +494,12 @@ inductive Prim where
   | topScriptContext
   /-- “the second to top element of the execution context stack” (§27.6.3.8) -/
   | secondContext
+  /-- the execution contexts on the execution context stack whose resources no call in tail position has discarded, from the running one down
+  (DIFFERENCES.md, `caller-of-a-function`) -/
+  | executionContexts
+  /-- what the *"caller"* of a function is where `a` called it: `a` itself, ~past~ for the one that called `a`, or *null*. `a` is a built-in
+  function object, or the name of another kind of code (DIFFERENCES.md, `caller-of-a-function`) -/
+  | seenAsCaller
   /-- “the current Realm Record” (§9.4) -/
   | currentRealm
   /-- “the active function object” (§9.4) -/

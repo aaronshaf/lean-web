@@ -414,10 +414,10 @@ def resumeTopContext (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : Li
 
 /-- "Discard all resources associated with the current execution context" (§15.10.3): it does not count for the limit
 on nested calls any more, where the profile has proper tail calls. It keeps its place on the stack until the call returns,
-which no program can see. -/
+which no program can see: the *"caller"* of a function passes over it (`Prim.keptContexts`). -/
 def discardResources (_ : Env M) (args : List (Value M)) (σ : M.Store) (cx : List Ref) : Acted M :=
   match args, cx, M.limits.tailCalls with
-  | [], c :: _, true => .ok (M.setField σ c n%"depth" (.math (.int (.ofNat (contextDepth σ cx - 1))))) cx
+  | [], c :: _, true => .ok (M.setField (M.setField σ c n%"depth" (.math (.int (.ofNat (contextDepth σ cx - 1))))) c n%"discarded" (.bool true)) cx
   | [], _, _ => .ok σ cx
   | _, _, _ => badArgs σ
 
