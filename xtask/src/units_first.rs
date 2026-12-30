@@ -393,7 +393,16 @@ impl Judge<'_> {
                     own.map(|unit| unit.unit.clone()).collect()
                 };
                 let (old, new) = (of(self.before), of(self.now));
-                (old.difference(&new).next().is_none()).then(|| {
+                // Units that this hand-off has written, too: nobody else could read them before it, and what is done now has been read.
+                let was_open = |name: &str| {
+                    let mut own = self.before.units.iter().filter(|unit| unit.text == *text);
+                    own.any(|unit| unit.unit == name && matches!(unit.state, State::ToWrite(_)))
+                };
+                let mut done = self.now.units.iter().filter(|unit| {
+                    unit.text == *text && matches!(unit.state, State::Done | State::LeftOut(_))
+                });
+                let has_read = old.difference(&new).next().is_some() || done.any(|unit| was_open(&unit.unit));
+                (!has_read).then(|| {
                     format!(
                         "says that it reads units of {text} a second time, and all {} that wait for that still do",
                         grouped(old.len())
@@ -654,6 +663,13 @@ mod tests {
         let wrong = listing(&[&BEFORE[..], &["wgsl:1 a table", "wgsl:2 read once"]].concat());
         assert_eq!(judged(&old, &wrong, &reads, None).0, [""; 0]);
         assert!(judged(&old, &old, &reads, None).0[0].contains("all 2 that wait for that still do"));
+        // One that the same hand-off has written, and that was read there.
+        let (open, read) = (
+            listing(&[&BEFORE[..], &["wgsl:1 a table", "wgsl:2 a table"]].concat()),
+            listing(&[&BEFORE[..], &["wgsl:1 done", "wgsl:2 read once"]].concat()),
+        );
+        assert_eq!(judged(&open, &read, &reads, None).0, [""; 0]);
+        assert_eq!(judged(&open, &open, &reads, None).0.len(), 1);
     }
 
     /// spec 006 FR14: every commit names its lane, once, and one that the order has; a lane that writes texts does not change the order.
