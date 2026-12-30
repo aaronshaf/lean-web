@@ -2,6 +2,143 @@
 # (`crates/wasm-gen/src/marks.rs` has what there is). `wasm-gen units <unit>` prints the words of a unit, and with `--lean` what its mark
 # names. A mark counts when a second agent has read it, which `readings.txt` keeps.
 
+# binary/conventions
+binary/conventions:_Conventions,_paragraph_1 reader
+binary/conventions:_Conventions,_paragraph_2 Wasm.Binary.decode_iff, Wasm.Spec.Bmodule
+binary/conventions:_Conventions,_paragraph_3 Wasm.Binary.decode_iff, Wasm.Sentences.module_is_unique
+binary/conventions:_Conventions,_paragraph_4 reader
+binary/conventions:_Conventions,_paragraph_5,_a_note Wasm.Binary.decode_iff, Wasm.Sentences.trailing_zeros_are_allowed
+binary/conventions:_Conventions,_paragraph_6 reader
+binary/conventions:_Conventions,_paragraph_7,_a_note reader
+binary/conventions:_Conventions,_Grammar,_paragraph_1 reader
+binary/conventions:_Conventions,_Grammar,_paragraph_2 reader
+binary/conventions:_Conventions,_Grammar,_paragraph_3 reader
+binary/conventions:_Conventions,_Grammar,_paragraph_4 Wasm.Spec.BfN
+binary/conventions:_Conventions,_Grammar,_paragraph_5 Wasm.Spec.Bexpr
+binary/conventions:_Conventions,_Grammar,_paragraph_6 reader
+binary/conventions:_Conventions,_Grammar,_paragraph_7 Wasm.Spec.Bglobal, Wasm.Spec.Bdata
+binary/conventions:_Conventions,_Grammar,_paragraph_8 Wasm.Spec.Bnumtype
+binary/conventions:_Conventions,_Grammar,_paragraph_9 Wasm.Spec.Binstr
+binary/conventions:_Conventions,_Grammar,_paragraph_10 Wasm.Spec.BuN, Wasm.Spec.Bfunc
+binary/conventions:_Conventions,_Grammar,_paragraph_11 Wasm.Spec.Bcode
+binary/conventions:_Conventions,_Grammar,_paragraph_12,_a_note head
+binary/conventions:_Conventions,_Grammar,_paragraph_13,_a_note Wasm.Sentences.number_types_are_four
+binary/conventions:_Conventions,_Grammar,_paragraph_14,_a_note head
+binary/conventions:_Conventions,_Grammar,_paragraph_15,_a_note Wasm.Sentences.flags_of_limits; issue wasm-words-beside-grammars
+binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_1 head
+binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_2 Wasm.Spec.Bsection_
+binary/conventions:_Conventions,_Auxiliary_Notation,_paragraph_3 Wasm.Spec.Bsection_, Wasm.Spec.Bcode
+binary/conventions:_Conventions,_Lists,_paragraph_1 Wasm.Spec.Blist
+
+# binary/instructions
+binary/instructions:_Instructions,_paragraph_1 Wasm.Sentences.blocks_are_delimited, Wasm.Sentences.table_instructions, Wasm.Sentences.reference_instructions, Wasm.Sentences.aggregate_instructions, Wasm.Sentences.numeric_instructions, Wasm.Sentences.vector_instructions; issue wasm-words-beside-grammars
+binary/instructions:_Instructions,_paragraph_2,_a_note reader
+binary/instructions:_Instructions,_paragraph_3,_a_note reader
+binary/instructions:_Instructions,_Parametric_Instructions,_paragraph_1 Wasm.Sentences.parametric_instructions
+binary/instructions:_Instructions,_Control_Instructions,_paragraph_1 Wasm.Sentences.blocks_are_delimited
+binary/instructions:_Instructions,_Control_Instructions,_paragraph_2 Wasm.Spec.Bblocktype
+binary/instructions:_Instructions,_Control_Instructions,_paragraph_3,_a_note Wasm.Sentences.else_can_be_omitted
+binary/instructions:_Instructions,_Control_Instructions,_paragraph_4,_a_note Wasm.Sentences.types_begin_with_negative_numbers, Wasm.Sentences.every_index_has_a_sign, Wasm.Spec.Bblocktype; issue wasm-words-beside-grammars
+binary/instructions:_Instructions,_Variable_Instructions,_paragraph_1 Wasm.Sentences.variable_instructions
+binary/instructions:_Instructions,_Table_Instructions,_paragraph_1 Wasm.Sentences.table_instructions
+binary/instructions:_Instructions,_Memory_Instructions,_paragraph_1 Wasm.Sentences.instruction_is_unique, Wasm.Sentences.loads_and_stores, Wasm.Sentences.bit_six_is_about_the_memory
+binary/instructions:_Instructions,_Reference_Instructions,_paragraph_1 Wasm.Sentences.reference_instructions
+binary/instructions:_Instructions,_Aggregate_Instructions,_paragraph_1 Wasm.Sentences.aggregate_instructions
+binary/instructions:_Instructions,_Numeric_Instructions,_paragraph_1 Wasm.Sentences.instruction_is_unique, Wasm.Sentences.numeric_instructions
+binary/instructions:_Instructions,_Numeric_Instructions,_paragraph_2 Wasm.Sentences.numeric_instructions
+binary/instructions:_Instructions,_Numeric_Instructions,_paragraph_3 Wasm.Sentences.numeric_instructions
+binary/instructions:_Instructions,_Numeric_Instructions,_paragraph_4 Wasm.Sentences.numeric_instructions
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_1 Wasm.Sentences.instruction_is_unique, Wasm.Sentences.vector_instructions
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_2 Wasm.Sentences.vector_instructions
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_3 Wasm.Sentences.vector_instructions, Wasm.Spec.inv_ibytes_
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_4 Wasm.Sentences.vector_instructions
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_5 Wasm.Sentences.vector_instructions
+binary/instructions:_Instructions,_Vector_Instructions,_paragraph_6 Wasm.Sentences.vector_instructions
+binary/instructions:_Instructions,_Expressions,_paragraph_1 Wasm.Spec.Bexpr
+
+# binary/modules
+binary/modules:_Modules,_paragraph_1 Wasm.Sentences.module_is_its_sections, Wasm.Binary.Contents, Wasm.Binary.Contents.module, Wasm.Binary.functionsOf
+binary/modules:_Modules,_paragraph_2,_a_note reader
+binary/modules:_Modules,_Indices,_paragraph_1 Wasm.Spec.Btypeidx, Wasm.Spec.Btagidx, Wasm.Spec.Bglobalidx, Wasm.Spec.Bmemidx, Wasm.Spec.Btableidx, Wasm.Spec.Bfuncidx, Wasm.Spec.Bdataidx, Wasm.Spec.Belemidx, Wasm.Spec.Blocalidx, Wasm.Spec.Blabelidx, Wasm.Spec.Bfieldidx
+binary/modules:_Modules,_Indices,_paragraph_2 Wasm.Spec.Bexternidx
+binary/modules:_Modules,_Sections,_paragraph_1 head
+binary/modules:_Modules,_Sections,_paragraph_2 Wasm.Spec.Bsection_, Wasm.Binary.section_iff
+binary/modules:_Modules,_Sections,_paragraph_3 Wasm.Sentences.omitted_sections, Wasm.Sentences.sections_with_one_value, Wasm.Spec.Bsection_; issue wasm-words-beside-grammars
+binary/modules:_Modules,_Sections,_paragraph_4 Wasm.Spec.Bsection_
+binary/modules:_Modules,_Sections,_paragraph_5 Wasm.Sentences.omitted_sections
+binary/modules:_Modules,_Sections,_paragraph_6,_a_note Wasm.Sentences.contents_end_by_themselves, Wasm.Binary.section_iff, Wasm.Binary.sized_derives
+binary/modules:_Modules,_Sections,_paragraph_7 head
+binary/modules:_Modules,_Sections,_table_1 Wasm.Spec.Bcustomsec, Wasm.Spec.Btypesec, Wasm.Spec.Bimportsec, Wasm.Spec.Bfuncsec, Wasm.Spec.Btablesec, Wasm.Spec.Bmemsec, Wasm.Spec.Bglobalsec, Wasm.Spec.Bexportsec, Wasm.Spec.Bstartsec, Wasm.Spec.Belemsec, Wasm.Spec.Bcodesec, Wasm.Spec.Bdatasec, Wasm.Spec.Bdatacntsec, Wasm.Spec.Btagsec
+binary/modules:_Modules,_Sections,_paragraph_8,_a_note Wasm.Sentences.ids_of_sections, Wasm.Binary.parts
+binary/modules:_Modules,_Custom_Section,_paragraph_1 Wasm.Sentences.custom_sections, Wasm.Spec.Bcustomsec, Wasm.Spec.Bcustom, Wasm.Binary.Sections
+binary/modules:_Modules,_Custom_Section,_paragraph_2,_a_note Wasm.Sentences.custom_sections, Wasm.Sentences.module_is_its_sections, Wasm.Binary.Sections
+binary/modules:_Modules,_Type_Section,_paragraph_1 Wasm.Spec.Btypesec, Wasm.Spec.Btype, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Import_Section,_paragraph_1 Wasm.Spec.Bimportsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Function_Section,_paragraph_1 Wasm.Spec.Bfuncsec, Wasm.Spec.Bcodesec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Table_Section,_paragraph_1 Wasm.Spec.Btablesec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Table_Section,_paragraph_2,_a_note Wasm.Sentences.table_types_do_not_begin_with_0x40, Wasm.Spec.Btable
+binary/modules:_Modules,_Memory_Section,_paragraph_1 Wasm.Spec.Bmemsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Global_Section,_paragraph_1 Wasm.Spec.Bglobalsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Export_Section,_paragraph_1 Wasm.Spec.Bexportsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Start_Section,_paragraph_1 Wasm.Spec.Bstartsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Element_Section,_paragraph_1 Wasm.Spec.Belemsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Element_Section,_paragraph_2,_a_note Wasm.Sentences.bits_of_element_segments
+binary/modules:_Modules,_Element_Section,_paragraph_3,_a_note reader
+binary/modules:_Modules,_Code_Section,_paragraph_1 Wasm.Spec.Bcodesec, Wasm.Spec.Bfuncsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Code_Section,_paragraph_2 head
+binary/modules:_Modules,_Code_Section,_paragraph_3 Wasm.Spec.Bcode
+binary/modules:_Modules,_Code_Section,_paragraph_4 Wasm.Spec.Bfunc
+binary/modules:_Modules,_Code_Section,_paragraph_5 Wasm.Spec.Bfunc
+binary/modules:_Modules,_Code_Section,_paragraph_6 Wasm.Spec.Blocals
+binary/modules:_Modules,_Code_Section,_paragraph_7 Wasm.Spec.Blocals
+binary/modules:_Modules,_Code_Section,_paragraph_8 Wasm.Sentences.code_has_its_size
+binary/modules:_Modules,_Code_Section,_paragraph_9,_a_note Wasm.Sentences.contents_end_by_themselves, Wasm.Sentences.code_has_its_size
+binary/modules:_Modules,_Data_Section,_paragraph_1 Wasm.Spec.Bdatasec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Data_Section,_paragraph_2,_a_note Wasm.Sentences.bits_of_data_segments
+binary/modules:_Modules,_Data_Count_Section,_paragraph_1 Wasm.Spec.Bdatacntsec, Wasm.Sentences.sections_fit_together, Wasm.Sentences.module_is_its_sections
+binary/modules:_Modules,_Data_Count_Section,_paragraph_2,_a_note reader
+binary/modules:_Modules,_Tag_Section,_paragraph_1 Wasm.Spec.Btagsec, Wasm.Spec.Bmodule
+binary/modules:_Modules,_Modules,_paragraph_1 Wasm.Spec.Bmagic, Wasm.Spec.Bversion, Wasm.Sentences.module_is_its_sections
+binary/modules:_Modules,_Modules,_paragraph_2 Wasm.Sentences.module_is_its_sections, Wasm.Binary.Sections, Wasm.Binary.parts, Wasm.Sentences.sections_are_there_once, Wasm.Sentences.omitted_sections, Wasm.Sentences.sections_with_one_value; issue wasm-words-beside-grammars
+binary/modules:_Modules,_Modules,_paragraph_3 Wasm.Sentences.sections_fit_together, Wasm.Sentences.module_is_its_sections
+binary/modules:_Modules,_Modules,_paragraph_4 Wasm.Sentences.sections_fit_together, Wasm.Sentences.module_is_its_sections, Wasm.Binary.usesData, Wasm.Binary.dataidx_funcs_iff
+binary/modules:_Modules,_Modules,_paragraph_5,_a_note reader
+
+# binary/types
+binary/types:_Types,_paragraph_1,_a_note Wasm.Sentences.types_begin_with_negative_numbers
+binary/types:_Types,_Number_Types,_paragraph_1 Wasm.Sentences.number_types_are_four
+binary/types:_Types,_Vector_Types,_paragraph_1 Wasm.Spec.Bvectype
+binary/types:_Types,_Heap_Types,_paragraph_1 Wasm.Spec.Bheaptype, Wasm.Spec.Babsheaptype
+binary/types:_Types,_Heap_Types,_paragraph_2,_a_note Wasm.Sentences.no_type_is_bottom
+binary/types:_Types,_Reference_Types,_paragraph_1 Wasm.Spec.Breftype
+binary/types:_Types,_Value_Types,_paragraph_1 Wasm.Spec.Bvaltype
+binary/types:_Types,_Value_Types,_paragraph_2,_a_note Wasm.Sentences.no_type_is_bottom
+binary/types:_Types,_Value_Types,_paragraph_3,_a_note Wasm.Sentences.types_begin_with_negative_numbers
+binary/types:_Types,_Result_Types,_paragraph_1 Wasm.Spec.Bresulttype
+binary/types:_Types,_Composite_Types,_paragraph_1 Wasm.Spec.Bcomptype
+binary/types:_Types,_Recursive_Types,_paragraph_1 Wasm.Spec.Brectype, Wasm.Spec.Bsubtype
+binary/types:_Types,_Limits,_paragraph_1 Wasm.Sentences.flags_of_limits
+binary/types:_Types,_Tag_Types,_paragraph_1 Wasm.Spec.Btagtype, Wasm.Spec.Tagtype_ok
+binary/types:_Types,_Tag_Types,_paragraph_2,_a_note reader
+binary/types:_Types,_Global_Types,_paragraph_1 Wasm.Spec.Bglobaltype, Wasm.Spec.Bmut
+binary/types:_Types,_Memory_Types,_paragraph_1 Wasm.Spec.Bmemtype
+binary/types:_Types,_Table_Types,_paragraph_1 Wasm.Spec.Btabletype
+binary/types:_Types,_External_Types,_paragraph_1 Wasm.Spec.Bexterntype
+
+# binary/values
+binary/values:_Values,_Bytes,_paragraph_1 Wasm.Spec.Bbyte
+binary/values:_Values,_Integers,_paragraph_1 Wasm.Sentences.unsigned_format, Wasm.Sentences.signed_format, Wasm.Spec.BiN
+binary/values:_Values,_Integers,_paragraph_2 Wasm.Sentences.unsigned_format
+binary/values:_Values,_Integers,_paragraph_3 Wasm.Sentences.signed_format
+binary/values:_Values,_Integers,_paragraph_4 Wasm.Spec.BiN
+binary/values:_Values,_Integers,_paragraph_5,_a_note Wasm.Sentences.trailing_zeros_are_allowed, Wasm.Sentences.unsigned_format, Wasm.Sentences.signed_format
+binary/values:_Values,_Integers,_paragraph_6,_a_note Wasm.Sentences.unused_bits_are_given, Wasm.Sentences.unsigned_format, Wasm.Sentences.signed_format
+binary/values:_Values,_Floating-Point,_paragraph_1 Wasm.Spec.BfN, Wasm.Numbers.inv_fbytes_iff, Wasm.Spec.fbytes_
+binary/values:_Values,_Names,_paragraph_1 Wasm.Spec.Bname, Wasm.Binary.utf8_eq
+binary/values:_Values,_Names,_paragraph_2 head
+binary/values:_Values,_Names,_paragraph_3 Wasm.Spec.cont
+binary/values:_Values,_Names,_paragraph_4,_a_note Wasm.Sentences.names_are_not_terminated
+
 # exec/numerics
 exec/numerics:_Numerics,_paragraph_1 reader
 exec/numerics:_Numerics,_paragraph_2 Wasm.Nans.mem_nans, Wasm.Spec.binop_
