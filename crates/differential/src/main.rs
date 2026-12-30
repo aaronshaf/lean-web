@@ -168,7 +168,7 @@ fn run(args: &[String]) -> Result<bool> {
             (0..settings.jobs.max(1)).map(|i| scope.spawn(move || search.run(sides(i, LIMITS)))).collect();
         threads.into_iter().try_for_each(|thread| thread.join().expect("no thread panicked"))
     })?;
-    Ok(search.report())
+    search.report()
 }
 
 /// What to do instead of comparing new programs with an engine.
@@ -322,10 +322,13 @@ impl Search<'_> {
     }
 
     /// Say what came of it; whether nothing differs.
-    fn report(self) -> bool {
+    fn report(self) -> Result<bool> {
         let last = self.next.load(Ordering::Relaxed).saturating_sub(1);
         let mut tally = std::mem::take(&mut *self.tally.lock().expect("no thread panicked"));
         let not_there: usize = tally.unsupported.values().sum();
+        let known: usize = tally.known.values().sum();
+        let differ = tally.different.len();
+        conformance::Compared { cases: tally.same + known + differ, differ }.say()?;
         println!("seeds {} to {last}, in {} s", self.settings.seed, self.settings.seconds);
         println!(
             "{} programs did the same, {not_there} the same until something is not there yet, {} took too long, {} are \
@@ -355,7 +358,7 @@ impl Search<'_> {
             let more = tally.different.len() - REDUCED;
             println!("\n… and {more} more, in {}", self.settings.directory.display());
         }
-        tally.different.is_empty()
+        Ok(tally.different.is_empty())
     }
 }
 

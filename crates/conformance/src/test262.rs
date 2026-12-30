@@ -49,7 +49,13 @@ impl Runs for Test262 {
         self.suite.join("test").join(slice).exists()
     }
 
+    /// All of `test/`, whatever is there.
     fn whole(&self) -> Vec<String> {
+        vec![String::new()]
+    }
+
+    /// Whoever adds one of these names it.
+    fn first(&self) -> Vec<String> {
         Vec::new()
     }
 

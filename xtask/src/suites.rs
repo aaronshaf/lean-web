@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use conformance::{
-    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262,
+    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262, Whole,
 };
 use versions::{VersionSet, Versions};
 
@@ -196,6 +196,12 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
 pub fn expected(repo: &Repo, set: VersionSet<'_>) -> Result<Summary> {
     let (suite, expectations) = of_test262(repo, set)?;
     conformance::expected(&suite, &expectations, set.name)
+}
+
+/// Every run of test262, with what its expectations say of it: nothing is run.
+pub fn whole(repo: &Repo, set: VersionSet<'_>) -> Result<Whole> {
+    let (suite, expectations) = of_test262(repo, set)?;
+    conformance::whole(&suite, &expectations, set.name)
 }
 
 /// The suite, and where its expectations are.

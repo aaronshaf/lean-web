@@ -1,0 +1,1095 @@
+//! What measures each text once it is written, and what of that is still missing (spec 006 FR16). `xtask/measures.toml` has for a text the modules that its Lean is
+//! in, its suites and its comparisons. What says how these went is only what commands write: the expectations of a suite (`conformance --update`), and the record of
+//! `cargo xtask measure <text>` in `tests/measured/`, which has a number of the Lean and of the inputs that it is about, so that other Lean makes it void.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::path::Path;
+use std::thread::ScopedJoinHandle;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use conformance::{Cause, Compared, DEPTH, NO_EDITION, NO_TEST, Status, Whole, is_in};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
+use versions::{DEFAULT_SET, Versions};
+
+use crate::cli::{Args, Verdict};
+use crate::coverage::{Listed, State, Texts, grouped};
+use crate::lanes::Name;
+use crate::modules::{self, Module};
+use crate::own_suites::OwnSuite;
+use crate::repo::{self, Repo};
+use crate::tree::{Finding, Tree};
+use crate::{differential, generate, own_comparisons, own_suites, suites};
+
+pub const FILE: &str = "xtask/measures.toml";
+
+/// Where the records are.
+const RECORDS: &str = "tests/measured/";
+
+/// What begins the reason of a text that nobody has published a suite of, or that nothing does the same as.
+const NONE: &str = "none: ";
+
+/// The entries: each by the name of its text, or by a name of its own for texts that are measured together.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct Measures(BTreeMap<String, Measure>);
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measure {
+    /// The texts that are measured together, by names as in `xtask/lanes.toml`. Without them the entry is for the text that it is called by.
+    #[serde(default)]
+    texts: Vec<Name>,
+    /// The modules that its Lean is in, a prefix for each group of them, `Shaders.Wgsl`: those that a record is about.
+    pub lean: Vec<String>,
+    /// Every public suite of it, `shaders/cts`, each with how many tests are published, `231,543 cases of …`; or `none: <why>`.
+    pub suites: Several,
+    /// What it is compared with on inputs that a program makes, `shaders/chromium`, each with what does the same there, and with how many cases at least where these
+    /// are fewer than `LEAST`: `200 streams, for each takes a minute: …`; or `none: <why>`.
+    pub comparisons: Several,
+    /// The suites and comparisons that need another text too, each with that text: they are asked for when that is written.
+    #[serde(default)]
+    pub after: BTreeMap<String, String>,
+}
+
+/// Names, each with what it is, or the reason why there is none.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Several {
+    None(String),
+    Named(BTreeMap<String, String>),
+}
+
+impl Several {
+    fn named(&self) -> impl Iterator<Item = (&String, &String)> {
+        let named = if let Several::Named(named) = self { Some(named) } else { None };
+        named.into_iter().flatten()
+    }
+
+    fn why_none(&self) -> Option<&str> {
+        match self {
+            Several::None(why) => why.strip_prefix(NONE).map(str::trim).filter(|why| !why.is_empty()),
+            Several::Named(_) => None,
+        }
+    }
+}
+
+impl Measures {
+    pub fn read(text: &str) -> Result<Measures> {
+        let measures: Measures = toml::from_str(text).with_context(|| format!("reading {FILE}"))?;
+        for (text, measure) in &measures.0 {
+            ensure!(!measure.lean.is_empty(), "{FILE}: {text} does not say which modules its Lean is in");
+            for (what, own) in [("suites", &measure.suites), ("comparisons", &measure.comparisons)] {
+                let is_said =
+                    own.named().next().is_some() && own.named().all(|(_, what)| !what.trim().is_empty());
+                ensure!(
+                    is_said || own.why_none().is_some(),
+                    "{FILE}: {text}: `{what}` has names, each with what it is, or says why there is none: `{NONE}<why>`"
+                );
+            }
+            for (suite, what) in measure.suites.named() {
+                ensure!(
+                    number_at_the_start(what).is_some(),
+                    "{FILE}: {text}: {suite} begins with how many tests are published, `231,543 cases of …`"
+                );
+                let slice = suite.split_once('/').map_or("", |(first, rest)| {
+                    if first == TEST262 { rest } else { rest.split_once('/').map_or("", |(_, rest)| rest) }
+                });
+                ensure!(
+                    slice.split('/').count() <= DEPTH,
+                    "{FILE}: {text}: {suite} is more than {DEPTH} directories deep"
+                );
+            }
+            let names: BTreeSet<&String> = measure.names().collect();
+            if let Some(other) = measure.after.keys().find(|name| !names.contains(name)) {
+                bail!("{FILE}: {text} has no suite and no comparison `{other}` that could wait");
+            }
+        }
+        Ok(measures)
+    }
+
+    /// Those of a checkout; none from before there was such a file.
+    fn of(tree: &Tree) -> Result<Option<Measures>> {
+        tree.files.get(FILE).map(|text| Measures::read(text)).transpose()
+    }
+
+    /// Every name of every entry, with that entry.
+    fn each(&self) -> impl Iterator<Item = (Name, (&String, &Measure))> {
+        self.0.iter().flat_map(|(entry, measure)| {
+            let own = match &measure.texts[..] {
+                [] => vec![Name::from(entry.clone())],
+                own => own.to_vec(),
+            };
+            own.into_iter().map(move |name| (name, (entry, measure)))
+        })
+    }
+
+    /// The entry of a text, or of what is one subsystem's of it, with its name. One that names the text itself comes before one for many.
+    fn get(&self, text: &str, subsystem: &str) -> Option<(&String, &Measure)> {
+        let own = |is_one: bool| {
+            self.each().find(|(name, _)| name.is_one() == is_one && name.is_for(text, subsystem))
+        };
+        own(true).or_else(|| own(false)).map(|(_, entry)| entry)
+    }
+
+    /// The texts that something of these texts waits for.
+    pub fn waited_for<'a>(&'a self, texts: impl Iterator<Item = (&'a str, &'a str)>) -> BTreeSet<&'a str> {
+        let own = texts.filter_map(|(text, subsystem)| self.get(text, subsystem));
+        own.flat_map(|(_, measure)| measure.after.values()).map(String::as_str).collect()
+    }
+
+    /// Every suite that an entry names, with what it is.
+    fn suites(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.0.values().flat_map(|measure| measure.suites.named())
+    }
+
+    /// What each entry is asked for: its suites with how many tests these have, its comparisons, and what of both waits for which text.
+    fn asked(&self) -> Asked {
+        let of = |(entry, measure): (&String, &Measure)| {
+            let what = |(name, what): (&String, &String)| {
+                let after = measure.after.get(name).cloned();
+                (name.clone(), (number_at_the_start(what).unwrap_or(0), after))
+            };
+            (entry.clone(), measure.suites.named().chain(measure.comparisons.named()).map(what).collect())
+        };
+        self.0.iter().map(of).collect()
+    }
+
+    /// What is wrong with the names, held against the texts, each with a subsystem, and the modules that there are.
+    fn wrong(&self, modules: &[Module], texts: &BTreeSet<(&str, &str)>) -> Vec<String> {
+        let mut found = Vec::new();
+        let mut seen = BTreeSet::new();
+        for (name, (entry, _)) in self.each() {
+            if !texts.iter().any(|(text, subsystem)| name.is_for(text, subsystem)) {
+                found.push(format!("{entry}: `{name}` is no text that `cargo xtask coverage` prints"));
+            }
+            if !seen.insert(name.to_string()) {
+                found.push(format!("{entry}: `{name}` has another entry too"));
+            }
+        }
+        for (entry, measure) in &self.0 {
+            let is_none = |start: &&String| !modules.iter().any(|module| is_within(&module.name, start));
+            found.extend(
+                measure.lean.iter().filter(is_none).map(|start| format!("{entry}: no module `{start}`")),
+            );
+            let own: Vec<&str> = texts
+                .iter()
+                .filter(|(text, subsystem)| self.get(text, subsystem).is_some_and(|(own, _)| own == entry))
+                .map(|(text, _)| *text)
+                .collect();
+            for (name, after) in &measure.after {
+                if own.contains(&after.as_str()) || !texts.iter().any(|(text, _)| text == after) {
+                    found.push(format!("{entry}: {name} waits for `{after}`, which is no other text"));
+                }
+            }
+        }
+        found
+    }
+}
+
+/// What each entry is asked for, by the names of its suites and comparisons: how many tests or cases, and the text that one waits for.
+pub type Asked = BTreeMap<String, BTreeMap<String, (usize, Option<String>)>>;
+
+/// What an entry asked for at one commit and does not any more at another: a suite or a comparison that is gone, that has fewer tests, or that waits for a text. Who
+/// is to be measured does not decide that (spec 006 FR16).
+pub fn less_asked(before: &Asked, now: &Asked) -> Vec<String> {
+    let mut found = Vec::new();
+    for (entry, was) in before {
+        for (name, (number, after)) in was {
+            // An entry can be put together with others under a new name.
+            let of_entry = now.get(entry).and_then(|own| own.get(name));
+            let is_now = of_entry.or_else(|| now.values().find_map(|own| own.get(name)));
+            found.extend(match is_now {
+                None => Some(format!("{entry} is not asked for {name} any more")),
+                Some((now, _)) if now < number => Some(format!(
+                    "{entry} is asked for {} of {name}, and was for {}",
+                    grouped(*now),
+                    grouped(*number)
+                )),
+                Some((_, later)) if later != after && later.is_some() => Some(format!(
+                    "{entry} is not asked for {name} before `{}` is written",
+                    later.as_deref().unwrap_or_default()
+                )),
+                Some(_) => None,
+            });
+        }
+    }
+    found
+}
+
+impl Measure {
+    /// Every suite and comparison.
+    pub fn names(&self) -> impl Iterator<Item = &String> {
+        self.suites.named().chain(self.comparisons.named()).map(|(name, _)| name)
+    }
+}
+
+fn is_within(module: &str, start: &str) -> bool {
+    module.strip_prefix(start).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+/// The number that the text of an entry begins with: `231,543 cases of …`.
+fn number_at_the_start(text: &str) -> Option<usize> {
+    let end = text.find(|c: char| !c.is_ascii_digit() && c != ',').unwrap_or(text.len());
+    text[..end].replace(',', "").parse().ok()
+}
+
+/// What a text still needs to be through besides its units.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Lack {
+    /// Nobody has said what measures it.
+    Nothing,
+    /// A suite or a comparison that no crate has yet, with what it is.
+    NotBuilt { name: String, what: String },
+    /// A suite whose runs nobody knows here: something that it reads is not there.
+    NotKnown { name: String, why: String },
+    /// Runs of a suite that do not pass and that nothing explains, those that nobody asks for among them.
+    Runs { name: String, open: Open },
+    /// A comparison without a record, or with one of other Lean.
+    NotCompared { name: String, is_void: bool },
+    /// One with fewer cases than its entry asks for.
+    TooFew { name: String, cases: usize, least: usize },
+    /// Cases of a comparison that differ and that nothing explains.
+    Differs { name: String, cases: usize },
+}
+
+/// How far a suite is, or a slice of one, of all that is published of it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Open {
+    /// How many runs there are, or are published when that is more.
+    pub all: usize,
+    /// How many of them do not pass and are not explained.
+    pub open: usize,
+    /// How many of these are asked for: they are in a slice that runs, and no list leaves them out.
+    pub asked: usize,
+    /// What they say, the most first.
+    pub most: Vec<(String, usize)>,
+}
+
+/// How far what a lack is about has come; the greater one is further. First what is not there yet, what is there and has not run, and what is left when it runs. Then
+/// how many runs pass or are explained, so that whoever runs more is never behind; and then how many are asked for.
+pub type Progress = (usize, i64, i64);
+
+impl Lack {
+    pub fn progress(&self) -> Progress {
+        let number = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
+        match self {
+            Lack::Nothing => (0, 0, 0),
+            Lack::NotBuilt { .. } => (1, 0, 0),
+            Lack::NotKnown { .. } | Lack::NotCompared { is_void: false, .. } => (2, 0, 0),
+            Lack::NotCompared { is_void: true, .. } => (3, 0, 0),
+            Lack::TooFew { cases, .. } => (3, number(*cases), 0),
+            Lack::Runs { open: Open { all, open, asked, .. }, .. } => {
+                (4, number(*all) - number(*open), number(*asked))
+            }
+            Lack::Differs { cases, .. } => (4, -number(*cases), 0),
+        }
+    }
+
+    /// The suite or the comparison that it is about.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            Lack::Nothing => None,
+            Lack::NotBuilt { name, .. }
+            | Lack::NotKnown { name, .. }
+            | Lack::Runs { name, .. }
+            | Lack::NotCompared { name, .. }
+            | Lack::TooFew { name, .. }
+            | Lack::Differs { name, .. } => Some(name),
+        }
+    }
+}
+
+impl std::fmt::Display for Lack {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Lack::Nothing => write!(f, "nobody has said what measures it: an entry in {FILE}"),
+            Lack::NotBuilt { name, what } => write!(f, "{name}: it is to be built: {what}"),
+            Lack::NotKnown { name, why } => write!(f, "{name}: {why}"),
+            Lack::Runs { name, open: Open { all, open, most, .. } } => {
+                write!(
+                    f,
+                    "{name}: {} of {} runs do not pass and nothing explains them",
+                    grouped(*open),
+                    grouped(*all)
+                )?;
+                most.iter().try_for_each(|(what, runs)| write!(f, "\n        {:>8}  {what}", grouped(*runs)))
+            }
+            Lack::NotCompared { name, is_void: false } => write!(f, "{name}: nobody has compared it"),
+            Lack::NotCompared { name, is_void: true } => {
+                write!(f, "{name}: its Lean or an input is another one since it was compared")
+            }
+            Lack::TooFew { name, cases, least } => {
+                write!(
+                    f,
+                    "{name}: it was compared on {} cases, and {} is the least",
+                    grouped(*cases),
+                    grouped(*least)
+                )
+            }
+            Lack::Differs { name, cases } => {
+                write!(f, "{name}: {} cases differ and nothing explains them", grouped(*cases))
+            }
+        }
+    }
+}
+
+/// What a text lacks, with what waits for another text, and what it has none of.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Measured {
+    /// The name of its entry, or its own when it has none.
+    pub entry: String,
+    pub lacks: Vec<Lack>,
+    /// The comparisons that were done on other Lean than this, less than a day ago: they are to be done again, and the next text need not wait for that.
+    #[serde(default)]
+    pub again: Vec<String>,
+    /// What it lacks as well, and is not asked for until another text is written: each with that text.
+    #[serde(default)]
+    pub later: Vec<(Lack, String)>,
+    /// Why it has no suites, or no comparisons.
+    #[serde(default)]
+    pub none: Vec<String>,
+}
+
+impl Measured {
+    /// How far everything is that is lacking, by its name.
+    pub fn by_name(&self) -> BTreeMap<&str, Progress> {
+        self.lacks.iter().map(|lack| (lack.name().unwrap_or_default(), lack.progress())).collect()
+    }
+}
+
+/// The one place where a suite's own mistakes are.
+const DISAGREEMENTS: &str = "docs/disagreements.md";
+
+/// Whether a run that does not pass is as it is meant to be. A wrong answer can be one that the suite has against the text, by the page of the disagreements. A test that
+/// was not run is left out since it is none, since no edition has what it is about, or by a decision; what the Lean cannot do yet is left out by a decision alone. One
+/// that ends in a crash, or at a limit, is ours whatever explains it.
+fn is_meant(cause: &Cause, is_explained: &dyn Fn(&Cause) -> bool) -> bool {
+    let by = cause.explained.as_deref().unwrap_or_default();
+    match cause.status {
+        Status::Fail => is_explained(cause),
+        Status::Skip if cause.why.starts_with("unsupported") => {
+            is_explained(cause) && ![DISAGREEMENTS, NO_EDITION, NO_TEST].contains(&by)
+        }
+        Status::Skip => is_explained(cause) && by != DISAGREEMENTS,
+        Status::Pass | Status::Crash | Status::Timeout => false,
+    }
+}
+
+/// Every run of each suite that is there and that an entry names, or why nobody knows them.
+pub type Suites = BTreeMap<String, Result<Whole, String>>;
+
+/// What is known of the suites and the comparisons of a checkout, by their names.
+#[derive(Clone, Debug, Default)]
+struct There {
+    suites: Suites,
+    /// Every comparison with the inputs that it reads, each with its version and hash.
+    comparisons: BTreeMap<String, BTreeMap<String, String>>,
+    /// The records, by the comparison below its entry.
+    records: BTreeMap<String, Record>,
+}
+
+/// Ask every suite that is there and that an entry names for all that it has: only a suite knows what its expectations do not say.
+fn ask(repo: &Repo, tree: &Tree, measures: &Measures) -> Result<Suites> {
+    let versions = Versions::load(&repo.root)?;
+    let set = versions.set(DEFAULT_SET)?;
+    let is_asked = |suite: &str| measures.suites().any(|(name, _)| is_in(name, suite));
+    let own: Vec<OwnSuite> =
+        own_suites::all(tree)?.into_iter().filter(|suite| is_asked(&suite.name)).collect();
+    std::thread::scope(|scope| {
+        let mut all: Vec<_> =
+            own.iter().map(|suite| (suite.name.clone(), scope.spawn(|| suite.whole(repo, set)))).collect();
+        if is_asked(TEST262) {
+            all.push((TEST262.to_string(), scope.spawn(|| suites::whole(repo, set))));
+        }
+        let of = |(name, whole): (String, ScopedJoinHandle<'_, Result<Whole>>)| {
+            (name, whole.join().expect("no thread panicked").map_err(|why| format!("{why:#}")))
+        };
+        Ok(all.into_iter().map(of).collect())
+    })
+}
+
+/// The suite of the main project.
+const TEST262: &str = "test262";
+
+impl There {
+    fn of(tree: &Tree, suites: Suites) -> Result<There> {
+        let own = comparisons(tree)?.into_iter().map(|(name, inputs)| Ok((name, inputs_of(tree, &inputs)?)));
+        Ok(There { suites, comparisons: own.collect::<Result<_>>()?, records: records(tree)? })
+    }
+
+    /// What is open of a suite or of a slice of one, of which so many tests are published; none when no crate has the suite. `longer` are the slices of it that other
+    /// entries have for themselves: `test262/built-ins/Temporal` is no part of `test262`.
+    fn open(
+        &self,
+        name: &str,
+        published: usize,
+        longer: &[&String],
+        is_explained: &dyn Fn(&Cause) -> bool,
+    ) -> Option<Result<Open, String>> {
+        let (suite, whole) = self.suites.iter().find(|(suite, _)| is_in(name, suite))?;
+        let whole = match whole {
+            Ok(whole) => whole,
+            Err(why) => return Some(Err(why.clone())),
+        };
+        let is_own = |place: &str| {
+            let place = format!("{suite}/{place}");
+            is_in(&place, name) && !longer.iter().any(|other| is_in(&place, other))
+        };
+        let passing: usize =
+            whole.passing.iter().filter(|(place, _)| is_own(place)).map(|(_, runs)| runs).sum();
+        let mut found = Open { all: passing, asked: passing, ..Open::default() };
+        let mut by_what: BTreeMap<String, usize> = BTreeMap::new();
+        for (_, cause, runs) in whole.others.iter().filter(|(place, ..)| is_own(place)) {
+            found.all += runs;
+            // What is on a list of tests that are not run says so by itself, and an answer that is missing comes from the Lean.
+            let is_asked = cause.status != Status::Skip || cause.why.starts_with("unsupported");
+            if is_meant(cause, is_explained) {
+                found.asked += runs;
+                continue;
+            }
+            found.asked += if is_asked { *runs } else { 0 };
+            found.open += runs;
+            *by_what.entry(cause.to_string()).or_default() += runs;
+        }
+        if let Some(missing) = published.checked_sub(found.all).filter(|missing| *missing > 0) {
+            let what = format!(
+                "the suite has {} of the {} that are published",
+                grouped(found.all),
+                grouped(published)
+            );
+            by_what.insert(what, missing);
+            found.open += missing;
+            found.all = published;
+        }
+        found.most = by_what.into_iter().collect();
+        found.most.sort_by_key(|(_, runs)| std::cmp::Reverse(*runs));
+        found.most.truncate(MOST);
+        Some(Ok(found))
+    }
+}
+
+/// Every comparison that somebody has built, with the names of the inputs that it reads.
+pub fn comparisons(tree: &Tree) -> Result<BTreeMap<String, Vec<String>>> {
+    let mut found = BTreeMap::new();
+    for (name, inputs) in differential::OWN {
+        found.insert(name.to_string(), inputs.iter().map(ToString::to_string).collect());
+    }
+    found
+        .extend(own_comparisons::all(tree)?.into_iter().map(|own| (own.name.clone(), own.inputs().to_vec())));
+    Ok(found)
+}
+
+/// The version and the hash of each of these inputs, by the pins of a tree.
+pub fn inputs_of(tree: &Tree, names: &[String]) -> Result<BTreeMap<String, String>> {
+    let file = |name: &str| tree.files.get(name).with_context(|| format!("no {name}"));
+    let (Ok(pins), Ok(sets)) = (file("external.toml"), file("versions.toml")) else {
+        return Ok(BTreeMap::new());
+    };
+    let versions = Versions::parse(Path::new(""), pins, sets)?;
+    let set = versions.set(DEFAULT_SET)?;
+    let own = set.picks().filter(|(input, ..)| names.iter().any(|name| name == input));
+    Ok(own.map(|(input, version, pin)| (input.to_string(), format!("{version} {}", pin.hash))).collect())
+}
+
+/// The record of a comparison, `tests/measured/<text>/<name>.toml`: `cargo xtask measure` writes it and nobody else.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Record {
+    /// A number of the Lean that it is about.
+    pub lean: String,
+    /// The inputs that it read, each with its version and hash.
+    pub inputs: BTreeMap<String, String>,
+    pub seed: String,
+    pub seconds: u64,
+    pub cases: usize,
+    /// How many of them differ and are not explained.
+    pub differ: usize,
+    /// When that was, in seconds since 1970.
+    pub time: i64,
+}
+
+/// How long a record of other Lean still counts for the order of the texts, in seconds: Lean that several lanes write changes every hour.
+const DAY: i64 = 86_400;
+
+/// The records of a checkout, by the name of the comparison below that of the text.
+fn records(tree: &Tree) -> Result<BTreeMap<String, Record>> {
+    let own = tree.files.iter().filter_map(|(path, text)| {
+        Some((path, path.strip_prefix(RECORDS)?.strip_suffix(".toml")?.to_string(), text))
+    });
+    own.map(|(path, name, text)| Ok((name, toml::from_str(text).with_context(|| format!("reading {path}"))?)))
+        .collect()
+}
+
+/// How long a comparison looks at least for a record of it to count, and at how many cases where its entry does not say how many.
+const SECONDS: u64 = 600;
+const LEAST: usize = 10_000;
+
+/// `cargo xtask measure`: compare a text with what does the same, and write down how that went, for `next` and `units-first`. Without a text it says what is wrong
+/// with the entries.
+pub fn measure(repo: &Repo, args: &Args) -> Result<Verdict> {
+    let tree = Tree::load(repo)?;
+    let measures = Measures::of(&tree)?.with_context(|| format!("no {FILE}"))?;
+    let names = &args.positional;
+    for name in names {
+        let all = || measures.0.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
+        ensure!(measures.0.contains_key(name), "{FILE} has no `{name}`: there are {}", all());
+    }
+    let built = comparisons(&tree)?;
+    let mut verdict = Verdict::Pass;
+    for name in names {
+        let measure = &measures.0[name];
+        for (comparison, what) in measure.comparisons.named() {
+            let Some(inputs) = built.get(comparison) else {
+                println!("{name}: {comparison} is to be built: {what}");
+                verdict = Verdict::Fail;
+                continue;
+            };
+            let record = compared(repo, &tree, measure, comparison, inputs)?;
+            let file = format!("{RECORDS}{name}/{comparison}.toml");
+            let path = repo.path(&file);
+            std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+            let text = format!(
+                "# Written by `cargo xtask measure {name}` (spec 006 FR16), and by nobody else.\n{}",
+                toml::to_string(&record)?
+            );
+            std::fs::write(&path, text).with_context(|| format!("writing {file}"))?;
+            println!(
+                "{name}: {} cases with {comparison}, {} of them differ: {file}",
+                grouped(record.cases),
+                grouped(record.differ)
+            );
+            if record.differ > 0 {
+                verdict = Verdict::Fail;
+            }
+        }
+    }
+    Ok(verdict)
+}
+
+/// Compare for as long as a record asks for.
+fn compared(repo: &Repo, tree: &Tree, measure: &Measure, name: &str, inputs: &[String]) -> Result<Record> {
+    generate::write_silently(repo)?;
+    let lean = number_of_lean(&modules::load(repo)?, &measure.lean);
+    Compared::forget(&repo.root)?;
+    let (seed, seconds) = (differential::now()?, SECONDS.to_string());
+    match own_suites::is_name(name) {
+        true => own_comparisons::find(repo, name)?.run(
+            repo,
+            DEFAULT_SET,
+            &["--seed", &seed, "--seconds", &seconds],
+        )?,
+        false => differential::compare(repo, DEFAULT_SET, name, &seed, &seconds)?,
+    };
+    let Compared { cases, differ } = Compared::read(&repo.root)?;
+    ensure!(cases > 0, "{name} has compared nothing");
+    ensure!(
+        number_of_lean(&modules::load(repo)?, &measure.lean) == lean,
+        "its Lean has changed while it was compared"
+    );
+    let time =
+        i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).context("reading the clock")?.as_secs())?;
+    Ok(Record { lean, inputs: inputs_of(tree, inputs)?, seed, seconds: SECONDS, cases, differ, time })
+}
+
+/// How far each text is, by its name and a subsystem.
+struct Stands<'a>(BTreeMap<(&'a str, &'a str), Stand>);
+
+/// Whether a text has no unit left to write, and none that waits for a second reader either.
+#[derive(Clone, Copy)]
+struct Stand {
+    is_written: bool,
+    is_read: bool,
+}
+
+impl Stands<'_> {
+    fn of(units: &[Listed]) -> Stands<'_> {
+        let mut all: BTreeMap<(&str, &str), Stand> = BTreeMap::new();
+        for Listed { text, subsystem, state, .. } in units {
+            let stand = all.entry((text, subsystem)).or_insert(Stand { is_written: true, is_read: true });
+            let is_written = !matches!(state, State::ToWrite(_));
+            stand.is_written &= is_written;
+            stand.is_read &= is_written && *state != State::ReadOnce;
+        }
+        Stands(all)
+    }
+
+    /// Whether all of a text is written, whatever subsystem it is of.
+    fn is_written(&self, text: &str) -> bool {
+        let mut own = self.0.iter().filter(|((name, _), _)| *name == text).peekable();
+        own.peek().is_some() && own.all(|(_, stand)| stand.is_written)
+    }
+}
+
+/// What each text lacks, by its name and a subsystem.
+pub type All = BTreeMap<String, BTreeMap<String, Measured>>;
+
+/// What measures the texts of a checkout.
+#[derive(Default)]
+pub struct Gate {
+    pub measures: Measures,
+    /// A commit from before there was such a file asks for nothing.
+    asks: bool,
+    there: There,
+    /// The runs that are as they are meant to be, by what explains them.
+    explained: BTreeSet<String>,
+    /// A number of the Lean of each entry that is compared with something.
+    lean: BTreeMap<String, String>,
+    /// When its newest commit was made.
+    time: i64,
+}
+
+impl Gate {
+    /// That of a checkout, whose generated modules are there.
+    pub fn of(repo: &Repo, tree: &Tree, is_explained: &dyn Fn(&Cause) -> bool) -> Result<Gate> {
+        let Some(measures) = Measures::of(tree)? else { return Ok(Gate::default()) };
+        let time = repo::output(repo.command("git").args(["log", "-1", "--format=%ct"]))?;
+        let suites = ask(repo, tree, &measures)?;
+        Gate::with(tree, measures, suites, &modules::load(repo)?, time.trim().parse()?, is_explained)
+    }
+
+    fn with(
+        tree: &Tree,
+        measures: Measures,
+        suites: Suites,
+        modules: &[Module],
+        time: i64,
+        is_explained: &dyn Fn(&Cause) -> bool,
+    ) -> Result<Gate> {
+        let there = There::of(tree, suites)?;
+        let causes =
+            there.suites.values().flatten().flat_map(|whole| &whole.others).map(|(_, cause, _)| cause);
+        let explained =
+            causes.filter(|cause| is_explained(cause)).filter_map(|cause| cause.explained.clone()).collect();
+        let compared = measures.0.iter().filter(|(_, own)| own.comparisons.named().next().is_some());
+        let lean = compared.map(|(entry, own)| (entry.clone(), number_of_lean(modules, &own.lean))).collect();
+        Ok(Gate { measures, asks: true, there, explained, lean, time })
+    }
+
+    /// What each entry is asked for.
+    pub fn asked(&self) -> Asked {
+        self.measures.asked()
+    }
+
+    /// What is wrong with the entries, held against the texts, each with a subsystem, and the modules of this checkout.
+    pub fn wrong(&self, repo: &Repo, texts: &Texts) -> Result<Vec<Finding>> {
+        let wrong = self.measures.wrong(&modules::load(repo)?, &texts.names().collect());
+        Ok(wrong.into_iter().map(|what| Finding::new(FILE, 0, format!("{what} (spec 006 FR16)"))).collect())
+    }
+
+    /// What each text lacks, by its name and a subsystem. Another text is written when no unit of it is to be written, as far as these units say.
+    pub fn all(&self, units: &[Listed]) -> All {
+        let stands = Stands::of(units);
+        let mut all = All::new();
+        for (text, subsystem) in stands.0.keys() {
+            let measured = self.measured((text, subsystem), &|text| stands.is_written(text));
+            all.entry(text.to_string()).or_default().insert(subsystem.to_string(), measured);
+        }
+        all
+    }
+
+    /// What a text lacks, or what is one subsystem's of it.
+    fn measured(&self, (text, subsystem): (&str, &str), is_written: &dyn Fn(&str) -> bool) -> Measured {
+        let Some((entry, measure)) = self.measures.get(text, subsystem) else {
+            let lacks = if self.asks { vec![Lack::Nothing] } else { Vec::new() };
+            return Measured { entry: text.to_string(), lacks, ..Measured::default() };
+        };
+        self.lacks(entry, measure, is_written)
+    }
+
+    /// For `coverage`: every text whose units are all written, with what it lacks to be through, what waits for another text, and what nothing measures.
+    pub fn show(&self, units: &[Listed], named: &[String]) -> String {
+        let stands = Stands::of(units);
+        let is_asked = |subsystem: &str| named.is_empty() || named.iter().any(|name| name == subsystem);
+        let mut out = String::from(
+            "\nWhich texts are through (spec 006 FR16): written and read, their suites run, compared, and each mutation noticed:\n\n",
+        );
+        out.push_str("| Subsystem | Texts | Written | Read | Through |\n|---|---|---|---|---|\n");
+        let mut by_subsystem: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
+        let (mut open, mut later, mut none) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+        for (&(text, subsystem), stand) in stands.0.iter().filter(|((_, subsystem), _)| is_asked(subsystem)) {
+            let measured = self.measured((text, subsystem), &|text| stands.is_written(text));
+            let Measured { entry, lacks, again, later: waits, none: nothing } = &measured;
+            let is_through = stand.is_read && lacks.is_empty() && again.is_empty() && waits.is_empty();
+            let counts = by_subsystem.entry(subsystem).or_default();
+            for (count, is_so) in counts.iter_mut().zip([true, stand.is_written, stand.is_read, is_through]) {
+                *count += usize::from(is_so);
+            }
+            if stand.is_written {
+                open.extend(lacks.iter().map(|lack| format!("{entry}: {lack}")));
+                open.extend(again.iter().map(|name| {
+                    format!("{entry}: {name} is to be compared again, for its Lean is another one since")
+                }));
+            }
+            later.extend(
+                waits.iter().map(|(lack, after)| format!("{entry}: when {after} is written, {lack}")),
+            );
+            none.extend(nothing.iter().map(|why| format!("{entry}: {why}")));
+        }
+        for (subsystem, counts) in by_subsystem {
+            let _ = writeln!(out, "| {subsystem} | {} |", counts.map(grouped).join(" | "));
+        }
+        for (what, all) in [
+            ("What texts lack that are written", open),
+            ("Suites and comparisons that wait for another text, so that nobody measures them yet", later),
+            ("What nothing measures, and why", none),
+        ] {
+            if !all.is_empty() {
+                let _ = writeln!(out, "\n{what}:");
+                all.iter().for_each(|line| out.push_str(&format!("- {line}\n")));
+            }
+        }
+        out
+    }
+}
+
+/// A number of the modules that begin so, by their names, their code and their literals. Comments change nothing of what a comparison finds.
+fn number_of_lean(modules: &[Module], starts: &[String]) -> String {
+    let mut own: Vec<&Module> =
+        modules.iter().filter(|module| starts.iter().any(|start| is_within(&module.name, start))).collect();
+    own.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut hash = Sha256::new();
+    let mut add = |part: &str| {
+        hash.update((part.len() as u64).to_le_bytes());
+        hash.update(part);
+    };
+    for Module { name, text, .. } in own {
+        let split = units::lean::split(text);
+        add(name);
+        split.code.lines().map(str::trim_end).filter(|line| !line.is_empty()).for_each(&mut add);
+        split.literals.iter().for_each(|literal| add(&literal.text));
+    }
+    hash.finalize().iter().take(16).map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// How many of the things that runs say are shown.
+const MOST: usize = 5;
+
+impl Gate {
+    /// What a text lacks, by its entry and what is there. `is_written` says of another text whether every unit of it is written.
+    fn lacks(&self, entry: &str, measure: &Measure, is_written: &dyn Fn(&str) -> bool) -> Measured {
+        let mut out = Measured { entry: entry.to_string(), ..Measured::default() };
+        let mut found = Vec::new();
+        let not_built =
+            |(name, what): (&String, &String)| Lack::NotBuilt { name: name.clone(), what: what.clone() };
+        let is_explained =
+            |cause: &Cause| cause.explained.as_ref().is_some_and(|by| self.explained.contains(by));
+        for (name, what) in measure.suites.named() {
+            let longer: Vec<&String> = self
+                .measures
+                .suites()
+                .map(|(other, _)| other)
+                .filter(|other| *other != name && is_in(other, name))
+                .collect();
+            let published = number_at_the_start(what).unwrap_or(0);
+            found.extend(match self.there.open(name, published, &longer, &is_explained) {
+                None => Some(not_built((name, what))),
+                Some(Err(why)) => Some(Lack::NotKnown { name: name.clone(), why }),
+                Some(Ok(open)) if open.open == 0 && open.all > 0 => None,
+                Some(Ok(open)) => Some(Lack::Runs { name: name.clone(), open }),
+            });
+        }
+        for (name, what) in measure.comparisons.named() {
+            let Some(inputs) = self.there.comparisons.get(name) else {
+                found.push(not_built((name, what)));
+                continue;
+            };
+            let least = number_at_the_start(what).unwrap_or(LEAST);
+            let name = || name.clone();
+            let Some(record) = self.there.records.get(&format!("{entry}/{}", name())) else {
+                found.push(Lack::NotCompared { name: name(), is_void: false });
+                continue;
+            };
+            let is_of_this = self.lean.get(entry) == Some(&record.lean) && record.inputs == *inputs;
+            let Record { cases, differ, seconds, .. } = *record;
+            if seconds < SECONDS {
+                found.push(Lack::NotCompared { name: name(), is_void: false });
+            } else if !is_of_this && (differ > 0 || self.time - record.time >= DAY) {
+                found.push(Lack::NotCompared { name: name(), is_void: true });
+            } else if cases < least {
+                found.push(Lack::TooFew { name: name(), cases, least });
+            } else if differ > 0 {
+                found.push(Lack::Differs { name: name(), cases: differ });
+            } else if !is_of_this {
+                out.again.push(name());
+            }
+        }
+        for lack in found {
+            let after = lack.name().and_then(|name| measure.after.get(name)).filter(|text| !is_written(text));
+            match after {
+                Some(text) => out.later.push((lack, text.clone())),
+                None => out.lacks.push(lack),
+            }
+        }
+        let none = [("suites", &measure.suites), ("comparisons", &measure.comparisons)];
+        out.none
+            .extend(none.iter().filter_map(|(what, own)| Some(format!("no {what}: {}", own.why_none()?))));
+        out
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use conformance::NOT_ASKED;
+
+    const MEASURES: &str = "[av1]\nlean = [\"Codecs.Av1\"]\n[av1.suites]\n\"codecs/av1\" = \"120 streams, at the publisher's\"\n\
+        [av1.comparisons]\n\"codecs/dav1d\" = \"random streams in dav1d\"\n\
+        [vp8]\nlean = [\"Codecs.Vp8\"]\nsuites = \"none: nobody has published any\"\ncomparisons = \"none: nothing reads them\"\n";
+    const CRATE: &str = "[package]\nname = \"codecs-tests\"\n[package.metadata.comparisons.dav1d]\nrunner = \"r\"\ninputs = [\"dav1d\"]\n";
+    const RECORD: &str = "tests/measured/av1/codecs/dav1d.toml";
+    const LEAN: &str = "subprojects/codecs/lean/Codecs/Av1/Decode.lean";
+    const PINS: &str = "[dav1d]\ntitle = \"x\"\nused-by = [\"differential codecs/dav1d\"]\nlatest = { fixed = \"x\" }\n\
+        [dav1d.versions.1]\nfiles = { \"a\" = \"https://x.org/a\" }\n\
+        hash = \"sha256:0000000000000000000000000000000000000000000000000000000000000000\"\nlicense = \"MIT\"\n";
+
+    /// When the newest commit there was made, and an hour before.
+    const NOW: i64 = 1_800_000_000;
+    const BEFORE: i64 = NOW - 3600;
+
+    /// What a checkout with these files and no suite says of its texts. A path that is there twice has what stands last.
+    pub fn gate(files: &[(&str, &str)]) -> Gate {
+        gate_of(
+            &files.iter().map(|(path, text)| (*path, text.to_string())).collect::<Vec<_>>(),
+            &Suites::new(),
+        )
+    }
+
+    /// The same with these suites.
+    pub fn gate_of(files: &[(&str, String)], suites: &Suites) -> Gate {
+        let all = [
+            (FILE, MEASURES),
+            (LEAN, "def a := 1\n"),
+            ("subprojects/codecs/crates/codecs-tests/Cargo.toml", CRATE),
+            ("external.toml", PINS),
+            ("versions.toml", "[latest]\ndav1d = \"1\"\n"),
+        ];
+        let all: Vec<(&str, &str)> =
+            all.into_iter().chain(files.iter().map(|(path, text)| (*path, text.as_str()))).collect();
+        let modules: Vec<Module> = all
+            .iter()
+            .rev()
+            .filter(|(path, _)| path.ends_with(".lean"))
+            .take(1)
+            .map(|(path, text)| Module::new(path, text))
+            .collect();
+        let explains = ["docs/disagreements.md", "spec 068 DEC-3", NO_EDITION, NO_TEST];
+        let is_explained =
+            |cause: &Cause| cause.explained.as_deref().is_some_and(|by| explains.contains(&by));
+        let tree = Tree::of(&all);
+        let measures = Measures::of(&tree).unwrap().unwrap();
+        Gate::with(&tree, measures, suites.clone(), &modules, NOW, &is_explained).unwrap()
+    }
+
+    /// AV1's suite, of which so many of 120 runs pass and so many others do not, and the rest are asked for by nobody.
+    pub fn suite(passing: usize, open: usize) -> Suites {
+        whole("codecs/av1", passing, &[("all", "fail: x", open), ("all", NOT_ASKED, 120 - passing - open)])
+    }
+
+    /// A suite with what its other runs say, each with its place: `fail (docs/disagreements.md): x`.
+    fn whole(name: &str, passing: usize, others: &[(&str, &str, usize)]) -> Suites {
+        let cause = |line: &str| match line {
+            NOT_ASKED => Cause::left_out(NOT_ASKED, None),
+            line => {
+                let expected = conformance::Expectations::read(&format!("run a\n\n{line}\n  a/b\n")).unwrap();
+                expected.listed().next().unwrap().1.clone()
+            }
+        };
+        let others: Vec<_> = others
+            .iter()
+            .filter(|(.., runs)| *runs > 0)
+            .map(|(place, line, runs)| (place.to_string(), cause(line), *runs))
+            .collect();
+        let runs = passing + others.iter().map(|(.., runs)| runs).sum::<usize>();
+        [(name.to_string(), Ok(Whole { runs, passing: [("all".to_string(), passing)].into(), others }))]
+            .into()
+    }
+
+    pub fn through() -> Gate {
+        gate_of(&[(RECORD, record(LEAST, 0))], &suite(120, 0))
+    }
+
+    fn record(cases: usize, differ: usize) -> String {
+        let lean = number_of_lean(&[Module::new(LEAN, "def a := 1\n")], &["Codecs.Av1".to_string()]);
+        format!(
+            "lean = \"{lean}\"\nseed = \"1\"\nseconds = {SECONDS}\ncases = {cases}\ndiffer = {differ}\ntime = {BEFORE}\n[inputs]\n\
+             dav1d = \"1 sha256:0000000000000000000000000000000000000000000000000000000000000000\"\n"
+        )
+    }
+
+    /// What AV1 lacks there.
+    fn lacks(gate: &Gate) -> Vec<String> {
+        gate.measured(("av1", "Codecs"), &|_| false).lacks.iter().map(ToString::to_string).collect()
+    }
+
+    /// spec 006 FR16: what a text lacks is what commands have found: a suite or a comparison that no crate has, one that cannot run, runs that do not pass, a comparison
+    /// without a record, and one of other Lean or other inputs.
+    #[test]
+    fn next_names_what_a_text_still_needs() {
+        let nothing = lacks(&gate(&[(
+            "subprojects/codecs/crates/codecs-tests/Cargo.toml",
+            "[package]\nname = \"codecs-tests\"\n",
+        )]));
+        assert_eq!(nothing[0], "codecs/av1: it is to be built: 120 streams, at the publisher's");
+        assert_eq!(nothing[1], "codecs/dav1d: it is to be built: random streams in dav1d");
+        let not_known = [("codecs/av1".to_string(), Err("an input is not here".to_string()))].into();
+        let not_known = lacks(&gate_of(&[], &not_known));
+        assert_eq!(not_known, ["codecs/av1: an input is not here", "codecs/dav1d: nobody has compared it"]);
+        assert_eq!(lacks(&through()), [""; 0]);
+        assert_eq!(gate(&[]).measured(("opus", "Codecs"), &|_| true).lacks, [Lack::Nothing]);
+        // Other Lean, but for its comments, and another input make a record void after a day; one that differs is none that passes, and one of few cases neither.
+        let with = |files: &[(&str, String)]| {
+            gate_of(&[&[(RECORD, record(LEAST, 0))], files].concat(), &suite(120, 0))
+        };
+        assert_eq!(lacks(&with(&[(LEAN, "-- one\ndef a := 1\n".into())])), [""; 0]);
+        let old = (RECORD, record(LEAST, 0).replace(&BEFORE.to_string(), &(NOW - 2 * DAY).to_string()));
+        for (path, text) in [(LEAN, "def a := 2\n".to_string()), ("external.toml", PINS.replace(":0", ":1"))]
+        {
+            let new = with(&[(path, text.clone())]);
+            assert_eq!(lacks(&new), [""; 0]);
+            assert_eq!(new.measured(("av1", "Codecs"), &|_| true).again, ["codecs/dav1d"]);
+            let found = lacks(&with(&[(path, text), old.clone()]));
+            assert!(found.len() == 1 && found[0].contains("another one since it was compared"), "{found:?}");
+        }
+        assert_eq!(lacks(&with(&[old])), [""; 0]);
+        assert_eq!(
+            lacks(&with(&[(RECORD, record(LEAST, 3))])),
+            ["codecs/dav1d: 3 cases differ and nothing explains them"]
+        );
+        assert_eq!(
+            lacks(&with(&[(RECORD, record(1, 0))])),
+            ["codecs/dav1d: it was compared on 1 cases, and 10,000 is the least"]
+        );
+        // Where each case takes long, the entry says how many are enough.
+        let few = MEASURES.replace("random streams", "200 streams, for each takes a minute:");
+        assert_eq!(lacks(&with(&[(RECORD, record(200, 0)), (FILE, few.clone())])), [""; 0]);
+        assert_eq!(lacks(&with(&[(RECORD, record(199, 0)), (FILE, few)])).len(), 1);
+    }
+
+    /// spec 006 FR16: a suite has run when all that is published of it has: what no slice of the expectations has is open, and so are tests that the suite does not know.
+    #[test]
+    fn all_of_a_suite_has_to_run() {
+        let of = |suites: &Suites| {
+            let found =
+                gate_of(&[(RECORD, record(LEAST, 0))], suites).measured(("av1", "Codecs"), &|_| true).lacks;
+            found
+                .into_iter()
+                .map(|lack| if let Lack::Runs { open, .. } = lack { (open.open, open.all) } else { (0, 0) })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(of(&suite(120, 0)), []);
+        assert_eq!(of(&suite(0, 0)), [(120, 120)]);
+        assert_eq!(of(&suite(100, 2)), [(20, 120)]);
+        // The suite has fewer than are published, or more.
+        assert_eq!(of(&whole("codecs/av1", 80, &[])), [(40, 120)]);
+        assert_eq!(of(&whole("codecs/av1", 200, &[])), []);
+        assert_eq!(of(&whole("codecs/av1", 0, &[])), [(120, 120)]);
+    }
+
+    /// spec 006 FR16: a page explains a wrong answer of a suite, and never a crash, a limit, or what the Lean cannot do yet, which are ours. A test that is not run is
+    /// explained when it is none, when no edition has what it is about, or by a decision that leaves it out.
+    #[test]
+    fn only_wrong_answers_can_be_explained() {
+        let runs = |line: &str| {
+            lacks(&gate_of(&[(RECORD, record(LEAST, 0))], &whole("codecs/av1", 118, &[("all", line, 2)])))
+        };
+        for line in [
+            "fail (docs/disagreements.md): 3 for 4",
+            "skip (spec 068 DEC-3): unsupported: a profile that nobody has",
+            "skip (no test): a picture",
+            "skip (spec 004 FR16): a proposal",
+        ] {
+            assert_eq!(runs(line), [""; 0], "{line}");
+        }
+        for line in [
+            "fail: 3 for 4",
+            "fail (docs/other.md): 3 for 4",
+            "crash (docs/disagreements.md): out of memory",
+            "timeout (docs/disagreements.md): out of time",
+            "skip: unsupported: the machine",
+            "skip (docs/disagreements.md): unsupported: the machine",
+            "skip (docs/disagreements.md): a list",
+            "skip (spec 004 FR16): unsupported: the machine",
+            "skip: ECMA-402 comes later",
+        ] {
+            let found = runs(line);
+            assert!(
+                found.len() == 1 && found[0].contains("2 of 120 runs do not pass and nothing explains them"),
+                "{line}: {found:?}"
+            );
+        }
+    }
+
+    /// spec 006 FR16: a slice of a suite is one text's and no part of what another text has of that suite; a suite waits only as long as the text that it needs is
+    /// to be written.
+    #[test]
+    fn a_suite_can_be_of_several_texts() {
+        let measures = "[js]\nlean = [\"Codecs\"]\ncomparisons = \"none: a\"\n[js.suites]\ntest262 = \"1 run\"\n\
+            [dates]\nlean = [\"Codecs\"]\ncomparisons = \"none: a\"\n[dates.suites]\n\"test262/built-ins/Dates\" = \"1 run\"\n\
+            \"test262/more\" = \"7 runs\"\n[dates.after]\n\"test262/more\" = \"js\"\n";
+        let suites = whole(
+            "test262",
+            5,
+            &[
+                ("built-ins/Dates/a.js", "fail: a", 1),
+                ("built-ins/Map", "fail: a", 2),
+                ("more", "skip: a list", 7),
+            ],
+        );
+        let gate = gate_of(&[(FILE, measures.to_string())], &suites);
+        let of = |text: &str, is_written: bool| gate.measured((text, "x"), &|_| is_written);
+        let open =
+            |lack: &Lack| if let Lack::Runs { open, .. } = lack { (open.open, open.all) } else { (0, 0) };
+        assert_eq!(of("js", true).lacks.iter().map(open).collect::<Vec<_>>(), [(2, 7)]);
+        let dates = of("dates", false);
+        assert_eq!(dates.lacks.iter().map(open).collect::<Vec<_>>(), [(1, 1)]);
+        assert_eq!(
+            dates.later.iter().map(|(lack, after)| (open(lack), after.as_str())).collect::<Vec<_>>(),
+            [((7, 7), "js")]
+        );
+        assert_eq!((of("dates", true).lacks.len(), of("dates", true).later.len()), (2, 0));
+        assert_eq!(gate.measures.waited_for([("dates", "x")].into_iter()), ["js"].into());
+    }
+
+    /// spec 006 FR16: an entry says which modules it is about, and what measures them, how much that is, or why nothing does; what waits is one of these.
+    #[test]
+    fn entries_say_what_measures_a_text() {
+        assert!(Measures::read(MEASURES).is_ok());
+        for (from, to) in [
+            ("lean = [\"Codecs.Av1\"]", "lean = []"),
+            ("none: nobody has published any", "none:"),
+            ("none: nobody has published any", "nobody has published any"),
+            ("120 streams, at the publisher's", ""),
+            ("120 streams, at the publisher's", "streams, at the publisher's"),
+            ("codecs/av1", "codecs/av1/a/b/c/d/e"),
+            ("[av1.comparisons]", "[av1.after]\nother = \"vp8\"\n[av1.comparisons]"),
+            ("[av1.comparisons]", "[av1.comparison]"),
+        ] {
+            assert!(MEASURES.contains(from) && Measures::read(&MEASURES.replace(from, to)).is_err(), "{to}");
+        }
+        let texts = BTreeSet::from([("av1", "Codecs"), ("vp8", "Codecs"), ("html", "Web")]);
+        let wrong = |measures: &str| {
+            let modules = [LEAN, "subprojects/codecs/lean/Codecs/Vp8.lean"].map(|path| Module::new(path, ""));
+            Measures::read(measures).unwrap().wrong(&modules, &texts)
+        };
+        assert_eq!(wrong(MEASURES), [""; 0]);
+        assert_eq!(wrong(&MEASURES.replace("Codecs.Vp8", "Codecs.Vp")), ["vp8: no module `Codecs.Vp`"]);
+        assert_eq!(wrong(&MEASURES.replace("[vp8]", "[vp9]")).len(), 1);
+        assert_eq!(wrong(&MEASURES.replace("[vp8]", "[pair]\ntexts = [\"vp8\", \"Web: html\"]")), [""; 0]);
+        assert_eq!(wrong(&MEASURES.replace("[vp8]", "[pair]\ntexts = [\"vp8\", \"av1\"]")).len(), 1);
+        // An entry can be for all texts whose names have a form, but for those that have one of their own.
+        let all = MEASURES.replace("[vp8]", "[rest]\ntexts = [\"Codecs: *\"]");
+        assert_eq!(wrong(&all), [""; 0]);
+        let all = Measures::read(&all).unwrap();
+        let entry = |text: &str, subsystem: &str| all.get(text, subsystem).map(|(entry, _)| entry.clone());
+        assert_eq!(
+            [entry("av1", "Codecs"), entry("vp8", "Codecs")],
+            [Some("av1".into()), Some("rest".into())]
+        );
+        assert_eq!(entry("html", "Web"), None);
+    }
+}

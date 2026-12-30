@@ -24,7 +24,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use serde_json::Value;
 
 use crate::budget::Occasion;
-use crate::drive::{Ended, Options, Plan, Runs, Summary, drive, expected};
+use crate::drive::{Ended, Options, Plan, Runs, Summary, drive, expected, whole};
 use crate::expectations::{Cause, is_in};
 use crate::judge::{Status, Verdict, without_answer};
 use crate::runner::{Limits, Outcome, Program, Worker, excerpt};
@@ -224,6 +224,7 @@ fn run(suites: &[&dyn Suite], arguments: impl Iterator<Item = String>) -> Result
     let mut inputs = Inputs::default();
     let mut summary_file = None;
     let mut is_counted = false;
+    let mut whole_file = None;
     let mut options = Options {
         expectations: PathBuf::new(),
         set: "latest".to_string(),
@@ -267,11 +268,18 @@ fn run(suites: &[&dyn Suite], arguments: impl Iterator<Item = String>) -> Result
             "--resume" => options.resume = true,
             "--update" => options.update = true,
             "--expected" => is_counted = true,
+            "--whole" => whole_file = Some(PathBuf::from(value()?)),
             _ if argument.starts_with("--") => bail!("no option {argument}"),
             _ => options.slices.push(argument),
         }
     }
     let suite = Loaded::load(suite, name, &inputs)?;
+    if let Some(file) = whole_file {
+        let whole = whole(&suite, &options.expectations, &options.set)?;
+        std::fs::write(&file, serde_json::to_string(&whole)?)
+            .with_context(|| format!("writing {}", file.display()))?;
+        return Ok(Summary::default());
+    }
     let summary = match is_counted {
         true => expected(&suite, &options.expectations, &options.set)?,
         false => drive(&suite, &options)?,

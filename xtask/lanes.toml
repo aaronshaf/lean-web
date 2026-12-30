@@ -1,7 +1,7 @@
 # Which texts each lane writes, in which order (spec 006 FR14). A step is a text, or several that are written together, by the names that
 # `cargo xtask coverage <subsystem>` prints; `<subsystem>: <text>` is what is that subsystem's of a text, and `*` any part of a name. A lane is at its
-# first step that has a unit which nobody has written, `cargo xtask next <lane>` shows what is next there, and a landing refuses what does something
-# else. Only tooling and the coordinator change this file.
+# first step that has a unit which nobody has written, or that lacks something which measures it (`xtask/measures.toml`); `cargo xtask next <lane>`
+# shows what is next there, and a landing refuses what does something else. Only tooling and the coordinator change this file.
 
 [tooling]
 free = "builds what the others work with"
@@ -23,9 +23,10 @@ steps = ["ecma402", "uts10", "Intl: *", "Security policies: *"]
 
 [check]
 steps = [
+    # Encoding was in the middle when suites and comparisons came before the next text (spec 006 FR16).
+    "encoding",
     "infra",
     "webidl",
-    "encoding",
     "url",
     "dom",
     "fetch",
@@ -74,16 +75,16 @@ steps = [
 ]
 
 [images]
-steps = ["png", ["t81", "t871", "t872"], "rfc9649", "gif89a", "Images: *"]
+steps = [["t81", "t871", "t872"], "png", "gif89a", "rfc9649", "Images: *"]
 
 [media]
-steps = ["av1-spec", "rfc6386", "vp9-bitstream", "h264", "h265", "Codecs: *", "Media and audio: *"]
+steps = ["rfc6386", "av1-spec", "vp9-bitstream", "h264", "h265", "Codecs: *", "Media and audio: *"]
 
 [gpu]
 steps = ["wgsl", "Shaders: *", "webgpu", ["webgl1", "webgl2"], "WebGL and WebGPU: *"]
 
 [pdf]
-steps = ["iso32000-2", "PDF: *"]
+steps = [["iso32000-2", "rfc8118"], "PDF: *"]
 
 [node]
 steps = ["node-source"]

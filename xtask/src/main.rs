@@ -27,6 +27,7 @@ mod layout;
 mod lean;
 mod literals;
 mod map;
+mod measures;
 mod modules;
 mod moved;
 mod own_comparisons;
@@ -160,6 +161,19 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: coverage::coverage,
+    },
+    Command {
+        name: "measure",
+        summary: "Compare the Lean of a text with what does the same, for ten minutes each, and write the record that `next` asks for.",
+        serves: &[Req(6, 16)],
+        args: &[Arg::Positional {
+            name: "text",
+            help: "an entry of xtask/measures.toml",
+            min: 1,
+            max: usize::MAX,
+            one_of: &[],
+        }],
+        run: measures::measure,
     },
     Command {
         name: "next",

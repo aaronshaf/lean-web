@@ -1,0 +1,169 @@
+# What measures each text once all of its units are written (spec 006 FR16): `next`, `units-first` and `coverage` read it, and Annex B of spec 003 has its form.
+#
+# An entry is called by its text, as `xtask/lanes.toml` names it, or by a name of its own with the `texts` that are measured together.
+# - `lean`: the modules that its Lean is in, each with all below it.
+# - `suites`: every public suite of it, each with what is published there, all of it and not what we run: first how many tests, `231,543 cases of …`, then whose.
+# - `comparisons`: the programs that do the same, each with the inputs that a program makes for them, and how much these reach. A record has 10,000 cases at least;
+#   where that is too many, the line begins with how many are enough, and says why.
+# - `after`: of these, the ones that need another text too, each with that text.
+# `"none: <why>"` stands where nobody has published one. The lane that writes a text writes its entry; the coordinator reads each. How the runs went is not here: that
+# is in the expectations, and in `tests/measured/`, which `cargo xtask measure <entry>` writes.
+
+[ecma262]
+lean = ["Ecma", "EcmaParse", "EcmaEngine", "Run"]
+
+[ecma262.suites]
+test262 = "86,474 runs of test262 at its pinned commit, all but those that other texts have"
+
+[ecma262.comparisons]
+node = "programs that its grammar writes, in V8"
+spidermonkey = "the same programs in SpiderMonkey"
+javascriptcore = "the same programs in JavaScriptCore"
+parse = "whether texts are programs, in all three engines: test262's, changed ones, and new ones"
+numbers = "one operation on Numbers at a time, in V8"
+
+[temporal]
+texts = ["tc39-temporal", "Temporal: *"]
+lean = ["Ecma", "EcmaParse", "EcmaEngine"]
+
+[temporal.suites]
+"test262/built-ins/Temporal" = "9,164 runs, and 82 tests of what no edition has"
+"test262/intl402/Temporal" = "2,071 tests, which are 4,142 runs"
+
+[temporal.comparisons]
+calendars = "90,015 years, every one from -2500 to 3500 in all fifteen calendars, in V8, SpiderMonkey and JavaScriptCore"
+temporal = "programs that a grammar writes on add, subtract, until, since, with, from and round, in all three engines"
+
+[ecma402]
+lean = ["Intl"]
+
+[ecma402.suites]
+"test262/intl402" = "1,365 tests, but for those of Temporal"
+
+[ecma402.comparisons]
+intl = "calls of all ten constructors and of the `toLocale` functions, over the locales and the options of Node, in V8"
+
+[ecma402.after]
+"test262/intl402" = "tc39-temporal"
+
+[uts10]
+lean = ["Unicode"]
+
+[uts10.suites]
+"unicode/collation" = "862 cases, each of 2,000 lines at most, of `CollationTest`: 434 for the default table of 17.0.0 and 18.0.0, with 862,062 lines, and 428 for CLDR's root of 48.2 and 49.1, with 854,479"
+
+[uts10.comparisons]
+"unicode/collator" = "strings in Node's `Intl.Collator`, with and without `ignorePunctuation`: by CLDR's root, for no engine sorts by the default table"
+
+[webidl]
+lean = ["Web"]
+
+[webidl.suites]
+"wpt/webidl" = "49 files of WPT's `webidl`"
+"wpt/idlharness" = "10 files, WPT's `idlharness` tests, over all 364 files of `interfaces`"
+
+[webidl.comparisons]
+"web/interfaces" = "every interface of the pinned IDL in Chromium, Firefox and WebKit: the order of its keys, their attributes, names and lengths"
+"web/conversions" = "values for each of the 40 kinds of types through members that have them, with every `Get`, in Chromium, Firefox and WebKit"
+
+[asn1]
+texts = ["x680", "x681", "x682", "x683"]
+lean = ["Crypto"]
+
+[asn1.suites]
+"crypto/asn1c" = "1 file at least, all of asn1c's `tests/tests-asn1c-compiler`: its number comes with its pin"
+"crypto/asn1-otp" = "1 file at least, all of Erlang/OTP's `lib/asn1/test/asn1_SUITE_data`: its number comes with its pin"
+"crypto/modules" = "66 modules of the RFCs that this project reads: each parses, is printed back, and has no name without a definition"
+
+[asn1.comparisons]
+"crypto/asn1ct" = "modules that a grammar writes, in Erlang's `asn1ct`"
+
+[x690]
+lean = ["Crypto"]
+
+[x690.suites]
+"crypto/wycheproof" = "25,311 cases of C2SP's Wycheproof, `testvectors_v1`: its signatures in broken DER are what is about this text"
+"crypto/x509" = "10,057 cases: 9,810 of C2SP's x509-limbo, and the 247 of NIST's PKITS"
+
+[x690.comparisons]
+"crypto/openssl" = "right and broken values, read and written by OpenSSL"
+
+[compression]
+texts = ["rfc1950", "rfc1951", "rfc1952", "rfc7932", "rfc8878", "rfc9659"]
+lean = ["Compression"]
+
+[compression.suites]
+"compression/vectors" = "432 streams, all that Brotli, Zstandard, zlib and Wuffs publish, and the examples of RFC 7692"
+"compression/encoders" = "11,470 streams that Node's encoders write, at each of their settings"
+"compression/corpora" = "10,066 streams, the files that Brotli and Zstandard publish, compressed by Node"
+"compression/words" = "2,541 cases, Brotli's dictionary with each of its transforms"
+
+[compression.comparisons]
+"compression/node" = "random and damaged streams of all six formats in Node's zlib, Brotli and Zstandard"
+
+[wasm]
+lean = ["Wasm"]
+
+[wasm.suites]
+"wasm/core" = "65,537 commands of the core test suite at its pinned commit, 268 scripts"
+
+[wasm.comparisons]
+"wasm/node" = "modules that a grammar writes, in V8"
+
+[wgsl]
+lean = ["Shaders.Wgsl", "Shaders.Syntax", "Shaders.Render"]
+
+[wgsl.suites]
+"shaders/cts" = "231,543 cases of `src/webgpu/shader` of WebGPU's conformance test suite: `validation`, 213 files with 47,608 cases and 682,512 subcases, and `execution`, 248 files with 183,935 cases and 881,178 subcases"
+
+[wgsl.comparisons]
+"shaders/chromium" = "constant expressions over 60 functions and operators, and modules that a grammar writes, in Chromium"
+
+[av1-spec]
+lean = ["Codecs.Av1", "Codecs.Notation"]
+
+[av1-spec.suites]
+"codecs/notation" = "840 cases, the signs of every piece of its syntax, its code and its tables"
+"codecs/av1" = "958 streams of dav1d's test data 1.6.0, which has libaom's test vectors in it"
+
+[av1-spec.comparisons]
+"codecs/av1-decoders" = "frames made of the text's own trees of syntax with random symbols, and broken streams made of these, in libaom and dav1d"
+
+[rfc6386]
+lean = ["Codecs.Vp8", "Codecs.C"]
+
+[rfc6386.suites]
+"codecs/vp8" = "118 streams, libvpx's 61 test vectors and our own cases"
+
+[rfc6386.comparisons]
+"codecs/vp8-decoders" = "streams of random bools in libvpx and FFmpeg"
+
+[canvas]
+texts = ["Canvas, SVG and frames: html"]
+lean = ["Web"]
+
+[canvas.suites]
+"wpt/html/canvas" = "4,422 test files of WPT"
+"wpt/html/semantics/embedded-content/the-canvas-element" = "70 test files of WPT"
+"wpt/imagebitmap-renderingcontext" = "15 test files of WPT"
+
+[canvas.comparisons]
+"web/canvas" = "calls that a program makes one after the other, with what they return and throw, and the pixels, in Chromium and Firefox"
+
+[geometry]
+lean = ["Web"]
+
+[geometry.suites]
+"wpt/css/geometry" = "31 test files of WPT"
+
+[geometry.comparisons]
+"web/geometry" = "constructors, methods and `toString` of random matrices, points, rectangles and quads, with NaN, the infinities and -0 among the numbers, in Chromium and Firefox"
+
+[svg2]
+lean = ["Web"]
+
+[svg2.suites]
+"wpt/svg" = "1,727 test files of WPT"
+
+[svg2.comparisons]
+"web/svg" = "random path data, transforms and layouts of text, their lengths, points, boxes and matrices, in Chromium and Firefox"

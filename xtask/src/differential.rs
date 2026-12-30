@@ -16,6 +16,17 @@ use crate::{lake, own_comparisons, own_suites, suites};
 const PROFILES: [(&str, &str); 3] =
     [("node", "v8"), ("spidermonkey", "spidermonkey"), ("javascriptcore", "javascriptcore")];
 pub const ENGINES: &[&str] = &[PROFILES[0].0, PROFILES[1].0, PROFILES[2].0];
+/// What the main project compares, as `xtask/measures.toml` names it, each with what it reads of `external.toml`.
+pub const OWN: &[(&str, &[&str])] = &[
+    ("node", &["node"]),
+    ("spidermonkey", &["node", "spidermonkey"]),
+    ("javascriptcore", &["node", "javascriptcore"]),
+    (PARSE, &["node", "test262", "spidermonkey", "javascriptcore"]),
+    (NUMERIC, &["node"]),
+];
+/// Whether texts are programs, for all engines, and one operation on numbers at a time.
+const PARSE: &str = "parse";
+const NUMERIC: &str = "numbers";
 
 /// The Lean program that calculates: a Lake executable, and where Lake puts it.
 const NUMBERS: (&str, &str) = ("lean-web-numbers", ".lake/build/bin/lean-web-numbers");
@@ -129,6 +140,20 @@ fn whole_paths(named: &[String]) -> Result<Vec<String>> {
 pub fn now() -> Result<String> {
     let time = SystemTime::now().duration_since(UNIX_EPOCH).context("reading the clock")?;
     Ok(time.as_millis().to_string())
+}
+
+/// Compare for so many seconds, by a name of `OWN`; whether nothing differs.
+pub fn compare(repo: &Repo, set: &str, name: &str, seed: &str, seconds: &str) -> Result<Verdict> {
+    let options = vec!["--seed", seed, "--seconds", seconds];
+    let engine = ENGINES.iter().position(|engine| *engine == name);
+    match name {
+        NUMERIC => numbers(repo, set, options),
+        PARSE => Ok(Verdict::pass_if(programs(repo, set, What::Parse, options)?)),
+        _ => {
+            let what = What::Engine(engine.with_context(|| format!("no comparison `{name}`"))?);
+            Ok(Verdict::pass_if(programs(repo, set, what, options)?))
+        }
+    }
 }
 
 /// Run the program `differential` with these options; whether all did as they should.

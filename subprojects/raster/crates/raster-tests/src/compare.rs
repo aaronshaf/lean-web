@@ -136,12 +136,14 @@ fn search(options: &Options) -> Result<bool> {
         Ok(())
     })?;
     let counts = counts.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
-    println!("{} shapes:", counts.values().sum::<usize>());
+    let shapes: usize = counts.values().sum();
+    println!("{shapes} shapes:");
     counts.iter().for_each(|(kind, count)| println!("{count:>9}  {kind}"));
     let left_out = left_out.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
     left_out.iter().for_each(|(why, count)| println!("not compared: {count}, for {why}"));
     let mut found = found.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
     let count = found.len();
+    conformance::Compared { cases: shapes - left_out.values().sum::<usize>(), differ: count }.say()?;
     // The smallest are the quickest to understand.
     found.sort_by_key(|different| different.scene.path.len());
     found.truncate(FINDS);

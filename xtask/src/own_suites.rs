@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::{Occasion, Summary};
+use conformance::{Occasion, Summary, Whole};
 use versions::{VersionSet, Versions};
 
 use crate::cli::Verdict;
@@ -170,6 +170,12 @@ impl OwnSuite {
         &self.entry.runner
     }
 
+    /// Where its expectations are, from the root.
+    pub fn expectations(&self) -> String {
+        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
+        format!("{}tests/expectations/{suite}/", self.folder)
+    }
+
     /// Whether a landing runs anything of it. `landing = []` leaves all of it to the cycle.
     pub fn is_in_landings(&self) -> bool {
         self.entry.landing.as_ref().is_none_or(|slices| !slices.is_empty())
@@ -250,13 +256,24 @@ impl OwnSuite {
         self.summary(repo, command, set.name)
     }
 
+    /// Every case that it has, with what is expected of it: nothing is run.
+    pub fn whole(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Whole> {
+        let file =
+            repo.path(format!("target/conformance/{}-{}.whole.json", self.name.replace('/', "-"), set.name));
+        std::fs::create_dir_all(repo.path("target/conformance")).context("creating target/conformance")?;
+        let mut command = self.command(repo, set)?;
+        repo::output(command.arg("--whole").arg(&file))?;
+        let text = std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("reading {}", file.display()))
+    }
+
     /// The call of its crate, with what it reads.
     fn command(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Command> {
         let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
         let mut command = repo::cargo(repo);
         command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
         command.args(["--name", &self.name, "--set", set.name]);
-        command.arg("--expectations").arg(repo.path(format!("{}tests/expectations/{suite}", self.folder)));
+        command.arg("--expectations").arg(repo.path(self.expectations().trim_end_matches('/')));
         command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
         command.args(self.given(set)?);
         Ok(command)

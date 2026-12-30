@@ -176,9 +176,11 @@ fn search(options: &Options, runner: &Program, node: &Program) -> Result<bool> {
     })?;
     let counts = counts.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
     let seen = seen.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
-    println!("{} streams, {} of them different:", counts.values().sum::<usize>(), seen.len());
+    let cases = counts.values().sum();
+    println!("{cases} streams, {} of them different:", seen.len());
     counts.iter().for_each(|(what, count)| println!("{count:>9}  {what}"));
     let finds = finds.into_inner();
+    conformance::Compared { cases, differ: finds }.say()?;
     if finds > 0 {
         println!("{finds} differences, in {}", options.found.display());
     }

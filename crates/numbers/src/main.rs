@@ -70,11 +70,13 @@ fn run(args: &[String]) -> Result<bool> {
             println!("  {line}: {ours}, and Node gives {theirs}");
         }
     }
+    let same: usize = tallies.values().map(|tally| tally.same).sum();
     let differing: Vec<&str> =
         tallies.values().flat_map(|tally| &tally.different).map(|(line, ..)| line.as_str()).collect();
     if let Some(file) = different {
         let text: String = differing.iter().map(|line| format!("{line}\n")).collect();
         std::fs::write(&file, text).with_context(|| format!("writing {}", file.display()))?;
     }
+    conformance::Compared { cases: same + differing.len(), differ: differing.len() }.say()?;
     Ok(differing.is_empty())
 }

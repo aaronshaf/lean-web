@@ -33,8 +33,13 @@ pub trait Runs: Sync {
     /// Whether it has something in this slice.
     fn has(&self, slice: &str) -> bool;
 
-    /// The slices that are all of it, when nobody has said yet which ones run.
+    /// The slices that are all of it.
     fn whole(&self) -> Vec<String>;
+
+    /// Those that run first, when nobody has said yet which ones do.
+    fn first(&self) -> Vec<String> {
+        self.whole()
+    }
 
     /// The tests that are neither in one of these slices nor left out for a reason.
     fn outside(&self, slices: &[String]) -> Result<Vec<String>>;
@@ -131,6 +136,55 @@ pub fn expected<S: Runs>(suite: &S, expectations: &Path, set: &str) -> Result<Su
         counts.insert(Status::Pass, passing);
     }
     Ok(Summary { counts, reasons: reasons(all), ..Summary::default() })
+}
+
+/// Every run that a suite has, whatever its expectations say of it, for who asks whether all of it passes (spec 006 FR16).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Whole {
+    /// How many runs there are. A test that is left out counts as one.
+    pub runs: usize,
+    /// How many are expected to pass, by the first parts of their names, at most `DEPTH` of them.
+    pub passing: BTreeMap<String, usize>,
+    /// All others, with what they say, by the same.
+    pub others: Vec<(String, Cause, usize)>,
+}
+
+/// How many parts of a name are told apart: `built-ins/Temporal` is a slice that a text has for itself, and `html/semantics/embedded-content/the-canvas-element`.
+pub const DEPTH: usize = 4;
+
+/// What a run says that nobody has asked for: no slice of the expectations has it, or there are none.
+pub const NOT_ASKED: &str = "it is in no slice that runs";
+
+/// The same as `expected` for all that the suite has: what its expectations name, what they leave out, and what no slice of theirs has. Without a file of
+/// expectations nothing has been asked.
+pub fn whole<S: Runs>(suite: &S, expectations: &Path, set: &str) -> Result<Whole> {
+    let file = expectations.join(format!("{set}.txt"));
+    let expected = match std::fs::read_to_string(&file) {
+        Ok(text) => Expectations::read(&text).with_context(|| format!("reading {}", file.display()))?,
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => Expectations::default(),
+        Err(why) => return Err(why).with_context(|| format!("reading {}", file.display())),
+    };
+    let Plan { runs, skipped } = suite.plan(&suite.whole())?;
+    let mut found = Whole { runs: runs.len() + skipped.len(), ..Whole::default() };
+    let mut others: BTreeMap<(String, Cause), usize> = BTreeMap::new();
+    let place = |test: &str| test.split('/').take(DEPTH).collect::<Vec<_>>().join("/");
+    for (key, _) in &runs {
+        let cause = match expected.of(key) {
+            _ if !expected.runs(&key.0) => Some(Cause::left_out(NOT_ASKED, None)),
+            Some(cause) if cause.status != Status::Pass => Some(cause.clone()),
+            _ => None,
+        };
+        match cause {
+            None => *found.passing.entry(place(&key.0)).or_default() += 1,
+            Some(cause) => *others.entry((place(&key.0), cause)).or_default() += 1,
+        }
+    }
+    for (test, cause) in skipped {
+        *others.entry((place(&test), cause)).or_default() += 1;
+    }
+    found.others = others.into_iter().map(|((place, cause), runs)| (place, cause, runs)).collect();
+    Ok(found)
 }
 
 /// Runs that say the same.
@@ -301,7 +355,7 @@ fn slices<S: Runs>(suite: &S, options: &Options, expected: &Expectations) -> Res
     if options.slices.is_empty() {
         let mut slices: Vec<String> = expected.slices.iter().cloned().collect();
         if slices.is_empty() && options.update {
-            slices = suite.whole();
+            slices = suite.first();
         }
         ensure!(
             !slices.is_empty(),
@@ -493,9 +547,7 @@ mod tests {
         }
 
         fn whole(&self) -> Vec<String> {
-            // One that is not there yet has to be named.
-            assert!(self.suite.whole().is_empty());
-            Vec::new()
+            self.suite.whole()
         }
 
         fn outside(&self, slices: &[String]) -> Result<Vec<String>> {
@@ -679,6 +731,31 @@ mod tests {
         let summary = demo.run();
         assert_eq!((summary.unexpected, summary.stale), (0, 0));
         assert_eq!(show_counts(&summary.counts), "6 runs: 2 pass, 1 fail, 1 crash, 1 timeout, 1 skip");
+    }
+
+    /// spec 006 FR16: a suite knows every run that it has: one that no slice of the expectations has, and one on the list of what is not run, is told, and without
+    /// expectations nothing has been asked.
+    #[test]
+    fn a_suite_says_all_that_it_has() {
+        let demo = Demo::new("whole");
+        let of = |expected: Option<&str>| {
+            let file = demo.options.expectations.join("latest.txt");
+            match expected {
+                Some(text) => demo.expect(text),
+                None => drop(std::fs::remove_file(&file)),
+            }
+            let found = whole(&demo.suite, &demo.options.expectations, "latest").unwrap();
+            let passing: usize = found.passing.values().sum();
+            let not_asked = found.others.iter().filter(|(_, cause, _)| cause.why == NOT_ASKED);
+            let others: usize = found.others.iter().map(|(.., runs)| runs).sum();
+            assert_eq!(found.runs, passing + others);
+            (found.runs, passing, not_asked.map(|(.., runs)| runs).sum::<usize>())
+        };
+        // Two of its eight runs are on the skip list.
+        assert_eq!(of(Some(EXPECTED)), (8, 2, 0));
+        assert_eq!(of(Some("run a/slow.js\n")), (8, 1, 5));
+        assert_eq!(of(Some("# nothing\n")), (8, 0, 6));
+        assert_eq!(of(None), (8, 0, 6));
     }
 
     /// spec 004 FR10, spec 002 FR13: a landing does not wait for the runs that are listed as too long, and says how

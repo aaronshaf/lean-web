@@ -85,6 +85,11 @@ pub fn check(tree: &Tree, versions: &Versions) -> Result<Vec<Finding>> {
 }
 
 impl OwnComparison {
+    /// What it reads of `external.toml`.
+    pub fn inputs(&self) -> &[String] {
+        &self.entry.inputs
+    }
+
     /// Why it cannot run here, by the rule for a suite.
     pub fn without(
         &self,
