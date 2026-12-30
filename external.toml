@@ -1471,6 +1471,17 @@ license = "LGPL-2.1-or-later and BSD-2-Clause"
 
 # What the sub-projects read (spec 060 FR3).
 
+[dav1d-test-data]
+title = "The test data of dav1d, a decoder of AV1: streams of its own, of libaom and of Argon, each with the MD5 of what it decodes to, and damaged ones"
+used-by = ["conformance codecs/av1"]
+latest = { tags = "https://code.videolan.org/videolan/dav1d-test-data", pattern = "refs/tags/{version}\n" }
+
+[dav1d-test-data.versions."1.6.0"]
+git = "https://code.videolan.org/videolan/dav1d-test-data"
+commit = "1095ef05918659c7b8a310ab24bf59cac6ac15e3"
+hash = "sha256:fad4a0e903b2e4fb736d409b62c3aee240ef6c2d9a2066041fba81facde2a8e9"
+license = "BSD-2-Clause (at the head of each `meson.build`)"
+
 [brotli]
 title = "Brotli's reference implementation, whose tests have streams and texts"
 used-by = ["conformance compression/vectors", "conformance compression/corpora"]

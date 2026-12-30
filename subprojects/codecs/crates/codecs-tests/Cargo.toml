@@ -20,3 +20,31 @@ workspace = true
 [package.metadata.suites.notation]
 runner = "lean-web-codecs"
 inputs = ["av1-spec"]
+
+# Streams of others, decoded, against the sums that come with them.
+[package.metadata.suites.av1]
+runner = "lean-web-codecs"
+inputs = ["dav1d-test-data"]
+landing = [
+  "profiles",
+  "first/12-bit/argon/test15240",
+  "dav1d/12-bit/argon/test15240",
+  "dav1d/12-bit/data/00000791",
+  "dav1d/10-bit/film_grain/422_oddheight_grain",
+  "dav1d/8-bit/data/00000000",
+  "dav1d/8-bit/film_grain/420_oddheight_grain",
+  "dav1d/8-bit/film_grain/422_oddwidth_grain",
+  "dav1d/8-bit/issues/issue_1023",
+  "dav1d/8-bit/issues/issue_321",
+  "dav1d/8-bit/issues/issue_322",
+  "dav1d/8-bit/issues/issue_324",
+  "dav1d/8-bit/issues/issue_325",
+  "dav1d/8-bit/issues/issue_327_1",
+  "dav1d/8-bit/size/av1-1-b8-01-size-16x16",
+  "dav1d/8-bit/size/av1-1-b8-01-size-18x18",
+  "dav1d/8-bit/size/av1-1-b8-01-size-34x18",
+  "dav1d/8-bit/size/av1-1-b8-01-size-64x64",
+  "dav1d/8-bit/size/av1-1-b8-01-size-66x66",
+]
+seconds = 7200
+megabytes = 8192

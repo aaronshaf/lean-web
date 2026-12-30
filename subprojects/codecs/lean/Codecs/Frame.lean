@@ -1,0 +1,73 @@
+import Codecs.Notation.Value
+
+/-!
+# A frame
+
+What a video codec shows: up to three planes of samples, luma or green first, and what its stream says about their colors (spec 068 FR14).
+-/
+
+namespace Codecs
+
+/-- One plane: `width * height` samples, row by row from the top, each from left to right. -/
+structure Plane where
+  width : Nat
+  height : Nat
+  samples : Array UInt16
+deriving Inhabited
+
+namespace Plane
+
+/-- The sample `x` across and `y` down, and zero outside of the plane. -/
+def sample (p : Plane) (x y : Nat) : UInt16 := if x < p.width then p.samples.getD (y * p.width + x) 0 else 0
+
+/-- A plane of the samples that an array of rows has; none when one of them was never written. -/
+def ofRows (rows : Notation.Arr) (width height : Nat) : Option Plane :=
+  let (samples, isWhole) := height.fold (init := (Array.emptyWithCapacity (width * height), true)) fun y _ all =>
+    let row := rows.array y
+    width.fold (init := all) fun x _ (all, isWhole) =>
+      let v := row.number x
+      (all.push v.toNat.toUInt16, isWhole && v != Notation.nothing)
+  if isWhole then some { width, height, samples } else none
+
+/-- Its bytes: one for each sample of up to 8 bits, and two, the lower one first, for more. -/
+def bytes (p : Plane) (bitDepth : Nat) (out : ByteArray := .empty) : ByteArray :=
+  p.samples.foldl (init := out) fun out (v : UInt16) => if bitDepth > 8 then (out.push v.toUInt8).push (v >>> 8).toUInt8 else out.push v.toUInt8
+
+end Plane
+
+/-- What a stream says about the colors of its frames, by the numbers of ITU-T H.273. -/
+structure Signals where
+  primaries : Nat
+  transfer : Nat
+  matrix : Nat
+  /-- Whether samples use all their values. -/
+  isFull : Bool
+  /-- Where chroma samples stand, by the codec's own numbers; none when the stream does not say it. -/
+  chromaPlace : Option Nat := none
+deriving Repr, DecidableEq, Inhabited
+
+structure Frame where
+  /-- How many bits a sample has. -/
+  bitDepth : Nat
+  /-- By how many bits the place of a chroma sample is shifted to the right, across and down: 1 and 1 for 4:2:0. -/
+  subX : Nat
+  subY : Nat
+  /-- One plane when there is no color, else three. -/
+  planes : Array Plane
+  signals : Signals
+  /-- The layer in time and the one in space that the frame is of; zero where a stream has none. -/
+  temporal : Nat := 0
+  spatial : Nat := 0
+deriving Inhabited
+
+namespace Frame
+
+def width (f : Frame) : Nat := (f.planes.getD 0 default).width
+def height (f : Frame) : Nat := (f.planes.getD 0 default).height
+
+/-- The planes one after the other. -/
+def bytes (f : Frame) : ByteArray := f.planes.foldl (init := .empty) fun out p => p.bytes f.bitDepth out
+
+end Frame
+
+end Codecs

@@ -1,0 +1,101 @@
+import Codecs.Av1.Decode
+import Crypto.Hash.Function
+import Protocol.Batch
+
+/-!
+# Streams, decoded
+
+The answers to the suites of codecs. `{"codec": "av1", "pieces": ["<hexadecimal digits>", …]}` asks for a stream, whose pieces are given to the decoder one
+after the other, and may say
+
+* `"framing": "delimited"`, for units with their lengths (Annex B);
+* `"point"`, the number of the operating point, and `"layers": "all"` or `"highest"`;
+* `"grain": false`, and `"rules": "libraries"`, for what libaom and dav1d do otherwise than the text;
+* `"samples"`, the most samples of a frame, and `"frames"`, how many frames are asked for;
+* `"first"`, a number in the place of 0 for the variables that are asked before anything has set them (docs/spec-issues/av1-first-values.md).
+
+The answer is `{"ended": …, "frames": …, "md5": …}`: how the first piece ended that did not end well, or `done`; how many frames were shown; and MD5 of all their
+samples, plane after plane, two bytes for each when it has more than 8 bits.
+-/
+
+namespace Codecs.Run
+
+open Protocol
+
+/-- How a decoder ended, in one word with dots. -/
+def ending {ε : Type} (name : ε → String) : End ε → String
+  | .done => "done"
+  | .needsInput => "needsInput"
+  | .error e => s!"error.{name e}"
+  | .limit which => s!"limit.{which}"
+  | .unsupported what => s!"unsupported.{what}"
+
+namespace Av1
+
+open Codecs.Av1
+
+def nameOf : Error → String
+  | .refused f => s!"refused.{f}"
+  | .undefined f => s!"undefined.{f}"
+
+/-- Decode the pieces up to the first one that does not end well, or until there are so many frames. -/
+def all (framing : Framing) (most : Nat) : List ByteArray → State → (frames : Nat) → (samples : ByteArray) → String × Nat × ByteArray
+  | [], _, frames, samples => ("done", frames, samples)
+  | piece :: rest, s, frames, samples =>
+    let d := decode piece s framing
+    let own := d.output.2.take (most - frames)
+    let frames := frames + own.length
+    let samples := own.foldl (init := samples) fun out frame => frame.planes.foldl (init := out) fun out p => p.bytes frame.bitDepth out
+    if frames ≥ most then ("done", frames, samples)
+    else if d.ended = .done then all framing most rest d.output.1 frames samples
+    else (ending nameOf d.ended, frames, samples)
+
+/-- What `readings.txt` gives a first value, as the text does not. -/
+def unset : List String := ["OperatingPointIdc", "RefFrameId", "RefOrderHint", "OrderHints"]
+
+/-- A decoder whose variables begin with another number where the text says none. -/
+def beginning (first : Nat) (s : State) : Except String State := do
+  let l ← linked
+  let own ← unset.foldlM (init := s.own) fun own x => (l.set x first own).elim (throw s!"no variable `{x}`") pure
+  return { s with own }
+
+def answer (request : Json) (pieces : List ByteArray) : Except String (String × Nat × ByteArray) := do
+  let framing ← match ← request.getD "framing" Json.str? "plain" with
+    | "plain" => pure Framing.plain
+    | "delimited" => pure .delimited
+    | other => throw s!"no framing `{other}`"
+  let layers ← match ← request.getD "layers" Json.str? "highest" with
+    | "highest" => pure Layers.highest
+    | "all" => pure .all
+    | other => throw s!"no layers `{other}`"
+  let rules ← match ← request.getD "rules" Json.str? "text" with
+    | "text" => pure ({} : Rules)
+    | "libraries" => pure .libraries
+    | other => throw s!"no rules `{other}`"
+  let operatingPoint ← request.getD "point" Json.nat? 0
+  let grain ← request.getD "grain" Json.bool? true
+  let limits : Limits := { samples := ← request.getD "samples" Json.nat? ({} : Limits).samples }
+  let most ← request.getD "frames" Json.nat? (2 ^ 32)
+  let s := start { operatingPoint, layers, grain } rules limits
+  let s ← match ← request.getD "first" Json.nat? 0 with
+    | 0 => pure s
+    | first => beginning first s
+  return all framing most pieces s 0 .empty
+
+end Av1
+
+/-- The answer to `{"codec": …, "pieces": […], …}`. -/
+def ofCodec (name : String) (request : Json) : Except String Json := do
+  let pieces ← request.get "pieces" fun
+    | .arr all => all.mapM Json.hex?
+    | _ => none
+  match name with
+  | "av1" =>
+    let (ended, frames, samples) ← Av1.answer request pieces
+    return .obj [("ended", .str ended), ("frames", .num frames), ("md5", .str (digits (Crypto.Hash.md5.digest samples)))]
+  | _ => return unsupported name
+where
+  digits (bytes : ByteArray) : String :=
+    bytes.foldl (init := "") fun out b => (out.push (Nat.digitChar (b.toNat / 16))).push (Nat.digitChar (b.toNat % 16))
+
+end Codecs.Run

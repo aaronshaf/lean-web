@@ -1,0 +1,10 @@
+# A frame of 16 by 16 samples with superresolution by 11/8, which is coded with a width of 12 by §5.9.8 of AV1's specification, though no level allows less
+# than 16 (§A.3). dav1d and libaom leave such a frame at 16, and scale nothing then. It is `8-bit/issues/322_tennis.ivf` of dav1d's test data. What is given
+# is the MD5 of its samples.
+
+av1 12000a0a000000019ffbfff70080321710028e4000002cfcb02067edc0269fa2864fed97d4e6bb
+
+standard:
+done 0c098e23e7673b6bfb9fc6d540e9076e
+dav1d, libaom:
+done 1879ee03958ae56cd2232d7c6716ee97

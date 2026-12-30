@@ -236,6 +236,14 @@ What browsers do otherwise than the text (June 24 2025). Seen in Chromium 159.0.
 |---|---|---|---|
 | – | An index that the palette has no color for is a pixel in opaque black, which is “now required by this specification” (§13.1) | Chromium shows the last color of the palette, in an image and in a frame of an animation. Firefox and WebKit do as the text says | |
 
+## AV1
+
+What the two decoders of AV1 that browsers have, dav1d and libaom, do otherwise than its specification, last modified on 2023-06-12. Seen on Dec 30 2026 by running libdav1d and libaom as ffmpeg has them, and in their sources. In a case, `standard` is the text, with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#codecs)).
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `av1-spec/narrow-superresolution` | the width that a frame with superresolution is coded with has no lower limit (§5.9.8), though no level allows one below 16 (§A.3; [the page](spec-issues/av1-narrow-frames.md)) | both leave at least 16 samples, or all of a frame that is narrower, and scale nothing where the width stays the same | |
+
 ## WebAssembly, its text format
 
 What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).

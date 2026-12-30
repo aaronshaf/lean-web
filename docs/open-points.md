@@ -265,3 +265,19 @@ Where WGSL lets an implementation choose. "?" means that nobody has looked at th
 | §2.2 Errors | Whether a shader is refused that satisfies every requirement, because it is too complex or because of a defect | Chromium 159.0.8154.112 refuses more than 127 parentheses in one another, and Firefox 162.0.2 more than 198 (*seen*, with WebGPU on SwiftShader, Dec 30 2026) | None is refused |
 | §2.4 Limits | Whether a module is taken that goes beyond the limits of the table | Of blocks in one another, both take 127, which is the limit, and no more (*seen*, in the same way). The other limits: ? | It is taken |
 | §3.3 Comments | Which comment is meant where two begin at one place: in `/*/*/ */ */` the first five characters are one, and so are all of them | Chromium 159.0.8154.112 and Firefox 162.0.2: all of them (*seen*, in the same way) | All of them |
+
+## AV1
+
+Where AV1's specification, last modified on 2023-06-12, leaves a decoder without an answer or the choice to whoever uses it (spec 068). dav1d and libaom are the decoders that browsers have; what they do is from their sources, of Dec 30 2026. Which choices a browser makes for them is found with its profile (spec 068 FR17). What they do otherwise than the text is in [disagreements.md](disagreements.md#av1).
+
+| Where | What the text says | What decoders do | Here |
+|---|---|---|---|
+| §6.4.1, the operating point | The decoder's choice, among those that the stream has | Both: a setting, 0 without one. Chromium 159 and Firefox 162 have none | `Choices.operatingPoint`, 0 without one. A number that the stream does not have is its last one |
+| §7.18.1, which layers in space are shown | The application's choice. A note expects the highest one of a temporal unit | Both: a setting. Without one dav1d shows all, and libaom the last. Chromium 159 asks dav1d for the highest one, and Firefox 162 leaves it at all | `Choices.layers`: the highest one that a temporal unit has, or all |
+| §7.18.3, film grain | It can be done in another way that looks the same, and before other processing | Both: a setting, on without one | `Choices.grain`, on without one, and done as the text does it |
+| §5.3.1, `OperatingPointIdc` for an OBU before the first sequence header | Nothing: it is asked before anything has set it | libdav1d 1.5.4 reads metadata of a layer there, as with 0. libaom shows nothing of it | 0: such metadata are read ([av1-first-values](spec-issues/av1-first-values.md)) |
+| §5.9.2, `RefFrameId` at the first frame | The same | Nobody can see it: 350 streams ask for it, and decode to the same samples with 0, 1 and 5 | 0 |
+| §5.9.2, `RefOrderHint` behind a first frame that is not shown | The same | The same, with 140 streams | 0 |
+| §7.9.1, `OrderHints` of a reference that is an intra frame | The same | The same, with 84 streams | 0 |
+| §7.12.3, §7.13.2, §7.13.3, numbers in a transform that need more bits than a stream may ask for | Streams keep to 8 bits more than a sample has, or 16 | Both have registers of 16 or 32 bits, and what is lost depends on the processor | Nothing is lost: every number is exact |
+| §7.11.3.4, §7.20, samples and frames that a stream uses and never had | Streams have them | libaom refuses some of these frames, and dav1d others | The run ends by the name of the process that decides something by one of them, or that shows it |
