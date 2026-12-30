@@ -996,6 +996,15 @@ The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correc
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
 - **Tests**: `Shaders.Test.Wgsl.Parse.comments_have_ends`, `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
 
+### `mix` and `acosh` can be as accurate as another formula (§15.7.4.1)
+
+- **The reference**: a result of `mix(x, y, z)` is as accurate as `x * (1.0 - z) + y * z`, and one of `acosh(x)` as `log(x + sqrt(x * x - 1.0))`.
+- **Here** ([wgsl-other-formulas](docs/spec-issues/wgsl-other-formulas.md)): the results of `x + (y - x) * z` and of `log(x + sqrt((x + 1.0) * (x - 1.0)))` are allowed too, with every profile. For `mix(1.0, 0x1p-30, 1.0)` that is 0, where the text allows only 2⁻³⁰.
+- **Why**: the conformance suite of WebGPU takes them (`mixIntervals` and `acoshIntervals` in `src/webgpu/util/floating_point.ts`, gpuweb/cts at commit 0042084b).
+- **Who does so**: Chromium and Firefox for `mix`, run on SwiftShader.
+- **Approval**: the rule for the web at the top of this page: "the standards profile does what WPT asserts, and follows the text where WPT is silent". Coordinator's decision that the conformance suite of WebGPU is what counts here, Dec 30 2026.
+- **Tests**: `Shaders.Test.Wgsl.Numeric.browsers_are_inside`.
+
 ### What the name of a rule for diagnostics can be, by profile (§3.7, §3.8)
 
 - **The reference**: such a name is no identifier, so it may start with two underscores; and it may not be a keyword or a reserved word.

@@ -126,10 +126,15 @@ mod tests {
             assert!(list.contains(&format!("\n| [{name}]({name}.md) | ")), "no row for {name}");
             assert!(tests.contains(&format!("(`{name}`)")), "no test names {name}");
         }
-        // The others are by profile, and what a profile says names its page.
-        let profiles = file("lean/Shaders/Wgsl/Profile.lean");
+        // The others are in Lean: what a profile says, or what every profile does, names its page.
+        let modules = std::fs::read_dir(project.join("lean/Shaders/Wgsl")).expect("there are modules");
+        let modules =
+            modules.map(|entry| entry.expect("the entry reads").path()).filter(|path| path.is_file());
+        let modules: String = modules
+            .map(|path| std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+            .collect();
         for entry in entries.iter().filter(|entry| !names.iter().any(|name| name == *entry)) {
-            assert!(profiles.contains(&format!("`docs/spec-issues/{entry}.md`")), "no profile has {entry}");
+            assert!(modules.contains(&format!("`docs/spec-issues/{entry}.md`")), "no Lean names {entry}");
             assert!(list.contains(&format!("\n| [{entry}]({entry}.md) | ")), "no row for {entry}");
         }
         assert!(names.iter().all(|name| entries.contains(&name.as_str())), "{entries:?}, {names:?}");

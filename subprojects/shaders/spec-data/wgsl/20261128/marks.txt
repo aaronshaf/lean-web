@@ -2,6 +2,8 @@
 # (docs/notation.md, "Sentences outside the lists"). `wgsl-gen mark` writes the words, and `wgsl-gen coverage` compares them.
 parsing/1 Shaders.Wgsl.parse, Shaders.Wgsl.treeOf, Shaders.Wgsl.scan, Shaders.Wgsl.candidate, Shaders.Wgsl.nextToken, Shaders.Wgsl.nextToken_is_longest, Shaders.Syntax.goesOn, Shaders.Wgsl.removeComments, Shaders.Wgsl.withoutComments, Shaders.Wgsl.templateLists
   Parsing Remove comments: • Replace the first comment with a space code
+floating-point-conversion/1 Shaders.Wgsl.toFloat
+  Otherwise the conversion proceeds as follows: Set _X'_ to the original
 intro/prose-1 reader
   WebGPU Shading Language (WGSL) is the shader language for. That is, an
 overview/prose-1 reader
@@ -128,6 +130,12 @@ terms-and-notation/prose-15 reader
   Consider _a_ to be positive when _R_ is above the _x_ axis, and negative
 terms-and-notation/prose-16 reader
   Then the area _a_ is a hyperbolic angle such that _x_ is the hyperbolic
+positive-infinity Shaders.Wgsl.Extended.infinity, Shaders.Wgsl.Exact.infinity
+  Positive infinity, denoted by +∞, is a unique value strictly greater
+negative-infinity Shaders.Wgsl.Extended.infinity, Shaders.Wgsl.Exact.infinity
+  Negative infinity, denoted by −∞, is a unique value strictly lower
+extended-real Shaders.Wgsl.Extended, Shaders.Wgsl.Exact
+  The extended real numbers (also known as the affinely extended real
 interval Raster.Real.Interval
   An interval is a contiguous set of numbers with a lower and upper bound.
 terms-and-notation/prose-17 Raster.Real.Interval.has
@@ -138,18 +146,38 @@ terms-and-notation/prose-19 reader
   The half-open interval (a,b] is the set of numbers x such that a < x ≤
 floor-expression Raster.Real.floor
   The floor expression is defined for extended real numbers _x_:
+terms-and-notation/prose-20 Shaders.Wgsl.operation
+  ⌊ +∞ ⌋ = +∞
+terms-and-notation/prose-21 Shaders.Wgsl.operation
+  ⌊ −∞ ⌋ = −∞
 terms-and-notation/prose-22 Raster.Real.floor
   for real number _x_, ⌊_x_⌋ = _k_, where _k_ is the unique integer
 ceiling-expression Raster.Real.ceil
   The ceiling expression is defined for extended real numbers _x_:
+terms-and-notation/prose-23 Shaders.Wgsl.operation
+  ⌈ +∞ ⌉ = +∞
+terms-and-notation/prose-24 Shaders.Wgsl.operation
+  ⌈ −∞ ⌉ = −∞
 terms-and-notation/prose-25 Raster.Real.ceil
   for real number _x_, ⌈_x_⌉ = _k_, where _k_ is the unique integer
 truncate Raster.Real.truncate
   The truncate function is defined for extended real numbers _x_:
+terms-and-notation/prose-26 Shaders.Wgsl.operation
+  truncate(+∞) = +∞
+terms-and-notation/prose-27 Shaders.Wgsl.operation
+  truncate(−∞) = −∞
 terms-and-notation/prose-28 Raster.Real.truncate
   for real number _x_, computes the nearest whole number whose absolute
 terms-and-notation/prose-29 Raster.Real.truncate
   truncate(_x_) = ⌊_x_⌋ if _x_ ≥ 0, and ⌈_x_⌉ if _x_ < 0.
+transpose Shaders.Wgsl.transposed
+  The transpose of an _c_-column _r_-row matrix _A_ is the _r_-column
+terms-and-notation/prose-32 Shaders.Wgsl.transposed
+  transpose(_A_) = _A_<sup>T</sup>
+terms-and-notation/prose-33 Shaders.Wgsl.transposed
+  transpose(_A_)<sub>_i_,_j_</sub> = _A_<sub>_j_,_i_</sub>
+terms-and-notation/prose-34 Shaders.Wgsl.apply
+  The transpose of a column vector is defined by interpreting the column
 wgsl-module/requirement-1 data syntax-translation_unit
   A module is a sequence of optional directives followed by module scope
 wgsl-module/prose-2 reader
@@ -342,6 +370,8 @@ numeric-literals/requirement-1 data syntax-decimal_int_literal, syntax-hex_int_l
   Then an optional `i` or `u` suffix.
 floating-point-literal data syntax-float_literal
   A floating point literal is either a decimal floating point literal or a
+significand-significant Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  A floating point literal has two logical parts: a significand to
 decimal-floating-point-literal data syntax-decimal_float_literal
   A decimal floating point literal is:
 numeric-literals/requirement-2 data syntax-decimal_float_literal
@@ -358,6 +388,24 @@ numeric-literals/requirement-6 data syntax-decimal_float_literal
   At least one of the decimal point, or the exponent, or the `f` or `h`
 numeric-literals/prose-19 head
   The mathematical value of a decimal floating point literal is computed as
+numeric-literals/prose-20 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Compute _effectiveSignificand_ from _significand_:
+numeric-literals/prose-21 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  If _significand_ has 20 or fewer significant digits, then
+numeric-literals/prose-22 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Otherwise:
+numeric-literals/prose-23 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Let _truncatedSignificand_ be the same as _significand_ except each digit
+numeric-literals/prose-24 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Let _truncatedSignificandNext_ be the same as _significand_ except:
+numeric-literals/prose-25 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  the 20th significant digit is incremented by 1, and carries are
+numeric-literals/prose-26 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  each digit to the right of the 20th significant digit is replaced with 0.
+numeric-literals/prose-27 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Set _effectiveSignificand_ to either _truncatedSignificand_ or
+numeric-literals/prose-28 Shaders.Wgsl.literalBounds, Shaders.Wgsl.exponentOf
+  The mathematical value of the literal is the mathematical value of
 hexadecimal-floating-point-literal data syntax-hex_float_literal
   A hexadecimal floating point literal is:
 numeric-literals/prose-29 data syntax-hex_float_literal
@@ -376,6 +424,26 @@ numeric-literals/requirement-11 data syntax-hex_float_literal
   At least one of the hexadecimal point, or the exponent must be present.
 numeric-literals/prose-34 head
   The mathematical value of a hexadecimal floating point literal is
+numeric-literals/prose-35 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Compute _effectiveSignificand_ from _significand_:
+numeric-literals/prose-36 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  If _significand_ has 16 or fewer significant digits, then
+numeric-literals/prose-37 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Otherwise:
+numeric-literals/prose-38 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Let _truncatedSignificand_ be the same as _significand_ except each digit
+numeric-literals/prose-39 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Let _truncatedSignificandNext_ be the same as _significand_ except:
+numeric-literals/prose-40 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  the 16th significant digit is incremented by 1, and carries are
+numeric-literals/prose-41 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  each digit to the right of the 16th significant digit is replaced with 0.
+numeric-literals/prose-42 Shaders.Wgsl.effective, Shaders.Wgsl.literalBounds
+  Set _effectiveSignificand_ to either _truncatedSignificand_ or
+numeric-literals/prose-43 Shaders.Wgsl.literalBounds, Shaders.Wgsl.exponentOf
+  The mathematical value of the literal is the mathematical value of
+numeric-literals/prose-44 Shaders.Wgsl.literalValue
+  When a numeric literal has a suffix, the literal denotes a value in a
 numeric-literals/prose-45 head
   A shader-creation error results if:
 keyword data keyword-summary
@@ -820,6 +888,8 @@ declaration-and-scope/prose-24 data syntax-member_ident
   Used as a name, denoting a member of a structure value, or denoting a
 types/prose-1 reader
   Programs calculate values.
+type Shaders.Wgsl.Ty, Shaders.Wgsl.Value
+  In WGSL, a type is a set of values, and each value belongs to exactly one
 types/prose-2 reader
   For example, the mathematical number 1 corresponds to these distinct
 types/prose-3 reader
@@ -898,14 +968,38 @@ statically-typed-language reader
   WGSL is a statically typed language because type checking a WGSL module
 conversion-rank/prose-1 head
   When a type assertion _e_:_T_ is used as a type rule precondition, it is
+conversion-rank/table-1/cell-20 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
+  See § 15.7.6 Floating Point Conversion
+conversion-rank/table-1/cell-24 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
+  See § 15.7.6 Floating Point Conversion
+conversion-rank/table-1/cell-28 Shaders.Wgsl.convertScalar
+  Identity if the value is in i32. Produces a shader-creation error
+conversion-rank/table-1/cell-32 Shaders.Wgsl.convertScalar
+  Identity if the value is in u32. Produces a shader-creation error
+conversion-rank/table-1/cell-36 Shaders.Wgsl.convertScalar, Shaders.Wgsl.toFloat
+  See § 15.7.6 Floating Point Conversion
+conversion-rank/table-1/cell-40 Shaders.Wgsl.convertScalar
+  Behaves as AbstractInt to AbstractFloat, and then AbstractFloat to f32
+conversion-rank/table-1/cell-44 Shaders.Wgsl.convertScalar
+  Behaves as AbstractInt to AbstractFloat, and then AbstractFloat to f16
 plain-types-section/prose-1 reader
   Plain types are types for the machine representation of boolean values,
 abstract-types/requirement-1 reader
   Certain expressions are evaluated at shader-creation time, and with a
 abstract-numeric-types Shaders.Wgsl.Scalar.abstractInt, Shaders.Wgsl.Scalar.abstractFloat
   WGSL defines two abstract numeric types for these evaluations:
+abstractint Shaders.Wgsl.Scalar.range
+  The AbstractInt type is the set of integers representable in the 64-bit
+abstractfloat Shaders.Wgsl.Scalar.format?
+  The AbstractFloat type is the set of finite floating point numbers
+abstract-types/requirement-2 Shaders.Wgsl.ofExact, Shaders.Wgsl.finish
+  An evaluation of an expression in one of these types must not overflow or
 abstract-types/prose-2 reader
   A numeric literal without a suffix denotes a value in an abstract numeric
+abstract-types/prose-3 Shaders.Wgsl.literalValue
+  An integer literal without an `i` or `u` suffix denotes an AbstractInt
+abstract-types/prose-4 Shaders.Wgsl.literalValue
+  A floating point literal without an `f` or `h` suffix denotes an
 abstract-types/prose-5 reader
   Example: The expression `log2(32)` is analyzed as follows:
 abstract-types/prose-6 reader
@@ -980,8 +1074,26 @@ abstract-types/prose-40 reader
   Wrapping occurs.
 bool Shaders.Wgsl.Scalar.bool
   The bool type contains the values `true` and `false`.
+bool-type/table-1/cell-6 Shaders.Wgsl.literalValue
+  The true value.
+bool-type/table-1/cell-9 Shaders.Wgsl.literalValue
+  The false value.
+u32 Shaders.Wgsl.Scalar.range
+  The u32 type is the set of 32-bit unsigned integers.
+i32 Shaders.Wgsl.Scalar.range, Shaders.Wgsl.toBits
+  The i32 type is the set of 32-bit signed integers. It uses the two's
+integer-types/prose-1 Shaders.Wgsl.wrap, Shaders.Wgsl.ofExact
+  Expressions on concrete integer types that overflow produce a result that
+f32 Shaders.Wgsl.Scalar.format?
+  The f32 type is the set of 32-bit floating point values of the binary32
 floating-point-types/prose-1 data floating-point-types
   The following table lists certain extreme values for floating point
+scalar-conversion Shaders.Wgsl.convertScalar
+  A scalar conversion maps a value in one scalar type to a value in a
+scalar-types/prose-1 Shaders.Wgsl.convertScalar, Shaders.Wgsl.Value.convert
+  By explicitly invoking a value constructor, or
+scalar-types/prose-2 Shaders.Wgsl.convertScalar, Shaders.Wgsl.Value.convert
+  When converting a const-expression in an abstract numeric type to another
 vector Shaders.Wgsl.Ty.vec
   A vector is a grouped sequence of 2, 3, or 4 scalar components.
 vector-types/prose-1 reader
@@ -992,6 +1104,8 @@ vector-types/prose-3 reader
   to express a position in space.
 vector-types/prose-4 reader
   to express a color in some color space. For example, the components could
+component-wise Shaders.Wgsl.componentwise
+  Many operations on vectors (and matrices) act component-wise, i.e. the
 vector-types/prose-5 data vector-types
   WGSL also predeclares the following type aliases:
 matrix Shaders.Wgsl.Ty.mat
@@ -1012,6 +1126,8 @@ matrix-types/prose-7 data matrix-types
   WGSL also predeclares the following type aliases:
 atomic-type Shaders.Wgsl.Ty.atomic
   An atomic type encapsulates a concrete integer type such that:
+array Shaders.Wgsl.Ty.array, Shaders.Wgsl.Value.array
+  An array is an indexable sequence of element values.
 array-types/prose-2 head
   The element count expression _N_ of a fixed-size array is subject to the
 array-types/prose-3 head
@@ -1182,6 +1298,8 @@ expressions/prose-1 reader
   Expressions specify how values are computed.
 const-expr/prose-5 head
   A const-expression _E_ will be evaluated if and only if:
+const-expr/requirement-3 Shaders.Wgsl.AccuracyRow.range, Shaders.Wgsl.finish
+  A const-expression may be evaluated by the CPU implementing the WebGPU
 const-expr/prose-9 reader
   Example: `(42)` is analyzed as follows:
 const-expr/prose-10 reader
@@ -1270,6 +1388,22 @@ override-expr/prose-23 reader
   The type of the expression is a vector of 3 components of i32
 indeterminate-values/prose-1 reader
   In limited cases, an evaluation of a runtime expression can occur using
+literal-expressions/table-1/cell-6 Shaders.Wgsl.literalValue
+  true boolean value.
+literal-expressions/table-1/cell-9 Shaders.Wgsl.literalValue
+  false boolean value.
+literal-expressions/table-1/cell-12 Shaders.Wgsl.literalValue
+  Abstract integer literal value.
+literal-expressions/table-1/cell-15 Shaders.Wgsl.literalValue
+  Abstract float literal value.
+literal-expressions/table-1/cell-18 Shaders.Wgsl.literalValue
+  32-bit signed integer literal value.
+literal-expressions/table-1/cell-21 Shaders.Wgsl.literalValue
+  32-bit unsigned integer literal value.
+literal-expressions/table-1/cell-24 Shaders.Wgsl.literalValue
+  32-bit floating point literal value.
+literal-expressions/table-1/cell-27 Shaders.Wgsl.literalValue
+  16-bit floating point literal value.
 composite-value-decomposition-expr/prose-1 head
   This section describes expressions for:
 composite-value-decomposition-expr/prose-5 head
@@ -1286,6 +1420,58 @@ component-reference-from-vector-memory-view/prose-1 head
   The expressions in this section form a reference to a single component of
 swizzle-view-expr/prose-2 head
   A swizzle view is formed by:
+logical-expr/table-1/cell-6 Shaders.Wgsl.scalars
+  Logical negation. The result is true when e is false and false when e is
+logical-expr/table-2/cell-12 Shaders.Wgsl.boolOperator
+  Logical "or". Component-wise when T is a vector. Evaluates both e1 and
+logical-expr/table-2/cell-15 Shaders.Wgsl.boolOperator
+  Logical "and". Component-wise when T is a vector. Evaluates both e1 and
+arithmetic-expr/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation
+  Negation. Component-wise when T is a vector. If T is an integer scalar
+arithmetic-expr/table-2/cell-6 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operation
+  Addition. Component-wise when T is a vector. If T is a floating point
+arithmetic-expr/table-2/cell-9 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operation
+  Subtraction Component-wise when T is a vector. If T is a floating point
+arithmetic-expr/table-2/cell-12 Shaders.Wgsl.integerOperator, Shaders.Wgsl.operation
+  Multiplication. Component-wise when T is a vector. If T is a floating
+arithmetic-expr/table-4/cell-6 Shaders.Wgsl.apply
+  Matrix addition: results are computed component-wise, column i of the
+arithmetic-expr/table-4/cell-8 Shaders.Wgsl.apply
+  Matrix subtraction: results are computed component-wise, column i of the
+arithmetic-expr/table-4/cell-11 Shaders.Wgsl.apply
+  Component-wise scaling: (m * s)[i][j] is m[i][j] * s
+arithmetic-expr/table-4/cell-13 Shaders.Wgsl.apply
+  Component-wise scaling: (s * m)[i][j] is m[i][j] * s
+arithmetic-expr/table-4/cell-16 Shaders.Wgsl.apply
+  Linear algebra matrix-column-vector product: Component i of the result is
+arithmetic-expr/table-4/cell-19 Shaders.Wgsl.apply
+  Linear algebra row-vector-matrix product: transpose(transpose(m) *
+arithmetic-expr/table-4/cell-22 Shaders.Wgsl.apply
+  Linear algebra matrix product.
+comparison-expr/table-1/cell-6 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Equality. Component-wise when T is a vector.
+comparison-expr/table-1/cell-9 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Inequality. Component-wise when T is a vector.
+comparison-expr/table-1/cell-12 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Less than. Component-wise when T is a vector.
+comparison-expr/table-1/cell-15 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Less than or equal. Component-wise when T is a vector.
+comparison-expr/table-1/cell-18 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Greater than. Component-wise when T is a vector.
+comparison-expr/table-1/cell-21 Shaders.Wgsl.compareBy, Shaders.Wgsl.scalars
+  Greater than or equal. Component-wise when T is a vector.
+bit-expr/table-1/cell-6 Shaders.Wgsl.integerFunction
+  Bitwise complement on e. Each bit in the result is the opposite of the
+bit-expr/table-2/cell-6 Shaders.Wgsl.integerOperator
+  Bitwise-or. Component-wise when T is a vector.
+bit-expr/table-2/cell-9 Shaders.Wgsl.integerOperator
+  Bitwise-and. Component-wise when T is a vector.
+bit-expr/table-2/cell-12 Shaders.Wgsl.integerOperator
+  Bitwise-exclusive-or. Component-wise when T is a vector.
+bit-expr/table-3/cell-9 Shaders.Wgsl.integerOperator
+  Shift left (shifted value abstract): Shift e1 left, inserting zero bits
+bit-expr/table-3/cell-15 Shaders.Wgsl.integerOperator
+  Shift right (abstract). Shift e1 right, discarding the least significant
 enum-expr/table-1/cell-6 reader
   See § 6.4.1 Predeclared enumerants
 type-expr/table-1/cell-6 reader
@@ -1670,8 +1856,20 @@ quad-ops/prose-2 reader
   The active invocations in a quad communicate to determine results.
 floating-point-evaluation/prose-1 reader
   WGSL floating point features are based on the standard for floating
+overview-of-ieee-754/prose-1 Shaders.Wgsl.Scalar.format?
+  WGSL floating point types are based on binary floating point types.
 overview-of-ieee-754/prose-2 head
   An binary floating point type approximates the extended real number line
+overview-of-ieee-754/prose-3 Shaders.Wgsl.Extended
+  The type has a finite set of values, including distinct categories for:
+overview-of-ieee-754/prose-4 Shaders.Wgsl.Extended
+  Positive and negative rational numbers.
+overview-of-ieee-754/prose-5 Shaders.Wgsl.Extended
+  Each of these is finite, and is either normal or subnormal as defined
+overview-of-ieee-754/prose-6 Shaders.Wgsl.Extended
+  Positive infinity and negative infinity.
+nan Shaders.Wgsl.Extended
+  NaN values. A NaN, short for *"Not a Number"*, represents the result of
 overview-of-ieee-754/prose-7 head
   The type supports operations including:
 overview-of-ieee-754/prose-8 reader
@@ -1728,6 +1926,8 @@ overview-of-ieee-754/prose-25 Raster.Real.binary64
   finite range: [ − (2 − 2<sup>−52</sup>) × 2<sup>1023</sup>, (2 −
 overview-of-ieee-754/prose-26 head
   The following algorithm maps a bit representation of a floating point
+negative-zero Shaders.Wgsl.Extended
+  Each floating point type has both a positive zero and a negative zero. A
 ieee754-subnormal Raster.Real.Format.isSubnormal
   If _T_ ≠ 0, then the value _F_ is subnormal. (Denormalized is a synonym
 denormalized Raster.Real.Format.isSubnormal
@@ -1738,18 +1938,70 @@ overview-of-ieee-754/prose-41 Raster.Real.Format.ofBits
   The result _F_ = (− 1)<sup>_Sign_</sup> × 2<sup>(_E_−_bias_)</sup>
 ieee754-normal Raster.Real.Format.leastNormal
   The value _F_ is normal.
+domain Shaders.Wgsl.Operation.bounds
+  The domain of a floating point operation is the set of extended real
 overview-of-ieee-754/prose-42 reader
   For example, the domain of the mathematical function √ is the interval
+intermediate-result Shaders.Wgsl.Exact, Shaders.Wgsl.Operation.exact
+  When evaluated inside its domain, an operation is defined in terms of an
+overview-of-ieee-754/requirement-1 Shaders.Wgsl.Exact.nan, Shaders.Wgsl.finish
+  When evaluated outside its domain, the default exception handling rules
+rounding Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  Rounding maps an extended real value _x_ to a value _x'_ in the floating
+ieee754-rounding-mode Shaders.Wgsl.roundedRange
+  Rounding maps an extended real value _x_ to a value _x'_ in the floating
+overview-of-ieee-754/prose-43 Shaders.Wgsl.Operation.exact
+  Generally, an operation with a NaN input will yield a NaN output.
+overview-of-ieee-754/prose-44 Shaders.Wgsl.Extended.compare, Shaders.Wgsl.compareBy
+  A NaN is never equal to, less than, or greater than any other floating
 ieee754-exceptions head
   IEEE-754 defines five kinds of exceptions:
+ieee754-invalid-operation Shaders.Wgsl.Exact.nan
+  Invalid operation. This occurs when an operation is evaluated on extended
+ieee754-division-by-zero Shaders.Wgsl.Exact.infinity
+  Division by zero. This occurs when an operation on finite operands is
+ieee754-overflow Shaders.Wgsl.roundNearest
+  Overflow. This occurs when an intermediate result exceeds the finite
 ieee754-underflow reader
   Underflow. This occurs when the intermediate result or the rounded result
 ieee754-inexact reader
   Inexact. This occurs when the rounded result is different from the
 differences-from-ieee754/prose-1 head
   WGSL follows the standard, but with the following differences:
+differences-from-ieee754/requirement-1 Shaders.Wgsl.roundedRange
+  No rounding mode is specified. An implementation may round an
+differences-from-ieee754/prose-2 Shaders.Wgsl.toInteger
+  When converting a floating point value _x_ to an integer type, _x_ is
 differences-from-ieee754/prose-3 reader
   No floating point exceptions are generated.
+differences-from-ieee754/prose-4 Shaders.Wgsl.finish
+  A floating point operation in WGSL will produce an intermediate result
+differences-from-ieee754/prose-5 Shaders.Wgsl.finish
+  Consider an operation on finite operands. The intermediate result for an
+differences-from-ieee754/requirement-2 Shaders.Wgsl.Extended
+  Signaling NaNs may not be generated. In an intermediate calculation, any
+finite-math-assumption Shaders.Wgsl.finish
+  Finite Math Assumption:
+differences-from-ieee754/prose-6 Shaders.Wgsl.finish
+  Overflow, infinities, and NaNs generated before shader execution will
+differences-from-ieee754/prose-7 Shaders.Wgsl.finish
+  Const-expressions and override-expressions over finite values will
+differences-from-ieee754/prose-8 Shaders.Wgsl.finish
+  A shader-creation error results if any const-expression of floating-point
+differences-from-ieee754/prose-9 Shaders.Wgsl.finish
+  A pipeline-creation error results if any override-expression of
+differences-from-ieee754/requirement-3 Shaders.Wgsl.finish
+  Implementations may assume that overflow, infinities, and NaNs are not
+differences-from-ieee754/prose-10 Shaders.Wgsl.finish
+  In such an implementation, if the intermediate result of evaluating a
+differences-from-ieee754/requirement-4 Shaders.Wgsl.Extended
+  Implementations may ignore the sign field of a floating point zero value.
+flush-to-zero Shaders.Wgsl.flushed
+  To flush to zero is to replace a subnormal value for a floating point
+differences-from-ieee754/requirement-5 Shaders.Wgsl.flushed, Shaders.Wgsl.floats
+  Any inputs or outputs of operations listed in § 15.7.4 Floating Point
+differences-from-ieee754/requirement-6 Shaders.Wgsl.flushed, Shaders.Wgsl.bitcast, Shaders.Wgsl.packing
+  Additionally, intermediate result values of operations listed in § 17.2
 differences-from-ieee754/prose-11 reader
   The accuracy of operations is given in § 15.7.4 Floating Point Accuracy.
 differences-from-ieee754/prose-12 reader
@@ -1762,28 +2014,160 @@ floating-point-rounding-and-overflow/prose-2 Raster.Real.Format.greatest
   For a floating point type T, define MAX(T) as the largest positive finite
 floating-point-rounding-and-overflow/prose-3 head
   Let X be an infinitely precise intermediate result from a floating point
+floating-point-rounding-and-overflow/prose-4 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  From X, compute X' in T by rounding:
+floating-point-rounding-and-overflow/prose-5 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  If X is in the finite range of T then X' is the result of rounding X up
+floating-point-rounding-and-overflow/prose-6 Shaders.Wgsl.Exact.nearest
+  If X is NaN, then X' is NaN.
+floating-point-rounding-and-overflow/prose-7 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  If MAX(T) < X < 2<sup>EMAX(T)+1</sup>, then either rounding direction is
+floating-point-rounding-and-overflow/prose-8 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  If 2<sup>EMAX(T)+1</sup> ≤ X, then X' = +∞.
+floating-point-rounding-and-overflow/prose-9 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  If −MAX(T) > X > −2<sup>EMAX(T)+1</sup>, then either rounding
+floating-point-rounding-and-overflow/prose-10 Shaders.Wgsl.roundNearest, Shaders.Wgsl.roundedRange
+  If −2<sup>EMAX(T)+1</sup> ≥ X, then X' = −∞.
+floating-point-rounding-and-overflow/prose-11 Shaders.Wgsl.finish
+  From X', compute the final value of the expression, X'', or detect a
+floating-point-rounding-and-overflow/prose-12 Shaders.Wgsl.finish
+  If X' is an infinity or NaN, then by the Finite Math Assumption:
+floating-point-rounding-and-overflow/prose-13 Shaders.Wgsl.finish
+  If the expression is a const-expression, generate a shader-creation
+floating-point-rounding-and-overflow/prose-14 Shaders.Wgsl.finish
+  If the expression is a override-expression, generate a pipeline-creation
+floating-point-rounding-and-overflow/prose-15 Shaders.Wgsl.finish
+  Otherwise the expression is a runtime expression and X'' is an
+floating-point-rounding-and-overflow/prose-16 Shaders.Wgsl.finish
+  Otherwise X'' = X'.
+correctly-rounded Shaders.Wgsl.roundedRange
+  Let _x_ be the exact real-valued or infinite result of an operation when
+floating-point-accuracy/prose-1 Shaders.Wgsl.roundedRange
+  _x_, when _x_ is in _T_,
+floating-point-accuracy/prose-2 Shaders.Wgsl.roundedRange
+  Otherwise:
+floating-point-accuracy/prose-3 Shaders.Wgsl.roundedRange
+  the smallest value in _T_ greater than _x_, or
+floating-point-accuracy/prose-4 Shaders.Wgsl.roundedRange
+  the largest value in _T_ less than _x_.
+floating-point-accuracy/requirement-1 Shaders.Wgsl.roundedRange
+  That is, the result may be rounded up or down: WGSL does not specify a
+ulp Shaders.Wgsl.unitInLastPlace
+  The units in the last place, ULP, for a floating point number `x` is
+floating-point-accuracy/prose-5 Shaders.Wgsl.unitInLastPlace
+  If `x` is in the finite range of the floating point type, then ULP(x) is
+floating-point-accuracy/prose-6 Shaders.Wgsl.unitInLastPlace
+  Otherwise, ULP(x) is `|b - a|` where `b` and `a` are the largest and
+floating-point-accuracy/prose-7 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.allows
+  The accuracy of an operation is provided among five possibilities:
+floating-point-accuracy/prose-8 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.allows
+  Correct result (for non-floating point result values).
+floating-point-accuracy/prose-9 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.allows
+  Correctly rounded.
+floating-point-accuracy/prose-10 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.allows
+  An absolute error bound.
+floating-point-accuracy/prose-11 Shaders.Wgsl.Accuracy, Shaders.Wgsl.Accuracy.allows
+  A relative error bound expressed as ULP.
+inherited-from Shaders.Wgsl.Accuracy.allows, Shaders.Wgsl.evalFormula
+  An expression that the accuracy is inherited from. That is, the accuracy
+floating-point-accuracy/prose-12 Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operations.range
+  When evaluating the inherited-from expression, subexpression evaluations
 floating-point-accuracy/requirement-2 reader
   A WebGPU implementation may implement the operation differently, with
+floating-point-accuracy/prose-13 Shaders.Wgsl.Accuracy.allows, Shaders.Wgsl.coverAll
+  When the accuracy for an operation is specified over an input range, the
+floating-point-accuracy/prose-14 Shaders.Wgsl.withinError, Shaders.Wgsl.roundedRange
+  If an allowed result is outside the finite range of the result type, then
+abstract-float-accuracy/prose-1 Shaders.Wgsl.AccuracyRow.of
+  The accuracy of an AbstractFloat operation is as follows:
+abstract-float-accuracy/requirement-1 Shaders.Wgsl.AccuracyRow.of
+  A correct result is required when the corresponding f32 operation
+abstract-float-accuracy/requirement-2 Shaders.Wgsl.AccuracyRow.of
+  A correctly rounded result is required when the corresponding f32
+abstract-float-accuracy/prose-2 Shaders.Wgsl.AccuracyRow.of
+  `fract(x)`'s error is inherited from `x - floor(x)`, where the
+abstract-float-accuracy/prose-3 Shaders.Wgsl.AccuracyRow.of
+  Otherwise, the error of the corresponding f32 operation is an absolute
 abstract-float-accuracy/requirement-3 reader
   However, the error of the AbstractFloat operation should be at most the
 abstract-float-accuracy/requirement-4 reader
   This recommendation is meant to avoid surprises: the accuracy of an
 abstract-float-accuracy/requirement-5 reader
   The operation may be evaluated in a WebAssembly or an ECMAScript
+reassociation Shaders.Wgsl.Operations.range, Shaders.Wgsl.everyOrder
+  Reassociation is the reordering of operations in an expression such that
+reassociation-and-fusion/prose-1 Shaders.Wgsl.Operations.add, Shaders.Wgsl.Operations.mul, Shaders.Wgsl.Operations.div
+  `(a + b) + c` reassociates to `a + (b + c)`
+reassociation-and-fusion/prose-2 Shaders.Wgsl.Operations.add, Shaders.Wgsl.Operations.mul, Shaders.Wgsl.Operations.div
+  `(a - b) + c` reassociates to `(a + c) - b`
+reassociation-and-fusion/prose-3 Shaders.Wgsl.Operations.add, Shaders.Wgsl.Operations.mul, Shaders.Wgsl.Operations.div
+  `(a * b) / c` reassociates to `(a / c) * b`
 reassociation-and-fusion/requirement-1 reader
   However, the result may not be the same when computed in floating point.
 floating-point-conversion/prose-1 head
   This section describes the details of a scalar conversion where either
 floating-point-conversion/requirement-1 head
   In this section, a floating point type may be any of:
+floating-point-conversion/prose-2 Shaders.Wgsl.Scalar.format?
+  The f32, f16, and AbstractFloat types in WGSL.
+floating-point-conversion/prose-3 Shaders.Wgsl.Scalar.format?
+  A hypothetical type corresponding to a binary format defined by the
+scalar-floating-point-to-integral-conversion Shaders.Wgsl.toInteger
+  The scalar floating point to integral conversion algorithm is:
+floating-point-conversion/prose-4 Shaders.Wgsl.toInteger
+  To convert a floating point scalar value _X_ to an integer scalar type
+floating-point-conversion/prose-5 Shaders.Wgsl.toInteger
+  If _X_ is a NaN, the result is an indeterminate value in _T_.
+floating-point-conversion/prose-6 Shaders.Wgsl.toInteger
+  If _X_ is exactly representable in the target type _T_, then the result
+floating-point-conversion/prose-7 Shaders.Wgsl.toInteger
+  Otherwise, the result is the value in _T_ closest to truncate(_X_) and
+numeric-scalar-conversion-to-floating-point Shaders.Wgsl.toFloat
+  The numeric scalar conversion to floating point algorithm is:
+floating-point-conversion/prose-8 Shaders.Wgsl.toFloat
+  Algorithm: Numeric scalar conversion to floating point
+floating-point-conversion/prose-9 Shaders.Wgsl.toFloat
+  Inputs:
+floating-point-conversion/prose-10 Shaders.Wgsl.toFloat
+  _X_, a numeric scalar value of type _S_
+floating-point-conversion/prose-11 Shaders.Wgsl.toFloat
+  _T_, a destination floating point type.
+floating-point-conversion/prose-12 Shaders.Wgsl.toFloat
+  Output: _XOut_, the result of converting _X_ to type _T_, or generate an
+floating-point-conversion/prose-13 Shaders.Wgsl.toFloat
+  If _X_ is a NaN for the source type _S_, then _XOut_ is a NaN in type
+floating-point-conversion/prose-14 Shaders.Wgsl.toFloat
+  If _X_ is exactly representable in the destination type _T_, then _XOut_
+floating-point-conversion/prose-15 Shaders.Wgsl.Extended
+  Additionally, if _X_ is zero and of integer scalar type, then _XOut_ has
+floating-point-conversion/prose-16 Shaders.Wgsl.toFloat
+  Otherwise, _X_ is not exactly representable in _T_:
+floating-point-conversion/requirement-2 Shaders.Wgsl.toFloat, Shaders.Wgsl.roundedRange
+  If _X_ lies between two adjacent finite values in _T_, then _XOut_ is one
+floating-point-conversion/prose-17 Shaders.Wgsl.toFloat, Shaders.Wgsl.finish
+  Otherwise, _X_ lies outside the finite range of the destination type:
+floating-point-conversion/prose-18 Shaders.Wgsl.toFloat, Shaders.Wgsl.finish
+  A shader-creation error results if the expression for _X_ is a
+floating-point-conversion/prose-19 Shaders.Wgsl.toFloat, Shaders.Wgsl.finish
+  A pipeline-creation error results if the expression for _X_ is an
 domains-of-floating-point-expressions-and-builtins/prose-1 reader
   Previous sections describe the expected behavior when a floating point
+domains-of-floating-point-expressions-and-builtins/prose-2 Shaders.Wgsl.Operation.bounds, Shaders.Wgsl.Operation.special
+  Sections § 8.8 Arithmetic Expressions and § 17.5 Numeric Built-in
 domains-of-floating-point-expressions-and-builtins/prose-3 reader
   In many cases where a WGSL operation corresponds to an operation defined
 domains-of-floating-point-expressions-and-builtins/prose-4 reader
   For a component-wise WGSL operation with an explicitly listed domain,
 domains-of-floating-point-expressions-and-builtins/requirement-1 head
   Some WGSL operations may be implemented in terms of other WGSL
+domains-of-floating-point-expressions-and-builtins/prose-5 Shaders.Wgsl.Operation.bounds, Shaders.Wgsl.Operation.special
+  The domain is explicitly described, or
+implied-from-linear-terms Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operation.special
+  The domain is stated as implied from linear terms, meaning the domain is
+domains-of-floating-point-expressions-and-builtins/prose-6 Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operation.special
+  Assuming the original operation was replaced by the *"inherited from"*
+domains-of-floating-point-expressions-and-builtins/prose-7 Shaders.Wgsl.evalFormula, Shaders.Wgsl.Operation.special
+  Applying and combining the domain restrictions for those remaining
 domains-of-floating-point-expressions-and-builtins/prose-8 reader
   For example: The `dot(a,b)` function over 2-element vectors _a_ and _b_
 domains-of-floating-point-expressions-and-builtins/prose-9 reader
@@ -1844,6 +2228,212 @@ builtin-functions/prose-5 Shaders.Wgsl.Function
   The behavior of this overload of the function.
 constructor-builtin-function/prose-1 head
   WGSL provides two kinds of value constructors:
+zero-value-builtin-function/prose-1 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero values are as follows:
+zero-value-builtin-function/prose-2 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  `bool()` is `false`
+zero-value-builtin-function/prose-3 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  `i32()` is 0i
+zero-value-builtin-function/prose-4 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  `u32()` is 0u
+zero-value-builtin-function/prose-5 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  `f32()` is 0.0f
+zero-value-builtin-function/prose-6 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  `f16()` is 0.0h
+zero-value-builtin-function/prose-7 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value for an N-component vector of type T is the N-component
+zero-value-builtin-function/prose-8 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value for an C-column R-row matrix of type T is the matrix of
+zero-value-builtin-function/prose-9 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value for a constructible N-element array with element type E is
+zero-value-builtin-function/prose-10 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value for a constructible structure type S is the structure
+zero-value-builtin-function/prose-11 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value of an AbstractInt is 0.
+zero-value-builtin-function/prose-12 Shaders.Wgsl.Value.zeroWith, Shaders.Wgsl.Approx.zero
+  The zero value of an AbstractFloat is 0.0.
+bitcast-builtin/prose-1 Shaders.Wgsl.bitcast
+  A `bitcast` built-in function is used to reinterpret the bit
+bitcast-builtin/prose-2 Shaders.Wgsl.bitcast
+  The internal layout rules are described in § 14.4.4 Internal Layout of
+bitcast-builtin/table-1/cell-6 Shaders.Wgsl.bitcast
+  Identity transform. Component-wise when T is a vector. The result is e.
+bitcast-builtin/table-2/cell-6 Shaders.Wgsl.bitcast
+  Reinterpretation of bits as T. The result is the reintepretation of bits
+bitcast-builtin/table-3/cell-6 Shaders.Wgsl.bitcast
+  Component-wise reinterpretation of bits as T. The result is the
+bitcast-builtin/table-4/cell-6 Shaders.Wgsl.bitcast
+  The identity operation if e can be represented as u32, otherwise it
+bitcast-builtin/table-5/cell-6 Shaders.Wgsl.bitcast
+  Component-wise reinterpretation of bits as T. The result is the
+bitcast-builtin/table-6/cell-6 Shaders.Wgsl.bitcast
+  Component-wise reinterpretation of bits as T. The result is the
+bitcast-builtin/table-7/cell-6 Shaders.Wgsl.bitcast
+  Component-wise reinterpretation of bits as f16. The result is the
+bitcast-builtin/table-8/cell-6 Shaders.Wgsl.bitcast
+  Component-wise reinterpretation of bits as vec2<f16>. The result is the
+all-builtin/table-1/cell-4 Shaders.Wgsl.apply
+  Returns true if each component of e is true.
+all-builtin/table-2/cell-4 Shaders.Wgsl.apply
+  Returns e.
+any-builtin/table-1/cell-4 Shaders.Wgsl.apply
+  Returns true if any component of e is true.
+any-builtin/table-2/cell-4 Shaders.Wgsl.apply
+  Returns e.
+select-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns t when cond is true, and f otherwise.
+select-builtin/table-2/cell-6 Shaders.Wgsl.apply
+  Component-wise selection. Result component i is evaluated as select(f[i],
+abs-float-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation
+  The absolute value of e. Component-wise when T is a vector. If e is a
+acos-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the principal value, in radians, of the inverse cosine (cos^{-1})
+acosh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the inverse hyperbolic cosine (cosh^{-1}) of x, as a hyperbolic
+asin-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the principal value, in radians, of the inverse sine (sin^{-1})
+asinh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula; issue wgsl-slips
+  Returns the inverse hyperbolic sine (sinh^{-1}) of y, as a hyperbolic
+atan-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the principal value, in radians, of the inverse tangent
+atanh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the inverse hyperbolic tangent (tanh^{-1}) of t, as a hyperbolic
+atan2-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns an angle, in radians, in the interval [-π, π] whose tangent is
+ceil-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the ceiling of e. Component-wise when T is a vector.
+cos-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the cosine of e, where e is in radians. Component-wise when T is
+cosh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the hyperbolic cosine of a, where a is a hyperbolic angle.
+countLeadingZeros-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  The number of consecutive 0 bits starting from the most significant bit
+countOneBits-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  The number of 1 bits in the representation of e. Also known as
+countTrailingZeros-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  The number of consecutive 0 bits starting from the least significant bit
+cross-builtin/table-1/cell-6 Shaders.Wgsl.apply; issue wgsl-slips
+  Returns the cross product of e1 and e2.
+cross-builtin/table-1/cell-8 Shaders.Wgsl.apply, Shaders.Wgsl.Operation.special
+  Implied from linear terms given by a possible implementation: a[1] ×
+degrees-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Converts radians to degrees, approximating e1 × 180 ÷ π.
+determinant-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns the determinant of e.
+distance-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns the distance between e1 and e2 (e.g. length(e1 - e2)). The domain
+dot-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns the dot product of e1 and e2.
+dot-builtin/table-1/cell-8 Shaders.Wgsl.apply, Shaders.Wgsl.Operation.special
+  Implied from linear terms of the sum over terms e1[i] × e2[i].
+dot4U8Packed-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  e1 and e2 are interpreted as vectors with four 8-bit unsigned integer
+dot4I8Packed-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  e1 and e2 are interpreted as vectors with four 8-bit signed integer
+exp-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the natural exponentiation of e1 (e.g. e^{e1}). Component-wise
+exp2-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns 2 raised to the power e (e.g. 2^{e}). Component-wise when T is a
+faceForward-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
+  Returns e1 if dot(e2, e3) is negative, and -e1 otherwise.
+faceForward-builtin/table-1/cell-8 Shaders.Wgsl.apply, Shaders.Wgsl.Operation.special
+  The domain restrictions arise from the dot(e2,e3) operation: they are
+firstLeadingBit-signed-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  For scalar T, the result is: -1 if e is 0 or -1. Otherwise the position
+firstLeadingBit-unsigned-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  For scalar T, the result is: T(-1) if e is zero. Otherwise the position
+firstTrailingBit-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  For scalar T, the result is: T(-1) if e is zero. Otherwise the position
+floor-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the floor of e. Component-wise when T is a vector.
+fma-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns e1 * e2 + e3. Component-wise when T is a vector.
+fma-builtin/table-1/cell-8 Shaders.Wgsl.floats, Shaders.Wgsl.Operation.special; issue wgsl-slips
+  Implied from linear terms of the expressions e2 × e2 + e3.
+fract-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the fractional part of e, computed as e - floor(e).
+frexp-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into a fraction and an exponent. When e is zero, the fraction is
+frexp-builtin/table-2/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into a fraction and an exponent. When e is zero, the fraction is
+frexp-builtin/table-3/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into a fraction and an exponent. When e is zero, the fraction is
+frexp-builtin/table-4/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits components ei of e into a fraction and an exponent. When ei is
+frexp-builtin/table-5/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits components ei of e into a fraction and an exponent. When ei is
+frexp-builtin/table-6/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits components ei of e into a fraction and an exponent. When ei is
+inverseSqrt-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the reciprocal of sqrt(e). Component-wise when T is a vector.
+length-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns the length of e. Evaluates to the absolute value of e if T is
+log-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the natural logarithm of e. Component-wise when T is a vector.
+log2-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the base-2 logarithm of e. Component-wise when T is a vector.
+max-float-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation, Shaders.Wgsl.Accuracy.allows
+  Returns e2 if e1 is less than e2, and e1 otherwise. Component-wise when T
+min-float-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation, Shaders.Wgsl.Accuracy.allows
+  Returns e2 if e2 is less than e1, and e1 otherwise. Component-wise when T
+mix-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the linear blend of e1 and e2 (e.g. e1 * (T(1) - e3) + e2 * e3).
+mix-builtin/table-1/cell-8 Shaders.Wgsl.floats, Shaders.Wgsl.Operation.special; issue wgsl-slips
+  Implied from linear terms of the expressions: e1[i] × (1 − e3[i]) +
+mix-builtin/table-2/cell-6 Shaders.Wgsl.componentwise, Shaders.Wgsl.evalFormula
+  Returns the component-wise linear blend of e1 and e2, using scalar
+mix-builtin/table-2/cell-8 Shaders.Wgsl.componentwise, Shaders.Wgsl.Operation.special
+  Implied from linear terms of the expressions: e1[i] × (1 − e3) + e2[i]
+modf-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into fractional and whole number parts. The whole part is
+modf-builtin/table-2/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into fractional and whole number parts. The whole part is
+modf-builtin/table-3/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits e into fractional and whole number parts. The whole part is
+modf-builtin/table-4/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits the components of e into fractional and whole number parts. The
+modf-builtin/table-5/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits the components of e into fractional and whole number parts. The
+modf-builtin/table-6/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.Ty.parts
+  Splits the components of e into fractional and whole number parts. The
+normalize-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
+  Returns a unit vector in the same direction as e. The domain is all
+pow-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns e1 raised to the power e2. Component-wise when T is a vector.
+pow-builtin/table-1/cell-8 Shaders.Wgsl.floats, Shaders.Wgsl.Operation.special
+  The set of all pairs of extended reals (x,y) except: x < 0. x is 1 and y
+quantizeToF16-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Quantizes a 32-bit floating point value e as if e were converted to a
+radians-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Converts degrees to radians, approximating e1 × π ÷ 180.
+reflect-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
+  For the incident vector e1 and surface orientation e2, returns the
+refract-builtin/table-1/cell-6 Shaders.Wgsl.apply, Shaders.Wgsl.evalFormula
+  For the incident vector e1 and surface normal e2, and the ratio of
+reverseBits-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction
+  Reverses the bits in e: The bit at position k of the result equals the
+round-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Result is the integer k nearest to e, as a floating point value. When e
+saturate-float-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns clamp(e, 0.0, 1.0). Component-wise when T is a vector.
+sign-builtin/table-1/cell-6 Shaders.Wgsl.integerFunction, Shaders.Wgsl.operation
+  Result is: 1 when e > 0 0 when e = 0 -1 when e < 0 Component-wise when T
+sin-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the sine of e, where e is in radians. Component-wise when T is a
+sinh-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the hyperbolic sine of a, where a is a hyperbolic angle.
+sqrt-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the square root of e. Component-wise when T is a vector.
+step-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns 1.0 if edge ≤ x, and 0.0 otherwise. Component-wise when T is a
+tan-builtin/table-1/cell-6 Shaders.Wgsl.floats, Shaders.Wgsl.evalFormula
+  Returns the tangent of e, where e is in radians. Component-wise when T is
+tanh-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns the hyperbolic tangent of a, where a is a hyperbolic angle.
+transpose-builtin/table-1/cell-6 Shaders.Wgsl.apply
+  Returns the transpose of e.
+trunc-builtin/table-1/cell-6 Shaders.Wgsl.operation
+  Returns truncate(e), the nearest whole number whose absolute value is
 derivative-builtin-functions/prose-1 reader
   See § 15.6.2 Derivatives.
 derivative-builtin-functions/prose-2 head
@@ -1852,10 +2442,42 @@ pack-builtin-functions/prose-1 reader
   Data packing builtin functions can be used to encode values using data
 pack-builtin-functions/prose-2 reader
   Each builtin applies the inverse of a channel transfer function to
+pack4x8snorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Converts four normalized floating point values to 8-bit signed integers,
+pack4x8unorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Converts four normalized floating point values to 8-bit unsigned
+pack4xI8-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Pack the lower 8 bits of each component of e into a u32 value and drop
+pack4xU8-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Pack the lower 8 bits of each component of e into a u32 value and drop
+pack4xI8Clamp-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Clamp each component of e in the range [-128, 127] and then pack the
+pack4xU8Clamp-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Clamp each component of e in the range of [0, 255] and then pack the
+pack2x16snorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Converts two normalized floating point values to 16-bit signed integers,
+pack2x16unorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Converts two normalized floating point values to 16-bit unsigned
+pack2x16float-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Converts two floating point values to half-precision floating point
 unpack-builtin-functions/prose-1 reader
   Data unpacking builtin functions can be used to decode values in data
 unpack-builtin-functions/prose-2 reader
   Each builtin breaks up an input value into channels, then applies a
+unpack4x8snorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Decomposes a 32-bit value into four 8-bit chunks, then reinterprets each
+unpack4x8unorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Decomposes a 32-bit value into four 8-bit chunks, then reinterprets each
+unpack4xI8-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  e is interpreted as a vector with four 8-bit signed integer components.
+unpack4xU8-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  e is interpreted as a vector with four 8-bit unsigned integer components.
+unpack2x16snorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Decomposes a 32-bit value into two 16-bit chunks, then reinterprets each
+unpack2x16unorm-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Decomposes a 32-bit value into two 16-bit chunks, then reinterprets each
+unpack2x16float-builtin/table-1/cell-4 Shaders.Wgsl.packing
+  Decomposes a 32-bit value into two 16-bit chunks, and reinterpets each
 subgroup-builtin-functions/prose-1 reader
   See § 15.6.3 Subgroup Operations.
 subgroup-builtin-functions/prose-2 head

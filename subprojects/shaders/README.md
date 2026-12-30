@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL with the module that its tree says, and WGSL's type rules, built-in functions and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
+**What is there:** the parser of WGSL with the module that its tree says, its operators and numeric functions with bounds for every result that the standard allows, and its type rules and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
 
 ## Use it from Lean
 
@@ -87,6 +87,21 @@ def module? (text : String) : Option Module := (parse text).toOption.bind abstra
 #eval (module? "fn area(r: f32) -> f32 { let s = r * r; return s * pi; } const pi = 3.14159;").map fun m =>
   m.declarations.map fun d => ((d.name?.map (·.text)).getD "", d.mentions)
 -- some [("area", ["f32", "f32", "pi"]), ("pi", [])]
+```
+
+**`evaluate` works out an operator or a numeric function**, with the nearest value and the bounds of all that the standard's accuracy allows (§15.7.4). An operator knows what its operands were made of, so the bounds of a sum have the results of every order in which it can be computed (§15.7.5):
+
+```lean
+import Shaders.Wgsl.Numeric
+open Shaders.Wgsl Raster.Real
+
+def third : Option (Rat × Rat) := match evaluate { isEarly := false } "/" [.scalar .f32 (.ofFloat 1), .scalar .f32 (.ofFloat 3)] with
+  | .ok (.scalar _ (.float _ (some i) _)) => some (i.low.toRat, i.high.toRat)
+  | _ => none
+
+-- 1 / 3 in `f32` can be off by 2.5 units in the last place, each of which is 2⁻²⁵: these are the first and the last number within them
+#eval third.map fun (low, high) => ((1 / 3 - low) * 2 ^ 25, (high - 1 / 3) * 2 ^ 25)
+-- some ((5 : Rat)/3, (7 : Rat)/3)
 ```
 
 **The standard's tables are lists.** `Gen.functions` has every built-in function with the ways to call it and what its type parameters stand for, `Gen.rules` the type rules of expressions, `Gen.texelFormats` the formats of storage textures, and so on:

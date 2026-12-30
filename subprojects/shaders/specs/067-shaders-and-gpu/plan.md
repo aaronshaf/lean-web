@@ -9,7 +9,7 @@ By the texts and their forms, the form with the most units first (spec 006 DEC-9
 | | Piece | Serves | Units | State |
 |---|---|---|---|---|
 | 1 | **WGSL's formal parts**: 124 rules of its grammar, 172 keywords and reserved words, 365 tables and 14 declarations with every type rule, built-in function, format, layout, attribute, built-in value and accuracy; the parser that §3.1 asks for | FR1, FR3 | 365 tables, 208 definitions, 15 pieces of code | read and generated; 478 cells of the tables are prose |
-| 2 | **WGSL's types**: the syntax tree of §5 to §13, scopes, the type rules with conversions and overload resolution, const- and override-expressions, layouts | FR1 | with 3 and 4: 435 definitions, 227 sentences, 20 algorithms and 2,360 paragraphs | the syntax tree is there |
+| 2 | **WGSL's types**: the syntax tree of §5 to §13, scopes, the type rules with conversions and overload resolution, const- and override-expressions, layouts | FR1 | with 3 and 4: 435 definitions, 227 sentences, 20 algorithms and 2,360 paragraphs | the syntax tree is there, and the values with all operators and numeric functions |
 | 3 | **WGSL's analyses**: behaviors, uniformity with its diagnostics, aliases, the interfaces of entry points, limits | FR1, FR12 | | |
 | 4 | **WGSL's execution**: expressions, statements, memory and its model, the built-in functions, and §15.7's accuracy as sets | FR2, FR16 | | |
 | 5 | **GLSL ES 1.00 and 3.00** into the same types where the languages agree: a reader of their PDFs for the grammar, the tables of built-in functions and that of precisions; the preprocessor; linking | FR4 | not counted yet: `khronos-gles` has no reader | |
