@@ -111,7 +111,7 @@ pub fn shared(rfc: &mut Reading, deflate: &Reading) -> Result<()> {
         ("msb-to-lsb order and prefix codes", "MSB-to-LSB order and Huffman codes"),
         ("relative lsb position", "relative LSB position"),
         ("labeled 0 and 1, and in which", "labeled 0 and 1 and in which"),
-        ("The code for a symbol", "the code for a symbol"),
+        ("alphabet. The code for a symbol", "alphabet; then the code for a symbol"),
         ("the compressed stream by walking", "an encoded input stream by walking"),
         ("the next compressed data bit", "the next input bit"),
         ("the canonical prefix code for", "the Huffman code for"),

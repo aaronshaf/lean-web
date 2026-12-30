@@ -351,7 +351,8 @@ impl Reading {
     }
 
     /// The sentences that begin with these words are those of a section of another text, but for some words: each pair has those of this
-    /// text and those of the other one. So who accounts for the other text accounts for them. A full stop may be missing there.
+    /// text and those of the other one. So who accounts for the other text accounts for them. Each is a whole sentence there, too, or
+    /// several that follow one another are one there.
     pub fn same(
         &mut self,
         name: &str,
@@ -360,18 +361,38 @@ impl Reading {
         words: &[(&str, &str)],
     ) -> Result<()> {
         let (reading, section) = other;
-        let (text, _) = phrases::in_one_line(&reading.section(section)?.1.paragraphs);
+        let other = passage(reading.section(section)?.1, reading.named);
+        // Whether it begins with a sentence there and ends with one.
+        let is_there = |own: &str| {
+            other.text().match_indices(own).any(|(at, _)| {
+                other.sentence_at(at).start == at
+                    && other.sentence_at(at + own.len() - 1).end == at + own.len()
+            })
+        };
+        let mut before: Option<(String, usize)> = None;
         for beginning in beginnings {
-            let (own, place, mut sentence) = self.sentence(name, beginning)?;
-            for (here, there) in words {
-                sentence = sentence.replace(here, there);
+            let (own, place, sentence) = self.sentence(name, beginning)?;
+            let said = match before.take() {
+                Some((said, end)) => {
+                    ensure!(
+                        end + 1 == place.start,
+                        "{section} of the other text has no sentence `{said}`, as {name} does"
+                    );
+                    format!("{said} {sentence}")
+                }
+                None => sentence,
+            };
+            let there = words.iter().fold(said.clone(), |all, (here, there)| all.replace(here, there));
+            if !is_there(&there) {
+                before = Some((said, place.end));
             }
-            ensure!(
-                text.contains(sentence.trim_end_matches('.')),
-                "{section} of the other text does not say `{sentence}`, as {name} does"
-            );
             self.said.entry(own).or_default().push(place);
         }
+        ensure!(
+            before.is_none(),
+            "{section} of the other text has no sentence `{}`, as {name} does",
+            before.unwrap_or_default().0
+        );
         Ok(())
     }
 
@@ -775,5 +796,14 @@ mod tests {
         assert_eq!(reading.open("rfc1", &[], |_| false).len(), 4 + 2);
         assert!(reading.same("§1", &["LEN has"], (&other, "§1"), &[]).is_err());
         assert!(reading.same("§1", &["It can"], (&other, "§2"), &words).is_err());
+        // A sentence that goes on there, or begins before, is another one; and two that are one there are in a row here.
+        let longer = Reading::new(&FIELDS.replace("It can be 0.", "It can be 0 or 1."));
+        assert!(Reading::new(FIELDS).same("§1", &["It can"], (&longer, "§1"), &[]).is_err());
+        let one = Reading::new(&FIELDS.replace("LEN has 2 bytes.  It", "LEN has 2 bytes; it"));
+        let words = [("bytes. It", "bytes; it")];
+        assert!(Reading::new(FIELDS).same("§1", &["LEN has", "It can"], (&one, "§1"), &words).is_ok());
+        for wrong in [&["LEN has"][..], &["It can"], &["LEN has", "See"], &["It can", "LEN has"]] {
+            assert!(Reading::new(FIELDS).same("§1", wrong, (&one, "§1"), &words).is_err(), "{wrong:?}");
+        }
     }
 }

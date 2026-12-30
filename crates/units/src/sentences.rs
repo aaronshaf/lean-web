@@ -211,28 +211,20 @@ impl Passage {
     }
 
     /// Whether the text has a quotation, word for word and sign for sign, but for what `…` leaves out and for words with brackets, `[a]s`,
-    /// which are not the text's.
+    /// which are not the text's. What is around these stands in the text in the same order, one part behind the other.
     pub fn has(&self, quotation: &str) -> bool {
-        let own = line_of(&self.text);
-        let has = |piece: &str| own.contains(&line_of(piece));
-        let has_words = |part: &str| {
-            has(part) || {
-                let mut pieces = vec![String::new()];
-                let mut is_inside = false;
-                for word in part.split_whitespace() {
-                    if word.contains('[') || is_inside {
-                        is_inside = !word.contains(']');
-                        pieces.push(String::new());
-                    } else if let Some(piece) = pieces.last_mut() {
-                        *piece += &format!("{word} ");
-                    }
-                }
-                pieces.len() > 1 && pieces.iter().all(|piece| has(piece))
-            }
-        };
+        let line = line_of(&self.text);
         // `[…]` is another way to write `…`.
-        let own = quotation.replace("[…]", "…").replace("[...]", "…");
-        has(quotation) || own.split('…').flat_map(|part| part.split("...")).all(has_words)
+        let whole = quotation.replace("[…]", "…").replace("[...]", "…");
+        // The ways to read it, by what can also be the text's own: brackets and three points.
+        let with_points: Vec<&str> = whole.split('…').collect();
+        let with_brackets: Vec<&str> = with_points.iter().flat_map(|part| part.split("...")).collect();
+        let without: Vec<String> = with_brackets.iter().flat_map(|part| without_brackets(part)).collect();
+        let brackets_only: Vec<String> = with_points.iter().flat_map(|part| without_brackets(part)).collect();
+        let of = |parts: &[&str]| parts.iter().map(|part| part.to_string()).collect::<Vec<_>>();
+        [vec![quotation.to_string()], of(&with_points), of(&with_brackets), brackets_only, without]
+            .iter()
+            .any(|parts| has_in_order(&line, parts))
     }
 
     /// The words and signs, and whether they are in one of the quotations.
@@ -305,6 +297,9 @@ impl Passage {
 
 /// So many words of a quotation are from every place where they stand.
 const LONG: usize = 8;
+
+/// How many words a quotation has at least, for one or two are in every text.
+const LEAST: usize = 3;
 
 /// The fewest words of a quotation that say anything.
 const SHORT: usize = 4;
@@ -379,6 +374,34 @@ fn tokens(text: &str) -> Vec<Token> {
 fn line_of(text: &str) -> String {
     let all = tokens(text).into_iter().map(|token| format!(" {}", &text[token.place]));
     all.collect::<String>() + " "
+}
+
+/// The parts of a quotation around its words with brackets.
+fn without_brackets(part: &str) -> Vec<String> {
+    let mut pieces = vec![String::new()];
+    let mut is_inside = false;
+    for word in part.split_whitespace() {
+        if word.contains('[') || is_inside {
+            is_inside = !word.contains(']');
+            pieces.push(String::new());
+        } else if let Some(piece) = pieces.last_mut() {
+            *piece += &format!("{word} ");
+        }
+    }
+    pieces
+}
+
+/// Whether a line of words and signs has these parts one behind the other, and whether they say enough to be from there.
+fn has_in_order(line: &str, parts: &[String]) -> bool {
+    let mut from = 0;
+    let mut words = 0;
+    for part in parts.iter().map(|part| line_of(part)).filter(|part| !part.trim().is_empty()) {
+        // The space behind a part is also the one before the next.
+        let Some(at) = line[from..].find(&part) else { return false };
+        from += at + part.len() - 1;
+        words += count_words(&part);
+    }
+    words >= LEAST
 }
 
 fn count_words(piece: &str) -> usize {
@@ -713,11 +736,12 @@ mod tests {
         );
         for is_there in [
             "A length >= 4: is allowed",
-            "[a] length >= 4",
+            "[a] length >= 4: is allowed",
             "length … asks for (more)",
             "than CMODE[0], ..., CMODE[3]",
             "[a]s long as it is",
             "A length […] is allowed; asks [for something] than CMODE",
+            "A length […] than CMODE[0], ..., CMODE[3]",
         ] {
             assert!(passage.has(is_there), "{is_there}");
         }
@@ -728,6 +752,14 @@ mod tests {
             "as long as it is",
             "[A] width >= 4",
             "A … width",
+            // In another order, too short, or nothing at all.
+            "as it is there … A length >= 4",
+            "than CMODE [and] is allowed for",
+            "A length […] of",
+            "A length",
+            "… than …",
+            "[anything at all]",
+            "…",
         ] {
             assert!(!passage.has(is_not), "{is_not}");
         }

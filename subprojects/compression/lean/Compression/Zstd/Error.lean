@@ -50,8 +50,8 @@ inductive Error where
   /-- "If a bitstream is not entirely and exactly consumed, hence reaching exactly its beginning position with all bits
   consumed, the decoding process is considered faulty" (§4.2.2); and "a last byte of 0 is not possible". -/
   | literalsStream
-  /-- The block ends before the header of its Sequences_Section does, the second of the "two sections" (§3.1.1.3,
-  §3.1.1.3.2.1). -/
+  /-- The block ends before the header of its Sequences_Section does, the second of those that "A compressed
+  block consists of" (§3.1.1.3, §3.1.1.3.2.1). -/
   | sequencesEnd
   /-- The block goes on where "there are no sequences. The sequence section stops here" (§3.1.1.3.2.1). -/
   | extraData
