@@ -273,6 +273,12 @@ impl Declarations {
     /// Read the Lean under a directory, without what is generated.
     pub fn of(root: &Path) -> Result<Declarations> {
         let mut out = Declarations::default();
+        out.read(root)?;
+        Ok(out)
+    }
+
+    /// Add those of the modules under a directory.
+    pub fn read(&mut self, root: &Path) -> Result<()> {
         let mut open = vec![root.to_path_buf()];
         while let Some(directory) = open.pop() {
             let entries =
@@ -282,11 +288,11 @@ impl Declarations {
                 if path.is_dir() && !path.ends_with("Gen") {
                     open.push(path);
                 } else if path.extension().is_some_and(|end| end == "lean") {
-                    out.add(&read(&path)?);
+                    self.add(&read(&path)?);
                 }
             }
         }
-        Ok(out)
+        Ok(())
     }
 
     /// The declarations of a file.

@@ -4,7 +4,7 @@ What a GPU computes for WebGL and WebGPU: GLSL ES and WGSL, and the pipelines of
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
-**What is there:** the parser of WGSL, and WGSL's type rules, built-in functions and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
+**What is there:** the parser of WGSL with the module that its tree says, and WGSL's type rules, built-in functions and tables as data. **What is not there yet:** checking the types of a module, running one, GLSL ES, and the pipelines.
 
 ## Use it from Lean
 
@@ -73,6 +73,20 @@ open Shaders.Wgsl
 --   parse source profile = Except.ok tree →
 --     ∃ chars,
 --       removeComments profile source.toList = Except.ok chars ∧ Reads profile 0 chars (Shaders.Syntax.Tree.leaves tree)
+```
+
+**`abstract` says what a tree means**: directives, declarations, statements and expressions with their places, without signs and abbreviations. Nothing is resolved in it, and `mentions` has the names that a declaration needs from elsewhere:
+
+```lean
+import Shaders.Wgsl.Abstract
+import Shaders.Wgsl.Check.Names
+open Shaders.Wgsl
+
+def module? (text : String) : Option Module := (parse text).toOption.bind abstract
+
+#eval (module? "fn area(r: f32) -> f32 { let s = r * r; return s * pi; } const pi = 3.14159;").map fun m =>
+  m.declarations.map fun d => ((d.name?.map (·.text)).getD "", d.mentions)
+-- some [("area", ["f32", "f32", "pi"]), ("pi", [])]
 ```
 
 **The standard's tables are lists.** `Gen.functions` has every built-in function with the ways to call it and what its type parameters stand for, `Gen.rules` the type rules of expressions, `Gen.texelFormats` the formats of storage textures, and so on:

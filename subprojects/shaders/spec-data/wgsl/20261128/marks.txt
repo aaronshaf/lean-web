@@ -94,10 +94,14 @@ syntax-notation/prose-8 reader
   A matching pair of opening parenthesis (() and closing parenthesis ()) in
 angles reader
   Angles:
+terms-and-notation/prose-1 Raster.Real.sinCos
+  By convention, angles are measured in radians.
 terms-and-notation/prose-2 reader
   The reference ray for measuring angles is the ray from the origin (0,0)
 terms-and-notation/prose-3 reader
   Let θ be the angle subtended by a comparison ray and the reference ray.
+terms-and-notation/prose-4 Raster.Real.pi
+  There are 2 π radians in a complete circle.
 terms-and-notation/prose-5 reader
   Examples:
 terms-and-notation/prose-6 reader
@@ -124,10 +128,28 @@ terms-and-notation/prose-15 reader
   Consider _a_ to be positive when _R_ is above the _x_ axis, and negative
 terms-and-notation/prose-16 reader
   Then the area _a_ is a hyperbolic angle such that _x_ is the hyperbolic
+interval Raster.Real.Interval
+  An interval is a contiguous set of numbers with a lower and upper bound.
+terms-and-notation/prose-17 Raster.Real.Interval.has
+  The closed interval [a,b] is the set of numbers x such that a ≤ x ≤
 terms-and-notation/prose-18 reader
   The half-open interval [a,b) is the set of numbers x such that a ≤ x <
 terms-and-notation/prose-19 reader
   The half-open interval (a,b] is the set of numbers x such that a < x ≤
+floor-expression Raster.Real.floor
+  The floor expression is defined for extended real numbers _x_:
+terms-and-notation/prose-22 Raster.Real.floor
+  for real number _x_, ⌊_x_⌋ = _k_, where _k_ is the unique integer
+ceiling-expression Raster.Real.ceil
+  The ceiling expression is defined for extended real numbers _x_:
+terms-and-notation/prose-25 Raster.Real.ceil
+  for real number _x_, ⌈_x_⌉ = _k_, where _k_ is the unique integer
+truncate Raster.Real.truncate
+  The truncate function is defined for extended real numbers _x_:
+terms-and-notation/prose-28 Raster.Real.truncate
+  for real number _x_, computes the nearest whole number whose absolute
+terms-and-notation/prose-29 Raster.Real.truncate
+  truncate(_x_) = ⌊_x_⌋ if _x_ ≥ 0, and ⌈_x_⌉ if _x_ < 0.
 wgsl-module/requirement-1 data syntax-translation_unit
   A module is a sequence of optional directives followed by module scope
 wgsl-module/prose-2 reader
@@ -354,6 +376,8 @@ numeric-literals/requirement-11 data syntax-hex_float_literal
   At least one of the hexadecimal point, or the exponent must be present.
 numeric-literals/prose-34 head
   The mathematical value of a hexadecimal floating point literal is
+numeric-literals/prose-45 head
+  A shader-creation error results if:
 keyword data keyword-summary
   A keyword is a token which refers to a predefined language concept. See
 identifier data syntax-ident_pattern_token
@@ -752,11 +776,1095 @@ extensions/prose-9 reader
   Add numeric scalar types, such as different bit width integers.
 extensions/prose-10 reader
   Add syntax to constrain floating point rounding mode.
+extensions/prose-11 reader
+  Add syntax to signal that a shader does not use atomic types.
+extensions/prose-12 reader
+  Add new kinds of statements.
+extensions/prose-13 reader
+  Add new built-in functions.
+extensions/prose-14 reader
+  Add syntax to constrain how shader invocations execute.
+extensions/prose-15 reader
+  Add new shader stages.
+extensions/prose-16 reader
+  There are two kinds of extensions: enable-extensions and language
+enable-extensions-sec/prose-3 reader
+  Enable-extensions are intended to expose hardware functionality that is
 enable-extensions-sec/requirement-2 data syntax-translation_unit, syntax-enable_extension_name
   Like other directives, if an enable directive is present, it must appear
+enable-extensions-sec/prose-6 head
+  The valid enable-extensions are listed in the following table.
+language-extensions-sec/prose-1 reader
+  Language extensions embody functionality which could reasonably be
+language-extensions-sec/prose-3 reader
+  A WGSL module can use a requires-directive to signal the potential for
 language-extensions-sec/requirement-1 data syntax-translation_unit, syntax-language_extension_name
   Like other directives, if a requires-directive is present, it must appear
 declaration data syntax-global_decl
   A declaration associates an identifier with one of the following kinds of
+declaration-and-scope/prose-12 head
+  Where a declaration appears determines its scope:
+declaration-and-scope/prose-18 head
+  Identifiers are used as follows, distinguished by grammatical context:
+declaration-and-scope/prose-19 data syntax-ident
+  A token matching the ident grammar element is:
+declaration-and-scope/prose-20 data syntax-ident
+  Used in a declaration, as the name of the object being declared, or
+declaration-and-scope/prose-21 data syntax-ident
+  Used as a name, denoting an object declared elsewhere. This is the common
+declaration-and-scope/prose-22 data syntax-member_ident
+  A token matching the member_ident grammar element is:
+declaration-and-scope/prose-23 data syntax-member_ident
+  Used in a structure type declaration, as the name of a member, or
+declaration-and-scope/prose-24 data syntax-member_ident
+  Used as a name, denoting a member of a structure value, or denoting a
+types/prose-1 reader
+  Programs calculate values.
+types/prose-2 reader
+  For example, the mathematical number 1 corresponds to these distinct
+types/prose-3 reader
+  the 32-bit signed integer value `1i`,
+types/prose-4 reader
+  the 32-bit unsigned integer value `1u`,
+types/prose-5 reader
+  the 32-bit floating point value `1.0f`,
+types/prose-6 reader
+  the 16-bit floating point value `1.0h` if the f16 extension is enabled,
+types/prose-7 reader
+  the AbstractInt value 1, and
+types/prose-8 reader
+  the AbstractFloat value 1.0
+types/prose-9 reader
+  WGSL treats these as different because their machine representation and
+opaque reader
+  Some types are opaque, meaning their values have an
+types/prose-11 reader
+  We distinguish between the concept of a type and the syntax in WGSL to
+types/prose-12 reader
+  the set of 32-bit unsigned integer values is spelled `u32` in this
+types/prose-13 reader
+  the spelling is different for structure types, or types containing
+types/prose-14 reader
+  Some WGSL types are only used for analyzing a source program and for
+type-checking-section/prose-1 head
+  The particular value produced by an expression evaluation depends on:
+type-checking-section/requirement-1 reader
+  Statements often use expressions, and may place requirements on the
+type-rule Shaders.Wgsl.Rule
+  Type checking can be performed by recursively applying type rules to
+type-rule-conclusion Shaders.Wgsl.Rule.conclusions
+  A conclusion.
+type-checking-section/prose-4 Shaders.Wgsl.Rule.conclusions
+  If the phrase is an expression, the conclusion is a type assertion for
+type-checking-section/prose-5 Shaders.Wgsl.Rule.conclusions
+  If the phrase is a statement, the conclusion is a set of type assertions,
+type-checking-section/prose-6 Shaders.Wgsl.Rule
+  In both cases, the syntactic phrases are specified schematically, using
+type-rule-preconditions Shaders.Wgsl.Rule.premises
+  Preconditions, consisting of:
+type-checking-section/prose-7 head
+  For expressions:
+type-checking-section/prose-8 Shaders.Wgsl.Premise
+  How the expression is used in a statement.
+type-checking-section/prose-9 head
+  For statements:
+type-checking-section/prose-10 Shaders.Wgsl.Premise
+  The syntactic form of the statement, and
+type-checking-section/prose-11 Shaders.Wgsl.Premise
+  Type assertions for top-level expressions in the statement.
+type-checking-section/prose-12 Shaders.Wgsl.Premise
+  Conditions on the other schematic parameters, if any.
+type-checking-section/prose-13 Shaders.Wgsl.Premise
+  Optionally, other static context.
+type-checking-section/prose-14 reader
+  For example, here is the type rule for logical negation (an expression of
+type-checking-section/prose-15 reader
+  This is a parameterized rule, because it contains the type parameter _T_,
+type-checking-section/prose-19 reader
+  Consider the expression, `1u+2u`. It has two literal subexpressions: `1u`
+type-checking-section/prose-20 reader
+  `1u+2u` matches a parse of the form _e1_+_e2_, with _e1_ standing for
+type-checking-section/prose-21 reader
+  _e1_ is of type u32, and
+type-checking-section/prose-22 reader
+  _e2_ is of type u32, and
+type-checking-section/prose-23 reader
+  we can substitute u32 for the type parameter _T_ in the type rule,
+type-checking-section/requirement-5 head
+  When analyzing a syntactic phrase, three cases may occur:
+type-checking-section/prose-29 reader
+  Continuing the example above, only one type rule applies to the
+statically-typed-language reader
+  WGSL is a statically typed language because type checking a WGSL module
+conversion-rank/prose-1 head
+  When a type assertion _e_:_T_ is used as a type rule precondition, it is
+plain-types-section/prose-1 reader
+  Plain types are types for the machine representation of boolean values,
+abstract-types/requirement-1 reader
+  Certain expressions are evaluated at shader-creation time, and with a
+abstract-numeric-types Shaders.Wgsl.Scalar.abstractInt, Shaders.Wgsl.Scalar.abstractFloat
+  WGSL defines two abstract numeric types for these evaluations:
 abstract-types/prose-2 reader
   A numeric literal without a suffix denotes a value in an abstract numeric
+abstract-types/prose-5 reader
+  Example: The expression `log2(32)` is analyzed as follows:
+abstract-types/prose-6 reader
+  `log2(32)` is parsed as a function call to the `log2` builtin function
+abstract-types/prose-7 reader
+  There is no overload of `log2` with an integer scalar formal parameter.
+abstract-types/prose-8 reader
+  Instead overload resolution applies, considering three possible overloads
+abstract-types/prose-9 reader
+  AbstractInt to AbstractFloat. (Conversion rank 5)
+abstract-types/prose-10 reader
+  AbstractInt to f32. (Conversion rank 6)
+abstract-types/prose-11 reader
+  AbstractInt to f16. (Conversion rank 7)
+abstract-types/prose-12 reader
+  The resulting computation occurs as an AbstractFloat (e.g. `log2(32.0)`).
+abstract-types/prose-13 reader
+  Example: The expression `1 + 2.5` is analyzed as follows:
+abstract-types/prose-14 reader
+  `1 + 2.5` is parsed as an addition operation with subexpressions
+abstract-types/prose-15 reader
+  There is no overload for _e_+_f_ where _e_ is integer type and _f_ is
+abstract-types/prose-16 reader
+  However, using feasible automatic conversions, there are three potential
+abstract-types/prose-17 reader
+  `1` is converted to AbstractFloat value `1.0` (rank 5) and `2.5` remains
+abstract-types/prose-18 reader
+  `1` is converted to f32 value `1.0f` (rank 6) and `2.5` is converted to
+abstract-types/prose-19 reader
+  `1` is converted to f16 value `1.0h` (rank 7) and `2.5` is converted to
+abstract-types/prose-20 reader
+  The first overload is the preferable candidate and type checking
+abstract-types/prose-21 reader
+  The resulting computation occurs as an AbstractFloat `1.0 + 2.5`.
+abstract-types/prose-22 reader
+  Example: `let x = 1 + 2.5;`
+abstract-types/prose-23 reader
+  This example is similar to the above, except that `x` cannot resolve to
+abstract-types/prose-24 reader
+  Therefore, there are two viable overload candidates: addition using f32
+abstract-types/prose-25 reader
+  The preferable candidate uses f32.
+abstract-types/prose-26 reader
+  The effect of the declaration is as if it were written `let x: f32 = 1.0f
+abstract-types/prose-27 reader
+  Example: `1u + 2.5` results in a shader-creation error:
+abstract-types/prose-28 reader
+  The `1u` term is an expression of type u32.
+abstract-types/prose-29 reader
+  The `2.5` term is an expression of type AbstractFloat.
+abstract-types/prose-30 reader
+  There are no valid overload candidates:
+abstract-types/prose-31 reader
+  There is no feasible automatic conversion from a GPU-materialized integer
+abstract-types/prose-32 reader
+  No type rule matches e`+`f with e in an integer scalar type, and f in a
+abstract-types/prose-33 reader
+  Example: `-1 * i32(-2147483648)` does not result in a shader-creation
+abstract-types/prose-34 reader
+  The `-1` term is an expression of type AbstractInt.
+abstract-types/prose-35 reader
+  The `i32(-2147483648)` term is an expression of type i32.
+abstract-types/prose-36 reader
+  There is no overload of the multiply operator for these two types and the
+abstract-types/prose-37 reader
+  The only feasible automatic conversion is converting the AbstractInt to
+abstract-types/prose-38 reader
+  The resulting computation is a multiplication operation between i32.
+abstract-types/prose-39 reader
+  i32 operations use two's complement arithmetic and have defined overflow
+abstract-types/prose-40 reader
+  Wrapping occurs.
+bool Shaders.Wgsl.Scalar.bool
+  The bool type contains the values `true` and `false`.
+floating-point-types/prose-1 data floating-point-types
+  The following table lists certain extreme values for floating point
+vector Shaders.Wgsl.Ty.vec
+  A vector is a grouped sequence of 2, 3, or 4 scalar components.
+vector-types/prose-1 reader
+  Key use cases of a vector include:
+vector-types/prose-2 reader
+  to express both a direction and a magnitude.
+vector-types/prose-3 reader
+  to express a position in space.
+vector-types/prose-4 reader
+  to express a color in some color space. For example, the components could
+vector-types/prose-5 data vector-types
+  WGSL also predeclares the following type aliases:
+matrix Shaders.Wgsl.Ty.mat
+  A matrix is a grouped sequence of 2, 3, or 4 floating point vectors.
+matrix-types/prose-1 reader
+  The key use case for a matrix is to embody a linear transformation. In
+matrix-types/prose-2 reader
+  The product operator (`*`) is used to either:
+matrix-types/prose-3 reader
+  scale the transformation by a scalar magnitude.
+matrix-types/prose-4 reader
+  apply the transformation to a vector.
+matrix-types/prose-5 reader
+  combine the transformation with another matrix.
+matrix-types/prose-6 reader
+  See § 8.8 Arithmetic Expressions.
+matrix-types/prose-7 data matrix-types
+  WGSL also predeclares the following type aliases:
+atomic-type Shaders.Wgsl.Ty.atomic
+  An atomic type encapsulates a concrete integer type such that:
+array-types/prose-2 head
+  The element count expression _N_ of a fixed-size array is subject to the
+array-types/prose-3 head
+  If _N_ is not greater than zero:
+array-types/prose-13 head
+  Two array types are the same if and only if all of the following are
+struct-types/prose-2 Shaders.Wgsl.Ty.struct
+  Two structure types are the same if and only if they have the same name.
+struct-types/prose-10 head
+  Some consequences of the restrictions structure member and array element
+struct-types/prose-14 head
+  The following attributes can be applied to structure members:
+composite-types/prose-1 head
+  The composite types are:
+constructible-types/prose-1 reader
+  Many kinds of values can be created, loaded, stored, passed into
+buffer Shaders.Wgsl.Ty.buffer
+  A buffer value denotes memory whose contents can be interpreted as
+buffer-types/prose-3 head
+  If _N_ is not greater than 0:
+buffer-types/prose-6 head
+  If the f16 extension is enabled and _N_ is not evenly divisible by 2:
+buffer-types/prose-9 head
+  If the f16 extension is not enabled and _N_ is not evenly divisible by 4:
+buffer-types/prose-12 head
+  Two buffer types are the same if and only if any of the following
+enumeration Shaders.Wgsl.Enumerant
+  An enumeration type is a limited set of named values. An enumeration is
+enumerant Shaders.Wgsl.Enumerant
+  An enumerant is one of the named values in an enumeration. Each enumerant
+enumeration-types/prose-1 reader
+  There is no mechanism for declaring new enumerants or new enumeration
+memory-views/prose-1 reader
+  In addition to calculating with plain values, a WGSL program will also
+memory-views/prose-4 Shaders.Wgsl.Ty.ref
+  an access mode.
+ref-ptr-types/prose-1 Shaders.Wgsl.Ty.ref, Shaders.Wgsl.Ty.ptr
+  WGSL has two kinds of types for representing memory views: reference
+ref-ptr-types/prose-2 Shaders.Wgsl.Ty.ptr
+  Two pointer types are the same if and only if they have the same address
+ref-ptr-types/prose-3 reader
+  When analyzing a WGSL module, reference and pointer types are fully
+ref-ptr-types/prose-4 head
+  However, in WGSL source text:
+ref-ptr-types/prose-5 head
+  A pointer type is spelled with parameterization by:
+swizzle-view-types/prose-1 reader
+  Swizzle views can be used to access a subset of the components of a
+swizzle-view-types/prose-18 head
+  Swizzle views have swizzle view types:
+swizzle-view-types/prose-19 head
+  A swizzle view is formed by:
+swizzle-view-types/prose-23 reader
+  See § 8.6 Swizzle View Expression for details.
+originating-variable-section/prose-6 reader
+  A valid reference always corresponds to a non-empty memory view for some
+originating-variable-section/prose-7 reader
+  A valid swizzle view always corresponds to the memory locations of a
+out-of-bounds-access-sec/prose-1 reader
+  An out-of-bounds access is a program defect, because if it were performed
+out-of-bounds-access-sec/prose-2 reader
+  read or write memory locations outside of a variable, or
+out-of-bounds-access-sec/prose-3 reader
+  interpret the contents of those locations as the wrong store type, or
+out-of-bounds-access-sec/prose-4 reader
+  cause an unintended data race.
+ref-ptr-use-cases/prose-1 head
+  References and pointers are distinguished by how they are used:
+ref-ptr-use-cases/prose-23 reader
+  Defining references in this way enables simple idiomatic use of
+ref-ptr-use-cases/prose-24 reader
+  Defining pointers in this way enables two key use cases:
+ref-ptr-use-cases/prose-25 reader
+  Using a let-declaration with pointer type, to form a short name for part
+ref-ptr-use-cases/prose-26 reader
+  Using a formal parameter of a function to refer to the memory of a
+forming-references-and-pointers/prose-1 head
+  A reference value is formed in one of the following ways:
+forming-references-and-pointers/prose-4 head
+  Use a named component expression on a memory view to a composite, or on a
+forming-references-and-pointers/prose-7 head
+  Use an indexing expression on a memory view to a composite, or on a
+forming-references-and-pointers/prose-13 head
+  A pointer value is formed in one of the following ways:
+forming-references-and-pointers/prose-21 data bufferview-builtin, bufferarrayview-builtin
+  In all cases, the access mode of the result is the same as the access
+texture-sampler-types/prose-17 reader
+  A texture's physical organization is typically optimized for rendering
+texture-sampler-types/prose-18 reader
+  As a consequence, a shader does not have direct access to the texel
+texture-sampler-types/prose-19 head
+  Within the shader:
+texture-types Shaders.Wgsl.Texture
+  The texture types are the set of types defined in:
+texture-sampler-types/prose-23 Shaders.Wgsl.Texture
+  § 6.6.2 Sampled Texture Types
+texture-sampler-types/prose-24 Shaders.Wgsl.Texture
+  § 6.6.3 Multisampled Texture Types
+texture-sampler-types/prose-25 Shaders.Wgsl.Texture
+  § 6.6.4 External Sampled Texture Types
+texture-sampler-types/prose-26 Shaders.Wgsl.Texture
+  § 6.6.5 Storage Texture Types
+texture-sampler-types/prose-27 Shaders.Wgsl.Texture
+  § 6.6.6 Depth Texture Types
+texel-formats/prose-1 Shaders.Wgsl.Texture.storage
+  In WGSL, certain texture types are parameterized by texel format.
+sampled-texture-type/prose-2 data
+  T is the sampled type.
+multisampled-texture-type/prose-2 data
+  T is the sampled type.
+sampler-types Shaders.Wgsl.Ty.sampler
+  A sampler types are:
+sampler-type/prose-5 Shaders.Wgsl.Ty.sampler
+  sampler
+sampler-type/prose-6 Shaders.Wgsl.Ty.sampler
+  sampler_comparison
+sampler-type/prose-7 reader
+  Samplers are parameterized when created in the WebGPU API. They cannot be
+alltypes Shaders.Wgsl.Ty.allTypes
+  The AllTypes type is the set of all WGSL types.
+alltypes-type/prose-2 reader
+  See § 6.10 Predeclared Types and Type-Generators Summary for the list of
+type-specifiers/prose-1 reader
+  See § 8.18 Type Expressions.
+predeclared-types/prose-1 head
+  The predeclared types that can be spelled in WGSL source are:
+predeclared-types/prose-15 Shaders.Wgsl.Ty.parts, Shaders.Wgsl.Ty.exchanged
+  WGSL also predeclares the return types for the frexp, modf, and
+predeclared-types/prose-16 data
+  The predeclared type-generators are listed in the following table:
+var-and-value/prose-1 reader
+  Variable and value declarations provide names for data values.
+var-vs-value/prose-1 reader
+  Variable declarations are the only mutable data in a WGSL module. Value
+var-vs-value/prose-2 reader
+  Using variables is generally more expensive than using value
+var-vs-value/requirement-1 reader
+  Generally speaking, an author should prefer using declarations in the
+var-vs-value/prose-3 reader
+  const-declaration
+var-vs-value/prose-4 reader
+  override-declaration
+var-vs-value/prose-5 reader
+  let-declaration
+var-vs-value/prose-6 reader
+  variable declaration
+var-vs-value/prose-7 reader
+  This will generally result in the best overall performance of a shader.
+value-decls/prose-2 head
+  WGSL provides multiple kinds of value declarations. The value for each
+var-decls/prose-1 head
+  A variable declaration:
+var-decls/prose-13 head
+  For variables in the function address space:
+var-decls/prose-16 head
+  For variables in the private address space:
+var-decls/prose-18 head
+  For variables in the workgroup address space:
+var-decls/prose-24 reader
+  Consider the following snippet of WGSL:
+var-decls/prose-25 reader
+  The loop body will execute six times. Variable `i` will take on values 0,
+var-decls/prose-26 reader
+  Consider the following snippet of WGSL:
+var-decls/prose-27 reader
+  Because `x` is a variable, all accesses to it turn into load and store
+expressions/prose-1 reader
+  Expressions specify how values are computed.
+const-expr/prose-5 head
+  A const-expression _E_ will be evaluated if and only if:
+const-expr/prose-9 reader
+  Example: `(42)` is analyzed as follows:
+const-expr/prose-10 reader
+  The term `42` is the AbstractInt value 42.
+const-expr/prose-11 reader
+  Surrounding that term with parentheses produces a new expression `(42)`
+const-expr/prose-12 reader
+  Example: `-5` is analyzed as follows:
+const-expr/prose-13 reader
+  The term `5` is the AbstractInt value 5.
+const-expr/prose-14 reader
+  Preceding that term with '`-`' produces a new expression `-5` that is of
+const-expr/prose-15 reader
+  Example: `-2147483648` is analyzed as follows:
+const-expr/prose-16 reader
+  The term `2147483648` is the AbstractInt value 2147483648. Note that this
+const-expr/prose-17 reader
+  Preceding that term with '`-`' produces a new expression `-2147483648`
+const-expr/prose-18 reader
+  Example: `const minint = -2147483648;` is analyzed as follows:
+const-expr/prose-19 reader
+  As above, `-2147483648` evaluates to a AbstractInt value -2147483648.
+const-expr/prose-20 reader
+  A const-declaration allows the initializer to be an abstract numeric
+const-expr/prose-21 reader
+  The result is that `minint` is declared to be the AbstractInt value
+const-expr/prose-22 reader
+  Example: `let minint = -2147483648;` is analyzed as follows:
+const-expr/prose-23 reader
+  As above, `-2147483648` evaluates to a AbstractInt value -2147483648.
+const-expr/prose-24 reader
+  A let-declaration requires the initializer to be a concrete constructible
+const-expr/prose-25 reader
+  The let-declaration does not have an explicit type, so overload
+const-expr/prose-26 reader
+  The result is that `minint` is declared to be the i32 value -2147483648.
+const-expr/prose-27 reader
+  Example: `false && (10i < i32(5 * 1000 * 1000 * 1000))` is analyzed as
+const-expr/prose-28 reader
+  The entire expression is a const-expression.
+const-expr/prose-29 reader
+  However, the short-circuiting rules of the `&&` operator apply: the
+const-expr/prose-30 reader
+  Evaluation of i32(5 * 1000 * 1000 * 1000) would have caused a
+const-expr/prose-31 reader
+  Example: `false && array<u32, 1 + 2>(0, 1, 2)[0] == 0`
+const-expr/prose-32 reader
+  The entire expression is a const-expression.
+const-expr/prose-33 reader
+  Type checking requires the `e1: bool && e2: bool`:
+const-expr/prose-34 reader
+  `false` is a bool value.
+const-expr/prose-35 reader
+  Type checking proceeds on the right-hand side and eventually evaluates `1
+const-expr/prose-36 reader
+  `1 + 2` evaluates to an i32 value of `3`.
+const-expr/prose-37 reader
+  The array is typed `array<u32, 3i>`.
+const-expr/prose-38 reader
+  Neither the array access expression nor the equality operator are
+override-expr/prose-8 head
+  Any of the following are true:
+override-expr/prose-12 reader
+  Example: `override x = 42;` is analyzed as follows:
+override-expr/prose-13 reader
+  The term `42` is the AbstractInt value 42.
+override-expr/prose-14 reader
+  An override-declaration requires a concrete scalar type.
+override-expr/prose-15 reader
+  `42` is converted to i32 via a feasible automatic conversion.
+override-expr/prose-16 reader
+  Example: `let y = x + 1;` is analyzed as follows:
+override-expr/prose-17 reader
+  From above, `x` has a type of i32.
+override-expr/prose-18 reader
+  The expression `x + 1` is an override-expression because it is composed
+override-expr/prose-19 reader
+  The expression has a type of i32 and is evaluated at pipeline creation
+override-expr/prose-20 reader
+  Example: `vec3(x,x,x)` is analyzed as follows:
+override-expr/prose-21 reader
+  From above, `x` is an override-declaration with the type i32.
+override-expr/prose-22 reader
+  `vec3(x,x,x)` is an override-expression because the only identifiers
+override-expr/prose-23 reader
+  The type of the expression is a vector of 3 components of i32
+indeterminate-values/prose-1 reader
+  In limited cases, an evaluation of a runtime expression can occur using
+composite-value-decomposition-expr/prose-1 head
+  This section describes expressions for:
+composite-value-decomposition-expr/prose-5 head
+  There are two ways of forming such expressions:
+composite-value-decomposition-expr/prose-6 data syntax-component_or_swizzle_specifier
+  The expression for the base B is followed by a period `'.'` (U+002D), and
+composite-value-decomposition-expr/prose-9 data syntax-component_or_swizzle_specifier
+  The expression for the base is followed by `'['` (U+005B), then the
+composite-value-decomposition-expr/prose-10 data syntax-component_or_swizzle_specifier
+  Syntactically, these two forms are embodied by uses of the
+vector-access-expr/prose-6 data vector-single-component, vector-multi-component
+  The result type depends on the number of letters provided. Assuming a
+component-reference-from-vector-memory-view/prose-1 head
+  The expressions in this section form a reference to a single component of
+swizzle-view-expr/prose-2 head
+  A swizzle view is formed by:
+enum-expr/table-1/cell-6 reader
+  See § 6.4.1 Predeclared enumerants
+type-expr/table-1/cell-6 reader
+  See § 6.10 Predeclared Types and Type-Generators Summary
+expression-grammar/prose-10 data syntax-call_expression
+  Note: The call_expression rule exists to ensure type checking applies to
+operator-precedence-associativity/prose-1 reader
+  This entire subsection is non-normative.
+operator-precedence-associativity/prose-2 reader
+  Operator precedence and associativity in right-hand side WGSL expressions
+operator-precedence-associativity/prose-3 reader
+  Operator precedence and associativity graph
+operator-precedence-associativity/prose-4 reader
+  To promote readability through verbosity, the following groups do not
+operator-precedence-associativity/prose-5 reader
+  Short-circuit OR (can associate with self and relational weakly),
+operator-precedence-associativity/prose-6 reader
+  Short-circuit AND (can associate with self and relational weakly),
+operator-precedence-associativity/prose-7 reader
+  Binary OR (can associate with self and unary weakly),
+operator-precedence-associativity/prose-8 reader
+  Binary AND (can associate with self and unary weakly),
+operator-precedence-associativity/prose-9 reader
+  Binary XOR (can associate with self and unary weakly).
+operator-precedence-associativity/prose-10 reader
+  And the following groups do not associate with themselves:
+operator-precedence-associativity/prose-11 reader
+  Shift (can associate with unary weakly),
+operator-precedence-associativity/prose-12 reader
+  Relational (can associate with additive and shift weakly).
+operator-precedence-associativity/prose-13 reader
+  Associating both group sections above requires parentheses to set the
+operator-precedence-associativity/prose-14 reader
+  Emergent precedence controls the implicit parentheses of an expression,
+operator-precedence-associativity/prose-15 reader
+  The following table summarizes operator precedence, associativity, and
+compound-statement-section/requirement-1 data syntax-continuing_compound_statement
+  The continuing_compound_statement is a special form of compound statement
+simple-assignment-section/prose-1 reader
+  In the simplest case, the left hand side is the name of a variable. See
+phony-assignment-section/prose-1 reader
+  A phony-assignment is useful for:
+phony-assignment-section/prose-2 reader
+  Calling a function that returns a value, but clearly expressing that the
+phony-assignment-section/prose-3 reader
+  Statically accessing a variable, thus establishing it as a part of the
+compound-assignment-sec/prose-12 head
+  If the expression _e1_ is a reference expression:
+compound-assignment-sec/prose-13 head
+  If the expression _e1_ is a swizzle view expression:
+compound-assignment-sec/prose-14 reader
+  By convention swizzle view _e1_ can be written (_p_, _IndexList_)
+if-statement/requirement-1 data syntax-if_statement
+  An `if` statement has an `if` clause, followed by zero or more `else if`
+if-statement/prose-5 head
+  An `if` statement is executed as follows:
+case-clause data syntax-case_clause
+  A case clause is the `'case'` token followed by a comma-separated list of
+default-alone-clause data syntax-default_alone_clause
+  A default-alone clause is the `'default'` token followed by a body in the
+loop-statement/requirement-1 data syntax-loop_statement
+  Optionally, the last statement in the loop body may be a continuing
+loop-statement/prose-4 reader
+  This design directly expresses loop idioms commonly found in compiled
+loop-statement/prose-5 reader
+  <1> The initialization is listed before the loop.
+loop-statement/prose-6 reader
+  <2> The continue construct is placed at the end of the `loop`
+for-statement/prose-20 reader
+  Converts to:
+for-statement/prose-21 reader
+  Converts to:
+continue-statement/prose-4 reader
+  <3> The `continue` is invalid because it bypasses the declaration of
+discard-statement/prose-1 head
+  More precisely, executing a `discard` statement will:
+statements-summary/prose-1 data syntax-statement
+  The statement rule matches statements that can be used in most places
+statements-summary/requirement-1 head
+  Additionally, certain statements may only be used in very specific
+statements-summary/prose-20 data syntax-break_if_statement
+  break_if_statement
+statements-summary/prose-21 data syntax-continuing_compound_statement
+  continuing_compound_statement
+behaviors-rules/prose-1 reader
+  Some statements affecting control-flow are only valid in some contexts.
+behavior Shaders.Wgsl.Behavior, Shaders.Wgsl.BehaviorSet
+  A behavior is a set, whose elements may be:
+behaviors-rules/prose-3 Shaders.Wgsl.Behavior
+  Return
+behaviors-rules/prose-4 Shaders.Wgsl.Behavior
+  Break
+behaviors-rules/prose-5 Shaders.Wgsl.Behavior
+  Continue
+behaviors-rules/prose-6 Shaders.Wgsl.Behavior
+  Next
+behaviors-rules/prose-7 reader
+  Each of those correspond to a way to exit a compound statement: either
+behaviors-rules/prose-8 Shaders.Wgsl.BehaviorRule
+  We note *"s: B"* to say that s respects the rules regarding behaviors,
+behaviors-rules/prose-9 head
+  For each function:
+behaviors-rules/prose-11 head
+  For the purpose of this analysis:
+behaviors-examples/prose-1 reader
+  Here are some examples showing this analysis in action:
+behaviors-examples/prose-2 reader
+  `for` loops desugar to `loop` with a conditional break. As shown in a
+behaviors-examples/prose-3 reader
+  The same example would also be invalid for the same reason if `continue`
+assertion reader
+  An assertion is a check that ensures a boolean condition is satisfied.
+assertions/prose-2 reader
+  WGSL defines one kind of assertion: the const assertion.
+function-function reader
+  A function performs computational work when invoked.
+functions/prose-1 head
+  A function is invoked in one of the following ways:
+functions/prose-5 head
+  There are two kinds of functions:
+function-declaration-sec/requirement-1 data syntax-function_decl
+  An optional set of attributes.
+function-declaration-sec/prose-1 data syntax-function_header
+  The name of the function.
+function-declaration-sec/prose-2 data syntax-function_header
+  The formal parameter list: an ordered sequence of zero or more formal
+return-type data syntax-function_header
+  An optional return type.
+function-body data syntax-function_decl
+  The function body. This is the set of statements to be executed when the
+function-declaration-sec/prose-3 head
+  WGSL defines the following attributes that can be applied to function
+calling-function reader
+  The function containing the function call is the calling function, or
+caller reader
+  The function containing the function call is the calling function, or
+called-function reader
+  The function containing the function call is the calling function, or
+callee reader
+  The function containing the function call is the calling function, or
+function-calls/prose-1 head
+  The function call:
+function-calls/prose-2 data syntax-call_phrase, syntax-argument_expression_list
+  Names the called function, and
+function-calls/prose-3 data syntax-call_phrase, syntax-argument_expression_list
+  Provides a parenthesized, comma-separated list of argument value
+function-calls/prose-4 head
+  In summary, when calling a function:
+function-calls/prose-8 head
+  A called function returns as follows:
+const-funcs/prose-1 reader
+  It is a shader-creation error if the function contains any expressions
+aliasing/prose-1 reader
+  While the originating variable of a root identifier is a dynamic concept
+attributes/prose-1 reader
+  Generally speaking, from the language's point-of-view, attributes can be
+shader-stages-sec/prose-1 reader
+  WebGPU issues work to the GPU in the form of draw or dispatch commands.
+pipeline reader
+  A pipeline describes the work to be performed on the GPU, as a sequence
+gpucomputepipeline reader
+  A dispatch command uses a GPUComputePipeline to run a compute shader
+shader-stages-sec/prose-2 reader
+  Fixed-function stages consume a fragment output, possibly updating
+shader-stages-sec/prose-3 reader
+  The WebGPU specification describes pipelines in greater detail.
+shader-stages Shaders.Wgsl.Stage
+  WGSL defines three shader stages, corresponding to the programmable parts
+compute Shaders.Wgsl.Stage
+  compute
+vertex Shaders.Wgsl.Stage
+  vertex
+fragment Shaders.Wgsl.Stage
+  fragment
+shader-stages-sec/prose-4 reader
+  Each shader stage has its own set of features and constraints, described
+entry-point-attributes/prose-1 head
+  WGSL defines the following attributes that can be applied to entry point
+built-in-values Shaders.Wgsl.BuiltinValue
+  Collectively, built-in input and built-in output values are known as
+builtin-inputs-outputs/prose-7 data builtin-inputs-outputs
+  The following table summarizes the available built-in values. Each is a
+user-defined-inputs-outputs/prose-1 reader
+  User-defined data can be passed as input to the start of a pipeline,
+input-output-locations/prose-1 reader
+  Each input-output location can store a value up to 16 bytes in size. The
+input-output-locations/prose-3 head
+  For each entry point defined in a WGSL module, let _inputs_ be its set of
+input-output-locations/prose-4 head
+  For each structure type _S_ defined in a WGSL module (not just those used
+input-output-locations/prose-5 reader
+  User-defined IO can be mixed with built-in values in the same structure.
+interpolation/prose-1 reader
+  Authors can control how user-defined IO data is interpolated through the
+interpolation-type-perspective Shaders.Wgsl.InterpolationType
+  perspective
+interpolation-type-linear Shaders.Wgsl.InterpolationType
+  linear
+interpolation-type-flat Shaders.Wgsl.InterpolationType
+  flat
+interpolation-sampling-center Shaders.Wgsl.InterpolationSampling
+  center
+interpolation-sampling-centroid Shaders.Wgsl.InterpolationSampling
+  centroid
+interpolation-sampling-sample Shaders.Wgsl.InterpolationSampling
+  sample
+interpolation-sampling-first Shaders.Wgsl.InterpolationSampling
+  first
+interpolation-sampling-either Shaders.Wgsl.InterpolationSampling
+  either
+resource-interface/prose-1 head
+  There are four kinds of resources:
+memory/requirement-1 reader
+  In WGSL, a value of storable type may be stored in memory, for later
+access-mode Shaders.Wgsl.AccessMode
+  Particular memory locations may support only certain kinds of accesses,
+address-spaces Shaders.Wgsl.AddressSpace
+  Memory locations are partitioned into address spaces. Each address space
+address-space/prose-5 head
+  When writing a variable declaration or a pointer type in WGSL source:
+memory-layouts/prose-1 reader
+  The layout of types in WGSL is independent of address space. Strictly
+memory-layouts/prose-2 reader
+  The memory layout of a type is significant only when evaluating an
+memory-layouts/prose-3 reader
+  a variable in the uniform or storage address space, or
+memory-layouts/prose-4 reader
+  a pointer into the uniform or storage address space.
+memory-layouts/prose-5 reader
+  An 8-bit byte is the most basic unit of host-shareable memory. The terms
+memory-layouts/prose-6 reader
+  We will use the following notation, where _T_ is a host-shareable or
+alignment-and-size/prose-2 data alignment-and-size
+  Alignment and size of host-shareable and fixed footprint types are
+internal-value-layout/prose-1 head
+  This section describes how the internals of a host-shareable value are
+address-space-layout-constraints/prose-1 head
+  The storage and uniform address spaces have different layout constraints
+memory-operation/prose-2 head
+  A read access occurs when an invocation executes one of the following:
+memory-operation/prose-15 head
+  A write access occurs when an invocation executes one of the following:
+execution/prose-1 reader
+  § 1.1 Overview describes how a shader is invoked and partitioned into
+uniformity/prose-1 reader
+  A collective operation (e.g. barrier, derivative, or a texture operation
+uniformity/prose-2 reader
+  Conversely, incorrect or non-portable behavior occurs when a strict
+uniformity/prose-3 reader
+  For example, a non-uniform control dependency arises when different
+uniformity/prose-4 reader
+  These non-uniform values can often be traced back to certain sources that
+uniformity/prose-5 reader
+  Mutable module-scope variables
+uniformity/prose-6 reader
+  Most built-in values
+uniformity/prose-7 reader
+  User-defined inputs
+uniformity/prose-8 reader
+  Certain built-in functions (see § 15.2.7 Uniformity Rules for Function
+uniformity-concepts/prose-1 reader
+  The following definitions are merely informative, trying to give an
+uniformity-concepts/prose-2 reader
+  For a given group of invocations:
+uniform-control-flow reader
+  If all invocations in a given scope execute as if they are executing in
+uniform-value reader
+  If an expression is executed in uniform control flow, and all invocations
+uniform-variable reader
+  If invocations hold the same value for a local variable at every point
+uniformity-overview/prose-2 reader
+  The analysis assumes dynamic errors do not occur. A shader stage with a
+uniformity-function/prose-5 head
+  The following algorithm describes how to compute these tags for a given
+uniformity-function/prose-6 head
+  Create the following nodes:
+uniformity-function/prose-9 head
+  For each formal parameter that is a pointer in the function address
+pointer-desugar/prose-9 reader
+  This desugaring simplifies the subsequent analyses by exposing the root
+func-var-value-analysis/prose-1 reader
+  The value of each function-scope variable at a particular statement can
+func-var-value-analysis/prose-10 reader
+  A full reference, and similarly a full pointer, is a memory view for all
+func-var-value-analysis/prose-20 Shaders.Wgsl.ValueNode
+  Vin(S) is the value of `x` prior the execution of the statement S.
+func-var-value-analysis/prose-21 Shaders.Wgsl.ValueNode
+  Vout(S) is the value of `x` after the execution of the statement S.
+func-var-value-analysis/prose-22 Shaders.Wgsl.ValueNode
+  Vout(prev) is the value of `x` prior to the execution of the current
+func-var-value-analysis/prose-23 Shaders.Wgsl.ValueNode
+  Vin(next) is the value of `x` prior to the execution of the next
+func-var-value-analysis/prose-24 Shaders.Wgsl.ValueNode
+  V(e) is a value node for an expression as in the subsequent sections.
+func-var-value-analysis/prose-25 Shaders.Wgsl.ValueNode
+  V(0) is the zero value of `x`'s effective-value-type.
+uniformity-statements/prose-5 reader
+  In analyzing loops, we use the following patterns:
+uniformity-statements/prose-6 reader
+  Node CF' models control flow uniformity at the start of each iteration.
+uniformity-statements/prose-7 reader
+  Node CF1 models control flow uniformity at the end of the loop body s1.
+uniformity-statements/prose-8 reader
+  Node CF2 models control flow uniformity at the end of the continuing
+uniformity-statements/prose-9 reader
+  The edges CF' -> CF1 and CF' -> CF2 model the fact control flow
+uniformity-statements/prose-10 reader
+  The CF' -> CF edge models the fact that uniformity at the start of at
+uniformity-statements/prose-11 reader
+  When the whole loop has behavior {Next}, we assume any control flow
+uniformity-statements/prose-12 head
+  For the purpose of this analysis:
+uniformity-statements/prose-17 Shaders.Wgsl.ifOf
+  `if` statements with `else if` branches are treated as if they were
+uniformity-statements/prose-19 reader
+  To maximize performance, implementations often try to minimize the amount
+uniformity-optional-diagnosis-mode/prose-1 reader
+  This entire subsection is non-normative.
+uniformity-optional-diagnosis-mode/prose-2 reader
+  If implementers want to provide developers with a diagnostic mode that
+uniformity-optional-diagnosis-mode/prose-3 reader
+  Run the (mandatory, normative) analysis described in the previous
+uniformity-optional-diagnosis-mode/prose-4 reader
+  Reverse all edges in all of those graphs
+uniformity-optional-diagnosis-mode/prose-5 reader
+  Go through each function, starting with the entry point and never
+uniformity-optional-diagnosis-mode/prose-6 reader
+  Add an edge from MayBeNonUniform to every argument that was non-uniform
+uniformity-optional-diagnosis-mode/prose-7 reader
+  Add an edge from MayBeNonUniform to CF_start if the function was called
+uniformity-optional-diagnosis-mode/prose-8 reader
+  Look at which nodes are reachable from MayBeNonUniform. Every node
+uniformity-optional-diagnosis-mode/prose-9 reader
+  Any node which is not visited by these reachability analyses can be
+uniformity-examples/prose-1 reader
+  The graphs in the subsequent example use the following conventions for
+uniformity-examples/prose-2 reader
+  Rectangles represent value nodes.
+uniformity-examples/prose-3 reader
+  Rounded rectangles represent control flow nodes.
+uniformity-example1/prose-1 reader
+  This example shows an invalid use of a textureSample built-in function
+uniformity-example1/prose-2 reader
+  Uniformity graph
+uniformity-example1/prose-3 reader
+  The example also shows that uniformity of the control flow after the if
+uniformity-example2/prose-1 reader
+  This example shows both a valid and an invalid barrier function call that
+uniformity-example2/prose-2 reader
+  Uniformity graph
+uniformity-example3/prose-1 reader
+  One limitation of the uniformity analysis is that it does not track the
+uniformity-example3/prose-2 reader
+  Invalid uniformity graph
+uniformity-example3/prose-3 reader
+  The easiest way to work around this limitation of the analysis is to
+uniformity-example3/prose-4 reader
+  Valid alternative uniformity graph
+uniformity-example4/prose-1 reader
+  In this example, there is an invalid `workgroupBarrier` function call in
+uniformity-example4/prose-2 reader
+  Uniformity graph
+uniformity-example5/prose-1 reader
+  This example is modification of the first example, but uses a
+uniformity-example5/prose-2 reader
+  Uniformity graph for scale
+uniformity-example5/prose-3 reader
+  Uniformity graph for main
+fragment-shaders-helper-invocations/requirement-1 head
+  Helper invocations have limited observable effects. They help compute
+subgroups/requirement-1 reader
+  There is no defined relationship between subgroup values (i.e.
+derivatives/prose-10 head
+  Partial derivatives of invocation-specified values are computed by the
+subgroup-ops/prose-1 reader
+  The subgroup built-in functions allow efficient communication and
+subgroup-ops/prose-2 reader
+  The active invocations in a subgroup communicate to determine results.
+quad-ops/prose-1 reader
+  The quad built-in functions operate on a quad of invocations. They are
+quad-ops/prose-2 reader
+  The active invocations in a quad communicate to determine results.
+floating-point-evaluation/prose-1 reader
+  WGSL floating point features are based on the standard for floating
+overview-of-ieee-754/prose-2 head
+  An binary floating point type approximates the extended real number line
+overview-of-ieee-754/prose-7 head
+  The type supports operations including:
+overview-of-ieee-754/prose-8 reader
+  Basic arithmetic such as: addition (`+`), subtraction (`-`),
+overview-of-ieee-754/prose-9 reader
+  Scalar conversion to and from other numeric types.
+overview-of-ieee-754/prose-10 reader
+  Built-in functions such as: max, sqrt, cos
+overview-of-ieee-754/prose-11 head
+  The type has a bit representation characterized by:
+overview-of-ieee-754/prose-12 Raster.Real.Format.bitsOf, Raster.Real.Format.ofBits
+  A fixed bit width, where each value's bit representation has three
+ieee754-sign-field Raster.Real.Format.bitsOf, Raster.Real.Format.ofBits
+  A 1-bit sign field.
+ieee754-exponent-field Raster.Real.Format.exponentBits
+  A fixed-width exponent field.
+ieee754-trailing-significand-field Raster.Real.Format.fractionBits
+  A fixed-width trailing significand field.
+ieee754-exponent-bias Raster.Real.Format.bias
+  An integer-valued exponent bias related to interpretation of the exponent
+finite-range Raster.Real.Format.greatest
+  The finite range of a floating point type is the interval [_low_,
+overview-of-ieee-754/prose-13 head
+  The IEEE-754 floating point types of interest are:
+ieee754-binary16 Raster.Real.binary16
+  binary16:
+overview-of-ieee-754/prose-14 Raster.Real.binary16
+  exponent field width 5
+overview-of-ieee-754/prose-15 Raster.Real.binary16
+  trailing significand field width 10
+overview-of-ieee-754/prose-16 Raster.Real.binary16
+  exponent bias 15
+overview-of-ieee-754/prose-17 Raster.Real.binary16
+  finite range: [−65504, 65504]
+ieee754-binary32 Raster.Real.binary32
+  binary32:
+overview-of-ieee-754/prose-18 Raster.Real.binary32
+  exponent field width 8
+overview-of-ieee-754/prose-19 Raster.Real.binary32
+  trailing significand field width 23
+overview-of-ieee-754/prose-20 Raster.Real.binary32
+  exponent bias 127
+overview-of-ieee-754/prose-21 Raster.Real.binary32
+  finite range: [ − (2 − 2<sup>−23</sup>) × 2<sup>127</sup>, (2 −
+ieee754-binary64 Raster.Real.binary64
+  binary64:
+overview-of-ieee-754/prose-22 Raster.Real.binary64
+  exponent field width 11
+overview-of-ieee-754/prose-23 Raster.Real.binary64
+  trailing significand field width 52
+overview-of-ieee-754/prose-24 Raster.Real.binary64
+  exponent bias 1023
+overview-of-ieee-754/prose-25 Raster.Real.binary64
+  finite range: [ − (2 − 2<sup>−52</sup>) × 2<sup>1023</sup>, (2 −
+overview-of-ieee-754/prose-26 head
+  The following algorithm maps a bit representation of a floating point
+ieee754-subnormal Raster.Real.Format.isSubnormal
+  If _T_ ≠ 0, then the value _F_ is subnormal. (Denormalized is a synonym
+denormalized Raster.Real.Format.isSubnormal
+  If _T_ ≠ 0, then the value _F_ is subnormal. (Denormalized is a synonym
+overview-of-ieee-754/prose-40 Raster.Real.Format.ofBits
+  Otherwise, the exponent field is neither all 1 bits, nor all 0 bits:
+overview-of-ieee-754/prose-41 Raster.Real.Format.ofBits
+  The result _F_ = (− 1)<sup>_Sign_</sup> × 2<sup>(_E_−_bias_)</sup>
+ieee754-normal Raster.Real.Format.leastNormal
+  The value _F_ is normal.
+overview-of-ieee-754/prose-42 reader
+  For example, the domain of the mathematical function √ is the interval
+ieee754-exceptions head
+  IEEE-754 defines five kinds of exceptions:
+ieee754-underflow reader
+  Underflow. This occurs when the intermediate result or the rounded result
+ieee754-inexact reader
+  Inexact. This occurs when the rounded result is different from the
+differences-from-ieee754/prose-1 head
+  WGSL follows the standard, but with the following differences:
+differences-from-ieee754/prose-3 reader
+  No floating point exceptions are generated.
+differences-from-ieee754/prose-11 reader
+  The accuracy of operations is given in § 15.7.4 Floating Point Accuracy.
+differences-from-ieee754/prose-12 reader
+  Some built-in functions in WGSL have different semantics from the
+differences-from-ieee754/requirement-8 data concrete-float-accuracy
+  For example the WGSL § 17.5.32 fma function may expand to an ordinary
+floating-point-rounding-and-overflow/prose-1 head
+  Overflowing computations can round to infinity or to the nearest finite
+floating-point-rounding-and-overflow/prose-2 Raster.Real.Format.greatest
+  For a floating point type T, define MAX(T) as the largest positive finite
+floating-point-rounding-and-overflow/prose-3 head
+  Let X be an infinitely precise intermediate result from a floating point
+floating-point-accuracy/requirement-2 reader
+  A WebGPU implementation may implement the operation differently, with
+abstract-float-accuracy/requirement-3 reader
+  However, the error of the AbstractFloat operation should be at most the
+abstract-float-accuracy/requirement-4 reader
+  This recommendation is meant to avoid surprises: the accuracy of an
+abstract-float-accuracy/requirement-5 reader
+  The operation may be evaluated in a WebAssembly or an ECMAScript
+reassociation-and-fusion/requirement-1 reader
+  However, the result may not be the same when computed in floating point.
+floating-point-conversion/prose-1 head
+  This section describes the details of a scalar conversion where either
+floating-point-conversion/requirement-1 head
+  In this section, a floating point type may be any of:
+domains-of-floating-point-expressions-and-builtins/prose-1 reader
+  Previous sections describe the expected behavior when a floating point
+domains-of-floating-point-expressions-and-builtins/prose-3 reader
+  In many cases where a WGSL operation corresponds to an operation defined
+domains-of-floating-point-expressions-and-builtins/prose-4 reader
+  For a component-wise WGSL operation with an explicitly listed domain,
+domains-of-floating-point-expressions-and-builtins/requirement-1 head
+  Some WGSL operations may be implemented in terms of other WGSL
+domains-of-floating-point-expressions-and-builtins/prose-8 reader
+  For example: The `dot(a,b)` function over 2-element vectors _a_ and _b_
+domains-of-floating-point-expressions-and-builtins/prose-9 reader
+  Floating point multiplication is well defined over the extended reals
+domains-of-floating-point-expressions-and-builtins/prose-10 reader
+  Floating point addition is well defined except when the two operands are
+domains-of-floating-point-expressions-and-builtins/prose-11 reader
+  Therefore, the domain is all pairs of extended real two-element vectors
+domains-of-floating-point-expressions-and-builtins/prose-12 reader
+  Implied from the multiplications:
+domains-of-floating-point-expressions-and-builtins/prose-13 reader
+  _a_[i] is zero and _b_[i] is infinite.
+domains-of-floating-point-expressions-and-builtins/prose-14 reader
+  _a_[i] is infinite and _b_[i] is zero.
+domains-of-floating-point-expressions-and-builtins/prose-15 reader
+  Implied from the addition:
+domains-of-floating-point-expressions-and-builtins/prose-16 reader
+  _a_[0] × _b_[0] is +∞ and _a_[1] × _b_[1] is +∞
+domains-of-floating-point-expressions-and-builtins/prose-17 reader
+  _a_[0] × _b_[0] is −∞ and _a_[1] × _b_[1] is −∞
+reserved-word Shaders.Wgsl.candidate; data syntax-_reserved
+  A reserved word is a token which is reserved for future use. A WGSL
+reserved-words/prose-1 data syntax-_reserved
+  The following are reserved words:
+syntactic-token Shaders.Wgsl.Token
+  A syntactic token is a sequence of special code points, used:
+syntactic-tokens/prose-1 Shaders.Wgsl.Token
+  to spell an expression operator, or
+syntactic-tokens/prose-2 Shaders.Wgsl.Token
+  as punctuation: to group, sequence, or separate other grammar elements.
+syntactic-tokens/prose-3 Shaders.Wgsl.Token
+  The syntactic tokens are:
+syntactic-tokens/prose-4 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  Text: `'>'` (Code point: `U+003E`)
+syntactic-tokens/prose-5 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  This token is textually the same as the greater_than syntactic token.
+syntactic-tokens/prose-6 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  It is generated by template list disambiguation, and is used as the last
+syntactic-tokens/prose-7 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  Text: `'<'` (Code point: `U+003C`)
+syntactic-tokens/prose-8 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  This token is textually the same as the less_than syntactic token.
+syntactic-tokens/prose-9 Shaders.Wgsl.scan, Shaders.Wgsl.Token
+  It is generated by template list disambiguation, and is used as the first
+syntactic-tokens/prose-10 Shaders.Wgsl.parser
+  Text: None
+syntactic-tokens/prose-11 Shaders.Wgsl.parser
+  In the standard parser formulation given in § 3.1 Parsing, this token
+syntactic-tokens/prose-12 reader
+  In the alternative parsing formulation given in § 3.1 Parsing, this
+builtin-functions/prose-2 head
+  Each overload is described below via:
+builtin-functions/prose-3 Shaders.Wgsl.Function
+  Type parameterizations, if any.
+builtin-functions/prose-4 Shaders.Wgsl.Function
+  The built-in function name, a parenthesized list of formal parameters,
+builtin-functions/prose-5 Shaders.Wgsl.Function
+  The behavior of this overload of the function.
+constructor-builtin-function/prose-1 head
+  WGSL provides two kinds of value constructors:
+derivative-builtin-functions/prose-1 reader
+  See § 15.6.2 Derivatives.
+derivative-builtin-functions/prose-2 head
+  Calls to these functions:
+pack-builtin-functions/prose-1 reader
+  Data packing builtin functions can be used to encode values using data
+pack-builtin-functions/prose-2 reader
+  Each builtin applies the inverse of a channel transfer function to
+unpack-builtin-functions/prose-1 reader
+  Data unpacking builtin functions can be used to decode values in data
+unpack-builtin-functions/prose-2 reader
+  Each builtin breaks up an input value into channels, then applies a
+subgroup-builtin-functions/prose-1 reader
+  See § 15.6.3 Subgroup Operations.
+subgroup-builtin-functions/prose-2 head
+  Calls to these functions:
+quad-builtin-functions/prose-1 reader
+  See § 15.6.4 Quad Operations.
+quad-builtin-functions/prose-2 head
+  Calls to these functions:
+w3c-conformant-algorithms/requirement-1 reader
+  Requirements phrased in the imperative as part of algorithms (such as
+w3c-conformant-algorithms/prose-1 reader
+  Conformance requirements phrased as algorithms or specific steps can be

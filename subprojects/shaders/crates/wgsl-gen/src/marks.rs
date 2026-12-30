@@ -219,8 +219,8 @@ pub struct Known {
 const POINTS: &str = "WebGPU Shading Language";
 
 impl Known {
-    /// Read them at the root of the repository, for the library in a directory with the text of its generated modules.
-    pub fn read(root: &Path, library: &Path, generated: &[(String, String)]) -> Result<Known> {
+    /// Read them at the root of the repository, for the libraries in some directories with the text of the generated modules.
+    pub fn read(root: &Path, libraries: &[&str], generated: &[(String, String)]) -> Result<Known> {
         let mut issues = BTreeSet::new();
         for entry in std::fs::read_dir(root.join("docs/spec-issues")).context("reading docs/spec-issues")? {
             let name = entry?.file_name().to_string_lossy().into_owned();
@@ -228,7 +228,10 @@ impl Known {
         }
         let points =
             std::fs::read_to_string(root.join("docs/open-points.md")).context("docs/open-points.md")?;
-        let mut lean = Declarations::of(&root.join(library))?;
+        let mut lean = Declarations::default();
+        for library in libraries {
+            lean.read(&root.join(library))?;
+        }
         generated.iter().for_each(|(_, text)| lean.add(text));
         Ok(Known { lean, points: sections_of(&points), issues, ..Known::default() })
     }

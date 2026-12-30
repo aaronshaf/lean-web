@@ -56,8 +56,8 @@ const OUT: &str = "subprojects/shaders/lean/Shaders/Wgsl/Gen";
 /// Whose comments quote the text.
 const LIBRARY: &str = "subprojects/shaders/lean/Shaders/Wgsl";
 
-/// Whose definitions a mark can name.
-const LEAN: &str = "subprojects/shaders/lean";
+/// Whose definitions a mark can name: this library, and the one with real numbers and drawing that it uses.
+const LEAN: [&str; 2] = ["subprojects/shaders/lean", "subprojects/raster/lean"];
 
 /// Where the phrasebook of each version of the text is.
 const DATA: &str = "subprojects/shaders/spec-data/wgsl";
@@ -127,7 +127,7 @@ fn units_of(versions: &Versions, marked: Option<&str>) -> Result<(PathBuf, Vec<c
     let data = Path::new(DATA).join(set.version("wgsl")?);
     let page = std::fs::read_to_string(set.directory("wgsl")?.join("spec.html"))?;
     let text = read(&set)?;
-    let known = marks::Known::read(Path::new("."), Path::new(LEAN), &modules(&text)?)?;
+    let known = marks::Known::read(Path::new("."), &LEAN, &modules(&text)?)?;
     let quotations = marks::Quotations::read(Path::new(LIBRARY))?;
     let mut marks = marks::Marks::read(&data, marked, known, quotations)?;
     let units = coverage::units(&page, &text, &mut marks)?;
