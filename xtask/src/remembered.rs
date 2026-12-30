@@ -6,7 +6,7 @@
 //! the project, without the files that say what somebody has written or read of a text (`is_about_units`), for these change with every sentence that is written. `cargo xtask gen`
 //! and a machine that lands (`counts::is_own`) have every generator write, so that nothing that lands rests on this.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
@@ -17,7 +17,7 @@ use versions::{DEFAULT_SET, Versions};
 use crate::programs::Programs;
 use crate::repo::Repo;
 use crate::tree::Tree;
-use crate::{counts, layout};
+use crate::{counts, fetch, generate, layout, modules};
 
 /// The record, for each generator the number of what it read and wrote.
 const RECORD: &str = "target/gen/written.json";
@@ -78,6 +78,66 @@ impl Remembered {
             .with_context(|| format!("writing {}", part.display()))?;
         std::fs::rename(&part, &path).with_context(|| format!("writing {}", path.display()))
     }
+}
+
+/// What the generators of a commit write.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Written {
+    /// For each the hashes of its modules, by their names.
+    pub modules: BTreeMap<String, BTreeMap<String, String>>,
+    /// Those that wrote nothing, for their text was not here.
+    pub without_text: BTreeSet<String>,
+}
+
+/// Where that is kept for commits that this machine has looked at, by their trees, and of how many: the base of a landing is nearly always one of the last.
+const OF_COMMITS: &str = "target/gen/commits";
+const MOST: usize = 24;
+
+/// What stands in a checkout now.
+pub fn written(repo: &Repo) -> Result<Written> {
+    let lacking = generate::lacking(repo)?;
+    let (without_text, there): (Vec<_>, Vec<_>) =
+        generate::packages(&Tree::load(repo)?)?.into_iter().partition(|(package, _)| lacking.has(package));
+    let modules = modules::load(repo)?;
+    let of = |(package, writes): (String, Vec<String>)| {
+        let own = modules.iter().filter(|module| writes.iter().any(|writes| module.path.starts_with(writes)));
+        let own = own.map(|module| (module.name.clone(), fetch::sha256(module.text.as_bytes())));
+        (package, own.collect())
+    };
+    let without_text = without_text.into_iter().map(|(package, _)| package).collect();
+    Ok(Written { modules: there.into_iter().map(of).collect(), without_text })
+}
+
+/// Keep that for the commit that is checked out, when nothing has changed since: right after the generators have written.
+pub fn keep_written(repo: &Repo) -> Result<()> {
+    if !repo.is_clean()? {
+        return Ok(());
+    }
+    let place = repo.path(OF_COMMITS);
+    std::fs::create_dir_all(&place).with_context(|| format!("creating {}", place.display()))?;
+    let path = place.join(format!("{}.json", repo.tree_of("HEAD")?));
+    std::fs::write(&path, serde_json::to_string(&written(repo)?)?)
+        .with_context(|| format!("writing {}", path.display()))?;
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(&place).with_context(|| format!("reading {}", place.display()))? {
+        let entry = entry?;
+        all.push((entry.metadata()?.modified()?, entry.path()));
+    }
+    all.sort();
+    for (_, old) in all.iter().rev().skip(MOST) {
+        std::fs::remove_file(old).with_context(|| format!("removing {}", old.display()))?;
+    }
+    Ok(())
+}
+
+/// What the generators of a commit have written here; none when nobody has looked at it, or when a text has come since that one of them reads.
+pub fn written_at(repo: &Repo, commit: &str) -> Result<Option<Written>> {
+    let path = repo.path(OF_COMMITS).join(format!("{}.json", repo.tree_of(commit)?));
+    let Ok(text) = std::fs::read_to_string(&path) else { return Ok(None) };
+    let kept: Written = serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
+    let lacking = generate::lacking(repo)?;
+    Ok(kept.without_text.iter().all(|package| lacking.has(package)).then_some(kept))
 }
 
 /// A number for what a generator reads and for what stands where it writes. None when an input is there without its hash: nobody knows then whether it is the same.
@@ -149,6 +209,39 @@ fn add_files(directory: &Path, inside: &str, add: &mut dyn FnMut(&str, &[u8])) -
 mod tests {
     use super::*;
     use crate::repo::Scratch;
+
+    /// spec 004 FR10: what the generators of a commit have written here is known by its tree, so that a change on top of it is compared without writing that again; of what is in no
+    /// commit nothing is kept, and neither does it count when a text has come since that one of the generators had not.
+    #[test]
+    fn what_a_commit_has_written_is_kept() {
+        let scratch = Scratch::new("written-at");
+        let repo = &scratch.0;
+        let own = "lean/Node/Gen";
+        std::fs::create_dir_all(repo.path(own)).unwrap();
+        let first =
+            scratch.commit(&[(".gitignore", Some("target/\nlean/Node/Gen/")), ("a", Some("1"))], "One");
+        std::fs::write(repo.path(own).join("A.lean"), "def a := 1").unwrap();
+        assert_eq!(written_at(repo, &first).unwrap(), None);
+        // Not everything is in the commit.
+        std::fs::write(repo.path("b"), "").unwrap();
+        keep_written(repo).unwrap();
+        assert_eq!(written_at(repo, &first).unwrap(), None);
+        std::fs::remove_file(repo.path("b")).unwrap();
+        keep_written(repo).unwrap();
+        let kept = written_at(repo, &first).unwrap().unwrap();
+        assert_eq!(kept.modules["node-source"]["Node.Gen.A"], fetch::sha256(b"def a := 1"));
+        assert!(kept.modules["notation"].is_empty() && kept.without_text.is_empty());
+        // Another commit with the same files has the same tree, and one with other files another one.
+        let same = scratch.commit(&[], "Two");
+        assert_eq!(written_at(repo, &same).unwrap(), Some(kept.clone()));
+        let other = scratch.commit(&[("a", Some("2"))], "Three");
+        assert_eq!(written_at(repo, &other).unwrap(), None);
+        // One of them had no text then, and it is here now.
+        let path = repo.path(OF_COMMITS).join(format!("{}.json", repo.tree_of(&first).unwrap()));
+        let without = Written { without_text: ["pdf-tables".to_string()].into(), ..kept };
+        std::fs::write(&path, serde_json::to_string(&without).unwrap()).unwrap();
+        assert_eq!(written_at(repo, &first).unwrap(), None);
+    }
 
     /// spec 003 FR8: a generator is left out only while its program, its data, its inputs and all that it wrote are what they were; and what somebody marks in a text
     /// makes nobody write.

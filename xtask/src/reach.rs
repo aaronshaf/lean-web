@@ -9,9 +9,8 @@ use anyhow::{Context as _, Result};
 use sha2::{Digest as _, Sha256};
 use versions::Versions;
 
-use crate::generate::Program;
-use crate::modules::{self, Module};
 use crate::programs::Programs;
+use crate::remembered::{self, Written};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
 use crate::{generate, layout, literals, second_tree};
@@ -409,52 +408,80 @@ fn of_the_workspace(old: &str, new: &str) -> Option<BTreeSet<String>> {
     (old_rest == new_rest).then(|| names.cloned().collect())
 }
 
-/// The generated modules that are not what the generators of the base write from its data and its inputs, by name. Those of this checkout are
-/// written already, and only the generators that are other ones or have other data are asked: `changed` says which. When those of the base
-/// cannot write, every module of theirs counts as another one. A generator that is gone is in no list: what imports a module of its has changed
-/// too, or `deps` refuses it.
-pub fn generated(repo: &Repo, base: &str, changed: &Differences) -> Result<BTreeSet<String>> {
-    let commit = format!("{base}^{{commit}}");
-    let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
-    let of_changed = |tree: &Repo| -> Result<Vec<(String, Vec<String>)>> {
-        let all = generate::packages(&Tree::load(tree)?)?.into_iter();
-        // One whose text is not here writes nothing, before the change or after it.
-        let lacking = generate::lacking(tree)?;
-        Ok(all.filter(|(package, _)| changed.generators.contains(package) && !lacking.has(package)).collect())
-    };
-    let modules_of = |tree: &Repo, generators: &[(String, Vec<String>)]| -> Result<Vec<Module>> {
-        let written = generators.iter().flat_map(|(_, writes)| writes);
-        let is_own = |module: &Module| written.clone().any(|writes| module.path.starts_with(writes));
-        Ok(modules::load(tree)?.into_iter().filter(is_own).collect())
-    };
-    let written = || -> Result<Vec<Module>> {
-        let programs = Programs::build(repo)?;
-        let tree = second_tree::open(repo, second_tree::BASE)?;
-        second_tree::go_to(repo, &tree, commit.trim())?;
-        // One that is new has nothing there.
-        let own = of_changed(&tree)?;
-        // The program of a crate that is no other one writes there as it is.
-        let program = |package: &str| match changed.crates.contains(package) {
-            true => Program::Its(second_tree::cargo(&tree.root)),
-            false => Program::Ours(programs.command(package)),
-        };
-        generate::write_there(&tree, &own, &program)?;
-        modules_of(&tree, &own)
-    };
-    let old = written().unwrap_or_else(|why| {
-        println!(
-            "nobody knows what the generators of the base write, so all that they do here counts: {why:#}"
-        );
-        Vec::new()
-    });
-    Ok(others(&old, &modules_of(repo, &of_changed(repo)?)?))
+/// The commit that a change is compared with, as what its generators write is known.
+pub struct Base<'a> {
+    repo: &'a Repo,
+    commit: String,
+    changed: &'a Differences,
+    /// What this machine has seen them write when it looked at that commit.
+    kept: Option<Written>,
 }
 
-/// The generated modules that only one side has, or that the two have in different words.
-fn others(old: &[Module], new: &[Module]) -> BTreeSet<String> {
-    let of = |all: &[Module]| -> BTreeMap<String, String> {
-        let all = all.iter().filter(|module| generate::is_generated(&module.path));
-        all.map(|module| (module.name.clone(), module.text.clone())).collect()
+impl<'a> Base<'a> {
+    pub fn of(repo: &'a Repo, base: &str, changed: &'a Differences) -> Result<Base<'a>> {
+        let commit = format!("{base}^{{commit}}");
+        let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
+        let commit = commit.trim().to_string();
+        let kept = remembered::written_at(repo, &commit)?;
+        Ok(Base { repo, commit, changed, kept })
+    }
+
+    /// Build the programs that the base needs and this checkout has not, for that takes the longest: it can go on beside what is built here, in a tree of its own. What goes
+    /// wrong is said when somebody needs them.
+    pub fn build(&self) {
+        if self.kept.is_none() && !self.changed.generators.is_empty() {
+            let _ = self.tree().and_then(|tree| {
+                let own = generate::packages(&Tree::load(&tree)?)?.into_keys();
+                let own = own.filter(|package| self.changed.crates.contains(package)).collect();
+                Programs::kept_of(self.repo, &tree, &own)
+            });
+        }
+    }
+
+    fn tree(&self) -> Result<Repo> {
+        let tree = second_tree::open(self.repo, second_tree::BASE)?;
+        second_tree::go_to(self.repo, &tree, &self.commit)?;
+        Ok(tree)
+    }
+
+    /// The generated modules that are not what the generators of the base write from its data and its inputs, by name. Those of this checkout are
+    /// written already, and only the generators that are other ones or have other data are asked: `changed` says which. When those of the base
+    /// cannot write, every module of theirs counts as another one. A generator that is gone is in no list: what imports a module of its has changed
+    /// too, or `deps` refuses it.
+    pub fn others(&self) -> Result<BTreeSet<String>> {
+        let written = || -> Result<Written> {
+            let tree = self.tree()?;
+            // One that is new has nothing there, and one whose text is not here writes nothing, before the change or after it.
+            let lacking = generate::lacking(&tree)?;
+            let is_asked =
+                |package: &String| self.changed.generators.contains(package) && !lacking.has(package);
+            let own: Vec<_> = generate::packages(&Tree::load(&tree)?)?
+                .into_iter()
+                .filter(|(own, _)| is_asked(own))
+                .collect();
+            let packages = own.iter().map(|(package, _)| package.clone()).collect();
+            // The program of a crate that is no other one is that of this checkout.
+            generate::write_there(&tree, &own, &Programs::kept_of(self.repo, &tree, &packages)?)?;
+            remembered::written(&tree)
+        };
+        let old = match &self.kept {
+            Some(kept) => kept.clone(),
+            None => written().unwrap_or_else(|why| {
+                println!(
+                    "nobody knows what the generators of the base write, so all that they do here counts: {why:#}"
+                );
+                Written::default()
+            }),
+        };
+        Ok(others(&old, &remembered::written(self.repo)?, &self.changed.generators))
+    }
+}
+
+/// The modules of these generators that only one side has, or that the two have in different words.
+fn others(old: &Written, new: &Written, generators: &BTreeSet<String>) -> BTreeSet<String> {
+    let of = |all: &Written| -> BTreeMap<String, String> {
+        let all = generators.iter().filter_map(|package| all.modules.get(package)).flatten();
+        all.map(|(name, hash)| (name.clone(), hash.clone())).collect()
     };
     let (old, new) = (of(old), of(new));
     let names = old.keys().chain(new.keys()).filter(|name| old.get(*name) != new.get(*name));
@@ -742,20 +769,31 @@ mod tests {
     /// spec 004 FR10: of the generated modules, those count that are in other words, new or gone; a committed one is none.
     #[test]
     fn generated_modules_are_compared_by_their_words() {
-        let old = [
-            Module::new("lean/Ecma/Gen/A.lean", "a"),
-            Module::new("lean/Ecma/Gen/B.lean", "b"),
-            Module::new("lean/Ecma/Gen/Gone.lean", ""),
-            Module::new("lean/Ecma/C.lean", "c"),
-        ];
-        let new = [
-            Module::new("lean/Ecma/Gen/A.lean", "a"),
-            Module::new("lean/Ecma/Gen/B.lean", "c"),
-            Module::new("lean/Ecma/Gen/New.lean", ""),
-            Module::new("lean/Ecma/C.lean", "d"),
-        ];
-        assert_eq!(others(&old, &new), set(&["Ecma.Gen.B", "Ecma.Gen.Gone", "Ecma.Gen.New"]));
-        assert_eq!(others(&old, &old), set(&[]));
-        assert_eq!(others(&[], &new).len(), 3);
+        let written = |modules: &[(&str, &str, &str)]| {
+            let mut all = Written::default();
+            for (package, module, hash) in modules {
+                let own = all.modules.entry(package.to_string()).or_default();
+                own.insert(module.to_string(), hash.to_string());
+            }
+            all
+        };
+        let old = written(&[
+            ("notation", "Ecma.Gen.A", "a"),
+            ("notation", "Ecma.Gen.B", "b"),
+            ("notation", "Ecma.Gen.Gone", ""),
+            ("wasm-gen", "Wasm.Gen.A", "a"),
+        ]);
+        let new = written(&[
+            ("notation", "Ecma.Gen.A", "a"),
+            ("notation", "Ecma.Gen.B", "c"),
+            ("notation", "Ecma.Gen.New", ""),
+            ("wasm-gen", "Wasm.Gen.A", "b"),
+        ]);
+        let notation = set(&["notation"]);
+        assert_eq!(others(&old, &new, &notation), set(&["Ecma.Gen.B", "Ecma.Gen.Gone", "Ecma.Gen.New"]));
+        assert_eq!(others(&old, &old, &notation), set(&[]));
+        assert_eq!(others(&Written::default(), &new, &notation).len(), 3);
+        // Of one that is no other one nothing is looked at.
+        assert_eq!(others(&old, &new, &set(&["wasm-gen"])), set(&["Wasm.Gen.A"]));
     }
 }

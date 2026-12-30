@@ -52,11 +52,30 @@ impl Programs {
     /// Those of another tree of this repository. Sixteen branches have the same programs, but for the few that each of them changes, so `repo` keeps every program by a
     /// number of its sources, wherever it was built. What nobody has built yet is built in that tree.
     pub fn kept(repo: &Repo, other: &Repo) -> Result<Programs> {
-        let tree = Tree::load(other)?;
-        let mut all: BTreeMap<String, PathBuf> = BTreeMap::new();
+        Programs::kept_of(repo, other, &self::all(&Tree::load(other)?)?)
+    }
+
+    /// Keep these for other trees: the commit whose programs they are is the base of what comes next.
+    pub fn keep(&self, repo: &Repo) -> Result<()> {
+        let tree = Tree::load(repo)?;
         for package in self::all(&tree)? {
             let place = repo.path(KEPT).join(&package).join(reach::number_of(&tree, &package)?);
-            all.insert(package, place);
+            if !place.join(&package).is_file() {
+                put(&self.path(&package), &place.join(&package))?;
+            }
+            std::fs::write(place.join(USED), "")?;
+            forget_old(&repo.path(KEPT).join(&package))?;
+        }
+        Ok(())
+    }
+
+    /// The same for these packages alone.
+    pub fn kept_of(repo: &Repo, other: &Repo, packages: &BTreeSet<String>) -> Result<Programs> {
+        let tree = Tree::load(other)?;
+        let mut all: BTreeMap<String, PathBuf> = BTreeMap::new();
+        for package in packages {
+            let place = repo.path(KEPT).join(package).join(reach::number_of(&tree, package)?);
+            all.insert(package.clone(), place);
         }
         let build = |packages: &[&String]| -> Result<()> {
             let mut build = second_tree::cargo(&other.root);

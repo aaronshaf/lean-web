@@ -19,8 +19,8 @@ use crate::steps::{Ended, Job, Memory, Share, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    commits, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes, spec_check,
-    specs, units_first,
+    commits, coverage, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes,
+    remembered, spec_check, specs, units_first,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -98,10 +98,13 @@ const MAP: &str = "xtask/landing.toml";
 
 /// `cargo xtask full-check`: the check of one of the occasions of spec 004 FR10.
 pub fn full_check(repo: &Repo, args: &Args) -> Result<Verdict> {
-    match (args.flag("landing"), args.flag("cycle")) {
-        (true, false) => landing(repo, args),
-        (false, true) => cycle::cycle(repo, args),
-        _ => bail!("which check: `--landing` or `--cycle` (spec 004 FR10)"),
+    match ["landing", "cycle", "ready"].map(|name| args.flag(name)) {
+        [true, false, false] => landing(repo, args),
+        [false, true, false] => cycle::cycle(repo, args),
+        [false, false, true] => ready(repo),
+        _ => bail!(
+            "which check: `--landing` or `--cycle`, or `--ready` before the next one of a landing (spec 004 FR10)"
+        ),
     }
 }
 
@@ -113,9 +116,14 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let changed = reach::since(repo, &base, changed(repo, &base)?)?;
     let mut steps = Steps::start();
     files_and_specs(repo, &base, true, &mut steps);
+    let at_base = &reach::Base::of(repo, &base, &changed)?;
     // Before `deps`, and before what a change reaches: what is generated imports too, and it is not there on a fresh
-    // checkout. Without it, whatever comes after would look at what was written before.
-    if steps.step("gen", || generate::write(repo)) != Ended::Passed {
+    // checkout. Without it, whatever comes after would look at what was written before. What the base needs is built meanwhile.
+    let ended = std::thread::scope(|scope| {
+        scope.spawn(|| at_base.build());
+        steps.step("gen", || write_and_keep(repo))
+    });
+    if ended != Ended::Passed {
         return Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)));
     }
     let plan = if changed.files.is_empty() {
@@ -125,7 +133,7 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         let mut generated = BTreeSet::new();
         if !changed.generators.is_empty() {
             steps.step("gen of the base", || {
-                generated = reach::generated(repo, &base, &changed)?;
+                generated = at_base.others()?;
                 println!("{} generated modules are not what the base's generators write", generated.len());
                 Ok(Verdict::Pass)
             });
@@ -173,6 +181,51 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
+}
+
+/// Have every generator write, and keep what the next landing asks of this commit when it is its base: the programs, and what they have written.
+fn write_and_keep(repo: &Repo) -> Result<Verdict> {
+    let verdict = generate::write(repo)?;
+    if verdict == Verdict::Pass {
+        Programs::build(repo)?.keep(repo)?;
+        remembered::keep_written(repo)?;
+    }
+    Ok(verdict)
+}
+
+/// `cargo xtask full-check --ready`: make what a landing check needs of the commit that a change starts from, so that the next one has only the change to do. It is for a
+/// machine that has not landed this commit itself, and checks nothing.
+fn ready(repo: &Repo) -> Result<Verdict> {
+    ensure!(
+        repo.is_clean()?,
+        "something here is in no commit, and this is about the one that is checked out"
+    );
+    let mut steps = Steps::start();
+    if steps.step("gen", || write_and_keep(repo)) == Ended::Passed {
+        let command = |args: &[&str]| -> Result<Command> {
+            let mut command = Command::new(std::env::current_exe().context("finding this program")?);
+            command.args(args).current_dir(&repo.root).env("CARGO_MANIFEST_DIR", repo.path("xtask"));
+            generate::is_written(&mut command);
+            Ok(command)
+        };
+        let counts = coverage::kept(repo, "HEAD^{tree}")?;
+        std::fs::create_dir_all(counts.parent().context("a file is in a directory")?)?;
+        let counts = counts.to_str().context("a path in UTF-8")?.to_string();
+        let all = Share { processors: processors::all(), megabytes: processes::free_memory() };
+        let builds = Memory::Fills(takes::MOST_OF_BUILDS);
+        let jobs = vec![
+            Job::new(BUILDS, command(&["build", "--both"])?, &[], processors::all() * 2 / 3, builds),
+            Job::new(
+                COUNTS,
+                command(&["coverage", "--counts", &counts])?,
+                &[],
+                12,
+                Memory::Takes(takes::COUNTS),
+            ),
+        ];
+        steps.at_once(jobs, all, &repo.path(LOGS))?;
+    }
+    Ok(steps.finish("full-check --ready", None))
 }
 
 /// Where the steps of a landing write while they run.
@@ -259,8 +312,8 @@ impl Jobs<'_> {
             let counts = self.xtask(&["coverage", "--check", "--base", base])?;
             jobs.push(job(COUNTS, counts, &[], 12, takes::COUNTS));
         }
-        // Of the same counts, which `coverage --check` keeps.
-        let is_counting = !is_counted && units_first::needs_counts(repo, base)?;
+        // Of the same counts, which `coverage --check` keeps; but a text with its first marks is counted again at the base.
+        let is_counting = units_first::needs_counts(repo, base, is_counted)?;
         let (processors, memory) = if is_counting { (12, takes::COUNTS) } else { (1, takes::LITTLE) };
         let units_first = self.xtask(&["units-first", "--base", base])?;
         jobs.push(job("units first", units_first, &[], processors, memory).behind(COUNTS));

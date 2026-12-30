@@ -552,45 +552,18 @@ fn at_once<'a>(
     })
 }
 
-/// How a generator is run in another tree.
-pub enum Program {
-    /// By that tree's own cargo, which builds it.
-    Its(Command),
-    /// The one of this checkout.
-    Ours(Command),
-}
-
-/// Have generators write in another tree, each with the directories that it writes, saying nothing; an error when one does not. What an
+/// Have generators write in the tree of these programs, each with the directories that it writes, saying nothing; an error when one does not. What an
 /// earlier commit wrote there goes first: it can be what no generator writes now.
-pub fn write_there(
-    tree: &Repo,
-    generators: &[(String, Vec<String>)],
-    program: &dyn Fn(&str) -> Program,
-) -> Result<()> {
-    for (package, writes) in generators {
+pub fn write_there(tree: &Repo, generators: &[(String, Vec<String>)], programs: &Programs) -> Result<()> {
+    let write = |(package, writes): &(String, Vec<String>)| -> Result<()> {
         for directory in writes.iter().map(|writes| tree.path(writes)).filter(|directory| directory.is_dir())
         {
             std::fs::remove_dir_all(&directory)
                 .with_context(|| format!("removing {}", directory.display()))?;
         }
-        let mut command = match program(package) {
-            Program::Its(mut cargo) => {
-                cargo.args(["run", "--quiet", "--release", "--package", package, "--"]);
-                cargo
-            }
-            Program::Ours(command) => command,
-        };
-        command.current_dir(&tree.root).arg("gen");
-        repo::output(&mut command)?;
-    }
-    Ok(())
-}
-
-/// The same for every generator of a tree, by its own cargo.
-pub fn write_quietly(tree: &Repo, cargo: &dyn Fn() -> Command) -> Result<()> {
-    let (there, _) = there(tree)?;
-    let own: Vec<_> = there.into_iter().map(|generator| (generator.package, generator.writes)).collect();
-    write_there(tree, &own, &|_| Program::Its(cargo()))
+        repo::output(programs.command(package).arg("gen")).map(drop)
+    };
+    in_parallel(generators, write).into_iter().collect()
 }
 
 /// Write everything in this checkout, for a command that is about something else. It says nothing; an error has what a generator said.

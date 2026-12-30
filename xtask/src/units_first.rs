@@ -191,13 +191,15 @@ fn order_at(repo: &Repo, base: &str) -> Result<Option<Lanes>> {
     Ok(Some(lanes))
 }
 
-/// Whether a landing has to know the counts: when a lane that writes texts hands something over, or another one changes what is written of a text.
-pub fn needs_counts(repo: &Repo, base: &str) -> Result<bool> {
+/// Whether a landing has to know the counts: when a lane that writes texts hands something over, or another one changes what is written of a text. Where `coverage --check` makes
+/// them, only a text with its first marks is counted again.
+pub fn needs_counts(repo: &Repo, base: &str, is_counted: bool) -> Result<bool> {
     let Some(lanes) = order_at(repo, base)? else { return Ok(false) };
     let commits = commits::since(repo, base)?;
     let (handed, _) = by_lanes(&commits, &lanes);
-    Ok(handed.keys().any(|name| lanes.is_writing(name))
-        || !written_in(&commits.iter().collect::<Vec<_>>()).is_empty())
+    let is_judged = handed.keys().any(|name| lanes.is_writing(name))
+        || !written_in(&commits.iter().collect::<Vec<_>>()).is_empty();
+    Ok(is_judged && (!is_counted || coverage::has_first_marks(repo, base)?))
 }
 
 /// What each commit has to say, by itself: `cargo xtask pre-push` asks for it too.

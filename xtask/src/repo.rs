@@ -37,6 +37,17 @@ impl Repo {
         Ok(base.trim().to_string())
     }
 
+    /// The tree of a commit: two commits with the same files have the same one.
+    pub fn tree_of(&self, commit: &str) -> Result<String> {
+        let tree = format!("{commit}^{{tree}}");
+        Ok(output(self.command("git").args(["rev-parse", "--verify", &tree]))?.trim().to_string())
+    }
+
+    /// Whether everything here is in the commit that is checked out.
+    pub fn is_clean(&self) -> Result<bool> {
+        Ok(output(self.command("git").args(["status", "--porcelain"]))?.is_empty())
+    }
+
     /// A program to run at the root of the checkout.
     pub fn command(&self, program: &str) -> Command {
         let mut command = Command::new(program);

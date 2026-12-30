@@ -913,7 +913,7 @@ pub fn given_by_lanes(
 /// What this checkout has of the texts that are asked for: as `coverage --check` has kept it of the same tree, or counted now, by the readers of these alone.
 pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> bool) -> Result<Listing> {
     let kept = kept(repo, "HEAD^{tree}")?;
-    if is_clean(repo)? && kept.is_file() {
+    if repo.is_clean()? && kept.is_file() {
         let counts = read_counts(&kept)?;
         let is_all = !has_come(repo, "HEAD", &counts.gone)?;
         if let Some(listed) = counts.listed().filter(|_| is_all) {
@@ -926,7 +926,7 @@ pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> 
 /// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now. With a lane it is what that has counted on its own machine, of
 /// texts that nobody else has: only those that anybody may be missing, which `progress` takes from there.
 fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
-    ensure!(is_clean(repo)?, "something here is in no commit, and counts are for one");
+    ensure!(repo.is_clean()?, "something here is in no commit, and counts are for one");
     let kept = kept(repo, "HEAD^{tree}")?;
     let known = Known::of(repo)?;
     if !kept.is_file() {
@@ -1660,7 +1660,8 @@ fn by_ours(
 ) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
-    generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
+    let of_tree = generate::packages(&Tree::load(&tree)?)?.into_keys().collect();
+    generate::write_by(&tree, &Programs::kept_of(repo, &tree, &of_tree)?)?;
     for path in first_marks(repo, &ours.tree, commit)?.into_values() {
         let path = tree.path(&path);
         std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
@@ -1702,7 +1703,8 @@ fn by_ours(
         Ok(())
     })?;
     second_tree::go_to(repo, &tree, commit)?;
-    let mut counts = Tally::of(&tree, &known, &counted)?;
+    // What the suites say of the base is known from its own count, and asking them there would build all of them.
+    let mut counts = Tally::of_units(&known, &counted)?;
     again.extend(std::mem::take(&mut counts.done));
     Ok(Tally { done: again, ..counts })
 }
@@ -1714,6 +1716,11 @@ const OF_SENTENCES: [&str; 3] = ["rfc-text", "pdf-text", "compression-tables"];
 fn is_of_sections(repo: &Repo, commit: &str) -> Result<bool> {
     let there = ["ls-tree", "--name-only", commit, "crates/units/src/scope.rs"];
     Ok(repo::output(repo.command("git").args(there))?.trim().is_empty())
+}
+
+/// Whether some texts of a base are counted again with the readers of this checkout before a hand-off is judged (`listed_as_here`): those that have got their first marks since.
+pub fn has_first_marks(repo: &Repo, base: &str) -> Result<bool> {
+    Ok(!first_marks(repo, &Tree::load(repo)?, base)?.is_empty())
 }
 
 /// The files of marks that a commit does not have and this checkout does, each by its text.
@@ -1755,7 +1762,7 @@ fn add_pins(repo: &Repo, tree: &Repo) -> Result<()> {
 }
 
 /// Where the counts of a tree of git are kept, which its own program has made: whatever decides them is in the tree.
-fn kept(repo: &Repo, tree: &str) -> Result<PathBuf> {
+pub fn kept(repo: &Repo, tree: &str) -> Result<PathBuf> {
     let hash = repo::output(repo.command("git").args(["rev-parse", "--verify", tree]))?;
     Ok(repo.path(COUNTS).join(format!("{}.json", hash.trim())))
 }
@@ -1773,15 +1780,10 @@ fn write(path: &Path, counts: &Tally) -> Result<()> {
 
 /// Keep the counts of this commit, which is the base of the next one; not when something here is in no commit.
 fn keep(repo: &Repo, counts: &Tally) -> Result<()> {
-    if is_clean(repo)? {
+    if repo.is_clean()? {
         write(&kept(repo, "HEAD^{tree}")?, counts)?;
     }
     Ok(())
-}
-
-/// Whether everything here is in the newest commit.
-fn is_clean(repo: &Repo) -> Result<bool> {
-    Ok(repo::output(repo.command("git").args(["status", "--porcelain"]))?.is_empty())
 }
 
 /// The texts that nobody has pinned yet: they are not in the counts, and are named for that.
@@ -3886,6 +3888,30 @@ mod tests {
             ["5", "4.1"].map(|unit| format!("Undone: one:{unit}: it says something else now\n")).concat();
         let undone = Said::read(&[undone]).unwrap();
         assert_eq!(undone.wrong(&before.done, &with(&next)).len(), 0);
+    }
+
+    /// spec 004 FR25, FR10: a text that has got its first marks since the base is counted there again, and a landing keeps room for that; marks that are other ones, or that
+    /// a text has lost, change nothing.
+    #[test]
+    fn first_marks_are_told_from_others() {
+        let scratch = Scratch::new("coverage-first-marks");
+        let repo = &scratch.0;
+        for text in ["a", "b"] {
+            std::fs::create_dir_all(repo.path(format!("subprojects/net/spec-data/{text}/1"))).unwrap();
+        }
+        let (a, b) = ("subprojects/net/spec-data/a/1/marks.txt", "subprojects/net/spec-data/b/1/marks.txt");
+        let base = scratch.commit(&[(a, Some("1 reader"))], "One");
+        assert!(!has_first_marks(repo, &base).unwrap());
+        scratch.commit(&[(a, Some("1 head"))], "Two");
+        assert!(!has_first_marks(repo, &base).unwrap());
+        let both = scratch.commit(&[(b, Some("1 reader"))], "Three");
+        assert!(has_first_marks(repo, &base).unwrap());
+        assert_eq!(
+            first_marks(repo, &Tree::load(repo).unwrap(), &base).unwrap(),
+            [("b".to_string(), b.to_string())].into()
+        );
+        scratch.commit(&[(b, None)], "Four");
+        assert!(!has_first_marks(repo, &both).unwrap());
     }
 
     /// spec 004 FR25: the base is counted by its own program, so that no rule of a change counts for what it is held to. What was counted is

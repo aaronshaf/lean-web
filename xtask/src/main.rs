@@ -628,6 +628,10 @@ pub const COMMANDS: &[Command] = &[
         args: &[
             Arg::Flag { name: "landing", help: "the check before landing, in under five minutes" },
             Arg::Flag {
+                name: "ready",
+                help: "check nothing, and make what --landing needs of the commit that is checked out, which the next change starts from",
+            },
+            Arg::Flag {
                 name: "cycle",
                 help: "every check and every suite on this commit; for what fails, the commit that broke it",
             },
