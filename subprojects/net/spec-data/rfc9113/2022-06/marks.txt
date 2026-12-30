@@ -1,0 +1,3128 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The performance of applications using the Hypertext Transfer Protocol
+1/2 reader
+  Making multiple concurrent requests can reduce latency and improve
+1/3 reader
+  HTTP/1.0 allowed only one request to be outstanding at a time on a given
+1/4 reader
+  HTTP/1.1 [HTTP/1.1] added request pipelining, but this only partially
+1/5 reader
+  Therefore, HTTP/1.0 and HTTP/1.1 clients use multiple connections to a
+1/6 reader
+  Furthermore, HTTP fields are often repetitive and verbose, causing
+1/7 reader
+  This can result in excessive latency when multiple requests are made on a
+1/8 reader
+  HTTP/2 addresses these issues by defining an optimized mapping of HTTP's
+1/9 reader
+  Specifically, it allows interleaving of messages on the same connection
+1/10 reader
+  It also allows prioritization of requests, letting more important
+1/11 reader
+  The resulting protocol is more friendly to the network because fewer TCP
+1/12 reader
+  This means less competition with other flows and longer-lived
+1/13 reader
+  Note, however, that TCP head-of-line blocking is not addressed by this
+1/14 reader
+  Finally, HTTP/2 also enables more efficient processing of messages
+1/15 reader
+  This document obsoletes RFCs 7540 and 8740.
+1/16 reader
+  Appendix B lists notable changes.
+2/1 reader
+  HTTP/2 provides an optimized transport for HTTP semantics.
+2/2 reader
+  HTTP/2 supports all of the core features of HTTP but aims to be more
+2/3 reader
+  HTTP/2 is a connection-oriented application-layer protocol that runs over
+2/4 reader
+  The client is the TCP connection initiator.
+2/5 reader
+  The basic protocol unit in HTTP/2 is a frame (Section 4.1). Each frame
+2/6 reader
+  Multiplexing of requests is achieved by having each HTTP request/
+2/7 reader
+  Streams are largely independent of each other, so a blocked or stalled
+2/8 reader
+  Effective use of multiplexing depends on flow control and prioritization.
+2/9 reader
+  Flow control (Section 5.2) ensures that it is possible to efficiently use
+2/10 reader
+  Prioritization (Section 5.3) ensures that limited resources are used most
+2/11 reader
+  This revision of HTTP/2 deprecates the priority signaling scheme from
+2/12 reader
+  Because HTTP fields used in a connection can contain large amounts of
+2/13 reader
+  This has especially advantageous impact upon request sizes in the common
+2/14 reader
+  Finally, HTTP/2 adds a new, optional interaction mode whereby a server
+2/15 reader
+  This is intended to allow a server to speculatively send data to a client
+2/16 reader
+  The server does this by synthesizing a request, which it sends as a
+2/17 reader
+  The server is then able to send a response to the synthetic request on a
+2.1/1 reader
+  The HTTP/2 specification is split into four parts:
+2.1/2 reader
+  * Starting HTTP/2 (Section 3) covers how an HTTP/2 connection is
+2.1/3 reader
+  * The frame (Section 4) and stream (Section 5) layers describe the way
+2.1/4 reader
+  * Frame (Section 6) and error (Section 7) definitions include details of
+2.1/5 reader
+  * HTTP mappings (Section 8) and additional requirements (Section 9)
+2.1/6 reader
+  While some of the frame- and stream-layer concepts are isolated from
+2.1/7 reader
+  The frame and stream layers are tailored to the needs of HTTP.
+2.2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.2/2 Net.Http2.HttpFrame.codec
+  All numeric values are in network byte order.
+2.2/3 Net.Http2.HttpFrame.codec
+  Values are unsigned unless otherwise indicated.
+2.2/4 reader
+  Literal values are provided in decimal or hexadecimal as appropriate.
+2.2/5 reader
+  Hexadecimal literals are prefixed with "0x" to distinguish them from
+2.2/6 Net.Http2.Frame.codec
+  This specification describes binary formats using the conventions
+2.2/7 reader
+  Note that this format uses network byte order and that high-valued bits
+2.2/8 reader
+  The following terms are used:
+2.2/9 reader
+  client: The endpoint that initiates an HTTP/2 connection.
+2.2/10 reader
+  Clients send HTTP requests and receive HTTP responses.
+2.2/11 reader
+  connection: A transport-layer connection between two endpoints.
+2.2/12 reader
+  connection error: An error that affects the entire HTTP/2 connection.
+2.2/13 reader
+  endpoint: Either the client or server of the connection.
+2.2/14 reader
+  frame: The smallest unit of communication within an HTTP/2 connection,
+2.2/15 reader
+  peer: An endpoint.
+2.2/16 reader
+  When discussing a particular endpoint, "peer" refers to the endpoint that
+2.2/17 reader
+  receiver: An endpoint that is receiving frames.
+2.2/18 reader
+  sender: An endpoint that is transmitting frames.
+2.2/19 reader
+  server: The endpoint that accepts an HTTP/2 connection.
+2.2/20 reader
+  Servers receive HTTP requests and send HTTP responses.
+2.2/21 reader
+  stream: A bidirectional flow of frames within the HTTP/2 connection.
+2.2/22 reader
+  stream error: An error on the individual HTTP/2 stream.
+2.2/23 reader
+  Finally, the terms "gateway", "intermediary", "proxy", and "tunnel" are
+2.2/24 reader
+  Intermediaries act as both client and server at different times.
+2.2/25 reader
+  The term "content" as it applies to message bodies is defined in Section
+3/1 reader
+  Implementations that generate HTTP requests need to discover whether a
+3/2 Net.Http.defaultPort
+  HTTP/2 uses the "http" and "https" URI schemes defined in Section 4.2 of
+3/3 reader
+  These URIs do not include any indication about what HTTP versions an
+3/4 reader
+  The means by which support for HTTP/2 is determined is different for
+3/5 reader
+  Discovery for "https" URIs is described in Section 3.2.
+3/6 reader
+  HTTP/2 support for "http" URIs can only be discovered by out-of-band
+3.1/1 reader
+  The protocol defined in this document has two identifiers.
+3.1/2 reader
+  Creating a connection based on either implies the use of the transport,
+3.1/3 Net.Http2.protocolId
+  * The string "h2" identifies the protocol where HTTP/2 uses Transport
+3.1/4 Net.Http2.protocolId
+  This identifier is used in the TLS Application-Layer Protocol Negotiation
+3.1/5 Net.Http2.protocolId
+  The "h2" string is serialized into an ALPN protocol identifier as the
+3.1/6 reader
+  * The "h2c" string was previously used as a token for use in the HTTP
+3.1/7 reader
+  This usage was never widely deployed and is deprecated by this document.
+3.1/8 reader
+  The same applies to the HTTP2-Settings header field, which was used with
+3.2/1 Net.Http2.isSpoken
+  A client that makes a request to an "https" URI uses TLS [TLS13] with the
+3.2/2 reader
+  HTTP/2 over TLS uses the "h2" protocol identifier.
+3.2/3 Net.Http2.isSpoken
+  The "h2c" protocol identifier MUST NOT be sent by a client or selected by
+3.2/4 Net.Http2.Connection.start
+  Once TLS negotiation is complete, both the client and the server MUST
+3.3/1 reader
+  A client can learn that a particular server supports HTTP/2 by other
+3.3/2 reader
+  For example, a client could be configured with knowledge that a server
+3.3/3 Net.Http2.isSpoken
+  A client that knows that a server supports HTTP/2 can establish a TCP
+3.3/4 reader
+  Servers can identify these connections by the presence of the connection
+3.3/5 Net.Http2.isSpoken
+  This only affects the establishment of HTTP/2 connections over cleartext
+3.3/6 out what a server does is a choice
+  Likewise, the server MUST send a connection preface (Section 3.4).
+3.3/7 reader
+  Without additional information, prior support for HTTP/2 is not a strong
+3.3/8 reader
+  For example, it is possible for server configurations to change, for
+3.4/1 Net.Http2.Connection.start, Net.Http2.preface
+  In HTTP/2, each endpoint is required to send a connection preface as a
+3.4/2 reader
+  The client and server each send a different connection preface.
+3.4/3 Net.Http2.preface
+  The client connection preface starts with a sequence of 24 octets, which
+3.4/4 Net.Http2.preface
+  0x505249202a20485454502f322e300d0a0d0a534d0d0a0d0a
+3.4/5 Net.Http2.preface
+  That is, the connection preface starts with the string "PRI *
+3.4/6 Net.Http2.Connection.start, Net.Http2.preface
+  This sequence MUST be followed by a SETTINGS frame (Section 6.5), which
+3.4/7 Net.Http2.Connection.start, Net.Http2.preface
+  The client sends the client connection preface as the first application
+3.4/8 reader
+  | Note: The client connection preface is selected so that a large |
+3.4/9 reader
+  Note that this does | not address the concerns raised in [TALKING].
+3.4/10 Net.Http2.Connection.receive, Net.Http2.Connection.refuse
+  The server connection preface consists of a potentially empty SETTINGS
+3.4/11 Net.Http2.Connection.takeSettings
+  The SETTINGS frames received from a peer as part of the connection
+3.4/12 Net.Http2.Connection.start, Net.Http2.preface
+  To avoid unnecessary latency, clients are permitted to send additional
+3.4/13 reader
+  It is important to note, however, that the server connection preface
+3.4/14 Net.Http2.Connection.receive
+  Upon receiving the SETTINGS frame, the client is expected to honor any
+3.4/15 reader
+  In some configurations, it is possible for the server to transmit
+3.4/16 Net.Http2.Connection.receive, Net.Http2.Connection.refuse
+  Clients and servers MUST treat an invalid connection preface as a
+3.4/17 Net.Http2.Connection.receive
+  A GOAWAY frame (Section 6.8) MAY be omitted in this case, since an
+4/1 reader
+  Once the HTTP/2 connection is established, endpoints can begin exchanging
+4.1/1 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  All frames begin with a fixed 9-octet header followed by a variable-
+4.1/2 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  HTTP Frame { Length (24), Type (8),
+4.1/3 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Flags (8),
+4.1/4 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Reserved (1), Stream Identifier (31),
+4.1/5 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Frame Payload (..), }
+4.1/6 reader
+  Figure 1: Frame Layout
+4.1/7 head
+  The fields of the frame header are defined as:
+4.1/8 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Length: The length of the frame payload expressed as an unsigned 24-bit
+4.1/9 Net.Http2.blockFrames, Net.Http2.Connection.room
+  Values greater than 2^14 (16,384) MUST NOT be sent unless the receiver
+4.1/10 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  The 9 octets of the frame header are not included in this value.
+4.1/11 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Type: The 8-bit type of the frame.
+4.1/12 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  The frame type determines the format and semantics of the frame.
+4.1/13 reader
+  Frames defined in this document are listed in Section 6.
+4.1/14 Net.Http2.Connection.act
+  Implementations MUST ignore and discard frames of unknown types.
+4.1/15 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Flags: An 8-bit field reserved for boolean flags specific to the frame
+4.1/16 Net.Http2.HttpFrame, Net.Http2.Frame.codec
+  Flags are assigned semantics specific to the indicated frame type.
+4.1/17 Net.Http2.HttpFrame, Net.Http2.Frame.codec
+  Unused flags are those that have no defined semantics for a particular
+4.1/18 Net.Http2.HttpFrame, Net.Http2.Frame.codec
+  Unused flags MUST be ignored on receipt and MUST be left unset (0x00)
+4.1/19 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Reserved: A reserved 1-bit field.
+4.1/20 Net.Http2.HttpFrame, Net.Http2.Frame.codec
+  The semantics of this bit are undefined, and the bit MUST remain unset
+4.1/21 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  Stream Identifier: A stream identifier (see Section 5.1.1) expressed as
+4.1/22 Net.Http2.headerFailure?, Net.Http2.streamOf
+  The value 0x00 is reserved for frames that are associated with the
+4.1/23 Net.Http2.HttpFrame, Net.Http2.HttpFrame.codec
+  The structure and content of the frame payload are dependent entirely on
+4.2/1 Net.Http2.Settings, Net.Http2.Settings.apply, Net.Http2.readFrame
+  The size of a frame payload is limited by the maximum size that a
+4.2/2 Net.Http2.Settings, Net.Http2.Settings.apply, Net.Http2.readFrame
+  This setting can have any value between 2^14 (16,384) and 2^24-1
+4.2/3 Net.Http2.Settings, Net.Http2.Settings.apply, Net.Http2.readFrame
+  All implementations MUST be capable of receiving and minimally processing
+4.2/4 Net.Http2.FrameStart.read?, Net.Http2.readFrame
+  The size of the frame header is not included when describing frame sizes.
+4.2/5 reader
+  | Note: Certain frame types, such as PING (Section 6.7), impose |
+4.2/6 Net.Http2.headerFailure?, Net.Http2.leastLength
+  An endpoint MUST send an error code of FRAME_SIZE_ERROR if a frame
+4.2/7 Net.Http2.headerFailure?, Net.Http2.altersConnection
+  A frame size error in a frame that could alter the state of the entire
+4.2/8 reader
+  Endpoints are not obligated to use all available space in a frame.
+4.2/9 reader
+  Responsiveness can be improved by using frames that are smaller than the
+4.2/10 reader
+  Sending large frames can result in delays in sending time-sensitive
+4.3/1 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  Field section compression is the process of compressing a set of field
+4.3/2 Net.Http2.Connection.takeBlock, Net.Http2.Connection.addToBlock
+  Field section decompression is the process of decoding a field block into
+4.3/3 reader
+  Details of HTTP/2 field section compression and decompression are defined
+4.3/4 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  Each field block carries all of the compressed field lines of a single
+4.3/5 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  Header sections also include control data associated with the message in
+4.3/6 reader
+  | Note: RFC 7540 [RFC7540] used the term "header block" in place | of the
+4.3/7 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  Field blocks carry control data and header sections for requests,
+4.3/8 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  All these messages, except for interim responses and requests contained
+4.3/9 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  A field section is a collection of field lines.
+4.3/10 Net.Http2.Connection.encode, Net.Http2.Head.fields
+  Each of the field lines in a field block carries a single value.
+4.3/11 Net.Http2.blockFrames, Net.Http2.Block
+  The serialized field block is then divided into one or more octet
+4.3/12 Net.Http2.blockFrames, Net.Http2.Block
+  The first field block fragment is transmitted within the frame payload of
+4.3/13 reader
+  The Cookie header field [COOKIE] is treated specially by the HTTP mapping
+4.3/14 Net.Http2.Connection.takeBlock, Net.Http2.Connection.addToBlock
+  A receiving endpoint reassembles the field block by concatenating its
+4.3/15 head
+  A complete field section consists of either:
+4.3/16 Net.Http2.blockFrames, Net.Http2.Block
+  * a single HEADERS or PUSH_PROMISE frame, with the END_HEADERS flag set,
+4.3/17 Net.Http2.blockFrames, Net.Http2.Block
+  * a HEADERS or PUSH_PROMISE frame with the END_HEADERS flag unset and one
+4.3/18 Net.Http2.Connection.takeBlock, Net.Http2.Connection.addToBlock
+  Each field block is processed as a discrete unit.
+4.3/19 Net.Http2.Connection.receive, Net.Http2.Block
+  Field blocks MUST be transmitted as a contiguous sequence of frames, with
+4.3/20 Net.Http2.blockFrames, Net.Http2.Block
+  The last frame in a sequence of HEADERS or CONTINUATION frames has the
+4.3/21 Net.Http2.blockFrames, Net.Http2.Block
+  The last frame in a sequence of PUSH_PROMISE or CONTINUATION frames has
+4.3/22 reader
+  This allows a field block to be logically equivalent to a single frame.
+4.3/23 Net.Http2.blockFrames, Net.Http2.Block
+  Field block fragments can only be sent as the frame payload of HEADERS,
+4.3/24 Net.Http2.Connection.takeBlock, Net.Http2.Connection.misplaced
+  An endpoint receiving HEADERS, PUSH_PROMISE, or CONTINUATION frames needs
+4.3/25 Net.Http2.Connection.takeBlock, Net.Http2.Connection.decode
+  A receiver MUST terminate the connection with a connection error (Section
+4.3/26 Net.Http2.Connection.takeBlock, Net.Http2.Connection.decode
+  A decoding error in a field block MUST be treated as a connection error
+4.3.1/1 reader
+  Field compression is stateful.
+4.3.1/2 Net.Http2.Connection
+  Each endpoint has an HPACK encoder context and an HPACK decoder context
+4.3.1/3 reader
+  Section 4 of [COMPRESSION] defines the dynamic table, which is the
+4.3.1/4 Net.Http2.Settings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeSettings
+  The dynamic table has a maximum size that is set by an HPACK decoder.
+4.3.1/5 Net.Http2.Settings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeSettings
+  An endpoint communicates the size chosen by its HPACK decoder context
+4.3.1/6 Net.Http2.Connection
+  When a connection is established, the dynamic table size for the HPACK
+4.3.1/7 Net.Http2.Settings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeSettings
+  Any change to the maximum value set using SETTINGS_HEADER_TABLE_SIZE
+4.3.1/8 Net.Http2.Connection.encode, Net.Http2.Connection.takeSettings
+  The HPACK encoder at that endpoint can set the dynamic table to any size
+4.3.1/9 Net.Http2.Connection.encode, Net.Http2.Connection.takeSettings
+  An HPACK encoder declares the size of the dynamic table with a Dynamic
+4.3.1/10 Net.Http2.Connection.encode, Net.Http2.Connection.takeSettings
+  Once an endpoint acknowledges a change to SETTINGS_HEADER_TABLE_SIZE that
+4.3.1/11 Net.Http2.Connection.decode, Net.Http2.Connection.takeAcknowledgment
+  An endpoint MUST treat a field block that follows an acknowledgment of
+4.3.1/12 reader
+  | Implementers are advised that reducing the value of |
+4.3.1/13 reader
+  Use of | the connection preface to reduce the value below the initial |
+5/1 reader
+  A "stream" is an independent, bidirectional sequence of frames exchanged
+5/2 reader
+  Streams have several important characteristics:
+5/3 reader
+  * A single HTTP/2 connection can contain multiple concurrently open
+5/4 reader
+  * Streams can be established and used unilaterally or shared by either
+5/5 reader
+  * Streams can be closed by either endpoint.
+5/6 reader
+  * The order in which frames are sent is significant.
+5/7 reader
+  Recipients process frames in the order they are received.
+5/8 reader
+  In particular, the order of HEADERS and DATA frames is semantically
+5/9 reader
+  * Streams are identified by an integer.
+5/10 reader
+  Stream identifiers are assigned to streams by the endpoint initiating the
+5.1/1 reader
+  The lifecycle of a stream is shown in Figure 2.
+5.1/2 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  +--------+ send PP | | recv PP ,--------+ idle +--------. / | | \ v
+5.1/3 reader
+  Figure 2: Stream States
+5.1/4 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  send: endpoint sends this frame recv: endpoint receives this frame H:
+5.1/5 reader
+  Note that this diagram shows stream state transitions and the frames and
+5.1/6 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  In this regard, CONTINUATION frames do not result in state transitions;
+5.1/7 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  For the purpose of state transitions, the END_STREAM flag is processed as
+5.1/8 reader
+  Both endpoints have a subjective view of the state of a stream that could
+5.1/9 Net.Http2.Connection.stateOf, Net.Http2.Connection.request
+  Endpoints do not coordinate the creation of streams; they are created
+5.1/10 reader
+  The negative consequences of a mismatch in states are limited to the
+5.1/11 head
+  Streams have the following states:
+5.1/12 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  idle: All streams start in the "idle" state.
+5.1/13 head
+  The following transitions are valid from this state:
+5.1/14 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Sending a HEADERS frame as a client, or receiving a HEADERS frame as a
+5.1/15 Net.Http2.Connection.request
+  The stream identifier is selected as described in Section 5.1.1.
+5.1/16 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  The same HEADERS frame can also cause a stream to immediately become
+5.1/17 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Sending a PUSH_PROMISE frame on another stream reserves the idle stream
+5.1/18 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  The stream state for the reserved stream transitions to "reserved
+5.1/19 Net.Http2.Connection.act
+  Only a server may send PUSH_PROMISE frames.
+5.1/20 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Receiving a PUSH_PROMISE frame on another stream reserves an idle
+5.1/21 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  The stream state for the reserved stream transitions to "reserved
+5.1/22 Net.Http2.Connection.takePromise
+  Only a client may receive PUSH_PROMISE frames.
+5.1/23 reader
+  * Note that the PUSH_PROMISE frame is not sent on the idle stream but
+5.1/24 Net.Http2.Connection.stateOf, Net.Http2.Connection.request
+  * Opening a stream with a higher-valued stream identifier causes the
+5.1/25 Net.Http2.State.receive
+  Receiving any frame other than HEADERS or PRIORITY on a stream in this
+5.1/26 Net.Http2.State.receive
+  If this stream is initiated by the server, as described in Section 5.1.1,
+5.1/27 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  reserved (local): A stream in the "reserved (local)" state is one that
+5.1/28 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  A PUSH_PROMISE frame reserves an idle stream by associating the stream
+5.1/29 head
+  In this state, only the following transitions are possible:
+5.1/30 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * The endpoint can send a HEADERS frame.
+5.1/31 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  This causes the stream to open in a "half-closed (remote)" state.
+5.1/32 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Either endpoint can send a RST_STREAM frame to cause the stream to
+5.1/33 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  This releases the stream reservation.
+5.1/34 Net.Http2.State.canSend
+  An endpoint MUST NOT send any type of frame other than HEADERS,
+5.1/35 Net.Http2.State.receive
+  A PRIORITY or WINDOW_UPDATE frame MAY be received in this state.
+5.1/36 Net.Http2.State.receive
+  Receiving any type of frame other than RST_STREAM, PRIORITY, or
+5.1/37 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  reserved (remote): A stream in the "reserved (remote)" state has been
+5.1/38 head
+  In this state, only the following transitions are possible:
+5.1/39 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Receiving a HEADERS frame causes the stream to transition to
+5.1/40 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  * Either endpoint can send a RST_STREAM frame to cause the stream to
+5.1/41 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  This releases the stream reservation.
+5.1/42 Net.Http2.State.canSend
+  An endpoint MUST NOT send any type of frame other than RST_STREAM,
+5.1/43 Net.Http2.State.receive
+  Receiving any type of frame other than HEADERS, RST_STREAM, or PRIORITY
+5.1/44 Net.Http2.State.canSend
+  open: A stream in the "open" state may be used by both peers to send
+5.1/45 Net.Http2.Connection.room
+  In this state, sending peers observe advertised stream-level flow-control
+5.1/46 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  From this state, either endpoint can send a frame with an END_STREAM flag
+5.1/47 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  An endpoint sending an END_STREAM flag causes the stream state to become
+5.1/48 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  Either endpoint can send a RST_STREAM frame from this state, causing it
+5.1/49 Net.Http2.State.canSend
+  half-closed (local): A stream that is in the "half-closed (local)" state
+5.1/50 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  A stream transitions from this state to "closed" when a frame is received
+5.1/51 reader
+  An endpoint can receive any type of frame in this state.
+5.1/52 Net.Http2.Connection.giveRoom
+  Providing flow-control credit using WINDOW_UPDATE frames is necessary to
+5.1/53 Net.Http2.State.receive
+  In this state, a receiver can ignore WINDOW_UPDATE frames, which might
+5.1/54 Net.Http2.State.receive
+  PRIORITY frames can be received in this state.
+5.1/55 Net.Http2.State
+  half-closed (remote): A stream that is "half-closed (remote)" is no
+5.1/56 Net.Http2.Connection.giveRoom
+  In this state, an endpoint is no longer obligated to maintain a receiver
+5.1/57 Net.Http2.State.receive, Net.Http2.Connection.misplaced
+  If an endpoint receives additional frames, other than WINDOW_UPDATE,
+5.1/58 Net.Http2.State.canSend
+  A stream that is "half-closed (remote)" can be used by the endpoint to
+5.1/59 Net.Http2.Connection.room
+  In this state, the endpoint continues to observe advertised stream-level
+5.1/60 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  A stream can transition from this state to "closed" by sending a frame
+5.1/61 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  closed: The "closed" state is the terminal state.
+5.1/62 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  A stream enters the "closed" state after an endpoint both sends and
+5.1/63 Net.Http2.State, Net.Http2.State.after, Net.Http2.Move
+  A stream also enters the "closed" state after an endpoint either sends or
+5.1/64 Net.Http2.State.canSend, Net.Http2.Connection.abort
+  An endpoint MUST NOT send frames other than PRIORITY on a closed stream.
+5.1/65 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  An endpoint MAY treat receipt of any other type of frame on a closed
+5.1/66 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  An endpoint that sends a frame with the END_STREAM flag set or a
+5.1/67 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  An endpoint that sends a RST_STREAM frame on a stream that is in the
+5.1/68 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  The peer might have sent or enqueued for sending these frames before
+5.1/69 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  An endpoint MUST minimally process and then discard any frames it
+5.1/70 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  This means updating header compression state for HEADERS and PUSH_PROMISE
+5.1/71 Net.Http2.Connection.takePromise
+  Receiving a PUSH_PROMISE frame also causes the promised stream to become
+5.1/72 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  Additionally, the content of DATA frames counts toward the connection
+5.1/73 Net.Http2.State.receive, Net.Http2.Connection.act, Net.Http2.Taken
+  An endpoint can perform this minimal processing for all streams that are
+5.1/74 Net.Http2.Choices, Net.Http2.Connection.receive
+  Endpoints MAY use other signals to detect that a peer has received the
+5.1/75 Net.Http2.Choices, Net.Http2.Connection.receive
+  Endpoints can use frames that indicate that the peer has received the
+5.1/76 Net.Http2.Choices, Net.Http2.Connection.receive
+  Endpoints SHOULD NOT use timers for this purpose.
+5.1/77 Net.Http2.Choices, Net.Http2.Connection.receive
+  For example, an endpoint that sends a SETTINGS frame after closing a
+5.1/78 Net.Http2.Choices, Net.Http2.Connection.receive
+  Other things that might be used are PING frames, receiving data on
+5.1/79 Net.Http2.State.receive
+  In the absence of more specific rules, implementations SHOULD treat the
+5.1/80 Net.Http2.State.receive, Net.Http2.State.canSend
+  Note that PRIORITY can be sent and received in any stream state.
+5.1/81 Net.Http2.State.receive, Net.Http2.State.canSend
+  The rules in this section only apply to frames defined in this document.
+5.1/82 Net.Http2.State.receive, Net.Http2.State.canSend
+  Receipt of frames for which the semantics are unknown cannot be treated
+5.1/83 reader
+  An example of the state transitions for an HTTP request/response exchange
+5.1/84 reader
+  An example of the state transitions for server push can be found in
+5.1.1/1 Net.Http2.HttpFrame
+  Streams are identified by an unsigned 31-bit integer.
+5.1.1/2 Net.Http2.Connection.request, Net.Http2.Connection.act
+  Streams initiated by a client MUST use odd-numbered stream identifiers;
+5.1.1/3 Net.Http2.headerFailure?
+  A stream identifier of zero (0x00) is used for connection control
+5.1.1/4 Net.Http2.Connection.request, Net.Http2.Connection.act
+  The identifier of a newly established stream MUST be numerically greater
+5.1.1/5 reader
+  This governs streams that are opened using a HEADERS frame and streams
+5.1.1/6 Net.Http2.Connection.stateOf, Net.Http2.State.receive
+  An endpoint that receives an unexpected stream identifier MUST respond
+5.1.1/7 Net.Http2.State.after
+  A HEADERS frame will transition the client-initiated stream identified by
+5.1.1/8 Net.Http2.State.after
+  A PUSH_PROMISE frame will transition the server-initiated stream
+5.1.1/9 Net.Http2.Connection.stateOf, Net.Http2.State.receive
+  When a stream transitions out of the "idle" state, all streams in the
+5.1.1/10 Net.Http2.Connection.stateOf, Net.Http2.State.receive
+  That is, an endpoint may skip a stream identifier, with the effect being
+5.1.1/11 Net.Http2.Connection.request, Net.Http2.Connection.act
+  Stream identifiers cannot be reused.
+5.1.1/12 reader
+  Long-lived connections can result in an endpoint exhausting the available
+5.1.1/13 Net.Http2.Connection.canOpen
+  A client that is unable to establish a new stream identifier can
+5.1.1/14 out what a server does is a choice
+  A server that is unable to establish a new stream identifier can send a
+5.1.2/1 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  A peer can limit the number of concurrently active streams using the
+5.1.2/2 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  The maximum concurrent streams setting is specific to each endpoint and
+5.1.2/3 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  That is, clients specify the maximum number of concurrent streams the
+5.1.2/4 Net.Http2.Connection.active
+  Streams that are in the "open" state or in either of the "half- closed"
+5.1.2/5 Net.Http2.Connection.active
+  Streams in any of these three states count toward the limit advertised in
+5.1.2/6 Net.Http2.Connection.active
+  Streams in either of the "reserved" states do not count toward the stream
+5.1.2/7 Net.Http2.Connection.canOpen
+  Endpoints MUST NOT exceed the limit set by their peer.
+5.1.2/8 Net.Http2.Connection.takeFields
+  An endpoint that receives a HEADERS frame that causes its advertised
+5.1.2/9 reader
+  The choice of error code determines whether the endpoint wishes to enable
+5.1.2/10 Net.Http2.Connection.takeFields
+  An endpoint that wishes to reduce the value of
+5.2/1 reader
+  Using streams for multiplexing introduces contention over use of the TCP
+5.2/2 reader
+  A flow-control scheme ensures that streams on the same connection do not
+5.2/3 Net.Http2.Connection, Net.Http2.Stream
+  Flow control is used for both individual streams and the connection as a
+5.2/4 Net.Http2.Connection, Net.Http2.Stream
+  HTTP/2 provides for flow control through use of the WINDOW_UPDATE frame
+5.2.1/1 reader
+  HTTP/2 stream flow control aims to allow a variety of flow-control
+5.2.1/2 head
+  Flow control in HTTP/2 has the following characteristics:
+5.2.1/3 head
+  1.
+5.2.1/4 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  Flow control is specific to a connection.
+5.2.1/5 reader
+  HTTP/2 flow control operates between the endpoints of a single hop and
+5.2.1/6 head
+  2.
+5.2.1/7 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  Flow control is based on WINDOW_UPDATE frames.
+5.2.1/8 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  Receivers advertise how many octets they are prepared to receive on a
+5.2.1/9 reader
+  This is a credit-based scheme.
+5.2.1/10 head
+  3.
+5.2.1/11 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  Flow control is directional with overall control provided by the
+5.2.1/12 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  A receiver MAY choose to set any window size that it desires for each
+5.2.1/13 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  A sender MUST respect flow-control limits imposed by a receiver.
+5.2.1/14 reader
+  Clients, servers, and intermediaries all independently advertise their
+5.2.1/15 head
+  4.
+5.2.1/16 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  The initial value for the flow-control window is 65,535 octets for both
+5.2.1/17 head
+  5.
+5.2.1/18 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  The frame type determines whether flow control applies to a frame.
+5.2.1/19 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  Of the frames specified in this document, only DATA frames are subject to
+5.2.1/20 reader
+  This ensures that important control frames are not blocked by flow
+5.2.1/21 head
+  6.
+5.2.1/22 Net.Http2.Connection, Net.Http2.Connection.takeWindow, Net.Http2.Connection.sendData, Net.Http2.Connection.giveRoom
+  An endpoint can choose to disable its own flow control, but an endpoint
+5.2.1/23 head
+  7.
+5.2.1/24 reader
+  HTTP/2 defines only the format and semantics of the WINDOW_UPDATE frame
+5.2.1/25 reader
+  This document does not stipulate how a receiver decides when to send this
+5.2.1/26 reader
+  Implementations are able to select any algorithm that suits their needs.
+5.2.1/27 reader
+  Implementations are also responsible for prioritizing the sending of
+5.2.1/28 reader
+  Algorithm choices for these could interact with any flow-control
+5.2.2/1 reader
+  Flow control is defined to protect endpoints that are operating under
+5.2.2/2 reader
+  For example, a proxy needs to share memory between many connections and
+5.2.2/3 reader
+  Flow control addresses cases where the receiver is unable to process data
+5.2.2/4 Net.Http2.Connection.giveRoom
+  Deployments that do not require this capability can advertise a flow-
+5.2.2/5 reader
+  This effectively disables flow control for that receiver.
+5.2.2/6 Net.Http2.Connection.room
+  Conversely, a sender is always subject to the flow-control window
+5.2.2/7 reader
+  Deployments with constrained resources (for example, memory) can employ
+5.2.2/8 reader
+  Note, however, that this can lead to suboptimal use of available network
+5.2.2/9 reader
+  Even with full awareness of the current bandwidth * delay product,
+5.2.2/10 Net.Http2.Connection.received
+  Endpoints MUST read and process HTTP/2 frames from the TCP receive buffer
+5.2.2/11 reader
+  Failure to read promptly could lead to a deadlock when critical frames,
+5.2.2/12 reader
+  Reading frames promptly does not expose endpoints to resource exhaustion
+5.2.3/1 reader
+  If an endpoint cannot ensure that its peer always has available flow-
+5.2.3/2 reader
+  This will result in degraded performance.
+5.2.3/3 reader
+  Sending timely WINDOW_UPDATE frames can improve performance.
+5.2.3/4 reader
+  Endpoints will want to balance the need to improve receive throughput
+5.3/1 reader
+  In a multiplexed protocol like HTTP/2, prioritizing allocation of
+5.3/2 reader
+  A poor prioritization scheme can result in HTTP/2 providing poor
+5.3/3 reader
+  With no parallelism at the TCP layer, performance could be significantly
+5.3/4 reader
+  A good prioritization scheme benefits from the application of contextual
+5.3/5 reader
+  In particular, clients can possess knowledge about the priority of
+5.3/6 reader
+  In those cases, having clients provide priority information can improve
+5.3.1/1 reader
+  RFC 7540 defined a rich system for signaling priority of requests.
+5.3.1/2 reader
+  However, this system proved to be complex, and it was not uniformly
+5.3.1/3 reader
+  The flexible scheme meant that it was possible for clients to express
+5.3.1/4 reader
+  For servers, implementing generic support for the scheme was complex.
+5.3.1/5 reader
+  Implementation of priorities was uneven in both clients and servers.
+5.3.1/6 reader
+  Many server deployments ignored client signals when prioritizing their
+5.3.1/7 reader
+  In short, the prioritization signaling in RFC 7540 [RFC7540] was not
+5.3.2/1 reader
+  This update to HTTP/2 deprecates the priority signaling defined in RFC
+5.3.2/2 reader
+  The bulk of the text related to priority signals is not included in this
+5.3.2/3 reader
+  The description of frame fields and some of the mandatory handling is
+5.3.2/4 reader
+  A thorough description of the RFC 7540 priority scheme remains in Section
+5.3.2/5 reader
+  Signaling priority information is necessary to attain good performance in
+5.3.2/6 reader
+  Where signaling priority information is important, endpoints are
+5.3.2/7 reader
+  Though the priority signaling from RFC 7540 was not widely adopted, the
+5.3.2/8 reader
+  Endpoints that receive priority signals in HEADERS or PRIORITY frames can
+5.3.2/9 reader
+  In particular, implementations that consume these signals would not
+5.3.2/10 out what a server does is a choice
+  Servers SHOULD use other contextual information in determining priority
+5.3.2/11 out what a server does is a choice
+  Servers MAY interpret the complete absence of signals as an indication
+5.3.2/12 reader
+  The defaults described in Section 5.3.5 of [RFC7540] are known to have
+5.4/1 head
+  HTTP/2 framing permits two classes of errors:
+5.4/2 Net.Http2.Failure
+  * An error condition that renders the entire connection unusable is a
+5.4/3 Net.Http2.Failure
+  * An error in an individual stream is a stream error.
+5.4/4 reader
+  A list of error codes is included in Section 7.
+5.4/5 reader
+  It is possible that an endpoint will encounter frames that would cause
+5.4/6 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  Implementations MAY discover multiple errors during processing, but they
+5.4/7 reader
+  The first stream error reported for a given stream prevents any other
+5.4/8 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  In comparison, the protocol permits multiple GOAWAY frames, though an
+5.4/9 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  If this occurs, an endpoint MAY send an additional GOAWAY frame with the
+5.4/10 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  If an endpoint detects multiple different errors, it MAY choose to report
+5.4/11 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  If a frame causes a connection error, that error MUST be reported.
+5.4/12 Net.Http2.Connection.fail, Net.Http2.Connection.reset, Net.Http2.andThen
+  Additionally, an endpoint MAY use any applicable error code when it
+5.4.1/1 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  A connection error is any error that prevents further processing of the
+5.4.1/2 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  An endpoint that encounters a connection error SHOULD first send a GOAWAY
+5.4.1/3 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  The GOAWAY frame includes an error code (Section 7) that indicates why
+5.4.1/4 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  After sending the GOAWAY frame for an error condition, the endpoint MUST
+5.4.1/5 reader
+  It is possible that the GOAWAY will not be reliably received by the
+5.4.1/6 reader
+  In the event of a connection error, GOAWAY only provides a best-effort
+5.4.1/7 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  An endpoint can end a connection at any time.
+5.4.1/8 Net.Http2.Choices, Net.Http2.Connection.failed
+  In particular, an endpoint MAY choose to treat a stream error as a
+5.4.1/9 Net.Http2.Failure, Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  Endpoints SHOULD send a GOAWAY frame when ending a connection, providing
+5.4.2/1 Net.Http2.Failure, Net.Http2.Connection.reset
+  A stream error is an error related to a specific stream that does not
+5.4.2/2 Net.Http2.Failure, Net.Http2.Connection.reset
+  An endpoint that detects a stream error sends a RST_STREAM frame (Section
+5.4.2/3 Net.Http2.Failure, Net.Http2.Connection.reset
+  The RST_STREAM frame includes an error code that indicates the type of
+5.4.2/4 Net.Http2.Failure, Net.Http2.Connection.reset
+  A RST_STREAM is the last frame that an endpoint can send on a stream.
+5.4.2/5 Net.Http2.Failure, Net.Http2.Connection.reset
+  The peer that sends the RST_STREAM frame MUST be prepared to receive any
+5.4.2/6 Net.Http2.Failure, Net.Http2.Connection.reset
+  These frames can be ignored, except where they modify connection state
+5.4.2/7 Net.Http2.Connection.reset
+  Normally, an endpoint SHOULD NOT send more than one RST_STREAM frame for
+5.4.2/8 Net.Http2.Failure, Net.Http2.Connection.reset
+  However, an endpoint MAY send additional RST_STREAM frames if it receives
+5.4.2/9 reader
+  This behavior is permitted to deal with misbehaving implementations.
+5.4.2/10 Net.Http2.headerFailure?, Net.Http2.Connection.failed, Net.Http2.Connection.reset
+  To avoid looping, an endpoint MUST NOT send a RST_STREAM in response to a
+5.4.3/1 Net.Http2.Connection.ended
+  If the TCP connection is closed or reset while streams remain in the
+5.5/1 reader
+  HTTP/2 permits extension of the protocol.
+5.5/2 reader
+  Within the limitations described in this section, protocol extensions can
+5.5/3 reader
+  Extensions are effective only within the scope of a single HTTP/2
+5.5/4 reader
+  This applies to the protocol elements defined in this document.
+5.5/5 reader
+  This does not affect the existing options for extending HTTP, such as
+5.5/6 Net.Http2.Frame, Net.Http2.Settings.apply
+  Extensions are permitted to use new frame types (Section 4.1), new
+5.5/7 reader
+  Registries for managing these extension points are defined in Section 11
+5.5/8 Net.Http2.Settings.apply, Net.Http2.knownCode, Net.Http2.Connection.act
+  Implementations MUST ignore unknown or unsupported values in all
+5.5/9 Net.Http2.Settings.apply, Net.Http2.knownCode, Net.Http2.Connection.act
+  Implementations MUST discard frames that have unknown or unsupported
+5.5/10 reader
+  This means that any of these extension points can be safely used by
+5.5/11 Net.Http2.Connection.receive
+  However, extension frames that appear in the middle of a field block
+5.5/12 Net.Http2.Settings.apply, Net.Http2.Connection.act
+  Extensions SHOULD avoid changing protocol elements defined in this
+5.5/13 Net.Http2.Settings.apply, Net.Http2.Connection.act
+  This includes changes to the layout of frames, additions or changes to
+5.5/14 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  An extension that changes existing protocol elements or state MUST be
+5.5/15 reader
+  For example, an extension that changes the layout of the HEADERS frame
+5.5/16 reader
+  In this case, it could also be necessary to coordinate when the revised
+5.5/17 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  For example, treating frames other than DATA frames as flow controlled
+5.5/18 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  This document doesn't mandate a specific method for negotiating the use
+5.5/19 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  If both peers set a value that indicates willingness to use the
+5.5/20 Net.Http2.Settings, Net.Http2.Connection.canOpen
+  If a setting is used for extension negotiation, the initial value MUST be
+6/1 reader
+  This specification defines a number of frame types, each identified by a
+6/2 reader
+  Each frame type serves a distinct purpose in the establishment and
+6/3 reader
+  The transmission of specific frame types can alter the state of a
+6/4 reader
+  If endpoints fail to maintain a synchronized view of the connection
+6/5 reader
+  Therefore, it is important that endpoints have a shared comprehension of
+6.1/1 reader
+  DATA frames (type=0x00) convey arbitrary, variable-length sequences of
+6.1/2 reader
+  One or more DATA frames are used, for instance, to carry HTTP request or
+6.1/3 Net.Http2.Connection.sendData
+  DATA frames MAY also contain padding.
+6.1/4 reader
+  Padding can be added to DATA frames to obscure the size of messages.
+6.1/5 reader
+  Padding is a security feature; see Section 10.7.
+6.1/6 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  DATA Frame { Length (24), Type (8) = 0x00,
+6.1/7 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Unused Flags (4), PADDED Flag (1), Unused Flags (2), END_STREAM Flag (1),
+6.1/8 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.1/9 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  [Pad Length (8)], Data (..), Padding (..2040), }
+6.1/10 reader
+  Figure 3: DATA Frame Format
+6.1/11 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.1/12 head
+  The DATA frame contains the following additional fields:
+6.1/13 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Pad Length: An 8-bit field containing the length of the frame padding in
+6.1/14 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  This field is conditional and is only present if the PADDED flag is set.
+6.1/15 reader
+  Data: Application data.
+6.1/16 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  The amount of data is the remainder of the frame payload after
+6.1/17 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Padding: Padding octets that contain no application semantic value.
+6.1/18 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Padding octets MUST be set to zero when sending.
+6.1/19 Net.Http2.Choices, Net.Http2.Connection.receive
+  A receiver is not obligated to verify padding but MAY treat non-zero
+6.1/20 head
+  The DATA frame defines the following flags:
+6.1/21 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  PADDED (0x08): When set, the PADDED flag indicates that the Pad Length
+6.1/22 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  END_STREAM (0x01): When set, the END_STREAM flag indicates that this
+6.1/23 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  Setting this flag causes the stream to enter one of the "half-closed"
+6.1/24 reader
+  | Note: An endpoint that learns of stream closure after sending | all
+6.1/25 reader
+  This is | only possible if the endpoint does not send trailers, as the |
+6.1/26 Net.Http2.headerFailure?
+  DATA frames MUST be associated with a stream.
+6.1/27 Net.Http2.headerFailure?
+  If a DATA frame is received whose Stream Identifier field is 0x00, the
+6.1/28 Net.Http2.State.canSend, Net.Http2.Connection.sendData
+  DATA frames are subject to flow control and can only be sent when a
+6.1/29 Net.Http2.DataFrame.payload, Net.Http2.Connection.takeData
+  The entire DATA frame payload is included in flow control, including the
+6.1/30 Net.Http2.State.receive
+  If a DATA frame is received whose stream is not in the "open" or
+6.1/31 Net.Http2.DataFrame, Net.Http2.DataFrame.codec
+  The total number of padding octets is determined by the value of the Pad
+6.1/32 Net.Http2.readFrame
+  If the length of the padding is the length of the frame payload or
+6.1/33 reader
+  | Note: A frame can be increased in size by one octet by | including a
+6.2/1 Net.Http2.State.after, Net.Http2.HeadersFrame
+  The HEADERS frame (type=0x01) is used to open a stream (Section 5.1), and
+6.2/2 reader
+  Despite the name, a HEADERS frame can carry a header section or a trailer
+6.2/3 Net.Http2.State.canSend
+  HEADERS frames can be sent on a stream in the "idle", "reserved (local)",
+6.2/4 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  HEADERS Frame { Length (24), Type (8) = 0x01,
+6.2/5 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Unused Flags (2), PRIORITY Flag (1), Unused Flag (1), PADDED Flag (1),
+6.2/6 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.2/7 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  [Pad Length (8)], [Exclusive (1)], [Stream Dependency (31)], [Weight
+6.2/8 reader
+  Figure 4: HEADERS Frame Format
+6.2/9 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.2/10 head
+  The HEADERS frame payload has the following additional fields:
+6.2/11 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Pad Length: An 8-bit field containing the length of the frame padding in
+6.2/12 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  This field is only present if the PADDED flag is set.
+6.2/13 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Exclusive: A single-bit flag.
+6.2/14 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  This field is only present if the PRIORITY flag is set.
+6.2/15 reader
+  Priority signals in HEADERS frames are deprecated; see Section 5.3.2.
+6.2/16 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Stream Dependency: A 31-bit stream identifier.
+6.2/17 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  This field is only present if the PRIORITY flag is set.
+6.2/18 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Weight: An unsigned 8-bit integer.
+6.2/19 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  This field is only present if the PRIORITY flag is set.
+6.2/20 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Field Block Fragment: A field block fragment (Section 4.3).
+6.2/21 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Padding: Padding octets that contain no application semantic value.
+6.2/22 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  Padding octets MUST be set to zero when sending.
+6.2/23 Net.Http2.Choices, Net.Http2.Connection.receive
+  A receiver is not obligated to verify padding but MAY treat non-zero
+6.2/24 head
+  The HEADERS frame defines the following flags:
+6.2/25 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  PRIORITY (0x20): When set, the PRIORITY flag indicates that the
+6.2/26 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  PADDED (0x08): When set, the PADDED flag indicates that the Pad Length
+6.2/27 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  END_HEADERS (0x04): When set, the END_HEADERS flag indicates that this
+6.2/28 Net.Http2.Connection.receive
+  A HEADERS frame without the END_HEADERS flag set MUST be followed by a
+6.2/29 Net.Http2.Connection.receive
+  A receiver MUST treat the receipt of any other type of frame or a frame
+6.2/30 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  END_STREAM (0x01): When set, the END_STREAM flag indicates that the field
+6.2/31 Net.Http2.Block, Net.Http2.Connection.takeFields
+  A HEADERS frame with the END_STREAM flag set signals the end of a stream.
+6.2/32 Net.Http2.Block, Net.Http2.Connection.takeFields
+  However, a HEADERS frame with the END_STREAM flag set can be followed by
+6.2/33 reader
+  Logically, the CONTINUATION frames are part of the HEADERS frame.
+6.2/34 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  The frame payload of a HEADERS frame contains a field block fragment
+6.2/35 Net.Http2.blockFrames
+  A field block that does not fit within a HEADERS frame is continued in a
+6.2/36 Net.Http2.headerFailure?
+  HEADERS frames MUST be associated with a stream.
+6.2/37 Net.Http2.headerFailure?
+  If a HEADERS frame is received whose Stream Identifier field is 0x00, the
+6.2/38 reader
+  The HEADERS frame changes the connection state as described in Section
+6.2/39 Net.Http2.HeadersFrame, Net.Http2.HeadersFrame.codec
+  The total number of padding octets is determined by the value of the Pad
+6.2/40 Net.Http2.readFrame
+  If the length of the padding is the length of the frame payload or
+6.2/41 reader
+  | Note: A frame can be increased in size by one octet by | including a
+6.3/1 reader
+  The PRIORITY frame (type=0x02) is deprecated; see Section 5.3.2.
+6.3/2 Net.Http2.State.canSend, Net.Http2.State.receive
+  A PRIORITY frame can be sent in any stream state, including idle or
+6.3/3 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  PRIORITY Frame { Length (24) = 0x05, Type (8) = 0x02,
+6.3/4 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Unused Flags (8),
+6.3/5 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.3/6 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Exclusive (1), Stream Dependency (31), Weight (8), }
+6.3/7 reader
+  Figure 5: PRIORITY Frame Format
+6.3/8 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.3/9 head
+  The frame payload of a PRIORITY frame contains the following additional
+6.3/10 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Exclusive: A single-bit flag.
+6.3/11 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Stream Dependency: A 31-bit stream identifier.
+6.3/12 Net.Http2.PriorityFrame, Net.Http2.PriorityFrame.codec
+  Weight: An unsigned 8-bit integer.
+6.3/13 reader
+  The PRIORITY frame does not define any flags.
+6.3/14 Net.Http2.headerFailure?
+  The PRIORITY frame always identifies a stream.
+6.3/15 Net.Http2.headerFailure?
+  If a PRIORITY frame is received with a stream identifier of 0x00, the
+6.3/16 Net.Http2.State.canSend, Net.Http2.State.receive
+  Sending or receiving a PRIORITY frame does not affect the state of any
+6.3/17 Net.Http2.State.canSend, Net.Http2.State.receive
+  The PRIORITY frame can be sent on a stream in any state, including "idle"
+6.3/18 Net.Http2.Connection.receive
+  A PRIORITY frame cannot be sent between consecutive frames that comprise
+6.3/19 Net.Http2.headerFailure?
+  A PRIORITY frame with a length other than 5 octets MUST be treated as a
+6.4/1 Net.Http2.State.after, Net.Http2.Connection.takeReset
+  The RST_STREAM frame (type=0x03) allows for immediate termination of a
+6.4/2 reader
+  RST_STREAM is sent to request cancellation of a stream or to indicate
+6.4/3 Net.Http2.RstStreamFrame, Net.Http2.RstStreamFrame.codec
+  RST_STREAM Frame { Length (24) = 0x04, Type (8) = 0x03,
+6.4/4 Net.Http2.RstStreamFrame, Net.Http2.RstStreamFrame.codec
+  Unused Flags (8),
+6.4/5 Net.Http2.RstStreamFrame, Net.Http2.RstStreamFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.4/6 Net.Http2.RstStreamFrame, Net.Http2.RstStreamFrame.codec
+  Error Code (32), }
+6.4/7 reader
+  Figure 6: RST_STREAM Frame Format
+6.4/8 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.4/9 Net.Http2.RstStreamFrame, Net.Http2.RstStreamFrame.codec
+  Additionally, the RST_STREAM frame contains a single unsigned, 32-bit
+6.4/10 reader
+  The error code indicates why the stream is being terminated.
+6.4/11 reader
+  The RST_STREAM frame does not define any flags.
+6.4/12 Net.Http2.State.after, Net.Http2.Connection.takeReset
+  The RST_STREAM frame fully terminates the referenced stream and causes it
+6.4/13 Net.Http2.Closed, Net.Http2.Connection.reset, Net.Http2.Connection.abort
+  After receiving a RST_STREAM on a stream, the receiver MUST NOT send
+6.4/14 Net.Http2.State.receive
+  However, after sending the RST_STREAM, the sending endpoint MUST be
+6.4/15 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  RST_STREAM frames MUST be associated with a stream.
+6.4/16 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  If a RST_STREAM frame is received with a stream identifier of 0x00, the
+6.4/17 Net.Http2.Connection.failed, Net.Http2.Connection.abort
+  RST_STREAM frames MUST NOT be sent for a stream in the "idle" state.
+6.4/18 Net.Http2.State.receive
+  If a RST_STREAM frame identifying an idle stream is received, the
+6.4/19 Net.Http2.headerFailure?
+  A RST_STREAM frame with a length other than 4 octets MUST be treated as a
+6.5/1 reader
+  The SETTINGS frame (type=0x04) conveys configuration parameters that
+6.5/2 Net.Http2.Connection.takeSettings, Net.Http2.Connection.takeAcknowledgment
+  The SETTINGS frame is also used to acknowledge the receipt of those
+6.5/3 reader
+  Individually, a configuration parameter from a SETTINGS frame is referred
+6.5/4 reader
+  Settings are not negotiated; they describe characteristics of the sending
+6.5/5 reader
+  Different values for the same setting can be advertised by each peer.
+6.5/6 reader
+  For example, a client might set a high initial flow-control window,
+6.5/7 Net.Http2.Connection.start, Net.Http2.Connection.changeSettings
+  A SETTINGS frame MUST be sent by both endpoints at the start of a
+6.5/8 Net.Http2.Settings
+  Implementations MUST support all of the settings defined by this
+6.5/9 Net.Http2.Settings.applyAll
+  Each parameter in a SETTINGS frame replaces any existing value for that
+6.5/10 Net.Http2.Settings.applyAll
+  Settings are processed in the order in which they appear, and a receiver
+6.5/11 Net.Http2.Settings.applyAll
+  Therefore, the value of a SETTINGS parameter is the last value that is
+6.5/12 Net.Http2.Connection.takeSettings, Net.Http2.Connection.takeAcknowledgment
+  SETTINGS frames are acknowledged by the receiving peer.
+6.5/13 head
+  To enable this, the SETTINGS frame defines the ACK flag:
+6.5/14 Net.Http2.Connection.takeSettings, Net.Http2.Connection.takeAcknowledgment
+  ACK (0x01): When set, the ACK flag indicates that this frame acknowledges
+6.5/15 Net.Http2.headerFailure?
+  When this bit is set, the frame payload of the SETTINGS frame MUST be
+6.5/16 Net.Http2.headerFailure?
+  Receipt of a SETTINGS frame with the ACK flag set and a length field
+6.5/17 reader
+  For more information, see Section 6.5.3 ("Settings Synchronization").
+6.5/18 Net.Http2.headerFailure?
+  SETTINGS frames always apply to a connection, never a single stream.
+6.5/19 Net.Http2.headerFailure?
+  The stream identifier for a SETTINGS frame MUST be zero (0x00).
+6.5/20 Net.Http2.headerFailure?
+  If an endpoint receives a SETTINGS frame whose Stream Identifier field is
+6.5/21 reader
+  The SETTINGS frame affects connection state.
+6.5/22 Net.Http2.headerFailure?
+  A badly formed or incomplete SETTINGS frame MUST be treated as a
+6.5/23 Net.Http2.headerFailure?
+  A SETTINGS frame with a length other than a multiple of 6 octets MUST be
+6.5.1/1 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  The frame payload of a SETTINGS frame consists of zero or more settings,
+6.5.1/2 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  SETTINGS Frame { Length (24), Type (8) = 0x04,
+6.5.1/3 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Unused Flags (7), ACK Flag (1),
+6.5.1/4 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Reserved (1), Stream Identifier (31) = 0,
+6.5.1/5 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Setting (48) ..., }
+6.5.1/6 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Setting { Identifier (16), Value (32), }
+6.5.1/7 reader
+  Figure 7: SETTINGS Frame Format
+6.5.1/8 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.5.1/9 head
+  The frame payload of a SETTINGS frame contains any number of Setting
+6.5.1/10 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Identifier: A 16-bit setting identifier; see Section 6.5.2.
+6.5.1/11 Net.Http2.SettingsFrame, Net.Http2.SettingsFrame.codec
+  Value: A 32-bit value for the setting.
+6.5.2/1 head
+  The following settings are defined:
+6.5.2/2 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_HEADER_TABLE_SIZE (0x01): This setting allows the sender to
+6.5.2/3 Net.Http2.Settings, Net.Http2.Settings.apply
+  The encoder can select any size equal to or less than this value by using
+6.5.2/4 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value is 4,096 octets.
+6.5.2/5 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_ENABLE_PUSH (0x02): This setting can be used to enable or
+6.5.2/6 out what a server does is a choice
+  A server MUST NOT send a PUSH_PROMISE frame if it receives this parameter
+6.5.2/7 Net.Http2.Connection.act
+  A client that has both set this parameter to 0 and had it acknowledged
+6.5.2/8 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value of SETTINGS_ENABLE_PUSH is 1.
+6.5.2/9 Net.Http2.Settings, Net.Http2.Settings.apply
+  For a client, this value indicates that it is willing to receive
+6.5.2/10 Net.Http2.Settings, Net.Http2.Settings.apply
+  For a server, this initial value has no effect, and is equivalent to the
+6.5.2/11 Net.Http2.Settings.apply
+  Any value other than 0 or 1 MUST be treated as a connection error
+6.5.2/12 out what a server does is a choice
+  A server MUST NOT explicitly set this value to 1.
+6.5.2/13 out what a server does is a choice
+  A server MAY choose to omit this setting when it sends a SETTINGS frame,
+6.5.2/14 Net.Http2.Settings.apply
+  A client MUST treat receipt of a SETTINGS frame with SETTINGS_ENABLE_PUSH
+6.5.2/15 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_MAX_CONCURRENT_STREAMS (0x03): This setting indicates the
+6.5.2/16 Net.Http2.Settings, Net.Http2.Settings.apply
+  This limit is directional: it applies to the number of streams that the
+6.5.2/17 Net.Http2.Settings, Net.Http2.Settings.apply
+  Initially, there is no limit to this value.
+6.5.2/18 Net.Http2.advisedStreams
+  It is recommended that this value be no smaller than 100, so as to not
+6.5.2/19 Net.Http2.Settings, Net.Http2.Settings.apply
+  A value of 0 for SETTINGS_MAX_CONCURRENT_STREAMS SHOULD NOT be treated as
+6.5.2/20 reader
+  A zero value does prevent the creation of new streams; however, this can
+6.5.2/21 out what a server does is a choice
+  Servers SHOULD only set a zero value for short durations; if a server
+6.5.2/22 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_INITIAL_WINDOW_SIZE (0x04): This setting indicates the sender's
+6.5.2/23 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value is 2^16-1 (65,535) octets.
+6.5.2/24 Net.Http2.Settings, Net.Http2.Settings.apply
+  This setting affects the window size of all streams (see Section 6.9.2).
+6.5.2/25 Net.Http2.Settings.apply
+  Values above the maximum flow-control window size of 2^31-1 MUST be
+6.5.2/26 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_MAX_FRAME_SIZE (0x05): This setting indicates the size of the
+6.5.2/27 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value is 2^14 (16,384) octets.
+6.5.2/28 Net.Http2.Settings, Net.Http2.Settings.apply
+  The value advertised by an endpoint MUST be between this initial value
+6.5.2/29 Net.Http2.Settings.apply
+  Values outside this range MUST be treated as a connection error (Section
+6.5.2/30 Net.Http2.Settings, Net.Http2.Settings.apply
+  SETTINGS_MAX_HEADER_LIST_SIZE (0x06): This advisory setting informs a
+6.5.2/31 Net.Http2.Settings, Net.Http2.Settings.apply
+  The value is based on the uncompressed size of field lines, including the
+6.5.2/32 Net.Http2.Connection.takeFields
+  For any given request, a lower limit than what is advertised MAY be
+6.5.2/33 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value of this setting is unlimited.
+6.5.2/34 Net.Http2.Settings.apply
+  An endpoint that receives a SETTINGS frame with any unknown or
+6.5.3/1 reader
+  Most values in SETTINGS benefit from or require an understanding of when
+6.5.3/2 Net.Http2.Connection.takeSettings, Net.Http2.Settings.applyAll
+  In order to provide such synchronization timepoints, the recipient of a
+6.5.3/3 Net.Http2.Connection.takeAcknowledgment
+  SETTINGS frames are acknowledged in the order in which they are received.
+6.5.3/4 Net.Http2.Connection.takeSettings, Net.Http2.Settings.applyAll
+  The values in the SETTINGS frame MUST be processed in the order they
+6.5.3/5 Net.Http2.Connection.takeSettings, Net.Http2.Settings.applyAll
+  Unsupported settings MUST be ignored.
+6.5.3/6 Net.Http2.Connection.takeSettings, Net.Http2.Settings.applyAll
+  Once all values have been processed, the recipient MUST immediately emit
+6.5.3/7 Net.Http2.Connection.takeAcknowledgment
+  Upon receiving a SETTINGS frame with the ACK flag set, the sender of the
+6.5.3/8 Net.Http2.Connection.settingsTimeout
+  If the sender of a SETTINGS frame does not receive an acknowledgment
+6.5.3/9 reader
+  In setting a timeout, some allowance needs to be made for processing
+6.6/1 Net.Http2.PushPromiseFrame, Net.Http2.Connection.takePromise
+  The PUSH_PROMISE frame (type=0x05) is used to notify the peer endpoint in
+6.6/2 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  The PUSH_PROMISE frame includes the unsigned 31-bit identifier of the
+6.6/3 reader
+  Section 8.4 contains a thorough description of the use of PUSH_PROMISE
+6.6/4 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  PUSH_PROMISE Frame { Length (24), Type (8) = 0x05,
+6.6/5 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Unused Flags (4), PADDED Flag (1), END_HEADERS Flag (1), Unused Flags
+6.6/6 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.6/7 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  [Pad Length (8)], Reserved (1), Promised Stream ID (31), Field Block
+6.6/8 reader
+  Figure 8: PUSH_PROMISE Frame Format
+6.6/9 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.6/10 head
+  The PUSH_PROMISE frame payload has the following additional fields:
+6.6/11 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Pad Length: An 8-bit field containing the length of the frame padding in
+6.6/12 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  This field is only present if the PADDED flag is set.
+6.6/13 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Promised Stream ID: An unsigned 31-bit integer that identifies the stream
+6.6/14 Net.Http2.Connection.act
+  The promised stream identifier MUST be a valid choice for the next stream
+6.6/15 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Field Block Fragment: A field block fragment (Section 4.3) containing the
+6.6/16 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Padding: Padding octets that contain no application semantic value.
+6.6/17 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  Padding octets MUST be set to zero when sending.
+6.6/18 Net.Http2.Choices, Net.Http2.Connection.receive
+  A receiver is not obligated to verify padding but MAY treat non-zero
+6.6/19 head
+  The PUSH_PROMISE frame defines the following flags:
+6.6/20 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  PADDED (0x08): When set, the PADDED flag indicates that the Pad Length
+6.6/21 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  END_HEADERS (0x04): When set, the END_HEADERS flag indicates that this
+6.6/22 Net.Http2.Connection.receive
+  A PUSH_PROMISE frame without the END_HEADERS flag set MUST be followed by
+6.6/23 Net.Http2.Connection.receive
+  A receiver MUST treat the receipt of any other type of frame or a frame
+6.6/24 Net.Http2.State.receive
+  PUSH_PROMISE frames MUST only be sent on a peer-initiated stream that is
+6.6/25 Net.Http2.PushPromiseFrame, Net.Http2.Connection.takePromise
+  The stream identifier of a PUSH_PROMISE frame indicates the stream it is
+6.6/26 Net.Http2.headerFailure?
+  If the Stream Identifier field specifies the value 0x00, a recipient MUST
+6.6/27 Net.Http2.PushPromiseFrame, Net.Http2.Connection.takePromise
+  Promised streams are not required to be used in the order they are
+6.6/28 reader
+  The PUSH_PROMISE only reserves stream identifiers for later use.
+6.6/29 out what a server does is a choice
+  PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the
+6.6/30 Net.Http2.Connection.act
+  An endpoint that has set this setting and has received acknowledgment
+6.6/31 Net.Http2.Connection.takePromise
+  Recipients of PUSH_PROMISE frames can choose to reject promised streams
+6.6/32 Net.Http2.Connection.takePromise
+  A PUSH_PROMISE frame modifies the connection state in two ways.
+6.6/33 reader
+  First, the inclusion of a field block (Section 4.3) potentially modifies
+6.6/34 Net.Http2.Connection.takePromise
+  Second, PUSH_PROMISE also reserves a stream for later use, causing the
+6.6/35 out what a server does is a choice
+  A sender MUST NOT send a PUSH_PROMISE on a stream unless that stream is
+6.6/36 reader
+  Since PUSH_PROMISE reserves a stream, ignoring a PUSH_PROMISE frame
+6.6/37 Net.Http2.State.canSend, Net.Http2.State.receive
+  A receiver MUST treat the receipt of a PUSH_PROMISE on a stream that is
+6.6/38 Net.Http2.State.canSend, Net.Http2.State.receive
+  However, an endpoint that has sent RST_STREAM on the associated stream
+6.6/39 Net.Http2.Connection.act
+  A receiver MUST treat the receipt of a PUSH_PROMISE that promises an
+6.6/40 Net.Http2.Connection.act
+  Note that an illegal stream identifier is an identifier for a stream that
+6.6/41 Net.Http2.PushPromiseFrame, Net.Http2.PushPromiseFrame.codec
+  The total number of padding octets is determined by the value of the Pad
+6.6/42 Net.Http2.readFrame
+  If the length of the padding is the length of the frame payload or
+6.6/43 reader
+  | Note: A frame can be increased in size by one octet by | including a
+6.7/1 reader
+  The PING frame (type=0x06) is a mechanism for measuring a minimal
+6.7/2 Net.Http2.Connection.ping
+  PING frames can be sent from any endpoint.
+6.7/3 Net.Http2.PingFrame, Net.Http2.PingFrame.codec
+  PING Frame { Length (24) = 0x08, Type (8) = 0x06,
+6.7/4 Net.Http2.PingFrame, Net.Http2.PingFrame.codec
+  Unused Flags (7), ACK Flag (1),
+6.7/5 Net.Http2.PingFrame, Net.Http2.PingFrame.codec
+  Reserved (1), Stream Identifier (31) = 0,
+6.7/6 Net.Http2.PingFrame, Net.Http2.PingFrame.codec
+  Opaque Data (64), }
+6.7/7 reader
+  Figure 9: PING Frame Format
+6.7/8 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.7/9 Net.Http2.headerFailure?, Net.Http2.PingFrame
+  In addition to the frame header, PING frames MUST contain 8 octets of
+6.7/10 reader
+  A sender can include any value it chooses and use those octets in any
+6.7/11 Net.Http2.Connection.act
+  Receivers of a PING frame that does not include an ACK flag MUST send a
+6.7/12 Net.Http2.pongsFirst, Net.Http2.Connection.received
+  PING responses SHOULD be given higher priority than any other frame.
+6.7/13 head
+  The PING frame defines the following flags:
+6.7/14 Net.Http2.PingFrame, Net.Http2.PingFrame.codec
+  ACK (0x01): When set, the ACK flag indicates that this PING frame is a
+6.7/15 Net.Http2.Connection.act
+  An endpoint MUST set this flag in PING responses.
+6.7/16 Net.Http2.Connection.act
+  An endpoint MUST NOT respond to PING frames containing this flag.
+6.7/17 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  PING frames are not associated with any individual stream.
+6.7/18 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  If a PING frame is received with a Stream Identifier field value other
+6.7/19 Net.Http2.headerFailure?, Net.Http2.PingFrame
+  Receipt of a PING frame with a length field value other than 8 MUST be
+6.8/1 reader
+  The GOAWAY frame (type=0x07) is used to initiate shutdown of a connection
+6.8/2 reader
+  GOAWAY allows an endpoint to gracefully stop accepting new streams while
+6.8/3 reader
+  This enables administrative actions, like server maintenance.
+6.8/4 reader
+  There is an inherent race condition between an endpoint starting new
+6.8/5 Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  To deal with this case, the GOAWAY contains the stream identifier of the
+6.8/6 reader
+  For instance, if the server sends a GOAWAY frame, the identified stream
+6.8/7 Net.Http2.Connection.receive, Net.Http2.Connection.takePromise
+  Once the GOAWAY is sent, the sender will ignore frames sent on streams
+6.8/8 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  Receivers of a GOAWAY frame MUST NOT open additional streams on the
+6.8/9 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  If the receiver of the GOAWAY has sent data on streams with a higher
+6.8/10 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  The receiver of the GOAWAY frame can treat the streams as though they had
+6.8/11 Net.Http2.Connection.leave
+  Endpoints SHOULD always send a GOAWAY frame before closing a connection
+6.8/12 reader
+  For example, if an HTTP client sends a POST at the same time that a
+6.8/13 Net.Http2.Connection.fail
+  An endpoint might choose to close a connection without sending a GOAWAY
+6.8/14 Net.Http2.Connection.leave
+  A GOAWAY frame might not immediately precede closing of the connection; a
+6.8/15 Net.Http2.GoawayFrame, Net.Http2.GoawayFrame.codec
+  GOAWAY Frame { Length (24), Type (8) = 0x07,
+6.8/16 Net.Http2.GoawayFrame, Net.Http2.GoawayFrame.codec
+  Unused Flags (8),
+6.8/17 Net.Http2.GoawayFrame, Net.Http2.GoawayFrame.codec
+  Reserved (1), Stream Identifier (31) = 0,
+6.8/18 Net.Http2.GoawayFrame, Net.Http2.GoawayFrame.codec
+  Reserved (1), Last-Stream-ID (31), Error Code (32), Additional Debug Data
+6.8/19 reader
+  Figure 10: GOAWAY Frame Format
+6.8/20 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.8/21 reader
+  The GOAWAY frame does not define any flags.
+6.8/22 Net.Http2.headerFailure?
+  The GOAWAY frame applies to the connection, not a specific stream.
+6.8/23 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  An endpoint MUST treat a GOAWAY frame with a stream identifier other than
+6.8/24 Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  The last stream identifier in the GOAWAY frame contains the highest-
+6.8/25 reader
+  All streams up to and including the identified stream might have been
+6.8/26 Net.Http2.Connection.fail, Net.Http2.Connection.leave
+  The last stream identifier can be set to 0 if no streams were processed.
+6.8/27 reader
+  | Note: In this context, "processed" means that some data from | the
+6.8/28 Net.Http2.Connection.ended
+  If a connection terminates without a GOAWAY frame, the last stream
+6.8/29 Net.Http2.Connection.ended
+  On streams with lower- or equal-numbered identifiers that were not closed
+6.8/30 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  Any protocol activity that uses higher-numbered streams can be safely
+6.8/31 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  Activity on streams numbered lower than or equal to the last stream
+6.8/32 Net.Http2.Connection.leave
+  The sender of a GOAWAY frame might gracefully shut down a connection by
+6.8/33 Net.Http2.Connection.leave
+  An endpoint MAY send multiple GOAWAY frames if circumstances change.
+6.8/34 reader
+  For instance, an endpoint that sends GOAWAY with NO_ERROR during graceful
+6.8/35 Net.Http2.Connection.takeGoaway, Net.Http2.Connection.canOpen
+  The last stream identifier from the last GOAWAY frame received indicates
+6.8/36 Net.Http2.Connection.lastTaken, Net.Http2.Connection.leave, Net.Http2.Connection.fail
+  Endpoints MUST NOT increase the value they send in the last stream
+6.8/37 reader
+  A client that is unable to retry requests loses all requests that are in
+6.8/38 reader
+  This is especially true for intermediaries that might not be serving
+6.8/39 out what a server does is a choice
+  A server that is attempting to gracefully shut down a connection SHOULD
+6.8/40 Net.Http2.Connection.leave
+  This signals to the client that a shutdown is imminent and that
+6.8/41 out what a server does is a choice
+  After allowing time for any in-flight stream creation (at least one
+6.8/42 reader
+  This ensures that a connection can be cleanly shut down without losing
+6.8/43 Net.Http2.Connection.receive, Net.Http2.Connection.takePromise
+  After sending a GOAWAY frame, the sender can discard frames for streams
+6.8/44 Net.Http2.Connection.receive, Net.Http2.Connection.takePromise
+  However, any frames that alter connection state cannot be completely
+6.8/45 Net.Http2.Connection.receive, Net.Http2.Connection.takePromise
+  For instance, HEADERS, PUSH_PROMISE, and CONTINUATION frames MUST be
+6.8/46 reader
+  Failure to process these frames can cause flow control or field section
+6.8/47 Net.Http2.GoawayFrame, Net.Http2.Connection.fail
+  The GOAWAY frame also contains a 32-bit error code (Section 7) that
+6.8/48 Net.Http2.GoawayFrame, Net.Http2.Connection.fail
+  Endpoints MAY append opaque data to the frame payload of any GOAWAY
+6.8/49 Net.Http2.GoawayFrame, Net.Http2.Connection.fail
+  Additional debug data is intended for diagnostic purposes only and
+6.8/50 reader
+  Debug information could contain security- or privacy-sensitive data.
+6.8/51 out it says what others may consider
+  Logged or otherwise persistently stored debug data MUST have adequate
+6.9/1 reader
+  The WINDOW_UPDATE frame (type=0x08) is used to implement flow control;
+6.9/2 Net.Http2.Connection.takeData, Net.Http2.Connection.sendData
+  Flow control operates at two levels: on each individual stream and on the
+6.9/3 reader
+  Both types of flow control are hop by hop, that is, only between the two
+6.9/4 reader
+  Intermediaries do not forward WINDOW_UPDATE frames between dependent
+6.9/5 reader
+  However, throttling of data transfer by any receiver can indirectly cause
+6.9/6 Net.Http2.Connection.takeData, Net.Http2.Connection.sendData
+  Flow control only applies to frames that are identified as being subject
+6.9/7 Net.Http2.Connection.takeData, Net.Http2.Connection.sendData
+  Of the frame types defined in this document, this includes only DATA
+6.9/8 Net.Http2.Connection.takeData, Net.Http2.Connection.sendData
+  Frames that are exempt from flow control MUST be accepted and processed,
+6.9/9 Net.Http2.Connection.takeData
+  A receiver MAY respond with a stream error (Section 5.4.2) or connection
+6.9/10 Net.Http2.WindowUpdateFrame, Net.Http2.WindowUpdateFrame.codec
+  WINDOW_UPDATE Frame { Length (24) = 0x04, Type (8) = 0x08,
+6.9/11 Net.Http2.WindowUpdateFrame, Net.Http2.WindowUpdateFrame.codec
+  Unused Flags (8),
+6.9/12 Net.Http2.WindowUpdateFrame, Net.Http2.WindowUpdateFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.9/13 Net.Http2.WindowUpdateFrame, Net.Http2.WindowUpdateFrame.codec
+  Reserved (1), Window Size Increment (31), }
+6.9/14 reader
+  Figure 11: WINDOW_UPDATE Frame Format
+6.9/15 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.9/16 Net.Http2.WindowUpdateFrame, Net.Http2.WindowUpdateFrame.codec
+  The frame payload of a WINDOW_UPDATE frame is one reserved bit plus an
+6.9/17 Net.Http2.WindowUpdateFrame, Net.Http2.Connection.giveRoom
+  The legal range for the increment to the flow-control window is 1 to
+6.9/18 reader
+  The WINDOW_UPDATE frame does not define any flags.
+6.9/19 Net.Http2.Connection.takeWindow, Net.Http2.State.receive
+  The WINDOW_UPDATE frame can be specific to a stream or to the entire
+6.9/20 Net.Http2.Connection.takeWindow, Net.Http2.State.receive
+  In the former case, the frame's stream identifier indicates the affected
+6.9/21 Net.Http2.Connection.takeWindow, Net.Http2.State.receive
+  A receiver MUST treat the receipt of a WINDOW_UPDATE frame with a
+6.9/22 Net.Http2.Connection.takeWindow, Net.Http2.State.receive
+  WINDOW_UPDATE can be sent by a peer that has sent a frame with the
+6.9/23 reader
+  This means that a receiver could receive a WINDOW_UPDATE frame on a
+6.9/24 Net.Http2.Connection.takeWindow, Net.Http2.State.receive
+  A receiver MUST NOT treat this as an error (see Section 5.1).
+6.9/25 Net.Http2.Connection.takeData, Net.Http2.Connection.countData, Net.Http2.Connection.refuse, Net.Http2.Connection.misplaced
+  A receiver that receives a flow-controlled frame MUST always account for
+6.9/26 reader
+  This is necessary even if the frame is in error.
+6.9/27 reader
+  The sender counts the frame toward the flow-control window, but if the
+6.9/28 Net.Http2.headerFailure?
+  A WINDOW_UPDATE frame with a length other than 4 octets MUST be treated
+6.9.1/1 Net.Http2.Stream, Net.Http2.Connection
+  Flow control in HTTP/2 is implemented using a window kept by each sender
+6.9.1/2 reader
+  The flow-control window is a simple integer value that indicates how many
+6.9.1/3 Net.Http2.Stream, Net.Http2.Connection
+  Two flow-control windows are applicable: the stream flow-control window
+6.9.1/4 Net.Http2.Connection.sendData, Net.Http2.Connection.room
+  The sender MUST NOT send a flow-controlled frame with a length that
+6.9.1/5 Net.Http2.Connection.sendData, Net.Http2.Connection.room
+  Frames with zero length with the END_STREAM flag set (that is, an empty
+6.9.1/6 Net.Http2.DataFrame.payload
+  For flow-control calculations, the 9-octet frame header is not counted.
+6.9.1/7 Net.Http2.Connection.sendData, Net.Http2.Connection.room
+  After sending a flow-controlled frame, the sender reduces the space
+6.9.1/8 Net.Http2.Connection.giveRoom, Net.Http2.Connection.countData, Net.Http2.Event
+  The receiver of a frame sends a WINDOW_UPDATE frame as it consumes data
+6.9.1/9 Net.Http2.Connection.giveRoom, Net.Http2.Event
+  Separate WINDOW_UPDATE frames are sent for the stream- and
+6.9.1/10 Net.Http2.Connection.giveRoom, Net.Http2.isWorthwhile, Net.Http2.Choices
+  Receivers are advised to have mechanisms in place to avoid sending
+6.9.1/11 Net.Http2.Connection.takeWindow, Net.Http2.largestWindow
+  A sender that receives a WINDOW_UPDATE frame updates the corresponding
+6.9.1/12 Net.Http2.Connection.takeWindow, Net.Http2.largestWindow
+  A sender MUST NOT allow a flow-control window to exceed 2^31-1 octets.
+6.9.1/13 Net.Http2.Connection.takeWindow, Net.Http2.largestWindow
+  If a sender receives a WINDOW_UPDATE that causes a flow- control window
+6.9.1/14 Net.Http2.Connection.takeWindow, Net.Http2.largestWindow
+  For streams, the sender sends a RST_STREAM with an error code of
+6.9.1/15 reader
+  Flow-controlled frames from the sender and WINDOW_UPDATE frames from the
+6.9.1/16 reader
+  This property allows a receiver to aggressively update the window size
+6.9.2/1 Net.Http2.Connection, Net.Http2.Connection.peer
+  When an HTTP/2 connection is first established, new streams are created
+6.9.2/2 Net.Http2.Connection, Net.Http2.Connection.peer
+  The connection flow-control window is also 65,535 octets.
+6.9.2/3 Net.Http2.Connection, Net.Http2.Connection.peer
+  Both endpoints can adjust the initial window size for new streams by
+6.9.2/4 Net.Http2.Connection.takeSettings
+  The connection flow-control window can only be changed using
+6.9.2/5 Net.Http2.Connection, Net.Http2.Connection.peer
+  Prior to receiving a SETTINGS frame that sets a value for
+6.9.2/6 Net.Http2.Connection, Net.Http2.Connection.peer
+  Similarly, the connection flow-control window is set based on the default
+6.9.2/7 Net.Http2.Connection.takeSettings
+  In addition to changing the flow-control window for streams that are not
+6.9.2/8 Net.Http2.Connection.takeSettings
+  When the value of SETTINGS_INITIAL_WINDOW_SIZE changes, a receiver MUST
+6.9.2/9 Net.Http2.Connection.takeSettings
+  A change to SETTINGS_INITIAL_WINDOW_SIZE can cause the available space in
+6.9.2/10 Net.Http2.Stream, Net.Http2.Connection.room
+  A sender MUST track the negative flow-control window and MUST NOT send
+6.9.2/11 Net.Http2.Stream, Net.Http2.Connection.room
+  For example, if the client sends 60 KB immediately on connection
+6.9.2/12 Net.Http2.Stream, Net.Http2.Connection.room
+  The client retains a negative flow-control window until WINDOW_UPDATE
+6.9.2/13 Net.Http2.Connection.takeSettings
+  A SETTINGS frame cannot alter the connection flow-control window.
+6.9.2/14 Net.Http2.Connection.takeSettings
+  An endpoint MUST treat a change to SETTINGS_INITIAL_WINDOW_SIZE that
+6.9.3/1 Net.Http2.Connection.changeSettings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeData
+  A receiver that wishes to use a smaller flow-control window than the
+6.9.3/2 Net.Http2.Connection.changeSettings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeData
+  However, the receiver MUST be prepared to receive data that exceeds this
+6.9.3/3 Net.Http2.Connection.changeSettings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeData
+  After sending a SETTINGS frame that reduces the initial flow-control
+6.9.3/4 reader
+  Allowing streams to continue does not allow the receiver to immediately
+6.9.3/5 reader
+  Progress on these streams can also stall, since WINDOW_UPDATE frames are
+6.9.3/6 Net.Http2.Connection.changeSettings, Net.Http2.Connection.takeAcknowledgment, Net.Http2.Connection.takeData
+  The receiver MAY instead send a RST_STREAM with an error code of
+6.10/1 Net.Http2.blockFrames
+  The CONTINUATION frame (type=0x09) is used to continue a sequence of
+6.10/2 Net.Http2.blockFrames
+  Any number of CONTINUATION frames can be sent, as long as the preceding
+6.10/3 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  CONTINUATION Frame { Length (24), Type (8) = 0x09,
+6.10/4 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  Unused Flags (5), END_HEADERS Flag (1), Unused Flags (2),
+6.10/5 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  Reserved (1), Stream Identifier (31),
+6.10/6 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  Field Block Fragment (..), }
+6.10/7 reader
+  Figure 12: CONTINUATION Frame Format
+6.10/8 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+6.10/9 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  The CONTINUATION frame payload contains a field block fragment (Section
+6.10/10 head
+  The CONTINUATION frame defines the following flag:
+6.10/11 Net.Http2.ContinuationFrame, Net.Http2.ContinuationFrame.codec
+  END_HEADERS (0x04): When set, the END_HEADERS flag indicates that this
+6.10/12 Net.Http2.blockFrames
+  If the END_HEADERS flag is not set, this frame MUST be followed by
+6.10/13 Net.Http2.Connection.receive, Net.Http2.Connection.act
+  A receiver MUST treat the receipt of any other type of frame or a frame
+6.10/14 reader
+  The CONTINUATION frame changes the connection state as defined in Section
+6.10/15 Net.Http2.headerFailure?
+  CONTINUATION frames MUST be associated with a stream.
+6.10/16 Net.Http2.headerFailure?
+  If a CONTINUATION frame is received with a Stream Identifier field of
+6.10/17 Net.Http2.Connection.receive, Net.Http2.Connection.act
+  A CONTINUATION frame MUST be preceded by a HEADERS, PUSH_PROMISE or
+6.10/18 Net.Http2.Connection.receive, Net.Http2.Connection.act
+  A recipient that observes violation of this rule MUST respond with a
+7/1 Net.Http2.Failure, Net.Http2.RstStreamFrame, Net.Http2.GoawayFrame
+  Error codes are 32-bit fields that are used in RST_STREAM and GOAWAY
+7/2 reader
+  Error codes share a common code space.
+7/3 Net.Http2.Failure, Net.Http2.RstStreamFrame, Net.Http2.GoawayFrame
+  Some error codes apply only to either streams or the entire connection
+7/4 head
+  The following error codes are defined:
+7/5 Net.Http2.ErrorCode.NO_ERROR
+  NO_ERROR (0x00): The associated condition is not a result of an error.
+7/6 reader
+  For example, a GOAWAY might include this code to indicate graceful
+7/7 Net.Http2.ErrorCode.PROTOCOL_ERROR
+  PROTOCOL_ERROR (0x01): The endpoint detected an unspecific protocol
+7/8 Net.Http2.ErrorCode.PROTOCOL_ERROR
+  This error is for use when a more specific error code is not available.
+7/9 Net.Http2.ErrorCode.INTERNAL_ERROR
+  INTERNAL_ERROR (0x02): The endpoint encountered an unexpected internal
+7/10 Net.Http2.ErrorCode.FLOW_CONTROL_ERROR
+  FLOW_CONTROL_ERROR (0x03): The endpoint detected that its peer violated
+7/11 Net.Http2.ErrorCode.SETTINGS_TIMEOUT
+  SETTINGS_TIMEOUT (0x04): The endpoint sent a SETTINGS frame but did not
+7/12 reader
+  See Section 6.5.3 ("Settings Synchronization").
+7/13 Net.Http2.ErrorCode.STREAM_CLOSED
+  STREAM_CLOSED (0x05): The endpoint received a frame after a stream was
+7/14 Net.Http2.ErrorCode.FRAME_SIZE_ERROR
+  FRAME_SIZE_ERROR (0x06): The endpoint received a frame with an invalid
+7/15 Net.Http2.ErrorCode.REFUSED_STREAM
+  REFUSED_STREAM (0x07): The endpoint refused the stream prior to
+7/16 Net.Http2.ErrorCode.CANCEL
+  CANCEL (0x08): The endpoint uses this error code to indicate that the
+7/17 Net.Http2.ErrorCode.COMPRESSION_ERROR
+  COMPRESSION_ERROR (0x09): The endpoint is unable to maintain the field
+7/18 Net.Http2.ErrorCode.CONNECT_ERROR
+  CONNECT_ERROR (0x0a): The connection established in response to a CONNECT
+7/19 Net.Http2.ErrorCode.ENHANCE_YOUR_CALM
+  ENHANCE_YOUR_CALM (0x0b): The endpoint detected that its peer is
+7/20 Net.Http2.ErrorCode.INADEQUATE_SECURITY
+  INADEQUATE_SECURITY (0x0c): The underlying transport has properties that
+7/21 Net.Http2.ErrorCode.HTTP_1_1_REQUIRED
+  HTTP_1_1_REQUIRED (0x0d): The endpoint requires that HTTP/1.1 be used
+7/22 Net.Http2.knownCode
+  Unknown or unsupported error codes MUST NOT trigger any special behavior.
+7/23 Net.Http2.knownCode
+  These MAY be treated by an implementation as being equivalent to
+8/1 reader
+  HTTP/2 is an instantiation of the HTTP message abstraction (Section 6 of
+8.1/1 Net.Http2.Connection.request
+  A client sends an HTTP request on a new stream, using a previously unused
+8.1/2 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  A server sends an HTTP response on the same stream as the request.
+8.1/3 head
+  An HTTP message (request or response) consists of:
+8.1/4 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  1. one HEADERS frame (followed by zero or more CONTINUATION frames)
+8.1/5 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  2. zero or more DATA frames containing the message content (see Section
+8.1/6 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  3. optionally, one HEADERS frame (followed by zero or more CONTINUATION
+8.1/7 out what a server does is a choice
+  For a response only, a server MAY send any number of interim responses
+8.1/8 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  An interim response consists of a HEADERS frame (which might be followed
+8.1/9 Net.Http2.Inbound.fields
+  A HEADERS frame with the END_STREAM flag set that carries an
+8.1/10 Net.Http2.Block, Net.Http2.Connection.receive
+  The last frame in the sequence bears an END_STREAM flag, noting that a
+8.1/11 Net.Http2.Block, Net.Http2.Connection.receive
+  Other frames (from any stream) MUST NOT occur between the HEADERS frame
+8.1/12 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  HTTP/2 uses DATA frames to carry message content.
+8.1/13 Net.Http2.isOfConnection
+  The chunked transfer encoding defined in Section 7.1 of [HTTP/1.1] cannot
+8.1/14 Net.Http2.Connection.sendTrailers, Net.Http2.Inbound.fields
+  Trailer fields are carried in a field block that also terminates the
+8.1/15 Net.Http2.Connection.sendTrailers, Net.Http2.Inbound.fields
+  That is, trailer fields comprise a sequence starting with a HEADERS
+8.1/16 Net.Http2.readTrailers, Net.Http2.trailers?
+  Trailers MUST NOT include pseudo-header fields (Section 8.3).
+8.1/17 Net.Http2.readTrailers, Net.Http2.Connection.sendTrailers
+  An endpoint that receives pseudo-header fields in trailers MUST treat the
+8.1/18 Net.Http2.Inbound.fields
+  An endpoint that receives a HEADERS frame without the END_STREAM flag set
+8.1/19 Net.Http2.Connection.request
+  An HTTP request/response exchange fully consumes a single stream.
+8.1/20 Net.Http2.Connection.request
+  A request starts with the HEADERS frame that puts the stream into the
+8.1/21 Net.Http2.Connection.request, Net.Http2.Connection.sendData, Net.Http2.Connection.endInbound
+  The request ends with a frame with the END_STREAM flag set, which causes
+8.1/22 Net.Http2.Inbound, Net.Http2.Inbound.fields, Net.Http2.Inbound.data
+  A response stream starts with zero or more interim responses in HEADERS
+8.1/23 Net.Http2.Connection.request, Net.Http2.Connection.sendData, Net.Http2.Connection.endInbound
+  An HTTP response is complete after the server sends -- or the client
+8.1/24 out what a server does is a choice
+  A server can send a complete response prior to the client sending an
+8.1/25 out what a server does is a choice
+  When this is true, a server MAY request that the client abort
+8.1/26 Net.Http2.Connection.takeReset
+  Clients MUST NOT discard responses as a result of receiving such a
+8.1.1/1 Net.Http2.Malformed, Net.Http2.Connection.takeFields, Net.Http2.Connection.takeData
+  A malformed request or response is one that is an otherwise valid
+8.1.1/2 Net.Http2.Inbound.canEnd, Net.Http2.Inbound.fields
+  A request or response that includes message content can include a
+8.1.1/3 Net.Http2.Inbound.canEnd, Net.Http2.Inbound.fields
+  A request or response is also malformed if the value of a content-length
+8.1.1/4 reader
+  For example, 204 or 304 responses contain no content, as does the
+8.1.1/5 Net.Http2.Inbound.canEnd, Net.Http2.Inbound.fields
+  A response that is defined to have no content, as described in Section
+8.1.1/6 out what an intermediary does is outside of the browser
+  Intermediaries that process HTTP requests or responses (i.e., any
+8.1.1/7 Net.Http2.Malformed, Net.Http2.Connection.takeFields, Net.Http2.Connection.takeData
+  Malformed requests or responses that are detected MUST be treated as a
+8.1.1/8 out what a server does is a choice
+  For malformed requests, a server MAY send an HTTP response prior to
+8.1.1/9 Net.Http2.Malformed, Net.Http2.Connection.takeFields, Net.Http2.Connection.takeData
+  Clients MUST NOT accept a malformed response.
+8.1.1/10 reader
+  Endpoints that progressively process messages might have performed some
+8.1.1/11 reader
+  For instance, it might be possible to generate an informational or 404
+8.1.1/12 reader
+  Similarly, intermediaries might forward incomplete messages before
+8.1.1/13 out what a server does is a choice
+  A server MAY generate a final response before receiving an entire request
+8.1.1/14 reader
+  These requirements are intended to protect against several types of
+8.2/1 reader
+  HTTP fields (Section 5 of [HTTP]) are conveyed by HTTP/2 in the HEADERS,
+8.2/2 Net.Http2.sentFields, Net.Http2.Head.of, Net.Http2.trailers?
+  Field names MUST be converted to lowercase when constructing an HTTP/2
+8.2.1/1 reader
+  The definitions of field names and values in HTTP prohibit some
+8.2.1/2 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields, Net.Http2.Head.isValid, Net.Http2.trailers?
+  HTTP/2 implementations SHOULD validate field names and values according
+8.2.1/3 reader
+  Failure to validate fields can be exploited for request smuggling
+8.2.1/4 reader
+  In particular, unvalidated fields might enable attacks when messages are
+8.2.1/5 head
+  Implementations MUST perform the following minimal validation of field
+8.2.1/6 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields, Net.Http2.Head.isValid, Net.Http2.trailers?
+  * A field name MUST NOT contain characters in the ranges 0x00-0x20,
+8.2.1/7 reader
+  This specifically excludes all non-visible ASCII characters, ASCII SP
+8.2.1/8 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields, Net.Http2.Head.isValid, Net.Http2.trailers?
+  * With the exception of pseudo-header fields (Section 8.3), which have a
+8.2.1/9 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields, Net.Http2.Head.isValid, Net.Http2.trailers?
+  * A field value MUST NOT contain the zero value (ASCII NUL, 0x00), line
+8.2.1/10 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields, Net.Http2.Head.isValid, Net.Http2.trailers?
+  * A field value MUST NOT start or end with an ASCII whitespace character
+8.2.1/11 reader
+  | Note: An implementation that validates fields according to the |
+8.2.1/12 Net.Http2.isName, Net.Http2.isValue, Net.Http2.splitFields
+  A request or response that contains a field that violates any of these
+8.2.1/13 out what an intermediary does is outside of the browser
+  In particular, an intermediary that does not process fields when
+8.2.1/14 out what a server does is a choice
+  When a request message violates one of these requirements, an
+8.2.1/15 reader
+  | Note: Field values that are not valid according to the | definition of
+8.2.2/1 reader
+  HTTP/2 does not use the Connection header field (Section 7.6.1 of [HTTP])
+8.2.2/2 Net.Http2.isOfConnection, Net.Http2.sentFields, Net.Http2.Head.of, Net.Http2.trailers?
+  An endpoint MUST NOT generate an HTTP/2 message containing
+8.2.2/3 Net.Http2.isOfConnection, Net.Http2.sentFields, Net.Http2.Head.of, Net.Http2.trailers?
+  This includes the Connection header field and those listed as having
+8.2.2/4 Net.Http2.splitFields
+  Any message containing connection- specific header fields MUST be treated
+8.2.2/5 Net.Http2.isOfConnection, Net.Http2.sentFields, Net.Http2.Head.of, Net.Http2.trailers?
+  The only exception to this is the TE header field, which MAY be present
+8.2.2/6 out what an intermediary does is outside of the browser
+  An intermediary transforming an HTTP/1.x message to HTTP/2 MUST remove
+8.2.2/7 reader
+  | Note: HTTP/2 purposefully does not support upgrade to another |
+8.2.2/8 reader
+  The handshake methods described in Section 3 are | believed sufficient to
+8.2.3/1 reader
+  The Cookie header field [COOKIE] uses a semicolon (";") to delimit
+8.2.3/2 reader
+  This header field contains multiple values, but does not use a COMMA
+8.2.3/3 reader
+  This can significantly reduce compression efficiency, as updates to
+8.2.3/4 Net.Http2.splitCookies
+  To allow for better compression efficiency, the Cookie header field MAY
+8.2.3/5 Net.Http2.joinCookies
+  If there are multiple Cookie header fields after decompression, these
+8.2.3/6 head
+  Therefore, the following two lists of Cookie header fields are
+8.2.3/7 Net.Test.Http2.cookies_of_rfc9113
+  cookie: a=b; c=d; e=f
+8.2.3/8 Net.Test.Http2.cookies_of_rfc9113
+  cookie: a=b cookie: c=d cookie: e=f
+8.3/1 Net.Http2.isPseudo
+  HTTP/2 uses special pseudo-header fields beginning with a ':' character
+8.3/2 reader
+  Pseudo-header fields are not HTTP header fields.
+8.3/3 Net.Http2.Head.of
+  Endpoints MUST NOT generate pseudo-header fields other than those defined
+8.3/4 reader
+  Note that an extension could negotiate the use of additional
+8.3/5 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  Pseudo-header fields are only valid in the context in which they are
+8.3/6 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  Pseudo-header fields defined for requests MUST NOT appear in responses;
+8.3/7 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  Pseudo-header fields MUST NOT appear in a trailer section.
+8.3/8 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  Endpoints MUST treat a request or response that contains undefined or
+8.3/9 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  All pseudo-header fields MUST appear in a field block before all regular
+8.3/10 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  Any request or response that contains a pseudo- header field that appears
+8.3/11 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  The same pseudo-header field name MUST NOT appear more than once in a
+8.3/12 Net.Http2.splitFields, Net.Http2.Head.parse, Net.Http2.readResponse, Net.Http2.readTrailers
+  A field block for an HTTP request or response that contains a repeated
+8.3.1/1 head
+  The following pseudo-header fields are defined for HTTP/2 requests:
+8.3.1/2 Net.Http2.Head.of, Net.Http2.Head.fields
+  * The ":method" pseudo-header field includes the HTTP method (Section 9
+8.3.1/3 Net.Http2.Head.of, Net.Http2.Head.fields
+  * The ":scheme" pseudo-header field includes the scheme portion of the
+8.3.1/4 Net.Http2.Head.of, Net.Http2.Head.fields
+  The scheme is taken from the target URI (Section 3.1 of [RFC3986]) when
+8.3.1/5 Net.Http2.Head.of, Net.Http2.Head.fields
+  Scheme is omitted for CONNECT requests (Section 8.5).
+8.3.1/6 reader
+  ":scheme" is not restricted to "http" and "https" schemed URIs.
+8.3.1/7 out what an intermediary does is outside of the browser
+  A proxy or gateway can translate requests for non-HTTP schemes, enabling
+8.3.1/8 Net.Http2.Head.of, Net.Http2.Head.fields
+  * The ":authority" pseudo-header field conveys the authority portion
+8.3.1/9 out what a server does is a choice
+  The recipient of an HTTP/2 request MUST NOT use the Host header field to
+8.3.1/10 Net.Http2.Head.of, Net.Http2.Head.fields
+  Clients that generate HTTP/2 requests directly MUST use the ":authority"
+8.3.1/11 Net.Http2.Head.of, Net.Http2.Head.fields
+  Clients MUST NOT generate a request with a Host header field that differs
+8.3.1/12 out what a server does is a choice
+  A server SHOULD treat a request as malformed if it contains a Host header
+8.3.1/13 reader
+  The values of fields need to be normalized to compare them (see Section
+8.3.1/14 out what an intermediary does is outside of the browser
+  An origin server can apply any normalization method, whereas other
+8.3.1/15 out what an intermediary does is outside of the browser
+  An intermediary that forwards a request over HTTP/2 MUST construct an
+8.3.1/16 reader
+  Note that the Host header field is not the sole source of this
+8.3.1/17 out what an intermediary does is outside of the browser
+  An intermediary that needs to generate a Host header field (which might
+8.3.1/18 reader
+  This replaces any existing Host field to avoid potential vulnerabilities
+8.3.1/19 out what an intermediary does is outside of the browser
+  An intermediary that forwards a request over HTTP/2 MAY retain any Host
+8.3.1/20 reader
+  Note that request targets for CONNECT or asterisk-form OPTIONS requests
+8.3.1/21 Net.Http2.Head.of, Net.Http2.Head.fields
+  ":authority" MUST NOT include the deprecated userinfo subcomponent for
+8.3.1/22 Net.Http2.Head.of, Net.Http2.Head.fields
+  * The ":path" pseudo-header field includes the path and query parts of
+8.3.1/23 Net.Http2.Head.of, Net.Http2.Head.fields
+  A request in asterisk form (for OPTIONS) includes the value '*' for the
+8.3.1/24 Net.Http2.Head.of, Net.Http2.Head.fields
+  This pseudo-header field MUST NOT be empty for "http" or "https" URIs;
+8.3.1/25 head
+  The exceptions to this rule are:
+8.3.1/26 Net.Http2.Head.of, Net.Http2.Head.fields
+  - an OPTIONS request for an "http" or "https" URI that does not include a
+8.3.1/27 Net.Http2.Head.of, Net.Http2.Head.fields
+  - CONNECT requests (Section 8.5), where the ":path" pseudo-header field
+8.3.1/28 Net.Http2.Head.parse
+  All HTTP/2 requests MUST include exactly one valid value for the
+8.3.1/29 Net.Http2.Head.parse
+  An HTTP request that omits mandatory pseudo-header fields is malformed
+8.3.1/30 reader
+  Individual HTTP/2 requests do not carry an explicit indicator of protocol
+8.3.1/31 Net.Http2.Head.parse
+  All HTTP/2 requests implicitly have a protocol version of "2.0" (see
+8.3.2/1 Net.Http2.readResponse
+  For HTTP/2 responses, a single ":status" pseudo-header field is defined
+8.3.2/2 Net.Http2.readResponse
+  This pseudo-header field MUST be included in all responses, including
+8.3.2/3 Net.Http2.readResponse
+  HTTP/2 responses implicitly have a protocol version of "2.0".
+8.4/1 reader
+  HTTP/2 allows a server to preemptively send (or "push") responses (along
+8.4/2 reader
+  Server push was designed to allow a server to improve client- perceived
+8.4/3 reader
+  For example, a request for HTML is often followed by requests for
+8.4/4 reader
+  When these requests are pushed, the client does not need to wait to
+8.4/5 reader
+  In practice, server push is difficult to use effectively, because it
+8.4/6 reader
+  Errors in prediction can lead to performance degradation, due to the
+8.4/7 reader
+  In particular, pushing any significant amount of data can cause
+8.4/8 Net.Http2.Settings
+  A client can request that server push be disabled, though this is
+8.4/9 Net.Http2.Settings
+  The SETTINGS_ENABLE_PUSH setting can be set to 0 to indicate that server
+8.4/10 Net.Http2.isGoodPromise, Net.Http2.Connection.takePromise
+  Promised requests MUST be safe (see Section 9.2.1 of [HTTP]) and
+8.4/11 Net.Http2.isGoodPromise, Net.Http2.Connection.takePromise
+  Promised requests cannot include any content or a trailer section.
+8.4/12 Net.Http2.isGoodPromise, Net.Http2.Connection.takePromise
+  Clients that receive a promised request that is not cacheable, that is
+8.4/13 reader
+  Note that this could result in the promised stream being reset if the
+8.4/14 Net.Http.canStore, Net.Http.storePushed
+  Pushed responses that are cacheable (see Section 3 of [CACHING]) can be
+8.4/15 Net.Http.lookPushed
+  Pushed responses are considered successfully validated on the origin
+8.4/16 Net.Http.canStore, Net.Http.storePushed
+  Pushed responses that are not cacheable MUST NOT be stored by any HTTP
+8.4/17 Net.Http.canStore, Net.Http.storePushed
+  They MAY be made available to the application separately.
+8.4/18 out what a server does is a choice
+  The server MUST include a value in the ":authority" pseudo-header field
+8.4/19 Net.Http2.isGoodPromise, Net.Http2.Connection.takePromise
+  A client MUST treat a PUSH_PROMISE for which the server is not
+8.4/20 out what an intermediary does is outside of the browser
+  An intermediary can receive pushes from the server and choose not to
+8.4/21 out what an intermediary does is outside of the browser
+  In other words, how to make use of the pushed information is up to that
+8.4/22 out what an intermediary does is outside of the browser
+  Equally, the intermediary might choose to make additional pushes to the
+8.4/23 Net.Http2.State.receive
+  A client cannot push.
+8.4/24 out what a server does is a choice
+  Thus, servers MUST treat the receipt of a PUSH_PROMISE frame as a
+8.4/25 out what a server does is a choice
+  A server cannot set the SETTINGS_ENABLE_PUSH setting to a value other
+8.4.1/1 reader
+  Server push is semantically equivalent to a server responding to a
+8.4.1/2 reader
+  The PUSH_PROMISE frame includes a field block that contains control data
+8.4.1/3 reader
+  It is not possible to push a response to a request that includes message
+8.4.1/4 Net.Http2.State.receive, Net.Http2.Connection.takePromise
+  Promised requests are always associated with an explicit request from the
+8.4.1/5 reader
+  The PUSH_PROMISE frames sent by the server are sent on that explicit
+8.4.1/6 out what a server does is a choice
+  The PUSH_PROMISE frame also includes a promised stream identifier, chosen
+8.4.1/7 Net.Http2.Connection.takePromise
+  The header fields in PUSH_PROMISE and any subsequent CONTINUATION frames
+8.4.1/8 out what a server does is a choice
+  The server MUST include a method in the ":method" pseudo-header field
+8.4.1/9 Net.Http2.Connection.takePromise
+  If a client receives a PUSH_PROMISE that does not include a complete and
+8.4.1/10 out what a server does is a choice
+  The server SHOULD send PUSH_PROMISE (Section 6.6) frames prior to sending
+8.4.1/11 reader
+  This avoids a race where clients issue requests prior to receiving any
+8.4.1/12 reader
+  For example, if the server receives a request for a document containing
+8.4.1/13 reader
+  Similarly, if the server pushes resources referenced by the field block
+8.4.1/14 Net.Http2.State.canSend
+  PUSH_PROMISE frames MUST NOT be sent by the client.
+8.4.1/15 out what a server does is a choice
+  PUSH_PROMISE frames can be sent by the server on any client-initiated
+8.4.1/16 reader
+  PUSH_PROMISE frames are interspersed with the frames that comprise a
+8.4.1/17 Net.Http2.Connection.takePromise
+  Sending a PUSH_PROMISE frame creates a new stream and puts the stream
+8.4.2/1 reader
+  After sending the PUSH_PROMISE frame, the server can begin delivering the
+8.4.2/2 reader
+  The server uses this stream to transmit an HTTP response, using the same
+8.4.2/3 reader
+  This stream becomes "half-closed" to the client (Section 5.1) after the
+8.4.2/4 Net.Http2.Connection.promisedFor?
+  Once a client receives a PUSH_PROMISE frame and chooses to accept the
+8.4.2/5 Net.Http2.Connection.cancel, Net.Http2.Connection.takePromise
+  If the client determines, for any reason, that it does not wish to
+8.4.2/6 Net.Http2.Settings, Net.Http2.Connection.takeFields
+  A client can use the SETTINGS_MAX_CONCURRENT_STREAMS setting to limit the
+8.4.2/7 Net.Http2.Settings, Net.Http2.Connection.takeFields
+  Advertising a SETTINGS_MAX_CONCURRENT_STREAMS value of zero prevents the
+8.4.2/8 reader
+  However, this does not prevent the server from reserving streams using
+8.4.2/9 reader
+  Clients that do not wish to receive pushed resources need to reset any
+8.4.2/10 Net.Http2.isGoodPromise, Net.Http.Peer.isAuthoritative
+  Clients receiving a pushed response MUST validate that either the server
+8.4.2/11 Net.Http2.isGoodPromise, Net.Http.Peer.isAuthoritative
+  For example, a server that offers a certificate for only the example.com
+8.4.2/12 Net.Http2.State.after, Net.Http2.Connection.takeFields
+  The response for a PUSH_PROMISE stream begins with a HEADERS frame, which
+8.4.2/13 Net.Http2.State.after, Net.Http2.Connection.takeFields
+  | Note: The client never sends a frame with the END_STREAM flag | set for
+8.5/1 reader
+  The CONNECT method (Section 9.3.6 of [HTTP]) is used to convert an HTTP
+8.5/2 reader
+  CONNECT is primarily used with HTTP proxies to establish a TLS session
+8.5/3 Net.Http2.Inbound.isTunnel, Net.Http2.Connection.breakTunnel, Net.Http2.Connection.closeTunnel
+  In HTTP/2, the CONNECT method establishes a tunnel over a single HTTP/2
+8.5/4 Net.Http2.Head.of
+  A CONNECT header section is constructed as defined in Section 8.3.1
+8.5/5 reader
+  Specifically:
+8.5/6 Net.Http2.Head.of
+  * The ":method" pseudo-header field is set to CONNECT.
+8.5/7 Net.Http2.Head.of
+  * The ":scheme" and ":path" pseudo-header fields MUST be omitted.
+8.5/8 Net.Http2.Head.of
+  * The ":authority" pseudo-header field contains the host and port to
+8.5/9 Net.Http2.Head.parse
+  A CONNECT request that does not conform to these restrictions is
+8.5/10 out what an intermediary does is outside of the browser
+  A proxy that supports CONNECT establishes a TCP connection [TCP] to the
+8.5/11 out what an intermediary does is outside of the browser
+  Once this connection is successfully established, the proxy sends a
+8.5/12 Net.Http2.Inbound.isTunnel, Net.Http2.Connection.breakTunnel, Net.Http2.Connection.closeTunnel
+  After the initial HEADERS frame sent by each peer, all subsequent DATA
+8.5/13 out what an intermediary does is outside of the browser
+  The frame payload of any DATA frames sent by the client is transmitted by
+8.5/14 Net.Http2.Connection.act, Net.Http2.Inbound.fields, Net.Http2.Connection.sendTrailers
+  Frame types other than DATA or stream management frames (RST_STREAM,
+8.5/15 Net.Http2.Connection.closeTunnel, Net.Http2.Connection.endInbound
+  The TCP connection can be closed by either peer.
+8.5/16 Net.Http2.Inbound.isTunnel, Net.Http2.Connection.breakTunnel, Net.Http2.Connection.closeTunnel
+  The END_STREAM flag on a DATA frame is treated as being equivalent to the
+8.5/17 Net.Http2.Inbound.isTunnel, Net.Http2.Connection.breakTunnel, Net.Http2.Connection.closeTunnel
+  A client is expected to send a DATA frame with the END_STREAM flag set
+8.5/18 out what an intermediary does is outside of the browser
+  A proxy that receives a DATA frame with the END_STREAM flag set sends the
+8.5/19 out what an intermediary does is outside of the browser
+  A proxy that receives a TCP segment with the FIN bit set sends a DATA
+8.5/20 reader
+  Note that the final TCP segment or DATA frame could be empty.
+8.5/21 Net.Http2.Inbound.isTunnel, Net.Http2.Connection.breakTunnel, Net.Http2.Connection.closeTunnel
+  A TCP connection error is signaled with RST_STREAM.
+8.5/22 out what an intermediary does is outside of the browser
+  A proxy treats any error in the TCP connection, which includes receiving
+8.5/23 out what an intermediary does is outside of the browser
+  Correspondingly, a proxy MUST send a TCP segment with the RST bit set if
+8.6/1 Net.Http2.readResponse
+  HTTP/2 does not support the 101 (Switching Protocols) informational
+8.6/2 reader
+  The semantics of 101 (Switching Protocols) aren't applicable to a
+8.6/3 reader
+  Similar functionality might be enabled through the use of extended
+8.7/1 reader
+  In general, an HTTP client is unable to retry a non-idempotent request
+8.7/2 reader
+  It is possible that some server processing occurred prior to the error,
+8.7/3 reader
+  HTTP/2 provides two mechanisms for providing a guarantee to a client that
+8.7/4 Net.Http2.Connection.takeGoaway
+  * The GOAWAY frame indicates the highest stream number that might have
+8.7/5 Net.Http2.Connection.takeGoaway
+  Requests on streams with higher numbers are therefore guaranteed to be
+8.7/6 Net.Http2.Connection.takeReset, Net.Http2.Event
+  * The REFUSED_STREAM error code can be included in a RST_STREAM frame to
+8.7/7 Net.Http2.Connection.takeReset, Net.Http2.Event
+  Any request that was sent on the reset stream can be safely retried.
+8.7/8 Net.Http2.Connection.takeReset, Net.Http2.Event
+  Requests that have not been processed have not failed; clients MAY
+8.7/9 out what a server does is a choice
+  A server MUST NOT indicate that a stream has not been processed unless it
+8.7/10 out what a server does is a choice
+  If frames that are on a stream are passed to the application layer for
+8.7/11 reader
+  In addition to these mechanisms, the PING frame provides a way for a
+8.7/12 reader
+  Connections that remain idle can become broken, because some middleboxes
+8.7/13 reader
+  The PING frame allows a client to safely test whether a connection is
+8.8/1 reader
+  This section shows HTTP/1.1 requests and responses, with illustrations of
+8.8.1/1 reader
+  An HTTP GET request includes control data and a request header with no
+8.8.1/2 reader
+  The HEADERS frame in the following has both the END_HEADERS and
+8.8.1/3 Net.Test.Http2.requests_of_rfc9113
+  GET /resource HTTP/1.1 HEADERS Host: example.org ==> + END_STREAM Accept:
+8.8.2/1 reader
+  Similarly, a response that includes only control data and a response
+8.8.2/2 Net.Test.Http2.responses_of_rfc9113
+  HTTP/1.1 304 Not Modified HEADERS ETag: "xyzzy" ==> + END_STREAM Expires:
+8.8.3/1 reader
+  An HTTP POST request that includes control data and a request header with
+8.8.3/2 Net.Test.Http2.requests_of_rfc9113
+  POST /resource HTTP/1.1 HEADERS Host: example.org ==> - END_STREAM
+8.8.3/3 Net.Test.Http2.requests_of_rfc9113
+  CONTINUATION + END_HEADERS content-type = image/jpeg host = example.org
+8.8.3/4 Net.Test.Http2.requests_of_rfc9113
+  DATA + END_STREAM {binary data}
+8.8.3/5 reader
+  Note that data contributing to any given field line could be spread
+8.8.3/6 reader
+  The allocation of field lines to frames in this example is illustrative
+8.8.4/1 reader
+  A response that includes control data and a response header with message
+8.8.4/2 Net.Test.Http2.responses_of_rfc9113
+  HTTP/1.1 200 OK HEADERS Content-Type: image/jpeg ==> - END_STREAM
+8.8.4/3 Net.Test.Http2.responses_of_rfc9113
+  DATA + END_STREAM {binary data}
+8.8.5/1 reader
+  An informational response using a 1xx status code other than 101 is
+8.8.5/2 reader
+  A trailer section is sent as a field block after both the request or
+8.8.5/3 reader
+  The HEADERS frame starting the field block that comprises the trailer
+8.8.5/4 reader
+  The following example includes both a 100 (Continue) status code, which
+8.8.5/5 Net.Test.Http2.responses_of_rfc9113
+  HTTP/1.1 100 Continue HEADERS Extension-Field: bar ==> - END_STREAM +
+8.8.5/6 Net.Test.Http2.responses_of_rfc9113
+  HTTP/1.1 200 OK HEADERS Content-Type: image/jpeg ==> - END_STREAM
+8.8.5/7 Net.Test.Http2.responses_of_rfc9113
+  HEADERS + END_STREAM + END_HEADERS foo = bar
+9/1 reader
+  This section outlines attributes of HTTP that improve interoperability,
+9.1/1 reader
+  HTTP/2 connections are persistent.
+9.1/2 Net.Http2.canReuse, Net.Http2.Connection.canOpen
+  For best performance, it is expected that clients will not close
+9.1/3 Net.Http2.canReuse, Net.Http2.Connection.canOpen
+  Clients SHOULD NOT open more than one HTTP/2 connection to a given host
+9.1/4 Net.Http2.canReuse, Net.Http2.Connection.canOpen
+  A client can create additional connections as replacements, either to
+9.1/5 Net.Http2.canReuse, Net.Http2.Connection.canOpen
+  A client MAY open multiple connections to the same IP address and TCP
+9.1/6 out what a server does is a choice
+  Servers are encouraged to maintain open connections for as long as
+9.1/7 Net.Http2.Connection.leave
+  When either endpoint chooses to close the transport-layer TCP connection,
+9.1.1/1 Net.Http2.canReuse
+  Connections that are made to an origin server, either directly or through
+9.1.1/2 Net.Http2.canReuse
+  A connection can be reused as long as the origin server is authoritative
+9.1.1/3 Net.Http2.canReuse
+  For TCP connections without TLS, this depends on the host having resolved
+9.1.1/4 Net.Http2.canReuse
+  For "https" resources, connection reuse additionally depends on having a
+9.1.1/5 Net.Http2.canReuse
+  The certificate presented by the server MUST satisfy any checks that the
+9.1.1/6 reader
+  A single certificate can be used to establish authority for multiple
+9.1.1/7 reader
+  Section 4.3 of [HTTP] describes how a client determines whether a server
+9.1.1/8 reader
+  In some deployments, reusing a connection for multiple origins can result
+9.1.1/9 reader
+  For example, TLS termination might be performed by a middlebox that uses
+9.1.1/10 reader
+  This means that it is possible for clients to send requests to servers
+9.1.1/11 out what a server does is a choice
+  A server that does not wish clients to reuse connections can indicate
+9.1.1/12 Net.Http2.canReuse
+  A client that is configured to use a proxy over HTTP/2 directs requests
+9.1.1/13 Net.Http2.canReuse
+  That is, all requests sent via a proxy reuse the connection to the proxy.
+9.2/1 Net.Http2.Secured, Net.Http2.Secured.isGood
+  Implementations of HTTP/2 MUST use TLS version 1.2 [TLS12] or higher for
+9.2/3 Net.Http2.serverName?
+  The TLS implementation MUST support the Server Name Indication (SNI)
+9.2/4 Net.Http2.serverName?
+  If the server is identified by a domain name [DNS-TERMS], clients MUST
+9.2/5 reader
+  Requirements for deployments of HTTP/2 that negotiate TLS 1.3 [TLS13] are
+9.2/6 reader
+  Deployments of TLS 1.2 are subject to the requirements in Sections 9.2.1
+9.2/7 reader
+  Implementations are encouraged to provide defaults that comply, but it is
+9.2.1/1 reader
+  This section describes restrictions on the TLS 1.2 feature set that can
+9.2.1/2 reader
+  Due to deployment limitations, it might not be possible to fail TLS
+9.2.1/3 Net.Http2.Secured.isGood
+  An endpoint MAY immediately terminate an HTTP/2 connection that does not
+9.2.1/4 Net.Http2.Secured.isGood
+  A deployment of HTTP/2 over TLS 1.2 MUST disable compression.
+9.2.1/5 reader
+  TLS compression can lead to the exposure of information that would not
+9.2.1/6 reader
+  Generic compression is unnecessary, since HTTP/2 provides compression
+9.2.1/7 Net.Http2.TlsEvent.failure?
+  A deployment of HTTP/2 over TLS 1.2 MUST disable renegotiation.
+9.2.1/8 Net.Http2.TlsEvent.failure?
+  An endpoint MUST treat a TLS renegotiation as a connection error (Section
+9.2.1/9 reader
+  Note that disabling renegotiation can result in long-lived connections
+9.2.1/10 Net.Http2.TlsEvent.failure?
+  An endpoint MAY use renegotiation to provide confidentiality protection
+9.2.1/11 out what a server does is a choice
+  A server SHOULD request a client certificate if it sees a renegotiation
+9.2.1/12 reader
+  This effectively prevents the use of renegotiation in response to a
+9.2.1/13 reader
+  A future specification might provide a way to support this use case.
+9.2.1/14 out what a server does is a choice
+  Alternatively, a server might use an error (Section 5.4) of type
+9.2.1/15 Net.Http2.Secured.isGood
+  Implementations MUST support ephemeral key exchange sizes of at least
+9.2.1/16 Net.Http2.Secured.isGood
+  Clients MUST accept DHE sizes of up to 4096 bits.
+9.2.1/17 Net.Http2.Secured.isGood
+  Endpoints MAY treat negotiation of key sizes smaller than the lower
+9.2.2/1 Net.Http2.Secured.isGood
+  A deployment of HTTP/2 over TLS 1.2 SHOULD NOT use any of the prohibited
+9.2.2/2 Net.Http2.Secured.isGood
+  Endpoints MAY choose to generate a connection error (Section 5.4.1) of
+9.2.2/3 reader
+  A deployment that chooses to use a prohibited cipher suite risks
+9.2.2/4 Net.Http2.Secured.isGood
+  Implementations MUST NOT generate this error in reaction to the
+9.2.2/5 Net.Http2.Secured.isGood
+  Consequently, when clients offer a cipher suite that is not prohibited,
+9.2.2/6 reader
+  The list of prohibited cipher suites includes the cipher suite that TLS
+9.2.2/7 Net.Http2.requiredSuite
+  To avoid this problem, which causes TLS handshake failures, deployments
+9.2.2/8 reader
+  Note that clients might advertise support of cipher suites that are
+9.2.2/9 reader
+  This allows servers to select HTTP/1.1 with a cipher suite that is
+9.2.2/10 reader
+  However, this can result in HTTP/2 being negotiated with a prohibited
+9.2.3/1 reader
+  TLS 1.3 includes a number of features not available in earlier versions.
+9.2.3/2 reader
+  This section discusses the use of these features.
+9.2.3/3 out what a server does is a choice
+  HTTP/2 servers MUST NOT send post-handshake TLS 1.3 CertificateRequest
+9.2.3/4 Net.Http2.TlsEvent.failure?
+  HTTP/2 clients MUST treat a TLS post- handshake CertificateRequest
+9.2.3/5 Net.Http2.TlsEvent.failure?
+  The prohibition on post-handshake authentication applies even if the
+9.2.3/6 reader
+  Post- handshake authentication support might be advertised independently
+9.2.3/7 reader
+  Clients might offer the capability for use in other protocols, but
+9.2.3/8 Net.Http2.TlsEvent.failure?
+  [TLS13] defines other post-handshake messages, NewSessionTicket and
+9.2.3/9 reader
+  Unless the use of a new type of TLS message depends on an interaction
+9.2.3/10 Net.Http2.mayBeEarly, Net.Http2.Connection.peer
+  TLS early data MAY be used to send requests, provided that the guidance
+9.2.3/11 Net.Http2.mayBeEarly, Net.Http2.Connection.peer
+  Clients send requests in early data assuming initial values for all
+10/1 reader
+  The use of TLS is necessary to provide many of the security properties of
+10/2 reader
+  Many of the claims in this section do not hold unless TLS is used as
+10.1/1 reader
+  HTTP/2 relies on the HTTP definition of authority for determining whether
+10.1/2 reader
+  This relies on local name resolution for the "http" URI scheme and the
+10.2/1 reader
+  In a cross-protocol attack, an attacker causes a client to initiate a
+10.2/2 reader
+  An attacker might be able to cause the transaction to appear as a valid
+10.2/3 reader
+  In combination with the capabilities of the web context, this can be used
+10.2/4 reader
+  Completing a TLS handshake with an ALPN identifier for HTTP/2 can be
+10.2/5 reader
+  ALPN provides a positive indication that a server is willing to proceed
+10.2/6 reader
+  The encryption in TLS makes it difficult for attackers to control the
+10.2/7 reader
+  The cleartext version of HTTP/2 has minimal protection against cross-
+10.2/8 reader
+  The connection preface (Section 3.4) contains a string that is designed
+10.3/1 reader
+  HPACK permits encoding of field names and values that might be treated as
+10.3/2 out what an intermediary does is outside of the browser
+  An intermediary that translates an HTTP/2 request or response MUST
+10.3/3 reader
+  Translating a field that includes invalid delimiters could be used to
+10.3/4 reader
+  Section 8.2 does not include specific rules for validation of pseudo-
+10.3/5 reader
+  If the values of these fields are used, additional validation is
+10.3/6 reader
+  This is particularly important where ":scheme", ":authority", and ":path"
+10.3/7 reader
+  Similar problems might occur when that URI or just ":path" is combined
+10.3/8 reader
+  Simple concatenation is not secure unless the input values are fully
+10.3/9 out what an intermediary does is outside of the browser
+  An intermediary can reject fields that contain invalid field names or
+10.3/10 reader
+  Intermediaries that do not perform any validation of fields other than
+10.3/11 out what an intermediary does is outside of the browser
+  An intermediary that receives any fields that require removal before
+10.3/12 out what an intermediary does is outside of the browser
+  Additionally, intermediaries should take care when forwarding messages
+10.3/13 reader
+  This ensures that if the message is translated into HTTP/1.1 at any
+10.4/1 reader
+  Pushed responses do not have an explicit request from the client; the
+10.4/2 reader
+  Caching responses that are pushed is possible based on the guidance
+10.4/3 reader
+  However, this can cause issues if a single server hosts more than one
+10.4/4 reader
+  For example, a server might offer multiple users each a small portion of
+10.4/5 out what a server does is a choice
+  Where multiple tenants share space on the same server, that server MUST
+10.4/6 reader
+  Failure to enforce this would allow a tenant to provide a representation
+10.4/7 Net.Http2.isGoodPromise, Net.Http2.Connection.takePromise
+  Pushed responses for which an origin server is not authoritative (see
+10.5/1 reader
+  An HTTP/2 connection can demand a greater commitment of resources to
+10.5/2 reader
+  Both field section compression and flow control depend on a commitment of
+10.5/3 reader
+  Settings for these features ensure that memory commitments for these
+10.5/4 reader
+  The number of PUSH_PROMISE frames is not constrained in the same fashion.
+10.5/5 Net.Http2.Connection.takePromise, Net.Http2.Choices
+  A client that accepts server push SHOULD limit the number of streams it
+10.5/6 Net.Http2.Connection.takePromise, Net.Http2.Choices
+  An excessive number of server push streams can be treated as a stream
+10.5/7 reader
+  A number of HTTP/2 implementations were found to be vulnerable to denial
+10.5/8 reader
+  Below is a list of known ways that implementations might be subject to
+10.5/9 reader
+  * Inefficient tracking of outstanding outbound frames can lead to
+10.5/10 reader
+  A peer could use one of several techniques to cause large numbers of
+10.5/11 reader
+  - Providing tiny increments to flow control in WINDOW_UPDATE frames can
+10.5/12 reader
+  - An endpoint is required to respond to a PING frame.
+10.5/13 reader
+  - Each SETTINGS frame requires acknowledgment.
+10.5/14 reader
+  - An invalid request (or server push) can cause a peer to send RST_STREAM
+10.5/15 reader
+  * An attacker can provide large amounts of flow-control credit at the
+10.5/16 reader
+  An endpoint that constructs and remembers frames for sending without
+10.5/17 reader
+  * Large numbers of small or empty frames can be abused to cause a peer to
+10.5/18 reader
+  Caution is required here as some uses of small frames are entirely
+10.5/19 reader
+  * The SETTINGS frame might also be abused to cause a peer to expend
+10.5/20 reader
+  This might be done by pointlessly changing settings, sending multiple
+10.5/21 reader
+  * Handling reprioritization with PRIORITY frames can require significant
+10.5/22 reader
+  * Field section compression also provides opportunities for an attacker
+10.5/23 reader
+  * Limits in SETTINGS cannot be reduced instantaneously, which leaves an
+10.5/24 reader
+  In particular, immediately after establishing a connection, limits set by
+10.5/25 reader
+  Most of the features that might be exploited for denial of service --
+10.5/26 reader
+  These features become a burden only when they are used unnecessarily or
+10.5/27 reader
+  An endpoint that doesn't monitor use of these features exposes itself to
+10.5/28 Net.Http2.Connection.receive, Net.Http2.isIdle, Net.Http2.Connection.calm
+  Implementations SHOULD track the use of these features and set limits on
+10.5/29 Net.Http2.Connection.receive, Net.Http2.isIdle, Net.Http2.Connection.calm
+  An endpoint MAY treat activity that is suspicious as a connection error
+10.5.1/1 reader
+  A large field block (Section 4.3) can cause an implementation to commit a
+10.5.1/2 reader
+  Field lines that are critical for routing can appear toward the end of a
+10.5.1/3 reader
+  This ordering and other reasons, such as ensuring cache correctness, mean
+10.5.1/4 reader
+  Since there is no hard limit to the size of a field block, some endpoints
+10.5.1/5 reader
+  An endpoint can use the SETTINGS_MAX_HEADER_LIST_SIZE to advise peers of
+10.5.1/6 Net.Http2.Connection.takeFields, Net.Http2.listSize
+  This setting is only advisory, so endpoints MAY choose to send field
+10.5.1/7 reader
+  This setting is specific to a connection, so any request or response
+10.5.1/8 out what an intermediary does is outside of the browser
+  An intermediary can attempt to avoid this problem by passing on values
+10.5.1/9 out what a server does is a choice
+  A server that receives a larger field block than it is willing to handle
+10.5.1/10 Net.Http2.Connection.takeFields, Net.Http2.listSize
+  A client can discard responses that it cannot process.
+10.5.1/11 Net.Http2.Connection.takeFields, Net.Http2.listSize
+  The field block MUST be processed to ensure a consistent connection
+10.5.2/1 out what an intermediary does is outside of the browser
+  The CONNECT method can be used to create disproportionate load on a
+10.5.2/2 out what an intermediary does is outside of the browser
+  A proxy might also maintain some resources for a TCP connection beyond
+10.5.2/3 out what an intermediary does is outside of the browser
+  Therefore, a proxy cannot rely on SETTINGS_MAX_CONCURRENT_STREAMS alone
+10.6/1 reader
+  Compression can allow an attacker to recover secret data when it is
+10.6/2 reader
+  HTTP/2 enables compression of field lines (Section 4.3); the following
+10.6/3 reader
+  There are demonstrable attacks on compression that exploit the
+10.6/4 reader
+  The attacker induces multiple requests containing varying plaintext,
+10.6/5 Net.Http2.mayCompress
+  Implementations communicating on a secure channel MUST NOT compress
+10.6/6 Net.Http2.mayCompress
+  Compression MUST NOT be used if the source of data cannot be reliably
+10.6/7 Net.Http2.Secured.isGood
+  Generic stream compression, such as that provided by TLS, MUST NOT be
+10.6/8 reader
+  Further considerations regarding the compression of header fields are
+10.7/1 reader
+  Padding within HTTP/2 is not intended as a replacement for general
+10.7/2 reader
+  Redundant padding could even be counterproductive.
+10.7/3 reader
+  Correct application can depend on having specific knowledge of the data
+10.7/4 reader
+  To mitigate attacks that rely on compression, disabling or limiting
+10.7/5 reader
+  Padding can be used to obscure the exact size of frame content and is
+10.7/6 reader
+  Use of padding can result in less protection than might seem immediately
+10.7/7 reader
+  At best, padding only makes it more difficult for an attacker to infer
+10.7/8 reader
+  Incorrectly implemented padding schemes can be easily defeated.
+10.7/9 reader
+  In particular, randomized padding with a predictable distribution
+10.7/10 out what an intermediary does is outside of the browser
+  Intermediaries SHOULD retain padding for DATA frames but MAY drop padding
+10.7/11 reader
+  A valid reason for an intermediary to change the amount of padding of
+10.8/1 reader
+  Several characteristics of HTTP/2 provide an observer an opportunity to
+10.8/2 reader
+  These include the values of settings, the manner in which flow-control
+10.8/3 reader
+  As far as these create observable differences in behavior, they could be
+10.8/4 reader
+  HTTP/2's preference for using a single TCP connection allows correlation
+10.8/5 reader
+  Reusing connections for different origins allows tracking across those
+10.8/6 reader
+  Because the PING and SETTINGS frames solicit immediate responses, they
+10.8/7 reader
+  This might have privacy implications in certain scenarios.
+10.9/1 reader
+  Remote timing attacks extract secrets from servers by observing
+10.9/2 reader
+  HTTP/2 enables concurrent request creation and processing, which can give
+10.9/3 reader
+  Multiple HTTP/2 requests can be included in the same IP packet or TLS
+10.9/4 reader
+  HTTP/2 can therefore make remote timing attacks more efficient by
+10.9/5 reader
+  Ensuring that processing time is not dependent on the value of a secret
+11/1 reader
+  This revision of HTTP/2 marks the HTTP2-Settings header field and the h2c
+11/2 reader
+  Section 11 of [RFC7540] registered the h2 and h2c ALPN identifiers along
+11/3 reader
+  RFC 7540 also established a registry for frame types, settings, and error
+11/4 reader
+  These registrations and registries apply to HTTP/2, but are not redefined
+11/5 reader
+  IANA has updated references to RFC 7540 in the following registries to
+11/6 reader
+  The registration of the PRI method has been updated to refer to Section
+11/7 reader
+  IANA has changed the policy on those portions of the "HTTP/2 Frame Type"
+11/8 reader
+  These portions of the registries shall operate on the same policy as the
+11.1/1 reader
+  This section marks the HTTP2-Settings header field registered by Section
+11.1/2 reader
+  This capability has been removed: see Section 3.1.
+11.1/3 reader
+  The registration is updated to include the details as required by Section
+11.1/4 reader
+  Field Name: HTTP2-Settings
+11.1/5 reader
+  Status: obsoleted
+11.1/6 reader
+  Reference: Section 3.2.1 of [RFC7540]
+11.1/7 reader
+  Comments: Obsolete; see Section 11.1 of this document.
+11.2/1 reader
+  This section records the h2c upgrade token registered by Section 11.8 of
+11.2/2 reader
+  This capability has been removed: see Section 3.1.
+11.2/3 reader
+  The registration is updated as follows:
+11.2/4 reader
+  Value: h2c
+11.2/5 reader
+  Description: (OBSOLETE) Hypertext Transfer Protocol version 2 (HTTP/2)
+11.2/6 reader
+  Expected Version Tokens: None
+11.2/7 reader
+  Reference: Section 3.1 of this document
+A/1 Net.Http2.Secured.isGood, Net.Http2.prohibitedSuites
+  An HTTP/2 implementation MAY treat the negotiation of any of the
+A/2 Net.Http2.prohibitedSuites
+  * TLS_NULL_WITH_NULL_NULL
+A/3 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_NULL_MD5
+A/4 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_NULL_SHA
+A/5 Net.Http2.prohibitedSuites
+  * TLS_RSA_EXPORT_WITH_RC4_40_MD5
+A/6 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_RC4_128_MD5
+A/7 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_RC4_128_SHA
+A/8 Net.Http2.prohibitedSuites
+  * TLS_RSA_EXPORT_WITH_RC2_CBC_40_MD5
+A/9 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_IDEA_CBC_SHA
+A/10 Net.Http2.prohibitedSuites
+  * TLS_RSA_EXPORT_WITH_DES40_CBC_SHA
+A/11 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_DES_CBC_SHA
+A/12 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_3DES_EDE_CBC_SHA
+A/13 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_EXPORT_WITH_DES40_CBC_SHA
+A/14 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_DES_CBC_SHA
+A/15 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_3DES_EDE_CBC_SHA
+A/16 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_EXPORT_WITH_DES40_CBC_SHA
+A/17 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_DES_CBC_SHA
+A/18 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_3DES_EDE_CBC_SHA
+A/19 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_EXPORT_WITH_DES40_CBC_SHA
+A/20 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_DES_CBC_SHA
+A/21 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_3DES_EDE_CBC_SHA
+A/22 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_EXPORT_WITH_DES40_CBC_SHA
+A/23 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_DES_CBC_SHA
+A/24 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_3DES_EDE_CBC_SHA
+A/25 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_EXPORT_WITH_RC4_40_MD5
+A/26 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_RC4_128_MD5
+A/27 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_EXPORT_WITH_DES40_CBC_SHA
+A/28 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_DES_CBC_SHA
+A/29 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_3DES_EDE_CBC_SHA
+A/30 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_DES_CBC_SHA
+A/31 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_3DES_EDE_CBC_SHA
+A/32 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_RC4_128_SHA
+A/33 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_IDEA_CBC_SHA
+A/34 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_DES_CBC_MD5
+A/35 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_3DES_EDE_CBC_MD5
+A/36 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_RC4_128_MD5
+A/37 Net.Http2.prohibitedSuites
+  * TLS_KRB5_WITH_IDEA_CBC_MD5
+A/38 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_DES_CBC_40_SHA
+A/39 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_RC2_CBC_40_SHA
+A/40 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_RC4_40_SHA
+A/41 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_DES_CBC_40_MD5
+A/42 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_RC2_CBC_40_MD5
+A/43 Net.Http2.prohibitedSuites
+  * TLS_KRB5_EXPORT_WITH_RC4_40_MD5
+A/44 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_NULL_SHA
+A/45 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_NULL_SHA
+A/46 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_NULL_SHA
+A/47 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_128_CBC_SHA
+A/48 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_128_CBC_SHA
+A/49 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_128_CBC_SHA
+A/50 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_AES_128_CBC_SHA
+A/51 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_AES_128_CBC_SHA
+A/52 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_128_CBC_SHA
+A/53 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_256_CBC_SHA
+A/54 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_256_CBC_SHA
+A/55 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_256_CBC_SHA
+A/56 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_AES_256_CBC_SHA
+A/57 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_AES_256_CBC_SHA
+A/58 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_256_CBC_SHA
+A/59 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_NULL_SHA256
+A/60 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_128_CBC_SHA256
+A/61 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_256_CBC_SHA256
+A/62 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_128_CBC_SHA256
+A/63 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_128_CBC_SHA256
+A/64 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_AES_128_CBC_SHA256
+A/65 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_128_CBC_SHA
+A/66 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_128_CBC_SHA
+A/67 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_128_CBC_SHA
+A/68 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_CAMELLIA_128_CBC_SHA
+A/69 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA
+A/70 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_128_CBC_SHA
+A/71 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_AES_128_CBC_SHA256
+A/72 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_256_CBC_SHA256
+A/73 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_256_CBC_SHA256
+A/74 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_AES_256_CBC_SHA256
+A/75 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_AES_256_CBC_SHA256
+A/76 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_128_CBC_SHA256
+A/77 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_256_CBC_SHA256
+A/78 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_256_CBC_SHA
+A/79 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_256_CBC_SHA
+A/80 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_256_CBC_SHA
+A/81 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_CAMELLIA_256_CBC_SHA
+A/82 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA
+A/83 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_256_CBC_SHA
+A/84 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_RC4_128_SHA
+A/85 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_3DES_EDE_CBC_SHA
+A/86 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_128_CBC_SHA
+A/87 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_256_CBC_SHA
+A/88 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_RC4_128_SHA
+A/89 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_3DES_EDE_CBC_SHA
+A/90 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_AES_128_CBC_SHA
+A/91 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_AES_256_CBC_SHA
+A/92 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_RC4_128_SHA
+A/93 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_3DES_EDE_CBC_SHA
+A/94 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_128_CBC_SHA
+A/95 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_256_CBC_SHA
+A/96 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_SEED_CBC_SHA
+A/97 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_SEED_CBC_SHA
+A/98 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_SEED_CBC_SHA
+A/99 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_SEED_CBC_SHA
+A/100 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_SEED_CBC_SHA
+A/101 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_SEED_CBC_SHA
+A/102 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_128_GCM_SHA256
+A/103 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_256_GCM_SHA384
+A/104 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_128_GCM_SHA256
+A/105 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_AES_256_GCM_SHA384
+A/106 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_128_GCM_SHA256
+A/107 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_AES_256_GCM_SHA384
+A/108 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_128_GCM_SHA256
+A/109 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_AES_256_GCM_SHA384
+A/110 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_128_GCM_SHA256
+A/111 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_256_GCM_SHA384
+A/112 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_128_GCM_SHA256
+A/113 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_256_GCM_SHA384
+A/114 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_128_CBC_SHA256
+A/115 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_256_CBC_SHA384
+A/116 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_NULL_SHA256
+A/117 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_NULL_SHA384
+A/118 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_AES_128_CBC_SHA256
+A/119 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_AES_256_CBC_SHA384
+A/120 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_NULL_SHA256
+A/121 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_NULL_SHA384
+A/122 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_128_CBC_SHA256
+A/123 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_AES_256_CBC_SHA384
+A/124 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_NULL_SHA256
+A/125 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_NULL_SHA384
+A/126 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_128_CBC_SHA256
+A/127 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_128_CBC_SHA256
+A/128 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_128_CBC_SHA256
+A/129 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_CAMELLIA_128_CBC_SHA256
+A/130 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA256
+A/131 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_128_CBC_SHA256
+A/132 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_256_CBC_SHA256
+A/133 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_256_CBC_SHA256
+A/134 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_256_CBC_SHA256
+A/135 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_CAMELLIA_256_CBC_SHA256
+A/136 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA256
+A/137 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_256_CBC_SHA256
+A/138 Net.Http2.prohibitedSuites
+  * TLS_EMPTY_RENEGOTIATION_INFO_SCSV
+A/139 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_NULL_SHA
+A/140 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_RC4_128_SHA
+A/141 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_3DES_EDE_CBC_SHA
+A/142 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA
+A/143 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA
+A/144 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_NULL_SHA
+A/145 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_RC4_128_SHA
+A/146 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA
+A/147 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA
+A/148 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA
+A/149 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_NULL_SHA
+A/150 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_RC4_128_SHA
+A/151 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_3DES_EDE_CBC_SHA
+A/152 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_128_CBC_SHA
+A/153 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_256_CBC_SHA
+A/154 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_NULL_SHA
+A/155 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_RC4_128_SHA
+A/156 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA
+A/157 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA
+A/158 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
+A/159 Net.Http2.prohibitedSuites
+  * TLS_ECDH_anon_WITH_NULL_SHA
+A/160 Net.Http2.prohibitedSuites
+  * TLS_ECDH_anon_WITH_RC4_128_SHA
+A/161 Net.Http2.prohibitedSuites
+  * TLS_ECDH_anon_WITH_3DES_EDE_CBC_SHA
+A/162 Net.Http2.prohibitedSuites
+  * TLS_ECDH_anon_WITH_AES_128_CBC_SHA
+A/163 Net.Http2.prohibitedSuites
+  * TLS_ECDH_anon_WITH_AES_256_CBC_SHA
+A/164 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_WITH_3DES_EDE_CBC_SHA
+A/165 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_RSA_WITH_3DES_EDE_CBC_SHA
+A/166 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_DSS_WITH_3DES_EDE_CBC_SHA
+A/167 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_WITH_AES_128_CBC_SHA
+A/168 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_RSA_WITH_AES_128_CBC_SHA
+A/169 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_DSS_WITH_AES_128_CBC_SHA
+A/170 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_WITH_AES_256_CBC_SHA
+A/171 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_RSA_WITH_AES_256_CBC_SHA
+A/172 Net.Http2.prohibitedSuites
+  * TLS_SRP_SHA_DSS_WITH_AES_256_CBC_SHA
+A/173 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256
+A/174 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384
+A/175 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_128_CBC_SHA256
+A/176 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_256_CBC_SHA384
+A/177 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256
+A/178 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384
+A/179 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_128_CBC_SHA256
+A/180 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_256_CBC_SHA384
+A/181 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_128_GCM_SHA256
+A/182 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_AES_256_GCM_SHA384
+A/183 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256
+A/184 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_AES_256_GCM_SHA384
+A/185 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_RC4_128_SHA
+A/186 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_3DES_EDE_CBC_SHA
+A/187 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_AES_128_CBC_SHA
+A/188 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_AES_256_CBC_SHA
+A/189 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_AES_128_CBC_SHA256
+A/190 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_AES_256_CBC_SHA384
+A/191 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_NULL_SHA
+A/192 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_NULL_SHA256
+A/193 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_NULL_SHA384
+A/194 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_ARIA_128_CBC_SHA256
+A/195 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_ARIA_256_CBC_SHA384
+A/196 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_ARIA_128_CBC_SHA256
+A/197 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_ARIA_256_CBC_SHA384
+A/198 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_ARIA_128_CBC_SHA256
+A/199 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_ARIA_256_CBC_SHA384
+A/200 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_ARIA_128_CBC_SHA256
+A/201 Net.Http2.prohibitedSuites
+  * TLS_DHE_DSS_WITH_ARIA_256_CBC_SHA384
+A/202 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_ARIA_128_CBC_SHA256
+A/203 Net.Http2.prohibitedSuites
+  * TLS_DHE_RSA_WITH_ARIA_256_CBC_SHA384
+A/204 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_ARIA_128_CBC_SHA256
+A/205 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_ARIA_256_CBC_SHA384
+A/206 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_ARIA_128_CBC_SHA256
+A/207 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_ARIA_256_CBC_SHA384
+A/208 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_ARIA_128_CBC_SHA256
+A/209 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_ARIA_256_CBC_SHA384
+A/210 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_ARIA_128_CBC_SHA256
+A/211 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_ARIA_256_CBC_SHA384
+A/212 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_ARIA_128_CBC_SHA256
+A/213 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_ARIA_256_CBC_SHA384
+A/214 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_ARIA_128_GCM_SHA256
+A/215 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_ARIA_256_GCM_SHA384
+A/216 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_ARIA_128_GCM_SHA256
+A/217 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_ARIA_256_GCM_SHA384
+A/218 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_ARIA_128_GCM_SHA256
+A/219 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_ARIA_256_GCM_SHA384
+A/220 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_ARIA_128_GCM_SHA256
+A/221 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_ARIA_256_GCM_SHA384
+A/222 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_ARIA_128_GCM_SHA256
+A/223 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_ARIA_256_GCM_SHA384
+A/224 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_ARIA_128_GCM_SHA256
+A/225 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_ARIA_256_GCM_SHA384
+A/226 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_ARIA_128_CBC_SHA256
+A/227 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_ARIA_256_CBC_SHA384
+A/228 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_ARIA_128_CBC_SHA256
+A/229 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_ARIA_256_CBC_SHA384
+A/230 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_ARIA_128_CBC_SHA256
+A/231 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_ARIA_256_CBC_SHA384
+A/232 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_ARIA_128_GCM_SHA256
+A/233 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_ARIA_256_GCM_SHA384
+A/234 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_ARIA_128_GCM_SHA256
+A/235 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_ARIA_256_GCM_SHA384
+A/236 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_ARIA_128_CBC_SHA256
+A/237 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_ARIA_256_CBC_SHA384
+A/238 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_CAMELLIA_128_CBC_SHA256
+A/239 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_ECDSA_WITH_CAMELLIA_256_CBC_SHA384
+A/240 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_CAMELLIA_128_CBC_SHA256
+A/241 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_CAMELLIA_256_CBC_SHA384
+A/242 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_CAMELLIA_128_CBC_SHA256
+A/243 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_RSA_WITH_CAMELLIA_256_CBC_SHA384
+A/244 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_CAMELLIA_128_CBC_SHA256
+A/245 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_CAMELLIA_256_CBC_SHA384
+A/246 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_128_GCM_SHA256
+A/247 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_CAMELLIA_256_GCM_SHA384
+A/248 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_128_GCM_SHA256
+A/249 Net.Http2.prohibitedSuites
+  * TLS_DH_RSA_WITH_CAMELLIA_256_GCM_SHA384
+A/250 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_128_GCM_SHA256
+A/251 Net.Http2.prohibitedSuites
+  * TLS_DH_DSS_WITH_CAMELLIA_256_GCM_SHA384
+A/252 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_128_GCM_SHA256
+A/253 Net.Http2.prohibitedSuites
+  * TLS_DH_anon_WITH_CAMELLIA_256_GCM_SHA384
+A/254 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_CAMELLIA_128_GCM_SHA256
+A/255 Net.Http2.prohibitedSuites
+  * TLS_ECDH_ECDSA_WITH_CAMELLIA_256_GCM_SHA384
+A/256 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_CAMELLIA_128_GCM_SHA256
+A/257 Net.Http2.prohibitedSuites
+  * TLS_ECDH_RSA_WITH_CAMELLIA_256_GCM_SHA384
+A/258 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_CAMELLIA_128_GCM_SHA256
+A/259 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_CAMELLIA_256_GCM_SHA384
+A/260 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_CAMELLIA_128_GCM_SHA256
+A/261 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_CAMELLIA_256_GCM_SHA384
+A/262 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_CAMELLIA_128_CBC_SHA256
+A/263 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_CAMELLIA_256_CBC_SHA384
+A/264 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_CAMELLIA_128_CBC_SHA256
+A/265 Net.Http2.prohibitedSuites
+  * TLS_DHE_PSK_WITH_CAMELLIA_256_CBC_SHA384
+A/266 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_CAMELLIA_128_CBC_SHA256
+A/267 Net.Http2.prohibitedSuites
+  * TLS_RSA_PSK_WITH_CAMELLIA_256_CBC_SHA384
+A/268 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_CAMELLIA_128_CBC_SHA256
+A/269 Net.Http2.prohibitedSuites
+  * TLS_ECDHE_PSK_WITH_CAMELLIA_256_CBC_SHA384
+A/270 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_128_CCM
+A/271 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_256_CCM
+A/272 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_128_CCM_8
+A/273 Net.Http2.prohibitedSuites
+  * TLS_RSA_WITH_AES_256_CCM_8
+A/274 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_128_CCM
+A/275 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_256_CCM
+A/276 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_128_CCM_8
+A/277 Net.Http2.prohibitedSuites
+  * TLS_PSK_WITH_AES_256_CCM_8
+A/278 reader
+  | Note: This list was assembled from the set of registered TLS | cipher
+A/279 reader
+  This list includes | those cipher suites that do not offer an ephemeral
+A/280 reader
+  | Additional cipher suites with these properties could be | defined;
+A/281 reader
+  For more details, see Section 9.2.2.
+B/1 reader
+  This revision includes the following substantive changes:
+B/2 reader
+  * Use of TLS 1.3 was defined based on [RFC8740], which this document
+B/3 reader
+  * The priority scheme defined in RFC 7540 is deprecated.
+B/4 reader
+  Definitions for the format of the PRIORITY frame and the priority fields
+B/5 reader
+  The priority signaling scheme from RFC 7540 was not successful.
+B/6 reader
+  Using the simpler signaling in [HTTP-PRIORITY] is recommended.
+B/7 reader
+  * The HTTP/1.1 Upgrade mechanism is deprecated and no longer specified in
+B/8 reader
+  It was never widely deployed, with plaintext HTTP/2 users choosing to use
+B/9 reader
+  * Validation for field names and values has been narrowed.
+B/10 reader
+  The validation that is mandatory for intermediaries is precisely defined,
+B/11 reader
+  * The ranges of codepoints for settings and frame types that were
+B/12 reader
+  * Connection-specific header fields -- which are prohibited -- are more
+B/13 reader
+  * Host and ":authority" are no longer permitted to disagree.
+B/14 reader
+  * Rules for sending Dynamic Table Size Update instructions after changes
+B/15 reader
+  Editorial changes are also included.
+B/16 reader
+  In particular, changes to terminology and document structure are in
+B/17 reader
+  Those documents now include some concepts that were first defined in RFC

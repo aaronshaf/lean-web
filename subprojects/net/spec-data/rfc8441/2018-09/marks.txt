@@ -1,0 +1,150 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Hypertext Transfer Protocol (HTTP) [RFC7230] provides compatible
+1/2 reader
+  Other protocols that rely on connection-management details of HTTP, such
+1/3 reader
+  The WebSocket Protocol [RFC6455] uses the HTTP/1.1 Upgrade mechanism
+1/4 reader
+  A different approach must be taken with HTTP/2 [RFC7540].
+1/5 reader
+  Due to its multiplexing nature, HTTP/2 does not allow connection-wide
+1/6 reader
+  These are all required by the [RFC6455] opening handshake.
+1/7 reader
+  Being able to bootstrap WebSockets from HTTP/2 allows one TCP connection
+1/8 reader
+  This document extends the HTTP CONNECT method, as specified for HTTP/2 in
+1/9 reader
+  The extension allows the substitution of a new protocol name to connect
+1/10 reader
+  The result is a tunnel on a single HTTP/2 stream that can carry data for
+1/11 reader
+  The other streams on the connection may carry more extended CONNECT
+1/12 reader
+  This tunneled stream will be multiplexed with other regular streams on
+1/13 reader
+  Streams that successfully establish a WebSocket connection using a
+2/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 Net.Http2.SettingId.ENABLE_CONNECT_PROTOCOL, Net.Http2.Settings
+  This document adds a new SETTINGS parameter to those defined by
+3/2 Net.Http2.SettingId.ENABLE_CONNECT_PROTOCOL, Net.Http2.Settings
+  The new parameter name is SETTINGS_ENABLE_CONNECT_PROTOCOL.
+3/3 Net.Http2.Settings.apply
+  The value of the parameter MUST be 0 or 1.
+3/4 Net.Http2.Connection.canOpen
+  Upon receipt of SETTINGS_ENABLE_CONNECT_PROTOCOL with a value of 1, a
+3/5 reader
+  Receipt of this parameter by a server does not have any impact.
+3/6 Net.Http2.Connection.takeSettings, Net.Http2.Connection.changeSettings
+  A sender MUST NOT send a SETTINGS_ENABLE_CONNECT_PROTOCOL parameter with
+3/7 reader
+  Using a SETTINGS parameter to opt into an otherwise incompatible protocol
+3/8 reader
+  Specifically, the addition a new pseudo-header field, ":protocol", and
+3/9 reader
+  If a client were to use the provisions of the extended CONNECT method
+4/1 reader
+  Usage of the CONNECT method in HTTP/2 is defined by Section 8.3 of
+4/2 reader
+  This extension modifies the method in the following ways:
+4/3 Net.Http2.Head.of, Net.Http2.Head.isValid
+  o A new pseudo-header field :protocol MAY be included on request HEADERS
+4/4 Net.Http2.Head, Net.Http2.requestNames
+  The pseudo-header field is single valued and contains a value from the
+4/5 Net.Http2.Head.of, Net.Http2.Head.parse
+  o On requests that contain the :protocol pseudo-header field, the :scheme
+4/6 Net.Http2.Head.of, Net.Http2.Head.parse
+  o On requests bearing the :protocol pseudo-header field, the :authority
+4/7 out what a server does is a choice
+  In particular, the server MUST NOT create a tunnel to the host indicated
+4/8 out what a server does is a choice
+  Upon receiving a CONNECT request bearing the :protocol pseudo-header
+4/9 out what a server does is a choice
+  This service may or may not be co-located with the server.
+5/1 Net.Http2.webSocket
+  The :protocol pseudo-header field MUST be included in the CONNECT
+5/2 Net.Http2.webSocket
+  Other HTTP request and response-header fields, such as those for
+5/3 Net.Http2.webSocket
+  This request replaces the GET-based request in [RFC6455] and is used to
+5/4 Net.Http2.webSocket
+  The scheme of the target URI (Section 5.1 of [RFC7230]) MUST be "https"
+5/5 Net.Http2.webSocket
+  The remainder of the target URI is the same as the WebSocket URI.
+5/6 reader
+  The WebSocket URI is still used for proxy autoconfiguration.
+5/7 reader
+  The security requirements for the HTTP/2 connection used by this
+5/8 reader
+  [RFC6455] requires the use of Connection and Upgrade header fields that
+5/9 Net.Http2.webSocket
+  They MUST NOT be included in the CONNECT request defined here.
+5/10 reader
+  [RFC6455] requires the use of a Host header field that is also not part
+5/11 Net.Http2.webSocket
+  The Host information is conveyed as part of the :authority pseudo-header
+5/12 Net.Http2.webSocket
+  Implementations using this extended CONNECT to bootstrap WebSockets do
+5/13 Net.Http2.webSocket
+  The Origin [RFC6454], Sec-WebSocket-Version, Sec-WebSocket-Protocol, and
+5/14 reader
+  Note that HTTP/1 header field names were case insensitive, whereas HTTP/2
+5/15 Net.Http2.Inbound.isTunnel, Net.Http2.Inbound.data
+  After successfully processing the opening handshake, the peers should
+5/16 Net.Http2.Inbound.isTunnel, Net.Http2.Inbound.data
+  The state of the WebSocket connection at this point is OPEN, as defined
+5/17 Net.Http2.Connection.closeTunnel, Net.Http2.Connection.breakTunnel
+  The HTTP/2 stream closure is also analogous to the TCP connection closure
+5/18 Net.Http2.Connection.closeTunnel, Net.Http2.Connection.breakTunnel
+  Orderly TCP-level closures are represented as END_STREAM flags
+5/19 Net.Http2.Connection.closeTunnel, Net.Http2.Connection.breakTunnel
+  RST exceptions are represented with the RST_STREAM frame ([RFC7540],
+5.1/1 Net.Test.Http2.websocket_of_rfc8441
+  [[ From Client ]] [[ From Server ]]
+5.1/2 Net.Test.Http2.websocket_of_rfc8441
+  SETTINGS SETTINGS_ENABLE_CONNECT_[..] = 1
+5.1/3 Net.Test.Http2.websocket_of_rfc8441
+  HEADERS + END_HEADERS :method = CONNECT :protocol = websocket :scheme =
+5.1/4 Net.Test.Http2.websocket_of_rfc8441
+  HEADERS + END_HEADERS :status = 200 sec-websocket-protocol = chat
+5.1/5 Net.Test.Http2.websocket_of_rfc8441
+  DATA WebSocket Data
+5.1/6 Net.Test.Http2.websocket_of_rfc8441
+  DATA + END_STREAM WebSocket Data
+5.1/7 Net.Test.Http2.websocket_of_rfc8441
+  DATA + END_STREAM WebSocket Data
+6/1 reader
+  A more native integration with HTTP/2 is certainly possible with larger
+6/2 reader
+  This design was selected to minimize the solution complexity while still
+7/1 reader
+  This document does not change how WebSockets interacts with HTTP forward
+7/2 Net.Http2.webSocketThrough
+  If a client wishing to speak WebSockets connects via HTTP/2 to an HTTP
+7/3 reader
+  The resulting version of HTTP on that tunnel determines whether
+8/1 reader
+  [RFC6455] ensures that non-WebSockets clients, especially
+8/2 reader
+  Its primary mechanism for doing that is the use of Sec-prefixed
+8/3 reader
+  This specification addresses that concern in two ways:
+8/4 reader
+  o XMLHttpRequest also prohibits use of the CONNECT method in addition to
+8/5 reader
+  o The use of a pseudo-header field is something that is connection
+8/6 reader
+  The security considerations of [RFC6455], Section 10 continue to apply to
+8/7 reader
+  That section is not relevant, because it is specific to the bootstrapping
+9.1/1 reader
+  This document registers an entry in the "HTTP/2 Settings" registry that
+9.1/2 Net.Http2.SettingId.ENABLE_CONNECT_PROTOCOL
+  Code: 0x8 Name: SETTINGS_ENABLE_CONNECT_PROTOCOL Initial Value: 0
+9.2/1 reader
+  This document registers an entry in the "HTTP Upgrade Tokens" registry
+9.2/2 reader
+  Value: websocket Description: The Web Socket Protocol Expected Version

@@ -1,0 +1,652 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  It is common for representations of an HTTP [HTTP] resource to have
+1/2 reader
+  Clients will often discover these relationships while processing a
+1/3 reader
+  Meanwhile, the nature of the relationships determines whether a client is
+1/4 reader
+  An example of this is the visual rendering of an HTML document, which
+1/5 reader
+  In contrast, inline images do not block rendering and get drawn
+1/6 reader
+  HTTP/2 [HTTP/2] and HTTP/3 [HTTP/3] support multiplexing of requests and
+1/7 reader
+  An important feature of any implementation of a protocol that provides
+1/8 reader
+  For example, to provide meaningful presentation of an HTML document at
+1/9 reader
+  HTTP/2 and HTTP/3 servers can schedule transmission of concurrent
+1/10 reader
+  Servers can ignore client priority signals and still successfully serve
+1/11 reader
+  However, servers that operate in ignorance of how clients issue requests
+1/12 reader
+  Priority signals allow clients to communicate their view of request
+1/13 reader
+  Servers have their own needs that are independent of client needs, so
+1/14 reader
+  RFC 7540 [RFC7540] stream priority allowed a client to send a series of
+1/15 reader
+  Servers could use these priority signals as input into prioritization
+1/16 reader
+  The design and implementation of RFC 7540 stream priority were observed
+1/17 reader
+  HTTP/2 [HTTP/2] has consequently deprecated the use of these stream
+1/18 reader
+  The prioritization scheme and priority signals defined herein can act as
+1/19 reader
+  This document describes an extensible scheme for prioritizing HTTP
+1/20 reader
+  Section 4 defines priority parameters, which are a standardized and
+1/21 reader
+  Section 5 defines the Priority HTTP header field, which is an end-to-end
+1/22 reader
+  Clients can send this header field to signal their view of how responses
+1/23 reader
+  Similarly, servers behind an intermediary can use it to signal priority
+1/24 reader
+  After sending a request, a client can change their view of response
+1/25 reader
+  Header field and frame priority signals are input to a server's response
+1/26 reader
+  They are only a suggestion and do not guarantee any particular processing
+1/27 reader
+  Sections 10 and 12 provide considerations and guidance about how servers
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.1/2 reader
+  This document uses the following terminology from Section 3 of
+1.1/3 reader
+  Example HTTP requests and responses use the HTTP/2-style formatting from
+1.1/4 Net.Http3.PriorityUpdateFrame.codec
+  This document uses the variable-length integer encoding from [QUIC].
+1.1/5 Net.Http2.headerFailure?
+  The term "control stream" is used to describe both the HTTP/2 stream with
+1.1/6 reader
+  The term "HTTP/2 priority signal" is used to describe the priority
+2/1 reader
+  RFC 7540 stream priority (see Section 5.3 of [RFC7540]) is a complex
+2/2 reader
+  It suffered from limited deployment and interoperability and has been
+2/3 reader
+  HTTP/2 retains these protocol elements in order to maintain wire
+2/4 reader
+  Many RFC 7540 server implementations do not act on HTTP/2 priority
+2/5 reader
+  Prioritization can use information that servers have about resources or
+2/6 reader
+  For example, a server, with knowledge of an HTML document structure,
+2/7 reader
+  With RFC 7540, it is difficult for servers to interpret signals from
+2/8 reader
+  This document describes signaling that is simpler and more constrained,
+2/9 reader
+  RFC 7540 does not define a method that can be used by a server to provide
+2/10 reader
+  RFC 7540 stream priority is expressed relative to other requests sharing
+2/11 reader
+  It is difficult to incorporate such a design into applications that
+2/12 reader
+  Experiments from independent research [MARX] have shown that simpler
+2.1/1 reader
+  The problems and insights set out above provided the motivation for an
+2.1/2 reader
+  The SETTINGS_NO_RFC7540_PRIORITIES HTTP/2 setting is defined by this
+2.1/3 Net.Http2.Settings, Net.Http2.Settings.apply
+  The value of SETTINGS_NO_RFC7540_PRIORITIES MUST be 0 or 1.
+2.1/4 Net.Http2.Settings, Net.Http2.Settings.apply
+  Any value other than 0 or 1 MUST be treated as a connection error (see
+2.1/5 Net.Http2.Settings, Net.Http2.Settings.apply
+  The initial value is 0.
+2.1/6 Net.Http2.Connection.start, Net.Http2.Connection.changeSettings
+  If endpoints use SETTINGS_NO_RFC7540_PRIORITIES, they MUST send it in the
+2.1/7 Net.Http2.Connection.start, Net.Http2.Connection.changeSettings
+  Senders MUST NOT change the SETTINGS_NO_RFC7540_PRIORITIES value after
+2.1/8 Net.Http2.Connection.takeSettings
+  Receivers that detect a change MAY treat it as a connection error of type
+2.1/9 Net.Http2.Signals.of
+  Clients can send SETTINGS_NO_RFC7540_PRIORITIES with a value of 1 to
+2.1/10 reader
+  The SETTINGS frame precedes any HTTP/2 priority signal sent from clients,
+2.1/11 out what a server does is a choice
+  A server that receives SETTINGS_NO_RFC7540_PRIORITIES with a value of 1
+2.1/12 Net.Http2.Signals.of
+  Servers can send SETTINGS_NO_RFC7540_PRIORITIES with a value of 1 to
+2.1/13 reader
+  Endpoints that send SETTINGS_NO_RFC7540_PRIORITIES are encouraged to use
+2.1.1/1 reader
+  Before receiving a SETTINGS frame from a server, a client does not know
+2.1.1/2 Net.Http2.Signals.of, Net.Http2.Connection.signals, Net.Http2.Connection.request
+  Therefore, until the client receives the SETTINGS frame from the server,
+2.1.1/3 Net.Http2.Signals.of, Net.Http2.Connection.signals, Net.Http2.Connection.request
+  Once the client receives the first SETTINGS frame that contains the
+2.1.1/4 reader
+  This avoids sending redundant signals that are known to be ignored.
+2.1.1/5 Net.Http2.Signals.of, Net.Http2.Connection.signals, Net.Http2.Connection.prioritize
+  Similarly, if the client receives SETTINGS_NO_RFC7540_PRIORITIES with a
+2.1.1/6 Net.Http2.Signals.of, Net.Http2.Connection.signals, Net.Http2.Connection.prioritize
+  However, the client MAY continue sending the Priority header field
+3/1 reader
+  The priority scheme defined by this document is primarily focused on the
+3/2 reader
+  It defines new priority parameters (Section 4) and a means of conveying
+3/3 reader
+  Section 10 provides considerations for servers about acting on those
+3/4 reader
+  The CONNECT method (see Section 9.3.6 of [HTTP]) can be used to establish
+3/5 reader
+  Signaling applies similarly to tunnels; additional considerations for
+3/6 reader
+  Section 9 describes how clients can optionally apply elements of this
+3/7 reader
+  Some forms of HTTP extensions might change HTTP/2 or HTTP/3 stream
+3/8 reader
+  Such extensions can themselves define how this priority scheme is to be
+4/1 reader
+  The priority information is a sequence of key-value pairs, providing room
+4/2 Net.Http.Priority.parse, Net.Http.Priority.write
+  Each key-value pair represents a priority parameter.
+4/3 reader
+  The Priority HTTP header field (Section 5) is an end-to-end way to
+4/4 Net.Http2.Connection.prioritize
+  After sending a request, a client can change their view of response
+4/5 reader
+  Frames transmit priority parameters on a single hop only.
+4/6 reader
+  Intermediaries can consume and produce priority signals in a
+4/7 reader
+  An intermediary that passes only the Priority request header field to the
+4/8 reader
+  An intermediary could pass the Priority header field and additionally
+4/9 reader
+  This would have the effect of preserving the original client end-to-end
+4/10 reader
+  An intermediary that replaces or adds a Priority request header field
+4/11 Net.Http.Priority.parse, Net.Http.Priority.write
+  For both the Priority header field and the PRIORITY_UPDATE frame, the set
+4/12 Net.Http.Priority, Net.Http.Registry.priorityParameters
+  This document defines the urgency (u) and incremental (i) priority
+4/13 out what a server does is a choice
+  When receiving an HTTP request that does not carry these priority
+4/14 reader
+  An intermediary can combine signals from requests and responses that it
+4/15 reader
+  Note that omission of priority parameters in responses is handled
+4/16 Net.Http.Priority.parse, Net.Http.Priority.write
+  Receivers parse the Dictionary as described in Section 4.2 of
+4/17 Net.Http.Priority.of
+  Where the Dictionary is successfully parsed, this document places the
+4.1/1 Net.Http.Priority, Net.Http.Priority.of
+  The urgency (u) parameter value is Integer (see Section 3.3.1 of
+4.1/2 Net.Http.Priority, Net.Http.Priority.of
+  The default is 3.
+4.1/3 reader
+  Endpoints use this parameter to communicate their view of the precedence
+4.1/4 reader
+  The chosen value of urgency can be based on the expectation that servers
+4.1/5 reader
+  The smaller the value, the higher the precedence.
+4.1/6 head
+  The following example shows a request for a CSS file with the urgency set
+4.1/7 Net.Test.Http2.priorities_of_rfc9218
+  :method = GET :scheme = https :authority = example.net :path = /style.css
+4.1/8 Net.Http.Purpose.priority
+  A client that fetches a document that likely consists of multiple HTTP
+4.1/9 reader
+  This convention allows servers to refine the urgency using knowledge
+4.1/10 Net.Http.Purpose.priority
+  The lowest urgency level (7) is reserved for background tasks such as
+4.1/11 Net.Http.Purpose.priority
+  This urgency level SHOULD NOT be used for fetching responses that have
+4.2/1 Net.Http.Priority, Net.Http.Priority.of
+  The incremental (i) parameter value is Boolean (see Section 3.3.6 of
+4.2/2 Net.Http.Priority, Net.Http.Priority.of
+  It indicates if an HTTP response can be processed incrementally, i.e.,
+4.2/3 Net.Http.Priority, Net.Http.Priority.of
+  The default value of the incremental parameter is false (0).
+4.2/4 reader
+  If a client makes concurrent requests with the incremental parameter set
+4.2/5 reader
+  Serving non-incremental responses with the same urgency one by one, in
+4.2/6 reader
+  If a client makes concurrent requests with the incremental parameter set
+4.2/7 reader
+  Doing this distributes the connection bandwidth, meaning that responses
+4.2/8 reader
+  Incremental delivery is most useful where multiple partial responses
+4.2/9 head
+  The following example shows a request for a JPEG file with the urgency
+4.2/10 Net.Test.Http2.priorities_of_rfc9218
+  :method = GET :scheme = https :authority = example.net :path = /image.jpg
+4.3/1 out it says how standards are to be written
+  When attempting to define new priority parameters, care must be taken so
+4.3/2 out it says how standards are to be written
+  Since unknown priority parameters are ignored, new priority parameters
+4.3/3 out it says how standards are to be written
+  For example, if there is a need to provide more granularity than eight
+4.3/4 reader
+  Implementations that do not recognize the parameter can safely continue
+4.3/5 out it says how standards are to be written
+  Alternatively, the urgency can be augmented.
+4.3/6 out it says how standards are to be written
+  For example, a graphical user agent could send a visible priority
+4.3/7 out it says how standards are to be written
+  Generic priority parameters are preferred over vendor-specific,
+4.3/8 out it says how standards are to be written
+  If a generic value cannot be agreed upon in the community, the
+4.3.1/1 out it says how standards are to be written
+  New priority parameters can be defined by registering them in the "HTTP
+4.3.1/2 out it says how standards are to be written
+  This registry governs the keys (short textual strings) used in the
+4.3.1/3 out it says how standards are to be written
+  Since each HTTP request can have associated priority signals, there is
+4.3.1/4 out it says how standards are to be written
+  In order to encourage extensions while avoiding unintended conflict among
+4.3.1/5 out it says how standards are to be written
+  * Registration requests for priority parameters with a key length of one
+4.3.1/6 out it says how standards are to be written
+  * Registration requests for priority parameters with a key length greater
+4.3.1/7 out it says how standards are to be written
+  A specification document is appreciated but not required.
+4.3.1/8 out it says how standards are to be written
+  When reviewing registration requests, the designated expert(s) can
+4.3.1/9 out it says how standards are to be written
+  Registration requests should use the following template:
+4.3.1/10 out it says how standards are to be written
+  Name: [a name for the priority parameter that matches the parameter key]
+4.3.1/11 out it says how standards are to be written
+  Description: [a description of the priority parameter semantics and
+4.3.1/12 out it says how standards are to be written
+  Reference: [to a specification defining this priority parameter]
+4.3.1/13 out it says how standards are to be written
+  See the registry at <https://www.iana.org/assignments/http-priority> for
+5/1 Net.Http.Priority.parse, Net.Http.Priority.write
+  The Priority HTTP header field is a Dictionary that carries priority
+5/2 reader
+  It can appear in requests and responses.
+5/3 reader
+  It is an end-to-end signal that indicates the endpoint's view of how HTTP
+5/4 reader
+  Section 8 describes how intermediaries can combine the priority
+5/5 reader
+  Clients cannot interpret the appearance or omission of a Priority
+5/6 reader
+  Guidance for how endpoints can act on Priority header values is given in
+5/7 reader
+  An HTTP request with a Priority header field might be cached and reused
+5/8 out what a server does is a choice
+  When an origin server generates the Priority response header field based
+6/1 reader
+  After a client sends a request, it may be beneficial to change the
+6/2 reader
+  As an example, a web browser might issue a prefetch request for a
+6/3 reader
+  Then, when the user navigates to a page that references the new
+6/4 reader
+  The PRIORITY_UPDATE frame (Section 7) can be used for such
+7/1 reader
+  This document specifies a new PRIORITY_UPDATE frame for HTTP/2 [HTTP/2]
+7/2 Net.Http2.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame, Net.Http2.priorityUpdate?
+  It carries priority parameters and references the target of the
+7/3 Net.Http2.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame, Net.Http2.priorityUpdate?
+  In HTTP/2, this identifier is the stream ID; in HTTP/3, the identifier is
+7/4 reader
+  Unlike the Priority header field, the PRIORITY_UPDATE frame is a
+7/5 Net.Http2.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame, Net.Http2.priorityUpdate?
+  PRIORITY_UPDATE frames are sent by clients on the control stream,
+7/6 reader
+  This means they can be used to reprioritize a response or a push stream,
+7/7 Net.Http.Priority.write, Net.Http.Priority.of
+  A PRIORITY_UPDATE frame communicates a complete set of all priority
+7/8 Net.Http.Priority.write, Net.Http.Priority.of
+  Omitting a priority parameter is a signal to use its default value.
+7/9 Net.Http2.priorityFailure?, Net.Http3.priorityFailure?
+  Failure to parse the Priority Field Value MAY be treated as a connection
+7/10 Net.Http2.priorityFailure?, Net.Http3.priorityFailure?
+  In HTTP/2, the error is of type PROTOCOL_ERROR; in HTTP/3, the error is
+7/11 Net.Http2.priorityUpdate?, Net.Http2.Connection.prioritize
+  A client MAY send a PRIORITY_UPDATE frame before the stream that it
+7/12 reader
+  Furthermore, HTTP/3 offers no guaranteed ordering across streams, which
+7/13 reader
+  Either case leads to a race condition where a server receives a
+7/14 reader
+  To solve this condition, for the purposes of scheduling, the most
+7/15 out what a server does is a choice
+  Servers SHOULD buffer the most recently received PRIORITY_UPDATE frame
+7/16 reader
+  Holding PRIORITY_UPDATE frames for each stream requires server resources,
+7/17 reader
+  Although there is no limit to the number of PRIORITY_UPDATE frames that
+7.1/1 reader
+  The HTTP/2 PRIORITY_UPDATE frame (type=0x10) is used by clients to signal
+7.1/2 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  It carries the stream ID of the response and the priority in ASCII text,
+7.1/3 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  The Stream Identifier field (see Section 5.1.1 of [HTTP/2]) in the
+7.1/4 Net.Http2.headerFailure?, Net.Http2.isInPlace
+  Receiving a PRIORITY_UPDATE frame with a field of any other value MUST be
+7.1/5 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  HTTP/2 PRIORITY_UPDATE Frame { Length (24), Type (8) = 0x10,
+7.1/6 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  Unused Flags (8),
+7.1/7 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  Reserved (1), Stream Identifier (31),
+7.1/8 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  Reserved (1), Prioritized Stream ID (31), Priority Field Value (..), }
+7.1/9 reader
+  Figure 1: HTTP/2 PRIORITY_UPDATE Frame Format
+7.1/10 reader
+  The Length, Type, Unused Flag(s), Reserved, and Stream Identifier fields
+7.1/11 head
+  The PRIORITY_UPDATE frame payload contains the following additional
+7.1/12 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  Prioritized Stream ID: A 31-bit stream identifier for the stream that is
+7.1/13 Net.Http2.PriorityUpdateFrame, Net.Http2.PriorityUpdateFrame.codec
+  Priority Field Value: The priority update value in ASCII text, encoded
+7.1/14 reader
+  This is the same representation as the Priority header field value.
+7.1/15 Net.Http2.priorityUpdate?
+  When the PRIORITY_UPDATE frame applies to a request stream, clients
+7.1/16 out what a server does is a choice
+  Servers can discard frames where the prioritized stream ID refers to a
+7.1/17 Net.Http2.Connection.prioritize, Net.Http2.Connection.next
+  The number of streams that have been prioritized but remain in the "idle"
+7.1/18 out what a server does is a choice
+  Servers that receive such a PRIORITY_UPDATE MUST respond with a
+7.1/19 Net.Http2.priorityUpdate?
+  When the PRIORITY_UPDATE frame applies to a push stream, clients SHOULD
+7.1/20 out what a server does is a choice
+  Servers can discard frames where the prioritized stream ID refers to a
+7.1/21 Net.Http2.priorityUpdate?
+  Clients MUST NOT provide a prioritized stream ID that refers to a push
+7.1/22 out what a server does is a choice
+  Servers that receive a PRIORITY_UPDATE for a push stream in the "idle"
+7.1/23 Net.Http2.Connection.act
+  If a PRIORITY_UPDATE frame is received with a prioritized stream ID of
+7.1/24 Net.Http2.Connection.act
+  Servers MUST NOT send PRIORITY_UPDATE frames.
+7.1/25 Net.Http2.Connection.act
+  If a client receives a PRIORITY_UPDATE frame, it MUST respond with a
+7.2/1 reader
+  The HTTP/3 PRIORITY_UPDATE frame (type=0xF0700 or 0xF0701) is used by
+7.2/2 Net.Http3.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame.codec
+  It carries the identifier of the element that is being prioritized and
+7.2/3 reader
+  PRIORITY_UPDATE with a frame type of 0xF0700 is used for request streams,
+7.2/4 Net.Http3.priorityFailure?, Net.Http3.priorityUpdate?
+  The PRIORITY_UPDATE frame MUST be sent on the client control stream (see
+7.2/5 Net.Http3.priorityFailure?, Net.Http3.priorityUpdate?
+  Receiving a PRIORITY_UPDATE frame on a stream other than the client
+7.2/6 Net.Http3.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame.codec
+  HTTP/3 PRIORITY_UPDATE Frame { Type (i) = 0xF0700..0xF0701, Length (i),
+7.2/7 reader
+  Figure 2: HTTP/3 PRIORITY_UPDATE Frame
+7.2/8 head
+  The PRIORITY_UPDATE frame payload has the following fields:
+7.2/9 Net.Http3.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame.codec
+  Prioritized Element ID: The stream ID or push ID that is the target of
+7.2/10 Net.Http3.PriorityUpdateFrame, Net.Http3.PriorityUpdateFrame.codec
+  Priority Field Value: The priority update value in ASCII text, encoded
+7.2/11 reader
+  This is the same representation as the Priority header field value.
+7.2/12 Net.Http3.priorityUpdate?, Net.Http3.Prioritized
+  The request-stream variant of PRIORITY_UPDATE (type=0xF0700) MUST
+7.2/13 out what a server does is a choice
+  If a server receives a PRIORITY_UPDATE (type=0xF0700) for a stream ID
+7.2/14 Net.Http3.priorityUpdate?, Net.Http3.Prioritized
+  The stream ID MUST be within the client-initiated bidirectional stream
+7.2/15 out what a server does is a choice
+  If a server receives a PRIORITY_UPDATE (type=0xF0700) with a stream ID
+7.2/16 reader
+  Generating an error is not mandatory because HTTP/3 implementations might
+7.2/17 Net.Http3.priorityUpdate?, Net.Http3.Prioritized
+  The push-stream variant of PRIORITY_UPDATE (type=0xF0701) MUST reference
+7.2/18 out what a server does is a choice
+  If a server receives a PRIORITY_UPDATE (type=0xF0701) with a push ID that
+7.2/19 Net.Http3.priorityFailure?, Net.Http3.priorityUpdate?
+  Servers MUST NOT send PRIORITY_UPDATE frames of either type.
+7.2/20 Net.Http3.priorityFailure?, Net.Http3.priorityUpdate?
+  If a client receives a PRIORITY_UPDATE frame, this MUST be treated as a
+8/1 reader
+  It is not always the case that the client has the best understanding of
+8/2 reader
+  The server might have additional information that can be combined with
+8/3 reader
+  For example, use of an HTML document might depend heavily on one of the
+8/4 reader
+  Or, a server that receives requests for a font [RFC8081] and images with
+8/5 reader
+  An origin can use the Priority response header field to indicate its view
+8/6 reader
+  An intermediary that forwards an HTTP response can use the priority
+8/7 reader
+  No guidance is provided for merging priorities; this is left as an
+8/8 reader
+  The absence of a priority parameter in an HTTP response indicates the
+8/9 reader
+  This is different from the request header field, in which omission of a
+8/10 head
+  As a non-normative example, when the client sends an HTTP request with
+8/11 Net.Test.Http2.priorities_of_rfc9218
+  :method = GET :scheme = https :authority = example.net :path = /menu.png
+8/12 head
+  and the origin responds with
+8/13 Net.Test.Http2.priorities_of_rfc9218
+  :status = 200 content-type = image/png priority = u=1
+8/14 reader
+  the intermediary might alter its understanding of the urgency from 5 to
+8/15 reader
+  The incremental value continues to be true, i.e., the value specified by
+9/1 Net.Http.Priority.isBefore
+  A client MAY use priority values to make local processing or scheduling
+10/1 reader
+  It is generally beneficial for an HTTP server to send all responses as
+10/2 reader
+  However, when serving multiple requests on a single connection, there
+10/3 reader
+  This section describes considerations regarding how servers can schedule
+10/4 reader
+  Server scheduling is a prioritization process based on many inputs, with
+10/5 reader
+  Factors such as implementation choices or deployment environment also
+10/6 reader
+  Any given connection is likely to have many dynamic permutations.
+10/7 reader
+  For these reasons, it is not possible to describe a universal scheduling
+10/8 reader
+  This document provides some basic, non- exhaustive recommendations for
+10/9 reader
+  It does not describe in detail how servers might combine priority signals
+10/10 reader
+  Endpoints cannot depend on particular treatment based on priority
+10/11 reader
+  Expressing priority is only a suggestion.
+10/12 out what a server does is a choice
+  It is RECOMMENDED that, when possible, servers respect the urgency
+10/13 reader
+  The incremental parameter indicates how a client processes response bytes
+10/14 out what a server does is a choice
+  It is RECOMMENDED that, when possible, servers respect the incremental
+10/15 out what a server does is a choice
+  Non-incremental responses of the same urgency SHOULD be served by
+10/16 reader
+  Doing so ensures that clients can use request ordering to influence
+10/17 out what a server does is a choice
+  Incremental responses of the same urgency SHOULD be served by sharing
+10/18 reader
+  The message content of incremental responses is used as parts, or chunks,
+10/19 reader
+  A client might benefit more from receiving a portion of all these
+10/20 reader
+  How large a portion of the resource is needed to be useful in improving
+10/21 reader
+  Some resource types place critical elements early; others can use
+10/22 reader
+  This scheme provides no explicit mandate about how a server should use
+10/23 reader
+  There can be scenarios where a server will need to schedule multiple
+10/24 reader
+  Strictly abiding by the scheduling guidance based on urgency and request
+10/25 reader
+  The following are examples of such challenges:
+10/26 out what a server does is a choice
+  1.
+10/27 reader
+  At the same urgency level, a non-incremental request for a large resource
+10/28 out what a server does is a choice
+  2.
+10/29 reader
+  At the same urgency level, an incremental request of indeterminate length
+10/30 out what a server does is a choice
+  It is RECOMMENDED that servers avoid such starvation where possible.
+10/31 reader
+  The method for doing so is an implementation decision.
+10/32 reader
+  For example, a server might preemptively send responses of a particular
+10/33 reader
+  Optimal scheduling of server push is difficult, especially when pushed
+10/34 reader
+  Servers can consider many factors when scheduling, such as the type or
+10/35 reader
+  A server that is too simple could easily push at too high a priority and
+10/36 reader
+  Priority signals are a factor for server push scheduling.
+10/37 reader
+  The concept of parameter value defaults applies slightly differently
+10/38 reader
+  A server can apply priority signals provided in an origin response; see
+10/39 reader
+  In the absence of origin signals, applying default parameter values could
+10/40 out what a server does is a choice
+  By whatever means a server decides to schedule a pushed response, it can
+10.1/1 reader
+  An intermediary serving an HTTP connection might split requests over
+10.1/2 reader
+  When it applies prioritization rules strictly, low-priority requests
+10.1/3 reader
+  This blocking can propagate to backend connections, which the peer might
+10.1/4 reader
+  Endpoints often implement protections against stalls, such as abruptly
+10.1/5 reader
+  To reduce the possibility of this occurring, intermediaries can avoid
+10.1/6 out what a server does is a choice
+  Similarly, servers SHOULD allocate some amount of bandwidths to streams
+11/1 reader
+  When a stream carries a CONNECT request, the scheduling guidance in this
+11/2 Net.Http.Purpose.priority
+  A client that issues multiple CONNECT requests can set the incremental
+11/3 reader
+  Servers that implement the recommendations for handling of the
+12/1 reader
+  Transport protocols such as TCP and QUIC provide reliability by detecting
+12/2 reader
+  In addition to the considerations in Section 10, scheduling of
+12/3 reader
+  The remainder of this section discusses considerations when using QUIC.
+12/4 reader
+  Section 13.3 of [QUIC] states the following: "Endpoints SHOULD prioritize
+12/5 reader
+  When an HTTP/3 application uses the priority scheme defined in this
+12/6 reader
+  However, there are no requirements on how a transport chooses to schedule
+12/7 reader
+  It could prioritize new data for a higher-urgency stream over
+12/8 reader
+  Section 6.2.4 of [QUIC-RECOVERY] also highlights considerations regarding
+12/9 reader
+  A QUIC implementation supporting application-indicated priorities might
+13/1 reader
+  Typically, HTTP implementations depend on the underlying transport to
+13/2 reader
+  When an intermediary receives HTTP requests on client connections, it
+13/3 reader
+  Depending on how the intermediary coalesces or splits requests across
+13/4 reader
+  This dissimilarity might expand if the intermediary also uses priority
+13/5 reader
+  Sections 13.1 and 13.2 discuss mitigations of this expansion of
+13/6 reader
+  Conversely, Section 13.3 discusses how servers might intentionally
+13.1/1 reader
+  When an intermediary coalesces HTTP requests coming from multiple clients
+13.1/2 reader
+  It is sometimes beneficial for the server running behind an intermediary
+13.1/3 reader
+  As an example, a resource-constrained server might defer the transmission
+13.1/4 reader
+  However, in the worst case, the asymmetry between the priority declared
+13.1/5 reader
+  In order to mitigate this fairness problem, a server could use knowledge
+13.1/6 reader
+  For instance, if a server knows the intermediary is coalescing requests,
+13.1/7 reader
+  This can work if the constrained resource is network capacity between the
+13.1/8 reader
+  A server can determine if a request came from an intermediary through
+13.1/9 reader
+  * Forwarded [FORWARDED], X-Forwarded-For
+13.1/10 reader
+  * Via (see Section 7.6.3 of [HTTP])
+13.2/1 reader
+  It is common for Content Delivery Network (CDN) infrastructure to support
+13.2/2 reader
+  For instance, the client-facing edge might support HTTP/2 and HTTP/3
+13.2/3 reader
+  Unlike connection coalescing, the CDN will "demux" requests into discrete
+13.2/4 reader
+  Response multiplexing in a single connection is not supported by HTTP/1.1
+13.2/5 out what a server does is a choice
+  However, backend servers MAY still use client headers for request
+13.2/6 out what a server does is a choice
+  Backend servers SHOULD only schedule based on client priority information
+13.2/7 reader
+  Authentication and other session information might provide this
+13.3/1 reader
+  It is sometimes beneficial to deprioritize the transmission of one
+13.3/2 reader
+  For example, a server might use a scavenging congestion controller on
+13.3/3 reader
+  Doing so improves responsiveness of other connections at the cost of
+14/1 reader
+  In contrast to the prioritization scheme of HTTP/2, which uses a hop-
+14/2 reader
+  The way that a client processes a response is a property associated with
+14/3 reader
+  Therefore, it is an end-to-end property.
+14/4 reader
+  How these end-to-end properties carried by the Priority header field
+14/5 reader
+  Having the Priority header field defined as end-to-end is important for
+14/6 reader
+  Such intermediaries can cache the value of the Priority header field
+15/1 reader
+  Section 7 describes considerations for server buffering of
+15/2 reader
+  Section 10 presents examples where servers that prioritize responses in a
+15/3 reader
+  The security considerations from [STRUCTURED-FIELDS] apply to the
+16/1 reader
+  This specification registers the following entry in the "Hypertext
+16/2 reader
+  Field Name: Priority Status: permanent Reference: This document
+16/3 reader
+  This specification registers the following entry in the "HTTP/2 Settings"
+16/4 Net.Http2.SettingId.NO_RFC7540_PRIORITIES
+  Code: 0x9 Name: SETTINGS_NO_RFC7540_PRIORITIES Initial Value: 0
+16/5 reader
+  This specification registers the following entry in the "HTTP/2 Frame
+16/6 Net.Http2.PriorityUpdateFrame
+  Code: 0x10 Frame Type: PRIORITY_UPDATE Reference: This document
+16/7 reader
+  This specification registers the following entry in the "HTTP/3 Frame
+16/8 Net.Http3.PriorityUpdateFrame
+  Value: 0xF0700-0xF0701 Frame Type: PRIORITY_UPDATE Status: permanent
+16/9 reader
+  IANA has created the "Hypertext Transfer Protocol (HTTP) Priority"
+16/10 Net.Http.Registry.priorityParameters
+  +======+==================================+=============+ | Name |
+16/11 reader
+  Table 1: Initial Priority Parameters

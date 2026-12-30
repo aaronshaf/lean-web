@@ -22,7 +22,8 @@ def nth (name : String) (n : Nat) : Bytes :=
   (shown name).getD n .empty
 
 /-- spec 069 FR5: the weights of media types, codings and languages that RFC 9110 shows (12.5.1, 12.5.3 and 12.5.4). The last
-row of its table 5 is wrong by erratum 7138, which is verified: `text/html;level=3` has 0.3, by `text/*`. -/
+row of its table 5 is wrong by erratum 7138, which is verified: `text/html;level=3` has 0.3, by `text/*`. And the names of
+character sets are plain tokens in `Accept-Charset`, not in `Accept-Encoding` (8.3.2 with erratum 7419, which is verified). -/
 def preferences_of_rfc9110 : Bool :=
   let weight (n : Nat) (type : String) : Option Weight :=
     (MediaType.parse type.toUTF8).map (weightOfType (accepted (nth "Accept" n)))
@@ -40,6 +41,7 @@ def preferences_of_rfc9110 : Bool :=
     acceptsCoding (some (nth "Accept-Encoding" 4)) none && !acceptsCoding (some (nth "Accept-Encoding" 4)) (some "br".toUTF8) &&
   preferences (nth "Accept-Language" 0) == [("da".toUTF8, 1000), ("en-gb".toUTF8, 800), ("en".toUTF8, 700)] &&
     acceptLanguage (preferences (nth "Accept-Language" 0)) == some (nth "Accept-Language" 0) &&
+  preferences "UTF-8, ISO-8859-1;q=0.5, *;q=0".toUTF8 == [("utf-8".toUTF8, 1000), ("iso-8859-1".toUTF8, 500), ("*".toUTF8, 0)] &&
   [("0.5", some 500), ("1.000", some 1000), ("0.1234", none), ("1.001", none), (".5", none)].all fun (own, weight) =>
     weight? own.toUTF8 == weight
 

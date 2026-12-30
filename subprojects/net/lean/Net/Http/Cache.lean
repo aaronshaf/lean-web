@@ -684,17 +684,20 @@ def take (rules : CacheRules) (all : List Stored) (request : CacheRequest) (resp
         (all.filter (fun own => !isSameKey own) ++ [Stored.of rules request response requestTime responseTime], response)
         else (all, response)
 
-/-- A response that a server pushed (RFC 9113, 8.4): "Pushed responses that are cacheable (see Section 3 of [CACHING]) can be
-stored by the client, if it implements an HTTP cache. […] Pushed responses that are not cacheable MUST NOT be stored by any HTTP
-cache. They MAY be made available to the application separately", as `none` says. It counts as validated while its stream is
-open, `isOpen`. -/
-def storePushed (rules : CacheRules) (all : List Stored) (request : CacheRequest) (response : Response) (now : Time) (isOpen :
-  Bool) : Option (List Stored) :=
-  if canStore rules request response then
-    let own := Stored.of rules request response now now
-    let headers := if isOpen then own.headers.filter fun own => !sameName own.name "Pragma".toUTF8 else own.headers
-    some (all ++ [{ own with headers }])
-  else none
+/-- A response that a server pushed, as it is stored (RFC 9113, 8.4): "Pushed responses that are cacheable (see Section 3 of
+[CACHING]) can be stored by the client, if it implements an HTTP cache. […] Pushed responses that are not cacheable MUST NOT be
+stored by any HTTP cache. They MAY be made available to the application separately", as `none` says. -/
+def storePushed (rules : CacheRules) (request : CacheRequest) (response : Response) (now : Time) : Option Stored :=
+  if canStore rules request response then some (Stored.of rules request response now now) else none
+
+/-- The answer to a request from the pushed responses whose streams are still open, `all`. It is asked for before `look`:
+"Pushed responses are considered successfully validated on the origin server (e.g., if the "no-cache" cache response directive
+is present; see Section 5.2.2.4 of [CACHING]) while the stream identified by the promised stream identifier is still open" (RFC
+9113, 8.4), so neither their age nor a directive makes somebody ask again. Once the stream has closed, a response is one of the
+cache like others. -/
+def lookPushed (all : List Stored) (request : CacheRequest) (now : Time) : Option Response := do
+  guard (request.method == "GET".toUTF8 || request.method == "HEAD".toUTF8)
+  answer (← chosenFor all request) request now
 
 /-- What is left when a user wants it gone: "it is important for user agents to allow end users to control them, for example, by
 allowing stored responses to be removed for some or all origin servers" (RFC 9111, 7), and "the cache is cleared or replaced
