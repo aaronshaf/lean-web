@@ -199,11 +199,13 @@ const RECORDS: [&str; 2] = ["Release.lean", "Editions.lean"];
 
 /// Code does not name a version of an input: which one is used is the version set's to say, and what
 /// differs between versions is in their data and records, so that adding a version changes no code.
-/// Tests may: they are after `#[cfg(test)]`.
+/// Tests may: in Rust they are after `#[cfg(test)]`, and in Lean they are modules of their own, `FileTest.lean` or one in `Test/` (spec 003 FR2).
 fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
     let mut findings = Vec::new();
     for (path, text) in tree.under("", ".rs").chain(tree.under("", ".lean")) {
-        if RECORDS.iter().any(|record| path.rsplit('/').next() == Some(record)) {
+        let is_a_record = RECORDS.iter().any(|record| path.rsplit('/').next() == Some(record));
+        let is_a_test = path.ends_with("Test.lean") || path.ends_with(".lean") && path.contains("/Test/");
+        if is_a_record || is_a_test {
             continue;
         }
         let code = text.lines().take_while(|line| line.trim() != "#[cfg(test)]").enumerate();
@@ -485,6 +487,8 @@ mod tests {
             ),
             ("crates/a/src/other.rs", "let x = \"es2026.html\"; // es2026"),
             ("lean/Run/Main.lean", "def edition := \"es2026\""),
+            ("lean/Run/MainTest.lean", "example : version \"es2026\" = none := rfl"),
+            ("subprojects/a/lean/A/Test/Cases.lean", "def cases := [\"es2026\"]"),
             ("lean/Run/Editions.lean", "def edition := \"es2026\""),
             ("external.toml", "\"es2026\""),
             ("crates/a/src/tokens.rs", "[\"010\", \"08\", \"2020\", \"1.4\"]"),
