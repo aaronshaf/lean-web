@@ -1,0 +1,144 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+point reader
+  A 2D or a 3D point can be represented by the following WebIDL interfaces:
+DOMPoint/requirement-1 out it says how standards are to be written
+  An interface returning an `DOMPointReadOnly` object by an attribute or
+DOMPoint/requirement-2 out it says how standards are to be written
+  Internal member variables must not be exposed in any way.
+rectangle reader
+  Objects implementing the `DOMRectReadOnly` interface represent a
+rectangle-origin steps DOMRect/requirement-1
+  origin
+DOMRect/prose-1 head
+  Rectangles have the following properties:
+DOMRect/prose-2 steps dom-domrectreadonly-domrect-top, dom-domrectreadonly-domrect-right, dom-domrectreadonly-domrect-bottom, dom-domrectreadonly-domrect-left
+  When the rectangle has a non-negative width dimension, the rectangle's
+DOMRect/prose-3 steps DOMRect/requirement-1
+  The horizontal distance between the viewport's left edge and the
+DOMRect/prose-4 steps DOMRect/requirement-1
+  The vertical distance between the viewport's top edge and the rectangle's
+DOMRect/prose-5 steps DOMRect/requirement-1
+  The width of the rectangle. Can be negative.
+DOMRect/prose-6 steps DOMRect/requirement-1
+  The height of the rectangle. Can be negative.
+DOMRect/requirement-2 out it says how standards are to be written
+  An interface returning an `DOMRectReadOnly` object by an attribute or
+DOMRect/requirement-3 out it says how standards are to be written
+  Internal member variables must not be exposed in any way.
+DOMRectList/requirement-1 out it says how standards are to be written
+  `DOMRectList` only exists for compatibility with legacy Web content. When
+quadrilateral reader
+  Objects implementing the `DOMQuad` interface represents a quadrilateral.
+quadrilateral-point-2 steps quadrilateral-point-1
+  The following algorithms assume that `DOMQuad` objects have the internal
+quadrilateral-point-3 steps quadrilateral-point-1
+  The following algorithms assume that `DOMQuad` objects have the internal
+quadrilateral-point-4 steps quadrilateral-point-1
+  The following algorithms assume that `DOMQuad` objects have the internal
+DOMQuad/requirement-1 out it says how standards are to be written
+  An interface returning a `DOMQuad` object by an attribute or function may
+DOMQuad/requirement-2 out it says how standards are to be written
+  Internal member variables must not be exposed in any way.
+matrix reader
+  The `DOMMatrix` and `DOMMatrixReadOnly` interfaces each represent a
+DOMMatrix/prose-1 steps 4x4-abstract-matrix
+  m 11 m 21 m 31 m 41 m 12 m 22 m 32 m 42 m 13 m 23 m 33 m 43 m 14 m 24 m
+DOMMatrix/prose-2 head
+  In the following sections, terms have the following meaning:
+post-multiply steps DOMMatrix/prose-3
+  post-multiply
+pre-multiply steps DOMMatrix/prose-4
+  pre-multiply
+multiply steps DOMMatrix/prose-5
+  multiply
+DOMMatrix/requirement-1 out it says how standards are to be written
+  An interface returning an `DOMMatrixReadOnly` object by an attribute or
+DOMMatrix/requirement-2 out it says how standards are to be written
+  Internal member variables must not be exposed in any way.
+DOMMatrix/prose-6 reader
+  The `DOMMatrix` and `DOMMatrixReadOnly` interfaces replace the
+dommatrix-attributes/prose-1 head
+  The following attributes `m11` to `m44` correspond to the 16 items of the
+dommatrix-attributes/prose-2 head
+  The following attributes provide status information about
+matrix-is-2d steps matrix-m11-element, create-a-2d-matrix, create-a-3d-matrix
+  Every `DOMMatrixReadOnly` object must be flagged with a boolean is 2D.
+dommatrix-attributes/prose-3 steps create-a-2d-matrix, create-a-3d-matrix
+  The current matrix was initialized as a 2D matrix. See individual
+dommatrix-attributes/requirement-1 steps dom-dommatrix-multiplyself, dom-dommatrix-premultiplyself, dom-dommatrix-translateself, dom-dommatrix-scaleself, dom-dommatrix-scale3dself, dom-dommatrix-rotateself, dom-dommatrix-rotateaxisangleself, dom-dommatrix-invertself
+  Only 2D transformation operations were applied. Each mutable or immutable
+immutable-transformation-methods/prose-1 steps dom-dommatrixreadonly-translate, dom-dommatrixreadonly-scale, dom-dommatrixreadonly-scalenonuniform, dom-dommatrixreadonly-scale3d, dom-dommatrixreadonly-rotate, dom-dommatrixreadonly-rotatefromvector, dom-dommatrixreadonly-rotateaxisangle, dom-dommatrixreadonly-skewx, dom-dommatrixreadonly-skewy, dom-dommatrixreadonly-multiply, dom-dommatrixreadonly-flipx, dom-dommatrixreadonly-flipy, dom-dommatrixreadonly-inverse
+  The following methods do not modify the current matrix and return a new
+immutable-transformation-methods/prose-2 steps dom-dommatrixreadonly-translate
+  The current matrix is not modified.
+immutable-transformation-methods/prose-3 steps dom-dommatrixreadonly-scale
+  The current matrix is not modified.
+immutable-transformation-methods/prose-4 steps dom-dommatrixreadonly-scalenonuniform
+  The current matrix is not modified.
+immutable-transformation-methods/prose-5 steps dom-dommatrixreadonly-scale3d
+  The current matrix is not modified.
+immutable-transformation-methods/prose-6 steps dom-dommatrixreadonly-rotate
+  The current matrix is not modified.
+immutable-transformation-methods/prose-7 steps dom-dommatrixreadonly-rotatefromvector
+  The current matrix is not modified.
+immutable-transformation-methods/prose-8 steps dom-dommatrixreadonly-rotateaxisangle
+  The current matrix is not modified.
+immutable-transformation-methods/prose-9 steps dom-dommatrixreadonly-skewx
+  The current matrix is not modified.
+immutable-transformation-methods/prose-10 steps dom-dommatrixreadonly-skewy
+  The current matrix is not modified.
+immutable-transformation-methods/prose-11 steps dom-dommatrixreadonly-multiply
+  The current matrix is not modified.
+immutable-transformation-methods/prose-12 steps dom-dommatrixreadonly-flipx
+  The current matrix is not modified.
+immutable-transformation-methods/prose-13 steps dom-dommatrixreadonly-flipy
+  The current matrix is not modified.
+immutable-transformation-methods/prose-14 steps dom-dommatrixreadonly-inverse
+  The current matrix is not modified.
+immutable-transformation-methods/prose-15 head
+  The following methods do not modify the current matrix.
+dom-dommatrixreadonly-transformpoint steps immutable-transformation-methods/prose-16
+  `transformPoint`(_point_)
+dom-dommatrixreadonly-tofloat32array steps immutable-transformation-methods/prose-17
+  `toFloat32Array()`
+dom-dommatrixreadonly-tofloat64array steps immutable-transformation-methods/prose-18
+  `toFloat64Array()`
+mutable-transformation-methods/prose-1 reader
+  The following methods modify the current matrix, so that each method
+structured-serialization/prose-1 steps structured-serialization, structured-serialization/3, structured-serialization/5, structured-serialization/7
+  `DOMPointReadOnly`, `DOMPoint`, `DOMRectReadOnly`, `DOMRect`, `DOMQuad`,
+security/prose-1 reader
+  The `DOMMatrix` and `DOMMatrixReadOnly` interfaces have entry-points to
+security/prose-2 reader
+  There are no other known security or privacy impacts of the interfaces
+w3c-conformance-classes/prose-1 out it says how standards are to be written
+  Conformance to this specification is defined for three conformance
+w3c-conformance-classes/prose-2 out it says how standards are to be written
+  style sheet
+w3c-conformance-classes/prose-3 out it says how standards are to be written
+  A CSS style sheet.
+w3c-conformance-classes/prose-4 out it says how standards are to be written
+  renderer
+w3c-conformance-classes/prose-5 out it says how standards are to be written
+  A UA that interprets the semantics of a style sheet and renders documents
+w3c-conformance-classes/prose-6 out it says how standards are to be written
+  authoring tool
+w3c-conformance-classes/prose-7 out it says how standards are to be written
+  A UA that writes a style sheet.
+w3c-conformance-classes/prose-8 out it says how standards are to be written
+  A style sheet is conformant to this specification if all of its
+w3c-conformance-classes/requirement-1 out it says how standards are to be written
+  A renderer is conformant to this specification if, in addition to
+w3c-conformance-classes/prose-9 out it says how standards are to be written
+  An authoring tool is conformant to this specification if it writes style
+w3c-partial/requirement-1 text css-syntax-3#error-handling
+  So that authors can exploit the forward-compatible parsing rules to
+w3c-conform-future-proofing/prose-1 out it says what others may consider
+  To avoid clashes with future stable CSS features, the CSSWG recommends
+w3c-testing/requirement-1 out it says what others may consider
+  Once a specification reaches the Candidate Recommendation stage,
+w3c-testing/prose-1 out it says what others may consider
+  To establish and maintain the interoperability of CSS across
+w3c-testing/requirement-2 out it says what others may consider
+  Further information on submitting testcases and implementation reports

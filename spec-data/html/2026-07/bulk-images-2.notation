@@ -1,0 +1,178 @@
+clause dom-imagedata: The `new` `ImageData`(_sw_, _sh_, _settings_) constructor steps are:
+
+  operation new ImageData(thisObject, sw, sh, settings)
+    if sw is 0 or sh is 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    perform ? InitializeAnImageDataObject(thisObject, sw, sh, settings)
+    perform ClearTheImageDataToTransparentBlack(thisObject)
+
+clause dom-imagedata-with-data: The `new` `ImageData`(_data_, _sw_, _sh_, _settings_) constructor steps are:
+
+  operation new ImageDataOfDomImagedataWithData(thisObject, data, sw, optional sh, settings)
+    if settings["pixelFormat"] is "rgba-unorm8" then let bytesPerPixel = 4 else let bytesPerPixel = 8
+    let length = ? ByteLength(data)
+    if length is 0 or length modulo bytesPerPixel is not 0 then return ThrowCompletion(NewDOMException("InvalidStateError"))
+    let length = length / bytesPerPixel
+    if sw is 0 or length modulo sw is not 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let height = length / sw
+    if sh is present and sh is not height then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    perform ? InitializeAnImageDataObject(thisObject, sw, sh, settings, data)
+
+clause initialize-an-imagedata-object: To initialize an `ImageData` object _imageData_, given a positive integer number of pixels per row _pixelsPerRow_, a positive integer number of rows _rows_, an `ImageDataSettings` _settings_, an optional `ImageDataArray` _source_, and an optional `PredefinedColorSpace` _defaultColorSpace_:
+
+  operation InitializeAnImageDataObject(imageData, pixelsPerRow, rows, settings, optional source, optional defaultColorSpace): normal | throw
+    if source is present then
+      if settings["pixelFormat"] is "rgba-unorm8" and IsAValueOfTheIDLType(source, TheIDLType("Uint8ClampedArray")) is false then return ThrowCompletion(NewDOMException("InvalidStateError"))
+      if settings["pixelFormat"] is "rgba-float16" and IsAValueOfTheIDLType(source, TheIDLType("Float16Array")) is false then return ThrowCompletion(NewDOMException("InvalidStateError"))
+      set imageData.[[data]] = source
+    else
+      if settings["pixelFormat"] is "rgba-unorm8" then set imageData.[[data]] = ANewTypedArrayOnItsOwnBuffer("Uint8ClampedArray", 4 * rows * pixelsPerRow)
+      else if settings["pixelFormat"] is "rgba-float16" then set imageData.[[data]] = ANewTypedArrayOnItsOwnBuffer("Float16Array", 8 * rows * pixelsPerRow)
+      if imageData.[[data]] is ~could not be allocated~ then throw RangeError
+    set imageData.[[width]] = pixelsPerRow
+    set imageData.[[height]] = rows
+    set imageData.[[pixelFormat]] = settings["pixelFormat"]
+    if Exists(settings, "colorSpace") is true then set imageData.[[colorSpace]] = settings["colorSpace"]
+    else if defaultColorSpace is present then set imageData.[[colorSpace]] = defaultColorSpace
+    else set imageData.[[colorSpace]] = "srgb"
+
+clause the-imagedata-interface:imagedata-6: `ImageData` objects are serializable objects. Their serialization steps, given _value_ and _serialized_, are:
+
+  operation TheImageDataInterfaceSerializationSteps(value, serialized)
+    set serialized.[[Data]] = SubSerialization(value.[[data]])
+    set serialized.[[Width]] = value.[[width]]
+    set serialized.[[Height]] = value.[[height]]
+    set serialized.[[ColorSpace]] = value.[[colorSpace]]
+    set serialized.[[PixelFormat]] = value.[[pixelFormat]]
+
+clause the-imagedata-interface:deserialization-steps: Their deserialization steps, given _serialized_, _value_, and _targetRealm_, are:
+
+  operation TheImageDataInterfaceDeserializationSteps(serialized, value, targetRealm)
+    set value.[[data]] = SubDeserialization(serialized.[[Data]])
+    set value.[[width]] = serialized.[[Width]]
+    set value.[[height]] = serialized.[[Height]]
+    set value.[[colorSpace]] = serialized.[[ColorSpace]]
+    set value.[[pixelFormat]] = serialized.[[PixelFormat]]
+
+clause the-imagebitmap-interface:serialization-steps: Their serialization steps, given _value_ and _serialized_, are:
+
+  operation TheImageBitmapInterfaceSerializationSteps(value, serialized)
+    if value.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("DataCloneError"))
+    set serialized.[[BitmapData]] = #copy(value.[[bitmap]])
+
+clause the-imagebitmap-interface:deserialization-steps: Their deserialization steps, given _serialized_, _value_, and _targetRealm_, are:
+
+  operation TheImageBitmapInterfaceDeserializationSteps(serialized, value, targetRealm)
+    set value.[[bitmap]] = serialized.[[BitmapData]]
+
+clause the-imagebitmap-interface:transfer-steps: Their transfer steps, given _value_ and _dataHolder_, are:
+
+  operation TheImageBitmapInterfaceTransferSteps(value, dataHolder)
+    if value.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("DataCloneError"))
+    set dataHolder.[[BitmapData]] = value.[[bitmap]]
+    set value.[[bitmap]] = null
+
+clause the-imagebitmap-interface:transfer-receiving-steps: Their transfer-receiving steps, given _dataHolder_ and _value_, are:
+
+  operation TheImageBitmapInterfaceTransferReceivingSteps(dataHolder, value)
+    set value.[[bitmap]] = dataHolder.[[BitmapData]]
+
+clause dom-createimagebitmap: The `createImageBitmap`(_image_, _options_) and `createImageBitmap`(_image_, _sx_, _sy_, _sw_, _sh_, _options_) methods, when invoked, must run these steps:
+
+  operation CreateAnImageBitmap(thisObject, image, optional sx, optional sy, optional sw, optional sh, options)
+    if sw is present and sw is 0 or sh is present and sh is 0 then return ? APromiseRejectedWith(#newError(~RangeError~), #currentRealm())
+    if Exists(options, "resizeWidth") is true and options["resizeWidth"] is 0 or Exists(options, "resizeHeight") is true and options["resizeHeight"] is 0 then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+    in one step
+      perform ? CheckTheUsabilityOfTheImageArgument(image)
+      if #threw() or #result() is ~bad~ then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+    let promise = ? ANewPromise(#currentRealm())
+    let imageBitmap = NewObject(TheInterface("ImageBitmap"))
+    in parts
+      if IsAValueOfTheIDLType(image, TheIDLType("HTMLOrSVGImageElement")) is true then
+        if HasNoNaturalDimensions(TheMediaDataOf(image)) is true and (Exists(options, "resizeWidth") is false or Exists(options, "resizeHeight") is false) then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+        if HasNoNaturalDimensions(TheMediaDataOf(image)) is true then let media = RenderedToABitmapOfTheSize(TheMediaDataOf(image), options["resizeWidth"], options["resizeHeight"]) else let media = TheMediaDataOf(image)
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheDefaultImageOf(media)), image, sx, sy, sw, sh, options)
+        if IsNotOriginClean(image) is true then set imageBitmap.[[bitmap]].[[origin-clean]] = false
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if IsAnHTMLElementNamed(image, "video") is true then
+        if image.[[networkState]] is 0 then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheFrameAtTheCurrentPlaybackPosition(image)), image, sx, sy, sw, sh, options)
+        if IsNotOriginClean(image) is true then set imageBitmap.[[bitmap]].[[origin-clean]] = false
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if IsAnHTMLElementNamed(image, "canvas") is true then
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(image.[[bitmap]]), image, sx, sy, sw, sh, options)
+        set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if image is an Object with slot [[Blob]] then
+        perform InParallel(closure())
+          in one step
+            let imageData = TheResultOfReading(image)
+            if imageData is ~read error~ then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject(promise, NewDOMException("InvalidStateError")))); return ~unused~
+          let format = TheImageFormatOf(imageData, image.[[type]])
+          if IsASupportedImageFormat(format) is false or HasNoImageDimensions(imageData, format) is true then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject(promise, NewDOMException("InvalidStateError")))); return ~unused~
+          set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheDefaultImageOf(TheImageIn(imageData, format)), image, sx, sy, sw, sh, options)
+          perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if image is an Object with slot [[ImageData]] then
+        let buffer = image.[[data]].[[ViewedArrayBuffer]]
+        if IsDetachedBuffer(buffer) is true then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheBitmapOfAnImageData(image), image, sx, sy, sw, sh, options)
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if image is an Object with slot [[ImageBitmap]] then
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(image.[[bitmap]]), image, sx, sy, sw, sh, options)
+        set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+      else if image is an Object with slot [[VideoFrame]] then
+        set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(ThePixelDataOfAVideoFrame(image)), image, sx, sy, sw, sh, options)
+        perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+    return promise
+
+clause cropped-to-the-source-rectangle-with-formatting: When the steps above require that the user agent crop bitmap data to the source rectangle with formatting, the user agent must run the following steps:
+
+  operation CroppedToTheSourceRectangleWithFormatting(bitmapData, image, optional sx, optional sy, optional sw, optional sh, options)
+    let input = bitmapData
+    in one step
+      if sx is present and sy is present and sw is present and sh is present then let sourceRectangle = TheRectangleWithTheCorners(« sx, sy », « sx + sw, sy », « sx + sw, sy + sh », « sx, sy + sh »)
+      else let sourceRectangle = TheRectangleWithTheCorners(« 0, 0 », « TheWidthOfTheBitmap(input), 0 », « TheWidthOfTheBitmap(input), TheHeightOfTheBitmap(input) », « 0, TheHeightOfTheBitmap(input) »)
+    in parts
+      if MapHas(options, "resizeWidth") is true then
+        let outputWidth = options["resizeWidth"]
+      else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is true then
+        let outputWidth = 0 - #floor(0 - TheWidthOfTheRectangle(sourceRectangle) * options["resizeHeight"] / TheHeightOfTheRectangle(sourceRectangle))
+      else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is false then
+        let outputWidth = TheWidthOfTheRectangle(sourceRectangle)
+    in parts
+      if MapHas(options, "resizeHeight") is true then
+        let outputHeight = options["resizeHeight"]
+      else if Exists(options, "resizeHeight") is false and Exists(options, "resizeWidth") is true then
+        let outputHeight = 0 - #floor(0 - TheHeightOfTheRectangle(sourceRectangle) * options["resizeWidth"] / TheWidthOfTheRectangle(sourceRectangle))
+      else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is false then
+        let outputHeight = TheHeightOfTheRectangle(sourceRectangle)
+    let plane = PlacedOnATransparentBlackPlane(input)
+    let output = TheRectangleOnThePlane(plane, sourceRectangle)
+    set output = ScaledToTheSize(output, outputWidth, outputHeight, options["resizeQuality"])
+    if options["imageOrientation"] is "flipY" then set output = FlippedVerticallyAsStored(output, image)
+    if IsAnHTMLElementNamed(image, "img") is true or image is an Object with slot [[Blob]] then
+      if options["colorSpaceConversion"] is "default" then set output = ConvertedToTheColorSpaceForDrawing(output)
+      if options["colorSpaceConversion"] is "none" then set output = WithoutColorSpaceConversion(output, image)
+    in parts
+      if options["premultiplyAlpha"] is "default" then set output = PremultipliedAsForDrawing(output)
+      if options["premultiplyAlpha"] is "premultiply" then set output = PremultipliedByAlpha(output)
+      if options["premultiplyAlpha"] is "none" then set output = NotPremultipliedByAlpha(output)
+    return output
+
+clause dom-imagebitmap-close: The `close()` method steps are:
+
+  operation ImageBitmap.close(thisObject)
+    set thisObject.[[Detached]] = true
+    set thisObject.[[bitmap]] = null
+
+clause dom-imagebitmap-width: The `width` getter steps are:
+
+  operation get ImageBitmap.width(thisObject)
+    if thisObject.[[Detached]] is true then return 0
+    return TheWidthOfTheBitmap(thisObject.[[bitmap]])
+
+clause dom-imagebitmap-height: The `height` getter steps are:
+
+  operation get ImageBitmap.height(thisObject)
+    if thisObject.[[Detached]] is true then return 0
+    return TheHeightOfTheBitmap(thisObject.[[bitmap]])

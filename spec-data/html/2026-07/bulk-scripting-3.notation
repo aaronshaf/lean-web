@@ -6,11 +6,11 @@ clause dom-canvas-getcontext: The `getContext`(_contextId_, _options_) method of
     in parts
       if contextId is "2d" then
         if thisObject.[[canvas context mode]] is ~none~ then
-          let context = The2DContextCreationAlgorithm(thisObject, options)
-          set thisObject.[[canvas context mode]] = ~2d~
+          let context = ? The2DContextCreationAlgorithm(thisObject, options)
+          set thisObject.[[canvas context mode]] = ~2d~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[canvas context mode]] is ~2d~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[canvas context mode]] is ~bitmaprenderer~ then
           return null
         else if thisObject.[[canvas context mode]] is one of (~webgl~, ~webgl2~) then
@@ -21,13 +21,13 @@ clause dom-canvas-getcontext: The `getContext`(_contextId_, _options_) method of
           return ThrowCompletion(NewDOMException("InvalidStateError"))
       else if contextId is "bitmaprenderer" then
         if thisObject.[[canvas context mode]] is ~none~ then
-          let context = TheImageBitmapRenderingContextCreationAlgorithm(thisObject, options)
-          set thisObject.[[canvas context mode]] = ~bitmaprenderer~
+          let context = ? TheImageBitmapRenderingContextCreationAlgorithm(thisObject, options)
+          set thisObject.[[canvas context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[canvas context mode]] is ~2d~ then
           return null
         else if thisObject.[[canvas context mode]] is ~bitmaprenderer~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[canvas context mode]] is one of (~webgl~, ~webgl2~) then
           return null
         else if thisObject.[[canvas context mode]] is ~webgpu~ then
@@ -37,14 +37,14 @@ clause dom-canvas-getcontext: The `getContext`(_contextId_, _options_) method of
       else if contextId is one of ("webgl", "webgl2") and IsWebGLSupported() is true then
         if thisObject.[[canvas context mode]] is ~none~ then
           let context = FollowTheContextCreationOfWebGL(thisObject, contextId, options)
-          if context is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId)
+          if context is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[canvas context mode]] is ~2d~ then
           return null
         else if thisObject.[[canvas context mode]] is ~bitmaprenderer~ then
           return null
         else if thisObject.[[canvas context mode]] is one of (~webgl~, ~webgl2~) then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[canvas context mode]] is ~webgpu~ then
           return null
         else if thisObject.[[canvas context mode]] is ~placeholder~ then
@@ -52,7 +52,7 @@ clause dom-canvas-getcontext: The `getContext`(_contextId_, _options_) method of
       else if contextId is "webgpu" and IsWebGPUSupported() is true then
         if thisObject.[[canvas context mode]] is ~none~ then
           let context = FollowTheCanvasRenderingOfWebGPU(thisObject, options)
-          if context is null then return null else set thisObject.[[canvas context mode]] = ~webgpu~
+          if context is null then return null else set thisObject.[[canvas context mode]] = ~webgpu~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[canvas context mode]] is ~2d~ then
           return null
@@ -61,7 +61,7 @@ clause dom-canvas-getcontext: The `getContext`(_contextId_, _options_) method of
         else if thisObject.[[canvas context mode]] is one of (~webgl~, ~webgl2~) then
           return null
         else if thisObject.[[canvas context mode]] is ~webgpu~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[canvas context mode]] is ~placeholder~ then
           return ThrowCompletion(NewDOMException("InvalidStateError"))
       else
@@ -112,7 +112,7 @@ clause dom-canvas-transfercontroltooffscreen: The `transferControlToOffscreen()`
 
 clause 2d-context-creation-algorithm: The 2D context creation algorithm, which is passed a _target_ (a `canvas` element) and _options_, consists of running these steps:
 
-  operation The2DContextCreationAlgorithm(target, options)
+  operation The2DContextCreationAlgorithm(target, options): normal | throw
     in one step
       let settings = ? ConvertToIDL(options, TheDictionaryType("CanvasRenderingContext2DSettings"))
       note "(This can throw an exception.)"
@@ -135,16 +135,16 @@ clause concept-canvas-set-bitmap-dimensions: When the user agent is to set bitma
 clause canvas-setting-init-bitmap: To initialize a `CanvasSettings` output bitmap, given a `CanvasSettings` _context_ and a `CanvasRenderingContext2DSettings` _settings_:
 
   operation InitializeACanvasSettingsOutputBitmap(context, settings)
-    set context.[[alpha]] = settings["alpha"]
+    set context.[[alpha]] = settings["alpha"]; if context.[[output bitmap]] is not null then perform FixTheAlphaOf(context.[[output bitmap]], settings["alpha"])
     set context.[[desynchronized]] = settings["desynchronized"]
-    set context.[[color space]] = settings["colorSpace"]
-    set context.[[color type]] = settings["colorType"]
+    set context.[[color space]] = settings["colorSpace"]; if context.[[output bitmap]] is not null then set context.[[output bitmap]].[[color space]] = settings["colorSpace"]
+    set context.[[color type]] = settings["colorType"]; if context.[[output bitmap]] is not null then perform SetTheColorTypeOf(context.[[output bitmap]], settings["colorType"])
     set context.[[will read frequently]] = settings["willReadFrequently"]
 
 clause reset-the-rendering-context-to-its-default-state: To reset the rendering context to its default state:
 
   operation ResetTheRenderingContextToItsDefaultState(context)
-    perform ClearToTransparentBlack(context.[[output bitmap]])
+    perform ClearToTransparentBlack(context)
     perform EmptyTheListOfSubpaths(context)
     set context.[[drawing state stack]] = « »
     perform ResetTheDrawingState(context)
@@ -168,12 +168,12 @@ clause trace-a-path: When a user agent is to trace a path, given an object _styl
     let patternWidth = TheSumOf(style.[[dash list]])
     for each subpath in TheSubpathsOf(path)
       note "These substeps mutate the subpaths in _path_ in vivo."
-      let subpathWidth = TheLengthOfTheLinesOf(subpath)
+      let subpathWidth = TheLengthOfTheLinesOf(subpath, style.[[current transformation matrix]])
       let offset = style.[[lineDashOffset]]
       in one step
         while offset > patternWidth do set offset = offset - patternWidth
         while offset < 0 do set offset = offset + patternWidth
-      let L = TheCoordinateLineAlong(subpath)
+      let L = TheCoordinateLineAlong(subpath, style.[[current transformation matrix]])
       let position = 0 - offset
       let index = 0
       let currentState = ~off~
@@ -207,8 +207,8 @@ clause trace-a-path: When a user agent is to trace a path, given an object _styl
 
 clause text-styles:font-style-source-object: Font resolution for the font style source object requires a font source. This is determined for a given _object_ implementing `CanvasTextDrawingStyles` by the following steps:
 
-  operation TheFontSourceOf(object, element)
-    if IsAnHTMLElementNamed(object.[[font style source object]], "canvas") is true then return element.[[node document]]
+  operation TheFontSourceOf(object)
+    if IsAnHTMLElementNamed(TheFontStyleSourceObjectOf(object), "canvas") is true then return TheFontStyleSourceObjectOf(object).[[node document]]
     else
       let global = object.[[Realm]].[[GlobalObject]]
       if global is an Object with slot [[Window]] then return global.[[associated Document]]
@@ -237,7 +237,7 @@ clause text-preparation-algorithm: The text preparation algorithm is as follows.
     let font = target.[[font]]
     let language = target.[[language]]
     if language is "inherit" then
-      let sourceObject = object.[[font style source object]]
+      let sourceObject = TheFontStyleSourceObjectOf(object)
       if IsAnHTMLElementNamed(sourceObject, "canvas") is true then set language = Language(sourceObject)
       else
         assert sourceObject is an Object with slot [[OffscreenCanvas]]
@@ -249,7 +249,7 @@ clause text-preparation-algorithm: The text preparation algorithm is as follows.
       else if target.[[direction]] is "rtl" then
         let direction = "rtl"
       else if target.[[direction]] is "inherit" then
-        let sourceObject = object.[[font style source object]]
+        let sourceObject = TheFontStyleSourceObjectOf(object)
         if IsAnHTMLElementNamed(sourceObject, "canvas") is true then let direction = Directionality(sourceObject)
         else
           assert sourceObject is an Object with slot [[OffscreenCanvas]]
@@ -314,7 +314,7 @@ clause dom-context-2d-arcto: The `arcTo`(_x1_, _y1_, _x2_, _y2_, _radius_) metho
     if x1 is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y1 is one of (NaN𝔽, +∞𝔽, -∞𝔽) or x2 is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y2 is one of (NaN𝔽, +∞𝔽, -∞𝔽) or radius is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
     perform EnsureThereIsASubpath(thisObject, x1, y1)
     if radius < 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
-    let (x0, y0) = TheLastPointBeforeTheTransformation(thisObject)
+    let (x0, y0) = TheLastPointBeforeTheTransformation(thisObject, x1, y1)
     if x0 is x1 and y0 is y1 or x1 is x2 and y1 is y2 or radius is 0 then perform AddThePoint(thisObject, x1, y1); perform ConnectToThePreviousPointByAStraightLine(thisObject, x0, y0)
     else if AreOnOneStraightLine(« x0, y0 », « x1, y1 », « x2, y2 ») is true then perform AddThePoint(thisObject, x1, y1); perform ConnectToThePreviousPointByAStraightLine(thisObject, x0, y0)
     else perform AddTheShortestArcBetweenTheTangentPoints(thisObject, x0, y0, x1, y1, x2, y2, radius)
@@ -332,7 +332,7 @@ clause ellipse-method-steps: The ellipse method steps, given _canvasPath_, _x_, 
   operation EllipseMethodSteps(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise): normal | throw
     if canvasPath is one of (NaN𝔽, +∞𝔽, -∞𝔽) or x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) or radiusX is one of (NaN𝔽, +∞𝔽, -∞𝔽) or radiusY is one of (NaN𝔽, +∞𝔽, -∞𝔽) or rotation is one of (NaN𝔽, +∞𝔽, -∞𝔽) or startAngle is one of (NaN𝔽, +∞𝔽, -∞𝔽) or endAngle is one of (NaN𝔽, +∞𝔽, -∞𝔽) or counterclockwise is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
     if radiusX < 0 or radiusY < 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
-    if HasNoSubpaths(canvasPath) is false then perform AddAStraightLineToTheStartOfTheArc(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+    if HasNoSubpaths(canvasPath) is false then perform AddAStraightLineToTheStartOfTheArc(canvasPath, x, y, radiusX, radiusY, rotation, startAngle)
     perform AddTheArcOfAnEllipse(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
 
 clause dom-context-2d-rect: The `rect`(_x_, _y_, _w_, _h_) method, when invoked, must run these steps:
@@ -374,13 +374,13 @@ clause dom-context-2d-roundrect: The `roundRect`(_x_, _y_, _w_, _h_, _radii_) me
     in parts
       perform CreateANewSubpathWithThePoint(thisObject, x + upperLeft["x"], y)
       perform DrawAStraightLineTo(thisObject, x + w - upperRight["x"], y)
-      perform DrawTheArcOfACornerTo(thisObject, x + w, y + upperRight["y"], upperRight)
+      perform DrawTheArcOfACornerTo(thisObject, x + w, y + upperRight["y"], upperRight, 0)
       perform DrawAStraightLineTo(thisObject, x + w, y + h - lowerRight["y"])
-      perform DrawTheArcOfACornerTo(thisObject, x + w - lowerRight["x"], y + h, lowerRight)
+      perform DrawTheArcOfACornerTo(thisObject, x + w - lowerRight["x"], y + h, lowerRight, 1)
       perform DrawAStraightLineTo(thisObject, x + lowerLeft["x"], y + h)
-      perform DrawTheArcOfACornerTo(thisObject, x, y + h - lowerLeft["y"], lowerLeft)
+      perform DrawTheArcOfACornerTo(thisObject, x, y + h - lowerLeft["y"], lowerLeft, 2)
       perform DrawAStraightLineTo(thisObject, x, y + upperLeft["y"])
-      perform DrawTheArcOfACornerTo(thisObject, x + upperLeft["x"], y, upperLeft)
+      perform DrawTheArcOfACornerTo(thisObject, x + upperLeft["x"], y, upperLeft, 3)
     perform MarkTheSubpathAsClosed(thisObject)
     perform CreateANewSubpathWithThePoint(thisObject, x, y)
 
@@ -443,7 +443,7 @@ clause dom-context-2d-settransform-matrix: The `setTransform`(_transform_) metho
   operation CanvasTransform.setTransformOfDomContext2dSettransformMatrix(thisObject, transform)
     let matrix = ? CreateADOMMatrixFromA2DDictionary(transform)
     if matrix.[[m11 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m12 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m21 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m22 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m41 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m42 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
-    set thisObject.[[current transformation matrix]] = matrix
+    set thisObject.[[current transformation matrix]] = The2DMatrixOf(matrix)
 
 clause check-the-usability-of-the-image-argument: To check the usability of the _image_ argument, where _image_ is a `CanvasImageSource` object, run these steps:
 
@@ -482,7 +482,7 @@ clause fill-and-stroke-styles:dom-context-2d-fillstyle: The `fillStyle` setter s
 
   operation set CanvasFillStrokeStyles.fillStyle(thisObject, givenValue)
     if givenValue is a String then
-      if thisObject.[[canvas]] is an Object with slot [[Element]] then let context = thisObject.[[canvas]] else let context = null
+      if IsAnElement(TheCanvasAttributeOf(thisObject)) is true then let context = TheCanvasAttributeOf(thisObject) else let context = null
       if context is not null then let parsedValue = ParseACSSColorValue(givenValue, context) else let parsedValue = ParseACSSColorValue(givenValue)
       if parsedValue is ~failure~ then return ~unused~
       set thisObject.[[fill style]] = parsedValue
@@ -500,7 +500,7 @@ clause fill-and-stroke-styles:dom-context-2d-strokestyle: The `strokeStyle` sett
 
   operation set CanvasFillStrokeStyles.strokeStyle(thisObject, givenValue)
     if givenValue is a String then
-      if thisObject.[[canvas]] is an Object with slot [[Element]] then let context = thisObject.[[canvas]] else let context = null
+      if IsAnElement(TheCanvasAttributeOf(thisObject)) is true then let context = TheCanvasAttributeOf(thisObject) else let context = null
       if context is not null then let parsedValue = ParseACSSColorValue(givenValue, context) else let parsedValue = ParseACSSColorValue(givenValue)
       if parsedValue is ~failure~ then return ~unused~
       set thisObject.[[stroke style]] = parsedValue
@@ -544,13 +544,13 @@ clause dom-canvaspattern-settransform: The `setTransform`(_transform_) method, w
   operation CanvasPattern.setTransform(thisObject, transform)
     let matrix = ? CreateADOMMatrixFromA2DDictionary(transform)
     if matrix.[[m11 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m12 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m21 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m22 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m41 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or matrix.[[m42 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
-    set thisObject.[[transformation matrix]] = matrix
+    set thisObject.[[transformation matrix]] = The2DMatrixOf(matrix)
 
 clause fill-and-stroke-styles/9: When a pattern is to be rendered within an area, the user agent must run the following steps to determine what is rendered:
 
   operation WhatIsRenderedOfAPattern(context, pattern, area, imageSmoothingEnabled)
     let bitmap = InfiniteTransparentBlackBitmap()
-    perform PlaceCopiesOfTheImage(bitmap, pattern)
+    perform PlaceCopiesOfTheImage(bitmap, pattern, imageSmoothingEnabled, context.[[imageSmoothingQuality]])
     set bitmap = TransformedBitmap(bitmap, pattern.[[transformation matrix]])
     set bitmap = TransformedBitmap(bitmap, context.[[current transformation matrix]])
     set bitmap = TransparentBlackOutside(bitmap, area)
@@ -596,7 +596,7 @@ clause is-point-in-path-steps: The is point in path steps, given a `CanvasDrawPa
 
   operation IsPointInPathSteps(context, path, x, y, fillRule)
     if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return false
-    if IsInsideThePath(context, IntendedPath(context, path), x, y, fillRule) is true then return true
+    if IsInsideThePath(context, WithOpenSubpathsClosed(IntendedPath(context, path)), x, y, fillRule) is true then return true
     return false
 
 clause is-point-in-stroke-steps: The is point in stroke steps, given a `CanvasDrawPath` _context_, a `Path2D`-or-null _path_, and two numbers _x_ and _y_, are:
@@ -615,7 +615,7 @@ clause draw-focus-if-needed: To draw focus if needed, given an object implementi
 
 clause drawing-images:dom-context-2d-drawimage-3: When the `drawImage()` method is invoked, the user agent must run these steps:
 
-  operation DrawAnImage(thisObject, image, optional sx, optional sy, optional sw, optional sh, dx, dy, optional dw, optional dh)
+  operation DrawAnImage(thisObject, image, optional sx, optional sy, optional sw, optional sh, dx, dy, optional dw, optional dh): normal | throw
     if image is one of (NaN𝔽, +∞𝔽, -∞𝔽) or sx is present and sx is one of (NaN𝔽, +∞𝔽, -∞𝔽) or sy is present and sy is one of (NaN𝔽, +∞𝔽, -∞𝔽) or sw is present and sw is one of (NaN𝔽, +∞𝔽, -∞𝔽) or sh is present and sh is one of (NaN𝔽, +∞𝔽, -∞𝔽) or dx is one of (NaN𝔽, +∞𝔽, -∞𝔽) or dy is one of (NaN𝔽, +∞𝔽, -∞𝔽) or dw is present and dw is one of (NaN𝔽, +∞𝔽, -∞𝔽) or dh is present and dh is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
     let usability = ? CheckTheUsabilityOfTheImageArgument(image)
     if usability is ~bad~ then return ~unused~
@@ -688,7 +688,7 @@ clause compositing:dom-context-2d-globalcompositeoperation: The `globalComposite
 clause shadows:dom-context-2d-shadowcolor: The `shadowColor` setter steps are:
 
   operation set CanvasShadowStyles.shadowColor(thisObject, givenValue)
-    if thisObject.[[canvas]] is an Object with slot [[Element]] then let context = thisObject.[[canvas]] else let context = null
+    if IsAnElement(TheCanvasAttributeOf(thisObject)) is true then let context = TheCanvasAttributeOf(thisObject) else let context = null
     if context is not null then let parsedValue = ParseACSSColorValue(givenValue, context) else let parsedValue = ParseACSSColorValue(givenValue)
     if parsedValue is ~failure~ then return ~unused~
     set thisObject.[[shadow color]] = parsedValue
@@ -713,7 +713,7 @@ clause filters:dom-context-2d-filter-2: The `filter` setter steps are:
     if givenValue is "none" then set thisObject.[[current filter]] = "none"; return ~unused~
     let parsedValue = ParseAFilterValueList(givenValue)
     if parsedValue is ~failure~ then return ~unused~
-    set thisObject.[[current filter]] = givenValue
+    set thisObject.[[current filter]] = givenValue; set thisObject.[[font size of the filter]] = TheFontSizeForTheFilter(thisObject)
 
 clause drawing-model: When a shape or image is painted, user agents must follow these steps, in the order given (or act as if they do):
 
@@ -721,10 +721,10 @@ clause drawing-model: When a shape or image is painted, user agents must follow 
     let A = RenderedOnAnInfiniteTransparentBlackBitmap(shapeOrImage)
     set A = ConvertedToAColorSpace(A, context.[[color space]])
     perform MultiplyTheAlphaComponent(A, context.[[global alpha]])
-    if context.[[current filter]] is not "none" and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let B = TheResultOfTheFilter(context.[[current filter]], A) else let B = A
+    if context.[[current filter]] is not "none" and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let B = TheResultOfTheFilter(context, A) else let B = A
     if AreShadowsDrawn(context) is true then let C = TheShadowOf(B, context.[[shadow color]], context.[[shadowOffsetX]], context.[[shadowOffsetY]], context.[[shadowBlur]])
-    if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion(C, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
-    perform CompositeWithinTheClippingRegion(B, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
+    if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion(C, context)
+    perform CompositeWithinTheClippingRegion(B, context)
 
 clause set-an-imagebitmaprenderingcontext's-output-bitmap: When a user agent is required to set an `ImageBitmapRenderingContext`'s output bitmap, with a _context_ argument that is an `ImageBitmapRenderingContext` object and an optional argument _bitmap_ that refers to bitmap data, it must run these steps:
 
@@ -732,15 +732,15 @@ clause set-an-imagebitmaprenderingcontext's-output-bitmap: When a user agent is 
     if bitmap is not present then
       set context.[[bitmap mode]] = ~blank~
       let canvas = context.[[canvas]]
-      set context.[[output bitmap]] = NewTransparentBlackBitmap(TheNumericValueOf(canvas, "width"), TheNumericValueOf(canvas, "height"))
+      set context.[[output bitmap]] = TheBitmapOfANewObject(TheWidthOfACanvas(canvas), TheHeightOfACanvas(canvas)); perform SetTheBitmapOfACanvas(canvas, context.[[output bitmap]])
       set context.[[output bitmap]].[[origin-clean]] = true
     if bitmap is present then
       set context.[[bitmap mode]] = ~valid~
-      set context.[[output bitmap]] = bitmap
+      set context.[[output bitmap]] = bitmap; perform SetTheBitmapOfACanvas(context.[[canvas]], bitmap)
 
 clause imagebitmaprenderingcontext-creation-algorithm: The `ImageBitmapRenderingContext` creation algorithm, which is passed a _target_ and _options_, consists of running these steps:
 
-  operation TheImageBitmapRenderingContextCreationAlgorithm(target, options)
+  operation TheImageBitmapRenderingContextCreationAlgorithm(target, options): normal | throw
     in one step
       let settings = ? ConvertToIDL(options, TheDictionaryType("ImageBitmapRenderingContextSettings"))
       note "(This can throw an exception.)"
@@ -760,14 +760,14 @@ clause dom-imagebitmaprenderingcontext-transferfromimagebitmap: The `transferFro
     let bitmapContext = thisObject
     if bitmap is null then perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext); return ~unused~
     if bitmap.[[Detached]] is true then return ThrowCompletion(NewDOMException("InvalidStateError"))
-    perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext, bitmap.[[bitmap data]])
+    perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext, bitmap.[[bitmap]])
     set bitmap.[[Detached]] = true
-    set bitmap.[[bitmap data]] = ~empty~
+    set bitmap.[[bitmap]] = null
 
 clause dom-offscreencanvas: The `new` `OffscreenCanvas`(_width_, _height_) constructor steps are:
 
   operation new OffscreenCanvas(thisObject, width, height)
-    set thisObject.[[bitmap]] = NewTransparentBlackBitmap(width, height)
+    set thisObject.[[bitmap]] = TheBitmapOfANewObject(width, height)
     set thisObject.[[width]] = width
     set thisObject.[[height]] = height
     set thisObject.[[inherited language]] = ~explicitly unknown~
@@ -786,15 +786,15 @@ clause the-offscreencanvas-interface:offscreencanvas-16: `OffscreenCanvas` objec
     set value.[[context mode]] = ~detached~
     let (width, height) = TheDimensionsOf(value.[[bitmap]])
     let language = value.[[inherited language]]; let direction = value.[[inherited direction]]
-    set value.[[bitmap]] = ~empty~
+    set value.[[bitmap]] = ~empty~; set value.[[width]] = 0; set value.[[height]] = 0
     set dataHolder.[[Width]] = width; set dataHolder.[[Height]] = height
     set dataHolder.[[Language]] = language; set dataHolder.[[Direction]] = direction
-    if value.[[placeholder canvas element]] is present then set dataHolder.[[PlaceholderCanvas]] = WeakReferenceTo(value.[[placeholder canvas element]]) else set dataHolder.[[PlaceholderCanvas]] = null
+    set dataHolder.[[PlaceholderCanvas]] = value.[[placeholder canvas element]]
 
 clause the-offscreencanvas-interface:transfer-receiving-steps: Their transfer-receiving steps, given _dataHolder_ and _value_, are:
 
   operation TheTransferReceivingStepsOfOffscreenCanvas(dataHolder, value)
-    set value.[[bitmap]] = NewTransparentBlackBitmap(dataHolder.[[Width]], dataHolder.[[Height]])
+    set value.[[bitmap]] = TheBitmapOfANewObject(dataHolder.[[Width]], dataHolder.[[Height]]); set value.[[width]] = dataHolder.[[Width]]; set value.[[height]] = dataHolder.[[Height]]
     set value.[[inherited language]] = dataHolder.[[Language]]; set value.[[inherited direction]] = dataHolder.[[Direction]]
     if dataHolder.[[PlaceholderCanvas]] is not null then set value.[[placeholder canvas element]] = dataHolder.[[PlaceholderCanvas]]
 
@@ -806,11 +806,11 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
     in parts
       if contextId is "2d" then
         if thisObject.[[context mode]] is ~none~ then
-          let context = TheOffscreen2DContextCreationAlgorithm(thisObject, options)
-          set thisObject.[[context mode]] = ~2d~
+          let context = ? TheOffscreen2DContextCreationAlgorithm(thisObject, options)
+          set thisObject.[[context mode]] = ~2d~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[context mode]] is ~2d~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[context mode]] is ~bitmaprenderer~ then
           return null
         else if thisObject.[[context mode]] is one of (~webgl~, ~webgl2~) then
@@ -821,13 +821,13 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
           return ThrowCompletion(NewDOMException("InvalidStateError"))
       else if contextId is "bitmaprenderer" then
         if thisObject.[[context mode]] is ~none~ then
-          let context = TheImageBitmapRenderingContextCreationAlgorithm(thisObject, options)
-          set thisObject.[[context mode]] = ~bitmaprenderer~
+          let context = ? TheImageBitmapRenderingContextCreationAlgorithm(thisObject, options)
+          set thisObject.[[context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[context mode]] is ~2d~ then
           return null
         else if thisObject.[[context mode]] is ~bitmaprenderer~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[context mode]] is one of (~webgl~, ~webgl2~) then
           return null
         else if thisObject.[[context mode]] is ~webgpu~ then
@@ -837,14 +837,14 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
       else if contextId is one of ("webgl", "webgl2") then
         if thisObject.[[context mode]] is ~none~ then
           let context = FollowTheContextCreationOfWebGL(thisObject, contextId, options)
-          if context is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId)
+          if context is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[context mode]] is ~2d~ then
           return null
         else if thisObject.[[context mode]] is ~bitmaprenderer~ then
           return null
         else if thisObject.[[context mode]] is one of (~webgl~, ~webgl2~) then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[context mode]] is ~webgpu~ then
           return null
         else if thisObject.[[context mode]] is ~detached~ then
@@ -852,7 +852,7 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
       else if contextId is "webgpu" then
         if thisObject.[[context mode]] is ~none~ then
           let context = FollowTheCanvasRenderingOfWebGPU(thisObject, options)
-          if context is null then return null else set thisObject.[[context mode]] = ~webgpu~
+          if context is null then return null else set thisObject.[[context mode]] = ~webgpu~; set thisObject.[[rendering context]] = context
           return context
         else if thisObject.[[context mode]] is ~2d~ then
           return null
@@ -861,7 +861,7 @@ clause dom-offscreencanvas-getcontext: The `getContext`(_contextId_, _options_) 
         else if thisObject.[[context mode]] is one of (~webgl~, ~webgl2~) then
           return null
         else if thisObject.[[context mode]] is ~webgpu~ then
-          return thisObject.[[rendering context]]
+          return TheContextReturnedFor(thisObject, contextId)
         else if thisObject.[[context mode]] is ~detached~ then
           return ThrowCompletion(NewDOMException("InvalidStateError"))
 
@@ -892,7 +892,7 @@ clause dom-offscreencanvas-transfertoimagebitmap: The `transferToImageBitmap()` 
 
 clause offscreen-2d-context-creation-algorithm: The offscreen 2D context creation algorithm, which is passed a _target_ (an `OffscreenCanvas` object) and optionally some arguments, consists of running the following steps:
 
-  operation TheOffscreen2DContextCreationAlgorithm(target, optional arg)
+  operation TheOffscreen2DContextCreationAlgorithm(target, optional arg): normal | throw
     if arg is not present then set arg = undefined
     in one step
       let settings = ? ConvertToIDL(arg, TheDictionaryType("CanvasRenderingContext2DSettings"))
@@ -900,8 +900,8 @@ clause offscreen-2d-context-creation-algorithm: The offscreen 2D context creatio
     let context = NewObject(TheInterface("OffscreenCanvasRenderingContext2D"))
     set context.[[associated OffscreenCanvas object]] = target
     perform InitializeACanvasSettingsOutputBitmap(context, settings)
-    set context.[[output bitmap]] = NewBitmap(target.[[width]], target.[[height]]); set target.[[bitmap]] = context.[[output bitmap]]
+    set context.[[output bitmap]] = ANewOutputBitmap(target.[[width]], target.[[height]], context); set target.[[bitmap]] = context.[[output bitmap]]
     in one step
-      if context.[[alpha]] is true then perform FillTheBitmap(context.[[output bitmap]], TransparentBlack())
-      else perform FillTheBitmap(context.[[output bitmap]], OpaqueBlack())
+      if context.[[alpha]] is true then perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 0 »)
+      else perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 1 »)
     return context

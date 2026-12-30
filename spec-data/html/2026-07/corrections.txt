@@ -5,16 +5,16 @@
 correction canvas-text-source-object
   in text-preparation-algorithm TheTextPreparationAlgorithm
   step 5.1
-    let sourceObject = object.[[font style source object]]
+    let sourceObject = TheFontStyleSourceObjectOf(object)
   becomes
-    let sourceObject = target.[[font style source object]]
+    let sourceObject = TheFontStyleSourceObjectOf(target)
 
 correction canvas-text-source-object
   in text-preparation-algorithm TheTextPreparationAlgorithm
   step 7.3.1
-    let sourceObject = object.[[font style source object]]
+    let sourceObject = TheFontStyleSourceObjectOf(object)
   becomes
-    let sourceObject = target.[[font style source object]]
+    let sourceObject = TheFontStyleSourceObjectOf(target)
 
 correction canvas-create-image-data
   in dom-context-2d-createimagedata-imagedata CanvasImageData.createImageDataOfDomContext2dCreateimagedataImagedata
@@ -43,18 +43,151 @@ correction canvas-need-new-subpath
   step 2
     perform EnsureThereIsASubpath(thisObject, cpx, cpy)
   becomes
-    if HasNoSubpaths(thisObject) is true then perform EnsureThereIsASubpath(thisObject, cpx, cpy)
+    if HasNoSubpaths(thisObject) is true then perform CreateANewSubpathWithThePoint(thisObject, cpx, cpy)
 
 correction canvas-need-new-subpath
   in dom-context-2d-beziercurveto CanvasPath.bezierCurveTo
   step 2
     perform EnsureThereIsASubpath(thisObject, cp1x, cp1y)
   becomes
-    if HasNoSubpaths(thisObject) is true then perform EnsureThereIsASubpath(thisObject, cp1x, cp1y)
+    if HasNoSubpaths(thisObject) is true then perform CreateANewSubpathWithThePoint(thisObject, cp1x, cp1y)
 
 correction canvas-need-new-subpath
   in dom-context-2d-arcto CanvasPath.arcTo
   step 2
     perform EnsureThereIsASubpath(thisObject, x1, y1)
   becomes
-    if HasNoSubpaths(thisObject) is true then perform EnsureThereIsASubpath(thisObject, x1, y1)
+    if HasNoSubpaths(thisObject) is true then perform CreateANewSubpathWithThePoint(thisObject, x1, y1)
+
+correction canvas-need-new-subpath
+  in dom-context-2d-lineto CanvasPath.lineTo
+  step 2
+    if HasNoSubpaths(thisObject) is true then perform EnsureThereIsASubpath(thisObject, x, y)
+  becomes
+    if HasNoSubpaths(thisObject) is true then perform CreateANewSubpathWithThePoint(thisObject, x, y)
+
+correction canvas-path-of-a-path
+  in dom-path2d new Path2D
+  step 5
+    let (x, y) = TheLastPointOf(svgPath)
+  becomes
+    note "(left out) an empty path has no last point, and nothing needs it"
+
+correction canvas-path-of-a-path
+  in dom-path2d new Path2D
+  step 7
+    perform CreateANewSubpathWithThePoint(output, x, y)
+  becomes
+    note "(left out) the path goes on from its last subpath"
+
+correction canvas-path-of-a-path
+  in dom-path2d-addpath Path2D.addPath
+  step 6
+    let (x, y) = TheLastPointOf(c)
+  becomes
+    note "(left out) nothing needs the point"
+
+correction canvas-path-of-a-path
+  in dom-path2d-addpath Path2D.addPath
+  step 8
+    perform CreateANewSubpathWithThePoint(a, x, y)
+  becomes
+    note "(left out) the path goes on from its last subpath"
+
+correction canvas-image-data-height
+  in dom-imagedata-with-data new ImageDataOfDomImagedataWithData
+  step 8
+    perform ? InitializeAnImageDataObject(thisObject, sw, sh, settings, data)
+  becomes
+    perform ? InitializeAnImageDataObject(thisObject, sw, height, settings, data)
+
+correction canvas-get-image-data-negative
+  in dom-context-2d-getimagedata CanvasImageData.getImageData
+  step 4
+    perform ? InitializeAnImageDataObject(imageData, sw, sh, settings, ~not given~, thisObject.[[color space]])
+  becomes
+    perform ? InitializeAnImageDataObject(imageData, #abs(sw), #abs(sh), settings, ~not given~, thisObject.[[color space]])
+
+correction canvas-image-bitmap-of-an-offscreen-canvas
+  in dom-createimagebitmap CreateAnImageBitmap
+  step 6.3
+    else if IsAnHTMLElementNamed(image, "canvas") is true then
+      set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(image.[[bitmap]]), image, sx, sy, sw, sh, options)
+      set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+      perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+  becomes
+    else if IsAnHTMLElementNamed(image, "canvas") is true or image is an Object with slot [[OffscreenCanvas]] then
+      set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(image.[[bitmap]]), image, sx, sy, sw, sh, options)
+      set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+      perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+
+correction canvas-transfer-keeps-the-context
+  in dom-offscreencanvas-transfertoimagebitmap OffscreenCanvas.transferToImageBitmap
+  step 4
+    set thisObject.[[bitmap]] = NewBlankBitmapLike(thisObject)
+  becomes
+    set thisObject.[[bitmap]] = NewBlankBitmapLike(thisObject)
+    if thisObject.[[context mode]] is ~2d~ then set thisObject.[[rendering context]].[[output bitmap]] = thisObject.[[bitmap]]
+
+correction canvas-text-without-width
+  in text-preparation-algorithm TheTextPreparationAlgorithm
+  step 1
+    if maxWidth is present and (maxWidth <= 0 or maxWidth is NaN𝔽) then return « »
+  becomes
+    if maxWidth is present and (maxWidth <= 0 or maxWidth is NaN𝔽) then return « « », ~left~, null »
+
+# A constructor's steps that return a new object, where Web IDL has them initialize `this` and drops what they return.
+correction constructors-that-return-an-object
+  in dom-path2d new Path2D
+  step 1
+    let output = NewObject(TheInterface("Path2D"))
+  becomes
+    let output = thisObject
+
+correction canvas-round-rect-negative
+  in dom-context-2d-roundrect CanvasPath.roundRect
+  step 11.5
+    let scale = #min(QuotientOf(w, top), QuotientOf(h, right), QuotientOf(w, bottom), QuotientOf(h, left))
+  becomes
+    let scale = #min(QuotientOf(#abs(w), top), QuotientOf(#abs(h), right), QuotientOf(#abs(w), bottom), QuotientOf(#abs(h), left))
+
+correction canvas-round-rect-negative
+  in dom-context-2d-roundrect CanvasPath.roundRect
+  step 11.6
+    if scale < 1 then set upperLeft = ScaledRadii(upperLeft, scale); set upperRight = ScaledRadii(upperRight, scale); set lowerLeft = ScaledRadii(lowerLeft, scale); set lowerRight = ScaledRadii(lowerRight, scale)
+  becomes
+    if scale < 1 then set upperLeft = ScaledRadii(upperLeft, scale); set upperRight = ScaledRadii(upperRight, scale); set lowerLeft = ScaledRadii(lowerLeft, scale); set lowerRight = ScaledRadii(lowerRight, scale)
+    set upperLeft = RadiiAlong(w, h, upperLeft)
+    set upperRight = RadiiAlong(w, h, upperRight)
+    set lowerRight = RadiiAlong(w, h, lowerRight)
+    set lowerLeft = RadiiAlong(w, h, lowerLeft)
+
+correction canvas-ellipse-without-a-radius
+  in determine-the-point-on-an-ellipse-steps DetermineThePointOnAnEllipseSteps
+  step 4
+    return WhereTheChordCrossesTheCircumference(chord, ellipse)
+  becomes
+    if ellipse.[[major-axis radius]] is 0 then return « ellipse.[[center]][0] - ellipse.[[minor-axis radius]] * TheSineOf(angle) * TheSineOf(ellipse.[[rotation]]), ellipse.[[center]][1] + ellipse.[[minor-axis radius]] * TheSineOf(angle) * TheCosineOf(ellipse.[[rotation]]) »
+    return WhereTheChordCrossesTheCircumference(chord, ellipse)
+
+correction canvas-singular-matrix
+  in drawing-model PaintAShapeOrImage
+  step 1
+    let A = RenderedOnAnInfiniteTransparentBlackBitmap(shapeOrImage)
+  becomes
+    if IsSingular(context.[[current transformation matrix]]) is true then return ~unused~
+    let A = RenderedOnAnInfiniteTransparentBlackBitmap(shapeOrImage)
+
+correction canvas-singular-matrix
+  in is-point-in-path-steps IsPointInPathSteps
+  step 1
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return false
+  becomes
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) or IsSingular(context.[[current transformation matrix]]) is true then return false
+
+correction canvas-singular-matrix
+  in is-point-in-stroke-steps IsPointInStrokeSteps
+  step 1
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return false
+  becomes
+    if x is one of (NaN𝔽, +∞𝔽, -∞𝔽) or y is one of (NaN𝔽, +∞𝔽, -∞𝔽) or IsSingular(context.[[current transformation matrix]]) is true then return false

@@ -1,0 +1,748 @@
+# What Geometry Interfaces says outside of its lists of steps: the state of its objects, their attributes, the methods that a sentence defines, and
+# the matrices that its steps multiply. The lists of coordinates and elements that the text repeats are written here from its own sentences.
+
+prose point-x-coordinate: The following algorithms assume that `DOMPointReadOnly` objects have the internal member variables x coordinate, y coordinate, z coordinate and w perspective.
+
+  operation initial DOMPointReadOnly(object)
+    set object.[[DOMPointReadOnly]] = true
+    set object.[[x coordinate]] = 0
+    set object.[[y coordinate]] = 0
+    set object.[[z coordinate]] = 0
+    set object.[[w perspective]] = 1
+
+prose point-x-coordinate: `DOMPointReadOnly` as well as the inheriting interface `DOMPoint` must be able to access and set the value of these variables.
+
+  operation initial DOMPoint(object)
+    perform algorithm "initial DOMPointReadOnly".(object)
+    set object.[[DOMPoint]] = true
+
+prose DOMRect: The following algorithms assume that `DOMRectReadOnly` objects have the internal member variables x coordinate, y coordinate, width dimension and height dimension.
+
+  operation initial DOMRectReadOnly(object)
+    set object.[[DOMRectReadOnly]] = true
+    set object.[[x coordinate]] = 0
+    set object.[[y coordinate]] = 0
+    set object.[[width dimension]] = 0
+    set object.[[height dimension]] = 0
+
+prose DOMRect: `DOMRectReadOnly` as well as the inheriting interface `DOMRect` must be able to access and set the value of these variables.
+
+  operation initial DOMRect(object)
+    perform algorithm "initial DOMRectReadOnly".(object)
+    set object.[[DOMRect]] = true
+
+prose quadrilateral-point-1: The following algorithms assume that `DOMQuad` objects have the internal member variables point 1, point 2, point 3, and point 4, which are `DOMPoint` objects. `DOMQuad` must be able to access and set the value of these variables. The author can modify these `DOMPoint` objects, which directly affects the quadrilateral.
+
+  operation initial DOMQuad(object)
+    set object.[[DOMQuad]] = true
+    set object.[[point 1]] = NewObject(TheInterface("DOMPoint"))
+    set object.[[point 2]] = NewObject(TheInterface("DOMPoint"))
+    set object.[[point 3]] = NewObject(TheInterface("DOMPoint"))
+    set object.[[point 4]] = NewObject(TheInterface("DOMPoint"))
+
+prose matrix-m11-element: The following algorithms assume that `DOMMatrixReadOnly` objects have the internal member variables m11 element, m12 element, m13 element, m14 element, m21 element, m22 element, m23 element, m24 element, m31 element, m32 element, m33 element, m34 element, m41 element, m42 element, m43 element, m44 element and is 2D.
+
+  operation initial DOMMatrixReadOnly(object)
+    set object.[[DOMMatrixReadOnly]] = true
+    perform SetTheElementsInColumnMajorOrder(object, TheElementsInColumnMajorOrder(The4x4IdentityMatrix()))
+    set object.[[is 2D]] = true
+
+prose matrix-m11-element: `DOMMatrixReadOnly` as well as the inheriting interface `DOMMatrix` must be able to access and set the value of these variables.
+
+  operation initial DOMMatrix(object)
+    perform algorithm "initial DOMMatrixReadOnly".(object)
+    set object.[[DOMMatrix]] = true
+
+prose dom-domrectlist-length: The `length` attribute must return the total number of `DOMRect` objects associated with the object.
+
+  operation get DOMRectList.length(thisObject)
+    return #listLength(thisObject.[[rectangles]])
+
+prose dom-domrectlist-item: The `item`(_index_) method, when invoked, must return null when _index_ is greater than or equal to the number of `DOMRect` objects associated with the `DOMRectList`. Otherwise, the `DOMRect` object at _index_ must be returned. Indices are zero-based.
+
+  operation DOMRectList.item(thisObject, index)
+    if index >= #listLength(thisObject.[[rectangles]]) then return null
+    return thisObject.[[rectangles]][index]
+
+helper dom-domrectlist-length: a list has the `DOMRect` objects that are associated with it
+
+  operation initial DOMRectList(object)
+    set object.[[DOMRectList]] = true
+    set object.[[rectangles]] = « »
+
+helper dom-domrectlist-item: the interface has an indexed property getter, and the text doesn't say which indices it supports: those for which `item()` has a rectangle (docs/spec-issues/domrectlist-indices.md)
+
+  operation supported property indices of DOMRectList(thisObject)
+    return #integersFromTo(0, #listLength(thisObject.[[rectangles]]) - 1)
+
+prose dom-dompointreadonly-x: The `x` attribute, on getting, must return the x coordinate value.
+
+  operation get DOMPointReadOnly.x(thisObject)
+    where also("DOMPoint")
+    return thisObject.[[x coordinate]]
+
+prose dom-dompointreadonly-x: For the `DOMPoint` interface, setting the `x` attribute must set the x coordinate to the new value.
+
+  operation set DOMPoint.x(thisObject, givenValue)
+    set thisObject.[[x coordinate]] = givenValue
+
+prose dom-dompointreadonly-y: The `y` attribute, on getting, must return the y coordinate value.
+
+  operation get DOMPointReadOnly.y(thisObject)
+    where also("DOMPoint")
+    return thisObject.[[y coordinate]]
+
+prose dom-dompointreadonly-y: For the `DOMPoint` interface, setting the `y` attribute must set the y coordinate to the new value.
+
+  operation set DOMPoint.y(thisObject, givenValue)
+    set thisObject.[[y coordinate]] = givenValue
+
+prose dom-dompointreadonly-z: The `z` attribute, on getting, must return the z coordinate value.
+
+  operation get DOMPointReadOnly.z(thisObject)
+    where also("DOMPoint")
+    return thisObject.[[z coordinate]]
+
+prose dom-dompointreadonly-z: For the `DOMPoint` interface, setting the `z` attribute must set the z coordinate to the new value.
+
+  operation set DOMPoint.z(thisObject, givenValue)
+    set thisObject.[[z coordinate]] = givenValue
+
+prose dom-dompointreadonly-w: The `w` attribute, on getting, must return the w perspective value.
+
+  operation get DOMPointReadOnly.w(thisObject)
+    where also("DOMPoint")
+    return thisObject.[[w perspective]]
+
+prose dom-dompointreadonly-w: For the `DOMPoint` interface, setting the `w` attribute must set the w perspective to the new value.
+
+  operation set DOMPoint.w(thisObject, givenValue)
+    set thisObject.[[w perspective]] = givenValue
+
+prose dom-domrectreadonly-domrect-x: The `x` attribute, on getting, must return the x coordinate value.
+
+  operation get DOMRectReadOnly.x(thisObject)
+    return thisObject.[[x coordinate]]
+
+prose dom-domrectreadonly-domrect-x: For the `DOMRect` interface, setting the `x` attribute must set the x coordinate to the new value.
+
+  operation set DOMRect.x(thisObject, givenValue)
+    set thisObject.[[x coordinate]] = givenValue
+
+prose dom-domrectreadonly-domrect-y: The `y` attribute, on getting, it must return the y coordinate value.
+
+  operation get DOMRectReadOnly.y(thisObject)
+    return thisObject.[[y coordinate]]
+
+prose dom-domrectreadonly-domrect-y: For the `DOMRect` interface, setting the `y` attribute must set the y coordinate to the new value.
+
+  operation set DOMRect.y(thisObject, givenValue)
+    set thisObject.[[y coordinate]] = givenValue
+
+prose dom-domrectreadonly-domrect-width: The `width` attribute, on getting, must return the width dimension value.
+
+  operation get DOMRectReadOnly.width(thisObject)
+    return thisObject.[[width dimension]]
+
+prose dom-domrectreadonly-domrect-width: For the `DOMRect` interface, setting the `width` attribute must set the width dimension to the new value.
+
+  operation set DOMRect.width(thisObject, givenValue)
+    set thisObject.[[width dimension]] = givenValue
+
+prose dom-domrectreadonly-domrect-height: The `height` attribute, on getting, must return the height dimension value.
+
+  operation get DOMRectReadOnly.height(thisObject)
+    return thisObject.[[height dimension]]
+
+prose dom-domrectreadonly-domrect-height: For the `DOMRect` interface, setting the `height` attribute must set the height dimension value to the new value.
+
+  operation set DOMRect.height(thisObject, givenValue)
+    set thisObject.[[height dimension]] = givenValue
+
+prose dom-dommatrixreadonly-m11: The `m11` and `a` attributes, on getting, must return the m11 element value.
+
+  operation get DOMMatrixReadOnly.m11(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m11 element]]
+
+prose dom-dommatrixreadonly-m11: For the `DOMMatrix` interface, setting the `m11` or the `a` attribute must set the m11 element to the new value.
+
+  operation set DOMMatrix.m11(thisObject, givenValue)
+    set thisObject.[[m11 element]] = givenValue
+
+prose dom-dommatrixreadonly-m12: The `m12` and `b` attributes, on getting, must return the m12 element value.
+
+  operation get DOMMatrixReadOnly.m12(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m12 element]]
+
+prose dom-dommatrixreadonly-m12: For the `DOMMatrix` interface, setting the `m12` or the `b` attribute must set the m12 element to the new value.
+
+  operation set DOMMatrix.m12(thisObject, givenValue)
+    set thisObject.[[m12 element]] = givenValue
+
+prose dom-dommatrixreadonly-m13: The `m13` attribute, on getting, must return the m13 element value.
+
+  operation get DOMMatrixReadOnly.m13(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m13 element]]
+
+prose dom-dommatrixreadonly-m13: For the `DOMMatrix` interface, setting the `m13` attribute must set the m13 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m13(thisObject, givenValue)
+    set thisObject.[[m13 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m14: The `m14` attribute, on getting, must return the m14 element value.
+
+  operation get DOMMatrixReadOnly.m14(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m14 element]]
+
+prose dom-dommatrixreadonly-m14: For the `DOMMatrix` interface, setting the `m14` attribute must set the m14 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m14(thisObject, givenValue)
+    set thisObject.[[m14 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m21: The `m21` and `c` attributes, on getting, must return the m21 element value.
+
+  operation get DOMMatrixReadOnly.m21(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m21 element]]
+
+prose dom-dommatrixreadonly-m21: For the `DOMMatrix` interface, setting the `m21` or the `c` attribute must set the m21 element to the new value.
+
+  operation set DOMMatrix.m21(thisObject, givenValue)
+    set thisObject.[[m21 element]] = givenValue
+
+prose dom-dommatrixreadonly-m22: The `m22` and `d` attributes, on getting, must return the m22 element value.
+
+  operation get DOMMatrixReadOnly.m22(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m22 element]]
+
+prose dom-dommatrixreadonly-m22: For the `DOMMatrix` interface, setting the `m22` or the `d` attribute must set the m22 element to the new value.
+
+  operation set DOMMatrix.m22(thisObject, givenValue)
+    set thisObject.[[m22 element]] = givenValue
+
+prose dom-dommatrixreadonly-m23: The `m23` attribute, on getting, must return the m23 element value.
+
+  operation get DOMMatrixReadOnly.m23(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m23 element]]
+
+prose dom-dommatrixreadonly-m23: For the `DOMMatrix` interface, setting the `m23` attribute must set the m23 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m23(thisObject, givenValue)
+    set thisObject.[[m23 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m24: The `m24` attribute, on getting, must return the m24 element value.
+
+  operation get DOMMatrixReadOnly.m24(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m24 element]]
+
+prose dom-dommatrixreadonly-m24: For the `DOMMatrix` interface, setting the `m24` attribute must set the m24 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m24(thisObject, givenValue)
+    set thisObject.[[m24 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m31: The `m31` attribute, on getting, must return the m31 element value.
+
+  operation get DOMMatrixReadOnly.m31(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m31 element]]
+
+prose dom-dommatrixreadonly-m31: For the `DOMMatrix` interface, setting the `m31` attribute must set the m31 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m31(thisObject, givenValue)
+    set thisObject.[[m31 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m32: The `m32` attribute, on getting, must return the m32 element value.
+
+  operation get DOMMatrixReadOnly.m32(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m32 element]]
+
+prose dom-dommatrixreadonly-m32: For the `DOMMatrix` interface, setting the `m32` attribute must set the m32 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m32(thisObject, givenValue)
+    set thisObject.[[m32 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m33: The `m33` attribute, on getting, must return the m33 element value.
+
+  operation get DOMMatrixReadOnly.m33(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m33 element]]
+
+prose dom-dommatrixreadonly-m33: For the `DOMMatrix` interface, setting the `m33` attribute must set the m33 element to the new value and, if the new value is not 1, set is 2D to `false`.
+
+  operation set DOMMatrix.m33(thisObject, givenValue)
+    set thisObject.[[m33 element]] = givenValue
+    if givenValue is not 1 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m34: The `m34` attribute, on getting, must return the m34 element value.
+
+  operation get DOMMatrixReadOnly.m34(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m34 element]]
+
+prose dom-dommatrixreadonly-m34: For the `DOMMatrix` interface, setting the `m34` attribute must set the m34 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m34(thisObject, givenValue)
+    set thisObject.[[m34 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m41: The `m41` and `e` attributes, on getting, must return the m41 element value.
+
+  operation get DOMMatrixReadOnly.m41(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m41 element]]
+
+prose dom-dommatrixreadonly-m41: For the `DOMMatrix` interface, setting the `m41` or the `e` attribute must set the m41 element to the new value.
+
+  operation set DOMMatrix.m41(thisObject, givenValue)
+    set thisObject.[[m41 element]] = givenValue
+
+prose dom-dommatrixreadonly-m42: The `m42` and `f` attributes, on getting, must return the m42 element value.
+
+  operation get DOMMatrixReadOnly.m42(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m42 element]]
+
+prose dom-dommatrixreadonly-m42: For the `DOMMatrix` interface, setting the `m42` or the `f` attribute must set the m42 element to the new value.
+
+  operation set DOMMatrix.m42(thisObject, givenValue)
+    set thisObject.[[m42 element]] = givenValue
+
+prose dom-dommatrixreadonly-m43: The `m43` attribute, on getting, must return the m43 element value.
+
+  operation get DOMMatrixReadOnly.m43(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m43 element]]
+
+prose dom-dommatrixreadonly-m43: For the `DOMMatrix` interface, setting the `m43` attribute must set the m43 element to the new value and, if the new value is not 0 or -0, set is 2D to `false`.
+
+  operation set DOMMatrix.m43(thisObject, givenValue)
+    set thisObject.[[m43 element]] = givenValue
+    if givenValue is not 0 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-m44: The `m44` attribute, on getting, must return the m44 element value.
+
+  operation get DOMMatrixReadOnly.m44(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m44 element]]
+
+prose dom-dommatrixreadonly-m44: For the `DOMMatrix` interface, setting the `m44` attribute must set the m44 element to the new value and, if the new value is not 1, set is 2D to `false`.
+
+  operation set DOMMatrix.m44(thisObject, givenValue)
+    set thisObject.[[m44 element]] = givenValue
+    if givenValue is not 1 then set thisObject.[[is 2D]] = false
+
+prose dom-dommatrixreadonly-a: The `m11` and `a` attributes, on getting, must return the m11 element value.
+
+  operation get DOMMatrixReadOnly.a(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m11 element]]
+
+prose dom-dommatrixreadonly-a: For the `DOMMatrix` interface, setting the `m11` or the `a` attribute must set the m11 element to the new value.
+
+  operation set DOMMatrix.a(thisObject, givenValue)
+    set thisObject.[[m11 element]] = givenValue
+
+prose dom-dommatrixreadonly-b: The `m12` and `b` attributes, on getting, must return the m12 element value.
+
+  operation get DOMMatrixReadOnly.b(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m12 element]]
+
+prose dom-dommatrixreadonly-b: For the `DOMMatrix` interface, setting the `m12` or the `b` attribute must set the m12 element to the new value.
+
+  operation set DOMMatrix.b(thisObject, givenValue)
+    set thisObject.[[m12 element]] = givenValue
+
+prose dom-dommatrixreadonly-c: The `m21` and `c` attributes, on getting, must return the m21 element value.
+
+  operation get DOMMatrixReadOnly.c(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m21 element]]
+
+prose dom-dommatrixreadonly-c: For the `DOMMatrix` interface, setting the `m21` or the `c` attribute must set the m21 element to the new value.
+
+  operation set DOMMatrix.c(thisObject, givenValue)
+    set thisObject.[[m21 element]] = givenValue
+
+prose dom-dommatrixreadonly-d: The `m22` and `d` attributes, on getting, must return the m22 element value.
+
+  operation get DOMMatrixReadOnly.d(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m22 element]]
+
+prose dom-dommatrixreadonly-d: For the `DOMMatrix` interface, setting the `m22` or the `d` attribute must set the m22 element to the new value.
+
+  operation set DOMMatrix.d(thisObject, givenValue)
+    set thisObject.[[m22 element]] = givenValue
+
+prose dom-dommatrixreadonly-e: The `m41` and `e` attributes, on getting, must return the m41 element value.
+
+  operation get DOMMatrixReadOnly.e(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m41 element]]
+
+prose dom-dommatrixreadonly-e: For the `DOMMatrix` interface, setting the `m41` or the `e` attribute must set the m41 element to the new value.
+
+  operation set DOMMatrix.e(thisObject, givenValue)
+    set thisObject.[[m41 element]] = givenValue
+
+prose dom-dommatrixreadonly-f: The `m42` and `f` attributes, on getting, must return the m42 element value.
+
+  operation get DOMMatrixReadOnly.f(thisObject)
+    where also("DOMMatrix")
+    return thisObject.[[m42 element]]
+
+prose dom-dommatrixreadonly-f: For the `DOMMatrix` interface, setting the `m42` or the `f` attribute must set the m42 element to the new value.
+
+  operation set DOMMatrix.f(thisObject, givenValue)
+    set thisObject.[[m42 element]] = givenValue
+
+prose dom-domrectreadonly-domrect-top: The `top` attribute, on getting, must return the NaN-safe minimum of the y coordinate and the sum of the y coordinate and the height dimension.
+
+  operation get DOMRectReadOnly.top(thisObject)
+    return NaNSafeMinimum(« thisObject.[[y coordinate]], thisObject.[[y coordinate]] + thisObject.[[height dimension]] »)
+
+prose dom-domrectreadonly-domrect-right: The `right` attribute, on getting, must return the NaN-safe maximum of the x coordinate and the sum of the x coordinate and the width dimension.
+
+  operation get DOMRectReadOnly.right(thisObject)
+    return NaNSafeMaximum(« thisObject.[[x coordinate]], thisObject.[[x coordinate]] + thisObject.[[width dimension]] »)
+
+prose dom-domrectreadonly-domrect-bottom: The `bottom` attribute, on getting, must return the NaN-safe maximum of the y coordinate and the sum of the y coordinate and the height dimension.
+
+  operation get DOMRectReadOnly.bottom(thisObject)
+    return NaNSafeMaximum(« thisObject.[[y coordinate]], thisObject.[[y coordinate]] + thisObject.[[height dimension]] »)
+
+prose dom-domrectreadonly-domrect-left: The `left` attribute, on getting, must return the NaN-safe minimum of the x coordinate and the sum of the x coordinate and the width dimension.
+
+  operation get DOMRectReadOnly.left(thisObject)
+    return NaNSafeMinimum(« thisObject.[[x coordinate]], thisObject.[[x coordinate]] + thisObject.[[width dimension]] »)
+
+prose dom-domquad-p1: The `p1` attribute must return point 1.
+
+  operation get DOMQuad.p1(thisObject)
+    return thisObject.[[point 1]]
+
+prose dom-domquad-p2: The `p2` attribute must return point 2.
+
+  operation get DOMQuad.p2(thisObject)
+    return thisObject.[[point 2]]
+
+prose dom-domquad-p3: The `p3` attribute must return point 3.
+
+  operation get DOMQuad.p3(thisObject)
+    return thisObject.[[point 3]]
+
+prose dom-domquad-p4: The `p4` attribute must return point 4.
+
+  operation get DOMQuad.p4(thisObject)
+    return thisObject.[[point 4]]
+
+prose dom-dompointreadonly-frompoint: The `fromPoint`(_other_) static method on `DOMPointReadOnly` must create a `DOMPointReadOnly` from the dictionary _other_.
+
+  operation static DOMPointReadOnly.fromPoint(other)
+    return CreateADOMPointReadOnlyFromADictionary(other)
+
+prose dom-dompoint-frompoint: The `fromPoint`(_other_) static method on `DOMPoint` must create a `DOMPoint` from the dictionary _other_.
+
+  operation static DOMPoint.fromPoint(other)
+    return CreateADOMPointFromADictionary(other)
+
+prose dom-domrectreadonly-fromrect: The `fromRect`(_other_) static method on `DOMRectReadOnly` must create a `DOMRectReadOnly` from the dictionary _other_.
+
+  operation static DOMRectReadOnly.fromRect(other)
+    return CreateADOMRectReadOnlyFromADictionary(other)
+
+prose dom-domrect-fromrect: The `fromRect`(_other_) static method on `DOMRect` must create a `DOMRect` from the dictionary _other_.
+
+  operation static DOMRect.fromRect(other)
+    return CreateADOMRectFromADictionary(other)
+
+prose dom-domquad-fromrect: The `fromRect`(_other_) static method on `DOMQuad` must create a `DOMQuad` from the `DOMRectInit` dictionary _other_.
+
+  operation static DOMQuad.fromRect(other)
+    return CreateADOMQuadFromADOMRectInitDictionary(other)
+
+prose dom-domquad-fromquad: The `fromQuad`(_other_) static method on `DOMQuad` must create a `DOMQuad` from the `DOMQuadInit` dictionary _other_.
+
+  operation static DOMQuad.fromQuad(other)
+    return CreateADOMQuadFromADOMQuadInitDictionary(other)
+
+prose dom-dommatrixreadonly-frommatrix: The `fromMatrix`(_other_) static method on `DOMMatrixReadOnly` must create a `DOMMatrixReadOnly` from the dictionary _other_.
+
+  operation static DOMMatrixReadOnly.fromMatrix(other)
+    return ? CreateADOMMatrixReadOnlyFromADictionary(other)
+
+prose dom-dommatrix-frommatrix: The `fromMatrix`(_other_) static method on `DOMMatrix` must create a `DOMMatrix` from the dictionary _other_.
+
+  operation static DOMMatrix.fromMatrix(other)
+    return ? CreateADOMMatrixFromADictionary(other)
+
+prose dom-dommatrixreadonly-is2d: The `is2D` attribute must return the value of is 2D.
+
+  operation get DOMMatrixReadOnly.is2D(thisObject)
+    return thisObject.[[is 2D]]
+
+prose dom-dommatrixreadonly-isidentity: The `isIdentity` attribute must return `true` if m12 element, m13 element, m14 element, m21 element, m23 element, m24 element, m31 element, m32 element, m34 element, m41 element, m42 element, m43 element are 0 or -0 and m11 element, m22 element, m33 element, m44 element are 1. Otherwise it must return `false`.
+
+  operation get DOMMatrixReadOnly.isIdentity(thisObject)
+    if thisObject.[[m12 element]] is not 0 or thisObject.[[m13 element]] is not 0 or thisObject.[[m14 element]] is not 0 or thisObject.[[m21 element]] is not 0 or thisObject.[[m23 element]] is not 0 or thisObject.[[m24 element]] is not 0 or thisObject.[[m31 element]] is not 0 or thisObject.[[m32 element]] is not 0 or thisObject.[[m34 element]] is not 0 or thisObject.[[m41 element]] is not 0 or thisObject.[[m42 element]] is not 0 or thisObject.[[m43 element]] is not 0 then return false
+    if thisObject.[[m11 element]] is not 1 or thisObject.[[m22 element]] is not 1 or thisObject.[[m33 element]] is not 1 or thisObject.[[m44 element]] is not 1 then return false
+    return true
+
+prose immutable-transformation-methods: Let _pointObject_ be the result of invoking create a `DOMPoint` from the dictionary _point_. Return the result of invoking transform a point with a matrix, given _pointObject_ and the current matrix.
+
+  operation DOMMatrixReadOnly.transformPoint(thisObject, point)
+    let pointObject = CreateADOMPointFromADictionary(point)
+    return TransformAPointWithAMatrix(pointObject, thisObject)
+
+prose immutable-transformation-methods: Returns the serialized 16 elements `m11` to `m44` of the current matrix in column-major order as `Float32Array`.
+
+  operation DOMMatrixReadOnly.toFloat32Array(thisObject)
+    return ATypedArrayOf("Float32Array", TheElementsInColumnMajorOrder(thisObject))
+
+prose immutable-transformation-methods: Returns the serialized 16 elements `m11` to `m44` of the current matrix in column-major order as `Float64Array`.
+
+  operation DOMMatrixReadOnly.toFloat64Array(thisObject)
+    return ATypedArrayOf("Float64Array", TheElementsInColumnMajorOrder(thisObject))
+
+prose nan-safe-minimum: The NaN-safe minimum of a non-empty list of `unrestricted double` values is NaN if any member of the list is NaN, or the minimum of the list otherwise.
+
+  operation NaNSafeMinimum(values)
+    let best = #first(values)
+    for each value in values
+      if value is NaN𝔽 then return NaN𝔽
+      if value < best then set best = value
+    return best
+
+prose nan-safe-maximum: Analogously, the NaN-safe maximum of a non-empty list of `unrestricted double` values is NaN if any member of the list is NaN, or the maximum of the list otherwise.
+
+  operation NaNSafeMaximum(values)
+    let best = #first(values)
+    for each value in values
+      if value is NaN𝔽 then return NaN𝔽
+      if value > best then set best = value
+    return best
+
+helper 4x4-abstract-matrix: the items of a matrix, column after column, which is the order `m11`, `m12`, …, `m44`
+
+  operation TheElementsInColumnMajorOrder(matrix)
+    return « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »
+
+helper 4x4-abstract-matrix: sixteen items of a matrix, column after column
+
+  operation SetTheElementsInColumnMajorOrder(matrix, elements)
+    set matrix.[[m11 element]] = elements[0]
+    set matrix.[[m12 element]] = elements[1]
+    set matrix.[[m13 element]] = elements[2]
+    set matrix.[[m14 element]] = elements[3]
+    set matrix.[[m21 element]] = elements[4]
+    set matrix.[[m22 element]] = elements[5]
+    set matrix.[[m23 element]] = elements[6]
+    set matrix.[[m24 element]] = elements[7]
+    set matrix.[[m31 element]] = elements[8]
+    set matrix.[[m32 element]] = elements[9]
+    set matrix.[[m33 element]] = elements[10]
+    set matrix.[[m34 element]] = elements[11]
+    set matrix.[[m41 element]] = elements[12]
+    set matrix.[[m42 element]] = elements[13]
+    set matrix.[[m43 element]] = elements[14]
+    set matrix.[[m44 element]] = elements[15]
+
+prose 4x4-abstract-matrix: A 4x4 abstract matrix with items _m11_ to _m44_.
+
+  operation AbstractMatrix(elements)
+    let matrix = Record { }
+    perform SetTheElementsInColumnMajorOrder(matrix, elements)
+    return matrix
+
+helper parse-a-string-into-an-abstract-matrix: “a 4x4 identity matrix”
+
+  operation The4x4IdentityMatrix()
+    return AbstractMatrix(« 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 »)
+
+prose DOMMatrix: Multiply term _A_ by term _B_ is equal to _A_ · _B_.
+
+  operation TheProductOf(A, B)
+    let a = TheElementsInColumnMajorOrder(A)
+    let b = TheElementsInColumnMajorOrder(B)
+    let product = « »
+    let column = 0
+    while column < 4
+      let row = 0
+      while row < 4
+        #append(a[row] * b[4 * column] + a[4 + row] * b[4 * column + 1] + a[8 + row] * b[4 * column + 2] + a[12 + row] * b[4 * column + 3], product)
+        set row = row + 1
+      set column = column + 1
+    return AbstractMatrix(product)
+
+prose DOMMatrix: Term _A_ post-multiplied by term _B_ is equal to _A_ · _B_.
+
+  operation PostMultiply(matrix, by)
+    perform SetTheElementsInColumnMajorOrder(matrix, TheElementsInColumnMajorOrder(TheProductOf(matrix, by)))
+
+prose DOMMatrix: Term _A_ pre-multiplied by term _B_ is equal to _B_ · _A_.
+
+  operation PreMultiply(matrix, by)
+    perform SetTheElementsInColumnMajorOrder(matrix, TheElementsInColumnMajorOrder(TheProductOf(by, matrix)))
+
+helper transform-a-point-with-a-matrix: “Set _pointVector_ to _pointVector_ pre-multiplied by _matrix_.”
+
+  operation TheProductWithAColumnVector(matrix, vector)
+    let m = TheElementsInColumnMajorOrder(matrix)
+    let result = « »
+    let row = 0
+    while row < 4
+      #append(m[row] * vector[0] + m[4 + row] * vector[1] + m[8 + row] * vector[2] + m[12 + row] * vector[3], result)
+      set row = row + 1
+    return result
+
+helper parse-a-string-into-an-abstract-matrix: “the result of post-multiplying all matrices from left to right”
+
+  operation TheProductFromLeftToRight(matrices)
+    let product = The4x4IdentityMatrix()
+    for each matrix in matrices
+      set product = TheProductOf(product, matrix)
+    return product
+
+helper immutable-transformation-methods: “a new `DOMMatrix` object with values set to the values of the current matrix”
+
+  operation ANewDOMMatrixWithTheValuesOf(matrix)
+    let result = NewObject(TheInterface("DOMMatrix"))
+    perform SetTheElementsInColumnMajorOrder(result, TheElementsInColumnMajorOrder(matrix))
+    set result.[[is 2D]] = matrix.[[is 2D]]
+    return result
+
+helper dom-dommatrix-dommatrix: a constructor makes its own object, so it gets the elements of the matrix that the steps make (docs/spec-issues/constructors-that-return-an-object.md)
+
+  operation TheObjectWithTheValuesOf(object, matrix)
+    perform SetTheElementsInColumnMajorOrder(object, TheElementsInColumnMajorOrder(matrix))
+    set object.[[is 2D]] = matrix.[[is 2D]]
+    return object
+
+helper dom-dommatrix-translateself: “a 3D translation transformation”, as CSS Transforms 2 has it (§13.1)
+
+  operation The3DTranslationMatrix(tx, ty, tz)
+    return AbstractMatrix(« 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, ty, tz, 1 »)
+
+helper dom-dommatrix-scaleself: “a non-uniform scale transformation”, as CSS Transforms 2 has it (§13.2)
+
+  operation The3DScaleMatrix(x, y, z)
+    return AbstractMatrix(« x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1 »)
+
+helper dom-dommatrix-translateself: the elements of a matrix that was post-multiplied by a translation, where only those of the last column are computed: the others stay what they are, also when an element is not finite (docs/spec-issues/dommatrix-that-is-not-finite.md)
+
+  operation TheElementsAfterATranslation(matrix, tx, ty, tz)
+    let m = TheElementsInColumnMajorOrder(matrix)
+    let result = #listPrefix(m, 12)
+    let row = 0
+    while row < 4
+      #append(m[row] * tx + m[4 + row] * ty + m[8 + row] * tz + m[12 + row], result)
+      set row = row + 1
+    return result
+
+helper dom-dommatrix-scaleself: the elements of a matrix that was post-multiplied by a scaling, where each of the first three columns is multiplied by its factor (docs/spec-issues/dommatrix-that-is-not-finite.md)
+
+  operation TheElementsAfterAScaling(matrix, x, y, z)
+    let m = TheElementsInColumnMajorOrder(matrix)
+    let factors = « x, y, z, 1 »
+    let result = « »
+    let index = 0
+    while index < 16
+      #append(m[index] * factors[#floor(index / 4)], result)
+      set index = index + 1
+    return result
+
+helper dom-dommatrix-rotatefromvectorself: “a rotation transformation” about the z-axis by an angle in degrees, as CSS Transforms 1 has it (§13)
+
+  operation The2DRotationMatrix(angle)
+    let cos = TheCosineOf(InRadians(angle))
+    let sin = TheSineOf(InRadians(angle))
+    return AbstractMatrix(« cos, sin, 0, 0, 0 - sin, cos, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 »)
+
+helper dom-dommatrix-rotateself: an angle in degrees, in radians
+
+  operation InRadians(angle)
+    return angle * Pi() / 180
+
+helper dom-dommatrix-rotateaxisangleself: “a 3D rotation transformation” about a vector by an angle in degrees, as CSS Transforms 2 has it (§13.3). A vector without a length has no direction, and rotates nothing
+
+  operation The3DRotationMatrix(x, y, z, angle)
+    let length = TheSquareRootOf(x * x + y * y + z * z)
+    if length is 0 then return The4x4IdentityMatrix()
+    let u = x / length
+    let v = y / length
+    let w = z / length
+    let half = InRadians(angle) / 2
+    let sc = TheSineOf(half) * TheCosineOf(half)
+    let sq = TheSineOf(half) * TheSineOf(half)
+    return AbstractMatrix(« 1 - 2 * (v * v + w * w) * sq, 2 * (u * v * sq + w * sc), 2 * (u * w * sq - v * sc), 0, 2 * (u * v * sq - w * sc), 1 - 2 * (u * u + w * w) * sq, 2 * (v * w * sq + u * sc), 0, 2 * (u * w * sq + v * sc), 2 * (v * w * sq - u * sc), 1 - 2 * (u * u + v * v) * sq, 0, 0, 0, 0, 1 »)
+
+helper dom-dommatrix-skewxself: “a skewX transformation” by an angle in degrees, as CSS Transforms 1 has it (§13)
+
+  operation The2DSkewXMatrix(angle)
+    return AbstractMatrix(« 1, 0, 0, 0, TheTangentOf(InRadians(angle)), 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 »)
+
+helper dom-dommatrix-skewyself: “a skewY transformation” by an angle in degrees, as CSS Transforms 1 has it (§13)
+
+  operation The2DSkewYMatrix(angle)
+    return AbstractMatrix(« 1, TheTangentOf(InRadians(angle)), 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 »)
+
+helper dom-dommatrix-rotatefromvectorself: “the angle between the vector (1,0)^T^ and (_x_,_y_)^T^ in the clockwise direction”, in degrees
+
+  operation TheClockwiseAngleInDegreesFromTheXAxisTo(x, y)
+    return TheAngleOfTheVector(y, x) * 180 / Pi()
+
+helper dom-dommatrix-invertself: the determinant of the matrix without a row and a column
+
+  operation TheMinorOf(m, row, column)
+    let rows = all n in « 0, 1, 2, 3 » satisfying (n is not row)
+    let columns = all n in « 0, 1, 2, 3 » satisfying (n is not column)
+    let at = steps(given i, j: return m[4 * columns[j] + rows[i]])
+    return at.(0, 0) * (at.(1, 1) * at.(2, 2) - at.(1, 2) * at.(2, 1)) - at.(0, 1) * (at.(1, 0) * at.(2, 2) - at.(1, 2) * at.(2, 0)) + at.(0, 2) * (at.(1, 0) * at.(2, 1) - at.(1, 1) * at.(2, 0))
+
+helper dom-dommatrix-invertself: the determinant: of a 2D matrix that of its four elements that turn and scale, and otherwise by the first row
+
+  operation TheDeterminantOf(matrix)
+    let m = TheElementsInColumnMajorOrder(matrix)
+    if matrix.[[is 2D]] is true then return m[0] * m[5] - m[1] * m[4]
+    return m[0] * TheMinorOf(m, 0, 0) - m[4] * TheMinorOf(m, 0, 1) + m[8] * TheMinorOf(m, 0, 2) - m[12] * TheMinorOf(m, 0, 3)
+
+helper dom-dommatrix-invertself: “the current matrix is not invertible”: the determinant is 0, or it isn't finite
+
+  operation IsInvertible(matrix)
+    let determinant = TheDeterminantOf(matrix)
+    if determinant is one of (NaN𝔽, +∞𝔽, -∞𝔽) or determinant is 0 then return false
+    return true
+
+helper dom-dommatrix-invertself: “Invert the current matrix.” The inverse of a 2D matrix is 2D, and has the products of its six elements only
+
+  operation TheInverseOf(matrix)
+    let m = TheElementsInColumnMajorOrder(matrix)
+    let determinant = TheDeterminantOf(matrix)
+    if matrix.[[is 2D]] is true then
+      let (a, b, c, d, e, f) = « m[0], m[1], m[4], m[5], m[12], m[13] »
+      return AbstractMatrix(« d / determinant, (- b) / determinant, 0, 0, (- c) / determinant, a / determinant, 0, 0, 0, 0, 1, 0, (c * f - d * e) / determinant, (b * e - a * f) / determinant, 0, 1 »)
+    let inverse = « »
+    let column = 0
+    while column < 4
+      let row = 0
+      while row < 4
+        if (row + column) modulo 2 is 0 then let sign = 1 else let sign = -1
+        #append(sign * TheMinorOf(m, column, row) / determinant, inverse)
+        set row = row + 1
+      set column = column + 1
+    return AbstractMatrix(inverse)

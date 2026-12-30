@@ -1311,12 +1311,66 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
-### A curve goes on from the last point of a canvas path (HTML §4.12.5.1.6, `quadraticCurveTo`, `bezierCurveTo`, `arcTo`, step 2)
+### A canvas path without subpaths begins with the next line or curve (HTML §4.12.5.1.6, `lineTo`, `quadraticCurveTo`, `bezierCurveTo`, `arcTo`, step 2)
 
-- **The reference**: the need new subpath flag of a path is set when the path is created, and only “ensure there is a subpath” unsets it. So the first curve behind a `moveTo` begins a subpath of its own.
-- **Here** ([canvas-need-new-subpath](docs/spec-issues/canvas-need-new-subpath.md)): the three methods ensure that there is a subpath where the path has none. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
-- **Why**: read as written, a curve begins at its control point and not at the point that `moveTo` gave. `lineTo` asks whether the path has no subpaths.
-- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, begin the curve at the last point, and in an empty path at the control point.
+- **The reference**: the need new subpath flag of a path is set when the path is created, and only “ensure there is a subpath” unsets it. So the first curve behind a `moveTo` begins a subpath of its own, and behind a path that began with `lineTo` or a curve, `beginPath` leaves a path that gets no lines any more.
+- **Here** ([canvas-need-new-subpath](docs/spec-issues/canvas-need-new-subpath.md)): the four methods ask whether the path has no subpaths, and begin one then. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, a curve begins at its control point and not at the point that `moveTo` gave, and a second path that is made of lines draws nothing.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's programs on Dec 30 2026, begin the curve at the last point, in an empty path at the control point, and draw the second path.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A `Path2D` goes on from the path that it was made from (HTML §4.12.5.1.7, `Path2D(path)`, steps 5 and 7, `addPath`, steps 6 and 8)
+
+- **The reference**: behind the subpaths of path data, and behind those that `addPath` adds, there is a new subpath with their last point.
+- **Here** ([canvas-path-of-a-path](docs/spec-issues/canvas-path-of-a-path.md)): there is none. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, `closePath` closes a subpath with one point, a line that follows has no join with the last one, and empty path data has no last point.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, close the subpath of the path data, and begin with the first `lineTo` behind empty data.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `ImageData(data, sw)` is as high as its data (HTML §8.11.1, step 8)
+
+- **The reference**: the last step passes on _sh_, which can be missing, and not the _height_ that it has computed.
+- **Here** ([canvas-image-data-height](docs/spec-issues/canvas-image-data-height.md)): it passes on _height_. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, the object has no height. The newest text of the standard has it so.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, take the height from the data.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `getImageData` gives an image of a positive size (HTML §4.12.5.1.16, step 4)
+
+- **The reference**: a negative width or height is passed on to an algorithm that takes positive ones.
+- **Here** ([canvas-get-image-data-negative](docs/spec-issues/canvas-get-image-data-negative.md)): it gets the absolute magnitude of both. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: an image has no negative number of pixels. The newest text of the standard takes the absolute magnitude, too.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, give an image of the rectangle's size.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `createImageBitmap` takes an `OffscreenCanvas` (HTML §8.11, step 6)
+
+- **The reference**: its argument can be an `OffscreenCanvas`, and none of the cases is for one.
+- **Here** ([canvas-image-bitmap-of-an-offscreen-canvas](docs/spec-issues/canvas-image-bitmap-of-an-offscreen-canvas.md)): the case of a `canvas` element is for both. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, nothing ever resolves the promise.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, resolve it with a copy of the canvas.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A 2D context draws on the new bitmap behind `transferToImageBitmap` (HTML §4.12.5.3, step 4)
+
+- **The reference**: the canvas gets a new bitmap, and its context keeps the one that the image has now.
+- **Here** ([canvas-transfer-keeps-the-context](docs/spec-issues/canvas-transfer-keeps-the-context.md)): the context gets the new one, too. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: read as written, all later drawing changes the image that was given away, and the canvas stays empty for ever.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, leave the image as it was and draw on the canvas.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Text for which there is no room is nothing to draw (HTML §4.12.5.1.5, step 1)
+
+- **The reference**: for a width of 0 or less, the text preparation algorithm returns an empty array, where its callers take three things out of what it returns.
+- **Here** ([canvas-text-without-width](docs/spec-issues/canvas-text-without-width.md)): it returns an empty array, left as the alignment, and no box. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: nothing asks for the last two then, and no program can see them.
+- **Browsers**: Chromium 159.0.8154.112 and Firefox 162.0.2, which ran the page's program on Dec 30 2026, draw nothing and throw nothing.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 
@@ -1326,6 +1380,69 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Here** ([canvas-create-image-data](docs/spec-issues/canvas-create-image-data.md)): they are those of _imageData_. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
 - **Why**: read as written, the step asks for something that is not there. The introduction of the method says it so, and the standard has the words of the correction since Oct 25 2026.
 - **Browsers**: Chromium 159.0.8154.112, which ran the page's program on Dec 30 2026, takes the color space of the argument. Firefox 162.0.2 has no color spaces in `ImageData`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A constructor's steps change the new object itself (Geometry Interfaces 1 §2, §3, §5, §6.3; HTML §4.12.5.1.7)
+
+- **The reference**: the steps of eight constructors make an object of their own and return it. Web IDL has made the object already, runs the steps with it as _this_, and drops what they return.
+- **Here** ([constructors-that-return-an-object](docs/spec-issues/constructors-that-return-an-object.md)): the steps change _this_. The corrections are in the `corrections.txt` of `spec-data/geometry/20251204/` and `spec-data/html/2026-07/`, and hold in every profile.
+- **Why**: read as written, `new DOMPoint(3).x` is 0.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, give the values of the arguments, also in an object of a subclass.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### `roundRect` with a negative side is flipped (HTML §4.12.5.1.6, step 11)
+
+- **The reference**: the radii are scaled by the least of _w_ / _top_, _h_ / _right_, _w_ / _bottom_ and _h_ / _left_, which is negative for a negative side, and the points of the arcs lie outside of the rectangle.
+- **Here** ([canvas-round-rect-negative](docs/spec-issues/canvas-round-rect-negative.md)): the ratios are of the absolute values, and the radii along a negative side go the other way. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: the introduction of the method says that the rectangle is flipped, and the steps draw something else.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, draw the rectangle flipped, with the first radius at the corner (_x_, _y_).
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### An ellipse with a radius of 0 is a line (HTML §4.12.5.1.6, the determine the point on an ellipse steps, step 4)
+
+- **The reference**: a point on an ellipse is found by its eccentric circle, whose radius is that of the major axis. When this is 0, each angle gives the center.
+- **Here** ([canvas-ellipse-without-a-radius](docs/spec-issues/canvas-ellipse-without-a-radius.md)): the point is at the minor-axis radius times the sine of the angle along the other axis. The correction is in `spec-data/html/2026-07/corrections.txt`, and holds in every profile.
+- **Why**: for every radius that is not 0 the steps give this point, and with a _radiusY_ of 0 as well.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, end the arc there.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### Under a matrix without an inverse a canvas draws nothing (HTML §4.12.5.1.10, §4.12.5.1.13, §4.12.5.1.22)
+
+- **The reference**: only radial gradients and repeated patterns are transparent black under a singular matrix: “Linear gradients and solid colors always define all points even with singular transformation matrices.”
+- **Here** ([canvas-singular-matrix](docs/spec-issues/canvas-singular-matrix.md)): painting a shape or an image does nothing then, and no point is in a path or a stroke. The corrections are in `spec-data/html/2026-07/corrections.txt`, and hold in every profile.
+- **Why**: all three engines agree on it, and the text gives a linear gradient no points beside its line.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, leave the bitmap as it was with every method that draws and every style, and answer *false* to both questions about points.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A translation keeps the elements that it doesn't change (Geometry Interfaces 1 §6.6, `translateSelf`, step 1, `scaleSelf`, step 3)
+
+- **The reference**: the matrix is multiplied by that of a translation or a scaling. When an element is infinite or NaN, the products with 0 make others NaN.
+- **Here** ([dommatrix-that-is-not-finite](docs/spec-issues/dommatrix-that-is-not-finite.md)): a translation computes the last column only, and a scaling multiplies each column by its factor. The corrections are in `spec-data/geometry/20251204/corrections.txt`, and hold in every profile.
+- **Why**: for finite elements both are the same. The page has the translations for which all three engines agree on it, and `scale(2)` of a 2D matrix with an infinite `e`.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, give `1 0 0 1 Infinity 0` for `translate(1, 0)` of a matrix whose `e` is infinite, where the formula gives NaN for `a` and `c`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A percentage of a length is no matrix (Geometry Interfaces 1 §6.2, parse a string into an abstract matrix, step 2)
+
+- **The reference**: a string is refused if a function has a length without an absolute unit. `translate(10%)` has a percentage, which is none.
+- **Here** ([dommatrix-percentages](docs/spec-issues/dommatrix-percentages.md)): it is refused, too. The correction is in `spec-data/geometry/20251204/corrections.txt`, and holds in every profile.
+- **Why**: nothing is there that the percentage could be of.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, throw a SyntaxError for `translate(10%)` and take `scale(50%)`.
+- **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
+- **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
+
+### A `DOMRectList` has an index for each rectangle (Geometry Interfaces 1 §4)
+
+- **The reference**: the interface has an indexed property getter, and nothing says which indices it supports, though Web IDL asks each such interface for that.
+- **Here** ([domrectlist-indices](docs/spec-issues/domrectlist-indices.md)): they are the numbers from 0 to one less than the number of rectangles. It is a definition in `spec-data/geometry/20251204/definitions.notation`, and holds in every profile.
+- **Why**: without them `list[0]` is *undefined*. DOM has the same sentence for each of its lists.
+- **Browsers**: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2, which ran the page's program on Dec 30 2026, have `list[0]`, and `0` among the keys.
 - **Approval**: vjeux's rule above, Dec 28 2026; the decisions inbox applied it to the web the same day.
 - **Tests**: `corrections_of_the_web_standards_have_a_page_and_fit`.
 

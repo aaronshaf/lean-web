@@ -296,6 +296,36 @@ What the two decoders of VP8 that browsers have, libvpx and FFmpeg's own, do oth
 | `rfc6386/coefficients-behind-the-end` | behind the end of a partition the program reads zeros (§20.2) | libvpx leaves out all coefficients of a macroblock during which its partition ends | `libvpx` |
 | `rfc6386/key-frame-that-is-cut` | the same | libvpx shows nothing before a key frame came that is whole | `libvpx` |
 
+## HTML's canvas
+
+What the browsers do otherwise than HTML's Review Draft of July 2026 with a canvas. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 ran one page with all questions on Dec 30 2026, without a graphics card. No profile has a canvas yet, so the cases are still to be written.
+
+| Case | What the text says | Chromium | Firefox | WebKit | Not yet here |
+|---|---|---|---|---|---|
+| – | With `alpha: false` “its alpha component must be fixed to 1.0 (fully opaque) for all pixels, and attempts to change the alpha component of any pixel must be silently ignored” (§4.12.5.1.2) | 0 on a new canvas and after `putImageData`, 255 after a drawing, `clearRect` and a resize | 255 everywhere, as the text says, but the red of a pixel of 200 with an alpha of 128 that `putImageData` sets becomes 100 | 0 on a new canvas and after `putImageData`, `clearRect` and a resize: it ignores `alpha: false` | |
+| – | “Prune all zero-length line segments” is for straight and curved ones (§4.12.5.1.4), so a line, a curve or an arc without a length has no caps | as the text says | draws round and square caps for a line, a quadratic and a cubic curve, an arc without an angle and `arcTo` | as the text says | |
+| – | `roundRect` ends with a new subpath whose only point is (_x_, _y_), so the next line begins there (§4.12.5.1.6) | begins at the top left corner of the rectangle, which is another one when a side is negative | begins at none of the four corners, unless a side is 0 | as Chromium | |
+| – | An `OffscreenCanvas` that was sent has no bitmap (§4.12.5.3), so its size is 0 by 0, and nothing is said against setting its `width` | takes a new `width` | throws an InvalidStateError | leaves it 0 | |
+| – | “The width and height of the bitmap are equal to the values of the `width` and `height` attributes of the `OffscreenCanvas` object” (§4.12.5.3), so with a context for `ImageBitmap`s its size is that of the image it was given | the size stays, and `transferToImageBitmap` throws an UnknownError before there is an image | as the text says | as the text says | |
+| – | `drawFocusIfNeeded(path, element)` draws a ring around the path (§4.12.5.1.14) | as the text says, under the current matrix | has only the form without a path | as Chromium, a pixel narrower on each side | |
+| – | The path is in the coordinates of the bitmap, so `clip()` clips by it also under a matrix without an inverse (§4.12.5.1.13) | clips nothing | clips everything | clips nothing | |
+| – | `width` and `height` of a `canvas` element reflect its attributes, also when its context for `ImageBitmap`s was given an image of another size (§4.12.5) | as the text says | they are those of the image | not asked | |
+| – | `getContextAttributes()` has a member `colorType` (§4.12.5.1.2) | as the text says | has none | not asked | |
+| – | An `ImageData` has a `colorSpace` (§8.11.1) | as the text says | has none | not asked | |
+
+## Geometry Interfaces 1
+
+What the browsers do otherwise than the Candidate Recommendation Draft of Dec 4 2025. The same three ran one page with all questions on Dec 30 2026.
+
+| Case | What the text says | Chromium | Firefox | WebKit | Not yet here |
+|---|---|---|---|---|---|
+| – | A product of matrices has the sums of its formula, so an element that is infinite or NaN makes others NaN (§6.6; where all three agree it is [corrected](spec-issues/dommatrix-that-is-not-finite.md)) | computes only the six elements of 2D matrices in `multiply`, keeps more of the others in `rotate` and the skews, and `translate(0, 0)` changes nothing | computes only the six elements of 2D matrices, and `translate(0, 0)` and the product with the identity change nothing | computes all sixteen in `multiply` and `rotate`, and the last column in `translate(0, 0)` | |
+| – | `flipX()` multiplies by a matrix with −1, by the formula, so no element is −0 that was 0 | −0 for `b` of the identity | as the text says | −0 for `b` of the identity | |
+| – | “If the current matrix is not invertible set all attributes to NaN” (§6.6, `invertSelf`), and a determinant that is infinite or NaN is taken for that here | the same, but for a 3D matrix with an infinite `e`, which gets an inverse | the same, but for a 2D matrix with an infinite or NaN `a` or `b`, where some elements become NaN only | as Chromium, and an infinite `e` of the identity gives −0 for `f`, where the products give NaN | |
+| – | A string with an angle is turned by its cosine and sine (§6.2) | `rotate(1turn)` gives exactly 0 and 1 | `b` is −2.4492937051703357e-16 | as Chromium | |
+| – | A percentage in `calc()` of a length is an error, like one alone ([the page](spec-issues/dommatrix-percentages.md)) | a SyntaxError for `translate(calc(1px + 1%))` | the same | takes it as 1px | |
+| – | An infinite length in `calc()` is clamped to the range of the implementation (CSS Values 4 §10.10) | 33554428 for `translate(calc(infinity * 1px))` | 3.4028234663852886e+38 for `e` and for `f` | 3.4028234663852886e+38 | |
+
 ## WebAssembly, its text format
 
 What its two parsers do otherwise than the core specification, or than each other: the reference interpreter at the commit of the W3C draft of Dec 11 2026, and the shell of SpiderMonkey 162.0.2. V8 and JavaScriptCore have no such parser. The specification is meant with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#webassembly)), and the generated Lean does as it says. All seen on Dec 29 2026; the programs come with the runner of the core suite (spec 016 FR8).

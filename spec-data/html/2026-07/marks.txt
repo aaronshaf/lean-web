@@ -1,0 +1,390 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+the-canvas-element/prose-1 head
+  Categories:
+the-canvas-element/prose-2 out it says what others may consider
+  Flow content.
+the-canvas-element/prose-3 out it says what others may consider
+  Phrasing content.
+the-canvas-element/prose-4 out it says what others may consider
+  Embedded content.
+the-canvas-element/prose-5 out it says what others may consider
+  Palpable content.
+the-canvas-element/prose-6 head
+  Contexts in which this element can be used:
+the-canvas-element/prose-7 reader
+  Where embedded content is expected.
+the-canvas-element/prose-8 head
+  Content model:
+the-canvas-element/prose-9 out it says what others may consider
+  Transparent, but with no interactive content descendants except for `a`
+the-canvas-element/prose-10 head
+  Tag omission in text/html:
+the-canvas-element/prose-11 reader
+  Neither tag is omissible.
+the-canvas-element/prose-12 head
+  Content attributes:
+the-canvas-element/prose-13 out it says what others may consider
+  Global attributes
+the-canvas-element/prose-14 steps attr-canvas-width
+  `width` — Horizontal dimension
+the-canvas-element/prose-15 steps attr-canvas-width
+  `height` — Vertical dimension
+the-canvas-element/prose-16 head
+  Accessibility considerations:
+the-canvas-element/prose-17 reader
+  For authors.
+the-canvas-element/prose-18 reader
+  For implementers.
+the-canvas-element/prose-19 head
+  Sanitization:
+the-canvas-element/prose-20 text html#sanitization-constants
+  Uncategorized.
+the-canvas-element/prose-21 head
+  DOM interface:
+the-canvas-element/prose-22 reader
+  The `canvas` element provides scripts with a resolution-dependent bitmap
+the-canvas-element/requirement-1 out it says what others may consider
+  Authors should not use the `canvas` element in a document when a more
+the-canvas-element/prose-24 steps the-canvas-element/prose-23
+  In non-interactive, static, visual media, if the `canvas` element has
+the-canvas-element/requirement-3 steps being-used-as-relevant-canvas-fallback-content
+  When a `canvas` element represents embedded content, the user can still
+the-canvas-element/requirement-5 steps the-canvas-element/requirement-6
+  The user agent must use a square pixel density consisting of one pixel of
+the-canvas-element/prose-27 steps dom-canvas-transfercontroltooffscreen, offscreencanvas-placeholder
+  When its canvas context mode is placeholder, a `canvas` element has no
+the-canvas-element/table-1 steps the-canvas-element/requirement-7
+  ‖ Context Mode ‖ Action ‖ | 2d | Follow the steps to set bitmap
+2dcontext/requirement-1 choice
+  The size of the coordinate space does not necessarily represent the size
+2dcontext/prose-2 reader
+  The `CanvasColorType` enumeration is used to specify the color type of
+2dcontext/prose-4 reader
+  The `ImageSmoothingQuality` enumeration is used to express a preference
+concept-canvas-desynchronized out how long something takes is not part of what a program does
+  The `CanvasSettings` object also has a desynchronized boolean. When a
+concept-canvas-will-read-frequently out how long something takes is not part of what a program does
+  The `CanvasSettings` object also has a will read frequently boolean. When
+the-canvas-state/prose-1 steps drawing-state
+  The current transformation matrix.
+the-canvas-state/prose-2 steps drawing-state
+  The current clipping region.
+the-canvas-state/prose-3 steps drawing-state
+  The current letter spacing, word spacing, fill style, stroke style,
+the-canvas-state/prose-4 steps drawing-state
+  The current values of the following attributes: `lineWidth`, `lineCap`,
+the-canvas-state/prose-5 steps drawing-state
+  The current dash list.
+line-styles/prose-1 reader
+  Objects that implement the `CanvasPathDrawingStyles` interface have
+text-styles/prose-2 head
+  The `textAlign` attribute's allowed keywords are as follows:
+text-styles/prose-3 steps text-preparation-algorithm
+  Align to the start edge of the text (left side in left-to-right text,
+text-styles/prose-4 steps text-preparation-algorithm
+  Align to the end edge of the text (right side in left-to-right text, left
+text-styles/prose-5 steps text-preparation-algorithm
+  Align to the left.
+text-styles/prose-6 steps text-preparation-algorithm
+  Align to the right.
+text-styles/prose-7 steps text-preparation-algorithm
+  Align to the center.
+text-styles/prose-8 head
+  The `textBaseline` attribute's allowed keywords correspond to alignment
+text-styles/prose-9 head
+  The keywords map to these alignment points as follows:
+text-styles/prose-10 steps text-preparation-algorithm
+  The em-over baseline
+text-styles/prose-11 steps text-preparation-algorithm
+  The hanging baseline
+text-styles/prose-12 steps text-preparation-algorithm
+  Halfway between the em-over baseline and the em-under baseline
+text-styles/prose-13 steps text-preparation-algorithm
+  The alphabetic baseline
+text-styles/prose-14 steps text-preparation-algorithm
+  The ideographic-under baseline
+text-styles/prose-15 steps text-preparation-algorithm
+  The em-under baseline
+text-styles/prose-16 head
+  The `direction` attribute's allowed keywords are as follows:
+text-styles/prose-17 steps text-preparation-algorithm
+  Treat input to the text preparation algorithm as left-to-right text.
+text-styles/prose-18 steps text-preparation-algorithm
+  Treat input to the text preparation algorithm as right-to-left text.
+text-styles/prose-19 steps text-preparation-algorithm
+  Use the process in the text preparation algorithm to obtain the text
+text-styles/prose-20 head
+  The `fontKerning` attribute's allowed keywords are as follows:
+text-styles/prose-21 steps text-preparation-algorithm; text css-fonts-4#font-kerning-prop
+  Kerning is applied at the discretion of the user agent.
+text-styles/prose-22 steps text-preparation-algorithm; text css-fonts-4#font-kerning-prop
+  Kerning is applied.
+text-styles/prose-23 steps text-preparation-algorithm; text css-fonts-4#font-kerning-prop
+  Kerning is not applied.
+text-styles/prose-24 head
+  The `fontStretch` attribute's allowed keywords are as follows:
+text-styles/prose-25 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'ultra-condensed' setting.
+text-styles/prose-26 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'extra-condensed' setting.
+text-styles/prose-27 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'condensed' setting.
+text-styles/prose-28 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'semi-condensed' setting.
+text-styles/prose-29 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  The default setting, where width of the glyphs is at 100%.
+text-styles/prose-30 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'semi-expanded' setting.
+text-styles/prose-31 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'expanded' setting.
+text-styles/prose-32 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'extra-expanded' setting.
+text-styles/prose-33 steps text-preparation-algorithm; text css-fonts-4#font-stretch-prop
+  Same as CSS 'font-stretch' 'ultra-expanded' setting.
+text-styles/prose-34 head
+  The `fontVariantCaps` attribute's allowed keywords are as follows:
+text-styles/prose-35 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  None of the features listed below are enabled.
+text-styles/prose-36 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'small-caps' setting.
+text-styles/prose-37 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'all-small-caps' setting.
+text-styles/prose-38 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'petite-caps' setting.
+text-styles/prose-39 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'all-petite-caps' setting.
+text-styles/prose-40 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'unicase' setting.
+text-styles/prose-41 steps text-preparation-algorithm; text css-fonts-4#font-variant-caps-prop
+  Same as CSS 'font-variant-caps' 'titling-caps' setting.
+text-styles/prose-42 head
+  The `textRendering` attribute's allowed keywords are as follows:
+text-styles/prose-43 steps text-preparation-algorithm; text svg2#TextRenderingProperty
+  Same as 'auto' in SVG text-rendering property.
+text-styles/prose-44 steps text-preparation-algorithm; text svg2#TextRenderingProperty
+  Same as 'optimizeSpeed' in SVG text-rendering property.
+text-styles/prose-45 steps text-preparation-algorithm; text svg2#TextRenderingProperty
+  Same as 'optimizeLegibility' in SVG text-rendering property.
+text-styles/prose-46 steps text-preparation-algorithm; text svg2#TextRenderingProperty
+  Same as 'geometricPrecision' in SVG text-rendering property.
+building-paths/prose-1 reader
+  The following methods allow authors to manipulate the paths of objects
+building-paths/prose-2 reader
+  New points and the lines connecting them are added to subpaths using the
+path2d-objects/prose-1 reader
+  `Path2D` objects can be used to declare paths that are then later used on
+transformations head
+  4.12.5.1.8 Transformations
+transformations/prose-1 steps building-paths/requirement-2, intended-path
+  The current transformation matrix is applied to coordinates when creating
+transformations/requirement-1 steps dom-context-2d-scale, dom-context-2d-rotate, dom-context-2d-translate, dom-context-2d-transform
+  The transformations must be performed in reverse order.
+image-sources-for-2d-rendering-contexts/prose-1 reader
+  Some methods on the `CanvasDrawImage` and `CanvasFillStrokeStyles`
+image-sources-for-2d-rendering-contexts/prose-2 head
+  This union type allows objects implementing any of the following
+image-sources-for-2d-rendering-contexts/prose-3 reader
+  `HTMLOrSVGImageElement` (`img` or SVG `image` elements)
+image-sources-for-2d-rendering-contexts/prose-4 reader
+  `HTMLVideoElement` (`video` elements)
+image-sources-for-2d-rendering-contexts/prose-5 reader
+  `HTMLCanvasElement` (`canvas` elements)
+image-sources-for-2d-rendering-contexts/prose-6 reader
+  `OffscreenCanvas`
+image-sources-for-2d-rendering-contexts/prose-7 reader
+  `ImageBitmap`
+image-sources-for-2d-rendering-contexts/prose-8 reader
+  `VideoFrame`
+image-sources-for-2d-rendering-contexts/requirement-4 steps image-sources-for-2d-rendering-contexts/requirement-1
+  When a `CanvasImageSource` object represents an `HTMLCanvasElement`, the
+image-sources-for-2d-rendering-contexts/requirement-5 steps image-sources-for-2d-rendering-contexts/requirement-1
+  When a `CanvasImageSource` object represents an element that is being
+image-sources-for-2d-rendering-contexts/requirement-6 steps image-sources-for-2d-rendering-contexts/requirement-1
+  When a `CanvasImageSource` object represents an `ImageBitmap`, the
+image-sources-for-2d-rendering-contexts/requirement-7 steps image-sources-for-2d-rendering-contexts/requirement-1
+  When a `CanvasImageSource` object represents an `OffscreenCanvas`, the
+image-sources-for-2d-rendering-contexts/requirement-8 steps image-sources-for-2d-rendering-contexts/requirement-1, image-sources-for-2d-rendering-contexts/requirement-3
+  When a `CanvasImageSource` object represents a `VideoFrame`, the object's
+image-sources-for-2d-rendering-contexts/prose-9 head
+  `HTMLOrSVGImageElement`
+image-sources-for-2d-rendering-contexts/prose-10 steps the-image-argument-is-not-origin-clean
+  _image_'s current request's image data is CORS-cross-origin.
+image-sources-for-2d-rendering-contexts/prose-11 head
+  `HTMLVideoElement`
+image-sources-for-2d-rendering-contexts/prose-12 steps the-image-argument-is-not-origin-clean
+  _image_'s media data is CORS-cross-origin.
+image-sources-for-2d-rendering-contexts/prose-13 head
+  `HTMLCanvasElement`
+image-sources-for-2d-rendering-contexts/prose-14 head
+  `ImageBitmap`
+image-sources-for-2d-rendering-contexts/prose-15 head
+  `OffscreenCanvas`
+image-sources-for-2d-rendering-contexts/prose-16 steps the-image-argument-is-not-origin-clean
+  _image_'s bitmap's origin-clean flag is false.
+fill-and-stroke-styles/prose-1 reader
+  Objects that implement the `CanvasFillStrokeStyles` interface have
+fill-and-stroke-styles/prose-2 reader
+  There are three types of gradients, linear gradients, radial gradients,
+fill-and-stroke-styles/requirement-4 steps fill-and-stroke-styles/requirement-3
+  If _x0_ = _x1_ and _y0_ = _y1_, then the linear gradient must paint
+fill-and-stroke-styles/prose-4 steps fill-and-stroke-styles/prose-3
+  _adjustedStartAngle_ is given by _startAngle_ + π/2;
+fill-and-stroke-styles/prose-5 steps fill-and-stroke-styles/prose-3
+  _angularColorStopList_ is given by the color stops that have been added
+fill-and-stroke-styles/requirement-6 steps fill-steps, stroke-steps
+  Gradients must be painted only where the relevant stroking or filling
+fill-and-stroke-styles/prose-6 reader
+  Patterns are represented by objects implementing the opaque
+fill-and-stroke-styles/requirement-7 steps dom-context-2d-createpattern
+  Modifying the _image_ used when creating a `CanvasPattern` object after
+drawing-rectangles-to-the-bitmap/prose-1 head
+  Objects that implement the `CanvasRect` interface provide the following
+drawing-rectangles-to-the-bitmap/prose-2 steps dom-context-2d-clearrect, dom-context-2d-fillrect, dom-context-2d-strokerect, drawing-model
+  Shapes are painted without affecting the current default path, and are
+drawing-rectangles-to-the-bitmap/prose-4 steps drawing-rectangles-to-the-bitmap/prose-3
+  If just one of either _w_ or _h_ is zero, then the path has a single
+drawing-rectangles-to-the-bitmap/prose-5 steps drawing-rectangles-to-the-bitmap/prose-3
+  Otherwise, the path has a single subpath consisting of four points, with
+drawing-text-to-the-bitmap/prose-1 reader
+  Objects that implement the `CanvasText` interface provide the following
+drawing-text-to-the-bitmap/prose-2 steps dom-context-2d-measuretext
+  The width of that inline box, in CSS pixels. (The text's advance width.)
+drawing-text-to-the-bitmap/prose-3 steps dom-context-2d-measuretext
+  The distance parallel to the baseline from the alignment point given by
+drawing-text-to-the-bitmap/prose-4 steps dom-context-2d-measuretext
+  The distance parallel to the baseline from the alignment point given by
+drawing-text-to-the-bitmap/prose-5 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-6 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-7 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-8 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-9 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-10 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-11 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-12 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-text-to-the-bitmap/prose-13 steps dom-context-2d-measuretext
+  The distance from the horizontal line indicated by the `textBaseline`
+drawing-paths-to-the-canvas/requirement-1 steps intended-path
+  When the intended path is a `Path2D` object, the coordinates and lines of
+drawing-paths-to-the-canvas/requirement-2 steps fill-steps, stroke-steps, drawing-model
+  Paths, when filled or stroked, must be painted without affecting the
+drawing-focus-rings-and-scrolling-paths-into-view/prose-1 reader
+  Objects that implement the `CanvasUserInterface` interface provide the
+drawing-focus-rings-and-scrolling-paths-into-view/requirement-1 steps draw-focus-if-needed
+  User agents should not implicitly close open subpaths in the intended
+drawing-focus-rings-and-scrolling-paths-into-view/prose-2 reader
+  *"Inform the user"*, as used in this section, does not imply any
+drawing-images/prose-1 head
+  This method can be invoked with three different sets of arguments:
+drawing-images/prose-2 head
+  `drawImage`(_image_, _dx_, _dy_)
+drawing-images/prose-3 head
+  `drawImage`(_image_, _dx_, _dy_, _dw_, _dh_)
+drawing-images/prose-4 head
+  `drawImage`(_image_, _sx_, _sy_, _sw_, _sh_, _dx_, _dy_, _dw_, _dh_)
+pixel-manipulation head
+  4.12.5.1.16 Pixel manipulation
+pixel-manipulation/prose-1 reader
+  Objects that implement the `CanvasImageData` interface provide the
+pixel-manipulation/requirement-1 steps dom-context-2d-createimagedata, dom-context-2d-getimagedata, dom-context2d-putimagedata-common
+  The current path, transformation matrix, shadow attributes, global alpha,
+compositing/prose-1 steps drawing-model
+  Objects that implement the `CanvasCompositing` interface have a global
+image-smoothing/prose-1 reader
+  Objects that implement the `CanvasImageSmoothing` interface have
+shadows/prose-1 steps drawing-model
+  All drawing operations on an object which implements the
+shadows/prose-2 reader
+  If the current compositing and blending operator is *"copy"*, then
+filters/prose-3 steps filters/prose-2
+  If the value of the current filter is a string parseable as a
+drawing-model/prose-1 head
+  4.12.5.1.22 Drawing model
+best-practices/requirement-1 out it says what others may consider
+  When a canvas is interactive, authors should include focusable elements
+best-practices/requirement-2 out it says what others may consider
+  When rendering focus rings, to ensure that focus rings have the
+best-practices/requirement-3 out it says what others may consider
+  Authors should avoid implementing text editing controls using the
+best-practices/prose-1 reader
+  Mouse placement of the caret has to be reimplemented.
+best-practices/prose-2 reader
+  Keyboard movement of the caret has to be reimplemented (possibly across
+best-practices/prose-3 reader
+  Scrolling of the text control has to be implemented (horizontally for
+best-practices/prose-4 reader
+  Native features such as copy-and-paste have to be reimplemented.
+best-practices/prose-5 reader
+  Native features such as spell-checking have to be reimplemented.
+best-practices/prose-6 reader
+  Native features such as drag-and-drop have to be reimplemented.
+best-practices/prose-7 reader
+  Native features such as page-wide text search have to be reimplemented.
+best-practices/prose-8 reader
+  Native features specific to the user, for example custom text services,
+best-practices/prose-9 reader
+  Bidirectional text editing has to be reimplemented.
+best-practices/prose-10 reader
+  For multiline text editing, line wrapping has to be implemented for all
+best-practices/prose-11 reader
+  Text selection has to be reimplemented.
+best-practices/prose-12 reader
+  Dragging of bidirectional text selections has to be reimplemented.
+best-practices/prose-13 reader
+  Platform-native keyboard shortcuts have to be reimplemented.
+best-practices/prose-14 reader
+  Platform-native input method editors (IMEs) have to be reimplemented.
+best-practices/prose-15 reader
+  Undo and redo functionality has to be reimplemented.
+best-practices/prose-16 reader
+  Accessibility features such as magnification following the caret or
+best-practices/prose-17 reader
+  This is a huge amount of work, and authors are most strongly encouraged
+introduction-6/prose-1 reader
+  `ImageBitmapRenderingContext` is a performance-oriented interface that
+introduction-6/prose-2 reader
+  Using an `img` element as an intermediate for getting an image resource
+the-offscreencanvas-interface/prose-1 reader
+  `OffscreenCanvas` objects are used to create rendering contexts, much
+the-offscreencanvas-interface/prose-2 reader
+  The resizing behavior for *"webgl"* and *"webgl2"* contexts is defined in
+the-offscreencanvas-interface/prose-3 reader
+  The resizing behavior for *"webgpu"* context is defined in WebGPU.
+the-offscreencanvas-interface/table-1 steps the-offscreencanvas-interface/requirement-1
+  ‖ Event handler ‖ Event handler event type ‖ | `oncontextlost` |
+the-offscreen-2d-rendering-context/prose-1 head
+  The `OffscreenCanvasRenderingContext2D` object is a rendering context for
+the-offscreen-2d-rendering-context/prose-2 data the-offscreen-2d-rendering-context/structure-1
+  there is no support for user interface features;
+the-offscreen-2d-rendering-context/prose-3 steps offscreencontext2d-canvas
+  its `canvas` attribute refers to an `OffscreenCanvas` object rather than
+colour-spaces-and-colour-correction/prose-1 reader
+  The `PredefinedColorSpace` enumeration is used to specify the color space
+serialising-bitmaps-to-a-file/requirement-4 steps serialising-bitmaps-to-a-file/requirement-2
+  User agents must convert the provided type to ASCII lowercase before
+serialising-bitmaps-to-a-file/requirement-8 steps a-serialisation-of-the-bitmap-as-a-file
+  If _type_ is an image format that supports variable quality (such as
+concept-premultiplied-alpha steps convert-to-premultiplied, convert-from-premultiplied
+  Premultiplied alpha refers to one way of representing transparency in an
+premultiplied-alpha-and-the-2d-rendering-context/prose-1 reader
+  Under non-premultiplied alpha, the red, green, and blue components of a
+premultiplied-alpha-and-the-2d-rendering-context/prose-2 reader
+  Under premultiplied alpha, however, the red, green, and blue components
+premultiplied-alpha-and-the-2d-rendering-context/prose-3 reader
+  As certain colors can only be represented under premultiplied alpha (for
+the-imagedata-interface/prose-1 reader
+  The `ImageDataPixelFormat` enumeration is used to specify type of the
+the-imagebitmap-interface/prose-1 reader
+  An `ImageBitmap` object represents a bitmap image that can be painted to
+the-imagebitmap-interface/prose-2 reader
+  `ImageBitmap` objects are serializable objects and transferable objects.
+the-imagebitmap-interface/prose-3 reader
+  The `ResizeQuality` enumeration is used to express a preference for the

@@ -58,3 +58,130 @@ correction domquad-without-points
     if MapHas(other, "p4") is true then let point4 = CreateADOMPointFromADictionary(other["p4"])
   becomes
     if MapHas(other, "p4") is true then let point4 = CreateADOMPointFromADictionary(other["p4"]) else let point4 = NewObject(TheInterface("DOMPoint"))
+
+# The steps of a constructor return a new object, and Web IDL has them initialize `this` and drops what they return.
+correction constructors-that-return-an-object
+  in dom-dompoint-dompoint new DOMPoint
+  step 1
+    let point = NewObject(TheInterface("DOMPoint"))
+  becomes
+    let point = thisObject
+
+correction constructors-that-return-an-object
+  in dom-dompointreadonly-dompointreadonly new DOMPointReadOnly
+  step 1
+    let point = NewObject(TheInterface("DOMPointReadOnly"))
+  becomes
+    let point = thisObject
+
+correction constructors-that-return-an-object
+  in dom-domrect-domrect new DOMRect
+  step 1
+    let rect = NewObject(TheInterface("DOMRect"))
+  becomes
+    let rect = thisObject
+
+correction constructors-that-return-an-object
+  in dom-domrectreadonly-domrectreadonly new DOMRectReadOnly
+  step 1
+    let rect = NewObject(TheInterface("DOMRectReadOnly"))
+  becomes
+    let rect = thisObject
+
+correction constructors-that-return-an-object
+  in dom-domquad-domquad new DOMQuad
+  step 5
+    let quad = NewObject(TheInterface("DOMQuad")); set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+  becomes
+    let quad = thisObject; set quad.[[point 1]] = point1; set quad.[[point 2]] = point2; set quad.[[point 3]] = point3; set quad.[[point 4]] = point4; return quad
+
+correction dommatrix-that-is-not-finite
+  in dom-dommatrix-translateself DOMMatrix.translateSelf
+  step 1
+    perform PostMultiply(thisObject, The3DTranslationMatrix(tx, ty, tz))
+  becomes
+    perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsAfterATranslation(thisObject, tx, ty, tz))
+
+correction dommatrix-that-is-not-finite
+  in dom-dommatrix-scaleself DOMMatrix.scaleSelf
+  step 3
+    perform PostMultiply(thisObject, The3DScaleMatrix(scaleX, scaleY, scaleZ))
+  becomes
+    perform SetTheElementsInColumnMajorOrder(thisObject, TheElementsAfterAScaling(thisObject, scaleX, scaleY, scaleZ))
+
+correction dommatrix-percentages
+  in parse-a-string-into-an-abstract-matrix ParseAStringIntoAnAbstractMatrix
+  step 2
+    let parsedValue = ParseSomethingAccordingToACSSGrammar(transformList, TheGrammarOfTheProperty("transform")); if parsedValue is ~failure~ or HasALengthWithoutAnAbsoluteUnit(parsedValue) is true or IsAKeywordOtherThanNone(parsedValue) is true then return ~failure~
+  becomes
+    let parsedValue = ParseSomethingAccordingToACSSGrammar(transformList, TheGrammarOfTheProperty("transform")); if parsedValue is ~failure~ or HasALengthWithoutAnAbsoluteUnit(parsedValue) is true or HasAPercentageOfALength(parsedValue) is true or IsAKeywordOtherThanNone(parsedValue) is true then return ~failure~
+
+correction constructors-that-return-an-object
+  in dom-dommatrix-dommatrix new DOMMatrix
+  step 1.1
+    return CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, 1, 0, 0 »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrix"), « 1, 0, 0, 1, 0, 0 »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrix-dommatrix new DOMMatrix
+  step 2.3.1.1
+    return CreateA2dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrix-dommatrix new DOMMatrix
+  step 2.3.2.1
+    return CreateA3dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA3dMatrix(TheInterface("DOMMatrix"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrix-dommatrix new DOMMatrix
+  step 3.1
+    return CreateA2dMatrix(TheInterface("DOMMatrix"), init)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrix"), init))
+
+correction constructors-that-return-an-object
+  in dom-dommatrix-dommatrix new DOMMatrix
+  step 4.1
+    return CreateA3dMatrix(TheInterface("DOMMatrix"), init)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA3dMatrix(TheInterface("DOMMatrix"), init))
+
+correction constructors-that-return-an-object
+  in dom-dommatrixreadonly-dommatrixreadonly new DOMMatrixReadOnly
+  step 1.1
+    return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « 1, 0, 0, 1, 0, 0 »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « 1, 0, 0, 1, 0, 0 »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrixreadonly-dommatrixreadonly new DOMMatrixReadOnly
+  step 2.3.1.1
+    return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m41 element]], matrix.[[m42 element]] »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrixreadonly-dommatrixreadonly new DOMMatrixReadOnly
+  step 2.3.2.1
+    return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), « matrix.[[m11 element]], matrix.[[m12 element]], matrix.[[m13 element]], matrix.[[m14 element]], matrix.[[m21 element]], matrix.[[m22 element]], matrix.[[m23 element]], matrix.[[m24 element]], matrix.[[m31 element]], matrix.[[m32 element]], matrix.[[m33 element]], matrix.[[m34 element]], matrix.[[m41 element]], matrix.[[m42 element]], matrix.[[m43 element]], matrix.[[m44 element]] »))
+
+correction constructors-that-return-an-object
+  in dom-dommatrixreadonly-dommatrixreadonly new DOMMatrixReadOnly
+  step 3.1
+    return CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA2dMatrix(TheInterface("DOMMatrixReadOnly"), init))
+
+correction constructors-that-return-an-object
+  in dom-dommatrixreadonly-dommatrixreadonly new DOMMatrixReadOnly
+  step 4.1
+    return CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), init)
+  becomes
+    return TheObjectWithTheValuesOf(thisObject, CreateA3dMatrix(TheInterface("DOMMatrixReadOnly"), init))

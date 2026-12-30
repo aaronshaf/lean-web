@@ -114,7 +114,6 @@ SetAnAttributeValue: UpdateHrefOfAnSVGAElement
 SetOfCommaSeparatedTokens: EvaluateTheSystemLanguageAttribute
 SetTheDeprecatedAttribute: set SVGAnimatedString.baseVal
 SetTheDirectionOfTheSelectionOf: SVGTextContentElement.selectSubString
-SetTheElementsInColumnMajorOrder: SVGTransformList.consolidate
 SetThePositionIn: TheSVGSpecificTextLayoutAlgorithm
 SetTheReflectedAttribute: set SVGAnimatedEnumeration.baseVal, set SVGAnimatedInteger.baseVal, set SVGAnimatedNumber.baseVal, set SVGAnimatedString.baseVal, set SVGPreserveAspectRatio.align, set SVGPreserveAspectRatio.meetOrSlice
 SetTheValueOf: SynchronizeAListInterfaceObject
@@ -161,7 +160,6 @@ TheDescendantGraphicsElementsOf: ComputeABoundingBox
 TheDescendantsOf: TheSVGSpecificTextLayoutAlgorithm
 TheDirectionalityOfAnAttribute: AttachAListElementObject
 TheElementTypeOf: SynchronizeAListInterfaceObject
-TheElementsInColumnMajorOrder: SVGTransformList.consolidate
 TheEndPointOf: TheLineJoinShape
 TheEndPointOfThePathOfTheLastTextPathBefore: TheSVGSpecificTextLayoutAlgorithm
 TheEndingAlignmentPointOf: SVGTextContentElement.getEndPositionOfChar
@@ -242,8 +240,6 @@ TheStrokeMiterlimitOf: TheLineJoinShape
 TheStrokeOf: ComputeABoundingBox
 TheStrokeShapeWithoutADashPattern: ComputeABoundingBox
 TheStrokeWidthOf: ComputeTheShapeOfTheStroke, TheLineJoinShape
-TheSubpathsOf: ComputeTheShapeOfTheStroke
-TheSumOf: SVGTextContentElement.getNumberOfChars, TheDashPositions
 TheSumOfTheFirst: TheDashPositions
 TheTextAnchorAndDirectionAt: TheSVGSpecificTextLayoutAlgorithm
 TheTextWithNormalizedWhitespaceOf: SVGTextContentElement.getNumberOfChars
@@ -279,10 +275,6 @@ TransformedInto: FindTheIntersectingOrEnclosedDescendants
 URLSerializer: UpdateHrefOfAnSVGAElement
 WithTheNumericFactor: set SVGAngle.valueInSpecifiedUnits, set SVGLength.valueInSpecifiedUnits
 a new character information: TheSVGSpecificTextLayoutAlgorithm
-get DOMRectReadOnly.height: ReserializeAReflectedContentAttribute
-get DOMRectReadOnly.width: ReserializeAReflectedContentAttribute
-get DOMRectReadOnly.x: ReserializeAReflectedContentAttribute
-get DOMRectReadOnly.y: ReserializeAReflectedContentAttribute
 
 # The aliases that the text begins with “Set” and not with “Let”: whoever reads the steps sees here that no name is one with a mistake.
 [begun with set]

@@ -49,6 +49,26 @@ IsNotOriginClean($x) is true
   $x is not origin-clean
 
 [line]
+set thisObject.[[canvas context mode]] = ~2d~; set thisObject.[[rendering context]] = context
+  Set this's ⟦context mode⟧(html#concept-canvas-context-mode) to 2d.
+set thisObject.[[canvas context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
+  Set this's ⟦context mode⟧(html#concept-canvas-context-mode) to bitmaprenderer.
+if context is null then return null else set thisObject.[[canvas context mode]] = ~webgpu~; set thisObject.[[rendering context]] = context
+  If _context_ is null, then return null; otherwise set this's ⟦context mode⟧(html#concept-canvas-context-mode) to webgpu.
+set thisObject.[[context mode]] = ~2d~; set thisObject.[[rendering context]] = context
+  Set this's ⟦context mode⟧(html#offscreencanvas-context-mode) to 2d.
+set thisObject.[[context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
+  Set this's ⟦context mode⟧(html#offscreencanvas-context-mode) to bitmaprenderer.
+if context is null then return null else set thisObject.[[context mode]] = ~webgpu~; set thisObject.[[rendering context]] = context
+  If _context_ is null, then return null; otherwise set this's ⟦context mode⟧(html#offscreencanvas-context-mode) to webgpu.
+if IsAnHTMLElementNamed(TheFontStyleSourceObjectOf(object), "canvas") is true then return TheFontStyleSourceObjectOf(object).[[node document]]
+  If _object_'s font style source object is a `canvas` element, return the element's node document.
+set context.[[color type]] = settings["colorType"]; if context.[[output bitmap]] is not null then perform SetTheColorTypeOf(context.[[output bitmap]], settings["colorType"])
+  Set _context_'s color type to _settings_[*"colorType"*].
+let outputWidth = options["resizeWidth"]
+  Let _outputWidth_ be the value of the `resizeWidth` member of _options_.
+let outputHeight = options["resizeHeight"]
+  Let _outputHeight_ be the value of the `resizeHeight` member of _options_.
 set options = ? ConvertAnyToJavaScript(options)
   Set _options_ to the result of converting _options_ to a JavaScript value.
 if HasNoPixels(thisObject.[[bitmap]]) is true then return "data:,"
@@ -81,13 +101,17 @@ perform ResetTheRenderingContextToItsDefaultState(context)
   Reset the rendering context to its default state.
 perform ResizeTheBitmap(context.[[output bitmap]], width, height)
   Resize the output bitmap to the new _width_ and _height_.
+set context.[[alpha]] = settings["alpha"]; if context.[[output bitmap]] is not null then perform FixTheAlphaOf(context.[[output bitmap]], settings["alpha"])
+  Set _context_'s alpha to _settings_[*"alpha"*].
+set context.[[color space]] = settings["colorSpace"]; if context.[[output bitmap]] is not null then set context.[[output bitmap]].[[color space]] = settings["colorSpace"]
+  Set _context_'s color space to _settings_[*"colorSpace"*].
 let canvas = context.[[canvas]]
   Let _canvas_ be the `canvas` element to which the rendering context's `canvas` attribute was initialized.
 if TheNumericValueOf(canvas, "width") is not width then perform SetAnAttributeValue(canvas, "width", ShortestNonNegativeInteger(width))
   If the numeric value of _canvas_'s `width` content attribute differs from _width_, then set _canvas_'s `width` content attribute to the shortest possible string representing _width_ as a valid non-negative integer.
 if TheNumericValueOf(canvas, "height") is not height then perform SetAnAttributeValue(canvas, "height", ShortestNonNegativeInteger(height))
   If the numeric value of _canvas_'s `height` content attribute differs from _height_, then set _canvas_'s `height` content attribute to the shortest possible string representing _height_ as a valid non-negative integer.
-perform ClearToTransparentBlack(context.[[output bitmap]])
+perform ClearToTransparentBlack(context)
   Clear canvas's bitmap to transparent black.
 perform EmptyTheListOfSubpaths(context)
   Empty the list of subpaths in context's current default path.
@@ -121,7 +145,7 @@ perform AddThePoint(thisObject, x, y)
   Add the point (_x_, _y_) to the subpath.
 perform EnsureThereIsASubpath(thisObject, x1, y1)
   Ensure there is a subpath for (_x1_, _y1_).
-let (x0, y0) = TheLastPointBeforeTheTransformation(thisObject)
+let (x0, y0) = TheLastPointBeforeTheTransformation(thisObject, x1, y1)
   Let the point (_x0_, _y0_) be the last point in the subpath, transformed by the inverse of the current transformation matrix (so that it is in the same coordinate system as the points passed to the method).
 if (x0 is x1 and y0 is y1) or (x1 is x2 and y1 is y2) or radius is 0 then perform AddThePoint(thisObject, x1, y1); perform ConnectToThePreviousPointByAStraightLine(thisObject, x0, y0)
   If the point (_x0_, _y0_) is equal to the point (_x1_, _y1_), or if the point (_x1_, _y1_) is equal to the point (_x2_, _y2_), or if _radius_ is zero, then add the point (_x1_, _y1_) to the subpath, and connect that point to the previous point (_x0_, _y0_) by a straight line.
@@ -137,7 +161,7 @@ let chord = ThePerpendicularFromTheMajorAxisTo(ellipse, outerPoint)
   Let _chord_ be the line perpendicular to _ellipse_'s major axis between this axis and _outerPoint_.
 return WhereTheChordCrossesTheCircumference(chord, ellipse)
   Return the point on _chord_ that crosses _ellipse_'s circumference.
-if HasNoSubpaths(canvasPath) is false then perform AddAStraightLineToTheStartOfTheArc(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+if HasNoSubpaths(canvasPath) is false then perform AddAStraightLineToTheStartOfTheArc(canvasPath, x, y, radiusX, radiusY, rotation, startAngle)
   If _canvasPath_'s path has any subpaths, then add a straight line from the last point in the subpath to the start point of the arc.
 perform AddTheArcOfAnEllipse(canvasPath, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
   Add the start and end points of the arc to the subpath, and connect them with an arc. The arc and its start and end points are defined as follows: Consider an ellipse that has its origin at (_x_, _y_), that has a major-axis radius _radiusX_ and a minor-axis radius _radiusY_, and that is rotated about its origin such that its semi-major axis is inclined _rotation_ radians clockwise from the x-axis. If _counterclockwise_ is false and _endAngle_ − _startAngle_ is greater than or equal to 2π, or, if _counterclockwise_ is true and _startAngle_ − _endAngle_ is greater than or equal to 2π, then the arc is the whole circumference of this ellipse, and both the start point and the end point are the result of running the determine the point on an ellipse steps given this ellipse and _startAngle_. Otherwise, the start point is the result of running the determine the point on an ellipse steps given this ellipse and _startAngle_, the end point is the result of running the determine the point on an ellipse steps given this ellipse and _endAngle_, and the arc is the path along the circumference of this ellipse from the start point to the end point, going counterclockwise if _counterclockwise_ is true, and clockwise otherwise. Since the points are on the ellipse, as opposed to being simply angles from zero, the arc can never cover an angle greater than 2π radians.
@@ -159,19 +183,19 @@ perform CreateANewSubpathWithThePoint(thisObject, x + upperLeft["x"], y)
   Move to the point (_x_ + _upperLeft_[*"x"*], _y_).
 perform DrawAStraightLineTo(thisObject, x + w - upperRight["x"], y)
   Draw a straight line to the point (_x_ + _w_ − _upperRight_[*"x"*], _y_).
-perform DrawTheArcOfACornerTo(thisObject, x + w, y + upperRight["y"], upperRight)
+perform DrawTheArcOfACornerTo(thisObject, x + w, y + upperRight["y"], upperRight, 0)
   Draw an arc to the point (_x_ + _w_, _y_ + _upperRight_[*"y"*]).
 perform DrawAStraightLineTo(thisObject, x + w, y + h - lowerRight["y"])
   Draw a straight line to the point (_x_ + _w_, _y_ + _h_ − _lowerRight_[*"y"*]).
-perform DrawTheArcOfACornerTo(thisObject, x + w - lowerRight["x"], y + h, lowerRight)
+perform DrawTheArcOfACornerTo(thisObject, x + w - lowerRight["x"], y + h, lowerRight, 1)
   Draw an arc to the point (_x_ + _w_ − _lowerRight_[*"x"*], _y_ + _h_).
 perform DrawAStraightLineTo(thisObject, x + lowerLeft["x"], y + h)
   Draw a straight line to the point (_x_ + _lowerLeft_[*"x"*], _y_ + _h_).
-perform DrawTheArcOfACornerTo(thisObject, x, y + h - lowerLeft["y"], lowerLeft)
+perform DrawTheArcOfACornerTo(thisObject, x, y + h - lowerLeft["y"], lowerLeft, 2)
   Draw an arc to the point (_x_, _y_ + _h_ − _lowerLeft_[*"y"*]).
 perform DrawAStraightLineTo(thisObject, x, y + upperLeft["y"])
   Draw a straight line to the point (_x_, _y_ + _upperLeft_[*"y"*]).
-perform DrawTheArcOfACornerTo(thisObject, x + upperLeft["x"], y, upperLeft)
+perform DrawTheArcOfACornerTo(thisObject, x + upperLeft["x"], y, upperLeft, 3)
   Draw an arc to the point (_x_ + _upperLeft_[*"x"*], _y_).
 if path is an Object with slot [[Path2D]] then perform AddTheSubpaths(output, path); return output
   If _path_ is a `Path2D` object, then add all subpaths of _path_ to _output_ and return _output_. (In other words, it returns a copy of the argument.)
@@ -205,7 +229,7 @@ set thisObject.[[current transformation matrix]] = TheProductOfMatrices(thisObje
   Replace the current transformation matrix with the result of multiplying the current transformation matrix with the matrix described by: | _a_ | _c_ | _e_ | | _b_ | _d_ | _f_ | | 0 | 0 | 1 |
 set thisObject.[[current transformation matrix]] = Matrix2D(a, b, c, d, e, f)
   Reset the current transformation matrix to the matrix described by: | _a_ | _c_ | _e_ | | _b_ | _d_ | _f_ | | 0 | 0 | 1 |
-set thisObject.[[current transformation matrix]] = matrix
+set thisObject.[[current transformation matrix]] = The2DMatrixOf(matrix)
   Reset the current transformation matrix to _matrix_.
 set path = CopyOfAPath(path)
   Let _path_ be a copy of the path being traced.
@@ -221,7 +245,7 @@ let patternWidth = TheSumOf(style.[[dash list]])
   Let _patternWidth_ be the concatenation of all the entries of _style_'s dash list, in coordinate space units.
 for each subpath in TheSubpathsOf(path)
   For each subpath _subpath_ in _path_, run the following substeps.
-let subpathWidth = TheLengthOfTheLinesOf(subpath)
+let subpathWidth = TheLengthOfTheLinesOf(subpath, style.[[current transformation matrix]])
   Let _subpathWidth_ be the length of all the lines of _subpath_, in coordinate space units.
 let offset = style.[[lineDashOffset]]
   Let _offset_ be the value of _style_'s `lineDashOffset`, in coordinate space units.
@@ -229,7 +253,7 @@ while offset > patternWidth do set offset = offset - patternWidth
   While _offset_ is greater than _patternWidth_, decrement it by _patternWidth_.
 while offset < 0 do set offset = offset + patternWidth
   While _offset_ is less than zero, increment it by _patternWidth_.
-let L = TheCoordinateLineAlong(subpath)
+let L = TheCoordinateLineAlong(subpath, style.[[current transformation matrix]])
   Define _L_ to be a linear coordinate line defined along all lines in _subpath_, such that the start of the first line in the subpath is defined as coordinate 0, and the end of the last line in the subpath is defined as coordinate _subpathWidth_.
 let currentState = ~off~
   Let _currentState_ be off (the other states being on and zero-on).
@@ -331,7 +355,7 @@ if IsACSSColor(thisObject.[[fill style]]) is true then return SerializeAColorFor
   If this's fill style is a CSS color, then return the serialization of that color with HTML-compatible serialization requested.
 if IsACSSColor(thisObject.[[stroke style]]) is true then return SerializeAColorForHTML(thisObject.[[stroke style]])
   If this's stroke style is a CSS color, then return the serialization of that color with HTML-compatible serialization requested.
-if thisObject.[[canvas]] is an Object with slot [[Element]] then let context = thisObject.[[canvas]] else let context = null
+if IsAnElement(TheCanvasAttributeOf(thisObject)) is true then let context = TheCanvasAttributeOf(thisObject) else let context = null
   Let _context_ be this's `canvas` attribute's value, if that is an element; otherwise null.
 if context is not null then let parsedValue = ParseACSSColorValue(givenValue, context) else let parsedValue = ParseACSSColorValue(givenValue)
   Let _parsedValue_ be the result of parsing the given value with _context_ if non-null.
@@ -345,7 +369,7 @@ let pattern = NewCanvasPattern(image, repetition)
   Let _pattern_ be a new `CanvasPattern` object with the image _image_ and the repetition behavior given by _repetition_.
 if IsNotOriginClean(image) is true then set pattern.[[not origin-clean]] = true
   If _image_ is not origin-clean, then mark _pattern_ as not origin-clean.
-set thisObject.[[transformation matrix]] = matrix
+set thisObject.[[transformation matrix]] = The2DMatrixOf(matrix)
   Reset the pattern's transformation matrix to _matrix_.
 let pixels = ThePixelsInTheRectangle(thisObject, x, y, w, h)
   Let _pixels_ be the set of pixels in the specified rectangle that also intersect the current clipping region.
@@ -411,13 +435,13 @@ if bitmap is not present then
   If a _bitmap_ argument was not provided:
 let canvas = context.[[canvas]]
   Let _canvas_ be the `canvas` element to which _context_ is bound.
-set context.[[output bitmap]] = NewTransparentBlackBitmap(TheNumericValueOf(canvas, "width"), TheNumericValueOf(canvas, "height"))
+set context.[[output bitmap]] = TheBitmapOfANewObject(TheWidthOfACanvas(canvas), TheHeightOfACanvas(canvas)); perform SetTheBitmapOfACanvas(canvas, context.[[output bitmap]])
   Set _context_'s output bitmap to be transparent black with a natural width equal to the numeric value of _canvas_'s `width` attribute and a natural height equal to the numeric value of _canvas_'s `height` attribute, those values being interpreted in CSS pixels.
 set context.[[output bitmap]].[[origin-clean]] = true
   Set the output bitmap's origin-clean flag to true.
 if bitmap is present then
   If a _bitmap_ argument was provided:
-set context.[[output bitmap]] = bitmap
+set context.[[output bitmap]] = bitmap; perform SetTheBitmapOfACanvas(context.[[canvas]], bitmap)
   Set _context_'s output bitmap to refer to the same underlying bitmap data as _bitmap_, without making a copy.
 let settings = ? ConvertToIDL(options, TheDictionaryType("ImageBitmapRenderingContextSettings"))
   Let _settings_ be the result of converting _options_ to the dictionary type `ImageBitmapRenderingContextSettings`.
@@ -427,11 +451,11 @@ let bitmapContext = thisObject
   Let _bitmapContext_ be the `ImageBitmapRenderingContext` object on which the `transferFromImageBitmap()` method was called.
 if bitmap is null then perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext); return ~unused~
   If _bitmap_ is null, then run the steps to set an ImageBitmapRenderingContext's output bitmap, with _bitmapContext_ as the context argument and no bitmap argument, then return.
-perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext, bitmap.[[bitmap data]])
+perform SetAnImageBitmapRenderingContextsOutputBitmap(bitmapContext, bitmap.[[bitmap]])
   Run the steps to set an `ImageBitmapRenderingContext`'s output bitmap, with the context argument equal to _bitmapContext_, and the bitmap argument referring to _bitmap_'s underlying bitmap data.
-set bitmap.[[bitmap data]] = ~empty~
+set bitmap.[[bitmap]] = null
   Unset _bitmap_'s bitmap data.
-set thisObject.[[bitmap]] = NewTransparentBlackBitmap(width, height)
+set thisObject.[[bitmap]] = TheBitmapOfANewObject(width, height)
   Initialize the bitmap of this to a rectangular array of transparent black pixels of the dimensions specified by _width_ and _height_.
 let element = DocumentElement(global.[[associated Document]])
   Let _element_ be the document element of _global_'s associated `Document`.
@@ -439,11 +463,11 @@ let (width, height) = TheDimensionsOf(value.[[bitmap]])
   Let _width_ and _height_ be the dimensions of _value_'s bitmap.
 let language = value.[[inherited language]]; let direction = value.[[inherited direction]]
   Let _language_ and _direction_ be the values of _value_'s inherited language and inherited direction.
-set value.[[bitmap]] = ~empty~
+set value.[[bitmap]] = ~empty~; set value.[[width]] = 0; set value.[[height]] = 0
   Unset _value_'s bitmap.
-if value.[[placeholder canvas element]] is present then set dataHolder.[[PlaceholderCanvas]] = WeakReferenceTo(value.[[placeholder canvas element]]) else set dataHolder.[[PlaceholderCanvas]] = null
+set dataHolder.[[PlaceholderCanvas]] = value.[[placeholder canvas element]]
   Set _dataHolder_.[[PlaceholderCanvas]] to be a weak reference to _value_'s placeholder `canvas` element, if _value_ has one, or null if it does not.
-set value.[[bitmap]] = NewTransparentBlackBitmap(dataHolder.[[Width]], dataHolder.[[Height]])
+set value.[[bitmap]] = TheBitmapOfANewObject(dataHolder.[[Width]], dataHolder.[[Height]]); set value.[[width]] = dataHolder.[[Width]]; set value.[[height]] = dataHolder.[[Height]]
   Initialize _value_'s bitmap to a rectangular array of transparent black pixels with width given by _dataHolder_.[[Width]] and height given by _dataHolder_.[[Height]].
 set value.[[inherited language]] = dataHolder.[[Language]]; set value.[[inherited direction]] = dataHolder.[[Direction]]
   Set _value_'s inherited language to _dataHolder_.[[Language]] and its inherited direction to _dataHolder_.[[Direction]].
@@ -463,11 +487,11 @@ set thisObject.[[bitmap]] = NewBlankBitmapLike(thisObject)
   Set this `OffscreenCanvas` object's bitmap to reference a newly created bitmap of the same dimensions and color space as the previous bitmap, and with its pixels initialized to transparent black, or opaque black if the rendering context's alpha is false.
 let settings = ? ConvertToIDL(arg, TheDictionaryType("CanvasRenderingContext2DSettings"))
   Let _settings_ be the result of converting _arg_ to the dictionary type `CanvasRenderingContext2DSettings`.
-set context.[[output bitmap]] = NewBitmap(target.[[width]], target.[[height]]); set target.[[bitmap]] = context.[[output bitmap]]
+set context.[[output bitmap]] = ANewOutputBitmap(target.[[width]], target.[[height]], context); set target.[[bitmap]] = context.[[output bitmap]]
   Set _context_'s output bitmap to a newly created bitmap with the dimensions specified by the `width` and `height` attributes of _target_, and set _target_'s bitmap to the same bitmap (so that they are shared).
-if context.[[alpha]] is true then perform FillTheBitmap(context.[[output bitmap]], TransparentBlack())
+if context.[[alpha]] is true then perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 0 »)
   If _context_'s alpha flag is set to true, initialize all the pixels of _context_'s output bitmap to transparent black.
-else perform FillTheBitmap(context.[[output bitmap]], OpaqueBlack())
+else perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 1 »)
   Otherwise, initialize the pixels to opaque black.
 if thisObject.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("SecurityError"))
   If this `canvas` element's bitmap's origin-clean flag is set to false, then throw a *"SecurityError"* `DOMException`.
@@ -513,13 +537,13 @@ perform MultiplyTheAlphaComponent(A, context.[[global alpha]])
   Multiply the alpha component of every pixel in _A_ by `global alpha`.
 if AreShadowsDrawn(context) is true then let C = TheShadowOf(B, context.[[shadow color]], context.[[shadowOffsetX]], context.[[shadowOffsetY]], context.[[shadowBlur]])
   When shadows are drawn, render the shadow from image _B_, using the current shadow styles, creating image _C_.
-if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion(C, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
+if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion(C, context)
   When shadows are drawn, composite _C_ within the clipping region over the current output bitmap using the current compositing and blending operator.
-perform CompositeWithinTheClippingRegion(B, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
+perform CompositeWithinTheClippingRegion(B, context)
   Composite _B_ within the clipping region over the current output bitmap using the current compositing and blending operator.
 note "(This can throw an exception.)"
   (This can throw an exception.)
-if IsInsideThePath(context, IntendedPath(context, path), x, y, fillRule) is true then return true
+if IsInsideThePath(context, WithOpenSubpathsClosed(IntendedPath(context, path)), x, y, fillRule) is true then return true
   If the point given by the _x_ and _y_ coordinates, when treated as coordinates in the canvas coordinate space unaffected by the current transformation, is inside the intended path for _path_ as determined by the fill rule indicated by _fillRule_, then return true. Open subpaths must be implicitly closed when computing the area inside the path, without affecting the actual subpaths. Points on the path itself must be considered to be inside the path.
 if IsInsideThePath(context, TraceAPath(IntendedPath(context, path), context), x, y, "nonzero") is true then return true
   If the point given by the _x_ and _y_ coordinates, when treated as coordinates in the canvas coordinate space unaffected by the current transformation, is inside the path that results from tracing the intended path for _path_, using the nonzero winding rule, and using _context_'s line styles as set by its `CanvasPathDrawingStyles` mixin, then return true. Points on the resulting path must be considered to be inside the path.
@@ -535,11 +559,11 @@ perform DrawAFocusRing(context, path)
   Draw a focus ring of the appropriate style along _path_, following platform conventions. The focus ring should not be subject to the shadow effects, the global alpha, the current compositing and blending operator, the fill style, the stroke style, or any of the members in the `CanvasPathDrawingStyles`, `CanvasTextDrawingStyles` interfaces, but should be subject to the clipping region. (The effect of transformations is described above and varies based on which path is being used.)
 perform InformTheUserOfTheFocus(path)
   Inform the user that the focus is at the location given by the intended path. User agents may wait until the next time the event loop reaches its update the rendering step to optionally inform the user.
-perform PlaceCopiesOfTheImage(bitmap, pattern)
+perform PlaceCopiesOfTheImage(bitmap, pattern, imageSmoothingEnabled, context.[[imageSmoothingQuality]])
   Place a copy of the image on the bitmap, anchored such that its top left corner is at the origin of the coordinate space, with one coordinate space unit per CSS pixel of the image, then place repeated copies of this image horizontally to the left and right, if the repetition behavior is *"repeat-x"*, or vertically up and down, if the repetition behavior is *"repeat-y"*, or in all four directions all over the bitmap, if the repetition behavior is *"repeat"*. If the original image data is a bitmap image, then the value painted at a point in the area of the repetitions is computed by filtering the original image data. When scaling up, if the `imageSmoothingEnabled` attribute is set to false, then the image must be rendered using nearest-neighbor interpolation. Otherwise, the user agent may use any filtering algorithm (for example bilinear interpolation or nearest-neighbor). User agents which support multiple filtering algorithms may use the value of the `imageSmoothingQuality` attribute to guide the choice of filtering algorithm. When such a filtering algorithm requires a pixel value from outside the original image data, it must instead use the value from wrapping the pixel's coordinates to the original image's dimensions. (That is, the filter uses 'repeat' behavior, regardless of the value of the pattern's repetition behavior.)
 let A = RenderedOnAnInfiniteTransparentBlackBitmap(shapeOrImage)
   Render the shape or image onto an infinite transparent black bitmap, creating image _A_, as described in the previous sections. For shapes, the current fill, stroke, and line styles must be honored, and the stroke must itself also be subjected to the current transformation matrix.
-if context.[[current filter]] is not "none" and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let B = TheResultOfTheFilter(context.[[current filter]], A) else let B = A
+if context.[[current filter]] is not "none" and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let B = TheResultOfTheFilter(context, A) else let B = A
   When the current filter is set to a value other than *"none"* and all the externally-defined filters it references, if any, are in documents that are currently loaded, then use image _A_ as the input to the current filter, creating image _B_. If the current filter is a string parseable as a <filter-value-list>, then draw using the current filter in the same manner as SVG. Otherwise, let _B_ be an alias for _A_.
 if arg is not present then set arg = undefined
   If the algorithm was passed some arguments, let _arg_ be the first such argument. Otherwise, let _arg_ be undefined.
@@ -547,21 +571,23 @@ let (glyphs, physicalAlignment, inlineBox) = TheTextPreparationAlgorithm(text, t
   Run the text preparation algorithm, passing it _text_, the object implementing the `CanvasText` interface, and, if the _maxWidth_ argument was provided, that argument. Let _glyphs_ be the result.
 let parsedValue = ParseAFilterValueList(givenValue)
   Let _parsedValue_ be the result of parsing the given values as a <filter-value-list>. If any property-independent style sheet syntax like 'inherit' or 'initial' is present, then this parsing must return failure.
+set thisObject.[[current filter]] = givenValue; set thisObject.[[font size of the filter]] = TheFontSizeForTheFilter(thisObject)
+  Set this's current filter to the given value.
 if scale < 1 then set upperLeft = ScaledRadii(upperLeft, scale); set upperRight = ScaledRadii(upperRight, scale); set lowerLeft = ScaledRadii(lowerLeft, scale); set lowerRight = ScaledRadii(lowerRight, scale)
   If _scale_ is less than 1, then set the `x` and `y` members of _upperLeft_, _upperRight_, _lowerLeft_, and _lowerRight_ to their current values multiplied by _scale_.
 set sw = TheSourceWidth(sw, image, thisObject); set sh = TheSourceHeight(sh, image, thisObject); let (sourceRectangle, destinationRectangle) = TheSourceAndDestinationRectangles(thisObject, image, sx, sy, sw, sh, dx, dy, dw, dh)
   Establish the source and destination rectangles as follows: If not specified, the _dw_ and _dh_ arguments must default to the values of _sw_ and _sh_, interpreted such that one CSS pixel in the image is treated as one unit in the output bitmap's coordinate space. If the _sx_, _sy_, _sw_, and _sh_ arguments are omitted, then they must default to 0, 0, the image's natural width in image pixels, and the image's natural height in image pixels, respectively. If the image has no natural dimensions, then the concrete object size must be used instead, as determined using the CSS *"Concrete Object Size Resolution"* algorithm, with the specified size having neither a definite width nor height, nor any additional constraints, the object's natural properties being those of the _image_ argument, and the default object size being the size of the output bitmap. The source rectangle is the rectangle whose corners are the four points (_sx_, _sy_), (_sx_+_sw_, _sy_), (_sx_+_sw_, _sy_+_sh_), (_sx_, _sy_+_sh_). The destination rectangle is the rectangle whose corners are the four points (_dx_, _dy_), (_dx_+_dw_, _dy_), (_dx_+_dw_, _dy_+_dh_), (_dx_, _dy_+_dh_). When the source rectangle is outside the source image, the source rectangle must be clipped to the source image and the destination rectangle must be clipped in the same proportion.
 perform PaintTheRegionOfTheImage(thisObject, image, sourceRectangle, destinationRectangle)
   Paint the region of the _image_ argument specified by the source rectangle on the region of the rendering context's output bitmap specified by the destination rectangle, after applying the current transformation matrix to the destination rectangle. The image data must be processed in the original direction, even if the dimensions given are negative. When scaling up, if the `imageSmoothingEnabled` attribute is set to true, the user agent should attempt to apply a smoothing algorithm to the image data when it is scaled. User agents which support multiple filtering algorithms may use the value of the `imageSmoothingQuality` attribute to guide the choice of filtering algorithm when the `imageSmoothingEnabled` attribute is set to true. Otherwise, the image must be rendered using nearest-neighbor interpolation. If the original image data is a bitmap image, then the value painted at a point in the destination rectangle is computed by filtering the original image data. The user agent may use any filtering algorithm (for example bilinear interpolation or nearest-neighbor). When the filtering algorithm requires a pixel value from outside the original image data, it must instead use the value from the nearest edge pixel. (That is, the filter uses 'clamp-to-edge' behavior.) When the filtering algorithm requires a pixel value from outside the source rectangle but inside the original image data, then the value from the original image data must be used. Images are painted without affecting the current path, and are subject to shadow effects, global alpha, the clipping region, and the current compositing and blending operator.
-return thisObject.[[rendering context]]
+return TheContextReturnedFor(thisObject, contextId)
   Return the same object as was returned the last time the method was invoked with this same first argument.
 else if contextId is one of ("webgl", "webgl2") and IsWebGLSupported() is true then
   Otherwise, if _contextId_ is *"webgl"* or *"webgl2"*, and the user agent supports the WebGL feature in its current configuration:
 let context = FollowTheContextCreationOfWebGL(thisObject, contextId, options)
   Let _context_ be the result of following the instructions given in the WebGL specifications' Context Creation sections.
-if context is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId)
+if context is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = context
   If _context_ is null, then return null; otherwise set this's ⟦context mode⟧(html#concept-canvas-context-mode) to webgl or webgl2.
-if context is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId)
+if context is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = context
   If _context_ is null, then return null; otherwise set this's ⟦context mode⟧(html#offscreencanvas-context-mode) to webgl or webgl2.
 else if contextId is "webgpu" and IsWebGPUSupported() is true then
   Otherwise, if _contextId_ is *"webgpu"*, and the user agent supports the WebGPU feature in its current configuration:
@@ -607,10 +633,147 @@ in parts
   ↪ `alpha`
 if settings["alpha"] is false then set context.[[alpha]] = false
   If false, then set _context_'s alpha flag to false.
-return thisObject.[[rendering context]]
+return TheContextReturnedFor(thisObject, contextId)
   Return the same value as was returned the last time the method was invoked with this same first argument.
+# §8.11, ImageData and ImageBitmap.
+perform ClearTheImageDataToTransparentBlack(thisObject)
+  Initialize the image data of this to transparent black.
+if length is 0 or length modulo bytesPerPixel is not 0 then return ThrowCompletion(NewDOMException("InvalidStateError"))
+  If _length_ is not a nonzero integral multiple of _bytesPerPixel_, then throw an *"InvalidStateError"* `DOMException`.
+if sw is 0 or length modulo sw is not 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+  If _length_ is not an integral multiple of _sw_, then throw an *"IndexSizeError"* `DOMException`.
+if sh is present and sh is not height then return ThrowCompletion(NewDOMException("IndexSizeError"))
+  If _sh_ was given and its value is not equal to _height_, then throw an *"IndexSizeError"* `DOMException`.
+else
+  Otherwise (_source_ was not given):
+if settings["pixelFormat"] is "rgba-unorm8" then set imageData.[[data]] = ANewTypedArrayOnItsOwnBuffer("Uint8ClampedArray", 4 * rows * pixelsPerRow)
+  If _settings_[*"pixelFormat"*] is *"rgba-unorm8"*, then initialize the `data` attribute of _imageData_ to a new `Uint8ClampedArray` object. The `Uint8ClampedArray` object must use a new `ArrayBuffer` for its storage, and must have a zero byte offset and byte length equal to the length of its storage, in bytes. The storage `ArrayBuffer` must have a length of 4 × _rows_ × _pixelsPerRow_ bytes.
+else if settings["pixelFormat"] is "rgba-float16" then set imageData.[[data]] = ANewTypedArrayOnItsOwnBuffer("Float16Array", 8 * rows * pixelsPerRow)
+  Otherwise, if _settings_[*"pixelFormat"*] is *"rgba-float16"*, then initialize the `data` attribute of _imageData_ to a new `Float16Array` object. The `Float16Array` object must use a new `ArrayBuffer` for its storage, and must have a zero byte offset and byte length equal to the length of its storage, in bytes. The storage `ArrayBuffer` must have a length of 8 × _rows_ × _pixelsPerRow_ bytes.
+if imageData.[[data]] is ~could not be allocated~ then throw RangeError
+  If the storage `ArrayBuffer` could not be allocated, then rethrow the `RangeError` thrown by JavaScript, and return.
+if value.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("DataCloneError"))
+  If _value_'s origin-clean flag is not set, then throw a *"DataCloneError"* `DOMException`.
+set value.[[bitmap]] = null
+  Unset _value_'s bitmap data.
+if sw is present and sw is 0 or sh is present and sh is 0 then return ? APromiseRejectedWith(#newError(~RangeError~), #currentRealm())
+  If either _sw_ or _sh_ is given and is 0, then return a promise rejected with a `RangeError`.
+if Exists(options, "resizeWidth") is true and options["resizeWidth"] is 0 or Exists(options, "resizeHeight") is true and options["resizeHeight"] is 0 then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If either _options_'s `resizeWidth` or _options_'s `resizeHeight` is present and is 0, then return a promise rejected with an *"InvalidStateError"* `DOMException`.
+perform ? CheckTheUsabilityOfTheImageArgument(image)
+  Check the usability of the _image_ argument.
+if #threw() or #result() is ~bad~ then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If this throws an exception or returns bad, then return a promise rejected with an *"InvalidStateError"* `DOMException`.
+if IsAValueOfTheIDLType(image, TheIDLType("HTMLOrSVGImageElement")) is true then
+  If _image_ is `img` or SVG `image`:
+if HasNoNaturalDimensions(TheMediaDataOf(image)) is true and (Exists(options, "resizeWidth") is false or Exists(options, "resizeHeight") is false) then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If _image_'s media data has no natural dimensions (e.g., it's a vector graphic with no specified content size) and either _options_'s `resizeWidth` or _options_'s `resizeHeight` is not present, then return a promise rejected with an *"InvalidStateError"* `DOMException`.
+if HasNoNaturalDimensions(TheMediaDataOf(image)) is true then let media = RenderedToABitmapOfTheSize(TheMediaDataOf(image), options["resizeWidth"], options["resizeHeight"]) else let media = TheMediaDataOf(image)
+  If _image_'s media data has no natural dimensions (e.g., it's a vector graphic with no specified content size), it should be rendered to a bitmap of the size specified by the `resizeWidth` and the `resizeHeight` options.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheDefaultImageOf(media)), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to a copy of _image_'s media data, cropped to the source rectangle with formatting. If this is an animated image, _imageBitmap_'s bitmap data must only be taken from the default image of the animation (the one that the format defines is to be used when animation is not supported or is disabled), or, if there is no such image, the first frame of the animation.
+if IsNotOriginClean(image) is true then set imageBitmap.[[bitmap]].[[origin-clean]] = false
+  If _image_ is not origin-clean, then set the origin-clean flag of _imageBitmap_'s bitmap to false.
+perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve(promise, imageBitmap)))
+  Queue a global task, using the bitmap task source, to resolve _promise_ with _imageBitmap_.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheFrameAtTheCurrentPlaybackPosition(image)), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to a copy of the frame at the current playback position, at the media resource's natural width and natural height (i.e., after any aspect-ratio correction has been applied), cropped to the source rectangle with formatting.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(image.[[bitmap]]), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to a copy of _image_'s bitmap data, cropped to the source rectangle with formatting.
+set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+  Set the origin-clean flag of the _imageBitmap_'s bitmap to the same value as the origin-clean flag of _image_'s bitmap. {the}
+set imageBitmap.[[bitmap]].[[origin-clean]] = image.[[bitmap]].[[origin-clean]]
+  Set the origin-clean flag of _imageBitmap_'s bitmap to the same value as the origin-clean flag of _image_'s bitmap.
+let imageData = TheResultOfReading(image)
+  Let _imageData_ be the result of reading _image_'s data.
+if imageData is ~read error~ then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject(promise, NewDOMException("InvalidStateError")))); return ~unused~
+  If an error occurs during reading of the object, then queue a global task, using the bitmap task source, to reject _promise_ with an *"InvalidStateError"* `DOMException` and abort these steps.
+let format = TheImageFormatOf(imageData, image.[[type]])
+  Apply the image sniffing rules to determine the file format of _imageData_, with MIME type of _image_ (as given by _image_'s `type` attribute) giving the official type.
+if IsASupportedImageFormat(format) is false or HasNoImageDimensions(imageData, format) is true then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject(promise, NewDOMException("InvalidStateError")))); return ~unused~
+  If _imageData_ is not in a supported image file format (e.g., it's not an image at all), or if _imageData_ is corrupted in some fatal way such that the image dimensions cannot be obtained (e.g., a vector graphic with no natural size), then queue a global task, using the bitmap task source, to reject _promise_ with an *"InvalidStateError"* `DOMException` and abort these steps.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheDefaultImageOf(TheImageIn(imageData, format)), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to _imageData_, cropped to the source rectangle with formatting. If this is an animated image, _imageBitmap_'s bitmap data must only be taken from the default image of the animation (the one that the format defines is to be used when animation is not supported or is disabled), or, if there is no such image, the first frame of the animation.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheBitmapOfAnImageData(image), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to _image_'s image data, cropped to the source rectangle with formatting.
+set imageBitmap.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(ThePixelDataOfAVideoFrame(image)), image, sx, sy, sw, sh, options)
+  Set _imageBitmap_'s bitmap data to a copy of _image_'s visible pixel data, cropped to the source rectangle with formatting.
+let input = bitmapData
+  Let _input_ be the bitmap data being transformed.
+if sx is present and sy is present and sw is present and sh is present then let sourceRectangle = TheRectangleWithTheCorners(« sx, sy », « sx + sw, sy », « sx + sw, sy + sh », « sx, sy + sh »)
+  If _sx_, _sy_, _sw_ and _sh_ are specified, let _sourceRectangle_ be a rectangle whose corners are the four points (_sx_, _sy_), (_sx_+_sw_, _sy_), (_sx_+_sw_, _sy_+_sh_), (_sx_, _sy_+_sh_).
+else let sourceRectangle = TheRectangleWithTheCorners(« 0, 0 », « TheWidthOfTheBitmap(input), 0 », « TheWidthOfTheBitmap(input), TheHeightOfTheBitmap(input) », « 0, TheHeightOfTheBitmap(input) »)
+  Otherwise, let _sourceRectangle_ be a rectangle whose corners are the four points (0, 0), (width of _input_, 0), (width of _input_, height of _input_), (0, height of _input_).
+else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is true then
+  Otherwise, if the `resizeWidth` member of _options_ is not specified, but the `resizeHeight` member is specified:
+else if Exists(options, "resizeHeight") is false and Exists(options, "resizeWidth") is true then
+  Otherwise, if the `resizeHeight` member of _options_ is not specified, but the `resizeWidth` member is specified:
+else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is false then
+  Otherwise, if neither `resizeWidth` nor `resizeHeight` are specified:
+let outputWidth = 0 - #floor(0 - TheWidthOfTheRectangle(sourceRectangle) * options["resizeHeight"] / TheHeightOfTheRectangle(sourceRectangle))
+  Let _outputWidth_ be the width of _sourceRectangle_, times the value of the `resizeHeight` member of _options_, divided by the height of _sourceRectangle_, rounded up to the nearest integer.
+let outputHeight = 0 - #floor(0 - TheHeightOfTheRectangle(sourceRectangle) * options["resizeWidth"] / TheWidthOfTheRectangle(sourceRectangle))
+  Let _outputHeight_ be the height of _sourceRectangle_, times the value of the `resizeWidth` member of _options_, divided by the width of _sourceRectangle_, rounded up to the nearest integer.
+let outputWidth = TheWidthOfTheRectangle(sourceRectangle)
+  Let _outputWidth_ be the width of _sourceRectangle_.
+let outputHeight = TheHeightOfTheRectangle(sourceRectangle)
+  Let _outputHeight_ be the height of _sourceRectangle_.
+let plane = PlacedOnATransparentBlackPlane(input)
+  Place _input_ on an infinite transparent black grid plane, positioned so that its top left corner is at the origin of the plane, with the _x_-coordinate increasing to the right, and the _y_-coordinate increasing down, and with each pixel in the _input_ image data occupying a cell on the plane's grid.
+let output = TheRectangleOnThePlane(plane, sourceRectangle)
+  Let _output_ be the rectangle on the plane denoted by _sourceRectangle_.
+set output = ScaledToTheSize(output, outputWidth, outputHeight, options["resizeQuality"])
+  Scale _output_ to the size specified by _outputWidth_ and _outputHeight_. The user agent should use the value of the `resizeQuality` option to guide the choice of scaling algorithm.
+if options["imageOrientation"] is "flipY" then set output = FlippedVerticallyAsStored(output, image)
+  If the value of the `imageOrientation` member of _options_ is *"flipY"*, _output_ must be flipped vertically, disregarding any image orientation metadata of the source (such as EXIF metadata), if any.
+if IsAnHTMLElementNamed(image, "img") is true or image is an Object with slot [[Blob]] then
+  If _image_ is an `img` element or a `Blob` object, let _val_ be the value of the `colorSpaceConversion` member of _options_, and:
+if options["colorSpaceConversion"] is "default" then set output = ConvertedToTheColorSpaceForDrawing(output)
+  If _val_ is *"default"*, the color space conversion behavior is implementation-specific, and should be chosen according to the default color space that the implementation uses for drawing images onto the canvas.
+if options["colorSpaceConversion"] is "none" then set output = WithoutColorSpaceConversion(output, image)
+  If _val_ is *"none"*, _output_ must be decoded without performing any color space conversions. This means that the image decoding algorithm must ignore color profile metadata embedded in the source data as well as the display device color profile.
+in parts
+  Let _val_ be the value of `premultiplyAlpha` member of _options_, and then run these substeps:
+if options["premultiplyAlpha"] is "default" then set output = PremultipliedAsForDrawing(output)
+  If _val_ is *"default"*, the alpha premultiplication behavior is implementation-specific, and should be chosen according to implementation deems optimal for drawing images onto the canvas.
+if options["premultiplyAlpha"] is "premultiply" then set output = PremultipliedByAlpha(output)
+  If _val_ is *"premultiply"*, the _output_ that is not premultiplied by alpha must have its color components multiplied by alpha and that is premultiplied by alpha must be left untouched.
+if options["premultiplyAlpha"] is "none" then set output = NotPremultipliedByAlpha(output)
+  If _val_ is *"none"*, the _output_ that is not premultiplied by alpha must be left untouched and that is premultiplied by alpha must have its color components divided by alpha.
+set thisObject.[[Detached]] = true
+  Set this's [[Detached]] internal slot value to true.
+set thisObject.[[bitmap]] = null
+  Unset this's bitmap data.
+if thisObject.[[Detached]] is true then return 0
+  If this's [[Detached]] internal slot's value is true, then return 0.
+return TheWidthOfTheBitmap(thisObject.[[bitmap]])
+  Return this's width, in CSS pixels.
+return TheHeightOfTheBitmap(thisObject.[[bitmap]])
+  Return this's height, in CSS pixels.
+
+# Who has to call what nothing calls here yet (docs/notation.md). The steps of these are not written yet, but for the drawing model: there it is the
+# rasterizer that has to, which renders a shape or an image with its style.
+
+[callers]
+TheImageDataInterfaceSerializationSteps: html#structuredserializeinternal
+TheImageBitmapInterfaceSerializationSteps: html#structuredserializeinternal
+TheImageDataInterfaceDeserializationSteps: html#structureddeserialize
+TheImageBitmapInterfaceDeserializationSteps: html#structureddeserialize
+TheImageBitmapInterfaceTransferSteps: html#structuredserializewithtransfer
+TheTransferStepsOfOffscreenCanvas: html#structuredserializewithtransfer
+TheImageBitmapInterfaceTransferReceivingSteps: html#structureddeserializewithtransfer
+TheTransferReceivingStepsOfOffscreenCanvas: html#structureddeserializewithtransfer
+WhenTheSizeOfACanvasIsSet: dom#concept-element-attributes-change-ext
+WhatACanvasRepresents: html#embedded-content-rendering-rules
+AsShownOnTheOutputDevice: html#embedded-content-rendering-rules
+ThePaintSourceOfACanvas: css-images-4#paint-source
+PushTheBitmapToThePlaceholder: html#update-the-rendering
+TheEventTypeOfAnOffscreenCanvasHandler: html#activate-an-event-handler
+TheColorOfAStyleAt: html#drawing-model
+PaintARadialGradient: html#drawing-model
 
 [definitions]
+current-default-path: field path
 concept-canvas-none: value ~none~
 concept-canvas-placeholder: value ~placeholder~
 concept-canvas-2d: value ~2d~
@@ -636,9 +799,9 @@ language: operation Language(node)
 the-directionality: operation Directionality(element)
 reset-the-rendering-context-to-its-default-state: operation ResetTheRenderingContextToItsDefaultState(context)
 concept-canvas-set-bitmap-dimensions: operation SetBitmapDimensions(context, width, height)
-2d-context-creation-algorithm: operation The2DContextCreationAlgorithm(target, options)
-offscreen-2d-context-creation-algorithm: operation TheOffscreen2DContextCreationAlgorithm(target, optional arg)
-imagebitmaprenderingcontext-creation-algorithm: operation TheImageBitmapRenderingContextCreationAlgorithm(target, options)
+2d-context-creation-algorithm: operation The2DContextCreationAlgorithm(target, options): normal | throw
+offscreen-2d-context-creation-algorithm: operation TheOffscreen2DContextCreationAlgorithm(target, optional arg): normal | throw
+imagebitmaprenderingcontext-creation-algorithm: operation TheImageBitmapRenderingContextCreationAlgorithm(target, options): normal | throw
 set-an-imagebitmaprenderingcontext: operation SetAnImageBitmapRenderingContextsOutputBitmap(context, optional bitmap)
 text-preparation-algorithm: operation TheTextPreparationAlgorithm(text, target, optional maxWidth)
 trace-a-path: operation TraceAPath(path, style)
@@ -647,11 +810,16 @@ drawing-model: operation PaintAShapeOrImage(context, shapeOrImage)
 shadows:when-shadows-are-drawn: operation TheShadowOf(sourceImage, shadowColor, shadowOffsetX, shadowOffsetY, shadowBlur)
 fill-and-stroke-styles/6: operation PaintARadialGradient(bitmap, gradient, x0, y0, r0, x1, y1, r1)
 fill-and-stroke-styles/9: operation WhatIsRenderedOfAPattern(context, pattern, area, imageSmoothingEnabled)
-text-styles:font-style-source-object: operation TheFontSourceOf(object, element)
-drawing-images:dom-context-2d-drawimage-3: operation DrawAnImage(thisObject, image, optional sx, optional sy, optional sw, optional sh, dx, dy, optional dw, optional dh)
+text-styles:font-style-source-object: operation TheFontSourceOf(object)
+font-style-source-object: operation TheFontStyleSourceObjectOf(object)
+drawing-images:dom-context-2d-drawimage-3: operation DrawAnImage(thisObject, image, optional sx, optional sy, optional sw, optional sh, dx, dy, optional dw, optional dh): normal | throw
 sub-deserialization: operation SubDeserialization(subSerialized)
 sub-serialization: operation SubSerialization(subValue)
 dom-path2d-addpath: operation Path2D.addPath(a, path, transform)
 set-an-imagebitmaprenderingcontext's-output-bitmap: operation SetAnImageBitmapRenderingContextsOutputBitmap(context, optional bitmap)
 the-offscreencanvas-interface:offscreencanvas-16: operation TheTransferStepsOfOffscreenCanvas(value, dataHolder)
 the-offscreencanvas-interface:transfer-receiving-steps: operation TheTransferReceivingStepsOfOffscreenCanvas(dataHolder, value)
+cropped-to-the-source-rectangle-with-formatting: operation CroppedToTheSourceRectangleWithFormatting(bitmapData, image, optional sx, optional sy, optional sw, optional sh, options)
+dom-createimagebitmap: operation CreateAnImageBitmap(thisObject, image, optional sx, optional sy, optional sw, optional sh, options)
+concept-imagebitmap-bitmap-data: field bitmap
+dom-context-2d-lang-inherit: value "inherit"

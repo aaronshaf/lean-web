@@ -218,6 +218,19 @@ What the Infra Standard leaves open for every text of the web, and what holds he
 | §5.1 Lists, "For each _item_ of _list_", and §5.2 Maps, "For each _key_ → _value_ of _map_" | Not what happens when the steps change the list or the map that they go through | They go through what was there when they started: each item once, also one that is removed before its turn, and none that is added. Three texts need that, since they remove the item that they are at and mean to reach the ones after it: "queue reports for delivery" (Attribution Reporting §13), "Update Service Worker Extended Events Set" (Service Workers) and "process the lock request queue" (Web Locks). By an index they would pass over every second item. DOM makes a clone where it wants to be clear about it: "inner invoke" is to pass over listeners that are added (§2.9) |
 | §5.1.3 Ordered sets, the range _n_ to _m_, inclusive | What it is "as long as _m_ is greater than or equal to _n_", and nothing for the rest | An empty set. Infra's own steps need that: the JSON conversion goes through "the range 0 to _length_ − 1, inclusive" of an array that can be empty (§6) |
 
+## HTML Standard
+
+What HTML leaves open about the canvas (§4.12.5), and what holds here, the same everywhere (spec 065). What Chromium 159.0.8154.112 and Firefox 162.0.2 do was seen with programs on Dec 30 2026, both without a graphics card, on a display with one device pixel for each CSS pixel and on one with two.
+
+| Section | What it leaves open | What browsers do | Here |
+|---|---|---|---|
+| §4.12.5.1, the size of the bitmaps | A bitmap can have several device pixels for each unit of the coordinate space, “so that the rendering remains at high quality throughout” | Both draw the same pixels on both displays: one for each unit. `getImageData` gives one for each unit in any case | One pixel for each unit |
+| §4.12.5.5, the types of image files beside PNG | “User agents may support other types.” | `toDataURL` gives PNG, JPEG and WebP in both, and BMP only in Firefox. For AVIF, GIF, SVG and a type with a parameter both give PNG | PNG, JPEG and WebP |
+| §4.12.5, what a `canvas` represents where scripts don't run | In “non-interactive, static, visual media” it is its bitmap if it had a rendering context, and “in visual media if scripting is disabled” it is its fallback content. A page can be both, when it is printed after its scripts have run | not asked: no program sees it | The first of the two, the bitmap |
+| §4.12.5.1, the greatest size of a bitmap | Nothing is said of it | Chromium keeps a canvas empty when a side has more than 65,535 pixels, or all of it more than 2²⁸. The others were not asked | No limit |
+| §4.12.5.1.6, `arcTo` under a matrix without an inverse | “the last point in the subpath, transformed by the inverse of the current transformation matrix”, and nothing for a matrix that has none | Three things: WebKit 27.2 adds nothing, also with `lineTo` and `arc`; the other two add lines, and not to the same points | The point is (_x1_, _y1_), so a straight line goes there |
+| §4.12.5.1.22, a pixel that the edge of a clip crosses | The shape is composited “within the clipping region”, and a region has no pixels. How much of such a pixel is drawn isn't said, as nothing is said of the edges of shapes | All three draw by the covered part: 153 of 255 for 0.6. A second clip by the same path multiplies: 92 | The covered part, and the product of the parts for several clips |
+
 ## Web IDL Standard
 
 What the Web IDL Standard leaves open, and what holds here, the same everywhere.

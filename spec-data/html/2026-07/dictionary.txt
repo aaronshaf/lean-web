@@ -12,19 +12,25 @@
 "2d"
   ⟦*"2d"*⟧(=canvas-context-2d)
   ⟦*"2d"*⟧(=offscreen-context-type-2d)
-"alpha"
-  ⟦*"alpha"*⟧(=dom-canvasrenderingcontext2dsettings-alpha)
 "bitmaprenderer"
   ⟦*"bitmaprenderer"*⟧(=canvas-context-bitmaprenderer)
   ⟦*"bitmaprenderer"*⟧(=offscreen-context-type-bitmaprenderer)
 "colorSpace"
-  ⟦*"colorSpace"*⟧(=dom-canvasrenderingcontext2dsettings-colorspace)
-"colorType"
-  ⟦*"colorType"*⟧(=dom-canvasrenderingcontext2dsettings-colortype)
+  ⟦*"colorSpace"*⟧(#dom-imagedatasettings-colorspace)
+  ⟦*"colorSpace"*⟧(=dom-imagedatasettings-colorspace)
 "desynchronized"
   ⟦*"desynchronized"*⟧(=dom-canvasrenderingcontext2dsettings-desynchronized)
 "inherit"
   ⟦*"inherit"*⟧(#dom-context-2d-lang-inherit)
+"pixelFormat"
+  ⟦*"pixelFormat"*⟧(#dom-imagedatasettings-pixelformat)
+  ⟦*"pixelFormat"*⟧(=dom-imagedatasettings-pixelformat)
+"rgba-float16"
+  ⟦*"rgba-float16"*⟧(#dom-imagedatapixelformat-rgba-float16)
+"rgba-unorm8"
+  ⟦*"rgba-unorm8"*⟧(#dom-imagedatapixelformat-rgba-unorm8)
+"srgb"
+  ⟦*"srgb"*⟧(#dom-predefinedcolorspace-srgb)
 "webgl"
   ⟦*"webgl"*⟧(=offscreen-context-type-webgl)
 "webgl2"
@@ -49,6 +55,8 @@ $a + $b
   $a+$b
 $a - $b
   $a minus $b
+$a / $b
+  $a divided by $b
 $a.[[$b]]
   $a's [[$b]] internal slot
   $a.[[$b]]
@@ -57,8 +65,6 @@ $a.[[Detached]]
 $a.[[Realm]].[[GlobalObject]]
   $a's ⟦relevant global object⟧(#concept-relevant-global)
   the ⟦relevant global object⟧(#concept-relevant-global) of $a
-$a.[[alpha]]
-  $a's ⟦alpha⟧(#concept-canvas-alpha)
 $a.[[associated Document]]
   $a's ⟦associated `Document`⟧(#concept-document-window)
 $a.[[associated OffscreenCanvas object]]
@@ -66,13 +72,17 @@ $a.[[associated OffscreenCanvas object]]
 $a.[[bitmap mode]]
   $a's ⟦bitmap mode⟧(#concept-imagebitmaprenderingcontext-bitmap-mode)
 $a.[[bitmap]]
+  $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data)
   $a's ⟦bitmap⟧(#offscreencanvas-bitmap)
 $a.[[canvas context mode]]
   $a's ⟦context mode⟧(#concept-canvas-context-mode)
 $a.[[color space]]
   $a's ⟦color space⟧(#concept-canvas-color-space)
-$a.[[color type]]
-  $a's ⟦color type⟧(#concept-canvas-color-type)
+$a.[[colorSpace]]
+  $a's ⟦`colorSpace`⟧(#dom-imagedata-colorspace) attribute
+  the value of $a's ⟦`colorSpace`⟧(#dom-imagedata-colorspace) attribute
+  the ⟦`colorSpace`⟧(#dom-imagedata-colorspace) attribute of $a
+  the ⟦`colorSpace`⟧(=dom-imagedata-colorspace) attribute of $a
 $a.[[context mode]]
   $a's ⟦context mode⟧(#offscreencanvas-context-mode)
 $a.[[current compositing and blending operator]]
@@ -84,18 +94,21 @@ $a.[[current request]]
 $a.[[dash list]]
   $a's ⟦dash list⟧(#dash-list)
 $a.[[data]]
+  $a's ⟦`data`⟧(#dom-imagedata-data) attribute
   $a's ⟦`data`⟧(#dom-imagedata-data) attribute value
+  the value of $a's ⟦`data`⟧(#dom-imagedata-data) attribute
+  the ⟦`data`⟧(=dom-imagedata-data) attribute of $a
 $a.[[desynchronized]]
   $a's ⟦desynchronized⟧(#concept-canvas-desynchronized)
 $a.[[fill style]]
   $a's ⟦fill style⟧(#concept-canvasfillstrokestyles-fill-style)
-$a.[[font style source object]]
-  $a's ⟦font style source object⟧(#font-style-source-object)
 $a.[[global alpha]]
   $a's ⟦global alpha⟧(#concept-canvas-global-alpha)
 $a.[[height]]
+  $a's ⟦`height`⟧(#dom-imagedata-height) attribute
   the value of $a's ⟦`height`⟧(#dom-imagedata-height) attribute
   the ⟦`height`⟧(#dom-offscreencanvas-height) of $a
+  the ⟦`height`⟧(=dom-imagedata-height) attribute of $a
 $a.[[inherited direction]]
   $a's ⟦inherited direction⟧(#offscreencanvas-inherited-direction)
   the ⟦inherited direction⟧(#offscreencanvas-inherited-direction) of $a
@@ -106,8 +119,12 @@ $a.[[letter spacing]]
   $a's ⟦letter spacing⟧(#concept-canvastextdrawingstyles-letter-spacing)
 $a.[[m11 element]]
   $a's ⟦m11 element⟧(geometry#matrix-m11-element)
-$a.[[node document]]
-  $a's ⟦node document⟧(dom#concept-node-document)
+$a.[[networkState]]
+  $a's ⟦`networkState`⟧(#dom-media-networkstate) attribute
+$a.[[pixelFormat]]
+  $a's ⟦`pixelFormat`⟧(#dom-imagedata-pixelformat) attribute
+  the value of $a's ⟦`pixelFormat`⟧(#dom-imagedata-pixelformat) attribute
+  the ⟦`pixelFormat`⟧(=dom-imagedata-pixelformat) attribute of $a
 $a.[[readyState]]
   $a's ⟦`readyState`⟧(#dom-media-readystate) attribute
 $a.[[shadow color]]
@@ -117,8 +134,10 @@ $a.[[state]]
 $a.[[stroke style]]
   $a's ⟦stroke style⟧(#concept-canvasfillstrokestyles-stroke-style)
 $a.[[width]]
+  $a's ⟦`width`⟧(#dom-imagedata-width) attribute
   the value of $a's ⟦`width`⟧(#dom-imagedata-width) attribute
   the ⟦`width`⟧(#dom-offscreencanvas-width) of $a
+  the ⟦`width`⟧(=dom-imagedata-width) attribute of $a
 $a.[[will read frequently]]
   $a's ⟦will read frequently⟧(#concept-canvas-will-read-frequently)
 $a.[[word spacing]]
@@ -135,14 +154,24 @@ $a[3]
   $a[3]
 0
   ⟦`HAVE_NOTHING`⟧(#dom-media-have_nothing)
+  ⟦`NETWORK_EMPTY`⟧(#dom-media-network_empty)
 1
   ⟦`HAVE_METADATA`⟧(#dom-media-have_metadata)
 ? ANewPromise(#currentRealm())
+  a new promise
   a new promise object
 ? APromiseRejectedWith($a, #currentRealm())
   ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) $a
+? ByteLength($a)
+  the ⟦buffer source byte length⟧(webidl#buffersource-byte-length) of $a
 ? CreateADOMMatrixFromA2DDictionary($a)
   the result of ⟦creating a `DOMMatrix` from the 2D dictionary⟧(geometry#create-a-dommatrix-from-the-2d-dictionary) $a
+? The2DContextCreationAlgorithm($a, $b)
+  the result of running the ⟦2D context creation algorithm⟧(#2d-context-creation-algorithm) given $a and $b
+? TheImageBitmapRenderingContextCreationAlgorithm($a, $b)
+  the result of running the ⟦`ImageBitmapRenderingContext` creation algorithm⟧(#imagebitmaprenderingcontext-creation-algorithm) given $a and $b
+? TheOffscreen2DContextCreationAlgorithm($a, $b)
+  the result of running the ⟦offscreen 2D context creation algorithm⟧(#offscreen-2d-context-creation-algorithm) given $a and $b
 CanvasBlobSerializationTaskSource()
   the ⟦canvas blob serialization task source⟧(#canvas-blob-serialisation-task-source)
 Directionality($a)
@@ -159,6 +188,8 @@ NewDictionary("DOMPointInit", MapOf(« $a, $b », « $c, $b »))
   «[ $a → $b, $c → $b ]»
 NewObject(TheInterface("CanvasRenderingContext2D"))
   a new ⟦`CanvasRenderingContext2D`⟧(#canvasrenderingcontext2d) object
+NewObject(TheInterface("ImageBitmap"))
+  a new ⟦`ImageBitmap`⟧(#imagebitmap) object
 NewObject(TheInterface("ImageBitmapRenderingContext"))
   a new ⟦`ImageBitmapRenderingContext`⟧(#imagebitmaprenderingcontext) object
 NewObject(TheInterface("ImageData"))
@@ -169,14 +200,12 @@ NewObject(TheInterface("Path2D"))
   a new ⟦`Path2D`⟧(#path2d) object
 ParseACSSColorValue($a)
   the result of ⟦parsing⟧(css-color#parse-a-css-color-value) $a
-The2DContextCreationAlgorithm($a, $b)
-  the result of running the ⟦2D context creation algorithm⟧(#2d-context-creation-algorithm) given $a and $b
-TheImageBitmapRenderingContextCreationAlgorithm($a, $b)
-  the result of running the ⟦`ImageBitmapRenderingContext` creation algorithm⟧(#imagebitmaprenderingcontext-creation-algorithm) given $a and $b
-TheOffscreen2DContextCreationAlgorithm($a, $b)
-  the result of running the ⟦offscreen 2D context creation algorithm⟧(#offscreen-2d-context-creation-algorithm) given $a and $b
-element
-  the element
+SubDeserialization($a)
+  the ⟦sub-deserialization⟧(#sub-deserialization) of $a
+SubSerialization($a)
+  the ⟦sub-serialization⟧(#sub-serialization) of $a
+TheFontStyleSourceObjectOf($a)
+  $a's ⟦font style source object⟧(#font-style-source-object)
 false
   false
 givenValue
@@ -241,9 +270,12 @@ $a < 0 or $b
   either $a or $b
 $a > $b
   $a is greater than $b
+$a and $b
+  $a and $b
 $a is ""
   $a is the empty string
 $a is $b
+  $a equals $b
   $a is $b
   $a is set to $b
 $a is 0
@@ -296,14 +328,26 @@ $a is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b is present and $b is one of (Na
   any of the arguments are infinite or NaN {$a is not named} {$b is not named} {$c is not named} {$d is not named} {$e is not named} {$f is not named} {$g is not named} {$h is not named} {$i is not named}
 $a is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b.[[m12 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b.[[m21 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b.[[m22 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b.[[m41 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽) or $b.[[m42 element]] is one of (NaN𝔽, +∞𝔽, -∞𝔽)
   one or more of $a, ⟦m12 element⟧(geometry#matrix-m12-element), ⟦m21 element⟧(geometry#matrix-m21-element), ⟦m22 element⟧(geometry#matrix-m22-element), ⟦m41 element⟧(geometry#matrix-m41-element), or ⟦m42 element⟧(geometry#matrix-m42-element) are infinite or NaN {$b is not named}
+$a is present
+  $a was given
 $a is true
   $a is set to true
+Exists($a, $b) is true
+  $a[$b] ⟦exists⟧(infra#map-exists)
 IsAValueOfTheIDLType($a, TheIDLType("DOMPointInit")) is true
   $a is a ⟦`DOMPointInit`⟧(geometry#dictdef-dompointinit)
+IsAValueOfTheIDLType($a, TheIDLType("Float16Array")) is false
+  $a is not a ⟦`Float16Array`⟧(webidl#idl-Float16Array)
+IsAValueOfTheIDLType($a, TheIDLType("Uint8ClampedArray")) is false
+  $a is not a ⟦`Uint8ClampedArray`⟧(webidl#idl-Uint8ClampedArray)
 IsAValueOfTheIDLType($a, TheIDLType("unrestricted double")) is true
   $a is a ⟦`unrestricted double`⟧(webidl#idl-unrestricted-double)
 IsAnHTMLElementNamed($a, "canvas") is true
   $a is a ⟦`canvas`⟧(#canvas) element
+MapHas($a, "resizeHeight") is true
+  the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) member of $a is specified
+MapHas($a, "resizeWidth") is true
+  the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) member of $a is specified
 
 [type]
 Object
@@ -336,6 +380,7 @@ return ThrowCompletion(NewDOMException("SyntaxError"))
 return ~unused~
   return
 set $a = $b
+  initialize $a to $b
   set $a to $b
 set $a = $c; set $b = $c; set $d = $f; set $e = $f
   set $a and $b to $c and set $d and $e to $f
@@ -353,25 +398,48 @@ earlier set sigma = AtMostAnImplementationSpecificMaximum(sigma)
   User agents may limit values of _σ_ to an implementation-specific maximum value to avoid exceeding hardware limitations during the Gaussian blur operation.
 else
   An unsupported value*
+  Otherwise (_source_ was not given):
   Otherwise, _object_'s ⟦font style source object⟧(#font-style-source-object) is an ⟦`OffscreenCanvas`⟧(#offscreencanvas) object:
   Otherwise:
   ↪ Otherwise
 else $a
   Otherwise, $a.
+else if $a is an Object with slot [[Blob]] then
+  ↪ ⟦`Blob`⟧(file-api#dfn-Blob) {$a is not named}
 else if $a is an Object with slot [[HTMLVideoElement]] then
   ↪ ⟦`HTMLVideoElement`⟧(#htmlvideoelement) {$a is not named}
+else if $a is an Object with slot [[ImageBitmap]] then
+  ↪ ⟦`ImageBitmap`⟧(#imagebitmap) {$a is not named}
+else if $a is an Object with slot [[ImageData]] then
+  ↪ ⟦`ImageData`⟧(#imagedata) {$a is not named}
+else if $a is an Object with slot [[VideoFrame]] then
+  ↪ ⟦`VideoFrame`⟧(webcodecs#videoframe-interface) {$a is not named}
 else if $a is ~off~ then
   ↪ If $a is off
+else if $a then $b
+  Otherwise, if $a, then $b.
 else if $a.[[direction]] is "inherit" then
   ↪ If the $a object's ⟦`direction`⟧(#dom-context-2d-direction) attribute has the value ⟦*"inherit"*⟧(#dom-context-2d-direction-inherit)
 else if $a.[[direction]] is "rtl" then
   ↪ If the $a object's ⟦`direction`⟧(#dom-context-2d-direction) attribute has the value ⟦*"rtl"*⟧(#dom-context-2d-direction-rtl)
+else if $a["pixelFormat"] is "rgba-float16" then set $b.[[data]] = ANewTypedArrayOnItsOwnBuffer("Float16Array", 8 * $c * $d)
+  Otherwise, if $a[⟦*"pixelFormat"*⟧(#dom-imagedatasettings-pixelformat)] is ⟦*"rgba-float16"*⟧(#dom-imagedatapixelformat-rgba-unorm8), then initialize the ⟦`data`⟧(#dom-imagedata-data) attribute of $b to a new ⟦`Float16Array`⟧(webidl#idl-Float16Array) object. The ⟦`Float16Array`⟧(webidl#idl-Float16Array) object must use a new ⟦`ArrayBuffer`⟧(webidl#idl-ArrayBuffer) for its storage, and must have a zero byte offset and byte length equal to the length of its storage, in bytes. The storage ⟦`ArrayBuffer`⟧(webidl#idl-ArrayBuffer) must have a length of 8 × $c × $d bytes.
 else if $b is $a then
   $a {$b is not named}
 else if $c is one of ($a, $b) then
   $a or $b {$c is not named}
 else if AreOnOneStraightLine(« $a, $b », « $c, $d », « $e, $f ») is true then perform AddThePoint(thisObject, $c, $d); perform ConnectToThePreviousPointByAStraightLine(thisObject, $a, $b)
   Otherwise, if the points ($a, $b), ($c, $d), and ($e, $f) all lie on a single straight line, then add the point ($c, $d) to the subpath, and connect that point to the previous point ($a, $b) by a straight line.
+else if Exists($a, "resizeHeight") is false and Exists($a, "resizeWidth") is true then
+  ↪ If the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) member of $a is not specified, but the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) member is specified
+else if Exists($a, "resizeWidth") is false and Exists($a, "resizeHeight") is true then
+  ↪ If the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) member of $a is not specified, but the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) member is specified
+else if Exists(options, "resizeWidth") is false and Exists(options, "resizeHeight") is false then
+  ↪ If neither ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) nor ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) are specified
+else if IsAnHTMLElementNamed($a, "canvas") is true then
+  ↪ ⟦`canvas`⟧(#canvas) {$a is not named}
+else if IsAnHTMLElementNamed($a, "video") is true then
+  ↪ ⟦`video`⟧(#video) {$a is not named}
 else if contextId is "webgpu" and IsWebGPUSupported() is true then
   ⟦*"webgpu"*⟧(=canvas-context-webgpu), if the user agent supports the WebGPU feature in its current configuration
 else if contextId is one of ("webgl", "webgl2") and IsWebGLSupported() is true then
@@ -384,11 +452,13 @@ else if image is an Object with slot [[ImageBitmap]] or image is an Object with 
   ↪ ⟦`ImageBitmap`⟧(#imagebitmap) ↪ ⟦`VideoFrame`⟧(webcodecs#videoframe-interface)
 else let $b = $a
   Otherwise, let _$b_ be the offset $a on _L_.
+else let $b = TheRectangleWithTheCorners(« 0, 0 », « TheWidthOfTheBitmap($a), 0 », « TheWidthOfTheBitmap($a), TheHeightOfTheBitmap($a) », « 0, TheHeightOfTheBitmap($a) »)
+  Otherwise, let _$b_ be a rectangle whose corners are the four points (0, 0), (width of $a, 0), (width of $a, height of $a), (0, height of $a).
 else perform AddTheShortestArcBetweenTheTangentPoints(thisObject, $b, $c, $d, $e, $f, $g, $a)
   Otherwise, let _TheArc_ be the shortest arc given by circumference of the circle that has radius $a, and that has one point tangent to the half-infinite line that crosses the point ($b, $c) and ends at the point ($d, $e), and that has a different point tangent to the half-infinite line that ends at the point ($d, $e) and crosses the point ($f, $g). The points at which this circle touches these two lines are called the start and end tangent points respectively. Connect the point ($b, $c) to the start tangent point by a straight line, adding the start tangent point to the subpath, and then connect the start tangent point to the end tangent point by _TheArc_, adding the end tangent point to the subpath.
 else perform ConnectTheLastPointByAStraightLine(thisObject, $a, $b); perform AddThePoint(thisObject, $a, $b)
   Otherwise, connect the last point in the subpath to the given point ($a, $b) using a straight line, and then add the given point ($a, $b) to the subpath.
-else perform FillTheBitmap(context.[[output bitmap]], OpaqueBlack())
+else perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 1 »)
   Otherwise, initialize the pixels to ⟦opaque black⟧(css-color#opaque-black).
 else perform Resolve($a, NewBlobRepresenting($c, $b.[[Realm]]))
   Otherwise, resolve $a with a new ⟦`Blob`⟧(file-api#dfn-Blob) object, created in $b's ⟦relevant realm⟧(#concept-relevant-realm), representing $c.
@@ -402,6 +472,8 @@ if #listLength($a) is not one of (1, 2, 3, 4) then throw RangeError
   If $a is not a list of size one, two, three, or four, then throw a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror).
 if #listLength($a) modulo 2 is 1 then set $a = #listConcat($a, $a)
   If the number of elements in $a is odd, then let $a be the concatenation of two copies of $a.
+if #threw() or #result() is ~bad~ then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If this throws an exception or returns bad, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if $a + $b > $c.[[height]] then set $b = $c.[[height]] - $a
   If $a+$b is greater than the ⟦`height`⟧(#dom-imagedata-height) attribute of the $c argument, then let $b be the value of that ⟦`height`⟧(#dom-imagedata-height) attribute, minus the value of $a.
 if $a + $b > $c.[[width]] then set $b = $c.[[width]] - $a
@@ -430,6 +502,8 @@ if $a is $c and $b is $d or $c is $e and $d is $f or $g is 0 then perform AddThe
   If the point ($a, $b) is equal to the point ($c, $d), or if the point ($c, $d) is equal to the point ($e, $f), or if $g is zero, then add the point ($c, $d) to the subpath, and connect that point to the previous point ($a, $b) by a straight line.
 if $a is 0 and $b is ~off~ then
   ↪ If $a is zero and $b is off
+if $a is 0 or $a modulo $b is not 0 then return ThrowCompletion(NewDOMException("InvalidStateError"))
+  If $a is not a nonzero integral multiple of $b, then throw an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if $a is an Object with slot [[Path2D]] then perform AddTheSubpaths($b, $a); return $b
   If $a is a ⟦`Path2D`⟧(#path2d) object, then add all subpaths of $a to $b and return $b. (In other words, it returns a copy of the argument.)
 if $a is not 0 then set $b = ~on~
@@ -450,10 +524,20 @@ if $a is not present then set $a = undefined
   If the algorithm was passed some arguments, let $a be the first such argument. Otherwise, let $a be undefined.
 if $a is null then perform SetAnImageBitmapRenderingContextsOutputBitmap($b); return ~unused~
   If $a is null, then run the steps to ⟦set an ImageBitmapRenderingContext's output bitmap⟧(#set-an-imagebitmaprenderingcontext's-output-bitmap), with $b as the context argument and no bitmap argument, then return.
-if $a is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId)
+if $a is null then return null else set thisObject.[[canvas context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = $a
   If $a is null, then return null; otherwise set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#concept-canvas-context-mode) to ⟦webgl⟧(#concept-canvas-webgl) or ⟦webgl2⟧(#concept-canvas-webgl2).
-if $a is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId)
+if $a is null then return null else set thisObject.[[canvas context mode]] = ~webgpu~; set thisObject.[[rendering context]] = $a
+  If $a is null, then return null; otherwise set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#concept-canvas-context-mode) to ⟦webgpu⟧(#concept-canvas-webgpu).
+if $a is null then return null else set thisObject.[[context mode]] = TheContextModeOf(contextId); set thisObject.[[rendering context]] = $a
   If $a is null, then return null; otherwise set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) to ⟦webgl⟧(#offscreencanvas-context-webgl) or ⟦webgl2⟧(#offscreencanvas-context-webgl2).
+if $a is null then return null else set thisObject.[[context mode]] = ~webgpu~; set thisObject.[[rendering context]] = $a
+  If $a is null, then return null; otherwise set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) to ⟦webgpu⟧(#offscreencanvas-context-webgpu).
+if $a is present and $a is 0 or $b is present and $b is 0 then return ? APromiseRejectedWith(#newError(~RangeError~), #currentRealm())
+  If either $a or $b is given and is 0, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) a ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror).
+if $a is present and $a is not $b then return ThrowCompletion(NewDOMException("IndexSizeError"))
+  If $a was given and its value is not equal to $b, then throw an ⟦*"IndexSizeError"*⟧(webidl#indexsizeerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
+if $a is present and $b is present and $c is present and $d is present then let $e = TheRectangleWithTheCorners(« $a, $b », « $a + $c, $b », « $a + $c, $b + $d », « $a, $b + $d »)
+  If $a, $b, $c and $d are specified, let _$e_ be a rectangle whose corners are the four points ($a, $b), ($a+$c, $b), ($a+$c, $b+$d), ($a, $b+$d).
 if $a is present and ($a <= 0 or $a is NaN𝔽) then return « »
   If $a was provided but is less than or equal to zero or equal to NaN, then return an empty array.
 if $a is present and TheWidthOf(inlineBox) > $a then set inlineBox = TheInlineBoxNoWiderThan($a, text, language, direction, $b, target)
@@ -464,32 +548,45 @@ if $a is ~bad~ then return ~unused~
   If $a is bad, then return (without drawing anything).
 if $a then
   If $a:
+  ↪ If $a
 if $a then $b
   If $a, $b.
   If $a, then $b.
   Post-cut: If $a, then $b.
-if $a then $b else $c
-  If $a, then $b; otherwise $c.
 if $a.[[$c]] is not null then set $b.[[placeholder canvas element]] = $a.[[$c]]
   If $a.[[$c]] is not null, set $b's ⟦placeholder `canvas` element⟧(#offscreencanvas-placeholder) to $a.[[$c]] (while maintaining the weak reference semantics).
 if $a.[[Detached]] is true then return ThrowCompletion(NewDOMException("InvalidStateError"))
   If $a's ⟦[[Detached]]⟧(#detached) internal slot value is set to true, then throw an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
-if $a.[[alpha]] is true then perform FillTheBitmap($a.[[output bitmap]], TransparentBlack())
+if $a.[[alpha]] is true then perform FillTheBitmap($a.[[output bitmap]], « 0, 0, 0, 0 »)
   If $a's ⟦alpha⟧(#concept-canvas-alpha) flag is set to true, initialize all the pixels of $a's ⟦output bitmap⟧(#output-bitmap) to ⟦transparent black⟧(css-color#transparent-black).
+if $a.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("DataCloneError"))
+  If $a's ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is not set, then throw a ⟦*"DataCloneError"*⟧(webidl#datacloneerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if $a.[[bitmap]].[[origin-clean]] is false then return true else return false
   $a's bitmap's ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is false.
 if $a.[[direction]] is "ltr" then
   ↪ If the $a object's ⟦`direction`⟧(#dom-context-2d-direction) attribute has the value ⟦*"ltr"*⟧(#dom-context-2d-direction-ltr)
+if $a["imageOrientation"] is "flipY" then set $b = FlippedVerticallyAsStored($b, image)
+  If the value of the ⟦`imageOrientation`⟧(=dom-imagebitmapoptions-imageorientation) member of $a is ⟦*"flipY"*⟧(=dom-imageorientation-flipy), $b must be flipped vertically, disregarding any image orientation metadata of the source (such as EXIF metadata), if any.
+if $a["pixelFormat"] is "rgba-unorm8" then set $b.[[data]] = ANewTypedArrayOnItsOwnBuffer("Uint8ClampedArray", 4 * $c * $d)
+  If $a[⟦*"pixelFormat"*⟧(#dom-imagedatasettings-pixelformat)] is ⟦*"rgba-unorm8"*⟧(#dom-imagedatapixelformat-rgba-unorm8), then initialize the ⟦`data`⟧(#dom-imagedata-data) attribute of $b to a new ⟦`Uint8ClampedArray`⟧(webidl#idl-Uint8ClampedArray) object. The ⟦`Uint8ClampedArray`⟧(webidl#idl-Uint8ClampedArray) object must use a new ⟦`ArrayBuffer`⟧(webidl#idl-ArrayBuffer) for its storage, and must have a zero byte offset and byte length equal to the length of its storage, in bytes. The storage ⟦`ArrayBuffer`⟧(webidl#idl-ArrayBuffer) must have a length of 4 × $c × $d bytes.
 if $b is #listLength($a.[[dash list]]) then set $b = 0
   If it is equal to the number of entries in $a's ⟦dash list⟧(#dash-list), then let $b be 0.
 if $b is $a then
   $a {$b is not named}
-if $b.[[placeholder canvas element]] is present then set $a.[[$c]] = WeakReferenceTo($b.[[placeholder canvas element]]) else set $a.[[$c]] = null
-  Set $a.[[$c]] to be a weak reference to $b's ⟦placeholder `canvas` element⟧(#offscreencanvas-placeholder), if $b has one, or null if it does not.
+if $b is 0 or $a modulo $b is not 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+  If $a is not an integral multiple of $b, then throw an ⟦*"IndexSizeError"*⟧(webidl#indexsizeerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
+if $b then let $d = $a else let $d = $c
+  Let _$d_ be $a if $b; otherwise $c.
 if AreShadowsDrawn(context) is true then let $b = TheShadowOf($a, context.[[shadow color]], context.[[shadowOffsetX]], context.[[shadowOffsetY]], context.[[shadowBlur]])
   ⟦When shadows are drawn⟧(#when-shadows-are-drawn), render the shadow from image $a, using the current shadow styles, creating image _$b_.
-if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion($a, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
+if AreShadowsDrawn(context) is true then perform CompositeWithinTheClippingRegion($a, context)
   ⟦When shadows are drawn⟧(#when-shadows-are-drawn), composite $a within the ⟦clipping region⟧(#clipping-region) over the current ⟦output bitmap⟧(#output-bitmap) using the ⟦current compositing and blending operator⟧(#current-compositing-and-blending-operator).
+if Exists($a, "resizeWidth") is true and $a["resizeWidth"] is 0 or Exists($a, "resizeHeight") is true and $a["resizeHeight"] is 0 then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If either $a's ⟦`resizeWidth`⟧(=dom-imagebitmapoptions-resizewidth) or $a's ⟦`resizeHeight`⟧(=dom-imagebitmapoptions-resizeheight) is present and is 0, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
+if HasNoNaturalDimensions(TheMediaDataOf($a)) is true and (Exists($b, "resizeWidth") is false or Exists($b, "resizeHeight") is false) then return ? APromiseRejectedWith(NewDOMException("InvalidStateError"), #currentRealm())
+  If $a's media data has no ⟦natural dimensions⟧(css-images#natural-dimensions) (e.g., it's a vector graphic with no specified content size) and either $b's ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) or $b's ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) is not present, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
+if HasNoNaturalDimensions(TheMediaDataOf($a)) is true then let media = RenderedToABitmapOfTheSize(TheMediaDataOf($a), options["resizeWidth"], options["resizeHeight"]) else let media = TheMediaDataOf($a)
+  If $a's media data has no ⟦natural dimensions⟧(css-images#natural-dimensions) (e.g., it's a vector graphic with no specified content size), it should be rendered to a bitmap of the size specified by the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) and the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) options.
 if HasNoPixels($a.[[bitmap]]) is true then return ThrowCompletion(NewDOMException("InvalidStateError"))
   If $a has either a horizontal dimension or a vertical dimension equal to zero, then throw an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if HasNoPixels(thisObject.[[bitmap]]) is false then set $a = CopyOfABitmap(thisObject.[[bitmap]])
@@ -498,7 +595,7 @@ if HasNoPixels(thisObject.[[bitmap]]) is true then return $a
   If this ⟦`canvas`⟧(#canvas) element's bitmap has no pixels (i.e. either its horizontal dimension or its vertical dimension is zero), then return the string $a. (This is the shortest ⟦`data:` URL⟧(https://www.rfc-editor.org/rfc/rfc2397#section-2); it represents the empty string in a `text/plain` resource.)
 if HasNoPixels(thisObject.[[bitmap]]) is true then return ? APromiseRejectedWith(NewDOMException("IndexSizeError"), #currentRealm())
   If ⟦this⟧(webidl#this)'s ⟦bitmap⟧(#offscreencanvas-bitmap) has no pixels (i.e., either its horizontal dimension or its vertical dimension is zero), then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) an ⟦*"IndexSizeError"*⟧(webidl#indexsizeerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
-if HasNoSubpaths($a) is false then perform AddAStraightLineToTheStartOfTheArc($a, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise)
+if HasNoSubpaths($a) is false then perform AddAStraightLineToTheStartOfTheArc($a, x, y, radiusX, radiusY, rotation, startAngle)
   If $a's path has any subpaths, then add a straight line from the last point in the subpath to the start point of the arc.
 if HasNoSubpaths($a) is true then return ~unused~
   If the ⟦`Path2D`⟧(#path2d) object $a has no subpaths, then return.
@@ -510,19 +607,31 @@ if IsACSSColor(thisObject.[[fill style]]) is true then return SerializeAColorFor
   If ⟦this⟧(webidl#this)'s ⟦fill style⟧(#concept-canvasfillstrokestyles-fill-style) is a CSS color, then return the ⟦serialization⟧(css-color#serializing-color-values) of that color with ⟦HTML-compatible serialization requested⟧(css-color#color-serialization-html-compatible-serialization-is-requested).
 if IsACSSColor(thisObject.[[stroke style]]) is true then return SerializeAColorForHTML(thisObject.[[stroke style]])
   If ⟦this⟧(webidl#this)'s ⟦stroke style⟧(#concept-canvasfillstrokestyles-stroke-style) is a CSS color, then return the ⟦serialization⟧(css-color#serializing-color-values) of that color with ⟦HTML-compatible serialization requested⟧(css-color#color-serialization-html-compatible-serialization-is-requested).
+if IsASupportedImageFormat(format) is false or HasNoImageDimensions($a, format) is true then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject($b, NewDOMException("InvalidStateError")))); return ~unused~
+  If $a is not in a supported image file format (e.g., it's not an image at all), or if $a is corrupted in some fatal way such that the image dimensions cannot be obtained (e.g., a vector graphic with no natural size), then ⟦queue a global task⟧(#queue-a-global-task), using the ⟦bitmap task source⟧(#bitmap-task-source), to reject $b with an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException) and abort these steps.
 if IsAValueOfTheIDLType($a, TheIDLType("HTMLOrSVGImageElement")) is true then
   An object $a ⟦is not origin-clean⟧(=the-image-argument-is-not-origin-clean) if, switching on $a's type: ↪ ⟦`HTMLOrSVGImageElement`⟧(#htmlorsvgimageelement)
   ↪ ⟦`HTMLOrSVGImageElement`⟧(#htmlorsvgimageelement) {$a is not named}
+if IsAValueOfTheIDLType(image, TheIDLType("HTMLOrSVGImageElement")) is true then
+  ↪ ⟦`img`⟧(#the-img-element) ↪ ⟦SVG `image`⟧(svg2#elementdef-image)
+if IsAnElement(TheCanvasAttributeOf(thisObject)) is true then let $a = TheCanvasAttributeOf(thisObject) else let $a = null
+  Let _$a_ be ⟦this⟧(webidl#this)'s ⟦`canvas`⟧(#dom-context-2d-canvas) attribute's value, if that is an element; otherwise null.
 if IsAnHTMLElementNamed($a, "canvas") is true then set $b = Language($a)
   If $a is a ⟦`canvas`⟧(#canvas) element, then set $b to the $a's ⟦language⟧(#language).
+if IsAnHTMLElementNamed($a, "img") is true or $a is an Object with slot [[Blob]] then
+  If $a is an ⟦`img`⟧(#the-img-element) element or a ⟦`Blob`⟧(file-api#dfn-Blob) object, let _val_ be the value of the ⟦`colorSpaceConversion`⟧(=dom-imagebitmapoptions-colorspaceconversion) member of _options_, and then run these substeps:
+if IsAnHTMLElementNamed(TheFontStyleSourceObjectOf($a), "canvas") is true then return TheFontStyleSourceObjectOf($a).[[node document]]
+  If $a's ⟦font style source object⟧(#font-style-source-object) is a ⟦`canvas`⟧(#canvas) element, return the element's ⟦node document⟧(dom#concept-node-document).
 if IsFocused($a) is false or IsADescendant($a, $b.[[canvas]]) is false then return ~unused~
   If $a is not ⟦focused⟧(#focused) or is not a descendant of $b's ⟦`canvas`⟧(#canvas) element, then return.
 if IsFullyDecodable($a) is false then return ~bad~
   If $a is not ⟦fully decodable⟧(#img-good), then return bad.
 if IsInsideThePath($d, TraceAPath(IntendedPath($d, $c), $d), $a, $b, "nonzero") is true then return true
   If the point given by the $a and $b coordinates, when treated as coordinates in the canvas coordinate space unaffected by the current transformation, is inside the path that results from ⟦tracing⟧(#trace-a-path) the ⟦intended path⟧(#intended-path) for $c, using the ⟦nonzero winding rule⟧(#dom-context-2d-fillrule-nonzero), and using $d's line styles as set by its ⟦`CanvasPathDrawingStyles`⟧(#canvaspathdrawingstyles) mixin, then return true. Points on the resulting path must be considered to be inside the path.
-if IsInsideThePath(context, IntendedPath(context, $c), $a, $b, $d) is true then return true
+if IsInsideThePath(context, WithOpenSubpathsClosed(IntendedPath(context, $c)), $a, $b, $d) is true then return true
   If the point given by the $a and $b coordinates, when treated as coordinates in the canvas coordinate space unaffected by the current transformation, is inside the ⟦intended path⟧(#intended-path) for $c as determined by the ⟦fill rule⟧(#fill-rule) indicated by $d, then return true. Open subpaths must be implicitly closed when computing the area inside the path, without affecting the actual subpaths. Points on the path itself must be considered to be inside the path.
+if IsNotOriginClean($a) is true then set $b.[[bitmap]].[[origin-clean]] = false
+  If $a ⟦is not origin-clean⟧(#the-image-argument-is-not-origin-clean), then set the ⟦origin-clean⟧(#concept-canvas-origin-clean) flag of $b's bitmap to false.
 if IsNotOriginClean($a) is true then set $b.[[not origin-clean]] = true
   If $a ⟦is not origin-clean⟧(#the-image-argument-is-not-origin-clean), then mark $b as ⟦not origin-clean⟧(=concept-canvas-pattern-not-origin-clean).
 if IsNotOriginClean($a) is true then set thisObject.[[output bitmap]].[[origin-clean]] = false
@@ -533,12 +642,26 @@ if TheNumericValueOf($a, "height") is not $b then perform SetAnAttributeValue($a
   If ⟦the numeric value⟧(#obtain-numeric-values) of $a's ⟦`height`⟧(#attr-canvas-height) content attribute differs from $b, then set $a's ⟦`height`⟧(#attr-canvas-height) content attribute to the shortest possible string representing $b as a ⟦valid non-negative integer⟧(#valid-non-negative-integer).
 if TheNumericValueOf($a, "width") is not $b then perform SetAnAttributeValue($a, "width", ShortestNonNegativeInteger($b))
   If ⟦the numeric value⟧(#obtain-numeric-values) of $a's ⟦`width`⟧(#attr-canvas-width) content attribute differs from $b, then set $a's ⟦`width`⟧(#attr-canvas-width) content attribute to the shortest possible string representing $b as a ⟦valid non-negative integer⟧(#valid-non-negative-integer).
-if context.[[current filter]] is not $a and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let $c = TheResultOfTheFilter(context.[[current filter]], $b) else let $c = $b
+if context.[[current filter]] is not $a and AreTheExternalFiltersLoaded(context.[[current filter]]) is true then let $c = TheResultOfTheFilter(context, $b) else let $c = $b
   When the ⟦current filter⟧(#concept-canvas-current-filter) is set to a value other than $a and all the externally-defined filters it references, if any, are in documents that are currently loaded, then use image $b as the input to the ⟦current filter⟧(#concept-canvas-current-filter), creating image _$c_. If the ⟦current filter⟧(#concept-canvas-current-filter) is a string parseable as a ⟦<filter-value-list>⟧(filter-effects#typedef-filter-value-list), then draw using the ⟦current filter⟧(#concept-canvas-current-filter) in the same manner as SVG. Otherwise, let _$c_ be an alias for $b.
 if givenValue is an Object with slot [[CanvasPattern]] and givenValue.[[not origin-clean]] is true then set thisObject.[[output bitmap]].[[origin-clean]] = false
   If the given value is a ⟦`CanvasPattern`⟧(#canvaspattern) object that is marked as ⟦not origin-clean⟧(#concept-canvas-pattern-not-origin-clean), then set ⟦this⟧(webidl#this)'s ⟦origin-clean⟧(#concept-canvas-origin-clean) flag to false.
 if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) or not (givenValue >= 0 and givenValue <= 1) then return ~unused~
   If the given value is either infinite, NaN, or not in the range 0.0 to 1.0, then return.
+if imageData is ~read error~ then perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Reject($a, NewDOMException("InvalidStateError")))); return ~unused~
+  If an ⟦error occurs during reading of the object⟧(#file-error-read), then ⟦queue a global task⟧(#queue-a-global-task), using the ⟦bitmap task source⟧(#bitmap-task-source), to reject $a with an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException) and abort these steps.
+if imageData.[[data]] is ~could not be allocated~ then throw RangeError
+  If the storage ⟦`ArrayBuffer`⟧(webidl#idl-ArrayBuffer) could not be allocated, then rethrow the ⟦`RangeError`⟧(ecma262#sec-native-error-types-used-in-this-standard-rangeerror) thrown by JavaScript, and return.
+if options["colorSpaceConversion"] is "default" then set output = ConvertedToTheColorSpaceForDrawing(output)
+  If _val_ is ⟦*"default"*⟧(=dom-colorspaceconversion-default), the color space conversion behavior is implementation-specific, and should be chosen according to the default color space that the implementation uses for drawing images onto the canvas.
+if options["colorSpaceConversion"] is "none" then set $a = WithoutColorSpaceConversion($a, image)
+  If _val_ is ⟦*"none"*⟧(=dom-colorspaceconversion-none), $a must be decoded without performing any color space conversions. This means that the image decoding algorithm must ignore color profile metadata embedded in the source data as well as the display device color profile.
+if options["premultiplyAlpha"] is "default" then set output = PremultipliedAsForDrawing(output)
+  If _val_ is ⟦*"default"*⟧(=dom-premultiplyalpha-default), the alpha premultiplication behavior is implementation-specific, and should be chosen according to implementation deems optimal for drawing images onto the canvas.
+if options["premultiplyAlpha"] is "none" then set $a = NotPremultipliedByAlpha($a)
+  If _val_ is ⟦*"none"*⟧(=dom-premultiplyalpha-none), the $a that is not premultiplied by alpha must be left untouched and that is premultiplied by alpha must have its color components ⟦divided by alpha⟧(#convert-from-premultiplied).
+if options["premultiplyAlpha"] is "premultiply" then set $a = PremultipliedByAlpha($a)
+  If _val_ is ⟦*"premultiply"*⟧(=dom-premultiplyalpha-premultiply), the $a that is not premultiplied by alpha must have its color components ⟦multiplied by alpha⟧(#convert-to-premultiplied) and that is premultiplied by alpha must be left untouched.
 if settings["alpha"] is false then set $a.[[alpha]] = false
   If false, then set $a's ⟦alpha⟧(#concept-imagebitmaprenderingcontext-alpha) flag to false.
 if shadowBlur > 0 then
@@ -563,10 +686,10 @@ if target.[[textBaseline]] is "middle" then
   ↪ If ⟦`textBaseline`⟧(#dom-context-2d-textbaseline) is ⟦`middle`⟧(#dom-context-2d-textbaseline-middle)
 if target.[[textBaseline]] is "top" then
   ↪ If ⟦`textBaseline`⟧(#dom-context-2d-textbaseline) is ⟦`top`⟧(#dom-context-2d-textbaseline-top)
+if thisObject.[[Detached]] is true then return 0
+  If ⟦this⟧(webidl#this)'s ⟦[[Detached]]⟧(#detached) internal slot's value is true, then return 0.
 if thisObject.[[bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("SecurityError"))
   If this ⟦`canvas`⟧(#canvas) element's bitmap's ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is set to false, then throw a ⟦*"SecurityError"*⟧(webidl#securityerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
-if thisObject.[[canvas]] is an Object with slot [[Element]] then let $a = thisObject.[[canvas]] else let $a = null
-  Let _$a_ be ⟦this⟧(webidl#this)'s ⟦`canvas`⟧(#dom-context-2d-canvas) attribute's value, if that is an element; otherwise null.
 if thisObject.[[context mode]] is ~2d~ and thisObject.[[bitmap]].[[origin-clean]] is false then return ? APromiseRejectedWith(NewDOMException("SecurityError"), #currentRealm())
   If ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) is ⟦2d⟧(#offscreencanvas-context-2d) and the rendering context's ⟦output bitmap⟧(#output-bitmap)'s ⟦origin-clean⟧(#concept-canvas-origin-clean) flag is set to false, then return ⟦a promise rejected with⟧(webidl#a-promise-rejected-with) a ⟦*"SecurityError"*⟧(webidl#securityerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 if thisObject.[[output bitmap]].[[origin-clean]] is false then return ThrowCompletion(NewDOMException("SecurityError"))
@@ -576,6 +699,9 @@ in parts
   Corner curves must not overlap. Scale all radii to prevent this:
   Create a new subpath:
   Jump to the first appropriate step:
+  Let _outputHeight_ be determined as follows:
+  Let _outputWidth_ be determined as follows:
+  Let _val_ be the value of ⟦`premultiplyAlpha`⟧(=dom-imagebitmapoptions-premultiplyalpha) member of _options_, and then run these substeps:
   Process each of the members of _settings_ as follows:
   Run the steps in the cell of the following table whose column header matches this ⟦`OffscreenCanvas`⟧(#offscreencanvas) object's ⟦context mode⟧(#offscreencanvas-context-mode) and whose row header matches _contextId_:
   Run the steps in the cell of the following table whose column header matches this ⟦`canvas`⟧(#canvas) element's ⟦canvas context mode⟧(#concept-canvas-context-mode) and whose row header matches _contextId_:
@@ -610,6 +736,8 @@ let $a = RenderedOnAnInfiniteTransparentBlackBitmap(shapeOrImage)
   Render the shape or image onto an infinite ⟦transparent black⟧(css-color#transparent-black) bitmap, creating image _$a_, as described in the previous sections. For shapes, the current fill, stroke, and line styles must be honored, and the stroke must itself also be subjected to the current transformation matrix.
 let $a = ThePixelsInTheRectangle(thisObject, x, y, w, h)
   Let _$a_ be the set of pixels in the specified rectangle that also intersect the current ⟦clipping region⟧(#clipping-region).
+let $a = bitmapData
+  Let _$a_ be the ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) being transformed.
 let $a = context.[[canvas]]
   Let _$a_ be the ⟦`canvas`⟧(#canvas) element to which the rendering context's ⟦`canvas`⟧(#dom-context-2d-canvas) attribute was initialized.
 let $a = thisObject
@@ -644,16 +772,20 @@ let $b = DocumentElement($a.[[associated Document]])
   Let _$b_ be the ⟦document element⟧(dom#document-element) of $a's ⟦associated `Document`⟧(#concept-document-window).
 let $b = InfiniteTransparentBlackBitmapLike($a)
   Let _$b_ be an infinite ⟦transparent black⟧(css-color#transparent-black) bitmap, with a coordinate space and an origin identical to $a.
-let $b = TheCoordinateLineAlong($a)
+let $b = TheCoordinateLineAlong($a, style.[[current transformation matrix]])
   Define _$b_ to be a linear coordinate line defined along all lines in $a, such that the start of the first line in the subpath is defined as coordinate 0, and the end of the last line in the subpath is defined as coordinate _subpathWidth_.
 let $b = TheEccentricCircleOf($a)
   Let _$b_ be the circle that shares its origin with $a, with a radius equal to the semi-major axis of $a.
 let $b = TheGlyphShapesOf(inlineBox, $a)
   Let _$b_ be an array constructed by iterating over each glyph in the ⟦inline box⟧(css2#inline-box) from left to right (if any), adding to the array, for each glyph, the shape of the glyph as it is in the ⟦inline box⟧(css2#inline-box), positioned on a coordinate space using ⟦CSS pixels⟧(css-values-4#px) with its origin at the $a.
-let $b = TheLengthOfTheLinesOf($a)
+let $b = TheLengthOfTheLinesOf($a, style.[[current transformation matrix]])
   Let _$b_ be the length of all the lines of $a, in coordinate space units.
 let $b = ThePathOfSVGPathData($a)
   Let _$b_ be the result of parsing and interpreting $a according to SVG 2's rules for path data.
+let $b = TheRectangleOnThePlane(plane, $a)
+  Let _$b_ be the rectangle on the plane denoted by $a.
+let $b = TheResultOfReading($a)
+  Let _$b_ be the result of reading $a's data.
 let $b = TheSumOf($a.[[dash list]])
   Let _$b_ be the concatenation of all the entries of $a's ⟦dash list⟧(#dash-list), in coordinate space units.
 let $c = $a.[[dash list]][$b]
@@ -670,7 +802,7 @@ let $d = ThePointAtAnAngleFromTheSemiMajorAxis($a, $b, $c)
   Let _$d_ be the point on $a's circumference at $b measured in radians clockwise from $c's semi-major axis.
 let $g = #min(QuotientOf($a, $b), QuotientOf($c, $d), QuotientOf($a, $e), QuotientOf($c, $f))
   Let _$g_ be the minimum value of the ratios $a / $b, $c / $d, $a / $e, $c / $f.
-let ($a, $b) = TheLastPointBeforeTheTransformation(thisObject)
+let ($a, $b) = TheLastPointBeforeTheTransformation(thisObject, x1, y1)
   Let the point (_$a_, _$b_) be the last point in the subpath, transformed by the inverse of the ⟦current transformation matrix⟧(#transformations) (so that it is in the same coordinate system as the points passed to the method).
 let ($b, $c) = TheDimensionsOf($a.[[bitmap]])
   Let _$b_ and _$c_ be the dimensions of $a's ⟦bitmap⟧(#offscreencanvas-bitmap).
@@ -683,8 +815,24 @@ let bitmap = InfiniteTransparentBlackBitmap()
   Create an infinite ⟦transparent black⟧(css-color#transparent-black) bitmap.
 let color = TheColorAlong(gradient)
   Let the color at _ω_ be the color at that position on the gradient (with the colors coming from the ⟦interpolation and extrapolation⟧(#interpolation) described above).
+let format = TheImageFormatOf($a, $b.[[type]])
+  Apply the ⟦image sniffing rules⟧(mimesniff#rules-for-sniffing-images-specifically) to determine the file format of $a, with MIME type of $b (as given by $b's ⟦`type`⟧(file-api#dfn-type) attribute) giving the official type.
 let inlineBox = TheInlineBoxOf($a, $b, $c, $d, $e)
   Form a hypothetical infinitely-wide CSS ⟦line box⟧(css2#line-box) containing a single ⟦inline box⟧(css2#inline-box) containing the text $a, with the CSS ⟦content language⟧(css-text-4#content-language) set to $b, and with its CSS properties set as follows: ‖ Property ‖ Source ‖ | ⟦'direction'⟧(css-writing-modes-4#direction) | $c | | ⟦'font'⟧(css-fonts-4#font-prop) | $d | | ⟦'font-kerning'⟧(css-fonts-4#propdef-font-kerning) | $e's ⟦`fontKerning`⟧(#dom-context-2d-fontkerning) | | ⟦'font-stretch'⟧(css-fonts-4#propdef-font-stretch) | $e's ⟦`fontStretch`⟧(#dom-context-2d-fontstretch) | | ⟦'font-variant-caps'⟧(css-fonts-4#propdef-font-variant-caps) | $e's ⟦`fontVariantCaps`⟧(#dom-context-2d-fontvariantcaps) | | ⟦'letter-spacing'⟧(css-text-3#letter-spacing-property) | $e's ⟦letter spacing⟧(#concept-canvastextdrawingstyles-letter-spacing) | | ⟦SVG text-rendering⟧(svg2#TextRendering) | $e's ⟦`textRendering`⟧(#dom-context-2d-textrendering) | | ⟦'white-space'⟧(css-text-3#white-space-property) | 'pre' | | ⟦'word-spacing'⟧(css-text-3#propdef-word-spacing) | $e's ⟦word spacing⟧(#concept-canvastextdrawingstyles-word-spacing) | and with all other properties set to their initial values.
+let outputHeight = $a["resizeHeight"]
+  the value of the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) member of $a
+let outputHeight = 0 - #floor(0 - TheHeightOfTheRectangle($a) * $b["resizeWidth"] / TheWidthOfTheRectangle($a))
+  the height of $a, times the value of the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) member of $b, divided by the width of $a, rounded up to the nearest integer
+let outputHeight = TheHeightOfTheRectangle($a)
+  the height of $a
+let outputWidth = $a["resizeWidth"]
+  the value of the ⟦`resizeWidth`⟧(#dom-imagebitmapoptions-resizewidth) member of $a
+let outputWidth = 0 - #floor(0 - TheWidthOfTheRectangle($a) * $b["resizeHeight"] / TheHeightOfTheRectangle($a))
+  the width of $a, times the value of the ⟦`resizeHeight`⟧(#dom-imagebitmapoptions-resizeheight) member of $b, divided by the height of $a, rounded up to the nearest integer
+let outputWidth = TheWidthOfTheRectangle($a)
+  the width of $a
+let plane = PlacedOnATransparentBlackPlane($a)
+  Place $a on an infinite ⟦transparent black⟧(css-color#transparent-black) grid plane, positioned so that its top left corner is at the origin of the plane, with the _x_-coordinate increasing to the right, and the _y_-coordinate increasing down, and with each pixel in the $a image data occupying a cell on the plane's grid.
 let r = LinearFunction($b, $a)
   Let r(_ω_) = ($a-$b)_ω_ + $b.
 let sigma = shadowBlur / 2
@@ -701,8 +849,12 @@ note "nothing"
   Do nothing, just continue to the next step.
 perform ! InvokeACallbackFunction($a, $b, $c)
   ⟦Invoke⟧(webidl#invoke-a-callback-function) $a with $b and $c.
+perform ? CheckTheUsabilityOfTheImageArgument($a)
+  ⟦Check the usability of the $a argument⟧(#check-the-usability-of-the-image-argument).
 perform ? InitializeAnImageDataObject($a, $b, $c, $d)
   ⟦Initialize⟧(#initialize-an-imagedata-object) $a given $b, $c, and $d.
+perform ? InitializeAnImageDataObject($a, $b, $c, $d, $e)
+  ⟦Initialize⟧(#initialize-an-imagedata-object) $a given $b, $c, $d, and ⟦source⟧(#initialize-imagedata-source) set to $e.
 perform ? InitializeAnImageDataObject($a, $b, $c, $d, ~not given~, $e)
   ⟦Initialize⟧(#initialize-an-imagedata-object) $a given $b, $c, $d, and ⟦defaultColorSpace⟧(#initialize-imagedata-defaultcolorspace) set to $e.
 perform AddTheArcOfAnEllipse(canvasPath, $a, $b, $c, $d, $e, $h, $g, $f)
@@ -715,13 +867,15 @@ perform AddTheSubpaths($b, $a)
   Add all the subpaths, if any, from $a to $b.
 perform ClearTheImageDataToTransparentBlack($a)
   Initialize the image data of $a to ⟦transparent black⟧(css-color#transparent-black).
+perform ClearTheImageDataToTransparentBlack(thisObject)
+  Initialize the image data of ⟦this⟧(webidl#this) to ⟦transparent black⟧(css-color#transparent-black).
 perform ClearThePixels(thisObject.[[output bitmap]], $a)
   Clear the pixels in $a to a ⟦transparent black⟧(css-color#transparent-black), erasing any previous image.
-perform ClearToTransparentBlack(context.[[output bitmap]])
+perform ClearToTransparentBlack(context)
   Clear canvas's bitmap to ⟦transparent black⟧(css-color#transparent-black).
 perform CloseTheClosedSubpathsByLines($a)
   Add a straight closing line to each closed subpath in $a connecting the last point and the first point of that subpath; change the last point to a join (from the previously last line to the newly added closing line), and change the first point to a join (from the newly added closing line to the first line).
-perform CompositeWithinTheClippingRegion($a, context.[[output bitmap]], context.[[clipping region]], context.[[current compositing and blending operator]])
+perform CompositeWithinTheClippingRegion($a, context)
   Composite $a within the ⟦clipping region⟧(#clipping-region) over the current ⟦output bitmap⟧(#output-bitmap) using the ⟦current compositing and blending operator⟧(#current-compositing-and-blending-operator).
 perform ConnectTheLastPointByACubicCurve(thisObject, $c, $d, $e, $f, $a, $b)
   Connect the last point in the subpath to the given point ($a, $b) using a cubic Bézier curve with control points ($c, $d) and ($e, $f).
@@ -753,13 +907,13 @@ perform DrawAStraightLineTo(thisObject, $a + $b["x"], $c + $d)
   Draw a straight line to the point ($a + $b[⟦*"x"*⟧(geometry#dom-dompointinit-x)], $c + $d).
 perform DrawAStraightLineTo(thisObject, $a, $b + $c["y"])
   Draw a straight line to the point ($a, $b + $c[⟦*"y"*⟧(geometry#dom-dompointinit-y)]).
-perform DrawTheArcOfACornerTo(thisObject, $a + $b - $c["x"], $d + $e, $c)
+perform DrawTheArcOfACornerTo(thisObject, $a + $b - $c["x"], $d + $e, $c, 1)
   Draw an arc to the point ($a + $b − $c[⟦*"x"*⟧(geometry#dom-dompointinit-x)], $d + $e).
-perform DrawTheArcOfACornerTo(thisObject, $a + $b, $c + $d["y"], $d)
+perform DrawTheArcOfACornerTo(thisObject, $a + $b, $c + $d["y"], $d, 0)
   Draw an arc to the point ($a + $b, $c + $d[⟦*"y"*⟧(geometry#dom-dompointinit-y)]).
-perform DrawTheArcOfACornerTo(thisObject, $a + $b["x"], $c, $b)
+perform DrawTheArcOfACornerTo(thisObject, $a + $b["x"], $c, $b, 3)
   Draw an arc to the point ($a + $b[⟦*"x"*⟧(geometry#dom-dompointinit-x)], $c).
-perform DrawTheArcOfACornerTo(thisObject, $a, $b + $c - $d["y"], $d)
+perform DrawTheArcOfACornerTo(thisObject, $a, $b + $c - $d["y"], $d, 2)
   Draw an arc to the point ($a, $b + $c − $d[⟦*"y"*⟧(geometry#dom-dompointinit-y)]).
 perform DrawTheCirclesOfTheCone(bitmap, x, y, r, color)
   For all values of _ω_ where r(_ω_) > 0, starting with the value of _ω_ nearest to positive infinity and ending with the value of _ω_ nearest to negative infinity, draw the circumference of the circle with radius r(_ω_) at position (x(_ω_), y(_ω_)), with the color at _ω_, but only painting on the parts of the bitmap that have not yet been painted on by earlier circles in this step for this rendering of the gradient.
@@ -793,12 +947,14 @@ perform PaintTheShapesOfGlyphs(thisObject, TracedShapes($a, thisObject), thisObj
   Paint the shapes given in $a, as transformed by the ⟦current transformation matrix⟧(#transformations), with each ⟦CSS pixel⟧(css-values-4#px) in the coordinate space of $a mapped to one coordinate space unit. For ⟦`fillText()`⟧(#dom-context-2d-filltext), ⟦this⟧(webidl#this)'s ⟦fill style⟧(#concept-canvasfillstrokestyles-fill-style) must be applied to the shapes and ⟦this⟧(webidl#this)'s ⟦stroke style⟧(#concept-canvasfillstrokestyles-stroke-style) must be ignored. For ⟦`strokeText()`⟧(#dom-context-2d-stroketext), the reverse holds: ⟦this⟧(webidl#this)'s ⟦stroke style⟧(#concept-canvasfillstrokestyles-stroke-style) must be applied to the result of ⟦tracing⟧(#trace-a-path) the shapes using the object implementing the ⟦`CanvasText`⟧(#canvastext) interface for the line styles, and ⟦this⟧(webidl#this)'s ⟦fill style⟧(#concept-canvasfillstrokestyles-fill-style) must be ignored. These shapes are painted without affecting the current path, and are subject to ⟦shadow effects⟧(#shadows), ⟦global alpha⟧(#concept-canvas-global-alpha), the ⟦clipping region⟧(#clipping-region), and the ⟦current compositing and blending operator⟧(#current-compositing-and-blending-operator).
 perform PlaceANewStop(thisObject, $a, $b)
   Place a new stop on the gradient, at offset $a relative to the whole gradient, and with the color $b. If multiple stops are added at the same offset on a gradient, then they must be placed in the order added, with the first one closest to the start of the gradient, and each subsequent one infinitesimally further along towards the end point (in effect causing all but the first and last stop added at each point to be ignored).
-perform PlaceCopiesOfTheImage(bitmap, pattern)
+perform PlaceCopiesOfTheImage(bitmap, pattern, imageSmoothingEnabled, context.[[imageSmoothingQuality]])
   Place a copy of the image on the bitmap, anchored such that its top left corner is at the origin of the coordinate space, with one coordinate space unit per ⟦CSS pixel⟧(css-values-4#px) of the image, then place repeated copies of this image horizontally to the left and right, if the repetition behavior is *"repeat-x"*, or vertically up and down, if the repetition behavior is *"repeat-y"*, or in all four directions all over the bitmap, if the repetition behavior is *"repeat"*. If the original image data is a bitmap image, then the value painted at a point in the area of the repetitions is computed by filtering the original image data. When scaling up, if the ⟦`imageSmoothingEnabled`⟧(#dom-context-2d-imagesmoothingenabled) attribute is set to false, then the image must be rendered using nearest-neighbor interpolation. Otherwise, the user agent may use any filtering algorithm (for example bilinear interpolation or nearest-neighbor). User agents which support multiple filtering algorithms may use the value of the ⟦`imageSmoothingQuality`⟧(#dom-context-2d-imagesmoothingquality) attribute to guide the choice of filtering algorithm. When such a filtering algorithm requires a pixel value from outside the original image data, it must instead use the value from wrapping the pixel's coordinates to the original image's dimensions. (That is, the filter uses 'repeat' behavior, regardless of the value of the pattern's repetition behavior.)
 perform PruneAllZeroLengthLineSegments($a)
   Prune all zero-length ⟦line segments⟧(#line-segments) from $a.
 perform QueueAGlobalTask($a, $b, closure())
   ⟦Queue a global task⟧(#queue-a-global-task) on $a given $b to run these steps:
+perform QueueAGlobalTask(~bitmap task source~, thisObject, steps(perform Resolve($a, $b)))
+  ⟦Queue a global task⟧(#queue-a-global-task), using the ⟦bitmap task source⟧(#bitmap-task-source), to resolve $a with $b.
 perform QueueAnElementTask(CanvasBlobSerializationTaskSource(), thisObject, closure())
   ⟦Queue an element task⟧(#queue-an-element-task) on the ⟦canvas blob serialization task source⟧(=canvas-blob-serialisation-task-source) given the ⟦`canvas`⟧(#canvas) element to run these steps:
 perform RemoveTheSubpathsWithoutLines($a)
@@ -813,7 +969,7 @@ perform ResizeTheBitmap(context.[[output bitmap]], $a, $b)
   Resize the ⟦output bitmap⟧(#output-bitmap) to the new $a and $b.
 perform SetAnImageBitmapRenderingContextsOutputBitmap($a)
   Run the steps to ⟦set an `ImageBitmapRenderingContext`'s output bitmap⟧(#set-an-imagebitmaprenderingcontext's-output-bitmap) with $a.
-perform SetAnImageBitmapRenderingContextsOutputBitmap($a, $b.[[bitmap data]])
+perform SetAnImageBitmapRenderingContextsOutputBitmap($a, $b.[[bitmap]])
   Run the steps to ⟦set an `ImageBitmapRenderingContext`'s output bitmap⟧(#set-an-imagebitmaprenderingcontext's-output-bitmap), with the context argument equal to $a, and the bitmap argument referring to $b's underlying ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data).
 perform SetBitmapDimensions(context, TheNumericValueOf($a, "width"), TheNumericValueOf($a, "height"))
   ⟦Set bitmap dimensions⟧(#concept-canvas-set-bitmap-dimensions) to ⟦the numeric values⟧(#obtain-numeric-values) of $a's ⟦`width`⟧(#attr-canvas-width) and ⟦`height`⟧(#attr-canvas-height) content attributes.
@@ -836,6 +992,13 @@ return IsCORSCrossOrigin($a.[[current request]].[[image data]])
   $a's ⟦current request⟧(#current-request)'s ⟦image data⟧(#img-req-data) is ⟦CORS-cross-origin⟧(#cors-cross-origin).
 return IsCORSCrossOrigin(TheMediaDataOf($a))
   $a's ⟦media data⟧(#media-data) is ⟦CORS-cross-origin⟧(#cors-cross-origin).
+return TheContextReturnedFor(thisObject, contextId)
+  Return the same object as was returned the last time the method was invoked with this same first argument.
+  Return the same value as was returned the last time the method was invoked with this same first argument.
+return TheHeightOfTheBitmap(thisObject.[[bitmap]])
+  Return ⟦this⟧(webidl#this)'s height, in ⟦CSS pixels⟧(css-values-4#px).
+return TheWidthOfTheBitmap(thisObject.[[bitmap]])
+  Return ⟦this⟧(webidl#this)'s width, in ⟦CSS pixels⟧(css-values-4#px).
 return ThrowCompletion(NewDOMException("InvalidStateError"))
   Throw an ⟦*"InvalidStateError"*⟧(webidl#invalidstateerror) ⟦`DOMException`⟧(webidl#dfn-DOMException).
 return WhereTheChordCrossesTheCircumference($a, $b)
@@ -844,9 +1007,6 @@ return bitmap
   The resulting bitmap is what is to be rendered, with the same origin and same scale.
 return stroke
   Return the newly created path.
-return thisObject.[[rendering context]]
-  Return the same object as was returned the last time the method was invoked with this same first argument.
-  Return the same value as was returned the last time the method was invoked with this same first argument.
 return ~unused~
   Return.
 return « $a, $b, inlineBox »
@@ -872,32 +1032,57 @@ set $a = CopyOfAPath($a)
   Let $a be a copy of the path being traced.
 set $a = MovedShapes($a, $b, $c)
   Move all the shapes in $a to the right by $b ⟦CSS pixels⟧(css-values-4#px) and down by $c ⟦CSS pixels⟧(css-values-4#px).
+set $a = ScaledToTheSize($a, $b, $c, options["resizeQuality"])
+  Scale $a to the size specified by $b and $c. The user agent should use the value of the ⟦`resizeQuality`⟧(=dom-imagebitmapoptions-resizequality) option to guide the choice of scaling algorithm.
 set $a = WithSpacesForASCIIWhitespace($a)
   Replace all ⟦ASCII whitespace⟧(infra#ascii-whitespace) in $a with U+0020 SPACE characters.
+set $a.[[$c]] = $b.[[placeholder canvas element]]
+  Set $a.[[$c]] to be a weak reference to $b's ⟦placeholder `canvas` element⟧(#offscreencanvas-placeholder), if $b has one, or null if it does not.
+set $a.[[alpha]] = $b["alpha"]; if $a.[[output bitmap]] is not null then perform FixTheAlphaOf($a.[[output bitmap]], $b["alpha"])
+  Set $a's ⟦alpha⟧(#concept-canvas-alpha) to $b[⟦*"alpha"*⟧(=dom-canvasrenderingcontext2dsettings-alpha)].
 set $a.[[alpha]] = true
   Initialize $a's ⟦alpha⟧(#concept-imagebitmaprenderingcontext-alpha) flag to true.
-set $a.[[bitmap data]] = ~empty~
-  Unset $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data).
-set $a.[[bitmap]] = NewTransparentBlackBitmap($b.[[$c]], $b.[[$d]])
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap($b.[[bitmap]]), $b, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to a copy of $b's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data), ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting).
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheDefaultImageOf(media)), $b, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to a copy of $b's media data, ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting). If this is an animated image, $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) must only be taken from the default image of the animation (the one that the format defines is to be used when animation is not supported or is disabled), or, if there is no such image, the first frame of the animation.
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(TheFrameAtTheCurrentPlaybackPosition(image)), image, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to a copy of the frame at the ⟦current playback position⟧(#current-playback-position), at the ⟦media resource⟧(#media-resource)'s ⟦natural width⟧(#concept-video-intrinsic-width) and ⟦natural height⟧(#concept-video-intrinsic-height) (i.e., after any aspect-ratio correction has been applied), ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting).
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(CopyOfABitmap(ThePixelDataOfAVideoFrame($b)), $b, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to a copy of $b's visible pixel data, ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting).
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheBitmapOfAnImageData($b), $b, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to $b's image data, ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting).
+set $a.[[bitmap]] = CroppedToTheSourceRectangleWithFormatting(TheDefaultImageOf(TheImageIn($b, format)), image, sx, sy, sw, sh, options)
+  Set $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) to $b, ⟦cropped to the source rectangle with formatting⟧(#cropped-to-the-source-rectangle-with-formatting). If this is an animated image, $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data) must only be taken from the default image of the animation (the one that the format defines is to be used when animation is not supported or is disabled), or, if there is no such image, the first frame of the animation.
+set $a.[[bitmap]] = TheBitmapOfANewObject($b.[[$c]], $b.[[$d]]); set $a.[[width]] = $b.[[$c]]; set $a.[[height]] = $b.[[$d]]
   Initialize $a's ⟦bitmap⟧(#offscreencanvas-bitmap) to a rectangular array of ⟦transparent black⟧(css-color#transparent-black) pixels with width given by $b.[[$c]] and height given by $b.[[$d]].
-set $a.[[bitmap]] = ~empty~
+set $a.[[bitmap]] = null
+  Unset $a's ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data).
+set $a.[[bitmap]] = ~empty~; set $a.[[width]] = 0; set $a.[[height]] = 0
   Unset $a's ⟦bitmap⟧(#offscreencanvas-bitmap).
+set $a.[[bitmap]].[[origin-clean]] = $b.[[bitmap]].[[origin-clean]]
+  Set the ⟦origin-clean⟧(#concept-canvas-origin-clean) flag of $a's bitmap to the same value as the ⟦origin-clean⟧(#concept-canvas-origin-clean) flag of $b's bitmap.
+  Set the ⟦origin-clean⟧(#concept-canvas-origin-clean) flag of the $a's bitmap to the same value as the ⟦origin-clean⟧(#concept-canvas-origin-clean) flag of $b's bitmap.
 set $a.[[canvas]] = $b
   Initialize $a's ⟦`canvas`⟧(#dom-context-2d-canvas) attribute to point to $b.
+set $a.[[color space]] = $b["colorSpace"]; if $a.[[output bitmap]] is not null then set $a.[[output bitmap]].[[color space]] = $b["colorSpace"]
+  Set $a's ⟦color space⟧(#concept-canvas-color-space) to $b[⟦*"colorSpace"*⟧(=dom-canvasrenderingcontext2dsettings-colorspace)].
+set $a.[[color type]] = $b["colorType"]; if $a.[[output bitmap]] is not null then perform SetTheColorTypeOf($a.[[output bitmap]], $b["colorType"])
+  Set $a's ⟦color type⟧(#concept-canvas-color-type) to $b[⟦*"colorType"*⟧(=dom-canvasrenderingcontext2dsettings-colortype)].
 set $a.[[inherited direction]] = Directionality(thisObject)
   Set the $a's ⟦inherited direction⟧(#offscreencanvas-inherited-direction) to the ⟦directionality⟧(#the-directionality) of this ⟦`canvas`⟧(#canvas) element.
 set $a.[[inherited language]] = $b.[[$c]]; set $a.[[inherited direction]] = $b.[[$d]]
   Set $a's ⟦inherited language⟧(#offscreencanvas-inherited-lang) to $b.[[$c]] and its ⟦inherited direction⟧(#offscreencanvas-inherited-direction) to $b.[[$d]].
 set $a.[[inherited language]] = Language(thisObject)
   Set the $a's ⟦inherited language⟧(#offscreencanvas-inherited-lang) to the ⟦language⟧(#language) of this ⟦`canvas`⟧(#canvas) element.
-set $a.[[output bitmap]] = $b
-  Set $a's ⟦output bitmap⟧(#concept-imagebitmaprenderingcontext-output-bitmap) to refer to the same underlying bitmap data as $b, without making a copy.
 set $a.[[output bitmap]] = $b.[[bitmap]]
   Set $a's ⟦output bitmap⟧(#concept-imagebitmaprenderingcontext-output-bitmap) to the same bitmap as $b's bitmap (so that they are shared).
   Set $a's ⟦output bitmap⟧(#output-bitmap) to the same bitmap as $b's bitmap (so that they are shared).
-set $a.[[output bitmap]] = NewBitmap($b.[[width]], $b.[[height]]); set $b.[[bitmap]] = $a.[[output bitmap]]
+set $a.[[output bitmap]] = $b; perform SetTheBitmapOfACanvas($a.[[canvas]], $b)
+  Set $a's ⟦output bitmap⟧(#concept-imagebitmaprenderingcontext-output-bitmap) to refer to the same underlying bitmap data as $b, without making a copy.
+set $a.[[output bitmap]] = ANewOutputBitmap($b.[[width]], $b.[[height]], $a); set $b.[[bitmap]] = $a.[[output bitmap]]
   Set $a's ⟦output bitmap⟧(#output-bitmap) to a newly created bitmap with the dimensions specified by the ⟦`width`⟧(#dom-offscreencanvas-width) and ⟦`height`⟧(#dom-offscreencanvas-height) attributes of $b, and set $b's bitmap to the same bitmap (so that they are shared).
-set $a.[[output bitmap]] = NewTransparentBlackBitmap(TheNumericValueOf($b, "width"), TheNumericValueOf($b, "height"))
+set $a.[[output bitmap]] = TheBitmapOfANewObject(TheWidthOfACanvas($b), TheHeightOfACanvas($b)); perform SetTheBitmapOfACanvas($b, $a.[[output bitmap]])
   Set $a's ⟦output bitmap⟧(#concept-imagebitmaprenderingcontext-output-bitmap) to be ⟦transparent black⟧(css-color#transparent-black) with a ⟦natural width⟧(css-images#natural-width) equal to ⟦the numeric value⟧(#obtain-numeric-values) of $b's ⟦`width`⟧(#attr-canvas-width) attribute and a ⟦natural height⟧(css-images#natural-height) equal to ⟦the numeric value⟧(#obtain-numeric-values) of $b's ⟦`height`⟧(#attr-canvas-height) attribute, those values being interpreted in ⟦CSS pixels⟧(css-values-4#px).
 set $a.[[placeholder canvas element]] = WeakReferenceTo(thisObject)
   Set the $a's ⟦placeholder `canvas` element⟧(#offscreencanvas-placeholder) to a weak reference to this ⟦`canvas`⟧(#canvas) element.
@@ -931,14 +1116,28 @@ set context.[[drawing state stack]] = « »
   Clear the context's drawing state stack.
 set context.[[output bitmap]].[[origin-clean]] = true
   Set the ⟦output bitmap⟧(#concept-imagebitmaprenderingcontext-output-bitmap)'s ⟦origin-clean⟧(#concept-canvas-origin-clean) flag to true.
+set thisObject.[[Detached]] = true
+  Set ⟦this⟧(webidl#this)'s ⟦[[Detached]]⟧(#detached) internal slot value to true.
 set thisObject.[[bitmap]] = NewBlankBitmapLike(thisObject)
   Set this ⟦`OffscreenCanvas`⟧(#offscreencanvas) object's ⟦bitmap⟧(#offscreencanvas-bitmap) to reference a newly created bitmap of the same dimensions and color space as the previous bitmap, and with its pixels initialized to ⟦transparent black⟧(css-color#transparent-black), or ⟦opaque black⟧(css-color#opaque-black) if the rendering context's ⟦alpha⟧(#concept-canvas-alpha) is false.
-set thisObject.[[bitmap]] = NewTransparentBlackBitmap($a, $b)
+set thisObject.[[bitmap]] = TheBitmapOfANewObject($a, $b)
   Initialize the ⟦bitmap⟧(#offscreencanvas-bitmap) of ⟦this⟧(webidl#this) to a rectangular array of ⟦transparent black⟧(css-color#transparent-black) pixels of the dimensions specified by $a and $b.
-set thisObject.[[current transformation matrix]] = $a
-  Reset the ⟦current transformation matrix⟧(#current-transformation-matrix) to $a.
+set thisObject.[[bitmap]] = null
+  Unset ⟦this⟧(webidl#this)'s ⟦bitmap data⟧(#concept-imagebitmap-bitmap-data).
+set thisObject.[[canvas context mode]] = ~2d~; set thisObject.[[rendering context]] = context
+  Set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#concept-canvas-context-mode) to ⟦2d⟧(#concept-canvas-2d).
+set thisObject.[[canvas context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
+  Set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#concept-canvas-context-mode) to ⟦bitmaprenderer⟧(#concept-canvas-bitmaprenderer).
+set thisObject.[[context mode]] = ~2d~; set thisObject.[[rendering context]] = context
+  Set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) to ⟦2d⟧(#offscreencanvas-context-2d).
+set thisObject.[[context mode]] = ~bitmaprenderer~; set thisObject.[[rendering context]] = context
+  Set ⟦this⟧(webidl#this)'s ⟦context mode⟧(#offscreencanvas-context-mode) to ⟦bitmaprenderer⟧(#offscreencanvas-context-bitmaprenderer).
+set thisObject.[[current filter]] = givenValue; set thisObject.[[font size of the filter]] = TheFontSizeForTheFilter(thisObject)
+  Set ⟦this⟧(webidl#this)'s ⟦current filter⟧(#concept-canvas-current-filter) to the given value.
 set thisObject.[[current transformation matrix]] = Matrix2D($a, $d, $b, $e, $c, $f)
   Reset the ⟦current transformation matrix⟧(#current-transformation-matrix) to the matrix described by: | $a | $b | $c | | $d | $e | $f | | 0 | 0 | 1 |
+set thisObject.[[current transformation matrix]] = The2DMatrixOf($a)
+  Reset the ⟦current transformation matrix⟧(#current-transformation-matrix) to $a.
 set thisObject.[[current transformation matrix]] = TheMatrixAfterRotating(thisObject.[[current transformation matrix]], $a)
   Add the rotation transformation described by the argument to the ⟦current transformation matrix⟧(#current-transformation-matrix). The $a argument represents a clockwise rotation angle expressed in radians.
 set thisObject.[[current transformation matrix]] = TheMatrixAfterScaling(thisObject.[[current transformation matrix]], $a, $b)
@@ -949,7 +1148,7 @@ set thisObject.[[current transformation matrix]] = TheProductOfMatrices(thisObje
   Replace the ⟦current transformation matrix⟧(#current-transformation-matrix) with the result of ⟦multiplying⟧(geometry#matrix-multiply) the ⟦current transformation matrix⟧(#current-transformation-matrix) with the matrix described by: | $a | $b | $c | | $d | $e | $f | | 0 | 0 | 1 |
 set thisObject.[[dash list]] = $a
   Set the object's ⟦dash list⟧(#dash-list) to $a.
-set thisObject.[[transformation matrix]] = $a
+set thisObject.[[transformation matrix]] = The2DMatrixOf($a)
   Reset the pattern's transformation matrix to $a.
 while $a < 0 do set $a = $a + $b
   While $a is less than zero, increment it by $b.

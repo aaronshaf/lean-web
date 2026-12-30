@@ -1,0 +1,1607 @@
+# What the objects of the canvas have, and what is asked of them outside of the lists of steps (§4.12.5).
+#
+# The interfaces of a 2D context are mixins. What each of them says of “the object implementing” it is an operation with its name, and an object
+# that includes several has the state of all of them.
+
+# The canvas element.
+
+prose concept-canvas-context-mode: Initially, it does not have a bound rendering context.
+
+  operation initial HTMLCanvasElement(object)
+    set object.[[HTMLCanvasElement]] = true
+    set object.[[canvas context mode]] = ~none~
+    set object.[[rendering context]] = null
+    set object.[[bitmap]] = TheBitmapOfANewObject(TheNumericValueOf(object, "width"), TheNumericValueOf(object, "height"))
+
+prose concept-canvas-origin-clean: Initially, when the `canvas` element or `ImageBitmap` object is created, its bitmap's origin-clean flag must be set to true.
+
+  operation TheBitmapOfANewObject(width, height)
+    return NewTransparentBlackBitmap(width, height, "unorm8", "srgb")
+
+prose obtain-numeric-values: These attributes, when specified, must have values that are valid non-negative integers. The rules for parsing non-negative integers must be used to obtain their numeric values. If an attribute is missing, or if parsing its value returns an error, then the default value must be used instead. The `width` attribute defaults to 300, and the `height` attribute defaults to 150.
+
+  operation TheNumericValueOf(element, name)
+    if name is "width" then let default = 300 else let default = 150
+    let attribute = AttributeWith(element, null, name)
+    if attribute is null then return default
+    let parsed = RulesForParsingNonNegativeIntegers(attribute.[[value]])
+    if parsed is ~error~ then return default
+    return parsed
+
+prose dom-canvas-width: The `width` and `height` IDL attributes must reflect the respective content attributes of the same name, with the same defaults.
+
+  operation get HTMLCanvasElement.width(thisObject)
+    let value = TheNumericValueOf(thisObject, "width")
+    if value > 2147483647 then return 300
+    return value
+
+prose dom-canvas-height: The `width` and `height` IDL attributes must reflect the respective content attributes of the same name, with the same defaults.
+
+  operation get HTMLCanvasElement.height(thisObject)
+    let value = TheNumericValueOf(thisObject, "height")
+    if value > 2147483647 then return 150
+    return value
+
+prose the-canvas-element: When setting the value of the `width` or `height` attribute, if the context mode of the `canvas` element is set to placeholder, the user agent must throw an *"InvalidStateError"* `DOMException` and leave the attribute's value unchanged.
+
+  operation set HTMLCanvasElement.width(thisObject, givenValue)
+    if thisObject.[[canvas context mode]] is ~placeholder~ then return ThrowCompletion(NewDOMException("InvalidStateError"))
+    perform ReflectTheUnsignedLong(thisObject, "width", givenValue, 300)
+
+prose the-canvas-element: When setting the value of the `width` or `height` attribute, if the context mode of the `canvas` element is set to placeholder, the user agent must throw an *"InvalidStateError"* `DOMException` and leave the attribute's value unchanged.
+
+  operation set HTMLCanvasElement.height(thisObject, givenValue)
+    if thisObject.[[canvas context mode]] is ~placeholder~ then return ThrowCompletion(NewDOMException("InvalidStateError"))
+    perform ReflectTheUnsignedLong(thisObject, "height", givenValue, 150)
+
+prose the-canvas-element: When its canvas context mode is none, a `canvas` element has no rendering context, and its bitmap must be transparent black with a natural width equal to the numeric value of the element's `width` attribute and a natural height equal to the numeric value of the element's `height` attribute, those values being interpreted in CSS pixels, and being updated as the attributes are set, changed, or removed.
+
+  operation TheBitmapWithoutAContext(element)
+    let bitmap = TheBitmapOfANewObject(TheNumericValueOf(element, "width"), TheNumericValueOf(element, "height"))
+    set bitmap.[[origin-clean]] = element.[[bitmap]].[[origin-clean]]
+    return bitmap
+
+prose the-canvas-element: Whenever the `width` and `height` content attributes are set, removed, changed, or redundantly set to the value they already have, then the user agent must perform the action from the row of the following table that corresponds to the `canvas` element's context mode.
+
+  operation WhenTheSizeOfACanvasIsSet(element)
+    let mode = element.[[canvas context mode]]
+    if mode is ~2d~ then perform SetBitmapDimensions(element.[[rendering context]], TheNumericValueOf(element, "width"), TheNumericValueOf(element, "height"))
+    else if mode is ~webgl~ or mode is ~webgl2~ then perform FollowTheResizingOfWebGL(element)
+    else if mode is ~webgpu~ then perform FollowTheResizingOfWebGPU(element)
+    else if mode is ~bitmaprenderer~ then
+      if element.[[rendering context]].[[bitmap mode]] is ~blank~ then perform SetAnImageBitmapRenderingContextsOutputBitmap(element.[[rendering context]])
+    else if mode is ~none~ then set element.[[bitmap]] = TheBitmapWithoutAContext(element)
+
+prose the-canvas-element: In interactive visual media, if scripting is enabled for the `canvas` element, and if support for `canvas` elements has been enabled, then the `canvas` element represents embedded content consisting of a dynamically created image, the element's bitmap.
+
+  operation RepresentsEmbeddedContent(element, media)
+    if IsScriptingEnabledFor(element) is true and media is ~interactive visual~ then return true
+    if media is ~static visual~ and element.[[rendering context]] is not null then return true
+    return false
+
+prose the-canvas-element: In non-visual media, and in visual media if scripting is disabled for the `canvas` element or if support for `canvas` elements has been disabled, the `canvas` element represents its fallback content instead.
+
+  operation WhatACanvasRepresents(element, media)
+    if RepresentsEmbeddedContent(element, media) is true then return TheContentsOfACanvas(element)
+    return TheFallbackContentOf(element)
+
+prose the-canvas-element: The natural dimensions of the `canvas` element when it represents embedded content are equal to the dimensions of the element's bitmap.
+
+  operation TheNaturalDimensionsOfACanvas(element)
+    return « TheWidthOfTheBitmap(element.[[bitmap]]), TheHeightOfTheBitmap(element.[[bitmap]]) »
+
+prose the-canvas-element: When a `canvas` element represents embedded content, it provides a paint source whose width is the element's natural width, whose height is the element's natural height, and whose appearance is the element's bitmap.
+
+  operation ThePaintSourceOfACanvas(element)
+    let (width, height) = TheNaturalDimensionsOfACanvas(element)
+    return Record { [[width]]: width, [[height]]: height, [[appearance]]: TheContentsOfACanvas(element) }
+
+prose being-used-as-relevant-canvas-fallback-content: An element whose nearest `canvas` element ancestor is being rendered and represents embedded content is an element that is being used as relevant canvas fallback content.
+
+  operation IsBeingUsedAsRelevantCanvasFallbackContent(element)
+    let node = element.[[parent]]
+    while node is not null and IsAnHTMLElementNamed(node, "canvas") is false do set node = node.[[parent]]
+    if node is null or IsBeingRendered(node) is false then return false
+    return RepresentsEmbeddedContent(node, TheMediaOf(node))
+
+# The settings of a context.
+
+prose output-bitmap: A `CanvasSettings` object has an output bitmap that is initialized when the object is created.
+
+  operation InitialCanvasSettings(object)
+    set object.[[output bitmap]] = null
+    set object.[[alpha]] = true
+    set object.[[desynchronized]] = false
+    set object.[[color space]] = "srgb"
+    set object.[[color type]] = "unorm8"
+    set object.[[will read frequently]] = false
+
+prose the-canvas-settings: Initially, when one of these bitmaps is created, its origin-clean flag must be set to true.
+
+  operation ANewOutputBitmap(width, height, context)
+    let bitmap = NewTransparentBlackBitmap(width, height, context.[[color type]], context.[[color space]])
+    perform FixTheAlphaOf(bitmap, context.[[alpha]])
+    return bitmap
+
+prose concept-canvas-alpha: When a `CanvasSettings` object's alpha is false, then its alpha component must be fixed to 1.0 (fully opaque) for all pixels, and attempts to change the alpha component of any pixel must be silently ignored.
+
+  operation AsAPixelOf(bitmap, color)
+    if bitmap.[[alpha is fixed]] is false then return color
+    let (red, green, blue, alpha) = color
+    return « red, green, blue, 1 »
+
+helper concept-canvas-alpha: “its alpha component must be fixed to 1.0 (fully opaque) for all pixels”: the output bitmap knows it, since what changes its pixels is given the bitmap alone (“given _imageData_, this's output bitmap, …”)
+
+  operation FixTheAlphaOf(bitmap, alpha)
+    if alpha is true then return ~unused~
+    set bitmap.[[alpha is fixed]] = true
+    for each pixel in ThePixelsOf(bitmap)
+      perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, ThePixelAt(bitmap, pixel)))
+
+helper the-canvas-settings: a bitmap of transparent black pixels, in rows from the top, with a component's red, green, blue and alpha one behind the other, each a byte for “unorm8” and two for “float16”
+
+  operation NewTransparentBlackBitmap(width, height, colorType, colorSpace)
+    if colorType is "float16" then let size = 8 else let size = 4
+    return bitmap { [[width]]: width, [[height]]: height, [[color type]]: colorType, [[color space]]: colorSpace, [[premultiplied]]: true, [[origin-clean]]: true, [[alpha is fixed]]: false, [[data]]: ! CreateByteDataBlock(size * width * height) }
+
+helper concept-canvas-color-type: “the color type of the output bitmap”, which has nothing on it yet when its context is made
+
+  operation SetTheColorTypeOf(bitmap, colorType)
+    if bitmap.[[color type]] is colorType then return ~unused~
+    let other = NewTransparentBlackBitmap(bitmap.[[width]], bitmap.[[height]], colorType, bitmap.[[color space]])
+    set bitmap.[[color type]] = colorType
+    set bitmap.[[data]] = other.[[data]]
+    perform FillTheBitmap(bitmap, « 0, 0, 0, 0 »)
+
+helper concept-canvas-set-bitmap-dimensions: “Resize the output bitmap to the new _width_ and _height_.” The context has just been reset, so all of its pixels are transparent black
+
+  operation ResizeTheBitmap(bitmap, width, height)
+    let other = NewTransparentBlackBitmap(width, height, bitmap.[[color type]], bitmap.[[color space]])
+    set bitmap.[[width]] = width
+    set bitmap.[[height]] = height
+    set bitmap.[[data]] = other.[[data]]
+    perform FillTheBitmap(bitmap, « 0, 0, 0, 0 »)
+
+helper reset-the-rendering-context-to-its-default-state: one color for all pixels of a bitmap
+
+  operation FillTheBitmap(bitmap, color)
+    for each pixel in ThePixelsOf(bitmap)
+      perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, color))
+
+helper dom-context-2d-clearrect: “Clear the pixels in _pixels_ to a transparent black, erasing any previous image.”
+
+  operation ClearThePixels(bitmap, pixels)
+    for each pixel in pixels
+      perform SetThePixel(bitmap, pixel, AsAPixelOf(bitmap, « 0, 0, 0, 0 »))
+
+helper 2dcontext: the pixels of a bitmap, row by row from the top, each as its two coordinates
+
+  operation ThePixelsOf(bitmap)
+    let pixels = « »
+    let y = 0
+    while y < bitmap.[[height]]
+      let x = 0
+      while x < bitmap.[[width]]
+        #append(« x, y », pixels)
+        set x = x + 1
+      set y = y + 1
+    return pixels
+
+helper offscreencanvas-bitmap: the bitmap of a canvas is another one. “The width and height of the bitmap are equal to the values of the `width` and `height` attributes of the `OffscreenCanvas` object”, and those of a `canvas` element stay
+
+  operation SetTheBitmapOfACanvas(canvas, bitmap)
+    set canvas.[[bitmap]] = bitmap
+    if canvas is an Object with slot [[OffscreenCanvas]] then
+      set canvas.[[width]] = bitmap.[[width]]
+      set canvas.[[height]] = bitmap.[[height]]
+
+helper the-canvas-settings: how wide a bitmap is, in pixels
+
+  operation TheWidthOfTheBitmap(bitmap)
+    return bitmap.[[width]]
+
+helper the-canvas-settings: how high a bitmap is, in pixels
+
+  operation TheHeightOfTheBitmap(bitmap)
+    return bitmap.[[height]]
+
+helper the-offscreencanvas-interface:offscreencanvas-16: “the dimensions of” a bitmap
+
+  operation TheDimensionsOf(bitmap)
+    return « bitmap.[[width]], bitmap.[[height]] »
+
+helper dom-canvas-todataurl: “has no pixels (i.e. either its horizontal dimension or its vertical dimension is zero)”
+
+  operation HasNoPixels(bitmap)
+    if bitmap is ~empty~ then return true
+    if bitmap.[[width]] is 0 or bitmap.[[height]] is 0 then return true
+    return false
+
+helper dom-canvas-toblob: “a copy of this `canvas` element's bitmap”: it has its own data
+
+  operation CopyOfABitmap(bitmap)
+    let copy = NewTransparentBlackBitmap(bitmap.[[width]], bitmap.[[height]], bitmap.[[color type]], bitmap.[[color space]])
+    set copy.[[premultiplied]] = bitmap.[[premultiplied]]
+    set copy.[[origin-clean]] = bitmap.[[origin-clean]]
+    set copy.[[alpha is fixed]] = bitmap.[[alpha is fixed]]
+    perform CopyDataBlockBytes(copy.[[data]], 0, bitmap.[[data]], 0, #byteCount(bitmap.[[data]]))
+    return copy
+
+helper dom-canvas-transfercontroltooffscreen: “a new `OffscreenCanvas` object with its width and height equal to the values of the `width` and `height` content attributes of this `canvas` element”
+
+  operation NewOffscreenCanvasWithTheSizeOf(element)
+    let canvas = NewObject(TheInterface("OffscreenCanvas"))
+    perform SetTheBitmapOfACanvas(canvas, TheBitmapOfANewObject(TheNumericValueOf(element, "width"), TheNumericValueOf(element, "height")))
+    return canvas
+
+helper dom-offscreencanvas-transfertoimagebitmap: “a newly created `ImageBitmap` object that references the same underlying bitmap data as this `OffscreenCanvas` object's bitmap”
+
+  operation NewImageBitmapWithTheDataOf(bitmap)
+    let image = NewObject(TheInterface("ImageBitmap"))
+    set image.[[bitmap]] = bitmap
+    return image
+
+helper dom-offscreencanvas-transfertoimagebitmap: “a newly created bitmap of the same dimensions and color space as the previous bitmap, and with its pixels initialized to transparent black, or opaque black if the rendering context's alpha is false”
+
+  operation NewBlankBitmapLike(canvas)
+    let before = canvas.[[bitmap]]
+    let bitmap = NewTransparentBlackBitmap(before.[[width]], before.[[height]], before.[[color type]], before.[[color space]])
+    if canvas.[[rendering context]] has field [[alpha]] then perform FixTheAlphaOf(bitmap, canvas.[[rendering context]].[[alpha]])
+    return bitmap
+
+helper text-preparation-algorithm: “The _anchorPoint_ is a point on the inline box”, whose two numbers the steps set
+
+  operation NewAnchorPoint()
+    return point { [[x]]: 0, [[y]]: 0 }
+
+helper dom-canvas-getcontext: “the same object as was returned the last time the method was invoked with this same first argument”. A context for “webgl” is none for “webgl2”, for which nothing was returned
+
+  operation TheContextReturnedFor(object, contextId)
+    if object is an Object with slot [[OffscreenCanvas]] then let mode = object.[[context mode]] else let mode = object.[[canvas context mode]]
+    if mode is TheContextModeOf(contextId) then return object.[[rendering context]]
+    return null
+
+helper dom-canvas-getcontext: the context mode that has the name of a kind of context
+
+  operation TheContextModeOf(contextId)
+    if contextId is "2d" then return ~2d~
+    if contextId is "bitmaprenderer" then return ~bitmaprenderer~
+    if contextId is "webgl" then return ~webgl~
+    if contextId is "webgl2" then return ~webgl2~
+    assert contextId is "webgpu"
+    return ~webgpu~
+
+prose dom-context-2d-canvas-getcontextattributes: The `getContextAttributes()` method steps are to return «[ *"alpha"* → this's alpha, *"desynchronized"* → this's desynchronized, *"colorSpace"* → this's color space, *"colorType"* → this's color type, *"willReadFrequently"* → this's will read frequently ]».
+
+  operation CanvasSettings.getContextAttributes(thisObject)
+    return MapOf(« "alpha", thisObject.[[alpha]] », « "desynchronized", thisObject.[[desynchronized]] », « "colorSpace", thisObject.[[color space]] », « "colorType", thisObject.[[color type]] », « "willReadFrequently", thisObject.[[will read frequently]] »)
+
+prose dom-context-2d-canvas: The `canvas` attribute must return the value it was initialized to when the object was created.
+
+  operation get CanvasRenderingContext2D.canvas(thisObject)
+    return thisObject.[[canvas]]
+
+# The drawing state.
+
+prose drawing-state: Objects that implement the `CanvasState` interface maintain a stack of drawing states.
+
+  operation InitialCanvasState(object)
+    set object.[[drawing state stack]] = « »
+    set object.[[context lost]] = false
+
+helper drawing-state: what a drawing state consists of, as a Record
+
+  operation TheDrawingStateOf(context)
+    return drawing state { [[current transformation matrix]]: context.[[current transformation matrix]], [[clipping region]]: context.[[clipping region]], [[letter spacing]]: context.[[letter spacing]], [[word spacing]]: context.[[word spacing]], [[fill style]]: context.[[fill style]], [[stroke style]]: context.[[stroke style]], [[current filter]]: context.[[current filter]], [[font size of the filter]]: context.[[font size of the filter]], [[global alpha]]: context.[[global alpha]], [[current compositing and blending operator]]: context.[[current compositing and blending operator]], [[shadow color]]: context.[[shadow color]], [[lineWidth]]: context.[[lineWidth]], [[lineCap]]: context.[[lineCap]], [[lineJoin]]: context.[[lineJoin]], [[miterLimit]]: context.[[miterLimit]], [[lineDashOffset]]: context.[[lineDashOffset]], [[shadowOffsetX]]: context.[[shadowOffsetX]], [[shadowOffsetY]]: context.[[shadowOffsetY]], [[shadowBlur]]: context.[[shadowBlur]], [[language]]: context.[[language]], [[font]]: context.[[font]], [[textAlign]]: context.[[textAlign]], [[textBaseline]]: context.[[textBaseline]], [[direction]]: context.[[direction]], [[fontKerning]]: context.[[fontKerning]], [[fontStretch]]: context.[[fontStretch]], [[fontVariantCaps]]: context.[[fontVariantCaps]], [[textRendering]]: context.[[textRendering]], [[imageSmoothingEnabled]]: context.[[imageSmoothingEnabled]], [[imageSmoothingQuality]]: context.[[imageSmoothingQuality]], [[dash list]]: context.[[dash list]] }
+
+helper drawing-state: “reset the drawing state it describes”
+
+  operation SetTheDrawingState(context, state)
+    set context.[[current transformation matrix]] = state.[[current transformation matrix]]
+    set context.[[clipping region]] = state.[[clipping region]]
+    set context.[[letter spacing]] = state.[[letter spacing]]
+    set context.[[word spacing]] = state.[[word spacing]]
+    set context.[[fill style]] = state.[[fill style]]
+    set context.[[stroke style]] = state.[[stroke style]]
+    set context.[[current filter]] = state.[[current filter]]
+    set context.[[font size of the filter]] = state.[[font size of the filter]]
+    set context.[[global alpha]] = state.[[global alpha]]
+    set context.[[current compositing and blending operator]] = state.[[current compositing and blending operator]]
+    set context.[[shadow color]] = state.[[shadow color]]
+    set context.[[lineWidth]] = state.[[lineWidth]]
+    set context.[[lineCap]] = state.[[lineCap]]
+    set context.[[lineJoin]] = state.[[lineJoin]]
+    set context.[[miterLimit]] = state.[[miterLimit]]
+    set context.[[lineDashOffset]] = state.[[lineDashOffset]]
+    set context.[[shadowOffsetX]] = state.[[shadowOffsetX]]
+    set context.[[shadowOffsetY]] = state.[[shadowOffsetY]]
+    set context.[[shadowBlur]] = state.[[shadowBlur]]
+    set context.[[language]] = state.[[language]]
+    set context.[[font]] = state.[[font]]
+    set context.[[textAlign]] = state.[[textAlign]]
+    set context.[[textBaseline]] = state.[[textBaseline]]
+    set context.[[direction]] = state.[[direction]]
+    set context.[[fontKerning]] = state.[[fontKerning]]
+    set context.[[fontStretch]] = state.[[fontStretch]]
+    set context.[[fontVariantCaps]] = state.[[fontVariantCaps]]
+    set context.[[textRendering]] = state.[[textRendering]]
+    set context.[[imageSmoothingEnabled]] = state.[[imageSmoothingEnabled]]
+    set context.[[imageSmoothingQuality]] = state.[[imageSmoothingQuality]]
+    set context.[[dash list]] = state.[[dash list]]
+
+prose dom-context-2d-save: The `save()` method steps are to push a copy of the current drawing state onto the drawing state stack.
+
+  operation CanvasState.save(thisObject)
+    #append(TheDrawingStateOf(thisObject), thisObject.[[drawing state stack]])
+
+prose dom-context-2d-restore: The `restore()` method steps are to pop the top entry in the drawing state stack, and reset the drawing state it describes. If there is no saved state, then the method must do nothing.
+
+  operation CanvasState.restore(thisObject)
+    if #isEmpty(thisObject.[[drawing state stack]]) then return ~unused~
+    let state = #last(thisObject.[[drawing state stack]])
+    #removeLast(thisObject.[[drawing state stack]])
+    perform SetTheDrawingState(thisObject, state)
+
+prose dom-context-2d-reset: The `reset()` method steps are to reset the rendering context to its default state.
+
+  operation CanvasState.reset(thisObject)
+    perform ResetTheRenderingContextToItsDefaultState(thisObject)
+
+prose dom-context-2d-iscontextlost: The `isContextLost()` method steps are to return this's context lost.
+
+  operation CanvasState.isContextLost(thisObject)
+    return thisObject.[[context lost]]
+
+helper reset-the-rendering-context-to-its-default-state: “Reset everything that drawing state consists of to their initial values.”
+
+  operation ResetTheDrawingState(context)
+    perform InitialCanvasTransform(context)
+    perform InitialClippingRegion(context)
+    perform InitialCanvasPathDrawingStyles(context)
+    perform InitialCanvasTextDrawingStyles(context)
+    perform InitialCanvasFillStrokeStyles(context)
+    perform InitialCanvasCompositing(context)
+    perform InitialCanvasImageSmoothing(context)
+    perform InitialCanvasShadowStyles(context)
+    perform InitialCanvasFilters(context)
+
+helper reset-the-rendering-context-to-its-default-state: “Empty the list of subpaths in context's current default path.”
+
+  operation EmptyTheListOfSubpaths(context)
+    set context.[[path]].[[subpaths]] = « »
+
+helper reset-the-rendering-context-to-its-default-state: “Clear canvas's bitmap to transparent black.”
+
+  operation ClearToTransparentBlack(context)
+    perform FillTheBitmap(context.[[output bitmap]], « 0, 0, 0, 0 »)
+
+# The two contexts have what their mixins have.
+
+prose 2dcontext: The `CanvasRenderingContext2D` 2D rendering context represents a flat linear Cartesian surface whose origin (0,0) is at the top left corner, with the coordinate space having _x_ values increasing when going right, and _y_ values increasing when going down.
+
+  operation initial CanvasRenderingContext2D(object)
+    set object.[[CanvasRenderingContext2D]] = true
+    set object.[[canvas]] = null
+    perform InitialCanvasSettings(object)
+    perform InitialCanvasState(object)
+    perform InitialPath(object)
+    perform ResetTheDrawingState(object)
+
+prose associated-offscreencanvas-object: An `OffscreenCanvasRenderingContext2D` object has an associated `OffscreenCanvas` object, which is the `OffscreenCanvas` object from which the `OffscreenCanvasRenderingContext2D` object was created.
+
+  operation initial OffscreenCanvasRenderingContext2D(object)
+    set object.[[OffscreenCanvasRenderingContext2D]] = true
+    set object.[[associated OffscreenCanvas object]] = null
+    perform InitialCanvasSettings(object)
+    perform InitialCanvasState(object)
+    perform InitialPath(object)
+    perform ResetTheDrawingState(object)
+
+prose offscreencontext2d-canvas: The `canvas` attribute, on getting, must return this `OffscreenCanvasRenderingContext2D`'s associated `OffscreenCanvas` object.
+
+  operation get OffscreenCanvasRenderingContext2D.canvas(thisObject)
+    return thisObject.[[associated OffscreenCanvas object]]
+
+prose font-style-source-object: For `CanvasRenderingContext2D` objects, this is the `canvas` element given by the value of the context's `canvas` attribute. For `OffscreenCanvasRenderingContext2D` objects, this is the associated `OffscreenCanvas` object.
+
+  operation TheFontStyleSourceObjectOf(object)
+    return TheCanvasAttributeOf(object)
+
+helper offscreencontext2d-canvas: “this's `canvas` attribute's value”, for each of the two contexts
+
+  operation TheCanvasAttributeOf(context)
+    if context is an Object with slot [[OffscreenCanvasRenderingContext2D]] then return context.[[associated OffscreenCanvas object]]
+    return context.[[canvas]]
+
+# Line styles.
+
+prose line-styles: When the object implementing the `CanvasPathDrawingStyles` interface is created, the `lineWidth` attribute must initially have the value 1.0.
+
+  operation InitialCanvasPathDrawingStyles(object)
+    set object.[[lineWidth]] = 1
+    perform InitialLineCap(object)
+    perform InitialLineJoin(object)
+    perform InitialMiterLimit(object)
+    perform InitialLineDashOffset(object)
+    perform InitialDashList(object)
+
+prose line-styles: When the object implementing the `CanvasPathDrawingStyles` interface is created, the `lineCap` attribute must initially have the value *"butt"*.
+
+  operation InitialLineCap(object)
+    set object.[[lineCap]] = "butt"
+
+prose line-styles: When the object implementing the `CanvasPathDrawingStyles` interface is created, the `lineJoin` attribute must initially have the value *"miter"*.
+
+  operation InitialLineJoin(object)
+    set object.[[lineJoin]] = "miter"
+
+prose line-styles: When the object implementing the `CanvasPathDrawingStyles` interface is created, the `miterLimit` attribute must initially have the value 10.0.
+
+  operation InitialMiterLimit(object)
+    set object.[[miterLimit]] = 10
+
+prose dash-list: Each `CanvasPathDrawingStyles` object has a dash list, which is either empty or consists of an even number of non-negative numbers. Initially, the dash list must be empty.
+
+  operation InitialDashList(object)
+    set object.[[dash list]] = « »
+
+prose line-styles: When the object implementing the `CanvasPathDrawingStyles` interface is created, the `lineDashOffset` attribute must initially have the value 0.0.
+
+  operation InitialLineDashOffset(object)
+    set object.[[lineDashOffset]] = 0
+
+prose dom-context-2d-linewidth: On getting, it must return the current value.
+
+  operation get CanvasPathDrawingStyles.lineWidth(thisObject)
+    return thisObject.[[lineWidth]]
+
+prose dom-context-2d-linewidth: On setting, zero, negative, infinite, and NaN values must be ignored, leaving the value unchanged; other values must change the current value to the new value.
+
+  operation set CanvasPathDrawingStyles.lineWidth(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) or givenValue <= 0 then return ~unused~
+    set thisObject.[[lineWidth]] = givenValue
+
+prose line-styles: On getting, it must return the current value. On setting, the current value must be changed to the new value.
+
+  operation get CanvasPathDrawingStyles.lineCap(thisObject)
+    return thisObject.[[lineCap]]
+
+prose line-styles: On getting, it must return the current value. On setting, the current value must be changed to the new value.
+
+  operation set CanvasPathDrawingStyles.lineCap(thisObject, givenValue)
+    set thisObject.[[lineCap]] = givenValue
+
+prose line-styles: On getting, it must return the current value. On setting, the current value must be changed to the new value.
+
+  operation get CanvasPathDrawingStyles.lineJoin(thisObject)
+    return thisObject.[[lineJoin]]
+
+prose line-styles: On getting, it must return the current value. On setting, the current value must be changed to the new value.
+
+  operation set CanvasPathDrawingStyles.lineJoin(thisObject, givenValue)
+    set thisObject.[[lineJoin]] = givenValue
+
+prose dom-context-2d-miterlimit: On getting, it must return the current value.
+
+  operation get CanvasPathDrawingStyles.miterLimit(thisObject)
+    return thisObject.[[miterLimit]]
+
+prose dom-context-2d-miterlimit: On setting, zero, negative, infinite, and NaN values must be ignored, leaving the value unchanged; other values must change the current value to the new value.
+
+  operation set CanvasPathDrawingStyles.miterLimit(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) or givenValue <= 0 then return ~unused~
+    set thisObject.[[miterLimit]] = givenValue
+
+prose dom-context-2d-getlinedash: When the `getLineDash()` method is invoked, it must return a sequence whose values are the values of the object's dash list, in the same order.
+
+  operation CanvasPathDrawingStyles.getLineDash(thisObject)
+    return #copy(thisObject.[[dash list]])
+
+prose dom-context-2d-linedashoffset: On getting, it must return the current value.
+
+  operation get CanvasPathDrawingStyles.lineDashOffset(thisObject)
+    return thisObject.[[lineDashOffset]]
+
+prose dom-context-2d-linedashoffset: On setting, infinite and NaN values must be ignored, leaving the value unchanged; other values must change the current value to the new value.
+
+  operation set CanvasPathDrawingStyles.lineDashOffset(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
+    set thisObject.[[lineDashOffset]] = givenValue
+
+# Text styles.
+
+prose text-styles: When the object implementing the `CanvasTextDrawingStyles` interface is created, the font of the context must be set to 10px sans-serif.
+
+  operation InitialCanvasTextDrawingStyles(object)
+    set object.[[font]] = TheFontOf("10px sans-serif")
+    perform InitialLanguage(object)
+    perform InitialTextAlign(object)
+    perform InitialTextBaseline(object)
+    perform InitialDirection(object)
+    perform InitialSpacing(object)
+    perform InitialFontKerning(object)
+    perform InitialFontStretch(object)
+    perform InitialFontVariantCaps(object)
+    perform InitialTextRendering(object)
+
+prose dom-context-2d-textalign: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `textAlign` attribute must initially have the value `start`.
+
+  operation InitialTextAlign(object)
+    set object.[[textAlign]] = "start"
+
+prose dom-context-2d-textbaseline: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `textBaseline` attribute must initially have the value `alphabetic`.
+
+  operation InitialTextBaseline(object)
+    set object.[[textBaseline]] = "alphabetic"
+
+prose dom-context-2d-direction: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `direction` attribute must initially have the value *"inherit"*.
+
+  operation InitialDirection(object)
+    set object.[[direction]] = "inherit"
+
+prose dom-context-2d-fontkerning: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `fontKerning` attribute must initially have the value *"auto"*.
+
+  operation InitialFontKerning(object)
+    set object.[[fontKerning]] = "auto"
+
+prose dom-context-2d-fontstretch: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `fontStretch` attribute must initially have the value *"normal"*.
+
+  operation InitialFontStretch(object)
+    set object.[[fontStretch]] = "normal"
+
+prose dom-context-2d-fontvariantcaps: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `fontVariantCaps` attribute must initially have the value *"normal"*.
+
+  operation InitialFontVariantCaps(object)
+    set object.[[fontVariantCaps]] = "normal"
+
+prose dom-context-2d-textrendering: When the object implementing the `CanvasTextDrawingStyles` interface is created, the `textRendering` attribute must initially have the value *"auto"*.
+
+  operation InitialTextRendering(object)
+    set object.[[textRendering]] = "auto"
+
+prose concept-canvastextdrawingstyles-language: Initially, the language must be *"inherit"*.
+
+  operation InitialLanguage(object)
+    set object.[[language]] = "inherit"
+
+prose concept-canvastextdrawingstyles-letter-spacing: Initially, both must be the result of parsing *"0px"* as a CSS <length>.
+
+  operation InitialSpacing(object)
+    set object.[[letter spacing]] = ParseSomethingAccordingToACSSGrammar("0px", "<length>")
+    set object.[[word spacing]] = ParseSomethingAccordingToACSSGrammar("0px", "<length>")
+
+prose dom-context-2d-font: The `font` IDL attribute, on setting, must be parsed as a CSS <'font'> value (but without supporting property-independent style sheet syntax like 'inherit'), and the resulting font must be assigned to the context, with the 'line-height' component forced to 'normal', with the 'font-size' component converted to CSS pixels, and with system fonts being computed to explicit values. If the new value is syntactically incorrect (including using property-independent style sheet syntax like 'inherit' or 'initial'), then it must be ignored, without assigning a new font value.
+
+  operation set CanvasTextDrawingStyles.font(thisObject, givenValue)
+    let parsed = ParseSomethingAccordingToACSSGrammar(givenValue, "<'font'>")
+    if parsed is ~failure~ then return ~unused~
+    set thisObject.[[font]] = TheComputedFontOf(parsed, TheFontStyleSourceObjectOf(thisObject))
+
+prose text-styles: On getting, the `font` attribute must return the serialized form of the current font of the context (with no 'line-height' component).
+
+  operation get CanvasTextDrawingStyles.font(thisObject)
+    return TheFontSerializedWithoutLineHeight(thisObject.[[font]])
+
+prose text-styles: When the 'font-size' component is set to lengths using percentages, 'em' or 'ex' units, or the 'larger' or 'smaller' keywords, these must be interpreted relative to the computed value of the 'font-size' property of the font style source object at the time that the attribute is set, if it is an element. When the 'font-weight' component is set to the relative values 'bolder' and 'lighter', these must be interpreted relative to the computed value of the 'font-weight' property of the font style source object at the time that the attribute is set, if it is an element. If the computed values are undefined for a particular case (e.g. because the font style source object is not an element or is not being rendered), then the relative keywords must be interpreted relative to the normal-weight 10px sans-serif default.
+
+  operation TheComputedFontOf(font, source)
+    if IsAnElement(source) is true then let size = TheComputedValueOf(source, "font-size"); let weight = TheComputedValueOf(source, "font-weight")
+    else let size = ~undefined~; let weight = ~undefined~
+    if size is ~undefined~ then set size = 10
+    if weight is ~undefined~ then set weight = 400
+    return TheFontWithExplicitValues(font, size, weight)
+
+helper text-styles: “10px sans-serif”, as a font
+
+  operation TheFontOf(value)
+    return TheFontWithExplicitValues(ParseSomethingAccordingToACSSGrammar(value, "<'font'>"), 10, 400)
+
+prose dom-context-2d-lang: The `lang` getter steps are to return this's language.
+
+  operation get CanvasTextDrawingStyles.lang(thisObject)
+    return thisObject.[[language]]
+
+prose text-styles: The `lang` setter steps are to set this's language to the given value.
+
+  operation set CanvasTextDrawingStyles.lang(thisObject, givenValue)
+    set thisObject.[[language]] = givenValue
+
+prose dom-context-2d-textalign: The `textAlign` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.textAlign(thisObject)
+    return thisObject.[[textAlign]]
+
+prose dom-context-2d-textalign: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.textAlign(thisObject, givenValue)
+    set thisObject.[[textAlign]] = givenValue
+
+prose dom-context-2d-textbaseline: The `textBaseline` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.textBaseline(thisObject)
+    return thisObject.[[textBaseline]]
+
+prose dom-context-2d-textbaseline: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.textBaseline(thisObject, givenValue)
+    set thisObject.[[textBaseline]] = givenValue
+
+prose dom-context-2d-direction: The `direction` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.direction(thisObject)
+    return thisObject.[[direction]]
+
+prose dom-context-2d-direction: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.direction(thisObject, givenValue)
+    set thisObject.[[direction]] = givenValue
+
+prose dom-context-2d-letterspacing: The `letterSpacing` getter steps are to return the serialized form of this's letter spacing.
+
+  operation get CanvasTextDrawingStyles.letterSpacing(thisObject)
+    return TheSerializedFormOf(thisObject.[[letter spacing]])
+
+prose dom-context-2d-wordspacing: The `wordSpacing` getter steps are to return the serialized form of this's word spacing.
+
+  operation get CanvasTextDrawingStyles.wordSpacing(thisObject)
+    return TheSerializedFormOf(thisObject.[[word spacing]])
+
+prose dom-context-2d-fontkerning: The `fontKerning` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.fontKerning(thisObject)
+    return thisObject.[[fontKerning]]
+
+prose dom-context-2d-fontkerning: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.fontKerning(thisObject, givenValue)
+    set thisObject.[[fontKerning]] = givenValue
+
+prose dom-context-2d-fontstretch: The `fontStretch` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.fontStretch(thisObject)
+    return thisObject.[[fontStretch]]
+
+prose dom-context-2d-fontstretch: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.fontStretch(thisObject, givenValue)
+    set thisObject.[[fontStretch]] = givenValue
+
+prose dom-context-2d-fontvariantcaps: The `fontVariantCaps` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.fontVariantCaps(thisObject)
+    return thisObject.[[fontVariantCaps]]
+
+prose dom-context-2d-fontvariantcaps: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.fontVariantCaps(thisObject, givenValue)
+    set thisObject.[[fontVariantCaps]] = givenValue
+
+prose dom-context-2d-textrendering: The `textRendering` IDL attribute, on getting, must return the current value.
+
+  operation get CanvasTextDrawingStyles.textRendering(thisObject)
+    return thisObject.[[textRendering]]
+
+prose dom-context-2d-textrendering: On setting, the current value must be changed to the new value.
+
+  operation set CanvasTextDrawingStyles.textRendering(thisObject, givenValue)
+    set thisObject.[[textRendering]] = givenValue
+
+# Transformations.
+
+prose current-transformation-matrix: When an object implementing the `CanvasTransform` interface is created, its transformation matrix must be initialized to the identity matrix.
+
+  operation InitialCanvasTransform(object)
+    set object.[[current transformation matrix]] = Matrix2D(1, 0, 0, 1, 0, 0)
+
+prose dom-context-2d-gettransform: The `getTransform()` method, when invoked, must return a newly created `DOMMatrix` representing a copy of the current transformation matrix matrix of the context.
+
+  operation CanvasTransform.getTransform(thisObject)
+    return ANewDOMMatrixOf(thisObject.[[current transformation matrix]])
+
+prose dom-context-2d-resettransform: The `resetTransform()` method, when invoked, must reset the current transformation matrix to the identity matrix.
+
+  operation CanvasTransform.resetTransform(thisObject)
+    set thisObject.[[current transformation matrix]] = Matrix2D(1, 0, 0, 1, 0, 0)
+
+# Fill and stroke styles.
+
+prose concept-canvasfillstrokestyles-fill-style: Initially, both must be the result of parsing the string *"#000000"*.
+
+  operation InitialCanvasFillStrokeStyles(object)
+    set object.[[fill style]] = ParseACSSColorValue("#000000")
+    set object.[[stroke style]] = ParseACSSColorValue("#000000")
+
+prose dom-context-2d-createlineargradient: The method, when invoked, must return a linear `CanvasGradient` initialized with the specified line.
+  ignores thisObject: a gradient has nothing of the context that made it
+
+  operation CanvasFillStrokeStyles.createLinearGradient(thisObject, x0, y0, x1, y1)
+    let gradient = NewObject(TheInterface("CanvasGradient"))
+    set gradient.[[kind]] = ~linear~
+    set gradient.[[line]] = « « x0, y0 », « x1, y1 » »
+    return gradient
+
+prose dom-context-2d-createradialgradient: If either of _r0_ or _r1_ are negative, then an *"IndexSizeError"* `DOMException` must be thrown. Otherwise, the method, when invoked, must return a radial `CanvasGradient` initialized with the two specified circles.
+  ignores thisObject: a gradient has nothing of the context that made it
+
+  operation CanvasFillStrokeStyles.createRadialGradient(thisObject, x0, y0, r0, x1, y1, r1)
+    if r0 < 0 or r1 < 0 then return ThrowCompletion(NewDOMException("IndexSizeError"))
+    let gradient = NewObject(TheInterface("CanvasGradient"))
+    set gradient.[[kind]] = ~radial~
+    set gradient.[[circles]] = « « x0, y0, r0 », « x1, y1, r1 » »
+    return gradient
+
+prose dom-context-2d-createconicgradient: The method, when invoked, must return a conic `CanvasGradient` initialized with the specified center and angle.
+  ignores thisObject: a gradient has nothing of the context that made it
+
+  operation CanvasFillStrokeStyles.createConicGradient(thisObject, startAngle, x, y)
+    let gradient = NewObject(TheInterface("CanvasGradient"))
+    set gradient.[[kind]] = ~conic~
+    set gradient.[[center]] = « x, y »
+    set gradient.[[start angle]] = startAngle
+    return gradient
+
+prose fill-and-stroke-styles: When there are no stops, the gradient is transparent black.
+
+  operation initial CanvasGradient(object)
+    set object.[[CanvasGradient]] = true
+    set object.[[stops]] = « »
+
+helper dom-canvasgradient-addcolorstop: “Place a new stop on the gradient, at offset _offset_ relative to the whole gradient, and with the color _parsed color_.” Stops at the same offset keep the order in which they were added
+
+  operation PlaceANewStop(gradient, offset, color)
+    let index = 0
+    while index < #listLength(gradient.[[stops]]) and gradient.[[stops]][index].[[offset]] <= offset do set index = index + 1
+    #insertAt(color stop { [[offset]]: offset, [[color]]: color }, gradient.[[stops]], index)
+
+prose fill-and-stroke-styles: The color of the gradient at each stop is the color specified for that stop, converted to the context's color space. Between each such stop, the colors and the alpha component must be linearly interpolated in the context's color space without premultiplying the alpha value to find the color to use at that offset. Before the first stop, the color must be the color of the first stop. After the last stop, the color must be the color of the last stop. When there are no stops, the gradient is transparent black.
+
+  operation TheColorOfAGradientAt(gradient, offset, colorSpace)
+    if #isEmpty(gradient.[[stops]]) then return TransparentBlack()
+    let first = #first(gradient.[[stops]])
+    if offset < first.[[offset]] then return ConvertedToAColorSpace(first.[[color]], colorSpace)
+    let before = first
+    for each stop in gradient.[[stops]]
+      if offset < stop.[[offset]] then return TheColorBetween(ConvertedToAColorSpace(before.[[color]], colorSpace), ConvertedToAColorSpace(stop.[[color]], colorSpace), (offset - before.[[offset]]) / (stop.[[offset]] - before.[[offset]]))
+      set before = stop
+    return ConvertedToAColorSpace(before.[[color]], colorSpace)
+
+helper fill-and-stroke-styles: “the colors and the alpha component must be linearly interpolated in the context's color space without premultiplying the alpha value”
+
+  operation TheColorBetween(a, b, part)
+    let components = « »
+    let index = 0
+    while index < 4
+      let from = TheComponentsOf(a)[index]
+      let to = TheComponentsOf(b)[index]
+      #append(from + (to - from) * part, components)
+      set index = index + 1
+    return TheColorWithTheComponents(components, a)
+
+prose fill-and-stroke-styles: Linear gradients must be rendered such that all points on a line perpendicular to the line that crosses the start and end points have the color at the point where those two lines cross (with the colors coming from the interpolation and extrapolation described above).
+
+  operation TheColorOfALinearGradientAtAPoint(gradient, x, y, colorSpace)
+    let (start, end) = gradient.[[line]]
+    let (x0, y0) = start
+    let (x1, y1) = end
+    if x0 is x1 and y0 is y1 then return ~nothing painted~
+    let along = (x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)
+    let length = (x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)
+    return TheColorOfAGradientAt(gradient, along / length, colorSpace)
+
+prose fill-and-stroke-styles: It follows the same rendering rule as CSS 'conic-gradient' and it is equivalent to CSS 'conic-gradient(from _adjustedStartAngle_rad at _x_px _y_px, _angularColorStopList_)'.
+
+  operation TheCSSConicGradientOf(gradient)
+    let adjustedStartAngle = gradient.[[start angle]] + Pi() / 2
+    let angularColorStopList = « »
+    for each stop in gradient.[[stops]]
+      #append(« stop.[[color]], 100 * stop.[[offset]] », angularColorStopList)
+    return Record { [[from]]: adjustedStartAngle, [[at]]: gradient.[[center]], [[color stops]]: angularColorStopList }
+
+prose fill-and-stroke-styles: Initially, a pattern's transformation matrix must be the identity matrix.
+
+  operation initial CanvasPattern(object)
+    set object.[[CanvasPattern]] = true
+    set object.[[transformation matrix]] = Matrix2D(1, 0, 0, 1, 0, 0)
+    set object.[[not origin-clean]] = false
+
+helper dom-context-2d-createpattern: “a new `CanvasPattern` object with the image _image_ and the repetition behavior given by _repetition_”
+
+  operation NewCanvasPattern(image, repetition)
+    let pattern = NewObject(TheInterface("CanvasPattern"))
+    set pattern.[[image]] = CopyOfABitmap(TheSourceImageOf(image))
+    set pattern.[[repetition]] = repetition
+    return pattern
+
+prose fill-and-stroke-styles: If a radial gradient or repeated pattern is used when the transformation matrix is singular, then the resulting style must be transparent black (otherwise the gradient or pattern would be collapsed to a point or line, leaving the other pixels undefined).
+
+  operation TheStyleToPaintWith(context, style)
+    if IsSingular(context.[[current transformation matrix]]) is false then return style
+    if style is an Object with slot [[CanvasPattern]] and style.[[repetition]] is not "no-repeat" then return TransparentBlack()
+    if style is an Object with slot [[CanvasGradient]] and style.[[kind]] is ~radial~ then return TransparentBlack()
+    return style
+
+# Rectangles.
+
+prose drawing-rectangles-to-the-bitmap: The current transformation matrix must be applied to the following four coordinates, which form the path that must then be closed to get the specified rectangle: (_x_, _y_), (_x_+_w_, _y_), (_x_+_w_, _y_+_h_), (_x_, _y_+_h_).
+
+  operation TheRectangleAsAPath(context, x, y, w, h)
+    let path = NewPath()
+    perform AddASubpathOfLines(path, TransformedPoints(« « x, y », « x + w, y », « x + w, y + h », « x, y + h » », context.[[current transformation matrix]]), true)
+    return path
+
+prose drawing-rectangles-to-the-bitmap: If both _w_ and _h_ are zero, the path has a single subpath with just one point (_x_, _y_), and no lines, and this method thus has no effect (the trace a path algorithm returns an empty path in that case).
+
+  operation ThePathOfTheRectangle(context, x, y, w, h)
+    let path = NewPath()
+    let matrix = context.[[current transformation matrix]]
+    if w is 0 and h is 0 then perform AddASubpathOfLines(path, TransformedPoints(« « x, y » », matrix), false)
+    else if w is 0 or h is 0 then perform AddASubpathOfLines(path, TransformedPoints(« « x, y », « x + w, y + h » », matrix), false)
+    else perform AddASubpathOfLines(path, TransformedPoints(« « x, y », « x + w, y », « x + w, y + h », « x, y + h » », matrix), true)
+    return path
+
+helper drawing-rectangles-to-the-bitmap: “Paint the specified rectangular area using this's fill style.”
+
+  operation PaintTheRectangle(context, x, y, w, h, style)
+    perform FillAPath(context, TheRectangleAsAPath(context, x, y, w, h), style, "nonzero")
+
+# Measuring text.
+
+prose dom-context-2d-measuretext: The `measureText`(_text_) method steps are to run the text preparation algorithm, passing it _text_ and the object implementing the `CanvasText` interface, and then using the returned inline box return a new `TextMetrics` object with members behaving as described in the following list:
+
+  operation CanvasText.measureText(thisObject, text)
+    let (glyphs, physicalAlignment, inlineBox) = TheTextPreparationAlgorithm(text, thisObject)
+    let metrics = NewObject(TheInterface("TextMetrics"))
+    let baseline = TheLineOfTheTextBaseline(inlineBox, thisObject.[[textBaseline]])
+    let box = TheBoundingRectangleOf(glyphs)
+    note "The origin of the glyphs is the anchor point: the alignment point on the baseline."
+    set metrics.[[width]] = TheWidthOf(inlineBox)
+    set metrics.[[actualBoundingBoxLeft]] = 0 - box.[[left]]
+    set metrics.[[actualBoundingBoxRight]] = box.[[right]]
+    set metrics.[[fontBoundingBoxAscent]] = baseline - TheAscentMetricOf(inlineBox)
+    set metrics.[[fontBoundingBoxDescent]] = TheDescentMetricOf(inlineBox) - baseline
+    set metrics.[[actualBoundingBoxAscent]] = 0 - box.[[top]]
+    set metrics.[[actualBoundingBoxDescent]] = box.[[bottom]]
+    set metrics.[[emHeightAscent]] = baseline - TheBaselineOf(inlineBox, "em-over")
+    set metrics.[[emHeightDescent]] = TheBaselineOf(inlineBox, "em-under") - baseline
+    set metrics.[[hangingBaseline]] = baseline - TheBaselineOf(inlineBox, "hanging")
+    set metrics.[[alphabeticBaseline]] = baseline - TheBaselineOf(inlineBox, "alphabetic")
+    set metrics.[[ideographicBaseline]] = baseline - TheBaselineOf(inlineBox, "ideographic-under")
+    return metrics
+
+helper text-styles: “The keywords map to these alignment points as follows”: the line of a value of `textBaseline`, as a height in the inline box, which grows downwards
+
+  operation TheLineOfTheTextBaseline(inlineBox, value)
+    if value is "top" then return TheBaselineOf(inlineBox, "em-over")
+    if value is "hanging" then return TheBaselineOf(inlineBox, "hanging")
+    if value is "middle" then return (TheBaselineOf(inlineBox, "em-over") + TheBaselineOf(inlineBox, "em-under")) / 2
+    if value is "alphabetic" then return TheBaselineOf(inlineBox, "alphabetic")
+    if value is "ideographic" then return TheBaselineOf(inlineBox, "ideographic-under")
+    return TheBaselineOf(inlineBox, "em-under")
+
+helper text-preparation-algorithm: “the top of the em box of the first available font of the inline box”
+
+  operation TheTopOfTheEmBoxOf(inlineBox)
+    return TheBaselineOf(inlineBox, "em-over")
+
+helper text-preparation-algorithm: “the bottom of the em box of the first available font of the inline box”
+
+  operation TheBottomOfTheEmBoxOf(inlineBox)
+    return TheBaselineOf(inlineBox, "em-under")
+
+# Painting paths.
+
+prose dom-context-2d-beginpath: The `beginPath()` method steps are to empty the list of subpaths in this's current default path so that it once again has zero subpaths.
+
+  operation CanvasDrawPath.beginPath(thisObject)
+    perform EmptyTheListOfSubpaths(thisObject)
+
+prose intended-path: Where the following method definitions use the term intended path for a `Path2D`-or-null _path_, it means _path_ itself if it is a `Path2D` object, or the current default path otherwise.
+
+  operation IntendedPath(context, path)
+    if path is an Object with slot [[Path2D]] then return TransformedPath(path.[[path]], context.[[current transformation matrix]])
+    return context.[[path]]
+
+prose dom-context-2d-fill: The `fill`(_fillRule_) method steps are to run the fill steps given this, null, and _fillRule_.
+
+  operation CanvasDrawPath.fill(thisObject, fillRule)
+    perform FillSteps(thisObject, null, fillRule)
+
+prose dom-context-2d-fill-path: The `fill`(_path_, _fillRule_) method steps are to run the fill steps given this, _path_, and _fillRule_.
+
+  operation CanvasDrawPath.fillOfDomContext2dFillPath(thisObject, path, fillRule)
+    perform FillSteps(thisObject, path, fillRule)
+
+prose fill-steps: The fill steps, given a `CanvasDrawPath` _context_, a `Path2D`-or-null _path_, and a fill rule _fillRule_, are to fill all the subpaths of the intended path for _path_, using _context_'s fill style, and using the fill rule indicated by _fillRule_. Open subpaths must be implicitly closed when being filled (without affecting the actual subpaths).
+
+  operation FillSteps(context, path, fillRule)
+    perform FillAPath(context, WithOpenSubpathsClosed(IntendedPath(context, path)), context.[[fill style]], fillRule)
+
+prose dom-context-2d-stroke: The `stroke()` method steps are to run the stroke steps given this and null.
+
+  operation CanvasDrawPath.stroke(thisObject)
+    perform StrokeSteps(thisObject, null)
+
+prose dom-context-2d-stroke-path: The `stroke`(_path_) method steps are to run the stroke steps given this and _path_.
+
+  operation CanvasDrawPath.strokeOfDomContext2dStrokePath(thisObject, path)
+    perform StrokeSteps(thisObject, path)
+
+prose stroke-steps: The stroke steps, given a `CanvasDrawPath` _context_ and a `Path2D`-or-null _path_, are to trace the intended path for _path_, using _context_'s line styles as set by its `CanvasPathDrawingStyles` mixin, and then fill the resulting path using _context_'s stroke style, using the nonzero winding rule.
+
+  operation StrokeSteps(context, path)
+    perform FillAPath(context, TraceAPath(IntendedPath(context, path), context), context.[[stroke style]], "nonzero")
+
+helper fill-steps: “fill all the subpaths of” a path, with a style and a fill rule. Paths “must be subject to shadow effects, global alpha, the clipping region, and the current compositing and blending operator”, which is what painting a shape does
+
+  operation FillAPath(context, path, style, fillRule)
+    perform PaintAShapeOrImage(context, shape { [[path]]: path, [[fill rule]]: fillRule, [[style]]: TheStyleToPaintWith(context, style) })
+
+prose dom-context-2d-clip: The `clip`(_fillRule_) method steps are to run the clip steps given this, null, and _fillRule_.
+
+  operation CanvasDrawPath.clip(thisObject, fillRule)
+    perform ClipSteps(thisObject, null, fillRule)
+
+prose dom-context-2d-clip-path: The `clip`(_path_, _fillRule_) method steps are to run the clip steps given this, _path_, and _fillRule_.
+
+  operation CanvasDrawPath.clipOfDomContext2dClipPath(thisObject, path, fillRule)
+    perform ClipSteps(thisObject, path, fillRule)
+
+prose clip-steps: The clip steps, given a `CanvasDrawPath` _context_, a `Path2D`-or-null _path_, and a fill rule _fillRule_, are to create a new clipping region by calculating the intersection of _context_'s current clipping region and the area described by the intended path for _path_, using the fill rule indicated by _fillRule_. Open subpaths must be implicitly closed when computing the clipping region, without affecting the actual subpaths. The new clipping region replaces the current clipping region.
+
+  operation ClipSteps(context, path, fillRule)
+    let region = #copy(context.[[clipping region]])
+    #append(« WithOpenSubpathsClosed(IntendedPath(context, path)), fillRule », region)
+    set context.[[clipping region]] = region
+
+prose drawing-paths-to-the-canvas: When the context is initialized, its current clipping region must be set to the largest infinite surface (i.e. by default, no clipping occurs).
+
+  operation InitialClippingRegion(object)
+    set object.[[clipping region]] = « »
+
+prose dom-context-2d-ispointinpath: The `isPointInPath`(_x_, _y_, _fillRule_) method steps are to return the result of the is point in path steps given this, null, _x_, _y_, and _fillRule_.
+
+  operation CanvasDrawPath.isPointInPath(thisObject, x, y, fillRule)
+    return IsPointInPathSteps(thisObject, null, x, y, fillRule)
+
+prose dom-context-2d-ispointinpath-path: The `isPointInPath`(_path_, _x_, _y_, _fillRule_) method steps are to return the result of the is point in path steps given this, _path_, _x_, _y_, and _fillRule_.
+
+  operation CanvasDrawPath.isPointInPathOfDomContext2dIspointinpathPath(thisObject, path, x, y, fillRule)
+    return IsPointInPathSteps(thisObject, path, x, y, fillRule)
+
+prose dom-context-2d-ispointinstroke: The `isPointInStroke`(_x_, _y_) method steps are to return the result of the is point in stroke steps given this, null, _x_, and _y_.
+
+  operation CanvasDrawPath.isPointInStroke(thisObject, x, y)
+    return IsPointInStrokeSteps(thisObject, null, x, y)
+
+prose dom-context-2d-ispointinstroke-path: The `isPointInStroke`(_path_, _x_, _y_) method steps are to return the result of the is point in stroke steps given this, _path_, _x_, and _y_.
+
+  operation CanvasDrawPath.isPointInStrokeOfDomContext2dIspointinstrokePath(thisObject, path, x, y)
+    return IsPointInStrokeSteps(thisObject, path, x, y)
+
+prose dom-context-2d-drawfocusifneeded: The `drawFocusIfNeeded`(_element_) method steps are to draw focus if needed given this, _element_, and this's current default path.
+
+  operation CanvasUserInterface.drawFocusIfNeeded(thisObject, element)
+    perform DrawFocusIfNeeded(thisObject, element, thisObject.[[path]])
+
+prose dom-context-2d-drawfocusifneeded-path-element: The `drawFocusIfNeeded`(_path_, _element_) method steps are to draw focus if needed given this, _element_, and _path_.
+
+  operation CanvasUserInterface.drawFocusIfNeededOfDomContext2dDrawfocusifneededPathElement(thisObject, path, element)
+    perform DrawFocusIfNeeded(thisObject, element, IntendedPath(thisObject, path))
+
+# Images.
+
+prose dom-context-2d-drawimage: Objects that implement the `CanvasDrawImage` interface have the `drawImage()` method to draw images.
+
+  operation CanvasDrawImage.drawImage(thisObject, image, dx, dy)
+    perform ? DrawAnImage(thisObject, image, ~not given~, ~not given~, ~not given~, ~not given~, dx, dy)
+
+prose dom-context-2d-drawimage: Objects that implement the `CanvasDrawImage` interface have the `drawImage()` method to draw images.
+
+  operation CanvasDrawImage.drawImageWithASize(thisObject, image, dx, dy, dw, dh)
+    perform ? DrawAnImage(thisObject, image, ~not given~, ~not given~, ~not given~, ~not given~, dx, dy, dw, dh)
+
+prose dom-context-2d-drawimage: Objects that implement the `CanvasDrawImage` interface have the `drawImage()` method to draw images.
+
+  operation CanvasDrawImage.drawImageWithASource(thisObject, image, sx, sy, sw, sh, dx, dy, dw, dh)
+    perform ? DrawAnImage(thisObject, image, sx, sy, sw, sh, dx, dy, dw, dh)
+
+prose image-sources-for-2d-rendering-contexts: When a `CanvasImageSource` object represents an `HTMLOrSVGImageElement`, the element's image must be used as the source image.
+
+  operation TheSourceImageOf(image)
+    if IsAValueOfTheIDLType(image, TheIDLType("HTMLOrSVGImageElement")) is true then return TheDefaultImageOf(TheMediaDataOf(image))
+    if image is an Object with slot [[HTMLVideoElement]] then return TheFrameAtTheCurrentPlaybackPosition(image)
+    if image is an Object with slot [[VideoFrame]] then return ThePixelDataOfAVideoFrame(image)
+    return image.[[bitmap]]
+
+prose image-sources-for-2d-rendering-contexts: When a `CanvasImageSource` object represents an `HTMLVideoElement`, then the frame at the current playback position when the method with the argument is invoked must be used as the source image when rendering the image for `CanvasRenderingContext2D` APIs, and the source image's dimensions must be the natural width and natural height of the media resource (i.e., after any aspect-ratio correction has been applied).
+
+  operation TheSourceDimensionsOf(image)
+    if image is an Object with slot [[HTMLVideoElement]] then return « TheNaturalWidthOf(image), TheNaturalHeightOf(image) »
+    if image is an Object with slot [[VideoFrame]] then return « image.[[display width]], image.[[display height]] »
+    let source = TheSourceImageOf(image)
+    return « TheWidthOfTheBitmap(source), TheHeightOfTheBitmap(source) »
+
+helper drawing-images: “If the _sx_, _sy_, _sw_, and _sh_ arguments are omitted, then they must default to 0, 0, the image's natural width in image pixels, and the image's natural height in image pixels, respectively. If the image has no natural dimensions, then the concrete object size must be used instead, …, and the default object size being the size of the output bitmap.”
+
+  operation TheSizeThatIsDrawnOf(image, context)
+    if HasNoNaturalDimensions(TheSourceImageOf(image)) is false then return TheSourceDimensionsOf(image)
+    let bitmap = context.[[output bitmap]]
+    return TheConcreteObjectSizeOf(TheSourceImageOf(image), TheWidthOfTheBitmap(bitmap), TheHeightOfTheBitmap(bitmap))
+
+helper drawing-images: the width of the source rectangle
+
+  operation TheSourceWidth(optional sw, image, context)
+    if sw is present then return sw
+    return TheSizeThatIsDrawnOf(image, context)[0]
+
+helper drawing-images: the height of the source rectangle
+
+  operation TheSourceHeight(optional sh, image, context)
+    if sh is present then return sh
+    return TheSizeThatIsDrawnOf(image, context)[1]
+
+helper drawing-images: “Paint the region of the _image_ argument specified by the source rectangle on the region of the rendering context's output bitmap specified by the destination rectangle, after applying the current transformation matrix to the destination rectangle.”
+
+  operation PaintTheRegionOfTheImage(context, image, source, destination)
+    perform PaintAShapeOrImage(context, image region { [[image]]: TheSourceImageOf(image), [[source rectangle]]: source, [[destination rectangle]]: destination, [[matrix]]: context.[[current transformation matrix]], [[quality]]: TheInterpolationQualityOf(context) })
+
+prose dom-context-2d-putimagedata-short: The `putImageData`(_imageData_, _dx_, _dy_) method steps are to put pixels from an `ImageData` onto a bitmap, given _imageData_, this's output bitmap, _dx_, _dy_, 0, 0, _imageData_'s `width`, and _imageData_'s `height`.
+
+  operation CanvasImageData.putImageData(thisObject, imageData, dx, dy)
+    perform ? PutPixelsFromAnImageDataOntoABitmap(imageData, thisObject.[[output bitmap]], dx, dy, 0, 0, imageData.[[width]], imageData.[[height]])
+
+prose dom-context-2d-putimagedata: The `putImageData`(_imageData_, _dx_, _dy_, _dirtyX_, _dirtyY_, _dirtyWidth_, _dirtyHeight_) method steps are to put pixels from an `ImageData` onto a bitmap, given _imageData_, this's output bitmap, _dx_, _dy_, _dirtyX_, _dirtyY_, _dirtyWidth_, and _dirtyHeight_.
+
+  operation CanvasImageData.putImageDataWithADirtyRectangle(thisObject, imageData, dx, dy, dirtyX, dirtyY, dirtyWidth, dirtyHeight)
+    perform ? PutPixelsFromAnImageDataOntoABitmap(imageData, thisObject.[[output bitmap]], dx, dy, dirtyX, dirtyY, dirtyWidth, dirtyHeight)
+
+# Compositing, smoothing, shadows and filters.
+
+prose concept-canvas-global-alpha: The value ranges from 0.0 (fully transparent) to 1.0 (no additional transparency). It must initially have the value 1.0.
+
+  operation InitialCanvasCompositing(object)
+    set object.[[global alpha]] = 1
+    perform InitialCompositingOperator(object)
+
+prose current-compositing-and-blending-operator: Initially, it must be set to *"source-over"*.
+
+  operation InitialCompositingOperator(object)
+    set object.[[current compositing and blending operator]] = "source-over"
+
+prose dom-context-2d-globalalpha: The `globalAlpha` getter steps are to return this's global alpha.
+
+  operation get CanvasCompositing.globalAlpha(thisObject)
+    return thisObject.[[global alpha]]
+
+prose dom-context-2d-globalcompositeoperation: The `globalCompositeOperation` getter steps are to return this's current compositing and blending operator.
+
+  operation get CanvasCompositing.globalCompositeOperation(thisObject)
+    return thisObject.[[current compositing and blending operator]]
+
+prose dom-context-2d-imagesmoothingenabled: When the object implementing the `CanvasImageSmoothing` interface is created, the attribute must be set to true.
+
+  operation InitialCanvasImageSmoothing(object)
+    set object.[[imageSmoothingEnabled]] = true
+    perform InitialImageSmoothingQuality(object)
+
+prose dom-context-2d-imagesmoothingquality: When the object implementing the `CanvasImageSmoothing` interface is created, the attribute must be set to *"low"*.
+
+  operation InitialImageSmoothingQuality(object)
+    set object.[[imageSmoothingQuality]] = "low"
+
+prose dom-context-2d-imagesmoothingenabled: The `imageSmoothingEnabled` attribute, on getting, must return the last value it was set to.
+
+  operation get CanvasImageSmoothing.imageSmoothingEnabled(thisObject)
+    return thisObject.[[imageSmoothingEnabled]]
+
+prose dom-context-2d-imagesmoothingenabled: On setting, it must be set to the new value.
+
+  operation set CanvasImageSmoothing.imageSmoothingEnabled(thisObject, givenValue)
+    set thisObject.[[imageSmoothingEnabled]] = givenValue
+
+prose dom-context-2d-imagesmoothingquality: The `imageSmoothingQuality` attribute, on getting, must return the last value it was set to.
+
+  operation get CanvasImageSmoothing.imageSmoothingQuality(thisObject)
+    return thisObject.[[imageSmoothingQuality]]
+
+prose dom-context-2d-imagesmoothingquality: On setting, it must be set to the new value.
+
+  operation set CanvasImageSmoothing.imageSmoothingQuality(thisObject, givenValue)
+    set thisObject.[[imageSmoothingQuality]] = givenValue
+
+prose concept-canvasshadowstyles-shadow-color: Initially, it must be transparent black.
+
+  operation InitialCanvasShadowStyles(object)
+    set object.[[shadow color]] = TransparentBlack()
+    perform InitialShadowOffsets(object)
+    perform InitialShadowBlur(object)
+
+prose shadows: When the context is created, the shadow offset attributes must initially have the value 0.
+
+  operation InitialShadowOffsets(object)
+    set object.[[shadowOffsetX]] = 0
+    set object.[[shadowOffsetY]] = 0
+
+prose shadows: When the context is created, the `shadowBlur` attribute must initially have the value 0.
+
+  operation InitialShadowBlur(object)
+    set object.[[shadowBlur]] = 0
+
+prose dom-context-2d-shadowcolor: The `shadowColor` getter steps are to return the serialization of this's shadow color with HTML-compatible serialization requested.
+
+  operation get CanvasShadowStyles.shadowColor(thisObject)
+    return SerializeAColorForHTML(thisObject.[[shadow color]])
+
+prose shadows: On getting, they must return their current value.
+
+  operation get CanvasShadowStyles.shadowOffsetX(thisObject)
+    return thisObject.[[shadowOffsetX]]
+
+prose shadows: On getting, they must return their current value.
+
+  operation get CanvasShadowStyles.shadowOffsetY(thisObject)
+    return thisObject.[[shadowOffsetY]]
+
+prose shadows: On setting, the attribute being set must be set to the new value, except if the value is infinite or NaN, in which case the new value must be ignored.
+
+  operation set CanvasShadowStyles.shadowOffsetX(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
+    set thisObject.[[shadowOffsetX]] = givenValue
+
+prose shadows: On setting, the attribute being set must be set to the new value, except if the value is infinite or NaN, in which case the new value must be ignored.
+
+  operation set CanvasShadowStyles.shadowOffsetY(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) then return ~unused~
+    set thisObject.[[shadowOffsetY]] = givenValue
+
+prose shadows: On getting, the attribute must return its current value.
+
+  operation get CanvasShadowStyles.shadowBlur(thisObject)
+    return thisObject.[[shadowBlur]]
+
+prose shadows: On setting, the attribute must be set to the new value, except if the value is negative, infinite or NaN, in which case the new value must be ignored.
+
+  operation set CanvasShadowStyles.shadowBlur(thisObject, givenValue)
+    if givenValue is one of (NaN𝔽, +∞𝔽, -∞𝔽) or givenValue < 0 then return ~unused~
+    set thisObject.[[shadowBlur]] = givenValue
+
+prose when-shadows-are-drawn: Shadows are only drawn if the opacity component of the alpha component of the shadow color is nonzero and either the `shadowBlur` is nonzero, or the `shadowOffsetX` is nonzero, or the `shadowOffsetY` is nonzero.
+
+  operation AreShadowsDrawn(context)
+    if TheAlphaComponentOf(context.[[shadow color]]) is 0 then return false
+    if context.[[shadowBlur]] is not 0 or context.[[shadowOffsetX]] is not 0 or context.[[shadowOffsetY]] is not 0 then return true
+    return false
+
+prose concept-canvas-current-filter: Initially the current filter is set to the string *"none"*.
+
+  operation InitialCanvasFilters(object)
+    set object.[[current filter]] = "none"
+    set object.[[font size of the filter]] = 10
+
+prose filters: The `filter` getter steps are to return this's current filter.
+
+  operation get CanvasFilters.filter(thisObject)
+    return thisObject.[[current filter]]
+
+prose filters: If the value of the current filter is a string parseable as a <filter-value-list> with a reference to an SVG filter in an external resource document and that document is not loaded when a drawing operation is invoked, then the drawing operation must proceed with no filtering.
+
+  operation AreTheExternalFiltersLoaded(filter)
+    for each reference in TheExternalReferencesOf(filter)
+      if IsTheDocumentLoaded(reference) is false then return false
+    return true
+
+helper dom-context2d-putimagedata-common: “set the pixel with coordinate (_dx_+_x_, _dy_+_y_) in _bitmap_ to the color of the pixel at coordinate (_x_, _y_) in the _imageData_ data structure's bitmap, converted from _imageData_'s `colorSpace` to the color space of _bitmap_ using 'relative-colorimetric' rendering intent”
+
+  operation SetThePixelsOfTheDirtyRectangle(imageData, bitmap, dx, dy, dirtyX, dirtyY, dirtyWidth, dirtyHeight)
+    let y = dirtyY
+    while y < dirtyY + dirtyHeight
+      let x = dirtyX
+      while x < dirtyX + dirtyWidth
+        if dx + x >= 0 and dx + x < bitmap.[[width]] and dy + y >= 0 and dy + y < bitmap.[[height]] then
+          let color = TheColorConvertedBetween(ThePixelOfAnImageData(imageData, x, y), imageData.[[colorSpace]], bitmap.[[color space]])
+          perform SetThePixel(bitmap, « dx + x, dy + y », AsStoredInTheOutputBitmap(AsAPixelOf(bitmap, color)))
+        set x = x + 1
+      set y = y + 1
+
+# The ImageBitmap rendering context and OffscreenCanvas.
+
+helper set-an-imagebitmaprenderingcontext's-output-bitmap: “the numeric value of _canvas_'s `width` attribute”. An `OffscreenCanvas` has no content attributes, and its `width` is a number already
+
+  operation TheWidthOfACanvas(canvas)
+    if canvas is an Object with slot [[OffscreenCanvas]] then return canvas.[[width]]
+    return TheNumericValueOf(canvas, "width")
+
+helper set-an-imagebitmaprenderingcontext's-output-bitmap: “the numeric value of _canvas_'s `height` attribute”, the same way
+
+  operation TheHeightOfACanvas(canvas)
+    if canvas is an Object with slot [[OffscreenCanvas]] then return canvas.[[height]]
+    return TheNumericValueOf(canvas, "height")
+
+helper offscreencanvas-placeholder: “a weak reference to a placeholder `canvas` element”: when the element is gone, its target is ~empty~, as that of a WeakRef of ECMA-262 is
+
+  operation WeakReferenceTo(element)
+    return weak reference { [[WeakRefTarget]]: element }
+
+prose concept-imagebitmaprenderingcontext-output-bitmap: An `ImageBitmapRenderingContext` object has an output bitmap, which is a reference to bitmap data.
+
+  operation initial ImageBitmapRenderingContext(object)
+    set object.[[ImageBitmapRenderingContext]] = true
+    set object.[[canvas]] = null
+    set object.[[output bitmap]] = null
+    set object.[[bitmap mode]] = ~blank~
+    set object.[[alpha]] = true
+
+prose concept-imagebitmaprenderingcontext-alpha: When an `ImageBitmapRenderingContext` object has its alpha flag set to false, the contents of the `canvas` element to which the context is bound are obtained by compositing the context's output bitmap onto an opaque black bitmap of the same size using the source-over compositing operator.
+
+  operation TheContentsOfACanvas(canvas)
+    let context = canvas.[[rendering context]]
+    if context is an Object with slot [[ImageBitmapRenderingContext]] and context.[[alpha]] is false then return CompositedOntoOpaqueBlack(canvas.[[bitmap]])
+    return canvas.[[bitmap]]
+
+prose dom-imagebitmaprenderingcontext-canvas: The `canvas` attribute must return the value it was initialized to when the object was created.
+
+  operation get ImageBitmapRenderingContext.canvas(thisObject)
+    return thisObject.[[canvas]]
+
+prose offscreencanvas-context-mode: An `OffscreenCanvas` object can have a rendering context bound to it. Initially, it does not have a bound rendering context.
+
+  operation initial OffscreenCanvas(object)
+    set object.[[OffscreenCanvas]] = true
+    set object.[[context mode]] = ~none~
+    set object.[[rendering context]] = null
+    set object.[[placeholder canvas element]] = null
+    set object.[[inherited language]] = ""
+    set object.[[inherited direction]] = "ltr"
+    set object.[[Detached]] = false
+
+prose dom-offscreencanvas-width: If either the `width` or `height` attributes of an `OffscreenCanvas` object are set (to a new value or to the same value as before) and the `OffscreenCanvas` object's context mode is 2d, then reset the rendering context to its default state and resize the `OffscreenCanvas` object's bitmap to the new values of the `width` and `height` attributes.
+
+  operation WhenTheSizeOfAnOffscreenCanvasIsSet(object)
+    if object.[[context mode]] is ~2d~ then perform ResetTheRenderingContextToItsDefaultState(object.[[rendering context]]); perform ResizeTheBitmap(object.[[bitmap]], object.[[width]], object.[[height]])
+    else if object.[[context mode]] is ~webgl~ or object.[[context mode]] is ~webgl2~ then perform FollowTheResizingOfWebGL(object)
+    else if object.[[context mode]] is ~webgpu~ then perform FollowTheResizingOfWebGPU(object)
+    else if object.[[context mode]] is ~none~ then set object.[[bitmap]] = TheBitmapOfANewObject(object.[[width]], object.[[height]])
+    else if object.[[context mode]] is ~bitmaprenderer~ and object.[[rendering context]].[[bitmap mode]] is ~blank~ then perform SetAnImageBitmapRenderingContextsOutputBitmap(object.[[rendering context]])
+
+prose offscreencanvas-bitmap: The width and height of the bitmap are equal to the values of the `width` and `height` attributes of the `OffscreenCanvas` object.
+
+  operation get OffscreenCanvas.width(thisObject)
+    return thisObject.[[width]]
+
+prose dom-offscreencanvas-width: If either the `width` or `height` attributes of an `OffscreenCanvas` object are set (to a new value or to the same value as before) and the `OffscreenCanvas` object's context mode is 2d, then reset the rendering context to its default state and resize the `OffscreenCanvas` object's bitmap to the new values of the `width` and `height` attributes.
+
+  operation set OffscreenCanvas.width(thisObject, givenValue)
+    set thisObject.[[width]] = givenValue
+    perform WhenTheSizeOfAnOffscreenCanvasIsSet(thisObject)
+
+prose offscreencanvas-bitmap: The width and height of the bitmap are equal to the values of the `width` and `height` attributes of the `OffscreenCanvas` object.
+
+  operation get OffscreenCanvas.height(thisObject)
+    return thisObject.[[height]]
+
+prose dom-offscreencanvas-height: If either the `width` or `height` attributes of an `OffscreenCanvas` object are set (to a new value or to the same value as before) and the `OffscreenCanvas` object's context mode is 2d, then reset the rendering context to its default state and resize the `OffscreenCanvas` object's bitmap to the new values of the `width` and `height` attributes.
+
+  operation set OffscreenCanvas.height(thisObject, givenValue)
+    set thisObject.[[height]] = givenValue
+    perform WhenTheSizeOfAnOffscreenCanvasIsSet(thisObject)
+
+prose offscreencanvas-placeholder: An `OffscreenCanvas` object may hold a weak reference to a placeholder `canvas` element, which is typically in the DOM, whose embedded content is provided by the `OffscreenCanvas` object. The bitmap of the `OffscreenCanvas` object is pushed to the placeholder `canvas` element as part of the `OffscreenCanvas`'s relevant agent's event loop's update the rendering steps.
+
+  operation PushTheBitmapToThePlaceholder(object)
+    let reference = object.[[placeholder canvas element]]
+    if reference is null or reference.[[WeakRefTarget]] is ~empty~ then return ~unused~
+    let element = reference.[[WeakRefTarget]]
+    set element.[[bitmap]] = CopyOfABitmap(object.[[bitmap]])
+
+# Serializing a bitmap.
+
+prose a-serialisation-of-the-bitmap-as-a-file: When a user agent is to create a serialization of the bitmap as a file, given a _type_ and an optional _quality_, it must create an image file in the format given by _type_. If an error occurs during the creation of the image file (e.g. an internal encoder error), then the result of the serialization is null.
+
+  operation SerializeTheBitmapAsAFile(bitmap, type, optional quality)
+    let format = TheFormatForTheType(type)
+    let used = ~default quality~
+    if format is not "image/png" and quality is present and quality is a Number and quality >= 0 and quality <= 1 then set used = quality
+    return AnImageFileOf(bitmap, format, used)
+
+prose serialising-bitmaps-to-a-file: If _type_ is supplied, then it must be interpreted as a MIME type giving the format to use. If the type has any parameters, then it must be treated as not supported.
+
+  operation TheFormatForTheType(type)
+    let lower = ASCIILowercase(type)
+    if HasParameters(lower) is true then return "image/png"
+    if TheUserAgentSupportsTheImageType(lower) is true then return lower
+    return "image/png"
+
+open serialising-bitmaps-to-a-file: User agents must support PNG (*"image/png"*). User agents may support other types. If the user agent does not support the requested type, then it must create the file using the PNG format.
+  chosen: JPEG and WebP beside PNG, as Chromium 159 and Firefox 162 have them. Firefox has BMP, too.
+
+  operation TheUserAgentSupportsTheImageType(type)
+    if type is "image/png" or type is "image/jpeg" or type is "image/webp" then return true
+    return false
+
+# Premultiplied alpha.
+
+prose convert-to-premultiplied: Converting a color value from a non-premultiplied representation to a premultiplied one involves multiplying the color's red, green, and blue components by its alpha component (remapping the range of the alpha component such that *"fully transparent"* is 0, and *"fully opaque"* is 1).
+
+  operation ConvertToPremultiplied(color)
+    let (red, green, blue, alpha) = color
+    return « red * alpha, green * alpha, blue * alpha, alpha »
+
+prose convert-from-premultiplied: Converting a color value from a premultiplied representation to a non-premultiplied one involves the inverse: dividing the color's red, green, and blue components by its alpha component.
+
+  operation ConvertFromPremultiplied(color)
+    let (red, green, blue, alpha) = color
+    if alpha is 0 then return « 0, 0, 0, 0 »
+    return « red / alpha, green / alpha, blue / alpha, alpha »
+
+# What other sentences say.
+
+prose 2dcontext: If a point is not outside a shape, it is inside the shape.
+  ignores context: the point is in the space of the canvas, and so is the path
+
+  operation IsInsideThePath(context, path, x, y, fillRule)
+    if IsOnThePath(path, x, y) is true then return true
+    if IsOutsideThePath(path, x, y, fillRule) is true then return false
+    return true
+
+prose dom-context-2d-fillrule-nonzero: The *"nonzero"* value indicates the nonzero winding rule, wherein a point is considered to be outside a shape if the number of times a half-infinite straight line drawn from that point crosses the shape's path going in one direction is equal to the number of times it crosses the path going in the other direction.
+
+  operation IsOutsideByTheNonzeroWindingRule(path, x, y)
+    let (one, other) = TheCrossingsOfARayFrom(WithOpenSubpathsClosed(path), x, y)
+    if one is other then return true
+    return false
+
+prose dom-context-2d-fillrule-evenodd: The *"evenodd"* value indicates the even-odd rule, wherein a point is considered to be outside a shape if the number of times a half-infinite straight line drawn from that point crosses the shape's path is even.
+
+  operation IsOutsideByTheEvenOddRule(path, x, y)
+    let (one, other) = TheCrossingsOfARayFrom(WithOpenSubpathsClosed(path), x, y)
+    if (one + other) modulo 2 is 0 then return true
+    return false
+
+prose fill-rule: The `CanvasFillRule` enumeration is used to select the fill rule algorithm by which to determine if a point is inside or outside a path.
+
+  operation IsOutsideThePath(path, x, y, fillRule)
+    if fillRule is "evenodd" then return IsOutsideByTheEvenOddRule(path, x, y)
+    return IsOutsideByTheNonzeroWindingRule(path, x, y)
+
+helper fill-steps: “Open subpaths must be implicitly closed”, without affecting the actual subpaths
+
+  operation WithOpenSubpathsClosed(path)
+    let out = CopyOfAPath(path)
+    for each one in out.[[subpaths]]
+      set one.[[closed]] = true
+    return out
+
+prose dom-context-2d-imagesmoothingquality-low: The *"low"* value indicates a preference for a low level of image interpolation quality. Low-quality image interpolation may be more computationally efficient than higher settings.
+
+  operation TheInterpolationQualityOf(context)
+    if context.[[imageSmoothingEnabled]] is false then return 0
+    return TheLevelOfAQuality(context.[[imageSmoothingQuality]])
+
+prose dom-context-2d-imagesmoothingquality-high: The *"high"* value indicates a preference for a high level of image interpolation quality. High-quality image interpolation may be more computationally expensive than lower settings.
+
+  operation TheLevelOfAQuality(quality)
+    if quality is "low" then return 1
+    if quality is "medium" then return 2
+    return 3
+
+prose text-styles: Font family names must be interpreted in the context of the font style source object when the font is to be used; any fonts embedded using `@font-face` or loaded using `FontFace` objects that are visible to the font style source object must therefore be available once they are loaded. (Each font style source object has a font source, which determines what fonts are available.) If a font is used before it is fully loaded, or if the font style source object does not have that font in scope at the time the font is to be used, then it must be treated as if it was an unknown font, falling back to another as described by the relevant CSS specifications.
+
+  operation TheFontFacesToDrawWith(object)
+    let source = TheFontSourceOf(object)
+    return all face in TheFontFaceSetOf(source).[[set entries]] satisfying (face.[[status]] is "loaded")
+
+helper text-preparation-algorithm: “a hypothetical infinitely-wide CSS line box containing a single inline box containing the text _text_, with the CSS content language set to _language_, and with its CSS properties set as follows”
+
+  operation TheInlineBoxOf(text, language, direction, font, target)
+    let properties = MapOf(« "direction", direction », « "font", font », « "font-kerning", target.[[fontKerning]] », « "font-stretch", target.[[fontStretch]] », « "font-variant-caps", target.[[fontVariantCaps]] », « "letter-spacing", target.[[letter spacing]] », « "text-rendering", target.[[textRendering]] », « "white-space", "pre" », « "word-spacing", target.[[word spacing]] »)
+    return TheInlineBoxInAnInfinitelyWideLineBox(text, language, properties, TheFontFacesToDrawWith(target))
+
+prose image-sources-for-2d-rendering-contexts: Specifically, when a `CanvasImageSource` object represents an animated image in an `HTMLOrSVGImageElement`, the user agent must use the default image of the animation (the one that the format defines is to be used when animation is not supported or is disabled), or, if there is no such image, the first frame of the animation, when rendering the image for `CanvasRenderingContext2D` APIs.
+
+  operation TheDefaultImageOf(media)
+    if media has no field [[frames]] then return media
+    if media has field [[default image]] then return media.[[default image]]
+    return media.[[frames]][0]
+
+prose fill-and-stroke-styles: The points in the linear gradient must be transformed as described by the current transformation matrix when rendering.
+
+  operation TheColorOfAGradientOnTheBitmap(context, gradient, x, y)
+    let (u, v) = ThePointBefore(context.[[current transformation matrix]], x, y)
+    if gradient.[[kind]] is ~linear~ then return TheColorOfALinearGradientAtAPoint(gradient, u, v, context.[[color space]])
+    if gradient.[[kind]] is ~radial~ then return TheColorOfARadialGradientAtAPoint(gradient, u, v, context.[[color space]])
+    return TheColorOfACSSConicGradientAtAPoint(TheCSSConicGradientOf(gradient), u, v, context.[[color space]])
+
+prose fill-and-stroke-styles: The resulting radial gradient must then be transformed as described by the current transformation matrix when rendering.
+
+  operation TheColorOfARadialGradientAtAPoint(gradient, x, y, colorSpace)
+    let (start, end) = gradient.[[circles]]
+    if start[0] is end[0] and start[1] is end[1] and start[2] is end[2] then return ~nothing painted~
+    let offset = TheLargestOffsetWhoseCircleHasThePoint(start, end, x, y)
+    if offset is ~none~ then return ~nothing painted~
+    return TheColorOfAGradientAt(gradient, offset, colorSpace)
+
+helper current-transformation-matrix: the point that a matrix moves to (_x_, _y_)
+
+  operation ThePointBefore(m, x, y)
+    let determinant = m.[[a]] * m.[[d]] - m.[[b]] * m.[[c]]
+    let u = x - m.[[e]]
+    let v = y - m.[[f]]
+    return « (m.[[d]] * u - m.[[c]] * v) / determinant, (m.[[a]] * v - m.[[b]] * u) / determinant »
+
+prose filters: Coordinates used in the value of the current filter are interpreted such that one pixel is equivalent to one SVG user space unit and to one canvas coordinate space unit. Filter coordinates are not affected by the current transformation matrix. The current transformation matrix affects only the input to the filter. Filters are applied in the output bitmap's coordinate space.
+
+  operation TheResultOfTheFilter(context, image)
+    let filters = ParseAFilterValueList(context.[[current filter]])
+    return TheImageAfterTheFilters(filters, image, Matrix2D(1, 0, 0, 1, 0, 0), context.[[font size of the filter]])
+
+prose filters: When the value of the current filter is a string parsable as a <filter-value-list> which defines lengths using percentages or using 'em' or 'ex' units, these must be interpreted relative to the computed value of the 'font-size' property of the font style source object at the time that the attribute is set. If the computed values are undefined for a particular case (e.g. because the font style source object is not an element or is not being rendered), then the relative keywords must be interpreted relative to the default value of the `font` attribute. The 'larger' and 'smaller' keywords are not supported.
+
+  operation TheFontSizeForTheFilter(context)
+    let source = TheFontStyleSourceObjectOf(context)
+    if IsAnElement(source) is false then return 10
+    let size = TheComputedValueOf(source, "font-size")
+    if size is ~undefined~ then return 10
+    return size
+
+prose drawing-model: When compositing onto the output bitmap, pixels that would fall outside of the output bitmap must be discarded.
+
+  operation CompositeWithinTheClippingRegion(image, context)
+    let bitmap = context.[[output bitmap]]
+    for each pixel in ThePixelsOf(bitmap)
+      let part = ThePartInTheClippingRegion(context.[[clipping region]], pixel)
+      if part > 0 then
+        let before = ThePixelAt(bitmap, pixel)
+        let color = CompositedBy(context.[[current compositing and blending operator]], ThePixelAt(image, pixel), ConvertFromPremultiplied(before))
+        perform SetThePixel(bitmap, pixel, MixedByThePart(before, AsStoredInTheOutputBitmap(AsAPixelOf(bitmap, color)), part))
+
+helper drawing-model: a clipping region is the paths that it was made of, each with its fill rule. Of a pixel that an edge of a path crosses, the part inside of the path is in the region, and of several paths the parts are multiplied (docs/open-points.md)
+
+  operation ThePartInTheClippingRegion(region, pixel)
+    let part = 1
+    for each one in region
+      set part = part * ThePartOfThePixelInside(one[0], one[1], pixel)
+    return part
+
+helper drawing-model: a pixel of which a part gets another color, both premultiplied
+
+  operation MixedByThePart(from, to, part)
+    let components = « »
+    let index = 0
+    while index < 4
+      #append(from[index] + (to[index] - from[index]) * part, components)
+      set index = index + 1
+    return components
+
+prose colour-spaces-and-colour-correction: Color space conversion must be applied to the canvas's backing store when rendering the canvas to the output device.
+
+  operation AsShownOnTheOutputDevice(bitmap, device)
+    return ConvertedToAColorSpace(bitmap, TheColorSpaceOfTheDevice(device))
+
+prose serialising-bitmaps-to-a-file: The image file's pixel data must be the bitmap's pixel data scaled to one image pixel per coordinate space unit, and if the file format used supports encoding resolution metadata, the resolution must be given as 96dpi (one image pixel per CSS pixel).
+
+  operation AnImageFileOf(bitmap, format, quality)
+    let pixels = WithoutAlphaWhereTheTypeHasNone(bitmap, format)
+    set pixels = InTheColorSpaceOfTheFile(pixels, format)
+    return EncodedAsAFile(format, pixels, TheBitDepthForTheFile(bitmap, format), quality, 96)
+
+prose serialising-bitmaps-to-a-file: For image types that do not support an alpha component, the serialized image must be the bitmap image composited onto an opaque black background using the source-over compositing operator.
+
+  operation WithoutAlphaWhereTheTypeHasNone(bitmap, format)
+    if format is "image/jpeg" then return CompositedOntoOpaqueBlack(bitmap)
+    return bitmap
+
+prose serialising-bitmaps-to-a-file: For image types that support color profiles, the serialized image must include a color profile indicating the color space of the underlying bitmap. For image types that do not support color profiles, the serialized image must be converted to the 'srgb' color space using 'relative-colorimetric' rendering intent.
+
+  operation InTheColorSpaceOfTheFile(bitmap, format)
+    if SupportsColorProfiles(format) is true then return bitmap
+    return ConvertedToAColorSpace(bitmap, "srgb")
+
+prose serialising-bitmaps-to-a-file: For image types that support multiple bit depths, the serialized image must use the bit depth that best preserves content of the underlying bitmap.
+
+  operation TheBitDepthForTheFile(bitmap, format)
+    if format is "image/png" and bitmap.[[color type]] is "float16" then return 16
+    return 8
+
+prose premultiplied-alpha-and-the-2d-rendering-context: A `CanvasRenderingContext2D`'s output bitmap and an `OffscreenCanvasRenderingContext2D`'s output bitmap must use premultiplied alpha to represent transparent colors.
+
+  operation AsStoredInTheOutputBitmap(color)
+    return ConvertToPremultiplied(color)
+
+prose concept-imagedata-bitmap-representation: An `ImageData` object represents a rectanglar bitmap with width equal to the ` width` attribute and height equal to the `height` attribute. The pixel values of this bitmap are stored in the ` data` attribute in left-to-right order, row by row from top to bottom, starting with 0 for the top left pixel, with the order and numerical representation of the color components of each pixel determined by the `pixelFormat` attribute. The color space of the pixel values of the bitmap is determined by the `colorSpace` attribute.
+
+  operation ThePixelOfAnImageData(imageData, x, y)
+    let start = 4 * (y * imageData.[[width]] + x)
+    let elements = « »
+    let index = 0
+    while index < 4
+      #append(TheElementOfATypedArray(imageData.[[data]], start + index), elements)
+      set index = index + 1
+    return TheColorOfTheElements(elements, imageData.[[pixelFormat]])
+
+prose dom-imagedatapixelformat-rgba-unorm8: The *"rgba-unorm8"* value indicates that the `data` attribute of an `ImageData` must be of type Uint8ClampedArray. The color components of each pixel must be stored in four sequential elements in the order of red, green, blue, and then alpha. Each element represents the 8-bit unsigned normalized value for that component.
+
+  operation TheColorOfTheElements(elements, pixelFormat)
+    if pixelFormat is "rgba-float16" then return TheColorOfFloatElements(elements)
+    let (red, green, blue, alpha) = elements
+    return « red / 255, green / 255, blue / 255, alpha / 255 »
+
+prose dom-imagedatapixelformat-rgba-float16: The *"rgba-float16"* value indicates that the `data` attribute of an `ImageData` must be of type Float16Array. The color components of each pixel must be stored in four sequential elements in the order of red, green, blue, and then alpha. Each element represents the value for that component.
+
+  operation TheColorOfFloatElements(elements)
+    let (red, green, blue, alpha) = elements
+    return « red, green, blue, alpha »
+
+helper concept-imagedata-bitmap-representation: “the image data of” an `ImageData` object, as a bitmap
+
+  operation TheBitmapOfAnImageData(imageData)
+    let rows = « »
+    let y = 0
+    while y < imageData.[[height]]
+      let row = « »
+      let x = 0
+      while x < imageData.[[width]]
+        #append(ThePixelOfAnImageData(imageData, x, y), row)
+        set x = x + 1
+      #append(row, rows)
+      set y = y + 1
+    return ABitmapOfTheRows(rows, imageData.[[colorSpace]])
+
+prose concept-imagebitmap-good: If an `ImageBitmap` object's media data can be decoded without errors, it is said to be fully decodable.
+
+  operation IsFullyDecodable(image)
+    if HasDecodingErrors(TheMediaDataOf(image)) is true then return false
+    return true
+
+prose the-imagebitmap-interface: An `ImageBitmap` object's bitmap has an origin-clean flag, which indicates whether the bitmap is tainted by content from a different origin. The flag is initially set to true and may be changed to false by the steps of `createImageBitmap()`.
+
+  operation initial ImageBitmap(object)
+    set object.[[ImageBitmap]] = true
+    set object.[[Detached]] = false
+    set object.[[bitmap]] = TheBitmapOfANewObject(0, 0)
+
+prose the-imagebitmap-interface: To implement *"pixelated"*, for each axis independently, first determine the integer multiple of its natural size that puts it closest to the target size and is greater than zero. Scale it to this integer-multiple-size using nearest neighbor, then scale it the rest of the way to the target size using bilinear interpolation.
+
+  operation ScaledPixelated(image, width, height)
+    let wide = TheIntegerMultipleClosestTo(TheWidthOfTheBitmap(image), width)
+    let high = TheIntegerMultipleClosestTo(TheHeightOfTheBitmap(image), height)
+    return ScaledBilinearly(ScaledByTheNearestNeighbor(image, wide, high), width, height)
+
+helper the-imagebitmap-interface: “the integer multiple of its natural size that puts it closest to the target size and is greater than zero”
+
+  operation TheIntegerMultipleClosestTo(natural, target)
+    let times = #floor(target / natural)
+    if times < 1 then return natural
+    if target - times * natural > (times + 1) * natural - target then return (times + 1) * natural
+    return times * natural
+
+prose dom-resizequality-low: The *"low"* value indicates a preference for a low level of image interpolation quality. Low-quality image interpolation may be more computationally efficient than higher settings.
+
+  operation ScaledToTheSize(image, width, height, quality)
+    if quality is "pixelated" then return ScaledPixelated(image, width, height)
+    return ScaledAtALevel(image, width, height, TheLevelOfAResizeQuality(quality))
+
+prose dom-resizequality-high: The *"high"* value indicates a preference for a high level of image interpolation quality. High-quality image interpolation may be more computationally expensive than lower settings.
+
+  operation TheLevelOfAResizeQuality(quality)
+    if quality is "low" then return 1
+    if quality is "medium" then return 2
+    return 3
+
+prose the-canvas-element: When authors use the `canvas` element, they must also provide content that, when presented to the user, conveys essentially the same function or purpose as the `canvas`'s bitmap. This content may be placed as content of the `canvas` element. The contents of the `canvas` element, if any, are the element's fallback content.
+
+  operation TheFallbackContentOf(element)
+    return element.[[children]]
+
+prose fill-and-stroke-styles: When the value is a CSS color, it must not be affected by the transformation matrix when used to draw on bitmaps.
+
+  operation TheColorOfAStyleAt(context, style, x, y)
+    if IsACSSColor(style) is true then return ConvertedToAColorSpace(style, context.[[color space]])
+    if style is an Object with slot [[CanvasGradient]] then return TheColorOfAGradientOnTheBitmap(context, style, x, y)
+    return ThePixelAt(WhatIsRenderedOfAPattern(context, style, null, context.[[imageSmoothingEnabled]]), « x, y »)
+
+prose the-offscreencanvas-interface: The following are the event handlers (and their corresponding event handler event types) that must be supported, as event handler IDL attributes, by all objects implementing the `OffscreenCanvas` interface:
+
+  operation TheEventTypeOfAnOffscreenCanvasHandler(handler)
+    if handler is "oncontextlost" then return "contextlost"
+    if handler is "oncontextrestored" then return "contextrestored"
+    return ~none~
