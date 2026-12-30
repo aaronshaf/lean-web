@@ -136,8 +136,8 @@ impl Tagged {
         let (mut edits, mut remarks) = (Vec::new(), Vec::new());
         for (i, page) in all.iter().enumerate() {
             let shown = reading.page(page).with_context(|| format!("page {}", i + 1))?;
-            for (code, glyph) in &shown.strangers {
-                *unknown.entry((shown.glyphs[*glyph].font.name.clone(), *code)).or_default() += 1;
+            for stranger in &shown.strangers {
+                *unknown.entry(stranger.clone()).or_default() += 1;
             }
             for (glyph, mark) in
                 shown.glyphs.iter().enumerate().filter_map(|(at, glyph)| Some((at, glyph.mark?)))

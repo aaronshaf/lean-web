@@ -2,6 +2,7 @@
 //! Reads the text of PDFs (spec 004 FR25): their characters with their places, the lines, paragraphs and sections that these make, and
 //! which of the sections the libraries have.
 
+pub mod charts;
 pub mod content;
 mod corrections;
 pub mod document;
@@ -15,6 +16,7 @@ pub mod names;
 mod object;
 mod signs;
 pub mod structure;
+pub mod tables;
 pub mod units;
 
 use std::path::{Path, PathBuf};

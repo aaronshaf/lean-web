@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result, ensure};
 use rfc_text::sections::{Number, numbered, words};
 
-use crate::content::Reading;
+use crate::content::{Reading, Shown};
 use crate::file::File;
 use crate::lines::{Line, line, rows, with_what_is_left};
 use crate::names::Names;
@@ -67,6 +67,16 @@ pub struct Document {
 
 impl Document {
     pub fn read(bytes: Vec<u8>, names: &Names) -> Result<Document> {
+        Document::read_without(bytes, names, |_, _| Ok(()))
+    }
+
+    /// The same for whoever has a reader of drawings: before the lines of a page are made, `take` gets it by its number, from 1, and takes away what is
+    /// no text.
+    pub fn read_without(
+        bytes: Vec<u8>,
+        names: &Names,
+        mut take: impl FnMut(usize, &mut Shown) -> Result<()>,
+    ) -> Result<Document> {
         let file = File::read(bytes)?;
         let mut reading = Reading::new(&file, names);
         let mut document = Document::default();
@@ -74,10 +84,10 @@ impl Document {
         let mut marked: Vec<Vec<Line>> = Vec::new();
         let all = file.pages()?;
         for (i, page) in all.iter().enumerate() {
-            let shown = reading.page(page).with_context(|| format!("page {}", i + 1))?;
-            for (code, i) in &shown.strangers {
-                let glyph = (shown.glyphs[*i].font.name.clone(), *code);
-                *document.unknown.entry(glyph).or_default() += 1;
+            let mut shown = reading.page(page).with_context(|| format!("page {}", i + 1))?;
+            take(i + 1, &mut shown).with_context(|| format!("page {}", i + 1))?;
+            for stranger in &shown.strangers {
+                *document.unknown.entry(stranger.clone()).or_default() += 1;
             }
             let (lines, left) = with_what_is_left(&shown);
             marked.push(rows(shown.of_page.clone()).into_iter().map(line).collect());
@@ -921,6 +931,27 @@ fn is_next_item(before: &str, line: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// spec 004 FR25: whoever takes glyphs out of a page before its lines are made leaves the others with their names: those that nobody knows are told by
+    /// their font and code, and not by their place.
+    #[test]
+    fn drawings_are_taken_out_first() {
+        let page = "BT /F 10 Tf 20 150 Td (A) Tj 0 -50 Td (B) Tj ET";
+        let file = crate::content::tests::bytes_of(page);
+        let read = |take: fn(&mut Shown)| {
+            let document = Document::read_without(file.clone(), &Names::small(), |number, shown| {
+                assert_eq!(number, 1);
+                take(shown);
+                Ok(())
+            });
+            let document = document.unwrap();
+            (document.front.iter().map(|block| block.lines.len()).sum::<usize>(), document.unknown)
+        };
+        let unknown = BTreeMap::from([(("Own".to_string(), 65), 1), (("Own".to_string(), 66), 1)]);
+        assert_eq!(read(|_| {}), (2, unknown.clone()));
+        assert_eq!(read(|shown| drop(shown.glyphs.remove(0))), (1, unknown.clone()));
+        assert_eq!(read(|shown| shown.glyphs.clear()), (0, unknown));
+    }
+
     use super::*;
 
     /// A PDF with these pages, each a list of texts with their places and the font: `F1` is Times, `F2` its bold one, and `F3` a font of
