@@ -80,10 +80,6 @@ $x.[[identifier]]
   the identifier of $x {of}
 $x.[[type]]
   the type of $x {of}
-$r.[[GlobalObject]]
-  $r:single's global object
-$r.[[HostDefined]]
-  $r:single's settings object
 "$s"
   the string *"$s"* {string}
 InterfaceObjectOf($i, $r)
@@ -125,8 +121,6 @@ InterfaceObjectOf($i, $r).[[Unforgeables]]
   the value of the [[Unforgeables]] slot of the interface object of $i in $r
 $v.[[object]]
   the JavaScript object corresponding to $v
-AssociatedRealm($o)
-  $o:single's associated realm
 $c.[[type]].[[return type]]
   $c:single's return type
 undefined
@@ -664,7 +658,7 @@ if n < 0𝔽 then return - 1 * r
 
 if jsDict is not an Object and jsDict is not one of (undefined, null) then throw $e
   If _jsDict_ is not an Object and _jsDict_ is neither undefined nor null, then throw a(n) `$e`.
-let idlDict = MapOf()
+let idlDict = MapOf(); set idlDict.[[dictionary]] = D
   Let _idlDict_ be an empty ordered map, representing a dictionary of type _D_.
 let dictionaries = InclusiveInheritedDictionaries(D)
   Let _dictionaries_ be a list consisting of _D_ and all of _D_'s inherited dictionaries, in order from least to most derived.
@@ -1049,10 +1043,10 @@ define-the-static-operations: operation DefineTheStaticOperations(definition, ta
 define-the-iteration-methods: operation DefineTheIterationMethods(definition, target, realm)
 define-the-asynchronous-iteration-methods: operation DefineTheAsynchronousIterationMethods(definition, target, realm)
 platform-object-setprototypeof: operation SetPrototypeOfAPlatformObject(O, V): normal(anything) | throw
+resolve: operation Resolve(p, optional x)
 a-new-promise: operation ANewPromise(realm): normal(anything) | throw
 a-promise-resolved-with: operation APromiseResolvedWith(x, realm): normal(anything) | throw
 a-promise-rejected-with: operation APromiseRejectedWith(r, realm): normal(anything) | throw
-resolve: operation Resolve(p, optional x)
 reject: operation Reject(p, r)
 es-to-any: operation ConvertToAny(V): normal(anything) | throw
 es-to-boolean: operation ConvertToBoolean(V): normal(anything) | throw
@@ -1108,7 +1102,7 @@ dfn-dictionary: nothing
 dfn-promise-type: nothing
 dfn-enumeration: nothing
 dfn-unforgeable-on-an-interface: nothing
-dfn-associated-realm: operation AssociatedRealm(object)
+dfn-associated-realm: operation AssociatedRealm(object, context)
 internally-create-a-new-object-implementing-the-interface: operation CreateAPlatformObject(interface, realm, newTarget): normal(Object) | throw
 
 # Items whose words have no link: a List, and slots.

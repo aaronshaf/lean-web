@@ -353,16 +353,29 @@ helper internally-create-a-new-object-implementing-the-interface: “MakeBasicOb
     let instance = MakeBasicObject(slots)
     for each one in interfaces
       if IsTheStringifierOnEachObject(one) is true then perform DefineTheStringifier(one, instance, realm)
+      if one has field [[Global]] then perform DefineTheMaplikeMembers(one, instance, realm); perform DefineTheSetlikeMembers(one, instance, realm)
     if instance has slot [[backing observable arrays]] then set instance.[[backing observable arrays]] = « »
     for each one in #reverse(interfaces)
       if one has field [[first values of its objects]] then perform one.[[first values of its objects]].(instance)
       for each attribute in ObservableArrayAttributesOf(one)
-        let setAlgorithm = steps(given value, index: return ? attribute.[[set an indexed value]].(instance, value, index))
-        let deleteAlgorithm = steps(given value, index: return ? attribute.[[delete an indexed value]].(instance, value, index))
+        let setAlgorithm = steps(given value, index: return ? SetAnIndexedValue(attribute, instance, value, index))
+        let deleteAlgorithm = steps(given value, index: return ? DeleteAnIndexedValue(attribute, instance, value, index))
         let array = CreateAnObservableArrayExoticObject(realm, WithoutAnnotations(attribute.[[type]]).[[type parameter]], setAlgorithm, deleteAlgorithm)
         set array.[[ProxyHandler]].[[BackingList]] = « »
         perform SetTheBackingObservableArray(instance, attribute, array)
     return instance
+
+prose observable-array-attribute-set-an-indexed-value: Set an indexed value, which accepts an IDL value that is about to be set in the observable array, and the index at which it is being set;
+
+  operation SetAnIndexedValue(attribute, object, value, index): normal(anything) | throw
+    if attribute has field [[set an indexed value]] then return ? attribute.[[set an indexed value]].(object, value, index)
+    return ~unused~
+
+prose observable-array-attribute-delete-an-indexed-value: delete an indexed value, which accepts an IDL value that is about to be removed from the observable array, and the index from which it is being removed.
+
+  operation DeleteAnIndexedValue(attribute, object, value, index): normal(anything) | throw
+    if attribute has field [[delete an indexed value]] then return ? attribute.[[delete an indexed value]].(object, value, index)
+    return ~unused~
 
 helper backing-observable-array-exotic-object: “each regular attribute of an observable array type”
 
@@ -522,11 +535,6 @@ helper value-pair: “_next_ is a value pair”: “a struct with two items”, 
   operation IsAValuePair(value)
     if value is a Record and value has field [[key]] and value has field [[value]] then return true
     return false
-
-helper end-of-iteration: “_next_ is end of iteration”
-
-  operation IsAnEndOfIteration(value)
-    if value is ~end of iteration~ then return true else return false
 
 prose dfn-change-global-environment: When the realm associated with a platform object is changed, its [[Prototype]] internal slot must be immediately updated to be the interface prototype object of the primary interface from the platform object's newly associated realm.
 

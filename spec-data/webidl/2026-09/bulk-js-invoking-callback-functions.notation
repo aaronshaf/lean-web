@@ -6,8 +6,8 @@ clause invoke-a-callback-function+1: The _exceptionBehavior_ argument must be su
     let F = callable.[[object]]
     if IsCallable(F) is false then
       return ? ConvertToIDL(undefined, callable.[[type]].[[return type]])
-    let realm = AssociatedRealm(F)
-    let relevantSettings = realm.[[the realm s settings object]]
+    let realm = AssociatedRealm(F, callable.[[callback context]])
+    let relevantSettings = realm.[[HostDefined]]
     let storedSettings = callable.[[callback context]]
     perform PrepareToRunScript(relevantSettings)
     perform PrepareToRunACallback(storedSettings)
@@ -35,8 +35,8 @@ clause construct-a-callback-function: To construct a callback function type valu
     let completion = ~uninitialized~
     let F = callable.[[object]]
     if IsConstructor(F) is false then throw TypeError
-    let realm = AssociatedRealm(F)
-    let relevantSettings = realm.[[the realm s settings object]]
+    let realm = AssociatedRealm(F, callable.[[callback context]])
+    let relevantSettings = realm.[[HostDefined]]
     let storedSettings = callable.[[callback context]]
     perform PrepareToRunScript(relevantSettings)
     perform PrepareToRunACallback(storedSettings)

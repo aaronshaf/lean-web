@@ -118,7 +118,7 @@ clause named-properties-object-getownproperty: When the [[GetOwnProperty]] inter
 
   operation GetOwnPropertyOfANamedPropertiesObject(O, P): normal | throw
     let A = O.[[named interface]]
-    let object = O.[[Realm]].[[the realm s global object]]
+    let object = O.[[Realm]].[[GlobalObject]]
     assert Implements(object, A) is true
     if IsNamedPropertyVisible(P, object) is true then
       let operation = NamedPropertyGetterOf(O)

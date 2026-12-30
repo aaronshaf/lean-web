@@ -19,7 +19,6 @@ TheIDLDeclarations: AreNotTheSameAndNoObjectImplementsBoth, CallbackInterfacesWi
 TheIDLType: ConvertAnyToJavaScript, ConvertToAny, CreateASharedArrayBufferFromAByteSequence, CreateAnArrayBufferFromAByteSequence, DefineTheIterationMethods, React, TheTypeParameterOf, TransferAnArrayBuffer, TypeOfANumber, TypeOfAString, UnderlyingBuffer, WriteAByteSequenceInWebidl
 TheIncumbentSettingsObject: ConvertToCallbackFunction, ConvertToCallbackInterface
 TheInterface: CreateAnExceptionDerivedFromDOMException, DefineTheGlobalPropertyReferences, NewDOMException
-TheSettingsObject: AssociatedRealm
 
 # The aliases that the text begins with “Set” and not with “Let”: whoever reads the steps sees here that no name is one with a mistake.
 [begun with set]

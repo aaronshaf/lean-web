@@ -186,7 +186,7 @@ helper es-to-callback-function: `ConvertToIDL`, with whether “the conversion t
     if kind is ~sequence type~ then return ? ConvertToSequence(V, own.[[type parameter]])
     if kind is ~async sequence type~ then return ? ConvertToAsyncSequence(V, own.[[type parameter]])
     if kind is ~record type~ then return ? ConvertToRecord(V, own.[[key type]], own.[[value type]])
-    if kind is ~promise type~ then return ? ConvertToPromise(V)
+    if kind is ~promise type~ then return APromiseOfTheType(? ConvertToPromise(V), own.[[type parameter]])
     if kind is ~union type~ then return ? ConvertToUnion(V, type)
     if kind is ~ArrayBuffer~ then return ? ConvertToArrayBuffer(V, type)
     if kind is ~SharedArrayBuffer~ then return ? ConvertToSharedArrayBuffer(V, type)
@@ -208,6 +208,7 @@ helper es-to-callback-function: “_V_ being assigned to an attribute whose type
 prose dfn-convert-idl-to-javascript-value: how IDL values of that type are converted to JavaScript values when returned from a platform object.
 
   operation ConvertToJavaScript(value, type): normal(anything) | throw
+    perform NoteTheSpecificType(value, type)
     let own = WithoutAnnotations(type)
     let kind = own.[[kind]]
     if kind is one of (~any~, ~union type~) then return ? ConvertAnyToJavaScript(value)
@@ -225,13 +226,36 @@ prose dfn-convert-idl-to-javascript-value: how IDL values of that type are conve
     if kind is ~promise type~ then return value.[[Promise]]
     return value
 
+helper dfn-specific-type: “The particular type of an `any` value is known as its specific type. (Values of union types also have specific types.)” Most values show it: a mathematical value is one of an integer type, a byte sequence a `ByteString`. A map is a record or a dictionary, so a dictionary has its Record in [[dictionary]]. Where a text writes one as a map, it gets that here, from the type that is declared
+
+  operation NoteTheSpecificType(value, type)
+    let own = WithoutAnnotations(type)
+    let kind = own.[[kind]]
+    if kind is ~nullable type~ and value is not null then return NoteTheSpecificType(value, own.[[inner type]])
+    if kind is ~sequence type~ and value is a List then
+      for each item in value
+        perform NoteTheSpecificType(item, own.[[type parameter]])
+    if value is not an ordered map or value has field [[dictionary]] then return ~unused~
+    if kind is ~union type~ then
+      let member = TypeOfKind(FlattenedMemberTypes(own), ~dictionary type~)
+      if member is not ~none~ then perform NoteTheSpecificType(value, member)
+    if kind is ~record type~ then
+      for each (key, item) in value
+        perform NoteTheSpecificType(item, own.[[value type]])
+    if kind is ~dictionary type~ then
+      set value.[[dictionary]] = own.[[dictionary]]
+      for each dictionary in InclusiveInheritedDictionaries(own.[[dictionary]])
+        for each member in dictionary.[[members]]
+          if Exists(value, member.[[identifier]]) is true then perform NoteTheSpecificType(value[member.[[identifier]]], member.[[type]])
+
 prose any-to-js: An IDL `any` value is converted to a JavaScript value according to the rules for converting the specific type of the IDL `any` value as described in the remainder of this section.
 
   operation ConvertAnyToJavaScript(value): normal(anything) | throw
     if value is a mathematical value then return #toNumber(value)
     if value is a byte sequence then return IsomorphicDecode(value)
     if value is a List then return ConvertSequenceToJavaScript(value, TheIDLType("any"))
-    if value is an ordered map Record then return ConvertRecordToJavaScript(value, TheIDLType("DOMString"), TheIDLType("any"))
+    if value is an ordered map and value has field [[dictionary]] then return ConvertDictionaryToJavaScript(value, value.[[dictionary]])
+    if value is an ordered map then return ConvertRecordToJavaScript(value, TheIDLType("DOMString"), TheIDLType("any"))
     if value is a PromiseCapability Record then return value.[[Promise]]
     if value is a Record then return value.[[object]]
     return value
@@ -370,6 +394,6 @@ prose is-a-platform-object: A JavaScript value _value_ is a platform object if _
 
 prose dfn-associated-realm: However, we note that in the case of platform objects, the associated realm is equal to the object's relevant realm, and for non-exotic function objects (i.e. not callable proxies, and not bound functions) the associated realm is equal to the value of the function object's [[Realm]] internal slot.
 
-  operation AssociatedRealm(object)
+  operation AssociatedRealm(object, context)
     if object has slot [[Realm]] then return object.[[Realm]]
-    return RealmOf(TheSettingsObject())
+    return RealmOf(context)

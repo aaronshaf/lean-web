@@ -66,6 +66,10 @@ $a.[[%Promise%]]
   $a.⟦[[%Promise%]]⟧(ecma262#sec-promise-constructor)
 $a.[[%SharedArrayBuffer%]]
   $a.⟦[[%SharedArrayBuffer%]]⟧(ecma262#sec-sharedarraybuffer-constructor)
+$a.[[GlobalObject]]
+  $a's ⟦global object⟧(html#concept-realm-global)
+$a.[[HostDefined]]
+  $a's ⟦settings object⟧(html#concept-realm-settings-object)
 $a.[[callback context]]
   $a's ⟦callback context⟧(#dfn-callback-context)
 $a.[[identifier]]
@@ -97,10 +101,6 @@ $a.[[quota]]
   $a's ⟦quota⟧(#quotaexceedederror-quota)
 $a.[[requested]]
   $a's ⟦requested⟧(#quotaexceedederror-requested)
-$a.[[the realm s global object]]
-  $a's ⟦global object⟧(html#concept-realm-global)
-$a.[[the realm s settings object]]
-  $a's ⟦settings object⟧(html#concept-realm-settings-object)
 $a.[[type parameter]]
   $a's ⟦type parameter⟧(#js-async-iterator-type-parameter)
 $a.[[type]]
@@ -176,8 +176,6 @@ AllocateSharedArrayBuffer($a, $b)
   ⟦AllocateSharedArrayBuffer⟧(ecma262#sec-allocatesharedarraybuffer)($a, $b)
 ArrayCreate($a)
   ⟦ArrayCreate⟧(ecma262#sec-arraycreate)($a)
-AssociatedRealm($a)
-  $a's ⟦associated realm⟧(#dfn-associated-realm)
 ByteSequenceLength($a)
   $a's ⟦length⟧(infra#byte-sequence-length)
 ByteSequenceOf(« »)
@@ -1249,7 +1247,6 @@ let $a = MakeBasicObject(« [[$b]], [[$c]], [[Realm]], [[named interface]] »)
   Let _$a_ be ⟦MakeBasicObject⟧(ecma262#sec-makebasicobject)(« [[$b]], [[$c]] »).
 let $a = MapOf()
   Let _$a_ be a new empty instance of ⟦`record&lt;_K_, _V_>`⟧(#idl-record).
-  Let _$a_ be an empty ⟦ordered map⟧(infra#ordered-map), representing a dictionary of type _D_.
 let $a = NamedPropertyDeleterOf(O)
   Let _$a_ be the operation used to declare the named property deleter.
 let $a = NamedPropertyGetterOf(O)
@@ -1377,6 +1374,10 @@ let $b = ? ToObject($a)
 let $b = ? ToString($a)
   Let _$b_ be the result of calling ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
   Let _$b_ be ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦ToString⟧(ecma262#sec-tostring)($a).
+let $b = AssociatedRealm($a, callable.[[callback context]])
+  Let _$b_ be $a's ⟦associated realm⟧(#dfn-associated-realm).
+let $b = AssociatedRealm($a, value.[[callback context]])
+  Let _$b_ be $a's ⟦associated realm⟧(#dfn-associated-realm).
 let $b = ByteSequenceOf(#listOf($a, 0))
   Let _$b_ be a new ⟦byte sequence⟧(infra#byte-sequence) of ⟦length⟧(infra#byte-sequence-length) equal to $a.
 let $b = Completion(ConvertToAJavaScriptArgumentsList($a)) or jump to "return" with $c
@@ -1498,6 +1499,8 @@ let a = InnermostType(one); let b = InnermostType(other)
   Consider the two *"innermost"* types derived by taking each type's ⟦inner type⟧(#annotated-types-inner-type) if it is an ⟦annotated type⟧(#annotated-types), and then taking its ⟦inner type⟧(#dfn-inner-type) inner type if the result is a ⟦nullable type⟧(#dfn-nullable-type). If these two innermost types appear or are in categories appearing in the following table and there is a “●” mark in the corresponding entry or there is a letter in the corresponding entry and the designated additional requirement below the table is satisfied, then return true. Otherwise return false. Categories:
 let base = $a
   The base is $a.
+let idlDict = MapOf(); set $a.[[dictionary]] = $b
+  Let $a be an empty ⟦ordered map⟧(infra#ordered-map), representing a dictionary of type $b.
 let result = ? RunTheMethodSteps($b, $c, « $a »)
   Perform ⟦method steps⟧(#method-steps) of $b with $c as ⟦this⟧(#this) and « $a » as the argument values.
 let result = ? RunTheMethodSteps(operation, O, « $a »)

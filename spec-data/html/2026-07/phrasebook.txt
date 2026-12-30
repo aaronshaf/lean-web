@@ -6,3 +6,10 @@
 [notes]
 Nothing is painted.
 These substeps mutate the subpaths in _path_ in vivo.
+
+# What a realm has (§8.1.3.2): “Each realm has a corresponding settings object”, which HTML keeps in ECMA-262's field for the host, and “a realm's
+# global object” is ECMA-262's.
+
+[definitions]
+concept-realm-settings-object: field HostDefined
+concept-realm-global: field GlobalObject

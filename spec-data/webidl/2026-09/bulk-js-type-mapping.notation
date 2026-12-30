@@ -218,7 +218,7 @@ clause es-to-dictionary: A JavaScript value _jsDict_ is converted to an IDL dict
 
   operation ConvertToDictionaryType(jsDict, D): normal | throw
     if jsDict is not an Object and jsDict is not one of (undefined, null) then throw TypeError
-    let idlDict = MapOf()
+    let idlDict = MapOf(); set idlDict.[[dictionary]] = D
     let dictionaries = InclusiveInheritedDictionaries(D)
     for each dictionary in dictionaries
       for each member in InLexicographicalOrder(dictionary.[[members]])

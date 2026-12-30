@@ -20,8 +20,8 @@ clause call-a-user-objects-operation: To call a user object's operation, given a
     let completion = ~uninitialized~
     if thisArg is not present then set thisArg = undefined
     let O = value.[[object]]
-    let realm = AssociatedRealm(O)
-    let relevantSettings = realm.[[the realm s settings object]]
+    let realm = AssociatedRealm(O, value.[[callback context]])
+    let relevantSettings = realm.[[HostDefined]]
     let storedSettings = value.[[callback context]]
     perform PrepareToRunScript(relevantSettings)
     perform PrepareToRunACallback(storedSettings)

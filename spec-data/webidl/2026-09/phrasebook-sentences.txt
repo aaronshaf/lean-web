@@ -708,3 +708,11 @@ let T = TheTypeParameterOf(promise); let onFulfilledSteps = closure(V)
   Let _onFulfilledSteps_ be the following steps given argument _V_:
 let ex = NewObjectImplementing(TheInterface("DOMException"), #currentRealm())
   Let _ex_ be a new `DOMException` created in the current realm.
+
+# The realm of what is called back.
+
+[line]
+let realm = AssociatedRealm(F, callable.[[callback context]])
+  Let _realm_ be _F_'s associated realm.
+let realm = AssociatedRealm(O, value.[[callback context]])
+  Let _realm_ be _O_'s associated realm.

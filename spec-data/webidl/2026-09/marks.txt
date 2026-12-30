@@ -666,9 +666,9 @@ idl-types/prose-2 steps dfn-create-operation-function, dfn-attribute-setter
   When conversions are made from language binding specific types to IDL
 idl-any/prose-1 steps es-to-any, js-any/prose-2
   The `any` type is the union of all other possible non-union types.
-idl-any/prose-2 steps es-to-any, js-any/prose-2
+idl-any/prose-2 steps dfn-specific-type, js-any/prose-2
   The `any` type is like a discriminated union type, in that each of its
-dfn-specific-type steps es-to-any, js-any/prose-2
+dfn-specific-type steps dfn-specific-type, js-any/prose-2
   The particular type of an `any` value is known as its specific type.
 idl-undefined/prose-1 steps dfn-convert-ecmascript-to-idl-value
   The `undefined` type has a unique value.
@@ -842,7 +842,7 @@ idl-promise/requirement-1 Web.Idl.Rules.nullableTypesHaveAnInnerType; data idl-g
   Promise types are non-nullable, but _T_ may be nullable.
 idl-promise/prose-1 data idl-grammar
   There is no way to represent a promise value in IDL.
-idl-union/prose-1 steps es-to-union
+idl-union/prose-1 steps es-to-union, dfn-specific-type
   Like the `any` type, values of union types have a specific type, which is
 idl-union/requirement-1 Web.Idl.Rules.unionsAreRight
   The `any` type must not be used as a union member type.
@@ -898,7 +898,7 @@ idl-observable-array/requirement-2 Web.Idl.Rules.arraysAreOfAttributes
   Observable array types must only be used as the type of regular
 idl-observable-array/prose-2 head
   For an attribute whose type is an observable array type, specification
-idl-observable-array/requirement-3 steps observable-array-exotic-object-set-the-indexed-value, js-observable-array-deleteProperty
+idl-observable-array/requirement-3 steps observable-array-attribute-set-an-indexed-value, observable-array-attribute-delete-an-indexed-value
   Both of these algorithms are optional, and if not provided, the default
 idl-observable-array/prose-3 steps observable-array-exotic-object-set-the-indexed-value
   Note that when JavaScript code sets an existing index to a new value,
@@ -1046,7 +1046,7 @@ js-promise-manipulation/requirement-1 steps resolve
   If _T_ is `undefined`, then the _x_ argument is optional, allowing a
 js-union/prose-1 steps es-to-union
   IDL union type values are represented by JavaScript values that
-js-union/prose-2 steps dfn-convert-idl-to-javascript-value
+js-union/prose-2 steps dfn-specific-type, js-any/prose-2
   An IDL union type value is converted to a JavaScript value according to
 js-buffer-source-types/prose-1 steps es-to-buffer-source
   A value of an IDL `ArrayBuffer` is represented by an object of the
@@ -1496,13 +1496,13 @@ dfn-primary-interface steps internally-create-a-new-object-implementing-the-inte
   The primary interface of a platform object is the value of the object's
 dfn-change-global-environment steps dfn-change-global-environment
   The realm that a given platform object is associated with can change
-js-platform-objects/prose-2 steps js-stringifier
+js-platform-objects/prose-2 steps internally-create-a-new-object-implementing-the-interface, js-stringifier, js-maplike, js-setlike
   Additionally, platform objects which implement an interface which has a
-js-platform-objects/prose-3 steps js-stringifier
+js-platform-objects/prose-3 steps internally-create-a-new-object-implementing-the-interface, js-stringifier, js-maplike, js-setlike
   § 3.7.8 Stringifiers,
-js-platform-objects/prose-4 steps js-stringifier
+js-platform-objects/prose-4 steps internally-create-a-new-object-implementing-the-interface, js-stringifier, js-maplike, js-setlike
   § 3.7.11 Maplike declarations, and
-js-platform-objects/prose-5 steps js-stringifier
+js-platform-objects/prose-5 steps internally-create-a-new-object-implementing-the-interface, js-stringifier, js-maplike, js-setlike
   § 3.7.12 Setlike declarations.
 js-platform-objects/prose-6 reader
   Define those properties imperatively instead.

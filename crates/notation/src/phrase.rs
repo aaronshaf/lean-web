@@ -804,6 +804,9 @@ impl Phrasebook {
         self.sentences.extend(more.sentences);
         self.notes.extend(more.notes);
         self.members.extend(more.members);
+        // What a text says itself of a name holds there: “byte sequence” means what Infra says in every text that says nothing.
+        let known: Vec<String> = self.types.iter().map(|(name, _)| name.clone()).collect();
+        self.types.extend(more.types.into_iter().filter(|(name, _)| !known.contains(name)));
         self
     }
 
@@ -1681,6 +1684,17 @@ some a in $xs satisfies (some b in $xs satisfies (a is not b))
             let error = of(twice).err().expect("it has one").to_string();
             assert!(error.contains("which has a meaning already"), "{error}");
         }
+    }
+
+    /// spec 020 FR1: what the Infra Standard says of the name of a type holds in every text that says nothing else of it.
+    #[test]
+    fn a_name_of_a_type_means_the_same_in_the_texts_after() {
+        let of = |types: &str| Phrasebook::parse(&format!("[typenames]\n{types}\n")).expect("it reads");
+        let infra = of("byte sequence = source text\nhat = String");
+        let book = of("hat = Number\ntie = String").then(infra);
+        let types: Vec<String> =
+            book.types.iter().map(|(name, meaning)| format!("{name}: {}", print::ty(meaning))).collect();
+        assert_eq!(types, ["hat: Number", "tie: String", "byte sequence: source text"]);
     }
 
     /// spec 010 FR2, FR3: a list can be joined with “, and” or “, or” between any two of its items.

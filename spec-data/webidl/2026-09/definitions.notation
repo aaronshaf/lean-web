@@ -86,6 +86,12 @@ helper legacy-platform-object-ownpropertykeys: “in ascending numerical order�
 # Promises (§3.2.24.1). An IDL value of a promise type is a PromiseCapability Record, and its _T_ is in the field [[type parameter]], where the
 # declaration or the text that made it says one.
 
+helper es-to-promise: “an IDL `Promise<_T_>` value”, whose _T_ the declaration says
+
+  operation APromiseOfTheType(promise, T)
+    set promise.[[type parameter]] = T
+    return promise
+
 helper dfn-perform-steps-once-promise-is-settled: “a `Promise<_T_>` _promise_”: its _T_, and `any` where nothing says it
 
   operation TheTypeParameterOf(promise)
