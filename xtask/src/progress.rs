@@ -454,6 +454,9 @@ fn signed(readings: &str) -> BTreeMap<String, BTreeSet<String>> {
 #[serde(deny_unknown_fields)]
 struct Count {
     time: u64,
+    /// Whether every text that can be taken apart into sentences was: one from before that has other units, and nobody can say by it what was done since.
+    #[serde(default)]
+    is_by_sentences: bool,
     /// The commit of main, and the branches that were counted with it.
     main: String,
     branches: Vec<Counted>,
@@ -604,7 +607,8 @@ impl Count {
                 by.insert((unit.text.clone(), unit.unit.clone()), branches[i].lane.clone());
             }
         }
-        let mut count = Count { time, main: main.to_string(), uncounted, by, ..Count::default() };
+        let mut count =
+            Count { time, is_by_sentences: true, main: main.to_string(), uncounted, by, ..Count::default() };
         count.states = coverage::states_of(&units);
         // Of a text that is not on this machine, what a lane has counted itself, or else what the last count had.
         let given = coverage::given_by_lanes(repo, &|lane| lanes.is_writing(lane))?;
@@ -872,11 +876,23 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
     let units = now.units();
     print!("{}{}", table(&subsystems, &units), sources(&now));
     if let Some(asked) = since {
-        let nearest = all.iter().min_by_key(|(time, _)| time.abs_diff(asked));
-        match nearest.map(|(_, hash)| read_kept(repo, hash)).transpose()? {
+        // The nearest one that counted by the same units.
+        let mut times: Vec<(&u64, &String)> = all.iter().collect();
+        times.sort_by_key(|(time, _)| time.abs_diff(asked));
+        let mut then = None;
+        for (_, hash) in times {
+            let one = read_kept(repo, hash)?;
+            if one.is_by_sentences {
+                then = Some(one);
+                break;
+            }
+        }
+        match then {
             Some(then) => print!("\n{}", rate(&then, &now, &lanes, asked)),
             None => {
-                println!("\nNo count was kept before this one, so nobody can say what has been done since.")
+                println!(
+                    "\nNo count of these units was kept before this one, so nobody can say what has been done since."
+                )
             }
         }
     }

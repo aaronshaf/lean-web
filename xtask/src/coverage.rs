@@ -759,7 +759,7 @@ pub fn listed_as_here(repo: &Repo, commit: &str, listing: Listing) -> Result<Lis
     }
     let is_asked = |name: &str| {
         let reader = readers.get(name).map(String::as_str);
-        texts.contains_key(name) || matches!(reader, Some("rfc-text" | "pdf-text" | "compression-tables"))
+        texts.contains_key(name) || reader.is_some_and(|reader| OF_SENTENCES.contains(&reader))
     };
     if texts.is_empty() && !is_of_sections {
         return Ok(listing);
@@ -777,6 +777,7 @@ pub fn listed_as_here(repo: &Repo, commit: &str, listing: Listing) -> Result<Lis
 pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing> {
     let tree = format!("{commit}^{{tree}}");
     let tree = repo::output(repo.command("git").args(["rev-parse", "--verify", &tree]))?.trim().to_string();
+    // What was counted by another program than one like this is no count here: by sections, or without what does not count.
     let place = |directory: &str| repo.path(directory).join(format!("{tree}.json"));
     let mut known = Vec::new();
     for path in [place(COUNTED), place(COUNTS)].iter().filter(|path| path.is_file()) {
@@ -785,6 +786,7 @@ pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing>
     if let Some((from, text)) = counts::given(repo, &tree)? {
         known.push(Tally::read(&text).with_context(|| format!("reading the counts of {commit} in {from}"))?);
     }
+    known.retain(|counts| counts.is_by_sentences);
     for counts in &known {
         // A text can have come since, and an old program did not say how far each unit is.
         if let Some(listed) = counts.listed()
@@ -807,7 +809,16 @@ pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing>
         let programs = Programs::kept(repo, &there)?;
         generate::write_by(&there, &programs)?;
         let known = Known::of(&there)?;
-        let start = |package: &str| programs.command(package);
+        // The readers of a commit from before the count by sentences take a text apart by its sections: ours take their place, so that nothing counts by two measures.
+        let ours = if is_of_sections(repo, commit)? { Some(Programs::build(repo)?) } else { None };
+        let start = |package: &str| match &ours {
+            Some(ours) if OF_SENTENCES.contains(&package) => {
+                let mut command = ours.command(package);
+                command.current_dir(&there.root);
+                command
+            }
+            _ => programs.command(package),
+        };
         let (units, _) = known.count(&there, &readers_in(&known.tree)?, &start)?;
         Tally::of_units(&known, &units)
     };
@@ -1054,6 +1065,9 @@ type AllDone = BTreeMap<String, Done>;
 #[serde(deny_unknown_fields)]
 struct Tally {
     done: AllDone,
+    /// Whether every text that can be taken apart into sentences was. A commit from before that says nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    is_by_sentences: bool,
     /// The texts that were not there when it was counted, by the same names.
     gone: BTreeSet<String>,
     /// How far each unit is, by text and subsystem. A commit from before `units-first` does not say it.
@@ -1169,7 +1183,8 @@ impl Tally {
         let name = |text: &Text| Ok(format!("{} {}", text.name, set.version(&text.input)?));
         let gone = known.gone.iter().map(name).collect::<Result<_>>()?;
         let states = states_of(&counted.listed().collect::<Vec<_>>());
-        Ok(Tally { done: counted.done(&known.versions)?, gone, states: Some(states), ..Tally::default() })
+        let done = counted.done(&known.versions)?;
+        Ok(Tally { done, is_by_sentences: true, gone, states: Some(states), ..Tally::default() })
     }
 
     /// How far each unit is; none when who counted did not say.
@@ -1627,6 +1642,9 @@ fn by_ours(
     again.extend(std::mem::take(&mut counts.done));
     Ok(Tally { done: again, ..counts })
 }
+
+/// The readers that took a text apart by its sections until it had marks.
+const OF_SENTENCES: [&str; 3] = ["rfc-text", "pdf-text", "compression-tables"];
 
 /// Whether the readers of a commit count a text by its sections until it has marks: those from before the count by sentences do, and have no file of what does not count.
 fn is_of_sections(repo: &Repo, commit: &str) -> Result<bool> {
