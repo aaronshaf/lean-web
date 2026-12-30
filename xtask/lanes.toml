@@ -15,8 +15,8 @@ free = "specs, landings and what is read"
 steps = ["ecma262", "ECMA-262: *", "CSS, layout and rendering: *"]
 
 [machine]
-# What makes ECMA-262 fast enough to run what is written, each with its proof (spec 001 FR10, spec 002 FR3).
-steps = ["ecma262", "ECMA-262: *"]
+# What makes ECMA-262 fast enough to run what is written, each with its proof (spec 001 FR10, spec 002 FR3). The other texts of ECMA-262 are notation's.
+steps = ["ecma262"]
 
 [parser]
 steps = ["Temporal: tc39-temporal", "Temporal: *", "Web platform: html"]
