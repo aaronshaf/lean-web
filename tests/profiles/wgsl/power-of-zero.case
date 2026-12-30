@@ -1,0 +1,10 @@
+# not yet: chromium, firefox
+# The domain of `pow` has the pair of 0 and 0, and the result is 1 (§17.5.46, docs/spec-issues/wgsl-power-of-zero.md). WebGPU's conformance suite expects an
+# error. Chromium 159.0.8154.112 and Firefox 162.0.2 were run with WebGPU on SwiftShader (Dec 30 2026); WebKit was not looked at.
+
+const one = pow(0.0, 0.0);
+
+standard:
+a module
+chromium, firefox:
+an error

@@ -1,0 +1,8 @@
+# What begins like a comment and has no end is none (§3.3), so this divides by what `p` points to. WebKit is read in its source (`Lexer.cpp` 610).
+
+fn f(p: ptr<function, i32>) -> i32 { return 6/*p; }
+
+standard:
+a module
+chromium, firefox, webkit:
+an error

@@ -1,0 +1,9 @@
+# The name of a rule for diagnostics is no identifier, so it may start with two underscores (§3.7, §3.8.3, docs/spec-issues/wgsl-names-of-diagnostics.md).
+# WebKit is read in its source (`Lexer.cpp` 541).
+
+diagnostic(off, __foo);
+
+standard:
+a module
+chromium, firefox, webkit:
+an error

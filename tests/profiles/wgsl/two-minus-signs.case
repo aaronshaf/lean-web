@@ -1,0 +1,9 @@
+# By §3.1 the token that the parser can go on with is taken, which is one minus sign here (docs/spec-issues/wgsl-two-minus-signs.md). WebKit is
+# read in its source (`Parser.cpp` 150).
+
+const a = 1--2;
+
+standard, chromium, webkit:
+a module
+firefox:
+an error

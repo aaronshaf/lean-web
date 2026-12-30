@@ -1,0 +1,9 @@
+# The search for template lists passes over the character behind the `=` of an assignment (§3.9), and then takes `<c>` for a list
+# (docs/spec-issues/wgsl-assignment-in-template-lists.md). WebKit is read in its source (`Parser.cpp` 494).
+
+fn f() { let c = 2u; let x=1u<c>>1u; }
+
+standard:
+an error
+chromium, firefox, webkit:
+a module

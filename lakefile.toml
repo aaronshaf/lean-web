@@ -247,3 +247,9 @@ root = "Pdf.Run.Main"
 name = "lean-web-codecs"
 srcDir = "subprojects/codecs/lean"
 root = "Codecs.Run.Main"
+
+# Shaders, for the conformance suite of WebGPU (spec 067 FR15) and the comparisons with browsers (FR11).
+[[lean_exe]]
+name = "lean-web-shaders"
+srcDir = "subprojects/shaders/lean"
+root = "Shaders.Run.Main"

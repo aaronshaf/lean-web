@@ -16,6 +16,6 @@ const one = pow(0.0, 0.0);
 
 **What others do.** Chromium 159.0.8154.112 and Firefox 162.0.2 refuse the module: “'0.0 ^ 0.0' cannot be represented as 'abstract-float'”, “pow built-in function argument is out of valid range” (`getCompilationInfo()` with WebGPU on SwiftShader, Dec 30 2026). WebKit's build for Linux has no WebGPU, and was not run.
 
-**In the conformance suite.** At commit 0042084b of gpuweb/cts, `src/webgpu/shader/validation/expression/call/builtin/pow.spec.ts` expects an error where the first argument is 0 and the second one is 0 or less (line 63). It says above the test: “This validation matches what is currently in Tint but it needs to be clarified in the spec if this is the desired behavior.”
+**In the conformance suite.** At commit 0042084b of gpuweb/cts, `src/webgpu/shader/validation/expression/call/builtin/pow.spec.ts` expects an error where the first argument is 0 and the second one is 0 or less (line 63). Four of the 20 cases have modules with the literal of [wgsl-greatest-literal](wgsl-greatest-literal.md) too. It says above the test: “This validation matches what is currently in Tint but it needs to be clarified in the spec if this is the desired behavior.”
 
 **Known elsewhere.** The suite names an open issue about it, gpuweb/gpuweb#4527. The issue itself was not looked at.

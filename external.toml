@@ -1233,7 +1233,7 @@ title = "Node: its documentation, its library sources, its tests, and the progra
 used-by = [
   "conformance node", "differential node", "differential node --parse", "conformance compression/vectors",
   "conformance compression/encoders", "conformance compression/corpora", "conformance compression/words",
-  "differential compression/node",
+  "conformance shaders/cts", "differential compression/node",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
@@ -1251,7 +1251,7 @@ license = "MIT, and the licenses of its parts (LICENSE)"
 # What Node's own JavaScript asks of C++: the text of spec 021 (FR1, FR24), with what its files include. `lib` is in `node`.
 [node-source]
 title = "Node's source beside its library: its C++, libuv, and the JavaScript of `deps`"
-used-by = ["gen"]
+used-by = ["gen", "conformance shaders/cts"]
 latest = { fixed = "the version of the Node above" }
 
 [node-source.versions."26.15.1"]
@@ -6630,6 +6630,19 @@ latest = { page = "https://www.w3.org/standards/history/webgpu/", pattern = "-we
 files = { "spec.html" = "https://www.w3.org/TR/2026/CRD-webgpu-20261116/" }
 hash = "sha256:41e1f8afb4bcfcf24f407bfee3e8c6f4170ad0e2e194be7787b4204bb3cbf0fc"
 license = "W3C Software and Document License"
+
+[webgpu-cts]
+title = "WebGPU's conformance test suite"
+used-by = ["conformance shaders/cts"]
+latest = { head = "https://github.com/gpuweb/cts" }
+
+# No releases: a version is the newest commit of the day it is named for. `src/resources/cache` has the expected values of the tests of expressions.
+[webgpu-cts.versions.2026-12-30]
+git = "https://github.com/gpuweb/cts"
+commit = "0042084b762e1e17c2e0f253147533c0e752200c"
+paths = ["LICENSE.txt", "src/common", "src/external", "src/resources/cache", "src/webgpu"]
+hash = "sha256:cbd590ffab6480813a627219edea0dab6d9badf6aa800f887213a35b713bcdfc"
+license = "BSD-3-Clause (LICENSE.txt), and MIT for src/external/petamoriken (LICENSE.txt there)"
 
 [speech-api]
 title = "Web Speech API"

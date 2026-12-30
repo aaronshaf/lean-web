@@ -1,0 +1,40 @@
+[package]
+name = "shaders-tests"
+description = "WebGPU's conformance suite, for what it asks of shaders, and the profiles of browsers (spec 067 FR11, FR15)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.suites.cts]
+runner = "lean-web-shaders"
+inputs = ["webgpu-cts", "node", "node-source"]
+# All but the built-in functions, the uniformity analysis and the restrictions of functions: those take nine tenths of the time.
+landing = [
+    "shader/validation/const_assert",
+    "shader/validation/decl",
+    "shader/validation/expression/access",
+    "shader/validation/expression/matrix",
+    "shader/validation/expression/overload_resolution",
+    "shader/validation/expression/precedence",
+    "shader/validation/expression/unary",
+    "shader/validation/extension",
+    "shader/validation/functions/alias_analysis",
+    "shader/validation/parse",
+    "shader/validation/shader_io",
+    "shader/validation/statement",
+    "shader/validation/types",
+]
+
+[package.metadata.suites.profiles]
+runner = "lean-web-shaders"
+
+[dependencies]
+anyhow.workspace = true
+conformance.workspace = true
+serde_json.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

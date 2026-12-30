@@ -1,0 +1,620 @@
+# shaders/cts with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance shaders/cts --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run shader/validation
+
+fail (docs/disagreements.md, wgsl/ldexp-of-an-abstract-number): 16 times refused: Rejection.fault (Fault.argumentsOf "ldexp"); 19 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="abstract-float";typeB="i32"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cabstract-float%3E";typeB="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cabstract-float%3E";typeB="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cabstract-float%3E";typeB="vec4%3Ci32%3E"
+
+fail (docs/disagreements.md, wgsl/power-of-zero): 16 times refused: Rejection.fault (Fault.notRepresentable); 8 times taken, and an error is expected
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 2 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/acosh/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/inverseSqrt/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/log/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/log/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/log2/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/log2/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/sqrt/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 21 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/reflect/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 29 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/cross/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/dot/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/unused-aliases): 3 times refused: Rejection.aliased "callee"
+  shader/validation/functions/alias_analysis/member_accessors/address_space="private";aliased=true
+  shader/validation/functions/alias_analysis/member_accessors/address_space="storage";aliased=true
+  shader/validation/functions/alias_analysis/member_accessors/address_space="workgroup";aliased=true
+  shader/validation/functions/alias_analysis/subcalls/address_space="private";aliased=true
+  shader/validation/functions/alias_analysis/subcalls/address_space="storage";aliased=true
+  shader/validation/functions/alias_analysis/subcalls/address_space="workgroup";aliased=true
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 3 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/abs/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/abs/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/asinh/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/atan/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/atan/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/ceil/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/cos/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/cos/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/floor/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/floor/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/fract/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/fract/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/frexp/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/length/scalar/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/modf/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/modf/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/radians/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/radians/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/round/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/round/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/saturate/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/sign/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/sign/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/sin/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/sin/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/tan/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/tan/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/tanh/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x2%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x3%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat2x4%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x2%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x3%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat3x4%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x2%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x3%3Cf32%3E"
+  shader/validation/expression/call/builtin/transpose/values/stage="constant";type="mat4x4%3Cf32%3E"
+  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/trunc/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 343 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/clamp/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/power-of-zero): 4 times taken, and an error is expected
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="f16"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="f32"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="override";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 43 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="f32"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 45 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/max/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/max/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/min/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/min/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/step/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/step/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 528 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 537 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/faceForward/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/unused-aliases): 7 times refused: Rejection.aliased "access"
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="function";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="function";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="private";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="private";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="storage";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="storage";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="workgroup";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members_indirect/address_space="workgroup";member="b";aliased=true
+
+fail (docs/disagreements.md, wgsl/unused-aliases): 7 times refused: Rejection.aliased "callee"
+  shader/validation/functions/alias_analysis/two_pointers/address_space="function";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers/address_space="private";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers/address_space="storage";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers/address_space="workgroup";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="function";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="function";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="private";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="private";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="storage";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="storage";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="workgroup";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements/address_space="workgroup";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="function";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="function";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="private";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="private";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="storage";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="storage";member="b";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="workgroup";member="a";aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_struct_members/address_space="workgroup";member="b";aliased=true
+
+fail (docs/disagreements.md, wgsl/unused-aliases): 7 times refused: Rejection.aliased "index"
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="function";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="function";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="private";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="private";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="storage";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="storage";index=1;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="workgroup";index=0;aliased=true
+  shader/validation/functions/alias_analysis/two_pointers_to_array_elements_indirect/address_space="workgroup";index=1;aliased=true
+
+fail (docs/disagreements.md, wgsl/ldexp-of-an-abstract-number): 7 times refused: Rejection.fault (Fault.argumentsOf "ldexp")
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="abstract-int";typeB="i32"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cabstract-int%3E";typeB="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cabstract-int%3E";typeB="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cabstract-int%3E";typeB="vec4%3Ci32%3E"
+
+fail (docs/disagreements.md, wgsl/power-of-zero): 8 times taken, and an error is expected
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="abstract-float"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="f16"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/pow/values/stage="constant";type="vec4%3Cf16%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 809 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 89 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="f32"
+  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/atan2/values/stage="constant";type="vec4%3Cf32%3E"
+
+fail (docs/disagreements.md, wgsl/greatest-literal): 9 times refused: Rejection.fault (Fault.notRepresentable)
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="f32";typeB="abstract-int"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="f32";typeB="i32"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cf32%3E";typeB="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec2%3Cf32%3E";typeB="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cf32%3E";typeB="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec3%3Cf32%3E";typeB="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cf32%3E";typeB="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/ldexp/values/stage="constant";typeA="vec4%3Cf32%3E";typeB="vec4%3Ci32%3E"
+
+fail (spec 004 FR16): EXCEPTION: Error:
+  shader/validation/parse/requires/have_all_language_features/feature="unrestricted_aliasing"
+
+skip (spec 004 FR16): 40 times device does not have feature: 'chromium-experimental-primitive-id'; all subcases were skipped
+  shader/validation/shader_io/builtins/type/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false
+  shader/validation/shader_io/builtins/type/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true
+
+skip (spec 067 DEC-15): 5 times Texture with bgra8unorm is not usable as a storage texture with access read-only; all subcases were skipped
+  shader/validation/types/textures/texel_formats/format="bgra8unorm"
+
+skip (spec 067 DEC-15): a part of a case that passes: 12 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="f16"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="f16"
+
+skip (spec 067 DEC-15): a part of a case that passes: 12 times Checked value, …, was within the ambiguous overflow rounding range.; 42 times Squared length of … is at or near …
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec4%3Cf16%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 1344 times the suite does not say why
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec4%3Cf16%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 1422 times the suite does not say why
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec4%3Cf32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 1464 times the suite does not say why
+  shader/validation/expression/call/builtin/refract/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/refract/values/stage="override";type="vec2%3Cf16%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 166 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="constant";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec4%3Cf16%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 2 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/mix/values/stage="override";type="vec4%3Cf32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 2 times Texture with bgra8unorm is not usable as a storage texture with access read-only
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="u32"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="u32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="u32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="u32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="u32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cu32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cu32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 22 times the suite does not say why
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/normalize/values/stage="override";type="vec4%3Cf32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 3 times Texture with bgra8unorm is not usable as a storage texture with access read-only
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="abstract-float"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="abstract-int"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="bool"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="f16"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="f32"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="i32"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/array_index_argument/storage/textureType="texture_storage_2d_array";arrayIndexType="vec4%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="abstract-float"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="abstract-int"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="bool"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="f16"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="f32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="i32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_1d";coordType="vec4%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="abstract-float"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="abstract-int"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="bool"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="f16"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="f32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="i32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d";coordType="vec4%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="abstract-float"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="abstract-int"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="bool"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="f16"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="f32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="i32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_2d_array";coordType="vec4%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="abstract-float"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="abstract-int"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="bool"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="f16"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="f32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="i32"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec2%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec3%3Ci32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cbool%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/textureLoad/coords_argument/storage/textureType="texture_storage_3d";coordType="vec4%3Ci32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 42 times Squared length of … is at or near …
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec2%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec3%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec4%3Cabstract-float%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec4%3Cf32%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="override";type="vec4%3Cf32%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 5 times Squared length of … is at or near …
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec2%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec3%3Cabstract-int%3E"
+  shader/validation/expression/call/builtin/distance/values/stage="constant";type="vec4%3Cabstract-int%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 69 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="constant";type="vec4%3Cf16%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec2%3Cf16%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec3%3Cf16%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec4%3Cf16%3E"
+
+skip (spec 067 DEC-15): a part of a case that passes: 9 times Checked value, …, was within the ambiguous overflow rounding range.
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec2%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec3%3Cf32%3E"
+  shader/validation/expression/call/builtin/fma/values/stage="override";type="vec4%3Cf32%3E"
+
+skip (spec 004 FR16): all subcases were skipped; device does not have feature: 'chromium-experimental-primitive-id'
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="compute";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="compute";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="fragment";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="fragment";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="vertex";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="compute";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="compute";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="fragment";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="fragment";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="vertex";target_io="in"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=true;target_stage="vertex";target_io="out"
+  shader/validation/uniformity/uniformity/fragment_builtin_values/builtin="primitive_id";type="u32"
+
+skip (spec 067 DEC-15): all subcases were skipped; vertex output must include a position builtin, so must use a struct
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute=""
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(flat)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(flat,%20either)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(flat,%20first)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(linear)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(linear,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(linear,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(linear,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(perspective)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(perspective,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(perspective,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="i32";use_struct=false;attribute="%40interpolate(perspective,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute=""
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(flat)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(flat,%20either)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(flat,%20first)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(linear)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(linear,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(linear,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(linear,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(perspective)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(perspective,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(perspective,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="u32";use_struct=false;attribute="%40interpolate(perspective,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute=""
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(flat)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(flat,%20either)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(flat,%20first)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(linear)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(linear,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(linear,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(linear,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(perspective)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(perspective,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(perspective,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec2%3Ci32%3E";use_struct=false;attribute="%40interpolate(perspective,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute=""
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(flat)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(flat,%20either)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(flat,%20first)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(linear)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(linear,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(linear,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(linear,%20sample)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(perspective)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(perspective,%20center)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(perspective,%20centroid)"
+  shader/validation/shader_io/interpolate/integral_types/stage="vertex";type="vec4%3Cu32%3E";use_struct=false;attribute="%40interpolate(perspective,%20sample)"
+  shader/validation/shader_io/interpolate/require_location/stage="vertex";attribute="%40location(0)";use_struct=false
+
+skip (spec 067 DEC-15): missing @builtin(position) in the vertex output
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,1%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,2%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,3%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,4%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,5%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,6%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,7%3E";enable="clip_distances";use_struct=false
+  shader/validation/shader_io/builtins/type/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,8%3E";enable="clip_distances";use_struct=false
+
+skip (spec 067 DEC-15): missing @builtin(position) in the vertex output when the vertex output is not a struct
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,1%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,2%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,3%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,4%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,5%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,6%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,7%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="clip_distances";stage="vertex";io="out";type="array%3Cf32,8%3E";enable="clip_distances";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="frag_depth";stage="fragment";io="out";type="f32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="front_facing";stage="fragment";io="in";type="bool";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="global_invocation_id";stage="compute";io="in";type="vec3%3Cu32%3E";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="global_invocation_index";stage="compute";io="in";type="u32";requires="linear_indexing";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="instance_index";stage="vertex";io="in";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="local_invocation_id";stage="compute";io="in";type="vec3%3Cu32%3E";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="local_invocation_index";stage="compute";io="in";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="num_subgroups";stage="compute";io="in";type="u32";enable="subgroups";requires="subgroup_id";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="num_workgroups";stage="compute";io="in";type="vec3%3Cu32%3E";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="primitive_id";stage="fragment";io="in";type="u32";enable="chromium_experimental_primitive_id";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="sample_index";stage="fragment";io="in";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="sample_mask";stage="fragment";io="in";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="sample_mask";stage="fragment";io="out";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="subgroup_id";stage="compute";io="in";type="u32";enable="subgroups";requires="subgroup_id";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="subgroup_invocation_id";stage="compute";io="in";type="u32";enable="subgroups";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="subgroup_invocation_id";stage="fragment";io="in";type="u32";enable="subgroups";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="subgroup_size";stage="compute";io="in";type="u32";enable="subgroups";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="subgroup_size";stage="fragment";io="in";type="u32";enable="subgroups";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="vertex_index";stage="vertex";io="in";type="u32";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="workgroup_id";stage="compute";io="in";type="vec3%3Cu32%3E";use_struct=false;target_stage="vertex";target_io="out"
+  shader/validation/shader_io/builtins/stage_inout/name="workgroup_index";stage="compute";io="in";type="u32";requires="linear_indexing";use_struct=false;target_stage="vertex";target_io="out"

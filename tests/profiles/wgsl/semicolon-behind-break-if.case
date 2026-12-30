@@ -1,0 +1,8 @@
+# Nothing follows a `break if` in a continuing block (§9.4.9), no `;` either. WebKit is read in its source (`Parser.cpp` 1526).
+
+fn f() { loop { continuing { break if true;; } } }
+
+standard, firefox, webkit:
+an error
+chromium:
+a module

@@ -244,10 +244,18 @@ open Shaders.Wgsl
 - [Spec 067](specs/067-shaders-and-gpu/spec.md) says what it has to do and which tests hold it to that, and its [plan](specs/067-shaders-and-gpu/plan.md) what comes when.
 - `lean/Shaders/` is its library, `Shaders`: `Syntax/` for what the grammar of any language needs, and `Wgsl/`. It may import `Raster`, and Lean's own library.
 - `crates/wgsl-gen` reads the text of WGSL and writes `lean/Shaders/Wgsl/Gen/`. `spec-data/wgsl/` has the words that it knows, with their license.
+- `crates/shaders-tests` runs WebGPU's conformance suite, as it is, on a GPU whose shaders the library checks and runs. `tests/expectations/cts/` has the cases that do not pass, each with what explains it. Its suite `profiles` holds the profiles of browsers to the modules of the project's `tests/profiles/wgsl/`.
 
 To build it and to check it alone, from the root of the repository:
 
 ```
 cargo xtask build Shaders
+cargo xtask conformance shaders/cts shader/validation
 cargo xtask full-check --cycle --sub-project shaders
+```
+
+What one case of the suite asks, and what it is told:
+
+```
+cargo run -p shaders-tests -- show 'shader/validation/parse/break/placement:stmt="for_break"'
 ```

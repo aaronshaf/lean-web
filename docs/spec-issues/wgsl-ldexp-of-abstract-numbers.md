@@ -16,6 +16,6 @@ const power = ldexp(1.0, 1023i);
 
 **What others do.** Chromium 159.0.8154.112 takes the module, and computes with an abstract number. Firefox 162.0.2 has no `ldexp` in a const-expression, and refuses both modules (`getCompilationInfo()` with WebGPU on SwiftShader, Dec 30 2026). WebKit's build for Linux has no WebGPU, and was not run.
 
-**In the conformance suite.** At commit 0042084b of gpuweb/cts, `biasForType` in `src/webgpu/shader/validation/expression/call/builtin/ldexp.spec.ts` (line 50) goes by the type of the first argument alone, so for an abstract one the bias is 1023 whatever the second one is. 152 of its modules have an abstract first argument, an `i32` as the second one and a result that no `f32` has, and are expected to be valid.
+**In the conformance suite.** At commit 0042084b of gpuweb/cts, `biasForType` in `src/webgpu/shader/validation/expression/call/builtin/ldexp.spec.ts` (line 50) goes by the type of the first argument alone, so for an abstract one the bias is 1023 whatever the second one is. 152 of its modules have an abstract first argument, an `i32` as the second one and a result that no `f32` has, and are expected to be valid. Four of the eight cases have modules with the literal of [wgsl-greatest-literal](wgsl-greatest-literal.md) too.
 
 **Known elsewhere.** Not searched yet.

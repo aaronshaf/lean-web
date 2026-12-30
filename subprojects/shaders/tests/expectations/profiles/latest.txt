@@ -1,0 +1,25 @@
+# shaders/profiles with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance shaders/profiles --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run comment-in-its-own-end
+run comment-without-an-end
+run greatest-literal
+run ldexp-of-an-abstract-number
+run list-behind-an-assignment
+run power-of-zero
+run rule-with-a-reserved-word
+run rule-with-two-underscores
+run semicolon-behind-break-if
+run two-minus-signs
+run unused-aliases

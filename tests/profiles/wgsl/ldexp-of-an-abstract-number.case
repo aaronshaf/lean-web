@@ -1,0 +1,11 @@
+# not yet: chromium
+# Beside an `i32` the first argument of `ldexp` is an `f32`, and 1023 is more than its bias and one (§17.5.37, docs/spec-issues/wgsl-ldexp-of-abstract-numbers.md).
+# WebGPU's conformance suite takes the module. Chromium 159.0.8154.112 was run with WebGPU on SwiftShader (Dec 30 2026), and so was Firefox 162.0.2, which has
+# no `ldexp` in a const-expression at all; WebKit was not looked at.
+
+const power = ldexp(1.0, 1023i);
+
+standard, firefox:
+an error
+chromium:
+a module

@@ -1,0 +1,9 @@
+# A comment by §3.3, for the `/` in `/*/*/` can be a text and no other `*/` follows (docs/spec-issues/wgsl-nested-comments.md). For the
+# browsers every `/*` begins a comment, and the inner one has no end. WebKit is read in its source (`Lexer.cpp` 592).
+
+/*/*/ const a = 1;
+
+standard:
+a module
+chromium, firefox, webkit:
+an error
