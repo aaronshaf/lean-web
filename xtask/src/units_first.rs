@@ -34,6 +34,7 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("without the counts of {base}: its own program does not say yet how far each unit is");
         return Ok(tree::report("units first", &mut findings));
     };
+    let before = coverage::listed_as_here(repo, &base, before)?;
     let texts = Texts::of(repo)?;
     let mut subsystems: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     texts.names().for_each(|(text, subsystem)| subsystems.entry(text).or_default().push(subsystem));

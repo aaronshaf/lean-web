@@ -566,6 +566,22 @@ pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
     Ok(at_base(repo, commit.trim(), count)?.listed())
 }
 
+/// The same with the texts that have got their first marks since: they count by their sentences now, whose names nobody would find among the units of
+/// that commit's own count.
+pub fn listed_as_here(repo: &Repo, commit: &str, listing: Listing) -> Result<Listing> {
+    let known = Known::of(repo)?;
+    let texts = first_marks(repo, &known.tree, commit)?;
+    let is_asked = |name: &str| texts.contains_key(name);
+    if texts.is_empty() {
+        return Ok(listing);
+    }
+    let none = AllDone::new();
+    let again = by_ours(repo, &Programs::build(repo)?, &known, commit, (&none, &none), &is_asked)?;
+    let mut units: Vec<Listed> = listing.units.into_iter().filter(|unit| !is_asked(&unit.text)).collect();
+    units.extend(again.listed().unwrap_or_default().units);
+    Ok(Listing { units, ..listing })
+}
+
 /// What some texts of another commit have, by its own readers, in a tree of its own that stays with what was built there. It is kept by what the commit has,
 /// and the caller always asks for the same texts there.
 pub fn listed_of(
@@ -888,7 +904,7 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let is_same =
         |name: &&String| newer(name, &now.done).is_none() && said.recounted.contains_key(text_of(name));
     let again = match before.names().any(|name| is_same(&name)) {
-        true => by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done))?,
+        true => by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done), &|_| true)?.done,
         false => AllDone::new(),
     };
     findings.extend(said.recount(&mut before, &now.done, &again));
@@ -1180,22 +1196,30 @@ fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Co
 /// that the base does not have reads its texts there, too. An input that the base does not pin is there for the readers as this checkout pins it.
 /// A new one that needs still more, such as data that came with it, cannot read the base, and nobody can say what it would find there. So its texts
 /// are held to what the base has by its own count, as another version of a text is: `now` is what they have here, and `before` what they had. A
-/// reader that the base has too and that cannot read it is an error: it would be wrong in every tree.
+/// reader that the base has too and that cannot read it is an error: it would be wrong in every tree. A text that has got its first marks counts by its
+/// sentences now, and so it does there, where nothing has a mark. Only the texts that are asked for are counted.
 fn by_ours(
     repo: &Repo,
     programs: &Programs,
     ours: &Known,
     commit: &str,
     (before, now): (&AllDone, &AllDone),
-) -> Result<AllDone> {
+    is_asked: &dyn Fn(&str) -> bool,
+) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
     generate::write_quietly(&tree, &|| second_tree::cargo(&tree.root))?;
+    for path in first_marks(repo, &ours.tree, commit)?.into_values() {
+        let path = tree.path(&path);
+        std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;
+        std::fs::write(&path, "# none\n").with_context(|| format!("writing {}", path.display()))?;
+    }
     let mut known = Known::of(&tree)?.read_by(&tree, ours)?;
     let of_base: BTreeSet<String> = readers_in(&known.tree)?.into_iter().map(|own| own.package).collect();
     add_pins(repo, &tree)?;
     fetch::lend(repo, &tree)?;
     known.versions = Versions::load(&tree.root)?;
+    known.there.retain(|text| is_asked(&text.name));
     let start = |package: &str| {
         let mut command = programs.command(package);
         command.current_dir(&tree.root);
@@ -1203,6 +1227,10 @@ fn by_ours(
     };
     let mut again = AllDone::new();
     let set = known.versions.set(DEFAULT_SET)?;
+    if !is_asked("*") {
+        // A name of another text has no unit then, and what is closed is not known.
+        known.whose.units.values_mut().for_each(|texts| texts.retain(|text, _| is_asked(text)));
+    }
     let (counted, _) = known.count_with(&tree, &readers_in(&ours.tree)?, &start, &mut |reader, texts, why| {
         if of_base.contains(&reader.package) {
             return Err(why);
@@ -1221,8 +1249,21 @@ fn by_ours(
         }
         Ok(())
     })?;
-    again.extend(Tally::of(&known, &counted)?.done);
-    Ok(again)
+    second_tree::go_to(repo, &tree, commit)?;
+    let mut counts = Tally::of(&known, &counted)?;
+    again.extend(std::mem::take(&mut counts.done));
+    Ok(Tally { done: again, ..counts })
+}
+
+/// The files of marks that a commit does not have and this checkout does, each by its text.
+fn first_marks(repo: &Repo, tree: &Tree, commit: &str) -> Result<BTreeMap<String, String>> {
+    let there = repo::output(repo.command("git").args(["ls-tree", "-r", "--name-only", commit]))?;
+    let there: BTreeSet<&str> = there.lines().collect();
+    let of = |path: &&String| match layout::part(path).1.split('/').collect::<Vec<_>>()[..] {
+        ["spec-data", text, _, "marks.txt"] => Some((text.to_string(), path.to_string())),
+        _ => None,
+    };
+    Ok(tree.files.keys().filter(|path| !there.contains(path.as_str())).filter_map(|path| of(&path)).collect())
 }
 
 /// Pin in another tree what it does not pin at all, as this checkout does, in every set of versions. What it pins stays as it is.

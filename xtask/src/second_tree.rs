@@ -30,6 +30,8 @@ pub fn open(repo: &Repo, directory: &str) -> Result<Repo> {
 /// them says so.
 pub fn go_to(repo: &Repo, tree: &Repo, commit: &str) -> Result<()> {
     repo::output(tree.command("git").args(["checkout", "--quiet", "--force", "--detach", commit]))?;
+    // `coverage` counts a base by sentences, with files of marks that it does not have.
+    repo::output(tree.command("git").args(["clean", "--quiet", "--force", "--", "*/marks.txt"]))?;
     let _ = fetch::lend(repo, tree);
     Ok(())
 }
