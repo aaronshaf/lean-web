@@ -1,0 +1,220 @@
+# What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, "Sentences outside the
+# lists"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
+BITMAPCOREHEADER.paragraph-1 42630923 Images.Gen.Bmp.BITMAPCOREHEADER
+BITMAPCOREHEADER.bcSize.paragraph-1 ca4fed79 Images.Bmp.headerAt, Images.Bmp.Bitmap.settled
+BITMAPCOREHEADER.bcWidth.paragraph-1 cae282a0 Images.Bmp.Header.width
+BITMAPCOREHEADER.bcHeight.paragraph-1 7ea3fcd2 Images.Bmp.Header.height
+BITMAPCOREHEADER.bcPlanes.paragraph-1 6bbd2b7f Images.Bmp.Bitmap.problems, Images.Bmp.Bitmap.settled
+BITMAPCOREHEADER.bcBitCount.paragraph-1 008a51a8 Images.Gen.Bmp.coreBitCounts, Images.Bmp.Bitmap.problems
+BITMAPCOREHEADER.remarks.paragraph-1 78c616da Images.Bmp.Bitmap
+BITMAPCOREHEADER.remarks.paragraph-2 179d3ecc Images.Bmp.beginning
+BITMAPCOREINFO.paragraph-1 01ca6393 Images.Bmp.Bitmap
+BITMAPCOREINFO.bmciHeader.paragraph-1 2c9d6e6b Images.Bmp.Bitmap, Images.Gen.Bmp.BITMAPCOREHEADER
+BITMAPCOREINFO.bmciColors.paragraph-1 7d387f99 Images.Bmp.colorsAt, Images.Bmp.ofTriple
+BITMAPCOREINFO.remarks.paragraph-1 c649c924 Images.Bmp.Bitmap, Images.Bmp.strideOf, Images.Bmp.rowBytes, Images.Bmp.rowsAreFilled, Images.Bmp.Bitmap.rowOf
+BITMAPCOREINFO.remarks.paragraph-2 28a7c858 Images.Gen.Bmp.coreBitCounts
+BITMAPCOREINFO.remarks.paragraph-3 dfa452d6 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPCOREINFO.remarks.paragraph-4 fd423102 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPCOREINFO.remarks.paragraph-5 b9f2a337 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPCOREINFO.remarks.paragraph-6 4bd29eb9 Images.Bmp.pixelAt?, Images.Bmp.plainMasks, Images.Bmp.Header.tableSize; issue bitmap-slips
+BITMAPCOREINFO.remarks.paragraph-7 60084fc2 Images.Bmp.Picture.table
+BITMAPCOREINFO.remarks.paragraph-9 4f12c364 Images.Bmp.colorsAt, Images.Bmp.entryOf
+BITMAPFILEHEADER.paragraph-1 dadc5136 Images.Gen.Bmp.BITMAPFILEHEADER
+BITMAPFILEHEADER.bfType.paragraph-1 f6f18bfd Images.Bmp.fileType, Images.Bmp.read
+BITMAPFILEHEADER.bfSize.paragraph-1 3fd3a468 Images.Bmp.problems, Images.Bmp.Bitmap.write
+BITMAPFILEHEADER.bfReserved1.paragraph-1 db652f3a Images.Bmp.problems, Images.Bmp.Bitmap.write
+BITMAPFILEHEADER.bfReserved2.paragraph-1 db652f3a Images.Bmp.problems, Images.Bmp.Bitmap.write
+BITMAPFILEHEADER.bfOffBits.paragraph-1 5da94e32 Images.Bmp.read, Images.Bmp.beginning, Images.Bmp.Bitmap.write
+BITMAPFILEHEADER.remarks.paragraph-1 f38e39dc Images.Bmp.read, Images.Bmp.Bitmap.write
+BITMAPFILEHEADER.Examples.paragraph-1 47390b2b reader
+BITMAPINFO.paragraph-1 9f4563a9 Images.Bmp.Bitmap
+BITMAPINFO.bmiHeader.paragraph-1 ce2c79f5 Images.Bmp.Bitmap, Images.Bmp.Header
+BITMAPINFO.bmiColors.paragraph-1 a604af3f head
+BITMAPINFO.bmiColors.paragraph-2 ea2863b8 Images.Bmp.colorsAt
+BITMAPINFO.bmiColors.paragraph-8 06622004 Images.Bmp.Header.tableSize
+BITMAPINFO.bmiColors.paragraph-9 1eaf5777 Images.Bmp.Picture.table
+BITMAPINFO.remarks.paragraph-1 43802797 Images.Bmp.Bitmap, Images.Bmp.strideOf, Images.Bmp.rowBytes, Images.Bmp.rowsAreFilled, Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+BITMAPINFO.remarks.paragraph-2 69e93ffc Images.Bmp.bitmapOf, Images.Bmp.Bitmap.dib
+BITMAPINFO.remarks.paragraph-3 6bce7c04 Images.Bmp.colorsAt, Images.Bmp.entryOf
+BITMAPINFO.remarks.paragraph-4 c857b84f Images.Bmp.colorsAt, Images.Bmp.entryOf
+BITMAPINFOHEADER.paragraph-1 c6e10e03 Images.Gen.Bmp.BITMAPINFOHEADER
+BITMAPINFOHEADER.biSize.paragraph-1 1dacf005 Images.Bmp.headerAt, Images.Bmp.Header.size, Images.Bmp.Bitmap.settled
+BITMAPINFOHEADER.biWidth.paragraph-1 cae282a0 Images.Bmp.Header.width
+BITMAPINFOHEADER.biWidth.paragraph-2 69626227 Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPINFOHEADER.biHeight.paragraph-1 f9675be6 Images.Bmp.Header.height, Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+BITMAPINFOHEADER.biHeight.paragraph-2 ec5d9bab Images.Bmp.Bitmap.problems, Images.Bmp.Picture.bitmap?
+BITMAPINFOHEADER.biHeight.paragraph-3 07345ca8 Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPINFOHEADER.biPlanes.paragraph-1 d0b566a0 Images.Bmp.Bitmap.problems, Images.Bmp.Bitmap.settled
+BITMAPINFOHEADER.biBitCount.paragraph-1 f4f1d764 Images.Gen.Bmp.bitCounts, Images.Bmp.beginning
+BITMAPINFOHEADER.biBitCount.paragraph-2 c519d3bb Images.Bmp.goesWith, Images.Bmp.Bitmap.picture
+BITMAPINFOHEADER.biBitCount.paragraph-3 575efea3 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biBitCount.paragraph-4 629066fc Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biBitCount.paragraph-5 82e3a316 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biBitCount.paragraph-6 377cf264 Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Masks.areRight, Images.Bmp.Header.hasMasksBehind, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biBitCount.paragraph-7 12cd38f7 Images.Bmp.pixelAt?, Images.Bmp.plainMasks, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biBitCount.paragraph-8 cfbe8a44 Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Masks.areRight, Images.Bmp.Header.hasMasksBehind, Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biCompression.paragraph-1 ef77f440 Images.Gen.Bmp.Compression, Images.Bmp.Header.compression?, Images.Bmp.Bitmap.problems
+BITMAPINFOHEADER.biCompression.paragraph-2 6cb5c236 Images.Bmp.Bitmap.picture
+BITMAPINFOHEADER.biCompression.paragraph-3 455282a2 Images.Bmp.step?, Images.Bmp.Depth.run
+BITMAPINFOHEADER.biCompression.paragraph-4 b7152f3b Images.Bmp.step?, Images.Bmp.Depth.run; issue bitmap-slips
+BITMAPINFOHEADER.biCompression.paragraph-5 0a5b9c9a Images.Bmp.Header.hasMasksBehind, Images.Bmp.goesWith
+BITMAPINFOHEADER.biCompression.paragraph-6 ff678230 Images.Bmp.ofJpeg, Images.Bmp.Bitmap.picture
+BITMAPINFOHEADER.biCompression.paragraph-7 fb08907d Images.Bmp.ofPng, Images.Bmp.Bitmap.picture
+BITMAPINFOHEADER.biSizeImage.paragraph-1 b2261075 Images.Bmp.Header.imageSize, Images.Bmp.Bitmap.settled, Images.Bmp.Bitmap.problems
+BITMAPINFOHEADER.biSizeImage.paragraph-2 d8f239ac Images.Bmp.Header.imageSize, Images.Bmp.Header.stop, Images.Bmp.Bitmap.problems
+BITMAPINFOHEADER.biXPelsPerMeter.paragraph-1 5e1303eb Images.Bmp.Header.resolution?
+BITMAPINFOHEADER.biYPelsPerMeter.paragraph-1 3af15fab Images.Bmp.Header.resolution?
+BITMAPINFOHEADER.biClrUsed.paragraph-1 655b7c56 Images.Bmp.Header.tableSize
+BITMAPINFOHEADER.biClrUsed.paragraph-2 06b8a055 Images.Bmp.Header.tableSize, Images.Bmp.beginning
+BITMAPINFOHEADER.biClrUsed.paragraph-3 aba70a33 Images.Bmp.Bitmap.settled, Images.Bmp.Bitmap.dib
+BITMAPINFOHEADER.biClrImportant.paragraph-1 ce0f89cf Images.Bmp.Header.colorsImportant
+BITMAPINFOHEADER.remarks.paragraph-1 78bb5c2a Images.Bmp.Bitmap
+BITMAPINFOHEADER.remarks.paragraph-2 a1700aa3 Images.Bmp.beginning
+BITMAPINFOHEADER.remarks.paragraph-3 dfc61c18 Images.Bmp.beginning, Images.Bmp.Header.tableSize, Images.Bmp.Header.hasMasksBehind, Images.Bmp.masksLayout
+BITMAPINFOHEADER.remarks.paragraph-5 4d0b9780 Images.Bmp.beginning
+BITMAPINFOHEADER.remarks.paragraph-6 625dc4e7 Images.Bmp.goesWith, Images.Bmp.Bitmap.picture
+BITMAPINFOHEADER.remarks.paragraph-7 704cc2a0 Images.Bmp.strideOf, Images.Gen.Bmp.stride
+BITMAPV4HEADER.paragraph-1 ea7c8ce7 Images.Gen.Bmp.BITMAPV4HEADER
+BITMAPV4HEADER.paragraph-2 c2096cc0 reader
+BITMAPV4HEADER.bV4Size.paragraph-1 0be61a6d Images.Bmp.headerAt, Images.Bmp.Bitmap.settled
+BITMAPV4HEADER.bV4Width.paragraph-1 cae282a0 Images.Bmp.Header.width
+BITMAPV4HEADER.bV4Width.paragraph-2 72678ea8 Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPV4HEADER.bV4Height.paragraph-1 9aca7410 Images.Bmp.Header.height, Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+BITMAPV4HEADER.bV4Height.paragraph-2 066cabe1 Images.Bmp.Bitmap.problems, Images.Bmp.Picture.bitmap?
+BITMAPV4HEADER.bV4Height.paragraph-3 ed8a4560 Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPV4HEADER.bV4Planes.paragraph-1 d0b566a0 Images.Bmp.Bitmap.problems, Images.Bmp.Bitmap.settled
+BITMAPV4HEADER.bV4BitCount.paragraph-1 e8a6a2f3 Images.Gen.Bmp.bitCounts, Images.Bmp.beginning
+BITMAPV4HEADER.bV4BitCount.paragraph-2 0c454976 Images.Bmp.goesWith, Images.Bmp.Bitmap.picture
+BITMAPV4HEADER.bV4BitCount.paragraph-3 575efea3 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV4HEADER.bV4BitCount.paragraph-4 629066fc Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV4HEADER.bV4BitCount.paragraph-5 82e3a316 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV4HEADER.bV4BitCount.paragraph-6 fb3580c6 Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Header.masks?, Images.Bmp.Header.tableSize; issue bitmap-slips
+BITMAPV4HEADER.bV4BitCount.paragraph-7 55c3e868 Images.Bmp.pixelAt?, Images.Bmp.plainMasks, Images.Bmp.Header.tableSize
+BITMAPV4HEADER.bV4BitCount.paragraph-8 be67d14f Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Header.masks?, Images.Bmp.Header.tableSize; issue bitmap-slips
+BITMAPV4HEADER.bV4V4Compression.paragraph-1 ef77f440 Images.Gen.Bmp.Compression, Images.Bmp.Header.compression?, Images.Bmp.Bitmap.problems
+BITMAPV4HEADER.bV4V4Compression.paragraph-2 6cb5c236 Images.Bmp.Bitmap.picture
+BITMAPV4HEADER.bV4V4Compression.paragraph-3 455282a2 Images.Bmp.step?, Images.Bmp.Depth.run
+BITMAPV4HEADER.bV4V4Compression.paragraph-4 b7152f3b Images.Bmp.step?, Images.Bmp.Depth.run; issue bitmap-slips
+BITMAPV4HEADER.bV4V4Compression.paragraph-5 03b7f0b2 Images.Bmp.Header.masks?, Images.Bmp.goesWith
+BITMAPV4HEADER.bV4V4Compression.paragraph-6 e7f989cf Images.Bmp.ofJpeg, Images.Bmp.Bitmap.picture
+BITMAPV4HEADER.bV4V4Compression.paragraph-7 23ccfc7f Images.Bmp.ofPng, Images.Bmp.Bitmap.picture
+BITMAPV4HEADER.bV4SizeImage.paragraph-1 b2261075 Images.Bmp.Header.imageSize, Images.Bmp.Bitmap.settled, Images.Bmp.Bitmap.problems
+BITMAPV4HEADER.bV4SizeImage.paragraph-2 1b743b3f Images.Bmp.Header.imageSize, Images.Bmp.Header.stop, Images.Bmp.Bitmap.problems
+BITMAPV4HEADER.bV4XPelsPerMeter.paragraph-1 5e1303eb Images.Bmp.Header.resolution?
+BITMAPV4HEADER.bV4YPelsPerMeter.paragraph-1 3af15fab Images.Bmp.Header.resolution?
+BITMAPV4HEADER.bV4ClrUsed.paragraph-1 c63990ac Images.Bmp.Header.tableSize, Images.Bmp.beginning
+BITMAPV4HEADER.bV4ClrUsed.paragraph-2 42eaf30f Images.Bmp.Header.tableSize, Images.Bmp.beginning
+BITMAPV4HEADER.bV4ClrImportant.paragraph-1 0080056b Images.Bmp.Header.colorsImportant
+BITMAPV4HEADER.bV4RedMask.paragraph-1 2f109386 Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV4HEADER.bV4GreenMask.paragraph-1 0489644c Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV4HEADER.bV4BlueMask.paragraph-1 7323f29f Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV4HEADER.bV4AlphaMask.paragraph-1 3225927e Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV4HEADER.bV4CSType.paragraph-1 5cdcca80 Images.Gen.Bmp.ColorSpace, Images.Bmp.Header.colors
+BITMAPV4HEADER.bV4CSType.paragraph-2 49c58963 Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV4HEADER.bV4CSType.paragraph-3 b4a3d3e6 reader
+BITMAPV4HEADER.bV4Endpoints.paragraph-1 7a3cc575 Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV4HEADER.bV4Endpoints.paragraph-2 30866e52 reader
+BITMAPV4HEADER.bV4GammaRed.paragraph-1 0b07612d Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV4HEADER.bV4GammaGreen.paragraph-1 400140b3 Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV4HEADER.bV4GammaBlue.paragraph-1 25b3d06d Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV4HEADER.remarks.paragraph-1 183b60d4 Images.Bmp.goesWith, Images.Bmp.Bitmap.picture
+BITMAPV5HEADER.paragraph-1 0ee3df18 Images.Gen.Bmp.BITMAPV5HEADER
+BITMAPV5HEADER.bV5Size.paragraph-1 0be61a6d Images.Bmp.headerAt, Images.Bmp.Bitmap.settled
+BITMAPV5HEADER.bV5Width.paragraph-1 cae282a0 Images.Bmp.Header.width
+BITMAPV5HEADER.bV5Width.paragraph-2 0febe51d Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPV5HEADER.bV5Height.paragraph-1 2f92bd5b Images.Bmp.Header.height, Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+BITMAPV5HEADER.bV5Height.paragraph-2 50538207 Images.Bmp.Bitmap.problems, Images.Bmp.Picture.bitmap?
+BITMAPV5HEADER.bV5Height.paragraph-3 c11dff51 Images.Bmp.Bitmap.picture, Images.Bmp.Bitmap.problems
+BITMAPV5HEADER.bV5Planes.paragraph-1 d0b566a0 Images.Bmp.Bitmap.problems, Images.Bmp.Bitmap.settled
+BITMAPV5HEADER.bV5BitCount.paragraph-1 ccfb6950 Images.Gen.Bmp.bitCounts, Images.Bmp.beginning
+BITMAPV5HEADER.bV5BitCount.paragraph-2 5769d21e Images.Gen.Bmp.bitCounts, Images.Bmp.beginning
+BITMAPV5HEADER.bV5BitCount.paragraph-3 6461b520 Images.Bmp.goesWith, Images.Bmp.Bitmap.picture
+BITMAPV5HEADER.bV5BitCount.paragraph-4 0ec6b4fe Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV5HEADER.bV5BitCount.paragraph-5 629066fc Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV5HEADER.bV5BitCount.paragraph-6 82e3a316 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.Header.tableSize
+BITMAPV5HEADER.bV5BitCount.paragraph-7 7753a5df Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Masks.areRight, Images.Bmp.Header.masks?, Images.Bmp.Header.tableSize; issue bitmap-slips
+BITMAPV5HEADER.bV5BitCount.paragraph-8 a5b5b370 Images.Bmp.pixelAt?, Images.Bmp.plainMasks, Images.Bmp.Header.tableSize
+BITMAPV5HEADER.bV5BitCount.paragraph-9 e867ae80 Images.Bmp.plainMasks, Images.Bmp.Masks.color, Images.Bmp.Header.masks?, Images.Bmp.Header.tableSize; issue bitmap-slips
+BITMAPV5HEADER.bV5Compression.paragraph-1 84de665e Images.Gen.Bmp.Compression, Images.Bmp.Header.compression?; issue bitmap-slips
+BITMAPV5HEADER.bV5Compression.paragraph-2 6cb5c236 Images.Bmp.Bitmap.picture
+BITMAPV5HEADER.bV5Compression.paragraph-3 ffec8ed1 Images.Bmp.step?, Images.Bmp.Depth.run, Images.Bmp.Bitmap.colorOf
+BITMAPV5HEADER.bV5Compression.paragraph-4 7c739096 Images.Bmp.step?, Images.Bmp.Depth.run; issue bitmap-slips
+BITMAPV5HEADER.bV5Compression.paragraph-5 4f100683 Images.Bmp.Header.masks?, Images.Bmp.goesWith
+BITMAPV5HEADER.bV5Compression.paragraph-6 bf49adab Images.Bmp.ofJpeg, Images.Bmp.Bitmap.picture
+BITMAPV5HEADER.bV5Compression.paragraph-7 01acba50 Images.Bmp.ofPng, Images.Bmp.Bitmap.picture
+BITMAPV5HEADER.bV5SizeImage.paragraph-1 b2261075 Images.Bmp.Header.imageSize, Images.Bmp.Bitmap.settled, Images.Bmp.Bitmap.problems
+BITMAPV5HEADER.bV5SizeImage.paragraph-2 41dcef30 Images.Bmp.Header.imageSize, Images.Bmp.Header.stop, Images.Bmp.Bitmap.problems
+BITMAPV5HEADER.bV5XPelsPerMeter.paragraph-1 5e1303eb Images.Bmp.Header.resolution?
+BITMAPV5HEADER.bV5YPelsPerMeter.paragraph-1 3af15fab Images.Bmp.Header.resolution?
+BITMAPV5HEADER.bV5ClrUsed.paragraph-1 4d0fb775 Images.Bmp.Header.tableSize, Images.Bmp.beginning
+BITMAPV5HEADER.bV5ClrUsed.paragraph-2 f0133bc0 Images.Bmp.Header.tableSize, Images.Bmp.beginning
+BITMAPV5HEADER.bV5ClrImportant.paragraph-1 ce0f89cf Images.Bmp.Header.colorsImportant
+BITMAPV5HEADER.bV5RedMask.paragraph-1 a19316bb Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV5HEADER.bV5GreenMask.paragraph-1 a0810959 Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV5HEADER.bV5BlueMask.paragraph-1 2abf1e8d Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV5HEADER.bV5AlphaMask.paragraph-1 3225927e Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+BITMAPV5HEADER.bV5CSType.paragraph-1 ac6be613 Images.Gen.Bmp.ColorSpace, Images.Bmp.Header.colors
+BITMAPV5HEADER.bV5CSType.paragraph-2 d7caebd2 Images.Gen.Bmp.ColorSpace, Images.Bmp.Header.colors
+BITMAPV5HEADER.bV5CSType.paragraph-3 4152cfd2 Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV5HEADER.bV5CSType.paragraph-4 de7c1449 Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV5HEADER.bV5CSType.paragraph-5 337ccb6a Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV5HEADER.bV5CSType.paragraph-6 800419eb Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV5HEADER.bV5CSType.paragraph-7 11fe5bce Images.Bmp.Header.colors, Images.Bmp.Colors
+BITMAPV5HEADER.bV5CSType.paragraph-8 b4a3d3e6 reader
+BITMAPV5HEADER.bV5Endpoints.paragraph-1 0a78bf10 Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV5HEADER.bV5GammaRed.paragraph-1 9f284e0e Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV5HEADER.bV5GammaGreen.paragraph-1 6f517134 Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV5HEADER.bV5GammaBlue.paragraph-1 e8612743 Images.Bmp.Header.colors, Images.Bmp.Colors, Images.Bmp.Colors.space
+BITMAPV5HEADER.bV5Intent.paragraph-1 eca5effe Images.Gen.Bmp.Intent, Images.Bmp.Bitmap.problems
+BITMAPV5HEADER.bV5Intent.paragraph-2 35863588 Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+BITMAPV5HEADER.bV5Intent.paragraph-3 296d446a Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+BITMAPV5HEADER.bV5Intent.paragraph-4 6fc9fdab Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+BITMAPV5HEADER.bV5Intent.paragraph-5 bcc8a4d3 Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+BITMAPV5HEADER.bV5ProfileData.paragraph-1 071ff1c5 Images.Bmp.Header.colors, Images.Bmp.untilZero, Images.Bmp.Bitmap.settled; issue bitmap-slips
+BITMAPV5HEADER.bV5ProfileSize.paragraph-1 4af92a45 Images.Bmp.Header.colors, Images.Bmp.Bitmap.settled
+BITMAPV5HEADER.bV5Reserved.paragraph-1 426da3cf Images.Bmp.Bitmap.problems, Images.Bmp.Bitmap.settled
+BITMAPV5HEADER.remarks.paragraph-1 50538207 Images.Bmp.Bitmap.problems, Images.Bmp.Picture.bitmap?
+BITMAPV5HEADER.remarks.paragraph-2 9a7b0d33 reader
+BITMAPV5HEADER.remarks.paragraph-3 9dffd50a Images.Bmp.Header.colors
+BITMAPV5HEADER.remarks.paragraph-4 404b7560 Images.Bmp.Header.colors, Images.Bmp.Bitmap.dib, Images.Bmp.Bitmap.settled
+BITMAPV5HEADER.remarks.paragraph-5 2dfac785 Images.Bmp.Header.colors
+BITMAPV5HEADER.remarks.paragraph-6 6f033e62 Images.Bmp.Colors
+CIEXYZ.paragraph-1 68065ee7 Images.Gen.Bmp.CIEXYZ
+CIEXYZ.ciexyzX.paragraph-1 59bd466f Images.Gen.Bmp.CIEXYZ, Images.Bmp.Colors
+CIEXYZ.ciexyzY.paragraph-1 599a36d4 Images.Gen.Bmp.CIEXYZ, Images.Bmp.Colors
+CIEXYZ.ciexyzZ.paragraph-1 941f941c Images.Gen.Bmp.CIEXYZ, Images.Bmp.Colors
+CIEXYZTRIPLE.paragraph-1 b72565f4 Images.Gen.Bmp.CIEXYZTRIPLE
+CIEXYZTRIPLE.ciexyzRed.paragraph-1 153fca78 Images.Gen.Bmp.CIEXYZTRIPLE
+CIEXYZTRIPLE.ciexyzGreen.paragraph-1 391e3646 Images.Gen.Bmp.CIEXYZTRIPLE
+CIEXYZTRIPLE.ciexyzBlue.paragraph-1 fcae3444 Images.Gen.Bmp.CIEXYZTRIPLE
+LOGCOLORSPACEA.paragraph-1 51b0602e Images.Bmp.Colors
+LOGCOLORSPACEA.lcsCSType.paragraph-1 7a7cf0e2 Images.Gen.Bmp.ColorSpace
+LOGCOLORSPACEA.lcsCSType.paragraph-2 6c1de9cc Images.Bmp.Header.colors, Images.Bmp.Colors.space
+LOGCOLORSPACEA.lcsCSType.paragraph-3 c2cb7e1c Images.Bmp.Header.colors, Images.Bmp.Colors
+LOGCOLORSPACEA.lcsCSType.paragraph-4 c2d8c012 Images.Bmp.Header.colors, Images.Bmp.Colors
+LOGCOLORSPACEA.lcsCSType.paragraph-5 58664c00 Images.Bmp.Header.colors, Images.Bmp.Colors
+LOGCOLORSPACEA.lcsIntent.paragraph-1 8e682ea8 Images.Gen.Bmp.Intent
+LOGCOLORSPACEA.lcsIntent.paragraph-2 2a25a2aa Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+LOGCOLORSPACEA.lcsIntent.paragraph-3 92ea79ea Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+LOGCOLORSPACEA.lcsIntent.paragraph-4 3c625659 Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+LOGCOLORSPACEA.lcsIntent.paragraph-5 4a10a7e9 Images.Gen.Bmp.Intent, Images.Gen.Bmp.Intent.icc
+LOGCOLORSPACEA.lcsEndpoints.paragraph-1 cbb4880f Images.Bmp.Colors, Images.Bmp.Colors.space
+LOGCOLORSPACEA.lcsGammaRed.paragraph-1 e3b11031 Images.Bmp.Colors, Images.Bmp.Colors.space
+LOGCOLORSPACEA.lcsGammaGreen.paragraph-1 4020241b Images.Bmp.Colors, Images.Bmp.Colors.space
+LOGCOLORSPACEA.lcsGammaBlue.paragraph-1 df523b9f Images.Bmp.Colors, Images.Bmp.Colors.space
+LOGCOLORSPACEA.remarks.paragraph-2 d205f715 Images.Bmp.Header.colors, Images.Bmp.Colors
+LOGCOLORSPACEA.remarks.paragraph-6 0e55831a head
+LOGCOLORSPACEA.remarks.paragraph-7 05d331b4 Images.Bmp.chromaticity?
+LOGCOLORSPACEA.remarks.paragraph-8 fb078c28 Images.Bmp.chromaticity?
+LOGCOLORSPACEA.remarks.paragraph-9 c01c55b3 Images.Bmp.chromaticity?
+LOGCOLORSPACEA.remarks.paragraph-10 f666f352 Images.Bmp.Header.colors
+RGBQUAD.paragraph-1 cea4b35d Images.Gen.Bmp.RGBQUAD
+RGBQUAD.rgbBlue.paragraph-1 f9c38cf4 Images.Gen.Bmp.RGBQUAD, Images.Bmp.colorOf
+RGBQUAD.rgbGreen.paragraph-1 5198dac8 Images.Gen.Bmp.RGBQUAD, Images.Bmp.colorOf
+RGBQUAD.rgbRed.paragraph-1 805e9bb3 Images.Gen.Bmp.RGBQUAD, Images.Bmp.colorOf
+RGBQUAD.rgbReserved.paragraph-1 d2f639d2 Images.Bmp.Bitmap.problems, Images.Bmp.entryOf
+RGBQUAD.remarks.paragraph-1 87e5b5ad Images.Bmp.colorsAt
+RGBTRIPLE.paragraph-1 4d8214fe Images.Gen.Bmp.RGBTRIPLE, Images.Bmp.colorsAt
+RGBTRIPLE.rgbtBlue.paragraph-1 f9c38cf4 Images.Gen.Bmp.RGBTRIPLE, Images.Bmp.ofTriple
+RGBTRIPLE.rgbtGreen.paragraph-1 5198dac8 Images.Gen.Bmp.RGBTRIPLE, Images.Bmp.ofTriple
+RGBTRIPLE.rgbtRed.paragraph-1 805e9bb3 Images.Gen.Bmp.RGBTRIPLE, Images.Bmp.ofTriple

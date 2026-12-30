@@ -18,6 +18,7 @@ mod html;
 mod jpeg;
 mod lean;
 mod marks;
+mod microsoft;
 mod page;
 mod png;
 mod table;
@@ -56,10 +57,12 @@ enum Form {
     Lines,
     /// An RFC, whose units `rfc-text` counts, with marks that `cargo xtask coverage --mark` writes.
     Rfc,
+    /// Pages in Markdown, all that there are in the directory.
+    Markdown,
 }
 
 impl Form {
-    /// Whether nothing of its words may be here, so that its paragraphs have marks (`marks`).
+    /// Whether its paragraphs have marks (`marks`), since nothing of its words may be here, or since comments do not cite it.
     fn has_marks(self) -> bool {
         !matches!(self, Form::Page | Form::Rfc)
     }
@@ -72,16 +75,76 @@ struct Text {
     form: Form,
     /// The folder of the modules that are written from it, below `LIBRARY`.
     library: &'static str,
-    read: fn(&mut Reading) -> Result<Files>,
+    /// An input that is read together with it, and the file there.
+    beside: Option<(&'static str, &'static str)>,
+    read: fn(&mut Reading, &str) -> Result<Files>,
 }
 
 const TEXTS: &[Text] = &[
-    Text { name: "png", file: "spec.html", form: Form::Page, library: "Png", read: png::files },
-    Text { name: "t81", file: "t81.pdf", form: Form::Pdf, library: "Jpeg", read: jpeg::files },
-    Text { name: "t871", file: "t871.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
-    Text { name: "t872", file: "t872.pdf", form: Form::Pdf, library: "Jpeg", read: |_| Ok(Vec::new()) },
-    Text { name: "gif89a", file: "gif89a.txt", form: Form::Lines, library: "Gif", read: gif::files },
-    Text { name: "rfc9649", file: "rfc9649.txt", form: Form::Rfc, library: "Webp", read: webp::files },
+    Text {
+        name: "png",
+        file: "spec.html",
+        form: Form::Page,
+        library: "Png",
+        beside: None,
+        read: |text, _| png::files(text),
+    },
+    Text {
+        name: "t81",
+        file: "t81.pdf",
+        form: Form::Pdf,
+        library: "Jpeg",
+        beside: None,
+        read: |text, _| jpeg::files(text),
+    },
+    Text {
+        name: "t871",
+        file: "t871.pdf",
+        form: Form::Pdf,
+        library: "Jpeg",
+        beside: None,
+        read: |_, _| Ok(Vec::new()),
+    },
+    Text {
+        name: "t872",
+        file: "t872.pdf",
+        form: Form::Pdf,
+        library: "Jpeg",
+        beside: None,
+        read: |_, _| Ok(Vec::new()),
+    },
+    Text {
+        name: "gif89a",
+        file: "gif89a.txt",
+        form: Form::Lines,
+        library: "Gif",
+        beside: None,
+        read: |text, _| gif::files(text),
+    },
+    Text {
+        name: "rfc9649",
+        file: "rfc9649.txt",
+        form: Form::Rfc,
+        library: "Webp",
+        beside: None,
+        read: |text, _| webp::files(text),
+    },
+    Text {
+        name: "win32-docs",
+        file: "",
+        form: Form::Markdown,
+        library: "Bmp",
+        beside: None,
+        read: microsoft::files,
+    },
+    Text {
+        name: "sdk-api",
+        file: "",
+        form: Form::Markdown,
+        library: "Bmp",
+        beside: Some(("windows-rs", "metadata/win32/wingdi.rdl")),
+        read: microsoft::structures,
+    },
 ];
 
 /// Where the corrections of a text would be, `<text>/<version>/corrections.txt`, from the root of the repository. PNG has none: where it says a
@@ -142,7 +205,10 @@ fn run(arguments: &[String]) -> Result<bool> {
                     (page, reading)
                 };
                 let units = text.units(&place.1, &page, &reading, &tree)?;
-                let files = BTreeMap::from([(text.file.to_string(), units.len())]);
+                let files = match text.form {
+                    Form::Markdown => microsoft::markdown::counts(&place.0, &units)?,
+                    _ => BTreeMap::from([(text.file.to_string(), units.len())]),
+                };
                 println!("{}", units::read_line(text.name, &files));
                 for unit in units {
                     println!("{}", unit.line()?);
@@ -295,14 +361,19 @@ impl Text {
     /// What the marks of its units can name: everything of the library, the generated modules too.
     fn known(&self) -> Result<Known> {
         let mut generated = Vec::new();
-        let directory = Path::new(DIRECTORY).join(self.library);
         // A checkout from before somebody read the text has none of them, and nor has one that is only counted.
-        let entries = directory.is_dir().then(|| std::fs::read_dir(&directory)).transpose();
-        for entry in
-            entries.with_context(|| format!("reading {}", directory.display()))?.into_iter().flatten()
-        {
-            let path = entry?.path();
-            generated.push((path.display().to_string(), std::fs::read_to_string(&path)?));
+        let mut places = vec![PathBuf::from(DIRECTORY)];
+        while let Some(directory) = places.pop().filter(|own| own.is_dir()) {
+            for entry in
+                std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?
+            {
+                let path = entry?.path();
+                if path.is_dir() {
+                    places.push(path);
+                } else {
+                    generated.push((path.display().to_string(), std::fs::read_to_string(&path)?));
+                }
+            }
         }
         Known::read(Path::new("."), Path::new(LIBRARY), &generated)
     }
@@ -320,6 +391,9 @@ impl Text {
 
     /// The text itself.
     fn page(&self, directory: &Path) -> Result<Page> {
+        if self.form == Form::Markdown {
+            return Ok(Page::of(microsoft::markdown::read(directory)?.0));
+        }
         let path = directory.join(self.file);
         if self.form == Form::Pdf {
             let versions = Versions::load(Path::new("."))?;
@@ -355,8 +429,15 @@ impl Text {
             Vec::new()
         };
         let mut reading = Reading::of_sections(page.text.clone(), &found)?;
-        let files = (self.read)(&mut reading).with_context(|| self.name.to_string())?;
+        let files = (self.read)(&mut reading, &self.beside()?).with_context(|| self.name.to_string())?;
         Ok((page, reading, files))
+    }
+
+    /// What is read together with it; nothing where it needs no other.
+    fn beside(&self) -> Result<String> {
+        let Some((input, file)) = self.beside else { return Ok(String::new()) };
+        let path = Versions::load(Path::new("."))?.set(DEFAULT_SET)?.directory(input)?.join(file);
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
     }
 
     /// Its files, and whether every change of what is read is noticed, and what is quoted is there.
@@ -368,7 +449,9 @@ impl Text {
             files.iter().map(|(_, lean)| lean::without_comments(lean)).collect()
         };
         let computed = code(&files);
-        let ([missed, in_comments], count) = unnoticed_by(&reading, self.read, |own| {
+        let beside = self.beside()?;
+        let read = |text: &mut Reading| (self.read)(text, &beside);
+        let ([missed, in_comments], count) = unnoticed_by(&reading, read, |own| {
             let is_same = *own == files;
             [is_same, is_same || code(own) == computed]
         });

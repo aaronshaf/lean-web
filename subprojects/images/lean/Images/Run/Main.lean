@@ -1,6 +1,7 @@
 import Images.Jpeg.Files
 import Images.Jpeg.Libjpeg.Shown
 import Images.Webp.Decode
+import Images.Ico.File
 import Crypto.Hash.Function
 import Protocol.Batch
 
@@ -88,6 +89,27 @@ def shown (data : ByteArray) (limits : Limits) (inBrowser : Bool) : Json := matc
 
 end Webp
 
+namespace Bmp
+
+open Images.Bmp
+
+def shownOf (p : Picture) : List (String × Json) :=
+  [("ended", .str "done"), ("width", .num p.width), ("height", .num p.height), ("md5", .str (sum (Webp.bytesOf { width := p.width, height := p.height, pixels := p.pixels })))]
+
+/-- What a bitmap file shows. -/
+def shown (data : ByteArray) (limits : Limits) : Json := match picture data limits with
+  | .error why => .obj [("ended", .str (nameOf why))]
+  | .ok p => .obj (shownOf p)
+
+/-- What each entry of an icon or cursor file shows. -/
+def icons (data : ByteArray) (limits : Limits) : Json := match Ico.read data with
+  | .error why => .obj [("ended", .str (nameOf why))]
+  | .ok f => .obj [("ended", .str "done"), ("entries", .arr (f.entries.toList.map fun e => match Ico.picture (f.bytes e) limits with
+    | .error why => .obj [("ended", .str (nameOf why))]
+    | .ok p => .obj (shownOf p)))]
+
+end Bmp
+
 def answer (request : Json) : Except String (IO Json) := do
   let data ← request.get "data" Json.hex?
   let limits : Limits := { side := ← request.getD "side" (Option.map some ∘ Json.nat?) none, pixels := ← request.getD "pixels" (Option.map some ∘ Json.nat?) none }
@@ -96,6 +118,8 @@ def answer (request : Json) : Except String (IO Json) := do
   | "jpeg", "text" => return pure (Jpeg.byText data limits most)
   | "jpeg", "browser" => return pure (Jpeg.inBrowsers data limits)
   | "jpeg", other => throw s!"no profile `{other}`"
+  | "bmp", _ => return pure (Bmp.shown data (if limits = {} then Images.Bmp.usual else limits))
+  | "ico", _ => return pure (Bmp.icons data (if limits = {} then Images.Bmp.usual else limits))
   | "webp", profile => return pure (Webp.shown data limits (profile = "browser"))
   | other, _ => throw s!"no format `{other}`"
 

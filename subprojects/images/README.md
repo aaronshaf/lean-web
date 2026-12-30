@@ -178,6 +178,30 @@ def webp : Option ByteArray := leaf.file { transforms := [.predictor 2], cacheBi
 -- some [Images.Webp.Problem.cut, Images.Webp.Problem.picture (Images.Webp.Stop.lossless (Images.Webp.Wrong.end))]
 ```
 
+**A bitmap file,** compressed by its runs, and an icon file with the same picture:
+
+```lean
+import Images.Bmp.Check
+import Images.Ico.File
+
+open Images.Bmp
+
+/-- 6 by 2 pixels: a red row over a blue one. -/
+def flag : Picture := { width := 6, height := 2, pixels := .replicate 6 0xffff0000 ++ .replicate 6 0xff0000ff }
+
+def bmp : Option ByteArray := flag.file? { bits := 8, compression := .BI_RLE8 }
+
+#eval (bmp.bind fun file => (picture file).toOption) == some flag
+-- true
+#eval bmp.bind fun file => (read file).toOption.map fun b => (steps .eight b.bits 9 0 #[]).1
+-- some #[Images.Bmp.Step.pixels [1, 1, 1, 1, 1, 1], Images.Bmp.Step.endOfLine, Images.Bmp.Step.pixels [0, 0, 0, 0, 0, 0],
+--   Images.Bmp.Step.endOfBitmap]
+#eval bmp.bind fun file => (problems (file.extract 0 66)).toOption
+-- some [Images.Bmp.Problem.fileSize 70 66, Images.Bmp.Problem.runs]
+#eval ((Images.Ico.write .cursor [(flag, 2, 1)]).bind fun file => (Images.Ico.read file).toOption).bind (·.hotSpot? 0)
+-- some (2, 1)
+```
+
 **What is in a PNG file,** chunk by chunk, each with the fields that the standard gives it:
 
 ```lean

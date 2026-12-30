@@ -9,13 +9,13 @@ publish.workspace = true
 
 [package.metadata.gen]
 writes = "lean/Images/Gen/"
-reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "gif89a", "png", "rfc9649", "t81", "t871", "t872"]
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "encoding", "gif89a", "png", "rfc9649", "sdk-api", "t81", "t871", "t872", "win32-docs", "windows-rs"]
 checks = ["lean/Images/**.lean"]
 
 # What `cargo xtask coverage` gives to `images-texts coverage` (spec 004 FR25).
 [package.metadata.coverage]
-inputs = ["gif89a", "png", "t81", "t871", "t872"]
-words = { gif89a = ["units", "<text>", "<units>"], t81 = ["units", "<text>", "<units>"], t871 = ["units", "<text>", "<units>"], t872 = ["units", "<text>", "<units>"] }
+inputs = ["gif89a", "png", "sdk-api", "t81", "t871", "t872", "win32-docs"]
+words = { gif89a = ["units", "<text>", "<units>"], sdk-api = ["units", "<text>", "<units>"], win32-docs = ["units", "<text>", "<units>"], t81 = ["units", "<text>", "<units>"], t871 = ["units", "<text>", "<units>"], t872 = ["units", "<text>", "<units>"] }
 
 [dependencies]
 anyhow.workspace = true

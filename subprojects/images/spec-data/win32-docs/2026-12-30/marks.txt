@@ -1,0 +1,134 @@
+# What each paragraph of this text is here: the unit, a number for its words, and its mark (docs/notation.md, "Sentences outside the
+# lists"). `images-texts mark <text> <file>` writes it, and `images-texts units <text>` shows the words, for they may not stand here.
+Bitmap_Compression.paragraph-1 cb6091ed Images.Bmp.goesWith
+Bitmap_Compression.paragraph-2 8580e306 Images.Bmp.step?, Images.Bmp.Depth
+Bitmap_Compression.paragraph-3 48097751 Images.Bmp.step?, Images.Bmp.Depth.run
+Bitmap_Compression.paragraph-4 ebf9b1d2 Images.Bmp.step?, Images.Bmp.draw
+Bitmap_Compression.paragraph-5 445b143e Images.Bmp.step?, Images.Bmp.draw
+Bitmap_Compression.paragraph-6 2db053e4 Images.Bmp.step?, Images.Bmp.draw
+Bitmap_Compression.paragraph-7 b807e690 Images.Bmp.step?, Images.Bmp.Depth.literal, Images.Bmp.Depth.whole, Images.Bmp.runsAreFilled
+Bitmap_Compression.paragraph-8 5513ee8b Images.Gen.Bmp.rle8
+Bitmap_Compression.paragraph-9 32bcf77a Images.Gen.Bmp.rle8Expanded
+Bitmap_Compression.paragraph-10 e4b83aa3 Images.Bmp.step?, Images.Bmp.Depth
+Bitmap_Compression.paragraph-11 fde6bcca Images.Bmp.Depth.run, Images.Bmp.nibbles
+Bitmap_Compression.paragraph-12 134f1848 Images.Bmp.step?, Images.Bmp.Depth.literal, Images.Bmp.Depth.size, Images.Bmp.Depth.whole
+Bitmap_Compression.paragraph-13 b4e9be99 Images.Gen.Bmp.rle4
+Bitmap_Compression.paragraph-14 be9d1cb9 Images.Gen.Bmp.rle4Expanded
+Bitmap_Header_Types.paragraph-1 14a561c6 Images.Bmp.Header
+Bitmap_Header_Types.paragraph-2 a2784178 Images.Bmp.Header
+Bitmap_Header_Types.paragraph-3 bdf566cf Images.Bmp.Header
+Bitmap_Header_Types.paragraph-4 0cadd253 Images.Bmp.Header
+Bitmap_Header_Types.paragraph-5 ebc9876b Images.Bmp.Header
+Bitmap_Header_Types.paragraph-6 bbac0982 Images.Bmp.headerAt
+Bitmap_Header_Types.paragraph-7 fc37e6cd Images.Gen.Bmp.BITMAPCOREHEADER, Images.Gen.Bmp.BITMAPINFOHEADER, Images.Gen.Bmp.BITMAPV4HEADER, Images.Gen.Bmp.BITMAPV5HEADER
+Bitmap_Header_Types.paragraph-8 9e054721 reader
+Bitmap_Header_Types.paragraph-9 786f7cbc head
+Bitmap_Header_Types.paragraph-10 5c0b2320 Images.Bmp.read, Images.Bmp.Bitmap.write
+Bitmap_Header_Types.paragraph-11 a39aa2c1 Images.Bmp.headerAt, Images.Bmp.Bitmap.write
+Bitmap_Header_Types.paragraph-12 61a39f14 Images.Bmp.colorsAt, Images.Bmp.Bitmap.parts
+Bitmap_Header_Types.paragraph-13 fd11a854 Images.Bmp.bitmapOf, Images.Bmp.Bitmap.parts
+Bitmap_Header_Types.paragraph-14 fc89e798 Images.Bmp.Header.colors, Images.Bmp.Bitmap.parts
+Bitmap_Header_Types.paragraph-15 8206bf46 Images.Bmp.Bitmap.colorOf
+Bitmap_Header_Types.paragraph-16 5fe2535a Images.Bmp.Header.colors, Images.Bmp.Bitmap.dib; issue bitmap-slips
+Bitmap_Header_Types.paragraph-17 0cfb0e94 Images.Bmp.Header.colors, Images.Bmp.Bitmap.dib
+Bitmap_Header_Types.paragraph-19 e1da254a Images.Bmp.Header.tableSize, Images.Bmp.Bitmap.problems
+Bitmap_Header_Types.paragraph-20 16c68e4b Images.Bmp.Header.tableSize, Images.Bmp.Bitmap.problems
+Bitmap_Header_Types.paragraph-21 67f03c75 Images.Bmp.Header.hasMasksBehind, Images.Bmp.Header.masks?; issue bitmap-slips
+Bitmap_Header_Types.paragraph-22 221cb597 Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+Bitmap_Header_Types.paragraph-23 5b77279e Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+Bitmap_Header_Types.paragraph-24 377fe8ad Images.Bmp.Header.masks?, Images.Bmp.Masks.color
+Bitmap_Header_Types.paragraph-25 035ef62a Images.Bmp.Header.hasMasksBehind, Images.Bmp.beginning
+Bitmap_Header_Types.paragraph-26 649eb5f3 Images.Bmp.Bitmap.rowOf, Images.Bmp.strideOf, Images.Bmp.rowBytes, Images.Bmp.Bitmap.problems, Images.Bmp.Picture.bitmap?
+Bitmap_Storage.paragraph-1 99735328 Images.Bmp.read, Images.Bmp.Bitmap.write
+Bitmap_Storage.paragraph-2 e6baf89d head
+Bitmap_Storage.paragraph-3 596bdca3 Images.Bmp.read, Images.Bmp.Bitmap.write
+Bitmap_Storage.paragraph-4 1afdfd96 Images.Gen.Bmp.BITMAPFILEHEADER, Images.Bmp.Header, Images.Bmp.Bitmap
+Bitmap_Storage.paragraph-5 d6b60fe0 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.colorOf, Images.Bmp.strideOf; issue bitmap-slips
+Bitmap_Storage.paragraph-6 067c0515 Images.Bmp.pixelAt?, Images.Bmp.Bitmap.rowOf
+Bitmap_Storage.paragraph-7 def7ce22 Images.Gen.Bmp.redbrick
+Bitmap_Storage.paragraph-8 21cdeb70 Images.Gen.Bmp.redbrickPlaces; issue bitmap-slips
+Device-Independent_Bitmaps.paragraph-1 b9cd76ed Images.Bmp.Bitmap, Images.Bmp.Bitmap.colorOf
+Device-Independent_Bitmaps.paragraph-2 a2b6fa39 Images.Bmp.Header.bitCount
+Device-Independent_Bitmaps.paragraph-3 b794eef2 Images.Bmp.Header.resolution?
+Device-Independent_Bitmaps.paragraph-4 627d7ea3 Images.Bmp.Bitmap
+Device-Independent_Bitmaps.paragraph-5 aed069d6 Images.Bmp.Bitmap
+Device-Independent_Bitmaps.paragraph-6 c9f84e33 Images.Bmp.Header.compression?
+Device-Independent_Bitmaps.paragraph-7 3734b13a Images.Bmp.Bitmap, Images.Bmp.Header
+Device-Independent_Bitmaps.paragraph-8 02cda03d Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+Device-Independent_Bitmaps.paragraph-9 f39f35c7 Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+Device-Independent_Bitmaps.paragraph-10 acf0b4ab Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.rowOf
+Device-Independent_Bitmaps.paragraph-11 8c02581d Images.Bmp.Bitmap.isTopDown, Images.Bmp.Bitmap.problems
+Device-Independent_Bitmaps.paragraph-12 83c29cdb Images.Gen.Bmp.bitCounts, Images.Bmp.Bitmap.problems
+Device-Independent_Bitmaps.paragraph-13 3df4512c Images.Bmp.Header.resolution?
+Device-Independent_Bitmaps.paragraph-18 e554db70 Images.Bmp.colorsAt, Images.Bmp.pixelAt?, Images.Bmp.strideOf; issue bitmap-slips
+Device-Independent_Bitmaps.paragraph-19 eb506121 Images.Bmp.step?, Images.Bmp.Bitmap.problems
+CURSORDIR.paragraph-1 c2719234 Images.Gen.Ico.CURSORDIR
+CURSORDIR.paragraph-2 73878988 reader
+CURSORDIR.Members.paragraph-1 f21fb4f4 Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-2 e0a7cd71 Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-3 e0064724 Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-4 ef6304d5 Images.Ico.sideOf
+CURSORDIR.Members.paragraph-5 ffdadf0a Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-6 e0a7cd71 Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-7 bf36ba0b Images.Gen.Ico.CURSORDIR
+CURSORDIR.Members.paragraph-8 4e4ce002 Images.Ico.sideOf
+ICONRESDIR.paragraph-1 b959c074 Images.Gen.Ico.ICONRESDIR, Images.Ico.Entry
+ICONRESDIR.paragraph-2 73878988 reader
+ICONRESDIR.Members.paragraph-1 f21fb4f4 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-2 66e06613 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-3 31261293 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-4 ef6304d5 Images.Ico.sideOf
+ICONRESDIR.Members.paragraph-5 ffdadf0a Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-6 66e06613 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-7 bae907a2 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-8 4e4ce002 Images.Ico.sideOf
+ICONRESDIR.Members.paragraph-9 20507a5a Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-10 66e06613 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-11 79efdcf4 Images.Gen.Ico.ICONRESDIR
+ICONRESDIR.Members.paragraph-12 94e37228 Images.Gen.Ico.ICONRESDIR, Images.Ico.File.problems, Images.Ico.write
+ICONRESDIR.Members.paragraph-13 777076cc Images.Gen.Ico.ICONRESDIR, Images.Ico.write
+ICONRESDIR.Members.paragraph-14 66e06613 Images.Gen.Ico.ICONRESDIR, Images.Ico.write
+ICONRESDIR.Members.paragraph-15 c6162113 Images.Gen.Ico.ICONRESDIR, Images.Ico.File.problems, Images.Ico.write
+ICONRESDIR.Remarks.paragraph-1 b2845e46 Images.Ico.Entry
+LOCALHEADER.paragraph-1 eee5400a Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-1 73068108 Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-2 e0a7cd71 Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-3 f71c7546 Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-4 7b009cf8 Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-5 e0a7cd71 Images.Gen.Ico.LOCALHEADER
+LOCALHEADER.Members.paragraph-6 90e1f25d Images.Gen.Ico.LOCALHEADER
+NEWHEADER.paragraph-1 32ec88b7 Images.Gen.Ico.NEWHEADER
+NEWHEADER.Members.paragraph-1 e6be6101 Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Members.paragraph-2 e0a7cd71 Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Members.paragraph-3 db652f3a Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Members.paragraph-4 a5c5805b Images.Gen.Ico.NEWHEADER, Images.Ico.Kind, Images.Ico.read
+NEWHEADER.Members.paragraph-5 e0a7cd71 Images.Gen.Ico.NEWHEADER, Images.Ico.Kind, Images.Ico.read
+NEWHEADER.Members.paragraph-6 1f23ee03 Images.Gen.Ico.NEWHEADER, Images.Ico.Kind, Images.Ico.read
+NEWHEADER.Members.paragraph-7 9bb71642 Images.Gen.Ico.RES_CURSOR, Images.Ico.Kind.number
+NEWHEADER.Members.paragraph-8 200cc016 Images.Gen.Ico.RES_ICON, Images.Ico.Kind.number
+NEWHEADER.Members.paragraph-9 36e2ae3c Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Members.paragraph-10 e0a7cd71 Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Members.paragraph-11 3f6edfa1 Images.Gen.Ico.NEWHEADER, Images.Ico.read
+NEWHEADER.Remarks.paragraph-1 c6871fa3 Images.Ico.read
+RESDIR.paragraph-1 500c8a69 Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.paragraph-2 57616c4f Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.paragraph-3 73878988 reader
+RESDIR.Members.paragraph-1 068d4dd1 Images.Ico.Entry
+RESDIR.Members.paragraph-2 6b11f086 Images.Ico.Entry
+RESDIR.Members.paragraph-3 d5a37a40 Images.Ico.Entry
+RESDIR.Members.paragraph-7 d5af0b6d Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-8 e0a7cd71 Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-9 468f3f54 Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-10 15bfeb68 Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-11 e0a7cd71 Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-12 bad9318b Images.Gen.Ico.RESDIR, Images.Ico.Entry
+RESDIR.Members.paragraph-13 1112d7f5 Images.Gen.Ico.RESDIR, Images.Ico.Entry, Images.Ico.read
+RESDIR.Members.paragraph-14 fc58451d Images.Gen.Ico.RESDIR, Images.Ico.Entry, Images.Ico.read
+RESDIR.Members.paragraph-15 84473d0d Images.Gen.Ico.RESDIR, Images.Ico.Entry, Images.Ico.read
+RESDIR.Members.paragraph-16 1913ab3e choice Microsoft's pages, RESDIR
+RESDIR.Members.paragraph-17 e0a7cd71 choice Microsoft's pages, RESDIR
+RESDIR.Members.paragraph-18 c15fdc74 choice Microsoft's pages, RESDIR
+RESDIR.Remarks.paragraph-1 17f2fdcf Images.Ico.read
+Resource_File_Formats.Cursor_and_Icon_Resources.paragraph-2 0309c0d8 Images.Ico.read
+Resource_File_Formats.Cursor_and_Icon_Resources.paragraph-3 0885ac66 Images.Ico.bitmapOf, Images.Ico.halved?, Images.Ico.isMasked, Images.Ico.picture; choice Microsoft's pages, Resource File Formats
+Resource_File_Formats.Cursor_and_Icon_Resources.paragraph-4 dfd4f952 Images.Ico.isPng, Images.Ico.picture

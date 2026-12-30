@@ -2160,30 +2160,44 @@ files = { "spec.html" = "https://aomediacodec.github.io/av1-avif/v1.2.0.html" }
 hash = "sha256:6eb3d8e9862e25761e7e9c2e31716845331ca68b97d842b6f4584eeeed37e90b"
 license = "the Alliance for Open Media's (http://aomedia.org/license/)"
 
-# Microsoft's pages about the headers of a bitmap (spec 066 FR6). No releases: a version is the newest commit of the day it is named for.
+# Microsoft's pages about bitmaps, icons and cursors (spec 066 FR6). No releases: a version is the newest commit of the day it is named for.
 [win32-docs]
-title = "Microsoft's documentation of Win32: how a bitmap is stored"
-read-by = "people"
+title = "Microsoft's documentation of Win32: how bitmaps, icons and cursors are stored"
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/MicrosoftDocs/win32", branch = "docs" }
 
-[win32-docs.versions.2026-12-28]
+[win32-docs.versions.2026-12-30]
 git = "https://github.com/MicrosoftDocs/win32"
 commit = "bc82a65f74ef2c4f2f44a3d7db5f7cfebfdc3583"
-paths = ["LICENSE", "desktop-src/gdi/bitmap-compression.md", "desktop-src/gdi/bitmap-header-types.md", "desktop-src/gdi/bitmap-storage.md"]
-hash = "sha256:623a565b3681939c0eaee5f9e63333b28df7b62859879c71e90b155920f39f35"
+paths = ["LICENSE", "desktop-src/gdi/bitmap-compression.md", "desktop-src/gdi/bitmap-header-types.md", "desktop-src/gdi/bitmap-storage.md", "desktop-src/gdi/device-independent-bitmaps.md", "desktop-src/menurc/cursordir.md", "desktop-src/menurc/iconresdir.md", "desktop-src/menurc/localheader.md", "desktop-src/menurc/newheader.md", "desktop-src/menurc/resdir.md", "desktop-src/menurc/resource-file-formats.md"]
+hash = "sha256:7431517bc2333bfd2e182e06696be49178a3b5304420473544956f86c722ae91"
 license = "CC-BY-4.0 for the text (LICENSE)"
 
 [sdk-api]
 title = "Microsoft's documentation of the Windows SDK: the headers of a bitmap file"
-read-by = "people"
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/MicrosoftDocs/sdk-api", branch = "docs" }
 
-[sdk-api.versions.2026-12-28]
+[sdk-api.versions.2026-12-30]
 git = "https://github.com/MicrosoftDocs/sdk-api"
 commit = "656e9656bfaef34dd29cd7ee9e1146aec17e924c"
-paths = ["LICENSE", "sdk-api-src/content/wingdi/ns-wingdi-bitmapcoreheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapfileheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapinfoheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv4header.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv5header.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbquad.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbtriple.md"]
-hash = "sha256:febdcbfb3d674a77d3ae852dbdee297203234c067c44238bb2c276c93f33c4fd"
+paths = ["LICENSE", "sdk-api-src/content/wingdi/ns-wingdi-bitmapcoreheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapcoreinfo.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapfileheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapinfo.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapinfoheader.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv4header.md", "sdk-api-src/content/wingdi/ns-wingdi-bitmapv5header.md", "sdk-api-src/content/wingdi/ns-wingdi-ciexyz.md", "sdk-api-src/content/wingdi/ns-wingdi-ciexyztriple.md", "sdk-api-src/content/wingdi/ns-wingdi-logcolorspacea.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbquad.md", "sdk-api-src/content/wingdi/ns-wingdi-rgbtriple.md"]
+hash = "sha256:cb6a54336cf8d71972250efa6ddecb09aff238bb8facad527568f584320ac35e"
 license = "CC-BY-4.0 for the text (LICENSE)"
+
+# These pages name the members of a structure and the values that they have, and not how many bytes a member has, nor the number of a value. The
+# header of the SDK has both, and this file is made from it, by Microsoft.
+[windows-rs]
+title = "What Microsoft's headers declare, as the crates of windows-rs are made from it: wingdi.h"
+used-by = ["gen"]
+latest = { tags = "https://github.com/microsoft/windows-rs", pattern = "refs/tags/{version}\n" }
+
+[windows-rs.versions."74"]
+git = "https://github.com/microsoft/windows-rs"
+commit = "a57cc321bfdbac6bb98c488ba49f399da8fcb98a"
+paths = ["license-apache-2.0", "license-mit", "metadata/win32/wingdi.rdl"]
+hash = "sha256:ffd7ed2fdbaaff0bcd4c46069c236a28f118e52d904a82fa6940c13192de031a"
+license = "MIT or Apache-2.0 (license-mit, license-apache-2.0)"
 
 # Cryptography (spec 063): the texts of its algorithms, of the formats of keys and certificates, and of what uses
 # them. `coverage` counts their units (spec 004 FR25). First the RFCs that no other spec names, with those whose ASN.1
