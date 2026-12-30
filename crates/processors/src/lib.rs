@@ -38,23 +38,25 @@ pub struct Had {
 impl Had {
     /// From now on.
     pub fn of(process: u32) -> Had {
-        let threads =
-            threads(process).into_iter().map(|(id, now)| (id, Thread { now, counted: Duration::ZERO }));
+        let thread = |now| Thread { now, counted: Duration::ZERO, before: Duration::ZERO };
+        let threads = threads(process).into_iter().map(|(id, now)| (id, thread(now))).collect();
         let now = Instant::now();
-        Had { process, started: now, looked: now, threads: threads.collect(), waited: Duration::ZERO }
+        Had { process, started: now, looked: now, threads, waited: Duration::ZERO }
     }
 
-    /// How long that is up to now. The more often somebody asks, the better it is known: what a thread has waited is told when it runs again, and
-    /// never of one that has ended.
+    /// How long that is up to now, or somewhat less: a wait that is not over can have begun right after the last look before it. The more often
+    /// somebody asks, the better it is known.
     pub fn until_now(&mut self) -> Duration {
         let (now, threads) = (Instant::now(), threads(self.process));
         self.waited += waited(now - self.looked, &mut self.threads, threads);
         self.looked = now;
-        (now - self.started).saturating_sub(self.waited)
+        let before = self.threads.values().map(|thread| thread.before).max().unwrap_or_default();
+        (now - self.started).saturating_sub(self.waited + before)
     }
 }
 
-/// What the system says of a thread: whether it runs or waits for a processor, and how long it has done each since it is there.
+/// What the system says of a thread: whether it runs or waits for a processor, and how long it has done each since it is there. It says how long a
+/// wait was when that is over.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Says {
     wants_to_run: bool,
@@ -62,27 +64,46 @@ struct Says {
     waited: Duration,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+/// What is known of a thread since the last look.
+#[derive(Clone, Copy, Debug)]
 struct Thread {
     now: Says,
-    /// What was counted of a wait that is not over. The system says how long one was when it is over.
+    /// How long it has waited in the wait that is not over, since the look that saw that first.
     counted: Duration,
+    /// How long at most it had waited in it until that look: since then nobody knows when it began.
+    before: Duration,
 }
 
 /// How long a process has waited for a processor since the last look, which was so long ago: what the thread has that has waited most, for the others
-/// may wait for that one. A wait that is over now can have begun before the last look; then this is more than the time since.
+/// may wait for that one. In the time in which one of them ran, it did not wait, or one with more busy threads than there are processors would wait all
+/// the time. When a wait is over, what it had lasted before anybody saw it counts, too.
 fn waited(time: Duration, threads: &mut BTreeMap<u32, Thread>, now: BTreeMap<u32, Says>) -> Duration {
+    let ran = |(id, now): (&u32, &Says)| {
+        now.ran.saturating_sub(threads.get(id).map_or(Duration::ZERO, |old| old.now.ran))
+    };
+    let idle = time.saturating_sub(now.iter().map(ran).max().unwrap_or_default());
     let mut most = Duration::ZERO;
     let mut next = BTreeMap::new();
     for (id, now) in now {
-        let old = threads.get(&id).copied().unwrap_or_default();
-        // It wants to run, and has not run at all since the last look.
-        let (waited, counted) = match now.wants_to_run && now == old.now {
-            true => (time, old.counted + time),
-            false => (now.waited.saturating_sub(old.now.waited + old.counted), Duration::ZERO),
-        };
-        most = most.max(waited);
-        next.insert(id, Thread { now, counted });
+        let old = threads.get(&id);
+        let is_waiting = |old: &&Thread| now.wants_to_run && now == old.now;
+        if let Some(old) = old.filter(is_waiting) {
+            most = most.max(idle);
+            next.insert(id, Thread { counted: old.counted + time, ..*old });
+            continue;
+        }
+        let known = old.map_or(Duration::ZERO, |old| old.now.waited + old.counted);
+        let before = old.map_or(Duration::ZERO, |old| old.before);
+        most = most.max(now.waited.saturating_sub(known).min(idle + before));
+        next.insert(id, Thread { now, counted: Duration::ZERO, before: Duration::ZERO });
+    }
+    // One that has run and wants to again may have waited in all the rest. Of one that is new nobody knows even that: a program could have others all the
+    // time, and would never have had its time.
+    let rest = idle.saturating_sub(most);
+    for (id, thread) in &mut next {
+        if thread.now.wants_to_run && thread.counted.is_zero() && threads.contains_key(id) {
+            thread.before = rest;
+        }
     }
     *threads = next;
     most
@@ -144,7 +165,9 @@ pub enum Received<T> {
 
 #[cfg(test)]
 mod tests {
-    use std::process::{Child, Command};
+    use std::io::Read as _;
+    use std::process::{Child, Command, Stdio};
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use super::*;
 
@@ -158,9 +181,8 @@ mod tests {
         assert!(all() >= 1);
     }
 
-    /// spec 004 FR4, FR10: between two looks a program has waited for a processor as long as the thread that has waited most. The system says how long a
-    /// wait was when it is over, so a thread that wants to run and has not run since the last look has waited all that time, and that does not count
-    /// again when the wait is over.
+    /// spec 004 FR10, FR4: how long a process has waited, from what the system says at each look: what it had waited when a wait was over, and while one goes
+    /// on, what of that is certain, and what it may have been before the look that saw it first.
     #[test]
     fn waiting_for_a_processor_does_not_count() {
         let millis = Duration::from_millis;
@@ -169,69 +191,116 @@ mod tests {
             ran: millis(ran),
             waited: millis(waited),
         };
-        // For each look, 100 ms after the one before: what each thread says then, and how long the program has waited.
-        let check = |first: &[(u32, Says)], looks: &[(&[(u32, Says)], u64)]| {
-            let first = first.iter().map(|(id, now)| (*id, Thread { now: *now, counted: Duration::ZERO }));
-            let mut threads: BTreeMap<u32, Thread> = first.collect();
-            for (i, (now, has_waited)) in looks.iter().enumerate() {
+        // Threads at the start, and then at looks that are 100 ms apart, each with what is certain then, and what may be more.
+        type Looks<'a> = &'a [(&'a [(u32, Says)], u64, u64)];
+        let check = |start: &[(u32, Says)], looks: Looks| {
+            let thread = |now| Thread { now, counted: Duration::ZERO, before: Duration::ZERO };
+            let mut threads: BTreeMap<u32, Thread> =
+                start.iter().map(|(id, now)| (*id, thread(*now))).collect();
+            for (i, (now, certain, more)) in looks.iter().enumerate() {
                 let now = now.iter().copied().collect();
-                assert_eq!(waited(millis(100), &mut threads, now), millis(*has_waited), "look {i}");
+                let found = waited(millis(100), &mut threads, now);
+                let before = threads.values().map(|thread| thread.before).max().unwrap_or_default();
+                assert_eq!((found, before), (millis(*certain), millis(*more)), "look {i}");
             }
         };
         // One that sleeps, and one that runs all the time.
-        check(&[(1, says('S', 5, 7))], &[(&[(1, says('S', 5, 7))], 0), (&[(1, says('S', 5, 7))], 0)]);
-        check(&[(1, says('R', 5, 7))], &[(&[(1, says('R', 105, 7))], 0), (&[(1, says('R', 203, 9))], 2)]);
+        check(&[(1, says('S', 5, 7))], &[(&[(1, says('S', 5, 7))], 0, 0), (&[(1, says('S', 5, 7))], 0, 0)]);
+        check(
+            &[(1, says('R', 5, 7))],
+            &[(&[(1, says('R', 105, 7))], 0, 0), (&[(1, says('R', 203, 9))], 2, 0)],
+        );
         // Of two threads the one that has waited longer; one that is new, and one that has ended.
         let two = [(1, says('S', 5, 500)), (2, says('S', 5, 0))];
         check(
             &two,
-            &[(&[(1, says('S', 5, 530)), (2, says('S', 5, 60))], 60), (&[(3, says('S', 1, 25))], 25)],
+            &[(&[(1, says('S', 5, 530)), (2, says('S', 5, 60))], 60, 0), (&[(3, says('S', 1, 25))], 25, 0)],
         );
-        // A wait of 350 ms, which begins 10 ms after the first look: three more looks see it, and at its end the rest of it counts.
+        // A wait of 350 ms, which begins 10 ms after the first look. From the first look that sees it all of it counts, and at its end it is known.
         let waits = says('R', 40, 10);
-        let looks: &[(&[(u32, Says)], u64)] = &[
-            (&[(1, waits)], 0),
-            (&[(1, waits)], 100),
-            (&[(1, waits)], 100),
-            (&[(1, waits)], 100),
-            (&[(1, says('R', 80, 360))], 50),
-            (&[(1, says('R', 180, 360))], 0),
+        let looks: Looks = &[
+            (&[(1, waits)], 0, 90),
+            (&[(1, waits)], 100, 90),
+            (&[(1, waits)], 100, 90),
+            (&[(1, says('R', 80, 360))], 150, 0),
+            (&[(1, says('R', 180, 360))], 0, 0),
         ];
         check(&[(1, says('R', 30, 10))], looks);
-        // One that slept at the last look, and has woken up and waits since then.
+        // One that slept at the last look, and has woken up and waits since then: it was 173 ms.
         let woken = says('R', 5, 7);
-        let looks: &[(&[(u32, Says)], u64)] =
-            &[(&[(1, woken)], 0), (&[(1, woken)], 100), (&[(1, says('S', 6, 180))], 73)];
+        let looks: Looks =
+            &[(&[(1, woken)], 0, 100), (&[(1, woken)], 100, 100), (&[(1, says('S', 6, 180))], 73, 0)];
         check(&[(1, says('S', 5, 7))], looks);
-        check(&[], &[(&[], 0)]);
+        // One that sleeps most of the time and is seen each time when it wants to run: what it may have waited is never more than since the last look.
+        let looks: Looks = &[
+            (&[(1, says('R', 15, 0))], 0, 90),
+            (&[(1, says('R', 25, 0))], 0, 90),
+            (&[(1, says('S', 35, 0))], 0, 0),
+        ];
+        check(&[(1, says('R', 5, 0))], looks);
+        // One thread waited 90 ms, and another one ran 80 of the 100: the process could run in all of these.
+        let two = [(1, says('R', 5, 0)), (2, says('R', 5, 0))];
+        check(&two, &[(&[(1, says('R', 85, 0)), (2, says('R', 15, 90))], 20, 0)]);
+        check(&two, &[(&[(1, says('R', 5, 0)), (2, says('R', 105, 0))], 0, 0)]);
+        // A wait that had begun before anybody looked counts from there on.
+        check(&[(1, says('R', 5, 0))], &[(&[(1, says('S', 6, 700))], 99, 0)]);
+        // Others all the time: nobody knows since when they are there.
+        let looks: Looks = &[(&[(2, says('R', 1, 0))], 0, 0), (&[(3, says('R', 1, 0))], 0, 0)];
+        check(&[(1, says('R', 5, 0))], looks);
+        check(&[], &[(&[], 0, 0)]);
     }
 
-    /// The processes of a test, which end with it.
-    struct Crowd(Vec<Child>);
+    /// A program that a test starts, which ends with it.
+    struct Program(Child);
 
-    impl Crowd {
-        /// They get out of the way of everything else that runs here.
-        fn of(count: usize, script: &str) -> Crowd {
-            let start = |_| Command::new("nice").args(["-n", "19", "sh", "-c", script]).spawn().unwrap();
-            Crowd((0..count).map(start).collect())
+    impl Program {
+        /// It is there when it has said something: until then it may have waited for the disk.
+        fn new(script: &str) -> Program {
+            let script = format!("echo; {script}");
+            let mut child = Command::new("sh").args(["-c", &script]).stdout(Stdio::piped()).spawn().unwrap();
+            let mut said = [0];
+            child.stdout.take().unwrap().read_exact(&mut said).unwrap();
+            Program(child)
         }
     }
 
-    impl Drop for Crowd {
+    impl Drop for Program {
         fn drop(&mut self) {
-            self.0.iter_mut().for_each(|one| drop(one.kill()));
-            self.0.iter_mut().for_each(|one| drop(one.wait()));
+            drop(self.0.kill());
+            drop(self.0.wait());
         }
     }
 
-    /// spec 004 FR4, FR10: beside two busy programs for each processor, a busy program that is given a time has about as much on a processor, however long
+    /// Do something beside so many busy threads, which are quicker to start than processes, and as much in the way of others.
+    fn in_a_crowd(count: usize, it: impl FnOnce()) {
+        let is_over = AtomicBool::new(false);
+        // Also when a test fails.
+        struct Over<'a>(&'a AtomicBool);
+        impl Drop for Over<'_> {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::Relaxed);
+            }
+        }
+        std::thread::scope(|scope| {
+            let _over = Over(&is_over);
+            let spin = || {
+                while !is_over.load(Ordering::Relaxed) {
+                    std::hint::spin_loop();
+                }
+            };
+            (0..count).for_each(|_| drop(scope.spawn(spin)));
+            it();
+        });
+    }
+
+    /// spec 004 FR4, FR10: beside two busy threads for each processor, a busy program that is given a time has about as much on a processor, however long
     /// that takes by the clock; and one that sleeps is stopped too.
     #[test]
     fn a_limit_means_the_same_in_a_crowd() {
         // How long it takes by the clock until a program has had its time, and how long it ran of that.
         let until = |script: &str, limit: Duration| {
-            let one = Crowd::of(1, script);
-            let process = one.0[0].id();
+            let one = Program::new(script);
+            let process = one.0.id();
             // Nobody sends anything.
             let (_send, receive_nothing) = std::sync::mpsc::channel::<()>();
             let started = Instant::now();
@@ -240,21 +309,36 @@ mod tests {
             (started.elapsed(), threads(process).values().map(|says| says.ran).max())
         };
         let limit = Duration::from_millis(500);
-        let _crowd = Crowd::of(2 * all(), "while :; do :; done");
-        let (time, ran) = until("while :; do :; done", limit);
-        // Where the system says nothing, a limit is one of the clock.
-        let Some(ran) = ran else { return };
-        assert!(ran >= limit * 6 / 10, "it ran for {ran:?} of {time:?}");
-        let (time, ran) = until("exec sleep 60", limit / 3);
-        assert!(ran < Some(limit / 6), "it ran for {ran:?} of {time:?}");
+        in_a_crowd(2 * all(), || {
+            let (time, ran) = until("while :; do :; done", limit);
+            // Where the system says nothing, a limit is one of the clock.
+            let Some(ran) = ran else { return };
+            assert!(ran >= limit * 6 / 10, "it ran for {ran:?} of {time:?}");
+            let (time, ran) = until("exec sleep 60", limit / 3);
+            assert!(ran < Some(limit / 6), "it ran for {ran:?} of {time:?}");
+        });
+    }
+
+    /// spec 004 FR4: a program that keeps more threads busy than there are processors is stopped too: some of them always run.
+    #[test]
+    fn many_threads_have_one_limit() {
+        // Its threads are those of this test.
+        in_a_crowd(2 * all(), || {
+            let started = Instant::now();
+            let mut had = Had::of(std::process::id());
+            while had.until_now() < Duration::from_millis(300) {
+                assert!(started.elapsed() < Duration::from_secs(60), "{:?}", had.until_now());
+                std::thread::sleep(LOOK);
+            }
+        });
     }
 
     /// spec 004 FR4: what a program sends in its time is taken, a program that has gone is known at once, and whoever waits can end that.
     #[test]
     fn what_comes_in_time_is_taken() {
         let long = Duration::from_secs(60);
-        let one = Crowd::of(1, "exec sleep 60");
-        let process = one.0[0].id();
+        let one = Program::new("exec sleep 60");
+        let process = one.0.id();
         let (send, from) = std::sync::mpsc::channel();
         send.send(3).unwrap();
         assert_eq!(receive(&from, process, long, || Ok::<_, ()>(())), Ok(Received::It(3)));
