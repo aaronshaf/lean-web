@@ -367,9 +367,11 @@ def Connection.takeAcknowledgment (own : Connection) : Outcome :=
     let difference : Int := (now.initialWindowSize : Int) - own.ours.initialWindowSize
     let streams := own.streams.map fun stream => if stream.state = .closed then stream
       else { stream with receiveWindow := stream.receiveWindow + difference, receiveSize := stream.receiveSize + difference }
-    let needsSize := if now.headerTableSize < own.decoder.maximum then
-      some (min now.headerTableSize (own.needsSize.getD now.headerTableSize)) else own.needsSize
-    ({ own with ours := now, sent := more, streams, needsSize, settingsDone := own.settingsDone + 1 }, [], [])
+    if streams.any fun stream => largestWindow < stream.receiveWindow then own.fail ErrorCode.FLOW_CONTROL_ERROR
+    else
+      let needsSize := if now.headerTableSize < own.decoder.maximum then
+        some (min now.headerTableSize (own.needsSize.getD now.headerTableSize)) else own.needsSize
+      ({ own with ours := now, sent := more, streams, needsSize, settingsDone := own.settingsDone + 1 }, [], [])
 
 /-- More room to send: "A sender that receives a WINDOW_UPDATE frame updates the corresponding window by the amount specified in
 the frame. […] If a sender receives a WINDOW_UPDATE that causes a flow-control window to exceed this maximum, it MUST terminate
