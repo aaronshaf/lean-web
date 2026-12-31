@@ -31,16 +31,10 @@ theorem codes_of_mac_os :
 
 /-- A program with these subtables of `cmap`, each with its codes and their glyphs, and these names in `post`. -/
 def program (maps : List ((Nat × Nat) × List (Nat × Nat))) (names : List (String × Nat) := []) : Program where
-  named? _ := none
-  builtIn? _ := none
-  mapped? platform encoding code := (maps.lookup (platform, encoding)).bind (·.lookup code)
-  hasMap platform encoding := (maps.lookup (platform, encoding)).isSome
-  postNamed? name := names.lookup name
-  ofCid? _ := none
-  hasCids := false
+  mapped? platform encoding code := .ok ((maps.lookup (platform, encoding)).bind (·.lookup code))
+  hasMap platform encoding := .ok (maps.lookup (platform, encoding)).isSome
+  postNamed? name := .ok (names.lookup name)
   glyphs := 1000
-  outline? _ := none
-  width? _ := none
   matrix := {}
 
 /-- Some names of the Adobe Glyph List. -/
@@ -52,7 +46,8 @@ itself in the subtable for symbols, from one of its four beginnings, and only wi
 def codes_find_their_glyphs : Bool :=
   let win : Encoding := { base := some "WinAnsiEncoding", isGiven := true }
   let mac : Encoding := { base := some "MacRomanEncoding", isGiven := true }
-  let glyph (encoding : Encoding) (isSymbolic : Bool) (own : Program) (code : Nat) := trueTypeGlyph? encoding isSymbolic unicode own code
+  let glyph (encoding : Encoding) (isSymbolic : Bool) (own : Program) (code : Nat) :=
+    (trueTypeGlyph? encoding isSymbolic unicode own code).toOption.join
   let names : List (String × Nat) := [("A", 7), ("B", 8), ("currency", 9)]
   glyph win false (program [((3, 1), [(0x41, 1)]), ((1, 0), [(65, 2), (66, 3)])] names) 65 == some 1
     -- `B` is in no list here, so Unicode has nothing of it, and then its name counts and not the other subtable.

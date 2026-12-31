@@ -46,7 +46,8 @@ const PART: usize = 16;
 const PART_OF_A_STRING: usize = 32;
 
 /// What the inputs have that are not all of one kind: the tests, and the texts that say what is right or what a host has to
-/// do, by the beginnings of their paths. The rest of these inputs is neither.
+/// do, by the beginnings of their paths. The rest of these inputs is neither. A text whose sentences are counted is not here: it is one
+/// as a whole, also when a suite opens its file or has its examples (`parts`).
 const PARTS: &[(&str, &[&str], &[&str])] = &[
     // A suite holds the library to the texts that it is made from, and reads the letters of a PDF by the three lists.
     ("adobe-core14-metrics", &[], &[""]),
@@ -60,6 +61,18 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("h264", &[], &[""]),
     ("vp9-bitstream", &[], &[""]),
     // A suite reads the file that the text is in.
+    ("bt601", &[], &[""]),
+    ("bt709", &[], &[""]),
+    ("bt2020", &[], &[""]),
+    ("bt2100", &[], &[""]),
+    ("dct-filters", &[], &[""]),
+    ("ebu-tech-3306", &[], &[""]),
+    ("g711", &[], &[""]),
+    ("h222-0", &[], &[""]),
+    ("h265", &[], &[""]),
+    ("h273", &[], &[""]),
+    ("icc", &[], &[""]),
+    ("icc-v2", &[], &[""]),
     ("iso32000-2", &[], &[""]),
     // A suite reads its test fonts; its sources are nobody's test.
     ("harfbuzz", &["src/graph/test-", "src/test-", "test/"], &[]),
@@ -517,6 +530,22 @@ struct Allowed {
     says: String,
 }
 
+/// The tests and the texts of an input, by the beginnings of their paths; none where a suite and something else read it, and nobody has said
+/// which is which.
+fn parts(name: &str, input: &versions::Input) -> Option<(&'static [&'static str], &'static [&'static str])> {
+    let is_for = |command: &str| input.used_by.iter().any(|line| line == command);
+    let is_of_a_suite = input.used_by.iter().any(|line| line.starts_with("conformance "));
+    match PARTS.iter().find(|(part, ..)| *part == name) {
+        Some((_, tests, texts)) => Some((tests, texts)),
+        None if is_for("coverage") => Some((&[], &[""])),
+        None if is_of_a_suite && is_for("gen") => None,
+        None if is_of_a_suite => Some((&[""], &[])),
+        None if is_for("gen") => Some((&[], &[""])),
+        // An engine.
+        None => Some((&[], &[])),
+    }
+}
+
 /// What generators may read: what is pinned, `spec-data/`, and every version of the inputs that say `gen`, but for the tests in them.
 fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
     let mut findings = Vec::new();
@@ -528,16 +557,12 @@ fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
     let versions = Versions::load(&repo.root)?;
     for (name, input) in versions.inputs().filter(|(_, input)| input.used_by.iter().any(|line| line == "gen"))
     {
-        let tests = match PARTS.iter().find(|(part, ..)| *part == name) {
-            Some((_, tests, _)) => *tests,
-            None if input.used_by.iter().any(|line| line.starts_with("conformance ")) => {
-                let message = format!(
-                    "generators and a suite read `{name}`: PARTS in xtask/src/test_knowledge.rs has to say what of it is a test (spec 002 FR17)"
-                );
-                findings.push(Finding::new("external.toml", 0, message));
-                continue;
-            }
-            None => &[],
+        let Some((tests, _)) = parts(name, input) else {
+            let message = format!(
+                "generators and a suite read `{name}`: PARTS in xtask/src/test_knowledge.rs has to say what of it is a test (spec 002 FR17)"
+            );
+            findings.push(Finding::new("external.toml", 0, message));
+            continue;
         };
         for (version, pin) in &input.versions {
             says += &format!("{name} {version} {} without {tests:?}\n", pin.hash);
@@ -853,15 +878,8 @@ impl Corpus {
         {
             let is_suite = input.used_by.iter().any(|line| line.starts_with("conformance "));
             let is_engine = differential::ENGINES.contains(&name);
-            let is_text = input.used_by.iter().any(|line| line == "gen");
-            let part = PARTS.iter().find(|(part, ..)| *part == name);
-            let (tests, texts): (&[&str], &[&str]) = match part {
-                Some((_, tests, texts)) => (tests, texts),
-                None if is_suite => (&[""], &[]),
-                None if is_text => (&[], &[""]),
-                // An engine.
-                None => continue,
-            };
+            // Until somebody has said which is which, all of it is a test.
+            let (tests, texts) = parts(name, input).unwrap_or((&[""], &[]));
             // Neither, so it does not matter whether it is there.
             if tests.is_empty() && texts.is_empty() {
                 continue;
@@ -1436,9 +1454,9 @@ mod tests {
         let repo =
             Repo { root: std::env::temp_dir().join(format!("lean-web-known-text-{}", std::process::id())) };
         let hash = format!("sha256:{}", "0".repeat(64));
-        let of = |name: &str| {
+        let of = |name: &str, besides: &str| {
             let external = format!(
-                "[{name}]\ntitle = \"x\"\nused-by = [\"gen\", \"conformance fonts/structures\"]\nlatest = {{ fixed = \"it is one\" }}\n\
+                "[{name}]\ntitle = \"x\"\nused-by = [\"{besides}\", \"conformance fonts/structures\"]\nlatest = {{ fixed = \"it is one\" }}\n\
                  [{name}.versions.1]\nfiles = {{ \"a.txt\" = \"https://example.com/a\" }}\nhash = \"{hash}\"\nlicense = \"MIT\"\n"
             );
             let input = repo.path(format!("external/{name}/1"));
@@ -1447,9 +1465,12 @@ mod tests {
             std::fs::write(versions::stamp_path(&input), &hash).unwrap();
             std::fs::write(repo.path("external.toml"), external).unwrap();
             std::fs::write(repo.path("versions.toml"), format!("[latest]\n{name} = \"1\"\n")).unwrap();
-            Corpus::load(&repo, "latest").unwrap().suites.contains(name)
+            let corpus = Corpus::load(&repo, "latest").unwrap();
+            (corpus.suites.contains(name), corpus.texts.len())
         };
-        assert_eq!((of("encoding"), of("unicode")), (false, true));
+        assert_eq!((of("encoding", "gen"), of("unicode", "gen")), ((false, 1), (true, 1)));
+        // One whose sentences are counted is a text, whichever suite opens it.
+        assert_eq!((of("demo", "coverage"), of("demo", "readmes pdf")), ((false, 1), (true, 0)));
         std::fs::remove_dir_all(&repo.root).unwrap();
     }
 

@@ -17,6 +17,21 @@ inputs = [
 ]
 seconds = 60
 
+# What pages of such files say, letter by letter, and where.
+[package.metadata.suites.pages]
+runner = "lean-web-pdf"
+inputs = [
+    "av1-spec", "blake2", "ctap", "fips180-4", "fips186-4", "fips186-5", "fips197", "fips202", "fips203",
+    "fips204", "fips205", "h264", "iso32000-2", "ms-nlmp", "pkcs3", "pkits", "ripemd160", "sec1", "sec2",
+    "siphash", "sm2", "sm3", "sm4", "sp800-185", "sp800-186", "sp800-208", "sp800-38a", "sp800-38b",
+    "sp800-38c", "sp800-38d", "sp800-38e", "sp800-38f", "sp800-56a", "sp800-56b", "sp800-56c", "sp800-67",
+    "t4", "t6", "t800", "t803", "t81", "t871", "t872", "t88", "vp9-bitstream", "wtls", "x501", "x509",
+    "x520", "x660", "x680", "x681", "x682", "x683", "x690", "x690-erratum", "bt601", "bt709", "bt2020",
+    "bt2100", "dct-filters", "ebu-tech-3306", "g711", "h222-0", "h265", "h273", "icc", "icc-v2",
+    "adobe-glyph-list", "adobe-core14-metrics", "encoding",
+]
+seconds = 60
+
 # Files that another program has encrypted.
 [package.metadata.suites.encryption]
 runner = "lean-web-pdf"

@@ -264,21 +264,19 @@ theorem budget_le_all (depth : Nat) :
   | succ depth ih =>
     obtain ⟨ihForm, ihObj, ihGlyphs, ihStep, ihStream⟩ := ih
     have hShows : ∀ (context : Context), context.ElsewhereBounded → ∀ budget (machine : Machine) object string out left,
-        (match Font.read context.place context.predefined object context.limits with
+        (match context.font object with
           | Except.error err => Except.error err
           | Except.ok v =>
-            match context.program v with
+            match v.1.glyphsOf v.2 context.unicode string with
             | Except.error err => Except.error err
-            | Except.ok v_1 =>
-              match paintGlyphs context depth budget
-                { (machine.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.snd with marks := [] }
-                v (machine.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).fst with
+            | Except.ok shown =>
+              match paintGlyphs context depth budget { (machine.glyphsAt v.1 v.2 shown).2.snd with marks := [] } v.1
+                (machine.glyphsAt v.1 v.2 shown).fst with
               | Except.error err => Except.error err
               | Except.ok v_2 =>
                 Except.ok ({ v_2.fst with
-                  marks := Mark.part (Part.text object v.isVertical
-                    (machine.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.fst) true v_2.fst.marks.reverse ::
-                    (machine.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.snd.marks }, v_2.snd))
+                  marks := Mark.part (Part.text object v.1.isVertical (machine.glyphsAt v.1 v.2 shown).2.fst) true v_2.fst.marks.reverse ::
+                    (machine.glyphsAt v.1 v.2 shown).2.snd.marks }, v_2.snd))
           = Except.ok (out, left) → left ≤ budget := by
       intro context helse budget machine object string out left h
       split at h
@@ -425,6 +423,11 @@ theorem budget_le_all (depth : Nat) :
               | outline path =>
                 dsimp only at hg
                 simp only [Except.ok.injEq, Prod.mk.injEq] at hg; omega
+              | unread stop =>
+                dsimp only at hg
+                split at hg
+                · simp only [Except.ok.injEq, Prod.mk.injEq] at hg; omega
+                · cases hg
               | content stream matrix =>
                 dsimp only at hg
                 by_cases hm : (decide (machine.state.text.mode = 3) || decide (machine.state.text.mode = 7)) = true
@@ -457,21 +460,19 @@ theorem budget_le_all (depth : Nat) :
             (match m.state.text.font with
               | none => Except.error (Stop.wrong ⟨0, .font⟩)
               | some object =>
-                match Font.read context.place context.predefined object context.limits with
+                match context.font object with
                 | Except.error err => Except.error err
                 | Except.ok v =>
-                  match context.program v with
+                  match v.1.glyphsOf v.2 context.unicode string with
                   | Except.error err => Except.error err
-                  | Except.ok v_1 =>
-                    match paintGlyphs context depth b
-                      { (m.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.snd with marks := [] }
-                      v (m.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).fst with
+                  | Except.ok shown =>
+                    match paintGlyphs context depth b { (m.glyphsAt v.1 v.2 shown).2.snd with marks := [] } v.1
+                      (m.glyphsAt v.1 v.2 shown).fst with
                     | Except.error err => Except.error err
                     | Except.ok v_2 =>
                       Except.ok ({ v_2.fst with
-                        marks := Mark.part (Part.text object v.isVertical
-                          (m.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.fst) true v_2.fst.marks.reverse ::
-                          (m.glyphsAt v v_1 (v.glyphsOf v_1 context.unicode string)).2.snd.marks }, v_2.snd))
+                        marks := Mark.part (Part.text object v.1.isVertical (m.glyphsAt v.1 v.2 shown).2.fst) true v_2.fst.marks.reverse ::
+                          (m.glyphsAt v.1 v.2 shown).2.snd.marks }, v_2.snd))
               = Except.ok (out, left) → left ≤ b := by
           intro m b string hs
           split at hs
@@ -608,224 +609,163 @@ theorem maskGroup_ok_budget_le (context : Context) (helse : context.ElsewhereBou
         | _ => simp [hm, throw, throwThe, MonadExceptOf.throw] at hret
     | _ => simp [hst, throw, throwThe, MonadExceptOf.throw] at h
 
-/-- spec 070 FR12, FR22: with no depth left, a mark is not read. -/
-theorem ofMark_of_no_depth (context : Context) (budget : Nat) (mark : Mark) : ofMark context 0 budget mark = .error nestLimit :=
-  rfl
+/-- spec 070 FR12, FR22: with no depth left, the cell of a pattern is not read. -/
+theorem sourceOf_of_no_depth (context : Context) (budget : Nat) (cell : TilingPattern) (first : GraphicsState)
+    (color : Option (ColorSpace × List Rat)) : sourceOf context 0 budget (.tiling cell first color) = .error nestLimit := by
+  rw [sourceOf]; rfl
 
-/-- spec 070 FR12, FR22: with no depth left, marks are not read, so a nesting of patterns ends. -/
-theorem ofMarks_of_no_depth (context : Context) (budget : Nat) (marks : List Mark) :
-    ofMarks context 0 budget marks = .error nestLimit :=
-  rfl
+/-- spec 070 FR12, FR22: with no depth left, a soft mask is not read, and a look without one needs none. -/
+theorem maskOf_of_no_depth (context : Context) (budget : Nat) (look : Look) :
+    maskOf context 0 budget look = if look.softMask.isSome then .error nestLimit else .ok (none, budget) := by
+  rw [maskOf]; rfl
 
-/-- spec 070 FR12, FR22: with no depth left, a soft mask is not read. -/
-theorem maskOf_of_no_depth (context : Context) (budget : Nat) (look : Look) : maskOf context 0 budget look = .error nestLimit :=
-  rfl
+/-- What needs no other content stream: colors, shadings and images, however many there are, but no pattern and no soft mask. -/
+def isPlain : Mark → Bool
+  | .object _ (.tiling ..) _ => false
+  | .object _ _ look => look.softMask.isNone
+  | .group _ _ _ marks look => look.softMask.isNone && marks.all isPlain
+  | .part _ _ marks => marks.all isPlain
 
-/-- spec 070 FR12, FR22: with a depth left and no marks, reading ends with none and leaves the operator budget unchanged. -/
-theorem ofMarks_succ_nil (context : Context) (depth budget : Nat) : ofMarks context (depth + 1) budget [] = .ok ([], budget) :=
-  rfl
+/-- spec 070 FR12, FR22: marks that need no other content stream are read with any depth, and leave the budget as it is: nothing but
+streams in each other uses `depth` up. -/
+theorem onto_of_plain (context : Context) (depth budget : Nat) (before : List Layer) (marks : List Mark) (h : marks.all isPlain) :
+    ∃ layers, onto context depth budget before marks = .ok (layers, budget) := by
+  match marks with
+  | [] => exact ⟨before, by rw [onto]⟩
+  | .part part isVisible inner :: rest =>
+    simp only [List.all_cons, isPlain, Bool.and_eq_true] at h
+    rw [onto]
+    cases isVisible with
+    | false => exact onto_of_plain context depth budget before rest h.2
+    | true =>
+      obtain ⟨own, hown⟩ := onto_of_plain context depth budget before inner h.1
+      obtain ⟨all, hall⟩ := onto_of_plain context depth budget own rest h.2
+      exact ⟨all, by simp only [ite_true, hown]; exact hall⟩
+  | .object shape paint look :: rest =>
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    have source : ∃ source, sourceOf context depth budget paint = .ok (source, budget) := by
+      cases paint with
+      | tiling _ _ _ => simp [isPlain] at h
+      | color space values => exact ⟨.color space values, by rw [sourceOf]⟩
+      | own => exact ⟨.own, by rw [sourceOf]⟩
+      | shading shading matrix intent blackPoint => exact ⟨.shading shading matrix intent blackPoint, by rw [sourceOf]⟩
+    have none' : look.softMask = none := by
+      have := h.1
+      cases paint <;> simp_all [isPlain]
+    have mask : maskOf context depth budget look = .ok (none, budget) := by
+      cases depth <;> rw [maskOf] <;> simp [none'] <;> rfl
+    obtain ⟨source, hsource⟩ := source
+    rw [onto, hsource]
+    simp only [Bind.bind, Except.bind, mask]
+    exact onto_of_plain context depth budget _ rest h.2
+  | .group isIsolated isKnockout space inner look :: rest =>
+    simp only [List.all_cons, isPlain, Bool.and_eq_true] at h
+    have none' : look.softMask = none := by simpa using h.1.1
+    have mask : maskOf context depth budget look = .ok (none, budget) := by
+      cases depth <;> rw [maskOf] <;> simp [none'] <;> rfl
+    obtain ⟨own, hown⟩ := onto_of_plain context depth budget [] inner h.1.2
+    rw [onto, hown]
+    simp only [Bind.bind, Except.bind, mask]
+    exact onto_of_plain context depth budget _ rest h.2
+termination_by sizeOf marks
 
-/-- spec 070 FR12, FR22: with a depth left, a part is read with one less of `depth`, and so is the rest of the list. -/
-theorem ofMarks_succ_part (context : Context) (depth budget : Nat) (part : Part) (isVisible : Bool) (marks rest : List Mark) :
-    ofMarks context (depth + 1) budget (.part part isVisible marks :: rest) =
-      (if isVisible then ofMarks context depth budget marks else pure ([], budget)) >>= fun (own, budget) =>
-        ofMarks context depth budget rest >>= fun (later, budget) => pure (own ++ later, budget) := by
-  cases isVisible <;> rfl
+/-- spec 070 FR15, FR12, FR22: a page of marks that need no other content stream has all of its layers, however many marks these are. -/
+theorem ofMarks_of_plain (context : Context) (depth budget : Nat) (marks : List Mark) (h : marks.all isPlain) :
+    ∃ layers, ofMarks context depth budget marks = .ok (layers, budget) := by
+  obtain ⟨layers, hown⟩ := onto_of_plain context depth budget [] marks h
+  exact ⟨layers.reverse, by simp [ofMarks, hown, Except.map]⟩
 
-/-- spec 070 FR12, FR22: with a depth left, a mark that is not a part is read with one less of `depth`, and so is the rest of the list. -/
-theorem ofMarks_succ_cons (context : Context) (depth budget : Nat) (mark : Mark) (rest : List Mark)
-    (h : ∀ part isVisible inner, mark ≠ .part part isVisible inner) :
-    ofMarks context (depth + 1) budget (mark :: rest) =
-      ofMark context depth budget mark >>= fun (layer, budget) =>
-        ofMarks context depth budget rest >>= fun (later, budget) => pure (layer :: later, budget) := by
-  cases mark with
-  | object shape paint look => rfl
-  | group isIsolated isKnockout space marks look => rfl
-  | part part isVisible inner => exact (h part isVisible inner rfl).elim
+mutual
 
-/-- spec 070 FR12, FR22: if the marks of a list are read, that list has fewer marks than the depth that was given. A list of `n` marks
-therefore needs depth at least `n + 1`. -/
-theorem ofMarks_ok_length_lt_depth (context : Context) :
-    ∀ (depth budget : Nat) (marks : List Mark) (layers : List Layer) (left : Nat),
-      ofMarks context depth budget marks = .ok (layers, left) → marks.length < depth := by
-  intro depth
-  induction depth with
-  | zero =>
-    intro budget marks layers left h
-    rw [ofMarks_of_no_depth] at h
+/-- spec 070 FR15, FR22: reading marks into layers never increases the remaining operator budget. -/
+theorem onto_ok_budget_le (context : Context) (helse : context.ElsewhereBounded) (depth budget : Nat) (before : List Layer)
+    (marks : List Mark) (layers : List Layer) (left : Nat) (h : onto context depth budget before marks = .ok (layers, left)) :
+    left ≤ budget := by
+  match marks with
+  | [] =>
+    rw [onto] at h
     cases h
-  | succ depth ih =>
-    intro budget marks layers left h
-    cases marks with
-    | nil =>
-      exact Nat.zero_lt_succ _
-    | cons mark rest =>
-      have rest_ok : ∃ b1 later, ofMarks context depth b1 rest = .ok (later, left) := by
-        cases mark with
-        | part _ isVisible inner =>
-          rw [ofMarks_succ_part] at h
-          obtain ⟨⟨own, b1⟩, _, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hr, hret⟩ := except_bind_ok hrest
-          cases hret
-          exact ⟨b1, later, hr⟩
-        | object shape paint look =>
-          have hne : ∀ part isVisible inner, Mark.object shape paint look ≠ .part part isVisible inner := by
-            intro _ _ _; simp
-          rw [ofMarks_succ_cons context depth budget (.object shape paint look) rest hne] at h
-          obtain ⟨⟨layer, b1⟩, _, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hr, hret⟩ := except_bind_ok hrest
-          cases hret
-          exact ⟨b1, later, hr⟩
-        | group isIsolated isKnockout space inner look =>
-          have hne : ∀ part isVisible marks, Mark.group isIsolated isKnockout space inner look ≠ .part part isVisible marks := by
-            intro _ _ _; simp
-          rw [ofMarks_succ_cons context depth budget (.group isIsolated isKnockout space inner look) rest hne] at h
-          obtain ⟨⟨layer, b1⟩, _, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hr, hret⟩ := except_bind_ok hrest
-          cases hret
-          exact ⟨b1, later, hr⟩
-      obtain ⟨b1, later, hr⟩ := rest_ok
-      exact Nat.succ_lt_succ (ih b1 rest later left hr)
+    exact Nat.le_refl _
+  | .part part isVisible inner :: rest =>
+    rw [onto] at h
+    cases isVisible with
+    | false => exact onto_ok_budget_le context helse depth budget before rest layers left h
+    | true =>
+      obtain ⟨⟨own, b1⟩, hown, hrest⟩ := except_bind_ok h
+      exact Nat.le_trans (onto_ok_budget_le context helse depth b1 own rest layers left hrest)
+        (onto_ok_budget_le context helse depth budget before inner own b1 hown)
+  | .object shape paint look :: rest =>
+    rw [onto] at h
+    obtain ⟨⟨source, b1⟩, hsource, h⟩ := except_bind_ok h
+    obtain ⟨⟨mask, b2⟩, hmask, h⟩ := except_bind_ok h
+    exact Nat.le_trans (onto_ok_budget_le context helse depth b2 _ rest layers left h)
+      (Nat.le_trans (maskOf_ok_budget_le context helse depth b1 look mask b2 hmask)
+        (sourceOf_ok_budget_le context helse depth budget paint source b1 hsource))
+  | .group isIsolated isKnockout space inner look :: rest =>
+    rw [onto] at h
+    obtain ⟨⟨own, b1⟩, hown, h⟩ := except_bind_ok h
+    obtain ⟨⟨mask, b2⟩, hmask, h⟩ := except_bind_ok h
+    exact Nat.le_trans (onto_ok_budget_le context helse depth b2 _ rest layers left h)
+      (Nat.le_trans (maskOf_ok_budget_le context helse depth b1 look mask b2 hmask)
+        (onto_ok_budget_le context helse depth budget [] inner own b1 hown))
+termination_by (depth, sizeOf marks)
 
-/-- spec 070 FR12, FR22: a list that has as many marks as the depth that is given, or more, is not read. -/
-theorem ofMarks_length_ge_depth (context : Context) (depth budget : Nat) (marks : List Mark) (h : depth ≤ marks.length) :
-    ∀ layers left, ofMarks context depth budget marks ≠ .ok (layers, left) := by
-  intro layers left heq
-  exact Nat.not_lt_of_ge h (ofMarks_ok_length_lt_depth context depth budget marks layers left heq)
+/-- spec 070 FR15, FR22: neither does reading the cell of a pattern. -/
+theorem sourceOf_ok_budget_le (context : Context) (helse : context.ElsewhereBounded) (depth budget : Nat) (paint : Paint) (source : Source)
+    (left : Nat) (h : sourceOf context depth budget paint = .ok (source, left)) : left ≤ budget := by
+  match depth, paint with
+  | _, .color .. => rw [sourceOf] at h; cases h; exact Nat.le_refl _
+  | _, .own => rw [sourceOf] at h; cases h; exact Nat.le_refl _
+  | _, .shading .. => rw [sourceOf] at h; cases h; exact Nat.le_refl _
+  | 0, .tiling cell first color => rw [sourceOf_of_no_depth] at h; cases h
+  | depth + 1, .tiling cell first color =>
+    rw [sourceOf] at h
+    obtain ⟨⟨marks, b1⟩, hcell, h⟩ := except_bind_ok h
+    obtain ⟨⟨layers, b2⟩, hown, h⟩ := except_bind_ok h
+    cases h
+    exact Nat.le_trans (onto_ok_budget_le context helse depth b1 [] marks layers left hown)
+      (cellMarks_ok_budget_le context helse context.limits.depth budget cell first color marks b1 hcell)
+termination_by (depth, 0)
 
-/-- spec 070 FR15, FR22: none of `ofMark`, `ofMarks`, or `maskOf` ever increases the remaining operator budget. -/
-theorem budget_le_all (context : Context) (helse : context.ElsewhereBounded) (depth : Nat) :
-    (∀ budget mark layer left, ofMark context depth budget mark = .ok (layer, left) → left ≤ budget) ∧
-    (∀ budget marks layers left, ofMarks context depth budget marks = .ok (layers, left) → left ≤ budget) ∧
-    (∀ budget look mask left, maskOf context depth budget look = .ok (mask, left) → left ≤ budget) := by
-  induction depth with
-  | zero =>
-    refine ⟨?_, ?_, ?_⟩ <;> (intro _ _ _ _ h; cases h)
-  | succ depth ih =>
-    obtain ⟨ihMark, ihMarks, ihMask⟩ := ih
-    refine ⟨?_, ?_, ?_⟩
-    · intro budget mark layer left h
-      cases mark with
-      | part _ _ _ => cases h
-      | object shape paint look =>
-        cases paint with
-        | color _ _ =>
-          unfold ofMark at h
-          simp only [Bind.bind, Except.bind, pure, Except.pure] at h
-          split at h
-          · cases h
-          · cases h; apply ihMask budget look; assumption
-        | own =>
-          unfold ofMark at h
-          simp only [Bind.bind, Except.bind, pure, Except.pure] at h
-          split at h
-          · cases h
-          · cases h; apply ihMask budget look; assumption
-        | shading _ _ _ _ =>
-          unfold ofMark at h
-          simp only [Bind.bind, Except.bind, pure, Except.pure] at h
-          split at h
-          · cases h
-          · cases h; apply ihMask budget look; assumption
-        | tiling cell first color =>
-          unfold ofMark at h
-          simp only [Bind.bind, Except.bind, pure, Except.pure] at h
-          cases hcell : cellMarks context context.limits.depth budget cell first color with
-          | error e => simp [hcell] at h
-          | ok p0 =>
-            simp only [hcell] at h
-            cases hls : ofMarks context depth p0.2 p0.1 with
-            | error e => simp [hls] at h
-            | ok p1 =>
-              simp only [hls] at h
-              cases hmsk : maskOf context depth p1.2 look with
-              | error e => simp [hmsk] at h
-              | ok p2 =>
-                simp only [hmsk] at h
-                cases h
-                exact Nat.le_trans (ihMask p1.2 look p2.1 p2.2 hmsk)
-                  (Nat.le_trans (ihMarks p0.2 p0.1 p1.1 p1.2 hls)
-                    (cellMarks_ok_budget_le context helse context.limits.depth budget cell first color p0.1 p0.2 hcell))
-      | group isIsolated isKnockout space marks look =>
-        unfold ofMark at h
-        simp only [Bind.bind, Except.bind, pure, Except.pure] at h
-        split at h
-        · cases h
-        · rename_i pair1 hls
-          obtain ⟨ls, b1⟩ := pair1
-          split at h
-          · cases h
-          · rename_i pair2 hmsk
-            cases h
-            exact Nat.le_trans (ihMask b1 look _ _ hmsk) (ihMarks budget marks ls b1 hls)
-    · intro budget marks layers left h
-      cases marks with
-      | nil =>
-        cases h; exact Nat.le_refl budget
-      | cons mark rest =>
-        cases mark with
-        | part _ isVisible inner =>
-          rw [ofMarks_succ_part] at h
-          obtain ⟨⟨own, b1⟩, hown, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hlater, hret⟩ := except_bind_ok hrest
-          cases hret
-          have h1 : b1 ≤ budget := by
-            cases isVisible with
-            | false => cases hown; exact Nat.le_refl budget
-            | true => exact ihMarks budget inner own b1 hown
-          exact Nat.le_trans (ihMarks b1 rest later left hlater) h1
-        | object shape paint look =>
-          have hne : ∀ part isVisible inner, Mark.object shape paint look ≠ .part part isVisible inner := by
-            intro _ _ _; simp
-          rw [ofMarks_succ_cons context depth budget (.object shape paint look) rest hne] at h
-          obtain ⟨⟨layer, b1⟩, hl, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hlater, hret⟩ := except_bind_ok hrest
-          cases hret
-          exact Nat.le_trans (ihMarks b1 rest later left hlater) (ihMark budget (.object shape paint look) layer b1 hl)
-        | group isIsolated isKnockout space inner look =>
-          have hne : ∀ part isVisible marks, Mark.group isIsolated isKnockout space inner look ≠ .part part isVisible marks := by
-            intro _ _ _; simp
-          rw [ofMarks_succ_cons context depth budget (.group isIsolated isKnockout space inner look) rest hne] at h
-          obtain ⟨⟨layer, b1⟩, hl, hrest⟩ := except_bind_ok h
-          obtain ⟨⟨later, b2⟩, hlater, hret⟩ := except_bind_ok hrest
-          cases hret
-          exact Nat.le_trans (ihMarks b1 rest later left hlater)
-            (ihMark budget (.group isIsolated isKnockout space inner look) layer b1 hl)
-    · intro budget look mask left h
-      unfold maskOf at h
-      simp only [Bind.bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, Except.map] at h
-      cases hsm : look.softMask with
-      | none =>
-        simp only [hsm, Except.ok.injEq, Prod.mk.injEq] at h
-        omega
-      | some sm =>
-        simp only [hsm] at h
-        cases hmg : maskGroup context context.limits.depth budget sm with
-        | error e => simp [hmg] at h
-        | ok mgp =>
-          obtain ⟨mg, b1⟩ := mgp
-          have h1 : b1 ≤ budget := maskGroup_ok_budget_le context helse context.limits.depth budget sm mg b1 hmg
-          simp only [hmg] at h
-          repeat (first
-            | (apply Nat.le_trans _ h1; apply ihMarks b1 _ _ _; assumption)
-            | cases h
-            | split at h)
+/-- spec 070 FR15, FR22: nor reading a soft mask. -/
+theorem maskOf_ok_budget_le (context : Context) (helse : context.ElsewhereBounded) (depth budget : Nat) (look : Look)
+    (mask : Option Masking) (left : Nat) (h : maskOf context depth budget look = .ok (mask, left)) : left ≤ budget := by
+  match depth with
+  | 0 =>
+    rw [maskOf_of_no_depth] at h
+    split at h <;> cases h
+    exact Nat.le_refl _
+  | depth + 1 =>
+    rw [maskOf] at h
+    cases hsm : look.softMask with
+    | none => simp only [hsm] at h; cases h; exact Nat.le_refl _
+    | some own =>
+      simp only [hsm] at h
+      obtain ⟨⟨⟨isIsolated, isKnockout, space, marks⟩, b1⟩, hgroup, h⟩ := except_bind_ok h
+      obtain ⟨⟨kind, transfer⟩, _, h⟩ := except_bind_ok h
+      obtain ⟨⟨layers, b2⟩, hown, h⟩ := except_bind_ok h
+      cases h
+      exact Nat.le_trans (onto_ok_budget_le context helse depth b1 [] marks layers _ hown)
+        (maskGroup_ok_budget_le context helse context.limits.depth budget own _ b1 hgroup)
+termination_by (depth, 0)
+
+end
 
 /-- spec 070 FR15, FR22: reading marks into layers never increases the remaining operator budget. -/
 theorem ofMarks_ok_budget_le (context : Context) (helse : context.ElsewhereBounded)
     (depth budget : Nat) (marks : List Mark) (layers : List Layer) (left : Nat)
     (h : ofMarks context depth budget marks = .ok (layers, left)) :
-    left ≤ budget :=
-  (budget_le_all context helse depth).2.1 budget marks layers left h
+    left ≤ budget := by
+  unfold ofMarks at h
+  cases hown : onto context depth budget [] marks with
+  | error stop => simp [hown, Except.map] at h
+  | ok pair =>
+    simp only [hown, Except.map, Except.ok.injEq, Prod.mk.injEq] at h
+    exact h.2 ▸ onto_ok_budget_le context helse depth budget [] marks pair.1 pair.2 hown
 
 end Layer
 
 namespace Page
-
-/-- spec 070 FR12, FR22: with no fuel left, looking through the marks of a page for transparency ends with the limit. -/
-theorem isTransparent_of_no_fuel (context : Context) (budget : Nat) (marks : List Mark) :
-    isTransparent context 0 budget marks = .error nestLimit :=
-  rfl
 
 /-- If an `if` on a `Bool` succeeds, either the condition is true and its first branch succeeds, or false and its second does. -/
 private theorem except_ite_ok {α : Type} {c : Bool} {t e : Except Stop α} {v : α}
@@ -835,85 +775,88 @@ private theorem except_ite_ok {α : Type} {c : Bool} {t e : Except Stop α} {v :
   | false => exact .inr (by simpa using h)
 
 /-- spec 070 FR15, FR22: checking whether marks are transparent never increases the remaining operator budget. -/
-theorem isTransparent_ok_budget_le (context : Context) (helse : context.ElsewhereBounded) :
-    ∀ (fuel budget : Nat) (marks : List Mark) (answer : Bool) (left : Nat),
-      isTransparent context fuel budget marks = .ok (answer, left) → left ≤ budget := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro budget marks answer left h
-    rw [isTransparent_of_no_fuel] at h
-    cases h
-  | succ fuel ih =>
-    intro budget marks answer left h
-    cases marks with
-    | nil =>
-      cases h
-      exact Nat.le_refl budget
-    | cons mark rest =>
-      unfold isTransparent at h
-      simp only [Bind.bind, Except.bind, pure, Except.pure, liftM, monadLift, MonadLift.monadLift, Except.mapError,
-        ↓reduceIte, Bool.false_eq_true] at h
-      have hown : ∃ (own : Bool) (b1 : Nat), b1 ≤ budget ∧
-          (if own then Except.ok (true, b1) else isTransparent context fuel b1 rest) = .ok (answer, left) := by
+theorem isTransparent_ok_budget_le (context : Context) (helse : context.ElsewhereBounded) (depth : Nat) :
+    ∀ (budget : Nat) (marks : List Mark) (answer : Bool) (left : Nat),
+      isTransparent context depth budget marks = .ok (answer, left) → left ≤ budget := by
+  induction depth using Nat.strongRecOn with
+  | _ depth below =>
+    -- By the size of the marks: those in a mark and those behind it are smaller.
+    suffices all : ∀ (n budget : Nat) (marks : List Mark), sizeOf marks < n → ∀ (answer : Bool) (left : Nat),
+        isTransparent context depth budget marks = .ok (answer, left) → left ≤ budget from
+      fun budget marks => all (sizeOf marks + 1) budget marks (Nat.lt_succ_self _)
+    intro n
+    induction n with
+    | zero => intro _ _ h; exact absurd h (Nat.not_lt_zero _)
+    | succ n ih =>
+      intro budget marks small answer left h
+      cases marks with
+      | nil =>
+        rw [isTransparent] at h
+        cases h
+        exact Nat.le_refl _
+      | cons mark rest =>
+        simp only [List.cons.sizeOf_spec] at small
+        rw [isTransparent.eq_def] at h
+        -- What is known of the first mark, for the budget that this leaves, is enough for the rest.
+        have goes (own : Bool) (b1 : Nat) (h1 : b1 ≤ budget)
+            (h : (if own then Except.ok (true, b1) else isTransparent context depth b1 rest) = .ok (answer, left)) : left ≤ budget := by
+          cases own with
+          | true => simp only [ite_true, Except.ok.injEq, Prod.mk.injEq] at h; exact h.2 ▸ h1
+          | false =>
+            simp only [Bool.false_eq_true, ite_false] at h
+            exact Nat.le_trans (ih b1 rest (by omega) answer left h) h1
+        have inner (marks : List Mark) (isIn : sizeOf marks < sizeOf mark) (own : Bool × Nat)
+            (ht : isTransparent context depth budget marks = .ok own)
+            (h : (if own.1 then Except.ok (true, own.2) else isTransparent context depth own.2 rest) = .ok (answer, left)) :
+            left ≤ budget := goes own.1 own.2 (ih budget marks (by omega) own.1 own.2 ht) h
+        simp only [Bind.bind, Except.bind, pure, Except.pure] at h
         cases mark with
         | object shape paint look =>
           simp only at h
           rcases except_ite_ok h with ht | hf
-          · exact ⟨true, budget, Nat.le_refl budget, by simpa using ht⟩
+          · exact goes true budget (Nat.le_refl _) ht
           · cases paint with
             | tiling cell first color =>
-              cases hc : Layer.cellMarks context context.limits.depth budget cell first color with
-              | error e => simp [hc] at hf
-              | ok cp =>
-                simp only [hc] at hf
-                cases ht : isTransparent context fuel cp.2 cp.1 with
-                | error e => simp [ht] at hf
-                | ok tp =>
-                  simp only [ht] at hf
-                  exact ⟨tp.1, tp.2, Nat.le_trans (ih cp.2 cp.1 tp.1 tp.2 ht)
-                    (Layer.cellMarks_ok_budget_le context helse context.limits.depth budget cell first color cp.1 cp.2 hc), hf⟩
-            | _ =>
-              exact ⟨false, budget, Nat.le_refl budget, by simpa using hf⟩
-        | group _ _ _ inner look =>
+              cases depth with
+              | zero => simp at hf
+              | succ depth =>
+                simp only at hf
+                cases hc : Layer.cellMarks context context.limits.depth budget cell first color with
+                | error stop => simp [hc] at hf
+                | ok cp =>
+                  simp only [hc] at hf
+                  cases ht : isTransparent context depth cp.2 cp.1 with
+                  | error stop => simp [ht] at hf
+                  | ok own =>
+                    simp only [ht] at hf
+                    exact goes own.1 own.2 (Nat.le_trans (below depth (Nat.lt_succ_self _) cp.2 cp.1 own.1 own.2 ht)
+                      (Layer.cellMarks_ok_budget_le context helse context.limits.depth budget cell first color cp.1 cp.2 hc)) hf
+            | _ => exact goes false budget (Nat.le_refl _) (by simpa using hf)
+        | group isIsolated isKnockout space marks look =>
           simp only at h
           rcases except_ite_ok h with ht | hf
-          · exact ⟨true, budget, Nat.le_refl budget, by simpa using ht⟩
-          · cases ht : isTransparent context fuel budget inner with
-            | error e => simp [ht] at hf
-            | ok tp =>
-              simp only [ht] at hf
-              exact ⟨tp.1, tp.2, ih budget inner tp.1 tp.2 ht, hf⟩
-        | part part _ inner =>
+          · exact goes true budget (Nat.le_refl _) ht
+          · split at hf
+            · cases hf
+            · exact inner marks (by simp; omega) _ ‹_› hf
+        | part part isVisible marks =>
           cases part with
-          | xobject _ entries =>
+          | xobject identifier entries =>
             simp only at h
             cases hfilt : Filter.named context.place entries with
-            | error e => simp [hfilt] at h
+            | error stop => simp [hfilt, liftM, monadLift, MonadLift.monadLift, Except.mapError] at h
             | ok filters =>
-              simp only [hfilt] at h
+              simp only [hfilt, liftM, monadLift, MonadLift.monadLift, Except.mapError] at h
               rcases except_ite_ok h with ht | hf
-              · exact ⟨true, budget, Nat.le_refl budget, by simpa using ht⟩
-              · cases ht : isTransparent context fuel budget inner with
-                | error e => simp [ht] at hf
-                | ok tp =>
-                  simp only [ht] at hf
-                  exact ⟨tp.1, tp.2, ih budget inner tp.1 tp.2 ht, hf⟩
+              · exact goes true budget (Nat.le_refl _) ht
+              · split at hf
+                · cases hf
+                · exact inner marks (by simp) _ ‹_› hf
           | _ =>
             simp only at h
-            cases ht : isTransparent context fuel budget inner with
-            | error e => simp [ht] at h
-            | ok tp =>
-              simp only [ht] at h
-              exact ⟨tp.1, tp.2, ih budget inner tp.1 tp.2 ht, h⟩
-      obtain ⟨own, b1, hb1, htail⟩ := hown
-      cases own with
-      | true =>
-        simp only [↓reduceIte, Except.ok.injEq, Prod.mk.injEq] at htail
-        exact htail.2 ▸ hb1
-      | false =>
-        simp only [Bool.false_eq_true, ↓reduceIte] at htail
-        exact Nat.le_trans (ih b1 rest answer left htail) hb1
+            split at h
+            · cases h
+            · exact inner marks (by simp) _ ‹_› h
 
 /-- spec 070 FR12, FR22: a page has a box that is shown exactly when it has the pair of boxes that is shown. -/
 theorem shownBox?_eq_none_iff (page : Page) (file : File) (occasion : OptionalContent.Occasion := .view) :
@@ -1121,14 +1064,11 @@ theorem interpret_total (page : Page) (file : File) (reading : Page.Reading) (ma
       (∀ context budget machine font glyphs, Machine.paintGlyphs context 0 budget machine font glyphs = .error nestLimit) ∧
       (∀ context budget machine operator operands, Machine.step context 0 budget machine operator operands = .error nestLimit) ∧
       (∀ context budget cell first color, Layer.cellMarks context 0 budget cell first color = .error nestLimit) ∧
-      (∀ context budget marks, Layer.ofMarks context 0 budget marks = .error nestLimit) ∧
-      (∀ context budget mark, Layer.ofMark context 0 budget mark = .error nestLimit) ∧
-      (∀ context budget look, Layer.maskOf context 0 budget look = .error nestLimit) ∧
-      (∀ context depth budget marks layers left,
-        Layer.ofMarks context depth budget marks = .ok (layers, left) → marks.length < depth) ∧
-      (∀ context depth budget marks, depth ≤ marks.length →
-        ∀ layers left, Layer.ofMarks context depth budget marks ≠ .ok (layers, left)) ∧
-      (∀ context budget marks, Page.isTransparent context 0 budget marks = .error nestLimit) ∧
+      (∀ context budget cell first color, Layer.sourceOf context 0 budget (.tiling cell first color) = .error nestLimit) ∧
+      (∀ context budget look,
+        Layer.maskOf context 0 budget look = if look.softMask.isSome then .error nestLimit else .ok (none, budget)) ∧
+      (∀ context depth budget (marks : List Mark), marks.all Layer.isPlain →
+        ∃ layers, Layer.ofMarks context depth budget marks = .ok (layers, budget)) ∧
       (∀ context, context.ElsewhereBounded → ∀ fuel budget marks answer left,
         Page.isTransparent context fuel budget marks = .ok (answer, left) → left ≤ budget) ∧
       (page.shownBoxes? file reading.occasion = none →
@@ -1148,8 +1088,7 @@ theorem interpret_total (page : Page) (file : File) (reading : Page.Reading) (ma
     Page.marks_ok_budget_le page file reading matrix box none helse,
     Machine.runStream_of_no_depth, Machine.runStream_succ, Machine.runStream_steps_le_size_succ,
     Machine.paintForm_of_no_depth, Machine.paintObject_of_no_depth, Machine.paintGlyphs_of_no_depth, Machine.step_of_no_depth,
-    Layer.cellMarks_of_no_depth, Layer.ofMarks_of_no_depth, Layer.ofMark_of_no_depth, Layer.maskOf_of_no_depth,
-    Layer.ofMarks_ok_length_lt_depth, Layer.ofMarks_length_ge_depth, Page.isTransparent_of_no_fuel,
+    Layer.cellMarks_of_no_depth, Layer.sourceOf_of_no_depth, Layer.maskOf_of_no_depth, Layer.ofMarks_of_plain,
     Page.isTransparent_ok_budget_le,
     Page.sheet_of_no_box page file reading device pixelsPerPoint,
     Page.sheet_of_no_shownBox page file reading device pixelsPerPoint,

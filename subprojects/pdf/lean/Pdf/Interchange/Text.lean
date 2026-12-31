@@ -62,18 +62,20 @@ inductive Content where
   | sequence (tag : String) (properties : Dictionary) (contents : List Content)
   | xobject (identifier : Option (Nat × Nat)) (entries : Dictionary) (contents : List Content)
 
-/-- What marks are together in the stream, without how they look. -/
-def contentsOf : (fuel : Nat) → List Mark → List Content
-  | 0, _ | _, [] => []
-  | fuel + 1, mark :: rest =>
-    let own := match mark with
-      | .object .. => []
-      | .group _ _ _ marks _ => contentsOf fuel marks
-      | .part (.text _ isVertical glyphs) _ _ => [.text isVertical glyphs]
-      | .part (.content tag properties) _ marks => [.sequence tag ((properties.map (·.2)).getD []) (contentsOf fuel marks)]
-      | .part (.xobject identifier entries) _ marks => [.xobject identifier entries (contentsOf fuel marks)]
-      | .part (.point ..) _ _ => []
-    own ++ contentsOf fuel rest
+/-- Whether a tag means something by this text (table 352a). All others are those of whoever wrote the file (14.6.1). -/
+def isTag (tag : String) : Bool := Gen.markedContentTags.any (·.name == tag)
+
+/-- What a mark is in its stream, without how it looks. -/
+def ofMark : Mark → List Content
+  | .object .. => []
+  | .group _ _ _ marks _ => marks.flatMap ofMark
+  | .part (.text _ isVertical glyphs) _ _ => [.text isVertical glyphs]
+  | .part (.content tag properties) _ marks => [.sequence tag ((properties.map (·.2)).getD []) (marks.flatMap ofMark)]
+  | .part (.xobject identifier entries) _ marks => [.xobject identifier entries (marks.flatMap ofMark)]
+  | .part (.point ..) _ _ => []
+
+/-- What marks are together in the stream. -/
+def contentsOf (marks : List Mark) : List Content := marks.flatMap ofMark
 
 /-- The characters of a string whose letters stand in the opposite order (14.8.2.5.3: 0x54dae2c1, 0x3d47cada): each string by itself. -/
 def said (isReversed : Bool) (glyphs : List ShownText) : String :=
@@ -100,37 +102,39 @@ def languageOf (place : Place) (entries : Dictionary) (around : String) : String
 /-- The text of content in the order of its stream (14.8.2.5.1, 0x44089262; 14.8.2.6.2: 0x39ee6c96, 0xaf6b7705), without what is no content
 (14.8.2.2) and without what a tree has by itself, which `isOwned` knows by its number. `Span` can say a language and other text (14.9.2.3,
 0x6bd67b86), and nothing else does. -/
-def runsOf (place : Place) (isOwned : Nat → Bool) (keepsArtifacts : Bool) : (fuel : Nat) → (language : String) → (isReversed : Bool)
-    → List Content → List Run
-  | 0, _, _, _ | _, _, _, [] => []
-  | fuel + 1, language, isReversed, content :: rest =>
-    let own := match content with
-      | .text _ glyphs => [{ text := said isReversed glyphs, language }]
-      | .xobject _ _ contents => runsOf place isOwned keepsArtifacts fuel language isReversed contents
-      | .sequence tag properties contents =>
-        let number := ((place.find? properties "MCID").map place.follow).bind Object.natural?
-        if (tag == "Artifact" && !keepsArtifacts) || number.any isOwned then []
-        else
-          let isSpan := tag == "Span" || tag == "Artifact"
-          let language := if isSpan then languageOf place properties language else language
-          match if isSpan then instead? place properties language else none with
-          | some runs => runs
-          | none => runsOf place isOwned keepsArtifacts fuel language (isReversed || tag == "ReversedChars") contents
-    own ++ runsOf place isOwned keepsArtifacts fuel language isReversed rest
+def runsIn (place : Place) (isOwned : Nat → Bool) (keepsArtifacts : Bool) (language : String) (isReversed : Bool) : Content → List Run
+  | .text _ glyphs => [{ text := said isReversed glyphs, language }]
+  | .xobject _ _ contents => contents.flatMap fun content => runsIn place isOwned keepsArtifacts language isReversed content
+  | .sequence tag properties contents =>
+    let number := ((place.find? properties "MCID").map place.follow).bind Object.natural?
+    if (tag == "Artifact" && !keepsArtifacts) || number.any isOwned then []
+    else
+      let isSpan := tag == "Span" || tag == "Artifact"
+      let language := if isSpan then languageOf place properties language else language
+      match if isSpan then instead? place properties language else none with
+      | some runs => runs
+      | none => contents.flatMap fun content =>
+        runsIn place isOwned keepsArtifacts language (isReversed || tag == "ReversedChars") content
+
+/-- The text of all of some content. -/
+def runsOf (place : Place) (isOwned : Nat → Bool) (keepsArtifacts : Bool) (language : String) (isReversed : Bool) (contents : List Content)
+    : List Run := contents.flatMap (runsIn place isOwned keepsArtifacts language isReversed)
 
 /-- The sequence with a number, in the stream of the page or of a form in it. A form has numbers of its own, so the search does not go into
 one unless it is the one that is meant. -/
-def sequence? (place : Place) (stream : Option (Nat × Nat)) (number : Nat) : (fuel : Nat) → (current : Option (Nat × Nat)) → List Content
-    → Option (String × Dictionary × List Content)
-  | 0, _, _ | _, _, [] => none
-  | fuel + 1, current, content :: rest =>
-    let own := match content with
-      | .text .. => none
-      | .xobject identifier _ contents => if stream.isSome then sequence? place stream number fuel identifier contents else none
-      | .sequence tag properties contents =>
-        if current = stream && (place.find? properties "MCID").map place.follow == some (.integer number) then
-          some (tag, properties, contents) else sequence? place stream number fuel current contents
-    own <|> sequence? place stream number fuel current rest
+def sequence? (place : Place) (stream : Option (Nat × Nat)) (number : Nat) (current : Option (Nat × Nat))
+    : List Content → Option (String × Dictionary × List Content)
+  | [] => none
+  | .text .. :: rest => sequence? place stream number current rest
+  | .xobject identifier _ contents :: rest =>
+    match if stream.isSome then sequence? place stream number identifier contents else none with
+    | some found => some found
+    | none => sequence? place stream number current rest
+  | .sequence tag properties contents :: rest =>
+    if current = stream && (place.find? properties "MCID").map place.follow == some (.integer number) then some (tag, properties, contents)
+    else match sequence? place stream number current contents with
+      | some found => some found
+      | none => sequence? place stream number current rest
 
 /-! ## What the tree says -/
 
@@ -155,10 +159,10 @@ def Tree.runs (tree : Tree) (pages : Pages) (keepsArtifacts : Bool := false) : (
         | .inl kid => tree.runs pages keepsArtifacts fuel language kid
         | .inr (.sequence page stream number owner) =>
           -- The stream of an appearance is none of the page's, and is found by the annotation that has it (table 357, 0xc0a7724b).
-          let onPage := page.bind fun page => sequence? place stream number 1000 none (pages.content page)
-          match onPage <|> owner.bind fun owner => sequence? place stream number 1000 stream (pages.annotation owner) with
+          let onPage := page.bind fun page => sequence? place stream number none (pages.content page)
+          match onPage <|> owner.bind fun owner => sequence? place stream number stream (pages.annotation owner) with
           | some (tag, properties, contents) =>
-            runsOf place (fun other => other != number) keepsArtifacts 1000 language (tag == "ReversedChars")
+            runsOf place (fun other => other != number) keepsArtifacts language (tag == "ReversedChars")
             [.sequence (if tag == "Artifact" || tag == "AF" then "Span" else tag) properties contents]
           | none => []
         | .inr (.object page identifier) =>
@@ -168,10 +172,10 @@ def Tree.runs (tree : Tree) (pages : Pages) (keepsArtifacts : Bool := false) : (
           | some contents => match contents.findSome? fun
             | .xobject own _ inner => if own = some identifier then some inner else none
             | _ => none with
-            | some inner => runsOf place (fun _ => false) keepsArtifacts 1000 language false inner
+            | some inner => runsOf place (fun _ => false) keepsArtifacts language false inner
             | none => match textOf? ((place.find? entries "Contents").map place.follow) with
               | some text => [{ text, language, isApart := true }]
-              | none => runsOf place (fun _ => false) keepsArtifacts 1000 language false (pages.annotation identifier)
+              | none => runsOf place (fun _ => false) keepsArtifacts language false (pages.annotation identifier)
           | none => []
 
 /-- What a field is called for a user (14.9.3: 0x8ad964ee): by its other name, if it has one. -/
@@ -197,21 +201,20 @@ structure Letter where
 
 /-- What a page says, letter by letter: strings of the page itself, those of its forms, and what the properties of a sequence say in place
 of it (14.8.2.6.2: 0xf9e0470f, 0x39ee6c96). -/
-def lettersOf (place : Place) : (fuel : Nat) → (isReversed : Bool) → List Content → List Letter
-  | 0, _, _ | _, _, [] => []
-  | fuel + 1, isReversed, content :: rest =>
-    let own : List Letter := match content with
-      | .text isVertical glyphs => (if isReversed then glyphs.reverse else glyphs).mapIdx fun i one =>
-        { text := one.text.getD "\uFFFD", glyphs := [one], isVertical, isFirst := i = 0 }
-      | .xobject _ _ contents => lettersOf place fuel isReversed contents
-      | .sequence tag properties contents =>
-        let inner := lettersOf place fuel (isReversed || tag == "ReversedChars") contents
-        if tag == "Artifact" then []
-        else match if tag == "Span" then instead? place properties "" else none with
-          | some runs => [{ text := String.join (runs.map (·.text)), glyphs := inner.flatMap (·.glyphs)
-                            isVertical := inner.any (·.isVertical), isFirst := true }]
-          | none => inner
-    own ++ lettersOf place fuel isReversed rest
+def lettersIn (place : Place) (isReversed : Bool) : Content → List Letter
+  | .text isVertical glyphs => (if isReversed then glyphs.reverse else glyphs).mapIdx fun i one =>
+    { text := one.text.getD "\uFFFD", glyphs := [one], isVertical, isFirst := i = 0 }
+  | .xobject _ _ contents => contents.flatMap fun content => lettersIn place isReversed content
+  | .sequence tag properties contents =>
+    let inner := contents.flatMap fun content => lettersIn place (isReversed || tag == "ReversedChars") content
+    if tag == "Artifact" then []
+    else match if tag == "Span" then instead? place properties "" else none with
+      | some runs => [{ text := String.join (runs.map (·.text)), glyphs := inner.flatMap (·.glyphs)
+                        isVertical := inner.any (·.isVertical), isFirst := true }]
+      | none => inner
+
+/-- The letters of all of some content. -/
+def lettersOf (place : Place) (isReversed : Bool) (contents : List Content) : List Letter := contents.flatMap (lettersIn place isReversed)
 
 /-- Whether a letter goes on where another one ends, so that both can be in one word (`docs/open-points.md`): on the same line, and no
 farther behind it than a fifth of the size of the font. Letters of one string are together, however far apart they are set. -/
@@ -320,7 +323,7 @@ part of the text needs is not read. Colors say nothing here, so a device is not 
 def File.contents (file : File) (reading : Page.Reading)
     : Except Stop (List ((Nat × Nat) × List Structure.Content) × List ((Nat × Nat) × List Structure.Content)) := do
   let pages ← match file.pages with | .ok pages => pure pages | .error fault => throw (.wrong fault)
-  let contentsOf := Structure.contentsOf (reading.limits.depth * 1000)
+  let contentsOf := Structure.contentsOf
   let named := Std.HashSet.ofList (((file.structure? reading.limits).map Structure.Tree.annotationsIn).getD [])
   let all ← pages.filterMapM fun page => do
     let some box := page.mediaBox? file | return none
@@ -343,7 +346,6 @@ def File.text (file : File) (reading : Page.Reading) : Except Stop (List Structu
     let pages : Structure.Pages := { content := fun page => (all.lookup page).getD [], annotation := fun one => (annotations.lookup one).getD [] }
     return tree.elements.flatMap (tree.runs pages false (reading.limits.depth * 10) language)
   | none =>
-    return all.flatMap fun (_, contents) => Structure.runsOf file.place (fun _ => false) false (reading.limits.depth
-        * 1000) language false contents
+    return all.flatMap fun (_, contents) => Structure.runsOf file.place (fun _ => false) false language false contents
 
 end Pdf

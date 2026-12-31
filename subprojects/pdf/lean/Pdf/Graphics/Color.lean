@@ -144,7 +144,8 @@ def light? (space : ColorSpace) (color : List Rat) : Except FunctionFailure (Opt
   | _, _ => .ok none
 
 /-- The matrix and the white point of a `CalRGB` space from the chromaticities of its three lights and of its white, which is the light of
-the color `(r, g, b)` (8.6.5.3: 0x7d4139b6, 0xc2c5e7d7). The formula for the second light is printed with the wrong sign (`docs/spec-issues/pdf-second-light.md`). -/
+the color `(r, g, b)` (8.6.5.3: 0x7d4139b6, 0xc2c5e7d7). The formula for the second light is printed with the wrong sign
+(`docs/spec-issues/pdf-second-light.md`). -/
 def ofChromaticities (red green blue white : Rat × Rat) (r g b : Rat := 1) : Xyz × (Xyz × Xyz × Xyz) :=
   let ((xr, yr), (xg, yg), (xb, yb), (xw, yw)) := (red, green, blue, white)
   let z := yw * ((xg - xb) * yr - (xr - xb) * yg + (xr - xg) * yb)
@@ -191,6 +192,29 @@ def iccComponents? (profile : ByteArray) : Option Nat := do
 def isBasic : ColorSpace → Bool
   | indexed .. | separation .. | deviceN .. | pattern _ => false
   | _ => true
+
+/-- The name of a space's family (8.6.3; table 61). -/
+def family : ColorSpace → String
+  | gray => "DeviceGray"
+  | rgb => "DeviceRGB"
+  | cmyk => "DeviceCMYK"
+  | calGray .. => "CalGray"
+  | calRgb .. => "CalRGB"
+  | lab .. => "Lab"
+  | icc .. => "ICCBased"
+  | indexed .. => "Indexed"
+  | separation .. => "Separation"
+  | deviceN .. => "DeviceN"
+  | pattern _ => "Pattern"
+
+/-- Table 61 has the space among those of a device or of CIE, whose columns are known by the numbers of their heads, and not among the
+special ones. -/
+def IsBasic (space : ColorSpace) : Prop :=
+  ∃ one ∈ Gen.colorSpaces, one.name = space.family ∧ (one.family = 0xcfe3f024 ∨ one.family = 0xceed3bd5)
+
+/-- spec 070 FR13: which spaces are special is what table 61 says. -/
+theorem isBasic_iff (space : ColorSpace) : space.isBasic = true ↔ space.IsBasic := by
+  cases space <;> simp [isBasic, IsBasic, family, Gen.colorSpaces]
 
 /-- The color space that an object names or describes: an array with the name of a family and its parameters (8.6.3: 0x4142d58d, 0xbf4095ba,
 0xe78c0385; 8.6.5.1: 0x8cc93188, 0x1708e163; 8.6.6.3, 0x62812409; 8.6.6.4, 0x8a088b93; 8.6.6.5: 0xb55de41c, 0xbbc2e07b, 0x2ba199d0,

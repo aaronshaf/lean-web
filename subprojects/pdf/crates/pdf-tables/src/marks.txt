@@ -102,7 +102,7 @@
 14.8.4.4 Pdf.Gen.groupingStructureTypes
 14.8.4.5 Pdf.Gen.blockStructureTypes
 14.8.4.6 Pdf.Gen.subBlockStructureTypes
-14.8.4.7.1 Pdf.Gen.structureRelations, Pdf.Gen.structureOccurrences
+14.8.4.7.1 Pdf.Gen.structureRelations, Pdf.Structure.canHave
 14.8.4.7.2 Pdf.Gen.inlineStructureTypes, Pdf.Gen.structureRelations
 14.8.4.7.3 Pdf.Gen.rubyStructureTypes
 14.8.4.8.1 head
@@ -125,7 +125,7 @@
 A.1 Pdf.Gen.contentOperators
 A.2 Pdf.Gen.contentOperators
 B.1 Pdf.Calculator.operator?, Pdf.Gen.arithmeticOperators
-C.2 Pdf.Gen.architecturalLimits
+C.2 Pdf.Limits
 C.3 reader
 C.4 choice
 D.3 Pdf.Gen.pdfDocEncoding
@@ -363,7 +363,7 @@ Figure_63 Pdf.Gen.fontFlags
 Figure_64 reader
 Figure_65 Pdf.Halftone.thresholdAt?
 Figure_69 choice
-Figure_70 Pdf.Render.strokeTouches, Pdf.Render.adjustedPen
+Figure_70 Pdf.Render.strokeTouches, Pdf.Look.adjusted
 Figure_71 Pdf.composite
 Figure_72 Pdf.BlendMode.blend
 Figure_73 Pdf.BlendMode.blend

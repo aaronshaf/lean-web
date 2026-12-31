@@ -111,6 +111,16 @@ def parameter? (name value rest : String) : Option Parameter := do
   | "fdf" => some (.data (text value))
   | _ => none
 
+/-- Tables O.1 and O.2 have a parameter of this name. -/
+def IsParameter (name : String) : Prop := ∃ one ∈ Gen.fragmentIdentifiers ++ Gen.openParameters, one.name = name
+
+/-- spec 070 FR18: only parameters of the two tables are read. -/
+theorem parameter?_name {name value rest : String} (h : (parameter? name value rest).isSome) : IsParameter (text name) := by
+  unfold parameter? at h
+  split at h <;> first
+    | (simp [IsParameter, Gen.fragmentIdentifiers, Gen.openParameters, *]; done)
+    | simp at h
+
 /-- All that a fragment says, from left to right (O.2: 0x61bb05d0, 0xd75814b5, 0x7f1d9965), without what nobody knows. What stands behind a
 file is for that one alone, by its own type, and is no parameter here. -/
 def read (fragment : String) : List Parameter := go (fragment.splitOn "&")
@@ -201,8 +211,8 @@ def after (viewer : Viewer) : List Parameter → Session → Except Stop (Sessio
         let found ← pages.zipIdx.findSomeM? fun (page, i) => do
           let some box := page.mediaBox? file | return none
           let (_, _, marks, _) ← page.marks file viewer.reading {} box
-          let contents := Structure.contentsOf (limits.depth * 1000) marks
-          let letters := Structure.lettersOf place (limits.depth * 1000) false contents
+          let contents := Structure.contentsOf marks
+          let letters := Structure.lettersOf place false contents
           return (Structure.firstMatch? viewer.unicode words letters).map fun letters => (i, Structure.areasOf letters)
         match found with
         | some (index, areas) => pure ({ session.turnedTo index with found := some (index, areas) }, [])

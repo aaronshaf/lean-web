@@ -113,9 +113,13 @@ def statesOf (place : Place) : List Object → (name : String) → List (Group �
       | none => statesOf place rest name
     | _ => statesOf place rest name
 
+/-- Whether the text has a type of actions by this name (table 201). An action of any other type does nothing (12.6.4.1). -/
+def isType (name : String) : Bool := Gen.actionTypes.any (·.name == name)
+
 /-- What an action does (12.6.2, table 196). -/
 def read (place : Place) (entries : Dictionary) (limits : Limits := {}) : Except Stop Action := do
   let type := nameIn ((place.find? entries "S").map place.follow)
+  if !isType type then return .unknown type
   let file (entry : Entry) (table : Table) : Option FileSpecification := (table.get place entries entry).bind place.fileSpecification?
   let window (entry : Entry) (table : Table) : InNewWindow := match table.get place entries entry with
     | some (.boolean b) => some b

@@ -254,17 +254,15 @@ def freeForm (mesh : MeshData) : (fuel pos : Nat) → (last : Option (Vertex × 
       | _, _, _ => .error wrong
 
 /-- spec 070 FR13: the two meshes of Figure 40: vertices by their letters, and the triangles that their flags make. -/
-def edge_flags_of_figure : Bool :=
-  let triangles (flags : List UInt8) : Option (List (List Rat)) :=
-    let bytes := (flags.zipIdx.flatMap fun (flag, i) => [flag, i.toUInt8, 0, 0])
-    let mesh : MeshData := ⟨⟨bytes.toArray⟩, 8, 8, 8, (0, 255), (0, 255), [(0, 1)]⟩
-    (freeForm mesh 100 0 none []).toOption.map fun all => all.map fun (a, b, c) => [a.point.x, b.point.x, c.point.x]
-  triangles [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1] == some [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6], [5, 6, 7], [5, 7, 8],
-      [5, 8, 9], [5, 9, 10], [9, 10, 11], [10, 11, 12]]
-    && triangles [0, 0, 0, 1, 2, 2, 2, 2] == some [[0, 1, 2], [1, 2, 3], [1, 3, 4], [1, 4, 5], [1, 5, 6], [1, 6, 7]]
-        && triangles [1, 0, 0] == none
-
-#guard edge_flags_of_figure
+theorem edge_flags_of_figure :
+    let triangles (flags : List UInt8) : Option (List (List Rat)) :=
+      let bytes := (flags.zipIdx.flatMap fun (flag, i) => [flag, i.toUInt8, 0, 0])
+      let mesh : MeshData := ⟨⟨bytes.toArray⟩, 8, 8, 8, (0, 255), (0, 255), [(0, 1)]⟩
+      (freeForm mesh 100 0 none []).toOption.map fun all => all.map fun (a, b, c) => [a.point.x, b.point.x, c.point.x]
+    triangles [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1] = some [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6], [5, 6, 7], [5, 7, 8],
+        [5, 8, 9], [5, 9, 10], [9, 10, 11], [10, 11, 12]]
+      ∧ triangles [0, 0, 0, 1, 2, 2, 2, 2] = some [[0, 1, 2], [1, 2, 3], [1, 3, 4], [1, 4, 5], [1, 5, 6], [1, 6, 7]]
+          ∧ triangles [1, 0, 0] = none := by decide +kernel
 
 def vertices (mesh : MeshData) : (fuel pos : Nat) → (before : List Vertex) → Except Stop (List Vertex)
   | 0, _, _ => .error wrong

@@ -178,7 +178,7 @@ license = "CC-BY-4.0; BSD-3-Clause for portions in source code"
 
 [encoding]
 title = "Encoding Standard"
-used-by = ["gen", "conformance codecs/notation", "conformance pdf/jpx"]
+used-by = ["gen", "conformance codecs/notation", "conformance pdf/jpx", "conformance pdf/pages"]
 latest = { page = "https://encoding.spec.whatwg.org/review-drafts/", pattern = '"{version}/"' }
 
 [encoding.without]
@@ -2354,7 +2354,7 @@ license = "W3C Software and Document License"
 # ITU-R is its revision and the month of that.
 [icc]
 title = "ICC.1, Image technology colour management, version 4 of the profile format"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { fixed = "the last revision of version 4 of the profile format; the ICC lists its specifications on color.org without a page that names the newest" }
 
 [icc.versions.2022-05]
@@ -2364,7 +2364,7 @@ license = "the ICC's, which gives it out free of charge and keeps all rights"
 
 [icc-v2]
 title = "ICC.1, File Format for Color Profiles, version 2, which most profiles in images have"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { fixed = "the last revision of version 2 of the profile format" }
 
 [icc-v2.versions.2001-04]
@@ -2374,7 +2374,7 @@ license = "the ICC's, which permits using and copying it (its section \"Copyrigh
 
 [h273]
 title = "ITU-T H.273, Coding-independent code points for video signal type identification"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-H.273/en", pattern = "T-REC-H.273-{version}-I\"" }
 
 [h273.versions.202407]
@@ -2384,7 +2384,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [bt601]
 title = "ITU-R BT.601, Studio encoding parameters of digital television for standard 4:3 and wide screen 16:9 aspect ratios"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/R-REC-BT.601/en", pattern = "R-REC-BT.601-{version}-I" }
 
 [bt601.versions.7-201103]
@@ -2394,7 +2394,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [bt709]
 title = "ITU-R BT.709, Parameter values for the HDTV standards"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/R-REC-BT.709/en", pattern = "R-REC-BT.709-{version}-I" }
 
 [bt709.versions.6-201506]
@@ -2404,7 +2404,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [bt2020]
 title = "ITU-R BT.2020, Parameter values for ultra-high definition television systems"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/R-REC-BT.2020/en", pattern = "R-REC-BT.2020-{version}-I" }
 
 [bt2020.versions.2-201510]
@@ -2414,7 +2414,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [bt2100]
 title = "ITU-R BT.2100, Image parameter values for high dynamic range television"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/R-REC-BT.2100/en", pattern = "R-REC-BT.2100-{version}-I" }
 
 [bt2100.versions.3-202502]
@@ -2435,7 +2435,7 @@ license = "W3C Software and Document License"
 
 [t81]
 title = "ITU-T T.81, JPEG: requirements and guidelines for continuous-tone still images"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { fixed = "the only edition, of 1992; the W3C has a copy whose text can be searched" }
 
 [t81.versions.1992-09]
@@ -2445,7 +2445,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [t871]
 title = "ITU-T T.871, JPEG File Interchange Format (JFIF)"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.871/en", pattern = "T-REC-T.871-{version}-I\"" }
 
 [t871.versions.201105]
@@ -2455,7 +2455,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [t872]
 title = "ITU-T T.872, JPEG for printing systems, with CMYK, YCCK and Adobe's marker"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.872/en", pattern = "T-REC-T.872-{version}-I\"" }
 
 [t872.versions.201206]
@@ -3689,7 +3689,7 @@ license = "the RFC Editor's, which names none for it"
 
 [fips180-4]
 title = "FIPS 180-4, Secure Hash Standard (SHS)"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips180-4.versions.2015-08]
@@ -3699,7 +3699,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips186-4]
 title = "FIPS 186-4, Digital Signature Standard (DSS), the last edition with DSA"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "FIPS 186-5 came after it, without DSA" }
 
 [fips186-4.versions.2013-07]
@@ -3709,7 +3709,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips186-5]
 title = "FIPS 186-5, Digital Signature Standard (DSS)"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips186-5.versions.2023-02]
@@ -3719,7 +3719,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips197]
 title = "FIPS 197, Advanced Encryption Standard (AES), with its update of May 9 2023"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips197.versions.2023-05]
@@ -3729,7 +3729,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips202]
 title = "FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips202.versions.2015-08]
@@ -3739,7 +3739,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips203]
 title = "FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips203.versions.2024-08]
@@ -3749,7 +3749,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips204]
 title = "FIPS 204, Module-Lattice-Based Digital Signature Standard"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips204.versions.2024-08]
@@ -3759,7 +3759,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [fips205]
 title = "FIPS 205, Stateless Hash-Based Digital Signature Standard"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [fips205.versions.2024-08]
@@ -3769,7 +3769,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38a]
 title = "NIST SP 800-38A, Recommendation for Block Cipher Modes of Operation: Methods and Techniques, with its addendum on ciphertext stealing"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38a.versions.2010-10.files]
@@ -3782,7 +3782,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38b]
 title = "NIST SP 800-38B, Recommendation for Block Cipher Modes of Operation: The CMAC Mode for Authentication"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38b.versions.2016-10]
@@ -3792,7 +3792,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38c]
 title = "NIST SP 800-38C, Recommendation for Block Cipher Modes of Operation: The CCM Mode for Authentication and Confidentiality"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38c.versions.2007-07]
@@ -3802,7 +3802,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38d]
 title = "NIST SP 800-38D, Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38d.versions.2007-11]
@@ -3812,7 +3812,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38e]
 title = "NIST SP 800-38E, Recommendation for Block Cipher Modes of Operation: The XTS-AES Mode for Confidentiality on Storage Devices"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38e.versions.2010-01]
@@ -3822,7 +3822,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-38f]
 title = "NIST SP 800-38F, Recommendation for Block Cipher Modes of Operation: Methods for Key Wrapping"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-38f.versions.2012-12]
@@ -3832,7 +3832,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-56a]
 title = "NIST SP 800-56A, revision 3, Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-56a.versions.2018-04]
@@ -3842,7 +3842,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-56b]
 title = "NIST SP 800-56B, revision 2, Recommendation for Pair-Wise Key-Establishment Using Integer Factorization Cryptography"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-56b.versions.2019-03]
@@ -3852,7 +3852,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-56c]
 title = "NIST SP 800-56C, revision 2, Recommendation for Key-Derivation Methods in Key-Establishment Schemes"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-56c.versions.2020-08]
@@ -3862,7 +3862,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-67]
 title = "NIST SP 800-67, revision 2, Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "the last revision: NIST has withdrawn it" }
 
 [sp800-67.versions.2017-11]
@@ -3872,7 +3872,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-185]
 title = "NIST SP 800-185, SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-185.versions.2016-12]
@@ -3882,7 +3882,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-186]
 title = "NIST SP 800-186, Recommendations for Discrete Logarithm-based Cryptography: Elliptic Curve Domain Parameters"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-186.versions.2023-02]
@@ -3892,7 +3892,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sp800-208]
 title = "NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes, which defines SHA-256/192"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "NIST gives a new edition another number or another file" }
 
 [sp800-208.versions.2020-10]
@@ -3935,7 +3935,7 @@ license = "Public domain in the United States, as works of the National Institut
 
 [sec1]
 title = "SEC 1, Elliptic Curve Cryptography"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "the last version, of May 2009" }
 
 [sec1.versions."v2.0"]
@@ -3945,7 +3945,7 @@ license = "SECG's, free to copy when it is named (on its first page)"
 
 [sec2]
 title = "SEC 2, Recommended Elliptic Curve Domain Parameters, versions 2 and 1"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "the last version, of January 2010" }
 
 [sec2.versions."v2.0".files]
@@ -3958,7 +3958,7 @@ license = "SECG's, free to copy when it is named (on its first page)"
 
 [x660]
 title = "ITU-T X.660, Procedures for the operation of object identifier registration authorities: General procedures and top arcs of the international object identifier tree"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.660/en", pattern = "T-REC-X.660-{version}-I\"" }
 
 [x660.versions.201107]
@@ -3968,7 +3968,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x680]
 title = "ITU-T X.680, Abstract Syntax Notation One (ASN.1): Specification of basic notation"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.680/en", pattern = "T-REC-X.680-{version}-I\"" }
 
 [x680.versions.202102]
@@ -3978,7 +3978,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x681]
 title = "ITU-T X.681, ASN.1: Information object specification"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.681/en", pattern = "T-REC-X.681-{version}-I\"" }
 
 [x681.versions.202102]
@@ -3988,7 +3988,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x682]
 title = "ITU-T X.682, ASN.1: Constraint specification"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.682/en", pattern = "T-REC-X.682-{version}-I\"" }
 
 [x682.versions.202102]
@@ -3998,7 +3998,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x683]
 title = "ITU-T X.683, ASN.1: Parameterization of ASN.1 specifications"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.683/en", pattern = "T-REC-X.683-{version}-I\"" }
 
 [x683.versions.202102]
@@ -4008,7 +4008,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x690-erratum]
 title = "Erratum 1 to ITU-T X.690, which corrects its Figure 4"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "an erratum does not change" }
 
 [x690-erratum.versions.202109]
@@ -4018,7 +4018,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x501]
 title = "ITU-T X.501, The Directory: Models, whose modules the older ASN.1 modules import from"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.501/en", pattern = "T-REC-X.501-{version}-I\"" }
 
 [x501.versions.201910]
@@ -4028,7 +4028,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x520]
 title = "ITU-T X.520, The Directory: Selected attribute types, whose modules the older ASN.1 modules import from"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.520/en", pattern = "T-REC-X.520-{version}-I\"" }
 
 [x520.versions.201910]
@@ -4038,7 +4038,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [pkcs3]
 title = "PKCS #3, Diffie-Hellman Key-Agreement Standard, version 1.4"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the last version" }
 
 [pkcs3.versions.1993-11]
@@ -4048,7 +4048,7 @@ license = "RSA Laboratories', free to copy when it is named (on its first page)"
 
 [wtls]
 title = "WAP-261-WTLS, Wireless Transport Layer Security, for the curves that it numbers"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the WAP Forum has ended" }
 
 [wtls.versions.20010406]
@@ -4062,7 +4062,7 @@ license = "the WAP Forum's, for internal and educational use (its page 2)"
 
 [sm2]
 title = "SM2, public key cryptographic algorithm based on elliptic curves, parts 1 to 5"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "the server that had it no longer answers" }
 
 [sm2.versions.2018-07-24.files]
@@ -4078,7 +4078,7 @@ license = "not named in the text"
 
 [sm3]
 title = "SM3 Cryptographic Hash Algorithm"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { fixed = "the server that had it no longer answers" }
 
 [sm3.versions.2018-07-24.files]
@@ -4090,7 +4090,7 @@ license = "not named in the text"
 
 [sm4]
 title = "SM4 Block Cipher Algorithm"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the server that had it no longer answers" }
 
 [sm4.versions.2018-04-04.files]
@@ -4144,7 +4144,7 @@ license = "the Internet Society's, which permits copying it and implementing it 
 
 [ripemd160]
 title = "RIPEMD-160: A Strengthened Version of RIPEMD, the paper of its authors"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the paper with its corrections of April 18 1996" }
 
 [ripemd160.versions.1996-04]
@@ -4156,7 +4156,7 @@ license = "its authors', only to read"
 # stand for, and how wide the letters of the 14 fonts are that a file can name without having them.
 [adobe-glyph-list]
 title = "Adobe's lists of the names of glyphs, with their characters"
-used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx", "conformance pdf/pages"]
 latest = { head = "https://github.com/adobe-type-tools/agl-aglfn" }
 
 # No releases since: a version is the day of its commit, the newest one.
@@ -4170,7 +4170,7 @@ license = "BSD-3-Clause (in each file)"
 
 [adobe-core14-metrics]
 title = "The metrics of the 14 standard fonts of PostScript, by Adobe, as Apache PDFBox has them"
-used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/jpx", "conformance pdf/pages"]
 latest = { fixed = "Adobe's of May 1997, which no longer change" }
 
 [adobe-core14-metrics.versions.1997-05]
@@ -4196,7 +4196,7 @@ license = "Adobe's, free to use, copy and distribute together with its notice (M
 
 [blake2]
 title = "BLAKE2: simpler, smaller, fast as MD5, the paper, for the salt and the personalization that RFC 7693 leaves out"
-used-by = ["coverage", "conformance pdf/files", "readmes pdf"]
+used-by = ["coverage", "conformance pdf/files", "readmes pdf", "conformance pdf/pages"]
 latest = { fixed = "the paper as it was published" }
 
 [blake2.versions.2013-01]
@@ -4206,7 +4206,7 @@ license = "its authors', only to read"
 
 [siphash]
 title = "SipHash: a fast short-input PRF, the paper"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the paper as it was published" }
 
 [siphash.versions.2012-09]
@@ -4648,7 +4648,7 @@ license = "Apache-2.0 (LICENSE)"
 
 [pkits]
 title = "NIST's Public Key Interoperability Test Suite (PKITS), version 1.0.1"
-used-by = ["conformance crypto/x509", "conformance pdf/files"]
+used-by = ["conformance crypto/x509", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "the last version, of April 14 2011" }
 
 [pkits.versions.2011-04]
@@ -4725,7 +4725,7 @@ license = "CC0-1.0 for index.json; MIT for the rest (LICENSE.md)"
 
 [g711]
 title = "ITU-T G.711, Pulse code modulation (PCM) of voice frequencies"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-G.711/en", pattern = "T-REC-G.711-{version}-I\"" }
 
 [g711.versions.198811]
@@ -4735,7 +4735,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [h264]
 title = "ITU-T H.264, Advanced video coding for generic audiovisual services"
-used-by = ["gen", "conformance codecs/notation", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-H.264/en", pattern = "T-REC-H.264-{version}-I\"" }
 
 [h264.versions.202606]
@@ -4745,7 +4745,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [h265]
 title = "ITU-T H.265, High efficiency video coding"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-H.265/en", pattern = "T-REC-H.265-{version}-I\"" }
 
 [h265.versions.202601]
@@ -4755,7 +4755,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [h222-0]
 title = "ITU-T H.222.0, Generic coding of moving pictures and associated audio information: Systems"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-H.222.0/en", pattern = "T-REC-H.222.0-{version}-I\"" }
 
 [h222-0.versions.202308]
@@ -4765,7 +4765,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x509]
 title = "ITU-T X.509, The Directory: Public-key and attribute certificate frameworks"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.509/en", pattern = "T-REC-X.509-{version}-I\"" }
 
 [x509.versions.201910]
@@ -4775,7 +4775,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x690]
 title = "ITU-T X.690, ASN.1 encoding rules: BER, CER and DER"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.690/en", pattern = "T-REC-X.690-{version}-I\"" }
 
 [x690.versions.202102]
@@ -4848,7 +4848,7 @@ license = "the Xiph.Org Foundation's, as the specification says; the three pages
 
 [vp9-bitstream]
 title = "VP9 Bitstream & Decoding Process Specification"
-used-by = ["gen", "conformance codecs/notation", "coverage"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/pages"]
 latest = { fixed = "version 0.7 of 22 February 2017, the newest that the WebM project links" }
 
 [vp9-bitstream.versions."0.7"]
@@ -4858,7 +4858,7 @@ license = "Google's, as the text says"
 
 [ebu-tech-3306]
 title = "EBU Tech 3306, MBWF / RF64: an extended file format for audio"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { fixed = "version 1.1" }
 
 [ebu-tech-3306.versions."1.1"]
@@ -9153,7 +9153,7 @@ license = "the Alliance for Open Media's (http://aomedia.org/license/)"
 
 [av1-spec]
 title = "AV1 Bitstream & Decoding Process Specification"
-used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/files"]
+used-by = ["gen", "conformance codecs/notation", "coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { head = "https://github.com/AOMediaCodec/av1-spec" }
 
 [av1-spec.versions.2023-06-12]
@@ -9389,7 +9389,7 @@ license = "Microsoft's, only to read (https://learn.microsoft.com/en-us/legal/te
 # out by a form, and each copy names whoever got it, in a line that is appended to the file.
 [iso32000-2]
 title = "ISO 32000-2:2020, Document management — Portable document format — Part 2: PDF 2.0"
-used-by = ["gen", "conformance pdf/files"]
+used-by = ["gen", "conformance pdf/files", "conformance pdf/pages"]
 latest = { fixed = "a new collection of errata comes with a file of its own, which somebody has to ask for" }
 
 [iso32000-2.versions.2020-ec3]
@@ -9448,7 +9448,7 @@ license = "BSD-3-Clause (LICENSE.txt)"
 # Tables 6 and 11 of ISO 32000-2 name both for CCITTFaxDecode.
 [t4]
 title = "ITU-T T.4, Group 3 facsimile: how a line of a picture is coded, by itself or by the one above it"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.4/en", pattern = "T-REC-T.4-{version}-I\"" }
 
 [t4.versions.200307]
@@ -9458,7 +9458,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [t6]
 title = "ITU-T T.6, Group 4 facsimile: every line of a picture coded by the one above it"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.6/en", pattern = "T-REC-T.6-{version}-I\"" }
 
 [t6.versions.198811]
@@ -9470,7 +9470,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 # these two have a notice of their own, `Software/Copyright Notice.txt`, which lets a decoder be tested with them.
 [t88]
 title = "ITU-T T.88, JBIG2: pictures of two colors, coded without loss or with it"
-used-by = ["gen", "coverage", "conformance pdf/jbig2"]
+used-by = ["gen", "coverage", "conformance pdf/jbig2", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.88/en", pattern = "T-REC-T.88-{version}-I\"" }
 
 [t88.versions.201808]
@@ -9481,7 +9481,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 # Table 6 of ISO 32000-2 names JPEG 2000 for JPXDecode.
 [t800]
 title = "ITU-T T.800, JPEG 2000: the core coding system"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/pages"]
 latest = { fixed = "the edition of July 2024 is sold, and vjeux chose this one (spec 070 DEC-5)" }
 
 [t800.versions.201906]
@@ -9491,7 +9491,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [t803]
 title = "ITU-T T.803, JPEG 2000: how a decoder is tested, and how far it may be off"
-used-by = ["coverage", "conformance pdf/jpx"]
+used-by = ["coverage", "conformance pdf/jpx", "conformance pdf/pages"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.803/en", pattern = "T-REC-T.803-{version}-I\"" }
 
 [t803.versions.202402]
@@ -9514,7 +9514,7 @@ license = "theirs, who made them: to test and to claim conformance to JPEG 2000 
 # Table 13 of ISO 32000-2 leaves the exact rules of DCTDecode to it. Adobe took it down, so this is a copy that somebody has in a repository.
 [dct-filters]
 title = "Adobe's Technical Note #5116: the DCT filters of PostScript Level 2, by which PDF has JPEG"
-read-by = "people"
+used-by = ["conformance pdf/pages"]
 latest = { fixed = "Adobe ended the series of these notes" }
 
 [dct-filters.versions.1992-11]
@@ -9677,7 +9677,7 @@ license = "(c) ISO and Unicode, Inc.; free to read and copy under Unicode's term
 
 [ms-nlmp]
 title = "[MS-NLMP]: NT LAN Manager (NTLM) Authentication Protocol"
-used-by = ["coverage", "conformance pdf/files"]
+used-by = ["coverage", "conformance pdf/files", "conformance pdf/pages"]
 latest = { page = "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/b38c36ed-2804-4868-a9ff-8dd3182128e4", pattern = "%5bMS-NLMP%5d-{version}.docx" }
 
 [ms-nlmp.versions."261110"]
@@ -11143,7 +11143,7 @@ license = "the Alliance for Open Media's (http://aomedia.org/license/)"
 
 [ctap]
 title = "Client to Authenticator Protocol (CTAP)"
-used-by = ["coverage"]
+used-by = ["coverage", "conformance pdf/pages"]
 latest = { page = "https://fidoalliance.org/specifications/download/", pattern = "fido-v2.3-ps-{version}/" }
 
 [ctap.versions.20260226]

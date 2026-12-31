@@ -15,23 +15,15 @@ open Raster (Point)
 
 /-- A screen of red, green and blue whose light is that of CIE itself, so that a color of CIE can be told from its numbers. -/
 def screen : Device :=
-  { space := .rgb, ofLight := fun _ _ _ _ _ light => [light.x, light.y, light.z], ofProfile? := fun _ _ _ => none }
+  { space := .rgb, ofLight := fun _ _ _ _ _ light => .ok [light.x, light.y, light.z], ofProfile? := fun _ _ _ => none }
 
 /-- The program of a font whose glyph for every code is a square: `a` is as wide and high as the font, and `b` half of that. -/
 def squares : Program where
-  named? | "a" => some 1 | "b" => some 2 | _ => none
-  builtIn? | 0x61 => some "a" | 0x62 => some "b" | _ => none
-  mapped? _ _ _ := none
-  hasMap _ _ := false
-  postNamed? _ := none
-  ofCid? _ := none
-  hasCids := false
+  named? name := .ok (match name with | "a" => some 1 | "b" => some 2 | _ => none)
+  builtIn? code := .ok (match code with | 0x61 => some "a" | 0x62 => some "b" | _ => none)
   glyphs := 3
-  outline?
-    | 1 => some (square 1000)
-    | 2 => some (square 500)
-    | _ => some []
-  width? | 1 => some 1000 | 2 => some 500 | _ => some 0
+  outline? glyph := .ok (some (match glyph with | 1 => square 1000 | 2 => square 500 | _ => []))
+  width? glyph := .ok (some (match glyph with | 1 => 1000 | 2 => 500 | _ => 0))
   matrix := ⟨1 / 1000, 0, 0, 1 / 1000, 0, 0⟩
 where
   square (size : Rat) : Raster.Path := [⟨⟨0, 0⟩, [.line ⟨size, 0⟩, .line ⟨size, size⟩, .line ⟨0, size⟩, .line ⟨0, 0⟩], true⟩]

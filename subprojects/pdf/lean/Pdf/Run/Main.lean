@@ -1,24 +1,21 @@
 import Compression.Crc32
-import Pdf.Document
+import Pdf.Run.Document
 import Pdf.Run.Jpx
 import Pdf.Run.Streams
-import Pdf.Write
-import Protocol.Batch
+import Pdf.Run.Tables
 
 /-!
 # The program of the suites
 
 `lean-web-pdf` answers a line of JSON for a line of JSON: `{"file": "<path>"}` asks what is read of a file, and how many of its streams can
-be decoded. `"password"` has a password for it. `{"jbig2": …}` and `{"jpx": …}` are for the suites and the comparisons of these filters
-(`Pdf.Run.Streams`, `Pdf.Run.Jpx`).
+be decoded. `"password"` has a password for it. `{"page": …}` shows a page (`Pdf.Run.Page`), `{"document": …}` says what a viewer has beside
+the pages (`Pdf.Run.Document`), and `{"entry": …}` what the tables of entries say (`Pdf.Run.Tables`). `{"jbig2": …}` and `{"jpx": …}` are
+for the suites and the comparisons of these filters (`Pdf.Run.Streams`, `Pdf.Run.Jpx`).
 -/
 
 namespace Pdf.Run
 
 open Protocol (Json)
-
-/-- The name of a value and what it is about, without the types. -/
-def nameOf {α : Type} [Repr α] (a : α) : String := ((toString (repr a)).replace "Pdf.Wrong." "").replace "Pdf.Stop." ""
 
 /-! ## Objects as `pdf/files` compares them
 
@@ -26,15 +23,6 @@ One object is written in one way, whichever its file has, and the checksum of th
 
 /-- A name or a key as text: its bytes are UTF-8, or else characters by their numbers. -/
 def nameText (name : String) : String := (String.fromUTF8? ⟨(name.toList.map (·.toNat.toUInt8)).toArray⟩).getD name
-
-/-- A fraction whose denominator is a power of 10, with no more digits than it needs. -/
-def decimal (x : Rat) : String :=
-  match Write.real? x with
-  | some digits =>
-    let text := text digits
-    let short := ((text.toList.reverse.dropWhile (· == '0')).dropWhile (· == '.')).reverse
-    if x == 0 then "0" else .ofList short
-  | none => "?"
 
 mutual
 
@@ -91,7 +79,8 @@ def access (file : File) : List (String × Json) :=
   match file.security with
   | some security =>
     let who := (security.opened.map fun (who, _) => ((toString (repr who)).splitOn ".").getLastD "").getD "nobody"
-    [("revision", .num security.handler.revision), ("opened", .str who)]
+    let all : List Handler.Operation := [.print, .printFaithfully, .modify, .copy, .annotate, .fillForms, .assemble]
+    [("revision", .num security.handler.revision), ("opened", .str who), ("permits", words ((all.filter security.permits).map wordOf))]
   | none => []
 
 /-- What the trees of a file have wrong, each kind of it once: `pages`, and the names of the catalog's name dictionary. -/
@@ -150,6 +139,9 @@ def objectsOf (file : File) : Json :=
 def answer (request : Json) : Except String (IO Json) := do
   if let some own := request.field? "jbig2" then return pure (← Streams.answer own)
   if let some own := request.field? "jpx" then return ← Jpx.answer own
+  if let some own := request.field? "entry" then return pure (← Tables.answer own)
+  if let some own := request.field? "page" then return ← Pages.answer own
+  if let some own := request.field? "document" then return ← Documents.answer own
   let (path, isWhole) ← match request.field? "file", request.field? "objects" with
     | some (.str path), _ => pure (path, false)
     | _, some (.str path) => pure (path, true)

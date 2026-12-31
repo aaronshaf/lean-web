@@ -1,4 +1,5 @@
 import Pdf.Function.Real
+import Pdf.Gen.Data.Operators
 import Pdf.Reader
 
 /-!
@@ -194,6 +195,33 @@ def operator? : String → Option (Stack → Result)
   | _ => none
 where
   truncated (x : Rat) : Int := if x < 0 then x.ceil else x.floor
+
+/-- Table 42 has an operator of this name, each kind of operators in a list of its own, which are the sections of annex B. -/
+def IsOperator (name : String) : Prop :=
+  ∃ one ∈ Gen.arithmeticOperators ++ Gen.relationalOperators ++ Gen.conditionalOperators ++ Gen.stackOperators, one.name = name
+
+/-- spec 070 FR9: the operators that a program can have are those of table 42, with the two that take expressions, and no others. -/
+theorem operators_are_those_of_the_table (name : String) : (operator? name).isSome ∨ name = "if" ∨ name = "ifelse" ↔ IsOperator name := by
+  constructor
+  · rintro (h | rfl | rfl)
+    · unfold operator? at h
+      split at h <;> first
+        | (simp [IsOperator, Gen.arithmeticOperators, Gen.relationalOperators, Gen.conditionalOperators, Gen.stackOperators]; done)
+        | simp at h
+    all_goals simp [IsOperator, Gen.arithmeticOperators, Gen.relationalOperators, Gen.conditionalOperators, Gen.stackOperators]
+  · rintro ⟨one, isThere, rfl⟩
+    have all : ∀ one ∈ Gen.arithmeticOperators ++ Gen.relationalOperators ++ Gen.conditionalOperators ++ Gen.stackOperators,
+        one.name = "if" ∨ one.name = "ifelse" ∨ one.name ∈ ["add", "sub", "mul", "div", "idiv", "mod", "neg", "abs", "ceiling", "floor",
+          "round", "truncate", "sqrt", "sin",
+          "cos", "atan", "exp", "ln", "log", "cvi", "cvr", "eq", "ne", "gt", "ge", "lt", "le", "and", "or", "xor", "not", "bitshift", "true", "false", "pop", "exch", "dup",
+          "copy", "index", "roll"] := by decide +kernel
+    rcases all one isThere with h | h | h
+    · exact .inr (.inl h)
+    · exact .inr (.inr h)
+    · refine .inl ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+        rw [h] <;> rfl
 
 /-! ## Programs -/
 

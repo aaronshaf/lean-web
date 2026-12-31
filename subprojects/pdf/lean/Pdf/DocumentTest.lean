@@ -120,9 +120,9 @@ def colorAt (file : File) (x y : Rat) : Option (List Rat) := do
   let (matrix, _, _) := Page.toDevice box 0 1
   let (_, context, _, _) ← (page.marks file reading matrix box).toOption
   let marks ← (page.allMarks file reading matrix box).toOption
-  let (layers, _) ← (Layer.ofMarks context 100000 context.limits.operators marks).toOption
+  let (layers, _) ← (Layer.ofMarks context context.limits.depth context.limits.operators marks).toOption
   let target : Target := { device := screen, place := context.place }
-  (Render.pageAt target [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
+  (Render.pageAt target [1, 1, 1] false none layers ⟨x, 100 - y⟩).toOption
 
 /-- spec 070 FR16: an appearance is made to fit its rectangle, a hidden annotation is not there, one without an appearance is drawn from its
 entries, and a click on a link says where it leads (12.5.5, 12.5.6). -/

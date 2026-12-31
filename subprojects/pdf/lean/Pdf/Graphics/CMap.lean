@@ -55,8 +55,9 @@ namespace CodeRange
 def has (range : CodeRange) (code : List UInt8) : Bool :=
   code.length = range.low.length && ((range.low.zip range.high).zip code).all fun ((low, high), c) => low ≤ c && c ≤ high
 
-/-- Whether a code is as long as those at the ends of a range of a mapping, and is one of the codes from the first to the last, counted as numbers: such a
-range has as many codes as the last one is behind the first, and one more (9.10.3, 0x424da2ae). A codespace range is another matter: `has`. -/
+/-- Whether a code is as long as those at the ends of a range of a mapping, and is one of the codes from the first to the last, counted as
+numbers: such a range has as many codes as the last one is behind the first, and one more (9.10.3, 0x424da2ae). A codespace range is
+another matter: `has`. -/
 def contains (range : CodeRange) (code : List UInt8) : Bool :=
   code.length = range.low.length && codeNumber range.low ≤ codeNumber code && codeNumber code ≤ codeNumber range.high
 
@@ -199,11 +200,37 @@ def step (map : CMap) (operands : List Object) (operator : String) (use : String
     | _ => return map
   | _ => return map
 
+/-- The objects before the next operator of a CMap file, and that one. Such a file is a program in PostScript (9.7.5.4, 0x491c13ab; 9.10.3,
+0xd3cf2313), where `<<` and `>>` are operators with others between them, as in `<</Registry (Adobe) def>>`: what they make describes the
+file itself, so it is not kept. `above` has what stands before each array that is open. -/
+def operandsAt (bytes : ByteArray) (atMost : Nat) : (fuel pos : Nat) → (items : List Object) → (above : List (List Object))
+    → Except Stop ((List Object × Ending) × Nat)
+  | 0, pos, _, _ => .error (.wrong ⟨pos, .object⟩)
+  | fuel + 1, pos, items, above => do
+    let pos := skip bytes bytes.size pos
+    let operator (word : String) (next : Nat) : Except Stop ((List Object × Ending) × Nat) :=
+      if above.isEmpty then .ok ((items.reverse, .word word), next) else .error (.wrong ⟨pos, .word word⟩)
+    match ← tokenAt bytes pos with
+    | (.string string, next) => operandsAt bytes atMost fuel next (.string string :: items) above
+    | (.name name, next) => operandsAt bytes atMost fuel next (.name name :: items) above
+    | (.openArray, next) =>
+      if above.length < atMost then operandsAt bytes atMost fuel next [] (items :: above)
+      else .error (.limit "arrays and dictionaries in each other")
+    | (.closeArray, next) => match above with
+      | before :: above => operandsAt bytes atMost fuel next (.array items.reverse :: before) above
+      | [] => .error (.wrong ⟨pos, .bracket⟩)
+    | (.openDictionary, next) => operator "<<" next
+    | (.closeDictionary, next) => operator ">>" next
+    | (.regular characters, next) => match Object.ofRegular? characters with
+      | some object => operandsAt bytes atMost fuel next (object :: items) above
+      | none => operator (text characters) next
+    | (.dataEnd, next) => if above.isEmpty then .ok ((items.reverse, .dataEnd), next) else .error (.wrong ⟨pos, .openArray⟩)
+
 /-- The operators of a CMap file, one after the other. -/
 def fold (bytes : ByteArray) (limits : Limits) (use : String → Except Stop CMap) : (fuel pos : Nat) → CMap → Except Stop CMap
   | 0, _, _ => .error wrong
   | fuel + 1, pos, map => do
-    let ((operands, ending), pos) ← objectsAt bytes pos false limits.depth
+    let ((operands, ending), pos) ← operandsAt bytes limits.depth (bytes.size + 1) pos [] []
     match ending with
     | .dataEnd => return map
     | .word operator => fold bytes limits use fuel pos (← map.step operands operator use)

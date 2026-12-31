@@ -14,7 +14,7 @@ open PageTest
 
 /-- A device with four inks, or one with a gray. -/
 def press (space : ColorSpace := .cmyk) : Device :=
-  { space, ofLight := fun _ _ _ _ _ light => [light.y], ofProfile? := fun _ _ _ => none, supportsOverprint := true }
+  { space, ofLight := fun _ _ _ _ _ light => .ok [light.y], ofProfile? := fun _ _ _ => none, supportsOverprint := true }
 
 def sheet? (own : Case) (device : Device) (scale : Rat := 1) (reading : Page.Reading := reading) (asPixels : Bool := false)
     : Option Page.Sheet := do
@@ -97,7 +97,7 @@ whose cell has only such objects, and for an ink only if it doesn't leave that a
 def objects_are_opaque_as_a_whole : Bool :=
   let topmost (own : Case) (component : Nat := 0) : Option Bool := do
     let sheet ← sheet? own press
-    let one ← (← (Page.topmost? sheet ⟨50, 50⟩ 1000 { space := .cmyk } true sheet.layers).toOption)
+    let one ← (← (Page.topmost? sheet ⟨50, 50⟩ { space := .cmyk } true sheet.layers).toOption)
     return one.isOpaque component
   let image (more : Dictionary) : Object := .stream ([("Type", name "XObject"), ("Subtype", name "Image"), ("Width", .integer 1),
     ("Height", .integer 1), ("ColorSpace", name "DeviceGray"), ("BitsPerComponent", .integer 8)] ++ more) ⟨#[128]⟩

@@ -239,6 +239,10 @@
 ]
 "Fonts" = ["cff", "opentype", "postscript", "skia/fonts", "woff"]
 "Raster" = [
+    "bt2020",
+    "bt2100",
+    "bt601",
+    "bt709",
     "chromium-source",
     "css-color-5",
     "css-color-hdr",
@@ -254,7 +258,9 @@
 "Codecs" = [
     "ebu-tech-3306",
     "g711",
+    "h222-0",
     "h264",
+    "h265",
     "iamf",
     "id3v2",
     "iso11172-3",

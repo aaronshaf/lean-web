@@ -90,7 +90,7 @@ structure Device where
   /-- The color of a space for the light of another color, with the white and the black that the space of that has (8.6.5.3: 0xbc898fbf,
   0xd5bbbbd9), and with how it is to come out. The space is one of the device, or one of CIE in which colors are mixed: a profile leads both
   ways then. -/
-  ofLight : (target : ColorSpace) → (white black : Xyz) → Intent → (blackPoint : Option Bool) → Xyz → List Rat
+  ofLight : (target : ColorSpace) → (white black : Xyz) → Intent → (blackPoint : Option Bool) → Xyz → Except FunctionFailure (List Rat)
   /-- The light of a color by a profile: only the part of it that leads to CIE counts, and the intent that it has says nothing (8.6.5.5:
   0xf0742381, 0xcdfeaaec, 0xf2d2a8bf). There is none for a profile that nobody understands. -/
   ofProfile? : (profile : ByteArray) → Intent → List Rat → Option (Xyz × Xyz × Xyz)
@@ -140,14 +140,14 @@ def convert (device : Device) (state : ConversionState) (target space : ColorSpa
   let light (white black light : Xyz) := device.ofLight target white black state.intent state.blackPoint light
   match space with
   | .icc profile alternate _ => match device.ofProfile? profile state.intent color with
-    | some (white, black, xyz) => return light white black xyz
+    | some (white, black, xyz) => light white black xyz
     | none =>
       let (space, color) := (alternate, alternate.nearest color)
       match space, ← space.light? color with
-      | .calGray white black _, some xyz | .calRgb white black .., some xyz | .lab white black .., some xyz => return light white black xyz
+      | .calGray white black _, some xyz | .calRgb white black .., some xyz | .lab white black .., some xyz => light white black xyz
       | _, _ => device.between state target space color
   | .calGray white black _ | .calRgb white black .. | .lab white black .. => match ← space.light? color with
-    | some xyz => return light white black xyz
+    | some xyz => light white black xyz
     | none => return color
   | _ => device.between state target space color
 

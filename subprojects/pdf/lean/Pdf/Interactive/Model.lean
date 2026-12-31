@@ -123,8 +123,8 @@ def Projection.read (place : Place) (entries : Dictionary) : Projection :=
   { scaling, isAutomatic := nameIn (get Gen.Projection3D.CS) "ANF" != "XNF", near := (number Gen.Projection3D.N).getD 0
     far := number Gen.Projection3D.F }
 
-/-- Where the near and the far plane are (table 316, 0xafa3dce4): where the projection says it, and otherwise where what is before the camera
-begins and ends (0xc307f4dd), which whoever has the model knows. -/
+/-- Where the near and the far plane are (table 316, 0xafa3dce4): where the projection says it, and otherwise where what is before the
+camera begins and ends (0xc307f4dd), which whoever has the model knows. -/
 def Projection.planes (projection : Projection) (nearest farthest : Rat) : Rat × Option Rat :=
   if projection.isAutomatic then (nearest, some farthest) else (projection.near, projection.far)
 
@@ -432,6 +432,24 @@ structure Model where
   /-- Its colors are in this space, `DefaultRGB` of the page where it is `DeviceRGB`. -/
   space : Option Object
 
+/-- Whether a model is in a format that is known, by table 323a with the version that each came with: for an annotation of the type `3D` a
+name of `Subtype` in the stream (0x2afd4c4c, 0x182ffa18), among which `STEP` is none (0xbeff6aff), and for rich media the type of the file,
+which goes on behind the format's own for some of them (0x5f904cc2, 0x66f14deb, 0x6c2aa967; 0xd0542c4d). -/
+def isFormat (place : Place) (isRich : Bool) (name : String) : Bool := Gen.node3DSubtypes.any fun one =>
+  let isThere := one.needs.all fun | .since version => (compare version place.version).isLE | _ => true
+  let isOwn := if isRich then
+      let type := "model/" ++ one.name.toLower
+      name == type || name.startsWith (type ++ "+") || name.startsWith (type ++ "-")
+    else one.name != "STEP" && name == one.name
+  isThere && isOwn
+
+/-- spec 070 FR24: which formats of models are known, by table 323a. -/
+theorem formats_of_models :
+    let (old, new) : Place × Place := ({ version := ⟨1, 7⟩ }, { version := ⟨2, 0⟩ })
+    (["U3D", "PRC", "STEP"].map (isFormat new false) = [true, true, false]) ∧ (["U3D", "PRC"].map (isFormat old false) = [true, false])
+      ∧ (["model/u3d", "model/prc", "model/step", "model/step-xml+zip", "model/stepped"].map (isFormat new true)
+        = [true, true, true, true, false]) := by decide +kernel
+
 def Model.read? (place : Place) (limits : Limits) (object : Object) : Except Stop (Option Model) := do
   let .stream entries data := place.follow object | return none
   let get := Gen.Stream3D.get place entries
@@ -550,8 +568,8 @@ def Scene.read? (place : Place) (annotation : Annotation) : Option Scene := do
            units := ((get Gen.Annotation3D.«3DU»).map Object.entries).getD [] }
 
 /-- Whether a comment on a view is seen (13.6.6: 0x02a8678c, 0x40bef8bf, 0x629c9e5d; table 324: 0xfe88666b, 0xb6923b64, 0x2c1e9e64,
-0x1fc0d19f, 0xa5942db4), and whether the model is still the one that it was made for; the viewer says it where that is not so. The annotation
-of the model is there itself, or by the name that it has on its page. -/
+0x1fc0d19f, 0xa5942db4), and whether the model is still the one that it was made for; the viewer says it where that is not so. The
+annotation of the model is there itself, or by the name that it has on its page. -/
 def commentState (place : Place) (data : Dictionary) (annotation : Annotation) (current : Option (Nat × Nat)) (model : ByteArray)
     : Bool × Option Bool :=
   let isFor := (place.find? data "3DA").any fun own => match place.follow own with

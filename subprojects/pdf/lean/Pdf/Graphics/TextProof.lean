@@ -649,8 +649,9 @@ private def glyphsAtStep (font : Font) (program : Program)
     machine.renderingMatrix
   let glyph : Option ShownGlyph := match font, one.glyph with
     | .type3 matrix .., some (.inr stream) => some (.content stream (Matrix.concatenated matrix base))
-    | _, some (.inl glyph) =>
-      (program.outline? glyph).map fun path => .outline (path.transform (Matrix.concatenated program.matrix base))
+    | _, some (.inl glyph) => match program.outline? glyph with
+      | .ok path => path.map fun path => .outline (path.transform (Matrix.concatenated program.matrix base))
+      | .error stop => some (.unread stop)
     | _, _ => none
   let (tx, ty) := advance machine.state.text font.isVertical one.isSpace one.advance
   (glyph.toList ++ before, ⟨one.code, one.text, machine.renderingMatrix, one.advance⟩ :: texts,
@@ -675,10 +676,11 @@ private theorem foldl_glyphsAtStep_acc (font : Font) (program : Program)
       | .type3 matrix .., some (.inr stream) =>
         some (ShownGlyph.content stream (Matrix.concatenated matrix
           (Matrix.concatenated (Matrix.translation (-one.position.1) (-one.position.2)) m.renderingMatrix)))
-      | _, some (.inl glyph) =>
-        (program.outline? glyph).map fun (path : Raster.Path) =>
+      | _, some (.inl glyph) => match program.outline? glyph with
+        | .ok path => path.map fun (path : Raster.Path) =>
           ShownGlyph.outline (path.transform (Matrix.concatenated program.matrix
             (Matrix.concatenated (Matrix.translation (-one.position.1) (-one.position.2)) m.renderingMatrix)))
+        | .error stop => some (.unread stop)
       | _, _ => none).toList ++ gs)
       (⟨one.code, one.text, m.renderingMatrix, one.advance⟩ :: ts)
       (m.moved (advance m.state.text font.isVertical one.isSpace one.advance).1
@@ -687,10 +689,11 @@ private theorem foldl_glyphsAtStep_acc (font : Font) (program : Program)
       | .type3 matrix .., some (.inr stream) =>
         some (ShownGlyph.content stream (Matrix.concatenated matrix
           (Matrix.concatenated (Matrix.translation (-one.position.1) (-one.position.2)) m.renderingMatrix)))
-      | _, some (.inl glyph) =>
-        (program.outline? glyph).map fun (path : Raster.Path) =>
+      | _, some (.inl glyph) => match program.outline? glyph with
+        | .ok path => path.map fun (path : Raster.Path) =>
           ShownGlyph.outline (path.transform (Matrix.concatenated program.matrix
             (Matrix.concatenated (Matrix.translation (-one.position.1) (-one.position.2)) m.renderingMatrix)))
+        | .error stop => some (.unread stop)
       | _, _ => none).toList ++ [])
       (⟨one.code, one.text, m.renderingMatrix, one.advance⟩ :: [])
       (m.moved (advance m.state.text font.isVertical one.isSpace one.advance).1
@@ -775,7 +778,9 @@ theorem glyphsAt_glyphs_length_le (machine : Machine) (font : Font) (program : P
         cases font <;> cases one.glyph with
         | none => simp
         | some s => cases s with
-          | inl g => cases program.outline? g <;> simp
+          | inl g => cases program.outline? g with
+            | error stop => simp
+            | ok path => cases path <;> simp
           | inr o => simp
       rw [h1] at this
       exact this

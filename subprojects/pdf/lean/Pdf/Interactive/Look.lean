@@ -17,23 +17,23 @@ open Raster (Point Transform)
 
 /-- The codes of a font with what each says, if anything does, and how far it goes at size 1: one byte, and for a composite font two as
 well. -/
-def Font.codes (font : Font) (program : Program) (unicode : Font.GlyphList) : List (Option String × ByteArray × Rat) :=
+def Font.codes (font : Font) (program : Program) (unicode : Font.GlyphList) : Except Stop (List (Option String × ByteArray × Rat)) :=
   let ones := (List.range 256).map fun n => ByteArray.mk #[n.toUInt8]
   let all := match font with
     | .composite .. => ones ++ (List.range 65536).map fun n => ByteArray.mk #[(n / 256).toUInt8, (n % 256).toUInt8]
     | _ => ones
-  all.filterMap fun code => match font.glyphsOf program unicode code with
-    | [one] => if one.glyph.isSome && one.code = code.toList then some (one.text, code, one.advance) else none
-    | _ => none
+  all.filterMapM fun code => do match ← font.glyphsOf program unicode code with
+    | [one] => return if one.glyph.isSome && one.code = code.toList then some (one.text, code, one.advance) else none
+    | _ => return none
 
-/-- How high a line of a font is at size 1, and how far its letters go below it (table 120). A font that does not say it has three quarters
-above its line and one below it (`docs/open-points.md`). -/
-def Font.lineMetrics (font : Font) : Rat × Rat :=
+/-- How high a line of a font is at size 1, and how far its letters go below it (table 120): by its descriptor, or by its program where it
+has none (9.6.2.2). A font that does not say it has three quarters above its line and one below it (`docs/open-points.md`). -/
+def Font.lineMetrics (font : Font) (program : Program) : Rat × Rat :=
   let descriptor : Descriptor := match font with
     | .simple _ _ descriptor .. | .composite _ _ descriptor .. => descriptor
     | .type3 .. => {}
-  let ascent := if 0 < descriptor.ascent then descriptor.ascent / 1000 else 3 / 4
-  let descent := if descriptor.descent < 0 then -descriptor.descent / 1000 else 1 / 4
+  let ascent := if 0 < descriptor.ascent then descriptor.ascent / 1000 else if 0 < program.ascent then program.ascent / 1000 else 3 / 4
+  let descent := if descriptor.descent < 0 then -descriptor.descent / 1000 else if program.descent < 0 then -program.descent / 1000 else 1 / 4
   (max (ascent + descent) (descriptor.leading / 1000), descent)
 
 /-- A character with its code, and how wide it is at size 1. -/
@@ -93,8 +93,8 @@ def Setting.content (setting : Setting) (context : Context) (resources : Diction
   let some object := place.find? fonts appearance.font | throw (.wrong ⟨0, .font⟩)
   let font ← Font.read place context.predefined object context.limits
   let program ← context.program font
-  let set := setText font (font.codes program context.unicode)
-  let (leading, descent) := font.lineMetrics
+  let set := setText font (← font.codes program context.unicode)
+  let (leading, descent) := font.lineMetrics program
   let lineOf (isChosen : Bool) (all : List SetCharacter) : TextLine :=
     { codes := all.map (·.code), width := (all.map (·.width)).sum, isChosen }
   let ended (text : String) : List String := ((text.replace "\r\n" "\n").replace "\r" "\n").splitOn "\n"
@@ -254,7 +254,7 @@ def File.withLooks (file : File) (context : Context) (isChanged : Field → Bool
       let some identifier := identifier | return file
       let some area := (place.find? widget "Rect").bind place.rectangle? | return file
       let annotation : Annotation := { identifier, type := "Widget", entries := widget, area }
-      let made ← field.madeLook? { context with place } form annotation
+      let made ← field.madeLook? { context with place, fonts := {} } form annotation
       let own := (((place.find? widget "AP").map place.follow).map Object.entries).getD []
       let look : Option (Dictionary × ByteArray) ← match annotation.appearance? place .normal with
         | some (entries, data) => do

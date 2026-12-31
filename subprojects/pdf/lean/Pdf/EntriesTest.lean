@@ -170,10 +170,10 @@ def data_bring_new_pages : Bool :=
     let own ← page.shownBox? file
     let (matrix, _, _) := Page.toDevice own 0 1
     let marks ← (page.allMarks file DocumentTest.reading matrix own).toOption
-    let (layers, _) ← (Layer.ofMarks (page.context file DocumentTest.reading matrix own) 100000 DocumentTest.reading.limits.operators
-        marks).toOption
+    let (layers, _) ← (Layer.ofMarks (page.context file DocumentTest.reading matrix own) DocumentTest.reading.limits.depth
+        DocumentTest.reading.limits.operators marks).toOption
     return (pages.length, points.mapM fun (x, y) =>
-      (Render.pageAt { device := screen, place := file.place } [1, 1, 1] false none layers 1000 ⟨x, box.top - y⟩).toOption.filter fun _ => 0 < sheet.width)
+      (Render.pageAt { device := screen, place := file.place } [1, 1, 1] false none layers ⟨x, box.top - y⟩).toOption.filter fun _ => 0 < sheet.width)
   let names (file : Option File) := (file.bind (·.form?)).map fun form => form.fields.map fun one => (one.name, textOf? (one.entries.lookup "V"))
   let plain := after [template "one" [field]]
   let kept := after [template "one" [field, ("Rename", .boolean false)]]

@@ -84,12 +84,12 @@ impl Suite for Files {
 }
 
 /// The inputs of the suite in the manifest.
-fn listed(manifest: &str) -> Vec<&str> {
+pub fn listed(manifest: &str) -> Vec<&str> {
     let list = manifest.split_once("inputs = [").and_then(|(_, rest)| rest.split_once(']'));
     list.map_or(vec![], |(list, _)| list.split('"').skip(1).step_by(2).collect())
 }
 
-fn pdfs(directory: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
+pub fn pdfs(directory: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
     let entries = std::fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))?;
     for entry in entries {
         let path = entry?.path();

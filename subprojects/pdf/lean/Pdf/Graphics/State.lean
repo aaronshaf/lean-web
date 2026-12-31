@@ -111,8 +111,6 @@ def concatenated (state : GraphicsState) (matrix : Transform) : GraphicsState :=
 def clipped (state : GraphicsState) (rule : Raster.FillRule) (path : Raster.Path) : GraphicsState :=
   { state with clip := (rule, path) :: state.clip }
 
-/-- Whether a point of the device can be painted: the clip has it, with all of its paths. -/
-def _root_.Pdf.Clip.has (clip : Clip) (p : Point) : Bool := clip.all fun (rule, path) => Raster.inside rule (path.flatten 6) p
 
 /-! ## Parameters by a dictionary (8.4.5) -/
 

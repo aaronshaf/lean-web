@@ -17,6 +17,8 @@ device. -/
 inductive ShownGlyph where
   | outline (path : Raster.Path)
   | content (stream : Object) (matrix : Transform)
+  /-- The program of the font has it, and nobody can read it there: a page that shows it stops with this. -/
+  | unread (stop : Stop)
 
 /-- `Trm` (9.4.4, 0xd5bab01e; 9.4.2: 0x14f34390, 0x88646baa; 8.3.2.4: 0x154bb7c7, 0x154cad27): from text space to the device, with the size,
 the scale and the rise of the text state (9.3.4: 0x8dbbdcd7, 0x96b0c1af; 9.3.7: 0x59e8de30, 0x0e92521f; 9.2.2: 0x77a02644, 0x25e68792). -/
@@ -45,7 +47,9 @@ def glyphsAt (machine : Machine) (font : Font) (program : Program) (shown : List
     let glyph : Option ShownGlyph := match font, one.glyph with
       -- 9.6.4, 0xb010fa51
       | .type3 matrix .., some (.inr stream) => some (.content stream (Matrix.concatenated matrix base))
-      | _, some (.inl glyph) => (program.outline? glyph).map fun path => .outline (path.transform (Matrix.concatenated program.matrix base))
+      | _, some (.inl glyph) => match program.outline? glyph with
+        | .ok path => path.map fun path => .outline (path.transform (Matrix.concatenated program.matrix base))
+        | .error stop => some (.unread stop)
       | _, _ => none
     let (tx, ty) := advance machine.state.text font.isVertical one.isSpace one.advance
     (glyph.toList ++ before, ⟨one.code, one.text, machine.renderingMatrix, one.advance⟩ :: texts, machine.moved tx ty)

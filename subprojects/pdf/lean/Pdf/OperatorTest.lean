@@ -12,18 +12,12 @@ namespace Pdf.OperatorTest
 
 /-- The program of a font whose glyph for `a` is a square as wide and high as the font. -/
 def squares : Program where
-  named? | "a" => some 1 | _ => none
-  builtIn? | 0x61 => some "a" | _ => none
-  mapped? _ _ _ := none
-  hasMap _ _ := false
-  postNamed? _ := none
-  ofCid? _ := none
-  hasCids := false
+  named? name := .ok (if name == "a" then some 1 else none)
+  builtIn? code := .ok (if code == 0x61 then some "a" else none)
   glyphs := 2
-  outline?
-    | 1 => some [⟨⟨0, 0⟩, [.line ⟨1000, 0⟩, .line ⟨1000, 1000⟩, .line ⟨0, 1000⟩, .line ⟨0, 0⟩], true⟩]
-    | _ => some []
-  width? | 1 => some 1000 | _ => some 0
+  outline? glyph := .ok (some (if glyph = 1 then
+    [⟨⟨0, 0⟩, [.line ⟨1000, 0⟩, .line ⟨1000, 1000⟩, .line ⟨0, 1000⟩, .line ⟨0, 0⟩], true⟩] else []))
+  width? glyph := .ok (some (if glyph = 1 then 1000 else 0))
   matrix := ⟨1 / 1000, 0, 0, 1 / 1000, 0, 0⟩
 
 def reading : Page.Reading := { program := fun _ => .ok squares, unicode := { named? := fun _ => none } }
@@ -495,6 +489,40 @@ def every_wrong_operand_is_said : Bool :=
     && recovery.all (fun (draws, wrong) => fails draws wrong)
     && succeeds "BX zz EX"
     && succeeds "BX 1 /A (x) [0] << /K 1 >> unknown EX"
+
+/-- What a page is made of, for whoever takes pairs of operators apart (`Pairing.apart`): each fill with its color and what is around it. -/
+def shapeOf (draws : String) : Option (List String) := do
+  let file ← (File.read (bytes draws)).toOption
+  let page ← (file.pages.toOption.bind (·.head?))
+  let box ← page.shownBox? file
+  let (_, _, marks, _) ← (page.marks file { reading with pairing := .apart } {} box).toOption
+  return marks.flatMap (go 100)
+where
+  go : Nat → Mark → List String
+    | 0, _ => []
+    | fuel + 1, mark => match mark with
+      | .object _ (.color _ values) _ => [s!"fill {values.map (·.floor)}"]
+      | .object .. => ["other"]
+      | .part (.content tag _) _ marks => s!"{tag} (" :: marks.flatMap (go fuel) ++ [")"]
+      | .part (.text ..) _ marks => "text (" :: marks.flatMap (go fuel) ++ [")"]
+      | .part _ _ marks | .group _ _ _ marks _ => marks.flatMap (go fuel)
+
+/-- spec 070 FR4, FR12: for a reader who does as both viewers do, `q` with `Q` and the operators of marked content are pairs for
+themselves: they can cross each other, an end without its beginning says nothing, and what is open at the end is closed there. The standard
+has them nested (7.8.2, 0xc03b945f), so it is no reading of a page by itself. -/
+def pairs_can_cross : Bool :=
+  let square := " 0 0 10 10 re f "
+  let green := " 0 1 0 rg "
+  shapeOf ("q /A BMC" ++ green ++ square ++ "Q" ++ square ++ "EMC" ++ square) == some ["A (", "fill [0, 1, 0]", "fill [0]", ")", "fill [0]"]
+    && shapeOf ("/A BMC q" ++ green ++ square ++ "EMC" ++ square ++ "Q" ++ square)
+      == some ["A (", "fill [0, 1, 0]", ")", "fill [0, 1, 0]", "fill [0]"]
+    && shapeOf ("Q EMC" ++ square ++ "EMC Q") == some ["fill [0]"] && shapeOf ("q /A BMC" ++ square) == some ["A (", "fill [0]", ")"]
+    && shapeOf ("/A BMC BT /F 10 Tf (a) Tj EMC (a) Tj ET" ++ square)
+      == some ["A (", "text (", "fill [0]", ")", ")", "text (", "fill [0]", ")", "fill [0]"]
+    && shapeOf ("BT /F 10 Tf /A BMC (a) Tj ET" ++ square ++ "EMC") == some ["A (", "text (", "fill [0]", ")", "fill [0]", ")"]
+    && !succeeds ("q /A BMC" ++ square ++ "Q EMC") && !succeeds (square ++ "Q")
+
+#guard pairs_can_cross
 
 /-- spec 070 FR12: each operator of a content stream is interpreted, and operands that are wrong are said, also for an unknown operator
 outside and inside `BX`/`EX`. -/

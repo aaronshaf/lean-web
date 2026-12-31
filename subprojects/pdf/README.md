@@ -4,13 +4,15 @@ PDF documents as browsers show them: the file and its objects, decryption, the s
 
 **What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point or in any pixel: paths, colors, patterns, shadings, images, forms and transparency, and the fields and texts that a file has no picture of. A document can be opened, clicked and filled in: its actions, its forms with the data that come in and go out, its groups, and what a URL with a fragment asks for. Annotations, outlines, the structure of a document and its text are read as well.
 
-**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in JPEG 2000 stay encoded; those in JPEG, in JBIG2 and in fax are decoded. And no browser's viewer has been compared with any of this.
+`lean-web-pdf` shows a page of a file, and says what is on it: each glyph with its text and its place, and what the document has around its pages.
+
+**What is still to come:** fonts of Type 1, and those that a file only names: a page with one of these is refused with a reason. Hints of fonts and smooth edges aren't there, for these are each viewer's own, and no browser's viewer has been compared with any of this. ICC profiles aren't read, so the space that a file has beside one counts. Colors that JPEG 2000 says itself stop by name but for the plain ones.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
 - [Spec 070](specs/070-pdf/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Pdf/` is its library, `Pdf`. It may import `Unicode`, `Compression`, `Crypto`, `Fonts`, `Raster` and `Images`, and Lean's own library.
-- `crates/` has its Rust tools: `pdf-tables` reads the standard's tables, `itu-tables` those of the ITU's texts for the decoders, and `pdf-tests` has the suites. `tests/` has files for them and what they are expected to do.
+- `crates/` has its Rust tools: `pdf-tables` reads the standard's tables, `itu-tables` those of the ITU's texts for the decoders, `adobe-data` the names and widths of glyphs that Adobe gives out, and `pdf-tests` has the suites. `tests/` has files for them and what they are expected to do.
 
 ## Build it
 
@@ -23,6 +25,19 @@ cargo xtask fetch iso32000-2 --from ~/Downloads
 cargo xtask gen Pdf
 cargo xtask full-check --cycle --sub-project pdf
 ```
+
+## Show a page
+
+`lean-web-pdf` answers one question per line, each as JSON. `"pixels"` has the colors of an sRGB screen, two hexadecimal digits for each of red, green and blue, row after row from the top. The first pages of three standards took 9 to 19 seconds at 48 pixels per inch, for a page is worked out in exact fractions, and every pixel is painted that a shape touches (10.7.4). With `"middles": true` only those are whose middle a shape has, in about half of the time.
+
+```
+lake build lean-web-pdf
+echo '{"page": {"file": "blake2.pdf", "index": 0, "textOnly": true}}' | .lake/build/bin/lean-web-pdf
+echo '{"page": {"file": "vp9.pdf", "index": 0, "resolution": 48}}' | .lake/build/bin/lean-web-pdf
+echo '{"document": {"file": "vp9.pdf", "about": ["information", "outline"]}}' | .lake/build/bin/lean-web-pdf
+```
+
+It takes two mistakes of real files as other programs do: `q … Q` and marked content that cross each other, as the viewers of Chromium and Firefox, and a font whose `cmap` says that it is longer than it is, as FreeType and Firefox's viewer. Everything else is by the standard. A glyph that has to be painted and can't be read stops the page with its name, and so does a font of Type 1 or one that isn't in the file. An ICC profile isn't read, and the space beside it is used without a word.
 
 ## Use it from Lean
 
@@ -138,7 +153,7 @@ def bytes : ByteArray := (Write.file? ⟨2, 0⟩ [
 /-- A screen: how it turns the light of a color space of CIE into its own colors is up to you. -/
 def screen : Device where
   space := .rgb
-  ofLight _ _ _ _ _ light := [light.x, light.y, light.z]
+  ofLight _ _ _ _ _ light := .ok [light.x, light.y, light.z]
   ofProfile? _ _ _ := none
 
 /-- No text here, so no program of a font. -/

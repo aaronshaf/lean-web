@@ -20,7 +20,7 @@ private def black : Xyz := ⟨0, 0, 0⟩
 /-- A device whose light conversion returns XYZ directly, and recognizes a single synthetic ICC header beginning with byte `0x42`. -/
 private def profileDevice (space : ColorSpace := .rgb) (supportsOverprint : Bool := false) (inks : List String := []) : Device := {
   space
-  ofLight := fun _ _ _ _ _ light => [light.x, light.y, light.z]
+  ofLight := fun _ _ _ _ _ light => .ok [light.x, light.y, light.z]
   ofProfile? := fun profile _ color =>
     if profile[0]? == some 0x42 && color.length == 3 then
       some (white, black, ⟨color.headD 0 / 2, color.getD 1 0 / 2, color.getD 2 0 / 2⟩)
@@ -233,13 +233,13 @@ private def overprinting_cases : Bool :=
   let rect : Raster.Path := (Rectangle.mk 0 0 10 10).path {}
   let lookBase : Look := { clip := [(.nonzero, rect)] }
   let render (mode : Int) : Option (List Rat) :=
-    let spotLayer : Layer := .object (.fill .nonzero rect) (.color (.separation "Gold" .cmyk (.exponential [(0, 1)] none [0, 0, 0, 0] [0, 0, 0, 1] 1)) [3 / 4])
+    let spotLayer : Layer := .object (.fill (.ofFill .nonzero rect)) (.color (.separation "Gold" .cmyk (.exponential [(0, 1)] none [0, 0, 0, 0] [0, 0, 0, 1] 1)) [3 / 4])
       { toLook := lookBase } none
-    let bgLayer : Layer := .object (.fill .nonzero rect) (.color .cmyk [1, 0, 1 / 2, 1 / 4])
+    let bgLayer : Layer := .object (.fill (.ofFill .nonzero rect)) (.color .cmyk [1, 0, 1 / 2, 1 / 4])
       { toLook := { lookBase with overprint := true, overprintMode := 0 } } none
-    let fgLayer : Layer := .object (.fill .nonzero rect) (.color .cmyk [0, 1, 0, 0])
+    let fgLayer : Layer := .object (.fill (.ofFill .nonzero rect)) (.color .cmyk [0, 1, 0, 0])
       { toLook := { lookBase with overprint := true, overprintMode := mode } } none
-    (Render.pageAt target [0, 0, 0, 0, 0] false (some .cmyk) [spotLayer, bgLayer, fgLayer] 8 ⟨5, 5⟩).toOption
+    (Render.pageAt target [0, 0, 0, 0, 0] false (some .cmyk) [spotLayer, bgLayer, fgLayer] ⟨5, 5⟩).toOption
   let e2eOk :=
     render 1 == some [1, 1, 1 / 2, 1 / 4, 3 / 4]
       && render 0 == some [0, 1, 0, 0, 3 / 4]

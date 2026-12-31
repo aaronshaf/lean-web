@@ -55,7 +55,7 @@ theorem nothing_is_white (white : Xyz) (plates : List Plate) (h : ∀ plate ∈ 
 
 /-- What a device shows of the plates at a point (d). -/
 def shown (device : Device) (white : Xyz) (plates : List Plate) (amounts : List Rat) : Except FunctionFailure (List Rat) := do
-  return device.ofLight device.space white ⟨0, 0, 0⟩ .relative none (← together white plates amounts)
+  device.ofLight device.space white ⟨0, 0, 0⟩ .relative none (← together white plates amounts)
 
 /-- The device that is imagined (a): the four inks of a press and those with names, whose separations a page is painted into. -/
 def press (screen : Device) (inks : List String) : Device := { screen with space := .cmyk, supportsOverprint := true, inks }

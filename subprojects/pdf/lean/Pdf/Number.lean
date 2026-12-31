@@ -129,8 +129,12 @@ theorem sign_is_no_digit : isDigit '-'.toUInt8 = false ∧ isDigit '+'.toUInt8 =
 theorem no_sign {c : UInt8} (h : isDigit c) : c ≠ '-'.toUInt8 ∧ c ≠ '+'.toUInt8 :=
   ⟨by rintro rfl; simp [sign_is_no_digit] at h, by rintro rfl; simp [sign_is_no_digit] at h⟩
 
+/-- The grammars of the text for both kinds of numbers. -/
+def IsInteger (text : List UInt8) : Prop := Gen.integerObject.Is text
+def IsReal (text : List UInt8) : Prop := Gen.realObject.Is text
+
 /-- spec 070 FR1: an integer is what the grammar of integers gives. -/
-theorem integer?_iff {text : List UInt8} : (integer? text).isSome ↔ Gen.integerObject.Is text := by
+theorem integer?_iff {text : List UInt8} : (integer? text).isSome ↔ IsInteger text := by
   have : (integer? text).isSome ↔ (signed text).2 ≠ [] ∧ ∀ c ∈ (signed text).2, isDigit c := by
     simp [integer?]
   rw [this, signed_iff (P := fun rest => rest ≠ [] ∧ ∀ c ∈ rest, isDigit c) fun c rest h => no_sign (h.2 c (by simp))]
@@ -168,7 +172,7 @@ theorem real?_iff_digits {text : List UInt8} : (real? text).isSome ↔
     rcases isThere with isThere | isThere <;> simp [this, isThere]
 
 /-- spec 070 FR1: a real is what the grammar of reals gives. -/
-theorem real?_iff {text : List UInt8} : (real? text).isSome ↔ Gen.realObject.Is text := by
+theorem real?_iff {text : List UInt8} : (real? text).isSome ↔ IsReal text := by
   rw [real?_iff_digits, signed_iff (P := fun rest => ∃ whole fraction, rest = whole ++ '.'.toUInt8 :: fraction ∧ (∀ c ∈ whole, isDigit c)
     ∧ (∀ c ∈ fraction, isDigit c) ∧ (whole ≠ [] ∨ fraction ≠ []))]
   · have point {text : List UInt8} : (Grammar.one '.' '.').Is text ↔ text = ['.'.toUInt8] := Grammar.is_one rfl

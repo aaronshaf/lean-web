@@ -102,6 +102,22 @@ def keyOf (envelopes : List ByteArray) (openEnvelope : OpenEnvelope) (method : M
 table 24: 0x77dd077c, 0xa6d40f19). With the second one somebody may do all that the owner may (`Security.permits`). -/
 def isOwner (permissions : Nat) : Bool := permissions.testBit 1
 
+/-- Two files say the same by all bits that table 24 has by themselves. -/
+def SaysTheSame (a b : Handler) : Prop :=
+  ∀ flag ∈ Gen.publicKeyPermissions, flag.bits.1 = flag.bits.2 → a.isSet flag.bits.1 = b.isSet flag.bits.1
+
+/-- spec 070 FR8: what somebody may do depends on no other bit than those of table 24. -/
+theorem permits_of_bits {a b : Handler} (h : SaysTheSame a b) (revision : a.revision = b.revision) (operation : Handler.Operation) :
+    a.permits operation = b.permits operation := by
+  have bit (n : Nat) (isThere : ∃ flag ∈ Gen.publicKeyPermissions, flag.bits = (n, n)) : a.isSet n = b.isSet n := by
+    obtain ⟨flag, isFlag, own⟩ := isThere
+    have := h flag isFlag (by rw [own])
+    rwa [own] at this
+  have bits : ∀ n ∈ [3, 4, 5, 6, 9, 11, 12], a.isSet n = b.isSet n := fun n isOne => bit n (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at isOne
+    rcases isOne with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [Gen.publicKeyPermissions])
+  cases operation <;> simp [Handler.permits, revision, bits 3, bits 4, bits 5, bits 6, bits 9, bits 11, bits 12]
+
 /-- What a file for public keys is encrypted with (7.6.5.2: 0x5a184b9f, 0x4a92d5d2, 0xc3916fca). `adbe.pkcs7.s3` and `s4` have their
 envelopes in the encryption dictionary, and `s5` in each crypt filter (table 23, 0x9bab0d16), whatever the names of these are (7.6.4.1,
 0x4749f244; 7.6.6, 0x376c0ad4). A filter says itself whether the metadata are encrypted with it (table 27, 0x52587631). -/

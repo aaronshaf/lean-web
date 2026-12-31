@@ -98,6 +98,25 @@ def cubicAt (p₀ p₁ p₂ p₃ : Point) (t : Rat) : Point :=
 theorem cubicAt_ends (p₀ p₁ p₂ p₃ : Point) : cubicAt p₀ p₁ p₂ p₃ 0 = p₀ ∧ cubicAt p₀ p₁ p₂ p₃ 1 = p₃ := by
   cases p₀; cases p₃; simp only [cubicAt, Point.mk.injEq]; constructor <;> constructor <;> grind
 
+/-- How far the lines that stand for a curve can be from it, in pixels (10.7.2, 0x07a1b534). A viewer can be finer than the file asks
+(0x727e231c). -/
+def tolerance : Rat := 1 / 64
+
+/-- The greater square of the two second differences of a curve. Three quarters of its root is the most that the curve can be away from the
+line between its ends, and each halving makes it a sixteenth. -/
+def sag (c : Raster.Cubic) : Rat :=
+  let square (p q r : Point) : Rat := (p.x - 2 * q.x + r.x) ^ 2 + (p.y - 2 * q.y + r.y) ^ 2
+  max (square c.p₀ c.p₁ c.p₂) (square c.p₁ c.p₂ c.p₃)
+
+/-- How often a curve has to be halved until it is near its lines, and no more than `atMost` times. -/
+def halvings : (atMost : Nat) → (sag : Rat) → Nat
+  | 0, _ => 0
+  | atMost + 1, sag => if 9 * sag ≤ 16 * tolerance ^ 2 then 0 else halvings atMost (sag / 16) + 1
+
+/-- How often a curve is halved at most: 16,384 lines are near enough for one whose second differences are up to 5,592,405 pixels, which is
+`4 ^ 14 / 48`. A greater one can be farther from its lines than `tolerance` (`docs/open-points.md`). -/
+def mostHalvings : Nat := 14
+
 /-- spec 070 FR12: `v` and `y` are `c` with one point twice (8.5.2.2, 0x7268cf8e). -/
 theorem implied_control_points (path : CurrentPath) (p q start : Point) (segments : List Segment) (h : path.last = .going start segments) :
     path.curveFromCurrent p q = path.curve ((path.point?).getD p) p q ∧ path.curveToFinal p q = path.curve p q q := by

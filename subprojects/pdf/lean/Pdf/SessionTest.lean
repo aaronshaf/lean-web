@@ -23,8 +23,8 @@ def colorsAt (session : Session) (points : List (Rat × Rat)) (reading : Page.Re
   let reading := { reading with byHand := session.byHand }
   let marks ← (page.allMarks session.file reading matrix box).toOption
   let context := page.context session.file reading matrix box
-  let (layers, _) ← (Layer.ofMarks context 100000 context.limits.operators marks).toOption
-  points.mapM fun (x, y) => (Render.pageAt { device := screen, place := context.place } [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
+  let (layers, _) ← (Layer.ofMarks context context.limits.depth context.limits.operators marks).toOption
+  points.mapM fun (x, y) => (Render.pageAt { device := screen, place := context.place } [1, 1, 1] false none layers ⟨x, 100 - y⟩).toOption
 
 /-- A field that is its own widget, in `[10 10 90 30]`, with a form whose font has the letters `a` and `b`. -/
 def field? (type : String) (more : Dictionary) (form : Dictionary := []) (rectangle : List Int := [10, 10, 90, 30]) : Option File :=
@@ -136,7 +136,7 @@ def texts_and_watermarks_have_their_places : Bool :=
     let page ← (← file.pages.toOption).head?
     let paper : Paper := { width := 200, height := 200, toPaper := ⟨1 / 2, 0, 0, 1 / 2, 0, 0⟩ }
     let marks ← (page.allMarks file { viewer.reading with occasion := .print } {} ⟨0, 0, 400, 400⟩ paper).toOption
-    extentOf 1000 marks
+    extentOf marks
   -- The text begins 2 from the edge of `[20 60 90 90]` and at its top: from 80.5 on, and 10 high.
   free.bind (fun file => colorsAt { file } [(25, 82), (25, 91), (18, 82), (35, 82)]) == some [blue, white, white, white]
     -- On the screen the medium is the media box: `100 / 2 + 5` and `100 / 4`.

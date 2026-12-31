@@ -10,6 +10,7 @@ mod jbig2;
 mod jpx;
 mod objects;
 mod openjpeg;
+mod pages;
 mod profiles;
 
 use std::process::ExitCode;
@@ -26,5 +27,5 @@ fn main() -> ExitCode {
             }
         };
     }
-    conformance::main(&[&encryption::Encryption, &files::Files, &itu::Itu, &jpx::Jpx])
+    conformance::main(&[&encryption::Encryption, &files::Files, &itu::Itu, &jpx::Jpx, &pages::Pages])
 }

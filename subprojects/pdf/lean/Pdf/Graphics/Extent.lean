@@ -24,9 +24,8 @@ def Pen.extent? (pen : Pen) (matrix : Transform) (path : Raster.Path) : Option R
       let q := matrix.apply center
       [⟨q.x - rx, q.y - ry⟩, ⟨q.x + rx, q.y + ry⟩])
 
-/-- The least rectangle around a path. Curves are the lines that a fill takes for them. -/
-def pathExtent? (path : Raster.Path) : Option Rectangle :=
-  Rectangle.around (path.flatMap fun contour => (Stroke.pointsOf contour).map (·.1))
+/-- The least rectangle around a path. Curves are the lines that a fill takes for them (`linesOf`). -/
+def pathExtent? (path : Raster.Path) : Option Rectangle := Rectangle.around ((linesOf path).flatMap fun line => [line.a, line.b])
 
 /-- What a clip can leave at most: the part that the boxes of all its paths have (`docs/open-points.md`). -/
 def Clip.extent? (clip : Clip) : Option Rectangle :=
@@ -35,9 +34,9 @@ def Clip.extent? (clip : Clip) : Option Rectangle :=
     | before, own => own <|> before
 
 /-- The least rectangle around what some marks paint, or nothing where that is nothing. What is hidden does not count. -/
-def extentOf : (fuel : Nat) → List Mark → Option Rectangle
-  | 0, _ | _, [] => none
-  | fuel + 1, mark :: rest =>
+def extentOf : List Mark → Option Rectangle
+  | [] => none
+  | mark :: rest =>
     let square (matrix : Transform) : Option Rectangle := Rectangle.around ((Rectangle.mk 0 0 1 1).corners.map matrix.apply)
     let inside (clip : Clip) (own : Option Rectangle) : Option Rectangle :=
       let left := match own, clip.extent? with | some own, some clip => some (own.intersection clip) | own, _ => own
@@ -45,19 +44,20 @@ def extentOf : (fuel : Nat) → List Mark → Option Rectangle
     let own := match mark with
       | .object shape _ look => inside look.clip (match shape with
         | .fill _ path => pathExtent? path
-        | .stroke pen matrix path => pen.extent? matrix path
+        | .stroke pen matrix path => (look.adjusted pen matrix).extent? matrix path
         | .image _ matrix | .stencil _ matrix => square matrix
         | .shading .. => look.clip.extent?)
-      | .group _ _ _ marks look => inside look.clip (extentOf fuel marks)
-      | .part _ isVisible marks => if isVisible then extentOf fuel marks else none
-    match own, extentOf fuel rest with
+      | .group _ _ _ marks look => inside look.clip (extentOf marks)
+      | .part _ isVisible marks => if isVisible then extentOf marks else none
+    match own, extentOf rest with
     | some a, some b => some (a.join b)
     | a, b => a <|> b
 
-/-- The least rectangle around all that the content of a page paints, in its own space, or nothing for an empty page. -/
+/-- The least rectangle around all that the content of a page paints, in its own space, or nothing for an empty page. How wide a line with
+stroke adjustment is depends on the pixels: here each unit of the page has one (`docs/open-points.md`). -/
 def Page.contentBox? (page : Page) (file : File) (reading : Page.Reading) : Except Stop (Option Rectangle) := do
   let some box := page.mediaBox? file | throw (.wrong ⟨0, .node⟩)
   let (_, _, marks, _) ← page.marks file reading {} box
-  return extentOf (reading.limits.depth * 1000) marks
+  return extentOf marks
 
 end Pdf

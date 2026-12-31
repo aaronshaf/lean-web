@@ -1,0 +1,106 @@
+# pdf/pages with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance pdf/pages --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run av1-spec
+run blake2
+run bt2020
+run bt2100
+run bt601
+run bt709
+run ctap
+run dct-filters
+run ebu-tech-3306
+run fips180-4
+run fips186-4
+run fips186-5
+run fips197
+run fips202
+run fips203
+run fips204
+run fips205
+run g711
+run h222-0
+run h264
+run h265
+run h273
+run icc
+run icc-v2
+run iso32000-2
+run ms-nlmp
+run pkcs3
+run pkits
+run ripemd160
+run sec1
+run sec2
+run siphash
+run sm2
+run sm3
+run sm4
+run sp800-185
+run sp800-186
+run sp800-208
+run sp800-38a
+run sp800-38b
+run sp800-38c
+run sp800-38d
+run sp800-38e
+run sp800-38f
+run sp800-56a
+run sp800-56b
+run sp800-56c
+run sp800-67
+run t4
+run t6
+run t800
+run t803
+run t81
+run t871
+run t872
+run t88
+run vp9-bitstream
+run wtls
+run x501
+run x509
+run x520
+run x660
+run x680
+run x681
+run x682
+run x683
+run x690
+run x690-erratum
+
+fail (subprojects/pdf/tests/text-of-pages.md): header
+  wtls/wtls.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 1 of 299 glyphs say something else, the first is "◯" at 250.82 474.08 and here None; and 4 pages more
+  sec1/sec1.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 1 of 318 glyphs say something else, the first is "◯" at 250.82 474.08 and here None; and 1 pages more
+  sec2/sec2.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 118 of 273 glyphs say something else, the first is ")" at 125.36 256.14 and here None
+  g711/g711.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 172 of 2318 glyphs say something else, the first is "h" at 249.96 168.99 and here None; and 10 pages more
+  blake2/blake2.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 1959 of 1959 glyphs say something else, the first is "S" at 162.09 107.76 and here None; and 11 pages more
+  siphash/siphash.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 1: 90 of 1847 glyphs say something else, the first is "⋆" at 435.00 149.48 and here None; and 9 pages more
+  ripemd160/ripemd160.pdf
+
+fail (subprojects/pdf/tests/text-of-pages.md): page 5: 6 of 2481 glyphs say something else, the first is "fi" at 325.55 189.27 and here Some("f"); and 7 pages more
+  fips197/fips197.pdf

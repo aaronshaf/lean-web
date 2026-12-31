@@ -108,6 +108,16 @@ inductive OpenPair where
   /-- `BMC` or `BDC`: its tag, its properties, whether what is in it is seen, and what was painted before it. -/
   | content (tag : String) (properties : Option (Object × Dictionary)) (isVisible : Bool) (before : List Mark)
 
+/-- What becomes of pairs that cross each other or lack their other half. The text only forbids them (7.8.2, 0xc03b945f), and says nothing
+to who reads them. -/
+inductive Pairing where
+  /-- The page is wrong. -/
+  | nested
+  /-- Each kind of pair closes by itself, an end without its beginning says nothing, and what is open at the end is closed there. PDFium
+  and pdf.js do so (`docs/open-points.md`). -/
+  | apart
+deriving Repr, DecidableEq, Inhabited
+
 /-- What a content stream is read with. -/
 structure Context where
   place : Place
@@ -130,6 +140,140 @@ structure Context where
   clipped to, and the remaining operator budget; nothing where nobody has that page. -/
   elsewhere : (form : Dictionary) → Transform → Clip → (budget : Nat) → Except Stop (Option (List Mark) × Nat) :=
     fun _ _ _ budget => .ok (none, budget)
+  pairing : Pairing := .nested
+  /-- Whether images are painted. Who only wants to know what a page says needs none. -/
+  hasImages : Bool := true
+  /-- The fonts of the document by their objects, each read when the first string is shown in it, and only once. -/
+  fonts : Std.HashMap (Nat × Nat) (Thunk (Except Stop (Font × Program))) := {}
+
+/-- Read a font from the file, with its program. -/
+def Context.readFont (context : Context) (object : Object) : Except Stop (Font × Program) := do
+  let font ← Font.read context.place context.predefined object context.limits
+  return (font, ← context.program font)
+
+/-- A font that a string is shown in, with its program. -/
+def Context.font (context : Context) (object : Object) : Except Stop (Font × Program) :=
+  match (context.place.identifier? object).bind (context.fonts[·]?) with
+  | some own => own.get
+  | none => context.readFont object
+
+/-- Whether an object says that it is a font. -/
+def Place.isFont (place : Place) : Object → Bool
+  | .dictionary entries => (entries.lookup "Type").map place.follow == some (.name "Font")
+  | _ => false
+
+/-- The fonts of a document, each to be read when somebody asks for it. -/
+def Context.allFonts (context : Context) : Std.HashMap (Nat × Nat) (Thunk (Except Stop (Font × Program))) :=
+  context.place.objects.foldl (init := {}) fun all key object =>
+    if context.place.isFont object then all.insert key (Thunk.mk fun _ => context.readFont (.reference key.1 key.2)) else all
+
+/-- The same context with the fonts of its document. One that is no object of its own is read for each string. They belong to `place`: who
+puts another document there has to leave them out. -/
+def Context.withFonts (context : Context) : Context := { context with fonts := context.allFonts }
+
+/-! ### A font that is read once is the font -/
+
+/-- What a reference leads to in the end is the object with the number and the generation that `identifier?` says. -/
+theorem Place.follow_of_identifier (place : Place) {object : Object} {key : Nat × Nat} (h : place.identifier? object = some key)
+    (isLast : ∀ number generation, place.objects.getD key .null ≠ .reference number generation) :
+    place.follow object = place.objects.getD key .null := by
+  suffices all : ∀ (fuel : Nat) (object : Object) (last : Option (Nat × Nat)),
+      (last = some key → object = place.objects.getD key .null) → Place.identifier?.go place fuel object last = some key →
+        Place.follow.go place fuel object = place.objects.getD key .null from all _ object none (by simp) h
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro object last own h
+    have same : last = some key := by cases object <;> simpa [Place.identifier?.go] using h
+    have := own same
+    cases object with
+    | reference number generation => exact absurd this.symm (isLast number generation)
+    | _ => rw [← this]; rfl
+  | succ fuel ih =>
+    intro object last own h
+    cases object with
+    | reference number generation => exact ih _ (some (number, generation)) (by rintro ⟨⟩; rfl) h
+    | _ =>
+      have same : last = some key := by simpa [Place.identifier?.go] using h
+      rw [← own same]; rfl
+
+/-- Reading a font asks for nothing but the object that is meant. -/
+theorem Font.read_of_follow (place : Place) (predefined : String → Option CMap) (limits : Limits) {a b : Object}
+    (h : place.follow a = place.follow b) : Font.read place predefined a limits = Font.read place predefined b limits := by
+  unfold Font.read
+  rw [h]
+
+private instance : Std.LawfulEqCmp (compareLex (compareOn (Prod.fst : Nat × Nat → Nat)) (compareOn (Prod.snd : Nat × Nat → Nat))) where
+  eq_of_compare := by
+    intro ⟨a1, a2⟩ ⟨b1, b2⟩ h
+    simp only [compareLex, compareOn] at h
+    cases hc : compare a1 b1 <;> simp only [hc, Ordering.then] at h <;> try contradiction
+    rw [Std.LawfulEqCmp.eq_of_compare hc, Std.LawfulEqCmp.eq_of_compare h]
+
+/-- That a table has fonts of the file as they are read, and nothing else. -/
+def Context.AreRead (context : Context) (fonts : Std.HashMap (Nat × Nat) (Thunk (Except Stop (Font × Program)))) : Prop :=
+  ∀ (key : Nat × Nat) (own : Thunk (Except Stop (Font × Program))), fonts[key]? = some own →
+    own.get = context.readFont (.reference key.1 key.2) ∧ ∃ entries, context.place.objects[key]? = some (.dictionary entries)
+
+theorem Context.allFonts_are_read (context : Context) : context.AreRead context.allFonts := by
+  unfold Context.allFonts
+  rw [Std.TreeMap.foldl_eq_foldl_toList]
+  suffices all : ∀ (objects : List ((Nat × Nat) × Object)) (before : Std.HashMap (Nat × Nat) (Thunk (Except Stop (Font × Program)))),
+      (∀ one ∈ objects, one ∈ context.place.objects.toList) → context.AreRead before →
+      context.AreRead (objects.foldl (init := before) fun all one => if context.place.isFont one.2 then
+        all.insert one.1 (Thunk.mk fun _ => context.readFont (.reference one.1.1 one.1.2)) else all) from
+    all _ {} (fun _ h => h) (fun key own h => by simp at h)
+  intro objects
+  induction objects with
+  | nil => intro before _ right; exact right
+  | cons one rest ih =>
+    intro before isThere right
+    refine ih _ (fun other h => isThere other (List.mem_cons_of_mem _ h)) ?_
+    intro key own h
+    dsimp only at h
+    split at h
+    · rename_i isFont
+      rw [Std.HashMap.getElem?_insert] at h
+      split at h
+      · rename_i same
+        have same : one.1 = key := by simpa using same
+        cases h
+        subst same
+        refine ⟨rfl, ?_⟩
+        have here := Std.TreeMap.mem_toList_iff_getElem?_eq_some.1 (isThere one List.mem_cons_self)
+        cases value : one.2 with
+        | dictionary entries => exact ⟨entries, by rw [here, value]⟩
+        | _ => simp [value, Place.isFont] at isFont
+      · exact right key own h
+    · exact right key own h
+
+/-- spec 070 FR10, FR14: a font that is read once for all strings is the one that each of them would read, in every content stream of the
+page, whatever its resources are and wherever it begins. -/
+theorem Context.withFonts_font (context : Context) (resources : Dictionary) (first : GraphicsState) (object : Object) :
+    ({ context.withFonts with resources, first } : Context).font object = context.readFont object := by
+  show (match (context.place.identifier? object).bind (context.allFonts[·]?) with
+    | some own => own.get
+    | none => context.readFont object) = context.readFont object
+  cases found : (context.place.identifier? object).bind (context.allFonts[·]?) with
+  | none => rfl
+  | some own =>
+    obtain ⟨key, isKey, isOwn⟩ := Option.bind_eq_some_iff.1 found
+    obtain ⟨read, entries, here⟩ := context.allFonts_are_read key own isOwn
+    have value : context.place.objects.getD key .null = .dictionary entries := by
+      rw [Std.TreeMap.getD_eq_getD_getElem?, here]; rfl
+    have isLast : ∀ number generation, context.place.objects.getD key .null ≠ .reference number generation := by simp [value]
+    have meant := context.place.follow_of_identifier isKey isLast
+    have some' : 0 < context.place.objects.size := by
+      cases size : context.place.objects.size with
+      | zero => cases object <;> simp [Place.identifier?, Place.identifier?.go, size] at isKey
+      | succ n => omega
+    have byNumber : context.place.follow (.reference key.1 key.2) = context.place.objects.getD key .null := by
+      unfold Place.follow
+      obtain ⟨n, size⟩ : ∃ n, context.place.objects.size = n + 1 := ⟨_, (Nat.succ_pred_eq_of_pos some').symm⟩
+      rw [size, Place.follow.go, value]
+      cases n <;> rfl
+    simp only [read, Context.readFont, Font.read_of_follow _ _ _ (byNumber.trans meant.symm)]
+
 
 /-- Where a content stream is. -/
 structure Machine where
@@ -150,7 +294,43 @@ structure Machine where
   0xf7a0ab4d). -/
   isUncolored : Bool := false
 
+namespace OpenPair
+
+/-- The outermost of some pairs that have something painted before them gets something else in its place; nothing where there is none. -/
+def rebased (f : List Mark → List Mark) : List OpenPair → Option (List OpenPair)
+  | [] => none
+  | pair :: rest => match rebased f rest, pair with
+    | some rest, pair => some (pair :: rest)
+    | none, .text before => some (.text (f before) :: rest)
+    | none, .content tag properties isVisible before => some (.content tag properties isVisible (f before) :: rest)
+    | none, _ => none
+
+/-- What some marks are when all pairs around them are closed. -/
+def closed : List OpenPair → List Mark → List Mark
+  | [], marks => marks
+  | .text before :: rest, marks => closed rest (marks ++ before)
+  | .content tag properties isVisible before :: rest, marks =>
+    closed rest (.part (.content tag properties) isVisible marks.reverse :: before)
+  | _ :: rest, marks => closed rest marks
+
+end OpenPair
+
 namespace Machine
+
+/-- The innermost open pair of a kind, with those that began in it and those around it. Where pairs have to be nested nothing is open in it
+(7.8.2, 0xc03b945f). -/
+def opened? {α : Type} (machine : Machine) (pairing : Pairing) (of : OpenPair → Option α) : Option (List OpenPair × α × List OpenPair) :=
+  go [] machine.pairs
+where
+  go (inner : List OpenPair) : List OpenPair → Option (List OpenPair × α × List OpenPair)
+    | [] => none
+    | pair :: rest => match of pair with
+      | some own => some (inner.reverse, own, rest)
+      | none => if pairing = .nested then none else go (pair :: inner) rest
+
+/-- An end whose beginning is not open. -/
+def unopened (machine : Machine) (pairing : Pairing) (operator : String) : Except Stop Machine :=
+  if pairing = .apart then .ok machine else .error (.wrong ⟨0, .unbalanced operator⟩)
 
 def wrong (operator : String) : Stop := .wrong ⟨0, .operands operator⟩
 

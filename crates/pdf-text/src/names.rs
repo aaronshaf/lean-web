@@ -99,6 +99,11 @@ impl Names {
         })
     }
 
+    /// The same without what somebody has read of the glyphs of single files: only what a file says itself, and what everybody can know of names and codes.
+    pub fn of_files_alone(self) -> Names {
+        Names { read: BTreeMap::new(), ..self }
+    }
+
     /// A few names, for tests, and what somebody has read of a font.
     #[cfg(test)]
     pub fn with(font: &str, read: &[(u32, &str)]) -> Names {

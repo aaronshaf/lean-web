@@ -61,9 +61,19 @@ def of? : String → Option BlendMode
   | "Luminosity" => some luminosity
   | _ => none
 
-/-- spec 070 FR13: every mode of tables 134 and 135 is read. -/
-theorem names_are_those_of_the_tables :
-    ((Gen.separableBlendModes ++ Gen.nonSeparableBlendModes).all fun one => (of? one.name).isSome) = true := by decide
+/-- Tables 134 and 135 have a mode of this name. -/
+def IsBlendMode (name : String) : Prop := ∃ one ∈ Gen.separableBlendModes ++ Gen.nonSeparableBlendModes, one.name = name
+
+/-- spec 070 FR13: the modes that are read are those of tables 134 and 135, and no others. -/
+theorem modes_are_those_of_the_tables (name : String) : (of? name).isSome ↔ IsBlendMode name := by
+  constructor
+  · intro h
+    unfold of? at h
+    split at h <;> first
+      | (simp [IsBlendMode, Gen.separableBlendModes, Gen.nonSeparableBlendModes]; done)
+      | simp at h
+  · rintro ⟨one, isThere, rfl⟩
+    exact (by decide +kernel : ∀ one ∈ Gen.separableBlendModes ++ Gen.nonSeparableBlendModes, (of? one.name).isSome) one isThere
 
 /-- The value of the parameter (table 57: 0x26f10491; table 51: 0x3bd7cfd0, 0x00e89ab2, 0xb3f07489; 11.6.3: 0x7e15cc1a, 0x1dfdcdfa): a name,
 or an array of names, of which the first one counts that somebody knows (0xd1cad8d1; 11.6.3: 0xc4fc3dd5, 0x09f1dabd). -/
@@ -74,6 +84,13 @@ def isSeparable : BlendMode → Bool
   | hue | saturation | color | luminosity => false
   | _ => true
 
+/-- The table of a mode says that it takes each component by itself: that is what table 134 is for, and table 135 has all others. -/
+def IsSeparable (mode : BlendMode) : Prop := ∃ one ∈ Gen.separableBlendModes, of? one.name = some mode
+
+/-- spec 070 FR13: which modes take each component by itself is what the tables say. -/
+theorem isSeparable_iff (mode : BlendMode) : mode.isSeparable = true ↔ mode.IsSeparable := by
+  unfold IsSeparable
+  cases mode <;> decide +kernel
 /-- A separable function for one component, where 1 is the most light (table 134, 0x4b2524c8). -/
 def component (mode : BlendMode) (b s : Rat) : Rat :=
   let multiplied (b s : Rat) := b * s
@@ -258,6 +275,26 @@ def Pile.add (pile : Pile) (isKnockout : Bool) (first : Pile) (color : List Rat)
     ((1 - fs) * pile.alpha * before + own) / α
   { color := next, alpha := α, groupShape := union pile.groupShape fs, groupAlpha }
 
+/-- spec 070 FR13: an object without any shape, such as a group where nothing of it is, leaves a pile as it was: its shape, its alpha, and
+its color unless there is none yet to be seen. -/
+theorem Pile.add_of_nothing (pile first : Pile) (isKnockout : Bool) (color : List Rat) (inputs : Inputs)
+    (h : pile.alpha = union first.alpha pile.groupAlpha) :
+    (pile.add isKnockout first color 0 0 inputs).alpha = pile.alpha ∧ (pile.add isKnockout first color 0 0 inputs).groupShape = pile.groupShape
+      ∧ (pile.add isKnockout first color 0 0 inputs).groupAlpha = pile.groupAlpha
+      ∧ (pile.alpha ≠ 0 → ∀ i (seen : i < (pile.add isKnockout first color 0 0 inputs).color.length) (own : i < pile.color.length),
+        (pile.add isKnockout first color 0 0 inputs).color[i] = pile.color[i]) := by
+  have shape : (0 : Rat) * inputs.maskShape * inputs.constantShape = 0 := by grind
+  have alpha : (0 : Rat) * (inputs.maskShape * inputs.maskOpacity) * (inputs.constantShape * inputs.constantOpacity) = 0 := by grind
+  have left (a b : Rat) : (1 - 0) * a + (0 - 0) * b + 0 = a := by grind
+  refine ⟨?_, ?_, ?_, fun some' i seen own => ?_⟩ <;> simp only [Pile.add, shape, alpha, left]
+  · exact h.symm
+  · unfold union; grind
+  · simp only [List.getElem_map, List.getElem_zip, ← h]
+    have cancel (x : Rat) : pile.alpha * x / pile.alpha = x := by rw [Rat.mul_comm, Rat.mul_div_cancel some']
+    refine Eq.trans ?_ (cancel pile.color[i])
+    congr 1
+    grind
+
 /-- What a pile is without that with which it began, which is to count only once (11.4.3, 0x0d0e4436; 11.4.4, 0x5ffe9a96). -/
 def Pile.result (first pile : Pile) : Composite :=
   { color := (pile.color.zip first.color).map fun (c, c₀) => c + (c - c₀) * (first.alpha / pile.groupAlpha - first.alpha)
@@ -349,6 +386,47 @@ theorem result_alpha (fb qb fs qs : Rat) (h : union fb fs ≠ 0) : resultShape f
     (fs * qs) := by
   unfold resultShape resultOpacity
   rw [Rat.mul_comm, Rat.div_mul_cancel h]
+
+/-- A pile has the shape and the opacity of table 137, of an object in front of a backdrop, with a product for the alpha. -/
+def Pile.HasResult (pile : Pile) (fb qb fs qs : Rat) : Prop :=
+  pile.groupShape = resultShape fb fs ∧ pile.groupAlpha = resultShape fb fs * resultOpacity fb qb fs qs
+
+/-- spec 070 FR13: one more object on a pile gives it the shape and the opacity of table 137 (11.3.8). -/
+theorem add_has_result (first pile : Pile) (color : List Rat) (fb qb fs qs : Rat) (blending : Blending) (shape : pile.groupShape = fb)
+    (alpha : pile.groupAlpha = fb * qb) (h : union fb fs ≠ 0) :
+    (pile.add false first color fs (fs * qs) { blending }).HasResult fb qb fs qs := by
+  unfold Pile.HasResult
+  rw [result_alpha fb qb fs qs h]
+  simp only [Pile.add, shape, alpha, Bool.false_eq_true, ite_false, resultShape]
+  constructor
+  · unfold union; grind
+  · unfold union; grind
+
+/-- What is done to a color with itself and two others is done to pairs. -/
+theorem map_of_zips {α : Type} (g : Rat → Rat → Rat → Rat → α) : ∀ backdrop source mixed : List Rat,
+    ((backdrop.zip backdrop).zip (source.zip mixed)).map (fun ((a, b), s, m) => g a b s m)
+      = ((backdrop.zip source).zip mixed).map (fun ((b, s), m) => g b b s m)
+  | [], _, _ | _ :: _, [], _ | _ :: _, _ :: _, [] => by simp
+  | b :: backdrop, s :: source, m :: mixed => by simp [map_of_zips g backdrop source mixed]
+
+/-- spec 070 FR13: the color of an object on a pile that is no knockout group is that of the basic formula (11.3.3, table 133; 11.3.8). -/
+theorem add_color_is_basic (first pile : Pile) (color : List Rat) (alpha : Rat) (blending : Blending)
+    (h : pile.alpha = union first.alpha pile.groupAlpha) (isSeen : union pile.alpha alpha ≠ 0) :
+    (pile.add false first color 1 alpha { blending }).color
+      = basicColor pile.alpha alpha (union pile.alpha alpha) blending pile.color color := by
+  have own := add_is_basic first pile color alpha blending h
+  simp only [Pile.add] at own ⊢
+  rw [own]
+  simp only [Bool.false_eq_true, ite_false, basicColor]
+  rw [map_of_zips (fun before b s mixed => ((1 - 1 * 1 * 1) * pile.alpha * before + ((1 * 1 * 1 - alpha * (1 * 1) * (1 * 1)) * pile.alpha * b
+    + alpha * (1 * 1) * (1 * 1) * ((1 - pile.alpha) * s + pile.alpha * mixed))) / union pile.alpha alpha)]
+  refine List.map_congr_left fun ((b, s), mixed) _ => ?_
+  have (x : Rat) : x / union pile.alpha alpha = x * (union pile.alpha alpha)⁻¹ := Rat.div_def ..
+  have inverse := Rat.mul_inv_cancel _ isSeen
+  simp only [this]
+  generalize hd : (union pile.alpha alpha)⁻¹ = d at *
+  unfold union at inverse
+  grind
 
 /-! ## The page (11.4.7) -/
 

@@ -112,6 +112,10 @@ structure Reading where
   makes of the documents that somebody has. -/
   elsewhere : (form : Dictionary) → Transform → Clip → (budget : Nat) → Except Stop (Option (List Mark) × Nat) :=
     fun _ _ _ budget => .ok (none, budget)
+  /-- What becomes of pairs of operators that are not nested: the standards profile refuses them, and a viewer's does what that does (spec
+  070 FR4). -/
+  pairing : Pairing := .nested
+  hasImages : Bool := true
   limits : Limits := {}
 
 /-- The states of the optional content when a document is shown (8.11.4.5; 8.11.4.1, 0xd1b2aa2e): those of the default configuration, and
@@ -132,12 +136,14 @@ def context (page : Page) (file : File) (reading : Reading) (matrix : Transform)
   let place := page.place file
   let first := GraphicsState.initial matrix box
   let first := match clip with | some clip => { first with clip } | none => first
-  { place, resources := page.resources file, first, atPage := first, limits := reading.limits, program := reading.program
+  Context.withFonts {
+    place, resources := page.resources file, first, atPage := first, limits := reading.limits, program := reading.program
     unicode := reading.unicode
     predefined := reading.predefined
     optional := (OptionalContent.properties? place file.catalog).map fun properties =>
       (properties, statesFor place properties reading.occasion reading.surroundings reading.byHand)
-    occasion := reading.occasion, elsewhere := reading.elsewhere }
+    occasion := reading.occasion, elsewhere := reading.elsewhere, pairing := reading.pairing, hasImages := reading.hasImages }
+
 
 /-- The marks of a page, and how many operators remain in its budget. -/
 def marks (page : Page) (file : File) (reading : Reading) (matrix : Transform) (box : Rectangle) (clip : Option Clip := none) : Except Stop
@@ -157,22 +163,25 @@ structure Sheet where
   width : Nat
   height : Nat
 
-/-- A page as a sheet. With `asPixels` it is asked for its pixels as the text turns shapes into them (`Target.asPixels`). -/
+/-- A page as a sheet. With `asPixels` it is asked for its pixels as the text turns shapes into them (`Target.asPixels`). `more` are marks on
+its content, such as those of its annotations, for what the content has left of the budget. -/
 def sheet (page : Page) (file : File) (reading : Reading) (device : Device) (pixelsPerPoint : Rat) (asPixels : Bool := false)
+    (more : Transform → Rectangle → Machine → Context → (left : Nat) → Except Stop (List Mark × Nat) := fun _ _ _ _ left => .ok ([], left))
     : Except Stop Sheet := do
   let some (box, clip) := page.shownBoxes? file reading.occasion | throw (.wrong ⟨0, .node⟩)
   let (matrix, width, height) := toDevice box (page.quarters file) (pixelsPerPoint * page.userUnit file)
-  let (_, context, marks, left) ← page.marks file reading matrix clip
+  let (machine, context, marks, left) ← page.marks file reading matrix clip
+  let (others, left) ← more matrix clip machine context left
   let group ← Machine.groupOf context context.resources (page.get file Gen.Page.Group)
   return {
-    layers := (← Layer.ofMarks context (reading.limits.depth * 1000) left marks).1, isKnockout := (group.map (·.2.1)).getD false
+    layers := (← Layer.ofMarks context reading.limits.depth left (marks ++ others)).1, isKnockout := (group.map (·.2.1)).getD false
     space := group.bind (·.2.2)
     target := { device, place := context.place, limits := reading.limits, asPixels }, width := width.ceil.toNat, height := height.ceil.toNat }
 
 /-- The color of a point of the device, or of the pixel that has it. -/
 def Sheet.at (sheet : Sheet) (medium : List Rat) (p : Point) : Except FunctionFailure (List Rat) :=
   let p := if sheet.target.asPixels then Render.middle p.x.floor p.y.floor else p
-  Render.pageAt sheet.target medium sheet.isKnockout sheet.space sheet.layers sheet.target.limits.depth p
+  Render.pageAt sheet.target medium sheet.isKnockout sheet.space sheet.layers p
 
 /-! ## The last object at a point (11.7.5.2) -/
 
@@ -186,32 +195,28 @@ structure Topmost where
 /-- An object that lets nothing through by its state (0xe18119e7: 0x1f39575e, 0x386a3141, 0xe632dd65). -/
 def isPlain (look : LayerLook) (mask : Option Masking) : Bool := look.alpha = 1 && look.blend = .normal && mask.isNone
 
-/-- Whether all of some objects are so (0x3c8a46f2): no image among them has a soft mask of its own (0xb2772385), and all objects of a
+/-- Whether all of an object is so (0x3c8a46f2): no image among those in it has a soft mask of its own (0xb2772385), and all objects of a
 pattern's cell are so as well. -/
-def areOpaque : (fuel : Nat) → List Layer → Bool
-  | 0, _ => false
-  | _ + 1, [] => true
-  | fuel + 1, .object shape source look mask :: rest =>
-    isPlain look mask && isWhole shape && (match source with | .tiling _ _ layers => areOpaque fuel layers | _ => true) && areOpaque fuel rest
-  | fuel + 1, .group _ _ _ layers look mask :: rest => isPlain look mask && areOpaque fuel layers && areOpaque fuel rest
+def isOpaque : Layer → Bool
+  | .object shape (.tiling _ _ layers) look mask => isPlain look mask && isWhole shape && layers.all isOpaque
+  | .object shape _ look mask => isPlain look mask && isWhole shape
+  | .group _ _ _ layers look mask => isPlain look mask && layers.all isOpaque
 where
-  isWhole : Shape → Bool
+  isWhole : Placed → Bool
     | .image image _ => image.soft.isNone
     | _ => true
 
 /-- The topmost object at a point with what it says of the device's work (0x26af791e, 0xf407ff19, 0x6dfea946, 0xa06f0ee7): the groups around
 it have to let nothing through either (0x0d70ad37). Where it overprints it is opaque only for the components that get its own color
 (0x9e357951, 0x750faa3d). -/
-def topmost? (sheet : Sheet) (p : Point) : (fuel : Nat) → (mixing : Mixing) → (isAlone : Bool) → List Layer
-    → Except FunctionFailure (Option Topmost)
-  | 0, _, _, _ => .ok none
-  | fuel + 1, mixing, isAlone, layers => layers.reverse.findSomeM? fun layer => do
-    match layer with
-    | .object shape source look mask =>
-      let some sample ← Render.shapeAt shape look (fun _ => Render.colorOf sheet.target mixing p fuel source) p sheet.target.asPixels
+def topmost? (sheet : Sheet) (p : Point) (mixing : Mixing) (isAlone : Bool) (layers : List Layer) : Except FunctionFailure (Option Topmost) :=
+  layers.attach.reverse.findSomeM? fun ⟨layer, isThere⟩ => do
+    match layer, isThere with
+    | .object shape source look mask, _ =>
+      let some sample ← Render.shapeAt shape look (fun _ => Render.colorOf sheet.target mixing p source) p sheet.target.asPixels
         | return none
       if sample.shape = 0 then return none
-      let isWhole := isAlone && areOpaque fuel [.object shape source look mask] && sample.alpha = 1
+      let isWhole := isAlone && isOpaque (.object shape source look mask) && sample.alpha = 1
       let isGray := match source with | .color .gray _ => true | _ => false
       if !(look.overprint && sheet.target.device.supportsOverprint) then return some { look, isGray, isOpaque := fun _ => isWhole }
       let (color, inking) ← Render.inkingOf sheet.target mixing look source sample
@@ -223,10 +228,13 @@ def topmost? (sheet : Sheet) (p : Point) : (fuel : Nat) → (mixing : Mixing) �
         else if mixing.space.size = n && Mixing.isOfDevice mixing.space then leaves i
         else (List.range mixing.space.size).any leaves
       return some { look, isGray, isOpaque := fun i => isWhole && !isLeft i }
-    | .group isIsolated _ space layers look mask =>
-      if Render.clipHas sheet.target.asPixels look.clip p then
-        topmost? sheet p fuel (mixing.below isIsolated space) (isAlone && isPlain look mask) layers
+    | .group isIsolated _ space layers look mask, isThere =>
+      have := List.sizeOf_lt_of_mem isThere
+      if Render.clipHas sheet.target.asPixels look.regions p then
+        topmost? sheet p (mixing.below isIsolated space) (isAlone && isPlain look mask) layers
       else return none
+termination_by layers
+decreasing_by simp at this; omega
 
 /-- What the device does with a component at a point: the function and the screen of the topmost object if that is opaque, and otherwise its
 own (0x2ce592b5). A halftone's function comes before that of the graphics state (10.5, 0xed435d41), and its screens are by the names of the
@@ -239,7 +247,7 @@ def Sheet.workAt (sheet : Sheet) (ownTransfer : List Tone) (ownScreen : Halftone
   let functionOf (tones : List Tone) (halftone : Halftone) (isGray : Bool) : Tone := match halftone.forInk name with
     | .one _ (some transfer) => transfer
     | _ => if isGray && device.space.size = 4 then transferFor tones 1 0 else transferFor tones device.space.size component
-  match ← topmost? sheet p sheet.target.limits.depth mixing true sheet.layers with
+  match ← topmost? sheet p mixing true sheet.layers with
   | some one =>
     if !one.isOpaque component then return (functionOf ownTransfer ownScreen false, ownScreen.forInk name, ⟨0, 0⟩, false)
     let halftone ← match one.look.halftone with

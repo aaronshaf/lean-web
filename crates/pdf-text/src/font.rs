@@ -442,7 +442,7 @@ fn settled(text: &str, font: &str, names: &Names) -> String {
 }
 
 /// The letter that one of the letters of mathematics is, whatever its style: `𝑓`, `𝐴`, `𝛼`, `𝟎`.
-fn plain(code: u32) -> Option<char> {
+pub fn plain(code: u32) -> Option<char> {
     const GREEK: &str = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ";
     match code {
         0x1D400..=0x1D6A3 => {

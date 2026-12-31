@@ -15,30 +15,33 @@ namespace Pdf
 
 open Raster (Point Transform)
 
-/-- What a font program has, asked by whatever the text chooses glyphs with. Shapes are in glyph space, and `matrix` leads from there to
-text space (9.2.4, 0x5630b4b4; 8.3.2.4: 0x4282559a, 0x348a74d4). They are for showing and printing the document and for nothing else (9.9.1,
-0x8fb7d0c0; 8.3.2.4, 0x416228fc). -/
+/-- What a font program has, asked by whatever the text chooses glyphs with: something, nothing, or a stop where the part of the program
+that would say it can't be read. Shapes are in glyph space, and `matrix` leads from there to text space (9.2.4, 0x5630b4b4; 8.3.2.4:
+0x4282559a, 0x348a74d4). They are for showing and printing the document and for nothing else (9.9.1, 0x8fb7d0c0; 8.3.2.4, 0x416228fc). -/
 structure Program where
   /-- The glyph with a name, for Type 1 and CFF (9.6.5.2). -/
-  named? : String → Option Nat
+  named? : String → Except Stop (Option Nat) := fun _ => .ok none
   /-- The name for a code in the encoding of the program itself (9.6.5.1, 0x19325f4c; 9.6.5.2, 0x23a5325d). -/
-  builtIn? : UInt8 → Option String
+  builtIn? : UInt8 → Except Stop (Option String) := fun _ => .ok none
   /-- The glyph for a code in a subtable of `cmap`, by its platform and its encoding (9.6.5.4: 0x3af81395). Only a simple font needs one
   (9.9.1: 0xff186710, 0x0092ae5c). -/
-  mapped? : (platform encoding code : Nat) → Option Nat
+  mapped? : (platform encoding code : Nat) → Except Stop (Option Nat) := fun _ _ _ => .ok none
   /-- Whether the program has such a subtable. -/
-  hasMap : (platform encoding : Nat) → Bool
+  hasMap : (platform encoding : Nat) → Except Stop Bool := fun _ _ => .ok false
   /-- The glyph with a name in `post` (9.6.5.4: 0xe669c871, 0xf72a0c55). -/
-  postNamed? : String → Option Nat
+  postNamed? : String → Except Stop (Option Nat) := fun _ => .ok none
   /-- The glyph of a character of a collection, where the program is one with such characters (9.7.4.2, 0x37b6aa39). -/
-  ofCid? : Nat → Option Nat
-  hasCids : Bool
+  ofCid? : Nat → Option Nat := fun _ => none
+  hasCids : Bool := false
   glyphs : Nat
   /-- The outline of a glyph as a path, filled by the rule of the winding number. Whether the program itself says something else makes no
   difference (9.9.1: 0xa1d6502a, 0x76de10e2). -/
-  outline? : Nat → Option Raster.Path
+  outline? : Nat → Except Stop (Option Raster.Path) := fun _ => .ok none
   /-- How far a glyph moves, in glyph space. -/
-  width? : Nat → Option Rat
+  width? : Nat → Except Stop (Option Rat) := fun _ => .ok none
+  /-- How high and how low its letters go, as a descriptor has it (table 120), for a standard font that has none (9.6.2.2). -/
+  ascent : Rat := 0
+  descent : Rat := 0
   matrix : Transform
 
 /-- What is known of a font without its program (9.8.1: 0x1a65f989, 0xeecb7a6e; table 120: 0x103e5174, 0xe96aed04, 0xf1c218d0, 0x078fed27,
@@ -165,16 +168,20 @@ def readEncoding (place : Place) (object : Option Object) : Except Stop Encoding
 
 /-- The name of a code in a Type 1 font (9.6.5.2, 0x55f089ac; table 112: 0x32715230, 0x1e8a5cae): the one that `Differences` has, or that of
 the base, which without a name is the encoding of the program itself, and the standard one for a Latin font that is not in the file. -/
-def nameOf? (encoding : Encoding) (isEmbedded isSymbolic : Bool) (program : Program) (code : Nat) : Option String :=
-  encoding.differences.reverse.lookup code <|> match encoding.base with
-    | some base => nameIn? base code
-    | none => if isEmbedded || isSymbolic then program.builtIn? (UInt8.ofNat code) else nameIn? "StandardEncoding" code
+def nameOf? (encoding : Encoding) (isEmbedded isSymbolic : Bool) (program : Program) (code : Nat) : Except Stop (Option String) :=
+  match encoding.differences.reverse.lookup code, encoding.base with
+  | some name, _ => .ok (some name)
+  | none, some base => .ok (nameIn? base code)
+  | none, none =>
+    if isEmbedded || isSymbolic then program.builtIn? (UInt8.ofNat code) else .ok (nameIn? "StandardEncoding" code)
 
 /-- What characters are: by their names in the Adobe Glyph List, and by their numbers in a collection, which is known by its registry and
 its ordering (9.10.2, 0x358545c8). The collections are Adobe-Japan1-7, Adobe-GB1-5, Adobe-CNS1-7, Adobe-Korea1-2 and Adobe-Japan2-0 (4.2:
 0x551f6777, 0x1614ec85, 0x77806c07, 0xb49221f0, 0x103d22c9). -/
 structure GlyphList where
   named? : String → Option Nat
+  /-- A name can stand for several characters: such a glyph has a text, and no place among characters. -/
+  textOf? : String → Option String := fun name => (named? name).map fun n => String.singleton (Char.ofNat n)
   ofCollection? : (registry ordering : String) → Nat → Option Nat := fun _ _ _ => none
 
 /-- The code of a name in the encoding of Mac OS (9.6.5.4, 0x5af8e351): that of `MacRomanEncoding`, but with the entries of table 113, of
@@ -189,13 +196,17 @@ def macOsCode? (name : String) : Option Nat :=
 program without a subtable for that through the codes of Mac OS (0x4b42fee8, 0xcf038772, 0x148ada77), and where this one has none by itself
 (0xa6aacf68). Without any, and in a symbolic font, the code itself is looked up in the subtable for symbols, and only where there is none in
 that for Mac OS (0x371eea64, 0xf7e31547, 0x222fbf13, 0x7c802147). -/
-def trueTypeGlyph? (encoding : Encoding) (isSymbolic : Bool) (unicode : GlyphList) (program : Program) (code : Nat) : Option Nat :=
-  if encoding.isGiven && !isSymbolic then do
-    let name ← encoding.differences.reverse.lookup code <|> (encoding.base.bind (nameIn? · code)) <|> nameIn? "StandardEncoding" code
-    let mapped := if program.hasMap 3 1 then (unicode.named? name).bind (program.mapped? 3 1)
-      else (macOsCode? name).bind (program.mapped? 1 0)
-    mapped <|> program.postNamed? name
-  else if program.hasMap 3 0 then [0, 0xF000, 0xF100, 0xF200].findSome? fun high => program.mapped? 3 0 (high + code)
+def trueTypeGlyph? (encoding : Encoding) (isSymbolic : Bool) (unicode : GlyphList) (program : Program) (code : Nat)
+    : Except Stop (Option Nat) := do
+  if encoding.isGiven && !isSymbolic then
+    let some name := encoding.differences.reverse.lookup code <|> (encoding.base.bind (nameIn? · code)) <|> nameIn? "StandardEncoding" code
+      | return none
+    let hasUnicode ← program.hasMap 3 1
+    let mapped ← match if hasUnicode then unicode.named? name else macOsCode? name with
+      | some code => if hasUnicode then program.mapped? 3 1 code else program.mapped? 1 0 code
+      | none => pure none
+    if mapped.isSome then return mapped else program.postNamed? name
+  else if ← program.hasMap 3 0 then [0, 0xF000, 0xF100, 0xF200].findSomeM? fun high => program.mapped? 3 0 (high + code)
   else program.mapped? 1 0 code
 
 /-! ## What a string shows -/
@@ -235,24 +246,35 @@ def isVertical : Font → Bool
 
 /-- The text of a glyph (9.10.2, 0x209a430b): what `ToUnicode` says of its code, or the character of its name. -/
 def textOf? (toUnicode : Option CMap) (unicode : GlyphList) (code : List UInt8) (name : Option String) : Option String :=
-  (toUnicode.bind (·.text? code)) <|> ((name.bind unicode.named?).map fun n => String.singleton (Char.ofNat n))
+  (toUnicode.bind (·.text? code)) <|> name.bind unicode.textOf?
+
+/-- Whether a font is one of the two standard ones whose glyphs are no letters, and whose encoding is only in them (D.1: 0x80faeac9,
+0x64402fa9). A file that lacks its program can also lack its descriptor, and nothing else says it then (9.6.2.2, 0xa2784ef3). -/
+def hasOwnEncoding (name : String) : Bool := name == "Symbol" || name == "ZapfDingbats"
 
 /-- The glyphs of a string (9.4.3: 0x2b39f8ef, 0x3eca6981, 0xfa1a2f8d; 9.1, 0xa756c525; 9.2.2, 0xba557521; 9.6.1: 0xf8cd7931, 0xe04a8fbd).
 The mode of the CMap says which of the two metrics of a glyph count (9.2.4: 0x44617353, 0x7f27aead). -/
-def glyphsOf (font : Font) (program : Program) (unicode : GlyphList) (string : ByteArray) : List Shown :=
+def glyphsOf (font : Font) (program : Program) (unicode : GlyphList) (string : ByteArray) : Except Stop (List Shown) :=
   match font with
-  | simple kind _ descriptor file encoding firstChar widths hasWidths toUnicode => string.toList.map fun c =>
+  | simple kind name descriptor file encoding firstChar widths hasWidths toUnicode => string.toList.mapM fun c => do
     let code := c.toNat
-    let isSymbolic := descriptor.isSymbolic
-    let name := nameOf? encoding file.isSome isSymbolic program code
-    let glyph := match kind with
+    let isSymbolic := descriptor.isSymbolic || file.isNone && hasOwnEncoding name
+    let name ← nameOf? encoding file.isSome isSymbolic program code
+    let glyph ← match kind, name with
       -- 9.6.5.2: 0xbe9803cf, 0x2d62f5b5; 9.9.1, 0x8dbae9ef
-      | .type1 => name.map fun name => (program.named? name <|> program.named? ".notdef").getD 0
+      | .type1, some name =>
+        let own ← program.named? name
+        let other ← program.named? ".notdef"
+        pure (some ((own <|> other).getD 0))
+      | .type1, none => pure none
       -- 9.9.1, 0x24b82683
-      | .trueType => trueTypeGlyph? encoding isSymbolic unicode program code
-    { code := [c], glyph := glyph.map .inl, isSpace := c == 32, text := textOf? toUnicode unicode [c] name
-      advance := simpleWidth descriptor firstChar widths hasWidths (glyph.bind program.width?) code / 1000 }
-  | type3 matrix glyphs encoding firstChar widths _ toUnicode => string.toList.map fun c =>
+      | .trueType, _ => trueTypeGlyph? encoding isSymbolic unicode program code
+    let own ← match glyph with
+      | some glyph => if hasWidths then pure none else program.width? glyph
+      | none => pure none
+    return { code := [c], glyph := glyph.map .inl, isSpace := c == 32, text := textOf? toUnicode unicode [c] name
+             advance := simpleWidth descriptor firstChar widths hasWidths own code / 1000 }
+  | type3 matrix glyphs encoding firstChar widths _ toUnicode => .ok <| string.toList.map fun c =>
     -- 9.6.4: 0x04f0aad4, 0x15d551f3; 9.6.5.3, 0xf52c0294
     let name := encoding.reverse.lookup c.toNat
     -- Table 110: 0xe9b43919, 0x65d5b871, 0xff9a89fd, 0x872d5020
@@ -260,32 +282,38 @@ def glyphsOf (font : Font) (program : Program) (unicode : GlyphList) (string : B
     { code := [c], glyph := (name.bind fun name => glyphs.lookup name).map .inr, isSpace := c == 32
       text := textOf? toUnicode unicode [c] name, advance := width * matrix.a }
   | composite map _ _ file isTrueType toGlyph defaultWidth widths vertical verticals collection toUnicode =>
-    (map.codes string.size string.toList).map fun (code, isKnown) =>
+    (map.codes string.size string.toList).mapM fun (code, isKnown) => do
     let characterOf? := unicode.ofCollection? collection.1 collection.2
     -- 9.7.4.2: 0x9f12f889, 0x26edf098, 0xee2d3263, 0xb344fe95, 0xdcb360ee; 9.7.5.2, 0x1c8125a8; table 115: 0x84984048, 0x33686a9c; 9.9.1:
     -- 0x7122f0a4, 0x611af2d8
-    let glyphFor? (character : Nat) : Option Nat :=
-      let glyph := if !isTrueType then if program.hasCids then program.ofCid? character else some character
+    let glyphFor? (character : Nat) : Except Stop (Option Nat) := do
+      let glyph ← if !isTrueType then pure (if program.hasCids then program.ofCid? character else some character)
         else match toGlyph, file with
           | some table, some _ => match table[2 * character]?, table[2 * character + 1]? with
-            | some high, some low => some (256 * high.toNat + low.toNat)
-            | _, _ => none
-          | none, some _ => some character
+            | some high, some low => pure (some (256 * high.toNat + low.toNat))
+            | _, _ => pure none
+          | none, some _ => pure (some character)
           -- A TrueType font that is not in the file: the number has no meaning there, but the character that it stands for has (9.7.4.2:
           -- 0x5afd8b69, 0x39bcd804).
-          | _, none => (characterOf? character).bind (program.mapped? 3 1)
-      glyph.filter (· < program.glyphs)
+          | _, none => match characterOf? character with
+            | some code => program.mapped? 3 1 code
+            | none => pure none
+      return glyph.filter (· < program.glyphs)
     let first := map.character code isKnown
     -- 9.7.6.2, 0x8e2d6ee1; 9.7.6.3, 0x4d113040; 9.7.4.2, 0x0474a32e
-    let character := if (glyphFor? first).isSome then first else map.substitute code (fun one => (glyphFor? one).isSome)
+    let glyph ← match ← glyphFor? first with
+      | some glyph => pure (some glyph)
+      | none =>
+        let other ← glyphFor? (map.substitute code fun _ => true)
+        glyphFor? (map.substitute code fun _ => other.isSome)
     -- 9.7.4.2, 0xbc606fd7; 9.7.4.3: 0xa396eff4
     let width := (inGroups? widths first).getD defaultWidth
     let hangs : VerticalMetrics := (inGroups? verticals first).getD ⟨vertical.2, width / 2, vertical.1⟩
-    { code, glyph := (glyphFor? character).map .inl, isSpace := code == [32]
-      -- 9.10.2: `ToUnicode`, and then what the collection says of the character.
-      text := (toUnicode.bind (·.text? code)) <|> (characterOf? first).map fun n => String.singleton (Char.ofNat n)
-      advance := (if map.isVertical then hangs.advance else width) / 1000
-      position := if map.isVertical then (hangs.x / 1000, hangs.y / 1000) else (0, 0) }
+    return { code, glyph := glyph.map .inl, isSpace := code == [32]
+             -- 9.10.2: `ToUnicode`, and then what the collection says of the character.
+             text := (toUnicode.bind (·.text? code)) <|> (characterOf? first).map fun n => String.singleton (Char.ofNat n)
+             advance := (if map.isVertical then hangs.advance else width) / 1000
+             position := if map.isVertical then (hangs.x / 1000, hangs.y / 1000) else (0, 0) }
 
 /-! ## Reading -/
 
@@ -423,8 +451,8 @@ def panose? (place : Place) (descriptor : Dictionary) : Option (ByteArray × Byt
 def _root_.Pdf.Descriptor.forcesBold (descriptor : Descriptor) : Bool := descriptor.has 19
 
 /-- The least box around a glyph, in glyph space (9.2.4: 0x8b64ffd8, 0x413ccf31): that of its outline, whose curves are cut into lines. -/
-def glyphBox? (program : Program) (glyph : Nat) : Option Rectangle :=
-  (program.outline? glyph).bind fun path => Rectangle.around ((path.flatten 6).flatMap fun edge => [edge.a, edge.b])
+def glyphBox? (program : Program) (glyph : Nat) : Except Stop (Option Rectangle) :=
+  (program.outline? glyph).map (·.bind fun path => Rectangle.around ((path.flatten 6).flatMap fun edge => [edge.a, edge.b]))
 
 /-! ## Names of fonts in part (9.9.2) -/
 

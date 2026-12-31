@@ -11,8 +11,23 @@ namespace Pdf
 
 open Raster (Point Transform FillRule)
 
-/-- What a font program is not asked for: where an operator is known at all (7.8.2: 0x6514469d, 0x0185a547, 0xecf13eb8). -/
-def isOperator (name : String) : Bool := name == "ID" || name == "EI" || Gen.operatorCategories.any (·.operators.contains name)
+/-- Whether an operator is known at all: annex A has all of them (A.1, A.2; 7.8.2: 0x6514469d, 0x0185a547, 0xecf13eb8). -/
+def isOperator (name : String) : Bool := Gen.contentOperators.any (·.name == name)
+
+/-- A table describes an operator: one of those that clauses 7, 8, 9 and 14 have, each for a kind of operators. -/
+def IsDescribed (name : String) : Prop :=
+  ∃ one ∈ Gen.compatibilityOperators ++ Gen.graphicsStateOperators ++ Gen.pathConstructionOperators ++ Gen.pathPaintingOperators
+    ++ Gen.clippingPathOperators ++ Gen.colorOperators ++ Gen.shadingOperators ++ Gen.xobjectOperators ++ Gen.inlineImageOperators
+    ++ Gen.textStateOperators ++ Gen.textObjectOperators ++ Gen.textPositioningOperators ++ Gen.textShowingOperators ++ Gen.type3Operators
+    ++ Gen.markedContentOperators, one.name = name
+
+/-- spec 070 FR12: the operators that a content stream can have are those that the tables describe, and no others. -/
+theorem isOperator_iff (name : String) : isOperator name = true ↔ IsDescribed name := by
+  have same : ∀ a b : List String, (∀ x ∈ a, x ∈ b) → (∀ x ∈ b, x ∈ a) → (name ∈ a ↔ name ∈ b) := fun a b h h' => ⟨h name, h' name⟩
+  have own : isOperator name = true ↔ name ∈ Gen.contentOperators.map (·.name) := by
+    simp only [isOperator, List.any_eq_true, beq_iff_eq, List.mem_map]
+  rw [own, IsDescribed, ← List.mem_map]
+  exact same _ _ (by decide +kernel) (by decide +kernel)
 
 namespace Machine
 
@@ -51,9 +66,13 @@ def setState (context : Context) (machine : Machine) (operator : String) (operan
   match operator, operands with
   -- 8.4.2
   | "q", [] => return { machine with pairs := .saved machine.state machine.textMatrix machine.lineMatrix :: machine.pairs }
-  | "Q", [] => match machine.pairs with
-    | .saved state textMatrix lineMatrix :: pairs => return { machine with state, pairs, textMatrix, lineMatrix }
-    | _ => throw (.wrong ⟨0, .unbalanced "Q"⟩)
+  | "Q", [] =>
+    let saved? : OpenPair → Option (GraphicsState × Transform × Transform)
+      | .saved state textMatrix lineMatrix => some (state, textMatrix, lineMatrix)
+      | _ => none
+    match machine.opened? context.pairing saved? with
+    | some (inner, (state, textMatrix, lineMatrix), outer) => return { machine with state, textMatrix, lineMatrix, pairs := inner ++ outer }
+    | none => machine.unopened context.pairing "Q"
   -- Table 56, 0x11b851f8
   | "cm", [_, _, _, _, _, _] => match numbers with
     | [a, b, c, d, e, f] => return machine.withState (·.concatenated ⟨a, b, c, d, e, f⟩)
@@ -87,6 +106,7 @@ def setState (context : Context) (machine : Machine) (operator : String) (operan
 /-- What an image paints (8.9.3, 0x8520d37a; 8.9.6.1, 0xd2c81a9e). `sh`, images and other things about color say nothing where colors do not
 (8.6.8, 0x584c4fc1). -/
 def paintImage (context : Context) (machine : Machine) (entries : Dictionary) (data : ByteArray) : Except Stop Machine := do
+  if !context.hasImages then return machine
   let state := machine.state
   if Image.flag context.place entries Gen.Image.ImageMask then
     let stencil ← Image.readStencil context.place entries data context.limits
@@ -156,15 +176,30 @@ def plainSize (place : Place) (entries : Dictionary) : Nat :=
   else (number "Width" * components * max 1 (number "BitsPerComponent") + 7) / 8 * number "Height"
 
 /-- The end of a content stream: all pairs are closed, and no object is half done (7.8.2, 0xc03b945f). -/
-def finished (machine : Machine) : Except Stop (List Mark) :=
-  match machine.pairs, machine.level with
-  | [], .page => .ok machine.marks.reverse
-  | pair :: _, _ => .error (.wrong ⟨0, .unbalanced (match pair with
+def finished (machine : Machine) (pairing : Pairing) : Except Stop (List Mark) :=
+  match pairing, machine.pairs, machine.level with
+  | .apart, pairs, _ => .ok (OpenPair.closed pairs machine.marks).reverse
+  | .nested, [], .page => .ok machine.marks.reverse
+  | .nested, pair :: _, _ => .error (.wrong ⟨0, .unbalanced (match pair with
     | .saved .. => "q"
     | .text _ => "BT"
     | .compatibility => "BX"
     | .content .. => "BMC")⟩)
-  | [], _ => .error (.wrong ⟨0, .unbalanced "m"⟩)
+  | .nested, [], _ => .error (.wrong ⟨0, .unbalanced "m"⟩)
+
+/-- The end of a text object, `inner` being the pairs that began in it: marked content that is still open goes on behind it. -/
+def closeText (machine : Machine) (inner : List OpenPair) (before : List Mark) (outer : List OpenPair) : Machine :=
+  match OpenPair.rebased (fun own => (endText { machine with marks := own } before).marks) inner with
+  | some inner => { (endText { machine with marks := [] } []) with marks := machine.marks, pairs := inner ++ outer }
+  | none => endText { machine with pairs := inner ++ outer } before
+
+/-- The end of a marked-content sequence, where a text object that began in it goes on behind it. -/
+def closeContent (machine : Machine) (inner : List OpenPair) (tag : String) (properties : Option (Object × Dictionary)) (isShown : Bool)
+    (before : List Mark) (outer : List OpenPair) : Machine :=
+  let sequence (marks : List Mark) : List Mark := .part (.content tag properties) isShown marks.reverse :: before
+  match OpenPair.rebased (fun own => sequence (machine.marks ++ own)) inner with
+  | some inner => { machine with pairs := inner ++ outer, marks := [] }
+  | none => { machine with pairs := inner ++ outer, marks := sequence machine.marks }
 
 /-- Whether a compatibility section is open (7.8.2: 0x1c025364, 0x2d9bc01c, 0x932b22bc; table 33: 0x2220f0d0, 0x3d005ec0, 0xb038bc2b). -/
 def isCompatible (machine : Machine) : Bool := machine.pairs.any fun | .compatibility => true | _ => false
@@ -191,7 +226,7 @@ def run (context : Context) (bytes : ByteArray) (step : Machine → Nat → Stri
   | fuel + 1, pos, budget, machine => do
     let ((operands, ending), next) ← objectsAt bytes pos false context.limits.depth
     match ending with
-    | .dataEnd => if operands.isEmpty then return (← machine.finished, budget) else throw (.wrong ⟨pos, .operands ""⟩)
+    | .dataEnd => if operands.isEmpty then return (← machine.finished context.pairing, budget) else throw (.wrong ⟨pos, .operands ""⟩)
     | .word "BI" =>
       match budget with
       | 0 => .error (.limit "operators on a page")
@@ -237,7 +272,9 @@ def paintForm (context : Context) : (depth budget : Nat) → (machine : Machine)
     let inner := if group.isSome then state.forGroup else state
     let (marks, left) ← match ← context.elsewhere entries inner.matrix inner.clip budget with
       | (some marks, left) => pure (marks, left)
-      | (none, left) => runStream { context with resources, first := inner } depth left inner machine.isUncolored (← decoded context.place entries data
+      | (none, left) =>
+        let context := { context with resources, first := inner }
+        runStream context depth left inner machine.isUncolored (← decoded context.place entries data
           context.limits)
     match group with
     | some (isIsolated, isKnockout, space) => return (machine.paint (.group isIsolated isKnockout space marks machine.state.look), left)
@@ -276,6 +313,8 @@ def paintGlyphs (context : Context) : (depth budget : Nat) → (machine : Machin
       | .outline path =>
         let machine := (markOf state fill stroke path).foldl paint machine
         return (if 4 ≤ mode then { machine with textClip := machine.textClip ++ path } else machine, budget)
+      -- What is neither painted nor a part of the clip isn't needed.
+      | .unread stop => if mode = 3 then return (machine, budget) else throw stop
       | .content stream matrix => do
         if mode = 3 || mode = 7 then return (machine, budget)
         let .stream entries data := context.place.follow stream | throw (.wrong ⟨0, .font⟩)
@@ -298,22 +337,21 @@ def step (context : Context) : (depth budget : Nat) → (machine : Machine) → 
     -- 9.2.2; table 107
     let shows (machine : Machine) (budget : Nat) (string : ByteArray) : Except Stop (Machine × Nat) := do
       let some object := machine.state.text.font | throw (.wrong ⟨0, .font⟩)
-      let font ← Font.read context.place context.predefined object context.limits
-      let program ← context.program font
-      let (glyphs, texts, next) := glyphsAt machine font program (font.glyphsOf program context.unicode string)
+      let (font, program) ← context.font object
+      let (glyphs, texts, next) := glyphsAt machine font program (← font.glyphsOf program context.unicode string)
       let (painted, left) ← paintGlyphs context depth budget { next with marks := [] } font glyphs
       return ({ painted with marks := .part (.text object font.isVertical texts) true painted.marks.reverse :: next.marks }, left)
     match operator, operands with
     -- Tables 105 and 33
     | "BT", [] => return ({ machine with pairs := .text machine.marks :: machine.pairs, marks := [], textMatrix := {}, lineMatrix := {}
                                          textClip := [] }, budget)
-    | "ET", [] => match machine.pairs with
-      | .text before :: pairs => return (endText { machine with pairs } before, budget)
-      | _ => throw (.wrong ⟨0, .unbalanced "ET"⟩)
+    | "ET", [] => match machine.opened? context.pairing fun | .text before => some before | _ => none with
+      | some (inner, before, outer) => return (machine.closeText inner before outer, budget)
+      | none => (·, budget) <$> machine.unopened context.pairing "ET"
     | "BX", [] => return ({ machine with pairs := .compatibility :: machine.pairs }, budget)
-    | "EX", [] => match machine.pairs with
-      | .compatibility :: pairs => return ({ machine with pairs }, budget)
-      | _ => throw (.wrong ⟨0, .unbalanced "EX"⟩)
+    | "EX", [] => match machine.opened? context.pairing fun | .compatibility => some () | _ => none with
+      | some (inner, _, outer) => return ({ machine with pairs := inner ++ outer }, budget)
+      | none => (·, budget) <$> machine.unopened context.pairing "EX"
     -- Table 352: 0x676b0790, 0x74dbed7a, 0xace6e8c1, 0x1853dbe9, 0x2235af7e, 0x40cb6105, 0x0accce8a; 14.6.1: 0xaae62d6f, 0xbc22e4c4,
     -- 0x350256fd
     | "MP", [.name tag] => return (machine.paint (.part (.point tag none) true []), budget)
@@ -324,10 +362,14 @@ def step (context : Context) : (depth budget : Nat) → (machine : Machine) → 
       -- 8.11.3.2, 0x522c4ddb
       let isShown ← if tag == "OC" then isVisible context (found.map (·.1)) else pure true
       return ({ machine with pairs := .content tag found isShown machine.marks :: machine.pairs, marks := [] }, budget)
-    | "EMC", [] => match machine.pairs with
-      | .content tag properties isShown before :: pairs =>
-        return ({ machine with pairs, marks := .part (.content tag properties) isShown machine.marks.reverse :: before }, budget)
-      | _ => throw (.wrong ⟨0, .unbalanced "EMC"⟩)
+    | "EMC", [] =>
+      let content? : OpenPair → Option (String × Option (Object × Dictionary) × Bool × List Mark)
+        | .content tag properties isShown before => some (tag, properties, isShown, before)
+        | _ => none
+      match machine.opened? context.pairing content? with
+      | some (inner, (tag, properties, isShown, before), outer) =>
+        return (machine.closeContent inner tag properties isShown before outer, budget)
+      | none => (·, budget) <$> machine.unopened context.pairing "EMC"
     -- 8.7.4.2; table 76: 0xf1daed80, 0x6a161193, 0x6054db74, 0xe9118849, 0x27b90423, 0x3e001f55
     | "sh", [.name name] =>
       if machine.isUncolored then return (machine, budget)
@@ -349,7 +391,7 @@ def step (context : Context) : (depth budget : Nat) → (machine : Machine) → 
     -- 0xc4a6543e, 0x4e68986c, 0xceb742bb
     | "TJ", [.array items] =>
       let isVertical ← match machine.state.text.font with
-        | some object => (Font.read context.place context.predefined object context.limits).map (·.isVertical)
+        | some object => (context.font object).map (·.1.isVertical)
         | none => pure false
       items.foldlM (init := (machine, budget)) fun (machine, budget) item => match item, item.number? with
         | .string string, _ => shows machine budget string
@@ -364,7 +406,8 @@ def step (context : Context) : (depth budget : Nat) → (machine : Machine) → 
         match if numbers.length = operands.length then makePath machine operator numbers else none with
         | some path => return ({ machine with path }, budget)
         | none => throw (wrong operator)
-      else if Level.isIn operator .textState || Level.isIn operator .textPosition then (·, budget) <$> setText context machine operator operands
+      else if Level.isIn operator .textState || Level.isIn operator .textPosition then
+        (·, budget) <$> setText context machine operator operands
       else if Level.isIn operator .color then (·, budget) <$> setColor context machine operator operands
       else (·, budget) <$> setState context machine operator operands
 

@@ -151,21 +151,22 @@ def Line.has (line : Line) (pen : Pen) (half : Rat) (x : Point) : Bool :=
 
 /-! ## From a path to lines -/
 
-/-- How many straight parts stand for a curve. -/
-def parts : Nat := 64
+/-- How many straight parts stand for a curve in user space: as many as a fill has for it on the device (`halvings`), where `matrix` leads,
+and 64 at least, since the end of a wide line stands across the last of them. -/
+def parts (matrix : Transform) (c : Raster.Cubic) : Nat :=
+  2 ^ max 6 (halvings mostHalvings (sag ⟨matrix.apply c.p₀, matrix.apply c.p₁, matrix.apply c.p₂, matrix.apply c.p₃⟩))
 
 /-- The points of a contour, without one that is right where the one before it is. -/
-def pointsOf (contour : Contour) : List (Point × Bool) :=
+def pointsOf (matrix : Transform) (contour : Contour) : List (Point × Bool) :=
   let step (before : List (Point × Bool)) (segment : Segment) : List (Point × Bool) :=
     let p₀ := (before.head?.map (·.1)).getD contour.start
-    let inner (at' : Rat → Point) := (List.range (parts - 1)).map fun (i : Nat) => (at' (((i : Rat) + 1) / parts), true)
+    let inner (c : Raster.Cubic) : List (Point × Bool) :=
+      let n := parts matrix c
+      (List.range (n - 1)).map fun (i : Nat) => (cubicAt c.p₀ c.p₁ c.p₂ c.p₃ (((i : Rat) + 1) / n), true)
     let new := match segment with
       | .line p => [(p, false)]
-      | .quad c p =>
-        inner (fun t =>
-          ⟨(1 - t) ^ 2 * p₀.x + 2 * t * (1 - t) * c.x + t ^ 2 * p.x, (1 - t) ^ 2 * p₀.y + 2 * t * (1 - t) * c.y + t ^ 2 * p.y⟩)
-        ++ [(p, false)]
-      | .cubic p₁ p₂ p₃ => inner (cubicAt p₀ p₁ p₂ p₃) ++ [(p₃, false)]
+      | .quad c p => inner (.ofQuad p₀ c p) ++ [(p, false)]
+      | .cubic p₁ p₂ p₃ => inner ⟨p₀, p₁, p₂, p₃⟩ ++ [(p₃, false)]
     new.foldl (fun before (p, isInCurve) => if (before.head?.map (·.1)) = some p then before else (p, isInCurve) :: before) before
   (contour.segments.foldl step [(contour.start, false)]).reverse
 
@@ -227,25 +228,36 @@ def dashed (pen : Pen) (points : List (Point × Bool)) (isClosed : Bool) : List 
     | _, _ => dashes
   | _, _ => dashes
 
-/-- Whether a point is in the stroke of a contour in user space. Each contour is for itself (8.5.3.2, 0x69c3e55e), and one of a single point
-has only round caps around it (0xfc8072ec, 0xe785ea12). A dash without a length has all caps (0x30ce85ed, 0xf874a98b): they lie along the
-path. -/
-def contourHas (pen : Pen) (contour : Contour) (x : Point) : Bool :=
-  let half := pen.width / 2
-  match pointsOf contour with
-  | [] => false
-  | [(p, _)] => (contour.closed || !contour.segments.isEmpty) && pen.cap == .round && isNear half p x
+/-- What a pen follows: a line, or a place with the direction of the path there, or without one. -/
+inductive Trace where
+  | line (line : Line)
+  | place (p : Point) (direction : Option Point)
+
+/-- What a pen follows in a contour in user space, from where `matrix` leads to the device. Each contour is for itself (8.5.3.2,
+0x69c3e55e), and one of a single point has only round caps around it (0xfc8072ec, 0xe785ea12). -/
+def traces (pen : Pen) (matrix : Transform) (contour : Contour) : List Trace :=
+  match pointsOf matrix contour with
+  | [] => []
+  | [(p, _)] => if contour.closed || !contour.segments.isEmpty then [.place p none] else []
   | points =>
     -- A closed contour whose last point is the first one again has it once.
     let points := if contour.closed && points.length > 2 && (points.getLast?.map (·.1)) = some contour.start then points.dropLast
       else points
-    if pen.dashes.isEmpty then Line.has ⟨points, contour.closed⟩ pen half x
-    else (dashed pen points contour.closed).any fun dash =>
-      match dash.points with
-      | [(p, _)] =>
-        let back : Point := ⟨-dash.direction.x, -dash.direction.y⟩
-        isInCap pen.cap half p dash.direction x || isInCap pen.cap half p back x
-      | points => Line.has ⟨points, false⟩ pen half x
+    if pen.dashes.isEmpty then [.line ⟨points, contour.closed⟩]
+    else (dashed pen points contour.closed).map fun dash => match dash.points with
+      | [(p, _)] => .place p (some dash.direction)
+      | points => .line ⟨points, false⟩
+
+/-- Whether a pen has a point where it follows this. A dash without a length has all caps (0x30ce85ed, 0xf874a98b): they lie along the
+path. -/
+def Trace.has (pen : Pen) (x : Point) : Trace → Bool
+  | .line own => own.has pen (pen.width / 2) x
+  | .place p none => pen.cap == .round && isNear (pen.width / 2) p x
+  | .place p (some direction) =>
+    isInCap pen.cap (pen.width / 2) p direction x || isInCap pen.cap (pen.width / 2) p ⟨-direction.x, -direction.y⟩ x
+
+/-- Whether a point is in the stroke of a contour in user space. -/
+def contourHas (pen : Pen) (matrix : Transform) (contour : Contour) (x : Point) : Bool := (traces pen matrix contour).any (·.has pen x)
 
 /-! ## The pieces of a stroke, for whoever asks where it is as a whole -/
 
@@ -296,9 +308,9 @@ def Line.pieces (line : Line) (pen : Pen) : List Piece :=
     ++ caps
 
 /-- The pieces of a contour (`contourHas`). -/
-def contourPieces (pen : Pen) (contour : Contour) : List Piece :=
+def contourPieces (pen : Pen) (matrix : Transform) (contour : Contour) : List Piece :=
   let half := pen.width / 2
-  match pointsOf contour with
+  match pointsOf matrix contour with
   | [] => []
   | [(p, _)] => if (contour.closed || !contour.segments.isEmpty) && pen.cap == .round then [.disk p] else []
   | points =>
@@ -315,16 +327,16 @@ end Stroke
 device, whatever that is (8.4.3.2, 0x8b71bf48). Their corners beside a slanted line are near what they are. -/
 def Pen.pieces? (pen : Pen) (matrix : Transform) (path : Raster.Path) : Option (Pen × Transform × List Stroke.Piece) :=
   let (pen, matrix) : Pen × Transform := if pen.width = 0 then ({ pen with width := 1 }, {}) else (pen, matrix)
-  (Matrix.inverse? matrix).map fun back => (pen, matrix, (path.transform back).flatMap (Stroke.contourPieces pen))
+  (Matrix.inverse? matrix).map fun back => (pen, matrix, (path.transform back).flatMap (Stroke.contourPieces pen matrix))
 
 /-- Whether a point of device space is in the stroke of a path that is there, for a transformation from user space. The whole path is one
 object, so nothing is painted twice where it meets itself (8.5.3.2, 0xa9647d67; 8.4.3.6, 0x3fd343c0; 8.4.3.4, 0x75d35c47). A transformation
 that stretches one axis more than the other does so with the width of lines (8.4.3.2, 0x5f5f2859), and a width of 0 is one pixel of the
 device (0x8b71bf48). A dash has the ends and the joins of any line (8.4.3.6, 0xc937d877). -/
 def Pen.strokes (pen : Pen) (matrix : Transform) (path : Raster.Path) (x : Point) : Bool :=
-  if pen.width = 0 then path.any fun contour => Stroke.contourHas { pen with width := 1 } contour x
+  if pen.width = 0 then path.any fun contour => Stroke.contourHas { pen with width := 1 } {} contour x
   else match Matrix.inverse? matrix with
     | none => false
-    | some back => (path.transform back).any fun contour => Stroke.contourHas pen contour (back.apply x)
+    | some back => (path.transform back).any fun contour => Stroke.contourHas pen matrix contour (back.apply x)
 
 end Pdf

@@ -507,30 +507,27 @@ private theorem dedup_foldl_getLast (news : List (Point × Bool)) :
       | nil => contradiction
       | cons a as => rfl
 
-private def segmentStep (start : Point) (before : List (Point × Bool)) (segment : Segment) :
+private def segmentStep (matrix : Transform) (start : Point) (before : List (Point × Bool)) (segment : Segment) :
     List (Point × Bool) :=
   let p₀ := (before.head?.map (·.1)).getD start
-  let inner (at' : Rat → Point) :=
-    (List.range (parts - 1)).map fun (i : Nat) => (at' (((i : Rat) + 1) / parts), true)
+  let inner (c : Raster.Cubic) : List (Point × Bool) :=
+    let n := parts matrix c
+    (List.range (n - 1)).map fun (i : Nat) => (cubicAt c.p₀ c.p₁ c.p₂ c.p₃ (((i : Rat) + 1) / n), true)
   let new := match segment with
     | .line p => [(p, false)]
-    | .quad c p =>
-      inner (fun t =>
-        ⟨(1 - t) ^ 2 * p₀.x + 2 * t * (1 - t) * c.x + t ^ 2 * p.x,
-         (1 - t) ^ 2 * p₀.y + 2 * t * (1 - t) * c.y + t ^ 2 * p.y⟩)
-      ++ [(p, false)]
-    | .cubic p₁ p₂ p₃ => inner (cubicAt p₀ p₁ p₂ p₃) ++ [(p₃, false)]
+    | .quad c p => inner (.ofQuad p₀ c p) ++ [(p, false)]
+    | .cubic p₁ p₂ p₃ => inner ⟨p₀, p₁, p₂, p₃⟩ ++ [(p₃, false)]
   new.foldl dedupPush before
 
-private theorem pointsOf_eq_foldl (contour : Contour) :
-    Stroke.pointsOf contour = (contour.segments.foldl (segmentStep contour.start) [(contour.start, false)]).reverse := by
+private theorem pointsOf_eq_foldl (matrix : Transform) (contour : Contour) :
+    Stroke.pointsOf matrix contour = (contour.segments.foldl (segmentStep matrix contour.start) [(contour.start, false)]).reverse := by
   rfl
 
 /-- `pointsOf` always contains at least the contour's starting point. -/
-theorem pointsOf_nonempty (contour : Contour) : Stroke.pointsOf contour ≠ [] := by
+theorem pointsOf_nonempty (matrix : Transform) (contour : Contour) : Stroke.pointsOf matrix contour ≠ [] := by
   rw [pointsOf_eq_foldl]
   have hfold : ∀ (segs : List Segment) (acc : List (Point × Bool)), acc ≠ [] →
-      segs.foldl (segmentStep contour.start) acc ≠ [] := by
+      segs.foldl (segmentStep matrix contour.start) acc ≠ [] := by
     intro segs
     induction segs with
     | nil => intro acc h; exact h
@@ -541,27 +538,27 @@ theorem pointsOf_nonempty (contour : Contour) : Stroke.pointsOf contour ≠ [] :
   have := List.reverse_eq_nil_iff.mp hrev
   exact hfold contour.segments [(contour.start, false)] (by simp) this
 
-/-- The first point of `pointsOf contour` is always `contour.start` with `isInCurve = false`. -/
-theorem pointsOf_head (contour : Contour) :
-    (Stroke.pointsOf contour).head? = some (contour.start, false) := by
+/-- The first point of `pointsOf matrix contour` is always `contour.start` with `isInCurve = false`. -/
+theorem pointsOf_head (matrix : Transform) (contour : Contour) :
+    (Stroke.pointsOf matrix contour).head? = some (contour.start, false) := by
   rw [pointsOf_eq_foldl, List.head?_reverse]
   have hfold : ∀ (segs : List Segment) (acc : List (Point × Bool)), acc ≠ [] →
-      (segs.foldl (segmentStep contour.start) acc).getLast? = acc.getLast? := by
+      (segs.foldl (segmentStep matrix contour.start) acc).getLast? = acc.getLast? := by
     intro segs
     induction segs with
     | nil => intro acc _; rfl
     | cons seg rest ih =>
       intro acc h
       simp only [List.foldl_cons]
-      have hne : segmentStep contour.start acc seg ≠ [] := by
+      have hne : segmentStep matrix contour.start acc seg ≠ [] := by
         unfold segmentStep; exact dedup_foldl_nonempty _ acc h
       rw [ih _ hne]
       unfold segmentStep
       exact dedup_foldl_getLast _ acc h
   exact hfold contour.segments [(contour.start, false)] (by simp)
 
-theorem pointsOf_no_segments (contour : Contour) (h : contour.segments = []) :
-    Stroke.pointsOf contour = [(contour.start, false)] := by
+theorem pointsOf_no_segments (matrix : Transform) (contour : Contour) (h : contour.segments = []) :
+    Stroke.pointsOf matrix contour = [(contour.start, false)] := by
   simp [Stroke.pointsOf, h]
 
 private def NoAdjDup : List (Point × Bool) → Prop
@@ -624,14 +621,14 @@ private theorem dedup_foldl_noAdjDup (news : List (Point × Bool)) :
     exact ih _ (dedupPush_noAdjDup acc hd h)
 
 /-- Flattening never emits two consecutive points at the same coordinates. -/
-theorem pointsOf_noAdjDup (contour : Contour) :
-    ∀ i (hi : i + 1 < (Stroke.pointsOf contour).length),
-      ((Stroke.pointsOf contour)[i]'(by omega)).1 ≠ ((Stroke.pointsOf contour)[i + 1]'hi).1 := by
-  have hnodup : NoAdjDup (Stroke.pointsOf contour) := by
+theorem pointsOf_noAdjDup (matrix : Transform) (contour : Contour) :
+    ∀ i (hi : i + 1 < (Stroke.pointsOf matrix contour).length),
+      ((Stroke.pointsOf matrix contour)[i]'(by omega)).1 ≠ ((Stroke.pointsOf matrix contour)[i + 1]'hi).1 := by
+  have hnodup : NoAdjDup (Stroke.pointsOf matrix contour) := by
     rw [pointsOf_eq_foldl]
     apply noAdjDup_reverse
     have hfold : ∀ (segs : List Segment) (acc : List (Point × Bool)), NoAdjDup acc →
-        NoAdjDup (segs.foldl (segmentStep contour.start) acc) := by
+        NoAdjDup (segs.foldl (segmentStep matrix contour.start) acc) := by
       intro segs
       induction segs with
       | nil => intro acc h; exact h
@@ -1386,28 +1383,28 @@ theorem strokes_zero_width_ignores_matrix (pen : Pen) (m₁ m₂ : Transform)
 theorem pieces?_zero_width_eq_unit (pen : Pen) (matrix : Transform) (path : Raster.Path)
     (hw : pen.width = 0) :
     pen.pieces? matrix path =
-      some ({ pen with width := 1 }, {}, path.flatMap (Stroke.contourPieces { pen with width := 1 })) := by
+      some ({ pen with width := 1 }, {}, path.flatMap (Stroke.contourPieces { pen with width := 1 } {})) := by
   simp [Pen.pieces?, hw, rat_inv_transform_id, rat_transform_id_path]
 
-theorem contourHas_single_point_open (pen : Pen) (p : Point) (x : Point) :
-    contourHas pen { start := p, segments := [], closed := false } x = false := by
-  simp [contourHas, pointsOf_no_segments]
+theorem contourHas_single_point_open (pen : Pen) (matrix : Transform) (p : Point) (x : Point) :
+    contourHas pen matrix { start := p, segments := [], closed := false } x = false := by
+  simp [contourHas, traces, Trace.has, pointsOf_no_segments]
 
-theorem contourHas_single_point_closed (pen : Pen) (p : Point) (x : Point) :
-    contourHas pen { start := p, segments := [], closed := true } x =
+theorem contourHas_single_point_closed (pen : Pen) (matrix : Transform) (p : Point) (x : Point) :
+    contourHas pen matrix { start := p, segments := [], closed := true } x =
       (pen.cap == .round && isNear (pen.width / 2) p x) := by
-  simp [contourHas, pointsOf_no_segments]
+  simp [contourHas, traces, Trace.has, pointsOf_no_segments]
 
-theorem contourPieces_single_point_open (pen : Pen) (p : Point) :
-    contourPieces pen { start := p, segments := [], closed := false } = [] := by
+theorem contourPieces_single_point_open (pen : Pen) (matrix : Transform) (p : Point) :
+    contourPieces pen matrix { start := p, segments := [], closed := false } = [] := by
   simp [contourPieces, pointsOf_no_segments]
 
-theorem contourPieces_single_point_closed_round (pen : Pen) (p : Point) (hcap : pen.cap = .round) :
-    contourPieces pen { start := p, segments := [], closed := true } = [.disk p] := by
+theorem contourPieces_single_point_closed_round (pen : Pen) (matrix : Transform) (p : Point) (hcap : pen.cap = .round) :
+    contourPieces pen matrix { start := p, segments := [], closed := true } = [.disk p] := by
   simp [contourPieces, pointsOf_no_segments, hcap]
 
-theorem contourPieces_single_point_closed_nonround (pen : Pen) (p : Point) (hcap : pen.cap ≠ .round) :
-    contourPieces pen { start := p, segments := [], closed := true } = [] := by
+theorem contourPieces_single_point_closed_nonround (pen : Pen) (matrix : Transform) (p : Point) (hcap : pen.cap ≠ .round) :
+    contourPieces pen matrix { start := p, segments := [], closed := true } = [] := by
   simp [contourPieces, pointsOf_no_segments, hcap]
 
 theorem capPieces_butt (half : Rat) (p outwards : Point) :

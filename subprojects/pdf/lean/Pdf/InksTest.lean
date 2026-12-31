@@ -22,7 +22,7 @@ def space (subtype : String) : Except Stop ColorSpace :=
 /-- What a color of these two is on a device, and the places of the inks that it paints itself. -/
 def shown (subtype : String) (device : ColorSpace) (inks : List String) (color : List Rat) : Option (List Rat × Option (List Nat)) := do
   let context : InkContext := {
-    device := { space := device, inks, ofLight := fun _ _ _ _ _ light => [light.x, light.y, light.z], ofProfile? := fun _ _ _ => none }
+    device := { space := device, inks, ofLight := fun _ _ _ _ _ light => .ok [light.x, light.y, light.z], ofProfile? := fun _ _ _ => none }
     place := { version := ⟨2, 0⟩ }, mixing := { space := device, inks }, state := {} }
   (context.colorOf (← (space subtype).toOption) color).toOption
 

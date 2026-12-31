@@ -118,12 +118,11 @@ def File.optionalContentPanel (file : File) (visible : List Page) (limits : Limi
     let onPages := visible.flatMap (·.optionalGroups file limits)
     OptionalContent.presented file.place properties configuration onPages.contains limits
 
-/-- All that a page shows (6.3.2.2, 0x05b354d1): its content, and on it its annotations in their order, each with its appearance, or with
-what is made for one that has none. `paper` is the medium that it is printed on. On a screen, and without one, that is the media box of the
-page (12.5.6.22, 0x797e3f39), and `matrix` leads to it from the page. -/
-def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle) (paper : Option Paper := none)
-    : Except Stop (List Mark) := do
-  let (machine, context, marks, left) ← page.marks file reading matrix box
+/-- What the annotations of a page show, in their order (6.3.2.2, 0x05b354d1): each with its appearance, or with what is made for one that
+has none. `paper` is the medium that the page is printed on. On a screen, and without one, that is the media box of the page (12.5.6.22,
+0x797e3f39), and `matrix` leads to it from the page. `machine`, `context` and `left` are those of its content. -/
+def Page.annotationMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle) (machine : Machine)
+    (context : Context) (left : Nat) (paper : Option Paper := none) : Except Stop (List (Annotation × List Mark) × Nat) := do
   -- How many pixels a unit of the page has, for what stays as large as it is.
   let along := if matrix.a = 0 then matrix.b else matrix.a
   let media := (page.mediaBox? file).getD box
@@ -133,9 +132,22 @@ def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix :
     paper := match reading.occasion, paper with
       | .print, some paper => paper
       | _, _ => { width := media.width, height := media.height, toPaper := Matrix.translation (-media.left) (-media.bottom) } }
-  let (own, _) ← (page.annotations file).foldlM (init := ([], left)) fun (acc, budget) annotation => do
+  let (own, left) ← (page.annotations file).foldlM (init := ([], left)) fun (acc, budget) annotation => do
     let (drawn, left) ← annotation.allMarks context machine.state canvas budget
-    return (drawn :: acc, left)
-  return marks ++ own.reverse.flatten
+    return ((annotation, drawn) :: acc, left)
+  return (own.reverse, left)
+
+/-- All that a page shows (6.3.2.2, 0x05b354d1): its content, and on it its annotations. -/
+def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle) (paper : Option Paper := none)
+    : Except Stop (List Mark) := do
+  let (machine, context, marks, left) ← page.marks file reading matrix box
+  return marks ++ (← page.annotationMarks file reading matrix box machine context left paper).1.flatMap (·.2)
+
+/-- The same as a sheet. All that the page and its annotations do is done for one budget. -/
+def Page.sheetOfAll (page : Page) (file : File) (reading : Page.Reading) (device : Device) (pixelsPerPoint : Rat) (asPixels : Bool := false)
+    (paper : Option Paper := none) : Except Stop Page.Sheet :=
+  page.sheet file reading device pixelsPerPoint asPixels fun matrix box machine context left => do
+    let (own, left) ← page.annotationMarks file reading matrix box machine context left paper
+    return (own.flatMap (·.2), left)
 
 end Pdf
