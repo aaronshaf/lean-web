@@ -1,4 +1,5 @@
 import Fonts.Rules.Variations
+import Fonts.Table.Merg
 
 /-!
 # Rules for the tables that every font has
@@ -63,10 +64,17 @@ def ofGlyphs : List Rule := [
     return (← descriptions g).all fun (_, d) => match d.shape with
       | .composite c => c.components.toList.head?.all fun p => Fonts.has p.flags TrueType.ComponentFlag.ARGS_ARE_XY_VALUES
       | .simple _ => true,
-  .about (fun f => if isVariable f then trueType? f else return none) "gvar#point-numbers-and-processing-for-composite-glyphs:2" (fun _ g => do
-    return (← descriptions g).all fun (_, d) => match d.shape with
-      | .composite c => c.components.toList.all fun p => Fonts.has p.flags TrueType.ComponentFlag.ARGS_ARE_XY_VALUES
-      | .simple _ => true) .should,
+  .about (fun f => do return (← trueType? f).bind fun g => (f.glyphVariations?.toOption.join).map (g, ·)) "gvar#point-numbers-and-processing-for-composite-glyphs:2" (fun _ (g, v) => do
+    (← descriptions g).allM fun (glyph, d) => do match d.shape with
+      | .simple _ => return true
+      | .composite c =>
+        -- no variation names a component that is placed by points, and one that is for all of them leaves it where it is
+        let byPoints := (List.range c.components.size).filter fun k => !(c.components[k]?.any fun p => Fonts.has p.flags TrueType.ComponentFlag.ARGS_ARE_XY_VALUES)
+        (← v.read (← v.data glyph)).toList.allM fun t => do
+          let (points?, all) ← t.deltas (c.components.size + 4) 2
+          return match points? with
+            | some points => points.toList.all (!byPoints.contains ·)
+            | none => byPoints.all fun k => all.all fun deltas => deltas[k]? = some 0) .should,
   .about trueType? "glyf#composite-glyph-description:1" (fun _ g => do
     return (← descriptions g).all fun (_, d) => d.header.numberOfContours ≥ -1) .should]
 
@@ -95,8 +103,10 @@ def ofCharacters : List Rule :=
   let segments? (f : Font) : Read (Option (List Cmap.SubtableFormat4)) := do
     let some own ← records? f | return none
     return some (own.filterMap fun r => match r.subtableOffset.get with | .ok (.format4 t) => some t | _ => none)
-  [.about cmap? "cmap#encoding-records-and-encodings:1" fun _ h => do
-      return isChain (fun a b => a.platformID < b.platformID || (a.platformID = b.platformID && a.encodingID ≤ b.encodingID)) (← list h.encodingRecords),
+  [.about records? "cmap#encoding-records-and-encodings:1" fun _ own => do
+      -- none is there twice
+      let keys ← own.mapM fun r => return [r.platformID, r.encodingID, ← languageOf r]
+      return isChain (fun a b => List.lt a b) keys,
    .about records? "cmap#platform-ids:1" fun _ own => return own.all fun r => r.platformID ≤ 4 || (240 ≤ r.platformID && r.platformID ≤ 255),
    .about records? "cmap#encoding-records-and-encodings:4" (fun _ own => do
       let all ← formats own
@@ -112,12 +122,7 @@ def ofCharacters : List Rule :=
    .about records? "cmap#unicode-platform-platform-id--0:5" (fun _ own => return (← formats own).all fun (p, e, k) => (k = 13) = ((p, e) = (0, 6))) .should,
    .about records? "cmap#windows-platform-platform-id--3:2" fun _ own => return (← formats own).all fun (p, e, k) => (p, e) ≠ (3, 1) || k = 4,
    .about records? "cmap#windows-platform-platform-id--3:4" fun _ own => return (← formats own).all fun (p, e, k) => (p, e) ≠ (3, 10) || k = 12,
-   .about records? "cmap#use-of-the-language-field-in-cmap-subtables:1" fun _ own => own.allM fun r => do
-      let b ← r.subtableOffset.bytes
-      let format ← b.u16 0
-      -- where the field is depends on the format, and format 14 has none
-      let language ← if format = 14 then pure 0 else if [8, 10, 12, 13].contains format then b.u32 8 else b.u16 4
-      return r.platformID = Platform.macintosh || language = 0,
+   .about records? "cmap#use-of-the-language-field-in-cmap-subtables:1" fun _ own => (own.filter (·.platformID ≠ Platform.macintosh)).allM fun r => return (← languageOf r) = 0,
    .about segments? "cmap#format-4-segment-mapping-to-delta-values:5" fun _ all => all.allM fun t => do
       return (← list t.endCode).getLast? = some 0xFFFF && (← list t.startCode).getLast? = some 0xFFFF,
    .about segments? "cmap#format-4-segment-mapping-to-delta-values:4" (fun _ all => return all.all fun t =>
@@ -146,8 +151,11 @@ def ofNames : List Rule := [
     return t.version ≠ 0 || (← list t.nameRecord).all fun r => r.languageID < 0x8000 || (240 ≤ r.platformID && r.platformID ≤ 255),
   .about names? "name#naming-table-version-1:4" (fun _ t => do
     return (← list t.nameRecord).all fun r => r.languageID < 0x8000 + t.langTagCount.getD 0 || (240 ≤ r.platformID && r.platformID ≤ 255)) .should,
-  .about names? "name#naming-table-version-1:1" fun _ t => return (← list t.nameRecord).all fun r => r.platformID ≠ Platform.unicode || r.length % 2 = 0,
-  .about names? "name#unicode-platform-platform-id--0:1" fun _ t => return (← list t.nameRecord).all fun r => r.platformID ≠ Platform.unicode || r.length % 2 = 0,
+  .about names? "name#naming-table-version-1:1" fun _ t => do
+    let some all := t.langTagRecord | return true
+    (← list all).allM fun r => return (← units? r.langTagOffset r.length).any isUtf16,
+  .about names? "name#unicode-platform-platform-id--0:1" fun _ t => do
+    ((← list t.nameRecord).filter (·.platformID = Platform.unicode)).allM fun r => return (← units? r.stringOffset r.length).any isUtf16,
   .about names? "name#windows-encoding-ids:2" (fun f t => do
     let isSymbol := (← cmap? f).any fun h => match list h.encodingRecords with
       | .ok all => all.any fun r => (r.platformID, r.encodingID) = (3, 0)
@@ -216,7 +224,11 @@ def ofOthers : List Rule :=
     let numGlyphs ← f.numGlyphs
     return some (← Sbix.Header.read numGlyphs b, numGlyphs)
   let vorg? (f : Font) : Read (Option Vorg) := return (← f.known? (.of "VORG") Vorg.read).map (·.2)
-  let merg? (f : Font) : Read (Option Merg.MergHeader) := return (← f.known? (.of "MERG") Merg.MergHeader.read).map (·.2)
+  -- the glyphs of `MERG` with their classes, in the order of the font
+  let merg? (f : Font) : Read (Option (List (Nat × Nat × Nat))) := do
+    let some (_, h) ← f.known? (.of "MERG") Merg.MergHeader.read | return none
+    let some t ← h.offsetToClassDefOffsets.get? | return some []
+    return some (← (← list t.classDefOffsets).mapM fun l => do Common.ClassDef.ranges (← l.get)).flatten
   [.about cpal? "cpal#:1" fun _ h => return h.numPalettes ≥ 1, .about cpal? "cpal#:2" fun _ h => return h.numPaletteEntries ≥ 1,
    .about cpal? "cpal#:3" fun _ h => return h.numPalettes ≥ 1 && h.numColorRecords ≥ 1,
    .about cpal? "cpal#:4" fun _ h => return (← list h.colorRecordIndices).foldl max 0 + h.numPaletteEntries ≤ h.numColorRecords,
@@ -235,19 +247,13 @@ def ofOthers : List Rule :=
       return (all.map (·.advance)).foldl max 0 = h.advanceHeightMax,
    .about (fun f => if has f "vhea" && has f "glyf" then return (← f.vhea?).bind fun h => (f.verticalMetrics?.toOption.join).map (h, ·) else return none)
       "vhea#overview:2" fun f (h, m) => do
-      -- the page writes "minimum bottom" for the top; the bearings are those of the glyphs that have an outline
+      -- the page writes "minimum bottom" for the top (`docs/spec-issues/opentype-smallest-top-side-bearing.md`); the bearings are those of the glyphs that have an outline
       let some g ← f.glyphs? | return true
       let all ← ((← descriptions g).filter (·.2.header.numberOfContours ≠ 0)).mapM fun (glyph, _) => return (← m.get glyph).bearing
       return all.isEmpty || smallest all = some h.minTopSideBearing,
-   .about merg? "merg#table-formats:2" fun _ h => do
-      let some t ← h.offsetToClassDefOffsets.get? | return true
-      let classes ← (← list t.classDefOffsets).mapM fun l => do Common.ClassDef.ranges (← l.get)
-      -- every glyph is in one of them at most, and they are in the order of their glyphs
-      return isChain (fun a b => a.2.1 < b.1) (classes.flatten.map fun r => (r.1, r.2.1, r.2.2)),
-   .about merg? "merg#table-formats:3" fun _ h => do
-      let some t ← h.offsetToClassDefOffsets.get? | return true
-      let classes ← (← list t.classDefOffsets).mapM fun l => do Common.ClassDef.ranges (← l.get)
-      return isChain (fun a b => a.2.1 < b.1) (classes.flatten.map fun r => (r.1, r.2.1, r.2.2))]
+   -- a glyph can be in two of them only when two ranges have it
+   .about merg? "merg#table-formats:2" fun _ all => pure <| (all.mergeSort fun a b => a.1 ≤ b.1) |> isChain fun a b => a.2.1 < b.1,
+   .about merg? "merg#table-formats:3" fun _ all => return Merg.areInOrder all]
 
 /-- The rules of all tables. -/
 def tables : List Rule := ofHead ++ ofGlyphs ++ ofCharacters ++ ofNames ++ ofSizes ++ ofKern ++ ofOthers

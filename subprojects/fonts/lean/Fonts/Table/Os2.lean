@@ -9,7 +9,8 @@ documentation stops there, and how long a table of version 0 is says whether it 
 
 namespace Fonts
 
-/-- The table, with the fields that its version and its length give it. -/
+/-- The table, with the fields that its version and its length give it. Two of these, `usDefaultChar` and `usBreakChar`, cannot have every character, and applications are not to use them
+(`os2#usdefaultchar:1`, `os2#usbreakchar:1`): here `Run.metricsOf` tells the first one, and nothing goes by either. A character without a glyph is glyph 0. -/
 structure Os2 where
   base : Os2Base
   typo? : Option Os2Typo

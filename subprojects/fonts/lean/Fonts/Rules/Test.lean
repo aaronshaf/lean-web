@@ -100,7 +100,19 @@ def stat (axes : List (String × Int) := [("wght", 256)]) (labels : List (List I
 
 /-- A store with one region of one axis, and one row for it. -/
 def store (region : List Int := [0, 0x4000, 0x4000]) (wordCount : Int := 1) (regionCount : Int := 1) : List UInt8 :=
-  words [1, 0, 12, 1, 0, 22] ++ words ([1, regionCount] ++ region) ++ words [1, wordCount, 1, 0, 10]
+  let axisCount := region.length / 3
+  words [1, 0, 12, 1, 0, 16 + 6 * axisCount] ++ words ([(axisCount : Int), regionCount] ++ region) ++ words [1, wordCount, 1, 0, 10]
+/-- `GDEF` and `COLR` with nothing but a store. -/
+def gdef (own : List UInt8) : List UInt8 := words [1, 3, 0, 0, 0, 0, 0, 0, 18] ++ own
+def colr (own : List UInt8) : List UInt8 := words [1, 0, 0, 0, 0, 0, 0] ++ List.replicate 16 0 ++ long 34 ++ own
+def palette (firsts : List Int) (entries colors : Int) : List UInt8 := words [0, entries, firsts.length, colors] ++ long (12 + 2 * firsts.length) ++ words firsts ++ List.replicate (4 * colors.toNat) 0
+/-- `gvar` for three glyphs, of which the last one has a variation with a delta of 9 across for each of some points, or for all of its `count` points. -/
+def gvar (points : List UInt8 := []) (count : Nat := 5) : List UInt8 :=
+  let deltas (k : Nat) : List UInt8 := .ofNat (k - 1) :: List.replicate k 9 ++ [.ofNat (0x80 + k - 1)]
+  let own : List UInt8 := if points.isEmpty then 0 :: deltas count else [.ofNat points.length, .ofNat (points.length - 1)] ++ points ++ deltas points.length
+  let own := own ++ List.replicate (own.length % 2) 0
+  let data := words [1, 10, own.length, 0xA000 - 0x10000, 0x4000] ++ own
+  words [1, 0, 1, 0, 0, 28, 3, 0, 0, 28, 0, 0, 0, data.length / 2] ++ data
 def hvar (own : List UInt8 := store) : List UInt8 := words [1, 0, 0, 20, 0, 0, 0, 0, 0, 0] ++ own
 def mvar (tags : List String := ["hasc"]) : List UInt8 := words [1, 0, 0, 8, tags.length, 12 + 8 * tags.length] ++ (tags.flatMap fun t => long (Tag.of t).code ++ words [0, 0]) ++ store
 
@@ -124,8 +136,9 @@ def silent (data : ByteArray) : List (String × Fault) := match Font.ofFile data
   | .error _ => []
 
 /-- A font `CFF2` with an axis, a glyph `.notdef`, one with this charstring, and an empty one. -/
-def compact (glyph : List UInt8 := []) (privateDict : List UInt8 := [Cff.Test.n 0, 12, 11]) (topDict : List UInt8 := []) (isWide : Bool := false) (others : Tables := []) (without : List String := []) (version : Nat := (Tag.of "OTTO").code) : ByteArray :=
-  let data := Cff.Test.cff2 [Cff.Test.longer, glyph, []] (privateDict := privateDict) (topDict := topDict) (isWide := isWide)
+def compact (glyph : List UInt8 := []) (privateDict : List UInt8 := [Cff.Test.n 0, 12, 11]) (topDict : List UInt8 := []) (isWide : Bool := false) (others : Tables := []) (without : List String := []) (version : Nat := (Tag.of "OTTO").code)
+    (notdef : List UInt8 := Cff.Test.longer) (afterPrivate : List UInt8 := []) : ByteArray :=
+  let data := Cff.Test.cff2 [notdef, glyph, []] (privateDict := privateDict) (topDict := topDict) (isWide := isWide) (afterPrivate := afterPrivate)
   let own : Read (List UInt8) := do return (← (← Font.ofFile data).table (.of "CFF2")).toByteArray.data.toList
   let all : Tables := ((varying.put "CFF2" (own.toOption.getD [])).put "hmtx" (words [600, 0, 250, 0, 700, 0])).put "maxp" shortMaxp
   file (others ++ all.filter fun (t : String × List UInt8) => !(["glyf", "loca", "gasp"] ++ without).contains t.1 && (others.lookup t.1).isNone) version
@@ -139,6 +152,9 @@ def symbols (table : List UInt8 := format4) (panose : UInt8 := 5) (name : List U
 
 def characters : List (List String × ByteArray) := [
   (["cmap#encoding-records-and-encodings:1"], with_ "cmap" (cmap [(3, 1, format4), (0, 3, format4)])),
+  (["cmap#encoding-records-and-encodings:1"], with_ "cmap" (cmap [(0, 3, format4), (3, 1, format4), (3, 1, format4)])),
+  (["cmap#encoding-records-and-encodings:1"], with_ "cmap" (cmap [(0, 3, format4), (1, 0, format4 2), (1, 0, format4 1), (3, 1, format4)])),
+  ([], with_ "cmap" (cmap [(0, 3, format4), (1, 0, format4 1), (1, 0, format4 2), (3, 1, format4)])),
   (["cmap#platform-ids:1"], with_ "cmap" (cmap [(0, 3, format4), (3, 1, format4), (5, 0, format4)])),
   (["cmap#encoding-records-and-encodings:4"], with_ "cmap" (cmap [(0, 3, format6), (3, 1, format4)])),
   (["cmap#encoding-records-and-encodings:5"], with_ "cmap" (cmap [(0, 3, format4), (0, 4, format10), (3, 1, format4), (3, 10, format12)])),
@@ -159,16 +175,27 @@ def characters : List (List String × ByteArray) := [
   (["name#name-records:1", "recom#name-table:6"], with_ "name" (named [windows 2, windows 1, windows 6])),
   (["name#platform-encoding-and-language:1", "name#naming-table-version-1:4"], with_ "name" (named [windows 1, windows 2, windows 6, ([3, 1, 0x8000, 1], [0, 0x41])])),
   (["name#naming-table-version-1:4"], with_ "name" (named [windows 1, windows 2, windows 6, ([3, 1, 0x8001, 1], [0, 0x41])] (some [[0, 0x65, 0, 0x6E]]))),
-  (["name#naming-table-version-1:1", "name#unicode-platform-platform-id--0:1"], with_ "name" (named [([0, 3, 0, 1], [0x41]), windows 1, windows 2, windows 6])),
+  (["name#naming-table-version-1:1"], with_ "name" (named [windows 1, windows 2, windows 6] (some [[0, 0x65, 0x6E]]))),
+  (["name#naming-table-version-1:1"], with_ "name" (named [windows 1, windows 2, windows 6] (some [[0xD8, 0, 0, 0x6E]]))), ([], with_ "name" (named [windows 1, windows 2, windows 6] (some [[0, 0x65, 0, 0x6E]]))),
+  (["name#unicode-platform-platform-id--0:1"], onAll (named [([0, 3, 0, 1], [0x41]), windows 1, windows 2, windows 6])), (["name#unicode-platform-platform-id--0:1"], onAll (named [([0, 3, 0, 1], [0xDC, 0]), windows 1, windows 2, windows 6])),
   (["name#windows-encoding-ids:2", "recom#name-table:7"], with_ "name" (named [([3, 0, 0x409, 1], [0, 0x41]), windows 1, windows 2, windows 6])),
   (["post#overview:1"], file ((((plain.without "glyf").without "loca").put "maxp" shortMaxp) ++ [("CFF ", [])] |>.put "post" (post 0x00020000 (words [3, 0, 1, 2])))),
   (["post#version-20:1"], with_ "post" (post 0x00020000 (words [3, 0, 1, 258] ++ [64] ++ List.replicate 64 0x41))),
   (["recom#name-table:5"], with_ "name" (named [([3, 1, 0x407, 1], [0, 0x41]), ([3, 1, 0x407, 2], [0, 0x41]), ([3, 1, 0x407, 6], [0, 0x41])])),
-  (["recom#name-table:7"], with_ "name" (named [windows 1, windows 2, windows 6, ([3, 10, 0x409, 1], [0, 0x41])])),
+  -- a name that English lacks, on both platforms, and one that is there in both languages
+  (["recom#name-table:5"], with_ "name" (named [([3, 1, 0x407, 3], [0, 0x41]), windows 1, windows 2, windows 6])), (["recom#name-table:5"], onAll (named [([1, 0, 2, 1], [0x41]), windows 1, windows 2, windows 6])),
+  ([], with_ "name" (named [([3, 1, 0x407, 1], [0, 0x41]), windows 1, windows 2, windows 6])),
+  (["recom#name-table:7"], with_ "name" (named [windows 1, windows 2, windows 6, ([3, 10, 0x409, 1], [0, 0x41])])), (["recom#name-table:7"], with_ "name" (named [([1, 0, 0, 1], [0x41]), windows 1, windows 2, windows 6])),
   (["recom#name-strings:5"], varyingWith "name" (named [windows 1, windows 2, windows 6, windows 256, windows 258 0x42, windows 259 0x42])),
-  (["recom#name-strings:7"], with_ "name" (named [windows 1, windows 2, windows 6 0x25])),
-  (["name#windows-encoding-ids:2", "recom#non-standard-symbol-fonts:2"], symbols (name := named [windows 1, windows 2, windows 6])),
+  (["recom#name-strings:7"], with_ "name" (named [windows 1, windows 2, windows 6 0x25])), (["recom#name-strings:7"], with_ "name" (named [windows 1, windows 2, ([3, 1, 0x409, 6], [1, 0x41])])),
+  -- two names that are not the same, two that are, and one that is none of the two
+  (["recom#name-strings:7"], onAll (named [([1, 0, 0, 6], [0x42]), windows 1, windows 2, windows 6])), ([], onAll (named [([1, 0, 0, 6], [0x41]), windows 1, windows 2, windows 6])),
+  ([], with_ "name" (named [([3, 1, 0x407, 6], [0, 0x25]), windows 1, windows 2, windows 6])),
+  (["name#windows-encoding-ids:2", "recom#non-standard-symbol-fonts:2", "recom#name-table:7"], symbols (name := named [windows 1, windows 2, windows 6])),
   (["recom#panose-values:1", "recom#non-standard-symbol-fonts:4"], symbols (panose := 2)), (["recom#non-standard-symbol-fonts:5"], symbols format6), ([], symbols)]
+where
+  /-- A font with a mapping for each platform that has names. -/
+  onAll (names : List UInt8) : ByteArray := file ((plain.put "cmap" (cmap [(0, 3, format4), (1, 0, format4), (3, 1, format4)])).put "name" names)
 
 def headers : List (List String × ByteArray) := [
   (["head#:1"], with_ "head" (head (box := [0, 0, 600, 701]))), (["head#:4", "os2#fsselection:3"], with_ "head" (head (macStyle := 1))), (["os2#fsselection:2", "head#:4"], with_ "head" (head (macStyle := 2))),
@@ -180,7 +207,10 @@ def headers : List (List String × ByteArray) := [
   (["loca#:1"], with_ "loca" (words [0, 18, 17, 25])),
   (["glyf#composite-glyph-description:4", "head#:5", "hhea#:1"], file (outlines [square, moved 0, moved 1] ++ (plain.without "glyf").without "loca")),
   (["glyf#composite-glyph-description:5"], file (outlines [square, [], moved 0 1 (-1) 0] ++ (plain.without "glyf").without "loca")),
-  (["gvar#point-numbers-and-processing-for-composite-glyphs:2", "glyf#composite-glyph-description:5"], file (outlines [square, [], moved 0 1 (-1) 0] ++ (varying.without "glyf").without "loca")),
+  -- a component placed by points: without variations, with one of its own, with one of the advance alone, and with one of all points
+  (["glyf#composite-glyph-description:5"], file (byPoints varying)), (["gvar#point-numbers-and-processing-for-composite-glyphs:2", "glyf#composite-glyph-description:5"], file (byPoints varying ++ [("gvar", gvar [0])])),
+  (["glyf#composite-glyph-description:5"], file (byPoints varying ++ [("gvar", gvar [2])])), (["gvar#point-numbers-and-processing-for-composite-glyphs:2", "glyf#composite-glyph-description:5"], file (byPoints varying ++ [("gvar", gvar)])),
+  ([], file (varying ++ [("gvar", gvar [0])])),
   (["glyf#composite-glyph-description:1"], file (outlines [square, [], moved 0 3 (-2)] ++ (plain.without "glyf").without "loca")),
   (["glyphformatcomparison#:1"], file (((plain.without "glyf").without "loca").put "maxp" shortMaxp)),
   (["vhea#overview:1"], file (plain ++ [("vhea", line (extremes := [900, 0, 0, 700])), ("vmtx", words [1000, 0, 900, 0, 800, 0])])),
@@ -191,6 +221,8 @@ def headers : List (List String × ByteArray) := [
   (["recom#hmtx-table:1"], file ((((plain.without "glyf").without "loca").put "maxp" shortMaxp ++ [("CFF ", [])]) |>.put "hhea" (line 2))),
   (["recom#maxp-table:1", "maxp#:1"], file (((plain.without "glyf").without "loca") ++ [("CFF ", [])])),
   (["recom#loca-table:1"], file ((plain.put "head" (head (locaFormat := 1))).put "loca" (long 0 ++ long 35 ++ long 35 ++ long 52)))]
+where
+  byPoints (t : Tables) : Tables := outlines [square, [], moved 0 1 (-1) 0] ++ (t.without "glyf").without "loca"
 
 def styles : List (List String × ByteArray) := [
   (["os2#:1"], file (plain.without "OS/2")), (["os2#os2-table-formats:1", "os2#fsselection:5"], with_ "OS/2" (os2 (version := -1) (selection := 0x40))),
@@ -206,16 +238,16 @@ def styles : List (List String × ByteArray) := [
   (["os2#usloweropticalpointsize:3", "os2#usupperopticalpointsize:3"], with_ "OS/2" (os2 (version := 1) (sizes := [240, 240]))),
   (["os2#os2-table-and-opentype-font-variations:1", "os2#fsselection:5"], varyingWith "OS/2" (os2 (selection := 0x40))),
   (["os2#os2-table-and-opentype-font-variations:2"], varyingWith "hhea" (line (lines := [801, -200, 90]))),
-  (["os2#xavgcharwidth:1"], with_ "OS/2" (os2 (average := 5))),
+  (["os2#xavgcharwidth"], with_ "OS/2" (os2 (average := 5))),
   (["dvaraxistag_wght#additional-information:1"], varyingWith "OS/2" (os2 (weight := 100)))]
 
 def grids : List (List String × ByteArray) := [
   (["gasp#gasp-table-formats:1"], with_ "gasp" (gasp 1 [0xFFFF, 2, 0xFFFF, 3])), (["gasp#gasp-table-formats:2"], with_ "gasp" (gasp 1 [8, 2, 16, 3])), (["gasp#:1"], with_ "gasp" (gasp 0)),
   (["gasp#gasp-table-and-opentype-font-variations:1", "mvar#value-tags:4"], varyingWith "MVAR" (mvar ["gsp0", "gsp1"])),
-  (["recom#hdmx-table:2"], with_ "head" (head (flags := 16))),
-  (["hdmx#:1", "recom#hdmx-table:1", "recom#hdmx-table:5"], file (plain ++ [("hdmx", device [11, 12])])), (["hdmx#:2", "recom#hdmx-table:5"], file ((plain.put "head" (head (flags := 16))) ++ [("hdmx", device [12, 11])])),
-  ([], file ((plain.put "head" (head (flags := 16))) ++ [("hdmx", device hdmxSizes)])),
-  (["ltsh#:1", "recom#ltsh-table:1"], file (plain ++ [("LTSH", words [0, 3] ++ [1, 1, 1])])),
+  (["recom#hdmx-table:2", "recom#ltsh-table:1"], with_ "head" (head (flags := 16))), (["recom#hdmx-table:2"], file ((plain.put "head" (head (flags := 16))) ++ [("LTSH", linear)])),
+  (["hdmx#:1", "recom#hdmx-table:1", "recom#hdmx-table:5"], file (plain ++ [("hdmx", device [11, 12])])), (["hdmx#:2", "recom#hdmx-table:5"], file ((plain.put "head" (head (flags := 16))) ++ [("hdmx", device [12, 11]), ("LTSH", linear)])),
+  ([], file ((plain.put "head" (head (flags := 16))) ++ [("hdmx", device hdmxSizes), ("LTSH", linear)])), (["recom#ltsh-table:1"], file ((plain.put "head" (head (flags := 16))) ++ [("hdmx", device hdmxSizes)])),
+  (["ltsh#:1"], file (plain ++ [("LTSH", linear)])),
   (["vdmx#:1"], file (plain ++ [("VDMX", ratios [[1, 0, 0, 0], [1, 1, 1, 1]] [9, 10])])), (["vdmx#:2"], file (plain ++ [("VDMX", ratios [[1, 0, 0, 0]] [9, 10] (count := 0))])),
   (["vdmx#:3"], file (plain ++ [("VDMX", ratios [[1, 0, 0, 0]] [9, 10] (version := 0))])), (["vdmx#:4"], file (plain ++ [("VDMX", ratios [[1, 0, 0, 0]] [10, 9])])), ([], file (plain ++ [("VDMX", ratios [[1, 1, 1, 1], [1, 0, 0, 0]] [9, 10])])),
   (["cvt#:1"], file (plain ++ [("cvt ", [0, 1, 2])])),
@@ -224,15 +256,16 @@ def grids : List (List String × ByteArray) := [
   (["cpal#colr-and-cpal:1"], file (plain ++ [("COLR", [])])),
   (["meta#metadata-tags:1", "meta#metadata-tags:3"], file (plain ++ [("meta", metadata "1abc")])), (["meta#metadata-tags:2", "meta#metadata-tags:3"], file (plain ++ [("meta", metadata "a bc")])), (["meta#metadata-tags:3"], file (plain ++ [("meta", metadata "abcd")])), ([], file (plain ++ [("meta", metadata "ABCD")])), ([], file (plain ++ [("meta", metadata "dlng")])),
   (["sbix#header:1"], file (plain ++ [("sbix", words [1, 0, 0, 0])])), ([], file (plain ++ [("sbix", words [1, 1, 0, 0])])),
-  (["merg#table-formats:2", "merg#table-formats:3"], file (plain ++ [("MERG", merge [(1, 2, 1), (2, 2, 1)])])), ([], file (plain ++ [("MERG", merge [(1, 1, 1), (2, 2, 1)])])),
+  (["merg#table-formats:2", "merg#table-formats:3"], file (plain ++ [("MERG", merge [(1, 2, 1), (2, 2, 1)])])), (["merg#table-formats:3"], file (plain ++ [("MERG", merge [(2, 2, 1), (1, 1, 1)])])),
+  ([], file (plain ++ [("MERG", merge [(1, 1, 1), (2, 2, 1)])])),
   (["recom#embedded-bitmaps:2"], file (((plain.without "post") ++ [("EBDT", [])]))), (["recom#opentype-cjk-font-guidelines:1"], file (plain ++ [("vhea", line)])),
   (["recom#opentype-cjk-font-guidelines:2"], compact (others := [("vhea", line (extremes := [1000, 0, 0, 700])), ("vmtx", words [1000, 0, 900, 0, 800, 0]), ("VVAR", words [1, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0] ++ store)])),
   (["recom#kern-table:6", "otvaroverview#variation-data-tables-and-miscellaneous-requirements:3"], file (varying ++ [("kern", words [0, 0])]))]
 where
+  linear : List UInt8 := words [0, 3] ++ [1, 1, 1]
   device (sizes : List Nat) : List UInt8 := words [0, sizes.length, 0, 8] ++ sizes.flatMap fun (size : Nat) => [.ofNat size, 9, 9, 9, 9, 0, 0, 0]
   ratios (all : List (List UInt8)) (heights : List Int) (version : Int := 1) (count : Int := 1) : List UInt8 :=
     words [version, count, all.length] ++ all.flatten ++ words (List.replicate all.length ((6 + 6 * all.length : Nat) : Int)) ++ words [heights.length] ++ [9, 10] ++ words (heights.flatMap ([·, 8, -2]))
-  palette (firsts : List Int) (entries colors : Int) : List UInt8 := words [0, entries, firsts.length, colors] ++ long (12 + 2 * firsts.length) ++ words firsts ++ List.replicate (4 * colors.toNat) 0
   metadata (tag : String) : List UInt8 := long 1 ++ long 0 ++ long 0 ++ long 1 ++ long (Tag.of tag).code ++ long 28 ++ long 2 ++ [0x65, 0x6E]
   merge (ranges : List (Int × Int × Int)) : List UInt8 :=
     words [0, 2, 10, 1, 14] ++ [0, 0, 0, 0] ++ words [16, 2, ranges.length] ++ words (ranges.flatMap fun (a, b, c) => [a, b, c])
@@ -248,19 +281,26 @@ def variations : List (List String × ByteArray) :=
    (["dvaraxistag_wdth#axis-definition:1"], file (axis "wdth" [0, 100, 200])), (["dvaraxistag_wght#axis-definition:1"], varyingWith "fvar" (fvar (values := [0, 400, 900]))), ([], file (axis "wdth" [50, 100, 200])),
    (["fvar#variationaxisrecord:1", "stat#axis-records:1", "dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:3"], file (axis "1abc" [0, 0, 1])),
    (["dvaraxisreg#syntactic-requirements-for-design-variation-axis-tags:3"], file (axis "abcd" [0, 0, 1])), ([], file (axis "ABC1" [0, 0, 1])),
-   (["fvar#:3"], varyingWith "fvar" (fvar (instances := [[2, 400, 6], [258, 600, 259]]))), ([], file ((varying.put "fvar" (fvar (instances := [[258, 600, 259]]))).put "STAT" (stat [("wght", 256)] [[2, 0, 0, 258, 550, 0, 500, 0, 600, 0]]))), (["fvar#variationaxisrecord:5", "stat#axis-records:3"], file ((varying.put "fvar" (fvar (axisName := 255))).put "STAT" (stat [("wght", 255)]))),
+   (["fvar#:3"], varyingWith "fvar" (fvar (instances := [[2, 400, 6], [258, 600, 259]]))), (["fvar#:3"], file ((varying.put "fvar" (fvar (instances := [[258, 600, 259]]))).put "STAT" (stat [("wght", 256)] [[2, 0, 0, 258, 550, 0, 500, 0, 600, 0]]))),
+   ([], file ((varying.put "fvar" (fvar (instances := [[258, 600, 259]]))).put "STAT" (stat [("wght", 256)] [[2, 0, 0, 258, 600, 0, 500, 0, 600, 0]]))),
+   -- an instance at 700 and 100 with a label for 700 and 75 together, and with one for 700 and 100; and a label that has a value on an axis of other fonts of the family beside 700
+   (["fvar#:3"], wide [[4, 2, 0, 258, 0, 700, 0, 1, 75, 0]]), ([], wide [[4, 2, 0, 258, 0, 700, 0, 1, 100, 0]]), ([], wide [[1, 0, 0, 258, 700, 0], [1, 1, 0, 259, 100, 0]]),
+   ([], file ((varying.put "fvar" (fvar (instances := [[258, 700, 259]]))).put "STAT" (stat [("wght", 256), ("ital", 257)] [[4, 2, 0, 258, 0, 700, 0, 1, 1, 0]]))),
+   (["fvar#variationaxisrecord:5", "stat#axis-records:3"], file ((varying.put "fvar" (fvar (axisName := 255))).put "STAT" (stat [("wght", 255)]))),
    (["fvar#instancerecord:2"], varyingWith "fvar" (fvar (instances := [[3, 700, 259]]))), (["fvar#instancerecord:3"], varyingWith "fvar" (fvar (instances := [[2, 700, 259]]))),
    (["fvar#instancerecord:4"], varyingWith "fvar" (fvar (instances := [[258, 700, 7]]))), (["fvar#instancerecord:5"], varyingWith "fvar" (fvar (instances := [[258, 700, 6]]))),
    (["fvar#instancerecord:6"], varyingWith "fvar" (fvar (instances := [[258, 700, 259], [259, 700, 260]]))),
    (["fvar#instancerecord:9"], varyingWith "fvar" (fvar (instances := [[258, 400, 6]]))), (["fvar#instancerecord:10"], varyingWith "fvar" (fvar (instances := [[2, 400, 259]]))), ([], varyingWith "fvar" (fvar (instances := [[256, 400, 256]]))),
    (["fvar#instancerecord:1", "recom#fvar-table:2"], varyingWith "fvar" (words [1, 0, 16, 2, 1, 20, 1, 12] ++ (fvar (instances := [])).drop 16 ++ words [258, 0, 700, 0, 259, 0])),
-   (["fvar#fvar-header:2"], varyingWith "fvar" (words [1, 0, 16, 2, 0, 20, 0, 6])),
+   -- without an axis in `fvar` the two labels of `STAT` are those of a font that doesn't vary
+   (["fvar#fvar-header:2", "stat#flags:6"], varyingWith "fvar" (words [1, 0, 16, 2, 0, 20, 0, 6])),
    (["dvaraxistag_wdth#additional-information:1"], file ((axis "wdth" [50, 75, 200]))), (["dvaraxistag_slnt#additional-information:3"], file ((axis "slnt" [-20, -10, 0]))), ([], file ((axis "slnt" [-20, -10, 0]).put "post" (post (angle := -10)))),
    (["avar#table-formats:3"], varyingWith "avar" (bends [[-0x4000, -0x4000], [0, 0]])), (["avar#table-formats:5"], varyingWith "avar" (bends [[-0x4000, -0x4000], [0x2000, 0], [0, 0], [0x4000, 0x4000]])),
    (["avar#table-formats:6"], varyingWith "avar" (bends [[-0x4000, -0x4000], [0, 0], [0x1000, 0x2000], [0x2000, 0x1000], [0x4000, 0x4000]])), ([], varyingWith "avar" (bends [[-0x4000, -0x4000], [0, 0], [0x4000, 0x4000]])),
    (["stat#introduction:1", "fvar#:1", "otvaroverview#variation-data-tables-and-miscellaneous-requirements:4"], file (varying.without "STAT")), (["stat#axis-records:1"], varyingWith "STAT" (stat [("wght", 256), ("1abc", 257)])), (["stat#axis-records:2"], varyingWith "STAT" (stat [("wght", 256), ("wght", 256)])),
    (["stat#axis-records:3"], varyingWith "STAT" (stat [("wght", 256), ("wdth", 26)])), (["stat#axis-records:4"], labelled [("wdth", 256)] []),
    (["stat#axis-value-tables:9"], labels [[1, 0, 0, 26, 700, 0]]), (["stat#axis-value-tables:11"], labels [[1, 0, 0, 258, 700, 0], [1, 0, 0, 259, 700, 0]]), (["stat#axis-value-tables:12"], labels [[1, 0, 0, 258, 700, 0], [3, 0, 0, 258, 700, 0, 800, 0]]),
+   (["stat#axis-value-tables:11"], labelled four [[4, 2, 0, 258, 0, 700, 0, 1, 75, 0], [4, 2, 0, 259, 1, 75, 0, 0, 700, 0]]), ([], labelled four [[4, 2, 0, 258, 0, 700, 0, 1, 75, 0], [4, 2, 0, 259, 1, 100, 0, 0, 700, 0]]),
    (["stat#axis-value-tables:13"], labels [[1, 0, 0, 258, 700, 0], [2, 0, 0, 259, 750, 0, 650, 0, 800, 0]]), (["stat#axis-value-tables:14"], labels [[1, 0, 0, 258, 700, 0], [2, 0, 0, 258, 700, 0, 700, 0, 800, 0]]),
    (["stat#axis-value-tables:15"], labels [[2, 0, 0, 258, 700, 0, 650, 0, 800, 0], [3, 0, 0, 259, 700, 0, 800, 0]]), ([], labels [[2, 0, 0, 258, 700, 0, 650, 0, 800, 0], [3, 0, 0, 258, 700, 0, 800, 0]]),
    (["stat#axis-value-tables:16", "stat#axis-value-table-format-4:1"], labels [[4, 1, 0, 258, 0, 700, 0], [1, 0, 0, 258, 700, 0]]),
@@ -268,15 +308,27 @@ def variations : List (List String × ByteArray) :=
    (["stat#axis-value-table-format-4:1"], labels [[4, 1, 0, 258, 0, 700, 0]]), (["stat#axis-value-table-format-4:2"], labelled four [[4, 2, 0, 258, 0, 700, 0, 0, 800, 0]]),
    ([], labelled four [[4, 2, 0, 258, 0, 700, 0, 1, 75, 0]]),
    (["stat#flags:6"], file (plain.put "STAT" (stat [("wght", 256)] [[1, 0, 0, 258, 700, 0], [1, 0, 0, 259, 400, 0]]))), ([], file (plain.put "STAT" (stat [("wght", 256)] [[1, 0, 0, 258, 700, 0], [1, 0, 1, 259, 400, 0]]))),
+   -- one of three with the flag is enough, and an axis that a variable font has in `STAT` alone needs it, too
+   ([], file (plain.put "STAT" (stat [("wght", 256)] [[1, 0, 0, 258, 700, 0], [1, 0, 1, 259, 400, 0], [1, 0, 0, 260, 300, 0]]))), (["stat#flags:6"], labelled four [[1, 1, 0, 258, 75, 0], [1, 1, 0, 259, 100, 0]]),
    (["otvarcommonformats#variation-regions:2"], stored (store [0x2000, 0x1000, 0x4000])), (["otvarcommonformats#variation-regions:3"], stored (store [-0x1000, 0x2000, 0x4000])), (["otvarcommonformats#variation-regions:7"], stored (store [-0x2000, 0, 0x2000])),
    ([], stored (store [0, 0, 0])), ([], stored (store [-0x4000, 0, 0x4000])),
    (["otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:2"], stored (words [1, 0, 12, 1, 0, 22, 1, 1, 0, 0x4000, 0x4000, 0, 2, 1, 0])),
-   (["otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:1"], stored (words [1, 0, 12, 1, 0, 22, 1, 1, 0, 0x4000, 0x4000, 0, 0x8001, 1, 0])),
+   (["otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:1"], stored longWords),
+   -- the stores of `GDEF` and of `COLR`, which alone can have values of 32 bits
+   (["otvarcommonformats#variation-regions:2"], file (varying ++ [("GDEF", gdef (store [0x2000, 0x1000, 0x4000]))])), ([], file (varying ++ [("GDEF", gdef store)])),
+   (["otvarcommonformats#variation-regions:3"], file (varying ++ [("COLR", colr (store [-0x1000, 0x2000, 0x4000])), ("CPAL", palette [0] 1 1)])),
+   (["otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:1"], file (varying ++ [("GDEF", gdef longWords)])), ([], file (varying ++ [("COLR", colr longWords), ("CPAL", palette [0] 1 1)])),
    (["otvarcommonformats#variation-regions:1"], stored (long 0x00010000 ++ words [12, 1] ++ long (16 + 6 * 0x8000) ++ words [1, 0x8000] ++ (List.replicate 0x8000 (words [0, 0x4000, 0x4000])).flatten ++ words [1, 1, 1, 0, 10])),
    (["mvar#table-formats:2"], varyingWith "MVAR" (mvar ["hdsc", "hasc"])), (["mvar#value-tags:2", "mvar#value-tags:1"], varyingWith "MVAR" (mvar ["abcd"])), ([], varyingWith "MVAR" (mvar ["ABCD", "hasc"])),
    (["mvar#:1"], file (plain ++ [("MVAR", mvar)])), (["cvar#:1"], file (plain ++ [("cvar", [])])), (["hvar#related-and-co-requisite-tables:1"], file (plain ++ [("HVAR", hvar)])), (["vvar#related-and-co-requisite-tables:1"], file (plain ++ [("VVAR", words [1, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0] ++ store)])),
    (["hvar#:2"], file (varying.without "HVAR")), (["vvar#:2"], file (varying ++ [("vhea", line (extremes := [1000, 0, 0, 700])), ("vmtx", words [1000, 0, 900, 0, 800, 0])]))]
 where
+  longWords : List UInt8 := words [1, 0, 12, 1, 0, 22, 1, 1, 0, 0x4000, 0x4000, 0, 0x8001, 1, 0]
+  /-- A font with a weight and a width, one instance at 700 and 100, and these labels. -/
+  wide (labels : List (List Int)) : ByteArray :=
+    let axes := words [1, 0, 16, 2, 2, 20, 1, 14] ++ long (Tag.of "wght").code ++ words [100, 0, 400, 0, 900, 0, 0, 256] ++ long (Tag.of "wdth").code ++
+      words [50, 0, 100, 0, 200, 0, 0, 257, 258, 0, 700, 0, 100, 0, 259]
+    file (((varying.put "fvar" axes).put "STAT" (stat [("wght", 256), ("wdth", 257)] labels)).put "HVAR" (hvar (store [0, 0x4000, 0x4000, 0, 0, 0])))
   bends (maps : List (List Int)) : List UInt8 := words [1, 0, 0, 1, maps.length] ++ words maps.flatten
 
 /-! ## `CFF2` -/
@@ -286,14 +338,28 @@ open Cff.Test (n number) in
 def compacts : List (List String × ByteArray) :=
   let line (x y : Int) : List UInt8 := [n x, n y, 21, n 10, n 10, n (-10), 6]
   let dict (d : List UInt8) : ByteArray := compact (privateDict := [n 0, 12, 11] ++ d)
+  let subroutines (index : List UInt8) : ByteArray := compact (privateDict := [n 0, 12, 11, n 5, 19]) (afterPrivate := index)
   [([], compact), ([], compact (line 0 0)), (["cff2#privatedict-hinting-operators:13"], compact (privateDict := [])), (["cff2#index-data:3"], compact (isWide := true)),
    (["cff2#topdict-operator-specifications:2"], compact (topDict := number 23 ++ [12, 37])),
    (["cff2#topdict-operator-specifications:3", "cff2#topdict-operator-specifications:5"], compact (topDict := [30, 0xA0, 0x01, 0xFF, n 0, n 0, 30, 0xA0, 0x02, 0xFF, n 0, n 0, 12, 7])),
    (["cff2#topdict-operator-specifications:5"], compact (topDict := [30, 0xA0, 0x01, 0xFF, n 0, n 0, 30, 0xA0, 0x01, 0xFF, n 0, n 0, 12, 7])),
-   (["cff2#privatedict-subroutine-operator:1"], dict [n 0, 19]),
-   (["cff2#privatedict-hinting-operators:1"], dict [n 0, n (-5), 6]), (["cff2#privatedict-hinting-operators:3"], dict ((List.range 16).map (fun _ => n 5) ++ [6])), (["cff2#privatedict-hinting-operators:4"], dict [n 0, n 5, n 0, n 5, 6]),
+   -- an offset of 0; one behind the 5 bytes of the Private DICT that leads to an empty INDEX, to one with a subroutine, and to one whose offsets have a byte too many
+   (["cff2#privatedict-subroutine-operator:1"], dict [n 0, 19]), (["cff2#privatedict-subroutine-operator:1"], subroutines [0, 0, 0, 0]), ([], subroutines [0, 0, 0, 1, 1, 1, 2, 11]),
+   (["cff2#index-data:3"], subroutines ([0, 0, 0, 1] ++ [2] ++ words [1, 2] ++ [11])),
+   (["cff2#privatedict-hinting-operators:1", "cff2#privatedict-hinting-operators:2"], dict [n 0, n (-5), 6]), (["cff2#privatedict-hinting-operators:5"], dict [n 0, n (-5), 7]),
+   -- a zone that turns round before the end of the axis, one that only gets smaller, and one of `OtherBlues` that turns round
+   (["cff2#privatedict-hinting-operators:2"], dict [n 0, n 5, n (-9), n 1, 23, 6]), ([], dict [n 0, n 5, n (-3), n 1, 23, 6]), (["cff2#privatedict-hinting-operators:5"], dict [n 0, n 5, n (-9), n 1, 23, 7]),
+   (["cff2#privatedict-hinting-operators:3"], dict ((List.range 16).map (fun _ => n 5) ++ [6])), (["cff2#privatedict-hinting-operators:4"], dict [n 0, n 5, n 0, n 5, 6]),
    ([], dict [n 0, n 5, n 5, n 5, 6]), (["cff2#privatedict-hinting-operators:15"], dict [n (-5), 10]), (["cff2#privatedict-hinting-operators:16"], dict [n 50, n (-5), 12, 12]), ([], dict [n 50, n 5, 12, 12]),
-   (["cff2#hints:3"], compact [n 50, n 5, n (-40), n 5, 1]), (["cff2#charstring-hint-operators:9"], compact [n 5, n 10, n (-3), n 10, 1]),
+   (["cff2#hints:3"], compact [n 50, n 5, n (-40), n 5, 1]), (["cff2#charstring-hint-operators:1", "cff2#charstring-hint-operators:3"], compact [n 5, n 10, n (-3), n 10, 1]),
+   -- two stems of `hstemhm` over each other, which `:3` is about, beside a `vstem` that is alone
+   (["cff2#charstring-hint-operators:3"], compact [n 5, n 10, n (-3), n 10, 18, n 5, n 10, 3]),
+   -- stems that can be over each other: without a mask, with one at once, with one behind a line, and with one that has both
+   (["cff2#charstring-hint-operators:3"], compact [n 5, n 10, n (-3), n 10, 18]), ([], compact ([n 5, n 10, n (-3), n 10, 18, 19, 0x80] ++ line 0 0)),
+   (["cff2#charstring-hint-operators:3"], compact ([n 5, n 10, n (-3), n 10, 18] ++ line 0 0 ++ [19, 0x80])), (["cff2#charstring-hint-operators:3"], compact ([n 5, n 10, n (-3), n 10, 18, 19, 0xC0] ++ line 0 0)),
+   -- a counter between two stems over each other of which only one is active, and one between two that are apart
+   (["cff2#charstring-hint-operators:9"], compact ([n 5, n 10, n (-3), n 10, 18, 20, 0xC0, 19, 0x80] ++ line 0 0)), ([], compact ([n 5, n 10, n 3, n 10, 18, 20, 0xC0, 19, 0x80] ++ line 0 0)),
+   (["recom#glyph-0-the-notdef-glyph:2"], compact (notdef := [])),
    (["cff2#sfnt-header:1"], compact (version := 0x00010000)), (["cff2#maxp-table:1", "maxp#:1", "recom#maxp-table:1"], compact (others := [("maxp", longMaxp)])),
    (["cff2#head-table:2"], compact (others := [("head", head (unitsPerEm := 2000))])),
    (["cff2#organization-of-the-cff2-table:2", "cff2#fvar-table:2"], compact (without := ["fvar", "STAT", "HVAR"])),

@@ -194,7 +194,7 @@ def curves (s : State) (a : Array Rat) (first count : Nat) : State :=
 /-! ### Hints -/
 
 /-- Declare the stems of some pairs of numbers, each relative to the one before it (§4.3, hstem). -/
-def declare (env : Env) (s : State) (isHorizontal : Bool) (a : Array Rat) : Read State := do
+def declare (env : Env) (s : State) (operator : Nat) (isHorizontal : Bool) (a : Array Rat) : Read State := do
   let (steps, _) := (List.range (a.size / 2)).foldl (init := (s.steps, (0 : Rat))) fun (steps, edge) k =>
     let low := edge + a[2 * k]!
     let high := low + a[2 * k + 1]!
@@ -202,15 +202,15 @@ def declare (env : Env) (s : State) (isHorizontal : Bool) (a : Array Rat) : Read
   let stems := s.stems + a.size / 2
   -- Appendix B; CFF2 has no such limit
   if stems > Limit.stems ∧ !env.cff2 then throw "too many stems"
-  return { s with stems, steps, part := if isHorizontal then .horizontal else .vertical }
+  return { s with stems, steps, part := if isHorizontal then .horizontal else .vertical, stemOperators := List.replicate (a.size / 2) operator ++ s.stemOperators }
 
 end State
 
 /-- `hstem`, `vstem` and the two for charstrings with masks. They come before everything else (§4.3). -/
-def stems (env : Env) (s : State) (isHorizontal : Bool) : Read State := do
+def stems (env : Env) (s : State) (operator : Nat) (isHorizontal : Bool) : Read State := do
   unless s.part = .horizontal ∨ s.part = .vertical ∧ !isHorizontal do throw "a stem after what has to follow it"
   let (a, s) ← s.take env fun n => n ≥ 2 ∧ n % 2 = 0
-  s.declare env isHorizontal a
+  s.declare env operator isHorizontal a
 
 /-- `hintmask` and `cntrmask`, before the bits. Numbers before the first of them are vertical stems whose operator was left out, which a
 charstring with horizontal stems can do (§4.3, hintmask). Fonts leave it out without horizontal stems too, and the numbers can be nothing
@@ -218,7 +218,7 @@ else then. -/
 def beginMask (env : Env) (s : State) (isHint : Bool) : Read State := do
   let (a, s) ← s.take env (· % 2 = 0)
   let s ← if a.isEmpty then pure s else
-    if s.part = .horizontal ∨ s.part = .vertical then s.declare env false a
+    if s.part = .horizontal ∨ s.part = .vertical then s.declare env CharString.vstemhm false a
     else throw "numbers before a mask that are no stems"
   -- a mask is for a charstring with stems (§3.1)
   if s.stems = 0 then throw "a mask without stems"
@@ -245,9 +245,9 @@ inductive Next where
   /-- The glyph is done. -/
   | done (s : State)
 
-/-- What is added to the number of a subroutine (§4.7; #5176 §16). Charstrings of type 1 have the numbers themselves. -/
-def bias (count : Nat) (charstringType : Nat := 2) : Int :=
-  if charstringType = 1 then 0 else if count < 1240 then 107 else if count < 33900 then 1131 else 32768
+/-- What is added to the number of a subroutine (§4.7; #5176 §16). Charstrings of type 1 have the numbers themselves, and `glyphSteps` refuses these. -/
+def bias (count : Nat) : Int :=
+  if count < 1240 then 107 else if count < 33900 then 1131 else 32768
 
 /-- The subroutine that a number means. What a number means that names none is not defined (§4.7). Appendix B allows `Limit.subroutines`
 of them, and no INDEX of `CFF ` can have more (`Index.read_keepsTheLimit`). -/
@@ -374,8 +374,8 @@ def step (env : Env) (b : Bytes) (offset : Nat) (s : State) : Read Next := do
     else number (mkRat (← b.i32 (offset + 1)) 0x10000) 4
   else match b0 with
   | CharString.shortint => number (← b.i16 (offset + 1)) 2
-  | CharString.hstem | CharString.hstemhm => return .go 0 (← stems env { s with stemOperators := b0 :: s.stemOperators } true)
-  | CharString.vstem | CharString.vstemhm => return .go 0 (← stems env { s with stemOperators := b0 :: s.stemOperators } false)
+  | CharString.hstem | CharString.hstemhm => return .go 0 (← stems env s b0 true)
+  | CharString.vstem | CharString.vstemhm => return .go 0 (← stems env s b0 false)
   | CharString.hintmask | CharString.cntrmask =>
     let isHint := b0 = CharString.hintmask
     let s ← beginMask env s isHint
@@ -469,7 +469,7 @@ structure GlyphSteps where
   /-- The width, as the difference from `nominalWidthX`; `none` is `defaultWidthX`. -/
   width? : Option Rat
   parts : Array (Array Step)
-  /-- What makers of fonts have rules about (`Rules.ofCff`): the operators that declared stems, in their order, and whether bits are set for stems that are not there. -/
+  /-- What makers of fonts have rules about (`Rules.ofCff`): for each stem the operator that declared it, also where it was left out, and whether bits are set for stems that are not there. -/
   stemOperators : List Nat := []
   hasStrayBits : Bool := false
 deriving Inhabited

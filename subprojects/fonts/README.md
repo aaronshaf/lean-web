@@ -155,7 +155,7 @@ def font : ByteArray := Woff.fontOf 0x00010000 [{ tag := .of "post", data := .mk
 
 `Fonts.Incremental` has W3C's Incremental Font Transfer: which patches a font asks for when a page needs more characters, and the font with these patches applied (`Incremental.extended`).
 
-**Ask whether a font is made as the standard asks.** `Fonts.Rules` has what the pages of OpenType and Adobe's notes ask of whoever makes a font, 229 rules, each by the address of its sentence. `Rules.broken` has those that a font breaks:
+**Ask whether a font is made as the standard asks.** `Fonts.Rules` has what the pages of OpenType and Adobe's notes ask of whoever makes a font, 233 rules, each by the address of its sentence. `Rules.broken` has those that a font breaks:
 
 ```lean
 import Fonts.Glyph
@@ -166,7 +166,7 @@ open Fonts
 #eval do
   let .ok font := Font.ofFile (← IO.FS.readBinFile "NotoSans.ttf") | throw (IO.userError "no font")
   return (Rules.broken font, Rules.broken font .should)
--- (["recom#name-strings:5"],
+-- (["recom#name-table:7", "recom#name-strings:5"],
 --  ["fvar#instancerecord:9", "fvar#instancerecord:10", "os2#uswindescent:2", "recom#loca-table:1"])
 
 /-- How far a line reaches above and below its baseline, and the space to the next one, at a weight. -/

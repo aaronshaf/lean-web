@@ -3,6 +3,7 @@ import Fonts.Table.Head
 import Fonts.Variations.Metrics
 import Fonts.Gen.Numbers
 import Fonts.Rules.Tables
+import Fonts.Cff.Charstring
 
 /-!
 # The metrics and the classes of a font
@@ -37,21 +38,53 @@ def LineMetrics.spacing (m : LineMetrics) : Rat := m.ascender - m.descender + m.
 bits 7 to 15 says nothing (`os2#fsselection:14,16`). -/
 def usesTypoMetrics (version fsSelection : Nat) : Bool := version ≥ 4 && fsSelection.testBit SelectionBit.USE_TYPO_METRICS
 
-/-- The lines of a font (`os2#stypoascender`, `os2#uswinascent`, `recom#stypoascender-stypodescender-and-stypolinegap`): the typographic
-metrics where the font asks for them, and otherwise those of `hhea`, which are the older ones; the typographic ones again for a font that has
-nothing in `hhea`, and last those for Windows, which have no gap. Each varies with its tag. -/
-def lines (hhea? : Option (Int × Int × Int)) (typo? : Option (Int × Int × Int)) (win? : Option (Nat × Nat)) (isTypo : Bool)
+/-- Whose choice among the metrics of `OS/2` and `hhea` counts (spec 064 FR14). -/
+inductive LineChoice where
+  /-- What the pages say: the flag chooses between the typographic metrics and those for Windows (`os2#stypoascender`, `os2#uswinascent`), and `hhea` is for a font that has none of them. -/
+  | openType
+  /-- CSS Inline Layout 3, §3.2.1 and §3.2.2: the typographic metrics, or those of `hhea` in a font without them, and a gap of at least 0. The flag says nothing. -/
+  | css
+  /-- FreeType 2.15.0, which Firefox and WebKit read fonts with: the typographic metrics by the flag, in a table of any version, else those of `hhea`; where these are 0 the typographic ones, and last
+  those for Windows. -/
+  | freeType
+  /-- skrifa 0.49.0, which Chromium reads fonts with: the same as FreeType, but an ascender is above the baseline and a descender below it, whatever their signs are. -/
+  | skrifa
+deriving Repr, DecidableEq, Inhabited
+
+def LineChoice.isLibrary (choice : LineChoice) : Bool := choice matches .freeType | .skrifa
+
+/-- The lines of a font by a choice. `hasc`, `hdsc` and `hlgp` are the tags of the typographic metrics, and `hcla` and `hcld` those of the ones for Windows (`mvar#value-tags`): nothing changes what
+`hhea` says. The libraries add the first three to whatever they took. `flag` is bit 7 of `fsSelection`, and `version` that of the table: before version 4 the bit says nothing (`os2#fsselection:14`),
+but the libraries look at it all the same. -/
+def lines (choice : LineChoice) (hhea? : Option (Int × Int × Int)) (typo? : Option (Int × Int × Int)) (win? : Option (Nat × Nat)) (version : Nat) (flag : Bool)
     (v? : Option ValueVariations) (instance_ : Array Int) : Read LineMetrics := do
   let varied (m : Int × Int × Int) : Read LineMetrics := do
     return { ascender := ← valueAt v? instance_ "hasc" m.1, descender := ← valueAt v? instance_ "hdsc" m.2.1, gap := ← valueAt v? instance_ "hlgp" m.2.2 }
+  let windows (above below : Nat) : Read LineMetrics := do
+    if choice.isLibrary then varied (above, -below, 0)
+    else return { ascender := ← valueAt v? instance_ "hcla" above, descender := -(← valueAt v? instance_ "hcld" below), gap := 0 }
+  let ofHhea (m : Int × Int × Int) : Read LineMetrics := if choice.isLibrary then varied m else return ⟨m.1, m.2.1, m.2.2⟩
   let isThere (m : Int × Int × Int) : Bool := m.1 ≠ 0 || m.2.1 ≠ 0
-  match typo?, hhea?, win? with
-  | some typo, some h, _ => if isTypo || (!isThere h && isThere typo) then varied typo else varied h
-  | some typo, none, _ => varied typo
-  | none, some h, _ => varied h
-  | none, none, some (above, below) =>
-    return { ascender := ← valueAt v? instance_ "hcla" above, descender := -(← valueAt v? instance_ "hcld" below), gap := 0 }
-  | none, none, none => return ⟨0, 0, 0⟩
+  match choice with
+  | .openType => match typo?, win?, hhea? with
+    | some typo, some (above, below), _ => if version ≥ 4 && flag then varied typo else windows above below
+    | some typo, none, _ => varied typo
+    | none, some (above, below), _ => windows above below
+    | none, none, some h => ofHhea h
+    | none, none, none => return ⟨0, 0, 0⟩
+  | .css =>
+    let m ← match typo?, hhea? with
+      | some typo, _ => varied typo
+      | none, some h => ofHhea h
+      | none, none => pure ⟨0, 0, 0⟩
+    return { m with gap := max 0 m.gap }
+  | .freeType | .skrifa =>
+    let m ← match typo?.filter fun typo => flag || (!hhea?.any isThere && isThere typo), hhea?.filter isThere, win? with
+      | some typo, _, _ => varied typo
+      | none, some h, _ => ofHhea h
+      | none, none, some (above, below) => windows above below
+      | none, none, none => pure ⟨0, 0, 0⟩
+    return if choice = .skrifa then { m with ascender := m.ascender.abs, descender := -m.descender.abs } else m
 
 /-- The box to which a line of glyphs is cut where something has to be (`os2#uswinascent:1`, `os2#uswindescent:1`): from this far above the
 baseline to this far below it. -/
@@ -86,9 +119,9 @@ def oldAverageWidth (letters : List Nat) (space : Nat) : Rat :=
 /-! ## Classes -/
 
 /-- The class of a weight on the axis `wght`, and that of a width on `wdth`, which has nine of them (`os2#usweightclass`,
-`os2#uswidthclass`): each width stands for a percentage, and a value is of the class whose percentage is nearest. -/
+`os2#uswidthclass`): each width stands for a percentage, and a value between two of them has a class between theirs, which is rounded (`Rules.ofFvar.widthClassOf`). -/
 def weightOf (wght : Rat) : Nat := (max 1 (min 1000 wght) + 1 / 2).floor.toNat
-def widthOf (wdth : Rat) : Nat := Rules.ofFvar.widthClassOf (wdth * 0x10000).floor
+def widthOf (wdth : Rat) : Nat := Rules.ofFvar.widthClassOf wdth
 
 /-- The class and the subclass of a family (`os2#sfamilyclass`, `ibmfc#`): the high byte and the low one. A number that is reserved says
 nothing of what the family is like. -/
@@ -104,10 +137,10 @@ def isReservedClass (sFamilyClass : Int) : Bool :=
   !(subclasses.any fun (c, all) => c = class_ && all.contains subclass)
 
 /-- How alike two families are, for a font that takes the place of a missing one (`ibmfc#:1,2`): 2 for the same subclass, 1 for the same class,
-and nothing for others and for reserved numbers. -/
+and nothing for others and for reserved numbers. The subclasses 0 and 15 say of no family what it is like: they are for one that has none, and for all that fit into no other. -/
 def likeness (a b : Int) : Nat :=
   if isReservedClass a || isReservedClass b || (familyClass a).1 = 0 then 0
-  else if familyClass a = familyClass b then 2 else if (familyClass a).1 = (familyClass b).1 then 1 else 0
+  else if familyClass a = familyClass b && ![0, 15].contains (familyClass a).2 then 2 else if (familyClass a).1 = (familyClass b).1 then 1 else 0
 
 /-- The Unicode ranges that a font says it is for: the numbers of the bits of the four fields (`os2#ulunicoderange`), and the code pages by
 those of the two others (`os2#ulcodepagerange`). -/
@@ -127,12 +160,13 @@ inductive Embedding where
   | installable
 deriving DecidableEq, Repr, Inhabited
 
-/-- What the first four bits say (`os2#fstype:4,5`). Of a font of versions 0 to 2 that has several of them the one that lets it do the most
-counts (`os2#fstype:7,8`), and the same is done for later ones, which are not to have that. -/
+/-- What the first four bits say (`os2#fstype:4`). Of a font of versions 0 to 2 that has several of them the one that lets it do the most
+counts (`os2#fstype:7,8`), and the same is done for later ones, which are not to have that. A font is restricted only when its bit stands alone, also beside bit 0, which has no meaning
+(`os2#fstype:5`). -/
 def embedding (fsType : Nat) : Embedding :=
   if fsType.testBit 3 then .editable
   else if fsType.testBit 2 then .preview
-  else if fsType.testBit 1 then .restricted
+  else if fsType % 16 = 2 then .restricted
   else .installable
 
 /-- Whether all of the font has to go into the document, and whether only its bitmaps can: bits 8 and 9, which versions 0 and 1 do not have
@@ -172,13 +206,13 @@ def isThereInPclt (complement : List Int) (bit : Nat) : Bool :=
 
 end Metrics
 
-/-- The lines of a font at an instance. -/
-def Font.lineMetrics (f : Font) (instance_ : Array Int := #[]) : Read Metrics.LineMetrics := do
+/-- The lines of a font at an instance, as the pages choose among its metrics or as somebody else does. -/
+def Font.lineMetrics (f : Font) (instance_ : Array Int := #[]) (choice : Metrics.LineChoice := .openType) : Read Metrics.LineMetrics := do
   let os2? ← f.os2?
   let hhea? ← if Rules.has f "hhea" then some <$> f.hhea else pure none
   let typo? := os2?.bind (·.typo?)
-  Metrics.lines (hhea?.map fun h => (h.ascender, h.descender, h.lineGap)) (typo?.map fun t => (t.sTypoAscender, t.sTypoDescender, t.sTypoLineGap))
-    (typo?.map fun t => (t.usWinAscent, t.usWinDescent)) (os2?.any fun t => Metrics.usesTypoMetrics t.base.version t.base.fsSelection)
+  Metrics.lines choice (hhea?.map fun h => (h.ascender, h.descender, h.lineGap)) (typo?.map fun t => (t.sTypoAscender, t.sTypoDescender, t.sTypoLineGap))
+    (typo?.map fun t => (t.usWinAscent, t.usWinDescent)) ((os2?.map (·.base.version)).getD 0) (os2?.any (·.base.fsSelection.testBit SelectionBit.USE_TYPO_METRICS))
     (← f.mvar?) instance_
 
 /-! ## Rules -/
@@ -222,7 +256,7 @@ def ofOs2 : List Rule := [
   .about (fun f => if isVariable f && has f "hhea" then typo? f else return none) "os2#os2-table-and-opentype-font-variations:2" (fun f (_, t) => do
     let h ← f.hhea
     return (h.ascender, h.descender, h.lineGap) = (t.sTypoAscender, t.sTypoDescender, t.sTypoLineGap)) .should,
-  .about (fun f => if hasTrueType f then os2? f else return none) "os2#xavgcharwidth:1" (fun f t => do
+  .about (fun f => if hasTrueType f then os2? f else return none) "os2#xavgcharwidth" (fun f t => do
     let metrics ← f.horizontalMetrics
     let widths ← (List.range (← f.numGlyphs)).mapM fun glyph => return (← metrics.get glyph).advance
     return t.version < 3 || ((t.xAvgCharWidth : Rat) - Metrics.averageWidth widths).floor.natAbs ≤ 1) .should]
@@ -238,7 +272,10 @@ def isSymbolFont (f : Font) : Read Bool := do
 /-- What the recommendations ask of a font (`recom`). -/
 def ofRecom : List Rule :=
   [.about (fun f => return some f.tables.toList) "recom#table-alignment:1" fun _ all => return all.all (·.offset % 4 = 0),
-   .about trueType? "recom#glyph-0-the-notdef-glyph:2" (fun _ g => return (← g.get 0).isSome) .should,
+   .about (fun f => do
+      if let some g ← f.glyphs? then return some (← g.get 0).isSome
+      let some t ← f.cff? | return none
+      return some (!(← Cff.exactOutline t (← f.head).unitsPerEm 0 1000000).points.isEmpty)) "recom#glyph-0-the-notdef-glyph:2" (fun _ hasOutline => return hasOutline) .should,
    .about (fun f => return if has f "glyf" then some (has f "CFF " || has f "CFF2") else none) "recom#mixing-outline-formats:1" (fun _ both => return !both) .should,
    .about (fun f => if has f "hdmx" then head? f else return none) "recom#hdmx-table:1" (fun _ h => return h.flags.testBit 2 || h.flags.testBit 4) .should,
    .about (fun f => if hasTrueType f then head? f else return none) "recom#hdmx-table:2" (fun f h => return has f "hdmx" || !(h.flags.testBit 2 || h.flags.testBit 4)) .should,
@@ -247,33 +284,37 @@ def ofRecom : List Rule :=
       return hdmxSizes.all own.contains) .should,
    .about (fun f => if has f "CFF " then some <$> f.hhea else return none) "recom#hmtx-table:1" fun f h => return h.numberOfHMetrics = (← f.numGlyphs),
    .about trueType? "recom#loca-table:1" (fun _ g => return !g.long || (← list g.offsets).all (· % 2 = 0)) .should,
-   .about (fun f => if has f "LTSH" then head? f else return none) "recom#ltsh-table:1" (fun _ h => return h.flags.testBit 2 || h.flags.testBit 4) .should,
+   .about (fun f => if hasTrueType f then head? f else return none) "recom#ltsh-table:1" (fun f h => return has f "LTSH" || !(h.flags.testBit 2 || h.flags.testBit 4)) .should,
    .about (fun f => if has f "CFF " || has f "CFF2" then some <$> f.maxp else return none) "recom#maxp-table:1" fun _ (_, more) => return more.isNone,
    .about names? "recom#name-table:6" fun _ t => return isChain (fun a b => List.le [a.platformID, a.encodingID, a.languageID, a.nameID] [b.platformID, b.encodingID, b.languageID, b.nameID]) (← list t.nameRecord),
    .about names? "recom#name-table:5" (fun _ t => do
-      let own := (← list t.nameRecord).filter (·.platformID = Platform.windows)
-      return own.isEmpty || own.any (·.languageID = 0x0409)) .should,
+      -- each name that a platform has in some language it has in English
+      let own ← list t.nameRecord
+      let english : List (Nat × Nat) := [(Platform.windows, 0x0409), (Platform.macintosh, 0)]
+      return own.all fun r => match english.lookup r.platformID with
+        | some language => own.any fun q => q.platformID = r.platformID && q.nameID = r.nameID && q.languageID = language
+        | none => true) .should,
    .about names? "recom#name-table:7" fun f t => do
       let some h ← cmap? f | return true
       let ids := (← list h.encodingRecords).map fun r => (r.platformID, r.encodingID)
-      return (← list t.nameRecord).all fun r => r.platformID ≠ Platform.windows || ids.contains (r.platformID, r.encodingID) || r.encodingID = 1,
+      return (← list t.nameRecord).all fun r => ids.contains (r.platformID, r.encodingID),
    .about (fun f => if isVariable f then names? f else return none) "recom#name-strings:5" fun _ t => do
       let own := (← list t.nameRecord).map (·.nameID)
       return own.contains 16 && own.contains 17,
    .about names? "recom#name-strings:7" fun _ t => do
-      -- the name for PostScript: printable, without the ten characters that say something there
+      -- the two names for PostScript: the same, printable, and without the ten characters that say something there. Others with this number can be ignored (`recom#name-strings:6`)
       let forbidden := "[](){}<>/%".toList.map Char.toNat
-      (← list t.nameRecord).allM fun r => do
-        if r.nameID ≠ 6 then return true
-        let b ← r.stringOffset.bytes
-        let bytes ← (List.range r.length).mapM b.u8
-        let codes := if r.platformID = Platform.macintosh then bytes else (bytes.zipIdx.filter (·.2 % 2 = 1)).map (·.1)
-        return codes.all fun c => 33 ≤ c && c ≤ 126 && !forbidden.contains c,
+      let named (platform encoding language : Nat) := do
+        return (← list t.nameRecord).find? fun r => r.nameID = 6 && r.platformID = platform && r.encodingID = encoding && r.languageID = language
+      let macintosh ← (← named Platform.macintosh 0 0).mapM fun r => do (List.range r.length).mapM (← r.stringOffset.bytes).u8
+      let windows ← (← named Platform.windows 1 0x409).mapM fun r => do return (← units? r.stringOffset r.length).getD [0]
+      let isPlain (codes : List Nat) : Bool := codes.all fun c => 33 ≤ c && c ≤ 126 && !forbidden.contains c
+      return macintosh.all isPlain && windows.all isPlain && (macintosh.isNone || windows.isNone || macintosh = windows),
    .about (fun f => do if ← isSymbolFont f then os2? f else return none) "recom#panose-values:1" fun _ t => return (← list t.panose).head? = some 5,
    .about (fun f => do if ← isSymbolFont f then names? f else return none) "recom#non-standard-symbol-fonts:2" fun _ t => return (← list t.nameRecord).all fun r => r.platformID ≠ Platform.windows || r.encodingID = 0,
    .about (fun f => do if ← isSymbolFont f then os2? f else return none) "recom#non-standard-symbol-fonts:4" fun _ t => return (← list t.panose).head? = some 5,
    .about (fun f => do if ← isSymbolFont f then cmap? f else return none) "recom#non-standard-symbol-fonts:5" fun _ h => do
-      (← list h.encodingRecords).allM fun r => return (r.platformID, r.encodingID) ≠ (3, 0) || (← (← r.subtableOffset.bytes).u16 0) = 4,
+      ((← list h.encodingRecords).filter fun r => (r.platformID, r.encodingID) = (3, 0)).allM fun r => return (← (← r.subtableOffset.bytes).u16 0) = 4,
    needs "recom#opentype-cjk-font-guidelines:1" (fun f => has f "vhea" || has f "vmtx") ["vhea", "vmtx"],
    needs "recom#opentype-cjk-font-guidelines:2" (fun f => has f "vhea" && (has f "CFF " || has f "CFF2")) ["VORG"] .should,
    needs "recom#kern-table:6" (fun f => isVariable f && has f "kern") ["GPOS"] .should,

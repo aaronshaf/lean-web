@@ -1,3 +1,4 @@
+import Fonts.Gen.Name
 import Fonts.Gen.Space
 import Fonts.Sfnt
 
@@ -49,12 +50,21 @@ structure NamedInstance where
 deriving Repr, DecidableEq, Inhabited
 
 /-- All named instances of a font: those that have a record, in their order, and before them the default one if none of them is it (`fvar#instancerecord:8,11`). That one has the names of the font
-itself, 2 for its style and 6 for PostScript (`fvar#instancerecord:9,10`). -/
-def VariationSpace.namedInstances (s : VariationSpace) : Read (List NamedInstance) := do
+itself (`fvar#instancerecord:9,10`): 6 for PostScript, and for its style 17, the typographic subfamily, or 2 in a font without that (`name/Name IDs`, 17). -/
+def Font.namedInstances (f : Font) : Read (List NamedInstance) := do
+  let some s ← f.variationSpace? | return []
   let own ← (← s.instances.toArray).toList.mapM fun r => do
     return { name := r.subfamilyNameID, postScriptName? := r.postScriptNameID.filter (· ≠ 0xFFFF), values := (← r.coordinates.coordinates.toArray).toList }
   let default := s.axes.toList.map (·.defaultValue)
-  return if own.any (·.values = default) then own else { name := 2, postScriptName? := some 6, values := default } :: own
+  if own.any (·.values = default) then return own
+  let names ← match ← f.known? (.of "name") Name.NamingTable.read with
+    | some (_, t) => t.nameRecord.toArray
+    | none => pure #[]
+  return { name := if names.any (·.nameID = 17) then 17 else 2, postScriptName? := some 6, values := default } :: own
+
+/-- The value that an instance has on an axis for one that somebody asks for: the nearest one that the font has (`fvar#variation-instance-selection:2,3`), and none on an axis that it has not. -/
+def VariationSpace.valueOn? (s : VariationSpace) (tag : String) (value : Rat) : Option Rat :=
+  (s.axes.toList.find? (·.axisTag = .of tag)).map fun a => max (a.minValue / 0x10000 : Rat) (min (a.maxValue / 0x10000 : Rat) value)
 
 /-- The table `avar`, if the font has one. -/
 def Font.avar? (f : Font) : Read (Option Avar) := do

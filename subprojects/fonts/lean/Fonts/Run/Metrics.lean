@@ -12,7 +12,7 @@ of its table directory, by names of ours (`DirectoryRule`); and the tables that 
 
 `{"metrics": "all", "of": "<path>", "axes": [["wght", 1301, 2], …], "size": <twentieths of a point>, "like": "<path of another font>"}`: its lines, the scripts above and below them, its strokes
 and its classes at a place on its axes, here at a weight of 650.5. A number that need not be whole is a fraction, `[1301, 2]`. Its named instances have the numbers of their names, and values in
-1/65536 as `fvar` has them.
+1/65536 as `fvar` has them. `"choice"` says whose choice among the metrics of lines counts (`Metrics.LineChoice`): `"OpenType"`, `"CSS"`, `"FreeType"` or `"skrifa"`.
 -/
 
 namespace Fonts.Run
@@ -45,7 +45,8 @@ private def letterWidths? (f : Font) : Read (Option (List Nat × Nat)) := do
   let width (c : Nat) : Read Nat := do return (← metrics.get (← mapping.glyph c)).advance
   return some (← (List.range' 0x61 26).mapM width, ← width 0x20)
 
-/-- What `OS/2` says at an instance, each value with its tag of `MVAR` (`mvar#value-tags`). `user` are the values of the axes, by which a weight and a width have a class of their own. -/
+/-- What `OS/2` says at an instance, each value with its tag of `MVAR` (`mvar#value-tags`). `user` are the values of the axes that the font has, by which a weight and a width have a class of their own
+(`dvaraxistag_wght#additional-information`, `dvaraxistag_wdth#additional-information`). -/
 private def ofOs2 (f : Font) (t : Os2) (instance_ : Array Int) (user : List (String × Rat)) (size : Nat) : Read (List (String × Json)) := do
   let v? ← f.mvar?
   let base := t.base
@@ -94,17 +95,20 @@ private def ofPclt (t : Pclt.Pclt) : Read Json := do
     ("characters", numbers ((List.range 64).filter (Metrics.isThereInPclt complement.toList)))]
 
 /-- All of it, at the values of some axes. -/
-def metricsOf (f : Font) (user : List (String × Rat)) (size : Nat) (other? : Option Font) : Read Json := do
-  let instance_ ← f.instance (user.map fun (tag, value) => (.of tag, ofDouble value))
-  let lines ← f.lineMetrics instance_
+def metricsOf (f : Font) (asked : List (String × Rat)) (size : Nat) (other? : Option Font) (choice : Metrics.LineChoice := .openType) : Read Json := do
+  let instance_ ← f.instance (asked.map fun (tag, value) => (.of tag, ofDouble value))
+  -- as for the instance, the last value for a tag counts
+  let user ← match ← f.variationSpace? with
+    | some space => pure (asked.reverse.filterMap fun (tag, value) => (space.valueOn? tag value).map (tag, ·))
+    | none => pure []
+  let lines ← f.lineMetrics instance_ choice
   let os2? ← f.os2?
   let own ← match os2? with | some t => ofOs2 f t instance_ user size | none => pure []
   let pclt? ← (← f.known? (.of "PCLT") Pclt.Pclt.read).mapM fun (_, t) => ofPclt t
   let like ← match os2?, ← other?.bindM (·.os2?) with
     | some a, some b => pure (.num (Metrics.likeness a.base.sFamilyClass b.base.sFamilyClass : Nat))
     | _, _ => pure .null
-  let named ← match ← f.variationSpace? with | some space => space.namedInstances | none => pure []
-  let instances := named.map fun i => .arr [.num i.name, optional i.postScriptName? fun n => .num (n : Int), .arr (i.values.map .num)]
+  let instances := (← f.namedInstances).map fun i => .arr [.num i.name, optional i.postScriptName? fun n => .num (n : Int), .arr (i.values.map .num)]
   return .obj ([("instances", .arr instances), ("lines", .arr ([lines.ascender, lines.descender, lines.gap, lines.spacing].map fraction))] ++ own ++ [("pclt", pclt?.getD .null), ("likeness", like)])
 
 /-- The values of axes that a request has. -/
@@ -117,7 +121,13 @@ def axesOf (request : Json) : Except String (List (String × Rat)) := ((request.
 /-- The answer to a request about a font, with the other font that it names. -/
 def metrics (f : Font) (other? : Option Font) (request : Json) : Except String Json := do
   let user ← axesOf request
-  match metricsOf f user (((request.field? "size").bind Json.nat?).getD 0) other? with
+  let choice ← match request.field? "choice" with
+    | none | some (.str "OpenType") => pure Metrics.LineChoice.openType
+    | some (.str "CSS") => pure .css
+    | some (.str "FreeType") => pure .freeType
+    | some (.str "skrifa") => pure .skrifa
+    | some _ => throw "lines are chosen as by OpenType, CSS, FreeType or skrifa"
+  match metricsOf f user (((request.field? "size").bind Json.nat?).getD 0) other? choice with
   | .ok all => return all
   | .error fault => return .obj [("fault", .str (words fault))]
 

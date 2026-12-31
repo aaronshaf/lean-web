@@ -72,10 +72,11 @@ def cff (charStrings : List (List UInt8)) (top privateDict : List UInt8 := []) (
 
 /-- A font `CFF2` with an axis, and with one region on it that has this peak and end, unless `regions` has others, each with a start, a
 peak and an end for each axis. `length?` is what the store says of its own length, `axisCount` how many axes `fvar` has, `others` are more
-tables, and `fontDict` and `topDict` are what the FontDICT and the TopDICT begin with. With `isWide` the offsets of the charstrings have two bytes. -/
+tables, and `fontDict` and `topDict` are what the FontDICT and the TopDICT begin with. With `isWide` the offsets of the charstrings have two bytes, and `afterPrivate` is
+what follows the Private DICT. -/
 def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : List (List Int) := [[0, peak, peak]])
     (length? : Option Nat := none) (axisCount : Nat := 1) (others : List (String × List UInt8) := [])
-    (privateDict fontDict topDict : List UInt8 := []) (isWide : Bool := false) : ByteArray :=
+    (privateDict fontDict topDict : List UInt8 := []) (isWide : Bool := false) (afterPrivate : List UInt8 := []) : ByteArray :=
   let index2 (objects : List (List UInt8)) (isWide : Bool := false) : List UInt8 := words [0] ++ index objects isWide
   let count : Int := regions.length
   let axesOfRegions : Int := ((regions.headD [0, 0, 0]).length / 3 : Nat)
@@ -89,7 +90,7 @@ def cff2 (charStrings : List (List UInt8)) (peak : Int := 0x4000) (regions : Lis
   let fonts (at_ : Nat) := index2 [fontDict ++ number privateDict.length ++ number at_ ++ [18]]
   let regions := start + glyphs.length + (fonts 0).length
   fontFile (Tag.of "OTTO").code ([
-    ("CFF2", before (dict start (start + glyphs.length) regions) ++ glyphs ++ fonts (regions + store.length) ++ store ++ privateDict),
+    ("CFF2", before (dict start (start + glyphs.length) regions) ++ glyphs ++ fonts (regions + store.length) ++ store ++ privateDict ++ afterPrivate),
     ("fvar", axes axisCount),
     ("head", headTable 1000 200),
     ("maxp", words [0, 0x5000, charStrings.length])] ++ others)

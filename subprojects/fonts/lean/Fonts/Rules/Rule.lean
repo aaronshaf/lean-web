@@ -21,6 +21,10 @@ import Fonts.Gen.Cmap
 import Fonts.Gen.Pclt
 import Fonts.Gen.Bitmap
 import Fonts.Gen.Registry
+import Fonts.Gen.Gdef
+import Fonts.Gen.Base
+import Fonts.Gen.Colr
+import Fonts.Cff.Table
 
 /-!
 # What a font has to be
@@ -39,7 +43,7 @@ deriving DecidableEq, Repr, Inhabited
 
 /-- One rule: the sentence of the specification, and whether a font holds it. `none` says that it is not about this font. -/
 structure Rule where
-  /-- `page#section:n`, with the number of the sentence there. -/
+  /-- `page#section:n`, with the number of the sentence there, or `page#section` for what the section says as a whole. -/
   source : String
   strength : Strength := .must
   holds? : Font → Read (Option Bool)
@@ -110,6 +114,24 @@ def trueType? (f : Font) : Read (Option TrueType.Glyphs) := f.glyphs?
 def os2? (f : Font) : Read (Option Os2Base) := return (← f.os2?).map (·.base)
 def names? (f : Font) : Read (Option Name.NamingTable) := return (← f.known? (.of "name") Name.NamingTable.read).map (·.2)
 def cmap? (f : Font) : Read (Option Cmap.Header) := return (← f.known? (.of "cmap") Cmap.Header.read).map (·.2)
+
+/-- The language of a mapping (`cmap#use-of-the-language-field-in-cmap-subtables`), whose place depends on the format. Format 14 has none. -/
+def languageOf (r : Cmap.EncodingRecord) : Read Nat := do
+  let b ← r.subtableOffset.bytes
+  let format ← b.u16 0
+  if format = 14 then return 0 else if [8, 10, 12, 13].contains format then b.u32 8 else b.u16 4
+
+/-- The numbers of 16 bits that a string of so many bytes has, or nothing for an odd number of bytes. -/
+def units? (p : Place) (length : Nat) : Read (Option (List Nat)) := do
+  if length % 2 = 1 then return none
+  let b ← p.bytes
+  some <$> (List.range (length / 2)).mapM fun k => b.u16 (2 * k)
+
+/-- Whether numbers of 16 bits are UTF-16: each first half of a pair has its second one behind it, and none of these stands alone. -/
+def isUtf16 : List Nat → Bool
+  | [] => true
+  | [a] => !(0xD800 ≤ a && a < 0xE000)
+  | a :: b :: rest => if 0xD800 ≤ a && a < 0xDC00 then 0xDC00 ≤ b && b < 0xE000 && isUtf16 rest else !(0xDC00 ≤ a && a < 0xE000) && isUtf16 (b :: rest)
 
 /-- Every glyph that has a description, with its number. -/
 def descriptions (g : TrueType.Glyphs) : Read (List (Nat × TrueType.GlyphDescription)) :=

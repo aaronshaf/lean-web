@@ -8,6 +8,15 @@ first (`merg#:5`), and no browser reads it. -/
 
 namespace Fonts.Merg
 
+/-! ## Classes -/
+
+/-- Whether the glyphs of the class definitions come one after the other, in the order in which the definitions are read (`merg#table-formats:3`). `ranges` has the first and the last glyph of each
+range, and its class. -/
+def areInOrder : (ranges : List (Nat × Nat × Nat)) → Bool
+  | a :: b :: rest => a.1 ≤ a.2.1 && a.2.1 < b.1 && areInOrder (b :: rest)
+  | [a] => a.1 ≤ a.2.1
+  | [] => true
+
 /-! ## Processing -/
 
 /-- Glyphs of a run that are handled as one (`merg#processing`). -/

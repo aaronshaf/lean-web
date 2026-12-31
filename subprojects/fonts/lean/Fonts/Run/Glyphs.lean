@@ -33,11 +33,11 @@ def charactersOf (f : Font) (request : Json) : Except String Json := do
     | .arr [c] => match c.nat? with | some c => pure (c, none) | none => throw "a character is a number"
     | .arr [c, selector] => match c.nat?, selector.nat? with | some c, some selector => pure (c, some selector) | _, _ => throw "a character is a number"
     | _ => throw "a character has at most one selector"
-  -- the language of a mapping is where its format has it, and that of the Macintosh platform is one of its numbers and one more
+  -- the language of a mapping of the Macintosh platform is one of its numbers and one more
   let mappingJson (r : Cmap.EncodingRecord) : Read Json := do
     let b ← r.subtableOffset.bytes
     let format ← b.u16 0
-    let language ← if format = 14 then pure 0 else if [8, 10, 12, 13].contains format then b.u32 8 else b.u16 4
+    let language ← Rules.languageOf r
     let own : Json := if r.platformID = Platform.macintosh then optional (Cmap.macintoshLanguage? language) fun n => .num (n : Int) else .null
     return .arr [.num (r.platformID : Int), .num (r.encodingID : Int), .num (format : Int), own]
   let answer : Read Json := do
@@ -51,15 +51,18 @@ def charactersOf (f : Font) (request : Json) : Except String Json := do
   | .ok answer => return answer
   | .error fault => return .obj [("fault", .str (words fault))]
 
-/-- What the entries of `MERG` say of the glyphs of a run. Without the table all of them are merged (`merg#:5`). -/
+/-- What the entries of `MERG` say of the glyphs of a run. Without the table all of them are merged (`merg#:5`), and so they are with one that is ignored, since its glyphs are out of order
+(`merg#table-formats:3`). -/
 def mergedOf (f : Font) (request : Json) : Except String Json := do
   let some run := ((request.field? "merged").bind Json.arr?).bind (·.mapM Json.nat?) | throw "glyphs are numbers"
   let isRightToLeft := ((request.field? "isRightToLeft").bind Json.bool?).getD false
   let answer : Read (List Merg.MergeGroup) := do
-    let some (_, h) ← f.known? (.of "MERG") Merg.MergHeader.read | return if run.isEmpty then [] else [⟨run.length, true, 0⟩]
+    let all : List Merg.MergeGroup := if run.isEmpty then [] else [⟨run.length, true, 0⟩]
+    let some (_, h) ← f.known? (.of "MERG") Merg.MergHeader.read | return all
     let ranges ← match ← h.offsetToClassDefOffsets.get? with
       | some t => do (← t.classDefOffsets.toArray).toList.mapM fun l => do Common.ClassDef.ranges (← l.get)
       | none => pure []
+    if !Merg.areInOrder ranges.flatten then return all
     let rows ← (← (← h.mergeDataOffset.get).mergeEntryRows.toArray).mapM (·.mergeEntries.toArray)
     let entry (a b : Nat) : Nat := ((rows[a]?.bind (·[b]?)).getD 0)
     return Merg.mergeGroups h.mergeClassCount (fun a b => .of (entry a b) isRightToLeft) (run.map (Common.classOf ranges.flatten))
@@ -81,15 +84,21 @@ private def paintingJson : Cff.Table.Painting → Json
   | .filled => .str "filled"
   | .stroked width => .arr [.str "stroked", fraction width]
 
-/-- The advance of a glyph at an instance: that of `hmtx`, and what `HVAR` adds to it. A font without `hmtx` has none. -/
-private def advance? (f : Font) (instance_ : Coordinates) (glyph : Nat) : Read (Option Rat) := do
+/-- The advance of a glyph at an instance: that of `hmtx` with what `HVAR` adds to it, or in a font with TrueType outlines and no `HVAR` the way between its phantom points, which vary with the
+outline (`hvar#:1`). A font without `hmtx` has none. -/
+private def advance? (f : Font) (outlines : Outlines) (instance_ : Coordinates) (glyph : Nat) : Read (Option Rat) := do
   if !Rules.has f "hmtx" then return none
-  let stored := (← (← f.horizontalMetrics).get glyph).advance
-  match ← f.hvar? with
-  | none => return some stored
-  | some v =>
+  let stored : Rat := (← (← f.horizontalMetrics).get glyph).advance
+  if instance_.all (· = 0) then return some stored
+  match ← f.hvar?, outlines with
+  | some v, _ =>
     let (outer, inner) ← v.advanceRow glyph
     return some (stored + (← v.store.delta outer inner instance_))
+  | none, .trueType s =>
+    let options : OutlineOptions := {}
+    let (g, _) ← s.glyph options.mostNesting [] glyph options.mostWork
+    return some (g.phantoms[1]!.1 - g.phantoms[0]!.1)
+  | none, _ => return some stored
 
 /-- What a font says of one glyph. -/
 private def glyphJson (f : Font) (outlines : Outlines) (name? : Nat → Option String) (instance_ : Coordinates) (size? : Option Rat) (glyph : Nat) : Read Json := do
@@ -101,7 +110,7 @@ private def glyphJson (f : Font) (outlines : Outlines) (name? : Nat → Option S
       pure (.arr (path.map fun c => .arr (pointJson c.start :: c.segments.map segmentJson)))
     | _, _ => pure .null
   return .obj [
-    ("glyph", .num (glyph : Int)), ("name", ((name? glyph).map .str).getD .null), ("advance", ((← advance? f instance_ glyph).map fraction).getD .null), ("painting", paintingJson painting),
+    ("glyph", .num (glyph : Int)), ("name", ((name? glyph).map .str).getD .null), ("advance", ((← advance? f outlines instance_ glyph).map fraction).getD .null), ("painting", paintingJson painting),
     ("points", .arr (outline.points.toList.map fun p => .arr [fraction p.x, fraction p.y, .str (kindName p.kind)])), ("ends", numbers outline.ends.toList), ("path", path)]
 
 def glyphsOf (f : Font) (request : Json) : Except String Json := do

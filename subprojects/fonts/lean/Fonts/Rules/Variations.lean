@@ -71,18 +71,19 @@ def ofFvar : List Rule := [
     return own.all fun t => (defaultOf s "wght").all (· = (t.base.usWeightClass : Int) * 0x10000),
   .about (fun f => do if has f "OS/2" then fvar? f else return none) "dvaraxistag_wdth#additional-information:1" fun f s => do
     let own ← f.os2?
-    return own.all fun t => (defaultOf s "wdth").all fun width => widthClassOf width = t.base.usWidthClass,
+    return own.all fun t => (defaultOf s "wdth").all fun width => widthClassOf (width / 0x10000 : Rat) = t.base.usWidthClass,
   .about (fun f => do if has f "post" then fvar? f else return none) "dvaraxistag_slnt#additional-information:3" fun f s => do
     let own ← f.known? (.of "post") Post.PostHeader.read
     return own.all fun (_, t) => (defaultOf s "slnt").all (· = t.italicAngle)]
 where
-  /-- The width class with the percentage that is nearest to a value (`os2#uswidthclass`). -/
-  widthClassOf (width : Int) : Nat :=
-    let classes : List (Nat × Int) := [(1, 500), (2, 625), (3, 750), (4, 875), (5, 1000), (6, 1125), (7, 1250), (8, 1500), (9, 2000)]
-    let far (percent : Int) : Nat := (10 * width - percent * 0x10000).natAbs
-    match classes with
-    | first :: rest => (rest.foldl (fun best now => if far now.2 < far best.2 then now else best) first).1
-    | [] => 5
+  /-- The width class of a value on `wdth` (`os2#uswidthclass`, `dvaraxistag_wdth#additional-information`): between two of the percentages it is between their classes, and then it is rounded. The
+  page doesn't say how: here a half goes up (`docs/open-points.md`). -/
+  widthClassOf (width : Rat) : Nat :=
+    let rec go : List (Nat × Rat) → Rat
+      | (a, low) :: (b, high) :: rest => if width ≤ high then a + max 0 (width - low) / (high - low) else go ((b, high) :: rest)
+      | [(a, _)] => a
+      | [] => 0
+    (go [(1, 50), (2, 625 / 10), (3, 75), (4, 875 / 10), (5, 100), (6, 1125 / 10), (7, 125), (8, 150), (9, 200)] + 1 / 2).floor.toNat
 
 def ofAvar : List Rule :=
   let maps? (f : Font) : Read (Option (List (List AxisValueMap))) := do
@@ -135,23 +136,24 @@ def ofStat : List Rule :=
   let value (x : AxisLabel) : Option Int := x.values.head?.map (·.2)
   let inside (v : Int) (r : Int × Int) : Bool := r.1 < v && v < r.2
   let overlap (a b : Int × Int) : Bool := max a.1 b.1 < min a.2 b.2
+  -- the values of a combination can be in any order (`stat#axis-value-table-format-4:2`)
+  let inOrder (values : List (Nat × Int)) : List (Nat × Int) := values.mergeSort fun a b => a.1 < b.1 || (a.1 = b.1 && a.2 ≤ b.2)
   [needs "stat#introduction:1" isVariable ["STAT"],
    .about axes? "stat#axis-records:1" fun _ own => return own.all (isNarrowTag ·.axisTag),
    .about axes? "stat#axis-records:2" (fun _ own => return isDistinct (own.map (·.axisTag))) .should,
    .about axes? "stat#axis-records:3" fun _ own => return own.all fun a => a.axisNameID < 26 || isOwnName a.axisNameID,
    .about both? "stat#axis-records:4" fun _ (own, s) => return s.axes.toList.all fun a => own.any fun r => r.axisTag = a.axisTag && r.axisNameID = a.axisNameID,
    .about both? "fvar#:3" fun f (own, s) => do
-    -- the place of each named instance on each axis has a label
+    -- the place of each named instance on each axis has a label: one for this value, where a range has its nominal value for that (`stat#axis-value-table-format-2`), or one for a combination of values
+    -- that the instance has all of
     let some h ← stat? f | return true
     let all ← labels h
-    let hasLabel (axis : VariationAxisRecord) (value : Int) : Bool := match own.findIdx? (·.axisTag = axis.axisTag) with
-      | some k => all.any fun x => match x.range? with
-        | some (low, high) => x.values.any (·.1 = k) && low ≤ value && value ≤ high
-        | none => x.values.contains (k, value)
-      | none => false
-    return (← namedInstances s).all fun (_, place, _) => (s.axes.toList.zip place).all fun (axis, value) => hasLabel axis value,
+    return (← namedInstances s).all fun (_, place, _) =>
+      let at_ := (s.axes.toList.map (·.axisTag.code)).zip place
+      let isHere (x : AxisLabel) : Bool := x.values.all fun (k, value) => ((own[k]?).bind fun r => at_.lookup r.axisTag.code).all (· = value)
+      at_.all fun (tag, _) => all.any fun x => isHere x && x.values.any fun (k, _) => own[k]?.any (·.axisTag.code = tag),
    .about labels? "stat#axis-value-tables:9" fun _ own => return own.all fun x => x.name < 26 || isOwnName x.name,
-   .about labels? "stat#axis-value-tables:11" (fun _ own => return (pairs own).all fun (x, y) => x.values ≠ y.values || x.format ≠ y.format) .should,
+   .about labels? "stat#axis-value-tables:11" (fun _ own => return (pairs own).all fun (x, y) => x.format ≠ y.format || inOrder x.values ≠ inOrder y.values) .should,
    .about labels? "stat#axis-value-tables:12" (fun _ own => return (pairs own).all fun (x, y) => !same 1 3 x y || x.values ≠ y.values) .should,
    .about labels? "stat#axis-value-tables:13" (fun _ own => pure <| (pairs own).all fun (x, y) => !same 1 2 x y || axis x ≠ axis y ||
       (match x.range?, y.range? with
@@ -169,20 +171,34 @@ def ofStat : List Rule :=
       | _, _ => true) .should,
    .about labels? "stat#axis-value-table-format-4:1" (fun _ own => return own.all fun x => x.format ≠ 4 || x.values.length > 1) .should,
    .about labels? "stat#axis-value-table-format-4:2" fun _ own => return own.all fun x => isDistinct (x.values.map (·.1)),
-   .about (fun f => if isVariable f then return none else labels? f) "stat#flags:6" (fun _ (own : List AxisLabel) => pure <| (pairs own).all fun (x, y) =>
-      x.format = 4 || y.format = 4 || (axis x ≠ axis y) || (x.flags % 2 = 1) || (y.flags % 2 = 1)) .should]
+   .about labels? "stat#flags:6" (fun f own => do
+      -- of several tables for an axis one is about an older font, or the axis is one of the font's
+      let varying := ((← fvar? f).map (·.axes.toList.map (·.axisTag))).getD []
+      let tags := ((← axes? f).getD []).map (·.axisTag)
+      let own := own.filter (·.format ≠ 4)
+      return own.all fun x => (own.filter (axis · = axis x)).length = 1 || ((axis x).bind (tags[·]?)).any varying.contains ||
+        own.any fun y => axis y = axis x && Fonts.has y.flags Stat.AxisValueFlag.OLDER_SIBLING_FONT_ATTRIBUTE) .should]
 
 /-! ## The tables of variations -/
 
-/-- The item variation stores of a font: those of `HVAR`, `VVAR` and `MVAR`. -/
-def stores (f : Font) : Read (List ItemVariations) := do
-  return (← f.hvar?).toList.map (·.store) ++ (← f.vvar?).toList.map (·.store) ++ (← f.mvar?).toList.map (·.store)
+/-- The item variation stores of a font, each with the table that has it. -/
+def stores (f : Font) : Read (List (String × ItemVariations)) := do
+  let axisCount ← f.axisCount
+  let read (tag : String) (place? : Option Place) : Read (List (String × ItemVariations)) := do
+    let some p := place? | return []
+    return ((← p.read? (ItemVariations.read · axisCount)).map (tag, ·)).toList
+  let own := (← f.hvar?).toList.map (("HVAR", ·.store)) ++ (← f.vvar?).toList.map (("VVAR", ·.store)) ++ (← f.mvar?).toList.map (("MVAR", ·.store))
+  let cff := ((← f.cff?).bind (·.variations?)).toList.map ("CFF2", ·)
+  let gdef ← read "GDEF" ((← f.known? (.of "GDEF") Gdef.Header.read).bind fun (_, h) => h.itemVarStoreOffset.map (·.toPlace))
+  let base ← read "BASE" ((← f.known? (.of "BASE") Base.Header.read).bind fun (_, h) => h.itemVarStoreOffset.map (·.toPlace))
+  let colr ← read "COLR" ((← f.known? (.of "COLR") Colr.Header.read).bind fun (_, h) => h.itemVariationStoreOffset.map (·.toPlace))
+  return own ++ cff ++ gdef ++ base ++ colr
 
-def stores? (f : Font) : Read (Option (List ItemVariations)) := do
+def stores? (f : Font) : Read (Option (List (String × ItemVariations))) := do
   if isVariable f then return some (← stores f) else return none
 
 def regions (f : Font) : Read (List RegionAxisCoordinates) := do
-  (← stores f).flatMapM fun v => do (← list v.regions.variationRegions).flatMapM fun r => list r.regionAxes
+  (← stores f).flatMapM fun (_, v) => do (← list v.regions.variationRegions).flatMapM fun r => list r.regionAxes
 
 def regions? (f : Font) : Read (Option (List RegionAxisCoordinates)) := do
   if isVariable f then return some (← regions f) else return none
@@ -194,13 +210,13 @@ def ofStores : List Rule := [
     r.peakCoord = 0 || (r.startCoord ≥ 0 && r.endCoord ≥ 0) || (r.startCoord ≤ 0 && r.endCoord ≤ 0),
   .about regions? "otvarcommonformats#variation-regions:7" (fun _ all => pure <| all.all fun r =>
     r.peakCoord ≠ 0 || (r.startCoord = 0 && r.endCoord = 0) || (r.startCoord = -0x4000 && r.endCoord = 0x4000)) .should,
-  .about stores? "otvarcommonformats#variation-regions:1" fun _ all => return all.all (·.regions.regionCount < 0x8000),
+  .about stores? "otvarcommonformats#variation-regions:1" fun _ all => return all.all (·.2.regions.regionCount < 0x8000),
   .about stores?
     "otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:1" (fun _ all =>
-      return all.all fun v => v.data.toList.all fun d => d.all (·.wordDeltaCount < 0x8000)) .should,
+      return all.all fun (tag, v) => tag = "COLR" || v.data.toList.all fun d => d.all (·.wordDeltaCount < 0x8000)) .should,
   .about stores?
     "otvarcommonformats#item-variation-store-header-and-item-variation-data-subtables:2" fun _ all =>
-      return all.all fun v => v.data.toList.all fun d => d.all fun d => d.wordDeltaCount % 0x8000 ≤ d.regionIndexCount,
+      return all.all fun (_, v) => v.data.toList.all fun d => d.all fun d => d.wordDeltaCount % 0x8000 ≤ d.regionIndexCount,
   .about (fun f => if has f "gasp" then f.mvar? else return none) "mvar#value-tags:4" fun f v => do
     let some (_, h) ← f.known? (.of "gasp") Hints.GaspHeader.read | return true
     return (v.records.toList.filter fun r => (codes r.valueTag).take 3 = [0x67, 0x73, 0x70]).length < max 1 h.numRanges,
