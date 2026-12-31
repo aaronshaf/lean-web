@@ -177,6 +177,8 @@ Canonical_Unicode_Locale_Identifiers/prose-17 edd5d8c7624f08f2 images
 Canonical_Unicode_Locale_Identifiers/prose-18 a6b90a95a6188c1d images
 Canonical_Unicode_Locale_Identifiers/prose-19 159176c35d43caec images
 Canonical_Unicode_Locale_Identifiers/prose-2 57d0be1293e6f127 images
+Canonical_Unicode_Locale_Identifiers/prose-20 94ce7bd6e40b1296 images
+Canonical_Unicode_Locale_Identifiers/prose-21 7a3b4fdb78ab55e4 images
 Canonical_Unicode_Locale_Identifiers/prose-22 ae65029914102a8b images
 Canonical_Unicode_Locale_Identifiers/prose-23 0a817a5685bb810c images
 Canonical_Unicode_Locale_Identifiers/prose-24 0ecd0af553e9df0b images
@@ -534,6 +536,7 @@ Definiteness/prose-1 2f76772db51bbd37 images
 Definitions/1/intro ddedf58f2dd78066 images
 Definitions/1/item-1 51c4f2dec82f9265 images
 Definitions/1/item-2 850fee8419ff633b images
+Definitions/prose-1 27a8f2dc897d007b images
 Definitions/prose-10 e98ce60e2e687259 images
 Definitions/prose-11 e8224bc39a1e5f56 images
 Definitions/prose-12 e1ea5de71441da06 images
@@ -912,6 +915,7 @@ Legacy_Variants/prose-4 6b9fb77e4eff019d images
 Legacy_Variants/prose-5 4499b400c9f96fa3 images
 Legacy_Variants/prose-6 6052a4c5f411191a images
 Legacy_Variants/prose-7 0ebdc938e0cfba07 images
+Legacy_Variants/requirement-1 22ba10e92bd706c5 images
 Legacy_Variants/table-1 4b3abc522f6ad6e4 images
 Likely_Subtags/1/intro cc48bec50cfb08aa images
 Likely_Subtags/1/item-1 89a9812412a5d9c7 images
@@ -1683,7 +1687,8 @@ Unicode_Emoji_Presentation_Style_Identifier/prose-1 0135c78003acdc66 images
 Unicode_Emoji_Presentation_Style_Identifier/table-1 17b99735c5959b20 images
 Unicode_First_Day_Identifier/prose-1 e6cdfad64090b0f1 images
 Unicode_First_Day_Identifier/table-1 07e22a0973ed8b1b images
-Unicode_Hour_Cycle_Identifier/prose-1 cc974c74a4719111 images
+Unicode_Hour_Cycle_Identifier/prose-1 02f7918a28b5e42b images
+Unicode_Hour_Cycle_Identifier/table-1 6fd6feb58ee64678 images
 Unicode_Language_and_Locale_Identifiers/prose-1 77c0fd6f4da8fac4 images
 Unicode_Language_and_Locale_Identifiers/requirement-1 8f40b8ffd2509d0d images
 Unicode_Line_Break_Style_Identifier/requirement-1 edcbb66547e923cf images
@@ -2308,10 +2313,10 @@ references_attribute/prose-2 74a854b47188a9da images
 references_attribute/requirement-1 e964ee9b6a15cbb0 images
 references_attribute/requirement-2 562a5786dafd5a04 images
 rgScope/prose-1 1b6e28a2e3cec344 images
-rgScope/prose-2 8b93ba811faeee58 images
-rgScope/prose-3 36274694aa61ba29 images
-rgScope/prose-4 4ae56c4633b16043 images
-rgScope/requirement-1 0ccb60cce922224c images
+rgScope/prose-2 671ff0c3521b59a8 images
+rgScope/prose-3 2164f6c70b8c29ff images
+rgScope/prose-4 cccbb9e17a0fbfe5 images
+rgScope/requirement-1 57e8a3446b22877c images
 special/requirement-1 1c78b81d17002248 images
 start/prose-1 fae40e0c71d3e02f images
 start/table-1 fbfecac869d7665b images
@@ -2336,11 +2341,13 @@ unicode_region_subtag_validity/prose-4 061277f7a8852e30 images
 unicode_region_subtag_validity/prose-5 f96688b7e1080b68 images
 unicode_region_subtag_validity/prose-6 d764f3daebad35d7 images
 unicode_region_subtag_validity/requirement-1 d4a3912bd20e66a8 images
+unicode_region_subtag_validity/table-1 2aeb2874c97fc80f images
 unicode_script_subtag_validity/prose-1 f2affd1c14e28bd5 images
 unicode_script_subtag_validity/prose-2 e810374667a7c2cb images
 unicode_script_subtag_validity/prose-3 86806e6b2658aed7 images
 unicode_script_subtag_validity/prose-4 cb5248c0153e3d89 images
 unicode_script_subtag_validity/table-1 cb40a645743f1e7a images
+unicode_script_subtag_validity/table-2 01bc5a1f8e135896 images
 unicode_variant_subtag_validity/prose-1 143ef84d07e8fe6d images
 unicode_variant_subtag_validity/prose-2 e5f250f627ef0b44 images
 unicode_variant_subtag_validity/prose-3 f8d722b4e6da0eea images
