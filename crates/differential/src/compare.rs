@@ -184,8 +184,9 @@ impl Sides {
         let side = &mut self.engines[0];
         let theirs = match side.theirs.ask::<Answer>(request)? {
             Outcome::Answer(answer) if answer.completion != Completion::OutOfSteps => answer,
-            Outcome::Broken(why) => anyhow::bail!("the engine's runner ended: {why}"),
-            _ => return Ok(Found::TooLong),
+            Outcome::Answer(_) | Outcome::OutOfTime | Outcome::OutOfMemory(_) => return Ok(Found::TooLong),
+            Outcome::Broken(why) if is_out_of_memory(&why) => return Ok(Found::TooLong),
+            Outcome::Broken(why) => return Ok(broken(side.engine.name, &side.ours.ask(request)?, why)),
         };
         Ok(judge(side.engine.name, &side.ours.ask(request)?, &theirs))
     }
@@ -237,6 +238,24 @@ impl Sides {
         }
         Ok(())
     }
+}
+
+/// Whether an engine ended because its own memory for objects is full, as V8 says it: with more of it, it might have gone on.
+fn is_out_of_memory(why: &str) -> bool {
+    why.contains("heap out of memory")
+}
+
+/// What it means that an engine ended by itself, or wrote no answer: it is alone with that, whatever the semantics says. Of a program that takes too long here nobody can say what
+/// is right: it may have no end.
+fn broken(engine: &str, ours: &Outcome, why: String) -> Found {
+    let ours = match ours {
+        Outcome::Answer(answer) if answer.completion == Completion::OutOfSteps => return Found::TooLong,
+        Outcome::Answer(answer) => ended(answer),
+        Outcome::OutOfTime | Outcome::OutOfMemory(_) => return Found::TooLong,
+        Outcome::Broken(why) => why.clone(),
+    };
+    let (engine, what) = (engine.to_string(), "the engine breaks");
+    Found::Different(Difference { engine, what, line: None, ours, theirs: why, others: Vec::new() })
 }
 
 /// What differs when a text is only parsed.
@@ -406,6 +425,27 @@ mod tests {
             "stops with assertfailed: Foo, step 1"
         );
         assert_eq!(says(Completion::Limit, Some(("limit", "depth"))), "stops with limit: depth");
+    }
+
+    /// spec 004 FR6: a program on which an engine ends by itself is a difference, and the comparison goes on; one that fills its memory for
+    /// objects took too much, as one that takes too long.
+    #[test]
+    fn an_engine_that_breaks_is_a_finding() {
+        let ours = Outcome::Answer(answer(Completion::Normal, None, &["1"]));
+        let ends = |why: &str| (is_out_of_memory(why), broken("V8", &ours, why.to_string()));
+        let (is_full, found) = ends("the runner ended (signal: 11 (SIGSEGV)): x");
+        let Found::Different(difference) = found else { panic!("{found:?}") };
+        assert_eq!(
+            (is_full, difference.what, difference.ours.as_str()),
+            (false, "the engine breaks", "normal")
+        );
+        assert!(
+            ends("the runner ended (signal: 6 (SIGABRT)): FATAL ERROR: x - JavaScript heap out of memory").0
+        );
+        let endless = Outcome::Answer(answer(Completion::OutOfSteps, None, &[]));
+        for ours in [Outcome::OutOfTime, endless] {
+            assert_eq!(broken("V8", &ours, String::new()), Found::TooLong);
+        }
     }
 
     /// spec 004 FR6: a difference that comes from the programs before it is none, and one that the program shows alone stays.

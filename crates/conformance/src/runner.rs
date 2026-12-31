@@ -368,12 +368,15 @@ impl Process {
         // It is gone, and what it wrote is there: this only waits for the thread that reads it, or for one that it has left behind with its output.
         let errors = self.errors.recv_timeout(Duration::from_secs(10)).unwrap_or_default();
         let _ = self.child.wait();
-        match errors.lines().take_while(|line| *line != "backtrace:").last() {
+        match errors.lines().take_while(|line| !BACKTRACES.contains(line)).last() {
             Some(last) => format!("{how}: {}", excerpt(last)),
             None => how,
         }
     }
 }
+
+/// What stands above a backtrace: in Lean's, and in Node's.
+const BACKTRACES: [&str; 2] = ["backtrace:", "----- Native stack trace -----"];
 
 /// The resident memory of a process in MiB, where the system says it.
 fn memory(pid: u32) -> Option<u64> {
@@ -497,16 +500,22 @@ mod tests {
         }
     }
 
-    /// spec 004 FR4, FR18: a runner ends at its first panic. Its case is a crash, which says what Lean said and no addresses.
+    /// spec 004 FR4, FR18: a runner ends at its first panic. Its case is a crash, which says what Lean said and no addresses. Node says why
+    /// it ends in the same way.
     #[test]
     fn a_panic_ends_the_runner() {
-        let mut worker = stand_in(
-            "[ \"$LEAN_ABORT_ON_PANIC\" = 1 ] && { \
-             printf 'Error: index out of bounds\\nbacktrace:\\nrun(+0x1cd607) [0x55e9]\\n' >&2; exit 134; }",
-        );
-        match worker.ask::<Answer>(&request()).unwrap() {
-            Outcome::Broken(why) => assert!(why.ends_with(": Error: index out of bounds"), "{why}"),
-            other => panic!("{other:?}"),
+        for (heading, said) in [
+            ("backtrace:", "Error: index out of bounds"),
+            ("----- Native stack trace -----", "FATAL ERROR: x"),
+        ] {
+            let mut worker = stand_in(&format!(
+                "[ \"$LEAN_ABORT_ON_PANIC\" = 1 ] && {{ \
+                 printf '%s\\n' '{said}' '{heading}' 'run(+0x1cd607) [0x55e9]' >&2; exit 134; }}"
+            ));
+            match worker.ask::<Answer>(&request()).unwrap() {
+                Outcome::Broken(why) => assert!(why.ends_with(&format!(": {said}")), "{why}"),
+                other => panic!("{other:?}"),
+            }
         }
     }
 
