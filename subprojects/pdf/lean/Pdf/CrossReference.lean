@@ -191,13 +191,21 @@ def sectionsFrom (bytes : ByteArray) (limits : Limits) : (fuel pos : Nat) → (s
       | none => pure []
     return own :: hidden ++ rest
 
-/-- Where every object is: the newest section that has its number says it (0x15b040f1, 0xf7cf5aba, 0x78852a10). A number above `Size` is of
-no object (table 15: 0xda1450eb). -/
+/-- Where every object is: the newest section that has its number says it (0x15b040f1, 0xf7cf5aba, 0x78852a10). A number at or above `Size`
+is of no object (table 15: 0xda1450eb). -/
 def locations (sections : List Section) : Locations :=
   let all := sections.foldl (init := {}) fun all own =>
     own.locations.foldl (init := all) fun all number location => all.insertIfNew number location
   match sections.head?.bind (·.trailer.lookup "Size") with
-  | some (.integer size) => all.filter fun number _ => number ≤ size.toNat
+  | some (.integer size) => all.filter fun number _ => 0 ≤ size && number < size.toNat
   | _ => all
+
+/-- spec 070 FR1: `locations` excludes object numbers at or above trailer `Size` (table 15). -/
+def locations_excludes_size_and_above : Bool :=
+  let locs : Locations := ((Std.TreeMap.empty : Locations).insert 1 (.inFile 10 0)).insert 4 (.inFile 20 0)
+  let kept := locations [{ locations := locs, trailer := [("Size", .integer 4)] }]
+  kept.contains 1 && !kept.contains 4
+
+#guard locations_excludes_size_and_above
 
 end Pdf

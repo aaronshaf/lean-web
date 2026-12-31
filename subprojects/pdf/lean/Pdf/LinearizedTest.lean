@@ -119,4 +119,12 @@ def hint_tables_are_read : Bool :=
 
 #guard hint_tables_are_read
 
+/-- spec 070 FR1: `merged` absorbs multiple nested/overlapping ranges so no byte is requested twice. -/
+def merged_absorbs_nested_ranges : Bool :=
+  merged [(0, 100), (10, 5), (50, 5)] == [(0, 100)]
+    && merged [(0, 100), (10, 5), (50, 60)] == [(0, 110)]
+    && merged [(0, 10), (10, 5), (15, 5)] == [(0, 20)]
+
+#guard merged_absorbs_nested_ranges
+
 end Pdf.LinearizedTest
