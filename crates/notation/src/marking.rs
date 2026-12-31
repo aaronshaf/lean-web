@@ -1,11 +1,13 @@
 //! `notation units`, `mark` and `read`: the units of ECMA-262 with their marks (`units::marks`), for whoever writes or reads them.
 
 use anyhow::{Context, Result, ensure};
+use notation::library::in_parallel;
 use units::marks::{Once, Signed, marks};
 
-use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
+use crate::clauses::{Before, Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
 use crate::coverage::{Unit, own_units};
 use crate::edition::{Edition, Transcribed, parts};
+use crate::known::Known;
 use crate::layout::Words;
 use crate::texts::marks_of;
 
@@ -75,20 +77,32 @@ pub fn print(texts: &[Units], names: &[&str], asked: &Asked) -> Result<()> {
     Ok(())
 }
 
-/// Whether every mark names what there is, and every reading is of a sentence that there is.
-pub fn check(units: &Units) -> Result<bool> {
+/// Whether every mark of these texts names what there is, and every reading is of a sentence that there is. Each is read beside the others, and what is said of them stands in their order.
+pub fn check(project: &Known, texts: &[&Edition]) -> Result<bool> {
+    let before = Before::default();
+    let mut ok = true;
+    for one in in_parallel(texts, |text| check_one(&Units::with(project, text, &before)?)) {
+        let (is_right, says) = one?;
+        print!("{says}");
+        ok &= is_right;
+    }
+    Ok(ok)
+}
+
+fn check_one(units: &Units) -> Result<(bool, String)> {
     let all = units.all()?;
+    let mut says = String::new();
     let there = all.iter().map(|unit| unit.unit.clone());
     let sentences = units.read.book.sentences.iter().map(|(_, words)| name_of_sentence(words));
     let gone = units.library.readings.gone(&there.chain(sentences).collect());
     if !gone.is_empty() {
-        println!("readings.txt has what is not there any more: {}", gone.join(", "));
+        says += &format!("readings.txt has what is not there any more: {}\n", gone.join(", "));
     }
     let marked = all.iter().filter(|unit| unit.mark.is_some()).count();
     let open = all.iter().filter(|unit| unit.mark.is_some() && unit.is_unread()).count();
     let name = &units.read.edition.name;
-    println!("{name}: {marked} sentences have a mark, {open} of them wait for a second reader");
-    Ok(gone.is_empty())
+    says += &format!("{name}: {marked} sentences have a mark, {open} of them wait for a second reader\n");
+    Ok((gone.is_empty(), says))
 }
 
 /// Write marks into the layouts, or into `marks.txt` of a text that has none, from lines `<unit> <mark>`.

@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::{Context, Result, bail, ensure};
 use notation::library::in_parallel;
@@ -323,7 +324,7 @@ fn introduces(text: &[Part], i: usize, data: &[Part], has_more: bool) -> Result<
 struct There<'a> {
     clauses: &'a BTreeMap<&'a str, &'a Clause>,
     spec: &'a Spec,
-    before: &'a [Defined],
+    before: &'a [Arc<Defined>],
 }
 
 impl There<'_> {
@@ -377,7 +378,7 @@ pub struct Units {
     pub read: Read,
     pub library: Library,
     /// What the texts define that it is after, the last of them first.
-    before: Vec<Defined>,
+    before: Vec<Arc<Defined>>,
 }
 
 /// What every text of the project can name in its marks.
@@ -385,10 +386,36 @@ pub fn project(versions: &Versions) -> Result<Known> {
     Known::of_the_project(Path::new("."), known::inputs(versions)?)
 }
 
+/// What texts define that others are after, for who asks for many texts: each is read once, though all that come after it ask for it, and they for each other's. By the name of a text and the directory of
+/// what is written of it; whoever asks for one that is being read waits for that.
+#[derive(Default)]
+pub struct Before(Mutex<BTreeMap<(String, PathBuf), OfOne>>);
+
+/// What one of them defines, when somebody has read it.
+type OfOne = Arc<Mutex<Option<Arc<Defined>>>>;
+
+impl Before {
+    pub fn of(&self, project: &Known, text: &Edition) -> Result<Arc<Defined>> {
+        let all = || self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = all().entry((text.name.clone(), text.data.clone())).or_default().clone();
+        // Nobody waits here for who waits for them: a text asks only for those that it is after.
+        let mut own = own.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(defined) = &*own {
+            return Ok(defined.clone());
+        }
+        let defined = Arc::new(Units::with(project, text, self)?.with_what_they_define()?.1);
+        Ok(own.insert(defined).clone())
+    }
+}
+
 impl Units {
     pub fn new(project: &Known, edition: &Edition) -> Result<Units> {
-        let of = |text| anyhow::Ok(Units::new(project, text)?.with_what_they_define()?.1);
-        let before = edition.after.iter().rev().map(of).collect::<Result<_>>()?;
+        Units::with(project, edition, &Before::default())
+    }
+
+    /// The same for one of many texts that are asked for together.
+    pub fn with(project: &Known, edition: &Edition, texts: &Before) -> Result<Units> {
+        let before = edition.after.iter().rev().map(|text| texts.of(project, text)).collect::<Result<_>>()?;
         let read = Read::new(edition)?;
         let is_of_262 = edition.input == "ecma262";
         let title = (!is_of_262).then_some(edition.title.as_str());
@@ -569,7 +596,7 @@ fn heading_of(spec: &Spec, id: &str) -> Option<String> {
 }
 
 /// The units of a text, and what they define. `before` is what the texts define that it is after.
-fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit>, Defined)> {
+fn units(read: &Read, library: &Library, before: &[Arc<Defined>]) -> Result<(Vec<Unit>, Defined)> {
     let Read { edition, book, transcribed, .. } = read;
     let one = |unit: String, kind, waits| Unit {
         text: edition.input.clone(),
@@ -1066,12 +1093,12 @@ fn with_ours(
 /// `is_known` says of a unit and a name that nothing has to define it.
 fn uses(
     own: &Defined,
-    before: &[Defined],
+    before: &[Arc<Defined>],
     calls: &[BTreeSet<Name>],
     out: &mut [Unit],
     is_known: &dyn Fn(&str, &str) -> bool,
 ) -> Result<()> {
-    let all: Vec<&Defined> = [own].into_iter().chain(before).collect();
+    let all: Vec<&Defined> = [own].into_iter().chain(before.iter().map(Arc::as_ref)).collect();
     let mut unknown = BTreeSet::new();
     for (unit, called) in out.iter_mut().zip(calls) {
         let (units, more) = calls::units_of(&all, called);
@@ -1451,7 +1478,7 @@ mod tests {
         let mut other = Defined::default();
         other.with_steps.insert("sec-c".to_string());
         other.data_of.insert("sec-d".to_string(), BTreeSet::new());
-        let before = [other];
+        let before = [Arc::new(other)];
         let there = There { before: &before, ..there };
         let has = |text: &str| there.has(&marks(text).expect("it is a mark")[0], &spec.clauses[1]).is_ok();
         assert!(has("steps sec-b, sec-c") && has("data sec-d") && has("steps sec-c"));

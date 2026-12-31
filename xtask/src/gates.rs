@@ -261,8 +261,8 @@ mod takes {
     pub const LITTLE: u64 = 2_000;
     /// The counts: ECMA-262's reader alone takes 3.5 GB.
     pub const COUNTS: u64 = 16_000;
-    /// A generator's check, which writes everything twice: ECMA-262's and the web's take 3.2 GB.
-    pub const GENERATOR: u64 = 4_000;
+    /// A generator's check, which writes everything twice: ECMA-262's and the web's take 4.2 GB.
+    pub const GENERATOR: u64 = 5_000;
     /// Compilers, and then the programs of the tests.
     pub const TESTS: u64 = 10_000;
     pub const CLIPPY: u64 = 6_000;

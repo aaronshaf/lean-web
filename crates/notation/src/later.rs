@@ -757,9 +757,10 @@ fn calls_in<'a>(term: &'a Term, out: &mut BTreeSet<&'a str>) {
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
+    use std::sync::Arc;
 
     use super::*;
-    use crate::clauses::Units;
+    use crate::clauses::{Before, Units};
     use crate::coverage;
     use crate::edition::{self, Edition};
     use crate::known::Known;
@@ -2193,6 +2194,28 @@ $n - 2
         assert!(own.contains("sec-lid") && own.is_disjoint(&main), "{own:?}");
         assert_eq!(main.union(&own).cloned().collect::<BTreeSet<_>>(), alone);
         assert!(!of(&texts.edition, &both).is_empty());
+    }
+
+    /// spec 002 FR10: when many texts are asked for together, one that others come after is read once, whoever asks first for what it defines; and each says what it says when it is asked for alone.
+    #[test]
+    fn a_text_is_read_once_for_all_that_come_after_it() {
+        let texts = Texts::new("once");
+        let (edition, proposal) = (&texts.edition, &texts.proposal);
+        let after = vec![edition.clone(), proposal.clone()];
+        let third = Edition { name: "third".to_string(), after, ..proposal.clone() };
+        let (project, before) = (Known::default(), Before::default());
+        let names = |units: Result<Units>| -> Vec<String> {
+            let units = units.and_then(|units| units.all()).expect("they are counted");
+            units.into_iter().map(|unit| format!("{} {:?} {:?}", unit.unit, unit.waits, unit.uses)).collect()
+        };
+        for text in [&third, proposal, edition] {
+            let together = names(Units::with(&project, text, &before));
+            assert!(!together.is_empty());
+            assert_eq!(together, names(Units::new(&project, text)), "{}", text.name);
+        }
+        let of = |text| before.of(&project, text).expect("it is read");
+        assert!(Arc::ptr_eq(&of(edition), &of(edition)) && Arc::ptr_eq(&of(proposal), &of(proposal)));
+        assert!(!Arc::ptr_eq(&of(edition), &of(proposal)));
     }
 
     /// spec 010 FR10, spec 004 FR25: two texts can have chapters of the same file, each those that the other leaves out, and each unit is counted once.

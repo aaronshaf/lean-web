@@ -17,14 +17,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use notation::library;
+use notation::library::{self, in_parallel};
 use serde_json::{Value, json};
 use units::marks::is_second;
 use versions::Versions;
 
 use crate::web;
 
-use crate::clauses::Units;
+use crate::clauses::{Before, Units};
 use crate::edition::{self, Edition};
 use crate::layers;
 
@@ -121,8 +121,13 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     let json = json.filter(|json| json.data.join("phrasebook.txt").is_file());
     let ours: Vec<Edition> = [edition].into_iter().chain(later).chain(json).collect();
     let project = crate::clauses::project(versions)?;
-    for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
-        out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours)?);
+    // Side by side, for one after the other they take ten times as long as all of the web's.
+    let asked: Vec<&Edition> = ours.iter().filter(|text| wanted.contains_key(text.input.as_str())).collect();
+    let before = Before::default();
+    let of_each =
+        in_parallel(&asked, |text| own_units(Units::with(&project, text, &before)?.all()?, text, &ours));
+    for (text, units) in asked.into_iter().zip(of_each) {
+        out.extend(units?);
         let spec = text.text()?;
         let files = spec.imports.iter().map(String::as_str).chain([crate::spec::MAIN]);
         read.entry(text.input.clone()).or_default().extend(files.map(|name| (text.page(name), 0)));

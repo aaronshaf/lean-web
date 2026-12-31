@@ -89,7 +89,7 @@ use notation::code;
 use versions::Versions;
 
 use check::Status;
-use clauses::Units;
+use clauses::{Before, Units};
 use corrections::Correction;
 use edition::{Edition, Transcribed};
 use later::{Later, Meanings};
@@ -207,10 +207,9 @@ fn run(args: &[String]) -> Result<bool> {
                             }
                         }
                         if check {
-                            let project = clauses::project(&versions)?;
-                            for text in [&own].into_iter().chain(&later) {
-                                ok &= marking::check(&Units::new(&project, &text.edition)?)?;
-                            }
+                            let texts: Vec<&Edition> =
+                                [&own].into_iter().chain(&later).map(|text| &text.edition).collect();
+                            ok &= marking::check(&clauses::project(&versions)?, &texts)?;
                         }
                     }
                     false => println!("{name}: not transcribed"),
@@ -225,8 +224,7 @@ fn run(args: &[String]) -> Result<bool> {
                 read.show()?;
                 if check {
                     ok &= read.check(&read.edition.text()?)?;
-                    let project = clauses::project(&versions)?;
-                    ok &= marking::check(&Units::new(&project, &read.edition)?)?;
+                    ok &= marking::check(&clauses::project(&versions)?, &[&read.edition])?;
                 }
                 let (path, module) = json::module(&read)?;
                 ecma.insert(path, module);
@@ -271,7 +269,9 @@ fn run(args: &[String]) -> Result<bool> {
             };
             if command == "units" {
                 let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
-                let all = texts.iter().map(|text| Units::new(&project, text)).collect::<Result<Vec<_>>>()?;
+                let before = Before::default();
+                let all = texts.iter().map(|text| Units::with(&project, text, &before));
+                let all = all.collect::<Result<Vec<_>>>()?;
                 marking::print(&all, names, &marking::Asked { lean, unread })?;
                 return Ok(true);
             }
