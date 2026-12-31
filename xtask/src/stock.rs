@@ -292,7 +292,7 @@ impl Stock {
             return Ok(false);
         }
         lake::ensure_its_own(&repo.path(&build), &self.program("lean"))?;
-        let mut wrong = large::hold(repo, &repo.path(&build).join(lake::MODULES), &took)?;
+        let mut wrong = large::hold(repo, &repo.path(&build).join(lake::MODULES), libraries, &took)?;
         Ok(wrong.is_empty() || tree::report("memory", &mut wrong) == Verdict::Pass)
     }
 

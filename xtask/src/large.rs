@@ -52,7 +52,12 @@ struct Took {
 }
 
 /// Hold what a build has made in this directory of modules to the limit: `took` is what was seen of those that were built now. What is wrong with others that were built before is said again.
-pub fn hold(repo: &Repo, modules: &Path, took: &BTreeMap<String, u64>) -> Result<Vec<Finding>> {
+pub fn hold(
+    repo: &Repo,
+    modules: &Path,
+    libraries: &[&str],
+    took: &BTreeMap<String, u64>,
+) -> Result<Vec<Finding>> {
     let record = repo.path(RECORD);
     let before = std::fs::read_to_string(&record).unwrap_or_default();
     let before: BTreeMap<String, Took> = serde_json::from_str(&before).unwrap_or_default();
@@ -77,11 +82,24 @@ pub fn hold(repo: &Repo, modules: &Path, took: &BTreeMap<String, u64>) -> Result
         std::fs::write(&record, serde_json::to_string(&now)?)
             .with_context(|| format!("writing {}", record.display()))?;
     }
-    let kept = now.iter().map(|(module, took)| (module.as_str(), took.megabytes));
+    // Another commit can have left what is of a library that this build did not ask for, and what has no source any more.
+    let sources: BTreeSet<String> =
+        crate::modules::load(repo)?.into_iter().map(|module| module.name).collect();
+    let is_own = |module: &str| {
+        let is_asked = libraries.is_empty() || libraries.iter().any(|library| is_of(module, library));
+        is_asked && sources.contains(module)
+    };
+    let kept = now.iter().filter(|(module, _)| is_own(module));
+    let kept = kept.map(|(module, took)| (module.as_str(), took.megabytes));
     let small = took.iter().filter(|(module, megabytes)| **megabytes < KEPT && written(module).is_some());
     let small = small.map(|(module, megabytes)| (module.as_str(), *megabytes));
     let sizes: Vec<(&str, u64)> = kept.chain(small).collect();
     Ok(judge(&List::of(&Tree::load(repo)?)?, &sizes))
+}
+
+/// Whether a module is one of a library, or of what a build is told beside those: `Pdf`, or `Pdf.Text`.
+fn is_of(module: &str, library: &str) -> bool {
+    module.strip_prefix(library).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
 /// The modules that stock Lean's kernel took more memory for than one may take, and that the list does not have: what `replay` finds.
@@ -200,7 +218,9 @@ mod tests {
     fn what_a_module_took_is_kept_until_it_is_built_again() {
         let scratch = Scratch::new("large");
         let repo = &scratch.0;
-        scratch.commit(&[(".gitignore", Some("target/"))], "One");
+        let sources =
+            [(".gitignore", Some("target/")), ("lean/A/B.lean", Some("")), ("lean/A/C.lean", Some(""))];
+        scratch.commit(&sources, "One");
         let built = repo.path("target/built");
         std::fs::create_dir_all(built.join("A")).unwrap();
         let build = |module: &str, at: u64| {
@@ -211,7 +231,7 @@ mod tests {
         };
         let hold = |took: &[(&str, u64)]| {
             let took = took.iter().map(|(module, own)| (module.to_string(), *own)).collect();
-            super::hold(repo, &built, &took).unwrap().len()
+            super::hold(repo, &built, &[], &took).unwrap().len()
         };
         build("A.B", 1);
         build("A.C", 1);
@@ -223,5 +243,30 @@ mod tests {
         build("A.C", 3);
         assert_eq!(hold(&[("A.C", 6_000)]), 1);
         assert_eq!(hold(&[]), 1);
+    }
+
+    /// spec 003 FR17: a build says nothing of a module that it was not asked for, nor of one that has no source: another commit left them there, and nobody knows how they are here.
+    #[test]
+    fn what_another_commit_left_is_not_judged() {
+        let scratch = Scratch::new("large-left");
+        let repo = &scratch.0;
+        scratch.commit(&[(".gitignore", Some("target/")), ("lean/A/B.lean", Some(""))], "One");
+        let built = repo.path("target/built");
+        std::fs::create_dir_all(built.join("A")).unwrap();
+        for module in ["B", "Gone"] {
+            std::fs::write(built.join("A").join(module).with_extension("olean"), "built").unwrap();
+        }
+        let took: BTreeMap<String, u64> =
+            [("A.B", 5_000), ("A.Gone", 9_000)].map(|(module, own)| (module.to_string(), own)).into();
+        let of = |libraries: &[&str]| -> Vec<String> {
+            super::hold(repo, &built, libraries, &took)
+                .unwrap()
+                .iter()
+                .map(|found| found.path.clone())
+                .collect()
+        };
+        let own = vec!["A.B".to_string()];
+        assert_eq!((of(&[]), of(&["A"]), of(&["A.B"])), (own.clone(), own.clone(), own));
+        assert_eq!(of(&["B", "Ab"]), Vec::<String>::new());
     }
 }
