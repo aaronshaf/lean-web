@@ -355,6 +355,21 @@ Where the texts that `subprojects/compression/` follows (spec 062) leave a decod
 
 The examples of RFC 8878 have some mistakes, and the tests have them as its errata correct them: 6441 and 6442, which are verified, and those in [DIFFERENCES.md](../DIFFERENCES.md#compression-formats). One of the examples that Zstandard's own tests give for valid frames is none: `28b5 2ffd 2000 1500 0000 00` has no content, and so its window and Block_Maximum_Size (§3.1.1.2.4) are no bytes, but its block has two. The reference decoder refuses it too, and `compression/vectors` expects that. With a larger window it is a frame.
 
+## ASN.1
+
+Where the texts that `subprojects/crypto/lean/Crypto/Asn1` and `Crypto/Ber` follow (spec 063 FR8) leave something to whoever implements them.
+
+| Where | What the text says | Here |
+|---|---|---|
+| X.680, 21.8, sentence 3: a decimal number for a REAL of base 2 only | It is the number itself, or the nearest one of a precision that each implementation chooses | The number itself where base 2 has it, and else the nearest one with a mantissa of 53 bits, as a double has, the even one of two (`Real.asBinary`). Nothing in the project uses REAL |
+| X.690, 8.1.3, 8.7 and 8.18: what a sender may choose in BER | The form of each length, whether a string is in one piece, whether a default is written, and how the data of an EXTERNAL are put | `Options`, whose defaults are the shortest lengths with their numbers, strings in one piece, no defaults, and octets in an EXTERNAL. A reader takes all forms, and CER and DER leave nothing open |
+| X.680, 22.15: how many bits a value has that names give | The bits up to the last named one, whatever its number | Up to 2^20 (`mostNamedBits`); a name of a bit behind it gives no value, as an unknown name does |
+| X.680, 21.3 and 51.4.2: how large the exponent of a REAL can be | Any whole number | Numbers of one base are compared whatever their exponents are. With one number of base 2 and one of base 10 so close that their sizes don't tell, and to make a decimal number one of base 2, exponents go up to 2^16 (`mostExponent`); beyond it the answer is an error and never a guess |
+| X.680, 47.3: the century of a UTCTime | The year has two digits | 1950 to 2049, as RFC 5280, 4.1.2.5.1 reads them. It only matters for the day before 1 March of the year 00, where a difference from UTC leads back to it |
+| X.680, 42.1.2 to 42.1.6: the names of graphic characters, of collections and of general categories | They are data of ISO/IEC 10646 and of Unicode 3.2 | The module can be imported from as far as 42.1.1 prints it, which is the control characters. `characterModule` makes the rest for whoever has the data |
+| X.690, 8.23.5.1: escape sequences of the register of coded character sets | The register is another document | None is known unless whoever asks gives them (`Options.register`), and one that is not known is refused with its place |
+| X.680, C.3.3: two types with the same class and objects in them | They are not identical, since there was no need for rules | By the letter. `Spec.of modules (areObjectsAlike := true)` takes them for identical when all in them is, for the modules of RFC 5911 and 5912 that rely on it |
+
 ## PDF
 
 Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the viewers yet.

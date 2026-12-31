@@ -412,3 +412,9 @@ What the browsers do otherwise than WGSL's Candidate Recommendation Draft of Nov
 | `wgsl/unused-aliases` | `fn set(to: ptr<function, i32>, unused: ptr<function, i32>) { *to = 1; } fn call() { var x = 0; set(&x, &x); }` is an error, for one of the two is written (§11.4.1.2: “Two arguments of pointer type have the same root identifier and either corresponding parameter is in the written parameter set.”). The conformance suite takes it ([the page](spec-issues/wgsl-unused-aliases.md)) | takes it: the other one has to be read or written | takes it, and never looks for aliases | not looked at | `chromium`, `firefox` |
 | `wgsl/ldexp-of-an-abstract-number` | `const power = ldexp(1.0, 1023i);` is an error, for beside an `i32` the first argument becomes an `f32` (§17.5.37: “T can only be abstract if I is also abstract and vice versa”). The conformance suite takes it ([the page](spec-issues/wgsl-ldexp-of-abstract-numbers.md)) | takes it, and computes with an abstract number | refuses it, and `ldexp` in every const-expression | not looked at | `chromium` |
 | `wgsl/power-of-zero` | `const one = pow(0.0, 0.0);` is a module, and the number is 1: the pair is none of those that the domain of §17.5.46 leaves out. The conformance suite expects an error ([the page](spec-issues/wgsl-power-of-zero.md)) | refuses it | refuses it | not looked at | `chromium`, `firefox` |
+
+## Modules of ASN.1
+
+| Where | What the text says | What the module does |
+|---|---|---|
+| X.680, C.3.3 and 25.12 | A reference is a value of a type with a class or objects in it only where both have the same name of the type | Three modules of RFC 5911 and 5912 have defaults of such types in eight assignments (`PBKDF2-params`, `GLKeyAttributes`, `RSASSA-PSS-params` and others), and every reader takes them. So can ours: `areObjectsAlike` (open-points.md) |

@@ -7,6 +7,7 @@
 # and without `_`; and bytes in hexadecimal.
 
 [strings]
+" '()+,-./:=?" = "X.680, Table 10: the characters of PrintableString that are no letters and digits; `Crypto.Asn1.characters_of_strings` holds them to the table"
 " { [native code] }" = "how V8 writes the NativeFunction of ECMA-262 §20.2.3.5, as `profiles` sees it (spec 012 FR8)"
 " {\n    [native code]\n}" = "how SpiderMonkey and JavaScriptCore write it"
 "$262.IsHTMLDDA" = "of test262's host, by its INTERPRETING.md (spec 014 FR9)"
@@ -56,7 +57,6 @@
 "caller-of-a-function" = "the name of one of our corrections (spec 010 FR7), after our own program in `tests/profiles/`, which had it first"
 "empty-match-inside-a-pair" = "the name of one of our corrections (spec 010 FR7), after our own program in `tests/profiles/`, which had it first"
 "/foo.bar" = "of the URLs in the table of examples in Incremental Font Transfer §5.3.4, which the generator reads"
-"february" = "zic(8): a line of the database names a month in English, whole or by its first letters"
 "free variables" = "an error message of our own tactic"
 "isBefore" = "a variable of an operation of our own, for the same"
 "javascriptcore" = "the name of a profile (spec 012 FR8)"

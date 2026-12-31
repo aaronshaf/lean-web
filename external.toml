@@ -3662,7 +3662,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x680]
 title = "ITU-T X.680, Abstract Syntax Notation One (ASN.1): Specification of basic notation"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.680/en", pattern = "T-REC-X.680-{version}-I\"" }
 
 [x680.versions.202102]
@@ -3672,7 +3672,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x681]
 title = "ITU-T X.681, ASN.1: Information object specification"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.681/en", pattern = "T-REC-X.681-{version}-I\"" }
 
 [x681.versions.202102]
@@ -3682,7 +3682,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x682]
 title = "ITU-T X.682, ASN.1: Constraint specification"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.682/en", pattern = "T-REC-X.682-{version}-I\"" }
 
 [x682.versions.202102]
@@ -3692,7 +3692,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x683]
 title = "ITU-T X.683, ASN.1: Parameterization of ASN.1 specifications"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.683/en", pattern = "T-REC-X.683-{version}-I\"" }
 
 [x683.versions.202102]
@@ -4469,7 +4469,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [x690]
 title = "ITU-T X.690, ASN.1 encoding rules: BER, CER and DER"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-X.690/en", pattern = "T-REC-X.690-{version}-I\"" }
 
 [x690.versions.202102]

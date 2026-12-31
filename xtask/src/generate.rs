@@ -761,16 +761,28 @@ mod tests {
             with_imports(&imports_of(&modules), &set(&["EcmaParse"])),
             set(&["Ecma", "EcmaEngine", "EcmaParse"])
         );
-        assert!(of(&["Crypto"]).is_empty());
+        assert_eq!(of(&["Crypto"]), ["asn1-gen"]);
         assert_eq!(of(&["EcmaParse"]), ["unicode", "notation"]);
-        assert_eq!(of(&["Unicode", "Crypto"]), ["unicode-tables"]);
+        assert_eq!(of(&["Unicode", "Crypto"]), ["asn1-gen", "unicode-tables"]);
         assert_eq!(library_of("subprojects/unicode/lean/Unicode/Gen/"), "Unicode");
 
         let repo = Repo::find().unwrap();
         let inputs =
             |names: &[&str]| inputs_of(&repo, &names.iter().map(|name| name.to_string()).collect::<Vec<_>>());
         assert_eq!(inputs(&["Unicode"]).unwrap(), set(&["cldr", "unicode"]));
-        assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
+        assert_eq!(
+            inputs(&["Crypto"]).unwrap(),
+            set(&[
+                "adobe-core14-metrics",
+                "adobe-glyph-list",
+                "encoding",
+                "x680",
+                "x681",
+                "x682",
+                "x683",
+                "x690"
+            ])
+        );
         assert_eq!(
             inputs(&["Run"]).unwrap(),
             set(&[

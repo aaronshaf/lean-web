@@ -131,6 +131,47 @@ def agreed : Option Bool := do
 -- some true
 ```
 
+**Read what is written in ASN.1.** A module says which types there are, and `read?` and `write` go from octets to a value and back, by BER, CER or DER. DER refuses every other encoding of a value, here a number with an octet too many:
+
+```lean
+import Crypto.Ber.Decode
+
+open Crypto.Asn1 Crypto.Ber
+
+def text : String := "
+  Shapes DEFINITIONS IMPLICIT TAGS ::= BEGIN
+    Shape ::= CHOICE { point NULL, circle [1] INTEGER, line [2] SEQUENCE { from INTEGER, to INTEGER DEFAULT 0 } }
+  END"
+
+/-- What the module says, or why it says nothing. -/
+def shapes : Except String Spec := return Spec.of [← readModule text]
+
+def encode (value : Val) : Except String (List UInt8) := do
+  let spec ← shapes
+  let type ← (spec.type? "Shapes" "Shape").mapError (·.what)
+  let octets ← (Crypto.Ber.write spec .distinguished type value).mapError (·.what)
+  return octets.toList
+
+/-- The name of the alternative that some octets have, or the clause that is against them. -/
+def decode (octets : List UInt8) : Except String String := do
+  let spec ← shapes
+  let type ← (spec.type? "Shapes" "Shape").mapError (·.what)
+  match ← (Crypto.Ber.read? spec .distinguished type ⟨octets.toArray⟩).mapError (·.rule) with
+  | Val.choice name _ => return name
+  | _ => throw "no choice"
+
+#eval encode (.choice "circle" (.integer 300))
+-- Except.ok [129, 2, 1, 44]
+#eval encode (.choice "line" (.components [("from", .integer 7), ("to", .integer 0)]))
+-- Except.ok [162, 3, 2, 1, 7]
+#eval decode [129, 2, 1, 44]
+-- Except.ok "circle"
+#eval decode [129, 2, 0, 44]
+-- Except.error "X.690, 8.3.2"
+```
+
+`Spec.of` takes several modules that import from each other, `Spec.wrong` says what the texts are against in them, and `Val` has the forms of all values. That what is read by DER is written back as it was, is `Crypto.Ber.write_read`.
+
 **Prove something about it:**
 
 ```lean
@@ -150,6 +191,7 @@ There are also CBC, CTR and key wrap (`Crypto.Cipher.Cbc`, `Crypto.Cipher.Ctr`, 
 
 - [Spec 063](specs/063-cryptography/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Crypto/` is its library, `Crypto`. It imports nothing but Lean's own library.
+- `crates/asn1-gen` reads the grammar and the tables of ASN.1 from the ITU's texts when the project is built.
 - `crates/crypto-vectors` reads the test vectors that others publish, and `lean/Crypto/Run/` answers them. `tests/expectations/` has what does not pass, and why.
 - `spec-data/` has the notices of the texts that the project quotes, and is for what it transcribes from them.
 

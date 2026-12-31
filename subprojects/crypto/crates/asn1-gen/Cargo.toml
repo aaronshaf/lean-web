@@ -1,0 +1,21 @@
+[package]
+name = "asn1-gen"
+description = "ASN.1 as ITU-T X.680 to X.683 define it, from the texts: the productions of its grammar, its lexical items, tables and modules (spec 063 FR4)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Crypto/Gen/"
+reads = ["x680", "x681", "x682", "x683", "x690", "adobe-core14-metrics", "adobe-glyph-list", "encoding"]
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+pdf-text = { path = "../../../../crates/pdf-text" }
+versions.workspace = true
+
+[lints]
+workspace = true
