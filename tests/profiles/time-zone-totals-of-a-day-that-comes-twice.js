@@ -16,6 +16,9 @@ log(total(at("1867-10-22T10:32:32-08:58[America/Juneau]"), at("1867-10-18T22:03:
 // December 30 and December 31 are at one instant.
 const january = at("2012-01-01T12:00[Pacific/Apia]");
 log(total(january, at("2011-12-31T12:00[Pacific/Apia]"), "day"), ...all(january, at("2011-12-31T11:00[Pacific/Apia]")));
+// The same day as a duration of one day backwards.
+const day = (duration, relativeTo) => { try { return Temporal.Duration.from(duration).total({ unit: "day", relativeTo }); } catch (error) { return error.name; } };
+log(day({ days: -1 }, january), day({ hours: -24 }, january));
 log(...all(january, at("2011-12-31T06:30[Pacific/Apia]")));
 log(...all(at("2012-01-06T12:00[Pacific/Apia]"), at("2011-12-29T06:30[Pacific/Apia]")));
 /* v8:
@@ -27,6 +30,7 @@ log(...all(at("2012-01-06T12:00[Pacific/Apia]"), at("2011-12-29T06:30[Pacific/Ap
 -30.625 -4.40625 -0.9765625 -0.08538251366120218
 "RangeError" "RangeError"
 "Error" "Error" -0.1736111111111111 -0.034722222222222224 -0.0028617216117216115
+"Error" "Error"
 "Error" -0.2048611111111111 -0.04097222222222222 -0.003376831501831502
 -8.229166666666666 -1.1755952380952381 -0.24097222222222223 -0.019860347985347984
 spidermonkey:
@@ -38,6 +42,7 @@ spidermonkey:
 -30.625 -4.40625 -0.9765625 -0.08538251366120218
 "RangeError" "RangeError"
 0 -2.0416666666666665 -0.1736111111111111 -0.034722222222222224 -0.0028617216117216115
+0 0
 -2.2291666666666665 -0.2048611111111111 -0.04097222222222222 -0.003376831501831502
 -8.229166666666666 -1.1755952380952381 -0.24097222222222223 -0.019860347985347984
 javascriptcore:
@@ -49,6 +54,7 @@ javascriptcore:
 -30.625 -4.40625 -0.9765625 -0.08538251366120218
 -2.520138888888889 -1.007370071684588
 "RangeError" "RangeError" -0.1736111111111111 -0.034722222222222224 -0.0028617216117216115
+"RangeError" "RangeError"
 "RangeError" -0.2048611111111111 -0.04097222222222222 -0.003376831501831502
 -8.229166666666666 -1.1755952380952381 -0.24097222222222223 -0.019860347985347984
 test262:
