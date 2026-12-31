@@ -17,9 +17,6 @@ use script::Script;
 /// What of the suite is about shaders.
 const DIRECTORY: &str = "shader";
 
-/// The root of the repository.
-const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../..");
-
 /// What Node may take from one question of a test to the next one. The list of all cases takes 5 s.
 const LIMITS: Limits = Limits { steps: 0, time: Duration::from_secs(120), memory: 4_096 };
 
@@ -151,9 +148,9 @@ fn broken(outcome: &Outcome<Value>) -> String {
     }
 }
 
-/// Run a case, and print what it asks, each answer, and what the suite says at the end in its own words.
+/// Run a case, and print what it asks, each answer, and what the suite says at the end in its own words: at the root of the repository, as `cargo xtask` starts a suite.
 pub fn show(case: &str) -> Result<()> {
-    let root = Path::new(ROOT);
+    let root = Path::new(".");
     let versions = versions::Versions::load(root)?;
     let set = versions.set(versions::DEFAULT_SET)?;
     let kit = Kit::new(|input| set.directory(input))?;

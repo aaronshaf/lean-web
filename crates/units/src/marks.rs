@@ -503,7 +503,17 @@ impl Declared {
             {
                 stop = place(start) + proof;
             }
-            let said = text[place(first)..stop].trim_end();
+            // Where that word stands in the line, behind the attributes and modifiers, which can have it as a part of one.
+            let of_line = &all.text[place(start)..stop];
+            let mut keyword = 0;
+            for (i, word) in words[..=at].iter().enumerate() {
+                keyword += of_line[keyword..].find(word).unwrap_or(0);
+                keyword += if i < at { word.len() } else { 0 };
+            }
+            let of_all = place(first)..stop;
+            let said =
+                as_it_says(&text[of_all.clone()], &all.text[of_all], place(start) - place(first) + keyword);
+            let said = said.trim_end();
             // `include` is about theorems only: a definition has the variables that it names.
             if words[at] == "theorem" {
                 included.extend(open.iter().flat_map(|scope| scope.included.iter().cloned()));
@@ -535,6 +545,50 @@ impl Declared {
         }
         found
     }
+}
+
+/// The attributes that only say how a definition is compiled: it says the same with them and without, and whoever has read one has read the other.
+const HOW_COMPILED: [&str; 5] = ["inline", "always_inline", "noinline", "macro_inline", "specialize"];
+
+/// A declaration without these attributes, in front of its word at `keyword`. `code` has no comments and strings, and all else at the same place.
+fn as_it_says(said: &str, code: &str, keyword: usize) -> String {
+    let (mut out, mut done, mut from) = (String::new(), 0, 0);
+    while let Some(start) = code[from..keyword].find("@[").map(|at| from + at) {
+        // The attributes between the brackets: `inherit_doc a`, `simp`.
+        let (mut depth, mut parts, mut begin, mut end) = (0_usize, Vec::new(), start + 2, keyword);
+        for (i, c) in code[..keyword].char_indices().skip_while(|(i, _)| *i <= start) {
+            match c {
+                '[' | '(' => depth += 1,
+                ',' if depth == 1 => {
+                    parts.push(said[begin..i].trim());
+                    begin = i + 1;
+                }
+                ']' | ')' => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                parts.push(said[begin..i].trim());
+                end = i + 1;
+                break;
+            }
+        }
+        let says =
+            |part: &&&str| !part.split_whitespace().next().is_some_and(|word| HOW_COMPILED.contains(&word));
+        let kept: Vec<&str> = parts.iter().filter(says).copied().collect();
+        if kept.len() < parts.len() {
+            out += &said[done..start];
+            done = end;
+            if kept.is_empty() {
+                // With the space or the end of the line behind it.
+                done +=
+                    code[end..keyword].chars().next().filter(|c| c.is_whitespace()).map_or(0, char::len_utf8);
+            } else {
+                out += &format!("@[{}]", kept.join(", "));
+            }
+        }
+        from = end;
+    }
+    out + &said[done..]
 }
 
 /// A namespace or a section that is open, with what it adds to the declarations in it.
@@ -1049,6 +1103,52 @@ mod tests {
         lean.add("namespace A\n\ndef _root_.Z.f : Nat := 1\n\nend A\n");
         assert_eq!(lean.said("Z.f"), Some("def _root_.Z.f : Nat := 1"));
         assert_eq!(lean.said("A._root_.Z.f"), None);
+    }
+
+    /// spec 010 FR12, spec 004 FR25: an attribute that only says how a definition is compiled is no part of what it says, alone or among others, on a line of its own or in front of the word; so whoever has read
+    /// the definition has read it with one and without. Any other attribute is, and what a comment, a string or the body has stays as it is.
+    #[test]
+    fn how_something_is_compiled_is_not_what_it_says() {
+        let said = |front: &str| {
+            let mut lean = Declarations::default();
+            lean.add(&format!("namespace A\n\n{front}def f (n : Nat) : Nat := n\n\nend A\n"));
+            lean.said("A.f").expect("it is there").to_string()
+        };
+        let plain = "def f (n : Nat) : Nat := n";
+        for front in [
+            "@[inline] ",
+            "@[always_inline, inline] ",
+            "@[noinline]\n",
+            "@[specialize n]\n",
+            "@[macro_inline] @[specialize] ",
+            "@[ inline ] ",
+            "@[inline,\n  specialize]\n",
+        ] {
+            assert_eq!(said(front), plain, "{front}");
+        }
+        let comment = "/-- `@[inline]` says how. -/\n";
+        assert_eq!(said(&format!("{comment}@[inline] private ")), format!("{comment}private {plain}"));
+        assert_eq!(said("@[inline, simp] protected "), format!("@[simp] protected {plain}"));
+        assert_eq!(said("@[simp, inline, inherit_doc g]\n"), format!("@[simp, inherit_doc g]\n{plain}"));
+        for front in [
+            "@[simp] ",
+            "@[csimp] ",
+            "@[implemented_by g] ",
+            "@[extern \"inline, a\"] ",
+            "@[reducible] ",
+            "@[irreducible] ",
+            "@[inline_if_reduce] ",
+        ] {
+            assert_eq!(said(front), format!("{front}{plain}"));
+        }
+        // What stands behind the word is the definition's own.
+        let mut lean = Declarations::default();
+        lean.add("@[inline] def g : String := \"@[inline] \" ++ f where\n  @[inline] f := \"\"\n\n@[simp, specialize] theorem h : g = g := rfl\n");
+        assert_eq!(
+            lean.said("g"),
+            Some("def g : String := \"@[inline] \" ++ f where\n  @[inline] f := \"\"")
+        );
+        assert_eq!(lean.said("h"), Some("@[simp] theorem h : g = g"));
     }
 
     /// spec 010 FR12: what a section adds to a declaration is in what it says, so that a hypothesis that changes has it read again: what is

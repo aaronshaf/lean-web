@@ -131,8 +131,8 @@ sec-algorithm-conventions-syntax-directed-operations/prose-2 b1115e2245a5e1ea ma
 sec-algorithm-conventions-syntax-directed-operations/prose-3 6b519f9ffb172bf6 machine
 sec-algorithm-conventions-syntax-directed-operations/prose-4 fc34115da6fd06e7 machine
 sec-algorithm-conventions-syntax-directed-operations/requirement-1 83e27b18c2b82abe machine
-sec-algorithm-conventions/definition-1 817b4d74f2207337 parser
-sec-algorithm-conventions/requirement-1 b2c6293c3857b177 parser
+sec-algorithm-conventions/definition-1 7a64e414181729c8 parser
+sec-algorithm-conventions/requirement-1 7580c6bbf441f40e parser
 sec-algorithm-conventions/requirement-2 881111f1f1773935 machine
 sec-algorithm-conventions/requirement-3 69acad9f3bc5ba01 machine
 sec-algorithm-conventions/requirement-4 844b2b2c6f666d87 machine

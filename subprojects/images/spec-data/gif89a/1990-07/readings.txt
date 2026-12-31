@@ -1,4 +1,4 @@
-# Who has read a unit and what it is here, beside the one who wrote it: the unit, a number for both, and the lane.
+# Who has read a unit and what it is here, or the Lean beside the comments that quote it, beside the one who wrote it: the unit, a number for both, and the lane.
 # `images-texts agree <lane> <text> <unit> …` writes it. When a number changes, somebody has to read the unit again.
 1.paragraph-1 1a20d24cb76cd96c media
 10.paragraph-1 ea37d016a67aeab9 media
@@ -32,7 +32,7 @@
 17.paragraph-7 221503d40e7c1650 media
 17.paragraph-8 2a352d1d99654678 media
 17.paragraph-9 9f0772e0a58c6539 media
-18.paragraph-1 e72c952857a59c01 media
+18.paragraph-1 8b7f6d9022a3869c media
 18.paragraph-10 e8f53c62ef754104 media
 18.paragraph-11 6de609a95fe2b52b media
 18.paragraph-12 86282a5cbf1a894a media
@@ -96,7 +96,7 @@
 23.paragraph-13 a3f8766e5fbf6e86 media
 23.paragraph-14 2dfa49c9d1f628f7 media
 23.paragraph-15 8e8cf55d2cd6705f media
-23.paragraph-16 13e7b1e4df26647c media
+23.paragraph-16 6654718d5cbf14ad media
 23.paragraph-17 486720eb454a7ada media
 23.paragraph-18 2de3897f8c9b878b media
 23.paragraph-19 d8350d0f43b2135e media
@@ -200,7 +200,7 @@ C.paragraph-8 8021440c0438d97f media
 C.paragraph-9 487cb503a6c6dfd0 media
 D.paragraph-1 d7c70f7f42cfab2d media
 D.paragraph-2 4de5535c494c7ab8 media
-D.paragraph-3 ed8a847124316075 media
+D.paragraph-3 aaabdacad4b42cf8 media
 D.paragraph-4 f5a03ffb446da31e media
 D.paragraph-5 93cda41383063030 media
 D.paragraph-6 0c3973d50cf347a8 media

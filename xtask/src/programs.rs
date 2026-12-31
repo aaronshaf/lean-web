@@ -388,7 +388,8 @@ mod tests {
     }
 
     /// spec 003 FR8, spec 006 FR15: a program is known by what it is built from: another file of a crate that it needs, or another package from outside, makes another
-    /// one of it, and nothing else does. So none of these crates may take in a file from outside of its directory, or say where it was built, but in its tests.
+    /// one of it, and nothing else does. So none of these crates, nor of those of the suites, whose programs are started for another commit too, may take in a file from outside of its directory, or say where
+    /// it was built, but in its tests.
     #[test]
     fn a_program_is_what_its_crates_have() {
         let lock = "[[package]]\nname = \"a\"\ndependencies = [\"b\", \"x\"]\n[[package]]\nname = \"b\"\n\
@@ -422,7 +423,10 @@ mod tests {
             assert_eq!(number(path, from, to) != own, is_another, "{path}: {to}");
         }
         let tree = Tree::load(&Repo::find().unwrap()).unwrap();
-        for directory in generate::directories(&tree).unwrap() {
+        let suites = own_suites::all(&tree).unwrap().into_iter().map(|suite| suite.package);
+        let kept: Vec<String> = suites.chain(all(&tree).unwrap()).collect();
+        assert!(kept.iter().any(|package| package == "shaders-tests"));
+        for directory in generate::directories_of(&tree, kept).unwrap() {
             for (path, text) in tree.under(&directory, ".rs") {
                 let (inside, name) = path.trim_end_matches(".rs").rsplit_once('/').unwrap();
                 let is_a_test = format!("#[cfg(test)]\nmod {name};");

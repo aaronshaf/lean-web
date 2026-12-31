@@ -307,6 +307,11 @@ fn names(generators: &[&Generator]) -> String {
 
 /// Where the crates of the generators are, and those of this project that they are built from by the lock file, each with a `/` at the end.
 pub fn directories(tree: &Tree) -> Result<BTreeSet<String>> {
+    directories_of(tree, generators(tree)?.into_iter().map(|generator| generator.package).collect())
+}
+
+/// The same for these crates.
+pub fn directories_of(tree: &Tree, packages: Vec<String>) -> Result<BTreeSet<String>> {
     let crates: BTreeMap<String, String> =
         layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
     let lock = tree.files.get("Cargo.lock").context("no Cargo.lock")?;
@@ -318,7 +323,7 @@ pub fn directories(tree: &Tree) -> Result<BTreeSet<String>> {
         // `serde`, or `serde 1.0.219` where there are several.
         needs.filter_map(|one| one.as_str()?.split(' ').next()).map(str::to_string).collect()
     };
-    let mut open: Vec<String> = generators(tree)?.into_iter().map(|generator| generator.package).collect();
+    let mut open = packages;
     let mut found = BTreeSet::new();
     while let Some(package) = open.pop() {
         let directory = crates.get(&package).with_context(|| format!("no crate {package}"))?;

@@ -1,4 +1,4 @@
-# Who has read a unit and what it is here, beside the one who wrote it: the unit, a number for both, and the lane.
+# Who has read a unit and what it is here, or the Lean beside the comments that quote it, beside the one who wrote it: the unit, a number for both, and the lane.
 # `images-texts agree <lane> <text> <unit> …` writes it. When a number changes, somebody has to read the unit again.
 1.paragraph-1 04d8448ed6cb7cfc media
 1.paragraph-2 c34a617eee28b905 media
@@ -22,7 +22,7 @@
 3.1.11.paragraph-1 51f9c1a0375269ad media
 3.1.110.paragraph-1 0099af07b79142d7 media
 3.1.111.paragraph-1 9b7036a61f776d39 media
-3.1.112.paragraph-1 ca16d6700d15d562 media
+3.1.112.paragraph-1 b14ac473b3139493 media
 3.1.113.paragraph-1 213961910f397065 media
 3.1.114.paragraph-1 6f1ce3dcec73bb49 media
 3.1.115.paragraph-1 b4bc77c9d0541deb media
@@ -47,7 +47,7 @@
 3.1.132.paragraph-1 87927bf2537227d7 media
 3.1.14.paragraph-1 0892e64694941bac media
 3.1.15.paragraph-1 77197555b1471fa3 media
-3.1.16.paragraph-1 d009f98e595f1180 media
+3.1.16.paragraph-1 cbd16d37edc1e76b media
 3.1.17.paragraph-1 1decd07cebe2fc13 media
 3.1.18.paragraph-1 86f96540f1f26597 media
 3.1.19.paragraph-1 c954167de5fa97cb media
@@ -197,8 +197,8 @@
 3.2.paragraph-148 7c85783f02589b88 media
 3.2.paragraph-149 bf3cb29d3ad97e07 media
 3.2.paragraph-15 953cc58485c21314 media
-3.2.paragraph-150 eaa45ceaf42cf5a6 media
-3.2.paragraph-151 e49e0156c1724eb1 media
+3.2.paragraph-150 96cc40dc05d8fe7f media
+3.2.paragraph-151 4e8395d8e5e07c08 media
 3.2.paragraph-152 9fd699352b9122e5 media
 3.2.paragraph-153 ef3ee5cec4f27940 media
 3.2.paragraph-154 42fa6abfe7a3e87a media
@@ -219,8 +219,8 @@
 3.2.paragraph-168 7ceb5033075e109d media
 3.2.paragraph-169 80722e5393ef4a0e media
 3.2.paragraph-17 924ddb564fbd1e08 media
-3.2.paragraph-170 f06fa5912c6f5811 media
-3.2.paragraph-171 454b4ea10925c57a media
+3.2.paragraph-170 4d09780fdf406a34 media
+3.2.paragraph-171 5d4c7f0afce06c1f media
 3.2.paragraph-172 e6f4c90125cebf9f media
 3.2.paragraph-173 b1c14230fcff0729 media
 3.2.paragraph-174 f2366ea760aa583c media
@@ -452,8 +452,8 @@ A.2.2.table-1 5ffb711b18393187 media
 A.2.3.paragraph-1 e7af0354a4d543f0 media
 A.2.3.paragraph-2 fb25d2e10b62a839 media
 A.2.3.table-1 b9bbfa36c8889831 media
-A.2.4.paragraph-1 3667b2bc480e6239 media
-A.2.4.paragraph-2 4da9f66ef410672e media
+A.2.4.paragraph-1 64a4bb06ebaba006 media
+A.2.4.paragraph-2 aca41737b605a555 media
 A.2.4.paragraph-3 9e86df2262c09ba8 media
 A.2.4.paragraph-4 9ac152a33d7695ae media
 A.2.paragraph-1 29308da8424779cc media
