@@ -21,17 +21,23 @@
 //! `5.3/2`. It is done by its mark, or by that of all of its unit, or when a library quotes it, or names its rule, and cites the section; what is no prose is done when a
 //! library cites the section, for nobody could quote it. It is left out when its mark says that it needs nothing. A sentence that nobody marks and in which no word binds
 //! is one that nobody has looked at.
+//!
+//! A comment says no more than a mark that the Lean beside it (`beside`) does what a sentence asks for, so a second agent reads that too, and `readings.txt` keeps it by the name of the sentence with a
+//! number for its words and for the Lean beside every comment that accounts for it. What is no prose is read with the program that generates Lean from it, where that has a comment for each table, grammar and
+//! figure of the section.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
+use std::ops::Range;
 use std::path::Path;
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::beside::Accounted;
 use crate::marks::{Declarations, Mark, Readings, Signed, Waiting, marks, nothing, number_of, second};
 use crate::program::{Counted, Said};
 use crate::rules;
-use crate::sentences::{Form, Quotation};
+use crate::sentences::{Form, Passage, Quotation};
 use crate::tree::{Tree, entries};
 use crate::unit::{Kind, Unit};
 
@@ -56,9 +62,11 @@ const HEAD_OF_MARKS: &str = "\
 # (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
 ";
 
-const HEAD_OF_READINGS: &str = "\
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+/// The words at the top of `readings.txt`.
+pub(crate) const HEAD_OF_READINGS: &str = "\
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 ";
 
 /// A unit, or a part of it by its place.
@@ -194,6 +202,15 @@ struct Marked<'a> {
 /// The number of each mark that is right.
 type Numbers<'a> = BTreeMap<&'a Name, u64>;
 
+/// What a part of a unit is, and what comments make of it.
+struct Part<'a> {
+    kind: Kind,
+    /// What it waits for by what they cite, quote and name: nothing when they account for it.
+    waits: BTreeSet<&'static str>,
+    /// Where those stand that do, `<path>:<line>`: nowhere for what nobody has to read again.
+    by: BTreeSet<&'a str>,
+}
+
 impl Marked<'_> {
     fn new<'a>(root: &'a Path, markings: Markings, readings: Readings) -> Result<Marked<'a>> {
         let mut libraries = BTreeSet::new();
@@ -299,14 +316,76 @@ impl Marked<'_> {
         numbers.get(name).is_some_and(|number| self.readings.has(&name.show(), *number))
     }
 
+    /// Whether a second agent has read what comments account for as it is now.
+    fn is_read_beside(&self, says: &Says, name: &Name, by: &BTreeSet<&str>) -> bool {
+        let is_one = |words: String| {
+            says.tree.beside.is_read(&self.readings, &name.show(), &words, by.iter().copied())
+        };
+        says.words(name).is_ok_and(is_one)
+    }
+
+    /// Everything that waits for a second agent, by its name, with its number: marks, and what comments account for.
+    fn waiting(&self, says: &Says, all: &[Counted], numbers: &Numbers) -> Result<Vec<(Name, u64)>> {
+        let own = numbers.iter().filter(|(name, _)| !self.is_read(name, numbers));
+        let mut found: Vec<(Name, u64)> = own.map(|(name, number)| ((*name).clone(), *number)).collect();
+        for own in all.iter().filter(|own| own.text == says.text) {
+            for (name, by) in
+                own.units.iter().flat_map(|said| self.accounted(says, &own.cited, said, numbers))
+            {
+                if !self.is_read_beside(says, &name, &by) {
+                    let number = says.tree.beside.number_with(&says.words(&name)?, by)?;
+                    found.push((name, number));
+                }
+            }
+        }
+        Ok(found)
+    }
+
+    /// The names of all that has a mark or that comments account for.
+    fn accounts(&self, says: &Says, all: &[Counted], numbers: &Numbers) -> BTreeSet<String> {
+        let own = all.iter().filter(|own| own.text == says.text);
+        let own = own.flat_map(|own| own.units.iter().map(move |said| (own.cited.as_str(), said)));
+        let own = own.flat_map(|(cited, said)| self.accounted(says, cited, said, numbers));
+        self.markings.keys().map(Name::show).chain(own.map(|(name, _)| name.show())).collect()
+    }
+
+    /// The parts of a unit that have no mark and that comments account for, each with where these stand.
+    fn accounted<'a>(
+        &self,
+        says: &Says<'a>,
+        cited: &str,
+        said: &'a Said,
+        numbers: &Numbers,
+    ) -> Vec<(Name, BTreeSet<&'a str>)> {
+        let whole = Name::of(&said.unit.unit, None);
+        if said.unit.excluded.is_some() || numbers.contains_key(&whole) {
+            return Vec::new();
+        }
+        let parts = by_comments(says, cited, said);
+        if parts.is_empty() {
+            let by: BTreeSet<&str> = said.by.iter().map(String::as_str).collect();
+            return if by.is_empty() { vec![] } else { vec![(whole, by)] };
+        }
+        let own = parts.into_iter().enumerate();
+        let own = own.map(|(i, part)| (Name::of(&said.unit.unit, Some(i + 1)), part));
+        own.filter(|(name, part)| !part.by.is_empty() && !numbers.contains_key(name))
+            .map(|(name, part)| (name, part.by))
+            .collect()
+    }
+
     /// Say of a unit what its mark makes of it, the first of these names that has one. One that nobody else has read waits for that, whatever comments account for; one
-    /// that is read says of a unit that comments account for nothing more.
-    fn mark(&self, unit: &mut Unit, names: &[Name], numbers: &Numbers) {
+    /// that is read says of a unit that comments account for nothing more. What only comments account for, `by`, waits for a second agent, too.
+    fn mark(&self, says: &Says, unit: &mut Unit, names: &[Name], numbers: &Numbers, by: &BTreeSet<&str>) {
         if unit.excluded.is_some() {
             unit.waits.clear();
             return;
         }
-        let Some(name) = names.iter().find(|name| numbers.contains_key(name)) else { return };
+        let Some(name) = names.iter().find(|name| numbers.contains_key(name)) else {
+            if unit.waits.is_empty() && !self.is_read_beside(says, &names[0], by) {
+                unit.waits.push(SECOND.to_string());
+            }
+            return;
+        };
         let own = marks(&self.markings[name].mark).unwrap_or_default();
         if !self.is_read(name, numbers) {
             unit.waits = vec![second(&own).to_string()];
@@ -323,13 +402,14 @@ impl Marked<'_> {
         let parts = by_comments(says, cited, said);
         if parts.is_empty() {
             let mut unit = said.unit.clone();
-            self.mark(&mut unit, &[whole], numbers);
+            let by = said.by.iter().map(String::as_str).collect();
+            self.mark(says, &mut unit, &[whole], numbers, &by);
             return vec![of(unit)];
         }
         // The number of an item is no sentence, though it has a place among them: the marks go by these.
         let own = parts.into_iter().zip(said.passage.parts()).enumerate();
         let own = own.filter(|(_, (_, (form, says)))| *form != Form::Prose || !is_only_a_number(says));
-        let own = own.map(|(i, ((kind, waits), _))| {
+        let own = own.map(|(i, (Part { kind, waits, by }, _))| {
             let mut unit = Unit {
                 unit: format!("{}/{}", said.unit.unit, i + 1),
                 kind,
@@ -338,7 +418,7 @@ impl Marked<'_> {
                 ..said.unit.clone()
             };
             let name = Name::of(&said.unit.unit, Some(i + 1));
-            self.mark(&mut unit, &[name, whole.clone()], numbers);
+            self.mark(says, &mut unit, &[name, whole.clone()], numbers, &by);
             of(unit)
         });
         own.collect()
@@ -354,38 +434,45 @@ pub fn is_only_a_number(says: &str) -> bool {
     is_short && !says.contains(' ')
 }
 
-/// What each part of a unit is, and what it waits for by what comments cite, quote and name: nothing when they account for it.
-fn by_comments(says: &Says, cited: &str, said: &Said) -> Vec<(Kind, BTreeSet<&'static str>)> {
-    let Said { unit, section, passage, is_cited, .. } = said;
+/// What each part of a unit is, and what comments make of it.
+fn by_comments<'a>(says: &Says<'a>, cited: &str, said: &'a Said) -> Vec<Part<'a>> {
+    let Said { unit, section, passage, by, .. } = said;
+    let of_section: BTreeSet<&str> = by.iter().map(String::as_str).collect();
+    let is_cited = !by.is_empty();
     let quotations: Vec<&Quotation> = says.tree.quotations(cited).iter().collect();
     let places = passage.places_of_parts();
-    // What binds, with whether it is accounted for.
-    let (mut bound, is_quoted) = (vec![BTreeMap::new(); places.len()], passage.parts_said(&quotations));
+    // What binds, each with where it is accounted for.
+    let mut bound: Vec<Vec<(&str, BTreeSet<&str>)>> = vec![Vec::new(); places.len()];
+    let quoted = passage.parts_said(&quotations);
     let part_at = |at: usize| places.iter().position(|(_, place)| place.contains(&at));
-    let mut bind = |at: usize, waits: &'static str, is_done: bool| {
+    let mut bind = |at: usize, waits: &'static str, by: BTreeSet<&'a str>| {
         if let Some(part) = part_at(at) {
-            *bound[part].entry(waits).or_insert(true) &= is_done;
+            bound[part].push((waits, by));
         }
     };
     if says.has_words {
-        for (place, binding, is_quoted) in passage.places_that_bind(says.tree.quotations(cited)) {
-            bind(place.start, binding.waits(), is_quoted && *is_cited);
+        for (place, binding, by) in passage.places_that_bind(says.tree.quotations(cited)) {
+            bind(place.start, binding.waits(), if is_cited { by } else { BTreeSet::new() });
         }
     } else {
         let rules = passage.rules();
         for (place, numbers) in passage.places_of_rules() {
             for number in numbers {
-                let is_named = rules::is_named(says.tree, cited, section, number);
+                let by = rules::named_at(says.tree, cited, section, number);
                 for binding in &rules[number - 1].bindings {
-                    bind(place.start, binding.waits(), is_named);
+                    bind(place.start, binding.waits(), by.clone());
                 }
             }
         }
     }
     let forms = passage.parts();
+    // A program that reads a table or a grammar puts a comment with its section above what it makes of it: where the section has more of them than there are such comments, nobody can say which one it has.
+    let constructs =
+        places.iter().filter(|(paragraph, _)| passage.construct(*paragraph).is_some()).count().max(1);
+    let of_programs = of_section.iter().filter(|at| is_generated(at)).count();
     let of_part = |(i, (paragraph, _)): (usize, &(usize, _))| {
         let construct = passage.construct(*paragraph);
-        let open = bound[i].iter().filter(|(_, is_done)| !**is_done).map(|(waits, _)| *waits);
+        let open = bound[i].iter().filter(|(_, by)| by.is_empty()).map(|(waits, _)| *waits);
         let mut waits: BTreeSet<&'static str> = open.collect();
         let is_prose = forms[i].0 == Form::Prose;
         let kind = match (construct, unit.kind) {
@@ -396,10 +483,10 @@ fn by_comments(says: &Says, cited: &str, said: &Said) -> Vec<(Kind, BTreeSet<&'s
         };
         // A sentence that binds is accounted for by who quotes or names it, any other by who quotes all of it, and what nobody can quote by who
         // cites the section.
+        let is_quoted = is_cited && !quoted[i].is_empty() && says.has_words;
         let is_done = match kind {
-            Kind::Data => *is_cited,
-            _ if is_prose => !bound[i].is_empty() || *is_cited && is_quoted[i] && says.has_words,
-            _ => *is_cited,
+            _ if is_prose && kind != Kind::Data => !bound[i].is_empty() || is_quoted,
+            _ => is_cited,
         };
         if !is_done {
             waits.insert(match construct {
@@ -408,9 +495,28 @@ fn by_comments(says: &Says, cited: &str, said: &Said) -> Vec<(Kind, BTreeSet<&'s
                 None => PROSE,
             });
         }
-        (kind, waits)
+        let mut by: BTreeSet<&str> = bound[i].iter().flat_map(|(_, by)| by).copied().collect();
+        match kind {
+            _ if is_prose && kind != Kind::Data => {
+                if bound[i].is_empty() {
+                    by.extend(quoted[i].iter().flatten());
+                }
+            }
+            // What a program has made of all of them is read with the program.
+            _ if of_programs >= constructs => {}
+            _ => by.extend(&of_section),
+        }
+        if !waits.is_empty() {
+            by.clear();
+        }
+        Part { kind, waits, by }
     };
     places.iter().enumerate().map(of_part).collect()
+}
+
+/// Whether a comment is one that a program has written with the Lean below it.
+fn is_generated(at: &str) -> bool {
+    at.contains("/Gen/")
 }
 
 fn read_modules(lean: &mut Declarations, folder: &Path) -> Result<()> {
@@ -436,23 +542,33 @@ fn there<'a>(root: &'a Path, tree: &Tree, (text, version): Of) -> Result<(Marked
     let Some(directory) = tree.directory_of_marks(text, version) else {
         return Ok((Marked::new(root, Markings::new(), Readings::default())?, vec![]));
     };
-    let (found, wrong) = parse(&self::text(&directory.join(FILE))?);
+    let file = directory.join(FILE);
+    let (found, wrong) = parse(&if file.is_file() { self::text(&file)? } else { String::new() });
     let markings = found.into_iter().map(|(_, name, marking)| (name, marking)).collect();
     Ok((Marked::new(root, markings, Readings::at(directory)?)?, wrong))
 }
 
-/// The units of the parts of a text by what comments cite, quote and name alone, whatever marks it has: for a reader that knows more of each part than they say.
-pub fn by_comments_alone(tree: &Tree, own: &Counted) -> Vec<Said> {
+/// The units of the parts of a text by what comments cite, quote and name alone, whatever marks it has, and by who has read them; and all that they account for: for a reader that knows more of each part
+/// than they say.
+pub fn by_comments_alone(tree: &Tree, own: &Counted, readings: &Readings) -> (Vec<Said>, Vec<Accounted>) {
     let all = std::slice::from_ref(own);
     let says = Says::of(&own.text, all, tree);
     let marked = Marked {
         root: Path::new("."),
         pins: String::new(),
         markings: Markings::new(),
-        readings: Readings::default(),
+        readings: readings.clone(),
         lean: Declarations::default(),
     };
-    own.units.iter().flat_map(|said| marked.parts(&says, &own.cited, said, &Numbers::new())).collect()
+    let none = Numbers::new();
+    let accounted = own.units.iter().flat_map(|said| marked.accounted(&says, &own.cited, said, &none));
+    let accounted = accounted.map(|(name, by)| Accounted {
+        words: says.words(&name).unwrap_or_default(),
+        name: name.show(),
+        by: by.into_iter().map(str::to_string).collect(),
+    });
+    let accounted = accounted.collect();
+    (own.units.iter().flat_map(|said| marked.parts(&says, &own.cited, said, &none)).collect(), accounted)
 }
 
 /// Make a unit of each part of a text; and say what is wrong with its file of marks, where it has one.
@@ -471,9 +587,9 @@ pub fn parts_of(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<(Pa
     let says = Says::of(of.0, all, tree);
     let (numbers, of_marks) = marked.numbers(&says);
     wrong.extend(of_marks);
-    let names: BTreeSet<String> = marked.markings.keys().map(Name::show).collect();
-    let gone = marked.readings.gone(&names).into_iter();
-    wrong.extend(gone.map(|name| format!("{READINGS} has {name}, which has no mark")));
+    // A reading of what neither a mark nor a comment accounts for any more says nothing, and goes when somebody signs the next one.
+    let gone = marked.readings.names().filter(|name| says.words(&Name::parse(name)).is_err());
+    wrong.extend(gone.map(|name| format!("{READINGS} has {name}, which is not in the text")));
     let parts = |own: &Counted| -> Vec<Said> {
         own.units.iter().flat_map(|said| marked.parts(&says, &own.cited, said, &numbers)).collect()
     };
@@ -534,15 +650,16 @@ pub fn with(root: &Path, tree: &Tree, of: Of, all: &[Counted], given: &str) -> R
     Ok(out)
 }
 
-/// The file of the readings of a text without those of marks that are there no more: when a mark goes away, who has read it has read nothing that is left. Nothing when the
+/// The file of the readings of a text without those of what no mark and no comment accounts for any more: when a mark goes away, who has read it has read nothing that is left. Nothing when the
 /// text has no such file.
-pub fn readings_of_marks(root: &Path, tree: &Tree, of: Of) -> Result<String> {
+pub fn readings_of_marks(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<String> {
     let has_some = tree.directory_of_marks(of.0, of.1).is_some_and(|own| own.join(READINGS).is_file());
     if !has_some {
         return Ok(String::new());
     }
     let (mut marked, _) = there(root, tree, of)?;
-    let names: BTreeSet<String> = marked.markings.keys().map(Name::show).collect();
+    let says = Says::of(of.0, all, tree);
+    let names = marked.accounts(&says, all, &marked.numbers(&says).0);
     marked.readings.keep(&names);
     Ok(marked.readings.show(HEAD_OF_READINGS))
 }
@@ -572,21 +689,17 @@ pub fn sign(
     let (numbers, of_marks) = marked.numbers(&says);
     let wrong: Vec<String> = wrong.into_iter().chain(of_marks).collect();
     ensure!(wrong.is_empty(), "nobody can read marks that are wrong:\n{}", wrong.join("\n"));
-    let waits: Vec<(&Name, u64)> = numbers
-        .iter()
-        .filter(|(name, _)| !marked.is_read(name, &numbers))
-        .map(|(name, number)| (*name, *number))
-        .collect();
+    let waits = marked.waiting(&says, all, &numbers)?;
     for asked in &signed.names {
         let is_there = waits.iter().any(|(name, _)| name.is_in(asked));
-        ensure!(is_there, "nothing of `{asked}` has a mark that waits for a second reader");
+        ensure!(is_there, "nothing of `{asked}` waits for a second reader");
     }
     let is_asked =
         |name: &Name| signed.names.is_empty() || signed.names.iter().any(|asked| name.is_in(asked));
     let waits = waits.iter().filter(|(name, _)| is_asked(name));
     let waiting: Vec<Waiting> = waits.map(|(name, number)| (name.show(), (name.show(), *number))).collect();
     let (readings, _) = signed.of_waiting(&waiting, |name, asked| Name::parse(name).is_in(asked))?;
-    let there: BTreeSet<String> = numbers.keys().map(|name| name.show()).collect();
+    let there = marked.accounts(&says, all, &numbers);
     marked.readings.sign(readings, lane);
     marked.readings.keep(&there);
     Ok(marked.readings.show(HEAD_OF_READINGS))
@@ -627,50 +740,57 @@ pub fn list(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<String>
 
 /// A text for who holds the repository to it, on a screen and never in a file: what it says beside what accounts for it.
 pub struct Shown<'a> {
-    root: &'a Path,
-    tree: &'a Tree,
-    /// Where the text has a file of marks.
-    marked: Option<Marked<'a>>,
+    marked: Marked<'a>,
     says: Says<'a>,
     all: &'a [Counted],
 }
 
 impl<'a> Shown<'a> {
     pub fn of(root: &'a Path, tree: &'a Tree, of: Of<'a>, all: &'a [Counted]) -> Result<Shown<'a>> {
-        let has_marks = tree.directory_of_marks(of.0, of.1).is_some();
-        let marked = if has_marks { Some(there(root, tree, of)?.0) } else { None };
-        Ok(Shown { root, tree, marked, says: Says::of(of.0, all, tree), all })
+        Ok(Shown { marked: there(root, tree, of)?.0, says: Says::of(of.0, all, tree), all })
     }
 
-    /// The units and parts that are named, with what is below them; without a name, those whose mark nobody else has read. What several marks name
-    /// of the Lean stands under the first of them.
+    /// The rules that each part says, by their numbers, of a text whose words may not be here: by these a comment names them.
+    fn rules_of_parts(&self, passage: &Passage) -> Vec<Vec<usize>> {
+        if self.says.has_words {
+            return Vec::new();
+        }
+        let placed = passage.places_of_rules();
+        let of = |place: &Range<usize>| {
+            let own = placed.iter().filter(|(own, _)| place.contains(&own.start));
+            own.flat_map(|(_, rules)| rules).copied().collect()
+        };
+        passage.places_of_parts().iter().map(|(_, place)| of(place)).collect()
+    }
+
+    /// The units and parts that are named, with what is below them; without a name, those that wait for a second agent. What several marks name of the Lean stands under the first of them, and so does
+    /// what is beside comments.
     pub fn show(&self, names: &[&str]) -> Result<String> {
         let text = self.says.text;
-        let (numbers, _) = self.marked.as_ref().map(|marked| marked.numbers(&self.says)).unwrap_or_default();
-        let is_unread = |name: &Name| {
-            numbers.contains_key(name)
-                && self.marked.as_ref().is_some_and(|marked| !marked.is_read(name, &numbers))
+        let marked = &self.marked;
+        let (numbers, _) = marked.numbers(&self.says);
+        let unread: BTreeSet<Name> = match names {
+            [] => marked.waiting(&self.says, self.all, &numbers)?.into_iter().map(|(name, _)| name).collect(),
+            _ => BTreeSet::new(),
         };
         let is_asked = |name: &Name| match names {
-            [] => is_unread(name),
+            [] => unread.contains(name),
             _ => names.iter().any(|asked| name.is_in(asked)),
         };
-        let (mut out, mut has_shown) = (String::new(), BTreeSet::new());
+        let (mut out, mut has_shown, mut beside) = (String::new(), BTreeSet::new(), BTreeSet::new());
         for own in self.all.iter().filter(|own| own.text == text) {
             for said in &own.units {
                 let whole = Name::of(&said.unit.unit, None);
                 let parts = said.passage.parts();
                 let part = |i: usize| Name::of(&said.unit.unit, Some(i + 1));
-                let is_any = is_asked(&whole) || (0..parts.len()).any(|i| is_asked(&part(i)));
-                let Some(marked) = self.marked.as_ref().filter(|_| is_any) else {
-                    if is_any {
-                        out += &rules::show(self.root, self.tree, own, said)?;
-                        out.push('\n');
-                    }
+                if !(is_asked(&whole) || (0..parts.len()).any(|i| is_asked(&part(i)))) {
                     continue;
-                };
+                }
                 let _ = writeln!(out, "{text}, {}", said.unit.unit);
                 let states = marked.parts(&self.says, &own.cited, said, &numbers);
+                let accounted: BTreeMap<Name, BTreeSet<&str>> =
+                    marked.accounted(&self.says, &own.cited, said, &numbers).into_iter().collect();
+                let rules = self.rules_of_parts(&said.passage);
                 let state = |i: usize| {
                     let name = format!("{}/{}", said.unit.unit, i + 1);
                     // The number of an item has none, though it has a place.
@@ -679,14 +799,21 @@ impl<'a> Shown<'a> {
                     else {
                         return "the number of an item".to_string();
                     };
-                    excluded.clone().unwrap_or_else(|| match &waits[..] {
+                    let state = excluded.clone().unwrap_or_else(|| match &waits[..] {
                         [] => "done".to_string(),
                         waits => format!("waits for {}", waits.join(", ")),
+                    });
+                    rules.get(i).filter(|rules| !rules.is_empty()).map_or(state.clone(), |rules| {
+                        format!(
+                            "{}, {state}",
+                            rules.iter().map(|rule| format!("rule {rule}")).collect::<Vec<_>>().join(", ")
+                        )
                     })
                 };
                 let mut mark = |name: &Name| -> Result<String> {
                     let Some(Marking { mark, .. }) = marked.markings.get(name) else {
-                        return Ok(String::new());
+                        let by = accounted.get(name).into_iter().flatten().copied();
+                        return self.says.tree.beside.show(by, "      ", &mut beside);
                     };
                     let mut out = format!("      = {mark}\n");
                     for (name, said) in marked.lean_of(&self.says, name, mark).unwrap_or_default() {
@@ -855,43 +982,98 @@ mod tests {
         assert_eq!(project.units(MARKS), read(1));
         let (_, wrong) = project.units(&MARKS.replace("A box is a", "A box was a"));
         assert_eq!(wrong, ["the mark of 3/1: it has other words: A box is a thing."]);
-        // A reading of what has no mark any more.
-        let (_, wrong) = project.units(&MARKS.replace("4 choice\n  How long\n", ""));
-        assert_eq!(wrong, ["readings.txt has 4, which has no mark"]);
     }
 
-    /// spec 004 FR25: what a library quotes, or cites where nobody can quote it, is done without a mark; and a section that is only cited is not. A text counts so
+    /// The units of the text that wait for this, or for nothing, while a module has this comment in front of `key`.
+    fn with_comment(project: &Project, comment: &str, waits: &[&str]) -> String {
+        project.write("lean/Box/Key.lean", &format!("/-- {comment} -/\ndef key := 1\n"));
+        waiting_for(project, waits)
+    }
+
+    fn waiting_for(project: &Project, waits: &[&str]) -> String {
+        let (tree, mut all) = (project.tree(), cited(project));
+        apply(&project.0, &tree, ("rfc9000", "1"), &mut all).unwrap();
+        let own = all.remove(0).units.into_iter().map(|said| said.unit);
+        let own = own.filter(|unit| unit.waits == waits && unit.excluded.is_none());
+        own.map(|unit| unit.unit).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The text with where the comments of the project cite its first section, as a reader has it.
+    fn cited(project: &Project) -> Vec<Counted> {
+        let mut all = text();
+        let tree = project.tree();
+        all[0].units[0].by = tree.places_of("rfc9000", "3").into_iter().map(str::to_string).collect();
+        all
+    }
+
+    /// spec 004 FR25: what a library quotes, or cites where nobody can quote it, is written without a mark; and a section that is only cited is not. A text counts so
     /// without a file of marks too.
     #[test]
     fn sentences_are_done_by_comments_too() {
         let project = Project::new("comments");
-        let count = |comment: &str| {
-            project.write("lean/Box/Key.lean", &format!("/-- {comment} -/\ndef key := 1\n"));
-            let (tree, mut all) = (project.tree(), text());
-            all[0].units[0].is_cited = tree.told("rfc9000", "3").is_some();
-            apply(&project.0, &tree, ("rfc9000", "1"), &mut all).unwrap();
-            all.remove(0).units
-        };
-        let done = |comment: &str| {
-            let done = count(comment).into_iter().filter(|said| said.unit.waits.is_empty());
-            done.map(|said| said.unit.unit).collect::<Vec<_>>().join(" ")
-        };
+        let written = |comment: &str| with_comment(&project, comment, &[SECOND]);
         for file in [None, Some("# none\n")] {
             if let Some(file) = file {
                 project.write("spec-data/rfc9000/1/marks.txt", file);
             }
-            assert_eq!(done("RFC 9000, 3: the bits."), "3/4");
-            assert_eq!(done("RFC 9000, 3: \"Its lid MUST be blue.\""), "3/2 3/4");
-            assert_eq!(done("RFC 9000, 3: \"A box is a thing.\""), "3/1 3/4");
-            assert_eq!(done("RFC 9000, 4: \"Its lid MUST be blue.\""), "");
+            assert_eq!(written("RFC 9000, 3: the bits."), "3/4");
+            assert_eq!(written("RFC 9000, 3: \"Its lid MUST be blue.\""), "3/2 3/4");
+            assert_eq!(written("RFC 9000, 3: \"A box is a thing.\""), "3/1 3/4");
+            assert_eq!(written("RFC 9000, 4: \"Its lid MUST be blue.\""), "");
         }
         // A mark that nobody has signed waits for its reader, whatever a comment quotes; with the signature the sentence is done.
         let quoted = "RFC 9000, 3: \"Its lid MUST be blue.\"";
         project.write("spec-data/rfc9000/1/marks.txt", "3/2 Box.lid\n  Its lid MUST be blue.\n");
-        assert_eq!(done(quoted), "3/4");
-        assert_eq!(count(quoted)[1].unit.waits, [SECOND]);
+        assert_eq!((written(quoted), waiting_for(&project, &[])), ("3/2 3/4".to_string(), String::new()));
         project.sign(&["3/2"]).unwrap();
-        assert_eq!(done(quoted), "3/2 3/4");
+        assert_eq!((written(quoted), waiting_for(&project, &[])), ("3/4".to_string(), "3/2".to_string()));
+    }
+
+    /// spec 006 FR15, spec 004 FR25: a comment that quotes a sentence, or cites what nobody can quote, says no more than a mark that the Lean beside it does that: a second agent reads the two, and reads
+    /// them again when one of them is another one. What a program has made of a table is read with the program.
+    #[test]
+    fn what_comments_account_for_is_read_too() {
+        let project = Project::new("beside");
+        let quoted = "RFC 9000, 3: \"Its lid MUST be blue.\"";
+        let both = |project: &Project| (waiting_for(project, &[SECOND]), waiting_for(project, &[]));
+        let texts = |waits: &str, done: &str| (waits.to_string(), done.to_string());
+        assert_eq!(with_comment(&project, quoted, &[SECOND]), "3/2 3/4");
+        let sign = |names: &[&str]| {
+            let (tree, all) = (project.tree(), cited(&project));
+            let file = super::sign(&project.0, &tree, ("rfc9000", "1"), &all, "raster", &Signed::of(names)?)?;
+            project.write("spec-data/rfc9000/1/readings.txt", &file);
+            anyhow::Ok(file)
+        };
+        // There is no file of marks, and the readings are kept all the same.
+        let file = sign(&["3/2"]).unwrap();
+        assert!(file.lines().any(|line| line.starts_with("3/2 ") && line.ends_with(" raster")), "{file}");
+        assert_eq!(both(&project), texts("3/4", "3/2"));
+        assert!(sign(&["3/2"]).is_err() && sign(&["3/1"]).is_err());
+        sign(&["3"]).unwrap();
+        assert_eq!(both(&project), texts("", "3/2 3/4"));
+        // Another module is no matter, and the Lean below the comment is.
+        project.write("lean/Box/Lid.lean", "def lid := 2\n");
+        assert_eq!(both(&project), texts("", "3/2 3/4"));
+        project.write("lean/Box/Key.lean", &format!("/-- {quoted} -/\ndef key := 2\n"));
+        assert_eq!(both(&project), texts("3/2 3/4", ""));
+        sign(&[]).unwrap();
+        // Another place that quotes it has Lean of its own, which nobody has read.
+        project.write("lean/Box/Lid.lean", &format!("/-- {quoted} -/\ndef lid := 2\n"));
+        assert_eq!(both(&project), texts("3/2 3/4", ""));
+        // What nobody accounts for any more has a reading that nothing is wrong with, and that goes with the next one.
+        project.write("lean/Box/Lid.lean", "def lid := 2\n");
+        project.write("lean/Box/Key.lean", "/-- RFC 9000, 3 -/\ndef key := 2\n");
+        let wrong = {
+            let (tree, mut all) = (project.tree(), cited(&project));
+            apply(&project.0, &tree, ("rfc9000", "1"), &mut all).unwrap()
+        };
+        assert_eq!((both(&project), wrong), (texts("3/4", ""), vec![]));
+        assert!(!sign(&[]).unwrap().contains("3/2 "));
+        // The table that a program wrote needs no other reader.
+        project.write("lean/Box/Key.lean", "def key := 2\n");
+        project.write("lean/Box/Gen/Bits.lean", "/-- RFC 9000, 3 -/\ndef bits := 2\n");
+        project.write("spec-data/rfc9000/1/readings.txt", "");
+        assert_eq!(both(&project), texts("", "3/4"));
     }
 
     /// spec 004 FR25, spec 006 FR15: marks are taken by the hundred, all or none, and an error has every line that is wrong.
@@ -934,7 +1116,7 @@ mod tests {
         let project = Project::new("gone");
         project.write("spec-data/rfc9000/1/marks.txt", MARKS);
         let readings =
-            || readings_of_marks(&project.0, &project.tree(), ("rfc9000", "1")).expect("it is read");
+            || readings_of_marks(&project.0, &project.tree(), ("rfc9000", "1"), &text()).expect("it is read");
         assert_eq!(readings(), "");
         project.sign(&["3"]).unwrap();
         let before = readings();
@@ -944,9 +1126,12 @@ mod tests {
         };
         assert_eq!(names(&before), ["3/1", "3/2"]);
         let file = project.take("3/1 -\n").unwrap();
-        assert_eq!(project.units(&file).1, ["readings.txt has 3/1, which has no mark"]);
+        assert_eq!(project.units(&file).1, [""; 0]);
         project.write("spec-data/rfc9000/1/readings.txt", &readings());
         assert_eq!((names(&readings()), project.units(&file).1), (vec!["3/2".to_string()], vec![]));
+        // What the text has not is told: a name there is a slip, or the text is another one.
+        project.write("spec-data/rfc9000/1/readings.txt", "3/9 0123456789abcdef raster\n");
+        assert_eq!(project.units(&file).1, ["readings.txt has 3/9, which is not in the text"]);
     }
 
     /// spec 003 FR14, spec 004 FR25: no words stand under the marks of a text whose words may not be here.

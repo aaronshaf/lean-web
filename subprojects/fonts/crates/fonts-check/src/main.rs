@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! The suites of fonts (spec 064 FR9, FR23): `cargo xtask conformance fonts/<suite>`. And `coverage`, which counts the
-//! units of the OpenType specification for `cargo xtask coverage` (spec 004 FR25).
+//! units of the OpenType specification for `cargo xtask coverage` (spec 004 FR25), with `show` and `sign` for a second agent.
 
 mod corpus;
 mod coverage;
@@ -12,8 +12,13 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if let Some(("coverage", rest)) = arguments.split_first().map(|(first, rest)| (first.as_str(), rest)) {
-        return match coverage::print(rest) {
+    let of_text = match arguments.first().map(String::as_str) {
+        Some("coverage") => Some(&arguments[1..]),
+        Some("show" | "sign") => Some(&arguments[..]),
+        _ => None,
+    };
+    if let Some(asked) = of_text {
+        return match coverage::print(asked) {
             Ok(()) => ExitCode::SUCCESS,
             Err(why) => {
                 eprintln!("fonts-check: {why:#}");

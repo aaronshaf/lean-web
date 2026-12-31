@@ -136,9 +136,9 @@ fn unit(text: &Text, name: String, section: &Section, all: &[Section], tree: &Tr
     if passage.is_empty() {
         return None;
     }
-    let Bound { mut waits, is_cited } =
+    let Bound { mut waits, by } =
         bound(&passage, tree, (text.name, text.cited), &name, false, has_constructs);
-    if !is_cited && waits.is_empty() {
+    if by.is_empty() && waits.is_empty() {
         waits.insert(DEFINITION);
     }
     let excluded = match () {
@@ -170,7 +170,7 @@ fn unit(text: &Text, name: String, section: &Section, all: &[Section], tree: &Tr
             .collect(),
         excluded: excluded.map(str::to_string),
     };
-    Some(Said { unit, section: name, passage, is_cited, uses: of_parts })
+    Some(Said { unit, section: name, passage, by, uses: of_parts })
 }
 
 #[cfg(test)]

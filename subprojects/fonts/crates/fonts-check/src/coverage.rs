@@ -7,13 +7,19 @@
 //!   must be is quoted there or in `docs/open-points.md`.
 //!
 //! What no word says that it asks for something counts apart, until the library cites it.
+//!
+//! A comment by hand says no more than that the Lean beside it does what a sentence asks for: a second agent reads the two, and `spec-data/opentype/<version>/readings.txt` keeps that (`units::beside`).
+//! `show opentype [<unit> …]` has the words beside the Lean, all that waits for that agent without a unit, and `sign opentype <lane> [<unit> …]` the file with these. What a generated module cites is read with
+//! its generator, and what a suite compares with the suite.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
 use conformance::{Expectations, Mode, Status};
+use units::beside::{Accounted, Beside};
 use units::lean;
+use units::marks::{Readings, SECOND};
 use units::sentences::{Form, Passage};
 use units::{Kind, Unit};
 
@@ -31,17 +37,25 @@ const PROSE: &str = "somebody to look at it";
 const EXAMPLES: &str = "examples and test vectors";
 const DEFINITION: &str = "a definition in words";
 
-/// Print the units, one a line; with `--sentences` instead what is said there of what has to be and is cited nowhere.
+/// Print the units, one a line; with `--sentences` instead what is said there of what has to be and is cited nowhere; or what is asked of all that comments account for.
 pub fn print(arguments: &[String]) -> Result<()> {
     use std::io::Write as _;
     let (inputs, others) = units::inputs(arguments)?;
     let is_of_sentences = others == ["--sentences"];
-    ensure!(is_of_sentences || others.is_empty(), "no option {}", others.join(" "));
+    let asked: Vec<&str> = others.iter().map(String::as_str).collect();
+    let is_asked = matches!(asked[..], ["show" | "sign", TEXT, ..]);
+    ensure!(is_of_sentences || is_asked || others.is_empty(), "no option {}", others.join(" "));
     let mut out = std::io::stdout().lock();
     for (name, directory) in inputs {
         ensure!(name == TEXT, "`{name}` is no text that this program reads");
         let known = Known::read(Path::new("."), &version(&directory)?)?;
         let pages = pages(&directory)?;
+        if is_asked {
+            let all = known.accounted(&pages)?;
+            let asked = [&[asked[0]], &asked[2..]].concat();
+            write!(out, "{}", known.beside.answer(known.readings.clone(), &all, &asked)?)?;
+            continue;
+        }
         let found = units(&pages, &known)?;
         if !is_of_sentences {
             let mut read: BTreeMap<_, _> =
@@ -80,6 +94,11 @@ struct Known {
     /// The sentences that say what has to be and that the library or an open point cites, by their numbers in their unit:
     /// `gvar#processing:2`, and `gvar/'gvar' header:1` for one in a table.
     sentences: BTreeSet<String>,
+    /// Where each address and each sentence is cited, `<path>:<line>`.
+    places: BTreeMap<String, BTreeSet<String>>,
+    /// The Lean beside the comments, and who has read what of it.
+    beside: Beside,
+    readings: Readings,
     /// What each suite is expected to say of the version of the pages.
     suites: BTreeMap<&'static str, Expectations>,
     version: String,
@@ -97,20 +116,27 @@ struct Cited {
 struct Sentences {
     there: BTreeSet<String>,
     open: Vec<String>,
+    /// Those that comments cite, each with its words.
+    cited: Vec<(String, String)>,
 }
 
 impl Known {
     /// Read the library, the open points and the expectations below the root of the repository.
     fn read(root: &Path, version: &str) -> Result<Known> {
         let own = root.join("subprojects/fonts");
-        let mut known = Known { version: version.to_string(), ..Known::default() };
+        let mut known = Known {
+            version: version.to_string(),
+            beside: Beside::of(root),
+            readings: Readings::at(&own.join("spec-data").join(TEXT).join(version))?,
+            ..Known::default()
+        };
         let generated = own.join("lean/Fonts/Gen/Index.lean");
         ensure!(
             generated.is_file(),
             "{} is not there: `cargo xtask gen` writes the modules that cite most of the text",
             generated.display()
         );
-        known.modules(&own.join("lean"))?;
+        known.modules(root, &own.join("lean"))?;
         known.open_points(&text(&root.join("docs/open-points.md"))?);
         known.departures(&text(&root.join("docs/disagreements.md"))?);
         for suite in ["structures", "values", "examples"] {
@@ -123,30 +149,31 @@ impl Known {
     }
 
     /// The modules of a directory, but for the programs that run tests.
-    fn modules(&mut self, directory: &Path) -> Result<()> {
+    fn modules(&mut self, root: &Path, directory: &Path) -> Result<()> {
         let entries = std::fs::read_dir(directory);
         for entry in entries.with_context(|| format!("reading {}", directory.display()))? {
             let path = entry?.path();
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             if path.is_dir() && name != "Run" {
-                self.modules(&path)?;
+                self.modules(root, &path)?;
             } else if name.ends_with("Test.lean") {
                 self.tested.extend(places(&text(&path)?));
             } else if name.ends_with(".lean") {
-                self.module(&text(&path)?);
+                let place = path.strip_prefix(root).unwrap_or(&path).display().to_string();
+                self.module(&place, &text(&path)?);
             }
         }
         Ok(())
     }
 
-    fn module(&mut self, source: &str) {
+    fn module(&mut self, path: &str, source: &str) {
         for comment in lean::split(source).comments {
-            self.cites(&comment.text);
+            self.cites(&comment.text, &format!("{path}:{}", comment.line));
         }
     }
 
-    /// What a comment or a page cites: addresses in backquotes, with the numbers of sentences after them.
-    fn cites(&mut self, text: &str) {
+    /// What a comment or a page cites that stands there: addresses in backquotes, with the numbers of sentences after them.
+    fn cites(&mut self, text: &str, at: &str) {
         for cited in text
             .split('`')
             .skip(1)
@@ -156,24 +183,60 @@ impl Known {
             let (place, numbers) = cited.rsplit_once(':').unwrap_or((&cited, ""));
             let is_number = |number: &&str| !number.is_empty() && number.chars().all(|c| c.is_ascii_digit());
             let numbers: Vec<&str> = numbers.split(',').map(str::trim).filter(is_number).collect();
+            let sentences: Vec<String> = numbers.iter().map(|number| format!("{place}:{number}")).collect();
             if place.contains('#') {
                 self.cited.insert(place.to_string());
             }
-            self.sentences.extend(numbers.iter().map(|number| format!("{place}:{number}")));
+            let of_section = place.contains('#').then(|| place.to_string());
+            for name in of_section.iter().chain(&sentences) {
+                self.places.entry(name.clone()).or_default().insert(at.to_string());
+            }
+            self.sentences.extend(sentences);
         }
     }
 
-    /// What the section about fonts cites.
+    /// What the section about fonts cites, line by line.
     fn open_points(&mut self, page: &str) {
-        let own = page.split("\n## ").find(|section| section.starts_with("Fonts\n")).unwrap_or_default();
-        self.cites(own);
+        let start = page.find("\n## Fonts\n").map_or(page.len(), |at| at + 1);
+        let end = page[start..].find("\n## ").map_or(page.len(), |at| start + at);
+        let before = page[..start].matches('\n').count();
+        for (i, line) in page[start..end].lines().enumerate() {
+            self.cites(line, &format!("docs/open-points.md:{}", before + i + 1));
+        }
     }
 
     /// The page has a section for each text, and only OpenType's names of pages are found in it.
     fn departures(&mut self, page: &str) {
         let mut own = Known::default();
-        own.cites(page);
+        own.cites(page, "");
         self.departed = Cited { cited: own.cited, sentences: own.sentences };
+    }
+
+    /// The comments by hand that cite a section or a sentence: nothing where a generated module does, for that is read with its generator.
+    fn by(&self, name: &str) -> BTreeSet<String> {
+        let own = self.places.get(name).cloned().unwrap_or_default();
+        if own.iter().any(|at| at.contains("/Gen/")) { BTreeSet::new() } else { own }
+    }
+
+    /// The sentences that comments cite, and the sections whose address one does, each with its words and where that is, in the order of the pages: a second agent reads these beside the Lean there. What a
+    /// suite compares is no part of it.
+    fn accounted(&self, pages: &[Page]) -> Result<Vec<Accounted>> {
+        let mut found = Vec::new();
+        for (_, sentences) in units(pages, self)? {
+            found.extend(sentences.cited);
+        }
+        for page in pages.iter().filter(|page| page.name != CHANGES) {
+            let own = page.sections.iter().map(|section| (place(page, section), says(page, section)));
+            found.extend(own.filter(|(name, words)| self.cited.contains(name) && !words.is_empty()));
+        }
+        let own = found.into_iter().map(|(name, words)| Accounted { by: self.by(&name), name, words });
+        Ok(own.filter(|own| !own.by.is_empty()).collect())
+    }
+
+    /// Whether a second agent has read what comments cite of this, if they do.
+    fn is_read(&self, name: &str, words: &str) -> bool {
+        let by = self.by(name);
+        self.beside.is_read(&self.readings, name, words, by.iter().map(String::as_str))
     }
 
     /// Whether the suite of a table finds in the library what the page has; for an example it is enough that a test cites its section.
@@ -211,12 +274,33 @@ impl Known {
             if !self.sentences.contains(&place) {
                 waits.insert(binding.waits());
                 found.open.push(format!("{place} {sentence}"));
+            } else {
+                if !self.is_read(&place, sentence) {
+                    waits.insert(SECOND);
+                }
+                found.cited.push((place.clone(), sentence.to_string()));
             }
             found.there.insert(place);
         }
         found.open.dedup();
+        found.cited.dedup();
         (found, waits)
     }
+}
+
+/// What a section says in words, a paragraph in a line of its own.
+fn says(page: &Page, section: &Section) -> String {
+    let of = |block: &Block| match block {
+        Block::Text(words) | Block::Step(words) => words.text(),
+        Block::Code { lines, .. } => lines.join("\n"),
+        Block::Table(at) => {
+            let table = &page.tables[*at];
+            let rows = std::iter::once(&table.columns).chain(&table.rows);
+            rows.map(|row| row.join(" | ")).collect::<Vec<_>>().join("\n")
+        }
+        Block::Heading(_) | Block::Caption(_) | Block::Figure(_) | Block::Empty(_) => String::new(),
+    };
+    section.blocks.iter().map(of).filter(|words| !words.is_empty()).collect::<Vec<_>>().join("\n")
 }
 
 /// The addresses in the comments of a module: `gvar#processing`.
@@ -262,8 +346,12 @@ fn units(pages: &[Page], known: &Known) -> Result<Vec<(Unit, Sentences)>> {
     Ok(found)
 }
 
-fn unit(name: String, kind: Kind, waits: BTreeSet<&str>, mut uses: BTreeSet<String>) -> Unit {
+fn unit(name: String, kind: Kind, mut waits: BTreeSet<&str>, mut uses: BTreeSet<String>) -> Unit {
     uses.remove(&name);
+    // Whoever writes what is missing has all of it read then.
+    if waits.len() > 1 {
+        waits.remove(SECOND);
+    }
     let waits = waits.into_iter().map(str::to_string).collect();
     Unit { text: TEXT.to_string(), unit: name, kind, waits, uses: uses.into_iter().collect(), excluded: None }
 }
@@ -420,6 +508,8 @@ fn section(
         } else if waits.is_empty() {
             waits.insert(DEFINITION);
         }
+    } else if !known.is_read(&place, &says(page, section)) {
+        waits.insert(SECOND);
     }
     let has = |of: &[Construct]| of.iter().any(|construct| constructs.contains(construct));
     let kind = match () {
@@ -613,7 +703,7 @@ mod tests {
     /// The repository as it is with these modules, and with suites that say this.
     fn known(modules: &[&str], fails: &str) -> Known {
         let mut known = Known { version: "1".into(), ..Known::default() };
-        modules.iter().for_each(|module| known.module(module));
+        modules.iter().for_each(|module| known.module("lean/Fonts/A.lean", module));
         for suite in ["structures", "values", "examples"] {
             known.suites.insert(suite, Expectations::read(&format!("run 1\n{fails}")).unwrap());
         }
@@ -658,9 +748,12 @@ mod tests {
     fn units_are_done_by_the_repository() {
         let cited = "/-- `aaaa/Header:1` -/\ndef a := 1\n/-- The sets (OpenType, `aaaa#processing:1`). -/";
         let waits = |known: &Known| -> Vec<String> {
-            let all = shown(known)
-                .into_iter()
-                .filter(|line| !line.contains("waits  uses") && !line.contains("left out"));
+            let is_open = |line: &String| {
+                ["waits  uses", "waits a second reader uses", "left out"]
+                    .iter()
+                    .all(|own| !line.contains(own))
+            };
+            let all = shown(known).into_iter().filter(is_open);
             all.map(|line| line.split(" uses ").next().unwrap_or_default().to_string()).collect()
         };
         assert_eq!(
@@ -684,6 +777,42 @@ mod tests {
             let why = units(&[page("aaaa", PAGE)], &known(&[slip], "")).unwrap_err().to_string();
             assert!(why.contains("aaaa"), "{slip}: {why}");
         }
+    }
+
+    /// spec 006 FR15, spec 004 FR25: what a comment by hand cites is read beside its Lean by a second agent, a sentence or all of a section, and again when that is another one. What a generated module cites
+    /// is read with its generator.
+    #[test]
+    fn what_comments_cite_is_read_too() {
+        let root = std::env::temp_dir().join(format!("lean-web-fonts-beside-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("lean/Fonts/Gen")).unwrap();
+        let module = "/-- The sets (OpenType, `aaaa#processing:1`). -/\ndef sets := 1\n";
+        let pages = || vec![page("aaaa", PAGE)];
+        let of = |path: &str, module: &str, readings: &str| {
+            std::fs::write(root.join(path), module).unwrap();
+            std::fs::write(root.join("readings.txt"), readings).unwrap();
+            let mut known = known(&[], "");
+            known.module(path, module);
+            (known.beside, known.readings) = (Beside::of(&root), Readings::at(&root).unwrap());
+            let own = units(&pages(), &known).unwrap().into_iter().map(|(unit, _)| unit);
+            let waits = own.filter(|unit| unit.unit == "aaaa#processing").map(|unit| unit.waits.join(" & "));
+            (waits.collect::<String>(), known)
+        };
+        let (waits, known) = of("lean/Fonts/A.lean", module, "");
+        assert_eq!(waits, SECOND);
+        let all = known.accounted(&pages()).unwrap();
+        let names: Vec<&str> = all.iter().map(|own| own.name.as_str()).collect();
+        assert_eq!(names, ["aaaa#processing:1", "aaaa#processing"]);
+        assert_eq!(all[1].words, "The sets should be in order.\nTake one.\nGive it back.");
+        let sign = |asked: &[&str]| known.beside.answer(Readings::default(), &all, asked).unwrap();
+        assert_eq!(of("lean/Fonts/A.lean", module, &sign(&["sign", "raster"])).0, "");
+        assert_eq!(
+            of("lean/Fonts/A.lean", module, &sign(&["sign", "raster", "aaaa#processing:1"])).0,
+            SECOND
+        );
+        let other = module.replace("sets := 1", "sets := 2");
+        assert_eq!(of("lean/Fonts/A.lean", &other, &sign(&["sign", "raster"])).0, SECOND);
+        assert_eq!(of("lean/Fonts/Gen/A.lean", module, "").0, "");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     /// spec 004 FR25: most of the text is cited in modules that are generated and in no repository, so nothing is counted without them.

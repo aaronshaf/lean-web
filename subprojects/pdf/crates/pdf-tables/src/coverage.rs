@@ -4,17 +4,21 @@
 //! A table is there as terms, but for its sentences, and a few wait to be read with their clauses. A sentence that binds is done when a
 //! comment of the library has its number, `0x1a2b3c4d`, for its words are not to be here (spec 003 FR14), and a figure when one has its name,
 //! `Figure 5`. A clause that asks for nothing by its words, a figure and a sentence can have a mark instead (`marks.rs`).
+//!
+//! A comment says no more than that the Lean beside it does what the sentence asks for: a second agent reads the two (`units::beside`), and `readings.txt` keeps that by the number of the sentence. What a
+//! generated module cites is read with its generator.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, ensure};
-use units::marks::{SECOND, SECOND_OF_NOTHING};
+use units::beside::{Accounted, Beside};
+use units::marks::{Readings, SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Binding, Form as Prose, Passage};
 use units::{Kind, Unit, lean};
 
 use crate::entries::{Entry, Reference, below, of_a_cell, references, said, sentences};
-use crate::marks::Marked;
+use crate::marks::{Marked, readings};
 use crate::rows::{self, Row};
 use crate::text::{Form, Paragraph, Section};
 use crate::words::{Word, number, print, words};
@@ -41,7 +45,7 @@ pub fn print_units(arguments: &[String]) -> Result<()> {
     let directory = |name: &str| inputs.get(name).cloned().with_context(|| format!("no `--input {name}=…`"));
     let text = Text::with(directory, listed)?;
     let marked = Marked::read(&text)?;
-    let found = units(&text, &Cited::below(Path::new(LIBRARY))?, &marked)?;
+    let found = units(&text, &Cited::read()?, &marked)?;
     let mut out = std::io::stdout().lock();
     let read = BTreeMap::from([(FILE.to_string(), found.len())]);
     writeln!(out, "{}", units::read_line(TEXT, &read))?;
@@ -54,7 +58,7 @@ pub fn print_units(arguments: &[String]) -> Result<()> {
 /// The sentences of a clause and of those below it that ask for something and that nobody cites, for whoever writes what they say; those of the
 /// whole text for `all`, and with `every` all other sentences too.
 pub fn show_open(text: &Text, clause: &str) -> Result<()> {
-    let cited = Cited::below(Path::new(LIBRARY))?;
+    let cited = Cited::read()?;
     let marked = Marked::read(text)?;
     let is_below = |own: &str| {
         ["all", "every"].contains(&clause)
@@ -99,7 +103,7 @@ pub fn show_open(text: &Text, clause: &str) -> Result<()> {
 /// The clauses that wait for somebody to look at them, each with its number and all of its paragraphs, and the names of the figures that
 /// nobody names, for whoever writes `marks.txt`. With `is_all`, every clause with what it says.
 pub fn show_unseen(text: &Text, is_all: bool) -> Result<()> {
-    let cited = Cited::below(Path::new(LIBRARY))?;
+    let cited = Cited::read()?;
     let marked = Marked::read(text)?;
     let of_pdf = |section: &&Section| !section.clause.is_empty() && !section.clause.starts_with("0.");
     for section in text.whole.sections.iter().filter(of_pdf).chain(&text.whole.corrections) {
@@ -171,19 +175,42 @@ pub fn marked_things(text: &Text) -> Result<BTreeMap<String, String>> {
     Ok(found)
 }
 
-/// What the comments of the library name. A generated module has the numbers of sentences as data, and in no comment.
+/// What the comments of the library name, each with where these stand, `<path>:<line>`. A generated module has the numbers of sentences as data, and in no comment.
 #[derive(Default)]
-struct Cited {
-    sentences: BTreeSet<u32>,
+pub struct Cited {
+    sentences: BTreeMap<u32, BTreeSet<String>>,
     /// `Figure 5`
-    figures: BTreeSet<String>,
+    figures: BTreeMap<String, BTreeSet<String>>,
+    /// The Lean beside the comments, and who has read what of it.
+    pub beside: Beside,
+    readings: Readings,
 }
 
 impl Cited {
-    fn below(directory: &Path) -> Result<Cited> {
-        let mut found = Cited::default();
-        found.add_modules(directory)?;
+    /// Those of the repository, from its root.
+    pub fn read() -> Result<Cited> {
+        let mut found =
+            Cited { beside: Beside::of(Path::new(".")), readings: readings()?, ..Cited::default() };
+        found.add_modules(Path::new(LIBRARY))?;
         Ok(found)
+    }
+
+    /// The sentences and figures of the text that comments by hand cite and that have no mark, each with its words: a second agent reads these beside the Lean there.
+    pub fn accounted(&self, text: &Text, marks: &BTreeSet<String>) -> Result<Vec<Accounted>> {
+        let things = marked_things(text)?;
+        let sentences = self.sentences.iter().map(|(number, by)| (format!("{number:#010x}"), by));
+        let figures = self.figures.iter().map(|(name, by)| (name.clone(), by));
+        let own = sentences.chain(figures).filter_map(|(name, by)| {
+            let words = things.get(&name)?.clone();
+            let is_one = !marks.contains(&name.replace(' ', "_")) && !is_of_a_program(by);
+            is_one.then(|| Accounted { name, words, by: by.clone() })
+        });
+        Ok(own.collect())
+    }
+
+    /// Whether a second agent has read what comments cite of this.
+    fn is_read(&self, name: &str, words: &str, by: &BTreeSet<String>) -> bool {
+        is_of_a_program(by) || self.beside.is_read(&self.readings, name, words, by.iter().map(String::as_str))
     }
 
     fn add_modules(&mut self, directory: &Path) -> Result<()> {
@@ -194,37 +221,60 @@ impl Cited {
                 self.add_modules(&path)?;
             } else if path.extension().is_some_and(|extension| extension == "lean") {
                 let source = std::fs::read_to_string(&path)?;
-                lean::split(&source).comments.iter().for_each(|comment| self.add(&comment.text));
+                for comment in lean::split(&source).comments {
+                    self.add(&comment.text, &format!("{}:{}", path.display(), comment.line));
+                }
             }
         }
         Ok(())
     }
 
-    fn add(&mut self, comment: &str) {
+    fn add(&mut self, comment: &str, place: &str) {
         let all: Vec<&str> = comment.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.')).collect();
         for (at, word) in all.iter().enumerate() {
             let digits = word.strip_prefix("0x").map(|digits| digits.trim_end_matches('.'));
             let sentence =
                 digits.filter(|digits| digits.len() == 8).map(|digits| u32::from_str_radix(digits, 16));
-            self.sentences.extend(sentence.and_then(Result::ok));
+            if let Some(Ok(sentence)) = sentence {
+                self.sentences.entry(sentence).or_default().insert(place.to_string());
+            }
             if *word == "Figure"
                 && let Some(number) = all.get(at + 1)
             {
-                self.figures.insert(format!("Figure {}", number.trim_end_matches('.')));
+                let name = format!("Figure {}", number.trim_end_matches('.'));
+                self.figures.entry(name).or_default().insert(place.to_string());
             }
         }
     }
 
     fn has(&self, sentence: &[Word]) -> bool {
-        self.sentences.contains(&number(sentence))
+        self.sentences.contains_key(&number(sentence))
     }
 
-    /// What the sentences that bind and that nobody cites are waiting for; those with a mark for a second reader, if nobody has read it.
+    /// What the sentences that bind and that nobody cites are waiting for; and those that a comment cites or that have a mark for a second reader, if nobody has read that.
     fn open(&self, all: &[Vec<Word>], marked: &Marked) -> BTreeSet<&'static str> {
-        let open = all.iter().filter(|sentence| !self.has(sentence));
-        let open = open.filter_map(|sentence| Some((binds(sentence)?, said(sentence))));
-        open.filter_map(|(waits, name)| marked.waits(&name, waits)).collect()
+        let of = |sentence: &Vec<Word>| -> Option<&'static str> {
+            let (waits, name) = (binds(sentence)?, said(sentence));
+            match self.sentences.get(&number(sentence)).filter(|_| !marked.has(&name)) {
+                Some(by) => (!self.is_read(&name, &print(sentence), by)).then_some(SECOND),
+                None => marked.waits(&name, waits).filter(|_| marked.has(&name) || !self.has(sentence)),
+            }
+        };
+        all.iter().filter_map(of).collect()
     }
+
+    /// The same for a figure.
+    fn waits_for(&self, figure: &str, words: &str, marked: &Marked) -> Option<&'static str> {
+        match self.figures.get(figure).filter(|_| !marked.has(figure)) {
+            Some(by) => (!self.is_read(figure, words, by)).then_some(SECOND),
+            None => marked.waits(figure, FIGURE),
+        }
+    }
+}
+
+/// Whether a generated module cites something: what is made of it is read with the generator.
+fn is_of_a_program(by: &BTreeSet<String>) -> bool {
+    by.iter().any(|at| at.contains("/Gen/"))
 }
 
 /// A unit, which is left out with a reason where that is all that somebody wrote about it, and nobody waits for more.
@@ -256,8 +306,8 @@ fn units(text: &Text, cited: &Cited, marked: &Marked) -> Result<Vec<Unit>> {
     let of_cells = of_cells.chain(of_rows.values().flatten().flat_map(|row| &row.prose));
     let known = passages.iter().flat_map(|words| sentences(words)).chain(of_cells.map(Vec::as_slice));
     let known: BTreeSet<u32> = known.map(number).collect();
-    let strangers = cited.sentences.difference(&known).map(|one| format!("{one:#010x}"));
-    let strangers = strangers.collect::<Vec<_>>().join(" ");
+    let strangers = cited.sentences.keys().filter(|one| !known.contains(one));
+    let strangers = strangers.map(|one| format!("{one:#010x}")).collect::<Vec<_>>().join(" ");
     ensure!(strangers.is_empty(), "comments name sentences that the text has not: {strangers}");
     // Those that wait for their clauses. What is in none of the three only shows something.
     let forms = rows::forms()?;
@@ -334,13 +384,14 @@ fn of_a_section(name: String, section: &Section, cited: &Cited, marked: &Marked)
     };
     let prose = section.paragraphs.iter().filter(|paragraph| paragraph.form != Form::Figure);
     let all: Vec<Vec<Word>> = prose.clone().filter(|paragraph| !is_beside(paragraph)).flat_map(of).collect();
-    let figures: Vec<String> = prose.filter_map(|paragraph| figure(&words(&paragraph.letters))).collect();
+    let figures = prose.map(|paragraph| words(&paragraph.letters));
+    let figures: Vec<(String, String)> =
+        figures.filter_map(|words| Some((figure(&words)?, print(&words)))).collect();
     if all.is_empty() && figures.is_empty() {
         return None;
     }
     let mut waits = cited.open(&all, marked);
-    let open = figures.iter().filter(|figure| !cited.figures.contains(*figure));
-    waits.extend(open.filter_map(|figure| marked.waits(figure, FIGURE)));
+    waits.extend(figures.iter().filter_map(|(figure, words)| cited.waits_for(figure, words, marked)));
     let is_binding = all.iter().any(|sentence| binds(sentence).is_some());
     let is_cited = all.iter().any(|sentence| cited.has(sentence));
     if !is_binding && !is_cited {
@@ -354,6 +405,7 @@ fn of_a_section(name: String, section: &Section, cited: &Cited, marked: &Marked)
     // One in which something binds asks for nothing when all of that and its figures are said to.
     let nothing = if is_binding {
         let asks = all.iter().filter(|sentence| binds(sentence).is_some()).map(|sentence| said(sentence));
+        let figures = figures.into_iter().map(|(figure, _)| figure);
         let why: Option<Vec<_>> = asks.chain(figures).map(|thing| marked.nothing(&thing)).collect();
         why.and_then(|why| why.first().copied())
     } else {
@@ -404,12 +456,42 @@ mod tests {
         let sentence = words(&letters("A key shall have a name."));
         let other = words(&letters("A key has a name."));
         let mut cited = Cited::default();
-        cited.add(&format!("Table 9, `Ab` ({:#010x}, 0x12, 0x1234567g), as in Figure 5.", number(&sentence)));
+        let comment =
+            format!("Table 9, `Ab` ({:#010x}, 0x12, 0x1234567g), as in Figure 5.", number(&sentence));
+        cited.add(&comment, "lean/Pdf/A.lean:1");
         assert_eq!((cited.sentences.len(), cited.figures.len()), (1, 1));
         let none = Marked::default();
-        assert!(cited.open(&[sentence.clone(), other.clone()], &none).is_empty());
+        let both = [sentence.clone(), other.clone()];
+        assert_eq!(cited.open(&both, &none), BTreeSet::from([SECOND]));
         let must = BTreeSet::from(["a sentence that says what must be"]);
-        assert_eq!(Cited::default().open(&[sentence, other], &none), must);
+        assert_eq!(Cited::default().open(&both, &none), must);
+        // What a generated module cites is read with its generator.
+        let mut made = Cited::default();
+        made.add(&comment, "lean/Pdf/Gen/A.lean:1");
+        assert!(made.open(&both, &none).is_empty());
+    }
+
+    /// spec 006 FR15, spec 004 FR25: a second agent reads a sentence that a comment names beside the Lean there, and again when that is another one.
+    #[test]
+    fn what_comments_name_is_read_too() {
+        let root = std::env::temp_dir().join(format!("lean-web-pdf-beside-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let sentence = words(&letters("A key shall have a name."));
+        let module = format!("/-- A name ({:#010x}). -/\ndef name := 1\n", number(&sentence));
+        let of = |module: &str, readings: &Readings| {
+            std::fs::write(root.join("A.lean"), module).unwrap();
+            let mut cited =
+                Cited { beside: Beside::of(&root), readings: readings.clone(), ..Cited::default() };
+            cited.add(module.lines().next().unwrap(), "A.lean:1");
+            cited.open(std::slice::from_ref(&sentence), &Marked::default())
+        };
+        let mut read = Readings::default();
+        assert_eq!(of(&module, &read), BTreeSet::from([SECOND]));
+        let number = Beside::of(&root).number_with(&print(&sentence), ["A.lean:1"]).unwrap();
+        read.add(&said(&sentence), number, "media");
+        assert!(of(&module, &read).is_empty());
+        assert_eq!(of(&module.replace("name := 1", "name := 2"), &read), BTreeSet::from([SECOND]));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     /// spec 004 FR25: a clause waits for its sentences that bind and for its figures, one without either for somebody to look at it, and
@@ -429,10 +511,10 @@ mod tests {
             Some("Requirement: a figure, a sentence that says what must be; 7.2, table 3")
         );
         let mut cited = Cited::default();
-        cited.add(&format!("Figure 2, {:#010x}", number(&words(&letters(binding)))));
+        cited.add(&format!("Figure 2, {:#010x}", number(&words(&letters(binding)))), "lean/Pdf/A.lean:1");
         assert_eq!(
             of(&[binding, "Figure 2 — A key"], &cited).as_deref(),
-            Some("Requirement: ; 7.2, table 3")
+            Some("Requirement: a second reader; 7.2, table 3")
         );
         assert_eq!(of(&["A key has a name."], &none).as_deref(), Some("Prose: somebody to look at it; "));
         assert_eq!(of(&["NOTE It should be short."], &none), None);

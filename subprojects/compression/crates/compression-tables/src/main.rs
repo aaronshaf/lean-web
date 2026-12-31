@@ -7,7 +7,8 @@
 //! `compression-tables left-out`: what is left out, with the reasons.
 //!
 //! `compression-tables coverage --input rfc1951=<directory> … --input rfc-errata=<directory>`: a line of JSON for every unit of these texts, done
-//! when all that it says is read here or quoted by the library (spec 004 FR25).
+//! when all that it says is read here or quoted by the library, and when a second agent has read what it quotes (spec 004 FR25). With the same inputs `show rfc1951 [<unit> …]` has the words of what is quoted
+//! beside its Lean, all that waits for that agent without a unit, and `sign rfc1951 <lane> [<unit> …]` the file of the readings with these.
 
 mod brotli;
 mod coding;
@@ -38,6 +39,7 @@ use rfc_text::reading::Reading;
 use rfc_text::units::{Left, Text};
 use rfc_text::{corrections, errata};
 use units::citations::Citation;
+use units::marks::Readings;
 use units::{Inputs, Role, Tree};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
@@ -167,10 +169,11 @@ fn run(arguments: &[String]) -> Result<bool> {
         ["gen"] => (false, false),
         ["gen", "--check"] => (true, false),
         ["left-out"] => (false, true),
-        ["coverage"] => return coverage(inputs),
+        ["coverage"] => return coverage(inputs, &[]),
+        ref asked @ ["show" | "sign", _, ..] => return coverage(inputs, asked),
         _ => bail!(
-            "the commands are `compression-tables gen [--check]`, `compression-tables left-out` and `compression-tables coverage --input \
-             <text>=<directory> …`"
+            "the commands are `compression-tables gen [--check]` and `compression-tables left-out`, and with `--input <text>=<directory> …` `coverage`, `show <text> [<unit> …]` and \
+             `sign <text> <lane> [<unit> …] [--but <unit> …]`"
         ),
     };
     ensure!(inputs.is_empty(), "only `coverage` is given its texts");
@@ -248,8 +251,9 @@ fn run(arguments: &[String]) -> Result<bool> {
     Ok(true)
 }
 
-/// The units of the texts that are given, by what is read of them and quoted by the library. What is for a compressor is something to do.
-fn coverage(inputs: Inputs) -> Result<bool> {
+/// The units of the texts that are given, by what is read of them and quoted by the library. What is for a compressor is something to do. Or, where something of one text is asked, `show <text> [<unit> …]`
+/// or `sign <text> <lane> [<unit> …]`, what `units::beside` says of all that quotations account for.
+fn coverage(inputs: Inputs, asked: &[&str]) -> Result<bool> {
     let (lists, inputs): (Inputs, Inputs) = inputs.into_iter().partition(|(name, _)| name == errata::INPUT);
     let (_, list) =
         lists.first().with_context(|| format!("no `--input {}=…`: errata are units too", errata::INPUT))?;
@@ -261,17 +265,32 @@ fn coverage(inputs: Inputs) -> Result<bool> {
     let (errata, tree) = (errata::read(list)?, Tree::read(Path::new("."))?);
     let own: Vec<&(&str, Reader)> =
         TEXTS.iter().filter(|(own, _)| texts.given.iter().any(|(name, _)| name == own)).collect();
-    let of_each = processors::in_parallel(&own, |(name, read)| -> Result<Vec<String>> {
+    let units_of = |(name, read): &(&str, Reader)| -> Result<_> {
         let mut rfc = texts.read(name, *read)?.rfc;
         texts.share(name, &mut rfc)?;
         let text = texts.text(name)?;
-        let units = rfc_text::units::of_reading(
+        let version = versions.set(DEFAULT_SET)?.version(name)?;
+        let readings =
+            tree.directory_of_marks(name, version).map_or(Ok(Readings::default()), Readings::at)?;
+        let (units, accounted) = rfc_text::units::of_reading(
             &Text { name, cited: name, text: &text },
             &rfc,
             &errata,
             &tree,
+            &readings,
             |why| if why == reasons::OF_NET { Left::Elsewhere } else { Left::Nothing },
         )?;
+        Ok((units, accounted, readings))
+    };
+    if let [command, name, rest @ ..] = asked {
+        let text = own.iter().find(|(own, _)| own == name);
+        let (_, accounted, readings) = units_of(text.with_context(|| format!("no `--input {name}=…`"))?)?;
+        print!("{}", tree.beside.answer(readings, &accounted, &[&[*command], rest].concat())?);
+        return Ok(true);
+    }
+    let of_each = processors::in_parallel(&own, |one| -> Result<Vec<String>> {
+        let (units, ..) = units_of(one)?;
+        let name = one.0;
         let read = units::read_line(name, &BTreeMap::from([(file_of(name), units.len())]));
         [Ok(read)].into_iter().chain(units.iter().map(units::Unit::line)).collect()
     });

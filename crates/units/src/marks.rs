@@ -377,6 +377,29 @@ impl Declarations {
 
     /// The declarations of a file.
     pub fn add(&mut self, text: &str) {
+        self.by_name.extend(Declared::of(text).into_iter().map(|own| (own.name, own.said)));
+    }
+
+    /// What a declaration says.
+    pub fn said(&self, name: &str) -> Option<&str> {
+        self.by_name.get(name).map(String::as_str)
+    }
+}
+
+/// A declaration where it stands, or a constructor or a field of one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Declared {
+    pub name: String,
+    /// The lines from its comment to its end, the first of the file being 0.
+    pub lines: Range<usize>,
+    /// What `Declarations` has of it: its comment and what it states, with what it has from its sections in front.
+    pub said: String,
+}
+
+impl Declared {
+    /// Those of a file, each behind its constructors and fields.
+    pub fn of(text: &str) -> Vec<Declared> {
+        let mut found = Vec::new();
         let lines: Vec<&str> = text.lines().collect();
         // Where each line starts.
         let places: Vec<usize> =
@@ -501,17 +524,16 @@ impl Declarations {
                 let is_inner = |line: &&&str| line.is_empty() || line.starts_with([' ', '\t']);
                 let last = inner + code[inner..end].iter().take_while(is_inner).count();
                 let head = lines[start..inner].join("\n");
-                for (name, said) in members(&lines[inner..last], &code[inner..last]) {
-                    self.by_name.insert(format!("{whole}.{name}"), format!("{front}{head}\n{said}"));
+                for (name, place) in members(&lines[inner..last], &code[inner..last]) {
+                    let place = inner + place.start..inner + place.end;
+                    let said = lines[place.clone()].join("\n");
+                    let said = format!("{front}{head}\n{}", said.trim_end());
+                    found.push(Declared { name: format!("{whole}.{name}"), lines: place, said });
                 }
             }
-            self.by_name.insert(whole, format!("{front}{said}"));
+            found.push(Declared { name: whole, lines: first..end, said: format!("{front}{said}") });
         }
-    }
-
-    /// What a declaration says.
-    pub fn said(&self, name: &str) -> Option<&str> {
-        self.by_name.get(name).map(String::as_str)
+        found
     }
 }
 
@@ -629,8 +651,8 @@ fn proof_of(statement: &str) -> Option<usize> {
     None
 }
 
-/// The fields or constructors among the lines of a declaration, each with its lines and its comment.
-fn members(lines: &[&str], code: &[&str]) -> Vec<(String, String)> {
+/// The fields or constructors among the lines of a declaration, each with where it is, from its comment on.
+fn members(lines: &[&str], code: &[&str]) -> Vec<(String, Range<usize>)> {
     let mut starts: Vec<(usize, &str)> = Vec::new();
     let mut comment = None;
     for (i, (line, code)) in lines.iter().zip(code).enumerate() {
@@ -646,10 +668,7 @@ fn members(lines: &[&str], code: &[&str]) -> Vec<(String, String)> {
         }
     }
     let ends = starts.iter().skip(1).map(|(start, _)| *start).chain([lines.len()]);
-    let said = |((start, name), end): (&(usize, &str), usize)| {
-        (name.to_string(), lines[*start..end].join("\n").trim_end().to_string())
-    };
-    starts.iter().zip(ends).map(said).collect()
+    starts.iter().zip(ends).map(|((start, name), end)| (name.to_string(), *start..end)).collect()
 }
 
 /// A number for a text, which is another one when the text is (FNV-1a). A reading keeps that of what was read.
@@ -750,7 +769,7 @@ fn write(path: &Path, text: &str) -> Result<()> {
 /// Who has read which sentence: `sec-object-type/definition-1 0123456789abcdef machine`. A line has three words, so a name has `_` for a space
 /// there: that of a sentence of the phrasebook, which is its words, and that of a helper such as `initial DOMRectList`. Whoever asks can
 /// write the name with its spaces.
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Readings(BTreeMap<String, (u64, String)>);
 
 /// The words at the top of `readings.txt`.
@@ -804,6 +823,16 @@ impl Readings {
     /// The lane that has read the unit as it is.
     pub fn by(&self, unit: &str, number: u64) -> Option<&str> {
         self.0.get(&in_one_word(unit)).filter(|(read, _)| *read == number).map(|(_, lane)| lane.as_str())
+    }
+
+    /// The names of all that somebody has read.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.keys().map(String::as_str)
+    }
+
+    /// The number of the unit when somebody read it.
+    pub fn number(&self, unit: &str) -> Option<u64> {
+        self.0.get(&in_one_word(unit)).map(|(number, _)| *number)
     }
 
     /// Whether somebody has read the unit as it is.

@@ -24,7 +24,7 @@ mod png;
 mod table;
 mod webp;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -35,8 +35,9 @@ use rfc_text::corrections;
 use rfc_text::documents::{self, Documents};
 use rfc_text::reading::Reading;
 use rfc_text::sections::Rfc;
+use units::beside::Accounted;
 use units::citations::Citation;
-use units::marks::Signed;
+use units::marks::{Readings, Signed};
 use units::{Tree, Unit};
 use versions::{DEFAULT_SET, Versions};
 
@@ -276,9 +277,21 @@ fn run(arguments: &[String]) -> Result<bool> {
                 ["--unread"] => |tied: Option<&Tied>| tied.is_some_and(|own| !own.is_read),
                 _ => bail!("no such options: {}", options.join(" ")),
             };
-            let (text, version, waiting) = of_text(name, &directory)?;
-            let (marks, known) = (Marks::read(&text.data(&version))?, text.known()?);
-            for (unit, words) in listed(&names, &waiting)? {
+            let own = of_text(name, &directory)?;
+            let marks = Marks::read(&own.text.data(&own.version))?;
+            let known = own.text.known()?;
+            let unread: BTreeSet<&str> =
+                own.unread(&marks)?.into_iter().map(|(own, _)| own.name.as_str()).collect();
+            let mut shown = BTreeSet::new();
+            for (unit, words) in listed(&names, &own.all())? {
+                if let Some(accounted) = own.accounted.iter().find(|one| one.name == *unit) {
+                    if options.is_empty() || options == ["--unread"] && unread.contains(unit.as_str()) {
+                        println!("{unit}\n  {}", words.split_whitespace().collect::<Vec<_>>().join(" "));
+                        let by = accounted.by.iter().map(String::as_str);
+                        print!("{}", own.tree.beside.show(by, "    ", &mut shown)?);
+                    }
+                    continue;
+                }
                 let own = marks.tie(&known, unit, words)?;
                 if filter(own.as_ref()) {
                     let (mark, lean) = own.map_or((String::new(), String::new()), |own| (own.mark, own.lean));
@@ -288,8 +301,16 @@ fn run(arguments: &[String]) -> Result<bool> {
             }
             Ok(true)
         }
+        // What `cargo xtask coverage --show` and `--sign` ask, as every reader has it: of what quotations account for, since what has a mark is for `units` and `agree`.
+        [command @ ("show" | "sign"), name, ref asked @ ..] => {
+            let own = of_text(name, &directory)?;
+            let readings = Readings::at(&own.text.data(&own.version))?;
+            print!("{}", own.tree.beside.answer(readings, &own.accounted, &[&[command], asked].concat())?);
+            Ok(true)
+        }
         ["mark", name, file] => {
-            let (text, version, waiting) = of_text(name, &directory)?;
+            let OfText { text, version, waiting, .. } = of_text(name, &directory)?;
+            ensure!(text.form.has_marks(), "`{name}` is quoted, and its units have no marks");
             let new = std::fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
             let mut marks = Marks::read(&text.data(&version))?;
             let count = marks.mark(&waiting, &new)?;
@@ -305,11 +326,20 @@ fn run(arguments: &[String]) -> Result<bool> {
             Ok(true)
         }
         ["agree", lane, name, ref asked @ ..] if !asked.is_empty() => {
-            let (text, version, waiting) = of_text(name, &directory)?;
-            let (mut marks, known) = (Marks::read(&text.data(&version))?, text.known()?);
+            let own = of_text(name, &directory)?;
+            let (mut marks, known) = (Marks::read(&own.text.data(&own.version))?, own.text.known()?);
             let signed = Signed::of(asked)?;
+            let numbers: BTreeMap<&str, u64> =
+                own.unread(&marks)?.into_iter().map(|(own, number)| (own.name.as_str(), number)).collect();
+            let all = own.all();
             let (mut open, mut without) = (Vec::new(), Vec::new());
-            for (unit, words) in listed(&signed.names, &waiting)? {
+            for (unit, words) in listed(&signed.names, &all)? {
+                if own.accounted.iter().any(|one| one.name == *unit) {
+                    open.extend(
+                        numbers.get(unit.as_str()).map(|number| (unit.clone(), (unit.clone(), *number))),
+                    );
+                    continue;
+                }
                 match marks.tie(&known, unit, words)? {
                     None => without.push(unit.as_str()),
                     Some(own) if own.is_read => {}
@@ -318,32 +348,56 @@ fn run(arguments: &[String]) -> Result<bool> {
             }
             ensure!(without.is_empty(), "nobody has said what these units are: {}", without.join(", "));
             let is_named = |unit: &str, name: &str| {
-                marks::named(name, &waiting).is_ok_and(|all| all.iter().any(|(own, _)| own == unit))
+                marks::named(name, &all).is_ok_and(|all| all.iter().any(|(own, _)| own == unit))
             };
             let (read, left) = signed.of_waiting(&open, is_named)?;
             let count = read.len();
-            marks.agree(lane, read, &waiting.iter().map(|(unit, _)| unit.clone()).collect())?;
+            marks.agree(lane, read, &all.iter().map(|(unit, _)| unit.clone()).collect())?;
             println!("{name}: {lane} has read {count} units, and {left} are left as they were");
             Ok(true)
         }
         _ => bail!(
             "the commands are `gen [--check]`, `coverage --input <text>=<directory>`, `left-out`, `open`, `words`, `units <text> [--open | --unread] [<unit> …]`, \
-             `mark <text> <file>` and `agree <lane> <text> <unit> … [--but <unit> …]`"
+             `mark <text> <file>`, `agree <lane> <text> <unit> … [--but <unit> …]`, `show <text> [<unit> …]` and `sign <text> <lane> [<unit> …] [--but <unit> …]`"
         ),
     }
 }
 
-/// A text whose units can have marks, its version, and these units.
-fn of_text(
-    name: &str,
-    directory: &dyn Fn(&Text) -> Result<(PathBuf, String)>,
-) -> Result<(&'static Text, String, Vec<Said>)> {
-    let text = TEXTS.iter().find(|text| text.name == name && text.form.has_marks());
-    let text = text.with_context(|| format!("`{name}` is no text whose units have marks"))?;
+/// A text whose units a second agent reads.
+struct OfText {
+    text: &'static Text,
+    version: String,
+    tree: Tree,
+    /// The units that can have a mark.
+    waiting: Vec<Said>,
+    /// Those that only quotations account for.
+    accounted: Vec<Accounted>,
+}
+
+impl OfText {
+    /// Both, each with its words.
+    fn all(&self) -> Vec<Said> {
+        let accounted = self.accounted.iter().map(|own| (own.name.clone(), own.words.clone()));
+        self.waiting.iter().cloned().chain(accounted).collect()
+    }
+
+    /// Those that quotations account for and nobody else has read, each with its number.
+    fn unread(&self, marks: &Marks) -> Result<Vec<(&Accounted, u64)>> {
+        self.tree.beside.unread(marks.readings(), &self.accounted)
+    }
+}
+
+fn of_text(name: &str, directory: &dyn Fn(&Text) -> Result<(PathBuf, String)>) -> Result<OfText> {
+    let text = TEXTS.iter().find(|text| text.name == name && text.form != Form::Rfc);
+    let text = text.with_context(|| format!("`{name}` is no text whose units are read here"))?;
     let place = directory(text)?;
     let (page, reading, _) = text.read(&place)?;
-    let waiting = coverage::waiting(text.name, &page, &reading, &Tree::read(Path::new("."))?);
-    Ok((text, place.1, waiting))
+    let tree = Tree::read(Path::new("."))?;
+    // What is quoted has no mark.
+    let waiting =
+        if text.form.has_marks() { coverage::waiting(text.name, &page, &reading, &tree) } else { Vec::new() };
+    let accounted = coverage::accounted(text.name, &page, &reading, &tree);
+    Ok(OfText { text, version: place.1, tree, waiting, accounted })
 }
 
 /// The units that some names mean, or all of them.
@@ -389,7 +443,7 @@ impl Text {
             ensure!(unused.is_empty(), "{} has marks of units that wait for none: {unused:?}", self.name);
             return coverage::marked(self.name, page, reading, tree, &marks, &self.known()?);
         }
-        Ok(coverage::units(self.name, page, reading, tree))
+        Ok(coverage::units(self.name, page, reading, tree, &Readings::at(&self.data(version))?))
     }
 
     /// The text itself.

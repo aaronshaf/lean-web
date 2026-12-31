@@ -7,8 +7,8 @@
 //! - `left-out <text>`: the sentences that bind and stand in a section that does not count (`scope`), each with why;
 //! - `list <text>`: the same with its kind, what it waits for and its mark, for who marks many at once;
 //! - `marks <text> <file>`: the file of the marks of a text, with those of a file that somebody has written;
-//! - `readings <text>`: the file of the readings of a text without those of marks that are there no more;
-//! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks;
+//! - `readings <text>`: the file of the readings of a text without those of what no mark and no comment accounts for any more;
+//! - `sign <text> <lane> [<unit> …] [--but <unit> …]`: the file of the readings of a text when a lane has read these marks, and what comments account for;
 //! - `show <text> [<unit> …]`: these units and those below them, with each rule beside the comments that name it, and with the marks and the Lean
 //!   that they name, for who holds these to the text; without a name, all that have a mark which nobody else has read.
 
@@ -33,8 +33,8 @@ pub struct Said {
     /// The name by which comments cite it, `5.1.7`.
     pub section: String,
     pub passage: Passage,
-    /// Whether something cites the section, so that what nobody can quote of it is done.
-    pub is_cited: bool,
+    /// Where something cites the section, `<path>:<line>`, so that what nobody can quote of it is done; and where something names a correction.
+    pub by: BTreeSet<String>,
     /// What each part of the passage refers to, as `Unit::uses` has it.
     pub uses: Vec<BTreeSet<String>>,
 }
@@ -126,7 +126,8 @@ pub fn run(
         }
         ["readings", text] => {
             let tree = Tree::read(root)?;
-            write!(out, "{}", marked::readings_of_marks(root, &tree, (text, version(&inputs, text)?))?)?;
+            let of = (text, version(&inputs, text)?);
+            write!(out, "{}", marked::readings_of_marks(root, &tree, of, &read(&inputs, &tree)?)?)?;
         }
         ["sign", text, lane, ref names @ ..] => {
             let tree = Tree::read(root)?;

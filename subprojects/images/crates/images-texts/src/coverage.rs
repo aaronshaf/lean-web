@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 use rfc_text::reading::{Account, Reading};
-use units::marks::{SECOND, SECOND_OF_NOTHING};
+use units::beside::Accounted;
+use units::marks::{Readings, SECOND, SECOND_OF_NOTHING};
 use units::sentences::{Form, Passage};
 use units::{Kind, Tree, Unit};
 
@@ -69,6 +70,25 @@ pub fn open(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<(Str
         .collect()
 }
 
+/// The units that the library accounts for by quoting what no program reads of them, each with where: a second agent reads the Lean there.
+pub fn accounted(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Accounted> {
+    accounted_of(&found(name, page, reading, tree))
+}
+
+fn accounted_of(all: &[Found]) -> Vec<Accounted> {
+    let is_one = |unit: &&Found| {
+        let account = &unit.account;
+        let is_quoted = account.open.is_empty() && !account.by.is_empty();
+        is_quoted && unit.asks_for_nothing.is_none() && account.left_out.is_none()
+    };
+    let of = |Found { name, account, .. }: &Found| Accounted {
+        name: name.clone(),
+        words: account.text.clone(),
+        by: account.by.clone(),
+    };
+    all.iter().filter(is_one).map(of).collect()
+}
+
 /// The units that no program reads, each with its words, in the order of the text: those that can have a mark. The words of a table are its lines.
 pub fn waiting(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Said> {
     let all = found(name, page, reading, tree).into_iter();
@@ -95,7 +115,7 @@ pub fn marked(
     known: &Known,
 ) -> Result<Vec<Unit>> {
     let words: BTreeMap<String, String> = waiting(name, page, reading, tree).into_iter().collect();
-    let mut units = units(name, page, reading, tree);
+    let mut units = units(name, page, reading, tree, marks.readings());
     for unit in &mut units {
         if let Some(words) = words.get(&unit.unit)
             && let Some(own) = marks.tie(known, &unit.unit, words)?
@@ -106,14 +126,23 @@ pub fn marked(
     Ok(units)
 }
 
-/// The units of a text.
-pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree) -> Vec<Unit> {
+/// The units of a text. One that only quotations account for waits for a second agent until these readings have it.
+pub fn units(name: &str, page: &Page, reading: &Reading, tree: &Tree, readings: &Readings) -> Vec<Unit> {
     let all = self::found(name, page, reading, tree);
+    let accounted = accounted_of(&all);
+    let is_read = |own: &&Accounted| {
+        tree.beside.is_read(readings, &own.name, &own.words, own.by.iter().map(String::as_str))
+    };
+    let unread: BTreeSet<&str> =
+        accounted.iter().filter(|own| !is_read(own)).map(|own| own.name.as_str()).collect();
     let names: BTreeMap<Place, String> = all.iter().map(|unit| (unit.place, unit.name.clone())).collect();
     let mut found: Vec<(Place, Unit)> = Vec::new();
     for Found { place, name: unit, asks_for_nothing, account } in all {
-        let (kind, waits) = kind(&account);
+        let (kind, mut waits) = kind(&account);
         let is_open = !waits.is_empty();
+        if unread.contains(unit.as_str()) {
+            waits.insert(SECOND);
+        }
         let excluded = account.left_out.clone().or(asks_for_nothing.filter(|_| is_open).map(str::to_string));
         let waits = if excluded.is_some() { BTreeSet::new() } else { waits };
         found.push((
@@ -214,10 +243,11 @@ mod tests {
         let mut reading = Reading::of_sections(page.text.clone(), &[]).unwrap();
         reading.leave("§1", "It shall be so.", "why").unwrap();
         let tree = Tree::default();
-        let all: Vec<(String, Kind, bool, Option<String>)> = units("a", &page, &reading, &tree)
-            .into_iter()
-            .map(|unit| (unit.unit, unit.kind, unit.waits.is_empty(), unit.excluded))
-            .collect();
+        let all: Vec<(String, Kind, bool, Option<String>)> =
+            units("a", &page, &reading, &tree, &Readings::default())
+                .into_iter()
+                .map(|unit| (unit.unit, unit.kind, unit.waits.is_empty(), unit.excluded))
+                .collect();
         let own = |name: &str, kind, is_done, why: Option<&str>| {
             (name.to_string(), kind, is_done, why.map(str::to_string))
         };

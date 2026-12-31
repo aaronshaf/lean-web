@@ -29,7 +29,7 @@ const HEAD: &str = "\
 ";
 
 const HEAD_OF_READINGS: &str = "\
-# Who has read a unit and what it is here, beside the one who wrote it: the unit, a number for both, and the lane.
+# Who has read a unit and what it is here, or the Lean beside the comments that quote it, beside the one who wrote it: the unit, a number for both, and the lane.
 # `images-texts agree <lane> <text> <unit> …` writes it. When a number changes, somebody has to read the unit again.
 ";
 
@@ -239,6 +239,11 @@ impl Marks {
         std::fs::create_dir_all(&self.data)?;
         std::fs::write(self.data.join(FILE), out)?;
         Ok(count)
+    }
+
+    /// Who has read what.
+    pub fn readings(&self) -> &Readings {
+        &self.readings
     }
 
     /// Say that a lane has read these units as they are.

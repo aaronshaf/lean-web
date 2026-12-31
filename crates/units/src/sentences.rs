@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
+use std::sync::Arc;
 
 use crate::citations::{Citation, citations};
 use crate::unit::Kind;
@@ -327,11 +328,15 @@ impl Passage {
         self.bindings.iter().filter(is_there).map(|(_, binding)| *binding).collect()
     }
 
-    /// Where the sentences are that bind, and of each whether every word of it that does is in one of the quotations.
-    pub fn places_that_bind(&self, quotations: &[Quotation]) -> Vec<(Range<usize>, Binding, bool)> {
-        let is_quoted = if self.bindings.is_empty() { vec![] } else { self.quoted(quotations) };
+    /// Where the sentences are that bind, once for each word that does, and where that word is quoted: nowhere, or at each of these places.
+    pub fn places_that_bind<'a>(
+        &self,
+        quotations: &'a [Quotation],
+    ) -> Vec<(Range<usize>, Binding, BTreeSet<&'a str>)> {
+        let quoted = if self.bindings.is_empty() { vec![] } else { self.words_quoted(quotations) };
         let of = |(i, binding): &(usize, Binding)| {
-            (self.sentence_at(self.words[*i].place.start), *binding, is_quoted[*i])
+            let by = quoted.iter().filter(|(words, _)| words.contains(i)).map(|(_, own)| own.at());
+            (self.sentence_at(self.words[*i].place.start), *binding, by.collect())
         };
         self.bindings.iter().map(of).collect()
     }
@@ -372,6 +377,22 @@ impl Passage {
         found
     }
 
+    /// Where the words and signs are that say something and are in none of these parts of the text, but in quotations, each with where these stand: what nothing but them accounts for.
+    pub fn said_only_by<'a>(
+        &self,
+        quotations: &[&'a Quotation],
+        said: &[Range<usize>],
+    ) -> Vec<(Range<usize>, BTreeSet<&'a str>)> {
+        if quotations.is_empty() {
+            return Vec::new();
+        }
+        let is_one =
+            |token: &Token| token.says_something(&self.text) && !said.iter().any(|part| token.is_in(part));
+        let own = self.tokens_with(quotations).into_iter();
+        let own = own.filter(|(token, by)| !by.is_empty() && is_one(token));
+        own.map(|(token, by)| (token.place, by)).collect()
+    }
+
     /// Where the words and signs are that are in the quotations.
     pub fn places_quoted(&self, quotations: &[&Quotation]) -> Vec<Range<usize>> {
         let all = self.tokens_quoted(quotations).into_iter().filter(|(_, is_quoted)| *is_quoted);
@@ -402,8 +423,8 @@ impl Passage {
             .any(|parts| has_in_order(&line, parts))
     }
 
-    /// The words and signs, and whether they are in one of the quotations.
-    fn tokens_quoted(&self, quotations: &[&Quotation]) -> Vec<(Token, bool)> {
+    /// The words and signs, each with where it is quoted.
+    fn tokens_with<'a>(&self, quotations: &[&'a Quotation]) -> Vec<(Token, BTreeSet<&'a str>)> {
         let tokens = tokens(&self.text);
         let line = line_of(&self.text);
         let mut starts = Vec::new();
@@ -412,35 +433,53 @@ impl Passage {
             starts.push(at);
             at += token.place.len() + 1;
         }
-        let mut is_quoted = vec![false; tokens.len()];
-        for piece in quotations.iter().flat_map(|quotation| &quotation.exact) {
-            let places: Vec<usize> = line.match_indices(piece.as_str()).map(|(at, _)| at).collect();
-            if count_words(piece) < LONG && places.len() > 1 {
-                continue;
-            }
-            for at in places {
-                let first = starts.partition_point(|start| *start < at);
-                let end = starts.partition_point(|start| *start < at + piece.len() - 1);
-                is_quoted[first..end].fill(true);
+        let mut found = vec![BTreeSet::new(); tokens.len()];
+        for quotation in quotations {
+            for piece in &quotation.exact {
+                let places: Vec<usize> = line.match_indices(piece.as_str()).map(|(at, _)| at).collect();
+                if count_words(piece) < LONG && places.len() > 1 {
+                    continue;
+                }
+                for at in places {
+                    let first = starts.partition_point(|start| *start < at);
+                    let end = starts.partition_point(|start| *start < at + piece.len() - 1);
+                    for own in &mut found[first..end] {
+                        own.insert(quotation.at());
+                    }
+                }
             }
         }
-        tokens.into_iter().zip(is_quoted).collect()
+        tokens.into_iter().zip(found).collect()
     }
 
-    /// Of each part, whether all of it is in the quotations.
-    pub fn parts_said(&self, quotations: &[&Quotation]) -> Vec<bool> {
-        let tokens = if quotations.is_empty() { vec![] } else { self.tokens_quoted(quotations) };
-        let is_said = |place: &Range<usize>| {
+    /// The words and signs, and whether they are in one of the quotations.
+    fn tokens_quoted(&self, quotations: &[&Quotation]) -> Vec<(Token, bool)> {
+        self.tokens_with(quotations).into_iter().map(|(token, by)| (token, !by.is_empty())).collect()
+    }
+
+    /// Of each part that is quoted as a whole, where each of its words and signs is; of any other nothing.
+    pub fn parts_said<'a>(&self, quotations: &[&'a Quotation]) -> Vec<Vec<BTreeSet<&'a str>>> {
+        let tokens = if quotations.is_empty() { vec![] } else { self.tokens_with(quotations) };
+        let said = |place: &Range<usize>| -> Vec<BTreeSet<&'a str>> {
             let own = tokens.iter().filter(|(token, _)| token.is_in(place));
-            let mut own = own.filter(|(token, _)| token.says_something(&self.text)).peekable();
-            own.peek().is_some() && own.all(|(_, is_quoted)| *is_quoted)
+            let own = own.filter(|(token, _)| token.says_something(&self.text));
+            let all: Vec<BTreeSet<&'a str>> = own.map(|(_, by)| by.clone()).collect();
+            if all.iter().any(BTreeSet::is_empty) { Vec::new() } else { all }
         };
-        self.places_of_parts().iter().map(|(_, place)| is_said(place)).collect()
+        self.places_of_parts().iter().map(|(_, place)| said(place)).collect()
     }
 
     /// Which words are in one of the quotations.
     fn quoted(&self, quotations: &[Quotation]) -> Vec<bool> {
         let mut is_quoted = vec![false; self.words.len()];
+        let quoted = self.words_quoted(quotations);
+        quoted.into_iter().for_each(|(own, _)| is_quoted[own].fill(true));
+        is_quoted
+    }
+
+    /// The words that quotations have: those from the first of a range up to the one before its end.
+    fn words_quoted<'a>(&self, quotations: &'a [Quotation]) -> Vec<(Range<usize>, &'a Quotation)> {
+        let mut found = Vec::new();
         let line: String = self.words.iter().map(|word| format!(" {}", word.text)).collect::<String>() + " ";
         // Where each word starts in that line.
         let starts: Vec<usize> = self
@@ -462,11 +501,11 @@ impl Passage {
                 for at in places {
                     let first = starts.partition_point(|start| *start < at);
                     let end = starts.partition_point(|start| *start < at + piece.len() - 1);
-                    is_quoted[first..end].fill(true);
+                    found.push((first..end, quotation));
                 }
             }
         }
-        is_quoted
+        found
     }
 
     fn open(&self, is_quoted: &[bool]) -> Vec<(Binding, &str)> {
@@ -645,9 +684,21 @@ pub struct Quotation {
     exact: Vec<String>,
     /// The places that are named right behind it, `"…" (§2.1)`, or behind several in a row.
     places: Vec<Citation>,
+    /// Where it stands, `<path>:<line>` of the comment.
+    at: Arc<str>,
 }
 
 impl Quotation {
+    /// The same, which stands there.
+    pub fn standing_at(self, at: &Arc<str>) -> Quotation {
+        Quotation { at: Arc::clone(at), ..self }
+    }
+
+    /// Where it stands.
+    pub fn at(&self) -> &str {
+        &self.at
+    }
+
     /// Whether it can be from a section of a text, by the places that it names. One that names none can be from everywhere.
     pub fn is_from(&self, text: &str, section: &str) -> bool {
         let is_it = |place: &Citation| {
@@ -827,7 +878,7 @@ pub fn quotations(comment: &str, of: Option<&str>) -> Vec<Quotation> {
             if !pieces.is_empty() || !exact.is_empty() {
                 let own = places.iter().find(|(place, _)| place.start <= *from && *to < place.end);
                 let places = own.map_or_else(Vec::new, |(_, places)| places.clone());
-                found.push(Quotation { pieces, exact, places });
+                found.push(Quotation { pieces, exact, places, at: Arc::default() });
             }
         }
     }

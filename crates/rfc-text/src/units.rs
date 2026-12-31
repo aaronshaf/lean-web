@@ -4,8 +4,10 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
+use units::beside::Accounted;
 use units::citations::{Citation, references as called};
-use units::marked::is_only_a_number;
+use units::marked::{SECOND, is_only_a_number};
+use units::marks::Readings;
 use units::rules::{Bound, bound};
 use units::sentences::{Form, Passage};
 use units::{Kind, Role, Said, Tree, Unit};
@@ -113,17 +115,22 @@ fn units_of(of: &Text, rfc: &Rfc, named: Named, errata: &[Erratum], tree: &Tree)
         .filter_map(|section| unit(of, section, rfc, &references, named, empty.clone(), tree))
         .collect();
     for erratum in errata.iter().filter(|erratum| erratum.text == name) {
-        let is_named = tree.told_of_erratum(erratum.id).is_some();
+        let by: BTreeSet<String> = tree
+            .told_of_erratum(erratum.id)
+            .into_iter()
+            .flat_map(|told| told.places())
+            .map(str::to_string)
+            .collect();
         let section = format!("erratum {}", erratum.id);
         let unit = Unit {
             text: name.to_string(),
             unit: section.clone(),
             kind: Kind::Requirement,
-            waits: if is_named { vec![] } else { vec!["an erratum".to_string()] },
+            waits: if by.is_empty() { vec!["an erratum".to_string()] } else { vec![] },
             uses: erratum.section.iter().cloned().collect(),
             excluded: None,
         };
-        found.push(Said { unit, section, ..Said::default() });
+        found.push(Said { unit, section, by, ..Said::default() });
     }
     found
 }
@@ -146,21 +153,22 @@ pub enum Left {
 
 /// The units of a text that is read whole (`crate::reading`): each part of each section, `5.1/2`, as it is with its corrections. What is done is told by the reading and not
 /// by the names of sections in comments, for who names a section has not all that it says, and can say that it is not here: a part is done when all of it is read, or
-/// quoted by the library. Of one that is left out for a reason, `left` says what there is to do for it all the same, and it waits for that. One with nothing to do has the
-/// reason, and nothing waits for it.
+/// quoted by the library, and then `readings` says who has read it beside the Lean there. Of one that is left out for a reason, `left` says what there is to do for it all the same, and it waits for
+/// that. One with nothing to do has the reason, and nothing waits for it. Beside them it gives all that only quotations account for, for who reads that.
 pub fn of_reading(
     of: &Text,
     reading: &Reading,
     errata: &[Erratum],
     tree: &Tree,
+    readings: &Readings,
     left: impl Fn(&str) -> Left,
-) -> Result<Vec<Unit>> {
+) -> Result<(Vec<Unit>, Vec<Accounted>)> {
     let is_cited = |number| tree.told_of_erratum(number).is_some_and(|told| told.is_by(Role::Library));
     let parts = reading.accounts_of_parts(of.cited, tree.quotations(of.cited), is_cited);
     let empty = passage_of(of.text);
     let (rfc, named) = reading.itself();
     let references = References::of(rfc);
-    let mut found = Vec::new();
+    let (mut found, mut accounted) = (Vec::new(), Vec::new());
     for said in units_of(of, rfc, named, errata, tree) {
         // An erratum has no paragraphs, and what another library has counts as it does there.
         let is_elsewhere = |part: &Part| {
@@ -175,7 +183,9 @@ pub fn of_reading(
                 file: String::new(),
                 units: vec![said],
             };
-            found.extend(units::marked::by_comments_alone(tree, &one).into_iter().map(|said| said.unit));
+            let (own, by_comments) = units::marked::by_comments_alone(tree, &one, readings);
+            found.extend(own.into_iter().map(|said| said.unit));
+            accounted.extend(by_comments);
             continue;
         };
         let is_one = |part: &Part| part.form != Form::Prose || !is_only_a_number(&part.text);
@@ -211,9 +221,21 @@ pub fn of_reading(
             // One that a decision gives up stays that.
             let why = why.filter(|_| waits.is_empty()).map(str::to_string);
             let excluded = said.unit.excluded.clone().or(why);
+            let name = format!("{}/{}", said.unit.unit, i + 1);
+            if excluded.is_none() && waits.is_empty() && !part.by.is_empty() {
+                let by = part.by.iter().map(String::as_str);
+                if !tree.beside.is_read(readings, &name, &part.text, by) {
+                    waits.insert(SECOND);
+                }
+                accounted.push(Accounted {
+                    name: name.clone(),
+                    words: part.text.clone(),
+                    by: part.by.clone(),
+                });
+            }
             found.push(Unit {
                 text: of.name.to_string(),
-                unit: format!("{}/{}", said.unit.unit, i + 1),
+                unit: name,
                 // No word of it binds, and it turned out to define nothing.
                 kind: if excluded.is_some() && kind == Kind::Definition { Kind::Prose } else { kind },
                 waits: waits.into_iter().map(str::to_string).collect(),
@@ -222,7 +244,7 @@ pub fn of_reading(
             });
         }
     }
-    Ok(found)
+    Ok((found, accounted))
 }
 
 /// What a section waits for in which something is defined that nobody has.
@@ -283,9 +305,9 @@ fn unit(
         return None;
     }
     let is_prose = says_nothing && is_about_the_text(section, rfc);
-    let Bound { mut waits, is_cited } =
+    let Bound { mut waits, by } =
         bound(&passage, tree, (of.name, of.cited), &section.name, is_data, !constructs.is_empty());
-    if !is_cited {
+    if by.is_empty() {
         waits.extend(constructs.iter().map(|construct| construct.waits()));
         if is_prose {
             waits = [PROSE].into();
@@ -305,7 +327,7 @@ fn unit(
         uses: uses(&prose).into_iter().collect(),
         excluded: tree.left_out(of.cited, &section.name).map(str::to_string),
     };
-    Some(Said { unit, section: section.name.clone(), passage, is_cited, uses: of_parts })
+    Some(Said { unit, section: section.name.clone(), passage, by, uses: of_parts })
 }
 
 /// The kind of a unit that has these notations and says this.
@@ -506,7 +528,8 @@ Acknowledgements
         let waits = |path: &str, source: &str| {
             let mut tree = Tree::default();
             tree.add(path, source);
-            let open = read(&tree).into_iter().filter(|unit| unit.waits.iter().any(|what| what != PROSE));
+            let is_open = |what: &String| ![PROSE, SECOND].contains(&what.as_str());
+            let open = read(&tree).into_iter().filter(|unit| unit.waits.iter().any(is_open));
             open.map(|unit| format!("{}: {}", unit.unit, unit.waits.join(" & ")))
                 .collect::<Vec<_>>()
                 .join("; ")
@@ -534,8 +557,8 @@ Acknowledgements
         assert!(test.contains("3.1: steps; 3.2: a definition in words") && !test.contains("4.1"), "{test}");
     }
 
-    /// spec 004 FR25: of a text that is read whole each part is a unit, done when all that it says is read or quoted, whatever comments name its section. One that is left
-    /// out has the reason, and nobody waits for it; one with something left out that is still to do waits for that. The number of a step is no sentence.
+    /// spec 004 FR25: of a text that is read whole each part is a unit, done when all that it says is read, or quoted and read beside that by a second agent, whatever comments name its section. One that is
+    /// left out has the reason, and nobody waits for it; one with something left out that is still to do waits for that. The number of a step is no sentence.
     #[test]
     fn units_of_a_reading_are_done_by_what_is_read() {
         let mut reading = Reading::new(TEXT);
@@ -551,11 +574,14 @@ Acknowledgements
             "it is for writers" => Left::ToDo("a writer"),
             _ => Left::Nothing,
         };
-        let found = of_reading(&text, &reading, &[], &tree, left).unwrap();
+        let (found, accounted) = of_reading(&text, &reading, &[], &tree, &Readings::default(), left).unwrap();
+        let by = |own: &Accounted| (own.name.clone(), own.by.iter().cloned().collect::<Vec<_>>().join(" "));
+        let expected = ("3/1".to_string(), format!("{library}:1"));
+        assert_eq!(accounted.iter().map(by).collect::<Vec<_>>(), [expected]);
         let expected = [
             "1/1 Prose waits  uses ",
             "2/1 Prose waits somebody to look at it uses ",
-            "3/1 Requirement waits  uses 3.1 rfc5280:4.1.2.7",
+            "3/1 Requirement waits a second reader uses 3.1 rfc5280:4.1.2.7",
             "3/2 Requirement waits a writer uses ",
             "3.1/2 Algorithm waits steps uses 3",
             "3.1/4 Algorithm waits steps uses [X]:9.9",
@@ -572,12 +598,15 @@ Acknowledgements
         // One that another library has counts as it does there: by what that quotes, sentence by sentence.
         let mut reading = Reading::new(TEXT);
         reading.skip_section("§3", why).unwrap();
-        let found = of_reading(&text, &reading, &[], &tree, |_| Left::Elsewhere).unwrap();
+        let elsewhere = |tree: &Tree| {
+            of_reading(&text, &reading, &[], tree, &Readings::default(), |_| Left::Elsewhere).unwrap().0
+        };
+        let found = elsewhere(&tree);
         let of = |name: &str| found.iter().find(|unit| unit.unit == name).unwrap();
         assert_eq!((of("3/1").excluded.as_deref(), of("3/1").waits.len()), (None, 1));
         tree.add(library, "/-- RFC 9999, 3: \"A key MUST have 32 bytes (see Section 3.1 and RFC 5280, Section 4.1.2.7).\" -/");
-        let found = of_reading(&text, &reading, &[], &tree, |_| Left::Elsewhere).unwrap();
+        let found = elsewhere(&tree);
         let waits = |name: &str| found.iter().find(|unit| unit.unit == name).unwrap().waits.join(" & ");
-        assert_eq!([waits("3/1"), waits("3/2")], ["", "a sentence that says what may be"]);
+        assert_eq!([waits("3/1"), waits("3/2")], [SECOND, "a sentence that says what may be"]);
     }
 }

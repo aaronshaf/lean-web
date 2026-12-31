@@ -718,16 +718,20 @@ impl Known {
     fn ask_of(&self, repo: &Repo, command: &str, name: &str, words: &[&str]) -> Result<String> {
         let all = readers_in(&self.tree)?;
         let (text, reader) = self.reader_of(&all, name)?;
-        self.has_the_commands(reader, name)?;
+        self.has_the_command(reader, command, name)?;
         let mut program = Programs::build(repo)?.command(&reader.package);
         program.args([command, name]).args(words);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
     }
 
-    /// Whether a reader has the commands about one text, which it has from `units::run`. An older one has others, and what it says of these explains nothing.
-    fn has_the_commands(&self, reader: &Reader, name: &str) -> Result<()> {
+    /// Whether a reader has a command about one text: it has all of them from `units::run`, and one without marks has `show` and `sign` from `Beside::answer`. An older one has others, and what it says of
+    /// these explains nothing.
+    fn has_the_command(&self, reader: &Reader, command: &str, name: &str) -> Result<()> {
         let sources = self.tree.under(&reader.directory, ".rs");
-        let has_them = sources.into_iter().any(|(_, text)| text.contains("units::run"));
+        let is_for_a_reader = ["show", "sign"].contains(&command);
+        let has_it =
+            |text: &str| text.contains("units::run") || is_for_a_reader && text.contains("beside.answer(");
+        let has_them = sources.into_iter().any(|(_, text)| has_it(text));
         let others = match reader.package.as_str() {
             "notation" => format!("`notation web units {name} [<unit> …]` shows its sentences"),
             package => format!("`{package}` alone says which it has"),
@@ -5170,12 +5174,15 @@ mod tests {
         let with = Known {
             tree: Tree::of(&[
                 ("crates/a/src/texts.rs", "units::run(arguments, read)"),
+                ("crates/b/src/main.rs", "tree.beside.answer(readings, &all, asked)"),
                 ("crates/notation/src/main.rs", "fn main() {}"),
             ]),
             ..known
         };
-        assert!(with.has_the_commands(&reader("a", "crates/a/"), "one").is_ok());
-        let why = with.has_the_commands(&reader("notation", "crates/notation/"), "fetch").unwrap_err();
+        assert!(with.has_the_command(&reader("a", "crates/a/"), "marks", "one").is_ok());
+        let of_b = |command: &str| with.has_the_command(&reader("b", "crates/b/"), command, "one").is_ok();
+        assert_eq!([of_b("show"), of_b("sign"), of_b("marks")], [true, true, false]);
+        let why = with.has_the_command(&reader("notation", "crates/notation/"), "sign", "fetch").unwrap_err();
         assert!(why.to_string().contains("`notation web units fetch"), "{why}");
         let known = with;
         // A text that nobody can fetch is asked of the person, not of `fetch` alone.

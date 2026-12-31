@@ -13,7 +13,6 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::marks::number_of;
-use crate::program::{Counted, Said};
 use crate::sentences::{Binding, Passage};
 use crate::tree::{Role, Told, Tree, entries};
 
@@ -172,8 +171,8 @@ pub fn of_a_project(project: &Path) -> Result<Vec<(String, String, Rules)>> {
 pub struct Bound {
     /// What those wait for that nobody quotes or names.
     pub waits: BTreeSet<&'static str>,
-    /// Whether something cites the section, or its rules are named and are all that it says: then its other constructs are done.
-    pub is_cited: bool,
+    /// Where something cites the section, or where its rules are named when they are all that it says: then its other constructs are done.
+    pub by: BTreeSet<String>,
 }
 
 /// How far the repository accounts for the sentences of a section, which is of a text by the name of its input and by the one that comments
@@ -187,11 +186,15 @@ pub fn bound(
     has_constructs: bool,
 ) -> Bound {
     let (text, cited) = of;
-    let is_done = |told: &Told| is_data && told.is_by(Role::Test) || told.is_by(Role::Library);
+    let by = |told: Option<&Told>| -> BTreeSet<String> {
+        let own = told.iter().flat_map(|told| &told.by);
+        let own = own.filter(|(role, _)| is_data || **role == Role::Library);
+        own.flat_map(|(_, places)| places).cloned().collect()
+    };
     if tree.files_of_rules(text).is_none() {
         let open = passage.not_quoted(tree.quotations(cited));
         let waits = open.into_iter().map(|(binding, _)| binding.waits()).collect();
-        return Bound { waits, is_cited: tree.told(cited, section).is_some_and(is_done) };
+        return Bound { waits, by: by(tree.told(cited, section)) };
     }
     let rules = passage.rules();
     let open = rules.iter().enumerate().filter(|(i, _)| !is_named(tree, cited, section, i + 1));
@@ -199,64 +202,21 @@ pub fn bound(
         open.flat_map(|(_, rule)| rule.bindings.iter().copied().map(Binding::waits)).collect();
     // Who names a rule says nothing of what else is there.
     let is_all = waits.is_empty() && !rules.is_empty() && !passage.says_more() && !has_constructs;
-    Bound { waits, is_cited: is_all || tree.told_of_all(cited, section).is_some_and(is_done) }
+    let named = (1..=rules.len()).filter(|_| is_all).flat_map(|rule| named_at(tree, cited, section, rule));
+    let mut by = by(tree.told_of_all(cited, section));
+    by.extend(named.map(str::to_string));
+    Bound { waits, by }
+}
+
+/// Where a library or the page of open points names a rule.
+pub(crate) fn named_at<'a>(tree: &'a Tree, of: &str, section: &str, rule: usize) -> BTreeSet<&'a str> {
+    let told = tree.told_of_rule(of, section, rule).and_then(|told| told.by.get(&Role::Library));
+    told.into_iter().flatten().map(String::as_str).collect()
 }
 
 /// Whether a library or the page of open points names a rule.
-pub(crate) fn is_named(tree: &Tree, of: &str, section: &str, rule: usize) -> bool {
-    tree.told_of_rule(of, section, rule).is_some_and(|told| told.is_by(Role::Library))
-}
-
-/// A unit as somebody sees it who has the text: what it says, the comments that cite it, and each rule beside those that name it. Of a text
-/// that is quoted, the sentences that nobody quotes. This is for a screen and never for a file of the repository.
-pub fn show(root: &Path, tree: &Tree, of: &Counted, said: &Said) -> Result<String> {
-    let Said { unit, section, passage, .. } = said;
-    let mut out = format!("{}, {}\n", of.text, unit.unit);
-    passage.text().lines().for_each(|line| out += &format!("    {line}\n"));
-    let waits = if unit.waits.is_empty() { "nothing".to_string() } else { unit.waits.join(", ") };
-    let _ = writeln!(out, "  waits for {waits}");
-    let with_lines = |told: Option<&Told>| -> Result<String> {
-        let mut out = String::new();
-        for at in told.into_iter().flat_map(Told::places) {
-            let _ = writeln!(out, "    {at}");
-            lines_at(root, at)?.iter().for_each(|line| out += &format!("    | {line}\n"));
-        }
-        Ok(out)
-    };
-    let has_rules = tree.files_of_rules(&of.text).is_some();
-    let told = if has_rules { tree.told_of_all(&of.cited, section) } else { tree.told(&of.cited, section) };
-    out += &with_lines(told)?;
-    if !has_rules {
-        for (_, sentence) in passage.not_quoted(tree.quotations(&of.cited)) {
-            let _ = writeln!(out, "  nobody quotes: {sentence}");
-        }
-        return Ok(out);
-    }
-    for (i, rule) in passage.rules().iter().enumerate() {
-        let _ = writeln!(out, "  rule {}: {}", i + 1, rule.text().replace('\n', "\n          "));
-        let own = with_lines(tree.told_of_rule(&of.cited, section, i + 1))?;
-        out += if own.is_empty() { "    nobody names it\n" } else { &own };
-    }
-    Ok(out)
-}
-
-/// The comment that begins in a line of a file, `<path>:<line>`, and what stands below it up to an empty line; of a page, that line.
-fn lines_at(root: &Path, at: &str) -> Result<Vec<String>> {
-    const MOST: usize = 60;
-    let (path, line) = at.rsplit_once(':').with_context(|| format!("`{at}` is no line"))?;
-    let path = root.join(path);
-    let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let lines = text.lines().skip(line.parse::<usize>()?.saturating_sub(1));
-    let is_page = path.extension().is_some_and(|end| end == "md");
-    let (mut found, mut is_comment): (Vec<String>, bool) = (Vec::new(), true);
-    for line in lines.take(if is_page { 1 } else { MOST }) {
-        is_comment &= !found.last().is_some_and(|last| last.trim_end().ends_with("-/"));
-        if !is_comment && line.trim().is_empty() {
-            break;
-        }
-        found.push(line.to_string());
-    }
-    Ok(found)
+fn is_named(tree: &Tree, of: &str, section: &str, rule: usize) -> bool {
+    !named_at(tree, of, section, rule).is_empty()
 }
 
 #[cfg(test)]
@@ -453,9 +413,8 @@ mod tests {
         let test = "/-- X.690, 4.1, rule 2: the key of this example is new. -/\ndef b := 1\n";
         tree.add("subprojects/crypto/lean/Crypto/Test/A.lean", test);
         let of = |passage: &Passage, tree: &Tree, is_data: bool, has_constructs: bool| {
-            let Bound { waits, is_cited } =
-                bound(passage, tree, ("x690", "x690"), "4.1", is_data, has_constructs);
-            (waits.into_iter().collect::<Vec<_>>(), is_cited)
+            let Bound { waits, by } = bound(passage, tree, ("x690", "x690"), "4.1", is_data, has_constructs);
+            (waits.into_iter().collect::<Vec<_>>(), !by.is_empty())
         };
         let (must, should) = ("a sentence that says what must be", "a sentence that says what should be");
         // Without a file of rules they are to be quoted, and naming one of them cites the section.

@@ -2,10 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{Context as _, Result, ensure};
 use processors::in_parallel;
 
+use crate::beside::Beside;
 use crate::citations::{Citation, Cited, citations, text_of_a_file};
 use crate::lean;
 use crate::marked;
@@ -59,7 +61,7 @@ pub struct Tree {
     stray: BTreeSet<(String, String, String)>,
     /// The files of rules, by the text and its version.
     files_of_rules: BTreeMap<String, BTreeMap<String, Rules>>,
-    /// The directories that have a file of marks, `spec-data/<text>/<version>`, by both names.
+    /// The directories that have a file of marks or of readings, `spec-data/<text>/<version>`, by both names.
     marked: BTreeMap<(String, String), PathBuf>,
     /// The sections that the page of open points names.
     open: BTreeSet<(String, String)>,
@@ -72,15 +74,22 @@ pub struct Tree {
     /// The modules that are there, and the generated ones that they import, by their names.
     modules: BTreeSet<String>,
     generated: BTreeSet<String>,
+    /// The Lean beside the comments.
+    pub beside: Beside,
 }
 
 /// Where `cargo xtask gen` says which libraries it has not made, for their text is not here (`by-hand` in external.toml): one in each line.
 pub const NOT_MADE: &str = "target/gen/not-made.txt";
 
 impl Tree {
+    /// The directory that has a file of marks or of readings, for a version of a text.
+    fn has_marks(directory: &Path) -> bool {
+        [marked::FILE, marked::READINGS].iter().any(|file| directory.join(file).is_file())
+    }
+
     /// Read everything below the root of the repository.
     pub fn read(root: &Path) -> Result<Tree> {
-        let mut tree = Tree::default();
+        let mut tree = Tree { beside: Beside::of(root), ..Tree::default() };
         let mut projects = vec![root.to_path_buf()];
         if root.join("subprojects").is_dir() {
             projects.extend(entries(&root.join("subprojects"))?);
@@ -90,7 +99,7 @@ impl Tree {
                 tree.add_rules(&text, &version, rules);
             }
             for (text, version, directory) in rules::versions_of(project)? {
-                if directory.join(marked::FILE).is_file() {
+                if Tree::has_marks(&directory) {
                     tree.marked.insert((text, version), directory);
                 }
             }
@@ -167,6 +176,7 @@ impl Tree {
             left_out: _,
             modules,
             generated,
+            beside: _,
         } = other;
         told(&mut self.places, places);
         told(&mut self.errata, errata);
@@ -243,10 +253,16 @@ impl Tree {
         self.placed.extend(own);
         // A test quotes to say what it is about, and holds nothing to it.
         if role == Role::Library {
-            let quoted = quotations(comment, about);
-            for text in texts.into_iter().filter(|_| !quoted.is_empty()) {
-                self.quotations.entry(text.to_string()).or_default().extend(quoted.iter().cloned());
-            }
+            self.quotes(texts, quotations(comment, about), at);
+        }
+    }
+
+    /// What stands between quotation marks at a place, of each of these texts.
+    fn quotes<'a>(&mut self, texts: impl IntoIterator<Item = &'a str>, quoted: Vec<Quotation>, at: &str) {
+        let at: Arc<str> = at.into();
+        let quoted: Vec<Quotation> = quoted.into_iter().map(|own| own.standing_at(&at)).collect();
+        for text in texts.into_iter().filter(|_| !quoted.is_empty()) {
+            self.quotations.entry(text.to_string()).or_default().extend(quoted.iter().cloned());
         }
     }
 
@@ -316,10 +332,7 @@ impl Tree {
             let sections =
                 cited.places.iter().filter_map(|place| Some((place.text.clone(), place.section.clone()?)));
             self.open.extend(sections);
-            let quoted = quotations(paragraph, None);
-            for text in cited.texts {
-                self.quotations.entry(text).or_default().extend(quoted.iter().cloned());
-            }
+            self.quotes(cited.texts.iter().map(String::as_str), quotations(paragraph, None), &at);
         }
     }
 
@@ -361,12 +374,7 @@ impl Tree {
         told.into_iter().flatten().map(String::as_str).collect()
     }
 
-    /// Whether a text has a file of marks, for whichever version.
-    pub fn is_marked(&self, text: &str) -> bool {
-        self.marked.keys().any(|(of, _)| of == text)
-    }
-
-    /// The directory of a version of a text, when it has a file of marks.
+    /// The directory of a version of a text, when it has a file of marks or of readings.
     pub fn directory_of_marks(&self, text: &str, version: &str) -> Option<&Path> {
         self.marked.get(&(text.to_string(), version.to_string())).map(PathBuf::as_path)
     }

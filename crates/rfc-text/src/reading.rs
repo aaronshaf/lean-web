@@ -48,6 +48,8 @@ pub struct Account {
     pub text: String,
     /// What it says that nobody accounts for.
     pub open: Vec<String>,
+    /// Where the comments stand that quote what of it no program reads, `<path>:<line>`.
+    pub by: BTreeSet<String>,
     /// Why nothing of it has to be here, where all of it is left out.
     pub left_out: Option<String>,
 }
@@ -61,6 +63,8 @@ pub struct Part {
     pub text: String,
     /// Whether it says something that nobody accounts for.
     pub is_open: bool,
+    /// Where the comments stand that quote what of it no program reads, `<path>:<line>`.
+    pub by: BTreeSet<String>,
     /// Why nothing of it has to be here, where all of it is left out.
     pub left_out: Option<String>,
 }
@@ -922,6 +926,7 @@ impl Reading {
             let passage = self.passage_of(own);
             // No sentence goes on after a paragraph.
             let open = passage.places_not_said(&quotations, &said);
+            let quoted = passage.said_only_by(&quotations, &said);
             let not_left_out = passage.places_not_said(&[], &left);
             let starts = [0].into_iter().chain(ends.iter().copied());
             for (i, (paragraph, (start, end))) in
@@ -939,7 +944,9 @@ impl Reading {
                 let mut reasons =
                     skipped.iter().filter(|(place, _)| is_part(place)).map(|(_, why)| why.as_str());
                 let is_left_out = open.is_empty() && !not_left_out.iter().any(|place| is_here(&place));
+                let own = quoted.iter().filter(|(token, _)| form == Form::Prose && is_here(&token));
                 found.push(Account {
+                    by: own.flat_map(|(_, at)| at).map(|at| at.to_string()).collect(),
                     section: section.name.clone(),
                     number: i + 1,
                     form,
@@ -969,6 +976,7 @@ impl Reading {
             let passage = self.passage_of(own);
             let (open, not_left_out) =
                 (passage.places_not_said(&quotations, &said), passage.places_not_said(&[], &left));
+            let quoted = passage.said_only_by(&quotations, &said);
             let constructs = construct_of_each(&section.paragraphs, self.named);
             let part = |(i, place): (usize, Range<usize>)| {
                 let is_in = |other: &Range<usize>| other.start < place.end && place.start < other.end;
@@ -984,6 +992,13 @@ impl Reading {
                     construct: constructs[i],
                     text: passage.text()[place.clone()].to_string(),
                     is_open,
+                    by: match form {
+                        Form::Prose if !is_open => {
+                            let own = quoted.iter().filter(|(token, _)| is_in(token));
+                            own.flat_map(|(_, at)| at).map(|at| at.to_string()).collect()
+                        }
+                        _ => BTreeSet::new(),
+                    },
                     left_out: if is_left_out { why.next() } else { None },
                 }
             };

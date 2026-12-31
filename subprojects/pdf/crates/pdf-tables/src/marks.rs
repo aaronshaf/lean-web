@@ -14,17 +14,20 @@
 //! | `out <reason>` | It is not to be done, for a reason of the project's list. |
 //!
 //! A mark counts when a second agent has read it, which `readings.txt` keeps with a number for the words, the mark and the Lean: when one of them
-//! changes, it has to be read again. `read marks` prints them with their words and their Lean, and `sign --by <lane>` says that they are right,
-//! all or those whose names start so.
+//! changes, it has to be read again. The same goes for a sentence or a figure that a comment names, with the Lean beside that (`coverage::Cited`). `read marks` prints them with their words and their Lean, and
+//! `sign --by <lane>` says that they are right, all or those whose names start so, but for those behind `--but`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use units::marks::{Declarations, Mark, Readings, SECOND, SECOND_OF_NOTHING, marks, nothing, number_of};
+use units::beside::Accounted;
+use units::marks::{
+    Declarations, Mark, Readings, SECOND, SECOND_OF_NOTHING, Signed, Waiting, marks, nothing, number_of,
+};
 
 use crate::Text;
-use crate::coverage::marked_things;
+use crate::coverage::{Cited, marked_things};
 
 /// Where the marks and the readings are, in the tree that is counted: its marks name its own Lean, and another commit has others.
 const DIRECTORY: &str = "subprojects/pdf/crates/pdf-tables/src";
@@ -35,14 +38,24 @@ const LIBRARIES: [&str; 2] = ["subprojects/pdf/lean", "subprojects/raster/lean"]
 
 /// The words at the top of `readings.txt`.
 const HEAD: &str = "\
-# The units, figures and sentences of ISO 32000-2 whose mark (`marks.txt`) a second agent has read: the name, the number of the words, the mark
-# and the Lean that it named then, and the lane of the reader. `pdf-tables sign --by <lane> <name> …` writes it. When the number of one
-# changes, it has to be read again.
+# The units, figures and sentences of ISO 32000-2 that a second agent has read, with their mark (`marks.txt`) or beside the comments that name them: the
+# name, the number of the words, the mark and the Lean there, and the lane of the reader. `pdf-tables sign --by <lane> <name> …` writes it. When the
+# number of one changes, it has to be read again.
 ";
 
 /// A thing as the files name it.
 fn name_of(thing: &str) -> String {
     thing.replace(' ', "_")
+}
+
+/// Who has read what, a mark or the Lean beside the comments that name a sentence.
+pub fn readings() -> Result<Readings> {
+    Readings::at(&PathBuf::from(DIRECTORY))
+}
+
+/// All that comments account for and that has no mark, each with its words: what a second agent reads beside the marks.
+fn accounted(text: &Text, cited: &Cited, whole: &Whole) -> Result<Vec<Accounted>> {
+    cited.accounted(text, &whole.marks.keys().cloned().collect())
 }
 
 #[derive(Default)]
@@ -76,8 +89,8 @@ impl Whole {
         let known: BTreeSet<&String> = whole.things.keys().collect();
         let strangers: Vec<&String> = whole.marks.keys().filter(|name| !known.contains(name)).collect();
         ensure!(strangers.is_empty(), "marks.txt has what is not in the text: {strangers:?}");
-        let gone = whole.readings.gone(&whole.marks.keys().cloned().collect());
-        ensure!(gone.is_empty(), "readings.txt has what has no mark: {gone:?}");
+        let gone = whole.readings.gone(&whole.things.keys().cloned().collect());
+        ensure!(gone.is_empty(), "readings.txt has what is not in the text: {gone:?}");
         Ok(whole)
     }
 
@@ -161,7 +174,8 @@ impl Marked {
     }
 }
 
-/// Print the marks whose names start so, or all, with their words and what their Lean says.
+/// Print the marks whose names start so, or all, with their words and what their Lean says; and behind them the sentences and figures that comments name, those that wait for a second agent, or all whose
+/// names start so.
 pub fn show(text: &Text, starts: &[&str]) -> Result<()> {
     let whole = Whole::read(text)?;
     for name in whole.asked(starts) {
@@ -172,20 +186,44 @@ pub fn show(text: &Text, starts: &[&str]) -> Result<()> {
             said.lines().for_each(|line| println!("  | {line}"));
         }
     }
+    let cited = Cited::read()?;
+    let all = accounted(text, &cited, &whole)?;
+    let is_asked = |own: &&Accounted| starts.iter().any(|start| name_of(&own.name).starts_with(start));
+    let names: Vec<&str> = all.iter().filter(is_asked).map(|own| own.name.as_str()).collect();
+    if starts.is_empty() || !names.is_empty() {
+        print!("{}", cited.beside.answer(whole.readings, &all, &[&["show"], &names[..]].concat())?);
+    }
     Ok(())
 }
 
-/// Say that a lane has read the marks whose names start so, or all.
-pub fn sign(text: &Text, lane: &str, starts: &[&str]) -> Result<usize> {
+/// Say that a lane has read the marks and the sentences and figures that comments name, those whose names start so, or all; but for those whose names start as one behind `--but`.
+pub fn sign(text: &Text, lane: &str, asked: &[&str]) -> Result<usize> {
     let mut whole = Whole::read(text)?;
-    let asked = whole.asked(starts);
-    ensure!(!asked.is_empty(), "no mark has a name that starts so");
-    for name in &asked {
+    let signed = Signed::of(asked)?;
+    let cited = Cited::read()?;
+    let all = accounted(text, &cited, &whole)?;
+    let mut waits: Vec<Waiting> = Vec::new();
+    for name in whole.marks.keys() {
         let number = whole.number(name)?;
-        whole.readings.add(name, number, lane);
+        if !whole.readings.has(name, number) {
+            waits.push((name.clone(), (name.clone(), number)));
+        }
     }
+    let unread = cited.beside.unread(&whole.readings, &all)?.into_iter();
+    waits.extend(unread.map(|(own, number)| (name_of(&own.name), (name_of(&own.name), number))));
+    let is_named = |name: &str, start: &str| name.starts_with(start);
+    waits.retain(|(name, _)| {
+        signed.names.is_empty() || signed.names.iter().any(|start| is_named(name, start))
+    });
+    ensure!(!waits.is_empty(), "nothing that waits for a second reader has a name that starts so");
+    let (read, _) = signed.of_waiting(&waits, is_named)?;
+    let count = read.len();
+    whole.readings.sign(read, lane);
+    // What nobody accounts for any more has a reading of nothing.
+    let there = whole.marks.keys().cloned().chain(all.iter().map(|own| name_of(&own.name))).collect();
+    whole.readings.keep(&there);
     whole.readings.write_with(Path::new(DIRECTORY), HEAD)?;
-    Ok(asked.len())
+    Ok(count)
 }
 
 /// The lines of `marks.txt`, without its comments.

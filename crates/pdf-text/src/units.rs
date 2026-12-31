@@ -100,16 +100,17 @@ pub fn units(of: &Text, document: &Document, corrections: &[Correction], tree: &
     }
     for (i, correction) in corrections.iter().enumerate() {
         let name = format!("correction {}", i + 1);
-        let is_named = tree.told(&of.cited, &name).is_some_and(|told| told.is_by(Role::Library));
+        let by = tree.told(&of.cited, &name).and_then(|told| told.by.get(&Role::Library));
+        let by = by.cloned().unwrap_or_default();
         let unit = Unit {
             text: of.name.clone(),
             unit: name.clone(),
             kind: Kind::Requirement,
-            waits: if is_named { vec![] } else { vec!["a correction".to_string()] },
+            waits: if by.is_empty() { vec!["a correction".to_string()] } else { vec![] },
             uses: correction.sections.clone(),
             excluded: None,
         };
-        found.push(Said { unit, section: name, ..Said::default() });
+        found.push(Said { unit, section: name, by, ..Said::default() });
     }
     // X.520 has two clauses with the number 9.1.7.
     let names: Vec<String> = found.iter().map(|own| own.unit.unit.clone()).collect();
@@ -284,9 +285,9 @@ impl Reader<'_> {
         let says_nothing =
             passage.sentences().is_empty() && constructs.iter().all(|one| *one == Construct::Figure);
         let is_prose = says_nothing && (is_informative || section.number.is_none());
-        let Bound { mut waits, is_cited } =
+        let Bound { mut waits, by } =
             bound(&passage, tree, (&of.name, &of.cited), name, is_data, !constructs.is_empty());
-        if !is_cited {
+        if by.is_empty() {
             waits.extend(constructs.iter().map(|construct| construct.waits()));
             if is_prose {
                 waits = [PROSE].into();
@@ -306,7 +307,7 @@ impl Reader<'_> {
             excluded: tree.left_out(&of.cited, name).map(str::to_string),
             unit: format!("{}{name}", of.part),
         };
-        Some(Said { unit, section: name.to_string(), passage, is_cited, uses: of_parts })
+        Some(Said { unit, section: name.to_string(), passage, by, uses: of_parts })
     }
 
     /// What a unit names: other sections and algorithms, and other texts. `[?]` stands in front of a section that is not there.

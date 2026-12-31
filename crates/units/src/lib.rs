@@ -4,6 +4,7 @@
 //! in a library or as an open point, or named by its place where the words of the text may not be here (`rules`). Where a text is transcribed
 //! by hand, a mark says of a unit what does what it asks for (`marks`).
 
+pub mod beside;
 pub mod citations;
 pub mod lean;
 pub mod marked;
