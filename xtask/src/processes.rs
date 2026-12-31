@@ -273,17 +273,39 @@ pub fn watch<T>(work: impl FnOnce() -> T) -> (T, Option<Largest>) {
     })
 }
 
-/// Do something, and find the most memory that each module took for itself which this Lean built meanwhile, each in a process of its own, in MiB. What takes less than a moment can go by unseen, and
-/// takes no gigabytes.
-pub fn watch_modules<T>(lean: &Path, work: impl FnOnce() -> T) -> (T, BTreeMap<String, u64>) {
+/// What a module took of a processor and of the memory while one process was at it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Size {
+    /// For itself, in MiB.
+    pub megabytes: u64,
+    /// Of all processors together, in milliseconds. It is nearly the same whatever else the machine does, and the clock is not.
+    pub milliseconds: u64,
+}
+
+impl Size {
+    /// What a running process has taken until now.
+    fn now(pid: u32) -> Option<Size> {
+        Some(Size { megabytes: own_memory(pid)?, milliseconds: own_time(pid)? })
+    }
+
+    pub fn max(self, other: Size) -> Size {
+        Size {
+            megabytes: self.megabytes.max(other.megabytes),
+            milliseconds: self.milliseconds.max(other.milliseconds),
+        }
+    }
+}
+
+/// Do something, and find what each module took which this Lean built meanwhile, each in a process of its own. What takes less than a moment can go by unseen, and takes neither gigabytes nor minutes.
+pub fn watch_modules<T>(lean: &Path, work: impl FnOnce() -> T) -> (T, BTreeMap<String, Size>) {
     let lean = lean.to_string_lossy().into_owned();
-    looking(work, BTreeMap::new(), move |most: &mut BTreeMap<String, u64>, all| {
+    looking(work, BTreeMap::new(), move |most: &mut BTreeMap<String, Size>, all| {
         for pid in all {
             let arguments = fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
             let module = built_by(&lean, &String::from_utf8_lossy(&arguments));
-            if let Some((module, megabytes)) = module.zip(own_memory(pid)) {
+            if let Some((module, size)) = module.zip(Size::now(pid)) {
                 let own = most.entry(module).or_default();
-                *own = megabytes.max(*own);
+                *own = own.max(size);
             }
         }
     })
@@ -302,8 +324,8 @@ pub struct Ended {
     pub result: Result<String, String>,
     /// How long it ran.
     pub time: Duration,
-    /// The most memory that it had for itself, without what it reads of files, which all processes share.
-    pub megabytes: Option<u64>,
+    /// The most memory that it had for itself, without what it reads of files, which all processes share, and how long it was on a processor.
+    pub size: Option<Size>,
 }
 
 struct Running {
@@ -312,7 +334,7 @@ struct Running {
     log: PathBuf,
     /// What is kept free for it.
     expected: u64,
-    megabytes: Option<u64>,
+    size: Option<Size>,
     started: Instant,
 }
 
@@ -377,7 +399,7 @@ pub fn each(
     loop {
         // The first that has room, so that small ones go beside a large one that waits; a large one is before them again when there is more.
         let taken = |running: &[Running]| -> u64 {
-            running.iter().map(|one| one.expected.max(one.megabytes.unwrap_or(0))).sum()
+            running.iter().map(|one| one.expected.max(one.size.map_or(0, |size| size.megabytes))).sum()
         };
         while let Some(next) = {
             let taken = taken(&running);
@@ -390,7 +412,7 @@ pub fn each(
             command.stdin(Stdio::null()).stdout(output.try_clone()?).stderr(output);
             let child = command.spawn().with_context(|| format!("starting a process for {job}"))?;
             let expected = expected(&known, &job);
-            running.push(Running { job, child, log, expected, megabytes: None, started: Instant::now() });
+            running.push(Running { job, child, log, expected, size: None, started: Instant::now() });
         }
         if running.is_empty() {
             // Nobody needs it, so it is no failure when it cannot be written.
@@ -400,7 +422,8 @@ pub fn each(
         std::thread::sleep(Duration::from_millis(5));
         for mut one in std::mem::take(&mut running) {
             let Some(status) = one.child.try_wait()? else {
-                one.megabytes = own_memory(one.child.id()).max(one.megabytes);
+                let now = Size::now(one.child.id());
+                one.size = now.map(|now| now.max(one.size.unwrap_or_default())).or(one.size);
                 running.push(one);
                 continue;
             };
@@ -412,8 +435,9 @@ pub fn each(
             };
             let time = one.started.elapsed();
             let milliseconds = time.as_millis().try_into().unwrap_or(u64::MAX);
-            known.insert(one.job.clone(), Run { milliseconds, megabytes: one.megabytes });
-            done.push(Ended { job: one.job, result, time, megabytes: one.megabytes });
+            let megabytes = one.size.map(|size| size.megabytes);
+            known.insert(one.job.clone(), Run { milliseconds, megabytes });
+            done.push(Ended { job: one.job, result, time, size: one.size });
         }
     }
 }
@@ -421,6 +445,18 @@ pub fn each(
 /// The memory that a process has now for itself, in MiB.
 fn own_memory(pid: u32) -> Option<u64> {
     own_memory_in(&fs::read_to_string(format!("/proc/{pid}/status")).ok()?)
+}
+
+/// How long a process has been running on a processor, all of its threads together, in milliseconds.
+fn own_time(pid: u32) -> Option<u64> {
+    own_time_in(&fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
+}
+
+/// The system counts in hundredths of a second, for programs and for itself. The name of the program is in brackets in front, and can have spaces and brackets in it.
+fn own_time_in(stat: &str) -> Option<u64> {
+    let mut fields = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
+    let mut next = || fields.next()?.parse::<u64>().ok();
+    Some((next()? + next()?) * 10)
 }
 
 fn own_memory_in(status: &str) -> Option<u64> {
@@ -485,6 +521,14 @@ mod tests {
         assert!(done.len() == 4 && wrong.is_empty(), "{wrong:?}");
         assert_eq!(own_memory_in("RssAnon:\t  2048 kB\nRssFile:\t 900 kB\nRssShmem:\t 1024 kB\n"), Some(3));
         assert_eq!(own_memory_in("Name:\tkthreadd\n"), None);
+        let stat = "17 (a) (b) c) R 1 17 1 0 -1 4194560 900 0 0 0 250 31 7 9 20 0 1 0 99 1000 20\n";
+        assert_eq!(own_time_in(stat), Some(2_810));
+        assert_eq!(own_time_in("17 (a"), None);
+        let here = own_time(std::process::id()).unwrap();
+        let mut sum = 0u64;
+        while own_time(std::process::id()).unwrap() < here + 20 {
+            sum = std::hint::black_box(sum.wrapping_add(1));
+        }
     }
 
     /// spec 002 FR10: the jobs that took longest the last time come first, and before them those that nobody knows; every job runs once, whatever is

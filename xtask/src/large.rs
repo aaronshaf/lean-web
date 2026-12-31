@@ -3,6 +3,9 @@
 //!
 //! So a build by stock Lean, which has a process for each module, sees what each takes. `xtask/large.toml` has those that were above the limit when this began, and gets no new name: a module that is
 //! too large is cut, and whoever cuts one of these takes its line out. What a module took is kept until it is built again, for only then somebody sees it.
+//!
+//! The same goes for its time. Lean looks at a module from its beginning to its end, so no number of processors helps, and all that imports it waits: on the same day one `#guard`, which asked for the same
+//! things thousands of times, kept each landing that reached it waiting for three minutes, and everybody else who built its library.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -11,6 +14,7 @@ use std::time::UNIX_EPOCH;
 use anyhow::{Context as _, Result};
 use serde::{Deserialize, Serialize};
 
+use crate::processes::Size;
 use crate::repo::{self, Repo};
 use crate::tree::{Finding, Tree};
 
@@ -23,9 +27,13 @@ pub const MOST: u64 = 4_096;
 /// What one of the list takes less than when it was cut: it takes some more or less each time.
 const CUT: u64 = MOST / 4 * 3;
 
+/// How long a processor may be at one, in seconds. A minute is what it should take (spec 003 FR17); the same module takes a third more on one machine than on another, and nobody is held back by that.
+const LONGEST: u64 = 150;
+
 /// What each module took when it was built last, by its name: only those that somebody could ask about.
 const RECORD: &str = "target/stock/memory.json";
 const KEPT: u64 = 1_024;
+const KEPT_SECONDS: u64 = 30;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -48,7 +56,20 @@ impl List {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Took {
     megabytes: u64,
+    #[serde(default)]
+    milliseconds: u64,
     written: u128,
+}
+
+impl Took {
+    fn size(self) -> Size {
+        Size { megabytes: self.megabytes, milliseconds: self.milliseconds }
+    }
+}
+
+/// Whether somebody could ask about a module that takes so much.
+fn is_kept(size: &Size) -> bool {
+    size.megabytes >= KEPT || size.milliseconds >= KEPT_SECONDS * 1_000
 }
 
 /// Hold what a build has made in this directory of modules to the limit: `took` is what was seen of those that were built now. What is wrong with others that were built before is said again.
@@ -56,7 +77,7 @@ pub fn hold(
     repo: &Repo,
     modules: &Path,
     libraries: &[&str],
-    took: &BTreeMap<String, u64>,
+    took: &BTreeMap<String, Size>,
 ) -> Result<Vec<Finding>> {
     let record = repo.path(RECORD);
     let before = std::fs::read_to_string(&record).unwrap_or_default();
@@ -72,9 +93,10 @@ pub fn hold(
             now.insert(module, took);
         }
     }
-    for (module, megabytes) in took.iter().filter(|(_, megabytes)| **megabytes >= KEPT) {
+    for (module, size) in took.iter().filter(|(_, size)| is_kept(size)) {
         if let Some(written) = written(module) {
-            now.insert(module.clone(), Took { megabytes: *megabytes, written });
+            let Size { megabytes, milliseconds } = *size;
+            now.insert(module.clone(), Took { megabytes, milliseconds, written });
         }
     }
     if let Some(directory) = record.parent().filter(|_| !now.is_empty()) {
@@ -90,10 +112,10 @@ pub fn hold(
         is_asked && sources.contains(module)
     };
     let kept = now.iter().filter(|(module, _)| is_own(module));
-    let kept = kept.map(|(module, took)| (module.as_str(), took.megabytes));
-    let small = took.iter().filter(|(module, megabytes)| **megabytes < KEPT && written(module).is_some());
-    let small = small.map(|(module, megabytes)| (module.as_str(), *megabytes));
-    let sizes: Vec<(&str, u64)> = kept.chain(small).collect();
+    let kept = kept.map(|(module, took)| (module.as_str(), took.size()));
+    let small = took.iter().filter(|(module, size)| !is_kept(size) && written(module).is_some());
+    let small = small.map(|(module, size)| (module.as_str(), *size));
+    let sizes: Vec<(&str, Size)> = kept.chain(small).collect();
     Ok(judge(&List::of(&Tree::load(repo)?)?, &sizes))
 }
 
@@ -102,37 +124,45 @@ fn is_of(module: &str, library: &str) -> bool {
     module.strip_prefix(library).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
-/// The modules that stock Lean's kernel took more memory for than one may take, and that the list does not have: what `replay` finds.
-pub fn above(repo: &Repo, sizes: &[(&str, u64)]) -> Result<Vec<Finding>> {
-    if sizes.iter().all(|(_, megabytes)| *megabytes <= MOST) {
+/// The modules that stock Lean's kernel took more memory or more time for than one may take, and that the list does not have: what `replay` finds.
+pub fn above(repo: &Repo, sizes: &[(&str, Size)]) -> Result<Vec<Finding>> {
+    let is_fine = |size: &Size| size.megabytes <= MOST && size.milliseconds <= LONGEST * 1_000;
+    if sizes.iter().all(|(_, size)| is_fine(size)) {
         return Ok(Vec::new());
     }
     let list = List::of(&Tree::load(repo)?)?;
-    Ok(sizes.iter().filter_map(|(module, megabytes)| too_large(&list, module, *megabytes)).collect())
+    Ok(sizes.iter().flat_map(|(module, size)| too_much(&list, module, size)).collect())
 }
 
-/// What is wrong with a module that takes so much, when it is too much and the list does not have it.
-fn too_large(list: &List, module: &str, megabytes: u64) -> Option<Finding> {
-    let is_one = megabytes > MOST && !list.modules.contains_key(module);
-    is_one.then(|| {
+/// What is wrong with a module that takes so much: more memory than one may take, when the list does not have it, or more time.
+fn too_much(list: &List, module: &str, size: &Size) -> Vec<Finding> {
+    let Size { megabytes, milliseconds } = *size;
+    let mut found = Vec::new();
+    if megabytes > MOST && !list.modules.contains_key(module) {
         let what = format!(
             "takes {megabytes} MB, and {MOST} are the most (spec 003 FR17): nobody can build its library on a small machine. Cut it up: a theorem over many cases in one for each part of them, and a \
              long module in several"
         );
-        Finding::new(module, 0, what)
-    })
+        found.push(Finding::new(module, 0, what));
+    }
+    let seconds = milliseconds / 1_000;
+    if milliseconds > LONGEST * 1_000 {
+        let what = format!(
+            "takes {seconds} s of a processor, and {LONGEST} are the most (spec 003 FR17): everybody who builds its library waits for it, and every landing that reaches it. `lean -Dprofiler=true` says \
+             what in it takes so long: have a `#guard` ask for each thing once, or cut the module up"
+        );
+        found.push(Finding::new(module, 0, what));
+    }
+    found
 }
 
-fn judge(list: &List, sizes: &[(&str, u64)]) -> Vec<Finding> {
+fn judge(list: &List, sizes: &[(&str, Size)]) -> Vec<Finding> {
     let mut found = Vec::new();
-    for (module, megabytes) in sizes {
-        found.extend(too_large(list, module, *megabytes));
-        if *megabytes < CUT && list.modules.contains_key(*module) {
-            found.push(Finding::new(
-                LIST,
-                0,
-                format!("{module} takes {megabytes} MB now: take its line out"),
-            ));
+    for (module, size) in sizes {
+        found.extend(too_much(list, module, size));
+        if size.megabytes < CUT && list.modules.contains_key(*module) {
+            let what = format!("{module} takes {} MB now: take its line out", size.megabytes);
+            found.push(Finding::new(LIST, 0, what));
         }
     }
     found
@@ -188,7 +218,9 @@ mod tests {
     #[test]
     fn no_module_takes_more_than_a_small_machine_has() {
         let of = |list: &List, sizes: &[(&str, u64)]| -> Vec<String> {
-            judge(list, sizes).iter().map(ToString::to_string).collect()
+            let sizes: Vec<(&str, Size)> =
+                sizes.iter().map(|(module, megabytes)| (*module, size(*megabytes, 0))).collect();
+            judge(list, &sizes).iter().map(ToString::to_string).collect()
         };
         let found = of(&list(&["A.B"]), &[("A.B", 9_000), ("A.C", MOST), ("A.D", MOST + 1)]);
         assert!(found.len() == 1 && found[0].starts_with("A.D: takes 4097 MB, and"), "{found:?}");
@@ -213,6 +245,32 @@ mod tests {
         assert_eq!(of(&["A.B"], Some(&["A.B", "A.Gone"]), false), 0);
     }
 
+    fn size(megabytes: u64, milliseconds: u64) -> Size {
+        Size { megabytes, milliseconds }
+    }
+
+    /// spec 003 FR17, spec 004 FR10: a module that a processor is at for longer than one may take is refused, by a build and by `replay`, and no list forgives that.
+    #[test]
+    fn no_module_keeps_everybody_waiting() {
+        let of = |megabytes: u64, milliseconds: u64| -> Vec<String> {
+            let found = judge(&list(&["A.B"]), &[("A.B", size(megabytes, milliseconds))]);
+            found.iter().map(ToString::to_string).collect()
+        };
+        assert_eq!(of(4_000, LONGEST * 1_000), [""; 0]);
+        let found = of(9_000, LONGEST * 1_000 + 1);
+        assert!(
+            found.len() == 1 && found[0].starts_with("A.B: takes 150 s of a processor, and"),
+            "{found:?}"
+        );
+        let scratch = Scratch::new("long");
+        scratch.commit(&[(LIST, Some("[modules]\n"))], "One");
+        let above = |megabytes: u64, milliseconds: u64| {
+            super::above(&scratch.0, &[("A.B", size(megabytes, milliseconds))]).unwrap().len()
+        };
+        assert_eq!([above(MOST, 9_000), above(MOST + 1, 9_000), above(9, 200_000)], [0, 1, 1]);
+        assert_eq!(above(9_000, 200_000), 2);
+    }
+
     /// spec 003 FR17: what a module took is said again until it is built again, for a second build sees nothing of what is built already.
     #[test]
     fn what_a_module_took_is_kept_until_it_is_built_again() {
@@ -230,7 +288,7 @@ mod tests {
             std::fs::File::options().write(true).open(&path).unwrap().set_modified(time).unwrap();
         };
         let hold = |took: &[(&str, u64)]| {
-            let took = took.iter().map(|(module, own)| (module.to_string(), *own)).collect();
+            let took = took.iter().map(|(module, own)| (module.to_string(), size(*own, 1_000))).collect();
             super::hold(repo, &built, &[], &took).unwrap().len()
         };
         build("A.B", 1);
@@ -242,6 +300,11 @@ mod tests {
         assert_eq!(hold(&[]), 0);
         build("A.C", 3);
         assert_eq!(hold(&[("A.C", 6_000)]), 1);
+        assert_eq!(hold(&[]), 1);
+        // The same for one that is small and takes long.
+        build("A.C", 4);
+        let long = [("A.C".to_string(), size(90, 200_000))].into();
+        assert_eq!(super::hold(repo, &built, &[], &long).unwrap().len(), 1);
         assert_eq!(hold(&[]), 1);
     }
 
@@ -256,8 +319,9 @@ mod tests {
         for module in ["B", "Gone"] {
             std::fs::write(built.join("A").join(module).with_extension("olean"), "built").unwrap();
         }
-        let took: BTreeMap<String, u64> =
-            [("A.B", 5_000), ("A.Gone", 9_000)].map(|(module, own)| (module.to_string(), own)).into();
+        let took: BTreeMap<String, Size> = [("A.B", 5_000), ("A.Gone", 9_000)]
+            .map(|(module, own)| (module.to_string(), size(own, 1)))
+            .into();
         let of = |libraries: &[&str]| -> Vec<String> {
             super::hold(repo, &built, libraries, &took)
                 .unwrap()

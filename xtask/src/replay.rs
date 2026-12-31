@@ -13,7 +13,7 @@ use anyhow::{Result, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::Module;
-use crate::processes::{self, Ended, Room};
+use crate::processes::{self, Ended, Room, Size};
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
 use crate::{deps, large, text, tree};
@@ -83,8 +83,8 @@ pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<Str
     if let Some(longest) = longest(&done) {
         println!("  time: {longest}");
     }
-    let sizes: Vec<(&str, u64)> =
-        done.iter().filter_map(|end| Some((end.job.as_str(), end.megabytes?))).collect();
+    let sizes: Vec<(&str, Size)> =
+        done.iter().filter_map(|end| Some((end.job.as_str(), end.size?))).collect();
     let mut large = large::above(repo, &sizes)?;
     if !large.is_empty() {
         tree::report("replay", &mut large);
@@ -148,7 +148,7 @@ fn longest(done: &[Ended]) -> Option<String> {
 /// The largest processes.
 fn largest(done: &[Ended]) -> Option<String> {
     let mut sizes: Vec<(u64, &str)> =
-        done.iter().filter_map(|end| Some((end.megabytes?, end.job.as_str()))).collect();
+        done.iter().filter_map(|end| Some((end.size?.megabytes, end.job.as_str()))).collect();
     sizes.sort_by(|a, b| b.cmp(a));
     let named: Vec<String> =
         sizes.iter().take(NAMED).map(|(mb, module)| format!("{mb} MB in {module}")).collect();
@@ -194,7 +194,7 @@ mod tests {
             job: job.into(),
             result: result.map(str::to_string).map_err(str::to_string),
             time: std::time::Duration::from_millis(megabytes.unwrap_or(0) * 300),
-            megabytes,
+            size: megabytes.map(|megabytes| Size { megabytes, milliseconds: 0 }),
         };
         let done = [
             end("A.B", Ok("replaying A.B\n"), Some(10)),
