@@ -219,12 +219,23 @@ def canBegin (data : ByteArray) (p : Parameters) (pos : Nat) : Bool :=
 /-- The next place at which a byte begins. -/
 def wholeBytes (pos : Nat) : Nat := (pos + 7) / 8 * 8
 
+/-- Whether so many ends of lines stand right behind each other, each with the bit for the way of coding where there is one. -/
+def areEnds (data : ByteArray) (p : Parameters) : (count pos : Nat) → Bool
+  | 0, _ => true
+  | count + 1, pos => match endOfLine? data false pos with
+    | some next => areEnds data p count (if 0 < p.k then next + 1 else next)
+    | none => false
+
+/-- How many of them in a row end the picture: six for T.4 (4.1.4, 4.2.4), and two for T.6 (2.4.1.1). -/
+def Parameters.last (p : Parameters) : Nat := if p.k < 0 then Gen.endOfBlock else Gen.returnToControl
+
 /-- The ends of lines that stand before a line, each as the place behind it and whether the line behind it is coded by the one above it. Where
 both ways are used, a bit behind each says which one comes: 1 for a line by itself (T.4, 4.2.2).
 
-Where lines begin with new bytes, zeros fill the last byte of a line, and together with those at the beginning of the next one they can look
-like an end. `hasEnds` says that the data have ends of lines. Otherwise a word of a line at the beginning of a byte is one, but for two ends
-behind each other, which no line has in it. -/
+Where lines begin with new bytes, zeros fill the last byte of a line, and together with those at the beginning of the next line they can look
+like an end. `hasEnds` says that the data have ends of lines. Where they have none, such an end is a word of the next line, unless another end
+stands right behind it: no line is over so early (`no_line_is_over_at_its_first_one`). Where both ways are used, the last line of a picture can
+be, and then the whole end of the picture stands behind what looks like one more. -/
 def ends (data : ByteArray) (p : Parameters) (hasEnds : Bool) : (fuel pos : Nat) → (isFirst : Bool) → List (Nat × Bool)
   | 0, _, _ => []
   | fuel + 1, pos, isFirst => match endOfLine? data (p.isByteAligned || isFirst && 0 ≤ p.k) pos with
@@ -232,11 +243,9 @@ def ends (data : ByteArray) (p : Parameters) (hasEnds : Bool) : (fuel pos : Nat)
     | some next =>
       -- The data can end where that bit would be.
       let (behind, isTwo) := if 0 < p.k && next < 8 * data.size then (next + 1, !bitAt data next) else (next, p.k < 0)
-      let isWord := isFirst && p.isByteAligned && !hasEnds && canBegin data p (wholeBytes pos)
-      if isWord && (endOfLine? data false behind).isNone then [] else (behind, isTwo) :: ends data p hasEnds fuel behind false
-
-/-- How many of them in a row end the picture: six for T.4 (4.1.4, 4.2.4), and two for T.6 (2.4.1.1). -/
-def Parameters.last (p : Parameters) : Nat := if p.k < 0 then Gen.endOfBlock else Gen.returnToControl
+      let canBeWord := isFirst && p.isByteAligned && !hasEnds && canBegin data p (wholeBytes pos)
+      let isWord := canBeWord && (!areEnds data p 1 behind || 0 < p.k && areEnds data p p.last behind)
+      if isWord then [] else (behind, isTwo) :: ends data p hasEnds fuel behind false
 
 /-! ## A line as bytes -/
 
@@ -286,7 +295,8 @@ structure State where
   raw : Option (List Raw) := none
 deriving Inhabited
 
-/-- Where the next end of a line begins, with the zeros before it, from a place on. -/
+/-- Where the next end of a line begins, with the zeros before it, from a place on. No line has such a word in it (`no_end_in_a_line`), and so
+whoever has lost the words finds them again there (T.4, 4.1.2). -/
 def nextEnd? (data : ByteArray) : (fuel pos : Nat) → Option Nat
   | 0, _ => none
   | fuel + 1, pos =>
@@ -430,5 +440,12 @@ theorem no_end_in_a_line (words : List (Nat × Nat)) (are : ∀ word ∈ words, 
 4.2.1.3.3, note 4). -/
 theorem extension_behind_zeros : ∀ word ∈ (Gen.white ++ Gen.black ++ Gen.long).map (·.2),
     mostZeros 0 (bitsOf word ++ bitsOf Gen.extensionOfOne) = Gen.endOfLine.1 - 1 ↔ lastZeros 0 (bitsOf word) = 3 := by decide +kernel
+
+/-- spec 070 FR5: a line that is over at its first 1, so that an end of a line can stand right behind that, doesn't look like one itself, but
+where a bit says which way of coding it has (`ends`). In a line by itself no word is of zeros and one 1. By the line above it three are, and
+the longest of them has not enough zeros, together with the seven that fill a byte. With that bit in front of it, it has. -/
+theorem no_line_is_over_at_its_first_one : (∀ word ∈ (Gen.white ++ Gen.long).map (·.2), word.2 ≠ 1)
+    ∧ (∀ word ∈ Gen.modes.map (·.2), word.2 = 1 → 7 + word.1 < Gen.endOfLine.1)
+    ∧ ∃ word ∈ Gen.modes.map (·.2), word.2 = 1 ∧ 7 + 1 + word.1 = Gen.endOfLine.1 := by decide +kernel
 
 end Pdf.Fax

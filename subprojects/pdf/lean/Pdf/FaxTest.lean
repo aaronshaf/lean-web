@@ -1,10 +1,11 @@
 import Pdf.Fax.Encode
+import Pdf.Fax.Examples
 import Pdf.Filter.Decode
 
 /-!
 # Cases of fax (ITU-T T.4 and T.6; ISO 32000-2, 7.4.6)
 
-The examples of T.4's figures, and pictures that the encoder writes with every parameter, which have to come back.
+The examples of the figures, and pictures that the encoder writes with every parameter, which have to come back.
 -/
 
 namespace Pdf.FaxTest
@@ -16,52 +17,24 @@ def bytes (text : String) : ByteArray :=
   let bits := text.toList.filterMap fun c => if c == '1' then some 1 else if c == '0' then some 0 else none
   (Encode.aligned 0 (bits.foldl (fun all bit => all.add 1 bit) {})).output
 
-/-- The bits that a line gets by the one above it, from a place on with the color there. -/
-def coded (columns : Nat) (above : List Nat) (a0 : Int) (isBlack : Bool) (changes : List Nat) : ByteArray :=
-  (Encode.aligned 0 (Encode.two columns above (2 * columns + 2) a0 isBlack changes {})).output
+/-- Whether the decoder reads an example: its changes come out from its place on, and nothing is left of its bits. -/
+def isRead (own : Examples.Drawn) : Bool :=
+  let bits := own.bits ++ own.rest
+  let data := bytes bits
+  let before := if own.isBlack then #[own.a0.toNat] else #[]
+  match line data own.columns true false own.above.toArray (16 * data.size + 16) 0 own.a0 0 before none with
+  | .ok (changes, pos, _) => changes.toList.drop before.size == own.changes && pos = (bits.toList.filter (· != ' ')).length
+  | .error _ => false
 
-/-- A line that the decoder reads behind another one, from the beginning on: its changes, and the place behind it. -/
-def read? (columns : Nat) (above : List Nat) (text : String) (isTwo : Bool := true) : Option (List Nat × Nat) :=
-  let data := bytes text
-  (line data columns isTwo false above.toArray (16 * data.size + 16) 0 (-1) 0 #[] none).toOption.map fun (changes, pos, _) => (changes.toList, pos)
-
-/-- spec 070 FR5: the examples of Figures 10 and 11 of T.4, with 1728 elements: five beginnings of lines, each with the rest of it in black or
-white, and eight ends, from a place that is before the first change. Each is coded with the modes that the figure says, and those of the
-first figure are read again. -/
+/-- spec 070 FR5: what the figures of T.4 and T.6 draw is coded with the modes and bits that they say, and read again, each from the place on
+at which it begins (T.4, 4.2.1.3.2 and 4.4; T.6, 2.2). Where the text writes a vertical mode, a horizontal one is read as well. -/
 def examples_of_the_figures : Bool :=
-  let first : List (List Nat × List Nat × String) := [([0], [0], "1 1"), ([1], [0], "010 1"), ([0, 3], [], "0001 1"), ([0], [2], "000011 1"),
-    ([9], [0, 3, 10], "001 00110101 10 011 1")]
-  let last : List (List Nat × Int × Bool × List Nat × String) := [([1724], 1700, false, [1724], "1 1"),
-    ([1724, 1726], 1700, false, [1724], "1 000011"), ([1722, 1723], 1722, true, [1723, 1726], "1 000010 1"),
-    ([1724], 1723, false, [1724, 1726], "1 000010 1"), ([1722, 1723, 1725], 1722, true, [1723], "1 0000011"),
-    ([1725, 1727], 1723, false, [], "0001 1"), ([1718], 1720, false, [1722], "001 0111 0010"),
-    ([1719, 1721, 1723], 1719, true, [1721], "1 001 1111 0000110111")]
-  first.all (fun (above, changes, text) => coded 1728 above (-1) false changes == bytes text
-      && read? 1728 above text == some (changes, (text.toList.filter (· != ' ')).length))
-    && last.all fun (above, a0, isBlack, changes, text) => coded 1728 above a0 isBlack changes == bytes text
+  let all := Examples.modes ++ Examples.beginnings ++ Examples.endings ++ Examples.withBits
+  all.length = 19 && isRead Examples.horizontal && all.all fun own =>
+    let coded := Encode.two own.columns own.above (2 * own.columns + 2) own.a0 own.isBlack own.changes {}
+    (Encode.aligned 0 coded).output == bytes (own.bits ++ own.rest) && isRead own
 
 #guard examples_of_the_figures
-
-/-- spec 070 FR5: the examples of the coding modes, Figures 4 to 6 of T.4 and 2 to 4 of T.6, each as a whole line: a pass mode; `b2` right above
-`a1`, which is none; and a change two places left of `b1`, for which whoever reads takes the horizontal mode as well. -/
-def modes_of_the_figures : Bool :=
-  let all : List (Nat × List Nat × List Nat × String) := [(14, [0, 4, 6, 9], [0, 2, 12], "1 000010 0001 000010 1"),
-    (14, [0, 4, 6, 9], [0, 2, 9], "1 000010 0000011 1"), (21, [1, 6, 14, 18], [12, 19], "0001 000010 011 1")]
-  let comesBack (columns : Nat) (above changes : List Nat) (text : String) : Bool :=
-    read? columns above text == some (changes, (text.toList.filter (· != ' ')).length)
-  all.all (fun (columns, above, changes, text) => coded columns above (-1) false changes == bytes text && comesBack columns above changes text)
-    && comesBack 21 [1, 6, 14, 18] [12, 19] "0001 001 1110 00011 1"
-
-#guard modes_of_the_figures
-
-/-- spec 070 FR5: the examples of Figure 12 of T.4, the third one with the code that stands there. -/
-def examples_with_codes : Bool :=
-  coded 12 [2, 5, 7, 10, 11] (-1) false [5, 8, 11] == bytes "0000011 000010 1 1"
-    && coded 12 [4, 11] 2 false [9, 11] == bytes "001 1111 11 1"
-    && (coded 40 [1, 3, 5, 7, 10, 12, 20, 24] 2 false [9, 12, 15, 19]).extract 0 2 == (bytes "0001 010 1 001 1000 011 0001").extract 0 2
-    && (coded 40 [1, 3, 5, 7, 10, 12, 20, 24] 2 false [9, 12, 15, 19]) == bytes "0001 010 1 001 1000 011 0001 1"
-
-#guard examples_with_codes
 
 /-- spec 070 FR5: each run up to 5200 elements, of both colors, has its words and comes back: the words of every table, and 2560 up to three
 times (T.4, 4.1.1 and the note of table 3b; T.6, 2.2.4). -/
@@ -134,6 +107,27 @@ def fax_with_every_parameter : Bool :=
       comesBack { p with columns, rows := count } own && comesBack { p with columns } own
 
 #guard fax_with_every_parameter
+
+/-- spec 070 FR5: a last line that is over at the first 1 or right behind it comes back, where both ways of coding are used and lines begin with
+new bytes: a pass and `a1` below the end of the line above, and `a1` two and three places right of `b1`. Behind the zeros that fill the byte
+before, each of them looks like the end of a line, and the end of the picture stands right behind it. The first picture is the one in which
+that was seen. Where only one way is used no line is so short, and one end more than a picture needs is an end. -/
+def short_last_lines_come_back : Bool :=
+  let isSame (p : Parameters) (own : List (List Nat)) : Bool :=
+    comesBack { p with rows := own.length } own && comesBack p own
+  let p : Parameters := { k := 3, isByteAligned := true, columns := 8000 }
+  let places := List.range 26
+  isSame p [[271, 3490], [], [3894], [], [525, 5766], []]
+    && (places.all fun first => places.all fun last =>
+      let above := if first < last then [first, last] else [last]
+      isSame { p with k := 2, columns := 26 } [above, []] && isSame { p with k := 4, columns := 26 } [[], above, []])
+    && [-1, 0].all fun (k : Int) => (List.range 40).all fun first =>
+      let p : Parameters := { k, isByteAligned := true, endOfBlock := false, columns := 40 }
+      let own := if k = 0 then Encode.one 40 [first] {} else Encode.two 40 [] 82 (-1) false [first] {}
+      let data := ((List.range (p.last + 1)).foldl (init := own) fun bits _ => Encode.add bits Gen.endOfLine).output
+      (decode data { p with endOfBlock := true }).toOption.map (·.1) == some (picture p [[first]])
+
+#guard short_last_lines_come_back
 
 /-- spec 070 FR5: ends of lines are read where nobody has said that they are there (table 11, `EndOfLine`), and wherever they begin: with zeros
 in front of them that take time (T.4, 4.1.3, 4.2.3), and where lines begin with new bytes also at the beginning of a byte or at its end. -/

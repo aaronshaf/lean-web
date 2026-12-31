@@ -19,7 +19,7 @@ Source/2 reader
 4.1.1/12 Pdf.Fax.run, Pdf.Fax.Encode.run
 4.1.1/13 Pdf.Fax.run, Pdf.Fax.Encode.run
 4.1.2/1 Pdf.Fax.ends, Pdf.Fax.Encode.picture
-4.1.2/2 Pdf.Fax.no_end_in_a_line, Pdf.Fax.nextEnd?
+4.1.2/2 Pdf.Fax.nextEnd?
 4.1.2/3 Pdf.Fax.lines, Pdf.Fax.Encode.picture
 4.1.3/1 Pdf.Fax.endOfLine?
 4.1.3/2 Pdf.Fax.endOfLine?
@@ -67,7 +67,7 @@ Source/2 reader
 4.2.1.3.1/11 Pdf.Fax.seek, Pdf.Fax.line
 4.2.1.3.1/14 Pdf.Fax.seek, Pdf.Fax.line
 4.2.1.3.2/1 Pdf.Fax.modeWords, Pdf.Fax.line
-4.2.1.3.2/2 Pdf.FaxTest.modes_of_the_figures
+4.2.1.3.2/2 Pdf.Fax.Examples.modes, Pdf.Fax.Examples.horizontal
 4.2.1.3.2/3 Pdf.Fax.line
 4.2.1.3.2/4 Pdf.Fax.line
 4.2.1.3.2/5 Pdf.Fax.line
@@ -128,7 +128,7 @@ Source/2 reader
 4.2.1.3.3/60 Pdf.Fax.line, Pdf.Fax.rawWords
 4.2.1.3.3/61 choice
 4.2.1.3.3/62 Pdf.Fax.Encode.one; choice
-4.2.1.3.3/63 Pdf.Fax.extension_behind_zeros
+4.2.1.3.3/63 reader
 4.2.1.3.3/64 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
 4.2.1.3.3/66 Pdf.Fax.Gen.uncompressed, Pdf.Fax.Gen.patterns, Pdf.Fax.Gen.exits, Pdf.Fax.rawAt
 4.2.1.3.3/69 Pdf.Fax.rawAt, Pdf.Fax.line
@@ -156,28 +156,28 @@ Source/2 reader
 4.2.4/10 reader
 4.2.4/11 reader
 4.2.4/19 reader
-4.4/3 Pdf.FaxTest.examples_of_the_figures
-4.4/4 Pdf.FaxTest.examples_of_the_figures
-4.4/5 Pdf.FaxTest.examples_of_the_figures
-4.4/6 Pdf.FaxTest.examples_of_the_figures
-4.4/7 Pdf.FaxTest.examples_of_the_figures
-4.4/8 Pdf.FaxTest.examples_of_the_figures
-4.4/9 Pdf.FaxTest.examples_of_the_figures
-4.4/10 Pdf.FaxTest.examples_of_the_figures
-4.4/11 Pdf.FaxTest.examples_of_the_figures
-4.4/12 Pdf.FaxTest.examples_of_the_figures
-4.4/13 Pdf.FaxTest.examples_of_the_figures
-4.4/14 Pdf.FaxTest.examples_of_the_figures
-4.4/15 Pdf.FaxTest.examples_of_the_figures
-4.4/16 Pdf.FaxTest.examples_of_the_figures
-4.4/17 Pdf.FaxTest.examples_of_the_figures
-4.4/18 Pdf.FaxTest.examples_of_the_figures
-4.4/19 Pdf.FaxTest.examples_of_the_figures
-4.4/20 Pdf.FaxTest.examples_of_the_figures
-4.4.3/2 Pdf.FaxTest.examples_with_codes
-4.4.3/3 Pdf.FaxTest.examples_with_codes
-4.4.3/4 Pdf.FaxTest.examples_with_codes
-4.4.3/5 Pdf.FaxTest.examples_with_codes
-4.4.3/6 Pdf.FaxTest.examples_with_codes
-4.4.3/7 Pdf.FaxTest.examples_with_codes
-4.4.3/8 Pdf.FaxTest.examples_with_codes
+4.4/3 Pdf.Fax.Examples.beginnings
+4.4/4 Pdf.Fax.Examples.beginnings
+4.4/5 Pdf.Fax.Examples.beginnings
+4.4/6 Pdf.Fax.Examples.beginnings
+4.4/7 Pdf.Fax.Examples.beginnings
+4.4/8 Pdf.Fax.Examples.beginnings
+4.4/9 Pdf.Fax.Examples.beginnings
+4.4/10 Pdf.Fax.Examples.beginnings
+4.4/11 Pdf.Fax.Examples.beginnings
+4.4/12 Pdf.Fax.Examples.endings
+4.4/13 Pdf.Fax.Examples.endings
+4.4/14 Pdf.Fax.Examples.endings
+4.4/15 Pdf.Fax.Examples.endings
+4.4/16 Pdf.Fax.Examples.endings
+4.4/17 Pdf.Fax.Examples.endings
+4.4/18 Pdf.Fax.Examples.endings
+4.4/19 Pdf.Fax.Examples.endings
+4.4/20 Pdf.Fax.Examples.endings
+4.4.3/2 Pdf.Fax.Examples.withBits
+4.4.3/3 Pdf.Fax.Examples.withBits
+4.4.3/4 Pdf.Fax.Examples.withBits
+4.4.3/5 Pdf.Fax.Examples.withBits
+4.4.3/6 Pdf.Fax.Examples.withBits
+4.4.3/7 Pdf.Fax.Examples.withBits
+4.4.3/8 Pdf.Fax.Examples.withBits

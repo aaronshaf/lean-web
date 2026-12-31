@@ -11,7 +11,7 @@ FACSIMILE_CODING_SCHEMES_AND_CODING_CONTROL_FUNCTIONS_FOR_GROUP_4_FACSIMILE_APPA
 2.2/5 head
 2.2/6 Pdf.Fax.line
 2.2/9 Pdf.Fax.modeWords, Pdf.Fax.line
-2.2/10 Pdf.FaxTest.modes_of_the_figures
+2.2/10 Pdf.Fax.Examples.modes, Pdf.Fax.Examples.horizontal
 2.2/12 Pdf.Fax.Encode.two
 2.2/13 Pdf.Fax.Encode.two
 2.2/14 Pdf.Fax.Encode.two
