@@ -159,7 +159,7 @@ end Cookies
 | FR20 | `review: phase 1 on main before phase 2; no invented bytes above a missing protocol` | review |
 | FR21 | `TODO xtask conformance wpt` (FR21's directories); `TODO xtask differential chromium --net` | conformance, differential |
 | FR22 | `TODO stack_rules_match_their_stacks` (each README line, against each stack) | differential |
-| FR23 | `theorem Net.codecs_round_trip`, `theorem Net.wholes_round_trip`, `theorem Net.Hpack.readNumber_writeNumber`, `theorem Net.Hpack.Representation.read_write`, `TODO theorem Net.h2_states_respected`, `TODO theorem Net.quic_states_respected`, `TODO theorem Net.flow_control_respected`, `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site`, `TODO theorem Net.no_store_never_reused`, `TODO theorem Net.client_frames_masked`, `TODO theorem Net.tls13_traces` | proof |
+| FR23 | `theorem Net.codecs_round_trip`, `theorem Net.wholes_round_trip`, `theorem Net.Hpack.readNumber_writeNumber`, `theorem Net.Hpack.Representation.read_write`, `theorem Net.h2_states_respected`, `TODO theorem Net.quic_states_respected`, `TODO theorem Net.flow_control_respected`, `TODO theorem Net.secure_cookies_never_cleartext`, `TODO theorem Net.strict_cookies_same_site`, `TODO theorem Net.no_store_never_reused`, `TODO theorem Net.client_frames_masked`, `TODO theorem Net.tls13_traces` | proof |
 
 ## Decision log
 
