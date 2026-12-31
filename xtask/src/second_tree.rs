@@ -51,7 +51,12 @@ pub fn go_to(repo: &Repo, tree: &Repo, commit: &str) -> Result<()> {
 /// Cargo as a shell would start it in that tree. This program was itself started by cargo, which tells it so
 /// in the environment: the toolchain and the package are the commit's to say, and it builds in its own place.
 pub fn cargo(directory: &Path) -> Command {
-    let mut command = Command::new("cargo");
+    command(Path::new("cargo"), directory)
+}
+
+/// The same for another program.
+pub fn command(program: &Path, directory: &Path) -> Command {
+    let mut command = Command::new(program);
     command.current_dir(directory);
     std::env::vars_os().map(|(name, _)| name).filter(|name| is_ours(&name.to_string_lossy())).for_each(
         |name| {

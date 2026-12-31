@@ -18,7 +18,7 @@ use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
 use crate::suites::Settings;
 use crate::tree::{Finding, Tree};
-use crate::{answers, counts, fetch, lake, layout, processes, suites};
+use crate::{answers, counts, fetch, lake, layout, processes, programs, suites};
 
 /// What the name of the suite ends with that runs the examples of a part's texts (`crypto/examples`, spec 006 FR17). They are in its `spec-data/`.
 const OF_EXAMPLES: &str = "/examples";
@@ -34,7 +34,7 @@ pub struct OwnSuite {
     /// The folder of its sub-project; the main project's is the root.
     folder: String,
     /// The crate that has it, and where that is.
-    package: String,
+    pub package: String,
     directory: String,
     entry: layout::Suite,
 }
@@ -357,9 +357,8 @@ impl OwnSuite {
     /// The call of its crate, with what it reads.
     fn command(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Command> {
         let suite = layout::uncalled(&self.name).1;
-        let mut command = repo::cargo(repo);
-        command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
-        command.args(["--name", &self.name, "--set", set.name]);
+        let mut command = programs::of_a_suite(repo, &self.package)?;
+        command.args([suite, "--name", &self.name, "--set", set.name]);
         command.arg("--expectations").arg(repo.path(self.expectations().trim_end_matches('/')));
         command.arg("--own").arg(repo.path(format!("{}tests", self.folder)));
         command.args(self.given(set)?);

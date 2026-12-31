@@ -2,17 +2,22 @@
 //! with the features that the packages of one call ask for, so that a call for one package puts another program in the same place than a call for all
 //! of them. So every command that needs one of these has all of them built by the same call, and `test-knowledge`, which knows a generator by its
 //! program, finds it as it was (spec 003 FR8).
+//!
+//! A checkout keeps them by the number of their sources, and `cargo xtask` with them, for the other trees of the repository that it looks at: that of the commit which a branch starts from has nearly always the
+//! same programs as the branch, and what differs was mostly built here for an earlier branch. Building them a second time in that tree took minutes of a landing.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
 
 use anyhow::{Context as _, Result, ensure};
 
+use crate::reach::{self, TOOLS};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::{generate, layout, reach, second_tree, words};
+use crate::{generate, layout, own_suites, second_tree, words};
 
 /// Where they are in a checkout.
 pub const PLACE: &str = "target/release";
@@ -21,6 +26,78 @@ pub const PLACE: &str = "target/release";
 const KEPT: &str = "target/programs";
 const MOST: usize = 24;
 const USED: &str = "used";
+
+/// Where cargo puts what is not built for speed.
+const BUILT: &str = "target/debug";
+
+/// Says to `cargo xtask` of another tree which checkout has started it, and keeps the programs for both.
+const KEEPER: &str = "LEAN_WEB_KEEPER";
+
+/// The checkout that has started this program in another tree with the programs that it keeps; none for a program that somebody has started by cargo.
+fn keeper() -> Option<Repo> {
+    std::env::var_os(KEEPER).map(|root| Repo { root: root.into() })
+}
+
+/// Whether this program comes from what a checkout keeps: then it was built from the sources of the tree that it is about, wherever that was.
+pub fn is_kept() -> bool {
+    keeper().is_some()
+}
+
+/// `cargo xtask` of another tree of this repository, about that tree: as this checkout keeps it, and built now when it doesn't have it yet.
+pub fn tools(repo: &Repo, other: &Repo) -> Result<Command> {
+    let program = keep_one(repo, other, &Tree::load(other)?, TOOLS)?;
+    let mut command = second_tree::command(&program, &other.root);
+    // It finds its checkout by its package, as when cargo has started it.
+    command.env("CARGO_MANIFEST_DIR", other.path("xtask")).env(KEEPER, &repo.root);
+    Ok(command)
+}
+
+/// The program of the crate of a suite, about this checkout: cargo builds it now and starts it, or it is taken from the checkout that has started this program.
+pub fn of_a_suite(repo: &Repo, package: &str) -> Result<Command> {
+    let Some(keeper) = keeper() else {
+        let mut command = repo::cargo(repo);
+        command.args(["run", "--quiet", "--package", package, "--"]);
+        return Ok(command);
+    };
+    let program = keep_one(&keeper, repo, &Tree::load(repo)?, package)?;
+    Ok(second_tree::command(&beside_its_own(&keeper, &program, package)?, &repo.root))
+}
+
+/// Such a program where those of the checkout are. The crates of some suites compile what they compare with from its sources, once, and keep that beside their program (mbrotli takes two minutes, FFmpeg one):
+/// so what this checkout has made for its own is there for that of another commit, too.
+fn beside_its_own(repo: &Repo, program: &Path, package: &str) -> Result<PathBuf> {
+    let place = repo.path(BUILT).join(format!("{package}-of-another-commit"));
+    put(program, &place)?;
+    Ok(place)
+}
+
+/// Keep `cargo xtask` and the programs of the suites, too, for the commit that starts from this one.
+pub fn keep_tools(repo: &Repo) -> Result<()> {
+    let tree = Tree::load(repo)?;
+    let suites = own_suites::all(&tree)?.into_iter().map(|suite| suite.package);
+    let all: BTreeSet<String> = suites.chain([TOOLS.to_string()]).collect();
+    all.iter().try_for_each(|package| keep_one(repo, repo, &tree, package).map(|_| ()))
+}
+
+/// Have a program of another tree be among what this checkout keeps, and say where: `cargo xtask`, or that of the crate of a suite, which are built for whoever changes them and not for speed.
+fn keep_one(repo: &Repo, other: &Repo, tree: &Tree, package: &str) -> Result<PathBuf> {
+    let own = reach::number_of(tree, package)?;
+    let place = repo.path(KEPT).join(package).join(&own);
+    let program = place.join(package);
+    if !program.is_file() {
+        let number = |tree: &Repo| reach::number_of(&Tree::load(tree)?, package);
+        // It is built in this checkout when that has the same, for there it is mostly built already.
+        let there = if other.root != repo.root && number(repo)? == own { repo } else { other };
+        let mut build = second_tree::cargo(&there.root);
+        let built = repo::output(build.args(["build", "--quiet", "--package", package]));
+        built.with_context(|| format!("{package} does not build"))?;
+        ensure!(number(there)? == own, "the sources of {package} have changed while it was built");
+        put(&there.path(BUILT).join(package), &program)?;
+    }
+    std::fs::write(place.join(USED), "")?;
+    forget_old(&repo.path(KEPT).join(package))?;
+    Ok(program)
+}
 
 /// The programs of a checkout, built now. There is no other way to start one: what lies in `target/release` can be of an earlier commit, and in a
 /// tree where nobody has built anything there is none.
@@ -42,6 +119,9 @@ impl Programs {
 
     /// These alone, for whoever needs no others: one that wants a library and nothing else.
     pub fn build_these(repo: &Repo, packages: &BTreeSet<String>) -> Result<Programs> {
+        if let Some(keeper) = keeper() {
+            return Programs::kept_of(&keeper, repo, packages);
+        }
         let mut build = repo::cargo(repo);
         build.args(["build", "--quiet", "--release", "--bins"]);
         build.args(packages.iter().flat_map(|package| ["--package", package.as_str()]));
@@ -149,12 +229,18 @@ fn bring(all: &BTreeMap<String, PathBuf>, build: &dyn Fn(&[&String]) -> Result<(
 /// A program at another place too, which is there whole or not at all. It is a link: cargo puts another file in the place of one that it builds again, and one that is
 /// written here could not be started while another thread starts something, which has it open for a moment.
 fn put(from: &Path, to: &Path) -> Result<()> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
     let directory = to.parent().context("a program is in a directory")?;
     std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
-    let part = to.with_extension("part");
+    // Somebody else can put the same one there at the same time.
+    let number = NEXT.fetch_add(1, Ordering::Relaxed);
+    let part = to.with_extension(format!("part-{}-{number}", std::process::id()));
     let _ = std::fs::remove_file(&part);
     std::fs::hard_link(from, &part).with_context(|| format!("linking {}", from.display()))?;
-    std::fs::rename(&part, to).with_context(|| format!("writing {}", to.display()))
+    std::fs::rename(&part, to).with_context(|| format!("writing {}", to.display()))?;
+    // Where the same program stands there already, both names are of one file, and giving it the other one takes none away.
+    let _ = std::fs::remove_file(&part);
+    Ok(())
 }
 
 /// Of the programs of a crate, those that were used last stay.
@@ -185,6 +271,7 @@ fn all(tree: &Tree) -> Result<BTreeSet<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::repo::Scratch;
 
     /// spec 003 FR8: the generators, the readers of texts and what finds words are built by one call.
     #[test]
@@ -228,6 +315,65 @@ mod tests {
         bring(&all(&["d"]), &build).unwrap();
         assert_eq!(built.lock().unwrap().len(), 4);
         std::fs::remove_dir_all(&place).unwrap();
+    }
+
+    /// spec 003 FR8, spec 004 FR25: `cargo xtask` of another tree is the one that is built from the same sources: a change to them makes another one, also to the Lean that is in it, and a change to what it only
+    /// reads when it runs does not. It is told whose checkout it is about and who keeps the programs, and nothing of the build of this one.
+    #[test]
+    fn the_tools_of_a_commit_are_built_once() {
+        let lock = "[[package]]\nname = \"xtask\"\ndependencies = [\"b\"]\n[[package]]\nname = \"b\"\n";
+        let files = [
+            ("Cargo.toml", "[workspace]"),
+            ("Cargo.lock", lock),
+            ("crates/b/Cargo.toml", "[package]\nname = \"b\""),
+            ("crates/b/src/lib.rs", "// b"),
+            ("xtask/Cargo.toml", "[package]\nname = \"xtask\""),
+            ("xtask/src/main.rs", "fn main() {}"),
+            ("xtask/lean/Callers.lean", "-- a"),
+            ("xtask/lanes.toml", "[a]"),
+        ];
+        let number = |path: &str, text: &str| {
+            let files = files.map(|(own, before)| (own, if own == path { text } else { before }));
+            reach::number_of(&Tree::of(&files), TOOLS).unwrap()
+        };
+        let own = number("", "");
+        assert_eq!(number("xtask/lanes.toml", "[b]"), own);
+        for path in
+            ["xtask/src/main.rs", "xtask/lean/Callers.lean", "xtask/Cargo.toml", "crates/b/src/lib.rs"]
+        {
+            assert_ne!(number(path, "[package]\nname = \"b\"\n# another"), own, "{path}");
+        }
+        // What is there already is taken: here is nothing that could be built.
+        let scratch = Scratch::new("tools");
+        let repo = &scratch.0;
+        let committed: Vec<(&str, Option<&str>)> = files
+            .iter()
+            .map(|(path, text)| (*path, Some(*text)))
+            .chain([(".gitignore", Some("target/"))])
+            .collect();
+        scratch.commit(&committed, "One");
+        let own = reach::number_of(&Tree::load(repo).unwrap(), TOOLS).unwrap();
+        let place = repo.path(KEPT).join(TOOLS).join(&own);
+        std::fs::create_dir_all(&place).unwrap();
+        std::fs::write(place.join(TOOLS), "program").unwrap();
+        let command = tools(repo, repo).unwrap();
+        assert_eq!(Path::new(command.get_program()), place.join(TOOLS));
+        let of = |name: &str| command.get_envs().find(|(own, _)| *own == name).map(|(_, value)| value);
+        assert_eq!(of("CARGO_MANIFEST_DIR"), Some(Some(repo.path("xtask").as_os_str())));
+        assert_eq!(of(KEEPER), Some(Some(repo.root.as_os_str())));
+        assert_eq!(of("CARGO_PKG_NAME"), Some(None));
+        // Several suites of one crate ask for its program at once. It is where those of the checkout are, with what they have made.
+        let beside = || beside_its_own(repo, &place.join(TOOLS), "a-tests").unwrap();
+        let all: Vec<PathBuf> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(beside)).collect();
+            threads.into_iter().map(|thread| thread.join().unwrap()).collect()
+        });
+        assert!(all.iter().all(|path| path.parent() == Some(&repo.path("target/debug"))), "{all:?}");
+        assert_eq!(std::fs::read(&all[0]).unwrap(), b"program");
+        assert_eq!(std::fs::read_dir(repo.path("target/debug")).unwrap().count(), 1);
+        // Another one is built, which nothing here can do.
+        std::fs::write(repo.path("xtask/src/main.rs"), "fn main() { no }").unwrap();
+        assert!(tools(repo, repo).unwrap_err().to_string().contains("xtask does not build"));
     }
 
     /// spec 003 FR8: whoever starts one of these programs has had it built: nobody else says where they are.

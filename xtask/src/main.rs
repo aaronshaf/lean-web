@@ -753,7 +753,8 @@ fn main() -> ExitCode {
     };
     let run = || {
         let repo = repo::Repo::find()?;
-        if moved::forget_others(&repo, moved::BUILT_IN)? {
+        // One that another checkout keeps was built from the sources of this tree, and takes from there what else it needs.
+        if !programs::is_kept() && moved::forget_others(&repo, moved::BUILT_IN)? {
             return moved::again(&repo, &argv);
         }
         Ok(match (command.run)(&repo, &args)? {

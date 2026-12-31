@@ -13,7 +13,7 @@ use crate::cli::{Args, Verdict};
 use crate::lanes::Lanes;
 use crate::modules::{self, Module};
 use crate::own_suites::{self, OwnSuite};
-use crate::programs::Programs;
+use crate::programs::{self, Programs};
 use crate::reach::{self, Differences};
 use crate::repo::{self, Repo};
 use crate::steps::{self, Ended, Job, Memory, Share, Steps};
@@ -202,7 +202,11 @@ fn ready(repo: &Repo) -> Result<Verdict> {
     );
     let mut steps = Steps::start();
     // The programs of this commit are those of the next one's base, which counts it by them.
-    let keep = || Programs::build(repo)?.keep(repo).map(|()| Verdict::Pass);
+    let keep = || -> Result<Verdict> {
+        Programs::build(repo)?.keep(repo)?;
+        programs::keep_tools(repo)?;
+        Ok(Verdict::Pass)
+    };
     if steps.step("gen", || generate::write(repo)) == Ended::Passed
         && steps.step("programs", keep) == Ended::Passed
     {

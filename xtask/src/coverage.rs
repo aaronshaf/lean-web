@@ -25,7 +25,7 @@ use crate::cli::{Args, Verdict};
 use crate::layout::{self, Counts, Crate};
 use crate::map::{self, Row};
 use crate::measures::{self, Gate};
-use crate::programs::Programs;
+use crate::programs::{self, Programs};
 use crate::repo::{self, Repo};
 use crate::seen::{self, Seen};
 use crate::specs::{self, Entry, Spec};
@@ -873,7 +873,8 @@ pub struct Listing {
 pub fn listed_at(repo: &Repo, commit: &str) -> Result<Option<Listing>> {
     let commit = format!("{commit}^{{commit}}");
     let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
-    let count: &Counting<'_> = &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo);
+    let start = |tree: &Repo| programs::tools(repo, tree);
+    let count: &Counting<'_> = &|commit, tree, kept| by_itself(commit, tree, kept, &start);
     Ok(at_base(repo, commit.trim(), count)?.listed())
 }
 
@@ -1409,7 +1410,8 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     // Each has a tree of its own, so that they are counted beside each other: here, and what the base has by itself. Only what this checkout makes of the base has to wait.
     let (here, of_base) = std::thread::scope(|scope| {
         let of_base = scope.spawn(|| {
-            at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &second_tree::cargo))
+            let start = |tree: &Repo| programs::tools(repo, tree);
+            at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &start))
         });
         let here = (|| -> Result<_> {
             let programs = Programs::build(repo)?;
@@ -1423,6 +1425,10 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
     let (programs, counted, mut findings, now) = here?;
     findings.extend(known.unsaid(&counted).into_iter().map(|what| Finding::new(WHOSE, 0, what)));
     keep(repo, &now)?;
+    // What the next landing starts from is counted with these: they were built for this count.
+    if counts::is_own() {
+        programs::keep_tools(repo)?;
+    }
     let at_base = of_base?;
     let mut before = at_base.clone();
     let is_same = |name: &&String| {
@@ -1770,11 +1776,16 @@ fn has_come(repo: &Repo, commit: &str, gone: &BTreeSet<String>) -> Result<bool> 
 }
 
 /// The program of the base counts its texts: whatever a change makes of this one, or of what it is built from, nothing is held to the rules of
-/// the change.
-fn by_itself(commit: &str, tree: &Repo, kept: &Path, cargo: &dyn Fn(&Path) -> Command) -> Result<Tally> {
+/// the change. `start` has the program that is built from the sources of the base.
+fn by_itself(
+    commit: &str,
+    tree: &Repo,
+    kept: &Path,
+    start: &dyn Fn(&Repo) -> Result<Command>,
+) -> Result<Tally> {
     std::fs::create_dir_all(kept.parent().context("a file is in a directory")?)?;
-    let mut command = cargo(&tree.root);
-    command.args(["run", "--quiet", "--package", "xtask", "--", "coverage", "--counts"]).arg(kept);
+    let mut command = start(tree)?;
+    command.args(["coverage", "--counts"]).arg(kept);
     repo::output(&mut command).with_context(|| format!("counting the texts of {}", &commit[..10]))?;
     read_counts(kept)
 }
@@ -4198,14 +4209,14 @@ mod tests {
         assert_eq!(asked.get(), 2);
         // Its own program is asked, with a file to write to, and what that says counts.
         let kept = repo.path("counts/a.json");
-        let own = |_: &Path| {
+        let own = |_: &Repo| {
             let mut command = Command::new("sh");
-            command.args(["-c", "shift 7; echo '{\"done\":{},\"gone\":[\"two 1\"]}' > \"$1\"", "cargo"]);
-            command
+            command.args(["-c", "shift 2; echo '{\"done\":{},\"gone\":[\"two 1\"]}' > \"$1\"", "xtask"]);
+            Ok(command)
         };
         let said = by_itself(&commit, repo, &kept, &own).unwrap();
         assert_eq!(said, Tally { gone: ["two 1".to_string()].into(), ..Tally::default() });
-        let fails = |_: &Path| Command::new("false");
+        let fails = |_: &Repo| Ok(Command::new("false"));
         assert!(by_itself(&commit, repo, &kept, &fails).is_err());
         // What it writes under names that this program does not have is refused, and so is what lacks one: that would be a base with nothing.
         let whole = Tally { done: [("one 1".to_string(), Done::default())].into(), ..gone.clone() };

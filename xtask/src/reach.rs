@@ -162,7 +162,7 @@ impl Differences {
 }
 
 /// The crate of `cargo xtask`.
-const TOOLS: &str = "xtask";
+pub const TOOLS: &str = "xtask";
 
 /// The modules of `cargo xtask` that have changed, and those that use one of them; or all.
 fn tools(tree: &Tree, files: &[String], all: bool) -> BTreeSet<String> {
@@ -360,11 +360,15 @@ impl Crates {
 /// What builds every crate.
 const OF_ALL: [&str; 2] = ["rust-toolchain.toml", ".cargo/config.toml"];
 
+/// What `cargo xtask` is built from in its own directory. The lists beside it are read when it runs.
+const PARTS_OF_TOOLS: [&str; 3] = ["xtask/Cargo.toml", "xtask/src/", "xtask/lean/"];
+
 /// A number for what a crate is built from: its files and those of the crates of ours that it needs, the packages from outside by their entries in the lock file, the
 /// workspace and the toolchain. Where a checkout stands is no part of that: only tests ask for it (`a_program_is_what_its_crates_have`).
 pub fn number_of(tree: &Tree, package: &str) -> Result<String> {
-    let own: BTreeMap<String, String> =
-        layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
+    let mut own: BTreeMap<String, Vec<String>> =
+        layout::all_crates(tree)?.into_iter().map(|own| (own.name, vec![own.directory])).collect();
+    own.insert(TOOLS.to_string(), PARTS_OF_TOOLS.map(str::to_string).to_vec());
     let lock = read_lock(tree.files.get("Cargo.lock").context("no Cargo.lock")?)?;
     let mut parts: BTreeMap<String, String> = BTreeMap::new();
     for path in OF_ALL.into_iter().chain(["Cargo.toml"]) {
@@ -378,8 +382,8 @@ pub fn number_of(tree: &Tree, package: &str) -> Result<String> {
         let entries = lock.get(&name).with_context(|| format!("Cargo.lock has no `{name}`"))?;
         open.extend(entries.iter().flat_map(needs));
         match own.get(&name) {
-            Some(directory) => {
-                let files = tree.under(directory, "");
+            Some(places) => {
+                let files = places.iter().flat_map(|place| tree.under(place, ""));
                 parts.extend(files.map(|(path, text)| (path.to_string(), text.to_string())));
             }
             None => {
