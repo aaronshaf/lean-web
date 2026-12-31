@@ -9,7 +9,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Context as _, Result, bail, ensure};
 use processors::Had;
 use serde::{Deserialize, Serialize};
 
@@ -429,6 +429,18 @@ pub fn each(
         }
     }
     as_they_come(&mut All(Some(jobs), room, command), logs)
+}
+
+/// Run a process by itself, and say what it took; an error when it fails.
+pub fn one(job: &str, command: Command, logs: &Path) -> Result<Size> {
+    let command = std::cell::RefCell::new(Some(command));
+    let take = |_: &str| command.borrow_mut().take().unwrap_or_else(|| Command::new("false"));
+    let done = each(vec![job.to_string()], Room { processors: 1, memory: u64::MAX, unseen: 0 }, logs, take)?;
+    let done = done.into_iter().next().context("a job ends")?;
+    match done.result {
+        Ok(_) => done.size.with_context(|| format!("nobody has seen what {job} took")),
+        Err(why) => bail!("{job}: {why}"),
+    }
 }
 
 /// The same for jobs that come while others run, in the order in which they end. With an error of their source all that run are stopped.

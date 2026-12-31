@@ -6,6 +6,9 @@
 //!
 //! The same goes for its time. Lean looks at a module from its beginning to its end, so no number of processors helps, and all that imports it waits: on the same day one `#guard`, which asked for the same
 //! things thousands of times, kept each landing that reached it waiting for three minutes, and everybody else who built its library.
+//!
+//! Where every processor is busy a module takes up to two and a half times of what it takes by itself: with that, on the same day, a landing refused two that needed 101 seconds together. So one that is over the limit
+//! beside others is built once more when they are done (`Alone`), and what it takes then counts.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -27,8 +30,8 @@ pub const MOST: u64 = 4_096;
 /// What one of the list takes less than when it was cut: it takes some more or less each time.
 const CUT: u64 = MOST / 4 * 3;
 
-/// How long a processor may be at one, in seconds. A minute is what it should take (spec 003 FR17); the same module takes a third more on one machine than on another, and half as much again on one where
-/// every processor is busy, and nobody is held back by that. On Dec 31 2026 the longest took 81 s, with a landing beside it.
+/// How long a processor may be at one, in seconds. A minute is what it should take (spec 003 FR17); the same module takes a third more on one machine than on another, and nobody is held back by that. On
+/// Dec 31 2026 the longest took 81 s by itself.
 const LONGEST: u64 = 120;
 
 /// What each module took when it was built last, by its name: only those that somebody could ask about.
@@ -60,6 +63,9 @@ struct Took {
     #[serde(default)]
     milliseconds: u64,
     written: u128,
+    /// Whether its time is what it took by itself.
+    #[serde(default)]
+    is_alone: bool,
 }
 
 impl Took {
@@ -73,12 +79,36 @@ fn is_kept(size: &Size) -> bool {
     size.megabytes >= KEPT || size.milliseconds >= KEPT_SECONDS * 1_000
 }
 
-/// Hold what a build has made in this directory of modules to the limit: `took` is what was seen of those that were built now. What is wrong with others that were built before is said again.
+/// What each of these modules takes when it is built, or replayed, by itself, and nothing else beside it.
+pub type Alone<'a> = dyn Fn(&str) -> Result<Size> + 'a;
+
+/// Whether a module took longer than one may.
+fn is_slow(size: &Size) -> bool {
+    size.milliseconds > LONGEST * 1_000
+}
+
+/// Measure those again that took too long, by themselves, one after the other: beside others nobody can tell a slow module from a busy machine.
+fn alone(sizes: &mut BTreeMap<String, Size>, beside: usize, by_itself: &Alone) -> Result<()> {
+    for (module, size) in sizes.iter_mut().filter(|(_, size)| is_slow(size)) {
+        let own = by_itself(module).with_context(|| format!("measuring {module} by itself"))?;
+        println!(
+            "{module} took {} s of a processor beside {beside} others, and {} s by itself, which counts",
+            size.milliseconds / 1_000,
+            own.milliseconds / 1_000
+        );
+        size.milliseconds = own.milliseconds;
+    }
+    Ok(())
+}
+
+/// Hold what a build has made in this directory of modules to the limit: `took` is what was seen of those that were built now. What is wrong with others that were built before is said again, once they were
+/// measured by themselves too: what an earlier check saw of them can be what they took beside others.
 pub fn hold(
     repo: &Repo,
     modules: &Path,
     libraries: &[&str],
     took: &BTreeMap<String, Size>,
+    by_itself: &Alone,
 ) -> Result<Vec<Finding>> {
     let record = repo.path(RECORD);
     let before = std::fs::read_to_string(&record).unwrap_or_default();
@@ -97,13 +127,8 @@ pub fn hold(
     for (module, size) in took.iter().filter(|(_, size)| is_kept(size)) {
         if let Some(written) = written(module) {
             let Size { megabytes, milliseconds } = *size;
-            now.insert(module.clone(), Took { megabytes, milliseconds, written });
+            now.insert(module.clone(), Took { megabytes, milliseconds, written, is_alone: false });
         }
-    }
-    if let Some(directory) = record.parent().filter(|_| !now.is_empty()) {
-        std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
-        std::fs::write(&record, serde_json::to_string(&now)?)
-            .with_context(|| format!("writing {}", record.display()))?;
     }
     // Another commit can have left what is of a library that this build did not ask for, and what has no source any more.
     let sources: BTreeSet<String> =
@@ -112,6 +137,22 @@ pub fn hold(
         let is_asked = libraries.is_empty() || libraries.iter().any(|library| is_of(module, library));
         is_asked && sources.contains(module)
     };
+    // One that was measured by itself already is as slow as it was then.
+    let mut slow: BTreeMap<String, Size> = now
+        .iter()
+        .filter(|(module, own)| !own.is_alone && is_own(module))
+        .map(|(module, own)| (module.clone(), own.size()))
+        .collect();
+    slow.retain(|_, size| is_slow(size));
+    alone(&mut slow, took.len().saturating_sub(1), by_itself)?;
+    for (module, size) in slow {
+        now.entry(module).and_modify(|own| (own.milliseconds, own.is_alone) = (size.milliseconds, true));
+    }
+    if let Some(directory) = record.parent().filter(|_| !now.is_empty()) {
+        std::fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
+        std::fs::write(&record, serde_json::to_string(&now)?)
+            .with_context(|| format!("writing {}", record.display()))?;
+    }
     let kept = now.iter().filter(|(module, _)| is_own(module));
     let kept = kept.map(|(module, took)| (module.as_str(), took.size()));
     let small = took.iter().filter(|(module, size)| !is_kept(size) && written(module).is_some());
@@ -125,10 +166,12 @@ fn is_of(module: &str, library: &str) -> bool {
     module.strip_prefix(library).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
-/// The modules that stock Lean's kernel took more memory or more time for than one may take, and that the list does not have: what `replay` finds.
-pub fn above(repo: &Repo, sizes: &[(&str, Size)]) -> Result<Vec<Finding>> {
-    let is_fine = |size: &Size| size.megabytes <= MOST && size.milliseconds <= LONGEST * 1_000;
-    if sizes.iter().all(|(_, size)| is_fine(size)) {
+/// The modules that stock Lean's kernel took more memory or more time for than one may take, and that the list does not have: what `replay` finds. One that took too long beside others is replayed once more by
+/// itself.
+pub fn above(repo: &Repo, sizes: &mut BTreeMap<String, Size>, by_itself: &Alone) -> Result<Vec<Finding>> {
+    alone(sizes, sizes.len().saturating_sub(1), by_itself)?;
+    let is_fine = |size: &Size| size.megabytes <= MOST && !is_slow(size);
+    if sizes.values().all(is_fine) {
         return Ok(Vec::new());
     }
     let list = List::of(&Tree::load(repo)?)?;
@@ -147,9 +190,9 @@ fn too_much(list: &List, module: &str, size: &Size) -> Vec<Finding> {
         found.push(Finding::new(module, 0, what));
     }
     let seconds = milliseconds / 1_000;
-    if milliseconds > LONGEST * 1_000 {
+    if is_slow(size) {
         let what = format!(
-            "takes {seconds} s of a processor, and {LONGEST} are the most (spec 003 FR17): everybody who builds its library waits for it, and every landing that reaches it. `lean -Dprofiler=true` says \
+            "takes {seconds} s of a processor by itself, and {LONGEST} are the most (spec 003 FR17): everybody who builds its library waits for it, and every landing that reaches it. `lean -Dprofiler=true` says \
              what in it takes so long: have a `#guard` ask for each thing once, or cut the module up"
         );
         found.push(Finding::new(module, 0, what));
@@ -260,16 +303,77 @@ mod tests {
         assert_eq!(of(4_000, LONGEST * 1_000), [""; 0]);
         let found = of(9_000, LONGEST * 1_000 + 1);
         assert!(
-            found.len() == 1 && found[0].starts_with("A.B: takes 120 s of a processor, and"),
+            found.len() == 1 && found[0].starts_with("A.B: takes 120 s of a processor by itself, and"),
             "{found:?}"
         );
         let scratch = Scratch::new("long");
         scratch.commit(&[(LIST, Some("[modules]\n"))], "One");
         let above = |megabytes: u64, milliseconds: u64| {
-            super::above(&scratch.0, &[("A.B", size(megabytes, milliseconds))]).unwrap().len()
+            let mut sizes = [("A.B".to_string(), size(megabytes, milliseconds))].into();
+            let as_slow = |_: &str| Ok(size(megabytes, milliseconds));
+            super::above(&scratch.0, &mut sizes, &as_slow).unwrap().len()
         };
         assert_eq!([above(MOST, 9_000), above(MOST + 1, 9_000), above(9, 200_000)], [0, 1, 1]);
         assert_eq!(above(9_000, 200_000), 2);
+    }
+
+    /// spec 003 FR17, spec 004 FR10: where every processor is busy a module takes more than twice of what it takes by itself, so one that took too long beside others is built, or replayed, by itself once more, and is
+    /// refused by what it takes then. Others are not, and nor is one again that was already.
+    #[test]
+    fn a_module_is_refused_by_what_it_takes_by_itself() {
+        let scratch = Scratch::new("alone");
+        let repo = &scratch.0;
+        let sources =
+            [(".gitignore", Some("target/")), ("lean/A/B.lean", Some("")), ("lean/A/C.lean", Some(""))];
+        scratch.commit(&sources, "One");
+        let built = repo.path("target/built");
+        std::fs::create_dir_all(built.join("A")).unwrap();
+        for module in ["A/B.olean", "A/C.olean"] {
+            std::fs::write(built.join(module), "built").unwrap();
+        }
+        let asked = std::cell::RefCell::new(Vec::new());
+        let by_itself = |module: &str| {
+            asked.borrow_mut().push(module.to_string());
+            Ok(size(1, if module == "A.B" { 60_000 } else { 121_000 }))
+        };
+        let of = |sizes: [u64; 2]| -> BTreeMap<String, Size> {
+            ["A.B", "A.C"].map(str::to_string).into_iter().zip(sizes.map(|own| size(100, own))).collect()
+        };
+        let mut both = of([150_000, 130_000]);
+        let found = super::above(repo, &mut both, &by_itself).unwrap();
+        assert!(found.len() == 1 && found[0].path == "A.C", "{found:?}");
+        assert!(found[0].message.contains("takes 121 s of a processor by itself"), "{found:?}");
+        assert_eq!(asked.take(), ["A.B", "A.C"]);
+        // What it took of memory is what it took beside others: nobody shares that.
+        assert_eq!(both["A.B"], size(100, 60_000));
+        assert!(super::above(repo, &mut of([1_000, 119_000]), &by_itself).unwrap().is_empty());
+        let hold = |took: &BTreeMap<String, Size>| {
+            super::hold(repo, &built, &[], took, &by_itself)
+                .unwrap()
+                .iter()
+                .map(|own| own.path.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!((hold(&of([150_000, 130_000])), asked.take().len()), (vec!["A.C".to_string()], 2));
+        // It is refused again without being built again.
+        assert_eq!((hold(&BTreeMap::new()), asked.take().len()), (vec!["A.C".to_string()], 0));
+        // What a check of before Dec 31 2026 has kept does not say how it was measured.
+        let record = repo.path(RECORD);
+        let text = std::fs::read_to_string(&record).unwrap().replace(",\"is_alone\":true", "");
+        std::fs::write(&record, text).unwrap();
+        assert_eq!(
+            (hold(&BTreeMap::new()), asked.take()),
+            (vec!["A.C".to_string()], vec!["A.C".to_string()])
+        );
+        // Nobody can say how long one takes that does not build.
+        let fails = |_: &str| anyhow::bail!("it does not build");
+        let why = super::hold(repo, &built, &[], &of([150_000, 1]), &fails).unwrap_err();
+        assert_eq!(format!("{why:#}"), "measuring A.B by itself: it does not build");
+    }
+
+    /// Nobody asks for a module by itself here.
+    fn nobody(module: &str) -> Result<Size> {
+        anyhow::bail!("{module} was fast enough")
     }
 
     /// spec 003 FR17: what a module took is said again until it is built again, for a second build sees nothing of what is built already.
@@ -290,7 +394,7 @@ mod tests {
         };
         let hold = |took: &[(&str, u64)]| {
             let took = took.iter().map(|(module, own)| (module.to_string(), size(*own, 1_000))).collect();
-            super::hold(repo, &built, &[], &took).unwrap().len()
+            super::hold(repo, &built, &[], &took, &nobody).unwrap().len()
         };
         build("A.B", 1);
         build("A.C", 1);
@@ -305,7 +409,8 @@ mod tests {
         // The same for one that is small and takes long.
         build("A.C", 4);
         let long = [("A.C".to_string(), size(90, 200_000))].into();
-        assert_eq!(super::hold(repo, &built, &[], &long).unwrap().len(), 1);
+        let as_slow = |_: &str| Ok(size(90, 200_000));
+        assert_eq!(super::hold(repo, &built, &[], &long, &as_slow).unwrap().len(), 1);
         assert_eq!(hold(&[]), 1);
     }
 
@@ -324,7 +429,7 @@ mod tests {
             .map(|(module, own)| (module.to_string(), size(own, 1)))
             .into();
         let of = |libraries: &[&str]| -> Vec<String> {
-            super::hold(repo, &built, libraries, &took)
+            super::hold(repo, &built, libraries, &took, &nobody)
                 .unwrap()
                 .iter()
                 .map(|found| found.path.clone())
@@ -333,5 +438,9 @@ mod tests {
         let own = vec!["A.B".to_string()];
         assert_eq!((of(&[]), of(&["A"]), of(&["A.B"])), (own.clone(), own.clone(), own));
         assert_eq!(of(&["B", "Ab"]), Vec::<String>::new());
+        // Nor is one measured by itself that nobody asked for: it can be one that does not build here.
+        let slow = [("A.B".to_string(), size(5, 900_000)), ("A.Gone".to_string(), size(5, 900_000))].into();
+        assert!(super::hold(repo, &built, &["B"], &slow, &nobody).unwrap().is_empty());
+        assert!(super::hold(repo, &built, &["A"], &slow, &nobody).is_err());
     }
 }

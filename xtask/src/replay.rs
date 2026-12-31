@@ -77,12 +77,13 @@ fn beside(repo: &Repo, named: &[String], word: &Path) -> Result<Vec<String>> {
     let mut builds = Builds { kernel, ..begun };
     let done = processes::as_they_come(&mut builds, &repo.path(LOGS))?;
     let (all, done) = (done.len(), last_of_each(done));
+    let command = |module: &str| of_the_kernel(repo, &stock, &directory, module, false);
     println!(
         "replay: {} modules beside their build, {} of them once more after it",
         builds.beside,
         all - done.len()
     );
-    tell(repo, asked.len(), done)
+    tell(repo, asked.len(), done, &command)
 }
 
 /// A file as it is now: it was written again when this is another one.
@@ -263,11 +264,17 @@ fn chosen(repo: &Repo, named: &[String], if_present: bool) -> Result<Option<(Bui
 pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<String>> {
     let count = modules.len();
     let done = look_again(repo, &built.stock, &built.directory, modules, &repo.path(LOGS))?;
-    tell(repo, count, done)
+    let command = |module: &str| of_the_kernel(repo, &built.stock, &built.directory, module, false);
+    tell(repo, count, done, &command)
 }
 
-/// Say how it went with so many modules; those that were refused, or that nobody has replayed.
-fn tell(repo: &Repo, count: usize, done: Vec<Ended>) -> Result<Vec<String>> {
+/// Say how it went with so many modules; those that were refused, or that nobody has replayed. `command` replays one of them.
+fn tell(
+    repo: &Repo,
+    count: usize,
+    done: Vec<Ended>,
+    command: &dyn Fn(&str) -> Command,
+) -> Result<Vec<String>> {
     ensure!(done.len() == count, "{} of {count} modules were replayed", done.len());
     let refused = refused(&done);
     for (module, why) in &refused {
@@ -280,9 +287,10 @@ fn tell(repo: &Repo, count: usize, done: Vec<Ended>) -> Result<Vec<String>> {
     if let Some(longest) = longest(&done) {
         println!("  time: {longest}");
     }
-    let sizes: Vec<(&str, Size)> =
-        done.iter().filter_map(|end| Some((end.job.as_str(), end.size?))).collect();
-    let mut large = large::above(repo, &sizes)?;
+    let mut sizes: BTreeMap<String, Size> =
+        done.iter().filter_map(|end| Some((end.job.clone(), end.size?))).collect();
+    let by_itself = |module: &str| processes::one(module, command(module), &repo.path(LOGS));
+    let mut large = large::above(repo, &mut sizes, &by_itself)?;
     if !large.is_empty() {
         tree::report("replay", &mut large);
     }

@@ -16,9 +16,10 @@ use versions::Versions;
 
 use crate::cli::Verdict;
 use crate::modules::{self, Module};
+use crate::processes::{self, Size};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding, Tree};
-use crate::{fetch, generate, lake, large, processes};
+use crate::{fetch, generate, lake, large};
 
 /// Where the release is named that builds.
 const PINNED: &str = "lean-toolchain";
@@ -292,8 +293,30 @@ impl Stock {
             return Ok(false);
         }
         lake::ensure_its_own(&repo.path(&build), &self.program("lean"))?;
-        let mut wrong = large::hold(repo, &repo.path(&build).join(lake::MODULES), libraries, &took)?;
+        let modules = repo.path(&build).join(lake::MODULES);
+        let alone = |module: &str| self.build_alone(repo, &repo.path(&build), module);
+        let mut wrong = large::hold(repo, &modules, libraries, &took, &alone)?;
         Ok(wrong.is_empty() || tree::report("memory", &mut wrong) == Verdict::Pass)
+    }
+
+    /// Build a module that is built already once more, by itself and into nothing that stays, as Lake has built it; what that takes.
+    fn build_alone(&self, repo: &Repo, build: &Path, module: &str) -> Result<Size> {
+        let source = modules::load(repo)?.into_iter().find(|own| own.name == module);
+        let source = source.with_context(|| format!("no module {module}"))?.path;
+        // How Lake has set it up: its name, its imports with their files, and its options.
+        let setup = build.join("ir").join(module.replace('.', "/")).with_extension("setup.json");
+        let place = repo.path(OUTPUT).join("alone");
+        let made = place.join(std::process::id().to_string());
+        std::fs::create_dir_all(&made).with_context(|| format!("creating {}", made.display()))?;
+        let mut command = self.toolchain.on(repo, &self.program("lean"), &build.join(lake::MODULES));
+        command.arg(repo.path(&source));
+        for (option, ending) in [("-o", "olean"), ("-i", "ilean"), ("-c", "c")] {
+            command.arg(option).arg(made.join("module").with_extension(ending));
+        }
+        command.arg("--setup").arg(setup);
+        let done = processes::one(module, command, &place);
+        let _ = std::fs::remove_dir_all(&made);
+        done
     }
 
     /// The same, on Lean generated just now.
