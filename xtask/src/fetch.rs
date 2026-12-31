@@ -190,8 +190,8 @@ fn as_published(bytes: &[u8]) -> Vec<&[u8]> {
     parts
 }
 
-/// Start the Lean that builds, which elan brings when it is not here. At its first start slean unpacks its library, 1 GB: that is
-/// done now, and not when a check starts it many times at once.
+/// Start the Lean that builds, which elan brings when it is not here: 300 MB, which come now and not when a check starts it many times
+/// at once.
 fn start_toolchain(repo: &Repo) -> Verdict {
     let start = |lean: Toolchain| {
         repo::output(lean.run(repo, &lean.program("lean")).arg("--stdin").stdin(std::process::Stdio::null()))
