@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use anyhow::{Context as _, Result, ensure};
 use serde::Deserialize;
 
-use crate::commits::Commit;
+use crate::commits::{Commit, is_read_by};
 use crate::coverage::grouped;
 use crate::modules::Module;
 use crate::repo::{self, Repo};
@@ -93,7 +93,10 @@ fn wrong(
     let mut found = Vec::new();
     // The coordinator has read the commit that brings it.
     let is_read = |path: &str| {
-        commits.iter().any(|commit| commit.changed.iter().any(|own| own == path) && is_read_by_them(commit))
+        let is_it = |commit: &&Commit| {
+            commit.changed.iter().any(|own| own == path) && is_read_by(commit, COORDINATOR, path)
+        };
+        commits.iter().any(|commit| is_it(&commit))
     };
     for place in list.0.keys() {
         if !modules.iter().any(|module| list.place_of(&module.name) == Some(place)) {
@@ -127,15 +130,6 @@ fn wrong(
         }
     }
     found
-}
-
-fn is_read_by_them(commit: &Commit) -> bool {
-    let readers = commit.message.lines().filter_map(|line| line.strip_prefix("Read-by:"));
-    readers.flat_map(|text| text.split(';')).any(|own| {
-        let own = own.trim();
-        own.strip_prefix(COORDINATOR)
-            .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || c == '-'))
-    })
 }
 
 /// How much is still to go, for who follows the work: one line for all, and one for each program.
@@ -232,7 +226,11 @@ mod tests {
             after(&[two], "Two\n\nRead-by: fonts: docs/; coordinator: subprojects/fonts/lean/"),
             [""; 0]
         );
+        // It has to have read this file: another part of the commit says nothing of it.
+        let others = "Two\n\nRead-by: fonts: subprojects/; coordinator: docs/";
+        is_one(after(&[two, ("docs/a.md", Some("a"))], others), "is new below Fonts.FreeType");
         is_one(after(&skia, "Skia"), "Fonts.Skia is new there");
+        is_one(after(&skia, "Skia\n\nRead-by: fonts; coordinator: subprojects/"), "Fonts.Skia is new there");
         assert_eq!(after(&skia, "Skia\n\nRead-by: coordinator"), [""; 0]);
         // They go, and their line with the last one.
         is_one(after(&[(one, None)], "Gone"), "nothing is left of Fonts.FreeType");

@@ -205,7 +205,7 @@ fn ahead_of_its_lane(
 fn less_asked(commits: &[Commit], before: &Listing, gate: &Gate) -> Vec<Finding> {
     let is_read = |commit: &Commit| {
         commit.changed.iter().any(|path| path == measures::FILE)
-            && commits::labelled(&commit.message, "Read-by:").iter().any(|by| by.contains("coordinator"))
+            && commits::is_read_by(commit, "coordinator", measures::FILE)
     };
     if commits.iter().any(is_read) {
         return Vec::new();
@@ -1284,6 +1284,10 @@ mod tests {
             assert_eq!(found(now, "A\n\nRead-by: check, all of it", measures_file()).len(), 1, "{now}");
             assert_eq!(found(now, "A\n\nRead-by: coordinator, all of it", measures_file()), [""; 0]);
             assert_eq!(found(now, "A\n\nRead-by: coordinator, all of it", "README.md").len(), 1);
+            // It has to have read this file, and not another one of the commit.
+            assert_eq!(found(now, "A\n\nRead-by: coordinator: xtask/", measures_file()), [""; 0]);
+            let other = "A\n\nRead-by: check, with the coordinator's word; coordinator: docs/";
+            assert_eq!(found(now, other, measures_file()).len(), 1);
         }
     }
 

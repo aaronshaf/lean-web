@@ -296,6 +296,15 @@ pub fn unread(commit: &Commit, lanes: &BTreeSet<String>) -> Vec<String> {
     wrong
 }
 
+/// Whether a commit says that this lane has read what it changes of a file: some changes are for the coordinator to see, whoever else has read them.
+pub fn is_read_by(commit: &Commit, lane: &str, path: &str) -> bool {
+    let lanes = [lane.to_string()].into();
+    labelled(&commit.message, "Read-by:").iter().filter(|line| !is_a_part(line)).any(|line| {
+        let without = without_remarks(line);
+        without.split(';').filter_map(|own| Reader::of(own, &lanes).ok()).any(|reader| reader.has_read(path))
+    })
+}
+
 /// Whether a file has who has read what.
 fn is_a_signature(path: &str) -> bool {
     path.rsplit('/').next() == Some(READINGS) && (path.contains("spec-data/") || path.contains("/src/"))
