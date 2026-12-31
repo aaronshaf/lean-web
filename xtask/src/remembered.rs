@@ -16,14 +16,14 @@ use versions::{DEFAULT_SET, Versions};
 
 use crate::repo::Repo;
 use crate::tree::Tree;
-use crate::{counts, layout, reach};
+use crate::{counts, layout, reach, seen};
 
 /// The record, for each generator the number of what it read and wrote.
 const RECORD: &str = "target/gen/written.json";
 
-/// Whether a file of `spec-data/` with this name is about units: what makes each true, who has read that, which sections do not count, and what examples say.
+/// Whether a file of `spec-data/` with this name is about units: what makes each true, who has read that, which somebody has looked at, which sections do not count, and what examples say.
 pub fn is_about_units(name: &str) -> bool {
-    ["marks.txt", "readings.txt", "scope.txt", "examples.txt"].contains(&name)
+    ["marks.txt", "readings.txt", seen::FILE, "scope.txt", "examples.txt"].contains(&name)
 }
 
 /// What is known of the generators of a checkout.
@@ -196,6 +196,7 @@ mod tests {
         for (path, before, now, is_same) in [
             ("spec-data/a/1/marks.txt", "1 reader", "1 head", true),
             ("spec-data/a/1/readings.txt", "", "1 00ff b", true),
+            ("spec-data/a/1/seen.txt", "", "1/2 00ff", true),
             ("subprojects/b/spec-data/b.txt", "b", "c", true),
             ("spec-data/a/1/table.txt", "1", "2", false),
             ("crates/a-gen/src/main.rs", "fn main() {}\n", "fn main() { run() }\n", false),

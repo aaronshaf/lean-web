@@ -20,7 +20,8 @@
 //! a short name for a mark beside those of `SHORT`, as `R` is `reader`; a sentence, some that stand behind each other, or all whose names begin so, but `1.1*` is not `1.10`;
 //! all that stands under a heading with these words, up to the next one that has a rule, if only `.`; and what has these words, where `*` is anything: `=` is for prose, and
 //! `!` for what asks for something in so many
-//! words, which a pattern would hit too easily. `?` is for a sentence that somebody has looked at and that does something: it stays open. A name is stronger than words,
+//! words, which a pattern would hit too easily. `?` is for a sentence that somebody has looked at and that does something: it stays open, and `spec-data/<text>/<version>/seen.txt` keeps that
+//! (`seen.rs`), so that nobody is shown it again, whoever comes with whichever rules. A name is stronger than words,
 //! words than a heading, and that than the beginning of a name; among rules of a kind the last one holds. One file can be for several texts, `mark <text> … <rules>`, as the
 //! modules of CSS have the same sentences all over: what stands behind `@` and the names of some texts is for these alone, up to the next `@`.
 //!
@@ -39,6 +40,7 @@ use crate::cli::{Args, Verdict};
 use crate::coverage::{self, grouped};
 use crate::generate;
 use crate::repo::Repo;
+use crate::seen::{self, range};
 
 /// What leaves a sentence open that somebody has looked at.
 const OPEN: &str = "?";
@@ -155,23 +157,6 @@ fn begins(name: &str, start: &str) -> bool {
         .is_some_and(|rest| !(is_digit(start.chars().next_back()) && is_digit(rest.chars().next())))
 }
 
-/// The names of `5.3/4..9`, or of `5.3/2,5,7..9`.
-fn range(name: &str) -> Option<Vec<String>> {
-    // A point stands in the number of a section too, `5.3/2`.
-    let end = [name.find(','), name.find("..")].into_iter().flatten().min()?;
-    let at = name[..end].rfind(|letter: char| !letter.is_ascii_digit()).map_or(0, |at| at + 1);
-    let mut names = Vec::new();
-    for part in name[at..].split(',') {
-        let (first, last) = part.split_once("..").unwrap_or((part, part));
-        let (first, last) = (first.parse::<usize>().ok()?, last.parse::<usize>().ok()?);
-        if first > last {
-            return None;
-        }
-        names.extend((first..=last).map(|number| format!("{}{number}", &name[..at])));
-    }
-    Some(names)
-}
-
 /// The names behind an `@`, where the line begins with one.
 fn names_of(line: &str) -> Option<Vec<&str>> {
     line.strip_prefix('@').map(|names| names.split_whitespace().collect())
@@ -262,8 +247,10 @@ struct Made<'a> {
     marks: BTreeMap<&'a str, &'a str>,
     /// What is another one than in the text: a new mark, or `-` for one that goes away.
     changes: Vec<(Sentence<'a>, &'a str)>,
-    /// How many were looked at and stay open.
-    seen: usize,
+    /// Those that a rule says somebody has looked at, and that stay open.
+    seen: Vec<Sentence<'a>>,
+    /// Those that no rule is about, and of which the repository has that.
+    seen_before: Vec<Sentence<'a>>,
     /// Those that no rule is about.
     open: Vec<Sentence<'a>>,
     /// What each rule that does not name its sentence has caught that had no mark, by its line.
@@ -273,8 +260,13 @@ struct Made<'a> {
 }
 
 impl<'a> Made<'a> {
-    /// `before` are the marks that rules have made before, by the names.
-    fn of(rules: &'a Rules, sentences: &[Sentence<'a>], before: &BTreeMap<String, String>) -> Made<'a> {
+    /// `before` are the marks that rules have made before, by the names, with `?` for what they said was looked at; and `seen` is what the repository has of that.
+    fn of(
+        rules: &'a Rules,
+        sentences: &[Sentence<'a>],
+        before: &BTreeMap<String, String>,
+        seen: &BTreeSet<String>,
+    ) -> Made<'a> {
         let mut made = Made::default();
         let mut used = BTreeSet::new();
         // The heading with a rule that the next sentences stand under, in its section.
@@ -297,14 +289,18 @@ impl<'a> Made<'a> {
             if is_named {
                 used.insert(sentence.name);
             }
+            // What these rules have said before and say no more is as if nobody had.
+            let is_of_others =
+                seen.contains(sentence.name) && before.get(sentence.name).is_none_or(|mark| mark != OPEN);
             match by {
                 None if is_ours => {
                     made.changes.push((*sentence, NONE));
                     made.open.push(*sentence);
                 }
+                None if is_of_others => made.seen_before.push(*sentence),
                 None => made.open.push(*sentence),
                 Some(By { mark: OPEN, .. }) => {
-                    made.seen += 1;
+                    made.seen.push(*sentence);
                     if sentence.mark != NONE {
                         made.changes.push((*sentence, NONE));
                     }
@@ -345,7 +341,18 @@ impl<'a> Made<'a> {
 
     /// What `<rules>.made` has.
     fn record(&self) -> String {
-        self.marks.iter().map(|(name, mark)| format!("{name} {mark}\n")).collect()
+        let marks = self.marks.iter().map(|(name, mark)| (*name, *mark));
+        let all: BTreeMap<&str, &str> =
+            marks.chain(self.seen.iter().map(|sentence| (sentence.name, OPEN))).collect();
+        all.into_iter().map(|(name, mark)| format!("{name} {mark}\n")).collect()
+    }
+
+    /// What was looked at and stays open, whoever says so, in the order of the text.
+    fn looked_at(&self, sentences: &[Sentence<'a>]) -> Vec<(&'a str, &'a str)> {
+        let own: BTreeSet<&str> =
+            self.seen.iter().chain(&self.seen_before).map(|sentence| sentence.name).collect();
+        let is_one = |sentence: &&Sentence<'_>| own.contains(sentence.name);
+        sentences.iter().filter(is_one).map(|sentence| (sentence.name, sentence.words)).collect()
     }
 }
 
@@ -401,7 +408,7 @@ impl<'a> All<'a> {
             "{whose}: {} marks by these rules, {} of them new or other ones; {gone} go away; {} were looked at and stay open; no rule is about {}\n",
             grouped(sum(&|made| made.marks.len())),
             grouped(sum(&|made| made.changes.len()) - gone),
-            grouped(sum(&|made| made.seen)),
+            grouped(sum(&|made| made.seen.len() + made.seen_before.len())),
             grouped(sum(&|made| made.open.len()))
         );
         for (at, caught) in &self.caught() {
@@ -491,14 +498,14 @@ pub fn mark(repo: &Repo, args: &Args) -> Result<Verdict> {
         let lines = before.lines().filter_map(|line| line.split_once(' '));
         Ok(lines.map(|(name, mark)| (name.to_string(), mark.to_string())).collect())
     };
-    // A mark can name generated Lean, and git has none of it.
+    // A mark can name generated Lean, and a generator that has changed has to write it first.
     generate::write_silently(repo)?;
     let reader = coverage::Marker::of(repo, texts)?;
     for name in written.lines().filter_map(names_of).flatten() {
         ensure!(reader.has(name), "in {file}: there is no text `{name}`");
     }
     let lists = reader.lists()?;
-    let mut all = Vec::new();
+    let (mut all, mut looked_at) = (Vec::new(), Vec::new());
     for (i, text) in texts.iter().enumerate() {
         let sentences = lists[i].lines().map(Sentence::read).collect::<Result<Vec<_>>>()?;
         if !records[i].is_file() && sentences.iter().any(|sentence| sentence.mark != NONE) {
@@ -507,7 +514,14 @@ pub fn mark(repo: &Repo, args: &Args) -> Result<Verdict> {
                 records[i].display()
             );
         }
-        all.push((text.as_str(), Made::of(&rules[i], &sentences, &before(&records[i])?)));
+        let (path, was) = reader.seen(i)?;
+        let words: BTreeMap<&str, &str> =
+            sentences.iter().map(|sentence| (sentence.name, sentence.words)).collect();
+        let still = seen::still(&was, &|name| words.get(name).map(ToString::to_string));
+        let still = still.with_context(|| format!("in {path}"))?;
+        let made = Made::of(&rules[i], &sentences, &before(&records[i])?, &still);
+        looked_at.push((path, was, seen::show(&made.looked_at(&sentences))?));
+        all.push((text.as_str(), made));
     }
     let all = All(all);
     let lines: BTreeMap<usize, String> =
@@ -522,6 +536,9 @@ pub fn mark(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     if !given.is_empty() {
         reader.take(&given)?.iter().for_each(|line| println!("{line}"));
+    }
+    for (path, was, now) in &looked_at {
+        reader.keep_seen(path, was, now.as_deref())?.iter().for_each(|line| println!("{line}"));
     }
     for ((_, made), record) in all.0.iter().zip(&records) {
         std::fs::write(record, made.record()).with_context(|| format!("writing {}", record.display()))?;
@@ -570,9 +587,45 @@ steps\talgorithm\ta table\t-\tTo open a box
         let rules = Rules::read(rules, "rfc1").unwrap();
         let before = before.iter().map(|(name, mark)| (name.to_string(), mark.to_string())).collect();
         let sentences = sentences(list);
-        let made = Made::of(&rules, &sentences, &before);
+        let made = Made::of(&rules, &sentences, &before, &BTreeSet::new());
         let changes = made.changes.iter().map(|(sentence, mark)| format!("{} {mark}", sentence.name));
-        (changes.collect(), made.open.iter().map(|own| own.name.to_string()).collect(), made.seen)
+        (changes.collect(), made.open.iter().map(|own| own.name.to_string()).collect(), made.seen.len())
+    }
+
+    /// spec 006 FR15: a sentence that somebody has looked at is shown to nobody again, whatever rules they come with, until it has a mark or its Lean; and what a rule said that is gone counts
+    /// for nothing.
+    #[test]
+    fn a_sentence_is_looked_at_once() {
+        let of =
+            |rules: &str, before: &[(&str, &str)], seen: &[&str]| -> (Vec<String>, String, Vec<String>) {
+                let rules = Rules::read(rules, "rfc1").unwrap();
+                let before = before.iter().map(|(name, mark)| (name.to_string(), mark.to_string())).collect();
+                let sentences = sentences(LIST);
+                let made =
+                    Made::of(&rules, &sentences, &before, &seen.iter().map(ToString::to_string).collect());
+                let open = made.open.iter().map(|own| own.name.to_string()).collect();
+                let looked_at = made.looked_at(&sentences).iter().map(|(name, _)| name.to_string()).collect();
+                (open, made.record(), looked_at)
+            };
+        let all = ["1.1/1", "1.1/2", "1.10/1", "1.10/2", "2/1", "2/2", "2/3"];
+        let without = |gone: &[&str]| -> Vec<String> {
+            all.iter().filter(|name| !gone.contains(name)).map(ToString::to_string).collect()
+        };
+        // The rules of one who looks at them, also at one that asks for something in so many words.
+        let (open, record, looked_at) = of("1.1/1..2 ?\n1.10* R\n", &[], &[]);
+        assert_eq!(
+            (open, looked_at),
+            (vec!["2/1".into(), "2/2".into(), "2/3".into()], vec!["1.1/1".into(), "1.1/2".into()])
+        );
+        assert_eq!(record, "1.1/1 ?\n1.1/2 ?\n1.10/1 reader\n1.10/2 reader\n");
+        // Somebody else, whose rules know nothing of it.
+        let (open, record, looked_at) = of("2/1 ?\n", &[], &["1.1/1", "1.1/2"]);
+        assert_eq!((open, record.as_str()), (without(&["1.1/1", "1.1/2", "2/1"]), "2/1 ?\n"));
+        assert_eq!(looked_at, ["1.1/1", "1.1/2", "2/1"]);
+        // A mark takes its place, what is accounted for needs none, and a rule that is gone has said nothing.
+        assert_eq!(of("1.1/1 R\n", &[], &["1.1/1", "1.1/2", "2/4", "2/5"]).2, ["1.1/2"]);
+        let (open, _, looked_at) = of("# none\n", &[("1.1/1", "?")], &["1.1/1", "1.1/2"]);
+        assert_eq!((open, looked_at), (without(&["1.1/2"]), vec!["1.1/2".to_string()]));
     }
 
     /// spec 006 FR15: each form of a rule is about the sentences that it says, the stronger one holds, and what nobody has looked at is what is left.
@@ -663,7 +716,7 @@ steps\talgorithm\ta table\t-\tTo open a box
     fn what_rules_catch_is_shown() {
         let rules = Rules::read("= The following* => R\n9/1 R\n2/4..5 R\n9/2..3 R\n", "rfc1").unwrap();
         let sentences = sentences(LIST);
-        let of = || Made::of(&rules, &sentences, &BTreeMap::new());
+        let of = || Made::of(&rules, &sentences, &BTreeMap::new(), &BTreeSet::new());
         let (made, all) = (of(), All(vec![("rfc1", of())]));
         let show = |from| all.show(&rules.lines, &made.idle, Next { most: 2, from, kinds: &[] });
         let shown = show(Some("1.1/1")).unwrap();
@@ -689,7 +742,7 @@ steps\talgorithm\ta table\t-\tTo open a box
         let sentences: Vec<_> = list.lines().map(|line| Sentence::read(line).unwrap()).collect();
         for (text, number) in [("[Sentence 1.] A", 5), ("3* R", 6)] {
             let rules = Rules::read(text, "rfc1").unwrap();
-            let all = All(vec![("rfc1", Made::of(&rules, &sentences, &BTreeMap::new()))]);
+            let all = All(vec![("rfc1", Made::of(&rules, &sentences, &BTreeMap::new(), &BTreeSet::new()))]);
             let shown = all.show(&rules.lines, &[], Next { most: 0, from: None, kinds: &[] }).unwrap();
             assert!(shown.contains(&format!("  line 1, `{text}`: {number} new\n")), "{shown}");
             assert!(shown.ends_with("    3/6 Sentence 6.\n") && !shown.contains("    3/5 "), "{shown}");
@@ -718,7 +771,7 @@ D := out a server does it
         // A short name is for the texts that its line is for.
         assert!(Rules::read("@ rfc1\nD := reader\n@ rfc2\n1/1 D\n", "rfc2").is_err());
         let sentences = sentences(LIST);
-        let made = |rules| Made::of(rules, &sentences, &BTreeMap::new());
+        let made = |rules| Made::of(rules, &sentences, &BTreeMap::new(), &BTreeSet::new());
         let all = All(names.iter().zip(&rules).map(|(text, rules)| (*text, made(rules))).collect());
         let idle = idle(&rules, &all);
         assert_eq!(idle, ["9/9"]);

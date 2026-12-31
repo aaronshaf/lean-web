@@ -48,6 +48,7 @@ mod replay;
 mod repo;
 mod rust_tests;
 mod second_tree;
+mod seen;
 mod spec_check;
 mod specs;
 mod steps;

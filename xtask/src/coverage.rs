@@ -27,6 +27,7 @@ use crate::map::{self, Row};
 use crate::measures::{self, Gate};
 use crate::programs::Programs;
 use crate::repo::{self, Repo};
+use crate::seen::{self, Seen};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
 use crate::{
@@ -85,6 +86,9 @@ struct Whose {
     /// lines.
     #[serde(skip)]
     scope: Scoped,
+    /// The sentences that somebody has looked at and that wait for their Lean (`seen.rs`).
+    #[serde(skip)]
+    seen: Seen,
 }
 
 /// The lines of all files that say which sections do not count.
@@ -533,7 +537,7 @@ struct Counted {
 }
 
 pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
-    // Comments of generated modules count too, and git has none of them.
+    // Comments of generated modules count too, and a generator that has changed has to write them first.
     generate::write_silently(repo)?;
     if let Some(file) = args.value("counts") {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
@@ -637,9 +641,11 @@ impl Known {
 
     fn with(repo: &Repo, whose: Whose) -> Result<Known> {
         let tree = Tree::load(repo)?;
-        let whose = Whose { scope: Scoped::of(&tree), ..whose };
-        let rows = map::rows(&tree)?;
         let versions = Versions::load(&repo.root)?;
+        let set = versions.set(DEFAULT_SET)?;
+        let seen = Seen::of(&tree, &|name| set.version(name).ok().map(str::to_string));
+        let whose = Whose { scope: Scoped::of(&tree), seen, ..whose };
+        let rows = map::rows(&tree)?;
         let about = texts::of_specs(repo)?;
         let texts = whose_is_each(&rows, &about, &versions, versions.set(DEFAULT_SET)?, &whose)?;
         // An older copy of a text that nobody can fetch is none.
@@ -735,7 +741,7 @@ impl Known {
     fn place_of(&self, name: &str, file: &str) -> Result<String> {
         let version = self.versions.set(DEFAULT_SET)?.version(name)?;
         let inside = |file: &str| format!("spec-data/{name}/{version}/{file}");
-        let of_marks = if file == "readings.txt" { "marks.txt" } else { file };
+        let of_marks = if ["readings.txt", seen::FILE].contains(&file) { "marks.txt" } else { file };
         let is_there = |path: &&String| layout::part(path).1 == inside(of_marks);
         if let Some(path) = self.tree.files.keys().find(is_there) {
             return Ok(format!("{}{}", layout::part(path).0, inside(file)));
@@ -2790,9 +2796,27 @@ fn of_numbers(text: &str) -> Vec<(usize, String)> {
     found
 }
 
+/// Have each sentence that somebody has looked at wait for its Lean, and not for somebody to look at it. Says what is wrong with the files that have these.
+fn looked_at(seen: &Seen, units: &mut [Unit]) -> Vec<Finding> {
+    for unit in units.iter_mut().filter(|unit| unit.is_unseen()) {
+        if seen.has(&unit.text, &unit.unit) {
+            unit.waits
+                .iter_mut()
+                .filter(|what| *what == UNSEEN)
+                .for_each(|what| *what = seen::WAITS.to_string());
+        }
+    }
+    let mut there: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for unit in units.iter() {
+        there.entry(&unit.text).or_default().insert(&unit.unit);
+    }
+    seen.wrong(&there)
+}
+
 impl Counted {
     fn new(rows: Vec<Row>, mut units: Vec<Unit>, texts: &[Text], whose: &Whose) -> Result<Counted> {
-        let wrong = whose.scope.apply(&mut units);
+        let mut wrong = whose.scope.apply(&mut units);
+        wrong.extend(looked_at(&whose.seen, &mut units));
         let of_text: BTreeMap<&str, &str> =
             texts.iter().map(|text| (text.name.as_str(), text.subsystem.as_str())).collect();
         // The units that are of another subsystem, by the text and the name; a name stands for its sentences too, where these are units.
@@ -3255,6 +3279,31 @@ impl<'a> Marker<'a> {
         text.is_web.then(|| if text.has_words { beginning.to_string() } else { number() })
     }
 
+    /// The file of what somebody has looked at in a text: where it is or goes, and what it has.
+    pub fn seen(&self, i: usize) -> Result<(String, String)> {
+        let path = self.known.place_of(&self.texts[i].name, seen::FILE)?;
+        let text = self.known.tree.files.get(&path).cloned().unwrap_or_default();
+        Ok((path, text))
+    }
+
+    /// Have it be this one, or none, and say how much is new in it.
+    pub fn keep_seen(&self, path: &str, before: &str, now: Option<&str>) -> Result<Option<String>> {
+        if now.unwrap_or_default() == before {
+            return Ok(None);
+        }
+        match now {
+            Some(now) => write_file(self.repo, path, now)?,
+            None => std::fs::remove_file(self.repo.path(path)).with_context(|| format!("removing {path}"))?,
+        }
+        let (was, is) = (seen::names(before)?, seen::names(now.unwrap_or_default())?);
+        Ok(Some(format!(
+            "{path}: {} sentences were looked at and wait for their Lean, {} new and {} gone",
+            grouped(is.len()),
+            grouped(is.difference(&was).count()),
+            grouped(was.difference(&is).count())
+        )))
+    }
+
     /// Put the marks of files into those of their texts, all of a text or none; and say how many these are.
     pub fn take(&self, given: &[(usize, PathBuf)]) -> Result<Vec<String>> {
         let mut changes = Vec::new();
@@ -3664,6 +3713,7 @@ fn what_is_left(mut all: Vec<Left>, is_named: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::written;
 
     /// spec 003 FR14: under the marks of a text whose words may not be here there is none of them, and nobody can write marks for one that lacks the file by which its reader knows
     /// that.
@@ -4478,6 +4528,37 @@ mod tests {
         assert_eq!(of(&whose), [r#"`[units."Words"]` has to name `one`"#]);
         whose.units.entry("Words".to_string()).or_default().insert("one".to_string(), Vec::new());
         assert_eq!(of(&whose), [""; 0]);
+    }
+
+    /// spec 006 FR15, spec 004 FR25: a paragraph that somebody has looked at and that asks for Lean is a unit to be written like any other, and no more done than before; what a name there says that
+    /// no sentence has is refused, and nothing changes for a unit that is written or that binds in so many words.
+    #[test]
+    fn what_was_looked_at_waits_for_its_lean() {
+        let line = LINES.lines().find(|line| line.contains(UNSEEN)).unwrap();
+        let name = line.split(r#""unit":""#).nth(1).unwrap().split('"').next().unwrap();
+        let count = |file: &str| {
+            let tree = Tree::of(&[("subprojects/box/spec-data/two/1/seen.txt", file)]);
+            let seen = Seen::of(&tree, &|_| Some("1".to_string()));
+            let texts = [text("one", "Shapes"), text("two", "Words")];
+            let whose = Whose { seen, ..Whose::default() };
+            Counted::new(rows(), units(LINES), &texts, &whose).unwrap()
+        };
+        let of = |counted: &Counted| counted.count(|name, _| name == "Words");
+        let state = |counted: &Counted| {
+            counted.listed().find(|unit| unit.text == "two" && unit.unit == name).unwrap().state
+        };
+        let (before, now) = (count(""), count(&format!("{name} 00112233aabbccdd\n")));
+        assert_eq!(state(&before), State::ToWrite([UNSEEN.to_string()].into()));
+        assert_eq!(state(&now), State::ToWrite([seen::WAITS.to_string()].into()));
+        assert_eq!((of(&before).prose, of(&now).prose), (1, 0));
+        assert_eq!((of(&now).units, of(&now).transcribed), (of(&before).units + 1, of(&before).transcribed));
+        assert!(before.wrong.is_empty() && now.wrong.is_empty());
+        let wrong = count("9/9 00112233aabbccdd\n").wrong;
+        assert!(wrong.len() == 1 && wrong[0].message.starts_with("two has no `9/9`"), "{wrong:?}");
+        // For the next hand-off it is a paragraph that somebody has looked at.
+        let (before, now): (Vec<Listed>, Vec<Listed>) = (before.listed().collect(), now.listed().collect());
+        let moved = written::Moved::of(&written::by_name(&before), &written::by_name(&now));
+        assert_eq!((moved.seen, moved.written, moved.left), (1, 0, moved.left));
     }
 
     /// spec 004 FR25: the units of a section that does not count are left out with the reason of its line, and what is wrong with a line is said: a section that is not

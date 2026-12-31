@@ -13,7 +13,7 @@ use crate::generate;
 use crate::layout;
 use crate::repo::Repo;
 use crate::tree::{self, Finding, Tree};
-use crate::{fetch, own_comparisons, own_suites, readmes, stock};
+use crate::{fetch, own_comparisons, own_suites, readmes, seen, stock};
 
 /// Scripts by their extension; tools are Rust (spec 002 FR2).
 const SCRIPTS: [&str; 9] = ["sh", "bash", "zsh", "fish", "ps1", "bat", "py", "pl", "rb"];
@@ -329,6 +329,8 @@ fn check_spec_data(tree: &Tree) -> (Vec<Finding>, usize) {
             [_, _, WITHOUT_WORDS] => {}
             // What does not count, and what is used later, of every text of the part.
             [units::scope::FILE | callers::LATER] => {}
+            // Names of sentences, and numbers for their words.
+            [_, _, seen::FILE] => {}
             [standard, version, file]
                 if WITH_THESE.contains(&file)
                     && tree.files.contains_key(&format!(
@@ -563,6 +565,7 @@ mod tests {
             ("spec-data/c/1/rules.txt", "1\t1\t5\t0"),
             ("spec-data/c/1/marks.txt", "1/1 reader"),
             ("spec-data/c/1/readings.txt", "1/1 0 net"),
+            ("spec-data/e/1/seen.txt", "1/2 0011223344556677"),
             ("spec-data/a/2/rules.txt", "1\t1\t5\t0"),
             // Under the marks of a text that is quoted stand its words.
             ("spec-data/d/1/marks.txt", "1/1 reader\n  It is so."),
