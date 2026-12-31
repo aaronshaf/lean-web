@@ -248,7 +248,7 @@
 ]
 # PNG, AVIF and HEIF give their colors as code points of H.273, so it counts here and not with Raster (spec 006 DEC-20).
 "Images" = ["avif", "gif89a", "h273", "iso21496-1", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
-"PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88"]
+"PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88", "type1"]
 "Codecs" = [
     "ebu-tech-3306",
     "g711",
@@ -407,6 +407,7 @@ cavp = "test vectors"
 cavp-unread = "test vectors that no suite reads yet"
 chromium = "a browser to compare with"
 cldr = "locale data: UTS #35 says what they mean"
+cmap-resources = "data for the reader of PDFs: which character of a collection a code is"
 cpp-draft = "what C++ and its library are, from which the containers that Node's C++ calls are written by hand: what Node reaches of them counts in `node-source` (spec 021 FR25)"
 dav1d-test-data = "test vectors"
 ffmpeg-source = "a program that is asked for the answers of examples"
@@ -437,6 +438,7 @@ json-test-suite = "a suite"
 lean = "what checks the proofs"
 mbrotli = "a library to compare with"
 nist-corrections = "corrections, which are read with the texts that they correct"
+mapping-resources-pdf = "data for the reader of PDFs: which character of Unicode one of a collection is"
 node = "Node's own JavaScript, which runs as it is, its documentation, its tests and the program: what `lib` asks of C++ counts in `node-source` (spec 021 DEC-6)"
 node-crypto-source = "how Node calls OpenSSL, which counts in `node-source`"
 "node-source/deps" = "what Node is built from: a function there that a program of Node reaches counts for the file of `src/` through which it does (spec 021 DEC-8), but for the libraries that do what a standard says (DEC-12); its JavaScript runs as it is, and the rest is declarations"

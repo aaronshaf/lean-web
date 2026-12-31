@@ -48,6 +48,8 @@
 "MIT (LICENSE.txt)" = "yes: an open license"
 "CC-BY-4.0 (COPYING.adoc)" = "yes: an open license, that of the sources of Khronos's Data Format Specification; the page that Khronos publishes has other terms, and nothing is taken from it"
 "BSD-3-Clause (LICENSE)" = "yes: an open license"
+"BSD-3-Clause (LICENSE.md)" = "yes: an open license"
+"BSD-3-Clause (LICENSE.txt)" = "yes: an open license"
 "BSD-3-Clause (LICENSE), and BSD-2-Clause as the files say" = "yes: an open license"
 "BSD-3-Clause (LICENSE), and Zlib for zlib (LICENSE.zlib)" = "yes: open licenses"
 "BSD-2-Clause (in the files)" = "yes: an open license"

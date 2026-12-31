@@ -9408,6 +9408,43 @@ files = { "5176.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/
 hash = "sha256:349a8db0cdd755e06f7578a96c737f1eae4b9b775f9b3df55054113ffdc8357f"
 license = "Adobe's, only to read"
 
+# What the font files of ISO 32000-2's table 124 are where they are of Type 1, encrypted parts and charstrings included.
+[type1]
+title = "Adobe Type 1 Font Format, version 1.1"
+read-by = "people"
+latest = { fixed = "the book of 1990; Adobe ended the format" }
+
+[type1.versions."1.1"]
+files = { "T1_SPEC.pdf" = "https://adobe-type-tools.github.io/font-tech-notes/pdfs/T1_SPEC.pdf" }
+hash = "sha256:fd8fb34c167ead201802c0b0f48d685107d3709cd326e247cc11445b98fc409f"
+license = "Adobe's, only to read"
+
+# The predefined CMaps of ISO 32000-2, table 116: from the codes of a string to the characters of a collection.
+[cmap-resources]
+title = "Adobe's CMap resources, for the character collections of Chinese, Japanese and Korean"
+read-by = "people"
+latest = { tags = "https://github.com/adobe-type-tools/cmap-resources", pattern = "refs/tags/{version}\n" }
+
+[cmap-resources.versions.20231115]
+git = "https://github.com/adobe-type-tools/cmap-resources"
+commit = "f5cf3bca7fdfeaceb77aa82847e974f2306c20b4"
+paths = ["Adobe-CNS1-7", "Adobe-GB1-6", "Adobe-Identity-0", "Adobe-Japan1-7", "Adobe-Korea1-2", "Adobe-KR-9", "Adobe-Manga1-0", "deprecated", "LICENSE.md", "VERSIONS.txt"]
+hash = "sha256:871e0e912fef523d7a7db1238e651c14e82e24ae87629dd3b3cea9ea2e0a8095"
+license = "BSD-3-Clause (LICENSE.md)"
+
+# From the characters of these collections to Unicode (9.10.2 there).
+[mapping-resources-pdf]
+title = "Adobe's mapping resources for PDF, from the character collections to Unicode"
+read-by = "people"
+latest = { tags = "https://github.com/adobe-type-tools/mapping-resources-pdf", pattern = "refs/tags/{version}\n" }
+
+[mapping-resources-pdf.versions.20230118]
+git = "https://github.com/adobe-type-tools/mapping-resources-pdf"
+commit = "2dd5e53fb74a01718b9dfd448a0d1cce6fff2aa5"
+paths = ["LICENSE.txt", "pdf2unicode"]
+hash = "sha256:5454deff7d7a0ecdf598a8fd2b9d2542bdff036770e88917b56d3c2b819fbf79"
+license = "BSD-3-Clause (LICENSE.txt)"
+
 # Tables 6 and 11 of ISO 32000-2 name both for CCITTFaxDecode.
 [t4]
 title = "ITU-T T.4, Group 3 facsimile: how a line of a picture is coded, by itself or by the one above it"
