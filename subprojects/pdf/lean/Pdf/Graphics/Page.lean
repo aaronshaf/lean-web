@@ -110,7 +110,8 @@ structure Reading where
   byHand : GroupStates := []
   /-- What is painted in place of a form that stands for a page of another document (`Context.elsewhere`), which `PageReference.elsewhere`
   makes of the documents that somebody has. -/
-  elsewhere : (form : Dictionary) → Transform → Clip → Except Stop (Option (List Mark)) := fun _ _ _ => .ok none
+  elsewhere : (form : Dictionary) → Transform → Clip → (budget : Nat) → Except Stop (Option (List Mark) × Nat) :=
+    fun _ _ _ budget => .ok (none, budget)
   limits : Limits := {}
 
 /-- The states of the optional content when a document is shown (8.11.4.5; 8.11.4.1, 0xd1b2aa2e): those of the default configuration, and
@@ -138,12 +139,13 @@ def context (page : Page) (file : File) (reading : Reading) (matrix : Transform)
       (properties, statesFor place properties reading.occasion reading.surroundings reading.byHand)
     occasion := reading.occasion, elsewhere := reading.elsewhere }
 
-/-- The marks of a page. -/
+/-- The marks of a page, and how many operators remain in its budget. -/
 def marks (page : Page) (file : File) (reading : Reading) (matrix : Transform) (box : Rectangle) (clip : Option Clip := none) : Except Stop
-    (Machine × Context × List Mark) := do
+    (Machine × Context × List Mark × Nat) := do
   let context := page.context file reading matrix box clip
-  let marks ← Machine.runStream context reading.limits.depth context.first false (← page.content file reading.limits)
-  return ({ state := context.first }, context, marks)
+  let (marks, left) ← Machine.runStream context reading.limits.depth reading.limits.operators context.first false
+      (← page.content file reading.limits)
+  return ({ state := context.first }, context, marks, left)
 
 /-- A page that is read, to be asked for the color of any point (table 31, 0xb351c942; 11.6.6): its layers, and what its own group says. -/
 structure Sheet where
@@ -160,10 +162,10 @@ def sheet (page : Page) (file : File) (reading : Reading) (device : Device) (pix
     : Except Stop Sheet := do
   let some (box, clip) := page.shownBoxes? file reading.occasion | throw (.wrong ⟨0, .node⟩)
   let (matrix, width, height) := toDevice box (page.quarters file) (pixelsPerPoint * page.userUnit file)
-  let (_, context, marks) ← page.marks file reading matrix clip
+  let (_, context, marks, left) ← page.marks file reading matrix clip
   let group ← Machine.groupOf context context.resources (page.get file Gen.Page.Group)
   return {
-    layers := ← Layer.ofMarks context (reading.limits.depth * 1000) marks, isKnockout := (group.map (·.2.1)).getD false
+    layers := (← Layer.ofMarks context (reading.limits.depth * 1000) left marks).1, isKnockout := (group.map (·.2.1)).getD false
     space := group.bind (·.2.2)
     target := { device, place := context.place, limits := reading.limits, asPixels }, width := width.ceil.toNat, height := height.ceil.toNat }
 

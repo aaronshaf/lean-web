@@ -294,13 +294,14 @@ structure Canvas where
 
 /-- The marks of an annotation: those of its appearance, or what is made for one that has none, and for a widget also where the form says
 that all are to be made anew (table 224, 0x57886bfe). -/
-def Annotation.allMarks (annotation : Annotation) (context : Context) (state : GraphicsState) (canvas : Canvas) : Except Stop (List Mark) := do
+def Annotation.allMarks (annotation : Annotation) (context : Context) (state : GraphicsState) (canvas : Canvas) (budget : Nat)
+    : Except Stop (List Mark × Nat) := do
   let place := context.place
   let isWidget := annotation.type == "Widget"
   let isAnew := isWidget && canvas.form.any (·.needsAppearances place)
   let appearance := annotation.appearance? place .normal
   let isOn ← Machine.isVisible context (place.find? annotation.entries "OC")
-  if !annotation.isShown place canvas.isPrinting appearance.isSome isOn then return []
+  if !annotation.isShown place canvas.isPrinting appearance.isSome isOn then return ([], budget)
   -- 12.5.6.22: a watermark of a fixed size has its place on the medium, and not on the page.
   let fixed := if annotation.type == "Watermark" then
       annotation.fixedArea? place canvas.paper.width canvas.paper.height canvas.paper.toPaper else none
@@ -310,20 +311,23 @@ def Annotation.allMarks (annotation : Annotation) (context : Context) (state : G
   -- A signature says nothing by itself (12.7.5.5).
   let isMade := isAnew && field.any (·.type place != "Sig")
   match appearance with
-  | some form => if !isMade then return ← annotation.marks context state between form area
+  | some form => if !isMade then return ← annotation.marks context state between form area budget
   | none => pure ()
   let frame := annotation.drawnMarks place (state.concatenated between)
   match canvas.form, field, annotation.type with
   | some form, some field, "Widget" => match ← field.madeLook? context form annotation with
-    | some made => return frame ++ (← annotation.marks context state between made area)
-    | none => return frame
+    | some made =>
+      let (own, left) ← annotation.marks context state between made area budget
+      return (frame ++ own, left)
+    | none => return (frame, budget)
   | form, _, "FreeText" =>
-    let some (appearance, text, inner) ← annotation.freeText? place context.limits | return frame
-    if text == "" then return frame
+    let some (appearance, text, inner) ← annotation.freeText? place context.limits | return (frame, budget)
+    if text == "" then return (frame, budget)
     let resources := (form.map (·.resources place)).getD []
     let padding := 2 * (annotation.border place).width
     let content ← (Setting.lines text).content context resources appearance inner.width inner.height padding
-    return frame ++ (← annotation.marks context state between (madeForm resources inner.width inner.height 0 content) inner)
-  | _, _, _ => return frame
+    let (own, left) ← annotation.marks context state between (madeForm resources inner.width inner.height 0 content) inner budget
+    return (frame ++ own, left)
+  | _, _, _ => return (frame, budget)
 
 end Pdf

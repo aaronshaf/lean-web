@@ -191,7 +191,7 @@ def fixedArea? (annotation : Annotation) (place : Place) (width height : Rat) (t
 0x9cc03130, 0xa865de66): on all that is there, with the blend mode that it says. How it looks is what the appearance says and nothing else
 (12.5.2, 0x683faf5f; table 166: 0x422d3aea, 0x1b319500). -/
 def marks (annotation : Annotation) (context : Context) (state : GraphicsState) (between : Transform) (form : Dictionary × ByteArray)
-    (area : Rectangle) : Except Stop (List Mark) := do
+    (area : Rectangle) (budget : Nat) : Except Stop (List Mark × Nat) := do
   let place := context.place
   let get := Gen.FormXObject.get place form.1
   let some box := (get Gen.FormXObject.BBox).bind place.rectangle? | throw (.wrong ⟨0, .form⟩)
@@ -199,11 +199,11 @@ def marks (annotation : Annotation) (context : Context) (state : GraphicsState) 
   let some around := turned box matrix | throw (.wrong ⟨0, .form⟩)
   -- The matrix of the form itself is concatenated when it is painted.
   let own := (state.concatenated between).concatenated (fitting around area)
-  let machine ← Machine.paintForm context context.limits.depth { state := own } form.1 form.2
+  let (machine, left) ← Machine.paintForm context context.limits.depth budget { state := own } form.1 form.2
   let blend := BlendMode.ofNames (GraphicsState.namesOf place ((annotation.get place Gen.Annotation.BM).getD .null))
   match machine.marks with
-  | [.group isIsolated isKnockout space marks look] => return [.group isIsolated isKnockout space marks { look with blend }]
-  | marks => return [.group false false none marks.reverse { clip := state.clip, blend }]
+  | [.group isIsolated isKnockout space marks look] => return ([.group isIsolated isKnockout space marks { look with blend }], left)
+  | marks => return ([.group false false none marks.reverse { clip := state.clip, blend }], left)
 
 /-! ## An appearance for one that has none -/
 

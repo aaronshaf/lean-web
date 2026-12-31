@@ -200,7 +200,7 @@ def after (viewer : Viewer) : List Parameter → Session → Except Stop (Sessio
       | .search words =>
         let found ← pages.zipIdx.findSomeM? fun (page, i) => do
           let some box := page.mediaBox? file | return none
-          let (_, _, marks) ← page.marks file viewer.reading {} box
+          let (_, _, marks, _) ← page.marks file viewer.reading {} box
           let contents := Structure.contentsOf (limits.depth * 1000) marks
           let letters := Structure.lettersOf place (limits.depth * 1000) false contents
           return (Structure.firstMatch? viewer.unicode words letters).map fun letters => (i, Structure.areasOf letters)

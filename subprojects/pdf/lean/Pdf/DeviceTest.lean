@@ -126,7 +126,7 @@ def masks_in_data_are_of_jpeg_2000 : Bool :=
   let transparent (marks : List Mark) : Option Bool := do
     let file ← (File.read (image []).bytes).toOption
     let page ← (← file.pages.toOption).head?
-    (Page.isTransparent (page.context file reading {} ⟨0, 0, 1, 1⟩) 100 marks).toOption
+    (Page.isTransparent (page.context file reading {} ⟨0, 0, 1, 1⟩) 100 reading.limits.operators marks).toOption.map (·.1)
   let own := do
     let file ← (File.read (image []).bytes).toOption
     ((← (← file.pages.toOption).head?).hasTransparency file reading []).toOption

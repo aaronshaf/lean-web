@@ -126,9 +126,10 @@ structure Context where
   optional : Option (Dictionary × GroupStates)
   /-- For what it is shown: an image can have another one for the printer (8.9.5.4). -/
   occasion : OptionalContent.Occasion := .view
-  /-- What is painted in place of a form that stands for a page of another document (8.10.4), for the matrix of the form and what it is
-  clipped to; nothing where nobody has that page. -/
-  elsewhere : (form : Dictionary) → Transform → Clip → Except Stop (Option (List Mark)) := fun _ _ _ => .ok none
+  /-- What is painted in place of a form that stands for a page of another document (8.10.4), for the matrix of the form, what it is
+  clipped to, and the remaining operator budget; nothing where nobody has that page. -/
+  elsewhere : (form : Dictionary) → Transform → Clip → (budget : Nat) → Except Stop (Option (List Mark) × Nat) :=
+    fun _ _ _ budget => .ok (none, budget)
 
 /-- Where a content stream is. -/
 structure Machine where

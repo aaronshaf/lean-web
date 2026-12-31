@@ -268,6 +268,29 @@ def forms_are_painted : Bool :=
 
 #guard forms_are_painted
 
+/-- spec 070 FR15, FR22: twenty nested forms where each invokes the next twice (`F0` -> `F1` x2 -> ... -> `F19`) stay well within `depth`
+but would run over a million operators without a page-wide budget. Both `page.marks` and `page.sheet` stop with the operator limit. -/
+def form_bomb_hits_operator_limit : Bool :=
+  let form (more : Dictionary) (draws : String) : Object := .stream ([("Type", name "XObject"), ("Subtype", name "Form"),
+    ("BBox", integers [0, 0, 10, 10])] ++ more) draws.toUTF8
+  let forms := (List.range 20).map fun i =>
+    if i < 19 then form [("Resources", .dictionary [("XObject", .dictionary [("F", .reference (6 + i) 0)])])] "/F Do /F Do"
+    else form [] "0 0 1 rg 0 0 1 1 re f"
+  let bomb : Case := { draws := "/F Do", resources := [("XObject", .dictionary [("F", .reference 5 0)])], others := forms }
+  let isLimit {α : Type} : Except Stop α → Bool
+    | .error (.limit "operators on a page") => true
+    | _ => false
+  let checked := do
+    let file ← (File.read bomb.bytes).toOption
+    let page ← (← file.pages.toOption).head?
+    let box ← page.shownBox? file
+    let (matrix, _, _) := Page.toDevice box 0 1
+    let reading := { reading with limits := { reading.limits with operators := 1000 } }
+    return isLimit (page.marks file reading matrix box) && isLimit (page.sheet file reading screen 1)
+  checked == some true
+
+#guard form_bomb_hits_operator_limit
+
 /-! ## Transparency (11) -/
 
 /-- Two squares over each other, red and then green, drawn by a form with these entries in its group, on a page with something below. -/

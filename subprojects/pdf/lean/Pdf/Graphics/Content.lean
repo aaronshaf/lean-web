@@ -183,27 +183,36 @@ def groupOf (context : Context) (resources : Dictionary) (object : Option Object
   return some (get Gen.TransparencyGroup.I == some (.boolean true), get Gen.TransparencyGroup.K == some (.boolean true), space)
 
 /-- All operators of a content stream from a place on (7.8.2: 0x2c709310, 0xf21e5aa2, 0x8c8a5731; 7.8.3, 0x9c501778). An unknown one is an
-error (0x5357a55e), but not in a compatibility section, where it is left out with its operands (table 33, 0x434d9dcf). -/
-def run (context : Context) (bytes : ByteArray) (step : Machine → String → List Object → Except Stop Machine) :
-    (fuel pos : Nat) → (machine : Machine) → Except Stop (List Mark)
-  | 0, pos, _ => .error (.wrong ⟨pos, .object⟩)
-  | fuel + 1, pos, machine => do
+error (0x5357a55e), but not in a compatibility section, where it is left out with its operands (table 33, 0x434d9dcf). `budget` bounds the
+operators left for the whole page, and each operator takes one from it. -/
+def run (context : Context) (bytes : ByteArray) (step : Machine → Nat → String → List Object → Except Stop (Machine × Nat)) :
+    (fuel pos budget : Nat) → (machine : Machine) → Except Stop (List Mark × Nat)
+  | 0, pos, _, _ => .error (.wrong ⟨pos, .object⟩)
+  | fuel + 1, pos, budget, machine => do
     let ((operands, ending), next) ← objectsAt bytes pos false context.limits.depth
     match ending with
-    | .dataEnd => if operands.isEmpty then machine.finished else throw (.wrong ⟨pos, .operands ""⟩)
+    | .dataEnd => if operands.isEmpty then return (← machine.finished, budget) else throw (.wrong ⟨pos, .operands ""⟩)
     | .word "BI" =>
-      if !operands.isEmpty || machine.level != .page then throw (.wrong ⟨pos, .misplaced "BI"⟩)
-      let ((objects, ending), next) ← objectsAt bytes next false context.limits.depth
-      let some own := inlineDictionary objects | throw (.wrong ⟨next, .image⟩)
-      if ending != .word "ID" then throw (.wrong ⟨next, .misplaced "BI"⟩)
-      let entries := Image.inlineEntries own context.spaces
-      let (data, next) ← inlineData bytes next entries (plainSize context.place entries)
-      if (← Filter.named context.place entries).any fun (name, _) => !Image.isForInline name then throw (.wrong ⟨pos, .image⟩)
-      run context bytes step fuel next (← paintImage context machine entries data)
+      match budget with
+      | 0 => .error (.limit "operators on a page")
+      | budget + 1 => do
+        if !operands.isEmpty || machine.level != .page then throw (.wrong ⟨pos, .misplaced "BI"⟩)
+        let ((objects, ending), next) ← objectsAt bytes next false context.limits.depth
+        let some own := inlineDictionary objects | throw (.wrong ⟨next, .image⟩)
+        if ending != .word "ID" then throw (.wrong ⟨next, .misplaced "BI"⟩)
+        let entries := Image.inlineEntries own context.spaces
+        let (data, next) ← inlineData bytes next entries (plainSize context.place entries)
+        if (← Filter.named context.place entries).any fun (name, _) => !Image.isForInline name then throw (.wrong ⟨pos, .image⟩)
+        run context bytes step fuel next budget (← paintImage context machine entries data)
     | .word operator =>
-      if !isOperator operator && machine.isCompatible then run context bytes step fuel next machine
-      else if !isOperator operator then throw (.wrong ⟨pos, .operator operator⟩)
-      else run context bytes step fuel next (← step machine operator operands)
+      match budget with
+      | 0 => .error (.limit "operators on a page")
+      | budget + 1 => do
+        if !isOperator operator && machine.isCompatible then run context bytes step fuel next budget machine
+        else if !isOperator operator then throw (.wrong ⟨pos, .operator operator⟩)
+        else
+          let (machine, left) ← step machine budget operator operands
+          run context bytes step fuel next left machine
 
 mutual
 
@@ -214,9 +223,9 @@ comes back behind it. One with a group is composited by itself (8.2, 0x8a10966a;
 place of its stream, moved, clipped and in a group as the form is, and otherwise the form stands for it (8.10.4.1: 0x08a99b25, 0x00618dc5,
 0x4d5fcde8, 0xadfe9309, 0x0cb62dab, 0x43e29f16, 0xf7fbf358). The dictionary says all about the form, whose type is 1, and the stream what it
 paints (8.10.1, 0xbcebff83; 8.10.2, 0x1ef41b64). -/
-def paintForm (context : Context) : (depth : Nat) → (machine : Machine) → (entries : Dictionary) → (data : ByteArray) → Except Stop Machine
-  | 0, _, _, _ => .error (.limit "content streams in each other")
-  | depth + 1, machine, entries, data => do
+def paintForm (context : Context) : (depth budget : Nat) → (machine : Machine) → (entries : Dictionary) → (data : ByteArray) → Except Stop (Machine × Nat)
+  | 0, _, _, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, machine, entries, data => do
     let get := Gen.FormXObject.get context.place entries
     let some box := (get Gen.FormXObject.BBox).bind context.place.rectangle? | throw (.wrong ⟨0, .form⟩)
     let some matrix := (get Gen.FormXObject.Matrix).bind context.place.matrix? | throw (.wrong ⟨0, .form⟩)
@@ -226,146 +235,146 @@ def paintForm (context : Context) : (depth : Nat) → (machine : Machine) → (e
     let state := state.clipped .nonzero (box.path state.matrix)
     let group ← groupOf context resources (get Gen.FormXObject.Group)
     let inner := if group.isSome then state.forGroup else state
-    let marks ← match ← context.elsewhere entries inner.matrix inner.clip with
-      | some marks => pure marks
-      | none => runStream { context with resources, first := inner } depth inner machine.isUncolored (← decoded context.place entries data
+    let (marks, left) ← match ← context.elsewhere entries inner.matrix inner.clip budget with
+      | (some marks, left) => pure (marks, left)
+      | (none, left) => runStream { context with resources, first := inner } depth left inner machine.isUncolored (← decoded context.place entries data
           context.limits)
     match group with
-    | some (isIsolated, isKnockout, space) => return machine.paint (.group isIsolated isKnockout space marks machine.state.look)
-    | none => return { machine with marks := marks.reverse ++ machine.marks }
+    | some (isIsolated, isKnockout, space) => return (machine.paint (.group isIsolated isKnockout space marks machine.state.look), left)
+    | none => return ({ machine with marks := marks.reverse ++ machine.marks }, left)
 
 /-- `Do` (table 86: 0x4848ac4d, 0x3fdda44b, 0x3a3b6b65, 0x48bf5a59; 8.10.1, 0x5a6deeef). -/
-def paintObject (context : Context) : (depth : Nat) → (machine : Machine) → (object : Object) → Except Stop Machine
-  | 0, _, _ => .error (.limit "content streams in each other")
-  | depth + 1, machine, object => do
+def paintObject (context : Context) : (depth budget : Nat) → (machine : Machine) → (object : Object) → Except Stop (Machine × Nat)
+  | 0, _, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, machine, object => do
     let .stream entries data := context.place.follow object | throw (.wrong ⟨0, .form⟩)
     let isSeen ← isVisible context (context.place.find? entries "OC")
     let own := { machine with marks := [] }
-    let painted ← match (context.place.find? entries "Subtype").map context.place.follow with
-      | some (.name "Image") => if !isSeen then pure own else match ← alternate? context entries with
+    let (painted, left) ← match (context.place.find? entries "Subtype").map context.place.follow with
+      | some (.name "Image") => if !isSeen then pure (own, budget) else match ← alternate? context entries with
         | some other => match context.place.follow other with
-          | .stream entries data => paintImage context own entries data
+          | .stream entries data => (·, budget) <$> paintImage context own entries data
           | _ => throw (.wrong ⟨0, .image⟩)
-        | none => paintImage context own entries data
-      | some (.name "Form") => paintForm context depth own entries data
+        | none => (·, budget) <$> paintImage context own entries data
+      | some (.name "Form") => paintForm context depth budget own entries data
       | _ => throw (.wrong ⟨0, .form⟩)
-    return { painted with marks := .part (.xobject (context.place.identifier? object) entries) isSeen painted.marks.reverse
-                            :: machine.marks }
+    return ({ painted with marks := .part (.xobject (context.place.identifier? object) entries) isSeen painted.marks.reverse
+                                :: machine.marks }, left)
 
 /-- Paint what a string has shown: outlines, or the streams of a font of type 3, each with the state of now (9.6.4: 0x72afec16, 0x281f34f4,
 0x01e21d8b, 0xba11e637, 0xdc2e70e9, 0x33fb0572; 9.3.6: 0xdfc9bb82, 0xc3d5de61). -/
-def paintGlyphs (context : Context) : (depth : Nat) → (machine : Machine) → (font : Font) → List ShownGlyph → Except Stop Machine
-  | 0, _, _, _ => .error (.limit "content streams in each other")
-  | depth + 1, machine, font, glyphs => do
+def paintGlyphs (context : Context) : (depth budget : Nat) → (machine : Machine) → (font : Font) → List ShownGlyph → Except Stop (Machine × Nat)
+  | 0, _, _, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, machine, font, glyphs => do
     let state := machine.state
     let mode := state.text.mode
     -- Table 103, 0x0dff8369
-    if state.text.size = 0 then return machine
+    if state.text.size = 0 then return (machine, budget)
     let fill ← context.paintOf state.nonstroking
     let stroke ← context.paintOf state.stroking
-    glyphs.foldlM (init := machine) fun machine glyph => match glyph with
+    glyphs.foldlM (init := (machine, budget)) fun (machine, budget) glyph => match glyph with
       | .outline path =>
         let machine := (markOf state fill stroke path).foldl paint machine
-        return if 4 ≤ mode then { machine with textClip := machine.textClip ++ path } else machine
+        return (if 4 ≤ mode then { machine with textClip := machine.textClip ++ path } else machine, budget)
       | .content stream matrix => do
-        if mode = 3 || mode = 7 then return machine
+        if mode = 3 || mode = 7 then return (machine, budget)
         let .stream entries data := context.place.follow stream | throw (.wrong ⟨0, .font⟩)
         -- 7.8.3, 0x383377d4; 9.6.4, 0xa73ab9a9
         let ofFont := match font with | .type3 _ _ _ _ _ resources _ => resources | _ => none
         let own := ((context.place.find? entries "Resources").map fun object => (context.place.follow object).entries) <|> ofFont
         let inner := { state with matrix }
-        let marks ← runStream { context with resources := own.getD context.resources, first := inner } depth inner
+        let (marks, left) ← runStream { context with resources := own.getD context.resources, first := inner } depth budget inner
             machine.isUncolored (← decoded context.place entries data context.limits)
-        return { machine with marks := marks.reverse ++ machine.marks }
+        return ({ machine with marks := marks.reverse ++ machine.marks }, left)
 
 /-- One operator with its operands (7.8.2: 0x1e55a231, 0xca4fc5e7). A text object begins with both matrices as they are in the beginning,
 and its operators take strings like any others (9.4.2, 0x18805139; 9.4.3, 0xba34e713). -/
-def step (context : Context) : (depth : Nat) → (machine : Machine) → (operator : String) → (operands : List Object) → Except Stop Machine
-  | 0, _, _, _ => .error (.limit "content streams in each other")
-  | depth + 1, machine, operator, operands => do
+def step (context : Context) : (depth budget : Nat) → (machine : Machine) → (operator : String) → (operands : List Object) → Except Stop (Machine × Nat)
+  | 0, _, _, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, machine, operator, operands => do
     let some level := machine.level.after operator | throw (.wrong ⟨0, .misplaced operator⟩)
     let machine := { machine with level }
     let numbers := operands.filterMap Object.number?
     -- 9.2.2; table 107
-    let shows (machine : Machine) (string : ByteArray) : Except Stop Machine := do
+    let shows (machine : Machine) (budget : Nat) (string : ByteArray) : Except Stop (Machine × Nat) := do
       let some object := machine.state.text.font | throw (.wrong ⟨0, .font⟩)
       let font ← Font.read context.place context.predefined object context.limits
       let program ← context.program font
       let (glyphs, texts, next) := glyphsAt machine font program (font.glyphsOf program context.unicode string)
-      let painted ← paintGlyphs context depth { next with marks := [] } font glyphs
-      return { painted with marks := .part (.text object font.isVertical texts) true painted.marks.reverse :: next.marks }
+      let (painted, left) ← paintGlyphs context depth budget { next with marks := [] } font glyphs
+      return ({ painted with marks := .part (.text object font.isVertical texts) true painted.marks.reverse :: next.marks }, left)
     match operator, operands with
     -- Tables 105 and 33
-    | "BT", [] => return { machine with pairs := .text machine.marks :: machine.pairs, marks := [], textMatrix := {}, lineMatrix := {}
-                                        textClip := [] }
+    | "BT", [] => return ({ machine with pairs := .text machine.marks :: machine.pairs, marks := [], textMatrix := {}, lineMatrix := {}
+                                         textClip := [] }, budget)
     | "ET", [] => match machine.pairs with
-      | .text before :: pairs => return endText { machine with pairs } before
+      | .text before :: pairs => return (endText { machine with pairs } before, budget)
       | _ => throw (.wrong ⟨0, .unbalanced "ET"⟩)
-    | "BX", [] => return { machine with pairs := .compatibility :: machine.pairs }
+    | "BX", [] => return ({ machine with pairs := .compatibility :: machine.pairs }, budget)
     | "EX", [] => match machine.pairs with
-      | .compatibility :: pairs => return { machine with pairs }
+      | .compatibility :: pairs => return ({ machine with pairs }, budget)
       | _ => throw (.wrong ⟨0, .unbalanced "EX"⟩)
     -- Table 352: 0x676b0790, 0x74dbed7a, 0xace6e8c1, 0x1853dbe9, 0x2235af7e, 0x40cb6105, 0x0accce8a; 14.6.1: 0xaae62d6f, 0xbc22e4c4,
     -- 0x350256fd
-    | "MP", [.name tag] => return machine.paint (.part (.point tag none) true [])
-    | "DP", [.name tag, properties] => return machine.paint (.part (.point tag (← properties? context properties)) true [])
-    | "BMC", [.name tag] => return { machine with pairs := .content tag none true machine.marks :: machine.pairs, marks := [] }
+    | "MP", [.name tag] => return (machine.paint (.part (.point tag none) true []), budget)
+    | "DP", [.name tag, properties] => return (machine.paint (.part (.point tag (← properties? context properties)) true []), budget)
+    | "BMC", [.name tag] => return ({ machine with pairs := .content tag none true machine.marks :: machine.pairs, marks := [] }, budget)
     | "BDC", [.name tag, properties] =>
       let found ← properties? context properties
       -- 8.11.3.2, 0x522c4ddb
       let isShown ← if tag == "OC" then isVisible context (found.map (·.1)) else pure true
-      return { machine with pairs := .content tag found isShown machine.marks :: machine.pairs, marks := [] }
+      return ({ machine with pairs := .content tag found isShown machine.marks :: machine.pairs, marks := [] }, budget)
     | "EMC", [] => match machine.pairs with
       | .content tag properties isShown before :: pairs =>
-        return { machine with pairs, marks := .part (.content tag properties) isShown machine.marks.reverse :: before }
+        return ({ machine with pairs, marks := .part (.content tag properties) isShown machine.marks.reverse :: before }, budget)
       | _ => throw (.wrong ⟨0, .unbalanced "EMC"⟩)
     -- 8.7.4.2; table 76: 0xf1daed80, 0x6a161193, 0x6054db74, 0xe9118849, 0x27b90423, 0x3e001f55
     | "sh", [.name name] =>
-      if machine.isUncolored then return machine
+      if machine.isUncolored then return (machine, budget)
       let shading ← Shading.read context.place context.spaces (← context.resource "Shading" name) context.limits
-      return machine.paint (.object (.shading { shading with background := none } machine.state.matrix) .own machine.state.look)
-    | "Do", [.name name] => paintObject context depth machine (← context.resource "XObject" name)
+      return (machine.paint (.object (.shading { shading with background := none } machine.state.matrix) .own machine.state.look), budget)
+    | "Do", [.name name] => paintObject context depth budget machine (← context.resource "XObject" name)
     -- Table 111: 0x88b73711, 0xbf513fdb, 0x19f432c6, 0x3b5f44a5, 0x29247de4, 0x1143fc05, 0xcd36f52c, 0xe36ef23f, 0xb882b329, 0x078d3e30,
     -- 0x50a4521a, 0x0b5f58ba, 0xaa2b510f, 0x853ed881; 9.6.4, 0x7fc9f3ba; table 110, 0x8f2d16ae
-    | "d0", [_, _] => return machine
-    | "d1", [_, _, _, _, _, _] => return { machine with isUncolored := true }
+    | "d0", [_, _] => return (machine, budget)
+    | "d1", [_, _, _, _, _, _] => return ({ machine with isUncolored := true }, budget)
     -- Table 107
-    | "Tj", [.string string] => shows machine string
+    | "Tj", [.string string] => shows machine budget string
     -- 0x0aede9c7, 0x94ef157c, 0x6c1e9a19, 0x6f47b3fd
-    | "'", [.string string] => shows (← setText context machine "T*" []) string
+    | "'", [.string string] => shows (← setText context machine "T*" []) budget string
     -- 0x4e865415, 0x3861f4b4, 0xd04b299d, 0x0620039f, 0x8cac0068
     | "\"", [word, character, .string string] =>
       let machine ← setText context (← setText context machine "Tw" [word]) "Tc" [character]
-      shows (← setText context machine "T*" []) string
+      shows (← setText context machine "T*" []) budget string
     -- 0xc4a6543e, 0x4e68986c, 0xceb742bb
     | "TJ", [.array items] =>
       let isVertical ← match machine.state.text.font with
         | some object => (Font.read context.place context.predefined object context.limits).map (·.isVertical)
         | none => pure false
-      items.foldlM (init := machine) fun machine item => match item, item.number? with
-        | .string string, _ => shows machine string
-        | _, some amount => return machine.adjusted isVertical amount
+      items.foldlM (init := (machine, budget)) fun (machine, budget) item => match item, item.number? with
+        | .string string, _ => shows machine budget string
+        | _, some amount => return (machine.adjusted isVertical amount, budget)
         | _, none => throw (wrong "TJ")
     | _, _ =>
       if ["W", "W*"].contains operator && operands.isEmpty then
-        return { machine with clipRule := some (if operator == "W" then .nonzero else .evenodd) }
-      else if Level.isIn operator .pathPainting then if operands.isEmpty then paintPath context machine operator else
+        return ({ machine with clipRule := some (if operator == "W" then .nonzero else .evenodd) }, budget)
+      else if Level.isIn operator .pathPainting then if operands.isEmpty then (·, budget) <$> paintPath context machine operator else
           throw (wrong operator)
       else if Level.isIn operator .pathConstruction then
         match if numbers.length = operands.length then makePath machine operator numbers else none with
-        | some path => return { machine with path }
+        | some path => return ({ machine with path }, budget)
         | none => throw (wrong operator)
-      else if Level.isIn operator .textState || Level.isIn operator .textPosition then setText context machine operator operands
-      else if Level.isIn operator .color then setColor context machine operator operands
-      else setState context machine operator operands
+      else if Level.isIn operator .textState || Level.isIn operator .textPosition then (·, budget) <$> setText context machine operator operands
+      else if Level.isIn operator .color then (·, budget) <$> setColor context machine operator operands
+      else (·, budget) <$> setState context machine operator operands
 
-/-- The marks of a content stream that begins with a state. -/
-def runStream (context : Context) : (depth : Nat) → (state : GraphicsState) → (isUncolored : Bool) → (bytes : ByteArray) → Except Stop
-    (List Mark)
-  | 0, _, _, _ => .error (.limit "content streams in each other")
-  | depth + 1, state, isUncolored, bytes =>
-    run context bytes (fun machine operator operands => step context depth machine operator operands) (bytes.size + 1) 0 { state
-                                                                                                                           isUncolored }
+/-- The marks of a content stream that begins with a state, and how many operators remain in the page's budget. -/
+def runStream (context : Context) : (depth budget : Nat) → (state : GraphicsState) → (isUncolored : Bool) → (bytes : ByteArray) → Except Stop
+    (List Mark × Nat)
+  | 0, _, _, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, state, isUncolored, bytes =>
+    run context bytes (fun machine budget operator operands => step context depth budget machine operator operands)
+      (bytes.size + 1) 0 budget { state, isUncolored }
 
 end
 

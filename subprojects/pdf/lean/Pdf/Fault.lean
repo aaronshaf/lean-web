@@ -148,6 +148,8 @@ structure Limits where
   depth : Nat := 1000
   /-- How many functions a function can have in it. -/
   functions : Nat := 10000
+  /-- How many operators a page can run across all of its content streams together. -/
+  operators : Nat := 10000000
 deriving Repr, DecidableEq
 
 end Pdf

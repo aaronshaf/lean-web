@@ -45,32 +45,34 @@ as deep as `depth` says. `find` has the documents that somebody can get, by the 
   form without one the group is that of the page itself (11.4.7, 0x361d0168).
 - All of its annotations that have an appearance and are seen, on a screen and on paper, come with it (8.10.4.3, 0xda194815). -/
 def elsewhere (find : PageReference → Option File) (reading : Page.Reading) : (depth : Nat) → Place → (form : Dictionary) → Transform
-    → Clip → Except Stop (Option (List Mark))
-  | 0, _, _, _, _ => .ok none
-  | depth + 1, place, form, matrix, clip => do
-    let some reference := of? place form | return none
-    let some file := find reference | return none
-    if reference.identifier.isSome && file.identifiers?.isSome && reference.identifier != file.identifiers? then return none
+    → Clip → (budget : Nat) → Except Stop (Option (List Mark) × Nat)
+  | 0, _, _, _, _, budget => .ok (none, budget)
+  | depth + 1, place, form, matrix, clip, budget => do
+    let some reference := of? place form | return (none, budget)
+    let some file := find reference | return (none, budget)
+    if reference.identifier.isSome && file.identifiers?.isSome && reference.identifier != file.identifiers? then return (none, budget)
     let pages ← file.pages
     let index ← match reference.page with
       | .inl index => pure (some index)
       | .inr label => pure ((← file.pageLabels pages.length).findIdx? (· == label))
-    let some page := index.bind (pages[·]?) | return none
-    let reading := { reading with byHand := [], elsewhere := elsewhere find reading depth file.place }
-    let (machine, context, content) ← page.marks file reading matrix ⟨0, 0, 0, 0⟩ (some clip)
-    let own ← (page.annotations file).mapM fun annotation => do
+    let some page := index.bind (pages[·]?) | return (none, budget)
+    let reading := { reading with limits := { reading.limits with operators := budget }, byHand := [],
+                                  elsewhere := elsewhere find reading depth file.place }
+    let (machine, context, content, left) ← page.marks file reading matrix ⟨0, 0, 0, 0⟩ (some clip)
+    let (own, left) ← (page.annotations file).foldlM (init := ([], left)) fun (acc, budget) annotation => do
       let isOn ← Machine.isVisible context (context.place.find? annotation.entries "OC")
       match annotation.appearance? context.place .normal with
       | some form =>
         if annotation.isShown context.place true true isOn && annotation.isShown context.place false true isOn then
-          annotation.marks context machine.state {} form annotation.area
-        else pure []
-      | none => pure []
-    let all := content ++ own.flatten
-    if (Gen.FormXObject.get place form Gen.FormXObject.Group).isSome then return some all
+          let (drawn, left) ← annotation.marks context machine.state {} form annotation.area budget
+          return (drawn :: acc, left)
+        else pure (acc, budget)
+      | none => pure (acc, budget)
+    let all := content ++ own.reverse.flatten
+    if (Gen.FormXObject.get place form Gen.FormXObject.Group).isSome then return (some all, left)
     let group ← Machine.groupOf context context.resources (page.get file Gen.Page.Group)
     let (isIsolated, isKnockout, space) := group.getD (false, false, none)
-    return some [.group isIsolated isKnockout space all { clip }]
+    return (some [.group isIsolated isKnockout space all { clip }], left)
 
 end PageReference
 

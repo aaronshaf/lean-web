@@ -75,59 +75,68 @@ def cellMatrix (cell : TilingPattern) (first : GraphicsState) : Transform :=
 /-- The marks of the cell of a pattern (8.7.3.1, 0xabe2651c; 11.6.7: 0x32423eaa, 0xfe3ed464, 0xd74c49c2, 0x4cfa0318; 8.7.3.3, 0xd05441dc):
 its content with the state that its parent stream began with, clipped to its box. One without colors of its own gets the one that came with
 it. -/
-def cellMarks (context : Context) (depth : Nat) (cell : TilingPattern) (first : GraphicsState) (color : Option (ColorSpace × List Rat))
-    : Except Stop (List Mark) :=
+def cellMarks (context : Context) (depth budget : Nat) (cell : TilingPattern) (first : GraphicsState)
+    (color : Option (ColorSpace × List Rat)) : Except Stop (List Mark × Nat) :=
   let matrix := cellMatrix cell first
   let state := { first.forGroup with matrix, clip := [(.nonzero, cell.box.path matrix)] }
   let state := match color with
     | some (space, values) => { state with stroking := { space, values }, nonstroking := { space, values } }
     | none => state
-  Machine.runStream { context with resources := cell.resources, first := state } depth state color.isSome cell.content
+  Machine.runStream { context with resources := cell.resources, first := state } depth budget state color.isSome cell.content
 
 /-- The group of a soft mask: a form with a group, in the space that was there when the mask was set (11.6.5.1, 0x7613daee). -/
-def maskGroup (context : Context) (depth : Nat) (mask : SoftMask) : Except Stop (Bool × Bool × Option ColorSpace × List Mark) := do
+def maskGroup (context : Context) (depth budget : Nat) (mask : SoftMask)
+    : Except Stop ((Bool × Bool × Option ColorSpace × List Mark) × Nat) := do
   let some own := Gen.SoftMask.get context.place mask.entries Gen.SoftMask.G | throw wrong
   let .stream entries data := context.place.follow own | throw wrong
-  let machine ← Machine.paintForm context depth { state := { context.atPage with matrix := mask.matrix, clip := [] } } entries data
+  let (machine, left) ← Machine.paintForm context depth budget { state := { context.atPage with matrix := mask.matrix, clip := [] } }
+      entries data
   match machine.marks with
-  | [.group isIsolated isKnockout space marks _] => return (isIsolated, isKnockout, space, marks)
+  | [.group isIsolated isKnockout space marks _] => return ((isIsolated, isKnockout, space, marks), left)
   | _ => throw wrong
 
 mutual
 
 /-- Read what a mark needs. -/
-def ofMark (context : Context) : (depth : Nat) → Mark → Except Stop Layer
-  | 0, _ => .error (.limit "content streams in each other")
-  | depth + 1, .object shape paint look => do
-    let source ← match paint with
-      | .color space values => pure (.color space values)
-      | .own => pure .own
-      | .shading shading matrix intent blackPoint => pure (.shading shading matrix intent blackPoint)
+def ofMark (context : Context) : (depth budget : Nat) → Mark → Except Stop (Layer × Nat)
+  | 0, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, .object shape paint look => do
+    let (source, budget) ← match paint with
+      | .color space values => pure (.color space values, budget)
+      | .own => pure (.own, budget)
+      | .shading shading matrix intent blackPoint => pure (.shading shading matrix intent blackPoint, budget)
       | .tiling cell first color => do
-        let layers ← ofMarks context depth (← cellMarks context context.limits.depth cell first color)
-        pure (.tiling cell (cellMatrix cell first) layers)
-    return .object shape source (look.read context.place context.limits) (← maskOf context depth look)
-  | depth + 1, .group isIsolated isKnockout space marks look => do
-    return .group isIsolated isKnockout space (← ofMarks context depth marks) (look.read context.place context.limits)
-      (← maskOf context depth look)
-  | _ + 1, .part .. => .error wrong
+        let (marks, budget) ← cellMarks context context.limits.depth budget cell first color
+        let (layers, budget) ← ofMarks context depth budget marks
+        pure (.tiling cell (cellMatrix cell first) layers, budget)
+    let (mask, budget) ← maskOf context depth budget look
+    return (.object shape source (look.read context.place context.limits) mask, budget)
+  | depth + 1, budget, .group isIsolated isKnockout space marks look => do
+    let (layers, budget) ← ofMarks context depth budget marks
+    let (mask, budget) ← maskOf context depth budget look
+    return (.group isIsolated isKnockout space layers (look.read context.place context.limits) mask, budget)
+  | _ + 1, _, .part .. => .error wrong
 
-def ofMarks (context : Context) : (depth : Nat) → List Mark → Except Stop (List Layer)
-  | 0, _ => .error (.limit "content streams in each other")
-  | _ + 1, [] => .ok []
-  | depth + 1, .part _ isVisible marks :: rest => do
-    let own ← if isVisible then ofMarks context depth marks else pure []
-    return own ++ (← ofMarks context depth rest)
-  | depth + 1, mark :: rest => do return (← ofMark context depth mark) :: (← ofMarks context depth rest)
+def ofMarks (context : Context) : (depth budget : Nat) → List Mark → Except Stop (List Layer × Nat)
+  | 0, _, _ => .error (.limit "content streams in each other")
+  | _ + 1, budget, [] => .ok ([], budget)
+  | depth + 1, budget, .part _ isVisible marks :: rest => do
+    let (own, budget) ← if isVisible then ofMarks context depth budget marks else pure ([], budget)
+    let (later, budget) ← ofMarks context depth budget rest
+    return (own ++ later, budget)
+  | depth + 1, budget, mark :: rest => do
+    let (layer, budget) ← ofMark context depth budget mark
+    let (later, budget) ← ofMarks context depth budget rest
+    return (layer :: later, budget)
 
 /-- The soft mask of a look, if it has one (table 142, 0xba0bbf32 in 11.6.5.1). A group for its light has to say its space itself (table
 145, 0x0237e84a). -/
-def maskOf (context : Context) : (depth : Nat) → Look → Except Stop (Option Masking)
-  | 0, _ => .error (.limit "content streams in each other")
-  | depth + 1, look => do
-    let some mask := look.softMask | return none
+def maskOf (context : Context) : (depth budget : Nat) → Look → Except Stop (Option Masking × Nat)
+  | 0, _, _ => .error (.limit "content streams in each other")
+  | depth + 1, budget, look => do
+    let some mask := look.softMask | return (none, budget)
     let get := Gen.SoftMask.get context.place mask.entries
-    let (isIsolated, isKnockout, space, marks) ← maskGroup context context.limits.depth mask
+    let ((isIsolated, isKnockout, space, marks), budget) ← maskGroup context context.limits.depth budget mask
     let transfer ← match get Gen.SoftMask.TR with
       | none | some (.name _) => pure none
       | some own => (Function.read context.place own context.limits).map some
@@ -138,7 +147,8 @@ def maskOf (context : Context) : (depth : Nat) → Look → Except Stop (Option 
         let color := ((get Gen.SoftMask.BC).bind (Function.numbers? context.place)).getD space.initial
         if color.length = space.size then pure (.luminosity (space.nearest color)) else throw wrong
       | _, _ => throw wrong
-    return some (.mk kind space isIsolated isKnockout (← ofMarks context depth marks) transfer)
+    let (layers, budget) ← ofMarks context depth budget marks
+    return (some (.mk kind space isIsolated isKnockout layers transfer), budget)
 
 end
 

@@ -16,20 +16,22 @@ namespace Page
 0xb77dd320; Q.4; Q.5: 0x54392f19, 0x723bee1d): a soft mask, less than all of its color, another blend mode, a group, or an image with a mask
 of its own that has grays. The marks of forms, of the glyphs of a font of type 3 and of patterns are among these already, so only their own
 looks are asked. -/
-def isTransparent (context : Context) : (fuel : Nat) → List Mark → Except Stop Bool
-  | 0, _ => .error (.limit "content streams in each other")
-  | _ + 1, [] => .ok false
-  | fuel + 1, mark :: rest => do
+def isTransparent (context : Context) : (fuel budget : Nat) → List Mark → Except Stop (Bool × Nat)
+  | 0, _, _ => .error (.limit "content streams in each other")
+  | _ + 1, budget, [] => .ok (false, budget)
+  | fuel + 1, budget, mark :: rest => do
     let isMixed (look : Look) : Bool := look.softMask.isSome || look.alpha < 1 || look.blend != .normal
-    let own ← match mark with
+    let (own, budget) ← match mark with
       | .object shape paint look => do
         let ofShape := match shape with | .image image _ => image.soft.isSome | _ => false
-        if isMixed look || ofShape then pure true
+        if isMixed look || ofShape then pure (true, budget)
         else match paint with
-          | .tiling cell first color => do isTransparent context fuel (← Layer.cellMarks context context.limits.depth cell first color)
-          | _ => pure false
+          | .tiling cell first color => do
+            let (marks, budget) ← Layer.cellMarks context context.limits.depth budget cell first color
+            isTransparent context fuel budget marks
+          | _ => pure (false, budget)
       -- A group that a text object or a fill with a stroke makes is none of the document (9.3.8, 11.7.4.4).
-      | .group _ _ _ marks look => if isMixed look then pure true else isTransparent context fuel marks
+      | .group _ _ _ marks look => if isMixed look then pure (true, budget) else isTransparent context fuel budget marks
       | .part (.xobject _ entries) _ marks => do
         let group := (((context.place.find? entries "Group").map context.place.follow).map Object.entries).getD []
         let isGroup := (context.place.find? group "S").map context.place.follow == some (.name "Transparency")
@@ -38,20 +40,27 @@ def isTransparent (context : Context) : (fuel : Nat) → List Mark → Except St
         let hasMask := isJpx && match Gen.Image.get context.place entries Gen.Image.SMaskInData with
           | some (.integer n) => (context.place.find? entries "Subtype").map context.place.follow == some (.name "Image") && 0 < n
           | _ => false
-        if isGroup || hasMask then pure true else isTransparent context fuel marks
-      | .part _ _ marks => isTransparent context fuel marks
-    if own then return true else isTransparent context fuel rest
+        if isGroup || hasMask then pure (true, budget) else isTransparent context fuel budget marks
+      | .part _ _ marks => isTransparent context fuel budget marks
+    if own then return (true, budget) else isTransparent context fuel budget rest
 
 /-- Whether a page with its annotations is so: their appearances are forms on the page (Q.2, 0x4244a518), and one with a blend mode of its
 own is transparent by that alone (0x7dea88cb). `appearances` has for each its entries and the marks of its appearance. -/
 def hasTransparency (page : Page) (file : File) (reading : Reading) (appearances : List (Dictionary × List Mark)) : Except Stop Bool := do
   let some box := page.shownBox? file | throw (.wrong ⟨0, .node⟩)
-  let (_, context, marks) ← page.marks file reading {} box
+  let (_, context, marks, left) ← page.marks file reading {} box
   let fuel := reading.limits.depth * 1000
-  if ← isTransparent context fuel marks then return true
-  appearances.anyM fun (entries, marks) => do
-    let mode := (context.place.find? entries "BM").map context.place.follow
-    if mode.any fun mode => mode != .name "Normal" && mode != .name "Compatible" then return true else isTransparent context fuel marks
+  let (own, left) ← isTransparent context fuel left marks
+  if own then return true
+  go context fuel left appearances
+where
+  go (context : Context) (fuel : Nat) : Nat → List (Dictionary × List Mark) → Except Stop Bool
+    | _, [] => .ok false
+    | budget, (entries, marks) :: rest => do
+      let mode := (context.place.find? entries "BM").map context.place.follow
+      if mode.any fun mode => mode != .name "Normal" && mode != .name "Compatible" then return true
+      let (own, left) ← isTransparent context fuel budget marks
+      if own then return true else go context fuel left rest
 
 /-! ## Annex N -/
 

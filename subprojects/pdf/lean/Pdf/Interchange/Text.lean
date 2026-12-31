@@ -324,13 +324,14 @@ def File.contents (file : File) (reading : Page.Reading)
   let named := Std.HashSet.ofList (((file.structure? reading.limits).map Structure.Tree.annotationsIn).getD [])
   let all ← pages.filterMapM fun page => do
     let some box := page.mediaBox? file | return none
-    let (machine, context, marks) ← page.marks file reading {} box
-    let own ← (page.annotations file).filterMapM fun annotation => do
+    let (machine, context, marks, left) ← page.marks file reading {} box
+    let (own, _) ← (page.annotations file).foldlM (init := ([], left)) fun (acc, budget) annotation => do
       match annotation.identifier.filter named.contains, annotation.appearance? context.place .normal with
       | some identifier, some form =>
-        return some (identifier, contentsOf (← annotation.marks context machine.state {} form annotation.area))
-      | _, _ => return none
-    return some ((page.identifier, contentsOf marks), own)
+        let (drawn, left) ← annotation.marks context machine.state {} form annotation.area budget
+        return ((identifier, contentsOf drawn) :: acc, left)
+      | _, _ => return (acc, budget)
+    return some ((page.identifier, contentsOf marks), own.reverse)
   return (all.map (·.1), all.flatMap (·.2))
 
 /-- The text of a document: by its tree where it has one, and otherwise by the streams of its pages. -/
