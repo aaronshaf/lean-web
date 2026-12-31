@@ -1,0 +1,8 @@
+# The grammar has `HTTP` for the name in a version (RFC 9112 §2.3), and a recipient may still make something of another one (RFC 9110 §2.4).
+
+GET / "RTSP/1.0 200 OK\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+failed
+node:
+response 1.0 200 "OK" [Content-Length: 1] with "a"

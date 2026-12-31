@@ -5,7 +5,7 @@
 
 mod case;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Result, bail};
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::compare::{Comparison, Options};
 use crate::random::Random;
 use crate::sides::{Ask, END, Side, Stop, hex, show_hex, unhex};
-pub use case::{Case, Frame, GOAWAY, HEADERS, Request, Step};
+pub use case::{Case, Frame, GOAWAY, HEADERS, RST_STREAM, Request, Step};
 
 /// A field with the bytes of its name and of its value.
 type Field = (Vec<u8>, Vec<u8>);
@@ -42,6 +42,12 @@ pub struct Seen {
     streams: BTreeMap<u64, Stream>,
     /// The code with which the connection has failed on this side.
     failed: Option<u64>,
+    /// The codes of the streams that this side has reset, the first one of each.
+    refused: BTreeMap<u64, u64>,
+    /// The codes with which the server has said that it ends the connection.
+    left: Vec<u64>,
+    /// What Node calls the error of its session, and the codes that it can stand for.
+    error: Option<(String, Vec<u64>)>,
     is_over: bool,
 }
 
@@ -106,14 +112,24 @@ impl Seen {
         let mut codes =
             frames.iter().filter(|frame| frame.kind == GOAWAY).map(|frame| u64::from(frame.number(4)));
         self.failed = codes.rfind(|code| *code != 0).or(self.failed);
+        for frame in frames.iter().filter(|frame| frame.kind == RST_STREAM) {
+            self.refused.entry(u64::from(frame.stream)).or_insert(u64::from(frame.number(0)));
+        }
     }
 
     /// What a client gets to know. One that has failed says nothing for sure of the streams that were still open.
     fn lines(&self) -> Vec<String> {
-        // Nobody hears of a stream that the server wanted to open and could not.
-        let told = self.streams.iter().filter(|(id, own)| *id % 2 == 1 || !own.request.is_empty());
-        let mut out: Vec<String> =
-            told.map(|(id, own)| format!("{id}: {}", own.shown(self.is_over))).collect();
+        let mut out = Vec::new();
+        for id in self.streams.keys().chain(self.refused.keys()).collect::<BTreeSet<_>>() {
+            // Of a stream that the server wanted to open and could not, nobody hears more than that.
+            let told = self.streams.get(id).filter(|own| id % 2 == 1 || !own.request.is_empty());
+            let refused = self.refused.get(id).map(|code| format!("refused with {}", name_of(*code)));
+            let parts: Vec<String> =
+                told.map(|own| own.shown(self.is_over)).into_iter().chain(refused).collect();
+            if !parts.is_empty() {
+                out.push(format!("{id}: {}", parts.join(", ")));
+            }
+        }
         out.push(match (self.failed, self.is_over) {
             (Some(code), _) => format!("the connection fails with {}", name_of(code)),
             (None, true) => "the connection is over".to_string(),
@@ -210,7 +226,10 @@ impl Ours {
                     self.unread.push((id, bytes.len() as u64));
                     self.seen.streams.entry(id.unwrap_or(0)).or_default().content.extend(bytes);
                 }
-                "leaving" => self.leaves |= own["code"] == 0,
+                "leaving" => {
+                    self.leaves |= own["code"] == 0;
+                    self.seen.left.extend(own["code"].as_u64());
+                }
                 "unread" => self.unread.push((id, own["size"].as_u64().unwrap_or(0))),
                 "done" => self.seen.streams.entry(id.unwrap_or(0)).or_default().is_done = true,
                 "reset" => self.seen.streams.entry(id.unwrap_or(0)).or_default().code = own["code"].as_u64(),
@@ -351,6 +370,7 @@ fn seen_in_node(theirs: &mut Side, case: &Case, steps: usize) -> Result<Seen> {
         settings.insert(name.to_string(), json!(value));
     }
     let mut said: Value = theirs.ask(&json!({ "ask": "begin", "settings": settings }))?;
+    let mut refused = BTreeMap::new();
     for step in &case.steps[..steps] {
         if said["isOver"] == true {
             break;
@@ -367,8 +387,16 @@ fn seen_in_node(theirs: &mut Side, case: &Case, steps: usize) -> Result<Seen> {
                 said = theirs.ask(&json!({ "ask": "receive", "pieces": pieces }))?;
             }
         }
+        // The bytes of each step are said once.
+        let mut own = Seen::default();
+        own.look(&Frame::read(&unhex(said["out"].as_str().unwrap_or(""))?));
+        for (id, code) in own.refused {
+            refused.entry(id).or_insert(code);
+        }
     }
-    seen_there(&said)
+    let mut seen = seen_there(&said)?;
+    seen.refused = refused;
+    Ok(seen)
 }
 
 /// What a client sees of a whole case, a line for each stream and one for the connection: that here with a profile.
@@ -561,6 +589,26 @@ impl Http2 {
 fn seen_there(said: &Value) -> Result<Seen> {
     let mut seen = Seen { is_over: said["isOver"] == true, ..Seen::default() };
     seen.look(&Frame::read(&unhex(said["out"].as_str().unwrap_or(""))?));
+    for own in said["others"].as_array().into_iter().flatten() {
+        match own[0].as_str().unwrap_or("") {
+            "leaving" => seen.left.extend(own[1].as_u64()),
+            "error" => {
+                // The numbers are those of `nghttp2_error` in nghttp2.h. With that of PROTOCOL_ERROR Node ends a session for an answer that nobody has asked for, too, and it
+                // tells the server INTERNAL_ERROR then (`onSessionInternalError`).
+                let codes = match own[2].as_i64() {
+                    None => vec![],
+                    Some(-505) => vec![1, 2],
+                    Some(-524) => vec![3],
+                    Some(-510) => vec![5],
+                    Some(-522) => vec![6],
+                    Some(-523) => vec![9],
+                    Some(other) => bail!("no error {other} of nghttp2 is known here"),
+                };
+                seen.error = Some((own[1].as_str().unwrap_or("").to_string(), codes));
+            }
+            other => bail!("no event `{other}` of a session of Node"),
+        }
+    }
     for (id, own) in said["streams"].as_object().into_iter().flatten() {
         let Ok(id) = id.parse() else { continue };
         let mut parts = Vec::new();
@@ -646,17 +694,31 @@ impl crate::compare::Ran for Ran {
             let (who, code) = if ours.is_over { ("here", ours.failed) } else { ("in Node", theirs.failed) };
             return Some(format!("the connection is over only {who}, with {code:?}"));
         }
-        // Node does not get to say its code when it is writing something else.
+        // Node does not get to say its code when it is writing something else, and then the error of its session is there.
+        let told = match (theirs.failed, &theirs.error) {
+            (Some(code), _) => vec![code],
+            (None, Some((_, codes))) => codes.clone(),
+            (None, None) => vec![],
+        };
+        // When a block comes in pieces, nghttp2 refuses its stream before the rest is there, and a connection that the server has left is over then. The client here reads the whole block, and
+        // may find that it can't be decoded.
+        let is_left = self.case.piece > 0
+            && ours.failed == Some(9)
+            && theirs.left.contains(&0)
+            && !theirs.refused.is_empty();
+        if ours.failed.is_some() && told.is_empty() && !is_left {
+            return Some(format!("the connection fails only here, with {:?}", ours.failed));
+        }
+        if ours.left != theirs.left {
+            return Some("the server has said other ends of the connection".to_string());
+        }
         // And in a block that something else interrupts, one of the two may have found another error before that.
-        let is_earlier = theirs.failed == Some(9) && self.case.is_interrupted() || self.case.is_twice_wrong();
-        if theirs.failed.is_some() && ours.failed != theirs.failed && !is_earlier {
-            return Some(format!(
-                "the connection fails with {:?} here and {:?} in Node",
-                ours.failed, theirs.failed
-            ));
+        let is_earlier = told == [9] && self.case.is_interrupted() || self.case.is_twice_wrong();
+        if !told.is_empty() && !ours.failed.is_some_and(|code| told.contains(&code)) && !is_earlier {
+            return Some(format!("the connection fails with {:?} here and {told:?} in Node", ours.failed));
         }
         // What came before a failure has been told by both, whatever they say of the streams that end with it.
-        let is_failed = ours.is_over;
+        let is_failed = ours.failed.is_some() || theirs.failed.is_some() || theirs.error.is_some();
         for (id, a) in &ours.streams {
             // Nobody has to hear of a stream that the server wanted to open and could not.
             if id % 2 == 0 && a.request.is_empty() && !theirs.streams.contains_key(id) {
@@ -685,21 +747,23 @@ impl crate::compare::Ran for Ran {
                 if is_failed { ", and the connection fails" } else { "" }
             ));
         }
-        theirs
-            .streams
-            .keys()
-            .any(|id| !ours.streams.contains_key(id))
-            .then(|| "a stream is only in Node".to_string())
+        if theirs.streams.keys().any(|id| !ours.streams.contains_key(id)) {
+            return Some("a stream is only in Node".to_string());
+        }
+        // Which streams each has reset, and with what: nobody hears of it behind the end of the connection.
+        (!is_failed && ours.refused != theirs.refused)
+            .then(|| "the clients have refused different streams".to_string())
     }
 
     fn ended(&self) -> String {
         if !self.case.answers.is_empty() {
             return "with Node's server".to_string();
         }
+        let over = if self.ours.is_over { ", and the connection ends in order" } else { "" };
         match (self.ours.failed, self.ours.streams.values().any(|own| own.code.is_some())) {
             (Some(code), _) => format!("the connection fails with {code}"),
-            (None, true) => "a stream fails".to_string(),
-            (None, false) => "whole".to_string(),
+            (None, true) => format!("a stream fails{over}"),
+            (None, false) => format!("whole{over}"),
         }
     }
 

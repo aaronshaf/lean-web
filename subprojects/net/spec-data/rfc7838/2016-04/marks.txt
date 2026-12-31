@@ -120,8 +120,6 @@
   The ALTSVC frame does not define any flags.
 4/15 reader
   The ALTSVC frame is intended for receipt by clients.
-4/16 out what a server does is a choice
-  A device acting as a server MUST ignore it.
 4/19 reader
   The ALTSVC frame is processed hop-by-hop.
 4/20 out what an intermediary does is outside of the browser

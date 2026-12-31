@@ -48,14 +48,8 @@
   All other cryptographic computations remain unchanged.
 5.2/1 Net.Tls12.Client.start
   In the following, we use the phrase "abort the handshake" as shorthand
-5.2/3 out what a server does is a choice
-  If a server implementing this document receives the
 5.2/4 Net.Tls12.Client.finish
   If both the ClientHello and ServerHello contain the extension, the new
-5.2/5 out what a server does is a choice
-  If the server receives a ClientHello without the extension, it SHOULD
-5.2/6 out what a server does is a choice
-  If it chooses to continue the handshake, then it MUST NOT include the
 5.2/8 Net.Tls12.Client.finish
   If the client and server choose to continue a full handshake without the
 5.2/9 reader
@@ -76,18 +70,6 @@
   When offering an abbreviated handshake, the client MUST send the
 5.3/7 head
   If a server receives a ClientHello for an abbreviated handshake offering
-5.3/8 out what a server does is a choice
-  o If the original session did not use the "extended_master_secret"
-5.3/9 out what a server does is a choice
-  Instead, it SHOULD continue with a full handshake (as described in
-5.3/10 out what a server does is a choice
-  o If the original session used the "extended_master_secret" extension but
-5.3/11 out what a server does is a choice
-  o If neither the original session nor the new ClientHello uses the
-5.3/12 out what a server does is a choice
-  If it continues with an abbreviated handshake in order to support legacy
-5.3/13 out what a server does is a choice
-  o If the new ClientHello contains the extension and the server chooses to
 5.3/14 head
   If a client receives a ServerHello that accepts an abbreviated handshake,
 5.3/16 Net.Tls12.Client.resume

@@ -1,11 +1,13 @@
-//! The cases of `tests/profiles/` that are about HTTP (spec 004 FR20, spec 069 FR22): what a server sends for which Node's client does not do as the text says, or where the text
+//! The cases of `tests/profiles/` that are about HTTP and TLS (spec 004 FR20, spec 069 FR22): what a server sends for which Node's client does not do as the text says, or where the text
 //! leaves something open, with what each profile gives.
 //!
 //! A case is one line. For HTTP/1.1 it has requests, each with the bytes that come back for it, in quotes as in Rust, `*` behind a string for how often it comes, and `end` when the
-//! server ends the connection then: `GET / "HTTP/1.1 200 OK\r\n\r\nabc" end; GET /b "…"`. For HTTP/2 it has requests and the frames of the server, by their names in RFC 9113 with
+//! server ends the connection then: `GET / "HTTP/1.1 200 OK\r\n\r\nabc" end; GET /b "…"`. `then` stands between bytes that come one after the other, and a string behind `+` is a piece of the
+//! request's own content, which goes out in chunks. For HTTP/2 a case has requests and the frames of the server, by their names in RFC 9113 with
 //! their flags, their stream and what is in them: a number, some numbers, bytes in quotes or in digits behind `0x`, or fields: `SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200}`.
 //!
-//! A profile gives a line for each request of HTTP/1.1, and for HTTP/2 one for each stream and one for the connection.
+//! A profile gives a line for each request of HTTP/1.1, and for HTTP/2 one for each stream and one for the connection. A case of TLS is an offer, `1.0 c013 ECDHE-RSA-AES128-SHA`, and says
+//! what becomes of it.
 
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
@@ -16,19 +18,28 @@ use serde_json::{Value, json};
 
 use crate::compare::Options;
 use crate::sides::Side;
-use crate::{http1, http2};
+use crate::{http1, http2, openssl};
 
 /// The profile that does what the text says, and the one of Node.
 const STANDARD: &str = "standard";
 const NODE: &str = "node";
 
+/// What Node does against a text and its profile here has nothing for, since that is for the comparison alone and these would be Lean for nobody (spec 069 DEC-15): only Node itself is held to them.
+const ONLY_IN_NODE: [&str; 4] = [
+    "rfc8996/tls-1-0",
+    "rfc8996/tls-1-1",
+    "rfc9112/the-beginning-of-another-response",
+    "rfc9325/a-suite-that-encrypts-nothing",
+];
+
 /// The folders of `tests/profiles/` that these are in.
-const TEXTS: [&str; 2] = ["rfc9112", "rfc9113"];
+const TEXTS: [&str; 4] = ["rfc8996", "rfc9112", "rfc9113", "rfc9325"];
 
 /// What a case is about.
 enum Input {
     Http1(http1::Case),
     Http2(http2::Case),
+    Tls(openssl::Offer),
 }
 
 /// The words of a line: strings, blocks in braces, and what is between spaces.
@@ -36,10 +47,11 @@ fn words(line: &str) -> Result<Vec<String>> {
     let mut out = Vec::new();
     let mut left = line.trim_start();
     while let Some(first) = left.chars().next() {
+        let start = usize::from(left.starts_with("+\""));
         let size = match first {
-            '"' => {
+            _ if left[start..].starts_with('"') => {
                 let mut escaped = false;
-                let end = left.char_indices().skip(1).find(|(_, c)| {
+                let end = left.char_indices().skip(start + 1).find(|(_, c)| {
                     let is_end = *c == '"' && !escaped;
                     escaped = *c == '\\' && !escaped;
                     is_end
@@ -107,6 +119,10 @@ fn exchange(words: &[String]) -> Result<http1::Exchange> {
     for word in rest {
         if word == "end" {
             own.is_ended = true;
+        } else if word == "then" {
+            own.pieces.push(std::mem::take(&mut bytes));
+        } else if let Some(part) = word.strip_prefix('+') {
+            own.parts.push(String::from_utf8(string(part)?)?);
         } else if let Some(fields) = word.strip_prefix('{') {
             own.fields = self::fields(fields)?;
         } else if let Some(times) = word.strip_prefix('*') {
@@ -119,7 +135,7 @@ fn exchange(words: &[String]) -> Result<http1::Exchange> {
             bytes.extend_from_slice(&last);
         }
     }
-    own.pieces = vec![bytes];
+    own.pieces.push(bytes);
     Ok(own)
 }
 
@@ -199,6 +215,9 @@ fn frame(words: &[String]) -> Result<http2::Frame> {
 
 impl Input {
     fn read(text: &str, line: &str) -> Result<Input> {
+        if ["rfc8996", "rfc9325"].contains(&text) {
+            return Ok(Input::Tls(openssl::Offer::read(line)?));
+        }
         let statements = statements(line)?;
         if text == "rfc9112" {
             let exchanges = statements.iter().map(|words| exchange(words)).collect::<Result<_>>()?;
@@ -231,17 +250,23 @@ impl Input {
 struct Nodes {
     http1: Side,
     http2: Side,
+    tls: Side,
 }
 
 impl Nodes {
     fn new(directory: &Path) -> Result<Nodes> {
-        Ok(Nodes { http1: http1::node(directory)?, http2: http2::node(directory)? })
+        Ok(Nodes {
+            http1: http1::node(directory)?,
+            http2: http2::node(directory)?,
+            tls: openssl::node(directory)?,
+        })
     }
 
     fn lines(&mut self, input: &Input) -> Result<Vec<String>> {
         match input {
             Input::Http1(case) => http1::lines_there(&mut self.http1, case),
             Input::Http2(case) => http2::lines_there(&mut self.http2, case),
+            Input::Tls(offer) => openssl::lines_there(&mut self.tls, offer),
         }
     }
 }
@@ -287,6 +312,9 @@ impl Suite for Profiles {
                             theirs.join("\n"),
                             gives.join("\n")
                         );
+                        if ONLY_IN_NODE.contains(&id.as_str()) {
+                            continue;
+                        }
                     }
                     let expected = json!({ "gives": gives, "notYet": given.not_yet.contains(profile) });
                     let request = json!({ "case": id, "profile": profile });
@@ -296,6 +324,12 @@ impl Suite for Profiles {
             }
         }
         ensure!(!cases.is_empty(), "no case in tests/profiles");
+        let is_gone = |own: &&&str| !known.contains_key(**own);
+        ensure!(
+            ONLY_IN_NODE.iter().find(is_gone).is_none(),
+            "no case {:?}",
+            ONLY_IN_NODE.iter().find(is_gone)
+        );
         cases.sort_by(|one, other| one.id.cmp(&other.id));
         Ok(cases)
     }
@@ -310,6 +344,7 @@ impl Suite for Profiles {
         let ours = match input {
             Input::Http1(case) => http1::lines(&mut ask, case, profile)?,
             Input::Http2(case) => http2::lines(&mut ask, case, profile)?,
+            Input::Tls(offer) => openssl::lines(&mut ask, offer)?,
         };
         Ok(match (json!(ours) == case.expected["gives"], case.expected["notYet"] == true) {
             (true, false) | (false, true) => Verdict::pass(),
@@ -333,6 +368,7 @@ pub fn given(options: &Options, whom: &str, text: &str, line: &str) -> Result<()
         (NODE, _) => Nodes::new(&options.node)?.lines(&input)?,
         (_, Input::Http1(case)) => http1::lines(&mut ask, case, if whom == STANDARD { "" } else { NODE })?,
         (_, Input::Http2(case)) => http2::lines(&mut ask, case, if whom == STANDARD { "" } else { NODE })?,
+        (_, Input::Tls(offer)) => openssl::lines(&mut ask, offer)?,
     };
     lines.iter().for_each(|line| println!("{line}"));
     Ok(())
@@ -353,7 +389,14 @@ mod tests {
         assert_eq!(own.exchanges[0].pieces, [b"A\r\n\x7f\"A\r\n\x7f\"b"]);
         assert!(own.exchanges[0].is_ended && !own.exchanges[1].is_ended);
         assert_eq!(own.exchanges[1].fields, [("A".into(), "b".into()), ("C".into(), "d".into())]);
-        for wrong in ["GET", "GET / \"a", "GET / a", r#"GET / "\q""#] {
+        let line = r#"POST / +"a;b" +"\"c" "D" then "E""#;
+        let Input::Http1(own) = Input::read("rfc9112", line).unwrap() else { panic!() };
+        assert_eq!(
+            (&own.exchanges[0].parts[..], own.exchanges.len()),
+            (&["a;b".to_string(), "\"c".to_string()][..], 1)
+        );
+        assert_eq!(own.exchanges[0].pieces, [b"D", b"E"]);
+        for wrong in ["GET", "GET / \"a", "GET / a", r#"GET / "\q""#, "GET / +a", "GET / +\"a"] {
             assert!(Input::read("rfc9112", wrong).is_err(), "{wrong}");
         }
     }

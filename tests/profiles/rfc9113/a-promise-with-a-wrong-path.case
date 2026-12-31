@@ -4,6 +4,7 @@ SETTINGS; GET /; PUSH_PROMISE+END_HEADERS 1 2 {:method: GET, :scheme: http, :aut
 
 standard:
 1: open
+2: refused with PROTOCOL_ERROR
 the connection goes on
 node:
 1: open

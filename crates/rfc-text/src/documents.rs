@@ -10,6 +10,8 @@ use crate::corrections;
 
 const PAGES: &str = "docs/spec-issues";
 const DIFFERENCES: &str = "DIFFERENCES.md";
+/// The section there with what the pinned Node does otherwise than a standard: its entries are about texts of every sub-project (spec 021 DEC-12).
+const NODE: &str = "Node";
 const DISAGREEMENTS: &str = "docs/disagreements.md";
 const OPEN_POINTS: &str = "docs/open-points.md";
 
@@ -117,7 +119,9 @@ impl Documents {
         }
         // An entry has its text in the title, a section of the departures too, and an open point in the first cell of its line.
         let differences = read(root, DIFFERENCES)?;
-        let entries = section(&differences, self.section).unwrap_or_default().split("\n### ").skip(1);
+        let entries = [self.section, NODE].into_iter();
+        let entries = entries
+            .flat_map(|title| section(&differences, title).unwrap_or_default().split("\n### ").skip(1));
         let disagreements = read(root, DISAGREEMENTS)?;
         let departures = disagreements.split("\n## ").skip(1);
         let open_points = read(root, OPEN_POINTS)?;
@@ -218,7 +222,7 @@ mod tests {
         write("docs/spec-issues/README.md", "\n| [one-page](one-page.md) | x |\n");
         write(
             "DIFFERENCES.md",
-            "\n## Texts\n\n### A (RFC 1 §1)\n\n- “a” ([one-page](docs/spec-issues/one-page.md))\n\n### B (RFC 1 §2)\n\n([other](docs/spec-issues/other.md))\n\n## Others\n\n### C (RFC 1)\n\n“z”\n",
+            "\n## Texts\n\n### A (RFC 1 §1)\n\n- “a” ([one-page](docs/spec-issues/one-page.md))\n\n### B (RFC 1 §2)\n\n([other](docs/spec-issues/other.md))\n\n## Others\n\n### C (RFC 1)\n\n“z”\n\n## Node\n\n### D (RFC 1 §3)\n\n- “f”\n",
         );
         write("docs/disagreements.md", "\n## RFC 1, a departure\n\n“b”\n");
         write("docs/open-points.md", "| RFC 1 §1 | “c” |\n| ES2026 | “y” |\n");
@@ -244,6 +248,6 @@ mod tests {
         let quoted: Vec<String> =
             own.quoted(&root).unwrap().into_iter().flat_map(|one| one.quotations).collect();
         std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(quoted, ["a", "d", "e", "a", "b", "c"]);
+        assert_eq!(quoted, ["a", "d", "e", "a", "f", "b", "c"]);
     }
 }

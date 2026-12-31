@@ -1,5 +1,6 @@
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 1/1 4fdcc7ddd1fa572e crypto
 1/10 f096bc70355bbda9 crypto
 1/11 ecf1e2534aafa8c8 crypto
@@ -56,7 +57,6 @@
 10.5.1/6 800b50fed47179cb crypto
 10.5.1/7 e3722c9a5409b1fe crypto
 10.5.1/8 c5620dcdc2355727 crypto
-10.5.1/9 165fb3474fa64799 crypto
 10.5.2/1 ab5fa82a47e2e7e7 crypto
 10.5.2/2 52e4c06af3b622e3 crypto
 10.5.2/3 03811089eeff1cd0 crypto
@@ -212,7 +212,6 @@
 3.3/3 13621f833f92e575 crypto
 3.3/4 1a3914be82b23cdb crypto
 3.3/5 eca3ef834cb995dc crypto
-3.3/6 6e40ba3b1eefd31a crypto
 3.3/7 e7d8654aed177984 crypto
 3.3/8 5891c991584c1425 crypto
 3.4/1 6e12bd00015e214f crypto
@@ -316,7 +315,6 @@
 5.1.1/11 e1475bc291d7cefd crypto
 5.1.1/12 6b8e31c34041d4ee crypto
 5.1.1/13 28ff2c136aa30b85 crypto
-5.1.1/14 91be29058f68344a crypto
 5.1.1/2 98195e69ff05c3f1 crypto
 5.1.1/3 cbb98bc8d13520e4 crypto
 5.1.1/4 57aeec5d691ba013 crypto
@@ -698,8 +696,6 @@
 6.5.2/1 6f105f727c2ef12d crypto
 6.5.2/10 02c5969ab8a2228c crypto
 6.5.2/11 951a3e3b4e7ce0f5 crypto
-6.5.2/12 e28fa76ec5092ca2 crypto
-6.5.2/13 65bfbfd987d8af75 crypto
 6.5.2/14 6de660f9fea69129 crypto
 6.5.2/15 2bd12de3c49deebd crypto
 6.5.2/16 35d35c804d34b48f crypto
@@ -782,14 +778,12 @@
 6.6/26 98fd847215311228 crypto
 6.6/27 8043ff2da687594a crypto
 6.6/28 1c4af49ad2a211b2 crypto
-6.6/29 2d94e4a508c4f0c7 crypto
 6.6/3 2558319e2348b299 crypto
 6.6/30 6f377d3c38126d2f crypto
 6.6/31 e25639dcbcb441a7 crypto
 6.6/32 b1b3498640f0524f crypto
 6.6/33 b985be17857eb9c2 crypto
 6.6/34 eb2a8477efbddd60 crypto
-6.6/35 d9b2a789011f18b7 crypto
 6.6/36 0498a34d52bbac22 crypto
 6.6/37 84909d5ff5deebad crypto
 6.6/38 76a680acca14ea50 crypto
@@ -855,10 +849,8 @@
 6.8/36 ac2fdf0837afd867 crypto
 6.8/37 14fd060d8a499440 crypto
 6.8/38 1ae4b66d385873f4 crypto
-6.8/39 5bde55b1c9f416e9 crypto
 6.8/4 2b3d54dfc9cc3823 crypto
 6.8/40 ddf176c637b55550 crypto
-6.8/41 07e1d4924b92babe crypto
 6.8/42 c38dc802cc910ee8 crypto
 6.8/43 a2ea21b4d62e0aa7 crypto
 6.8/44 4e972dc1b01c0f9b crypto
@@ -970,7 +962,6 @@
 8.1.1/10 15e15ddddd4fb47a crypto
 8.1.1/11 e389bedf82c96249 crypto
 8.1.1/12 9353ef851a7862da crypto
-8.1.1/13 c0720cf263bad759 crypto
 8.1.1/14 8c2be6dfc59c454b crypto
 8.1.1/2 0dbb69e2466c2832 crypto
 8.1.1/3 1c2a885f622371f3 crypto
@@ -978,7 +969,6 @@
 8.1.1/5 28e7e940e109dc59 crypto
 8.1.1/6 24f32a9b7916bb47 crypto
 8.1.1/7 44732a39d969c84a crypto
-8.1.1/8 b9a0ba02b198da7a crypto
 8.1.1/9 4c62989092f5c98b crypto
 8.1/1 5139b880a641cc3b crypto
 8.1/10 604f4254759d1965 crypto
@@ -996,14 +986,11 @@
 8.1/21 ad9b4d76ab3d0f63 crypto
 8.1/22 b362fc09a636612f crypto
 8.1/23 6633b2c6e12d5d10 crypto
-8.1/24 7646a59d686f1a5f crypto
-8.1/25 5e144da36141034c crypto
 8.1/26 754f437c716b9901 crypto
 8.1/3 9ddda1467159456a crypto
 8.1/4 4b8cba616e1ead9f crypto
 8.1/5 a445295541f3955e crypto
 8.1/6 e4ef05a8d8d4cbb4 crypto
-8.1/7 fd4f363b3685c9bb crypto
 8.1/8 1f43f104b44a6e99 crypto
 8.1/9 4caec8369b91e8a4 crypto
 8.2.1/1 3d5ab1501f3c42f0 crypto
@@ -1011,7 +998,6 @@
 8.2.1/11 90f65bf66ada22ab crypto
 8.2.1/12 b6a49b52d14aa416 crypto
 8.2.1/13 1047e1f754d17881 crypto
-8.2.1/14 03bcfe3af88c7332 crypto
 8.2.1/15 4f6f58e9570ab286 crypto
 8.2.1/2 ed84e4b3b76d76b9 crypto
 8.2.1/3 ed730dff4dd8bb27 crypto
@@ -1042,7 +1028,6 @@
 8.3.1/1 f08ad01d1d75c65b crypto
 8.3.1/10 a9421d525a410356 crypto
 8.3.1/11 9e03a47ef7dc19c3 crypto
-8.3.1/12 9662797fa755ebd9 crypto
 8.3.1/13 7862aaa184636461 crypto
 8.3.1/14 76ecbab8aa650b01 crypto
 8.3.1/15 e2c885bff86079a4 crypto
@@ -1069,7 +1054,6 @@
 8.3.1/6 776561621405bb92 crypto
 8.3.1/7 cb3d8330451fc778 crypto
 8.3.1/8 1d344fc0b43b3231 crypto
-8.3.1/9 ab0eef0373901722 crypto
 8.3.2/1 93f924f3b76542ef crypto
 8.3.2/2 1501a656e5104564 crypto
 8.3.2/3 d2d292284f41ff76 crypto
@@ -1091,16 +1075,13 @@
 8.4.1/12 074cc69beb418655 crypto
 8.4.1/13 1db2dd859f67e7b3 crypto
 8.4.1/14 3c39e72134d0d784 crypto
-8.4.1/15 bcb7e9973a0d10af crypto
 8.4.1/16 1cface155e9c5950 crypto
 8.4.1/17 908eb777268cfe6e crypto
 8.4.1/2 d1e8e82eca032880 crypto
 8.4.1/3 d69905a7a1357095 crypto
 8.4.1/4 3ac05e20c17c9099 crypto
 8.4.1/5 418835b1e5a50e81 crypto
-8.4.1/6 771e35e447eef09c crypto
 8.4.1/7 a426ae36dbcffd14 crypto
-8.4.1/8 ecbf6e8a2daf443f crypto
 8.4.1/9 da3ddd48b6c877dd crypto
 8.4.2/1 c19d077dc0ee330f crypto
 8.4.2/10 1c3c6c85a126d199 crypto
@@ -1124,15 +1105,12 @@
 8.4/15 df734595e99e1f38 crypto
 8.4/16 5fafdc729ab1c37a crypto
 8.4/17 a2a1a9ca1c79a910 crypto
-8.4/18 ed99a25a2374c718 crypto
 8.4/19 be766eba8146b570 crypto
 8.4/2 e70777cf3dee47ac crypto
 8.4/20 babd65a705e9b4f7 crypto
 8.4/21 d5fe22eba3b050fe crypto
 8.4/22 84c3309416bbf027 crypto
 8.4/23 c1c25b7542a9eb4b crypto
-8.4/24 7023c654b796ea52 crypto
-8.4/25 6c20903a0557af0c crypto
 8.4/3 0826decdd6b13d31 crypto
 8.4/4 380a7c811ebf1e74 crypto
 8.4/5 6988f1b304cef3a3 crypto
@@ -1167,7 +1145,6 @@
 8.6/2 4d9092ebe833b38c crypto
 8.6/3 b9c094d5d6f3e3db crypto
 8.7/1 79da734659cde86c crypto
-8.7/10 1d527773cee7c283 crypto
 8.7/11 0bac053fd19f54af crypto
 8.7/12 2816483d37a1747e crypto
 8.7/13 f10868bce03555d9 crypto
@@ -1178,7 +1155,6 @@
 8.7/6 cdf892f180cebe44 crypto
 8.7/7 f3d5a6c6574315b8 crypto
 8.7/8 99950f9fad802de9 crypto
-8.7/9 7645ae7d9ce125fe crypto
 8.8.1/1 f64724e583ecd847 crypto
 8.8.1/2 ba9af38220c32ae6 crypto
 8.8.1/3 f31230657b036009 crypto
@@ -1253,7 +1229,6 @@
 9.2.3/10 b7615e39e6887654 crypto
 9.2.3/11 a5552efeb97aab53 crypto
 9.2.3/2 29c432262a86b8a2 crypto
-9.2.3/3 a312840702c47f3a crypto
 9.2.3/4 8beb670c0751248d crypto
 9.2.3/5 24ed04717757e280 crypto
 9.2.3/6 bfc14c17294134ae crypto

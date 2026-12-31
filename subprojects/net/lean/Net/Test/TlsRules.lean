@@ -88,6 +88,24 @@ def offers : Bool :=
 
 #guard offers
 
+/-- spec 069 FR10, FR22: who asks for a version before TLS 1.2 (RFC 8996, 4 and 5), or for a suite with NULL or RC4 (RFC 9325,
+4.1), is told that, also in datagrams, whose numbers go down (RFC 9147, 5.3). An offer that is none for something else has
+no such reason, and neither has a good one. -/
+def offers_that_nobody_may_make : Bool :=
+  let old : Offer := { versions := [0x0304, 0x0303], suites := [.TLS_AES_128_GCM_SHA256] }
+  let datagrams (last : ProtocolVersion) : Offer :=
+    { carrier := .datagrams, isCompatible := false, versions := [0xfefc, 0xfefd, last] }
+  let why (own : Offer) : Bool × Option Refusal := (own.isValid, own.refusal?)
+  why old == (true, none) && why { old with versions := [0x3a3a, 0x0304, 0x0303] } == (true, none) &&
+    why (datagrams 0x3a3a) == (true, none) && why { old with groups := [] } == (false, none) &&
+  [0x0302, 0x0301, 0x0300, 0x0002].all (fun version => why { old with versions := [0x0304, version] } ==
+    (false, some .oldVersion)) && why (datagrams 0xfeff) == (false, some .oldVersion) &&
+  [.TLS_ECDHE_RSA_WITH_NULL_SHA, .TLS_RSA_WITH_NULL_SHA256, .TLS_RSA_WITH_RC4_128_SHA].all (fun suite =>
+    why { old with suites := old.suites ++ [suite] } == (false, some .weakSuite)) &&
+  -- TLS_RSA_WITH_DES_CBC_SHA, whose name no text of TLS 1.2 has: a number that nobody knows.
+  why { old with suites := old.suites ++ [⟨0x0009⟩] } == (false, none)
+
+#guard offers_that_nobody_may_make
 
 /-- Random bytes that are none. -/
 def chance : Chance :=

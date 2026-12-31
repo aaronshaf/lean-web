@@ -310,9 +310,11 @@ fn answer(random: &mut Random, method: &str, is_last: bool) -> (Vec<u8>, bool) {
         _ => (1, 1),
     };
     let version = format!("{major}.{minor}");
+    // What llhttp takes for the same.
+    let name = if random.percent(1) { random.pick(&["RTSP", "ICE", "http", "HTTPS"]) } else { "HTTP" };
     let (status, reason) = random.pick(&REASONS);
     let (status, reason) = if status == 101 && !is_last { (200, "OK") } else { (status, reason) };
-    out.extend(format!("HTTP/{version} {status:03} ").bytes());
+    out.extend(format!("{name}/{version} {status:03} ").bytes());
     out.extend(reason.chars().map(|c| u8::try_from(u32::from(c)).unwrap_or(b'?')));
     out.extend(b"\r\n");
     let size = random.pick(&[0, 1, 2, 10, 17, 300, 5_000]);
@@ -408,6 +410,15 @@ impl Case {
         let count = 1 + random.below(3);
         let mut exchanges: Vec<Exchange> =
             (1..=count).map(|i| Exchange::random(random, i == count)).collect();
+        // A piece of another response can come with the last one, or all of it.
+        if random.percent(3)
+            && let Some(last) = exchanges.last_mut()
+        {
+            let (more, _) = answer(random, "GET", true);
+            let mut bytes = last.pieces.concat();
+            bytes.extend(&more[..random.below(more.len().min(300) + 1)]);
+            last.pieces = random.pieces(&bytes);
+        }
         let is_changed = random.percent(50);
         if is_changed && let Some(last) = exchanges.last_mut() {
             let mut bytes = last.pieces.concat();

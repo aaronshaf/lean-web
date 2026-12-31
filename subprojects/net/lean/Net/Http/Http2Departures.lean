@@ -5,24 +5,24 @@ import Net.Http.Http2Connection
 
 The machine of `Net.Http.Http2Connection` goes by RFC 9113. A stack that does something else stands in front of it: it looks at
 each frame first, and lets the machine have what it has nothing to say about. So every difference has a field here with the
-stack that has it (spec 069 FR22), and `docs/disagreements.md` has the same list for people. The values of a stack are in its
-profile.
+stack that has it (spec 069 FR22, DEC-15): in `Leeway` where the texts leave it open, which a program can have too, and in
+`Departures` where it goes against them. The values of a stack are in its profile.
 -/
 
 namespace Net.Http2
 
 open Net.Http
 
-/-- What a stack does otherwise than the reference with the frames of a server. -/
-structure Departures where
-  /-- `PRIORITY` is not looked at but for its size, also on stream 0, where it "MUST" be an error (RFC 9113, 6.3), and
-  `PRIORITY_UPDATE` is a type that nobody knows, where a client "MUST respond with a connection error" (RFC 9218, 7.1):
-  nghttp2. -/
-  ignoresPriorities : Bool := false
-  /-- What comes on a stream that is closed is dropped, however it was closed, also data, which are a stream error STREAM_CLOSED
-  (RFC 9113, 6.1), and nobody looks at their padding: nghttp2. A promise on one is dropped too, and its stream refused (RFC
-  9113, 6.6). -/
+/-- What a stack does where the texts let it choose, or say nothing. `docs/open-points.md` has each. -/
+structure Leeway where
+  /-- What comes on a stream that is closed is dropped, however it was closed: "An endpoint can perform this minimal processing
+  for all streams that are in the "closed" state" (RFC 9113, 5.1). It can also take a head or a promise there for an error of the
+  connection, and by another sentence data there are one of the stream (RFC 9113, 6.1). The stream of such a promise is refused
+  (RFC 9113, 6.6), and behind a `GOAWAY` of ours no promise counts: nghttp2. -/
   dropsBehindEnd : Bool := false
+  /-- What the path and the host of a promised request look like is asked with every scheme, where the text says it for `http` and
+  `https` only (RFC 9113, 8.3.1): nghttp2. -/
+  checksEveryScheme : Bool := false
   /-- Data and heads behind the end of a message, and data before any head, end the connection, for "an endpoint MAY choose to
   treat a stream error as a connection error" (RFC 9113, 5.4.1): nghttp2. -/
   endsForOrder : Bool := false
@@ -33,14 +33,15 @@ structure Departures where
   many data are an error of their stream (RFC 9113, 4.2 and 6.3): nghttp2. -/
   endsForSizes : Bool := false
   /-- A padded frame without a byte is an error PROTOCOL_ERROR of the connection, where it is too small for what it has to have
-  (RFC 9113, 4.2): nghttp2. -/
+  (RFC 9113, 4.2), for "a generic error code (such as PROTOCOL_ERROR or INTERNAL_ERROR) can always be used in place of more
+  specific error codes" (RFC 9113, 5.4): nghttp2. -/
   endsForNoPadding : Bool := false
+  /-- Content where there is none, and more of it than its length says, ends the connection with INTERNAL_ERROR, where it is an
+  error PROTOCOL_ERROR of the stream (RFC 9113, 8.1.1), by the same sentence and that of `endsForOrder`: Node. -/
+  endsForLength : Bool := false
   /-- An answer to a `PING` that nobody has sent ends the connection with INTERNAL_ERROR: Node. RFC 9113, 6.7 says nothing of
   it. -/
   endsForPongs : Bool := false
-  /-- Content where there is none, more of it than its length says, or behind an interim response does that too, where it is an
-  error PROTOCOL_ERROR of the stream (RFC 9113, 8.1 and 8.1.1): Node. -/
-  endsForLength : Bool := false
   /-- A `GOAWAY` with an error ends the connection at once, though what the server still handles goes on (RFC 9113, 6.8):
   Node. -/
   endsWithPeer : Bool := false
@@ -48,12 +49,28 @@ structure Departures where
   PROTOCOL_ERROR. "Endpoints MUST NOT increase the value" (RFC 9113, 6.8), but no text says what who receives it does:
   nghttp2. -/
   checksLast : Bool := false
-  /-- A `RST_STREAM` with NO_ERROR is the end of a message, though only one behind a whole response says that nothing is wrong
-  (RFC 9113, 8.1): Node. -/
-  takesResetForEnd : Bool := false
   /-- An error code that nobody knows is handed on as it is. It "MAY be treated by an implementation as being equivalent to
   INTERNAL_ERROR" (RFC 9113, 7): Node. -/
   keepsCodes : Bool := false
+  /-- A length is one number and there once in a head and its trailers, and one in the trailers has to be right. None is in an
+  interim response, and one of 0 is left out of a 204, where any other is an error. "A server MUST NOT send" these (RFC 9110,
+  8.6), but no text says what who receives them does: nghttp2. -/
+  checksLengths : Bool := false
+deriving DecidableEq, Repr
+
+/-- What a stack does although a text says something else. The profile of a browser has these, for it does what its browser does;
+for Node they are there for the comparison with it alone, and `DIFFERENCES.md` has each. -/
+structure Departures extends Leeway where
+  /-- `PRIORITY` is not looked at but for its size, also on stream 0, where it "MUST" be an error (RFC 9113, 6.3), and
+  `PRIORITY_UPDATE` is a type that nobody knows, where a client "MUST respond with a connection error" (RFC 9218, 7.1):
+  nghttp2. -/
+  ignoresPriorities : Bool := false
+  /-- A `DATA` frame without a byte is passed over behind an interim response, where it is an extraneous frame that makes the
+  response malformed (RFC 9113, 8.1.1): Node. -/
+  takesEmptyData : Bool := false
+  /-- A `RST_STREAM` with NO_ERROR is the end of a message, though only one behind a whole response says that nothing is wrong
+  (RFC 9113, 8.1): Node. -/
+  takesResetForEnd : Bool := false
   /-- A field whose name or value has something in it that it cannot have is left out, where the message is malformed (RFC 9113,
   8.2.1), but for one with a capital letter in its name, and for pseudo-fields: nghttp2. -/
   dropsBadFields : Bool := false
@@ -61,15 +78,10 @@ structure Departures where
   is not safe or has content is an error of the promised stream (RFC 9113, 8.4 and 8.4.1): nghttp2. -/
   takesAnyPromise : Bool := false
   /-- The path of a promised request can have any byte in it but control characters and a space, and its host those that stand
-  in some host, where others than the grammar has make the request malformed (RFC 9113, 8.3); and so it is with every scheme,
-  also one that says nothing of these: nghttp2. -/
+  in some host, where others than the grammar has make the request malformed (RFC 9113, 8.3): nghttp2. -/
   takesAnyPath : Bool := false
   /-- `te: trailers` can be in a response too, where RFC 9113, 8.2.2 has it in a request only: nghttp2. -/
   takesTe : Bool := false
-  /-- A length is one number and there once in a head and its trailers, and one in the trailers has to be right. None is in an
-  interim response, and one of 0 is left out of a 204, where any other is an error. "A server MUST NOT send" these (RFC 9110,
-  8.6), but no text says what who receives them does: nghttp2. -/
-  checksLengths : Bool := false
 deriving DecidableEq, Repr
 
 /-- A connection as a stack has it. nghttp2 reads all that has come at once before it sends anything, so what it does behind an
@@ -110,13 +122,17 @@ def Departures.told? (departs : Departures) (isRequest : Bool) (trailing : Optio
     guard (lengths.isEmpty || status.data[0]? != some 0x31)
     return kept
 
-/-- Whether `takesAnyPath` lets the path and the host of a request pass. -/
+/-- Whether the scheme of a request is one of the two for which RFC 9113, 8.3.1 says what its path looks like. -/
+def isOfWeb (all : Fields) : Bool :=
+  (all.value? ":scheme").any fun scheme => (defaultPort (lower scheme)).isSome
+
+/-- Whether `takesAnyPath` or `checksEveryScheme` lets the path and the host of a request pass. -/
 def isAnyRequest (all : Fields) : Bool :=
   let isPath (own : Bytes) : Bool := own.size != 0 && own.toList.all fun b => 0x21 ≤ b && b != 0x7f
   let isHost (own : Bytes) : Bool := own.size != 0 && own.toList.all fun b =>
     let c := Char.ofNat b.toNat
     b < 0x80 && (c.isAlphanum || "!$%&'()*+,-.:;=[]_~".toList.contains c)
-  let isWeb := (all.value? ":scheme").any fun scheme => (defaultPort (lower scheme)).isSome
+  let isWeb := isOfWeb all
   let isOptions := all.value? ":method" == some "OPTIONS".toUTF8
   (all.value? ":path").any (fun path => isPath path && (!isWeb || path.data[0]? == some 0x2f || isOptions &&
     path == "*".toUTF8)) &&
@@ -134,7 +150,8 @@ def Stack.takeBlock (isAuthoritative : Head → Bool) (stack : Stack) (block : B
         else some stream.inbound.received
     let told := (stack.departs.told? block.promised.isSome (if block.promised.isSome then none
       else trailing) fields).filter fun told =>
-      block.promised.isNone || !stack.departs.takesAnyPath || isAnyRequest told
+      block.promised.isNone || isAnyRequest told ||
+        !(if isOfWeb told then stack.departs.takesAnyPath else stack.departs.checksEveryScheme)
     match told, block.promised with
     | none, none => own.failed (.stream block.id ErrorCode.PROTOCOL_ERROR)
     -- A promise of nothing, for the machine to refuse.
@@ -204,13 +221,12 @@ def Stack.look (isAuthoritative : Head → Bool) (stack : Stack) (frame : Frame)
     let stream ← own.stream? id
     if departs.endsForOrder && !stack.begun.contains id then return own.fail ErrorCode.PROTOCOL_ERROR
     if departs.endsForWindows && stream.receiveWindow < (data.payload : Int) then return own.fail ErrorCode.FLOW_CONTROL_ERROR
-    if !departs.endsForLength then none
     let isWrong := match stream.inbound.data data.data with
       | .error _ => true
       | .ok _ => false
-    if isWrong && data.data.size != 0 then return own.fail ErrorCode.INTERNAL_ERROR
-    -- Data without a byte say nothing, also behind an interim response.
-    if isWrong && !data.end_stream_flag then return own.countData data.payload
+    if !isWrong then none
+    if data.data.size != 0 then if departs.endsForLength then return own.fail ErrorCode.INTERNAL_ERROR else none
+    if departs.takesEmptyData && stack.begun.contains id && !data.end_stream_flag then return own.countData data.payload
     none
   | .window_update update => do
     let stream ← own.stream? update.stream_identifier

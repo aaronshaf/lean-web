@@ -3,7 +3,7 @@
 SETTINGS; GET /; WINDOW_UPDATE 1 0
 
 standard:
-1: reset with PROTOCOL_ERROR
+1: reset with PROTOCOL_ERROR, refused with PROTOCOL_ERROR
 the connection goes on
 node:
 1: not done

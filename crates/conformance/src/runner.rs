@@ -237,7 +237,12 @@ impl Worker {
 
     /// What its requests took since somebody asked for it last.
     pub fn took(&mut self) -> Took {
-        std::mem::take(&mut self.took)
+        let mut took = std::mem::take(&mut self.took);
+        // The system keeps the most that a process ever had, so that it is asked once, and not behind each request.
+        if let Some(process) = &self.process {
+            took.megabytes = took.megabytes.max(says(process.child.id(), "VmHWM:"));
+        }
+        took
     }
 
     /// Ask one request and wait for how it ends. An error only if no runner can be started.
@@ -310,7 +315,6 @@ impl Process {
 
     fn answer<A: DeserializeOwned>(&mut self, limits: Limits, seat: Option<&Seated>) -> (Outcome<A>, Took) {
         let process = self.child.id();
-        let mut had = Had::of(process);
         let mut gave_way = false;
         let look = || {
             if let Some(used) = memory(process).filter(|used| *used > limits.memory) {
@@ -323,7 +327,8 @@ impl Process {
             }
             Ok(())
         };
-        let outcome = match processors::receive_while(&self.lines, &mut had, limits.time, look) {
+        let (received, time) = processors::receive_and_count(&self.lines, process, limits.time, look);
+        let outcome = match received {
             Ok(Received::It(Ok(line))) => match serde_json::from_str(&line) {
                 Ok(answer) => Outcome::Answer(answer),
                 Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", excerpt(&line))),
@@ -333,7 +338,10 @@ impl Process {
             Ok(Received::TooLate) => Outcome::OutOfTime,
             Err(used) => Outcome::OutOfMemory(used),
         };
-        (outcome, Took { time: had.until_now(), megabytes: says(process, "VmHWM:"), gave_way })
+        // One that goes on is asked for its memory when somebody wants to know it (`Worker::took`).
+        let goes_on = matches!(outcome, Outcome::Answer(_));
+        let megabytes = if goes_on { None } else { says(process, "VmHWM:") };
+        (outcome, Took { time, megabytes, gave_way })
     }
 
     /// Stop the runner, whatever it is doing.
@@ -512,6 +520,9 @@ mod tests {
                 other => panic!("{other:?}"),
             }
         }
+        // What all of them took is there for who asks once behind them.
+        let took = worker.took();
+        assert!(!took.time.is_zero() && (took.megabytes.is_some() || !cfg!(target_os = "linux")), "{took:?}");
     }
 
     /// spec 004 FR4: a runner that hangs, crashes, takes too much memory or answers nonsense gives

@@ -8,4 +8,5 @@ standard:
 the connection goes on
 node:
 1: open
+2: refused with PROTOCOL_ERROR
 the connection goes on

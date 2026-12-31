@@ -60,16 +60,12 @@
   The ECDSA_sign mechanism is usable with any of the non-anonymous ECC key
 3/3 Net.Tls12.isOfType
   Note that client certificates with EdDSA public keys also use this
-3/4 out what a server does is a choice
-  The server can request ECC-based client authentication by including this
 3/5 Net.Tls12.Identity.of
   The client must check if it possesses a certificate appropriate for the
 3/6 Net.Tls12.Identity.of
   If these conditions are not met, the client SHOULD send a client
 3/7 Net.Tls12.Client.finish
   In this case, the ClientKeyExchange MUST be sent as described in Section
-3/8 out what a server does is a choice
-  If the server requires client authentication, it may respond with a fatal
 3/9 Net.Tls12.Client.finish
   If the client has an appropriate certificate and is willing to use it for
 3/10 reader
@@ -90,22 +86,14 @@
   They follow the general approach outlined in [RFC4366]; message details
 4/5 Net.Tls12.helloFor, Net.Tls13.Offer.extensions
   The client enumerates the curves it supports and the point formats it can
-4/6 out what a server does is a choice
-  The server similarly enumerates the point formats it can parse by
 4/7 Net.Tls12.helloFor, Net.Tls13.Offer.extensions
   A TLS client that proposes ECC cipher suites in its ClientHello message
-4/8 out what a server does is a choice
-  Servers implementing ECC cipher suites MUST support these extensions, and
 4/9 reader
   This eliminates the possibility that a negotiated ECC handshake will be
 4/11 reader
   A client that proposes ECC cipher suites may choose not to include these
-4/12 out what a server does is a choice
-  In this case, the server is free to choose any one of the elliptic curves
 4/13 reader
   That section also describes the structure and processing of these
-4/14 out what a server does is a choice
-  In the case of session resumption, the server simply ignores the
 4/15 reader
   These extensions only play a role during handshakes negotiating a new
 5/1 reader
@@ -154,18 +142,8 @@
   If the Supported Point Formats Extension is indeed sent, it MUST contain
 5.1/19 head
   Actions of the receiver:
-5.1/20 out what a server does is a choice
-  A server that receives a ClientHello containing one or both of these
-5.1/21 out what a server does is a choice
-  One of the proposed ECC cipher suites must be negotiated only if the
 5.1/22 reader
   NOTE: A server participating in an ECDHE_ECDSA key exchange may use
-5.1/23 out what a server does is a choice
-  The server MUST consider the extensions in both cases.
-5.1/24 out what a server does is a choice
-  If a server does not understand the Supported Elliptic Curves Extension,
-5.1/25 out what a server does is a choice
-  Depending on what other cipher suites are proposed by the client and
 5.1.1/1 reader
   RFC 4492 defined 25 different curves in the NamedCurve registry (now
 5.1.1/2 reader
@@ -218,8 +196,6 @@
   For backwards compatibility purposes, the point format list extension MAY
 5.1.2/6 reader
   RFC 4492 specified that if this extension is missing, it means that only
-5.1.2/7 out what a server does is a choice
-  If the client sends the extension and the extension does not contain the
 5.1.2/8 reader
   The ECPointFormat name space (now titled "TLS EC Point Formats") is
 5.1.2/9 reader
@@ -250,16 +226,12 @@
   Structure of this extension:
 5.2/7 Net.Tls12.ECPointFormatList.codec
   The server's Supported Point Formats Extension has the same structure as
-5.2/8 out what a server does is a choice
-  Items in ec_point_format_list here are ordered according to the server's
 5.2/9 reader
   Note that the server MAY include items that were not found in the
 5.2/10 reader
   However, without extensions, this specification allows exactly one point
 5.2/11 head
   Actions of the sender:
-5.2/12 out what a server does is a choice
-  A server that selects an ECC cipher suite in response to a ClientHello
 5.2/13 Net.Tls12.valueOf?
   The Supported Point Formats Extension, when used, MUST contain the value
 5.2/14 head
@@ -294,10 +266,6 @@
   Identical to the TLS Certificate format.
 5.3/13 head
   Actions of the sender:
-5.3/14 out what a server does is a choice
-  The server constructs an appropriate certificate chain and conveys it to
-5.3/16 out what a server does is a choice
-  A server that cannot satisfy this requirement MUST NOT choose an ECC
 5.3/17 head
   Actions of the receiver:
 5.3/18 Net.Tls12.isForSuite, Net.Tls12.Client.checkSubject
@@ -380,10 +348,6 @@
   The digitally-signed element is encoded as an opaque vector <0..2^16-1>,
 5.4/47 head
   Actions of the sender:
-5.4/48 out what a server does is a choice
-  The server selects elliptic curve domain parameters and an ephemeral ECDH
-5.4/49 out what a server does is a choice
-  It conveys this information to the client in the ServerKeyExchange
 5.4/50 head
   Actions of the receiver:
 5.4/51 Net.Tls12.Client.takeKeyExchange, Net.Tls12.Client.checkSubject
@@ -412,12 +376,8 @@
   struct { PointConversionForm form; opaque X[coordinate_length]; opaque
 5.5/1 head
   When this message is sent:
-5.5/2 out what a server does is a choice
-  This message is sent when requesting client authentication.
 5.5/3 head
   Meaning of this message:
-5.5/4 out what a server does is a choice
-  The server uses this message to suggest acceptable client authentication
 5.5/5 head
   Structure of this message:
 5.5/6 head
@@ -432,8 +392,6 @@
   These mechanisms saw very little implementation, so this specification is
 5.5/11 head
   Actions of the sender:
-5.5/12 out what a server does is a choice
-  The server decides which client authentication methods it would like to
 5.5/13 head
   Actions of the receiver:
 5.5/14 Net.Tls12.isWanted
@@ -466,8 +424,6 @@
   The client constructs an appropriate certificate chain and conveys it to
 5.6/14 head
   Actions of the receiver:
-5.6/15 out what a server does is a choice
-  The TLS server validates the certificate chain, extracts the client's
 5.7/1 head
   When this message is sent:
 5.7/2 Net.Tls12.Client.finish
@@ -502,8 +458,6 @@
   The format is the same as in Section 5.4.
 5.7/17 head
   Actions of the receiver:
-5.7/18 out what a server does is a choice
-  The server retrieves the client's ephemeral ECDH public key from the
 5.8/1 head
   When this message is sent:
 5.8/2 Net.Tls12.Client.finish
@@ -538,8 +492,6 @@
   It uses the private key corresponding to its certified public key to
 5.8/17 head
   Actions of the receiver:
-5.8/18 out what a server does is a choice
-  The server extracts the client's signature from the CertificateVerify
 5.9/1 text rfc5480#2
   X.509 certificates containing ECC public keys or signed using ECDSA MUST
 5.9/2 text rfc8410#4

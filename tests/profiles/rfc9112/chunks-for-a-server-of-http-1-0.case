@@ -1,0 +1,10 @@
+# Chunks go only to a server that is known to have HTTP/1.1, but this one has said that it has 1.0 (RFC 9112 §6.1).
+
+GET / "HTTP/1.0 204 No\r\nConnection: keep-alive\r\n\r\n"; POST / +"a" "HTTP/1.0 204 No\r\n\r\n"
+
+standard:
+response 1.0 204 "No" [Connection: keep-alive] with "" (kept)
+does not send it
+node:
+response 1.0 204 "No" [Connection: keep-alive] with "" (kept)
+response 1.0 204 "No" [] with ""

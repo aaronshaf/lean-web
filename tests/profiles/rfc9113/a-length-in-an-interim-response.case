@@ -6,5 +6,5 @@ standard:
 1: interim [:status: 103; content-length: 1], final [:status: 200], done
 the connection goes on
 node:
-1: reset with PROTOCOL_ERROR
+1: reset with PROTOCOL_ERROR, refused with PROTOCOL_ERROR
 the connection goes on

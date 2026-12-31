@@ -115,6 +115,9 @@ pub fn is_library(name: &str) -> bool {
     libraries().any(|library| library == name)
 }
 
+/// Modules that are there for a comparison alone, and who may import them beside tests. Node does what the standards say, and has nothing of what the pinned one does otherwise (spec 021 DEC-12, spec 069 DEC-15).
+const COMPARED: &[(&str, &[&str])] = &[("Net.Profile.Node", &["Net.Run.Connections"])];
+
 /// Every library a library may import.
 fn allowed(library: &str) -> BTreeSet<&'static str> {
     let mut found = BTreeSet::new();
@@ -169,6 +172,17 @@ fn check_imports(modules: &[Module]) -> Vec<Finding> {
                 let message = format!(
                     "{} holds others to something, and only tests import it (spec 003 FR2)",
                     import.module
+                );
+                findings.push(Finding::new(path, import.line, message));
+            }
+            let compared = COMPARED.iter().find(|(own, _)| *own == import.module);
+            if let Some((own, by)) = compared
+                && !is_test(&module.name)
+                && !by.contains(&module.name.as_str())
+            {
+                let message = format!(
+                    "{own} is there for a comparison alone, and only {} and tests import it (spec 069 DEC-15)",
+                    by.join(", ")
                 );
                 findings.push(Finding::new(path, import.line, message));
             }
@@ -406,6 +420,31 @@ mod tests {
         assert!(refused("lean/Ecma/A.lean", "Ecma.BTest") && refused("lean/Ecma/A.lean", "Ecma.Test"));
         assert!(!refused("lean/Ecma/ATest.lean", "Ecma.Test"));
         assert!(!refused("lean/Run/A.lean", "Host.Test.Program"));
+    }
+
+    /// spec 069 FR22, spec 021 FR25: nothing goes through what the pinned Node does otherwise than a standard but the comparison with it, which is one module of the runner, and the tests; and both are there.
+    #[test]
+    fn what_node_does_is_for_the_comparison_alone() {
+        let refused = |path: &str| {
+            let found = check_imports(&[Module::new(path, "import Net.Profile.Node\n")]);
+            found.iter().any(|finding| finding.message.contains("for a comparison alone"))
+        };
+        let library = "subprojects/net/lean/Net";
+        assert!(
+            refused(&format!("{library}/Http/Http1.lean")) && refused(&format!("{library}/Run/Main.lean"))
+        );
+        assert!(refused("lean/Node/Http.lean"));
+        assert!(
+            !refused(&format!("{library}/Run/Connections.lean"))
+                && !refused(&format!("{library}/Test/Http1.lean"))
+        );
+        let repo = Repo::find().unwrap();
+        for (own, by) in COMPARED {
+            for module in [own].into_iter().chain(*by) {
+                let path = format!("subprojects/net/lean/{}.lean", module.replace('.', "/"));
+                assert!(repo.path(&path).is_file(), "{path}");
+            }
+        }
     }
 
     /// spec 003 FR2, spec 060 FR2: no library imports one above it: the machine names neither a concrete model

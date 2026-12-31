@@ -1,0 +1,8 @@
+# Nobody may negotiate a cipher suite that encrypts nothing (RFC 9325 §4.1).
+
+1.2 c010 ECDHE-RSA-NULL-SHA
+
+standard:
+offers nothing: weakSuite
+node:
+both ends speak TLS 1.2 with ECDHE-RSA-NULL-SHA

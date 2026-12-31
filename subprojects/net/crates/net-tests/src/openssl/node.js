@@ -97,7 +97,7 @@ async function settle() {
   }
 }
 
-const VERSIONS = { 771: "TLSv1.2", 772: "TLSv1.3" };
+const VERSIONS = { 769: "TLSv1", 770: "TLSv1.1", 771: "TLSv1.2", 772: "TLSv1.3" };
 const versions = (own) => ({ minVersion: VERSIONS[Math.min(...own)], maxVersion: VERSIONS[Math.max(...own)] });
 
 // How an end says what happens to it.
@@ -110,7 +110,7 @@ function follow(socket, events, exported) {
     const { label, context, size } = exported;
     const value = socket.exportKeyingMaterial(size, label, context === undefined ? undefined : Buffer.from(context, "hex"));
     say({
-      is: "complete", version: socket.getProtocol() === "TLSv1.3" ? 772 : 771, name: socket.getCipher().name,
+      is: "complete", version: Number(Object.keys(VERSIONS).find((own) => VERSIONS[own] === socket.getProtocol())), name: socket.getCipher().name,
       protocol: socket.alpnProtocol || null, isResumed: socket.isSessionReused(), exported: value.toString("hex"),
     });
   };
@@ -165,20 +165,21 @@ function accept(out, exported) {
   return { end, socket, events };
 }
 
+// Bytes on their way to the other end. They come when whoever has written them is done with that, as with a network: Node's client does not see an alert that comes in the middle of
+// its own flight.
+function carry(chunk, to) {
+  steps++;
+  if (chunk) setImmediate(() => { steps++; to().push(chunk); });
+}
+
 // Node's own client at the same server, so many times, each with the session of the time before.
 async function both(own, times) {
   const outcomes = [];
   let session;
   for (let i = 0; i < times; i++) {
     let client;
-    const { end, socket: far, events: theirs } = accept((chunk) => {
-      steps++;
-      if (chunk) client.push(chunk);
-    }, own.exports);
-    client = new End((chunk) => {
-      steps++;
-      if (chunk) end.push(chunk);
-    });
+    const { end, socket: far, events: theirs } = accept((chunk) => carry(chunk, () => client), own.exports);
+    client = new End((chunk) => carry(chunk, () => end));
     const identity = own.own ? key(own.own, "client") : {};
     const events = [];
     let near;

@@ -10,10 +10,11 @@ It is the client's end of a connection, and whoever asks carries its bytes. `ask
 digits:
 
 - `http1` begins a connection of HTTP/1.1. `reader` has what it does with bytes that are no HTTP, by the names of
-  `Net.Http1.Reader`, or `profile` is `node`. `server` is the version that the server is known to have, `[1, 1]`, without which
+  `Net.Http1.Reader`, and `leeway` what else the texts leave open, by those of `Net.Http1.Leeway`; or `profile` is `node`, which
+  is there for the comparison with it. `server` is the version that the server is known to have, `[1, 1]`, without which
   no request goes out in chunks (RFC 9112, 6.1); `honorsKeepAlive`, `pipelines` and `isAfterLoss` can be there.
 - `http2` begins one of HTTP/2 with its `settings`, `[<number>, <value>]`, or those that go with the choices, and with
-  `choices`, by the names of `Net.Http2.Choices`, or with the `profile` `node`.
+  `choices` and `leeway`, by the names of `Net.Http2.Choices` and `Net.Http2.Leeway`, or with the `profile` `node`.
 - `request` sends one: `method`, `uri` and `fields`; then its `content`, or `parts` of it with `trailers`, in HTTP/1.1, whose
   `habit` says how it wants its connections, and `isProxied` that it goes to a proxy. In HTTP/2 `hasContent` says that more
   comes, `protocol` is that of an extended CONNECT, `isWebSocket` that this is one, `indexing` and `huffman` say how its fields
@@ -68,6 +69,22 @@ def reader (r : Json) : Except String Http1.Reader := do
     rejectsBothLengths := ← flag r "rejectsBothLengths" own.rejectsBothLengths
     rejectsCodingParameters := ← flag r "rejectsCodingParameters" own.rejectsCodingParameters
     line := ← r.getD "line" Json.nat? own.line, fields := ← r.getD "fields" Json.nat? own.fields }
+
+/-- What a client does where the texts say nothing. -/
+def leeway (r : Json) : Except String Http1.Leeway := do
+  let r ← r.getD "leeway" some (.obj [])
+  r.only ["takesOtherNames", "skipsLinesBefore", "refusesControls", "mostLength", "mostHead", "checksExtensions",
+    "mostExtensions", "mostFields", "checksAllLengths", "splitsConnection", "closesLoosely", "closesByProxyConnection",
+    "closesBehindHead", "endsWhenIdle", "needsUpgrade"]
+  return {
+    takesOtherNames := ← flag r "takesOtherNames", skipsLinesBefore := ← flag r "skipsLinesBefore"
+    refusesControls := ← flag r "refusesControls", mostLength := ← nat? r "mostLength", mostHead := ← nat? r "mostHead"
+    checksExtensions := ← flag r "checksExtensions", mostExtensions := ← nat? r "mostExtensions"
+    mostFields := ← nat? r "mostFields", checksAllLengths := ← flag r "checksAllLengths"
+    splitsConnection := ← flag r "splitsConnection", closesLoosely := ← flag r "closesLoosely"
+    closesByProxyConnection := ← flag r "closesByProxyConnection"
+    closesBehindHead := ← flag r "closesBehindHead", endsWhenIdle := ← flag r "endsWhenIdle"
+    needsUpgrade := ← flag r "needsUpgrade" }
 
 def headOf (own : Http1.Head) : List (String × Json) :=
   let known : List Version := [{ major := 1, minor := 0 }, { major := 1, minor := 1 }]
@@ -180,6 +197,18 @@ def choices (r : Json) : Except String Http2.Choices := do
     leastRoom := ← r.getD "leastRoom" Json.nat? own.leastRoom, mostIdle := ← r.getD "mostIdle" Json.nat? own.mostIdle
     mostBlock := ← r.getD "mostBlock" Json.nat? own.mostBlock, endsForStreams := ← flag r "endsForStreams" own.endsForStreams
     detectsLate := ← flag r "detectsLate" own.detectsLate }
+
+/-- What a client does with frames where the texts say nothing. -/
+def leeway2 (r : Json) : Except String Http2.Leeway := do
+  let r ← r.getD "leeway" some (.obj [])
+  r.only ["dropsBehindEnd", "checksEveryScheme", "endsForOrder", "endsForWindows", "endsForSizes", "endsForNoPadding",
+    "endsForLength", "endsForPongs", "endsWithPeer", "checksLast", "keepsCodes", "checksLengths"]
+  return {
+    dropsBehindEnd := ← flag r "dropsBehindEnd", checksEveryScheme := ← flag r "checksEveryScheme"
+    endsForOrder := ← flag r "endsForOrder", endsForWindows := ← flag r "endsForWindows", endsForSizes := ← flag r "endsForSizes"
+    endsForNoPadding := ← flag r "endsForNoPadding", endsForLength := ← flag r "endsForLength"
+    endsForPongs := ← flag r "endsForPongs", endsWithPeer := ← flag r "endsWithPeer", checksLast := ← flag r "checksLast"
+    keepsCodes := ← flag r "keepsCodes", checksLengths := ← flag r "checksLengths" }
 
 def settings (r : Json) : Except String (List Http2.Setting) :=
   r.getD "settings" (fun own => own.arr?.bind (·.mapM fun
@@ -312,13 +341,13 @@ def askHttp (own : Option Http) (r : Json) : Except String (Option (Json × Opti
     let own : Http1.Connection := {
       honorsKeepAlive := ← flag r "honorsKeepAlive" true, isAfterLoss := ← flag r "isAfterLoss", server := { version } }
     let begun ← match ← r.getD "profile" Json.str? "" with
-      | "" => pure { own with reader := ← reader r }
+      | "" => pure { own with reader := ← reader r, departs := { toLeeway := ← leeway r } }
       | "node" => pure { own with reader := Node.reader, departs := Node.departures }
       | other => throw s!"no profile `{other}`"
     return some (answer1 begun (← flag r "pipelines") .empty [])
   | "http2", _ =>
     let (choices, departs) ← match ← r.getD "profile" Json.str? "" with
-      | "" => pure (← choices r, {})
+      | "" => pure (← choices r, ({ toLeeway := ← leeway2 r } : Http2.Departures))
       | "node" => pure (Node.choices, Node.departures2)
       | other => throw s!"no profile `{other}`"
     let settings ← if (r.field? "settings").isNone then pure choices.settings else settings r

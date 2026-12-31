@@ -1,0 +1,10 @@
+# DATA on a stream that has ended are an error STREAM_CLOSED of that stream (RFC 9113 §6.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}; DATA 1 "a"
+
+standard:
+1: final [:status: 200], done, refused with STREAM_CLOSED
+the connection goes on
+node:
+1: final [:status: 200], done
+the connection goes on

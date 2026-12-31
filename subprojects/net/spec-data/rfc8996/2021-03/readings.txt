@@ -1,20 +1,17 @@
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 4/1 6c53ac9883ffe969 crypto
-4/10 c1a8cbfb5fa2dd35 crypto
 4/2 41592b702116707a crypto
 4/3 96d28105b21f4893 crypto
 4/4 47bab0c152df604a crypto
-4/6 0317cefc9ad46a12 crypto
 4/7 908bb78da8db3e52 crypto
 4/8 946a11a03a518587 crypto
 4/9 23367111d6e8faff crypto
 5/1 f0467ae0526e96f4 crypto
 5/10 23367111d6e8faff crypto
-5/11 43b3c72f48a416be crypto
 5/2 86318913f8429835 crypto
 5/3 b8536b611d4bed5c crypto
-5/4 308f2985cca9a0f5 crypto
 5/5 c8f8be836d7182c1 crypto
 5/6 da459c33516afc39 crypto
 5/7 40059aad64ef8f6d crypto

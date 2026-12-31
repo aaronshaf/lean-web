@@ -84,16 +84,12 @@
   An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra
 2.2/11 Net.Http1.Asked.headers
   If terminating the request message body with a line-ending is desired,
-2.2/12 out what a server does is a choice
-  In the interest of robustness, a server that is expecting to receive and
 2.2/13 Net.Http1.Asked.write
   A sender MUST NOT send whitespace between the start-line and the first
 2.2/14 Net.Http1.fieldLines, Net.Http1.Reader
   A recipient that receives whitespace between the start-line and the first
 2.2/15 reader
   Rejection or removal of invalid whitespace-preceded lines is necessary to
-2.2/16 out what a server does is a choice
-  When a server listening only for HTTP request messages, or processing
 2.3/1 reader
   HTTP uses a "<major>.<minor>" numbering scheme to indicate versions of
 2.3/2 reader
@@ -130,8 +126,6 @@
   However, lenient parsing can result in request smuggling security
 3/5 reader
   HTTP does not place a predefined limit on the length of a request- line,
-3/6 out what a server does is a choice
-  A server that receives a method longer than any that it implements SHOULD
 3/7 out what a server does is a choice
   A server that receives a request- target longer than any URI it wishes to
 3/8 reader
@@ -158,10 +152,6 @@
   No whitespace is allowed in the request-target.
 3.2/6 reader
   Unfortunately, some user agents fail to properly encode or exclude
-3.2/7 out what a server does is a choice
-  Recipients of an invalid request-line SHOULD respond with either a 400
-3.2/8 out what a server does is a choice
-  A recipient SHOULD NOT attempt to autocorrect and then process the
 3.2/9 Net.Http1.Asked.headers
   A client MUST send a Host header field (Section 7.2 of [HTTP]) in all
 3.2/10 Net.Http.hostOf
@@ -212,8 +202,6 @@
   When an origin server receives a request with an absolute-form of
 3.2.2/11 Net.Http1.Asked.headers
   Note that if the request-target does not have an authority component, an
-3.2.2/12 out what a server does is a choice
-  A server MUST accept the absolute-form in requests even though most
 3.2.3/1 Net.Http.targetFor
   The "authority-form" of request-target is only used for CONNECT requests
 3.2.3/2 Net.Http.targetFor
@@ -346,8 +334,6 @@
   No whitespace is allowed between the field name and colon.
 5.1/4 reader
   In the past, differences in the handling of such whitespace have led to
-5.1/5 out what a server does is a choice
-  A server MUST reject, with a response status code of 400 (Bad Request),
 5.1/6 out what an intermediary does is outside of the browser
   A proxy MUST remove any such whitespace from a response message before
 5.1/7 reader
@@ -362,8 +348,6 @@
   obs-fold = OWS CRLF RWS ; obsolete line folding
 5.2/4 Net.Http1.Asked.isValid
   A sender MUST NOT generate a message that includes line folding (i.e.,
-5.2/5 out what a server does is a choice
-  A server that receives an obs-fold in a request message that is not
 5.2/6 out what an intermediary does is outside of the browser
   A proxy or gateway that receives an obs-fold in a response message that
 5.2/7 Net.Http1.fieldLines
@@ -426,8 +410,6 @@
   A server MUST NOT send a Transfer-Encoding header field in any response
 6.1/21 out what a server does is a choice
   A server MUST NOT send a Transfer-Encoding header field in any 2xx
-6.1/22 out what a server does is a choice
-  A server that receives a request message with a transfer coding it does
 6.1/23 reader
   Transfer-Encoding was added in HTTP/1.1.
 6.1/24 reader
@@ -442,10 +424,6 @@
   This is why Transfer-Encoding is defined as overriding Content-Length, as
 6.1/29 reader
   Unfortunately, forwarding such a message can lead to vulnerabilities
-6.1/30 out what a server does is a choice
-  A server MAY reject a request that contains both Content-Length and
-6.1/31 out what a server does is a choice
-  Regardless, the server MUST close the connection after responding to such
 6.1/32 Net.Http1.lengthOf, Net.Http1.leftCodings, Net.Http1.persists
   A server or client that receives an HTTP/1.0 message containing a
 6.1/33 reader
@@ -486,14 +464,10 @@
   If a Transfer-Encoding header field is present and the chunked transfer
 6.3/13 Net.Http1.lengthOf
   If a Transfer-Encoding header field is present in a response and the
-6.3/14 out what a server does is a choice
-  If a Transfer-Encoding header field is present in a request and the
 6.3/15 head
   5.
 6.3/16 Net.Http1.lengthOf
   If a message is received without Transfer-Encoding and with an invalid
-6.3/17 out what a server does is a choice
-  If the unrecoverable error is in a request message, the server MUST
 6.3/18 out what an intermediary does is outside of the browser
   If it is in a response message received by a proxy, the proxy MUST close
 6.3/19 Net.Http1.Connection.read
@@ -804,12 +778,8 @@
   A server that receives a "close" connection option MUST initiate closure
 9.6/9 out what a server does is a choice
   The server SHOULD send a "close" connection option in its final response
-9.6/10 out what a server does is a choice
-  The server MUST NOT process any further requests received on that
 9.6/11 out what a server does is a choice
   A server that sends a "close" connection option MUST initiate closure of
-9.6/12 out what a server does is a choice
-  The server MUST NOT process any further requests received on that
 9.6/13 Net.Http1.Connection.read, Net.Http1.Connection.canSend
   A client that receives a "close" connection option MUST cease sending
 9.6/14 reader

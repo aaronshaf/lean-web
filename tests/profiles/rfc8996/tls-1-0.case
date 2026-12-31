@@ -1,0 +1,8 @@
+# TLS 1.0 must not be used (RFC 8996 §4).
+
+1.0 c013 ECDHE-RSA-AES128-SHA
+
+standard:
+offers nothing: oldVersion
+node:
+both ends speak TLS 1.0 with ECDHE-RSA-AES128-SHA

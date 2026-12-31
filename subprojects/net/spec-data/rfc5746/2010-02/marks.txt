@@ -146,8 +146,6 @@
   This attack is invisible to the client and looks like an ordinary
 5/4 reader
   The extension defined in this document allows renegotiation to be
-5/5 out what a server does is a choice
-  Servers SHOULD NOT allow clients to renegotiate without using this
 5/6 reader
   Many servers can mitigate this attack simply by refusing to renegotiate
 5/7 reader

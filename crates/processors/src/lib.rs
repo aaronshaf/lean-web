@@ -173,20 +173,36 @@ pub fn receive<T, E>(
     from: &Receiver<T>,
     process: u32,
     most: Duration,
-    mut look: impl FnMut() -> Result<(), E>,
+    look: impl FnMut() -> Result<(), E>,
 ) -> Result<Received<T>, E> {
-    // Most answers come at once, and then nobody has to ask the system what each thread of the program has had.
-    let start = Instant::now();
-    match from.recv_timeout(most.min(LOOK)) {
-        Ok(it) => return Ok(Received::It(it)),
-        Err(RecvTimeoutError::Disconnected) => return Ok(Received::Nobody),
-        Err(RecvTimeoutError::Timeout) => look()?,
-    }
-    receive_while(from, &mut Had::of(process), most.saturating_sub(start.elapsed()), look)
+    receive_and_count(from, process, most, look).0
 }
 
-/// The same for who asks afterwards how long the process has had.
-pub fn receive_while<T, E>(
+/// The same, and how long the process has had until then.
+pub fn receive_and_count<T, E>(
+    from: &Receiver<T>,
+    process: u32,
+    most: Duration,
+    mut look: impl FnMut() -> Result<(), E>,
+) -> (Result<Received<T>, E>, Duration) {
+    // Most answers come at once. The clock says how long these took, and nobody has to ask the system what each thread of the program has had: that takes ten times as long as such an answer.
+    let start = Instant::now();
+    let first = match from.recv_timeout(most.min(LOOK)) {
+        Ok(it) => Ok(Received::It(it)),
+        Err(RecvTimeoutError::Disconnected) => Ok(Received::Nobody),
+        Err(RecvTimeoutError::Timeout) => match look() {
+            Ok(()) => {
+                let (before, mut had) = (start.elapsed(), Had::of(process));
+                let received = receive_while(from, &mut had, most.saturating_sub(before), look);
+                return (received, before + had.until_now());
+            }
+            Err(why) => Err(why),
+        },
+    };
+    (first, start.elapsed())
+}
+
+fn receive_while<T, E>(
     from: &Receiver<T>,
     had: &mut Had,
     most: Duration,
@@ -411,6 +427,16 @@ mod tests {
         send.send(3).unwrap();
         assert_eq!(receive(&from, process, long, || Ok::<_, ()>(())), Ok(Received::It(3)));
         assert_eq!(receive(&from, process, long, || Err("too large")), Err("too large"));
+        // And whoever wants to know is told how long the program has had, of an answer that comes at once and of one that comes later.
+        send.send(4).unwrap();
+        let (at_once, had) = receive_and_count(&from, process, long, || Ok::<_, ()>(()));
+        assert!(at_once == Ok(Received::It(4)) && had < LOOK * 50, "{had:?}");
+        let mut looks = 0;
+        let (later, had) = receive_and_count(&from, process, long, || {
+            looks += 1;
+            if looks == 3 { send.send(5).map_err(|_| ()) } else { Ok(()) }
+        });
+        assert!(later == Ok(Received::It(5)) && had >= LOOK * 2 && looks == 3, "{had:?}, {looks}");
         drop(send);
         assert_eq!(receive(&from, process, long, || Ok::<_, ()>(())), Ok(Received::Nobody));
     }

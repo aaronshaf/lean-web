@@ -1,0 +1,9 @@
+# An empty line that comes while no request waits can be thrown away (RFC 9112 §9.2).
+
+GET / "HTTP/1.1 204 No\r\n\r\n" then "\r\n"; GET / "HTTP/1.1 204 No\r\n\r\n"
+
+standard:
+response 1.1 204 "No" [] with "" (kept)
+response 1.1 204 "No" [] with "" (kept)
+node:
+response 1.1 204 "No" [] with ""

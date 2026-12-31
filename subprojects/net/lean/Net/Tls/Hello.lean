@@ -339,6 +339,21 @@ where
     ((nameOf suite).startsWith "TLS_ECDHE_" || (nameOf suite).startsWith "TLS_DHE_") &&
       ["_GCM_", "_CCM", "_POLY1305_"].any fun part => ((nameOf suite).splitOn part).length > 1
 
+/-- What somebody can ask for in an offer that no text here lets one have, for who has to say why there is none. -/
+inductive Refusal where
+  /-- A version before TLS 1.2: "TLS 1.0 MUST NOT be used" (RFC 8996, 4), and "TLS 1.1 MUST NOT be used" (RFC 8996, 5); and SSL. -/
+  | oldVersion
+  /-- A suite of those that "[i]mplementations MUST NOT negotiate" (RFC 9325, 4.1): one that encrypts nothing, or one with RC4. Those
+  with a key that is too short have no name in the texts of TLS 1.2, so they are numbers that nobody knows here. -/
+  | weakSuite
+deriving DecidableEq, Repr
+
+/-- Why an offer is none, where it asks for one of these. -/
+def Offer.refusal? (own : Offer) : Option Refusal :=
+  let isOld (version : ProtocolVersion) : Bool := !Tls.isGrease version && if own.carrier == .datagrams then 0xfefd < version
+    else version < 0x0303
+  if own.versions.any isOld then some .oldVersion else if own.suites.any (isValid.isWeak ·) then some .weakSuite else none
+
 /-- A place of a ClientHello where a client can put a value of nobody (RFC 8701, 3.1). -/
 inductive Place where
   /-- In front of the cipher suites. -/

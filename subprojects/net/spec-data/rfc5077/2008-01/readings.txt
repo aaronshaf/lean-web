@@ -1,5 +1,6 @@
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 2/1 720ebd89ff24415b crypto
 2/2 f57479d137e79201 crypto
 3.2/1 8a9d43d3f7f91d31 crypto
@@ -12,32 +13,22 @@
 3.2/4 9e74cc6fe6612e66 crypto
 3.2/6 209ebcd1ea5d6614 crypto
 3.2/7 3766009311f44b3b crypto
-3.2/8 8fc636a702047527 crypto
-3.2/9 5198912d8da2a92b crypto
 3.3/1 9c904368a6530eeb crypto
 3.3/10 4564a170e7677f1c crypto
-3.3/11 2a98f4fb70b9fc95 crypto
 3.3/12 bfc775c63580648f crypto
 3.3/13 9a03419d3e388435 crypto
 3.3/14 bcb8652a9dfb9899 crypto
 3.3/15 a088ba8e59e3f5ed crypto
 3.3/16 8c37d17f80493189 crypto
 3.3/17 a213eb4c565c3095 crypto
-3.3/18 553f9fa5c417bd36 crypto
 3.3/3 8979393faab3cc3e crypto
 3.3/4 abff56f44150c0e4 crypto
-3.3/5 b23c644d469f419d crypto
 3.3/6 32585de9f0947bc6 crypto
 3.3/7 6cb361179663d996 crypto
 3.3/8 738bd487d404c64c crypto
 3.3/9 579ca5dfff18e775 crypto
-3.4/1 5e979885bd0cf7ed crypto
 3.4/10 f07dfc1b4b8f5cab crypto
-3.4/2 3f7b2abd352827a0 crypto
-3.4/5 86a81ffa4e90e2b4 crypto
 3.4/6 eb8b007824e95466 crypto
-3.4/7 07db4e5aada68de4 crypto
-3.4/8 0b84807cf5f26986 crypto
 3.4/9 b740c91e5c6fb277 crypto
 3/1 6528431dbbc1ba88 crypto
 3/2 a7756b519c2b4a2a crypto
@@ -47,26 +38,6 @@
 3/6 39984099e5863195 crypto
 3/7 f77599f68fe453f0 crypto
 4/1 6409e0d64cecc144 crypto
-4/10 b289fce109600342 crypto
-4/11 d08025303a36dae3 crypto
-4/12 ee28971953f4291c crypto
-4/13 74655326f8ad482f crypto
-4/14 6b98ad2918806959 crypto
-4/15 b50685d804925405 crypto
-4/16 da7156869e1a7238 crypto
-4/17 0b4cdbbf5e06cd54 crypto
-4/18 b311d50e28f0a479 crypto
-4/19 f834c1efc5c8ee8f crypto
 4/2 b711833b5f65e6af crypto
-4/20 2f20df27c43808c7 crypto
-4/21 d2b3d78985be60b9 crypto
-4/22 43d3bf2c83e715a7 crypto
-4/23 771ac82b3695310b crypto
-4/24 df3a010a91e821f7 crypto
 4/3 5132db556971bcf6 crypto
 4/4 66a756db3e06dd82 crypto
-4/5 d11633d30b2e2aba crypto
-4/6 a65aa8a5ed1ae47c crypto
-4/7 f9a6cf4c7f49d7f7 crypto
-4/8 2b918318973d20a5 crypto
-4/9 4feedda33e8f6830 crypto

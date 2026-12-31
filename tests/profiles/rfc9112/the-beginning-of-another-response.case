@@ -1,0 +1,9 @@
+# Bytes behind a whole response belong to no request, and a client should close the connection (RFC 9112 §9.2).
+
+GET / "HTTP/1.1 204 No\r\n\r\nHTTP/1.1 2"; GET / "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 204 "No" [] with ""
+node:
+response 1.1 204 "No" [] with "" (kept)
+response 1.1 200 "OK" [Content-Length: 1] with "a" (kept)

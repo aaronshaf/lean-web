@@ -93,6 +93,8 @@ pub struct Seen {
     pub events: Vec<Event>,
     /// Whether the connection can have another request.
     pub is_kept: bool,
+    /// Whether bytes came behind a whole response that belong to no request.
+    pub has_more: bool,
 }
 
 /// A request as Node's server has read it.
@@ -236,7 +238,7 @@ fn theirs(said: &Value) -> Result<Seen> {
             _ => Event::Failed,
         });
     }
-    Ok(Seen { events, is_kept: said["isKept"] == true })
+    Ok(Seen { events, is_kept: said["isKept"] == true, has_more: false })
 }
 
 impl Seen {
@@ -254,8 +256,10 @@ impl Seen {
         let is_failed = self.is_failed();
         self.events.retain(|event| *event != Event::Failed);
         // Bytes behind a whole response are for nobody. Whether one hears of them is a matter of when they come, and the connection is over in any case.
-        if is_failed && !matches!(self.events.last(), Some(Event::Response { .. })) {
-            self.events.push(Event::Failed);
+        match self.events.last() {
+            Some(Event::Response { is_whole, .. }) => self.has_more |= is_failed && *is_whole,
+            _ if is_failed => self.events.push(Event::Failed),
+            _ => {}
         }
         self.is_kept &= !is_failed;
         self.is_kept &= !self.events.iter().any(|event| matches!(event, Event::Other { .. }));
@@ -276,6 +280,12 @@ impl Seen {
 
     fn is_failed(&self) -> bool {
         self.events.contains(&Event::Failed)
+    }
+
+    /// What the client here does by the text and Node does not, for which its profile has nothing: when the bytes behind a whole response are the beginning of another one, Node throws them away
+    /// and keeps the connection (`rfc9112/the-beginning-of-another-response`).
+    fn is_known(&self, theirs: &Seen) -> bool {
+        self.has_more && !self.is_kept && theirs.is_kept
     }
 }
 
@@ -346,7 +356,7 @@ fn sent<E: From<anyhow::Error>>(
     // Behind a whole response there can be another request, and until then the connection has to be there.
     let is_whole = matches!(ours.events.last(), Some(Event::Response { is_whole: true, .. }));
     let is_kept = if is_whole { last["canSend"] == true } else { last["isClosed"] != true };
-    Ok(Some(Sent { out, seen: Seen { events: ours.events, is_kept } }))
+    Ok(Some(Sent { out, seen: Seen { events: ours.events, is_kept, has_more: false } }))
 }
 
 /// The same request with Node's client.
@@ -533,7 +543,7 @@ impl crate::compare::Ran for Ran {
                 let (here, there) = (ended(ours), ended(theirs));
                 return Some(format!("the clients have read different things: {here} here, {there} in Node"));
             }
-            (ours.is_kept != theirs.is_kept).then(|| {
+            (ours.is_kept != theirs.is_kept && !ours.is_known(theirs)).then(|| {
                 format!(
                     "{} keeps the connection",
                     if ours.is_kept { "only the client here" } else { "only Node" }
@@ -545,7 +555,13 @@ impl crate::compare::Ran for Ran {
     fn ended(&self) -> String {
         let Some(own) = self.theirs.last() else { return "nothing".to_string() };
         let changed = if self.case.is_changed { "changed, " } else { "" };
-        format!("{changed}{}, {}", ended(own), if own.is_kept { "kept" } else { "closed" })
+        let is_known = self.ours.last().is_some_and(|ours| ours.is_known(own));
+        let what = match (own.is_kept, is_known) {
+            (true, true) => "kept in Node, which throws away what comes behind it",
+            (true, false) => "kept",
+            (false, _) => "closed",
+        };
+        format!("{changed}{}, {what}", ended(own))
     }
 
     fn shown(&self) -> String {
@@ -581,6 +597,27 @@ mod tests {
         let said = |is: &str| json!({ "events": [{ "is": is }] });
         assert!(Ours::default().add(&said("unanswered")).is_ok());
         assert!(Ours::default().add(&said("odd")).is_err());
+    }
+
+    /// spec 069 FR21: only what comes behind a whole response is the difference that is known, and only when Node goes on.
+    #[test]
+    fn known_differences_are_only_these() {
+        let head = Head { status: 204, reason: Vec::new(), version: "1.1".to_string(), fields: Vec::new() };
+        let response = |is_whole| Event::Response {
+            head: head.clone(),
+            content: Vec::new(),
+            trailers: Vec::new(),
+            is_whole,
+        };
+        let seen = |events: Vec<Event>, is_kept| Seen { events, is_kept, has_more: false }.ordered();
+        let ours = seen(vec![response(true), Event::Failed], false);
+        assert!(
+            ours.is_known(&seen(vec![response(true)], true))
+                && !ours.is_known(&seen(vec![response(true)], false))
+        );
+        for events in [vec![response(true)], vec![response(false), Event::Failed], vec![Event::Failed]] {
+            assert!(!seen(events, false).is_known(&seen(vec![response(true)], true)));
+        }
     }
 
     /// spec 069 FR21: what a request has to have is said by the case, and not by the program that sends it.

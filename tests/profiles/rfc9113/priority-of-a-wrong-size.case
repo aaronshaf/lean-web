@@ -3,7 +3,7 @@
 SETTINGS; GET /; PRIORITY 1 0x00
 
 standard:
-1: reset with FRAME_SIZE_ERROR
+1: reset with FRAME_SIZE_ERROR, refused with FRAME_SIZE_ERROR
 the connection goes on
 node:
 1: not done

@@ -3,7 +3,7 @@
 SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200, x y: a, b: c}
 
 standard:
-1: reset with PROTOCOL_ERROR
+1: reset with PROTOCOL_ERROR, refused with PROTOCOL_ERROR
 the connection goes on
 node:
 1: final [:status: 200; b: c], done

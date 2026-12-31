@@ -2059,3 +2059,149 @@ The reference is the W3C Candidate Recommendation Draft of Nov 28 2026. A correc
 - **Who does so**: Chromium and Firefox, run; WebKit, by its source (`Lexer.cpp`, lines 537 and 541).
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". The decisions inbox applied it to the browsers' profiles the same day (at the top of this page). Coordinator's decision that it covers this case for the profiles of the browsers, Dec 30 2026.
 - **Tests**: `Shaders.Test.Wgsl.Parse.profiles_do_as_browsers`.
+
+## Node
+
+Where the pinned Node does something else than a standard that the semantics goes by (spec 021 DEC-12): the semantics does what the standard says, in Node too, and each entry here says what Node does instead. **Approval** for all of them: vjeux, Dec 31 2026, 10:02 Paris: "I specifically asked you to implement things by the spec. We should be using the spec and write down the differences with node's implementation". What a standard leaves open, and what Node does there, is in [open-points.md](docs/open-points.md).
+
+Those about the network were seen with Node 26.15.1 (llhttp 9.5.0, nghttp2 1.71.0, OpenSSL 3.5.10) on Dec 31 2026, by running it beside `Net` on connections that a search makes (`cargo xtask differential net/http1`, `net/http2`, `net/openssl`). Each has a case with what both give, and `cargo xtask conformance net/profiles` asks Node itself each time. Where an entry says that Node's own client does it, that is Node's JavaScript, which runs here as it is (spec 021 DEC-6): a program in Node sees it here too, and only the client of `Net` does not do it.
+
+### A later minor version of HTTP/1 is read like the last one that one knows (RFC 9110 §6.2)
+
+- **The standard**: “A recipient that receives a message with a major version number that it implements and a minor version number higher than what it implements SHOULD process the message as if it were in the highest minor version within that major version to which the recipient is conformant.”
+- **Node** refuses `HTTP/1.2` with the error `HPE_INVALID_VERSION`. It takes 0.9, 1.0, 1.1 and 2.0.
+- **Tests**: `tests/profiles/rfc9112/a-later-minor-version.case`.
+
+### A folded line is one line (RFC 9112 §5.2)
+
+- **The standard**: “A user agent that receives an obs-fold in a response message that is not within a "message/http" container MUST replace each received obs-fold with one or more SP octets prior to interpreting the field value.”
+- **Node** refuses the response with the error `HPE_INVALID_HEADER_TOKEN`.
+- **Tests**: `tests/profiles/rfc9112/a-folded-line.case`.
+
+### White space can stand in the extension of a chunk (RFC 9110 §5.6.3)
+
+- **The standard**: “A recipient MUST parse for such bad whitespace and remove it before interpreting the protocol element.” The grammar of an extension has it before and behind each `;` and `=` (RFC 9112 §7.1.1).
+- **Node** ends the response there, with the error `HPE_INVALID_CHUNK_SIZE` for white space before the first `;`, and with `HPE_STRICT` behind it or beside a `=`.
+- **Tests**: `tests/profiles/rfc9112/white-space-in-a-chunk-extension.case`.
+
+### Empty items of `Transfer-Encoding` count for nothing (RFC 9110 §5.6.1.2)
+
+- **The standard**: “A recipient MUST parse and ignore a reasonable number of empty list elements”, and a list can have no other ones.
+- **Node** refuses a `Transfer-Encoding` with nothing in it, with the error `HPE_INVALID_TRANSFER_ENCODING`. It takes `chunked,` for a list that ends with another coding than `chunked`, so it reads to the end of the connection and gives the chunks as they came.
+- **Tests**: `tests/profiles/rfc9112/a-coding-of-nothing.case`, `tests/profiles/rfc9112/an-empty-coding-at-the-end.case`.
+
+### Parameters of `chunked` are an error (RFC 9112 §7.1)
+
+- **The standard**: “The chunked coding does not define any parameters. Their presence SHOULD be treated as an error.”
+- **Node** takes `chunked;a=b` for a coding that it does not know, reads to the end of the connection, and gives the chunks as they came.
+- **Tests**: `tests/profiles/rfc9112/parameters-of-chunked.case`.
+
+### Chunks in a message of HTTP/1.0 are a faulty framing (RFC 9112 §6.1)
+
+- **The standard**: “A server or client that receives an HTTP/1.0 message containing a Transfer-Encoding header field MUST treat the message as if the framing is faulty, even if a Content-Length is present, and close the connection after processing the message.” So its content goes to the end of the connection.
+- **Node** reads the chunks and gives what is in them.
+- **Tests**: `tests/profiles/rfc9112/chunks-in-http-1-0.case`.
+
+### `close` ends a connection of HTTP/1.0 too (RFC 9112 §9.3)
+
+- **The standard**: “If the "close" connection option is present (Section 9.6), the connection will not persist after the current response”, whatever the version is, and before anything else is looked at.
+- **Node**: in HTTP/1.0 and 0.9 `keep-alive` counts and `close` beside it does not, so the connection has the next request.
+- **Tests**: `tests/profiles/rfc9112/close-beside-keep-alive.case`.
+
+### `Proxy-Connection` keeps no connection (RFC 9112 §9.3)
+
+- **The standard**: whether a connection persists is “based on the protocol version and Connection header field”, and one of HTTP/1.0 without `keep-alive` there “will close after the current response”. No text says what `Proxy-Connection` does (§C.2.2).
+- **Node** takes `Proxy-Connection: keep-alive` for `Connection: keep-alive`, so the connection has the next request.
+- **Tests**: `tests/profiles/rfc9112/keep-alive-in-proxy-connection.case`.
+
+### The final response comes behind an interim one with `close` (RFC 9110 §15.2)
+
+- **The standard**: “A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one.”
+- **Node** reads nothing behind an interim response that has `Connection: close`, and ends with the error `HPE_CLOSED_CONNECTION` when the final one comes.
+- **Tests**: `tests/profiles/rfc9112/close-in-an-interim-response.case`.
+
+### Behind `close` a client sends no other request (RFC 9112 §9.6)
+
+- **The standard**: “A client that sends a "close" connection option MUST NOT send further requests on that connection (after the one containing the "close") and MUST close the connection after reading the final response message corresponding to this request.”
+- **Node's own client**, with an agent that keeps connections, sends the next request on it where the response does not say `close`.
+- **Tests**: `tests/profiles/rfc9112/another-request-behind-close.case`.
+
+### What comes behind a whole response ends the connection (RFC 9112 §9.2)
+
+- **The standard**: “If a client receives data on a connection that doesn't have outstanding requests, the client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is now ambiguous”.
+- **Node's own client** throws the beginning of another response away when it comes together with the end of the one before, and keeps the connection for the next request.
+- **Tests**: `tests/profiles/rfc9112/the-beginning-of-another-response.case`.
+
+### Only a successful response to `CONNECT` makes a tunnel (RFC 9110 §9.3.6)
+
+- **The standard**: “Any response other than a successful response indicates that the tunnel has not yet been formed.” Such a response has content like any other.
+- **Node's own client** gives the connection away with the event `connect` behind every response, also a 407 or an interim one, and with it all that comes, as if it were the tunnel's.
+- **Tests**: `tests/profiles/rfc9112/a-refused-tunnel.case`.
+
+### No chunks go to a server of HTTP/1.0 (RFC 9112 §6.1)
+
+- **The standard**: “A client MUST NOT send a request containing Transfer-Encoding unless it knows the server will handle HTTP/1.1 requests (or later minor revisions); such knowledge might be in the form of specific user configuration or by remembering the version of a prior received response.”
+- **Node's own client** does not remember the version, and sends chunks to a server that has answered with HTTP/1.0 on the same connection.
+- **Tests**: `tests/profiles/rfc9112/chunks-for-a-server-of-http-1-0.case`.
+
+### `PRIORITY` on stream 0 is an error (RFC 9113 §6.3)
+
+- **The standard**: “If a PRIORITY frame is received with a stream identifier of 0x00, the recipient MUST respond with a connection error (Section 5.4.1) of type PROTOCOL_ERROR.”
+- **Node** passes over it.
+- **Tests**: `tests/profiles/rfc9113/priority-of-the-connection.case`.
+
+### A client gets no `PRIORITY_UPDATE` (RFC 9218 §7.1)
+
+- **The standard**: “If a client receives a PRIORITY_UPDATE frame, it MUST respond with a connection error of type PROTOCOL_ERROR.”
+- **Node** takes it for a frame of a type that it does not know, and passes over it.
+- **Tests**: `tests/profiles/rfc9113/priority-update-for-a-client.case`.
+
+### Data before the final head make a response malformed, also without a byte (RFC 9113 §8.1.1)
+
+- **The standard**: “A malformed request or response is one that is an otherwise valid sequence of HTTP/2 frames but is invalid due to the presence of extraneous frames”, and “Clients MUST NOT accept a malformed response.”
+- **Node** passes over a `DATA` frame without a byte that comes behind an interim response, and takes the final one.
+- **Tests**: `tests/profiles/rfc9113/an-empty-data-frame-behind-an-interim-response.case`.
+
+### A `RST_STREAM` does not make a response whole (RFC 9113 §8.1)
+
+- **The standard**: “An HTTP response is complete after the server sends -- or the client receives -- a frame with the END_STREAM flag set”. A `RST_STREAM` with NO_ERROR behind that says that the rest of the request is not needed.
+- **Node** takes one with NO_ERROR for the end of a response that is not whole, and says nothing of an error.
+- **Tests**: `tests/profiles/rfc9113/a-reset-without-an-error.case`.
+
+### A field that can not be there makes a message malformed (RFC 9113 §8.2.1)
+
+- **The standard**: “A request or response that contains a field that violates any of these conditions MUST be treated as malformed (Section 8.1.1).” These conditions are a few that everybody has to look at. For all others, implementations “SHOULD validate field names and values according to their definitions in Sections 5.1 and 5.5 of [HTTP], respectively, and treat messages that contain prohibited characters as malformed”.
+- **Node** leaves the field out and takes the rest of the message, whichever of the two forbids it: a space in a name, a name of nothing, a control character in a value. Only where the name has a capital letter in it does it refuse the message.
+- **Tests**: `tests/profiles/rfc9113/a-field-with-a-space.case`.
+
+### `te` makes a response malformed (RFC 9113 §8.2.2)
+
+- **The standard**: “The only exception to this is the TE header field, which MAY be present in an HTTP/2 request”, so in a response it is like the other fields that concern the connection.
+- **Node** takes a response with `te: trailers` and gives the field.
+- **Tests**: `tests/profiles/rfc9113/te-in-a-response.case`.
+
+### A pushed request is safe and has no content (RFC 9113 §8.4.1)
+
+- **The standard**: “If a client receives a PUSH_PROMISE that does not include a complete and valid set of header fields or the ":method" pseudo-header field identifies a method that is not safe, it MUST respond on the promised stream with a stream error (Section 5.4.2) of type PROTOCOL_ERROR.”
+- **Node** takes every method, and a request whose `content-length` says that it has content.
+- **Tests**: `tests/profiles/rfc9113/a-promise-of-post.case`.
+
+### The path and the host of a pushed request have the form of their grammar (RFC 9113 §8.3)
+
+- **The standard**: “Endpoints MUST treat a request or response that contains undefined or invalid pseudo-header fields as malformed (Section 8.1.1).”
+- **Node** takes every byte in a path but control characters and a space, and in a host every byte that stands in some host.
+- **Tests**: `tests/profiles/rfc9113/a-promise-with-a-wrong-path.case`.
+
+### There is no TLS 1.0 and no TLS 1.1 (RFC 8996 §4 and §5)
+
+- **The standard**: “TLS 1.0 MUST NOT be used.” And “TLS 1.1 MUST NOT be used.”
+- **Here** nothing offers or takes them. A program that asks for one gets no connection, and is told why (`Net.Tls13.Offer.refusal?`).
+- **Node** speaks both, as a client and as a server, for a program that asks for them with `minVersion` or `maxVersion` and names suites with `@SECLEVEL=0`.
+- **Tests**: `tests/profiles/rfc8996/tls-1-0.case`, `tests/profiles/rfc8996/tls-1-1.case`.
+
+### No cipher suite encrypts nothing (RFC 9325 §4.1)
+
+- **The standard**: “Implementations MUST NOT negotiate the cipher suites with NULL encryption.”
+- **Here** nothing offers or takes them, as above.
+- **Node** does for a program that names one with `@SECLEVEL=0`, as a client and as a server.
+- **Tests**: `tests/profiles/rfc9325/a-suite-that-encrypts-nothing.case`.

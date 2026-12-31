@@ -240,7 +240,9 @@ def chunkSize (reader : Reader) (departs : Departures) (own : List UInt8) : Opti
   guard ((rest.dropWhile isBlank).head?.all (· == 0x3b))
   let size ← hexadecimal? digits
   guard (departs.mostLength.all (size ≤ ·))
-  if departs.checksExtensions then guard (departs.mostExtensions.all ((← extensions? rest) ≤ ·))
+  let parts := extensions? (!departs.refusesBadSpace) rest
+  guard (!departs.checksExtensions || parts.isSome)
+  guard (departs.mostExtensions.all (parts.getD rest.length ≤ ·))
   return size
 
 /-- Where the reading of chunks is. -/
@@ -422,20 +424,22 @@ def Reading.take (reader : Reader) (departs : Departures) (own : Reading) (bytes
 case, with `Connection` for `Proxy-Connection`, and with lists that have no quotes and no parameters, where `'` is a coding that
 nobody knows. -/
 def Departures.seen (departs : Departures) (own : Head) : Head :=
-  let plain (value : List UInt8) : List UInt8 :=
-    if departs.splitsAnywhere then value.map fun b => if b == 0x22 || b == 0x3b then 0x27 else b else value
+  let plain (isPlain : Bool) (value : List UInt8) : List UInt8 :=
+    if isPlain then value.map fun b => if b == 0x22 || b == 0x3b then 0x27 else b else value
   let close := "close".toUTF8.toList
   let option (own : List UInt8) : List UInt8 :=
     let own := own.dropWhile isBlank
     if (own.take 5).map lowerByte == close && (own[5]?).any isBlank then close else own
   let one (own : Field) : Field :=
-    let own := if departs.takesProxyConnection && sameName own.name "Proxy-Connection".toUTF8 then
-        { own with name := "Connection".toUTF8 } else own
+    let isClosed := departs.closesByProxyConnection && ((members own.value).map lower).contains "close".toUTF8
+    let own := if !sameName own.name "Proxy-Connection".toUTF8 then own
+      else if departs.takesProxyConnection then { own with name := "Connection".toUTF8 }
+      else if isClosed then { name := "Connection".toUTF8, value := "close".toUTF8 } else own
     if sameName own.name "Connection".toUTF8 then
-      let options := (plain own.value.toList).splitOn 0x2c
+      let options := (plain departs.splitsConnection own.value.toList).splitOn 0x2c
       { own with value := ⟨([0x2c].intercalate (if departs.closesLoosely then options.map option else options)).toArray⟩ }
     else if sameName own.name "Transfer-Encoding".toUTF8 then
-      let value := plain own.value.toList
+      let value := plain departs.splitsAnywhere own.value.toList
       { own with value := ⟨(if departs.countsEmptyCoding && value.getLast? == some 0x2c then value ++ [0x27]
         else value).toArray⟩ }
     else own
@@ -458,8 +462,17 @@ def Departures.length (departs : Departures) (reader : Reader) (method : Bytes) 
   let length ← lengthOf reader method seen
   if isCounted length then return length else throw .length
 
+/-- A response that begins with a name that a stack takes for `HTTP` (`Leeway.takesOtherNames`), with that one instead. -/
+def Departures.named (departs : Departures) (bytes : List UInt8) : List UInt8 :=
+  let http := "HTTP/".toUTF8.toList
+  let others := if departs.takesOtherNames then ["RTSP/", "ICE/"] else []
+  match others.find? fun own => own.toUTF8.toList.isPrefixOf bytes with
+  | some own => http ++ bytes.drop own.utf8ByteSize
+  | none => bytes
+
 /-- The beginning of a response, with the bytes behind its head. -/
 def begin (reader : Reader) (method : Bytes) (bytes : List UInt8) (departs : Departures := {}) : Step Reading :=
+  let bytes := departs.named bytes
   match head reader bytes with
   | .more => .more
   | .wrong why => .wrong why
@@ -824,6 +837,12 @@ def Connection.goesOn (own : Connection) (first : Waiting) (reading : Reading) :
   !first.isLast && !own.closesBehind &&
     own.departs.persists own.reader own.honorsKeepAlive first.method reading.head reading.length
 
+/-- Some bytes without the empty lines at their beginning, each of which is a CRLF, or an LF where that ends a line (`Reader`). -/
+def withoutEmptyLines (reader : Reader) : List UInt8 → List UInt8
+  | 0x0d :: 0x0a :: more => withoutEmptyLines reader more
+  | 0x0a :: more => if reader.takesLf then withoutEmptyLines reader more else 0x0a :: more
+  | own => own
+
 /-- What the bytes that are there say. "If a client receives data on a connection that doesn't have outstanding requests, the
 client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is
 now ambiguous, unless the data consists only of one or more CRLF (which can be discarded per Section 2.2)" (RFC 9112, 9.2). -/
@@ -833,8 +852,9 @@ def Connection.read : (fuel : Nat) → Connection → Connection × List Event
     if own.isClosed then (own, [])
     else match own.reading, own.waiting with
       | none, [] =>
-        if own.bytes.all fun b => b == 0x0d || b == 0x0a then ({ own with bytes := [] }, [])
-        else (own.over, [.failed .statusLine])
+        -- A CR at the end waits for its LF.
+        let left := withoutEmptyLines own.reader own.bytes
+        if left.isEmpty || left == [0x0d] then ({ own with bytes := left }, []) else (own.over, [.failed .statusLine])
       | none, first :: _ =>
         let isEnd (b : UInt8) := b == 0x0d || b == 0x0a
         let bytes := if own.departs.skipsLinesBefore then own.bytes.dropWhile isEnd else own.bytes
@@ -848,7 +868,7 @@ def Connection.read : (fuel : Nat) → Connection → Connection × List Event
           let own := { own with server.version := version, isAfterLoss := false }
           let status := reading.head.status
           let isSwitched := status = 101 && (!own.departs.needsUpgrade || !(reading.head.headers.members "Upgrade").isEmpty &&
-            (connectionOptions reading.head.headers).contains "upgrade".toUTF8)
+            (connectionOptions (own.departs.seen reading.head).headers).contains "upgrade".toUTF8)
           if reading.isTunnel then
             ({ own with bytes := [], waiting := [], isClosing := true },
               .tunnel reading.head ⟨rest.toArray⟩ :: lost (own.waiting.drop 1))

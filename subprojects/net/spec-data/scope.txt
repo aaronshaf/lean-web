@@ -1,18 +1,15 @@
-# Which sections of the texts of the network protocols do not count, for no browser does what they say and no text that counts goes to them (spec 004 FR25). Asked
-# were the ClientHellos of Chromium 159 and Firefox 162, their programs' own words, and what three browsers send for WebRTC.
+# Which sections of the texts of the network protocols do not count, for neither a browser nor Node does what they say and no text that counts goes to them (spec 004 FR25). Asked
+# were the ClientHellos of Chromium 159 and Firefox 162, their programs' own words, what three browsers send for WebRTC, and Node 26.15.1. What a server of TLS and of HTTP does
+# counts where Node's asks it of a library (spec 021 DEC-12, spec 069 DEC-16).
 # TLS
 rfc5246 without 1, 2, 3, 12, B, F.5, F.6: it only introduces, compares or registers
 rfc5246 without 4.7/21-21, 6.1/40-40, 6.2.3.1/9-10, 7.4.2/28-29, 7.4.2/37-37, 7.4.4/23-23, 7.4.6/20-21, 7.4.7/8-8, 7.4.7.2/7-8, A.5/13-13: refused by node 26.15.1: RC4, and certificates with a Diffie-Hellman key
-rfc5246 without 4.7/15-15, 7.4.2/27-27, 7.4.3/28-28, 7.4.4/27-27, 7.4.6/18-18, 7.4.8/15-15: spec 021 DEC-6: DSA and servers without a key, which only Node does, and its source has them
-rfc5246 without E.2: spec 021 DEC-6: SSL 2.0's greeting, which only Node does, and its source has it
 rfc5077 without 1, 3.1, 7, A: it only introduces, compares or registers
-rfc5077 without 5: only a server or an intermediary does it: how a server keeps its tickets
 rfc5246 without E.3: refused by node 26.15.1: SSL 2.0
 rfc5288 without 1: it only introduces, compares or registers
 rfc5288 without 6.2/2-13: nothing that a browser or Node does reaches it: one key in several processors
 rfc5289 without 1, 4: it only introduces, compares or registers
 rfc5746 without 1, 6: it only introduces, compares or registers
-rfc5746 without 3.6, 3.7, 4.3, 4.4: only a server or an intermediary does it
 rfc5746 without 4.5: refused by node 26.15.1: SSL 3.0
 rfc6066 without 10, 11.3, 11.4, 11.5, A: it only introduces, compares or registers
 rfc6066 without 5, 6, 7: nothing that a browser or Node does reaches it: client_certificate_url, trusted_ca_keys and truncated_hmac
@@ -22,10 +19,8 @@ rfc7685 without 1, 6: it only introduces, compares or registers
 rfc7905 without 1: it only introduces, compares or registers
 rfc7918 without 1: it only introduces, compares or registers
 rfc8422 without 1, 7, 9, B: it only introduces, compares or registers
-rfc8422 without 2.3: spec 021 DEC-6: anonymous keys, which only Node does, and its source has it
 rfc8449 without 1, 3, 7: it only introduces, compares or registers
 rfc8701 without 1, 6: it only introduces, compares or registers
-rfc8701 without 3.2, 4.1: only a server or an intermediary does it
 rfc8879 without 1, 6, 7: it only introduces, compares or registers
 rfc8996 without 1, 2, 3, 7, 8, 9: it only introduces, compares or registers
 rfc8996 without 6: in rfc9325: it has it in its newer words

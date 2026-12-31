@@ -23,6 +23,11 @@ function watch(id, stream, own) {
 
 async function said() {
   await settle();
+  // A session that is over has ended its side, and says its error when the server has ended the other one.
+  if (session.destroyed && !end.destroyed && !end.readableEnded) {
+    end.push(null);
+    await settle();
+  }
   const out = Buffer.concat(end.written).toString("hex");
   end.written = [];
   return { out, streams, others, isOver: session.destroyed };
@@ -41,7 +46,7 @@ async function begin({ settings }) {
     if (mine === others) watch(stream.id, stream, { request: pairs(raw), parts: [], content: "", isEnded: false, code: null });
   });
   now.on("goaway", (code, last) => { steps++; mine.push(["leaving", code, last]); });
-  now.on("error", (error) => { steps++; mine.push(["error", error.code]); });
+  now.on("error", (error) => { steps++; mine.push(["error", error.code, error.errno ?? null]); });
   now.on("frameError", (type, code, id) => { steps++; mine.push(["frameError", type, code, id]); });
   return said();
 }

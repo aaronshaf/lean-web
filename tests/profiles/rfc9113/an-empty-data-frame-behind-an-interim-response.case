@@ -1,0 +1,10 @@
+# A DATA frame that comes before the final head is extraneous, and makes the response malformed (RFC 9113 §8.1.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 103}; DATA 1 ""; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}
+
+standard:
+1: interim [:status: 103], reset with PROTOCOL_ERROR, refused with PROTOCOL_ERROR
+the connection goes on
+node:
+1: interim [:status: 103], final [:status: 200], done
+the connection goes on

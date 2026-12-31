@@ -1,6 +1,6 @@
 # Where implementations depart from their texts
 
-What an implementation does otherwise than its text says, or than the others do where the text leaves the choice to them: the JavaScript engines, the browsers, Node, and the programs that the sub-projects compare with (spec 004 FR20, FR26). This is the only such list of the project. What the semantics itself means to do otherwise is in [DIFFERENCES.md](../DIFFERENCES.md), and what a text leaves open is in [open-points.md](open-points.md).
+What an implementation does otherwise than its text says, or than the others do where the text leaves the choice to them: the JavaScript engines, the browsers, Node, and the programs that the sub-projects compare with (spec 004 FR20, FR26). This is the only such list of the project. What the semantics itself means to do otherwise is in [DIFFERENCES.md](../DIFFERENCES.md), which also has a [section](../DIFFERENCES.md#node) for what Node does otherwise than a standard, and what a text leaves open is in [open-points.md](open-points.md).
 
 There is a section for each text, and in it a line for each departure:
 
@@ -356,71 +356,6 @@ What the browsers make of the body of a response that is not what its codings sa
 | `rfc9841/length-of-a-dictionary-in-six-bytes` | a varint has nine bytes at most (§4) | the reference decoder takes five for the length of an LZ77 dictionary. mbrotli takes nine | |
 | `rfc9841/bytes-behind-a-dictionary` | nothing of bytes behind the stream of a dictionary (§5) | the reference decoder and mbrotli don't look at them | |
 | `rfc9841/dictionary-of-a-gigabyte` | an LZ77 dictionary can have as many bytes as the largest window (§5) | the reference decoder takes fewer than 2³⁰ | |
-
-## RFC 9112, HTTP/1.1
-
-What Node's client does otherwise than RFC 9112 and RFC 9110, or where these leave something open. It reads with llhttp 9.5.0, as it is without `insecureHTTPParser`. Seen with Node 26.15.1 on Dec 31 2026, by comparing 141,053 connections with it (`cargo xtask differential net/http1`). In a case, a line is what the client gives for one request, `kept` says that the connection can have another one, and `another protocol` that HTTP has ended on it. The profile of Node is `Net.Node`, by the fields of `Net.Http1.Departures`.
-
-| Case | What the text says | What Node does | Not yet here |
-|---|---|---|---|
-| `rfc9112/empty-lines-before-a-response` | a server skips empty lines before a request; nothing is said of a client (§2.2) | skips them | |
-| `rfc9112/a-later-minor-version` | a recipient should read a later minor version like the last one that it knows (RFC 9110 §6.2) | refuses every version but 0.9, 1.0, 1.1 and 2.0 | |
-| `rfc9112/a-folded-line` | a user agent “MUST replace each received obs-fold with one or more SP octets” (§5.2) | refuses the message | |
-| `rfc9112/a-control-character-in-a-value` | a recipient may leave such characters where they are (RFC 9110 §5.5) | refuses the message | |
-| `rfc9112/a-line-feed-alone` | a recipient “MAY recognize a single LF as a line terminator” (§2.2) | refuses the message | |
-| `rfc9112/white-space-between-parts` | recipients “MAY instead parse on whitespace-delimited word boundaries” (§4) | takes one space only | |
-| `rfc9112/white-space-in-a-chunk-extension` | a recipient has to take such white space away (RFC 9110 §5.6.3) | refuses the chunk | |
-| `rfc9112/a-chunk-extension-without-a-name` | “A recipient MUST ignore unrecognized chunk extensions” (§7.1.1) | refuses one that has not the form of the grammar | |
-| `rfc9112/a-length-beyond-64-bits` | a recipient has to be ready for large numbers (RFC 9110 §8.6) | refuses what does not fit into 64 bits, and so with the size of a chunk | |
-| `rfc9112/the-same-length-twice` | a recipient takes it as one, or refuses the message (RFC 9110 §8.6) | refuses it | |
-| `rfc9112/a-length-and-chunks` | the coding overrides the length, and such a message “ought to be handled as an error” (§6.3) | refuses it | |
-| `rfc9112/a-wrong-length-without-content` | a response to HEAD, a 204 and a 304 end with their fields, whatever these say (§6.3) | refuses it | |
-| `rfc9112/a-length-in-the-trailers` | trailers say nothing of the framing (RFC 9110 §6.5.1) | refuses them | |
-| `rfc9112/a-coding-of-nothing` | a recipient has to pass over some empty items of a list (RFC 9110 §5.6.1.2) | refuses an empty `Transfer-Encoding` | |
-| `rfc9112/an-empty-coding-at-the-end` | the same | takes `chunked,` for a list that ends with another coding, and reads to the end of the connection | |
-| `rfc9112/parameters-of-chunked` | their presence “SHOULD be treated as an error” (§7.1) | takes `chunked;a=b` for another coding, and reads to the end of the connection | |
-| `rfc9112/chunks-in-http-1-0` | a client “MUST treat the message as if the framing is faulty” (§6.1) | reads the chunks | |
-| `rfc9112/close-beside-keep-alive` | “If the "close" connection option is present […], the connection will not persist” (§9.3) | in HTTP/1.0 and 0.9 `keep-alive` counts, and `close` beside it does not | |
-| `rfc9112/close-with-more-behind-it` | an option of `Connection` is a `token` (RFC 9110 §7.6.1), and `close x` is none | takes `close x` for `close`, and does not take `keep-alive x` for `keep-alive` | |
-| `rfc9112/close-in-proxy-connection` | the field has no meaning (§C.2.2) | takes it for `Connection` | |
-| `rfc9112/a-response-to-head-without-a-length` | it ends with its fields, so the connection persists (§6.3, §9.3) | ends the connection | |
-| `rfc9112/close-in-an-interim-response` | the final response still comes (RFC 9110 §15.2) | reads nothing behind it, and refuses what comes | |
-| `rfc9112/another-request-behind-close` | who sends `close` “MUST NOT send further requests on that connection” (§9.6) | keeps the connection when the server does | |
-| `rfc9112/a-refused-tunnel` | a response that is not successful has content like any other (RFC 9110 §9.3.6) | gives the connection and all that comes to whoever asked, behind every response to CONNECT, also an interim one | |
-| `rfc9112/a-switch-to-nothing` | a server that sends 101 has to say in `Upgrade` what comes (RFC 9110 §15.2.2) | takes one without it for a response without content, and throws away what came with it | |
-| `rfc9112/a-head-of-16-kib` | a client can have limits (§3, §5) | names, values and the phrase have fewer than 16,384 bytes together; the same for trailers | |
-| `rfc9112/a-chunk-extension-of-16-kib` | the same (§7.1.1) | those of one chunk have at most 16,384 bytes | |
-| `rfc9112/more-than-1000-fields` | nothing | gives the first 1,000 fields, and says nothing of the others | |
-
-## RFC 9113, HTTP/2
-
-What Node's client does otherwise than RFC 9113 and what this goes to, or where these leave something open. It reads with nghttp2 1.71.0. Seen with Node 26.15.1 on Dec 31 2026, by comparing 600,000 connections with it (`cargo xtask differential net/http2`). In a case, a line is what the client gives for one stream, and the last one is for the connection. The profile of Node is `Net.Node`, by the fields of `Net.Http2.Departures`. nghttp2 reads all bytes that are there before it sends anything, so what it does behind a mistake depends on how the network has cut them; here each frame comes alone.
-
-| Case | What the text says | What Node does | Not yet here |
-|---|---|---|---|
-| `rfc9113/priority-of-the-connection` | an error PROTOCOL_ERROR of the connection (§6.3) | ignores it | |
-| `rfc9113/priority-of-a-wrong-size` | an error FRAME_SIZE_ERROR of the stream (§6.3) | ends the connection with it, and so with data that are too many for a frame | |
-| `rfc9113/priority-update-for-a-client` | a client has to end the connection with PROTOCOL_ERROR (RFC 9218 §7.1) | does not know the frame, and ignores it | |
-| `rfc9113/headers-behind-the-end` | an endpoint “MAY treat receipt of any other type of frame on a closed stream as a connection error” (§5.1), and data there are an error of the stream (§6.1) | ignores all that comes on a closed stream | |
-| `rfc9113/data-before-the-head` | the response is malformed, an error of the stream (§8.1.1) | ends the connection, for one “MAY choose to treat a stream error as a connection error” (§5.4.1) | |
-| `rfc9113/an-increment-of-zero` | an error of the stream (§6.9) | the same | |
-| `rfc9113/a-window-that-is-too-large` | the stream or the connection, as appropriate (§6.9.1) | the same | |
-| `rfc9113/padding-of-nothing` | the frame is too small, FRAME_SIZE_ERROR (§4.2) | ends the connection with PROTOCOL_ERROR | |
-| `rfc9113/an-answer-to-no-ping` | nothing (§6.7) | ends the connection with INTERNAL_ERROR | |
-| `rfc9113/more-content-than-its-length` | the response is malformed, an error PROTOCOL_ERROR of the stream (§8.1.1) | ends the connection with INTERNAL_ERROR, and so with content where there is none | |
-| `rfc9113/goaway-with-an-error` | streams up to the last one that it names “might still complete successfully” (§6.8) | ends the connection at once | |
-| `rfc9113/goaway-with-a-larger-stream` | “Endpoints MUST NOT increase the value they send in the last stream identifier” (§6.8) | ends the connection with PROTOCOL_ERROR, and so for a stream that the client cannot have opened | |
-| `rfc9113/a-reset-without-an-error` | NO_ERROR says that a server does not need the rest of a request whose response is whole (§8.1) | takes it for the end of the response | |
-| `rfc9113/an-unknown-error-code` | such codes “MAY be treated by an implementation as being equivalent to INTERNAL_ERROR” (§7) | gives the number | |
-| `rfc9113/a-field-with-a-space` | a message with a name or a value that cannot be there is malformed (§8.2.1) | leaves the field out | |
-| `rfc9113/te-in-a-response` | `te` can be in a request only (§8.2.2) | takes `te: trailers` in a response too | |
-| `rfc9113/the-same-length-twice-in-http2` | a recipient takes it as one, or refuses the message (RFC 9110 §8.6) | refuses it | |
-| `rfc9113/a-length-of-no-content` | no server may send a length in an interim response or a 204 (RFC 9110 §8.6) | leaves out a 0 of a 204, and refuses any other number | |
-| `rfc9113/a-length-in-an-interim-response` | the same | refuses it | |
-| `rfc9113/a-wrong-length-in-trailers` | trailers say nothing of the framing (RFC 9110 §6.5.1) | refuses one that is wrong | |
-| `rfc9113/a-promise-of-post` | a client “MUST respond on the promised stream with a stream error” when the method is not safe (§8.4.1) | takes every method, and a length too | |
-| `rfc9113/a-promise-with-a-wrong-path` | one treats a request with invalid pseudo-fields as malformed (§8.3) | takes every byte in a path but control characters and a space, and in a host those that any host can have | |
-| `rfc9113/a-promise-of-another-scheme` | what a path and a host look like is said for `http` and `https` (§8.3.1) | asks the same of every scheme | |
 
 ## GIF89a, LZW
 

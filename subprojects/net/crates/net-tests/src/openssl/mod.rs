@@ -3,13 +3,15 @@
 //! with the same settings, also the alert when it fails. And where a bit of what the server sends is changed on its way, nothing wrong may be taken as right.
 
 mod case;
+mod offer;
 mod sides;
 
 use anyhow::Result;
 
 use crate::compare::{Comparison, Options};
 use crate::random::Random;
-use case::{Case, NEW};
+use case::{Case, NEW, OLD};
+pub use offer::{Offer, lines, lines_there, node};
 use sides::{Connection, Event, Ran, Reference, Sides, show};
 
 pub struct OpenSsl(Sides);
@@ -119,6 +121,12 @@ fn wrong(case: &Case, ran: &Ran, i: usize, own: &Connection) -> Option<&'static 
     {
         return Some("the client comes to something else than Node's client");
     }
+    if let Some(what) = wrong_alert(reference, own) {
+        return Some(what);
+    }
+    if is_early(case, own) == Some(false) {
+        return Some("the client may send at another time than RFC 7918 says");
+    }
     if !own.ours.iter().any(Event::is_complete) || own.ours[..own.first.0].iter().any(Event::is_failed) {
         return None;
     }
@@ -131,6 +139,46 @@ fn wrong(case: &Case, ran: &Ran, i: usize, own: &Connection) -> Option<&'static 
         return (!is_so).then_some("a refused handshake did not end the connection");
     }
     (!own.is_well()).then_some("the connection did not go on to its end")
+}
+
+/// What the client says of an alert is what the other end knows of it: one of its own is what the server got, and one of the server what Node's client got too.
+fn wrong_alert(reference: &Reference, own: &Connection) -> Option<&'static str> {
+    let alert = |events: &[Event], ours: bool| {
+        events.iter().find_map(|event| match event {
+            Event::Failed { is_ours, alert, .. } if *is_ours == ours => *alert,
+            _ => None,
+        })
+    };
+    let first = &own.ours[..own.first.0];
+    if let (Some(said), Some(came)) = (alert(first, true), alert(&own.theirs[..own.first.1], false))
+        && said != came
+    {
+        return Some("the client says another alert than it has sent");
+    }
+    let (said, came) = (alert(first, false), alert(&reference.ours, false));
+    (said.is_some() && said != came).then_some("the client says another alert than Node's client")
+}
+
+/// Whether the client could send before the server's Finished where RFC 7918 lets it, and nowhere else; nothing where no first handshake of TLS 1.2 has ended.
+fn is_early(case: &Case, own: &Connection) -> Option<bool> {
+    let first = &own.ours[..own.first.0];
+    let (name, is_resumed) = first.iter().find_map(|event| match (event, event.plain()) {
+        (Event::Complete { version: OLD, .. }, Event::Complete { name, is_resumed, .. }) => {
+            Some((name, is_resumed))
+        }
+        _ => None,
+    })?;
+    // "only symmetric ciphers with an effective key length of 128 bits or more" (5.1), and none of RFC 5246, so an AEAD.
+    let is_strong = name.contains("GCM") || name.contains("POLY1305");
+    // The primes of OpenSSL are those of RFC 3526, which no client here knows as good ones (5.3).
+    let is_listed = name.starts_with("ECDHE") || case.client.starts_always && !name.starts_with("DHE");
+    let has_signed = case.client.own.is_some() && first.contains(&Event::Wanted);
+    let may = case.client.starts_early
+        && !is_resumed
+        && is_strong
+        && is_listed
+        && (!has_signed || case.client.starts_always);
+    Some(first.contains(&Event::Early) == may)
 }
 
 /// The certificate is one of the server's, and the status that comes with it is the one that Node's client got too. Without a certificate, a session goes on.

@@ -554,16 +554,28 @@ def departures_of_node : Bool :=
         | .rst_stream frame => some frame.error_code
         | _ => none
     | none => [9999]
-  let both (frames : List Frame) (text theirs : List Nat) : Bool := codes {} frames == text &&
-    codes Node.departures2 frames == theirs
+  let both (frames : List Frame) (text theirs : List Nat) (leeway : Leeway := {}) : Bool := codes {} frames == text &&
+    codes Node.departures2 frames == theirs && codes { toLeeway := leeway } frames == if leeway = {} then text else theirs
   let ok := head [(":status", "200")]
-  both [data 1] [1] [1001] && both [ok, data 1 true, data 1] [5] [] &&
-    both [.window_update { stream_identifier := 1, window_size_increment := 2 ^ 31 - 1 }] [3] [1003] &&
-    both [.ping { ack_flag := true, opaque_data := "12345678".toUTF8 }] [] [1002] &&
-    both [.goaway { last_stream_id := 1, error_code := 11, additional_debug_data := .empty }] [] [1000] &&
-    both [head [(":status", "200"), ("content-length", "1")], data 2] [1] [1002] &&
+  -- What the texts leave open can be had without the others and without what goes against them.
+  both [data 1] [1] [1001] { endsForOrder := true } && both [ok, data 1 true, data 1] [5] [] { dropsBehindEnd := true } &&
+    both [ok, data 1 true, ok] [1005] [] { dropsBehindEnd := true } &&
+    both [.window_update { stream_identifier := 1, window_size_increment := 2 ^ 31 - 1 }] [3] [1003] { endsForWindows := true } &&
+    both [.ping { ack_flag := true, opaque_data := "12345678".toUTF8 }] [] [1002] { endsForPongs := true } &&
+    both [.goaway { last_stream_id := 1, error_code := 11, additional_debug_data := .empty }] [] [1000] { endsWithPeer := true } &&
+    both [.goaway { last_stream_id := 2, error_code := 0, additional_debug_data := .empty }] [] [1001] { checksLast := true } &&
+    both [head [(":status", "200"), ("content-length", "1")], data 2] [1] [1002] { endsForLength := true } &&
+    both [head [(":status", "103")], data 0] [1] [] &&
     both [head [(":status", "200"), ("te", "trailers")]] [1] [] && both [head [(":status", "200"), ("a b", "c")]] [1] [] &&
-    both [head [(":status", "103"), ("content-length", "1")]] [] [1]
+    both [head [(":status", "103"), ("content-length", "1")]] [] [1] { checksLengths := true } &&
+  -- The path of a promise, for a scheme of the web and for another one.
+  let promise (scheme path : String) : Frame := .push_promise {
+    stream_identifier := 1, promised_stream_id := 2, end_headers_flag := true
+    field_block_fragment := block [(":method", "GET"), (":scheme", scheme), (":authority", "example.org"), (":path", path)] }
+  let checks : Leeway := { checksEveryScheme := true }
+  codes {} [promise "x" "b c"] == [8] && codes { toLeeway := checks } [promise "x" "b c"] == [1] &&
+    codes { toLeeway := checks } [promise "https" "/a\"b"] == [1] && codes Node.departures2 [promise "x" "b c"] == [1] &&
+    codes Node.departures2 [promise "https" "/a\"b"] != [1]
 
 #guard departures_of_node
 

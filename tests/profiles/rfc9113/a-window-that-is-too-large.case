@@ -3,7 +3,7 @@
 SETTINGS; GET /; WINDOW_UPDATE 1 2147483647
 
 standard:
-1: reset with FLOW_CONTROL_ERROR
+1: reset with FLOW_CONTROL_ERROR, refused with FLOW_CONTROL_ERROR
 the connection goes on
 node:
 1: not done

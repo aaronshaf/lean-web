@@ -1,5 +1,6 @@
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 1.1/1 b5a2c697ece431f4 crypto
 1.2/1 06e4749dccdf312e crypto
 1.2/10 a640ea3558e8e3f9 crypto
@@ -440,9 +441,7 @@
 7.3/21 746ed1611726a7e5 crypto
 7.3/22 f1d82989bf9d533d crypto
 7.3/23 45fc049b7b7f4c6a crypto
-7.3/24 1dad50ab37d9b22c crypto
 7.3/25 25b31de608e8f040 crypto
-7.3/26 66d0b59be935a5e8 crypto
 7.3/28 a094eba4da1090b4 crypto
 7.3/29 a43715b4f60bb91e crypto
 7.3/3 e64a8dfbd495ac83 crypto
@@ -457,8 +456,6 @@
 7.3/41 888498342c8e52f8 crypto
 7.3/42 afd0feebb3c7b6a9 crypto
 7.3/43 a16f8b5731259096 crypto
-7.3/44 cee60659eb468bfd crypto
-7.3/45 e6bfe5fa6aff2dd3 crypto
 7.3/46 c67fe941ab2e0dce crypto
 7.3/47 421372af975e7ba7 crypto
 7.3/48 93a007d40cdd843a crypto
@@ -472,15 +469,10 @@
 7.3/8 61eca96503e89a54 crypto
 7.3/9 51500a325966c262 crypto
 7.4.1.1/1 8f5b6f3fdc7f0d47 crypto
-7.4.1.1/11 7be968f146c8db4c crypto
-7.4.1.1/12 507faf1c6608b3e0 crypto
-7.4.1.1/13 fb39c120f0aac4fc crypto
 7.4.1.1/14 575f8771b3467b74 crypto
-7.4.1.1/2 c05e36fec255ae4c crypto
 7.4.1.1/3 2c125aac1563f622 crypto
 7.4.1.1/4 cd12b1a0e142f3a6 crypto
 7.4.1.1/6 5cd7981e140fdd80 crypto
-7.4.1.1/7 b78d639eda72753a crypto
 7.4.1.1/8 5135160393ece749 crypto
 7.4.1.1/9 ff5590f983b9ba17 crypto
 7.4.1.2/1 8f5b6f3fdc7f0d47 crypto
@@ -490,13 +482,9 @@
 7.4.1.2/13 b9bf9f6103f3e9db crypto
 7.4.1.2/14 7092bd11259797b7 crypto
 7.4.1.2/15 9436d23c8c7b7aaa crypto
-7.4.1.2/16 c79fab86de06b8ca crypto
-7.4.1.2/18 9992143fa3ae3328 crypto
 7.4.1.2/19 062e7cde17624c2b crypto
 7.4.1.2/2 6c2206e6a0fbb96d crypto
 7.4.1.2/20 1ccb1c29e13e3b9a crypto
-7.4.1.2/22 b77b2e313982a767 crypto
-7.4.1.2/23 65ee1effd0750756 crypto
 7.4.1.2/25 86acb571bf3bdcd7 crypto
 7.4.1.2/28 bb861f46ab3c7c86 crypto
 7.4.1.2/29 49fce459664c0bb2 crypto
@@ -517,7 +505,6 @@
 7.4.1.2/44 f91bbdeace571c47 crypto
 7.4.1.2/45 c90584ca1338d56c crypto
 7.4.1.2/46 d535d9fb75ef36ec crypto
-7.4.1.2/47 435c08fc3e6dd55a crypto
 7.4.1.2/48 e136ca992b3452d6 crypto
 7.4.1.2/49 66a157eca4c1cd41 crypto
 7.4.1.2/5 1a9767497202e025 crypto
@@ -527,20 +514,17 @@
 7.4.1.3/1 8f5b6f3fdc7f0d47 crypto
 7.4.1.3/10 6898e468944703f0 crypto
 7.4.1.3/11 2653f82768c80133 crypto
-7.4.1.3/12 67c3cf88ddbbddda crypto
 7.4.1.3/13 2cbaa28c96cbe3e7 crypto
 7.4.1.3/15 6f1ae014278ba908 crypto
 7.4.1.3/16 58a3510cacf94739 crypto
 7.4.1.3/18 925a71aa59806038 crypto
 7.4.1.3/19 992c04a755383fba crypto
-7.4.1.3/2 1c91e26105124211 crypto
 7.4.1.3/20 7ba45f5f864c314a crypto
 7.4.1.3/21 b63582766d3d8441 crypto
 7.4.1.3/22 058da5427da420ee crypto
 7.4.1.3/23 ef570349497f7e43 crypto
 7.4.1.3/24 b52c9fac3ba22d72 crypto
 7.4.1.3/25 3e61e8ac6594a011 crypto
-7.4.1.3/3 f4ad92d11a281b71 crypto
 7.4.1.3/4 575f8771b3467b74 crypto
 7.4.1.3/7 c3d0b619fd98b01b crypto
 7.4.1.3/8 c48fd0af22a34c3e crypto
@@ -558,16 +542,11 @@
 7.4.1.4.1/19 d8d4cdb81eb5039c crypto
 7.4.1.4.1/2 27dd7c9e15c7ed28 crypto
 7.4.1.4.1/20 8a770207198c67a3 crypto
-7.4.1.4.1/21 d8bd8f8fad903ba8 crypto
-7.4.1.4.1/22 35da06b33d36ee44 crypto
-7.4.1.4.1/23 257c574a0b41b9cd crypto
-7.4.1.4.1/24 916bfe1b3920bd62 crypto
 7.4.1.4.1/25 869e748e89e9598e crypto
 7.4.1.4.1/26 30435d9007d6df37 crypto
 7.4.1.4.1/27 fc34bc269bcdaa99 crypto
 7.4.1.4.1/28 c67444b211f9da94 crypto
 7.4.1.4.1/29 ef2030a9ac6cabe9 crypto
-7.4.1.4.1/30 11152ec7d44b2be0 crypto
 7.4.1.4.1/31 e971f8618cd23410 crypto
 7.4.1.4.1/7 f2b035e3364802c4 crypto
 7.4.1.4.1/8 e7e835b465205f85 crypto
@@ -612,7 +591,6 @@
 7.4.2/17 3167503ea6c26e02 crypto
 7.4.2/18 4403bd08db987fef crypto
 7.4.2/19 729b97aa64e61023 crypto
-7.4.2/2 d88ba2ce80bd941c crypto
 7.4.2/20 d57fa3a8cab4830d crypto
 7.4.2/21 bafdf47b15d31125 crypto
 7.4.2/22 9435512deba51cdb crypto
@@ -622,15 +600,12 @@
 7.4.2/26 aefdda250760dbf4 crypto
 7.4.2/30 69ecad2021dc8f42 crypto
 7.4.2/31 d567d53c8c62e3c9 crypto
-7.4.2/32 cf95e35afaa7b9e4 crypto
 7.4.2/33 c1d6241b479f36f3 crypto
 7.4.2/34 6535324a9567bd9d crypto
 7.4.2/35 6fc94d901ae10ab2 crypto
 7.4.2/36 072d6f67c1ad5c99 crypto
 7.4.2/38 193873867891fb12 crypto
-7.4.2/39 c0c0d066c8686020 crypto
 7.4.2/4 2c125aac1563f622 crypto
-7.4.2/40 09295cae54358687 crypto
 7.4.2/41 113ba53dc77622ce crypto
 7.4.2/42 c2dcaa09b0ecc95b crypto
 7.4.2/43 2408cc64de02843b crypto
@@ -648,7 +623,6 @@
 7.4.3/2 55c9cecc336c49a9 crypto
 7.4.3/21 1307ba55c855b4df crypto
 7.4.3/22 696d376195af2c6a crypto
-7.4.3/23 9f3f0ca7b40b0afc crypto
 7.4.3/24 e7c527ed5004f2b4 crypto
 7.4.3/26 13b355df08484570 crypto
 7.4.3/27 a1bae3bf29b987ad crypto
@@ -680,7 +654,6 @@
 7.4.4/8 635aa274e3b04ce5 crypto
 7.4.5/1 8f5b6f3fdc7f0d47 crypto
 7.4.5/2 bbb90eca4e025c0b crypto
-7.4.5/3 b8e287dba1873cc8 crypto
 7.4.5/4 2c125aac1563f622 crypto
 7.4.5/6 41a7bee033ba6519 crypto
 7.4.5/7 575f8771b3467b74 crypto
@@ -700,8 +673,6 @@
 7.4.6/25 52959860868085db crypto
 7.4.6/3 f76b7915ee0cb048 crypto
 7.4.6/5 5c54a3b42771a632 crypto
-7.4.6/6 63ffe0875e83cea7 crypto
-7.4.6/7 3dcdf167d29bec84 crypto
 7.4.6/8 eb14e54a66c37330 crypto
 7.4.6/9 2c125aac1563f622 crypto
 7.4.7.1/1 2c125aac1563f622 crypto
@@ -710,26 +681,11 @@
 7.4.7.1/12 d3c3e17ffe1a0bf7 crypto
 7.4.7.1/13 cce8de6bd05e6d42 crypto
 7.4.7.1/14 8a6ead2f6c05e6c4 crypto
-7.4.7.1/15 89aced7512ba4e9a crypto
-7.4.7.1/16 6c520efb5cfacb11 crypto
-7.4.7.1/17 ee696b903396a2f7 crypto
 7.4.7.1/18 5117a3d1e7ce8b2a crypto
-7.4.7.1/19 f40149a3c0e9e9c8 crypto
 7.4.7.1/2 e54adc0f40189574 crypto
 7.4.7.1/20 320e452dc17b93cf crypto
-7.4.7.1/22 a94249f75d713f48 crypto
-7.4.7.1/24 376b1a38a4076f5d crypto
-7.4.7.1/26 1686360b317a4d99 crypto
 7.4.7.1/27 19e3e58422b73012 crypto
-7.4.7.1/28 5c544f74fc94ae32 crypto
 7.4.7.1/3 06f9bd675398f887 crypto
-7.4.7.1/30 6e6999ddab771ac6 crypto
-7.4.7.1/32 376b1a38a4076f5d crypto
-7.4.7.1/34 f7f5a4344aa4a06d crypto
-7.4.7.1/35 12b4137f2086f58b crypto
-7.4.7.1/36 d598fba1bcbcc981 crypto
-7.4.7.1/37 200a0f6e8c297436 crypto
-7.4.7.1/38 0437c8b6b99b8721 crypto
 7.4.7.1/39 312e09e077d7ccfa crypto
 7.4.7.1/4 575f8771b3467b74 crypto
 7.4.7.1/40 7cce1f93c6e30423 crypto
@@ -743,7 +699,6 @@
 7.4.7.1/48 c18779785fe7e902 crypto
 7.4.7.1/49 d1efc69aba3a0790 crypto
 7.4.7.1/50 fb59f20b61c79584 crypto
-7.4.7.1/51 3a09157336e690b7 crypto
 7.4.7.1/6 493cec14aab084f8 crypto
 7.4.7.1/7 e205d579e0dc5dce crypto
 7.4.7.1/8 0c984cd5a431b21f crypto
@@ -822,7 +777,6 @@
 7/8 101058e9cb27cc5f crypto
 7/9 53b5a825dc00a623 crypto
 8.1.1/1 9f888454eb55c5ad crypto
-8.1.1/2 3310d0ebb5b07d6c crypto
 8.1.1/3 42fae91976f57a90 crypto
 8.1.2/1 a53afac5d87b5a09 crypto
 8.1.2/2 b786ce471979c9e2 crypto
@@ -987,10 +941,7 @@ D.4/9 b8d951e871193b29 crypto
 D/1 ac92e492134ecb1c crypto
 D/2 7dba5edb2aa171d6 crypto
 E.1/1 e499f3f8bbfbe20b crypto
-E.1/10 ebdc933c88660797 crypto
-E.1/11 4551cb80e254df71 crypto
 E.1/12 5a9a8118fcbb3cd1 crypto
-E.1/13 32cc46029e5f2039 crypto
 E.1/14 26531eebe0388252 crypto
 E.1/15 2e2b799903322952 crypto
 E.1/16 4c486aa2db1ee3c7 crypto
@@ -998,7 +949,6 @@ E.1/17 afc5d616bb840623 crypto
 E.1/18 2b434ca1af6efc85 crypto
 E.1/19 4762c9dc3f61fffc crypto
 E.1/2 1f191876e7d664ac crypto
-E.1/20 5cdf033d00b62d28 crypto
 E.1/21 b0b12341d46c4c76 crypto
 E.1/22 e69ad15b2ad73b2b crypto
 E.1/23 bb85836817357f53 crypto
@@ -1008,7 +958,6 @@ E.1/5 83ea4ada275cd699 crypto
 E.1/6 7e045640a94ae02f crypto
 E.1/7 5c7c0658c40d2d78 crypto
 E.1/8 8c18c98be1483e11 crypto
-E.1/9 45f1acd075a82da6 crypto
 E.2/1 9c46e047f7296392 crypto
 E.2/10 40da019b0e783bea crypto
 E.2/11 ccf6adf9e7be0940 crypto
@@ -1030,7 +979,6 @@ E.2/25 a9877ccc4e22a743 crypto
 E.2/26 9e052e7ae916d87b crypto
 E.2/27 0a1be7e5ec4c11a6 crypto
 E.2/3 8efb5720d60341b1 crypto
-E.2/5 7af77e03073c68c0 crypto
 E.2/6 b1d7cd74f6ecab08 crypto
 E.2/7 629e25ffbdf59404 crypto
 E.2/8 051212507e19bc3d crypto
@@ -1056,7 +1004,6 @@ F.1.1.3/11 66237da01e428f6f crypto
 F.1.1.3/12 954f9a8e3e85362e crypto
 F.1.1.3/13 78d452a34bfc774b crypto
 F.1.1.3/17 dce31ddceb730f80 crypto
-F.1.1.3/18 f92d57337b66f9ce crypto
 F.1.1.3/19 2a254250497f111e crypto
 F.1.1.3/2 f60e5899dbe189b5 crypto
 F.1.1.3/3 7274b2b8b7ccf0b8 crypto
@@ -1142,6 +1089,5 @@ F/1 7216756ba462eeb0 crypto
 F/2 f6a4e7dde1a90bbf crypto
 F/3 9c08ddc538a4021f crypto
 F/4 607fb4d6b1888ce4 crypto
-erratum_2643 af6a5d5bfeefd0ba crypto
 erratum_4007 8821b2677295bcfc crypto
 erratum_4507 578146fea806ff5f crypto

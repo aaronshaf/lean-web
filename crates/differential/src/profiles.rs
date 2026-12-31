@@ -545,6 +545,18 @@ fn recorded(page: &str) -> Result<Vec<(String, Vec<String>)>> {
     Ok(found)
 }
 
+/// The cases that Node's section of `DIFFERENCES.md` and `docs/open-points.md` name by their files, as often as they do. These two have what the first page has no line for: Node beside a standard
+/// that the semantics goes by, and what a text leaves open (spec 004 FR26).
+#[cfg(test)]
+fn named_elsewhere(differences: &str, open_points: &str) -> Vec<String> {
+    let node = differences.split("\n## ").find(|section| section.starts_with("Node\n")).unwrap_or_default();
+    let names = |page: &str| -> Vec<String> {
+        let paths = page.split("`tests/profiles/").skip(1).filter_map(|rest| rest.split_once('`'));
+        paths.filter_map(|(path, _)| path.strip_suffix(".case")).map(str::to_string).collect()
+    };
+    [names(node), names(open_points)].concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -699,15 +711,22 @@ mod tests {
         assert_eq!(complaints(&case, "v8", &Said { ours: Vec::new(), theirs: None }).len(), 1);
     }
 
-    /// spec 004 FR26, FR20, spec 002 FR1, spec 003 FR15: the one page of where implementations depart from their texts has a line for every
-    /// program and every input in which not all do the same, of every text, with the profiles that do not do so yet; and none for any other.
+    /// spec 004 FR26, FR20, spec 002 FR1, spec 003 FR15: every program and every input in which not all do the same, of every text, has one place: a line in the page of where
+    /// implementations depart from their texts, with the profiles that do not do so yet, or, when no profile is behind, an entry in Node's section of `DIFFERENCES.md` or a row in
+    /// `docs/open-points.md`. And nothing else has one.
     #[test]
     fn disagreements_names_every_departure() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let page = std::fs::read_to_string(repo.join("docs/disagreements.md")).unwrap();
         let cases = departures(&repo.join("tests/profiles"), "").unwrap();
         assert!(cases.len() > 70 && cases.iter().any(|(_, not_yet)| not_yet.is_empty()), "{}", cases.len());
-        assert_eq!(recorded(&page).unwrap(), cases);
+        let read = |path: &str| std::fs::read_to_string(repo.join(path)).unwrap();
+        let mut there = recorded(&page).unwrap();
+        let others = named_elsewhere(&read("DIFFERENCES.md"), &read("docs/open-points.md"));
+        assert!(others.len() > 50, "{}", others.len());
+        there.extend(others.into_iter().map(|name| (name, Vec::new())));
+        there.sort();
+        assert_eq!(there, cases);
         assert!(cases.iter().any(|(name, _)| repo.join(format!("tests/profiles/{name}.{GIVEN}")).is_file()));
         let table = "| Case | What |\n|---|---|\n| `a-b` | x | y | `v8`, `spidermonkey` |\n| `url/c` | `x` | y | |\n| – | x | y | |\n";
         let lines = recorded(table).unwrap();
@@ -718,5 +737,8 @@ mod tests {
         for wrong in ["| `a b` | x | y | |\n", "| `a-b | x | y | |\n", "| `a-b` and more | x | y | |\n"] {
             assert!(recorded(&format!("{table}{wrong}")).is_err(), "{wrong}");
         }
+        let differences = "# A\n\n## Others\n\n`tests/profiles/rfc1/a.case`\n\n## Node\n\n### One\n\n- **Tests**: `tests/profiles/rfc1/b.case`, `tests/profiles/c.js`.\n";
+        let open_points = "| x | (`tests/profiles/rfc1/d.case`), (`tests/profiles/rfc2/e-f.case`) |\n";
+        assert_eq!(named_elsewhere(differences, open_points), ["rfc1/b", "rfc1/d", "rfc2/e-f"]);
     }
 }

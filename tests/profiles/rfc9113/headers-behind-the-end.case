@@ -1,4 +1,4 @@
-# HEADERS on a stream that has ended are an error of that stream (RFC 9113 §5.1).
+# HEADERS on a stream that has ended can be an error STREAM_CLOSED of the connection, or be dropped (RFC 9113 §5.1).
 
 SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}
 

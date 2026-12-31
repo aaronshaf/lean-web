@@ -1,0 +1,9 @@
+# An option of `Connection` is one word, and no text has a word on what a quote does there (RFC 9110 §7.6.1).
+
+GET / "HTTP/1.1 200 OK\r\nConnection: \",close\r\nContent-Length: 1\r\n\r\na"; GET / "HTTP/1.1 204 No\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [Connection: \",close; Content-Length: 1] with "a" (kept)
+response 1.1 204 "No" [] with "" (kept)
+node:
+response 1.1 200 "OK" [Connection: \",close; Content-Length: 1] with "a"

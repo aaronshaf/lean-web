@@ -214,7 +214,7 @@ What comes from the server goes into `received`. It gives the client's answers a
 
 `Net.Tls.Connection.start` begins one for TLS 1.3 and 1.2, and goes on with what the server picks.
 
-**The same by a program.** `lean-web-net` offers all of this, asked line by line with JSON; `Net.Run.Main` says where each part tells what there is to ask for. `cargo xtask differential net/openssl` holds its client of TLS to OpenSSL's server, `net/http1` its HTTP/1.1 to Node's client and server, and `net/http2` its HTTP/2 to nghttp2 in Node. Where Node does not go by the texts it has a profile, `Net.Node`; [disagreements.md](../../docs/disagreements.md#rfc-9112-http11) has every such place, and `cargo xtask conformance net/profiles` runs a case for each, here and in Node.
+**The same by a program.** `lean-web-net` offers all of this, asked line by line with JSON; `Net.Run.Main` says where each part tells what there is to ask for. `cargo xtask differential net/openssl` holds its client of TLS to OpenSSL's server, `net/http1` its HTTP/1.1 to Node's client and server, and `net/http2` its HTTP/2 to nghttp2 in Node. Our Node does what the texts say. Where the pinned one does not, [DIFFERENCES.md](../../DIFFERENCES.md#node) has an entry, and where they leave it open, [open-points.md](../../docs/open-points.md#network-protocols) has a row; `cargo xtask conformance net/profiles` runs a case for each, here and in Node. `Net.Node` has all of it as one profile, for the comparison alone.
 
 **Not there yet:** the rest: DTLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 

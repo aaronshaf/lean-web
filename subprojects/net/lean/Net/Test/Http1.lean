@@ -307,6 +307,12 @@ def faults_of_http1 : Bool :=
     failed "HTTP/1.1 200 OK\r\nA\r\n\r\n" && failed "HTTP/1.1 200 OK\r\nA: b\rc\r\n\r\n" &&
     failed "HTTP/1.1 200 OK\r\n A: b\r\n\r\n" &&
   failed "x" [] && seen [] "\r\n" == [] &&
+  -- Nothing but CRLF can come while no request waits (RFC 9112, 9.2), or LF where that ends a line, also in two parts.
+  ["\r\r", "\n\r\r", "\r\r\n", "\r\nx", "\rx", " "].all (failed · []) && seen [] "\n\r\n\r" == [] &&
+    (let idle (reader : Reader) (parts : List String) : Bool :=
+      !(parts.foldl (fun (own : Connection) part => (own.received part.toUTF8).1) { reader }).isClosed
+    idle {} ["\r", "\n\r", "\n"] && !idle {} ["\r", "\r"] && !idle {} ["\r", "x"] &&
+      idle { takesLf := false } ["\r", "\n"] && !idle { takesLf := false } ["\n"]) &&
   -- A CR in the phrase, and parameters of a coding that has none (RFC 9112, 2.2, 7.1 and 7.2).
   failed "HTTP/1.1 200 O\rK\r\n\r\n" && !failed "HTTP/1.1\r200\rOK\r\n\r\n" &&
     failed "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked;a=b\r\n\r\n1\r\nx\r\n0\r\n\r\n" &&
@@ -353,10 +359,16 @@ def departures_of_node : Bool :=
     both "HEAD" "HTTP/1.1 200 \r\nContent-Length: x\r\n\r\n" ["begins 200", "200 [Content-Length=x]  []"] ["failed"] &&
     both "CONNECT" "HTTP/1.1 100 \r\n\r\nab" ["interim 100"] ["tunnel 100 2"] &&
     both "GET" "HTTP/1.1 101 \r\n\r\nab" ["switched 101 2"] ["begins 101", "101 []  []"] &&
+  -- It goes by what it takes for `Connection`, also there: a quote opens nothing for it.
+    ["Proxy-Connection: upgrade", "Connection: Upgrade,\"", "Connection: \",upgrade"].all (fun own => both "GET"
+      s!"HTTP/1.1 101 \r\nUpgrade: a\r\n{own}\r\n\r\nab" ["switched 101 2"] ["switched 101 2"]) &&
+  -- Other names than `HTTP`, in their own letters only.
+  ["RTSP", "ICE"].all (fun own => both "GET" s!"{own}/1.0 204 \r\n\r\n" ["failed"] ["begins 204", "204 []  []"]) &&
+    ["rtsp", "HTTPS", "RTS"].all (fun own => both "GET" s!"{own}/1.0 204 \r\n\r\n" ["failed"] ["failed"]) &&
   -- What a chunk can have behind its size, and how much (`mostExtensions`), and how large it can be.
-  [";a", ";a=b", ";a=\"b\\\"c\";d", ";a=", ";;a"].all (fun own => (extensions? own.toUTF8.toList).isSome) &&
-    ["a", ";", " ;a", ";a b", ";a=\"", ";a=\"b\"c"].all (fun own => (extensions? own.toUTF8.toList).isNone) &&
-    extensions? ";ab=cd;e".toUTF8.toList == some 5 &&
+  [";a", ";a=b", ";a=\"b\\\"c\";d", ";a=", ";;a"].all (fun own => (extensions? false own.toUTF8.toList).isSome) &&
+    ["a", ";", " ;a", ";a b", ";a=\"", ";a=\"b\"c"].all (fun own => (extensions? false own.toUTF8.toList).isNone) &&
+    extensions? false ";ab=cd;e".toUTF8.toList == some 5 &&
     (chunkSize {} Node.departures "ffffffffffffffff".toUTF8.toList).isSome &&
       (chunkSize {} Node.departures "10000000000000000".toUTF8.toList).isNone &&
   -- The limit for a head counts the white space behind a value, and not the one before it.
@@ -378,6 +390,42 @@ def departures_of_node : Bool :=
     !(seen (sent {} {} "GET") "HTTP/1.0 204 \r\nConnection: close, keep-alive\r\n\r\n").1.canSend false
 
 #guard departures_of_node
+
+/-- spec 069 FR7, FR22: each thing that the texts leave open can be had without the others and without what goes against them: white
+space in the extension of a chunk is taken, whatever their form has to be (RFC 9110, 5.6.3). -/
+def leeway_stands_alone : Bool :=
+  let with_ (leeway : Leeway) (method bytes : String) : Connection × List String :=
+    let own : Connection := { departs := { toLeeway := leeway } }
+    let (own, events) := (own.sent { method := method.toUTF8, target := .asterisk, host := .empty, fields := [] }).received bytes.toUTF8
+    (own, events.map short)
+  let ends (leeway : Leeway) (method bytes : String) : Bool :=
+    !(with_ leeway method bytes).1.canSend false && (with_ {} method bytes).1.canSend false
+  let chunk (extension : String) : String := s!"HTTP/1.1 200 \r\nTransfer-Encoding: chunked\r\n\r\n1{extension}\r\nx\r\n0\r\n\r\n"
+  let size (extension : String) : Option Nat := extensions? true extension.toUTF8.toList
+  [" ; a", ";a = b", "; a\t=\t\"b c\" ;d ", ";a= b", ";a=b "].all (fun own => (size own).isSome &&
+      !ends { checksExtensions := true } "GET" (chunk own)) &&
+    [" ", " a", ";a b", ";a = b c", "; ", ";a=\"b\" c"].all (fun own => (size own).isNone) &&
+    [";", ";a b"].all (fun own => ends { checksExtensions := true } "GET" (chunk own)) &&
+    size "; a = \"b\" ; c" == some 5 && ends { mostExtensions := some 4 } "GET" (chunk "; a = \"b\" ; c") &&
+    !ends { mostExtensions := some 5 } "GET" (chunk "; a = \"b\" ; c") && ends { mostExtensions := some 2 } "GET" (chunk ";a b") &&
+  (with_ { takesOtherNames := true } "GET" "RTSP/1.0 204 \r\n\r\n").2 == ["begins 204", "204 []  []"] &&
+    (with_ { skipsLinesBefore := true } "GET" "\r\nHTTP/1.1 204 \r\n\r\n").2 == ["begins 204", "204 []  []"] &&
+    (with_ { needsUpgrade := true } "GET" "HTTP/1.1 101 \r\n\r\nab").2 == ["begins 101", "101 []  []"] &&
+  ends { refusesControls := true } "GET" "HTTP/1.1 204 \r\nA: \x01\r\n\r\n" &&
+    ends { mostLength := some 4 } "GET" "HTTP/1.1 200 \r\nContent-Length: 5\r\n\r\nabcde" &&
+    ends { mostLength := some 4, checksAllLengths := true } "HEAD" "HTTP/1.1 200 \r\nContent-Length: 5\r\n\r\n" &&
+    ends { mostHead := some 3 } "GET" "HTTP/1.1 204 \r\nA: bc\r\n\r\n" &&
+    ends { checksAllLengths := true } "HEAD" "HTTP/1.1 200 \r\nContent-Length: x\r\n\r\n" &&
+    ends { splitsConnection := true } "GET" "HTTP/1.1 204 \r\nConnection: \",close\r\n\r\n" &&
+    ends { closesLoosely := true } "GET" "HTTP/1.1 204 \r\nConnection: close x\r\n\r\n" &&
+    ends { closesByProxyConnection := true } "GET" "HTTP/1.1 204 \r\nProxy-Connection: x, Close\r\n\r\n" &&
+    !(with_ { closesByProxyConnection := true } "GET" "HTTP/1.0 204 \r\nProxy-Connection: keep-alive\r\n\r\n").1.canSend false &&
+    ends { closesBehindHead := true } "HEAD" "HTTP/1.1 200 \r\n\r\n" &&
+    ends { endsWhenIdle := true } "GET" "" == false &&
+    (((with_ { endsWhenIdle := true } "GET" "HTTP/1.1 204 \r\n\r\n").1.received "\r\n".toUTF8).1.canSend false) == false &&
+    (with_ { mostFields := some 1 } "GET" "HTTP/1.1 204 \r\nA: b\r\nC: d\r\n\r\n").2 == ["begins 204", "204 [A=b]  []"]
+
+#guard leeway_stands_alone
 
 /-- spec 069 FR5: addresses from a reference (RFC 3986, 5.4.1 and 5.4.2), the ones that are the same (RFC 9110, 4.2.3), and
 origins (RFC 9110, 4.3.1). -/

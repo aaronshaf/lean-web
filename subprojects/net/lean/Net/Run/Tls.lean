@@ -27,7 +27,8 @@ hexadecimal digits:
   in TLS 1.2.
 - `close` ends what the client sends, and `end` says that the transport is over.
 
-The answer has the bytes for the server, `out`, the `data` that it has sent, and `events`.
+The answer has the bytes for the server, `out`, the `data` that it has sent, and `events`. A `connect` with an offer that nobody
+may make has the event `noOffer`, and `why` in it says `oldVersion` or `weakSuite` where it is one of these.
 -/
 
 namespace Net.Run
@@ -379,9 +380,10 @@ def respond (own : State) (request : Json) : Except String (IO (Json × State)) 
     let own := { own with
       told := ← readTold request, seed := ← request.get "seed" Json.hex?, draws := 0, begun := now
       sessions := if isAgain then own.sessions else [], tickets := if isAgain then own.tickets else [] }
-    match own.begin isAgain with
-    | some (own, outcome) => settled own outcome
-    | none => nothing "noOffer"
+    match own.begin isAgain, own.told.offer.refusal? with
+    | some (own, outcome), _ => settled own outcome
+    | none, some why => return pure ((({} : Said).add "noOffer" [("why", named why)]).json, own)
+    | none, none => nothing "noOffer"
   | "receive", some connection => settled own (connection.received (← request.get "bytes" Json.hex?))
   | "send", some connection => kept (connection.send (← request.get "bytes" Json.hex?))
   | "retry", some (.tls13 connection older) =>
