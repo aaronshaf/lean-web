@@ -7976,6 +7976,126 @@ files = { "rfc5746.txt" = "https://www.rfc-editor.org/rfc/rfc5746.txt" }
 hash = "sha256:39557baf742ebd0e5333822482c19f5a8fbfd8d9f72892cb5c0b3d72d16ff569"
 license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
 
+[rfc3403]
+title = "RFC 3403, Dynamic Delegation Discovery System (DDDS) Part Three: The Domain Name System (DNS) Database"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc3403.versions.2002-10]
+files = { "rfc3403.txt" = "https://www.rfc-editor.org/rfc/rfc3403.txt" }
+hash = "sha256:b4b3fa1763066b112373f4574193bfa631d390b09718afb073d2d4d88b21734e"
+license = "the Internet Society's, which permits copying it and implementing it (\"Full Copyright Statement\")"
+
+[rfc5487]
+title = "RFC 5487, Pre-Shared Key Cipher Suites for TLS with SHA-256/384 and AES Galois Counter Mode"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5487.versions.2009-03]
+files = { "rfc5487.txt" = "https://www.rfc-editor.org/rfc/rfc5487.txt" }
+hash = "sha256:c07a25f44d6f2ecb0747cae04d4ecf5e6b6a90c0cdd42947ce531c8017a59d3e"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc5932]
+title = "RFC 5932, Camellia Cipher Suites for TLS"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc5932.versions.2010-06]
+files = { "rfc5932.txt" = "https://www.rfc-editor.org/rfc/rfc5932.txt" }
+hash = "sha256:c4379d2d4670d12437b37f304bee3d04d1feac12c6b61db136f8535f59907491"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6209]
+title = "RFC 6209, Addition of the ARIA Cipher Suites to Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6209.versions.2011-04]
+files = { "rfc6209.txt" = "https://www.rfc-editor.org/rfc/rfc6209.txt" }
+hash = "sha256:f41a19cc740bc56f6b0592028fca89fa55b33c58c67a66376a5856993d276497"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6367]
+title = "RFC 6367, Addition of the Camellia Cipher Suites to Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6367.versions.2011-09]
+files = { "rfc6367.txt" = "https://www.rfc-editor.org/rfc/rfc6367.txt" }
+hash = "sha256:32f6c781eb44330f5a09f517bf2766f2c9d1075765e20e0764a6ab5db113a1a3"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6655]
+title = "RFC 6655, AES-CCM Cipher Suites for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6655.versions.2012-07]
+files = { "rfc6655.txt" = "https://www.rfc-editor.org/rfc/rfc6655.txt" }
+hash = "sha256:7c5f091344b1073fafe614600ad2aff480a91c6ce82c23528a66d0a32d982390"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6698]
+title = "RFC 6698, The DNS-Based Authentication of Named Entities (DANE) Transport Layer Security (TLS) Protocol: TLSA"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6698.versions.2012-08]
+files = { "rfc6698.txt" = "https://www.rfc-editor.org/rfc/rfc6698.txt" }
+hash = "sha256:ef90fc630d096f44e3421ad40d9a65a173b94bcde3d4f3d9279e077b2f4ad483"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc7027]
+title = "RFC 7027, Elliptic Curve Cryptography (ECC) Brainpool Curves for Transport Layer Security (TLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7027.versions.2013-10]
+files = { "rfc7027.txt" = "https://www.rfc-editor.org/rfc/rfc7027.txt" }
+hash = "sha256:a91f56de94d990cf1037a86b192ec9abf6f069ee23fe8c29212a8f9adf745439"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc7251]
+title = "RFC 7251, AES-CCM Elliptic Curve Cryptography (ECC) Cipher Suites for TLS"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7251.versions.2014-06]
+files = { "rfc7251.txt" = "https://www.rfc-editor.org/rfc/rfc7251.txt" }
+hash = "sha256:dd71a143b9eb8cd18ea49ee961267dd2401668aef1be232c93850a38c2c8d58c"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc7366]
+title = "RFC 7366, Encrypt-then-MAC for Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7366.versions.2014-09]
+files = { "rfc7366.txt" = "https://www.rfc-editor.org/rfc/rfc7366.txt" }
+hash = "sha256:5548868680dc8ea8dc0fcc90beed4ae4f10475399a9e2b46eecb57f1bce24fac"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc7686]
+title = "RFC 7686, The \".onion\" Special-Use Domain Name"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc7686.versions.2015-10]
+files = { "rfc7686.txt" = "https://www.rfc-editor.org/rfc/rfc7686.txt" }
+hash = "sha256:c900da028e9263e31489a809278f6c2be4d5b2ecb751f6ce8f5580836124d67e"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc8659]
+title = "RFC 8659, DNS Certification Authority Authorization (CAA) Resource Record"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc8659.versions.2019-11]
+files = { "rfc8659.txt" = "https://www.rfc-editor.org/rfc/rfc8659.txt" }
+hash = "sha256:55d65b966a8708c902f6663f7707e2735234eba2e1e004c6b9e64604ee43d19f"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
 [rfc5761]
 title = "RFC 5761, Multiplexing RTP Data and Control Packets on a Single Port"
 used-by = ["coverage"]
