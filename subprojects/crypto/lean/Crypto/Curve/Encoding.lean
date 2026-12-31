@@ -1,4 +1,5 @@
 import Crypto.Basic.Bytes
+import Crypto.Basic.Lemmas
 import Crypto.Curve.Point
 
 /-!
@@ -12,6 +13,16 @@ namespace Crypto
 
 /-- How many bytes a coordinate has, ⌈log₂ p / 8⌉ (SEC 1, 2.3.5). -/
 def Curve.fieldSize (c : Curve) : Nat := (c.p.log2 + 8) / 8
+
+/-- A coordinate has at least one byte. -/
+theorem Curve.fieldSize_pos (c : Curve) : 0 < c.fieldSize := by
+  unfold Curve.fieldSize; omega
+
+/-- A number below `p` has room in the bytes of a coordinate. -/
+theorem Curve.lt_fieldSize {c : Curve} (x : Field c.p) : x.val < 256 ^ c.fieldSize := by
+  refine Nat.lt_trans x.lt (Nat.lt_of_lt_of_le Nat.lt_log2_self ?_)
+  rw [show 256 = 2 ^ 8 from rfl, ← Nat.pow_mul]
+  exact Nat.pow_le_pow_right Nat.two_pos (by unfold Curve.fieldSize; omega)
 
 namespace Point
 
@@ -67,6 +78,93 @@ def decode (m : ByteArray) : Option (Point c) :=
           if h : y * y = x * x * x + c.a * x + c.b then some (.affine x y h) else none
     else none
   else none
+
+/-- A coordinate is read back from its bytes. -/
+theorem coordinate?_ofNatBE {c : Curve} (x : Field c.p) : coordinate? (ofNatBE c.fieldSize x.val) = some x := by
+  unfold coordinate?
+  simp only [toNatBE_ofNatBE (Curve.lt_fieldSize x)]
+  rw [dite_eq_left x.lt]
+
+/-- A point is its coordinates. -/
+theorem affine_eq {c : Curve} {x y z : Field c.p} {hy : y * y = x * x * x + c.a * x + c.b} {hz : z * z = x * x * x + c.a * x + c.b}
+    (h : y = z) : Point.affine x y hy = Point.affine x z hz := by
+  subst h; rfl
+
+/-- A point is found from its x and whether its y is odd. -/
+theorem withX_self {c : Curve} {x y : Field c.p} (on : y * y = x * x * x + c.a * x + c.b) {odd : Bool}
+    (h : (y.val % 2 = 1) = odd) : withX x odd = some (.affine x y on) := by
+  have three := c.three_mod_four
+  have root := Field.sqrt_isSome three y
+  rw [on] at root
+  unfold withX
+  split
+  · next none => rw [none] at root; exact absurd root (by simp)
+  · next beta found =>
+    have square := Field.mul_self_of_sqrt found
+    have either : beta = y ∨ beta = -y := by
+      have : (beta - y) * (beta + y) = 0 := by grind
+      rcases Lean.Grind.Field.of_mul_eq_zero this with a | a
+      · left; grind
+      · right; grind
+    dsimp only
+    by_cases same : beta = y
+    · rw [ite_eq_left (by rw [same]; exact h)]
+      exact congrArg some (affine_eq same)
+    · -- The root is the other one, so that neither is 0 and their last bits differ.
+      have opposite := either.resolve_left same
+      have nonzero : y ≠ 0 := fun zero => same (by rw [opposite, zero]; grind)
+      have parity := Field.neg_val_mod_two (by omega) nonzero
+      have other : ¬(beta.val % 2 = 1) = (odd = true) := by
+        rw [← h, opposite, parity]
+        intro eq
+        have := Iff.of_eq eq
+        omega
+      rw [ite_eq_right other, ite_eq_right fun zero => nonzero (by grind)]
+      exact congrArg some (affine_eq (by grind))
+
+/-- spec 063 FR5: decoding the bytes of a point gives the point, compressed or not, whatever the curve and the point are: no
+point is refused. -/
+theorem decode_encode {c : Curve} (compressed : Bool) (P : Point c) : decode (encode compressed P) = some P := by
+  have pos := c.fieldSize_pos
+  -- The first byte, and the bytes after it.
+  have first (b : UInt8) (rest : ByteArray) : (ByteArray.empty.push b ++ rest)[0]! = b :=
+    getElem!_append_left (a := ByteArray.empty.push b) (i := 0) (by simp)
+  cases P with
+  | infinity => rfl
+  | affine x y on =>
+    have sx : (ofNatBE c.fieldSize x.val).size = c.fieldSize := size_ofNatBE _ _
+    have sy : (ofNatBE c.fieldSize y.val).size = c.fieldSize := size_ofNatBE _ _
+    cases compressed with
+    | true =>
+      have size (b : UInt8) : (ByteArray.empty.push b ++ ofNatBE c.fieldSize x.val).size = c.fieldSize + 1 := by
+        rw [ByteArray.size_append, sx, ByteArray.size_push, ByteArray.size_empty]; omega
+      have rest (b : UInt8) : (ByteArray.empty.push b ++ ofNatBE c.fieldSize x.val).extract 1 (c.fieldSize + 1) =
+          ofNatBE c.fieldSize x.val :=
+        ByteArray.extract_append_eq_right (by simp) (by rw [sx, ByteArray.size_push, ByteArray.size_empty]; omega)
+      simp only [encode, decode, ite_true, size, first, rest]
+      rw [ite_eq_right (by omega), ite_eq_left (by split <;> decide), coordinate?_ofNatBE, Option.bind_some]
+      refine withX_self on ?_
+      split
+      · next even => simp [even]
+      · next odd => simp; omega
+    | false =>
+      have size : (ByteArray.empty.push 4 ++ ofNatBE c.fieldSize x.val ++ ofNatBE c.fieldSize y.val).size =
+          2 * c.fieldSize + 1 := by
+        rw [ByteArray.size_append, ByteArray.size_append, sx, sy, ByteArray.size_push, ByteArray.size_empty]; omega
+      have restX : (ByteArray.empty.push 4 ++ ofNatBE c.fieldSize x.val ++ ofNatBE c.fieldSize y.val).extract 1
+          (c.fieldSize + 1) = ofNatBE c.fieldSize x.val := by
+        rw [ByteArray.append_assoc, Nat.add_comm c.fieldSize 1]
+        exact (ByteArray.extract_append_size_add' (a := ByteArray.empty.push 4) (i := 0) (by simp)).trans
+          (ByteArray.extract_append_eq_left sx.symm)
+      have restY : (ByteArray.empty.push 4 ++ ofNatBE c.fieldSize x.val ++ ofNatBE c.fieldSize y.val).extract
+          (c.fieldSize + 1) (2 * c.fieldSize + 1) = ofNatBE c.fieldSize y.val :=
+        ByteArray.extract_append_eq_right (by rw [ByteArray.size_append, sx, ByteArray.size_push, ByteArray.size_empty]; omega)
+          (by rw [ByteArray.size_append, sx, sy, ByteArray.size_push, ByteArray.size_empty]; omega)
+      have head : (ByteArray.empty.push 4 ++ ofNatBE c.fieldSize x.val ++ ofNatBE c.fieldSize y.val)[0]! = 4 := by
+        rw [ByteArray.append_assoc]; exact first _ _
+      simp only [encode, decode, Bool.false_eq_true, ite_false, size, head, restX, restY]
+      rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_true, ite_true, coordinate?_ofNatBE,
+        coordinate?_ofNatBE, Option.bind_some, Option.bind_some, dite_eq_left on]
 
 end Point
 
