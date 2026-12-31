@@ -1,6 +1,7 @@
 //! What a commit has of its texts, counted once for everybody (spec 004 FR25). `coverage --check` holds a change to what the commit that it starts from has, and
 //! counting that takes minutes on every machine that does it. So whoever lands gives the counts away with the commit: on the branch `counts`, which has a file
-//! `<tree>.json` for each of the newest commits of `main`, by the hash of their tree, and comes with the same fetch as `main`. It goes to no public repository.
+//! `<tree>.json` for each of the newest commits of `main`, by the hash of their tree, and comes with the same fetch as `main`. It goes to no public repository. A landing check that has passed puts
+//! them there by itself.
 //!
 //! Nothing that lands rests on what somebody else has counted: where `LEAN_WEB_COUNTS=own`, as on the machines that land, each commit is counted there.
 
@@ -154,7 +155,30 @@ fn written(repo: &Repo, list: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::coverage;
     use crate::repo::Scratch;
+
+    /// spec 004 FR25: the counts that a check has made of a commit are given away by themselves; where it made none, or something is in no commit, there is nothing to give.
+    #[test]
+    fn a_landing_gives_its_counts_away() {
+        let scratch = Scratch::new("counts-kept");
+        let repo = &scratch.0;
+        let first = scratch.commit(&[(".gitignore", Some("target/")), ("a", Some("1"))], "One");
+        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+        let kept = coverage::kept(repo, "HEAD^{tree}").unwrap();
+        std::fs::create_dir_all(kept.parent().unwrap()).unwrap();
+        std::fs::write(&kept, "what it has").unwrap();
+        std::fs::write(repo.path("b"), "").unwrap();
+        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+        assert_eq!(given(repo, &format!("{first}^{{tree}}")).unwrap(), None);
+        std::fs::remove_file(repo.path("b")).unwrap();
+        assert!(coverage::share_kept(repo).unwrap().unwrap().ends_with("and of 0 commits before it"));
+        let is_there = given(repo, &format!("{first}^{{tree}}")).unwrap();
+        assert_eq!(is_there, Some((HERE.to_string(), "what it has".to_string())));
+        // The next one has other files, and nobody has counted these.
+        scratch.commit(&[("a", Some("2"))], "Two");
+        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+    }
 
     /// spec 004 FR25: what a commit has is counted once and given to everybody by the hash of its tree, on a branch that comes with a fetch; the newest twenty stay.
     #[test]

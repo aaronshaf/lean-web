@@ -19,8 +19,8 @@ use crate::steps::{Ended, Job, Memory, Share, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    commits, coverage, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes,
-    spec_check, specs, units_first,
+    commits, counts, coverage, cycle, deps, fetch, files, generate, lake, layout, processes, public_check,
+    readmes, spec_check, specs, units_first,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -171,7 +171,15 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("left to the cycle, which the change reaches too: {}", left.join(", "));
     }
     println!("public-check is not part of this: whoever pushes the change runs it (spec 006 FR10)");
-    Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
+    let verdict = steps.finish("full-check --landing", Some(LANDING_LIMIT));
+    // Whoever takes this commit needs what it has of its texts, and nobody has to think of giving it away. Of a machine that takes others' counts it is no landing.
+    if verdict == Verdict::Pass
+        && counts::is_own()
+        && let Some(what) = coverage::share_kept(repo)?
+    {
+        println!("{what}: push it with the commit, `git push <the hub> counts`");
+    }
+    Ok(verdict)
 }
 
 /// Have the generated Lean be what the generators make of what is here, and hold what is committed to that: git has what they write, and nothing else in their place (spec 003 FR8).

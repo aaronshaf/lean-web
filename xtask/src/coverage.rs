@@ -1004,6 +1004,17 @@ pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> 
     Ok(Tally::of(repo, &texts.0, &texts.counted(repo, is_asked)?)?.listed().unwrap_or_default())
 }
 
+/// The same after a landing check that has passed: the counts that it has made of `HEAD` are for everybody whose work starts from there. None where it had no reason to count, or is about what
+/// is in no commit.
+pub fn share_kept(repo: &Repo) -> Result<Option<String>> {
+    let tree = repo.tree_of("HEAD")?;
+    let kept = kept(repo, &tree)?;
+    if !repo.is_clean()? || !kept.is_file() {
+        return Ok(None);
+    }
+    counts::share(repo, &kept, &callers::place(repo, &tree)).map(Some)
+}
+
 /// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now. With a lane it is what that has counted on its own machine, of
 /// texts that nobody else has: only those that anybody may be missing, which `progress` takes from there.
 fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
