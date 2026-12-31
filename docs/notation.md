@@ -93,13 +93,13 @@ A clause is read without those inside of it, which have to be named, too. One wi
 **Which of them go together is in `layers.txt` of the edition.** A layer is a program of its own, beside that of the edition and that of the edition with Annex B:
 
 ```text
-Next: next in lean/Ecma/Gen/Es2026/AnnexB/Next
-Next.Later: temporal, era-monthcode in lean/Ecma/Gen/Es2026/AnnexB/Next/Later
+Next: next, defer-import-eval, regexp-buffer-boundaries, await-dictionary, error-stack-accessor, error-capturestacktrace in lean/Ecma/Gen/Es2026/AnnexB/Next
+Next.Later: temporal, era-monthcode, import-text in lean/Ecma/Gen/Es2026/AnnexB/Next/Later
 Intl: ecma402/13 in lean/Intl/Gen
 Next.Later.Intl: ecma402/13, temporal-intl, era-monthcode-intl in lean/Intl/Gen/Next/Later
 ```
 
-A line has the name of the layer, the texts that it adds in their order, and where its modules go, which is a directory of the same name. `Next.Later` is inside of `Next`: it has the texts of that one first, and defines only what is not the same as there. So there is a program with the draft's features and no text whose words must not be in a release, and one with Temporal on top of it. The programs without a text are the same whether it is there or not: what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched and without the layers that have it, and says so; `gen --check` does not. A later text changes the edition first, and Annex B changes what comes of that. It applies to modules, and Annex B doesn't: a layer whose texts change what a |Module| can have in it has a grammar for modules, too, `ModuleGrammar`.
+A line has the name of the layer, the texts that it adds in their order, and where its modules go, which is a directory of the same name. `Next.Later` is inside of `Next`: it has the texts of that one first, and defines only what is not the same as there. So there is a program with the draft's features and the proposals whose license lets a release have them, and one with Temporal on top of it. A program has every proposal, and what an engine doesn't ship is a correction by which its profile refuses the syntax or leaves out the property (`no-deferred-imports`). The programs without a text are the same whether it is there or not: what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched and without the layers that have it, and says so; `gen --check` does not. A later text changes the edition first, and Annex B changes what comes of that. It applies to modules, and Annex B doesn't: a layer whose texts change what a |Module| can have in it has a grammar for modules, too, `ModuleGrammar`.
 
 ## A transcription file
 

@@ -1,0 +1,30 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The proposal was written for the patterns of an older edition, without the parameter for sets. Its three alternatives go behind the one that they
+# stand behind there, in the grammar of today.
+correction buffer-boundaries-in-an-older-grammar
+  in sec-patterns
+  production Assertion, alternative 2 #ee01ba1908a67033
+  becomes
+    `$`
+    [+UnicodeMode] `\` `A`
+    [+UnicodeMode] `\` `z`
+    [+UnicodeMode] `\` `Z`
+
+correction buffer-boundaries-in-an-older-grammar
+  in sec-regular-expressions-patterns
+  production Assertion, alternative 2 #ee01ba1908a67033
+  becomes
+    `$`
+    [+UnicodeMode] `\` `A`
+    [+UnicodeMode] `\` `z`
+    [+UnicodeMode] `\` `Z`
+
+# V8 and JavaScriptCore do not have it: what is new in the syntax is an error there.
+correction no-buffer-boundaries
+  in sec-patterns-static-semantics-early-errors
+  adds
+    errors Assertion :: `\` `A`
+    errors Assertion :: `\` `z`
+    errors Assertion :: `\` `Z`
+      error if #has(~no-buffer-boundaries~)

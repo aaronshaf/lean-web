@@ -61,7 +61,6 @@ theorem accessors_without_a_setter :
 
 /-- spec 010 FR10, spec 012 FR8: what V8 does not have yet are the six functions of iterators, and the other profiles with Annex B have all of the draft that is here. -/
 theorem profiles_have_what_their_engines_ship :
-    (Ecma.Gen.Es2026.AnnexB.Next.corrections = [n%"iterators-of-the-draft"]) ∧
     Profile.all.filter (fun x => x.2.corrections.contains n%"iterators-of-the-draft") = [("v8", .v8)] ∧
     (program.intrinsics.toList.flatMap fun (x, i) => i.properties.filterMap fun
       | .only n%"iterators-of-the-draft" false (.data (.string k) ..) => some (x, k)
@@ -97,10 +96,11 @@ theorem errors_are_known :
   decide +kernel
 
 /-- spec 010 FR10, FR12 (the draft's §20.5.4, §20.5.8.4): "The only specified use of [[ErrorData]] is to identify Error, AggregateError, SuppressedError, and _NativeError_ instances as Error objects
-within `Object.prototype.toString` and `Error.isError`": no other step asks for it, reads it or sets it. -/
+within `Object.prototype.toString` and `Error.isError`", and the proposal Error Stack Accessor puts there: "as well as for the Error.prototype.stack accessor", whose getter asks for the slot: no
+other step asks for it, reads it or sets it. -/
 theorem error_data_only_identifies : (algs program).all (fun a =>
     let used := (UsesTest.usesOf a).filter fun u => [UsesTest.use .asks n%"ErrorData", UsesTest.use .reads n%"ErrorData", UsesTest.use .sets n%"ErrorData"].contains u
-    used.isEmpty || used.all (Nat.beq (UsesTest.use .asks n%"ErrorData")) && [n%"%Object.prototype.toString%", n%"%Error.isError%"].contains a.id) = true := by
+    used.isEmpty || used.all (Nat.beq (UsesTest.use .asks n%"ErrorData")) && [n%"%Object.prototype.toString%", n%"%Error.isError%", n%"%get Error.prototype.stack%"].contains a.id) = true := by
   decide +kernel
 
 /-! ## Wrong data -/

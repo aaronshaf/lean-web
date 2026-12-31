@@ -1,0 +1,76 @@
+# The words that this proposal uses beside those of ES2026 and of the draft after it (docs/notation.md, "Later texts").
+# Ours: the Private Name that stands for the slot in each realm.
+[forms]
+Realm Record: [[StackTraceName]]?
+
+[unnamed]
+CurrentStackTrace: “an implementation-defined string that represents the current stack trace”
+StackTraceUnder: the same, “with all stack frames above the topmost call to” a function “omitted”
+AddStackTrace: “Define a new [[StackTrace]] internal slot on” an object
+HasStackTrace: “has a [[StackTrace]] internal slot”
+StackTraceIn: the value of that slot
+
+[atom]
+CurrentStackTrace()
+  an implementation-defined string that represents the current stack trace
+StackTraceUnder($f)
+  an implementation-defined string that represents the current stack trace, with all stack frames above the topmost call to $f, including that call, omitted from the stack trace
+Property Descriptor { [[Value]]: $v, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true }
+  PropertyDescriptor { [[Value]]: $v, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true } {plain}
+Property Descriptor { [[Value]]: $v, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true }
+  PropertyDescriptor { [[Value]]: $v, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true } {plain}
+Property Descriptor { [[Get]]: $g, [[Set]]: $s, [[Enumerable]]: false, [[Configurable]]: true }
+  PropertyDescriptor { [[Get]]: $g, [[Set]]: $s, [[Enumerable]]: false, [[Configurable]]: true } {plain}
+
+# The text gives the two functions no name, and V8 the empty one.
+[fact]
+anonymous()
+  The value of %ErrorCaptureStackTraceGetter% is a built-in function that takes no arguments. It performs the following steps when called: {getter}
+  The value of %ErrorCaptureStackTraceSetter% is a built-in function that takes an argument _value_. It performs the following steps when called: {setter}
+
+[line]
+perform AddStackTrace(O)
+  Define a new [[StackTrace]] internal slot on _O_.
+if HasStackTrace(O) is true then
+  If _O_ has a [[StackTrace]] internal slot, then
+return StackTraceIn(O)
+  Return _O_.[[StackTrace]].
+
+# An internal slot is there from the start or never (§6.1.7.2), so this one is a private element of the object (docs/spec-issues/stack-trace-in-its-slot.md).
+[operations]
+clause sec-error.capturestacktrace
+
+  implementation operation CurrentStackTrace(): String
+    return ""
+
+  implementation operation StackTraceUnder(limit: function object): String
+    return ""
+
+  operation StackTraceName(): Private Name
+    let realm = #currentRealm()
+    if not realm has field [[StackTraceName]] then set realm.[[StackTraceName]] = #newPrivateName("stack")
+    return realm.[[StackTraceName]]
+
+  operation AddStackTrace(O: Object, optional value: language value): ~unused~
+    if value is not present then set value = undefined
+    let entry = PrivateElementFind(O, StackTraceName())
+    if entry is ~empty~ then #append(PrivateElement { [[Key]]: StackTraceName(), [[Kind]]: ~field~, [[Value]]: value }, O.[[PrivateElements]])
+    else set entry.[[Value]] = value
+    return ~unused~
+
+  operation HasStackTrace(O: language value): Boolean
+    if O is not an Object then return false
+    if PrivateElementFind(O, StackTraceName()) is ~empty~ then return false
+    return true
+
+  operation HolderOfStackTrace(O: language value): language value
+    let holder = O
+    if O is undefined or O is null then set holder = GetGlobalObject()
+    while holder is an Object and holder is not a Proxy exotic object
+      if HasStackTrace(holder) is true then return holder
+      set holder = holder.[[Prototype]]
+    return O
+
+  operation StackTraceIn(O: Object): language value
+    let entry = PrivateElementFind(O, StackTraceName())
+    return entry.[[Value]]

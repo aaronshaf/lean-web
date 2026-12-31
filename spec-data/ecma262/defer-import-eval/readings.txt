@@ -1,0 +1,19 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+description 988dd3c0e57329b7 machine
+sec-EvaluateModuleSync/prose-2 0bd1747976eaaacf machine
+sec-GatherAsynchronousTransitiveDependencies/prose-2 92fb96d9b8b30671 notation
+sec-GetModuleExportsList/prose-2 cca6e58e07587a9d notation
+sec-IsSymbolLikeNamespaceKey/prose-2 8010b3a8e953a6b3 machine
+sec-ModuleRequestsKeyEqual/prose-2 be163fbeca64015b machine
+sec-abstract-module-records/requirement-1 3cc686377b14adfe machine
+sec-abstract-module-records/table-1/cell-3-3 1050b5b32690da43 machine
+sec-abstract-module-records/table-1/cell-4-3 c0dd91e75c36c946 machine
+sec-abstract-module-records/table-2/cell-3-2 2422dde4614ce9cd machine
+sec-create-promise-all-resolve-element/prose-2 0320d7c7f56d9078 machine
+sec-module-namespace-exotic-objects/table-1/cell-3-3 e0c4f760c30b14a8 machine
+sec-modulerequest-record/definition-1 8bfbaa0a7f0a85b8 machine
+sec-modulerequest-record/table-1/cell-3-3 d514b3256bf2d156 machine
+sec-resolveexport/requirement-2 d897e2dac2579ef2 notation
+sec-safe-perform-promise-all/prose-2 6f01dc51a6720462 machine

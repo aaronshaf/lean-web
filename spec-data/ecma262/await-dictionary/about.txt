@@ -1,0 +1,6 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Await Dictionary
+input: tc39-await-dictionary
+file: spec.emu
+edition: es2026
+after: next

@@ -1,0 +1,7 @@
+# What makes the sentences of the Error Stack Accessor true here, of those that it changes or adds (docs/notation.md, "Sentences outside the lists").
+
+sec-get-error.prototype.stack/prose-1 EcmaEngine.ProposalsTest.stack_of_the_prototype; steps
+sec-set-error.prototype.stack/requirement-1 EcmaEngine.ProposalsTest.stack_of_the_prototype; steps
+sec-properties-of-error-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-get-error.prototype.stack; text ecma262#sec-error-message; text ecma262#sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-properties-of-nativeerror-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-get-error.prototype.stack; text ecma262#sec-nativeerror; text ecma262#sec-ordinarycreatefromconstructor; issue what-instances-are
+sec-properties-of-aggregate-error-instances/prose-1 EcmaEngine.NextTest.error_data_only_identifies; steps sec-get-error.prototype.stack; text ecma262#sec-aggregate-error; text ecma262#sec-ordinarycreatefromconstructor; issue what-instances-are

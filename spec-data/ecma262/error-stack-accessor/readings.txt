@@ -1,0 +1,8 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+sec-get-error.prototype.stack/prose-1 5f0800421e8288b7 machine
+sec-properties-of-aggregate-error-instances/prose-1 c4ebfa3977d2d420 notation
+sec-properties-of-error-instances/prose-1 28289a781d5b70bd notation
+sec-properties-of-nativeerror-instances/prose-1 11915a2545281977 notation
+sec-set-error.prototype.stack/requirement-1 6f2b3b8a583f640c machine

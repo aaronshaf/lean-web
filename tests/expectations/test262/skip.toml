@@ -58,3 +58,8 @@
 [proposals]
 "Intl.Era-monthcode" = "tc39-intl-era-monthcode"
 "Iterator.prototype.join" = "ecma262-draft"
+"await-dictionary" = "tc39-await-dictionary"
+"error-stack-accessor" = "tc39-error-stack-accessor"
+"import-defer" = "tc39-defer-import-eval"
+"regexp-buffer-boundaries" = "tc39-regexp-buffer-boundaries"
+"import-text" = "tc39-import-text"

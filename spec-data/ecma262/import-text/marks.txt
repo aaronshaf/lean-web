@@ -1,0 +1,12 @@
+# What makes the sentences of the proposal true here (docs/notation.md, "Sentences outside the lists").
+
+sec-create-text-module/requirement-1 Host.Test.loadAsWithText; steps
+sec-HostLoadImportedModule/prose-4 Host.Test.loadModule
+sec-HostLoadImportedModule/prose-5 Host.Test.loadModule; issue import-attributes-equal
+sec-HostLoadImportedModule/prose-6 Host.Test.loadModule
+sec-HostLoadImportedModule/requirement-3 Host.Test.loadImportedModule, Host.Test.loadModule
+sec-HostLoadImportedModule/prose-7 Host.Test.loadModule
+sec-HostLoadImportedModule/prose-8 Host.Test.loadModule
+sec-HostLoadImportedModule/requirement-4 Host.Test.loadImportedModule, Host.Test.loadModule, Host.Test.loadAsWithText
+sec-HostLoadImportedModule/requirement-5 Host.Test.loadImportedModule, Host.Test.loadModule, Host.Test.loadAsWithText
+sec-HostLoadImportedModule/requirement-7 choice

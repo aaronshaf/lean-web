@@ -52,7 +52,7 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §12.3 Line Terminators | How line numbers are reported; <CR><LF> "should be considered a single |SourceCharacter|" for it | <CR><LF> is one line terminator (*seen*) | The same (*seen*) | The same (*seen*) | not modeled: no line numbers are reported |
 | §14.7.5.9 EnumerateObjectProperties | The order in which `for-in` asks a Proxy, or an object with one among its prototypes | First the keys and the prototype of every object of the chain; then, before each key, whether an object of the chain still has it (*seen*) | First the keys, all properties and the prototype of every object of the chain; then the keys, without asking again (*seen* in Firefox 162.0.2's shell) | As V8 (*seen* in build 331672) | same everywhere for now: as the standard's own example, one property before each key, and the prototype after them. Each profile has to do as its engine does |
 | §14.16 `debugger` | A debugging facility may act | None without a debugger | None | None | same everywhere: none |
-| §17 Error handling | Extensions to syntax and to error properties | `Error.captureStackTrace`, `error.stack` | `error.stack`, `fileName`, `lineNumber` | `error.stack`, `line`, `column` | not modeled |
+| §17 Error handling | Extensions to syntax and to error properties | an own accessor `stack` of each error, and `stackTraceLimit` (*seen*) | own `fileName`, `lineNumber` and `columnNumber`, and `stackTraceLimit` (*seen*) | own `line`, `column`, `sourceURL` and `stack`, and `stackTraceLimit` (*seen*) | not modeled |
 | §18 Built-in objects | In which order a built-in object gets its properties, which `Reflect.ownKeys` shows | `length`, `name`, `prototype`, `groupBy`, `Symbol.species` for `Map` (*seen*) | Its own order | Its own order | same everywhere: the order of the standard's clauses, which is no engine's |
 | §10.3 Built-in Function Objects, §18, §17.1 | "An implementation may provide additional built-in function objects", and other properties of the objects of §19 to §28 | 26 (*seen*): `Error.captureStackTrace` and `stackTraceLimit`, `Atomics.pause`, 19 legacy properties of `RegExp` (`$1`, `lastMatch`, …), and `Symbol.dispose` and `asyncDispose` with a method for each | 49 (*seen*): these 26, `Error.prototype.stack`, `toSource` on 11 objects, `Atomics.wake`, `FinalizationRegistry.prototype.cleanupSome`, `Reflect.parse`, and 8 functions of later proposals. The shell turns on some of these that Firefox has behind a preference | 36 (*seen*): these 26, `RegExp.multiline` and `$*`, `DataView.BYTES_PER_ELEMENT`, a `Symbol.toStringTag` on the prototype of the iterators that `Iterator.from` wraps, and 6 functions of later proposals | none so far: a realm has the objects of the text, and of the later texts that a profile lists (spec 010 FR10). Each profile has to have what its engine ships |
 | §20.1.3.8 `Object.prototype.__proto__`, §20.1.3.9 the four legacy accessor methods beside it, §26.1.3.1 `WeakRef.prototype.constructor` | Not to have them: these clauses are Normative Optional (§2), each of them as a whole. The others are in Annex B | Has all of them (*seen*) | Has all of them (*seen*) | Has all of them (*seen*) | same everywhere: all of them, in `strictSpec` too |
@@ -79,6 +79,30 @@ The standard sets no limits; engines have them (spec 011 FR8).
 | §21.4.3.2 Date.parse | Any answer for a String that is not in the standard's format. What `toString` and `toUTCString` write "should" be read back, for a Date without milliseconds | Reads `Jan 5 2020`, `1/2/70`, `5 March 1999 5:30 PM EST` and more; a text without an offset is local time (*seen*: 1,300,000 random Strings). It reads back what the two write, but not a year before 0: `Fri Jan 01 -0001 00:00:00 GMT+0000` is *NaN* (*seen*) | Reads what the two write, but a year from -99 to -1 as one with two digits: -1 as -2001 (*seen*) | Reads what the two write, those years too (*seen*) | profile (`otherDates`): `v8` and `test262` as V8 (`EcmaEngine.V8.dateOf`). Unsupported in the other two |
 | §21.4.4.41.3 TimeZoneString | A time zone name in parentheses, or none | `(Coordinated Universal Time)` for UTC (*seen*) | ? | ? | profile (`utcName`): V8's in the three engine profiles, none in `test262` |
 | §21.4.4.38, §21.4.4.39, §21.4.4.40 toLocaleDateString, toLocaleString and toLocaleTimeString | Any locale's format | ECMA-402's in English: `12/28/2026, 1:05:00 PM` (*seen*). The years before 1 are those of BC, without a sign | The same (*seen*) | The same (*seen*) | same everywhere, for the default locale (*seen*: 150 dates, the same in all three engines and here); unsupported with a locale or options (spec 017) |
+
+## Error Stack Accessor
+
+By the ids of the sections of the proposal.
+
+| Section | What the text leaves open | V8 | SpiderMonkey | JavaScriptCore | Run |
+|---|---|---|---|---|---|
+| `sec-get-error.prototype.stack` | "an implementation-defined string that represents the stack trace of" an error | has no such accessor | a line for each call, `f@file:line:column` (*seen*) | has no such accessor | profile: which one has the accessor. Not yet: what the String says; it is empty |
+
+## Error.captureStackTrace
+
+By the ids of the sections of the proposal.
+
+| Section | What the text leaves open | V8 | SpiderMonkey | JavaScriptCore | Run |
+|---|---|---|---|---|---|
+| `sec-error.capturestacktrace` | "an implementation-defined string that represents the current stack trace", or that without the calls above a function | the *"name"* and *"message"* of the object, then a line for each call: `    at f (file:line:column)` (*seen*) | a line for each call: `f@file:line:column` (*seen*) | the same (*seen*), and `global code` for a script | profile: whether the property has the String or an accessor gives it (`stack-trace-accessor`). Not yet: what the String says; it is empty |
+
+## Import Text
+
+By the ids of the sections of the proposal.
+
+| Section | What the text leaves open | All three engines | Run |
+|---|---|---|---|
+| `sec-HostLoadImportedModule` | How a specifier names a module, and how a file becomes a String | the host's | host; the test host reads UTF-8 |
 
 ## Temporal
 

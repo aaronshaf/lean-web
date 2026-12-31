@@ -1,6 +1,6 @@
 # Descriptions of operations that their steps don't keep
 
-**Clause**: ES2026, the descriptions of twenty-four operations, by row below. Those in tables have [a page of their own](descriptions-in-tables.md).
+**Clause**: ES2026, the descriptions of twenty-four operations, and one of the draft of Dec 23 2026, by row below. Those in tables have [a page of their own](descriptions-in-tables.md).
 
 **What the text says.** Under the heading of an operation, a sentence says what it does. For these, the steps under it say something else, or the sentence leaves out a case.
 
@@ -18,6 +18,7 @@
 | LengthOfArrayLike (§7.3.18) | “It returns the value of the *"length"* property of an array-like object.” | It returns what ToLength makes of that value. |
 | ToIntegerOrInfinity (§7.1.5) | An “integer representing its Number value with fractional part truncated, or to +∞ or -∞ when that Number value is infinite” | *NaN* becomes 0. |
 | IsTypedArrayOutOfBounds (§10.4.5.14), IsArrayBufferViewOutOfBounds (§10.4.5.19) | It checks “if any of the object's numeric properties reference a value at an index not contained within the underlying buffer's bounds”, and the second one says it much the same | Also *true* for an array without any, when its buffer is detached, or ends before the array starts. |
+| HostEnsureCanCompileStrings of the draft (§19.2.1.2 there) | _bodyString_ and _codeString_ are “the string passed to an `eval` call”, and _bodyArg_ is “the final parameter passed to one of the Function constructors” | When `eval` gets an object that HostGetCodeForEval (§19.2.1.3 there) has code for, the two are that code. `new Function()` passes no parameter, and _bodyArg_ is the empty String. |
 | CreateDynamicFunction (§20.2.1.1.1) | “_newTarget_ is the constructor that `new` was initially applied to.” | `Reflect.construct` (§28.1.2) passes another one, without any `new`. In a call of `Function` it is *undefined*. |
 | ToBigInt (§7.1.13) | It “throws if an implicit conversion from Number would be required” | Also for *undefined*, *null*, a Symbol, and a String that is no BigInt. |
 | Evaluate of a Cyclic Module Record (§16.2.1.6.1.3) | “Future invocations of Evaluate on any module in the component return the same Promise.” | Not when a module throws before the component is through InnerModuleEvaluation (§16.2.1.6.1.3.1). Its modules keep an ~empty~ [[CycleRoot]] then, so each gets a Promise of its own. After a later error, behind an `await`, the words hold. |
@@ -28,7 +29,7 @@
 | CreateGlobalVarBinding (§9.1.1.4.16) | “If a binding already exists, it is reused” | Only an own property of the global object is. `var toString` makes a new one, *undefined*, that hides the inherited one. |
 | InstanceofOperator (§13.10.2) | “determining whether the value of _target_'s *"prototype"* property is present in _V_'s prototype chain” | For a bound function, which has none, the function that it is bound to is asked (OrdinaryHasInstance, §7.3.21). |
 
-**A program** in which these can be seen, but for GetBindingValue, IsArrayBufferViewOutOfBounds, Evaluate, MakeBasicObject and CreateImportBinding:
+**A program** in which these can be seen, but for GetBindingValue, IsArrayBufferViewOutOfBounds, HostEnsureCanCompileStrings, Evaluate, MakeBasicObject and CreateImportBinding:
 
 ```js
 const attempt = (run) => { try { return run(); } catch (error) { return error.name; } };

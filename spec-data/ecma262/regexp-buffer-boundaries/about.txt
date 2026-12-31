@@ -1,0 +1,10 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: RegExp Buffer Boundaries
+input: tc39-regexp-buffer-boundaries
+file: spec/index.html
+edition: es2026
+after: next
+shows-some: sec-compileassertion
+older: sec-patterns, sec-regular-expressions-patterns
+differs: sec-patterns #b54559ae50a127c1
+differs: sec-regular-expressions-patterns #43d810282cb83ea5

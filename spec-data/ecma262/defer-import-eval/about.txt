@@ -1,0 +1,34 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Deferred Imports Evaluation
+input: tc39-defer-import-eval
+file: spec.emu
+edition: es2026
+after: next
+shows-some: sec-cyclic-module-records
+shows-some: sec-imports-static-semantics-early-errors
+shows-some: sec-left-hand-side-expressions
+shows-some: sec-modulerequest-record
+shows-some: sec-static-semantics-boundnames
+differs: sec-ContinueDynamicImport #2ea7c4cff00ef923
+differs: sec-EvaluateModuleSync #5ff724ed348c9d26
+differs: sec-FinishLoadingImportedModule #d24ccca5c30ab1e9
+differs: sec-evaluate-import-call #c0c87fafe65d0c8e
+differs: sec-getmodulenamespace #dca19bd72cf5d411
+differs: sec-imports #f030252c1e588ce0
+differs: sec-innermoduleevaluation #742d499737f35519
+differs: sec-left-hand-side-expressions #0c92131c33824cb3
+differs: sec-module-namespace-exotic-objects-defineownproperty-p-desc #7751e392c3d64340
+differs: sec-module-namespace-exotic-objects-delete-p #dc2bedfea71d2b87
+differs: sec-module-namespace-exotic-objects-get-p-receiver #eba41f6dfba4f4c5
+differs: sec-module-namespace-exotic-objects-getownproperty-p #46404f4f32f39e75
+differs: sec-module-namespace-exotic-objects-hasproperty-p #49a60b9e836df099
+differs: sec-module-namespace-exotic-objects-ownpropertykeys #5c349f1ad5ea3f7d
+differs: sec-module-namespace-exotic-objects-set-p-v-receiver #a85a2a62bd338998
+differs: sec-moduleevaluation #49744db59116d0a2
+differs: sec-modulenamespacecreate #fa98bafe569ccf99
+differs: sec-parsemodule #c229ab0c84044c25
+differs: sec-performpromiseall #20ccd54a7f9b849e
+differs: sec-resolveexport #f173f76cb4a6ac77
+differs: sec-source-text-module-record-initialize-environment #9df52ec40bb84880
+differs: sec-static-semantics-boundnames #87de802b921e7372
+differs: sec-static-semantics-modulerequests #8fdec1c87679d5cf

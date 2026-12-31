@@ -1,0 +1,36 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# V8 and JavaScriptCore do not have it: an error has a `stack` of its own there.
+correction no-stack-on-the-prototype
+  in sec-get-error.prototype-stack Error.prototype.stack
+  leaves out
+
+correction no-stack-on-the-prototype
+  in sec-get-error.prototype.stack get Error.prototype.stack
+  leaves out
+
+correction no-stack-on-the-prototype
+  in sec-set-error.prototype.stack set Error.prototype.stack
+  leaves out
+
+# SpiderMonkey's getter gives the empty String for an object that is no error, and not *undefined*. Its setter takes any value, but throws without one, and
+# is no different for `Error.prototype`.
+correction stack-in-spidermonkey
+  in sec-get-error.prototype.stack get Error.prototype.stack
+  step 3
+    if E has no slot [[ErrorData]] then return undefined
+  becomes
+    if E has no slot [[ErrorData]] then
+      if #has(~stack-in-spidermonkey~) then return ""
+      return undefined
+
+correction stack-in-spidermonkey
+  in sec-set-error.prototype.stack set Error.prototype.stack
+  step 3
+    if v is not a String then throw TypeError
+  becomes
+    if #has(~stack-in-spidermonkey~) then
+      if v is not present then throw TypeError
+      perform ? DefinePropertyOrThrow(E, "stack", Property Descriptor { [[Value]]: v, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true })
+      return undefined
+    if v is not a String then throw TypeError

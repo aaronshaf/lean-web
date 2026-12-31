@@ -1,0 +1,46 @@
+# The words that this proposal uses beside those of ES2026 and of the draft after it (docs/notation.md, "Later texts").
+[claims]
+None of _module_ or any of its recursive dependencies have [[Status]] set to ~linking~, ~unlinked~, or ~new~
+If this call to Evaluate is happening at the same time as another call to Evaluate within the surrounding agent, ReadyForSyncExecution(_module_) is *true*
+
+[unnamed]
+ThrowCompletion: “Throw” a value, which the draft writes where ES2026 returns the completion
+InstantiateFunctionObject: InstantiateFunctionDeclaration, as the draft calls it
+
+[type]
+Record { [[$f]]: $t }
+  a Record { [[$f]]: $t:type }
+
+[atom]
+InstantiateFunctionObject of $d with ($e, $p)
+  InstantiateFunctionDeclaration of $d with arguments $e and $p {renamed}
+
+[test]
+$x is $a or $x is $b
+  $x is $a or $b {or}
+IsModuleSCCEvaluated($m) is true
+  IsModuleSCCEvaluated($m) {alone}
+IsSymbolLikeNamespaceKey($p, $o) is true
+  IsSymbolLikeNamespaceKey($p, $o) {alone}
+
+[both]
+$c and ($d or $e)
+  $c:test and either $d:test or $e:test {and-either}
+
+[step]
+#createDataProperty(%Symbol.toStringTag%, $o, Property Descriptor { [[Value]]: $v, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false })
+  create an own data property of $o named %Symbol.toStringTag% whose [[Value]] is $v and whose [[Writable]], [[Enumerable]], and [[Configurable]] attributes are *false*
+return ThrowCompletion($x)
+  throw $x {throws}
+
+[line]
+for each $x in $xs
+  For each Module Record _$x_ of $xs, do {module}
+for each $x in $xs do $s
+  For each Module Record _$x_ of $xs, $s. {module}
+if $c then $s else $t
+  If $c, $s. Else, $t. {two-sentences}
+
+# Ours: the promise that `import.defer()` of a module has waited for (`deferred-imports-in-javascriptcore`).
+[forms]
+Cyclic Module Record: [[DeferredEvaluation]]?

@@ -1,0 +1,81 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The proposal calls ModuleRequestsEqual by another name, and says nothing of two operations that call it.
+correction another-name-for-module-requests-equal
+  in sec-InnerModuleLoading InnerModuleLoading
+  step 2.4.2 #422d4eced2a4bc01
+  has
+    ModuleRequestsKeyEqual(record, request)
+  in the place of
+    ModuleRequestsEqual(record, request)
+
+correction another-name-for-module-requests-equal
+  in sec-GetImportedModule GetImportedModule
+  step 1 #da5f4201cd230af2
+  has
+    ModuleRequestsKeyEqual(r, request)
+  in the place of
+    ModuleRequestsEqual(r, request)
+
+# Two operations have no header that says what they return, and both return what `?` stands in front of.
+correction import-calls-without-headers
+  in sec-import-call-runtime-semantics-EvaluateImportCallSpecifier
+  adds
+    sdo EvaluateImportCallSpecifier(): normal(language value) | abrupt
+
+correction import-calls-without-headers
+  in sec-import-call-runtime-semantics-EvaluateImportCallOptions
+  adds
+    sdo EvaluateImportCallOptions(): normal(language value) | abrupt
+
+# V8 and SpiderMonkey do not have it: what is new in the syntax is an error there.
+correction no-deferred-imports
+  in sec-imports-static-semantics-early-errors
+  adds
+    errors ImportDeclaration : `import` `defer` NameSpaceImport FromClause WithClause? `;`
+      error if #has(~no-deferred-imports~)
+
+correction no-deferred-imports
+  in sec-left-hand-side-expressions
+  adds
+    errors ImportCall : `import` `.` `defer` ImportCallArguments
+      error if #has(~no-deferred-imports~)
+
+# JavaScriptCore lists `then` among the names of a deferred namespace, although reading it gives *undefined* there too, and `import.defer()` of a module that has
+# thrown is a promise with that error, and not one with the namespace. A module with `await` that has thrown is none that another one still waits for: `import.defer()` of
+# one that imports it is a promise with the namespace. But when it was `import.defer()` of a module that has made it throw, that module's promise stays as it is.
+correction deferred-imports-in-javascriptcore
+  in sec-getmodulenamespace GetModuleNamespace
+  step 3.3.1
+    if phase is not ~defer~ or name is not "then" then …
+  becomes
+    if phase is not ~defer~ or name is not "then" or #has(~deferred-imports-in-javascriptcore~) then …
+
+correction deferred-imports-in-javascriptcore
+  in sec-ContinueDynamicImport ContinueDynamicImport
+  step 6.4.1
+    let evaluationList = GatherAsynchronousTransitiveDependencies(module)
+  becomes
+    if #has(~deferred-imports-in-javascriptcore~) and module is a Cyclic Module Record then
+      if module.[[EvaluationError]] is not ~empty~ then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « module.[[EvaluationError]].[[Value]] »)
+        return NormalCompletion(undefined)
+      if module has field [[DeferredEvaluation]] and module.[[DeferredEvaluation]].[[PromiseState]] is ~rejected~ then
+        perform ! Call(promiseCapability.[[Reject]], undefined, « module.[[DeferredEvaluation]].[[PromiseResult]] »)
+        return NormalCompletion(undefined)
+    let evaluationList = GatherAsynchronousTransitiveDependencies(module)
+
+correction deferred-imports-in-javascriptcore
+  in sec-ContinueDynamicImport ContinueDynamicImport
+  step 6.4.5
+    let evaluatePromise = SafePerformPromiseAll(asyncDepsEvaluationPromises)
+  becomes
+    let evaluatePromise = SafePerformPromiseAll(asyncDepsEvaluationPromises)
+    if #has(~deferred-imports-in-javascriptcore~) then set module.[[DeferredEvaluation]] = evaluatePromise
+
+correction deferred-imports-in-javascriptcore
+  in sec-GatherAsynchronousTransitiveDependencies GatherAsynchronousTransitiveDependencies
+  step 6
+    if IsModuleSCCEvaluated(module) is true and (module.[[HasTLA]] is false or module.[[EvaluationError]] is ~empty~) then return result
+  becomes
+    if IsModuleSCCEvaluated(module) is true and (module.[[HasTLA]] is false or module.[[EvaluationError]] is ~empty~ or #has(~deferred-imports-in-javascriptcore~)) then return result

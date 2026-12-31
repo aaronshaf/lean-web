@@ -1,0 +1,2 @@
+# What makes the sentences of Await Dictionary true here: all others are steps or are as in ES2026 (docs/notation.md, "Sentences outside the lists").
+

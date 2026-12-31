@@ -58,6 +58,7 @@ def isTemporals (x : Name) : Bool := match Name.bytes x with
   | 0x54 :: 0x65 :: 0x6D :: 0x70 :: 0x6F :: 0x72 :: 0x61 :: 0x6C :: _ => true
   | _ => false
 
+set_option maxRecDepth 4000 in
 /-- spec 010 FR5, FR10, FR12 (Temporal, the sections of its objects): the 18 objects that it adds to a realm are what their entries say: their kind,
 their internal slots, what they inherit from, and their properties with the values and attributes, as `EcmaEngine.RealmTest.objects_are_their_entries`
 has it of those of ES2026. -/

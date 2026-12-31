@@ -8522,7 +8522,7 @@ license = "MIT (LICENSE)"
 
 [tc39-error-capturestacktrace]
 title = "Error.captureStackTrace"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-error-capturestacktrace" }
 
 [tc39-error-capturestacktrace.versions.2026-03-26]
@@ -9223,7 +9223,7 @@ license = "W3C Community Contributor License Agreement"
 
 [tc39-await-dictionary]
 title = "Await Dictionary"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-await-dictionary" }
 
 [tc39-await-dictionary.versions.2026-10-27]
@@ -9235,7 +9235,7 @@ license = "MIT (LICENSE)"
 
 [tc39-defer-import-eval]
 title = "Deferred Imports Evaluation"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-defer-import-eval" }
 
 [tc39-defer-import-eval.versions.2026-12-07]
@@ -9247,7 +9247,7 @@ license = "MIT (LICENSE)"
 
 [tc39-error-stack-accessor]
 title = "Error Stack Accessor"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-error-stack-accessor" }
 
 [tc39-error-stack-accessor.versions.2026-05-21]
@@ -10559,7 +10559,7 @@ license = "MIT (LICENSE)"
 
 [tc39-import-text]
 title = "Import Text"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-import-text" }
 
 [tc39-import-text.versions.2026-12-01]
@@ -10571,7 +10571,7 @@ license = "none that the repository names"
 
 [tc39-regexp-buffer-boundaries]
 title = "Regular Expression Buffer Boundaries for ECMAScript"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/tc39/proposal-regexp-buffer-boundaries" }
 
 [tc39-regexp-buffer-boundaries.without]

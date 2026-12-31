@@ -1,0 +1,5 @@
+# What makes the sentences of Error.captureStackTrace true here (docs/notation.md, "Sentences outside the lists").
+
+sec-code-realms/table-1/cell-1-3 EcmaEngine.ProposalsTest.captured_stacks; steps sec-error.capturestacktrace
+sec-well-known-intrinsic-objects/table-1/cell-1-3 EcmaEngine.ProposalsTest.captured_stacks; steps sec-error.capturestacktrace, sec-error.capturestacktrace-getter
+sec-well-known-intrinsic-objects/table-1/cell-2-3 EcmaEngine.ProposalsTest.captured_stacks; steps sec-error.capturestacktrace, sec-error.capturestacktrace-setter

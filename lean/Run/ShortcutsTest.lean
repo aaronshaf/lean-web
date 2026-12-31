@@ -23,9 +23,9 @@ def partsOf (P : Machine.Program) : List (Option Machine.Def) × List (List (Opt
 /-- The definitions of the algorithms about dates. -/
 def datesOf (P : Machine.Program) : List (Option Machine.Def) := dating.map P.def?
 
-/-- The same of what linking and lowering give, whatever the parser. -/
-def linkedParts (es : Notation.Program) (parser : ParserOps) :=
-  (Test262.withHost es parser).toOption.map fun P => (partsOf P, datesOf P)
+/-- The same of what linking and lowering give, whatever the parser, with the test host that a program has. -/
+def linkedParts (es : Notation.Program) (parser : ParserOps) (host := Host.Test.program) :=
+  (Test262.withHost es parser host).toOption.map fun P => (partsOf P, datesOf P)
 
 /-- The dates of a program are those of the texts after ES2026, or it has none. -/
 def datesFit (later : Bool) (dates : List (Option Machine.Def)) : Prop := if later then dates = datesOf Later else dates.head? = some none
@@ -47,7 +47,8 @@ theorem published (parser : ParserOps) : (linkedParts Ecma.Gen.Es2026.program pa
 
 theorem withAnnexB (parser : ParserOps) : (linkedParts Ecma.Gen.Es2026.AnnexB.program parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none) := rfl
 
-theorem withLaterTexts (parser : ParserOps) : linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser = some (partsOf Es2026, datesOf Later) := rfl
+theorem withLaterTexts (parser : ParserOps) :
+    linkedParts Ecma.Gen.Es2026.AnnexB.Next.Later.program parser Host.Test.programWithText = some (partsOf Es2026, datesOf Later) := rfl
 
 theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : (linkedParts es parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none))
     (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasShortcuts P := by

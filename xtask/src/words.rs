@@ -560,6 +560,10 @@ mod tests {
             ("uax31", false),
             ("unicode", true),
             ("tc39-temporal", false),
+            ("tc39-defer-import-eval", true),
+            ("tc39-regexp-buffer-boundaries", true),
+            // Its repository names no license.
+            ("tc39-import-text", false),
             // Its repository is under the MIT license, and its text says something else.
             ("tc39-intl-era-monthcode", false),
         ] {

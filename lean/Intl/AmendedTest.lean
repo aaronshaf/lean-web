@@ -18,13 +18,13 @@ abbrev P : Program := Ecma.Gen.Es2026.AnnexB.Next.Later.Intl.program
 abbrev T : Program := Ecma.Gen.Es2026.AnnexB.Next.Later.program
 abbrev I : Program := Ecma.Gen.Es2026.AnnexB.Intl.program
 
-/-- spec 017 FR23, spec 010 FR10: every algorithm and every object of the two texts is there, but for three operations of ECMA-402 that nothing calls any more: a duration
-is a `Temporal.Duration` now, and Temporal has the other two under another name. -/
+/-- spec 017 FR23, spec 010 FR10: every algorithm and every object of the two texts is there, but for four operations that nothing calls any more: a duration
+is a `Temporal.Duration` now, Temporal has two others of ECMA-402 under another name, and the proposal Deferred Imports Evaluation has ModuleRequestsEqual under another one. -/
 theorem nothing_is_lost :
     (T.algs.toList.all fun p => (P.algs.find? p.1).isSome) = true ∧ (T.intrinsics.toList.all fun p => (P.intrinsics.find? p.1).isSome) = true ∧
     (I.intrinsics.toList.all fun p => (P.intrinsics.find? p.1).isSome) = true ∧
     (I.algs.toList.filter fun p => (P.algs.find? p.1).isNone).map (·.1) =
-      [n%"ToDurationRecord", n%"IsTimeZoneOffsetString", n%"ParseTimeZoneOffsetString"] := by decide +kernel
+      [n%"ToDurationRecord", n%"ModuleRequestsEqual", n%"IsTimeZoneOffsetString", n%"ParseTimeZoneOffsetString"] := by decide +kernel
 
 /-- spec 017 FR23, spec 010 FR10 (`sec-temporal-intl`): the operations that the chapter adds, and no others. -/
 theorem what_is_new : (P.algs.toList.filter fun p => (I.algs.find? p.1).isNone && (T.algs.find? p.1).isNone).map (·.1) =

@@ -1,0 +1,85 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The field of the realm says how an engine does it, and nothing in the text gives it a value: V8 defines an accessor, and the others a data property.
+correction stack-trace-accessor
+  in sec-initializehostdefinedrealm InitializeHostDefinedRealm
+  step 5
+    let newContext = #newContext()
+  becomes
+    let newContext = #newContext()
+    if #has(~stack-trace-accessor~) then set realm.[[ErrorCaptureStackTraceStrategy]] = ~accessor~ else set realm.[[ErrorCaptureStackTraceStrategy]] = ~data-property~
+
+# The *"length"* of the function is 1 by its heading, where the second parameter is optional, and 2 in V8 and SpiderMonkey.
+correction capture-stack-trace-takes-two
+  in sec-initializehostdefinedrealm InitializeHostDefinedRealm
+  step 2
+    perform CreateIntrinsics(realm)
+  becomes
+    perform CreateIntrinsics(realm)
+    if #has(~capture-stack-trace-takes-two~) then perform ! DefinePropertyOrThrow(! Get(realm.[[Intrinsics]].[[%Error%]], "captureStackTrace"), "length", Property Descriptor { [[Value]]: 2𝔽 })
+
+# In JavaScriptCore it is 0.
+correction capture-stack-trace-takes-none
+  in sec-initializehostdefinedrealm InitializeHostDefinedRealm
+  step 3
+    set realm.[[AgentSignifier]] = AgentSignifier()
+  becomes
+    set realm.[[AgentSignifier]] = AgentSignifier()
+    if #has(~capture-stack-trace-takes-none~) then perform ! DefinePropertyOrThrow(! Get(realm.[[Intrinsics]].[[%Error%]], "captureStackTrace"), "length", Property Descriptor { [[Value]]: +0𝔽 })
+
+# V8 does not do it for a Proxy.
+correction stack-trace-accessor
+  in sec-error.capturestacktrace Error.captureStackTrace
+  step 7.2
+    if ? IsExtensible(O) is false then throw TypeError
+  becomes
+    if #has(~stack-trace-accessor~) and O is a Proxy exotic object then throw TypeError
+    if ? IsExtensible(O) is false then throw TypeError
+
+# Nothing in the text gives the slot its value.
+correction stack-trace-in-its-slot
+  in sec-error.capturestacktrace Error.captureStackTrace
+  step 7.3
+    perform AddStackTrace(O)
+  becomes
+    perform AddStackTrace(O, string)
+
+# V8's two functions look for the slot in the objects that this one inherits from, too, and take the global object for *undefined*.
+correction stack-trace-accessor
+  in sec-error.capturestacktrace-getter %ErrorCaptureStackTraceGetter%
+  step 1
+    let O = this
+  becomes
+    let O = this
+    if #has(~stack-trace-accessor~) then set O = HolderOfStackTrace(O)
+
+# In V8 what is set is what the getter gives from then on, and the property stays an accessor.
+correction stack-trace-accessor
+  in sec-error.capturestacktrace-setter %ErrorCaptureStackTraceSetter%
+  step 1
+    perform ? DefinePropertyOrThrow(this, "stack", Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true })
+  becomes
+    if #has(~stack-trace-accessor~) then
+      let holder = HolderOfStackTrace(this)
+      if HasStackTrace(holder) is true then perform AddStackTrace(holder, value)
+      return undefined
+    perform ? DefinePropertyOrThrow(this, "stack", Property Descriptor { [[Value]]: value, [[Writable]]: true, [[Enumerable]]: true, [[Configurable]]: true })
+
+# JavaScriptCore puts the property there without asking the object: over one that is fixed, on an object that is not extensible, and on none for a Proxy.
+correction stack-trace-without-asking
+  in sec-error.capturestacktrace Error.captureStackTrace
+  step 6.1
+    perform ? DefinePropertyOrThrow(O, "stack", Property Descriptor { [[Value]]: string, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+  becomes
+    let desc = Property Descriptor { [[Value]]: string, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true }
+    if #has(~stack-trace-without-asking~) then
+      if O is a Proxy exotic object then return undefined
+      if #hasOwnProperty(O, "stack") then #removeOwnProperty("stack", O)
+      #createDataProperty("stack", O, desc)
+      return undefined
+    perform ? DefinePropertyOrThrow(O, "stack", desc)
+
+# test262 has no test of it, and its profile has the proposals that it has tests of (spec 010 FR10).
+correction no-tests-of-captured-stacks
+  in sec-error.capturestacktrace Error.captureStackTrace
+  leaves out

@@ -141,8 +141,8 @@ sec-getutcepochnanoseconds/prose-2 3c9a2bc5a86e3935 intl
 sec-hostsystemutcepochnanoseconds/prose-2 13313fd76db46d41 intl
 sec-hostsystemutcepochnanoseconds/prose-3 e297be416dab0f94 intl
 sec-hostsystemutcepochnanoseconds/requirement-1 f73c6c0e84233af1 intl
-sec-hostsystemutcepochnanoseconds/requirement-2 78f8575b836ed633 parser
-sec-hostsystemutcepochnanoseconds/requirement-3 5a8cdf36a4fe4b0e parser
+sec-hostsystemutcepochnanoseconds/requirement-2 fe887eb861ca0ab1 machine
+sec-hostsystemutcepochnanoseconds/requirement-3 918eb883277fb68e machine
 sec-isodatetoepochdays/prose-2 ddf17408bc03aee3 intl
 sec-isoffsettimezoneidentifier/prose-2 a04cead301f21039 intl
 sec-isvalidduration/prose-2 b5e2a0453593c00c intl

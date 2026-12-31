@@ -511,6 +511,136 @@ Each difference here is a correction in `spec-data/ecma262/next/corrections.txt`
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/what-came-after-es2026.js`.
 
+## Proposals
+
+Each difference here is a correction in `spec-data/ecma262/<proposal>/corrections.txt`, with the name in brackets, of a proposal of TC39 that no edition has and that an engine ships (spec 010 FR10). `strict-spec` has none of them, and `test262` those that the pinned test262 has tests of. The engines are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the pages' programs on Dec 31 2026.
+
+### Deferred imports, by profile (`sec-imports`, `sec-left-hand-side-expressions` of Deferred Imports Evaluation)
+
+- **The reference**: `import defer * as ns from "m"` and `import.defer("m")` are syntax.
+- **Here** ([no-deferred-imports](docs/spec-issues/no-deferred-imports.md)): with the profiles `v8` and `spidermonkey` both are a *SyntaxError*. `javascriptcore` and `test262` have them.
+- **Why**: each engine profile has what its engine ships turned on.
+- **The engines**: JavaScriptCore alone has them.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/deferred-imports.js`; test262: `language/import/import-defer`, `language/expressions/dynamic-import/import-defer`.
+
+### Three things about deferred imports in JavaScriptCore (`sec-getmodulenamespace`, step 3.c.i, `sec-ContinueDynamicImport`, step 6.d.i, `sec-GatherAsynchronousTransitiveDependencies`, step 6)
+
+- **The reference**: *"then"* is not among the names of a deferred namespace, `import.defer()` of a module that has thrown is fulfilled with the namespace, and that of one that imports a module with `await` that has thrown is rejected.
+- **Here** ([deferred-imports-in-javascriptcore](docs/spec-issues/deferred-imports-in-javascriptcore.md)): with the profile `javascriptcore` the name is in the list, the first promise is rejected with the module's error, and the second is fulfilled. `test262` follows the text.
+- **Why**: JavaScriptCore does so.
+- **The engines**: JavaScriptCore alone has the proposal.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`.
+
+### An operation that the proposal renames is called by its new name (ES2026 §16.2.1.7.1.2, step 2.d.ii, and §16.2.1.9, step 1)
+
+- **The reference**: InnerModuleLoading and GetImportedModule call ModuleRequestsEqual, which Deferred Imports Evaluation calls ModuleRequestsKeyEqual without showing these two.
+- **Here** ([another-name-for-module-requests-equal](docs/spec-issues/another-name-for-module-requests-equal.md)): they call ModuleRequestsKeyEqual.
+- **Why**: read as written, they call what is not there.
+- **JavaScriptCore** loads a module once for both kinds of import.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `language/import/import-defer`.
+
+### Two operations of import calls return Completion Records (`sec-import-call-runtime-semantics-EvaluateImportCallSpecifier` and `-EvaluateImportCallOptions` of Deferred Imports Evaluation)
+
+- **The reference**: their headings do not say what they return, and `?` stands in front of both.
+- **Here** ([import-calls-without-headers](docs/spec-issues/import-calls-without-headers.md)): both have a header that says it.
+- **Why**: read as written, a run stops at each `import()`.
+- **All three engines** evaluate the arguments of `import()`, and an exception there is that of the call.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_mark_needs_a_header`; test262: `language/expressions/dynamic-import`.
+
+### `\A`, `\z` and `\Z`, by profile (`sec-patterns` of RegExp Buffer Boundaries)
+
+- **The reference**: |Assertion| has three more alternatives in patterns with the flag `u` or `v`.
+- **Here** ([no-buffer-boundaries](docs/spec-issues/no-buffer-boundaries.md)): with the profiles `v8` and `javascriptcore` each of them is a *SyntaxError*. `spidermonkey` and `test262` have them.
+- **Why**: each engine profile has what its engine ships turned on.
+- **The engines**: SpiderMonkey alone has them.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/buffer-boundaries.js`; test262: `built-ins/RegExp/buffer-boundaries`.
+
+### The three stand in the grammar of ES2026 (`sec-patterns`, `sec-regular-expressions-patterns` of RegExp Buffer Boundaries)
+
+- **The reference**: it shows |Assertion| as an older edition had it, without [UnicodeSetsMode].
+- **Here** ([buffer-boundaries-in-an-older-grammar](docs/spec-issues/buffer-boundaries-in-an-older-grammar.md)): the three alternatives stand behind `$` in the production of ES2026, and in that of Annex B.
+- **Why**: taken as it stands, patterns with the flag `v` lose their parameter.
+- **SpiderMonkey** has them with both flags.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `a_text_can_be_older_than_what_it_changes`; test262: `built-ins/RegExp/buffer-boundaries`.
+
+### `Promise.allKeyed` and `Promise.allSettledKeyed`, by profile (Await Dictionary)
+
+- **The reference**: Promise has both.
+- **Here** ([no-keyed-promises](docs/spec-issues/no-keyed-promises.md)): the profiles `v8` and `javascriptcore` have neither. `spidermonkey` and `test262` have both.
+- **Why**: each engine profile has what its engine ships turned on.
+- **The engines**: SpiderMonkey alone has them.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/keyed-promises.js`; test262: `built-ins/Promise/allKeyed`, `built-ins/Promise/allSettledKeyed`.
+
+### `Error.prototype.stack`, by profile (`sec-get-error.prototype-stack` of the Error Stack Accessor)
+
+- **The reference**: it is an accessor property.
+- **Here** ([no-stack-on-the-prototype](docs/spec-issues/no-stack-on-the-prototype.md)): the profiles `v8` and `javascriptcore` do not have it. `spidermonkey` and `test262` do.
+- **Why**: each engine profile has what its engine ships turned on.
+- **The engines**: SpiderMonkey alone has it; in the other two an error has a property of its own.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/stack-of-an-error.js`; test262: `built-ins/Error/prototype/stack`.
+
+### That accessor in SpiderMonkey (`sec-get-error.prototype.stack`, step 3, `sec-set-error.prototype.stack`, steps 3 and 4)
+
+- **The reference**: the getter returns *undefined* for an object that is no error; the setter throws for what is no String, and for `Error.prototype` itself.
+- **Here** ([stack-in-spidermonkey](docs/spec-issues/stack-in-spidermonkey.md)): with the profile `spidermonkey` the getter gives the empty String there, and the setter defines the property with any value, on `Error.prototype` too. `test262` follows the text.
+- **Why**: SpiderMonkey does so.
+- **The engines**: SpiderMonkey alone has the accessor.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/stack-of-an-error.js`.
+
+### `Error.captureStackTrace` is not in the profile of test262 (`sec-error.capturestacktrace`)
+
+- **The reference**: Error has the function.
+- **Here** ([no-tests-of-captured-stacks](docs/spec-issues/no-tests-of-captured-stacks.md)): `v8`, `spidermonkey` and `javascriptcore` have it, and `test262` has not.
+- **Why**: the profile `test262` has the proposals that the pinned test262 has tests of.
+- **All three engines** have it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/captured-stacks.js`.
+
+### The *"length"* of `Error.captureStackTrace` (`sec-error.capturestacktrace`)
+
+- **The reference**: by its heading the second parameter is optional, so the *"length"* is 1.
+- **Here** ([capture-stack-trace-takes-two](docs/spec-issues/capture-stack-trace-takes-two.md), [capture-stack-trace-takes-none](docs/spec-issues/capture-stack-trace-takes-none.md)): it is 2 with the profiles `v8` and `spidermonkey`, and 0 with `javascriptcore`.
+- **Why**: the engines have it so.
+- **V8 and SpiderMonkey** have 2, **JavaScriptCore** 0.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `profiles_have_what_their_engines_ship`; `tests/profiles/captured-stacks.js`.
+
+### A captured stack is in the slot that its getter reads (`sec-error.capturestacktrace`, step 7.c)
+
+- **The reference**: the step defines a new internal slot [[StackTrace]], and nothing gives it a value.
+- **Here** ([stack-trace-in-its-slot](docs/spec-issues/stack-trace-in-its-slot.md)): the slot gets the String. It is an entry of [[PrivateElements]] that no program can name, for no object gets a slot after it was made (§6.1.7.2).
+- **Why**: read as written, the getter returns *undefined*.
+- **V8**, which has the accessor, gives the String.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/captured-stacks.js`.
+
+### V8 defines an accessor for a captured stack (`sec-code-realms`, `sec-error.capturestacktrace`, `sec-error.capturestacktrace-setter`)
+
+- **The reference**: [[ErrorCaptureStackTraceStrategy]] of the realm says whether *"stack"* is an accessor, and nothing says what it is.
+- **Here** ([stack-trace-accessor](docs/spec-issues/stack-trace-accessor.md)): it is ~accessor~ with the profile `v8` and ~data-property~ with the others. V8's setter keeps the accessor and changes what the getter gives, both look at the objects that an object inherits from, too, and a Proxy is a *TypeError*.
+- **Why**: V8 does so.
+- **SpiderMonkey and JavaScriptCore** define a data property.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`, `captured_stacks`; `tests/profiles/captured-stacks.js`.
+
+### JavaScriptCore defines a captured stack without asking the object (`sec-error.capturestacktrace`, step 6.a)
+
+- **The reference**: DefinePropertyOrThrow throws where the object does not allow it.
+- **Here** ([stack-trace-without-asking](docs/spec-issues/stack-trace-without-asking.md)): with the profile `javascriptcore` the property is there afterwards also in a frozen object, and a Proxy stays as it is.
+- **Why**: JavaScriptCore does so.
+- **V8 and SpiderMonkey** throw a *TypeError*.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/captured-stacks.js`.
+
 ## Temporal
 
 Each difference here is a correction in `spec-data/ecma262/temporal/corrections.txt`, with the name in brackets, of the proposal's text of Dec 21 2026, which all profiles but `strict-spec` have (spec 010 FR10). The words of this text are not in the repository (spec 003 FR14), so its sections are named by their ids and its steps by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 29 2026.

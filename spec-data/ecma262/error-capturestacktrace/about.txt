@@ -1,0 +1,7 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Error.captureStackTrace
+input: tc39-error-capturestacktrace
+file: spec.emu
+edition: es2026
+after: next
+adds-rows: sec-code-realms, sec-well-known-intrinsic-objects

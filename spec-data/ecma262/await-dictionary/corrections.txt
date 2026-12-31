@@ -1,0 +1,10 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# V8 and JavaScriptCore do not have it.
+correction no-keyed-promises
+  in sec-promise.allkeyed Promise.allKeyed
+  leaves out
+
+correction no-keyed-promises
+  in sec-promise.allsettledkeyed Promise.allSettledKeyed
+  leaves out

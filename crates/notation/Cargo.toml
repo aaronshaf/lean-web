@@ -18,10 +18,13 @@ versions.workspace = true
 
 # What `cargo xtask coverage` gives to `notation coverage` (spec 004 FR25): ECMA-262, and every text of the web that no other crate names.
 [package.metadata.coverage]
-# The main file of "Intl era and monthCode" is `spec.emu`.
-inputs = ["ecma262", "tc39-intl-era-monthcode"]
+# The main file of these proposals is `spec.emu`, or is in a directory.
+inputs = [
+    "ecma262", "tc39-await-dictionary", "tc39-defer-import-eval", "tc39-error-capturestacktrace", "tc39-error-stack-accessor", "tc39-import-text",
+    "tc39-intl-era-monthcode", "tc39-regexp-buffer-boundaries",
+]
 every = ["*.html"]
-beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "--lean", "--text", "ecma262-draft", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
+beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "--lean", "--text", "ecma262-draft", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-await-dictionary = ["units", "--lean", "--text", "tc39-await-dictionary", "<units>"], tc39-defer-import-eval = ["units", "--lean", "--text", "tc39-defer-import-eval", "<units>"], tc39-error-capturestacktrace = ["units", "--lean", "--text", "tc39-error-capturestacktrace", "<units>"], tc39-error-stack-accessor = ["units", "--lean", "--text", "tc39-error-stack-accessor", "<units>"], tc39-import-text = ["units", "--lean", "--text", "tc39-import-text", "<units>"], tc39-regexp-buffer-boundaries = ["units", "--lean", "--text", "tc39-regexp-buffer-boundaries", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
 # Marks can name the Lean of every sub-project, too.
 sees = [
     "external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues",
@@ -34,6 +37,12 @@ sees = [
 ecma262 = ["units", "<units>"]
 ecma262-draft = ["units", "--text", "ecma262-draft", "<units>"]
 ecma402 = ["units", "--text", "ecma402", "<units>"]
+tc39-await-dictionary = ["units", "--text", "tc39-await-dictionary", "<units>"]
+tc39-defer-import-eval = ["units", "--text", "tc39-defer-import-eval", "<units>"]
+tc39-error-capturestacktrace = ["units", "--text", "tc39-error-capturestacktrace", "<units>"]
+tc39-error-stack-accessor = ["units", "--text", "tc39-error-stack-accessor", "<units>"]
+tc39-import-text = ["units", "--text", "tc39-import-text", "<units>"]
+tc39-regexp-buffer-boundaries = ["units", "--text", "tc39-regexp-buffer-boundaries", "<units>"]
 tc39-intl-era-monthcode = ["units", "--text", "tc39-intl-era-monthcode", "<units>"]
 tc39-temporal = ["units", "--text", "tc39-temporal", "<units>"]
 "*" = ["web", "units", "<text>", "<units>"]

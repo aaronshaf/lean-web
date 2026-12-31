@@ -244,6 +244,23 @@ def readFile : Alg := operation n%"TestHost.ReadFile" [n%"path"] (completion := 
   .if_ 3 (.is (var n%"text") (.lit .null)) [.throw_ 0x0301 n%"TypeError"] [],
   .return_ 4 (var n%"text")]
 
+/-- The module of a file that is imported with a type: "If _moduleRequest_.[[Attributes]] has an entry … *"json"*, … _result_ must either be the Completion Record
+returned by an invocation of ParseJSONModule or a throw completion." (§16.2.1.10) A type that the program has nothing for is an error. -/
+def loadAs : Alg := operation n%"TestHost.LoadAs" [n%"type", n%"path"] (completion := true) [
+  .if_ 1 (.is (var n%"type") (.lit (.string u%"json"))) [] [.throw_ 0x0101 n%"TypeError"],
+  .let_ 2 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
+  .return_ 3 (.returnIfAbrupt (.call n%"ParseJSONModule" [var n%"text"]))]
+
+/-- The same for a program with the proposal Import Text: a file that is imported with the type *"text"* is the String of its text (CreateTextModule), whatever is in
+it. -/
+def loadAsWithText : Alg := operation n%"TestHost.LoadAs" [n%"type", n%"path"] (completion := true) [
+  .if_ 1 (.is (var n%"type") (.lit (.string u%"text"))) [
+    .let_ 0x0101 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
+    .return_ 0x0102 (.returnIfAbrupt (.call n%"CreateTextModule" [var n%"text"]))] [],
+  .if_ 2 (.is (var n%"type") (.lit (.string u%"json"))) [] [.throw_ 0x0201 n%"TypeError"],
+  .let_ 3 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
+  .return_ 4 (.returnIfAbrupt (.call n%"ParseJSONModule" [var n%"text"]))]
+
 /-- The Module Record that a script, module or realm imports with a request. A realm has one for each path
 and type, so asking again gives the same one: "with the same _result_ each time" (§16.2.1.10). -/
 def loadModule : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"moduleRequest"]
@@ -271,11 +288,7 @@ def loadModule : Alg := operation n%"TestHost.LoadModule" [n%"referrer", n%"modu
     .if_ 0x0803 (.isA (var n%"module") (.kind .list)) [
       .let_ 0x080301 n%"error" (.prim .first [var n%"module"]),
       .return_ 0x080302 (.returnIfAbrupt (.call n%"ThrowCompletion" [var n%"error"]))] []] [
-    -- "If _moduleRequest_.[[Attributes]] has an entry … *"json"*, … _result_ must either be the Completion
-    -- Record returned by an invocation of ParseJSONModule or a throw completion." (§16.2.1.10)
-    .if_ 0x0901 (.is (var n%"type") (.lit (.string u%"json"))) [] [.throw_ 0x090101 n%"TypeError"],
-    .let_ 0x0902 n%"text" (.returnIfAbrupt (.call n%"TestHost.ReadFile" [var n%"path"])),
-    .let_ 0x0903 n%"module" (.returnIfAbrupt (.call n%"ParseJSONModule" [var n%"text"]))],
+    .let_ 0x0901 n%"module" (.returnIfAbrupt (.call n%"TestHost.LoadAs" [var n%"type", var n%"path"]))],
   .act 10 .append [loaded (var n%"path") (var n%"type") (var n%"module"), var n%"modules"],
   .return_ 11 (var n%"module")]
 
@@ -455,12 +468,18 @@ def atoms : List Alg := [
   atomic n%"HostRetrieve" [n%"AR"], atomic n%"HostReport" [n%"AR", n%"text"], atomic n%"HostTakeReport" [n%"AR"],
   atomic n%"HostMonotonicNow" [], atomic n%"HostTimeAfter" [n%"milliseconds"], atomic n%"HostSleepUntil" [n%"time"]]
 
-/-- The test host as a program: to be linked with an edition of ECMA-262. -/
-def program : Program where
+/-- The test host as a program: to be linked with an edition of ECMA-262. `loadAs` says how it loads a file that is imported with a type. -/
+def programWith (loadAs : Alg) : Program where
   algs := .ofEntries (([print, createRealm, detachArrayBuffer, evalScript, gc, callIsHTMLDDA, agentStart, agentBroadcast,
-    agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadModule,
+    agentGetReport, agentSleep, agentMonotonicNow, agentReceiveBroadcast, agentReport, agentLeaving, readFile, loadAs, loadModule,
     newRealm, runScript, parse, loadMain, linkMain, evaluateMain, runJob, runTasks, runAgent] ++ atoms).map fun a => (a.id, a))
   fills := [defineGlobalProperties, requiresGlobalObject, requiresGlobalThis, loadImportedModule,
     supportedImportAttributes, enqueuePromiseJob, enqueueCleanupJob]
+
+/-- The test host of an edition alone. -/
+def program : Program := programWith loadAs
+
+/-- The test host of a program with the proposal Import Text. -/
+def programWithText : Program := programWith loadAsWithText
 
 end Host.Test

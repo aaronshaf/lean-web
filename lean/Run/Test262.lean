@@ -42,8 +42,8 @@ variable {p : Profile}
 abbrev M (p : Profile) : Model := EcmaEngine.model p
 
 /-- A program of the language and the test host's algorithms, ready to run with its parser. -/
-def withHost (es : Notation.Program) (parser : ParserOps) : Except String Machine.Program :=
-  match Notation.Program.link [es, Host.Test.program] with
+def withHost (es : Notation.Program) (parser : ParserOps) (host := Host.Test.program) : Except String Machine.Program :=
+  match Notation.Program.link [es, host] with
   | .ok p => .ok (lower p parser)
   | .error (.definedTwice n) => .error s!"{Name.toString n} is defined twice"
   | .error (.notDeclared n) => .error s!"{Name.toString n} is not declared"

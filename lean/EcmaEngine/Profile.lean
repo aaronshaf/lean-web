@@ -83,8 +83,9 @@ def v8 : Profile where
     arguments := 125430, dataBlockBytes := 140737488355328, errors := rangeErrors }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"empty-match-inside-a-pair",
-    n%"iterators-of-the-draft", n%"loaded-modules-of-a-realm", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern"]
+  corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-two",
+    n%"empty-match-inside-a-pair", n%"iterators-of-the-draft", n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-deferred-imports", n%"no-keyed-promises", n%"no-stack-on-the-prototype",
+    n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern", n%"stack-trace-accessor"]
   callers := .v8
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
@@ -102,7 +103,8 @@ def spidermonkey : Profile where
       ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"arguments", [], n%"RangeError"⟩] }
   operatorRoom := .spidermonkey
   annexB := true
-  corrections := [n%"caller-of-a-function", n%"caller-on-the-prototype", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap"]
+  corrections := [n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-two", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm",
+    n%"no-deferred-imports", n%"promise-try-without-a-wrap", n%"stack-in-spidermonkey"]
   callers := .spidermonkey
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
@@ -117,8 +119,10 @@ def javascriptcore : Profile where
     arguments := 638740, dataBlockBytes := 17179869184, errors := rangeErrors }
   operatorRoom := .ofResult
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
-    n%"loaded-modules-of-a-realm", n%"promise-try-without-a-wrap", n%"split-in-javascriptcore", n%"sticky-replace-from-the-start"]
+  corrections := [n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-none",
+    n%"deferred-imports-in-javascriptcore", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
+    n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-keyed-promises", n%"no-stack-on-the-prototype", n%"promise-try-without-a-wrap",
+    n%"split-in-javascriptcore", n%"stack-trace-without-asking", n%"sticky-replace-from-the-start"]
   callers := .javascriptcore
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
@@ -131,7 +135,8 @@ def test262 : Profile where
   limits := { v8.limits with tailCalls := true }
   operatorRoom := .v8
   annexB := true
-  corrections := [n%"caller-of-a-function", n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"own-caller-of-a-function", n%"promise-try-without-a-wrap"]
+  corrections := [n%"caller-of-a-function", n%"data-view-out-of-bounds", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"no-tests-of-captured-stacks",
+    n%"own-caller-of-a-function", n%"promise-try-without-a-wrap"]
   callers := .spidermonkey
   nativeCode := v8.nativeCode
   mathFunctions := .v8

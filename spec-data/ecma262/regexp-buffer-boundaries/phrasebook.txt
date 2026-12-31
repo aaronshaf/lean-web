@@ -1,0 +1,4 @@
+# The words that this proposal uses beside those of ES2026 and of the draft after it (docs/notation.md, "Later texts").
+[cond]
+$i = $n - 2 and $s[$i] is <U+000D CARRIAGE RETURN> and $s[$i + 1] is <U+000A LINE FEED>
+  $i = $n - 2, the character $s[$i] is &lt;CR&gt;, and the character $s[$i + 1] is &lt;LF&gt;

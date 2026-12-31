@@ -1,0 +1,17 @@
+# What makes the sentences of Deferred Imports Evaluation true here, of those that it changes or adds (docs/notation.md, "Sentences outside the lists").
+
+sec-module-namespace-exotic-objects/table-1/cell-3-3 EcmaEngine.ProposalsTest.namespaces_say_whether_they_are_deferred; steps sec-modulenamespacecreate, sec-GetModuleExportsList, sec-IsSymbolLikeNamespaceKey, sec-module-namespace-exotic-objects-get-p-receiver
+sec-IsSymbolLikeNamespaceKey/prose-2 steps
+sec-GetModuleExportsList/prose-2 steps; issue deferred-imports-descriptions
+sec-modulerequest-record/definition-1 Ecma.Machine.isRecordOf, EcmaEngine.ProposalsTest.requests_have_a_phase; data table-modulerequest-fields
+sec-modulerequest-record/table-1/cell-3-3 EcmaEngine.ProposalsTest.requests_have_a_phase; steps sec-static-semantics-modulerequests, sec-evaluate-import-call
+sec-ModuleRequestsKeyEqual/prose-2 steps
+sec-abstract-module-records/requirement-1 EcmaEngine.ProposalsTest.classes_and_fields
+sec-abstract-module-records/table-1/cell-3-3 EcmaEngine.ProposalsTest.namespaces_say_whether_they_are_deferred; steps sec-getmodulenamespace, sec-modulenamespacecreate
+sec-abstract-module-records/table-1/cell-4-3 EcmaEngine.ProposalsTest.namespaces_say_whether_they_are_deferred; steps sec-getmodulenamespace, sec-modulenamespacecreate
+sec-abstract-module-records/table-2/cell-3-2 EcmaEngine.ProposalsTest.exports_of_a_namespace; steps sec-resolveexport, sec-getmodulenamespace; text ecma262#sec-smr-resolveexport
+sec-EvaluateModuleSync/prose-2 steps
+sec-GatherAsynchronousTransitiveDependencies/prose-2 steps; issue deferred-imports-descriptions
+sec-resolveexport/requirement-2 steps; issue exports-that-meet-again
+sec-create-promise-all-resolve-element/prose-2 steps
+sec-safe-perform-promise-all/prose-2 steps
