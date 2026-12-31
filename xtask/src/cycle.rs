@@ -95,7 +95,7 @@ fn checks(set: &str, own_suites: &[OwnSuite]) -> Vec<Check> {
         ),
         check("files", "files", Line::xtask(&["files"])),
         check("spec-check", "spec-check", Line::xtask(&["spec-check"])),
-        check("gen", "gen --check", Line::xtask(&["gen", "--check"])),
+        check("gen", "gen --check --all", Line::xtask(&["gen", "--check", "--all"])),
         check("deps", "deps --external", Line::xtask(&["deps", "--external"])),
         check("words", "words", Line::xtask(&["words"])),
         check("format", "rust: format", Line::cargo(FORMAT)),
@@ -136,7 +136,7 @@ fn checks_of(sub_project: &str, set: &str, packages: &[String], own_suites: &[Ow
         own(&format!("inputs-{set}"), "inputs as pinned", Line::xtask(&inputs)),
         own("files", "files", Line::xtask(&["files"])),
         own("spec-check", "spec-check", Line::xtask(&["spec-check"])),
-        own("gen", "gen --check", Line::xtask(&["gen", "--check"])),
+        own("gen", "gen --check --all", Line::xtask(&["gen", "--check", "--all"])),
         own("deps", "deps --external", Line::xtask(&["deps", "--external"])),
         own("format", "rust: format", Line::cargo(FORMAT)),
     ];

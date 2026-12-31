@@ -34,6 +34,7 @@ pub fn check_repo(repo: &Repo, tree: &Tree) -> Result<Vec<Finding>> {
     let versions = Versions::load(&repo.root).context("reading the versions of the inputs")?;
     let names = versions.inputs().flat_map(|(_, input)| input.versions.keys().map(String::as_str)).collect();
     let mut findings = check(tree);
+    findings.extend(generate::check_committed(tree)?);
     findings.extend(check_dependencies(tree)?);
     findings.extend(layout::check(tree));
     findings.extend(own_suites::check(tree, &versions)?);
@@ -227,8 +228,6 @@ fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
     findings
 }
 
-/// Tools are Rust, no crate has `unsafe` code, and generated files are not committed. A program in JavaScript is a test, or one that a Rust program gives to an
-/// engine (`include_str!`): any other would be a tool.
 /// Whether a line is one of those that git puts around what it could not join, `<<<<<<< HEAD`.
 fn is_of_a_conflict(line: &str) -> bool {
     ["<", ">", "|"]
@@ -236,6 +235,7 @@ fn is_of_a_conflict(line: &str) -> bool {
         .any(|sign| line.strip_prefix(&sign.repeat(7)).is_some_and(|rest| rest.starts_with(' ')))
 }
 
+/// Tools are Rust, and no crate has `unsafe` code. A program in JavaScript is a test, or one that a Rust program gives to an engine (`include_str!`): any other would be a tool.
 fn check(tree: &Tree) -> Vec<Finding> {
     let mut findings = Vec::new();
     let is_given_to_an_engine = |path: &str| {
@@ -244,10 +244,6 @@ fn check(tree: &Tree) -> Vec<Finding> {
         tree.under(&format!("{directory}/"), ".rs").any(|(_, text)| text.contains(&given))
     };
     for (path, text) in &tree.files {
-        if generate::is_generated(path) {
-            let message = "is generated: `cargo xtask gen` writes it, and git ignores it (spec 003 FR8)";
-            findings.push(Finding::new(path, 0, message));
-        }
         let extension = path.rsplit_once('.').map_or("", |(_, e)| e);
         if SCRIPTS.contains(&extension) || is_script(text) {
             findings.push(Finding::new(
@@ -399,15 +395,24 @@ mod tests {
         );
     }
 
-    /// spec 003 FR8: a generated file that was added against .gitignore is refused.
+    /// spec 003 FR8: a file in a `Gen/` that no generator writes is refused, whoever has added it.
     #[test]
-    fn generated_files_are_not_committed() {
+    fn committed_generated_files_have_their_generator() {
         let tree = Tree::of(&[
             ("lean/Ecma/Gen/A.lean", ""),
+            ("lean/Nowhere/Gen/A.lean", ""),
+            ("subprojects/net/lean/Net/Gen/A.lean", ""),
             ("lean/Ecma/Generic.lean", ""),
             ("spec-data/a/1/Gen/x.txt", ""),
         ]);
-        assert_eq!(found(check(&tree)), ["lean/Ecma/Gen/A.lean"]);
+        assert_eq!(found(check(&tree)), [""; 0]);
+        let found = check_repo(&Repo::find().unwrap(), &tree).unwrap();
+        let found: Vec<&str> = found
+            .iter()
+            .filter(|own| own.message.contains("no generator writes there"))
+            .map(|own| own.path.as_str())
+            .collect();
+        assert_eq!(found, ["lean/Nowhere/Gen/A.lean", "subprojects/net/lean/Net/Gen/A.lean"]);
     }
 
     /// spec 001 FR10: a run has a limit of its own where it needs one: the expectations have it as a timeout.

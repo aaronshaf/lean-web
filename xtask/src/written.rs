@@ -11,7 +11,7 @@ use crate::measures::Measures;
 use crate::modules::Module;
 use crate::repo::Repo;
 use crate::tree::Tree;
-use crate::{deps, layout};
+use crate::{deps, generate, layout};
 
 /// What a unit of a text waits for that no crate reads begins with this.
 const READER: &str = "a reader of ";
@@ -90,7 +90,8 @@ impl Homes {
     pub fn cites(&self, path: &str, before: &[String], now: &str) -> Cites {
         let module = Module::new(path, "");
         let is_module = path.ends_with(".lean") && layout::inside(path, "lean/").is_some();
-        if !is_module || deps::is_test(&module.name) {
+        // What a generator writes is the work of who has changed that, or its data.
+        if !is_module || deps::is_test(&module.name) || generate::is_generated(path) {
             return Cites::default();
         }
         let known: BTreeSet<_> = before.iter().flat_map(|old| units::Tree::cited_in(path, old)).collect();
@@ -246,6 +247,8 @@ mod tests {
         assert_eq!(of(http2, &[old, frames], frames), cites("", ""));
         assert_eq!(of("subprojects/net/lean/Net/Http2Test.lean", &[], frames), cites("", ""));
         assert_eq!(of("subprojects/net/README.md", &[], frames), cites("", ""));
+        // What a program has written of a text is no work on it.
+        assert_eq!(of("subprojects/net/lean/Net/Gen/Http2.lean", &[], frames), cites("", ""));
     }
 
     /// spec 006 FR14: what somebody wrote is told from what a reader finds by itself, from what is left out, and from what is open again.

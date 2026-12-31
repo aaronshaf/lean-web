@@ -795,7 +795,7 @@ impl Corpus {
             }
         }
         if !corpus.own_copies.is_empty() {
-            corpus.made_from_them = generate::made_by_hand_here(repo)?;
+            corpus.made_from_them = generate::made_from_copies_here(repo)?;
         }
         let mut tests_apart = Vec::new();
         for folder in layout::folders() {

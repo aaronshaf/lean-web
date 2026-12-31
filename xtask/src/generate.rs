@@ -1,20 +1,23 @@
-//! `cargo xtask gen`: the generated Lean, written again from `spec-data/` and `external/` (spec 003
-//! FR8). Each generator is a crate of its own with one program; this runs them all, and keeps the
-//! `Gen/` directories to what they write.
+//! `cargo xtask gen`: the generated Lean, written again from `spec-data/` and `external/` (spec 003 FR8). Each generator is a crate of its own with one program, and keeps its `Gen/`
+//! directories to what it writes.
+//!
+//! What they write is committed, and a landing holds it to them. So whoever only builds needs neither the texts nor the programs: a generator that reads what it read at the commit that a
+//! checkout comes from has written already, and git has its files (`AtBase`). One that is another one now, or has other data or inputs, writes before anybody looks at its Lean, unless it did
+//! so here before (`remembered`). A directory that `.gitignore` names, with why, is not committed yet, and its generator writes on every machine.
 
-use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
 use crate::cli::{Args, Verdict};
 use crate::modules::{self, Module};
 use crate::programs::Programs;
-use crate::reach::Differences;
+use crate::reach::{self, Differences};
 use crate::remembered::{Own, Remembered};
 use crate::repo::{self, Repo};
-use crate::tree::Tree;
+use crate::tree::{self, Finding, Tree};
 use crate::{deps, gates, layout, lean, own_suites, readmes};
 use processors::in_parallel;
 use versions::{DEFAULT_SET, Versions};
@@ -22,6 +25,7 @@ use versions::{DEFAULT_SET, Versions};
 /// A crate whose program writes generated Lean. `<package> gen` writes it, and `<package> gen --check`
 /// checks it; both exit with 0 when all is well, 1 when something is wrong, and 2 when they could not
 /// run.
+#[derive(Clone)]
 struct Generator {
     package: String,
     /// The directories it writes, which nothing else writes.
@@ -134,16 +138,168 @@ pub fn sources(tree: &Tree) -> Vec<(String, String)> {
     generators(tree).unwrap().into_iter().map(|generator| find(generator.package)).collect()
 }
 
+/// `cargo xtask gen [--check] [--coverage] [<name>…]`: those that have to, or the named ones whatever they read.
 pub fn generate(repo: &Repo, args: &Args) -> Result<Verdict> {
-    let mut good = if args.flag("check") { check(repo, None)? } else { write(repo)? } == Verdict::Pass;
+    let all = generators(&Tree::load(repo)?)?;
+    let is_called = |generator: &Generator, name: &String| {
+        generator.package == *name || generator.writes.iter().any(|writes| library_of(writes) == name)
+    };
+    for name in &args.positional {
+        let packages: Vec<&str> = all.iter().map(|generator| generator.package.as_str()).collect();
+        let is_one = all.iter().any(|generator| is_called(generator, name));
+        ensure!(
+            is_one,
+            "nothing generates `{name}`: there are {}, and the libraries that they write",
+            packages.join(", ")
+        );
+    }
+    let is_named = |generator: &&Generator| args.positional.iter().any(|name| is_called(generator, name));
+    let these: BTreeSet<String> =
+        all.iter().filter(is_named).map(|generator| generator.package.clone()).collect();
+    ensure!(these.is_empty() || !args.flag("all"), "either `--all` or some by their names");
+    let which = match these.is_empty() {
+        true if args.flag("all") => Which::All,
+        true => Which::Changed,
+        false => Which::These(these),
+    };
+    let mut good = match args.flag("check") {
+        true => check(repo, &which)?,
+        false => write_which(repo, &which)?,
+    } == Verdict::Pass;
     if args.flag("coverage") {
         let (programs, args) = (Programs::build(repo)?, ["gen", "--coverage"]);
-        for generator in generators(&Tree::load(repo)?)?.iter().filter(|g| g.transcribes) {
+        for generator in all.iter().filter(|own| own.transcribes && which.is_for(&own.package)) {
             let status = programs.command(&generator.package).args(args).status().context("starting it")?;
             good &= verdict(generator, &args, status)? == Verdict::Pass;
         }
     }
     Ok(Verdict::pass_if(good))
+}
+
+/// Which generators are asked.
+pub enum Which {
+    /// All of them, whatever they read: for a cycle.
+    All,
+    /// Those that can say something else than a landing has seen.
+    Changed,
+    /// These, whatever they read, by their packages.
+    These(BTreeSet<String>),
+}
+
+impl Which {
+    fn is_for(&self, package: &str) -> bool {
+        match self {
+            Which::These(these) => these.contains(package),
+            Which::All | Which::Changed => true,
+        }
+    }
+}
+
+/// What a commit has of the generated Lean, and which generators are other ones since.
+struct AtBase {
+    commit: String,
+    changed: Differences,
+    /// Its files in the directories of generators.
+    files: BTreeSet<String>,
+    /// Those that are another one now or gone, and those that it does not have.
+    others: BTreeSet<String>,
+}
+
+impl AtBase {
+    /// The commit that this checkout comes from: where it left the main branch, for a landing has held that to its generators. None where there is no main branch.
+    fn of(repo: &Repo, tree: &Tree) -> Result<Option<AtBase>> {
+        repo.merge_base().ok().map(|base| AtBase::at(repo, tree, base)).transpose()
+    }
+
+    fn at(repo: &Repo, tree: &Tree, commit: String) -> Result<AtBase> {
+        let changed = reach::generators_since(repo, tree, &commit, gates::changed(repo, &commit)?)?;
+        let directories: Vec<String> = generators(tree)?.into_iter().flat_map(|own| own.writes).collect();
+        let list = |args: &[&str]| -> Result<BTreeSet<String>> {
+            let list = repo::output(repo.command("git").args(args).arg("--").args(&directories))?;
+            Ok(list.split('\0').filter(|path| !path.is_empty()).map(str::to_string).collect())
+        };
+        let files = list(&["ls-tree", "-r", "-z", "--name-only", &commit])?;
+        let mut others = list(&["diff", "--name-only", "--no-renames", "-z", &commit])?;
+        // Those that git ignores too: an earlier branch can have left them.
+        others.extend(list(&["ls-files", "-z", "--others"])?);
+        Ok(AtBase { commit, changed, files, others })
+    }
+
+    /// Whether it has all that a generator writes, and that would be the same now.
+    fn has(&self, generator: &Generator) -> bool {
+        let is_there = |writes: &String| {
+            self.files.range(writes.clone()..).next().is_some_and(|path| path.starts_with(writes.as_str()))
+        };
+        !self.changed.generators.contains(&generator.package) && generator.writes.iter().all(is_there)
+    }
+
+    /// What is another one in these directories though nothing changes it.
+    fn others_in(&self, generator: &Generator) -> Vec<&String> {
+        let is_its = |path: &&String| generator.writes.iter().any(|writes| path.starts_with(writes.as_str()));
+        self.others.iter().filter(is_its).collect()
+    }
+
+    /// Have the files of these generators be as the commit has them, whatever somebody has done to them or another branch has left there.
+    fn put_back(&self, repo: &Repo, generators: &[&Generator]) -> Result<Vec<String>> {
+        let others: BTreeSet<&String> = generators.iter().flat_map(|own| self.others_in(own)).collect();
+        let (known, left): (Vec<&String>, Vec<&String>) =
+            others.iter().copied().partition(|path| self.files.contains(*path));
+        for some in known.chunks(500) {
+            let mut restore = repo.command("git");
+            restore.args(["restore", "--worktree", &format!("--source={}", self.commit), "--"]).args(some);
+            repo::output(&mut restore)?;
+        }
+        for path in &left {
+            std::fs::remove_file(repo.path(path)).with_context(|| format!("removing {path}"))?;
+        }
+        Ok(others.into_iter().cloned().collect())
+    }
+
+    /// The first digits of the commit.
+    fn name(&self) -> &str {
+        &self.commit[..self.commit.len().min(9)]
+    }
+}
+
+/// What the generators of a checkout have to do before anybody looks at their Lean.
+struct ToDo<'a> {
+    writing: Vec<&'a Generator>,
+    /// Those whose Lean is as a commit has it, with that commit.
+    committed: Vec<&'a Generator>,
+    /// Those that have written here before what they would write now.
+    written: Vec<&'a Generator>,
+    /// The files that were put back.
+    put_back: Vec<String>,
+}
+
+impl<'a> ToDo<'a> {
+    fn of(
+        repo: &Repo,
+        tree: &Tree,
+        generators: &'a [Generator],
+        base: Option<&AtBase>,
+        which: &Which,
+    ) -> Result<ToDo<'a>> {
+        let all = generators.iter().filter(|own| which.is_for(&own.package));
+        let is_committed =
+            |own: &&Generator| matches!(which, Which::Changed) && base.is_some_and(|base| base.has(own));
+        let (committed, open): (Vec<_>, Vec<_>) = all.partition(is_committed);
+        let put_back = base.map(|base| base.put_back(repo, &committed)).transpose()?.unwrap_or_default();
+        let remembered = Remembered::at(repo);
+        let has_written = |own: &&Generator| -> Result<bool> {
+            Ok(matches!(which, Which::Changed) && remembered.has(repo, tree, own.own())?)
+        };
+        let has_written = in_parallel(&open, has_written).into_iter().collect::<Result<Vec<bool>>>()?;
+        let (written, writing): (Vec<_>, Vec<_>) =
+            open.into_iter().zip(has_written).partition(|(_, has_written)| *has_written);
+        let only = |all: Vec<(&'a Generator, bool)>| all.into_iter().map(|(own, _)| own).collect();
+        Ok(ToDo { writing: only(writing), committed, written: only(written), put_back })
+    }
+}
+
+/// The names of generators in a line.
+fn names(generators: &[&Generator]) -> String {
+    generators.iter().map(|own| own.package.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 /// Where the crates of the generators are, and those of this project that they are built from by the lock file, each with a `/` at the end.
@@ -235,12 +391,15 @@ fn with_imports(of: &BTreeMap<&str, BTreeSet<String>>, libraries: &BTreeSet<Stri
     found
 }
 
-/// What is not made here: libraries whose text nobody can fetch, for each person gets a copy of their own (`by-hand`), and what imports them.
+/// What is not made here, for nobody can fetch its text, and each person gets a copy of their own (`by-hand`).
 #[derive(Debug, Default)]
 pub struct Lacking {
     /// Each input that is not here, with what is said of it.
     inputs: BTreeMap<String, String>,
+    /// The libraries of which git does not have what is made from it, and those that import them: they are not there.
     pub libraries: BTreeSet<String>,
+    /// All libraries that are made from it, and those that import them.
+    pub without_text: BTreeSet<String>,
     /// The generators that do not write.
     packages: BTreeSet<String>,
 }
@@ -249,14 +408,13 @@ impl Lacking {
     /// What to say of a check that goes without them; nothing when everything is here.
     pub fn says(&self) -> Option<String> {
         let inputs: Vec<&str> = self.inputs.values().map(String::as_str).collect();
-        let libraries: Vec<&str> = self.libraries.iter().map(String::as_str).collect();
-        (!self.inputs.is_empty()).then(|| {
-            format!(
-                "without {}, made from texts that are not here ({})",
-                libraries.join(", "),
-                inputs.join("; ")
-            )
-        })
+        let list = |names: &BTreeSet<String>| names.iter().cloned().collect::<Vec<_>>().join(", ");
+        // What git has of it is there and is built. Only whether its generator would still write it, nobody can say here.
+        let what = match self.libraries.is_empty() {
+            true => format!("what {} would write, whose texts are not here", list(&self.packages)),
+            false => format!("{}, made from texts that are not here", list(&self.libraries)),
+        };
+        (!self.inputs.is_empty()).then(|| format!("without {what} ({})", inputs.join("; ")))
     }
 
     /// Leave in a file which libraries are not made: the readers of texts ask for the modules that others import.
@@ -285,7 +443,7 @@ impl Lacking {
     /// in how Lake builds them, or in a suite, a comparison or an example that runs them. What only reaches them, such as a crate that others
     /// are built from too or a library that they import, is told and is no part of this.
     pub fn of_change(&self, tree: &Tree, changed: &Differences) -> Result<BTreeSet<String>> {
-        if self.libraries.is_empty() {
+        if self.packages.is_empty() {
             return Ok(BTreeSet::new());
         }
         let has = |start: &str| changed.files.iter().any(|path| path.starts_with(start));
@@ -299,6 +457,7 @@ impl Lacking {
         let crates: BTreeMap<String, String> =
             layout::all_crates(tree)?.into_iter().map(|own| (own.name, own.directory)).collect();
         let all = generators(tree)?;
+        let mut generated = BTreeSet::new();
         for generator in all.iter().filter(|generator| self.has(&generator.package)) {
             let folder = generator.writes.first().map_or("", |writes| layout::part(writes).0);
             // What it generates from beside its inputs, but for what is of a text that only another one reads.
@@ -314,8 +473,16 @@ impl Lacking {
             if crates.get(&generator.package).is_some_and(|directory| has(directory))
                 || changed.files.iter().any(is_data)
                 || generator.reads.iter().any(|input| changed.inputs.contains(input))
+                || generator.writes.iter().any(|writes| has(writes))
             {
-                found.extend(generator.writes.iter().map(|writes| library_of(writes).to_string()));
+                // Its library is there without the text when git has it, and nobody here knows what it would write now.
+                let has_library =
+                    generator.writes.iter().all(|writes| !self.libraries.contains(library_of(writes)));
+                let libraries = generator.writes.iter().map(|writes| library_of(writes).to_string());
+                match has_library {
+                    true => drop(generated.insert(generator.package.clone())),
+                    false => found.extend(libraries),
+                }
             }
         }
         for own in layout::crates(tree)? {
@@ -335,16 +502,23 @@ impl Lacking {
             found.extend(readmes::libraries_of(tree, path));
         }
         found.retain(|library| self.libraries.contains(library));
+        found.extend(generated);
         Ok(found)
     }
 
-    /// An error when one of these libraries cannot be made here.
-    pub fn refuse(&self, libraries: &BTreeSet<String>) -> Result<()> {
-        let wanted: Vec<&str> = libraries.intersection(&self.libraries).map(String::as_str).collect();
+    /// An error when one of these libraries cannot be made here, or one of these generators cannot be asked.
+    pub fn refuse(&self, names: &BTreeSet<String>) -> Result<()> {
+        let is_one = |name: &&String| self.libraries.contains(*name) || self.packages.contains(*name);
+        let wanted: Vec<&str> = names.iter().filter(is_one).map(String::as_str).collect();
         let how: Vec<&str> = self.inputs.values().map(String::as_str).collect();
         ensure!(wanted.is_empty(), "{} needs a text that is not here: {}", wanted.join(", "), how.join("; "));
         Ok(())
     }
+}
+
+/// Whether git has something in a directory of generated Lean, or will when all is added that it does not ignore.
+fn is_in(tree: &Tree, writes: &str) -> bool {
+    tree.under(writes, "").next().is_some()
 }
 
 /// The inputs that people get by hand.
@@ -366,9 +540,19 @@ fn with_importers(modules: &[Module], libraries: BTreeSet<String>) -> BTreeSet<S
     all.into_iter().filter(has_one).collect()
 }
 
-/// The libraries that are made from a text that nobody can fetch, or import one that is: a build of everything has none of them, wherever it
+/// The libraries that are made from a text that nobody can fetch and that git does not have, or import one that is: a build of everything has none of them, wherever it
 /// runs.
 pub fn made_by_hand(repo: &Repo, tree: &Tree, modules: &[Module]) -> Result<BTreeSet<String>> {
+    of_copies(repo, tree, modules, &|writes| !is_in(tree, writes))
+}
+
+/// The libraries that are made from a text that nobody can fetch, in such directories, and those that import one.
+fn of_copies(
+    repo: &Repo,
+    tree: &Tree,
+    modules: &[Module],
+    is_asked: &dyn Fn(&str) -> bool,
+) -> Result<BTreeSet<String>> {
     if !tree.files.contains_key("external.toml") {
         return Ok(BTreeSet::new());
     }
@@ -377,9 +561,17 @@ pub fn made_by_hand(repo: &Repo, tree: &Tree, modules: &[Module]) -> Result<BTre
         return Ok(BTreeSet::new());
     }
     let reads_one = |generator: &Generator| generator.reads.iter().any(|input| inputs.contains(input));
-    let own = generators(tree)?.into_iter().filter(reads_one);
-    let own = own.flat_map(|generator| generator.writes).map(|writes| library_of(&writes).to_string());
+    let own = generators(tree)?.into_iter().filter(reads_one).flat_map(|generator| generator.writes);
+    let own = own.filter(|writes| is_asked(writes)).map(|writes| library_of(&writes).to_string());
     Ok(with_importers(modules, own.collect()))
+}
+
+/// The libraries that are made from a copy of somebody's own that is here, whether git has them or not: what they say can be in that text and in no other.
+pub fn made_from_copies_here(repo: &Repo) -> Result<BTreeSet<String>> {
+    let mut libraries = of_copies(repo, &Tree::load(repo)?, &modules::load(repo)?, &|_| true)?;
+    let lacking = lacking(repo)?;
+    libraries.retain(|library| !lacking.without_text.contains(library));
+    Ok(libraries)
 }
 
 /// Those of them that can be made here, for their text is here.
@@ -412,25 +604,31 @@ pub fn lacking(repo: &Repo) -> Result<Lacking> {
     if inputs.is_empty() {
         return Ok(Lacking::default());
     }
+    let tree = Tree::load(repo)?;
     let reads_one = |generator: &Generator| generator.reads.iter().any(|input| inputs.contains_key(input));
-    let own: Vec<Generator> = generators(&Tree::load(repo)?)?.into_iter().filter(reads_one).collect();
-    let libraries =
-        own.iter().flat_map(|generator| &generator.writes).map(|writes| library_of(writes).to_string());
-    let libraries = libraries.collect::<BTreeSet<_>>();
+    let own: Vec<Generator> = generators(&tree)?.into_iter().filter(reads_one).collect();
     // Of a text whose Lean nobody makes, nothing is missing.
     inputs.retain(|name, _| own.iter().any(|generator| generator.reads.contains(name)));
+    if own.is_empty() {
+        return Ok(Lacking::default());
+    }
+    let modules = modules::load(repo)?;
+    let made_in = |is_asked: &dyn Fn(&str) -> bool| {
+        let writes = own.iter().flat_map(|generator| &generator.writes).filter(|writes| is_asked(writes));
+        let libraries: BTreeSet<String> = writes.map(|writes| library_of(writes).to_string()).collect();
+        if libraries.is_empty() { libraries } else { with_importers(&modules, libraries) }
+    };
+    let (libraries, without_text) = (made_in(&|writes| !is_in(&tree, writes)), made_in(&|_| true));
     let packages = own.iter().map(|generator| generator.package.clone()).collect();
-    let libraries =
-        if libraries.is_empty() { libraries } else { with_importers(&modules::load(repo)?, libraries) };
-    Ok(Lacking { inputs, libraries, packages })
+    Ok(Lacking { inputs, libraries, without_text, packages })
 }
 
 /// The generators that write modules of one of these libraries.
-fn of_libraries(generators: Vec<Generator>, libraries: &BTreeSet<String>) -> Vec<Generator> {
-    let is_one = |generator: &Generator| {
+fn of_libraries<'a>(generators: &'a [Generator], libraries: &BTreeSet<String>) -> Vec<&'a Generator> {
+    let is_one = |generator: &&Generator| {
         generator.writes.iter().any(|directory| libraries.contains(library_of(directory)))
     };
-    generators.into_iter().filter(is_one).collect()
+    generators.iter().filter(is_one).collect()
 }
 
 /// The inputs that these libraries and what they import are generated from, or every library without one.
@@ -440,13 +638,14 @@ pub fn inputs_of(repo: &Repo, libraries: &[String]) -> Result<BTreeSet<String>> 
         let like = like.map_or(String::new(), |library| format!("; there is `{library}`"));
         ensure!(deps::is_library(name), "no library is called `{name}`{like}");
     }
-    let mut generators = generators(&Tree::load(repo)?)?;
+    let generators = generators(&Tree::load(repo)?)?;
+    let mut own: Vec<&Generator> = generators.iter().collect();
     if !libraries.is_empty() {
         let libraries =
             with_imports(&imports_of(&modules::load(repo)?), &libraries.iter().cloned().collect());
-        generators = of_libraries(generators, &libraries);
+        own = of_libraries(&generators, &libraries);
     }
-    Ok(generators.into_iter().flat_map(|generator| generator.reads).collect())
+    Ok(own.into_iter().flat_map(|generator| generator.reads.iter().cloned()).collect())
 }
 
 /// Write what these targets of Lake need, so that nobody has to have the inputs of the others: the modules of their libraries, and of
@@ -462,24 +661,28 @@ pub fn write_for(repo: &Repo, targets: &[&str]) -> Result<Verdict> {
     };
     let libraries: Option<BTreeSet<String>> = targets.iter().map(library).collect::<Result<_>>()?;
     let Some(libraries) = libraries.filter(|libraries| !libraries.is_empty()) else { return write(repo) };
+    let needs = |libraries: &BTreeSet<String>| -> Result<BTreeSet<String>> {
+        Ok(with_imports(&imports_of(&modules::load(repo)?), libraries))
+    };
     if is_there() {
-        lacking(repo)?.refuse(&with_imports(&imports_of(&modules::load(repo)?), &libraries))?;
+        lacking(repo)?.refuse(&needs(&libraries)?)?;
         return Ok(Verdict::Pass);
     }
-    // Of a text that is not here, nothing that an earlier copy has made stays.
-    let (_, lacking) = there(repo)?;
+    // Of a text that is not here, nothing that an earlier copy has made stays, unless git has it.
+    let (there, lacking) = there(repo)?;
+    let base = AtBase::of(repo, &tree)?;
     let mut written = BTreeSet::new();
     loop {
         // What a generated module imports is known when it is there.
-        let needed = with_imports(&imports_of(&modules::load(repo)?), &libraries);
+        let needed = needs(&libraries)?;
         lacking.refuse(&needed)?;
-        let mut next = of_libraries(generators(&tree)?, &needed);
+        let mut next: Vec<Generator> = of_libraries(&there, &needed).into_iter().cloned().collect();
         next.retain(|generator| written.insert(generator.package.clone()));
         if next.is_empty() {
             remove_left_over(repo, &generators(&tree)?)?;
             return Ok(Verdict::Pass);
         }
-        if write_these(repo, &next, false)? == Verdict::Fail {
+        if write_these(repo, &tree, &next, base.as_ref(), &Which::Changed, false)? == Verdict::Fail {
             return Ok(Verdict::Fail);
         }
     }
@@ -503,12 +706,14 @@ fn is_there() -> bool {
     has_written(std::env::var(WRITTEN_BY).ok().as_deref(), std::os::unix::process::parent_id())
 }
 
-/// The generators that can write here. What the others wrote when their text was here is removed: it would be read as if it were of now.
+/// The generators that can write here. What the others wrote when their text was here is removed, unless git has it: it would be read as if it were of now.
 fn there(repo: &Repo) -> Result<(Vec<Generator>, Lacking)> {
     let lacking = lacking(repo)?;
+    let tree = Tree::load(repo)?;
     let (gone, there): (Vec<_>, Vec<_>) =
-        generators(&Tree::load(repo)?)?.into_iter().partition(|own| lacking.has(&own.package));
-    for directory in gone.iter().flat_map(|generator| &generator.writes).map(|writes| repo.path(writes)) {
+        generators(&tree)?.into_iter().partition(|own| lacking.has(&own.package));
+    let gone = gone.iter().flat_map(|generator| &generator.writes).filter(|writes| !is_in(&tree, writes));
+    for directory in gone.map(|writes| repo.path(writes)) {
         if directory.is_dir() {
             std::fs::remove_dir_all(&directory)
                 .with_context(|| format!("removing {}", directory.display()))?;
@@ -518,14 +723,23 @@ fn there(repo: &Repo) -> Result<(Vec<Generator>, Lacking)> {
     Ok((there, lacking))
 }
 
-/// Write everything that can be made here, and remove what no generator writes: git ignores generated files, so those of
-/// another branch stay behind when the branch changes, and Lake would build them.
+/// Have the generated Lean be what the generators make of what is here now: each that is another one, or has other data or inputs, writes, and the files of the others are as they are committed.
+/// What no generator writes is removed: Lake would build it.
 pub fn write(repo: &Repo) -> Result<Verdict> {
+    write_which(repo, &Which::Changed)
+}
+
+fn write_which(repo: &Repo, which: &Which) -> Result<Verdict> {
     if is_there() {
         return Ok(Verdict::Pass);
     }
     let (generators, lacking) = there(repo)?;
-    let verdict = write_these(repo, &generators, true)?;
+    if let Which::These(these) = which {
+        lacking.refuse(these)?;
+    }
+    let tree = Tree::load(repo)?;
+    let base = AtBase::of(repo, &tree)?;
+    let verdict = write_these(repo, &tree, &generators, base.as_ref(), which, true)?;
     if verdict == Verdict::Pass {
         remove_left_over(repo, &generators)?;
     }
@@ -535,82 +749,144 @@ pub fn write(repo: &Repo) -> Result<Verdict> {
     Ok(verdict)
 }
 
-/// Have these generators write, all at the same time, each saying what it has to say in one piece. With `is_all` they are all that there are, and
-/// built with the other programs that a check needs; without it only these are built.
-fn write_these(repo: &Repo, generators: &[Generator], is_all: bool) -> Result<Verdict> {
-    let programs = match is_all {
-        true => Programs::build(repo)?,
-        false => {
-            let packages = generators.iter().map(|generator| generator.package.clone()).collect();
-            Programs::build_these(repo, &packages)?
-        }
-    };
+/// Have those of these generators write that have to, all at the same time, each saying what it has to say in one piece, and say of all of them what they did. With `is_all` they are built with
+/// the other programs that a check needs; without it only these are built, and nothing when none writes.
+fn write_these(
+    repo: &Repo,
+    tree: &Tree,
+    generators: &[Generator],
+    base: Option<&AtBase>,
+    which: &Which,
+    is_all: bool,
+) -> Result<Verdict> {
+    let ToDo { writing, committed, written, put_back } = ToDo::of(repo, tree, generators, base, which)?;
+    say_put_back(&put_back, base);
     let mut good = true;
-    for ended in at_once(&programs, generators, &["gen"]) {
-        let (verdict, said) = ended?;
-        good &= verdict == Verdict::Pass;
-        print!("{said}");
+    if !writing.is_empty() {
+        let programs = match is_all {
+            true => Programs::build(repo)?,
+            false => {
+                let packages = writing.iter().map(|generator| generator.package.clone()).collect();
+                Programs::build_these(repo, &packages)?
+            }
+        };
+        let mut times = Vec::new();
+        for (own, ended) in writing.iter().zip(at_once(&programs, &writing, &["gen"])) {
+            let Ended { verdict, said, time } = ended?;
+            good &= verdict == Verdict::Pass;
+            print!("{said}");
+            times.push(format!("{} {:.1} s", own.package, time.as_secs_f64()));
+        }
+        println!("gen: written: {}", times.join(", "));
+        if good {
+            let mut remembered = Remembered::read(repo);
+            writing.iter().try_for_each(|generator| remembered.put(repo, tree, generator.own()))?;
+            remembered.keep(repo)?;
+        }
+    }
+    if !written.is_empty() {
+        println!("gen: written here before: {}", names(&written));
+    }
+    if let Some(base) = base.filter(|_| !committed.is_empty()) {
+        println!("gen: as {} has it: {}", base.name(), names(&committed));
     }
     Ok(Verdict::pass_if(good))
 }
 
+/// Tell which files somebody else had changed that only a generator writes: what they have there is gone.
+fn say_put_back(paths: &[String], base: Option<&AtBase>) {
+    let at = base.map_or("", AtBase::name);
+    for path in paths.iter().take(5) {
+        println!("{path}: as {at} has it, for its generator writes what it wrote there");
+    }
+    if paths.len() > 5 {
+        println!("and {} more files", paths.len() - 5);
+    }
+}
+
+/// What came of a generator that was started.
+struct Ended {
+    verdict: Verdict,
+    said: String,
+    time: Duration,
+}
+
 /// What each of these generators finds and says, all running at the same time.
-fn at_once<'a>(
-    programs: &Programs,
-    generators: impl IntoIterator<Item = &'a (impl Borrow<Generator> + Sync + 'a)>,
-    args: &[&str],
-) -> Vec<Result<(Verdict, String)>> {
+fn at_once(programs: &Programs, generators: &[&Generator], args: &[&str]) -> Vec<Result<Ended>> {
+    let ask = |generator: &&Generator| -> Result<Ended> {
+        let started = Instant::now();
+        let (verdict, said) = said(programs, generator, args)?;
+        Ok(Ended { verdict, said, time: started.elapsed() })
+    };
     std::thread::scope(|scope| {
-        let start = |generator: &'a _| scope.spawn(move || said(programs, Borrow::borrow(generator), args));
-        let running: Vec<_> = generators.into_iter().map(start).collect();
+        let running: Vec<_> =
+            generators.iter().map(|generator| scope.spawn(move || ask(generator))).collect();
         running.into_iter().map(|one| one.join().expect("no generator panics here")).collect()
     })
 }
 
-/// Have generators write in the tree of these programs, each with the directories that it writes, saying nothing; an error when one does not. What an
-/// earlier commit wrote there goes first: it can be what no generator writes now.
-pub fn write_there(tree: &Repo, generators: &[(String, Vec<String>)], programs: &Programs) -> Result<()> {
-    let write = |(package, writes): &(String, Vec<String>)| -> Result<()> {
-        for directory in writes.iter().map(|writes| tree.path(writes)).filter(|directory| directory.is_dir())
-        {
-            std::fs::remove_dir_all(&directory)
-                .with_context(|| format!("removing {}", directory.display()))?;
-        }
-        repo::output(programs.command(package).arg("gen")).map(drop)
-    };
-    in_parallel(generators, write).into_iter().collect()
-}
-
-/// Write everything in this checkout, for a command that is about something else. It says nothing; an error has what a generator said.
+/// Write in this checkout what has to be written, for a command that is about something else. It says nothing; an error has what a generator said.
 pub fn write_silently(repo: &Repo) -> Result<()> {
     if is_there() {
         return Ok(());
     }
-    write_by(repo, &Programs::build(repo)?)
+    write_by(repo, &|_| Programs::build(repo))
 }
 
-/// The same with these programs, in the tree that they are for.
-pub fn write_by(repo: &Repo, programs: &Programs) -> Result<()> {
+/// The same with programs that somebody else has, in the tree that they are for: of the generators that write, by their packages.
+pub fn write_by(repo: &Repo, programs: &dyn Fn(&BTreeSet<String>) -> Result<Programs>) -> Result<()> {
     let (generators, _) = there(repo)?;
     let tree = Tree::load(repo)?;
-    let mut remembered = Remembered::at(repo);
-    let own = |generator: &Generator| -> Result<bool> {
-        Ok(!remembered.has(repo, &tree, programs, generator.own())?)
-    };
-    let has_to_write = in_parallel(&generators, own).into_iter().collect::<Result<Vec<bool>>>()?;
-    let (writing, _): (Vec<_>, Vec<_>) =
-        generators.iter().zip(has_to_write).partition(|(_, has_to_write)| *has_to_write);
-    let writing: Vec<&Generator> = writing.into_iter().map(|(generator, _)| generator).collect();
-    for said in at_once(programs, &writing, &["gen"]) {
-        let (verdict, text) = said?;
-        ensure!(verdict == Verdict::Pass, "a generator does not write:\n{text}");
-    }
-    remove_left_over(repo, &generators)?;
+    let base = AtBase::of(repo, &tree)?;
+    let ToDo { writing, .. } = ToDo::of(repo, &tree, &generators, base.as_ref(), &Which::Changed)?;
     if !writing.is_empty() {
-        writing.iter().try_for_each(|generator| remembered.put(repo, &tree, programs, generator.own()))?;
+        let programs = programs(&writing.iter().map(|generator| generator.package.clone()).collect())?;
+        for ended in at_once(&programs, &writing, &["gen"]) {
+            let Ended { verdict, said, .. } = ended?;
+            ensure!(verdict == Verdict::Pass, "a generator does not write:\n{said}");
+        }
+        let mut remembered = Remembered::read(repo);
+        writing.iter().try_for_each(|generator| remembered.put(repo, &tree, generator.own()))?;
         remembered.keep(repo)?;
     }
-    Ok(())
+    remove_left_over(repo, &generators)
+}
+
+/// What git has of the generated Lean, that a commit has it as the generators write it: called right after they have written.
+pub fn differs_from_git(repo: &Repo) -> Result<Vec<Finding>> {
+    let tree = Tree::load(repo)?;
+    let directories: Vec<String> = generators(&tree)?.into_iter().flat_map(|own| own.writes).collect();
+    let status = ["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames", "--"];
+    let status = repo::output(repo.command("git").args(status).args(&directories))?;
+    let what = |line: &str| {
+        let (how, path) = line.split_at_checked(3)?;
+        let what = match how.trim() {
+            "??" => "its generator writes it, and it is in no commit",
+            "D" => "is committed, and its generator does not write it",
+            _ => "is not committed as its generator writes it",
+        };
+        Some(Finding::new(path, 0, format!("{what}: commit what `cargo xtask gen` leaves (spec 003 FR8)")))
+    };
+    Ok(status.split('\0').filter(|line| !line.is_empty()).filter_map(what).collect())
+}
+
+/// What is wrong with the generated files that git has or will have: each is in a directory that a generator writes, and what is not committed is ignored on purpose.
+pub fn check_committed(tree: &Tree) -> Result<Vec<Finding>> {
+    let all = generators(tree)?;
+    let left_over = tree.files.keys().filter(|path| is_left_over(path, &all));
+    Ok(left_over
+        .map(|path| Finding::new(path, 0, "is in a `Gen/`, and no generator writes there (spec 003 FR8)"))
+        .collect())
+}
+
+/// The modules of these generators that git does not have, for they stand in a directory that it ignores: nobody knows what they were at another commit.
+pub fn not_committed(tree: &Tree, these: &BTreeSet<String>, modules: &[Module]) -> Result<BTreeSet<String>> {
+    let all = generators(tree)?;
+    let own = all.iter().filter(|generator| these.contains(&generator.package));
+    let ignored: Vec<&String> =
+        own.flat_map(|own| &own.writes).filter(|writes| !is_in(tree, writes)).collect();
+    let is_one = |module: &&Module| ignored.iter().any(|writes| module.path.starts_with(writes.as_str()));
+    Ok(modules.iter().filter(is_one).map(|module| module.name.clone()).collect())
 }
 
 fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {
@@ -622,25 +898,45 @@ fn remove_left_over(repo: &Repo, generators: &[Generator]) -> Result<()> {
     Ok(())
 }
 
-/// Write everything, then have each generator, or each of these, check what is there: that writing it again gives the same
-/// bytes, and what else it promises. They do so at the same time, and each says what it has to say in one piece.
-pub fn check(repo: &Repo, these: Option<&BTreeSet<String>>) -> Result<Verdict> {
-    if write(repo)? == Verdict::Fail {
+/// Have the generated Lean be what the generators make now, then have those of them check that can find something else than a landing has: that writing it again gives the same bytes, and what else
+/// they promise. They do so at the same time, and each says what it has to say in one piece.
+pub fn check(repo: &Repo, which: &Which) -> Result<Verdict> {
+    let is_a_commit = repo.is_clean()?;
+    if write_which(repo, which)? == Verdict::Fail {
         return Ok(Verdict::Fail);
     }
-    let mut wrong = Vec::new();
-    let (mut generators, _) = there(repo)?;
-    generators.retain(|generator| these.is_none_or(|these| these.contains(&generator.package)));
-    let said = at_once(&Programs::build(repo)?, &generators, &["gen", "--check"]);
-    for (generator, said) in generators.iter().zip(said) {
-        let (verdict, text) = said?;
-        print!("{text}");
-        if verdict == Verdict::Fail {
-            wrong.push(generator.package.as_str());
-        }
+    // Of a commit it is wrong. While somebody is at work it is only not committed yet.
+    let mut others = differs_from_git(repo)?;
+    if is_a_commit && tree::report("gen", &mut others) == Verdict::Fail {
+        return Ok(Verdict::Fail);
     }
-    let all: Vec<&str> = generators.iter().map(|g| g.package.as_str()).collect();
-    println!("gen: {} checked", all.join(", "));
+    let (generators, _) = there(repo)?;
+    let tree = Tree::load(repo)?;
+    let base = AtBase::of(repo, &tree)?;
+    let has_to = |generator: &&Generator| match (which, &base) {
+        (Which::Changed, Some(base)) => {
+            !base.has(generator) || base.changed.holding.contains(&generator.package)
+        }
+        _ => which.is_for(&generator.package),
+    };
+    let (asked, others): (Vec<&Generator>, Vec<&Generator>) = generators.iter().partition(has_to);
+    let mut wrong = Vec::new();
+    if !asked.is_empty() {
+        let mut times = Vec::new();
+        let ended = at_once(&Programs::build(repo)?, &asked, &["gen", "--check"]);
+        for (generator, ended) in asked.iter().zip(ended) {
+            let Ended { verdict, said, time } = ended?;
+            print!("{said}");
+            times.push(format!("{} {:.1} s", generator.package, time.as_secs_f64()));
+            if verdict == Verdict::Fail {
+                wrong.push(generator.package.as_str());
+            }
+        }
+        println!("gen: checked: {}", times.join(", "));
+    }
+    if let Some(base) = base.filter(|_| matches!(which, Which::Changed) && !others.is_empty()) {
+        println!("gen: not asked, for they read what they read at {}: {}", base.name(), names(&others));
+    }
     if !wrong.is_empty() {
         println!("gen: WRONG: {}", wrong.join(", "));
     }
@@ -665,7 +961,7 @@ pub fn checks(
     Ok(own.map(command).collect())
 }
 
-/// Whether a file is generated, by where it is: git ignores those.
+/// Whether a file is generated, by where it is.
 pub fn is_generated(path: &str) -> bool {
     layout::inside(path, "lean/").is_some_and(|inside| inside.contains("/Gen/"))
 }
@@ -704,10 +1000,10 @@ mod tests {
     use crate::reach::Lake;
     use crate::repo::Scratch;
 
-    /// spec 003 FR8, spec 060 FR4: a generator is a program of this repository, and the directory it writes is one
-    /// that git ignores. One of a sub-project writes in its own folder.
+    /// spec 003 FR8, spec 060 FR4: a generator is a program of this repository, and what it writes is committed, unless `.gitignore` names the directory. One of a sub-project writes in its own
+    /// folder.
     #[test]
-    fn generators_exist_and_write_ignored_files() {
+    fn generators_exist_and_their_files_are_committed() {
         let repo = Repo::find().unwrap();
         let tree = Tree::load(&repo).unwrap();
         for (Generator { writes, .. }, (_, source)) in generators(&tree).unwrap().iter().zip(sources(&tree)) {
@@ -715,9 +1011,150 @@ mod tests {
                 assert!(directory.starts_with(layout::part(&source).0), "{source} writes {directory}");
                 let mut git = repo.command("git");
                 let ignored = repo::run(git.args(["check-ignore", "--quiet", directory])).unwrap();
-                assert!(ignored, "git does not ignore {directory}");
+                assert!(ignored != is_in(&tree, directory), "{directory} is neither committed nor ignored");
             }
         }
+    }
+
+    /// A checkout with two generators, whose programs copy what they read: `one-gen` from its data, `two-gen` from an input that is not pinned for it, in a directory that git ignores.
+    fn with_generators(scratch: &Scratch) -> Programs {
+        let repo = &scratch.0;
+        let manifest = |name: &str, library: &str| {
+            format!("[package]\nname = \"{name}\"\n[package.metadata.gen]\nwrites = \"lean/{library}/Gen/\"")
+        };
+        let lock = "[[package]]\nname = \"one-gen\"\nversion = \"0.0.0\"\n[[package]]\nname = \"two-gen\"\nversion = \"0.0.0\"";
+        let package = |name: &str| format!("[[package]]\nname = \"{name}\"\nversion = \"0.0.0\"\n");
+        let lock = format!("{}{}{}{lock}", package("unicode"), package("notation"), package("node-source"));
+        let program = |name: &str| format!("fn main() {{}} // {name}");
+        scratch.commit(
+            &[
+                ("external.toml", Some("")),
+                ("versions.toml", Some("[latest]")),
+                ("Cargo.toml", Some("[workspace]")),
+                ("Cargo.lock", Some(&lock)),
+                (
+                    ".gitignore",
+                    Some("target/\n# Its text has no license yet.\n/subprojects/net/lean/Net/Gen/"),
+                ),
+                ("lean/README.md", Some("Lean")),
+                ("subprojects/crypto/crates/one-gen/Cargo.toml", Some(&manifest("one-gen", "Crypto"))),
+                ("subprojects/crypto/crates/one-gen/src/main.rs", Some(&program("one"))),
+                ("subprojects/net/crates/two-gen/Cargo.toml", Some(&manifest("two-gen", "Net"))),
+                ("subprojects/net/crates/two-gen/src/main.rs", Some(&program("two"))),
+                ("subprojects/crypto/spec-data/a/1/table.txt", Some("def a := 1")),
+                ("subprojects/net/spec-data/b/1/table.txt", Some("def b := 1")),
+                ("subprojects/crypto/lean/Crypto/Gen/A.lean", Some("def a := 1")),
+                // The main project's own have written, too.
+                ("lean/EcmaEngine/Gen/Unicode/A.lean", Some("def u := 1")),
+                ("lean/Ecma/Gen/A.lean", Some("def e := 1")),
+                ("lean/Web/Gen/A.lean", Some("def w := 1")),
+                ("lean/Intl/Gen/A.lean", Some("def i := 1")),
+                ("lean/Node/Gen/A.lean", Some("def n := 1")),
+            ],
+            "One",
+        );
+        // Each is a program that copies its table, and says in a file that somebody has started it.
+        let programs = Programs::as_they_are(repo);
+        for (name, from, to) in [
+            ("one-gen", "subprojects/crypto/spec-data/a/1/table.txt", "subprojects/crypto/lean/Crypto/Gen"),
+            ("two-gen", "subprojects/net/spec-data/b/1/table.txt", "subprojects/net/lean/Net/Gen"),
+        ] {
+            use std::os::unix::fs::PermissionsExt as _;
+            let path = programs.path(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let text =
+                format!("#!/bin/sh\necho {name} >> target/started\nmkdir -p {to}\ncp {from} {to}/A.lean\n");
+            std::fs::write(&path, text).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        programs
+    }
+
+    /// spec 003 FR8: what a generator writes is committed, and only one that is another one than at the commit where a branch begins, or has other data, writes again: before anybody looks at its
+    /// Lean, and once for the same. What somebody else has done to the files of the others is put back. One whose directory git ignores writes in every checkout.
+    #[test]
+    fn only_a_generator_that_has_changed_writes() {
+        let scratch = Scratch::new("committed");
+        let repo = &scratch.0;
+        let programs = with_generators(&scratch);
+        scratch.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let write = |path: &str, text: &str| std::fs::write(repo.path(path), text).unwrap();
+        let read = |path: &str| std::fs::read_to_string(repo.path(path)).unwrap();
+        // Which generators somebody has started since the last time.
+        let run = || -> String {
+            write_by(repo, &|_| Ok(programs.clone())).unwrap();
+            let started = std::fs::read_to_string(repo.path("target/started")).unwrap_or_default();
+            let _ = std::fs::remove_file(repo.path("target/started"));
+            started.lines().collect::<Vec<_>>().join(" ")
+        };
+        let (of_one, of_two) =
+            ("subprojects/crypto/lean/Crypto/Gen/A.lean", "subprojects/net/lean/Net/Gen/A.lean");
+        assert_eq!(run(), "two-gen");
+        assert_eq!((read(of_one), read(of_two)), ("def a := 1\n".into(), "def b := 1\n".into()));
+        assert_eq!(run(), "");
+        assert_eq!(differs_from_git(repo).unwrap(), []);
+        // Marks of a text make nobody write, and its table does, once. What it writes then is not committed yet.
+        std::fs::write(repo.path("subprojects/crypto/spec-data/a/1/marks.txt"), "1 reader\n").unwrap();
+        assert_eq!(run(), "");
+        write("subprojects/crypto/spec-data/a/1/table.txt", "def a := 2\n");
+        assert_eq!((run(), run()), ("one-gen".into(), String::new()));
+        assert_eq!(read(of_one), "def a := 2\n");
+        let found = differs_from_git(repo).unwrap();
+        assert!(found.len() == 1 && found[0].path == of_one, "{found:?}");
+        assert!(
+            found[0].message.starts_with(
+                "is not committed as its generator writes it: commit what `cargo xtask gen` leaves"
+            ),
+            "{found:?}"
+        );
+        scratch.commit(&[], "Two");
+        assert_eq!(differs_from_git(repo).unwrap(), []);
+        // On a machine that lands, whose branch comes from the same commit, it writes for the change, too.
+        let tree = Tree::load(repo).unwrap();
+        let all = generators(&tree).unwrap();
+        let base = AtBase::of(repo, &tree).unwrap().unwrap();
+        let has: Vec<&str> = all.iter().filter(|own| base.has(own)).map(|own| own.package.as_str()).collect();
+        assert_eq!(has, ["unicode", "notation", "node-source"]);
+        // When it has landed, the commit has it, whoever comes after.
+        scratch.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        std::fs::remove_file(repo.path("target/gen/written.json")).unwrap();
+        assert_eq!(run(), "two-gen");
+        // Nobody writes there by hand, and nothing of another branch stays.
+        write(of_one, "def a := 3\n");
+        write("subprojects/crypto/lean/Crypto/Gen/B.lean", "def b := 3\n");
+        write("lean/Ecma/Gen/A.lean", "def e := 3\n");
+        assert_eq!(run(), "");
+        assert_eq!(
+            (read(of_one), read("lean/Ecma/Gen/A.lean")),
+            ("def a := 2\n".into(), "def e := 1\n".into())
+        );
+        assert!(!repo.path("subprojects/crypto/lean/Crypto/Gen/B.lean").exists());
+        assert!(repo.is_clean().unwrap());
+        // Another program writes, too, also when its data are the same.
+        write("subprojects/crypto/crates/one-gen/src/main.rs", "fn main() {} // another\n");
+        assert_eq!(run(), "one-gen");
+        // Whoever has no main branch to compare with has everything written.
+        scratch.git(&["update-ref", "-d", "refs/remotes/origin/main"]);
+        assert!(AtBase::of(repo, &tree).unwrap().is_none());
+    }
+
+    /// spec 003 FR8: every file of a `Gen/` that git has is one that a generator writes, and of those in ignored directories nobody knows what they were at another commit.
+    #[test]
+    fn what_is_committed_is_what_generators_write() {
+        let tree = Tree::of(&[
+            ("lean/Ecma/Gen/A.lean", ""),
+            ("lean/Nowhere/Gen/A.lean", ""),
+            ("subprojects/net/lean/Net/Gen/A.lean", ""),
+            ("lean/Ecma/A.lean", ""),
+        ]);
+        let found: Vec<String> = check_committed(&tree).unwrap().into_iter().map(|own| own.path).collect();
+        assert_eq!(found, ["lean/Nowhere/Gen/A.lean", "subprojects/net/lean/Net/Gen/A.lean"]);
+        let modules =
+            ["lean/Ecma/Gen/A.lean", "lean/Web/Gen/B.lean", "lean/Node/Gen/C.lean", "lean/Ecma/A.lean"];
+        let modules = modules.map(|path| Module::new(path, ""));
+        let of = |package: &str| not_committed(&tree, &[package.to_string()].into(), &modules).unwrap();
+        assert_eq!(of("notation"), ["Web.Gen.B".to_string()].into());
+        assert_eq!(of("node-source"), ["Node.Gen.C".to_string()].into());
     }
 
     /// spec 003 FR8: what is in a `Gen/` directory and no generator writes is left over from another
@@ -754,7 +1191,7 @@ mod tests {
         let of = |names: &[&str]| -> Vec<String> {
             let libraries = with_imports(&imports_of(&modules), &set(names));
             let all = generators(&Tree::load(&Repo::find().unwrap()).unwrap()).unwrap();
-            of_libraries(all, &libraries).into_iter().map(|generator| generator.package).collect()
+            of_libraries(&all, &libraries).into_iter().map(|generator| generator.package.clone()).collect()
         };
         assert_eq!(with_imports(&imports_of(&modules), &set(&["Crypto"])), set(&["Crypto", "Protocol"]));
         assert_eq!(

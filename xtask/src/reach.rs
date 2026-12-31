@@ -1,6 +1,6 @@
 //! What a change makes different (spec 004 FR10). That a file has changed says little: `external.toml` has an entry for each of
 //! hundreds of inputs, and a generator can write the same as before. So what a file says about many things is compared with what it
-//! said at the base, crates by what they are built from, and generated modules by what the base's generators write.
+//! said at the base, crates by what they are built from, and generators by all that they read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -9,11 +9,9 @@ use anyhow::{Context as _, Result};
 use sha2::{Digest as _, Sha256};
 use versions::Versions;
 
-use crate::programs::Programs;
-use crate::remembered::{self, Written};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::{generate, layout, literals, second_tree};
+use crate::{generate, layout, literals, remembered};
 
 /// What a change makes different, but for the modules.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -29,9 +27,9 @@ pub struct Differences {
     /// The modules of `cargo xtask` that have changed, and those that use such a one directly: all of them when a package from outside is
     /// another one. `cli`, which reads the command line for each of them, counts only for itself.
     pub tools: BTreeSet<String>,
-    /// The crates that generate Lean, and are other ones or have other data or inputs.
+    /// The crates that generate Lean, and are other ones or have other data or inputs: they can write something else.
     pub generators: BTreeSet<String>,
-    /// Those whose check holds something that has changed to what they generate from, such as the comments of a library.
+    /// Those whose check holds something that has changed to what they generate from, such as the comments of a library or the marks of a text.
     pub holding: BTreeSet<String>,
     /// What of Lake's file is another one.
     pub lake: Lake,
@@ -49,12 +47,17 @@ pub struct Lake {
 
 /// What is different since a commit, where these files have changed.
 pub fn since(repo: &Repo, base: &str, files: Vec<String>) -> Result<Differences> {
-    let old = |path: &str| {
-        // A file that the base has not, had nothing.
-        let show = format!("{base}:{path}");
-        repo::output(repo.command("git").args(["show", &show])).unwrap_or_default()
-    };
-    Differences::of(&Tree::load(repo)?, files, &old)
+    Differences::of(&Tree::load(repo)?, files, &|path| at(repo, base, path))
+}
+
+/// The same of the generators alone.
+pub fn generators_since(repo: &Repo, tree: &Tree, base: &str, files: Vec<String>) -> Result<Differences> {
+    Differences::of_generators(tree, files, &|path| at(repo, base, path))
+}
+
+/// A file of a commit; one that it has not, had nothing.
+fn at(repo: &Repo, commit: &str, path: &str) -> String {
+    repo::output(repo.command("git").args(["show", &format!("{commit}:{path}")])).unwrap_or_default()
 }
 
 /// The command by which an input says that generators read it.
@@ -90,19 +93,52 @@ impl Differences {
         let crates = Crates::of(tree)?;
         found.crates = crates.others(&files, &before)?;
         found.tools = tools(tree, &files, crates.is_built_otherwise(TOOLS, &files, &before)?);
+        found.files = files;
+        found.add_generators(tree)?;
+        Ok(found)
+    }
+
+    /// Only what says which generators are other ones: that is asked before every build.
+    pub fn of_generators(
+        tree: &Tree,
+        files: Vec<String>,
+        old: &dyn Fn(&str) -> String,
+    ) -> Result<Differences> {
+        let new = |path: &str| tree.files.get(path).cloned().unwrap_or_default();
+        let before = |path: &str| if files.iter().any(|file| file == path) { old(path) } else { new(path) };
+        let mut found = Differences::default();
+        if PINS.iter().any(|path| files.iter().any(|file| file == path)) {
+            let read = |[external, sets]: [String; 2]| Versions::parse(Path::new(""), &external, &sets);
+            let (was, is) = (read(PINS.map(before)).ok(), read(PINS.map(new))?);
+            found.commands = commands(was.as_ref(), &is);
+            found.inputs = inputs(was.as_ref(), &is);
+        }
+        found.crates = Crates::of(tree)?.others(&files, &before)?;
+        found.files = files;
+        found.add_generators(tree)?;
+        Ok(found)
+    }
+
+    /// The generators that can write something else now: by their crates, by the inputs that they say they read, and by the data of their part of the project, but for what is said of its
+    /// units, which none of them finds (`test-knowledge`). Those whose check alone can read something else hold it: that reads all of the data, and can read any input of `gen`.
+    fn add_generators(&mut self, tree: &Tree) -> Result<()> {
+        let reads = generate::reads(tree)?;
         for (package, writes) in generate::packages(tree)? {
             let data = |writes: &String| format!("{}spec-data/", layout::part(writes).0);
             let data: Vec<String> = writes.iter().map(data).collect();
-            if found.crates.contains(&package)
-                || found.commands.contains(GENERATORS)
-                || files.iter().any(|path| data.iter().any(|data| path.starts_with(data)))
-            {
-                found.generators.insert(package);
+            let own = self.files.iter().filter(|path| data.iter().any(|data| path.starts_with(data)));
+            let is_about_units =
+                |path: &&String| path.rsplit('/').next().is_some_and(remembered::is_about_units);
+            let (about_units, data): (Vec<&String>, Vec<&String>) = own.partition(is_about_units);
+            let has_other_inputs = reads.get(&package).is_some_and(|reads| !reads.is_disjoint(&self.inputs));
+            if self.crates.contains(&package) || !data.is_empty() || has_other_inputs {
+                self.generators.insert(package);
+            } else if !about_units.is_empty() || self.commands.contains(GENERATORS) {
+                self.holding.insert(package);
             }
         }
-        found.holding = generate::holding(tree, &files)?;
-        found.files = files;
-        Ok(found)
+        self.holding.extend(generate::holding(tree, &self.files)?);
+        Ok(())
     }
 
     /// Everything but the files, in a line; nothing when only files differ.
@@ -408,86 +444,6 @@ fn of_the_workspace(old: &str, new: &str) -> Option<BTreeSet<String>> {
     (old_rest == new_rest).then(|| names.cloned().collect())
 }
 
-/// The commit that a change is compared with, as what its generators write is known.
-pub struct Base<'a> {
-    repo: &'a Repo,
-    commit: String,
-    changed: &'a Differences,
-    /// What this machine has seen them write when it looked at that commit.
-    kept: Option<Written>,
-}
-
-impl<'a> Base<'a> {
-    pub fn of(repo: &'a Repo, base: &str, changed: &'a Differences) -> Result<Base<'a>> {
-        let commit = format!("{base}^{{commit}}");
-        let commit = repo::output(repo.command("git").args(["rev-parse", "--verify", &commit]))?;
-        let commit = commit.trim().to_string();
-        let kept = remembered::written_at(repo, &commit)?;
-        Ok(Base { repo, commit, changed, kept })
-    }
-
-    /// Build the programs that the base needs and this checkout has not, for that takes the longest: it can go on beside what is built here, in a tree of its own. What goes
-    /// wrong is said when somebody needs them.
-    pub fn build(&self) {
-        if self.kept.is_none() && !self.changed.generators.is_empty() {
-            let _ = self.tree().and_then(|tree| {
-                let own = generate::packages(&Tree::load(&tree)?)?.into_keys();
-                let own = own.filter(|package| self.changed.crates.contains(package)).collect();
-                Programs::kept_of(self.repo, &tree, &own)
-            });
-        }
-    }
-
-    fn tree(&self) -> Result<Repo> {
-        let tree = second_tree::open(self.repo, second_tree::BASE)?;
-        second_tree::go_to(self.repo, &tree, &self.commit)?;
-        Ok(tree)
-    }
-
-    /// The generated modules that are not what the generators of the base write from its data and its inputs, by name. Those of this checkout are
-    /// written already, and only the generators that are other ones or have other data are asked: `changed` says which. When those of the base
-    /// cannot write, every module of theirs counts as another one. A generator that is gone is in no list: what imports a module of its has changed
-    /// too, or `deps` refuses it.
-    pub fn others(&self) -> Result<BTreeSet<String>> {
-        let written = || -> Result<Written> {
-            let tree = self.tree()?;
-            // One that is new has nothing there, and one whose text is not here writes nothing, before the change or after it.
-            let lacking = generate::lacking(&tree)?;
-            let is_asked =
-                |package: &String| self.changed.generators.contains(package) && !lacking.has(package);
-            let own: Vec<_> = generate::packages(&Tree::load(&tree)?)?
-                .into_iter()
-                .filter(|(own, _)| is_asked(own))
-                .collect();
-            let packages = own.iter().map(|(package, _)| package.clone()).collect();
-            // The program of a crate that is no other one is that of this checkout.
-            generate::write_there(&tree, &own, &Programs::kept_of(self.repo, &tree, &packages)?)?;
-            remembered::written(&tree)
-        };
-        let old = match &self.kept {
-            Some(kept) => kept.clone(),
-            None => written().unwrap_or_else(|why| {
-                println!(
-                    "nobody knows what the generators of the base write, so all that they do here counts: {why:#}"
-                );
-                Written::default()
-            }),
-        };
-        Ok(others(&old, &remembered::written(self.repo)?, &self.changed.generators))
-    }
-}
-
-/// The modules of these generators that only one side has, or that the two have in different words.
-fn others(old: &Written, new: &Written, generators: &BTreeSet<String>) -> BTreeSet<String> {
-    let of = |all: &Written| -> BTreeMap<String, String> {
-        let all = generators.iter().filter_map(|package| all.modules.get(package)).flatten();
-        all.map(|(name, hash)| (name.clone(), hash.clone())).collect()
-    };
-    let (old, new) = (of(old), of(new));
-    let names = old.keys().chain(new.keys()).filter(|name| old.get(*name) != new.get(*name));
-    names.cloned().collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -726,10 +682,11 @@ mod tests {
         );
     }
 
-    /// spec 004 FR10: a generator is another one by its crate, by the data of its part and by the inputs that generators read.
+    /// spec 004 FR10, spec 003 FR8: a generator is another one by its crate, by the data of its part and by the inputs that it says it reads. What somebody marks in a text, and an input that
+    /// only others read, can change what its check says, and not what it writes.
     #[test]
     fn generators_are_others_by_what_they_read() {
-        let tables = "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\n\
+        let tables = "[package]\nname = \"tables\"\n[package.metadata.gen]\nwrites = \"lean/Net/Gen/\"\nreads = [\"ucd\"]\n\
                       checks = [\"lean/Net/Tls*/**.lean\"]\n";
         let (used_by_gen, used_by_a_suite) =
             (input("ucd", "\"gen\"", "1"), input("zlib", "\"conformance net/a\"", "2"));
@@ -756,44 +713,34 @@ mod tests {
         assert_eq!(since("subprojects/fonts/lean/Net/Tls13/Keys.lean", ""), "");
         assert_eq!(since("spec-data/ecma262/a.txt", ""), "node-source notation unicode");
         assert_eq!(since("subprojects/net/spec-data/rfc1/a.txt", ""), "tables");
+        assert_eq!(since("subprojects/net/spec-data/rfc1/marks.txt", ""), "only the check of tables");
         assert_eq!(since("subprojects/net/crates/tables/src/main.rs", ""), "tables");
         assert_eq!(since("subprojects/fonts/spec-data/a.txt", ""), "");
         assert_eq!(since("external.toml", &external.replace("example.com/ucd", "example.org/ucd")), "");
         assert_eq!(since("external.toml", &external.replace(&"2".repeat(64), &"3".repeat(64))), "");
+        // Only who says that it reads an input can write something else, and the check of the others can.
         assert_eq!(
             since("external.toml", &external.replace(&"1".repeat(64), &"3".repeat(64))),
-            "node-source notation tables unicode"
+            "tables only the check of node-source only the check of notation only the check of unicode"
         );
-    }
-
-    /// spec 004 FR10: of the generated modules, those count that are in other words, new or gone; a committed one is none.
-    #[test]
-    fn generated_modules_are_compared_by_their_words() {
-        let written = |modules: &[(&str, &str, &str)]| {
-            let mut all = Written::default();
-            for (package, module, hash) in modules {
-                let own = all.modules.entry(package.to_string()).or_default();
-                own.insert(module.to_string(), hash.to_string());
-            }
-            all
-        };
-        let old = written(&[
-            ("notation", "Ecma.Gen.A", "a"),
-            ("notation", "Ecma.Gen.B", "b"),
-            ("notation", "Ecma.Gen.Gone", ""),
-            ("wasm-gen", "Wasm.Gen.A", "a"),
+        // The short way before each build says the same.
+        let tree = Tree::of(&[
+            ("external.toml", &external),
+            ("versions.toml", "[latest]\nucd = \"1\"\nzlib = \"1\"\n"),
+            ("Cargo.toml", WORKSPACE),
+            ("Cargo.lock", LOCK),
+            ("subprojects/net/crates/tables/Cargo.toml", tables),
         ]);
-        let new = written(&[
-            ("notation", "Ecma.Gen.A", "a"),
-            ("notation", "Ecma.Gen.B", "c"),
-            ("notation", "Ecma.Gen.New", ""),
-            ("wasm-gen", "Wasm.Gen.A", "b"),
-        ]);
-        let notation = set(&["notation"]);
-        assert_eq!(others(&old, &new, &notation), set(&["Ecma.Gen.B", "Ecma.Gen.Gone", "Ecma.Gen.New"]));
-        assert_eq!(others(&old, &old, &notation), set(&[]));
-        assert_eq!(others(&Written::default(), &new, &notation).len(), 3);
-        // Of one that is no other one nothing is looked at.
-        assert_eq!(others(&old, &new, &set(&["wasm-gen"])), set(&["Wasm.Gen.A"]));
+        for (path, old) in [
+            ("external.toml", external.replace(&"1".repeat(64), &"3".repeat(64))),
+            ("spec-data/ecma262/a.txt", String::new()),
+            ("subprojects/net/crates/tables/src/main.rs", String::new()),
+            ("Cargo.lock", format!("{LOCK}\n")),
+        ] {
+            let old = |_: &str| old.clone();
+            let whole = Differences::of(&tree, vec![path.to_string()], &old).unwrap();
+            let short = Differences::of_generators(&tree, vec![path.to_string()], &old).unwrap();
+            assert_eq!((short.generators, short.holding), (whole.generators, whole.holding), "{path}");
+        }
     }
 }

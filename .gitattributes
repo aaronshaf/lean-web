@@ -1,0 +1,3 @@
+# What a generator writes (spec 003 FR8): folded in a comparison, and no part of what the repository is said to be written in.
+/lean/**/Gen/** linguist-generated
+/subprojects/*/lean/**/Gen/** linguist-generated

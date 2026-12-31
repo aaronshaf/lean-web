@@ -16,13 +16,15 @@ Before you write a new part (a format, a protocol, an API), please ask in an iss
 
 ## Building only what you need
 
-You need Linux on x86-64, which is all that we test, with [rustup](https://rustup.rs) and [elan](https://github.com/leanprover/elan). For one library, for instance `Crypto`:
+You need Linux on x86-64, which is all that we test, with [elan](https://github.com/leanprover/elan). For one library, for instance `Crypto`:
 
 ```
 git clone https://github.com/vjeux/lean-web && cd lean-web
-cargo xtask fetch --to-build Crypto
-cargo xtask build Crypto
+lake build Crypto
 ```
+
+A part of the Lean is generated from the standards. It is in the repository, in directories called `Gen`, and nobody edits it by hand: whoever changes a generator needs [rustup](https://rustup.rs) too, and the texts that it reads, which
+`cargo xtask fetch --to-build Compression` brings, and commits what `cargo xtask gen` leaves.
 
 On a small machine with 3 cores and 6 GB of memory that took three and a half minutes, once rustup and elan had fetched Rust and Lean, which they do by themselves. All of it is 3 GB of disk. After that a build takes seconds, and `lake env lean MyFile.lean`
 checks one file. [docs/building.md](docs/building.md) has the rest.

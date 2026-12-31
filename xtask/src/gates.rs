@@ -20,7 +20,7 @@ use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
     commits, coverage, cycle, deps, fetch, files, generate, lake, layout, processes, public_check, readmes,
-    remembered, spec_check, specs, units_first,
+    spec_check, specs, units_first,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -29,8 +29,8 @@ pub fn pre_push(repo: &Repo, args: &Args) -> Result<Verdict> {
     let mut steps = Steps::start();
     steps.step("format", || format(repo));
     files_and_specs(repo, &base, false, &mut steps);
-    // Before `deps`: what is generated imports too, and it is not there on a fresh checkout.
-    steps.step("gen", || generate::write(repo));
+    // Before `deps`: what is generated imports too.
+    steps.step("gen", || written(repo));
     steps.step("deps --external", || deps::check_present(repo));
     if args.flag("no-public-check") {
         println!("== public-check: NOT RUN, as asked; whoever pushes the branch runs it");
@@ -116,29 +116,18 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     let changed = reach::since(repo, &base, changed(repo, &base)?)?;
     let mut steps = Steps::start();
     files_and_specs(repo, &base, true, &mut steps);
-    let at_base = &reach::Base::of(repo, &base, &changed)?;
-    // Before `deps`, and before what a change reaches: what is generated imports too, and it is not there on a fresh
-    // checkout. Without it, whatever comes after would look at what was written before. What the base needs is built meanwhile.
-    let ended = std::thread::scope(|scope| {
-        scope.spawn(|| at_base.build());
-        steps.step("gen", || write_and_keep(repo))
-    });
-    if ended != Ended::Passed {
+    // Before `deps`, and before what a change reaches: what is generated imports too, and whatever comes after looks at what stands there now.
+    if steps.step("gen", || written(repo)) != Ended::Passed {
         return Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)));
     }
     let plan = if changed.files.is_empty() {
         println!("nothing changed since {base}: every check of {MAP} runs");
         map.everything()
     } else {
-        let mut generated = BTreeSet::new();
-        if !changed.generators.is_empty() {
-            steps.step("gen of the base", || {
-                generated = at_base.others()?;
-                println!("{} generated modules are not what the base's generators write", generated.len());
-                Ok(Verdict::Pass)
-            });
-        }
-        map.plan(&changed, &generated, &modules::present(repo)?)?
+        // Of what is not committed nobody knows whether it was the same before.
+        let modules = modules::present(repo)?;
+        let generated = generate::not_committed(&Tree::load(repo)?, &changed.generators, &modules)?;
+        map.plan(&changed, &generated, &modules)?
     };
     let lacking = generate::lacking(repo)?;
     let plan = plan.without(&lacking.libraries);
@@ -170,6 +159,8 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
         println!("what else is another one: {others}");
     }
     let programs = &Programs::build(repo)?;
+    // The next landing starts from this commit, and counts it by them.
+    programs.keep(repo)?;
     let all = Share { processors: processors::all(), megabytes: processes::free_memory() };
     let has_room = has_room(all);
     let jobs = Jobs { repo, programs, plan: &plan, tree: &tree, own: &own, base: &base, set, has_room };
@@ -183,14 +174,12 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     Ok(steps.finish("full-check --landing", Some(LANDING_LIMIT)))
 }
 
-/// Have every generator write, and keep what the next landing asks of this commit when it is its base: the programs, and what they have written.
-fn write_and_keep(repo: &Repo) -> Result<Verdict> {
-    let verdict = generate::write(repo)?;
-    if verdict == Verdict::Pass {
-        Programs::build(repo)?.keep(repo)?;
-        remembered::keep_written(repo)?;
+/// Have the generated Lean be what the generators make of what is here, and hold what is committed to that: git has what they write, and nothing else in their place (spec 003 FR8).
+fn written(repo: &Repo) -> Result<Verdict> {
+    if generate::write(repo)? == Verdict::Fail {
+        return Ok(Verdict::Fail);
     }
-    Ok(verdict)
+    Ok(tree::report("gen", &mut generate::differs_from_git(repo)?))
 }
 
 /// `cargo xtask full-check --ready`: make what a landing check needs of the commit that a change starts from, so that the next one has only the change to do. It is for a
@@ -201,7 +190,11 @@ fn ready(repo: &Repo) -> Result<Verdict> {
         "something here is in no commit, and this is about the one that is checked out"
     );
     let mut steps = Steps::start();
-    if steps.step("gen", || write_and_keep(repo)) == Ended::Passed {
+    // The programs of this commit are those of the next one's base, which counts it by them.
+    let keep = || Programs::build(repo)?.keep(repo).map(|()| Verdict::Pass);
+    if steps.step("gen", || generate::write(repo)) == Ended::Passed
+        && steps.step("programs", keep) == Ended::Passed
+    {
         let command = |args: &[&str]| -> Result<Command> {
             let mut command = Command::new(std::env::current_exe().context("finding this program")?);
             command.args(args).current_dir(&repo.root).env("CARGO_MANIFEST_DIR", repo.path("xtask"));
@@ -413,7 +406,7 @@ pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
     ensure!(args.flag("check"), "what to do: `versions --check`");
     let versions = Versions::load(&repo.root)?;
     let mut steps = Steps::start();
-    steps.step("gen --check", || generate::check(repo, None));
+    steps.step("gen --check", || generate::check(repo, &generate::Which::All));
     steps.step("lean: every library builds", || lake::build_all(repo));
     for set in versions.sets() {
         steps.step(&format!("{}: inputs", set.name), || fetch::bring_set(repo, &versions, set, &[], true));
@@ -426,7 +419,7 @@ pub fn versions_check(repo: &Repo, args: &Args) -> Result<Verdict> {
 }
 
 /// The files that differ from `base`, in commits and in the working tree.
-fn changed(repo: &Repo, base: &str) -> Result<Vec<String>> {
+pub fn changed(repo: &Repo, base: &str) -> Result<Vec<String>> {
     let git = |args: &[&str]| repo::output(repo.command("git").args(args));
     let tracked = git(&["diff", "--name-only", "--no-renames", "-z", base])?;
     let new = git(&["ls-files", "-z", "--others", "--exclude-standard"])?;
@@ -958,7 +951,6 @@ mod tests {
             ("xtask/src/reach.rs", Check::LeanOfAll),
             ("xtask/src/replay.rs", Check::LeanOfAll),
             ("xtask/src/repo.rs", Check::LeanOfAll),
-            ("xtask/src/second_tree.rs", Check::LeanOfAll),
             ("xtask/src/stock.rs", Check::LeanOfAll),
             ("xtask/src/text.rs", Check::LeanOfAll),
             ("xtask/src/generate.rs", Check::Gen),
@@ -1047,12 +1039,20 @@ mod tests {
         };
         let kinds: BTreeMap<_, &str> = of_main.map(|(path, _)| (kind(path), path)).collect();
         assert!(kinds.len() > 5);
-        for path in kinds.into_values() {
+        // What is said of the units of a text makes no generator write something else.
+        let is_about_units =
+            |path: &str| path.rsplit('/').next().is_some_and(crate::remembered::is_about_units);
+        let (about_units, data): (Vec<&str>, Vec<&str>) = kinds.into_values().partition(|path| is_about_units(path));
+        assert!(!about_units.is_empty() && !data.is_empty());
+        for path in data {
             assert_eq!(
                 of(path),
                 (set(&["cldr", "node-source", "notation", "tzdb", "unicode"]), "Ecma".to_string()),
                 "{path}"
             );
+        }
+        for path in about_units {
+            assert_eq!(of(path), (set(&[]), String::new()), "{path}");
         }
         // What every generator is built from, and what none is.
         assert!(of("crates/versions/src/lib.rs").0.len() > 2);

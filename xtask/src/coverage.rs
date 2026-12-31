@@ -928,7 +928,7 @@ pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing>
     }
     let count = || -> Result<Tally> {
         let programs = Programs::kept(repo, &there)?;
-        generate::write_by(&there, &programs)?;
+        generate::write_by(&there, &|_| Ok(programs.clone()))?;
         let known = Known::of(&there)?;
         // The readers of a commit from before the count by sentences take a text apart by its sections: ours take their place, so that nothing counts by two measures.
         let ours = if is_of_sections(repo, commit)? { Some(Programs::build(repo)?) } else { None };
@@ -1771,8 +1771,7 @@ fn by_ours(
 ) -> Result<Tally> {
     let tree = second_tree::open(repo, second_tree::BASE)?;
     second_tree::go_to(repo, &tree, commit)?;
-    let of_tree = generate::packages(&Tree::load(&tree)?)?.into_keys().collect();
-    generate::write_by(&tree, &Programs::kept_of(repo, &tree, &of_tree)?)?;
+    generate::write_by(&tree, &|packages| Programs::kept_of(repo, &tree, packages))?;
     for path in first_marks(repo, &ours.tree, commit)?.into_values() {
         let path = tree.path(&path);
         std::fs::create_dir_all(path.parent().context("a file is in a directory")?)?;

@@ -1,12 +1,12 @@
-//! What the generators have written, by all that they read for it (spec 003 FR8, spec 004 FR10). Every command that looks at the Lean of the project has them write first, for git has
-//! none of what they make; that takes six to nine seconds, and nearly always each of them writes what is there. So a generator is left out when its program, its data, its inputs
-//! and what stands in its directories are those of the last time that it wrote.
+//! What the generators have written, by all that they read for it (spec 003 FR8, spec 004 FR10). Every command that looks at the Lean of the project has those write first that can write something
+//! else than what is committed. On a branch that changes one of them that would be at every command, so it is left out when what it is built from, its data, its inputs and what stands in its
+//! directories are those of the last time that it wrote.
 //!
-//! What it reads is what its place in `test-knowledge` has, where each generator has to write the same: the pins, the inputs of its `reads`, and `spec-data/` of its own part of
-//! the project, without the files that say what somebody has written or read of a text (`is_about_units`), for these change with every sentence that is written. `cargo xtask gen`
-//! and a machine that lands (`counts::is_own`) have every generator write, so that nothing that lands rests on this.
+//! What it reads is what its place in `test-knowledge` has, where each generator has to write the same: the pins of the inputs of its `reads`, and `spec-data/` of its own part of
+//! the project, without the files that say what somebody has written or read of a text (`is_about_units`), for these change with every sentence that is written. A machine that lands
+//! (`counts::is_own`) has each of them write that a change makes another one, so that nothing that lands rests on this.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
@@ -14,10 +14,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use versions::{DEFAULT_SET, Versions};
 
-use crate::programs::Programs;
 use crate::repo::Repo;
 use crate::tree::Tree;
-use crate::{counts, fetch, generate, layout, modules};
+use crate::{counts, layout, reach};
 
 /// The record, for each generator the number of what it read and wrote.
 const RECORD: &str = "target/gen/written.json";
@@ -26,9 +25,6 @@ const RECORD: &str = "target/gen/written.json";
 pub fn is_about_units(name: &str) -> bool {
     ["marks.txt", "readings.txt", "scope.txt", "examples.txt"].contains(&name)
 }
-
-/// The files that every generator finds its inputs by.
-const PINS: [&str; 2] = ["external.toml", "versions.toml"];
 
 /// What is known of the generators of a checkout.
 #[derive(Default, Serialize, Deserialize)]
@@ -49,20 +45,21 @@ impl Remembered {
         if counts::is_own() { Remembered::default() } else { Remembered::read(repo) }
     }
 
-    fn read(repo: &Repo) -> Remembered {
+    /// The record itself, for who adds to it.
+    pub fn read(repo: &Repo) -> Remembered {
         let text = std::fs::read_to_string(repo.path(RECORD)).unwrap_or_default();
         serde_json::from_str(&text).unwrap_or_default()
     }
 
     /// Whether what a generator would write is there already.
-    pub fn has(&self, repo: &Repo, tree: &Tree, programs: &Programs, own: Own<'_>) -> Result<bool> {
+    pub fn has(&self, repo: &Repo, tree: &Tree, own: Own<'_>) -> Result<bool> {
         let Some(before) = self.0.get(own.package) else { return Ok(false) };
-        Ok(number(repo, tree, programs, own)?.is_some_and(|now| now == *before))
+        Ok(number(repo, tree, own)?.is_some_and(|now| now == *before))
     }
 
     /// Remember what a generator has read and written now.
-    pub fn put(&mut self, repo: &Repo, tree: &Tree, programs: &Programs, own: Own<'_>) -> Result<()> {
-        match number(repo, tree, programs, own)? {
+    pub fn put(&mut self, repo: &Repo, tree: &Tree, own: Own<'_>) -> Result<()> {
+        match number(repo, tree, own)? {
             Some(now) => drop(self.0.insert(own.package.to_string(), now)),
             None => drop(self.0.remove(own.package)),
         }
@@ -80,68 +77,8 @@ impl Remembered {
     }
 }
 
-/// What the generators of a commit write.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Written {
-    /// For each the hashes of its modules, by their names.
-    pub modules: BTreeMap<String, BTreeMap<String, String>>,
-    /// Those that wrote nothing, for their text was not here.
-    pub without_text: BTreeSet<String>,
-}
-
-/// Where that is kept for commits that this machine has looked at, by their trees, and of how many: the base of a landing is nearly always one of the last.
-const OF_COMMITS: &str = "target/gen/commits";
-const MOST: usize = 24;
-
-/// What stands in a checkout now.
-pub fn written(repo: &Repo) -> Result<Written> {
-    let lacking = generate::lacking(repo)?;
-    let (without_text, there): (Vec<_>, Vec<_>) =
-        generate::packages(&Tree::load(repo)?)?.into_iter().partition(|(package, _)| lacking.has(package));
-    let modules = modules::load(repo)?;
-    let of = |(package, writes): (String, Vec<String>)| {
-        let own = modules.iter().filter(|module| writes.iter().any(|writes| module.path.starts_with(writes)));
-        let own = own.map(|module| (module.name.clone(), fetch::sha256(module.text.as_bytes())));
-        (package, own.collect())
-    };
-    let without_text = without_text.into_iter().map(|(package, _)| package).collect();
-    Ok(Written { modules: there.into_iter().map(of).collect(), without_text })
-}
-
-/// Keep that for the commit that is checked out, when nothing has changed since: right after the generators have written.
-pub fn keep_written(repo: &Repo) -> Result<()> {
-    if !repo.is_clean()? {
-        return Ok(());
-    }
-    let place = repo.path(OF_COMMITS);
-    std::fs::create_dir_all(&place).with_context(|| format!("creating {}", place.display()))?;
-    let path = place.join(format!("{}.json", repo.tree_of("HEAD")?));
-    std::fs::write(&path, serde_json::to_string(&written(repo)?)?)
-        .with_context(|| format!("writing {}", path.display()))?;
-    let mut all = Vec::new();
-    for entry in std::fs::read_dir(&place).with_context(|| format!("reading {}", place.display()))? {
-        let entry = entry?;
-        all.push((entry.metadata()?.modified()?, entry.path()));
-    }
-    all.sort();
-    for (_, old) in all.iter().rev().skip(MOST) {
-        std::fs::remove_file(old).with_context(|| format!("removing {}", old.display()))?;
-    }
-    Ok(())
-}
-
-/// What the generators of a commit have written here; none when nobody has looked at it, or when a text has come since that one of them reads.
-pub fn written_at(repo: &Repo, commit: &str) -> Result<Option<Written>> {
-    let path = repo.path(OF_COMMITS).join(format!("{}.json", repo.tree_of(commit)?));
-    let Ok(text) = std::fs::read_to_string(&path) else { return Ok(None) };
-    let kept: Written = serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
-    let lacking = generate::lacking(repo)?;
-    Ok(kept.without_text.iter().all(|package| lacking.has(package)).then_some(kept))
-}
-
-/// A number for what a generator reads and for what stands where it writes. None when an input is there without its hash: nobody knows then whether it is the same.
-fn number(repo: &Repo, tree: &Tree, programs: &Programs, own: Own<'_>) -> Result<Option<String>> {
+/// A number for what a generator is built from and reads, and for what stands where it writes. None when an input is there without its hash: nobody knows then whether it is the same.
+fn number(repo: &Repo, tree: &Tree, own: Own<'_>) -> Result<Option<String>> {
     let mut hash = Sha256::new();
     let mut add = |name: &str, content: &[u8]| {
         for part in [name.as_bytes(), content] {
@@ -149,10 +86,7 @@ fn number(repo: &Repo, tree: &Tree, programs: &Programs, own: Own<'_>) -> Result
             hash.update(part);
         }
     };
-    let program = programs.path(own.package);
-    add("program", &std::fs::read(&program).with_context(|| format!("reading {}", program.display()))?);
-    let text = |path: &str| tree.files.get(path).map(String::as_str).unwrap_or_default();
-    PINS.iter().for_each(|path| add(path, text(path).as_bytes()));
+    add("program", reach::number_of(tree, own.package)?.as_bytes());
     let folders: Vec<&str> = own.writes.iter().map(|writes| layout::part(writes).0).collect();
     for (path, text) in &tree.files {
         let (folder, inside) = layout::part(path);
@@ -168,6 +102,9 @@ fn number(repo: &Repo, tree: &Tree, programs: &Programs, own: Own<'_>) -> Result
         // An error of an input that has to be there is for the generator to say.
         if pinned.if_there(input).is_err() {
             return Ok(None);
+        }
+        for set in versions.sets() {
+            add(&format!("{input} of {}", set.name), set.version(input).unwrap_or_default().as_bytes());
         }
         for version in about.versions.keys() {
             let place = versions.directory(input, version);
@@ -210,41 +147,8 @@ mod tests {
     use super::*;
     use crate::repo::Scratch;
 
-    /// spec 004 FR10: what the generators of a commit have written here is known by its tree, so that a change on top of it is compared without writing that again; of what is in no
-    /// commit nothing is kept, and neither does it count when a text has come since that one of the generators had not.
-    #[test]
-    fn what_a_commit_has_written_is_kept() {
-        let scratch = Scratch::new("written-at");
-        let repo = &scratch.0;
-        let own = "lean/Node/Gen";
-        std::fs::create_dir_all(repo.path(own)).unwrap();
-        let first =
-            scratch.commit(&[(".gitignore", Some("target/\nlean/Node/Gen/")), ("a", Some("1"))], "One");
-        std::fs::write(repo.path(own).join("A.lean"), "def a := 1").unwrap();
-        assert_eq!(written_at(repo, &first).unwrap(), None);
-        // Not everything is in the commit.
-        std::fs::write(repo.path("b"), "").unwrap();
-        keep_written(repo).unwrap();
-        assert_eq!(written_at(repo, &first).unwrap(), None);
-        std::fs::remove_file(repo.path("b")).unwrap();
-        keep_written(repo).unwrap();
-        let kept = written_at(repo, &first).unwrap().unwrap();
-        assert_eq!(kept.modules["node-source"]["Node.Gen.A"], fetch::sha256(b"def a := 1"));
-        assert!(kept.modules["notation"].is_empty() && kept.without_text.is_empty());
-        // Another commit with the same files has the same tree, and one with other files another one.
-        let same = scratch.commit(&[], "Two");
-        assert_eq!(written_at(repo, &same).unwrap(), Some(kept.clone()));
-        let other = scratch.commit(&[("a", Some("2"))], "Three");
-        assert_eq!(written_at(repo, &other).unwrap(), None);
-        // One of them had no text then, and it is here now.
-        let path = repo.path(OF_COMMITS).join(format!("{}.json", repo.tree_of(&first).unwrap()));
-        let without = Written { without_text: ["pdf-tables".to_string()].into(), ..kept };
-        std::fs::write(&path, serde_json::to_string(&without).unwrap()).unwrap();
-        assert_eq!(written_at(repo, &first).unwrap(), None);
-    }
-
-    /// spec 003 FR8: a generator is left out only while its program, its data, its inputs and all that it wrote are what they were; and what somebody marks in a text
-    /// makes nobody write.
+    /// spec 003 FR8: a generator is left out only while its crate, its data, the pins of its inputs and all that it wrote are what they were; and what somebody marks in a text, or pins for
+    /// others, makes nobody write.
     #[test]
     fn who_has_written_the_same_is_left_out() {
         let scratch = Scratch::new("remembered");
@@ -254,24 +158,38 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, text).unwrap();
         };
+        let pin = |name: &str, hash: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"gen\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\nby-hand = \"https://example.com\"\n\
+                 files = {{ a = \"sha256:{}\" }}\nhash = \"sha256:{}\"\nlicense = \"x\"\n",
+                "1".repeat(64),
+                hash.repeat(64)
+            )
+        };
+        let external = pin("one", "1") + &pin("two", "2");
+        let manifest = "[package]\nname = \"a-gen\"\n";
         for (path, text) in [
-            ("external.toml", ""),
-            ("versions.toml", "[latest]\n"),
+            ("external.toml", external.as_str()),
+            ("versions.toml", "[latest]\none = \"1\"\ntwo = \"1\"\n"),
+            ("Cargo.toml", "[workspace]\n"),
+            ("Cargo.lock", "[[package]]\nname = \"a-gen\"\nversion = \"0.0.0\"\n"),
+            ("crates/a-gen/Cargo.toml", manifest),
+            ("crates/a-gen/src/main.rs", "fn main() {}\n"),
+            ("crates/b/Cargo.toml", "[package]\nname = \"b\"\n"),
+            ("crates/b/src/lib.rs", ""),
             ("spec-data/a/1/table.txt", "1"),
             ("spec-data/a/1/marks.txt", "1 reader"),
             ("subprojects/b/spec-data/b.txt", "b"),
             ("lean/A/Gen/One.lean", "def one := 1"),
-            ("target/release/a-gen", "program"),
         ] {
             write(path, text);
         }
-        let (writes, reads) = (["lean/A/Gen/".to_string()], []);
+        let (writes, reads) = (["lean/A/Gen/".to_string()], ["one".to_string()]);
         let own = Own { package: "a-gen", writes: &writes, reads: &reads };
-        let programs = Programs::as_they_are(repo);
-        let has = |all: &Remembered| all.has(repo, &Tree::load(repo).unwrap(), &programs, own).unwrap();
+        let has = |all: &Remembered| all.has(repo, &Tree::load(repo).unwrap(), own).unwrap();
         let mut all = Remembered::default();
         assert!(!has(&all));
-        all.put(repo, &Tree::load(repo).unwrap(), &programs, own).unwrap();
+        all.put(repo, &Tree::load(repo).unwrap(), own).unwrap();
         all.keep(repo).unwrap();
         let all = Remembered::read(repo);
         assert!(has(&all));
@@ -280,9 +198,15 @@ mod tests {
             ("spec-data/a/1/readings.txt", "", "1 00ff b", true),
             ("subprojects/b/spec-data/b.txt", "b", "c", true),
             ("spec-data/a/1/table.txt", "1", "2", false),
-            ("external.toml", "", "# another", false),
-            ("target/release/a-gen", "program", "programs", false),
+            ("crates/a-gen/src/main.rs", "fn main() {}\n", "fn main() { run() }\n", false),
+            ("crates/b/src/lib.rs", "", "fn b() {}\n", true),
             ("lean/A/Gen/One.lean", "def one := 1", "def one := 2", false),
+            (
+                "versions.toml",
+                "[latest]\none = \"1\"\ntwo = \"1\"\n",
+                "[latest]\none = \"1\"\ntwo = \"1\"\n\n",
+                true,
+            ),
         ] {
             write(path, now);
             assert_eq!(has(&all), is_same, "{path}");

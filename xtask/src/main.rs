@@ -390,7 +390,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "gen",
-        summary: "Write the generated Lean, which git ignores, from spec-data/ and external/.",
+        summary: "Write the generated Lean again, from spec-data/ and external/, where a generator, its data or its inputs are other ones than at the commit that this one comes from.",
         serves: &[Req(3, 8), Req(10, 2), Req(10, 3), Req(10, 4), Req(12, 6)],
         args: &[
             Arg::Flag {
@@ -400,6 +400,14 @@ pub const COMMANDS: &[Command] = &[
             Arg::Flag {
                 name: "coverage",
                 help: "then list the clauses of every transcribed standard, and which are not transcribed yet",
+            },
+            Arg::Flag { name: "all", help: "have every generator write and check, whatever it reads" },
+            Arg::Positional {
+                name: "name",
+                help: "only these generators, whatever they read, by their crates or by the libraries that they write for",
+                min: 0,
+                max: usize::MAX,
+                one_of: &[],
             },
         ],
         run: generate::generate,
