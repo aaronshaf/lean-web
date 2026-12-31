@@ -14,17 +14,9 @@ An example of what that allows: *after a click on this button, nothing makes a n
 
 ## Use it from Lean
 
-lean-web is a Lean package with no dependencies but Lean itself. You need [elan](https://github.com/leanprover/elan); [docs/building.md](docs/building.md) has the rest.
+lean-web is a Lean package with no dependencies but Lean itself. You need [elan](https://github.com/leanprover/elan), which brings Lean, and nothing else.
 
-**1. Get it and build what you want to use.** Lean is all that this needs, and elan brings it the first time.
-
-```
-git clone https://github.com/vjeux/lean-web
-cd lean-web
-lake build Crypto Compression Unicode
-```
-
-**2. Add it to your project**, beside it, in your `lakefile.toml`:
+**1. Add it to your project,** in your `lakefile.toml`:
 
 ```toml
 name = "mine"
@@ -32,15 +24,16 @@ defaultTargets = ["Mine"]
 
 [[require]]
 name = "lean-web"
-path = "../lean-web"
+git = "https://github.com/vjeux/lean-web"
+rev = "main"
 
 [[lean_lib]]
 name = "Mine"
 ```
 
-**3. Use the same Lean:** `cp ../lean-web/lean-toolchain .` in your project. Lean's own release of the same version works too.
+**2. Use the same Lean:** copy the file [lean-toolchain](lean-toolchain) into your project. Lean's own release of the same version works too.
 
-**4. Import it,** in `Mine.lean`, and run `lake build`:
+**3. Import what you want,** in `Mine.lean`, and run `lake build`. It gets lean-web and builds the modules that yours needs, which takes seconds for these:
 
 ```lean
 import Crypto.Hash.Function
@@ -49,7 +42,10 @@ import Crypto.Hash.Function
 -- [186, 120, 22, 191]
 ```
 
-To try a file inside of lean-web itself, without a project: `lake env lean MyFile.lean`.
+To try a file without a project, clone this repository, run `lake build Compression` for the library that you want to look at, and then `lake env lean MyFile.lean`. [docs/building.md](docs/building.md) has the rest.
+
+Two parts don't build from a fresh clone yet: `Pdf`, and in `Crypto` what reads ASN.1 (`Crypto.Asn1` and `Crypto.Ber`), so `lake build Crypto` stops there, while a project that imports the rest of `Crypto` builds. What is
+generated for them from ISO's and the ITU's texts has to lose some of their words first.
 
 | System | Library | What it does today |
 |---|---|---|

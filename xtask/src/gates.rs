@@ -253,7 +253,7 @@ mod takes {
     pub const CLIPPY: u64 = 6_000;
     pub const PROFILES: u64 = 6_000;
     /// All that is built here in one process, and a process for each program.
-    pub const CALLERS: u64 = 8_000;
+    pub const CALLERS: u64 = 16_000;
     /// Suites with an engine for each case.
     pub const ENGINES: u64 = 5_000;
     /// Both builds together, and `replay`: with more than this neither is quicker.
@@ -1042,7 +1042,8 @@ mod tests {
         // What is said of the units of a text makes no generator write something else.
         let is_about_units =
             |path: &str| path.rsplit('/').next().is_some_and(crate::remembered::is_about_units);
-        let (about_units, data): (Vec<&str>, Vec<&str>) = kinds.into_values().partition(|path| is_about_units(path));
+        let (about_units, data): (Vec<&str>, Vec<&str>) =
+            kinds.into_values().partition(|path| is_about_units(path));
         assert!(!about_units.is_empty() && !data.is_empty());
         for path in data {
             assert_eq!(

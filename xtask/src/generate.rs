@@ -279,13 +279,13 @@ impl<'a> ToDo<'a> {
         generators: &'a [Generator],
         base: Option<&AtBase>,
         which: &Which,
+        remembered: &Remembered,
     ) -> Result<ToDo<'a>> {
         let all = generators.iter().filter(|own| which.is_for(&own.package));
         let is_committed =
             |own: &&Generator| matches!(which, Which::Changed) && base.is_some_and(|base| base.has(own));
         let (committed, open): (Vec<_>, Vec<_>) = all.partition(is_committed);
         let put_back = base.map(|base| base.put_back(repo, &committed)).transpose()?.unwrap_or_default();
-        let remembered = Remembered::at(repo);
         let has_written = |own: &&Generator| -> Result<bool> {
             Ok(matches!(which, Which::Changed) && remembered.has(repo, tree, own.own())?)
         };
@@ -759,7 +759,8 @@ fn write_these(
     which: &Which,
     is_all: bool,
 ) -> Result<Verdict> {
-    let ToDo { writing, committed, written, put_back } = ToDo::of(repo, tree, generators, base, which)?;
+    let ToDo { writing, committed, written, put_back } =
+        ToDo::of(repo, tree, generators, base, which, &Remembered::at(repo))?;
     say_put_back(&put_back, base);
     let mut good = true;
     if !writing.is_empty() {
@@ -835,10 +836,20 @@ pub fn write_silently(repo: &Repo) -> Result<()> {
 
 /// The same with programs that somebody else has, in the tree that they are for: of the generators that write, by their packages.
 pub fn write_by(repo: &Repo, programs: &dyn Fn(&BTreeSet<String>) -> Result<Programs>) -> Result<()> {
+    write_unless(repo, programs, &Remembered::at(repo))
+}
+
+/// The same, but for those that are remembered to have written what they would write now.
+fn write_unless(
+    repo: &Repo,
+    programs: &dyn Fn(&BTreeSet<String>) -> Result<Programs>,
+    remembered: &Remembered,
+) -> Result<()> {
     let (generators, _) = there(repo)?;
     let tree = Tree::load(repo)?;
     let base = AtBase::of(repo, &tree)?;
-    let ToDo { writing, .. } = ToDo::of(repo, &tree, &generators, base.as_ref(), &Which::Changed)?;
+    let ToDo { writing, .. } =
+        ToDo::of(repo, &tree, &generators, base.as_ref(), &Which::Changed, remembered)?;
     if !writing.is_empty() {
         let programs = programs(&writing.iter().map(|generator| generator.package.clone()).collect())?;
         for ended in at_once(&programs, &writing, &["gen"]) {
@@ -1071,7 +1082,8 @@ mod tests {
     }
 
     /// spec 003 FR8: what a generator writes is committed, and only one that is another one than at the commit where a branch begins, or has other data, writes again: before anybody looks at its
-    /// Lean, and once for the same. What somebody else has done to the files of the others is put back. One whose directory git ignores writes in every checkout.
+    /// Lean, and once for the same, but for a machine that lands, which takes nobody's word. What somebody else has done to the files of the others is put back. One whose directory git ignores
+    /// writes in every checkout.
     #[test]
     fn only_a_generator_that_has_changed_writes() {
         let scratch = Scratch::new("committed");
@@ -1081,12 +1093,13 @@ mod tests {
         let write = |path: &str, text: &str| std::fs::write(repo.path(path), text).unwrap();
         let read = |path: &str| std::fs::read_to_string(repo.path(path)).unwrap();
         // Which generators somebody has started since the last time.
-        let run = || -> String {
-            write_by(repo, &|_| Ok(programs.clone())).unwrap();
+        let with = |remembered: &Remembered| -> String {
+            write_unless(repo, &|_| Ok(programs.clone()), remembered).unwrap();
             let started = std::fs::read_to_string(repo.path("target/started")).unwrap_or_default();
             let _ = std::fs::remove_file(repo.path("target/started"));
             started.lines().collect::<Vec<_>>().join(" ")
         };
+        let run = || with(&Remembered::read(repo));
         let (of_one, of_two) =
             ("subprojects/crypto/lean/Crypto/Gen/A.lean", "subprojects/net/lean/Net/Gen/A.lean");
         assert_eq!(run(), "two-gen");
@@ -1109,12 +1122,12 @@ mod tests {
         );
         scratch.commit(&[], "Two");
         assert_eq!(differs_from_git(repo).unwrap(), []);
-        // On a machine that lands, whose branch comes from the same commit, it writes for the change, too.
+        // On a machine that lands, whose branch comes from the same commit, it writes for the change however often somebody has done so.
+        assert_eq!(
+            with(&Remembered::default()).split(' ').collect::<BTreeSet<_>>(),
+            ["one-gen", "two-gen"].into()
+        );
         let tree = Tree::load(repo).unwrap();
-        let all = generators(&tree).unwrap();
-        let base = AtBase::of(repo, &tree).unwrap().unwrap();
-        let has: Vec<&str> = all.iter().filter(|own| base.has(own)).map(|own| own.package.as_str()).collect();
-        assert_eq!(has, ["unicode", "notation", "node-source"]);
         // When it has landed, the commit has it, whoever comes after.
         scratch.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
         std::fs::remove_file(repo.path("target/gen/written.json")).unwrap();
