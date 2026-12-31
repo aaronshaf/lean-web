@@ -199,12 +199,12 @@ The program has mistakes that the published test vectors never show. They were f
 
 By spec 006 DEC-16 a section counts when a browser or the pinned Node does what it says, or when a text that counts asks for it; in doubt it counts. The sections that do not are in `subprojects/codecs/spec-data/scope.txt`, a line for each text. What was looked for: what Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 2413 answer to `canPlayType`, `isTypeSupported` and `isConfigSupported` for 78 names of formats, run on Dec 30 2026; and the source of Chromium's demultiplexers and of the FFmpeg that it has, with the list of what is built into it. Node has no class for media in its documentation. WebKit takes what GStreamer has on the machine, so it is open here.
 
-Of the 91,146 sentences, tables, formulas and pictures of the 16 texts that are PDFs, 40,337 count:
+Of the 91,146 sentences, tables, formulas and pictures of the 16 texts that are PDFs, 38,766 count:
 
 | Technology | Texts | What counts | Left out, and why |
 |---|---|---|---|
 | VP9 | VP9's specification | 1,658 of 1,946, and by its own reader 1,392 of 1,581 units | its overview, which says itself that it is informative |
-| H.264 | ITU-T H.264 | 8,182 of 16,766 | Annexes F to I: scalable, multiview and three-dimensional video. FFmpeg's decoder passes over their NAL units, and Firefox refuses the profiles |
+| H.264 | ITU-T H.264 | 6,611 of 16,766 | Annexes F to I, and what they add to other sections: scalable, multiview and three-dimensional video. FFmpeg's decoder passes over their NAL units, and Firefox refuses the profiles. 32 of the 42 messages beside the pictures that Annex D has itself, and all that it takes from H.274, and how a stream is tested against a buffer (Annex C but for the times and the order of pictures) |
 | H.265 | ITU-T H.265 | 8,418 of 13,888 | Annexes F to I, the same extensions. All three browsers refuse the rest as well on Linux; it counts by DEC-2 and is written last |
 | Transport streams | ITU-T H.222.0 | 2,094 of 7,319 | program streams, codecs that are not H.264, AAC or MPEG audio, and descriptors that Chromium's parser does not know |
 | Boxes and MP4 | ISO/IEC 14496-12, 14496-14, 14496-15, 14496-1, 23001-7 | 6,434 of 12,846 | hint tracks; how scalable video, VVC, EVC and LCEVC are carried; scenes and streams of objects; encryption as XML; informative annexes |
@@ -212,8 +212,10 @@ Of the 91,146 sentences, tables, formulas and pictures of the 16 texts that are 
 | MP3 | ISO/IEC 11172-3, 13818-3 | 2,447 of 5,339 | encoders, models of hearing, and several channels beside the two |
 | PCM | ITU-T G.711, EBU Tech 3306 | 225 of 225 | nothing |
 
-In doubt, so they count: H.264's slice groups with SP and SI slices, and the SEI messages that Chromium doesn't read; the descriptors and the clause on H.264 of H.222.0; error-resilient and low-delay AAC, which both browsers refuse and Chromium's FFmpeg has; Layers I and II of MPEG audio, of which Chromium has only Layer III.
+In doubt, so they count: H.264's slice groups with SP and SI slices; the descriptors and the clause on H.264 of H.222.0; error-resilient and low-delay AAC, which both browsers refuse and Chromium's FFmpeg has; Layers I and II of MPEG audio, of which Chromium has only Layer III.
 
 **Theora is not here.** WebKit on this machine says "probably" to it because GStreamer's plugin is there; Chromium 159 and Firefox 162 say no.
 
-The coordinator read each line and agreed on Dec 30 2026, 17:36 Paris; vjeux can take back any of them. ISO/IEC 11172-3 is a scan whose letters a program has read, so its number is rough.
+**H.264's messages** were looked at on Dec 31 2026 in the programs that read them: Chromium 159's own parser and the FFmpeg that it has, Firefox 162, GStreamer 1.26.10, and WebKit's source of Dec 30 2026. WebKit 2413 plays with the GStreamer of the machine that it runs on, so its version is open, and another one may keep more. A message is left out when none of them knows it, or when FFmpeg or GStreamer only keep it beside a picture and the browser doesn't look there: stereo pictures, how a picture is to be turned, and the light around the viewer. What changes a picture, its colors or its time counts: film grain, the other transfer characteristics, how long a picture stands, and from where one can start.
+
+The coordinator read each line and agreed on Dec 30 2026, 17:36 Paris, and on Dec 31 the four lines about H.264's messages, its buffers and what the annexes add; vjeux can take back any of them. ISO/IEC 11172-3 is a scan whose letters a program has read, so its number is rough.
