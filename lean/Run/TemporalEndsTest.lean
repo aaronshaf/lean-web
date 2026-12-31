@@ -21,6 +21,14 @@ def addsTo (point : Int) (zone : Utf16) (days : Int) (time : Int := 0) : End :=
         [.lit (.bigint point), str zone, str u%"iso8601", var n%"duration", enum n%"constrain"]))]
     (.prim .toMath [var n%"end"])
 
+/-- spec 003 FR17: one run for each theorem, for the kernel keeps what it has worked out until one ends. In one theorem the six took 9.4 GB. -/
+theorem behind_the_end : addsTo lastPoint u%"-05:00" 1 = .throws .rangeError := by decide +kernel
+theorem before_the_beginning : addsTo (-lastPoint) u%"+05:00" (-1) = .throws .rangeError := by decide +kernel
+theorem behind_the_end_and_back : addsTo lastPoint u%"-05:00" 1 (-99 * 3600000000000) = .throws .rangeError := by decide +kernel
+theorem behind_the_end_in_utc : addsTo lastPoint u%"UTC" 1 = .throws .rangeError := by decide +kernel
+theorem back_from_the_end : addsTo lastPoint u%"-05:00" (-1) = .returns (.integer (lastPoint - 86400000000000)) := by decide +kernel
+theorem on_from_the_beginning : addsTo (-lastPoint) u%"+05:00" 1 = .returns (.integer (86400000000000 - lastPoint)) := by decide +kernel
+
 /-- spec 010 FR10 (Temporal, `sec-temporal-addzoneddatetime`, step 6; docs/spec-issues/temporal-end-of-time.md): a day behind the last point in time,
 in a time zone behind UTC, and a day before the first one, in a time zone ahead of it, are dates and times that there are, and no points in time: they
 throw a *RangeError*, also when the time that is added next would lead back. In the other direction a day is a day. -/
@@ -29,6 +37,7 @@ theorem a_day_at_the_end_of_time :
     addsTo lastPoint u%"-05:00" 1 (-99 * 3600000000000) = .throws .rangeError ∧
     addsTo lastPoint u%"UTC" 1 = .throws .rangeError ∧
     addsTo lastPoint u%"-05:00" (-1) = .returns (.integer (lastPoint - 86400000000000)) ∧
-    addsTo (-lastPoint) u%"+05:00" 1 = .returns (.integer (86400000000000 - lastPoint)) := by decide +kernel
+    addsTo (-lastPoint) u%"+05:00" 1 = .returns (.integer (86400000000000 - lastPoint)) :=
+  ⟨behind_the_end, before_the_beginning, behind_the_end_and_back, behind_the_end_in_utc, back_from_the_end, on_from_the_beginning⟩
 
 end Run.TemporalTest

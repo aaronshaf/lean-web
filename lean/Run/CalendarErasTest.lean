@@ -1,4 +1,4 @@
-import Run.CalendarRunsTest
+import Run.CalendarYearsTest
 
 /-!
 # The eras of other calendars
@@ -22,6 +22,10 @@ theorem years_of_eras :
       .assert 2 (.or [.is (.field (var n%"date") n%"Era") (.lit .undefined),
       .is (.call n%"CalendarDateArithmeticYearForEraYear" [str c, .field (var n%"date") n%"Era",
         .field (var n%"date") n%"EraYear"]) (.field (var n%"date") n%"Year")])] (math 1) == fine) = true := by
-  decide +kernel
+  refine ⟨by decide +kernel, ?_⟩
+  apply all_in_parts
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
 
 end Run.OtherCalendarsTest

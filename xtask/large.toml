@@ -4,8 +4,3 @@
 [modules]
 "EcmaEngine.ExtendedGrammarTest" = 4126
 "EcmaEngine.UntilTest" = 4152
-"Run.CalendarBetweenTest" = 6088
-"Run.CalendarErasTest" = 4571
-"Run.CalendarReferenceTest" = 7051
-"Run.CalendarYearsTest" = 4204
-"Run.TemporalEndsTest" = 9423
