@@ -17,9 +17,8 @@ variable {M : Model}
 
 /-! ## Data Blocks (§6.2.9, §25.1.3) -/
 
-/-- How many bytes a block can have here. An implementation may create a larger one, and then the run stops (spec 011
-FR8). -/
-def blockCapacity : Nat := 16777216
+/-- How many bytes a block can have here: 32 MiB, for which a run takes 2.6 GB. An implementation may create a larger one, and then the run stops (spec 011 FR8). -/
+def blockCapacity : Nat := 33554432
 
 /-- Whether an implementation could create a block with `n` bytes. -/
 def fitsBlock (M : Model) (n : Nat) : Bool := Nat.ble n M.limits.dataBlockBytes

@@ -285,6 +285,7 @@ long: passes, with more steps than a landing waits for
   staging/sm/class/newTargetArrow.js [non-strict, strict]
   staging/sm/class/newTargetEval.js [non-strict, strict]
   staging/sm/expressions/object-literal-__proto__.js [non-strict, strict]
+  staging/sm/extensions/dataview.js [non-strict, strict]
   staging/sm/generators/iteration.js [non-strict]
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-1507322-deep-weakmap.js [non-strict, strict]
@@ -298,9 +299,6 @@ crash: out of memory
   staging/sm/RegExp/unicode-class-braced.js [non-strict, strict]
   staging/sm/String/unicode-braced.js [non-strict, strict]
   staging/sm/regress/regress-610026.js [non-strict, strict]
-
-timeout: limit: Data Block size
-  staging/sm/extensions/dataview.js [non-strict, strict]
 
 timeout: out of steps
   annexB/built-ins/RegExp/RegExp-leading-escape-BMP.js [non-strict, strict]

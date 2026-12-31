@@ -1,3 +1,4 @@
+import Ecma.Terms
 import EcmaEngine.Binary64.Bits
 import EcmaEngine.PrimResult
 
@@ -61,10 +62,15 @@ theorem integers_as_bytes :
 which the steps throw, and one that a run has no room for stops it. -/
 theorem blocks :
     given (M := M) .newDataBlock [.val (int 3)] = .elements (ints [0, 0, 0]) ∧
-    given (M := M) .newDataBlock [.val (int (2 ^ 25))] = .fault (.limit n%"Data Block size") ∧
+    given (M := M) .newDataBlock [.val (int (2 ^ 25 + 1))] = .fault (.limit n%"Data Block size") ∧
     holds (M := M) .canCreateDataBlock [.val (int (2 ^ 47))] = some true ∧
     holds (M := M) .canCreateDataBlock [.val (int (2 ^ 47 + 1))] = some false := by
   decide +kernel
+
+/-- spec 011 FR8 (§6.2.9.1): a run has room for a block of 32 MiB, all of it 0. test262 asks for 20 MiB (`staging/sm/extensions/dataview.js`). -/
+theorem blocks_of_32_MiB (E : Env M) (σ : M.Store) :
+    ∃ r σ', Prim.newDataBlock E [int (32 * 1024 * 1024)] σ = .ok (.record r) σ' ∧ M.elems σ' r = List.replicate (32 * 1024 * 1024) (Prim.nat 0) :=
+  Terms.newDataBlock E σ (32 * 1024 * 1024) (by decide)
 
 /-- What the base64 encoding of bytes is, in an alphabet, with or without padding. -/
 def encoded (bs : List Int) (alphabet : Utf16) (omitPadding : Bool) : Given M :=

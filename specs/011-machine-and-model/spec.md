@@ -145,7 +145,7 @@ The machine gives the error to the innermost activation of an algorithm that is 
 
 - **`!` lets the error through.** The text says with it that its own steps never throw, which stays an assertion for every other error. The Completion Record of an error at a limit has the limit's name as its [[Target]], and there it can be told apart (`Ecma.Machine.thrownAt`).
 - **Nothing is left half done.** Where an activation in between has pushed an execution context or entered a critical section, the run stops with the limit's name, as it does for a limit without an error in the profile. This is decided from the steps of each algorithm by itself, so it doesn't see what an operation that it called has changed before. A search of the transcription found one operation that changes something, makes a String or a BigInt after that and returns no Completion Record: `SetFunctionName`, whose function is new then and known to nobody else.
-- **Limits of ours stay stops.** What only this representation can't hold, such as a Data Block of more than 16,777,216 bytes, has a name of its own and is never thrown: the engine has a value there.
+- **Limits of ours stay stops.** What only this representation can't hold, such as a Data Block of more than 33,554,432 bytes, has a name of its own and is never thrown: the engine has a value there.
 
 Changing the operations of the text to return Completion Records was rejected: 45 of the 100 algorithms that make a String or a BigInt are not declared to, and their callers would all have to be corrected.
 
