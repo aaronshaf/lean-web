@@ -16,7 +16,7 @@ use crate::layout;
 use crate::measures::{self, Gate, Progress};
 use crate::repo::{self, Repo};
 use crate::tree::{self, Finding, Tree};
-use crate::written::{self, Moved, by_name};
+use crate::written::{self, Homes, Moved, by_name};
 
 /// `cargo xtask units-first`.
 pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -98,12 +98,17 @@ pub fn units_first(repo: &Repo, args: &Args) -> Result<Verdict> {
 }
 
 /// The texts that some commits work on, each with the last commit that does: by a file of its transcription or its marks, `spec-data/css-values-4/20240312/marks.txt`, or by a
-/// module of Lean that cites a place of it which it did not cite before. A text that only a changed reader finds more of is none of them.
+/// module of Lean that is about it and cites a place of it which it did not cite before. A text that only a changed reader finds more of is none of them.
 #[derive(Debug, Default)]
 struct Work(BTreeMap<String, String>);
 
 impl Work {
     fn of(repo: &Repo, commits: &[Commit]) -> Result<Work> {
+        let has_lean = commits.iter().flat_map(|commit| &commit.changed).any(|path| path.ends_with(".lean"));
+        Work::with(repo, commits, &if has_lean { Homes::of(repo)? } else { Homes::default() })
+    }
+
+    fn with(repo: &Repo, commits: &[Commit], homes: &Homes) -> Result<Work> {
         let mut found = Work::default();
         for commit in commits {
             found.add(
@@ -121,10 +126,8 @@ impl Work {
                     repo::output(repo.command("git").args(["show", &format!("{rev}:{path}")]))
                         .unwrap_or_default()
                 };
-                let cited = |rev: &str| written::cited_in(path, &at(rev));
-                let old = cited(&format!("{}^", commit.hash));
-                let new = cited(&commit.hash).into_iter().filter(|place| !old.contains(place));
-                found.add(commit, &new.map(|(text, _)| text).collect());
+                let old = at(&format!("{}^", commit.hash));
+                found.add(commit, &homes.cites(path, &[old], &at(&commit.hash)).own);
             }
         }
         Ok(found)
@@ -1426,8 +1429,9 @@ mod tests {
         let lean = "subprojects/net/lean/Net/Http.lean";
         let old = "/-- The method (RFC 9110 §9.1). -/ def a := 1";
         let base = scratch.commit(&[(lean, Some(old)), ("spec-data/dom/1/marks.txt", Some("a"))], "One");
+        let homes = Homes::at(&[("rfc9110", "subprojects/net/"), ("rfc9112", "subprojects/net/")]);
         let of = || -> Vec<String> {
-            Work::of(repo, &commits::since(repo, &base).unwrap()).unwrap().0.into_keys().collect()
+            Work::with(repo, &commits::since(repo, &base).unwrap(), &homes).unwrap().0.into_keys().collect()
         };
         scratch.commit(&[(lean, Some("/-- The method (RFC 9110 §9.1). -/ def a := 2"))], "Two");
         scratch.commit(
@@ -1441,6 +1445,10 @@ mod tests {
             &[(lean, Some("/-- The method (RFC 9110 §9.1), GET (RFC 9110 §9.3.1). -/ def a := 2"))],
             "Five",
         );
+        assert_eq!(of(), ["rfc9110"]);
+        // Another part cites it, and does nothing of it.
+        let other = "subprojects/fonts/lean/Fonts/Woff.lean";
+        scratch.commit(&[(other, Some("/-- As RFC 9112 §2.1 has it. -/ def a := 1"))], "Cited");
         assert_eq!(of(), ["rfc9110"]);
         scratch.commit(&[("spec-data/dom/1/marks.txt", Some("b"))], "Six");
         assert_eq!(of(), ["dom", "rfc9110"]);

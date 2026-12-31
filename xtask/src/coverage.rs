@@ -976,6 +976,30 @@ impl Texts {
         Ok(Texts(Known::of(repo)?))
     }
 
+    /// The folder of the part of the project that each text is in, `subprojects/raster/`: that of its files, or of the spec of its subsystem.
+    pub fn parts(&self) -> BTreeMap<String, String> {
+        let Texts(known) = self;
+        let specs = specs::read(&known.tree).0;
+        let mut of_subsystems: BTreeMap<&str, &str> = BTreeMap::new();
+        for row in &known.rows {
+            if let Some(spec) = row.specs.iter().find_map(|spec| specs.get(spec)) {
+                of_subsystems.insert(&row.subsystem, layout::part(&spec.path).0);
+            }
+        }
+        let all = known.there.iter().chain(&known.gone);
+        let mut found: BTreeMap<String, String> = all
+            .filter_map(|text| {
+                Some((text.name.clone(), of_subsystems.get(text.subsystem.as_str())?.to_string()))
+            })
+            .collect();
+        for (path, inside) in layout::under(&known.tree, "spec-data/") {
+            if let Some((text, _)) = inside.split_once('/') {
+                found.insert(text.to_string(), layout::part(path).0.to_string());
+            }
+        }
+        found
+    }
+
     /// Every text, once with each subsystem that it has units of: its own first, and then those that some of its units are for.
     pub fn names(&self) -> impl Iterator<Item = (&str, &str)> {
         let all = self.0.there.iter().chain(&self.0.gone);

@@ -4,8 +4,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::coverage::{CALLER, Listed, State, UNSEEN};
+use anyhow::Result;
+
+use crate::coverage::{CALLER, Listed, State, Texts, UNSEEN};
+use crate::measures::Measures;
 use crate::modules::Module;
+use crate::repo::Repo;
+use crate::tree::Tree;
 use crate::{deps, layout};
 
 /// What a unit of a text waits for that no crate reads begins with this.
@@ -33,14 +38,71 @@ pub fn text_of(path: &str) -> Option<&str> {
 
 const ABOUT: [&str; 5] = ["readings.txt", "about.txt", "missing.txt", "dictionary.txt", "rules.txt"];
 
-/// The texts that a module of Lean cites in its comments, each with the places, `rfc9110 9.3.1`: a unit is written by that, too, and no file of `spec-data/` says so. What a test
-/// cites is written nowhere.
-pub fn cited_in(path: &str, source: &str) -> BTreeSet<(String, String)> {
-    let is_module = path.ends_with(".lean") && layout::inside(path, "lean/").is_some();
-    if !is_module || deps::is_test(&Module::new(path, "").name) {
-        return BTreeSet::new();
+/// Where the Lean of each text is: below the modules that its entry in `xtask/measures.toml` names, or without one anywhere in the part of the project that the text is in.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Homes(BTreeMap<String, Vec<Home>>);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Home {
+    Below(String),
+    /// By its folder, `subprojects/raster/`.
+    Part(String),
+}
+
+/// The texts of which a changed module cites a place that it did not cite before.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cites {
+    /// Those that it is about: units of them are written by its comments, and no file of `spec-data/` says so.
+    pub own: BTreeSet<String>,
+    /// All others. To cite a text is no work on it: VP9's own text names H.273 for what its colors mean, and so does its Lean.
+    pub others: BTreeSet<String>,
+}
+
+impl Homes {
+    pub fn of(repo: &Repo) -> Result<Homes> {
+        let measures = Measures::of(&Tree::load(repo)?)?.unwrap_or_default();
+        let texts = Texts::of(repo)?;
+        let parts = texts.parts();
+        let mut found = Homes::default();
+        for (text, subsystem) in texts.names() {
+            let of_entry = measures.lean_of(text, subsystem).unwrap_or_default();
+            let homes = found.0.entry(text.to_string()).or_default();
+            homes.extend(of_entry.iter().cloned().map(Home::Below));
+            if homes.is_empty() {
+                homes.extend(parts.get(text).cloned().map(Home::Part));
+            }
+        }
+        Ok(found)
     }
-    units::Tree::cited_in(path, source)
+
+    fn has(&self, text: &str, module: &Module) -> bool {
+        self.0.get(text).into_iter().flatten().any(|home| match home {
+            Home::Below(start) => {
+                let rest = module.name.strip_prefix(start.as_str());
+                rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+            }
+            Home::Part(folder) => layout::part(&module.path).0 == folder,
+        })
+    }
+
+    /// What a module of Lean cites that none of its versions before did. It is about a text when its first comment names that, or cites it more than any other where that names none, and
+    /// when it is where the Lean of that text is. What a test cites is written nowhere.
+    pub fn cites(&self, path: &str, before: &[String], now: &str) -> Cites {
+        let module = Module::new(path, "");
+        let is_module = path.ends_with(".lean") && layout::inside(path, "lean/").is_some();
+        if !is_module || deps::is_test(&module.name) {
+            return Cites::default();
+        }
+        let known: BTreeSet<_> = before.iter().flat_map(|old| units::Tree::cited_in(path, old)).collect();
+        let new = units::Tree::cited_in(path, now).into_iter().filter(|place| !known.contains(place));
+        let new: BTreeSet<String> = new.map(|(text, _)| text).collect();
+        if new.is_empty() {
+            return Cites::default();
+        }
+        let about = units::Tree::about(path, now);
+        let (own, others) = new.into_iter().partition(|text| about.contains(text) && self.has(text, &module));
+        Cites { own, others }
+    }
 }
 
 /// How many units have moved, each in one of these ways.
@@ -125,8 +187,55 @@ fn read_first(before: &Units<'_>, now: &Units<'_>) -> usize {
 }
 
 #[cfg(test)]
+impl Homes {
+    /// For tests: each text with the folder of its part, or with a module.
+    pub fn at(all: &[(&str, &str)]) -> Homes {
+        let home = |place: &str| {
+            if place.ends_with('/') { Home::Part(place.into()) } else { Home::Below(place.into()) }
+        };
+        Homes(all.iter().map(|(text, place)| (text.to_string(), vec![home(place)])).collect())
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 006 FR1: to cite a text is no work on it. VP9's levels cite H.273 for what its colors mean, and the lane that has H.273 did nothing; the Lean of a text is work on it wherever its
+    /// lane puts it.
+    #[test]
+    fn to_cite_a_text_is_no_work_on_it() {
+        let homes = Homes::at(&[
+            ("vp9-bitstream", "Codecs.Vp9"),
+            ("h273", "subprojects/raster/"),
+            ("rfc9110", "subprojects/net/"),
+            ("rfc9113", "subprojects/net/"),
+        ]);
+        let of = |path: &str, before: &[&str], now: &str| {
+            let before: Vec<String> = before.iter().map(|old| old.to_string()).collect();
+            let Cites { own, others } = homes.cites(path, &before, now);
+            let shown = |all: BTreeSet<String>| all.into_iter().collect::<Vec<_>>().join(" ");
+            (shown(own), shown(others))
+        };
+        let cites = |own: &str, others: &str| (own.to_string(), others.to_string());
+        let levels = "/-! # VP9's levels -/\n/-- By the numbers of ITU-T H.273, 8.3. -/ def a := 1";
+        assert_eq!(of("subprojects/codecs/lean/Codecs/Vp9/Levels.lean", &[], levels), cites("", "h273"));
+        let space = "subprojects/raster/lean/Raster/Space.lean";
+        assert_eq!(
+            of(space, &[], "/-! # Spaces of colors -/\n/-- ITU-T H.273, 8.3. -/ def a := 1"),
+            cites("h273", "")
+        );
+        // The first comment says what a module is about, and what else it names is cited.
+        let frames = "/-! # HTTP/2 (RFC 9113) -/\n/-- §6.2 -/ def a := 1\n/-- RFC 9110, 9.1 -/ def b := 1\n/-- RFC 9110, 9.2 -/ def c := 1";
+        let http2 = "subprojects/net/lean/Net/Http2.lean";
+        assert_eq!(of(http2, &[], frames), cites("rfc9113", "rfc9110"));
+        // Of these, only what is new.
+        let old = "/-! # HTTP/2 (RFC 9113) -/\n/-- §6.2 -/ def a := 1\n/-- RFC 9110, 9.1 -/ def b := 1";
+        assert_eq!(of(http2, &[old], frames), cites("", "rfc9110"));
+        assert_eq!(of(http2, &[old, frames], frames), cites("", ""));
+        assert_eq!(of("subprojects/net/lean/Net/Http2Test.lean", &[], frames), cites("", ""));
+        assert_eq!(of("subprojects/net/README.md", &[], frames), cites("", ""));
+    }
 
     /// spec 006 FR14: what somebody wrote is told from what a reader finds by itself, from what is left out, and from what is open again.
     #[test]

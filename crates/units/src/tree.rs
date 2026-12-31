@@ -182,6 +182,19 @@ impl Tree {
         self.generated.extend(generated);
     }
 
+    /// The texts that a module is about: those that its first comment names, or where that names none the one that it cites at the most places.
+    pub fn about(path: &str, source: &str) -> BTreeSet<String> {
+        let comments = lean::split(source).comments;
+        let named = comments.first().map(|comment| citations(&comment.text, None).texts).unwrap_or_default();
+        if !named.is_empty() {
+            return named;
+        }
+        let mut places: BTreeMap<String, usize> = BTreeMap::new();
+        Tree::cited_in(path, source).into_iter().for_each(|(text, _)| *places.entry(text).or_default() += 1);
+        let most = places.values().max().copied();
+        places.into_iter().filter(|(_, own)| Some(*own) == most).map(|(text, _)| text).collect()
+    }
+
     /// The places of texts that the comments of one module cite, each text with a section, or with nothing where it is named as a whole.
     pub fn cited_in(path: &str, source: &str) -> BTreeSet<(String, String)> {
         let mut own = Tree::default();

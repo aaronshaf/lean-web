@@ -21,7 +21,7 @@ use crate::coverage::{self, AllStates, Listed, State, Texts, UNSEEN, grouped};
 use crate::lanes::{self, Lanes, Part, Step};
 use crate::repo::{self, Repo};
 use crate::tree::Tree;
-use crate::written::{self, FIRST_ENTRY, Moved, by_name};
+use crate::written::{self, Cites, FIRST_ENTRY, Homes, Moved, by_name};
 use crate::{counts, map};
 
 /// Where the branches of all lanes are, unless somebody says another place.
@@ -912,8 +912,10 @@ struct Worked {
     lane: Option<String>,
     /// `wip/css-marks`, or `main`.
     branch: String,
-    /// The texts of which files are other ones, or of which a module of Lean cites another place.
+    /// The texts of which files are other ones, or of which a module of Lean that is about them cites another place.
     texts: BTreeSet<String>,
+    /// The texts that another module cites at another place: units of them can be written by that, and nobody has worked on them.
+    cited: BTreeSet<String>,
     /// Whether the code of a program is another one, which can find more in texts that nobody touches.
     has_new_code: bool,
 }
@@ -936,35 +938,35 @@ fn tips(repo: &Repo, refs: &str) -> Result<Vec<(String, String, u64)>> {
 fn worked_on(
     repo: &Repo,
     lanes: &Lanes,
+    homes: &Homes,
     then: Option<&Count>,
     main: &str,
     tips: &[(String, String, u64)],
 ) -> Result<Vec<Worked>> {
     let since = then.map_or(0, |then| then.time);
-    let between = |old: &str, from: &str, to: &str| -> Result<(BTreeSet<String>, bool)> {
+    let between = |old: &str, from: &str, to: &str| -> Result<Worked> {
         let changed = |from: &str| -> Result<BTreeSet<String>> {
             let files = git(repo, &["diff", "--name-only", "--no-renames", from, to])?;
             Ok(files.lines().map(str::to_string).collect())
         };
         let (new, mut files) = (changed(old)?, changed(from)?);
         files.retain(|file| new.contains(file));
-        let mut texts: BTreeSet<String> =
-            files.iter().filter_map(|file| written::text_of(file)).map(str::to_string).collect();
+        let texts = files.iter().filter_map(|file| written::text_of(file)).map(str::to_string).collect();
+        let has_new_code = files.iter().any(|file| file.contains("crates/"));
+        let mut worked = Worked { texts, has_new_code, ..Worked::default() };
         for file in files.iter().filter(|file| file.ends_with(".lean")) {
             // One that is new had nothing.
             let at = |rev: &str| git(repo, &["show", &format!("{rev}:{file}")]).unwrap_or_default();
-            let known: BTreeSet<_> =
-                [old, from].iter().flat_map(|rev| written::cited_in(file, &at(rev))).collect();
-            let cited = written::cited_in(file, &at(to)).into_iter().filter(|place| !known.contains(place));
-            texts.extend(cited.map(|(text, _)| text));
+            let Cites { own, others } = homes.cites(file, &[at(old), at(from)], &at(to));
+            worked.texts.extend(own);
+            worked.cited.extend(others);
         }
-        Ok((texts, files.iter().any(|file| file.contains("crates/"))))
+        Ok(worked)
     };
     let is_here = |commit: &str| git(repo, &["cat-file", "-e", &format!("{commit}^{{commit}}")]).is_ok();
     let mut found = Vec::new();
     if let Some(old) = then.map(|then| then.main.as_str()).filter(|old| *old != main && is_here(old)) {
-        let (texts, has_new_code) = between(old, old, main)?;
-        found.push(Worked { lane: None, branch: "main".to_string(), texts, has_new_code });
+        found.push(Worked { branch: "main".to_string(), ..between(old, old, main)? });
     }
     for (name, commit, time) in tips {
         // The branch with the counts comes from no commit of main's.
@@ -992,7 +994,7 @@ fn worked_on(
                 Some(git(repo, &last)?).filter(|last| !last.is_empty()).unwrap_or_else(|| from.clone())
             }
         };
-        let (texts, has_new_code) = between(&old, &from, commit)?;
+        let worked = between(&old, &from, commit)?;
         let said = git(
             repo,
             &["log", "--format=%(trailers:key=Lane,valueonly,separator=%x2C)", &format!("{from}..{commit}")],
@@ -1003,7 +1005,7 @@ fn worked_on(
             more.is_some_and(|more| more.is_empty() || more.starts_with('-'))
         });
         let lane = of_name.max_by_key(|lane| lane.len()).or(Some(said).filter(|lane| lanes.is_writing(lane)));
-        found.push(Worked { lane: lane.map(str::to_string), branch: name.clone(), texts, has_new_code });
+        found.push(Worked { lane: lane.map(str::to_string), branch: name.clone(), ..worked });
     }
     Ok(found)
 }
@@ -1012,7 +1014,7 @@ fn worked_on(
 /// written or said to ask for nothing, on a branch or on main, whoever landed them, and texts that come later in their own order. Reading for others is no such work.
 ///
 /// Where a branch says no lane that writes texts, what it changes is told to the lane that has the text and is not at it yet. What a changed program has found in a text that
-/// nobody has touched is nobody's work.
+/// nobody has touched is nobody's work, and neither is what the Lean of another text says of it.
 fn outside(
     lanes: &Lanes,
     parts: &BTreeMap<&str, Part<'_>>,
@@ -1021,7 +1023,8 @@ fn outside(
     worked_on: &[Worked],
 ) -> Vec<String> {
     let is_along = |text: &str| {
-        worked_on.iter().any(|own| own.has_new_code) && !worked_on.iter().any(|own| own.texts.contains(text))
+        worked_on.iter().any(|own| own.has_new_code || own.cited.contains(text))
+            && !worked_on.iter().any(|own| own.texts.contains(text))
     };
     let (old, new) = (then.units(), now.units());
     let was_open: BTreeSet<Name<'_>> = old.iter().filter(|unit| is_open(&unit.state)).map(name).collect();
@@ -1138,7 +1141,7 @@ pub fn progress(repo: &Repo, args: &Args) -> Result<Verdict> {
         now.parts.insert(lane.to_string(), own.map(|unit| unit.text.clone()).collect());
     }
     let tips = tips(repo, args.value("refs").unwrap_or(REFS))?;
-    let worked_on = worked_on(repo, &lanes, then.as_ref(), &now.main, &tips)?;
+    let worked_on = worked_on(repo, &lanes, &Homes::of(repo)?, then.as_ref(), &now.main, &tips)?;
     now.tips = tips.into_iter().map(|(name, commit, _)| (name, commit)).collect();
     let nothing = Count { states: now.states.clone(), ..Count::default() };
     let outside = outside(&lanes, &parts, then.as_ref().unwrap_or(&nothing), &now, &worked_on);
@@ -1492,6 +1495,7 @@ mod tests {
                 branch: if lane.is_empty() { "wip/a".to_string() } else { format!("state/{lane}") },
                 texts: [text.to_string()].into(),
                 has_new_code,
+                ..Worked::default()
             };
             let mut worked_on: Vec<Worked> = files.iter().map(one).collect();
             worked_on.push(Worked { branch: "main".to_string(), has_new_code, ..Worked::default() });
@@ -1514,8 +1518,26 @@ mod tests {
         let nobodys = [("", "html"), ("", "av1"), ("", "rfc1"), ("", "wgsl")];
         assert_eq!(of(&count(&half, &[]), &nobodys), [format!("{part} files of html on wip/a")]);
         assert_eq!(of(&count(&half, &[]), &nobodys[1..]), [""; 0]);
-        // What a changed program finds in a text that nobody has touched is nobody's work.
+        // What a changed program finds in a text that nobody has touched is nobody's work, and neither is what another text's Lean says of it.
         assert_eq!(of_code(&count(&now, &by), &[("media", "av1")], true), [""; 0]);
+        let cited = |texts: &[&str]| {
+            let (now, measured) = (count(&now, &[]), crate::measures::All::new());
+            let own = now.units();
+            let parts = lanes
+                .writing()
+                .filter_map(|(name, lane)| Some((name.as_str(), lane.part(name, &own, &measured)?)));
+            let parts: BTreeMap<&str, Part<'_>> = parts.collect();
+            let texts = texts.iter().map(|text| text.to_string()).collect();
+            let worked = Worked {
+                branch: "main".into(),
+                cited: ["html".to_string()].into(),
+                texts,
+                ..Worked::default()
+            };
+            outside(&lanes, &parts, &then, &now, &[worked])
+        };
+        assert_eq!(cited(&["av1"]), [""; 0]);
+        assert_eq!(cited(&["html"]), [format!("{part} 2 units of html")]);
         assert_eq!(
             of_code(&count(&now, &by), &[("media", "html")], true),
             [format!("{part} 2 units of html")]
@@ -1560,12 +1582,13 @@ mod tests {
         let lanes =
             Lanes::read("[media]\nsteps = [\"av1\"]\n[net]\nsteps = [\"rfc1\"]\n[tooling]\nfree = \"tools\"")
                 .unwrap();
+        let homes = Homes::at(&[("vp9", "Codecs.Vp9"), ("h273", "subprojects/raster/")]);
         let worked = |then: Option<&Count>, tips: &[(&str, &str, u64)]| {
             let tips: Vec<_> = tips
                 .iter()
                 .map(|(name, commit, time)| (name.to_string(), commit.to_string(), *time))
                 .collect();
-            worked_on(repo, &lanes, then, &main, &tips).unwrap()
+            worked_on(repo, &lanes, &homes, then, &main, &tips).unwrap()
         };
         let shown = |all: Vec<Worked>| -> Vec<(Option<String>, String, String)> {
             let one =
@@ -1584,7 +1607,7 @@ mod tests {
         // Nothing has moved since; and what has landed since then is looked at too.
         assert_eq!(worked(Some(&count(&now)), &state), []);
         let landed = Count { main: main.clone(), ..count(&now) };
-        let with_main = worked_on(repo, &lanes, Some(&landed), &now, &[]).unwrap();
+        let with_main = worked_on(repo, &lanes, &homes, Some(&landed), &now, &[]).unwrap();
         assert_eq!(shown(with_main), [own("", "main", "av1 html")]);
         // Beside `state/<lane>`: whose a branch is, its name or one of its commits says, or nobody. One that somebody saw at the last count counts from there.
         let named = scratch.commit(&[("spec-data/rfc1/1/marks.txt", Some("a"))], "Four\n\nLane: net");
@@ -1603,6 +1626,17 @@ mod tests {
                 own("net", "wip/net", "rfc1")
             ]
         );
+        // The Lean of VP9 cites H.273, and that is work on VP9 alone.
+        let levels = "subprojects/codecs/lean/Codecs/Vp9/Levels.lean";
+        let space = "subprojects/raster/lean/Raster/Space.lean";
+        let cites = "/-! # Levels -/\n/-- ITU-T H.273, 8.3 -/ def a := 1";
+        let cited = scratch.commit(&[(levels, Some(cites))], "Five\n\nLane: media");
+        let then = Count { time: 1, tips: [("wip/a".to_string(), named.clone())].into(), ..Count::default() };
+        let found = worked(Some(&then), &[("wip/a", cited.as_str(), 9)]);
+        assert_eq!((found[0].texts.len(), &found[0].cited), (0, &["h273".to_string()].into()));
+        let both = scratch.commit(&[(space, Some(cites))], "Six\n\nLane: media");
+        let found = worked(Some(&then), &[("wip/a", both.as_str(), 9)]);
+        assert_eq!(found[0].texts, ["h273".to_string()].into());
     }
 
     /// spec 006 FR15: counts are kept with their times on a branch that comes with a fetch: one that is made right after another takes its place, and the newest stay.

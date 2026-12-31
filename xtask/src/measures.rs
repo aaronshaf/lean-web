@@ -121,8 +121,13 @@ impl Measures {
         Ok(measures)
     }
 
+    /// The modules that the Lean of a text is in, where it has an entry.
+    pub fn lean_of(&self, text: &str, subsystem: &str) -> Option<&[String]> {
+        self.get(text, subsystem).map(|(_, measure)| &measure.lean[..])
+    }
+
     /// Those of a checkout; none from before there was such a file.
-    fn of(tree: &Tree) -> Result<Option<Measures>> {
+    pub fn of(tree: &Tree) -> Result<Option<Measures>> {
         tree.files.get(FILE).map(|text| Measures::read(text)).transpose()
     }
 
