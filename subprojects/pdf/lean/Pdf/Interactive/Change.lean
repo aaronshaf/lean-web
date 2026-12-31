@@ -42,7 +42,7 @@ def withFlag (file : File) (identifier : Nat × Nat) (bit : Nat) (isSet : Bool) 
   match file.objects[identifier]? with
   | some object =>
     let entries := object.entries
-    let flags := match (file.place.find? entries "F").map file.place.follow with | some (.integer n) => n.toNat | _ => 0
+    let flags := (((file.place.find? entries "F").map file.place.follow).bind Object.flags?).getD 0
     let others := if flags.testBit (bit - 1) then flags - 2 ^ (bit - 1) else flags
     file.withEntries identifier (("F", .integer (if isSet then others + 2 ^ (bit - 1) else others : Nat)) :: entries.filter (·.1 != "F"))
   | none => file

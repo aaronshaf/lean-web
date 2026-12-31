@@ -134,8 +134,8 @@ def inlineData (bytes : ByteArray) (pos : Nat) (entries : Dictionary) (atLeast :
     if bytes[next]? = some 'E'.toUInt8 && bytes[next + 1]? = some 'I'.toUInt8 && (bytes[next + 2]?.all (!isRegular ·)) then some (next + 2)
     else none
   match entries.lookup "Length" with
-  | some (.integer n) => match endsAt (start + n.toNat) with
-    | some next => return (bytes.extract start (start + n.toNat), next)
+  | some length => match length.natural?.bind fun n => (endsAt (start + n)).map (n, ·) with
+    | some (n, next) => return (bytes.extract start (start + n), next)
     | none => throw (.wrong ⟨pos, .length⟩)
   | _ =>
     let found := (List.range (bytes.size - start)).findSome? fun i =>

@@ -129,14 +129,9 @@ def rowsAt (data : ByteArray) (type second third : Nat) : (count number pos : Na
       | _ => .unknown
     rowsAt data type second third count (number + 1) (pos + width) (← locations.with pos number location)
 
-/-- An integer that stands there itself and is not below 0. -/
-def natural? : Object → Option Nat
-  | .integer n => if 0 ≤ n then some n.toNat else none
-  | _ => none
-
 /-- The numbers of an array that has nothing else in it (0xf339ad85). -/
 def naturals? : Option Object → Option (List Nat)
-  | some (.array items) => items.mapM natural?
+  | some (.array items) => items.mapM Object.natural?
   | _ => none
 
 /-- The entries for all parts that `Index` names, two numbers for each (table 17: 0xb16fde97, 0xcca974fa). -/
@@ -156,7 +151,7 @@ def streamAt (bytes : ByteArray) (pos : Nat) (limits : Limits) : Except Stop Sec
   let (definition, next) ← definitionAt bytes pos limits
   let trailer := definition.value.entries
   let get (entry : Entry) := Gen.CrossReferenceStream.get place trailer entry
-  match definition.data, get Gen.CrossReferenceStream.Type, (trailer.lookup "Length").bind natural?,
+  match definition.data, get Gen.CrossReferenceStream.Type, (trailer.lookup "Length").bind Object.natural?,
       naturals? (get Gen.CrossReferenceStream.W), naturals? (get Gen.CrossReferenceStream.Index) with
   | some start, some (.name "XRef"), some length, some [type, second, third], some index =>
     if second = 0 then throw (.wrong ⟨pos, .section⟩)
@@ -173,7 +168,7 @@ def sectionAt (bytes : ByteArray) (pos : Nat) (limits : Limits) : Except Stop Se
 place without a section does, for nobody knows then what is missing (tables 15, 17 and 19: 0x50a79f99, 0xef8c86ea, 0x8500bf3f). -/
 def before (trailer : Dictionary) (key : String) : Except Fault (Option Nat) :=
   match trailer.lookup key with
-  | some value => match natural? value with
+  | some value => match value.natural? with
     | some place => .ok (some place)
     | none => .error ⟨0, .trailerEntry key⟩
   | none => .ok none
@@ -196,8 +191,8 @@ no object (table 15: 0xda1450eb). -/
 def locations (sections : List Section) : Locations :=
   let all := sections.foldl (init := {}) fun all own =>
     own.locations.foldl (init := all) fun all number location => all.insertIfNew number location
-  match sections.head?.bind (·.trailer.lookup "Size") with
-  | some (.integer size) => all.filter fun number _ => number ≤ size.toNat
+  match (sections.head?.bind (·.trailer.lookup "Size")).bind Object.natural? with
+  | some size => all.filter fun number _ => number ≤ size
   | _ => all
 
 end Pdf

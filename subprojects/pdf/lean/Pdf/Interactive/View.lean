@@ -58,12 +58,13 @@ def File.preferences (file : File) : Preferences :=
   let place := file.place
   let entries := ((Gen.Catalog.get place file.catalog Gen.Catalog.ViewerPreferences).map Object.entries).getD []
   let get := Gen.ViewerPreferences.get place entries
-  let numbers := match get Gen.ViewerPreferences.PrintPageRange with
-    | some (.array items) => items.filterMap fun item => match place.follow item with | .integer n => some n.toNat | _ => none
+  -- A pair with something that is no number of a page is left out.
+  let rec pairs : List Object → List (Nat × Nat)
+    | first :: last :: rest => match (place.follow first).natural?, (place.follow last).natural? with
+      | some first, some last => (first, last) :: pairs rest
+      | _, _ => pairs rest
     | _ => []
-  let rec pairs : List Nat → List (Nat × Nat)
-    | first :: last :: rest => (first, last) :: pairs rest
-    | _ => []
+  let printPages := match get Gen.ViewerPreferences.PrintPageRange with | some (.array items) => pairs items | _ => []
   let isFull := nameIn (Gen.Catalog.get place file.catalog Gen.Catalog.PageMode) == "FullScreen"
   { hidesToolbar := flagOf (get Gen.ViewerPreferences.HideToolbar), hidesMenubar := flagOf (get Gen.ViewerPreferences.HideMenubar)
     hidesControls := flagOf (get Gen.ViewerPreferences.HideWindowUI), fitsWindow := flagOf (get Gen.ViewerPreferences.FitWindow)
@@ -76,7 +77,7 @@ def File.preferences (file : File) : Preferences :=
     -- 0x89c8d973, 0xc3b94ee7
     duplex := (get Gen.ViewerPreferences.Duplex).map fun object => nameIn (some object)
     traysBySize := (get Gen.ViewerPreferences.PickTrayByPDFSize).map fun object => flagOf (some object)
-    printPages := pairs numbers, copies := match get Gen.ViewerPreferences.NumCopies with | some (.integer n) => n.toNat | _ => 1
+    printPages, copies := ((get Gen.ViewerPreferences.NumCopies).bind Object.natural?).getD 1
     enforced := match get Gen.ViewerPreferences.Enforce with
       | some (.array names) => (names.map fun name => nameIn (some (place.follow name))).filter
           fun name => Gen.enforcedPreferences.any (·.name == name)
@@ -274,7 +275,7 @@ def readFrom (place : Place) : (fuel : Nat) → Option Object → List OutlineIt
   | fuel + 1, object => match object.map place.follow with
     | some (.dictionary entries) =>
       let get := Gen.OutlineItem.get place entries
-      let flags := match get Gen.OutlineItem.F with | some (.integer n) => n.toNat | _ => 0
+      let flags := ((get Gen.OutlineItem.F).bind Object.flags?).getD 0
       let kids := readFrom place fuel (place.find? entries "First")
       let isOpen := match get Gen.OutlineItem.Count with | some (.integer n) => decide (0 < n) | _ => false
       mk ((textOf? (get Gen.OutlineItem.Title)).getD "") (place.find? entries "Dest") ((get Gen.OutlineItem.A).map Object.entries)
@@ -362,7 +363,7 @@ def labelAt (place : Place) (ranges : List (Int × Object)) (index : Nat) : Stri
   | none => toString (index + 1)
   | some (first, object) =>
     let get := Gen.PageLabel.get place (place.follow object).entries
-    let start : Nat := match get Gen.PageLabel.St with | some (.integer n) => n.toNat | _ => 1
+    let start : Nat := (((get Gen.PageLabel.St).bind Object.natural?).filter (1 ≤ ·)).getD 1
     (textOf? (get Gen.PageLabel.P)).getD "" ++ numeral ((get Gen.PageLabel.S).map fun object =>
       nameIn (some object)) (start + (index - first.toNat))
 

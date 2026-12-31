@@ -154,12 +154,8 @@ def appearancePages (fdf : Fdf) (own : FdfField) : List (String × NamedPage) :=
 those that are there. Options are for a choice alone (`Opt`), and how an icon fits (0x15223657, 0x5c7485e2) for a button, whose widgets have
 that in `MK`. What the data refer to is an object of theirs, and stands here as it is. -/
 def importedInto (fdf : Fdf) (place : Place) (own : FdfField) (field : Field) : Field :=
-  let number (entries : Dictionary) (key : String) : Option Nat := match (place.find? entries key).map place.follow with
-    | some (.integer n) => some n.toNat
-    | _ => none
-  let data (key : String) : Option Nat := match (fdf.place.find? own.entries key).map fdf.place.follow with
-    | some (.integer n) => some n.toNat
-    | _ => none
+  let number (entries : Dictionary) (key : String) : Option Nat := ((place.find? entries key).map place.follow).bind Object.flags?
+  let data (key : String) : Option Nat := ((fdf.place.find? own.entries key).map fdf.place.follow).bind Object.flags?
   let set (entries : Dictionary) (key : String) (value : Object) : Dictionary := (key, value) :: entries.filter (·.1 != key)
   let isChoice := field.type place == "Ch"
   -- Texts are written as in any PDF file.
@@ -177,7 +173,7 @@ def importedInto (fdf : Fdf) (place : Place) (own : FdfField) (field : Field) : 
     | some value => set entries key (if key == "Opt" then options.getD .null else if key == "V" then text value else fdf.place.follow value)
     | none => entries
   let hasFlags (names : List String) := names.any fun name => (data name).isSome
-  let flags := match field.get place Gen.Field Gen.Field.Ff with | some (.integer n) => n.toNat | _ => 0
+  let flags := ((field.get place Gen.Field Gen.Field.Ff).bind Object.flags?).getD 0
   let entries := if hasFlags ["Ff", "SetFf", "ClrFf"] then
     set copied "Ff" (.integer (flagsAfter (data "Ff") (data "SetFf") (data "ClrFf") flags)) else copied
   let fit := if field.type place == "Btn" then (fdf.place.find? own.entries "IF").map fdf.place.follow else none

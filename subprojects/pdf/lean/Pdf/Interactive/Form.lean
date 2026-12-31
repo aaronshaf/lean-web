@@ -40,9 +40,8 @@ def type (field : Field) (place : Place) : String := nameIn (field.get place Gen
 0x7a2a7056). What they mean is for whoever shows the field: 1 and 2 (0x80a8e0b7, 0x42404009, 0x1f2bc26d), 3 (0x9bbf4c74), 13 to 26 for text
 (0x20cf32a8, 0x8fafede7, 0xc187ce82, 0xb0eeaa15, 0x61f79a8a, 0x21df691d, 0x018c723a, 0x8183e0de, 0x4d6a19bf, 0x03739d5f), 18 to 27 for a
 choice (0x0c04c7ae, 0xa8cf83a7, 0x9cd36d2b, 0x7c533e8d, 0x271126be, 0x0c96e971, 0x5c90a19a), and 15 for a radio button (0x5cd44884). -/
-def has (field : Field) (place : Place) (bit : Nat) : Bool := match field.get place Gen.Field Gen.Field.Ff with
-  | some (.integer n) => n.toNat.testBit (bit - 1)
-  | _ => false
+def has (field : Field) (place : Place) (bit : Nat) : Bool :=
+  ((field.get place Gen.Field Gen.Field.Ff).bind Object.flags?).any (·.testBit (bit - 1))
 
 /-- What is around a widget of a field, for the tables about it: whether that is a button, a push button, or a choice. -/
 def around (field : Field) (place : Place) : Place :=
@@ -99,7 +98,7 @@ def Form.needsAppearances (form : Form) (place : Place) : Bool :=
 /-- What `SigFlags` says of the document (12.7.3: 0xecafb8cf, 0x06f4b40e; table 225): that it has a field for a signature (0x704d0c37), and
 that whoever saves it only appends to it, since a signature could be lost otherwise (0x88d158cc). -/
 def Form.signatures (form : Form) (place : Place) : Bool × Bool :=
-  let bits := match Gen.InteractiveForm.get place form.entries Gen.InteractiveForm.SigFlags with | some (.integer n) => n.toNat | _ => 0
+  let bits := ((Gen.InteractiveForm.get place form.entries Gen.InteractiveForm.SigFlags).bind Object.flags?).getD 0
   (bits.testBit 0, bits.testBit 1)
 
 def File.form? (file : File) (limits : Limits := {}) : Option Form := do
@@ -138,9 +137,7 @@ def text? (field : Field) (place : Place) (limits : Limits := {}) : Except Stop 
   Action.longText? place (field.value? place) limits
 
 /-- How many characters its text has at most (table 232, 0x9bc49ec5). -/
-def mostCharacters? (field : Field) (place : Place) : Option Nat := match field.get place Gen.TextField Gen.TextField.MaxLen with
-  | some (.integer n) => if 0 ≤ n then some n.toNat else none
-  | _ => none
+def mostCharacters? (field : Field) (place : Place) : Option Nat := (field.get place Gen.TextField Gen.TextField.MaxLen).bind Object.natural?
 
 /-- How many cells of the same width the text of a field is laid out in, one for each character (table 231: 0x8183e0de, 0xcee70f51): only
 where it says how many characters it has at most, and is neither of several lines, nor a password, nor the name of a file. -/
@@ -168,7 +165,7 @@ def selected (field : Field) (place : Place) : List Nat :=
   let options := field.options place
   let isIt (i : Nat) (value : String) : Bool := (options[i]?).any fun (shown, outside) => shown == value || outside == value
   let named := match field.get place Gen.ChoiceField Gen.ChoiceField.I with
-    | some (.array items) => items.filterMap fun item => match place.follow item with | .integer n => some n.toNat | _ => none
+    | some (.array items) => (items.mapM fun item => (place.follow item).natural?).getD []
     | _ => []
   if !named.isEmpty && named.length = values.length && named.all (fun i => values.any (isIt i)) then named
   else values.filterMap fun value => (List.range options.length).find? (isIt · value)
@@ -436,10 +433,11 @@ def lockedBy (form : Form) (place : Place) (lock : Dictionary) (before : Option 
     | "Include" => form.chosen place (get Gen.SignatureFieldLock.Fields) false
     | "Exclude" => form.chosen place (get Gen.SignatureFieldLock.Fields) true
     | _ => []
-  let permission := match get Gen.SignatureFieldLock.P, before with
-    | some (.integer n), some before => some (min n.toNat before)
-    | some (.integer n), none => some n.toNat
-    | _, before => before
+  -- A number that is none of the three has no effect, as an entry that is not there has none (0x131c3db8).
+  let permission := match ((get Gen.SignatureFieldLock.P).bind Object.natural?).filter fun n => 1 ≤ n && n ≤ 3, before with
+    | some own, some before => some (min own before)
+    | some own, none => some own
+    | none, before => before
   (fields, permission)
 
 /-! ## Actions of forms (12.7.6) -/
@@ -503,7 +501,7 @@ def Submission.contentType? (submission : Submission) : Except Stop (Option Stri
   | .pdf _ => .ok (some mediaType)
 
 /-- A bit of a flag word, by its number from 1 on (12.7.6.2: 0x429bd472, 0x60a1ae62; 12.7.6.3, 0x07830c17). -/
-def flagBit (object : Option Object) (bit : Nat) : Bool := match object with | some (.integer n) => n.toNat.testBit (bit - 1) | _ => false
+def flagBit (object : Option Object) (bit : Nat) : Bool := (object.bind Object.flags?).any (·.testBit (bit - 1))
 
 /-- What a submit-form action sends (12.7.6.2; tables 239 and 240). A field that is not to leave the document does not (0x7d7d3ebb). A push
 button has no value, but in FDF the look of its widget, and only if the action says itself which fields it sends (0x906246b3). A field that

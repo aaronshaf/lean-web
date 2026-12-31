@@ -169,9 +169,7 @@ def decode (place : Place) (parameters : Dictionary) (data : ByteArray) (limits 
   | .ok image =>
     if let some problem := image.problems.find? (!isAllowed coding ·) then refuse (.problem problem)
     if !image.isWhole then throw (.wrong ⟨data.size, .dataEnd⟩)
-    let parameter := match Gen.DctParameters.get place parameters Gen.DctParameters.ColorTransform with
-      | some (.integer n) => some n.toNat
-      | _ => none
+    let parameter := (Gen.DctParameters.get place parameters Gen.DctParameters.ColorTransform).bind Object.natural?
     return (bytesOf image (isTransformed components (markerOf segments) parameter), image.next)
 
 end Pdf.Filter.Dct

@@ -172,6 +172,16 @@ def number? : Object → Option Rat
   | .real x => some x
   | _ => none
 
+/-- The number that an integer is where it is not below 0: an index, a count, or bits. Another one names nothing, and not the first of what there is. -/
+def natural? : Object → Option Nat
+  | .integer n => if 0 ≤ n then some n.toNat else none
+  | _ => none
+
+/-- The bits that an integer has as a word of flags: the lowest 32 of its two's complement, also where it is below 0 (7.6.4.2, 0x5d86a5d0). -/
+def flags? : Object → Option Nat
+  | .integer n => some (n % 2 ^ 32).toNat
+  | _ => none
+
 /-- The number and the generation that a reference has (7.3.10). -/
 def reference? : Object → Option (Nat × Nat)
   | .reference number generation => some (number, generation)

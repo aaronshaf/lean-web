@@ -33,7 +33,7 @@ namespace Annotation
 def get (annotation : Annotation) (place : Place) (entry : Entry) : Option Object := Gen.Annotation.get place annotation.entries entry
 
 def has (annotation : Annotation) (place : Place) (flag : AnnotationFlag) : Bool :=
-  let bits := match annotation.get place Gen.Annotation.F with | some (.integer n) => n.toNat | _ => 0
+  let bits := ((annotation.get place Gen.Annotation.F).bind Object.flags?).getD 0
   match flag with
   | .invisible => bits.testBit 0
   | .hidden => bits.testBit 1

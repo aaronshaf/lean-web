@@ -225,7 +225,7 @@ def CoordinateSystem.read? (place : Place) (object : Option Object) : Option Coo
   let entries := (← object).entries
   let isProjected := nameIn ((place.find? entries "Type").map place.follow) == "PROJCS"
   match (place.find? entries "EPSG").map place.follow, (place.find? entries "WKT").map place.follow with
-  | some (.integer n), _ => return .epsg isProjected n.toNat
+  | some (.integer n), _ => return .epsg isProjected (← (Object.integer n).natural?)
   | _, some (.string bytes) => return .text isProjected (textOf bytes)
   | _, _ => none
 

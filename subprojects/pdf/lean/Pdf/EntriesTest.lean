@@ -543,4 +543,51 @@ def texts_of_annotations_are_in_the_tree : Bool :=
 
 #guard texts_of_annotations_are_in_the_tree
 
+/-! ## Integers below 0 -/
+
+/-- spec 070 FR2, FR16: an integer below 0 names nothing where an index, a number of a page or a permission is meant, and not the first of what there is
+(tables 147, 205, 209, 234, 236 and 309): a thread, an attached file, a view, pages to print, an option and what a lock allows. -/
+def integers_below_zero_name_nothing : Bool :=
+  let minus : Object := .integer (-1)
+  let article (thread : Object) := (Action.articleOf? place [{ information := [("Title", text "a")], beads := [] }] thread).isSome
+  let target (page annotation : Object) : Option (Option Nat × Option Nat) :=
+    match Action.targetPath place 9 (some (.dictionary [("R", name "C"), ("P", page), ("A", annotation)])) with
+    | .attached page annotation _ => some (page.getLeft?, annotation.getLeft?)
+    | _ => none
+  let view (own : Object) (default : Option Object) : Option String :=
+    match Model.Model.read? place {} (.stream ([("Type", name "3D"), ("Subtype", name "U3D"), ("VA", .array [.dictionary [("IN", text "one"), ("XN", text "one")],
+        .dictionary [("IN", text "two"), ("XN", text "two")]])] ++ (default.map (("DV", ·))).toList) .empty) with
+    | .ok (some model) => ((model.view? place {} own).toOption.join).map (·.internalName)
+    | _ => none
+  let printed (items : List Int) := (file? [("ViewerPreferences", .dictionary [("PrintPageRange", integers items)])] []).map (·.preferences.printPages)
+  let chosen (index : Object) : List Nat :=
+    let field : Field := { identifier := none, name := "c", above := [], widgets := []
+                           entries := [("FT", name "Ch"), ("Opt", .array [text "x", text "x"]), ("V", text "x"), ("I", .array [index])] }
+    field.selected place
+  let locked (permission : Object) (before : Option Nat) : Option Nat :=
+    (lockedBy { entries := [], fields := [] } place [("Action", name "All"), ("P", permission)] before).2
+  article (.integer 0) && !article minus && !article (.integer 1) && article (text "a")
+    && target (.integer 2) (.integer 1) == some (some 2, some 1) && target minus minus == some (none, none)
+    && view (.integer 1) none == some "two" && view minus none == none && view (name "D") (some (.integer 1)) == some "two" && view (name "D") (some minus) == none
+    && printed [1, 3, -4, 5, 7, 8, 9] == some [(1, 3), (7, 8)]
+    && chosen (.integer 1) == [1] && chosen minus == [0]
+    && [locked (.integer 1) (some 2), locked (.integer 3) (some 2), locked minus (some 2), locked minus none, locked (.integer 7) none] ==
+      [some 1, some 2, some 2, none, none]
+
+#guard integers_below_zero_name_nothing
+
+/-- spec 070 FR10, FR16: a word of flags is the 32 bits of its integer, which has those of its two's complement where it is below 0 (7.6.4.2, 0x5d86a5d0): of a
+field, a widget, a font and what data change of them. -/
+def flags_are_bits_of_any_integer : Bool :=
+  let field (flags : Int) : Field := { identifier := none, name := "t", above := [], widgets := [], entries := [("FT", name "Tx"), ("Ff", .integer flags)] }
+  let set (own : Dictionary) (before : Int) : Option Object :=
+    match Fdf.read (data [("Fields", .array [.dictionary ([("T", text "t")] ++ own)])]) with
+    | .ok fdf => ((fdf.importedInto place { name := "t", entries := own } (field before)).entries.lookup "Ff")
+    | .error _ => none
+  [.integer 5, .integer (-1), .integer (-2), .integer (2 ^ 32 + 1), .real 1].map Object.flags? == [some 5, some (2 ^ 32 - 1), some (2 ^ 32 - 2), some 1, none]
+    && (field (-1)).has place 1 && (field (-1)).has place 32 && !(field (-2)).has place 1 && (field (-2)).has place 2 && !(field (-1)).has place 33
+    && set [("SetFf", .integer 1)] (-8) == some (.integer (2 ^ 32 - 7)) && set [("ClrFf", .integer (-1))] 7 == some (.integer 0)
+
+#guard flags_are_bits_of_any_integer
+
 end Pdf.EntriesTest

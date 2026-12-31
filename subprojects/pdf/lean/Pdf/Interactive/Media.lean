@@ -586,7 +586,7 @@ def read? (place : Place) (object : Object) (limits : Limits := {}) : Except Sto
   let get := Gen.Sound.get place entries
   -- 0x8aafb052
   if (get Gen.Sound.CO).isSome then throw (.unsupported "a compressed sound (table 305)")
-  let natural (entry : Entry) (default : Nat) : Nat := match get entry with | some (.integer n) => n.toNat | _ => default
+  let natural (entry : Entry) (default : Nat) : Nat := ((get entry).bind Object.natural?).getD default
   let data ← match (Gen.Stream.get place entries Gen.Stream.F).bind place.fileSpecification? with
     | some file => pure (.inr file)
     | none => (decoded place entries data limits).map .inl

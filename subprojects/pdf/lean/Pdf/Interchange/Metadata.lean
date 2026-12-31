@@ -143,7 +143,7 @@ def File.parts? (file : File) (limits : Limits := {}) : Except Fault (Option (Do
   let names := match get Gen.DocumentPartRoot.NodeNameList with
     | some (.array items) => items.map fun item => nameIn (some (file.place.follow item))
     | _ => []
-  return first.map (·, names, match get Gen.DocumentPartRoot.RecordLevel with | some (.integer n) => some n.toNat | _ => none)
+  return first.map (·, names, (get Gen.DocumentPartRoot.RecordLevel).bind Object.natural?)
 
 /-- What a document whose parts are wrong has: pages that are in no part or in several, or not in the order of the document, a page that
 names another part than the one it is in (14.12.3, 0x19814823), a part that does not name the one above it (table 409: 0xc1168dc1,

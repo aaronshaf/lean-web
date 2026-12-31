@@ -208,7 +208,7 @@ def update? (bytes : ByteArray) (before : File) (changed : List (Nat × Object))
   let free := (0, 65535) :: gone.map (fun number => (number, min 65535 (generation number + 1)))
     ++ rest.filter fun (number, _) => !(changed.any (·.1 = number))
   let own := changed.map (·.1) ++ gone
-  let count := max (size own) (match before.trailer.lookup "Size" with | some (.integer n) => n.toNat | _ => 1)
+  let count := max (size own) (((before.trailer.lookup "Size").bind Object.natural?).getD 1)
   draft.withTable? free (set (before.trailer.filter (·.1 != "XRefStm")) (trailer ++ [("Size", .integer count), ("Prev", .integer last)]))
 where
   /-- The free numbers from one on, each with its generation. -/

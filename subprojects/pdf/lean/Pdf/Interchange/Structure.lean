@@ -49,14 +49,14 @@ end Element
 def readKid (place : Place) : (fuel : Nat) → (page : Option (Nat × Nat)) → Object → Option (Element ⊕ ContentItem)
   | 0, _, _ => none
   | fuel + 1, page, object => match place.follow object with
-    | .integer n => if 0 ≤ n then some (.inr (.sequence page none n.toNat)) else none
+    | .integer n => (Object.integer n).natural?.map fun number => .inr (.sequence page none number)
     | .dictionary entries =>
       let own := ((place.find? entries "Pg").bind place.identifier?) <|> page
       match nameIn ((place.find? entries "Type").map place.follow) with
-      | "MCR" => match Gen.MarkedContentReference.get place entries Gen.MarkedContentReference.MCID with
-        | some (.integer n) =>
+      | "MCR" => match (Gen.MarkedContentReference.get place entries Gen.MarkedContentReference.MCID).bind Object.natural? with
+        | some number =>
           let of (entry : Entry) : Option (Nat × Nat) := (entry.own? place entries).bind place.identifier?
-          some (.inr (.sequence own (of Gen.MarkedContentReference.Stm) n.toNat (of Gen.MarkedContentReference.StmOwn)))
+          some (.inr (.sequence own (of Gen.MarkedContentReference.Stm) number (of Gen.MarkedContentReference.StmOwn)))
         | _ => none
       | "OBJR" => ((place.find? entries "Obj").bind place.identifier?).map fun identifier => .inr (.object own identifier)
       | _ =>

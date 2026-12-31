@@ -168,6 +168,9 @@ def wrong_object_streams_are_said : Bool :=
   let twice (index : Nat) (object : Object) := has (file "/N 2/First 8" "4 0 4 2 7 8" index []) 4 object
   of "/N 1/First 4" "4 0 7" = ([], 4) && of "/N 2/First 4" "4 0 7" = ([.inStream 2 .objectStream], 3)
     && of "/N 1/First 4" "4 x 7" = ([.inStream 2 .objectStream], 3)
+    -- A number, a place, how many there are or where the first one begins that is below 0.
+    && of "/N 1/First 5" "4 -1 7" = ([.inStream 2 .objectStream], 3) && of "/N 1/First 5" "-4 0 7" = ([.inStream 2 .objectStream], 3)
+    && of "/N -1/First 4" "4 0 7" = ([.inStream 2 .objectStream], 3) && of "/N 0/First -4" "4 0 7" = ([.inStream 2 .objectStream], 3)
     && of "/N 1/First 4" "4 0 7 8" = ([.inStream 2 (.inObject 4 .object)], 3)
     && of "/N 1/First 4" "4 0 1 0 R" = ([.inStream 2 (.inObject 4 .object)], 3)
     && of "/N 1/First 4" "4 0 [7" = ([.inStream 2 (.inObject 4 .openArray)], 3)

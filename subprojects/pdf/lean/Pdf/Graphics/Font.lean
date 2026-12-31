@@ -336,7 +336,7 @@ def descriptorOf (place : Place) (object : Option Object) (limits : Limits) : Ex
     | none, none, none => pure none
     | _, _, _ => throw wrong
   return ({
-    name, flags := (number place Gen.FontDescriptor entries Gen.FontDescriptor.Flags).num.toNat
+    name, flags := ((get Gen.FontDescriptor.Flags).bind Object.flags?).getD 0
     box := (get Gen.FontDescriptor.FontBBox).bind place.rectangle?
     italicAngle := number place Gen.FontDescriptor entries Gen.FontDescriptor.ItalicAngle
     weight := (get Gen.FontDescriptor.FontWeight).bind Object.number?
@@ -359,14 +359,14 @@ def read (place : Place) (predefined : String → Option CMap) (object : Object)
     let (descriptor, file) ← descriptorOf place (get Gen.Type1Font.FontDescriptor) limits
     let encoding ← readEncoding place (get Gen.Type1Font.Encoding)
     return .simple (if subtype == "TrueType" then .trueType else .type1) name descriptor file encoding
-        (number place Gen.Type1Font entries Gen.Type1Font.FirstChar).num.toNat
+        (((get Gen.Type1Font.FirstChar).bind Object.natural?).getD 0)
       (numbers (get Gen.Type1Font.Widths)) (get Gen.Type1Font.Widths).isSome toUnicode
   | "Type3" =>
     let get := Gen.Type3Font.get place entries
     let some matrix := (get Gen.Type3Font.FontMatrix).bind place.matrix? | throw wrong
     let encoding ← readEncoding place (get Gen.Type3Font.Encoding)
     return .type3 matrix ((get Gen.Type3Font.CharProcs).map Object.entries
-        |>.getD []) encoding.differences (number place Gen.Type3Font entries Gen.Type3Font.FirstChar).num.toNat
+        |>.getD []) encoding.differences (((get Gen.Type3Font.FirstChar).bind Object.natural?).getD 0)
       (numbers (get Gen.Type3Font.Widths)) ((get Gen.Type3Font.Resources).map Object.entries) toUnicode
   | "Type0" =>
     let get := Gen.Type0Font.get place entries

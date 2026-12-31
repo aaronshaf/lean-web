@@ -751,9 +751,9 @@ private theorem withStreams_bounds {d : Nat} {bytes : ByteArray} {version : Vers
       let res := xs.foldr (init := (objects, ([] : List Definition), ([] : List Fault)))
         fun definition (objs, others, faults) =>
           let own := (definition.number, definition.generation)
-          match Gen.Stream.get { version, objects } definition.value.entries Gen.Stream.Length, definition.data with
-          | some (.integer length), some start =>
-            match dataAt bytes start length.toNat, File.unlocked security definition with
+          match (Gen.Stream.get { version, objects } definition.value.entries Gen.Stream.Length).bind Object.natural?, definition.data with
+          | some length, some start =>
+            match dataAt bytes start length, File.unlocked security definition with
             | .ok (data, _), some value => (objs.insert own (.stream value.entries data), others, faults)
             | .error fault, _ => (objs, others, fault :: faults)
             | _, none => (objs, others, ⟨start, .encryption⟩ :: faults)
@@ -770,9 +770,9 @@ private theorem withStreams_bounds {d : Nat} {bytes : ByteArray} {version : Vers
       generalize hacc_eq : rest.foldr (init := (objects, ([] : List Definition), ([] : List Fault)))
         (fun definition (objs, others, faults) =>
           let own := (definition.number, definition.generation)
-          match Gen.Stream.get { version, objects } definition.value.entries Gen.Stream.Length, definition.data with
-          | some (.integer length), some start =>
-            match dataAt bytes start length.toNat, File.unlocked security definition with
+          match (Gen.Stream.get { version, objects } definition.value.entries Gen.Stream.Length).bind Object.natural?, definition.data with
+          | some length, some start =>
+            match dataAt bytes start length, File.unlocked security definition with
             | .ok (data, _), some value => (objs.insert own (.stream value.entries data), others, faults)
             | .error fault, _ => (objs, others, fault :: faults)
             | _, none => (objs, others, ⟨start, .encryption⟩ :: faults)
@@ -781,45 +781,41 @@ private theorem withStreams_bounds {d : Nat} {bytes : ByteArray} {version : Vers
       rcases acc with ⟨objs, others, faults⟩
       rcases hrest with ⟨ho', hr'⟩
       dsimp only
-      cases hlen : Gen.Stream.get { version, objects } defn.value.entries Gen.Stream.Length with
-      | some lenObj =>
-        cases lenObj with
-        | integer length =>
-          cases hdata : defn.data with
-          | some start =>
-            cases hda : dataAt bytes start length.toNat with
-            | error fault =>
+      cases hlen : (Gen.Stream.get { version, objects } defn.value.entries Gen.Stream.Length).bind Object.natural? with
+      | some length =>
+        cases hdata : defn.data with
+        | some start =>
+          cases hda : dataAt bytes start length with
+          | error fault =>
+            simp only [hda]
+            exact ⟨ho', hr'⟩
+          | ok pair =>
+            rcases pair with ⟨data, _⟩
+            cases hu : File.unlocked security defn with
+            | none =>
               simp only [hda]
               exact ⟨ho', hr'⟩
-            | ok pair =>
-              rcases pair with ⟨data, _⟩
-              cases hu : File.unlocked security defn with
-              | none =>
-                simp only [hda]
-                exact ⟨ho', hr'⟩
-              | some value =>
-                simp only [hda]
-                refine ⟨objectsWithin_insert ho' ?_, hr'⟩
-                rcases hself with ⟨hdep, hdict⟩
-                rcases unlocked_preserves hu with ⟨hvalDep, hvalDict⟩
-                rcases hdict (by simp [hdata]) with ⟨entries, hentries⟩
-                rcases hvalDict entries hentries with ⟨entries', hentries'⟩
-                rw [hentries'] at hvalDep ⊢
-                simp only [Object.entries, Object.nestingDepth] at hvalDep ⊢
-                rw [hvalDep]
-                exact hdep
-          | none =>
-            exact ⟨ho', fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ hself) (hr' x)⟩
-        | _ =>
+            | some value =>
+              simp only [hda]
+              refine ⟨objectsWithin_insert ho' ?_, hr'⟩
+              rcases hself with ⟨hdep, hdict⟩
+              rcases unlocked_preserves hu with ⟨hvalDep, hvalDict⟩
+              rcases hdict (by simp [hdata]) with ⟨entries, hentries⟩
+              rcases hvalDict entries hentries with ⟨entries', hentries'⟩
+              rw [hentries'] at hvalDep ⊢
+              simp only [Object.entries, Object.nestingDepth] at hvalDep ⊢
+              rw [hvalDep]
+              exact hdep
+        | none =>
           exact ⟨ho', fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ hself) (hr' x)⟩
       | none =>
         exact ⟨ho', fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ hself) (hr' x)⟩
   exact hinv hd
 
-private theorem compressed_item_nestingDepth {raw : ByteArray} {first : Int} {limits : Limits}
+private theorem compressed_item_nestingDepth {raw : ByteArray} {first : Nat} {limits : Limits}
     {pair : (Nat × Nat) × Nat} {out : Nat × Except Fault Object}
     (h : (do
-      let start := first.toNat + pair.1.2
+      let start := first + pair.1.2
       match objectsAt (raw.extract start pair.2) 0 true limits.depth with
       | .ok (([.reference ..], _), _) => return (pair.1.1, .error ⟨start, .object⟩)
       | .ok (([object], .dataEnd), _) => return (pair.1.1, .ok object)
@@ -828,7 +824,7 @@ private theorem compressed_item_nestingDepth {raw : ByteArray} {first : Int} {li
       | .error stop => throw stop : Except Stop (Nat × Except Fault Object)) = .ok out) :
     ∀ obj, out.2 = .ok obj → obj.nestingDepth ≤ limits.depth := by
   intro obj hobj
-  cases ho : objectsAt (raw.extract (first.toNat + pair.1.2) pair.2) 0 true limits.depth with
+  cases ho : objectsAt (raw.extract (first + pair.1.2) pair.2) 0 true limits.depth with
   | error e =>
     cases e with
     | wrong _ => simp [ho, pure, Except.pure] at h; cases h; cases hobj
@@ -868,68 +864,66 @@ private theorem compressed_nestingDepth {place : Place} {entries : Dictionary} {
     | name tn =>
       by_cases htn : tn = "ObjStm"
       · subst htn
-        cases hn : Gen.ObjectStream.get place entries Gen.ObjectStream.N with
+        cases hn : (Gen.ObjectStream.get place entries Gen.ObjectStream.N).bind Object.natural? with
         | none => simp [ht, hn] at h
-        | some nobj =>
-          cases nobj with
-          | integer count =>
-            cases hf : Gen.ObjectStream.get place entries Gen.ObjectStream.First with
-            | none => simp [ht, hn, hf] at h
-            | some fobj =>
-              cases fobj with
-              | integer first =>
-                simp only [ht, hn, hf] at h
-                cases hdec : decoded place entries data limits with
-                | error e => simp [hdec] at h
-                | ok raw =>
-                  simp only [hdec] at h
-                  cases hhdr : objectsAt (raw.extract 0 first.toNat) 0 true limits.depth with
-                  | error e => simp [hhdr] at h
-                  | ok hdr =>
-                    rcases hdr with ⟨⟨header, ending⟩, _⟩
-                    simp only [hhdr] at h
-                    split at h
-                    · simp at h
-                    · split at h
-                      · cases h
-                      · rename_i all hm
-                        simp only [pure, Except.pure, Except.ok.injEq] at h
-                        subst h
-                        have hmem : ∀ {xs : List ((Nat × Nat) × Nat)} {ys : List (Nat × Except Fault Object)},
-                            xs.mapM (fun (x : (Nat × Nat) × Nat) =>
-                              (match objectsAt (raw.extract (first.toNat + x.1.2) x.2) 0 true limits.depth with
-                              | Except.ok (([.reference _ _], _), _) => pure (x.1.1, Except.error ⟨first.toNat + x.1.2, .object⟩)
-                              | Except.ok (([object], .dataEnd), _) => pure (x.1.1, Except.ok object)
-                              | Except.ok _ => pure (x.1.1, Except.error ⟨first.toNat + x.1.2, .object⟩)
-                              | Except.error (.wrong fault) => pure (x.1.1, Except.error ⟨first.toNat + x.1.2 + fault.place, fault.wrong⟩)
-                              | Except.error stop => throw stop : Except Stop (Nat × Except Fault Object))) = .ok ys →
-                            ∀ pair ∈ ys, ∀ obj, pair.2 = .ok obj → obj.nestingDepth ≤ limits.depth := by
-                          intro xs
-                          induction xs with
-                          | nil =>
-                            intro ys hy
-                            simp only [List.mapM_nil, pure, Except.pure, Except.ok.injEq] at hy
-                            subst hy
-                            intro _ hp; cases hp
-                          | cons x rest ih =>
-                            intro ys hy
-                            simp only [List.mapM_cons, bind, Except.bind] at hy
+        | some count =>
+          cases hf : (Gen.ObjectStream.get place entries Gen.ObjectStream.First).bind Object.natural? with
+          | none => simp [ht, hn, hf] at h
+          | some first =>
+            simp only [ht, hn, hf] at h
+            cases hdec : decoded place entries data limits with
+            | error e => simp [hdec] at h
+            | ok raw =>
+              simp only [hdec] at h
+              cases hhdr : objectsAt (raw.extract 0 first) 0 true limits.depth with
+              | error e => simp [hhdr] at h
+              | ok hdr =>
+                rcases hdr with ⟨⟨header, ending⟩, _⟩
+                simp only [hhdr] at h
+                cases hpairs : File.pairs header with
+                | none => simp [hpairs, throw, throwThe, MonadExceptOf.throw] at h
+                | some numbers =>
+                  simp only [hpairs] at h
+                  split at h
+                  · simp at h
+                  · split at h
+                    · cases h
+                    · rename_i all hm
+                      simp only [pure, Except.pure, Except.ok.injEq] at h
+                      subst h
+                      have hmem : ∀ {xs : List ((Nat × Nat) × Nat)} {ys : List (Nat × Except Fault Object)},
+                          xs.mapM (fun (x : (Nat × Nat) × Nat) =>
+                            (match objectsAt (raw.extract (first + x.1.2) x.2) 0 true limits.depth with
+                            | Except.ok (([.reference _ _], _), _) => pure (x.1.1, Except.error ⟨first + x.1.2, .object⟩)
+                            | Except.ok (([object], .dataEnd), _) => pure (x.1.1, Except.ok object)
+                            | Except.ok _ => pure (x.1.1, Except.error ⟨first + x.1.2, .object⟩)
+                            | Except.error (.wrong fault) => pure (x.1.1, Except.error ⟨first + x.1.2 + fault.place, fault.wrong⟩)
+                            | Except.error stop => throw stop : Except Stop (Nat × Except Fault Object))) = .ok ys →
+                          ∀ pair ∈ ys, ∀ obj, pair.2 = .ok obj → obj.nestingDepth ≤ limits.depth := by
+                        intro xs
+                        induction xs with
+                        | nil =>
+                          intro ys hy
+                          simp only [List.mapM_nil, pure, Except.pure, Except.ok.injEq] at hy
+                          subst hy
+                          intro _ hp; cases hp
+                        | cons x rest ih =>
+                          intro ys hy
+                          simp only [List.mapM_cons, bind, Except.bind] at hy
+                          split at hy
+                          · cases hy
+                          · rename_i head hi
                             split at hy
                             · cases hy
-                            · rename_i head hi
-                              split at hy
-                              · cases hy
-                              · rename_i tail hr
-                                simp only [pure, Except.pure, Except.ok.injEq] at hy
-                                subst hy
-                                intro pair hp obj hobj
-                                rcases List.mem_cons.mp hp with rfl | htail
-                                · exact compressed_item_nestingDepth (raw := raw) (first := first) (pair := x) hi obj hobj
-                                · exact ih hr pair htail obj hobj
-                        intro pair hp obj hobj
-                        exact hmem hm pair (Array.mem_toList_iff.mpr hp) obj hobj
-              | _ => simp [ht, hn, hf] at h
-          | _ => simp [ht, hn] at h
+                            · rename_i tail hr
+                              simp only [pure, Except.pure, Except.ok.injEq] at hy
+                              subst hy
+                              intro pair hp obj hobj
+                              rcases List.mem_cons.mp hp with rfl | htail
+                              · exact compressed_item_nestingDepth (raw := raw) (first := first) (pair := x) hi obj hobj
+                              · exact ih hr pair htail obj hobj
+                      intro pair hp obj hobj
+                      exact hmem hm pair (Array.mem_toList_iff.mpr hp) obj hobj
       · simp [ht, htn] at h
     | _ => simp [ht] at h
 

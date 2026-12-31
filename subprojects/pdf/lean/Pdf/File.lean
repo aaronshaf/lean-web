@@ -123,34 +123,35 @@ def withStreams (bytes : ByteArray) (version : Version) (security : Option Secur
   let place : Place := { version, objects }
   streams.foldr (init := (objects, [], [])) fun definition (objects, others, faults) =>
     let own := (definition.number, definition.generation)
-    match Gen.Stream.get place definition.value.entries Gen.Stream.Length, definition.data with
-    | some (.integer length), some start =>
-      match dataAt bytes start length.toNat, unlocked security definition with
+    match (Gen.Stream.get place definition.value.entries Gen.Stream.Length).bind Object.natural?, definition.data with
+    | some length, some start =>
+      match dataAt bytes start length, unlocked security definition with
       | .ok (data, _), some value => (objects.insert own (.stream value.entries data), others, faults)
       | .error fault, _ => (objects, others, fault :: faults)
       | _, none => (objects, others, ⟨start, .encryption⟩ :: faults)
     | _, _ => (objects, definition :: others, faults)
 
 /-- The numbers of the objects in a stream, each with its place there (7.5.7, 0xd45bf8c0). -/
-def pairs : List Object → List (Nat × Nat)
-  | .integer number :: .integer offset :: rest => (number.toNat, offset.toNat) :: pairs rest
-  | _ => []
+def pairs : List Object → Option (List (Nat × Nat))
+  | number :: offset :: rest => return (← number.natural?, ← offset.natural?) :: (← pairs rest)
+  | [] => some []
+  | [_] => none
 
 /-- The objects of an object stream (7.5.7), each with its number and in their order (0x4c163436). Each begins at its place behind `First`
 (0x16dddc8b, 0x5fe8e65a) and ends before the next one (0x8a714738), with neither `obj` nor `endobj` (0x32b0261a, 0xef9e94e7), so that one
 which is wrong is so by itself. What it can't be is a stream (0xba969f58), or a reference alone (0x315455a0). -/
 def compressed (place : Place) (entries : Dictionary) (data : ByteArray) (limits : Limits) :
     Except Stop (Array (Nat × Except Fault Object)) := do
-  match Gen.ObjectStream.get place entries Gen.ObjectStream.Type, Gen.ObjectStream.get place entries Gen.ObjectStream.N,
-      Gen.ObjectStream.get place entries Gen.ObjectStream.First with
-  | some (.name "ObjStm"), some (.integer count), some (.integer first) =>
+  match Gen.ObjectStream.get place entries Gen.ObjectStream.Type, (Gen.ObjectStream.get place entries Gen.ObjectStream.N).bind Object.natural?,
+      (Gen.ObjectStream.get place entries Gen.ObjectStream.First).bind Object.natural? with
+  | some (.name "ObjStm"), some count, some first =>
     let data ← decoded place entries data limits
-    let ((header, ending), _) ← objectsAt (data.extract 0 first.toNat) 0 (atMost := limits.depth)
-    let numbers := pairs header
-    if ending != .dataEnd || header.length ≠ 2 * count.toNat || numbers.length ≠ count.toNat then throw (.wrong ⟨0, .objectStream⟩)
-    let ends := (numbers.drop 1).map (first.toNat + ·.2) ++ [data.size]
+    let ((header, ending), _) ← objectsAt (data.extract 0 first) 0 (atMost := limits.depth)
+    let some numbers := pairs header | throw (.wrong ⟨0, .objectStream⟩)
+    if ending != .dataEnd || numbers.length ≠ count then throw (.wrong ⟨0, .objectStream⟩)
+    let ends := (numbers.drop 1).map (first + ·.2) ++ [data.size]
     let all ← (numbers.zip ends).mapM fun ((number, offset), stop) => do
-      let start := first.toNat + offset
+      let start := first + offset
       match objectsAt (data.extract start stop) 0 (atMost := limits.depth) with
       | .ok (([.reference ..], _), _) => return (number, .error ⟨start, .object⟩)
       | .ok (([object], .dataEnd), _) => return (number, .ok object)
@@ -235,7 +236,7 @@ def withoutEncryption (place : Place) (security : Security) : Objects × List Fa
 catalog (0x38e2c4b0). -/
 def trailerFaults (place : Place) (trailer : Dictionary) : List Fault :=
   let catalog := (trailer.lookup "Root").filter fun root => root.reference?.isSome && place.follow root matches .dictionary _
-  (if ((trailer.lookup "Size").bind natural?).isSome then [] else [⟨0, .trailerEntry "Size"⟩])
+  (if ((trailer.lookup "Size").bind Object.natural?).isSome then [] else [⟨0, .trailerEntry "Size"⟩])
     ++ if catalog.isSome then [] else [⟨0, .trailerEntry "Root"⟩]
 
 /-- Read a file, with the password that somebody gives if it needs one. Its trailer and its sections say where everything is (7.5.1:

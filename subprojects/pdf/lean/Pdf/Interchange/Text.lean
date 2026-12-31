@@ -108,7 +108,7 @@ def runsOf (place : Place) (isOwned : Nat → Bool) (keepsArtifacts : Bool) : (f
       | .text _ glyphs => [{ text := said isReversed glyphs, language }]
       | .xobject _ _ contents => runsOf place isOwned keepsArtifacts fuel language isReversed contents
       | .sequence tag properties contents =>
-        let number := match (place.find? properties "MCID").map place.follow with | some (.integer n) => some n.toNat | _ => none
+        let number := ((place.find? properties "MCID").map place.follow).bind Object.natural?
         if (tag == "Artifact" && !keepsArtifacts) || number.any isOwned then []
         else
           let isSpan := tag == "Span" || tag == "Artifact"

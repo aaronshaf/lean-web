@@ -448,13 +448,13 @@ def Model.read? (place : Place) (limits : Limits) (object : Object) : Except Sto
 def Model.view? (model : Model) (place : Place) (limits : Limits) (object : Object) : Except Stop (Option View) :=
   let byName (name : ByteArray) : Option View := model.views.find? (·.internalName == textOf name)
   match place.follow object with
-  | .integer n => return if 0 ≤ n then model.views[n.toNat]? else none
+  | .integer n => return (Object.integer n).natural?.bind (model.views[·]?)
   | .string name => return byName name
   | .name "F" => return model.views.head?
   | .name "L" => return model.views.getLast?
   | .name _ => match model.default with
     | some own => match place.follow own with
-      | .integer n => return model.views[n.toNat]?
+      | .integer n => return (Object.integer n).natural?.bind (model.views[·]?)
       | .string name => return byName name
       | .name "L" => return model.views.getLast?
       | .dictionary _ => (View.read place limits own).map some

@@ -97,8 +97,8 @@ def targetPath (place : Place) : (depth : Nat) → Option Object → TargetPath
       | some (.name "P"), _, _, _ => .parent rest
       | some (.name "C"), some (.string name), _, _ => .embedded name rest
       | some (.name "C"), _, some page, some annotation =>
-        let page := match page with | .integer n => .inl n.toNat | other => .inr other
-        let annotation := match annotation with | .integer n => .inl n.toNat | other => .inr ((textOf? (some other)).getD "")
+        let page := match page.natural? with | some n => .inl n | none => .inr page
+        let annotation := match annotation.natural? with | some n => .inl n | none => .inr ((textOf? (some annotation)).getD "")
         .attached page annotation rest
       | _, _, _, _ => .here
     | _ => .here
@@ -368,7 +368,7 @@ def _root_.Pdf.File.scripts (file : File) (limits : Limits := {}) : Except Stop 
 /-- The article that a thread action means (12.6.4.7, 0x97b0e6fb; table 209, 0x97b0e6fb): an index, a title, of which the first counts, or
 its first bead. -/
 def articleOf? (place : Place) (articles : List Article) (thread : Object) : Option Article := match place.follow thread with
-  | .integer n => articles[n.toNat]?
+  | .integer n => (Object.integer n).natural?.bind (articles[·]?)
   | .string title => articles.find? fun article => (textOf? ((place.find? article.information "Title").map place.follow))
       == some (textOf title)
   | .dictionary entries => do

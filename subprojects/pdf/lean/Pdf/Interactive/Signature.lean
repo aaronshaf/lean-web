@@ -534,7 +534,7 @@ def SeedValues.read (place : Place) (entries : Dictionary) : SeedValues :=
     locksDocument := wish 8 ((get Gen.SignatureSeedValue.LockDocument).map fun object => nameIn (some object))
     appearance := wish 9 (textOf? (get Gen.SignatureSeedValue.AppearanceFilter))
     permission := match (get Gen.SignatureSeedValue.MDP).map Object.entries with
-      | some own => match (place.find? own "P").map place.follow with | some (.integer n) => some n.toNat | _ => none
+      | some own => (((place.find? own "P").map place.follow).bind Object.natural?).filter (· ≤ 3)
       | none => none
     timeStamp := match (get Gen.SignatureSeedValue.TimeStamp).map Object.entries with
       | some own => (textOf? ((place.find? own "URL").map place.follow)).map

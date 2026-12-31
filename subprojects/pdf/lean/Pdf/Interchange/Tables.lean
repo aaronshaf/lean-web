@@ -44,9 +44,7 @@ def Tree.cells (tree : Tree) (above : List Element) (table : Element) : List Cel
     else if ["THead", "TBody", "TFoot"].contains (type kid) then ((children kid).filter fun one => type one == "TR").map (·, [kid, table])
     else []
   placed (rows.map fun (row, between) => ((children row).filter fun cell => ["TH", "TD"].contains (type cell)).map fun cell =>
-    let number (key : String) : Nat := match tree.attribute? [] "Table" key (row :: between ++ above) cell with
-      | some (.integer n) => n.toNat
-      | _ => 1
+    let number (key : String) : Nat := ((tree.attribute? [] "Table" key (row :: between ++ above) cell).bind Object.natural?).getD 1
     (cell, type cell == "TH", number "RowSpan", number "ColSpan"))
 
 /-- Which rows and columns a header is for (table 384: 0x618ce2c4, 0x64a3acd9): `Row`, `Column` or `Both`, and without its word by where it
