@@ -99,6 +99,14 @@ By the ids of the sections of the proposal, which describes the calendars that T
 | `sec-ecma402-calendar-types` | The years of the calendars of China, Korea and Iran that nobody has published: before 1900 and after 2100 or 2050, and before 1206 and after 1498 | V8 and SpiderMonkey the same, for every year from -2500 to 3500 (*seen*). JavaScriptCore has other new moons and leap months for China and Korea, and another leap year for Iran before year 0 (*seen*: `tests/profiles/temporal-years-that-nobody-published.js`) | same everywhere: as V8 and SpiderMonkey. For China and Korea new moons and terms at equal distances, for Iran eight leap years in 33 years |
 | `sup-temporal-calendar-date-records` | Which calendars number their weeks | None of the fifteen (*seen*) | same everywhere: none |
 
+## What Intl era and monthCode changes in ECMA-402
+
+By the ids of the sections of the proposal, too.
+
+| Section | What the text leaves open | All three engines | Run |
+|---|---|---|---|
+| `sec-ecma402-intl.datetimeformat-internal-slots` | Which calendars a formatter has beside those of the table | V8 has `islamic` and `islamic-rgsa`, the other two none (*seen*: `tests/profiles/islamic-calendar-of-a-formatter.js`) | profile |
+
 ## ECMA-402
 
 By the sections of its 13th edition. What an answer has to be like is `Intl.Lawful` in `lean/Intl/Laws.lean`. All three engines take the data of the locales from ICU, which has it from Unicode's CLDR. No profile has an answer yet: a run stops there and says what was asked.

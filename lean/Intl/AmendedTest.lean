@@ -43,6 +43,21 @@ theorem defined_anew : (T.algs.toList.filter fun p => (P.algs.find? p.1).any fun
       n%"%Temporal.PlainDateTime.prototype.toLocaleString%", n%"%Temporal.PlainMonthDay.prototype.toLocaleString%",
       n%"%Temporal.ZonedDateTime.prototype.toLocaleString%", n%"%Temporal.PlainYearMonth.prototype.toLocaleString%"] := by decide +kernel
 
+/-- The steps behind the one that gives something a name. -/
+def behindLet (x : Name) : List Step → List Step
+  | .let_ _ y _ :: rest => if Nat.beq x y then rest else behindLet x rest
+  | _ :: rest => behindLet x rest
+  | [] => []
+
+/-- spec 017 FR23, spec 010 FR10 (`sec-createdatetimeformat` of "Intl era and monthCode"): a formatter takes the tabular calendar for one that does not say which Hijri
+calendar it is. The step stands between the one that has found the calendar and the one that keeps it, and the 22 steps of Temporal and ECMA-402 behind it are there. -/
+theorem which_hijri_calendar : ((P.algs.find? n%"CreateDateTimeFormat").any fun a => match a.body with
+    | .steps steps => match behindLet n%"resolvedCalendar" steps with
+      | .if_ _ (.is (.var calendar) (.lit (.string old))) (.set _ (.var target) (.lit (.string new)) :: _) [] :: .set _ (.field _ slot) (.var kept) :: rest =>
+        [calendar, target, kept].all (Nat.beq n%"resolvedCalendar" ·) && old == u%"islamic" && new == u%"islamic-tbla" && Nat.beq slot n%"Calendar" && rest.length == 22
+      | _ => false
+    | _ => false) = true := by decide +kernel
+
 /-- spec 017 FR2, spec 017 FR23: the Record that the chapter has a table for has its three fields, and that of a duration is gone. -/
 theorem records_of_the_chapter : ((P.members.find? n%"Value Format Record").getD []).map (·.name) = [n%"Format", n%"EpochNanoseconds", n%"IsPlain"] ∧
     (P.members.find? n%"Duration Record").isNone = true ∧ (P.members.find? n%"DateTime Format Record").isSome = true := by decide +kernel

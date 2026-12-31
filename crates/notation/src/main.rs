@@ -255,16 +255,23 @@ fn run(args: &[String]) -> Result<bool> {
             known(&["--lean", "--unread"])?;
             let latest = versions.set(versions::DEFAULT_SET)?.version("ecma262")?;
             let edition = Edition::named(&versions, chosen.map_or(latest, String::as_str))?;
-            let edition = match input {
+            let project = clauses::project(&versions)?;
+            let texts = match input {
                 Some(input) => layers::of_input(edition, input, &versions)?,
-                None => edition,
+                None => vec![edition],
             };
-            let mut units = Units::new(&clauses::project(&versions)?, &edition)?;
+            if command == "units" {
+                let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
+                let all = texts.iter().map(|text| Units::new(&project, text)).collect::<Result<Vec<_>>>()?;
+                marking::print(&all, names, &marking::Asked { lean, unread })?;
+                return Ok(true);
+            }
+            let [edition] = texts.as_slice() else {
+                let names: Vec<&str> = texts.iter().map(|text| text.name.as_str()).collect();
+                bail!("`--edition` has to say which text of it: {}", names.join(" or "));
+            };
+            let mut units = Units::new(&project, edition)?;
             match (command.as_str(), names.as_slice()) {
-                ("units", _) => {
-                    let (lean, unread) = (flags.contains(&"--lean"), flags.contains(&"--unread"));
-                    marking::print(&units, names, &marking::Asked { lean, unread })?;
-                }
                 ("mark", [file]) => marking::mark(&units, &edition::read(Path::new(file))?)?,
                 ("mark", _) => bail!("`mark` needs a file with a unit and its mark on each line"),
                 _ => {
@@ -426,6 +433,7 @@ fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Res
         after: edition.after.iter().map(|text| text.name.clone()).collect(),
         whose,
         parts: corrections::apply(read.transcribed.clone(), &own)?,
+        shown: read.shown_before()?,
         ours: program::own_operations(&read.book.operations[before.operations.len()..]),
         host: Meanings(&read.book.types).of_host(&read.book.host[before.host.len()..])?,
         instead: edition.instead()?,

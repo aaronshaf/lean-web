@@ -10,6 +10,8 @@ use crate::check;
 use crate::clauses::{lines_of, with_marks};
 use crate::draft;
 use crate::edition::{self, Edition, Transcribed};
+use crate::file::Clause;
+use crate::later;
 use crate::phrase::Phrasebook;
 use crate::spec::Spec;
 
@@ -30,6 +32,23 @@ impl Read {
             false => drafted(edition, &book)?,
         };
         Ok(Read { edition: edition.clone(), book, transcribed, named: BTreeSet::new() })
+    }
+
+    /// The clauses of which the text shows only what it changes, as it shows them without its changes.
+    pub fn shown_before(&self) -> Result<Vec<Clause>> {
+        let is_one = |id: &str| {
+            let mut all = self.transcribed.iter().flat_map(|part| &part.clauses);
+            all.any(|clause| clause.id == id && later::is_shown_in_part(clause))
+        };
+        if !self.transcribed.iter().flat_map(|part| &part.clauses).any(later::is_shown_in_part) {
+            return Ok(vec![]);
+        }
+        let mut out = Vec::new();
+        for (_, draft) in drafts(&self.edition, &self.book, &self.edition.text_before()?)? {
+            // What it puts in is not there, and a chapter that has only that says nothing.
+            out.extend(draft.clauses.into_iter().filter(|clause| is_one(&clause.id)));
+        }
+        Ok(out)
     }
 
     /// Say how much there is of it.
@@ -59,19 +78,24 @@ impl Read {
     }
 }
 
+/// Each part of a later text as it is read, but for the chapters about another standard.
+fn drafts(edition: &Edition, book: &Phrasebook, spec: &Spec) -> Result<Vec<(edition::Part, draft::Draft)>> {
+    let names = edition.names(spec, book)?;
+    let parts: Vec<edition::Part> =
+        edition::parts(spec).into_iter().filter(|part| !edition.leaves_out(&part.top)).collect();
+    let drafts = in_parallel(&parts, |part| draft::draft(book, &names, part.text(spec)));
+    Ok(parts.into_iter().zip(drafts).collect())
+}
+
 /// The parts of a later text whose notation is not committed: they are read from the text again each time, and every line has to be read.
 /// `marks.txt` has the marks of its sentences, since it has no layouts that could have them.
 fn drafted(edition: &Edition, book: &Phrasebook) -> Result<Vec<Transcribed>> {
     let spec = edition.text()?;
-    let names = edition.names(&spec, book)?;
     let mut wanted = marks_of(&edition.marks()?)?;
     let texts = lines_of(&spec);
     let mut out = Vec::new();
     let mut problems = Vec::new();
-    let parts: Vec<edition::Part> =
-        edition::parts(&spec).into_iter().filter(|part| !edition.leaves_out(&part.top)).collect();
-    let drafts = in_parallel(&parts, |part| draft::draft(book, &names, part.text(&spec)));
-    for (part, draft) in parts.into_iter().zip(drafts) {
+    for (part, draft) in drafts(edition, book, &spec)? {
         problems
             .extend(draft.problems.iter().map(|problem| format!("{}: {}", problem.place, problem.message)));
         let (id, top, layout) = (part.id, part.top, draft.layout.join("\n") + "\n");

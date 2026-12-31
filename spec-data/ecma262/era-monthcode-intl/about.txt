@@ -1,0 +1,10 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: What Intl era and monthCode changes in ECMA-402
+input: tc39-intl-era-monthcode
+file: spec.emu
+edition: es2026
+after: temporal, era-monthcode, ecma402/13, temporal-intl
+without: ecma402-locales-currencies-tz is about calendars, and in era-monthcode
+without: ecma402-locale-sensitive-functions is about calendars, and in era-monthcode
+without: normative-references is about calendars, and in era-monthcode
+differs: sec-createdatetimeformat #a9d75aa3557706c1

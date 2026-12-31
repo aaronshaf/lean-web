@@ -1,0 +1,10 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+sec-ecma402-intl.datetimeformat-internal-slots/prose-1 d0a1e4ee7fe69651 notation
+sec-ecma402-intl.datetimeformat-internal-slots/prose-2 7aa5b9fa0a745794 notation
+sec-ecma402-intl.datetimeformat-internal-slots/prose-3 1928df81a3ea18d3 notation
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-1 7e74d976cc993c71 notation
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-2 c6be884e4a342b0d notation
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-3 0561834b2b0286db notation
+sec-internal-slots/prose-1 d0a1e4ee7fe69651 notation

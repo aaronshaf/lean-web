@@ -60,12 +60,15 @@ after: temporal, ecma402/13
 takes-away: sec-formatoffsettimezoneidentifier of ecma402/13, for Temporal's has it with one parameter more
 ```
 
+A chapter need not be a file: `era-monthcode` and `era-monthcode-intl` are both `spec.emu`, and each leaves out the chapters that the other has. A chapter that nobody has is an error.
+
 - **`input` and `file`** say where its text is, and `edition` what it adds to. `after` has the later texts that it is written for as well: it is read with their names and words, and what it changes is a clause of the last of them that has one with that id. `without` names a chapter that is about another standard, which can be a text of its own.
 - **It uses the edition's words**, and `phrasebook.txt` has those that are its own. Its `corrections.txt` is like that of an edition.
 - **A sentence can say it, too**: “This definition supersedes the one provided in …” is the fact `supersedes(~sec-date~)`, and its clause `clause sup-date takes the place of sec-date`. It has all of its steps then, and none of the old ones to compare.
 - **Between `<ins>` and `</ins>`** it has what it adds to the edition's text, and between `<del>` and `</del>` what it takes out: it is read with these changes made.
 - **A clause can change one of the edition**: its id is that clause's, now or in `oldids`, or its heading is a link there. The notation says so, `clause sec-temporal-date in the place of sec-date`. One with `[...]` in it, or with rows of a table and no headings, adds to the clause: `clause sec-more-sizes adds to sec-sizes`. A production that takes the place of another in words only has a line `instead`, with a number that is made of the one that is there.
 - **What it says again is no change.** In a clause that adds to another one, a sentence that stands there already only shows where the changes are. A table that the new steps of a clause look something up in stays, though the text does not show it again.
+- **It can show only the beginning of an algorithm** and say that the rest is unchanged (“Intl era and monthCode”, CreateDateTimeFormat). What is new there stands behind the step that the text shows in front of it, also when another text changed the steps after this one was written, and all else stays with its corrections. What it takes out there is an error: nobody has said yet what that means where the steps are others.
 - **A text can take a clause of another one away.** It strikes it: a clause between `<del>` and `</del>` has the id of the other one, or that and `-deleted`. What goes although the text does not say so has a line `takes-away` with the reason. The clauses in it have to go, too.
 - **An operation of our own goes where its text is there.** A text can call one of a text that it does without, and its phrasebook has steps of our own for it then. A program with both texts has that of the text, when the two have the same header.
 - **Its corrections can be about a clause of an earlier text** that it says nothing about, where what it changes elsewhere asks for that. The program with both has them, and the one of the earlier text alone does not.
@@ -88,7 +91,7 @@ A clause is read without those inside of it, which have to be named, too. One wi
 Next: next in lean/Ecma/Gen/Es2026/AnnexB/Next
 Next.Later: temporal, era-monthcode in lean/Ecma/Gen/Es2026/AnnexB/Next/Later
 Intl: ecma402/13 in lean/Intl/Gen
-Next.Later.Intl: ecma402/13, temporal-intl in lean/Intl/Gen/Next/Later
+Next.Later.Intl: ecma402/13, temporal-intl, era-monthcode-intl in lean/Intl/Gen/Next/Later
 ```
 
 A line has the name of the layer, the texts that it adds in their order, and where its modules go, which is a directory of the same name. `Next.Later` is inside of `Next`: it has the texts of that one first, and defines only what is not the same as there. So there is a program with the draft's features and no text whose words must not be in a release, and one with Temporal on top of it. The programs without a text are the same whether it is there or not: what is made of a text whose words must not be in a release is in modules that no release has, and in no other (spec 003 FR14, spec 007 FR12). `gen` goes on without a later text that is not fetched and without the layers that have it, and says so; `gen --check` does not. A later text changes the edition first, and Annex B changes what comes of that. It applies to modules, and Annex B doesn't: a layer whose texts change what a |Module| can have in it has a grammar for modules, too, `ModuleGrammar`.

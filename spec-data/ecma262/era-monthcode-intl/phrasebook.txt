@@ -1,0 +1,9 @@
+# The words that the two chapters of "Intl era and monthCode" about ECMA-402 use beside those of ES2026, ECMA-402 and Temporal, each by its place in the text (docs/notation.md,
+# "Words by their place").
+
+[typenames]
+rounding mode = String | ~ceil~ | ~floor~ | ~expand~ | ~trunc~ | ~half-ceil~ | ~half-floor~ | ~half-expand~ | ~half-trunc~ | ~half-even~
+
+[line]
+note "a message for whoever writes the program: no program can see whether there is one"
+  @sec-createdatetimeformat:29.4-122 #d9813872e3032190

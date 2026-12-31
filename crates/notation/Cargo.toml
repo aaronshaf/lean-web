@@ -18,7 +18,8 @@ versions.workspace = true
 
 # What `cargo xtask coverage` gives to `notation coverage` (spec 004 FR25): ECMA-262, and every text of the web that no other crate names.
 [package.metadata.coverage]
-inputs = ["ecma262"]
+# The main file of "Intl era and monthCode" is `spec.emu`.
+inputs = ["ecma262", "tc39-intl-era-monthcode"]
 every = ["*.html"]
 beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "--lean", "--text", "ecma262-draft", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
 # Marks can name the Lean of every sub-project, too.

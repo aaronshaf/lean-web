@@ -119,7 +119,7 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
     let ours: Vec<Edition> = [edition].into_iter().chain(later).collect();
     let project = crate::clauses::project(versions)?;
     for text in ours.iter().filter(|text| wanted.contains_key(text.input.as_str())) {
-        out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours));
+        out.extend(own_units(Units::new(&project, text)?.all()?, text, &ours)?);
         let spec = text.text()?;
         let files = spec.imports.iter().map(String::as_str).chain([crate::spec::MAIN]);
         read.entry(text.input.clone()).or_default().extend(files.map(|name| (text.page(name), 0)));
@@ -150,16 +150,39 @@ pub fn print(versions: &Versions, inputs: &[&str]) -> Result<bool> {
 }
 
 /// The units of a text without those of a file in it that is a text of its own: a chapter of Temporal amends ECMA-402, and is counted as that. Whoever writes
-/// ECMA-402 writes that chapter, too.
-pub fn own_units(units: Vec<Unit>, text: &Edition, all: &[Edition]) -> Vec<Unit> {
-    let others = all.iter().filter(|other| other.input == text.input && other.name != text.name);
-    let files: Vec<&Path> = others.map(|other| Path::new(&other.file)).collect();
-    let own = units.into_iter().filter(|unit| !files.contains(&unit.page.as_path()));
-    own.map(|unit| {
-        let is_of_402 = unit.text == "tc39-temporal" && unit.page.ends_with(AMENDS_402);
-        Unit { subsystem: is_of_402.then_some("Intl").or(unit.subsystem), ..unit }
-    })
-    .collect()
+/// ECMA-402 writes that chapter, too. Two texts can also share a file, each with some of its chapters (“Intl era and monthCode”): then a chapter that one of
+/// them leaves out is counted with the other.
+pub fn own_units(units: Vec<Unit>, text: &Edition, all: &[Edition]) -> Result<Vec<Unit>> {
+    let others = || all.iter().filter(|other| other.input == text.input && other.name != text.name);
+    let files: Vec<&Path> =
+        others().filter(|other| other.file != text.file).map(|other| Path::new(&other.file)).collect();
+    let beside: Vec<&Edition> = others().filter(|other| other.file == text.file).collect();
+    // The chapters of another text, each with the ids of what is in it.
+    let mut theirs: BTreeSet<String> = BTreeSet::new();
+    if !beside.is_empty() {
+        for top in text.text()?.clauses.iter().filter(|top| text.leaves_out(&top.id)) {
+            ensure!(
+                beside.iter().any(|other| !other.leaves_out(&top.id)),
+                "no text has the chapter {} of {}",
+                top.id,
+                text.input
+            );
+            let mut inside = Vec::new();
+            top.walk(&mut inside);
+            theirs.extend(inside.into_iter().map(|clause| clause.id.clone()));
+        }
+    }
+    let is_own = |unit: &Unit| {
+        let clause = unit.unit.split('/').next().unwrap_or_default();
+        !files.contains(&unit.page.as_path()) && !theirs.contains(clause)
+    };
+    let own = units.into_iter().filter(is_own);
+    Ok(own
+        .map(|unit| {
+            let is_of_402 = unit.text == "tc39-temporal" && unit.page.ends_with(AMENDS_402);
+            Unit { subsystem: is_of_402.then_some("Intl").or(unit.subsystem), ..unit }
+        })
+        .collect())
 }
 
 /// The chapter of Temporal that amends ECMA-402.

@@ -220,6 +220,11 @@ impl Edition {
         self.text_with(if self.is_later() { Changes::Made } else { Changes::None })
     }
 
+    /// A later text without its changes: what it says was there.
+    pub fn text_before(&self) -> Result<Spec> {
+        self.text_with(Changes::Undone)
+    }
+
     fn text_with(&self, changes: Changes) -> Result<Spec> {
         let spec = Spec::read(&self.source.join(&self.file), changes)?;
         let chosen = self.chosen()?;

@@ -4,8 +4,8 @@ use anyhow::{Context, Result, ensure};
 use units::marks::{Once, Signed, marks};
 
 use crate::clauses::{Units, general_of, lines_of, name_of_sentence, with_marks, with_reference};
-use crate::coverage::Unit;
-use crate::edition::{Transcribed, parts};
+use crate::coverage::{Unit, own_units};
+use crate::edition::{Edition, Transcribed, parts};
 use crate::layout::Words;
 use crate::texts::marks_of;
 
@@ -30,13 +30,19 @@ pub struct Asked {
     pub unread: bool,
 }
 
-/// Print units: those that are named, those of the clauses that are named, or all that wait for something. A line has the unit, its kind,
-/// what it waits for or why it is left out, its mark, and what it says.
-pub fn print(units: &Units, names: &[&str], asked: &Asked) -> Result<()> {
+/// Print units of the texts of an input: those that are named, those of the clauses that are named, or all that wait for something. A line has the unit,
+/// its kind, what it waits for or why it is left out, its mark, and what it says.
+pub fn print(texts: &[Units], names: &[&str], asked: &Asked) -> Result<()> {
     let mut out = String::new();
     let mut once = Once::default();
     let mut found = vec![false; names.len()];
-    for unit in units.all()? {
+    let editions: Vec<Edition> = texts.iter().map(|units| units.read.edition.clone()).collect();
+    let mut all = Vec::new();
+    for units in texts {
+        let own = own_units(units.all()?, &units.read.edition, &editions)?;
+        all.extend(own.into_iter().map(|unit| (units, unit)));
+    }
+    for (units, unit) in all {
         let number = units.library.known.number_of(&unit.unit);
         let mut is_asked = false;
         for (name, found) in names.iter().zip(&mut found) {

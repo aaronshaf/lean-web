@@ -29,6 +29,8 @@ pub struct Later {
     /// Which of these each of their clauses is of, by the ids.
     pub whose: BTreeMap<String, String>,
     pub parts: Vec<Transcribed>,
+    /// Of the clauses that it shows only in part, what it shows of them as they were before its changes.
+    pub shown: Vec<Clause>,
     /// The operations of our own that its phrasebook has.
     pub ours: Option<Transcribed>,
     /// Those that it asks of the host in passing, each with its clause (`[host]`).
@@ -246,6 +248,8 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
                     part.taken.insert(one.id.clone(), text.name.clone());
                     let old = std::mem::replace(&mut part.part.clauses[at], one);
                     let new = &mut part.part.clauses[at];
+                    let shown = text.shown.iter().find(|shown| shown.id == new.id);
+                    goes_on(&old, new, shown).with_context(|| format!("in {}", new.id))?;
                     // A table that the new steps still look something up in stays, though the text does not show it again.
                     let looked =
                         |item: &Item| item.table().is_some_and(|table| looks_up_in(&new.items, &table.id));
@@ -274,6 +278,69 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
         correction.apply(one).with_context(|| format!("the correction {}", correction.name))?;
     }
     Ok(())
+}
+
+/// The steps of an algorithm of which a text shows only the beginning, with the note that the rest of it is unchanged (“Intl era and monthCode”,
+/// CreateDateTimeFormat). `shown` has what it shows of the algorithm as that was before. The text can have been written for other steps than the ones that
+/// are there by now, since a third one changes them, too: so what is new in it goes behind the same step as in the text, and all else stays.
+fn goes_on(old: &Clause, new: &mut Clause, shown: Option<&Clause>) -> Result<()> {
+    fn steps_of<'a>(clause: &'a Clause, name: &str) -> Option<&'a [Line]> {
+        clause.items.iter().find_map(|item| match item {
+            Item::Algorithm(header, steps) if header.name == name => Some(&steps[..]),
+            _ => None,
+        })
+    }
+    for item in &mut new.items {
+        let Item::Algorithm(header, steps) = item else { continue };
+        let Some(last) = steps.iter().position(is_unchanged) else { continue };
+        ensure!(last + 1 == steps.len(), "something stands behind “{UNCHANGED}”");
+        let there = steps_of(old, &header.name)
+            .with_context(|| format!("nothing before has steps for {}", header.name))?;
+        let shown = shown.and_then(|shown| steps_of(shown, &header.name));
+        let shown = shown.context("the text does not say what was there before")?;
+        let gone = shown.iter().find(|step| !steps.contains(step));
+        ensure!(
+            gone.is_none(),
+            "it takes out `{}`, and nobody has said what that means here",
+            gone.map_or(String::new(), |line| print::step(&line.step))
+        );
+        let mut whole = there.to_vec();
+        let mut before: Option<&Line> = None;
+        for step in &steps[..last] {
+            if !shown.contains(step) {
+                let at = match before {
+                    Some(before) => {
+                        whole.iter().rposition(|line| line == before).with_context(|| {
+                            format!(
+                                "nothing there is `{}`, behind which something new stands",
+                                print::step(&before.step)
+                            )
+                        })? + 1
+                    }
+                    None => 0,
+                };
+                whole.insert(at, step.clone());
+            }
+            before = Some(step);
+        }
+        *steps = whole;
+    }
+    Ok(())
+}
+
+/// How a text says that an algorithm goes on as it did.
+const UNCHANGED: &str = "Rest of algorithm unchanged.";
+
+fn is_unchanged(line: &Line) -> bool {
+    line.step.is("note") && line.step.parts()[0].text() == UNCHANGED
+}
+
+/// Whether a text shows only the beginning of an algorithm of a clause.
+pub fn is_shown_in_part(clause: &Clause) -> bool {
+    clause
+        .items
+        .iter()
+        .any(|item| matches!(item, Item::Algorithm(_, steps) if steps.iter().any(is_unchanged)))
 }
 
 /// Whether the steps of these items name a table.
@@ -357,8 +424,8 @@ fn is_there_once(parts: &mut Vec<Part>, text: &Later) -> Result<()> {
     Ok(())
 }
 
-/// Fail when a clause or a production takes the place of one that is corrected: that correction is gone with it. The text can have one with that
-/// name itself. `corrections` has those of every text, by its name. What goes for good needs none.
+/// Fail when a clause or a production takes the place of one that is corrected: that correction is gone with it, but where the text shows only what it
+/// changes and the rest stays. The text can have one with that name itself. `corrections` has those of every text, by its name. What goes for good needs none.
 pub fn keeps_corrections(text: &Later, corrections: &BTreeMap<String, Vec<Correction>>) -> Result<()> {
     let of = |name: &str| corrections.get(name).map(Vec::as_slice).unwrap_or_default();
     let is_lost = |lost: &&Correction| !of(&text.name).iter().any(|own| own.name == lost.name);
@@ -372,7 +439,7 @@ pub fn keeps_corrections(text: &Later, corrections: &BTreeMap<String, Vec<Correc
             bail!("it takes the place of |{name}|, which the correction {} is about", lost.name);
         }
     }
-    let clauses = text.parts.iter().flat_map(|part| &part.clauses);
+    let clauses = text.parts.iter().flat_map(|part| &part.clauses).filter(|clause| !is_shown_in_part(clause));
     for of in clauses.filter_map(|clause| clause.of.as_ref()).filter(|of| !of.adds) {
         if let Some(lost) = of_clause(&of.clause).into_iter().find(is_lost) {
             bail!("it takes the place of {}, which the correction {} is about", of.clause, lost.name);
@@ -1148,6 +1215,57 @@ $n - 2
         assert_eq!(format!("{error:#}"), expected);
     }
 
+    /// spec 010 FR10: a text can show only the beginning of an algorithm and say that the rest is unchanged. What it shows as new stands behind the step that
+    /// it shows in front of it, and all else is as there: also what a third text changed, of which this one says nothing, and a correction.
+    #[test]
+    fn what_a_text_does_not_show_stays() {
+        let texts = Texts::new("rest");
+        let book = BOOK.replace("return $e\n", "@note($t)\n  NOTE: $t:rest\nreturn $e\n");
+        texts.write(&texts.edition.data.join("phrasebook.txt"), &book);
+        let cap = |steps: &str| operation("sec-cap", "Cap ( _n_: an integer )", steps);
+        let (first, last) = ("Let _a_ be _n_ - 1.\n  1. ", "\n  1. Return _b_ - 1.");
+        let old = cap(&format!("{first}Let _b_ be _a_ - 1.{last}"));
+        let caps = texts.another("caps/1", &[&texts.edition], &chapter("sec-caps", &[old]), "");
+        texts.write(
+            &caps.data.join("corrections.txt"),
+            "correction x\n  in sec-cap Cap\n  step 3\n    return b - 1\n  becomes\n    return b - 7\n",
+        );
+        let new = cap(&format!("{first}Let _b_ be _a_ - <del>1</del><ins>2</ins>.{last}"));
+        let after = [&texts.edition, &caps];
+        let amended = texts.another("amended", &after, &chapter("sec-amended", &[new]), "");
+        let after = [&texts.edition, &caps, &amended];
+        let shows = |steps: &str| {
+            let steps = cap(&format!("{steps}\n  1. NOTE: {UNCHANGED}"));
+            let seals = texts.another("seals", &after, &chapter("sec-seals", &[steps]), "");
+            let made = texts.made_of(&[&caps, &amended, &seals], "Later: caps/1, amended, seals");
+            made.map(|made| lean(&made, "AnnexB/Later/Caps/Cap.lean")).map_err(|error| format!("{error:#}"))
+        };
+        // The second text shows the last step as well, so it says that it knows of the correction.
+        assert!(shows("Let _a_ be _n_ - 1.").unwrap_err().contains("which the correction x is about"));
+        let text = edition::read(&caps.data.join("corrections.txt")).expect("it is there");
+        texts.write(&amended.data.join("corrections.txt"), &text);
+        let own = shows(&format!("{first}<ins>Let _c_ be _a_ - 4.</ins>")).expect("it reads");
+        let steps: Vec<&str> = own.split(".let_ ").skip(1).collect();
+        let [a, c, b] = steps.as_slice() else { panic!("not three names in {own}") };
+        assert!(a.contains("n%\"a\"") && c.contains("n%\"c\"") && c.contains(" 4"), "{own}");
+        assert!(b.contains("n%\"b\"") && b.contains(" 2") && b.contains(" 7"), "{own}");
+        // A new step in front of all others.
+        let own = shows("<ins>Let _c_ be 4.</ins>\n  1. Let _a_ be _n_ - 1.").expect("it reads");
+        assert!(
+            own.find("n%\"c\"").expect("it is there") < own.find("n%\"a\"").expect("it is there"),
+            "{own}"
+        );
+        let error = shows(&format!("{first}Let _b_ be _a_ - 1.\n  1. <ins>Let _c_ be 4.</ins>")).unwrap_err();
+        assert!(
+            error.contains("nothing there is `let b = a - 1`, behind which something new stands"),
+            "{error}"
+        );
+        let error = shows("<del>Let _a_ be _n_ - 1.</del>\n  1. <ins>Let _a_ be 4.</ins>").unwrap_err();
+        assert!(error.contains("it takes out `let a = n - 1`"), "{error}");
+        let error = shows(&format!("{first}NOTE: {UNCHANGED}")).unwrap_err();
+        assert!(error.contains("something stands behind"), "{error}");
+    }
+
     /// spec 010 FR10: a text can take a clause of another one away: one that it strikes, or one for which `about.txt` has a reason.
     #[test]
     fn a_text_takes_a_clause_away() {
@@ -1387,6 +1505,7 @@ $n - 2
             after: vec!["es".to_string()],
             whose: BTreeMap::new(),
             parts: vec![part(items)],
+            shown: vec![],
             ours: None,
             host: vec![],
             instead: vec![],
@@ -1547,7 +1666,7 @@ $n - 2
         let of = |text: &Edition, all: &[Edition]| -> BTreeSet<String> {
             let units = Units::new(&Known::default(), text).and_then(|units| units.all());
             let units = coverage::own_units(units.expect("they are counted"), text, all);
-            units.into_iter().map(|unit| unit.unit).collect()
+            units.expect("each chapter has a text").into_iter().map(|unit| unit.unit).collect()
         };
         let alone = of(&proposal, std::slice::from_ref(&proposal));
         assert!(alone.contains("sec-lid") && alone.contains("sec-boxof"), "{alone:?}");
@@ -1557,6 +1676,36 @@ $n - 2
         assert!(own.contains("sec-lid") && own.is_disjoint(&main), "{own:?}");
         assert_eq!(main.union(&own).cloned().collect::<BTreeSet<_>>(), alone);
         assert!(!of(&texts.edition, &both).is_empty());
+    }
+
+    /// spec 010 FR10, spec 004 FR25: two texts can have chapters of the same file, each those that the other leaves out, and each unit is counted once.
+    #[test]
+    fn two_texts_can_share_a_file() {
+        let texts = Texts::new("shared");
+        texts.change("spec.html", "Whatever stands here is not read.", "Return 1.");
+        let proposal = Edition { input: "example-lids".to_string(), ..texts.proposal.clone() };
+        let of = |without: &[&str]| {
+            let data = texts.proposal.data.with_file_name("elsewhere");
+            texts.write(&data.join("phrasebook.txt"), "");
+            texts.write(&data.join("about.txt"), "");
+            let (name, without) =
+                ("elsewhere".to_string(), without.iter().map(|top| top.to_string()).collect());
+            let other = Edition { name, data, without, ..proposal.clone() };
+            let both = [texts.edition.clone(), proposal.clone(), other];
+            let own = |text: &Edition| -> Result<BTreeSet<String>> {
+                let units = Units::new(&Known::default(), text)?.all()?;
+                let own = coverage::own_units(units, text, &both)?;
+                Ok(own.into_iter().map(|unit| unit.unit).collect())
+            };
+            (own(&proposal), own(&both[2]))
+        };
+        let (main, other) = of(&["sec-lids", "sec-amendments"]);
+        let (main, other) = (main.expect("they are counted"), other.expect("they are counted"));
+        assert!(main.contains("sec-lid") && main.contains("sec-boxof"), "{main:?}");
+        assert_eq!(other, BTreeSet::from(["sec-elsewhere-more".to_string()]));
+        assert!(!main.contains("sec-elsewhere-more"), "{main:?}");
+        let error = of(&["sec-lids", "sec-amendments", "sec-elsewhere"]).0.expect_err("nobody has it");
+        assert_eq!(error.to_string(), "no text has the chapter sec-elsewhere of example-lids");
     }
 
     /// spec 010 FR7, FR10, spec 012 FR8: a correction that only some profiles have is listed with the layer that has it, and not with the edition,

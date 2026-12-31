@@ -3,7 +3,7 @@
 # to be read again. A sentence of the phrasebook has its words as its name.
 It_performs_the_following_steps_when_called: 8d2f5b541319b1b6 intl
 description 988dd3c0e57329b7 intl
-normative-references/definition-1 4de8db3cb90c85f7 intl
+normative-references/definition-1 65dfbb85ad761252 notation
 normative-references/prose-1 3ef4a88e1dcde974 intl
 normative-references/prose-10 17568742286c20fb intl
 normative-references/prose-11 5bd6094ebfb58eae intl
