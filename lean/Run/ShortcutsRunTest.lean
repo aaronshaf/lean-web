@@ -14,7 +14,7 @@ open EcmaEngine.ShortcutCorrect (HasShortcuts)
 
 set_option maxRecDepth 100000
 
-theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : (linkedParts es parser).map (fun p => (p.1, p.2.head?)) = some (partsOf Es2026, some none))
+theorem of_linked {es : Notation.Program} {parser : ParserOps} {P : Machine.Program} (h : (linkedParts es parser).map (fun p => (p.1, p.2.1, p.2.2.head?)) = some (partsOf Es2026, Es2026.def? n%"NewDeclarativeEnvironment", some none))
     (hp : Test262.withHost es parser = .ok P) : HasThem P ∧ HasShortcuts P := by
   unfold linkedParts at h
   rw [hp] at h
@@ -29,8 +29,8 @@ theorem what_runs_has_the_steps (x : Profile) (P : Machine.Program) (h : Later.p
     intro h
     unfold Test262.program? at h
     split at h
-    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.head?)) = _) (withAnnexB _) (withAnnexB_with_zones _) _) h
-    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.head?)) = _) (published _) (published_with_zones _) _) h
+    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.1, p.2.2.head?)) = _) (withAnnexB _) (withAnnexB_with_zones _) _) h
+    · exact of_linked (in_all_zones (true_ := fun parts => parts.map (fun p => (p.1, p.2.1, p.2.2.head?)) = _) (published _) (published_with_zones _) _) h
   rcases h with h | h
   · unfold Later.program? at h
     split at h

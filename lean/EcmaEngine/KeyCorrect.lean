@@ -1,6 +1,7 @@
 import EcmaEngine.DecimalCorrect
 import EcmaEngine.Ends
 import EcmaEngine.NameCorrect
+import EcmaEngine.PointsCorrect
 import EcmaEngine.UntilCorrect
 
 /-!
@@ -29,6 +30,7 @@ def decimals : List Name := [n%"StringNumericLiteral.2", n%"StrNumericLiteral.1"
 structure HasKeys (P : Machine.Program) : Prop where
   steps : ∀ a ∈ keying, P.def? a = (Es2026.def? a).map Def.plain
   names : HasNames P
+  points : Points.HasPoints P
   early : ∀ a ∈ decimals, P.earlyErrors.find? a = none
 
 theorem HasKeys.fetch (has : HasKeys P) {a : AlgId} (ha : a ∈ keying) (pc : Nat) : Machine.fetch P a pc = Machine.fetch Es2026 a pc := fetch_same (has.steps a ha) pc
@@ -374,102 +376,6 @@ theorem encode_digits : ∀ us : List Nat, (∀ u ∈ us, 48 ≤ u ∧ u ≤ 57)
         unfold Prim.codePointsOf
         simp only [this, Bool.false_and, h₂]
 
-section
-variable (has : HasKeys P)
-include has
-
-/-- CodePointAt (§11.1.4), where a decimal digit is. -/
-theorem point_at {s : M.Str} {i u : Nat} (h : (M.strUnits s)[i]? = some u) (hu : 48 ≤ u ∧ u ≤ 57) : EndsIn P H cx σ n%"CodePointAt" [.str s, Prim.nat i] fun v σ' =>
-    Keeps σ σ' ∧ ∃ r, v = .record r ∧ M.field σ' r n%"CodePoint" = Prim.nat u ∧ M.field σ' r n%"CodeUnitCount" = Prim.nat 1 := by
-  have at_ := has.fetch (a := n%"CodePointAt") (by decide)
-  have less : i < (M.strUnits s).length := (List.getElem?_eq_some_iff.1 h).1
-  refine ⟨_, has.steps n%"CodePointAt" (by decide), rfl, rfl, .eval (at_ 0) (v := Prim.nat (M.strLength s)) (fun E _ => rfl) (.assert (at_ 1) (fun E _ => ?_) ?_)⟩
-  · refine test_and (b := true) (b' := true) (σ₁ := σ) (σ₂ := σ) ?_ (fun _ => ?_) nofun
-    · exact (test_compare .ge (a := i) (b := 0) rfl rfl).trans (congrArg (Res.ok · σ) (decide_eq_true (by omega)))
-    · exact (test_compare .lt (a := i) (b := M.strLength s) rfl rfl).trans (congrArg (Res.ok · σ) (decide_eq_true (by rw [M.laws.strLength_eq]; omega)))
-  refine .eval (at_ 2) (v := Prim.nat u) (fun E _ => ?_) (.eval (at_ 3) (v := Prim.nat u) (fun E _ => rfl) (.yes (at_ 4) (fun E _ => ?_) (.ret (at_ 5) (fun E _ =>
-    eval_record (vs := [Prim.nat u, Prim.nat 1, .bool false]) rfl rfl) ⟨.alloc _ _ _, _, rfl, ?_, ?_⟩)))
-  · show (match M.strUnit s i with | some u => Prim.pure (Prim.nat u) σ | none => _) = _
-    rw [M.laws.strUnit_eq, h]; rfl
-  · refine test_not (b := false) ?_
-    show Res.ok (match Nat.ble 0xD800 u && Nat.ble u 0xDBFF with | true => true | false => match Nat.ble 0xDC00 u && Nat.ble u 0xDFFF with | true => true | false => false) σ = _
-    have h₁ : Nat.ble 0xD800 u = false := by rw [← Bool.not_eq_true, Nat.ble_eq]; omega
-    have h₂ : Nat.ble 0xDC00 u = false := by rw [← Bool.not_eq_true, Nat.ble_eq]; omega
-    rw [h₁, h₂]; rfl
-  · exact field_new (names := [n%"CodePoint", n%"CodeUnitCount", n%"IsUnpairedSurrogate"]) (vs := [Prim.nat u, Prim.nat 1, .bool false]) (by decide) (Nat.le_refl 3) _
-  · exact field_new (names := [n%"CodePoint", n%"CodeUnitCount", n%"IsUnpairedSurrogate"]) (vs := [Prim.nat u, Prim.nat 1, .bool false]) (by decide) (Nat.le_refl 3) _
-
-/-- The loop of StringToCodePoints (§11.1.5): the List `r` has the digits before `i`, and nothing that was in the store `σ₀` is another one. -/
-theorem points_loop {σ₀ : M.Store} {s : M.Str} {r : Ref} (new : M.contents σ₀ r = .none M.toSorts) (hu : ∀ u ∈ M.strUnits s, 48 ≤ u ∧ u ≤ 57) : ∀ (left i : Nat) (σ : M.Store) (L : Locals M),
-    i + left = (M.strUnits s).length → Keeps σ₀ σ → M.kind σ r ≠ none → M.elems σ r = ((M.strUnits s).take i).map Prim.nat → L.size = 6 → local? L 0 = .str s → local? L 1 = .list r →
-    local? L 2 = Prim.nat (M.strLength s) → local? L 3 = Prim.nat i →
-    Ends P H cx K σ n%"StringToCodePoints" 3 L fun v σ' => Keeps σ₀ σ' ∧ v = .list r ∧ IsList σ' r ((M.strUnits s).map Prim.nat)
-  | 0, i, σ, L, hi, hk, hr, he, _, _, h1, h2, h3 => by
-    have at_ := has.fetch (a := n%"StringToCodePoints") (by decide)
-    refine .no (at_ 3) (fun E _ => ?_) (.ret (at_ 8) (fun E _ => eval_var h1 nofun) ⟨hk, rfl, fun e => hr (congrArg Contents.kind e), ?_⟩)
-    · exact (test_compare .lt (a := i) (b := M.strLength s) (eval_var h3 nofun) (eval_var h2 nofun)).trans (congrArg (Res.ok · σ) (decide_eq_false (by rw [M.laws.strLength_eq]; omega)))
-    · rw [he, List.take_of_length_le (by omega)]
-  | left + 1, i, σ, L, hi, hk, hr, he, hs, h0, h1, h2, h3 => by
-    have at_ := has.fetch (a := n%"StringToCodePoints") (by decide)
-    have there : (M.strUnits s)[i]? = some (M.strUnits s)[i] := List.getElem?_eq_getElem (by omega)
-    refine .yes (at_ 3) (fun E _ => ?_) ?_
-    · exact (test_compare .lt (a := i) (b := M.strLength s) (eval_var h3 nofun) (eval_var h2 nofun)).trans (congrArg (Res.ok · σ) (decide_eq_true (by rw [M.laws.strLength_eq]; omega)))
-    refine .gives (at_ 4) (vs := [.str s, Prim.nat i]) (fun E _ => ?_) (point_at has there (hu _ (List.getElem_mem _))) fun v σ₁ ⟨hk₁, d, e, hc, hn⟩ => ?_
-    · show prependTo (local? L 0) (prependTo (local? L 3) (.ok [] σ)) = _
-      rw [h0, h3]; rfl
-    subst e
-    have old : M.contents σ r ≠ .none M.toSorts := fun e => hr (congrArg Contents.kind e)
-    have same := hk₁ r old
-    have hr₁ : M.kind σ₁ r ≠ none := by rw [show M.kind σ₁ r = M.kind σ r from congrArg Contents.kind same]; exact hr
-    have pushed := M.laws.push_eq σ₁ r (Prim.nat (M.strUnits s)[i]) hr₁
-    have at_r : M.contents (M.push σ₁ r (Prim.nat (M.strUnits s)[i])) r = { M.contents σ₁ r with elems := M.elems σ₁ r ++ [Prim.nat (M.strUnits s)[i]] } := by
-      rw [pushed r, ite_eq_left rfl]
-    have h1' : local? (setLocal L 4 (.record d)) 1 = .list r := (local?_apart _ (by decide)).trans h1
-    have h4 : local? (setLocal L 4 (.record d)) 4 = .record d := local?_same _ (by rw [hs]; decide)
-    refine .act (at_ 5) (vs := [Prim.nat (M.strUnits s)[i], .list r]) (σ' := M.push σ₁ r (Prim.nat (M.strUnits s)[i])) (fun E _ => ?_) (fun E _ => rfl) ?_
-    · refine evalArgs_one (eval_field (eval_var h4 nofun) hc nofun) ?_
-      show prependTo (local? (setLocal L 4 (.record d)) 1) (.ok [] σ₁) = _
-      rw [h1']; rfl
-    have hd : M.field (M.push σ₁ r (Prim.nat (M.strUnits s)[i])) d n%"CodeUnitCount" = Prim.nat 1 := by
-      have : M.fields (M.push σ₁ r (Prim.nat (M.strUnits s)[i])) d = M.fields σ₁ d := by
-        show (M.contents _ d).fields = _
-        rw [pushed d]; split
-        · next e => subst e; rfl
-        · rfl
-      rw [M.laws.fields_eq, this, ← M.laws.fields_eq]; exact hn
-    refine .eval (at_ 6) (v := Prim.nat (i + 1)) (σ' := M.push σ₁ r (Prim.nat (M.strUnits s)[i])) (fun E _ => ?_) (.loop (at_ 7) ?_)
-    · exact eval_add (a := i) (b := 1) (eval_var ((local?_apart _ (by decide)).trans h3) nofun) (eval_field (eval_var h4 nofun) hd nofun)
-    refine points_loop new hu left (i + 1) _ _ (by omega) ?_ ?_ ?_ (by rw [size_setLocal, size_setLocal, hs]) ?_ ?_ ?_ ?_
-    · intro x hx
-      rw [pushed x, ite_eq_right (by rintro rfl; exact hx new)]
-      exact (hk.trans hk₁) x hx
-    · show (M.contents _ r).kind ≠ none
-      rw [at_r]; exact hr₁
-    · show (M.contents _ r).elems = _
-      rw [at_r]
-      show M.elems σ₁ r ++ _ = _
-      rw [show M.elems σ₁ r = M.elems σ r from congrArg Contents.elems same, he, List.take_add_one, there, List.map_append]; rfl
-    · exact (local?_apart _ (by decide)).trans ((local?_apart _ (by decide)).trans h0)
-    · exact (local?_apart _ (by decide)).trans h1'
-    · exact (local?_apart _ (by decide)).trans ((local?_apart _ (by decide)).trans h2)
-    · exact local?_same _ (by rw [size_setLocal, hs]; decide)
-
-/-- StringToCodePoints (§11.1.5) of decimal digits. -/
-theorem points_of {s : M.Str} (hu : ∀ u ∈ M.strUnits s, 48 ≤ u ∧ u ≤ 57) :
-    EndsIn P H cx σ n%"StringToCodePoints" [.str s] fun v σ' => Keeps σ σ' ∧ ∃ r, v = .list r ∧ IsList σ' r ((M.strUnits s).map Prim.nat) := by
-  have at_ := has.fetch (a := n%"StringToCodePoints") (by decide)
-  obtain ⟨r, σ₁, h₁, l₁⟩ := newList_makes σ ([] : List (Value M))
-  have isL := IsList.of l₁
-  refine ⟨_, has.steps n%"StringToCodePoints" (by decide), rfl, rfl, .eval (at_ 0) (v := .list r) (σ' := σ₁) (fun E _ => h₁) (.eval (at_ 1) (v := Prim.nat (M.strLength s)) (fun E _ => rfl)
-    (.eval (at_ 2) (v := Prim.nat 0) (fun E _ => rfl) ?_))⟩
-  have hk : M.kind σ₁ r ≠ none := by
-    have := l₁.2 r
-    rw [ite_eq_left rfl] at this
-    show (M.contents σ₁ r).kind ≠ none
-    rw [this]; exact nofun
-  exact (points_loop (K := anywhere) has l₁.1 hu _ 0 σ₁ _ (Nat.zero_add _) (.list l₁) hk isL.2 rfl rfl rfl rfl rfl).imp fun v σ' ⟨hk, e, hl⟩ => ⟨hk, r, e, hl⟩
-end
-
 /-- The text that is parsed is not that of a direct eval in strict mode code, for what is below ParseText. -/
 def noStrictEval (P : Machine.Program) (fs : List (Frame M.toSorts)) : Prop := isStrictEval P fs = false
 
@@ -484,8 +390,10 @@ theorem parses {s : M.Str} {i n : Nat} {root : ParseNode} (hi : Prim.arrayIndex?
   have at_ := has.fetch (a := n%"ParseText") (by decide)
   have digits := digits_of_index hi
   obtain ⟨same₁, same₂⟩ := encode_digits _ digits
-  refine .yes (at_ 0) (fun E _ => rfl) (.gives (at_ 1) (vs := [.str s]) (fun E _ => rfl) (points_of has digits) fun v σ₁ ⟨hk, r, e, hl⟩ => ?_)
+  refine .yes (at_ 0) (fun E _ => rfl) (.gives (at_ 1) (vs := [.str s]) (fun E _ => rfl) (Points.points_of has.points s) fun v σ₁ ⟨hk, r, e, _, hl⟩ => ?_)
   subst e
+  rw [same₂] at hl
+  replace hl : IsList σ₁ r _ := ⟨fun e => absurd (congrArg Contents.kind (hl.symm.trans e)) nofun, congrArg Contents.elems hl⟩
   let t := (M.alloc σ₁ n%"Source Text" [(n%"Text", .text (M.strOfUnits (M.strUnits s)))]).1
   let σ₂ := (M.alloc σ₁ n%"Source Text" [(n%"Text", .text (M.strOfUnits (M.strUnits s)))]).2
   let σ₃ := M.setField σ₂ t n%"Root" (.node t root)
@@ -584,6 +492,22 @@ theorem index_of {s : M.Str} {n : Nat} (h : parsedIndex P s = some n) :
       rw [eval_prim (evalArgs_one whole rfl)]; rfl
     · refine (eval_modulo (a := n) (b := 4294967296) (by decide) rfl (eval_pow (a := 2) (n := 32) (by decide) bits rfl rfl)).trans ?_
       rw [Int.emod_eq_of_lt (Int.natCast_nonneg _) (by omega)]
+
+/-- spec 011 FR4, spec 002 FR3 (§7.1.7): ToUint32 of the text of an array index returns the Number of it, as the program's parser finds it. -/
+theorem index_numbers_are_the_steps {P' : Machine.Program} (hP : P'.parser = P.parser) {vs : List (Value M)} {v : Value M} (ha : Shortcut.indexNumber.answer P' cx vs σ = (some v, σ')) :
+    StepsGive P H cx σ n%"ToUint32" vs v σ' := by
+  unfold Shortcut.answer at ha
+  simp only at ha
+  split at ha
+  case h_2 => cases ha
+  next s =>
+  split at ha
+  case h_2 => cases ha
+  next n hn =>
+  cases ha
+  have hn : parsedIndex P s = some n := by rw [← hn]; unfold parsedIndex; rw [hP]
+  refine EndsIn.steps ((index_of has hn).imp fun w σ₁ ⟨hk, e⟩ => ?_)
+  subst e; exact .normal (.alone rfl hk)
 end
 
 end EcmaEngine.ShortcutCorrect.Keys

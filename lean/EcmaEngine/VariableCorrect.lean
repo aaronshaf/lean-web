@@ -24,7 +24,8 @@ def kinds : List Name := [n%"Declarative Environment Record", n%"Function Enviro
 
 /-- The methods that are called of them, and the algorithm that each is. -/
 def methods : List (Name × AlgId) := [(n%"HasBinding", n%"Declarative Environment Record.HasBinding"),
-  (n%"GetBindingValue", n%"Declarative Environment Record.GetBindingValue"), (n%"SetMutableBinding", n%"Declarative Environment Record.SetMutableBinding")]
+  (n%"GetBindingValue", n%"Declarative Environment Record.GetBindingValue"), (n%"SetMutableBinding", n%"Declarative Environment Record.SetMutableBinding"),
+  (n%"CreateMutableBinding", n%"Declarative Environment Record.CreateMutableBinding"), (n%"InitializeBinding", n%"Declarative Environment Record.InitializeBinding")]
 
 /-- Whether the schema `k` is `schema` or a subclass of it, in a program (`isSubschema`). -/
 def isBelow (P : Machine.Program) (schema : Name) : (fuel : Nat) → (k : Name) → Bool

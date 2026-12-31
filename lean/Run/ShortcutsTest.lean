@@ -17,7 +17,9 @@ open EcmaEngine.ComparisonCorrect (HasThem)
 open EcmaEngine.ShortcutCorrect (HasNames HasShortcuts operations alternatives rulesAt)
 open EcmaEngine.ShortcutCorrect.Dates (HasDates)
 open EcmaEngine.ShortcutCorrect.Keys (HasKeys decimals)
+open EcmaEngine.ShortcutCorrect.Numbers (HasNumbers)
 open EcmaEngine.ShortcutCorrect.Properties (HasProperties)
+open EcmaEngine.ShortcutCorrect.Turns (HasTurns)
 open EcmaEngine.ShortcutCorrect.Variables (HasVariables kinds methods isBelow schemaMethod_plain isBelow_plain)
 
 /-- What the proofs speak of: the definitions of the algorithms, the rules of the operations, what the methods of the Environment Records are, the internal methods of ordinary objects, and the
@@ -27,15 +29,16 @@ def partsOf (P : Machine.Program) : List (Option Machine.Def) × List (List (Opt
   (named.map P.def?, operations.map fun op => alternatives.map (rulesAt P op),
     kinds.map fun k => (methods.map fun m => Machine.schemaMethod P m.1 8 k, isBelow P n%"Environment Record" 8 k), P.objects.find? n%"ordinary object", decimals.map (P.earlyErrors.find? ·))
 
-/-- The definitions of the algorithms about dates. -/
-def datesOf (P : Machine.Program) : List (Option Machine.Def) := dating.map P.def?
+/-- The definitions of what the texts after ES2026 amend or bring: a new declarative Environment Record, and the algorithms about dates. -/
+def amendedOf (P : Machine.Program) : Option Machine.Def × List (Option Machine.Def) := (P.def? n%"NewDeclarativeEnvironment", dating.map P.def?)
 
 /-- The same of what linking and lowering give, whatever the parser, with the test host that a program has. -/
 def linkedParts (es : Notation.Program) (parser : ParserOps) (host := Host.Test.program) :=
-  (Test262.withHost es parser host).toOption.map fun P => (partsOf P, datesOf P)
+  (Test262.withHost es parser host).toOption.map fun P => (partsOf P, amendedOf P)
 
-/-- The dates of a program are those of the texts after ES2026, or it has none. -/
-def datesFit (later : Bool) (dates : List (Option Machine.Def)) : Prop := if later then dates = datesOf Later else dates.head? = some none
+/-- A program has these as the texts after ES2026 do, or it has the Environment Records of ES2026 and no dates. -/
+def amendedFit (later : Bool) (amended : Option Machine.Def × List (Option Machine.Def)) : Prop :=
+  if later then amended = amendedOf Later else (amended.1, amended.2.head?) = (Es2026.def? n%"NewDeclarativeEnvironment", some none)
 
 /-- What ES2026 has for the methods of the Environment Records is what the proof about variables needs. -/
 theorem methods_are : (partsOf Es2026).2.2.1 = kinds.map fun _ => (methods.map fun m => some m.2, true) := by decide +kernel
@@ -43,7 +46,7 @@ theorem methods_are : (partsOf Es2026).2.2.1 = kinds.map fun _ => (methods.map f
 /-- It has no early errors for a number in decimal digits. -/
 theorem no_early_errors : (partsOf Es2026).2.2.2.2 = decimals.map fun _ => none := by decide +kernel
 
-theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf Es2026) (hd : datesFit later (datesOf P)) : HasThem P ∧ HasShortcuts P := by
+theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf Es2026) (hd : amendedFit later (amendedOf P)) : HasThem P ∧ HasShortcuts P := by
   have steps := List.map_inj_left.1 (show named.map P.def? = named.map Es2026.def? from congrArg Prod.fst h)
   have rules := List.map_inj_left.1 (show operations.map (fun op => alternatives.map (rulesAt P op)) =
     operations.map (fun op => alternatives.map (rulesAt Es2026 op)) from congrArg (·.2.1) h)
@@ -51,7 +54,7 @@ theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf E
     kinds.map fun _ => (methods.map fun m => some m.2, true) from (congrArg (·.2.2.1) h).trans methods_are)
   have early := List.map_inj_left.1 (show decimals.map (P.earlyErrors.find? ·) = decimals.map fun _ => none from (congrArg (·.2.2.2.2) h).trans no_early_errors)
   have plain {a : AlgId} (ha : a ∈ named) : P.plain.def? a = (Es2026.def? a).map Machine.Def.plain := by rw [ShortcutCorrect.def?_plain, steps a ha]
-  have mem {a : AlgId} (h : a ∈ comparing ∨ a ∈ naming ∨ a ∈ tailing ∨ a ∈ referring ∨ a ∈ keying ∨ a ∈ writing) : a ∈ named := by
+  have mem {a : AlgId} (h : a ∈ comparing ∨ a ∈ naming ∨ a ∈ tailing ∨ a ∈ referring ∨ a ∈ pointing ∨ a ∈ keying ∨ a ∈ writing ∨ a ∈ calculating ∨ a ∈ turning) : a ∈ named := by
     unfold named
     simp only [List.mem_append, or_assoc]
     exact h
@@ -60,12 +63,20 @@ theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf E
     rw [schemaMethod_plain]
     exact List.map_inj_left.1 (show methods.map (fun m => Machine.schemaMethod P m.1 8 k) = methods.map fun m => some m.2 from congrArg Prod.fst (records k hk)) m hm,
     fun k hk => (isBelow_plain ..).trans (congrArg Prod.snd (records k hk))⟩
-  have keys : HasKeys P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inl ha)))))), names, early⟩
-  have properties : HasProperties P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr ha)))))), congrArg (·.2.2.2.1) h, keys, variables⟩
-  refine ⟨fun a ha => steps a (mem (.inl ha)), names, fun a ha => plain (mem (.inr (.inr (.inl ha)))), variables, properties, fun there => ?_⟩
+  have keys : HasKeys P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr (.inl ha))))))), names, fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inl ha)))))), early⟩
+  have properties : HasProperties P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr (.inr (.inl ha)))))))), congrArg (·.2.2.2.1) h, keys, variables⟩
+  have numbers : HasNumbers P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ha))))))))), keys⟩
+  have environments : P.plain.def? n%"NewDeclarativeEnvironment" = (Es2026.def? n%"NewDeclarativeEnvironment").map Machine.Def.plain ∨
+      P.plain.def? n%"NewDeclarativeEnvironment" = (Later.def? n%"NewDeclarativeEnvironment").map Machine.Def.plain := by
+    rw [ShortcutCorrect.def?_plain]
+    cases later with
+    | true => exact .inr (congrArg (Option.map Machine.Def.plain) (congrArg Prod.fst (show amendedOf P = amendedOf Later from hd)))
+    | false => exact .inl (congrArg (Option.map Machine.Def.plain) (congrArg Prod.fst (show ((amendedOf P).1, (amendedOf P).2.head?) = (Es2026.def? n%"NewDeclarativeEnvironment", some none) from hd)))
+  have turns : HasTurns P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ha))))))))), environments, variables⟩
+  refine ⟨fun a ha => steps a (mem (.inl ha)), names, fun a ha => plain (mem (.inr (.inr (.inl ha)))), variables, properties, numbers, turns, fun there => ?_⟩
   cases later with
-  | true => exact fun a ha => by rw [ShortcutCorrect.def?_plain, List.map_inj_left.1 (show dating.map P.def? = dating.map Later.def? from hd) a ha]
-  | false => exact absurd (Option.some.inj (show some (P.def? n%"CalendarDateUntil") = some none from hd)) there
+  | true => exact fun a ha => by rw [ShortcutCorrect.def?_plain, List.map_inj_left.1 (show dating.map P.def? = dating.map Later.def? from congrArg Prod.snd (show amendedOf P = amendedOf Later from hd)) a ha]
+  | false => exact absurd (Option.some.inj (show some (P.def? n%"CalendarDateUntil") = some none from congrArg Prod.snd (show ((amendedOf P).1, (amendedOf P).2.head?) = _ from hd))) there
 
 set_option maxRecDepth 100000
 

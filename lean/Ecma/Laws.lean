@@ -273,6 +273,9 @@ structure Laws (O : Ops) : Prop where
   /-- "Values without identity are equal to other values without identity if all of their innate
   characteristics are the same" (§5.2.8). -/
   numIs_iff : ∀ x y, O.numIs x y = true ↔ O.numView x = O.numView y
+  /-- "The Number type has exactly 18,437,736,874,454,810,627 … values" (§6.1.6.1), which are those of a `NumberView` with `IsFinite`: there is one Number for each.
+  That holds of *NaN*, too, "a single special *NaN* value": numbers that keep the bits of several apart, as those of WebAssembly do, are no Numbers. -/
+  numView_inj : ∀ x y, O.numView x = O.numView y → x = y
   numView_nan : O.numView O.numNaN = .nan
   numView_negZero : O.numView O.numNegZero = .negZero
   /-- 𝔽(_x_) is "the Number value for _x_" (§6.1.6.1). -/

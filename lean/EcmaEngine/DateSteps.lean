@@ -126,6 +126,12 @@ theorem eval_var {x : Nat} {v : Value M} (hx : local? L x = v) (ha : v ≠ .abse
 /-- What a local has: what was put there last, or what a hypothesis says. The size of the locals is a hypothesis, too. -/
 macro "locals" : tactic => `(tactic| repeat first | assumption | exact local?_same _ (by simp only [size_setLocal]; omega) | refine (local?_apart _ (by decide)).trans ?_)
 
+/-- An argument that is a local: it can be missing. -/
+theorem args_var {E : Env M} {L : Locals M} {x : Nat} {v : Value M} {es : List Exp} {vs : List (Value M)} {σ' : M.Store} (hx : local? L x = v) (hs : evalArgs E L es σ = .ok vs σ') :
+    evalArgs E L (.var x :: es) σ = .ok (v :: vs) σ' := by
+  show prependTo (local? L x) (evalArgs E L es σ) = _
+  rw [hx, hs]; rfl
+
 /-- An expression that is a local. -/
 macro "the_local" : tactic => `(tactic| exact eval_var (by locals) nofun)
 

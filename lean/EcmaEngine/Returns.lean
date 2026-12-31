@@ -205,12 +205,18 @@ inductive Known (σ : M.Store) (vs : List (Value M)) (s : Ref) : Prop where
   | from_ {t : Ref} (h : RefersTo (M.contents σ t) s)
   | argument {v : Value M} (h : v ∈ vs) (hs : s ∈ v.refs)
 
+/-- What there is where a List with these elements was made. -/
+def listOf (es : List (Value M)) : Contents M.toSorts := { Contents.none M.toSorts with kind := some n%"List", elems := es }
+
 /-- Two answers to a call with the values `vs` and the store `σ` say the same, `v` with the store `σ'` after it and `w` with the store `σ''`.
-- They are the same value, and the two stores have the same in all places where `σ` has something, whether the call has changed it or not. `σ'` has nothing else; `σ''` can have
+- They are the same value, and the two stores are the same.
+- Or they are the same value, and the two stores have the same in all places where `σ` has something, whether the call has changed it or not. `σ'` has nothing else; `σ''` can have
   more. Neither the value nor what is in these places refers to an address that was not known. So nobody has what `σ''` has more, where everything that is known is in the store (`SaySame.nobody`).
 - Or each is a Record that was not in `σ`, with the same fields and nothing else, which refer to what was known, and all that was in `σ` is as it was.
+- Or each is a List that was not in `σ`, and the same is so of its elements.
 - Or normal completions with such values. -/
 inductive SaySame (σ : M.Store) (vs : List (Value M)) : (v : Value M) → (σ' : M.Store) → (w : Value M) → (σ'' : M.Store) → Prop where
+  | exactly {v : Value M} {σ' : M.Store} : SaySame σ vs v σ' v σ'
   | same {v : Value M} {σ' σ'' : M.Store} (known : ∀ s ∈ v.refs, Known σ vs s) (nothing : ∀ s, M.contents σ s = .none M.toSorts → M.contents σ' s = .none M.toSorts)
       (alike : ∀ s, M.contents σ s ≠ .none M.toSorts → M.contents σ'' s = M.contents σ' s)
       (refers : ∀ s t, M.contents σ s ≠ .none M.toSorts → RefersTo (M.contents σ' s) t → Known σ vs t) : SaySame σ vs v σ' v σ''
@@ -218,17 +224,23 @@ inductive SaySame (σ : M.Store) (vs : List (Value M)) : (v : Value M) → (σ' 
       (has : M.contents σ' r = { Contents.none M.toSorts with kind := some k, fields := fs }) (has' : M.contents σ'' r' = { Contents.none M.toSorts with kind := some k, fields := fs })
       (known : ∀ p ∈ fs, ∀ s ∈ p.2.refs, Known σ vs s) (only : ∀ s, s ≠ r → M.contents σ' s = M.contents σ s) (keeps : Keeps σ σ'') :
       SaySame σ vs (.record r) σ' (.record r') σ''
+  | list {r r' : Ref} {σ' σ'' : M.Store} {es : List (Value M)} (new : M.contents σ r = .none M.toSorts) (new' : M.contents σ r' = .none M.toSorts) (has : M.contents σ' r = listOf es)
+      (has' : M.contents σ'' r' = listOf es) (known : ∀ e ∈ es, ∀ s ∈ e.refs, Known σ vs s) (only : ∀ s, s ≠ r → M.contents σ' s = M.contents σ s) (keeps : Keeps σ σ'') :
+      SaySame σ vs (.list r) σ' (.list r') σ''
   | normal {v w : Value M} {σ' σ'' : M.Store} (h : SaySame σ vs v σ' w σ'') : SaySame σ vs (.normal v) σ' (.normal w) σ''
 
 /-- Nothing that is known when an algorithm is called leads to an address where nothing is. No law of a model says it: with a reference that leads nowhere, the next `alloc` may give just that address. -/
 def Closed (σ : M.Store) (vs : List (Value M)) : Prop := ∀ s, Known σ vs s → M.contents σ s ≠ .none M.toSorts
 
-/-- spec 011 FR4: what the steps have made beside an answer is nobody's: no place that was in the store refers to one that was not, when all that is known is in the store. -/
+/-- spec 011 FR4: what the steps have made beside an answer is nobody's: they have made nothing beside it, or no place that was in the store refers to one that was not, when all that is
+known is in the store. -/
 theorem SaySame.nobody {σ σ' σ'' : M.Store} {vs : List (Value M)} {v w : Value M} (closed : Closed σ vs) (h : SaySame σ vs v σ' w σ'') :
-    ∀ s t, M.contents σ s = .none M.toSorts → M.contents σ t ≠ .none M.toSorts → ¬ RefersTo (M.contents σ'' t) s := by
+    σ' = σ'' ∨ ∀ s t, M.contents σ s = .none M.toSorts → M.contents σ t ≠ .none M.toSorts → ¬ RefersTo (M.contents σ'' t) s := by
   induction h with
-  | same known nothing alike refers => intro s t hs ht hr; rw [alike t ht] at hr; exact closed s (refers t s ht hr) hs
-  | record new new' has has' known only keeps => intro s t hs ht hr; rw [keeps t ht] at hr; exact closed s (.from_ hr) hs
+  | exactly => exact .inl rfl
+  | same known nothing alike refers => exact .inr fun s t hs ht hr => by rw [alike t ht] at hr; exact closed s (refers t s ht hr) hs
+  | record new new' has has' known only keeps => exact .inr fun s t hs ht hr => by rw [keeps t ht] at hr; exact closed s (.from_ hr) hs
+  | list new new' has has' known only keeps => exact .inr fun s t hs ht hr => by rw [keeps t ht] at hr; exact closed s (.from_ hr) hs
   | normal _ ih => exact ih
 
 /-- The same value, when neither changes anything. -/

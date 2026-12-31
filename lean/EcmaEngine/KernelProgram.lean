@@ -62,8 +62,11 @@ def referring : List AlgId := [n%"Evaluation@IdentifierReference.1", n%"ResolveB
   n%"Declarative Environment Record.HasBinding", n%"Declarative Environment Record.GetBindingValue", n%"Declarative Environment Record.SetMutableBinding"]
 
 /-- What makes a property key of a value, and a Number of the text of a key (`EcmaEngine.KeyCorrect`). -/
-def keying : List AlgId := [n%"ToPropertyKey", n%"ToPrimitive", n%"ToString", n%"Number::toString", n%"ToUint32", n%"ToNumber", n%"StringToNumber", n%"ParseText", n%"StringToCodePoints",
-  n%"CodePointAt", n%"RoundMVResult"]
+def keying : List AlgId := [n%"ToPropertyKey", n%"ToPrimitive", n%"ToString", n%"Number::toString", n%"ToUint32", n%"ToNumber", n%"StringToNumber", n%"ParseText",
+  n%"RoundMVResult"]
+
+/-- What goes over the code points of a String (`EcmaEngine.PointsCorrect`). -/
+def pointing : List AlgId := [n%"CodePointAt", n%"UTF16SurrogatePairToCodePoint", n%"StringToCodePoints", n%"GetStringIndex"]
 
 /-- What writes a property of an object with the ordinary internal methods, or of an array (`EcmaEngine.PropertyCorrect`), but for what makes the key. -/
 def writing : List AlgId := [n%"ToObject", n%"IsPrivateReference", n%"GetThisValue", n%"IsSuperReference", n%"ordinary object.[[Set]]", n%"OrdinarySet", n%"OrdinarySetWithOwnDescriptor",
@@ -71,9 +74,15 @@ def writing : List AlgId := [n%"ToObject", n%"IsPrivateReference", n%"GetThisVal
   n%"IsGenericDescriptor", n%"CreateDataProperty", n%"Array exotic object.[[DefineOwnProperty]]", n%"ordinary object.[[DefineOwnProperty]]", n%"OrdinaryDefineOwnProperty", n%"IsExtensible",
   n%"ordinary object.[[IsExtensible]]", n%"OrdinaryIsExtensible", n%"ValidateAndApplyPropertyDescriptor"]
 
-/-- The algorithms that proofs speak of. -/
-def named : List AlgId := comparing ++ naming ++ tailing ++ referring ++ keying ++ writing
+/-- What compares two Numbers, and what adds them (`EcmaEngine.NumberCorrect`), but for what makes a Number of a value. -/
+def calculating : List AlgId := [n%"IsLessThan", n%"Number::lessThan", n%"ToNumeric", n%"Number::add"]
 
-literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (named ++ used.filter fun a => !named.contains a)
+/-- What makes the variables of the next turn of a loop (`EcmaEngine.TurnCorrect`), but for what is in `referring` and NewDeclarativeEnvironment, which has a line more in the texts after ES2026. -/
+def turning : List AlgId := [n%"CreatePerIterationEnvironment", n%"Declarative Environment Record.CreateMutableBinding", n%"Declarative Environment Record.InitializeBinding"]
+
+/-- The algorithms that proofs speak of. -/
+def named : List AlgId := comparing ++ naming ++ tailing ++ referring ++ pointing ++ keying ++ writing ++ calculating ++ turning
+
+literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (n%"NewDeclarativeEnvironment" :: named ++ used.filter fun a => !(n%"NewDeclarativeEnvironment" :: named).contains a)
 
 end EcmaEngine.KernelTest

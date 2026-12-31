@@ -12,7 +12,7 @@ Descriptors on the way, which nobody has afterwards.
 namespace EcmaEngine.ShortcutCorrect.Properties
 
 open Ecma Ecma.Machine KernelTest
-open EcmaEngine.ShortcutCorrect.Dates (eval_field eval_record evalAll_two evalAll_cons eval_var test_is test_not test_and evalArgs_one)
+open EcmaEngine.ShortcutCorrect.Dates (args_var eval_field eval_record evalAll_two evalAll_cons eval_var test_is test_not test_and evalArgs_one)
 open Keys (HasKeys)
 open Variables (HasVariables)
 
@@ -682,11 +682,6 @@ theorem defines_own {o : Ref} {k : Key M.toSorts} {d : Ref} {b : Bool} {p : Prop
 end
 
 /-! ## [[Set]] (§10.1.9) -/
-
-theorem args_var {E : Env M} {L : Locals M} {x : Nat} {v : Value M} {es : List Exp} {vs : List (Value M)} (hx : local? L x = v) (hs : evalArgs E L es σ = .ok vs σ') :
-    evalArgs E L (.var x :: es) σ = .ok (v :: vs) σ' := by
-  show prependTo (local? L x) (evalArgs E L es σ) = _
-  rw [hx, hs]; rfl
 
 theorem eval_completion {E : Env M} {L : Locals M} {x : Nat} {b : Bool} (hx : local? L x = .bool b) : eval E L (.asCompletion (.var x)) σ = .ok (.normal (.bool b)) σ := by
   show toCompletion (readLocal (local? L x) σ) = _

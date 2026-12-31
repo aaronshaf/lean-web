@@ -157,6 +157,7 @@ theorem keyIs_eq : (ops p).keyIs = keySame := by
 theorem laws : Laws (ops p) where
   numView_finite _ _ h := Binary64.numView_finite h
   numIs_iff := Binary64.same_iff
+  numView_inj _ _ := Binary64.view_inj
   numView_nan := rfl
   numView_negZero := rfl
   numView_of _ _ h := Binary64.view_ofMath h

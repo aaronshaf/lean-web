@@ -275,6 +275,20 @@ inductive Shortcut where
   | putValue
   /-- [[Set]] of these objects (§10.1.9) -/
   | setProperty
+  /-- IsLessThan (§7.2.12) of two Numbers -/
+  | less
+  /-- ToNumeric (§7.1.3) and ToNumber (§7.1.4) of a Number -/
+  | numeric
+  /-- Number::add (§6.1.6.1.7) -/
+  | addNumbers
+  /-- CreatePerIterationEnvironment (§14.7.4.4) -/
+  | copyVariables
+  /-- ToUint32 (§7.1.7) of the text of an array index -/
+  | indexNumber
+  /-- StringToCodePoints (§11.1.5) -/
+  | codePoints
+  /-- GetStringIndex (§22.2.7.5) -/
+  | stringIndex
 deriving DecidableEq, Repr, Inhabited
 
 /-- An algorithm as the machine runs it. -/

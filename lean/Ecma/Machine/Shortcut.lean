@@ -664,6 +664,95 @@ def keepKey (σ : M.Store) (ref : Ref) (k : Key M.toSorts) : Bool → M.Store
   | true => M.setField σ ref n%"ReferencedName" k.val
   | false => σ
 
+/-! ## The turns of a loop
+
+What `for (let i = 0; i < n; i++)` asks for in each turn: whether one Number is less than another (§7.2.12), a sum (§6.1.6.1.7), and variables of its own (§14.7.4.4), a new Environment Record with
+the values that the one before has. The steps make that Record in an order that a program can't see, but which address a new Record gets is a matter of the model, so the functions do what the steps do,
+one after the other: then the store is the very same. -/
+
+/-- IsLessThan (§7.2.12) of two Numbers. -/
+def numbersLess (x y : M.Number) : Value M :=
+  match M.numIs x M.numNaN || M.numIs y M.numNaN with
+  | true => .undefined
+  | false => .bool (M.numLt x y)
+
+/-- The values that variables have in the Environment Record `r`. `none` when one has none there. -/
+def valuesIn (σ : M.Store) (r : Ref) : List (Value M) → Option (List (M.Str × LanguageValue M.toSorts))
+  | [] => some []
+  | .str n :: ns => match M.binding σ r n, valuesIn σ r ns with
+    | some (.direct v _ _ _), some bs => some ((n, v) :: bs)
+    | _, _ => none
+  | _ :: _ => none
+
+/-- Whether none of these variables has the name `n`. -/
+def isNew (n : M.Str) : List (M.Str × LanguageValue M.toSorts) → Bool
+  | [] => true
+  | (m, _) :: bs => match M.strIs m n with
+    | true => false
+    | false => isNew n bs
+
+/-- Whether each name is there once: CreateMutableBinding asks for a new one. -/
+def areNew : List (M.Str × LanguageValue M.toSorts) → Bool
+  | [] => true
+  | (n, _) :: bs => match isNew n bs with
+    | true => areNew bs
+    | false => false
+
+/-- How many variables are copied in one step. Each two of their names are compared. -/
+def mostCopied : Nat := 16
+
+/-- Whether an Environment Record has a list of the resources that are to be disposed of: NewDeclarativeEnvironment has a line for it in the texts after ES2026. -/
+def hasResources (P : Program) : Bool :=
+  match P.def? n%"NewDeclarativeEnvironment" with
+  | some (.proc q) => Nat.beq q.code.size 4
+  | _ => false
+
+/-- NewDeclarativeEnvironment (§9.1.2.2). -/
+def newEnvironment (withResources : Bool) (σ : M.Store) (outer : Value M) : Ref × M.Store :=
+  match M.alloc σ n%"Declarative Environment Record" [], withResources with
+  | (r, σ), false => (r, M.setField σ r n%"OuterEnv" outer)
+  | (r, σ), true => match M.alloc (M.setField σ r n%"OuterEnv" outer) n%"List" [] with
+    | (l, σ) => (r, M.setField (M.setElems σ l []) r n%"DisposableResourceStack" (.list l))
+
+/-- Variables with these values, made one after the other: CreateMutableBinding, and then InitializeBinding (§9.1.1.1). -/
+def makeVariables (r : Ref) : List (M.Str × LanguageValue M.toSorts) → M.Store → M.Store
+  | [], σ => σ
+  | (n, v) :: bs, σ => makeVariables r bs (M.setBinding (M.setBinding σ r n (.uninitialized true false false)) r n (.direct v true false false))
+
+/-- What the next turn of a loop begins with: the variables with their values, and the Environment Record around them. -/
+def nextTurn (σ : M.Store) (context names : Ref) : Option (List (M.Str × LanguageValue M.toSorts) × Ref) :=
+  match M.field σ context n%"LexicalEnvironment" with
+  | .record last => match isDeclarative σ last && Nat.ble (M.length σ names) mostCopied with
+    | true => match valuesIn σ last (M.elems σ names), M.field σ last n%"OuterEnv" with
+      | some bs, .record outer => match areNew bs with
+        | true => some (bs, outer)
+        | false => none
+      | _, _ => none
+    | false => none
+  | _ => none
+
+/-- The execution context goes on with a new Environment Record that has these variables. -/
+def startTurn (P : Program) (σ : M.Store) (context outer : Ref) (bs : List (M.Str × LanguageValue M.toSorts)) : M.Store :=
+  match newEnvironment (hasResources P) σ (.record outer) with
+  | (r, σ) => M.setField (makeVariables r bs σ) context n%"LexicalEnvironment" (.record r)
+
+/-! ## The code points of a String
+
+RegExpBuiltinExec (§22.2.7.2) makes a List of them for a pattern with `u` or `v`, and finds the place of the last one in the String again when it has a match. -/
+
+/-- How long a String can be for one step to go over it: what a run may cost is counted in steps, and the longest Strings have hundreds of millions of code units. -/
+def mostUnits : Nat := 16777216
+
+/-- The code unit with which the code point number `count` begins, or the end of the String when there aren't so many (GetStringIndex, §22.2.7.5). `done` code units are before these. -/
+def indexOfPoint : (count : Nat) → List Nat → (done : Nat) → Nat
+  | 0, _, done => done
+  | _ + 1, [], done => done
+  | count + 1, u :: us, done => match us with
+    | [] => done + 1
+    | v :: vs => match Nat.beq (Nat.div u 1024) 54 && Nat.beq (Nat.div v 1024) 55 with
+      | true => indexOfPoint count vs (done + 2)
+      | false => indexOfPoint count (v :: vs) (done + 1)
+
 /-! ## Asking -/
 
 /-- What an algorithm with these arguments returns when the execution context stack is `cx`, if that is known, and the store after it. Without an answer
@@ -717,6 +806,38 @@ def Shortcut.answer (s : Shortcut) (P : Program) (cx : List Ref) (args : List (V
         | some p, some length => (some (.normal (.bool true)), writeBoth σ o k p length)
         | _, _ => (none, σ)
       | _, _, _ => (none, σ)
+    | _ => (none, σ)
+  | .less => match args with
+    | [.num x, .num y, .bool _] => (some (.normal (numbersLess x y)), σ)
+    | _ => (none, σ)
+  | .numeric => match args with
+    | [.num x] => (some (.normal (.num x)), σ)
+    | _ => (none, σ)
+  | .addNumbers => match args with
+    | [.num x, .num y] => (some (.num (M.numAdd x y)), σ)
+    | _ => (none, σ)
+  | .copyVariables => match args, cx with
+    | [.list names], context :: _ => match M.elems σ names with
+      | [] => (some (.normal (.enum n%"unused")), σ)
+      | _ :: _ => match nextTurn σ context names with
+        | some (bs, outer) => (some (.normal (.enum n%"unused")), startTurn P σ context outer bs)
+        | none => (none, σ)
+    | _, _ => (none, σ)
+  | .indexNumber => match args with
+    | [.str s] => match parsedIndex P s with
+      | some n => (some (.normal (.num (M.numOf (.int n)))), σ)
+      | none => (none, σ)
+    | _ => (none, σ)
+  | .codePoints => match args with
+    | [.str s] => match Nat.ble (M.strLength s) mostUnits with
+      | true => match M.alloc σ n%"List" [] with
+        | (r, σ) => (some (.list r), M.setElems σ r ((Prim.codePointsOf (M.strUnits s)).map Prim.nat))
+      | false => (none, σ)
+    | _ => (none, σ)
+  | .stringIndex => match args with
+    | [.str s, .math (.int (.ofNat n))] => match Nat.ble (M.strLength s) mostUnits with
+      | true => (some (Prim.nat (indexOfPoint n (M.strUnits s) 0)), σ)
+      | false => (none, σ)
     | _ => (none, σ)
 
 end Ecma.Machine

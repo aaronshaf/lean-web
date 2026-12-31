@@ -105,15 +105,15 @@ def program : Machine.Program :=
 /-- spec 012 FR8 (§21.4.1.28): V8 finds no day in the year 2,000,000, and test262's profile, like the text, finds the one there
 is. Where the standard asserts that there is a day, the implementation's limit has no say (§21.4.1.18). -/
 theorem limits_of_days_are_a_profile_parameter :
-    outcomeOf program 200 n%"FarDay" [] = .returns (-1) 41 0 ∧
-    outcomeOf program 200 n%"FarDay" [] (p := .test262) = .returns 729765472 43 0 ∧
-    outcomeOf program 200 n%"FarEpoch" [] = .returns 63051736780800 89 0 := by
+    outcomeOf program 200 n%"FarDay" [] = .returns (-1) 35 0 ∧
+    outcomeOf program 200 n%"FarDay" [] (p := .test262) = .returns 729765472 37 0 ∧
+    outcomeOf program 200 n%"FarEpoch" [] = .returns 63051736780800 75 0 := by
   decide +kernel
 
 /-- spec 012 FR6, FR8 (§22.1.3.26, §22.1.3.27): in a host whose locale is English, the functions for the locale work exactly
 as the others do; what another locale asks for is not known. -/
 theorem case_in_the_default_locale :
-    outcomeOf program 300 n%"Lower" [] = .returns 1 64 0 ∧ outcomeOf program 300 n%"Upper" [] = .returns 1 71 0 ∧
+    outcomeOf program 300 n%"Lower" [] = .returns 1 37 0 ∧ outcomeOf program 300 n%"Upper" [] = .returns 1 44 0 ∧
     outcomeOf program 300 n%"Turkish" [] = .stops (.unsupported n%"locales") := by
   decide +kernel
 
