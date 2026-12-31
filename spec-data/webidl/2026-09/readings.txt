@@ -212,7 +212,7 @@ dfn-constant 51d16ad30449312d raster-images
 dfn-convert-ecmascript-to-idl-value e652911f59fff012 notation
 dfn-convert-idl-to-javascript-value eb4463b7e5de8dc9 notation
 dfn-create-exception d8036ed8ffea8c41 notation
-dfn-create-frozen-array 392efc90a682348a notation
+dfn-create-frozen-array b63519a7a9a576e2 parser
 dfn-default-asynchronous-iterator-object 1ded311af7cbfbca notation
 dfn-default-iterator-object 967b885766429e7c notation
 dfn-definition 47252d71fc1c6bdc raster-images
@@ -495,7 +495,7 @@ header:wait-for-all 429fa40dcc07494a notation
 header:web-idl-arguments-list-converting 1e88373f657a1ddf notation
 helper:APromiseOfTheType ca75fd3ad62b5664 notation
 helper:AreNotTheSameAndNoObjectImplementsBoth 7d5ccc7a32aef9f0 notation
-helper:CallbackInterfacesWithConstants 07c3be4ce7a8df7e notation
+helper:CallbackInterfacesWithConstants bda08d1ed3908abf parser
 helper:CategoryOf 8d57743a73477a72 notation
 helper:ConvertToBigIntOrNumeric a6137cbbe63305f5 notation
 helper:ConvertToIDLFor 4b4e384a2fcba54b notation
@@ -505,7 +505,7 @@ helper:DeclaresAToJSONOperation 75719f3dd9326532 notation
 helper:DefaultValue bd961bad94e356f5 notation
 helper:DeserializeAndAttachOtherData e38ea9835f5bf7c4 notation
 helper:EachIsDistinguishableWithEach fb4dc896fd3e27e3 notation
-helper:ElementSizeOf 06a4ce30861e2861 machine
+helper:ElementSizeOf aea149c83886f00b parser
 helper:EntriesWithTypeListsOfLength 74d801d0e5ecd12b notation
 helper:EntryWithOneOfTheTypes b102c98b52260517 notation
 helper:ExposedIn fb2fcd1f3ceb1cd0 notation
@@ -518,7 +518,7 @@ helper:HasOtherDataAttached dd93f72a883efa2a notation
 helper:HasTheExtendedAttribute 8b919b620ac41b58 notation
 helper:HasTheRegularAttribute 56333a07fbdd3728 notation
 helper:IdentifierOfTheStringifier c7af6feb70c53f69 notation
-helper:ImplementsOneOf a1bf5018d89727f7 notation
+helper:ImplementsOneOf 9484f1ba2987f6f4 parser
 helper:InAscendingNumericalOrder 268e287f95c570da notation
 helper:InLexicographicalOrder 1a9ce370d8665d3b notation
 helper:IncludesANullableOrADictionaryType 803948dafa15bc89 notation
@@ -1199,6 +1199,7 @@ js-asynchronous-iterator-prototype-object/prose-1 6fe74b1a3d697250 notation
 js-asynchronous-iterator-prototype-object/requirement-1 05b2fa786f63728c notation
 js-attributes/prose-1 3a84c1c3a5aa0d74 notation
 js-boolean/prose-1 1e24d14ceaa389e1 notation
+js-buffer-source-types/4 32e2a7e864c329da parser
 js-buffer-source-types/prose-1 7c9d7178f539b1b1 notation
 js-buffer-source-types/prose-2 61b381487ef3484b notation
 js-buffer-source-types/prose-3 716f4e080edf9f8a notation
@@ -1346,7 +1347,7 @@ js-short/prose-1 c3d29321f96b9092 notation
 js-stringifier/prose-1 11f70907ad6aa5b9 notation
 js-stringifier/prose-2 d157b6f6f06747dc notation
 js-stringifier/prose-3 cb3fec86589c1942 notation
-js-stringifier/requirement-1 5b1225c20c0da8fd notation
+js-stringifier/requirement-1 5ca2873e8351ed78 parser
 js-symbol/prose-1 5e03eea4651539b4 notation
 js-symbol/prose-2 d0b6d6eb00a84edf notation
 js-to-async-iterable 65eab31a6e2c8769 notation
