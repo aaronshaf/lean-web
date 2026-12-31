@@ -294,7 +294,7 @@ What the browsers make of the body of a response that is not what its codings sa
 |---|---|---|---|
 | `rfc9110/gzip-with-another-crc32` | a gzip member whose CRC32 is not that of the data is wrong (RFC 1952 §2.3.1) | Chromium and Firefox don't look at it. WebKit gives a body that it can't undo before 8,192 bytes of output as it came | |
 | `rfc9110/gzip-with-another-crc16` | the same of the CRC16 of a header (RFC 1952 §2.3.1) | the same | |
-| `rfc9110/gzip-with-a-reserved-bit` | a decompressor “must give an error indication” for a reserved bit of FLG (RFC 1952 §2.3.1.2) | Firefox does. Chromium doesn't look, and WebKit gives the body as it came | |
+| `rfc9110/gzip-with-a-reserved-bit` | a decompressor has to give an error for a reserved bit of FLG that is set (RFC 1952 §2.3.1.2) | Firefox does. Chromium doesn't look, and WebKit gives the body as it came | |
 | `rfc9110/gzip-with-two-members` | a file of members is decompressed member after member (RFC 1952 §2.2) | all three give only the first | |
 | `rfc9110/gzip-with-bytes-behind-it` | nothing of bytes behind a member that are no member | all three don't look at them | |
 | `rfc9110/gzip-that-ends-in-its-trailer` | nothing of a body that ends before its stream | all three take what there is for the whole body, without a sign that something is missing | |
@@ -302,7 +302,7 @@ What the browsers make of the body of a response that is not what its codings sa
 | `rfc9110/gzip-of-nothing` | the same of a body without a byte | the same | |
 | `rfc9110/gzip-that-is-a-text` | the same of a body that is no gzip member | Chromium and Firefox fail, and WebKit gives it as it came | |
 | `rfc9110/gzip-in-capitals` | “All content codings are case-insensitive” (§8.4.1) | WebKit knows `gzip`, `x-gzip`, `deflate` and `br` only in small letters, and gives a body with another name as it came | |
-| `rfc9110/deflate-without-its-wrapper` | `deflate` is a zlib stream; “Some non-conformant implementations send the "deflate" compressed data without the zlib wrapper” (§8.4.1.2) | all three take a stream of DEFLATE without it | |
+| `rfc9110/deflate-without-its-wrapper` | `deflate` is a zlib stream, and a note says that some send a stream of DEFLATE without that wrapper (§8.4.1.2) | all three take a stream of DEFLATE without it | |
 | `rfc9110/deflate-without-its-wrapper-and-more` | the same, with bytes behind it | all three take it, and don't look at them | |
 | `rfc9110/deflate-with-another-adler32` | a zlib stream whose ADLER32 is not that of the data is wrong (RFC 1950 §2.2) | Chromium and Firefox fail, and WebKit gives the body as it came | |
 | `rfc9110/deflate-that-asks-for-a-dictionary` | `deflate` is a zlib stream (RFC 9110 §8.4.1.2), and one that asks for a dictionary can't be read without it | Chromium and WebKit read it without a wrapper when that gives a stream; Firefox does so only where zlib finds wrong data, and fails | |
@@ -315,7 +315,7 @@ What the browsers make of the body of a response that is not what its codings sa
 | `rfc9110/br-with-bytes-behind-it` | nothing of bytes behind a stream of Brotli | all three don't look at them | |
 | `rfc9110/br-that-ends-in-its-data` | nothing of a body that ends before its stream | all three take what there is | |
 | – | the same | of a body in `br` that is cut after more than 8,192 bytes of output, WebKit was seen to give all of it, or only the first 8,192 bytes, or those and a part of the rest; `compare webkit` knows it, and a case that gives the same every time is yet to be found | |
-| `rfc9110/coding-that-nobody-knows` | a recipient that doesn't know a coding may answer 415 (§15.5.16), and “identity” “SHOULD NOT be included” (§12.5.3) | Chromium and WebKit give a body with a name that they don't know as it came. Firefox passes over such a name and undoes the rest | |
+| `rfc9110/coding-that-nobody-knows` | a recipient that doesn't know a coding may answer 415 (§15.5.16), and `identity`, which has a role of its own in Accept-Encoding, “SHOULD NOT be included” (§8.4) | Chromium and WebKit give a body with a name that they don't know as it came. Firefox passes over such a name and undoes the rest | |
 | `rfc9110/ten-codings` | nothing of how many codings a body may have | all three undo ten | |
 | `rfc9110/gzip-as-the-sixteenth-coding` | the same | Firefox looks at the first sixteen names only. It gives a body whose seventeenth coding is `gzip` as it came, and so do the others, since they don't know the names before it | |
 

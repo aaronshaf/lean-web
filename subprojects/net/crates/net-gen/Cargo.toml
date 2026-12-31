@@ -21,7 +21,8 @@ reads = [
   "rfc9368", "rfc9412", "rfc9421", "rfc9460", "rfc9651", "rfc9846", "rfc9849", "rfc10024", "tls-mldsa", "tls-mlkem",
   "tls-trust-anchor-ids", "webtrans-http2", "webtrans-http3", "rfc-errata",
 ]
-checks = ["lean/Net/**.lean"]
+# What these quote of a text is held to it.
+checks = ["lean/Net/**.lean", "/docs/open-points.md", "/docs/disagreements.md", "/docs/spec-issues/*.md", "/DIFFERENCES.md"]
 
 [dependencies]
 anyhow.workspace = true

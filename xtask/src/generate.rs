@@ -1492,6 +1492,33 @@ mod tests {
         assert!(is_left_over("lean/Host/Gen/A.lean", &all));
     }
 
+    /// spec 003 FR8, spec 004 FR10: a check that holds what the pages quote to their texts says that it reads the pages, so that a landing which changes one runs it.
+    #[test]
+    fn who_reads_the_pages_says_so() {
+        let tree = Tree::load(&Repo::find().unwrap()).unwrap();
+        let pages =
+            ["docs/open-points.md", "docs/disagreements.md", "docs/spec-issues/README.md", "DIFFERENCES.md"];
+        let crates: BTreeMap<String, String> =
+            layout::all_crates(&tree).unwrap().into_iter().map(|own| (own.name, own.directory)).collect();
+        let mut count = 0;
+        for generator in generators(&tree).unwrap() {
+            let sources = format!("{}src/", crates[&generator.package]);
+            let is_reading = |text: &str| {
+                let own = text.split("#[cfg(test)]").next().unwrap_or_default();
+                own.contains(".quoted(") && own.contains("DOCUMENTS")
+            };
+            if !tree.under(&sources, ".rs").any(|(_, text)| is_reading(text)) {
+                continue;
+            }
+            count += 1;
+            for page in pages {
+                let held = holding(&tree, &[page.to_string()]).unwrap();
+                assert!(held.contains(&generator.package), "`checks` of {} lacks {page}", generator.package);
+            }
+        }
+        assert!(count > 3, "{count}");
+    }
+
     /// spec 010 FR10, spec 003 FR8: the programs with later texts go where the notation's generator says that it writes, and it says which texts it
     /// reads for them.
     #[test]

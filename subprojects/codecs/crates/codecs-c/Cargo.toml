@@ -10,6 +10,8 @@ publish.workspace = true
 [package.metadata.gen]
 writes = "lean/Codecs/C/Gen/"
 reads = ["rfc6386", "rfc-errata"]
+# What these quote of RFC 6386 is held to it.
+checks = ["lean/Codecs/**.lean", "/docs/open-points.md", "/docs/disagreements.md", "/docs/spec-issues/*.md", "/DIFFERENCES.md"]
 
 [package.metadata.coverage]
 inputs = ["rfc6386"]
