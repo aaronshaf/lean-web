@@ -244,7 +244,7 @@ def ends (data : ByteArray) (p : Parameters) (hasEnds : Bool) : (fuel pos : Nat)
       -- The data can end where that bit would be.
       let (behind, isTwo) := if 0 < p.k && next < 8 * data.size then (next + 1, !bitAt data next) else (next, p.k < 0)
       let canBeWord := isFirst && p.isByteAligned && !hasEnds && canBegin data p (wholeBytes pos)
-      let isWord := canBeWord && (!areEnds data p 1 behind || 0 < p.k && areEnds data p p.last behind)
+      let isWord := canBeWord && (!areEnds data p 1 behind || 0 < p.k && (areEnds data p p.last behind || canBegin data p behind))
       if isWord then [] else (behind, isTwo) :: ends data p hasEnds fuel behind false
 
 /-! ## A line as bytes -/

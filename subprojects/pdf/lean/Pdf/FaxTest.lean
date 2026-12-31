@@ -129,6 +129,13 @@ def short_last_lines_come_back : Bool :=
 
 #guard short_last_lines_come_back
 
+/-- spec 070 FR5: byte alignment without `EndOfLine` must not treat padding plus the next tagged line as return-to-control (PR #47). -/
+def byte_align_two_rows : Bool :=
+  let p : Parameters := { k := 4, columns := 15, isByteAligned := true, endOfLine := false, endOfBlock := true }
+  comesBack p [[12], []]
+
+#guard byte_align_two_rows
+
 /-- spec 070 FR5: ends of lines are read where nobody has said that they are there (table 11, `EndOfLine`), and wherever they begin: with zeros
 in front of them that take time (T.4, 4.1.3, 4.2.3), and where lines begin with new bytes also at the beginning of a byte or at its end. -/
 def ends_of_lines_are_always_read : Bool :=

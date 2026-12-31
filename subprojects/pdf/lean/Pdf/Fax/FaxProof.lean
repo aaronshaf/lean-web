@@ -13,9 +13,7 @@ Proofs for `spec 070 FR5, FR22`, from the bits up to the picture:
 - `BlackIs1` (`bitAt_bytesOf`, `invert_bytesOf`, `invert_invert`, `polarity`);
 - and for all data, no picture has more bytes than are allowed (`decode_within_limit`).
 
-One combination is left to be proved: `K` above 0 with lines that begin with new bytes and have no ends (`EncodedByteAlign` without `EndOfLine`).
-There the zeros that fill a byte, with those at the beginning of a line by the one above it, can look like an end of a line right before those
-that end the picture, and `ends` looks whether all of these stand behind it. The uncompressed mode is not here either, for the encoder never writes it.
+The uncompressed mode is not in these proofs either, for the encoder never writes it.
 -/
 
 namespace Pdf.Fax.Proof
@@ -1185,13 +1183,71 @@ theorem no_ends_at_end {data : ByteArray} {p : Parameters} {hasEnds isFirst : Bo
   | zero => rfl
   | succ fuel => rw [ends, no_end_at_end rest]
 
-/-- An end of a line, with the bit behind it, if there is one. Where lines begin with new bytes, it is one only if the data have ends of lines, or
-if another one is right behind it. That is enough where only one way of coding is used. -/
+/-- Where both ways of coding are used, a place where an end of a line begins cannot begin a line. -/
+theorem not_canBegin_of_end {data : ByteArray} {p : Parameters} (both : 0 < p.k) {pos : Nat} {behind : List Bool}
+    (rest : Rest data pos (bitsOf Gen.endOfLine ++ behind)) : canBegin data p pos = false := by
+  have bits : bitsOf Gen.endOfLine = false :: (List.replicate 10 false ++ [true]) := by decide
+  rw [bits, List.cons_append] at rest
+  have first := rest.bits 0 (by simp)
+  simp only [List.getElem?_cons_zero, Option.some.injEq, Nat.add_zero] at first
+  have seven : peek data (pos + 1) 7 = 0 := by
+    apply Nat.eq_of_testBit_eq
+    intro j
+    by_cases hj : j < 7
+    · rw [testBit_peek _ _ _ (by decide) hj, Nat.zero_testBit]
+      have b := rest.bits (1 + (7 - 1 - j)) (by simp; omega)
+      have repl : (false :: (List.replicate 10 false ++ [true] ++ behind))[1 + (7 - 1 - j)]? = some false := by
+        rw [show 1 + (7 - 1 - j) = (7 - 1 - j) + 1 by omega, List.getElem?_cons_succ,
+          List.getElem?_append_left (by simp; omega), List.getElem?_append_left (by simp; omega),
+          List.getElem?_replicate, ite_eq_left (by omega)]
+      rw [repl, Option.some.injEq] at b
+      rw [show pos + 1 + (7 - 1 - j) = pos + (1 + (7 - 1 - j)) by omega, ← b]
+    · rw [Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (peek_lt _ _ _) (Nat.pow_le_pow_right (by decide) (by omega))), Nat.zero_testBit]
+  have noMode : (modeWords[0]?).join = none := by decide +kernel
+  unfold canBegin
+  simp only [show ¬ p.k < 0 by omega, show ¬ p.k = 0 by omega, ite_false, ← first, Bool.false_eq_true]
+  rw [Words.at, seven, noMode]
+
+/-- `count` consecutive ends of lines (with tag 1 for `0 < p.k`) satisfy `areEnds data p count pos = true`. -/
+theorem areEnds_of_closes {data : ByteArray} {p : Parameters} (both : 0 < p.k) (count pos : Nat) {behind : List Bool}
+    (rest : Rest data pos ((List.replicate count (bitsOf Gen.endOfLine ++ [true])).flatten ++ behind)) :
+    areEnds data p count pos = true := by
+  induction count generalizing pos with
+  | zero => rfl
+  | succ count ih =>
+    rw [List.replicate_succ, List.flatten_cons, List.append_assoc, List.append_assoc] at rest
+    rw [areEnds, end_is_found (m := 0) (by simpa using rest) false (by simp)]
+    simp only [both, ite_true, Nat.add_zero]
+    have next := rest.behind.behind
+    simp only [length_bitsOf, List.length_singleton, show Gen.endOfLine.1 = 12 from rfl] at next
+    exact ih (pos + 12 + 1) next
+
+/-- `count` consecutive ends of lines followed only by trailing zeros fail `areEnds data p (count + 1) pos`. -/
+theorem areEnds_false_at_eof {data : ByteArray} {p : Parameters} (both : 0 < p.k) (count m pos : Nat)
+    (rest : Rest data pos ((List.replicate count (bitsOf Gen.endOfLine ++ [true])).flatten ++ List.replicate m false)) :
+    areEnds data p (count + 1) pos = false := by
+  induction count generalizing pos with
+  | zero =>
+    simp only [List.replicate_zero, List.flatten_nil, List.nil_append] at rest
+    rw [areEnds, no_end_at_end rest]
+  | succ count ih =>
+    rw [List.replicate_succ, List.flatten_cons, List.append_assoc, List.append_assoc] at rest
+    rw [areEnds, end_is_found (m := 0) (by simpa using rest) false (by simp)]
+    simp only [both, ite_true, Nat.add_zero]
+    have next := rest.behind.behind
+    simp only [length_bitsOf, List.length_singleton, show Gen.endOfLine.1 = 12 from rfl] at next
+    exact ih (pos + 12 + 1) next
+
+/-- An end of a line, with the bit behind it, if there is one. Where lines begin with new bytes, it is one only if the data have ends of lines,
+if another one is right behind it (where only one way of coding is used), or if another end follows without starting a picture end or a line. -/
 theorem end_and_more {data : ByteArray} {p : Parameters} {hasEnds isFirst isOne : Bool} {pos m : Nat} {behind : List Bool}
     (rest : Rest data pos (List.replicate m false ++ ((bitsOf Gen.endOfLine ++ if 0 < p.k then [isOne] else []) ++ behind)))
     (can : m ≠ 0 → (p.isByteAligned || isFirst && 0 ≤ p.k) = true)
     (known : isFirst = true → p.isByteAligned = true → hasEnds = true
-      ∨ p.k ≤ 0 ∧ areEnds data p 1 (pos + m + (12 + if 0 < p.k then 1 else 0)) = true)
+      ∨ p.k ≤ 0 ∧ areEnds data p 1 (pos + m + (12 + if 0 < p.k then 1 else 0)) = true
+      ∨ 0 < p.k ∧ areEnds data p 1 (pos + m + (12 + if 0 < p.k then 1 else 0)) = true
+        ∧ areEnds data p p.last (pos + m + (12 + if 0 < p.k then 1 else 0)) = false
+        ∧ canBegin data p (pos + m + (12 + if 0 < p.k then 1 else 0)) = false)
     (zero : p.k = 0 → isOne = true) (below : p.k < 0 → isOne = false) (fuel : Nat) :
     ends data p hasEnds (fuel + 1) pos isFirst
       = (pos + m + (12 + if 0 < p.k then 1 else 0), !isOne) :: ends data p hasEnds fuel (pos + m + (12 + if 0 < p.k then 1 else 0)) false := by
@@ -1202,17 +1258,19 @@ theorem end_and_more {data : ByteArray} {p : Parameters} {hasEnds isFirst isOne 
   simp only [List.length_replicate, length_bitsOf, show Gen.endOfLine.1 = 12 from rfl] at tag
   have word : (isFirst && p.isByteAligned && !hasEnds && canBegin data p (wholeBytes pos)
       && (!areEnds data p 1 (pos + m + (12 + if 0 < p.k then 1 else 0))
-        || decide (0 < p.k) && areEnds data p p.last (pos + m + (12 + if 0 < p.k then 1 else 0)))) = false := by
+        || decide (0 < p.k) && (areEnds data p p.last (pos + m + (12 + if 0 < p.k then 1 else 0))
+          || canBegin data p (pos + m + (12 + if 0 < p.k then 1 else 0))))) = false := by
     cases first : isFirst with
     | false => simp
     | true =>
       cases aligned : p.isByteAligned with
       | false => simp
       | true =>
-        rcases known first aligned with h | ⟨one, h⟩
+        rcases known first aligned with h | ⟨zero, h⟩ | ⟨both, hasOne, notLast, notBegin⟩
         · simp [h]
-        · simp only [show ¬ 0 < p.k by omega, ite_false] at h ⊢
+        · simp only [show ¬ 0 < p.k by omega, ite_false, decide_false, Bool.false_and, Bool.or_false] at h ⊢
           simp [h]
+        · simp [hasOne, notLast, notBegin]
   by_cases both : 0 < p.k
   · simp only [both, ite_true, List.singleton_append, decide_true, Bool.true_and] at tag word ⊢
     have room := tag.length
@@ -1230,7 +1288,8 @@ theorem end_and_more {data : ByteArray} {p : Parameters} {hasEnds isFirst isOne 
     simp only [both, decide_false, Bool.false_and, Bool.or_false, Bool.false_eq_true, ite_false, word, this, Nat.add_zero]
 
 theorem ends_that_close {data : ByteArray} {p : Parameters} {hasEnds : Bool} {behind : List Bool} (count : Nat) {pos : Nat} {isFirst : Bool}
-    (known : isFirst = true → p.isByteAligned = true → hasEnds = true ∨ p.k ≤ 0 ∧ count ≠ 0)
+    (known : isFirst = true → p.isByteAligned = true → hasEnds = true ∨ p.k ≤ 0 ∧ count ≠ 0
+      ∨ 0 < p.k ∧ count + 1 = p.last ∧ ∃ m, behind = List.replicate m false)
     (rest : Rest data pos ((List.replicate (count + 1) (bitsOf Gen.endOfLine ++ if 0 < p.k then [true] else [])).flatten ++ behind)) :
     ∃ last, ends data p hasEnds (count + 1) pos isFirst = last ∧ last.length = count + 1
       ∧ last.getLast?.map (·.1) = some
@@ -1249,7 +1308,11 @@ theorem ends_that_close {data : ByteArray} {p : Parameters} {hasEnds : Bool} {be
     simp only [Nat.zero_add, List.replicate_one, List.flatten_singleton] at rest ⊢
     rw [← what] at rest
     have := end_and_more (m := 0) (hasEnds := hasEnds) (isFirst := isFirst) (by simpa using rest) (by simp)
-      (fun first aligned => .inl ((known first aligned).resolve_right (by simp))) (by simp +contextual) (by simp) 0
+      (fun first aligned => by
+        rcases known first aligned with h | ⟨z, h⟩ | ⟨_, isLast, _⟩
+        · exact .inl h
+        · exact absurd rfl h
+        · have ⟨n, hn⟩ := last_pos p; omega) (by simp +contextual) (by simp) 0
     refine ⟨_, this, ?_⟩
     simp [ends, size]
   | succ count ih =>
@@ -1259,9 +1322,24 @@ theorem ends_that_close {data : ByteArray} {p : Parameters} {hasEnds : Bool} {be
     rw [← what] at rest
     rw [size, List.replicate_succ, List.flatten_cons, ← what, List.append_assoc, List.append_assoc] at another
     have := end_and_more (m := 0) (hasEnds := hasEnds) (isFirst := isFirst) (by simpa using rest) (by simp)
-      (fun first aligned => (known first aligned).imp_right fun one => ⟨one.1, by
-        rw [Nat.add_zero, areEnds, end_is_found (m := 0) (by rw [List.replicate_zero, List.nil_append]; exact another) false (by simp)]
-        rfl⟩) (by simp +contextual) (by simp) (count + 1)
+      (fun first aligned => by
+        rcases known first aligned with h | ⟨z, h⟩ | ⟨both, isLast, m, hbehind⟩
+        · exact .inl h
+        · exact .inr (.inl ⟨z, by
+          rw [Nat.add_zero, areEnds, end_is_found (m := 0) (by rw [List.replicate_zero, List.nil_append]; exact another) false (by simp)]
+          simp [areEnds]⟩)
+        · refine .inr (.inr ⟨both, ?_, ?_, ?_⟩)
+          · rw [Nat.add_zero, areEnds, end_is_found (m := 0) (by rw [List.replicate_zero, List.nil_append]; exact another) false (by simp)]
+            simp [areEnds]
+          · rw [Nat.add_zero, ← isLast]
+            have rest' : Rest data (pos + (12 + if 0 < p.k then 1 else 0))
+                ((List.replicate (count + 1) (bitsOf Gen.endOfLine ++ [true])).flatten ++ List.replicate m false) := by
+              have hboth : (if 0 < p.k then [decide (0 ≤ p.k)] else []) = [true] := by simp [both]; omega
+              rw [hbehind] at another
+              simp only [hboth] at another
+              simpa [List.replicate_succ, List.flatten_cons, List.append_assoc, both] using another
+            exact areEnds_false_at_eof both (count + 1) m _ rest'
+          · exact not_canBegin_of_end both (by simpa [List.append_assoc] using another)) (by simp +contextual) (by simp) (count + 1)
     obtain ⟨last, is, long, ends⟩ := next
     simp only [Nat.add_zero, ← size, is] at this
     refine ⟨_, this, by simp [long], ?_⟩
@@ -1440,7 +1518,239 @@ theorem no_ends_when_filled {data : ByteArray} {p : Parameters} (aligned : p.isB
       simp only [show ¬ 0 < p.k by omega, decide_false, Bool.false_and, Bool.false_eq_true, ite_false, aligned, starts, no_more]
       rfl
 
-theorem lines_come_back {data : ByteArray} {p : Parameters} (some : 0 < p.columns) (aligned : p.isByteAligned = true → p.endOfLine = true ∨ p.k ≤ 0)
+theorem modes_leading_zeros : ∀ pair ∈ Gen.modes,
+    ∃ z ∈ List.range 8, bitsOf pair.2 = List.replicate z false ++ true :: (bitsOf pair.2).drop (z + 1)
+      ∧ (z < 3
+        ∨ (pair.1 = .pass ∧ z = 3 ∧ pair.2.1 = 4)
+        ∨ (z = 4 ∧ pair.2.1 = 6)
+        ∨ (z = 5 ∧ pair.2.1 = 7)) := by
+  decide +kernel
+
+theorem modes_after_skip : ∀ pair ∈ Gen.modes,
+    (pair.1 = .vertical 0 ∧ bitsOf pair.2 = [true])
+      ∨ ∃ r ∈ List.range 5, bitsOf pair.2 = false :: List.replicate r false ++ true :: (bitsOf pair.2).drop (r + 2) := by
+  decide +kernel
+
+theorem twoCode_head_pass (columns : Nat) (above : List Nat) (own : Nat) (a0 : Int) (isBlack : Bool) (changes : List Nat)
+    (steps : (columns : Int) - a0 ≤ own) (most : a0 < columns) (inside : ∀ change ∈ changes, change < columns) :
+    ∃ mode word more, twoCode columns above own a0 isBlack changes = word :: more ∧ (mode, word) ∈ Gen.modes
+      ∧ (mode = .pass → ∃ mode' word' more', more = word' :: more' ∧ (mode', word') ∈ Gen.modes) := by
+  cases own with
+  | zero => omega
+  | succ own =>
+    unfold twoCode
+    simp only
+    let pred : Nat × Nat → Bool := fun x => decide (a0 < x.1) && decide ((x.2 % 2 = 1) = (isBlack = true))
+    let b1 := ((above.zipIdx.filter pred).map (·.1)).headD columns
+    let b2 := (above.find? (b1 < ·)).getD columns
+    split
+    · rename_i isPass
+      change b2 < changes.headD columns at isPass
+      have a1_le : changes.headD columns ≤ columns := by
+        cases changes with
+        | nil => exact Nat.le_refl _
+        | cons c _ => exact Nat.le_of_lt (inside c List.mem_cons_self)
+      have b1_gt : a0 < (b1 : Int) := by
+        change a0 < (((above.zipIdx.filter pred).map (·.1)).headD columns : Nat)
+        cases h : ((above.zipIdx.filter pred).map (·.1)) with
+        | nil => exact most
+        | cons x _ =>
+          simp only [List.headD_cons]
+          have mem : x ∈ ((above.zipIdx.filter pred).map (·.1)) := by rw [h]; simp
+          obtain ⟨⟨place, i⟩, hmem, rfl⟩ := List.mem_map.1 mem
+          have := (List.mem_filter.1 hmem).2
+          simp only [pred, Bool.and_eq_true, decide_eq_true_eq] at this
+          exact this.1
+      have b2_gt : a0 < (b2 : Int) := by
+        change a0 < ((above.find? (b1 < ·)).getD columns : Nat)
+        cases hf : above.find? (b1 < ·) with
+        | none => exact most
+        | some x =>
+          have hx := List.find?_some hf
+          simp only [decide_eq_true_eq] at hx
+          simp only [Option.getD_some]
+          omega
+      cases own with
+      | zero => omega
+      | succ own' =>
+        obtain ⟨mode', word', more', eq', mem'⟩ := twoCode_head columns above own' _ isBlack changes
+        exact ⟨.pass, _, _, rfl, modeWord_mem.1 .pass (by decide), fun _ => ⟨mode', word', more', eq', mem'⟩⟩
+    · split
+      · rename_i near
+        exact ⟨_, _, _, rfl, vertical_mem (by simpa using near), by simp⟩
+      · exact ⟨.horizontal, _, _, rfl, modeWord_mem.1 .horizontal (by decide), by simp⟩
+
+/-- Where both ways of coding are used and lines begin with new bytes without ends of lines, the padding zeros, the tag bit, and the first
+mode word of a 2-D line can look like an end of a line. It is not taken for one because either no second end follows or the picture's end
+stands right behind it. -/
+theorem no_ends_when_filled_kpos {data : ByteArray} {p : Parameters} (aligned : p.isByteAligned = true) (has : p.endOfLine = false)
+    (both : 0 < p.k) (some : 0 < p.columns) {above changes : List Nat} (is : IsLine p.columns changes) {pos m : Nat}
+    (fills : m = (8 - pos % 8) % 8) {lines : List (List Nat)} {behind : List Bool}
+    (rest : Rest data pos (List.replicate m false ++ ([false] ++ (bitsOfAll (lineCode p.columns false above changes) ++ behind))))
+    (shape : Shape p lines changes (pos + (m + (1 + (bitsOfAll (lineCode p.columns false above changes)).length))) behind) (fuel : Nat) :
+    ends data p false fuel pos true = [] := by
+  obtain ⟨mode, word, more, isCode, modeMem, passNext⟩ :=
+    twoCode_head_pass p.columns above (2 * p.columns + 2) (-1) false changes (by omega) (by omega) is.2
+  change lineCode p.columns false above changes = word :: more at isCode
+  have mem := lineCode_mem p.columns false above changes
+  rw [isCode] at rest shape mem
+  have end_of_line_ok :
+      ∀ {next : Nat},
+        (8 - (pos + (m + (1 + (bitsOfAll (word :: more)).length))) % 8) % 8 ≤ 2 →
+        Rest data next behind →
+        areEnds data p 1 next = false ∨ areEnds data p p.last next = true := by
+    intro next hm' hnext1
+    cases lines with
+    | nil =>
+      obtain ⟨n, _, rfl⟩ := shape
+      cases closes : p.endOfBlock with
+      | false =>
+        simp only [closes, Bool.false_eq_true, ite_false, List.nil_append] at hnext1
+        exact .inl (by rw [areEnds, no_end_at_end hnext1])
+      | true =>
+        simp only [closes, ite_true, both] at hnext1
+        exact .inr (areEnds_of_closes both p.last next hnext1)
+    | cons changes' lines' =>
+      obtain ⟨m', isOne', behind', rfl, fills', _⟩ := shape
+      rw [Fills, ite_eq_left ⟨aligned, has⟩] at fills'
+      have hm'_le : m' ≤ 2 := by omega
+      obtain ⟨m'', less'', behind'', is''⟩ := first_one (columns := p.columns) isOne' changes changes' behind'
+      have hfront : front p isOne' = [isOne'] := by simp [front, has, both]
+      rw [hfront, List.singleton_append, is''] at hnext1
+      cases isOne' with
+      | true =>
+        exact .inl (by rw [areEnds, no_end_at_few (by simpa [List.append_assoc] using hnext1) (by omega)])
+      | false =>
+        have : List.replicate m' false ++ false :: (List.replicate m'' false ++ true :: behind'')
+            = List.replicate (m' + 1 + m'') false ++ true :: behind'' := by
+          simp [← List.replicate_append_replicate, List.replicate_succ, List.append_assoc, Nat.add_assoc]
+        rw [this] at hnext1
+        exact .inl (by rw [areEnds, no_end_at_few hnext1 (by omega)])
+  have word_tail_ok :
+      ∀ {next : Nat} {tailWords : List (Nat × Nat)},
+        (∀ w ∈ tailWords, w ∈ lineWords) →
+        (tailWords = [] → (8 - (pos + (m + (1 + (bitsOfAll (word :: more)).length))) % 8) % 8 ≤ 2) →
+        Rest data next (bitsOfAll tailWords ++ behind) →
+        areEnds data p 1 next = false ∨ areEnds data p p.last next = true := by
+    intro next tailWords hmem hnil hnext1
+    cases tailWords with
+    | nil =>
+      rw [bitsOfAll_nil, List.nil_append] at hnext1
+      exact end_of_line_ok (hnil rfl) hnext1
+    | cons w ws =>
+      obtain ⟨s, hs, t, heq⟩ := code_begins (List.cons_ne_nil w ws) hmem
+      rw [heq, List.append_assoc] at hnext1
+      exact .inl (by rw [areEnds, no_end_at_few hnext1 (by omega)])
+  obtain ⟨z, few, begins, cases⟩ := modes_leading_zeros (mode, word) modeMem
+  have few := List.mem_range.1 few
+  simp only at begins cases
+  have long : word.1 = z + 1 + ((bitsOf word).drop (z + 1)).length := by
+    have := congrArg List.length begins
+    simp only [length_bitsOf, List.length_append, List.length_replicate, List.length_cons] at this
+    omega
+  generalize (bitsOf word).drop (z + 1) = tail at begins cases long
+  have whole := rest.behind
+  have begins' : List.replicate m false ++ ([false] ++ (bitsOfAll (word :: more) ++ behind))
+      = List.replicate (m + 1 + z) false ++ true :: (tail ++ (bitsOfAll more ++ behind)) := by
+    rw [bitsOfAll_cons, begins]
+    simp [← List.replicate_append_replicate, List.replicate_succ, List.append_assoc, Nat.add_assoc]
+  rw [begins'] at rest
+  cases fuel with
+  | zero => rfl
+  | succ fuel =>
+    rw [ends]
+    cases found : endOfLine? data (p.isByteAligned || true && decide (0 ≤ p.k)) pos with
+    | none => rfl
+    | some next =>
+      by_cases small : m + 1 + z < 11
+      · rw [no_end_at_few rest small] at found
+        exact absurd found (by simp)
+      have place : next = pos + (m + 1 + z) + 1 := by
+        have room := rest.length
+        simp only [List.length_append, List.length_replicate, List.length_cons] at room
+        simp only [endOfLine?] at found
+        rw [zeros_up_to_one _ rest (by omega)] at found
+        split at found
+        · rw [Option.some.injEq] at found
+          omega
+        · exact absurd found (by simp)
+      have here : Rest data next (tail ++ (bitsOfAll more ++ behind)) := by
+        have := Rest.behind (a := List.replicate (m + 1 + z) false ++ [true]) (by simpa using rest)
+        simp only [List.length_append, List.length_replicate, List.length_singleton] at this
+        rw [place, Nat.add_assoc]
+        exact this
+      have room : next < 8 * data.size := by
+        have hlen := here.length
+        have hne : tail ++ (bitsOfAll more ++ behind) ≠ [] := by
+          rcases cases with h | ⟨hpass, _, _⟩ | ⟨hz, hw1⟩ | ⟨hz, hw1⟩
+          · omega
+          · intro h
+            rw [List.append_eq_nil_iff, List.append_eq_nil_iff] at h
+            obtain ⟨_, word', more', heq, modeMem'⟩ := passNext hpass
+            rw [heq, bitsOfAll_cons, List.append_eq_nil_iff] at h
+            have hwl : 0 < word'.1 := (lineWords_fit word' (mode_is_lineWord modeMem')).2
+            have := congrArg List.length h.2.1.1
+            simp only [length_bitsOf, List.length_nil] at this
+            omega
+          · intro h; rw [List.append_eq_nil_iff] at h; have := congrArg List.length h.1; rw [List.length_nil] at this; omega
+          · intro h; rw [List.append_eq_nil_iff] at h; have := congrArg List.length h.1; rw [List.length_nil] at this; omega
+        have hpos : 0 < (tail ++ (bitsOfAll more ++ behind)).length := List.length_pos_iff.2 hne
+        omega
+      have starts : canBegin data p (wholeBytes pos) = true := by
+        rw [List.length_replicate, List.singleton_append] at whole
+        have hfirst := whole.bits 0 (by simp)
+        simp only [List.getElem?_cons_zero, Option.some.injEq, Nat.add_zero] at hfirst
+        have hmodeRest : Rest data (pos + m + 1) (bitsOf word ++ (bitsOfAll more ++ behind)) := by
+          have hb := Rest.behind (a := [false]) (by simpa [bitsOfAll_cons, List.append_assoc] using whole)
+          simpa using hb
+        have hmode := mode_comes_back modeMem hmodeRest
+        have hwb : pos + m = wholeBytes pos := by unfold wholeBytes; omega
+        unfold canBegin
+        simp only [show ¬ p.k < 0 by omega, show ¬ p.k = 0 by omega, ite_false, ← hwb, ← hfirst, Bool.false_eq_true, hmode]
+      have hdisj : areEnds data p 1 (next + 1) = false ∨ areEnds data p p.last (next + 1) = true := by
+        rcases cases with h | ⟨hpass, hz, hw1⟩ | ⟨hz, hw1⟩ | ⟨hz, hw1⟩
+        · omega
+        · obtain ⟨mode', word', more', hmore, modeMem'⟩ := passNext hpass
+          have htail : tail = [] := List.eq_nil_of_length_eq_zero (by omega)
+          rw [htail, List.nil_append, hmore, bitsOfAll_cons, List.append_assoc] at here
+          rcases modes_after_skip (mode', word') modeMem' with ⟨_, hw'⟩ | ⟨r, hr, hw'⟩
+          · rw [hw', List.singleton_append] at here
+            refine word_tail_ok (fun x hx => by rw [hmore] at mem; exact mem x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)))
+              (fun hnil => ?_) (by simpa using here.behind (a := [true]))
+            have hw'_len : word'.1 = 1 := by
+              have := congrArg List.length hw'
+              simpa [length_bitsOf] using this
+            rw [hmore, hnil, bitsOfAll_cons, bitsOfAll_cons, bitsOfAll_nil, List.append_nil, List.length_append, length_bitsOf, length_bitsOf, hw'_len, hw1]
+            omega
+          · have hr := List.mem_range.1 hr
+            rw [hw'] at here
+            have hnext1 : Rest data (next + 1) (List.replicate r false ++ true :: ((bitsOf word').drop (r + 2) ++ (bitsOfAll more' ++ behind))) := by
+              simpa [List.append_assoc] using here.behind (a := [false])
+            exact .inl (by rw [areEnds, no_end_at_few hnext1 (by omega)])
+        · cases htail : tail with
+          | nil => rw [htail, List.length_nil] at long; omega
+          | cons b bs =>
+            have hbs : bs = [] := by
+              rw [htail, List.length_cons] at long
+              exact List.length_eq_zero_iff.1 (by omega)
+            subst hbs; rw [htail, List.singleton_append] at here
+            refine word_tail_ok (fun x hx => mem x (List.mem_cons_of_mem _ hx)) (fun hnil => ?_) (by simpa using here.behind (a := [b]))
+            rw [hnil, bitsOfAll_cons, bitsOfAll_nil, List.append_nil, length_bitsOf, hw1]
+            omega
+        · cases htail : tail with
+          | nil => rw [htail, List.length_nil] at long; omega
+          | cons b bs =>
+            have hbs : bs = [] := by
+              rw [htail, List.length_cons] at long
+              exact List.length_eq_zero_iff.1 (by omega)
+            subst hbs; rw [htail, List.singleton_append] at here
+            refine word_tail_ok (fun x hx => mem x (List.mem_cons_of_mem _ hx)) (fun hnil => ?_) (by simpa using here.behind (a := [b]))
+            rw [hnil, bitsOfAll_cons, bitsOfAll_nil, List.append_nil, length_bitsOf, hw1]
+            omega
+      simp only [both, decide_true, Bool.true_and, room, ite_true, aligned, starts]
+      rcases hdisj with h | h <;> simp [h]
+
+theorem lines_come_back {data : ByteArray} {p : Parameters} (some : 0 < p.columns)
     {atMost : Nat} (lines : List (List Nat)) {above : List Nat} {bits : List Bool} {state : State} {fuel : Nat}
     (are : ∀ changes ∈ lines, IsLine p.columns changes) (isAbove : IsLine p.columns above) (last : state.above = above.toArray)
     (plain : state.raw = none) (rest : Rest data state.pos bits) (shape : Shape p lines above state.pos bits) (enough : lines.length < fuel)
@@ -1467,7 +1777,10 @@ theorem lines_come_back {data : ByteArray} {p : Parameters} (some : 0 < p.column
       obtain ⟨n, more⟩ := last_pos p
       simp only [closes, ite_true, more] at rest
       obtain ⟨own, is, long, ends⟩ := ends_that_close (hasEnds := p.endOfLine || state.hasEnds) (isFirst := true)
-        (n + 1) (fun _ is => (aligned is).imp (fun has => by simp [has]) fun one => ⟨one, by omega⟩) rest
+        (n + 1) (fun _ _ => by
+          by_cases both : 0 < p.k
+          · exact .inr (.inr ⟨both, by omega, m, rfl⟩)
+          · exact .inr (.inl ⟨by omega, by omega⟩)) rest
       rw [show n + 1 + 1 = n + 2 from rfl] at ends
       have size := rest.length
       rw [List.length_append, List.length_replicate] at size
@@ -1525,28 +1838,66 @@ theorem lines_come_back {data : ByteArray} {p : Parameters} (some : 0 < p.column
     | false =>
       cases is' : p.isByteAligned with
       | true =>
-        have zero' : p.k ≤ 0 := (aligned is').resolve_left (by simp [has])
         rw [Fills, ite_eq_left ⟨is', has⟩] at fills
-        have none : front p isOne = [] := by simp [front, has]; omega
-        rw [none, List.nil_append] at rest
-        rw [none, List.length_nil, Nat.zero_add] at shape
-        have here := rest.behind
-        have found := no_ends_when_filled is' has zero' zero below fills rest shape
-        have begin' := rest
-        rw [begins, ← List.append_assoc, List.replicate_append_replicate] at begin'
-        simp only [quiet has, Bool.or_self, found, isOver_at_one begin', List.length_nil, List.getLast?_nil, Option.map_none, Option.getD_none, more,
-          show ¬ n + 2 ≤ 0 by omega, Bool.false_eq_true, ite_false, ite_true, show ¬ 0 < p.k by omega,
-          show ¬ atMost < state.output.size + (p.columns + 7) / 8 by omega]
-        rw [List.length_replicate, show state.pos + m = wholeBytes state.pos by unfold wholeBytes; omega] at here
-        rw [← Nat.add_assoc, show state.pos + m = wholeBytes state.pos by unfold wholeBytes; omega] at shape
-        rw [show decide (p.k < 0) = !isOne by
-          by_cases k : p.k = 0
-          · simp [zero k, k]
-          · have : p.k < 0 := by omega
-            simp [below this, this], next_line some isOne isAbove is (by exact last) here shape]
-        simp only [bind, Except.bind]
-        exact ih (fun c there => are c (List.mem_cons_of_mem _ there)) is rfl rfl here.behind shape (by omega)
-          rows' (by simp only [ByteArray.size_append, size_bytesOf]; omega) (by simp)
+        by_cases both : 0 < p.k
+        · have hfront : front p isOne = [isOne] := by simp [front, has, both]
+          rw [hfront] at rest
+          rw [hfront, List.length_singleton] at shape
+          have here := rest.behind.behind
+          rw [List.length_replicate, List.length_singleton] at here
+          have hwb : state.pos + m = wholeBytes state.pos := by unfold wholeBytes; omega
+          have htag : bitAt data (wholeBytes state.pos) = isOne := by
+            have := rest.behind.bits 0 (by simp)
+            simp only [List.length_replicate, List.singleton_append, List.getElem?_cons_zero, Option.some.injEq, Nat.add_zero] at this
+            rw [← hwb, ← this]
+          have found : ends data p false p.last state.pos true = [] := by
+            cases isOne with
+            | true =>
+              have begin' := rest
+              simp only [List.cons_append] at begin'
+              exact no_ends begin' (by omega) _
+            | false => exact no_ends_when_filled_kpos is' has both some is fills rest shape _
+          have begin' := rest
+          rw [begins] at begin'
+          have isOverFalse : isOver data state.pos = false := by
+            cases isOne with
+            | true => exact isOver_at_one (by simpa using begin')
+            | false =>
+              exact isOver_at_one (m := m + 1 + z) (by
+                simpa [← List.replicate_append_replicate, List.replicate_succ, List.append_assoc, Nat.add_assoc] using begin')
+          rw [hwb] at here
+          have hshape : Shape p lines changes (wholeBytes state.pos + 1 + (bitsOfAll (lineCode p.columns isOne above changes)).length) behind := by
+            rw [show wholeBytes state.pos + 1 + (bitsOfAll (lineCode p.columns isOne above changes)).length
+              = state.pos + (m + (1 + (bitsOfAll (lineCode p.columns isOne above changes)).length)) by omega]
+            exact shape
+          simp only [quiet has, Bool.or_self, found, isOverFalse, List.length_nil, List.getLast?_nil, Option.map_none, Option.getD_none,
+            Bool.false_eq_true, ite_false, ite_true, both, htag,
+            show ¬ p.last ≤ 0 by omega, show ¬ atMost < state.output.size + (p.columns + 7) / 8 by omega]
+          rw [next_line some isOne isAbove is (by exact last) here hshape]
+          simp only [bind, Except.bind]
+          exact ih (fun c there => are c (List.mem_cons_of_mem _ there)) is rfl rfl here.behind hshape (by omega)
+            rows' (by simp only [ByteArray.size_append, size_bytesOf]; omega) (by simp)
+        · have zero' : p.k ≤ 0 := by omega
+          have none : front p isOne = [] := by simp [front, has, both]
+          rw [none, List.nil_append] at rest
+          rw [none, List.length_nil, Nat.zero_add] at shape
+          have here := rest.behind
+          have found := no_ends_when_filled is' has zero' zero below fills rest shape
+          have begin' := rest
+          rw [begins, ← List.append_assoc, List.replicate_append_replicate] at begin'
+          simp only [quiet has, Bool.or_self, found, isOver_at_one begin', List.length_nil, List.getLast?_nil, Option.map_none, Option.getD_none, more,
+            show ¬ n + 2 ≤ 0 by omega, Bool.false_eq_true, ite_false, ite_true, both,
+            show ¬ atMost < state.output.size + (p.columns + 7) / 8 by omega]
+          rw [List.length_replicate, show state.pos + m = wholeBytes state.pos by unfold wholeBytes; omega] at here
+          rw [← Nat.add_assoc, show state.pos + m = wholeBytes state.pos by unfold wholeBytes; omega] at shape
+          rw [show decide (p.k < 0) = !isOne by
+            by_cases k : p.k = 0
+            · simp [zero k, k]
+            · have : p.k < 0 := by omega
+              simp [below this, this], next_line some isOne isAbove is (by exact last) here shape]
+          simp only [bind, Except.bind]
+          exact ih (fun c there => are c (List.mem_cons_of_mem _ there)) is rfl rfl here.behind shape (by omega)
+            rows' (by simp only [ByteArray.size_append, size_bytesOf]; omega) (by simp)
       | false =>
         rw [Fills, ite_eq_right (by simp [is'])] at fills
         have none : m = 0 := by
@@ -1731,7 +2082,7 @@ theorem rest_picture {p : Parameters} {fill : Encode.Fill}
 
 /-- spec 070 FR5, FR22: the decoder undoes the encoder. -/
 theorem decode_picture (p : Parameters) (lines : List (List Nat)) (fill : Encode.Fill) (atMost : Nat) (some : 0 < p.columns)
-    (are : ∀ changes ∈ lines, IsLine p.columns changes) (aligned : p.isByteAligned = true → p.endOfLine = true ∨ p.k ≤ 0)
+    (are : ∀ changes ∈ lines, IsLine p.columns changes)
     (fills : p.endOfLine = true → p.k < 0 → p.isByteAligned = false → fill = .zeros 0)
     (rows : p.endOfBlock = true ∨ p.rows = 0 ∨ p.rows = lines.length) (room : lines.length * ((p.columns + 7) / 8) ≤ atMost) :
     decode (Encode.picture p lines fill) p atMost
@@ -1752,7 +2103,7 @@ theorem decode_picture (p : Parameters) (lines : List (List Nat)) (fill : Encode
       omega
   have := many _ _ _ _ shape
   have := rest.length
-  exact lines_come_back some aligned lines are ⟨.nil, by simp⟩ rfl rfl rest shape (by omega) (by simpa using rows)
+  exact lines_come_back some lines are ⟨.nil, by simp⟩ rfl rfl rest shape (by omega) (by simpa using rows)
     (by simpa using room) (fun _ => rfl)
 
 /-! ## 11. No more than is allowed -/
@@ -2129,28 +2480,28 @@ theorem bitAt_bytesOfAll (p : Parameters) (lines : List (List Nat)) (before : By
 way of coding (Group 3 by one line or by two, and Group 4), with and without ends of lines, with and without the end of the picture, and with
 lines that begin with new bytes, the decoder gives back what was encoded, and it has read all of it. -/
 theorem decode_encode (p : Parameters) (lines : List (List Nat)) (atMost : Nat) (some : 0 < p.columns)
-    (are : ∀ changes ∈ lines, IsLine p.columns changes) (aligned : p.isByteAligned = true → p.endOfLine = true ∨ p.k ≤ 0)
+    (are : ∀ changes ∈ lines, IsLine p.columns changes)
     (rows : p.endOfBlock = true ∨ p.rows = 0 ∨ p.rows = lines.length) (room : lines.length * ((p.columns + 7) / 8) ≤ atMost) :
     decode (Encode.picture p lines) p atMost = .ok (bytesOfAll p lines, (Encode.picture p lines).size) :=
-  decode_picture p lines _ atMost some are aligned (fun _ _ is => by simp [is]) rows room
+  decode_picture p lines _ atMost some are (fun _ _ is => by simp [is]) rows room
 
 /-- spec 070 FR5, FR22: Group 4, whatever the other parameters are. -/
-theorem decode_encode_group4 (p : Parameters) (four : p.k < 0) (lines : List (List Nat)) (atMost : Nat) (some : 0 < p.columns)
+theorem decode_encode_group4 (p : Parameters) (_four : p.k < 0) (lines : List (List Nat)) (atMost : Nat) (some : 0 < p.columns)
     (are : ∀ changes ∈ lines, IsLine p.columns changes) (rows : p.endOfBlock = true ∨ p.rows = 0 ∨ p.rows = lines.length)
     (room : lines.length * ((p.columns + 7) / 8) ≤ atMost) :
     decode (Encode.picture p lines) p atMost = .ok (bytesOfAll p lines, (Encode.picture p lines).size) :=
-  decode_encode p lines atMost some are (fun _ => .inr (by omega)) rows room
+  decode_encode p lines atMost some are rows room
 
 /-- spec 070 FR5, FR22: each element comes back. In what the decoder gives, the bit of an element of a line is 1 where the element is black and
 `BlackIs1` holds, or where neither is so. -/
 theorem elements_come_back (p : Parameters) (lines : List (List Nat)) (atMost : Nat) (some : 0 < p.columns)
-    (are : ∀ changes ∈ lines, IsLine p.columns changes) (aligned : p.isByteAligned = true → p.endOfLine = true ∨ p.k ≤ 0)
+    (are : ∀ changes ∈ lines, IsLine p.columns changes)
     (rows : p.endOfBlock = true ∨ p.rows = 0 ∨ p.rows = lines.length) (room : lines.length * ((p.columns + 7) / 8) ≤ atMost) :
     ∃ output, decode (Encode.picture p lines) p atMost = .ok (output, (Encode.picture p lines).size)
       ∧ output.size = lines.length * ((p.columns + 7) / 8)
       ∧ ∀ row, (there : row < lines.length) → ∀ place < p.columns,
           bitAt output (8 * (row * ((p.columns + 7) / 8)) + place) = (isBlackAt lines[row] place == p.blackIs1) := by
-  refine ⟨_, decode_encode p lines atMost some are aligned rows room, ?_, fun row there place inside => ?_⟩
+  refine ⟨_, decode_encode p lines atMost some are rows room, ?_, fun row there place inside => ?_⟩
   · rw [size_bytesOfAll]
     exact Nat.zero_add _
   · have := bitAt_bytesOfAll p lines .empty there inside
@@ -2161,14 +2512,14 @@ theorem elements_come_back (p : Parameters) (lines : List (List Nat)) (atMost : 
 /-- spec 070 FR5: `BlackIs1` changes nothing but the value of each element. The same data give as many bytes with either value of it, and each
 element is the other bit. -/
 theorem polarity (p : Parameters) (lines : List (List Nat)) (atMost : Nat) (some : 0 < p.columns)
-    (are : ∀ changes ∈ lines, IsLine p.columns changes) (aligned : p.isByteAligned = true → p.endOfLine = true ∨ p.k ≤ 0)
+    (are : ∀ changes ∈ lines, IsLine p.columns changes)
     (rows : p.endOfBlock = true ∨ p.rows = 0 ∨ p.rows = lines.length) (room : lines.length * ((p.columns + 7) / 8) ≤ atMost) :
     ∃ a b, decode (Encode.picture p lines) p atMost = .ok (a, (Encode.picture p lines).size)
       ∧ decode (Encode.picture p lines) { p with blackIs1 := !p.blackIs1 } atMost = .ok (b, (Encode.picture p lines).size) ∧ a.size = b.size
       ∧ ∀ row < lines.length, ∀ place < p.columns,
           bitAt b (8 * (row * ((p.columns + 7) / 8)) + place) = !bitAt a (8 * (row * ((p.columns + 7) / 8)) + place) := by
-  obtain ⟨a, isA, sizeA, bitsA⟩ := elements_come_back p lines atMost some are aligned rows room
-  obtain ⟨b, isB, sizeB, bitsB⟩ := elements_come_back { p with blackIs1 := !p.blackIs1 } lines atMost some are aligned rows room
+  obtain ⟨a, isA, sizeA, bitsA⟩ := elements_come_back p lines atMost some are rows room
+  obtain ⟨b, isB, sizeB, bitsB⟩ := elements_come_back { p with blackIs1 := !p.blackIs1 } lines atMost some are rows room
   refine ⟨a, b, isA, isB, sizeA.trans sizeB.symm, fun row there place inside => ?_⟩
   rw [bitsA row there place inside]
   refine (bitsB row there place inside).trans ?_
