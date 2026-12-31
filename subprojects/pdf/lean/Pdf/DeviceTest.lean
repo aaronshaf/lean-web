@@ -207,4 +207,21 @@ def keys_of_public_keys_know_the_metadata : Bool :=
 
 #guard keys_of_public_keys_know_the_metadata
 
+/-- spec 070 FR13: `Device.brightness` resolves special spaces and CIE alternates of `ICCBased` profiles without a profile reader (8.6.5.5, 11.5.3). -/
+def brightness_resolves_special_and_icc_alternates : Bool :=
+  let white : Xyz := ⟨1, 1, 1⟩
+  let black : Xyz := ⟨0, 0, 0⟩
+  let calRgb : ColorSpace := .calRgb white black (1, 1, 1) (⟨1, 0, 0⟩, ⟨0, 1, 0⟩, ⟨0, 0, 1⟩)
+  let lab : ColorSpace := .lab white black (-100, 100) (-100, 100)
+  let rgbHeader : ByteArray := ⟨(List.replicate 16 (0 : UInt8) ++ "RGB ".toUTF8.toList).toArray⟩
+  let iccCalRgb : ColorSpace := .icc rgbHeader calRgb [(0, 1), (0, 1), (0, 1)]
+  let iccLab : ColorSpace := .icc rgbHeader lab [(0, 100), (-100, 100), (-100, 100)]
+  let indexed : ColorSpace := .indexed .rgb 1 ⟨#[255, 255, 255, 0, 0, 0]⟩
+  (screen.brightness iccCalRgb [0, 1, 0]).toOption == some 1
+    && (screen.brightness iccLab [50, 0, 0]).toOption == some ((35937 : Rat) / 195112)
+    && (screen.brightness indexed [0]).toOption == some 1
+    && (screen.brightness indexed [1]).toOption == some 0
+
+#guard brightness_resolves_special_and_icc_alternates
+
 end Pdf.DeviceTest
