@@ -690,14 +690,23 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `corrections_have_a_page_and_fit`; test262: of the 9,236 runs of `built-ins/Temporal`, 4 stop without the correction and pass with it.
 
-### A day added at the end of time throws (`sec-temporal-addzoneddatetime`, step 6)
+### A time behind the start of the next day is rounded as the end of its own (`sec-temporal.zoneddatetime.prototype.round`, step 19.f)
 
-- **The reference**: a call that looks for the point in time of a date and a time in a time zone has `!` in front, which says that it does not throw. Dates and times reach a day further than points in time, so for a date in that day it does.
-- **Here** ([temporal-end-of-time](docs/spec-issues/temporal-end-of-time.md)): the call has `?`, so the *RangeError* reaches the program.
+- **The reference**: a point in time is asserted to be before the start of the next day. Where clocks go back over midnight that day starts twice, and between the two starts it can be the day before once more.
+- **Here** ([temporal-midnight-twice](docs/spec-issues/temporal-midnight-twice.md)): such a point in time counts as the last nanosecond before that start.
+- **Why**: an assertion that is false stops a run (spec 010 FR6).
+- **All three engines** do so: Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run. TC39 has accepted the same change of the text, and test262 asks for it.
+- **Approval**: vjeux's rule of Dec 28 2026 (what is live), as for `temporal-long-durations`; the coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `intl402/Temporal/ZonedDateTime/prototype/round/same-date-starts-twice.js`, 2 runs, which stop without it and pass with it.
+
+### Dates and times behind the last point in time throw (`sec-temporal-addzoneddatetime`, step 6; `sec-temporal-disambiguatepossibleepochnanoseconds`, step 6; `sec-temporal-getstartofday`, step 5)
+
+- **The reference**: a call that looks for the point in time of a date and a time in a time zone has `!` in front, which says that it does not throw. Dates and times reach a day further than points in time, so for a date in that day it does. The same is said of the times around one that clocks leave out, also for the years behind the last point in time. The first time of a day whose midnight they leave out is taken there without a look at the range.
+- **Here** ([temporal-end-of-time](docs/spec-issues/temporal-end-of-time.md)): the calls have `?`, and the first time of a day is asked for as midnight itself is, so a *RangeError* reaches the program.
 - **Why**: an assertion that is false stops a run (spec 010 FR6).
 - **All three engines** throw a *RangeError*: Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run.
-- **Approval**: vjeux's rule of Dec 28 2026 (what is live), as for `temporal-long-durations`; the coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: `corrections_have_a_page_and_fit`; `a_day_at_the_end_of_time`; and 17,745 operations at both ends of time in all three engines and here, of which 13,485 come to an end here within twelve million steps: none gives an answer that no engine gives.
+- **Approval**: vjeux's rule of Dec 28 2026 (what is live), as for `temporal-long-durations`; the coordinator's decision that it covers this case, Dec 30 2026, which was about the first of the three places.
+- **Tests**: `corrections_have_a_page_and_fit`; `a_day_at_the_end_of_time`; `tests/profiles/time-zone-gap-out-of-range.js`; test262: 16 runs of eight tests stop without the second one and pass with it; and 17,745 operations at both ends of time in all three engines and here, of which 13,485 come to an end here within twelve million steps: none gives an answer that no engine gives.
 
 ### A number is read from its own part of a string (`sec-temporal-parsetemporaldurationstring`, steps 12.c and 14.c; `sec-temporal-parseisodatetime`, step 7)
 

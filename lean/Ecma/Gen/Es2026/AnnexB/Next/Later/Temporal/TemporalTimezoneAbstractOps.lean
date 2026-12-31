@@ -350,9 +350,9 @@ def «DisambiguatePossibleEpochNanoseconds» : Alg :=
         .if_ 0x05 (.is (.var n%"disambiguation") (.lit (.enum n%"reject")))
           [.throw_ 0x0500 n%"RangeError"] [],
         .let_ 0x06 n%"before"
-          (.call n%"LastLocalTimeBefore" [.var n%"timeZone", .var n%"isoDateTime"]),
+          (.returnIfAbrupt (.call n%"LastLocalTimeBefore" [.var n%"timeZone", .var n%"isoDateTime"])),
         .let_ 0x07 n%"after"
-          (.call n%"FirstLocalTimeAfter" [.var n%"timeZone", .var n%"isoDateTime"]),
+          (.mustBeNormal (.call n%"FirstLocalTimeAfter" [.var n%"timeZone", .var n%"isoDateTime"])),
         .let_ 0x08 n%"beforePossible"
           (.mustBeNormal
             (.call n%"GetPossibleEpochNanoseconds" [.var n%"timeZone", .var n%"before"])),
@@ -484,10 +484,15 @@ def «GetStartOfDay» : Alg :=
         .assert 0x04
           (.is (.call n%"IsOffsetTimeZoneIdentifier" [.var n%"timeZone"]) (.lit (.bool false))),
         .let_ 0x05 n%"possibleEpochNsAfter"
-          (.call n%"GetNamedTimeZoneEpochNanoseconds"
-            [
-              .var n%"timeZone",
-              .call n%"FirstLocalTimeAfter" [.var n%"timeZone", .var n%"isoDateTime"]]),
+          (.returnIfAbrupt
+            (.call n%"GetPossibleEpochNanoseconds"
+              [
+                .var n%"timeZone",
+                .call n%"LocalTimeNear"
+                  [
+                    .var n%"timeZone",
+                    .var n%"isoDateTime",
+                    .call n%"TransitionOver" [.var n%"timeZone", .var n%"isoDateTime"]]])),
         .assert 0x06
           (.compare .eq (.prim .listLength [.var n%"possibleEpochNsAfter"]) (.lit (.math 1 1))),
         .return_ 0x07 (.prim .first [.var n%"possibleEpochNsAfter"])] }

@@ -175,3 +175,25 @@ correction temporal-end-of-time
   step 6 #63580239cdf23f07
   becomes
     let intermediateNs = ? GetEpochNanosecondsFor(timeZone, intermediateDateTime, ~compatible~)
+
+correction temporal-end-of-time
+  in sec-temporal-disambiguatepossibleepochnanoseconds DisambiguatePossibleEpochNanoseconds
+  step 6 #e19ed5767c5eed1e
+  has
+    ? LastLocalTimeBefore(timeZone, isoDateTime)
+  in the place of
+    ! LastLocalTimeBefore(timeZone, isoDateTime)
+
+correction temporal-end-of-time
+  in sec-temporal-getstartofday GetStartOfDay
+  step 5 #4a879d3251393691
+  has
+    ? GetPossibleEpochNanoseconds(timeZone, LocalTimeNear(timeZone, isoDateTime, TransitionOver(timeZone, isoDateTime)))
+  in the place of
+    GetNamedTimeZoneEpochNanoseconds(timeZone, LocalTimeNear(timeZone, isoDateTime, TransitionOver(timeZone, isoDateTime)))
+
+correction temporal-midnight-twice
+  in sec-temporal.zoneddatetime.prototype.round Temporal.ZonedDateTime.prototype.round
+  step 19.6 #bd468d55b66baa1a
+  becomes
+    if thisNs >= endNs then set thisNs = endNs - 1ℤ

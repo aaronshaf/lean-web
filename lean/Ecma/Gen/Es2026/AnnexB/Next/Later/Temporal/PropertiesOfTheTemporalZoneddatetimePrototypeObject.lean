@@ -984,7 +984,8 @@ def «%Temporal.ZonedDateTime.prototype.round%» : Alg :=
             .assert 0x1304 (.compare .ge (.var n%"thisNs") (.var n%"startNs")),
             .let_ 0x1305 n%"endNs"
               (.returnIfAbrupt (.call n%"GetStartOfDay" [.var n%"timeZone", .var n%"dateEnd"])),
-            .assert 0x1306 (.compare .lt (.var n%"thisNs") (.var n%"endNs")),
+            .if_ 0x1306 (.compare .ge (.var n%"thisNs") (.var n%"endNs"))
+              [.set 0x130600 (.var n%"thisNs") (.prim .sub [.var n%"endNs", .lit (.bigint 1)])] [],
             .let_ 0x1307 n%"dayLengthNs"
               (.prim .toMath [.prim .sub [.var n%"endNs", .var n%"startNs"]]),
             .let_ 0x1308 n%"dayProgressNs"

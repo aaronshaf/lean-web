@@ -28,6 +28,8 @@ SourceTextIn: the text of a part that may be missing
 HaveTheSameOffset: what sec-temporal-timezoneequals asserts of two offsets, and it is false when one of them is none
 LastLocalTimeBefore: what sec-temporal-disambiguatepossibleepochnanoseconds asks for before a local time that is left out
 FirstLocalTimeAfter: the same after it
+TransitionOver: where clocks jump over a local time, for both and for sec-temporal-getstartofday
+LocalTimeNear: what clocks show then, which these ask for
 NonISOExtraFields: sec-temporal-calendarextrafields leaves them to the implementation
 PropertyKeysOf: the cells of a column, for some of the rows
 
@@ -343,11 +345,11 @@ let $v = #fieldNamed($o, #tableValue(~table-temporal-calendar-fields-record-fiel
   @sec-temporal-calendarmergefields:22.4-95 $r=8-15 $v=84-94 #d34bef868161bce1
 let result = #recordOfAll(~partial Duration Record~, 0)
   @sec-temporal-totemporalduration:17.4-74 #81fc853a8090da75
-let $x = LastLocalTimeBefore($z, $t)
+let $x = ! LastLocalTimeBefore($z, $t)
   @sec-temporal-disambiguatepossibleepochnanoseconds:24.4-188 $x=9-14 $x=91-96 $t=100-112 $z=154-163 $x=167-172 #911621d14b09356f
-let $x = FirstLocalTimeAfter($z, $t)
+let $x = ! FirstLocalTimeAfter($z, $t)
   @sec-temporal-disambiguatepossibleepochnanoseconds:25.4-186 $x=9-13 $x=92-96 $t=100-112 $z=153-162 $x=166-170 #8168bcee681ff92b
-let $x = GetNamedTimeZoneEpochNanoseconds($z, FirstLocalTimeAfter($z, $t))
+let $x = GetNamedTimeZoneEpochNanoseconds($z, LocalTimeNear($z, $t, TransitionOver($z, $t)))
   @sec-temporal-getstartofday:17.34-440 $x=39-58 $z=97-106 $t=215-227 $x=326-345 #ecd21e52959e411d
 let $i = #instantsBefore($z, $t)
   @sec-utc-t:28.25-334 $i=30-51 $z=90-115 $t=212-214 $i=227-248 #8dcbc0fb2bfe20dd {record}
@@ -440,21 +442,34 @@ clause sec-temporal-abstract-ops
 
 clause sec-temporal-disambiguatepossibleepochnanoseconds
 
-# A transition leaves the local time out. It is less than a day from that time read as one of UTC, since every offset is less than a day. So it
-# is found when a whole day is left out, too, as in Pacific/Apia in 2011. That no other one is as near is to be looked at with spec 017's zones.
+# Clocks jump over the local time. Every offset is less than a day: a day before that time, read as one of UTC, they have not come to it, and a day behind it they are past it.
+# Between two transitions they show each time, so they go past this one at the jump and nowhere else. Bisecting finds it, also where a whole day is left out, as in Pacific/Apia
+# in 2011, and behind the last point in time, where GetNamedTimeZoneNextTransition knows of none.
   operation TransitionOver(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): BigInt
-    let day = #toBigInt(@nsPerDay)
-    let local = GetUTCEpochNanoseconds(isoDateTime)
-    let transition = GetNamedTimeZoneNextTransition(timeZone, local - day)
-    while GetUTCEpochNanoseconds(GetISODateTimeFor(timeZone, transition)) < local
-      set transition = GetNamedTimeZoneNextTransition(timeZone, transition)
-    return transition
+    let local = #toMath(GetUTCEpochNanoseconds(isoDateTime))
+    let before = local - @nsPerDay
+    let after = local + @nsPerDay
+    while after - before > 1
+      let middle = #floor((before + after) / 2)
+      if middle + GetNamedTimeZoneOffsetNanoseconds(timeZone, #toBigInt(middle)) < local then set before = middle else set after = middle
+    return #toBigInt(after)
 
-  operation LastLocalTimeBefore(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): ISO Date-Time Record
-    return GetISODateTimeFor(timeZone, TransitionOver(timeZone, isoDateTime) - 1ℤ)
+# What clocks show at an instant, by how far that is from another local time: GetISODateTimeFor is for points in time only.
+  operation LocalTimeNear(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record, instant: BigInt): ISO Date-Time Record
+    let away = #toMath(instant) + GetNamedTimeZoneOffsetNanoseconds(timeZone, instant) - #toMath(GetUTCEpochNanoseconds(isoDateTime))
+    let shown = AddTime(isoDateTime.[[Time]], away)
+    return CombineISODateAndTimeRecord(AddDaysToISODate(isoDateTime.[[ISODate]], shown.[[Days]]), shown)
 
-  operation FirstLocalTimeAfter(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): ISO Date-Time Record
-    return GetISODateTimeFor(timeZone, TransitionOver(timeZone, isoDateTime))
+# These two are looked for with GetPossibleEpochNanoseconds, which throws for what is no point in time.
+  operation LastLocalTimeBefore(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): normal(ISO Date-Time Record) | throw
+    let found = LocalTimeNear(timeZone, isoDateTime, TransitionOver(timeZone, isoDateTime) - 1ℤ)
+    perform ? GetPossibleEpochNanoseconds(timeZone, found)
+    return found
+
+  operation FirstLocalTimeAfter(timeZone: named time zone identifier, isoDateTime: ISO Date-Time Record): normal(ISO Date-Time Record) | throw
+    let found = LocalTimeNear(timeZone, isoDateTime, TransitionOver(timeZone, isoDateTime))
+    perform ? GetPossibleEpochNanoseconds(timeZone, found)
+    return found
 
 clause sec-temporal-timezoneequals
 

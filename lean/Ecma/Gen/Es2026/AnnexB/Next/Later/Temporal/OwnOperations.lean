@@ -323,20 +323,53 @@ def «TransitionOver» : Alg :=
     returns := .bigint,
     body := .steps
       [
-        .let_ 0x01 n%"day" (.prim .toBigInt [.lit (.math 86400000000000 1)]),
-        .let_ 0x02 n%"local" (.call n%"GetUTCEpochNanoseconds" [.var n%"isoDateTime"]),
-        .let_ 0x03 n%"transition"
-          (.call n%"GetNamedTimeZoneNextTransition"
-            [.var n%"timeZone", .prim .sub [.var n%"local", .var n%"day"]]),
+        .let_ 0x01 n%"local"
+          (.prim .toMath [.call n%"GetUTCEpochNanoseconds" [.var n%"isoDateTime"]]),
+        .let_ 0x02 n%"before" (.prim .sub [.var n%"local", .lit (.math 86400000000000 1)]),
+        .let_ 0x03 n%"after" (.prim .add [.var n%"local", .lit (.math 86400000000000 1)]),
         .while_ 0x04
-          (.compare .lt
-            (.call n%"GetUTCEpochNanoseconds"
-              [.call n%"GetISODateTimeFor" [.var n%"timeZone", .var n%"transition"]])
-            (.var n%"local"))
+          (.compare .gt (.prim .sub [.var n%"after", .var n%"before"]) (.lit (.math 1 1)))
           [
-            .set 0x0401 (.var n%"transition")
-              (.call n%"GetNamedTimeZoneNextTransition" [.var n%"timeZone", .var n%"transition"])],
-        .return_ 0x05 (.var n%"transition")] }
+            .let_ 0x0401 n%"middle"
+              (.prim .floor
+                [.prim .div [.prim .add [.var n%"before", .var n%"after"], .lit (.math 2 1)]]),
+            .if_ 0x0402
+              (.compare .lt
+                (.prim .add
+                  [
+                    .var n%"middle",
+                    .call n%"GetNamedTimeZoneOffsetNanoseconds"
+                      [.var n%"timeZone", .prim .toBigInt [.var n%"middle"]]]) (.var n%"local"))
+              [.set 0x040200 (.var n%"before") (.var n%"middle")]
+              [.set 0x040200 (.var n%"after") (.var n%"middle")]],
+        .return_ 0x05 (.prim .toBigInt [.var n%"after"])] }
+
+def «LocalTimeNear» : Alg :=
+  { id := n%"LocalTimeNear",
+    clause := n%"sec-temporal-disambiguatepossibleepochnanoseconds",
+    params := [
+      { name := n%"timeZone", type := .string },
+      { name := n%"isoDateTime", type := .record n%"ISO Date-Time Record" },
+      { name := n%"instant", type := .bigint }],
+    returns := .record n%"ISO Date-Time Record",
+    body := .steps
+      [
+        .let_ 0x01 n%"away"
+          (.prim .sub
+            [
+              .prim .add
+                [
+                  .prim .toMath [.var n%"instant"],
+                  .call n%"GetNamedTimeZoneOffsetNanoseconds" [.var n%"timeZone", .var n%"instant"]],
+              .prim .toMath [.call n%"GetUTCEpochNanoseconds" [.var n%"isoDateTime"]]]),
+        .let_ 0x02 n%"shown"
+          (.call n%"AddTime" [.field (.var n%"isoDateTime") n%"Time", .var n%"away"]),
+        .return_ 0x03
+          (.call n%"CombineISODateAndTimeRecord"
+            [
+              .call n%"AddDaysToISODate"
+                [.field (.var n%"isoDateTime") n%"ISODate", .field (.var n%"shown") n%"Days"],
+              .var n%"shown"])] }
 
 def «LastLocalTimeBefore» : Alg :=
   { id := n%"LastLocalTimeBefore",
@@ -344,17 +377,23 @@ def «LastLocalTimeBefore» : Alg :=
     params := [
       { name := n%"timeZone", type := .string },
       { name := n%"isoDateTime", type := .record n%"ISO Date-Time Record" }],
-    returns := .record n%"ISO Date-Time Record",
+    returns := .either [.completion .normal (.record n%"ISO Date-Time Record"), .completion .throw_ .any],
+    completion := true,
     body := .steps
       [
-        .return_ 0x01
-          (.call n%"GetISODateTimeFor"
+        .let_ 0x01 n%"found"
+          (.call n%"LocalTimeNear"
             [
               .var n%"timeZone",
+              .var n%"isoDateTime",
               .prim .sub
                 [
                   .call n%"TransitionOver" [.var n%"timeZone", .var n%"isoDateTime"],
-                  .lit (.bigint 1)]])] }
+                  .lit (.bigint 1)]]),
+        .perform 0x02
+          (.returnIfAbrupt
+            (.call n%"GetPossibleEpochNanoseconds" [.var n%"timeZone", .var n%"found"])),
+        .return_ 0x03 (.var n%"found")] }
 
 def «FirstLocalTimeAfter» : Alg :=
   { id := n%"FirstLocalTimeAfter",
@@ -362,12 +401,20 @@ def «FirstLocalTimeAfter» : Alg :=
     params := [
       { name := n%"timeZone", type := .string },
       { name := n%"isoDateTime", type := .record n%"ISO Date-Time Record" }],
-    returns := .record n%"ISO Date-Time Record",
+    returns := .either [.completion .normal (.record n%"ISO Date-Time Record"), .completion .throw_ .any],
+    completion := true,
     body := .steps
       [
-        .return_ 0x01
-          (.call n%"GetISODateTimeFor"
-            [.var n%"timeZone", .call n%"TransitionOver" [.var n%"timeZone", .var n%"isoDateTime"]])] }
+        .let_ 0x01 n%"found"
+          (.call n%"LocalTimeNear"
+            [
+              .var n%"timeZone",
+              .var n%"isoDateTime",
+              .call n%"TransitionOver" [.var n%"timeZone", .var n%"isoDateTime"]]),
+        .perform 0x02
+          (.returnIfAbrupt
+            (.call n%"GetPossibleEpochNanoseconds" [.var n%"timeZone", .var n%"found"])),
+        .return_ 0x03 (.var n%"found")] }
 
 def «HaveTheSameOffset» : Alg :=
   { id := n%"HaveTheSameOffset",
