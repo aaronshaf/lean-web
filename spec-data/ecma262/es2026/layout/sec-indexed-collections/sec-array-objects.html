@@ -585,13 +585,13 @@
           <p>{{= Ecma.Terms.ConsistentComparator; steps; choice}}The <dfn id="sort-order">sort order</dfn> is the ordering of _items_ after completion of step <emu-xref href="#step-array-sort"></emu-xref> of the algorithm above. The sort order is implementation-defined if _SortCompare_ is not a consistent comparator for the elements of _items_. When SortIndexedProperties is invoked by <emu-xref href="#sec-array.prototype.sort">Array.prototype.sort</emu-xref> or <emu-xref href="#sec-array.prototype.tosorted">Array.prototype.toSorted</emu-xref>, the sort order is also implementation-defined if _comparator_ is *undefined*, and all applications of ToString, to any specific value passed as an argument to _SortCompare_, do not produce the same result.</p>
           <p>{{= head}}Unless the sort order is specified to be implementation-defined, it must satisfy all of the following conditions:</p>
           <ul>
-            <li>{{= Ecma.Terms.IsSortOf.below, Ecma.Terms.IsSortOf.injective, Ecma.Terms.IsSortOf.same; steps}}
+            <li>{{= Ecma.Terms.IsSortOf.below, Ecma.Terms.IsSortOf.injective, Ecma.Terms.IsSortOf.same, EcmaEngine.SortedTest.lists_of_up_to_five_are_sorted; steps}}
               There must be some mathematical permutation π of the non-negative integers less than _itemCount_, such that for every non-negative integer _j_ less than _itemCount_, the element <emu-eqn>old[_j_]</emu-eqn> is exactly the same as <emu-eqn>new[π(_j_)]</emu-eqn>.
             </li>
-            <li>{{= Ecma.Terms.IsSortOf.ordered; steps}}
+            <li>{{= Ecma.Terms.IsSortOf.ordered, EcmaEngine.SortedTest.lists_of_up_to_five_are_sorted; steps}}
               Then for all non-negative integers _j_ and _k_, each less than _itemCount_, if <emu-eqn>ℝ(_SortCompare_(old[_j_], old[_k_])) &lt; 0</emu-eqn>, then <emu-eqn>π(_j_) &lt; π(_k_)</emu-eqn>.
             </li>
-            <li>{{= Ecma.Terms.IsSortOf.stable; steps}}
+            <li>{{= Ecma.Terms.IsSortOf.stable, EcmaEngine.SortedTest.lists_of_up_to_five_are_sorted; steps}}
               And for all non-negative integers _j_ and _k_ such that _j_ &lt; _k_ &lt; _itemCount_, if <emu-eqn>ℝ(_SortCompare_(old[_j_], old[_k_])) = 0</emu-eqn>, then <emu-eqn>π(_j_) &lt; π(_k_)</emu-eqn>; i.e., the sort is stable.
             </li>
           </ul>

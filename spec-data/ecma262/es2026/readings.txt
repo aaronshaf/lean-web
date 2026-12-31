@@ -1708,7 +1708,9 @@ sec-shorthands-for-unwrapping-completion-records/prose-7 f4fdde336f349cee machin
 sec-smr-module-record-methods/prose-1 bca2b75ca0cc6763 parser
 sec-sortindexedproperties/definition-1 7aaedf28c31f72ae machine
 sec-sortindexedproperties/definition-2 3654414309d40890 machine
+sec-sortindexedproperties/prose-1 3277ed45379ec625 machine
 sec-sortindexedproperties/prose-10 3e4d52efcd09f344 machine
+sec-sortindexedproperties/prose-2 13062b3d2982dc31 machine
 sec-sortindexedproperties/prose-3 339a2912959700bf machine
 sec-sortindexedproperties/prose-4 ad72dcb4fdd35e7f machine
 sec-sortindexedproperties/prose-5 876f128d1f2facfe machine
@@ -1717,6 +1719,7 @@ sec-sortindexedproperties/prose-7 4a0e3c992d10580e machine
 sec-sortindexedproperties/prose-8 34512162660d6f48 machine
 sec-sortindexedproperties/prose-9 275ab65f5b40fdd8 machine
 sec-sortindexedproperties/requirement-1 148b78ec9b7a7cfc machine
+sec-sortindexedproperties/requirement-2 7bc024f224f85da5 machine
 sec-source-text-module-record-cyclic-module-record-methods/prose-1 aa1c8077338f4f5f parser
 sec-source-text-module-record-module-record-methods/prose-1 62bf01a9e11fb2a1 parser
 sec-source-text-module-records/definition-1 394340bafa2b6a84 machine
