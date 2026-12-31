@@ -425,6 +425,21 @@ def limits_of_a_connection : Bool :=
 
 #guard limits_of_a_connection
 
+/-- spec 069 FR8: acknowledging SETTINGS must not push a stream receive window past `largestWindow` (RFC 9113, 6.9.2). -/
+def acknowledgment_overflows_receive_window : Bool :=
+  let stream : Stream := {
+    id := 1
+    state := .open
+    sendWindow := 65535
+    receiveWindow := largestWindow
+    receiveSize := largestWindow
+    inbound := (default : Inbound) }
+  let own : Connection := { sent := [{ initialWindowSize := 65536 }], streams := [stream], lastOwn := 1 }
+  let (conn, _, evts) := own.takeAcknowledgment
+  conn.isClosed && evts = [.failed ErrorCode.FLOW_CONTROL_ERROR]
+
+#guard acknowledgment_overflows_receive_window
+
 /-- spec 069 FR8: what a client sends (RFC 9113, 3.4, 6.7, 8.2, 8.2.1, 8.2.2 and 8.3.1; RFC 8441, 4; RFC 9218, 2.1.1): the 24
 bytes before everything else, an answer to a PING before others, names in lower case without those of a connection, no name or
 value that is none, `*` for an `OPTIONS` without a path, `:protocol` only with `CONNECT`, and no old priority for a server that
