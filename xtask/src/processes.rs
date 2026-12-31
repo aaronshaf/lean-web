@@ -229,8 +229,12 @@ pub fn taken_below(pids: &[u32]) -> Vec<Took> {
     pids.iter().map(of).collect()
 }
 
-/// Do something, and find the largest process it starts, however far below this one.
-pub fn watch<T>(work: impl FnOnce() -> T) -> (T, Option<Largest>) {
+/// Do something, and look at the processes that it starts meanwhile, again and again, however far below this one.
+fn looking<T, S: Send>(
+    work: impl FnOnce() -> T,
+    mut found: S,
+    look: impl Fn(&mut S, Vec<u32>) + Send,
+) -> (T, S) {
     /// Says that the work is over, also when it panics.
     struct Over<'a>(&'a AtomicBool);
     impl Drop for Over<'_> {
@@ -238,29 +242,56 @@ pub fn watch<T>(work: impl FnOnce() -> T) -> (T, Option<Largest>) {
             self.0.store(true, Ordering::Relaxed);
         }
     }
-    let over = AtomicBool::new(false);
+    let over = &AtomicBool::new(false);
     std::thread::scope(|scope| {
-        let watcher = scope.spawn(|| {
-            // A process that was just started is a copy of this one until its program is loaded.
-            let this = largest(std::process::id()).map(|this| this.name);
-            let mut most: Option<Largest> = None;
+        let watcher = scope.spawn(move || {
             while !over.load(Ordering::Relaxed) {
-                for found in below(std::process::id()).into_iter().filter_map(largest) {
-                    let is_larger = most.as_ref().is_none_or(|most| most.megabytes < found.megabytes);
-                    if is_larger && this.as_ref() != Some(&found.name) {
-                        most = Some(found);
-                    }
-                }
+                look(&mut found, below(std::process::id()));
                 std::thread::sleep(Duration::from_millis(20));
             }
-            most
+            found
         });
         let done = {
-            let _over = Over(&over);
+            let _over = Over(over);
             work()
         };
         (done, watcher.join().expect("the watcher only reads"))
     })
+}
+
+/// Do something, and find the largest process it starts, however far below this one.
+pub fn watch<T>(work: impl FnOnce() -> T) -> (T, Option<Largest>) {
+    // A process that was just started is a copy of this one until its program is loaded.
+    let this = largest(std::process::id()).map(|this| this.name);
+    looking(work, None, move |most: &mut Option<Largest>, all| {
+        for found in all.into_iter().filter_map(largest) {
+            let is_larger = most.as_ref().is_none_or(|most| most.megabytes < found.megabytes);
+            if is_larger && this.as_ref() != Some(&found.name) {
+                *most = Some(found);
+            }
+        }
+    })
+}
+
+/// Do something, and find the most memory that each module took for itself which this Lean built meanwhile, each in a process of its own, in MiB. What takes less than a moment can go by unseen, and
+/// takes no gigabytes.
+pub fn watch_modules<T>(lean: &Path, work: impl FnOnce() -> T) -> (T, BTreeMap<String, u64>) {
+    let lean = lean.to_string_lossy().into_owned();
+    looking(work, BTreeMap::new(), move |most: &mut BTreeMap<String, u64>, all| {
+        for pid in all {
+            let arguments = fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+            let module = built_by(&lean, &String::from_utf8_lossy(&arguments));
+            if let Some((module, megabytes)) = module.zip(own_memory(pid)) {
+                let own = most.entry(module).or_default();
+                *own = megabytes.max(*own);
+            }
+        }
+    })
+}
+
+/// The module that a process builds, by its arguments: it is this Lean and not another one, which can build beside it.
+fn built_by(lean: &str, arguments: &str) -> Option<String> {
+    subject(arguments).filter(|_| arguments.split('\0').next() == Some(lean))
 }
 
 /// How the process of one job ended.
@@ -552,6 +583,11 @@ mod tests {
         }
         assert_eq!(peak("Name:\tlean\nVmHWM:\t  2097152 kB\nVmRSS:\t 1024 kB\n"), Some(2048));
         assert_eq!(peak("Name:\tkthreadd\n"), None);
+        // Two Leans can build at once.
+        let of = |arguments: &str| built_by("/x/bin/lean", &arguments.replace(' ', "\0"));
+        assert_eq!(of("/x/bin/lean ././lean/Ecma/A.lean -o a.olean").as_deref(), Some("Ecma.A"));
+        assert_eq!(of("/y/bin/lean ././lean/Ecma/A.lean -o a.olean"), None);
+        assert_eq!(of("/x/bin/leanchecker Ecma.A"), None);
     }
 
     /// spec 002 FR13: a kill is called one, also when it is told by the program that started the killed one.

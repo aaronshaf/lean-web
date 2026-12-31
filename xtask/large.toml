@@ -1,0 +1,17 @@
+# The modules that took more than 4 GB to build or to replay on Dec 31 2026, when `cargo xtask` began to refuse that (spec 003 FR17, `xtask/src/large.rs`), each with what it took, in MiB. With one of them
+# nobody can build its library on a small machine. The list gets no new name. Whoever cuts one of them, a theorem over many cases in one for each part of them, or a long module in several, takes its
+# line out in the same commit.
+[modules]
+"EcmaEngine.CallerInJavaScriptCoreTest" = 5910
+"EcmaEngine.CallerInSpiderMonkeyTest" = 6037
+"EcmaEngine.CallerInTest262Test" = 5995
+"EcmaEngine.CallerInV8Test" = 5953
+"EcmaEngine.ExtendedGrammarTest" = 4126
+"EcmaEngine.ProposalsTest" = 4382
+"EcmaEngine.RestrictedPropertiesTest" = 4987
+"EcmaEngine.UntilTest" = 4152
+"Run.CalendarBetweenTest" = 6088
+"Run.CalendarErasTest" = 4571
+"Run.CalendarReferenceTest" = 7051
+"Run.CalendarYearsTest" = 4204
+"Run.TemporalEndsTest" = 9423

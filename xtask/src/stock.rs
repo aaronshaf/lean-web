@@ -17,8 +17,8 @@ use versions::Versions;
 use crate::cli::Verdict;
 use crate::modules::{self, Module};
 use crate::repo::{self, Repo};
-use crate::tree::{Finding, Tree};
-use crate::{fetch, generate, lake, processes};
+use crate::tree::{self, Finding, Tree};
+use crate::{fetch, generate, lake, large, processes};
 
 /// Where the release is named that builds.
 const PINNED: &str = "lean-toolchain";
@@ -286,12 +286,14 @@ impl Stock {
             .arg(&own)
             .args(["build", "--quiet", "--wfail"])
             .args(lake::or_all(repo, libraries)?);
-        if !repo::run(&mut command)? {
+        let (is_built, took) = processes::watch_modules(&self.program("lean"), || repo::run(&mut command));
+        if !is_built? {
             println!("stock Lean {} does not build them", self.version);
             return Ok(false);
         }
         lake::ensure_its_own(&repo.path(&build), &self.program("lean"))?;
-        Ok(true)
+        let mut wrong = large::hold(repo, &repo.path(&build).join(lake::MODULES), &took)?;
+        Ok(wrong.is_empty() || tree::report("memory", &mut wrong) == Verdict::Pass)
     }
 
     /// The same, on Lean generated just now.

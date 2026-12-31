@@ -16,7 +16,7 @@ use crate::modules::Module;
 use crate::processes::{self, Ended, Room};
 use crate::repo::Repo;
 use crate::stock::{self, Built, Stock};
-use crate::{deps, text};
+use crate::{deps, large, text, tree};
 
 /// How many of the largest processes are named.
 const NAMED: usize = 5;
@@ -83,7 +83,14 @@ pub fn again(repo: &Repo, built: &Built, modules: Vec<String>) -> Result<Vec<Str
     if let Some(longest) = longest(&done) {
         println!("  time: {longest}");
     }
-    Ok(refused.into_iter().map(|(module, _)| module.to_string()).collect())
+    let sizes: Vec<(&str, u64)> =
+        done.iter().filter_map(|end| Some((end.job.as_str(), end.megabytes?))).collect();
+    let mut large = large::above(repo, &sizes)?;
+    if !large.is_empty() {
+        tree::report("replay", &mut large);
+    }
+    let large = large.into_iter().map(|finding| finding.path);
+    Ok(refused.into_iter().map(|(module, _)| module.to_string()).chain(large).collect())
 }
 
 /// What each process wrote.

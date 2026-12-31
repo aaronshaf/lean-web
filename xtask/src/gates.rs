@@ -19,8 +19,8 @@ use crate::steps::{Ended, Job, Memory, Share, Steps};
 use crate::suites::{self, Settings};
 use crate::tree::{self, Tree};
 use crate::{
-    commits, counts, coverage, cycle, deps, fetch, files, generate, lake, layout, processes, public_check,
-    readmes, spec_check, specs, units_first,
+    commits, counts, coverage, cycle, deps, fetch, files, generate, lake, large, layout, processes,
+    public_check, readmes, spec_check, specs, units_first,
 };
 
 /// `cargo xtask pre-push`: everything fast, and a type check of every target.
@@ -53,6 +53,7 @@ fn files_and_specs(repo: &Repo, base: &str, is_landing: bool, steps: &mut Steps)
         findings.extend(units_first::check_named(repo, base, &commits)?);
         let messages: Vec<&str> = commits.iter().map(|commit| commit.message.as_str()).collect();
         findings.extend(spec_check::check_renamed(repo, base, &tree, &messages.join("\n"))?);
+        findings.extend(large::check(repo, base, &tree)?);
         if is_landing {
             findings.extend(commits::check_read(&commits));
             findings.extend(commits::check_requirements(&commits, &specs));
