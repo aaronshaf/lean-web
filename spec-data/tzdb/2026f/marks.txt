@@ -92,7 +92,7 @@ zone1970.tab.head reader
   tzdb timezone descriptions This file is in the public domain. From Paul
 zone1970.tab.head/4 Intl.Zones.tableFields
   Columns are separated by a single tab.
-zone1970.tab.head/5 Intl.Zones.Source.file
+zone1970.tab.head/5 reader
   Lines beginning with ‘#’ are comments.
 zone1970.tab.head/7 head
   The columns of the table are as follows:
