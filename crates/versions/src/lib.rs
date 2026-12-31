@@ -128,7 +128,7 @@ impl Versions {
     /// Read both files at the root of the checkout.
     pub fn load(root: &Path) -> Result<Versions> {
         let read =
-            |name: &str| std::fs::read_to_string(root.join(name)).with_context(|| format!("reading {name}"));
+            |name: &str| asked::known::read(root.join(name)).with_context(|| format!("reading {name}"));
         Versions::parse(root, &read("external.toml")?, &read("versions.toml")?)
     }
 
@@ -195,16 +195,23 @@ impl Versions {
         Ok(())
     }
 
+    /// All of them: whoever asks for that sees each new pin.
     pub fn inputs(&self) -> impl Iterator<Item = (&str, &Input)> {
+        asked::note("pins");
         self.inputs.iter().map(|(name, input)| (name.as_str(), input))
     }
 
     pub fn sets(&self) -> impl Iterator<Item = VersionSet<'_>> {
+        asked::note("pins");
+        self.all_sets()
+    }
+
+    fn all_sets(&self) -> impl Iterator<Item = VersionSet<'_>> {
         self.sets.iter().map(|(name, picks)| VersionSet { versions: self, name, picks })
     }
 
     pub fn set(&self, name: &str) -> Result<VersionSet<'_>> {
-        self.sets().find(|s| s.name == name).with_context(|| {
+        self.all_sets().find(|s| s.name == name).with_context(|| {
             let names: Vec<&str> = self.sets.keys().map(String::as_str).collect();
             format!("no version set `{name}` in versions.toml; there is {}", names.join(", "))
         })
@@ -214,12 +221,29 @@ impl Versions {
     /// after `cargo xtask fetch`: for what works on all of them, such as the transcribed editions. One that is not there is given too, for not
     /// all of them are needed; one that is there and is not what is pinned is an error.
     pub fn every(&self, input: &str) -> Result<Vec<(&str, PathBuf)>> {
+        asks_for(input);
         let found =
             self.inputs.get(input).with_context(|| format!("external.toml has no input `{input}`"))?;
         let of = |version: &String| -> Result<PathBuf> {
             Ok(self.if_there(input, version)?.unwrap_or(self.directory(input, version)))
         };
         found.versions.keys().map(|version| Ok((version.as_str(), of(version)?))).collect()
+    }
+
+    /// A number for what a reader asks for with `pin <input>`: what is pinned of an input in any version, and which of these each set has. Without a name it is for `pins`, all of this of every input. What is
+    /// there of one is another question, `input <name> <version>`: machines have others.
+    pub fn number_of(&self, input: Option<&str>) -> u64 {
+        let is_asked = |name: &str| input.is_none_or(|input| input == name);
+        let mut all: Vec<String> = Vec::new();
+        for (name, own) in self.inputs.iter().filter(|(name, _)| is_asked(name)) {
+            all.push(format!("{name} {own:?}"));
+        }
+        for (set, Picks { profiles, inputs }) in &self.sets {
+            for (name, version) in inputs.iter().filter(|(name, _)| is_asked(name)) {
+                all.push(format!("{set} {name} {version} {:?}", profiles.get(name)));
+            }
+        }
+        asked::number_of(&all)
     }
 
     /// Where a version is, for whoever can do without one that has not been fetched: none then, and an error when what is there is something
@@ -240,6 +264,7 @@ impl Versions {
     /// Whether an input may be missing where it is asked for with others: its server does not keep its versions, or each person gets a copy of
     /// their own. Whoever goes without it says so.
     pub fn may_be_gone(&self, input: &str) -> bool {
+        asks_for(input);
         self.inputs.get(input).is_some_and(|found| {
             found.kept_for.is_some() || found.versions.values().any(|pin| pin.by_hand.is_some())
         })
@@ -247,12 +272,15 @@ impl Versions {
 
     /// Where a version of an input is after `cargo xtask fetch`: `external/<input>/<version>`.
     pub fn directory(&self, input: &str, version: &str) -> PathBuf {
-        self.root.join("external").join(input).join(version)
+        asks_for(input);
+        asked::place(self.root.join("external").join(input).join(version))
     }
 
     /// The same for whoever reads it: an error when it has not been fetched, and when what is there is something else than what is pinned.
     /// A pin can change under the same version, when files are added to it, and then the old copy is still there.
     pub fn fetched(&self, input: &str, version: &str) -> Result<PathBuf> {
+        asks_for(input);
+        asked::note(&format!("input {input} {version}"));
         let pin = self.inputs.get(input).and_then(|found| found.versions.get(version));
         let pin = pin.with_context(|| format!("external.toml has no version {version} of `{input}`"))?;
         let directory = self.directory(input, version);
@@ -264,6 +292,11 @@ impl Versions {
         );
         Ok(directory)
     }
+}
+
+/// Say that a reader of texts asks for an input (`Versions::number_of`).
+fn asks_for(input: &str) {
+    asked::note(&format!("pin {input}"));
 }
 
 /// What to do to have a version of an input.
@@ -292,6 +325,7 @@ pub fn stamp(directory: &Path) -> Option<String> {
 impl<'a> VersionSet<'a> {
     /// The version of `input` this set picks.
     pub fn version(&self, input: &str) -> Result<&'a str> {
+        asks_for(input);
         let version = self.picks.inputs.get(input);
         version.map(String::as_str).with_context(|| format!("external.toml has no input `{input}`"))
     }
@@ -307,6 +341,7 @@ impl<'a> VersionSet<'a> {
 
     /// The same where the engines can bring different ones: all of them.
     pub fn versions_of_profiles(&self, input: &str) -> Result<Vec<&'a str>> {
+        asks_for(input);
         match self.picks.profiles.get(input) {
             None => Ok(vec![self.version(input)?]),
             Some(own) => Ok(own.all().iter().map(String::as_str).collect()),
@@ -337,6 +372,7 @@ impl<'a> VersionSet<'a> {
 
     /// Every input with the version this set picks, and with those that its profiles have where these are others.
     pub fn picks(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
+        asked::note("pins");
         let Picks { inputs: own, profiles } = self.picks;
         let of_profiles =
             profiles.iter().flat_map(|(input, own)| own.all().iter().map(move |one| (input, one)));
@@ -346,6 +382,7 @@ impl<'a> VersionSet<'a> {
 
     /// Every input once, with the version this set picks for itself.
     pub fn own(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
+        asked::note("pins");
         self.pins(self.picks.inputs.iter())
     }
 

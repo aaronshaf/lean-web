@@ -84,14 +84,14 @@ pub const NOT_MADE: &str = "target/gen/not-made.txt";
 impl Tree {
     /// The directory that has a file of marks or of readings, for a version of a text.
     fn has_marks(directory: &Path) -> bool {
-        [marked::FILE, marked::READINGS].iter().any(|file| directory.join(file).is_file())
+        [marked::FILE, marked::READINGS].iter().any(|file| asked::known::is_file(directory.join(file)))
     }
 
     /// Read everything below the root of the repository.
     pub fn read(root: &Path) -> Result<Tree> {
         let mut tree = Tree { beside: Beside::of(root), ..Tree::default() };
         let mut projects = vec![root.to_path_buf()];
-        if root.join("subprojects").is_dir() {
+        if asked::known::is_dir(root.join("subprojects")) {
             projects.extend(entries(&root.join("subprojects"))?);
         }
         for project in &projects {
@@ -104,11 +104,13 @@ impl Tree {
                 }
             }
             let (modules, specs) = (project.join("lean"), project.join("specs"));
-            if modules.is_dir() {
+            if asked::known::is_dir(&modules) {
                 tree.read_modules(root, &modules)?;
             }
-            let specs = if specs.is_dir() { entries(&specs)? } else { vec![] };
-            for spec in specs.iter().map(|spec| spec.join("spec.md")).filter(|spec| spec.is_file()) {
+            let specs = if asked::known::is_dir(&specs) { entries(&specs)? } else { vec![] };
+            for spec in
+                specs.iter().map(|spec| spec.join("spec.md")).filter(|spec| asked::known::is_file(spec))
+            {
                 let name = spec
                     .parent()
                     .and_then(Path::file_name)
@@ -119,12 +121,12 @@ impl Tree {
             }
         }
         let open = root.join(OPEN_POINTS);
-        if open.is_file() {
+        if asked::known::is_file(&open) {
             tree.read_open_points(&text(&open)?);
         }
         // Generated modules cite texts too, and git has none of them: without them, less would seem to be done. Of a library whose text is not
         // here for nobody can fetch it, none is, and what is done of it is not known here.
-        let known = std::fs::read_to_string(root.join(NOT_MADE)).unwrap_or_default();
+        let known = asked::known::read(root.join(NOT_MADE)).unwrap_or_default();
         let is_known = |module: &&str| known.lines().any(|library| module.split('.').next() == Some(library));
         let missing: Vec<&str> =
             tree.not_generated().into_iter().filter(|module| !is_known(module)).collect();
@@ -312,6 +314,7 @@ impl Tree {
 
     /// The decision that leaves a section out, by its name or by that of one that it is in.
     pub fn left_out(&self, text: &str, section: &str) -> Option<&str> {
+        asks_about(text);
         let mut section = section;
         loop {
             if let Some(decision) = self.left_out.get(&(text.to_string(), section.to_string())) {
@@ -338,32 +341,38 @@ impl Tree {
 
     /// Where a section is cited. A place below it is another one: who cites 5.1.7 has not read 5.1.
     pub fn told(&self, text: &str, section: &str) -> Option<&Told> {
+        asks_about(text);
         self.places.get(&(text.to_string(), Some(section.to_string())))
     }
 
     /// Where a section is cited with all that it says, and not only a rule of it.
     pub fn told_of_all(&self, text: &str, section: &str) -> Option<&Told> {
+        asks_about(text);
         self.wholes.get(&(text.to_string(), section.to_string()))
     }
 
     /// Where a rule of a section is named.
     pub fn told_of_rule(&self, text: &str, section: &str, number: usize) -> Option<&Told> {
+        asks_about(text);
         self.rules.get(&(text.to_string(), section.to_string(), number))
     }
 
     /// The rules of a text that are named, each by its section and its number, with where.
     pub fn rules<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, usize, &'a Told)> {
+        asks_about(text);
         let of_text = self.rules.iter().filter(move |((of, ..), _)| of == text);
         of_text.map(|((_, section, number), told)| (section.as_str(), *number, told))
     }
 
     /// The comments that name rules of a text and do not say what they ask for.
     pub fn silent<'a>(&'a self, text: &'a str) -> impl Iterator<Item = &'a str> {
+        asks_about(text);
         self.silent.iter().filter(move |(of, _)| of == text).map(|(_, at)| at.as_str())
     }
 
     /// The comments about a text that call something a rule, `rule 3`, behind no section, each with what it calls so.
     pub fn stray<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        asks_about(text);
         let of_text = self.stray.iter().filter(move |(of, ..)| of == text);
         of_text.map(|(_, at, rule)| (at.as_str(), rule.as_str()))
     }
@@ -374,18 +383,73 @@ impl Tree {
         told.into_iter().flatten().map(String::as_str).collect()
     }
 
+    /// A number for all that the repository says of each text, by the name that somebody has for it: another one when any of that is, where it stands, or the Lean beside a comment that names the text.
+    pub(crate) fn numbers(&self) -> Result<BTreeMap<String, u64>> {
+        let mut all: BTreeMap<&str, (Vec<String>, BTreeSet<&str>)> = BTreeMap::new();
+        fn says(what: &str, of: &dyn std::fmt::Debug) -> String {
+            format!("{what} {of:?}")
+        }
+        for ((text, section), told) in &self.places {
+            let own = all.entry(text).or_default();
+            own.0.push(says("place", &(section, told)));
+            own.1.extend(told.places());
+        }
+        for ((text, section), told) in &self.wholes {
+            all.entry(text).or_default().0.push(says("whole", &(section, told)));
+        }
+        for ((text, section, rule), told) in &self.rules {
+            let own = all.entry(text).or_default();
+            own.0.push(says("rule", &(section, rule, told)));
+            own.1.extend(told.places());
+        }
+        for (text, at) in &self.silent {
+            all.entry(text).or_default().0.push(says("silent", at));
+        }
+        for (text, at, rule) in &self.stray {
+            all.entry(text).or_default().0.push(says("stray", &(at, rule)));
+        }
+        for (text, own) in &self.files_of_rules {
+            all.entry(text).or_default().0.push(says("rules", own));
+        }
+        // Where its directory is, is known by the files in it, which are questions of their own; and a path would be one of this machine.
+        for (text, version) in self.marked.keys() {
+            all.entry(text).or_default().0.push(says("marks", version));
+        }
+        for (text, section) in &self.open {
+            all.entry(text).or_default().0.push(says("open", section));
+        }
+        for (text, quotations) in &self.quotations {
+            let own = all.entry(text).or_default();
+            own.0.push(says("quotations", quotations));
+            own.1.extend(quotations.iter().map(Quotation::at));
+        }
+        for ((text, section), decision) in &self.left_out {
+            all.entry(text).or_default().0.push(says("left out", &(section, decision)));
+        }
+        let all: Vec<_> = all.into_iter().collect();
+        let numbers = in_parallel(&all, |(text, (own, at))| -> Result<(String, u64)> {
+            let beside = at.iter().map(|at| self.beside.look(at).map(|looked| says("beside", &(at, looked))));
+            let beside = beside.collect::<Result<Vec<_>>>()?;
+            Ok((text.to_string(), asked::number_of(own.iter().chain(&beside))))
+        });
+        numbers.into_iter().collect()
+    }
+
     /// The directory of a version of a text, when it has a file of marks or of readings.
     pub fn directory_of_marks(&self, text: &str, version: &str) -> Option<&Path> {
+        asks_about(text);
         self.marked.get(&(text.to_string(), version.to_string())).map(PathBuf::as_path)
     }
 
     /// Whether the page of open points names a section, or a rule of it.
     pub fn is_open(&self, text: &str, section: &str) -> bool {
+        asks_about(text);
         self.open.contains(&(text.to_string(), section.to_string()))
     }
 
     /// The files of rules of a text, by its versions; none where its words may be here.
     pub fn files_of_rules(&self, text: &str) -> Option<&BTreeMap<String, Rules>> {
+        asks_about(text);
         self.files_of_rules.get(text)
     }
 
@@ -394,18 +458,26 @@ impl Tree {
     }
 
     pub fn told_of_erratum(&self, number: u32) -> Option<&Told> {
+        asked::note(&format!("erratum {number}"));
         self.errata.get(&number)
     }
 
     pub fn quotations(&self, text: &str) -> &[Quotation] {
+        asks_about(text);
         self.quotations.get(text).map_or(&[], Vec::as_slice)
     }
 
     /// The sections of a text that are cited, with where.
     pub fn sections<'a>(&'a self, text: &'a str) -> impl Iterator<Item = (&'a str, &'a Told)> {
+        asks_about(text);
         let of_text = self.places.iter().filter(move |((of, _), _)| of == text);
         of_text.filter_map(|((_, section), told)| Some((section.as_deref()?, told)))
     }
+}
+
+/// Say that something of what the repository says of a text is asked for (`Tree::numbers`).
+fn asks_about(text: &str) {
+    asked::note(&format!("about {text}"));
 }
 
 /// Whether a module only has tests or runs them: `Test/` and `Run/` below a library, and `…Test.lean`. In the main project
@@ -416,14 +488,15 @@ fn is_test(path: &str) -> bool {
     is_in("/Test/") || is_in("/Run/") || path.starts_with("lean/Run/") || name.ends_with("Test")
 }
 
-fn text(path: &Path) -> Result<String> {
-    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+/// What is in a file. Whoever asks for something that it says writes that down, and not the file.
+pub(crate) fn text(path: &Path) -> Result<String> {
+    asked::known::read(path).with_context(|| format!("reading {}", path.display()))
 }
 
 /// The modules below a directory, in the order of their names.
-fn modules_below(folder: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
+pub(crate) fn modules_below(folder: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
     for path in entries(folder)? {
-        if path.is_dir() {
+        if asked::known::is_dir(&path) {
             modules_below(&path, found)?;
         } else if path.extension().is_some_and(|extension| extension == "lean") {
             found.push(path);
@@ -434,10 +507,7 @@ fn modules_below(folder: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
 
 /// What is in a directory, by name.
 pub fn entries(directory: &Path) -> Result<Vec<PathBuf>> {
-    let read = std::fs::read_dir(directory).with_context(|| format!("reading {}", directory.display()))?;
-    let mut all = read.map(|entry| Ok(entry?.path())).collect::<Result<Vec<_>>>()?;
-    all.sort();
-    Ok(all)
+    asked::known::entries(directory).with_context(|| format!("reading {}", directory.display()))
 }
 
 #[cfg(test)]

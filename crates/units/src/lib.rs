@@ -10,6 +10,7 @@ pub mod lean;
 pub mod marked;
 pub mod marks;
 mod program;
+mod questions;
 pub mod rules;
 pub mod scope;
 pub mod sentences;
@@ -17,5 +18,6 @@ mod tree;
 mod unit;
 
 pub use program::{Counted, Said, run};
+pub use questions::Questions;
 pub use tree::{NOT_MADE, Role, Told, Tree};
 pub use unit::{Inputs, Kind, UNDEFINED, Unit, inputs, read_line};

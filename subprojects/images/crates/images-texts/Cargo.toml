@@ -16,6 +16,7 @@ checks = ["lean/Images/**.lean", "/docs/open-points.md", "/docs/disagreements.md
 # What `cargo xtask coverage` gives to `images-texts coverage` (spec 004 FR25).
 [package.metadata.coverage]
 inputs = ["gif89a", "png", "sdk-api", "t81", "t871", "t872", "win32-docs"]
+sees = ["docs/open-points.md", "docs/spec-issues", "subprojects/images/lean/Images", "subprojects/images/spec-data"]
 words = { png = ["show", "<text>", "<units>"], gif89a = ["units", "<text>", "<units>"], sdk-api = ["units", "<text>", "<units>"], win32-docs = ["units", "<text>", "<units>"], t81 = ["units", "<text>", "<units>"], t871 = ["units", "<text>", "<units>"], t872 = ["units", "<text>", "<units>"] }
 
 [dependencies]

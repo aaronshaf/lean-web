@@ -10,9 +10,12 @@ use anyhow::{Context, Result, ensure};
 use notation::whatwg::names_of_headings;
 use units::marks::{Declarations, Mark, number_of};
 
-use crate::edition::read;
 use crate::phrase::Phrasebook;
 use crate::spec::{self, Spec};
+
+/// The page of what the texts leave open, and the directory of the pages about texts.
+const POINTS: &str = "docs/open-points.md";
+const PAGES: &str = "docs/spec-issues";
 
 /// What the phrases of a phrasebook mean, by their words.
 fn words_of(book: &Phrasebook) -> BTreeMap<String, Vec<String>> {
@@ -80,14 +83,15 @@ impl Known {
     /// What every text can name: the project's Lean and that of its sub-projects, its inputs, the open points and the pages about texts.
     pub fn of_the_project(root: &Path, inputs: BTreeMap<String, Input>) -> Result<Known> {
         let mut issues = BTreeSet::new();
-        for entry in std::fs::read_dir(root.join("docs/spec-issues")).context("reading docs/spec-issues")? {
-            let name = entry?.file_name().to_string_lossy().into_owned();
+        // Which of them a mark names is asked for there.
+        for page in asked::known::entries(root.join(PAGES)).with_context(|| format!("reading {PAGES}"))? {
+            let name = page.file_name().unwrap_or_default().to_string_lossy().into_owned();
             issues.extend(name.strip_suffix(".md").map(str::to_string));
         }
         let mut lean = Declarations::of(&root.join("lean"))?;
-        for part in std::fs::read_dir(root.join("subprojects")).into_iter().flatten() {
-            let own = part?.path().join("lean");
-            if own.is_dir() {
+        for part in asked::known::entries(root.join("subprojects")).unwrap_or_default() {
+            let own = part.join("lean");
+            if asked::known::is_dir(&own) {
                 lean.read(&own)?;
             }
         }
@@ -95,7 +99,9 @@ impl Known {
             lean: Arc::new(lean),
             ids: BTreeMap::new(),
             inputs: Arc::new(inputs),
-            points: Arc::new(points(&read(&root.join("docs/open-points.md"))?)),
+            points: Arc::new(points(
+                &asked::read(root.join(POINTS)).with_context(|| format!("reading {POINTS}"))?,
+            )),
             choices: BTreeSet::new(),
             issues: Arc::new(issues),
             words: BTreeMap::new(),
@@ -149,10 +155,13 @@ impl Known {
                 let (name, id) =
                     section.split_once('#').with_context(|| format!("no section of a text: `{section}`"))?;
                 let input = self.inputs.get(name).with_context(|| format!("no input is called `{name}`"))?;
+                let version = input.at.file_name().unwrap_or_default().to_string_lossy();
+                asked::note(&format!("input {name} {version}"));
                 ensure!(has_section(&input.at, id)?, "{name} has no section `{id}`");
             }
             Mark::Issue(pages) => {
                 for page in pages {
+                    asked::note(&format!("there {PAGES}/{page}.md"));
                     ensure!(self.issues.contains(page), "docs/spec-issues has no page `{page}`");
                 }
             }

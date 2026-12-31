@@ -8,6 +8,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+asked.workspace = true
 anyhow.workspace = true
 generated.workspace = true
 processors.workspace = true
@@ -25,17 +26,7 @@ inputs = [
 ]
 every = ["*.html"]
 beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "--lean", "--text", "ecma262-draft", "<units>"], ecma402 = ["units", "--lean", "--text", "ecma402", "<units>"], ecma404 = ["units", "--lean", "--text", "ecma404", "<units>"], tc39-await-dictionary = ["units", "--lean", "--text", "tc39-await-dictionary", "<units>"], tc39-defer-import-eval = ["units", "--lean", "--text", "tc39-defer-import-eval", "<units>"], tc39-error-capturestacktrace = ["units", "--lean", "--text", "tc39-error-capturestacktrace", "<units>"], tc39-error-stack-accessor = ["units", "--lean", "--text", "tc39-error-stack-accessor", "<units>"], tc39-import-text = ["units", "--lean", "--text", "tc39-import-text", "<units>"], tc39-legacy-function-reflection = ["units", "--lean", "--text", "tc39-legacy-function-reflection", "<units>"], tc39-regexp-buffer-boundaries = ["units", "--lean", "--text", "tc39-regexp-buffer-boundaries", "<units>"], tc39-regexp-legacy-features = ["units", "--lean", "--text", "tc39-regexp-legacy-features", "<units>"], tc39-source-phase-imports = ["units", "--lean", "--text", "tc39-source-phase-imports", "<units>"], tc39-intl-era-monthcode = ["units", "--lean", "--text", "tc39-intl-era-monthcode", "<units>"], tc39-temporal = ["units", "--lean", "--text", "tc39-temporal", "<units>"] }
-# Marks can name the Lean of every sub-project, too.
-sees = [
-    "external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues",
-    # Which sections do not count, of every part of the project.
-    "subprojects/codecs/spec-data/scope.txt", "subprojects/crypto/spec-data/scope.txt", "subprojects/images/spec-data/scope.txt",
-    "subprojects/net/spec-data/scope.txt", "subprojects/pdf/spec-data/scope.txt", "subprojects/raster/spec-data/scope.txt",
-    "subprojects/unicode/spec-data/scope.txt", "subprojects/wasm/spec-data/scope.txt",
-    "subprojects/codecs/lean", "subprojects/compression/lean", "subprojects/crypto/lean", "subprojects/fonts/lean",
-    "subprojects/images/lean", "subprojects/net/lean", "subprojects/pdf/lean", "subprojects/raster/lean",
-    "subprojects/shaders/lean", "subprojects/unicode/lean", "subprojects/wasm/lean",
-]
+sees = ["spec-data"]
 
 [package.metadata.coverage.words]
 ecma262 = ["units", "<units>"]

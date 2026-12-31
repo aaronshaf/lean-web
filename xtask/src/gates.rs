@@ -178,7 +178,7 @@ fn landing(repo: &Repo, args: &Args) -> Result<Verdict> {
     // Whoever takes this commit needs what it has of its texts, and nobody has to think of giving it away. Of a machine that takes others' counts it is no landing.
     if verdict == Verdict::Pass
         && counts::is_own()
-        && let Some(what) = coverage::share_kept(repo)?
+        && let Some(what) = coverage::share_kept(repo, &coverage::said_here)?
     {
         println!("{what}: push it with the commit, `git push <the hub> counts`");
     }
@@ -259,8 +259,8 @@ fn has_room(all: Share) -> bool {
 mod takes {
     /// What a command takes that reads the repository, or a suite whose cases are small.
     pub const LITTLE: u64 = 2_000;
-    /// The counts: ECMA-262's reader alone takes 3.5 GB.
-    pub const COUNTS: u64 = 16_000;
+    /// The counts: ECMA-262's reader alone takes 3.9 GB, and a machine that lands asks each reader twice, where it can open everything and where it cannot.
+    pub const COUNTS: u64 = 19_000;
     /// A generator's check, which writes everything twice: ECMA-262's and the web's take 4.2 GB.
     pub const GENERATOR: u64 = 5_000;
     /// Compilers, and then the programs of the tests.

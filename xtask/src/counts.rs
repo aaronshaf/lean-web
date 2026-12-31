@@ -10,6 +10,7 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
 
+use crate::answers;
 use crate::repo::{self, Repo};
 
 /// Says whose counts are taken: `own` for none but those of this checkout.
@@ -44,6 +45,39 @@ pub fn given(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
 
 /// What stands behind the tree in the name of the file that says which Lean of a commit nothing asks for (`callers.rs`).
 const CALLERS: &str = ".callers";
+
+/// How the names of what readers have said begin (`answers.rs`): `answers-<package>-<the number of its sources>-<a number for the answer>.asked`, and `.said` beside it.
+const ANSWERS: &str = "answers-";
+
+/// The two files of an answer, by their hashes.
+pub struct Files {
+    pub asked: String,
+    pub said: String,
+}
+
+/// What others have kept of what a reader that is built from these sources has said, by the names that the answers have there.
+pub fn answers(repo: &Repo, package: &str, sources: &str) -> Result<BTreeMap<String, Files>> {
+    let git = |args: &[&str]| repo::output(repo.command("git").args(args));
+    let start = format!("{ANSWERS}{package}-{sources}");
+    let mut found = BTreeMap::new();
+    for branch in git(&["for-each-ref", "--format=%(refname)", HERE, THERE])?.lines() {
+        let all = files(repo, branch)?;
+        for (name, asked) in &all {
+            let own = name.strip_suffix(".asked").filter(|name| name.starts_with(&start));
+            let said = own.and_then(|own| all.get(&format!("{own}.said")));
+            if let (Some(own), Some(said)) = (own, said) {
+                let own = own[ANSWERS.len() + package.len() + 1..].to_string();
+                found.insert(own, Files { asked: asked.clone(), said: said.clone() });
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// What is in a file of one of these branches, by its hash.
+pub fn file(repo: &Repo, hash: &str) -> Result<String> {
+    repo::output(repo.command("git").args(["cat-file", "blob", hash]))
+}
 
 /// The commits of which these branches have that, by their trees, each with the file.
 pub fn with_callers(repo: &Repo) -> Result<BTreeMap<String, String>> {
@@ -111,19 +145,38 @@ pub fn share_of_lane(repo: &Repo, counts: &Path, lane: &str) -> Result<String> {
     ))
 }
 
-/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has; and what nothing asks for, where that is known.
-pub fn share(repo: &Repo, counts: &Path, callers: Option<&Path>) -> Result<String> {
+/// What a reader has said of its texts: the name that this has among all of them, `<package>/<name>`, and the paths of the file with what it had asked and of that with what it said.
+pub struct Answer {
+    pub name: String,
+    pub asked: String,
+    pub said: String,
+}
+
+/// What is given away of a commit.
+#[derive(Default)]
+pub struct Given<'a> {
+    /// What it has of its texts.
+    pub counts: &'a str,
+    /// What nothing asks for, where that is known.
+    pub callers: Option<String>,
+    pub answers: Vec<Answer>,
+}
+
+/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that anybody has given; and what goes with them. What other branches of this name have stays: two machines land, and one of them has
+/// texts that the other lacks.
+pub fn share(repo: &Repo, given: &Given) -> Result<String> {
     let git = |args: &[&str]| -> Result<String> {
         Ok(repo::output(repo.command("git").args(args))?.trim().to_string())
     };
     let own = git(&["rev-parse", "HEAD^{tree}"])?;
-    let there = !git(&["for-each-ref", HERE])?.is_empty();
-    let mut all = if there { files(repo, HERE)? } else { BTreeMap::new() };
-    let path = counts.to_str().context("a path in UTF-8")?;
-    all.insert(own.clone(), git(&["hash-object", "-w", "--no-filters", path])?);
-    if let Some(callers) = callers {
-        let path = callers.to_str().context("a path in UTF-8")?;
-        all.insert(format!("{own}{CALLERS}"), git(&["hash-object", "-w", "--no-filters", path])?);
+    let mut all = BTreeMap::new();
+    for branch in git(&["for-each-ref", "--format=%(refname)", THERE, HERE])?.lines() {
+        all.extend(files(repo, branch)?);
+    }
+    let put = |path: &str| git(&["hash-object", "-w", "--no-filters", path]);
+    all.insert(own.clone(), put(given.counts)?);
+    if let Some(callers) = &given.callers {
+        all.insert(format!("{own}{CALLERS}"), put(callers)?);
     }
     let mut newest: BTreeMap<String, String> = BTreeMap::new();
     let mut commits: BTreeSet<String> = BTreeSet::new();
@@ -134,7 +187,35 @@ pub fn share(repo: &Repo, counts: &Path, callers: Option<&Path>) -> Result<Strin
         let with = format!("{tree}{CALLERS}");
         newest.extend(all.get(&with).map(|hash| (with, hash.clone())));
     }
-    put(repo, HERE, &newest, "What each commit has of its texts")?;
+    // The answers of this commit, and those of others that are about a text of which nobody has one here: whoever has it starts from these.
+    let mut texts: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for Answer { name, asked, said } in &given.answers {
+        let (package, _) = name.split_once('/').context("an answer is one of a package")?;
+        texts.insert(package, answers::texts_of(&std::fs::read_to_string(asked)?)?);
+        let name = format!("{ANSWERS}{}", name.replacen('/', "-", 1));
+        newest.insert(format!("{name}.asked"), put(asked)?);
+        newest.insert(format!("{name}.said"), put(said)?);
+    }
+    for (name, asked) in all.iter().filter(|(name, _)| name.starts_with(ANSWERS)) {
+        let (Some(own), Some(said)) =
+            (name.strip_suffix(".asked"), all.get(&format!("{}.said", name.trim_end_matches(".asked"))))
+        else {
+            continue;
+        };
+        let of_here = texts
+            .iter()
+            .find(|(package, _)| own.starts_with(&format!("{ANSWERS}{package}-")))
+            .map(|(_, texts)| texts);
+        if of_here.is_none_or(|here| {
+            file(repo, asked)
+                .and_then(|asked| answers::texts_of(&asked))
+                .is_ok_and(|theirs| !theirs.is_subset(here))
+        }) {
+            newest.insert(name.clone(), asked.clone());
+            newest.insert(format!("{own}.said"), said.clone());
+        }
+    }
+    self::put(repo, HERE, &newest, "What each commit has of its texts")?;
     ensure!(newest.contains_key(&own), "the counts of {own} are not on {HERE}");
     Ok(format!("{HERE} has the counts of {own}, and of {} commits before it", commits.len() - 1))
 }
@@ -164,20 +245,25 @@ mod tests {
         let scratch = Scratch::new("counts-kept");
         let repo = &scratch.0;
         let first = scratch.commit(&[(".gitignore", Some("target/")), ("a", Some("1"))], "One");
-        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+        assert_eq!(coverage::share_kept(repo, &|_| Ok(vec![])).unwrap(), None);
         let kept = coverage::kept(repo, "HEAD^{tree}").unwrap();
         std::fs::create_dir_all(kept.parent().unwrap()).unwrap();
         std::fs::write(&kept, "what it has").unwrap();
         std::fs::write(repo.path("b"), "").unwrap();
-        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+        assert_eq!(coverage::share_kept(repo, &|_| Ok(vec![])).unwrap(), None);
         assert_eq!(given(repo, &format!("{first}^{{tree}}")).unwrap(), None);
         std::fs::remove_file(repo.path("b")).unwrap();
-        assert!(coverage::share_kept(repo).unwrap().unwrap().ends_with("and of 0 commits before it"));
+        assert!(
+            coverage::share_kept(repo, &|_| Ok(vec![]))
+                .unwrap()
+                .unwrap()
+                .ends_with("and of 0 commits before it")
+        );
         let is_there = given(repo, &format!("{first}^{{tree}}")).unwrap();
         assert_eq!(is_there, Some((HERE.to_string(), "what it has".to_string())));
         // The next one has other files, and nobody has counted these.
         scratch.commit(&[("a", Some("2"))], "Two");
-        assert_eq!(coverage::share_kept(repo).unwrap(), None);
+        assert_eq!(coverage::share_kept(repo, &|_| Ok(vec![])).unwrap(), None);
     }
 
     /// spec 004 FR25: what a commit has is counted once and given to everybody by the hash of its tree, on a branch that comes with a fetch; the newest twenty stay.
@@ -191,7 +277,10 @@ mod tests {
         let callers = place.with_extension("callers");
         let share = |counts: &str| {
             std::fs::write(&place, counts).unwrap();
-            let said = share(repo, &place, callers.is_file().then_some(&callers)).unwrap();
+            let path = |path: &Path| path.to_str().unwrap().to_string();
+            let of_callers = callers.is_file().then(|| path(&callers));
+            let given = Given { counts: &path(&place), callers: of_callers, answers: vec![] };
+            let said = share(repo, &given).unwrap();
             let _ = std::fs::remove_file(&callers);
             said
         };

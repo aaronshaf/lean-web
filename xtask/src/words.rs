@@ -464,7 +464,7 @@ pub fn plain(repo: &Repo, pdf: &Path) -> Result<PathBuf> {
 
 /// The program that compares, built now.
 fn built(repo: &Repo) -> Result<PathBuf> {
-    Ok(Programs::build(repo)?.path(PACKAGE))
+    Ok(Programs::build_these(repo, &[PACKAGE.to_string()].into())?.path(PACKAGE))
 }
 
 #[cfg(test)]

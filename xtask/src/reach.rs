@@ -400,6 +400,21 @@ pub fn number_of(tree: &Tree, package: &str) -> Result<String> {
     Ok(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+/// Whether a crate is built from another one, by the lock file.
+pub fn is_built_from(tree: &Tree, package: &str, other: &str) -> Result<bool> {
+    let lock = read_lock(tree.files.get("Cargo.lock").context("no Cargo.lock")?)?;
+    let (mut open, mut seen) = (vec![package.to_string()], BTreeSet::new());
+    while let Some(name) = open.pop() {
+        if name == other {
+            return Ok(true);
+        }
+        if seen.insert(name.clone()) {
+            open.extend(lock.get(&name).into_iter().flatten().flat_map(needs));
+        }
+    }
+    Ok(false)
+}
+
 /// The names of what a package of the lock file depends on: `serde`, or `serde 1.0.219` where there are several.
 fn needs(entry: &toml::Value) -> Vec<String> {
     let all = entry.get("dependencies").and_then(toml::Value::as_array).into_iter().flatten();

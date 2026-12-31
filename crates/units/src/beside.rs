@@ -59,6 +59,11 @@ impl Beside {
         })
     }
 
+    /// How much the comment at a place is about, and the number of that.
+    pub(crate) fn look(&self, place: &str) -> Result<(usize, u64)> {
+        Ok((self.with(place, File::width)?, self.number(place)?))
+    }
+
     /// Of these places those whose comments are about least.
     pub fn closest<'a>(&self, by: impl IntoIterator<Item = &'a str>) -> Result<Vec<&'a str>> {
         let all =
@@ -193,8 +198,8 @@ impl Beside {
         let file = match own.get() {
             Some(file) => file,
             None => {
-                let text = std::fs::read_to_string(self.root.join(path))
-                    .with_context(|| format!("reading {path}"))?;
+                // `about <text>` has it.
+                let text = crate::tree::text(&self.root.join(path))?;
                 own.get_or_init(|| File::of(path, &text))
             }
         };

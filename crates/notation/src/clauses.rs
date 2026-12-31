@@ -386,10 +386,10 @@ pub fn project(versions: &Versions) -> Result<Known> {
     Known::of_the_project(Path::new("."), known::inputs(versions)?)
 }
 
-/// What texts define that others are after, for who asks for many texts: each is read once, though all that come after it ask for it, and they for each other's. By the name of a text and the directory of
-/// what is written of it; whoever asks for one that is being read waits for that.
+/// What texts define that others are after, for who asks for many texts: each is read once, though all that come after it ask for it, and they for each other's. By the names of a text and of those that
+/// it is after, and the directory of what is written of it; whoever asks for one that is being read waits for that.
 #[derive(Default)]
-pub struct Before(Mutex<BTreeMap<(String, PathBuf), OfOne>>);
+pub struct Before(Mutex<BTreeMap<(Vec<String>, PathBuf), OfOne>>);
 
 /// What one of them defines, when somebody has read it.
 type OfOne = Arc<Mutex<Option<Arc<Defined>>>>;
@@ -397,7 +397,8 @@ type OfOne = Arc<Mutex<Option<Arc<Defined>>>>;
 impl Before {
     pub fn of(&self, project: &Known, text: &Edition) -> Result<Arc<Defined>> {
         let all = || self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let own = all().entry((text.name.clone(), text.data.clone())).or_default().clone();
+        let names = [text].into_iter().chain(&text.after).map(|text| text.name.clone()).collect();
+        let own = all().entry((names, text.data.clone())).or_default().clone();
         // Nobody waits here for who waits for them: a text asks only for those that it is after.
         let mut own = own.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(defined) = &*own {

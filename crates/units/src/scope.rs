@@ -226,25 +226,31 @@ impl Scope {
         wrong
     }
 
+    /// The lines of a text.
+    pub fn of_text(&self, text: &str) -> &[Line] {
+        asked::note(&format!("scope {text}"));
+        self.0.get(text).map_or(&[], Vec::as_slice)
+    }
+
     pub fn lines(&self) -> impl Iterator<Item = &Line> {
         self.0.values().flatten()
     }
 
     /// The first line that leaves a unit of a text out, `under` and `about` as `Line::leaves_out` has them.
     pub fn of(&self, text: &str, unit: &str, under: &[String], about: &[String]) -> Option<&Line> {
-        self.0.get(text)?.iter().find(|line| line.leaves_out(unit, under, about))
+        self.of_text(text).iter().find(|line| line.leaves_out(unit, under, about))
     }
 
     /// Whether nothing of a text counts, `only -`.
     pub fn is_whole(&self, text: &str) -> bool {
         let is_all = |line: &Line| line.is_only && line.sections.0.is_empty();
-        self.0.get(text).is_some_and(|lines| lines.iter().any(is_all))
+        self.of_text(text).iter().any(is_all)
     }
 
     /// The sections that lines name and that a text does not have, each with the number of its line. `units` are the names of all units of the text and of the
     /// headings that these are under.
     pub fn gone<'a>(&self, text: &str, units: impl Iterator<Item = &'a str>) -> Vec<(usize, String)> {
-        let lines = self.0.get(text).map_or(&[][..], Vec::as_slice);
+        let lines = self.of_text(text);
         let mut left: Vec<BTreeSet<usize>> =
             lines.iter().map(|line| (0..line.sections.0.len()).collect()).collect();
         for unit in units {
@@ -263,11 +269,13 @@ impl Scope {
 pub fn of_a_tree(root: &Path) -> Result<Scope> {
     let mut all = Scope::default();
     let mut projects = vec![root.to_path_buf()];
-    if root.join("subprojects").is_dir() {
+    if asked::known::is_dir(root.join("subprojects")) {
         projects.extend(entries(&root.join("subprojects"))?);
     }
-    for path in projects.iter().map(|own| own.join("spec-data").join(FILE)).filter(|path| path.is_file()) {
-        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    for path in
+        projects.iter().map(|own| own.join("spec-data").join(FILE)).filter(|path| asked::known::is_file(path))
+    {
+        let text = crate::tree::text(&path)?;
         if let Some((line, why)) = all.add(&text).first() {
             bail!("{}:{line}: {why}", path.display());
         }

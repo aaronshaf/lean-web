@@ -123,16 +123,14 @@ impl Programs {
             return Programs::kept_of(&keeper, repo, packages);
         }
         let mut build = repo::cargo(repo);
-        build.args(["build", "--quiet", "--release", "--bins"]);
-        build.args(packages.iter().flat_map(|package| ["--package", package.as_str()]));
+        only(&mut build, &all(&Tree::load(repo)?)?, packages.iter());
         ensure!(repo::run(&mut build)?, "the generators and the readers of the texts do not build");
         Ok(Programs { root: repo.root.clone(), kept: BTreeMap::new() })
     }
 
-    /// Those of another tree of this repository. Sixteen branches have the same programs, but for the few that each of them changes, so `repo` keeps every program by a
-    /// number of its sources, wherever it was built. What nobody has built yet is built in that tree.
-    pub fn kept(repo: &Repo, other: &Repo) -> Result<Programs> {
-        Programs::kept_of(repo, other, &self::all(&Tree::load(other)?)?)
+    /// These programs, wherever they are, to be started at the root of another checkout.
+    pub fn at(repo: &Repo, programs: impl Iterator<Item = (String, PathBuf)>) -> Programs {
+        Programs { root: repo.root.clone(), kept: programs.collect() }
     }
 
     /// Keep these for other trees: the commit whose programs they are is the base of what comes next.
@@ -149,7 +147,8 @@ impl Programs {
         Ok(())
     }
 
-    /// The same for these packages alone.
+    /// Those of these packages in another tree of this repository. Sixteen branches have the same programs, but for the few that each of them changes, so `repo` keeps every program by a number of its
+    /// sources, wherever it was built. What nobody has built yet is built in that tree.
     pub fn kept_of(repo: &Repo, other: &Repo, packages: &BTreeSet<String>) -> Result<Programs> {
         let tree = Tree::load(other)?;
         let mut all: BTreeMap<String, PathBuf> = BTreeMap::new();
@@ -159,8 +158,7 @@ impl Programs {
         }
         let build = |packages: &[&String]| -> Result<()> {
             let mut build = second_tree::cargo(&other.root);
-            build.args(["build", "--quiet", "--release", "--bins"]);
-            build.args(packages.iter().flat_map(|package| ["--package", package.as_str()]));
+            only(&mut build, &self::all(&tree)?, packages.iter().copied());
             repo::output(&mut build).context("the generators and the readers of the texts do not build")?;
             for package in packages {
                 put(&other.path(PLACE).join(package), &all[*package].join(package))?;
@@ -195,6 +193,14 @@ impl Programs {
         command.current_dir(&self.root);
         command
     }
+}
+
+/// Have cargo build the programs of some packages, as it does when it builds all of them: a crate that several need gets what they all ask of it. Built for one of them alone it would be another one, and it would be compiled
+/// again each time that somebody else is asked.
+fn only<'a>(build: &mut Command, all: &BTreeSet<String>, packages: impl Iterator<Item = &'a String>) {
+    build.args(["build", "--quiet", "--release"]);
+    build.args(all.iter().flat_map(|package| ["--package", package.as_str()]));
+    build.args(packages.flat_map(|package| ["--bin", package.as_str()]));
 }
 
 /// Have every program be in its directory. What nobody else is building, `build` builds, all of it in one call.

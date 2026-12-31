@@ -1,0 +1,13 @@
+[package]
+name = "asked"
+description = "What a reader of texts asks the repository for, written down, so that what it says of its texts can be kept (spec 004 FR25)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

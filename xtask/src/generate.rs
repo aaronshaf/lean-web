@@ -840,7 +840,7 @@ pub fn write_silently(repo: &Repo) -> Result<()> {
     if is_there() {
         return Ok(());
     }
-    write_by(repo, &|_| Programs::build(repo))
+    write_by(repo, &|packages| Programs::build_these(repo, packages))
 }
 
 /// The same with programs that somebody else has, in the tree that they are for: of the generators that write, by their packages.

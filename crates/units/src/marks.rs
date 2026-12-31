@@ -361,14 +361,12 @@ impl Declarations {
     pub fn read(&mut self, root: &Path) -> Result<()> {
         let mut open = vec![root.to_path_buf()];
         while let Some(directory) = open.pop() {
-            let entries =
-                std::fs::read_dir(&directory).with_context(|| format!("reading {}", directory.display()))?;
-            for entry in entries {
-                let path = entry?.path();
-                if path.is_dir() && !path.ends_with("Gen") {
+            // Whoever asks for a declaration says so (`said`), and all of them are read for that.
+            for path in crate::tree::entries(&directory)? {
+                if asked::known::is_dir(&path) && !path.ends_with("Gen") {
                     open.push(path);
                 } else if path.extension().is_some_and(|end| end == "lean") {
-                    self.add(&read(&path)?);
+                    self.add(&crate::tree::text(&path)?);
                 }
             }
         }
@@ -382,6 +380,7 @@ impl Declarations {
 
     /// What a declaration says.
     pub fn said(&self, name: &str) -> Option<&str> {
+        asked::note(&format!("lean {name}"));
         self.by_name.get(name).map(String::as_str)
     }
 }
@@ -812,7 +811,7 @@ fn declarations(lean: &str) -> Vec<Vec<&str>> {
 
 /// The text of a file.
 fn read(path: &Path) -> Result<String> {
-    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+    asked::read(path).with_context(|| format!("reading {}", path.display()))
 }
 
 /// Write a file.
@@ -837,7 +836,7 @@ impl Readings {
     /// The readings in the directory of a text.
     pub fn at(data: &Path) -> Result<Readings> {
         let path = data.join("readings.txt");
-        if !path.is_file() {
+        if !asked::is_file(&path) {
             return Ok(Readings::default());
         }
         let mut out = BTreeMap::new();

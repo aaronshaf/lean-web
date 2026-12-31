@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{Context as _, Result, bail, ensure};
+use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use conformance::{Cause, NO_EDITION, NO_TEST, Reason, Status, Summary};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
@@ -19,6 +19,7 @@ use units::marked::SECOND_OF_NOTHING;
 use units::scope::{self, Line, Scope, Why};
 use versions::{DEFAULT_SET, VersionSet, Versions};
 
+use crate::answers::{Answers, Asked};
 use crate::callers::Unused;
 use crate::citations::{Citation, citations};
 use crate::cli::{Args, Verdict};
@@ -31,7 +32,7 @@ use crate::seen::{self, Seen};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
 use crate::{
-    answers, callers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts, words,
+    callers, commits, counts, fetch, generate, own_suites, reach, second_tree, suites, texts, words,
 };
 
 /// What the specs do not say.
@@ -560,9 +561,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     if let Some(file) = args.value("counts") {
         ensure!(args.positional.is_empty() && !args.flag("check"), "`--counts` is about every text");
         let known = Known::of(repo)?;
-        let programs = Programs::build(repo)?;
-        let (counted, _) =
-            known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+        let (counted, _) = known.count(repo, &readers_in(&known.tree)?, &of_this(repo))?;
         write(Path::new(file), &Tally::of(repo, &known, &counted)?)?;
         return Ok(Verdict::Pass);
     }
@@ -588,9 +587,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
         args.positional.is_empty() || args.positional.contains(&text.subsystem)
     })?;
     let no_text = no_text(&known)?;
-    let programs = Programs::build(repo)?;
-    let (counted, mut wrong) =
-        known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+    let (counted, mut wrong) = known.count(repo, &readers_in(&known.tree)?, &of_this(repo))?;
     let counted = Counted { unused: Unused::at(repo, "HEAD")?, ..counted };
     let verdict = tree::report("coverage", &mut wrong);
     print!("{}", counted.show(&args.positional, &known.there));
@@ -737,7 +734,7 @@ impl Known {
         let all = readers_in(&self.tree)?;
         let (text, reader) = self.reader_of(&all, name)?;
         self.has_the_command(reader, command, name)?;
-        let mut program = Programs::build(repo)?.command(&reader.package);
+        let mut program = program_of(repo, &reader.package)?.command(&reader.package);
         program.args([command, name]).args(words);
         ask(program, self.versions.set(DEFAULT_SET)?, reader, &[text])
     }
@@ -836,20 +833,21 @@ impl Known {
 
     /// The units of every text that is here, each by its reader, whose program `start` starts, and what the readers say is wrong.
     fn count(&self, repo: &Repo, readers: &[Reader], start: &Start<'_>) -> Result<(Counted, Vec<Finding>)> {
-        self.count_with(repo, readers, start, &mut |_, _, why| Err(why))
+        self.count_with(repo, readers, (start, &self.tree), &mut |_, _, why| Err(why))
     }
 
-    /// The same, with what to do when a reader cannot read its texts: when that is no error, they have no units.
+    /// The same, with the tree that the readers are built from, and what to do when one cannot read its texts: when that is no error, they have no units.
     fn count_with(
         &self,
         repo: &Repo,
         readers: &[Reader],
-        start: &Start<'_>,
+        (start, sources): (&Start<'_>, &Tree),
         cannot: &mut Cannot<'_>,
     ) -> Result<(Counted, Vec<Finding>)> {
         let set = self.versions.set(DEFAULT_SET)?;
+        let to_ask = ToAsk { repo, tree: &self.tree, versions: &self.versions, sources, start };
         let (units, mut wrong) =
-            read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), start, cannot)?;
+            read(readers, set, &self.there, &self.whose, &files_of_rules(&self.tree), &to_ask, cannot)?;
         let counted = Counted::new(self.rows.clone(), units, &self.there, &self.whose);
         let counted = counted.with_context(|| format!("counting in {}", repo.root.display()))?;
         wrong.extend(counted.wrong.iter().cloned());
@@ -956,18 +954,23 @@ pub fn counted_of(repo: &Repo, directory: &str, commit: &str) -> Result<Listing>
         bail!("{why}");
     }
     let count = || -> Result<Tally> {
-        let programs = Programs::kept(repo, &there)?;
-        generate::write_by(&there, &|_| Ok(programs.clone()))?;
+        let theirs = |packages: &BTreeSet<String>| Programs::kept_of(repo, &there, packages);
+        generate::write_by(&there, &theirs)?;
         let known = Known::of(&there)?;
         // The readers of a commit from before the count by sentences take a text apart by its sections: ours take their place, so that nothing counts by two measures.
-        let ours = if is_of_sections(repo, commit)? { Some(Programs::build(repo)?) } else { None };
-        let start = |package: &str| match &ours {
-            Some(ours) if OF_SENTENCES.contains(&package) => {
-                let mut command = ours.command(package);
-                command.current_dir(&there.root);
-                command
+        let is_of_sections = is_of_sections(repo, commit)?;
+        let start = |packages: &BTreeSet<String>| {
+            let is_ours = |package: &String| is_of_sections && OF_SENTENCES.contains(&package.as_str());
+            let (ours, others): (BTreeSet<String>, BTreeSet<String>) =
+                packages.iter().cloned().partition(is_ours);
+            let mut all = Vec::new();
+            if !ours.is_empty() {
+                let programs = Programs::build_these(repo, &ours)?;
+                all.extend(ours.into_iter().map(|own| (own.clone(), programs.path(&own))));
             }
-            _ => programs.command(package),
+            let programs = theirs(&others)?;
+            all.extend(others.into_iter().map(|own| (own.clone(), programs.path(&own))));
+            Ok(Programs::at(&there, all.into_iter()))
         };
         let (units, _) = known.count(&there, &readers_in(&known.tree)?, &start)?;
         Tally::of_units(&known, &units)
@@ -1029,13 +1032,44 @@ pub fn listed_here(repo: &Repo, texts: &Texts, is_asked: &dyn Fn(&str, &str) -> 
 
 /// The same after a landing check that has passed: the counts that it has made of `HEAD` are for everybody whose work starts from there. None where it had no reason to count, or is about what
 /// is in no commit.
-pub fn share_kept(repo: &Repo) -> Result<Option<String>> {
+pub fn share_kept(
+    repo: &Repo,
+    said: &dyn Fn(&Repo) -> Result<Vec<counts::Answer>>,
+) -> Result<Option<String>> {
     let tree = repo.tree_of("HEAD")?;
     let kept = kept(repo, &tree)?;
     if !repo.is_clean()? || !kept.is_file() {
         return Ok(None);
     }
-    counts::share(repo, &kept, callers::for_others(repo, &tree)?.as_deref()).map(Some)
+    give(repo, &kept, said(repo)?).map(Some)
+}
+
+/// The files of what each reader has said of the texts here, for everybody else (`counts::Given`).
+pub fn said_here(repo: &Repo) -> Result<Vec<counts::Answer>> {
+    let path = |path: PathBuf| path.to_str().map(str::to_string).context("a path in UTF-8");
+    let known = Known::of(repo)?;
+    let set = known.versions.set(DEFAULT_SET)?;
+    let answers = Answers::of(repo, &known.tree, &known.versions);
+    let all = readers_in(&known.tree)?;
+    let mut found = Vec::new();
+    for (reader, own) in
+        readers(&all, &known.there, files_of)?.0.into_iter().filter(|(_, own)| !own.is_empty())
+    {
+        if let Some((name, asked, said)) =
+            answers.files(&OfReader::of(&known.tree, set, reader, &own)?.asked())?
+        {
+            found.push(counts::Answer { name, asked: path(asked)?, said: path(said)? });
+        }
+    }
+    Ok(found)
+}
+
+/// Put what this checkout knows of `HEAD` where everybody else finds it (`counts.rs`): its counts, which Lean nothing asks for, and what each reader has said of its texts.
+fn give(repo: &Repo, kept: &Path, answers: Vec<counts::Answer>) -> Result<String> {
+    let path = |path: &Path| path.to_str().map(str::to_string).context("a path in UTF-8");
+    let callers = callers::for_others(repo, &repo.tree_of("HEAD")?)?;
+    let callers = callers.as_deref().map(path).transpose()?;
+    counts::share(repo, &counts::Given { counts: &path(kept)?, callers, answers })
 }
 
 /// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now. With a lane it is what that has counted on its own machine, of
@@ -1045,14 +1079,11 @@ fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
     let kept = kept(repo, "HEAD^{tree}")?;
     let known = Known::of(repo)?;
     if !kept.is_file() {
-        let programs = Programs::build(repo)?;
-        let (counted, _) =
-            known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+        let (counted, _) = known.count(repo, &readers_in(&known.tree)?, &of_this(repo))?;
         write(&kept, &Tally::of(repo, &known, &counted)?)?;
     }
     let Some(lane) = lane else {
-        let callers = callers::for_others(repo, &repo.tree_of("HEAD")?)?;
-        println!("{}", counts::share(repo, &kept, callers.as_deref())?);
+        println!("{}", give(repo, &kept, said_here(repo)?)?);
         return Ok(Verdict::Pass);
     };
     let mut counts = read_counts(&kept)?;
@@ -1148,11 +1179,16 @@ impl Texts {
         let set = known.versions.set(DEFAULT_SET)?;
         let texts: Vec<Text> =
             known.there.iter().filter(|text| self.is_of(text, is_asked)).cloned().collect();
-        let programs = Programs::build(repo)?;
-        let start = |package: &str| programs.command(package);
         let all = readers_in(&known.tree)?;
         let cannot: &mut Cannot<'_> = &mut |_, _, why| Err(why);
-        let (units, _) = read(&all, set, &texts, &known.whose, &BTreeMap::new(), &start, cannot)?;
+        let to_ask = ToAsk {
+            repo,
+            tree: &known.tree,
+            versions: &known.versions,
+            sources: &known.tree,
+            start: &of_this(repo),
+        };
+        let (units, _) = read(&all, set, &texts, &known.whose, &BTreeMap::new(), &to_ask, cannot)?;
         Counted::new(known.rows.clone(), units, &known.there, &known.whose)
     }
 
@@ -1162,8 +1198,7 @@ impl Texts {
         let all = readers_in(&known.tree)?;
         let (text, reader) = known.reader_of(&all, name)?;
         let Some((package, line)) = shows(&all, reader, name, is_beside) else { return Ok(None) };
-        let programs = Programs::build(repo)?;
-        let mut program = programs.command(package);
+        let mut program = program_of(repo, package)?.command(package);
         for word in line {
             match word.as_str() {
                 "<units>" => program.args(units),
@@ -1191,8 +1226,8 @@ fn unsaid(whose: &Whose, texts: &[Text], counted: &Counted) -> Vec<String> {
     unsaid.into_iter().map(say).collect()
 }
 
-/// Starts the program of a crate, at the root of the checkout whose texts it counts.
-type Start<'a> = dyn Fn(&str) -> Command + Sync + 'a;
+/// Has the programs of these crates, each to be started at the root of the checkout whose texts it counts. It is asked for those alone that have to run.
+type Start<'a> = dyn Fn(&BTreeSet<String>) -> Result<Programs> + 'a;
 
 /// What to do with a reader that cannot read its texts, and why it cannot.
 type Cannot<'a> = dyn FnMut(&Reader, &[&Text], anyhow::Error) -> Result<()> + 'a;
@@ -1430,15 +1465,13 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
             at_base(repo, &commit, &|commit, tree, kept| by_itself(commit, tree, kept, &start))
         });
         let here = (|| -> Result<_> {
-            let programs = Programs::build(repo)?;
-            let (counted, findings) =
-                known.count(repo, &readers_in(&known.tree)?, &|package| programs.command(package))?;
+            let (counted, findings) = known.count(repo, &readers_in(&known.tree)?, &of_this(repo))?;
             let now = Tally::of(repo, &known, &counted)?;
-            Ok((programs, counted, findings, now))
+            Ok((counted, findings, now))
         })();
         (here, of_base.join().expect("no thread panicked"))
     });
-    let (programs, counted, mut findings, now) = here?;
+    let (counted, mut findings, now) = here?;
     findings.extend(known.unsaid(&counted).into_iter().map(|what| Finding::new(WHOSE, 0, what)));
     keep(repo, &now)?;
     // What the next landing starts from is counted with these: they were built for this count.
@@ -1452,7 +1485,10 @@ pub fn check(repo: &Repo, base: &str) -> Result<Verdict> {
             && (said.recounted.contains_key(text_of(name)) || said.recounted.contains_key(EVERY))
     };
     let again = match before.names().any(|name| is_same(&name)) {
-        true => by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done), &|_| true)?.done,
+        true => {
+            let programs = Programs::build(repo)?;
+            by_ours(repo, &programs, &known, &commit, (&at_base.done, &now.done), &|_| true)?.done
+        }
         false => AllDone::new(),
     };
     findings.extend(said.recount(&mut before, &now.done, &again));
@@ -1834,10 +1870,8 @@ fn by_ours(
     fetch::lend(repo, &tree)?;
     known.versions = Versions::load(&tree.root)?;
     known.there.retain(|text| is_asked(&text.name));
-    let start = |package: &str| {
-        let mut command = programs.command(package);
-        command.current_dir(&tree.root);
-        command
+    let start = |packages: &BTreeSet<String>| {
+        Ok(Programs::at(&tree, packages.iter().map(|package| (package.clone(), programs.path(package)))))
     };
     let mut again = AllDone::new();
     let set = known.versions.set(DEFAULT_SET)?;
@@ -1845,7 +1879,7 @@ fn by_ours(
         // A name of another text has no unit then, and what is closed is not known.
         known.whose.units.values_mut().for_each(|texts| texts.retain(|text, _| is_asked(text)));
     }
-    let (counted, _) = known.count_with(&tree, &readers_in(&ours.tree)?, &start, &mut |reader, texts, why| {
+    let (counted, _) = known.count_with(&tree, &readers_in(&ours.tree)?, (&start, &ours.tree), &mut |reader, texts, why| {
         if of_base.contains(&reader.package) {
             return Err(why);
         }
@@ -2292,6 +2326,95 @@ fn files_of_rules(tree: &Tree) -> BTreeMap<String, String> {
     tree.files.keys().filter_map(of).collect()
 }
 
+/// The program of one crate.
+fn program_of(repo: &Repo, package: &str) -> Result<Programs> {
+    Programs::build_these(repo, &[package.to_string()].into())
+}
+
+/// The programs of this checkout.
+fn of_this(repo: &Repo) -> impl Fn(&BTreeSet<String>) -> Result<Programs> + '_ {
+    |packages| Programs::build_these(repo, packages)
+}
+
+/// What the readers of a checkout are asked with.
+struct ToAsk<'a> {
+    repo: &'a Repo,
+    tree: &'a Tree,
+    versions: &'a Versions,
+    /// What the readers are built from: that checkout itself, or this one where it counts another by its own readers.
+    sources: &'a Tree,
+    start: &'a Start<'a>,
+}
+
+impl ToAsk<'_> {
+    /// What each of these readers says of its texts: as it was kept, or by its program. All that have to run are built in one go, and only these.
+    fn lines(&self, set: VersionSet<'_>, of_each: &OfEach) -> Result<Vec<Result<String>>> {
+        let answers = Answers::of(self.repo, self.tree, self.versions);
+        let whats: Vec<Result<OfReader>> =
+            of_each.iter().map(|(reader, own)| OfReader::of(self.sources, set, reader, own)).collect();
+        let kept: Vec<Result<Option<String>>> = processors::in_parallel(&whats, |what| {
+            answers.kept(&what.as_ref().map_err(|why| anyhow!("{why:#}"))?.asked())
+        });
+        let has_to = |(what, kept): (&Result<OfReader>, &Result<Option<String>>)| match (what, kept) {
+            (Ok(what), Ok(None)) => Some(what.reader.package.clone()),
+            _ => None,
+        };
+        let missing: BTreeSet<String> = whats.iter().zip(&kept).filter_map(has_to).collect();
+        let programs = if missing.is_empty() { None } else { Some((self.start)(&missing)?) };
+        let ask = |(what, kept): (Result<OfReader>, Result<Option<String>>)| -> Result<String> {
+            let what = what?;
+            if let Some(kept) = kept? {
+                return Ok(kept);
+            }
+            let programs = programs.as_ref().context("a reader that has to run is built")?;
+            let mut command = programs.command(&what.reader.package);
+            command.arg("coverage");
+            add_inputs(&mut command, &what.texts)?;
+            add_inputs(&mut command, &what.beside)?;
+            answers.ask(&what.asked(), &command)
+        };
+        Ok(std::thread::scope(|scope| {
+            let ask = &ask;
+            let running: Vec<_> =
+                whats.into_iter().zip(kept).map(|own| scope.spawn(move || ask(own))).collect();
+            running.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
+        }))
+    }
+}
+
+/// A reader with what it is asked for.
+struct OfReader<'a> {
+    reader: &'a Reader,
+    sources: String,
+    /// Whether it writes down what it asks for: one of a commit from before Dec 31 2026 does not.
+    says_what_it_asks: bool,
+    texts: Vec<(String, PathBuf)>,
+    beside: Vec<(String, PathBuf)>,
+}
+
+impl<'a> OfReader<'a> {
+    fn of(sources: &Tree, set: VersionSet<'_>, reader: &'a Reader, texts: &[&Text]) -> Result<OfReader<'a>> {
+        let beside = reader.counts.reads.iter().map(|name| Ok((name.clone(), set.directory(name)?)));
+        Ok(OfReader {
+            reader,
+            sources: reach::number_of(sources, &reader.package)?,
+            says_what_it_asks: reach::is_built_from(sources, &reader.package, "asked")?,
+            texts: texts.iter().map(|text| (text.name.clone(), text.place())).collect(),
+            beside: beside.collect::<Result<_>>()?,
+        })
+    }
+
+    fn asked(&self) -> Asked<'_> {
+        Asked {
+            package: &self.reader.package,
+            sources: &self.sources,
+            sees: self.says_what_it_asks.then_some(&self.reader.counts.sees),
+            texts: &self.texts,
+            beside: &self.beside,
+        }
+    }
+}
+
 /// The units of every text: from its reader, or else its sections. And what the readers say is wrong.
 fn read(
     all: &[Reader],
@@ -2299,19 +2422,12 @@ fn read(
     texts: &[Text],
     whose: &Whose,
     with_rules: &BTreeMap<String, String>,
-    start: &Start<'_>,
+    to_ask: &ToAsk<'_>,
     cannot: &mut Cannot<'_>,
 ) -> Result<(Vec<Unit>, Vec<Finding>)> {
     let (of_each, unread) = readers(all, texts, files_of)?;
     let of_each: Vec<_> = of_each.into_iter().filter(|(_, own)| !own.is_empty()).collect();
-    let all_lines: Vec<Result<String>> = std::thread::scope(|scope| {
-        let mut asked = Vec::new();
-        for (reader, own) in &of_each {
-            let program = start(&reader.package);
-            asked.push(scope.spawn(move || ask_for_units(program, set, reader, own)));
-        }
-        asked.into_iter().map(|reader| reader.join().expect("no thread panicked")).collect()
-    });
+    let all_lines = to_ask.lines(set, &of_each)?;
     let (mut units, mut findings) = (Vec::new(), Vec::new());
     let copied = |text: &Text| -> Result<Vec<PathBuf>> {
         let of = whose.copies.get(&text.name).into_iter().flatten();
@@ -2483,24 +2599,6 @@ fn shows<'a>(
 fn ask(mut command: Command, set: VersionSet<'_>, reader: &Reader, texts: &[&Text]) -> Result<String> {
     add_inputs(&mut command, &given(set, reader, texts)?)?;
     repo::output(&mut command)
-}
-
-/// The units of these texts, as their reader prints them, or as it has printed them before when all that it can see was the same.
-fn ask_for_units(
-    mut command: Command,
-    set: VersionSet<'_>,
-    reader: &Reader,
-    texts: &[&Text],
-) -> Result<String> {
-    let given = given(set, reader, texts)?;
-    command.arg("coverage");
-    add_inputs(&mut command, &given)?;
-    match &reader.counts.sees {
-        // What lands is counted from the texts themselves, whatever somebody has kept.
-        Some(sees) if counts::is_own() => answers::in_the_checkout(&command, sees, &given),
-        Some(sees) => answers::ask(&command, sees, &given),
-        None => repo::output(&mut command),
-    }
 }
 
 /// What a reader of these texts is given: each with its directory, and what it reads beside them.
@@ -3278,7 +3376,7 @@ impl<'a> Marker<'a> {
             })
         };
         let texts = names.iter().map(one).collect::<Result<_>>()?;
-        Ok(Marker { repo, programs: Programs::build(repo)?, texts, known })
+        Ok(Marker { repo, programs: program_of(repo, "notation")?, texts, known })
     }
 
     /// Whether there is a text with this name.
@@ -4309,12 +4407,24 @@ mod tests {
             counts: Counts { inputs: vec![input.to_string()], ..Counts::default() },
         };
         let all = [reader("pages", "one"), reader("new", "two")];
-        let start = |package: &str| {
-            let mut command = Command::new("sh");
-            let says = "echo '{\"text\":\"one\",\"unit\":\"1\",\"kind\":\"prose\"}'; echo '{\"text\":\"one\",\"read\":{\"a.html\":1}}'";
-            command.args(["-c", if package == "new" { "echo 'no such data' >&2; exit 2" } else { says }]);
-            command
+        // Another process writes the programs: one that somebody can write cannot be started.
+        let program = |package: &str, script: &str| {
+            std::fs::write(scratch.0.path("script"), format!("#!/bin/sh\n{script}\n")).unwrap();
+            let mut install = Command::new("install");
+            install.args(["-m", "755"]).args([scratch.0.path("script"), scratch.0.path(package)]);
+            assert!(install.status().unwrap().success());
         };
+        let says = "echo '{\"text\":\"one\",\"unit\":\"1\",\"kind\":\"prose\"}'; echo '{\"text\":\"one\",\"read\":{\"a.html\":1}}'";
+        program("pages", says);
+        program("new", "echo 'no such data' >&2; exit 2");
+        let start = |packages: &BTreeSet<String>| {
+            Ok(Programs::at(&scratch.0, packages.iter().map(|own| (own.clone(), scratch.0.path(own)))))
+        };
+        let crates = ["pages", "new"]
+            .map(|name| (format!("crates/{name}/Cargo.toml"), format!("[package]\nname = \"{name}\"\n")));
+        let lock = ["pages", "new"].map(|name| format!("[[package]]\nname = \"{name}\"\n")).concat();
+        let files = crates.into_iter().chain([("Cargo.lock".to_string(), lock)]);
+        let tree = Tree { files: files.collect(), ..Tree::default() };
         let pins = |name: &str| {
             format!(
                 "[{name}]\ntitle = \"x\"\nused-by = [\"coverage\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\n\
@@ -4326,7 +4436,9 @@ mod tests {
         let versions = Versions::parse(&scratch.0.root, &(pins("one") + &pins("two")), sets).unwrap();
         let read = |cannot: &mut Cannot<'_>| {
             let (whose, no_rules) = (Whose::default(), BTreeMap::new());
-            read(&all, versions.set("latest").unwrap(), &texts, &whose, &no_rules, &start, cannot)
+            let to_ask =
+                ToAsk { repo: &scratch.0, tree: &tree, versions: &versions, sources: &tree, start: &start };
+            read(&all, versions.set("latest").unwrap(), &texts, &whose, &no_rules, &to_ask, cannot)
         };
         let mut told = Vec::new();
         let units = read(&mut |reader, texts, why| {

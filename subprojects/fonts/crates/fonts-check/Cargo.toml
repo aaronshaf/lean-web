@@ -23,6 +23,9 @@ workspace = true
 # What `cargo xtask coverage` gives to `fonts-check coverage` (spec 004 FR25).
 [package.metadata.coverage]
 inputs = ["opentype"]
+sees = [
+    "docs/disagreements.md", "docs/open-points.md", "docs/spec-issues", "subprojects/fonts/lean", "subprojects/fonts/spec-data", "subprojects/fonts/tests/expectations",
+]
 words = { opentype = ["show", "<text>", "<units>", "<inputs>"] }
 
 # Every structure of the OpenType specification.

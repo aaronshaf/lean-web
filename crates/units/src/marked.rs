@@ -38,7 +38,7 @@ use crate::marks::{Declarations, Mark, Readings, Signed, Waiting, marks, nothing
 use crate::program::{Counted, Said};
 use crate::rules;
 use crate::sentences::{Form, Passage, Quotation};
-use crate::tree::{Tree, entries};
+use crate::tree::{Tree, entries, text};
 use crate::unit::{Kind, Unit};
 
 /// The names of the files in `spec-data/<text>/<version>/`.
@@ -224,22 +224,23 @@ impl Marked<'_> {
         }
         let mut lean = Declarations::default();
         let mut projects = vec![root.to_path_buf()];
-        if root.join("subprojects").is_dir() {
+        if asked::known::is_dir(root.join("subprojects")) {
             projects.extend(entries(&root.join("subprojects"))?);
         }
         for place in projects.iter().flat_map(|own| libraries.iter().map(|name| own.join("lean").join(name)))
         {
-            if place.is_dir() {
+            if asked::known::is_dir(&place) {
                 read_modules(&mut lean, &place)?;
             }
             let module = place.with_extension("lean");
-            if module.is_file() {
+            if asked::known::is_file(&module) {
                 lean.add(&text(&module)?);
             }
         }
         // Only a mark asks what is pinned, and most texts have none.
         let pins = root.join("external.toml");
-        let pins = if !markings.is_empty() && pins.is_file() { text(&pins)? } else { String::new() };
+        let pins =
+            if !markings.is_empty() && asked::known::is_file(&pins) { text(&pins)? } else { String::new() };
         Ok(Marked { root, pins, markings, readings, lean })
     }
 
@@ -257,7 +258,8 @@ impl Marked<'_> {
                 }
                 Mark::Issue(pages) => {
                     let pages_of = self.root.join("docs/spec-issues");
-                    let gone = pages.iter().find(|page| !pages_of.join(format!("{page}.md")).is_file());
+                    let is_there = |page: &String| asked::is_file(pages_of.join(format!("{page}.md")));
+                    let gone = pages.iter().find(|page| !is_there(page));
                     ensure!(
                         gone.is_none(),
                         "no page {} in docs/spec-issues/",
@@ -270,7 +272,9 @@ impl Marked<'_> {
                     ensure!(is_there, "docs/open-points.md does not name it");
                 }
                 Mark::Text(place) => {
-                    let input = format!("[{}]", place.split('#').next().unwrap_or_default());
+                    let name = place.split('#').next().unwrap_or_default();
+                    asked::note(&format!("pin {name}"));
+                    let input = format!("[{name}]");
                     let is_there = self.pins.lines().any(|line| line == input);
                     ensure!(is_there, "external.toml has no text {input}");
                 }
@@ -526,17 +530,13 @@ fn is_generated(at: &str) -> bool {
 
 fn read_modules(lean: &mut Declarations, folder: &Path) -> Result<()> {
     for path in entries(folder)? {
-        if path.is_dir() {
+        if asked::known::is_dir(&path) {
             read_modules(lean, &path)?;
         } else if path.extension().is_some_and(|extension| extension == "lean") {
             lean.add(&text(&path)?);
         }
     }
     Ok(())
-}
-
-fn text(path: &Path) -> Result<String> {
-    std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
 }
 
 /// A text by its name and version.
@@ -548,7 +548,7 @@ fn there<'a>(root: &'a Path, tree: &Tree, (text, version): Of) -> Result<(Marked
         return Ok((Marked::new(root, Markings::new(), Readings::default())?, vec![]));
     };
     let file = directory.join(FILE);
-    let (found, wrong) = parse(&if file.is_file() { self::text(&file)? } else { String::new() });
+    let (found, wrong) = parse(&if asked::is_file(&file) { asked::read(&file)? } else { String::new() });
     let markings = found.into_iter().map(|(_, name, marking)| (name, marking)).collect();
     Ok((Marked::new(root, markings, Readings::at(directory)?)?, wrong))
 }
@@ -658,7 +658,7 @@ pub fn with(root: &Path, tree: &Tree, of: Of, all: &[Counted], given: &str) -> R
 /// The file of the readings of a text without those of what no mark and no comment accounts for any more: when a mark goes away, who has read it has read nothing that is left. Nothing when the
 /// text has no such file.
 pub fn readings_of_marks(root: &Path, tree: &Tree, of: Of, all: &[Counted]) -> Result<String> {
-    let has_some = tree.directory_of_marks(of.0, of.1).is_some_and(|own| own.join(READINGS).is_file());
+    let has_some = tree.directory_of_marks(of.0, of.1).is_some_and(|own| asked::is_file(own.join(READINGS)));
     if !has_some {
         return Ok(String::new());
     }

@@ -195,10 +195,10 @@ pub struct Counts {
     /// What it reads beside them, and is no text whose units count.
     #[serde(default)]
     pub reads: Vec<String>,
-    /// All that it reads of the repository besides these: paths from its root, a directory with all that is in it. It runs where nothing else can be read, and what it
-    /// has answered is taken again as long as this is the same (`answers.rs`). Without it, it is asked each time.
+    /// What it opens of the repository by itself: paths from its root, a directory with all that is in it. All else it asks for (`crates/asked`), and it runs where nothing else can be opened. What it has
+    /// said is taken again as long as these files and all that it asked for are the same (`answers.rs`).
     #[serde(default)]
-    pub sees: Option<Vec<String>>,
+    pub sees: Vec<String>,
     /// What its program is asked for what units say (`cargo xtask next --words`), by the text, or `*` for every other one. `<text>` stands for the name of
     /// the text and `<units>` for those of the units, and `<inputs>` for the inputs, as for `coverage`. When the first word is the name of another crate with a
     /// program, that one is asked.

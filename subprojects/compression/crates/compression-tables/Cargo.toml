@@ -21,6 +21,7 @@ checks = [
 [package.metadata.coverage]
 inputs = ["rfc1950", "rfc1951", "rfc1952", "rfc7692", "rfc7932", "rfc8878", "rfc9659", "rfc9841", "rfc9842", "xxhash"]
 reads = ["rfc-errata"]
+sees = ["subprojects/compression/spec-data"]
 words = { "*" = ["rfc-text", "show", "<text>", "<units>", "<inputs>"] }
 beside = { "*" = ["show", "<text>", "<units>", "<inputs>"] }
 

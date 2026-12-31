@@ -16,7 +16,7 @@ transcribes = true
 inputs = ["wasm"]
 words = { wasm = ["units", "<units>"] }
 beside = { wasm = ["units", "--lean", "<units>"] }
-sees = ["external.toml", "versions.toml", "subprojects/wasm/spec-data", "subprojects/wasm/lean", "docs/open-points.md", "docs/spec-issues"]
+sees = ["docs/spec-issues", "subprojects/wasm/spec-data"]
 
 [dependencies]
 anyhow.workspace = true

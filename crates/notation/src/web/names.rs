@@ -91,20 +91,17 @@ fn algorithm(entry: &Entry) -> Option<(&Header, &[Line])> {
 fn of_the_host(root: &Path) -> Result<String> {
     let mut out = String::new();
     for directory in ["lean/Web", "lean/Web/Assembly", "lean/Web/Idl"].map(|name| root.join(name)) {
-        if !directory.is_dir() {
+        if !asked::known::is_dir(&directory) {
+            asked::entries(&directory).err();
             continue;
         }
-        let mut paths = Vec::new();
-        for entry in std::fs::read_dir(&directory).with_context(|| directory.display().to_string())? {
-            paths.push(entry?.path());
-        }
-        paths.sort();
+        let paths = asked::entries(&directory).with_context(|| directory.display().to_string())?;
         let is_one = |path: &&PathBuf| {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             name.ends_with(".lean") && !name.ends_with("Test.lean")
         };
         for path in paths.iter().filter(is_one) {
-            out.push_str(&edition::read(path)?);
+            out.push_str(&asked::read(path).with_context(|| format!("reading {}", path.display()))?);
         }
     }
     Ok(out)

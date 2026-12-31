@@ -16,6 +16,7 @@ checks = ["lean/Codecs/**.lean", "/docs/open-points.md", "/docs/disagreements.md
 [package.metadata.coverage]
 inputs = ["rfc6386"]
 reads = ["rfc-errata"]
+sees = ["subprojects/codecs/spec-data/rfc6386"]
 words = { "*" = ["rfc-text", "show", "<text>", "<units>", "<inputs>"] }
 
 [dependencies]

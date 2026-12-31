@@ -143,7 +143,9 @@ impl Rules {
 pub fn versions_of(project: &Path) -> Result<Vec<(String, String, PathBuf)>> {
     let mut found = Vec::new();
     let data = project.join("spec-data");
-    let below = |directory: &Path| if directory.is_dir() { entries(directory) } else { Ok(vec![]) };
+    let below = |directory: &Path| {
+        if asked::known::is_dir(directory) { entries(directory) } else { Ok(vec![]) }
+    };
     let name = |path: &Path| path.file_name().unwrap_or_default().to_string_lossy().into_owned();
     for text in below(&data)? {
         found.extend(below(&text)?.into_iter().map(|version| (name(&text), name(&version), version)));
@@ -156,9 +158,8 @@ pub fn of_a_project(project: &Path) -> Result<Vec<(String, String, Rules)>> {
     let mut found = Vec::new();
     for (text, version, directory) in versions_of(project)? {
         let path = directory.join(FILE);
-        if path.is_file() {
-            let own =
-                std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        if asked::known::is_file(&path) {
+            let own = crate::tree::text(&path)?;
             let rules = Rules::parse(&own).with_context(|| format!("in {}", path.display()))?;
             found.push((text, version, rules));
         }
