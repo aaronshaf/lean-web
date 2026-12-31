@@ -136,7 +136,7 @@ sec-getnamedtimezoneepochnanoseconds/prose-2 e77514d9d56ff749 intl
 sec-getnamedtimezoneepochnanoseconds/prose-3 a0dfb29378a02bcc intl
 sec-getnamedtimezoneepochnanoseconds/prose-4 bbe83f56ee3c61e4 intl
 sec-getoption/requirement-1 bf5cdbd2fe3ab0f1 intl
-sec-getunsignedroundingmode/requirement-1 1f3b8eaf5a864955 intl
+sec-getunsignedroundingmode/requirement-1 80e54d0dd1eb1735 machine
 sec-getutcepochnanoseconds/prose-2 3c9a2bc5a86e3935 intl
 sec-hostsystemutcepochnanoseconds/prose-2 13313fd76db46d41 intl
 sec-hostsystemutcepochnanoseconds/prose-3 e297be416dab0f94 intl
@@ -370,7 +370,7 @@ sec-temporal-getnamedtimezoneprevioustransition/requirement-1 9fab1339888275f1 i
 sec-temporal-getoffsetnanosecondsfor/prose-2 d9ca68226e6a805e intl
 sec-temporal-getpossibleepochnanoseconds/requirement-1 d14b832ba775876d intl
 sec-temporal-getroundingincrementoption/prose-2 44c4edc612cdf29f intl
-sec-temporal-getroundingmodeoption/definition-1 8b74933653b822bd intl
+sec-temporal-getroundingmodeoption/definition-1 a4843544f92a4b9d machine
 sec-temporal-getroundingmodeoption/prose-2 5a263d85f05e463b intl
 sec-temporal-getroundingmodeoption/table-1/cell-1-3 3cea344ae9139976 intl
 sec-temporal-getroundingmodeoption/table-1/cell-1-4 8c59adf0b12414a0 intl
@@ -670,7 +670,7 @@ sec-temporal-totemporaltimezoneidentifier/prose-2 9c6b4f7fef2d46c6 intl
 sec-temporal-totemporalyearmonth/prose-2 c46d0abe7a487d8e intl
 sec-temporal-totemporalzoneddatetime/prose-2 3daeabb0f9454bce intl
 sec-temporal-totimerecordormidnight/prose-2 8e0c98ded9bb4da0 intl
-sec-temporal-units/definition-1 31608334c1a49041 intl
+sec-temporal-units/definition-1 a41d197ec02b2443 machine
 sec-temporal-units/prose-1 0782c06f5e75b0ac intl
 sec-temporal-validatetemporalunitvaluedoption/prose-2 c6a54882e242b9d5 intl
 sec-temporal-zerodateduration/prose-2 400e31bde8b9def2 intl

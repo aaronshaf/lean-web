@@ -390,7 +390,7 @@ pub fn is_known_type(name: &str) -> bool {
 const SCHEMAS: &[&str] =
     &["Property Descriptor", "PrivateElement", "MatchState", "CaptureRange", "AsyncGeneratorRequest"];
 
-/// The id of the lookup in a table by named columns: the one that is looked up, and that of the value, if
+/// The id of the lookup in a table by its columns: the one that is looked up, and that of the value, if
 /// a step asks for one.
 pub fn lookup(table: &str, from: &str, to: Option<&str>) -> String {
     match to {

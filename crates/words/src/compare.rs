@@ -10,7 +10,7 @@ use pdf_text::Names;
 use serde::{Deserialize, Serialize};
 
 use crate::runs::{RUN, Word, runs, words};
-use crate::text::{of_page, text_of};
+use crate::text::{ids_of, of_page, text_of};
 
 /// A run is found from so many words on, and in quotation marks from the least that is looked for.
 const LONG: usize = 8;
@@ -24,11 +24,20 @@ const END: &str = "end\n";
 /// How far a quotation mark can be from the words that it is about.
 const NEAR: usize = 700;
 
-/// What only these texts have: the runs of each that none of the others has, as sorted numbers.
+/// What a text has: its words, and the ids that its page gives to its parts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Text {
+    pub words: Vec<Word>,
+    pub ids: Vec<String>,
+}
+
+/// What only these texts have: the runs of each that none of the others has, as sorted numbers. And their ids: whoever refers to a part of one does it
+/// by such an id, as by the number of a section.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Own {
     texts: BTreeMap<String, Vec<u64>>,
     all: Vec<u64>,
+    ids: BTreeSet<String>,
 }
 
 /// Words of a text that a file has.
@@ -90,11 +99,12 @@ fn at_once<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R>
     done.into_iter().map(|(_, result)| result).collect()
 }
 
-/// The words of a file of a text; none when it is no text.
-pub fn words_of(path: &Path, names: Option<&Names>) -> Result<Vec<Word>> {
+/// What a file of a text has; nothing when it is no text.
+pub fn read(path: &Path, names: Option<&Names>) -> Result<Text> {
     let shown = path.display().to_string();
     let bytes = std::fs::read(path).with_context(|| format!("reading {shown}"))?;
-    Ok(text_of(&shown, bytes, names)?.map(|text| words(&text)).unwrap_or_default())
+    let ids = ids_of(&shown, &bytes);
+    Ok(Text { words: text_of(&shown, bytes, names)?.map(|text| words(&text)).unwrap_or_default(), ids })
 }
 
 fn sorted(mut runs: Vec<u64>) -> Vec<u64> {
@@ -109,22 +119,28 @@ impl Own {
     pub fn of(
         texts: &BTreeMap<String, Vec<PathBuf>>,
         others: &[PathBuf],
-        words_of: impl Fn(&Path) -> Result<Vec<Word>> + Sync,
+        read_one: impl Fn(&Path) -> Result<Text> + Sync,
     ) -> Result<(Own, Vec<String>)> {
         let files: Vec<(&String, &PathBuf)> =
             texts.iter().flat_map(|(name, files)| files.iter().map(move |file| (name, file))).collect();
-        let read = at_once(&files, |(_, file)| -> Result<Vec<u64>> { Ok(sorted(runs(&words_of(file)?))) });
+        let read = at_once(&files, |(_, file)| -> Result<(Vec<u64>, Vec<String>)> {
+            let text = read_one(file)?;
+            Ok((sorted(runs(&text.words)), text.ids))
+        });
         let mut found: BTreeMap<String, Vec<u64>> =
             texts.keys().map(|name| (name.clone(), Vec::new())).collect();
-        for ((name, _), runs) in files.iter().zip(read) {
-            found.entry(name.to_string()).or_default().extend(runs?);
+        let mut ids = BTreeSet::new();
+        for ((name, _), read) in files.iter().zip(read) {
+            let (runs, own) = read?;
+            found.entry(name.to_string()).or_default().extend(runs);
+            ids.extend(own.into_iter().filter(|id| is_an_address(id)));
         }
         if let Some((name, _)) = found.iter().find(|(_, runs)| runs.is_empty()) {
             bail!("no words can be read in {name}");
         }
         let all: HashSet<u64> = found.values().flatten().copied().collect();
         let read = at_once(others, |file| -> Result<Vec<u64>> {
-            Ok(sorted(runs(&words_of(file)?).into_iter().filter(|run| all.contains(run)).collect()))
+            Ok(sorted(runs(&read_one(file)?.words).into_iter().filter(|run| all.contains(run)).collect()))
         });
         let mut shared: HashSet<u64> = HashSet::new();
         let mut unread = Vec::new();
@@ -137,22 +153,23 @@ impl Own {
         for runs in found.values_mut() {
             runs.retain(|run| !shared.contains(run));
         }
-        Ok((Own::new(found), unread))
+        Ok((Own::new(found, ids), unread))
     }
 
-    fn new(texts: BTreeMap<String, Vec<u64>>) -> Own {
+    fn new(texts: BTreeMap<String, Vec<u64>>, ids: BTreeSet<String>) -> Own {
         let texts: BTreeMap<String, Vec<u64>> =
             texts.into_iter().map(|(name, runs)| (name, sorted(runs))).collect();
         let all = sorted(texts.values().flatten().copied().collect());
-        Own { texts, all }
+        Own { texts, all, ids }
     }
 
-    /// For a file that keeps them: a line for each text with how many runs it has and its name, a line `end`, and all of these.
+    /// For a file that keeps them: a line for each text with how many runs it has and its name, one for each id, `#sec-lamps`, a line `end`, and all of these runs.
     pub fn bytes(&self) -> Vec<u8> {
         let lines: String =
             self.texts.iter().map(|(name, runs)| format!("{} {name}\n", runs.len())).collect();
+        let ids: String = self.ids.iter().map(|id| format!("#{id}\n")).collect();
         let runs = self.texts.values().flatten().flat_map(|run| run.to_le_bytes());
-        format!("{lines}{END}").into_bytes().into_iter().chain(runs).collect()
+        format!("{lines}{ids}{END}").into_bytes().into_iter().chain(runs).collect()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Result<Own> {
@@ -160,8 +177,12 @@ impl Own {
             |at: &usize| bytes[*at..].starts_with(END.as_bytes()) && (*at == 0 || bytes[at - 1] == b'\n');
         let end = (0..bytes.len()).find(is_end).context("no end of the names")?;
         let (names, mut rest) = (std::str::from_utf8(&bytes[..end])?, &bytes[end + END.len()..]);
-        let mut texts = BTreeMap::new();
+        let (mut texts, mut ids) = (BTreeMap::new(), BTreeSet::new());
         for line in names.lines() {
+            if let Some(id) = line.strip_prefix('#') {
+                ids.insert(id.to_string());
+                continue;
+            }
             let (count, name) = line.split_once(' ').context("a name without a number")?;
             let length = count.parse::<usize>()? * 8;
             ensure!(rest.len() >= length, "{name} is cut short");
@@ -171,7 +192,7 @@ impl Own {
             rest = others;
         }
         ensure!(rest.is_empty(), "more than its names say");
-        Ok(Own::new(texts))
+        Ok(Own::new(texts, ids))
     }
 
     /// Where these files have words of the texts, by their paths. A run of eight words is found, or of six in quotation marks, if three
@@ -192,8 +213,27 @@ impl Own {
         found
     }
 
+    /// The words of a file, but for those of an id that one of the texts has, written as it is there: `sec-lamps-of-the-harbour` is an address, and no words, as
+    /// `https://example.com/lamps` is none. The same words with spaces between them are words.
+    fn words_of(&self, text: &str) -> Vec<Word> {
+        let mut all = words(text);
+        let mut address = 0..0;
+        all.retain(|word| {
+            if word.place.start >= address.end {
+                let start = text[..word.place.start].rfind(|c| !is_of_an_id(c));
+                let start = start.map_or(0, |at| at + text[at..].chars().next().map_or(0, char::len_utf8));
+                let rest = &text[word.place.start..];
+                let end = word.place.start + rest.find(|c| !is_of_an_id(c)).unwrap_or(rest.len());
+                let is_known = self.ids.contains(text[start..end].trim_end_matches('.'));
+                address = if is_known { start..end } else { 0..0 };
+            }
+            !address.contains(&word.place.start)
+        });
+        all
+    }
+
     fn found_as_it_is(&self, path: &str, text: &str, passes: &Passes) -> Vec<Found> {
-        let words = words(text);
+        let words = self.words_of(text);
         let is_theirs: Vec<Option<u64>> =
             runs(&words).into_iter().map(|run| self.all.binary_search(&run).is_ok().then_some(run)).collect();
         let mut found = Vec::new();
@@ -223,6 +263,16 @@ impl Own {
         }
         found
     }
+}
+
+/// What an id can have: `sec-%wrapforvaliditeratorprototype%.return`, `table_lamps`.
+fn is_of_an_id(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '%')
+}
+
+/// Whether an id says by its look that it is one: several words with hyphens between them. `intro` is a word like others.
+fn is_an_address(id: &str) -> bool {
+    id.contains('-') && id.chars().all(is_of_an_id)
 }
 
 /// What opens a quotation, and what ends one.
@@ -260,13 +310,17 @@ mod tests {
         "The third bell rings when the tide turns, and nobody may touch its rope with a wet hand.";
     const BOATS: &str = "A keeper who sleeps pays seven shells. No boat leaves while the tide turns.";
 
+    fn text(says: &str, ids: &[&str]) -> Text {
+        Text { words: words(says), ids: ids.iter().map(|id| id.to_string()).collect() }
+    }
+
     fn own() -> Own {
         let texts = [("lamps 1", "lamps"), ("bells 2", "bells")];
         let texts = texts.map(|(name, file)| (name.to_string(), vec![PathBuf::from(file)])).into();
         let read = |path: &Path| match path.to_str() {
-            Some("lamps") => Ok(words(LAMPS)),
-            Some("bells") => Ok(words(BELLS)),
-            Some("boats") => Ok(words(BOATS)),
+            Some("lamps") => Ok(text(LAMPS, &["sec-every-lamp-of-the-harbour-is-lit", "lamps"])),
+            Some("bells") => Ok(text(BELLS, &[])),
+            Some("boats") => Ok(text(BOATS, &["sec-the-tide-turns"])),
             other => bail!("no {other:?}"),
         };
         let (own, unread) = Own::of(&texts, &["boats".into(), "gone".into()], read).unwrap();
@@ -323,6 +377,31 @@ mod tests {
         );
     }
 
+    /// spec 003 FR14: an id that the page of such a text has is an address, by which one refers to it as by the number of a section, wherever it stands. The same words without its
+    /// hyphens are words, and so are those of an id that no page has.
+    #[test]
+    fn an_id_is_an_address() {
+        let none = Passes::default();
+        assert_eq!(own().ids.len(), 1);
+        let id = "sec-every-lamp-of-the-harbour-is-lit";
+        for said in [
+            format!("`{id}`"),
+            format!("n%\"{id}:2:1\" «{id}:2:1»"),
+            format!("see lamps 1#{id}/prose-2, and {id}."),
+        ] {
+            assert_eq!(found(&said, &none), [], "{said}");
+        }
+        for said in [
+            "“every lamp of the harbour is lit”".to_string(),
+            "“sec every lamp of the harbour is lit”".to_string(),
+            format!("“{id}-before”"),
+            format!("“{}”", id.replace('-', " ")),
+            format!("{id}: every lamp of the harbour is lit before the third"),
+        ] {
+            assert_eq!(found(&said, &none).len(), 1, "{said}");
+        }
+    }
+
     /// spec 003 FR14: what such a text shares with one that may be quoted counts as that one's, and so does what says nothing.
     #[test]
     fn what_a_text_shares_is_not_its_own() {
@@ -373,7 +452,7 @@ mod tests {
         assert!(Own::from_bytes(b"").is_err());
         assert_eq!(Own::from_bytes(&Own::default().bytes()).unwrap(), Own::default());
         let texts = [("lamps 1".to_string(), vec!["lamps".into()])].into();
-        assert!(Own::of(&texts, &[], |_| Ok(words("five words are no run"))).is_err());
+        assert!(Own::of(&texts, &[], |_| Ok(text("five words are no run", &[]))).is_err());
         assert!(Own::of(&texts, &[], |_| bail!("it is encrypted")).is_err());
     }
 }

@@ -18,6 +18,7 @@ use crate::code::{
     Code, Definitions, Module, apply, atom, boolean, define, definition, mentions, module, module_of, name,
     table,
 };
+use crate::columns;
 use crate::constants::Constants;
 use crate::corrections;
 use crate::edition::Transcribed;
@@ -401,7 +402,7 @@ struct Around {
 
 /// The lookups that a table is for, each with an id, the column that is looked up and the one with the
 /// value. The table's own id is for the first column and the one after it. Where a step names columns, the
-/// id has them: `table-x:Element Type:Element Size`. Only a column without a value twice can be looked up, and only one whose cells are
+/// id has their numbers: `table-x:2:3` (`columns`). Only a column without a value twice can be looked up, and only one whose cells are
 /// values: not Lists, or what is to be calculated.
 fn lookups(table: &Table) -> Vec<(String, usize, usize)> {
     let width = table.rows.first().map_or(0, |row| row.parts().len());
@@ -552,9 +553,10 @@ const AMONG: &[&str] = &["Grammar", "Clauses", "Productions", "Program"];
 /// The parts with what they say of several things at once said of each, and with the tables and constants that their steps look something up in.
 fn readied(book: &Phrasebook, parts: &[&Transcribed]) -> Result<Vec<Transcribed>> {
     let mut parts = families(parts);
+    columns::numbered(&mut parts, &book.tables)?;
     look_up(&mut parts)?;
     instances::put_in(&mut parts)?;
-    Constants::of(&parts, &book.tables)?.put_in(&mut parts)?;
+    Constants::of(&parts)?.put_in(&mut parts)?;
     Ok(parts)
 }
 

@@ -88,7 +88,7 @@ fn write(file: &Path, bytes: &[u8]) -> Result<()> {
 
 fn keep(file: &Path, Texts { texts, others, names }: &Texts) -> Result<()> {
     let of_glyphs = glyphs(names)?;
-    let (own, unread) = Own::of(texts, others, |file| words::words_of(file, of_glyphs.as_ref()))?;
+    let (own, unread) = Own::of(texts, others, |file| words::read(file, of_glyphs.as_ref()))?;
     for why in unread {
         println!("not known whether this text has some of it too: {why}");
     }

@@ -98,6 +98,29 @@ const IN_A_LINE: [&str; 30] = [
     "emu-val",
 ];
 
+/// The ids that a page gives to its parts, `<emu-clause id="sec-lamps">`: by these, others refer to it.
+pub fn ids_of(path: &str, bytes: &[u8]) -> Vec<String> {
+    let name = path.to_lowercase();
+    let extension = name.rsplit_once('.').map_or("", |(_, extension)| extension);
+    if !matches!(extension, "html" | "htm" | "xhtml" | "xml" | "bs" | "emu") {
+        return vec![];
+    }
+    let page = String::from_utf8_lossy(bytes);
+    let mut ids = Vec::new();
+    for (at, start) in page.match_indices("id=") {
+        if !page[..at].ends_with(char::is_whitespace) {
+            continue;
+        }
+        let value = &page[at + start.len()..];
+        let end = match value.chars().next() {
+            Some(mark @ ('"' | '\'')) => value[1..].find(mark).map(|end| 1..1 + end),
+            _ => value.find(|c: char| c.is_whitespace() || c == '>').map(|end| 0..end),
+        };
+        ids.extend(end.map(|end| value[end].to_string()));
+    }
+    ids
+}
+
 /// A page as its reader sees it, with every end of a line where the page has it, so that what is found keeps the number of its line.
 pub fn of_page(page: &str) -> String {
     let mut out = String::with_capacity(page.len());

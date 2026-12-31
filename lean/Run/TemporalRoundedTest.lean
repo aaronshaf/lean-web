@@ -25,7 +25,7 @@ def rounded (mode : Name) (x : Rat) : Int :=
   else if mode = n%"half-trunc" then nearest towardsZero else nearest (if below % 2 = 0 then below else up)
 
 /-- Whether the steps round the quarters from -3 to 3 as the mode with this place in the table says. -/
-def isRoundedSo (i : Nat) : Bool := match (column n%"table-temporal-rounding-modes:Rounding Mode")[i]? with
+def isRoundedSo (i : Nat) : Bool := match (column n%"table-temporal-rounding-modes:1")[i]? with
   | some mode => ((List.range 25).map (Int.ofNat · - 12)).all fun q =>
       integerOf (.call n%"RoundNumberToIncrement" [math q 4, math 1, enum mode]) == some (rounded mode (mkRat q 4))
   | none => true

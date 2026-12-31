@@ -14,8 +14,8 @@ open Ecma Ecma.Notation Machine EcmaEngine Everywhere EcmaEngine.Test EcmaEngine
 /-- spec 010 FR10, FR12 (Temporal, `sec-temporal-getroundingmodeoption`): the rounding modes are the nine values in the first column of their table,
 and those without a sign the five that GetUnsignedRoundingMode returns. -/
 theorem rounding_modes :
-    enumsOf (typeOf n%"GetRoundingModeOption" n%"fallback") = column n%"table-temporal-rounding-modes:Rounding Mode" ∧
-    (column n%"table-temporal-rounding-modes:Rounding Mode").length = 9 ∧
+    enumsOf (typeOf n%"GetRoundingModeOption" n%"fallback") = column n%"table-temporal-rounding-modes:1" ∧
+    (column n%"table-temporal-rounding-modes:1").length = 9 ∧
     ((later.algs.find? n%"GetUnsignedRoundingMode").map fun a => enumsOf a.returns) =
       some [n%"zero", n%"infinity", n%"half-zero", n%"half-infinity", n%"half-even"] := by
   decide +kernel
@@ -23,10 +23,10 @@ theorem rounding_modes :
 /-- spec 010 FR10, FR12 (Temporal, `sec-getunsignedroundingmode`): to round the absolute value by what this operation returns, and put the sign back,
 is to round the number itself by the mode. What it depends on is the sign, how the rest compares with a half, and whether the integer below is even:
 the quarters from -3 to 3 have every case. -/
-theorem unsigned_modes_round_the_same : (column n%"table-temporal-rounding-modes:Rounding Mode").all (fun mode =>
+theorem unsigned_modes_round_the_same : (column n%"table-temporal-rounding-modes:1").all (fun mode =>
     ((List.range 25).map (Int.ofNat · - 12)).all fun q =>
       integerOf (.call n%"RoundNumberToIncrement" [math q 4, math 1, enum mode]) == some (rounded mode (mkRat q 4))) = true := by
-  have hn : (column n%"table-temporal-rounding-modes:Rounding Mode").length = 9 := by decide +kernel
+  have hn : (column n%"table-temporal-rounding-modes:1").length = 9 := by decide +kernel
   refine List.all_eq_true.mpr fun mode h => ?_
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
   have hr : isRoundedSo i = true := by

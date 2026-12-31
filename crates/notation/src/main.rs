@@ -37,6 +37,7 @@ mod calls;
 mod check;
 mod clauses;
 mod closures;
+mod columns;
 mod constants;
 mod corrections;
 mod coverage;

@@ -9,7 +9,6 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::edition::Transcribed;
 use crate::file::{Header, Item, Members};
 use crate::lean::literal;
-use crate::phrase::Looked;
 use crate::program::alg_id;
 use crate::term::{Line, SEVERAL, Term};
 
@@ -17,10 +16,8 @@ use crate::term::{Line, SEVERAL, Term};
 pub struct Constants {
     /// Each constant with its value, a number that is written out.
     values: BTreeMap<String, Term>,
-    /// The cells of each column, by the id of the table and the heading.
-    columns: BTreeMap<(String, String), Vec<Term>>,
-    /// The heading of each column, by the id of the table and the number that the column has in the text.
-    headings: BTreeMap<(String, usize), String>,
+    /// The cells of each column, by the id of the table and the number that the column has in the text (`columns`).
+    columns: BTreeMap<(String, usize), Vec<Term>>,
     /// The fields of each Record that a table lists.
     fields: BTreeMap<String, Vec<Term>>,
     /// The steps that create a function of each kind that has no name of its own, by the clause that says what it does.
@@ -96,7 +93,7 @@ impl std::fmt::Display for Value {
 impl Constants {
     /// The constants that the parts define. A definition that has more than the value has to give it:
     /// 86400000 is msPerHour × HoursPerDay. `looked` are the tables that steps look something up in.
-    pub fn of(parts: &[Transcribed], looked: &[Looked]) -> Result<Constants> {
+    pub fn of(parts: &[Transcribed]) -> Result<Constants> {
         let mut definitions = Definitions::new();
         for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
             let Item::Constants(facts) = item else { continue };
@@ -120,15 +117,11 @@ impl Constants {
             }
         }
         for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
-            for (i, heading) in item.table().into_iter().flat_map(|t| t.columns.iter().enumerate()) {
+            for (i, number) in item.table().into_iter().flat_map(|t| t.columns.iter().enumerate()) {
                 let table = item.table().expect("just seen");
                 let cells = table.rows.iter().map(|row| out.cell(&row.parts()[i])).collect::<Result<_>>()?;
-                out.columns.insert((table.id.clone(), heading.clone()), cells);
-                let looked = looked.iter().find(|looked| looked.id == table.id);
-                let number = looked.map_or(Some(i), |looked| looked.columns.get(i).copied());
-                let number =
-                    number.with_context(|| format!("{} has more columns than are looked up", table.id))?;
-                out.headings.insert((table.id.clone(), number + 1), heading.clone());
+                let number = number.parse().with_context(|| format!("a column of {}", table.id))?;
+                out.columns.insert((table.id.clone(), number), cells);
             }
             if let Item::Members(Members { kind: "fields", of, all, .. }) = item {
                 let names = all.iter().map(|member| member.parts()[0].parts()[0].clone());
@@ -218,7 +211,7 @@ impl Constants {
     /// Whether the text has this table.
     fn has_table(&self, table: &Term) -> bool {
         let table = named(table);
-        self.headings.range((table.clone(), 0)..).next().is_some_and(|((of, _), _)| *of == table)
+        self.columns.range((table.clone(), 0)..).next().is_some_and(|((of, _), _)| *of == table)
     }
 
     /// The value of the constant that `term` names.
@@ -233,12 +226,7 @@ impl Constants {
             Term::Node("constant", _) => self.value(term)?.clone(),
             Term::Node("prim", parts) if parts[0].text() == "tableColumn" => {
                 let [table, column] = parts[1].parts() else { bail!("not a column: {term:?}") };
-                let column = self.heading(table, column)?;
-                let cells = self.columns.get(&(named(table), named(&column)));
-                Term::node(
-                    "list",
-                    vec![Term::List(cells.with_context(|| format!("no column {term:?}"))?.clone())],
-                )
+                Term::node("list", vec![Term::List(self.column(table, column)?.clone())])
             }
             // “each row of” a table: a Record with a field for each column that is looked at.
             Term::Node("prim", parts) if parts[0].text() == "tableRows" => {
@@ -256,7 +244,7 @@ impl Constants {
                     let Some((_, Term::Node("fieldname", name))) = row.first() else {
                         bail!("the first column of {} has no names of fields", named(table))
                     };
-                    let cell = row.iter().find(|(heading, _)| *heading == named(column));
+                    let cell = row.iter().find(|(number, _)| *number == named(column));
                     let (_, cell) =
                         cell.with_context(|| format!("no column {} to look up", named(column)))?;
                     fields.push((name[0].text().to_string(), self.term(cell)?));
@@ -278,12 +266,10 @@ impl Constants {
                 let [table, from, key, rest @ ..] = parts[1].parts() else {
                     unreachable!("they were counted")
                 };
-                let mut args = vec![table.clone(), self.heading(table, from)?, self.term(key)?];
-                args.extend(rest.iter().map(|to| self.heading(table, to)).collect::<Result<Vec<_>>>()?);
+                let mut args = vec![table.clone(), from.clone(), self.term(key)?];
+                args.extend(rest.iter().cloned());
                 for column in [&args[1]].into_iter().chain(&args[3..]) {
-                    let cells = self.columns.get(&(named(table), named(column)));
-                    let cells =
-                        cells.with_context(|| format!("no column {} in {}", named(column), named(table)))?;
+                    let cells = self.column(table, column)?;
                     let no_value = cells.iter().find(|cell| !matches!(literal(cell), Ok(Some(_))));
                     ensure!(
                         no_value.is_none(),
@@ -340,14 +326,9 @@ impl Constants {
                     Ok(lists.iter().map(|list| self.listed(list)).collect::<Result<Vec<_>>>()?.concat())
                 }
                 ("tableValue", [table, from, key, to]) => {
-                    let column = |of: &Term| {
-                        let of = self.heading(table, of)?;
-                        let cells = self.columns.get(&(named(table), named(&of)));
-                        cells.with_context(|| format!("no column {} in {}", named(&of), named(table)))
-                    };
-                    let row = column(from)?.iter().position(|cell| cell == key);
+                    let row = self.column(table, from)?.iter().position(|cell| cell == key);
                     let row = row.with_context(|| format!("no row {key:?} in {}", named(table)))?;
-                    self.listed(&column(to)?[row])
+                    self.listed(&self.column(table, to)?[row])
                 }
                 _ => bail!("not a List of a table: {term:?}"),
             },
@@ -355,35 +336,23 @@ impl Constants {
         }
     }
 
-    /// The rows of a table: the heading of each column that is looked at, with the cell.
+    /// The rows of a table: the number of each column that is looked at, with the cell.
     fn rows(&self, table: &Term) -> Result<Vec<Vec<(String, Term)>>> {
         let table = named(table);
-        let headings: Vec<&String> = self
-            .headings
-            .range((table.clone(), 0)..)
-            .take_while(|((of, _), _)| *of == table)
-            .map(|(_, h)| h)
-            .collect();
-        let columns = headings.iter().map(|heading| &self.columns[&(table.clone(), heading.to_string())]);
-        let columns: Vec<&Vec<Term>> = columns.collect();
-        let height = columns.first().with_context(|| format!("no columns of {table} have a name"))?.len();
-        let row = |i: usize| {
-            let cells = headings.iter().zip(&columns);
-            cells.map(|(heading, cells)| (heading.to_string(), cells[i].clone())).collect()
-        };
+        let of_table = self.columns.range((table.clone(), 0)..).take_while(|((of, _), _)| *of == table);
+        let columns: Vec<(usize, &Vec<Term>)> =
+            of_table.map(|((_, number), cells)| (*number, cells)).collect();
+        let height = columns.first().with_context(|| format!("no columns of {table} have a name"))?.1.len();
+        let row =
+            |i: usize| columns.iter().map(|(number, cells)| (number.to_string(), cells[i].clone())).collect();
         Ok((0..height).map(row).collect())
     }
 
-    /// A column that steps name by its heading, or by the number that it has in the text.
-    fn heading(&self, table: &Term, column: &Term) -> Result<Term> {
-        if !column.is("math") {
-            return Ok(column.clone());
-        }
-        let number = named(column).parse()?;
-        let heading = self.headings.get(&(named(table), number));
-        let heading =
-            heading.with_context(|| format!("{} has no column {number} to look up", named(table)))?;
-        Ok(Term::node("string", vec![Term::word(heading)]))
+    /// The cells of a column that a step names by its number.
+    fn column(&self, table: &Term, column: &Term) -> Result<&Vec<Term>> {
+        let number = named(column).parse().with_context(|| format!("no number: {column:?}"))?;
+        let cells = self.columns.get(&(named(table), number));
+        cells.with_context(|| format!("{} has no column {number} to look up", named(table)))
     }
 
     /// The value of a cell that a table calculates: `3.6 × 10<sup>12</sup>`. One that calculates with an alias of the steps is as it is.
@@ -485,7 +454,7 @@ clause sec-a
     #[test]
     fn a_constant_is_its_value() {
         let mut parts = parts("1000𝔽 * #toNumber(@secondsPerDay)");
-        let constants = Constants::of(&parts, &[]).expect("they are defined");
+        let constants = Constants::of(&parts).expect("they are defined");
         constants.put_in(&mut parts).expect("they are known");
         assert!(crate::file::show(&parts[0].clauses).contains("return t / 86400000𝔽"));
     }
@@ -494,13 +463,13 @@ clause sec-a
     #[test]
     fn a_constant_with_two_values_is_refused() {
         let error =
-            Constants::of(&parts("100𝔽 * #toNumber(@secondsPerDay)"), &[]).err().expect("the numbers differ");
+            Constants::of(&parts("100𝔽 * #toNumber(@secondsPerDay)")).err().expect("the numbers differ");
         assert!(format!("{error:#}").contains("msPerDay is 8640000 by its definition"), "{error:#}");
         let error =
-            Constants::of(&parts("1000 * #toNumber(@secondsPerDay)"), &[]).err().expect("the types differ");
+            Constants::of(&parts("1000 * #toNumber(@secondsPerDay)")).err().expect("the types differ");
         let expected = "a Number and a mathematical value in one calculation";
         assert!(format!("{error:#}").contains(expected), "{error:#}");
-        let error = Constants::of(&parts("@msPerDay"), &[]).err().expect("it is no calculation");
+        let error = Constants::of(&parts("@msPerDay")).err().expect("it is no calculation");
         assert!(format!("{error:#}").contains("msPerDay is calculated from itself"), "{error:#}");
     }
 
@@ -520,7 +489,7 @@ clause sec-a
 ";
         let mut parts = parts("1𝔽");
         parts[0].clauses = crate::file::parse(text).expect("the notation reads");
-        let constants = Constants::of(&parts, &[]).expect("they are defined");
+        let constants = Constants::of(&parts).expect("they are defined");
         let value = |name: &str| constants.values[name].parts()[0].text().to_string();
         assert_eq!(value("most"), "8640000000000000000000");
         assert_eq!(value("least"), "-8640000000000000000000");

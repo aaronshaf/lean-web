@@ -505,7 +505,7 @@ helper:DeclaresAToJSONOperation 75719f3dd9326532 notation
 helper:DefaultValue bd961bad94e356f5 notation
 helper:DeserializeAndAttachOtherData e38ea9835f5bf7c4 notation
 helper:EachIsDistinguishableWithEach fb4dc896fd3e27e3 notation
-helper:ElementSizeOf 192c526a963ae993 notation
+helper:ElementSizeOf 06a4ce30861e2861 machine
 helper:EntriesWithTypeListsOfLength 74d801d0e5ecd12b notation
 helper:EntryWithOneOfTheTypes b102c98b52260517 notation
 helper:ExposedIn fb2fcd1f3ceb1cd0 notation

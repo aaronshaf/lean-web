@@ -1671,10 +1671,10 @@ clause sec-e
         assert!(shown.starts_with(notation), "{shown}");
         let lean = lean_of(&standard);
         for said in [
-            "«table-hats:Field Name:Colour» : List (Lit × Lit) := [(.field n%\"Top\", .enum n%\"red\")",
-            "«table-hats:Field Name:Size» : List (Lit × Lit) := [(.field n%\"Top\", .math 2 1)",
-            "(.prim .tableValue [.lit (.enum n%\"table-hats:Field Name:Colour\"), .var n%\"x\"])",
-            "(.prim .tableValue [.lit (.enum n%\"table-ties:Name:Tie\"), .var n%\"x\"])",
+            "«table-hats:1:4» : List (Lit × Lit) := [(.field n%\"Top\", .enum n%\"red\")",
+            "«table-hats:1:2» : List (Lit × Lit) := [(.field n%\"Top\", .math 2 1)",
+            "(.prim .tableValue [.lit (.enum n%\"table-hats:1:4\"), .var n%\"x\"])",
+            "(.prim .tableValue [.lit (.enum n%\"table-ties:2:1\"), .var n%\"x\"])",
             "n%\"b\" (.list [.lit (.field n%\"Top\"), .lit (.field n%\"Flat\")])",
             "(.record n%\"Hat Record\" [n%\"Top\", n%\"Flat\"] [.lit (.math 1 1), .lit (.math 1 1)])",
         ] {
@@ -1912,12 +1912,12 @@ clause sec-e
         assert!(shown.starts_with(notation), "{shown}");
         let lean = lean_of(&standard);
         for said in [
-            // The rows are Records, with a field for each column that is looked at.
-            ".record n%\"Record\" [n%\"Name\", n%\"Sizes\", n%\"Default\"] [ .lit (.string u%\"cap\"), .list [.lit (.string u%\"s\"), .lit (.string u%\"m\")], .lit (.enum n%\"empty\")]",
+            // The rows are Records, with a field for each column that is looked at, by its number.
+            ".record n%\"Record\" [n%\"1\", n%\"2\", n%\"3\"] [ .lit (.string u%\"cap\"), .list [.lit (.string u%\"s\"), .lit (.string u%\"m\")], .lit (.enum n%\"empty\")]",
             // The values of a type, each once.
             "{ name := n%\"Size\", type := .either [.lit (.string u%\"s\"), .lit (.string u%\"m\"), .lit (.string u%\"l\")] }",
             "{ name := n%\"Top\", type := .either [.lit (.string u%\"m\"), .lit (.string u%\"l\")] }",
-            "«table-kinds:Kind»",
+            "«table-kinds:1»",
         ] {
             assert!(lean.contains(said), "{said}\n{lean}");
         }

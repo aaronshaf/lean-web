@@ -57,8 +57,8 @@ def what {p : Profile} (σ : (model p).Store) : Value (model p) → What
 def endOf (p : Profile) (algs : List Alg) (main : Alg) : End :=
   let P := lower
     { algs := .ofEntries ((main :: Ecma.Gen.Es2026.«ThrowCompletion» :: PrimTest.completion :: algs).map fun a => (a.id, a))
-      tables := .ofEntries [(n%"table-the-typedarray-constructors:Constructor Name and Intrinsic:Element Size",
-        Ecma.Gen.Es2026.«table-the-typedarray-constructors:Constructor Name and Intrinsic:Element Size»)]
+      tables := .ofEntries [(n%"table-the-typedarray-constructors:1:3",
+        Ecma.Gen.Es2026.«table-the-typedarray-constructors:1:3»)]
       symbols := [n%"Symbol.replace"] } PrimTest.parser
   match start P (host p) n%"Main" [] (0 : Nat) with
   | .error _ => .stops

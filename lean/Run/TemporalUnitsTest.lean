@@ -14,12 +14,12 @@ open Ecma Ecma.Notation Machine EcmaEngine Everywhere EcmaEngine.Test EcmaEngine
 IsCalendarUnit is *true* for three of them, and the column "Category" says for which it is ~date~ and for which ~time~, as TemporalUnitCategory does.
 -/
 theorem units :
-    enumsOf (typeOf n%"IsCalendarUnit" n%"unit") = column n%"table-temporal-units:Value" ∧
-    enumsOf (typeOf n%"TemporalUnitCategory" n%"unit") = column n%"table-temporal-units:Value" ∧
-    (column n%"table-temporal-units:Value").length = 10 ∧
-    (column n%"table-temporal-units:Value").filter (fun x => boolOf (.call n%"IsCalendarUnit" [enum x]) == some true) =
+    enumsOf (typeOf n%"IsCalendarUnit" n%"unit") = column n%"table-temporal-units:1" ∧
+    enumsOf (typeOf n%"TemporalUnitCategory" n%"unit") = column n%"table-temporal-units:1" ∧
+    (column n%"table-temporal-units:1").length = 10 ∧
+    (column n%"table-temporal-units:1").filter (fun x => boolOf (.call n%"IsCalendarUnit" [enum x]) == some true) =
       [n%"year", n%"month", n%"week"] ∧
-    (column n%"table-temporal-units:Value").map (fun x => enumOf (.call n%"TemporalUnitCategory" [enum x])) =
+    (column n%"table-temporal-units:1").map (fun x => enumOf (.call n%"TemporalUnitCategory" [enum x])) =
       List.replicate 4 (some n%"date") ++ List.replicate 6 (some n%"time") := by decide +kernel
 
 end Run.TemporalTest
