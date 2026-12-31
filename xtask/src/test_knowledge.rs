@@ -181,25 +181,40 @@ pub fn test_knowledge(repo: &Repo, args: &Args) -> Result<Verdict> {
     check(repo, args.value("versions").unwrap_or(versions::DEFAULT_SET), &modules)
 }
 
+/// The modules but for those of the libraries whose text is not here, and the names of these. Git has what is made from a text that it does not have, and there nobody can say where something comes from
+/// that a test has too.
+fn whose_texts_are_here(modules: &[Module], without_text: &BTreeSet<String>) -> (Vec<Module>, Vec<String>) {
+    let (without, there): (Vec<Module>, Vec<Module>) =
+        modules.iter().cloned().partition(|module| without_text.contains(module.library()));
+    let libraries: BTreeSet<String> = without.iter().map(|module| module.library().to_string()).collect();
+    (there, libraries.into_iter().collect())
+}
+
 fn check(repo: &Repo, set: &str, modules: &[Module]) -> Result<Verdict> {
     let text = std::fs::read_to_string(repo.path(LIST)).with_context(|| format!("reading {LIST}"))?;
     let mut listed = Listed::read(&text).with_context(|| format!("reading {LIST}"))?;
-    listed.is_whole = generate::lacking(repo)?.says().is_none();
+    let lacking = generate::lacking(repo)?;
+    listed.is_whole = lacking.says().is_none();
     let corpus = Corpus::load(repo, set)?;
     let tree = Tree::load(repo)?;
     let (generators, mut findings) = of_generators(&tree)?;
-    let said = said(modules, &generators);
+    let (known, without) = whose_texts_are_here(modules, &lacking.without_text);
+    let said = said(&known, &generators);
     let programs = Programs::build(repo)?;
     let write = |place: &Repo, packages: &[&str]| generate::write_in(&programs, place, packages);
     findings.extend(write_without_tests(repo, &programs, &tree, modules, write)?);
     findings.extend(compare(&said, &corpus, &listed)?);
     findings.extend(names_of_suites(modules, &corpus.suites, &listed));
     let verdict = tree::report("test-knowledge", &mut findings);
+    if let Some(why) = lacking.says().filter(|_| !without.is_empty()) {
+        let without = without.join(", ");
+        println!("test-knowledge: nobody can say here where what {without} says comes from: {why}");
+    }
     println!(
         "test-knowledge: {} strings, numbers and lists of {} modules against {} files of {} suites and of our tests, and \
          {} of the texts",
         said.len(),
-        modules.iter().filter(|module| !deps::is_test(&module.name)).count(),
+        known.iter().filter(|module| !deps::is_test(&module.name)).count(),
         corpus.tests.len(),
         corpus.suites.len(),
         corpus.texts.len()
@@ -1339,6 +1354,22 @@ mod tests {
         assert!(corpus.tests.is_empty() && corpus.texts.is_empty() && corpus.suites.is_empty());
         assert!(load("demo").is_err());
         std::fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 002 FR17, spec 003 FR8: of a library whose text is not on this machine, whose Lean git has all the same, nobody asks where it has something from; of the others as always.
+    #[test]
+    fn a_library_without_its_text_is_not_asked() {
+        let modules = [
+            Module::new("subprojects/pdf/lean/Pdf/Gen/A.lean", "def a := \"startxref\"\n"),
+            Module::new("subprojects/pdf/lean/Pdf/B.lean", "def b := \"DCTDecode\"\n"),
+            Module::new("subprojects/crypto/lean/Crypto/A.lean", "def c := \"an odd input\"\n"),
+        ];
+        let names =
+            |modules: Vec<Module>| -> Vec<String> { modules.into_iter().map(|own| own.name).collect() };
+        let (there, without) = whose_texts_are_here(&modules, &["Pdf".to_string()].into());
+        assert_eq!((names(there), without), (vec!["Crypto.A".to_string()], vec!["Pdf".to_string()]));
+        let (there, without) = whose_texts_are_here(&modules, &BTreeSet::new());
+        assert_eq!((there.len(), without.len()), (3, 0));
     }
 
     /// spec 002 FR17: a library knows no suite by its name, but it may say the name of a text that has no test and that a suite reads.
