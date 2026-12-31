@@ -371,6 +371,7 @@ grammar Bdigit : byte = 0x30 | ... | 0x39
 grammar Bpair : byte* = 0x01 (b:Bdigit)^2 => b^2
 grammar Bsome : n = 0x02 (b:Bdigit)+ => 1
 grammar Bcopies : byte* = b:Bdigit m:Bdigit => b^m
+grammar Brows : (byte*)* = (0x03 (b:Bdigit)*)* => (b*)*
 grammar Bthree : nat = a:Bbyte (0x41 | ... | 0x46) (0x41 | ... | 0x5A) => a
 ";
 

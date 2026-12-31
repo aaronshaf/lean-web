@@ -98,7 +98,11 @@ def rows_FC : List (Numbered 0xFC) := [
   .alone 4 fun g_0 => .CVTOP_I64_F32_TRUNC_SAT_S g_0,
   .alone 5 fun g_0 => .CVTOP_I64_F32_TRUNC_SAT_U g_0,
   .alone 6 fun g_0 => .CVTOP_I64_F64_TRUNC_SAT_S g_0,
-  .alone 7 fun g_0 => .CVTOP_I64_F64_TRUNC_SAT_U g_0]
+  .alone 7 fun g_0 => .CVTOP_I64_F64_TRUNC_SAT_U g_0,
+  .alone 19 fun g_0 => .WIDEOP_I64_ADD128 (by decide +kernel) g_0,
+  .alone 20 fun g_0 => .WIDEOP_I64_SUB128 (by decide +kernel) g_0,
+  .alone 21 fun g_0 => .EXTWIDEOP_I64_MUL_WIDE_S (by decide +kernel) g_0,
+  .alone 22 fun g_0 => .EXTWIDEOP_I64_MUL_WIDE_U (by decide +kernel) g_0]
 
 /-- spec 016 FR2: none is missing. -/
 theorem complete_FC : Numbered.Complete rows_FC := by
@@ -122,6 +126,10 @@ theorem complete_FC : Numbered.Complete rows_FC := by
   | CVTOP_I64_F32_TRUNC_SAT_U g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
   | CVTOP_I64_F64_TRUNC_SAT_S g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
   | CVTOP_I64_F64_TRUNC_SAT_U g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
+  | WIDEOP_I64_ADD128 _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
+  | WIDEOP_I64_SUB128 _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
+  | EXTWIDEOP_I64_MUL_WIDE_S _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
+  | EXTWIDEOP_I64_MUL_WIDE_U _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
 
 /-- The instructions behind 0xFD, by the number that follows it. -/
 def rows_FD : List (Numbered 0xFD) := [
@@ -643,8 +651,150 @@ theorem complete_FD : Numbered.Complete rows_FD := by
   | VCVTOP_X_I32_4_X_F64_2_RELAXED_TRUNC_S_ZERO _ _ _ _ _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
   | VCVTOP_X_I32_4_X_F64_2_RELAXED_TRUNC_U_ZERO _ _ _ _ _ g_0 => exact Numbered.Complete.intro (List.append_nil _).symm g_0 rfl ⟨rfl, rfl⟩
 
+/-- The instructions behind 0xFE, by the number that follows it. -/
+def rows_FE : List (Numbered 0xFE) := [
+  .one 0 Bmemarg fun g_0 g_1 => .MEMORY_NOTIFY g_0 g_1,
+  .one 1 Bmemarg fun g_0 g_1 => .MEMORY_WAIT_I32 g_0 g_1,
+  .one 2 Bmemarg fun g_0 g_1 => .MEMORY_WAIT_I64 g_0 g_1,
+  fence,
+  .one 16 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I32 g_0 g_1,
+  .one 17 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I64 g_0 g_1,
+  .one 18 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I32_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 19 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I32_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 20 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I64_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 21 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I64_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 22 Bmemarg fun g_0 g_1 => .ATOMIC_LOAD_I64_32 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 23 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I32 g_0 g_1,
+  .one 24 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I64 g_0 g_1,
+  .one 25 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I32_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 26 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I32_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 27 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I64_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 28 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I64_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 29 Bmemarg fun g_0 g_1 => .ATOMIC_STORE_I64_32 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 30 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_ADD g_0 g_1,
+  .one 31 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_ADD g_0 g_1,
+  .one 32 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_ADD (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 33 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_ADD (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 34 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_ADD (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 35 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_ADD (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 36 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_ADD (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 37 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_SUB g_0 g_1,
+  .one 38 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_SUB g_0 g_1,
+  .one 39 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_SUB (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 40 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_SUB (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 41 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_SUB (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 42 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_SUB (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 43 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_SUB (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 44 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_AND g_0 g_1,
+  .one 45 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_AND g_0 g_1,
+  .one 46 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_AND (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 47 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_AND (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 48 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_AND (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 49 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_AND (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 50 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_AND (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 51 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_OR g_0 g_1,
+  .one 52 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_OR g_0 g_1,
+  .one 53 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_OR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 54 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_OR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 55 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_OR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 56 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_OR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 57 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_OR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 58 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_XOR g_0 g_1,
+  .one 59 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_XOR g_0 g_1,
+  .one 60 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_XOR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 61 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_XOR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 62 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_XOR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 63 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_XOR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 64 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_XOR (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 65 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_XCHG g_0 g_1,
+  .one 66 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_XCHG g_0 g_1,
+  .one 67 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_8_XCHG (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 68 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I32_16_XCHG (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 69 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_8_XCHG (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 70 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_16_XCHG (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 71 Bmemarg fun g_0 g_1 => .ATOMIC_RMW_I64_32_XCHG (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 72 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I32 g_0 g_1,
+  .one 73 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I64 g_0 g_1,
+  .one 74 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I32_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 75 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I32_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 76 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I64_8 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 77 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I64_16 (by decide +kernel) (by decide +kernel) g_0 g_1,
+  .one 78 Bmemarg fun g_0 g_1 => .ATOMIC_CMPXCHG_I64_32 (by decide +kernel) (by decide +kernel) g_0 g_1]
+
+/-- spec 016 FR2: none is missing. -/
+theorem complete_FE : Numbered.Complete rows_FE := by
+  intro bs v g
+  cases g with
+  | MEMORY_NOTIFY g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | MEMORY_WAIT_I32 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | MEMORY_WAIT_I64 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_FENCE g_0 => exact fence_complete rfl g_0
+  | ATOMIC_LOAD_I32 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I64 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I32_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I32_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I64_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I64_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_LOAD_I64_32 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I32 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I64 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I32_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I32_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I64_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I64_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_STORE_I64_32 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_ADD g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_ADD g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_ADD _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_ADD _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_ADD _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_ADD _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_ADD _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_SUB g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_SUB g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_SUB _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_SUB _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_SUB _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_SUB _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_SUB _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_AND g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_AND g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_AND _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_AND _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_AND _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_AND _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_AND _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_OR g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_OR g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_OR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_OR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_OR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_OR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_OR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_XOR g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_XOR g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_XOR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_XOR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_XOR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_XOR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_XOR _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_XCHG g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_XCHG g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_8_XCHG _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I32_16_XCHG _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_8_XCHG _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_16_XCHG _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_RMW_I64_32_XCHG _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I32 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I64 g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I32_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I32_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I64_8 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I64_16 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+  | ATOMIC_CMPXCHG_I64_32 _ _ g_0 g_1 => exact Numbered.Complete.intro rfl g_0 rfl ⟨_, g_1, rfl⟩
+
 /-- The bytes that a block begins with. -/
-def isBlock (b : Byte) : Bool := b == 0x02 || b == 0x03 || b == 0x04 || b == 0x1F
+def isBlock (b : Byte) : Bool := b == 0x02 || b == 0x03 || b == 0x04 || b == 0x06 || b == 0x1F
 
 /-- The other instructions, by their first byte. -/
 def opcodes : List Opcode := [
@@ -654,6 +804,7 @@ def opcodes : List Opcode := [
   .byte 0x1B _ (.SELECT),
   .one 0x1C (Blist Bvaltype) fun g_1 => .SELECT_2 g_1,
   .one 0x08 Btagidx fun g_1 => .THROW g_1,
+  .one 0x09 Blabelidx fun g_1 => .RETHROW g_1,
   .byte 0x0A _ (.THROW_REF),
   .one 0x0C Blabelidx fun g_1 => .BR g_1,
   .one 0x0D Blabelidx fun g_1 => .BR_IF g_1,
@@ -838,7 +989,8 @@ def opcodes : List Opcode := [
   .byte 0xBF _ (.CVTOP_F64_I64_REINTERPRET (by decide +kernel)),
   .numbered rows_FB complete_FB,
   .numbered rows_FC complete_FC,
-  .numbered rows_FD complete_FD]
+  .numbered rows_FD complete_FD,
+  .numbered rows_FE complete_FE]
 
 /-- spec 016 FR2: none is missing but for blocks. -/
 theorem complete_opcodes {b : Byte} {bs : List Byte} {v : Instr} (g : Spec.Binstr (b :: bs) v) (h : isBlock b = false) :
@@ -849,6 +1001,8 @@ theorem complete_opcodes {b : Byte} {bs : List Byte} {v : Instr} (g : Spec.Binst
   · subst h_2; exact ⟨_, rfl, g⟩
   by_cases h_3 : b = 0xFD
   · subst h_3; exact ⟨_, rfl, g⟩
+  by_cases h_4 : b = 0xFE
+  · subst h_4; exact ⟨_, rfl, g⟩
   cases g with
   | UNREACHABLE => exact ⟨_, rfl, ⟨rfl, rfl⟩⟩
   | NOP => exact ⟨_, rfl, ⟨rfl, rfl⟩⟩
@@ -859,7 +1013,11 @@ theorem complete_opcodes {b : Byte} {bs : List Byte} {v : Instr} (g : Spec.Binst
   | LOOP => cases h
   | IF_ELSE => cases h
   | IF_ELSE_2 => cases h
+  | TRY_CATCH => cases h
+  | TRY_CATCH_CATCH_ALL => cases h
+  | TRY_DELEGATE => cases h
   | THROW g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
+  | RETHROW g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
   | THROW_REF => exact ⟨_, rfl, ⟨rfl, rfl⟩⟩
   | BR g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
   | BR_IF g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
@@ -918,6 +1076,73 @@ theorem complete_opcodes {b : Byte} {bs : List Byte} {v : Instr} (g : Spec.Binst
   | DATA_DROP => exact absurd rfl h_2
   | MEMORY_COPY => exact absurd rfl h_2
   | MEMORY_FILL => exact absurd rfl h_2
+  | MEMORY_NOTIFY => exact absurd rfl h_4
+  | MEMORY_WAIT_I32 => exact absurd rfl h_4
+  | MEMORY_WAIT_I64 => exact absurd rfl h_4
+  | ATOMIC_FENCE => exact absurd rfl h_4
+  | ATOMIC_LOAD_I32 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I64 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I32_8 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I32_16 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I64_8 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I64_16 => exact absurd rfl h_4
+  | ATOMIC_LOAD_I64_32 => exact absurd rfl h_4
+  | ATOMIC_STORE_I32 => exact absurd rfl h_4
+  | ATOMIC_STORE_I64 => exact absurd rfl h_4
+  | ATOMIC_STORE_I32_8 => exact absurd rfl h_4
+  | ATOMIC_STORE_I32_16 => exact absurd rfl h_4
+  | ATOMIC_STORE_I64_8 => exact absurd rfl h_4
+  | ATOMIC_STORE_I64_16 => exact absurd rfl h_4
+  | ATOMIC_STORE_I64_32 => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_ADD => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_SUB => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_AND => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_OR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_XOR => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_8_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I32_16_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_8_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_16_XCHG => exact absurd rfl h_4
+  | ATOMIC_RMW_I64_32_XCHG => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I32 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I64 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I32_8 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I32_16 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I64_8 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I64_16 => exact absurd rfl h_4
+  | ATOMIC_CMPXCHG_I64_32 => exact absurd rfl h_4
   | REF_NULL g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
   | REF_IS_NULL => exact ⟨_, rfl, ⟨rfl, rfl⟩⟩
   | REF_FUNC g_1 => exact ⟨_, rfl, ⟨_, g_1, rfl⟩⟩
@@ -1092,6 +1317,10 @@ theorem complete_opcodes {b : Byte} {bs : List Byte} {v : Instr} (g : Spec.Binst
   | CVTOP_I64_F32_TRUNC_SAT_U => exact absurd rfl h_2
   | CVTOP_I64_F64_TRUNC_SAT_S => exact absurd rfl h_2
   | CVTOP_I64_F64_TRUNC_SAT_U => exact absurd rfl h_2
+  | WIDEOP_I64_ADD128 => exact absurd rfl h_2
+  | WIDEOP_I64_SUB128 => exact absurd rfl h_2
+  | EXTWIDEOP_I64_MUL_WIDE_S => exact absurd rfl h_2
+  | EXTWIDEOP_I64_MUL_WIDE_U => exact absurd rfl h_2
   | VLOAD_V128 => exact absurd rfl h_3
   | VLOAD_V128_SHAPE_X_8_8_S => exact absurd rfl h_3
   | VLOAD_V128_SHAPE_X_8_8_U => exact absurd rfl h_3

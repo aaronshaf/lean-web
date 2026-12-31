@@ -43,6 +43,7 @@ structure Context : Type where
   LABELS : List ResultType
   RETURN : Option ResultType
   REFS : List FuncIdx
+  CATCHES : List Nat
   RECS : List SubType
 deriving DecidableEq
 

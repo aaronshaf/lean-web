@@ -188,13 +188,30 @@ lean = ["Compression.Bytes", "Compression.Gen.XxHash", "Compression.XxHash"]
 "compression/xxhash" = "random bytes of each length that the text tells apart, with random seeds and secrets, in xxHash's own C"
 
 [wasm]
+# The five proposals are in one library and one program with release 3.0, so the same runner and the same generator measure all of them. Their repositories have the core's scripts too, each as they
+# were on its own day: what counts is what a proposal adds.
+texts = [
+    "wasm", "wasm-compact-import-section", "wasm-extended-name-section", "wasm-legacy", "wasm-threads", "wasm-wide-arithmetic",
+]
 lean = ["Wasm"]
 
 [wasm.suites]
-"wasm/core" = "65,535 commands of the core test suite at its pinned commit, 268 scripts"
+"wasm/core" = "65,535 commands of the core test suite at its pinned commit, 260 scripts"
+"wasm/custom" = "158 commands on annotations, names and branch hints: three scripts of the specification, and two of the extended name section"
+"wasm/legacy" = "246 tests of the legacy exceptions: 244 commands of seven scripts, two of which are the proposals', and two files of the JavaScript API's"
+"wasm/proposals" = "179 commands: the script of wide arithmetic, and the two of compact imports"
+"wasm/threads" = "566 tests: 551 commands of the 13 scripts in `test/core/threads`, 13 commands on shared memories and their flags in `memory`, `exports` and `binary` beside them, and two files of the JavaScript API's"
 
 [wasm.comparisons]
 "wasm/node" = "modules that a grammar writes, in V8"
+
+[wasm-left-out]
+texts = [
+    "wasm-acquire-release-atomics", "wasm-compilation-hints", "wasm-custom-descriptors", "wasm-custom-page-sizes", "wasm-js-types", "wasm-stack-switching",
+]
+lean = ["Wasm"]
+suites = "none: no pinned engine has one of these on by default, so all of each is left out, its scripts with it (spec 016 DEC-4)"
+comparisons = "none: no pinned engine has one of these on by default, so all of each is left out (spec 016 DEC-4)"
 
 [wgsl]
 lean = ["Shaders.Wgsl", "Shaders.Syntax", "Shaders.Render"]

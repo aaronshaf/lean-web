@@ -38,11 +38,18 @@ theorem growing_a_table (table : TableInst) (n : Nat) (r : Ref) : Spec.growtable
     have most : ¬refs.length + n ≤ mostElements addresses := by cases addresses <;> simp only [mostElements] <;> omega
     simp only [index, Option.bind_eq_bind, Option.bind_none, most, and_false, ite_false]
 
-/-- spec 016 FR1: a new memory has 65,536 zeros for each page. -/
+/-- spec 016 FR1: a new memory has 65,536 zeros for each page, and one that is shared has no bytes of its own: what it has is what its actions wrote (spec 016 FR7). -/
 theorem allocating_a_memory (s : Store) (addresses : AddrType) (least : U64) (most : Option U64) :
-    Spec.allocmem s (.PAGE addresses (.mk least most)) =
-      ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most), BYTES := List.replicate (least.toNat * 65536) 0 }] },
-        s.MEMS.length) := rfl
+    Spec.allocmem s (.PAGE addresses (.mk least most) none) =
+      ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most) none, BYTES := List.replicate (least.toNat * 65536) 0 }] }, s.MEMS.length) ∧
+    Spec.allocmem s (.PAGE addresses (.mk least most) (some .SHARED)) =
+      ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most) (some .SHARED), BYTES := [] }] }, s.MEMS.length) := ⟨rfl, rfl⟩
+
+/-- spec 016 FR7: the actions that a new shared memory begins with: its length in bytes, and 65,536 zeros for each page. -/
+theorem beginning_a_shared_memory (a : MemAddr) (addresses : AddrType) (least : U64) (most : Option U64) :
+    Spec.memacts a (.PAGE addresses (.mk least most) none) = [] ∧
+    Spec.memacts a (.PAGE addresses (.mk least most) (some .SHARED)) =
+      [.AWR .SEQCST ⟨.LEN a, 0⟩ (.LENGTH (least.toNat * 65536)) none, .AWR .INIT ⟨.DATA a, 0⟩ (.CONTENT (List.replicate (least.toNat * 65536) 0)) none] := ⟨rfl, rfl⟩
 
 theorem toNat_natCast (n : Nat) : Rat.toNat? (n : Rat) = some n := by simp [Rat.toNat?, Rat.toInt?, Int.toNat?]
 
@@ -74,11 +81,11 @@ theorem toNat_pages (l n : Nat) : Rat.toNat? ((l : Rat) / ((65536 : Nat) : Rat) 
     exact h (by have := Rat.natCast_inj.mp this; omega)
 
 /-- spec 016 FR1: `$growmem` adds `n` pages of zeros where the memory has room for them, by its own limit and by its addresses. A
-memory whose bytes are no whole number of pages, which no module can make, does not grow. -/
-theorem growing_a_memory (addresses : AddrType) (least : U64) (most : Option U64) (bytes : List Byte) (n : Nat) :
-    Spec.growmem { TYPE := .PAGE addresses (.mk least most), BYTES := bytes } n =
-      if 65536 ∣ bytes.length ∧ (∀ j ∈ most, bytes.length / 65536 + n ≤ j.toNat) ∧ bytes.length / 65536 + n ≤ mostPages addresses then
-        some { TYPE := .PAGE addresses (.mk (BitVec.ofNat 64 (bytes.length / 65536 + n)) most)
+memory whose bytes are no whole number of pages, which no module can make, does not grow. Nor does one that is shared: that is an action, and no change of the store (spec 016 FR7). -/
+theorem growing_a_memory (addresses : AddrType) (least : U64) (most : Option U64) (share? : Option Share) (bytes : List Byte) (n : Nat) :
+    Spec.growmem { TYPE := .PAGE addresses (.mk least most) share?, BYTES := bytes } n =
+      if share? = none ∧ 65536 ∣ bytes.length ∧ (∀ j ∈ most, bytes.length / 65536 + n ≤ j.toNat) ∧ bytes.length / 65536 + n ≤ mostPages addresses then
+        some { TYPE := .PAGE addresses (.mk (BitVec.ofNat 64 (bytes.length / 65536 + n)) most) none
                BYTES := bytes ++ List.replicate (n * 65536) 0 }
       else none := by
   have size : 64 * Spec.Ki = 65536 := rfl
@@ -92,7 +99,7 @@ theorem growing_a_memory (addresses : AddrType) (least : U64) (most : Option U64
       have value : (BitVec.ofNat 64 pages).toNat = pages := by simp; omega
       have room : (16 ≤ Spec.size addresses.toNumType ∧ pages ≤ 2 ^ (Spec.size addresses.toNumType - 16)) ↔
           pages ≤ mostPages addresses := by cases addresses <;> simp [AddrType.toNumType, Spec.size, mostPages]
-      simp [index, value, room]
+      rcases share? with _ | ⟨⟨⟩⟩ <;> simp [index, value, room]
     · have index : uN.mk? 64 pages = none := ite_eq_right small
       have most : ¬pages ≤ mostPages addresses := by cases addresses <;> simp only [mostPages] <;> omega
       simp [index, most]

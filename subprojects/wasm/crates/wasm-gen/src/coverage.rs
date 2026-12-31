@@ -591,9 +591,14 @@ Then go on.
         lines.filter_map(|line| line.trim_start().strip_prefix("| ")).map(words).collect()
     }
 
-    /// The lines of a page's formulas or programs.
+    /// The lines of a page's formulas or programs, in the core specification.
     fn lines_of(page: &str, of: Of) -> Vec<String> {
-        let all = sections(&read(&format!("external/wasm/20261211/{page}"))).unwrap();
+        lines_of_pin("wasm/20261211", page, of)
+    }
+
+    /// The same for a page of any pin.
+    fn lines_of_pin(pin: &str, page: &str, of: Of) -> Vec<String> {
+        let all = sections(&read(&format!("external/{pin}/{page}"))).unwrap();
         let blocks = all.iter().flat_map(|section| &section.blocks).filter(|block| block.of == of);
         blocks.flat_map(|block| block.text.lines()).map(words).filter(|line| !line.is_empty()).collect()
     }
@@ -633,6 +638,22 @@ Then go on.
             let missing: Vec<&&String> = productions.iter().filter(|line| !quoted.contains(line)).collect();
             assert_eq!(missing, Vec::<&&String>::new());
         }
+    }
+
+    /// spec 016 FR17, spec 060 FR12: every line of a production that the extended name section adds or changes is quoted, and what is quoted is what its page says.
+    #[test]
+    fn productions_of_extended_names_are_quoted() {
+        let page = "document/core/appendix/custom.rst";
+        let of_proposal = lines_of_pin("wasm-extended-name-section/2026-09-10", page, Of::Formula);
+        let of_release = lines_of(page, Of::Formula);
+        let quoted: Vec<String> =
+            ["Names/Binary", "Names/Text"].iter().flat_map(|name| quoted(name)).collect();
+        let wrong: Vec<&String> = quoted.iter().filter(|line| !of_proposal.contains(line)).collect();
+        assert_eq!(wrong, Vec::<&String>::new());
+        let new: Vec<&String> = of_proposal.iter().filter(|line| !of_release.contains(line)).collect();
+        assert!(new.len() > 30, "{} lines", new.len());
+        let missing: Vec<&&String> = new.iter().filter(|line| !quoted.contains(line)).collect();
+        assert_eq!(missing, Vec::<&&String>::new());
     }
 
     /// spec 004 FR25, spec 016 FR1: what `gen` does not write yet waits for its construct, and what a definition needs are units.

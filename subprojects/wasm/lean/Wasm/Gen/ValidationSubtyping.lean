@@ -398,9 +398,9 @@ inductive Spec.Globaltype_sub : Context → GlobalType → GlobalType → Prop w
 
 /-- `%|-%<:%` -/
 inductive Spec.Memtype_sub : Context → MemType → MemType → Prop where
-  | mk {C : Context} {addrtype : AddrType} {limits_1 limits_2 : Limits} :
+  | mk {C : Context} {addrtype : AddrType} {limits_1 : Limits} {share? : Option Share} {limits_2 : Limits} :
       Spec.Limits_sub C limits_1 limits_2 →
-      Spec.Memtype_sub C (MemType.PAGE addrtype limits_1) (MemType.PAGE addrtype limits_2)
+      Spec.Memtype_sub C (MemType.PAGE addrtype limits_1 share?) (MemType.PAGE addrtype limits_2 share?)
 
 /-- `%|-%<:%` -/
 inductive Spec.Tabletype_sub : Context → TableType → TableType → Prop where

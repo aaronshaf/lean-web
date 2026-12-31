@@ -1,0 +1,200 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+legacy/exceptions/core/appendix/index-instructions:_the_index/1 Wasm.Spec.Binstr.TRY_CATCH, Wasm.Spec.Binstr.TRY_CATCH_CATCH_ALL, Wasm.Spec.Binstr.TRY_DELEGATE, Wasm.Spec.Binstr.RETHROW, Wasm.Spec.Instr_ok.try_, Wasm.Spec.Instr_ok.try_delegate, Wasm.Spec.Instr_ok.rethrow
+  def Instruction(name, opcode, type=None, validation=None, execution=None,
+legacy/exceptions/core/binary:_Binary_Format,_Instructions,_Control_Instructions/1 Wasm.Spec.Binstr.TRY_CATCH, Wasm.Spec.Binstr.TRY_CATCH_CATCH_ALL, Wasm.Spec.Binstr.TRY_DELEGATE, Wasm.Spec.Binstr.RETHROW
+  \begin{array}{@{}llcllll} \production{instruction} & \Binstr &::=& \dots
+legacy/exceptions/core/binary:_Binary_Format,_Modules/1 Wasm.Binary.Derives, Wasm.Binary.decode_within
+  In addition to the decoding rules of the core specification, a binary
+legacy/exceptions/core/binary:_Binary_Format,_Modules/2 Wasm.Binary.Derives, Wasm.Binary.decode_within
+  Note: This disallows combining legacy exception handling in the same
+legacy/exceptions/core/binary:_Binary_Format,_Modules/3 Wasm.Module.legacyBeside, Wasm.Embed.module_validate
+  Note: Standard exception handling constructs from Wasm30_ are disallowed
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Stack/1 head
+  Exception Handlers
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Stack/2 Wasm.Spec.Step_read.try_, Wasm.Spec.Step_read.try_delegate
+  Legacy exception handlers are installed by TRY instructions.
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Stack/3 Wasm.Clause, Wasm.Instr.LEGACY
+  Instead of branch labels, their catch clauses have instruction blocks
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Stack/4 Wasm.Instr.DELEGATE
+  Furthermore, a DELEGATE handler is associated with a label index to
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Stack/5 Wasm.Clause, Wasm.Instr.DELEGATE; issue wasm-legacy-exceptions
+  \begin{array}{llllll} \production{catch} & \catch &::=& \dots \\ &&|&
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions/1 Wasm.Instr.CAUGHT
+  Administrative instructions are extended with the CAUGHT instruction that
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions/2 Wasm.Instr.CAUGHT
+  \begin{array}{llcl} \production{administrative instruction} & \instr
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions,_Block_Contexts/1 head
+  Block contexts are extended to include CAUGHT instructions:
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions,_Block_Contexts/2 Wasm.Spec.Step_pure.br_caught, Wasm.Spec.Rethrow.caught
+  \begin{array}{llll} \production{block contexts} & \XB^k &::=& \dots \\
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions,_Throw_Contexts/1 head
+  Throw contexts are also extended to include CAUGHT instructions:
+legacy/exceptions/core/exec:_Execution,_Runtime_Structure,_Administrative_Instructions,_Throw_Contexts/2 Wasm.Spec.Step_read.throw_ref_caught
+  \begin{array}{llll} \production{throw contexts} & \XT &::=& \dots \\ &&|&
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/1 Wasm.Spec.Step_read.try_; issue wasm-legacy-exceptions
+  1. Assert: due to validation, expand_F(blocktype) is defined. 2. Let
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/2 Wasm.Spec.Step_read.try_; issue wasm-legacy-exceptions
+  ~\\[-1ex] \begin{array}{l} F;
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/1 Wasm.Spec.Step_read.try_delegate
+  1. Assert: due to validation, expand_F(blocktype) is defined. 2. Let
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/2 Wasm.Spec.Step_read.try_delegate
+  ~\\[-1ex] \begin{array}{lcl} F;
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_THROWREF/1 Wasm.Spec.Step_read.throw_ref_null, Wasm.Spec.Step_read.throw_ref_instrs, Wasm.Spec.Step_read.throw_ref_legacy_empty, Wasm.Spec.Step_read.throw_ref_legacy_catch, Wasm.Spec.Step_read.throw_ref_legacy_catch_all, Wasm.Spec.Step_read.throw_ref_legacy_next, Wasm.Spec.Step_read.throw_ref_delegate, Wasm.Spec.Step_pure.delegating_label_zero, Wasm.Spec.Step_pure.delegating_label_succ; issue wasm-legacy-exceptions
+  1. Let F be the current frame. 2. Assert: due to validation, a reference
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_THROWREF/2 Wasm.Spec.Step_read.throw_ref_null, Wasm.Spec.Step_read.throw_ref_instrs, Wasm.Spec.Step_read.throw_ref_legacy_empty, Wasm.Spec.Step_read.throw_ref_legacy_catch, Wasm.Spec.Step_read.throw_ref_legacy_catch_all, Wasm.Spec.Step_read.throw_ref_legacy_next, Wasm.Spec.Step_read.throw_ref_delegate, Wasm.Spec.Step_pure.delegating_label_zero, Wasm.Spec.Step_pure.delegating_label_succ; issue wasm-legacy-exceptions
+  ~\\[-1ex] \begin{array}{rcl} \dots \\
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_RETHROW~l/1 Wasm.Spec.Step_pure.rethrow, Wasm.Spec.Rethrow.here, Wasm.Spec.Rethrow.label
+  1. Assert: due to validation, the stack contains at least l+1 labels. 2.
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_RETHROW~l/2 Wasm.Spec.Step_pure.rethrow, Wasm.Spec.Rethrow.here, Wasm.Spec.Rethrow.label
+  ~\\[-1ex] \begin{array}{lclr@{\qquad}}
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Entering_a_catch_block/1 Wasm.Spec.Step_read.throw_ref_legacy_catch, Wasm.Spec.Step.ctxt_caught
+  1. Jump to the start of the instruction sequence instr^ast.
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Exiting_a_catch_block/1 head
+  When the END of a catch block is reached without a jump, thrown
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Exiting_a_catch_block/2 Wasm.Spec.Step_pure.caught_vals
+  1. Let val^m be the values on the top of the stack. 2. Pop the values
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Exiting_a_catch_block/3 Wasm.Spec.Step_pure.caught_vals
+  \begin{array}{rcl} \CAUGHT_n\{a\}~\val^m~\END &\stepto& \val^m
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Exiting_a_catch_block/4 Wasm.Spec.Rethrow, Wasm.Spec.Step_pure.caught_vals
+  Note: A caught exception can only be rethrown from the scope of the
+legacy/exceptions/core/exec:_Execution,_Instructions,_Control_Instructions,_Exiting_a_catch_block/5 Wasm.Spec.Rethrow, Wasm.Spec.Step_pure.caught_vals
+  Upon exit from that block, the caught exception is discarded.
+legacy/exceptions/core/intro:_Introduction/1 reader
+  This document describes an extension of the official WebAssembly standard
+legacy/exceptions/core/intro:_Introduction/2 reader
+  These instructions were never standardized and are deprecated, but they
+legacy/exceptions/core/intro:_Introduction/3 Wasm.Module.legacyBeside, Wasm.Binary.Derives, Wasm.Embed.module_validate
+  To aid deprecation, modules using legacy exception handling instructions
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/1 head
+  The set of recognised instructions is extended with the following:
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/2 Wasm.Instr.TRY, Wasm.Instr.TRY_DELEGATE, Wasm.Instr.RETHROW, Wasm.Clause
+  \begin{array}{llcl} \production{instruction} & \instr &::=& \dots \\&&|&
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/3 reader
+  The instructions TRY and RETHROW, are concerned with exceptions.
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/4 Wasm.Spec.Step_read.throw_ref_legacy_catch, Wasm.Spec.Step_read.throw_ref_legacy_catch_all, Wasm.Spec.Step_read.throw_ref_delegate
+  The TRY instruction installs an exception handler, and may either handle
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/5 Wasm.Spec.Instr_ok.rethrow, Wasm.Spec.Step_pure.rethrow
+  The RETHROW instruction is only allowed inside a CATCH or CATCHALL clause
+legacy/exceptions/core/syntax:_Structure,_Instructions,_Control_Instructions/6 Wasm.Spec.Step_pure.delegating_label_zero, Wasm.Spec.Step_pure.delegating_label_succ
+  When TRY-DELEGATE handles an exception, it also behaves similar to a
+legacy/exceptions/core/text:_Text_Format,_Instructions,_Control_Instructions/1 Wasm.Spec.Tblockinstr_.TRY_CATCH, Wasm.Spec.Tblockinstr_.TRY_CATCH_CATCH_ALL, Wasm.Spec.Tblockinstr_.TRY_DELEGATE, Wasm.Spec.Tplaininstr_.RETHROW; issue wasm-legacy-exceptions
+  The label identifier on a structured control instruction may optionally
+legacy/exceptions/core/text:_Text_Format,_Instructions,_Control_Instructions/2 Wasm.Spec.Tblockinstr_.TRY_CATCH, Wasm.Spec.Tblockinstr_.TRY_CATCH_CATCH_ALL, Wasm.Spec.Tblockinstr_.TRY_DELEGATE, Wasm.Spec.Tplaininstr_.RETHROW; issue wasm-legacy-exceptions
+  \begin{array}{@{}llclll} \production{block instruction} & \Tblockinstr_I
+legacy/exceptions/core/text:_Text_Format,_Modules/1 Wasm.Text.IsText, Wasm.Text.moduleOfNodes
+  In addition to the parsing rules of the core specification, a text module
+legacy/exceptions/core/text:_Text_Format,_Modules/2 Wasm.Text.IsText, Wasm.Text.moduleOfNodes
+  Note: This disallows combining legacy exception handling in the same
+legacy/exceptions/core/text:_Text_Format,_Modules/3 Wasm.Module.legacyBeside, Wasm.Embed.module_validate
+  Note: Standard exception handling constructs from Wasm30_ are disallowed
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/1 head
+  The context is enriched with an additional flag on label types:
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/2 Wasm.Context.CATCHES, Wasm.Spec.Clause_ok
+  \begin{array}{llll} \production{labeltype} & \labeltype & ::= &
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/3 head
+  Existing typing rules are adjusted as follows:
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/4 Wasm.Spec.Instr_ok.block, Wasm.Spec.Instr_ok.loop, Wasm.Spec.Instr_ok.if_, Wasm.Spec.Instr_ok.try_table, Wasm.Spec.Instr_ok.try_
+  All rules that extend the context with new labels use an absent LCATCH
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/5 Wasm.Context.LABELS, Wasm.Spec.Instr_ok.br
+  All rules that inspect the context for a label ignore the presence of a
+legacy/exceptions/core/valid:_Validation,_Conventions,_Contexts/6 reader
+  Note: This flag is used to distinguish labels bound by catch clauses,
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/1 Wasm.Spec.Instr_ok.try_
+  The block type must be valid as some function type [t_1^ast] to
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/2 Wasm.Spec.Instr_ok.try_
+  Let C' be the same context as C, but with the label type [t_2^ast]
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/3 Wasm.Spec.Instr_ok.try_
+  Under context C', the instruction sequence instr_1^ast must be valid with
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/4 Wasm.Spec.Clause_ok.catch_
+  Let C'' be the same context as C, but with the label type
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/5 Wasm.Spec.Clause_ok.catch_
+  For every x_i and instr_{2i}^ast in (CATCH~x~instr_2^ast)^ast:
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/6 Wasm.Spec.Clause_ok.catch_
+  The tag C.CTAGS[x_i] must be defined in the context C.
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/7 Wasm.Spec.Clause_ok.catch_
+  Let [t_{3i}^ast] to [t_{4i}^ast] be the tag type C.CTAGS[x_i].
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/8 Wasm.Spec.Clause_ok.catch_
+  The result type [t_{4i}^ast] must be empty.
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/9 Wasm.Spec.Clause_ok.catch_
+  Under context C'', the instruction sequence instr_{2i}^ast must be valid
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/10 Wasm.Spec.Clause_ok.catch_all
+  If (CATCHALL~instr_3^ast)^?~is not empty, then:
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/11 Wasm.Spec.Clause_ok.catch_all
+  Under context C'', the instruction sequence instr_3^ast must be valid
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/12 Wasm.Spec.Instr_ok.try_, Wasm.Spec.Clause_ok
+  Then the compound instruction is valid with type [t_1^ast] to [t_2^ast].
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/13 Wasm.Spec.Instr_ok.try_, Wasm.Spec.Clause_ok
+  ~\\ \frac{ \begin{array}{c} C \vdashblocktype \blocktype : [t_1^\ast] \to
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr_1^ast~(CATCH~x~instr_2^ast)^ast~(CATCHALL~instr_3^ast)^?~END/14 reader
+  Note: The notation C,CLABELS,(LCATCH~[t^ast]) inserts the new label type
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/1 Wasm.Spec.Instr_ok.try_delegate
+  The label C.CLABELS[l] must be defined in the context.
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/2 Wasm.Spec.Instr_ok.try_delegate
+  The block type must be valid as some function type [t_1^ast] to
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/3 Wasm.Spec.Instr_ok.try_delegate
+  Let C' be the same context as C, but with the result type [t_2^ast]
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/4 Wasm.Spec.Instr_ok.try_delegate
+  Under context C', the instruction sequence instr^ast must be valid with
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/5 Wasm.Spec.Instr_ok.try_delegate
+  Then the compound instruction is valid with type [t_1^ast] to [t_2^ast].
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/6 Wasm.Spec.Instr_ok.try_delegate
+  ~\\ \frac{ C \vdashblocktype \blocktype : [t_1^\ast] \to [t_2^\ast]
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_TRY~blocktype~instr^ast~DELEGATE~l/7 reader
+  Note: The label index space in the context C contains the most recent
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/1 Wasm.Spec.Instr_ok.rethrow
+  The label C.CLABELS[l] must be defined in the context.
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/2 Wasm.Spec.Instr_ok.rethrow
+  Let (LCATCH^?~[t^ast]) be the label type C.CLABELS[l].
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/3 Wasm.Spec.Instr_ok.rethrow
+  The LCATCH must be present in the label type C.CLABELS[l].
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/4 Wasm.Spec.Instr_ok.rethrow
+  Then the instruction is valid with type [t_1^ast] to [t_2^ast], for any
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/5 Wasm.Spec.Instr_ok.rethrow
+  ~\\ \frac{ C.\CLABELS[l] = \LCATCH~[t^\ast] }{ C \vdashinstr \RETHROW~l :
+legacy/exceptions/core/valid:_Validation,_Instructions,_Control_Instructions,_RETHROW~l/6 reader
+  Note: The RETHROW instruction is stack-polymorphic.
+legacy/exceptions/core/valid:_Validation,_Modules/1 Wasm.Embed.module_validate, Wasm.Module.uses
+  In addition to the module validation rules of the core specification, a
+legacy/exceptions/core/valid:_Validation,_Modules/2 Wasm.Embed.module_validate, Wasm.Module.uses
+  It is valid according to Wasm30_ extended with the legacy exception
+legacy/exceptions/core/valid:_Validation,_Modules/3 Wasm.Module.legacyBeside, Wasm.Module.anyInstr, Wasm.Module.anyHeap
+  It contains none of the following standard exception handling constructs
+legacy/exceptions/core/valid:_Validation,_Modules/4 Wasm.Module.legacyBeside, Wasm.Module.anyInstr, Wasm.Module.anyHeap
+  The abstract heap types EXN and NOEXN (including the shorthand reference
+legacy/exceptions/core/valid:_Validation,_Modules/5 Wasm.Module.legacyBeside, Wasm.Module.anyInstr, Wasm.Module.anyHeap
+  The instructions TRYTABLE and THROWREF.
+legacy/exceptions/core/valid:_Validation,_Modules/6 Wasm.Instr.proposal?, Wasm.Module.legacyBeside
+  Note: Exception tags (tag definitions, imports, and exports) and the
+legacy/exceptions/core/valid:_Validation,_Modules/7 Wasm.Instr.proposal?, Wasm.Module.legacyBeside
+  They may be used in modules with legacy exception handling as well as in
+legacy/exceptions/core/valid:_Validation,_Modules/8 Wasm.Instr.proposal?, Wasm.Module.legacyBeside
+  Note: Modules that do not contain any legacy exception handling
+legacy/exceptions/core/valid:_Validation,_Modules/9 Wasm.Binary.Derives, Wasm.Text.IsText
+  Note: Binary-format and text-format extensions introduced after Wasm30_
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace/1 text wasm-js-api#read-the-imports
+  To read the imports from a WebAssembly module module from imports object
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace/2 text wasm-js-api#create-an-exports-object
+  To create an exports object from a WebAssembly module module and instance
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Modules/1 text wasm-js-api#modules
+  enum ImportExportKind { "function", "table", "memory", "global", "tag" };
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags/1 Wasm.Embedding.tag_alloc; text wasm-js-api#dom-tag-tag
+  The tag_alloc(store, parameters) algorithm creates a new tag address for
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/2 reader
+  A Tag value represents a type of exception.
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/3 text wasm-js-api#initialize-a-tag-object
+  To initialize a Tag object tag from a tag address tagAddress, perform the
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/4 text wasm-js-api#create-a-tag-object
+  To create a Tag object from a tag address tagAddress, perform the
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Exception_types/5 text wasm-js-api#dom-tag-tag
+  The new Tag(type) constructor steps are: 1. Let parameters be
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/1 text wasm-js-api#exceptions
+  dictionary ExceptionOptions { boolean traceStack = false; };
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/2 reader
+  An Exception value represents an exception.
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_Runtime_exceptions/7 text wasm-js-api#dom-exception-stack
+  The stack getter steps are: 1. Return this.[[Stack]].
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/1 text wasm-js-api#get-the-javascript-exception-tag
+  The JavaScript exception tag is a tag address reserved by this
+legacy/exceptions/js-api/index:_The_WebAssembly_Namespace,_Tags,_JavaScript_exceptions/4 reader
+  Note: This algorithm is expected to be moved into the core specification.

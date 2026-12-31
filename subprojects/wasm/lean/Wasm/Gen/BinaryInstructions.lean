@@ -113,9 +113,46 @@ inductive Spec.Binstr : List Byte → Instr → Prop where
       in_2s.length = bs_2s.length →
       (∀ in_2 bs_2, (in_2, bs_2) ∈ List.zip in_2s bs_2s → Spec.Binstr bs_2 in_2) →
       Spec.Binstr ([0x04] ++ bs ++ bs_1s.flatten ++ [0x05] ++ bs_2s.flatten ++ [0x0B]) (Instr.IF_ELSE bt in_1s in_2s)
+  | TRY_CATCH {bt : BlockType} {ins : List Instr} {in_2ss : List (List Instr)} {xs : List Idx} {bs : List Byte}
+      {bs_1s bs_2s : List (List Byte)} {bs_3ss : List (List (List Byte))} :
+      Spec.Bblocktype bs bt →
+      ins.length = bs_1s.length →
+      (∀ in_ bs_1, (in_, bs_1) ∈ List.zip ins bs_1s → Spec.Binstr bs_1 in_) →
+      in_2ss.length = xs.length →
+      in_2ss.length = bs_2s.length →
+      in_2ss.length = bs_3ss.length →
+      (∀ x bs_2, (x, bs_2) ∈ List.zip xs bs_2s → Spec.Btagidx bs_2 x) →
+      (∀ in_2s bs_3s, (in_2s, bs_3s) ∈ List.zip in_2ss bs_3ss → in_2s.length = bs_3s.length) →
+      (∀ in_2s bs_3s, (in_2s, bs_3s) ∈ List.zip in_2ss bs_3ss → (∀ in_2 bs_3, (in_2, bs_3) ∈ List.zip in_2s bs_3s → Spec.Binstr bs_3 in_2)) →
+      Spec.Binstr ([0x06] ++ bs ++ bs_1s.flatten ++ ((List.zip bs_2s bs_3ss).map fun (bs_2, bs_3s) => [0x07] ++ bs_2 ++ bs_3s.flatten).flatten ++ [0x0B]) (Instr.TRY bt ins ((List.zip in_2ss xs).map fun (in_2s_1, x_1) => Clause.CATCH x_1 in_2s_1))
+  | TRY_CATCH_CATCH_ALL {bt : BlockType} {ins : List Instr} {in_2ss : List (List Instr)} {xs : List Idx}
+      {in_3s : List Instr} {bs : List Byte} {bs_1s bs_2s : List (List Byte)} {bs_3ss : List (List (List Byte))}
+      {bs_4s : List (List Byte)} :
+      Spec.Bblocktype bs bt →
+      ins.length = bs_1s.length →
+      (∀ in_ bs_1, (in_, bs_1) ∈ List.zip ins bs_1s → Spec.Binstr bs_1 in_) →
+      in_2ss.length = xs.length →
+      in_2ss.length = bs_2s.length →
+      in_2ss.length = bs_3ss.length →
+      (∀ x bs_2, (x, bs_2) ∈ List.zip xs bs_2s → Spec.Btagidx bs_2 x) →
+      (∀ in_2s bs_3s, (in_2s, bs_3s) ∈ List.zip in_2ss bs_3ss → in_2s.length = bs_3s.length) →
+      (∀ in_2s bs_3s, (in_2s, bs_3s) ∈ List.zip in_2ss bs_3ss → (∀ in_2 bs_3, (in_2, bs_3) ∈ List.zip in_2s bs_3s → Spec.Binstr bs_3 in_2)) →
+      in_3s.length = bs_4s.length →
+      (∀ in_3 bs_4, (in_3, bs_4) ∈ List.zip in_3s bs_4s → Spec.Binstr bs_4 in_3) →
+      Spec.Binstr ([0x06] ++ bs ++ bs_1s.flatten ++ ((List.zip bs_2s bs_3ss).map fun (bs_2, bs_3s) => [0x07] ++ bs_2 ++ bs_3s.flatten).flatten ++ [0x19] ++ bs_4s.flatten ++ [0x0B]) (Instr.TRY bt ins (((List.zip in_2ss xs).map fun (in_2s_1, x_1) => Clause.CATCH x_1 in_2s_1) ++ [Clause.CATCH_ALL in_3s]))
+  | TRY_DELEGATE {bt : BlockType} {ins : List Instr} {l : LabelIdx} {bs : List Byte} {bs_1s : List (List Byte)}
+      {bs_2 : List Byte} :
+      Spec.Bblocktype bs bt →
+      ins.length = bs_1s.length →
+      (∀ in_ bs_1, (in_, bs_1) ∈ List.zip ins bs_1s → Spec.Binstr bs_1 in_) →
+      Spec.Blabelidx bs_2 l →
+      Spec.Binstr ([0x06] ++ bs ++ bs_1s.flatten ++ [0x18] ++ bs_2) (Instr.TRY_DELEGATE bt ins l)
   | THROW {x : Idx} {bs : List Byte} :
       Spec.Btagidx bs x →
       Spec.Binstr ([0x08] ++ bs) (Instr.THROW x)
+  | RETHROW {l : LabelIdx} {bs : List Byte} :
+      Spec.Blabelidx bs l →
+      Spec.Binstr ([0x09] ++ bs) (Instr.RETHROW l)
   | THROW_REF :
       Spec.Binstr [0x0A] Instr.THROW_REF
   | BR {l : LabelIdx} {bs : List Byte} :
@@ -333,6 +370,318 @@ inductive Spec.Binstr : List Byte → Instr → Prop where
       Spec.Bu32 bs (BitVec.ofNat 32 11) →
       Spec.Bmemidx bs_1 x →
       Spec.Binstr ([0xFC] ++ bs ++ bs_1) (Instr.MEMORY_FILL x)
+  | MEMORY_NOTIFY {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 0) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.MEMORY_NOTIFY x ao)
+  | MEMORY_WAIT_I32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 1) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.MEMORY_WAIT NumType.I32 x ao)
+  | MEMORY_WAIT_I64 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 2) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.MEMORY_WAIT NumType.I64 x ao)
+  | ATOMIC_FENCE {bs : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 3) →
+      Spec.Binstr ([0xFE] ++ bs ++ [0x00]) Instr.ATOMIC_FENCE
+  | ATOMIC_LOAD_I32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 16) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 none x ao)
+  | ATOMIC_LOAD_I64 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 17) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 none x ao)
+  | ATOMIC_LOAD_I32_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 18) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_LOAD_I32_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 19) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 20) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 21) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 22) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
+  | ATOMIC_STORE_I32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 23) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 none x ao)
+  | ATOMIC_STORE_I64 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 24) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 none x ao)
+  | ATOMIC_STORE_I32_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 25) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_STORE_I32_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 26) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 27) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 28) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 29) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
+  | ATOMIC_RMW_I32_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 30) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.ADD x ao)
+  | ATOMIC_RMW_I64_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 31) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.ADD x ao)
+  | ATOMIC_RMW_I32_8_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 32) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I32_16_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 33) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_8_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 34) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_16_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 35) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_32_ADD {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 36) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I32_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 37) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.SUB x ao)
+  | ATOMIC_RMW_I64_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 38) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.SUB x ao)
+  | ATOMIC_RMW_I32_8_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 39) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I32_16_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 40) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_8_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 41) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_16_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 42) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_32_SUB {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 43) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I32_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 44) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.AND x ao)
+  | ATOMIC_RMW_I64_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 45) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.AND x ao)
+  | ATOMIC_RMW_I32_8_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 46) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I32_16_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 47) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_8_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 48) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_16_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 49) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_32_AND {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 50) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I32_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 51) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.OR x ao)
+  | ATOMIC_RMW_I64_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 52) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.OR x ao)
+  | ATOMIC_RMW_I32_8_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 53) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I32_16_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 54) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_8_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 55) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_16_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 56) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_32_OR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 57) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I32_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 58) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.XOR x ao)
+  | ATOMIC_RMW_I64_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 59) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.XOR x ao)
+  | ATOMIC_RMW_I32_8_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 60) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I32_16_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 61) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_8_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 62) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_16_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 63) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_32_XOR {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 64) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I32_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 65) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 66) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.XCHG x ao)
+  | ATOMIC_RMW_I32_8_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 67) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I32_16_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 68) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_8_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 69) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_16_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 70) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_32_XCHG {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 71) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_CMPXCHG_I32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 72) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 none x ao)
+  | ATOMIC_CMPXCHG_I64 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
+      Spec.Bu32 bs (BitVec.ofNat 32 73) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 none x ao)
+  | ATOMIC_CMPXCHG_I32_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 74) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I32_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 75) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_8 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 76) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_16 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 77) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_32 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Bu32 bs (BitVec.ofNat 32 78) →
+      Spec.Bmemarg bs_1 (x, ao) →
+      Spec.Binstr ([0xFE] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
   | REF_NULL {ht : HeapType} {bs : List Byte} :
       Spec.Bheaptype bs ht →
       Spec.Binstr ([0xD0] ++ bs) (Instr.REF_NULL ht)
@@ -757,6 +1106,18 @@ inductive Spec.Binstr : List Byte → Instr → Prop where
   | CVTOP_I64_F64_TRUNC_SAT_U {bs : List Byte} :
       Spec.Bu32 bs (BitVec.ofNat 32 7) →
       Spec.Binstr ([0xFC] ++ bs) (Instr.CVTOP NumType.I64 NumType.F64 (CvtOp.Fnn_Inn.TRUNC_SAT Sx.U))
+  | WIDEOP_I64_ADD128 {bs : List Byte} (h : Wideop_.Inn.ADD128_ok AddrType.I64) :
+      Spec.Bu32 bs (BitVec.ofNat 32 19) →
+      Spec.Binstr ([0xFC] ++ bs) (Instr.WIDEOP NumType.I64 (Wideop_.Inn.ADD128 h))
+  | WIDEOP_I64_SUB128 {bs : List Byte} (h : Wideop_.Inn.SUB128_ok AddrType.I64) :
+      Spec.Bu32 bs (BitVec.ofNat 32 20) →
+      Spec.Binstr ([0xFC] ++ bs) (Instr.WIDEOP NumType.I64 (Wideop_.Inn.SUB128 h))
+  | EXTWIDEOP_I64_MUL_WIDE_S {bs : List Byte} (h : ExtWideop_.Inn.MUL_WIDE_ok AddrType.I64 Sx.S) :
+      Spec.Bu32 bs (BitVec.ofNat 32 21) →
+      Spec.Binstr ([0xFC] ++ bs) (Instr.EXTWIDEOP NumType.I64 (ExtWideop_.Inn.MUL_WIDE Sx.S h))
+  | EXTWIDEOP_I64_MUL_WIDE_U {bs : List Byte} (h : ExtWideop_.Inn.MUL_WIDE_ok AddrType.I64 Sx.U) :
+      Spec.Bu32 bs (BitVec.ofNat 32 22) →
+      Spec.Binstr ([0xFC] ++ bs) (Instr.EXTWIDEOP NumType.I64 (ExtWideop_.Inn.MUL_WIDE Sx.U h))
   | VLOAD_V128 {x : Idx} {ao : MemArg} {bs bs_1 : List Byte} :
       Spec.Bu32 bs (BitVec.ofNat 32 0) →
       Spec.Bmemarg bs_1 (x, ao) →

@@ -196,9 +196,9 @@ impl<'t> Reader<'t> {
         out
     }
 
-    /// The names, with those that are bound for each element.
-    fn bound(&mut self, e: &Each) -> Names {
-        let mut names = self.names.clone();
+    /// These names, with those that are bound for each element.
+    fn bound(&mut self, e: &Each, names: &Names) -> Names {
+        let mut names = names.clone();
         let of = self.term(e.source, &names);
         let parts = if e.is_below { vec![place_in(&of)] } else { parts_of(&of) };
         // No name is bound twice, and each is a part of the element.
@@ -211,18 +211,21 @@ impl<'t> Reader<'t> {
 
     /// Finds what the names stand for that a premise says it of.
     fn learn(&mut self, text: &'t str) {
-        let e = each(text);
-        let (body, names) = match &e {
-            Some(e) => (open(e.body), self.bound(e)),
-            None => (open(text), self.names.clone()),
-        };
+        // What is said of each element can be said of each element of that one.
+        let (mut body, mut names) = (open(text), self.names.clone());
+        let mut all: Vec<Each> = Vec::new();
+        while let Some(e) = each(body) {
+            names = self.bound(&e, &names);
+            body = open(e.body);
+            all.push(e);
+        }
         // The name outside of the premise.
-        let outside = |x: &'t str| if let Some(e) = &e { e.list(x) } else { Some(x) };
+        let outside = |x: &'t str| all.iter().rev().try_fold(x, |x, e| e.list(x));
         let is_unknown = |r: &Reader, x: &str| r.new.contains(x) && !r.names.contains_key(x);
         if let Some((term, v)) = definition(body) {
             if let Some(v) = outside(v).filter(|v| is_unknown(self, v)) {
                 let term = value(&self.term(term, &names));
-                self.names.insert(v.to_string(), if e.is_some() { all_of(&term) } else { term });
+                self.names.insert(v.to_string(), if all.is_empty() { term } else { all_of(&term) });
             }
             return;
         }
@@ -256,17 +259,23 @@ impl<'t> Reader<'t> {
     }
 
     fn premise(&mut self, text: &'t str) -> Premise {
+        let (names, new) = (self.names.clone(), self.new.clone());
+        self.premise_in(text, &names, &new)
+    }
+
+    /// The same where these names are known, of which `new` are those that only the text has.
+    fn premise_in(&mut self, text: &'t str, names: &Names, new: &BTreeSet<&'t str>) -> Premise {
         match each(text) {
             Some(e) => {
-                let names = self.bound(&e);
-                let of_new = |x: &&&str| e.list(x).is_some_and(|list| self.new.contains(list));
-                let new = self.new.iter().chain(e.names.iter().filter(of_new)).copied().collect();
-                let each = self.conditions(e.body, names, new);
-                let of = self.term(e.source, &self.names.clone());
+                let inner = self.bound(&e, names);
+                let of_new = |x: &&&str| e.list(x).is_some_and(|list| new.contains(list));
+                let all = new.iter().chain(e.names.iter().filter(of_new)).copied().collect();
+                let each = self.conditions(e.body, inner, all);
+                let of = self.term(e.source, names);
                 let term = if e.is_below { apply("range", &[&of]) } else { of };
                 Premise { kind: Kind::Each, term, each }
             }
-            None => self.simple(open(text), &self.names.clone(), &self.new.clone()),
+            None => self.simple(open(text), names, new),
         }
     }
 
@@ -315,6 +324,10 @@ impl<'t> Reader<'t> {
                 out.push(Premise { kind, term, each: vec![] });
                 rest = body;
                 continue;
+            }
+            if each(rest).is_some() {
+                out.push(self.premise_in(rest, &names, &new));
+                return out;
             }
             let is_loose = [" ∨ ", " → ", " ↔ "].iter().any(|sign| split(rest, sign).is_some());
             if let Some((first, body)) = split(rest, " ∧ ").filter(|_| !is_loose) {

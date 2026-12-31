@@ -45,6 +45,30 @@ def declaration : Node → P Declaration
   | .list source (.atom ⟨word, .word, _⟩ :: nodes) => pure ⟨source, word, nodes⟩
   | node => unexpected [node]
 
+/-- An import of several things from one module, written out as the grammar says: an import for each of its items. One without items brings nothing, and is kept only so that somebody reads the
+name and the type in it. -/
+def writtenOut (d : Declaration) : P (List Declaration) :=
+  if d.word ≠ "import" ∨ ¬isCompact d.nodes then pure [d] else match d.nodes with
+  | [] => pure [d]
+  | module_ :: rest =>
+    let (items, behind) := itemsOf rest
+    match behind with
+    | [] => pure (if items.isEmpty then [d] else items.map fun inside => { d with nodes := module_ :: inside })
+    | [type] => do
+      if let .list _ (_ :: inside) := type then if (id? inside).1.isSome then fail .sharedId ((inside.head?.map Node.source).getD [])
+      if items.isEmpty then pure [d] else items.mapM fun
+        | [name] => pure { d with nodes := [module_, name, type] }
+        | inside => unexpected (inside.drop 1)
+    | nodes => unexpected (nodes.drop 1)
+where
+  itemsOf : List Node → List (List Node) × List Node
+    | .list source (.atom t :: inside) :: rest => if t.text = "item" then let (items, behind) := itemsOf rest; (inside :: items, behind) else ([], .list source (.atom t :: inside) :: rest)
+    | nodes => ([], nodes)
+  /-- The second name is missing. -/
+  isCompact : List Node → Bool
+    | _ :: .atom _ :: _ => false
+    | _ => true
+
 /-- The definitions of types in a declaration, `(type …)` or `(rec …)`. -/
 def typedefs (d : Declaration) : List (List Node) :=
   match d.word with
@@ -68,8 +92,8 @@ def Scope.add (s : Scope) (d : Declaration) : Scope :=
   | "type" | "rec" => (typedefs d).foldl (init := s) fun s nodes =>
     let (name, rest) := id? nodes
     { s with types := name :: s.types, fields := fieldNames (rest.length + 8) rest :: s.fields }
-  | "import" => match d.nodes.getLast? with
-    | some (.list _ (.atom ⟨word, .word, _⟩ :: inside)) => ofKind s word (id? inside).1
+  | "import" => match d.nodes with
+    | [_, _, .list _ (.atom ⟨word, .word, _⟩ :: inside)] => ofKind s word (id? inside).1
     | _ => s
   | "data" => { s with datas := name :: s.datas }
   | "elem" => { s with elems := name :: s.elems }
@@ -196,13 +220,20 @@ def Parts.add (s : Scope) (p : Parts) (d : Declaration) : P Parts := do
   | "type" | "rec" => pure p
   | "import" => do
     let (nm_1, rest) ← name d.nodes
-    let (nm_2, rest) ← name rest
     match rest with
+    | [] => pure p
     | [.list _ (.atom ⟨word, .word, _⟩ :: inside)] => do
-      let (xt, more) ← externtype s word (id? inside).2
+      let (_, more) ← externtype s word (id? inside).2
       done more
-      p.importing nm_1 nm_2 xt d.source
-    | nodes => unexpected nodes
+      pure p
+    | rest => do
+      let (nm_2, rest) ← name rest
+      match rest with
+      | [.list _ (.atom ⟨word, .word, _⟩ :: inside)] => do
+        let (xt, more) ← externtype s word (id? inside).2
+        done more
+        p.importing nm_1 nm_2 xt d.source
+      | nodes => unexpected nodes
   | "export" => do
     let (nm, rest) ← name d.nodes
     match rest with
@@ -271,7 +302,7 @@ def Parts.add (s : Scope) (p : Parts) (d : Declaration) : P Parts := do
           let bytes ← strings inside
           let pages : U64 := BitVec.ofNat 64 ((bytes.length + 65535) / 65536)
           let x : Idx := BitVec.ofNat 32 p.nMems
-          pure { p with mems := .MEMORY (.PAGE at_ ⟨pages, some pages⟩) :: p.mems, nMems := p.nMems + 1, datas := .DATA bytes (.ACTIVE x (zero at_)) :: p.datas }
+          pure { p with mems := .MEMORY (.PAGE at_ ⟨pages, some pages⟩ none) :: p.mems, nMems := p.nMems + 1, datas := .DATA bytes (.ACTIVE x (zero at_)) :: p.datas }
         | _ => do let (mt, more) ← memtype rest; done more; pure { p with mems := .MEMORY mt :: p.mems, nMems := p.nMems + 1 }
       | "table" => do
         let (at_, more) := addrtype rest
@@ -296,7 +327,7 @@ def Parts.add (s : Scope) (p : Parts) (d : Declaration) : P Parts := do
 
 /-- The module with these declarations. -/
 def moduleOf (nodes : List Node) : P Module := do
-  let ds ← nodes.mapM declaration
+  let ds := (← (← nodes.mapM declaration).mapM writtenOut).flatten
   let s ← scopeOf ds
   let types ← (ds.filter fun d => d.word = "type" ∨ d.word = "rec").mapM (recursive s)
   let there := (← get).defs.size
@@ -322,21 +353,60 @@ def firstMistake {α : Type} (nodes : List Node) (answer : Except Fault α) : Ex
     | .error ⟨.unexpectedToken _, source⟩ => if source.length > t.source.length then answer else reserved
     | _ => reserved
 
-/-- `Tmodule`: the name that the text gives it, and the module. "In a source file, the toplevel `(module …)` surrounding the module body may be omitted." -/
-def moduleOfNodes (nodes : List Node) : Except Fault (Option Name × Module) :=
+/-- `Tmodule` in the language with all proposals: the name that the text gives it, and the module. "In a source file, the toplevel `(module …)` surrounding the module body may be omitted." -/
+def moduleOfAll (nodes : List Node) : Except Fault (Option Name × Module) :=
   match nodes with
   | [.list _ (.atom ⟨"module", .word, _⟩ :: inside)] =>
     let (name, rest) := id? inside
     firstMistake rest (P.answer (do pure (name, ← moduleOf rest)))
   | nodes => firstMistake nodes (P.answer (do pure (none, ← moduleOf nodes)))
 
-/-- The nodes of a text. -/
-def nodesOf (source : List Char) : Except Fault (List Node) := do nodesFrom [] [] (← tokens source)
+/-! ## With some proposals on -/
 
-/-- A module in the text format, or what is wrong with it and where (spec 016 FR2, FR12). -/
-def parse (source : String) : Except Error Module :=
+/-- The first import of several things at once, from its bracket on. -/
+def compactIn? (nodes : List Node) : Option (List Char) :=
+  let decls := match nodes with
+    | [.list _ (.atom ⟨"module", .word, _⟩ :: inside)] => inside
+    | nodes => nodes
+  decls.findSome? fun
+    | .list source (.atom ⟨"import", .word, _⟩ :: inside) => if writtenOut.isCompact inside then some source else none
+    | _ => none
+
+/-- The proposal that a word is of. -/
+def ofProposal? (word : String) : Option Proposal :=
+  if word == "shared" || word == "atomic.fence" || word.startsWith "memory.atomic." || word.startsWith "i32.atomic." || word.startsWith "i64.atomic." then some .threads
+  else if word == "try" || word == "do" || word == "delegate" || word == "rethrow" then some .legacyExceptions
+  else if word == "i64.add128" || word == "i64.sub128" || word == "i64.mul_wide_s" || word == "i64.mul_wide_u" then some .wideArithmetic
+  else none
+
+mutual
+/-- The first word of a proposal. -/
+def Node.wordOf? (p : Proposal) : Node → Option (List Char)
+  | .atom t => if t.kind matches .word ∧ ofProposal? t.text = some p then some t.source else none
+  | .list _ nodes => wordOfAny? p nodes
+def wordOfAny? (p : Proposal) : List Node → Option (List Char)
+  | [] => none
+  | n :: ns => (n.wordOf? p).or (wordOfAny? p ns)
+end
+
+/-- `Tmodule`: the name that the text gives it, and the module, where these proposals are on. Without one that is release 3.0. -/
+def moduleOfNodes (nodes : List Node) (f : Features := {}) : Except Fault (Option Name × Module) := do
+  let (name, m) ← moduleOfAll nodes
+  match f.missing m, compactIn? nodes with
+  | some p, _ => throw ⟨.needs p, (wordOfAny? p nodes).getD []⟩
+  | none, some source => if f.compactImports = false then throw ⟨.needs .compactImports, source⟩ else if m.uses .legacyExceptions then throw ⟨.legacyBeside, source⟩
+  | none, none => pure ()
+  if m.uses .legacyExceptions then
+    for p in [Proposal.threads, .wideArithmetic] do if m.uses p then throw ⟨.legacyBeside, (wordOfAny? p nodes).getD []⟩
+  pure (name, m)
+
+/-- The nodes of a text, with its annotations if somebody wants to `keep` them. -/
+def nodesOf (source : List Char) (keep : Bool := false) : Except Fault (List Node) := do nodesFrom [] [] (← tokens source keep)
+
+/-- A module in the text format, or what is wrong with it and where (spec 016 FR2, FR4, FR12). -/
+def parse (source : String) (f : Features := {}) : Except Error Module :=
   let cs := source.toList
-  match nodesOf cs >>= moduleOfNodes with
+  match nodesOf cs >>= (moduleOfNodes · f) with
   | .ok (_, m) => .ok m
   | .error ⟨why, rest⟩ => .error ⟨why, cs.length - rest.length⟩
 

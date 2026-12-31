@@ -106,6 +106,18 @@ inductive InBlock : List Byte → Instr → Nat → List Byte → Instr → Prop
       InBlock ([0x04] ++ bs ++ bss.flatten ++ [0x05] ++ bss_1.flatten ++ [0x0B]) (.IF_ELSE bt is js) (1 + bs.length + bss.flatten.length + 1 + k) cs j
   | try_table {bt : BlockType} {catches : List Catch} {is : List Instr} {bs bs_1 cs : List Byte} {bss : List (List Byte)} {k : Nat} {j : Instr} : Spec.Bblocktype bs bt → Spec.Blist Spec.Bcatch bs_1 catches →
       StandsAt bss is k cs j → InBlock ([0x1F] ++ bs ++ bs_1 ++ bss.flatten ++ [0x0B]) (.TRY_TABLE bt catches is) (1 + bs.length + bs_1.length + k) cs j
+  /-- In the first instructions of a legacy `try`, behind which `bs_1` has what is left: its clauses. -/
+  | try_ {bt : BlockType} {is : List Instr} {clauses : List Clause} {bs bs_1 cs : List Byte} {bss : List (List Byte)} {k : Nat} {j : Instr} : Spec.Bblocktype bs bt → StandsAt bss is k cs j →
+      InBlock ([0x06] ++ bs ++ bss.flatten ++ bs_1) (.TRY bt is clauses) (1 + bs.length + k) cs j
+  | delegate {bt : BlockType} {is : List Instr} {l : LabelIdx} {bs bs_1 cs : List Byte} {bss : List (List Byte)} {k : Nat} {j : Instr} : Spec.Bblocktype bs bt → StandsAt bss is k cs j →
+      InBlock ([0x06] ++ bs ++ bss.flatten ++ bs_1) (.TRY_DELEGATE bt is l) (1 + bs.length + k) cs j
+  /-- In one of the clauses: what stands in front of it would be a `try` with the clauses before, if it ended there. -/
+  | catch_ {bt : BlockType} {is js : List Instr} {before after : List Clause} {x : TagIdx} {bs bs_1 bs_2 cs : List Byte} {bss : List (List Byte)} {k : Nat} {j : Instr} :
+      Spec.Binstr (bs ++ [0x0B]) (.TRY bt is before) → Spec.Btagidx bs_1 x → StandsAt bss js k cs j →
+      InBlock (bs ++ [0x07] ++ bs_1 ++ bss.flatten ++ bs_2) (.TRY bt is (before ++ .CATCH x js :: after)) (bs.length + 1 + bs_1.length + k) cs j
+  | catch_all {bt : BlockType} {is js : List Instr} {before : List Clause} {bs cs : List Byte} {bss : List (List Byte)} {k : Nat} {j : Instr} :
+      Spec.Binstr (bs ++ [0x0B]) (.TRY bt is before) → StandsAt bss js k cs j →
+      InBlock (bs ++ [0x19] ++ bss.flatten ++ [0x0B]) (.TRY bt is (before ++ [.CATCH_ALL js])) (bs.length + 1 + k) cs j
 
 /-- The instructions of an expression, however deep in its blocks, each with its place among the bytes of all. -/
 inductive InstrAt (bss : List (List Byte)) (is : List Instr) : Nat → List Byte → Instr → Prop where
@@ -183,7 +195,7 @@ inductive Spec.Tcodemetadataannot (f : MetadataFormat α) : List String → α �
   | mk {t : String} {bs : List Byte} {data : α} : Lexeme Spec.Tstring [t] bs → f.payload bs data → Spec.Tcodemetadataannot f ["(@metadata.code." ++ f.name, t, ")"] data
 
 /-- Whether a token begins an instruction. -/
-def BeginsInstr (t : String) : Prop := t ∈ ["block", "loop", "if", "try_table"] ∨ ∃ (I : IdCtxt) (ts : List String) (i : Instr), Spec.Tplaininstr_ I (t :: ts) i
+def BeginsInstr (t : String) : Prop := t ∈ ["block", "loop", "if", "try_table", "try"] ∨ ∃ (I : IdCtxt) (ts : List String) (i : Instr), Spec.Tplaininstr_ I (t :: ts) i
 
 /-- "Code Metadata items appear in the text format as custom annotations, and are considered attached to the first instruction that follows them": among the tokens behind an annotation, the one at `n` begins its instruction. The first
 one is that of the text, so in front of `(if (local.get 0) (then))` it is the `if`, as the core suite has it. -/

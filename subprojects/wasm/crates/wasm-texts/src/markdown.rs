@@ -40,8 +40,10 @@ pub fn sections(text: &str) -> Vec<Section> {
             add(Is::Table, &rows.collect::<Vec<_>>().join("\n"), &mut found);
             i = end;
         } else {
-            // `[threads]: https://…` is where a link leads.
-            let is_target = trimmed.starts_with('[') && trimmed.contains("]: ") && open.is_empty();
+            // `[threads]: https://…` is where a link leads, which is one word. A footnote begins like that too, `[^threads]: They are …`, and says something.
+            let leads = trimmed.strip_prefix('[').and_then(|rest| rest.split_once("]: "));
+            let is_one = |(name, to): (&str, &str)| !name.starts_with('^') && !to.trim().contains(' ');
+            let is_target = open.is_empty() && leads.is_some_and(is_one);
             if trimmed.is_empty() || is_target || is_item(trimmed) {
                 close(&mut open, &mut found);
             }
@@ -199,10 +201,11 @@ fn link(text: &str) -> Option<(&str, usize)> {
 mod tests {
     use super::*;
 
-    /// spec 016 FR4, spec 004 FR25: each paragraph, item, table and block of a page stands in its section, without the marks of Markdown.
+    /// spec 016 FR4, spec 004 FR25: each paragraph, item, table, footnote and block of a page stands in its section, without the marks of Markdown. Where a link leads is
+    /// none of them.
     #[test]
     fn descriptions_have_sections() {
-        let page = "# Threads\n\nThis *adds* [memory][m]\nof `a_b * c`.\n\n[m]: https://x\n\n## Loads\n\n  * `i32.load`: 1 byte\n  * two\n\n| A | B |\n| - | --- |\n| `x` | y |\n\n\
+        let page = "# Threads\n\nThis *adds* [memory][m]\nof `a_b * c`.\n\n[m]: https://x\n[\\[\\[S\\]\\]]: https://y\n\n[^n]: A note\nsays so.\n\n## Loads\n\n  * `i32.load`: 1 byte\n  * two\n\n| A | B |\n| - | --- |\n| `x` | y |\n\n\
                     ### Text\n\n```ebnf\na ::= b\n```\n```wasm\n(module)\n```\n<!-- not\nhere -->\n```\nC |- x\n```\n\nOther\n-----\n1. See \\[\\[Slot\\]\\], 2 * 3.\n### Text\nIt is.\n";
         let shown: Vec<String> = sections(page)
             .iter()
@@ -212,6 +215,7 @@ mod tests {
             shown,
             [
                 "Threads | Prose | This adds memory of a_b * c.",
+                "Threads | Prose | [^n]: A note says so.",
                 "Loads | Prose | * i32.load: 1 byte",
                 "Loads | Prose | * two",
                 "Loads | Table | | A | B | | x | y |",

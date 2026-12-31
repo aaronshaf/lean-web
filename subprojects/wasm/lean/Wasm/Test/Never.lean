@@ -40,10 +40,14 @@ theorem alloctags_FUNCS (s : Store) (jts : List TagType) : (Spec.alloctags s jts
   | nil => rfl
   | cons jt jts ih => simp only [Spec.alloctags]; rw [ih]; rfl
 
+theorem allocmem_FUNCS (s : Store) (mt : MemType) : (Spec.allocmem s mt).1.FUNCS = s.FUNCS := by
+  obtain ⟨_, ⟨_, _⟩, share?⟩ := mt
+  rcases share? with _ | ⟨⟨⟩⟩ <;> rfl
+
 theorem allocmems_FUNCS (s : Store) (mts : List MemType) : (Spec.allocmems s mts).1.FUNCS = s.FUNCS := by
   induction mts generalizing s with
   | nil => rfl
-  | cons mt mts ih => simp only [Spec.allocmems]; rw [ih]; rfl
+  | cons mt mts ih => simp only [Spec.allocmems]; rw [ih, allocmem_FUNCS]
 
 theorem allocglobals_FUNCS {s s' : Store} {gts : List GlobalType} {vals : List Val} {gas : List GlobalAddr}
     (h : Spec.allocglobals s gts vals = some (s', gas)) : s'.FUNCS = s.FUNCS := by
@@ -266,5 +270,11 @@ theorem growing_too_far (table : TableInst) (r : Ref) : Spec.growtable table (2 
   unfold Spec.growtable
   rw [this]
   rfl
+
+/-- spec 016 FR7: whether a memory is shared always has an answer, also where there is no memory; and what is not shared is what release 3.0 has. -/
+theorem is_shared_defined (z : State) (x : MemIdx) : (Spec.is_shared z x).isSome ∧
+    (Spec.is_shared z x = some true ↔ ∃ a mi, (Spec.fof z).MODULE.MEMS[x.toNat]? = some a ∧ (Spec.sof z).MEMS[a]? = some mi ∧ mi.TYPE.share? = some .SHARED) := by
+  unfold Spec.is_shared
+  split <;> simp_all
 
 end Wasm.Test

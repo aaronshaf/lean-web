@@ -346,10 +346,32 @@ def Bglobaltype : Reading GlobalType :=
   (Reading.map2 (fun t mut? => GlobalType.mk mut? t) Bvaltype Bmut).of Spec.Bglobaltype fun _ _ =>
     ⟨fun ⟨_, _, _, _, e, g_1, g_2, e'⟩ => e ▸ e' ▸ .mk g_1 g_2, by rintro ⟨g_1, g_2⟩; exact ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩⟩
 
-/-- `Bmemtype` -/
+/-- `Bmemtype`: limits, or behind two more first bytes those of a shared memory, which always have a greatest size. -/
 def Bmemtype : Reading MemType :=
-  (Blimits.map fun t => MemType.PAGE t.1 t.2).of Spec.Bmemtype fun _ _ => 
-    ⟨fun ⟨_, g, e⟩ => e ▸ .mk g, by rintro ⟨g⟩; exact ⟨_, g, rfl⟩⟩
+  (Reading.either (fun b => b == 0x03 || b == 0x07)
+    (.byFirst (G := fun bs v => ∃ (at_ : AddrType) (n m : U64) (bs_1 bs_2 : List Byte), bs = (if at_ = .I32 then 0x03 else 0x07) :: (bs_1 ++ bs_2) ∧
+        Spec.Bu64 bs_1 n ∧ Spec.Bu64 bs_2 m ∧ v = MemType.PAGE at_ (.mk n (some m)) (some .SHARED))
+      [⟨0x03, .map2 (fun n m => .PAGE .I32 (.mk n (some m)) (some .SHARED)) Bu64 Bu64, by
+          rintro _ _ ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩; exact ⟨.I32, _, _, _, _, rfl, g_1, g_2, rfl⟩⟩,
+        ⟨0x07, .map2 (fun n m => .PAGE .I64 (.mk n (some m)) (some .SHARED)) Bu64 Bu64, by
+          rintro _ _ ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩; exact ⟨.I64, _, _, _, _, rfl, g_1, g_2, rfl⟩⟩]
+      (fun _ => .limitsFlags) (by
+        rintro _ _ ⟨at_, _, _, _, _, rfl, g_1, g_2, rfl⟩
+        cases at_ <;> exact Complete.intro rfl (Reading.map2_intro g_1 g_2)))
+    (Blimits.map fun t => MemType.PAGE t.1 t.2 none)
+    (by rintro _ _ ⟨at_, _, _, _, _, rfl, _⟩; cases at_ <;> exact ⟨_, _, rfl, rfl⟩)
+    (by rintro _ _ ⟨_, g, rfl⟩; cases (show Spec.Blimits _ _ from g) <;> exact ⟨_, _, rfl, rfl⟩)).of Spec.Bmemtype (by
+    intro bs v
+    constructor
+    · rintro (⟨at_, _, _, _, _, rfl, g_1, g_2, rfl⟩ | ⟨_, g, rfl⟩)
+      · cases at_
+        · exact .PAGE_I32_SHARED g_1 g_2
+        · exact .PAGE_I64_SHARED g_1 g_2
+      · exact .PAGE g
+    · rintro (g | ⟨g_1, g_2⟩ | ⟨g_1, g_2⟩)
+      · exact .inr ⟨_, g, rfl⟩
+      · exact .inl ⟨.I32, _, _, _, _, rfl, g_1, g_2, rfl⟩
+      · exact .inl ⟨.I64, _, _, _, _, rfl, g_1, g_2, rfl⟩)
 
 /-- `Btabletype`. `why` says what is wrong with a byte that begins none. -/
 def Btabletype (why : Malformed := .referenceType) : Reading TableType :=

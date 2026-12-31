@@ -15,6 +15,8 @@ inductive LinkError where
   /-- There are not as many external values as imports. -/
   | missing
   | incompatible (place : Nat)
+  /-- A memory or a table of the module has more pages or entries than there is room for (`Profile.pages`, `Profile.entries`). -/
+  | noRoom (what : String)
   /-- A constant expression has no value, which cannot happen to a valid module. -/
   | stuck (what : String)
 deriving Repr, DecidableEq
@@ -22,6 +24,7 @@ deriving Repr, DecidableEq
 def LinkError.text : LinkError → String
   | .missing => "there is not a value for every import"
   | .incompatible k => s!"import {k} does not match the type of what is given for it"
+  | .noRoom what => s!"there is no room for {what}"
   | .stuck what => s!"the machine has no rule for {what}"
 
 instance : ToString LinkError := ⟨LinkError.text⟩
@@ -73,6 +76,12 @@ def given {α : Type} (what : String) : Option α → Except LinkError α
   | some a => .ok a
   | none => .error (.stuck what)
 
+/-- Whether there is room for the memories and tables that a module defines. "Restrictions on the following dimensions may be imposed during execution of a WebAssembly program: … the size of a table instance, the size of
+a memory instance" (`appendix/implementation.rst`, Execution). -/
+def roomFor (P : Profile) (m : Module) : Except LinkError Unit := do
+  if m.mems.any fun mem => exceeds mem.memtype.limits.u64.toNat P.pages then throw (.noRoom "a memory")
+  if m.tables.any fun t => exceeds t.tabletype.limits.u64.toNat P.entries then throw (.noRoom "a table")
+
 /-- An address of the new instance under a name. -/
 def exportOf (home : Instance) (e : Export) : Option ExportInst := (match e.externidx with
   | .TAG x => home.tags[x.toNat]?.map ExternAddr.TAG
@@ -85,6 +94,7 @@ def exportOf (home : Instance) (e : Export) : Option ExportInst := (match e.exte
 def instantiate (P : Profile) (s : Store) (m : Module) (imports : List ExternAddr) : Except LinkError (Nat × Config) := do
   let (types, shapes) : Array DefType × Array CompType ← given "types" (typesOf m)
   linked s types m imports
+  roomFor P m
   let self := s.instances.size
   let home := importing { types := types, shapes := shapes } imports
   -- Functions, whose addresses constant expressions can name.
@@ -151,12 +161,15 @@ def callExport (s : Store) (i : Nat) (name : String) (arguments : List Val) : Op
   let .FUNC a := (← (← s.instances[i]?).exports.find? (·.NAME = name.toList)).ADDR | none
   invoke s a arguments
 
-/-- A run up to a call of the host, its end, or so many steps. `pick` says which of the open choices is taken. -/
-def run (P : Profile) (pick : List Config → Option Config) : (steps : Nat) → Config → Next
+/-- The first one, of however many results. -/
+def first : (count : Nat) → Nat := fun _ => 0
+
+/-- A run up to a call of the host, its end, or so many steps. Where the specification leaves something open, `pick` says which result is taken, by its number, of so many. -/
+def run (P : Profile) (pick : (count : Nat) → Nat) : (steps : Nat) → Config → Next
   | 0, c => .step c
   | n + 1, c => match next P c with
     | .step c => run P pick n c
-    | .ask cs => match pick cs with
+    | .ask cs => match cs.get (pick cs.count) with
       | some c => run P pick n c
       | none => .stuck "a choice"
     | other => other

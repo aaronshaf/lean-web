@@ -52,6 +52,13 @@ inductive Spec.Memarg_ok : MemArg → AddrType → Nat → Prop where
       m.toNat < 2 ^ Spec.size at_.toNumType →
       Spec.Memarg_ok { ALIGN := n, OFFSET := m : MemArg } at_ N
 
+/-- `|-%:%->%` -/
+inductive Spec.Memarg_ok_atomic : MemArg → AddrType → Nat → Prop where
+  | mk {n : uN 32} {m : uN 64} {at_ : AddrType} {N : Nat} :
+      ((2 ^ n.toNat : Nat) : Rat) = (N : Rat) / (8 : Rat) →
+      m.toNat < 2 ^ Spec.size at_.toNumType →
+      Spec.Memarg_ok_atomic { ALIGN := n, OFFSET := m : MemArg } at_ N
+
 def Spec.is_packtype (zt : StorageType) : Bool :=
   decide (zt ≠ (Spec.unpack zt).toStorageType)
 

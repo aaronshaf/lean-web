@@ -10,6 +10,16 @@ set_option linter.unusedVariables false
 
 namespace Wasm
 
+/-- What becomes of the clauses of `$aligned`. -/
+def Spec.aligned_tried (i : Nat) (N : Nat) : List (Tried Bool) :=
+  [
+    if N ≠ 0 then if (8 * i) % N = 0 then .taken (some true) else .no else .undefined,
+    .taken (some false)]
+
+/-- `$aligned` is what the first clause gives that applies. -/
+theorem Spec.aligned_eq_first (nat : Nat) (N : Nat) : some (Spec.aligned nat N) = firstTaken (Spec.aligned_tried nat N) := by
+  tried Spec.aligned Spec.aligned_tried
+
 /-- What becomes of the clauses of `$bitand`. -/
 def Spec.bitand_tried (bit : Bit) (bit' : Bit) : List (Tried Bit) :=
   [
@@ -817,6 +827,16 @@ def Spec.irem__tried : (N : Nat) → Sx → iN N → iN N → List (Tried (Optio
 theorem Spec.irem__eq_first (N : Nat) (sx : Sx) (i : iN N) (i_1 : iN N) : Spec.irem_ N sx i i_1 = firstTaken (Spec.irem__tried N sx i i_1) := by
   tried Spec.irem_ Spec.irem__tried
 
+/-- What becomes of the clauses of `$is_shared`. -/
+def Spec.is_shared_tried (z : State) (x : MemIdx) : List (Tried Bool) :=
+  [
+    (match (Spec.fof z).MODULE.MEMS[x.toNat]? with | some memaddr => (match (Spec.sof z).MEMS[memaddr]? with | some meminst => if meminst.TYPE.share? = some Share.SHARED then .taken (some true) else .no | none => .undefined) | none => .undefined),
+    .taken (some false)]
+
+/-- `$is_shared` is what the first clause gives that applies. -/
+theorem Spec.is_shared_eq_first (state : State) (memidx : MemIdx) : Spec.is_shared state memidx = firstTaken (Spec.is_shared_tried state memidx) := by
+  tried Spec.is_shared Spec.is_shared_tried
+
 /-- What becomes of the clauses of `$iswizzle_lane_`. -/
 def Spec.iswizzle_lane__tried (N : Nat) (cs : List (iN N)) (i : iN N) : List (Tried (iN N)) :=
   [
@@ -1060,6 +1080,24 @@ def Spec.subst_typevar_tried : TypeVar → List TypeVar → List TypeUse → Lis
 theorem Spec.subst_typevar_eq_first (typevar : TypeVar) (x : List TypeVar) (x_1 : List TypeUse) : Spec.subst_typevar typevar x x_1 = firstTaken (Spec.subst_typevar_tried typevar x x_1) := by
   tried Spec.subst_typevar Spec.subst_typevar_tried
 
+/-- What becomes of the clauses of `$tearing`. -/
+def Spec.tearing_tried : NumType → Nat → Nat → List (Tried (Option Notears))
+  | NumType.I32, N, i =>
+    [
+      if N ≠ 0 then if (8 * i) % N = 0 then if N ≤ 32 then .taken (some (some Notears.NOTEARS)) else .no else .no else .undefined,
+      .taken (some none)]
+  | NumType.I64, N, i =>
+    [
+      if N ≠ 0 then if (8 * i) % N = 0 then if N ≤ 32 then .taken (some (some Notears.NOTEARS)) else .no else .no else .undefined,
+      .taken (some none)]
+  | nt, N, i =>
+    [
+      .taken (some none)]
+
+/-- `$tearing` is what the first clause gives that applies. -/
+theorem Spec.tearing_eq_first (numtype : NumType) (N : Nat) (nat : Nat) : some (Spec.tearing numtype N nat) = firstTaken (Spec.tearing_tried numtype N nat) := by
+  tried Spec.tearing Spec.tearing_tried
+
 /-- What becomes of the clauses of `$trunc__`. -/
 def Spec.trunc___tried : (N : Nat) → (N' : Nat) → Sx → fN N → List (Tried (Option (iN N')))
   | N, N', Sx.U, fN.POS (FNMag.NAN n h) =>
@@ -1134,7 +1172,8 @@ theorem Spec.zeroes_eq_first (x : List Bit) : some (Spec.zeroes x) = firstTaken 
 /-- The functions where an undefined premise leads from one clause to another, each with the functions, relations and grammars
 that use it. -/
 def Spec.withUndefinedPremises : List (String × List String) :=
-  [("demote__", ["cvtop__", "lcvtop__"]),
+  [("aligned", ["Step", "Step_pure", "Step_read", "Step_shared"]),
+   ("demote__", ["cvtop__", "lcvtop__"]),
    ("fceil_", ["unop_", "vunop_"]),
    ("fexp_", ["ieee_"]),
    ("ffloor_", ["unop_", "vunop_"]),
@@ -1151,13 +1190,15 @@ def Spec.withUndefinedPremises : List (String × List String) :=
    ("imax_", ["vbinop_"]),
    ("imin_", ["vbinop_"]),
    ("inv_fmagbits_", ["inv_fbits_"]),
-   ("inv_signed_", ["BiN", "Step", "TiN", "extend__", "iadd_sat_", "idiv_", "iextend_", "iq15mulr_sat_", "irelaxed_q15mulr_", "irem_", "isub_sat_", "narrow__", "trunc__", "trunc_sat__"]),
+   ("inv_signed_", ["BiN", "Step", "Step_shared", "TiN", "extend__", "iadd_sat_", "idiv_", "iextend_", "iq15mulr_sat_", "irelaxed_q15mulr_", "irem_", "isub_sat_", "narrow__", "trunc__", "trunc_sat__"]),
    ("irelaxed_q15mulr_", ["vbinop_"]),
    ("irelaxed_swizzle_lane_", ["vswizzlop_"]),
+   ("is_shared", ["Step", "Step_read", "Step_shared", "mem", "sharedmem", "with_mem"]),
    ("promote__", ["cvtop__", "lcvtop__"]),
    ("relaxed_trunc__", ["lcvtop__"]),
    ("sat_s_", ["iadd_sat_", "iq15mulr_sat_", "isub_sat_", "narrow__", "trunc_sat__"]),
-   ("signed_", ["convert__", "extend__", "iabs_", "iadd_sat_", "idiv_", "iextend_", "ige_", "igt_", "ile_", "ilt_", "imax_", "imin_", "iq15mulr_sat_", "irelaxed_swizzle_lane_", "irem_", "isub_sat_", "narrow__"]),
+   ("signed_", ["Step_shared", "convert__", "extend__", "iabs_", "iadd_sat_", "idiv_", "iextend_", "ige_", "igt_", "ile_", "ilt_", "imax_", "imin_", "iq15mulr_sat_", "irelaxed_swizzle_lane_", "irem_", "isub_sat_", "narrow__"]),
+   ("tearing", ["Step_shared"]),
    ("trunc__", ["cvtop__", "relaxed_trunc__"])]
 
 end Wasm

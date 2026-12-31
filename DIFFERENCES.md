@@ -1522,6 +1522,34 @@ The reference is the source of the core specification in SpecTec, at the commit 
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 29 2026.
 - **Tests**: `Wasm.Test.Conversions.negative_numbers_have_several_bytes`, `sN_differs`, `rest_of_a_fraction`, `fraction_of_a_number`; `cargo xtask gen`, which stops at a conversion of which no theorem says that it changes nothing.
 
+## WebAssembly's proposals
+
+The reference for each is the proposal's own document or source at its pin. Each difference is in the change that brings the proposal into the core's source, `subprojects/wasm/spec-data/wasm/20261211/proposals.txt`. None of them is in what release 3.0 has.
+
+### The opcodes of wide arithmetic (`5.3-binary.instructions`, `Binstr/num-wide`), and two slips beside them
+
+- **The reference**: `0xFC` 13 to 16 in the proposal's source, which are four other instructions of release 3.0. The proposal's own overview has 19 to 22, so its two parts disagree.
+- **Here** ([wasm-wide-arithmetic](docs/spec-issues/wasm-wide-arithmetic.md)): 19 to 22. The page has the two others that the results show, a number of 64 bits where one of 128 has to be, and one result where there are two. The third one no program can see: it is in [open-points](docs/open-points.md#webassemblys-proposals).
+- **Who does so**: SpiderMonkey 162.0.2 and JavaScriptCore 331672, both without a flag, run on Dec 31 2026. They validate a module with each of the four numbers of the overview and give the sum, the difference and the two products, and to both 13 to 16 are `elem.drop`, `table.copy`, `table.grow` and `table.size`. V8 (Node 26.15.1) has no such proposal and refuses the modules, so its profile is without it (spec 016 FR4).
+- **Approval**: vjeux's rule above, Dec 28 2026. The decisions inbox, Dec 31 2026: it covers a proposal where every engine that has it agrees.
+- **Tests**: `Wasm.Test.Proposals.wide_arithmetic`, `Wasm.Sentences.wide_addition`, `wide_subtraction`, `wide_multiplication`.
+
+### How far a delegated exception goes (the document on legacy exceptions, `exec.rst`), and three slips beside it
+
+- **The reference**: by the formula `delegate 1` throws inside of block 0. A clause that catches everything has a tag, a clause holds the address of its tag and is compared as if it were an index, and what comes out of a call is the address of the tag.
+- **Here** ([wasm-legacy-exceptions](docs/spec-issues/wasm-legacy-exceptions.md)): it throws outside of block 0, as the index says; a clause has the index of its tag, or none; and the exception comes out. What the page has of the text format, no engine shows: it is in [open-points](docs/open-points.md#webassemblys-proposals).
+- **Who does so**: V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, run on Dec 31 2026, for all four; and the suite beside the document.
+- **Approval**: vjeux's rule above, Dec 28 2026. Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `Wasm.Test.Proposals.legacy_exceptions`.
+
+### Lengths, waits and results of shared memories (the threads proposal, `document/core/`)
+
+- **The reference**: a new shared memory has its length in pages, and accesses compare it with bytes; its type gets a length in bytes, where limits are in pages; it grows above its maximum; a read-modify-write gives the new value; a wait without an end runs out of time at once; and waking gives the length of the memory. In each of these the proposal says something else in another place, which the page names.
+- **Here** ([wasm-threads-slips](docs/spec-issues/wasm-threads-slips.md)): a length is in bytes and a type in pages, a memory grows to its maximum, the value that was read is given, such a wait ends only when somebody wakes the thread, and a wake gives the number of threads. What the page has beside these and no program can see is in [open-points](docs/open-points.md#webassemblys-proposals).
+- **Who does so**: V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672, run on Dec 31 2026 with a program for each place, the wait with a second thread.
+- **Approval**: vjeux's rule above, Dec 28 2026. Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `Wasm.Test.Proposals.threads`, `waiting_alone_traps`, `Wasm.Test.Threads.a_lock_has_one_owner`.
+
 ## AV1
 
 The reference is AV1's specification, last modified on 2023-06-12. It may not be quoted here, so an entry says in our words what is there, with its section. A slip of the text is a correction in `subprojects/codecs/crates/codecs-notation/src/corrections.txt`, or in `readings.txt` beside it for a sentence, by its place and with the name of its page: the reader reads the text as it is, prints it back with its slips, and the generated Lean is from the text with these changes. What decoders do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#av1): it is a rule of our decoder, and the text's rules are the default.

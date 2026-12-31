@@ -358,10 +358,14 @@ inductive Spec.Tglobaltype_ : (I : IdCtxt) → List String → GlobalType → Pr
 
 /-- `Tmemtype_` -/
 inductive Spec.Tmemtype_ : (I : IdCtxt) → List String → MemType → Prop where
-  | mk {I : IdCtxt} {at_ : AddrType} {lim : Limits} {bs bs_1 : List String} :
+  | PAGE {I : IdCtxt} {at_ : AddrType} {lim : Limits} {bs bs_1 : List String} :
       Spec.Taddrtype bs at_ →
       Spec.Tlimits bs_1 lim →
-      Spec.Tmemtype_ I (bs ++ bs_1) (MemType.PAGE at_ lim)
+      Spec.Tmemtype_ I (bs ++ bs_1) (MemType.PAGE at_ lim none)
+  | PAGE_SHARED {I : IdCtxt} {at_ : AddrType} {lim : Limits} {bs bs_1 : List String} :
+      Spec.Taddrtype bs at_ →
+      Spec.Tlimits bs_1 lim →
+      Spec.Tmemtype_ I (bs ++ bs_1 ++ ["shared"]) (MemType.PAGE at_ lim (some Share.SHARED))
 
 /-- `Ttabletype_` -/
 inductive Spec.Ttabletype_ : (I : IdCtxt) → List String → TableType → Prop where

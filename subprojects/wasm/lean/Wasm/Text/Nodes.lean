@@ -303,7 +303,9 @@ def globaltype (s : Scope) (nodes : List Node) : P (GlobalType × List Node) := 
 def memtype (nodes : List Node) : P (MemType × List Node) := do
   let (at_, rest) := addrtype nodes
   let (lim, rest) ← limits rest
-  pure (.PAGE at_ lim, rest)
+  match rest with
+  | .atom ⟨"shared", .word, _⟩ :: rest => pure (.PAGE at_ lim (some .SHARED), rest)
+  | _ => pure (.PAGE at_ lim none, rest)
 
 def tabletype (s : Scope) (nodes : List Node) : P (TableType × List Node) := do
   let (at_, rest) := addrtype nodes

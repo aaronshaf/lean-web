@@ -291,7 +291,32 @@ end Numbered
 theorem lane_is (c : Wasm.uN 8) : uN.mk? 8 (BitVec.setWidth 32 c).toNat = some c :=
   uN.mk?_eq_some.mpr (by rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega)])
 
-/-! ## The two instructions with 16 bytes behind the number -/
+/-! ## The two instructions with 16 bytes behind the number, and the one with a byte that is 0 -/
+
+/-- One certain byte. -/
+def exactly (b : Byte) (why : Malformed) : Reading Unit := Bbyte.check (fun b' => if b' = b then some () else none) why
+
+theorem exactly_derives {b : Byte} {why : Malformed} {bs : List Byte} {u : Unit} : (exactly b why).derives bs u ↔ bs = [b] := by
+  constructor
+  · rintro ⟨b', ⟨g⟩, e⟩
+    dsimp only at e
+    split at e
+    · next h => rw [h]
+    · cases e
+  · rintro rfl; exact ⟨b, .mk, ite_eq_left rfl⟩
+
+/-- `atomic.fence` -/
+def fence : Numbered 0xFE :=
+  ⟨3, (exactly 0x00 .fenceByte).map fun _ => .ATOMIC_FENCE, by
+    rintro bs _ _ g_0 ⟨_, g, rfl⟩
+    obtain rfl := exactly_derives.mp g
+    exact .ATOMIC_FENCE g_0⟩
+
+theorem fence_complete {bs : List Byte} {rows : List (Numbered 0xFE)} (found : rows.find? (·.number == 3) = some fence)
+    (g_0 : Spec.Bu32 bs (BitVec.ofNat 32 3)) :
+    ∃ (k : U32) (b_1 b_2 : List Byte) (row : Numbered 0xFE), bs ++ [0x00] = b_1 ++ b_2 ∧ Spec.Bu32 b_1 k ∧
+      rows.find? (·.number == k.toNat) = some row ∧ row.rest.derives b_2 .ATOMIC_FENCE :=
+  Numbered.Complete.intro rfl g_0 found ⟨(), exactly_derives.mpr rfl, rfl⟩
 
 /-- `n` values, one after the other. -/
 def times {α : Type} (n : Nat) (r : Reading α) : Reading (List α) := ⟨Reader.times r.read n [], _, fun m => (r.reads m).times n⟩

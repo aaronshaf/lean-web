@@ -156,6 +156,54 @@ instance : (a1 : NumType) → DecidableEq (BinOp a1)
   | NumType.F32 => inferInstanceAs (DecidableEq (BinOp.Fnn Fnn.F32))
   | NumType.F64 => inferInstanceAs (DecidableEq (BinOp.Fnn Fnn.F64))
 
+abbrev Wideop_.Inn.ADD128_ok (inn : Inn) : Prop :=
+  Spec.sizenn inn.toNumType = 64
+
+abbrev Wideop_.Inn.SUB128_ok (inn : Inn) : Prop :=
+  Spec.sizenn inn.toNumType = 64
+
+/-- `wideop_` -/
+inductive Wideop_.Inn (inn : Inn) : Type where
+  | ADD128 (h : Wideop_.Inn.ADD128_ok inn)
+  | SUB128 (h : Wideop_.Inn.SUB128_ok inn)
+deriving DecidableEq
+
+/-- `wideop_` -/
+@[reducible] def Wideop_ : NumType → Type
+  | NumType.I32 => Wideop_.Inn AddrType.I32
+  | NumType.I64 => Wideop_.Inn AddrType.I64
+  | NumType.F32 => Empty
+  | NumType.F64 => Empty
+
+instance : (a1 : NumType) → DecidableEq (Wideop_ a1)
+  | NumType.I32 => inferInstanceAs (DecidableEq (Wideop_.Inn AddrType.I32))
+  | NumType.I64 => inferInstanceAs (DecidableEq (Wideop_.Inn AddrType.I64))
+  | NumType.F32 => inferInstanceAs (DecidableEq Empty)
+  | NumType.F64 => inferInstanceAs (DecidableEq Empty)
+
+abbrev ExtWideop_.Inn.MUL_WIDE_ok (inn : Inn) (sx : Sx) : Prop :=
+  Spec.sizenn inn.toNumType = 64
+
+/-- `extwideop_` -/
+structure ExtWideop_.Inn (inn : Inn) : Type where
+  MUL_WIDE ::
+  sx : Sx
+  h : ExtWideop_.Inn.MUL_WIDE_ok inn sx
+deriving DecidableEq
+
+/-- `extwideop_` -/
+@[reducible] def ExtWideop_ : NumType → Type
+  | NumType.I32 => ExtWideop_.Inn AddrType.I32
+  | NumType.I64 => ExtWideop_.Inn AddrType.I64
+  | NumType.F32 => Empty
+  | NumType.F64 => Empty
+
+instance : (a1 : NumType) → DecidableEq (ExtWideop_ a1)
+  | NumType.I32 => inferInstanceAs (DecidableEq (ExtWideop_.Inn AddrType.I32))
+  | NumType.I64 => inferInstanceAs (DecidableEq (ExtWideop_.Inn AddrType.I64))
+  | NumType.F32 => inferInstanceAs (DecidableEq Empty)
+  | NumType.F64 => inferInstanceAs (DecidableEq Empty)
+
 /-- `testop_` -/
 structure TestOp.Inn (inn : Inn) : Type where
   EQZ ::
@@ -1016,6 +1064,16 @@ inductive VLoadOp (vectype : VecType) : Type where
   | SHAPE_X (sz : Sz) (M : Dim) (sx : Sx) (h : VLoadOp.SHAPE_X_ok vectype sz M sx)
   | SPLAT (sz : Sz)
   | ZERO (sz : Sz) (h : VLoadOp.ZERO_ok vectype sz)
+deriving DecidableEq
+
+/-- `atop` -/
+inductive Atop : Type where
+  | ADD
+  | SUB
+  | AND
+  | OR
+  | XOR
+  | XCHG
 deriving DecidableEq
 
 /-- `blocktype` -/

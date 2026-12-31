@@ -62,6 +62,14 @@ const WORDS: &[(&str, &str, &str)] = &[
     ("malformed", "mismatchingLabel", "mismatching label"),
     ("malformed", "inlineType", "inline function type"),
     ("malformed", "starts", "multiple start sections"),
+    ("malformed", "sharedId", "identifier not allowed"),
+    ("malformed", "legacyBeside", "legacy exception handling"),
+    ("invalid", "legacyBeside", "legacy exception handling"),
+    ("invalid", "noCatch", "invalid rethrow label"),
+    ("invalid", "atomicAlignment", "atomic alignment must be natural"),
+    ("invalid", "noMaximum", "shared memory must have maximum"),
+    ("trap", "unaligned", "unaligned atomic"),
+    ("trap", "unshared", "expected shared memory"),
     ("invalid", "constant", "constant expression required"),
     ("invalid", "alignment", "alignment must not be larger than natural"),
     ("invalid", "offset", "offset out of range"),
@@ -97,8 +105,12 @@ const WORDS: &[(&str, &str, &str)] = &[
 ];
 
 /// The words of the reference interpreter for a condition, whose name can have behind it what it is about: `unknown "type" 3`. `at` is how a text
-/// goes on from the place where it is wrong.
+/// goes on from the place where it is wrong, or what an annotation is in.
 pub fn words(kind: &str, condition: &str, at: &str) -> Option<String> {
+    if let "malformed_custom" | "invalid_custom" = kind {
+        let (id, condition) = condition.split_once(' ')?;
+        return of_annotation(kind, id, condition, at);
+    }
     let (name, about) = condition.split_once(' ').unwrap_or((condition, ""));
     let parts: Vec<&str> = about.split('"').map(str::trim).filter(|part| !part.is_empty()).collect();
     let of = |what: &str| {
@@ -136,9 +148,10 @@ pub fn words(kind: &str, condition: &str, at: &str) -> Option<String> {
                 numbers.fold("illegal opcode".to_string(), |words, number| format!("{words} {number:02x}")),
             );
         }
-        ("invalid", "operands") => {
+        ("invalid", "operands" | "leftOver") => {
             let (wanted, there) = about.split_once("] [")?;
-            let words = format!("type mismatch: instruction requires {wanted}] but stack has [{there}");
+            let what = if name == "operands" { "instruction" } else { "block" };
+            let words = format!("type mismatch: {what} requires {wanted}] but stack has [{there}");
             return Some(words.replace(", ", " "));
         }
         ("invalid", "mismatch") => return Some("type mismatch".to_string()),
@@ -158,6 +171,109 @@ pub fn words(kind: &str, condition: &str, at: &str) -> Option<String> {
         _ => {}
     }
     WORDS.iter().find(|(of, own, _)| *of == kind && *own == name).map(|(_, _, words)| (*words).to_string())
+}
+
+/// The conditions of annotations whose words are always the same, each with the id of the annotation, or `contents` for the bytes of a name section.
+const OF_ANNOTATIONS: &[(&str, &str, &str)] = &[
+    ("custom", "sectionNameExpected", "@custom annotation: missing section name"),
+    ("custom", "utf8", "@custom annotation: malformed UTF-8 encoding"),
+    ("custom", "unexpectedToken", "@custom annotation: unexpected token"),
+    ("custom", "sectionKind", "@custom annotation: malformed section kind"),
+    ("custom", "placement", "@custom annotation: malformed placement"),
+    ("custom", "misplacedCustom", "misplaced @custom annotation"),
+    ("name", "nameExpected", "@name annotation: string expected"),
+    ("name", "unexpectedToken", "@name annotation: unexpected token"),
+    ("name", "utf8", "malformed UTF-8 encoding"),
+    ("name", "parameterName", "@name annotation: param names not allowed here"),
+    ("name", "misplacedName", "misplaced @name annotation"),
+    (HINT, "severalHints", "@metadata.code.branch_hint annotation: duplicate annotation"),
+    (HINT, "hintOutside", "@metadata.code.branch_hint annotation: not in a function"),
+    (HINT, "target", "@metadata.code.branch_hint annotation: invalid target"),
+    ("contents", "nameSubsection", "invalid name subsection id"),
+    ("contents", "sectionEnd", "unexpected end of name subsection"),
+    ("contents", "lengthOutOfBounds", "unexpected end of name section"),
+    ("contents", "sectionSize", "name subsection size mismatch"),
+    ("contents", "utf8", "malformed UTF-8 encoding"),
+];
+
+const HINT: &str = "metadata.code.branch_hint";
+
+/// What each subsection of a name section names, by its number.
+const SUBSECTIONS: &[&str] = &[
+    "module",
+    "function",
+    "local",
+    "label",
+    "type",
+    "table",
+    "memory",
+    "global",
+    "elem",
+    "data",
+    "field",
+    "tag",
+    "param",
+    "tag param",
+];
+
+/// The words for an annotation, or for what the contents of a name section say. `within` is the word of the declaration that has the annotation, or
+/// the number of the subsection.
+fn of_annotation(kind: &str, id: &str, condition: &str, within: &str) -> Option<String> {
+    let (name, about) = condition.split_once(' ').unwrap_or((condition, ""));
+    let short = |what: &str| match what {
+        "element segment" => "elem".to_string(),
+        "data segment" => "data".to_string(),
+        "parameter" => "param".to_string(),
+        what => what.to_string(),
+    };
+    let parts: Vec<String> =
+        about.split('"').map(str::trim).filter(|part| !part.is_empty()).map(short).collect();
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    let of_subsection = || SUBSECTIONS.get(within.parse::<usize>().ok()?);
+    Some(match (kind, id, name, &parts[..]) {
+        ("malformed_custom", "name", "severalNames", ["module"]) => {
+            "@name annotation: multiple module".to_string()
+        }
+        ("malformed_custom", "name", "severalNames", ["param"]) if within == "tag" => {
+            "@name annotation: multiple tag param names".to_string()
+        }
+        ("malformed_custom", "name", "severalNames", [what]) => {
+            format!("@name annotation: multiple {what} names")
+        }
+        ("malformed_custom", "name", "severalDeclared", [what]) => {
+            format!("@name annotation: multiple {what}s declared")
+        }
+        ("malformed_custom", "contents", "nameTwice", []) => {
+            format!("custom @name: duplicate {} name", of_subsection()?)
+        }
+        ("malformed_custom", "contents", "nameOrder", []) => {
+            format!("custom @name: {} names out of order", of_subsection()?)
+        }
+        ("malformed_custom", "contents", "nameMapTwice", []) => {
+            format!("custom @name: duplicate {} name map", of_subsection()?)
+        }
+        ("malformed_custom", "contents", "nameMapOrder", []) => {
+            format!("custom @name: {} name maps out of order", of_subsection()?)
+        }
+        ("invalid_custom", "contents", "index", [what, x]) => {
+            format!("custom @name: invalid {what} index {x}")
+        }
+        ("invalid_custom", "contents", "inner", [what, y, whose, x]) => {
+            format!("custom @name: invalid {what} index {y} for {whose} {x}")
+        }
+        ("invalid_custom", "contents", "noStructure", [x]) => format!("custom @name: non-struct type {x}"),
+        ("invalid_custom", "contents", "noFunctionType", [x]) => {
+            format!("custom @name: non-function type {x}")
+        }
+        _ => {
+            let is_invalid = name == "target";
+            let (_, _, words) = OF_ANNOTATIONS
+                .iter()
+                .find(|(of, own, _)| *of == id && *own == name)
+                .filter(|_| (kind == "invalid_custom") == is_invalid)?;
+            (*words).to_string()
+        }
+    })
 }
 
 #[cfg(test)]

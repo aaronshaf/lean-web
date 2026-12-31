@@ -12,15 +12,15 @@ namespace Wasm
 inductive Spec.Context_ok : Context → Prop where
   | mk {C : Context} {n : Nat} {dts : List DefType} {jts : List TagType} {gts : List GlobalType} {mts : List MemType}
       {tts : List TableType} {dt_Fs : List DefType} {oks : List DataType} {ets : List ElemType} {lcts : List LocalType}
-      {tss : List (List ValType)} {t's? : Option (List ValType)} {xs : List Idx} {m : Nat} {sts : List SubType}
-      {C_0 : Context} {t_1s t_2s : List ValType} :
+      {tss : List (List ValType)} {t's? : Option (List ValType)} {xs : List Idx} {n_cs : List Nat} {m : Nat}
+      {sts : List SubType} {C_0 : Context} {t_1s t_2s : List ValType} :
       dts.length = n →
       sts.length = m →
-      C = { TYPES := dts, TAGS := jts, GLOBALS := gts, MEMS := mts, TABLES := tts, FUNCS := dt_Fs, DATAS := oks, ELEMS := ets, LOCALS := lcts, LABELS := tss.map fun ts => ts, RETURN := t's?.map fun t's => t's, REFS := xs, RECS := sts : Context } →
-      C_0 = { TYPES := dts, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } →
+      C = { TYPES := dts, TAGS := jts, GLOBALS := gts, MEMS := mts, TABLES := tts, FUNCS := dt_Fs, DATAS := oks, ELEMS := ets, LOCALS := lcts, LABELS := tss.map fun ts => ts, RETURN := t's?.map fun t's => t's, REFS := xs, CATCHES := n_cs, RECS := sts : Context } →
+      C_0 = { TYPES := dts, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } →
       (∀ dt i, (dt, i) ∈ dts.zipIdx → 0 + i ≤ dts.length) →
-      (∀ dt i, (dt, i) ∈ dts.zipIdx → Spec.Deftype_ok { TYPES := (dts.drop 0).take i, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } dt) →
-      (∀ st i_1, (st, i_1) ∈ sts.zipIdx → Spec.Subtype_ok2 { TYPES := dts, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := sts : Context } st (OkTypeNat.OK i_1)) →
+      (∀ dt i, (dt, i) ∈ dts.zipIdx → Spec.Deftype_ok { TYPES := (dts.drop 0).take i, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } dt) →
+      (∀ st i_1, (st, i_1) ∈ sts.zipIdx → Spec.Subtype_ok2 { TYPES := dts, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := sts : Context } st (OkTypeNat.OK i_1)) →
       (∀ jt ∈ jts, Spec.Tagtype_ok C_0 jt) →
       (∀ gt ∈ gts, Spec.Globaltype_ok C_0 gt) →
       (∀ mt ∈ mts, Spec.Memtype_ok C_0 mt) →

@@ -741,6 +741,36 @@ inductive Spec.Telemtable_ : (I : IdCtxt) → (J : IdCtxt) → List String → L
       Spec.Tdecldots_ I J (["(", "table"] ++ bs?.getD [] ++ bs_1 ++ bs_5 ++ bs_5 ++ bs_2 ++ [")", "(", "elem", "(", "table"] ++ bs_6 ++ [")", "(", "i64.const", "0", ")", "func"] ++ bs_3s.flatten ++ [")"]) vs →
       Spec.Telemtable_ I J (["(", "table"] ++ bs?.getD [] ++ bs_1 ++ bs_2 ++ ["(", "elem"] ++ bs_3s.flatten ++ [")", ")"]) vs
 
+/-- `Timports_` -/
+inductive Spec.Timports_ : (I : IdCtxt) → (J : IdCtxt) → List String → List (Decl × IdCtxt) → Prop where
+
+/-- Any number of `Timports_`, some of which can be written as one. -/
+inductive Spec.Timports_.many : (I : IdCtxt) → (J : IdCtxt) → List String → List (List (Decl × IdCtxt)) → Prop where
+  | nil {I : IdCtxt} {J : IdCtxt} :
+      Spec.Timports_.many I J [] []
+  | cons {I : IdCtxt} {J : IdCtxt} {first rest : List String} {value : List (Decl × IdCtxt)} {values : List (List (Decl × IdCtxt))} :
+      Spec.Timports_ I J first value →
+      Spec.Timports_.many I J rest values →
+      Spec.Timports_.many I J (first ++ rest) ([value] ++ values)
+  | abbrev_import {I J : IdCtxt} {nm_1 : Name} {nm_2s : List Name} {bs : List String} {bs_1s bs_2s : List (List String)}
+      {vs : List (ExternType × IdCtxt)} {vss : List (List (Decl × IdCtxt))} {rest : List String} :
+      Lexeme Spec.Tname bs nm_1 →
+      nm_2s.length = bs_1s.length →
+      nm_2s.length = bs_2s.length →
+      nm_2s.length = vs.length →
+      (∀ nm_2 bs_1, (nm_2, bs_1) ∈ List.zip nm_2s bs_1s → Lexeme Spec.Tname bs_1 nm_2) →
+      (∀ bs_2 v, (bs_2, v) ∈ List.zip bs_2s vs → Spec.Texterntype_ I bs_2 v) →
+      Spec.Timports_.many I J (((List.zip bs_1s bs_2s).map fun (bs_3, bs_4) => ["(", "import"] ++ bs ++ bs_3 ++ bs_4 ++ [")"]).flatten ++ rest) vss →
+      Spec.Timports_.many I J (["(", "import"] ++ bs ++ ((List.zip bs_1s bs_2s).map fun (bs_1, bs_2) => ["(", "item"] ++ bs_1 ++ bs_2 ++ [")"]).flatten ++ [")"] ++ rest) vss
+  | abbrev_import_2 {I J : IdCtxt} {nm_1 : Name} {nm_2s : List Name} {bs : List String} {bs_1s : List (List String)}
+      {bs_2 : List String} {v : ExternType × IdCtxt} {vss : List (List (Decl × IdCtxt))} {rest : List String} :
+      Lexeme Spec.Tname bs nm_1 →
+      nm_2s.length = bs_1s.length →
+      (∀ nm_2 bs_1, (nm_2, bs_1) ∈ List.zip nm_2s bs_1s → Lexeme Spec.Tname bs_1 nm_2) →
+      Spec.Texterntype_ I bs_2 v →
+      Spec.Timports_.many I J ((bs_1s.map fun bs_3 => ["(", "import"] ++ bs ++ bs_3 ++ bs_2 ++ [")"]).flatten ++ rest) vss →
+      Spec.Timports_.many I J (["(", "import"] ++ bs ++ (bs_1s.map fun bs_1 => ["(", "item"] ++ bs_1 ++ [")"]).flatten ++ bs_2 ++ [")"] ++ rest) vss
+
 /-- `Tdecldots_` -/
 inductive Spec.Tdecldots_ : (I : IdCtxt) → (J : IdCtxt) → List String → List (Decl × IdCtxt) → Prop where
   | mk {I J : IdCtxt} :
@@ -797,6 +827,13 @@ inductive Spec.Tdecldots_ : (I : IdCtxt) → (J : IdCtxt) → List String → Li
       {bs bs_1 : List String} :
       I_1s.length = decl_1s.length →
       Spec.Telemtable_ I J bs ((List.zip I_1s decl_1s).map fun (I_1, decl_1) => (decl_1, I_1)) →
+      I_2s.length = decl_2s.length →
+      Spec.Tdecldots_ I (J ++ Spec.concat_idctxt I_1s) bs_1 ((List.zip I_2s decl_2s).map fun (I_2, decl_2) => (decl_2, I_2)) →
+      Spec.Tdecldots_ I J (bs ++ bs_1) (((List.zip I_1s decl_1s).map fun (I_1_1, decl_1_1) => (decl_1_1, I_1_1)) ++ ((List.zip I_2s decl_2s).map fun (I_2_1, decl_2_1) => (decl_2_1, I_2_1)))
+  | decldots_9 {I J : IdCtxt} {I_1s : List IdCtxt} {decl_1s : List Decl} {I_2s : List IdCtxt} {decl_2s : List Decl}
+      {bs bs_1 : List String} :
+      I_1s.length = decl_1s.length →
+      Spec.Timports_ I J bs ((List.zip I_1s decl_1s).map fun (I_1, decl_1) => (decl_1, I_1)) →
       I_2s.length = decl_2s.length →
       Spec.Tdecldots_ I (J ++ Spec.concat_idctxt I_1s) bs_1 ((List.zip I_2s decl_2s).map fun (I_2, decl_2) => (decl_2, I_2)) →
       Spec.Tdecldots_ I J (bs ++ bs_1) (((List.zip I_1s decl_1s).map fun (I_1_1, decl_1_1) => (decl_1_1, I_1_1)) ++ ((List.zip I_2s decl_2s).map fun (I_2_1, decl_2_1) => (decl_2_1, I_2_1)))

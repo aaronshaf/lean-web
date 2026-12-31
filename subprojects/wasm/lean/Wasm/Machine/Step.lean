@@ -17,7 +17,7 @@ def blockShape (home : Instance) : BlockType → Option (Nat × Nat)
     | _ => none
 
 /-- Into a block whose label takes `arity` values, with `params` values of the stack in it. -/
-def enter (c : Config) (params arity : Nat) (again body : List Instr) (handler : Option (List Catch) := none) : Next :=
+def enter (c : Config) (params arity : Nat) (again body : List Instr) (handler : Handler := .none) : Next :=
   let f := c.frame
   .step { c with frame := { f with blocks := ⟨arity, again, f.vals.drop params, f.code, handler⟩ :: f.blocks, vals := f.vals.take params, code := body } }
 
@@ -60,17 +60,30 @@ def clauseFor (tags : Array TagAddr) (a : ExnAddr) (e : Exn) : List Catch → Op
   | .CATCH_ALL l :: _ => some (l.toNat, [])
   | .CATCH_ALL_REF l :: _ => some (l.toNat, [.REF_EXN_ADDR a])
 
-/-- Out of the innermost block or function with an exception, or to the clause of its handler. The label of a clause is one outside of the block. -/
+/-- The clause of a legacy `try` that takes an exception: the values that it begins with, and its instructions. -/
+def legacyFor (tags : Array TagAddr) (e : Exn) : List Clause → Option (List Val × List Instr)
+  | [] => none
+  | .CATCH x body :: cs => if tags[x.toNat]? = some e.tag then some (e.fields.reverse, body) else legacyFor tags e cs
+  | .CATCH_ALL body :: _ => some ([], body)
+
+/-- Out of the innermost block or function with an exception, or to the clause of its handler. The label of a clause of a `try_table` is one outside of the block. A clause of a legacy `try` runs inside of the
+block, whose handler from then on is the exception that was caught; and `delegate` leaves so many blocks more. -/
 def throwing (c : Config) (a : ExnAddr) : Option Next := do
   let e ← c.store.exns[a]?
   let f := c.frame
   let again : List Instr := [.REF_EXN_ADDR a, .THROW_REF]
   match f.blocks with
   | b :: blocks =>
-    let c := { c with frame := { f with blocks := blocks, vals := b.below, code := b.rest } }
-    match b.handler.bind (clauseFor f.home.tags a e) with
-    | some (l, vals) => branch c l vals
-    | none => some (.step { c with frame := { c.frame with vals := [], code := again } })
+    let on (blocks : List Block) : Option Next := some (.step { c with frame := { f with blocks := blocks, vals := [], code := again } })
+    match b.handler with
+    | .none | .caught _ => on blocks
+    | .table cs => match clauseFor f.home.tags a e cs with
+      | some (l, vals) => branch { c with frame := { f with blocks := blocks, vals := b.below, code := b.rest } } l vals
+      | none => on blocks
+    | .legacy cs => match legacyFor f.home.tags e cs with
+      | some (vals, body) => some (.step { c with frame := { f with blocks := { b with handler := .caught a } :: blocks, vals := vals, code := body } })
+      | none => on blocks
+    | .delegate l => on (blocks.drop l)
   | [] => match c.callers with
     | [] => some (.done c.store (.exception a))
     | g :: callers => some (.step { c with frame := { g with vals := [], code := again }, callers := callers, depth := c.depth - 1 })
@@ -80,8 +93,7 @@ def compute (P : Profile) (i : Instr) (c : Config) : Option Next := do
   let (out, vs) ← numeric P.choices i c.frame.vals
   match out with
   | .error why => c.trap why
-  | .ok [v] => some (.step (c.put (v :: vs)))
-  | .ok vals => some (.ask (vals.map fun v => c.put (v :: vs)))
+  | .ok r => if r.count = 1 then do some (.step (c.put ((← r.get 0) :: vs))) else some (.ask (r.map fun v => c.put (v :: vs)))
 
 /-- The entry of a table that is called: it has to be a function of this type. -/
 def callee (c : Config) (x : Idx) (tu : TypeUse) (v : Val) : Option (Except Trap FuncAddr) := do
@@ -98,9 +110,10 @@ def callee (c : Config) (x : Idx) (tu : TypeUse) (v : Val) : Option (Except Trap
 
 /-- Which function has the rules of an instruction. -/
 inductive Family where
-  | memory | table | heap | other
+  | memory | table | heap | atomic | other
 
 def family : Instr → Family
+  | .ATOMIC_LOAD .. | .ATOMIC_STORE .. | .ATOMIC_RMW .. | .ATOMIC_CMPXCHG .. | .MEMORY_NOTIFY .. | .MEMORY_WAIT .. | .ATOMIC_FENCE => .atomic
   | .LOAD .. | .STORE .. | .VLOAD .. | .VLOAD_LANE .. | .VSTORE .. | .VSTORE_LANE .. | .MEMORY_SIZE _ | .MEMORY_GROW _ | .MEMORY_FILL _ | .MEMORY_COPY .. | .MEMORY_INIT .. | .DATA_DROP _ => .memory
   | .TABLE_GET _ | .TABLE_SET _ | .TABLE_SIZE _ | .TABLE_GROW _ | .TABLE_FILL _ | .TABLE_COPY .. | .TABLE_INIT .. | .ELEM_DROP _ => .table
   | .REF_NULL _ | .REF_FUNC _ | .REF_IS_NULL | .REF_AS_NON_NULL | .REF_EQ | .REF_TEST _ | .REF_CAST _ | .REF_I31 | .I31_GET _ | .EXTERN_CONVERT_ANY | .ANY_CONVERT_EXTERN | .STRUCT_NEW _ | .STRUCT_NEW_DEFAULT _
@@ -119,7 +132,9 @@ def exec (P : Profile) (i : Instr) (c : Config) : Option Next := do
   | .BLOCK bt body, _ => do let (m, n) ← blockShape f.home bt; some (enter c m n [] body)
   | .LOOP bt body, _ => do let (m, _) ← blockShape f.home bt; some (enter c m m [.LOOP bt body] body)
   | .IF_ELSE bt first second, .CONST .I32 n :: vs => do let (m, k) ← blockShape f.home bt; some (enter (c.put vs) m k [] (if n.toNat ≠ 0 then first else second))
-  | .TRY_TABLE bt cs body, _ => do let (m, n) ← blockShape f.home bt; some (enter c m n [] body (some cs))
+  | .TRY_TABLE bt cs body, _ => do let (m, n) ← blockShape f.home bt; some (enter c m n [] body (.table cs))
+  | .TRY bt body cs, _ => do let (m, n) ← blockShape f.home bt; some (enter c m n [] body (.legacy cs))
+  | .TRY_DELEGATE bt body l, _ => do let (m, n) ← blockShape f.home bt; some (enter c m n [] body (.delegate l.toNat))
   | .BR l, vs => branch c l.toNat vs
   | .BR_IF l, .CONST .I32 n :: vs => if n.toNat ≠ 0 then branch c l.toNat vs else some (.step (c.put vs))
   | .BR_TABLE ls l, .CONST .I32 n :: vs => branch c ((ls[n.toNat]?).getD l).toNat vs
@@ -148,6 +163,15 @@ def exec (P : Profile) (i : Instr) (c : Config) : Option Next := do
     throwing c' c.store.exns.size
   | .THROW_REF, .REF_NULL_ADDR :: _ => c.trap .nullException
   | .THROW_REF, .REF_EXN_ADDR a :: _ => throwing c a
+  | .RETHROW l, _ => do match (← f.blocks[l.toNat]?).handler with
+    | .caught a => throwing c a
+    | _ => none
+  | .WIDEOP nt op, v_4 :: v_3 :: v_2 :: v_1 :: vs => do
+    let (low, high) ← Spec.wideop__ nt op (← num? nt v_1) (← num? nt v_2) (← num? nt v_3) (← num? nt v_4)
+    some (.step (c.put (.CONST nt high :: .CONST nt low :: vs)))
+  | .EXTWIDEOP nt op, v_2 :: v_1 :: vs => do
+    let (low, high) ← Spec.extwideop__ nt op (← num? nt v_1) (← num? nt v_2)
+    some (.step (c.put (.CONST nt high :: .CONST nt low :: vs)))
   -- An address is a value, which an exception on its way and the call of a function from outside have in the code.
   | .REF_EXN_ADDR a, vs => some (.step (c.put (.REF_EXN_ADDR a :: vs)))
   | .REF_FUNC_ADDR a, vs => some (.step (c.put (.REF_FUNC_ADDR a :: vs)))
@@ -162,6 +186,7 @@ def exec (P : Profile) (i : Instr) (c : Config) : Option Next := do
     | .memory => memory P i c
     | .table => tables P i c
     | .heap => heap i c
+    | .atomic => atomics i c
     | .other => compute P i c
 
 /-- The keyword of an instruction that no rule applies to. -/

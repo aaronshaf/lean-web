@@ -619,7 +619,7 @@ license = "W3C Software and Document License"
 # of the core specification that was built from that commit.
 [wasm]
 title = "The WebAssembly specification: its source, its documents, its suites, and the tests of its tool"
-used-by = ["gen", "conformance wasm/core"]
+used-by = ["gen", "conformance wasm/core", "conformance wasm/custom", "conformance wasm/legacy"]
 latest = { page = "https://www.w3.org/standards/history/wasm-core-2/", pattern = "-wasm-core-2-{version}/" }
 
 [wasm.versions.20261211]
@@ -672,7 +672,7 @@ license = "W3C Software and Document License for document/ and specification/; A
 
 [wasm-threads]
 title = "WebAssembly's threads proposal"
-read-by = "people"
+used-by = ["coverage", "conformance wasm/threads"]
 latest = { head = "https://github.com/WebAssembly/threads" }
 
 [wasm-threads.versions.2026-07-30]
@@ -720,7 +720,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-wide-arithmetic]
 title = "WebAssembly's wide arithmetic proposal"
-read-by = "people"
+used-by = ["coverage", "conformance wasm/legacy", "conformance wasm/proposals"]
 latest = { head = "https://github.com/WebAssembly/wide-arithmetic" }
 
 [wasm-wide-arithmetic.versions.2026-12-07]
@@ -732,7 +732,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-compact-import-section]
 title = "WebAssembly's compact import section proposal"
-read-by = "people"
+used-by = ["coverage", "conformance wasm/legacy", "conformance wasm/proposals"]
 latest = { head = "https://github.com/WebAssembly/compact-import-section" }
 
 [wasm-compact-import-section.versions.2026-12-10]
@@ -780,7 +780,7 @@ license = "W3C Software and Document License for document/; Apache-2.0 for test/
 
 [wasm-extended-name-section]
 title = "WebAssembly's extended name section proposal"
-read-by = "people"
+used-by = ["coverage", "conformance wasm/custom"]
 latest = { head = "https://github.com/WebAssembly/extended-name-section" }
 
 [wasm-extended-name-section.versions.2026-09-10]

@@ -101,7 +101,7 @@ def laneOf (bits : Nat) (c : V128) (k : Nat) : Nat := c.toNat / 2 ^ (k * bits) %
 /-- A growth, which the specification lets fail, too: "growing may fail" (`exec/instructions.rst`). -/
 def growth (at_ : AddrType) (old : Nat) (fits : Bool) (failed : Config) (vs : List Val) (grown : Config → Config) : Option Next :=
   let no := failed.put (address at_ (2 ^ Spec.size at_.toNumType - 1) :: vs)
-  if fits then some (.ask [(grown failed).put (address at_ old :: vs), no]) else some (.step no)
+  if fits then some (.ask ⟨2, fun k => some (if k = 0 then (grown failed).put (address at_ old :: vs) else no)⟩) else some (.step no)
 
 /-- The instructions on memories. -/
 def memory (P : Profile) (i : Instr) (c : Config) : Option Next := do
@@ -145,10 +145,10 @@ def memory (P : Profile) (i : Instr) (c : Config) : Option Next := do
     some (.step (c.put (address at_ (size / 65536) :: vs)))
   | .MEMORY_GROW x, v :: vs => do
     let (a, size) ← c.mem? x
-    let ⟨at_, lim⟩ := (← c.store.mems[a]?).type
+    let ⟨at_, lim, share?⟩ := (← c.store.mems[a]?).type
     let new := size / 65536 + (← nat? v)
     let fits := new ≤ 2 ^ (Spec.size at_.toNumType - 16) ∧ ¬exceeds new (lim.u64?.map (·.toNat)) ∧ ¬exceeds new P.pages
-    growth at_ (size / 65536) fits c vs fun c => c.mapMems (·.modify a fun m => ⟨.PAGE at_ ⟨BitVec.ofNat 64 new, lim.u64?⟩, m.bytes ++ zeros (new * 65536 - size)⟩)
+    growth at_ (size / 65536) fits c vs fun c => c.mapMems (·.modify a fun m => ⟨.PAGE at_ ⟨BitVec.ofNat 64 new, lim.u64?⟩ share?, m.bytes ++ zeros (new * 65536 - size)⟩)
   | .MEMORY_FILL x, n :: w :: v :: vs => do
     let (a, size) ← c.mem? x
     let i ← nat? v
@@ -173,6 +173,73 @@ def memory (P : Profile) (i : Instr) (c : Config) : Option Next := do
   | .DATA_DROP y, _ => do
     let a ← c.frame.home.datas[y.toNat]?
     some (.step { c with store := { c.store with datas := c.store.datas.set! a ByteArray.empty } })
+  | _, _ => none
+
+/-! ## Atomic instructions
+
+Each is one step here, on the bytes that are there. What other orders several threads can see is not for one of them to say. -/
+
+/-- The address of a memory and the place of an atomic access of so many bits in it. The address has to be a multiple of the width, which is asked first. -/
+def atomicPlace (c : Config) (x : Idx) (ao : MemArg) (v : Val) (bits : Nat) : Option (Except Trap (MemAddr × Nat)) := do
+  let (a, size) ← c.mem? x
+  let i := (← nat? v) + ao.OFFSET.toNat
+  some (if i % (bits / 8) ≠ 0 then .error .unaligned else if i + bits / 8 > size then .error .memoryBounds else .ok (a, i))
+
+/-- An integer of a type. -/
+def integer : NumType → Nat → Option Val
+  | .I32, n => some (.CONST .I32 (BitVec.ofNat 32 n))
+  | .I64, n => some (.CONST .I64 (BitVec.ofNat 64 n))
+  | _, _ => none
+
+def isShared (c : Config) (a : MemAddr) : Bool := (c.store.mems[a]?.map (·.type.share?.isSome)).getD false
+
+def atomics (i : Instr) (c : Config) : Option Next := do
+  match i, c.frame.vals with
+  | .ATOMIC_LOAD nt op x ao, v :: vs => do
+    let n := storeBits nt op
+    match ← atomicPlace c x ao v n with
+    | .error why => c.trap why
+    | .ok (a, i) => do some (.step (c.put ((← integer nt (natAt (← c.store.mems[a]?).bytes i (n / 8))) :: vs)))
+  | .ATOMIC_STORE nt op x ao, w :: v :: vs => do
+    let n := storeBits nt op
+    match ← atomicPlace c x ao v n with
+    | .error why => c.trap why
+    | .ok (a, i) => do let new ← nat? w; some (.step ((c.put vs).withMem a fun bytes => putNat bytes i (n / 8) new))
+  | .ATOMIC_RMW nt op f x ao, w :: v :: vs => do
+    let n := storeBits nt op
+    match ← atomicPlace c x ao v n with
+    | .error why => c.trap why
+    | .ok (a, i) => do
+      let old := natAt (← c.store.mems[a]?).bytes i (n / 8)
+      let new ← Spec.atop_ (Spec.size nt) f (BitVec.ofNat _ old) (BitVec.ofNat _ (← nat? w))
+      some (.step ((c.put ((← integer nt old) :: vs)).withMem a fun bytes => putNat bytes i (n / 8) new.toNat))
+  | .ATOMIC_CMPXCHG nt op x ao, w :: e :: v :: vs => do
+    let n := storeBits nt op
+    match ← atomicPlace c x ao v n with
+    | .error why => c.trap why
+    | .ok (a, i) => do
+      let old := natAt (← c.store.mems[a]?).bytes i (n / 8)
+      let new ← nat? w
+      let c := c.put ((← integer nt old) :: vs)
+      -- Only the bits that are read are compared.
+      some (.step (if old = (← nat? e) % 2 ^ n then c.withMem a fun bytes => putNat bytes i (n / 8) new else c))
+  | .MEMORY_NOTIFY x ao, k :: v :: vs => do
+    match ← atomicPlace c x ao v 32 with
+    | .error why => c.trap why
+    | .ok (a, i) => do
+      let most ← nat? k
+      some (if isShared c a then .notify a i most (c.put vs) else .step (c.put (i32 0 :: vs)))
+  | .MEMORY_WAIT nt x ao, t :: e :: v :: vs => do
+    let n := Spec.size nt
+    let time ← nat? t
+    let expected ← nat? e
+    let (a, _) ← c.mem? x
+    match ← atomicPlace c x ao v n with
+    | .error .unaligned => c.trap .unaligned
+    | place => if ¬isShared c a then c.trap .unshared else match place with
+      | .error why => c.trap why
+      | .ok (_, i) => some (.wait a i n expected (if time < 2 ^ 63 then some time else none) (c.put vs))
+  | .ATOMIC_FENCE, _ => some (.step c)
   | _, _ => none
 
 /-- The instructions on tables. -/

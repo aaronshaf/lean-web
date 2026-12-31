@@ -113,6 +113,11 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
     ("unicode", &["NormalizationTest.txt"], &[""]),
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
+    // WebAssembly's proposals: a suite runs their tests, and their documents say what is new. The one for threads has no source beside its document.
+    ("wasm-compact-import-section", &["test/"], &["document/", "proposals/", "specification/"]),
+    ("wasm-extended-name-section", &["test/"], &["document/", "proposals/", "specification/"]),
+    ("wasm-threads", &["test/"], &["document/", "proposals/"]),
+    ("wasm-wide-arithmetic", &["test/"], &["document/", "proposals/", "specification/"]),
     // clang with its headers, which reads the C of `node-source`; the rest of the package is a library of Zig's, and nothing here is made from it.
     ("zig", &[], &[]),
 ];

@@ -190,9 +190,17 @@ inductive Spec.Bglobaltype : List Byte → GlobalType → Prop where
 
 /-- `Bmemtype` -/
 inductive Spec.Bmemtype : List Byte → MemType → Prop where
-  | mk {at_ : AddrType} {lim : Limits} {bs : List Byte} :
+  | PAGE {at_ : AddrType} {lim : Limits} {bs : List Byte} :
       Spec.Blimits bs (at_, lim) →
-      Spec.Bmemtype bs (MemType.PAGE at_ lim)
+      Spec.Bmemtype bs (MemType.PAGE at_ lim none)
+  | PAGE_I32_SHARED {n m : uN 64} {bs bs_1 : List Byte} :
+      Spec.Bu64 bs n →
+      Spec.Bu64 bs_1 m →
+      Spec.Bmemtype ([0x03] ++ bs ++ bs_1) (MemType.PAGE AddrType.I32 (Limits.mk n (some m)) (some Share.SHARED))
+  | PAGE_I64_SHARED {n m : uN 64} {bs bs_1 : List Byte} :
+      Spec.Bu64 bs n →
+      Spec.Bu64 bs_1 m →
+      Spec.Bmemtype ([0x07] ++ bs ++ bs_1) (MemType.PAGE AddrType.I64 (Limits.mk n (some m)) (some Share.SHARED))
 
 /-- `Btabletype` -/
 inductive Spec.Btabletype : List Byte → TableType → Prop where

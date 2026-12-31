@@ -1,4 +1,5 @@
 import Std.Data.HashSet
+import Wasm.Features
 import Wasm.Matching
 
 /-!
@@ -13,8 +14,10 @@ open Types
 
 /-- The condition that a module does not meet. -/
 inductive Invalid where
-  /-- What an instruction or the end of a block takes, and what is on the stack. -/
+  /-- What an instruction takes, or a block has at its end, and what is on the stack. -/
   | operands (wanted there : List ValType)
+  /-- A block ends with these results, and more than them is on the stack. -/
+  | leftOver (wanted there : List ValType)
   /-- Another type than the one that is needed. -/
   | mismatch (what : String)
   | unknown (what : String) (index : Nat)
@@ -37,6 +40,16 @@ inductive Invalid where
   | tagResults
   | start
   | exported (name : Name)
+  /-- An atomic access whose alignment is not its width. -/
+  | atomicAlignment
+  /-- A shared memory without a greatest size. -/
+  | noMaximum
+  /-- A `rethrow` whose label is not that of a clause. -/
+  | noCatch (l : Nat)
+  /-- Something of a proposal that is off. -/
+  | needs (p : Proposal)
+  /-- What a module with legacy instructions for exceptions cannot have beside them. -/
+  | legacyBeside (what : String)
 deriving DecidableEq
 
 /-! ## Words -/
@@ -57,15 +70,20 @@ def valText : ValType → String
   | .I32 => "i32" | .I64 => "i64" | .F32 => "f32" | .F64 => "f64" | .V128 => "v128" | .BOT => "bot"
   | .REF null? ht => s!"(ref {if null?.isSome then "null " else ""}{heapText ht})"
 
-def listText (ts : List ValType) : String := "[" ++ " ".intercalate (ts.map valText) ++ "]"
+/-- Types in a row. Of many only the first ones are shown: an instruction can ask for millions of them. -/
+def listText (ts : List ValType) : String :=
+  let shown := (ts.take 20).map valText
+  "[" ++ " ".intercalate (if ts.length ≤ 20 then shown else shown ++ [s!"and {ts.length - 20} more"]) ++ "]"
 
 instance : Repr ValType := ⟨fun t _ => .text (valText t)⟩
+instance : Repr (List ValType) := ⟨fun ts _ => .text (listText ts)⟩
 
 deriving instance Repr for Invalid
 
 /-- What is wrong, in words. -/
 def Invalid.text : Invalid → String
   | .operands wanted there => s!"{listText wanted} is needed, and {listText there} is there"
+  | .leftOver wanted there => s!"a block ends with {listText wanted}, and {listText there} is there"
   | .mismatch what => what
   | .unknown what i => s!"there is no {what} {i}"
   | .constant => "a constant expression does not have this instruction"
@@ -87,6 +105,11 @@ def Invalid.text : Invalid → String
   | .tagResults => "the type of a tag has results"
   | .start => "the start function has parameters or results"
   | .exported name => s!"{String.ofList name} is exported twice"
+  | .atomicAlignment => "the alignment of an atomic access is not its width"
+  | .noMaximum => "a shared memory has no maximum"
+  | .noCatch l => s!"label {l} is not that of a catch clause"
+  | .needs p => s!"the module needs {p.text}"
+  | .legacyBeside what => s!"a module with legacy instructions for exceptions has {what}"
 
 instance : ToString Invalid := ⟨Invalid.text⟩
 
@@ -110,6 +133,8 @@ structure Context where
   refs : Std.HashSet Nat := {}
   locals : Array ValType := #[]
   labels : List (List ValType) := []
+  /-- For each label of a clause of a legacy `try`, how many labels are around it. -/
+  catches : List Nat := []
   results : Option (List ValType) := none
 
 def look {α : Type} (what : String) (xs : Array α) (x : Idx) : V α := match xs[x.toNat]? with
@@ -207,6 +232,7 @@ def globaltype (C : Context) (gt : GlobalType) : V GlobalType := do pure (.mk gt
 
 def memtype (mt : MemType) : V MemType := do
   limits mt.limits (2 ^ (Spec.size mt.addrtype.toNumType - 16)) .memorySize
+  if mt.share?.isSome ∧ mt.limits.u64?.isNone then throw .noMaximum
   pure mt
 
 def tabletype (C : Context) (tt : TableType) : V TableType := do

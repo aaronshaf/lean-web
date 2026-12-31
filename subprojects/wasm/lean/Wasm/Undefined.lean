@@ -8,10 +8,11 @@ The official texts of SpecTec disagree about a function whose clause has a premi
 N = 0. The official tool's evaluator goes on to the next clause, and the generated functions do as it does (`firstTaken`). The formal
 semantics of SpecTec makes the whole call undefined (`firstStrict`): `docs/spec-issues/spectec-undefined-premise.md`.
 
-In 25 functions such a premise comes before another clause. Nine are about integers. Four of them, `$signed_`, `$inv_signed_`, `$idiv_` and
-`$irelaxed_swizzle_lane_`, are the same with either reading. The other five, `$sat_s_`, `$iabs_`, `$imin_`, `$imax_` and
-`$irelaxed_q15mulr_`, are the same for every width but 0, and nothing in the language gives them that width: the first is only used where the
-result is undefined there anyway, and the others only on the lanes of a vector.
+In 28 functions such a premise comes before another clause. Eleven are about integers. Four of them, `$signed_`, `$inv_signed_`, `$idiv_` and
+`$irelaxed_swizzle_lane_`, are the same with either reading. The others, `$sat_s_`, `$iabs_`, `$imin_`, `$imax_`,
+`$irelaxed_q15mulr_`, `$aligned` and `$tearing`, are the same for every width but 0, and nothing in the language gives them that width: the first is only used
+where the result is undefined there anyway, the last two for the width of an access, and the others only on the lanes of a vector. `$is_shared` is about
+memories, and undefined for one that is not there: nothing has a result for that one with either reading.
 
 The other 16 are about floating-point numbers, for which the premises compute what number one is. An infinity and a NaN are none, but those
 have clauses of their own before. Of these functions 13 are the same with either reading for every number of every width, `$trunc__` and
@@ -23,14 +24,15 @@ namespace Wasm
 
 /-- spec 016 FR1: the functions that this is about: a new version of the specification that adds one stops the build here. -/
 theorem functions_with_undefined_premises : Spec.withUndefinedPremises.map (·.1) =
-    ["demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_", "iabs_",
-      "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "promote__", "relaxed_trunc__",
-      "sat_s_", "signed_", "trunc__"] := rfl
+    ["aligned", "demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_", "iabs_",
+      "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "is_shared", "promote__", "relaxed_trunc__",
+      "sat_s_", "signed_", "tearing", "trunc__"] := rfl
 
 /-- spec 016 FR1: and all that uses those for which the width matters, which the last part of this module is about. -/
-theorem uses_that_matter : Spec.withUndefinedPremises.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_",
+theorem uses_that_matter : Spec.withUndefinedPremises.filter (·.1 ∈ ["aligned", "iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_",
       "relaxed_trunc__", "trunc__"]) =
-    [("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]), ("relaxed_trunc__", ["lcvtop__"]),
+    [("aligned", ["Step", "Step_pure", "Step_read", "Step_shared"]),
+      ("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]), ("relaxed_trunc__", ["lcvtop__"]),
       ("sat_s_", ["iadd_sat_", "iq15mulr_sat_", "isub_sat_", "narrow__", "trunc_sat__"]), ("trunc__", ["cvtop__", "relaxed_trunc__"])] := by
   decide +kernel
 
@@ -457,5 +459,37 @@ theorem uses_of_sat_s (N N' : Nat) (i_1 i_2 : iN N) (z : fN N) (h : ¬Nans.IsNan
 
 /-- spec 016 FR1: `$irelaxed_q15mulr_`, `$trunc__` and `$relaxed_trunc__` get the widths of lanes and of numbers. -/
 theorem numbers_have_a_width (nt : NumType) : 1 ≤ Spec.size nt := by cases nt <;> decide
+
+/-- spec 016 FR7: whether an address is aligned has one answer for every width but 0, and an atomic instruction has none of that width. -/
+theorem aligned_strict {N : Nat} (h : N ≠ 0) (i : Nat) : firstStrict (Spec.aligned_tried i N) = some (Spec.aligned i N) := by
+  unfold Spec.aligned_tried Spec.aligned
+  by_cases a : 8 * i % N = 0 <;> simp [h, a, firstStrict]
+
+/-- spec 016 FR7: so has whether an access can tear. -/
+theorem tearing_strict {N : Nat} (h : N ≠ 0) (nt : NumType) (i : Nat) : firstStrict (Spec.tearing_tried nt N i) = some (Spec.tearing nt N i) := by
+  unfold Spec.tearing_tried Spec.tearing
+  cases nt <;> by_cases a : 8 * i % N = 0 <;> by_cases b : N ≤ 32 <;> simp [h, a, b, firstStrict]
+
+/-- spec 016 FR7: a memory that is not there is not a shared one here, and nothing can be read from it or written to it in either reading. -/
+theorem no_memory (z : State) (x : MemIdx) (h : (do (Spec.sof z).MEMS[← (Spec.fof z).MODULE.MEMS[x.toNat]?]?) = none) :
+    Spec.is_shared z x = some false ∧ Spec.mem z x = none ∧ Spec.sharedmem z x = none ∧ ∀ i j bs, Spec.with_mem z x i j bs = none := by
+  have not : Spec.is_shared z x = some false := by
+    unfold Spec.is_shared
+    refine ite_eq_right ?_
+    rintro ⟨a, ha, mi, hm, _⟩
+    simp only [Option.mem_def] at ha hm
+    simp [ha, hm] at h
+  refine ⟨not, ?_, ?_, fun i j bs => ?_⟩
+  · simpa [Spec.mem, not] using h
+  · simp [Spec.sharedmem, not]
+  · cases e : (Spec.fof z).MODULE.MEMS[x.toNat]? with
+    | none => simp [Spec.with_mem, not, e]
+    | some a => simp only [e, Option.bind_eq_bind, Option.bind_some] at h; simp [Spec.with_mem, not, e, h]
+
+theorem accesses_have_a_width (nt : NumType) (op : Option (StoreOp nt)) (n : Nat) (h : Spec.atomicsize nt op = some n) : n ≠ 0 := by
+  have width (sz : Sz) : sz.i ≠ 0 := by have := sz.h; simp only [Sz.mk_ok] at this; omega
+  cases op with
+  | none => obtain rfl := Option.some.inj h; exact Nat.ne_of_gt (numbers_have_a_width nt)
+  | some op => cases nt <;> cases op <;> obtain rfl := Option.some.inj h <;> exact width _
 
 end Wasm

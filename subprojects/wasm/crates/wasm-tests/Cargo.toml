@@ -12,6 +12,26 @@ publish.workspace = true
 runner = "lean-web-wasm"
 inputs = ["wasm"]
 
+# Custom sections, names and branch hints, as annotations of a text and in the bytes of a module.
+[package.metadata.suites.custom]
+runner = "lean-web-wasm"
+inputs = ["wasm", "wasm-extended-name-section"]
+
+# The legacy instructions for exceptions.
+[package.metadata.suites.legacy]
+runner = "lean-web-wasm"
+inputs = ["wasm", "wasm-compact-import-section", "wasm-wide-arithmetic"]
+
+# Wide arithmetic and compact imports.
+[package.metadata.suites.proposals]
+runner = "lean-web-wasm"
+inputs = ["wasm-compact-import-section", "wasm-wide-arithmetic"]
+
+# Atomic instructions, shared memories, and scripts that start threads.
+[package.metadata.suites.threads]
+runner = "lean-web-wasm"
+inputs = ["wasm-threads"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true

@@ -21,9 +21,12 @@ inductive Came where
   | other
 deriving DecidableEq
 
+/-- The last one of so many results. -/
+def last (count : Nat) : Nat := count - 1
+
 /-- The call of `f` in a text, with a choice where one is open, and room for so many frames. -/
-def call (text : String) (arguments : List Val := []) (pick : List Machine.Config → Option Machine.Config := List.head?) (frames : Option Nat := some 100) : Came :=
-  let P : Profile := { Profile.deterministic with frames := frames }
+def call (text : String) (arguments : List Val := []) (pick : Nat → Nat := Machine.first) (frames : Option Nat := some 100) (choices : Choices := Profile.deterministic.choices) : Came :=
+  let P : Profile := { choices := choices, frames := frames }
   match Text.parse text with
   | .error e => .malformed e.why
   | .ok m => match validate m with
@@ -109,8 +112,8 @@ def bulk_operations_that_trap_change_nothing : Bool :=
   | .error _ => false
   | .ok m => match instantiate .deterministic {} m [] with
     | .error _ => false
-    | .ok (_, c) => match run .deterministic List.head? 100 c with
-      | .done s _ => match (invoke s 0 []).map (run .deterministic List.head? 100) with
+    | .ok (_, c) => match run .deterministic Machine.first 100 c with
+      | .done s _ => match (invoke s 0 []).map (run .deterministic Machine.first 100) with
         | some (.done s (.trap .memoryBounds)) => s.mems.any fun mem => mem.bytes.size = 65536 ∧ mem.bytes.data.all (· == 0)
         | _ => false
       | _ => false
@@ -123,12 +126,25 @@ def bulk_operations_that_trap_change_nothing : Bool :=
 def growth_is_a_choice : Bool :=
   let grow := "(result i32) (memory.grow (i32.const 1))"
   let text := s!"(memory 1 3) (func (export \"f\") {grow})"
-  call text = i32s [1] ∧ call text [] List.getLast? = i32s [0xFFFFFFFF] ∧
+  call text = i32s [1] ∧ call text [] last = i32s [0xFFFFFFFF] ∧
   -- Above the limits it only fails.
   call s!"(memory 3 3) (func (export \"f\") {grow})" = i32s [0xFFFFFFFF] ∧
-  call "(table 1 externref) (func (export \"f\") (result i32) (table.grow (ref.null extern) (i32.const 2)))" [] List.getLast? = i32s [0xFFFFFFFF]
+  call "(table 1 externref) (func (export \"f\") (result i32) (table.grow (ref.null extern) (i32.const 2)))" [] last = i32s [0xFFFFFFFF]
 
 #guard growth_is_a_choice
+
+/-- spec 016 FR13: an embedding says how many pages and entries there is room for, and a module that defines more has no instance. -/
+def a_module_needs_room_for_what_it_defines : Bool :=
+  let P : Profile := { Profile.deterministic with pages := some 3, entries := some 5 }
+  let came (text : String) : Option LinkError := match Text.parse text with
+    | .error _ => some .missing
+    | .ok m => match instantiate P {} m [] with
+      | .error why => some why
+      | .ok _ => none
+  came "(memory 3) (table 5 funcref)" = none ∧ came "(memory i64 4)" = some (.noRoom "a memory") ∧ came "(memory 1) (memory 4)" = some (.noRoom "a memory") ∧
+  came "(table 6 funcref)" = some (.noRoom "a table")
+
+#guard a_module_needs_room_for_what_it_defines
 
 /-- spec 016 FR11: a tail call takes the place of its frame, and any other call one more. -/
 def tail_calls_do_not_grow_the_stack : Bool :=

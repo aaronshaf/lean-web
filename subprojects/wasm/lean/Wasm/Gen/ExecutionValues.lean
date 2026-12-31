@@ -158,6 +158,23 @@ inductive Spec.Instr_ok : Context → Instr → InstrType → Prop where
       Spec.Instrs_ok { C with LABELS := [t_2s] ++ C.LABELS } instrs (InstrType.mk t_1s xs t_2s) →
       (∀ catch_ ∈ catchs, Spec.Catch_ok C catch_) →
       Spec.Instr_ok C (Instr.TRY_TABLE bt catchs instrs) (InstrType.mk t_1s [] t_2s)
+  | try_ {C : Context} {bt : BlockType} {instrs : List Instr} {clauses : List Clause} {t_1s t_2s : List ValType}
+      {xs : List Idx} :
+      Spec.Blocktype_ok C bt (InstrType.mk t_1s [] t_2s) →
+      Spec.Instrs_ok { C with LABELS := [t_2s] ++ C.LABELS } instrs (InstrType.mk t_1s xs t_2s) →
+      (∀ clause ∈ clauses, Spec.Clause_ok C clause t_2s) →
+      Spec.Instr_ok C (Instr.TRY bt instrs clauses) (InstrType.mk t_1s [] t_2s)
+  | try_delegate {C : Context} {bt : BlockType} {instrs : List Instr} {l : LabelIdx} {t_1s t_2s : List ValType}
+      {xs : List Idx} {ts : List ValType} :
+      Spec.Blocktype_ok C bt (InstrType.mk t_1s [] t_2s) →
+      Spec.Instrs_ok { C with LABELS := [t_2s] ++ C.LABELS } instrs (InstrType.mk t_1s xs t_2s) →
+      C.LABELS[l.toNat]? = some ts →
+      Spec.Instr_ok C (Instr.TRY_DELEGATE bt instrs l) (InstrType.mk t_1s [] t_2s)
+  | rethrow {C : Context} {l : LabelIdx} {t_1s t_2s : List ValType} {n : Nat} :
+      n + l.toNat + 1 = C.LABELS.length →
+      n ∈ C.CATCHES →
+      Spec.Instrtype_ok C (InstrType.mk t_1s [] t_2s) →
+      Spec.Instr_ok C (Instr.RETHROW l) (InstrType.mk t_1s [] t_2s)
   | ref_null {C : Context} {ht : HeapType} :
       Spec.Heaptype_ok C ht →
       Spec.Instr_ok C (Instr.REF_NULL ht) (InstrType.mk [] [] [ValType.REF (some Null.NULL) ht])
@@ -322,76 +339,131 @@ inductive Spec.Instr_ok : Context → Instr → InstrType → Prop where
   | elem_drop {C : Context} {x : Idx} {rt : RefType} :
       C.ELEMS[x.toNat]? = some rt →
       Spec.Instr_ok C (Instr.ELEM_DROP x) (InstrType.mk [] [] [])
-  | memory_size {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | atomic_load_num {C : Context} {inn : Inn} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ (Spec.sizenn inn.toNumType) →
+      Spec.Instr_ok C (Instr.ATOMIC_LOAD inn.toNumType none x memarg) (InstrType.mk [at_.toValType] [] [inn.toValType])
+  | atomic_load_pack {C : Context} {inn : Inn} {K : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ K →
+      Spec.Instr_ok C (Instr.ATOMIC_LOAD inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk K h) h_1))) x memarg) (InstrType.mk [at_.toValType] [] [inn.toValType])
+  | atomic_store_num {C : Context} {inn : Inn} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ (Spec.sizenn inn.toNumType) →
+      Spec.Instr_ok C (Instr.ATOMIC_STORE inn.toNumType none x memarg) (InstrType.mk [at_.toValType, inn.toValType] [] [])
+  | atomic_store_pack {C : Context} {inn : Inn} {K : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ K →
+      Spec.Instr_ok C (Instr.ATOMIC_STORE inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk K h) h_1))) x memarg) (InstrType.mk [at_.toValType, inn.toValType] [] [])
+  | atomic_rmw_num {C : Context} {inn : Inn} {atop : Atop} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ (Spec.sizenn inn.toNumType) →
+      Spec.Instr_ok C (Instr.ATOMIC_RMW inn.toNumType none atop x memarg) (InstrType.mk [at_.toValType, inn.toValType] [] [inn.toValType])
+  | atomic_rmw_pack {C : Context} {inn : Inn} {K : Nat} {atop : Atop} {x : Idx} {memarg : MemArg} {at_ : AddrType}
+      {lim : Limits} {share? : Option Share} (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ K →
+      Spec.Instr_ok C (Instr.ATOMIC_RMW inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk K h) h_1))) atop x memarg) (InstrType.mk [at_.toValType, inn.toValType] [] [inn.toValType])
+  | atomic_cmpxchg_num {C : Context} {inn : Inn} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ (Spec.sizenn inn.toNumType) →
+      Spec.Instr_ok C (Instr.ATOMIC_CMPXCHG inn.toNumType none x memarg) (InstrType.mk [at_.toValType, inn.toValType, inn.toValType] [] [inn.toValType])
+  | atomic_cmpxchg_pack {C : Context} {inn : Inn} {K : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ K →
+      Spec.Instr_ok C (Instr.ATOMIC_CMPXCHG inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk K h) h_1))) x memarg) (InstrType.mk [at_.toValType, inn.toValType, inn.toValType] [] [inn.toValType])
+  | memory_notify {C : Context} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ 32 →
+      Spec.Instr_ok C (Instr.MEMORY_NOTIFY x memarg) (InstrType.mk [at_.toValType, ValType.I32] [] [ValType.I32])
+  | memory_wait {C : Context} {inn : Inn} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
+      Spec.Memarg_ok_atomic memarg at_ (Spec.sizenn inn.toNumType) →
+      Spec.Instr_ok C (Instr.MEMORY_WAIT inn.toNumType x memarg) (InstrType.mk [at_.toValType, inn.toValType, ValType.I64] [] [ValType.I32])
+  | atomic_fence {C : Context} :
+      Spec.Instr_ok C Instr.ATOMIC_FENCE (InstrType.mk [] [] [])
+  | memory_size {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Instr_ok C (Instr.MEMORY_SIZE x) (InstrType.mk [] [] [at_.toValType])
-  | memory_grow {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | memory_grow {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Instr_ok C (Instr.MEMORY_GROW x) (InstrType.mk [at_.toValType] [] [at_.toValType])
-  | memory_fill {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | memory_fill {C : Context} {x : Idx} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Instr_ok C (Instr.MEMORY_FILL x) (InstrType.mk [at_.toValType, ValType.I32, at_.toValType] [] [])
-  | memory_copy {C : Context} {x_1 x_2 : Idx} {at_1 at_2 : AddrType} {lim_1 lim_2 : Limits} :
-      C.MEMS[x_1.toNat]? = some (MemType.PAGE at_1 lim_1) →
-      C.MEMS[x_2.toNat]? = some (MemType.PAGE at_2 lim_2) →
+  | memory_copy {C : Context} {x_1 x_2 : Idx} {at_1 at_2 : AddrType} {lim_1 : Limits} {share_1? : Option Share}
+      {lim_2 : Limits} {share_2? : Option Share} :
+      C.MEMS[x_1.toNat]? = some (MemType.PAGE at_1 lim_1 share_1?) →
+      C.MEMS[x_2.toNat]? = some (MemType.PAGE at_2 lim_2 share_2?) →
       Spec.Instr_ok C (Instr.MEMORY_COPY x_1 x_2) (InstrType.mk [at_1.toValType, at_2.toValType, (Spec.minat at_1 at_2).toValType] [] [])
-  | memory_init {C : Context} {x y : Idx} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | memory_init {C : Context} {x y : Idx} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       C.DATAS[y.toNat]? = some DataType.OK →
       Spec.Instr_ok C (Instr.MEMORY_INIT x y) (InstrType.mk [at_.toValType, ValType.I32, ValType.I32] [] [])
   | data_drop {C : Context} {x : Idx} :
       C.DATAS[x.toNat]? = some DataType.OK →
       Spec.Instr_ok C (Instr.DATA_DROP x) (InstrType.mk [] [] [])
-  | load_num {C : Context} {nt : NumType} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | load_num {C : Context} {nt : NumType} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ (Spec.size nt) →
       Spec.Instr_ok C (Instr.LOAD nt none x memarg) (InstrType.mk [at_.toValType] [] [nt.toValType])
   | load_pack {C : Context} {inn : Inn} {K : Nat} {sx : Sx} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
-      (h : Sz.mk_ok K) (h_1 : LoadOp.Inn.mk_ok inn (Sz.mk K h) sx) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+      {share? : Option Share} (h : Sz.mk_ok K) (h_1 : LoadOp.Inn.mk_ok inn (Sz.mk K h) sx) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ K →
       Spec.Instr_ok C (Instr.LOAD inn.toNumType (some (cast (LoadOp_of_Inn inn) (LoadOp.Inn.mk (Sz.mk K h) sx h_1))) x memarg) (InstrType.mk [at_.toValType] [] [inn.toValType])
-  | store_num {C : Context} {nt : NumType} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | store_num {C : Context} {nt : NumType} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ (Spec.size nt) →
       Spec.Instr_ok C (Instr.STORE nt none x memarg) (InstrType.mk [at_.toValType, nt.toValType] [] [])
   | store_pack {C : Context} {inn : Inn} {K : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
-      (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+      {share? : Option Share} (h : Sz.mk_ok K) (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk K h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ K →
       Spec.Instr_ok C (Instr.STORE inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk K h) h_1))) x memarg) (InstrType.mk [at_.toValType, inn.toValType] [] [])
-  | vload_num {C : Context} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | vload_num {C : Context} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ (Spec.vsize VecType.V128) →
       Spec.Instr_ok C (Instr.VLOAD VecType.V128 none x memarg) (InstrType.mk [at_.toValType] [] [ValType.V128])
   | vload_pack {C : Context} {N : Nat} {M : Dim} {sx : Sx} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
-      (h : Sz.mk_ok N) (h_1 : VLoadOp.SHAPE_X_ok VecType.V128 (Sz.mk N h) M sx) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+      {share? : Option Share} (h : Sz.mk_ok N) (h_1 : VLoadOp.SHAPE_X_ok VecType.V128 (Sz.mk N h) M sx) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ (N * M.i) →
       Spec.Instr_ok C (Instr.VLOAD VecType.V128 (some (VLoadOp.SHAPE_X (Sz.mk N h) M sx h_1)) x memarg) (InstrType.mk [at_.toValType] [] [ValType.V128])
-  | vload_splat {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} (h : Sz.mk_ok N) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | vload_splat {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} (h : Sz.mk_ok N) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ N →
       Spec.Instr_ok C (Instr.VLOAD VecType.V128 (some (VLoadOp.SPLAT (Sz.mk N h))) x memarg) (InstrType.mk [at_.toValType] [] [ValType.V128])
-  | vload_zero {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} (h : Sz.mk_ok N)
-      (h_1 : VLoadOp.ZERO_ok VecType.V128 (Sz.mk N h)) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | vload_zero {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits}
+      {share? : Option Share} (h : Sz.mk_ok N) (h_1 : VLoadOp.ZERO_ok VecType.V128 (Sz.mk N h)) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ N →
       Spec.Instr_ok C (Instr.VLOAD VecType.V128 (some (VLoadOp.ZERO (Sz.mk N h) h_1)) x memarg) (InstrType.mk [at_.toValType] [] [ValType.V128])
   | vload_lane {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {i : LaneIdx} {at_ : AddrType} {lim : Limits}
-      (h : Sz.mk_ok N) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+      {share? : Option Share} (h : Sz.mk_ok N) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ N →
       N ≠ 0 →
       (i.toNat : Rat) < (128 : Rat) / (N : Rat) →
       Spec.Instr_ok C (Instr.VLOAD_LANE VecType.V128 (Sz.mk N h) x memarg i) (InstrType.mk [at_.toValType, ValType.V128] [] [ValType.V128])
-  | vstore {C : Context} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | vstore {C : Context} {x : Idx} {memarg : MemArg} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ (Spec.vsize VecType.V128) →
       Spec.Instr_ok C (Instr.VSTORE VecType.V128 x memarg) (InstrType.mk [at_.toValType, ValType.V128] [] [])
   | vstore_lane {C : Context} {N : Nat} {x : Idx} {memarg : MemArg} {i : LaneIdx} {at_ : AddrType} {lim : Limits}
-      (h : Sz.mk_ok N) :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+      {share? : Option Share} (h : Sz.mk_ok N) :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Memarg_ok memarg at_ N →
       N ≠ 0 →
       (i.toNat : Rat) < (128 : Rat) / (N : Rat) →
@@ -408,6 +480,10 @@ inductive Spec.Instr_ok : Context → Instr → InstrType → Prop where
       Spec.Instr_ok C (Instr.RELOP nt relop_nt) (InstrType.mk [nt.toValType, nt.toValType] [] [ValType.I32])
   | cvtop {C : Context} {nt_1 nt_2 : NumType} {cvtop : CvtOp nt_2 nt_1} :
       Spec.Instr_ok C (Instr.CVTOP nt_1 nt_2 cvtop) (InstrType.mk [nt_2.toValType] [] [nt_1.toValType])
+  | wideop {C : Context} {nt : NumType} {wideop_nt : Wideop_ nt} :
+      Spec.Instr_ok C (Instr.WIDEOP nt wideop_nt) (InstrType.mk [nt.toValType, nt.toValType, nt.toValType, nt.toValType] [] [nt.toValType, nt.toValType])
+  | extwideop {C : Context} {nt : NumType} {extwideop_nt : ExtWideop_ nt} :
+      Spec.Instr_ok C (Instr.EXTWIDEOP nt extwideop_nt) (InstrType.mk [nt.toValType, nt.toValType] [] [nt.toValType, nt.toValType])
   | vconst {C : Context} {c : Vec_ VecType.V128} :
       Spec.Instr_ok C (Instr.VCONST VecType.V128 c) (InstrType.mk [] [] [ValType.V128])
   | vvunop {C : Context} {vvunop : VVUnOp} :
@@ -481,6 +557,21 @@ inductive Spec.Instrs_ok : Context → List Instr → InstrType → Prop where
       Spec.Instrs_ok C instrs (InstrType.mk t_1s xs t_2s) →
       Spec.Resulttype_ok C ts →
       Spec.Instrs_ok C instrs (InstrType.mk (ts ++ t_1s) xs (ts ++ t_2s))
+
+/-- `%|-%:%` -/
+inductive Spec.Clause_ok : Context → Clause → ResultType → Prop where
+  | catch_ {C : Context} {x : Idx} {instrs : List Instr} {t_2s ts : List ValType} {n : Nat} {x's : List Idx}
+      {tagtype : TagType} {deftype : DefType} :
+      C.TAGS[x.toNat]? = some tagtype →
+      Spec.as_deftype tagtype = some deftype →
+      Spec.Expand deftype (CompType.FUNC ts []) →
+      n = C.LABELS.length →
+      Spec.Instrs_ok { C with LABELS := [t_2s] ++ C.LABELS, CATCHES := [n] ++ C.CATCHES } instrs (InstrType.mk ts x's t_2s) →
+      Spec.Clause_ok C (Clause.CATCH x instrs) t_2s
+  | catch_all {C : Context} {instrs : List Instr} {t_2s : List ValType} {n : Nat} {x's : List Idx} :
+      n = C.LABELS.length →
+      Spec.Instrs_ok { C with LABELS := [t_2s] ++ C.LABELS, CATCHES := [n] ++ C.CATCHES } instrs (InstrType.mk [] x's t_2s) →
+      Spec.Clause_ok C (Clause.CATCH_ALL instrs) t_2s
 end
 
 /-- `%|-%:%` -/
@@ -545,8 +636,8 @@ inductive Spec.Func_ok : Context → Func → DefType → Prop where
 inductive Spec.Datamode_ok : Context → DataMode → DataType → Prop where
   | passive {C : Context} :
       Spec.Datamode_ok C DataMode.PASSIVE DataType.OK
-  | active {C : Context} {x : Idx} {expr : Expr} {at_ : AddrType} {lim : Limits} :
-      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim) →
+  | active {C : Context} {x : Idx} {expr : Expr} {at_ : AddrType} {lim : Limits} {share? : Option Share} :
+      C.MEMS[x.toNat]? = some (MemType.PAGE at_ lim share?) →
       Spec.Expr_ok_const C expr at_.toValType →
       Spec.Datamode_ok C (DataMode.ACTIVE x expr) DataType.OK
 
@@ -594,9 +685,9 @@ inductive Spec.Module_ok : Module → ModuleType → Prop where
       {oks : List DataType} {rts : List RefType} {nms : List Name} {jt_Is : List TagType} {mt_Is : List MemType}
       {tt_Is : List TableType} {gt_Is : List GlobalType} {dt_Is : List DefType} {xs : List Idx} {moduletype : ModuleType} :
       Spec.clos_moduletype C (ModuleType.mk xt_Is xt_Es) = some moduletype →
-      Spec.Types_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } types dt's →
+      Spec.Types_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } types dt's →
       imports.length = xt_Is.length →
-      (∀ import_ xt_I, (import_, xt_I) ∈ List.zip imports xt_Is → Spec.Import_ok { TYPES := dt's, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } import_ xt_I) →
+      (∀ import_ xt_I, (import_, xt_I) ∈ List.zip imports xt_Is → Spec.Import_ok { TYPES := dt's, TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } import_ xt_I) →
       jts.length = tags.length →
       (∀ jt tag, (jt, tag) ∈ List.zip jts tags → Spec.Tag_ok C' tag jt) →
       Spec.Globals_ok C' globals gts →
@@ -616,7 +707,7 @@ inductive Spec.Module_ok : Module → ModuleType → Prop where
       (∀ export_ nm xt_E, (export_, nm, xt_E) ∈ List.zip exports (List.zip nms xt_Es) → Spec.Export_ok C export_ nm xt_E) →
       Spec.disjoint_ nms = true →
       C = { C' with TAGS := C'.TAGS ++ (jt_Is ++ jts), GLOBALS := C'.GLOBALS ++ gts, MEMS := C'.MEMS ++ (mt_Is ++ mts), TABLES := C'.TABLES ++ (tt_Is ++ tts), DATAS := C'.DATAS ++ oks, ELEMS := C'.ELEMS ++ rts } →
-      C' = { TYPES := dt's, TAGS := [], GLOBALS := gt_Is, MEMS := [], TABLES := [], FUNCS := dt_Is ++ dts, DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := xs, RECS := [] : Context } →
+      C' = { TYPES := dt's, TAGS := [], GLOBALS := gt_Is, MEMS := [], TABLES := [], FUNCS := dt_Is ++ dts, DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := xs, CATCHES := [], RECS := [] : Context } →
       Spec.funcidx_nonfuncs (NonFuncs.mk globals mems tables elems exports) = some xs →
       jt_Is = Spec.tagsxt xt_Is →
       gt_Is = Spec.globalsxt xt_Is →
@@ -664,8 +755,8 @@ inductive Spec.Ref_ok : Store → Ref → RefType → Prop where
       Spec.Ref_ok s (Ref.REF_EXTERN ref) (RefType.REF none HeapType.EXTERN)
   | sub {s : Store} {ref : Ref} {rt rt' : RefType} :
       Spec.Ref_ok s ref rt' →
-      Spec.Reftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } rt →
-      Spec.Reftype_sub { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } rt' rt →
+      Spec.Reftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } rt →
+      Spec.Reftype_sub { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } rt' rt →
       Spec.Ref_ok s ref rt
 
 /-- `%|-%:%` -/
@@ -702,9 +793,10 @@ inductive Spec.Externaddr_ok : Store → ExternAddr → ExternType → Prop wher
   | global_ {s : Store} {a : Addr} {globalinst : GlobalInst} :
       s.GLOBALS[a]? = some globalinst →
       Spec.Externaddr_ok s (ExternAddr.GLOBAL a) (ExternType.GLOBAL globalinst.TYPE)
-  | mem {s : Store} {a : Addr} {meminst : MemInst} :
+  | mem {s : Store} {a : Addr} {at_ : AddrType} {lim : Limits} {meminst : MemInst} :
       s.MEMS[a]? = some meminst →
-      Spec.Externaddr_ok s (ExternAddr.MEM a) (ExternType.MEM meminst.TYPE)
+      meminst.TYPE = MemType.PAGE at_ lim none →
+      Spec.Externaddr_ok s (ExternAddr.MEM a) (ExternType.MEM (MemType.PAGE at_ lim none))
   | table {s : Store} {a : Addr} {tableinst : TableInst} :
       s.TABLES[a]? = some tableinst →
       Spec.Externaddr_ok s (ExternAddr.TABLE a) (ExternType.TABLE tableinst.TYPE)
@@ -713,8 +805,24 @@ inductive Spec.Externaddr_ok : Store → ExternAddr → ExternType → Prop wher
       Spec.Externaddr_ok s (ExternAddr.FUNC a) (ExternType.FUNC funcinst.TYPE.toTypeUse)
   | sub {s : Store} {externaddr : ExternAddr} {xt xt' : ExternType} :
       Spec.Externaddr_ok s externaddr xt' →
-      Spec.Externtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } xt →
-      Spec.Externtype_sub { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } xt' xt →
+      Spec.Externtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } xt →
+      Spec.Externtype_sub { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } xt' xt →
       Spec.Externaddr_ok s externaddr xt
+
+/-- `%;%|-%:%` -/
+inductive Spec.Externaddr_act : Store → List Act → ExternAddr → ExternType → Prop where
+  | unshared {s : Store} {externaddr : ExternAddr} {xt : ExternType} :
+      Spec.Externaddr_ok s externaddr xt →
+      Spec.Externaddr_act s [] externaddr xt
+  | shared {s : Store} {a : Addr} {m : Nat} {at_ : AddrType} {n : uN 64} {j? : Option U64} {i : U64} {meminst : MemInst} :
+      s.MEMS[a]? = some meminst →
+      meminst.TYPE = MemType.PAGE at_ (Limits.mk i j?) (some Share.SHARED) →
+      n.toNat * (64 * Spec.Ki) = m →
+      Spec.Externaddr_act s [Act.ARD Ord.SEQCST (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] (ExternAddr.MEM a) (ExternType.MEM (MemType.PAGE at_ (Limits.mk n j?) (some Share.SHARED)))
+  | sub {s : Store} {acts : List Act} {externaddr : ExternAddr} {xt xt' : ExternType} :
+      Spec.Externaddr_act s acts externaddr xt' →
+      Spec.Externtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } xt →
+      Spec.Externtype_sub { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } xt' xt →
+      Spec.Externaddr_act s acts externaddr xt
 
 end Wasm

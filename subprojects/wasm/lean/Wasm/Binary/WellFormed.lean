@@ -63,6 +63,8 @@ def Instr.WellFormed : Instr → Prop
   | .BLOCK t ins | .LOOP t ins => t.WellFormed ∧ instrsWellFormed ins
   | .IF_ELSE t ins others => t.WellFormed ∧ instrsWellFormed ins ∧ instrsWellFormed others
   | .TRY_TABLE t cs ins => t.WellFormed ∧ Short cs ∧ instrsWellFormed ins
+  | .TRY t ins cs => t.WellFormed ∧ instrsWellFormed ins ∧ clausesWellFormed cs
+  | .TRY_DELEGATE t ins _ => t.WellFormed ∧ instrsWellFormed ins
   | .SELECT ts? => ∀ ts ∈ ts?, valuesWellFormed ts
   | .BR_ON_CAST _ t u | .BR_ON_CAST_FAIL _ t u => t.heaptype.WellFormed ∧ u.heaptype.WellFormed
   | .CALL_REF t | .RETURN_CALL_REF t | .CALL_INDIRECT _ t | .RETURN_CALL_INDIRECT _ t => t.WellFormed
@@ -72,6 +74,10 @@ def Instr.WellFormed : Instr → Prop
 def instrsWellFormed : List Instr → Prop
   | [] => True
   | v :: vs => v.WellFormed ∧ instrsWellFormed vs
+def clausesWellFormed : List Clause → Prop
+  | [] => True
+  | .CATCH _ ins :: cs => instrsWellFormed ins ∧ clausesWellFormed cs
+  | .CATCH_ALL ins :: cs => instrsWellFormed ins ∧ clausesWellFormed cs
 end
 
 def ExternType.WellFormed : ExternType → Prop
@@ -192,8 +198,28 @@ theorem blocktype_wf {bs : List Byte} {t : BlockType} (g : Spec.Bblocktype bs t)
   | RESULT_2 g => intro t ht; cases ht; exact valtype_wf g
   | IDX => trivial
 
+theorem tagged_wf {inss : List (List Instr)} {xs : List TagIdx} {bsss : List (List (List Byte))} {last : List Clause} (same : inss.length = bsss.length)
+    (each : ∀ ins bss, (ins, bss) ∈ List.zip inss bsss → ins.length = bss.length)
+    (h : ∀ ins bss, (ins, bss) ∈ List.zip inss bsss → ∀ v bs, (v, bs) ∈ List.zip ins bss → v.WellFormed) (behind : clausesWellFormed last) :
+    clausesWellFormed (((List.zip inss xs).map fun (ins, x) => Clause.CATCH x ins) ++ last) := by
+  induction inss generalizing xs bsss with
+  | nil => simpa using behind
+  | cons ins inss ih => cases xs with
+    | nil => simpa using behind
+    | cons x xs => cases bsss with
+      | nil => cases same
+      | cons bss bsss =>
+        simp only [List.zip_cons_cons, List.map_cons, List.cons_append, clausesWellFormed]
+        exact ⟨instrs_wf (of_zip (each ins bss (by simp)) (h ins bss (by simp))),
+          ih (by simpa using same) (fun i b m => each i b (by simp [m])) fun i b m => h i b (by simp [m])⟩
+
 theorem instr_wf {bs : List Byte} {v : Instr} (g : Spec.Binstr bs v) : v.WellFormed := by
   induction g with
+  | TRY_DELEGATE t same _ _ ih => exact ⟨blocktype_wf t, instrs_wf (of_zip same ih)⟩
+  | TRY_CATCH t same _ _ _ s _ e _ ih ih' =>
+    exact ⟨blocktype_wf t, instrs_wf (of_zip same ih), by simpa using tagged_wf (last := []) s e ih' trivial⟩
+  | TRY_CATCH_CATCH_ALL t same _ _ _ s _ e _ s' _ ih ih' ih'' =>
+    exact ⟨blocktype_wf t, instrs_wf (of_zip same ih), tagged_wf s e ih' ⟨instrs_wf (of_zip s' ih''), trivial⟩⟩
   | BLOCK t same _ ih | LOOP t same _ ih => exact ⟨blocktype_wf t, instrs_wf (of_zip same ih)⟩
   | IF_ELSE t same _ ih => exact ⟨blocktype_wf t, instrs_wf (of_zip same ih), trivial⟩
   | IF_ELSE_2 t same _ same' _ ih ih' => exact ⟨blocktype_wf t, instrs_wf (of_zip same ih), instrs_wf (of_zip same' ih')⟩
@@ -220,10 +246,12 @@ theorem functions_all {P : Func → Prop} {xs : List TypeIdx} {cs : List Code} (
       · exact h c (by simp) x
       · exact ih (fun c hc => h c (by simp [hc])) f hf
 
-/-- spec 016 FR2: "with the module they give": what is read from bytes meets the conditions that the source has on the length of each list and each name. -/
-theorem module_wf {bs : List Byte} {m : Module} (g : Spec.Bmodule bs m) : m.WellFormed := by
+/-- spec 016 FR2: "with the module they give": what is read from bytes meets the conditions that the source has on the length of each list and each name. The one list that can be
+longer is that of imports, where each entry of the section can have several. -/
+theorem module_wf {bs : List Byte} {m : Module} (g : Spec.Bmodule_ (Imports false) bs m) : m.WellFormed := by
   obtain ⟨rest, c, rfl, s, e⟩ := sections_of_module g
-  unfold parts at s
+  unfold parts importPart at s
+  simp only [Bool.false_eq_true, ite_false] at s
   obtain ⟨_, _, _, types, _, _, _, g_1, s_1, h_1⟩ := s.cons_inv
   obtain ⟨_, _, _, imports, _, _, _, g_2, s_2, h_2⟩ := s_1.cons_inv
   obtain ⟨_, _, _, typeidxs, _, _, _, g_3, s_3, h_3⟩ := s_2.cons_inv
@@ -290,8 +318,9 @@ theorem module_wf {bs : List Byte} {m : Module} (g : Spec.Bmodule bs m) : m.Well
     | ELEM_ACTIVE_2 _ _ g g' gs => exact ⟨reftype_wf g', (list_all (fun _ _ g => expr_wf g) gs).2, expr_wf g⟩
   · obtain ⟨g, _⟩ := g; exact name_wf g
 
-/-- spec 016 FR2: the same, of what `decode` gives. -/
-theorem decode_wf {a : ByteArray} {limits : Limits} {m : Module} (h : decode a limits = .ok m) : m.WellFormed := module_wf (decode_within.mp h).1
+/-- spec 016 FR2: the same, of what `decode` gives without the compact import sections. -/
+theorem decode_wf {a : ByteArray} {limits : Limits} {f : Features} {m : Module} (short : f.compactImports = false) (h : decode a limits f = .ok m) : m.WellFormed :=
+  module_wf (by have := (decode_within.mp h).1.1; rw [short] at this; exact this)
 
 end Binary
 end Wasm

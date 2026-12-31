@@ -95,7 +95,13 @@ end Wasm.Validation
 
 namespace Wasm
 
-/-- Whether a module is valid: its type, or the condition that failed. -/
-def validate (m : Module) : Except Validation.Invalid ModuleType := Validation.validate m
+/-- Whether a module is valid: its type, or the condition that failed. With a proposal off, a module that has something of it is not (spec 016 FR4); and one with legacy instructions for
+exceptions has nothing that came after release 3.0, nor what release 3.0 has in their place. -/
+def validate (m : Module) (f : Features := {}) : Except Validation.Invalid ModuleType := do
+  match f.missing m with
+  | some p => throw (.needs p)
+  | none => match m.legacyBeside with
+    | some what => throw (.legacyBeside what)
+    | none => Validation.validate m
 
 end Wasm

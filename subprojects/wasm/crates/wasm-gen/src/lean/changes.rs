@@ -310,7 +310,9 @@ fn operation<'t>(before: &str, text: &'t str) -> Option<&'t str> {
         return None;
     }
     if inside.starts_with(['∀', '∃']) {
-        return Some(inside);
+        // It goes on as far as it can, so at the end of another one it is the same term without its brackets: `(∀ x, p x → (∀ y, q x y))`.
+        let is_same = before.trim_end().ends_with('→') && after.starts_with(')');
+        return (!is_same).then_some(inside);
     }
     // The operation that is done last.
     let is_in = |(sign, ..): &&(&str, u32, bool)| split(inside, &format!(" {sign} ")).is_some();

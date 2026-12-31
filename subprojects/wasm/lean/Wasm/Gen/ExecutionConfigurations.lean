@@ -10,6 +10,53 @@ namespace Wasm
 
 abbrev Addr := Nat
 
+abbrev MemAddr := Addr
+
+/-- `region` -/
+inductive Region : Type where
+  | LEN (memaddr : MemAddr)
+  | DATA (memaddr : MemAddr)
+deriving DecidableEq
+
+/-- `location` -/
+structure Location : Type where
+  LOC ::
+  region : Region
+  nat : Nat
+deriving DecidableEq
+
+/-- `notears` -/
+structure Notears : Type where
+  NOTEARS ::
+deriving DecidableEq
+
+/-- `ord` -/
+inductive Ord : Type where
+  | UNORD
+  | SEQCST
+  | INIT
+deriving DecidableEq
+
+/-- `storeval` -/
+inductive StoreVal : Type where
+  | LENGTH (a : Nat)
+  | CONTENT (bytes : List Byte)
+deriving DecidableEq
+
+/-- `act` -/
+inductive Act : Type where
+  | ARD (ord : Ord) (location : Location) (storeval : StoreVal) (notears? : Option Notears)
+  | AWR (ord : Ord) (location : Location) (storeval : StoreVal) (notears? : Option Notears)
+  | ARMW (location : Location) (storeval : StoreVal) (storeval_2 : StoreVal)
+  | AWAIT (location : Location) (int : Int)
+  | AWOKEN (location : Location)
+  | ATIMEOUT (location : Location)
+  | ANOTIFY (location : Location) (nat : Nat) (nat_2 : Nat)
+  | AFENCE
+  | ASPAWN
+  | AHOST (a : String)
+deriving DecidableEq
+
 abbrev ArrayAddr := Addr
 
 abbrev ExnAddr := Addr
@@ -21,8 +68,6 @@ abbrev ElemAddr := Addr
 abbrev FuncAddr := Addr
 
 abbrev GlobalAddr := Addr
-
-abbrev MemAddr := Addr
 
 abbrev TableAddr := Addr
 
@@ -134,6 +179,12 @@ abbrev Instr.VNARROW_ok (ishape_1 : IShape) (ishape_2 : IShape) (sx : Sx) : Prop
 abbrev Instr.VEXTRACT_LANE_ok (shape : Shape) (sx? : Option Sx) (laneidx : LaneIdx) : Prop :=
   sx? ≠ none ↔ Spec.lanetype shape ≠ (Spec.lunpack (Spec.lanetype shape)).toLaneType
 
+mutual
+/-- `clause` -/
+inductive Clause : Type where
+  | CATCH (tagidx : TagIdx) (instrs : List Instr)
+  | CATCH_ALL (instrs : List Instr)
+
 /-- `instr` -/
 inductive Instr : Type where
   | NOP
@@ -160,6 +211,9 @@ inductive Instr : Type where
   | THROW (tagidx : TagIdx)
   | THROW_REF
   | TRY_TABLE (blocktype : BlockType) (catchs : List Catch) (instrs : List Instr)
+  | TRY (blocktype : BlockType) (instrs : List Instr) (clauses : List Clause)
+  | TRY_DELEGATE (blocktype : BlockType) (instrs : List Instr) (labelidx : LabelIdx)
+  | RETHROW (labelidx : LabelIdx)
   | LOCAL_GET (localidx : LocalIdx)
   | LOCAL_SET (localidx : LocalIdx)
   | LOCAL_TEE (localidx : LocalIdx)
@@ -184,6 +238,13 @@ inductive Instr : Type where
   | MEMORY_FILL (memidx : MemIdx)
   | MEMORY_COPY (memidx : MemIdx) (memidx_2 : MemIdx)
   | MEMORY_INIT (memidx : MemIdx) (dataidx : DataIdx)
+  | ATOMIC_LOAD (numtype : NumType) (storeop? : Option (StoreOp numtype)) (memidx : MemIdx) (memarg : MemArg)
+  | ATOMIC_STORE (numtype : NumType) (storeop? : Option (StoreOp numtype)) (memidx : MemIdx) (memarg : MemArg)
+  | ATOMIC_RMW (numtype : NumType) (storeop? : Option (StoreOp numtype)) (atop : Atop) (memidx : MemIdx) (memarg : MemArg)
+  | ATOMIC_CMPXCHG (numtype : NumType) (storeop? : Option (StoreOp numtype)) (memidx : MemIdx) (memarg : MemArg)
+  | MEMORY_NOTIFY (memidx : MemIdx) (memarg : MemArg)
+  | MEMORY_WAIT (numtype : NumType) (memidx : MemIdx) (memarg : MemArg)
+  | ATOMIC_FENCE
   | DATA_DROP (dataidx : DataIdx)
   | REF_NULL (heaptype : HeapType)
   | REF_IS_NULL
@@ -218,6 +279,8 @@ inductive Instr : Type where
   | TESTOP (numtype : NumType) (testop : TestOp numtype)
   | RELOP (numtype : NumType) (relop : RelOp numtype)
   | CVTOP (numtype_1 : NumType) (numtype_2 : NumType) (cvtop : CvtOp numtype_2 numtype_1)
+  | WIDEOP (numtype : NumType) (wideop : Wideop_ numtype)
+  | EXTWIDEOP (numtype : NumType) (extwideop : ExtWideop_ numtype)
   | VCONST (vectype : VecType) (vec : Vec_ vectype)
   | VVUNOP (vectype : VecType) (vvunop : VVUnOp)
   | VVBINOP (vectype : VecType) (vvbinop : VVBinOp)
@@ -251,7 +314,15 @@ inductive Instr : Type where
   | LABEL (n : Nat) (instrs : List Instr) (instrs_2 : List Instr)
   | FRAME (n : Nat) (frame : Frame) (instrs : List Instr)
   | HANDLER (n : Nat) (catchs : List Catch) (instrs : List Instr)
+  | LEGACY (n : Nat) (clauses : List Clause) (instrs : List Instr)
+  | DELEGATE (n : Nat) (labelidx : LabelIdx) (instrs : List Instr)
+  | CAUGHT (n : Nat) (exnaddr : ExnAddr) (instrs : List Instr)
+  | DELEGATING (a : Nat)
+  | WAITX (location : Location) (u64 : U64)
+  | PERFORM (acts : List Act)
+  | HOSTE (resulttype : ResultType)
   | TRAP
+end
 
 def Val.toInstr : Val → Instr
   | Val.CONST numtype num => Instr.CONST numtype num
@@ -285,6 +356,17 @@ def Spec.const : (consttype : ConstType) → Lit_ consttype.toStorageType → In
   | ConstType.V128, c => Instr.VCONST VecType.V128 c
 
 mutual
+def Spec.free_clause : Clause → Option Free
+  | Clause.CATCH tagidx instrs => do
+    let frees ← Spec.free_instr_each instrs
+    let labelidxs ← Spec.shift_labelidxs (Spec.free_list frees).LABELS
+    some (Spec.free_tagidx tagidx ++ { (Spec.free_list frees) with LABELS := labelidxs })
+  | Clause.CATCH_ALL instrs => do
+    let frees ← Spec.free_instr_each instrs
+    let labelidxs ← Spec.shift_labelidxs (Spec.free_list frees).LABELS
+    some { (Spec.free_list frees) with LABELS := labelidxs }
+termination_by structural x => x
+
 def Spec.free_instr : Instr → Option Free
   | Instr.NOP => some { TYPES := [], FUNCS := [], GLOBALS := [], TABLES := [], MEMS := [], ELEMS := [], DATAS := [], LOCALS := [], LABELS := [], TAGS := [] : Free }
   | Instr.UNREACHABLE => some { TYPES := [], FUNCS := [], GLOBALS := [], TABLES := [], MEMS := [], ELEMS := [], DATAS := [], LOCALS := [], LABELS := [], TAGS := [] : Free }
@@ -404,7 +486,32 @@ def Spec.free_instr : Instr → Option Free
   | Instr.MEMORY_COPY memidx_1 memidx_2 => some (Spec.free_memidx memidx_1 ++ Spec.free_memidx memidx_2)
   | Instr.MEMORY_INIT memidx dataidx => some (Spec.free_memidx memidx ++ Spec.free_dataidx dataidx)
   | Instr.DATA_DROP dataidx => some (Spec.free_dataidx dataidx)
+  | Instr.WIDEOP numtype wideop => some (Spec.free_numtype numtype)
+  | Instr.EXTWIDEOP numtype extwideop => some (Spec.free_numtype numtype)
+  | Instr.TRY blocktype instrs clauses => do
+    let frees ← Spec.free_instr_each instrs
+    let labelidxs ← Spec.shift_labelidxs (Spec.free_list frees).LABELS
+    let frees_1 ← Spec.free_clause_each clauses
+    some (Spec.free_blocktype blocktype ++ { (Spec.free_list frees) with LABELS := labelidxs } ++ Spec.free_list frees_1)
+  | Instr.TRY_DELEGATE blocktype instrs labelidx => do
+    let frees ← Spec.free_instr_each instrs
+    let labelidxs ← Spec.shift_labelidxs (Spec.free_list frees).LABELS
+    some (Spec.free_blocktype blocktype ++ { (Spec.free_list frees) with LABELS := labelidxs } ++ Spec.free_labelidx labelidx)
+  | Instr.RETHROW labelidx => some (Spec.free_labelidx labelidx)
+  | Instr.ATOMIC_LOAD numtype storeop? memidx memarg => some (Spec.free_numtype numtype ++ Spec.free_memidx memidx)
+  | Instr.ATOMIC_STORE numtype storeop? memidx memarg => some (Spec.free_numtype numtype ++ Spec.free_memidx memidx)
+  | Instr.ATOMIC_RMW numtype storeop? atop memidx memarg => some (Spec.free_numtype numtype ++ Spec.free_memidx memidx)
+  | Instr.ATOMIC_CMPXCHG numtype storeop? memidx memarg => some (Spec.free_numtype numtype ++ Spec.free_memidx memidx)
+  | Instr.MEMORY_NOTIFY memidx memarg => some (Spec.free_memidx memidx)
+  | Instr.MEMORY_WAIT numtype memidx memarg => some (Spec.free_numtype numtype ++ Spec.free_memidx memidx)
+  | Instr.ATOMIC_FENCE => some { TYPES := [], FUNCS := [], GLOBALS := [], TABLES := [], MEMS := [], ELEMS := [], DATAS := [], LOCALS := [], LABELS := [], TAGS := [] : Free }
   | _ => none
+termination_by structural x => x
+
+/-- `$free_clause` of each element. -/
+def Spec.free_clause_each : List Clause → Option (List Free)
+  | [] => some []
+  | x :: xs => (Spec.free_clause x).bind fun y => (Spec.free_clause_each xs).bind fun ys => some (y :: ys)
 termination_by structural x => x
 
 /-- `$free_instr` of each element. -/
@@ -928,9 +1035,16 @@ def Spec.global_ (z : State) (x : GlobalIdx) : Option GlobalInst := do
   let globaladdr ← (Spec.fof z).MODULE.GLOBALS[x.toNat]?
   (Spec.sof z).GLOBALS[globaladdr]?
 
+def Spec.is_shared (z : State) (x : MemIdx) : Option Bool :=
+  if ∃ memaddr ∈ (Spec.fof z).MODULE.MEMS[x.toNat]?, ∃ meminst ∈ (Spec.sof z).MEMS[memaddr]?, meminst.TYPE.share? = some Share.SHARED then some true
+  else some false
+
 def Spec.mem (z : State) (x : MemIdx) : Option MemInst := do
-  let memaddr ← (Spec.fof z).MODULE.MEMS[x.toNat]?
-  (Spec.sof z).MEMS[memaddr]?
+  let b ← Spec.is_shared z x
+  if ¬ b = true then
+    let memaddr ← (Spec.fof z).MODULE.MEMS[x.toNat]?
+    (Spec.sof z).MEMS[memaddr]?
+  else none
 
 def Spec.table (z : State) (x : TableIdx) : Option TableInst := do
   let tableaddr ← (Spec.fof z).MODULE.TABLES[x.toNat]?
@@ -950,6 +1064,11 @@ def Spec.elem (z : State) (x : TableIdx) : Option ElemInst := do
 
 def Spec.local_ (z : State) (x : LocalIdx) : Option (Option Val) :=
   (Spec.fof z).LOCALS[x.toNat]?
+
+def Spec.sharedmem (z : State) (x : MemIdx) : Option MemAddr := do
+  let b ← Spec.is_shared z x
+  if b = true then (Spec.fof z).MODULE.MEMS[x.toNat]?
+  else none
 
 def Spec.with_local (z : State) (x : LocalIdx) (v : Val) : Option State :=
   if x.toNat < (Spec.fof z).LOCALS.length then some (State.mk (Spec.sof z) { (Spec.fof z) with LOCALS := (Spec.fof z).LOCALS.set x.toNat (some v) })
@@ -972,9 +1091,12 @@ def Spec.with_tableinst (z : State) (x : TableIdx) (ti : TableInst) : Option Sta
   else none
 
 def Spec.with_mem (z : State) (x : MemIdx) (i : Nat) (j : Nat) (bs : List Byte) : Option State := do
-  let memaddr ← (Spec.fof z).MODULE.MEMS[x.toNat]?
-  let meminst ← (Spec.sof z).MEMS[memaddr]?
-  if i + j ≤ meminst.BYTES.length then some (State.mk { (Spec.sof z) with MEMS := (Spec.sof z).MEMS.set memaddr { meminst with BYTES := meminst.BYTES.take i ++ bs ++ meminst.BYTES.drop (i + j) } } (Spec.fof z))
+  let b ← Spec.is_shared z x
+  if ¬ b = true then
+    let memaddr ← (Spec.fof z).MODULE.MEMS[x.toNat]?
+    let meminst ← (Spec.sof z).MEMS[memaddr]?
+    if i + j ≤ meminst.BYTES.length then some (State.mk { (Spec.sof z) with MEMS := (Spec.sof z).MEMS.set memaddr { meminst with BYTES := meminst.BYTES.take i ++ bs ++ meminst.BYTES.drop (i + j) } } (Spec.fof z))
+    else none
   else none
 
 def Spec.with_meminst (z : State) (x : MemIdx) (mi : MemInst) : Option State := do
@@ -1017,10 +1139,10 @@ def Spec.growtable (tableinst : TableInst) (n : Nat) (r : Ref) : Option TableIns
   else none
 
 def Spec.growmem (meminst : MemInst) (n : Nat) : Option MemInst := do
-  if 64 * Spec.Ki ≠ 0 then
+  if meminst.TYPE.share? = none ∧ 64 * Spec.Ki ≠ 0 then
     let n_1 ← Rat.toNat? ((meminst.BYTES.length : Rat) / ((64 * Spec.Ki : Nat) : Rat) + (n : Rat))
     let c ← uN.mk? 64 n_1
-    if (∀ j ∈ meminst.TYPE.limits.u64?, c.toNat ≤ j.toNat) ∧ 16 ≤ Spec.size meminst.TYPE.addrtype.toNumType ∧ c.toNat ≤ 2 ^ (Spec.size meminst.TYPE.addrtype.toNumType - 16) then some { TYPE := MemType.PAGE meminst.TYPE.addrtype (Limits.mk c meminst.TYPE.limits.u64?), BYTES := meminst.BYTES ++ List.replicate (n * (64 * Spec.Ki)) (UInt8.ofNat 0) : MemInst }
+    if (∀ j ∈ meminst.TYPE.limits.u64?, c.toNat ≤ j.toNat) ∧ 16 ≤ Spec.size meminst.TYPE.addrtype.toNumType ∧ c.toNat ≤ 2 ^ (Spec.size meminst.TYPE.addrtype.toNumType - 16) then some { TYPE := MemType.PAGE meminst.TYPE.addrtype (Limits.mk c meminst.TYPE.limits.u64?) none, BYTES := meminst.BYTES ++ List.replicate (n * (64 * Spec.Ki)) (UInt8.ofNat 0) : MemInst }
     else none
   else none
 

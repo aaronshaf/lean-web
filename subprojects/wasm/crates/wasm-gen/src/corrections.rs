@@ -13,10 +13,39 @@
 //!     grammar Tsign : int =
 //! ```
 //!
-//! What a correction quotes has to be in the file exactly once, so one that no longer fits a new version stops the generator.
-//! A correction can have several places, each with its `in` and `becomes`.
+//! What a correction quotes has to be in the file exactly once, or as often as it says (`in <file>, 3 times`), so one that no longer
+//! fits a new version stops the generator. A correction can have several places, each with its `in` and `becomes`.
+//!
+//! `proposals.txt` has the same form. It says what the proposals change that are in one language with the core (spec 016 FR4), and is
+//! applied after the corrections. A version of the source that no proposal of ours is for has no such file.
+
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
+
+const PROPOSALS: &str = "proposals.txt";
+
+/// The files with changes of the source in this directory, in the order in which they are made.
+pub fn files(data: &Path) -> Vec<PathBuf> {
+    let proposals = data.join(PROPOSALS);
+    let is_there = proposals.exists();
+    std::iter::once(data.join("corrections.txt")).chain(is_there.then_some(proposals)).collect()
+}
+
+/// The changes of the source in this directory: the corrections, and then what the proposals change.
+pub fn read(data: &Path) -> Result<Vec<Correction>> {
+    let mut out = Vec::new();
+    for path in files(data) {
+        let text = std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+        let own = parse(&text).with_context(|| format!("in {}", path.display()))?;
+        for correction in &own {
+            let is_right = correction.is_of_a_proposal() == path.ends_with(PROPOSALS);
+            ensure!(is_right, "{}: only a change of a proposal is called `proposal-…`", correction.name);
+        }
+        out.extend(own);
+    }
+    Ok(out)
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Correction {
@@ -24,10 +53,19 @@ pub struct Correction {
     pub places: Vec<Place>,
 }
 
+impl Correction {
+    /// Whether it brings a part of a proposal into the source. By its name, so that who has the changes knows whether the source has the proposals.
+    pub fn is_of_a_proposal(&self) -> bool {
+        self.name.starts_with("proposal-")
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Place {
     /// The name of the file, without its directory.
     pub file: String,
+    /// How often the file has it.
+    pub times: usize,
     pub written: String,
     pub becomes: String,
 }
@@ -52,7 +90,12 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
             continue;
         };
         if let Some(file) = line.strip_prefix("  in ") {
-            let place = Place { file: file.to_string(), written: String::new(), becomes: String::new() };
+            let (file, times) = match file.strip_suffix(" times").and_then(|rest| rest.rsplit_once(", ")) {
+                Some((file, times)) => (file, times.parse().with_context(at)?),
+                None => (file, 1),
+            };
+            let (written, becomes) = (String::new(), String::new());
+            let place = Place { file: file.to_string(), times, written, becomes };
             correction.places.push(place);
             is_after = false;
         } else if line == "  becomes" {
@@ -87,7 +130,7 @@ pub fn parse(text: &str) -> Result<Vec<Correction>> {
 /// Make the changes in the files, each a name and its text.
 pub fn apply(texts: &mut [(String, String)], corrections: &[Correction]) -> Result<()> {
     for Correction { name, places } in corrections {
-        for Place { file, written, becomes } in places {
+        for Place { file, times, written, becomes } in places {
             let is_it = |path: &str| path.rsplit('/').next() == Some(file);
             let (_, text) = texts
                 .iter_mut()
@@ -97,8 +140,8 @@ pub fn apply(texts: &mut [(String, String)], corrections: &[Correction]) -> Resu
             let lines = format!("\n{text}");
             let quoted = format!("\n{written}");
             let count = lines.matches(&quoted).count();
-            ensure!(count == 1, "{name}: what it quotes is {count} times in {file}, and not once");
-            *text = lines.replacen(&quoted, &format!("\n{becomes}"), 1)[1..].to_string();
+            ensure!(count == *times, "{name}: what it quotes is {count} times in {file}, and not {times}");
+            *text = lines.replace(&quoted, &format!("\n{becomes}"))[1..].to_string();
         }
     }
     Ok(())
@@ -162,6 +205,30 @@ mod tests {
     #[test]
     fn corrections_change_what_they_quote() {
         assert_eq!(corrected("zero\none\n  two\nfive\n").unwrap(), "zero\nthree\n\nfour\nsix\n");
+    }
+
+    /// spec 016 FR1, FR4: the proposals come after the corrections, and a version without them has the corrections alone. These have to be there. Each file has changes of its
+    /// own kind, by their names.
+    #[test]
+    fn a_version_can_have_no_proposals() {
+        let data = std::env::temp_dir().join(format!("wasm-gen-changes-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let write = |file: &str, name: &str| {
+            let text = format!("correction {name}\n  in x\n    one\n  becomes\n    two\n");
+            std::fs::write(data.join(file), text).unwrap();
+        };
+        let names = || -> Result<Vec<String>> { Ok(read(&data)?.into_iter().map(|c| c.name).collect()) };
+        assert!(names().is_err());
+        write("corrections.txt", "a");
+        assert_eq!(names().unwrap(), ["a"]);
+        write(PROPOSALS, "proposal-b");
+        assert_eq!(names().unwrap(), ["a", "proposal-b"]);
+        write(PROPOSALS, "b");
+        assert!(names().is_err());
+        write("corrections.txt", "proposal-a");
+        std::fs::remove_file(data.join(PROPOSALS)).unwrap();
+        assert!(names().is_err());
+        std::fs::remove_dir_all(&data).unwrap();
     }
 
     /// spec 016 FR1: a correction stops the generator when the source does not have what it quotes, or has it twice.

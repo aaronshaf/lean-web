@@ -1689,7 +1689,7 @@ valid/conventions:_Conventions,_Local_Types,_paragraph_1 Wasm.LocalType, Wasm.In
 valid/conventions:_Conventions,_Local_Types,_paragraph_2,_a_note reader
 valid/conventions:_Conventions,_Contexts,_paragraph_1 Wasm.Context
 valid/conventions:_Conventions,_Contexts,_paragraph_2 Wasm.Context, Wasm.Spec.Module_ok, Wasm.Spec.Func_ok
-valid/conventions:_Conventions,_Contexts,_paragraph_3 Wasm.Context, Wasm.Spec.Module_ok, Wasm.Spec.Func_ok, Wasm.Spec.Instrs_ok.seq
+valid/conventions:_Conventions,_Contexts,_paragraph_3 Wasm.Context, Wasm.Spec.Module_ok, Wasm.Spec.Func_ok, Wasm.Spec.Instrs_ok.seq, Wasm.Spec.with_locals; issue wasm-words-beside-rules
 valid/conventions:_Conventions,_Contexts,_paragraph_4 Wasm.Context
 valid/conventions:_Conventions,_Contexts,_paragraph_5,_a_note Wasm.Context
 valid/conventions:_Conventions,_Contexts,_Convention,_paragraph_1 Wasm.Spec.clos_valtype, Wasm.Spec.clos_deftypes

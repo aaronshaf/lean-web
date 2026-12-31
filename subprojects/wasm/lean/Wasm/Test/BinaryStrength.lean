@@ -12,11 +12,11 @@ open Binary Sentences
 
 /-! ## The decoder -/
 
-/-- What `Binary.decode_iff` says of a decoder: it gives a module exactly if the grammar derives it from the bytes. -/
-def Decodes (read : ByteArray → Except Binary.Error Module) : Prop := ∀ a m, read a = .ok m ↔ Spec.Bmodule a.data.toList m
+/-- What `Binary.decode_iff` says of a decoder: it gives a module exactly if the grammar derives it from the bytes, and it is one of release 3.0. -/
+def Decodes (read : ByteArray → Except Binary.Error Module) : Prop := ∀ a m, read a = .ok m ↔ Spec.Bmodule a.data.toList m ∧ m.IsRelease
 
 /-- spec 016 FR2, FR16: ours does. -/
-theorem decodes : Decodes decode := fun _ _ => decode_iff
+theorem decodes : Decodes fun a => decode a := fun _ _ => decode_iff
 
 /-- What decides whether bytes are a module, as a value that can be calculated. -/
 theorem Decodes.agrees {read : ByteArray → Except Binary.Error Module} (h : Decodes read) (a : ByteArray) : (read a).isOk = (decode a).isOk := by

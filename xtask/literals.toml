@@ -128,6 +128,10 @@
 # Of shaders (spec 067).
 "x + (y - x) * z" = "how Chromium and Firefox compute `mix`, as their results say (`docs/spec-issues/wgsl-other-formulas.md`)"
 
+# Of WebAssembly (spec 016).
+"invalid custom" = "a key of the answers of `lean-web-wasm`: a custom section that has its form and is not valid"
+"malformed custom" = "a key of the answers of `lean-web-wasm`: a custom section, or an annotation, that has not its form"
+
 [numbers]
 "0x100000001b3" = "the prime of FNV-1a in 64 bits, by which the shapes of a PDF are told apart"
 "0xcbf29ce484222325" = "the offset basis of FNV-1a in 64 bits"

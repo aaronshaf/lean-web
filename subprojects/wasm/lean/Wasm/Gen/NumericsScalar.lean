@@ -1780,4 +1780,69 @@ def Spec.cvtop__ (P : Choices) : (numtype_1 : NumType) → (numtype_2 : NumType)
       some [num]
     else none
 
+def Spec.atop_ : (N : Nat) → Atop → iN N → iN N → Option (iN N)
+  | N, Atop.ADD, i_1, i_2 => some (Spec.iadd_ N i_1 i_2)
+  | N, Atop.SUB, i_1, i_2 => Spec.isub_ N i_1 i_2
+  | N, Atop.AND, i_1, i_2 => Spec.iand_ N i_1 i_2
+  | N, Atop.OR, i_1, i_2 => Spec.ior_ N i_1 i_2
+  | N, Atop.XOR, i_1, i_2 => Spec.ixor_ N i_1 i_2
+  | N, Atop.XCHG, i_1, i_2 => some i_2
+
+def Spec.iconcat_ : (numtype : NumType) → (N : Nat) → Num_ numtype → Num_ numtype → Option (iN N)
+  | NumType.I32, N, i_1, i_2 => do
+    let i ← Spec.extend__ (Spec.sizenn NumType.I32) N Sx.U i_1
+    let i_3 ← Spec.extend__ (Spec.sizenn NumType.I32) N Sx.U i_2
+    let c ← uN.mk? N (Spec.sizenn NumType.I32)
+    let i_4 ← Spec.ishl_ N i_3 c
+    Spec.ior_ N i i_4
+  | NumType.I64, N, i_1, i_2 => do
+    let i ← Spec.extend__ (Spec.sizenn NumType.I64) N Sx.U i_1
+    let i_3 ← Spec.extend__ (Spec.sizenn NumType.I64) N Sx.U i_2
+    let c ← uN.mk? N (Spec.sizenn NumType.I64)
+    let i_4 ← Spec.ishl_ N i_3 c
+    Spec.ior_ N i i_4
+  | _, _, _, _ => none
+
+def Spec.isplit_ : (numtype : NumType) → (N : Nat) → iN N → Option ((Num_ numtype) × (Num_ numtype))
+  | NumType.I32, N, i_1 => do
+    let c ← uN.mk? N (Spec.sizenn NumType.I32)
+    let i ← Spec.ishr_ N Sx.U i_1 c
+    some (Spec.wrap__ N (Spec.sizenn NumType.I32) i_1, Spec.wrap__ N (Spec.sizenn NumType.I32) i)
+  | NumType.I64, N, i_1 => do
+    let c ← uN.mk? N (Spec.sizenn NumType.I64)
+    let i ← Spec.ishr_ N Sx.U i_1 c
+    some (Spec.wrap__ N (Spec.sizenn NumType.I64) i_1, Spec.wrap__ N (Spec.sizenn NumType.I64) i)
+  | _, _, _ => none
+
+def Spec.wideop_ : (numtype : NumType) → (N : Nat) → Wideop_ numtype → iN N → iN N → Option (iN N)
+  | NumType.I32, N, Wideop_.Inn.ADD128 h, i_1, i_2 => some (Spec.iadd_ N i_1 i_2)
+  | NumType.I64, N, Wideop_.Inn.ADD128 h, i_1, i_2 => some (Spec.iadd_ N i_1 i_2)
+  | NumType.I32, N, Wideop_.Inn.SUB128 h, i_1, i_2 => Spec.isub_ N i_1 i_2
+  | NumType.I64, N, Wideop_.Inn.SUB128 h, i_1, i_2 => Spec.isub_ N i_1 i_2
+  | _, _, _, _, _ => none
+
+def Spec.wideop__ : (numtype : NumType) → Wideop_ numtype → Num_ numtype → Num_ numtype → Num_ numtype → Num_ numtype → Option ((Num_ numtype) × (Num_ numtype))
+  | NumType.I32, wideop, i_1, i_2, i_3, i_4 => do
+    let i ← Spec.iconcat_ NumType.I32 128 i_1 i_2
+    let i_5 ← Spec.iconcat_ NumType.I32 128 i_3 i_4
+    let i_6 ← Spec.wideop_ NumType.I32 128 wideop i i_5
+    Spec.isplit_ NumType.I32 128 i_6
+  | NumType.I64, wideop, i_1, i_2, i_3, i_4 => do
+    let i ← Spec.iconcat_ NumType.I64 128 i_1 i_2
+    let i_5 ← Spec.iconcat_ NumType.I64 128 i_3 i_4
+    let i_6 ← Spec.wideop_ NumType.I64 128 wideop i i_5
+    Spec.isplit_ NumType.I64 128 i_6
+  | _, _, _, _, _, _ => none
+
+def Spec.extwideop__ : (numtype : NumType) → ExtWideop_ numtype → Num_ numtype → Num_ numtype → Option ((Num_ numtype) × (Num_ numtype))
+  | NumType.I32, ExtWideop_.Inn.MUL_WIDE sx h, i_1, i_2 => do
+    let i ← Spec.extend__ (Spec.sizenn NumType.I32) 128 sx i_1
+    let i_3 ← Spec.extend__ (Spec.sizenn NumType.I32) 128 sx i_2
+    Spec.isplit_ NumType.I32 128 (Spec.imul_ 128 i i_3)
+  | NumType.I64, ExtWideop_.Inn.MUL_WIDE sx h, i_1, i_2 => do
+    let i ← Spec.extend__ (Spec.sizenn NumType.I64) 128 sx i_1
+    let i_3 ← Spec.extend__ (Spec.sizenn NumType.I64) 128 sx i_2
+    Spec.isplit_ NumType.I64 128 (Spec.imul_ 128 i i_3)
+  | _, _, _, _ => none
+
 end Wasm

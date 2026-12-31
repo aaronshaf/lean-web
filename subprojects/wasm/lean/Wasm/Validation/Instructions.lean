@@ -45,7 +45,7 @@ def cut (st : Stack) : Stack := { st with vals := [], unreachable := true }
 /-- At its end a block has its results and nothing else. -/
 def finish (st : Stack) (ts : List ValType) : V Unit := do
   let rest ← st.take ts
-  if rest.vals.isEmpty then pure () else throw (.operands ts st.vals.reverse)
+  if rest.vals.isEmpty then pure () else throw (.leftOver ts st.vals.reverse)
 
 end Stack
 
@@ -66,6 +66,14 @@ def label (C : Context) (l : LabelIdx) : V (List ValType) := match C.labels[l.to
 def access (C : Context) (x : MemIdx) (ao : MemArg) (bits : Nat) : V ValType := do
   let mt ← look "memory" C.mems x
   if 2 ^ ao.ALIGN.toNat > bits / 8 then throw .alignment
+  if ao.OFFSET.toNat ≥ 2 ^ Spec.size mt.addrtype.toNumType then throw .offset
+  pure mt.addrtype.toValType
+
+/-- `Memarg_ok_atomic`: an atomic access has the alignment of its width, and only integers are accessed so. -/
+def atomic (C : Context) (x : MemIdx) (ao : MemArg) (nt : NumType) (bits : Nat) : V ValType := do
+  let mt ← look "memory" C.mems x
+  if nt = .F32 ∨ nt = .F64 then throw (.mismatch "an atomic access is one of integers")
+  if 2 ^ ao.ALIGN.toNat ≠ bits / 8 then throw .atomicAlignment
   if ao.OFFSET.toNat ≥ 2 ^ Spec.size mt.addrtype.toNumType then throw .offset
   pure mt.addrtype.toValType
 
@@ -147,6 +155,15 @@ def plain (C : Context) : Instr → V (List ValType × List ValType)
     pure ([a_1.toValType, a_2.toValType, (Spec.minat a_1 a_2).toValType], [])
   | .MEMORY_INIT x y => do let mt ← look "memory" C.mems x; data C y; pure ([mt.addrtype.toValType, .I32, .I32], [])
   | .DATA_DROP y => do data C y; pure ([], [])
+  | .ATOMIC_LOAD nt op x ao => do pure ([← atomic C x ao nt (storeBits nt op)], [nt.toValType])
+  | .ATOMIC_STORE nt op x ao => do pure ([← atomic C x ao nt (storeBits nt op), nt.toValType], [])
+  | .ATOMIC_RMW nt op _ x ao => do pure ([← atomic C x ao nt (storeBits nt op), nt.toValType], [nt.toValType])
+  | .ATOMIC_CMPXCHG nt op x ao => do pure ([← atomic C x ao nt (storeBits nt op), nt.toValType, nt.toValType], [nt.toValType])
+  | .MEMORY_NOTIFY x ao => do pure ([← atomic C x ao .I32 32, .I32], [.I32])
+  | .MEMORY_WAIT nt x ao => do pure ([← atomic C x ao nt (Spec.size nt), nt.toValType, .I64], [.I32])
+  | .ATOMIC_FENCE => pure ([], [])
+  | .WIDEOP nt _ => pure (List.replicate 4 nt.toValType, [nt.toValType, nt.toValType])
+  | .EXTWIDEOP nt _ => pure ([nt.toValType, nt.toValType], [nt.toValType, nt.toValType])
   | .LOAD nt op x ao => do pure ([← access C x ao (loadBits nt op)], [nt.toValType])
   | .STORE nt op x ao => do pure ([← access C x ao (storeBits nt op), nt.toValType], [])
   | .VLOAD _ op x ao => do pure ([← access C x ao (vloadBits op)], [.V128])
@@ -256,11 +273,11 @@ def tail (C : Context) (us : List ValType) : V Unit := match C.results with
   | some rs => if matchesAll us rs then pure () else throw (.mismatch s!"the function that is called returns {listText us}, and this one {listText rs}")
   | none => throw (.mismatch "no function to return from")
 
-/-- The types of a label without the last one, which is of references. -/
-def refLabel (C : Context) (l : LabelIdx) : V (List ValType × RefType) := do
+/-- The types of a label without the last one, which has to be a reference for this instruction. -/
+def refLabel (C : Context) (l : LabelIdx) (word : String) : V (List ValType × RefType) := do
   match (← label C l).reverse with
   | .REF n ht :: ts => pure (ts.reverse, .REF n ht)
-  | _ => throw (.mismatch "label has no reference")
+  | _ => throw (.mismatch s!"{word} needs a label that takes a reference")
 
 def setLocal (C : Context) (x : LocalIdx) (st : Stack) : V (ValType × Stack) := do
   let t ← look "local" C.locals x
@@ -298,17 +315,17 @@ def simple (C : Context) (i : Instr) (st : Stack) : V Stack := do
     let (.REF _ ht, st) ← st.topRef
     pure ((← st.take ts).give (ts ++ [.REF none ht]))
   | .BR_ON_NON_NULL l => do
-    let (ts, .REF _ ht) ← refLabel C l
+    let (ts, .REF _ ht) ← refLabel C l "br_on_non_null"
     pure ((← st.take (ts ++ [.REF (some .NULL) ht])).give ts)
   | .BR_ON_CAST l rt_1 rt_2 => do
-    let (ts, rt) ← refLabel C l
+    let (ts, rt) ← refLabel C l "br_on_cast"
     let rt_1 ← reftype C rt_1
     let rt_2 ← reftype C rt_2
     if ¬matchesRef rt_2 rt_1 then throw (.mismatch "cast to a type that is not below the one before")
     if ¬matchesRef rt_2 rt then throw (.mismatch "label takes another type")
     pure ((← st.take (ts ++ [rt_1.toValType])).give (ts ++ [(Spec.diffrt rt_1 rt_2).toValType]))
   | .BR_ON_CAST_FAIL l rt_1 rt_2 => do
-    let (ts, rt) ← refLabel C l
+    let (ts, rt) ← refLabel C l "br_on_cast_fail"
     let rt_1 ← reftype C rt_1
     let rt_2 ← reftype C rt_2
     if ¬matchesRef rt_2 rt_1 then throw (.mismatch "cast to a type that is not below the one before")
@@ -322,6 +339,9 @@ def simple (C : Context) (i : Instr) (st : Stack) : V Stack := do
   | .RETURN_CALL_INDIRECT x tu => do let (ts, us) ← plain C (.CALL_INDIRECT x tu); tail C us; let _ ← st.take ts; pure st.cut
   | .THROW x => do let _ ← st.take (← look "tag" C.tags x); pure st.cut
   | .THROW_REF => do let _ ← st.take [.REF (some .NULL) .EXN]; pure st.cut
+  | .RETHROW l => do
+    let _ ← label C l
+    if C.catches.contains (C.labels.length - 1 - l.toNat) then pure st.cut else throw (.noCatch l.toNat)
   | .LOCAL_GET x => do
     let t ← look "local" C.locals x
     if (st.inits[x.toNat]?).getD false then pure (st.give [t]) else throw (.uninitialized x.toNat)
@@ -373,8 +393,38 @@ def instr (C : Context) : Instr → Stack → V Stack
     let inner ← instrs { C with labels := us :: C.labels } is { vals := ts.reverse, inits := st.inits }
     inner.finish us
     pure (st.give us)
+  | .TRY bt is cs, st => do
+    let (ts, us) ← blocktype C bt
+    let st ← st.take ts
+    let inner ← instrs { C with labels := us :: C.labels } is { vals := ts.reverse, inits := st.inits }
+    inner.finish us
+    clauses C us st.inits cs
+    pure (st.give us)
+  | .TRY_DELEGATE bt is l, st => do
+    let (ts, us) ← blocktype C bt
+    let st ← st.take ts
+    let inner ← instrs { C with labels := us :: C.labels } is { vals := ts.reverse, inits := st.inits }
+    inner.finish us
+    let _ ← label C l
+    pure (st.give us)
   | i, st => simple C i st
 termination_by structural i => i
+
+/-- `Clause_ok` for each: its instructions begin with the fields of the exception, and `rethrow` can name its label. -/
+def clauses (C : Context) (us : List ValType) (inits : Array Bool) : List Clause → V Unit
+  | [] => pure ()
+  | c :: cs => do clause C us inits c; clauses C us inits cs
+termination_by structural cs => cs
+
+def clause (C : Context) (us : List ValType) (inits : Array Bool) : Clause → V Unit
+  | .CATCH x is => do
+    let ts ← look "tag" C.tags x
+    let inner ← instrs { C with labels := us :: C.labels, catches := C.labels.length :: C.catches } is { vals := ts.reverse, inits := inits }
+    inner.finish us
+  | .CATCH_ALL is => do
+    let inner ← instrs { C with labels := us :: C.labels, catches := C.labels.length :: C.catches } is { inits := inits }
+    inner.finish us
+termination_by structural c => c
 end
 
 /-- `Expr_ok` -/

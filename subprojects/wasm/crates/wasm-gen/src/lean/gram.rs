@@ -890,7 +890,7 @@ pub fn expansion(x: &str) -> Option<&'static str> {
         "Tfoldedinstr_" => Some("Tinstrs_"),
         // A declaration with an export, data or elements in it stands for several, by the correction `wasm-inline-declarations`.
         "Texporttag_" | "Texportglobal_" | "Texportmem_" | "Texporttable_" | "Texportfunc_" | "Tdatamem_"
-        | "Telemtable_" => Some("Tdecldots_"),
+        | "Telemtable_" | "Timports_" => Some("Tdecldots_"),
         _ => None,
     }
 }

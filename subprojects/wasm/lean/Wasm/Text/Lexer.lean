@@ -1,3 +1,4 @@
+import Wasm.Features
 import Wasm.Text.Tokens
 
 /-!
@@ -24,6 +25,36 @@ inductive Malformed where
   | duplicate (what : String) (name : String)
   | unknown (what : String) (name : String)
   | starts
+  /-- Something of a proposal that is off, which the format of release 3.0 does not have. -/
+  | needs (p : Proposal)
+  /-- Beside legacy instructions for exceptions, something of a format after release 3.0. -/
+  | legacyBeside
+  /-- A name annotation without a string. -/
+  | nameExpected
+  /-- A name annotation where nothing can have one. -/
+  | misplacedName
+  /-- Two name annotations for one thing. -/
+  | severalNames (what : String)
+  /-- A name annotation on a declaration of none or several. -/
+  | severalDeclared (what : String)
+  /-- The name of a parameter in a type use where parameters have none. -/
+  | parameterName
+  /-- An identifier for all things that one import with one type brings. -/
+  | sharedId
+  /-- A custom annotation without the name of its section. -/
+  | sectionNameExpected
+  /-- The place of a custom section is before or after no section. -/
+  | sectionKind
+  /-- The place of a custom section is neither before nor after something. -/
+  | placement
+  /-- A custom annotation in something else than a module. -/
+  | misplacedCustom
+  /-- What a branch hint has is not one of its two bytes. -/
+  | hintPayload
+  /-- Two hints for one branch. -/
+  | severalHints
+  /-- A branch hint that stands in no function. -/
+  | hintOutside
 deriving Repr, DecidableEq
 
 /-- What is wrong, in words. -/
@@ -51,6 +82,21 @@ def Malformed.text : Malformed → String
   | .duplicate what name => s!"there are two {what}s {name}"
   | .unknown what name => s!"there is no {what} {name}"
   | .starts => "there are two start functions"
+  | .needs p => s!"the module needs {p.text}"
+  | .legacyBeside => "legacy instructions for exceptions stand beside something later than release 3.0"
+  | .nameExpected => "a name annotation has no string"
+  | .misplacedName => "a name annotation stands where nothing can have one"
+  | .severalNames what => s!"a {what} has two name annotations"
+  | .severalDeclared what => s!"a name annotation is for exactly one {what}"
+  | .parameterName => "a parameter cannot have a name here"
+  | .sharedId => "an import of several names with one type has no identifier"
+  | .sectionNameExpected => "a custom annotation does not name its section"
+  | .sectionKind => "there is no section of this kind"
+  | .placement => "a custom section stands before or after another one"
+  | .misplacedCustom => "a custom annotation stands in something else than a module"
+  | .hintPayload => "a branch hint is the byte 0 or the byte 1"
+  | .severalHints => "a branch has two hints"
+  | .hintOutside => "a branch hint stands outside of a function"
 
 /-- What is wrong, and at which character. -/
 structure Error where
@@ -70,6 +116,8 @@ inductive Kind where
   | closing
   | id (name : Name)
   | string (bytes : List Byte)
+  /-- The id of an annotation, behind its bracket. Only who asks for annotations gets it. -/
+  | annotation (id : Name)
   /-- Anything else: a keyword, a number, or what is neither. -/
   | word
 
@@ -160,20 +208,21 @@ def kindOf (text : List Char) (alone : Option (List Byte)) : Except Malformed Ki
         | _ => .ok .word
     | _ => .ok .word
 
-/-- What stands behind the id of an annotation: `none` if there is no id. -/
-def behindAnnotationId (cs : List Char) : Except Malformed (List Char) :=
+/-- The id of an annotation and what stands behind it: an error if there is no id. -/
+def behindAnnotationId (cs : List Char) : Except Malformed (Name × List Char) :=
   match cs with
   | '"' :: inside => match quoted inside with
     | .ok (_, bytes, rest) => match nameOf bytes with
       | none => .error .utf8
       | some [] => .error .emptyAnnotation
-      | some _ => .ok rest
+      | some id => .ok (id, rest)
     | .error why => .error why
   | _ =>
-    if (cs.head?.map isIdchar).getD false then .ok (cs.dropWhile isIdchar) else .error .emptyAnnotation
+    if (cs.head?.map isIdchar).getD false then .ok (cs.takeWhile isIdchar, cs.dropWhile isIdchar) else .error .emptyAnnotation
 
-/-- The tokens of a text. `inside` has the brackets that are open in the annotation around a place. What an annotation has in it is read and thrown away, and there `@` is a sign like others. -/
-def tokensFrom : (fuel : Nat) → (inside : List Nat) → (acc : List Token) → List Char → Except Fault (List Token)
+/-- The tokens of a text. `inside` has the brackets that are open in the annotation around a place. An annotation is read and thrown away, unless `keep` says that it stays: then it is in brackets like everything
+else, with its id in front. In it `@` is a sign like others. -/
+def tokensFrom (keep : Bool) : (fuel : Nat) → (inside : List Nat) → (acc : List Token) → List Char → Except Fault (List Token)
   | 0, _, _, cs => .error ⟨.unexpectedToken "", cs⟩
   | n + 1, inside, acc, cs =>
     match cs with
@@ -181,21 +230,23 @@ def tokensFrom : (fuel : Nat) → (inside : List Nat) → (acc : List Token) →
       | [] => .ok acc.reverse
       | _ => .error ⟨.unclosedAnnotation, cs⟩
     | '(' :: ';' :: rest => match behindBlock 0 rest with
-      | some rest => tokensFrom n inside acc rest
+      | some rest => tokensFrom keep n inside acc rest
       | none => .error ⟨.unclosedComment, cs⟩
-    | '(' :: '@' :: rest => if !inside.isEmpty then tokensFrom n (match inside with | [] => [] | d :: ds => (d + 1) :: ds) acc rest else match behindAnnotationId rest with
-      | .ok rest => tokensFrom n (0 :: inside) acc rest
-      | .error why => .error ⟨why, cs⟩
-    | ';' :: ';' :: rest => tokensFrom n inside acc (behindLine rest)
+    | '(' :: '@' :: rest => match inside with
+      | d :: ds => tokensFrom keep n ((d + 1) :: ds) (if keep then ⟨"(", .opening, cs⟩ :: acc else acc) rest
+      | [] => match behindAnnotationId rest with
+        | .ok (id, rest) => tokensFrom keep n [0] (if keep then ⟨"@" ++ String.ofList id, .annotation id, cs⟩ :: ⟨"(", .opening, cs⟩ :: acc else acc) rest
+        | .error why => .error ⟨why, cs⟩
+    | ';' :: ';' :: rest => tokensFrom keep n inside acc (behindLine rest)
     | '(' :: rest => match inside with
-      | [] => tokensFrom n [] (⟨"(", .opening, cs⟩ :: acc) rest
-      | d :: ds => tokensFrom n ((d + 1) :: ds) acc rest
+      | [] => tokensFrom keep n [] (⟨"(", .opening, cs⟩ :: acc) rest
+      | d :: ds => tokensFrom keep n ((d + 1) :: ds) (if keep then ⟨"(", .opening, cs⟩ :: acc else acc) rest
     | ')' :: rest => match inside with
-      | [] => tokensFrom n [] (⟨")", .closing, cs⟩ :: acc) rest
-      | 0 :: ds => tokensFrom n ds acc rest
-      | (d + 1) :: ds => tokensFrom n (d :: ds) acc rest
+      | [] => tokensFrom keep n [] (⟨")", .closing, cs⟩ :: acc) rest
+      | 0 :: ds => tokensFrom keep n ds (if keep then ⟨")", .closing, cs⟩ :: acc else acc) rest
+      | (d + 1) :: ds => tokensFrom keep n (d :: ds) (if keep then ⟨")", .closing, cs⟩ :: acc else acc) rest
     | c :: rest =>
-      if c = ' ' ∨ c = '\n' ∨ c = '\t' ∨ c = '\r' then tokensFrom n inside acc rest
+      if c = ' ' ∨ c = '\n' ∨ c = '\t' ∨ c = '\r' then tokensFrom keep n inside acc rest
       else match run n [] none cs with
         | .error why => .error ⟨why, cs⟩
         | .ok ([], _, _) => .error ⟨.illegalCharacter, cs⟩
@@ -203,9 +254,9 @@ def tokensFrom : (fuel : Nat) → (inside : List Nat) → (acc : List Token) →
           let text := text.reverse
           match kindOf text alone with
           | .error why => .error ⟨why, cs⟩
-          | .ok kind => tokensFrom n inside (if inside.isEmpty then ⟨String.ofList text, kind, cs⟩ :: acc else acc) rest
+          | .ok kind => tokensFrom keep n inside (if inside.isEmpty || keep then ⟨String.ofList text, kind, cs⟩ :: acc else acc) rest
 
 /-- The tokens of a text, or what is wrong with it. -/
-def tokens (source : List Char) : Except Fault (List Token) := tokensFrom (source.length + 1) [] [] source
+def tokens (source : List Char) (keep : Bool := false) : Except Fault (List Token) := tokensFrom keep (source.length + 1) [] [] source
 
 end Wasm.Text

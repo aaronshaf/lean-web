@@ -8,7 +8,7 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 **You can read a module from its text or its bytes, check it, and run it.** The definitions of the WebAssembly standard are here too, generated from its own formal source: its types and modules, its grammars, its validation and execution rules, and its arithmetic. So you can also prove things about them.
 
-Reading from bytes and the arithmetic are proved to be what the standard says. The parser of the text, the check and the machine are not yet: they give the answer of the standard's own test suite for each of its 65,535 commands.
+Reading from bytes and the arithmetic are proved to be what the standard says. The parser of the text, the check and the machine are not yet: they give the answer of the standard's own test suite for each of its 65,535 commands, and the right one for the 1,132 commands of the scripts on annotations, the legacy exceptions and the proposals. Thirteen commands of the threads proposal on shared memories don't run yet.
 
 How to add lean-web to your project is in the [main README](../../README.md#use-it-from-lean); build this library with `lake build Wasm`.
 
@@ -27,9 +27,9 @@ def call (text name : String) (arguments : List Val) : Except String String := d
   let _ ← (validate m).mapError toString
   let P := Profile.deterministic
   let (i, start) ← (instantiate P {} m []).mapError toString
-  let .done store (.values _) := run P List.head? 1000 start | throw "the module has no instance"
+  let .done store (.values _) := run P first 1000 start | throw "the module has no instance"
   let some c := callExport store i name arguments | throw "no such function"
-  match run P List.head? 100000 c with
+  match run P first 100000 c with
   | .done _ outcome => return toString outcome
   | _ => throw "it goes on"
 
@@ -51,7 +51,7 @@ def factorial := "(module
 -- Except.error "the format does not have the word i32.push (at character 20)"
 ```
 
-`run` goes on until the end, or for as many steps as you say, and answers with `Next`: `.done`, a call of a function that you have to answer (`.host`), or that it is not at its end yet (`.step`). Where the standard leaves something open, such as whether a memory grows, it asks: `List.head?` takes the first choice. `Outcome` tells values, traps, exceptions and a full stack apart, and each trap has its own name (`Trap.memoryBounds`). `Profile` has what the operators may choose, and room for frames, pages and table entries, which has no limit unless you give one.
+`run` goes on until the end, or for as many steps as you say, and answers with `Next`: `.done`, a call of a function that you have to answer (`.host`), or that it is not at its end yet (`.step`). Where the standard leaves something open, such as whether a memory grows or which NaN an operator gives, it asks for the number of a result, of so many: `first` takes the first one. `Outcome` tells values, traps, exceptions and a full stack apart, and each trap has its own name (`Trap.memoryBounds`). `Profile` has what the operators may choose, and room for frames, pages and table entries, which has no limit unless you give one.
 
 **Read a module from its bytes.** `Binary.decode` takes the bytes of a `.wasm` file, and gives the module or says what is wrong with them, and where:
 
@@ -80,11 +80,38 @@ def about (bytes : ByteArray) : String := match Binary.decode bytes with
 #eval about "<html>".toUTF8
 -- "the first four bytes are not those of a module (at byte 0)"
 
--- What is read is what the standard's grammar derives from these bytes, and there is no other module
-example (bytes : ByteArray) (m : Module) : Binary.decode bytes = .ok m ↔ Spec.Bmodule bytes.data.toList m := Binary.decode_iff
+-- What is read is what the standard's grammar derives from these bytes, and there is no other module. A module of the release has nothing of a proposal
+example (bytes : ByteArray) (m : Module) : Binary.decode bytes = .ok m ↔ Spec.Bmodule bytes.data.toList m ∧ m.IsRelease := Binary.decode_iff
 ```
 
 A few bytes can ask for billions of locals, so a program that reads what others send gives a limit, as in `Binary.decode bytes { locals := some 50000 }`. It counts the locals that a function declares, and not its parameters. The limit of 50,000 in the JavaScript API counts both, so a module that is read with this one can still be too large for a browser.
+
+**Turn a proposal on.** Threads, the legacy exceptions, wide arithmetic and compact imports are not in the standard, though browsers have some or all of them. A module that has one is refused, unless you say that it is on:
+
+```lean
+import Wasm.Text.Parser
+import Wasm.Validation.Modules
+
+open Wasm
+
+/-- Whether a text is a valid module with these proposals on, or what is wrong with it. -/
+def check (text : String) (on : Features) : String := match Text.parse text on with
+  | .error why => toString why
+  | .ok m => match validate m on with
+    | .error why => toString why
+    | .ok _ => "valid"
+
+def counter := "(memory 1 1 shared) (func (export \"next\") (result i32) (i32.atomic.rmw.add (i32.const 0) (i32.const 1)))"
+
+#eval check counter {}
+-- "the module needs threads (at character 12)"
+#eval check counter { threads := true }
+-- "valid"
+#eval check "(memory 1 shared)" { threads := true }
+-- "a shared memory has no maximum"
+```
+
+A thread that waits stops with `Next.wait`, and one that wakes others with `Next.notify`: your program says when a thread goes on, for the machine runs one of them at a time.
 
 **Calculate as the standard does:**
 
@@ -119,9 +146,9 @@ import Wasm.Embed
 
 open Wasm
 
-/-- A memory of one page, with 42 at the address 7. -/
+/-- A memory of one page that is not shared, with 42 at the address 7. -/
 def written : Option (Store × MemAddr) := do
-  let (s, a) := Embed.mem_alloc Embed.store_init (.PAGE .I32 (.mk 1 none))
+  let (s, a) := Embed.mem_alloc Embed.store_init (.PAGE .I32 (.mk 1 none) none)
   return (← Embed.mem_write s a 7 42, a)
 
 #eval written.bind fun (s, a) => Embed.mem_read s a 7
@@ -151,11 +178,11 @@ example (a : iN 32) : Spec.ishl_ 32 a 1 = some (Spec.iadd_ 32 a a) := by
 
 For floats, `Wasm.Numbers.float_iff` says that `Spec.float_` rounds as the standard defines it, for every rational number, and `Wasm.Nans.mem_nans` which NaNs an operation can give.
 
-**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Every module of the standard can be read, checked and run. Where the standard allows several results, a run takes the first one; the machine can only try the others where they are few, not each of the 2^52 NaNs that an operation on a NaN may give. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here. **Not there yet:** the proofs about the parser, the check and the machine; names, custom sections and branch hints that a text has as annotations, which are read and dropped; and threads, the JavaScript API and the proposals.
+**What can be calculated today:** every operation on integers, floats and vectors, and every conversion, exactly as the standard defines them. Every module of the standard can be read, checked and run. Where the standard allows several results, a run can take any of them, also one of the 2^52 NaNs that an operation on a NaN may give, and nothing makes a list of them. Names, custom sections and branch hints that a text has as annotations are read by `Annotations.ofText`, with the module. Where its text contradicts itself, [DIFFERENCES.md](../../DIFFERENCES.md#webassembly) says what runs here, and the same for [the proposals](../../DIFFERENCES.md#webassemblys-proposals). **Not there yet:** the proofs about the parser, the check and the machine; and the JavaScript API.
 
 - [Spec 016](specs/016-webassembly/spec.md) says what it has to do, and which tests hold it to that.
 - `lean/Wasm/` is its library, `Wasm`. It imports nothing but Lean's own library.
-- `crates/spectec` reads the standard's formal source, `crates/wasm-gen` writes `lean/Wasm/Gen/` from it, and `crates/wasm-tests` asks the library what the core suite says: `cargo xtask conformance wasm/core`. `crates/wasm-texts` lists what the proposals and the legacy instructions say, for `cargo xtask coverage`. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
+- `crates/spectec` reads the standard's formal source, `crates/wasm-gen` writes `lean/Wasm/Gen/` from it, and `crates/wasm-tests` asks the library what the suites say: `cargo xtask conformance wasm/core`, and `wasm/custom`, `wasm/legacy`, `wasm/proposals` and `wasm/threads`. `crates/wasm-texts` lists what the proposals and the legacy instructions say, for `cargo xtask coverage`. `spec-data/` has the corrections of the standard's text, and which theorem says what each of its sentences says.
 
 To build it and to check it alone, from the root of the repository:
 

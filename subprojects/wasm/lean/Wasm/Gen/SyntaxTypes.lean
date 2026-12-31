@@ -550,11 +550,17 @@ structure GlobalType : Type where
   valtype : ValType
 deriving DecidableEq
 
+/-- `share` -/
+structure Share : Type where
+  SHARED ::
+deriving DecidableEq
+
 /-- `memtype` -/
 structure MemType : Type where
   PAGE ::
   addrtype : AddrType
   limits : Limits
+  share? : Option Share
 deriving DecidableEq
 
 /-- `tabletype` -/
@@ -930,7 +936,7 @@ def Spec.subst_globaltype : GlobalType → List TypeVar → List TypeUse → Opt
     some (GlobalType.mk mut? valtype)
 
 def Spec.subst_memtype : MemType → List TypeVar → List TypeUse → MemType
-  | MemType.PAGE at_ lim, tvs, tus => MemType.PAGE at_ lim
+  | MemType.PAGE at_ lim share?, tvs, tus => MemType.PAGE at_ lim share?
 
 def Spec.subst_tabletype : TableType → List TypeVar → List TypeUse → Option TableType
   | TableType.mk at_ lim rt, tvs, tus => do
@@ -1164,7 +1170,7 @@ def Spec.free_globaltype : GlobalType → Free
   | GlobalType.mk mut? valtype => Spec.free_valtype valtype
 
 def Spec.free_memtype : MemType → Free
-  | MemType.PAGE addrtype limits => Spec.free_addrtype addrtype
+  | MemType.PAGE addrtype limits share? => Spec.free_addrtype addrtype
 
 def Spec.free_tabletype : TableType → Free
   | TableType.mk addrtype limits reftype => Spec.free_addrtype addrtype ++ Spec.free_reftype reftype

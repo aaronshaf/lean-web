@@ -44,7 +44,16 @@ def Spec.allocglobals : Store → List GlobalType → List Val → Option (Store
 termination_by structural _ x => x
 
 def Spec.allocmem : Store → MemType → Store × MemAddr
-  | s, MemType.PAGE at_ (Limits.mk i j?) => ({ s with MEMS := s.MEMS ++ [{ TYPE := MemType.PAGE at_ (Limits.mk i j?), BYTES := List.replicate (i.toNat * (64 * Spec.Ki)) (UInt8.ofNat 0) : MemInst }] }, s.MEMS.length)
+  | s, MemType.PAGE at_ (Limits.mk i j?) none => ({ s with MEMS := s.MEMS ++ [{ TYPE := MemType.PAGE at_ (Limits.mk i j?) none, BYTES := List.replicate (i.toNat * (64 * Spec.Ki)) (UInt8.ofNat 0) : MemInst }] }, s.MEMS.length)
+  | s, MemType.PAGE at_ (Limits.mk i j?) (some Share.SHARED) => ({ s with MEMS := s.MEMS ++ [{ TYPE := MemType.PAGE at_ (Limits.mk i j?) (some Share.SHARED), BYTES := [] : MemInst }] }, s.MEMS.length)
+
+def Spec.memacts : MemAddr → MemType → List Act
+  | a, MemType.PAGE at_ (Limits.mk i j?) none => []
+  | a, MemType.PAGE at_ (Limits.mk i j?) (some Share.SHARED) => [Act.AWR Ord.SEQCST (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH (i.toNat * (64 * Spec.Ki))) none, Act.AWR Ord.INIT (Location.LOC (Region.DATA a) 0) (StoreVal.CONTENT (List.replicate (i.toNat * (64 * Spec.Ki)) (UInt8.ofNat 0))) none]
+
+def Spec.perform : List Act → List Instr
+  | [] => []
+  | act :: act's => [Instr.PERFORM ([act] ++ act's)]
 
 def Spec.allocmems : Store → List MemType → Store × (List MemAddr)
   | s, [] => (s, [])
@@ -196,18 +205,20 @@ inductive Spec.evalglobals (H : Host) (P : Choices) : State → List GlobalType 
 /-- `$instantiate = …` -/
 inductive Spec.instantiate (H : Host) (P : Choices) : Store → Module → List ExternAddr → Config → Prop where
   | clause_1 {s : Store} {module_ : Module} {externaddrs : List ExternAddr} {s'''' : Store} {moduleinst : ModuleInst}
-      {instr_Es instr_Ds : List Instr} {instr_S? : Option Instr} {xt_Is xt_Es : List ExternType} {types : List TypeDef}
-      {imports : List Import} {tags : List Tag} {globals : List Global} {mems : List Mem} {tables : List Table}
-      {funcs : List Func} {datas : List Data} {elems : List Elem} {start? : Option Start} {exports : List Export}
-      {expr_Gs : List Expr} {globaltypes : List GlobalType} {expr_Ts : List Expr} {tabletypes : List TableType}
-      {bytess : List (List Byte)} {datamodes : List DataMode} {elemmodes : List ElemMode} {expr_Ess : List (List Expr)}
-      {reftypes : List RefType} {x? : Option Idx} {moduleinst_0 : ModuleInst} {z z' : State} {val_Gs : List Val}
-      {z'' : State} {ref_Ts : List Ref} {z''' : State} {ref_Ess : List (List Ref)} {s''' : Store} {f : Frame}
-      {i_D i_E : Nat} {deftypes : List DefType} {v : State × (List Val)} {v_1 : State × (List Ref)}
-      {v_2 : State × (List (List Ref))} {instrss instrss_1 : List (List Instr)} :
+      {instr_Is instr_Ms instr_Es instr_Ds : List Instr} {instr_S? : Option Instr} {xt_Is xt_Es : List ExternType}
+      {actss : List (List Act)} {types : List TypeDef} {imports : List Import} {tags : List Tag} {globals : List Global}
+      {mems : List Mem} {tables : List Table} {funcs : List Func} {datas : List Data} {elems : List Elem}
+      {start? : Option Start} {exports : List Export} {expr_Gs : List Expr} {globaltypes : List GlobalType}
+      {expr_Ts : List Expr} {tabletypes : List TableType} {bytess : List (List Byte)} {datamodes : List DataMode}
+      {elemmodes : List ElemMode} {expr_Ess : List (List Expr)} {reftypes : List RefType} {x? : Option Idx}
+      {moduleinst_0 : ModuleInst} {z z' : State} {val_Gs : List Val} {z'' : State} {ref_Ts : List Ref} {z''' : State}
+      {ref_Ess : List (List Ref)} {s''' : Store} {f : Frame} {i_D i_E : Nat} {memtypes : List MemType} {i_M : Nat}
+      {deftypes : List DefType} {v : State × (List Val)} {v_1 : State × (List Ref)} {v_2 : State × (List (List Ref))}
+      {instrss instrss_1 : List (List Instr)} {actss_1 : List (List Act)} :
       Spec.Module_ok module_ (ModuleType.mk xt_Is xt_Es) →
-      externaddrs.length = xt_Is.length →
-      (∀ externaddr xt_I, (externaddr, xt_I) ∈ List.zip externaddrs xt_Is → Spec.Externaddr_ok s externaddr xt_I) →
+      actss.length = externaddrs.length →
+      actss.length = xt_Is.length →
+      (∀ acts externaddr xt_I, (acts, externaddr, xt_I) ∈ List.zip actss (List.zip externaddrs xt_Is) → Spec.Externaddr_act s acts externaddr xt_I) →
       module_ = Module.MODULE types imports tags globals mems tables funcs datas elems start? exports →
       expr_Gs.length = globaltypes.length →
       globals = ((List.zip expr_Gs globaltypes).map fun (expr_G, globaltype) => Global.GLOBAL globaltype expr_G) →
@@ -235,7 +246,11 @@ inductive Spec.instantiate (H : Host) (P : Choices) : Store → Module → List 
       ((List.range elems.length).mapM fun i_E_1 => do let c_1 ← uN.mk? 32 i_E_1; let elem ← elems[i_E_1]?; Spec.runelem_ c_1 elem) = some instrss_1 →
       instr_Es = Spec.concat_ instrss_1 →
       instr_S? = x?.map Instr.CALL →
-      Spec.instantiate H P s module_ externaddrs (Config.mk (State.mk s'''' { LOCALS := [], MODULE := moduleinst : Frame }) (instr_Es ++ (instr_Ds ++ instr_S?.toList)))
+      mems = memtypes.map Mem.MEMORY →
+      instr_Is = Spec.concat_ (actss.map Spec.perform) →
+      ((List.range mems.length).mapM fun i_M_1 => do let memtype_1 ← memtypes[i_M_1]?; some (Spec.memacts (s'''.MEMS.length + i_M_1) memtype_1)) = some actss_1 →
+      instr_Ms = Spec.perform (Spec.concat_ actss_1) →
+      Spec.instantiate H P s module_ externaddrs (Config.mk (State.mk s'''' { LOCALS := [], MODULE := moduleinst : Frame }) (instr_Is ++ (instr_Ms ++ (instr_Es ++ (instr_Ds ++ instr_S?.toList)))))
 
 /-- `$invoke = …` -/
 inductive Spec.invoke : Store → FuncAddr → List Val → Config → Prop where

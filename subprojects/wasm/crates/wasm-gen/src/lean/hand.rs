@@ -76,6 +76,9 @@ const NEVER: &[(&str, RangeInclusive<usize>, Outcome, &str)] = &[
     ("clos_moduletype", 1..=1, Outcome::Undefined, TYPES),
     ("alloctypes", 2..=2, Outcome::Undefined, "it takes 2^32 types or more (`alloctypes_defined`)"),
     ("growtable", 1..=1, Outcome::Undefined, "it takes a table of 2^64 elements (`growing_too_far`)"),
+    ("mem", 1..=1, Outcome::Undefined, SHARED),
+    ("sharedmem", 1..=1, Outcome::Undefined, SHARED),
+    ("with_mem", 1..=1, Outcome::Undefined, SHARED),
     // Numbers. The clauses for infinities, NaNs and zeroes come first.
     ("fceil_", 7..=9, Outcome::Undefined, VALUE),
     ("ffloor_", 7..=9, Outcome::Undefined, VALUE),
@@ -127,6 +130,7 @@ const NEVER: &[(&str, RangeInclusive<usize>, Outcome, &str)] = &[
     ("lanes_", 1..=2, Outcome::Undefined, "every vector has its bytes (`ibytes_isSome`)"),
     ("ivbitmaskop_", 1..=1, Outcome::Undefined, "every vector has its lanes (`lanes_isSome`)"),
 ];
+const SHARED: &str = "whether a memory is shared always has an answer (`is_shared_defined`)";
 const VALUE: &str = "what is no infinity and no NaN has a value (`number_cases`)";
 const ORDERED: &str = "of two numbers one is not above the other (`values_are_ordered`)";
 const BITS: &str =
@@ -167,6 +171,10 @@ const LARGER: &[(&str, &str, &str)] = &[
     ),
     ("Step_read", "(((N : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
     ("Step_read", "(((n : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
+    ("Step_shared", "((($size(nt) : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
+    ("Step_shared", "((($vsize(V128_vectype) : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
+    ("Step_shared", "(((N : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
+    ("Step_shared", "(((n : nat <:> rat) / (8 : nat <:> rat)) : rat <:> nat)", BYTES),
     ("Tfrac", "(p : rat <:> nat)", "the source is meant and not the official form (`rest_of_a_fraction`)"),
     ("Thexfrac", "(p : rat <:> nat)", "the source is meant and not the official form (`rest_of_a_fraction`)"),
     (
@@ -352,7 +360,7 @@ const NOT_FOUND: &[(&str, RangeInclusive<usize>, usize, &str)] = &[
     ("cont", 1..=1, 2, "below 0x80 the difference is undefined"),
     ("free_instr", 30..=30, 2, NOTHING_FREE),
     ("free_instr", 45..=49, 2, NOTHING_FREE),
-    ("growmem", 1..=1, 29, "`growing_a_memory`"),
+    ("growmem", 1..=1, 31, "`growing_a_memory`"),
     ("growtable", 1..=1, 14, "`growing_a_table`"),
     ("iabs_", 1..=1, 3, "0 is its own negative"),
     ("imax_", 2..=2, 3, EQUAL),
@@ -361,6 +369,7 @@ const NOT_FOUND: &[(&str, RangeInclusive<usize>, usize, &str)] = &[
     ("imin_", 3..=3, 2, EQUAL),
     ("ineg_", 1..=1, 1, "it is taken modulo 2^N"),
     ("inv_signed_", 2..=2, 3, "the clause before it has the number 0"),
+    ("memacts", 2..=2, 11, "`beginning_a_shared_memory`"),
     ("irelaxed_swizzle_lane_", 1..=1, 1, LENGTH),
     ("irelaxed_swizzle_lane_", 3..=3, 1, LENGTH),
     ("isub_", 1..=1, 1, "it is taken modulo 2^N"),

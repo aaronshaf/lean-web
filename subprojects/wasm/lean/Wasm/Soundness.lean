@@ -11,7 +11,7 @@ appendix are not proved yet.
 namespace Wasm
 
 /-- The empty context. -/
-def noContext : Context := ⟨[], [], [], [], [], [], [], [], [], [], none, [], []⟩
+def noContext : Context := ⟨[], [], [], [], [], [], [], [], [], [], none, [], [], []⟩
 
 /-- `S ⊢ result : [t*]`: "Results can be classified by result types as follows." -/
 inductive Result_ok (S : Store) : Result → List ValType → Prop where

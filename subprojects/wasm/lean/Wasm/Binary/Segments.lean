@@ -12,18 +12,6 @@ namespace Wasm.Binary
 
 variable {α β : Type}
 
-/-- One certain byte. -/
-def exactly (b : Byte) (why : Malformed) : Reading Unit := Bbyte.check (fun b' => if b' = b then some () else none) why
-
-theorem exactly_derives {b : Byte} {why : Malformed} {bs : List Byte} {u : Unit} : (exactly b why).derives bs u ↔ bs = [b] := by
-  constructor
-  · rintro ⟨b', ⟨g⟩, e⟩
-    dsimp only at e
-    split at e
-    · next h => rw [h]
-    · cases e
-  · rintro rfl; exact ⟨b, .mk, ite_eq_left rfl⟩
-
 /-- What is as long as the number before it says. -/
 def sized (r : Reading α) : Reading α :=
   ⟨.bind u32 fun k => .sized k.toNat r.read, _, fun n => (reads_u32 n).bind fun k => (r.reads n).sized k.toNat⟩
@@ -37,6 +25,77 @@ def Btype : Reading TypeDef := (Brectype.map .TYPE).of Spec.Btype fun _ _ => ⟨
 /-- `Bimport` -/
 def Bimport : Reading Import := (Reading.map3 .IMPORT Bname Bname Bexterntype).of Spec.Bimport fun _ _ =>
   ⟨by rintro ⟨_, _, _, _, _, _, rfl, g_1, g_2, g_3, rfl⟩; exact .mk g_1 g_2 g_3, by rintro ⟨g_1, g_2, g_3⟩; exact ⟨_, _, _, _, _, _, rfl, g_1, g_2, g_3, rfl⟩⟩
+
+/-! ### Several imports at once -/
+
+/-- `Bimportitem` -/
+def Bimportitem : Reading (Name × ExternType) := (Reading.map2 (·, ·) Bname Bexterntype).of Spec.Bimportitem fun _ _ =>
+  ⟨by rintro ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩; exact .mk g_1 g_2, by rintro ⟨g_1, g_2⟩; exact ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩⟩
+
+/-- What stands behind the two names of several imports from one module, of which the second one is empty: names with types, or a type with names. -/
+def several (nm_1 : Name) : Reading (List Import) := .byFirst (G := fun bs v =>
+    (∃ items rest, bs = 0x7F :: rest ∧ Spec.Blist Spec.Bimportitem rest items ∧ v = items.map fun p => .IMPORT nm_1 p.1 p.2) ∨
+      ∃ xt names bs_1 bs_2, bs = 0x7E :: (bs_1 ++ bs_2) ∧ Spec.Bexterntype bs_1 xt ∧ Spec.Blist Spec.Bname bs_2 names ∧ v = names.map fun nm_2 => .IMPORT nm_1 nm_2 xt)
+  [⟨0x7F, (Blist Bimportitem).map fun items => items.map fun p => .IMPORT nm_1 p.1 p.2, by rintro _ _ ⟨_, g, rfl⟩; exact .inl ⟨_, _, rfl, g, rfl⟩⟩,
+    ⟨0x7E, .map2 (fun xt names => names.map fun nm_2 => .IMPORT nm_1 nm_2 xt) Bexterntype (Blist Bname), by
+      rintro _ _ ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩; exact .inr ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩⟩]
+  (fun _ => .importKind) (by
+    rintro _ _ (⟨_, _, rfl, g, rfl⟩ | ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩)
+    · exact Complete.intro rfl (Reading.map_intro g)
+    · exact Complete.intro rfl (Reading.map2_intro g_1 g_2))
+
+/-- What stands behind two names. -/
+def behindNames (nm_1 nm_2 : Name) : Reading (List Import) :=
+  if nm_2 = [] then .either (fun b => b == 0x7F || b == 0x7E) (several nm_1) (Bexterntype.map fun xt => [.IMPORT nm_1 nm_2 xt])
+    (by rintro _ _ (⟨_, _, rfl, _⟩ | ⟨_, _, _, _, rfl, _⟩) <;> exact ⟨_, _, rfl, rfl⟩)
+    (by rintro _ _ ⟨_, g, rfl⟩; cases (show Spec.Bexterntype _ _ from g) <;> exact ⟨_, _, rfl, rfl⟩)
+  else Bexterntype.map fun xt => [.IMPORT nm_1 nm_2 xt]
+
+theorem zipped {α β γ : Type} (l : List (α × β)) (f : α × β → γ) : (List.zip (l.map (·.1)) (l.map (·.2))).map f = l.map f := by
+  induction l with
+  | nil => rfl
+  | cons p l ih => simp only [List.map_cons, List.zip_cons_cons, ih]
+
+/-- `Bimports` -/
+def Bimports : Reading (List Import) := ((Reading.map2 (·, ·) Bname Bname).bind fun p => behindNames p.1 p.2).of Spec.Bimports (by
+  intro bs v
+  constructor
+  · rintro ⟨⟨nm_1, nm_2⟩, _, _, rfl, ⟨_, _, _, _, rfl, g_1, g_2, e⟩, g⟩
+    cases e
+    dsimp only at g
+    unfold behindNames at g
+    split at g
+    · next h =>
+      rcases g with (⟨items, _, rfl, g, rfl⟩ | ⟨xt, names, _, _, rfl, g_3, g_4, rfl⟩) | ⟨xt, g, rfl⟩
+      · have := Spec.Bimports.IMPORT (nm_2s := items.map (·.1)) (xts := items.map (·.2)) g_1 g_2 (by simp) (by rw [zipped]; simpa using g) h
+        rw [zipped] at this
+        simpa using this
+      · simpa using Spec.Bimports.IMPORT_2 g_1 g_2 g_3 g_4 h
+      · exact .import_ (.mk g_1 g_2 g)
+    · obtain ⟨xt, g, rfl⟩ := g
+      exact .import_ (.mk g_1 g_2 g)
+  · intro g
+    cases g with
+    | import_ g =>
+      obtain ⟨g_1, g_2, g_3⟩ := g
+      refine ⟨(_, _), _, _, rfl, ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩, ?_⟩
+      dsimp only
+      unfold behindNames
+      split
+      · exact .inr ⟨_, g_3, rfl⟩
+      · exact ⟨_, g_3, rfl⟩
+    | @IMPORT nm_1 nm_2s xts nm_e bs bs_1 bs_2 g_1 g_2 same g e =>
+      refine ⟨(nm_1, nm_e), _, 0x7F :: bs_2, by simp, ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩, ?_⟩
+      dsimp only
+      unfold behindNames
+      rw [ite_eq_left e]
+      exact .inl (.inl ⟨_, _, rfl, g, by simp⟩)
+    | @IMPORT_2 nm_1 xt nm_2s nm_e bs bs_1 bs_2 bs_3 g_1 g_2 g_3 g_4 e =>
+      refine ⟨(nm_1, nm_e), _, 0x7E :: (bs_2 ++ bs_3), by simp, ⟨_, _, _, _, rfl, g_1, g_2, rfl⟩, ?_⟩
+      dsimp only
+      unfold behindNames
+      rw [ite_eq_left e]
+      exact .inl (.inr ⟨_, _, _, _, rfl, g_3, g_4, rfl⟩))
 
 /-- `Btable`: with a value for its elements, or with null. -/
 def Btable : Reading Table :=

@@ -347,7 +347,7 @@ theorem fields_are_unique_in_a_type (x : Name) :
 /-- spec 016 FR2 (`wasm-identifiers-are-names`): what has no name has none, and not an empty one: `(memory 1)`. -/
 theorem unnamed_memory : ∃ mt, Spec.Tmem_ I ["(", "memory", "1", ")"] (.MEMORY mt, { nothing with MEMS := [none] }) := by
   have one : Lexeme Spec.Tu64 ["1"] (1 : U64) := .token (by decide) (.mk (.num (.digit .mk_2) (by decide) rfl))
-  exact ⟨_, .mk (id? := none) (bs? := none) (bs_1 := ["1"]) rfl (by simp [zip?]) (.mk (bs := []) (.abbrev .I32) (.u64 one))⟩
+  exact ⟨_, .mk (id? := none) (bs? := none) (bs_1 := ["1"]) rfl (by simp [zip?]) (.PAGE (bs := []) (.abbrev .I32) (.u64 one))⟩
 
 /-- The type of a function from two integers to nothing. -/
 def ofTwo : CompType := .FUNC [.I32, .I32] []
@@ -493,7 +493,7 @@ theorem instructions_start {s : List String} {instrs : List Instr} (h : Spec.Tin
     | abbrev_plaininstr h _ _ =>
       obtain ⟨k, _, rfl, _, start, start'⟩ := plain_starts h
       simp [start, start']
-    | abbrev_block | abbrev_loop | abbrev_if | abbrev_try_table => simp
+    | abbrev_block | abbrev_loop | abbrev_if | abbrev_try_table | abbrev_try | abbrev_try_2 | abbrev_try_3 => simp
   | instrs_2 h _ =>
     obtain ⟨k, _, rfl, start⟩ := instruction_starts h
     simp [start]
@@ -703,10 +703,10 @@ theorem one_declaration {J : IdCtxt} {s rest : List String} {d : Decl × IdCtxt}
   exact all
 
 /-- A memory of one page at most, and what a declaration with it adds. -/
-def memory (id? : Option Name) : Decl × IdCtxt := (.MEMORY (.PAGE .I32 (.mk 1 (some 1))), { nothing with MEMS := [id?] })
+def memory (id? : Option Name) : Decl × IdCtxt := (.MEMORY (.PAGE .I32 (.mk 1 (some 1)) none), { nothing with MEMS := [id?] })
 
-theorem limits_are_read : Spec.Tmemtype_ I ["1", "1"] (.PAGE .I32 (.mk 1 (some 1))) :=
-  .mk (bs := []) (.abbrev .I32) (.u64_2 (bs := ["1"]) (bs_1 := ["1"]) one_is_read one_is_read)
+theorem limits_are_read : Spec.Tmemtype_ I ["1", "1"] (.PAGE .I32 (.mk 1 (some 1)) none) :=
+  .PAGE (bs := []) (.abbrev .I32) (.u64_2 (bs := ["1"]) (bs_1 := ["1"]) one_is_read one_is_read)
 
 theorem memory_is_read : Spec.Tdecl_ I ["(", "memory", "1", "1", ")"] (memory none) :=
   .mem (v := (.MEMORY _, _)) (.mk (id? := none) (bs? := none) (bs_1 := ["1", "1"]) rfl (by simp [zip?]) limits_are_read)
@@ -1003,7 +1003,7 @@ theorem bodies_know_their_parameters (type : I.TYPEDEFS[0]? = some (some (.DEF (
 
 /-- The module that `(memory (export "a") 1 1)` is alone. -/
 def oneMemory : Module :=
-  .MODULE [] [] [] [] [.MEMORY (.PAGE .I32 (.mk 1 (some 1)))] [] [] [] [] none [.EXPORT ['a'] (.MEM 0)]
+  .MODULE [] [] [] [] [.MEMORY (.PAGE .I32 (.mk 1 (some 1)) none)] [] [] [] [] none [.EXPORT ['a'] (.MEM 0)]
 
 /-- spec 016 FR2 (`wasm-inline-declarations`): a module can have declarations that stand for several, with brackets around it or without. -/
 theorem modules_can_have_inline_declarations :

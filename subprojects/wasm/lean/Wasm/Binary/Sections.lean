@@ -33,10 +33,14 @@ structure Part where
   body : Reading (List α)
   put : List α → Contents → Contents
 
+/-- The import section: of release 3.0, or the one in which one entry can have several imports. -/
+def importPart (compact : Bool) : Part :=
+  if compact then ⟨2, Blist Bimports, fun v c => { c with imports := Spec.concat_ v }⟩ else ⟨2, Blist Bimport, fun v c => { c with imports := v }⟩
+
 /-- The sections in the order of `Bmodule`. -/
-def parts : List Part :=
+def parts (compact : Bool := false) : List Part :=
   [⟨1, Blist Btype, fun v c => { c with types := v }⟩,
-    ⟨2, Blist Bimport, fun v c => { c with imports := v }⟩,
+    importPart compact,
     ⟨3, Blist Btypeidx, fun v c => { c with typeidxs := v }⟩,
     ⟨4, Blist Btable, fun v c => { c with tables := v }⟩,
     ⟨5, Blist Bmem, fun v c => { c with mems := v }⟩,
@@ -211,6 +215,28 @@ def next (b : Byte) : List Part → Option ((Contents → Contents) × Part × L
 
 /-- What is wrong with the number of a section that cannot stand there. -/
 def noSection (b : Byte) : Malformed := if parts.any (·.id == b) then .contentAfterLastSection else .sectionId
+
+/-- The grammar of the import section. -/
+def Imports (compact : Bool) : List Byte → List Import → Prop := if compact then Spec.Bcompactimportsec else Spec.Bimportsec
+
+theorem importPart_id (compact : Bool) : (importPart compact).id = 2 := by cases compact <;> rfl
+
+theorem import_section {compact : Bool} {bs : List Byte} {ims : List Import} :
+    Imports compact bs ims ↔
+      ∃ v, Spec.Bsection_ (importPart compact).body.derives (importPart compact).id.toNat bs v ∧ ∀ c, (importPart compact).put v c = { c with imports := ims } := by
+  cases compact with
+  | false =>
+    constructor
+    · rintro ⟨g⟩; exact ⟨_, g, fun _ => rfl⟩
+    · rintro ⟨v, g, e⟩
+      obtain rfl : v = ims := congrArg Contents.imports (e {})
+      exact .mk g
+  | true =>
+    constructor
+    · rintro ⟨g⟩; exact ⟨_, g, fun _ => rfl⟩
+    · rintro ⟨v, g, e⟩
+      obtain rfl : Spec.concat_ v = ims := congrArg Contents.imports (e {})
+      exact .mk g
 
 /-- The sections up to the end of the bytes, of which at most `n` are left. Custom ones take no frame of the stack. -/
 def sections : (n : Nat) → List Part → Reader Contents

@@ -1,5 +1,6 @@
 import Wasm.Binary.Sections
 import Wasm.Binary.DataIndices
+import Wasm.Features
 
 /-!
 # Decoding a module
@@ -187,13 +188,13 @@ def magic : List Byte := [0x00, 0x61, 0x73, 0x6D]
 def version : List Byte := [0x01, 0x00, 0x00, 0x00]
 
 /-- What the sections of a module have, where the grammar derives it. -/
-theorem sections_of_module {bs : List Byte} {m : Module} (g : Spec.Bmodule bs m) :
-    ∃ rest c, bs = magic ++ (version ++ rest) ∧ Sections parts rest c ∧ c.module = .ok m := by
+theorem sections_of_module {compact : Bool} {bs : List Byte} {m : Module} (g : Spec.Bmodule_ (Imports compact) bs m) :
+    ∃ rest c, bs = magic ++ (version ++ rest) ∧ Sections (parts compact) rest c ∧ c.module = .ok m := by
   cases g with
   | @mk types imports tags globals mems tables funcs datas elems start? exports typeidxs n? es lss _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ u? _ _ _ _ _ _ ds
       first second c_1 g_1 c_2 g_2 c_3 g_3 c_4 g_4 c_5 g_5 c_6 g_6 c_7 g_7 c_8 g_8 c_9 g_9 c_10 g_10 c_11 is g_11 c_12 same g_12 c_13 g_13 c_14 count named needs many many' each =>
     cases first; cases second
-    obtain ⟨g_1⟩ := g_1; obtain ⟨g_2⟩ := g_2; obtain ⟨g_3⟩ := g_3; obtain ⟨g_4⟩ := g_4; obtain ⟨g_5⟩ := g_5; obtain ⟨g_6⟩ := g_6
+    obtain ⟨g_1⟩ := g_1; obtain ⟨v_2, g_2, put_2⟩ := import_section.mp g_2; obtain ⟨g_3⟩ := g_3; obtain ⟨g_4⟩ := g_4; obtain ⟨g_5⟩ := g_5; obtain ⟨g_6⟩ := g_6
     obtain ⟨g_7⟩ := g_7; obtain ⟨g_8⟩ := g_8; obtain @⟨starts, _, _, g_9, start⟩ := g_9; obtain ⟨g_10⟩ := g_10; obtain @⟨counts, _, _, g_11, counted⟩ := g_11
     obtain ⟨g_12⟩ := g_12; obtain ⟨g_13⟩ := g_13
     have static := codes_are_static g_12
@@ -215,7 +216,8 @@ theorem sections_of_module {bs : List Byte} {m : Module} (g : Spec.Bmodule bs m)
     have s := (s.part (p := ⟨5, Blist Bmem, fun v c => { c with mems := v }⟩) g_5).customs c_5
     have s := (s.part (p := ⟨4, Blist Btable, fun v c => { c with tables := v }⟩) g_4).customs c_4
     have s := (s.part (p := ⟨3, Blist Btypeidx, fun v c => { c with typeidxs := v }⟩) g_3).customs c_3
-    have s := (s.part (p := ⟨2, Blist Bimport, fun v c => { c with imports := v }⟩) g_2).customs c_2
+    have s := (s.part (p := importPart compact) g_2).customs c_2
+    rw [put_2] at s
     have s := (s.part (p := ⟨1, Blist Btype, fun v c => { c with types := v }⟩) g_1).customs c_1
     refine ⟨_, _, ?_, s, ?_⟩
     · simp only [magic, version, List.append_assoc, List.append_nil]
@@ -234,11 +236,13 @@ theorem sections_of_module {bs : List Byte} {m : Module} (g : Spec.Bmodule bs m)
         · exact .inr (uses.mp needs)
 
 /-- A module that the grammar derives, where the sections have one. -/
-theorem module_of_sections {rest : List Byte} {c : Contents} {m : Module} (s : Sections parts rest c) (e : c.module = .ok m) :
-    Spec.Bmodule (magic ++ (version ++ rest)) m := by
+theorem module_of_sections {compact : Bool} {rest : List Byte} {c : Contents} {m : Module} (s : Sections (parts compact) rest c) (e : c.module = .ok m) :
+    Spec.Bmodule_ (Imports compact) (magic ++ (version ++ rest)) m := by
   unfold parts at s
   obtain ⟨cs_1, bs_1, rest_1, types, m_1, c_1, e_1, g_1, s_1, h_1⟩ := s.cons_inv
-  obtain ⟨cs_2, bs_2, rest_2, imports, m_2, c_2, e_2, g_2, s_2, h_2⟩ := s_1.cons_inv
+  obtain ⟨cs_2, bs_2, rest_2, entries, m_2, c_2, e_2, g_2, s_2, h_2⟩ := s_1.cons_inv
+  obtain ⟨imports, put_2⟩ : ∃ imports, ∀ c, (importPart compact).put entries c = { c with imports := imports } := by cases compact <;> exact ⟨_, fun _ => rfl⟩
+  rw [put_2] at h_2
   obtain ⟨cs_3, bs_3, rest_3, typeidxs, m_3, c_3, e_3, g_3, s_3, h_3⟩ := s_2.cons_inv
   obtain ⟨cs_4, bs_4, rest_4, tables, m_4, c_4, e_4, g_4, s_4, h_4⟩ := s_3.cons_inv
   obtain ⟨cs_5, bs_5, rest_5, mems, m_5, c_5, e_5, g_5, s_5, h_5⟩ := s_4.cons_inv
@@ -266,7 +270,7 @@ theorem module_of_sections {rest : List Byte} {c : Contents} {m : Module} (s : S
   rw [functions_use _ _ length] at uses
   have g' : Spec.Bsection_ (Spec.Blist Spec.Bcode) 10 bs_12 ((List.zip ((ws.map Written.code).map (·.2)) ((ws.map Written.code).map (·.1))).map fun (e, ls) => (ls, e)) := by
     rw [zipped_back]; exact g
-  have := Spec.Bmodule.mk .mk .mk c_1 (.mk g_1) c_2 (.mk g_2) c_3 (.mk g_3) c_4 (.mk g_4) c_5 (.mk g_5) c_6 (.mk g_6) c_7 (.mk g_7) c_8 (.mk g_8) c_9
+  have := Spec.Bmodule_.mk (BIM := Imports compact) .mk .mk c_1 (.mk g_1) c_2 (import_section.mpr ⟨_, g_2, put_2⟩) c_3 (.mk g_3) c_4 (.mk g_4) c_5 (.mk g_5) c_6 (.mk g_6) c_7 (.mk g_7) c_8 (.mk g_8) c_9
     (.mk g_9 (opt_start g_9)) c_10 (.mk g_10) c_11 (count_iff.mpr rfl) (.mk g_11 (opt_count g_11)) c_12 same (.mk g') c_13 (.mk g_13) c_14 (by
       intro n hn
       obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp hn
@@ -314,23 +318,29 @@ inductive Error where
   | malformed (why : Malformed) (place : Nat)
   /-- A function has more locals than the limit. -/
   | tooManyLocals
+  /-- The module has something of a proposal that is off, which the format of release 3.0 does not have. -/
+  | needs (p : Proposal)
+  /-- The module has legacy instructions for exceptions and, beside them, something of a format after release 3.0. -/
+  | legacyBeside
 deriving Repr, DecidableEq
 
 instance : ToString Error where
   toString
     | .malformed why place => s!"{why} (at byte {place})"
     | .tooManyLocals => "a function has more locals than the limit"
+    | .needs p => s!"the module needs {p.text}"
+    | .legacyBeside => "legacy instructions for exceptions stand beside something later than release 3.0"
 
 /-- Whether the functions keep to a limit. Their locals are counted by groups. -/
 def Contents.fits (c : Contents) (limits : Limits) : Bool := limits.locals.all fun most => c.codes.all fun w => total w.1 ≤ most
 
-/-- The module that bytes are, or why they are none. -/
-def decode (a : ByteArray) (limits : Limits := {}) : Except Error Module :=
+/-- The module that bytes are in the language with all proposals, or why they are none. `compact` says which import section there is. -/
+def decodeAll (compact : Bool) (a : ByteArray) (limits : Limits := {}) : Except Error Module :=
   match fixed magic .magicHeader a 0 with
   | .fail why place => .error (.malformed why place)
   | .ok _ i => match fixed version .version a i with
     | .fail why place => .error (.malformed why place)
-    | .ok _ j => match sections (a.size - j) parts a j with
+    | .ok _ j => match sections (a.size - j) (parts compact) a j with
       | .fail why place => .error (.malformed why place)
       | .ok c k => if c.fits limits then match c.module with
           | .ok m => .ok m
@@ -359,15 +369,15 @@ theorem Contents.fits_iff {c : Contents} {m : Module} (e : c.module = .ok m) (li
   | none => exact iff_of_true rfl nofun
   | some most => simpa using (functionsOf_locals same most).symm
 
-theorem distinct_parts : Distinct parts := by unfold Distinct; decide
+theorem distinct_parts (compact : Bool) : Distinct (parts compact) := by cases compact <;> (unfold Distinct; decide)
 
-/-- spec 016 FR2, FR13: "Decoding and parsing MUST accept exactly what the grammars of the source derive, with the module they give, and refuse the rest", but for
-modules that a limit is about. -/
-theorem decode_within {a : ByteArray} {limits : Limits} {m : Module} : decode a limits = .ok m ↔ Spec.Bmodule a.data.toList m ∧ limits.Allow m := by
+/-- spec 016 FR2, FR13: the reader of all proposals accepts exactly what the grammar derives, but for modules that a limit is about. -/
+theorem decodeAll_iff {compact : Bool} {a : ByteArray} {limits : Limits} {m : Module} :
+    decodeAll compact a limits = .ok m ↔ Spec.Bmodule_ (Imports compact) a.data.toList m ∧ limits.Allow m := by
   have all : Span a 0 a.data.toList a.size := by
     have size : a.data.toList.length = a.size := rfl
     exact ⟨by rw [← size, List.drop_length, List.append_nil, List.drop_zero], by rw [size]; omega⟩
-  unfold decode
+  unfold decodeAll
   constructor
   · intro h
     split at h
@@ -383,7 +393,7 @@ theorem decode_within {a : ByteArray} {limits : Limits} {m : Module} : decode a 
         split at h
         · cases h
         · next c k e =>
-          obtain ⟨rfl, rest, s_3, g⟩ := (reads_sections _ parts distinct_parts a j in_2 (by omega) _ _).mp e
+          obtain ⟨rfl, rest, s_3, g⟩ := (reads_sections _ (parts compact) (distinct_parts compact) a j in_2 (by omega) _ _).mp e
           split at h
           · next fits =>
             split at h
@@ -402,12 +412,142 @@ theorem decode_within {a : ByteArray} {limits : Limits} {m : Module} : decode a 
     have in_2 := s_2.le_size in_1
     rw [(reads_fixed a.size magic .magicHeader a 0 (by omega) (by omega) () i).mpr ⟨_, s_1, rfl⟩]
     simp only [(reads_fixed a.size version .version a i in_1 (by omega) () j).mpr ⟨_, s_2, rfl⟩,
-      (reads_sections (a.size - j) parts distinct_parts a j in_2 (by omega) c a.size).mpr ⟨rfl, rest, s_3, s⟩]
+      (reads_sections (a.size - j) (parts compact) (distinct_parts compact) a j in_2 (by omega) c a.size).mpr ⟨rfl, rest, s_3, s⟩]
     rw [ite_eq_left ((Contents.fits_iff is limits).mpr allowed)]
     simp only [is]
 
-/-- spec 016 FR2, FR16: "Decoding and parsing MUST accept exactly what the grammars of the source derive, with the module they give, and refuse the rest". -/
-theorem decode_iff {a : ByteArray} {m : Module} : decode a = .ok m ↔ Spec.Bmodule a.data.toList m :=
-  decode_within.trans ⟨And.left, fun g => ⟨g, nofun⟩⟩
+/-! ## With some proposals on -/
+
+/-- spec 016 FR4: what the binary format derives where these proposals are on: with the import section that goes with them, no module that needs another proposal, and one with legacy
+instructions only if it is one of release 3.0 but for them. -/
+def Derives (f : Features) (bs : List Byte) (m : Module) : Prop :=
+  Spec.Bmodule_ (Imports f.compactImports) bs m ∧ f.Allow m ∧
+    (m.uses .legacyExceptions = true → Spec.Bmodule_ (Imports false) bs m ∧ m.uses .threads = false ∧ m.uses .wideArithmetic = false)
+
+/-- Whether bytes are a module with the import section of release 3.0. -/
+def isShort (a : ByteArray) (limits : Limits) : Bool := match decodeAll false a limits with
+  | .ok _ => true
+  | .error _ => false
+
+/-- What a module with legacy instructions has beside them that came after release 3.0. -/
+def isBeside (f : Features) (a : ByteArray) (limits : Limits) (m : Module) : Bool :=
+  m.uses .legacyExceptions && (m.uses .threads || m.uses .wideArithmetic || (f.compactImports && !isShort a limits))
+
+/-- The module that bytes are, or why they are none. Without a proposal on that is release 3.0. -/
+def decode (a : ByteArray) (limits : Limits := {}) (f : Features := {}) : Except Error Module :=
+  match decodeAll f.compactImports a limits with
+  | .error why => .error why
+  | .ok m => match f.missing m with
+    | some p => .error (.needs p)
+    | none => if isBeside f a limits m = true then .error .legacyBeside else .ok m
+
+/-- Both import sections give the same module where they give one. -/
+theorem compact_has_all {bs : List Byte} {m : Module} (g : Spec.Bmodule_ (Imports false) bs m) : Spec.Bmodule_ (Imports true) bs m := by
+  have entry : ∀ bs im, Spec.Bimport bs im → Spec.Bimports bs [im] := fun _ _ g => .import_ g
+  have more : ∀ bs ims, Imports false bs ims → Imports true bs ims := by
+    rintro bs ims ⟨g⟩
+    have list : ∀ bs, Spec.Blist Spec.Bimport bs ims → Spec.Blist Spec.Bimports bs (ims.map ([·])) := by
+      rintro _ ⟨g, many, same, each⟩
+      refine .mk g (by simpa using many) (by simpa using same) fun v bs h => ?_
+      rw [List.zip_map_left] at h
+      obtain ⟨⟨im, bs'⟩, there, e⟩ := List.mem_map.mp h
+      cases e
+      exact entry _ _ (each im bs' there)
+    have flat : ∀ l : List Import, Spec.concat_ (l.map ([·])) = l := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons x l ih => rw [List.map_cons, Spec.concat_, ih]; rfl
+    show Spec.Bcompactimportsec bs ims
+    rw [← flat ims]
+    cases g with
+    | mk => exact .mk .mk
+    | X is g g_1 g_2 long => exact .mk (.X is g g_1 (list _ g_2) long)
+  cases g with
+  | mk g_1 g_2 g_3 g_4 g_5 g_6 g_7 g_8 g_9 g_10 g_11 g_12 g_13 g_14 g_15 g_16 g_17 g_18 g_19 g_20 g_21 g_22 g_23 g_24 g_25 g_26 g_27 g_28 g_29 g_30 g_31 g_32 g_33 g_34 g_35 g_36 g_37 =>
+    exact .mk g_1 g_2 g_3 g_4 g_5 (more _ _ g_6) g_7 g_8 g_9 g_10 g_11 g_12 g_13 g_14 g_15 g_16 g_17 g_18 g_19 g_20 g_21 g_22 g_23 g_24 g_25 g_26 g_27 g_28 g_29 g_30 g_31 g_32 g_33 g_34
+      g_35 g_36 g_37
+
+/-- What is a module with the import section of release 3.0 is the same one with the longer section. -/
+theorem short_same {a : ByteArray} {limits : Limits} {m : Module} (h : isShort a limits = true) (g : Spec.Bmodule_ (Imports true) a.data.toList m) :
+    Spec.Bmodule_ (Imports false) a.data.toList m := by
+  unfold isShort at h
+  split at h
+  · next m_2 e =>
+    have g_2 := (decodeAll_iff.mp e).1
+    have same : decodeAll true a = .ok m := decodeAll_iff.mpr ⟨g, nofun⟩
+    have same' : decodeAll true a = .ok m_2 := decodeAll_iff.mpr ⟨compact_has_all g_2, nofun⟩
+    rw [same] at same'
+    cases same'
+    exact g_2
+  · cases h
+
+theorem isShort_of {a : ByteArray} {limits : Limits} {m : Module} (g : Spec.Bmodule_ (Imports false) a.data.toList m) (fits : limits.Allow m) : isShort a limits = true := by
+  unfold isShort; rw [decodeAll_iff.mpr ⟨g, fits⟩]
+
+/-- spec 016 FR2, FR4, FR13: "Decoding and parsing MUST accept exactly what the grammars of the source derive, with the module they give, and refuse the rest", for each choice of
+proposals, but for modules that a limit is about. -/
+theorem decode_within {a : ByteArray} {limits : Limits} {f : Features} {m : Module} : decode a limits f = .ok m ↔ Derives f a.data.toList m ∧ limits.Allow m := by
+  unfold decode Derives
+  constructor
+  · intro h
+    split at h
+    · cases h
+    · next m' e =>
+      obtain ⟨g, allowed⟩ := decodeAll_iff.mp e
+      split at h
+      · cases h
+      · next none_ =>
+        split at h
+        · cases h
+        · next beside =>
+          obtain rfl := Except.ok.inj h
+          refine ⟨⟨g, Features.missing_iff.mp none_, fun legacy => ?_⟩, allowed⟩
+          unfold isBeside at beside
+          rw [legacy, Bool.true_and, Bool.or_eq_true, Bool.or_eq_true, not_or, not_or, Bool.not_eq_true, Bool.not_eq_true] at beside
+          obtain ⟨⟨no_threads, no_wide⟩, short⟩ := beside
+          refine ⟨?_, no_threads, no_wide⟩
+          cases on : f.compactImports with
+          | false => rw [on] at g; exact g
+          | true => rw [on] at g short; exact short_same (by simpa using short) g
+  · rintro ⟨⟨g, allowed, beside⟩, fits⟩
+    rw [decodeAll_iff.mpr ⟨g, fits⟩]
+    simp only [Features.missing_iff.mpr allowed]
+    refine ite_eq_right fun yes => ?_
+    unfold isBeside at yes
+    obtain ⟨legacy, other⟩ := Bool.and_eq_true_iff.mp yes
+    obtain ⟨g_2, no_threads, no_wide⟩ := beside legacy
+    rw [no_threads, no_wide, isShort_of g_2 fits] at other
+    simp at other
+
+/-- The grammar of release 3.0 is the one with its own import section. -/
+theorem module_iff {bs : List Byte} {m : Module} : Spec.Bmodule bs m ↔ Spec.Bmodule_ (Imports false) bs m := ⟨fun ⟨g⟩ => g, .mk⟩
+
+theorem derives_none {bs : List Byte} {m : Module} : Derives {} bs m ↔ Spec.Bmodule bs m ∧ m.IsRelease := by
+  unfold Derives
+  rw [Features.allow_none, module_iff]
+  exact ⟨fun ⟨g, release, _⟩ => ⟨g, release⟩, fun ⟨g, release⟩ => ⟨g, release, fun legacy => by rw [release] at legacy; cases legacy⟩⟩
+
+/-- spec 016 FR2, FR4, FR16: "Decoding and parsing MUST accept exactly what the grammars of the source derive, with the module they give, and refuse the rest": with no proposal on,
+the modules that the grammar derives and that have nothing of a proposal, which are those of release 3.0. -/
+theorem decode_iff {a : ByteArray} {m : Module} : decode a = .ok m ↔ Spec.Bmodule a.data.toList m ∧ m.IsRelease :=
+  decode_within.trans ⟨fun h => derives_none.mp h.1, fun h => ⟨derives_none.mpr h, nofun⟩⟩
+
+/-- The grammar of the proposal of compact imports is the one with its import section. -/
+theorem compactmodule_iff {bs : List Byte} {m : Module} : Spec.Bcompactmodule bs m ↔ Spec.Bmodule_ (Imports true) bs m := ⟨fun ⟨g⟩ => g, .mk⟩
+
+/-- spec 016 FR2, FR4: with the proposal of compact imports on and no other, the bytes that are read are those that its grammar derives, for the same modules of release 3.0. -/
+theorem decode_compact_iff {a : ByteArray} {m : Module} : decode a {} { compactImports := true } = .ok m ↔ Spec.Bcompactmodule a.data.toList m ∧ m.IsRelease := by
+  have allowed : Features.Allow { compactImports := true } m ↔ m.IsRelease := by
+    constructor
+    · intro h p
+      cases e : m.uses p with
+      | false => rfl
+      | true => have := h p e; cases p <;> first | (cases this; done) | cases e
+    · intro h p uses; rw [h p] at uses; cases uses
+  rw [decode_within, compactmodule_iff]
+  unfold Derives
+  rw [allowed]
+  exact ⟨fun ⟨⟨g, release, _⟩, _⟩ => ⟨g, release⟩, fun ⟨g, release⟩ => ⟨⟨g, release, fun legacy => by rw [release] at legacy; cases legacy⟩, nofun⟩⟩
 
 end Wasm.Binary

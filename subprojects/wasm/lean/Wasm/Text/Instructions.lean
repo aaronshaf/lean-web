@@ -184,30 +184,39 @@ structure Open where
   around : Around
   name : Option Name
   /-- The instructions before it, the last one first. -/
-  before : List Instr
+  before : List Instr := []
   /-- What the block is, with the instructions in it. -/
   close : List Instr → Instr
   /-- What it is once an `else` came, for an `if`. -/
-  withElse : Option (List Instr → List Instr → Instr)
+  withElse : Option (List Instr → List Instr → Instr) := none
+  /-- What it is with clauses behind these instructions, for a legacy `try` that can have more of them. -/
+  withClauses : Option (List Instr → List Clause → Instr) := none
+  /-- What it is with `delegate` behind them, for a legacy `try` without clauses. -/
+  withDelegate : Option (List Instr → LabelIdx → Instr) := none
 
 /-- The head of a block: its label and its type, and the clauses of a `try_table`. -/
-def head (I : Around) (word : String) (nodes : List Node) : P (Option Name × (List Instr → Instr) × Option (List Instr → List Instr → Instr) × List Node) := do
+def head (I : Around) (word : String) (nodes : List Node) : P (Open × List Node) := do
   let (name, rest) := id? nodes
   let (bt, rest) ← blocktype I.scope rest
+  let block (close : List Instr → Instr) : Open := { around := I, name, close }
   match word with
-  | "block" => pure (name, .BLOCK bt, none, rest)
-  | "loop" => pure (name, .LOOP bt, none, rest)
-  | "if" => pure (name, (.IF_ELSE bt · []), some (.IF_ELSE bt), rest)
-  | _ => do let (cs, rest) ← catches I rest.length [] rest; pure (name, .TRY_TABLE bt cs, none, rest)
+  | "block" => pure (block (.BLOCK bt), rest)
+  | "loop" => pure (block (.LOOP bt), rest)
+  | "if" => pure ({ block (.IF_ELSE bt · []) with withElse := some (.IF_ELSE bt) }, rest)
+  | "try" => pure ({ block (.TRY bt · []) with withClauses := some (.TRY bt), withDelegate := some (.TRY_DELEGATE bt) }, rest)
+  | _ => do let (cs, rest) ← catches I rest.length [] rest; pure (block (.TRY_TABLE bt cs), rest)
 
 /-- Whether a word begins a block. -/
-def isBlockWord (word : String) : Bool := word == "block" || word == "loop" || word == "if" || word == "try_table"
+def isBlockWord (word : String) : Bool := word == "block" || word == "loop" || word == "if" || word == "try_table" || word == "try"
 
 /-- An identifier behind `end` or `else`, which has to be the label of the block. -/
 def sameLabel (name : Option Name) (nodes : List Node) : P (List Node) :=
   match id? nodes with
   | (none, rest) => pure rest
   | (some x, rest) => if name = some x then pure rest else fail .mismatchingLabel ((nodes.head?.map Node.source).getD [])
+
+/-- The label that can be repeated in front of an index. One identifier alone is the index. -/
+def labelBeforeIndex (name : Option Name) (nodes : List Node) : P (List Node) := if isIndex (nodes.drop 1) then sameLabel name nodes else pure nodes
 
 mutual
 /-- Instructions up to the end of the nodes. `acc` has those that are read, the last one first. -/
@@ -224,14 +233,35 @@ def instrs (fuel : Nat) (I : Around) (open_ : List Open) (acc : List Instr) (nod
     match t.kind with
     | .word =>
       if isBlockWord t.text then do
-        let (name, close, withElse, rest) ← head I t.text rest
-        instrs n (I.inBlock name) (⟨I, name, acc, close, withElse⟩ :: open_) [] rest
+        let (b, rest) ← head I t.text rest
+        instrs n (I.inBlock b.name) ({ b with before := acc } :: open_) [] rest
       else if t.text == "end" then match open_ with
         | [] => unexpected nodes
         | b :: open_ => do let rest ← sameLabel b.name rest; instrs n b.around open_ (b.close acc.reverse :: b.before) rest
       else if t.text == "else" then match open_ with
         | b :: open_ => match b.withElse with
           | some f => do let rest ← sameLabel b.name rest; instrs n I ({ b with close := f acc.reverse, withElse := none } :: open_) [] rest
+          | none => unexpected nodes
+        | [] => unexpected nodes
+      else if t.text == "catch" || t.text == "catch_all" then match open_ with
+        | b :: open_ => match b.withClauses with
+          | some f =>
+            if t.text == "catch" then do
+              let rest ← labelBeforeIndex b.name rest
+              let (x, rest) ← b.around.index .tagidx rest
+              let more (is : List Instr) (cs : List Clause) : Instr := f acc.reverse (.CATCH x is :: cs)
+              instrs n I ({ b with close := (more · []), withClauses := some more, withDelegate := none } :: open_) [] rest
+            else do
+              let rest ← sameLabel b.name rest
+              instrs n I ({ b with close := fun is => f acc.reverse [.CATCH_ALL is], withClauses := none, withDelegate := none } :: open_) [] rest
+          | none => unexpected nodes
+        | [] => unexpected nodes
+      else if t.text == "delegate" then match open_ with
+        | b :: open_ => match b.withDelegate with
+          | some f => do
+            let rest ← labelBeforeIndex b.name rest
+            let (l, rest) ← b.around.index .labelidx rest
+            instrs n b.around open_ (f acc.reverse l :: b.before) rest
           | none => unexpected nodes
         | [] => unexpected nodes
       else do let (i, rest) ← plain I t.text t.source rest; instrs n I open_ (i :: acc) rest
@@ -245,17 +275,25 @@ def folded (fuel : Nat) (I : Around) (source : List Char) (nodes : List Node) : 
     match t.kind with
     | .word =>
       if isBlockWord t.text then do
-        let (name, close, withElse, rest) ← head I t.text rest
-        match withElse with
-        | none => do let body ← instrs n (I.inBlock name) [] [] rest; pure [close body]
-        | some f => do
+        let (b, rest) ← head I t.text rest
+        let inner := I.inBlock b.name
+        match b.withClauses, b.withElse with
+        | some f, _ => match rest with
+          | .list _ (.atom ⟨"do", .word, _⟩ :: inside) :: rest => do
+            let body ← instrs n inner [] [] inside
+            match b.withDelegate, rest with
+            | some g, [.list _ (.atom ⟨"delegate", .word, _⟩ :: inside)] => do let (l, more) ← I.index .labelidx inside; done more; pure [g body l]
+            | _, rest => do let cs ← foldedClauses n I inner [] rest; pure [f body cs]
+          | nodes => unexpected nodes
+        | none, none => do let body ← instrs n inner [] [] rest; pure [b.close body]
+        | none, some f => do
           let (conditions, rest) ← foldedUpToThen n I [] rest
           match rest with
           | .list _ (.atom ⟨"then", .word, _⟩ :: first) :: rest => do
-            let first ← instrs n (I.inBlock name) [] [] first
+            let first ← instrs n inner [] [] first
             match rest with
             | [] => pure (conditions ++ [f first []])
-            | [.list _ (.atom ⟨"else", .word, _⟩ :: second)] => do let second ← instrs n (I.inBlock name) [] [] second; pure (conditions ++ [f first second])
+            | [.list _ (.atom ⟨"else", .word, _⟩ :: second)] => do let second ← instrs n inner [] [] second; pure (conditions ++ [f first second])
             | nodes => unexpected nodes
           | nodes => unexpected nodes
       else do
@@ -265,6 +303,18 @@ def folded (fuel : Nat) (I : Around) (source : List Char) (nodes : List Node) : 
     | _ => unexpected nodes
   | _, .list inner _ :: _ => fail (.unexpectedToken "(") inner
   | _, _ => fail (.unexpectedToken ")") source
+termination_by fuel
+
+/-- The clauses of a folded `try`: `inner` has its label. -/
+def foldedClauses (fuel : Nat) (I inner : Around) (acc : List Clause) (nodes : List Node) : P (List Clause) := do
+  match fuel, nodes with
+  | _, [] => pure acc.reverse
+  | n + 1, .list _ (.atom ⟨"catch", .word, _⟩ :: inside) :: rest => do
+    let (x, inside) ← I.index .tagidx inside
+    let is ← instrs n inner [] [] inside
+    foldedClauses n I inner (.CATCH x is :: acc) rest
+  | n + 1, [.list _ (.atom ⟨"catch_all", .word, _⟩ :: inside)] => do let is ← instrs n inner [] [] inside; pure (.CATCH_ALL is :: acc).reverse
+  | _, nodes => unexpected nodes
 termination_by fuel
 
 /-- The folded instructions in front of `(then …)`. -/

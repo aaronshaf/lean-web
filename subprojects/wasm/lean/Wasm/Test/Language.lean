@@ -17,7 +17,7 @@ namespace Wasm.Test
 /-- A context where nothing is declared. -/
 def nothing : Context :=
   { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [],
-    LABELS := [], RETURN := none, REFS := [], RECS := [] }
+    LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] }
 
 /-- One with two local variables that are numbers. -/
 def twoLocals : Context := { nothing with LOCALS := [⟨.SET, .I32⟩, ⟨.SET, .I32⟩] }
@@ -85,6 +85,10 @@ theorem nop_goes_away {is : List Instr} (h : Spec.Step_pure P [.NOP] is) : is = 
     have length := congrArg List.length start
     simp only [List.length_append, List.length_map, List.length_cons, List.length_nil] at length
     rcases around with some | some <;> exact absurd (List.eq_nil_of_length_eq_zero (by omega)) some
+  | delegating_instrs around =>
+    have length := congrArg List.length start
+    simp only [List.length_append, List.length_map, List.length_cons, List.length_nil] at length
+    omega
   | _ => simp_all
 
 /-- spec 016 FR1: `ref.is_null` gives 1 for the null reference and 0 for any other, which is the rule with `otherwise`. -/
@@ -104,7 +108,7 @@ def smallModule : ModuleInst :=
 
 /-- A table of two null references, a memory of three bytes, and the segments with one element each. -/
 def smallStore : Store :=
-  { TAGS := [], GLOBALS := [], MEMS := [⟨.PAGE .I32 ⟨0, none⟩, [1, 2, 3]⟩],
+  { TAGS := [], GLOBALS := [], MEMS := [⟨.PAGE .I32 ⟨0, none⟩ none, [1, 2, 3]⟩],
     TABLES := [⟨⟨.I32, ⟨2, none⟩, .REF (some .NULL) .FUNC⟩, [.REF_NULL_ADDR, .REF_NULL_ADDR]⟩], FUNCS := [], DATAS := [⟨[9]⟩],
     ELEMS := [⟨.REF (some .NULL) .FUNC, [.REF_NULL_ADDR]⟩], STRUCTS := [], ARRAYS := [], EXNS := [] }
 
@@ -200,16 +204,17 @@ theorem leb128_is_refused (c : uN 32) :
 /-- spec 016 FR1, FR2: the empty module is the magic number and the version, with every section left out. -/
 theorem empty_module : Spec.Bmodule [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] emptyModule := by
   have none (bs : List Byte) (h : bs ∈ []) : Spec.Bcustomsec bs := nomatch h
-  have h := Spec.Bmodule.mk (typeidxs := []) (n? := .none) (exprs := []) (localss := []) (u? := .none) .mk .mk none (.mk .mk) none
+  have h := Spec.Bmodule_.mk (BIM := Spec.Bimportsec) (typeidxs := []) (n? := .none) (exprs := []) (localss := []) (u? := .none) .mk .mk none (.mk .mk) none
     (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk) none (.mk .mk rfl) none
     (.mk .mk) none rfl (.mk .mk rfl) none rfl (.mk .mk) none (.mk .mk) none (by simp) (dataidxs := []) rfl (.inr rfl) (funcs := []) rfl rfl
     (by simp)
-  simpa [emptyModule] using h
+  exact .mk (by simpa [emptyModule] using h)
 
 /-- spec 016 FR1, FR2: what the production of modules says of data indices, `n? =/= eps \/ $dataidx_funcs(func*) = eps`, is only
 defined where the function is, so bytes are only a module where it is: with a data count too. -/
 theorem data_indices_are_defined {bs : List Byte} {m : Module} (h : Spec.Bmodule bs m) :
     (Spec.dataidx_funcs m.funcs).isSome := by
+  obtain ⟨h⟩ := h
   cases h
   rename Spec.dataidx_funcs _ = some _ => indices
   exact Option.isSome_iff_exists.mpr ⟨_, indices⟩
@@ -217,6 +222,7 @@ theorem data_indices_are_defined {bs : List Byte} {m : Module} (h : Spec.Bmodule
 /-- spec 016 FR1, FR2: every module starts with the magic number and the version. -/
 theorem modules_start {bs : List Byte} {m : Module} (h : Spec.Bmodule bs m) :
     bs.take 8 = [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] := by
+  obtain ⟨h⟩ := h
   cases h with
   | mk magic version => cases magic; cases version; simp [List.append_assoc]
 

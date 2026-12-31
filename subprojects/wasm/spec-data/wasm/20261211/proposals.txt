@@ -1,0 +1,1480 @@
+# What the proposals change that are in one language with the core (spec 016 FR4), in the form of corrections.txt and applied after it.
+# With none of them on, `decode` and the parser refuse every module that has something of them. Wide arithmetic and compact imports
+# have a source of their own; threads and the legacy exceptions have none, so theirs is written here from their documents.
+
+correction proposal-wide-arithmetic
+  in 1.3-syntax.instructions.spectec
+    syntax testop_(numtype)
+  becomes
+    syntax wideop_(numtype)
+    syntax wideop_(Inn) =
+      | ADD128    -- if $sizenn(Inn) = 64
+      | SUB128    -- if $sizenn(Inn) = 64
+
+    syntax extwideop_(numtype)
+    syntax extwideop_(Inn) =
+      | MUL_WIDE sx hint(show MUL_WIDE#_#%)   -- if $sizenn(Inn) = 64
+
+    syntax testop_(numtype)
+  in 1.3-syntax.instructions.spectec
+      | CVTOP numtype_1 numtype_2 cvtop__(numtype_2, numtype_1)  hint(show %1.##%3#_#%2)
+  becomes
+      | CVTOP numtype_1 numtype_2 cvtop__(numtype_2, numtype_1)  hint(show %1.##%3#_#%2)
+      | WIDEOP numtype wideop_(numtype)         hint(show %.##%)
+      | EXTWIDEOP numtype extwideop_(numtype)   hint(show %.##%)
+  in 1.3-syntax.instructions.spectec
+    def $free_instr(DATA.DROP dataidx) = $free_dataidx(dataidx)
+  becomes
+    def $free_instr(DATA.DROP dataidx) = $free_dataidx(dataidx)
+    def $free_instr(WIDEOP numtype wideop) = $free_numtype(numtype)
+    def $free_instr(EXTWIDEOP numtype extwideop) = $free_numtype(numtype)
+  in 2.3-validation.instructions.spectec
+      C |- CVTOP nt_1 nt_2 cvtop : nt_2 -> nt_1
+  becomes
+      C |- CVTOP nt_1 nt_2 cvtop : nt_2 -> nt_1
+
+    rule Instr_ok/wideop:
+      C |- WIDEOP nt wideop_nt : nt nt nt nt -> nt nt
+
+    rule Instr_ok/extwideop:
+      C |- EXTWIDEOP nt extwideop_nt : nt nt -> nt nt
+  in 3.1-numerics.scalar.spectec
+    def $testop_(Inn, EQZ, i) = $ieqz_($sizenn(Inn), i)
+  becomes
+    def $testop_(Inn, EQZ, i) = $ieqz_($sizenn(Inn), i)
+
+    def $iconcat_(numtype, N, num_(numtype), num_(numtype)) : iN(N)
+    def $iconcat_(Inn, N, i_1, i_2) =
+      $ior_(N, $extend__($sizenn(Inn), N, U, i_1), $ishl_(N, $extend__($sizenn(Inn), N, U, i_2), $sizenn(Inn)))
+
+    def $isplit_(numtype, N, iN(N)) : (num_(numtype), num_(numtype))
+    def $isplit_(Inn, N, i_1) =
+      ($wrap__(N, $sizenn(Inn), i_1), $wrap__(N, $sizenn(Inn), $ishr_(N, U, i_1, $sizenn(Inn))))
+
+    def $wideop_(numtype, N, wideop_(numtype), iN(N), iN(N)) : iN(N)
+    def $wideop_(Inn, N, ADD128, i_1, i_2) = $iadd_(N, i_1, i_2)
+    def $wideop_(Inn, N, SUB128, i_1, i_2) = $isub_(N, i_1, i_2)
+
+    def $wideop__(numtype, wideop_(numtype), num_(numtype), num_(numtype), num_(numtype), num_(numtype)) : (num_(numtype), num_(numtype))
+    def $wideop__(Inn, wideop, i_1, i_2, i_3, i_4) =
+      $isplit_(Inn, 128, $wideop_(Inn, 128, wideop, $iconcat_(Inn, 128, i_1, i_2), $iconcat_(Inn, 128, i_3, i_4)))
+
+    def $extwideop__(numtype, extwideop_(numtype), num_(numtype), num_(numtype)) : (num_(numtype), num_(numtype))
+    def $extwideop__(Inn, MUL_WIDE sx, i_1, i_2) =
+      $isplit_(Inn, 128, $imul_(128, $extend__($sizenn(Inn), 128, sx, i_1), $extend__($sizenn(Inn), 128, sx, i_2)))
+  in 4.3-execution.instructions.spectec
+    rule Step_pure/cvtop-val:
+  becomes
+    rule Step_pure/wideop:
+      (CONST nt c_1) (CONST nt c_2) (CONST nt c_3) (CONST nt c_4) (WIDEOP nt wideop_nt)  ~>  (CONST nt c_5) (CONST nt c_6)
+      -- if (c_5, c_6) = $wideop__(nt, wideop_nt, c_1, c_2, c_3, c_4)
+
+    rule Step_pure/extwideop:
+      (CONST nt c_1) (CONST nt c_2) (EXTWIDEOP nt extwideop_nt)  ~>  (CONST nt c_5) (CONST nt c_6)
+      -- if (c_5, c_6) = $extwideop__(nt, extwideop_nt, c_1, c_2)
+
+    rule Step_pure/cvtop-val:
+  in 5.3-binary.instructions.spectec
+      | 0xFC 7:Bu32 => CVTOP I64 F64 TRUNC_SAT U
+  becomes
+      | 0xFC 7:Bu32 => CVTOP I64 F64 TRUNC_SAT U
+      | 0xFC 19:Bu32 => WIDEOP I64 ADD128
+      | 0xFC 20:Bu32 => WIDEOP I64 SUB128
+      | 0xFC 21:Bu32 => EXTWIDEOP I64 (MUL_WIDE S)
+      | 0xFC 22:Bu32 => EXTWIDEOP I64 (MUL_WIDE U)
+  in 6.3-text.instructions.spectec
+      | "i64.rotr" => BINOP I64 ROTR
+  becomes
+      | "i64.rotr" => BINOP I64 ROTR
+      | "i64.add128" => WIDEOP I64 ADD128
+      | "i64.sub128" => WIDEOP I64 SUB128
+      | "i64.mul_wide_s" => EXTWIDEOP I64 (MUL_WIDE S)
+      | "i64.mul_wide_u" => EXTWIDEOP I64 (MUL_WIDE U)
+
+correction proposal-compact-imports
+  in 5.4-binary.modules.spectec
+      | im*:Bsection_(2, Blist(Bimport)) => im*
+  becomes
+      | im*:Bsection_(2, Blist(Bimport)) => im*
+
+    grammar Bimportitem : (name, externtype) =
+      | nm_2:Bname xt:Bexterntype => (nm_2, xt)
+
+    grammar Bimports : import* =
+      | im:Bimport => im
+      | nm_1:Bname nm_e:Bname 0x7F (nm_2, xt)*:Blist(Bimportitem) => (IMPORT nm_1 nm_2 xt)*  -- if nm_e = eps
+      | nm_1:Bname nm_e:Bname 0x7E xt:Bexterntype nm_2*:Blist(Bname) => (IMPORT nm_1 nm_2 xt)*  -- if nm_e = eps
+
+    grammar Bcompactimportsec : import* =
+      | im**:Bsection_(2, Blist(Bimports)) => $concat_(import, im**)
+  in 5.4-binary.modules.spectec
+    grammar Bmodule : module =
+  becomes
+    ;; A module, by the grammar of its import section.
+    grammar Bmodule_(grammar BIM : import*) : module =
+  in 5.4-binary.modules.spectec
+        Bcustomsec* import*:Bimportsec
+  becomes
+        Bcustomsec* import*:BIM
+  in 5.4-binary.modules.spectec
+        -- (if func = FUNC typeidx local* expr)*
+  becomes
+        -- (if func = FUNC typeidx local* expr)*
+
+    grammar Bmodule : module =
+      | module:Bmodule_(Bimportsec) => module
+
+    grammar Bcompactmodule : module =
+      | module:Bmodule_(Bcompactimportsec) => module
+  in 6.4-text.modules.spectec
+      | (decl_1,I_1)*:Telemtable_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+  becomes
+      | (decl_1,I_1)*:Telemtable_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+      | (decl_1,I_1)*:Timports_(I, J) (decl_2,I_2)*:Tdecldots_(I, J ++ $concat_idctxt(I_1*)) => (decl_1,I_1)* (decl_2,I_2)*
+  in 6.4-text.modules.spectec
+    grammar Tdecldots_(I, J : idctxt) : (decl, idctxt)* hint(show $dots) =
+  becomes
+    grammar Timports_(I, J : idctxt)/abbrev : (decl, idctxt)* =
+      | "(" "import" nm_1:Tname ("(" "item" nm_2:Tname Texterntype_(I) ")")* ")" ==
+        ("(" "import" nm_1:Tname nm_2:Tname Texterntype_(I) ")")*
+      | "(" "import" nm_1:Tname ("(" "item" nm_2:Tname ")")* Texterntype_(I) ")" ==
+        ("(" "import" nm_1:Tname nm_2:Tname Texterntype_(I) ")")*
+
+    grammar Tdecldots_(I, J : idctxt) : (decl, idctxt)* hint(show $dots) =
+
+correction proposal-legacy-exceptions
+  in 1.3-syntax.instructions.spectec
+      | TRY_TABLE blocktype list(catch) instr*
+  becomes
+      | TRY_TABLE blocktype list(catch) instr*
+      | TRY blocktype instr* clause*
+      | TRY_DELEGATE blocktype instr* labelidx
+      | RETHROW labelidx
+  in 1.3-syntax.instructions.spectec
+    syntax catch hint(desc "catch clause") =
+  becomes
+    syntax clause hint(desc "legacy catch clause") =
+      | CATCH tagidx instr*
+      | CATCH_ALL instr*
+
+    syntax catch hint(desc "catch clause") =
+  in 1.3-syntax.instructions.spectec
+    def $free_catch(catch) : free
+  becomes
+    def $free_catch(catch) : free
+    def $free_clause(clause) : free
+  in 1.3-syntax.instructions.spectec
+    def $free_instr(EXTWIDEOP numtype extwideop) = $free_numtype(numtype)
+  becomes
+    def $free_instr(EXTWIDEOP numtype extwideop) = $free_numtype(numtype)
+    def $free_instr(TRY blocktype instr* clause*) =
+      $free_blocktype(blocktype) ++ $free_block(instr*) ++ $free_list($free_clause(clause)*)
+    def $free_instr(TRY_DELEGATE blocktype instr* labelidx) =
+      $free_blocktype(blocktype) ++ $free_block(instr*) ++ $free_labelidx(labelidx)
+    def $free_instr(RETHROW labelidx) = $free_labelidx(labelidx)
+
+    def $free_clause(CATCH tagidx instr*) = $free_tagidx(tagidx) ++ $free_block(instr*)
+    def $free_clause(CATCH_ALL instr*) = $free_block(instr*)
+  in 2.0-validation.contexts.spectec
+        REFS funcidx*           hint(desc "references"),
+  becomes
+        REFS funcidx*           hint(desc "references"),
+        CATCHES nat*            hint(desc "labels of legacy catch clauses"),
+  in 2.3-validation.instructions.spectec
+    rule Catch_ok/catch:
+  becomes
+    ;; A label of a catch clause has a flag. CATCHES has the number of labels around each of these.
+    relation Clause_ok: context |- clause : resulttype
+
+    rule Instr_ok/try:
+      C |- TRY bt instr* clause* : t_1* -> t_2*
+      -- Blocktype_ok: C |- bt : t_1* -> t_2*
+      -- Instrs_ok: {LABELS (t_2*)} ++ C |- instr* : t_1* ->_(x*) t_2*
+      -- (Clause_ok: C |- clause : t_2*)*
+
+    rule Instr_ok/try_delegate:
+      C |- TRY_DELEGATE bt instr* l : t_1* -> t_2*
+      -- Blocktype_ok: C |- bt : t_1* -> t_2*
+      -- Instrs_ok: {LABELS (t_2*)} ++ C |- instr* : t_1* ->_(x*) t_2*
+      -- if C.LABELS[l] = t*
+
+    rule Instr_ok/rethrow:
+      C |- RETHROW l : t_1* -> t_2*
+      -- if $(n + l + 1) = |C.LABELS|
+      -- if n <- C.CATCHES
+      -- Instrtype_ok: C |- t_1* -> t_2* : OK
+
+    rule Clause_ok/catch:
+      C |- CATCH x instr* : t_2*
+      -- Expand: $as_deftype(C.TAGS[x]) ~~ FUNC t* -> eps
+      -- if n = |C.LABELS|
+      -- Instrs_ok: {LABELS (t_2*), CATCHES n} ++ C |- instr* : t* ->_(x'*) t_2*
+
+    rule Clause_ok/catch_all:
+      C |- CATCH_ALL instr* : t_2*
+      -- if n = |C.LABELS|
+      -- Instrs_ok: {LABELS (t_2*), CATCHES n} ++ C |- instr* : eps ->_(x'*) t_2*
+
+    rule Catch_ok/catch:
+  in 4.0-execution.configurations.spectec
+      | HANDLER_ n `{catch*} instr* hint(show HANDLER_%#% %%)
+  becomes
+      | HANDLER_ n `{catch*} instr* hint(show HANDLER_%#% %%)
+      | LEGACY_ n `{clause*} instr*
+      | DELEGATE_ n `{labelidx} instr*
+      | CAUGHT_ n `{exnaddr} instr*
+      | DELEGATING nat
+  in 4.3-execution.instructions.spectec
+    rule Step/ctxt-frame:
+  becomes
+    rule Step/ctxt-legacy:
+      z; (LEGACY_ n `{clause*} instr*) ~> z'; (LEGACY_ n `{clause*} instr'*)
+      -- Step: z; instr* ~> z'; instr'*
+
+    rule Step/ctxt-delegate:
+      z; (DELEGATE_ n `{l} instr*) ~> z'; (DELEGATE_ n `{l} instr'*)
+      -- Step: z; instr* ~> z'; instr'*
+
+    rule Step/ctxt-caught:
+      z; (CAUGHT_ n `{a} instr*) ~> z'; (CAUGHT_ n `{a} instr'*)
+      -- Step: z; instr* ~> z'; instr'*
+
+    rule Step/ctxt-frame:
+  in 4.3-execution.instructions.spectec
+    rule Step_pure/br_if-true:
+  becomes
+    rule Step_pure/br-legacy:
+      (LEGACY_ n `{clause*} val* (BR l) instr*)  ~>  val* (BR l)
+
+    rule Step_pure/br-delegate:
+      (DELEGATE_ n `{l'} val* (BR l) instr*)  ~>  val* (BR l)
+
+    rule Step_pure/br-caught:
+      (CAUGHT_ n `{a} val* (BR l) instr*)  ~>  val* (BR l)
+
+    rule Step_pure/br_if-true:
+  in 4.3-execution.instructions.spectec
+    rule Step_read/return_call_ref-frame-null:
+  becomes
+    rule Step_read/return_call_ref-legacy:
+      z; (LEGACY_ k `{clause*} val* (RETURN_CALL_REF yy) instr*)  ~>  val* (RETURN_CALL_REF yy)
+
+    rule Step_read/return_call_ref-delegate:
+      z; (DELEGATE_ k `{l} val* (RETURN_CALL_REF yy) instr*)  ~>  val* (RETURN_CALL_REF yy)
+
+    rule Step_read/return_call_ref-caught:
+      z; (CAUGHT_ k `{a} val* (RETURN_CALL_REF yy) instr*)  ~>  val* (RETURN_CALL_REF yy)
+
+    rule Step_read/return_call_ref-frame-null:
+  in 4.3-execution.instructions.spectec
+    rule Step/throw:
+  becomes
+    rule Step_pure/return-legacy:
+      (LEGACY_ n `{clause*} val* RETURN instr*)  ~>  val* RETURN
+
+    rule Step_pure/return-delegate:
+      (DELEGATE_ n `{l} val* RETURN instr*)  ~>  val* RETURN
+
+    rule Step_pure/return-caught:
+      (CAUGHT_ n `{a} val* RETURN instr*)  ~>  val* RETURN
+
+    rule Step/throw:
+  in 4.3-execution.instructions.spectec
+    rule Step_pure/handler-vals:
+  becomes
+    ;; Legacy exceptions: the label of a `try` is around its handler.
+
+    rule Step_read/try:
+      z; val^m (TRY bt instr* clause*)  ~>  (LABEL_ n `{eps} (LEGACY_ n `{clause*} val^m instr*))
+      ----
+      -- if $blocktype_(z, bt) = t_1^m -> t_2^n
+
+    rule Step_read/try_delegate:
+      z; val^m (TRY_DELEGATE bt instr* l)  ~>  (LABEL_ n `{eps} (DELEGATE_ n `{l} val^m instr*))
+      ----
+      -- if $blocktype_(z, bt) = t_1^m -> t_2^n
+
+    rule Step_read/throw_ref-caught:
+      z; (CAUGHT_ n `{a'} (REF.EXN_ADDR a) THROW_REF)  ~>  (REF.EXN_ADDR a) THROW_REF
+
+    rule Step_read/throw_ref-legacy-empty:
+      z; (LEGACY_ n `{eps} (REF.EXN_ADDR a) THROW_REF)  ~>  (REF.EXN_ADDR a) THROW_REF
+
+    rule Step_read/throw_ref-legacy-catch:
+      z; (LEGACY_ n `{(CATCH x instr*) clause'*} (REF.EXN_ADDR a) THROW_REF)  ~>  (CAUGHT_ n `{a} val* instr*)
+      ----
+      -- if $s(z).EXNS[a].TAG = $f(z).MODULE.TAGS[x]
+      -- if val* = $s(z).EXNS[a].FIELDS
+
+    rule Step_read/throw_ref-legacy-catch_all:
+      z; (LEGACY_ n `{(CATCH_ALL instr*) clause'*} (REF.EXN_ADDR a) THROW_REF)  ~>  (CAUGHT_ n `{a} instr*)
+
+    rule Step_read/throw_ref-legacy-next:
+      z; (LEGACY_ n `{clause clause'*} (REF.EXN_ADDR a) THROW_REF)  ~>  (LEGACY_ n `{clause'*} (REF.EXN_ADDR a) THROW_REF)
+      ----
+      -- otherwise
+
+    ;; The exception goes past the label of the `try` and as many as the index says, whatever handlers are there.
+    rule Step_read/throw_ref-delegate:
+      z; (DELEGATE_ n `{l} (REF.EXN_ADDR a) THROW_REF)  ~>  (REF.EXN_ADDR a) (DELEGATING l)
+
+    rule Step_pure/delegating-instrs:
+      val* (REF.EXN_ADDR a) (DELEGATING k) instr*  ~>  (REF.EXN_ADDR a) (DELEGATING k)
+      -- if val* =/= eps \/ instr* =/= eps
+
+    rule Step_pure/delegating-label-zero:
+      (LABEL_ n `{instr'*} (REF.EXN_ADDR a) (DELEGATING 0))  ~>  (REF.EXN_ADDR a) THROW_REF
+
+    rule Step_pure/delegating-label-succ:
+      (LABEL_ n `{instr'*} (REF.EXN_ADDR a) (DELEGATING k))  ~>  (REF.EXN_ADDR a) (DELEGATING $(k - 1))
+      -- if k > 0
+
+    rule Step_pure/delegating-handler:
+      (HANDLER_ n `{catch*} (REF.EXN_ADDR a) (DELEGATING k))  ~>  (REF.EXN_ADDR a) (DELEGATING k)
+
+    rule Step_pure/delegating-legacy:
+      (LEGACY_ n `{clause*} (REF.EXN_ADDR a) (DELEGATING k))  ~>  (REF.EXN_ADDR a) (DELEGATING k)
+
+    rule Step_pure/delegating-delegate:
+      (DELEGATE_ n `{l} (REF.EXN_ADDR a) (DELEGATING k))  ~>  (REF.EXN_ADDR a) (DELEGATING k)
+
+    rule Step_pure/delegating-caught:
+      (CAUGHT_ n `{a'} (REF.EXN_ADDR a) (DELEGATING k))  ~>  (REF.EXN_ADDR a) (DELEGATING k)
+
+    ;; `rethrow` throws where it stands what was caught behind as many labels as its index says.
+    rule Step_pure/rethrow:
+      (CAUGHT_ n `{a} instr*)  ~>  (CAUGHT_ n `{a} instr'*)
+      -- Rethrow: a; 0 |- instr* ~> instr'*
+
+    rule Step_pure/legacy-vals:
+      (LEGACY_ n `{clause*} val*)  ~>  val*
+
+    rule Step_pure/delegate-vals:
+      (DELEGATE_ n `{l} val*)  ~>  val*
+
+    rule Step_pure/caught-vals:
+      (CAUGHT_ n `{a} val*)  ~>  val*
+
+    rule Step_pure/trap-legacy:
+      (LEGACY_ n `{clause*} TRAP)  ~>  TRAP
+
+    rule Step_pure/trap-delegate:
+      (DELEGATE_ n `{l} TRAP)  ~>  TRAP
+
+    rule Step_pure/trap-caught:
+      (CAUGHT_ n `{a} TRAP)  ~>  TRAP
+
+    rule Step_pure/handler-vals:
+  in 4.3-execution.instructions.spectec
+    ;; Structural
+  becomes
+    ;; Rethrowing: an exception, and how many labels are between it and the instructions.
+    relation Rethrow: exnaddr; nat |- instr* ~> instr*
+
+    rule Rethrow/here:
+      a; k |- val* (RETHROW l) instr* ~> val* (REF.EXN_ADDR a) THROW_REF instr*
+      -- if l = k
+
+    rule Rethrow/label:
+      a; k |- val* (LABEL_ n `{instr_0*} instr*) instr_1* ~> val* (LABEL_ n `{instr_0*} instr'*) instr_1*
+      -- Rethrow: a; $(k + 1) |- instr* ~> instr'*
+
+    rule Rethrow/handler:
+      a; k |- val* (HANDLER_ n `{catch*} instr*) instr_1* ~> val* (HANDLER_ n `{catch*} instr'*) instr_1*
+      -- Rethrow: a; k |- instr* ~> instr'*
+
+    rule Rethrow/legacy:
+      a; k |- val* (LEGACY_ n `{clause*} instr*) instr_1* ~> val* (LEGACY_ n `{clause*} instr'*) instr_1*
+      -- Rethrow: a; k |- instr* ~> instr'*
+
+    rule Rethrow/delegate:
+      a; k |- val* (DELEGATE_ n `{l} instr*) instr_1* ~> val* (DELEGATE_ n `{l} instr'*) instr_1*
+      -- Rethrow: a; k |- instr* ~> instr'*
+
+    rule Rethrow/caught:
+      a; k |- val* (CAUGHT_ n `{a'} instr*) instr_1* ~> val* (CAUGHT_ n `{a'} instr'*) instr_1*
+      -- Rethrow: a; k |- instr* ~> instr'*
+
+
+    ;; Structural
+  in 5.3-binary.instructions.spectec
+      | 0x08 x:Btagidx => THROW x
+  becomes
+      | 0x06 bt:Bblocktype (in:Binstr)* (0x07 x:Btagidx (in_2:Binstr)*)* 0x0B => TRY bt in* (CATCH x in_2*)*
+      | 0x06 bt:Bblocktype (in:Binstr)* (0x07 x:Btagidx (in_2:Binstr)*)* 0x19 (in_3:Binstr)* 0x0B =>
+          TRY bt in* (CATCH x in_2*)* (CATCH_ALL in_3*)
+      | 0x06 bt:Bblocktype (in:Binstr)* 0x18 l:Blabelidx => TRY_DELEGATE bt in* l
+      | 0x08 x:Btagidx => THROW x
+      | 0x09 l:Blabelidx => RETHROW l
+  in 6.3-text.instructions.spectec
+      | "throw" x:Ttagidx_(I) => THROW x
+  becomes
+      | "throw" x:Ttagidx_(I) => THROW x
+      | "rethrow" l:Tlabelidx_(I) => RETHROW l
+  in 6.3-text.instructions.spectec
+      | "try_table" (id?,I'):Tlabel_(I) bt:Tblocktype_(I)
+  becomes
+      | "try" (id?,I'):Tlabel_(I) bt:Tblocktype_(I)
+        in*:Tinstrs_(I')
+        ("catch" id_1?:Tid? x:Ttagidx_(I) in_2*:Tinstrs_(I'))*
+        "end" id_2?:Tid? => TRY bt in* (CATCH x in_2*)*
+        ----
+        -- (if id_1? = eps \/ id_1? = id?)*
+        -- if id_2? = eps \/ id_2? = id?
+      | "try" (id?,I'):Tlabel_(I) bt:Tblocktype_(I)
+        in*:Tinstrs_(I')
+        ("catch" id_1?:Tid? x:Ttagidx_(I) in_2*:Tinstrs_(I'))*
+        "catch_all" id_3?:Tid? in_3*:Tinstrs_(I')
+        "end" id_2?:Tid? => TRY bt in* (CATCH x in_2*)* (CATCH_ALL in_3*)
+        ----
+        -- (if id_1? = eps \/ id_1? = id?)*
+        -- if (id_2? = eps \/ id_2? = id?) /\ (id_3? = eps \/ id_3? = id?)
+      | "try" (id?,I'):Tlabel_(I) bt:Tblocktype_(I)
+        in*:Tinstrs_(I')
+        "delegate" id_2?:Tid? l:Tlabelidx_(I) => TRY_DELEGATE bt in* l
+        ----
+        -- if id_2? = eps \/ id_2? = id?
+      | "try_table" (id?,I'):Tlabel_(I) bt:Tblocktype_(I)
+  in 6.3-text.instructions.spectec
+      | "(" "try_table" Tlabel_(I) Tblocktype_(I) Tcatch_(I)* Tinstrs_(I') ")" ==
+  becomes
+      | "(" "try" Tlabel_(I) Tblocktype_(I) "(" "do" in_1*:Tinstrs_(I') ")" ("(" "catch" Ttagidx_(I) in_2*:Tinstrs_(I') ")")* ")" ==
+        "try" Tlabel_(I) Tblocktype_(I) in_1*:Tinstrs_(I') ("catch" Ttagidx_(I) in_2*:Tinstrs_(I'))* "end"
+      | "(" "try" Tlabel_(I) Tblocktype_(I) "(" "do" in_1*:Tinstrs_(I') ")" ("(" "catch" Ttagidx_(I) in_2*:Tinstrs_(I') ")")*
+          "(" "catch_all" in_3*:Tinstrs_(I') ")" ")" ==
+        "try" Tlabel_(I) Tblocktype_(I) in_1*:Tinstrs_(I') ("catch" Ttagidx_(I) in_2*:Tinstrs_(I'))* "catch_all" in_3*:Tinstrs_(I') "end"
+      | "(" "try" Tlabel_(I) Tblocktype_(I) "(" "do" Tinstrs_(I') ")" "(" "delegate" Tlabelidx_(I) ")" ")" ==
+        "try" Tlabel_(I) Tblocktype_(I) Tinstrs_(I') "delegate" Tlabelidx_(I)
+      | "(" "try_table" Tlabel_(I) Tblocktype_(I) Tcatch_(I)* Tinstrs_(I') ")" ==
+  in 7.0-soundness.contexts.spectec
+          REFS x*
+  becomes
+          REFS x*,
+          CATCHES n_c*
+
+correction proposal-shared-memories
+  in 1.2-syntax.types.spectec
+    syntax memtype hint(desc "memory type") = addrtype limits PAGE
+  becomes
+    syntax share hint(desc "share") = SHARED
+    syntax memtype hint(desc "memory type") = addrtype limits share? PAGE
+  in 1.2-syntax.types.spectec
+    def $subst_memtype((at lim PAGE), tv*, tu*) = at lim PAGE
+  becomes
+    def $subst_memtype((at lim share? PAGE), tv*, tu*) = at lim share? PAGE
+  in 1.2-syntax.types.spectec
+    def $free_memtype(addrtype limits PAGE) = $free_addrtype(addrtype)
+  becomes
+    def $free_memtype(addrtype limits share? PAGE) = $free_addrtype(addrtype)
+  in 2.1-validation.types.spectec
+      C |- addrtype limits PAGE : OK
+      -- Limits_ok: C |- limits : $(2^($size(addrtype) - 16))
+  becomes
+      C |- addrtype `[i .. j?] share? PAGE : OK
+      -- Limits_ok: C |- `[i .. j?] : $(2^($size(addrtype) - 16))
+      -- if share? = eps \/ j? =/= eps
+  in 2.2-validation.subtyping.spectec
+      C |- addrtype limits_1 PAGE <: addrtype limits_2 PAGE
+  becomes
+      C |- addrtype limits_1 share? PAGE <: addrtype limits_2 share? PAGE
+  in 2.3-validation.instructions.spectec, 17 times
+      -- if C.MEMS[x] = at lim PAGE
+  becomes
+      -- if C.MEMS[x] = at lim share? PAGE
+  in 2.3-validation.instructions.spectec
+      -- if C.MEMS[x_1] = at_1 lim_1 PAGE
+      -- if C.MEMS[x_2] = at_2 lim_2 PAGE
+  becomes
+      -- if C.MEMS[x_1] = at_1 lim_1 share_1? PAGE
+      -- if C.MEMS[x_2] = at_2 lim_2 share_2? PAGE
+  in 2.4-validation.modules.spectec
+      -- if C.MEMS[x] = at lim PAGE
+  becomes
+      -- if C.MEMS[x] = at lim share? PAGE
+  in 5.2-binary.types.spectec
+      | (at,lim):Blimits => at lim PAGE
+  becomes
+      | (at,lim):Blimits => at lim PAGE
+      | 0x03 n:Bu64 m:Bu64 => I32 `[n .. m] SHARED PAGE
+      | 0x07 n:Bu64 m:Bu64 => I64 `[n .. m] SHARED PAGE
+  in 6.2-text.types.spectec
+      | at:Taddrtype lim:Tlimits => at lim PAGE
+  becomes
+      | at:Taddrtype lim:Tlimits => at lim PAGE
+      | at:Taddrtype lim:Tlimits "shared" => at lim SHARED PAGE
+
+correction proposal-atomic-instructions
+  in 1.3-syntax.instructions.spectec
+    ;; Block types
+  becomes
+    syntax atop hint(desc "atomic operator") = ADD | SUB | AND | OR | XOR | XCHG
+
+
+    ;; Block types
+  in 1.3-syntax.instructions.spectec
+      | MEMORY.INIT memidx dataidx
+  becomes
+      | MEMORY.INIT memidx dataidx
+      | ATOMIC.LOAD numtype storeop_(numtype)? memidx memarg
+      | ATOMIC.STORE numtype storeop_(numtype)? memidx memarg
+      | ATOMIC.RMW numtype storeop_(numtype)? atop memidx memarg
+      | ATOMIC.CMPXCHG numtype storeop_(numtype)? memidx memarg
+      | MEMORY.NOTIFY memidx memarg
+      | MEMORY.WAIT numtype memidx memarg
+      | ATOMIC.FENCE
+  in 1.3-syntax.instructions.spectec
+    def $free_instr(RETHROW labelidx) = $free_labelidx(labelidx)
+  becomes
+    def $free_instr(RETHROW labelidx) = $free_labelidx(labelidx)
+    def $free_instr(ATOMIC.LOAD numtype storeop? memidx memarg) = $free_numtype(numtype) ++ $free_memidx(memidx)
+    def $free_instr(ATOMIC.STORE numtype storeop? memidx memarg) = $free_numtype(numtype) ++ $free_memidx(memidx)
+    def $free_instr(ATOMIC.RMW numtype storeop? atop memidx memarg) = $free_numtype(numtype) ++ $free_memidx(memidx)
+    def $free_instr(ATOMIC.CMPXCHG numtype storeop? memidx memarg) = $free_numtype(numtype) ++ $free_memidx(memidx)
+    def $free_instr(MEMORY.NOTIFY memidx memarg) = $free_memidx(memidx)
+    def $free_instr(MEMORY.WAIT numtype memidx memarg) = $free_numtype(numtype) ++ $free_memidx(memidx)
+    def $free_instr(ATOMIC.FENCE) = {}
+  in 2.3-validation.instructions.spectec
+    rule Instr_ok/memory.size:
+  becomes
+    ;; The alignment of an atomic access is that of its width and no smaller one.
+    relation Memarg_ok_atomic: |- memarg : addrtype -> N
+
+    rule Memarg_ok_atomic:
+      |- {ALIGN n, OFFSET m} : at -> N
+      -- if $(2^n = N/8)
+      -- if $(m < 2^$size(at))
+
+    rule Instr_ok/atomic.load-num:
+      C |- ATOMIC.LOAD Inn x memarg : at -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> $sizenn(Inn)
+
+    rule Instr_ok/atomic.load-pack:
+      C |- ATOMIC.LOAD Inn K x memarg : at -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> K
+
+    rule Instr_ok/atomic.store-num:
+      C |- ATOMIC.STORE Inn x memarg : at Inn -> eps
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> $sizenn(Inn)
+
+    rule Instr_ok/atomic.store-pack:
+      C |- ATOMIC.STORE Inn K x memarg : at Inn -> eps
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> K
+
+    rule Instr_ok/atomic.rmw-num:
+      C |- ATOMIC.RMW Inn atop x memarg : at Inn -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> $sizenn(Inn)
+
+    rule Instr_ok/atomic.rmw-pack:
+      C |- ATOMIC.RMW Inn K atop x memarg : at Inn -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> K
+
+    rule Instr_ok/atomic.cmpxchg-num:
+      C |- ATOMIC.CMPXCHG Inn x memarg : at Inn Inn -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> $sizenn(Inn)
+
+    rule Instr_ok/atomic.cmpxchg-pack:
+      C |- ATOMIC.CMPXCHG Inn K x memarg : at Inn Inn -> Inn
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> K
+
+    rule Instr_ok/memory.notify:
+      C |- MEMORY.NOTIFY x memarg : at I32 -> I32
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> 32
+
+    rule Instr_ok/memory.wait:
+      C |- MEMORY.WAIT Inn x memarg : at Inn I64 -> I32
+      -- if C.MEMS[x] = at lim share? PAGE
+      -- Memarg_ok_atomic: |- memarg : at -> $sizenn(Inn)
+
+    rule Instr_ok/atomic.fence:
+      C |- ATOMIC.FENCE : eps -> eps
+
+    rule Instr_ok/memory.size:
+  in 3.1-numerics.scalar.spectec
+    def $testop_(Inn, EQZ, i) = $ieqz_($sizenn(Inn), i)
+  becomes
+    def $testop_(Inn, EQZ, i) = $ieqz_($sizenn(Inn), i)
+
+    def $atop_(N, atop, iN(N), iN(N)) : iN(N)
+    def $atop_(N, ADD, i_1, i_2) = $iadd_(N, i_1, i_2)
+    def $atop_(N, SUB, i_1, i_2) = $isub_(N, i_1, i_2)
+    def $atop_(N, AND, i_1, i_2) = $iand_(N, i_1, i_2)
+    def $atop_(N, OR, i_1, i_2) = $ior_(N, i_1, i_2)
+    def $atop_(N, XOR, i_1, i_2) = $ixor_(N, i_1, i_2)
+    def $atop_(N, XCHG, i_1, i_2) = i_2
+  in 5.3-binary.instructions.spectec
+      | 0xFC 11:Bu32 x:Bmemidx => MEMORY.FILL x
+  becomes
+      | 0xFC 11:Bu32 x:Bmemidx => MEMORY.FILL x
+      | 0xFE 0:Bu32 (x,ao):Bmemarg => MEMORY.NOTIFY x ao
+      | 0xFE 1:Bu32 (x,ao):Bmemarg => MEMORY.WAIT I32 x ao
+      | 0xFE 2:Bu32 (x,ao):Bmemarg => MEMORY.WAIT I64 x ao
+      | 0xFE 3:Bu32 0x00 => ATOMIC.FENCE
+      | 0xFE 16:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I32 x ao
+      | 0xFE 17:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I64 x ao
+      | 0xFE 18:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I32 `8 x ao
+      | 0xFE 19:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I32 `16 x ao
+      | 0xFE 20:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I64 `8 x ao
+      | 0xFE 21:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I64 `16 x ao
+      | 0xFE 22:Bu32 (x,ao):Bmemarg => ATOMIC.LOAD I64 `32 x ao
+      | 0xFE 23:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I32 x ao
+      | 0xFE 24:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I64 x ao
+      | 0xFE 25:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I32 `8 x ao
+      | 0xFE 26:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I32 `16 x ao
+      | 0xFE 27:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I64 `8 x ao
+      | 0xFE 28:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I64 `16 x ao
+      | 0xFE 29:Bu32 (x,ao):Bmemarg => ATOMIC.STORE I64 `32 x ao
+      | 0xFE 30:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 ADD x ao
+      | 0xFE 31:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 ADD x ao
+      | 0xFE 32:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 ADD x ao
+      | 0xFE 33:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 ADD x ao
+      | 0xFE 34:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 ADD x ao
+      | 0xFE 35:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 ADD x ao
+      | 0xFE 36:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 ADD x ao
+      | 0xFE 37:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 SUB x ao
+      | 0xFE 38:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 SUB x ao
+      | 0xFE 39:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 SUB x ao
+      | 0xFE 40:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 SUB x ao
+      | 0xFE 41:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 SUB x ao
+      | 0xFE 42:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 SUB x ao
+      | 0xFE 43:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 SUB x ao
+      | 0xFE 44:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 AND x ao
+      | 0xFE 45:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 AND x ao
+      | 0xFE 46:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 AND x ao
+      | 0xFE 47:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 AND x ao
+      | 0xFE 48:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 AND x ao
+      | 0xFE 49:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 AND x ao
+      | 0xFE 50:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 AND x ao
+      | 0xFE 51:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 OR x ao
+      | 0xFE 52:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 OR x ao
+      | 0xFE 53:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 OR x ao
+      | 0xFE 54:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 OR x ao
+      | 0xFE 55:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 OR x ao
+      | 0xFE 56:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 OR x ao
+      | 0xFE 57:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 OR x ao
+      | 0xFE 58:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 XOR x ao
+      | 0xFE 59:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 XOR x ao
+      | 0xFE 60:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 XOR x ao
+      | 0xFE 61:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 XOR x ao
+      | 0xFE 62:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 XOR x ao
+      | 0xFE 63:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 XOR x ao
+      | 0xFE 64:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 XOR x ao
+      | 0xFE 65:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 XCHG x ao
+      | 0xFE 66:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 XCHG x ao
+      | 0xFE 67:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `8 XCHG x ao
+      | 0xFE 68:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I32 `16 XCHG x ao
+      | 0xFE 69:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `8 XCHG x ao
+      | 0xFE 70:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `16 XCHG x ao
+      | 0xFE 71:Bu32 (x,ao):Bmemarg => ATOMIC.RMW I64 `32 XCHG x ao
+      | 0xFE 72:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I32 x ao
+      | 0xFE 73:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I64 x ao
+      | 0xFE 74:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I32 `8 x ao
+      | 0xFE 75:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I32 `16 x ao
+      | 0xFE 76:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I64 `8 x ao
+      | 0xFE 77:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I64 `16 x ao
+      | 0xFE 78:Bu32 (x,ao):Bmemarg => ATOMIC.CMPXCHG I64 `32 x ao
+  in 6.3-text.instructions.spectec
+      | "memory.init" x:Tmemidx_(I) y:Tdataidx_(I) => MEMORY.INIT x y
+  becomes
+      | "memory.init" x:Tmemidx_(I) y:Tdataidx_(I) => MEMORY.INIT x y
+      | "memory.atomic.notify" x:Tmemidx_(I) ao:Tmemarg_(4) => MEMORY.NOTIFY x ao
+      | "memory.atomic.wait32" x:Tmemidx_(I) ao:Tmemarg_(4) => MEMORY.WAIT I32 x ao
+      | "memory.atomic.wait64" x:Tmemidx_(I) ao:Tmemarg_(8) => MEMORY.WAIT I64 x ao
+      | "atomic.fence" => ATOMIC.FENCE
+      | "i32.atomic.load" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.LOAD I32 x ao
+      | "i64.atomic.load" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.LOAD I64 x ao
+      | "i32.atomic.load8_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.LOAD I32 `8 x ao
+      | "i32.atomic.load16_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.LOAD I32 `16 x ao
+      | "i64.atomic.load8_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.LOAD I64 `8 x ao
+      | "i64.atomic.load16_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.LOAD I64 `16 x ao
+      | "i64.atomic.load32_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.LOAD I64 `32 x ao
+      | "i32.atomic.store" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.STORE I32 x ao
+      | "i64.atomic.store" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.STORE I64 x ao
+      | "i32.atomic.store8" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.STORE I32 `8 x ao
+      | "i32.atomic.store16" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.STORE I32 `16 x ao
+      | "i64.atomic.store8" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.STORE I64 `8 x ao
+      | "i64.atomic.store16" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.STORE I64 `16 x ao
+      | "i64.atomic.store32" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.STORE I64 `32 x ao
+      | "i32.atomic.rmw.add" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 ADD x ao
+      | "i64.atomic.rmw.add" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 ADD x ao
+      | "i32.atomic.rmw8.add_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 ADD x ao
+      | "i32.atomic.rmw16.add_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 ADD x ao
+      | "i64.atomic.rmw8.add_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 ADD x ao
+      | "i64.atomic.rmw16.add_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 ADD x ao
+      | "i64.atomic.rmw32.add_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 ADD x ao
+      | "i32.atomic.rmw.sub" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 SUB x ao
+      | "i64.atomic.rmw.sub" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 SUB x ao
+      | "i32.atomic.rmw8.sub_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 SUB x ao
+      | "i32.atomic.rmw16.sub_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 SUB x ao
+      | "i64.atomic.rmw8.sub_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 SUB x ao
+      | "i64.atomic.rmw16.sub_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 SUB x ao
+      | "i64.atomic.rmw32.sub_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 SUB x ao
+      | "i32.atomic.rmw.and" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 AND x ao
+      | "i64.atomic.rmw.and" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 AND x ao
+      | "i32.atomic.rmw8.and_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 AND x ao
+      | "i32.atomic.rmw16.and_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 AND x ao
+      | "i64.atomic.rmw8.and_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 AND x ao
+      | "i64.atomic.rmw16.and_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 AND x ao
+      | "i64.atomic.rmw32.and_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 AND x ao
+      | "i32.atomic.rmw.or" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 OR x ao
+      | "i64.atomic.rmw.or" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 OR x ao
+      | "i32.atomic.rmw8.or_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 OR x ao
+      | "i32.atomic.rmw16.or_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 OR x ao
+      | "i64.atomic.rmw8.or_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 OR x ao
+      | "i64.atomic.rmw16.or_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 OR x ao
+      | "i64.atomic.rmw32.or_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 OR x ao
+      | "i32.atomic.rmw.xor" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 XOR x ao
+      | "i64.atomic.rmw.xor" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 XOR x ao
+      | "i32.atomic.rmw8.xor_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 XOR x ao
+      | "i32.atomic.rmw16.xor_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 XOR x ao
+      | "i64.atomic.rmw8.xor_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 XOR x ao
+      | "i64.atomic.rmw16.xor_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 XOR x ao
+      | "i64.atomic.rmw32.xor_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 XOR x ao
+      | "i32.atomic.rmw.xchg" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I32 XCHG x ao
+      | "i64.atomic.rmw.xchg" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.RMW I64 XCHG x ao
+      | "i32.atomic.rmw8.xchg_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I32 `8 XCHG x ao
+      | "i32.atomic.rmw16.xchg_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I32 `16 XCHG x ao
+      | "i64.atomic.rmw8.xchg_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.RMW I64 `8 XCHG x ao
+      | "i64.atomic.rmw16.xchg_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.RMW I64 `16 XCHG x ao
+      | "i64.atomic.rmw32.xchg_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.RMW I64 `32 XCHG x ao
+      | "i32.atomic.rmw.cmpxchg" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.CMPXCHG I32 x ao
+      | "i64.atomic.rmw.cmpxchg" x:Tmemidx_(I) ao:Tmemarg_(8) => ATOMIC.CMPXCHG I64 x ao
+      | "i32.atomic.rmw8.cmpxchg_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.CMPXCHG I32 `8 x ao
+      | "i32.atomic.rmw16.cmpxchg_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.CMPXCHG I32 `16 x ao
+      | "i64.atomic.rmw8.cmpxchg_u" x:Tmemidx_(I) ao:Tmemarg_(1) => ATOMIC.CMPXCHG I64 `8 x ao
+      | "i64.atomic.rmw16.cmpxchg_u" x:Tmemidx_(I) ao:Tmemarg_(2) => ATOMIC.CMPXCHG I64 `16 x ao
+      | "i64.atomic.rmw32.cmpxchg_u" x:Tmemidx_(I) ao:Tmemarg_(4) => ATOMIC.CMPXCHG I64 `32 x ao
+
+correction proposal-shared-accesses
+  in 4.0-execution.configurations.spectec
+    syntax instr/admin hint(desc "administrative instruction") =
+  becomes
+    ;; Events of threads: what an access of a shared memory is, for the memory model.
+    syntax notears hint(desc "no tearing") = NOTEARS
+    syntax ord hint(desc "ordering") = UNORD | SEQCST | INIT
+    syntax region hint(desc "region") = | LEN memaddr | DATA memaddr
+    syntax location hint(desc "location") = LOC region nat
+    syntax storeval hint(desc "store value") = | LENGTH nat | CONTENT byte*
+    syntax act hint(desc "action") =
+      | ARD ord location storeval notears?
+      | AWR ord location storeval notears?
+      | ARMW location storeval storeval
+      | AWAIT location int
+      | AWOKEN location
+      | ATIMEOUT location
+      | ANOTIFY location nat nat
+      | AFENCE
+      | ASPAWN
+      | AHOST text
+
+    syntax instr/admin hint(desc "administrative instruction") =
+  in 4.0-execution.configurations.spectec
+      | DELEGATING nat
+  becomes
+      | DELEGATING nat
+      | WAITX location u64
+      | PERFORM act*
+      | HOSTE resulttype
+  in 4.0-execution.configurations.spectec
+    def $mem(z, x) = $sof(z).MEMS[$fof(z).MODULE.MEMS[x]]
+  becomes
+    ;; Where a memory is shared, its instance has no bytes, and no rule of release 3.0 is about it.
+    def $is_shared(state, memidx) : bool
+    def $is_shared(z, x) = true
+      -- if $sof(z).MEMS[$fof(z).MODULE.MEMS[x]].TYPE = at lim SHARED PAGE
+    def $is_shared(z, x) = false
+      -- otherwise
+
+    def $mem(z, x) = $sof(z).MEMS[$fof(z).MODULE.MEMS[x]]
+      -- if ~ $is_shared(z, x)
+
+    def $sharedmem(state, memidx) : memaddr
+    def $sharedmem(z, x) = $fof(z).MODULE.MEMS[x]
+      -- if $is_shared(z, x)
+  in 4.0-execution.configurations.spectec
+    def $with_mem(z, x, i, j, b*) = $sof(z)[.MEMS[$fof(z).MODULE.MEMS[x]].BYTES[i : j] = b*]; $fof(z)
+  becomes
+    def $with_mem(z, x, i, j, b*) = $sof(z)[.MEMS[$fof(z).MODULE.MEMS[x]].BYTES[i : j] = b*]; $fof(z)
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+      z; (CONST at n) (MEMORY.GROW x)  ~>  z; (CONST at $inv_signed_($size(at), $(-1)))
+  becomes
+      z; (CONST at n) (MEMORY.GROW x)  ~>  z; (CONST at $inv_signed_($size(at), $(-1)))
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+      z; (CONST at i) val (CONST at n) (MEMORY.FILL x)  ~>  eps
+      -- otherwise
+  becomes
+      z; (CONST at i) val (CONST at n) (MEMORY.FILL x)  ~>  eps
+      -- otherwise
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+        (CONST at $iadd_($size(at), i, 1)) val (CONST at $(n-1)) (MEMORY.FILL x)
+      -- otherwise
+  becomes
+        (CONST at $iadd_($size(at), i, 1)) val (CONST at $(n-1)) (MEMORY.FILL x)
+      -- otherwise
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+      z; (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>  eps
+      -- otherwise
+  becomes
+      z; (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>  eps
+      -- otherwise
+      -- if ~ $is_shared(z, x_1) /\ ~ $is_shared(z, x_2)
+  in 4.3-execution.instructions.spectec
+        (CONST at_1 $iadd_($size(at_1), i_1, 1)) (CONST at_2 $iadd_($size(at_2), i_2, 1)) (CONST at' $(n - 1)) (MEMORY.COPY x_1 x_2)
+      -- otherwise
+  becomes
+        (CONST at_1 $iadd_($size(at_1), i_1, 1)) (CONST at_2 $iadd_($size(at_2), i_2, 1)) (CONST at' $(n - 1)) (MEMORY.COPY x_1 x_2)
+      -- otherwise
+      -- if ~ $is_shared(z, x_1) /\ ~ $is_shared(z, x_2)
+  in 4.3-execution.instructions.spectec
+        (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' $(n-1)) (MEMORY.COPY x_1 x_2)
+      -- otherwise
+  becomes
+        (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' $(n-1)) (MEMORY.COPY x_1 x_2)
+      -- otherwise
+      -- if ~ $is_shared(z, x_1) /\ ~ $is_shared(z, x_2)
+  in 4.3-execution.instructions.spectec
+      z; (CONST at i) (CONST I32 j) (CONST I32 n) (MEMORY.INIT x y)  ~>  eps
+      -- otherwise
+  becomes
+      z; (CONST at i) (CONST I32 j) (CONST I32 n) (MEMORY.INIT x y)  ~>  eps
+      -- otherwise
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+        (CONST at $iadd_($size(at), i, 1)) (CONST I32 $iadd_(32, j, 1)) (CONST I32 $(n-1)) (MEMORY.INIT x y)
+      -- otherwise
+  becomes
+        (CONST at $iadd_($size(at), i, 1)) (CONST I32 $iadd_(32, j, 1)) (CONST I32 $(n-1)) (MEMORY.INIT x y)
+      -- otherwise
+      -- if ~ $is_shared(z, x)
+  in 4.3-execution.instructions.spectec
+    ;; Expressions
+  becomes
+    ;; Atomic memory instructions on a memory that is not shared. The address is looked at before the bounds.
+
+    def $aligned(nat, N) : bool
+    def $aligned(i, N) = true   -- if $((8 * i) \ N) = 0
+    def $aligned(i, N) = false  -- otherwise
+
+    ;; How many bits an atomic instruction reads or writes.
+    def $storesize(numtype, storeop_(numtype)) : nat
+    def $storesize(Inn, n) = n
+
+    def $atomicsize(numtype, storeop_(numtype)?) : nat
+    def $atomicsize(nt, eps) = $size(nt)
+    def $atomicsize(nt, storeop) = $storesize(nt, storeop)
+
+    rule Step_pure/atomic.unaligned-load:
+      (CONST at i) (ATOMIC.LOAD Inn storeop? x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), $atomicsize(Inn, storeop?))
+
+    rule Step_pure/atomic.unaligned-store:
+      (CONST at i) (CONST Inn c) (ATOMIC.STORE Inn storeop? x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), $atomicsize(Inn, storeop?))
+
+    rule Step_pure/atomic.unaligned-rmw:
+      (CONST at i) (CONST Inn c) (ATOMIC.RMW Inn storeop? atop x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), $atomicsize(Inn, storeop?))
+
+    rule Step_pure/atomic.unaligned-cmpxchg:
+      (CONST at i) (CONST Inn c_1) (CONST Inn c_2) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), $atomicsize(Inn, storeop?))
+
+    rule Step_pure/atomic.unaligned-notify:
+      (CONST at i) (CONST I32 k) (MEMORY.NOTIFY x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), 32)
+
+    rule Step_pure/atomic.unaligned-wait:
+      (CONST at i) (CONST Inn c) (CONST I64 k) (MEMORY.WAIT Inn x ao)  ~>  TRAP
+      -- if ~ $aligned($(i + ao.OFFSET), $size(Inn))
+
+    rule Step_read/atomic.load-oob:
+      z; (CONST at i) (ATOMIC.LOAD Inn storeop? x ao)  ~>  TRAP
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(i + ao.OFFSET + N/8 > |$mem(z, x).BYTES|)
+
+    rule Step_read/atomic.load-val:
+      z; (CONST at i) (ATOMIC.LOAD Inn storeop? x ao)  ~>  (CONST Inn $extend__(N, $size(Inn), U, c))
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned($(i + ao.OFFSET), N)
+      -- if $ibytes_(N, c) = $mem(z, x).BYTES[i + ao.OFFSET : N/8]
+
+    rule Step/atomic.store-oob:
+      z; (CONST at i) (CONST Inn c) (ATOMIC.STORE Inn storeop? x ao)  ~>  z; TRAP
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(i + ao.OFFSET + N/8 > |$mem(z, x).BYTES|)
+
+    rule Step/atomic.store-val:
+      z; (CONST at i) (CONST Inn c) (ATOMIC.STORE Inn storeop? x ao)  ~>  $with_mem(z, x, $(i + ao.OFFSET), $(N/8), b*); eps
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned($(i + ao.OFFSET), N)
+      -- if b* = $ibytes_(N, $wrap__($size(Inn), N, c))
+
+    rule Step/atomic.rmw-oob:
+      z; (CONST at i) (CONST Inn c) (ATOMIC.RMW Inn storeop? atop x ao)  ~>  z; TRAP
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(i + ao.OFFSET + N/8 > |$mem(z, x).BYTES|)
+
+    rule Step/atomic.rmw-val:
+      z; (CONST at i) (CONST Inn c_2) (ATOMIC.RMW Inn storeop? atop x ao)  ~>  $with_mem(z, x, $(i + ao.OFFSET), $(N/8), b*); (CONST Inn c_1)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned($(i + ao.OFFSET), N)
+      -- if $ibytes_(N, c_r) = $mem(z, x).BYTES[i + ao.OFFSET : N/8]
+      -- if c_1 = $extend__(N, $size(Inn), U, c_r)
+      -- if b* = $ibytes_(N, $wrap__($size(Inn), N, $atop_($size(Inn), atop, c_1, c_2)))
+
+    rule Step/atomic.cmpxchg-oob:
+      z; (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>  z; TRAP
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(i + ao.OFFSET + N/8 > |$mem(z, x).BYTES|)
+
+    rule Step/atomic.cmpxchg-same:
+      z; (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>
+        $with_mem(z, x, $(i + ao.OFFSET), $(N/8), b*); (CONST Inn $extend__(N, $size(Inn), U, c_r))
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned($(i + ao.OFFSET), N)
+      -- if $ibytes_(N, c_r) = $mem(z, x).BYTES[i + ao.OFFSET : N/8]
+      -- if c_r = $wrap__($size(Inn), N, c_2)
+      -- if b* = $ibytes_(N, $wrap__($size(Inn), N, c_3))
+
+    rule Step/atomic.cmpxchg-other:
+      z; (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>
+        z; (CONST Inn $extend__(N, $size(Inn), U, c_r))
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned($(i + ao.OFFSET), N)
+      -- if $ibytes_(N, c_r) = $mem(z, x).BYTES[i + ao.OFFSET : N/8]
+      -- if c_r =/= $wrap__($size(Inn), N, c_2)
+
+    rule Step_read/memory.notify-oob:
+      z; (CONST at i) (CONST I32 k) (MEMORY.NOTIFY x ao)  ~>  TRAP
+      -- if $(i + ao.OFFSET + 32/8 > |$mem(z, x).BYTES|)
+
+    rule Step_read/memory.notify-none:
+      z; (CONST at i) (CONST I32 k) (MEMORY.NOTIFY x ao)  ~>  (CONST I32 0)
+      -- if $aligned($(i + ao.OFFSET), 32)
+      -- if $(i + ao.OFFSET + 32/8 <= |$mem(z, x).BYTES|)
+
+    rule Step_read/memory.wait-unshared:
+      z; (CONST at i) (CONST Inn c) (CONST I64 k) (MEMORY.WAIT Inn x ao)  ~>  TRAP
+      -- if $mem(z, x) = mi
+
+
+    ;; Expressions
+  in 4.3-execution.instructions.spectec
+    ;; Expressions
+  becomes
+    ;; Shared memories. A step says which actions it performs, and what a read gives is not in the store: the memory model
+    ;; says which values are possible. Every access reads the length of the memory first.
+
+    var ead : nat  ;; the effective address: the operand and the offset of the instruction
+
+    ;; How many bits a load of a vector reads, and a state whose only memory has some bytes, from which it reads all of them.
+    def $vloadbits(vloadop_(V128)?) : nat
+    def $vloadbits(eps) = $vsize(V128)
+    def $vloadbits(SHAPE K X M _ sx) = $(K * M)
+    def $vloadbits(SPLAT N) = N
+    def $vloadbits(ZERO N) = N
+
+    def $alone(byte*) : state
+    def $alone(b*) = {MEMS {TYPE (I32 `[0 .. eps] PAGE), BYTES b*}}; {MODULE {MEMS 0}}
+
+    def $tearing(numtype, N, nat) : notears?
+    def $tearing(Inn, N, i) = NOTEARS  -- if $((8 * i) \ N) = 0 /\ N <= 32
+    def $tearing(nt, N, i) = eps       -- otherwise
+
+    relation Step_shared: state; act* |- instr* ~> instr*
+
+    rule Step_shared/load-num-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (LOAD nt eps x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $size(nt)/8 > m)
+
+    rule Step_shared/load-num-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD UNORD (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (LOAD nt eps x ao)  ~>  (CONST nt c)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $size(nt)/8 <= m)
+      -- if notears? = $tearing(nt, $size(nt), ead)
+      -- if $nbytes_(nt, c) = b*
+
+    rule Step_shared/load-pack-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (LOAD Inn (n _ sx) x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + n/8 > m)
+
+    rule Step_shared/load-pack-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD UNORD (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (LOAD Inn (n _ sx) x ao)  ~>  (CONST Inn $extend__(n, $size(Inn), sx, c))
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + n/8 <= m)
+      -- if notears? = $tearing(Inn, n, ead)
+      -- if $ibytes_(n, c) = b*
+
+    ;; The accesses of vectors are those of a memory with the bytes that were read, and never have the mark against tearing.
+    rule Step_shared/vload-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (VLOAD V128 vloadop? x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $vloadbits(vloadop?)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/vload-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD UNORD (LOC (DATA a) ead) (CONTENT b*) eps)
+        |- (CONST at i) (VLOAD V128 vloadop? x ao)  ~>  (VCONST V128 c)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $vloadbits(vloadop?)
+      -- if $(ead + N/8 <= m)
+      -- if $(8 * |b*|) = N
+      -- Step_read: $alone(b*); (CONST I32 0) (VLOAD V128 vloadop? 0 $memarg0)  ~>  (VCONST V128 c)
+
+    rule Step_shared/vload_lane-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (VCONST V128 c_1) (VLOAD_LANE V128 N x ao j)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/vload_lane-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD UNORD (LOC (DATA a) ead) (CONTENT b*) eps)
+        |- (CONST at i) (VCONST V128 c_1) (VLOAD_LANE V128 N x ao j)  ~>  (VCONST V128 c)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + N/8 <= m)
+      -- if $(8 * |b*|) = N
+      -- Step_read: $alone(b*); (CONST I32 0) (VCONST V128 c_1) (VLOAD_LANE V128 N 0 $memarg0 j)  ~>  (VCONST V128 c)
+
+    rule Step_shared/store-num-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST nt c) (STORE nt eps x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $size(nt)/8 > m)
+
+    rule Step_shared/store-num-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (AWR UNORD (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (CONST nt c) (STORE nt eps x ao)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $size(nt)/8 <= m)
+      -- if notears? = $tearing(nt, $size(nt), ead)
+      -- if b* = $nbytes_(nt, c)
+
+    rule Step_shared/store-pack-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST Inn c) (STORE Inn n x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + n/8 > m)
+
+    rule Step_shared/store-pack-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (AWR UNORD (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (CONST Inn c) (STORE Inn n x ao)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + n/8 <= m)
+      -- if notears? = $tearing(Inn, n, ead)
+      -- if b* = $ibytes_(n, $wrap__($size(Inn), n, c))
+
+    rule Step_shared/vstore-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (VCONST V128 c) (VSTORE V128 x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $vsize(V128)/8 > m)
+
+    rule Step_shared/vstore-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (AWR UNORD (LOC (DATA a) ead) (CONTENT b*) eps)
+        |- (CONST at i) (VCONST V128 c) (VSTORE V128 x ao)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + $vsize(V128)/8 <= m)
+      -- if b* = $vbytes_(V128, c)
+
+    rule Step_shared/vstore_lane-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (VCONST V128 c) (VSTORE_LANE V128 N x ao j)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/vstore_lane-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (AWR UNORD (LOC (DATA a) ead) (CONTENT b*) eps)
+        |- (CONST at i) (VCONST V128 c) (VSTORE_LANE V128 N x ao j)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + N/8 <= m)
+      -- if N = $jsize(Jnn)
+      -- if M = $(128/N)
+      -- if b* = $ibytes_(N, $lanes_(Jnn X M, c)[j])
+
+    rule Step_shared/memory.size:
+      z; (ARD SEQCST (LOC (LEN a) 0) (LENGTH m) eps) |- (MEMORY.SIZE x)  ~>  (CONST at n)
+      -- if a = $sharedmem(z, x)
+      -- if $sof(z).MEMS[a].TYPE = at lim share? PAGE
+      -- if $(n * $($(64 * $Ki))) = m
+
+    ;; The document asks for no bound where a memory grows. The type of a shared one has a maximum, and it is kept here.
+    rule Step_shared/memory.grow-succeed:
+      z; (ARMW (LOC (LEN a) 0) (LENGTH m) (LENGTH m')) (AWR UNORD (LOC (DATA a) m) (CONTENT b*) eps)
+        |- (CONST at n) (MEMORY.GROW x)  ~>  (CONST at k)
+      -- if a = $sharedmem(z, x)
+      -- if m' = $(m + n * $($(64 * $Ki)))
+      -- if b* = (0x00)^(n * $($(64 * $Ki)))
+      -- if $(k * $($(64 * $Ki))) = m
+      -- if $sof(z).MEMS[a].TYPE = at `[i .. j] share? PAGE
+      -- if $(k + n <= j)
+
+    rule Step_shared/memory.grow-fail:
+      z; (ARD SEQCST (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at n) (MEMORY.GROW x)  ~>  (CONST at $inv_signed_($size(at), $(-1)))
+      -- if a = $sharedmem(z, x)
+
+    rule Step_shared/memory.fill-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) val (CONST at n) (MEMORY.FILL x)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) > m
+
+    rule Step_shared/memory.fill-zero:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) val (CONST at n) (MEMORY.FILL x)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) <= m
+      -- if n = 0
+
+    rule Step_shared/memory.fill-succ:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) val (CONST at n) (MEMORY.FILL x)  ~>
+        (CONST at i) val (STORE I32 `8 x $memarg0)
+        (CONST at $iadd_($size(at), i, 1)) val (CONST at $(n-1)) (MEMORY.FILL x)
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) <= m
+      -- if n > 0
+
+    ;; The length of a memory, and the action that reads it where the memory is shared. The document has one memory only: a
+    ;; copy from one to another reads the length of each.
+    relation Memlength: state; act* |- memidx : nat
+
+    rule Memlength/unshared:
+      z; eps |- x : |$mem(z, x).BYTES|
+
+    rule Memlength/shared:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- x : m
+      -- if a = $sharedmem(z, x)
+
+    relation Memlengths: state; act* |- memidx memidx : nat nat
+
+    rule Memlengths/one:
+      z; act* |- x x : m m
+      -- Memlength: z; act* |- x : m
+
+    rule Memlengths/two:
+      z; act_1* act_2* |- x_1 x_2 : m_1 m_2
+      -- if x_1 =/= x_2
+      -- Memlength: z; act_1* |- x_1 : m_1
+      -- Memlength: z; act_2* |- x_2 : m_2
+
+    rule Step_shared/memory.copy-oob:
+      z; act* |- (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>  TRAP
+      -- if $is_shared(z, x_1) \/ $is_shared(z, x_2)
+      -- Memlengths: z; act* |- x_1 x_2 : m_1 m_2
+      -- if $(i_1 + n) > m_1 \/ $(i_2 + n) > m_2
+
+    rule Step_shared/memory.copy-zero:
+      z; act* |- (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>  eps
+      -- if $is_shared(z, x_1) \/ $is_shared(z, x_2)
+      -- Memlengths: z; act* |- x_1 x_2 : m_1 m_2
+      -- if $(i_1 + n) <= m_1 /\ $(i_2 + n) <= m_2
+      -- if n = 0
+
+    rule Step_shared/memory.copy-le:
+      z; act* |- (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>
+        (CONST at_1 i_1) (CONST at_2 i_2) (LOAD I32 (`8 _ U) x_2 $memarg0) (STORE I32 `8 x_1 $memarg0)
+        (CONST at_1 $iadd_($size(at_1), i_1, 1)) (CONST at_2 $iadd_($size(at_2), i_2, 1)) (CONST at' $(n - 1)) (MEMORY.COPY x_1 x_2)
+      -- if $is_shared(z, x_1) \/ $is_shared(z, x_2)
+      -- Memlengths: z; act* |- x_1 x_2 : m_1 m_2
+      -- if $(i_1 + n) <= m_1 /\ $(i_2 + n) <= m_2
+      -- if n > 0
+      -- if i_1 <= i_2
+
+    rule Step_shared/memory.copy-gt:
+      z; act* |- (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' n) (MEMORY.COPY x_1 x_2)  ~>
+        (CONST at_1 $(i_1+n-1)) (CONST at_2 $(i_2+n-1)) (LOAD I32 (`8 _ U) x_2 $memarg0) (STORE I32 `8 x_1 $memarg0)
+        (CONST at_1 i_1) (CONST at_2 i_2) (CONST at' $(n-1)) (MEMORY.COPY x_1 x_2)
+      -- if $is_shared(z, x_1) \/ $is_shared(z, x_2)
+      -- Memlengths: z; act* |- x_1 x_2 : m_1 m_2
+      -- if $(i_1 + n) <= m_1 /\ $(i_2 + n) <= m_2
+      -- if n > 0
+      -- if i_1 > i_2
+
+    rule Step_shared/memory.init-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST I32 j) (CONST I32 n) (MEMORY.INIT x y)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) > m \/ $(j + n) > |$data(z, y).BYTES|
+
+    rule Step_shared/memory.init-zero:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST I32 j) (CONST I32 n) (MEMORY.INIT x y)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) <= m /\ $(j + n) <= |$data(z, y).BYTES|
+      -- if n = 0
+
+    rule Step_shared/memory.init-succ:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST I32 j) (CONST I32 n) (MEMORY.INIT x y)  ~>
+        (CONST at i) (CONST I32 $data(z,y).BYTES[j]) (STORE I32 `8 x $memarg0)
+        (CONST at $iadd_($size(at), i, 1)) (CONST I32 $iadd_(32, j, 1)) (CONST I32 $(n-1)) (MEMORY.INIT x y)
+      -- if a = $sharedmem(z, x)
+      -- if $(i + n) <= m /\ $(j + n) <= |$data(z, y).BYTES|
+      -- if n > 0
+
+    ;; The atomic ones have the same steps as loads and stores, in the order that all threads agree on.
+    rule Step_shared/atomic.load-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (ATOMIC.LOAD Inn storeop? x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/atomic.load-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD SEQCST (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (ATOMIC.LOAD Inn storeop? x ao)  ~>  (CONST Inn $extend__(N, $size(Inn), U, c))
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if notears? = $tearing(Inn, N, ead)
+      -- if $ibytes_(N, c) = b*
+
+    rule Step_shared/atomic.store-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST Inn c) (ATOMIC.STORE Inn storeop? x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/atomic.store-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (AWR SEQCST (LOC (DATA a) ead) (CONTENT b*) notears?)
+        |- (CONST at i) (CONST Inn c) (ATOMIC.STORE Inn storeop? x ao)  ~>  eps
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if notears? = $tearing(Inn, N, ead)
+      -- if b* = $ibytes_(N, $wrap__($size(Inn), N, c))
+
+    rule Step_shared/atomic.rmw-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST Inn c) (ATOMIC.RMW Inn storeop? atop x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/atomic.rmw-val:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARMW (LOC (DATA a) ead) (CONTENT b_r*) (CONTENT b_w*))
+        |- (CONST at i) (CONST Inn c_2) (ATOMIC.RMW Inn storeop? atop x ao)  ~>  (CONST Inn c_1)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if $ibytes_(N, c_r) = b_r*
+      -- if c_1 = $extend__(N, $size(Inn), U, c_r)
+      -- if b_w* = $ibytes_(N, $wrap__($size(Inn), N, $atop_($size(Inn), atop, c_1, c_2)))
+
+    rule Step_shared/atomic.cmpxchg-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps)
+        |- (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/atomic.cmpxchg-same:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARMW (LOC (DATA a) ead) (CONTENT b_r*) (CONTENT b_w*))
+        |- (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>  (CONST Inn $extend__(N, $size(Inn), U, c_r))
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if $ibytes_(N, c_r) = b_r*
+      -- if c_r = $wrap__($size(Inn), N, c_2)
+      -- if b_w* = $ibytes_(N, $wrap__($size(Inn), N, c_3))
+
+    rule Step_shared/atomic.cmpxchg-other:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD SEQCST (LOC (DATA a) ead) (CONTENT b_r*) eps)
+        |- (CONST at i) (CONST Inn c_2) (CONST Inn c_3) (ATOMIC.CMPXCHG Inn storeop? x ao)  ~>  (CONST Inn $extend__(N, $size(Inn), U, c_r))
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $atomicsize(Inn, storeop?)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if $ibytes_(N, c_r) = b_r*
+      -- if c_r =/= $wrap__($size(Inn), N, c_2)
+
+    rule Step_shared/memory.notify-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST I32 k) (MEMORY.NOTIFY x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $(ead + 32/8 > m)
+
+    rule Step_shared/memory.notify-some:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ANOTIFY (LOC (DATA a) ead) n n')
+        |- (CONST at i) (CONST I32 n') (MEMORY.NOTIFY x ao)  ~>  (CONST I32 n)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if $aligned(ead, 32) /\ $(ead + 32/8 <= m)
+      -- if n <= n'
+
+    rule Step_shared/memory.wait-oob:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) |- (CONST at i) (CONST Inn c) (CONST I64 k) (MEMORY.WAIT Inn x ao)  ~>  TRAP
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $size(Inn)
+      -- if $(ead + N/8 > m)
+
+    rule Step_shared/memory.wait-same:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD SEQCST (LOC (DATA a) ead) (CONTENT b*) eps)
+          (AWAIT (LOC (DATA a) ead) $signed_(64, n))
+        |- (CONST at i) (CONST Inn c) (CONST I64 n) (MEMORY.WAIT Inn x ao)  ~>  (WAITX (LOC (DATA a) ead) n)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $size(Inn)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if b* = $ibytes_(N, c)
+
+    rule Step_shared/memory.wait-other:
+      z; (ARD UNORD (LOC (LEN a) 0) (LENGTH m) eps) (ARD SEQCST (LOC (DATA a) ead) (CONTENT b*) eps)
+        |- (CONST at i) (CONST Inn c) (CONST I64 k) (MEMORY.WAIT Inn x ao)  ~>  (CONST I32 1)
+      -- if a = $sharedmem(z, x)
+      -- if ead = $(i + ao.OFFSET)
+      -- if N = $size(Inn)
+      -- if $aligned(ead, N) /\ $(ead + N/8 <= m)
+      -- if $(8 * |b*|) = N
+      -- if b* =/= $ibytes_(N, c)
+
+    rule Step_shared/waitx-woken:
+      z; (AWOKEN location) |- (WAITX location k)  ~>  (CONST I32 0)
+
+    rule Step_shared/waitx-timeout:
+      z; (ATIMEOUT location) |- (WAITX location k)  ~>  (CONST I32 2)
+      -- if $signed_(64, k) >= 0
+
+    rule Step_shared/waitx-stay:
+      z; eps |- (WAITX location k)  ~>  (WAITX location k)
+
+    rule Step_shared/atomic.fence:
+      z; AFENCE |- ATOMIC.FENCE  ~>  eps
+
+    rule Step_shared/perform:
+      z; act* |- (PERFORM act*)  ~>  eps
+
+
+    ;; Expressions
+  in 4.1-execution.values.spectec
+      s |- MEM a : MEM meminst.TYPE
+      -- if s.MEMS[a] = meminst
+  becomes
+      s |- MEM a : MEM (at lim PAGE)
+      -- if s.MEMS[a].TYPE = at lim PAGE
+  in 4.1-execution.values.spectec
+    rule Externaddr_ok/table:
+  becomes
+    ;; The type of a shared memory has the length that it has now, and an action reads it. The document has that length in bytes.
+    relation Externaddr_act: store; act* |- externaddr : externtype
+
+    rule Externaddr_act/unshared:
+      s; eps |- externaddr : xt
+      -- Externaddr_ok: s |- externaddr : xt
+
+    rule Externaddr_act/shared:
+      s; (ARD SEQCST (LOC (LEN a) 0) (LENGTH m) eps) |- MEM a : MEM (at `[n .. j?] SHARED PAGE)
+      -- if s.MEMS[a].TYPE = at `[i .. j?] SHARED PAGE
+      -- if $(n * $($(64 * $Ki))) = m
+
+    rule Externaddr_act/sub:
+      s; act* |- externaddr : xt
+      -- Externaddr_act: s; act* |- externaddr : xt'
+      -- Externtype_ok: {} |- xt : OK
+      -- Externtype_sub: {} |- xt' <: xt
+
+    rule Externaddr_ok/table:
+  in 4.4-execution.modules.spectec
+    def $allocmems(store, memtype*) : (store, memaddr*) hint(show $allocmem*#((%,%))) hint(prose_allocxs)
+  becomes
+    def $allocmem(s, at `[i .. j?] SHARED PAGE) = (s ++ {MEMS meminst}, |s.MEMS|)
+      ---- ----
+      -- if meminst = { TYPE (at `[i .. j?] SHARED PAGE), BYTES eps }
+
+    ;; What the allocation of a memory performs: a shared one gets its length and its zeros by actions.
+    def $memacts(memaddr, memtype) : act*
+    def $memacts(a, at `[i .. j?] PAGE) = eps
+    def $memacts(a, at `[i .. j?] SHARED PAGE) =
+      (AWR SEQCST (LOC (LEN a) 0) (LENGTH $(i * $($(64 * $Ki)))) eps)
+      (AWR INIT (LOC (DATA a) 0) (CONTENT (0x00)^(i * $($(64 * $Ki)))) eps)
+
+    ;; The instruction that performs actions. The document has one for no actions too; without a shared memory there is none here, as in release 3.0.
+    def $perform(act*) : instr*
+    def $perform(eps) = eps
+    def $perform(act act'*) = (PERFORM act act'*)
+
+    def $allocmems(store, memtype*) : (store, memaddr*) hint(show $allocmem*#((%,%))) hint(prose_allocxs)
+  in 4.4-execution.modules.spectec
+    def $instantiate(s, module, externaddr*) = s''''; {MODULE moduleinst}; instr_E* instr_D* instr_S?
+  becomes
+    def $instantiate(s, module, externaddr*) = s''''; {MODULE moduleinst}; instr_I* instr_M* instr_E* instr_D* instr_S?
+  in 4.4-execution.modules.spectec
+      -- (Externaddr_ok: s |- externaddr : xt_I)*
+  becomes
+      -- (Externaddr_act: s; act* |- externaddr : xt_I)*
+  in 4.4-execution.modules.spectec
+      -- if instr_S? = (CALL x)?
+  becomes
+      -- if instr_S? = (CALL x)?
+      ;; What reading the types of the imports performs, and what allocating the module's own memories does.
+      -- if mem* = (MEMORY memtype)*
+      -- if instr_I* = $concat_(instr, $perform(act*)*)
+      -- if instr_M* = $perform($concat_(act, $memacts($(|s'''.MEMS| + i_M), memtype*[i_M])^(i_M<|mem*|)))
+  in 7.1-soundness.configurations.spectec
+    rule Instrs_ok2/empty:
+  becomes
+    ;; The document gives `WAITX` no result, though it leaves the number that says how the waiting ended, and has no rule for the host.
+    rule Instr_ok2/waitx:
+      s; C |- WAITX (LOC (DATA a) i) n : eps -> I32
+      -- Externaddr_act: s; act* |- MEM a : MEM (at lim SHARED PAGE)
+
+    rule Instr_ok2/perform:
+      s; C |- PERFORM act* : eps -> eps
+
+    rule Instr_ok2/hoste:
+      s; C |- HOSTE t* : eps -> t*
+      -- Resulttype_ok: {} |- t* : OK
+
+
+    rule Instrs_ok2/empty:
+  in 7.1-soundness.configurations.spectec
+    rule Meminst_ok:
+  becomes
+    rule Meminst_ok/shared:
+      s |- {TYPE at lim SHARED PAGE, BYTES eps} : at lim SHARED PAGE
+      -- Memtype_ok: {} |- at lim SHARED PAGE : OK
+
+    rule Meminst_ok/unshared:
+  in 7.1-soundness.configurations.spectec
+      -- Externaddr_ok: s |- xa : xt
+  becomes
+      -- Externaddr_act: s; act* |- xa : xt
+  in 7.1-soundness.configurations.spectec
+      -- (Externaddr_ok: s |- MEM memaddr : MEM memtype)*
+  becomes
+      -- (Externaddr_act: s; act* |- MEM memaddr : MEM memtype)*
+  in 7.1-soundness.configurations.spectec
+    rule Extend_meminst:
+  becomes
+    rule Extend_meminst/shared:
+      {TYPE at lim SHARED PAGE, BYTES eps} `<= {TYPE at lim SHARED PAGE, BYTES eps}
+
+    rule Extend_meminst/unshared:

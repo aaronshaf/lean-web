@@ -73,9 +73,10 @@ inductive Spec.Limits_ok : Context → Limits → Nat → Prop where
 
 /-- `%|-%:OK` -/
 inductive Spec.Memtype_ok : Context → MemType → Prop where
-  | mk {C : Context} {addrtype : AddrType} {limits : Limits} :
+  | mk {C : Context} {addrtype : AddrType} {i : U64} {j? : Option U64} {share? : Option Share} :
       16 ≤ Spec.size addrtype.toNumType →
-      Spec.Limits_ok C limits (2 ^ (Spec.size addrtype.toNumType - 16)) →
-      Spec.Memtype_ok C (MemType.PAGE addrtype limits)
+      Spec.Limits_ok C (Limits.mk i j?) (2 ^ (Spec.size addrtype.toNumType - 16)) →
+      share? = none ∨ j? ≠ none →
+      Spec.Memtype_ok C (MemType.PAGE addrtype (Limits.mk i j?) share?)
 
 end Wasm

@@ -79,10 +79,10 @@ theorem growing_without_addresses_is_refused : ¬GrowsTables growingWithoutAddre
 
 /-- What `growing_a_memory` says of a function. -/
 def GrowsMemories (grow : MemInst → Nat → Option MemInst) : Prop :=
-  ∀ (addresses : AddrType) (least : U64) (most : Option U64) (bytes : List Byte) (n : Nat),
-    grow { TYPE := .PAGE addresses (.mk least most), BYTES := bytes } n =
-      if 65536 ∣ bytes.length ∧ (∀ j ∈ most, bytes.length / 65536 + n ≤ j.toNat) ∧ bytes.length / 65536 + n ≤ mostPages addresses then
-        some { TYPE := .PAGE addresses (.mk (BitVec.ofNat 64 (bytes.length / 65536 + n)) most)
+  ∀ (addresses : AddrType) (least : U64) (most : Option U64) (share? : Option Share) (bytes : List Byte) (n : Nat),
+    grow { TYPE := .PAGE addresses (.mk least most) share?, BYTES := bytes } n =
+      if share? = none ∧ 65536 ∣ bytes.length ∧ (∀ j ∈ most, bytes.length / 65536 + n ≤ j.toNat) ∧ bytes.length / 65536 + n ≤ mostPages addresses then
+        some { TYPE := .PAGE addresses (.mk (BitVec.ofNat 64 (bytes.length / 65536 + n)) most) none
                BYTES := bytes ++ List.replicate (n * 65536) 0 }
       else none
 
@@ -92,16 +92,18 @@ theorem grows_memories : GrowsMemories Spec.growmem := growing_a_memory
 /-- spec 016 FR1: one that adds bytes where pages are asked for is refused, and so is one that never grows. -/
 theorem growing_by_bytes_is_refused :
     (¬GrowsMemories fun memory n => some { memory with BYTES := memory.BYTES ++ List.replicate n 0 }) ∧ ¬GrowsMemories fun _ _ => none := by
-  constructor <;> intro h <;> have := h .I32 0 none [] 1 <;> rw [ite_eq_left (by simp [mostPages])] at this
+  constructor <;> intro h <;> have := h .I32 0 none none [] 1 <;> rw [ite_eq_left (by simp [mostPages])] at this
   · have := congrArg (·.map (·.BYTES.length)) this
     simp [-List.reduceReplicate] at this
   · exact Option.some_ne_none _ this.symm
 
 /-- What `allocating_a_memory` says of a function. -/
 def AllocatesMemories (allocate : Store → MemType → Store × MemAddr) : Prop :=
-  ∀ (s : Store) (addresses : AddrType) (least : U64) (most : Option U64), allocate s (.PAGE addresses (.mk least most)) =
-    ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most), BYTES := List.replicate (least.toNat * 65536) 0 }] },
-      s.MEMS.length)
+  ∀ (s : Store) (addresses : AddrType) (least : U64) (most : Option U64),
+    allocate s (.PAGE addresses (.mk least most) none) =
+      ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most) none, BYTES := List.replicate (least.toNat * 65536) 0 }] }, s.MEMS.length) ∧
+    allocate s (.PAGE addresses (.mk least most) (some .SHARED)) =
+      ({ s with MEMS := s.MEMS ++ [{ TYPE := .PAGE addresses (.mk least most) (some .SHARED), BYTES := [] }] }, s.MEMS.length)
 
 /-- spec 016 FR1: ours does that. -/
 theorem allocates_memories : AllocatesMemories Spec.allocmem := allocating_a_memory
@@ -109,7 +111,13 @@ theorem allocates_memories : AllocatesMemories Spec.allocmem := allocating_a_mem
 /-- spec 016 FR1: a new memory without its pages is refused. -/
 theorem allocating_nothing_is_refused :
     ¬AllocatesMemories fun s type => ({ s with MEMS := s.MEMS ++ [{ TYPE := type, BYTES := [] }] }, s.MEMS.length) := fun h => by
-  have := congrArg (fun p => p.1.MEMS.map (·.BYTES.length)) (h ⟨[], [], [], [], [], [], [], [], [], []⟩ .I32 1 none)
+  have := congrArg (fun p => p.1.MEMS.map (·.BYTES.length)) (h ⟨[], [], [], [], [], [], [], [], [], []⟩ .I32 1 none).1
+  simp [-List.reduceReplicate] at this
+
+/-- spec 016 FR7: a shared memory with bytes of its own is refused. -/
+theorem sharing_bytes_is_refused :
+    ¬AllocatesMemories fun s type => ({ s with MEMS := s.MEMS ++ [{ TYPE := type, BYTES := List.replicate (type.limits.u64.toNat * 65536) 0 }] }, s.MEMS.length) := fun h => by
+  have := congrArg (fun p => p.1.MEMS.map (·.BYTES.length)) (h ⟨[], [], [], [], [], [], [], [], [], []⟩ .I32 1 none).2
   simp [-List.reduceReplicate] at this
 
 /-- What `division_has_no_result` says of a function. -/
@@ -227,11 +235,11 @@ theorem growing_for_ever_is_refused : ¬StopsAt64Bits growingWithoutAddresses :=
 
 /-- What `functions_with_undefined_premises` and `uses_that_matter` say of the list that the generator writes. -/
 def IsKnown (all : List (String × List String)) : Prop :=
-  all.map (·.1) = ["demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_",
-      "iabs_", "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "promote__",
-      "relaxed_trunc__", "sat_s_", "signed_", "trunc__"] ∧
-    all.filter (·.1 ∈ ["iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_", "relaxed_trunc__", "trunc__"]) =
-      [("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]),
+  all.map (·.1) = ["aligned", "demote__", "fceil_", "fexp_", "ffloor_", "fmax_", "fmin_", "fnearest_", "fpmax_", "fpmin_", "fround_", "fsqrt_near_", "ftrunc_",
+      "iabs_", "idiv_", "imax_", "imin_", "inv_fmagbits_", "inv_signed_", "irelaxed_q15mulr_", "irelaxed_swizzle_lane_", "is_shared", "promote__",
+      "relaxed_trunc__", "sat_s_", "signed_", "tearing", "trunc__"] ∧
+    all.filter (·.1 ∈ ["aligned", "iabs_", "imax_", "imin_", "sat_s_", "fround_", "irelaxed_q15mulr_", "relaxed_trunc__", "trunc__"]) =
+      [("aligned", ["Step", "Step_pure", "Step_read", "Step_shared"]), ("fround_", ["ieee_"]), ("iabs_", ["vunop_"]), ("imax_", ["vbinop_"]), ("imin_", ["vbinop_"]), ("irelaxed_q15mulr_", ["vbinop_"]),
         ("relaxed_trunc__", ["lcvtop__"]), ("sat_s_", ["iadd_sat_", "iq15mulr_sat_", "isub_sat_", "narrow__", "trunc_sat__"]),
         ("trunc__", ["cvtop__", "relaxed_trunc__"])]
 

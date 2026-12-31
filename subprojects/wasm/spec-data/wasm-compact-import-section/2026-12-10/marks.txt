@@ -1,0 +1,120 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Overview:_Problem/1 reader
+  The binary format for the import section today must redundantly specify
+Overview:_Problem/2 reader
+  For example, a module that has 1000 imports from an "env" module will
+Overview:_Problem/3 reader
+  It is typical in practice for a WebAssembly module to have just a handful
+Overview:_Problem/4 reader
+  Additionally, some modules have runs of imports with the same type, e.g.
+Overview:_Problem/5 reader
+  In such cases, the type could be considered redundant as well, and could
+Overview:_Problem/6 reader
+  JS String Builtins are the most affected by these problems, as modules
+Overview:_Problem/7 reader
+  This adds up quickly in practice.
+Overview:_Problem/8 reader
+  The redundancy problem can be mitigated to a large degree by network
+Overview:_Problem/9 reader
+  Additionally, we have found through testing that the bloat does not
+Overview:_Proposal/1 reader
+  This proposal aims to solve this problem through a small change to the
+Overview:_Proposal/2 head
+  They are:
+Overview:_Proposal/3 Wasm.Spec.Bimports.IMPORT, Wasm.Spec.Bimportitem
+  - One module name and a list of (item name, externtype) pairs.
+Overview:_Proposal/4 Wasm.Spec.Bimports.IMPORT_2
+  - One module name, one externtype, and a list of item names.
+Overview:_Proposal/5 reader
+  (Currently imports are always encoded as (module name, item name,
+Overview:_Proposal,_Binary/1 Wasm.Spec.Bimports.IMPORT, Wasm.Spec.Bimports.IMPORT_2
+  Both compact encodings begin the same way: the module name, an empty
+Overview:_Proposal,_Binary/2 Wasm.Spec.Bimports.IMPORT, Wasm.Spec.Bimports.IMPORT_2
+  The required item names and externtypes are then encoded
+Overview:_Proposal,_Binary/3 Wasm.Spec.Bimports.import_, Wasm.Binary.compact_has_all
+  The previous encoding remains valid and still encodes a single import.
+Overview:_Proposal,_Binary/4 Wasm.Spec.Bimports, Wasm.Spec.Bcompactimportsec, Wasm.Spec.Bcompactmodule
+  ;; Before importsec ::== section_2(list(import)) import ::== nm1:name
+Overview:_Proposal,_Binary/5 reader
+  The 0x7F or 0x7E will cause existing implementations to fail with
+Overview:_Proposal,_Binary/6 reader
+  The values are chosen so that this byte may be reinterpreted as LEB128 in
+Overview:_Proposal,_Binary/7 reader
+  The expected overall cost of this encoding scheme is just three or four
+Overview:_Proposal,_Binary/8 reader
+  As any redundant module name or externtype must be at least one byte,
+Overview:_Proposal,_Text_format/1 head
+  Two new forms of the import declaration are added, in addition to the
+Overview:_Proposal,_Text_format/2 Wasm.Spec.Timport_.mk, Wasm.Spec.Timports_.many.abbrev_import, Wasm.Spec.Timports_.many.abbrev_import_2
+  (import "mod" "foo" ...) ;; existing (import "mod" (item "foo" ...) (item
+Overview:_Proposal,_Syntax,_Validation,_Execution/1 reader
+  No changes are made to the syntax, validation, or execution sections.
+Overview:_Alternatives,_Update_the_AST_of_modules/1 reader
+  It would be possible to manifest these changes in the structure of a
+Overview:_Alternatives,_Update_the_AST_of_modules/2 reader
+  ;; Before import ::== name name externtype module ::== ... import* ... ;;
+Overview:_Alternatives,_Update_the_AST_of_modules/3 reader
+  Depending on implementation, this could potentially reduce the size of
+Overview:_Alternatives,_Update_the_AST_of_modules/4 reader
+  In addition, the "read the imports" section of the JS API could be
+Overview:_Alternatives,_Update_the_AST_of_modules/5 reader
+  This could potentially have performance benefits in JS engines.
+Overview:_Alternatives,_Update_the_AST_of_modules/6 reader
+  However, this change to the AST would complicate various aspects of the
+Overview:_Alternatives,_Update_the_AST_of_modules/7 reader
+  In addition, it clashes with existing host APIs for imports, particularly
+Overview:_Alternatives,_Update_the_AST_of_modules/8 reader
+  It would presumably be best to change the return value of this function
+Overview:_Alternatives,_Update_the_AST_of_modules/9 reader
+  An experimental specification for this approach can be found on the
+Overview:_Alternatives,_Add_a_new_section_ID/1 reader
+  Instead of using an invalid externtype to signify a run of compact
+Overview:_Alternatives,_Add_a_new_section_ID/2 reader
+  This would result in a very slightly more compact encoding, but both
+Overview:_Alternatives,_Add_a_new_section_ID/3 reader
+  In our opinion, the proposed change is small enough that no new section
+Overview:_Alternatives,_Add_a_new_section_ID/4 reader
+  Introducing multiple section IDs would complicate toolchains for dubious
+Overview:_Alternatives,_Add_a_new_section_ID/5 reader
+  Furthermore, the new encoding leaves the door open for future extensions
+Overview:_Alternatives,_Add_a_new_section_ID/6 out it asks something of tools that check or write documents, or of user agents that are no browser
+  Consider one example of difficulty caused by a new section id: This
+Overview:_Alternatives,_Add_a_new_section_ID/7 reader
+  Consider, then, this set of imports in the text format:
+Overview:_Alternatives,_Add_a_new_section_ID/8 reader
+  (import "foo" "bar" ...) (import "baz" (item "im1" ...) (item "im2" ...))
+Overview:_Alternatives,_Add_a_new_section_ID/9 reader
+  If the encodings are mixed, but must appear in separate sections, then
+Overview:_Alternatives,_Add_a_new_section_ID/10 reader
+  (That said, text tooling may wish to use the compact encoding for
+core/binary/modules:_Modules,_Import_Section/1 reader
+  Note: The encodings of imports containing ${:0x7F} and ${:0x7E} allow
+core/binary/modules:_Modules,_Import_Section/2 reader
+  Because ${:0x7F} and ${:0x7E} are not valid encodings for an external
+core/text/modules:_Modules,_Imports,_Abbreviations/1 head
+  Multiple imports with the same name ${:nm_1} may be declared together:
+core/text/modules:_Modules,_Imports,_Abbreviations/2 head
+  Multiple imports with the same name ${:nm_1} and external type may also
+core/text/modules:_Modules,_Imports,_Abbreviations/3 Wasm.Spec.Timport_.abbrev_tag, Wasm.Spec.Timport_.abbrev_global, Wasm.Spec.Timport_.abbrev_memory, Wasm.Spec.Timport_.abbrev_table, Wasm.Spec.Timport_.abbrev_func
+  Imports may also be specified inline with tag, global, memory, table, or
+core/text/modules:_Modules,_Imports,_Abbreviations/4 Wasm.Spec.Timport_.abbrev_tag, Wasm.Spec.Timport_.abbrev_global, Wasm.Spec.Timport_.abbrev_memory, Wasm.Spec.Timport_.abbrev_table, Wasm.Spec.Timport_.abbrev_func
+  It takes out: As an abbreviation, imports may also be specified inline
+5.4-binary.modules:_grammar_Bimportitem/1 Wasm.Spec.Bimportitem
+  grammar Bimportitem : (name, externtype) = | nm_2:Bname xt:Bexterntype =>
+5.4-binary.modules:_grammar_Bimports/1 Wasm.Spec.Bimports
+  grammar Bimports : import* = | nm_1:Bname nm_2:Bname xt:Bexterntype =>
+5.4-binary.modules:_grammar_Bimportsec/1 Wasm.Spec.Bcompactimportsec, Wasm.Spec.Bcompactmodule
+  grammar Bimportsec : import* hint(desc "import section") = |
+5.4-binary.modules:_grammar_Bimportsec/2 Wasm.Spec.Bcompactimportsec, Wasm.Spec.Bcompactmodule
+  It takes out: grammar Bimportsec : import* hint(desc "import section") =
+5.4-binary.modules:_grammar_Bimport/1 Wasm.Spec.Bimports.import_
+  It takes out: grammar Bimport : import = | nm_1:Bname nm_2:Bname
+6.4-text.modules:_grammar_Timport_/1 Wasm.Spec.Timport_.mk, Wasm.Spec.Timport_.abbrev_tag, Wasm.Spec.Timport_.abbrev_global, Wasm.Spec.Timport_.abbrev_memory, Wasm.Spec.Timport_.abbrev_table, Wasm.Spec.Timport_.abbrev_func
+  grammar Timport_(I)/plain : (import, idctxt) = | "(" "import" nm_1:Tname
+6.4-text.modules:_grammar_Timport_/2 Wasm.Spec.Timport_.mk, Wasm.Spec.Timport_.abbrev_tag, Wasm.Spec.Timport_.abbrev_global, Wasm.Spec.Timport_.abbrev_memory, Wasm.Spec.Timport_.abbrev_table, Wasm.Spec.Timport_.abbrev_func
+  It takes out: grammar Timport_(I)/plain : (import, idctxt) = | "("
+6.4-text.modules:_grammar_Timports_/1 Wasm.Spec.Timports_.many.abbrev_import, Wasm.Spec.Timports_.many.abbrev_import_2
+  grammar Timports_(I)/abbrev-compact1 : (import*, idctxt) = | "(" "import"
+6.4-text.modules:_grammar_Timport__(2)/1 Wasm.Spec.Timport_.abbrev_tag, Wasm.Spec.Timport_.abbrev_global, Wasm.Spec.Timport_.abbrev_memory, Wasm.Spec.Timport_.abbrev_table, Wasm.Spec.Timport_.abbrev_func
+  grammar Timport_(I)/abbrev-tag : (import, idctxt) = ... | "(" "tag" Tid?

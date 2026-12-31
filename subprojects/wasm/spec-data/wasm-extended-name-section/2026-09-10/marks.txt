@@ -1,0 +1,256 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+Overview:_Overview/1 reader
+  The WebAssembly binary format has a well-known custom name section, with
+Overview:_Overview/2 reader
+  These names are frequently used for debugging and tooling.
+Overview:_Overview/3 reader
+  However, there are now several places where identifiers are supported in
+Overview:_Overview/4 reader
+  This proposal extends the binary format's custom name section to close
+Overview:_Overview/5 reader
+  In addition, the text format defines custom @name annotations as a
+Overview:_Overview/6 reader
+  However, these annotations are currently out of sync with the binary
+Overview:_New_Name_Subsections/1 head
+  The following new subsections are defined for the custom name section:
+Overview:_New_Name_Subsections/2 Wasm.Extended.parts, Wasm.Extended.Bnamedata
+  | Subsection | Id | | label names | 3 | | table names | 5 | | memory
+Overview:_New_Name_Subsections,_Label_Names/1 Wasm.Extended.Blabelnamesubsec
+  The label name subsection has the id 3.
+Overview:_New_Name_Subsections,_Label_Names/2 Wasm.Extended.Blabelnamesubsec
+  It consists of an indirect name map assigning label names to label
+Overview:_New_Name_Subsections,_Label_Names/3 Wasm.Extended.bodyContext, Wasm.Extended.labelsOf
+  Labels are indexed in the order they appear in the function body.
+Overview:_New_Name_Subsections,_Label_Names/4 reader
+  This is different from how labels are normally indexed (i.e. the indices
+Overview:_New_Name_Subsections,_Label_Names/5 Wasm.Extended.Context, Wasm.Extended.bodyContext
+  Therefore, this proposal introduces a new function-wide label index space
+Overview:_New_Name_Subsections,_Table_Names/1 Wasm.Extended.Btablenamesubsec
+  The table name subsection has the id 5.
+Overview:_New_Name_Subsections,_Table_Names/2 Wasm.Extended.Btablenamesubsec
+  It consists of a name map assigning table names to table indices.
+Overview:_New_Name_Subsections,_Memory_Names/1 Wasm.Extended.Bmemorynamesubsec
+  The memory name subsection has the id 6.
+Overview:_New_Name_Subsections,_Memory_Names/2 Wasm.Extended.Bmemorynamesubsec
+  It consists of a name map assigning memory names to memory indices.
+Overview:_New_Name_Subsections,_Global_Names/1 Wasm.Extended.Bglobalnamesubsec
+  The global name subsection has the id 7.
+Overview:_New_Name_Subsections,_Global_Names/2 Wasm.Extended.Bglobalnamesubsec
+  It consists of a name map assigning global names to global indices.
+Overview:_New_Name_Subsections,_Element_Segment_names/1 Wasm.Extended.Belemnamesubsec
+  The element segment name subsection has the id 8.
+Overview:_New_Name_Subsections,_Element_Segment_names/2 Wasm.Extended.Belemnamesubsec
+  It consists of a name map assigning element segment names to element
+Overview:_New_Name_Subsections,_Data_Segment_Names/1 Wasm.Extended.Bdatanamesubsec
+  The data segment name subsection has the id 9.
+Overview:_New_Name_Subsections,_Data_Segment_Names/2 Wasm.Extended.Bdatanamesubsec
+  It consists of a name map assigning data segment names to data segment
+Overview:_New_Name_Subsections,_Parameter_Names/1 Wasm.Extended.Bparamnamesubsec
+  The parameter name subsection has the id 12.
+Overview:_New_Name_Subsections,_Parameter_Names/2 Wasm.Extended.Bparamnamesubsec, Wasm.Extended.parameterCounts
+  It consists of an indirect name map assigning parameter names to
+Overview:_New_Name_Subsections,_Parameter_Names/3 reader
+  Note that this section assigns names to parameters in function types, not
+Overview:_New_Name_Subsections,_Parameter_Names/4 reader
+  Such parameters are already covered by the local name subsection.
+Overview:_New_Name_Subsections,_Tag_Parameter_Names/1 Wasm.Extended.Btagparamnamesubsec
+  The tag parameter name subsection has the id 13.
+Overview:_New_Name_Subsections,_Tag_Parameter_Names/2 Wasm.Extended.Btagparamnamesubsec, Wasm.Extended.tagParameterCounts
+  It consists of an indirect name map assigning parameter names to
+Overview:_New_Name_Subsections,_Tag_Parameter_Names/3 reader
+  This subsection exists because the names assigned to tag parameters
+Overview:_New_Name_Annotations/1 head
+  Name annotations are now allowed on all of the following text
+Overview:_New_Name_Annotations/2 Wasm.Extended.Named.label, Wasm.Extended.labelsOf
+  - Labels
+Overview:_New_Name_Annotations/3 Wasm.Extended.Named.table, Wasm.Extended.Declared.thing
+  - Tables (incl. imported)
+Overview:_New_Name_Annotations/4 Wasm.Extended.Named.memory, Wasm.Extended.Declared.thing
+  - Memories (incl. imported)
+Overview:_New_Name_Annotations/5 Wasm.Extended.Named.global, Wasm.Extended.Declared.thing
+  - Globals (incl. imported)
+Overview:_New_Name_Annotations/6 Wasm.Extended.Named.elem, Wasm.Extended.Declared.add
+  - Element segments
+Overview:_New_Name_Annotations/7 Wasm.Extended.Named.data, Wasm.Extended.Declared.add
+  - Data segments
+Overview:_New_Name_Annotations/8 reader
+  This ensures that name annotations can be used wherever the text format
+core/appendix/custom:_Custom_Sections_and_Annotations/1 reader
+  This appendix defines dedicated custom sections for WebAssembly's binary
+core/appendix/custom:_Custom_Sections_and_Annotations/2 Wasm.Extended.names_are_custom, Wasm.Extended.unnotedAll
+  Such sections or annotations do not contribute to, or otherwise affect,
+core/appendix/custom:_Custom_Sections_and_Annotations/3 reader
+  However, they provide useful metadata that implementations can make use
+core/appendix/custom:_Custom_Sections_and_Annotations/4 Wasm.Extended.names_are_custom, Wasm.Extended.unnotedAll
+  It takes out: This appendix defines dedicated custom sections for
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections/1 Wasm.Extended.Bnamedata, Wasm.Extended.subsections
+  The data of a name section consists of a sequence of subsections.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections/2 head
+  Each subsection consists of:
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections/3 Wasm.Extended.Bnamesec, Wasm.Extended.Bnamedata, Wasm.Spec.Bnamesubsection
+  \begin{array}{llcll} \production{name section} & \Bnamesec &::=&
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections/4 Wasm.Extended.parts, Wasm.Extended.Bnamedata
+  == =========================================== Id Subsection ==
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Subsections/5 Wasm.Extended.parts, Wasm.Extended.Bnamedata
+  It takes out: The data of a name section consists of a sequence of
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Local_Names/1 Wasm.Extended.localCounts
+  Note: This includes the function's parameters, and can therefore be used
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Label_Names/1 Wasm.Extended.Blabelnamesubsec
+  The label name subsection has the id 3.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Label_Names/2 Wasm.Extended.Blabelnamesubsec, Wasm.Extended.labelCounts
+  It consists of an indirect name map assigning label names to label
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Label_Names/3 Wasm.Extended.Blabelnamesubsec
+  \begin{array}{llclll} \production{label name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Table_Names/1 Wasm.Extended.Btablenamesubsec
+  The table name subsection has the id 5.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Table_Names/2 Wasm.Extended.Btablenamesubsec
+  It consists of a name map assigning table names to table indices.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Table_Names/3 Wasm.Extended.Btablenamesubsec
+  \begin{array}{llclll} \production{table name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Memory_Names/1 Wasm.Extended.Bmemorynamesubsec
+  The memory name subsection has the id 6.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Memory_Names/2 Wasm.Extended.Bmemorynamesubsec
+  It consists of a name map assigning memory names to memory indices.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Memory_Names/3 Wasm.Extended.Bmemorynamesubsec
+  \begin{array}{llclll} \production{memory name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Global_Names/1 Wasm.Extended.Bglobalnamesubsec
+  The global name subsection has the id 7.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Global_Names/2 Wasm.Extended.Bglobalnamesubsec
+  It consists of a name map assigning global names to global indices.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Global_Names/3 Wasm.Extended.Bglobalnamesubsec
+  \begin{array}{llclll} \production{global name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Element_Segment_Names/1 Wasm.Extended.Belemnamesubsec
+  The element name subsection has the id 8.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Element_Segment_Names/2 Wasm.Extended.Belemnamesubsec
+  It consists of a name map assigning element segment names to element
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Element_Segment_Names/3 Wasm.Extended.Belemnamesubsec
+  \begin{array}{llclll} \production{element name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Data_Segment_Names/1 Wasm.Extended.Bdatanamesubsec
+  The data name subsection has the id 9.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Data_Segment_Names/2 Wasm.Extended.Bdatanamesubsec
+  It consists of a name map assigning data segment names to data indices.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Data_Segment_Names/3 Wasm.Extended.Bdatanamesubsec
+  \begin{array}{llclll} \production{data name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Parameter_Names/1 Wasm.Extended.Bparamnamesubsec
+  The parameter name subsection has the id 12.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Parameter_Names/2 Wasm.Extended.Bparamnamesubsec, Wasm.Extended.parameterCounts
+  It consists of an indirect name map assigning parameter names to
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Parameter_Names/3 Wasm.Extended.parameterCounts, Wasm.Extended.Wrong.noFunctionType
+  Note: This section only applies to function types, not type uses.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Parameter_Names/4 reader
+  Per-function parameter names are assigned in the local name subsection,
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Parameter_Names/5 Wasm.Extended.Bparamnamesubsec
+  \begin{array}{llclll} \production{parameter name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Tag_Parameter_Names/1 Wasm.Extended.Btagparamnamesubsec
+  The tag parameter name subsection has the id 13.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Tag_Parameter_Names/2 Wasm.Extended.Btagparamnamesubsec, Wasm.Extended.tagParameterCounts
+  It consists of an indirect name map assigning parameter names to tag
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Section,_Tag_Parameter_Names/3 Wasm.Extended.Btagparamnamesubsec
+  \begin{array}{llclll} \production{tag parameter name subsection} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations/1 Wasm.Extended.Named, Wasm.Extended.Declared.add, Wasm.Extended.Declared.thing, Wasm.Extended.labelsOf; issue wasm-words-beside-rules
+  Name annotations can be placed wherever the text format allows binding
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations/2 Wasm.Extended.binding
+  If both an identifier and a name annotation are given, the annotation is
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations/3 Wasm.Extended.binding, Wasm.shownName
+  In that case, the annotation takes precedence over the identifier as a
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations/4 Wasm.Extended.binding
+  At most one name annotation may be given per binding.
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations/5 Wasm.Extended.Named, Wasm.Extended.binding, Wasm.shownName
+  It takes out: Analogous to the name section, name annotations are allowed
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Function_Names/1 Wasm.Extended.Named.function, Wasm.Extended.binding, Wasm.Extended.Declared.thing
+  A function name annotation must be placed on a function definition or
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Function_Names/2 Wasm.Extended.Named.function, Wasm.Extended.binding, Wasm.Extended.Declared.thing
+  It takes out: A function name annotation must be placed on a function
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Parameter_Names/1 Wasm.Extended.Named.parameter, Wasm.Extended.binding, Wasm.Extended.declared
+  A parameter name annotation must be placed on a parameter declaration,
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Parameter_Names/2 Wasm.Extended.declared, Wasm.Extended.labelsOf
+  It may only be placed on a declaration that declares exactly one
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Parameter_Names/3 Wasm.Extended.Named.parameter, Wasm.Extended.binding, Wasm.Extended.declared, Wasm.Extended.labelsOf
+  It takes out: A parameter name annotation must be placed on a parameter
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Label_Names/1 Wasm.Extended.Named.label, Wasm.Extended.binding, Wasm.Extended.labelsOf
+  A label name annotation must be placed on a label, directly after the
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Label_Names/2 Wasm.Extended.Named.label, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{label name annotation} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Type_Names/1 Wasm.Extended.Named.type, Wasm.Extended.binding, Wasm.Extended.Declared.add
+  A type name annotation must be placed on a type definition, directly
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Type_Names/2 Wasm.Extended.Named.type, Wasm.Extended.binding, Wasm.Extended.Declared.add
+  It takes out: A type name annotation must be placed on a type
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Table_Names/1 Wasm.Extended.Named.table, Wasm.Extended.binding, Wasm.Extended.Declared.thing
+  A table name annotation must be placed on a table definition or table
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Table_Names/2 Wasm.Extended.Named.table, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{table name annotation} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Memory_Names/1 Wasm.Extended.Named.memory, Wasm.Extended.binding, Wasm.Extended.Declared.thing
+  A memory name annotation must be placed on a memory definition or memory
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Memory_Names/2 Wasm.Extended.Named.memory, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{memory name annotation} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Global_Names/1 Wasm.Extended.Named.global, Wasm.Extended.binding, Wasm.Extended.Declared.thing
+  A global name annotation must be placed on a global definition or global
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Global_Names/2 Wasm.Extended.Named.global, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{global name annotation} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Element_Segment_Names/1 Wasm.Extended.Named.elem, Wasm.Extended.binding, Wasm.Extended.Declared.add
+  An element segment name annotation must be placed on an element segment
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Element_Segment_Names/2 Wasm.Extended.Named.elem, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{element segment name annotation} &
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Data_Segment_Names/1 Wasm.Extended.Named.data, Wasm.Extended.binding, Wasm.Extended.Declared.add
+  A data segment name annotation must be placed on a data segment
+core/appendix/custom:_Custom_Sections_and_Annotations,_Name_Annotations,_Data_Segment_Names/2 Wasm.Extended.Named.data, Wasm.Extended.nameIn
+  \begin{array}{llclll} \production{data segment name annotation} &
+core/syntax/modules:_Modules,_Indices/1 Wasm.TypeIdx, Wasm.TagIdx, Wasm.GlobalIdx, Wasm.MemIdx, Wasm.TableIdx, Wasm.FuncIdx, Wasm.DataIdx, Wasm.ElemIdx, Wasm.LocalIdx, Wasm.LabelIdx, Wasm.FieldIdx
+  Definitions are referenced with zero-based indices.
+core/syntax/modules:_Modules,_Indices/2 Wasm.Extended.moduleContext, Wasm.Extended.bodyContext
+  Each class of definition has one (or more) index spaces, as distinguished
+core/syntax/modules:_Modules,_Indices/3 Wasm.Extended.space
+  The index spaces for tags, globals, memories, tables, and functions
+core/syntax/modules:_Modules,_Indices/4 Wasm.Extended.space
+  The indices of these imports precede the indices of other definitions in
+core/syntax/modules:_Modules,_Indices/5 Wasm.Extended.labelType, Wasm.Extended.bodyContext
+  Label indices reference structured control instructions inside an
+core/syntax/modules:_Modules,_Indices/6 Wasm.Extended.Context, Wasm.Extended.bodyContext
+  There are two index spaces for labels: one tracks the stack of active
+core/syntax/modules:_Modules,_Indices/7 Wasm.Extended.moduleContext, Wasm.Extended.bodyContext, Wasm.Extended.space
+  It takes out: Definitions are referenced with zero-based indices. Each
+core/text/modules:_Modules,_Imports/1 Wasm.Text.Scope.add, Wasm.Extended.Declared.thing
+  The external type in imports can bind a symbolic tag, global, memory,
+core/text/modules:_Modules,_Imports/2 Wasm.Text.Scope.add, Wasm.Extended.Declared.thing
+  It takes out: The external type in imports can bind a symbolic tag,
+core/valid/conventions:_Conventions,_Contexts/1 Wasm.Extended.moduleContext
+  Types: the list of types defined in the current module.
+core/valid/conventions:_Conventions,_Contexts/2 Wasm.Extended.moduleContext
+  Functions: the list of functions declared in the current module,
+core/valid/conventions:_Conventions,_Contexts/3 Wasm.Extended.moduleContext
+  Tables: the list of tables declared in the current module, represented by
+core/valid/conventions:_Conventions,_Contexts/4 Wasm.Extended.moduleContext
+  Memories: the list of memories declared in the current module,
+core/valid/conventions:_Conventions,_Contexts/5 Wasm.Extended.moduleContext
+  Globals: the list of globals declared in the current module, represented
+core/valid/conventions:_Conventions,_Contexts/6 Wasm.Extended.moduleContext
+  Tags: the list of tags declared in the current module, represented by
+core/valid/conventions:_Conventions,_Contexts/7 Wasm.Extended.moduleContext
+  Element Segments: the list of element segments declared in the current
+core/valid/conventions:_Conventions,_Contexts/8 Wasm.Extended.moduleContext
+  Data Segments: the list of data segments declared in the current module,
+core/valid/conventions:_Conventions,_Contexts/9 Wasm.Extended.bodyContext
+  Locals: the list of locals declared in the current function (including
+core/valid/conventions:_Conventions,_Contexts/10 Wasm.Extended.bodyContext
+  Labels: the stack of labels accessible from the current position,
+core/valid/conventions:_Conventions,_Contexts/11 Wasm.Extended.bodyContext
+  Function-Wide Labels: the list of labels declared in the current
+core/valid/conventions:_Conventions,_Contexts/12 Wasm.Extended.bodyContext
+  Return: the return type of the current function, represented as an
+core/valid/conventions:_Conventions,_Contexts/13 Wasm.Extended.moduleContext
+  References: the list of function indices that occur in the module outside
+core/valid/conventions:_Conventions,_Contexts/14 reader
+  In other words, a context contains a sequence of suitable types for each
+core/valid/conventions:_Conventions,_Contexts/15 Wasm.Extended.moduleContext, Wasm.Extended.bodyContext
+  Locals, labels and return type are only used for validating instructions
+core/valid/conventions:_Conventions,_Contexts/16 Wasm.Spec.Instr_ok.block, Wasm.Spec.Instrs_ok.seq, Wasm.Spec.with_locals; issue wasm-words-beside-rules
+  The label stack changes as validation of an instruction sequence
+core/valid/conventions:_Conventions,_Contexts/17 reader
+  The function-wide list of labels can therefore be used to identify labels
+core/valid/conventions:_Conventions,_Contexts/18 Wasm.Extended.moduleContext, Wasm.Extended.bodyContext
+  It takes out: Types: the list of types defined in the current module.
+2.0-validation.contexts:_syntax_context/syn/1 Wasm.Context, Wasm.Extended.Context
+  syntax context/syn hint(desc "context") hint(macro "%" "C%") = { TYPES
+2.0-validation.contexts:_syntax_context/syn/2 Wasm.Context, Wasm.Extended.Context
+  It takes out: syntax context/syn hint(desc "context") hint(macro "%"

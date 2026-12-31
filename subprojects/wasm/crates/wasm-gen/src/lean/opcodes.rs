@@ -12,10 +12,12 @@ use anyhow::{Context, Result, bail, ensure};
 use super::con::{Con, Item};
 
 /// The bytes that a number follows.
-const PREFIXES: &[&str] = &["0xFB", "0xFC", "0xFD"];
+const PREFIXES: &[&str] = &["0xFB", "0xFC", "0xFD", "0xFE"];
 
-/// The two instructions whose operand has 16 bytes, with the names of their rows and of the theorems that they are the productions.
-const LONG: &[(&str, &str)] = &[("VCONST_V128", "vconst"), ("VSHUFFLE_X_I8_16", "vshuffle")];
+/// The two instructions whose operand has 16 bytes, and the one with a byte that is always 0, with the names of their rows and of the
+/// theorems that they are the productions.
+const LONG: &[(&str, &str)] =
+    &[("VCONST_V128", "vconst"), ("VSHUFFLE_X_I8_16", "vshuffle"), ("ATOMIC_FENCE", "fence")];
 
 /// The conditions of an instruction that name what is read. They have to be unfolded to see that they hold for every value.
 const OF_OPERANDS: &str = "Instr.";
@@ -71,6 +73,8 @@ impl<'a> Opcode<'a> {
                 out.has_lane = true;
             } else if premise.contains("→ Spec.Binstr ") {
                 out.has_instructions = true;
+            } else if premise.contains("→ Spec.Btagidx ") {
+                // The clauses of a legacy `try` are read with its instructions.
             } else if !LONG.iter().any(|(name, _)| *name == out.name) && !premise.contains(".length = ") {
                 bail!("a premise that no row has: {premise}");
             }

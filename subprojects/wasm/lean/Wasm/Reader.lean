@@ -48,7 +48,18 @@ inductive Malformed where
   | elementFlags
   | dataFlags
   | tableInitializer
+  | fenceByte
   | tooManyLocals
+  /-- In a name section: a subsection that is none, or stands out of its order. -/
+  | nameSubsection
+  /-- In a name section: an index that is smaller than one before it. -/
+  | nameOrder
+  /-- In a name section: an index that has a name already. -/
+  | nameTwice
+  /-- In a name section, where names are grouped: a group whose index is smaller than that of one before it. -/
+  | nameMapOrder
+  /-- In a name section, where names are grouped: a second group for an index. -/
+  | nameMapTwice
   deriving Repr, DecidableEq
 
 /-- Two hexadecimal digits or more. -/
@@ -94,7 +105,13 @@ def Malformed.text : Malformed → String
   | elementFlags => "a number that is no kind of element segment"
   | dataFlags => "a number that is no kind of data segment"
   | tableInitializer => "the second byte of a table with an expression is not 0"
+  | fenceByte => "the byte behind atomic.fence is not 0"
   | tooManyLocals => "a function has 2^32 locals or more"
+  | nameSubsection => "a subsection of names has a number that is none, or stands out of its order"
+  | nameOrder => "names are not in the order of their indices"
+  | nameTwice => "an index has two names"
+  | nameMapOrder => "groups of names are not in the order of their indices"
+  | nameMapTwice => "an index has two groups of names"
 
 instance : ToString Malformed := ⟨Malformed.text⟩
 

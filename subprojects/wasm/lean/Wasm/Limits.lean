@@ -129,25 +129,36 @@ def instrsOf : Instr → List Instr
   | .LOOP bt is => .LOOP bt is :: instrsOfEach is
   | .IF_ELSE bt is js => .IF_ELSE bt is js :: (instrsOfEach is ++ instrsOfEach js)
   | .TRY_TABLE bt cs is => .TRY_TABLE bt cs is :: instrsOfEach is
+  | .TRY bt is cs => .TRY bt is cs :: (instrsOfEach is ++ instrsOfClauses cs)
+  | .TRY_DELEGATE bt is l => .TRY_DELEGATE bt is l :: instrsOfEach is
   | i => [i]
 def instrsOfEach : List Instr → List Instr
   | [] => []
   | i :: is => instrsOf i ++ instrsOfEach is
+def instrsOfClauses : List Clause → List Instr
+  | [] => []
+  | .CATCH _ is :: cs => instrsOfEach is ++ instrsOfClauses cs
+  | .CATCH_ALL is :: cs => instrsOfEach is ++ instrsOfClauses cs
 end
 
 /-- The type of a structured control instruction. -/
 def blockType? : Instr → Option BlockType
-  | .BLOCK bt _ | .LOOP bt _ | .IF_ELSE bt _ _ | .TRY_TABLE bt _ _ => some bt
+  | .BLOCK bt _ | .LOOP bt _ | .IF_ELSE bt _ _ | .TRY_TABLE bt _ _ | .TRY bt _ _ | .TRY_DELEGATE bt _ _ => some bt
   | _ => none
 
 mutual
 def depthOf : Instr → Nat
-  | .BLOCK _ is | .LOOP _ is | .TRY_TABLE _ _ is => depthOfEach is + 1
+  | .BLOCK _ is | .LOOP _ is | .TRY_TABLE _ _ is | .TRY_DELEGATE _ is _ => depthOfEach is + 1
   | .IF_ELSE _ is js => max (depthOfEach is) (depthOfEach js) + 1
+  | .TRY _ is cs => max (depthOfEach is) (depthOfClauses cs) + 1
   | _ => 0
 def depthOfEach : List Instr → Nat
   | [] => 0
   | i :: is => max (depthOf i) (depthOfEach is)
+def depthOfClauses : List Clause → Nat
+  | [] => 0
+  | .CATCH _ is :: cs => max (depthOfEach is) (depthOfClauses cs)
+  | .CATCH_ALL is :: cs => max (depthOfEach is) (depthOfClauses cs)
 end
 
 /-- The labels that an instruction can branch to. -/
@@ -167,10 +178,18 @@ def distancesOf (at_ : Nat) (labels : List Nat) : Instr → List Nat
     let behind := at_ + 1 + (instrsOfEach is).length + (instrsOfEach js).length
     distancesOfEach (at_ + 1) (behind :: labels) is ++ distancesOfEach (at_ + 1 + (instrsOfEach is).length) (behind :: labels) js
   | .TRY_TABLE bt cs is => distances at_ labels (.TRY_TABLE bt cs []) ++ distancesOfEach (at_ + 1) ((at_ + 1 + (instrsOfEach is).length) :: labels) is
+  | .TRY _ is cs =>
+    let behind := at_ + 1 + (instrsOfEach is).length + (instrsOfClauses cs).length
+    distancesOfEach (at_ + 1) (behind :: labels) is ++ distancesOfClauses (at_ + 1 + (instrsOfEach is).length) (behind :: labels) cs
+  | .TRY_DELEGATE _ is _ => distancesOfEach (at_ + 1) ((at_ + 1 + (instrsOfEach is).length) :: labels) is
   | i => distances at_ labels i
 def distancesOfEach (at_ : Nat) (labels : List Nat) : List Instr → List Nat
   | [] => []
   | i :: is => distancesOf at_ labels i ++ distancesOfEach (at_ + (instrsOf i).length) labels is
+def distancesOfClauses (at_ : Nat) (labels : List Nat) : List Clause → List Nat
+  | [] => []
+  | .CATCH _ is :: cs => distancesOfEach at_ labels is ++ distancesOfClauses (at_ + (instrsOfEach is).length) labels cs
+  | .CATCH_ALL is :: cs => distancesOfEach at_ labels is ++ distancesOfClauses (at_ + (instrsOfEach is).length) labels cs
 /-- Those of one instruction, without what is in it. -/
 def distances (at_ : Nat) (labels : List Nat) (i : Instr) : List Nat :=
   (targets i).filterMap fun l => labels[l.toNat]?.map fun to => if at_ < to then to - at_ - 1 else at_ - to
@@ -261,7 +280,7 @@ def stack : List Instr → List Entry
 def stackIn : Instr → List Entry
   | .LABEL n _ is => .label n :: stack is
   | .FRAME _ _ is => .frame :: stack is
-  | .HANDLER _ _ is => .handler :: stack is
+  | .HANDLER _ _ is | .LEGACY _ _ is | .DELEGATE _ _ is | .CAUGHT _ _ is => .handler :: stack is
   | _ => []
 end
 
@@ -271,7 +290,7 @@ def next : List Instr → Option Instr
   | [] => none
   | i :: is => if isValue i then next is else nextIn i
 def nextIn : Instr → Option Instr
-  | .LABEL _ _ is | .FRAME _ _ is | .HANDLER _ _ is => next is
+  | .LABEL _ _ is | .FRAME _ _ is | .HANDLER _ _ is | .LEGACY _ _ is | .DELEGATE _ _ is | .CAUGHT _ _ is => next is
   | i => some i
 end
 
@@ -367,10 +386,12 @@ def blockSizes (a : ByteArray) (to : Nat) : (fuel : Nat) → (at_ : Nat) → Lis
   | 0, _ => []
   | fuel + 1, i => if h : i < min to a.size then
       let b := a[i]
-      if b = 0x05 ∨ b = 0x0B then blockSizes a to fuel (i + 1)
+      if b = 0x05 ∨ b = 0x0B ∨ b = 0x19 then blockSizes a to fuel (i + 1)
+      -- The clauses of a legacy `try`, and its `delegate`, have an index behind the byte.
+      else if b = 0x07 ∨ b = 0x18 then blockSizes a to fuel ((behind Wasm.Binary.Bu32 a (i + 1)).getD to)
       else match Wasm.Binary.instr a.size a i with
         | .fail _ _ => []
-        | .ok _ j => if b = 0x02 ∨ b = 0x03 ∨ b = 0x04 ∨ b = 0x1F then
+        | .ok _ j => if b = 0x02 ∨ b = 0x03 ∨ b = 0x04 ∨ b = 0x06 ∨ b = 0x1F then
             let head := (behind Wasm.Binary.Bblocktype a (i + 1)).bind fun k => if b = 0x1F then behindList Wasm.Binary.Bcatch a k else some k
             (j - i) :: blockSizes a to fuel (head.getD to)
           else blockSizes a to fuel j
@@ -439,7 +460,7 @@ deriving DecidableEq
 /-- What stands behind an opening bracket that is not a folded instruction. -/
 def headsOfOthers : List String :=
   ["module", "rec", "type", "sub", "struct", "array", "func", "field", "mut", "param", "result", "ref", "import", "export", "tag", "global", "memory", "table", "local", "data", "elem",
-    "start", "offset", "item", "then", "else", "catch", "catch_ref", "catch_all", "catch_all_ref"]
+    "start", "offset", "item", "then", "else", "do", "delegate", "catch", "catch_ref", "catch_all", "catch_all_ref"]
 
 /-- The sizes of the bracketed parts of a text, and how deep each folded instruction is in others. `open_` has for each bracket that is open the number of tokens since, and whether it is one of an
 instruction. -/

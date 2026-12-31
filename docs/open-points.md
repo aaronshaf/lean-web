@@ -328,6 +328,24 @@ The answer here is the whole set that the specification allows (`P : Choices`), 
 
 The specification lets each execution of an operation give another NaN (“NaN Propagation”). Seen so far: a sum of a NaN and a number is that NaN, made quiet, and `∞ - ∞` and `0 · ∞ + 1` are the canonical NaN with a minus sign, in all three. Which of several NaNs an operation gives was only looked at for the fused multiply-add: V8 and SpiderMonkey give the first one, and so does JavaScriptCore until the function is compiled, and then the third one. Every other operation is still to be measured.
 
+## WebAssembly's proposals
+
+Where a proposal contradicts itself or leaves something out, and no program can show what is meant. Threads are cited by section and place, at their commit of Jul 30 2026. The same proposals' slips that a program can see are in [DIFFERENCES.md](../DIFFERENCES.md#webassemblys-proposals), with the engines that were run.
+
+| Place | What the text has | Here |
+|---|---|---|
+| Threads, Relaxed Memory Model, Preliminary Definitions, 1, beside Consistency, 2 | Two actions overlap by the union of their ranges, so all of them do. The rule about initial writes needs actions that don't | They overlap where both have a byte |
+| Threads, Relaxed Memory Model, Traces, 3, beside Traces, 2 | The rule puts the time of every later event before the first one's. The words are about the order of reduction | The order of reduction |
+| Threads, Relaxed Memory Model, Consistency, 4, beside Consistency, 7 | A premise is about all writes that a read takes something from, and its rule is defined for one | The rule holds for each of these writes |
+| Threads, `v128.loadMxN` that traps, its formula beside its words | The formula reads the data behind the end of the memory too. The words, and the formulas of the other loads, read only the length | Only the length is read |
+| Threads, `atomic.fence`, beside the grammar of actions | The action has an ordering, and the grammar of actions has none for it | The action has none |
+| Threads, Soundness, Administrative Instructions, beside the steps | The instruction that waits has no result by its typing rule and leaves an `i32` by its step. The one that stands for the host has no typing rule | It has an `i32`, and the host's has the results of the function |
+| Threads, the overview, Wait, 13, beside the document | Waiting traps when 2³² threads would wait at one place. The document has no such rule | No trap |
+| Threads, the overview, Shared Linear Memory, Instantiation, 8, beside the document | What an instance's data segments write comes before what another agent does once it has the instance. The document orders the two by nothing | Not ordered: handing something to another thread is the host's part |
+| Legacy exceptions, `text.rst`, `delegate` | The production reads a label index twice, and its condition is about an identifier that it does not read. SpiderMonkey 162.0.2, the only engine here that reads text, takes one index and nothing else | One index, with an identifier in front of it or not |
+| Legacy exceptions, `text.rst`, `try` | There is no folded form. The suite beside the document uses one, and SpiderMonkey 162.0.2 refuses it | The folded forms that the suite uses |
+| Wide arithmetic, `4.3-execution.instructions`, `Step/call_ref-hostfunc-div` | A call of the host that does not come back goes on without its arguments. Release 3.0 has them there | With them, as in release 3.0 |
+
 ## UTS #35, Unicode Locale Data Markup Language
 
 Where UTS #35 leaves something to an implementation, or gives a rule that the data and every implementation leave (spec 017). Its slips have a [page](spec-issues/uts35-slips.md). The engines have all of it from ICU.

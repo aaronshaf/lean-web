@@ -7,255 +7,191 @@ Examples of the generated functions, with the results of the evaluator that belo
 
 namespace Wasm
 
-example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 248, UInt8.ofNat 255] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 8, UInt8.ofNat 192] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 240, UInt8.ofNat 63] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.SUBNORM 4503599627370495 (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 15, UInt8.ofNat 0] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 240, UInt8.ofNat 191] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NORM 0 (52 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 48, UInt8.ofNat 67] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 0 (-1) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 63] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 248, UInt8.ofNat 127] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 239, UInt8.ofNat 255] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 0 (23 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 75] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NAN 1 (by decide +kernel))) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 255] := by compute
-example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 248, UInt8.ofNat 191] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NAN 8388607 (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NAN 4194305 (by decide +kernel))) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 192, UInt8.ofNat 255] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 63] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.SUBNORM 1 (by decide +kernel))) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS FNMag.INF) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 127] := by compute
-example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 4194304 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 192, UInt8.ofNat 63] := by compute
-example : Spec.nearz ((7 : Rat) / (5 : Rat)) = (1 : Int) := by compute
-example : Spec.nearz (((-1) : Rat) / (1 : Rat)) = (-1) := by compute
-example : Spec.nearz (1 : Rat) = (1 : Int) := by compute
-example : Spec.nearz (((-3) : Rat) / (2 : Rat)) = (-2) := by compute
-example : Spec.nearz ((100 : Rat) / (1 : Rat)) = (100 : Int) := by compute
-example : Spec.nearz ((7 : Rat) / (2 : Rat)) = (4 : Int) := by compute
-example : Spec.nearz ((22 : Rat) / (7 : Rat)) = (3 : Int) := by compute
-example : Spec.nearz ((3 : Rat) / (2 : Rat)) = (2 : Int) := by compute
-example : Spec.nearz (((-22) : Rat) / (7 : Rat)) = (-3) := by compute
-example : Spec.nearz (((-7) : Rat) / (5 : Rat)) = (-1) := by compute
-example : Spec.nearz ((332970 : Rat) / (100 : Rat)) = (3330 : Int) := by compute
-example : Spec.nearz ((5 : Rat) / (2 : Rat)) = (2 : Int) := by compute
-example : Spec.nearz (((-5) : Rat) / (2 : Rat)) = (-2) := by compute
-example : Spec.nearz (((-1) : Rat) / (2 : Rat)) = (0 : Int) := by compute
-example : Spec.nearz (0 : Rat) = (0 : Int) := by compute
-example : Spec.nearz ((1 : Rat) / (2 : Rat)) = (0 : Int) := by compute
-example : Spec.number [] = 0 := by compute
-example : Spec.number [BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0] = 10 := by compute
-example : Spec.number [BitVec.ofNat 1 1, BitVec.ofNat 1 1] = 3 := by compute
-example : Spec.number [BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0] = 47754 := by compute
-example : Spec.number [BitVec.ofNat 1 0, BitVec.ofNat 1 0] = 0 := by compute
-example : Spec.number [BitVec.ofNat 1 0] = 0 := by compute
-example : Spec.nunpack StorageType.I32 = some NumType.I32 := by compute
-example : Spec.nunpack StorageType.I16 = some NumType.I32 := by compute
-example : Spec.nunpack StorageType.I64 = some NumType.I64 := by compute
-example : Spec.nunpack (StorageType.REF none HeapType.NOEXTERN) = none := by compute
-example : Spec.nunpack StorageType.F32 = some NumType.F32 := by compute
-example : Spec.nunpack StorageType.V128 = none := by compute
-example : Spec.nunpack StorageType.BOT = none := by compute
-example : Spec.nunpack StorageType.F64 = some NumType.F64 := by compute
-example : Spec.nunpack StorageType.I8 = some NumType.I32 := by compute
-example : Spec.opt_ (X := Nat) [2] = some (some 2) := by compute
-example : Spec.opt_ (X := Nat) [] = some none := by compute
-example : Spec.opt_ (X := Nat) [2, 2, 31, 1, 0, 1, 1, 2, 2, 2, 0, 2, 0, 0, 3, 2] = none := by compute
-example : Spec.opt_ (X := Nat) [1, 2] = none := by compute
-example : Spec.opt_ (X := Nat) [33] = some (some 33) := by compute
-example : Spec.opt_ (X := Nat) [2, 2, 0] = none := by compute
-example : Spec.ordered [Decl.GLOBAL (GlobalType.mk none ValType.BOT) [], Decl.DATA [UInt8.ofNat 255, UInt8.ofNat 127, UInt8.ofNat 27, UInt8.ofNat 128, UInt8.ofNat 128, UInt8.ofNat 255, UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 128] DataMode.PASSIVE, Decl.MEMORY (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 11129552479148473105) (some (BitVec.ofNat 64 10910252756871237814))))] = true := by compute
-example : Spec.ordered [Decl.TABLE (TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none) (RefType.REF none (HeapType.REC 1))) [], Decl.TABLE (TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none) (RefType.REF none HeapType.NOEXN)) [], Decl.TYPE (RecType.REC [])] = true := by compute
-example : Spec.ordered [Decl.IMPORT [Char.ofNat 0x00] [Char.ofNat 0x800] (ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none))), Decl.FUNC (BitVec.ofNat 32 0) [] [Instr.DATA_DROP (BitVec.ofNat 32 2)]] = true := by compute
-example : Spec.ordered [Decl.TABLE (TableType.mk AddrType.I64 (Limits.mk (BitVec.ofNat 64 15420201973074764336) none) (RefType.REF (some Null.NULL) HeapType.ANY)) [Instr.LOOP (BlockType.RESULT (some (ValType.REF (some Null.NULL) HeapType.NONE))) [Instr.VCONST VecType.V128 (BitVec.ofNat 128 0)], Instr.VCONST VecType.V128 (BitVec.ofNat 128 0), Instr.VEXTTERNOP (IShape.mk (Shape.X LaneType.I32 (Dim.mk 4 (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (IShape.mk (Shape.X LaneType.I8 (Dim.mk 16 (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (VExtTernOp.Jnn_Jnn.RELAXED_DOT_ADD_S (by decide +kernel))]] = true := by compute
-example : Spec.ordered [] = true := by compute
-example : Spec.ordered [Decl.EXPORT [] (ExternIdx.GLOBAL (BitVec.ofNat 32 3420298552)), Decl.IMPORT [] [] (ExternType.FUNC (TypeUse.IDX (BitVec.ofNat 32 0)))] = true := by compute
-example : Spec.ordered [Decl.TYPE (RecType.REC [SubType.SUB none [] (CompType.ARRAY (FieldType.mk none StorageType.F32)), SubType.SUB none [] (CompType.ARRAY (FieldType.mk none StorageType.I32)), SubType.SUB none [] (CompType.ARRAY (FieldType.mk none StorageType.I8))]), Decl.IMPORT [] [] (ExternType.TABLE (TableType.mk AddrType.I64 (Limits.mk (BitVec.ofNat 64 9223372036854775808) none) (RefType.REF none HeapType.I31))), Decl.TYPE (RecType.REC [])] = true := by compute
-example : Spec.ordered [Decl.ELEM (RefType.REF (some Null.NULL) HeapType.ANY) [[], [], []] ElemMode.DECLARE, Decl.IMPORT [] [] (ExternType.TAG (TypeUse.DEF (RecType.REC []) 6)), Decl.TAG (TypeUse.IDX (BitVec.ofNat 32 2)), Decl.EXPORT [] (ExternIdx.MEM (BitVec.ofNat 32 2))] = true := by compute
-example : Spec.ordered [Decl.DATA [] DataMode.PASSIVE, Decl.IMPORT [Char.ofNat 0x7F, Char.ofNat 0x800, Char.ofNat 0x80] [Char.ofNat 0x00, Char.ofNat 0x10FFFF] (ExternType.FUNC (TypeUse.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [FieldType.mk none StorageType.I8, FieldType.mk none StorageType.I16, FieldType.mk none StorageType.F64]), SubType.SUB none [] (CompType.FUNC [] [ValType.I32]), SubType.SUB (some Final.FINAL) [TypeUse.REC 0, TypeUse.IDX (BitVec.ofNat 32 1), TypeUse.IDX (BitVec.ofNat 32 0)] (CompType.ARRAY (FieldType.mk none StorageType.I8))]) 16))] = true := by compute
-example : Spec.ordered [Decl.START (BitVec.ofNat 32 0), Decl.FUNC (BitVec.ofNat 32 2108421487) [] [], Decl.IMPORT [] [] (ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none)))] = false := by compute
-example : Spec.ordered [Decl.START (BitVec.ofNat 32 0), Decl.IMPORT [] [] (ExternType.GLOBAL (GlobalType.mk none (ValType.REF none (HeapType.REC 2)))), Decl.TABLE (TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 13644482650264740691) none) (RefType.REF none (HeapType.IDX (BitVec.ofNat 32 4294967295)))) [], Decl.EXPORT [] (ExternIdx.FUNC (BitVec.ofNat 32 1))] = true := by compute
-example : Spec.packfield_ StorageType.I16 (Val.REF_EXTERN (Ref.REF_EXTERN (Ref.REF_ARRAY_ADDR 33))) = none := by compute
-example : Spec.packfield_ StorageType.I32 (Val.REF_FUNC_ADDR 2) = some (FieldVal.REF_FUNC_ADDR 2) := by compute
-example : Spec.packfield_ StorageType.F64 (Val.REF_ARRAY_ADDR 18446744073709551616) = some (FieldVal.REF_ARRAY_ADDR 18446744073709551616) := by compute
-example : Spec.packfield_ StorageType.I16 (Val.CONST NumType.I64 (BitVec.ofNat 64 4294967295)) = none := by compute
-example : Spec.packfield_ StorageType.I8 (Val.REF_EXN_ADDR 7) = none := by compute
-example : Spec.packfield_ StorageType.I8 (Val.CONST NumType.I32 (BitVec.ofNat 32 4294967295)) = some (FieldVal.PACK PackType.I8 (BitVec.ofNat 8 255)) := by compute
-example : Spec.packfield_ StorageType.BOT (Val.CONST NumType.F64 (fN.NEG (FNMag.SUBNORM 1 (by decide +kernel)))) = some (FieldVal.CONST NumType.F64 (fN.NEG (FNMag.SUBNORM 1 (by decide +kernel)))) := by compute
-example : Spec.packfield_ StorageType.F32 (Val.VCONST VecType.V128 (BitVec.ofNat 128 1)) = some (FieldVal.VCONST VecType.V128 (BitVec.ofNat 128 1)) := by compute
-example : Spec.packfield_ StorageType.I64 (Val.REF_ARRAY_ADDR 0) = some (FieldVal.REF_ARRAY_ADDR 0) := by compute
-example : Spec.packfield_ StorageType.F32 (Val.REF_I31_NUM (BitVec.ofNat 31 1073741824)) = some (FieldVal.REF_I31_NUM (BitVec.ofNat 31 1073741824)) := by compute
-example : Spec.packfield_ StorageType.V128 Val.REF_NULL_ADDR = some FieldVal.REF_NULL_ADDR := by compute
-example : Spec.packfield_ StorageType.I16 (Val.REF_HOST_ADDR 65535) = none := by compute
-example : Spec.packfield_ (StorageType.REF none HeapType.STRUCT) (Val.REF_ARRAY_ADDR 0) = some (FieldVal.REF_ARRAY_ADDR 0) := by compute
-example : Spec.packfield_ StorageType.I32 (Val.REF_I31_NUM (BitVec.ofNat 31 1)) = some (FieldVal.REF_I31_NUM (BitVec.ofNat 31 1)) := by compute
-example : Spec.packfield_ StorageType.I32 (Val.REF_STRUCT_ADDR 2147483647) = some (FieldVal.REF_STRUCT_ADDR 2147483647) := by compute
-example : Spec.pow2 (0 : Int) = some ((1 : Rat) / (1 : Rat)) := by compute
-example : Spec.pow2 (-1) = some ((1 : Rat) / (2 : Rat)) := by compute
-example : Spec.pow2 (-8) = some ((1 : Rat) / (256 : Rat)) := by compute
-example : Spec.pow2 (1 : Int) = some ((2 : Rat) / (1 : Rat)) := by compute
-example : Spec.prod [0, 8, 1, 2, 0, 0, 0, 3, 2, 0, 1, 0, 3, 1, 7, 1] = 0 := by compute
-example : Spec.prod [] = 1 := by compute
-example : Spec.prod [1, 33] = 33 := by compute
-example : Spec.prod [0] = 0 := by compute
-example : Spec.prod [2, 0] = 0 := by compute
-example : Spec.prod [1, 255, 3] = 765 := by compute
-example : Spec.promote__ Choices.example_4 64 32 (fN.POS (FNMag.NORM 2097152 (31 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 32 16 (fN.POS (FNMag.NORM 8388352 (15 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 32 (fN.POS (FNMag.NORM 0 (-1022) (by decide +kernel))) = some [fN.POS (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 16 16 (fN.NEG FNMag.INF) = some [fN.NEG FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_4 32 64 (fN.NEG (FNMag.NORM 4194304 (-1) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 64 (fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 16 64 (fN.POS FNMag.INF) = some [fN.POS FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_2 64 64 (fN.NEG (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.NEG (FNMag.NORM 8388607 (31 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 8388607 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 32 (fN.NEG (FNMag.NORM 0 (-1022) (by decide +kernel))) = some [fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 64 (fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.NEG (FNMag.NORM 128 (15 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 64 32 (fN.NEG (FNMag.NORM 0 (52 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (52 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 32 (fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.POS (FNMag.NORM 0 (23 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (23 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.POS (FNMag.NAN 2251799813685247 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 32 (fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 32 16 (fN.NEG (FNMag.SUBNORM 1 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 32 16 (fN.POS (FNMag.NORM 0 (-126) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.NEG (FNMag.NORM 0 (-1) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 32 (fN.NEG (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 32 (fN.POS (FNMag.NORM 1 (31 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 1 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.POS (FNMag.NORM 4503530907893760 (15 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 32 16 (fN.NEG (FNMag.NAN 4 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 64 64 (fN.POS (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 32 (fN.NEG (FNMag.NORM 0 (32 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (32 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 64 (fN.POS (FNMag.NORM 3347295 (-2) (by decide +kernel))) = some [fN.POS (FNMag.NORM 1797065319383040 (-2) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.NEG (FNMag.NAN 4194304 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 64 16 (fN.POS (FNMag.SUBNORM 1 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 32 (fN.NEG (FNMag.NAN 4503599627370495 (by decide +kernel))) = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.NEG (FNMag.NORM 0 (23 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (23 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.NEG (FNMag.NORM 1 (63 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 536870912 (63 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.POS (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 64 64 (fN.POS (FNMag.NORM 0 (64 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (64 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 64 16 (fN.POS (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 32 64 (fN.NEG (FNMag.NORM 0 (-1) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 32 64 (fN.NEG (FNMag.NORM 8388607 (62 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 4503599090499584 (62 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 32 (fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.NEG (FNMag.NORM 2097152 (1 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 64 16 (fN.NEG (FNMag.SUBNORM 4503599627370495 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.POS (FNMag.NORM 961385855757099 (32 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 1790721 (32 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.NEG (FNMag.NORM 4503599623176192 (30 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.NEG (FNMag.NORM 4503462188417024 (15 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.NEG FNMag.INF) = some [fN.NEG FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.NEG (FNMag.NORM 2097152 (31 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.POS (FNMag.NORM 4503599627370495 (62 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 4503599627370495 (62 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 64 (fN.POS (FNMag.NAN 4194304 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 64 16 (fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.NEG (FNMag.NORM 4503462188417024 (14 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 64 32 (fN.NEG (FNMag.SUBNORM 1 (by decide +kernel))) = some [fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.POS (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.NEG (FNMag.NORM 1048576 (31 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.NEG (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 64 64 (fN.POS (FNMag.NORM 0 (-1) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 32 (fN.POS (FNMag.NAN 8388607 (by decide +kernel))) = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 32 (fN.POS (FNMag.NORM 1048576 (31 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.NEG (FNMag.NORM 4268168 (-93) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 4268168 (-93) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 32 (fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))) = some [fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.POS (FNMag.NAN 4194305 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.NEG (FNMag.NORM 4194304 (0 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 64 64 (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) = some [fN.POS (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 64 (fN.NEG (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 32 (fN.NEG (FNMag.NORM 0 (-126) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (-126) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 16 (fN.NEG (FNMag.NORM 8388352 (15 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.POS (FNMag.NORM 4503324749463552 (14 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 64 16 (fN.POS (FNMag.NAN 4503599627370495 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 32 64 (fN.POS (FNMag.SUBNORM 1 (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (-149) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 32 16 (fN.POS FNMag.INF) = some [fN.POS FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.NEG (FNMag.NORM 8388607 (127 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 4503599090499584 (127 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.POS (FNMag.NORM 8388607 (63 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 4503599090499584 (63 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 16 (fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.POS (FNMag.NORM 4194304 (-1) (by decide +kernel))) = some [fN.POS (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 64 (fN.NEG FNMag.INF) = some [fN.NEG FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_3 64 64 (fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.NEG (FNMag.NORM 4194304 (1 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.NEG (FNMag.NAN 1 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 16 (fN.NEG (FNMag.NAN 2251799813685249 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 64 32 (fN.POS (FNMag.NORM 4503599625273344 (31 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (32 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.POS (FNMag.NAN 2251799813685249 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 64 64 (fN.POS (FNMag.NORM 0 (63 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (63 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 32 (fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.POS (FNMag.NORM 2097152 (1 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 16 (fN.NEG (FNMag.NAN 8388607 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 32 16 (fN.POS (FNMag.NAN 4194305 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 64 32 (fN.POS (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 2097152 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.NEG (FNMag.NAN 4194305 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 64 16 (fN.NEG (FNMag.NORM 1522948661298161 (-1) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 32 64 (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) = some [fN.POS (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 64 32 (fN.NEG (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 2097152 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 64 64 (fN.NEG (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 0 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.NEG (FNMag.NORM 0 (16 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.POS (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.POS (FNMag.NORM 1 (31 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 1 (31 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.NEG (FNMag.NAN 1 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 64 64 (fN.POS FNMag.INF) = some [fN.POS FNMag.INF] := by compute
-example : Spec.promote__ Choices.example_3 32 32 (fN.POS (FNMag.NORM 8388607 (127 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 8388607 (127 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 16 (fN.NEG (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_4 32 16 (fN.POS (FNMag.NORM 0 (16 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_3 32 32 (fN.NEG (FNMag.SUBNORM 8388607 (by decide +kernel))) = some [fN.NEG (FNMag.SUBNORM 8388607 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 32 (fN.POS (FNMag.SUBNORM 4503599627370495 (by decide +kernel))) = some [fN.POS (FNMag.SUBNORM 0 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.POS (FNMag.NAN 1 (by decide +kernel))) = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_4 64 64 (fN.POS (FNMag.NORM 0 (52 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (52 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 64 (fN.POS (FNMag.NORM 0 (63 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (63 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.NEG (FNMag.NAN 4194304 (by decide +kernel))) = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 64 (fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_5 64 16 (fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_1 64 16 (fN.NEG (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.POS (FNMag.NORM 4194304 (0 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 4194304 (0 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_3 32 16 (fN.POS (FNMag.SUBNORM 8388607 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_2 32 32 (fN.POS (FNMag.NORM 0 (-1) (by decide +kernel))) = some [fN.POS (FNMag.NORM 0 (-1) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 64 64 (fN.NEG (FNMag.NORM 4503599627370495 (63 : Int) (by decide +kernel))) = some [fN.NEG (FNMag.NORM 4503599627370495 (63 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 16 (fN.POS (FNMag.NAN 1 (by decide +kernel))) = none := by compute
-example : Spec.promote__ Choices.example_5 32 64 (fN.POS (FNMag.NORM 4194304 (1 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel))] := by compute
-example : Spec.promote__ Choices.example_1 32 32 (fN.POS (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))) = some [fN.POS (FNMag.NORM 8388607 (30 : Int) (by decide +kernel))] := by compute
-example : Spec.psize PackType.I16 = 16 := by compute
-example : Spec.psize PackType.I8 = 8 := by compute
-example : Spec.psizenn PackType.I16 = 16 := by compute
-example : Spec.psizenn PackType.I8 = 8 := by compute
-example : Spec.rational 64 FNMag.INF = false := by compute
-example : Spec.rational 16 FNMag.INF = false := by compute
-example : Spec.rational 32 (FNMag.NORM 0 (-1) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NAN 3 (by decide +kernel)) = false := by compute
-example : Spec.rational 32 (FNMag.NORM 0 (0 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NAN 4503599627370495 (by decide +kernel)) = false := by compute
-example : Spec.rational 64 (FNMag.NORM 0 (-1022) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 4194304 (-1) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.SUBNORM 4503599627370495 (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.SUBNORM 0 (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NAN 1 (by decide +kernel)) = false := by compute
-example : Spec.rational 64 (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NAN 8388607 (by decide +kernel)) = false := by compute
-example : Spec.rational 64 (FNMag.NORM 2251799813685248 (1 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 94021 (0 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.SUBNORM 8388607 (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NAN 2251799813685249 (by decide +kernel)) = false := by compute
-example : Spec.rational 64 (FNMag.NORM 2251799813685248 (-1) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NORM 0 (52 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NAN 4194305 (by decide +kernel)) = false := by compute
-example : Spec.rational 64 (FNMag.SUBNORM 1 (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NORM 0 (1 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 FNMag.INF = false := by compute
-example : Spec.rational 64 (FNMag.NORM 0 (0 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NAN 4194304 (by decide +kernel)) = false := by compute
-example : Spec.rational 32 (FNMag.SUBNORM 1 (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NORM 933950268713705 (-16) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 0 (-126) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NAN 2251799813685248 (by decide +kernel)) = false := by compute
-example : Spec.rational 32 (FNMag.NORM 0 (1 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 64 (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 4194304 (0 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 8388607 (127 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 2097152 (1 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.SUBNORM 0 (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 0 (23 : Int) (by decide +kernel)) = true := by compute
-example : Spec.rational 32 (FNMag.NORM 4194304 (1 : Int) (by decide +kernel)) = true := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.NEG (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))) = some (fN.NEG (FNMag.NORM 4503599627370495 (1023 : Int) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.POS FNMag.INF) = some (fN.POS FNMag.INF) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.NEG (FNMag.NAN 4194304 (by decide +kernel))) = some (fN.NEG (FNMag.NAN 4194304 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.NEG (FNMag.NORM 0 (-126) (by decide +kernel))) = some (fN.NEG (FNMag.NORM 0 (-126) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.POS (FNMag.SUBNORM 1 (by decide +kernel))) = some (fN.POS (FNMag.SUBNORM 1 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.POS (FNMag.NAN 1 (by decide +kernel))) = some (fN.POS (FNMag.NAN 1 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.POS (FNMag.NAN 8388607 (by decide +kernel))) = some (fN.POS (FNMag.NAN 8388607 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.NEG (FNMag.NAN 2251799813685249 (by decide +kernel))) = some (fN.NEG (FNMag.NAN 2251799813685249 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))) = some (fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) = some (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = some (fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.POS (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))) = some (fN.POS (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.NEG (FNMag.NORM 0 (52 : Int) (by decide +kernel))) = some (fN.NEG (FNMag.NORM 0 (52 : Int) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F64 (fN.POS (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel))) = some (fN.POS (FNMag.NORM 1125899906842624 (1 : Int) (by decide +kernel))) := by compute
+example : Spec.lunpacknum_ LaneType.F32 (fN.POS (FNMag.NAN 4194304 (by decide +kernel))) = some (fN.POS (FNMag.NAN 4194304 (by decide +kernel))) := by compute
+example : Spec.mem (State.mk { TAGS := [], GLOBALS := [{ TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 7) : GlobalInst }, { TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 8) : GlobalInst }, { TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 9) : GlobalInst }], MEMS := [{ TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := [UInt8.ofNat 1, UInt8.ofNat 2, UInt8.ofNat 3, UInt8.ofNat 4] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 1))) none, BYTES := [UInt8.ofNat 5] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 6, UInt8.ofNat 7, UInt8.ofNat 8, UInt8.ofNat 9] : MemInst }], TABLES := [{ TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 2))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [Ref.REF_FUNC_ADDR 0, Ref.REF_FUNC_ADDR 1, Ref.REF_FUNC_ADDR 2] : TableInst }, { TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 3))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [] : TableInst }, { TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 4))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [Ref.REF_FUNC_ADDR 3, Ref.REF_FUNC_ADDR 4, Ref.REF_FUNC_ADDR 5] : TableInst }], FUNCS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [] [Instr.UNREACHABLE] : FuncInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [Local.LOCAL ValType.I32] [Instr.UNREACHABLE] : FuncInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [Local.LOCAL ValType.I32, Local.LOCAL ValType.I32] [Instr.UNREACHABLE] : FuncInst }], DATAS := [{ BYTES := [UInt8.ofNat 10] : DataInst }, { BYTES := [UInt8.ofNat 11] : DataInst }, { BYTES := [UInt8.ofNat 12] : DataInst }], ELEMS := [{ TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 6] : ElemInst }, { TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 7] : ElemInst }, { TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 8] : ElemInst }], STRUCTS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [FieldType.mk (some Mut.MUT) StorageType.I8, FieldType.mk none (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 2)))]), SubType.SUB none [] (CompType.STRUCT [FieldType.mk none (StorageType.REF none (HeapType.IDX (BitVec.ofNat 32 1)))])]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 1), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 2), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 3)] : StructInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [FieldType.mk (some Mut.MUT) StorageType.I8, FieldType.mk none (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 2)))]), SubType.SUB none [] (CompType.STRUCT [FieldType.mk none (StorageType.REF none (HeapType.IDX (BitVec.ofNat 32 1)))])]) 1, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 4), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 5), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 6)] : StructInst }], ARRAYS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.ARRAY (FieldType.mk (some Mut.MUT) (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 0)))))]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 1), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 2), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 3)] : ArrayInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.ARRAY (FieldType.mk (some Mut.MUT) (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 0)))))]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 4), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 5), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 6)] : ArrayInst }], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [2, 0], MEMS := [2, 0], TABLES := [2, 0], FUNCS := [2, 0], DATAS := [2, 0], ELEMS := [2, 0], EXPORTS := [] : ModuleInst } : Frame }) (BitVec.ofNat 32 0) = some { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 6, UInt8.ofNat 7, UInt8.ofNat 8, UInt8.ofNat 9] : MemInst } := by compute
+example : Spec.mem (State.mk { TAGS := [], GLOBALS := [{ TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 7) : GlobalInst }, { TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 8) : GlobalInst }, { TYPE := GlobalType.mk (some Mut.MUT) ValType.I32, VALUE := Val.CONST NumType.I32 (BitVec.ofNat 32 9) : GlobalInst }], MEMS := [{ TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := [UInt8.ofNat 1, UInt8.ofNat 2, UInt8.ofNat 3, UInt8.ofNat 4] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 1))) none, BYTES := [UInt8.ofNat 5] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 6, UInt8.ofNat 7, UInt8.ofNat 8, UInt8.ofNat 9] : MemInst }], TABLES := [{ TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 2))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [Ref.REF_FUNC_ADDR 0, Ref.REF_FUNC_ADDR 1, Ref.REF_FUNC_ADDR 2] : TableInst }, { TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 3))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [] : TableInst }, { TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 4))) (RefType.REF (some Null.NULL) HeapType.FUNC), REFS := [Ref.REF_FUNC_ADDR 3, Ref.REF_FUNC_ADDR 4, Ref.REF_FUNC_ADDR 5] : TableInst }], FUNCS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [] [Instr.UNREACHABLE] : FuncInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [Local.LOCAL ValType.I32] [Instr.UNREACHABLE] : FuncInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [] (CompType.FUNC [ValType.I32, ValType.I64] [ValType.F32])]) 0, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.FUNC (BitVec.ofNat 32 0) [Local.LOCAL ValType.I32, Local.LOCAL ValType.I32] [Instr.UNREACHABLE] : FuncInst }], DATAS := [{ BYTES := [UInt8.ofNat 10] : DataInst }, { BYTES := [UInt8.ofNat 11] : DataInst }, { BYTES := [UInt8.ofNat 12] : DataInst }], ELEMS := [{ TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 6] : ElemInst }, { TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 7] : ElemInst }, { TYPE := RefType.REF (some Null.NULL) HeapType.FUNC, REFS := [Ref.REF_FUNC_ADDR 8] : ElemInst }], STRUCTS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [FieldType.mk (some Mut.MUT) StorageType.I8, FieldType.mk none (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 2)))]), SubType.SUB none [] (CompType.STRUCT [FieldType.mk none (StorageType.REF none (HeapType.IDX (BitVec.ofNat 32 1)))])]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 1), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 2), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 3)] : StructInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [FieldType.mk (some Mut.MUT) StorageType.I8, FieldType.mk none (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 2)))]), SubType.SUB none [] (CompType.STRUCT [FieldType.mk none (StorageType.REF none (HeapType.IDX (BitVec.ofNat 32 1)))])]) 1, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 4), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 5), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 6)] : StructInst }], ARRAYS := [{ TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.ARRAY (FieldType.mk (some Mut.MUT) (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 0)))))]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 1), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 2), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 3)] : ArrayInst }, { TYPE := DefType.DEF (RecType.REC [SubType.SUB none [] (CompType.ARRAY (FieldType.mk (some Mut.MUT) (StorageType.REF (some Null.NULL) (HeapType.IDX (BitVec.ofNat 32 0)))))]) 0, FIELDS := [FieldVal.CONST NumType.I32 (BitVec.ofNat 32 4), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 5), FieldVal.CONST NumType.I32 (BitVec.ofNat 32 6)] : ArrayInst }], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [2, 0], MEMS := [2, 0], TABLES := [2, 0], FUNCS := [2, 0], DATAS := [2, 0], ELEMS := [2, 0], EXPORTS := [] : ModuleInst } : Frame }) (BitVec.ofNat 32 1) = some { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := [UInt8.ofNat 1, UInt8.ofNat 2, UInt8.ofNat 3, UInt8.ofNat 4] : MemInst } := by compute
+example : Spec.mem (State.mk { TAGS := [], GLOBALS := [], MEMS := [{ TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := [UInt8.ofNat 1, UInt8.ofNat 2] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 1))) (some Share.SHARED), BYTES := [] : MemInst }, { TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 3, UInt8.ofNat 4] : MemInst }, { TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 3))) (some Share.SHARED), BYTES := [] : MemInst }], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [1, 2, 3], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) (BitVec.ofNat 32 0) = none := by compute
+example : Spec.mem (State.mk { TAGS := [], GLOBALS := [], MEMS := [{ TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := [UInt8.ofNat 1, UInt8.ofNat 2] : MemInst }, { TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 1))) (some Share.SHARED), BYTES := [] : MemInst }, { TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 3, UInt8.ofNat 4] : MemInst }, { TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 3))) (some Share.SHARED), BYTES := [] : MemInst }], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [1, 2, 3], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) (BitVec.ofNat 32 1) = some { TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 2))) none, BYTES := [UInt8.ofNat 3, UInt8.ofNat 4] : MemInst } := by compute
+example : Spec.memacts 100 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 17133689756138849351) none) none) = [] := by compute
+example : Spec.memacts 0 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 0))) (some Share.SHARED)) = [Act.AWR Ord.SEQCST (Location.LOC (Region.LEN 0) 0) (StoreVal.LENGTH 0) none, Act.AWR Ord.INIT (Location.LOC (Region.DATA 0) 0) (StoreVal.CONTENT []) none] := by compute
+example : Spec.memacts 2 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 9321756652853026851) none) none) = [] := by compute
+example : Spec.memacts 1 (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775808) none) none) = [] := by compute
+example : Spec.memacts 0 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none) none) = [] := by compute
+example : Spec.memacts 2 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 18446744073709551615) none) none) = [] := by compute
+example : Spec.memacts 2 (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 1) none) none) = [] := by compute
+example : Spec.memarg0 = { ALIGN := BitVec.ofNat 32 0, OFFSET := BitVec.ofNat 64 0 : MemArg } := by compute
+example : Spec.memsd [Decl.DATA [] (DataMode.ACTIVE (BitVec.ofNat 32 1246244745) [Instr.REF_CAST (RefType.REF none HeapType.NOEXTERN)]), Decl.TYPE (RecType.REC [])] = [] := by compute
+example : Spec.memsd [Decl.MEMORY (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 18446744073709551615) none) (some Share.SHARED))] = [Mem.MEMORY (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 18446744073709551615) none) (some Share.SHARED))] := by compute
+example : Spec.memsd [Decl.TAG (TypeUse.REC 3), Decl.TABLE (TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) (some (BitVec.ofNat 64 18446744073709551615))) (RefType.REF (some Null.NULL) HeapType.ANY)) [Instr.LOOP (BlockType.IDX (BitVec.ofNat 32 4294967295)) [Instr.REF_NULL_ADDR]]] = [] := by compute
+example : Spec.memsd [] = [] := by compute
+example : Spec.memsd [Decl.ELEM (RefType.REF none HeapType.ANY) [[Instr.RETHROW (BitVec.ofNat 32 2), Instr.TABLE_SIZE (BitVec.ofNat 32 4294967295)]] (ElemMode.ACTIVE (BitVec.ofNat 32 2) [Instr.THROW_REF, Instr.REF_IS_NULL]), Decl.EXPORT [Char.ofNat 0x80, Char.ofNat 0x7FF] (ExternIdx.TAG (BitVec.ofNat 32 0)), Decl.MEMORY (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) none) (some Share.SHARED))] = [Mem.MEMORY (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) none) (some Share.SHARED))] := by compute
+example : Spec.memsd [Decl.FUNC (BitVec.ofNat 32 0) [Local.LOCAL ValType.F32] [Instr.BR_IF (BitVec.ofNat 32 2), Instr.BR (BitVec.ofNat 32 2)]] = [] := by compute
+example : Spec.memsd [Decl.MEMORY (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 5656411718717076074) none) (some Share.SHARED)), Decl.MEMORY (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 9223372036854775808))) none)] = [Mem.MEMORY (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 5656411718717076074) none) (some Share.SHARED)), Mem.MEMORY (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) (some (BitVec.ofNat 64 9223372036854775808))) none)] := by compute
+example : Spec.memsxa [ExternAddr.GLOBAL 1, ExternAddr.TAG 0, ExternAddr.MEM 0] = [0] := by compute
+example : Spec.memsxa [ExternAddr.MEM 0, ExternAddr.MEM 33] = [0, 33] := by compute
+example : Spec.memsxa [] = [] := by compute
+example : Spec.memsxa [ExternAddr.GLOBAL 2, ExternAddr.GLOBAL 1] = [] := by compute
+example : Spec.memsxa [ExternAddr.TABLE 2] = [] := by compute
+example : Spec.memsxt [ExternType.TAG (TypeUse.DEF (RecType.REC [SubType.SUB none [TypeUse.DEF (RecType.REC []) 16] (CompType.FUNC [] [ValType.V128]), SubType.SUB (some Final.FINAL) [TypeUse.IDX (BitVec.ofNat 32 0)] (CompType.ARRAY (FieldType.mk (some Mut.MUT) StorageType.F64))]) 1)] = [] := by compute
+example : Spec.memsxt [ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none) (some Share.SHARED))] = [MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none) (some Share.SHARED)] := by compute
+example : Spec.memsxt [ExternType.GLOBAL (GlobalType.mk none ValType.F64)] = [] := by compute
+example : Spec.memsxt [ExternType.GLOBAL (GlobalType.mk (some Mut.MUT) ValType.F32), ExternType.MEM (MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) none) none), ExternType.FUNC (TypeUse.IDX (BitVec.ofNat 32 2269265717)), ExternType.TAG (TypeUse.IDX (BitVec.ofNat 32 4294967295))] = [MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 0) none) none] := by compute
+example : Spec.memsxt [] = [] := by compute
+example : Spec.memsxt [ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none) none), ExternType.GLOBAL (GlobalType.mk none ValType.BOT)] = [MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none) none] := by compute
+example : Spec.memsxt [ExternType.FUNC (TypeUse.IDX (BitVec.ofNat 32 2)), ExternType.FUNC (TypeUse.IDX (BitVec.ofNat 32 4294967295)), ExternType.TAG (TypeUse.DEF (RecType.REC []) 3)] = [] := by compute
+example : Spec.memsxt [ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none) none), ExternType.MEM (MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) (some (BitVec.ofNat 64 18446744073709551615))) (some Share.SHARED))] = [MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 1) none) none, MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 9223372036854775807) (some (BitVec.ofNat 64 18446744073709551615))) (some Share.SHARED)] := by compute
+example : Spec.memsxx [ExternIdx.MEM (BitVec.ofNat 32 0), ExternIdx.TAG (BitVec.ofNat 32 2)] = [BitVec.ofNat 32 0] := by compute
+example : Spec.memsxx [ExternIdx.MEM (BitVec.ofNat 32 0), ExternIdx.TABLE (BitVec.ofNat 32 2), ExternIdx.TABLE (BitVec.ofNat 32 2), ExternIdx.MEM (BitVec.ofNat 32 4294967295)] = [BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295] := by compute
+example : Spec.memsxx [] = [] := by compute
+example : Spec.memsxx [ExternIdx.MEM (BitVec.ofNat 32 2278027786), ExternIdx.MEM (BitVec.ofNat 32 1), ExternIdx.GLOBAL (BitVec.ofNat 32 2)] = [BitVec.ofNat 32 2278027786, BitVec.ofNat 32 1] := by compute
+example : Spec.memsxx [ExternIdx.FUNC (BitVec.ofNat 32 0)] = [] := by compute
+example : Spec.min 1 1 = 1 := by compute
+example : Spec.min 1 0 = 0 := by compute
+example : Spec.min 0 33 = 0 := by compute
+example : Spec.min 100 1 = 1 := by compute
+example : Spec.min 1 2 = 1 := by compute
+example : Spec.min 2 0 = 0 := by compute
+example : Spec.minat AddrType.I64 AddrType.I32 = AddrType.I32 := by compute
+example : Spec.minat AddrType.I64 AddrType.I64 = AddrType.I64 := by compute
+example : Spec.minat AddrType.I32 AddrType.I64 = AddrType.I32 := by compute
+example : Spec.minus_recs [TypeVar.IDX (BitVec.ofNat 32 1), TypeVar.IDX (BitVec.ofNat 32 0)] [TypeUse.IDX (BitVec.ofNat 32 1)] = none := by compute
+example : Spec.minus_recs [] [] = some ([], []) := by compute
+example : Spec.minus_recs [] [TypeUse.IDX (BitVec.ofNat 32 2), TypeUse.REC 0] = none := by compute
+example : Spec.minus_recs [TypeVar.IDX (BitVec.ofNat 32 1), TypeVar.IDX (BitVec.ofNat 32 3890722400), TypeVar.REC 1, TypeVar.REC 2] [TypeUse.REC 3, TypeUse.IDX (BitVec.ofNat 32 0), TypeUse.IDX (BitVec.ofNat 32 0), TypeUse.REC 3] = some ([TypeVar.IDX (BitVec.ofNat 32 1), TypeVar.IDX (BitVec.ofNat 32 3890722400)], [TypeUse.REC 3, TypeUse.IDX (BitVec.ofNat 32 0)]) := by compute
+example : Spec.minus_recs [TypeVar.IDX (BitVec.ofNat 32 0)] [] = none := by compute
+example : Spec.minus_recs [TypeVar.IDX (BitVec.ofNat 32 0), TypeVar.REC 4, TypeVar.REC 3] [] = none := by compute
+example : Spec.minus_recs [TypeVar.REC 16, TypeVar.IDX (BitVec.ofNat 32 1)] [TypeUse.IDX (BitVec.ofNat 32 4294967295), TypeUse.DEF (RecType.REC []) 7, TypeUse.REC 3] = none := by compute
+example : Spec.minus_recs [TypeVar.REC 1, TypeVar.REC 2, TypeVar.REC 7, TypeVar.REC 4] [TypeUse.DEF (RecType.REC [SubType.SUB none [TypeUse.DEF (RecType.REC [SubType.SUB none [] (CompType.STRUCT [])]) 0] (CompType.STRUCT [FieldType.mk none StorageType.F64, FieldType.mk none StorageType.I64])]) 2, TypeUse.DEF (RecType.REC []) 7, TypeUse.REC 8, TypeUse.DEF (RecType.REC []) 3] = some ([], []) := by compute
+example : Spec.minus_recs [TypeVar.REC 0, TypeVar.IDX (BitVec.ofNat 32 0), TypeVar.REC 3] [TypeUse.REC 16, TypeUse.REC 1, TypeUse.DEF (RecType.REC []) 16] = some ([TypeVar.IDX (BitVec.ofNat 32 0)], [TypeUse.REC 1]) := by compute
+example : Spec.moduleinst (State.mk { TAGS := [{ TYPE := TypeUse.REC 4 : TagInst }], GLOBALS := [{ TYPE := GlobalType.mk none ValType.I64, VALUE := Val.REF_STRUCT_ADDR 0 : GlobalInst }], MEMS := [], TABLES := [], FUNCS := [], DATAS := [{ BYTES := [] : DataInst }], ELEMS := [{ TYPE := RefType.REF none HeapType.NOEXTERN, REFS := [Ref.REF_EXN_ADDR 0] : ElemInst }], STRUCTS := [{ TYPE := DefType.DEF (RecType.REC []) 16, FIELDS := [] : StructInst }], ARRAYS := [{ TYPE := DefType.DEF (RecType.REC []) 4, FIELDS := [FieldVal.REF_EXN_ADDR 255] : ArrayInst }, { TYPE := DefType.DEF (RecType.REC []) 0, FIELDS := [FieldVal.REF_FUNC_ADDR 1] : ArrayInst }], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [{ TYPE := GlobalType.mk none ValType.I32, VALUE := Val.REF_I31_NUM (BitVec.ofNat 31 1618858232) : GlobalInst }], MEMS := [], TABLES := [{ TYPE := TableType.mk AddrType.I64 (Limits.mk (BitVec.ofNat 64 9223372036854775808) none) (RefType.REF none HeapType.NOEXTERN), REFS := [] : TableInst }, { TYPE := TableType.mk AddrType.I64 (Limits.mk (BitVec.ofNat 64 18446744073709551615) none) (RefType.REF none HeapType.I31), REFS := [] : TableInst }], FUNCS := [{ TYPE := DefType.DEF (RecType.REC []) 1, MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst }, CODE := FuncCode.HOSTFUNC "a" : FuncInst }], DATAS := [], ELEMS := [], STRUCTS := [{ TYPE := DefType.DEF (RecType.REC []) 16, FIELDS := [] : StructInst }, { TYPE := DefType.DEF (RecType.REC []) 1, FIELDS := [] : StructInst }], ARRAYS := [], EXNS := [{ TAG := 0, FIELDS := [] : ExnInst }] : Store } { LOCALS := [], MODULE := { TYPES := [DefType.DEF (RecType.REC []) 4, DefType.DEF (RecType.REC []) 16, DefType.DEF (RecType.REC []) 1], TAGS := [], GLOBALS := [31], MEMS := [1], TABLES := [], FUNCS := [], DATAS := [1, 0, 100, 0, 2, 0, 255, 2, 1, 1, 2, 1, 31, 0, 100, 2], ELEMS := [1, 2], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [DefType.DEF (RecType.REC []) 4, DefType.DEF (RecType.REC []) 16, DefType.DEF (RecType.REC []) 1], TAGS := [], GLOBALS := [31], MEMS := [1], TABLES := [], FUNCS := [], DATAS := [1, 0, 100, 0, 2, 0, 255, 2, 1, 1, 2, 1, 31, 0, 100, 2], ELEMS := [1, 2], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [none], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [{ TYPE := TypeUse.DEF (RecType.REC [SubType.SUB (some Final.FINAL) [TypeUse.DEF (RecType.REC []) 1] (CompType.FUNC [ValType.V128] [ValType.V128, ValType.V128])]) 4 : TagInst }, { TYPE := TypeUse.REC 0 : TagInst }], GLOBALS := [], MEMS := [{ TYPE := MemType.PAGE AddrType.I64 (Limits.mk (BitVec.ofNat 64 9223372036854775808) none) none, BYTES := [] : MemInst }], TABLES := [], FUNCS := [], DATAS := [{ BYTES := [] : DataInst }], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [{ TAG := 31, FIELDS := [] : ExnInst }] : Store } { LOCALS := [none, some (Val.VCONST VecType.V128 (BitVec.ofNat 128 340282366920938463463374607431768211455))], MODULE := { TYPES := [DefType.DEF (RecType.REC []) 4], TAGS := [8, 0, 2], GLOBALS := [1, 1], MEMS := [], TABLES := [1, 1, 7, 1, 2, 0, 2, 100, 1, 0, 2, 0, 1], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [DefType.DEF (RecType.REC []) 4], TAGS := [8, 0, 2], GLOBALS := [1, 1], MEMS := [], TABLES := [1, 1, 7, 1, 2, 0, 2, 100, 1, 0, 2, 0, 1], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [{ TYPE := GlobalType.mk none ValType.V128, VALUE := Val.REF_EXTERN (Ref.REF_HOST_ADDR 1) : GlobalInst }], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [1, 2, 1, 0, 0, 1, 255, 255, 0, 0, 0, 2, 31, 0, 1, 1], MEMS := [0, 8, 7], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [1, 2, 1, 0, 0, 1, 255, 255, 0, 0, 0, 2, 31, 0, 1, 1], MEMS := [0, 8, 7], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [{ BYTES := [] : DataInst }, { BYTES := [] : DataInst }], ELEMS := [{ TYPE := RefType.REF none HeapType.NOEXTERN, REFS := [] : ElemInst }, { TYPE := RefType.REF none HeapType.I31, REFS := [] : ElemInst }], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [2, 100, 2, 255, 2, 3, 255, 0, 255, 7, 3, 7, 2, 1, 0, 1], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [1], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [2, 100, 2, 255, 2, 3, 255, 0, 255, 7, 3, 7, 2, 1, 0, 1], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [1], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [0, 8, 33], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [0, 8, 33], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [], GLOBALS := [], MEMS := [], TABLES := [{ TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) (RefType.REF none HeapType.EXTERN), REFS := [] : TableInst }], FUNCS := [], DATAS := [{ BYTES := [] : DataInst }], ELEMS := [{ TYPE := RefType.REF none HeapType.FUNC, REFS := [] : ElemInst }], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.moduleinst (State.mk { TAGS := [{ TYPE := TypeUse.DEF (RecType.REC []) 4 : TagInst }, { TYPE := TypeUse.REC 4 : TagInst }], GLOBALS := [], MEMS := [], TABLES := [{ TYPE := TableType.mk AddrType.I64 (Limits.mk (BitVec.ofNat 64 9223372036854775807) none) (RefType.REF none HeapType.EXTERN), REFS := [] : TableInst }, { TYPE := TableType.mk AddrType.I32 (Limits.mk (BitVec.ofNat 64 18446744073709551615) none) (RefType.REF none HeapType.ARRAY), REFS := [] : TableInst }], FUNCS := [], DATAS := [{ BYTES := [] : DataInst }, { BYTES := [] : DataInst }], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [none, none], MODULE := { TYPES := [DefType.DEF (RecType.REC []) 0, DefType.DEF (RecType.REC []) 2], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [0, 0], FUNCS := [], DATAS := [1, 1], ELEMS := [0, 2, 2, 0, 1, 255, 1, 31, 0, 0, 1, 2, 2, 3, 2, 0], EXPORTS := [] : ModuleInst } : Frame }) = { TYPES := [DefType.DEF (RecType.REC []) 0, DefType.DEF (RecType.REC []) 2], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [0, 0], FUNCS := [], DATAS := [1, 1], ELEMS := [0, 2, 2, 0, 1, 255, 1, 31, 0, 0, 1, 2, 2, 3, 2, 0], EXPORTS := [] : ModuleInst } := by compute
+example : Spec.nans_ Choices.example_5 64 [] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_1 32 [fN.NEG (FNMag.NAN 4194305 (by decide +kernel)), fN.NEG (FNMag.NORM 4194304 (0 : Int) (by decide +kernel)), fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_4 16 [fN.POS FNMag.INF, fN.POS FNMag.INF, fN.NEG FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_3 32 [fN.NEG FNMag.INF] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_2 64 [fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_2 64 [] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_4 16 [fN.NEG FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_1 32 [fN.NEG (FNMag.NORM 8031592 (-4) (by decide +kernel)), fN.POS (FNMag.NORM 4194304 (1 : Int) (by decide +kernel))] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_1 32 [fN.NEG (FNMag.NAN 8388607 (by decide +kernel)), fN.POS (FNMag.NAN 1 (by decide +kernel)), fN.NEG (FNMag.NORM 4194304 (1 : Int) (by decide +kernel))] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_1 32 [fN.POS (FNMag.NAN 8388607 (by decide +kernel)), fN.NEG (FNMag.NAN 4194305 (by decide +kernel)), fN.NEG (FNMag.SUBNORM 8388607 (by decide +kernel)), fN.POS (FNMag.NORM 4194304 (0 : Int) (by decide +kernel)), fN.NEG (FNMag.SUBNORM 1 (by decide +kernel)), fN.POS (FNMag.NORM 2165168 (0 : Int) (by decide +kernel)), fN.POS (FNMag.NAN 1 (by decide +kernel)), fN.POS (FNMag.NORM 0 (-126) (by decide +kernel)), fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel)), fN.POS (FNMag.NORM 0 (-126) (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel)), fN.POS (FNMag.NORM 0 (-126) (by decide +kernel)), fN.NEG (FNMag.NAN 4194305 (by decide +kernel)), fN.NEG (FNMag.SUBNORM 8388607 (by decide +kernel)), fN.POS (FNMag.NORM 0 (0 : Int) (by decide +kernel)), fN.POS (FNMag.NORM 4194304 (-1) (by decide +kernel))] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_4 32 [] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_2 64 [fN.NEG (FNMag.SUBNORM 4503599627370495 (by decide +kernel)), fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_2 16 [fN.NEG FNMag.INF, fN.NEG FNMag.INF, fN.POS FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_5 64 [fN.NEG (FNMag.SUBNORM 4503599627370495 (by decide +kernel))] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_2 16 [] = none := by compute
+example : Spec.nans_ Choices.example_3 16 [fN.NEG FNMag.INF, fN.POS FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_5 64 [fN.POS (FNMag.SUBNORM 0 (by decide +kernel)), fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG FNMag.INF] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_3 16 [fN.POS FNMag.INF, fN.NEG FNMag.INF, fN.NEG FNMag.INF, fN.POS FNMag.INF, fN.NEG FNMag.INF, fN.NEG FNMag.INF, fN.POS FNMag.INF, fN.POS FNMag.INF, fN.POS FNMag.INF, fN.NEG FNMag.INF, fN.NEG FNMag.INF, fN.POS FNMag.INF, fN.POS FNMag.INF, fN.POS FNMag.INF, fN.NEG FNMag.INF, fN.POS FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_2 64 [fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel)), fN.POS (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel)), fN.POS (FNMag.NORM 2251799813685248 (-1) (by decide +kernel))] = some [fN.POS (FNMag.NAN 2251799813685248 (by decide +kernel)), fN.NEG (FNMag.NAN 2251799813685248 (by decide +kernel))] := by compute
+example : Spec.nans_ Choices.example_3 16 [fN.POS FNMag.INF] = none := by compute
+example : Spec.nans_ Choices.example_2 32 [fN.NEG FNMag.INF, fN.NEG FNMag.INF, fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] = some [fN.POS (FNMag.NAN 4194304 (by decide +kernel)), fN.NEG (FNMag.NAN 4194304 (by decide +kernel))] := by compute
+example : Spec.narrow__ 1 128 Sx.S (BitVec.ofNat 1 0) = some (BitVec.ofNat 128 0) := by compute
+example : Spec.narrow__ 128 1 Sx.S (BitVec.ofNat 128 0) = some (BitVec.ofNat 1 0) := by compute
+example : Spec.narrow__ 8 0 Sx.U (BitVec.ofNat 8 255) = some (BitVec.ofNat 0 0) := by compute
+example : Spec.narrow__ 64 1 Sx.U (BitVec.ofNat 64 9223372036854775808) = some (BitVec.ofNat 1 0) := by compute
+example : Spec.narrow__ 32 1 Sx.U (BitVec.ofNat 32 2976320697) = some (BitVec.ofNat 1 0) := by compute
+example : Spec.narrow__ 16 1 Sx.S (BitVec.ofNat 16 32767) = some (BitVec.ofNat 1 0) := by compute
+example : Spec.narrow__ 33 64 Sx.S (BitVec.ofNat 33 0) = some (BitVec.ofNat 64 0) := by compute
+example : Spec.narrow__ 8 8 Sx.U (BitVec.ofNat 8 127) = some (BitVec.ofNat 8 127) := by compute
+example : Spec.narrow__ 0 128 Sx.U (BitVec.ofNat 0 0) = none := by compute
+example : Spec.narrow__ 64 16 Sx.S (BitVec.ofNat 64 4749094594884690342) = some (BitVec.ofNat 16 32767) := by compute
+example : Spec.narrow__ 16 2 Sx.U (BitVec.ofNat 16 65535) = some (BitVec.ofNat 2 0) := by compute
+example : Spec.narrow__ 8 64 Sx.U (BitVec.ofNat 8 0) = some (BitVec.ofNat 64 0) := by compute
+example : Spec.narrow__ 16 32 Sx.U (BitVec.ofNat 16 0) = some (BitVec.ofNat 32 0) := by compute
+example : Spec.narrow__ 32 32 Sx.S (BitVec.ofNat 32 4294967295) = some (BitVec.ofNat 32 4294967295) := by compute
+example : Spec.narrow__ 128 32 Sx.U (BitVec.ofNat 128 255847574980222379379352704059624566301) = some (BitVec.ofNat 32 0) := by compute
+example : Spec.narrow__ 8 33 Sx.S (BitVec.ofNat 8 163) = some (BitVec.ofNat 33 8589934499) := by compute
+example : Spec.narrow__ 0 16 Sx.U (BitVec.ofNat 0 0) = none := by compute
+example : Spec.narrow__ 16 33 Sx.U (BitVec.ofNat 16 52267) = some (BitVec.ofNat 33 0) := by compute
+example : Spec.narrow__ 128 32 Sx.U (BitVec.ofNat 128 1) = some (BitVec.ofNat 32 1) := by compute
+example : Spec.narrow__ 8 128 Sx.U (BitVec.ofNat 8 1) = some (BitVec.ofNat 128 1) := by compute
+example : Spec.narrow__ 16 0 Sx.U (BitVec.ofNat 16 32768) = some (BitVec.ofNat 0 0) := by compute
+example : Spec.narrow__ 32 16 Sx.U (BitVec.ofNat 32 1) = some (BitVec.ofNat 16 1) := by compute
+example : Spec.narrow__ 1 128 Sx.S (BitVec.ofNat 1 1) = some (BitVec.ofNat 128 340282366920938463463374607431768211455) := by compute
+example : Spec.narrow__ 64 64 Sx.U (BitVec.ofNat 64 0) = some (BitVec.ofNat 64 0) := by compute
+example : Spec.narrow__ 33 8 Sx.U (BitVec.ofNat 33 4294967295) = some (BitVec.ofNat 8 255) := by compute
+example : Spec.narrow__ 8 32 Sx.U (BitVec.ofNat 8 128) = some (BitVec.ofNat 32 0) := by compute
+example : Spec.narrow__ 128 16 Sx.S (BitVec.ofNat 128 170141183460469231731687303715884105727) = some (BitVec.ofNat 16 32767) := by compute
+example : Spec.narrow__ 16 8 Sx.U (BitVec.ofNat 16 1) = some (BitVec.ofNat 8 1) := by compute
+example : Spec.narrow__ 32 128 Sx.S (BitVec.ofNat 32 2147483648) = some (BitVec.ofNat 128 340282366920938463463374607429620727808) := by compute
+example : Spec.narrow__ 2 16 Sx.U (BitVec.ofNat 2 3) = some (BitVec.ofNat 16 0) := by compute
+example : Spec.narrow__ 32 16 Sx.U (BitVec.ofNat 32 0) = some (BitVec.ofNat 16 0) := by compute
+example : Spec.narrow__ 128 1 Sx.U (BitVec.ofNat 128 170141183460469231731687303715884105728) = some (BitVec.ofNat 1 0) := by compute
+example : Spec.narrow__ 64 8 Sx.S (BitVec.ofNat 64 13263583256297984948) = some (BitVec.ofNat 8 128) := by compute
+example : Spec.narrow__ 128 128 Sx.U (BitVec.ofNat 128 340282366920938463463374607431768211455) = some (BitVec.ofNat 128 0) := by compute
+example : Spec.narrow__ 2 64 Sx.S (BitVec.ofNat 2 2) = some (BitVec.ofNat 64 18446744073709551614) := by compute
+example : Spec.narrow__ 7 7 Sx.U (BitVec.ofNat 7 0) = some (BitVec.ofNat 7 0) := by compute
+example : Spec.narrow__ 64 7 Sx.U (BitVec.ofNat 64 1) = some (BitVec.ofNat 7 1) := by compute
+example : Spec.narrow__ 64 16 Sx.U (BitVec.ofNat 64 18446744073709551615) = some (BitVec.ofNat 16 0) := by compute
+example : Spec.narrow__ 64 64 Sx.U (BitVec.ofNat 64 9223372036854775807) = some (BitVec.ofNat 64 9223372036854775807) := by compute
+example : Spec.narrow__ 7 64 Sx.U (BitVec.ofNat 7 127) = some (BitVec.ofNat 64 0) := by compute
+example : Spec.narrow__ 33 8 Sx.S (BitVec.ofNat 33 1) = some (BitVec.ofNat 8 1) := by compute
+example : Spec.narrow__ 33 32 Sx.S (BitVec.ofNat 33 8589934591) = some (BitVec.ofNat 32 4294967295) := by compute
+example : Spec.narrow__ 2 8 Sx.U (BitVec.ofNat 2 0) = some (BitVec.ofNat 8 0) := by compute
+example : Spec.narrow__ 32 33 Sx.S (BitVec.ofNat 32 2147483647) = some (BitVec.ofNat 33 2147483647) := by compute
+example : Spec.narrow__ 33 16 Sx.U (BitVec.ofNat 33 4294967296) = some (BitVec.ofNat 16 0) := by compute
+example : Spec.narrow__ 7 7 Sx.S (BitVec.ofNat 7 64) = some (BitVec.ofNat 7 64) := by compute
+example : Spec.narrow__ 2 0 Sx.U (BitVec.ofNat 2 1) = some (BitVec.ofNat 0 0) := by compute
+example : Spec.narrow__ 64 0 Sx.S (BitVec.ofNat 64 9223372036854775808) = none := by compute
+example : Spec.narrow__ 8 0 Sx.S (BitVec.ofNat 8 127) = none := by compute
+example : Spec.narrow__ 7 1 Sx.U (BitVec.ofNat 7 37) = some (BitVec.ofNat 1 1) := by compute
+example : Spec.narrow__ 7 64 Sx.S (BitVec.ofNat 7 63) = some (BitVec.ofNat 64 63) := by compute
+example : Spec.narrow__ 7 1 Sx.U (BitVec.ofNat 7 1) = some (BitVec.ofNat 1 1) := by compute
+example : Spec.narrow__ 33 7 Sx.S (BitVec.ofNat 33 7876395286) = some (BitVec.ofNat 7 64) := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 718644208) = some [UInt8.ofNat 240, UInt8.ofNat 163, UInt8.ofNat 213, UInt8.ofNat 42] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.SUBNORM 8388607 (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NORM 0 (1 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 64] := by compute
+example : Spec.nbytes_ NumType.I64 (BitVec.ofNat 64 1) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 8388607 (127 : Int) (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127, UInt8.ofNat 255] := by compute
+example : Spec.nbytes_ NumType.I64 (BitVec.ofNat 64 9223372036854775807) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 2147483647) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 1) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 2147483648) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128] := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 0) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NAN 1 (by decide +kernel))) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.I32 (BitVec.ofNat 32 4294967295) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 4194304 (-1) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 64, UInt8.ofNat 63] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 4398102 (-62) (by decide +kernel))) = some [UInt8.ofNat 22, UInt8.ofNat 28, UInt8.ofNat 195, UInt8.ofNat 160] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 0 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 191] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NAN 4503599627370495 (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NAN 4503599627370495 (by decide +kernel))) = some [UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 255, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.I64 (BitVec.ofNat 64 9223372036854775808) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.SUBNORM 0 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 4194304 (1 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 64, UInt8.ofNat 192] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NAN 2251799813685249 (by decide +kernel))) = some [UInt8.ofNat 1, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 248, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NORM 1608409424635711 (24 : Int) (by decide +kernel))) = some [UInt8.ofNat 63, UInt8.ofNat 167, UInt8.ofNat 104, UInt8.ofNat 0, UInt8.ofNat 215, UInt8.ofNat 182, UInt8.ofNat 117, UInt8.ofNat 65] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS (FNMag.NORM 2251799813685248 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 248, UInt8.ofNat 63] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.SUBNORM 0 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.POS FNMag.INF) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 240, UInt8.ofNat 127] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 0 (-126) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 128] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NAN 4194304 (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 192, UInt8.ofNat 255] := by compute
+example : Spec.nbytes_ NumType.F64 (fN.NEG (FNMag.NORM 0 (52 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 48, UInt8.ofNat 195] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.POS (FNMag.NORM 2097152 (1 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 32, UInt8.ofNat 64] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG (FNMag.NORM 4194304 (0 : Int) (by decide +kernel))) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 192, UInt8.ofNat 191] := by compute
+example : Spec.nbytes_ NumType.F32 (fN.NEG FNMag.INF) = some [UInt8.ofNat 0, UInt8.ofNat 0, UInt8.ofNat 128, UInt8.ofNat 255] := by compute
 
 end Wasm

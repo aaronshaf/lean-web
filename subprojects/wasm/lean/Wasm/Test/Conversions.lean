@@ -63,6 +63,21 @@ theorem widths_are_whole : (∀ N, Sz.mk_ok N → 8 ∣ N) ∧ (∀ nt, 8 ∣ Sp
   · cases vt; decide
   · cases zt <;> simp [Spec.zsize, Spec.size, Spec.vsize, Spec.psize] at h <;> omega
 
+/-- spec 016 FR1: so has every atomic access, and every load of a vector from a shared memory. -/
+theorem shared_widths_are_whole : (∀ nt op n, Spec.atomicsize nt op = some n → 8 ∣ n) ∧ ∀ op, 8 ∣ Spec.vloadbits op := by
+  have width (sz : Sz) : 8 ∣ sz.i := by have := sz.h; simp only [Sz.mk_ok] at this; omega
+  constructor
+  · intro nt op n h
+    cases op with
+    | none => obtain rfl := Option.some.inj h; cases nt <;> decide
+    | some op => cases nt <;> cases op <;> obtain rfl := Option.some.inj h <;> exact width _
+  · intro op
+    match op with
+    | none => decide
+    | some (.SHAPE_X sz M _ _) => exact Nat.dvd_trans (width sz) (Nat.dvd_mul_right ..)
+    | some (.SPLAT sz) => exact width sz
+    | some (.ZERO sz _) => exact width sz
+
 /-- spec 016 FR1: `a + n/8 > l` says the same of rationals and of natural numbers. -/
 theorem bounds_agree {a n l : Nat} (h : 8 ∣ n) : (a : Rat) + (n : Rat) / (8 : Rat) > (l : Rat) ↔ a + n / 8 > l := by
   obtain ⟨k, rfl⟩ := h

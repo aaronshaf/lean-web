@@ -16,6 +16,8 @@ def usesData : Instr → Bool
   | .LOOP _ ins => anyUsesData ins
   | .TRY_TABLE _ _ ins => anyUsesData ins
   | .IF_ELSE _ ins others => anyUsesData ins || anyUsesData others
+  | .TRY _ ins cs => anyUsesData ins || anyClauseUsesData cs
+  | .TRY_DELEGATE _ ins _ => anyUsesData ins
   | .MEMORY_INIT _ _ => true
   | .DATA_DROP _ => true
   | .ARRAY_NEW_DATA _ _ => true
@@ -24,6 +26,10 @@ def usesData : Instr → Bool
 def anyUsesData : List Instr → Bool
   | [] => false
   | v :: vs => usesData v || anyUsesData vs
+def anyClauseUsesData : List Clause → Bool
+  | [] => false
+  | .CATCH _ ins :: cs => anyUsesData ins || anyClauseUsesData cs
+  | .CATCH_ALL ins :: cs => anyUsesData ins || anyClauseUsesData cs
 end
 
 mutual
@@ -33,12 +39,19 @@ def isStatic : Instr → Bool
   | .LOOP _ ins => allAreStatic ins
   | .TRY_TABLE _ _ ins => allAreStatic ins
   | .IF_ELSE _ ins others => allAreStatic ins && allAreStatic others
+  | .TRY _ ins cs => allAreStatic ins && allClausesAreStatic cs
+  | .TRY_DELEGATE _ ins _ => allAreStatic ins
   | .REF_I31_NUM _ | .REF_NULL_ADDR | .REF_STRUCT_ADDR _ | .REF_ARRAY_ADDR _ | .REF_FUNC_ADDR _ | .REF_EXN_ADDR _ | .REF_HOST_ADDR _ => false
   | .REF_EXTERN _ | .LABEL _ _ _ | .FRAME _ _ _ | .HANDLER _ _ _ | .TRAP => false
+  | .LEGACY _ _ _ | .DELEGATE _ _ _ | .CAUGHT _ _ _ | .DELEGATING _ | .WAITX _ _ | .PERFORM _ | .HOSTE _ => false
   | _ => true
 def allAreStatic : List Instr → Bool
   | [] => true
   | v :: vs => isStatic v && allAreStatic vs
+def allClausesAreStatic : List Clause → Bool
+  | [] => true
+  | .CATCH _ ins :: cs => allAreStatic ins && allClausesAreStatic cs
+  | .CATCH_ALL ins :: cs => allAreStatic ins && allClausesAreStatic cs
 end
 
 /-! ## Types name no data segment -/
@@ -159,6 +172,18 @@ theorem free_static (v : Instr) (h : isStatic v = true) : ∃ f, Spec.free_instr
     obtain ⟨ls_2, e_2'⟩ := shift_is_there (Spec.free_list fs_2).LABELS
     refine ⟨_, by simp only [Spec.free_instr, e_1, e_2, Option.bind_eq_bind, Option.bind_some, e_1', e_2']; rfl, ?_⟩
     simp only [usesData, datas_append, blocktype_datas, List.nil_append, List.append_eq_nil_iff, same_1, same_2, Bool.or_eq_false_iff]
+  | TRY t ins cs =>
+    obtain ⟨h_1, h_2⟩ : allAreStatic ins = true ∧ allClausesAreStatic cs = true := by simpa only [isStatic, Bool.and_eq_true] using h
+    obtain ⟨fs, e, same⟩ := frees_static ins h_1
+    obtain ⟨ls, e'⟩ := shift_is_there (Spec.free_list fs).LABELS
+    obtain ⟨gs, e_2, same_2⟩ := clauses_static cs h_2
+    refine ⟨_, by simp only [Spec.free_instr, e, e_2, Option.bind_eq_bind, Option.bind_some, e']; rfl, ?_⟩
+    simp only [usesData, datas_append, blocktype_datas, List.nil_append, List.append_eq_nil_iff, same, same_2, Bool.or_eq_false_iff]
+  | TRY_DELEGATE t ins l =>
+    obtain ⟨fs, e, same⟩ := frees_static ins (by simpa only [isStatic] using h)
+    obtain ⟨ls, e'⟩ := shift_is_there (Spec.free_list fs).LABELS
+    refine ⟨_, by simp only [Spec.free_instr, e, Option.bind_eq_bind, Option.bind_some, e']; rfl, ?_⟩
+    simpa only [usesData, datas_append, blocktype_datas, show (Spec.free_labelidx l).DATAS = [] from rfl, List.append_nil, List.nil_append] using same
   | SELECT ts? =>
     refine ⟨_, rfl, iff_of_true ?_ rfl⟩
     cases ts? with
@@ -167,7 +192,7 @@ theorem free_static (v : Instr) (h : isStatic v = true) : ∃ f, Spec.free_instr
   | BR_TABLE ls l => exact ⟨_, rfl, iff_of_true (by rw [datas_append, list_datas (fun _ => rfl)]; rfl) rfl⟩
   | MEMORY_INIT | DATA_DROP | ARRAY_NEW_DATA | ARRAY_INIT_DATA => exact ⟨_, rfl, iff_of_false nofun nofun⟩
   | REF_I31_NUM | REF_NULL_ADDR | REF_STRUCT_ADDR | REF_ARRAY_ADDR | REF_FUNC_ADDR | REF_EXN_ADDR | REF_HOST_ADDR => exact absurd h nofun
-  | REF_EXTERN | LABEL | FRAME | HANDLER | TRAP => exact absurd h nofun
+  | REF_EXTERN | LABEL | FRAME | HANDLER | TRAP | LEGACY | DELEGATE | CAUGHT | DELEGATING | WAITX | PERFORM | HOSTE => exact absurd h nofun
   | _ => exact ⟨_, rfl, iff_of_true (by first | rfl | simp only [datas_append, reftype_datas, shape_datas, heaptype_datas, typeuse_datas] <;> rfl) rfl⟩
 termination_by sizeOf v
 theorem frees_static (vs : List Instr) (h : allAreStatic vs = true) :
@@ -181,6 +206,32 @@ theorem frees_static (vs : List Instr) (h : allAreStatic vs = true) :
     refine ⟨f :: fs, by simp only [Spec.free_instr_each, e, e', Option.bind_some], ?_⟩
     simp only [Spec.free_list, datas_append, List.append_eq_nil_iff, anyUsesData, Bool.or_eq_false_iff, same, same']
 termination_by sizeOf vs
+theorem clause_static (c : Clause) (h : allClausesAreStatic [c] = true) : ∃ f, Spec.free_clause c = some f ∧ (f.DATAS = [] ↔ anyClauseUsesData [c] = false) := by
+  cases c with
+  | CATCH x ins =>
+    obtain ⟨fs, e, same⟩ := frees_static ins (by simpa only [allClausesAreStatic, Bool.and_true] using h)
+    obtain ⟨ls, e'⟩ := shift_is_there (Spec.free_list fs).LABELS
+    refine ⟨_, by simp only [Spec.free_clause, e, Option.bind_eq_bind, Option.bind_some, e']; rfl, ?_⟩
+    simpa only [anyClauseUsesData, Bool.or_false, datas_append, show (Spec.free_tagidx x).DATAS = [] from rfl, List.nil_append] using same
+  | CATCH_ALL ins =>
+    obtain ⟨fs, e, same⟩ := frees_static ins (by simpa only [allClausesAreStatic, Bool.and_true] using h)
+    obtain ⟨ls, e'⟩ := shift_is_there (Spec.free_list fs).LABELS
+    refine ⟨_, by simp only [Spec.free_clause, e, Option.bind_eq_bind, Option.bind_some, e']; rfl, ?_⟩
+    simpa only [anyClauseUsesData, Bool.or_false] using same
+termination_by sizeOf c
+theorem clauses_static (cs : List Clause) (h : allClausesAreStatic cs = true) :
+    ∃ fs, Spec.free_clause_each cs = some fs ∧ ((Spec.free_list fs).DATAS = [] ↔ anyClauseUsesData cs = false) := by
+  cases cs with
+  | nil => exact ⟨[], rfl, iff_of_true rfl rfl⟩
+  | cons c cs =>
+    obtain ⟨h_1, h_2⟩ : allClausesAreStatic [c] = true ∧ allClausesAreStatic cs = true := by
+      cases c <;> simpa only [allClausesAreStatic, Bool.and_eq_true, and_true] using h
+    obtain ⟨f, e, same⟩ := clause_static c h_1
+    obtain ⟨fs, e', same'⟩ := clauses_static cs h_2
+    refine ⟨f :: fs, by simp only [Spec.free_clause_each, e, e', Option.bind_some], ?_⟩
+    rw [Spec.free_list, datas_append, List.append_eq_nil_iff, same, same']
+    cases c <;> simp only [anyClauseUsesData, Bool.or_eq_false_iff, and_true]
+termination_by sizeOf cs
 end
 
 theorem free_each (vs : List Instr) : (vs.mapM fun v => Spec.free_instr v) = Spec.free_instr_each vs := by
@@ -228,10 +279,32 @@ theorem static_of_zip {vs : List Instr} {bss : List (List Byte)} (same : vs.leng
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hv
   exact h _ (bss[i]'(by omega)) (List.mem_iff_getElem.mpr ⟨i, by simp [List.length_zip]; omega, by simp⟩)
 
+/-- The clauses that name a tag are of a module where their instructions are, whatever stands behind them. -/
+theorem tagged_static {inss : List (List Instr)} {xs : List TagIdx} {bsss : List (List (List Byte))} {last : List Clause} (same : inss.length = bsss.length)
+    (each : ∀ ins bss, (ins, bss) ∈ List.zip inss bsss → ins.length = bss.length)
+    (h : ∀ ins bss, (ins, bss) ∈ List.zip inss bsss → ∀ v bs, (v, bs) ∈ List.zip ins bss → isStatic v = true) (behind : allClausesAreStatic last = true) :
+    allClausesAreStatic (((List.zip inss xs).map fun (ins, x) => Clause.CATCH x ins) ++ last) = true := by
+  induction inss generalizing xs bsss with
+  | nil => simpa using behind
+  | cons ins inss ih => cases xs with
+    | nil => simpa using behind
+    | cons x xs => cases bsss with
+      | nil => cases same
+      | cons bss bsss =>
+        simp only [List.zip_cons_cons, List.map_cons, List.cons_append, allClausesAreStatic, Bool.and_eq_true]
+        exact ⟨static_of_zip (each ins bss (by simp)) (h ins bss (by simp)),
+          ih (by simpa using same) (fun i b m => each i b (by simp [m])) fun i b m => h i b (by simp [m])⟩
+
 /-- The binary format has no instruction that only a run has. -/
 theorem instr_is_static {bs : List Byte} {v : Instr} (g : Spec.Binstr bs v) : isStatic v = true := by
   induction g with
-  | BLOCK _ same _ ih | LOOP _ same _ ih | TRY_TABLE _ _ same _ ih => simp only [isStatic]; exact static_of_zip same ih
+  | BLOCK _ same _ ih | LOOP _ same _ ih | TRY_TABLE _ _ same _ ih | TRY_DELEGATE _ same _ _ ih => simp only [isStatic]; exact static_of_zip same ih
+  | TRY_CATCH _ same _ _ _ s _ e _ ih ih' =>
+    simp only [isStatic, Bool.and_eq_true]
+    exact ⟨static_of_zip same ih, by simpa using tagged_static (last := []) s e ih' rfl⟩
+  | TRY_CATCH_CATCH_ALL _ same _ _ _ s _ e _ s' _ ih ih' ih'' =>
+    simp only [isStatic, Bool.and_eq_true]
+    exact ⟨static_of_zip same ih, tagged_static s e ih' (by simp only [allClausesAreStatic, Bool.and_true]; exact static_of_zip s' ih'')⟩
   | IF_ELSE _ same _ ih => simp only [isStatic, Bool.and_eq_true]; exact ⟨static_of_zip same ih, rfl⟩
   | IF_ELSE_2 _ same _ same' _ ih ih' => simp only [isStatic, Bool.and_eq_true]; exact ⟨static_of_zip same ih, static_of_zip same' ih'⟩
   | _ => rfl

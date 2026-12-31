@@ -32,7 +32,6 @@ mod source;
 mod written;
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -75,7 +74,7 @@ fn run(args: &[String]) -> Result<bool> {
     {
         let versions = Versions::load(Path::new("."))?;
         let latest = versions.set(versions::DEFAULT_SET)?;
-        let corrections = Path::new(CORRECTIONS).join(latest.version("wasm")?).join("corrections.txt");
+        let corrections = Path::new(CORRECTIONS).join(latest.version("wasm")?);
         let texts = Source::completed(&latest.directory("wasm")?, &read_corrections(&corrections)?)?;
         let found = texts.iter().find(|(path, _)| path.rsplit('/').next() == Some(file));
         print!("{}", found.with_context(|| format!("the source has no file {file}"))?.1);
@@ -121,8 +120,8 @@ fn run(args: &[String]) -> Result<bool> {
     let directory = latest.directory("wasm")?;
     let version = latest.version("wasm")?;
     let mut from = written::files(&directory.join(source::FILES))?;
-    let corrections = Path::new(CORRECTIONS).join(version).join("corrections.txt");
-    from.push(corrections.clone());
+    let corrections = Path::new(CORRECTIONS).join(version);
+    from.extend(corrections::files(&corrections));
     from.push(directory.join(numerics::PAGE));
     from.push(std::env::current_exe().context("finding this program")?);
     let written = Written::new(from, Path::new(OUT), Path::new(RECORD))?;
@@ -132,7 +131,7 @@ fn run(args: &[String]) -> Result<bool> {
     }
     let corrections = read_corrections(&corrections)?;
     let source = Source::read(&directory, &corrections)?;
-    println!("wasm {version}: {} corrections", corrections.len());
+    println!("wasm {version}: {} corrections and proposals", corrections.len());
     let again = || Source::read(&directory, &corrections);
     // What the official tool says is compared at the same time. It reads the source as it is written, without the corrections.
     let compare = || {
@@ -215,9 +214,9 @@ fn run(args: &[String]) -> Result<bool> {
     Ok(good)
 }
 
-fn read_corrections(path: &Path) -> Result<Vec<corrections::Correction>> {
-    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    corrections::parse(&text).with_context(|| format!("in {}", path.display()))
+/// The changes of the source in this directory: the corrections, and then what the proposals change.
+fn read_corrections(data: &Path) -> Result<Vec<corrections::Correction>> {
+    corrections::read(data)
 }
 
 fn show_units(directory: &Path) -> Result<bool> {
@@ -247,7 +246,7 @@ fn marked_units(directory: &Path) -> Result<(Vec<Unit>, coverage::Read, Marked)>
     let data = Path::new(CORRECTIONS).join(versions.set(versions::DEFAULT_SET)?.version("wasm")?);
     // The units are those of the text as it is written, and what is done is what `gen` writes, with the corrections.
     let written = Source::written(directory)?;
-    let corrected = Source::read(directory, &read_corrections(&data.join("corrections.txt"))?)?;
+    let corrected = Source::read(directory, &read_corrections(&data)?)?;
     let generated = lean::language(&corrected)?;
     let (mut units, read) = coverage::units(&written, &corrected, &generated, directory)?;
     let marked = Marked::read(&data, Path::new("."), &generated.modules)?;

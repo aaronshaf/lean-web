@@ -1,0 +1,28 @@
+;; Calls like those of `given.spectec`, about what the proposals add to the source (`proposals.txt`): the source as it is written has none of it.
+
+;; A state with shared memories between the others: index 0 is a shared one, index 1 is not, index 2 is shared, and index 3 is no memory.
+
+def $given_threads : state
+def $given_threads = {
+  MEMS {TYPE (I32 `[0 .. eps] PAGE), BYTES 0x01 0x02} {TYPE (I32 `[0 .. 1] (SHARED) PAGE), BYTES eps} {TYPE (I64 `[0 .. 2] PAGE), BYTES 0x03 0x04} {TYPE (I64 `[0 .. 3] (SHARED) PAGE), BYTES eps}
+}; {MODULE {MEMS 1 2 3}}
+def $given_is_shared_1 : bool
+def $given_is_shared_1 = $is_shared($given_threads, 0)
+def $given_is_shared_2 : bool
+def $given_is_shared_2 = $is_shared($given_threads, 1)
+def $given_is_shared_3 : bool
+def $given_is_shared_3 = $is_shared($given_threads, 2)
+def $given_mem_3 : meminst
+def $given_mem_3 = $mem($given_threads, 0)
+def $given_mem_4 : meminst
+def $given_mem_4 = $mem($given_threads, 1)
+def $given_sharedmem_1 : memaddr
+def $given_sharedmem_1 = $sharedmem($given_threads, 0)
+def $given_sharedmem_2 : memaddr
+def $given_sharedmem_2 = $sharedmem($given_threads, 1)
+def $given_sharedmem_3 : memaddr
+def $given_sharedmem_3 = $sharedmem($given_threads, 2)
+def $given_with_mem_8 : state
+def $given_with_mem_8 = $with_mem($given_threads, 0, 0, 0, eps)
+def $given_with_mem_9 : state
+def $given_with_mem_9 = $with_mem($given_threads, 1, 0, 1, 0xFF)

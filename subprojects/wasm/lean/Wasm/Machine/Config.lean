@@ -1,3 +1,4 @@
+import Wasm.Machine.Results
 import Wasm.Matching
 
 /-!
@@ -31,6 +32,10 @@ inductive Trap where
   | nullI31
   | nullStructure
   | nullArray
+  /-- An atomic access whose address is no multiple of its width. -/
+  | unaligned
+  /-- A wait on a memory that no other thread can have. -/
+  | unshared
 deriving Repr, DecidableEq
 
 /-- Why it is a trap, in words (spec 016 FR12). -/
@@ -54,6 +59,8 @@ def Trap.text : Trap → String
   | .nullI31 => "null is no integer"
   | .nullStructure => "null is no structure"
   | .nullArray => "null is no array"
+  | .unaligned => "the address of an atomic access is no multiple of its width"
+  | .unshared => "a thread waits on a memory that is not shared"
 
 structure Memory where
   type : MemType
@@ -111,7 +118,19 @@ structure Store where
   exns : Array Exn := #[]
   instances : Array Instance := #[]
 
-/-- A label, and a handler around it if the block is a `try_table`. -/
+/-- What is around the instructions of a block beside its label, for an exception that comes out of them. -/
+inductive Handler where
+  | none
+  /-- The clauses of a `try_table`, which branch to labels outside of the block. -/
+  | table (clauses : List Catch)
+  /-- The clauses of a legacy `try`, which run inside of its label. -/
+  | legacy (clauses : List Clause)
+  /-- A legacy `try` that leaves its exceptions to the block with this label, counted from outside of it. -/
+  | delegate (l : Nat)
+  /-- A clause of a legacy `try` that runs, with the exception that it caught. -/
+  | caught (a : ExnAddr)
+
+/-- A label, with what handles the exceptions in it. -/
 structure Block where
   /-- How many values a branch to it takes along. -/
   arity : Nat
@@ -121,7 +140,7 @@ structure Block where
   below : List Val
   /-- The instructions behind the block. -/
   rest : List Instr
-  handler : Option (List Catch) := none
+  handler : Handler := .none
 
 /-- The activation of a function. -/
 structure Frame where
@@ -156,9 +175,14 @@ deriving DecidableEq
 inductive Next where
   | step (c : Config)
   /-- The specification leaves open which one of them. -/
-  | ask (cs : List Config)
+  | ask (cs : Results Config)
   /-- A call of a host function: the configuration goes on once its results are on the stack. -/
   | host (name : String) (arguments : List Val) (c : Config)
+  /-- The thread waits at a byte of a shared memory, if so many bits there are this number, for so many nanoseconds or without an end. The configuration goes on once a number is on its stack: 0 if somebody
+  woke it, 1 if another value was there, and 2 if the time is over. Whoever has the other threads compares, so that nobody changes the value between that and the wait. -/
+  | wait (a : MemAddr) (place width expected : Nat) (time : Option Nat) (c : Config)
+  /-- At most so many threads that wait at a byte of a shared memory are woken. The configuration goes on once their number is on its stack. -/
+  | notify (a : MemAddr) (place : Nat) (most : Nat) (c : Config)
   | done (s : Store) (o : Outcome)
   /-- No rule applies, which cannot happen to a valid module. -/
   | stuck (what : String)
@@ -167,7 +191,7 @@ inductive Next where
 structure Profile where
   choices : Choices
   frames : Option Nat := none
-  /-- Growing beyond so many pages or entries fails. -/
+  /-- A memory or a table has no more pages or entries than these: growing beyond them fails, and a module that defines one has no instance. -/
   pages : Option Nat := none
   entries : Option Nat := none
 

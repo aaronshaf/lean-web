@@ -19,7 +19,7 @@ inductive Failure where
 deriving DecidableEq
 
 /-- The empty context, under which the types of an embedder are valid. -/
-def empty : Context := ⟨[], [], [], [], [], [], [], [], [], [], none, [], []⟩
+def empty : Context := ⟨[], [], [], [], [], [], [], [], [], [], none, [], [], []⟩
 
 /-! ## Store -/
 
@@ -28,14 +28,14 @@ def store_init : Store := ⟨[], [], [], [], [], [], [], [], [], []⟩
 
 /-! ## Modules -/
 
-/-- "If there exists a derivation for the byte sequence as a `Bmodule`, yielding a module, then return it. Else, return `ERROR`." -/
-def module_decode (bytes : ByteArray) : Option Module := (Binary.decode bytes).toOption
+/-- "If there exists a derivation for the byte sequence as a `Bmodule`, yielding a module, then return it. Else, return `ERROR`." With proposals on, the derivation is by the grammar that has their parts. -/
+def module_decode (bytes : ByteArray) (f : Features := {}) : Option Module := (Binary.decode bytes {} f).toOption
 
 /-- "If there exists a derivation for the source as a `Tmodule` according to the text grammar for modules, yielding a module, then return it." -/
-def module_parse (source : List Char) (m : Module) : Prop := Text.IsText source m
+def module_parse (source : List Char) (m : Module) (f : Features := {}) : Prop := Text.IsText source m f
 
-/-- "If the module is valid, then return nothing. Else, return `ERROR`." -/
-def module_validate (m : Module) : Prop := ∃ mt, Spec.Module_ok m mt
+/-- "If the module is valid, then return nothing. Else, return `ERROR`." With legacy instructions for exceptions, a module is only valid without what release 3.0 has for them. -/
+def module_validate (m : Module) (f : Features := {}) : Prop := (∃ mt, Spec.Module_ok m mt) ∧ f.Allow m ∧ m.legacyBeside = none
 
 /-- "Try instantiating the module in the store with external addresses as imports": the new store, with the instance or `ERROR`. Instantiation that is not
 defined, because the module is not valid or an import does not match, is an error in the same store. -/
@@ -178,10 +178,12 @@ def match_externtype (xt_1 xt_2 : ExternType) : Prop := Spec.Externtype_sub empt
 
 /-! ## What the operations promise -/
 
-/-- spec 016 FR15: decoding gives a module exactly if there is a derivation, and an error else. -/
-theorem module_decode_iff {bytes : ByteArray} {m : Module} : module_decode bytes = some m ↔ Spec.Bmodule bytes.data.toList m := by
-  rw [← Binary.decode_iff, module_decode]
-  cases Binary.decode bytes <;> simp [Except.toOption]
+/-- spec 016 FR4, FR15: decoding gives a module exactly if there is a derivation with the proposals that are on, and an error else. -/
+theorem module_decode_iff {bytes : ByteArray} {f : Features} {m : Module} : module_decode bytes f = some m ↔ Binary.Derives f bytes.data.toList m := by
+  have := Binary.decode_within (a := bytes) (limits := {}) (f := f) (m := m)
+  rw [and_iff_left (show Binary.Limits.Allow {} m from nofun)] at this
+  rw [← this, module_decode]
+  cases Binary.decode bytes {} f <;> simp [Except.toOption]
 
 /-- spec 016 FR15: what is written into a memory is read there, and every other byte is as it was. -/
 theorem mem_read_write {s s' : Store} {a a' : MemAddr} {i j : U64} {b : Byte} (h : mem_write s a i b = some s') :
@@ -287,7 +289,8 @@ theorem allocated_is_new (s : Store) (dt : DefType) (hf : HostFunc) (tt : TableT
     func_type s (func_alloc s dt hf).2 = none ∧ table_type s (table_alloc s tt r).2 = none ∧ mem_type s (mem_alloc s mt).2 = none ∧ tag_type s (tag_alloc s jt).2 = none ∧
       exn_tag s (exn_alloc s ta vals).2 = none ∧ global_type s (global_alloc s gt v).2 = none := by
   obtain ⟨_, ⟨_, _⟩, _⟩ := tt
-  obtain ⟨_, ⟨_, _⟩⟩ := mt
+  obtain ⟨_, ⟨_, _⟩, share?⟩ := mt
+  rcases share? with _ | ⟨⟨⟩⟩ <;>
   simp [func_type, func_alloc, Spec.allocfunc, table_type, table_alloc, Spec.alloctable, mem_type, mem_alloc, Spec.allocmem, tag_type, tag_alloc, Spec.alloctag, exn_tag, exn_alloc, global_type, global_alloc,
     Spec.allocglobal]
 
@@ -296,6 +299,6 @@ theorem allocated_storage (s : Store) (tt : TableType) (r : Ref) (mt : MemType) 
     table_type (table_alloc s tt r).1 (table_alloc s tt r).2 = some tt ∧ mem_type (mem_alloc s mt).1 (mem_alloc s mt).2 = some mt := by
   constructor
   · obtain ⟨_, ⟨_, _⟩, _⟩ := tt; simp [table_type, table_alloc, Spec.alloctable]
-  · obtain ⟨_, ⟨_, _⟩⟩ := mt; simp [mem_type, mem_alloc, Spec.allocmem]
+  · obtain ⟨_, ⟨_, _⟩, share?⟩ := mt; rcases share? with _ | ⟨⟨⟩⟩ <;> simp [mem_type, mem_alloc, Spec.allocmem]
 
 end Wasm.Embed

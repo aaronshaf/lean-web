@@ -7,37 +7,153 @@ Examples of the generated functions, with the results of the evaluator that belo
 
 namespace Wasm
 
-example : Spec.ixor_ 33 (BitVec.ofNat 33 1479804839) (BitVec.ofNat 33 1) = some (BitVec.ofNat 33 1479804838) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 1) (BitVec.ofNat 8 128) = some (BitVec.ofNat 8 129) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 3213375953) (BitVec.ofNat 32 2147483648) = some (BitVec.ofNat 32 1065892305) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 136) (BitVec.ofNat 8 127) = some (BitVec.ofNat 8 247) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 1) (BitVec.ofNat 8 255) = some (BitVec.ofNat 8 254) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 0) (BitVec.ofNat 32 0) = some (BitVec.ofNat 32 0) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 255) (BitVec.ofNat 8 244) = some (BitVec.ofNat 8 11) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 2147483647) (BitVec.ofNat 32 1) = some (BitVec.ofNat 32 2147483646) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 2147483648) (BitVec.ofNat 32 2147483647) = some (BitVec.ofNat 32 4294967295) := by compute
-example : Spec.ixor_ 7 (BitVec.ofNat 7 127) (BitVec.ofNat 7 63) = some (BitVec.ofNat 7 64) := by compute
-example : Spec.ixor_ 64 (BitVec.ofNat 64 9223372036854775808) (BitVec.ofNat 64 18446744073709551615) = some (BitVec.ofNat 64 9223372036854775807) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 4294967295) (BitVec.ofNat 32 489582992) = some (BitVec.ofNat 32 3805384303) := by compute
-example : Spec.ixor_ 128 (BitVec.ofNat 128 170141183460469231731687303715884105727) (BitVec.ofNat 128 179795397046172200698811667503674684778) = some (BitVec.ofNat 128 330628153335235494496250243643977632405) := by compute
-example : Spec.ixor_ 16 (BitVec.ofNat 16 0) (BitVec.ofNat 16 1) = some (BitVec.ofNat 16 1) := by compute
-example : Spec.ixor_ 33 (BitVec.ofNat 33 0) (BitVec.ofNat 33 4294967295) = some (BitVec.ofNat 33 4294967295) := by compute
-example : Spec.ixor_ 64 (BitVec.ofNat 64 0) (BitVec.ofNat 64 9223372036854775808) = some (BitVec.ofNat 64 9223372036854775808) := by compute
-example : Spec.ixor_ 32 (BitVec.ofNat 32 1) (BitVec.ofNat 32 0) = some (BitVec.ofNat 32 1) := by compute
-example : Spec.ixor_ 2 (BitVec.ofNat 2 1) (BitVec.ofNat 2 2) = some (BitVec.ofNat 2 3) := by compute
-example : Spec.ixor_ 16 (BitVec.ofNat 16 32767) (BitVec.ofNat 16 65535) = some (BitVec.ofNat 16 32768) := by compute
-example : Spec.ixor_ 2 (BitVec.ofNat 2 1) (BitVec.ofNat 2 3) = some (BitVec.ofNat 2 2) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 255) (BitVec.ofNat 8 1) = some (BitVec.ofNat 8 254) := by compute
-example : Spec.ixor_ 128 (BitVec.ofNat 128 37724959378055235335709925693755806081) (BitVec.ofNat 128 170141183460469231731687303715884105728) = some (BitVec.ofNat 128 207866142838524467067397229409639911809) := by compute
-example : Spec.ixor_ 128 (BitVec.ofNat 128 170141183460469231731687303715884105727) (BitVec.ofNat 128 1) = some (BitVec.ofNat 128 170141183460469231731687303715884105726) := by compute
-example : Spec.ixor_ 128 (BitVec.ofNat 128 340282366920938463463374607431768211455) (BitVec.ofNat 128 170141183460469231731687303715884105727) = some (BitVec.ofNat 128 170141183460469231731687303715884105728) := by compute
-example : Spec.ixor_ 16 (BitVec.ofNat 16 59572) (BitVec.ofNat 16 56328) = some (BitVec.ofNat 16 13500) := by compute
-example : Spec.ixor_ 16 (BitVec.ofNat 16 65535) (BitVec.ofNat 16 0) = some (BitVec.ofNat 16 65535) := by compute
-example : Spec.ixor_ 8 (BitVec.ofNat 8 128) (BitVec.ofNat 8 154) = some (BitVec.ofNat 8 26) := by compute
-example : Spec.ixor_ 64 (BitVec.ofNat 64 12289197153424363596) (BitVec.ofNat 64 0) = some (BitVec.ofNat 64 12289197153424363596) := by compute
-example : Spec.ixor_ 64 (BitVec.ofNat 64 18446744073709551615) (BitVec.ofNat 64 2274663036511102504) = some (BitVec.ofNat 64 16172081037198449111) := by compute
-example : Spec.ixor_ 2 (BitVec.ofNat 2 0) (BitVec.ofNat 2 1) = some (BitVec.ofNat 2 1) := by compute
-example : Spec.ixor_ 7 (BitVec.ofNat 7 1) (BitVec.ofNat 7 1) = some (BitVec.ofNat 7 0) := by compute
-example : Spec.ixor_ 2 (BitVec.ofNat 2 2) (BitVec.ofNat 2 0) = some (BitVec.ofNat 2 2) := by compute
+example : Spec.ivdot_sat_ 2 [BitVec.ofNat 2 1, BitVec.ofNat 2 2] [BitVec.ofNat 2 1, BitVec.ofNat 2 1] = some [BitVec.ofNat 2 3] := by compute
+example : Spec.ivdot_sat_ 33 [BitVec.ofNat 33 1, BitVec.ofNat 33 4294967295] [BitVec.ofNat 33 4294967296, BitVec.ofNat 33 3035019140] = some [BitVec.ofNat 33 4294967296] := by compute
+example : Spec.ivdot_sat_ 33 [BitVec.ofNat 33 0] [] = none := by compute
+example : Spec.ivdot_sat_ 7 [BitVec.ofNat 7 66] [BitVec.ofNat 7 0, BitVec.ofNat 7 63, BitVec.ofNat 7 0] = none := by compute
+example : Spec.ivdot_sat_ 2 [] [BitVec.ofNat 2 2, BitVec.ofNat 2 3] = none := by compute
+example : Spec.ivmul_ 128 [BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 225699564127316696466779873213002529627, BitVec.ofNat 128 170141183460469231731687303715884105728] [] = none := by compute
+example : Spec.ivmul_ 16 [] [BitVec.ofNat 16 0] = none := by compute
+example : Spec.ivmul_ 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 16883207677089449572, BitVec.ofNat 64 0, BitVec.ofNat 64 18446744073709551615] [BitVec.ofNat 64 8599391863555113373, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 1] = some [BitVec.ofNat 64 2577514592692981588, BitVec.ofNat 64 0, BitVec.ofNat 64 18446744073709551615] := by compute
+example : Spec.ivmul_ 16 [BitVec.ofNat 16 0, BitVec.ofNat 16 50146, BitVec.ofNat 16 5529] [] = none := by compute
+example : Spec.ivmul_ 1 [BitVec.ofNat 1 1, BitVec.ofNat 1 0] [BitVec.ofNat 1 0] = none := by compute
+example : Spec.ivmul_ 33 [BitVec.ofNat 33 1, BitVec.ofNat 33 1469564100] [BitVec.ofNat 33 4294967295] = none := by compute
+example : Spec.ivmul_ 8 [BitVec.ofNat 8 128, BitVec.ofNat 8 128] [BitVec.ofNat 8 127] = none := by compute
+example : Spec.ivmul_ 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0] [] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1] [BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1, BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 3572204830, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 453675095, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 0] = none := by compute
+example : Spec.ivmul_ 64 [] [BitVec.ofNat 64 8230904975442277044, BitVec.ofNat 64 0, BitVec.ofNat 64 1, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 1, BitVec.ofNat 64 6432154124013422430, BitVec.ofNat 64 9223372036854775807] = none := by compute
+example : Spec.ivmul_ 16 [BitVec.ofNat 16 65535] [BitVec.ofNat 16 65535, BitVec.ofNat 16 32768, BitVec.ofNat 16 31031] = none := by compute
+example : Spec.ivmul_ 128 [BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 1, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 0] [BitVec.ofNat 128 1, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 0, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 1, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 1, BitVec.ofNat 128 0, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 0] = none := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 3102165950804758783, BitVec.ofNat 64 6565598965275417052, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 1, BitVec.ofNat 64 0, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 0, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 5834791823486588305] [] = none := by compute
+example : Spec.ivmul_ 16 [] [BitVec.ofNat 16 1, BitVec.ofNat 16 5882, BitVec.ofNat 16 32768] = none := by compute
+example : Spec.ivmul_ 8 [BitVec.ofNat 8 140, BitVec.ofNat 8 255] [BitVec.ofNat 8 127, BitVec.ofNat 8 255] = some [BitVec.ofNat 8 116, BitVec.ofNat 8 1] := by compute
+example : Spec.ivmul_ 128 [BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 172602472758350339876086254827009602717] [BitVec.ofNat 128 1, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 170141183460469231731687303715884105727] = none := by compute
+example : Spec.ivmul_ 33 [BitVec.ofNat 33 1] [BitVec.ofNat 33 4294967296, BitVec.ofNat 33 8327226386] = none := by compute
+example : Spec.ivmul_ 1 [BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 1] [] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 1131655967, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 4294967295] [BitVec.ofNat 32 2648377486] = none := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 18446744073709551615] [BitVec.ofNat 64 0, BitVec.ofNat 64 9223372036854775808] = none := by compute
+example : Spec.ivmul_ 16 [BitVec.ofNat 16 32768, BitVec.ofNat 16 26032] [BitVec.ofNat 16 0, BitVec.ofNat 16 32768] = some [BitVec.ofNat 16 0, BitVec.ofNat 16 0] := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 17368064590713875342, BitVec.ofNat 64 9223372036854775808] [BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 5951253311146055278, BitVec.ofNat 64 1] = some [BitVec.ofNat 64 1, BitVec.ofNat 64 14692082090141805316, BitVec.ofNat 64 9223372036854775808] := by compute
+example : Spec.ivmul_ 7 [] [] = some [] := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 0] [BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808] = none := by compute
+example : Spec.ivmul_ 128 [BitVec.ofNat 128 170141183460469231731687303715884105728] [BitVec.ofNat 128 340282366920938463463374607431768211455] = some [BitVec.ofNat 128 170141183460469231731687303715884105728] := by compute
+example : Spec.ivmul_ 16 [BitVec.ofNat 16 34568, BitVec.ofNat 16 0, BitVec.ofNat 16 1, BitVec.ofNat 16 65535, BitVec.ofNat 16 65535, BitVec.ofNat 16 21205, BitVec.ofNat 16 37664, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 32768, BitVec.ofNat 16 65535, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 32768, BitVec.ofNat 16 0, BitVec.ofNat 16 0] [BitVec.ofNat 16 14272] = none := by compute
+example : Spec.ivmul_ 0 [] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 2 [BitVec.ofNat 2 0, BitVec.ofNat 2 1] [BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 3] = none := by compute
+example : Spec.ivmul_ 8 [BitVec.ofNat 8 255, BitVec.ofNat 8 128] [BitVec.ofNat 8 255, BitVec.ofNat 8 255] = some [BitVec.ofNat 8 1, BitVec.ofNat 8 128] := by compute
+example : Spec.ivmul_ 128 [BitVec.ofNat 128 1, BitVec.ofNat 128 307245013890392510451440984937219842334, BitVec.ofNat 128 1, BitVec.ofNat 128 280258098158348341738105897813300590428, BitVec.ofNat 128 340282366920938463463374607431768211455] [BitVec.ofNat 128 0, BitVec.ofNat 128 170141183460469231731687303715884105728] = none := by compute
+example : Spec.ivmul_ 8 [BitVec.ofNat 8 128] [] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 4294967295, BitVec.ofNat 32 1, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2600950032, BitVec.ofNat 32 1, BitVec.ofNat 32 3130341065, BitVec.ofNat 32 0, BitVec.ofNat 32 1, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1, BitVec.ofNat 32 1, BitVec.ofNat 32 0] [BitVec.ofNat 32 0, BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1, BitVec.ofNat 32 1, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 1, BitVec.ofNat 32 2822815465, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 3284036802] = some [BitVec.ofNat 32 0, BitVec.ofNat 32 0, BitVec.ofNat 32 1, BitVec.ofNat 32 1694017264, BitVec.ofNat 32 1, BitVec.ofNat 32 3130341065, BitVec.ofNat 32 0, BitVec.ofNat 32 1, BitVec.ofNat 32 0, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 3619635479, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 0] := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 316159201468367194, BitVec.ofNat 64 0] [BitVec.ofNat 64 12450329585409667242, BitVec.ofNat 64 9223372036854775807] = some [BitVec.ofNat 64 13084779466200335812, BitVec.ofNat 64 0] := by compute
+example : Spec.ivmul_ 0 [BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 128 [] [] = some [] := by compute
+example : Spec.ivmul_ 7 [BitVec.ofNat 7 127, BitVec.ofNat 7 64] [BitVec.ofNat 7 127, BitVec.ofNat 7 127, BitVec.ofNat 7 1] = none := by compute
+example : Spec.ivmul_ 8 [] [BitVec.ofNat 8 255, BitVec.ofNat 8 128, BitVec.ofNat 8 127] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 2147483647] [] = none := by compute
+example : Spec.ivmul_ 1 [] [BitVec.ofNat 1 1, BitVec.ofNat 1 1] = none := by compute
+example : Spec.ivmul_ 64 [BitVec.ofNat 64 5362350966869551907] [BitVec.ofNat 64 9223372036854775807] = some [BitVec.ofNat 64 3861021069985223901] := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 2147483647] [BitVec.ofNat 32 2147483647, BitVec.ofNat 32 0, BitVec.ofNat 32 0] = none := by compute
+example : Spec.ivmul_ 32 [] [BitVec.ofNat 32 0, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 1, BitVec.ofNat 32 0] [BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648] = some [BitVec.ofNat 32 0, BitVec.ofNat 32 0] := by compute
+example : Spec.ivmul_ 1 [BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0] [BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 1] = some [BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 0] := by compute
+example : Spec.ivmul_ 0 [] [BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 0 [] [BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivmul_ 16 [] [BitVec.ofNat 16 0, BitVec.ofNat 16 15099] = none := by compute
+example : Spec.ivmul_ 32 [BitVec.ofNat 32 1, BitVec.ofNat 32 0] [BitVec.ofNat 32 2147483647] = none := by compute
+example : Spec.ivmul_ 2 [BitVec.ofNat 2 3, BitVec.ofNat 2 2, BitVec.ofNat 2 1] [BitVec.ofNat 2 3, BitVec.ofNat 2 3] = none := by compute
+example : Spec.ivmul_ 1 [BitVec.ofNat 1 1] [BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0] = none := by compute
+example : Spec.ivmul_ 2 [BitVec.ofNat 2 3] [BitVec.ofNat 2 3, BitVec.ofNat 2 3, BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 3, BitVec.ofNat 2 3, BitVec.ofNat 2 2, BitVec.ofNat 2 2, BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 0, BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 1, BitVec.ofNat 2 1, BitVec.ofNat 2 0] = none := by compute
+example : Spec.ivmul_ 2 [BitVec.ofNat 2 1, BitVec.ofNat 2 1, BitVec.ofNat 2 2, BitVec.ofNat 2 0, BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 1, BitVec.ofNat 2 3, BitVec.ofNat 2 2, BitVec.ofNat 2 0, BitVec.ofNat 2 2, BitVec.ofNat 2 2, BitVec.ofNat 2 2, BitVec.ofNat 2 0, BitVec.ofNat 2 1, BitVec.ofNat 2 2] [BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 1] = none := by compute
+example : Spec.ivmul_ 33 [BitVec.ofNat 33 8589934591, BitVec.ofNat 33 8589934591] [BitVec.ofNat 33 1, BitVec.ofNat 33 1561549829, BitVec.ofNat 33 8589934591] = none := by compute
+example : Spec.ivmul_ 33 [] [BitVec.ofNat 33 4294967296, BitVec.ofNat 33 4294967295] = none := by compute
+example : Spec.ivmul_ 16 [] [BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 1, BitVec.ofNat 16 0, BitVec.ofNat 16 1] = none := by compute
+example : Spec.ivmul_ 33 [BitVec.ofNat 33 4294967296, BitVec.ofNat 33 8589934591] [BitVec.ofNat 33 4294967296, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 8589934591, BitVec.ofNat 33 0, BitVec.ofNat 33 1] = none := by compute
+example : Spec.ivmul_ 7 [BitVec.ofNat 7 127, BitVec.ofNat 7 124] [BitVec.ofNat 7 1] = none := by compute
+example : Spec.ivmul_ 33 [] [] = some [] := by compute
+example : Spec.ivmul_ 2 [] [BitVec.ofNat 2 3] = none := by compute
+example : Spec.ivmul_ 2 [BitVec.ofNat 2 3, BitVec.ofNat 2 1] [BitVec.ofNat 2 3, BitVec.ofNat 2 0] = some [BitVec.ofNat 2 1, BitVec.ofNat 2 0] := by compute
+example : Spec.ivmul_ 2 [] [] = some [] := by compute
+example : Spec.ivmul_ 7 [BitVec.ofNat 7 127] [BitVec.ofNat 7 63, BitVec.ofNat 7 0] = none := by compute
+example : Spec.ivmul_ 7 [BitVec.ofNat 7 64, BitVec.ofNat 7 1, BitVec.ofNat 7 0] [BitVec.ofNat 7 1, BitVec.ofNat 7 127, BitVec.ofNat 7 118, BitVec.ofNat 7 1, BitVec.ofNat 7 127, BitVec.ofNat 7 64, BitVec.ofNat 7 127, BitVec.ofNat 7 63, BitVec.ofNat 7 64, BitVec.ofNat 7 0, BitVec.ofNat 7 63, BitVec.ofNat 7 0, BitVec.ofNat 7 127, BitVec.ofNat 7 127, BitVec.ofNat 7 63, BitVec.ofNat 7 64] = none := by compute
+example : Spec.ivmul_ 7 [] [BitVec.ofNat 7 57] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 0 [BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 0 [BitVec.ofNat 0 0] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 2 [] [BitVec.ofNat 2 0, BitVec.ofNat 2 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 16 [BitVec.ofNat 16 0, BitVec.ofNat 16 58040, BitVec.ofNat 16 0] [BitVec.ofNat 16 1, BitVec.ofNat 16 31436, BitVec.ofNat 16 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 128 [BitVec.ofNat 128 1, BitVec.ofNat 128 0, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 1, BitVec.ofNat 128 0, BitVec.ofNat 128 89911724770673090582127963267277641169, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 1, BitVec.ofNat 128 0, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 0, BitVec.ofNat 128 27877720356512773483995393601254218463, BitVec.ofNat 128 1] [BitVec.ofNat 128 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 16 [BitVec.ofNat 16 32768, BitVec.ofNat 16 32767] [BitVec.ofNat 16 65535, BitVec.ofNat 16 1, BitVec.ofNat 16 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 1 [] [] = some [] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 8 [BitVec.ofNat 8 255, BitVec.ofNat 8 255, BitVec.ofNat 8 255] [BitVec.ofNat 8 45, BitVec.ofNat 8 131] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 128 [BitVec.ofNat 128 47716236250112711573156416603576237155] [BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 25740805267252479047075750990434424883, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 1, BitVec.ofNat 128 55612669609091053631970542222862730155, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 249685147650973828377099904908491302028, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 278356548911652333825683018897589136629, BitVec.ofNat 128 1, BitVec.ofNat 128 1, BitVec.ofNat 128 340282366920938463463374607431768211455, BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 1 [BitVec.ofNat 1 0] [BitVec.ofNat 1 0, BitVec.ofNat 1 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 32 [BitVec.ofNat 32 2147483648, BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 1, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 4294967295, BitVec.ofNat 32 1] [BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2788736646] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 32 [BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483648] [BitVec.ofNat 32 2147483647, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483648] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 64 [BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 18446744073709551615] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 8 [] [] = some [] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 1 [] [BitVec.ofNat 1 1, BitVec.ofNat 1 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 8 [BitVec.ofNat 8 137, BitVec.ofNat 8 50, BitVec.ofNat 8 255] [BitVec.ofNat 8 0, BitVec.ofNat 8 127, BitVec.ofNat 8 128] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 64 [BitVec.ofNat 64 0] [BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 11254905687208934312, BitVec.ofNat 64 0, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 12612292443795551106, BitVec.ofNat 64 1, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 9223372036854775807] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 128 [] [] = some [] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 16 [BitVec.ofNat 16 32767, BitVec.ofNat 16 52777] [BitVec.ofNat 16 0, BitVec.ofNat 16 65535, BitVec.ofNat 16 0, BitVec.ofNat 16 32768, BitVec.ofNat 16 65535] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 7 [] [BitVec.ofNat 7 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 32 [BitVec.ofNat 32 4294967295] [BitVec.ofNat 32 4294967295, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 836896711, BitVec.ofNat 32 2147483647, BitVec.ofNat 32 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 1 [BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0, BitVec.ofNat 1 1, BitVec.ofNat 1 0] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 8 [] [BitVec.ofNat 8 1, BitVec.ofNat 8 161, BitVec.ofNat 8 175, BitVec.ofNat 8 44, BitVec.ofNat 8 60, BitVec.ofNat 8 0, BitVec.ofNat 8 0, BitVec.ofNat 8 1, BitVec.ofNat 8 255, BitVec.ofNat 8 128, BitVec.ofNat 8 128, BitVec.ofNat 8 127, BitVec.ofNat 8 127, BitVec.ofNat 8 255, BitVec.ofNat 8 0, BitVec.ofNat 8 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 8 [BitVec.ofNat 8 0, BitVec.ofNat 8 1, BitVec.ofNat 8 128, BitVec.ofNat 8 127, BitVec.ofNat 8 1] [BitVec.ofNat 8 128, BitVec.ofNat 8 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 8 [BitVec.ofNat 8 255, BitVec.ofNat 8 127] [BitVec.ofNat 8 123, BitVec.ofNat 8 127] = some [BitVec.ofNat 8 134] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 16 [BitVec.ofNat 16 0, BitVec.ofNat 16 22663, BitVec.ofNat 16 65535] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 16 [BitVec.ofNat 16 32768, BitVec.ofNat 16 0] [BitVec.ofNat 16 32767, BitVec.ofNat 16 65535] = some [BitVec.ofNat 16 32768] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 32 [BitVec.ofNat 32 2147483647, BitVec.ofNat 32 0] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 2 [] [BitVec.ofNat 2 1, BitVec.ofNat 2 2, BitVec.ofNat 2 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 2 [BitVec.ofNat 2 3] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 32 [BitVec.ofNat 32 1694464019, BitVec.ofNat 32 4020525634, BitVec.ofNat 32 0, BitVec.ofNat 32 2147483648, BitVec.ofNat 32 2147483647] [BitVec.ofNat 32 2147483648] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 8 [BitVec.ofNat 8 128, BitVec.ofNat 8 166] [BitVec.ofNat 8 128, BitVec.ofNat 8 255] = some [BitVec.ofNat 8 90] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 1 [BitVec.ofNat 1 1, BitVec.ofNat 1 1] [BitVec.ofNat 1 0, BitVec.ofNat 1 0] = some [BitVec.ofNat 1 0] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 16 [BitVec.ofNat 16 65535] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 8 [BitVec.ofNat 8 1, BitVec.ofNat 8 0, BitVec.ofNat 8 128, BitVec.ofNat 8 128, BitVec.ofNat 8 129, BitVec.ofNat 8 0, BitVec.ofNat 8 0, BitVec.ofNat 8 128, BitVec.ofNat 8 0, BitVec.ofNat 8 127] [BitVec.ofNat 8 255] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 64 [BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 2853672775117074938] [BitVec.ofNat 64 9223372036854775807] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 16 [BitVec.ofNat 16 32768, BitVec.ofNat 16 32767] [BitVec.ofNat 16 1, BitVec.ofNat 16 32768] = some [BitVec.ofNat 16 0] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 32 [] [BitVec.ofNat 32 623371656, BitVec.ofNat 32 0, BitVec.ofNat 32 4294967295] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 16 [] [BitVec.ofNat 16 32768, BitVec.ofNat 16 0, BitVec.ofNat 16 32767, BitVec.ofNat 16 1, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 32767, BitVec.ofNat 16 32768, BitVec.ofNat 16 1, BitVec.ofNat 16 32767, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 47189, BitVec.ofNat 16 1, BitVec.ofNat 16 0, BitVec.ofNat 16 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 8 [BitVec.ofNat 8 117] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 0 [] [BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 16 [BitVec.ofNat 16 65535, BitVec.ofNat 16 0, BitVec.ofNat 16 32768, BitVec.ofNat 16 0, BitVec.ofNat 16 14816, BitVec.ofNat 16 65535, BitVec.ofNat 16 32768, BitVec.ofNat 16 32767, BitVec.ofNat 16 32767, BitVec.ofNat 16 58045, BitVec.ofNat 16 65535, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767, BitVec.ofNat 16 1, BitVec.ofNat 16 65535, BitVec.ofNat 16 32767] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 16 [] [BitVec.ofNat 16 65535, BitVec.ofNat 16 65535] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 2 [BitVec.ofNat 2 3, BitVec.ofNat 2 3] [BitVec.ofNat 2 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 64 [BitVec.ofNat 64 0, BitVec.ofNat 64 0] [BitVec.ofNat 64 8408273209215124298, BitVec.ofNat 64 17187133274183492664] = some [BitVec.ofNat 64 0] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 2 [BitVec.ofNat 2 0, BitVec.ofNat 2 2] [BitVec.ofNat 2 2, BitVec.ofNat 2 2] = some [BitVec.ofNat 2 0] := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 128 [BitVec.ofNat 128 170141183460469231731687303715884105728] [BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 64 [] [BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 9223372036854775807] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 2 [BitVec.ofNat 2 2, BitVec.ofNat 2 2, BitVec.ofNat 2 0] [BitVec.ofNat 2 1, BitVec.ofNat 2 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 64 [BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 1, BitVec.ofNat 64 1, BitVec.ofNat 64 1, BitVec.ofNat 64 18446744073709551615, BitVec.ofNat 64 0, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 1, BitVec.ofNat 64 9223372036854775808] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 7 [BitVec.ofNat 7 64, BitVec.ofNat 7 13] [BitVec.ofNat 7 1, BitVec.ofNat 7 64, BitVec.ofNat 7 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 128 [BitVec.ofNat 128 340282366920938463463374607431768211455] [BitVec.ofNat 128 0, BitVec.ofNat 128 1, BitVec.ofNat 128 170141183460469231731687303715884105728] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 64 [BitVec.ofNat 64 9223372036854775808, BitVec.ofNat 64 12474119412188136085, BitVec.ofNat 64 18446744073709551615] [BitVec.ofNat 64 9223372036854775807, BitVec.ofNat 64 1, BitVec.ofNat 64 360869324631897367] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0, BitVec.ofNat 0 0] [BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 33 [] [BitVec.ofNat 33 8150096577, BitVec.ofNat 33 4294967295] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_1 128 [BitVec.ofNat 128 170141183460469231731687303715884105727, BitVec.ofNat 128 170141183460469231731687303715884105727] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 33 [BitVec.ofNat 33 4602696223] [BitVec.ofNat 33 8589934591, BitVec.ofNat 33 8589934591] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 7 [BitVec.ofNat 7 64, BitVec.ofNat 7 0, BitVec.ofNat 7 0, BitVec.ofNat 7 1, BitVec.ofNat 7 27] [BitVec.ofNat 7 63] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 128 [BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 0, BitVec.ofNat 128 170141183460469231731687303715884105728] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 0 [BitVec.ofNat 0 0, BitVec.ofNat 0 0] [BitVec.ofNat 0 0, BitVec.ofNat 0 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 2 [BitVec.ofNat 2 2, BitVec.ofNat 2 3, BitVec.ofNat 2 3, BitVec.ofNat 2 2, BitVec.ofNat 2 1, BitVec.ofNat 2 0, BitVec.ofNat 2 3, BitVec.ofNat 2 3, BitVec.ofNat 2 1, BitVec.ofNat 2 3, BitVec.ofNat 2 1, BitVec.ofNat 2 3, BitVec.ofNat 2 1, BitVec.ofNat 2 0, BitVec.ofNat 2 3, BitVec.ofNat 2 3] [BitVec.ofNat 2 2, BitVec.ofNat 2 1, BitVec.ofNat 2 0] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 7 [BitVec.ofNat 7 64] [BitVec.ofNat 7 119, BitVec.ofNat 7 1, BitVec.ofNat 7 0, BitVec.ofNat 7 106, BitVec.ofNat 7 64] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 128 [] [BitVec.ofNat 128 170141183460469231731687303715884105728, BitVec.ofNat 128 0, BitVec.ofNat 128 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 7 [BitVec.ofNat 7 127, BitVec.ofNat 7 1, BitVec.ofNat 7 1] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_3 7 [] [BitVec.ofNat 7 115, BitVec.ofNat 7 127] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_4 33 [BitVec.ofNat 33 4294967295, BitVec.ofNat 33 1, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 8294045842, BitVec.ofNat 33 6925374403, BitVec.ofNat 33 1, BitVec.ofNat 33 365893130, BitVec.ofNat 33 8589934591, BitVec.ofNat 33 0, BitVec.ofNat 33 0, BitVec.ofNat 33 8589934591, BitVec.ofNat 33 8589934591, BitVec.ofNat 33 1, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 0] [] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 33 [] [BitVec.ofNat 33 8589934591, BitVec.ofNat 33 1, BitVec.ofNat 33 4294967295, BitVec.ofNat 33 8248133778, BitVec.ofNat 33 1, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 0, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 1, BitVec.ofNat 33 4294967296, BitVec.ofNat 33 0, BitVec.ofNat 33 0, BitVec.ofNat 33 8582230370, BitVec.ofNat 33 1, BitVec.ofNat 33 1074569848] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 33 [BitVec.ofNat 33 4294967295] [BitVec.ofNat 33 8589934591, BitVec.ofNat 33 1, BitVec.ofNat 33 7165527782] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_2 33 [BitVec.ofNat 33 4294967295, BitVec.ofNat 33 8589934591] [BitVec.ofNat 33 1] = none := by compute
+example : Spec.ivrelaxed_dot_ Choices.example_5 33 [BitVec.ofNat 33 1, BitVec.ofNat 33 4212905596, BitVec.ofNat 33 4294967295] [] = none := by compute
+example : Spec.ivshufflop_ (Shape.X LaneType.I16 (Dim.mk 8 (by decide +kernel)) (by decide +kernel)) [BitVec.ofNat 8 0, BitVec.ofNat 8 1, BitVec.ofNat 8 2] (BitVec.ofNat 128 1) (BitVec.ofNat 128 0) = none := by compute
+example : Spec.ivshufflop_ (Shape.X LaneType.I8 (Dim.mk 16 (by decide +kernel)) (by decide +kernel)) [BitVec.ofNat 8 181, BitVec.ofNat 8 1, BitVec.ofNat 8 255] (BitVec.ofNat 128 1) (BitVec.ofNat 128 170141183460469231731687303715884105727) = none := by compute
+example : Spec.ivshufflop_ (Shape.X LaneType.I16 (Dim.mk 8 (by decide +kernel)) (by decide +kernel)) [] (BitVec.ofNat 128 340282366920938463463374607431768211455) (BitVec.ofNat 128 340282366920938463463374607431768211455) = none := by compute
+example : Spec.ivshufflop_ (Shape.X LaneType.I64 (Dim.mk 2 (by decide +kernel)) (by decide +kernel)) [BitVec.ofNat 8 255] (BitVec.ofNat 128 170141183460469231731687303715884105727) (BitVec.ofNat 128 170141183460469231731687303715884105728) = none := by compute
+example : Spec.ivshufflop_ (Shape.X LaneType.F64 (Dim.mk 2 (by decide +kernel)) (by decide +kernel)) [BitVec.ofNat 8 2, BitVec.ofNat 8 183, BitVec.ofNat 8 0, BitVec.ofNat 8 255, BitVec.ofNat 8 2] (BitVec.ofNat 128 170141183460469231731687303715884105728) (BitVec.ofNat 128 0) = none := by compute
 
 end Wasm

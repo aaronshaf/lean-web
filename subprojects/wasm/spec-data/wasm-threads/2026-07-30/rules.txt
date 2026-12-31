@@ -1,0 +1,161 @@
+# What wasm-threads, version 2026-07-30, says, by its units: for all of a unit, and for each of its sentences that say what must, should or may be
+# by its place among these, how many words it has and a number of them (spec 003 FR14, spec 004 FR25).
+# `cargo xtask coverage --rules wasm-threads` writes this file.
+ConditionalSegmentInitialization: Proposal to conditionally initialize segments	all	8	bccdee8740aa1f34
+Globals: Import/Export mutable globals proposal	all	8	bccdee8740aa1f34
+Overview: Threading proposal for WebAssembly	all	40	765057c59ef3a464
+Overview: Example	all	551	c66147ff5cdbe846
+Overview: Agents and Agent Clusters	all	71	d177198152810a30
+Overview: Shared Linear Memory	all	100	ada4c69ec93991b1
+Overview: Shared Linear Memory, Resizing	all	71	72b519b6050b9130
+Overview: Shared Linear Memory, Resizing	1	14	55a6a55a06e244de
+Overview: Shared Linear Memory, Instantiation	all	125	59fec0ba8d8eb732
+Overview: Shared Linear Memory, Initializing Memory Only Once	all	94	f40435cb80d258e6
+Overview: Import/Export Mutable Globals	all	8	bccdee8740aa1f34
+Overview: New Sign-extending Operators	all	8	bccdee8740aa1f34
+Overview: Atomic Memory Accesses	all	46	1ed899df1f0ce172
+Overview: Atomic Memory Accesses, Load/Store	all	162	04537db7c3da6459
+Overview: Atomic Memory Accesses, Read-Modify-Write	all	821	bed150c39fd97985
+Overview: Atomic Memory Accesses, Compare Exchange	all	262	347e45709416616a
+Overview: Atomic Memory Accesses, Alignment	all	46	cdb9cadc7dc09e2c
+Overview: Wait and Notify operators	all	131	b8ced353956410bc
+Overview: Wait and Notify operators, Wait	all	413	3c3b3ef3bb9a5174
+Overview: Wait and Notify operators, Notify	all	160	0c65e58ce3e396f8
+Overview: Fence operator	all	51	a835349928b89fd2
+Overview: JavaScript API changes, WebAssembly.Memory Constructor	all	79	35ad5873b999bd13
+Overview: JavaScript API changes, CreateMemoryObject	all	137	76c9543e80fc2e98
+Overview: JavaScript API changes, CreateMemoryObject	1	13	e2da5ecc9b9c31dd
+Overview: JavaScript API changes, CreateMemoryObject	2	21	8ebbd7db0075a720
+Overview: JavaScript API changes, WebAssembly.Memory.prototype.grow	all	117	b8ad4f66cb7897d4
+Overview: JavaScript API changes, WebAssembly.Memory.prototype.grow	1	25	740a484cff33d7cf
+Overview: JavaScript API changes, WebAssembly.Memory.prototype.buffer	all	156	c436d86e09346cb3
+Overview: Spec Changes	all	689	d4b305616c828c55
+Overview: Spec Changes	1	13	d695008a9d4f368c
+core/appendix/changes: Change History, Release XX, Threads and Atomics	all	62	1400cf156c00881e
+core/appendix/changes: Change History, Release XX, Threads and Atomics	1	8	29721e2891535430
+core/appendix/changes: Change History, Release 2.0, Vector instructions	all	3	6b97de8623a190fa
+core/appendix/implementation: Implementation Limitations, Execution	all	80	28e8611f143ab429
+core/appendix/index-instructions: the index	all	469	ee12b6dac0859a70
+core/appendix/index-rules: Index of Semantic Rules, Execution	all	44	1646efa5acc92325
+core/appendix/index-rules: Index of Semantic Rules, Relaxed Memory Model	all	19	21ae6f1d50f3cdb1
+core/appendix/index-types: Index of Types	all	124	d03ceec1155c098c
+core/appendix/properties: Soundness, Store Validity, Host Function Instances {FITYPE~functype, FIHOSTCODE~X{hf}}	all	21	3ef74c9e2774ca3d
+core/appendix/properties: Soundness, Store Validity, Memory Instances { MITYPE~limits~UNSHARED, MIDATA~b^ast }	all	50	8c5016e285b145da
+core/appendix/properties: Soundness, Store Validity, Memory Instances { MITYPE~limits~UNSHARED, MIDATA~b^ast }	1	7	728063b26665672d
+core/appendix/properties: Soundness, Store Validity, Memory Instances { MITYPE~limits~UNSHARED, MIDATA~b^ast }	2	13	36b17e8ba3f58f4b
+core/appendix/properties: Soundness, Store Validity, Memory Instances { MITYPE~limits~SHARED }	all	30	7688e180e764bdde
+core/appendix/properties: Soundness, Store Validity, Memory Instances { MITYPE~limits~SHARED }	1	7	c5ddeb9791bd0eb4
+core/appendix/properties: Soundness, Store Validity, Module Instances moduleinst	all	121	a9bb56f6d499425d
+core/appendix/properties: Soundness, Configuration Validity	all	87	7b9c7f1d3e3a224c
+core/appendix/properties: Soundness, Configuration Validity	1	28	8b80433ac04c58a2
+core/appendix/properties: Soundness, Configuration Validity, Configurations S;P^ast	all	62	88bd08134da14033
+core/appendix/properties: Soundness, Configuration Validity, Configurations S;P^ast	1	6	1de37e5449d8260e
+core/appendix/properties: Soundness, Configuration Validity, Configurations S;P^ast	2	18	d75d18e1f7b75dc1
+core/appendix/properties: Soundness, Administrative Instructions, WAITX~memaddr.IDATA[k]~n	all	39	a7e06226a2feaa4c
+core/appendix/properties: Soundness, Administrative Instructions, WAITX~memaddr.IDATA[k]~n	1	13	cb362d5496e8a677
+core/appendix/properties: Soundness, Administrative Instructions, PERFORM~act^ast	all	20	583677e86a028d83
+core/appendix/properties: Soundness, Store Extension, Memory Instance meminst	all	7	c3e54520a11a4b63
+core/appendix/properties: Soundness, Theorems	all	176	1565a52194642f02
+core/appendix/properties: Type Soundness, Store Validity, Host Function Instances {FITYPE~deftype, FIHOSTFUNC~X{hf}}	all	148	0ce73230e657fb70
+core/appendix/properties: Type Soundness, Store Validity, Host Function Instances {FITYPE~deftype, FIHOSTFUNC~X{hf}}	1	16	323444714a3eb1d3
+core/appendix/properties: Type Soundness, Store Validity, Host Function Instances {FITYPE~deftype, FIHOSTFUNC~X{hf}}	2	28	03ff69de49ebd433
+core/appendix/properties: Type Soundness, Configuration Validity	all	81	39859c417dae0ce0
+core/appendix/properties: Type Soundness, Configuration Validity	1	31	99429d9c4a5dee49
+core/appendix/properties: Type Soundness, Configuration Validity, Configurations S;T	all	30	bc92ff22e39d4cee
+core/appendix/properties: Type Soundness, Configuration Validity, Configurations S;T	1	19	eef0ac0f52444c17
+core/appendix/properties: Type Soundness, Theorems	all	181	9c65817b771b20d2
+core/binary/instructions: Instructions, Atomic Memory Instructions	all	452	0b912924419ed90f
+core/exec/conventions: Conventions, Formal Notation	all	208	492dca16641fa0e0
+core/exec/instructions: Instructions, Memory Instructions	all	61	eda42e43dc767736
+core/exec/instructions: Instructions, Memory Instructions	1	17	ec80f49207a2ce7e
+core/exec/instructions: Instructions, Memory Instructions, tK{.}LOAD~memarg and tK{.}LOAD{N}K{_}sx~memarg	all	447	925a613d6170c8e5
+core/exec/instructions: Instructions, Memory Instructions, V128K{.}LOAD{M}K{x}N_sx~memarg	all	418	1b5658ab3d73d3ba
+core/exec/instructions: Instructions, Memory Instructions, V128K{.}LOAD{N}K{_splat}~memarg	all	363	0dc1f30bffbc25b2
+core/exec/instructions: Instructions, Memory Instructions, V128K{.}LOAD{N}K{_zero}~memarg	all	354	05442182a5a6bdca
+core/exec/instructions: Instructions, Memory Instructions, V128K{.}LOAD{N}K{_lane}~memarg~x	all	414	17ae2195ebbfb8f0
+core/exec/instructions: Instructions, Memory Instructions, tK{.}STORE~memarg and tK{.}STORE{N}~memarg	all	460	ea69b5a37e847ab2
+core/exec/instructions: Instructions, Memory Instructions, V128K{.}STORE{N}K{_lane}~memarg~x	all	382	28d164c21c8f600f
+core/exec/instructions: Instructions, Memory Instructions, MEMORYSIZE	all	163	08fefb4986935464
+core/exec/instructions: Instructions, Memory Instructions, MEMORYGROW	all	441	6ac67e0c9929c1a5
+core/exec/instructions: Instructions, Memory Instructions, MEMORYGROW	1	17	ec80f49207a2ce7e
+core/exec/instructions: Instructions, Memory Instructions, MEMORYFILL	all	337	8cec006e2c40fb53
+core/exec/instructions: Instructions, Memory Instructions, MEMORYCOPY	all	497	c9617c1e2e16aba9
+core/exec/instructions: Instructions, Memory Instructions, MEMORYINIT~x	all	418	f8b2533692af5233
+core/exec/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD({N}K{_u})^?~memarg	all	12	b9c0af4f41968f92
+core/exec/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE{N}^?~memarg	all	12	113dd0fbcc0c26f5
+core/exec/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW({N}K{_u})^?K{.}atop~memarg	all	524	e22fc685cf969d5b
+core/exec/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW({N}K{_u})^?K{.}ATCMPXCHG~memarg	all	649	c635702c430151a0
+core/exec/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICNOTIFY~memarg	all	391	8484b1be1314355c
+core/exec/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICWAIT{N}~memarg	all	435	a4f07850993dcaef
+core/exec/instructions: Instructions, Atomic Memory Instructions, WAITX~loc~n	all	99	12bd01f6bdbceb98
+core/exec/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICFENCE	all	12	eba82d2be6a7e92f
+core/exec/instructions: Instructions, Function Calls, Host Functions	all	174	9835db89b3f4ccd2
+core/exec/instructions: Instructions, Expressions	all	16	b1f437d81c4ae1b5
+core/exec/modules: Modules, External Typing, EVMEM~a	all	112	22c1e45841fd64f5
+core/exec/modules: Modules, Allocation, Memories	all	168	39be37e153683f06
+core/exec/modules: Modules, Allocation, Growing memories	all	60	ef4203faf15be8a3
+core/exec/modules: Modules, Allocation, Modules	all	624	bda1fb3b96180ca2
+core/exec/modules: Modules, Instantiation	all	692	7ec1829d6262b73c
+core/exec/relaxed: Relaxed Memory Model	all	78	b974e612496937b8
+core/exec/relaxed: Relaxed Memory Model, Preliminary Definitions	all	332	b6be0289563c5331
+core/exec/relaxed: Relaxed Memory Model, Traces	all	119	2358eb49bb7722fb
+core/exec/relaxed: Relaxed Memory Model, Traces	1	24	f5c55d6cea9db8bc
+core/exec/relaxed: Relaxed Memory Model, Consistency	all	1017	9a1c3518801e5f7e
+core/exec/relaxed: Relaxed Memory Model, Consistency	1	33	f4c6482f039a6e7a
+core/exec/relaxed: Relaxed Memory Model, Consistency	2	34	4da6361ca2133814
+core/exec/relaxed: Relaxed Memory Model, Consistency	3	27	a9a524491fd1f441
+core/exec/relaxed: Relaxed Memory Model, Consistency	4	7	0e839cc4dea0edab
+core/exec/relaxed: Relaxed Memory Model, Consistency	5	11	89786c886cde0452
+core/exec/relaxed: Relaxed Memory Model, Consistency	6	51	e6a1ebeb5072daed
+core/exec/relaxed: Relaxed Memory Model, Consistency	7	17	3bd33324ce71391d
+core/exec/runtime: Runtime Structure, Time Stamps	all	151	3ef7ed7007cf8d6c
+core/exec/runtime: Runtime Structure, Memory Instances	all	169	38bd1cd4b36d2e65
+core/exec/runtime: Runtime Structure, Administrative Instructions	all	127	4f3b07152dbd6086
+core/exec/runtime: Runtime Structure, Events	all	401	d03f6d43e6032be0
+core/exec/runtime: Runtime Structure, Events, Conventions	all	130	c3a14b03aa798999
+core/exec/runtime: Runtime Structure, Events, Configurations	all	110	0abda86f3eb1c0b2
+core/exec/runtime: Runtime Structure, Events, Convention	all	11	7b74ed97c6410c4f
+core/exec/runtime: Runtime Structure, Reduction	all	27	7ab6f04e792fac40
+core/exec/runtime: Runtime Structure, Reduction, Global Reduction	all	237	bf9fc020a4c92756
+core/exec/runtime: Runtime Structure, Reduction, Local Reduction	all	72	f8076ea29317aae5
+core/exec/runtime: Runtime Structure, Reduction, Evaluation Contexts	all	226	cde1b1b1f59b1de3
+core/exec/runtime: Runtime Structure, Configurations	all	22	8a4390f67b7d7a11
+core/syntax/instructions: Instructions, Atomic Memory Instructions	all	310	c5bb9d122add3cb7
+core/syntax/types: Types, Memory Types	all	74	61c5a19f69a9e6d2
+core/text/instructions: Instructions, Atomic Memory Instructions	all	449	449b65477319fc71
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD~memarg	all	50	9e70afc1a8b278a4
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD~memarg	2	14	378f8d5d11f844c0
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD{N}K{_u}~memarg	all	44	ba7d5a5e757701bc
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD{N}K{_u}~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICLOAD{N}K{_u}~memarg	2	8	174bf535da270217
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE~memarg	all	50	7b58c27de3114c75
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE~memarg	2	14	378f8d5d11f844c0
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE{N}~memarg	all	44	efa554b2716a40ec
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE{N}~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICSTORE{N}~memarg	2	8	174bf535da270217
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}atop~memarg	all	50	7116a99d371bbbff
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}atop~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}atop~memarg	2	14	378f8d5d11f844c0
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}atopK{_u}~memarg	all	44	0bae8888b0024313
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}atopK{_u}~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}atopK{_u}~memarg	2	8	174bf535da270217
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}ATCMPXCHG~memarg	all	50	bb549db51b224b86
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}ATCMPXCHG~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMWK{.}ATCMPXCHG~memarg	2	14	378f8d5d11f844c0
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}ATCMPXCHGK{_u}~memarg	all	44	f5a7198eb835b886
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}ATCMPXCHGK{_u}~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, tK{.}ATOMICRMW{N}K{.}ATCMPXCHGK{_u}~memarg	2	8	174bf535da270217
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICNOTIFY~memarg	all	51	5e45411ed988f8a7
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICNOTIFY~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICNOTIFY~memarg	2	8	072ba42be39a932c
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICWAIT{N}~memarg	all	54	2dc58fe78e411142
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICWAIT{N}~memarg	1	9	d8e9649a3a61f5a3
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICWAIT{N}~memarg	2	11	4ef5d10a75cb5be2
+core/valid/instructions: Instructions, Atomic Memory Instructions, MEMORYATOMICFENCE	all	36	157f581039f438f6
+core/valid/types: Types, Memory Types, limits	all	10	61e18346a69a2b5e
+js-api/index: Internal storage, Interaction of the WebAssembly Store with JavaScript	all	99	4e298b2ee126d66c
+js-api/index: The WebAssembly Namespace	all	71	ed77e070926c878c
+js-api/index: The WebAssembly Namespace, Memories	all	1384	1744e1f65e00fc2f
+js-api/index: The WebAssembly Namespace, Memories	1	24	8d51f477dd415bdd

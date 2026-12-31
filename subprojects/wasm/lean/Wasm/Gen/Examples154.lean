@@ -7,8 +7,6 @@ Examples of the generated functions, with the results of the evaluator that belo
 
 namespace Wasm
 
-example : Spec.vternop_ Choices.example_4 (Shape.X LaneType.F64 (Dim.mk 2 (by decide +kernel)) (by decide +kernel)) VTernOp.Fnn.RELAXED_MADD (BitVec.ofNat 128 170141183460469231731687303715884105728) (BitVec.ofNat 128 186989975788667483674831670246418685976) (BitVec.ofNat 128 0) = some [BitVec.ofNat 128 0] := by compute
-example : Spec.vternop_ Choices.example_1 (Shape.X LaneType.F64 (Dim.mk 2 (by decide +kernel)) (by decide +kernel)) VTernOp.Fnn.RELAXED_MADD (BitVec.ofNat 128 12502691813065336785210854358681981478) (BitVec.ofNat 128 0) (BitVec.ofNat 128 0) = some [BitVec.ofNat 128 0] := by compute
-example : Spec.vternop_ Choices.example_1 (Shape.X LaneType.F32 (Dim.mk 4 (by decide +kernel)) (by decide +kernel)) VTernOp.Fnn.RELAXED_MADD (BitVec.ofNat 128 0) (BitVec.ofNat 128 170141183460469231731687303715884105728) (BitVec.ofNat 128 170141183460469231731687303715884105727) = some [BitVec.ofNat 128 169808876501059712777343542120893382656] := by compute
+example : Spec.vternop_ Choices.example_1 (Shape.X LaneType.I32 (Dim.mk 4 (by decide +kernel)) (by decide +kernel)) VTernOp.Jnn.RELAXED_LANESELECT (BitVec.ofNat 128 298234138164231397442822207485957437624) (BitVec.ofNat 128 340282366920938463463374607431768211455) (BitVec.ofNat 128 203983183621326465380522840731414000993) = some [BitVec.ofNat 128 306884516200251363678734798379795544766] := by compute
 
 end Wasm

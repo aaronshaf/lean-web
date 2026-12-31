@@ -24,7 +24,7 @@ pub struct Source {
     pub env: Env,
     /// Calls that are examples of their functions.
     pub given: Vec<given::Call>,
-    /// Whether it is the whole language: then what the generator says of single definitions has to be true.
+    /// Whether it is the whole language, with the proposals: then what the generator says of single definitions has to be true.
     pub is_whole: bool,
 }
 
@@ -32,13 +32,18 @@ impl Source {
     /// The source as it is written.
     pub fn written(directory: &Path) -> Result<Source> {
         let texts = Source::texts(directory)?;
-        Ok(Source { given: given::calls(&texts)?, is_whole: true, ..Source::of(&texts)? })
+        Ok(Source { given: given::calls(&texts, false)?, is_whole: true, ..Source::of(&texts)? })
     }
 
     /// The source with these corrections, and with what the document defines where the source leaves a function to it.
     pub fn read(directory: &Path, corrections: &[Correction]) -> Result<Source> {
         let texts = Source::completed(directory, corrections)?;
-        Ok(Source { given: given::calls(&texts)?, is_whole: true, ..Source::of(&texts)? })
+        let has_proposals = corrections.iter().any(Correction::is_of_a_proposal);
+        Ok(Source {
+            given: given::calls(&texts, has_proposals)?,
+            is_whole: has_proposals,
+            ..Source::of(&texts)?
+        })
     }
 
     /// The files that `read` reads: each with its corrections, and with the clauses that come from the document.

@@ -66,6 +66,39 @@ inductive Spec.Bimportsec : List Byte → List Import → Prop where
       Spec.Bsection_ (Spec.Blist Spec.Bimport) 2 bs ims →
       Spec.Bimportsec bs ims
 
+/-- `Bimportitem` -/
+inductive Spec.Bimportitem : List Byte → Name × ExternType → Prop where
+  | mk {nm_2 : Name} {xt : ExternType} {bs bs_1 : List Byte} :
+      Spec.Bname bs nm_2 →
+      Spec.Bexterntype bs_1 xt →
+      Spec.Bimportitem (bs ++ bs_1) (nm_2, xt)
+
+/-- `Bimports` -/
+inductive Spec.Bimports : List Byte → List Import → Prop where
+  | import_ {im : Import} {bs : List Byte} :
+      Spec.Bimport bs im →
+      Spec.Bimports bs [im]
+  | IMPORT {nm_1 : Name} {nm_2s : List Name} {xts : List ExternType} {nm_e : Name} {bs bs_1 bs_2 : List Byte} :
+      Spec.Bname bs nm_1 →
+      Spec.Bname bs_1 nm_e →
+      nm_2s.length = xts.length →
+      Spec.Blist Spec.Bimportitem bs_2 ((List.zip nm_2s xts).map fun (nm_2, xt) => (nm_2, xt)) →
+      nm_e = [] →
+      Spec.Bimports (bs ++ bs_1 ++ [0x7F] ++ bs_2) ((List.zip nm_2s xts).map fun (nm_2_1, xt_1) => Import.IMPORT nm_1 nm_2_1 xt_1)
+  | IMPORT_2 {nm_1 : Name} {xt : ExternType} {nm_2s : List Name} {nm_e : Name} {bs bs_1 bs_2 bs_3 : List Byte} :
+      Spec.Bname bs nm_1 →
+      Spec.Bname bs_1 nm_e →
+      Spec.Bexterntype bs_2 xt →
+      Spec.Blist Spec.Bname bs_3 nm_2s →
+      nm_e = [] →
+      Spec.Bimports (bs ++ bs_1 ++ [0x7E] ++ bs_2 ++ bs_3) (nm_2s.map fun nm_2 => Import.IMPORT nm_1 nm_2 xt)
+
+/-- `Bcompactimportsec` -/
+inductive Spec.Bcompactimportsec : List Byte → List Import → Prop where
+  | mk {imss : List (List Import)} {bs : List Byte} :
+      Spec.Bsection_ (Spec.Blist Spec.Bimports) 2 bs imss →
+      Spec.Bcompactimportsec bs (Spec.concat_ imss)
+
 /-- `Bfuncsec` -/
 inductive Spec.Bfuncsec : List Byte → List TypeIdx → Prop where
   | mk {xs : List Idx} {bs : List Byte} :
@@ -296,8 +329,8 @@ inductive Spec.Bversion : List Byte → Prop where
   | mk :
       Spec.Bversion [0x01, 0x00, 0x00, 0x00]
 
-/-- `Bmodule` -/
-inductive Spec.Bmodule : List Byte → Module → Prop where
+/-- `Bmodule_` -/
+inductive Spec.Bmodule_ (BIM : List Byte → List Import → Prop) : List Byte → Module → Prop where
   | mk {types : List TypeDef} {imports : List Import} {tags : List Tag} {globals : List Global} {mems : List Mem}
       {tables : List Table} {funcs : List Func} {datas : List Data} {elems : List Elem} {start? : Option Start}
       {exports : List Export} {typeidxs : List TypeIdx} {n? : Option Nat} {exprs : List Expr}
@@ -314,7 +347,7 @@ inductive Spec.Bmodule : List Byte → Module → Prop where
       (∀ bs_2 ∈ bs_2s, Spec.Bcustomsec bs_2) →
       Spec.Btypesec bs_3 types →
       (∀ bs_4 ∈ bs_4s, Spec.Bcustomsec bs_4) →
-      Spec.Bimportsec bs_5 imports →
+      BIM bs_5 imports →
       (∀ bs_6 ∈ bs_6s, Spec.Bcustomsec bs_6) →
       Spec.Bfuncsec bs_7 typeidxs →
       (∀ bs_8 ∈ bs_8s, Spec.Bcustomsec bs_8) →
@@ -346,6 +379,18 @@ inductive Spec.Bmodule : List Byte → Module → Prop where
       exprs.length = funcs.length →
       exprs.length = typeidxs.length →
       (∀ expr_1 func locals_1 typeidx, (expr_1, func, locals_1, typeidx) ∈ List.zip exprs (List.zip funcs (List.zip localss typeidxs)) → func = Func.FUNC typeidx locals_1 expr_1) →
-      Spec.Bmodule (bs ++ bs_1 ++ bs_2s.flatten ++ bs_3 ++ bs_4s.flatten ++ bs_5 ++ bs_6s.flatten ++ bs_7 ++ bs_8s.flatten ++ bs_9 ++ bs_10s.flatten ++ bs_11 ++ bs_12s.flatten ++ bs_13 ++ bs_14s.flatten ++ bs_15 ++ bs_16s.flatten ++ bs_17 ++ bs_18s.flatten ++ bs_19 ++ bs_20s.flatten ++ bs_21 ++ bs_22s.flatten ++ bs_23 ++ bs_24s.flatten ++ bs_25 ++ bs_26s.flatten ++ bs_27 ++ bs_28s.flatten) (Module.MODULE types imports tags globals mems tables funcs datas elems start? exports)
+      Spec.Bmodule_ BIM (bs ++ bs_1 ++ bs_2s.flatten ++ bs_3 ++ bs_4s.flatten ++ bs_5 ++ bs_6s.flatten ++ bs_7 ++ bs_8s.flatten ++ bs_9 ++ bs_10s.flatten ++ bs_11 ++ bs_12s.flatten ++ bs_13 ++ bs_14s.flatten ++ bs_15 ++ bs_16s.flatten ++ bs_17 ++ bs_18s.flatten ++ bs_19 ++ bs_20s.flatten ++ bs_21 ++ bs_22s.flatten ++ bs_23 ++ bs_24s.flatten ++ bs_25 ++ bs_26s.flatten ++ bs_27 ++ bs_28s.flatten) (Module.MODULE types imports tags globals mems tables funcs datas elems start? exports)
+
+/-- `Bmodule` -/
+inductive Spec.Bmodule : List Byte → Module → Prop where
+  | mk {module_ : Module} {bs : List Byte} :
+      Spec.Bmodule_ Spec.Bimportsec bs module_ →
+      Spec.Bmodule bs module_
+
+/-- `Bcompactmodule` -/
+inductive Spec.Bcompactmodule : List Byte → Module → Prop where
+  | mk {module_ : Module} {bs : List Byte} :
+      Spec.Bmodule_ Spec.Bcompactimportsec bs module_ →
+      Spec.Bcompactmodule bs module_
 
 end Wasm

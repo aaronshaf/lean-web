@@ -8,6 +8,43 @@ set_option linter.unusedVariables false
 
 namespace Wasm
 
+/-- `%;%|-%~>%` -/
+inductive Spec.Rethrow : ExnAddr → Nat → List Instr → List Instr → Prop where
+  | here {a : Addr} {k : Nat} {vals : List Val} {l : LabelIdx} {instrs : List Instr} :
+      l.toNat = k →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.RETHROW l] ++ instrs)) (vals.map Val.toInstr ++ ([Instr.REF_EXN_ADDR a] ++ ([Instr.THROW_REF] ++ instrs)))
+  | label {a : Addr} {k : Nat} {vals : List Val} {n : Nat} {instr_0s instrs instr_1s instr's : List Instr} :
+      Spec.Rethrow a (k + 1) instrs instr's →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.LABEL n instr_0s instrs] ++ instr_1s)) (vals.map Val.toInstr ++ ([Instr.LABEL n instr_0s instr's] ++ instr_1s))
+  | handler {a : Addr} {k : Nat} {vals : List Val} {n : Nat} {catchs : List Catch} {instrs instr_1s instr's : List Instr} :
+      Spec.Rethrow a k instrs instr's →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.HANDLER n catchs instrs] ++ instr_1s)) (vals.map Val.toInstr ++ ([Instr.HANDLER n catchs instr's] ++ instr_1s))
+  | legacy {a : Addr} {k : Nat} {vals : List Val} {n : Nat} {clauses : List Clause}
+      {instrs instr_1s instr's : List Instr} :
+      Spec.Rethrow a k instrs instr's →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.LEGACY n clauses instrs] ++ instr_1s)) (vals.map Val.toInstr ++ ([Instr.LEGACY n clauses instr's] ++ instr_1s))
+  | delegate {a : Addr} {k : Nat} {vals : List Val} {n : Nat} {l : LabelIdx} {instrs instr_1s instr's : List Instr} :
+      Spec.Rethrow a k instrs instr's →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.DELEGATE n l instrs] ++ instr_1s)) (vals.map Val.toInstr ++ ([Instr.DELEGATE n l instr's] ++ instr_1s))
+  | caught {a : Addr} {k : Nat} {vals : List Val} {n : Nat} {a' : Addr} {instrs instr_1s instr's : List Instr} :
+      Spec.Rethrow a k instrs instr's →
+      Spec.Rethrow a k (vals.map Val.toInstr ++ ([Instr.CAUGHT n a' instrs] ++ instr_1s)) (vals.map Val.toInstr ++ ([Instr.CAUGHT n a' instr's] ++ instr_1s))
+
+def Spec.aligned (i : Nat) (N : Nat) : Bool :=
+  if N ≠ 0 ∧ (8 * i) % N = 0 then true
+  else false
+
+def Spec.storesize : (numtype : NumType) → StoreOp numtype → Option Nat
+  | NumType.I32, StoreOp.Inn.mk (Sz.mk n h) h_1 => some n
+  | NumType.I64, StoreOp.Inn.mk (Sz.mk n h) h_1 => some n
+  | _, _ => none
+
+def Spec.atomicsize : (numtype : NumType) → Option (StoreOp numtype) → Option Nat
+  | nt, none => some (Spec.size nt)
+  | nt, some storeop => Spec.storesize nt storeop
+
+theorem Num__of_AddrType (addrtype : AddrType) : Num_ addrtype.toNumType = uN (Spec.size addrtype.toNumType) := by cases addrtype <;> rfl
+
 theorem Num__of_NumType (numtype : NumType) : Num_ (Spec.lunpack numtype.toLaneType) = Num_ numtype := by cases numtype <;> rfl
 
 theorem Lane__of_PackType (packtype : PackType) : Lane_ packtype.toLaneType = uN (Spec.psize packtype) := by cases packtype <;> rfl
@@ -85,6 +122,12 @@ inductive Spec.Step_pure (P : Choices) : List Instr → List Instr → Prop wher
       Spec.Step_pure P [Instr.LABEL n instr's (vals.map Val.toInstr ++ [Instr.BR l] ++ instrs)] (vals.map Val.toInstr ++ [Instr.BR c])
   | br_handler {n : Nat} {catchs : List Catch} {vals : List Val} {l : LabelIdx} {instrs : List Instr} :
       Spec.Step_pure P [Instr.HANDLER n catchs (vals.map Val.toInstr ++ [Instr.BR l] ++ instrs)] (vals.map Val.toInstr ++ [Instr.BR l])
+  | br_legacy {n : Nat} {clauses : List Clause} {vals : List Val} {l : LabelIdx} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.LEGACY n clauses (vals.map Val.toInstr ++ [Instr.BR l] ++ instrs)] (vals.map Val.toInstr ++ [Instr.BR l])
+  | br_delegate {n : Nat} {l' : LabelIdx} {vals : List Val} {l : LabelIdx} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.DELEGATE n l' (vals.map Val.toInstr ++ [Instr.BR l] ++ instrs)] (vals.map Val.toInstr ++ [Instr.BR l])
+  | br_caught {n : Nat} {a : Addr} {vals : List Val} {l : LabelIdx} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.CAUGHT n a (vals.map Val.toInstr ++ [Instr.BR l] ++ instrs)] (vals.map Val.toInstr ++ [Instr.BR l])
   | br_if_true {c : Num_ NumType.I32} {l : LabelIdx} :
       c.toNat ≠ 0 →
       Spec.Step_pure P [Instr.CONST NumType.I32 c, Instr.BR_IF l] [Instr.BR l]
@@ -124,6 +167,44 @@ inductive Spec.Step_pure (P : Choices) : List Instr → List Instr → Prop wher
       Spec.Step_pure P [Instr.LABEL n instr's (vals.map Val.toInstr ++ [Instr.RETURN] ++ instrs)] (vals.map Val.toInstr ++ [Instr.RETURN])
   | return_handler {n : Nat} {catchs : List Catch} {vals : List Val} {instrs : List Instr} :
       Spec.Step_pure P [Instr.HANDLER n catchs (vals.map Val.toInstr ++ [Instr.RETURN] ++ instrs)] (vals.map Val.toInstr ++ [Instr.RETURN])
+  | return_legacy {n : Nat} {clauses : List Clause} {vals : List Val} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.LEGACY n clauses (vals.map Val.toInstr ++ [Instr.RETURN] ++ instrs)] (vals.map Val.toInstr ++ [Instr.RETURN])
+  | return_delegate {n : Nat} {l : LabelIdx} {vals : List Val} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.DELEGATE n l (vals.map Val.toInstr ++ [Instr.RETURN] ++ instrs)] (vals.map Val.toInstr ++ [Instr.RETURN])
+  | return_caught {n : Nat} {a : Addr} {vals : List Val} {instrs : List Instr} :
+      Spec.Step_pure P [Instr.CAUGHT n a (vals.map Val.toInstr ++ [Instr.RETURN] ++ instrs)] (vals.map Val.toInstr ++ [Instr.RETURN])
+  | delegating_instrs {vals : List Val} {a : Addr} {k : Nat} {instrs : List Instr} :
+      vals ≠ [] ∨ instrs ≠ [] →
+      Spec.Step_pure P (vals.map Val.toInstr ++ ([Instr.REF_EXN_ADDR a] ++ ([Instr.DELEGATING k] ++ instrs))) [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]
+  | delegating_label_zero {n : Nat} {instr's : List Instr} {a : Addr} :
+      Spec.Step_pure P [Instr.LABEL n instr's [Instr.REF_EXN_ADDR a, Instr.DELEGATING 0]] [Instr.REF_EXN_ADDR a, Instr.THROW_REF]
+  | delegating_label_succ {n : Nat} {instr's : List Instr} {a : Addr} {k : Nat} :
+      k > 0 →
+      1 ≤ k →
+      Spec.Step_pure P [Instr.LABEL n instr's [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]] [Instr.REF_EXN_ADDR a, Instr.DELEGATING (k - 1)]
+  | delegating_handler {n : Nat} {catchs : List Catch} {a : Addr} {k : Nat} :
+      Spec.Step_pure P [Instr.HANDLER n catchs [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]] [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]
+  | delegating_legacy {n : Nat} {clauses : List Clause} {a : Addr} {k : Nat} :
+      Spec.Step_pure P [Instr.LEGACY n clauses [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]] [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]
+  | delegating_delegate {n : Nat} {l : LabelIdx} {a : Addr} {k : Nat} :
+      Spec.Step_pure P [Instr.DELEGATE n l [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]] [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]
+  | delegating_caught {n : Nat} {a' a : Addr} {k : Nat} :
+      Spec.Step_pure P [Instr.CAUGHT n a' [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]] [Instr.REF_EXN_ADDR a, Instr.DELEGATING k]
+  | rethrow {n : Nat} {a : Addr} {instrs instr's : List Instr} :
+      Spec.Rethrow a 0 instrs instr's →
+      Spec.Step_pure P [Instr.CAUGHT n a instrs] [Instr.CAUGHT n a instr's]
+  | legacy_vals {n : Nat} {clauses : List Clause} {vals : List Val} :
+      Spec.Step_pure P [Instr.LEGACY n clauses (vals.map Val.toInstr)] (vals.map Val.toInstr)
+  | delegate_vals {n : Nat} {l : LabelIdx} {vals : List Val} :
+      Spec.Step_pure P [Instr.DELEGATE n l (vals.map Val.toInstr)] (vals.map Val.toInstr)
+  | caught_vals {n : Nat} {a : Addr} {vals : List Val} :
+      Spec.Step_pure P [Instr.CAUGHT n a (vals.map Val.toInstr)] (vals.map Val.toInstr)
+  | trap_legacy {n : Nat} {clauses : List Clause} :
+      Spec.Step_pure P [Instr.LEGACY n clauses [Instr.TRAP]] [Instr.TRAP]
+  | trap_delegate {n : Nat} {l : LabelIdx} :
+      Spec.Step_pure P [Instr.DELEGATE n l [Instr.TRAP]] [Instr.TRAP]
+  | trap_caught {n : Nat} {a : Addr} :
+      Spec.Step_pure P [Instr.CAUGHT n a [Instr.TRAP]] [Instr.TRAP]
   | handler_vals {n : Nat} {catchs : List Catch} {vals : List Val} :
       Spec.Step_pure P [Instr.HANDLER n catchs (vals.map Val.toInstr)] (vals.map Val.toInstr)
   | trap_instrs {vals : List Val} {instrs : List Instr} :
@@ -194,6 +275,12 @@ inductive Spec.Step_pure (P : Choices) : List Instr → List Instr → Prop wher
   | relop {nt : NumType} {c_1 c_2 : Num_ nt} {relop : RelOp nt} {c : Num_ NumType.I32} :
       Spec.relop_ nt relop c_1 c_2 = some c →
       Spec.Step_pure P [Instr.CONST nt c_1, Instr.CONST nt c_2, Instr.RELOP nt relop] [Instr.CONST NumType.I32 c]
+  | wideop {nt : NumType} {c_1 c_2 c_3 c_4 : Num_ nt} {wideop_nt : Wideop_ nt} {c_5 c_6 : Num_ nt} :
+      Spec.wideop__ nt wideop_nt c_1 c_2 c_3 c_4 = some (c_5, c_6) →
+      Spec.Step_pure P [Instr.CONST nt c_1, Instr.CONST nt c_2, Instr.CONST nt c_3, Instr.CONST nt c_4, Instr.WIDEOP nt wideop_nt] [Instr.CONST nt c_5, Instr.CONST nt c_6]
+  | extwideop {nt : NumType} {c_1 c_2 : Num_ nt} {extwideop_nt : ExtWideop_ nt} {c_5 c_6 : Num_ nt} :
+      Spec.extwideop__ nt extwideop_nt c_1 c_2 = some (c_5, c_6) →
+      Spec.Step_pure P [Instr.CONST nt c_1, Instr.CONST nt c_2, Instr.EXTWIDEOP nt extwideop_nt] [Instr.CONST nt c_5, Instr.CONST nt c_6]
   | cvtop_val {nt_1 : NumType} {c_1 : Num_ nt_1} {nt_2 : NumType} {cvtop : CvtOp nt_1 nt_2} {c : Num_ nt_2}
       {nums : List (Num_ nt_2)} :
       Spec.cvtop__ P nt_1 nt_2 cvtop c_1 = some nums →
@@ -311,6 +398,33 @@ inductive Spec.Step_pure (P : Choices) : List Instr → List Instr → Prop wher
       Spec.vcvtop__ P sh_1 sh_2 vcvtop c_1 vec →
       c = vec →
       Spec.Step_pure P [Instr.VCONST VecType.V128 c_1, Instr.VCVTOP sh_2 sh_1 vcvtop] [Instr.VCONST VecType.V128 c]
+  | atomic_unaligned_load {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {n : Nat} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) n = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.ATOMIC_LOAD inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_unaligned_store {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {n : Nat} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) n = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_STORE inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_unaligned_rmw {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {atop : Atop} {x : Idx} {ao : MemArg} {n : Nat} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) n = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_RMW inn.toNumType storeop? atop x ao] [Instr.TRAP]
+  | atomic_unaligned_cmpxchg {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c_1 c_2 : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {n : Nat} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) n = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_1, Instr.CONST inn.toNumType c_2, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_unaligned_notify {at_ : AddrType} {i : Num_ at_.toNumType} {k : Num_ NumType.I32} {x : Idx} {ao : MemArg} :
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) 32 = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 k, Instr.MEMORY_NOTIFY x ao] [Instr.TRAP]
+  | atomic_unaligned_wait {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {k : Num_ NumType.I64} {x : Idx} {ao : MemArg} :
+      ¬ Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) (Spec.size inn.toNumType) = true →
+      Spec.Step_pure P [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.CONST NumType.I64 k, Instr.MEMORY_WAIT inn.toNumType x ao] [Instr.TRAP]
 
 def Spec.blocktype_ : State → BlockType → Option InstrType
   | z, BlockType.IDX x => do
@@ -319,8 +433,6 @@ def Spec.blocktype_ : State → BlockType → Option InstrType
     let (SubType.SUB final? typeuses (CompType.FUNC t_1s t_2s)) := subtype | none
     some (InstrType.mk t_1s [] t_2s)
   | z, BlockType.RESULT t? => some (InstrType.mk [] [] t?.toList)
-
-theorem Num__of_AddrType (addrtype : AddrType) : Num_ addrtype.toNumType = uN (Spec.size addrtype.toNumType) := by cases addrtype <;> rfl
 
 theorem Num__of_AddrType_2 (addrtype : AddrType) : uN (Spec.size addrtype.toNumType) = Num_ addrtype.toNumType := by cases addrtype <;> rfl
 
@@ -364,6 +476,18 @@ inductive Spec.Step_read.before_throw_ref_handler_next : Config → Prop where
       Spec.Step_read.before_throw_ref_handler_next (Config.mk z [Instr.HANDLER n ([Catch.CATCH_ALL l] ++ catch's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]])
   | throw_ref_handler_catch_all_ref {z : State} {n : Nat} {l : LabelIdx} {catch's : List Catch} {a : Addr} :
       Spec.Step_read.before_throw_ref_handler_next (Config.mk z [Instr.HANDLER n ([Catch.CATCH_ALL_REF l] ++ catch's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]])
+
+/-- Something before `throw_ref_legacy_next` applies. -/
+inductive Spec.Step_read.before_throw_ref_legacy_next : Config → Prop where
+  | throw_ref_legacy_catch {z : State} {n : Nat} {x : Idx} {instrs : List Instr} {clause's : List Clause} {a : Addr}
+      {vals : List Val} {exninst : ExnInst} {tagaddr : TagAddr} :
+      (Spec.s z).EXNS[a]? = some exninst →
+      (Spec.f z).MODULE.TAGS[x.toNat]? = some tagaddr →
+      exninst.TAG = tagaddr →
+      vals = exninst.FIELDS →
+      Spec.Step_read.before_throw_ref_legacy_next (Config.mk z [Instr.LEGACY n ([Clause.CATCH x instrs] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]])
+  | throw_ref_legacy_catch_all {z : State} {n : Nat} {instrs : List Instr} {clause's : List Clause} {a : Addr} :
+      Spec.Step_read.before_throw_ref_legacy_next (Config.mk z [Instr.LEGACY n ([Clause.CATCH_ALL instrs] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]])
 
 /-- Something before `table_fill_zero` applies. -/
 inductive Spec.Step_read.before_table_fill_zero : Config → Prop where
@@ -464,7 +588,9 @@ inductive Spec.Step_read.before_memory_fill_succ : Config → Prop where
       (cast (Num__of_AddrType at_) i).toNat + n.toNat > meminst.BYTES.length →
       Spec.Step_read.before_memory_fill_succ (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x])
   | memory_fill_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val} {n : uN (Spec.size at_.toNumType)}
-      {x : Idx} :
+      {x : Idx} {b : Bool} :
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       n.toNat = 0 →
       Spec.Step_read.before_memory_fill_succ (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x])
 
@@ -488,7 +614,11 @@ inductive Spec.Step_read.before_memory_copy_le : Config → Prop where
       (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat > meminst.BYTES.length ∨ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat > meminst_1.BYTES.length →
       Spec.Step_read.before_memory_copy_le (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2])
   | memory_copy_zero {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} :
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool} :
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       n.toNat = 0 →
       Spec.Step_read.before_memory_copy_le (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2])
 
@@ -502,11 +632,19 @@ inductive Spec.Step_read.before_memory_copy_gt : Config → Prop where
       (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat > meminst.BYTES.length ∨ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat > meminst_1.BYTES.length →
       Spec.Step_read.before_memory_copy_gt (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2])
   | memory_copy_zero {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} :
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool} :
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       n.toNat = 0 →
       Spec.Step_read.before_memory_copy_gt (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2])
   | memory_copy_le {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} :
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool} :
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       (cast (Num__of_AddrType at_1) i_1).toNat ≤ (cast (Num__of_AddrType at_2) i_2).toNat →
       Spec.Step_read.before_memory_copy_gt (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2])
 
@@ -527,7 +665,10 @@ inductive Spec.Step_read.before_memory_init_succ : Config → Prop where
       Spec.data z y = some datainst →
       (cast (Num__of_AddrType at_) i).toNat + n.toNat > meminst.BYTES.length ∨ j.toNat + n.toNat > datainst.BYTES.length →
       Spec.Step_read.before_memory_init_succ (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y])
-  | memory_init_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32} {n : uN 32} {x y : Idx} :
+  | memory_init_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32} {n : uN 32} {x y : Idx}
+      {b : Bool} :
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       n.toNat = 0 →
       Spec.Step_read.before_memory_init_succ (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y])
 
@@ -722,6 +863,13 @@ inductive Spec.Step_read : Config → List Instr → Prop where
   | return_call_ref_handler {z : State} {k : Nat} {catchs : List Catch} {vals : List Val} {yy : TypeUse}
       {instrs : List Instr} :
       Spec.Step_read (Config.mk z [Instr.HANDLER k catchs (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy] ++ instrs)]) (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy])
+  | return_call_ref_legacy {z : State} {k : Nat} {clauses : List Clause} {vals : List Val} {yy : TypeUse}
+      {instrs : List Instr} :
+      Spec.Step_read (Config.mk z [Instr.LEGACY k clauses (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy] ++ instrs)]) (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy])
+  | return_call_ref_delegate {z : State} {k : Nat} {l : LabelIdx} {vals : List Val} {yy : TypeUse} {instrs : List Instr} :
+      Spec.Step_read (Config.mk z [Instr.DELEGATE k l (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy] ++ instrs)]) (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy])
+  | return_call_ref_caught {z : State} {k : Nat} {a : Addr} {vals : List Val} {yy : TypeUse} {instrs : List Instr} :
+      Spec.Step_read (Config.mk z [Instr.CAUGHT k a (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy] ++ instrs)]) (vals.map Val.toInstr ++ [Instr.RETURN_CALL_REF yy])
   | return_call_ref_frame_null {z : State} {k : Nat} {f : Frame} {vals : List Val} {yy : TypeUse} {instrs : List Instr} :
       Spec.Step_read (Config.mk z [Instr.FRAME k f (vals.map Val.toInstr ++ [Instr.REF_NULL_ADDR] ++ [Instr.RETURN_CALL_REF yy] ++ instrs)]) [Instr.TRAP]
   | return_call_ref_frame_addr {z : State} {k : Nat} {f : Frame} {val's : List Val} {n : Nat} {vals : List Val}
@@ -772,6 +920,38 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       t_2s.length = n →
       Spec.blocktype_ z bt = some (InstrType.mk t_1s [] t_2s) →
       Spec.Step_read (Config.mk z (vals.map Val.toInstr ++ [Instr.TRY_TABLE bt catchs instrs])) [Instr.HANDLER n catchs [Instr.LABEL n [] (vals.map Val.toInstr ++ instrs)]]
+  | try_ {z : State} {m : Nat} {vals : List Val} {bt : BlockType} {instrs : List Instr} {clauses : List Clause} {n : Nat}
+      {t_1s t_2s : List ValType} :
+      vals.length = m →
+      t_1s.length = m →
+      t_2s.length = n →
+      Spec.blocktype_ z bt = some (InstrType.mk t_1s [] t_2s) →
+      Spec.Step_read (Config.mk z (vals.map Val.toInstr ++ [Instr.TRY bt instrs clauses])) [Instr.LABEL n [] [Instr.LEGACY n clauses (vals.map Val.toInstr ++ instrs)]]
+  | try_delegate {z : State} {m : Nat} {vals : List Val} {bt : BlockType} {instrs : List Instr} {l : LabelIdx} {n : Nat}
+      {t_1s t_2s : List ValType} :
+      vals.length = m →
+      t_1s.length = m →
+      t_2s.length = n →
+      Spec.blocktype_ z bt = some (InstrType.mk t_1s [] t_2s) →
+      Spec.Step_read (Config.mk z (vals.map Val.toInstr ++ [Instr.TRY_DELEGATE bt instrs l])) [Instr.LABEL n [] [Instr.DELEGATE n l (vals.map Val.toInstr ++ instrs)]]
+  | throw_ref_caught {z : State} {n : Nat} {a' a : Addr} :
+      Spec.Step_read (Config.mk z [Instr.CAUGHT n a' [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]
+  | throw_ref_legacy_empty {z : State} {n : Nat} {a : Addr} :
+      Spec.Step_read (Config.mk z [Instr.LEGACY n [] [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]
+  | throw_ref_legacy_catch {z : State} {n : Nat} {x : Idx} {instrs : List Instr} {clause's : List Clause} {a : Addr}
+      {vals : List Val} {exninst : ExnInst} {tagaddr : TagAddr} :
+      (Spec.s z).EXNS[a]? = some exninst →
+      (Spec.f z).MODULE.TAGS[x.toNat]? = some tagaddr →
+      exninst.TAG = tagaddr →
+      vals = exninst.FIELDS →
+      Spec.Step_read (Config.mk z [Instr.LEGACY n ([Clause.CATCH x instrs] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.CAUGHT n a (vals.map Val.toInstr ++ instrs)]
+  | throw_ref_legacy_catch_all {z : State} {n : Nat} {instrs : List Instr} {clause's : List Clause} {a : Addr} :
+      Spec.Step_read (Config.mk z [Instr.LEGACY n ([Clause.CATCH_ALL instrs] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.CAUGHT n a instrs]
+  | throw_ref_legacy_next {z : State} {n : Nat} {clause : Clause} {clause's : List Clause} {a : Addr} :
+      ¬ Spec.Step_read.before_throw_ref_legacy_next (Config.mk z [Instr.LEGACY n ([clause] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) →
+      Spec.Step_read (Config.mk z [Instr.LEGACY n ([clause] ++ clause's) [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.LEGACY n clause's [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]
+  | throw_ref_delegate {z : State} {n : Nat} {l : LabelIdx} {a : Addr} :
+      Spec.Step_read (Config.mk z [Instr.DELEGATE n l [Instr.REF_EXN_ADDR a, Instr.THROW_REF]]) [Instr.REF_EXN_ADDR a, Instr.DELEGATING l.toNat]
   | local_get {z : State} {x : Idx} {val : Val} :
       Spec.local_ z x = some (some val) →
       Spec.Step_read (Config.mk z [Instr.LOCAL_GET x]) [val.toInstr]
@@ -973,7 +1153,7 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       {meminst : MemInst} :
       Spec.mem z x = some meminst →
       n.toNat * (64 * Spec.Ki) = meminst.BYTES.length →
-      meminst.TYPE = MemType.PAGE at_ lim →
+      meminst.TYPE = MemType.PAGE at_ lim none →
       Spec.Step_read (Config.mk z [Instr.MEMORY_SIZE x]) [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n)]
   | memory_fill_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val} {n : uN (Spec.size at_.toNumType)}
       {x : Idx} {meminst : MemInst} :
@@ -981,14 +1161,18 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       (cast (Num__of_AddrType at_) i).toNat + n.toNat > meminst.BYTES.length →
       Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x]) [Instr.TRAP]
   | memory_fill_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val} {n : uN (Spec.size at_.toNumType)}
-      {x : Idx} :
+      {x : Idx} {b : Bool} :
       ¬ Spec.Step_read.before_memory_fill_zero (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x]) →
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       n.toNat = 0 →
       Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x]) []
   | memory_fill_succ {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val} {n : uN (Spec.size at_.toNumType)}
-      {x : Idx} (h : Sz.mk_ok 8) (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
+      {x : Idx} {b : Bool} (h : Sz.mk_ok 8) (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
       {c c_1 c_2 c_3 : uN (Spec.size at_.toNumType)} :
       ¬ Spec.Step_read.before_memory_fill_succ (Config.mk z [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x]) →
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       uN.mk? (Spec.size at_.toNumType) (cast (Num__of_AddrType at_) i).toNat = some c →
       uN.mk? (Spec.size at_.toNumType) 1 = some c_1 →
       uN.mk? (Spec.size at_.toNumType) (Spec.iadd_ (Spec.size at_.toNumType) c c_1).toNat = some c_2 →
@@ -1003,16 +1187,24 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat > meminst.BYTES.length ∨ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat > meminst_1.BYTES.length →
       Spec.Step_read (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) [Instr.TRAP]
   | memory_copy_zero {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} :
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool} :
       ¬ Spec.Step_read.before_memory_copy_zero (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) →
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       n.toNat = 0 →
       Spec.Step_read (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) []
   | memory_copy_le {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} (h : Sz.mk_ok 8)
-      (h_1 : LoadOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h) Sx.U) (h_2 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
-      {c c_1 c_2 : uN (Spec.size at_1.toNumType)} {c_3 c_4 c_5 : uN (Spec.size at_2.toNumType)}
-      {c_6 : uN (Spec.size at'.toNumType)} :
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool}
+      (h : Sz.mk_ok 8) (h_1 : LoadOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h) Sx.U)
+      (h_2 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) {c c_1 c_2 : uN (Spec.size at_1.toNumType)}
+      {c_3 c_4 c_5 : uN (Spec.size at_2.toNumType)} {c_6 : uN (Spec.size at'.toNumType)} :
       ¬ Spec.Step_read.before_memory_copy_le (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) →
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       (cast (Num__of_AddrType at_1) i_1).toNat ≤ (cast (Num__of_AddrType at_2) i_2).toNat →
       uN.mk? (Spec.size at_1.toNumType) (cast (Num__of_AddrType at_1) i_1).toNat = some c →
       uN.mk? (Spec.size at_1.toNumType) 1 = some c_1 →
@@ -1024,11 +1216,15 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       uN.mk? (Spec.size at'.toNumType) (n.toNat - 1) = some c_6 →
       Spec.Step_read (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.LOAD NumType.I32 (some (LoadOp.Inn.mk (Sz.mk 8 h) Sx.U h_1)) x_2 Spec.memarg0, Instr.STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_2)) x_1 Spec.memarg0, Instr.CONST at_1.toNumType (cast (Num__of_AddrType_2 at_1) c_2), Instr.CONST at_2.toNumType (cast (Num__of_AddrType_2 at_2) c_5), Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') c_6), Instr.MEMORY_COPY x_1 x_2]
   | memory_copy_gt {z : State} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
-      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx}
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {b b_1 : Bool}
       {c : uN (Spec.size at_1.toNumType)} {c_1 : uN (Spec.size at_2.toNumType)} (h : Sz.mk_ok 8)
       (h_1 : LoadOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h) Sx.U) (h_2 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
       {c_2 : uN (Spec.size at'.toNumType)} :
       ¬ Spec.Step_read.before_memory_copy_gt (Config.mk z [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2]) →
+      Spec.is_shared z x_1 = some b →
+      ¬ b = true →
+      Spec.is_shared z x_2 = some b_1 →
+      ¬ b_1 = true →
       1 ≤ (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat →
       uN.mk? (Spec.size at_1.toNumType) (((cast (Num__of_AddrType at_1) i_1).toNat + n.toNat) - 1) = some c →
       1 ≤ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat →
@@ -1042,14 +1238,19 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       Spec.data z y = some datainst →
       (cast (Num__of_AddrType at_) i).toNat + n.toNat > meminst.BYTES.length ∨ j.toNat + n.toNat > datainst.BYTES.length →
       Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y]) [Instr.TRAP]
-  | memory_init_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32} {n : uN 32} {x y : Idx} :
+  | memory_init_zero {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32} {n : uN 32} {x y : Idx}
+      {b : Bool} :
       ¬ Spec.Step_read.before_memory_init_zero (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y]) →
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       n.toNat = 0 →
       Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y]) []
   | memory_init_succ {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32} {n : uN 32} {x y : Idx}
-      {datainst : DataInst} {byte : Byte} {c : uN 32} (h : Sz.mk_ok 8) (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
-      {c_1 c_2 c_3 : uN (Spec.size at_.toNumType)} {c_4 : uN 32} :
+      {b : Bool} {datainst : DataInst} {byte : Byte} {c : uN 32} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) {c_1 c_2 c_3 : uN (Spec.size at_.toNumType)} {c_4 : uN 32} :
       ¬ Spec.Step_read.before_memory_init_succ (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y]) →
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       Spec.data z y = some datainst →
       datainst.BYTES[j.toNat]? = some byte →
       uN.mk? 32 byte.toNat = some c →
@@ -1282,6 +1483,40 @@ inductive Spec.Step_read : Config → List Instr → Prop where
       1 ≤ n.toNat →
       uN.mk? 32 (n.toNat - 1) = some c_3 →
       Spec.Step_read (Config.mk z [Instr.REF_ARRAY_ADDR a, Instr.CONST NumType.I32 i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.ARRAY_INIT_DATA x y]) [Instr.REF_ARRAY_ADDR a, Instr.CONST NumType.I32 i, Spec.const consttype lit, Instr.ARRAY_SET x, Instr.REF_ARRAY_ADDR a, Instr.CONST NumType.I32 c_1, Instr.CONST NumType.I32 c_2, Instr.CONST NumType.I32 c_3, Instr.ARRAY_INIT_DATA x y]
+  | atomic_load_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N n : Nat} {meminst : MemInst} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.mem z x = some meminst →
+      (((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat : Nat) : Rat) + (N : Rat) / (8 : Rat) > (meminst.BYTES.length : Rat) →
+      Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.ATOMIC_LOAD inn.toNumType storeop? x ao]) [Instr.TRAP]
+  | atomic_load_val {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N : Nat} {c : iN N} {n : Nat}
+      {meminst : MemInst} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) N = true →
+      Spec.mem z x = some meminst →
+      8 ∣ N →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + N / 8 ≤ meminst.BYTES.length →
+      Spec.ibytes_ N c = some ((meminst.BYTES.drop ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat)).take (N / 8)) →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c = some i_1 →
+      Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.ATOMIC_LOAD inn.toNumType storeop? x ao]) [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)]
+  | memory_notify_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {k : Num_ NumType.I32} {x : Idx}
+      {ao : MemArg} {meminst : MemInst} :
+      Spec.mem z x = some meminst →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + 4 > meminst.BYTES.length →
+      Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 k, Instr.MEMORY_NOTIFY x ao]) [Instr.TRAP]
+  | memory_notify_none {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {k : Num_ NumType.I32} {x : Idx}
+      {ao : MemArg} {meminst : MemInst} :
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) 32 = true →
+      Spec.mem z x = some meminst →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + 4 ≤ meminst.BYTES.length →
+      Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 k, Instr.MEMORY_NOTIFY x ao]) [Instr.CONST NumType.I32 (BitVec.ofNat 32 0)]
+  | memory_wait_unshared {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {k : Num_ NumType.I64} {x : Idx} {ao : MemArg} {mi : MemInst} :
+      Spec.mem z x = some mi →
+      Spec.Step_read (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.CONST NumType.I64 k, Instr.MEMORY_WAIT inn.toNumType x ao]) [Instr.TRAP]
 
 theorem Num__of_Inn_2 (v : Inn) : Num_ v.toNumType = uN (Spec.size v.toNumType) := by cases v <;> rfl
 
@@ -1303,6 +1538,15 @@ inductive Spec.Step (H : Host) (P : Choices) : Config → Config → Prop where
   | ctxt_handler {z : State} {n : Nat} {catchs : List Catch} {instrs : List Instr} {z' : State} {instr's : List Instr} :
       Spec.Step H P (Config.mk z instrs) (Config.mk z' instr's) →
       Spec.Step H P (Config.mk z [Instr.HANDLER n catchs instrs]) (Config.mk z' [Instr.HANDLER n catchs instr's])
+  | ctxt_legacy {z : State} {n : Nat} {clauses : List Clause} {instrs : List Instr} {z' : State} {instr's : List Instr} :
+      Spec.Step H P (Config.mk z instrs) (Config.mk z' instr's) →
+      Spec.Step H P (Config.mk z [Instr.LEGACY n clauses instrs]) (Config.mk z' [Instr.LEGACY n clauses instr's])
+  | ctxt_delegate {z : State} {n : Nat} {l : LabelIdx} {instrs : List Instr} {z' : State} {instr's : List Instr} :
+      Spec.Step H P (Config.mk z instrs) (Config.mk z' instr's) →
+      Spec.Step H P (Config.mk z [Instr.DELEGATE n l instrs]) (Config.mk z' [Instr.DELEGATE n l instr's])
+  | ctxt_caught {z : State} {n : Nat} {a : Addr} {instrs : List Instr} {z' : State} {instr's : List Instr} :
+      Spec.Step H P (Config.mk z instrs) (Config.mk z' instr's) →
+      Spec.Step H P (Config.mk z [Instr.CAUGHT n a instrs]) (Config.mk z' [Instr.CAUGHT n a instr's])
   | ctxt_frame {s : Store} {f : Frame} {n : Nat} {f' : Frame} {instrs : List Instr} {s' : Store} {f'' : Frame}
       {instr's : List Instr} :
       Spec.Step H P (Config.mk (State.mk s f') instrs) (Config.mk (State.mk s' f'') instr's) →
@@ -1444,8 +1688,10 @@ inductive Spec.Step (H : Host) (P : Choices) : Config → Config → Prop where
       64 * Spec.Ki ∣ meminst.BYTES.length →
       uN.mk? (Spec.size at_.toNumType) (meminst.BYTES.length / (64 * Spec.Ki)) = some c →
       Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_GROW x]) (Config.mk state [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c)])
-  | memory_grow_fail {z : State} {at_ : AddrType} {n : uN (Spec.size at_.toNumType)} {x : Idx} {n_1 : Nat}
+  | memory_grow_fail {z : State} {at_ : AddrType} {n : uN (Spec.size at_.toNumType)} {x : Idx} {b : Bool} {n_1 : Nat}
       {c : uN (Spec.size at_.toNumType)} :
+      Spec.is_shared z x = some b →
+      ¬ b = true →
       Spec.inv_signed_ (Spec.size at_.toNumType) (-1) = some n_1 →
       uN.mk? (Spec.size at_.toNumType) n_1 = some c →
       Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_GROW x]) (Config.mk z [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c)])
@@ -1497,6 +1743,82 @@ inductive Spec.Step (H : Host) (P : Choices) : Config → Config → Prop where
       Spec.packfield_ zt val = some fieldval →
       Spec.with_array z a i.toNat fieldval = some state →
       Spec.Step H P (Config.mk z [Instr.REF_ARRAY_ADDR a, Instr.CONST NumType.I32 i, val.toInstr, Instr.ARRAY_SET x]) (Config.mk state [])
+  | atomic_store_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N n : Nat} {meminst : MemInst} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.mem z x = some meminst →
+      (((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat : Nat) : Rat) + (N : Rat) / (8 : Rat) > (meminst.BYTES.length : Rat) →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_STORE inn.toNumType storeop? x ao]) (Config.mk z [Instr.TRAP])
+  | atomic_store_val {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N : Nat} {bs : List Byte} {n : Nat}
+      {state : State} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) N = true →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c)) = some bs →
+      8 ∣ N →
+      Spec.with_mem z x ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) (N / 8) bs = some state →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_STORE inn.toNumType storeop? x ao]) (Config.mk state [])
+  | atomic_rmw_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {atop : Atop} {x : Idx} {ao : MemArg} {N n : Nat} {meminst : MemInst} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.mem z x = some meminst →
+      (((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat : Nat) : Rat) + (N : Rat) / (8 : Rat) > (meminst.BYTES.length : Rat) →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_RMW inn.toNumType storeop? atop x ao]) (Config.mk z [Instr.TRAP])
+  | atomic_rmw_val {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c_2 : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {atop : Atop} {x : Idx} {ao : MemArg} {N : Nat} {bs : List Byte}
+      {c_1 : Num_ inn.toNumType} {c_r : iN N} {n : Nat} {meminst : MemInst} {i_1 i_2 : iN (Spec.size inn.toNumType)}
+      {state : State} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) N = true →
+      Spec.mem z x = some meminst →
+      8 ∣ N →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + N / 8 ≤ meminst.BYTES.length →
+      Spec.ibytes_ N c_r = some ((meminst.BYTES.drop ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat)).take (N / 8)) →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      c_1 = cast (Num__of_Inn inn) i_1 →
+      Spec.atop_ (Spec.size inn.toNumType) atop (cast (Num__of_Inn_2 inn) c_1) (cast (Num__of_Inn_2 inn) c_2) = some i_2 →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N i_2) = some bs →
+      Spec.with_mem z x ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) (N / 8) bs = some state →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.ATOMIC_RMW inn.toNumType storeop? atop x ao]) (Config.mk state [Instr.CONST inn.toNumType c_1])
+  | atomic_cmpxchg_oob {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c_2 c_3 : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N n : Nat} {meminst : MemInst} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.mem z x = some meminst →
+      (((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat : Nat) : Rat) + (N : Rat) / (8 : Rat) > (meminst.BYTES.length : Rat) →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao]) (Config.mk z [Instr.TRAP])
+  | atomic_cmpxchg_same {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c_2 c_3 : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N : Nat} {bs : List Byte} {c_r : iN N}
+      {n : Nat} {meminst : MemInst} {state : State} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) N = true →
+      Spec.mem z x = some meminst →
+      8 ∣ N →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + N / 8 ≤ meminst.BYTES.length →
+      Spec.ibytes_ N c_r = some ((meminst.BYTES.drop ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat)).take (N / 8)) →
+      c_r = Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_2) →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_3)) = some bs →
+      Spec.with_mem z x ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) (N / 8) bs = some state →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao]) (Config.mk state [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)])
+  | atomic_cmpxchg_other {z : State} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {c_2 c_3 : Num_ inn.toNumType}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N : Nat} {c_r : iN N} {n : Nat}
+      {meminst : MemInst} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat) N = true →
+      Spec.mem z x = some meminst →
+      8 ∣ N →
+      (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat + N / 8 ≤ meminst.BYTES.length →
+      Spec.ibytes_ N c_r = some ((meminst.BYTES.drop ((cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat)).take (N / 8)) →
+      c_r ≠ Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_2) →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      Spec.Step H P (Config.mk z [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao]) (Config.mk z [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)])
 
 /-- `%~>*%` -/
 inductive Spec.Steps (H : Host) (P : Choices) : Config → Config → Prop where
@@ -1506,6 +1828,515 @@ inductive Spec.Steps (H : Host) (P : Choices) : Config → Config → Prop where
       Spec.Step H P (Config.mk z instrs) (Config.mk z' instr's) →
       Spec.Steps H P (Config.mk z' instr's) (Config.mk z'' instr''s) →
       Spec.Steps H P (Config.mk z instrs) (Config.mk z'' instr''s)
+
+def Spec.vloadbits : Option (VLoadOp VecType.V128) → Nat
+  | none => Spec.vsize VecType.V128
+  | some (VLoadOp.SHAPE_X (Sz.mk K h) M sx h_1) => K * M.i
+  | some (VLoadOp.SPLAT (Sz.mk N h)) => N
+  | some (VLoadOp.ZERO (Sz.mk N h) h_1) => N
+
+def Spec.alone (bs : List Byte) : State :=
+  State.mk { TAGS := [], GLOBALS := [], MEMS := [{ TYPE := MemType.PAGE AddrType.I32 (Limits.mk (BitVec.ofNat 64 0) none) none, BYTES := bs : MemInst }], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], STRUCTS := [], ARRAYS := [], EXNS := [] : Store } { LOCALS := [], MODULE := { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [0], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], EXPORTS := [] : ModuleInst } : Frame }
+
+def Spec.tearing : NumType → Nat → Nat → Option Notears
+  | NumType.I32, N, i =>
+    if N ≠ 0 ∧ (8 * i) % N = 0 ∧ N ≤ 32 then some Notears.NOTEARS
+    else none
+  | NumType.I64, N, i =>
+    if N ≠ 0 ∧ (8 * i) % N = 0 ∧ N ≤ 32 then some Notears.NOTEARS
+    else none
+  | nt, N, i => none
+
+/-- `%;%|-%:%` -/
+inductive Spec.Memlength : State → List Act → MemIdx → Nat → Prop where
+  | unshared {z : State} {x : Idx} {meminst : MemInst} :
+      Spec.mem z x = some meminst →
+      Spec.Memlength z [] x meminst.BYTES.length
+  | shared {z : State} {a : Addr} {m : Nat} {x : Idx} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      Spec.Memlength z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] x m
+
+/-- `%;%|-%%:%%` -/
+inductive Spec.Memlengths : State → List Act → MemIdx → MemIdx → Nat → Nat → Prop where
+  | one {z : State} {acts : List Act} {x : Idx} {m : Nat} :
+      Spec.Memlength z acts x m →
+      Spec.Memlengths z acts x x m m
+  | two {z : State} {act_1s act_2s : List Act} {x_1 x_2 : Idx} {m_1 m_2 : Nat} :
+      x_1 ≠ x_2 →
+      Spec.Memlength z act_1s x_1 m_1 →
+      Spec.Memlength z act_2s x_2 m_2 →
+      Spec.Memlengths z (act_1s ++ act_2s) x_1 x_2 m_1 m_2
+
+/-- `%;%|-%~>%` -/
+inductive Spec.Step_shared : State → List Act → List Instr → List Instr → Prop where
+  | load_num_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {nt : NumType} {x : Idx}
+      {ao : MemArg} {ead : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.size nt : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.LOAD nt none x ao] [Instr.TRAP]
+  | load_num_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {nt : NumType} {x : Idx} {ao : MemArg} {c : Num_ nt} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.size nt : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing nt (Spec.size nt) ead →
+      Spec.nbytes_ nt c = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.LOAD nt none x ao] [Instr.CONST nt c]
+  | load_pack_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn} {n : Nat}
+      {sx : Sx} {x : Idx} {ao : MemArg} {ead : Nat} (h : Sz.mk_ok n) (h_1 : LoadOp.Inn.mk_ok inn (Sz.mk n h) sx)
+      {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (n : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.LOAD inn.toNumType (some (cast (LoadOp_of_Inn inn) (LoadOp.Inn.mk (Sz.mk n h) sx h_1))) x ao] [Instr.TRAP]
+  | load_pack_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {n : Nat} {sx : Sx} {x : Idx} {ao : MemArg} {c : iN n} (h : Sz.mk_ok n)
+      (h_1 : LoadOp.Inn.mk_ok inn (Sz.mk n h) sx) {memaddr : MemAddr} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (n : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing inn.toNumType n ead →
+      Spec.ibytes_ n c = some bs →
+      Spec.extend__ n (Spec.size inn.toNumType) sx c = some i_1 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.LOAD inn.toNumType (some (cast (LoadOp_of_Inn inn) (LoadOp.Inn.mk (Sz.mk n h) sx h_1))) x ao] [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)]
+  | vload_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {vloadop? : Option (VLoadOp VecType.V128)} {x : Idx} {ao : MemArg} {ead N : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      N = Spec.vloadbits vloadop? →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.VLOAD VecType.V128 vloadop? x ao] [Instr.TRAP]
+  | vload_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {vloadop? : Option (VLoadOp VecType.V128)} {x : Idx} {ao : MemArg} {c : Vec_ VecType.V128} {N : Nat}
+      {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      N = Spec.vloadbits vloadop? →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      8 * bs.length = N →
+      Spec.Step_read (Config.mk (Spec.alone bs) [Instr.CONST NumType.I32 (BitVec.ofNat 32 0), Instr.VLOAD VecType.V128 vloadop? (BitVec.ofNat 32 0) Spec.memarg0]) [Instr.VCONST VecType.V128 c] →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType i, Instr.VLOAD VecType.V128 vloadop? x ao] [Instr.VCONST VecType.V128 c]
+  | vload_lane_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {c_1 : Vec_ VecType.V128}
+      {N : Nat} {x : Idx} {ao : MemArg} {j : LaneIdx} {ead : Nat} (h : Sz.mk_ok N) {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c_1, Instr.VLOAD_LANE VecType.V128 (Sz.mk N h) x ao j] [Instr.TRAP]
+  | vload_lane_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {c_1 : Vec_ VecType.V128} {N : Nat} {x : Idx} {ao : MemArg} {j : LaneIdx} {c : Vec_ VecType.V128} (h : Sz.mk_ok N)
+      {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      8 * bs.length = N →
+      Spec.Step_read (Config.mk (Spec.alone bs) [Instr.CONST NumType.I32 (BitVec.ofNat 32 0), Instr.VCONST VecType.V128 c_1, Instr.VLOAD_LANE VecType.V128 (Sz.mk N h) (BitVec.ofNat 32 0) Spec.memarg0 j]) [Instr.VCONST VecType.V128 c] →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c_1, Instr.VLOAD_LANE VecType.V128 (Sz.mk N h) x ao j] [Instr.VCONST VecType.V128 c]
+  | store_num_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {nt : NumType} {c : Num_ nt}
+      {x : Idx} {ao : MemArg} {ead : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.size nt : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST nt c, Instr.STORE nt none x ao] [Instr.TRAP]
+  | store_num_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {nt : NumType} {c : Num_ nt} {x : Idx} {ao : MemArg} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.size nt : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing nt (Spec.size nt) ead →
+      Spec.nbytes_ nt c = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.AWR Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.CONST nt c, Instr.STORE nt none x ao] []
+  | store_pack_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {c : Num_ inn.toNumType} {n : Nat} {x : Idx} {ao : MemArg} {ead : Nat} (h : Sz.mk_ok n)
+      (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk n h)) {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (n : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.STORE inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk n h) h_1))) x ao] [Instr.TRAP]
+  | store_pack_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType} {n : Nat} {x : Idx} {ao : MemArg} (h : Sz.mk_ok n)
+      (h_1 : StoreOp.Inn.mk_ok inn (Sz.mk n h)) {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (n : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing inn.toNumType n ead →
+      Spec.ibytes_ n (Spec.wrap__ (Spec.size inn.toNumType) n (cast (Num__of_Inn_2 inn) c)) = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.AWR Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.STORE inn.toNumType (some (cast (StoreOp_of_Inn inn) (StoreOp.Inn.mk (Sz.mk n h) h_1))) x ao] []
+  | vstore_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {c : Vec_ VecType.V128}
+      {x : Idx} {ao : MemArg} {ead : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.vsize VecType.V128 : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c, Instr.VSTORE VecType.V128 x ao] [Instr.TRAP]
+  | vstore_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {c : Vec_ VecType.V128} {x : Idx} {ao : MemArg} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (Spec.vsize VecType.V128 : Rat) / (8 : Rat) ≤ (m : Rat) →
+      Spec.vbytes_ VecType.V128 c = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.AWR Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c, Instr.VSTORE VecType.V128 x ao] []
+  | vstore_lane_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {c : Vec_ VecType.V128}
+      {N : Nat} {x : Idx} {ao : MemArg} {j : LaneIdx} {ead : Nat} (h : Sz.mk_ok N) {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c, Instr.VSTORE_LANE VecType.V128 (Sz.mk N h) x ao j] [Instr.TRAP]
+  | vstore_lane_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {c : Vec_ VecType.V128} {N : Nat} {x : Idx} {ao : MemArg} {j : LaneIdx} {jnn : Jnn} {M : Dim} (h : Sz.mk_ok N)
+      {memaddr : MemAddr} (h_1 : Shape.X_ok jnn.toLaneType M)
+      {lanes : List (Lane_ (Spec.lanetype (Shape.X jnn.toLaneType M h_1)))}
+      {lane : Lane_ (Spec.lanetype (Shape.X jnn.toLaneType M h_1))} {c_1 : uN N} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      N = Spec.jsize jnn →
+      N ≠ 0 →
+      (M.i : Rat) = (128 : Rat) / (N : Rat) →
+      Spec.lanes_ (Shape.X jnn.toLaneType M h_1) c = some lanes →
+      lanes[j.toNat]? = some lane →
+      uN.mk? N (cast (Lane__of_Jnn jnn) lane).toNat = some c_1 →
+      Spec.ibytes_ N c_1 = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.AWR Ord.UNORD (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType i, Instr.VCONST VecType.V128 c, Instr.VSTORE_LANE VecType.V128 (Sz.mk N h) x ao j] []
+  | memory_size {z : State} {a : Addr} {m : Nat} {x : Idx} {at_ : AddrType} {n : uN (Spec.size at_.toNumType)}
+      {lim : Limits} {share? : Option Share} {memaddr : MemAddr} {meminst : MemInst} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (Spec.sof z).MEMS[a]? = some meminst →
+      meminst.TYPE = MemType.PAGE at_ lim share? →
+      n.toNat * (64 * Spec.Ki) = m →
+      Spec.Step_shared z [Act.ARD Ord.SEQCST (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.MEMORY_SIZE x] [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n)]
+  | memory_grow_succeed {z : State} {a : Addr} {m m' : Nat} {bs : List Byte} {at_ : AddrType}
+      {n : uN (Spec.size at_.toNumType)} {x : Idx} {k : Num_ at_.toNumType} {i j : U64} {share? : Option Share}
+      {memaddr : MemAddr} {meminst : MemInst} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      m' = m + n.toNat * (64 * Spec.Ki) →
+      (bs.map fun b => b.toNat) = List.replicate (n.toNat * (64 * Spec.Ki)) 0 →
+      (cast (Num__of_AddrType at_) k).toNat * (64 * Spec.Ki) = m →
+      (Spec.sof z).MEMS[a]? = some meminst →
+      meminst.TYPE = MemType.PAGE at_ (Limits.mk i (some j)) share? →
+      (cast (Num__of_AddrType at_) k).toNat + n.toNat ≤ j.toNat →
+      Spec.Step_shared z [Act.ARMW (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) (StoreVal.LENGTH m'), Act.AWR Ord.UNORD (Location.LOC (Region.DATA a) m) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_GROW x] [Instr.CONST at_.toNumType k]
+  | memory_grow_fail {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {n : uN (Spec.size at_.toNumType)} {x : Idx}
+      {memaddr : MemAddr} {n_1 : Nat} {c : uN (Spec.size at_.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      Spec.inv_signed_ (Spec.size at_.toNumType) (-1) = some n_1 →
+      uN.mk? (Spec.size at_.toNumType) n_1 = some c →
+      Spec.Step_shared z [Act.ARD Ord.SEQCST (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_GROW x] [Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c)]
+  | memory_fill_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val}
+      {n : uN (Spec.size at_.toNumType)} {x : Idx} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat > m →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x] [Instr.TRAP]
+  | memory_fill_zero {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val}
+      {n : uN (Spec.size at_.toNumType)} {x : Idx} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat ≤ m →
+      n.toNat = 0 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x] []
+  | memory_fill_succ {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {val : Val}
+      {n : uN (Spec.size at_.toNumType)} {x : Idx} {memaddr : MemAddr} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) {c c_1 c_2 c_3 : uN (Spec.size at_.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat ≤ m →
+      n.toNat > 0 →
+      uN.mk? (Spec.size at_.toNumType) (cast (Num__of_AddrType at_) i).toNat = some c →
+      uN.mk? (Spec.size at_.toNumType) 1 = some c_1 →
+      uN.mk? (Spec.size at_.toNumType) (Spec.iadd_ (Spec.size at_.toNumType) c c_1).toNat = some c_2 →
+      1 ≤ n.toNat →
+      uN.mk? (Spec.size at_.toNumType) (n.toNat - 1) = some c_3 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) n), Instr.MEMORY_FILL x] [Instr.CONST at_.toNumType i, val.toInstr, Instr.STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x Spec.memarg0, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c_2), val.toInstr, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c_3), Instr.MEMORY_FILL x]
+  | memory_copy_oob {z : State} {acts : List Act} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {m_1 m_2 : Nat}
+      {b b_1 : Bool} :
+      Spec.is_shared z x_1 = some b →
+      Spec.is_shared z x_2 = some b_1 →
+      b = true ∨ b_1 = true →
+      Spec.Memlengths z acts x_1 x_2 m_1 m_2 →
+      (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat > m_1 ∨ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat > m_2 →
+      Spec.Step_shared z acts [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2] [Instr.TRAP]
+  | memory_copy_zero {z : State} {acts : List Act} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {m_1 m_2 : Nat}
+      {b b_1 : Bool} :
+      Spec.is_shared z x_1 = some b →
+      Spec.is_shared z x_2 = some b_1 →
+      b = true ∨ b_1 = true →
+      Spec.Memlengths z acts x_1 x_2 m_1 m_2 →
+      (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat ≤ m_1 →
+      (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat ≤ m_2 →
+      n.toNat = 0 →
+      Spec.Step_shared z acts [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2] []
+  | memory_copy_le {z : State} {acts : List Act} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {m_1 m_2 : Nat}
+      {b b_1 : Bool} (h : Sz.mk_ok 8) (h_1 : LoadOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h) Sx.U)
+      (h_2 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) {c c_1 c_2 : uN (Spec.size at_1.toNumType)}
+      {c_3 c_4 c_5 : uN (Spec.size at_2.toNumType)} {c_6 : uN (Spec.size at'.toNumType)} :
+      Spec.is_shared z x_1 = some b →
+      Spec.is_shared z x_2 = some b_1 →
+      b = true ∨ b_1 = true →
+      Spec.Memlengths z acts x_1 x_2 m_1 m_2 →
+      (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat ≤ m_1 →
+      (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat ≤ m_2 →
+      n.toNat > 0 →
+      (cast (Num__of_AddrType at_1) i_1).toNat ≤ (cast (Num__of_AddrType at_2) i_2).toNat →
+      uN.mk? (Spec.size at_1.toNumType) (cast (Num__of_AddrType at_1) i_1).toNat = some c →
+      uN.mk? (Spec.size at_1.toNumType) 1 = some c_1 →
+      uN.mk? (Spec.size at_1.toNumType) (Spec.iadd_ (Spec.size at_1.toNumType) c c_1).toNat = some c_2 →
+      uN.mk? (Spec.size at_2.toNumType) (cast (Num__of_AddrType at_2) i_2).toNat = some c_3 →
+      uN.mk? (Spec.size at_2.toNumType) 1 = some c_4 →
+      uN.mk? (Spec.size at_2.toNumType) (Spec.iadd_ (Spec.size at_2.toNumType) c_3 c_4).toNat = some c_5 →
+      1 ≤ n.toNat →
+      uN.mk? (Spec.size at'.toNumType) (n.toNat - 1) = some c_6 →
+      Spec.Step_shared z acts [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2] [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.LOAD NumType.I32 (some (LoadOp.Inn.mk (Sz.mk 8 h) Sx.U h_1)) x_2 Spec.memarg0, Instr.STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_2)) x_1 Spec.memarg0, Instr.CONST at_1.toNumType (cast (Num__of_AddrType_2 at_1) c_2), Instr.CONST at_2.toNumType (cast (Num__of_AddrType_2 at_2) c_5), Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') c_6), Instr.MEMORY_COPY x_1 x_2]
+  | memory_copy_gt {z : State} {acts : List Act} {at_1 : AddrType} {i_1 : Num_ at_1.toNumType} {at_2 : AddrType}
+      {i_2 : Num_ at_2.toNumType} {at' : AddrType} {n : uN (Spec.size at'.toNumType)} {x_1 x_2 : Idx} {m_1 m_2 : Nat}
+      {b b_1 : Bool} {c : uN (Spec.size at_1.toNumType)} {c_1 : uN (Spec.size at_2.toNumType)} (h : Sz.mk_ok 8)
+      (h_1 : LoadOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h) Sx.U) (h_2 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h))
+      {c_2 : uN (Spec.size at'.toNumType)} :
+      Spec.is_shared z x_1 = some b →
+      Spec.is_shared z x_2 = some b_1 →
+      b = true ∨ b_1 = true →
+      Spec.Memlengths z acts x_1 x_2 m_1 m_2 →
+      (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat ≤ m_1 →
+      (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat ≤ m_2 →
+      n.toNat > 0 →
+      (cast (Num__of_AddrType at_1) i_1).toNat > (cast (Num__of_AddrType at_2) i_2).toNat →
+      1 ≤ (cast (Num__of_AddrType at_1) i_1).toNat + n.toNat →
+      uN.mk? (Spec.size at_1.toNumType) (((cast (Num__of_AddrType at_1) i_1).toNat + n.toNat) - 1) = some c →
+      1 ≤ (cast (Num__of_AddrType at_2) i_2).toNat + n.toNat →
+      uN.mk? (Spec.size at_2.toNumType) (((cast (Num__of_AddrType at_2) i_2).toNat + n.toNat) - 1) = some c_1 →
+      1 ≤ n.toNat →
+      uN.mk? (Spec.size at'.toNumType) (n.toNat - 1) = some c_2 →
+      Spec.Step_shared z acts [Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') n), Instr.MEMORY_COPY x_1 x_2] [Instr.CONST at_1.toNumType (cast (Num__of_AddrType_2 at_1) c), Instr.CONST at_2.toNumType (cast (Num__of_AddrType_2 at_2) c_1), Instr.LOAD NumType.I32 (some (LoadOp.Inn.mk (Sz.mk 8 h) Sx.U h_1)) x_2 Spec.memarg0, Instr.STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_2)) x_1 Spec.memarg0, Instr.CONST at_1.toNumType i_1, Instr.CONST at_2.toNumType i_2, Instr.CONST at'.toNumType (cast (Num__of_AddrType_2 at') c_2), Instr.MEMORY_COPY x_1 x_2]
+  | memory_init_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32}
+      {n : uN 32} {x y : Idx} {memaddr : MemAddr} {datainst : DataInst} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      Spec.data z y = some datainst →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat > m ∨ j.toNat + n.toNat > datainst.BYTES.length →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y] [Instr.TRAP]
+  | memory_init_zero {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32}
+      {n : uN 32} {x y : Idx} {memaddr : MemAddr} {datainst : DataInst} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat ≤ m →
+      Spec.data z y = some datainst →
+      j.toNat + n.toNat ≤ datainst.BYTES.length →
+      n.toNat = 0 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y] []
+  | memory_init_succ {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {j : Num_ NumType.I32}
+      {n : uN 32} {x y : Idx} {memaddr : MemAddr} {datainst : DataInst} {byte : Byte} {c : uN 32} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) {c_1 c_2 c_3 : uN (Spec.size at_.toNumType)} {c_4 : uN 32} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      (cast (Num__of_AddrType at_) i).toNat + n.toNat ≤ m →
+      Spec.data z y = some datainst →
+      j.toNat + n.toNat ≤ datainst.BYTES.length →
+      n.toNat > 0 →
+      datainst.BYTES[j.toNat]? = some byte →
+      uN.mk? 32 byte.toNat = some c →
+      uN.mk? (Spec.size at_.toNumType) (cast (Num__of_AddrType at_) i).toNat = some c_1 →
+      uN.mk? (Spec.size at_.toNumType) 1 = some c_2 →
+      uN.mk? (Spec.size at_.toNumType) (Spec.iadd_ (Spec.size at_.toNumType) c_1 c_2).toNat = some c_3 →
+      1 ≤ n.toNat →
+      uN.mk? 32 (n.toNat - 1) = some c_4 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 j, Instr.CONST NumType.I32 n, Instr.MEMORY_INIT x y] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 c, Instr.STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x Spec.memarg0, Instr.CONST at_.toNumType (cast (Num__of_AddrType_2 at_) c_3), Instr.CONST NumType.I32 (Spec.iadd_ 32 j (BitVec.ofNat 32 1)), Instr.CONST NumType.I32 c_4, Instr.MEMORY_INIT x y]
+  | atomic_load_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {ead N : Nat} {memaddr : MemAddr} {n : Nat} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.ATOMIC_LOAD inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_load_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {N : Nat}
+      {c : iN N} {memaddr : MemAddr} {n : Nat} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing inn.toNumType N ead →
+      Spec.ibytes_ N c = some bs →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c = some i_1 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.SEQCST (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.ATOMIC_LOAD inn.toNumType storeop? x ao] [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)]
+  | atomic_store_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {c : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {ead N : Nat}
+      {memaddr : MemAddr} {n : Nat} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_STORE inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_store_val {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {notears? : Option Notears} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)} {x : Idx}
+      {ao : MemArg} {N : Nat} {memaddr : MemAddr} {n : Nat} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      notears? = Spec.tearing inn.toNumType N ead →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c)) = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.AWR Ord.SEQCST (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) notears?] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_STORE inn.toNumType storeop? x ao] []
+  | atomic_rmw_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {c : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)} {atop : Atop} {x : Idx} {ao : MemArg}
+      {ead N : Nat} {memaddr : MemAddr} {n : Nat} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.ATOMIC_RMW inn.toNumType storeop? atop x ao] [Instr.TRAP]
+  | atomic_rmw_val {z : State} {a : Addr} {m ead : Nat} {b_rs b_ws : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {inn : Inn} {c_2 : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)} {atop : Atop} {x : Idx}
+      {ao : MemArg} {c_1 : Num_ inn.toNumType} {N : Nat} {c_r : iN N} {memaddr : MemAddr} {n : Nat}
+      {i_1 i_2 : iN (Spec.size inn.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      Spec.ibytes_ N c_r = some b_rs →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      c_1 = cast (Num__of_Inn inn) i_1 →
+      Spec.atop_ (Spec.size inn.toNumType) atop (cast (Num__of_Inn_2 inn) c_1) (cast (Num__of_Inn_2 inn) c_2) = some i_2 →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N i_2) = some b_ws →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARMW (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT b_rs) (StoreVal.CONTENT b_ws)] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.ATOMIC_RMW inn.toNumType storeop? atop x ao] [Instr.CONST inn.toNumType c_1]
+  | atomic_cmpxchg_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {c_2 c_3 : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)} {x : Idx} {ao : MemArg} {ead N : Nat}
+      {memaddr : MemAddr} {n : Nat} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao] [Instr.TRAP]
+  | atomic_cmpxchg_same {z : State} {a : Addr} {m ead : Nat} {b_rs b_ws : List Byte} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {c_2 c_3 : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)}
+      {x : Idx} {ao : MemArg} {N : Nat} {c_r : iN N} {memaddr : MemAddr} {n : Nat} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      Spec.ibytes_ N c_r = some b_rs →
+      c_r = Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_2) →
+      Spec.ibytes_ N (Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_3)) = some b_ws →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARMW (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT b_rs) (StoreVal.CONTENT b_ws)] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao] [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)]
+  | atomic_cmpxchg_other {z : State} {a : Addr} {m ead : Nat} {b_rs : List Byte} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {c_2 c_3 : Num_ inn.toNumType} {storeop? : Option (StoreOp inn.toNumType)}
+      {x : Idx} {ao : MemArg} {N : Nat} {c_r : iN N} {memaddr : MemAddr} {n : Nat} {i_1 : iN (Spec.size inn.toNumType)} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.atomicsize inn.toNumType storeop? = some n →
+      N = n →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      Spec.ibytes_ N c_r = some b_rs →
+      c_r ≠ Spec.wrap__ (Spec.size inn.toNumType) N (cast (Num__of_Inn_2 inn) c_2) →
+      Spec.extend__ N (Spec.size inn.toNumType) Sx.U c_r = some i_1 →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.SEQCST (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT b_rs) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c_2, Instr.CONST inn.toNumType c_3, Instr.ATOMIC_CMPXCHG inn.toNumType storeop? x ao] [Instr.CONST inn.toNumType (cast (Num__of_Inn inn) i_1)]
+  | memory_notify_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {k : Num_ NumType.I32}
+      {x : Idx} {ao : MemArg} {ead : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      ead + 4 > m →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 k, Instr.MEMORY_NOTIFY x ao] [Instr.TRAP]
+  | memory_notify_some {z : State} {a : Addr} {m ead : Nat} {n n' : uN 32} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {x : Idx} {ao : MemArg} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      Spec.aligned ead 32 = true →
+      ead + 4 ≤ m →
+      n.toNat ≤ n'.toNat →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ANOTIFY (Location.LOC (Region.DATA a) ead) n.toNat n'.toNat] [Instr.CONST at_.toNumType i, Instr.CONST NumType.I32 n', Instr.MEMORY_NOTIFY x ao] [Instr.CONST NumType.I32 n]
+  | memory_wait_oob {z : State} {a : Addr} {m : Nat} {at_ : AddrType} {i : Num_ at_.toNumType} {inn : Inn}
+      {c : Num_ inn.toNumType} {k : Num_ NumType.I64} {x : Idx} {ao : MemArg} {ead N : Nat} {memaddr : MemAddr} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      N = Spec.size inn.toNumType →
+      (ead : Rat) + (N : Rat) / (8 : Rat) > (m : Rat) →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.CONST NumType.I64 k, Instr.MEMORY_WAIT inn.toNumType x ao] [Instr.TRAP]
+  | memory_wait_same {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {n : uN 64} {at_ : AddrType}
+      {i : Num_ at_.toNumType} {inn : Inn} {c : Num_ inn.toNumType} {x : Idx} {ao : MemArg} {N : Nat} {n_1 : Int}
+      {memaddr : MemAddr} {c_1 : uN N} :
+      Spec.signed_ 64 n.toNat = some n_1 →
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      N = Spec.size inn.toNumType →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      uN.mk? N (cast (Num__of_Inn_2 inn) c).toNat = some c_1 →
+      Spec.ibytes_ N c_1 = some bs →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.SEQCST (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none, Act.AWAIT (Location.LOC (Region.DATA a) ead) n_1] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.CONST NumType.I64 n, Instr.MEMORY_WAIT inn.toNumType x ao] [Instr.WAITX (Location.LOC (Region.DATA a) ead) n]
+  | memory_wait_other {z : State} {a : Addr} {m ead : Nat} {bs : List Byte} {at_ : AddrType} {i : Num_ at_.toNumType}
+      {inn : Inn} {c : Num_ inn.toNumType} {k : Num_ NumType.I64} {x : Idx} {ao : MemArg} {N : Nat} {memaddr : MemAddr}
+      {c_1 : uN N} {bytes : List Byte} :
+      Spec.sharedmem z x = some memaddr →
+      a = memaddr →
+      ead = (cast (Num__of_AddrType at_) i).toNat + ao.OFFSET.toNat →
+      N = Spec.size inn.toNumType →
+      Spec.aligned ead N = true →
+      (ead : Rat) + (N : Rat) / (8 : Rat) ≤ (m : Rat) →
+      8 * bs.length = N →
+      uN.mk? N (cast (Num__of_Inn_2 inn) c).toNat = some c_1 →
+      Spec.ibytes_ N c_1 = some bytes →
+      bs ≠ bytes →
+      Spec.Step_shared z [Act.ARD Ord.UNORD (Location.LOC (Region.LEN a) 0) (StoreVal.LENGTH m) none, Act.ARD Ord.SEQCST (Location.LOC (Region.DATA a) ead) (StoreVal.CONTENT bs) none] [Instr.CONST at_.toNumType i, Instr.CONST inn.toNumType c, Instr.CONST NumType.I64 k, Instr.MEMORY_WAIT inn.toNumType x ao] [Instr.CONST NumType.I32 (BitVec.ofNat 32 1)]
+  | waitx_woken {z : State} {location : Location} {k : U64} :
+      Spec.Step_shared z [Act.AWOKEN location] [Instr.WAITX location k] [Instr.CONST NumType.I32 (BitVec.ofNat 32 0)]
+  | waitx_timeout {z : State} {location : Location} {k : U64} {n : Int} :
+      Spec.signed_ 64 k.toNat = some n →
+      n ≥ (0 : Int) →
+      Spec.Step_shared z [Act.ATIMEOUT location] [Instr.WAITX location k] [Instr.CONST NumType.I32 (BitVec.ofNat 32 2)]
+  | waitx_stay {z : State} {location : Location} {k : U64} :
+      Spec.Step_shared z [] [Instr.WAITX location k] [Instr.WAITX location k]
+  | atomic_fence {z : State} :
+      Spec.Step_shared z [Act.AFENCE] [Instr.ATOMIC_FENCE] []
+  | perform {z : State} {acts : List Act} :
+      Spec.Step_shared z acts [Instr.PERFORM acts] []
 
 /-- `%;%~>*%;%` -/
 inductive Spec.Eval_expr (H : Host) (P : Choices) : State → Expr → State → List Val → Prop where

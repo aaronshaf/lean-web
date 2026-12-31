@@ -16,8 +16,8 @@ open Binary
 
 /-- spec 016 FR2: "the attribute grammar implicitly defines a *decoding* function": bytes are one module at most. -/
 theorem module_is_unique {bs : List Byte} {m m' : Module} (g : Spec.Bmodule bs m) (g' : Spec.Bmodule bs m') : m = m' := by
-  have e := decode_iff (a := ⟨bs.toArray⟩).mpr (by simpa using g)
-  have e' := decode_iff (a := ⟨bs.toArray⟩).mpr (by simpa using g')
+  have e := decodeAll_iff (compact := false) (limits := {}) (a := ⟨bs.toArray⟩).mpr ⟨by simpa using module_iff.mp g, nofun⟩
+  have e' := decodeAll_iff (compact := false) (limits := {}) (a := ⟨bs.toArray⟩).mpr ⟨by simpa using module_iff.mp g', nofun⟩
   exact Except.ok.inj (e.symm.trans e')
 
 /-- An instruction, with all bytes that are left. -/
@@ -519,14 +519,14 @@ theorem code_has_its_size {bs : List Byte} {c : Code} (g : Spec.Bcode bs c) :
 preamble and `Sections`, which has a place for custom sections before, between and behind the others, and each other one once, in the order of `parts`. -/
 theorem module_is_its_sections {bs : List Byte} {m : Module} :
     Spec.Bmodule bs m ↔ ∃ rest c, bs = magic ++ (version ++ rest) ∧ Sections parts rest c ∧ c.module = .ok m :=
-  ⟨sections_of_module, by rintro ⟨_, _, rfl, s, e⟩; exact module_of_sections s e⟩
+  module_iff.trans ⟨sections_of_module, by rintro ⟨_, _, rfl, s, e⟩; exact module_of_sections s e⟩
 
 /-- Why bytes are no module, if they are none. -/
 def errorOf (bytes : ByteArray) : Option Binary.Error := match decode bytes with
   | .ok _ => none
   | .error e => some e
 
-theorem errorOf_none {bytes : ByteArray} : errorOf bytes = none ↔ ∃ m, Spec.Bmodule bytes.data.toList m := by
+theorem errorOf_none {bytes : ByteArray} : errorOf bytes = none ↔ ∃ m, Spec.Bmodule bytes.data.toList m ∧ m.IsRelease := by
   unfold errorOf
   cases e : decode bytes with
   | ok m => exact iff_of_true rfl ⟨m, decode_iff.mp e⟩

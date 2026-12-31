@@ -113,6 +113,6 @@ theorem instructions_can_be_folded : Spec.Tfoldedinstr_ I ["(", "unreachable", "
 /-- spec 016 FR2: a folded instruction is in brackets. -/
 theorem folded_instructions_have_brackets {s : List String} {instrs : List Instr} (h : Spec.Tfoldedinstr_ I s instrs) :
     s.head? = some "(" ∧ s.getLast? = some ")" := by
-  cases h <;> exact ⟨rfl, List.getLast?_concat ..⟩
+  cases h <;> first | exact ⟨rfl, List.getLast?_concat ..⟩ | exact ⟨rfl, by rw [List.getLast?_append]; rfl⟩
 
 end Wasm.Test

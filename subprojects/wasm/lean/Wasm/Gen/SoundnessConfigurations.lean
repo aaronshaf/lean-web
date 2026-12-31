@@ -14,7 +14,7 @@ inductive Spec.Localval_ok : Store → Option Val → LocalType → Prop where
       Spec.Val_ok s val t →
       Spec.Localval_ok s (some val) (LocalType.mk Init.SET t)
   | unset {s : Store} {t : ValType} :
-      Spec.Valtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } t →
+      Spec.Valtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } t →
       Spec.Localval_ok s none (LocalType.mk Init.UNSET t)
 
 /-- `%|-%:%` -/
@@ -26,15 +26,15 @@ inductive Spec.Datainst_ok : Store → DataInst → DataType → Prop where
 /-- `%|-%:%` -/
 inductive Spec.Eleminst_ok : Store → ElemInst → ElemType → Prop where
   | mk {s : Store} {rt : RefType} {refs : List Ref} :
-      Spec.Reftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } rt →
+      Spec.Reftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } rt →
       (∀ ref ∈ refs, Spec.Ref_ok s ref rt) →
       refs.length < 2 ^ 32 →
       Spec.Eleminst_ok s { TYPE := rt, REFS := refs : ElemInst } rt
 
 /-- `%|-%:OK` -/
 inductive Spec.Exportinst_ok : Store → ExportInst → Prop where
-  | mk {s : Store} {nm : Name} {xa : ExternAddr} {xt : ExternType} :
-      Spec.Externaddr_ok s xa xt →
+  | mk {s : Store} {nm : Name} {xa : ExternAddr} {acts : List Act} {xt : ExternType} :
+      Spec.Externaddr_act s acts xa xt →
       Spec.Exportinst_ok s { NAME := nm, ADDR := xa : ExportInst }
 
 /-- `%|-%:%` -/
@@ -43,17 +43,19 @@ inductive Spec.Moduleinst_ok : Store → ModuleInst → Context → Prop where
       {memaddrs : List MemAddr} {tableaddrs : List TableAddr} {funcaddrs : List FuncAddr} {dataaddrs : List DataAddr}
       {elemaddrs : List ElemAddr} {exportinsts : List ExportInst} {tagtypes : List TagType}
       {globaltypes : List GlobalType} {memtypes : List MemType} {tabletypes : List TableType} {deftype_Fs : List DefType}
-      {datatypes : List DataType} {elemtypes : List ElemType} {k : Nat} {subtypes : List SubType} {us : List (uN 32)} :
+      {datatypes : List DataType} {elemtypes : List ElemType} {k : Nat} {subtypes : List SubType}
+      {actss : List (List Act)} {us : List (uN 32)} :
       ((List.range k).mapM fun i => uN.mk? 32 i) = some us →
-      (∀ deftype ∈ deftypes, Spec.Deftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } deftype) →
+      (∀ deftype ∈ deftypes, Spec.Deftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } deftype) →
       tagaddrs.length = tagtypes.length →
       (∀ tagaddr tagtype, (tagaddr, tagtype) ∈ List.zip tagaddrs tagtypes → Spec.Externaddr_ok s (ExternAddr.TAG tagaddr) (ExternType.TAG tagtype)) →
       globaladdrs.length = globaltypes.length →
       (∀ globaladdr globaltype, (globaladdr, globaltype) ∈ List.zip globaladdrs globaltypes → Spec.Externaddr_ok s (ExternAddr.GLOBAL globaladdr) (ExternType.GLOBAL globaltype)) →
       deftype_Fs.length = funcaddrs.length →
       (∀ deftype_F funcaddr, (deftype_F, funcaddr) ∈ List.zip deftype_Fs funcaddrs → Spec.Externaddr_ok s (ExternAddr.FUNC funcaddr) (ExternType.FUNC deftype_F.toTypeUse)) →
-      memaddrs.length = memtypes.length →
-      (∀ memaddr memtype, (memaddr, memtype) ∈ List.zip memaddrs memtypes → Spec.Externaddr_ok s (ExternAddr.MEM memaddr) (ExternType.MEM memtype)) →
+      actss.length = memaddrs.length →
+      actss.length = memtypes.length →
+      (∀ acts memaddr memtype, (acts, memaddr, memtype) ∈ List.zip actss (List.zip memaddrs memtypes) → Spec.Externaddr_act s acts (ExternAddr.MEM memaddr) (ExternType.MEM memtype)) →
       tableaddrs.length = tabletypes.length →
       (∀ tableaddr tabletype, (tableaddr, tabletype) ∈ List.zip tableaddrs tabletypes → Spec.Externaddr_ok s (ExternAddr.TABLE tableaddr) (ExternType.TABLE tabletype)) →
       dataaddrs.length = datatypes.length →
@@ -66,7 +68,7 @@ inductive Spec.Moduleinst_ok : Store → ModuleInst → Context → Prop where
       Spec.disjoint_ (exportinsts.map fun exportinst_1 => exportinst_1.NAME) = true →
       (∀ exportinst_2 ∈ exportinsts, exportinst_2.ADDR ∈ tagaddrs.map ExternAddr.TAG ++ (globaladdrs.map ExternAddr.GLOBAL ++ (memaddrs.map ExternAddr.MEM ++ (tableaddrs.map ExternAddr.TABLE ++ funcaddrs.map ExternAddr.FUNC)))) →
       k ≤ funcaddrs.length →
-      Spec.Moduleinst_ok s { TYPES := deftypes, TAGS := tagaddrs, GLOBALS := globaladdrs, MEMS := memaddrs, TABLES := tableaddrs, FUNCS := funcaddrs, DATAS := dataaddrs, ELEMS := elemaddrs, EXPORTS := exportinsts : ModuleInst } { TYPES := deftypes, TAGS := tagtypes, GLOBALS := globaltypes, MEMS := memtypes, TABLES := tabletypes, FUNCS := deftype_Fs, DATAS := datatypes, ELEMS := elemtypes, LOCALS := [], LABELS := [], RETURN := none, REFS := us, RECS := subtypes : Context }
+      Spec.Moduleinst_ok s { TYPES := deftypes, TAGS := tagaddrs, GLOBALS := globaladdrs, MEMS := memaddrs, TABLES := tableaddrs, FUNCS := funcaddrs, DATAS := dataaddrs, ELEMS := elemaddrs, EXPORTS := exportinsts : ModuleInst } { TYPES := deftypes, TAGS := tagtypes, GLOBALS := globaltypes, MEMS := memtypes, TABLES := tabletypes, FUNCS := deftype_Fs, DATAS := datatypes, ELEMS := elemtypes, LOCALS := [], LABELS := [], RETURN := none, REFS := us, CATCHES := [], RECS := subtypes : Context }
 
 /-- `%|-%:%` -/
 inductive Spec.Frame_ok : Store → Frame → Context → Prop where
@@ -106,7 +108,7 @@ inductive Spec.Instr_ok2 : Store → Context → Instr → InstrType → Prop wh
       Spec.Frame_ok s f C' →
       C'.RETURN = none →
       Spec.Expr_ok2 s { C' with RETURN := some ts } instrs ts →
-      Spec.Resulttype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } ts →
+      Spec.Resulttype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } ts →
       Spec.Instr_ok2 s C (Instr.FRAME n f instrs) (InstrType.mk [] [] ts)
   | handler {s : Store} {C : Context} {n : Nat} {catchs : List Catch} {instrs : List Instr} {ts : List ValType}
       {xs : List Idx} :
@@ -116,6 +118,14 @@ inductive Spec.Instr_ok2 : Store → Context → Instr → InstrType → Prop wh
   | trap {s : Store} {C : Context} {t_1s t_2s : List ValType} :
       Spec.Instrtype_ok C (InstrType.mk t_1s [] t_2s) →
       Spec.Instr_ok2 s C Instr.TRAP (InstrType.mk t_1s [] t_2s)
+  | waitx {s : Store} {C : Context} {a : Addr} {i : Nat} {n : uN 64} {acts : List Act} {at_ : AddrType} {lim : Limits} :
+      Spec.Externaddr_act s acts (ExternAddr.MEM a) (ExternType.MEM (MemType.PAGE at_ lim (some Share.SHARED))) →
+      Spec.Instr_ok2 s C (Instr.WAITX (Location.LOC (Region.DATA a) i) n) (InstrType.mk [] [] [ValType.I32])
+  | perform {s : Store} {C : Context} {acts : List Act} :
+      Spec.Instr_ok2 s C (Instr.PERFORM acts) (InstrType.mk [] [] [])
+  | hoste {s : Store} {C : Context} {ts : List ValType} :
+      Spec.Resulttype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } ts →
+      Spec.Instr_ok2 s C (Instr.HOSTE ts) (InstrType.mk [] [] ts)
 
 /-- `%;%|-%:%` -/
 inductive Spec.Instrs_ok2 : Store → Context → List Instr → InstrType → Prop where
@@ -153,25 +163,28 @@ end
 /-- `%|-%:%` -/
 inductive Spec.Taginst_ok : Store → TagInst → TagType → Prop where
   | mk {s : Store} {jt : TagType} :
-      Spec.Tagtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } jt →
+      Spec.Tagtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } jt →
       Spec.Taginst_ok s { TYPE := jt : TagInst } jt
 
 /-- `%|-%:%` -/
 inductive Spec.Globalinst_ok : Store → GlobalInst → GlobalType → Prop where
   | mk {s : Store} {mut? : Option Mut} {t : ValType} {val : Val} :
-      Spec.Globaltype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } (GlobalType.mk mut? t) →
+      Spec.Globaltype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } (GlobalType.mk mut? t) →
       Spec.Val_ok s val t →
       Spec.Globalinst_ok s { TYPE := GlobalType.mk mut? t, VALUE := val : GlobalInst } (GlobalType.mk mut? t)
 
 /-- `%|-%:%` -/
 inductive Spec.Meminst_ok : Store → MemInst → MemType → Prop where
-  | mk {s : Store} {at_ : AddrType} {n : uN 64} {m? : Option Nat} {bs : List Byte} {u? u?_1 u?_2 : Option (uN 64)} :
+  | shared {s : Store} {at_ : AddrType} {lim : Limits} :
+      Spec.Memtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } (MemType.PAGE at_ lim (some Share.SHARED)) →
+      Spec.Meminst_ok s { TYPE := MemType.PAGE at_ lim (some Share.SHARED), BYTES := [] : MemInst } (MemType.PAGE at_ lim (some Share.SHARED))
+  | unshared {s : Store} {at_ : AddrType} {n : uN 64} {m? : Option Nat} {bs : List Byte} {u? u?_1 u?_2 : Option (uN 64)} :
       (m?.mapM fun m => uN.mk? 64 m) = some u? →
       (m?.mapM fun m_1 => uN.mk? 64 m_1) = some u?_1 →
       (m?.mapM fun m_2 => uN.mk? 64 m_2) = some u?_2 →
-      Spec.Memtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } (MemType.PAGE at_ (Limits.mk n u?_2)) →
+      Spec.Memtype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } (MemType.PAGE at_ (Limits.mk n u?_2) none) →
       bs.length = n.toNat * (64 * Spec.Ki) →
-      Spec.Meminst_ok s { TYPE := MemType.PAGE at_ (Limits.mk n u?), BYTES := bs : MemInst } (MemType.PAGE at_ (Limits.mk n u?_1))
+      Spec.Meminst_ok s { TYPE := MemType.PAGE at_ (Limits.mk n u?) none, BYTES := bs : MemInst } (MemType.PAGE at_ (Limits.mk n u?_1) none)
 
 /-- `%|-%:%` -/
 inductive Spec.Tableinst_ok : Store → TableInst → TableType → Prop where
@@ -180,7 +193,7 @@ inductive Spec.Tableinst_ok : Store → TableInst → TableType → Prop where
       (m?.mapM fun m => uN.mk? 64 m) = some u? →
       (m?.mapM fun m_1 => uN.mk? 64 m_1) = some u?_1 →
       (m?.mapM fun m_2 => uN.mk? 64 m_2) = some u?_2 →
-      Spec.Tabletype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } (TableType.mk at_ (Limits.mk n u?_2) rt) →
+      Spec.Tabletype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } (TableType.mk at_ (Limits.mk n u?_2) rt) →
       refs.length = n.toNat →
       (∀ ref ∈ refs, Spec.Ref_ok s ref rt) →
       Spec.Tableinst_ok s { TYPE := TableType.mk at_ (Limits.mk n u?) rt, REFS := refs : TableInst } (TableType.mk at_ (Limits.mk n u?_1) rt)
@@ -188,7 +201,7 @@ inductive Spec.Tableinst_ok : Store → TableInst → TableType → Prop where
 /-- `%|-%:%` -/
 inductive Spec.Funcinst_ok : Store → FuncInst → DefType → Prop where
   | mk {s : Store} {dt : DefType} {moduleinst : ModuleInst} {func : Func} {C : Context} {dt' : DefType} :
-      Spec.Deftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], RECS := [] : Context } dt →
+      Spec.Deftype_ok { TYPES := [], TAGS := [], GLOBALS := [], MEMS := [], TABLES := [], FUNCS := [], DATAS := [], ELEMS := [], LOCALS := [], LABELS := [], RETURN := none, REFS := [], CATCHES := [], RECS := [] : Context } dt →
       Spec.Moduleinst_ok s moduleinst C →
       Spec.Func_ok C func dt' →
       Spec.Deftype_sub C dt' dt →
@@ -310,13 +323,15 @@ inductive Spec.Extend_globalinst : GlobalInst → GlobalInst → Prop where
 
 /-- `%<=%` -/
 inductive Spec.Extend_meminst : MemInst → MemInst → Prop where
-  | mk {at_ : AddrType} {n : uN 64} {m? : Option Nat} {bs : List Byte} {n' : uN 64} {b's : List Byte}
+  | shared {at_ : AddrType} {lim : Limits} :
+      Spec.Extend_meminst { TYPE := MemType.PAGE at_ lim (some Share.SHARED), BYTES := [] : MemInst } { TYPE := MemType.PAGE at_ lim (some Share.SHARED), BYTES := [] : MemInst }
+  | unshared {at_ : AddrType} {n : uN 64} {m? : Option Nat} {bs : List Byte} {n' : uN 64} {b's : List Byte}
       {u? u?_1 : Option (uN 64)} :
       (m?.mapM fun m => uN.mk? 64 m) = some u? →
       (m?.mapM fun m_1 => uN.mk? 64 m_1) = some u?_1 →
       n.toNat ≤ n'.toNat →
       bs.length ≤ b's.length →
-      Spec.Extend_meminst { TYPE := MemType.PAGE at_ (Limits.mk n u?), BYTES := bs : MemInst } { TYPE := MemType.PAGE at_ (Limits.mk n' u?_1), BYTES := b's : MemInst }
+      Spec.Extend_meminst { TYPE := MemType.PAGE at_ (Limits.mk n u?) none, BYTES := bs : MemInst } { TYPE := MemType.PAGE at_ (Limits.mk n' u?_1) none, BYTES := b's : MemInst }
 
 /-- `%<=%` -/
 inductive Spec.Extend_tableinst : TableInst → TableInst → Prop where

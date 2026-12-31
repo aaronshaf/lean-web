@@ -152,6 +152,9 @@ inductive Spec.Tplaininstr_ : (I : IdCtxt) → List String → Instr → Prop wh
   | THROW {I : IdCtxt} {x : Idx} {bs : List String} :
       Spec.Ttagidx_ I bs x →
       Spec.Tplaininstr_ I (["throw"] ++ bs) (Instr.THROW x)
+  | RETHROW {I : IdCtxt} {l : LabelIdx} {bs : List String} :
+      Spec.Tlabelidx_ I bs l →
+      Spec.Tplaininstr_ I (["rethrow"] ++ bs) (Instr.RETHROW l)
   | THROW_REF {I : IdCtxt} :
       Spec.Tplaininstr_ I ["throw_ref"] Instr.THROW_REF
   | LOCAL_GET {I : IdCtxt} {x : Idx} {bs : List String} :
@@ -423,6 +426,317 @@ inductive Spec.Tplaininstr_ : (I : IdCtxt) → List String → Instr → Prop wh
       Spec.Tmemidx_ I bs x →
       Spec.Tdataidx_ I bs_1 y →
       Spec.Tplaininstr_ I (["memory.init"] ++ bs ++ bs_1) (Instr.MEMORY_INIT x y)
+  | MEMORY_NOTIFY {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["memory.atomic.notify"] ++ bs ++ bs_1) (Instr.MEMORY_NOTIFY x ao)
+  | MEMORY_WAIT_I32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["memory.atomic.wait32"] ++ bs ++ bs_1) (Instr.MEMORY_WAIT NumType.I32 x ao)
+  | MEMORY_WAIT_I64 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["memory.atomic.wait64"] ++ bs ++ bs_1) (Instr.MEMORY_WAIT NumType.I64 x ao)
+  | ATOMIC_FENCE {I : IdCtxt} :
+      Spec.Tplaininstr_ I ["atomic.fence"] Instr.ATOMIC_FENCE
+  | ATOMIC_LOAD_I32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.load"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 none x ao)
+  | ATOMIC_LOAD_I64 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.load"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 none x ao)
+  | ATOMIC_LOAD_I32_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.load8_u"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_LOAD_I32_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.load16_u"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.load8_u"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.load16_u"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_LOAD_I64_32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.load32_u"] ++ bs ++ bs_1) (Instr.ATOMIC_LOAD NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
+  | ATOMIC_STORE_I32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.store"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 none x ao)
+  | ATOMIC_STORE_I64 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.store"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 none x ao)
+  | ATOMIC_STORE_I32_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.store8"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_STORE_I32_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.store16"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.store8"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.store16"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_STORE_I64_32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.store32"] ++ bs ++ bs_1) (Instr.ATOMIC_STORE NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
+  | ATOMIC_RMW_I32_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.add"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.ADD x ao)
+  | ATOMIC_RMW_I64_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.add"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.ADD x ao)
+  | ATOMIC_RMW_I32_8_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.add_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I32_16_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.add_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_8_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.add_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_16_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.add_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I64_32_ADD {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.add_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.ADD x ao)
+  | ATOMIC_RMW_I32_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.sub"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.SUB x ao)
+  | ATOMIC_RMW_I64_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.sub"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.SUB x ao)
+  | ATOMIC_RMW_I32_8_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.sub_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I32_16_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.sub_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_8_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.sub_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_16_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.sub_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I64_32_SUB {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.sub_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.SUB x ao)
+  | ATOMIC_RMW_I32_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.and"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.AND x ao)
+  | ATOMIC_RMW_I64_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.and"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.AND x ao)
+  | ATOMIC_RMW_I32_8_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.and_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I32_16_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.and_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_8_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.and_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_16_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.and_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I64_32_AND {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.and_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.AND x ao)
+  | ATOMIC_RMW_I32_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.or"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.OR x ao)
+  | ATOMIC_RMW_I64_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.or"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.OR x ao)
+  | ATOMIC_RMW_I32_8_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.or_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I32_16_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.or_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_8_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.or_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_16_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.or_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I64_32_OR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.or_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.OR x ao)
+  | ATOMIC_RMW_I32_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.xor"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.XOR x ao)
+  | ATOMIC_RMW_I64_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.xor"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.XOR x ao)
+  | ATOMIC_RMW_I32_8_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.xor_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I32_16_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.xor_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_8_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.xor_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_16_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.xor_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I64_32_XOR {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.xor_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.XOR x ao)
+  | ATOMIC_RMW_I32_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.xchg"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 none Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.xchg"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 none Atop.XCHG x ao)
+  | ATOMIC_RMW_I32_8_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.xchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I32_16_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.xchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_8_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.xchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_16_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.xchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_RMW_I64_32_XCHG {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.xchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_RMW NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) Atop.XCHG x ao)
+  | ATOMIC_CMPXCHG_I32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw.cmpxchg"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 none x ao)
+  | ATOMIC_CMPXCHG_I64 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 8 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw.cmpxchg"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 none x ao)
+  | ATOMIC_CMPXCHG_I32_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw8.cmpxchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I32_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I32 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i32.atomic.rmw16.cmpxchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I32 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_8 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 8)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 8 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 1 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw8.cmpxchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 8 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_16 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 16)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 16 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 2 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw16.cmpxchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 16 h) h_1)) x ao)
+  | ATOMIC_CMPXCHG_I64_32 {I : IdCtxt} {x : Idx} {ao : MemArg} {bs bs_1 : List String} (h : Sz.mk_ok 32)
+      (h_1 : StoreOp.Inn.mk_ok AddrType.I64 (Sz.mk 32 h)) :
+      Spec.Tmemidx_ I bs x →
+      Spec.Tmemarg_ 4 bs_1 ao →
+      Spec.Tplaininstr_ I (["i64.atomic.rmw32.cmpxchg_u"] ++ bs ++ bs_1) (Instr.ATOMIC_CMPXCHG NumType.I64 (some (StoreOp.Inn.mk (Sz.mk 32 h) h_1)) x ao)
   | DATA_DROP {I : IdCtxt} {x : Idx} {bs : List String} :
       Spec.Tdataidx_ I bs x →
       Spec.Tplaininstr_ I (["data.drop"] ++ bs) (Instr.DATA_DROP x)
@@ -713,6 +1027,14 @@ inductive Spec.Tplaininstr_ : (I : IdCtxt) → List String → Instr → Prop wh
       Spec.Tplaininstr_ I ["i64.rotl"] (Instr.BINOP NumType.I64 BinOp.Inn.ROTL)
   | BINOP_I64_ROTR {I : IdCtxt} :
       Spec.Tplaininstr_ I ["i64.rotr"] (Instr.BINOP NumType.I64 BinOp.Inn.ROTR)
+  | WIDEOP_I64_ADD128 {I : IdCtxt} (h : Wideop_.Inn.ADD128_ok AddrType.I64) :
+      Spec.Tplaininstr_ I ["i64.add128"] (Instr.WIDEOP NumType.I64 (Wideop_.Inn.ADD128 h))
+  | WIDEOP_I64_SUB128 {I : IdCtxt} (h : Wideop_.Inn.SUB128_ok AddrType.I64) :
+      Spec.Tplaininstr_ I ["i64.sub128"] (Instr.WIDEOP NumType.I64 (Wideop_.Inn.SUB128 h))
+  | EXTWIDEOP_I64_MUL_WIDE_S {I : IdCtxt} (h : ExtWideop_.Inn.MUL_WIDE_ok AddrType.I64 Sx.S) :
+      Spec.Tplaininstr_ I ["i64.mul_wide_s"] (Instr.EXTWIDEOP NumType.I64 (ExtWideop_.Inn.MUL_WIDE Sx.S h))
+  | EXTWIDEOP_I64_MUL_WIDE_U {I : IdCtxt} (h : ExtWideop_.Inn.MUL_WIDE_ok AddrType.I64 Sx.U) :
+      Spec.Tplaininstr_ I ["i64.mul_wide_u"] (Instr.EXTWIDEOP NumType.I64 (ExtWideop_.Inn.MUL_WIDE Sx.U h))
   | BINOP_F32_ADD {I : IdCtxt} :
       Spec.Tplaininstr_ I ["f32.add"] (Instr.BINOP NumType.F32 BinOp.Fnn.ADD)
   | BINOP_F32_SUB {I : IdCtxt} :
@@ -1833,6 +2155,43 @@ inductive Spec.Tfoldedinstr_ : (I : IdCtxt) → List String → List Instr → P
       (∀ in_2s bs_4, (in_2s, bs_4) ∈ zip? in_2s? bs_4? → Spec.Tinstrs_ I' bs_4 in_2s) →
       Spec.Tinstrs_ I (bs_2s.flatten ++ ["if"] ++ bs ++ bs_1 ++ bs_3 ++ (bs_4?.map fun bs_6 => ["else"] ++ bs_6).getD [] ++ ["end"]) instrs_1 →
       Spec.Tfoldedinstr_ I (["(", "if"] ++ bs ++ bs_1 ++ bs_2s.flatten ++ ["(", "then"] ++ bs_3 ++ [")"] ++ (bs_4?.map fun bs_4 => ["(", "else"] ++ bs_4 ++ [")"]).getD [] ++ [")"]) instrs_1
+  | abbrev_try {I : IdCtxt} {in_1s : List Instr} {I' : IdCtxt} {in_2ss : List (List Instr)} {bs : List String}
+      {v : (Option Name) × IdCtxt} {bs_1 : List String} {blocktype : BlockType} {bs_2 : List String}
+      {bs_3s : List (List String)} {tagidxs : List TagIdx} {bs_4s : List (List String)} {instrs : List Instr} :
+      Spec.Tlabel_ I bs v →
+      Spec.Tblocktype_ I bs_1 blocktype →
+      Spec.Tinstrs_ I' bs_2 in_1s →
+      in_2ss.length = bs_3s.length →
+      in_2ss.length = tagidxs.length →
+      in_2ss.length = bs_4s.length →
+      (∀ bs_3 tagidx, (bs_3, tagidx) ∈ List.zip bs_3s tagidxs → Spec.Ttagidx_ I bs_3 tagidx) →
+      (∀ in_2s bs_4, (in_2s, bs_4) ∈ List.zip in_2ss bs_4s → Spec.Tinstrs_ I' bs_4 in_2s) →
+      Spec.Tinstrs_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ((List.zip bs_3s bs_4s).map fun (bs_5, bs_6) => ["catch"] ++ bs_5 ++ bs_6).flatten ++ ["end"]) instrs →
+      Spec.Tfoldedinstr_ I (["(", "try"] ++ bs ++ bs_1 ++ ["(", "do"] ++ bs_2 ++ [")"] ++ ((List.zip bs_3s bs_4s).map fun (bs_3, bs_4) => ["(", "catch"] ++ bs_3 ++ bs_4 ++ [")"]).flatten ++ [")"]) instrs
+  | abbrev_try_2 {I : IdCtxt} {in_1s : List Instr} {I' : IdCtxt} {in_2ss : List (List Instr)} {in_3s : List Instr}
+      {bs : List String} {v : (Option Name) × IdCtxt} {bs_1 : List String} {blocktype : BlockType} {bs_2 : List String}
+      {bs_3s : List (List String)} {tagidxs : List TagIdx} {bs_4s : List (List String)} {bs_5 : List String}
+      {instrs : List Instr} :
+      Spec.Tlabel_ I bs v →
+      Spec.Tblocktype_ I bs_1 blocktype →
+      Spec.Tinstrs_ I' bs_2 in_1s →
+      in_2ss.length = bs_3s.length →
+      in_2ss.length = tagidxs.length →
+      in_2ss.length = bs_4s.length →
+      (∀ bs_3 tagidx, (bs_3, tagidx) ∈ List.zip bs_3s tagidxs → Spec.Ttagidx_ I bs_3 tagidx) →
+      (∀ in_2s bs_4, (in_2s, bs_4) ∈ List.zip in_2ss bs_4s → Spec.Tinstrs_ I' bs_4 in_2s) →
+      Spec.Tinstrs_ I' bs_5 in_3s →
+      Spec.Tinstrs_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ((List.zip bs_3s bs_4s).map fun (bs_6, bs_7) => ["catch"] ++ bs_6 ++ bs_7).flatten ++ ["catch_all"] ++ bs_5 ++ ["end"]) instrs →
+      Spec.Tfoldedinstr_ I (["(", "try"] ++ bs ++ bs_1 ++ ["(", "do"] ++ bs_2 ++ [")"] ++ ((List.zip bs_3s bs_4s).map fun (bs_3, bs_4) => ["(", "catch"] ++ bs_3 ++ bs_4 ++ [")"]).flatten ++ ["(", "catch_all"] ++ bs_5 ++ [")", ")"]) instrs
+  | abbrev_try_3 {I I' : IdCtxt} {bs : List String} {v : (Option Name) × IdCtxt} {bs_1 : List String}
+      {blocktype : BlockType} {bs_2 : List String} {instrs : List Instr} {bs_3 : List String} {labelidx : LabelIdx}
+      {instrs_1 : List Instr} :
+      Spec.Tlabel_ I bs v →
+      Spec.Tblocktype_ I bs_1 blocktype →
+      Spec.Tinstrs_ I' bs_2 instrs →
+      Spec.Tlabelidx_ I bs_3 labelidx →
+      Spec.Tinstrs_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ["delegate"] ++ bs_3) instrs_1 →
+      Spec.Tfoldedinstr_ I (["(", "try"] ++ bs ++ bs_1 ++ ["(", "do"] ++ bs_2 ++ [")", "(", "delegate"] ++ bs_3 ++ [")", ")"]) instrs_1
   | abbrev_try_table {I I' : IdCtxt} {bs : List String} {v : (Option Name) × IdCtxt} {bs_1 : List String}
       {blocktype : BlockType} {bs_2s : List (List String)} {catch_s : List Catch} {bs_3 : List String}
       {instrs instrs_1 : List Instr} :
@@ -1902,6 +2261,63 @@ inductive Spec.Tblockinstr_ : (I : IdCtxt) → List String → Instr → Prop wh
       id_1? = none ∨ id_1? = id? →
       id_2? = none ∨ id_2? = id? →
       Spec.Tblockinstr_ I (["if"] ++ bs ++ bs_1 ++ bs_2 ++ ["else"] ++ bs_3?.getD [] ++ bs_4 ++ ["end"] ++ bs_5?.getD []) (Instr.IF_ELSE bt in_1s in_2s)
+  | TRY_CATCH {I : IdCtxt} {bt : BlockType} {ins : List Instr} {in_2ss : List (List Instr)} {xs : List Idx}
+      {id? : Option Name} {I' : IdCtxt} {id_1?s : List (Option Name)} {id_2? : Option Name} {bs bs_1 bs_2 : List String}
+      {bs_3?s : List (Option (List String))} {bs_4s bs_5s : List (List String)} {bs_6? : Option (List String)} :
+      Spec.Tlabel_ I bs (id?, I') →
+      Spec.Tblocktype_ I bs_1 bt →
+      Spec.Tinstrs_ I' bs_2 ins →
+      id_1?s.length = in_2ss.length →
+      id_1?s.length = xs.length →
+      id_1?s.length = bs_3?s.length →
+      id_1?s.length = bs_4s.length →
+      id_1?s.length = bs_5s.length →
+      (∀ id_1? bs_3?, (id_1?, bs_3?) ∈ List.zip id_1?s bs_3?s → id_1?.isSome = bs_3?.isSome) →
+      (∀ id_1? bs_3?, (id_1?, bs_3?) ∈ List.zip id_1?s bs_3?s → (∀ name bs_3, (name, bs_3) ∈ zip? id_1? bs_3? → Lexeme Spec.Tid bs_3 name)) →
+      (∀ x bs_4, (x, bs_4) ∈ List.zip xs bs_4s → Spec.Ttagidx_ I bs_4 x) →
+      (∀ in_2s bs_5, (in_2s, bs_5) ∈ List.zip in_2ss bs_5s → Spec.Tinstrs_ I' bs_5 in_2s) →
+      id_2?.isSome = bs_6?.isSome →
+      (∀ name_1 bs_6, (name_1, bs_6) ∈ zip? id_2? bs_6? → Lexeme Spec.Tid bs_6 name_1) →
+      (∀ id_1?_1 ∈ id_1?s, id_1?_1 = none ∨ id_1?_1 = id?) →
+      id_2? = none ∨ id_2? = id? →
+      in_2ss.length = xs.length →
+      Spec.Tblockinstr_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ((List.zip bs_3?s (List.zip bs_4s bs_5s)).map fun (bs_3?, bs_4, bs_5) => ["catch"] ++ bs_3?.getD [] ++ bs_4 ++ bs_5).flatten ++ ["end"] ++ bs_6?.getD []) (Instr.TRY bt ins ((List.zip in_2ss xs).map fun (in_2s_1, x_1) => Clause.CATCH x_1 in_2s_1))
+  | TRY_CATCH_CATCH_ALL {I : IdCtxt} {bt : BlockType} {ins : List Instr} {in_2ss : List (List Instr)} {xs : List Idx}
+      {in_3s : List Instr} {id? : Option Name} {I' : IdCtxt} {id_1?s : List (Option Name)} {id_3? id_2? : Option Name}
+      {bs bs_1 bs_2 : List String} {bs_3?s : List (Option (List String))} {bs_4s bs_5s : List (List String)}
+      {bs_6? : Option (List String)} {bs_7 : List String} {bs_8? : Option (List String)} :
+      Spec.Tlabel_ I bs (id?, I') →
+      Spec.Tblocktype_ I bs_1 bt →
+      Spec.Tinstrs_ I' bs_2 ins →
+      id_1?s.length = in_2ss.length →
+      id_1?s.length = xs.length →
+      id_1?s.length = bs_3?s.length →
+      id_1?s.length = bs_4s.length →
+      id_1?s.length = bs_5s.length →
+      (∀ id_1? bs_3?, (id_1?, bs_3?) ∈ List.zip id_1?s bs_3?s → id_1?.isSome = bs_3?.isSome) →
+      (∀ id_1? bs_3?, (id_1?, bs_3?) ∈ List.zip id_1?s bs_3?s → (∀ name bs_3, (name, bs_3) ∈ zip? id_1? bs_3? → Lexeme Spec.Tid bs_3 name)) →
+      (∀ x bs_4, (x, bs_4) ∈ List.zip xs bs_4s → Spec.Ttagidx_ I bs_4 x) →
+      (∀ in_2s bs_5, (in_2s, bs_5) ∈ List.zip in_2ss bs_5s → Spec.Tinstrs_ I' bs_5 in_2s) →
+      id_3?.isSome = bs_6?.isSome →
+      (∀ name_1 bs_6, (name_1, bs_6) ∈ zip? id_3? bs_6? → Lexeme Spec.Tid bs_6 name_1) →
+      Spec.Tinstrs_ I' bs_7 in_3s →
+      id_2?.isSome = bs_8?.isSome →
+      (∀ name_2 bs_8, (name_2, bs_8) ∈ zip? id_2? bs_8? → Lexeme Spec.Tid bs_8 name_2) →
+      (∀ id_1?_1 ∈ id_1?s, id_1?_1 = none ∨ id_1?_1 = id?) →
+      id_2? = none ∨ id_2? = id? →
+      id_3? = none ∨ id_3? = id? →
+      in_2ss.length = xs.length →
+      Spec.Tblockinstr_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ((List.zip bs_3?s (List.zip bs_4s bs_5s)).map fun (bs_3?, bs_4, bs_5) => ["catch"] ++ bs_3?.getD [] ++ bs_4 ++ bs_5).flatten ++ ["catch_all"] ++ bs_6?.getD [] ++ bs_7 ++ ["end"] ++ bs_8?.getD []) (Instr.TRY bt ins (((List.zip in_2ss xs).map fun (in_2s_1, x_1) => Clause.CATCH x_1 in_2s_1) ++ [Clause.CATCH_ALL in_3s]))
+  | TRY_DELEGATE {I : IdCtxt} {bt : BlockType} {ins : List Instr} {l : LabelIdx} {id? : Option Name} {I' : IdCtxt}
+      {id_2? : Option Name} {bs bs_1 bs_2 : List String} {bs_3? : Option (List String)} {bs_4 : List String} :
+      Spec.Tlabel_ I bs (id?, I') →
+      Spec.Tblocktype_ I bs_1 bt →
+      Spec.Tinstrs_ I' bs_2 ins →
+      id_2?.isSome = bs_3?.isSome →
+      (∀ name bs_3, (name, bs_3) ∈ zip? id_2? bs_3? → Lexeme Spec.Tid bs_3 name) →
+      Spec.Tlabelidx_ I bs_4 l →
+      id_2? = none ∨ id_2? = id? →
+      Spec.Tblockinstr_ I (["try"] ++ bs ++ bs_1 ++ bs_2 ++ ["delegate"] ++ bs_3?.getD [] ++ bs_4) (Instr.TRY_DELEGATE bt ins l)
   | TRY_TABLE {I : IdCtxt} {bt : BlockType} {cs : List Catch} {ins : List Instr} {id? : Option Name} {I' : IdCtxt}
       {id'? : Option Name} {bs bs_1 : List String} {bs_2s : List (List String)} {bs_3 : List String}
       {bs_4? : Option (List String)} :
