@@ -16,15 +16,16 @@ open Ecma EcmaEngine EcmaEngine.KernelTest
 open EcmaEngine.ComparisonCorrect (HasThem)
 open EcmaEngine.ShortcutCorrect (HasNames HasShortcuts operations alternatives rulesAt)
 open EcmaEngine.ShortcutCorrect.Dates (HasDates)
+open EcmaEngine.ShortcutCorrect.Keys (HasKeys decimals)
+open EcmaEngine.ShortcutCorrect.Properties (HasProperties)
 open EcmaEngine.ShortcutCorrect.Variables (HasVariables kinds methods isBelow schemaMethod_plain isBelow_plain)
 
-/-- The algorithms that the proofs speak of. -/
-def named : List AlgId := comparing ++ naming ++ tailing ++ referring
-
-/-- What the proofs speak of: the definitions of the algorithms, the rules of the operations, and what the methods of the Environment Records are. -/
-def partsOf (P : Machine.Program) : List (Option Machine.Def) × List (List (Option (Option (List Machine.Rule) × Option Machine.Rule))) × List (List (Option AlgId) × Bool) :=
+/-- What the proofs speak of: the definitions of the algorithms, the rules of the operations, what the methods of the Environment Records are, the internal methods of ordinary objects, and the
+early error rules for a number in decimal digits. -/
+def partsOf (P : Machine.Program) : List (Option Machine.Def) × List (List (Option (Option (List Machine.Rule) × Option Machine.Rule))) × List (List (Option AlgId) × Bool) ×
+    Option (List (Name × AlgId)) × List (Option (List Machine.Rule)) :=
   (named.map P.def?, operations.map fun op => alternatives.map (rulesAt P op),
-    kinds.map fun k => (methods.map fun m => Machine.schemaMethod P m.1 8 k, isBelow P n%"Environment Record" 8 k))
+    kinds.map fun k => (methods.map fun m => Machine.schemaMethod P m.1 8 k, isBelow P n%"Environment Record" 8 k), P.objects.find? n%"ordinary object", decimals.map (P.earlyErrors.find? ·))
 
 /-- The definitions of the algorithms about dates. -/
 def datesOf (P : Machine.Program) : List (Option Machine.Def) := dating.map P.def?
@@ -37,28 +38,31 @@ def linkedParts (es : Notation.Program) (parser : ParserOps) (host := Host.Test.
 def datesFit (later : Bool) (dates : List (Option Machine.Def)) : Prop := if later then dates = datesOf Later else dates.head? = some none
 
 /-- What ES2026 has for the methods of the Environment Records is what the proof about variables needs. -/
-theorem methods_are : (partsOf Es2026).2.2 = kinds.map fun _ => (methods.map fun m => some m.2, true) := by decide +kernel
+theorem methods_are : (partsOf Es2026).2.2.1 = kinds.map fun _ => (methods.map fun m => some m.2, true) := by decide +kernel
+
+/-- It has no early errors for a number in decimal digits. -/
+theorem no_early_errors : (partsOf Es2026).2.2.2.2 = decimals.map fun _ => none := by decide +kernel
 
 theorem of_parts {P : Machine.Program} {later : Bool} (h : partsOf P = partsOf Es2026) (hd : datesFit later (datesOf P)) : HasThem P ∧ HasShortcuts P := by
   have steps := List.map_inj_left.1 (show named.map P.def? = named.map Es2026.def? from congrArg Prod.fst h)
   have rules := List.map_inj_left.1 (show operations.map (fun op => alternatives.map (rulesAt P op)) =
     operations.map (fun op => alternatives.map (rulesAt Es2026 op)) from congrArg (·.2.1) h)
   have records := List.map_inj_left.1 (show kinds.map (fun k => (methods.map fun m => Machine.schemaMethod P m.1 8 k, isBelow P n%"Environment Record" 8 k)) =
-    kinds.map fun _ => (methods.map fun m => some m.2, true) from (congrArg (·.2.2) h).trans methods_are)
+    kinds.map fun _ => (methods.map fun m => some m.2, true) from (congrArg (·.2.2.1) h).trans methods_are)
+  have early := List.map_inj_left.1 (show decimals.map (P.earlyErrors.find? ·) = decimals.map fun _ => none from (congrArg (·.2.2.2.2) h).trans no_early_errors)
   have plain {a : AlgId} (ha : a ∈ named) : P.plain.def? a = (Es2026.def? a).map Machine.Def.plain := by rw [ShortcutCorrect.def?_plain, steps a ha]
-  have mem {a : AlgId} (h : a ∈ comparing ∨ a ∈ naming ∨ a ∈ tailing ∨ a ∈ referring) : a ∈ named := by
+  have mem {a : AlgId} (h : a ∈ comparing ∨ a ∈ naming ∨ a ∈ tailing ∨ a ∈ referring ∨ a ∈ keying ∨ a ∈ writing) : a ∈ named := by
     unfold named
-    simp only [List.mem_append]
-    rcases h with h | h | h | h
-    · exact .inl (.inl (.inl h))
-    · exact .inl (.inl (.inr h))
-    · exact .inl (.inr h)
-    · exact .inr h
-  refine ⟨fun a ha => steps a (mem (.inl ha)), ⟨fun a ha => plain (mem (.inr (.inl ha))), fun op ho alt ha => List.map_inj_left.1 (rules op ho) alt ha⟩,
-    fun a ha => plain (mem (.inr (.inr (.inl ha)))), ⟨fun a ha => plain (mem (.inr (.inr (.inr ha)))),
-      fun k hk m hm => ?_, fun k hk => (isBelow_plain ..).trans (congrArg Prod.snd (records k hk))⟩, fun there => ?_⟩
-  · rw [schemaMethod_plain]
-    exact List.map_inj_left.1 (show methods.map (fun m => Machine.schemaMethod P m.1 8 k) = methods.map fun m => some m.2 from congrArg Prod.fst (records k hk)) m hm
+    simp only [List.mem_append, or_assoc]
+    exact h
+  have names : HasNames P.plain := ⟨fun a ha => plain (mem (.inr (.inl ha))), fun op ho alt ha => List.map_inj_left.1 (rules op ho) alt ha⟩
+  have variables : HasVariables P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inl ha))))), fun k hk m hm => by
+    rw [schemaMethod_plain]
+    exact List.map_inj_left.1 (show methods.map (fun m => Machine.schemaMethod P m.1 8 k) = methods.map fun m => some m.2 from congrArg Prod.fst (records k hk)) m hm,
+    fun k hk => (isBelow_plain ..).trans (congrArg Prod.snd (records k hk))⟩
+  have keys : HasKeys P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inl ha)))))), names, early⟩
+  have properties : HasProperties P.plain := ⟨fun a ha => plain (mem (.inr (.inr (.inr (.inr (.inr ha)))))), congrArg (·.2.2.2.1) h, keys, variables⟩
+  refine ⟨fun a ha => steps a (mem (.inl ha)), names, fun a ha => plain (mem (.inr (.inr (.inl ha)))), variables, properties, fun there => ?_⟩
   cases later with
   | true => exact fun a ha => by rw [ShortcutCorrect.def?_plain, List.map_inj_left.1 (show dating.map P.def? = dating.map Later.def? from hd) a ha]
   | false => exact absurd (Option.some.inj (show some (P.def? n%"CalendarDateUntil") = some none from hd)) there

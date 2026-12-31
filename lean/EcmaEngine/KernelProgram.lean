@@ -42,11 +42,13 @@ def used : List AlgId :=
 def comparing : List AlgId := [n%"SameType", n%"SameValue", n%"SameValueZero", n%"IsStrictlyEqual", n%"SameValueNonNumber", n%"Number::sameValue",
   n%"Number::sameValueZero", n%"Number::equal", n%"BigInt::equal"]
 
-/-- What finds the name that an identifier is (§13.1.2), with what that calls (`EcmaEngine.NameCorrect`). -/
+/-- What finds the name that an identifier is (§13.1.2), with what that calls, and what reads a decimal number (§7.1.4.1.2; `EcmaEngine.NameCorrect`, `EcmaEngine.KeyCorrect`). -/
 def naming : List AlgId := [n%"StringValue@Identifier.1", n%"StringValue@IdentifierName.1", n%"IdentifierCodePoints@IdentifierName.1",
   n%"IdentifierCodePoints@IdentifierName.2", n%"IdentifierCodePoint@IdentifierStart.1", n%"IdentifierCodePoint@IdentifierPart.1",
   n%"IdentifierCodePoint@UnicodeEscapeSequence.1", n%"IdentifierCodePoint@UnicodeEscapeSequence.2", n%"CodePointsToString", n%"UTF16EncodeCodePoint",
-  n%"MV@HexDigits.2", n%"MV@Hex4Digits.1"] ++ (List.range' 1 22).flatMap fun i =>
+  n%"MV@HexDigits.2", n%"MV@Hex4Digits.1", n%"StringNumericValue@StringNumericLiteral.2", n%"StringNumericValue@StrUnsignedDecimalLiteral.4", n%"MV@DecimalDigits.2",
+  n%"MV@DecimalDigit.1", n%"MV@DecimalDigit.2", n%"MV@DecimalDigit.3", n%"MV@DecimalDigit.4", n%"MV@DecimalDigit.5", n%"MV@DecimalDigit.6", n%"MV@DecimalDigit.7",
+  n%"MV@DecimalDigit.8", n%"MV@DecimalDigit.9", n%"MV@DecimalDigit.10"] ++ (List.range' 1 22).flatMap fun i =>
     match (Ecma.Gen.Es2026.program.sdos.find? n%"MV").bind fun o => o.rules.find? ((n%"HexDigit.") * (if i < 10 then 256 else 65536) +
       (if i < 10 then 48 + i else (48 + i / 10) * 256 + 48 + i % 10)) with
     | some cases => cases.map (·.alg.id)
@@ -59,7 +61,19 @@ def tailing : List AlgId := [n%"IsInTailPosition", n%"IsStrict"]
 def referring : List AlgId := [n%"Evaluation@IdentifierReference.1", n%"ResolveBinding", n%"GetIdentifierReference", n%"GetValue", n%"PutValue", n%"IsUnresolvableReference", n%"IsPropertyReference",
   n%"Declarative Environment Record.HasBinding", n%"Declarative Environment Record.GetBindingValue", n%"Declarative Environment Record.SetMutableBinding"]
 
-literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for
-  (comparing ++ naming ++ tailing ++ referring ++ used.filter fun a => !(comparing ++ naming ++ tailing ++ referring).contains a)
+/-- What makes a property key of a value, and a Number of the text of a key (`EcmaEngine.KeyCorrect`). -/
+def keying : List AlgId := [n%"ToPropertyKey", n%"ToPrimitive", n%"ToString", n%"Number::toString", n%"ToUint32", n%"ToNumber", n%"StringToNumber", n%"ParseText", n%"StringToCodePoints",
+  n%"CodePointAt", n%"RoundMVResult"]
+
+/-- What writes a property of an object with the ordinary internal methods, or of an array (`EcmaEngine.PropertyCorrect`), but for what makes the key. -/
+def writing : List AlgId := [n%"ToObject", n%"IsPrivateReference", n%"GetThisValue", n%"IsSuperReference", n%"ordinary object.[[Set]]", n%"OrdinarySet", n%"OrdinarySetWithOwnDescriptor",
+  n%"ordinary object.[[GetOwnProperty]]", n%"OrdinaryGetOwnProperty", n%"ordinary object.[[GetPrototypeOf]]", n%"OrdinaryGetPrototypeOf", n%"IsDataDescriptor", n%"IsAccessorDescriptor",
+  n%"IsGenericDescriptor", n%"CreateDataProperty", n%"Array exotic object.[[DefineOwnProperty]]", n%"ordinary object.[[DefineOwnProperty]]", n%"OrdinaryDefineOwnProperty", n%"IsExtensible",
+  n%"ordinary object.[[IsExtensible]]", n%"OrdinaryIsExtensible", n%"ValidateAndApplyPropertyDescriptor"]
+
+/-- The algorithms that proofs speak of. -/
+def named : List AlgId := comparing ++ naming ++ tailing ++ referring ++ keying ++ writing
+
+literal_program Es2026 := lower Ecma.Gen.Es2026.program parser for (named ++ used.filter fun a => !named.contains a)
 
 end EcmaEngine.KernelTest

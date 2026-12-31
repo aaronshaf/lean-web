@@ -49,7 +49,8 @@ def fillPassed (locals : List Local) : List Local → List Line
 def shortcuts : List (AlgId × Shortcut) :=
   [(n%"StringValue@IdentifierName.1", .identifierName), (n%"StringValue@Identifier.1", .identifierName),
     (n%"IsInTailPosition", .tailPosition), (n%"CalendarDateUntil", .dateUntil), (n%"Evaluation@IdentifierReference.1", .evaluateIdentifier),
-    (n%"GetIdentifierReference", .identifierReference), (n%"GetValue", .getValue), (n%"PutValue", .putValue)]
+    (n%"GetIdentifierReference", .identifierReference), (n%"GetValue", .getValue), (n%"PutValue", .putValue),
+    (n%"ordinary object.[[Set]]", .setProperty)]
 
 /-- The code of steps, as an algorithm whose first locals are `first` and take their values from the
 arguments as `modes` says, and the algorithms of the closures in it. -/

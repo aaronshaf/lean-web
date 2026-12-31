@@ -35,14 +35,14 @@ def scopes : M.Store × Ref × Ref × Ref × Ref :=
   (σ, inner, middle, outer, context)
 
 /-- What a call of an algorithm gives in this store, and how many steps it takes. The first instruction of the caller is the call and the second one returns what it returned. -/
-def called {α : Type} (P : Machine.Program) (a : AlgId) (args : List (Value M)) (σ : M.Store) (look : Value M → M.Store → α) : Option (α × Nat) :=
+def called {α : Type} (P : Machine.Program) (a : AlgId) (args : List (Value M)) (σ : M.Store) (look : Value M → M.Store → α) (steps : Nat := 200) : Option (α × Nat) :=
   match P.def? a with
   | some (.proc _) =>
     let call : Instr := .call args.length (.alg a) ((List.range args.length).map .var)
     let caller : Proc := { id := 1, size := args.length + 1, code := ⟨[⟨1, call⟩, ⟨1, .ret (.var args.length)⟩]⟩ }
     let start : Machine.Config M KernelTest.host := ⟨[.alg 1 0 (initialLocals args (args.length + 1)) 0], [scopes.2.2.2.2], 0, σ, (), 0⟩
     let defs : Notation.NameMap (List (AlgId × Def)) := .node 1 [(1, .proc caller)] .leaf P.defs
-    match run 200 { P with defs, index := noIndex defs } KernelTest.host start [] with
+    match run steps { P with defs, index := noIndex defs } KernelTest.host start [] with
     | .done v c _ => some (look v c.store, c.steps)
     | _ => none
   | _ => none

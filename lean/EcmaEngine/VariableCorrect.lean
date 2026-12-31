@@ -461,11 +461,6 @@ theorem newReference_is {n : M.Str} {s : Bool} {env v : Value M} (h : newReferen
   · next r hr => cases h; exact ⟨r, hr, rfl, rfl⟩
   · cases h
 
-omit has in
-theorem EndsIn.steps {a : AlgId} {vs : List (Value M)} {v : Value M} (h : EndsIn P H cx σ a vs (SaySame σ vs v σ')) : StepsGive P H cx σ a vs v σ' := by
-  obtain ⟨q, hd, hs, _, h⟩ := h
-  exact ⟨q, hd, hs, h⟩
-
 /-- spec 011 FR4, spec 002 FR3 (§13.1.3, §9.4.2, §9.1.2.1): where the function for evaluating an identifier has an answer, the steps return the same reference. -/
 theorem evaluations_are_the_steps (names : HasNames P) (tails : HasTails P) {P' : Machine.Program} {vs : List (Value M)} {v : Value M}
     (ha : Shortcut.evaluateIdentifier.answer P' cx vs σ = (some v, σ')) : StepsGive P H cx σ n%"Evaluation@IdentifierReference.1" vs v σ' := by
@@ -518,17 +513,10 @@ theorem values_are_the_steps {P' : Machine.Program} {vs : List (Value M)} {v : V
     · cases ha
   · cases ha
 
-/-- spec 011 FR4, spec 002 FR3 (§6.2.5.6, §9.1.1.1.5): where the function for writing a variable has an answer, the steps return, and every place that was in the store is as they leave it. -/
-theorem writes_are_the_steps {P' : Machine.Program} {vs : List (Value M)} {v : Value M} (ha : Shortcut.putValue.answer P' cx vs σ = (some v, σ')) :
-    StepsGive P H cx σ n%"PutValue" vs v σ' := by
-  unfold Shortcut.answer at ha
-  simp only at ha
-  split at ha
-  · split at ha
-    · next hv hw =>
-      cases ha
+/-- spec 011 FR4, spec 002 FR3 (§6.2.5.6, §9.1.1.1.5): when a variable is written, the steps return, and every place that was in the store is as they leave it. -/
+theorem variables_are_written {ref env : Ref} {n : M.Str} {x : LanguageValue M.toSorts} {st d : Bool} (hv : variableOf σ ref = some (env, n, .direct x true st d)) (w : LanguageValue M.toSorts) :
+    StepsGive P H cx σ n%"PutValue" [.record ref, w.val] (.normal (.enum n%"unused")) (M.setBinding σ env n (.direct w true st d)) := by
       obtain ⟨s, h⟩ := variableOf_is hv
-      rw [← Val.language?_eq_some.1 hw]
       refine EndsIn.steps ((put_in_variable has h).imp fun w σ₁ ⟨e, e'⟩ => ?_)
       subst e; subst e'
       obtain ⟨k, _, hr⟩ := kind_of h.declarative
@@ -545,8 +533,6 @@ theorem writes_are_the_steps {P' : Machine.Program} {vs : List (Value M)} {v : V
       | prop hp hx => exact .from_ (.prop hp hx)
       | key hp hx => exact .from_ (.key hp hx)
       | frame hf hx => exact .from_ (.frame hf hx)
-    · cases ha
-  · cases ha
 
 end
 end EcmaEngine.ShortcutCorrect.Variables

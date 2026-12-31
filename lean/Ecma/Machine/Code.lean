@@ -271,8 +271,10 @@ inductive Shortcut where
   | identifierReference
   /-- GetValue (§6.2.5.5) of a value and of a variable -/
   | getValue
-  /-- PutValue (§6.2.5.6) to a variable -/
+  /-- PutValue (§6.2.5.6) to a variable, and to a property of an object with the ordinary internal methods, or of an array -/
   | putValue
+  /-- [[Set]] of these objects (§10.1.9) -/
+  | setProperty
 deriving DecidableEq, Repr, Inhabited
 
 /-- An algorithm as the machine runs it. -/

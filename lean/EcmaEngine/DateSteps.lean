@@ -214,11 +214,6 @@ theorem eval_element {L : Locals M} {es : List Exp} {vs : List (Value M)} {i : E
   rw [M.laws.elem_eq, (IsList.of hm).2, hv]
 
 /-- `!` (§5.2.4.3) of a normal completion -/
-theorem goes_must {a : AlgId} {pc d : Nat} {p : Notation.StepPath} {L : Locals M} {dst : Nat} {below : List (Frame M.toSorts)} {cx : List Ref} {ag : Ref} {e : Exp}
-    {v w : Value M} {σ' : M.Store} (hf : fetch P a pc = some ⟨p, .mustBeNormal d e⟩) (he : eval ⟨P, below, cx, ag⟩ L e σ = .ok (.completion n%"normal" v w) σ') :
-    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal L d v) dst :: below) σ' :=
-  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
-
 theorem _root_.EcmaEngine.ShortcutCorrect.Returns.must {a : AlgId} {pc d x : Nat} {p : Notation.StepPath} {L : Locals M} {v : Value M} {Q : Value M → M.Store → Prop}
     (hf : fetch P a pc = some ⟨p, .mustBeNormal d (.var x)⟩) (hx : local? L x = .normal v) (next : Returns P H σ a (pc + 1) (setLocal L d v) Q) : Returns P H σ a pc L Q :=
   fun cx ag dst a' pc' L' dst' below => by

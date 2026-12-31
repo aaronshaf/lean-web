@@ -23,6 +23,8 @@ stack_grows_only_in
   -- the tree of a source text
   Ecma.ParseNode Ecma.Machine.findRule Ecma.Machine.findOnly Ecma.Machine.countNodes Ecma.Machine.Prim.presentKids Ecma.Machine.kidsOf Ecma.Machine.Walk
   Ecma.Machine.legacyFunctions Ecma.Machine.legacyFunctionsIn Ecma.Machine.saysOf Ecma.Machine.bothOfList
+  -- the digits of an array index, at most ten
+  Ecma.Machine.decimalOf
   -- a tree whose depth is the number of digits of an address, or of a character
   EcmaEngine.Cells EcmaEngine.Trie EcmaEngine.Unicode Ecma.Unicode.decompose
   -- a fixed number of units, bits or parts: 256, 8 and 20

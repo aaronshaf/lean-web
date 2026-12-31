@@ -41,10 +41,30 @@ theorem Ends.assert {t : Test} (hf : fetch P a pc = some ⟨p, .assert t⟩) (ht
 theorem Ends.jump {skip : Nat} (hf : fetch P a pc = some ⟨p, .jump skip⟩) (next : Ends P H cx K σ a (pc + 1 + skip) L Q) : Ends P H cx K σ a pc L Q :=
   .goes (fun _ _ _ _ _ _ _ _ => goes_jump hf) next
 
+theorem Ends.loop {back : Nat} (hf : fetch P a pc = some ⟨p, .loop back⟩) (next : Ends P H cx K σ a (pc - back) L Q) : Ends P H cx K σ a pc L Q :=
+  .goes (fun _ _ _ _ _ _ _ _ => goes_loop hf) next
+
+/-- One more turn of a "For each" loop, and the end of it -/
+theorem Ends.next {x r skip : Nat} {v w : Value M} (hf : fetch P a pc = some ⟨p, .next x r skip⟩) (hr : (local? L r).visit = some (some (v, w)))
+    (next : Ends P H cx K σ a (pc + 1) (setLocal (setLocal L r w) x v) Q) : Ends P H cx K σ a pc L Q := .goes (fun _ _ _ _ _ _ _ _ => goes_next hf hr) next
+
+theorem Ends.past {x r skip : Nat} (hf : fetch P a pc = some ⟨p, .next x r skip⟩) (hr : (local? L r).visit = some none)
+    (next : Ends P H cx K σ a (pc + 1 + skip) L Q) : Ends P H cx K σ a pc L Q := .goes (fun _ _ _ _ _ _ _ _ => goes_past hf hr) next
+
 /-- `?` of a normal completion in a local -/
 theorem Ends.unwrap {d x : Nat} {v : Value M} (hf : fetch P a pc = some ⟨p, .returnIfAbrupt d (.var x)⟩) (hx : local? L x = .normal v)
     (next : Ends P H cx K σ a (pc + 1) (setLocal L d v) Q) : Ends P H cx K σ a pc L Q :=
   .goes (fun _ _ _ _ _ _ _ _ => goes_unwrap hf (by show readLocal (local? L x) σ = _; rw [hx]; rfl)) next
+
+/-- `!` of a normal completion in a local -/
+theorem Ends.must {d x : Nat} {v : Value M} (hf : fetch P a pc = some ⟨p, .mustBeNormal d (.var x)⟩) (hx : local? L x = .normal v)
+    (next : Ends P H cx K σ a (pc + 1) (setLocal L d v) Q) : Ends P H cx K σ a pc L Q :=
+  .goes (fun _ _ _ _ _ _ _ _ => goes_must hf (by show readLocal (local? L x) σ = _; rw [hx]; rfl)) next
+
+/-- `r.[[f]]` gets a value, for a Record. -/
+theorem Ends.put {e e' : Exp} {f : Name} {r : Ref} {v : Value M} (hf : fetch P a pc = some ⟨p, .setField e f e'⟩)
+    (he : ∀ E, In P cx K E → evalAll E L [e, e'] σ = .ok [.record r, v] σ') (next : Ends P H cx K (M.setField σ' r f v) a (pc + 1) L Q) : Ends P H cx K σ a pc L Q :=
+  .goes (fun _ _ _ _ _ _ _ hK => goes_put hf (he _ ⟨rfl, rfl, hK⟩)) next
 
 /-- A step that changes the store, and not the execution context stack. -/
 theorem Ends.act {act : Notation.Action} {args : List Exp} {vs : List (Value M)} (hf : fetch P a pc = some ⟨p, .act act args⟩)
@@ -84,6 +104,11 @@ theorem EndsIn.imp {vs : List (Value M)} (h : EndsIn P H cx σ a vs Q₁) (hq : 
   obtain ⟨q, hd, hs, hb, h⟩ := h
   exact ⟨q, hd, hs, hb, h.imp hq⟩
 
+/-- A call says the same as an answer: that is what `StepsGive` asks for. -/
+theorem EndsIn.steps {vs : List (Value M)} {v : Value M} (h : EndsIn P H cx σ a vs (SaySame σ vs v σ')) : StepsGive P H cx σ a vs v σ' := by
+  obtain ⟨q, hd, hs, _, h⟩ := h
+  exact ⟨q, hd, hs, h⟩
+
 theorem Ends.gives {d : Nat} {f : AlgId} {args : List Exp} {vs : List (Value M)} (hf : fetch P a pc = some ⟨p, .call d (.alg f) args⟩)
     (ha : ∀ E, In P cx K E → evalArgs E L args σ = .ok vs σ) (inner : EndsIn P H cx σ f vs Q₁)
     (next : ∀ v σ', Q₁ v σ' → Ends P H cx K σ' a (pc + 1) (setLocal L d v) Q) : Ends P H cx K σ a pc L Q := by
@@ -103,6 +128,16 @@ theorem Ends.method {d : Nat} {m k : Name} {b : AlgId} {args : List Exp} {r : Re
     | none => _) = _
   rw [hk, hE.prog]
   simp only [hm]
+
+/-- A call of an internal method of an object that no function call is: the one that is known to be behind it. -/
+theorem Ends.internal {d : Nat} {m : Name} {b : AlgId} {args : List Exp} {o : Ref} {vs : List (Value M)} (hf : fetch P a pc = some ⟨p, .call d (.internalMethod m) args⟩)
+    (ha : ∀ E, In P cx K E → evalArgs E L args σ = .ok (.obj o :: vs) σ) (hm : tooMuch σ cx (.internalMethod m) (.obj o :: vs) = none)
+    (hr : ∀ E, E.prog = P → internalMethodOf E σ o m = .alg b) (inner : EndsIn P H cx σ b (.obj o :: vs) Q₁)
+    (next : ∀ v σ', Q₁ v σ' → Ends P H cx K σ' a (pc + 1) (setLocal L d v) Q) : Ends P H cx K σ a pc L Q := by
+  obtain ⟨q, hd, hs, hb, inner⟩ := inner
+  refine .calls hf ha hm (fun E hE => ?_) hd hs hb (fun _ _ _ => trivial) inner next
+  show (match internalMethodOf E σ o m with | .alg a => Except.ok (⟨a, .obj o :: vs, false⟩ : Target M) | .closure .. => _ | _ => _) = _
+  rw [hr E hE.prog]
 
 /-- A syntax-directed operation that leaves the store as it is. -/
 theorem Ends.sdo {d x : Nat} {op : Name} {t : Ref} {n : ParseNode} (hf : fetch P a pc = some ⟨p, .call d (.sdo op) [.var x]⟩) (hn : local? L x = .node t n)

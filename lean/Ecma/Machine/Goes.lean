@@ -133,6 +133,18 @@ theorem goes_unwrap {d : Nat} {e : Exp} {v w : Value M} (hf : fetch P a pc = som
     GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal L d v) dst :: below) σ' :=
   .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
 
+/-- `r.[[f]]` gets a value, for a Record. -/
+theorem goes_put {e e' : Exp} {f : Name} {r : Ref} {v : Value M} (hf : fetch P a pc = some ⟨p, .setField e f e'⟩)
+    (he : evalAll ⟨P, below, cx, ag⟩ L [e, e'] σ = .ok [.record r, v] σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) L dst :: below) (M.setField σ' r f v) :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
+
+/-- `!` (§5.2.4.3) of a normal completion. -/
+theorem goes_must {d : Nat} {e : Exp} {v w : Value M} (hf : fetch P a pc = some ⟨p, .mustBeNormal d e⟩)
+    (he : eval ⟨P, below, cx, ag⟩ L e σ = .ok (.completion n%"normal" v w) σ') :
+    GoesTo P H cx ag 1 (.alg a pc L dst :: below) σ (.alg a (pc + 1) (setLocal L d v) dst :: below) σ' :=
+  .one fun h m => by rw [step_at hf]; simp only [exec, he]; rfl
+
 /-- What a call of a syntax-directed operation runs: the rule for the node, with the children that it refers to. -/
 theorem goes_sdo {d : Nat} {op : Name} {args : List Exp} {vs vs' : List (Value M)} {tree : Ref} {n : ParseNode} {table : SdoTable} {r : Rule}
     {n' : ParseNode} {q : Proc} {σ₃ : M.Store} (hf : fetch P a pc = some ⟨p, .call d (.sdo op) args⟩)

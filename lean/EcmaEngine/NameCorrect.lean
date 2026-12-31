@@ -15,14 +15,16 @@ variable {M : Model} {H : HostOps M} {P : Machine.Program} {σ σ' σ'' : M.Stor
 
 /-! ## The program -/
 
-/-- The alternatives of the grammar that a name is made of. -/
+/-- The alternatives of the grammar that a name is made of, and a |StringNumericLiteral| of decimal digits. -/
 def alternatives : List Name := [n%"Identifier.1", n%"IdentifierName.1", n%"IdentifierName.2", n%"IdentifierStart.1", n%"IdentifierStart.2", n%"IdentifierPart.1",
   n%"IdentifierPart.2", n%"UnicodeEscapeSequence.1", n%"UnicodeEscapeSequence.2", n%"Hex4Digits.1", n%"HexDigits.1", n%"HexDigits.2", n%"CodePoint.1",
   n%"HexDigit.1", n%"HexDigit.2", n%"HexDigit.3", n%"HexDigit.4", n%"HexDigit.5", n%"HexDigit.6", n%"HexDigit.7", n%"HexDigit.8", n%"HexDigit.9",
   n%"HexDigit.10", n%"HexDigit.11", n%"HexDigit.12", n%"HexDigit.13", n%"HexDigit.14", n%"HexDigit.15", n%"HexDigit.16", n%"HexDigit.17", n%"HexDigit.18",
-  n%"HexDigit.19", n%"HexDigit.20", n%"HexDigit.21", n%"HexDigit.22"]
+  n%"HexDigit.19", n%"HexDigit.20", n%"HexDigit.21", n%"HexDigit.22", n%"StringNumericLiteral.2", n%"StrNumericLiteral.1", n%"StrDecimalLiteral.1",
+  n%"StrUnsignedDecimalLiteral.4", n%"DecimalDigits.1", n%"DecimalDigits.2", n%"DecimalDigit.1", n%"DecimalDigit.2", n%"DecimalDigit.3", n%"DecimalDigit.4", n%"DecimalDigit.5",
+  n%"DecimalDigit.6", n%"DecimalDigit.7", n%"DecimalDigit.8", n%"DecimalDigit.9", n%"DecimalDigit.10"]
 
-def operations : List Name := [n%"StringValue", n%"IdentifierCodePoints", n%"IdentifierCodePoint", n%"MV"]
+def operations : List Name := [n%"StringValue", n%"IdentifierCodePoints", n%"IdentifierCodePoint", n%"MV", n%"StringNumericValue"]
 
 /-- The rules of an operation for an alternative, and its definition for alternatives without one. -/
 def rulesAt (P : Machine.Program) (op alt : Name) : Option (Option (List Rule) × Option Rule) := (P.sdos.find? op).map fun t => (t.rules.find? alt, t.otherwise)
@@ -69,14 +71,15 @@ noncomputable def saysNumber (alt : Name) (n : Nat) : Bool :=
     | _ => false
 
 theorem digits_say : (digits.all fun (alt, n) => saysNumber alt n) = true := by decide +kernel
+theorem decimals_say : (decimalDigits.all fun (alt, n) => saysNumber alt n) = true := by decide +kernel
 
 section
 variable (has : HasNames P)
 include has
 
-theorem digit_gives {i a p x y d : Nat} {s : Bool} {ks cs : List ParseNode} (h : find? a digits = some d) :
-    Gives P H n%"MV" (.node i a p s x y ks cs) (Prim.nat d) := by
-  have say := List.all_eq_true.1 digits_say _ (mem_of_find? h)
+theorem digit_gives {table : List (Name × Nat)} (say : (table.all fun (alt, n) => saysNumber alt n) = true) {i a p x y d : Nat} {s : Bool} {ks cs : List ParseNode}
+    (h : find? a table = some d) : Gives P H n%"MV" (.node i a p s x y ks cs) (Prim.nat d) := by
+  have say := List.all_eq_true.1 say _ (mem_of_find? h)
   simp only [saysNumber, Bool.and_eq_true, List.contains_iff_mem] at say
   obtain ⟨ha, say⟩ := say
   split at say
@@ -151,7 +154,7 @@ theorem digit_of {n : ParseNode} {d : Nat} (h : digitOf n = some d) :
     (∃ i a p s x y ks cs, n = .node i a p s x y ks cs) ∧ Gives P H n%"MV" n (Prim.nat d) := by
   unfold digitOf at h
   split at h
-  · exact ⟨⟨_, _, _, _, _, _, _, _, rfl⟩, digit_gives has h⟩
+  · exact ⟨⟨_, _, _, _, _, _, _, _, rfl⟩, digit_gives has digits_say h⟩
   · cases h
 
 /-- §12.9.3.1: MV of |HexDigits| and |CodePoint| is what `hexOnto` says. -/

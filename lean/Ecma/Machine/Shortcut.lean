@@ -504,6 +504,166 @@ def variableOf (σ : M.Store) (ref : Ref) : Option (Ref × M.Str × Binding M.to
     | _, _ => none
   | _, _, _, _ => none
 
+/-! ## Properties
+
+`o.x = v` and `a[i] = v` go from PutValue (§6.2.5.6) to the [[Set]] of the object (§10.1.9), which looks for the property there and on the objects above, and from there to its
+[[DefineOwnProperty]] (§10.1.6), for which arrays have their own (§10.4.2.1). Where all these methods are the ordinary ones and there is no setter on the way, no code of the
+program runs in between, and what is written is known before. -/
+
+/-- Number::toString with the radix 10 (§6.1.6.1.20) of 0, and of a positive Number whose digits need no decimal point: an integer below 10^21. -/
+def textOfNumber (x : M.Number) : Option M.Str :=
+  match M.numIs x M.numNaN, isZero x with
+  | false, true => some (M.strLit u%"0")
+  | false, false => match M.numLt x M.numNegZero || M.numIs x (M.numOf .posInf), M.numDigits x 10 with
+    | false, (.ofNat n, k, s) => match Nat.ble k n && Nat.ble n 21 with
+      | true =>
+        let us := Prim.digitUnits 10 s ++ List.replicate (n - k) 0x30
+        match Prim.tooLong M us.length with
+        | none => some (M.strOfUnits us)
+        | some _ => none
+      | false => none
+    | _, _ => none
+  | true, _ => none
+
+/-- The key that ToPropertyKey (§7.1.19) makes of a value, and whether the value is another one. -/
+def keyOf : Value M → Option (Key M.toSorts × Bool)
+  | .num x => match textOfNumber x with
+    | some s => some (.str s, true)
+    | none => none
+  | v => match v.key? with
+    | some k => some (k, false)
+    | none => none
+
+/-- MV of a |DecimalDigit| (§12.9.3.1). -/
+def decimalDigits : List (Name × Nat) :=
+  [(n%"DecimalDigit.1", 0), (n%"DecimalDigit.2", 1), (n%"DecimalDigit.3", 2), (n%"DecimalDigit.4", 3), (n%"DecimalDigit.5", 4), (n%"DecimalDigit.6", 5),
+    (n%"DecimalDigit.7", 6), (n%"DecimalDigit.8", 7), (n%"DecimalDigit.9", 8), (n%"DecimalDigit.10", 9)]
+
+def decimalDigitOf : ParseNode → Option Nat
+  | .node _ alt _ _ _ _ [.term _ _] [] => find? alt decimalDigits
+  | _ => none
+
+/-- MV of |DecimalDigits| without separators (§12.9.3.1). The last digit is the outermost one. -/
+def decimalOf : ParseNode → Option Nat
+  | .node _ alt _ _ _ _ [d] [] => match Nat.beq alt n%"DecimalDigits.1" with
+    | true => decimalDigitOf d
+    | false => none
+  | .node _ alt _ _ _ _ [ds, d] [] => match Nat.beq alt n%"DecimalDigits.2", decimalOf ds, decimalDigitOf d with
+    | true, some n, some m => some (n * 10 + m)
+    | _, _, _ => none
+  | _ => none
+
+/-- The integer that a |StringNumericLiteral| of decimal digits alone is (§7.1.4.1.2). -/
+def wholeOf : ParseNode → Option Nat
+  | .node _ a _ _ _ _ [.absent, .node _ b _ _ _ _ [.node _ c _ _ _ _ [.node _ d _ _ _ _ [ds, .absent] []] []] [], .absent] [] =>
+    match Nat.beq a n%"StringNumericLiteral.2" && Nat.beq b n%"StrNumericLiteral.1" && Nat.beq c n%"StrDecimalLiteral.1" && Nat.beq d n%"StrUnsignedDecimalLiteral.4" with
+    | true => decimalOf ds
+    | false => none
+  | _ => none
+
+/-- The array index that a String is, as ToUint32 finds it (§7.1.7): by the parser of the program. -/
+def parsedIndex (P : Program) (s : M.Str) : Option Nat :=
+  match Prim.arrayIndex? s, Nat.ble 64 M.limits.bigIntBits with
+  | some _, true => match P.parser.parse n%"StringNumericLiteral" 0 false (M.strUnits s) with
+    | .ok root => match wholeOf root with
+      | some n => match Nat.blt n 4294967296 with
+        | true => some n
+        | false => none
+      | none => none
+    | .error _ => none
+  | _, _ => none
+
+/-- Whether an internal method of an object is the one of ordinary objects (§10.1): only another one is written down (`internalMethodOf`). -/
+def hasOrdinary (σ : M.Store) (o : Ref) (method : Name) : Bool :=
+  match M.field σ o method with
+  | .absent => true
+  | _ => false
+
+/-- Whether a [[Set]] that has come to `o` from an object below, which has no property for the key, makes a new one there: from `o` on up there is none, or one that is a data
+property and writable. -/
+def isFreeAbove (σ : M.Store) (k : Key M.toSorts) : (fuel : Nat) → (o : Value M) → Bool
+  | _, .null => true
+  | fuel + 1, .obj o => match hasOrdinary σ o n%"Set" && hasOrdinary σ o n%"GetOwnProperty" with
+    | true => match M.prop σ o k with
+      | some (.data _ writable _ _) => writable
+      | some (.accessor ..) => false
+      | none => match hasOrdinary σ o n%"GetPrototypeOf" with
+        | true => isFreeAbove σ k fuel (M.field σ o n%"Prototype")
+        | false => false
+    | false => false
+  | _, _ => false
+
+/-- The property that [[Set]] leaves on an object that is its own receiver (§10.1.9.2). -/
+def propertySet (σ : M.Store) (o : Ref) (k : Key M.toSorts) (v : LanguageValue M.toSorts) : Option (Property M.toSorts) :=
+  match M.kind σ o, hasOrdinary σ o n%"Set" && hasOrdinary σ o n%"GetOwnProperty" && hasOrdinary σ o n%"IsExtensible", M.field σ o n%"Extensible" with
+  | some _, true, .bool extensible => match M.prop σ o k with
+    | some (.data _ true e c) => some (.data v true e c)
+    | some _ => none
+    | none => match extensible && hasOrdinary σ o n%"GetPrototypeOf" && isFreeAbove σ k deepest (M.field σ o n%"Prototype") with
+      | true => some (.data v true true true)
+      | false => none
+  | _, _, _ => none
+
+/-- The key of the length of an array. -/
+def lengthKey : Key M.toSorts := .str (M.strLit u%"length")
+
+/-- "_index_ ≥ _length_", of two Numbers. -/
+def reaches (index length : M.Number) : Bool := !(M.numIs index M.numNaN || M.numIs length M.numNaN) && !M.numLt index length
+
+/-- The length that an array gets with an element at an index: none, when it is long enough, and `none` for the whole when it can't be written to. -/
+def grown (index : Math) (length : M.Number) (writable enumerable : Bool) : Option (Option (Property M.toSorts)) :=
+  match reaches (M.numOf index) length, writable with
+  | false, _ => some none
+  | true, true => some (some (.data (.num (M.numAdd (M.numOf index) (M.numOf (.int 1)))) true enumerable false))
+  | true, false => none
+
+/-- The same, when the `length` of the array is this property: every array has one with such a number. -/
+def lengthWith (index : Math) : Property M.toSorts → Option (Option (Property M.toSorts))
+  | .data ⟨.num length, _⟩ writable enumerable false => match Prim.intOfNum length with
+    | some (.ofNat _) => grown index length writable enumerable
+    | _ => none
+  | _ => none
+
+/-- The same, for the property of an array with the key `s` (§10.4.2.1): `length` itself is asked by the steps, and what is no array index leaves the length as it is. -/
+def lengthAt (P : Program) (σ : M.Store) (o : Ref) (s : M.Str) : Option (Option (Property M.toSorts)) :=
+  match M.strIs s (M.strLit u%"length"), Prim.arrayIndex? s with
+  | true, _ => none
+  | false, none => some none
+  | false, some _ => match parsedIndex P s, M.prop σ o (lengthKey (M := M)) with
+    | some n, some p => lengthWith (.int n) p
+    | _, _ => none
+
+/-- What [[DefineOwnProperty]] does to the `length` of an object when it defines another property: nothing for an ordinary object, and for an array what `lengthAt` says. -/
+def lengthSet (P : Program) (σ : M.Store) (o : Ref) (k : Key M.toSorts) : Option (Option (Property M.toSorts)) :=
+  match M.field σ o n%"DefineOwnProperty" with
+  | .absent => some none
+  | .alg a => match Nat.beq a n%"Array exotic object.[[DefineOwnProperty]]", k with
+    | true, .str s => lengthAt P σ o s
+    | true, .sym _ => some none
+    | false, _ => none
+  | _ => none
+
+/-- The property written, and the length that comes with it. -/
+def writeBoth (σ : M.Store) (o : Ref) (k : Key M.toSorts) (p : Property M.toSorts) : Option (Property M.toSorts) → M.Store
+  | none => M.setProp σ o k p
+  | some length => M.setProp (M.setProp σ o k p) o (lengthKey (M := M)) length
+
+/-- What PutValue has to do for a reference to a property: the object, the key, whether that is still to be put into the reference, the property, and the length. -/
+def propertyPut (P : Program) (σ : M.Store) (ref : Ref) (v : LanguageValue M.toSorts) :
+    Option (Ref × Key M.toSorts × Bool × Property M.toSorts × Option (Property M.toSorts)) :=
+  match M.kind σ ref, M.field σ ref n%"Base", keyOf (M.field σ ref n%"ReferencedName"), M.field σ ref n%"ThisValue" with
+  | some kind, .obj o, some (k, isNew), .enum this => match Nat.beq kind n%"Reference Record" && Nat.beq this n%"empty" with
+    | true => match propertySet σ o k v, lengthSet P σ o k with
+      | some p, some length => some (o, k, isNew, p, length)
+      | _, _ => none
+    | false => none
+  | _, _, _, _ => none
+
+/-- The key that a reference has after it was asked for (§6.2.5.6, step 3.d). -/
+def keepKey (σ : M.Store) (ref : Ref) (k : Key M.toSorts) : Bool → M.Store
+  | true => M.setField σ ref n%"ReferencedName" k.val
+  | false => σ
+
 /-! ## Asking -/
 
 /-- What an algorithm with these arguments returns when the execution context stack is `cx`, if that is known, and the store after it. Without an answer
@@ -546,7 +706,17 @@ def Shortcut.answer (s : Shortcut) (P : Program) (cx : List Ref) (args : List (V
   | .putValue => match args with
     | [.record ref, w] => match variableOf σ ref, w.language? with
       | some (env, n, .direct _ true s d), some w => (some (.normal (.enum n%"unused")), M.setBinding σ env n (.direct w true s d))
+      | none, some w => match propertyPut P σ ref w with
+        | some (o, k, isNew, p, length) => (some (.normal (.enum n%"unused")), writeBoth (keepKey σ ref k isNew) o k p length)
+        | none => (none, σ)
       | _, _ => (none, σ)
+    | _ => (none, σ)
+  | .setProperty => match args with
+    | [.obj o, k, v, .obj receiver] => match Nat.beq o receiver, k.key?, v.language? with
+      | true, some k, some v => match propertySet σ o k v, lengthSet P σ o k with
+        | some p, some length => (some (.normal (.bool true)), writeBoth σ o k p length)
+        | _, _ => (none, σ)
+      | _, _, _ => (none, σ)
     | _ => (none, σ)
 
 end Ecma.Machine
