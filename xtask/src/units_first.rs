@@ -782,15 +782,23 @@ impl Judge<'_> {
                     own.map(|unit| unit.unit.clone()).collect()
                 };
                 let (old, new) = (of(self.before), of(self.now));
-                // Units that this hand-off has written, too: nobody else could read them before it, and what is done now has been read.
+                // Units that this hand-off has written, too, and those of a section that did not count: nobody else could read them before it, and what is done now has been read.
                 let own = self.before.units.iter().filter(|unit| unit.text == *text);
-                let open: BTreeSet<&str> = own
-                    .filter(|unit| matches!(unit.state, State::ToWrite(_)))
-                    .map(|unit| unit.unit.as_str())
-                    .collect();
-                let mut done = self.now.units.iter().filter(|unit| {
-                    unit.text == *text && matches!(unit.state, State::Done | State::LeftOut(_))
-                });
+                let is_open = |state: &State| match state {
+                    State::ToWrite(_) => true,
+                    State::LeftOut(why) => coverage::is_apart(why),
+                    _ => false,
+                };
+                let open: BTreeSet<&str> =
+                    own.filter(|unit| is_open(&unit.state)).map(|unit| unit.unit.as_str()).collect();
+                // A section can have come to count by itself, and what it has is still left out: that is no reading.
+                let is_read = |state: &State| match state {
+                    State::Done => true,
+                    State::LeftOut(why) => !coverage::is_apart(why),
+                    _ => false,
+                };
+                let mut done =
+                    self.now.units.iter().filter(|unit| unit.text == *text && is_read(&unit.state));
                 // The whole text can have come with the hand-off.
                 let is_new = !self.before.units.iter().any(|unit| unit.text == *text);
                 let has_read = old.difference(&new).next().is_some()
@@ -1363,6 +1371,10 @@ mod tests {
         );
         assert_eq!(judged(&open, &read, &reads, None).0, [""; 0]);
         assert_eq!(judged(&open, &open, &reads, None).0.len(), 1);
+        // One of a section that did not count before.
+        let apart = listing(&[&BEFORE[..], &["wgsl:1 left out", "wgsl:2 left out"]].concat());
+        assert_eq!(judged(&apart, &read, &reads, None).0, [""; 0]);
+        assert_eq!(judged(&apart, &apart, &reads, None).0.len(), 1);
         // A text that was not there at all: who writes it writes units, and who reads it reads some.
         assert_eq!(judged(&listing(&BEFORE), &read, &reads, None).0, [""; 0]);
         let text = |units: &[&str]| listing(&[&["vp8:1 a table"], units].concat());

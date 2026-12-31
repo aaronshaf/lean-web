@@ -3,18 +3,18 @@
 # pinned texts were searched for whoever names a section, a property or a definition. In doubt a section counts.
 
 # All of the annexes: the page's head, what it is about, its status, who helped, the literature and what changed.
-uax9 without start, heading-2, heading-3, heading-4, heading-64, heading-65, heading-66, heading-67: it only introduces, compares or registers
-uax11 without start, heading-2, heading-3, heading-4, heading-19, heading-20, heading-21, heading-22: it only introduces, compares or registers
-uax14 without start, heading-2, heading-3, heading-4, heading-101, heading-102, heading-103: it only introduces, compares or registers
-uax15 without start, heading-2, heading-3, heading-4, heading-51, heading-52, heading-53, heading-54: it only introduces, compares or registers
-uax24 without start, heading-2, heading-3, heading-4, heading-36, heading-37, heading-38, heading-39: it only introduces, compares or registers
-uax29 without start, heading-2, heading-3, heading-4, heading-37, heading-38, heading-39, heading-40: it only introduces, compares or registers
-uax31 without start, heading-2, heading-3, heading-4, heading-39, heading-40, heading-41, heading-42, heading-43: it only introduces, compares or registers
-uax44 without start, heading-2, heading-3, heading-4, heading-5, heading-99, heading-100, heading-101, heading-102: it only introduces, compares or registers
-uax50 without start, heading-2, heading-3, heading-4, heading-18, heading-19, heading-20, heading-21: it only introduces, compares or registers
-uax53 without start, heading-2, heading-3, heading-4, heading-36, heading-37, heading-38: it only introduces, compares or registers
-uts46 without start, heading-2, heading-3, heading-4, heading-43, heading-44, heading-45, heading-46: it only introduces, compares or registers
-uts51 without start, heading-2, heading-3, heading-4, heading-63, heading-64, heading-65, heading-66: it only introduces, compares or registers
+uax9 without start, heading-2/table-1..1, heading-3, heading-4, heading-64, heading-65, heading-66, heading-67: it only introduces, compares or registers
+uax11 without start, heading-2/table-1..1, heading-3, heading-4, heading-19, heading-20, heading-21, heading-22: it only introduces, compares or registers
+uax14 without start, heading-2/table-1..1, heading-3, heading-4, heading-101, heading-102, heading-103: it only introduces, compares or registers
+uax15 without start, heading-2/table-1..1, heading-3, heading-4, heading-51, heading-52, heading-53, heading-54: it only introduces, compares or registers
+uax24 without start, heading-2/table-1..1, heading-3, heading-4, heading-36, heading-37, heading-38, heading-39: it only introduces, compares or registers
+uax29 without start, heading-2/table-1..1, heading-3, heading-4, heading-37, heading-38, heading-39, heading-40: it only introduces, compares or registers
+uax31 without start, heading-2/table-1..1, heading-3, heading-4, heading-39, heading-40, heading-41, heading-42, heading-43: it only introduces, compares or registers
+uax44 without start, heading-2/table-1..1, heading-3, heading-4, heading-5, heading-99, heading-100, heading-101, heading-102: it only introduces, compares or registers
+uax50 without start, heading-2/table-1..1, heading-3, heading-4, heading-18, heading-19, heading-20, heading-21: it only introduces, compares or registers
+uax53 without start, heading-2/table-1..1, heading-3, heading-4, heading-36, heading-37, heading-38: it only introduces, compares or registers
+uts46 without start, heading-2/table-1..1, heading-3, heading-4, heading-43, heading-44, heading-45, heading-46: it only introduces, compares or registers
+uts51 without start, heading-2/table-1..1, heading-3, heading-4, heading-63, heading-64, heading-65, heading-66: it only introduces, compares or registers
 
 # UAX #9, bidirectional text
 uax9 without 5.1, heading-62, heading-63: it only introduces, compares or registers

@@ -176,9 +176,15 @@ impl Scoped {
             }
         }
         let mut ours: BTreeMap<(String, usize, String, String), usize> = BTreeMap::new();
+        // How many units a text has, and which line leaves how many of them out.
+        let mut whole: BTreeMap<String, (usize, BTreeMap<usize, usize>)> = BTreeMap::new();
         for unit in units {
             let about = if scope::is_a_correction(&unit.unit) { &unit.uses[..] } else { &[] };
-            let Some(line) = self.lines.of(&unit.text, &unit.unit, &unit.under, about) else { continue };
+            let line = self.lines.of(&unit.text, &unit.unit, &unit.under, about);
+            let (count, by) = whole.entry(unit.text.clone()).or_default();
+            *count += 1;
+            let Some(line) = line else { continue };
+            *by.entry(line.at).or_default() += 1;
             // A decision left it out before, or it turned out to ask for nothing.
             if unit.excluded.as_ref().is_some_and(|why| is_a_decision(why)) || unit.is_nothing() {
                 continue;
@@ -201,6 +207,16 @@ impl Scoped {
                 if units == 1 { "one unit".to_string() } else { format!("{} units", grouped(units)) }
             );
             found.push(self.find(&text, line, &what));
+        }
+        // Whoever names sections and leaves out everything meant less, as by the title of a page, under which all of it stands.
+        for (text, (count, by)) in whole {
+            let most = by.iter().max_by_key(|(_, units)| **units);
+            if let Some((line, _)) =
+                most.filter(|_| by.values().sum::<usize>() == count && !self.lines.is_whole(&text))
+            {
+                let what = format!("nothing of {text} is left to count: `{text} only -: <why>` says that");
+                found.push(self.find(&text, *line, &what));
+            }
         }
         found
     }
@@ -4673,6 +4689,29 @@ mod tests {
             let (_, wrong) = of(line);
             assert!(wrong.contains(&format!("{file}:1: {what} (spec 004 FR25)")), "{line}: {wrong:?}");
         }
+    }
+
+    /// spec 004 FR25: lines that name sections and leave out every unit of their text are wrong, for whoever wrote them meant less: the title of a page is a heading too, and all of it stands
+    /// under that one. Only `only -` says that nothing of a text counts.
+    #[test]
+    fn a_text_is_left_out_whole_only_by_its_own_word() {
+        let wrong = |lines: &str| {
+            let tree = Tree::of(&[("spec-data/scope.txt", lines)]);
+            let whose = Whose { scope: Scoped::of(&tree), ..Whose::default() };
+            let texts = [text("one", "Shapes"), text("two", "Words")];
+            let wrong = Counted::new(rows(), units(LINES), &texts, &whose).unwrap().wrong;
+            let whole = wrong.into_iter().filter(|own| own.message.contains("is left to count"));
+            whole.map(|own| format!("{}: {}", own.line, own.message)).collect::<Vec<_>>()
+        };
+        let what = "nothing of one is left to count: `one only -: <why>` says that (spec 004 FR25)";
+        assert_eq!(wrong("one without 3, 4, 5, 6: people do it"), [format!("1: {what}")]);
+        // By two lines, the one that leaves out more is named.
+        assert_eq!(
+            wrong("one without 5, 6: people do it\none without 3, 4: people do it"),
+            [format!("2: {what}")]
+        );
+        assert_eq!(wrong("one without 3, 4, 5: people do it"), [""; 0]);
+        assert_eq!(wrong("one only -: people do it"), [""; 0]);
     }
 
     /// spec 004 FR25: one line can be for all texts that a new program takes apart in another way, with what that changes of all of them together.
