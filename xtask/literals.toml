@@ -181,5 +181,5 @@ modules = ["lean/Node/Gen/Bindings/Constants.lean", "subprojects/compression/lea
 why = "the name of an algorithm for certificates (RFC 8879 §3), the name of a format in the same requests (RFC 1950), and of the constants of it that Node has"
 
 [suites.zstd]
-modules = ["subprojects/compression/lean/Compression/Gen/Zstd/Coding.lean", "subprojects/compression/lean/Compression/Run/Main.lean", "subprojects/net/lean/Net/Gen/Tls/Tls.lean"]
+modules = ["subprojects/compression/lean/Compression/Coding.lean", "subprojects/compression/lean/Compression/Gen/Zstd/Coding.lean", "subprojects/compression/lean/Compression/Run/Main.lean", "subprojects/net/lean/Net/Gen/Tls/Tls.lean"]
 why = "the name of a content coding of HTTP (RFC 9659 §5.1), of an algorithm for certificates (RFC 8879 §3), and of a format in the same requests (RFC 8878)"

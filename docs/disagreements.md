@@ -274,6 +274,7 @@ The reference decoder takes frames that the text does not allow, and Node, Chrom
 | `rfc8878/literals-left-over` | “If a bitstream is not entirely and exactly consumed […] the decoding process is considered faulty” (§4.2.2) | all three take some of these: where they decode two literals at once, and in four streams of eight bytes and more each on 64-bit processors, on x86 only on those with BMI2 | `chromium`, `firefox`, `node` |
 | `rfc8878/offset-beyond-the-window` | an offset is not larger than Window_Size (§3.1.1.4, [corrected](spec-issues/zstandard-offsets-of-the-window.md)) | all three do not look, and go back as far as their memory has data, which depends on the pieces in which the input comes | `chromium`, `firefox`, `node` |
 | `rfc8878/window-above-128-MB` | windows have up to 3.75 TB, and a decoder may refuse what is too large for it (§3.1.1.1.2) | Node takes 2²⁷ bytes unless it is told otherwise. When all of a frame is there at the first call and the frame says its size, the reference decoder does not look, and so all three take it | `chromium`, `firefox`, `node-at-once` |
+| `rfc8878/rle-block-in-a-frame-without-content` | Block_Maximum_Size is the smallest of Window_Size and 128 KB (§3.1.1.2.4), so in a frame without content a block has no room for its byte | the reference decoder takes an RLE_Block that repeats its byte no time when it decodes the frame at once, and Chromium and Firefox with it; in pieces it refuses it | `node-at-once` |
 | `rfc8878/dictionary-of-7-bytes` | dictionaries of raw content “must be at least 8 bytes” (§5) | Node takes shorter ones. Browsers have dictionaries only in the content coding `dcz` | |
 | `rfc8878/dictionary-with-the-number-0` | “Dictionary_ID can be any value, except 0” (§5) | Node takes it as one without a number | |
 | `rfc8878/dictionary-in-the-last-block` | a dictionary is in reach “[a]s long as the amount of data decoded from this frame is less than or equal to Window_Size” (§5) | Node asks at the beginning of a block, so all of one that begins before that reaches it | |
@@ -284,6 +285,56 @@ The reference decoder takes frames that the text does not allow, and Node, Chrom
 | Case | What the text says | What they do | Not yet here |
 |---|---|---|---|
 | `rfc9659/window-above-8-MB` | a decoder has to take windows of up to 8 MB, and an encoder must not ask for more (§3) | Chromium and Firefox refuse more. Node knows no coding, and has the limit of its Zstandard | |
+
+## RFC 9110, the content codings of HTTP
+
+What the browsers make of the body of a response that is not what its codings say, as a page sees it with `fetch`. RFC 9110 leaves that to the recipient, and the library has a rule for each browser (`Compression.Coding`, spec 062 FR16), which `compare chromium`, `compare firefox` and `compare webkit` hold to these cases before they compare. A body is undone as a whole, so a page sees all of the output or a failure. WebKit's build for Linux undoes the codings with libsoup.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc9110/gzip-with-another-crc32` | a gzip member whose CRC32 is not that of the data is wrong (RFC 1952 §2.3.1) | Chromium and Firefox don't look at it. WebKit gives a body that it can't undo before 8,192 bytes of output as it came | |
+| `rfc9110/gzip-with-another-crc16` | the same of the CRC16 of a header (RFC 1952 §2.3.1) | the same | |
+| `rfc9110/gzip-with-a-reserved-bit` | a decompressor “must give an error indication” for a reserved bit of FLG (RFC 1952 §2.3.1.2) | Firefox does. Chromium doesn't look, and WebKit gives the body as it came | |
+| `rfc9110/gzip-with-two-members` | a file of members is decompressed member after member (RFC 1952 §2.2) | all three give only the first | |
+| `rfc9110/gzip-with-bytes-behind-it` | nothing of bytes behind a member that are no member | all three don't look at them | |
+| `rfc9110/gzip-that-ends-in-its-trailer` | nothing of a body that ends before its stream | all three take what there is for the whole body, without a sign that something is missing | |
+| `rfc9110/gzip-that-ends-in-its-data` | the same | the same | |
+| `rfc9110/gzip-of-nothing` | the same of a body without a byte | the same | |
+| `rfc9110/gzip-that-is-a-text` | the same of a body that is no gzip member | Chromium and Firefox fail, and WebKit gives it as it came | |
+| `rfc9110/gzip-in-capitals` | “All content codings are case-insensitive” (§8.4.1) | WebKit knows `gzip`, `x-gzip`, `deflate` and `br` only in small letters, and gives a body with another name as it came | |
+| `rfc9110/deflate-without-its-wrapper` | `deflate` is a zlib stream; “Some non-conformant implementations send the "deflate" compressed data without the zlib wrapper” (§8.4.1.2) | all three take a stream of DEFLATE without it | |
+| `rfc9110/deflate-without-its-wrapper-and-more` | the same, with bytes behind it | all three take it, and don't look at them | |
+| `rfc9110/deflate-with-another-adler32` | a zlib stream whose ADLER32 is not that of the data is wrong (RFC 1950 §2.2) | Chromium and Firefox fail, and WebKit gives the body as it came | |
+| `rfc9110/deflate-that-asks-for-a-dictionary` | `deflate` is a zlib stream (RFC 9110 §8.4.1.2), and one that asks for a dictionary can't be read without it | Chromium and WebKit read it without a wrapper when that gives a stream; Firefox does so only where zlib finds wrong data, and fails | |
+| `rfc9110/deflate-read-again-under-gzip` | a stream without its wrapper is no zlib stream | Firefox reads it again as below; what comes out of `gzip` before comes in pieces of three times the first piece of the body, without the header of its member | |
+| `rfc9110/deflate-read-again-twice` | the same | Firefox reads it again as often as it fails in a piece behind the one that it was last read from, so it gives the three blocks of a stream whose first one is damaged | |
+| `rfc9110/deflate-that-fails-again` | the same | Firefox reads it again from the beginning of its first piece, where the zlib header is no stored block, and fails; WebKit gives it back | |
+| `rfc9110/deflate-that-fails-after-8-KB` | the same | WebKit has given out more than 8,192 bytes when the ADLER32 is wrong, gives nothing back and fails; Firefox reads it again from its last piece | |
+| `rfc9110/deflate-with-bytes-behind-it` | nothing of bytes behind a zlib stream | all three don't look at them | |
+| `rfc9110/deflate-read-again-from-a-piece` | a zlib stream whose ADLER32 is wrong is wrong (RFC 1950 §2.2), and RFC 9110 §8.4.1.2 knows `deflate` without a wrapper | Firefox's converters give their output to the next coding in buffers of three times their first piece of input (and again three times a larger one, when the buffer is less than twice that), and Firefox reads a stream that fails as zlib again without its wrapper from the beginning of the piece of input in which it failed, keeping what it gave out before; the bytes in its buffer then are lost (`Rules.hasBuffers`) | |
+| `rfc9110/br-with-bytes-behind-it` | nothing of bytes behind a stream of Brotli | all three don't look at them | |
+| `rfc9110/br-that-ends-in-its-data` | nothing of a body that ends before its stream | all three take what there is | |
+| – | the same | of a body in `br` that is cut after more than 8,192 bytes of output, WebKit was seen to give all of it, or only the first 8,192 bytes, or those and a part of the rest; `compare webkit` knows it, and a case that gives the same every time is yet to be found | |
+| `rfc9110/coding-that-nobody-knows` | a recipient that doesn't know a coding may answer 415 (§15.5.16), and “identity” “SHOULD NOT be included” (§12.5.3) | Chromium and WebKit give a body with a name that they don't know as it came. Firefox passes over such a name and undoes the rest | |
+| `rfc9110/ten-codings` | nothing of how many codings a body may have | all three undo ten | |
+| `rfc9110/gzip-as-the-sixteenth-coding` | the same | Firefox looks at the first sixteen names only. It gives a body whose seventeenth coding is `gzip` as it came, and so do the others, since they don't know the names before it | |
+
+## RFC 9659 and RFC 9842 in the browsers
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `rfc9659/empty-compressed-block` | a Compressed_Block has a section of literals and one of sequences (RFC 8878 §3.1.1.3), so it is not empty | Chromium has the rules of Zstandard before 1.6 and takes it; Firefox has 1.6. WebKit's build for Linux knows no `zstd`, and gives any body in it as it came | |
+| `rfc9659/zstd-with-bytes-behind-it` | nothing but frames | Chromium and Firefox fail | |
+| `rfc9659/block-that-decodes-to-more` | neither what a block decodes to nor its own size is larger than Block_Maximum_Size (RFC 8878 §3.1.1.2.4) | Chromium decodes a frame that says its size at once, by the rules of Zstandard before 1.6, which hold what the sequences of a block add only to 128 KB; Firefox refuses it | |
+| `rfc9659/raw-block-above-the-window` | the same of a Raw_Block | the same | |
+| `rfc9842/dcb-for-another-dictionary` | the header of `dcb` names the dictionary by its hash, and a client has to have it (§4) | Firefox doesn't look at the hash. WebKit knows no dictionaries, and gives the body as it came | |
+| `rfc9842/dcz-for-another-dictionary` | the same of `dcz` (§5) | the same: for Firefox the header is a skippable frame like others | |
+| `rfc9842/dcz-without-its-header` | a body in `dcz` begins with its header (§5) | Firefox takes frames without it | |
+| `rfc9842/dcz-with-its-header` | as the text says | Chromium and Firefox do so | |
+| `rfc9842/dcz-dictionary-after-the-window` | the dictionary is out of reach after Window_Size bytes of the frame (RFC 8878 §5) | Chromium and Firefox decode a frame that says its size at once, and keep the dictionary in reach then | |
+| `rfc9842/dcz-dictionary-after-the-window-in-pieces` | the dictionary is in reach as long as no more than Window_Size bytes of the frame are decoded (RFC 8878 §5) | Zstandard since 1.6 looks only at the beginning of a block, and Firefox refuses a copy from it in the next one; Chromium, by the rules of Zstandard before 1.6, keeps it in every frame | |
+| `rfc9842/dcb-that-ends-in-its-header` | nothing of a body that ends before its stream | Chromium fails when it ends within the header, Firefox takes it for an empty one | |
+| `rfc9842/dcz-that-ends-in-its-header` | the same | the same | |
 
 ## RFC 9841, shared Brotli
 

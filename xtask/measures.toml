@@ -153,6 +153,21 @@ lean = [
 "compression/brotli" = "streams with up to 15 prefixes and with dictionaries of words and transformations, written here and by Brotli's encoder, right and damaged, in Brotli's own C"
 "compression/mbrotli" = "files in the framing format with every kind of chunk, written here and by mbrotli, right and damaged, in mbrotli, the only program that is known to read them"
 
+[rfc9842]
+# Its sections 4 and 5, the content codings `dcb` and `dcz`; section 2, how a dictionary is offered and asked for, is net's, with its HTTP. A browser decodes a body
+# with a dictionary only when it has offered it, so a comparison with a dictionary takes it from the page first: 30 % of the bodies have one, and of these a minute has
+# some thousands.
+by = "compression-unicode"
+lean = ["Compression.Coding", "Compression.DictionaryCoding", "Compression.Brotli", "Compression.Zstd", "Compression.Format", "Compression.Reader"]
+
+[rfc9842.suites]
+"compression/dictionary-codings" = "20 bodies in `dcb` and `dcz` of web-platform-tests, all that it publishes, each with its dictionary"
+
+[rfc9842.comparisons]
+"compression/chromium" = "10,000 bodies at least, as a minute with Chromium has them: streams of `DecompressionStream`, and bodies in each content coding and in several, with and without a dictionary in `dcb` and `dcz`, right and damaged"
+"compression/firefox" = "10,000 bodies at least, the same in Firefox, which offers dictionaries only to pages over TLS"
+"compression/webkit" = "10,000 bodies at least, the same in WebKit, which knows no `zstd`, `dcb` or `dcz` and gives such bodies as they came"
+
 [xxhash]
 lean = ["Compression.Bytes", "Compression.Gen.XxHash", "Compression.XxHash"]
 

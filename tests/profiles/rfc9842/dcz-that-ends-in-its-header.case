@@ -1,0 +1,13 @@
+# 7 of the 8 bytes of the magic number of `dcz` (RFC 9842 §5). Chromium fails, as for a body that ends within the header of `dcb`; Firefox takes
+# it for an empty one, as it does a stream that ends early.
+
+body dcz 5e2a4d18200000 with 6162636465666768
+
+standard:
+needs input
+chromium:
+error
+firefox:
+done
+webkit:
+done 5e2a4d18200000

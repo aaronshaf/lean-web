@@ -64,12 +64,17 @@ The guarantees on the size of blocks ensure that the buffers will be large enoug
 (§3.1.1.2.4) -/
 def Header.most (h : Header) : Nat := min h.window Gen.Zstd.mostBlock
 
-/-- Whether the content is held to its size as soon as it is more. The text does not say when a decoder has to see that. The
-reference decoder sees it at once when it has made no more room than for the content, and otherwise at the end. -/
-def Header.isHeld (h : Header) : Bool :=
-  match h.size with
-  | none => false
-  | some size => size ≤ max h.window 1024 + 2 * h.most + 64
+/-- How much room the reference decoder makes for the content of a frame: a window, two blocks and a little more, or all of the content when that is less. -/
+def Header.needs (h : Header) : Nat :=
+  let ring := max h.window 1024 + 2 * h.most + 64
+  h.size.elim ring (min · ring)
+
+/-- How much content a frame may have before a decoder says that it is more than its size, if that is said before the end. The text does not say when a
+decoder has to see it. The reference decoder sees it at once when it has made no more room than for the content, and otherwise at the end; and `before` is how
+much room it has from other frames. -/
+def Header.room (h : Header) (before : Nat) : Option Nat :=
+  let own := max before h.needs
+  h.size.bind fun size => if size ≤ own then some own else none
 
 /-- "windowLog = 10 + Exponent; windowBase = 1 << windowLog; windowAdd = (windowBase / 8) * Mantissa; Window_Size = windowBase +
 windowAdd;" (§3.1.1.1.2) -/
@@ -125,6 +130,9 @@ structure Frame where
   header : Header
   /-- Where in the output its content begins. -/
   start : Nat
+
+/-- The frame as if it did not say how much content it has. -/
+def Frame.unsized (f : Frame) : Frame := { f with header := { f.header with size := none } }
 
 /-- Where in a frame a decoder is. "After Magic_Number and Frame_Header, there are some number of blocks. Each frame must have at
 least 1 block, but there is no upper limit on the number of blocks per frame" (§3.1.1.2). "Data_Block: Detailed in Section
@@ -185,16 +193,21 @@ represent the Block_Type" (§3.1.1.2.2) and "The upper 21 bits of Block_Header r
 Compressed_Block or Raw_Block, Block_Size is the size of Block_Content (hence excluding Block_Header). When Block_Type is
 RLE_Block, since Block_Content's size is always 1, Block_Size represents the number of times this byte must be repeated"
 (§3.1.1.2.3). A Compressed_Block has two sections, each with a byte at least. -/
-def readBlockHeader (f : Frame) (e : Entropy) (decoded : Nat) : Reader Error (Next State) := do
+def readBlockHeader (rules : Rules) (f : Frame) (e : Entropy) (decoded : Nat) : Reader Error (Next State) := do
   let header ← .number (8 * Gen.Zstd.blockHeaderBytes)
   let isLast := Gen.Zstd.Last_Block.of header = 1
   let size := Gen.Zstd.Block_Size.of header
+  let empty := endBlock (if rules.skipsEmpty && isLast then f.unsized else f) e isLast .nothing decoded
   match Gen.Zstd.BlockType.of (Gen.Zstd.Block_Type.of header), size with
-  | .raw_Block, 0 => endBlock f e isLast .nothing decoded
+  | .raw_Block, 0 => empty
   | .raw_Block, more + 1 =>
-    if f.header.most < size then .fail .blockSize else pure (.more .nothing (.raw f e isLast more))
-  | .rle_Block, _ => if f.header.most = 0 then .fail .blockSize else pure (.more .nothing (.repeated f e isLast size))
-  | .compressed_Block, 0 => .fail .literalsEnd
+    if rules.holdsBlocks ∧ f.header.most < size then .fail .blockSize else pure (.more .nothing (.raw f e isLast more))
+  -- An RLE_Block has its byte, so it is one byte of Block_Content, whatever its Block_Size; in a frame without content Block_Maximum_Size is 0. The reference
+  -- decoder takes one that repeats its byte no time there when it decodes the frame at once (`Rules.holdsEmptyRepeat`).
+  | .rle_Block, _ =>
+    if rules.holdsBlocks ∧ f.header.most = 0 ∧ ¬ (size = 0 ∧ ¬ rules.holdsEmptyRepeat) then .fail .blockSize
+    else pure (.more .nothing (.repeated f e isLast size))
+  | .compressed_Block, 0 => if rules.skipsEmpty then empty else .fail .literalsEnd
   | .compressed_Block, more + 1 =>
     if f.header.most < size then .fail .blockSize else pure (.more .nothing (.compressed f e isLast more))
   | .reserved, _ => .fail .blockType
@@ -212,11 +225,12 @@ def State.window : State → Nat
 /-- What the next block of a frame is decoded in. -/
 def Frame.context (rules : Rules) (dictionary : Dictionary) (f : Frame) (out : ByteArray) : Context :=
   let decoded := out.size - f.start
-  let isKnown := !rules.dictionaryByBlock || decoded < f.header.window
+  let isKnown := rules.keepsDictionary || !rules.dictionaryByBlock || decoded < f.header.window
   { rules
     window := f.header.window
-    most := f.header.most
-    room := if f.header.isHeld then f.header.size.map (· - decoded) else none
+    most := if rules.holdsDecoded then f.header.most else Gen.Zstd.mostBlock
+    literals := f.header.most
+    room := (f.header.room rules.buffer).map (· - decoded)
     known := if isKnown then dictionary.content else .empty
     out, start := f.start }
 
@@ -235,19 +249,19 @@ def next (rules : Rules) (dictionary : Dictionary) : State → (out : ByteArray)
   | .userData more, _ => do
     .skip (8 * (more + 1))
     pure (.last .nothing)
-  | .block f e, out => readBlockHeader f e (out.size - f.start)
+  | .block f e, out => readBlockHeader rules f e (out.size - f.start)
   | .raw f e isLast more, out => do
     let b ← .number 8
     let decoded := out.size - f.start + 1
-    if f.header.isHeld && f.header.size.any (· < decoded) then .fail .contentSize
+    if (f.header.room rules.buffer).any (· < decoded) then .fail .contentSize
     else match more with
       | 0 => endBlock f e isLast (.byte b.toUInt8) decoded
       | more + 1 => pure (.more (.byte b.toUInt8) (.raw f e isLast more))
   | .repeated f e isLast size, out => do
     let b ← .number 8
     let decoded := out.size - f.start + size
-    if f.header.most < size then .fail .blockSize
-    else if f.header.isHeld && f.header.size.any (· < decoded) then .fail .contentSize
+    if rules.holdsBlocks ∧ f.header.most < size then .fail .blockSize
+    else if (f.header.room rules.buffer).any (· < decoded) then .fail .contentSize
     else endBlock f e isLast (.bytes ⟨Array.replicate size b.toUInt8⟩) decoded
   | .compressed f e isLast more, out => do
     let block ← .bytes (more + 1)

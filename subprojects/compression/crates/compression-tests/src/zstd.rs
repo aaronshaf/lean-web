@@ -417,6 +417,11 @@ impl Dictionary {
         }
     }
 
+    /// Only content.
+    pub fn raw(content: &[u8]) -> Dictionary {
+        Dictionary { bytes: content.to_vec(), content: content.to_vec(), ..Dictionary::none() }
+    }
+
     /// One with tables, or only content.
     pub fn random(random: &mut Random) -> Dictionary {
         let content = text(random);

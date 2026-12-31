@@ -1,0 +1,8 @@
+# A body without a byte, which is no gzip member. The browsers take it for an empty one.
+
+body gzip
+
+standard:
+needs input
+chromium, firefox, webkit:
+done

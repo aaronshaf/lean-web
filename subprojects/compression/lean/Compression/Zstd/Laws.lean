@@ -61,6 +61,10 @@ theorem moves_next (s : State) (out : ByteArray) :
     dsimp only
     split
     · exact steady_endBlock _ _ _ _ _
+    case h_4 =>
+      split
+      · exact steady_endBlock _ _ _ _ _
+      · exact steady_fail _
     all_goals steady
   case raw =>
     refine moves (moves_number (by decide)) fun _ => ?_
@@ -142,7 +146,7 @@ theorem whole_next (s : State) (out : ByteArray) : (next rules dictionary s out)
   case block =>
     unfold readBlockHeader
     whole
-    exact h3 _ _ _ _ _
+    all_goals exact h3 _ _ _ _ _
   all_goals
     whole
     all_goals exact h3 _ _ _ _ _
@@ -195,11 +199,20 @@ theorem next_window {rules : Rules} {dictionary : Dictionary} {s : State} {out d
     obtain ⟨header, _, _, h⟩ := bind_ok h
     dsimp only at h
     generalize Gen.Zstd.BlockType.of _ = type, Gen.Zstd.Block_Size.of header = size at h
+    -- An empty block, which may end the frame as if that did not say its size.
+    have empty {isUnsized isLast : Bool} {decoded pos : Nat}
+        (h : endBlock (if isUnsized then f.unsized else f) e isLast .nothing decoded data pos = .ok (.more p s') pos') :
+        s' ≠ .start ∧ (State.block f e ≠ .start → s'.window = f.header.window) ∧ (State.block f e = .start → p = .nothing) := by
+      have := ends h
+      exact ⟨this.1, fun _ => this.2.trans (by split <;> rfl), nofun⟩
     match type, size with
-    | .raw_Block, 0 => have := ends h; exact ⟨this.1, fun _ => this.2, nofun⟩
+    | .raw_Block, 0 => exact empty h
     | .raw_Block, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
     | .rle_Block, _ => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
-    | .compressed_Block, 0 => cases h
+    | .compressed_Block, 0 =>
+      cases hs : rules.skipsEmpty with
+      | false => simp only [hs, Bool.false_eq_true, ite_false] at h; cases h
+      | true => simp only [hs, ite_true] at h; exact empty h
     | .compressed_Block, more + 1 => obtain ⟨_, rfl, rfl⟩ := or_fail h; exact ⟨nofun, fun _ => rfl, nofun⟩
     | .reserved, _ => cases h
   | raw f e isLast more =>
@@ -391,15 +404,20 @@ theorem next_after (before : ByteArray) (s : State) (out : ByteArray) :
   | skippable => exact after_bind _ fun size => by cases size <;> exact after_pure ..
   | userData => exact after_bind _ fun _ => after_pure ..
   | block f e =>
-    show IsAfter _ (readBlockHeader _ _ _) (readBlockHeader _ _ _)
+    show IsAfter _ (readBlockHeader _ _ _ _) (readBlockHeader _ _ _ _)
     rw [decoded]
     refine after_bind _ fun header => ?_
     dsimp only
     generalize Gen.Zstd.BlockType.of _ = type, Gen.Zstd.Block_Size.of header = size
+    have empty (isUnsized isLast : Bool) (decoded : Nat) :
+        IsAfter before.size (endBlock (if isUnsized then f.unsized else f) e isLast .nothing decoded)
+          (endBlock (if isUnsized then (f.after before.size).unsized else f.after before.size) e isLast .nothing decoded) := by
+      cases isUnsized <;> exact endBlock_after ..
     match type, size with
-    | .raw_Block, 0 => exact endBlock_after ..
+    | .raw_Block, 0 => exact empty ..
     | .raw_Block, more + 1 | .compressed_Block, more + 1 | .rle_Block, _ => exact after_ite (after_fail ..) (after_pure ..)
-    | .compressed_Block, 0 | .reserved, _ => exact after_fail ..
+    | .compressed_Block, 0 => exact after_ite (empty ..) (after_fail ..)
+    | .reserved, _ => exact after_fail ..
   | raw f e isLast more =>
     simp only [next, State.after, decoded]
     refine after_bind _ fun b => after_ite (after_fail ..) ?_
@@ -464,7 +482,8 @@ theorem next_within (s : State) (out : ByteArray) : TakesNothing (next rules dic
     | .raw_Block, 0 => exact takes_endBlock _ _ _ _ fun _ => trivial
     | .raw_Block, _ + 1 | .rle_Block, _ | .compressed_Block, _ + 1 =>
       exact takes_ite (takes_fail _) (takes_pure fun _ => trivial)
-    | .compressed_Block, 0 | .reserved, _ => exact takes_fail _
+    | .compressed_Block, 0 => exact takes_ite (takes_endBlock _ _ _ _ fun _ => trivial) (takes_fail _)
+    | .reserved, _ => exact takes_fail _
   | raw f e isLast more =>
     refine takes_bind fun b => takes_ite (takes_fail _) ?_
     cases more with

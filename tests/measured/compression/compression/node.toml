@@ -1,10 +1,10 @@
 # Written by `cargo xtask measure compression` (spec 006 FR16), and by nobody else.
-lean = "17291718e738d3831b7f8a274785919c"
-seed = "1798656563305"
+lean = "2713e0e76b2c396979e9274463c55f4a"
+seed = "1798706786396"
 seconds = 600
-cases = 6823756
+cases = 7236734
 differ = 0
-time = 1798657166
+time = 1798707394
 
 [inputs]
 node = "26.15.1 sha256:36138a209ce00d206d2b38891781e137638a9fb41fda8fd546fccdd876eaa8f1"

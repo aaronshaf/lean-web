@@ -1,0 +1,12 @@
+# "Hello" as a gzip member with a bit of FLG that is reserved, which "must give an error indication" (RFC 1952 §2.3.1.2). Chromium doesn't look at it.
+
+body gzip 1f8b08200000000000fff348cdc9c907008289d1f705000000
+
+standard:
+error.gzip.reservedFlags
+chromium:
+done 48656c6c6f
+firefox:
+error
+webkit:
+done 1f8b08200000000000fff348cdc9c907008289d1f705000000

@@ -1,0 +1,135 @@
+//! How each browser is started: without a window, with an empty profile, in the same language and time zone each time, and without
+//! what it asks of the network by itself.
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use anyhow::{Context as _, Result, bail, ensure};
+
+/// A browser, by the name that its input has in `external.toml`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Chromium,
+    Firefox,
+    Webkit,
+}
+
+/// What Firefox is told in its profile.
+const FIREFOX: &str = r#"user_pref("app.normandy.enabled", false);
+user_pref("app.update.auto", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.newtabpage.enabled", false);
+user_pref("browser.region.update.enabled", false);
+user_pref("browser.safebrowsing.malware.enabled", false);
+user_pref("browser.safebrowsing.phishing.enabled", false);
+user_pref("browser.search.update", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("extensions.getAddons.cache.enabled", false);
+user_pref("extensions.update.enabled", false);
+user_pref("intl.accept_languages", "en-US");
+user_pref("intl.locale.requested", "en-US");
+user_pref("network.captive-portal-service.enabled", false);
+user_pref("network.connectivity-service.enabled", false);
+user_pref("network.dns.disablePrefetch", true);
+user_pref("network.prefetch-next", false);
+user_pref("network.proxy.type", 0);
+user_pref("services.settings.server", "data:,");
+user_pref("toolkit.telemetry.enabled", false);
+"#;
+
+impl Kind {
+    pub fn named(name: &str) -> Result<Kind> {
+        Ok(match name {
+            "chromium" => Kind::Chromium,
+            "firefox" => Kind::Firefox,
+            "webkit" => Kind::Webkit,
+            _ => bail!("no browser `{name}`: there are chromium, firefox and webkit"),
+        })
+    }
+
+    /// The program, in the directory of its input.
+    fn program(self, directory: &Path) -> Result<PathBuf> {
+        let program = directory.join(match self {
+            Kind::Chromium => "shell/chrome-headless-shell-linux64/chrome-headless-shell",
+            Kind::Firefox => "firefox/firefox/firefox",
+            Kind::Webkit => "webkit/minibrowser-wpe/bin/MiniBrowser",
+        });
+        ensure!(program.is_file(), "no {}", program.display());
+        Ok(program)
+    }
+
+    /// The libraries that a program needs and that are found neither beside it nor where `ld.so` looks, as `ldd` names them. WebKit's build for Linux
+    /// takes many from the system, so where they are missing, WebKit was not asked, and that is what is said.
+    pub fn missing_libraries(program: &Path, more: &[PathBuf]) -> Result<Vec<String>> {
+        let mut paths: Vec<OsString> = more.iter().map(OsString::from).collect();
+        paths.extend(std::env::var_os("LD_LIBRARY_PATH"));
+        let output = Command::new("ldd")
+            .arg(program)
+            .env("LD_LIBRARY_PATH", paths.join(&OsString::from(":")))
+            .output()
+            .with_context(|| format!("running ldd on {}", program.display()))?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let missing = text.lines().filter(|line| line.ends_with("not found"));
+        Ok(missing.filter_map(|line| line.split_whitespace().next()).map(str::to_string).collect())
+    }
+
+    /// The command that opens a page, with a directory for its profile, which is there and empty. A browser that can't start here is an error that says why.
+    pub fn command(self, directory: &Path, profile: &Path, address: &str) -> Result<Command> {
+        let program = self.program(directory)?;
+        if self == Kind::Webkit {
+            let own = program.ancestors().nth(2).context("a program without a directory")?;
+            let missing = Kind::missing_libraries(
+                &own.join("bin/MiniBrowser"),
+                &[own.join("lib"), own.join("sys/lib")],
+            )?;
+            ensure!(
+                missing.is_empty(),
+                "WebKit was not asked: {} of its libraries are not here ({}); its `install-dependencies.sh` names the packages, and `LD_LIBRARY_PATH` may say where they are",
+                missing.len(),
+                missing.join(", ")
+            );
+        }
+        let mut command = Command::new(&program);
+        // The proxies of whoever starts it are not for this server, and nor are any other settings.
+        command.env_clear();
+        for kept in ["PATH", "LD_LIBRARY_PATH"] {
+            command.envs(std::env::var_os(kept).map(|value| (kept, value)));
+        }
+        command.env("HOME", profile).env("TZ", "UTC").env("LANG", "en_US.UTF-8");
+        match self {
+            Kind::Chromium => {
+                command.args(["--no-sandbox", "--disable-gpu", "--lang=en-US", "--no-first-run"]);
+                command.args(["--disable-background-networking", "--disable-field-trial-config"]);
+                // A page is only shown and left open when something may still ask for it.
+                command.arg("--remote-debugging-port=0");
+                command.arg([OsString::from("--user-data-dir="), profile.into()].join(&OsString::new()));
+                command.arg(address);
+            }
+            Kind::Firefox => {
+                let settings = profile.join("user.js");
+                std::fs::write(&settings, FIREFOX)
+                    .with_context(|| format!("writing {}", settings.display()))?;
+                command.args(["--headless", "--no-remote", "--profile"]).arg(profile).arg(address);
+            }
+            Kind::Webkit => {
+                // What `minibrowser-wpe/MiniBrowser` sets, and no sandbox, which a container may not allow.
+                let own = program.ancestors().nth(2).context("a program without a directory")?;
+                let mut libraries = [own.join("lib"), own.join("sys/lib")].map(OsString::from).to_vec();
+                libraries.extend(std::env::var_os("LD_LIBRARY_PATH"));
+                command
+                    .env("WEBKIT_EXEC_PATH", own.join("bin"))
+                    .env("WEBKIT_INJECTED_BUNDLE_PATH", own.join("lib"))
+                    .env("WEBKIT_INSPECTOR_RESOURCES_PATH", own.join("share"))
+                    .env("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1")
+                    .env("LIBGL_ALWAYS_SOFTWARE", "1")
+                    .env("LD_LIBRARY_PATH", libraries.join(&OsString::from(":")))
+                    .args(["--headless", address]);
+            }
+        }
+        Ok(command)
+    }
+}

@@ -1,0 +1,12 @@
+# 20,000 bytes 0xF2 in one stored block of a zlib stream whose ADLER32 is wrong, in `deflate` under another `deflate`. Firefox reads the inner stream
+# again without its wrapper from the beginning of its last piece. WebKit has given out more than 8,192 bytes of it when the ADLER32 is wrong, so it gives
+# nothing back, and the body fails.
+
+body deflate,deflate 7801ab606454f0bbbff1d3281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c8251300a46c1281805a360148c824101188000002a03e100
+
+standard:
+error.deflate.dataCheck
+chromium, webkit:
+error
+firefox:
+done 20000 bytes, CRC-32 3b528c21

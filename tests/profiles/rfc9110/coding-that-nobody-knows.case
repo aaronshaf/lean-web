@@ -1,0 +1,9 @@
+# "Hello" in gzip and then in "identity", which "SHOULD NOT be included" (RFC 9110 §12.5.3) and which no browser knows as a coding of a body. Chromium and WebKit
+# leave a body with such a name as it came, and Firefox undoes the others.
+
+body gzip,identity 1f8b08000000000000fff348cdc9c907008289d1f705000000
+
+standard, chromium, webkit:
+done 1f8b08000000000000fff348cdc9c907008289d1f705000000
+firefox:
+done 48656c6c6f

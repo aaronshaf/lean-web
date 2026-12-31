@@ -1,0 +1,16 @@
+# 36 bytes, `deflate` under `deflate`, that a program found. The outer stream gives 323 bytes in pieces of 108, 108 and 107: three stored blocks of 100
+# bytes without a wrapper and an empty one behind each of the first two. The first block has lost two of its bytes, so it ends inside the empty one, and
+# what comes next is no block. Firefox reads the first piece again without a wrapper, since it is no zlib stream; that attempt fails in the second piece,
+# which is read again from its beginning, where the second block begins. So a stream is read again as often as it fails in a piece behind the one it
+# began in.
+
+body deflate,deflate bdc1311100300cc430976b58657d1065e720e8d68b44d1e69b174029da2c00f4146d160c
+
+standard:
+error.deflate.method
+chromium:
+error
+firefox:
+done 300 bytes, CRC-32 a1eca9d6
+webkit:
+done 323 bytes, CRC-32 5c1b1e70

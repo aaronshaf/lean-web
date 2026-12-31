@@ -1,0 +1,8 @@
+# "Hello" in gzip behind 15 codings that nobody knows. Firefox passes over those.
+
+body x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,gzip 1f8b08000000000000fff348cdc9c907008289d1f705000000
+
+standard, chromium, webkit:
+done 1f8b08000000000000fff348cdc9c907008289d1f705000000
+firefox:
+done 48656c6c6f

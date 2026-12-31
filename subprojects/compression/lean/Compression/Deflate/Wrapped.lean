@@ -417,7 +417,7 @@ theorem first_says {c : Choice} (hc : c.Fits) :
 variable {rules : Deflate.Rules}
 
 /-- The first ten bytes are read as what was chosen. -/
-theorem finds_header {c : Choice} (hc : c.Fits) : Finds header 0 (numberBits 80 c.first)
+theorem finds_header {c : Choice} (hc : c.Fits) : Finds (header {}) 0 (numberBits 80 c.first)
     (.more .nothing (if Gen.Gzip.FEXTRA.of c.flags = 1 then .extraLength c.start else afterExtra c.start)) := by
   have hf : c.flags < 2 ^ 5 := c.flags_say.1
   have h1 := hc.time
@@ -539,7 +539,7 @@ theorem goes_extra (out : ByteArray) : ∀ (bytes : List UInt8) (b : UInt8) (h :
   | [], b, h, pos => by
     rw [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.foldl_cons, List.foldl_nil]
     refine .one (p := .nothing) ?_
-    show Finds (next rules 0 (.extra h 0) out) _ _ _
+    show Finds (next rules {} 0 (.extra h 0) out) _ _ _
     unfold next
     refine finds_map (finds_number b.toNat_lt pos) ?_
     have : b.toNat.toUInt8 = b := by simp
@@ -549,7 +549,7 @@ theorem goes_extra (out : ByteArray) : ∀ (bytes : List UInt8) (b : UInt8) (h :
     rw [List.flatMap_cons, List.foldl_cons]
     refine .step (p := .nothing) (s₁ := .extra (Part.extra.push (h.with 1 b.toNat) b) bytes.length) ?_
       (goes_extra out bytes c _ _)
-    show Finds (next rules 0 (.extra h (bytes.length + 1)) out) _ _ _
+    show Finds (next rules {} 0 (.extra h (bytes.length + 1)) out) _ _ _
     unfold next
     refine finds_map (finds_number b.toNat_lt pos) ?_
     have : b.toNat.toUInt8 = b := by simp
@@ -591,7 +591,7 @@ theorem HeaderBits.goes {c : Choice} (hc : c.Fits) {bits : List Bool} {h₃ : He
       refine .step (p := .nothing) (s₁ := match bytes.size with
         | 0 => afterExtra (c.start.with 2 bytes.size)
         | more + 1 => .extra (c.start.with 2 bytes.size) more) ?_ ?_
-      · show Finds (next rules 0 (.extraLength c.start) .empty) _ _ _
+      · show Finds (next rules {} 0 (.extraLength c.start) .empty) _ _ _
         unfold next
         exact finds_map (finds_number (n := 16) size pos) (finds_pure _ _)
       · show Goes (format rules) _ _ (match bytes.size with
@@ -657,10 +657,10 @@ theorem HeaderBits.goes {c : Choice} (hc : c.Fits) {bits : List Bool} {h₃ : He
     | false => exact .here
     | true =>
       refine .one (p := .nothing) ?_
-      show Finds (next rules 0 (.headerCheck h₃) .empty) _ _ _
+      show Finds (next rules {} 0 (.headerCheck h₃) .empty) _ _ _
       unfold next
       refine finds_map (finds_number (n := 16) (Nat.mod_lt _ (by decide)) pos) ?_
-      rw [ite_eq_left rfl]
+      rw [ite_eq_right (fun h => h.2 rfl)]
       exact finds_pure _ _
   exact (((start.trans (part₁ _)).trans (part₂ _)).trans (part₃ _)).trans (part₄ _)
 
@@ -673,9 +673,9 @@ theorem compressed_members_decode {c : Choice} {input : ByteArray} {bits : List 
     have := h2.goes (G := format rules) (outer := .body h) (after := .trailer h) (fun h =>
       finds_map (finds_within Error.deflate (Deflate.finds_farther h.of_holding)) (finds_pure _ _)) (fun _ => rfl)
     rwa [Nat.zero_add])
-  refine decode_goes_last (lawful rules) mid (p := .nothing) (last := fill ++ (numberBits 32 (Crc32.of input).toNat ++
+  refine decode_goes_last (lawful rules {}) mid (p := .nothing) (last := fill ++ (numberBits 32 (Crc32.of input).toNat ++
     numberBits 32 (input.size % 2 ^ 32))) ?_ (by simp only [List.append_assoc])
-  show Finds (trailer (input.extract 0 input.size)) _ _ _
+  show Finds (trailer {} (input.extract 0 input.size)) _ _ _
   rw [ByteArray.extract_zero_size]
   unfold trailer
   rw [List.length_append]
@@ -694,7 +694,7 @@ def CompressesFile (rules : Deflate.Rules) : (input data : ByteArray) → Prop :
 /-- spec 062 FR3, FR4: a file of such members decodes to all of its input. -/
 theorem compressed_files_decode {input data : ByteArray} (h : CompressesFile rules input data) :
     decodeFile data {} rules = ⟨input, data.size, .done⟩ :=
-  (h.decodes (lawful rules) (lawful_files rules) (repeats rules) fun ⟨_, _, h, hb⟩ => hb ▸ compressed_members_decode h).1
+  (h.decodes (lawful rules {}) (lawful_files rules) (repeats rules) fun ⟨_, _, h, hb⟩ => hb ▸ compressed_members_decode h).1
 
 end Gzip
 

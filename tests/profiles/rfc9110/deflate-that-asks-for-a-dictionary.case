@@ -1,0 +1,12 @@
+# A stream of `deflate` without a wrapper whose first two bytes are also a zlib header that asks for a dictionary (RFC 1950 §2.2, FDICT): a stored block of
+# 32 bytes and one of 3. Chromium and WebKit read it without a wrapper then. Firefox does so only where zlib finds the data wrong, and that it wants a
+# dictionary is another answer of zlib, so the body fails.
+
+body deflate 782000dfff6262626262626262626262626262626262626262626262626262626262626262010300fcff636363
+
+standard:
+error.deflate.dictionary
+chromium, webkit:
+done 6262626262626262626262626262626262626262626262626262626262626262636363
+firefox:
+error

@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::random::Random;
-use crate::{containers, decoders, messages, shared, xxhash};
+use crate::{containers, decoders, messages, pages, shared, xxhash};
 
 /// The most differences that a search looks for.
 const FINDS: usize = 20;
@@ -27,6 +27,9 @@ const KNOWN: &str = "and the other one goes on, which is known";
 pub trait Sides: Sized {
     /// Something to give both.
     type Case: Clone + Hash + Serialize + DeserializeOwned;
+
+    /// How many processors one pair of them keeps busy.
+    const PROCESSORS: usize = 1;
 
     /// A case that nobody wrote, and what comes of it.
     fn fresh(&mut self, random: &mut Random) -> Result<(Self::Case, Compared)>;
@@ -71,7 +74,7 @@ pub struct Options {
     found: PathBuf,
     seed: u64,
     seconds: u64,
-    cases: Vec<PathBuf>,
+    pub cases: Vec<PathBuf>,
 }
 
 impl Options {
@@ -117,7 +120,10 @@ fn options(arguments: impl Iterator<Item = String>) -> Result<Options> {
 }
 
 /// What an input is that a comparison reads: each of them is a program that is compared with, or one that only writes for it.
-const PROGRAMS: [(&str, &str); 5] = [
+const PROGRAMS: [(&str, &str); 8] = [
+    ("chromium", "Chromium"),
+    ("firefox", "Firefox"),
+    ("webkit", "WebKit"),
     ("node", "Node"),
     ("zlib-source", "zlib"),
     ("xxhash-source", "xxHash"),
@@ -149,6 +155,7 @@ pub fn main(arguments: impl Iterator<Item = String>) -> ExitCode {
             "messages" => messages::run(&options),
             "brotli" => shared::run(&options),
             "mbrotli" => containers::run(&options),
+            "chromium" | "firefox" | "webkit" => pages::run(&options),
             name => bail!("no comparison `{name}`"),
         }
     };
@@ -194,7 +201,7 @@ fn search<S: Sides>(options: &Options, sides: impl Fn() -> Result<S> + Sync) -> 
     // And how many were not the same as another one: a count of cases says nothing when they are.
     let seen: Mutex<HashSet<u64>> = Mutex::default();
     let finds = AtomicUsize::new(0);
-    let threads = processors::share();
+    let threads = processors::share().div_ceil(S::PROCESSORS);
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|thread| {

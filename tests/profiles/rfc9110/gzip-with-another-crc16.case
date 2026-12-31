@@ -1,0 +1,10 @@
+# "Hello" as a gzip member with a CRC16 for its header that is wrong (RFC 1952 §2.3.1).
+
+body gzip 1f8b08020000000000ff0000f348cdc9c907008289d1f705000000
+
+standard:
+error.gzip.headerCheck
+chromium, firefox:
+done 48656c6c6f
+webkit:
+done 1f8b08020000000000ff0000f348cdc9c907008289d1f705000000

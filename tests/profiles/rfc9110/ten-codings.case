@@ -1,0 +1,8 @@
+# A body without a byte that is said to be in gzip ten times. No browser finds anything wrong.
+
+body gzip,gzip,gzip,gzip,gzip,gzip,gzip,gzip,gzip,gzip
+
+standard:
+needs input
+chromium, firefox, webkit:
+done

@@ -1382,6 +1382,7 @@ used-by = [
   "differential pdf/jpx",
   "differential net/openssl",
   "differential net/http1", "differential net/http2", "conformance net/profiles",
+  "differential compression/chromium", "differential compression/firefox", "differential compression/webkit",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
@@ -1508,7 +1509,7 @@ license = "MIT"
 
 [chromium]
 title = "Chromium: Chrome for Testing, its full browser for what a page sees and its headless shell for frames (spec 004 FR19)"
-used-by = ["differential chromium", "differential raster/chromium"]
+used-by = ["differential chromium", "differential raster/chromium", "differential compression/chromium"]
 
 [chromium.latest]
 page = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json"
@@ -1611,7 +1612,7 @@ license = "Sun's notice for fdlibm, which permits using, copying, changing and d
 
 [firefox]
 title = "Firefox"
-used-by = ["differential firefox", "differential pdf/jbig2", "differential pdf/jpx"]
+used-by = ["differential firefox", "differential pdf/jbig2", "differential pdf/jpx", "differential compression/firefox"]
 latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
 
 [firefox.versions."162.0.2"]
@@ -1623,18 +1624,16 @@ license = "MPL-2.0"
 # 2413 is WebKit 27.2, the one of Playwright 1.66.1.
 [webkit]
 title = "WebKit: Playwright's build for Linux"
-used-by = ["differential webkit"]
+used-by = ["differential webkit", "differential compression/webkit"]
 
 [webkit.latest]
 page = "https://cdn.jsdelivr.net/npm/playwright-core@latest/browsers.json"
 pattern = """"name": "webkit",
       "revision": "{version}\""""
 
-[webkit.versions.2413.files]
-"webkit-ubuntu-24.04.zip" = "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2413/webkit-ubuntu-24.04.zip"
-
 [webkit.versions.2413]
-hash = "sha256:bc271cfb130fc120b78bdc9fcc8ed15d2223e21aeb480661e5cf40dbfa3faab0"
+archives = { webkit = "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2413/webkit-ubuntu-24.04.zip" }
+hash = "sha256:9e255c16db9f230945ad7abff593baee5eb080034e83030fdcc9ed951c0567e7"
 license = "LGPL-2.1-or-later and BSD-2-Clause"
 
 # What the sub-projects read (spec 060 FR3).

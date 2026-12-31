@@ -67,6 +67,8 @@ lean-web/
     differential/                programs that a grammar writes, their comparison with the engines, and what
                                  each profile prints (spec 004 FR6, FR20)
     numbers/                     Number arithmetic against Node's, an operation at a time (spec 012 FR10)
+    browsers/                    the pinned browsers, asked by a page of ours: what the comparisons with them
+                                 share (spec 004 FR6)
     report/                      reading checker and runner output for humans and agents (spec 041)
   xtask/                         `cargo xtask` (FR6), and what it reads: landing.toml, the landing map (spec 004
                                  FR10); public.toml (FR9); literals.toml (spec 002 FR17); coverage.toml (spec 004 FR25); readmes.toml

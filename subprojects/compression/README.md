@@ -161,7 +161,27 @@ example (input : ByteArray) : (Zstd.decode (Zstd.store input)).output = input :=
   rw [show Zstd.decode (Zstd.store input) = _ from (Zstd.stored_frames_decode input).1]
 ```
 
-**What isn't here yet:** encoders that write the bytes of an engine's `CompressionStream`, and HTTP's content codings but for `dcb` and `dcz` (`Compression.DictionaryCoding`); [the plan](specs/062-compression/plan.md) has the order.
+**The body of a response** is undone by its content codings, from the last to the first, by the rules of a recipient: `.standard` is RFC 9110's and RFC 9659's, and `.chromium`, `.firefox` and `.webkit` what each browser was seen to do with a body that is not what its codings say (spec 062 FR16). A browser that can't undo a body may give it as it came, so the output is what a page sees:
+
+```lean
+import Compression.Coding
+open Compression
+
+-- "Hello" in gzip, whose CRC-32 is wrong
+def body := hex "1f8b 0800 0000 0000 00ff f348 cdc9 c907 0083 89d1 f705 0000 00"
+
+#eval (Coding.decode ["gzip"] body).ended
+-- Compression.End.error (Compression.Coding.Error.gzip (Compression.Gzip.Error.dataCheck))
+
+#eval String.fromUTF8? (Coding.decode ["gzip"] body (rules := .chromium)).output
+-- some "Hello"
+
+-- WebKit gives back what it can't undo
+#eval (Coding.decode ["gzip"] body (rules := .webkit)).output == body
+-- true
+```
+
+**What isn't here yet:** encoders that write the bytes of an engine's `CompressionStream`; [the plan](specs/062-compression/plan.md) has the order.
 
 ## What is in this folder
 
@@ -179,6 +199,7 @@ example (input : ByteArray) : (Zstd.decode (Zstd.store input)).output = input :=
 | Brotli (RFC 7932) | `Compression.Brotli.Stream` | `Brotli.decode`, with the LZ77 dictionary and, by a rule, the large windows of RFC 9841 |
 | LZW as GIF has it (GIF89a, appendix F) | `Compression.Lzw.Expand` | `Lzw.decode`, with the minimum code size of an image, the codes of its data sub-blocks, put together, and how many values it has; `Lzw.expand` gives the table too, which the next image of a file begins with in Firefox |
 | Zstandard (RFC 8878) | `Compression.Zstd.Frame` | `Zstd.decode` for one frame, `Zstd.decodeFrames` for all of a file, with a `Dictionary`; `Zstd.skippables` finds the skippable frames of a file; `Zstd.codingLimits` are those of the content coding (RFC 9659) |
+| The content codings of HTTP (RFC 9110 §8.4.1, RFC 9659, RFC 9842) | `Compression.Coding` | `Coding.decode`, with the names of the codings as the header has them, and the dictionary for `dcb` and `dcz`; `Compression.DictionaryCoding` has the two codings with a dictionary by themselves |
 | CRC-32, Adler-32 | `Compression.Crc32`, `Compression.Adler32` | `of`, and `update` for the next piece |
 | XXH32, XXH64, XXH3-64, XXH3-128 | `Compression.XxHash.Digest` | `digest32`, `digest64`, `digest3` and `digest128`, with a seed or a secret; `Algorithm.update` for the next piece |
 
@@ -196,7 +217,7 @@ A format is the reading of one element (`Format.next`), and one loop runs them a
 - What the reference decoders and the browsers do otherwise than the texts is in [docs/disagreements.md](../../docs/disagreements.md#rfc-1951-deflate), with a case for each in `tests/profiles/`. `rules` says which is meant: `.standard` is the text, `.zlib` and `.reference` are the programs of their authors, and for GIF `.wuffs`, `.firefox` and `.webkit` the browsers.
 - What the texts leave open is in [docs/open-points.md](../../docs/open-points.md#compressed-formats).
 
-**The reference decoder of Zstandard has two ways to decode**, and `Rules.reference` is what it does with input in pieces. When all of a frame is there at the first call, the frame says its content's size, and the output has room for it, it decodes the frame at once, with fewer checks: the cases `rfc8878/window-above-128-MB` and `rfc8878/dictionary-after-the-window` have what that changes. A browser that gets a whole body at once may take either way, so the rules of its profile will say which (spec 062 FR13).
+**The reference decoder of Zstandard has two ways to decode**, and `Rules.reference` is what it does with input in pieces. When all of a frame is there at the first call, the frame says its content's size, and the output has room for it, it decodes the frame at once, with fewer checks: the cases `rfc8878/window-above-128-MB` and `rfc8878/dictionary-after-the-window` have what that changes. Whether a body is all there when a browser's decoder begins is a matter of how it comes over the network, and the same body was seen to go both ways, so the rules of a browser decode it by `Rules.comesWhole`, and a comparison takes either answer. Chromium has the rules of the reference decoder before its version 1.6 (`Zstd.Rules.before16`), Firefox those of 1.6, and their room for a frame decoded at once differs: 64 KB in Chromium, 128 KB in Firefox.
 
 ## Checking
 
@@ -222,8 +243,13 @@ cargo xtask differential compression/messages
 cargo xtask differential compression/xxhash
 cargo xtask differential compression/brotli
 cargo xtask differential compression/mbrotli
+cargo xtask differential compression/chromium
+cargo xtask differential compression/firefox
+cargo xtask differential compression/webkit
 ```
 
 `shared` has what others publish of shared Brotli (RFC 9841), and `dictionary-codings` web-platform-tests' bodies in `dcb` and `dcz`. The comparison `brotli` gives dictionaries and streams to Brotli's own C, and `mbrotli` files in the framing format to mbrotli, the only program that is known to read them. Both are compiled from their pinned sources, with `CC` or `cc`, and with cargo.
+
+The comparisons with the browsers start the pinned Chromium, Firefox or WebKit with an empty profile, a page from a server of their own, and ask it what it gets of streams in `DecompressionStream` and of bodies in content codings, one coding or several, with a dictionary in `dcb` and `dcz`, right and damaged; the library answers by that browser's rules. Firefox offers dictionaries only to a page over TLS, so the pinned Node stands in front of the server with a certificate of its own tests, which the profile is told to trust. Before it compares, each holds its browser to every case of `tests/profiles/` that says what that browser does. A browser gives no error and no number of used bytes, only all of the output or a failure, so that is what is compared.
 
 `vectors` are streams that others publish with what is right: the examples of RFC 7692 and those of zlib's, Brotli's, Wuffs' and Zstandard's own tests. It also has frames of Zstandard at the edges of what is allowed (`edges`), whose results the reference decoder gives. `encoders` are streams that the encoders of the pinned Node write, at every level, with every other setting at one or two levels, and with each kind of flush; for each window up to 256 KiB there are texts as large as it, one byte larger, and one whose bytes come again after as many as each encoder copies from at most, and after one more. `corpora` are the same for the texts of Brotli's and Zstandard's tests, with the dictionaries that the latter have, and for the windows up to 16 MiB; the one with more than a megabyte, `bb.binast`, only has every level and every large window. `words` is every word of Brotli's static dictionary with each of its 121 transformations. The comparison writes streams of its own, damages them, and asks Node's decoders and these how they end, after which byte, and with what output; it keeps what differs in `target/differential/compression/node/`, for `--case`. A stream that was not damaged also has to decode to what it was written from. What Zstandard's reference decoder lets through and the text refuses is counted by itself. `crates/compression-tests/` has all of them, and `crates/compression-tables/` writes the generated tables.

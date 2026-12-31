@@ -91,6 +91,17 @@ inductive State where
   | trailer (h : Header)
 deriving DecidableEq
 
+/-- What of a member is examined that decoding does not need: a "compliant decompressor must check ID1, ID2, and CM, and provide an error
+indication if any of these have incorrect values" (§2.3.1.2), and here is the rest. -/
+structure Checks where
+  /-- Whether a reserved bit of FLG is an error: "Reserved FLG bits must be zero" (§2.3.1). -/
+  reserved : Bool := true
+  /-- Whether CRC16 is compared with the header. -/
+  header : Bool := true
+  /-- Whether CRC32 and ISIZE are compared with the output. -/
+  trailer : Bool := true
+deriving Repr, DecidableEq
+
 /-! ## The header (§2.3) -/
 
 /-- The header with `count` more bytes, whose number is `value`. -/
@@ -113,14 +124,14 @@ examine FEXTRA/XLEN, FNAME, FCOMMENT and FHCRC at least so it can skip over the 
 examine any other part of the header or trailer; in particular, a decompressor may ignore FTEXT and OS and always produce binary
 output, and still be compliant" (§2.3.1.2). As in zlib, both of the first bytes are looked at together, and CM and FLG too. "If
 FEXTRA is set, optional extra fields are present, as described in a following section" (§2.3.1). -/
-def header : Reader Error (Next State) := do
+def header (checks : Checks) : Reader Error (Next State) := do
   let first ← .number 16
   if (Gen.Gzip.ID1.of first, Gen.Gzip.ID2.of first) ≠ Gen.Gzip.identification then .fail .identification
   else
     let second ← .number 16
     let start := first + 2 ^ 16 * second
     if Gen.Gzip.CM.of start ≠ Gen.Gzip.deflate then .fail .method
-    else if Gen.Gzip.reserved.of (Gen.Gzip.FLG.of start) ≠ 0 then .fail .reservedFlags
+    else if checks.reserved ∧ Gen.Gzip.reserved.of (Gen.Gzip.FLG.of start) ≠ 0 then .fail .reservedFlags
     else
       let rest ← .number (8 * (Gen.Gzip.headBytes - 4))
       let head := start + 2 ^ 32 * rest
@@ -143,18 +154,18 @@ def text (h : Header) (keep : Header → UInt8 → Header) (same after : Header 
 compressed data, such as by setting and checking the CRC-32 check value" (§4), though a decompressor "need not examine any other
 part of the header or trailer" than those that it needs (§2.3.1.2). zlib does, and "It is an error if CRC32 or ISIZE do not match
 the decompressed data" for `DecompressionStream` (Compression Standard §3), so this one does too. -/
-def trailer (out : ByteArray) : Reader Error (Next State) := do
+def trailer (checks : Checks) (out : ByteArray) : Reader Error (Next State) := do
   .align
   let crc ← .number (8 * Gen.Gzip.crc32Bytes)
-  if crc.toUInt32 ≠ Crc32.of out then .fail .dataCheck
+  if checks.trailer ∧ crc.toUInt32 ≠ Crc32.of out then .fail .dataCheck
   else
     let size ← .number (8 * Gen.Gzip.isizeBytes)
-    if size ≠ out.size % 2 ^ 32 then .fail .lengthCheck else pure (.last .nothing)
+    if checks.trailer ∧ size ≠ out.size % 2 ^ 32 then .fail .lengthCheck else pure (.last .nothing)
 
 /-- The next element of a member, whose output is what `out` has from `start` on. "XLEN (eXtra LENgth) If FLG.FEXTRA is set, this
 gives the length of the optional extra field" (§2.3.1). -/
-def next (rules : Deflate.Rules) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
-  | .header, _ => header
+def next (rules : Deflate.Rules) (checks : Checks) (start : Nat) : State → (out : ByteArray) → Reader Error (Next State)
+  | .header, _ => header checks
   | .extraLength h, _ => do
     let length ← .number (8 * Gen.Gzip.xlenBytes)
     pure (.more .nothing (match length with
@@ -170,19 +181,19 @@ def next (rules : Deflate.Rules) (start : Nat) : State → (out : ByteArray) →
   | .comment h, _ => text h (fun h b => { h with comment := h.comment.push b }) .comment afterComment
   | .headerCheck h, _ => do
     let crc ← .number (8 * Gen.Gzip.crc16Bytes)
-    if crc = h.crc.toNat % 65536 then pure (.more .nothing (.body h .header)) else .fail .headerCheck
+    if checks.header ∧ crc ≠ h.crc.toNat % 65536 then .fail .headerCheck else pure (.more .nothing (.body h .header))
   | .body h s, out => do return (← (Deflate.next rules .empty start s out).within .deflate).inside (.body h) (.trailer h)
-  | .trailer _, out => trailer (out.extract start out.size)
+  | .trailer _, out => trailer checks (out.extract start out.size)
 
 /-- The members of gzip files. -/
-@[inline] def format (rules : Deflate.Rules) : Format State Error where
+@[inline] def format (rules : Deflate.Rules) (checks : Checks := {}) : Format State Error where
   start := .header
-  next := next rules 0
+  next := next rules checks 0
   budget left _ := left
 
 /-- What a member of a gzip file decodes to. -/
-def decode (data : ByteArray) (limits : Limits := {}) (rules : Deflate.Rules := .standard) : Decoded Error :=
-  (format rules).decode data limits
+def decode (data : ByteArray) (limits : Limits := {}) (rules : Deflate.Rules := .standard) (checks : Checks := {}) : Decoded Error :=
+  (format rules checks).decode data limits
 
 /-! ## What a header says -/
 
@@ -276,7 +287,7 @@ deriving DecidableEq
 /-- The next element of a file: "The members simply appear one after another in the file, with no additional information before,
 between, or after them" (§2.2). -/
 def nextInFile (rules : Deflate.Rules) (s : FileState) (out : ByteArray) : Reader Error (Next FileState) := do
-  match ← next rules s.start s.member out with
+  match ← next rules {} s.start s.member out with
   | .more p member => pure (.more p { s with member })
   | .last p => pure (.more p ⟨.header, out.size + p.size⟩)
 
@@ -299,7 +310,8 @@ theorem steady_text (h : Header) (keep : Header → UInt8 → Header) (same afte
   unfold text
   steady
 
-theorem steady_next (rules : Deflate.Rules) (start : Nat) (s : State) (out : ByteArray) : (next rules start s out).Steady := by
+theorem steady_next (rules : Deflate.Rules) (checks : Checks) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules checks start s out).Steady := by
   cases s <;> unfold next
   case header => unfold header; steady
   case name h => exact steady_text _ _ _ _
@@ -310,7 +322,8 @@ theorem steady_next (rules : Deflate.Rules) (start : Nat) (s : State) (out : Byt
   case trailer => unfold trailer; steady
   all_goals steady
 
-theorem eager_next (rules : Deflate.Rules) (start : Nat) (s : State) (out : ByteArray) : (next rules start s out).Eager := by
+theorem eager_next (rules : Deflate.Rules) (checks : Checks) (start : Nat) (s : State) (out : ByteArray) :
+    (next rules checks start s out).Eager := by
   cases s <;> unfold next
   case header =>
     unfold header
@@ -328,22 +341,22 @@ theorem eager_next (rules : Deflate.Rules) (start : Nat) (s : State) (out : Byte
     omega
   all_goals exact eager_bind (eager_number (by decide)) fun _ => by steady
 
-theorem lawful (rules : Deflate.Rules) : (format rules).Lawful where
-  steady s out := (steady_next rules 0 s out).settled
+theorem lawful (rules : Deflate.Rules) (checks : Checks) : (format rules checks).Lawful where
+  steady s out := (steady_next rules checks 0 s out).settled
   budget {s out data pos p s' pos'} hp h := by
-    have := eager_next rules 0 s out h
-    have := (steady_next rules 0 s out).inside hp h
+    have := eager_next rules checks 0 s out h
+    have := (steady_next rules checks 0 s out).inside hp h
     show 8 * data.size - pos' < 8 * data.size - pos
     omega
 
 /-- spec 062 FR4: a member is exactly the bytes that are used, whatever follows them; fewer ask for more; and an error stays. -/
-theorem gzip_is_faithful (limits : Limits) (rules : Deflate.Rules) : Faithful limits (decode · limits rules) :=
-  Format.faithful (lawful rules) limits
+theorem gzip_is_faithful (limits : Limits) (rules : Deflate.Rules) (checks : Checks := {}) : Faithful limits (decode · limits rules checks) :=
+  Format.faithful (lawful rules checks) limits
 
 /-- spec 062 FR2: limits stop a member when it says more, and change nothing else. It does not say a window. -/
-theorem gzip_obeys (limits : Limits) (rules : Deflate.Rules) :
-    Format.Obeys limits (fun _ _ => False) (decode · limits rules) (decode · {} rules) :=
-  Format.obeys (lawful rules) (fun _ => rfl) limits
+theorem gzip_obeys (limits : Limits) (rules : Deflate.Rules) (checks : Checks := {}) :
+    Format.Obeys limits (fun _ _ => False) (decode · limits rules checks) (decode · {} rules checks) :=
+  Format.obeys (lawful rules checks) (fun _ => rfl) limits
 
 /-! ## Files -/
 
@@ -351,14 +364,14 @@ theorem lawful_files (rules : Deflate.Rules) : (files rules).Lawful where
   steady s out := by
     refine Steady.settled (?_ : (nextInFile rules s out).Steady)
     unfold nextInFile
-    have := steady_next rules s.start s.member out
+    have := steady_next rules {} s.start s.member out
     steady
   budget {s out data pos p s' pos'} hp h := by
     have h : nextInFile rules s out data pos = .ok (.more p s') pos' := h
     unfold nextInFile at h
     obtain ⟨element, mid, h1, h2⟩ := Reader.bind_ok h
-    have := eager_next rules s.start s.member out h1
-    have := (steady_next rules s.start s.member out).inside hp h1
+    have := eager_next rules {} s.start s.member out h1
+    have := (steady_next rules {} s.start s.member out).inside hp h1
     show 8 * data.size - pos' < 8 * data.size - pos
     cases element <;> cases h2 <;> omega
 
@@ -367,14 +380,14 @@ def inFile (start : Nat) (member : State) : FileState := ⟨member, start⟩
 
 /-- An element of a member is the same wherever its output begins, and takes nothing from before that. -/
 theorem next_moved (rules : Deflate.Rules) (before : ByteArray) (s : State) (out : ByteArray) :
-    next rules before.size s (before ++ out) = next rules 0 s out := by
+    next rules {} before.size s (before ++ out) = next rules {} 0 s out := by
   cases s with
   | body h s =>
     show Reader.bind (Reader.within Error.deflate (Deflate.next rules .empty before.size s (before ++ out))) _ = _
     rw [Deflate.next_moved]
     rfl
   | trailer h =>
-    show trailer ((before ++ out).extract before.size (before ++ out).size) = trailer (out.extract 0 out.size)
+    show trailer {} ((before ++ out).extract before.size (before ++ out).size) = trailer {} (out.extract 0 out.size)
     rw [extract_rest, ByteArray.extract_zero_size]
   | _ => rfl
 
@@ -399,7 +412,7 @@ inductive IsElement (out : ByteArray) (pos : Nat) : Next State → Prop where
   | more {p s} : p.Within out → s ≠ .header → IsElement out pos (.more p s)
 
 theorem next_element {rules : Deflate.Rules} {s : State} {out data : ByteArray} {pos pos' : Nat} {element : Next State}
-    (h : next rules 0 s out data pos = .ok element pos') : IsElement out pos' element := by
+    (h : next rules {} 0 s out data pos = .ok element pos') : IsElement out pos' element := by
   cases s with
   | header =>
     unfold next header at h
@@ -456,11 +469,11 @@ theorem next_element {rules : Deflate.Rules} {s : State} {out data : ByteArray} 
     unfold next trailer at h
     obtain ⟨_, _, h1, h⟩ := bind_ok h
     obtain ⟨crc, _, h2, h⟩ := bind_ok h
-    by_cases hc : crc.toUInt32 ≠ Crc32.of (out.extract 0 out.size)
+    by_cases hc : ({} : Checks).trailer ∧ crc.toUInt32 ≠ Crc32.of (out.extract 0 out.size)
     · rw [ite_eq_left hc] at h; cases h
     rw [ite_eq_right hc] at h
     obtain ⟨size, _, h3, h⟩ := bind_ok h
-    by_cases hs : size ≠ (out.extract 0 out.size).size % 2 ^ 32
+    by_cases hs : ({} : Checks).trailer ∧ size ≠ (out.extract 0 out.size).size % 2 ^ 32
     · rw [ite_eq_left hs] at h; cases h
     rw [ite_eq_right hs] at h
     cases h
@@ -473,11 +486,11 @@ theorem repeats (rules : Deflate.Rules) :
     (format rules).Repeats (files rules) (fun s => s.member matches .header) inFile where
   start := rfl
   next before out s data pos := by
-    show Reader.bind (next rules before.size s (before ++ out)) _ data pos =
-      Format.inFile inFile before.size (before.size + out.size) .header (next rules 0 s out data pos)
+    show Reader.bind (next rules {} before.size s (before ++ out)) _ data pos =
+      Format.inFile inFile before.size (before.size + out.size) .header (next rules {} 0 s out data pos)
     unfold Reader.bind
     rw [next_moved, ← ByteArray.size_append]
-    cases next rules 0 s out data pos with
+    cases next rules {} 0 s out data pos with
     | needsInput | error => rfl
     | ok element _ => cases element <;> rfl
   within h := by cases next_element h <;> first | trivial | assumption
@@ -490,14 +503,14 @@ theorem repeats (rules : Deflate.Rules) :
     show Reader.bind (number 16) _ data (8 * data.size) = _
     unfold Reader.bind number
     rw [ite_eq_right (by omega)]
-  whole data := Format.runFrom_done_whole (lawful rules) (fun h => by cases next_element h; assumption) data (Nat.zero_le _) _ _
+  whole data := Format.runFrom_done_whole (lawful rules {}) (fun h => by cases next_element h; assumption) data (Nat.zero_le _) _ _
   once h := by cases next_element h; assumption
 
 /-- spec 062 FR4: a file comes to what its members do, each decoded by itself: it is taken when it is one whole member or more,
 and its output is theirs. -/
 theorem gzip_files_are_faithful (limits : Limits) (rules : Deflate.Rules) :
     FaithfulToFiles limits (decode · {} rules) (decodeFile · limits rules) :=
-  Format.faithful_to_files (lawful rules) (lawful_files rules) (repeats rules) limits
+  Format.faithful_to_files (lawful rules {}) (lawful_files rules) (repeats rules) limits
 
 /-- spec 062 FR1, FR4: "The members simply appear one after another in the file, with no additional information before, between,
 or after them" (§2.2). -/
@@ -505,7 +518,7 @@ theorem members_follow_each_other (rules : Deflate.Rules) {first rest : ByteArra
     (hu : (decode first {} rules).used = first.size) (h0 : 0 < rest.size) :
     let file := decodeFile rest {} rules
     decodeFile (first ++ rest) {} rules = ⟨(decode first {} rules).output ++ file.output, first.size + file.used, file.ended⟩ :=
-  Format.decodeAll_append (lawful rules) (lawful_files rules) (repeats rules) hd hu h0
+  Format.decodeAll_append (lawful rules {}) (lawful_files rules) (repeats rules) hd hu h0
 
 /-- spec 062 FR2: limits are those of the whole file: they stop it when it says more, and change nothing else. -/
 theorem gzip_files_obey (limits : Limits) (rules : Deflate.Rules) :

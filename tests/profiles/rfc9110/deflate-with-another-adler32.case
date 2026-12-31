@@ -1,0 +1,10 @@
+# "Hello" as a zlib stream whose ADLER32 is wrong.
+
+body deflate 789cf348cdc9c90700058c01f4
+
+standard:
+error.deflate.dataCheck
+chromium, firefox:
+error
+webkit:
+done 789cf348cdc9c90700058c01f4

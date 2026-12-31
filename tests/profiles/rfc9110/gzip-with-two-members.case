@@ -1,0 +1,8 @@
+# "Hello" twice, as a file of two gzip members, which are to be decompressed one after the other (RFC 1952 §2.2). The browsers stop after the first one.
+
+body gzip 1f8b08000000000000fff348cdc9c907008289d1f7050000001f8b08000000000000fff348cdc9c907008289d1f705000000
+
+standard:
+done 48656c6c6f48656c6c6f
+chromium, firefox, webkit:
+done 48656c6c6f

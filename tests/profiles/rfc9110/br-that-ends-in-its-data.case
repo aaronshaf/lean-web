@@ -1,0 +1,8 @@
+# The beginning of "Hello" as a stream of Brotli.
+
+body br 0b028048656c
+
+standard:
+needs input
+chromium, firefox, webkit:
+done 48656c

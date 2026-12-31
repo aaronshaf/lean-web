@@ -2,13 +2,14 @@
 //! not what the text says, with what each profile gives.
 //!
 //! An input is a line with a format, a stream, and a dictionary if there is one: `zstd 28b5… with 3132…`; one of Brotli with shared dictionaries, each
-//! bytes or a stream of RFC 9841 §5: `brotli-shared 82… with raw 6162, stream 9100…`; or the images of a GIF, each with its minimum code size, how many
+//! bytes or a stream of RFC 9841 §5: `brotli-shared 82… with raw 6162, stream 9100…`; the body of a response with its content codings, as its header has them
+//! but without spaces: `body gzip,br 0b02…`, and `body dcb ff44… with 6162` with a dictionary; or the images of a GIF, each with its minimum code size, how many
 //! values it has, and its codes: `gif 2 3 4c2a05, 2 2 8c05`. A profile gives a line, or one for each image. A stream is `done` with its output, or an
 //! `error`, whose name only the text's own profile has, because implementations have other ones. An image has its values, up to an error, and nobody sees
 //! the rest.
 //!
 //! What gives an answer does not judge: `answers` has what the library says and what the implementation does, each where there is one. The
-//! suites `compression/vectors` and `compression/shared` hold both to the files, until `cargo xtask profiles` does.
+//! suites `compression/vectors` and `compression/shared` hold both to the files, and each comparison with a browser that one, until `cargo xtask profiles` does.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,9 +19,11 @@ use anyhow::{Context as _, Result, ensure};
 use conformance::{Case, GIVEN, Given, Program, Verdict, Worker};
 use serde_json::{Value, json};
 
-use crate::case::{self, Decoded, Format, Hex, SHOWN, WINDOW, answer, read_hex};
+use crate::case::{self, Decoded, Format, Hex, SHOWN, WINDOW, answer, crc32, read_hex};
 use crate::driver::{self, Driver};
 use crate::node::{self, LIMITS, Node};
+use crate::page::{self, Page};
+use crate::pages;
 use crate::shared::{self, Dictionary};
 
 /// What the names of these cases in the suite begin with.
@@ -28,7 +31,7 @@ pub const CASES: &str = "profiles/";
 
 /// The folders of `tests/profiles/` that are about these formats, by the names of their texts in `external.toml`: those of the suite `vectors`, and those
 /// of `shared`.
-pub const TEXTS: [&str; 5] = ["gif89a", "rfc1951", "rfc7932", "rfc8878", "rfc9659"];
+pub const TEXTS: [&str; 7] = ["gif89a", "rfc1951", "rfc7932", "rfc8878", "rfc9110", "rfc9659", "rfc9842"];
 pub const OF_SHARED: [&str; 1] = ["rfc9841"];
 
 /// The profile that does what the text says.
@@ -38,6 +41,8 @@ const BROTLI: &str = "brotli";
 /// Node, whose decoders get their input in pieces; and Zstandard's when all of a frame is there at the first call, which has fewer checks.
 const NODE: &str = "node";
 const NODE_AT_ONCE: &str = "node-at-once";
+/// The browsers, which have rules of their own for the body of a response.
+const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
 
 /// The largest window that Chromium and Firefox take for the content coding `zstd` (RFC 9659 §3).
 const CODING: usize = 1 << 23;
@@ -46,6 +51,7 @@ const CODING: usize = 1 << 23;
 enum Input {
     Stream(case::Case),
     Shared(shared::Case),
+    Body(page::Case),
     Images(Vec<Image>),
 }
 
@@ -60,6 +66,20 @@ impl Input {
         let (format, rest) = line.split_once(' ').with_context(|| format!("`{line}` has no input"))?;
         if format == "gif" {
             return Ok(Input::Images(rest.split(", ").map(Image::read).collect::<Result<_>>()?));
+        }
+        if format == "body" {
+            let (codings, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+            let (data, dictionary) = match rest.split_once(" with ") {
+                Some((data, dictionary)) => (data, Some(Hex(read_hex(dictionary)?))),
+                None => (rest, None),
+            };
+            let codings = codings.split(',').map(str::to_string).collect();
+            return Ok(Input::Body(page::Case {
+                format: None,
+                codings,
+                dictionary,
+                data: Hex(read_hex(data)?),
+            }));
         }
         if format == "brotli-shared" {
             let (data, dictionaries) = rest.split_once(" with ").context("no dictionaries")?;
@@ -117,6 +137,14 @@ impl Input {
                 request["show"] = json!(SHOWN);
                 Some(request)
             }
+            Input::Body(body) => {
+                if profile != STANDARD && !BROWSERS.contains(&profile) {
+                    return None;
+                }
+                let mut request = pages::request(body, profile, false);
+                request["show"] = json!(SHOWN);
+                Some(request)
+            }
             Input::Images(images) => {
                 let rules = match profile {
                     "chromium" => "wuffs",
@@ -128,6 +156,33 @@ impl Input {
                 let images: Vec<Value> = images.iter().map(of).collect();
                 Some(json!({ "format": "gif", "images": images, "rules": rules }))
             }
+        }
+    }
+
+    /// What a page can be given that shows the same: a body as it is, a raw stream of DEFLATE in `DecompressionStream("deflate-raw")`, which every browser has
+    /// and no content coding is, and another stream as the body of the coding that has it.
+    fn body(self) -> Option<page::Case> {
+        match self {
+            Input::Body(body) => Some(body),
+            Input::Stream(case::Case { format: Format::Deflate, data, dictionary: None }) => {
+                Some(page::Case {
+                    format: Some("deflate-raw".to_string()),
+                    codings: Vec::new(),
+                    dictionary: None,
+                    data,
+                })
+            }
+            Input::Stream(case::Case { format, data, dictionary: None }) => {
+                let coding = match format {
+                    Format::Brotli => "br",
+                    Format::Deflate | Format::Zlib => "deflate",
+                    Format::Gzip => "gzip",
+                    Format::Zstd | Format::ZstdFile => "zstd",
+                    Format::BrotliLarge => return None,
+                };
+                Some(page::Case { format: None, codings: vec![coding.to_string()], dictionary: None, data })
+            }
+            _ => None,
         }
     }
 
@@ -149,6 +204,48 @@ impl Input {
     }
 }
 
+/// Hold a browser to what the cases say of its profile: a body as it is, and a stream as the coding that has it, if there is one. An output that is too long to be
+/// shown is compared by its size and its CRC-32, as everywhere. Gives how many cases there are.
+pub fn held(browser: &str, page: &mut Page) -> Result<usize> {
+    let own = Path::new("tests/profiles");
+    let mut held = 0;
+    for text in TEXTS {
+        for path in files(&own.join(text))? {
+            let shown = path.display().to_string();
+            let given = Given::read(&std::fs::read_to_string(&path)?).with_context(|| shown.clone())?;
+            let Some(gives) = given.gives.get(browser) else { continue };
+            let Some(body) = Input::read(&given.input).with_context(|| shown.clone())?.body() else {
+                continue;
+            };
+            let seen = page.ask(&body).with_context(|| format!("asking about {shown}"))?;
+            let output = gives
+                .first()
+                .and_then(|line| if line == "done" { Some("") } else { line.strip_prefix("done ") });
+            let is_so = match output {
+                None => seen.ended == "error",
+                Some(output) => match read_hex(output) {
+                    Ok(bytes) => {
+                        (seen.size, seen.crc32) == (bytes.len(), crc32(&bytes)) && seen.ended == "done"
+                    }
+                    Err(_) => format!("{} bytes, CRC-32 {:08x}", seen.size, seen.crc32) == output,
+                },
+            };
+            ensure!(is_so, "{shown}: it gives {seen:?}, and not {gives:?}");
+            held += 1;
+        }
+    }
+    ensure!(held > 0, "no case in {} is about {browser}", own.display());
+    Ok(held)
+}
+
+/// The cases of a folder, in the order of their names.
+fn files(folder: &Path) -> Result<Vec<PathBuf>> {
+    let entries = std::fs::read_dir(folder).with_context(|| format!("reading {}", folder.display()))?;
+    let mut files: Vec<PathBuf> = entries.map(|entry| Ok(entry?.path())).collect::<Result<_>>()?;
+    files.sort();
+    Ok(files)
+}
+
 /// The implementations that some profiles are about.
 #[derive(Default)]
 pub struct Programs {
@@ -167,11 +264,14 @@ impl Image {
 /// What a decoder gives for a stream. An output that is too long to be shown has its size and its CRC-32.
 fn line(profile: &str, decoded: &Decoded) -> String {
     match (decoded.ended.as_str(), &decoded.output) {
+        // An empty output is `done` alone, which no line has a space after.
+        ("done", Some(Hex(bytes))) if bytes.is_empty() => "done".to_string(),
         ("done", Some(Hex(bytes))) => {
             format!("done {}", bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>())
         }
         ("done", None) => format!("done {} bytes, CRC-32 {:08x}", decoded.size, decoded.crc32),
-        ("needsInput", _) => "needs input".to_string(),
+        // An implementation that wants more of a body which has come whole fails it, and the page sees an error.
+        ("needsInput", _) if profile == STANDARD || !BROWSERS.contains(&profile) => "needs input".to_string(),
         (ended, _) if profile == STANDARD => ended.to_string(),
         _ => "error".to_string(),
     }
@@ -336,7 +436,16 @@ mod tests {
             images.request("chromium").unwrap()["images"][1],
             json!({ "size": 9, "area": 2, "data": "00" })
         );
-        for wrong in ["zstd", "lz4 00", "zstd 0", "gif 2 4c", "gif 2 3 4c 5"] {
+        let body = Input::read("body gzip,dcb ff44 with 3132").unwrap();
+        assert!(body.request("node").is_none() && body.request("webkit").unwrap()["rules"] == "webkit");
+        let request = body.request("chromium").unwrap();
+        assert_eq!((&request["codings"], &request["dictionary"]), (&json!(["gzip", "dcb"]), &json!("3132")));
+        assert_eq!(body.body().unwrap().codings, ["gzip", "dcb"]);
+        assert!(Input::read("body gzip").unwrap().body().unwrap().data.0.is_empty());
+        assert_eq!(Input::read("zstd 28b5").unwrap().body().unwrap().codings, ["zstd"]);
+        let raw = Input::read("deflate 0300").unwrap().body().unwrap();
+        assert_eq!((raw.format.as_deref(), raw.codings.len()), (Some("deflate-raw"), 0));
+        for wrong in ["zstd", "lz4 00", "zstd 0", "body gzip 0", "gif 2 4c", "gif 2 3 4c 5"] {
             assert!(Input::read(wrong).is_err(), "{wrong}");
         }
         let decoded = |ended: &str, output: Value| json!({ "ended": ended, "used": 1, "seen": 1, "size": 2, "crc32": 255, "output": output });

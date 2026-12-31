@@ -261,16 +261,20 @@ theorem finds_rawHeader (isLast : Bool) {size : Nat} (h : size ≤ 131072) (e : 
     · exact decide_eq_false (fun h => Bool.false_ne_true (h2.1 h))
     · exact decide_eq_true (h2.2 rfl)
   refine finds_written ?_ rfl
-  show Finds (readBlockHeader storedFrame e _) _ _ _
+  show Finds (readBlockHeader rules storedFrame e _) _ _ _
   unfold readBlockHeader
   refine finds_map (finds_number (n := 24) h1 pos) ?_
   dsimp only
   rw [hl, h3, h4]
   cases size with
-  | zero => cases isLast <;> exact finds_pure _ _
+  | zero => cases rules.skipsEmpty <;> cases isLast <;> exact finds_pure _ _
   | succ more =>
-    show Finds (if storedFrame.header.most < more + 1 then _ else _) _ _ _
-    rw [ite_eq_right (by show ¬ min 131072 Gen.Zstd.mostBlock < more + 1; rw [show Gen.Zstd.mostBlock = 131072 from rfl]; omega)]
+    show Finds (if rules.holdsBlocks ∧ storedFrame.header.most < more + 1 then _ else _) _ _ _
+    have : ¬ storedFrame.header.most < more + 1 := by
+      show ¬ min 131072 Gen.Zstd.mostBlock < more + 1
+      rw [show Gen.Zstd.mostBlock = 131072 from rfl]
+      omega
+    rw [ite_eq_right fun h => this h.2]
     exact finds_pure _ _
 
 /-- A Raw_Block that is not the last one. -/
@@ -293,7 +297,7 @@ theorem goes_raw {bytes : ByteArray} (h : bytes.size ≤ 131072) (e : Entropy) (
       unfold next
       refine finds_map (finds_number hb pos) ?_
       dsimp only
-      rw [show storedFrame.header.isHeld = false from rfl, Bool.false_and, ite_eq_right Bool.false_ne_true]
+      rw [show storedFrame.header.room rules.buffer = none from rfl, Option.any_none, ite_eq_right Bool.false_ne_true]
       cases more <;> exact finds_pure _ _
     · exact .inr hb
 

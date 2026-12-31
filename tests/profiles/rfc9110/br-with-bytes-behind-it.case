@@ -1,0 +1,8 @@
+# "Hello" as a stream of Brotli, and "ab" behind it.
+
+body br 0b028048656c6c6f036162
+
+standard:
+error.rest
+chromium, firefox, webkit:
+done 48656c6c6f

@@ -162,8 +162,10 @@ structure Context where
   rules : Rules
   /-- Window_Size. -/
   window : Nat
-  /-- Block_Maximum_Size. -/
+  /-- What a block may decode to: Block_Maximum_Size, unless the rules hold that only to the largest block. -/
   most : Nat
+  /-- Block_Maximum_Size, which its literals are held to. -/
+  literals : Nat
   /-- How much the content of the frame may still have, when that is held to its size here. -/
   room : Option Nat
   /-- The content of the dictionary. -/
@@ -202,7 +204,7 @@ def execute (c : Context) (literals : ByteArray) (literalsLength matchLength off
   else
     let decoded := c.decoded + content.size + literalsLength
     if offset = 0 || decoded + c.known.size < offset then .error .offset
-    else if c.window < offset ∧ offset ≤ decoded then .error .windowOffset
+    else if c.rules.holdsOffsets ∧ c.window < offset ∧ offset ≤ decoded then .error .windowOffset
     else if c.window < decoded ∧ decoded < offset ∧ ¬ c.rules.dictionaryByBlock then .error .windowOffset
     else
       let content := appendSlice literals literalsLength used content
@@ -308,7 +310,8 @@ whichever is smaller. Single_Segment_Flag will be set in the latter case" (§3.1
 block." "To decode the Sequences_Section, it's necessary to know its size. This size is deduced from the size of the
 Literals_Section: Sequences_Section_Size = Block_Size - Literals_Section_Header - Literals_Section_Content" (§3.1.1.3.2) -/
 def decodeBlock (c : Context) (before : Entropy) (block : ByteArray) : Except Error (ByteArray × Entropy) := do
-  let literals ← literalsSection c.rules c.most c.room before.tree block
+  -- The literals are held to Block_Maximum_Size by every rule, also where what the block decodes to is not.
+  let literals ← literalsSection c.rules c.literals c.room before.tree block
   let (executed, tables) ← match ← readSequencesHeader c.rules block literals.used before.tables with
     | none => pure ({ content := .empty, used := 0, recent := before.recent }, before.tables)
     | some header =>

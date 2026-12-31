@@ -63,8 +63,22 @@ inputs = ["brotli-source"]
 runner = "lean-web-compression"
 inputs = ["mbrotli", "brotli-source"]
 
+# Node's encoders write what the browsers read.
+[package.metadata.comparisons.chromium]
+runner = "lean-web-compression"
+inputs = ["chromium", "node"]
+
+[package.metadata.comparisons.firefox]
+runner = "lean-web-compression"
+inputs = ["firefox", "node"]
+
+[package.metadata.comparisons.webkit]
+runner = "lean-web-compression"
+inputs = ["webkit", "node"]
+
 [dependencies]
 anyhow.workspace = true
+browsers.workspace = true
 conformance.workspace = true
 processors.workspace = true
 serde.workspace = true

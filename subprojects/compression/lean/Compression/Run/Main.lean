@@ -1,7 +1,7 @@
 import Compression.Brotli.Container
 import Compression.Deflate.Negotiation
 import Compression.Deflate.Send
-import Compression.DictionaryCoding
+import Compression.Coding
 import Compression.Gzip
 import Compression.Lzw.Expand
 import Compression.XxHash.Digest
@@ -38,6 +38,8 @@ What is no stream by itself has a format and an answer of its own:
 * `"negotiation"` has an `"offer"`, and the `"response"` to it if there is one: parameters, each `[<name>, <value or null>]`. The answer is
   what a server says to the offer, and what the client makes of the response (§7.1).
 * `"dcb"` and `"dcz"` are bodies (RFC 9842) with their `"dictionary"` and its `"hash"`.
+* `"body"` is the body of a response with its `"codings"`, and a `"dictionary"` with its `"hash"` if there is one. It takes the rules `"chromium"`,
+  `"firefox"` and `"webkit"`, with `"inPieces": true` when not all of it is there at the beginning.
 * `"xxhash"` has the `"digest"`: `xxh32`, `xxh64`, `xxh3` or `xxh128`, and the `"seed"` or the `"secret"` or both.
 -/
 
@@ -236,7 +238,7 @@ def respond (request : Json) : Except String (IO Json) := do
     | "wuffs" => pure Lzw.Rules.wuffs
     | "firefox" => pure Lzw.Rules.firefox
     | "webkit" => pure Lzw.Rules.webkit
-    | "standard" | "reference" | "reference-crossing" => pure Lzw.Rules.standard
+    | "standard" | "reference" | "reference-crossing" | "chromium" => pure Lzw.Rules.standard
     | other => .error s!"no rules `{other}`"
   let isReference := named == "reference" || named == "reference-crossing"
   let rules : Deflate.Rules := if isReference then .zlib else .standard
@@ -282,6 +284,16 @@ def respond (request : Json) : Except String (IO Json) := do
     if format = "dcb" then
       answer (DictionaryCoding.dcb · raw limits (if isReference then { Brotli.Rules.shared with isHeldToUse := false } else .shared))
     else answer (DictionaryCoding.dcz · raw limits (if isReference then .reference else .standard))
+  | "body" =>
+    let codings ← items "codings" Json.str? request
+    let hash ← optional "hash" Json.hex? request
+    let rules : Coding.Rules := match named with
+      | "chromium" => .chromium
+      | "firefox" => .firefox
+      | "webkit" => .webkit
+      | _ => .standard
+    let rules := { rules with comesWhole := !isSet "inPieces" request }
+    answer (Coding.decode codings · limits rules (dictionary.map fun content => { content, hash := hash.getD .empty }))
   | "xxhash" => let digits ← digest request data; return pure (.obj [("digest", .str digits)])
   | "lzw" =>
     let size ← request.get "size" Json.nat?

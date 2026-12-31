@@ -44,6 +44,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "browsers"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "conformance",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -124,6 +135,7 @@ name = "compression-tests"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "browsers",
  "conformance",
  "processors",
  "serde",

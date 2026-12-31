@@ -1,0 +1,8 @@
+# "Hello" as a stream of DEFLATE without zlib's header and checksum. RFC 9110 has a note about senders that do this (§8.4.1.2), and all three browsers take it.
+
+body deflate f348cdc9c90700
+
+standard:
+error.deflate.headerCheck
+chromium, firefox, webkit:
+done 48656c6c6f

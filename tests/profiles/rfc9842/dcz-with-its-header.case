@@ -1,0 +1,8 @@
+# "hello" as `dcz`, as it should be, which all do that know the coding.
+
+body dcz 5e2a4d18200000009c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab28b52ffd000029000068656c6c6f with 6162636465666768
+
+standard, chromium, firefox:
+done 68656c6c6f
+webkit:
+done 5e2a4d18200000009c56cc51b374c3ba189210d5b6d4bf57790d351c96c47c02190ecf1e430635ab28b52ffd000029000068656c6c6f

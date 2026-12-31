@@ -1,0 +1,122 @@
+use std::io::{Read as _, Write as _};
+use std::net::TcpStream;
+
+use super::*;
+
+/// One request of the stand-in, and the body that it gets.
+fn fetch(address: &str, request: &str) -> Option<String> {
+    let mut stream = TcpStream::connect(address.strip_prefix("http://")?.trim_end_matches('/')).ok()?;
+    stream.write_all(request.as_bytes()).ok()?;
+    stream.shutdown(std::net::Shutdown::Write).ok()?;
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).ok()?;
+    let (head, body) = answer.split_once("\r\n\r\n")?;
+    head.starts_with("HTTP/1.1 200 ").then(|| body.to_string())
+}
+
+/// The browser of the other tests: this program again, which does what a page would do, or what a browser should not.
+#[test]
+#[ignore = "is started by the other tests"]
+fn stand_in() {
+    let address = std::env::var("ADDRESS").unwrap();
+    let page = fetch(&address, "GET / HTTP/1.1\r\n\r\n").unwrap();
+    assert!(page.contains("async function answer(question)") && page.contains("fetch(\"/question\")"));
+    let _ballast: Vec<u8>;
+    loop {
+        let question = fetch(&address, "GET /question HTTP/1.1\r\n\r\n").unwrap();
+        let said = match question.as_str() {
+            r#"{"question":"hang"}"# => loop {
+                std::thread::sleep(Duration::from_secs(1));
+            },
+            r#"{"question":"end"}"# => std::process::exit(3),
+            r#"{"question":"throw"}"# => r#"{"error":"TypeError: no"}"#.to_string(),
+            r#"{"question":"babble"}"# => "[object Object]".to_string(),
+            r#"{"question":"undefined"}"# => "{}".to_string(),
+            r#"{"question":"eat"}"# => {
+                _ballast = (0..80_000_000).map(|i| i as u8).collect();
+                loop {
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+            }
+            r#"{"question":"file"}"# => {
+                let file = fetch(&address, "GET /file?1 HTTP/1.1\r\n\r\n").unwrap();
+                format!("{{\"answer\":{file}}}")
+            }
+            _ => question.replace("\"question\"", "\"answer\""),
+        };
+        fetch(&address, &format!("POST /answer HTTP/1.1\r\nContent-Length: {}\r\n\r\n{said}", said.len()))
+            .unwrap();
+    }
+}
+
+fn browser(milliseconds: u64) -> Browser {
+    let start = |profile: &Path, address: &str| {
+        assert!(std::fs::read_dir(profile)?.next().is_none(), "the profile is not empty");
+        std::fs::write(profile.join("history"), "")?;
+        let mut command = Command::new(std::env::current_exe()?);
+        command.args(["--exact", "tests::stand_in", "--ignored", "--nocapture"]).env("ADDRESS", address);
+        Ok(command)
+    };
+    let site = Site::new("async function answer(question) {}").with(|request| match request.path.as_str() {
+        "/file?1" => Response::new("application/json", "[7]"),
+        _ => Response::status(404),
+    });
+    Browser::by(start, site, Limits { steps: 0, time: Duration::from_millis(milliseconds), memory: 60 })
+}
+
+/// spec 004 FR6: one browser answers many questions, each with its own answer, and gets what else it asks for.
+#[test]
+fn a_browser_answers_many_questions() {
+    let mut browser = browser(20_000);
+    for n in 0..20 {
+        assert_eq!(browser.ask::<u32>(&n).unwrap(), Outcome::Answer(n));
+    }
+    let first = browser.open.as_ref().unwrap()._profile.0.clone();
+    assert_eq!(browser.ask::<Vec<u32>>(&"file").unwrap(), Outcome::Answer(vec![7]));
+    assert!(first.exists());
+    drop(browser);
+    assert!(!first.exists());
+}
+
+/// spec 004 FR4, FR6: what is no answer is never one. A page that hangs, throws or babbles and a browser that ends or takes too
+/// much memory give that outcome for their question, and the next question gets a new browser.
+#[test]
+fn no_answer_is_no_agreement() {
+    let mut browser = browser(4_000);
+    let mut ask = |question: &str| browser.ask::<String>(&question).unwrap();
+    assert_eq!(ask("throw"), Outcome::Broken("the page threw TypeError: no".into()));
+    assert_eq!(ask("a"), Outcome::Answer("a".into()));
+    assert_eq!(ask("babble"), Outcome::Broken("`[object Object]` is no JSON".into()));
+    assert_eq!(ask("end"), Outcome::Broken("the browser ended (exit status: 3)".into()));
+    assert!(matches!(ask("undefined"), Outcome::Broken(why) if why.starts_with("`{}` is no answer")));
+    assert_eq!(ask("b"), Outcome::Answer("b".into()));
+    if Path::new("/proc/self/status").exists() {
+        assert!(matches!(ask("eat"), Outcome::OutOfMemory(used) if used > 60));
+    }
+    assert_eq!(ask("hang"), Outcome::OutOfTime);
+    assert_eq!(ask("c"), Outcome::Answer("c".into()));
+}
+
+/// spec 004 FR6: a program whose libraries are not all there is named with them, so that a browser that could not start is said not to have been asked.
+#[test]
+fn missing_libraries_are_named() {
+    let ls = Path::new("/bin/ls");
+    if ls.is_file() && Command::new("ldd").arg(ls).output().is_ok_and(|output| output.status.success()) {
+        assert_eq!(Kind::missing_libraries(ls, &[]).unwrap(), Vec::<String>::new());
+    }
+    let page = Kind::Webkit.command(Path::new("/nothing/here"), Path::new("/tmp"), "http://127.0.0.1:1/");
+    assert!(page.is_err_and(|why| why.to_string().starts_with("no /nothing/here/webkit")));
+}
+
+/// spec 003 FR7: the browsers have the names of their inputs, and one that is not there is an error.
+#[test]
+fn browsers_have_the_names_of_their_inputs() {
+    for (name, kind) in [("chromium", Kind::Chromium), ("firefox", Kind::Firefox), ("webkit", Kind::Webkit)] {
+        assert_eq!(Kind::named(name).unwrap(), kind);
+        let limits = Limits { steps: 0, time: Duration::from_secs(1), memory: 100 };
+        let mut browser = Browser::new(kind, Path::new("/no/such/input"), Site::new(""), limits);
+        let why = browser.ask::<Value>(&1).unwrap_err().to_string();
+        assert!(why.contains("no /no/such/input/"), "{why}");
+    }
+    assert!(Kind::named("lynx").is_err());
+}

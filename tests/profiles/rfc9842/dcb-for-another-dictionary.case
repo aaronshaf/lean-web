@@ -1,0 +1,13 @@
+# "Hello" as `dcb`, whose header has zeros for the hash of the dictionary, though the browser has one, "abc". A client has to know by the hash which dictionary it is
+# (RFC 9842 §4). Firefox doesn't look at it. WebKit knows no dictionaries, and gives the body as it came.
+
+body dcb ff44434200000000000000000000000000000000000000000000000000000000000000000b028048656c6c6f03 with 616263
+
+standard:
+error.dcb.dictionary
+chromium:
+error
+firefox:
+done 48656c6c6f
+webkit:
+done ff44434200000000000000000000000000000000000000000000000000000000000000000b028048656c6c6f03

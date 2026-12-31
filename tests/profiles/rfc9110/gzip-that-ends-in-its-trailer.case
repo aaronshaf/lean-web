@@ -1,0 +1,8 @@
+# "Hello" as a gzip member that ends within its CRC32. The browsers take it for a whole one.
+
+body gzip 1f8b08000000000000fff348cdc9c907008289
+
+standard:
+needs input
+chromium, firefox, webkit:
+done 48656c6c6f

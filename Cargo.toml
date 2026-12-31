@@ -14,6 +14,7 @@ publish = false
 
 [workspace.dependencies]
 anyhow = "1"
+browsers = { path = "crates/browsers" }
 conformance = { path = "crates/conformance" }
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 generated = { path = "crates/generated" }

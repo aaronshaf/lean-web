@@ -1,0 +1,8 @@
+# "Hello" as a zlib stream, and "abc" behind it.
+
+body deflate 789cf348cdc9c90700058c01f5616263
+
+standard:
+error.rest
+chromium, firefox, webkit:
+done 48656c6c6f

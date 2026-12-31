@@ -1,0 +1,8 @@
+# "Hello" as a gzip member, and "abc" behind it, which is no member. The browsers don't look at it.
+
+body gzip 1f8b08000000000000fff348cdc9c907008289d1f705000000616263
+
+standard:
+error.gzip.identification
+chromium, firefox, webkit:
+done 48656c6c6f

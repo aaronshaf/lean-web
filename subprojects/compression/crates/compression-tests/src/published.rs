@@ -14,6 +14,7 @@ use crate::case::{Hex, crc32, read_hex};
 use crate::containers::{self, File, Own};
 use crate::driver::{BROTLI, Driver, mbrotli, word};
 use crate::node::{self, LIMITS, Node};
+use crate::page::base64;
 use crate::profiles;
 use crate::shared::{self, Dictionary, word_of};
 use crate::vectors::{self, output, read};
@@ -389,19 +390,6 @@ fn resources(directory: &Path) -> Result<Vec<Case>> {
     Ok(cases)
 }
 
-/// RFC 4648 §4.
-fn base64(bytes: &[u8]) -> String {
-    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let digits = |chunk: &[u8]| {
-        let number =
-            (0..3).fold(0, |number, i| number << 8 | usize::from(chunk.get(i).copied().unwrap_or(0)));
-        let digit =
-            |i: usize| if i <= chunk.len() { char::from(DIGITS[number >> (18 - 6 * i) & 63]) } else { '=' };
-        (0..4).map(digit).collect::<String>()
-    };
-    bytes.chunks(3).map(digits).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -431,15 +419,6 @@ mod tests {
         assert_eq!(
             (&known[1].hash.0[..], &known[1].data.0[..]),
             (&[8; 32][..], &[0x91, 0, 2, b'a', b'b', 0, 0][..])
-        );
-    }
-
-    /// spec 062 FR15: the examples of RFC 4648 §10.
-    #[test]
-    fn digits_are_those_of_base64() {
-        assert_eq!(
-            ["", "f", "fo", "foo", "foob"].map(|text| base64(text.as_bytes())),
-            ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg=="]
         );
     }
 }

@@ -1,0 +1,6 @@
+# The same behind 16. Firefox looks at the first 16 codings, and leaves the body as it came.
+
+body x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,gzip 1f8b08000000000000fff348cdc9c907008289d1f705000000
+
+standard, chromium, firefox, webkit:
+done 1f8b08000000000000fff348cdc9c907008289d1f705000000

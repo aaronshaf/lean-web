@@ -1,0 +1,10 @@
+# "hello" as a frame, and "abc" behind it, which begins no frame.
+
+body zstd 28b52ffd000029000068656c6c6f616263
+
+standard:
+error.zstd.magic
+chromium, firefox:
+error
+webkit:
+done 28b52ffd000029000068656c6c6f616263

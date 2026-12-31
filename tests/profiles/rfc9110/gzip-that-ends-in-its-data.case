@@ -1,0 +1,8 @@
+# The beginning of "Hello" as a gzip member. The browsers give what there is, and no sign that the body is cut short.
+
+body gzip 1f8b08000000000000fff348cd
+
+standard:
+needs input
+chromium, firefox, webkit:
+done 4865

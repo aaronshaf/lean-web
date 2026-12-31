@@ -1,0 +1,12 @@
+# The frame of `rfc8878/dictionary-after-the-window` as `dcz`: a block that begins when all of the window is decoded copies from the dictionary,
+# which "is no longer accessible" then (RFC 8878 §5). The frame says its size, so Chromium and Firefox decode it at once, and then the reference
+# decoder keeps the dictionary in reach.
+
+body dcz 5e2a4d18200000002cced62f23a015b2b018c21c3b9b73b671b6fca2fc048acc096784a756256c9728b52ffd40000403022000614d000008780154010a000c04 with 64696374696f6e61
+
+standard:
+error.dcz.stream.windowOffset
+chromium, firefox:
+done 1028 bytes, CRC-32 a6cceffc
+webkit:
+done 5e2a4d18200000002cced62f23a015b2b018c21c3b9b73b671b6fca2fc048acc096784a756256c9728b52ffd40000403022000614d000008780154010a000c04

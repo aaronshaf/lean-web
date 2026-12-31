@@ -1,0 +1,11 @@
+# "Hello" as a gzip member whose CRC32 is wrong. RFC 1952 lets a decompressor pass over it (§2.3.1.2), and the library's rules check it. No browser says that
+# something is wrong: Chromium and Firefox give the output, and WebKit gives the body as it came, as for every error that shows before 8,192 bytes of output.
+
+body gzip 1f8b08000000000000fff348cdc9c907008389d1f705000000
+
+standard:
+error.gzip.dataCheck
+chromium, firefox:
+done 48656c6c6f
+webkit:
+done 1f8b08000000000000fff348cdc9c907008389d1f705000000

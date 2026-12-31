@@ -1,0 +1,242 @@
+#![forbid(unsafe_code)]
+//! The pinned browsers, for the comparisons with them (spec 004 FR6, spec 060 FR3).
+//!
+//! A browser opens a page that a server on this machine gives out, and nothing else speaks to it: the page asks the server for a
+//! question and posts the answer, a line of JSON for a line of JSON, as every other program here is asked. A comparison brings
+//! a script that defines `answer`, and what is at the other paths that it asks for:
+//!
+//! ```no_run
+//! # use browsers::{Browser, Kind, Site};
+//! # use conformance::{Limits, Outcome};
+//! # fn main() -> anyhow::Result<()> {
+//! let site = Site::new("async function answer(question) { return question.length; }");
+//! let limits = Limits { steps: 0, time: std::time::Duration::from_secs(10), memory: 4_096 };
+//! let mut browser = Browser::new(Kind::Firefox, "external/firefox/162.0.2".as_ref(), site, limits);
+//! let length: Outcome<usize> = browser.ask(&"hello")?;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! A question that has no answer in time, or takes the browser too much memory, or ends it, is never one that has an answer:
+//! that is what comes back, and the next question gets a new browser.
+
+mod front;
+mod group;
+mod server;
+mod start;
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context as _, Result};
+use conformance::{Limits, Outcome};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+pub use crate::front::Certificate;
+use crate::front::Front;
+use crate::group::Group;
+use crate::server::Server;
+pub use crate::server::{Answers, Request, Response};
+pub use crate::start::Kind;
+
+/// What the page does with its questions.
+const PAGE: &str = include_str!("page.js");
+
+/// What a comparison gives a browser.
+#[derive(Clone)]
+pub struct Site {
+    script: String,
+    answers: Arc<Answers>,
+}
+
+impl Site {
+    /// The page has this script, which defines `answer`, a function from a question to an answer or to a promise of one.
+    pub fn new(script: impl Into<String>) -> Site {
+        Site { script: script.into(), answers: Arc::new(|_: &Request| Response::status(404)) }
+    }
+
+    /// What is at the other paths than `/`, `/question` and `/answer`.
+    pub fn with(self, answers: impl Fn(&Request) -> Response + Send + Sync + 'static) -> Site {
+        Site { answers: Arc::new(answers), ..self }
+    }
+
+    fn page(&self) -> String {
+        let Site { script, .. } = self;
+        format!(
+            "<!doctype html>\n<meta charset=\"utf-8\">\n<body>\n<script>\n{script}\n</script>\n<script>\n{PAGE}</script>\n"
+        )
+    }
+}
+
+/// The command that opens an address, with an empty directory for a profile.
+type Start = dyn Fn(&Path, &str) -> Result<Command> + Send;
+
+/// One browser at a time, started when it is needed.
+pub struct Browser {
+    start: Box<Start>,
+    site: Site,
+    limits: Limits,
+    /// With what the page comes over TLS, if it does.
+    certificate: Option<Certificate>,
+    open: Option<Open>,
+}
+
+/// A browser with its page.
+struct Open {
+    // The browser ends before the server does, and before its profile goes.
+    group: Group,
+    questions: SyncSender<String>,
+    answers: Receiver<Vec<u8>>,
+    _front: Option<Front>,
+    _server: Server,
+    _profile: Profile,
+}
+
+impl Browser {
+    /// The browser in this directory of an input. The limits are for one question; the time is also for the browser to start.
+    pub fn new(kind: Kind, directory: &Path, site: Site, limits: Limits) -> Browser {
+        let directory = directory.to_path_buf();
+        Browser::by(move |profile, address| kind.command(&directory, profile, address), site, limits)
+    }
+
+    fn by(
+        start: impl Fn(&Path, &str) -> Result<Command> + Send + 'static,
+        site: Site,
+        limits: Limits,
+    ) -> Browser {
+        Browser { start: Box::new(start), site, limits, certificate: None, open: None }
+    }
+
+    /// The same with a page that comes over TLS, which Firefox wants for dictionaries (RFC 9842). Its profile takes this one certificate for the address.
+    pub fn over_tls(self, certificate: Certificate) -> Browser {
+        Browser { certificate: Some(certificate), ..self }
+    }
+
+    /// Ask one question, and wait for how it ends. An error only if no browser can be started.
+    pub fn ask<A: DeserializeOwned>(&mut self, question: &impl Serialize) -> Result<Outcome<A>> {
+        // One that ended after its last answer is not this question's fault.
+        if self.open.as_mut().is_some_and(|open| open.group.ended().is_some()) {
+            self.open = None;
+        }
+        let mut open = match self.open.take() {
+            Some(open) => open,
+            None => self.start()?,
+        };
+        let question = serde_json::to_string(&json!({ "question": question }))?;
+        if open.questions.send(question).is_err() {
+            return Ok(Outcome::Broken("its server ended".to_string()));
+        }
+        let outcome = open.answer(self.limits);
+        if matches!(outcome, Outcome::Answer(_)) {
+            self.open = Some(open);
+        }
+        Ok(outcome)
+    }
+
+    fn start(&self) -> Result<Open> {
+        let (questions, asked) = sync_channel(1);
+        let (answered, answers) = sync_channel(1);
+        let asked = Mutex::new(asked);
+        let site = self.site.clone();
+        let respond = move |request: &Request| match (request.method.as_str(), request.path.as_str()) {
+            ("GET", "/") => Response::new("text/html; charset=utf-8", site.page()),
+            ("GET", "/question") => {
+                // It waits here until there is a question, or nobody asks any more.
+                match asked.lock().unwrap_or_else(PoisonError::into_inner).recv() {
+                    Ok(question) => Response::new("application/json", question),
+                    Err(_) => Response::status(404),
+                }
+            }
+            ("POST", "/answer") => {
+                let _ = answered.send(request.body.clone());
+                Response::new("text/plain", "")
+            }
+            _ => (site.answers)(request),
+        };
+        let server = Server::start(Arc::new(respond))?;
+        let profile = Profile::new()?;
+        let front = match &self.certificate {
+            Some(certificate) => Some(Front::start(certificate, &server, &profile.0)?),
+            None => None,
+        };
+        let address = front.as_ref().map_or_else(|| server.address(), Front::address);
+        let group = Group::start(&mut (self.start)(&profile.0, &format!("{address}/"))?, &profile.0)?;
+        Ok(Open { group, questions, answers, _front: front, _server: server, _profile: profile })
+    }
+}
+
+impl Open {
+    fn answer<A: DeserializeOwned>(&mut self, limits: Limits) -> Outcome<A> {
+        let deadline = Instant::now() + limits.time;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Outcome::OutOfTime;
+            }
+            match self.answers.recv_timeout(left.min(Duration::from_millis(200))) {
+                Ok(said) => return understood(&said),
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Outcome::Broken("its server ended".to_string());
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            if let Some(status) = self.group.ended() {
+                return Outcome::Broken(format!("the browser ended ({status})"));
+            }
+            let used = self.group.memory();
+            if used > limits.memory {
+                return Outcome::OutOfMemory(used);
+            }
+        }
+    }
+}
+
+/// What the page says: an answer, or what its script threw.
+fn understood<A: DeserializeOwned>(said: &[u8]) -> Outcome<A> {
+    let shown = || conformance::excerpt(&String::from_utf8_lossy(said));
+    let Ok(mut value) = serde_json::from_slice::<Value>(said) else {
+        return Outcome::Broken(format!("`{}` is no JSON", shown()));
+    };
+    if let Some(error) = value.get("error").and_then(Value::as_str) {
+        return Outcome::Broken(format!("the page threw {error}"));
+    }
+    // An answer of `undefined` is not there.
+    match serde_json::from_value(value["answer"].take()) {
+        Ok(answer) => Outcome::Answer(answer),
+        Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", shown())),
+    }
+}
+
+/// An empty directory for a browser to write to, which goes when this is dropped.
+struct Profile(PathBuf);
+
+impl Profile {
+    fn new() -> Result<Profile> {
+        static NUMBER: AtomicUsize = AtomicUsize::new(0);
+        let number = NUMBER.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("lean-web-browser-{}-{number}", std::process::id()));
+        std::fs::create_dir_all(&path).with_context(|| format!("creating {}", path.display()))?;
+        Ok(Profile(path))
+    }
+}
+
+impl Drop for Profile {
+    fn drop(&mut self) {
+        // A process that is just ending may still write to it.
+        for _ in 0..20 {
+            if std::fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

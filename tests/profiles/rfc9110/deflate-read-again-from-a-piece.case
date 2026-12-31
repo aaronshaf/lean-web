@@ -1,0 +1,15 @@
+# 2,500 bytes 0xF2 in one stored block of a zlib stream whose ADLER32 is wrong, in `deflate` under another `deflate`. Firefox's converters give their
+# output in buffers of three times their first piece of input, and a stream of `deflate` that fails as zlib is read again without its wrapper from the
+# beginning of the piece in which it failed; what was given out before stays. The body has 35 bytes, so the outer stream gives the inner one in pieces of
+# 105 bytes, and it is read again from byte 2,415, where its last piece begins.
+
+body deflate,deflate 7801ab60643cc269fdedd3281805a360148c8251300a46c128187280010800dfe63e48
+
+standard:
+error.deflate.dataCheck
+chromium:
+error
+firefox:
+done 2500 bytes, CRC-32 5c57f318
+webkit:
+done 2511 bytes, CRC-32 9276a5ba

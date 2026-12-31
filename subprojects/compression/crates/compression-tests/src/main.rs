@@ -21,6 +21,8 @@ mod errata;
 mod golden;
 mod messages;
 mod node;
+mod page;
+mod pages;
 mod profiles;
 mod published;
 mod random;

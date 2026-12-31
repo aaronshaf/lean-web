@@ -1,0 +1,15 @@
+# 67 bytes, `deflate` under `gzip`, that a program found. The inner stream has no wrapper: a stored block of 300 bytes 0x9B and four more. Firefox takes
+# the 10 bytes of gzip's header off before its first piece, so the inner stream comes in pieces of 171 bytes, 3 times 57, and 138. The first is read again
+# without a wrapper; that attempt fails at the end of the second, which is read again from its beginning, where it is a compressed block: the bytes from the
+# 167th on show where the piece began. The gzip member has no trailer.
+
+body deflate,gzip 1f8b080000000000040305c1010d00000c02a0d9c7c6c47a9f4f48730f0000000000000000000000000000000000000000000000000000000000000000000000000030
+
+standard:
+needs input
+chromium:
+error
+firefox:
+done 303 bytes, CRC-32 ed58f75c
+webkit:
+done 300 bytes, CRC-32 3ac9c22a

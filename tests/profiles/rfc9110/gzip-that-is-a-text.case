@@ -1,0 +1,10 @@
+# "Hello" as it is, though the header says gzip. WebKit gives it.
+
+body gzip 48656c6c6f
+
+standard:
+error.gzip.identification
+chromium, firefox:
+error
+webkit:
+done 48656c6c6f

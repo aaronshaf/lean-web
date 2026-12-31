@@ -1,0 +1,8 @@
+# The same with "abc" behind it.
+
+body deflate f348cdc9c90700616263
+
+standard:
+error.deflate.headerCheck
+chromium, firefox, webkit:
+done 48656c6c6f
