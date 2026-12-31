@@ -8,3 +8,11 @@ t4 without 4.3, 4.4/1-2, 4.4.2, 4.4.3/1-1, 4.4.4: nothing that a browser or Node
 t4 without 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17: nothing that a browser or Node does reaches it: modems, telephone lines and what terminals can do
 t4 without A, B, C, D, E, F, G, H, I, Appendix II: nothing that a browser or Node does reaches it: other things that are sent by a telephone line
 t6 without 1.1, 1.2: it only introduces, compares or registers
+
+# JBIG2: the filter of a PDF takes pictures of black and white (ISO 32000-2, 7.4.7), and refuses each segment that says it has colors. The bits
+# that say so stand in sections that count.
+t88 without 0: it only introduces, compares or registers
+t88 without 6.2.7, 6.4.12, 6.8, 7.4.16: nothing that a browser or Node does reaches it: regions in colors, which PDF excludes
+t88 without 9, 10, 11, J: nothing that a browser or Node does reaches it: how whoever writes a stream chooses among the ways of coding
+t88 without I: it only introduces, compares or registers: how a type of extension gets its number
+t88 without K: it only introduces, compares or registers: a program and streams that come with the text

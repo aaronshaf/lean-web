@@ -432,8 +432,10 @@ dependencies = [
  "conformance",
  "flate2",
  "pdf-text",
+ "processors",
  "serde",
  "serde_json",
+ "zip",
 ]
 
 [[package]]

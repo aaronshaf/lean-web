@@ -1,6 +1,6 @@
 [package]
 name = "pdf-tests"
-description = "The suites of PDF: files of others, read by the library and by another reader (spec 070 FR21)"
+description = "The suites of PDF: files of others, read by the library and by another reader, and its decoders beside a browser's (spec 070 FR21)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -22,13 +22,25 @@ seconds = 60
 runner = "lean-web-pdf"
 inputs = []
 
+# The streams that the ITU gives out with T.88, with their pictures.
+[package.metadata.suites.jbig2]
+runner = "lean-web-pdf"
+inputs = ["t88"]
+
+# PDFium's decoder of JBIG2, which Firefox has as a module of WebAssembly.
+[package.metadata.comparisons.jbig2]
+runner = "lean-web-pdf"
+inputs = ["node", "firefox"]
+
 [dependencies]
 anyhow.workspace = true
 conformance.workspace = true
 flate2.workspace = true
 pdf-text = { path = "../../../../crates/pdf-text" }
+processors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true

@@ -6,6 +6,7 @@ import Pdf.Filter.Dct
 import Pdf.Filter.Lzw
 import Pdf.Filter.Predictor
 import Pdf.Gen.Syntax
+import Pdf.Jbig2.Page
 
 /-!
 # The filters of a stream (ISO 32000-2, 7.4)
@@ -58,9 +59,9 @@ def faxParameters (place : Place) (parameters : Dictionary) : Fax.Parameters :=
     blackIs1 := isOn Gen.FaxParameters.BlackIs1
     damaged := number Gen.FaxParameters.DamagedRowsBeforeError }
 
-/-- What one filter gives (table 6), with its parameters. JPEG is ISO/IEC 10918 (4.2, 0x21403ac4), and the fax filters are those of T.4 and
-T.6 (0x3fa3354f). -/
-def undo (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
+/-- What one filter gives (table 6), with its parameters, but for that of JBIG2, one of whose parameters is a stream with filters of its
+own. JPEG is ISO/IEC 10918 (4.2, 0x21403ac4), and the fax filters are those of T.4 and T.6 (0x3fa3354f). -/
+def undoOther (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
   match name with
   | "ASCIIHexDecode" => return (← asciiHex data).1
   | "ASCII85Decode" => return (← ascii85 data).1
@@ -73,7 +74,6 @@ def undo (place : Place) (limits : Limits) (name : String) (parameters : Diction
     let (data, _) ← flate data limits
     unpredicted place parameters data
   | "CCITTFaxDecode" => return (← Fax.decode data (faxParameters place parameters) limits.data).1
-  | "JBIG2Decode" => throw (.unsupported "JBIG2Decode (7.4.7)")
   | "DCTDecode" => return (← Dct.decode place parameters data limits).1
   | "JPXDecode" => throw (.unsupported "JPXDecode (7.4.9)")
   -- What it decrypts is decrypted when the file is read (`Security.streamData`, 0xd9021cf0), and in a file that is not encrypted there is
@@ -104,14 +104,46 @@ def named (place : Place) (entries : Dictionary) : Except Fault (List (String ×
     | _ => .error ⟨0, .object⟩
   | some _ => .error ⟨0, .object⟩
 
-end Filter
-
 /-- The filters of the data that a stream has (0xfbbb5b45). Where the dictionary names another file, they are there, and what the stream
 itself has is ignored (7.3.8.1: 0x1ab1f158; table 5: 0x4ef09b59, 0x88182138). Filters of their own are for them (0x5261277b). Whether a
 viewer reads another file at all is its own. These are not encrypted with the file (7.6.2, 0x07d617f2). -/
-def Filter.ofStream (place : Place) (entries : Dictionary) : Except Stop (List (String × Dictionary)) := do
+def ofStream (place : Place) (entries : Dictionary) : Except Stop (List (String × Dictionary)) := do
   if (Gen.Stream.get place entries Gen.Stream.F).isSome then throw (.unsupported "the data of a stream in another file (7.3.8.1)")
-  Filter.named place entries
+  named place entries
+
+/-- The segments that several pictures can share, which are on no page and stand in a stream of their own (7.4.7, 0xea2af555; table 12,
+0xd799093e, 0x066b59ba). They are no picture, so JBIG2Decode itself is none of its filters. -/
+def sharedSegments (place : Place) (limits : Limits) (parameters : Dictionary) : Except Stop (List Jbig2.Segment) := do
+  match Gen.Jbig2Parameters.get place parameters Gen.Jbig2Parameters.JBIG2Globals with
+  | some (.stream entries data) =>
+    let data ← (← ofStream place entries).foldlM (init := data) fun data (name, parameters) => undoOther place limits name parameters data
+    Jbig2.segmentsAt data (data.size + 1) 0
+  | _ => return []
+
+/-- JBIG2Decode (7.4.7, 0xf9e03e19): the page whose segments are the data, one bit for a pixel (0x0d6ab3ed), each row with whole bytes.
+
+The segments stand one after the other, each header with its data, and nothing is around them: no header of a file and no marker
+(0x0e860ac5, 0x90a4a286, 0x8e50c454, 0x6e14e204, 0xc898af32). All of them belong to one page, which is 1 (0x94e556f0, 0xcca1dd8c,
+0xc1648bae), or to none. Segments that say that a page or a file ends don't have to be there, and change nothing where they are
+(0x15ea6523). Those with colors are not allowed and stop the filter (0x7ed72153). In a PDF black is 0, and in JBIG2 it is 1 (T.88, 5.6), so
+each bit is turned round, as viewers do it: the text doesn't say so. -/
+def jbig2 (place : Place) (limits : Limits) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray := do
+  let shared ← sharedSegments place limits parameters
+  let own ← Jbig2.segmentsAt data (data.size + 1) 0
+  let pages := (own.map (·.header.page)).eraseDups.filter (· ≠ 0)
+  -- Where there is only one page, it is clear which one is meant, whatever its number.
+  let number := match pages with | [number] => number | _ => 1
+  let own := own.filter fun segment => segment.header.page = 0 || segment.header.page = number
+  let page ← Jbig2.readPage (shared ++ own) limits.data
+  return page.picture.negated.rows
+
+/-- What a filter gives (table 6), with its parameters. -/
+def undo (place : Place) (limits : Limits) (name : String) (parameters : Dictionary) (data : ByteArray) : Except Stop ByteArray :=
+  match name with
+  | "JBIG2Decode" => jbig2 place limits parameters data
+  | _ => undoOther place limits name parameters data
+
+end Filter
 
 /-- The data in front of some filters, which are undone one after the other (0x407032dc). -/
 def Filter.undoAll (place : Place) (limits : Limits) (filters : List (String × Dictionary)) (data : ByteArray) : Except Stop ByteArray :=

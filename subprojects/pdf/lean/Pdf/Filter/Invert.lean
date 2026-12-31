@@ -4137,14 +4137,14 @@ theorem lzw_encode (data : ByteArray) (early later atMost : Nat)
 /-- spec 070 FR5, FR22: `Filter.undo` for `ASCIIHexDecode` inverts `Encode.asciiHex`. -/
 theorem undo_asciiHex (place : Place) (limits : Limits) (parameters : Dictionary) (data : ByteArray) :
     undo place limits "ASCIIHexDecode" parameters (Encode.asciiHex data) = .ok data := by
-  unfold undo
+  unfold undo undoOther
   rw [asciiHex_encode]
   rfl
 
 /-- spec 070 FR5, FR22: `Filter.undo` for `ASCII85Decode` inverts `Encode.ascii85`. -/
 theorem undo_ascii85 (place : Place) (limits : Limits) (parameters : Dictionary) (data : ByteArray) :
     undo place limits "ASCII85Decode" parameters ⟨(Encode.ascii85 data.toList).toArray⟩ = .ok data := by
-  unfold undo
+  unfold undo undoOther
   rw [ascii85_encode]
   rfl
 
@@ -4152,7 +4152,7 @@ theorem undo_ascii85 (place : Place) (limits : Limits) (parameters : Dictionary)
 theorem undo_runLength (place : Place) (limits : Limits) (parameters : Dictionary) (data : ByteArray)
     (hlim : data.size ≤ limits.data) :
     undo place limits "RunLengthDecode" parameters ⟨(Encode.runLength (data.size + 1) data.toList []).toArray⟩ = .ok data := by
-  unfold undo
+  unfold undo undoOther
   rw [runLength_encode data limits.data hlim]
   rfl
 
@@ -4166,7 +4166,7 @@ theorem undo_lzw_with_predictor (place : Place) (limits : Limits) (parameters : 
     undo place limits "LZWDecode" parameters
       (Encode.lzw encoded (number place Gen.FlateLzwParameters parameters Gen.FlateLzwParameters.EarlyChange) later) =
       .ok data := by
-  unfold undo
+  unfold undo undoOther
   dsimp only
   rw [lzw_encode encoded _ later limits.data hearly hlim]
   dsimp only [Bind.bind, Except.bind, Pure.pure, Except.pure, MonadLiftT.monadLift, MonadLift.monadLift]
@@ -4181,7 +4181,7 @@ theorem undo_flate_with_predictor (place : Place) (limits : Limits) (parameters 
     (hlim : encoded.size ≤ limits.data)
     (hpred : unpredicted place parameters encoded = .ok data) :
     undo place limits "FlateDecode" parameters (Compression.pack bits) = .ok data := by
-  unfold undo
+  unfold undo undoOther
   rw [flate_encode encoded bits limits hcomp hlim]
   dsimp only [Bind.bind, Except.bind, Pure.pure, Except.pure, MonadLiftT.monadLift, MonadLift.monadLift]
   rw [hpred]

@@ -2,9 +2,12 @@
 //! `itu-tables`: the tables of the ITU's texts that only PDF needs, as Lean, from their pinned PDFs (spec 070 FR5; spec 003 FR8).
 //!
 //! - `gen` writes the modules, and `gen --check` compares them with the texts.
-//! - `show <text>` prints the tables of a text as they are read, by their cells and lines, for whoever has the text beside it.
+//! - `show <text>` prints the tables of a text as they are read, by their cells and lines, and `show <text> <section>` the lines of a section, for
+//!   whoever has the text beside it.
 
+mod examples;
 mod fax;
+mod jbig2;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -67,7 +70,11 @@ fn run(arguments: &[&str]) -> Result<bool> {
             }
             Ok(true)
         }
-        _ => bail!("the commands are `gen [--check]` and `show <text>`"),
+        ["show", text, section] => {
+            Text::read(text)?.lines(section)?.iter().for_each(|line| println!("{line}"));
+            Ok(true)
+        }
+        _ => bail!("the commands are `gen [--check]` and `show <text> [<section>]`"),
     }
 }
 
@@ -87,7 +94,15 @@ fn made() -> Result<generated::Files> {
         &t6.behind("2.4", "Format: ")?,
         times.parse()?,
     )?;
-    generated::files([("Fax.lean".to_string(), lean)])
+    let t88 = Text::read("t88")?;
+    let tables: Vec<Table> = t88.tables.iter().map(|(_, table)| table.clone()).collect();
+    let jbig2 = jbig2::module(&tables).context("the tables of T.88")?;
+    let examples = examples::module(&tables, |section| t88.lines(section)).context("the examples of T.88")?;
+    generated::files([
+        ("Fax.lean".to_string(), lean),
+        ("Jbig2.lean".to_string(), jbig2),
+        ("Jbig2Examples.lean".to_string(), examples),
+    ])
 }
 
 /// A text with its tables, each with its page, which are in none of its paragraphs.
@@ -106,7 +121,9 @@ impl Text {
             &set.directory(pdf_text::names::METRICS)?,
             &set.directory(pdf_text::names::ENCODINGS)?,
         )?;
-        let path = set.directory(name)?.join(format!("{name}.pdf"));
+        let directory = set.directory(name)?;
+        let path = directory.join(format!("{name}.pdf"));
+        let path = if path.is_file() { path } else { pdf_text::in_archives(name, &directory)? };
         let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         let mut tables = Vec::new();
         let document = Document::read_without(bytes, &names, |page, shown| {
@@ -114,6 +131,13 @@ impl Text {
             Ok(())
         })?;
         Ok(Text { document, tables })
+    }
+
+    /// The lines of a section, one by one.
+    pub fn lines(&self, section: &str) -> Result<Vec<String>> {
+        let own = self.document.section(section).with_context(|| format!("no section {section}"))?;
+        let text = own.blocks.iter().map(Block::text).collect::<Vec<_>>().join("\n");
+        Ok(text.lines().map(|line| line.trim().to_string()).collect())
     }
 
     /// What stands behind some words in a section, up to the end of the line. Where they are there several times, it is the first one.

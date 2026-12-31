@@ -1,0 +1,3276 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+1/2 reader
+1/3 reader
+1/4 reader
+1/5 reader
+3/1 head
+3.1/1 Pdf.Jbig2.Cell
+3.2/1 Pdf.Jbig2.Symbols.aggregated
+3.3/1 Pdf.Jbig2.Bitmap
+3.4/1 reader
+3.5/1 Pdf.Jbig2.Bitmap
+3.6/1 Pdf.Jbig2.Known
+3.7/1 reader
+3.8/1 Pdf.Jbig2.Operator
+3.9/1 Pdf.Jbig2.Bitmap.pixelAt
+3.10/1 Pdf.Jbig2.Text.instances
+3.11/1 Pdf.Jbig2.Text.strips
+3.11/2 reader
+3.12/1 Pdf.Jbig2.Reader
+3.12.1/1 Pdf.Jbig2.value?
+3.12.2/1 Pdf.Jbig2.integer
+3.12.3/1 Pdf.Jbig2.Result
+3.12.4/1 Pdf.Jbig2.generic, Pdf.Jbig2.readMmr
+3.12.5/1 Pdf.Jbig2.refinement
+3.12.6/1 Pdf.Jbig2.grays
+3.12.7/1 Pdf.Jbig2.readPatterns
+3.12.8/1 Pdf.Jbig2.readHalftone
+3.12.9/1 Pdf.Jbig2.readTable
+3.12.10/1 Pdf.Jbig2.readText
+3.12.11/1 Pdf.Jbig2.readSymbols
+3.13/1 Pdf.Jbig2.readPage
+3.14/1 Pdf.Jbig2.Result
+3.14.1/1 Pdf.Jbig2.Result
+3.14.2/1 Pdf.Jbig2.Result
+3.15/1 Pdf.Jbig2.Symbols.exports
+3.16/1 Pdf.Jbig2.Symbols.exports
+3.17/1 Pdf.Jbig2.grays
+3.18/1 Pdf.Jbig2.grays
+3.19/1 Pdf.Jbig2.Halftone.place
+3.20/1 Pdf.Jbig2.Symbols.classes
+3.21/1 Pdf.Jbig2.Symbols.classes
+3.22/1 Pdf.Jbig2.Symbols.members
+3.23/1 Pdf.Jbig2.Table
+3.24/1 reader
+3.25/1 reader
+3.26/1 reader
+3.27/1 Pdf.Jbig2.value?
+3.28/1 Pdf.Jbig2.readPatterns
+3.29/1 Pdf.Jbig2.Bitmap
+3.30/1 Pdf.Jbig2.Gen.Line
+3.31/1 Pdf.Jbig2.Gen.Line
+3.32/1 Pdf.Jbig2.Refinement
+3.33/1 Pdf.Jbig2.Header
+3.34/1 Pdf.Jbig2.Result
+3.35/1 Pdf.Jbig2.Segment
+3.36/1 Pdf.Jbig2.Text.strips
+3.36.1/1 Pdf.Jbig2.Text.strips
+3.36.2/1 Pdf.Jbig2.Text.strips
+3.37/1 Pdf.Jbig2.Text
+3.38/1 Pdf.Jbig2.Result
+3.39/1 Pdf.Jbig2.Text.symbol
+3.40/1 Pdf.Jbig2.Text.pictureOf
+3.41/1 Pdf.Jbig2.Text.pictureOf
+3.42/1 Pdf.Jbig2.Text.pictureOf
+3.43/1 Pdf.Jbig2.Text.pictureOf
+3.44/1 Pdf.Jbig2.Text.pictureOf
+3.45/1 Pdf.Jbig2.Gen.Line
+3.46/1 Pdf.Jbig2.genericRows
+3.47/1 Pdf.Jbig2.value?
+4/1 head
+4.1/1 reader
+4.1/2 reader
+4.1/3 reader
+4.1/4 reader
+4.1/5 reader
+4.1/6 reader
+4.1/7 reader
+4.1/8 reader
+4.1/9 reader
+4.1/10 reader
+4.1/11 reader
+4.1/12 reader
+4.1/13 reader
+4.1/14 reader
+4.1/15 reader
+4.2/1 reader
+4.2/2 reader
+4.2/3 reader
+4.2/4 reader
+4.2/5 reader
+4.2/6 reader
+4.2/7 reader
+4.2/8 reader
+4.2/9 reader
+4.2/10 reader
+4.2/11 reader
+4.2/12 reader
+4.2/13 reader
+4.2/14 reader
+4.2/15 reader
+4.2/16 reader
+4.2/17 reader
+4.2/18 reader
+4.2/19 reader
+4.2/20 reader
+4.2/21 reader
+4.2/22 reader
+4.2/23 reader
+4.2/24 reader
+4.2/25 reader
+4.2/26 reader
+4.2/27 reader
+4.2/28 reader
+4.2/29 reader
+4.2/30 reader
+4.2/31 reader
+4.2/32 reader
+4.2/33 reader
+4.2/34 reader
+4.2/35 reader
+4.2/36 reader
+4.2/37 reader
+4.2/38 reader
+4.2/39 reader
+4.2/40 reader
+4.2/41 reader
+4.2/42 reader
+4.2/43 reader
+4.2/44 reader
+4.2/45 reader
+4.2/46 reader
+4.2/47 reader
+4.2/48 reader
+4.2/49 reader
+4.2/50 reader
+4.2/51 reader
+4.2/52 reader
+4.2/53 reader
+4.2/54 reader
+4.2/55 reader
+4.2/56 reader
+4.2/57 reader
+4.2/58 reader
+4.2/59 reader
+4.2/60 reader
+4.2/61 reader
+4.2/62 reader
+4.2/63 reader
+4.2/64 reader
+4.2/65 reader
+4.2/66 reader
+4.2/67 reader
+4.2/68 reader
+4.2/69 reader
+4.2/70 reader
+4.2/71 reader
+4.2/72 reader
+4.2/73 reader
+4.2/74 reader
+4.2/75 reader
+4.2/76 reader
+4.2/77 reader
+4.2/78 reader
+4.2/79 reader
+4.2/80 reader
+4.2/81 reader
+4.2/82 reader
+4.2/83 reader
+4.2/84 reader
+4.2/85 reader
+4.2/86 reader
+4.2/87 reader
+4.2/88 reader
+4.2/89 reader
+4.2/90 reader
+4.2/91 reader
+4.2/92 reader
+4.2/93 reader
+4.2/94 reader
+4.2/95 reader
+4.2/96 reader
+4.2/97 reader
+4.2/98 reader
+4.2/99 reader
+4.2/100 reader
+4.2/101 reader
+4.2/102 reader
+4.2/103 reader
+4.2/104 reader
+4.2/105 reader
+4.2/106 reader
+4.2/107 reader
+4.2/108 reader
+4.2/109 reader
+4.2/110 reader
+4.2/111 reader
+4.2/112 reader
+4.2/113 reader
+4.2/114 reader
+4.2/115 reader
+4.2/116 reader
+4.2/117 reader
+4.2/118 reader
+4.2/119 reader
+4.2/120 reader
+4.2/121 reader
+4.2/122 reader
+4.2/123 reader
+4.2/124 reader
+4.2/125 reader
+4.2/126 reader
+4.2/127 reader
+4.2/128 reader
+4.2/129 reader
+4.2/130 reader
+4.2/131 reader
+4.2/132 reader
+4.2/133 reader
+4.2/134 reader
+4.2/135 reader
+4.2/136 reader
+4.2/137 reader
+4.2/138 reader
+4.2/139 reader
+4.2/140 reader
+4.2/141 reader
+4.2/142 reader
+4.2/143 reader
+4.2/144 reader
+4.2/145 reader
+4.2/146 reader
+4.2/147 reader
+4.2/148 reader
+4.2/149 reader
+4.2/150 reader
+4.2/151 reader
+4.2/152 reader
+4.2/153 reader
+4.2/154 reader
+4.2/155 reader
+4.2/156 reader
+4.2/157 reader
+4.2/158 reader
+4.2/159 reader
+4.2/160 reader
+4.2/161 reader
+4.2/162 reader
+4.2/163 reader
+4.2/164 reader
+4.2/165 reader
+4.2/166 issue jbig2-tables-and-steps
+4.2/167 reader
+4.2/168 reader
+4.2/169 reader
+4.2/170 issue jbig2-tables-and-steps
+4.2/171 reader
+4.2/172 reader
+4.2/173 reader
+4.2/174 reader
+4.2/175 reader
+4.2/176 reader
+4.2/177 reader
+4.2/178 reader
+4.2/179 reader
+4.2/180 reader
+4.2/181 reader
+4.2/182 reader
+4.2/183 reader
+4.2/184 reader
+4.2/185 reader
+4.2/186 reader
+4.2/187 reader
+4.2/188 reader
+4.2/189 reader
+4.2/190 reader
+4.2/191 reader
+4.2/192 reader
+4.2/193 reader
+4.2/194 reader
+4.2/195 reader
+4.2/196 reader
+4.2/197 reader
+4.2/198 reader
+4.2/199 reader
+4.2/200 reader
+4.2/201 reader
+4.2/202 reader
+4.2/203 reader
+4.2/204 reader
+4.2/205 reader
+4.2/206 reader
+4.2/207 reader
+4.2/208 reader
+4.2/209 reader
+4.2/210 reader
+4.2/211 reader
+4.2/212 reader
+4.2/213 reader
+4.2/214 reader
+4.2/215 reader
+4.2/216 reader
+4.2/217 reader
+4.2/218 reader
+4.2/219 reader
+4.2/220 reader
+4.2/221 reader
+4.2/222 reader
+4.2/223 reader
+4.2/224 reader
+4.2/225 reader
+4.2/226 reader
+4.2/227 reader
+4.2/228 reader
+4.2/229 reader
+4.2/230 reader
+4.2/231 reader
+4.2/232 reader
+4.2/233 reader
+4.2/234 reader
+4.2/235 reader
+4.2/236 reader
+4.2/237 reader
+4.2/238 reader
+4.2/239 reader
+4.2/240 reader
+4.2/241 reader
+4.2/242 reader
+4.2/243 reader
+4.2/244 reader
+4.2/245 reader
+4.2/246 reader
+4.2/247 reader
+4.2/248 reader
+4.2/249 reader
+4.2/250 reader
+4.2/251 reader
+4.2/252 reader
+4.2/253 reader
+4.2/254 reader
+4.2/255 reader
+4.2/256 reader
+4.2/257 reader
+4.2/258 reader
+4.2/259 reader
+4.2/260 reader
+4.2/261 reader
+4.2/262 reader
+4.2/263 reader
+4.2/264 reader
+4.2/265 reader
+4.2/266 reader
+4.2/267 reader
+4.2/268 reader
+4.2/269 reader
+4.2/270 reader
+4.2/271 reader
+4.3/1 head
+4.3/2 Pdf.Jbig2.Operator.apply
+4.3/3 Pdf.Jbig2.Operator.apply
+4.3/4 Pdf.Jbig2.Operator.apply
+4.3/5 Pdf.Jbig2.Operator.apply
+4.3/6 Pdf.Jbig2.Operator.apply
+4.3/7 Pdf.Jbig2.Operator.apply
+4.3/8 Pdf.Jbig2.Operator.apply
+4.3/9 Pdf.Jbig2.Operator.apply
+4.3/10 Pdf.Jbig2.Operator.apply
+4.3/11 Pdf.Jbig2.Operator.apply
+4.3/12 Pdf.Jbig2.Operator.apply
+4.3/13 Pdf.Jbig2.Operator.apply
+4.3/14 Pdf.Jbig2.Symbols.exports
+4.3/15 reader
+4.3/16 reader
+4.3/17 reader
+4.3/18 reader
+4.3/19 reader
+4.3/20 reader
+4.3/21 Pdf.Jbig2.Halftone.place
+5.1/1 reader
+5.2/1 reader
+5.3/1 reader
+5.3/2 reader
+5.4.1/1 Pdf.Jbig2.bits
+5.4.1/2 Pdf.Jbig2.bits
+5.4.1/3 Pdf.Jbig2.bits
+5.4.2/1 Pdf.Jbig2.bits
+5.4.2/2 Pdf.Jbig2.bits
+5.4.3/1 Pdf.Jbig2.field
+5.4.3/2 Pdf.Jbig2.field
+5.4.4/1 Pdf.Jbig2.bits
+5.4.4/2 Pdf.Jbig2.signed
+5.5/1 reader
+5.5/2 reader
+5.5/3 reader
+5.6/1 Pdf.Jbig2.Bitmap
+5.6/2 Pdf.Jbig2.Bitmap
+5.6/3 Pdf.Jbig2.Bitmap
+5.6/4 reader
+5.6/5 reader
+5.6/6 reader
+5.6/7 reader
+5.6/8 reader
+5.6/9 reader
+5.6/10 reader
+5.6/11 Pdf.Jbig2.Bitmap.pixelAt
+5.6/12 Pdf.Jbig2.Bitmap.pixelAt
+5.6/13 Pdf.Jbig2.Bitmap.pixelAt
+5.6/14 Pdf.Jbig2.Bitmap.pixelAt
+5.6/15 reader
+5.6/17 reader
+6.1/1 reader
+6.1/2 reader
+6.1/3 reader
+6.1/4 reader
+6.1/5 reader
+6.1/6 reader
+6.1/7 reader
+6.1/8 reader
+6.1/9 reader
+6.1/10 reader
+6.1/11 reader
+6.1/12 reader
+6.1/13 reader
+6.1/14 reader
+6.1/15 Pdf.Jbig2.refuse, Pdf.Jbig2.note
+6.1/16 Pdf.Jbig2.refuse, Pdf.Jbig2.note
+6.1/17 Pdf.Jbig2.refuse, Pdf.Jbig2.note
+6.1/18 Pdf.Jbig2.refuse, Pdf.Jbig2.note
+6.1/19 Pdf.Jbig2.refuse, Pdf.Jbig2.note
+6.2.1/1 Pdf.Jbig2.generic
+6.2.1/2 Pdf.Jbig2.decision
+6.2.1/3 Pdf.Jbig2.readGeneric
+6.2.1/4 reader
+6.2.1/5 reader
+6.2.1/6 Pdf.Jbig2.readMmr
+6.2.1/7 Pdf.Jbig2.readMmr
+6.2.1/8 reader
+6.2.2/1 head
+6.2.2/2 head
+6.2.2/3 head
+6.2.2/4 Pdf.Jbig2.Generic
+6.2.2/6 head
+6.2.2/7 head
+6.2.2/8 Pdf.Jbig2.Generic
+6.2.2/9 Pdf.Jbig2.Generic
+6.2.2/10 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/11 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/12 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/13 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/14 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/15 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/16 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/17 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/18 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/19 Pdf.Jbig2.adaptiveCount, Pdf.Jbig2.templateOf, Pdf.Jbig2.readGenericSegment
+6.2.2/20 Pdf.Jbig2.readInfo
+6.2.2/21 Pdf.Jbig2.readInfo
+6.2.3/1 head
+6.2.3/2 head
+6.2.3/3 head
+6.2.3/4 Pdf.Jbig2.generic
+6.2.4/1 head
+6.2.4/2 head
+6.2.4/3 head
+6.2.4/4 Pdf.Jbig2.genericRows, Pdf.Jbig2.gathered
+6.2.4/5 Pdf.Jbig2.genericRows, Pdf.Jbig2.gathered
+6.2.4/6 Pdf.Jbig2.genericRows, Pdf.Jbig2.gathered
+6.2.4/7 Pdf.Jbig2.readInfo
+6.2.4/8 Pdf.Jbig2.readGenericSegment
+6.2.4/9 Pdf.Jbig2.readGenericSegment
+6.2.4/10 Pdf.Jbig2.readInfo
+6.2.4/11 Pdf.Jbig2.readInfo
+6.2.5.1/1 Pdf.Jbig2.readGeneric
+6.2.5.1/2 head
+6.2.5.2/1 Pdf.Jbig2.genericRows, Pdf.Jbig2.genericRow
+6.2.5.2/2 Pdf.Jbig2.around
+6.2.5.2/3 Pdf.Jbig2.around
+6.2.5.2/4 head
+6.2.5.2/5 Pdf.Jbig2.around
+6.2.5.3/1 Pdf.Jbig2.templateOf, Pdf.Jbig2.gathered
+6.2.5.3/2 Pdf.Jbig2.templateOf, Pdf.Jbig2.gathered
+6.2.5.3/3 Pdf.Jbig2.decision
+6.2.5.3/4 Pdf.Jbig2.around
+6.2.5.3/6 Pdf.Jbig2.templateOf
+6.2.5.3/8 Pdf.Jbig2.templateOf
+6.2.5.3/10 Pdf.Jbig2.templateOf
+6.2.5.3/12 Pdf.Jbig2.templateOf
+6.2.5.3/14 Pdf.Jbig2.templateOf
+6.2.5.3/15 reader
+6.2.5.3/16 reader
+6.2.5.3/17 reader
+6.2.5.3/18 Pdf.Jbig2.placed
+6.2.5.3/19 reader
+6.2.5.3/20 reader
+6.2.5.3/21 reader
+6.2.5.4/1 Pdf.Jbig2.Cell
+6.2.5.4/2 Pdf.Jbig2.Cell
+6.2.5.4/3 Pdf.Jbig2.templateOf, Pdf.Jbig2.nominal
+6.2.5.4/4 Pdf.Jbig2.adaptiveCount
+6.2.5.4/5 Pdf.Jbig2.isKnown
+6.2.5.4/6 Pdf.Jbig2.placed
+6.2.5.4/7 Pdf.Jbig2.Generic
+6.2.5.4/8 Pdf.Jbig2.placed
+6.2.5.4/9 Pdf.Jbig2.placed
+6.2.5.4/10 Pdf.Jbig2.placed
+6.2.5.4/11 Pdf.Jbig2.placed
+6.2.5.4/12 Pdf.Jbig2.placed
+6.2.5.4/13 Pdf.Jbig2.placed
+6.2.5.4/14 Pdf.Jbig2.placed
+6.2.5.4/15 Pdf.Jbig2.placed
+6.2.5.4/16 Pdf.Jbig2.placed
+6.2.5.4/17 Pdf.Jbig2.placed
+6.2.5.4/18 Pdf.Jbig2.placed
+6.2.5.4/19 Pdf.Jbig2.placed
+6.2.5.4/20 Pdf.Jbig2.placed
+6.2.5.4/21 Pdf.Jbig2.placed
+6.2.5.4/22 reader
+6.2.5.4/23 reader
+6.2.5.4/24 reader
+6.2.5.4/25 reader
+6.2.5.4/26 Pdf.Jbig2.nominal
+6.2.5.4/27 reader
+6.2.5.4/28 reader
+6.2.5.4/29 reader
+6.2.5.4/30 reader
+6.2.5.4/31 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.4/32 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.4/34 Pdf.Jbig2.isKnown
+6.2.5.4/35 Pdf.Jbig2.Gen.nominal, Pdf.Jbig2.nominal
+6.2.5.4/36 Pdf.Jbig2.Gen.nominal, Pdf.Jbig2.nominal
+6.2.5.5/1 Pdf.Jbig2.Generic
+6.2.5.5/2 Pdf.Jbig2.genericRows
+6.2.5.5/3 Pdf.Jbig2.genericRows
+6.2.5.5/4 Pdf.Jbig2.genericRows
+6.2.5.5/5 Pdf.Jbig2.genericRows
+6.2.5.6/1 Pdf.Jbig2.genericRow
+6.2.5.6/2 Pdf.Jbig2.genericRow
+6.2.5.7/1 head
+6.2.5.7/8 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/9 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/10 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/11 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/12 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/13 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/15 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/16 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/17 Pdf.Jbig2.genericRows, Pdf.Jbig2.typicalOf
+6.2.5.7/23 Pdf.Jbig2.genericRow, Pdf.Jbig2.gathered
+6.2.5.7/24 Pdf.Jbig2.genericRow, Pdf.Jbig2.gathered
+6.2.5.7/25 Pdf.Jbig2.genericRow, Pdf.Jbig2.gathered
+6.2.5.7/26 Pdf.Jbig2.genericRow, Pdf.Jbig2.gathered
+6.2.5.7/27 Pdf.Jbig2.genericRow, Pdf.Jbig2.gathered
+6.2.5.7/28 Pdf.Jbig2.typicalOf
+6.2.5.7/29 Pdf.Jbig2.generic
+6.2.5.7/31 Pdf.Jbig2.typicalOf
+6.2.5.7/33 Pdf.Jbig2.typicalOf
+6.2.5.7/35 Pdf.Jbig2.typicalOf
+6.2.5.7/37 Pdf.Jbig2.typicalOf
+6.2.6/1 Pdf.Jbig2.readMmr
+6.2.6/2 Pdf.Jbig2.readMmr
+6.2.6/3 Pdf.Jbig2.readMmr
+6.2.6/4 Pdf.Jbig2.readMmr
+6.2.6/5 Pdf.Jbig2.readMmr
+6.2.6/6 Pdf.Jbig2.readMmr
+6.2.6/7 Pdf.Jbig2.readMmr
+6.2.6/8 Pdf.Jbig2.readMmr
+6.2.6/9 Pdf.Jbig2.readMmr
+6.2.6/10 Pdf.Jbig2.readMmr
+6.2.6/11 Pdf.Jbig2.readMmr
+6.2.6/12 Pdf.Jbig2.readMmr
+6.2.6/13 Pdf.Jbig2.readMmr
+6.2.6/14 Pdf.Jbig2.readMmr
+6.2.6/15 head
+6.2.6/16 Pdf.Jbig2.readPatterns
+6.2.6/17 Pdf.Jbig2.collective
+6.2.6/18 Pdf.Jbig2.readGenericSegment
+6.2.6/19 reader
+6.2.6/20 reader
+6.2.6/21 reader
+6.2.6/22 reader
+6.2.6/23 reader
+6.2.6/24 Pdf.Jbig2.readMmr
+6.2.6/25 Pdf.Jbig2.readMmr
+6.2.6/26 Pdf.Jbig2.readMmr
+6.2.6/27 reader
+6.2.6/28 reader
+6.2.6/29 reader
+6.2.6/30 out it is for whoever writes a file, and a reader takes any
+6.2.6/31 reader
+6.2.6/32 reader
+6.3.1/1 Pdf.Jbig2.refinement
+6.3.1/2 Pdf.Jbig2.Refinement
+6.3.1/3 Pdf.Jbig2.Refinement
+6.3.1/4 Pdf.Jbig2.refinementRow
+6.3.2/1 head
+6.3.2/2 head
+6.3.2/3 head
+6.3.2/4 Pdf.Jbig2.Refinement
+6.3.2/5 Pdf.Jbig2.readRefinement
+6.3.2/6 Pdf.Jbig2.readRefinement
+6.3.3/1 head
+6.3.3/2 head
+6.3.3/3 head
+6.3.3/4 Pdf.Jbig2.refinement
+6.3.4/1 head
+6.3.4/2 head
+6.3.4/3 head
+6.3.4/4 Pdf.Jbig2.refinementRow, Pdf.Jbig2.refinementRows, Pdf.Jbig2.Refinement.foretold?
+6.3.4/5 Pdf.Jbig2.refinementRow, Pdf.Jbig2.refinementRows, Pdf.Jbig2.Refinement.foretold?
+6.3.4/6 Pdf.Jbig2.refinementRow, Pdf.Jbig2.refinementRows, Pdf.Jbig2.Refinement.foretold?
+6.3.4/7 Pdf.Jbig2.refinementRows
+6.3.4/8 Pdf.Jbig2.refinementRows
+6.3.5.1/1 Pdf.Jbig2.refinement
+6.3.5.1/2 head
+6.3.5.2/1 Pdf.Jbig2.refinementRows
+6.3.5.2/2 Pdf.Jbig2.refinementRows
+6.3.5.2/3 Pdf.Jbig2.refinementRow
+6.3.5.2/4 Pdf.Jbig2.refinementRow
+6.3.5.2/5 Pdf.Jbig2.around, Pdf.Jbig2.Bitmap.pixelAt
+6.3.5.2/6 head
+6.3.5.2/7 Pdf.Jbig2.around, Pdf.Jbig2.Bitmap.pixelAt
+6.3.5.3/1 Pdf.Jbig2.refinementOf
+6.3.5.3/2 Pdf.Jbig2.refinementOf
+6.3.5.3/3 Pdf.Jbig2.decision
+6.3.5.3/4 Pdf.Jbig2.refinementRow
+6.3.5.3/6 Pdf.Jbig2.refinementOf
+6.3.5.3/7 Pdf.Jbig2.refinementOf
+6.3.5.3/8 Pdf.Jbig2.refinementOf
+6.3.5.3/9 Pdf.Jbig2.refinementOf
+6.3.5.3/10 Pdf.Jbig2.refinementRow
+6.3.5.3/11 Pdf.Jbig2.refinementRow
+6.3.5.3/12 Pdf.Jbig2.refinementOf, Pdf.Jbig2.Cell
+6.3.5.3/13 Pdf.Jbig2.refinementOf, Pdf.Jbig2.Cell
+6.3.5.3/14 Pdf.Jbig2.refinementOf, Pdf.Jbig2.Cell
+6.3.5.3/15 Pdf.Jbig2.refinementOf, Pdf.Jbig2.Cell
+6.3.5.3/16 head
+6.3.5.3/17 Pdf.Jbig2.refinementOf, Pdf.Jbig2.nominalRefinement
+6.3.5.3/18 Pdf.Jbig2.readRefinement, Pdf.Jbig2.isKnown
+6.3.5.3/19 Pdf.Jbig2.readRefinement, Pdf.Jbig2.readPlaces
+6.3.5.3/20 Pdf.Jbig2.refinementRow
+6.3.5.3/21 Pdf.Jbig2.refinementRow
+6.3.5.3/22 Pdf.Jbig2.refinementRow
+6.3.5.3/23 Pdf.Jbig2.refinementRow
+6.3.5.3/24 Pdf.Jbig2.refinementRow
+6.3.5.3/25 Pdf.Jbig2.refinementRow
+6.3.5.3/26 Pdf.Jbig2.refinementRow
+6.3.5.3/28 Pdf.Jbig2.refinementOf
+6.3.5.4/1 Pdf.Jbig2.Cell
+6.3.5.4/2 Pdf.Jbig2.Cell
+6.3.5.4/3 Pdf.Jbig2.nominalRefinement
+6.3.5.4/4 Pdf.Jbig2.refinementOf
+6.3.5.5/1 Pdf.Jbig2.Refinement
+6.3.5.5/2 Pdf.Jbig2.refinementRows
+6.3.5.5/3 Pdf.Jbig2.refinementRows
+6.3.5.5/4 Pdf.Jbig2.refinementRow, Pdf.Jbig2.Refinement.foretold?
+6.3.5.5/5 Pdf.Jbig2.refinementRow, Pdf.Jbig2.Refinement.foretold?
+6.3.5.5/6 Pdf.Jbig2.refinementRows
+6.3.5.6/1 head
+6.3.5.6/7 Pdf.Jbig2.refinementRows, Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/8 Pdf.Jbig2.refinementRows, Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/9 Pdf.Jbig2.refinementRows, Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/10 Pdf.Jbig2.refinementRows, Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/19 Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/23 Pdf.Jbig2.refinementRow, Pdf.Jbig2.Refinement.foretold?
+6.3.5.6/24 Pdf.Jbig2.refinementRow, Pdf.Jbig2.Refinement.foretold?
+6.3.5.6/25 Pdf.Jbig2.refinementRow, Pdf.Jbig2.Refinement.foretold?
+6.3.5.6/30 Pdf.Jbig2.typicalRefinementOf
+6.3.5.6/32 Pdf.Jbig2.typicalRefinementOf
+6.4.1/1 Pdf.Jbig2.readText
+6.4.1/2 Pdf.Jbig2.readText
+6.4.1/3 Pdf.Jbig2.readText
+6.4.1/4 reader
+6.4.1/5 reader
+6.4.2/1 head
+6.4.2/2 reader
+6.4.2/3 reader
+6.4.2/4 reader
+6.4.2/5 reader
+6.4.2/6 reader
+6.4.2/7 head
+6.4.2/8 head
+6.4.2/9 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/10 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/11 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/12 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/13 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/14 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/15 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/16 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/17 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/18 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/19 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/20 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/21 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/22 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/23 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/24 head
+6.4.2/25 head
+6.4.2/26 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/28 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/29 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/30 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/31 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/32 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/33 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/34 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/35 Pdf.Jbig2.Text, Pdf.Jbig2.TextTables
+6.4.2/36 Pdf.Jbig2.readInfo
+6.4.2/37 Pdf.Jbig2.readInfo
+6.4.2/38 Pdf.Jbig2.readInfo
+6.4.2/39 Pdf.Jbig2.readInfo
+6.4.3/1 head
+6.4.3/2 head
+6.4.3/3 head
+6.4.3/4 Pdf.Jbig2.readText
+6.4.4/1 head
+6.4.4/2 head
+6.4.4/3 head
+6.4.4/4 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.4/5 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.4/6 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.4/7 head
+6.4.4/8 head
+6.4.4/9 Pdf.Jbig2.Text.pictureOf, Pdf.Jbig2.Text.instances
+6.4.4/10 Pdf.Jbig2.readInfo
+6.4.4/11 Pdf.Jbig2.readInfo
+6.4.4/12 Pdf.Jbig2.readInfo
+6.4.4/13 Pdf.Jbig2.Text.pictureOf
+6.4.4/14 Pdf.Jbig2.Text.pictureOf
+6.4.4/15 Pdf.Jbig2.readInfo
+6.4.4/16 Pdf.Jbig2.readInfo
+6.4.5/1 Pdf.Jbig2.Text.instances, Pdf.Jbig2.Text.pictureOf
+6.4.5/2 Pdf.Jbig2.Text.instances, Pdf.Jbig2.Text.pictureOf
+6.4.5/3 Pdf.Jbig2.Text.instances, Pdf.Jbig2.Text.pictureOf
+6.4.5/4 Pdf.Jbig2.Text.first
+6.4.5/5 Pdf.Jbig2.Text.first
+6.4.5/6 reader
+6.4.5/7 reader
+6.4.5/8 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/9 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/10 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/11 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/12 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/13 Pdf.Jbig2.Text.strips, Pdf.Jbig2.Text.instances
+6.4.5/14 Pdf.Jbig2.readText
+6.4.5/15 Pdf.Jbig2.Text.instances
+6.4.5/16 Pdf.Jbig2.Text.pictureOf
+6.4.5/17 Pdf.Jbig2.Text.pictureOf
+6.4.5/18 reader
+6.4.5/19 reader
+6.4.5/20 Pdf.Jbig2.readText
+6.4.5/21 Pdf.Jbig2.readText
+6.4.5/23 Pdf.Jbig2.readText
+6.4.5/24 Pdf.Jbig2.readInfo
+6.4.5/25 Pdf.Jbig2.readInfo
+6.4.5/26 Pdf.Jbig2.readInfo
+6.4.5/27 Pdf.Jbig2.Text.instances
+6.4.5/30 Pdf.Jbig2.Text.instances
+6.4.5/31 Pdf.Jbig2.Text.pictureOf
+6.4.5/32 Pdf.Jbig2.Text.pictureOf
+6.4.5/33 Pdf.Jbig2.Text.pictureOf
+6.4.5/34 Pdf.Jbig2.Text.pictureOf
+6.4.5/35 Pdf.Jbig2.readInfo
+6.4.5/36 Pdf.Jbig2.readInfo
+6.4.5/37 Pdf.Jbig2.readInfo
+6.4.5/38 Pdf.Jbig2.readInfo
+6.4.5/39 Pdf.Jbig2.readInfo
+6.4.5/40 Pdf.Jbig2.readInfo
+6.4.5/41 Pdf.Jbig2.readInfo
+6.4.5/42 head
+6.4.5/60 Pdf.Jbig2.Text.instances
+6.4.5/61 Pdf.Jbig2.Text.instances; issue jbig2-tables-and-steps
+6.4.5/62 Pdf.Jbig2.Text.instances
+6.4.5/63 Pdf.Jbig2.Text.instances
+6.4.5/65 reader
+6.4.5/66 reader
+6.4.5/67 Pdf.Jbig2.Text.instances
+6.4.5/68 Pdf.Jbig2.Text.instances
+6.4.5/69 Pdf.Jbig2.Text.instances
+6.4.5/76 Pdf.Jbig2.Text.instances
+6.4.5/78 Pdf.Jbig2.Text.instances
+6.4.5/80 Pdf.Jbig2.Text.instances
+6.4.5/81 Pdf.Jbig2.Text.instances
+6.4.5/83 Pdf.Jbig2.Text.first
+6.4.5/84 Pdf.Jbig2.Text.first
+6.4.5/85 Pdf.Jbig2.Text.first
+6.4.5/86 Pdf.Jbig2.Text.first
+6.4.5/87 Pdf.Jbig2.Text.first
+6.4.5/88 Pdf.Jbig2.Text.first
+6.4.5/89 Pdf.Jbig2.Text.first
+6.4.5/90 Pdf.Jbig2.Text.first
+6.4.5/91 Pdf.Jbig2.Text.first
+6.4.5/92 Pdf.Jbig2.Text.first
+6.4.5/93 Pdf.Jbig2.Text.first
+6.4.5/94 Pdf.Jbig2.Bitmap.draw; issue jbig2-tables-and-steps
+6.4.5/100 Pdf.Jbig2.Text.instances
+6.4.5/102 Pdf.Jbig2.Text.instances
+6.4.5/104 Pdf.Jbig2.Text.instances
+6.4.5/105 reader
+6.4.5/106 Pdf.Jbig2.Text.instances, Pdf.Jbig2.Text.strips
+6.4.5/110 Pdf.Jbig2.readInfo
+6.4.6/1 Pdf.Jbig2.Text.strips, Pdf.Jbig2.readText
+6.4.6/2 Pdf.Jbig2.Text.strips, Pdf.Jbig2.readText
+6.4.7/1 reader
+6.4.7/2 reader
+6.4.7/3 Pdf.Jbig2.Text.strips
+6.4.7/4 Pdf.Jbig2.Text.strips
+6.4.8/1 Pdf.Jbig2.Text.instances
+6.4.8/2 Pdf.Jbig2.Text.instances
+6.4.8/3 Pdf.Jbig2.Text.instances
+6.4.9/1 Pdf.Jbig2.Text.instances
+6.4.9/2 Pdf.Jbig2.Text.instances
+6.4.9/3 Pdf.Jbig2.Text.instances
+6.4.9/4 Pdf.Jbig2.Text.instances
+6.4.9/5 Pdf.Jbig2.Text.instances
+6.4.10/1 Pdf.Jbig2.Text.symbol
+6.4.10/2 Pdf.Jbig2.Text.symbol
+6.4.10/3 Pdf.Jbig2.Text.symbol
+6.4.10/4 Pdf.Jbig2.Text.symbol
+6.4.11/1 Pdf.Jbig2.Text.pictureOf
+6.4.11/2 Pdf.Jbig2.Text.pictureOf
+6.4.11/3 Pdf.Jbig2.Text.pictureOf
+6.4.11/4 Pdf.Jbig2.Text.pictureOf
+6.4.11/5 Pdf.Jbig2.Text.pictureOf
+6.4.11/6 Pdf.Jbig2.Text.pictureOf
+6.4.11/7 Pdf.Jbig2.Text.pictureOf
+6.4.11/8 Pdf.Jbig2.Text.pictureOf
+6.4.11/9 Pdf.Jbig2.Text.pictureOf
+6.4.11.1/1 reader
+6.4.11.1/2 Pdf.Jbig2.Text.pictureOf
+6.4.11.1/3 Pdf.Jbig2.Text.pictureOf
+6.4.11.1/4 Pdf.Jbig2.Text.pictureOf
+6.4.11.1/5 head
+6.4.11.1/6 head
+6.4.11.1/7 Pdf.Jbig2.Text.pictureOf, Pdf.Jbig2.Text.refined
+6.4.11.1/8 Pdf.Jbig2.Text.pictureOf, Pdf.Jbig2.Text.refined
+6.4.11.2/1 Pdf.Jbig2.Text.pictureOf
+6.4.11.2/2 Pdf.Jbig2.Text.pictureOf
+6.4.11.3/1 Pdf.Jbig2.Text.pictureOf
+6.4.11.3/2 Pdf.Jbig2.Text.pictureOf
+6.4.11.4/1 Pdf.Jbig2.Text.pictureOf
+6.4.11.4/2 Pdf.Jbig2.Text.pictureOf
+6.4.11.5/1 Pdf.Jbig2.Text.refined
+6.5.1/1 Pdf.Jbig2.readSymbols
+6.5.2/1 head
+6.5.2/2 Pdf.Jbig2.Symbols.members
+6.5.2/3 Pdf.Jbig2.Symbols.members
+6.5.2/4 Pdf.Jbig2.Symbols.members
+6.5.2/5 Pdf.Jbig2.Symbols.aggregated
+6.5.3/1 head
+6.5.4/1 head
+6.5.4/2 head
+6.5.4/3 head
+6.5.4/4 Pdf.Jbig2.Symbols, Pdf.Jbig2.SymbolTables
+6.5.4/5 head
+6.5.4/6 head
+6.5.4/7 Pdf.Jbig2.Symbols
+6.5.4/8 Pdf.Jbig2.Symbols
+6.5.4/9 Pdf.Jbig2.Symbols
+6.5.4/10 Pdf.Jbig2.Symbols
+6.5.4/11 Pdf.Jbig2.Symbols
+6.5.4/12 Pdf.Jbig2.Symbols
+6.5.4/13 Pdf.Jbig2.Symbols
+6.5.4/14 Pdf.Jbig2.Symbols
+6.5.4/15 head
+6.5.4/16 head
+6.5.4/17 Pdf.Jbig2.readSymbols
+6.5.4/18 head
+6.5.4/19 head
+6.5.4/20 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.exports
+6.5.4/21 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.exports
+6.5.4/22 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.exports
+6.5.4/23 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.exports
+6.5.5/1 head
+6.5.5/2 Pdf.Jbig2.Symbols.classes
+6.5.5/3 reader
+6.5.5/4 reader
+6.5.5/5 reader
+6.5.5/6 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Symbols.members
+6.5.5/7 Pdf.Jbig2.Symbols.classes
+6.5.5/11 Pdf.Jbig2.Symbols.classes
+6.5.5/12 Pdf.Jbig2.Symbols.classes
+6.5.5/13 Pdf.Jbig2.Symbols.members
+6.5.5/14 Pdf.Jbig2.Symbols.members
+6.5.5/15 head
+6.5.5/16 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/19 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/20 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/21 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/22 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/25 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/26 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.classes
+6.5.5/27 Pdf.Jbig2.readSymbols
+6.5.5/28 Pdf.Jbig2.readSymbols
+6.5.5/31 Pdf.Jbig2.Symbols.classes
+6.5.5/44 Pdf.Jbig2.Symbols.members
+6.5.5/45 Pdf.Jbig2.Symbols.members
+6.5.5/46 Pdf.Jbig2.Symbols.members
+6.5.5/48 Pdf.Jbig2.Symbols.members
+6.5.5/50 Pdf.Jbig2.Symbols.members
+6.5.5/52 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/53 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/54 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/55 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/56 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/57 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/62 Pdf.Jbig2.Symbols.classes, Pdf.Jbig2.Bitmap.split
+6.5.5/63 Pdf.Jbig2.readSymbols, Pdf.Jbig2.Symbols.exports
+6.5.5/64 Pdf.Jbig2.readSymbols, Pdf.Jbig2.Symbols.exports
+6.5.5/65 reader
+6.5.5/66 reader
+6.5.6/1 Pdf.Jbig2.Symbols.classes
+6.5.6/2 Pdf.Jbig2.Symbols.classes
+6.5.7/1 Pdf.Jbig2.Symbols.members
+6.5.7/2 Pdf.Jbig2.Symbols.members
+6.5.7/3 Pdf.Jbig2.Symbols.members
+6.5.8/1 Pdf.Jbig2.Symbols.members
+6.5.8/2 Pdf.Jbig2.Symbols.members
+6.5.8.1/1 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.1/2 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.1/3 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.1/4 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.1/5 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.1/6 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.readGeneric
+6.5.8.2/1 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2/2 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2.1/1 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2.1/2 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2.2/1 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2.2/2 Pdf.Jbig2.Symbols.aggregated
+6.5.8.2.2/20 head
+6.5.8.2.2/29 Pdf.Jbig2.Symbols.text
+6.5.8.2.2/31 Pdf.Jbig2.Symbols.text
+6.5.8.2.2/32 head
+6.5.8.2.2/36 head
+6.5.8.2.3/1 Pdf.Jbig2.Symbols.symbolBits, Pdf.Jbig2.Text.symbol
+6.5.8.2.3/3 Pdf.Jbig2.Symbols.symbolBits, Pdf.Jbig2.Text.symbol
+6.5.8.2.3/4 reader
+6.5.8.2.3/5 Pdf.Jbig2.readSymbols
+6.5.8.2.3/6 reader
+6.5.8.2.3/7 reader
+6.5.8.2.3/8 Pdf.Jbig2.Symbols.symbolBits
+6.5.8.2.3/10 Pdf.Jbig2.Symbols.symbolBits
+6.5.8.2.4/1 Pdf.Jbig2.Symbols.members, Pdf.Jbig2.Symbols.aggregated
+6.5.9/1 Pdf.Jbig2.Symbols.classes
+6.5.9/2 Pdf.Jbig2.collective
+6.5.9/3 Pdf.Jbig2.collective
+6.5.9/4 Pdf.Jbig2.collective
+6.5.9/12 Pdf.Jbig2.collective
+6.5.9/13 Pdf.Jbig2.collective
+6.5.9/14 Pdf.Jbig2.collective
+6.5.9/15 Pdf.Jbig2.collective
+6.5.9/18 Pdf.Jbig2.collective
+6.5.9/19 reader
+6.5.9/20 reader
+6.5.10/1 Pdf.Jbig2.Symbols.exports
+6.5.10/2 Pdf.Jbig2.Symbols.exports
+6.5.10/3 Pdf.Jbig2.Symbols.exports
+6.5.10/4 Pdf.Jbig2.Symbols.exports
+6.5.10/5 Pdf.Jbig2.readSymbols
+6.5.10/6 Pdf.Jbig2.Symbols.exports
+6.5.10/7 head
+6.5.10/24 Pdf.Jbig2.Symbols.exports
+6.5.10/27 reader
+6.5.10/28 reader
+6.6.1/1 Pdf.Jbig2.readHalftone
+6.6.1/2 Pdf.Jbig2.readHalftone
+6.6.1/3 reader
+6.6.1/4 reader
+6.6.2/1 head
+6.6.2/2 head
+6.6.2/3 head
+6.6.2/4 Pdf.Jbig2.Halftone
+6.6.2/5 Pdf.Jbig2.readHalftone
+6.6.2/6 Pdf.Jbig2.readHalftone
+6.6.3/1 head
+6.6.3/2 head
+6.6.3/3 head
+6.6.3/4 Pdf.Jbig2.readHalftone
+6.6.4/1 head
+6.6.5/1 Pdf.Jbig2.readHalftone
+6.6.5/2 Pdf.Jbig2.readHalftone
+6.6.5/3 Pdf.Jbig2.Halftone.place
+6.6.5/4 Pdf.Jbig2.Halftone.place
+6.6.5/5 Pdf.Jbig2.Halftone.place
+6.6.5/6 Pdf.Jbig2.Halftone.place
+6.6.5/7 Pdf.Jbig2.readHalftoneSegment
+6.6.5/8 reader
+6.6.5/9 reader
+6.6.5/10 reader
+6.6.5/11 Pdf.Jbig2.readHalftone
+6.6.5/12 Pdf.Jbig2.readHalftone
+6.6.5/13 head
+6.6.5/17 Pdf.Jbig2.readHalftone
+6.6.5/18 reader
+6.6.5/19 reader
+6.6.5/20 head
+6.6.5/25 Pdf.Jbig2.readHalftone, Pdf.Jbig2.grays
+6.6.5/30 reader
+6.6.5/31 reader
+6.6.5.1/1 Pdf.Jbig2.Halftone.skip
+6.6.5.1/2 head
+6.6.5.1/12 Pdf.Jbig2.Halftone.place
+6.6.5.1/13 head
+6.6.5.1/18 Pdf.Jbig2.readHalftone
+6.6.5.1/20 Pdf.Jbig2.readHalftone
+6.6.5.2/1 Pdf.Jbig2.readHalftone
+6.6.5.2/6 Pdf.Jbig2.readHalftone
+6.6.5.2/7 Pdf.Jbig2.Bitmap.draw, Pdf.Jbig2.Operator.apply
+6.6.5.2/8 Pdf.Jbig2.Bitmap.draw, Pdf.Jbig2.Operator.apply
+6.6.5.2/9 Pdf.Jbig2.Bitmap.draw, Pdf.Jbig2.Operator.apply
+6.6.5.2/10 Pdf.Jbig2.Bitmap.draw, Pdf.Jbig2.Operator.apply
+6.6.5.2/11 reader
+6.6.5.2/12 reader
+6.6.5.2/13 reader
+6.6.5.2/14 reader
+6.6.5.2/15 reader
+6.7.1/1 Pdf.Jbig2.readPatterns
+6.7.2/1 head
+6.7.2/2 head
+6.7.2/3 head
+6.7.2/4 Pdf.Jbig2.readPatterns
+6.7.2/5 Pdf.Jbig2.readPatterns
+6.7.2/6 Pdf.Jbig2.readPatterns
+6.7.3/1 head
+6.7.3/2 head
+6.7.3/3 head
+6.7.3/4 Pdf.Jbig2.readPatterns
+6.7.4/1 head
+6.7.4/2 head
+6.7.4/3 head
+6.7.4/4 Pdf.Jbig2.readPatterns
+6.7.5/1 Pdf.Jbig2.readPatterns
+6.7.5/2 Pdf.Jbig2.readPatterns
+6.7.5/10 Pdf.Jbig2.readPatterns, Pdf.Jbig2.Bitmap.split
+6.7.5/16 Pdf.Jbig2.readPatterns, Pdf.Jbig2.Bitmap.split
+6.7.5/18 head
+6.7.5/21 Pdf.Jbig2.readPatterns
+6.7.5/23 Pdf.Jbig2.readPatterns
+7.1/1 reader
+7.1/2 reader
+7.1/3 reader
+7.1/4 reader
+7.1/5 reader
+7.1/6 reader
+7.1/7 reader
+7.1/8 reader
+7.1/9 Pdf.Jbig2.Header
+7.1/10 Pdf.Jbig2.readHeader
+7.1/11 Pdf.Jbig2.Header, Pdf.Jbig2.step
+7.1/12 reader
+7.1/13 reader
+7.1/14 reader
+7.1/15 reader
+7.1/16 reader
+7.1/17 Pdf.Jbig2.readPage
+7.1/18 Pdf.Jbig2.readPage
+7.1/19 Pdf.Jbig2.readFile
+7.1/20 Pdf.Jbig2.readPage
+7.1/21 reader
+7.1/22 reader
+7.1/23 reader
+7.1/24 Pdf.Jbig2.Header.segment
+7.1/25 Pdf.Jbig2.Header.segment
+7.1/26 Pdf.Jbig2.step
+7.1/27 Pdf.Jbig2.headersAt, Pdf.Jbig2.readFile
+7.1/28 Pdf.Jbig2.headersAt, Pdf.Jbig2.readFile
+7.1/29 reader
+7.1/30 reader
+7.1/31 reader
+7.1/32 reader
+7.1/33 reader
+7.1/34 reader
+7.1/35 reader
+7.1/36 reader
+7.1/37 reader
+7.1/38 reader
+7.1/39 reader
+7.2.1/1 Pdf.Jbig2.readHeader
+7.2.1/4 head
+7.2.1/6 head
+7.2.1/7 head
+7.2.1/8 head
+7.2.1/9 head
+7.2.1/10 head
+7.2.2/1 Pdf.Jbig2.readHeader
+7.2.2/2 Pdf.Jbig2.readHeader
+7.2.2/3 reader
+7.2.3/1 Pdf.Jbig2.readHeader
+7.2.3/2 head
+7.2.3/6 head
+7.2.3/8 Pdf.Jbig2.readHeader
+7.2.3/9 head
+7.2.3/10 Pdf.Jbig2.readHeader
+7.2.3/11 Pdf.Jbig2.step
+7.2.3/12 Pdf.Jbig2.step
+7.2.3/13 reader
+7.2.3/14 reader
+7.2.3/15 reader
+7.2.4/1 Pdf.Jbig2.readHeader
+7.2.4/2 reader
+7.2.4/3 Pdf.Jbig2.readHeader
+7.2.4/4 Pdf.Jbig2.readHeader
+7.2.4/5 Pdf.Jbig2.readHeader
+7.2.4/6 Pdf.Jbig2.readHeader
+7.2.4/7 Pdf.Jbig2.readHeader
+7.2.4/8 Pdf.Jbig2.readHeader
+7.2.4/9 Pdf.Jbig2.readHeader
+7.2.4/10 Pdf.Jbig2.readHeader
+7.2.4/11 head
+7.2.4/12 Pdf.Jbig2.readHeader
+7.2.4/14 Pdf.Jbig2.readHeader
+7.2.4/16 head
+7.2.4/17 Pdf.Jbig2.readHeader
+7.2.4/18 Pdf.Jbig2.readHeader
+7.2.4/19 Pdf.Jbig2.readHeader
+7.2.4/20 Pdf.Jbig2.readHeader
+7.2.4/21 Pdf.Jbig2.readHeader
+7.2.4/22 Pdf.Jbig2.readHeader
+7.2.4/23 Pdf.Jbig2.readHeader
+7.2.4/24 Pdf.Jbig2.readHeader
+7.2.4/25 Pdf.Jbig2.readHeader
+7.2.4/26 Pdf.Jbig2.readHeader
+7.2.4/27 Pdf.Jbig2.readHeader
+7.2.4/28 Pdf.Jbig2.readHeader
+7.2.4/29 Pdf.Jbig2.readHeader
+7.2.4/30 Pdf.Jbig2.readHeader
+7.2.4/31 Pdf.Jbig2.readHeader
+7.2.4/32 Pdf.Jbig2.readHeader
+7.2.4/33 Pdf.Jbig2.readHeader
+7.2.4/34 Pdf.Jbig2.readHeader
+7.2.4/35 Pdf.Jbig2.readHeader
+7.2.4/36 Pdf.Jbig2.readHeader
+7.2.4/37 Pdf.Jbig2.readHeader
+7.2.4/38 Pdf.Jbig2.readHeader
+7.2.4/39 Pdf.Jbig2.readHeader
+7.2.4/40 Pdf.Jbig2.readHeader
+7.2.4/41 Pdf.Jbig2.readHeader
+7.2.4/42 Pdf.Jbig2.readHeader
+7.2.4/43 Pdf.Jbig2.readHeader
+7.2.4/44 Pdf.Jbig2.readHeader
+7.2.4/45 Pdf.Jbig2.readHeader
+7.2.4/46 Pdf.Jbig2.readHeader
+7.2.4/47 Pdf.Jbig2.readHeader
+7.2.4/48 Pdf.Jbig2.readHeader
+7.2.4/49 Pdf.Jbig2.step
+7.2.4/50 Pdf.Jbig2.step
+7.2.4/51 Pdf.Jbig2.step
+7.2.5/1 Pdf.Jbig2.readHeader
+7.2.5/2 Pdf.Jbig2.readHeader
+7.2.5/3 Pdf.Jbig2.readHeader
+7.2.5/4 Pdf.Jbig2.readHeader
+7.2.5/5 Pdf.Jbig2.numberSize
+7.2.5/6 Pdf.Jbig2.numberSize
+7.2.5/7 Pdf.Jbig2.numberSize
+7.2.6/1 Pdf.Jbig2.readHeader
+7.2.6/2 Pdf.Jbig2.readPages
+7.2.6/3 Pdf.Jbig2.readHeader
+7.2.6/4 Pdf.Jbig2.step
+7.2.6/5 Pdf.Jbig2.readHeader
+7.2.6/6 reader
+7.2.6/7 reader
+7.2.7/1 Pdf.Jbig2.readHeader
+7.2.7/2 Pdf.Jbig2.Header.segment
+7.2.7/3 reader
+7.2.7/4 Pdf.Jbig2.lengthOf?
+7.2.7/5 Pdf.Jbig2.lengthOf?
+7.2.7/6 Pdf.Jbig2.lengthOf?
+7.2.7/7 reader
+7.2.7/8 reader
+7.2.8/1 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/2 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/3 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/4 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/5 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/6 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/7 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/8 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/9 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/10 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/11 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/12 Pdf.Jbig2.Gen.Examples.shortHeader
+7.2.8/13 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/14 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/15 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/16 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/17 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/18 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/19 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/20 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/21 Pdf.Jbig2.Gen.Examples.longHeader; issue jbig2-tables-and-steps
+7.2.8/22 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/23 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/24 Pdf.Jbig2.Gen.Examples.longHeader; issue jbig2-tables-and-steps
+7.2.8/25 Pdf.Jbig2.Gen.Examples.longHeader
+7.2.8/26 Pdf.Jbig2.Gen.Examples.longHeader
+7.3/1 Pdf.Jbig2.Kind
+7.3/2 Pdf.Jbig2.Kind
+7.3/3 Pdf.Jbig2.canName
+7.3/4 head
+7.3/5 Pdf.Jbig2.Kind.of?
+7.3/6 Pdf.Jbig2.Kind.of?
+7.3/7 Pdf.Jbig2.Kind.of?
+7.3/9 Pdf.Jbig2.Kind.of?
+7.3/10 Pdf.Jbig2.Kind.of?
+7.3/11 Pdf.Jbig2.Kind.of?
+7.3/13 Pdf.Jbig2.Kind.of?
+7.3/14 Pdf.Jbig2.Kind.of?
+7.3/15 Pdf.Jbig2.Kind.of?
+7.3/16 Pdf.Jbig2.Kind.of?
+7.3/17 Pdf.Jbig2.Kind.of?
+7.3/18 Pdf.Jbig2.Kind.of?
+7.3/19 Pdf.Jbig2.Kind.of?
+7.3/20 Pdf.Jbig2.Kind.of?
+7.3/21 Pdf.Jbig2.Kind.of?
+7.3/30 Pdf.Jbig2.Kind.of?
+7.3/31 reader
+7.3/32 Pdf.Jbig2.Kind.of?
+7.3/33 Pdf.Jbig2.Kind.of?
+7.3/38 reader
+7.3/39 Pdf.Jbig2.Kind.of?
+7.3/40 Pdf.Jbig2.Kind.of?
+7.3/41 Pdf.Jbig2.Kind.of?
+7.3/42 Pdf.Jbig2.Kind.of?
+7.3/43 head
+7.3/44 Pdf.Jbig2.Kind.of?
+7.3/45 Pdf.Jbig2.Kind.of?
+7.3/46 Pdf.Jbig2.Kind.of?
+7.3/56 Pdf.Jbig2.Kind.isRegion
+7.3/57 Pdf.Jbig2.Kind, Pdf.Jbig2.Content, Pdf.Jbig2.Use
+7.3/58 Pdf.Jbig2.Kind, Pdf.Jbig2.Content, Pdf.Jbig2.Use
+7.3/59 Pdf.Jbig2.Kind, Pdf.Jbig2.Content, Pdf.Jbig2.Use
+7.3/60 Pdf.Jbig2.Kind, Pdf.Jbig2.Content, Pdf.Jbig2.Use
+7.3.1/1 head
+7.3.1/2 Pdf.Jbig2.step
+7.3.1/3 Pdf.Jbig2.canName, Pdf.Jbig2.readSymbolSegment
+7.3.1/4 Pdf.Jbig2.canName, Pdf.Jbig2.readTextSegment
+7.3.1/5 Pdf.Jbig2.readInfo
+7.3.1/6 Pdf.Jbig2.canName
+7.3.1/7 Pdf.Jbig2.canName
+7.3.1/8 Pdf.Jbig2.canName
+7.3.1/9 Pdf.Jbig2.readInfo
+7.3.1/10 Pdf.Jbig2.canName
+7.3.1/11 Pdf.Jbig2.canName
+7.3.1/12 Pdf.Jbig2.canName
+7.3.1/13 Pdf.Jbig2.canName
+7.3.1/14 Pdf.Jbig2.canName
+7.3.1/15 Pdf.Jbig2.canName
+7.3.1/16 Pdf.Jbig2.canName
+7.3.1/17 Pdf.Jbig2.canName
+7.3.1/18 Pdf.Jbig2.canName
+7.3.1/19 Pdf.Jbig2.canName
+7.3.1/20 Pdf.Jbig2.canName
+7.3.1/21 Pdf.Jbig2.canName
+7.3.2/1 Pdf.Jbig2.canHavePage
+7.3.2/2 Pdf.Jbig2.canHavePage
+7.3.2/3 Pdf.Jbig2.canHavePage
+7.3.2/4 Pdf.Jbig2.canHavePage
+7.3.2/5 Pdf.Jbig2.step
+7.3.2/6 Pdf.Jbig2.step
+7.3.2/7 Pdf.Jbig2.step
+7.4/1 head
+7.4.1/1 Pdf.Jbig2.readInfo
+7.4.1/2 Pdf.Jbig2.readInfo
+7.4.1/4 head
+7.4.1/5 head
+7.4.1/6 head
+7.4.1/7 head
+7.4.1/8 head
+7.4.1/9 head
+7.4.1.1/1 Pdf.Jbig2.readInfo
+7.4.1.2/1 Pdf.Jbig2.readInfo
+7.4.1.3/1 Pdf.Jbig2.readInfo
+7.4.1.4/1 Pdf.Jbig2.readInfo
+7.4.1.5/1 Pdf.Jbig2.readInfo
+7.4.1.5/3 head
+7.4.1.5/4 Pdf.Jbig2.readInfo, Pdf.Jbig2.Operator.of?
+7.4.1.5/5 Pdf.Jbig2.readInfo, Pdf.Jbig2.Operator.of?
+7.4.1.5/6 Pdf.Jbig2.readInfo, Pdf.Jbig2.Operator.of?
+7.4.1.5/7 reader
+7.4.1.5/8 reader
+7.4.1.5/9 reader
+7.4.1.5/10 reader
+7.4.1.5/11 reader
+7.4.1.5/12 Pdf.Jbig2.readInfo
+7.4.1.5/13 Pdf.Jbig2.readInfo
+7.4.1.5/14 Pdf.Jbig2.readInfo
+7.4.1.5/15 Pdf.Jbig2.readInfo
+7.4.1.5/16 reader
+7.4.1.5/17 reader
+7.4.2.1/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1/2 Pdf.Jbig2.readSymbolSegment
+7.4.2.1/3 Pdf.Jbig2.readSymbolSegment
+7.4.2.1/4 Pdf.Jbig2.readSymbolSegment
+7.4.2.1/5 Pdf.Jbig2.readSymbolSegment
+7.4.2.1/6 head
+7.4.2.1/7 head
+7.4.2.1/8 head
+7.4.2.1/9 head
+7.4.2.1/10 head
+7.4.2.1/11 head
+7.4.2.1.1/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/2 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/3 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/4 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/5 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/6 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/7 head
+7.4.2.1.1/8 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/9 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/10 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/11 reader
+7.4.2.1.1/12 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/13 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/14 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/15 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/16 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/17 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/18 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/19 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/20 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/21 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/22 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/23 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/24 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/25 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/26 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/27 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/28 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/29 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/30 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/31 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/32 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.1/33 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/34 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/35 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/36 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/37 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/38 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/39 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/40 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/41 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/42 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.1/43 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.2/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.2/2 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.readPlaces
+7.4.2.1.2/3 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.readPlaces
+7.4.2.1.2/4 head
+7.4.2.1.2/13 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.readPlaces
+7.4.2.1.2/15 head
+7.4.2.1.2/18 Pdf.Jbig2.adaptiveCount
+7.4.2.1.2/19 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readGeneric, Pdf.Jbig2.isKnown
+7.4.2.1.3/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.3/2 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.readPlaces
+7.4.2.1.3/3 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.readPlaces
+7.4.2.1.3/4 head
+7.4.2.1.3/9 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readRefinement
+7.4.2.1.4/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.4/2 reader
+7.4.2.1.5/1 Pdf.Jbig2.readSymbolSegment
+7.4.2.1.5/2 reader
+7.4.2.1.5/3 reader
+7.4.2.1.5/4 reader
+7.4.2.1.5/5 reader
+7.4.2.1.6/1 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.6/2 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.6/3 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.6/4 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.1.6/9 Pdf.Jbig2.choose
+7.4.2.1.6/10 Pdf.Jbig2.choose
+7.4.2.1.6/11 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.choose
+7.4.2.2/1 head
+7.4.2.2/11 reader
+7.4.2.2/12 reader
+7.4.2.2/13 reader
+7.4.2.2/14 reader
+7.4.2.2/15 reader
+7.4.2.2/16 head
+7.4.3/1 Pdf.Jbig2.step
+7.4.3/2 head
+7.4.3.1/1 Pdf.Jbig2.readTextSegment
+7.4.3.1/2 head
+7.4.3.1/3 head
+7.4.3.1/4 head
+7.4.3.1/5 head
+7.4.3.1/6 head
+7.4.3.1/7 head
+7.4.3.1/8 head
+7.4.3.1/9 Pdf.Jbig2.readTextSegment
+7.4.3.1/10 Pdf.Jbig2.readTextSegment
+7.4.3.1/11 head
+7.4.3.1.1/1 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/4 head
+7.4.3.1.1/6 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/7 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/8 reader
+7.4.3.1.1/10 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/11 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/13 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/14 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/15 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/16 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/17 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/18 reader
+7.4.3.1.1/19 reader
+7.4.3.1.1/21 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/22 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/23 reader
+7.4.3.1.1/24 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.Operator.of?
+7.4.3.1.1/25 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.Operator.of?
+7.4.3.1.1/26 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.Operator.of?
+7.4.3.1.1/28 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/30 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/32 Pdf.Jbig2.readTextSegment
+7.4.3.1.1/33 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/1 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/2 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/3 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/4 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/5 Pdf.Jbig2.readTextSegment
+7.4.3.1.2/6 head
+7.4.3.1.2/7 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/8 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/9 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/10 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/11 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/12 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/13 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/14 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/15 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/16 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/17 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/18 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/19 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/20 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/21 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/22 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/23 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/24 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/25 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/26 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/27 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/28 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/29 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/30 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/31 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/32 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/33 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/34 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/35 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/36 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/37 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/38 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/39 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/40 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.2/41 Pdf.Jbig2.readTextSegment
+7.4.3.1.3/1 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/2 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/3 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/4 head
+7.4.3.1.3/5 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/6 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/7 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/8 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readPlaces
+7.4.3.1.3/9 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readRefinement
+7.4.3.1.4/1 Pdf.Jbig2.readTextSegment
+7.4.3.1.5/1 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readSymbolLengths
+7.4.3.1.5/2 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readSymbolLengths
+7.4.3.1.5/3 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.readSymbolLengths
+7.4.3.1.6/1 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.6/2 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.6/3 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.6/4 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.1.6/13 Pdf.Jbig2.choose
+7.4.3.1.6/14 Pdf.Jbig2.choose
+7.4.3.1.7/1 Pdf.Jbig2.readSymbolLengths, Pdf.Jbig2.firstWords, Pdf.Jbig2.Words.of
+7.4.3.1.7/2 reader
+7.4.3.1.7/3 reader
+7.4.3.1.7/4 Pdf.Jbig2.runLengths; issue jbig2-tables-and-steps
+7.4.3.1.7/5 head
+7.4.3.1.7/19 head
+7.4.3.1.7/21 head
+7.4.3.1.7/23 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/24 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/25 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/26 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/27 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/28 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/29 Pdf.Jbig2.runLengths, Pdf.Jbig2.runBits
+7.4.3.1.7/30 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/32 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/36 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/37 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/38 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/39 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/40 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/42 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/44 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/45 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/46 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/49 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/66 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/67 Pdf.Jbig2.Gen.Examples.symbolWords
+7.4.3.1.7/68 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/69 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/70 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/72 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/73 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/74 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/77 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/78 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/79 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/80 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/81 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/82 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/83 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/84 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/85 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/86 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/88 out it is for whoever writes a file, and a reader takes any
+7.4.3.1.7/109 out it is for whoever writes a file, and a reader takes any
+7.4.3.2/1 head
+7.4.3.2/6 head
+7.4.3.2/7 head
+7.4.3.2/8 Pdf.Jbig2.readTextSegment
+7.4.3.2/9 Pdf.Jbig2.readTextSegment
+7.4.3.2/10 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.symbolsOf
+7.4.3.2/11 Pdf.Jbig2.readTextSegment
+7.4.3.2/12 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.bitsFor
+7.4.3.2/13 Pdf.Jbig2.symbolsOf
+7.4.3.2/14 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/15 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/16 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/17 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/18 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/19 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/20 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/21 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.choose
+7.4.3.2/22 Pdf.Jbig2.readTextSegment
+7.4.3.2/23 Pdf.Jbig2.readTextSegment
+7.4.3.2/24 Pdf.Jbig2.readTextSegment
+7.4.3.2/25 Pdf.Jbig2.readTextSegment
+7.4.3.2/26 Pdf.Jbig2.readTextSegment
+7.4.3.2/27 Pdf.Jbig2.readInfo
+7.4.3.2/28 Pdf.Jbig2.readInfo
+7.4.4.1/1 Pdf.Jbig2.readPatternSegment
+7.4.4.1/2 Pdf.Jbig2.readPatternSegment
+7.4.4.1/3 Pdf.Jbig2.readPatternSegment
+7.4.4.1/4 head
+7.4.4.1/5 head
+7.4.4.1/6 head
+7.4.4.1/7 head
+7.4.4.1/8 head
+7.4.4.1.1/1 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/2 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/3 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/4 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/5 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/6 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/7 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/8 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/9 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/10 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/11 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/12 Pdf.Jbig2.readPatternSegment
+7.4.4.1.1/13 head
+7.4.4.1.2/1 Pdf.Jbig2.readPatternSegment, Pdf.Jbig2.readPatterns
+7.4.4.1.2/2 Pdf.Jbig2.readPatternSegment, Pdf.Jbig2.readPatterns
+7.4.4.1.3/1 Pdf.Jbig2.readPatternSegment, Pdf.Jbig2.readPatterns
+7.4.4.1.3/2 Pdf.Jbig2.readPatternSegment, Pdf.Jbig2.readPatterns
+7.4.4.1.4/1 Pdf.Jbig2.readPatternSegment
+7.4.4.2/1 head
+7.4.4.2/5 head
+7.4.4.2/6 head
+7.4.4.2/7 Pdf.Jbig2.readPatternSegment
+7.4.5/1 Pdf.Jbig2.step
+7.4.5/2 head
+7.4.5.1/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1/2 head
+7.4.5.1/3 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1/4 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1/5 head
+7.4.5.1/6 head
+7.4.5.1/7 head
+7.4.5.1/8 head
+7.4.5.1/9 head
+7.4.5.1.1/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/4 head
+7.4.5.1.1/6 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/7 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/9 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/10 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/12 Pdf.Jbig2.readHalftoneSegment, Pdf.Jbig2.Halftone.skip
+7.4.5.1.1/13 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.1/15 Pdf.Jbig2.readHalftoneSegment, Pdf.Jbig2.Operator.of?
+7.4.5.1.1/16 Pdf.Jbig2.readHalftoneSegment, Pdf.Jbig2.Operator.of?
+7.4.5.1.1/18 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2/2 head
+7.4.5.1.2/3 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2/4 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2/5 head
+7.4.5.1.2/6 head
+7.4.5.1.2/7 head
+7.4.5.1.2/8 head
+7.4.5.1.2/9 head
+7.4.5.1.2.1/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2.2/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2.3/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.2.4/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.3/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.3/2 head
+7.4.5.1.3/3 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.3/4 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.3/5 head
+7.4.5.1.3/6 head
+7.4.5.1.3/7 head
+7.4.5.1.3.1/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.1.3.2/1 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/1 head
+7.4.5.2/6 head
+7.4.5.2/7 head
+7.4.5.2/8 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/9 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/10 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/11 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/12 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/13 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/14 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/15 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/16 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/17 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/18 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/19 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/20 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/21 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/22 Pdf.Jbig2.readHalftoneSegment
+7.4.5.2/23 Pdf.Jbig2.readHalftone
+7.4.5.2/24 Pdf.Jbig2.readHalftone
+7.4.5.2/25 Pdf.Jbig2.readHalftone
+7.4.5.2/26 Pdf.Jbig2.readHalftone
+7.4.6/1 Pdf.Jbig2.step
+7.4.6/2 head
+7.4.6.1/1 Pdf.Jbig2.readGenericSegment
+7.4.6.1/2 head
+7.4.6.1/3 Pdf.Jbig2.readGenericSegment
+7.4.6.1/4 head
+7.4.6.1/5 head
+7.4.6.1/6 head
+7.4.6.1/7 head
+7.4.6.2/1 Pdf.Jbig2.readGenericSegment
+7.4.6.2/2 Pdf.Jbig2.readGenericSegment
+7.4.6.2/4 head
+7.4.6.2/7 Pdf.Jbig2.readGenericSegment
+7.4.6.2/8 Pdf.Jbig2.readGenericSegment
+7.4.6.2/10 Pdf.Jbig2.readGenericSegment
+7.4.6.2/12 Pdf.Jbig2.readGenericSegment
+7.4.6.2/13 Pdf.Jbig2.readGenericSegment
+7.4.6.3/1 Pdf.Jbig2.readGenericSegment
+7.4.6.3/2 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.readPlaces
+7.4.6.3/3 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.readPlaces
+7.4.6.3/4 head
+7.4.6.3/6 head
+7.4.6.3/7 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.adaptiveCount; issue jbig2-tables-and-steps
+7.4.6.3/31 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readGeneric, Pdf.Jbig2.isKnown
+7.4.6.3/32 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.readPlaces
+7.4.6.3/33 Pdf.Jbig2.adaptiveCount
+7.4.6.3/35 head
+7.4.6.3/38 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readGeneric, Pdf.Jbig2.isKnown
+7.4.6.4/1 head
+7.4.6.4/5 head
+7.4.6.4/6 head
+7.4.6.4/7 Pdf.Jbig2.readGenericSegment
+7.4.6.4/8 Pdf.Jbig2.readGenericSegment
+7.4.6.4/9 Pdf.Jbig2.readGenericSegment
+7.4.6.4/10 head
+7.4.6.4/11 head
+7.4.6.4/12 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.readPlaces, Pdf.Jbig2.readInfo
+7.4.6.4/13 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.Header.segment
+7.4.6.4/14 Pdf.Jbig2.readGenericSegment, Pdf.Jbig2.Header.segment
+7.4.6.4/15 Pdf.Jbig2.readGenericSegment
+7.4.6.4/16 Pdf.Jbig2.lengthOf?
+7.4.6.4/17 Pdf.Jbig2.readGenericSegment
+7.4.6.4/18 reader
+7.4.6.4/19 reader
+7.4.7/1 Pdf.Jbig2.step
+7.4.7/2 head
+7.4.7.1/1 Pdf.Jbig2.readRefinementSegment
+7.4.7.1/2 head
+7.4.7.1/3 Pdf.Jbig2.readRefinementSegment
+7.4.7.1/4 Pdf.Jbig2.readRefinementSegment
+7.4.7.1/5 head
+7.4.7.1/6 head
+7.4.7.1/7 head
+7.4.7.1/8 head
+7.4.7.2/1 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/2 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/3 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/4 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/5 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/6 head
+7.4.7.2/7 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/8 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/9 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/10 Pdf.Jbig2.readRefinementSegment
+7.4.7.2/11 Pdf.Jbig2.readRefinementSegment
+7.4.7.3/1 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/2 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/3 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/4 head
+7.4.7.3/5 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/6 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/7 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/8 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.readPlaces
+7.4.7.3/9 Pdf.Jbig2.readPlaces, Pdf.Jbig2.readRefinement
+7.4.7.4/1 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.step
+7.4.7.4/2 Pdf.Jbig2.readRefinementSegment, Pdf.Jbig2.step
+7.4.7.5/1 head
+7.4.7.5/2 Pdf.Jbig2.readRefinementSegment
+7.4.7.5/3 Pdf.Jbig2.readRefinementSegment
+7.4.7.5/4 Pdf.Jbig2.readRefinementSegment
+7.4.7.5/5 reader
+7.4.7.5/6 reader
+7.4.8/1 Pdf.Jbig2.PageInfo
+7.4.8/2 Pdf.Jbig2.readPageSegment
+7.4.8/6 head
+7.4.8/9 Pdf.Jbig2.readRefinementSegment
+7.4.8/10 Pdf.Jbig2.readRefinementSegment
+7.4.8/11 Pdf.Jbig2.readRefinementSegment
+7.4.8/12 Pdf.Jbig2.readRefinementSegment
+7.4.8/17 head
+7.4.8/20 head
+7.4.8/21 Pdf.Jbig2.step
+7.4.8.1/1 Pdf.Jbig2.readPageSegment
+7.4.8.2/1 Pdf.Jbig2.readPageSegment
+7.4.8.2/2 Pdf.Jbig2.readPageSegment
+7.4.8.2/3 Pdf.Jbig2.readPageSegment
+7.4.8.3/1 Pdf.Jbig2.readPageSegment
+7.4.8.3/2 Pdf.Jbig2.readPageSegment
+7.4.8.4/1 Pdf.Jbig2.readPageSegment
+7.4.8.4/2 Pdf.Jbig2.readPageSegment
+7.4.8.5/1 Pdf.Jbig2.readPageSegment
+7.4.8.5/2 Pdf.Jbig2.readPageSegment
+7.4.8.5/4 head
+7.4.8.5/5 Pdf.Jbig2.readPageSegment
+7.4.8.5/6 Pdf.Jbig2.readPageSegment
+7.4.8.5/7 Pdf.Jbig2.readPageSegment
+7.4.8.5/8 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/9 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/10 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/11 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.step
+7.4.8.5/12 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.step
+7.4.8.5/13 Pdf.Jbig2.readPageSegment
+7.4.8.5/14 Pdf.Jbig2.readPageSegment
+7.4.8.5/15 Pdf.Jbig2.readPageSegment
+7.4.8.5/16 Pdf.Jbig2.PageInfo.allows, Pdf.Jbig2.Known.draw
+7.4.8.5/17 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/18 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/19 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/20 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/21 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/22 Pdf.Jbig2.readPageSegment, Pdf.Jbig2.PageInfo.allows
+7.4.8.5/23 Pdf.Jbig2.readPageSegment
+7.4.8.5/24 Pdf.Jbig2.readPageSegment
+7.4.8.5/25 Pdf.Jbig2.readPageSegment
+7.4.8.5/26 Pdf.Jbig2.PageInfo.allows
+7.4.8.5/27 Pdf.Jbig2.PageInfo.allows, Pdf.Jbig2.readRefinementSegment
+7.4.8.5/28 reader
+7.4.8.5/29 reader
+7.4.8.5/30 reader
+7.4.8.6/1 Pdf.Jbig2.readPageSegment
+7.4.8.6/2 Pdf.Jbig2.readPageSegment
+7.4.8.6/4 Pdf.Jbig2.readPageSegment
+7.4.8.6/6 head
+7.4.8.6/7 Pdf.Jbig2.readPageSegment
+7.4.8.6/8 Pdf.Jbig2.readPageSegment
+7.4.8.6/9 Pdf.Jbig2.Known.endStripe
+7.4.8.6/10 Pdf.Jbig2.Known.endStripe
+7.4.8.6/11 Pdf.Jbig2.readPageSegment
+7.4.9/1 Pdf.Jbig2.step
+7.4.9/2 Pdf.Jbig2.step
+7.4.9/3 Pdf.Jbig2.step, Pdf.Jbig2.readPage
+7.4.9/4 Pdf.Jbig2.step, Pdf.Jbig2.readPage
+7.4.9/5 Pdf.Jbig2.readPage
+7.4.9/6 Pdf.Jbig2.readPage
+7.4.10/1 Pdf.Jbig2.Known.endStripe
+7.4.10/2 Pdf.Jbig2.Known.endStripe, Pdf.Jbig2.Known.draw
+7.4.10/3 reader
+7.4.10/4 reader
+7.4.10/5 reader
+7.4.10/6 Pdf.Jbig2.Known.endStripe
+7.4.10/7 Pdf.Jbig2.readPage
+7.4.10/8 Pdf.Jbig2.readPage
+7.4.10/9 Pdf.Jbig2.readStripeSegment
+7.4.10/10 reader
+7.4.10/11 reader
+7.4.10/12 reader
+7.4.10/13 reader
+7.4.10/14 reader
+7.4.10/15 reader
+7.4.10/16 reader
+7.4.10/17 reader
+7.4.11/1 Pdf.Jbig2.readFile
+7.4.11/2 Pdf.Jbig2.step
+7.4.11/3 Pdf.Jbig2.step
+7.4.12/1 Pdf.Jbig2.readProfileSegment
+7.4.12/2 Pdf.Jbig2.step
+7.4.12/3 head
+7.4.12/4 Pdf.Jbig2.readProfileSegment
+7.4.12/5 Pdf.Jbig2.readProfileSegment
+7.4.12/6 Pdf.Jbig2.readProfileSegment
+7.4.12/7 out it is for whoever writes a file, and a reader takes any
+7.4.12/8 Pdf.Jbig2.step
+7.4.12/9 Pdf.Jbig2.step
+7.4.12/10 Pdf.Jbig2.step
+7.4.12/11 Pdf.Jbig2.step
+7.4.12/12 out it is for whoever writes a file, and a reader takes any
+7.4.12/13 reader
+7.4.12/14 reader
+7.4.13/1 Pdf.Jbig2.readTable
+7.4.14/1 Pdf.Jbig2.readExtensionSegment
+7.4.14/2 Pdf.Jbig2.readExtensionSegment
+7.4.14/3 Pdf.Jbig2.readExtensionSegment
+7.4.14/4 Pdf.Jbig2.readExtensionSegment
+7.4.14/5 out it says what others may consider
+7.4.14/6 out it says what others may consider
+7.4.14/7 Pdf.Jbig2.readExtensionSegment
+7.4.14/8 Pdf.Jbig2.readExtensionSegment
+7.4.14/9 out it asks something of tools that check or write documents, or of user agents that are no browser
+7.4.14/10 reader
+7.4.14/11 Pdf.Jbig2.readExtensionSegment
+7.4.14/12 Pdf.Jbig2.readExtensionSegment
+7.4.14/13 reader
+7.4.14/14 reader
+7.4.14/15 reader
+7.4.14/16 reader
+7.4.14/17 Pdf.Jbig2.readExtensionSegment
+7.4.14/18 Pdf.Jbig2.readExtensionSegment
+7.4.15/1 head
+7.4.15.1/1 Pdf.Jbig2.About, Pdf.Jbig2.step
+7.4.15.1/2 Pdf.Jbig2.About, Pdf.Jbig2.step
+7.4.15.1/3 Pdf.Jbig2.About, Pdf.Jbig2.step
+7.4.15.1/4 Pdf.Jbig2.About, Pdf.Jbig2.step
+7.4.15.1/5 Pdf.Jbig2.readRemarks
+7.4.15.1/6 Pdf.Jbig2.readRemarks
+7.4.15.1/7 Pdf.Jbig2.readRemarks
+7.4.15.1/8 Pdf.Jbig2.readRemarks
+7.4.15.1/9 reader
+7.4.15.1/10 Pdf.Jbig2.Gen.Examples.remarks
+7.4.15.1/12 Pdf.Jbig2.Gen.Examples.remarks
+7.4.15.1/13 Pdf.Jbig2.Gen.Examples.remarks
+7.4.15.1/14 Pdf.Jbig2.Gen.Examples.remarks
+7.4.15.2/1 Pdf.Jbig2.readRemarks
+7.4.15.2/2 Pdf.Jbig2.readRemarks
+8.1/1 Pdf.Jbig2.readPage
+8.1/2 Pdf.Jbig2.readPage
+8.1/3 reader
+8.1/4 reader
+8.1/5 reader
+8.1/6 reader
+8.1/7 Pdf.Jbig2.readPage
+8.1/8 reader
+8.1/9 reader
+8.1/10 head
+8.1/11 reader
+8.2/1 Pdf.Jbig2.readPage
+8.2/2 reader
+8.2/3 reader
+8.2/4 reader
+8.2/5 Pdf.Jbig2.PageInfo
+8.2/6 Pdf.Jbig2.Info
+8.2/7 Pdf.Jbig2.PageInfo.allows
+8.2/8 Pdf.Jbig2.PageInfo.allows
+8.2/9 reader
+8.2/10 Pdf.Jbig2.step, Pdf.Jbig2.Info
+8.2/11 Pdf.Jbig2.step, Pdf.Jbig2.Info
+8.2/12 head
+8.2/15 Pdf.Jbig2.Known.draw
+8.2/16 Pdf.Jbig2.Known.draw
+8.2/17 Pdf.Jbig2.Known.draw
+8.2/18 Pdf.Jbig2.readPage
+8.2/19 reader
+8.2/20 reader
+8.2/21 reader
+8.2/22 reader
+8.2/23 reader
+8.2/52 reader
+8.2/53 reader
+8.2/54 reader
+8.2/55 head
+8.2/56 Pdf.Jbig2.step, Pdf.Jbig2.readPage
+8.2/57 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/58 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/59 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/60 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/61 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/62 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/63 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/64 reader
+8.2/65 reader
+8.2/66 Pdf.Jbig2.step
+8.2/67 Pdf.Jbig2.step
+8.2/68 Pdf.Jbig2.step
+8.2/69 Pdf.Jbig2.step
+8.2/70 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/71 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/72 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/73 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/74 Pdf.Jbig2.step
+8.2/82 reader
+8.2/83 reader
+8.2/84 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/85 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/86 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/87 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/88 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/89 Pdf.Jbig2.step, Pdf.Jbig2.Known.draw
+8.2/90 reader
+8.2/91 reader
+8.2/92 reader
+8.2/93 reader
+8.2/94 reader
+8.2/95 reader
+8.2/96 reader
+8.2/97 reader
+8.2/98 reader
+8.2/99 reader
+A/1 reader
+A.1/1 head
+A.1/2 head
+A.1/3 Pdf.Jbig2.Label
+A.1/4 Pdf.Jbig2.Label
+A.1/5 Pdf.Jbig2.Label
+A.1/6 Pdf.Jbig2.Label
+A.1/7 Pdf.Jbig2.Label
+A.1/8 Pdf.Jbig2.Label
+A.1/9 Pdf.Jbig2.Label
+A.1/10 Pdf.Jbig2.Label
+A.1/11 Pdf.Jbig2.Label
+A.1/12 Pdf.Jbig2.Label
+A.1/13 Pdf.Jbig2.Label
+A.1/14 Pdf.Jbig2.Label
+A.1/15 Pdf.Jbig2.Label
+A.1/16 Pdf.Jbig2.Label
+A.1/17 Pdf.Jbig2.integer
+A.1/18 reader
+A.1/19 Pdf.Jbig2.digit
+A.1/20 Pdf.Jbig2.Label.base, Pdf.Jbig2.resetContexts
+A.1/21 Pdf.Jbig2.rangeOf
+A.2/1 Pdf.Jbig2.integer
+A.2/2 Pdf.Jbig2.integer
+A.2/6 Pdf.Jbig2.integer
+A.2/7 Pdf.Jbig2.digit
+A.2/8 head
+A.2/11 Pdf.Jbig2.integer, Pdf.Jbig2.digit
+A.2/12 Pdf.Jbig2.integer, Pdf.Jbig2.digit
+A.2/14 head
+A.2/15 Pdf.Jbig2.digit
+A.2/19 Pdf.Jbig2.digit
+A.2/20 Pdf.Jbig2.digit
+A.2/21 Pdf.Jbig2.integer
+A.2/22 Pdf.Jbig2.Label.labels_are_apart
+A.2/23 head
+A.2/29 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/30 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/31 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/32 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/33 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/34 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/35 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/36 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/37 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/38 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/39 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/40 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/41 Pdf.Jbig2.Gen.Examples.ofWidth
+A.2/42 Pdf.Jbig2.Label.base, Pdf.Jbig2.digit
+A.2/43 reader
+A.3/1 reader
+A.3/2 Pdf.Jbig2.symbolNumber
+A.3/3 Pdf.Jbig2.symbolNumber
+A.3/4 reader
+A.3/5 head
+A.3/12 Pdf.Jbig2.symbolNumber
+A.3/13 Pdf.Jbig2.symbolNumber
+A.3/14 Pdf.Jbig2.symbolNumber
+A.3/16 Pdf.Jbig2.symbolNumber
+A.3/17 Pdf.Jbig2.symbolNumber
+A.3/18 Pdf.Jbig2.resetContexts
+A.3/19 reader
+A.3/20 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/21 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/22 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/23 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/24 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/25 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/26 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/27 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/28 Pdf.Jbig2.Gen.Examples.ofSymbol
+A.3/29 Pdf.Jbig2.resetContexts
+A.3/30 Pdf.Jbig2.resetContexts
+B/1 reader
+B.1/1 reader
+B.1/2 reader
+B.1/3 reader
+B.1/4 Pdf.Jbig2.Gen.Line, Pdf.Jbig2.Table
+B.1/5 Pdf.Jbig2.Table
+B.2/1 head
+B.2/2 Pdf.Jbig2.tableLines
+B.2/3 Pdf.Jbig2.tableLines
+B.2/4 Pdf.Jbig2.Table.read
+B.2/5 Pdf.Jbig2.tableLines
+B.2/6 Pdf.Jbig2.tableLines
+B.2/7 Pdf.Jbig2.tableLines
+B.2/8 head
+B.2/9 Pdf.Jbig2.Gen.Line
+B.2/10 head
+B.2/17 Pdf.Jbig2.tableLines
+B.2/25 Pdf.Jbig2.tableLines
+B.2/30 Pdf.Jbig2.tableLines
+B.2/33 Pdf.Jbig2.tableLines
+B.2/36 Pdf.Jbig2.tableLines
+B.2/39 Pdf.Jbig2.tableLines
+B.2/40 Pdf.Jbig2.tableLines
+B.2/43 Pdf.Jbig2.tableLines
+B.2/46 Pdf.Jbig2.tableLines
+B.2/47 Pdf.Jbig2.tableLines
+B.2/48 Pdf.Jbig2.readTable, Pdf.Jbig2.firstWords, Pdf.Jbig2.Words.of
+B.2.1/1 Pdf.Jbig2.readTable
+B.2.1/2 Pdf.Jbig2.readTable
+B.2.1/3 Pdf.Jbig2.readTable
+B.2.1/4 Pdf.Jbig2.readTable
+B.2.1/5 Pdf.Jbig2.readTable
+B.2.1/6 Pdf.Jbig2.readTable
+B.2.1/7 Pdf.Jbig2.readTable
+B.2.1/8 Pdf.Jbig2.readTable
+B.2.2/1 Pdf.Jbig2.readTable
+B.2.3/1 Pdf.Jbig2.readTable
+B.3/1 Pdf.Jbig2.firstWords, Pdf.Jbig2.Words.of
+B.3/2 Pdf.Jbig2.firstWords, Pdf.Jbig2.Words.of
+B.3/18 Pdf.Jbig2.firstWords, Pdf.Jbig2.Words.of
+B.4/1 head
+B.4/9 Pdf.Jbig2.Table.read
+B.4/13 Pdf.Jbig2.Table.read
+B.4/14 Pdf.Jbig2.Table.read
+B.4/15 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/18 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/19 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/20 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/22 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/23 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/24 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/25 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/26 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/27 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/28 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/29 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/30 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/31 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/32 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/33 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/34 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/36 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/38 Pdf.Jbig2.Gen.Examples.firstTable
+B.4/39 Pdf.Jbig2.Gen.Examples.firstTable
+B.5/1 Pdf.Jbig2.Table.standard
+B.5/2 reader
+B.5/3 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/4 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/5 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/8 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/12 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/16 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/19 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/22 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/25 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/28 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/35 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/38 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/45 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/50 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/57 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/62 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+B.5/65 Pdf.Jbig2.Gen.tables, Pdf.Jbig2.Table.standard
+C/1 reader
+C.1/1 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/1 head
+C.2/2 head
+C.2/3 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/4 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/5 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/6 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/7 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/8 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/9 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/10 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.2/11 Pdf.Jbig2.grays, Pdf.Jbig2.readHalftone
+C.3/1 head
+C.3/2 head
+C.3/3 Pdf.Jbig2.grays
+C.3/4 Pdf.Jbig2.grays
+C.3/5 Pdf.Jbig2.grays
+C.4/1 head
+C.4/2 head
+C.4/3 head
+C.4/4 Pdf.Jbig2.grays
+C.5/1 Pdf.Jbig2.grays
+C.5/2 Pdf.Jbig2.grays
+C.5/5 Pdf.Jbig2.grays
+C.5/6 Pdf.Jbig2.grays
+C.5/7 Pdf.Jbig2.grays
+C.5/8 Pdf.Jbig2.grays
+C.5/9 Pdf.Jbig2.readHalftone
+C.5/10 head
+D/1 reader
+D/2 Pdf.Jbig2.readFile
+D/3 Pdf.Jbig2.segmentsAt
+D/4 out it says what others may consider
+D/5 out it says what others may consider
+D/6 out it says what others may consider
+D.1/1 reader
+D.1/2 reader
+D.1/3 head
+D.1/4 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/5 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/6 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/7 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/8 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/12 Pdf.Jbig2.readFile, Pdf.Jbig2.segmentsAt
+D.1/14 head
+D.2/1 reader
+D.2/2 reader
+D.2/3 reader
+D.2/4 head
+D.2/5 Pdf.Jbig2.readFile, Pdf.Jbig2.headersAt
+D.2/6 Pdf.Jbig2.readFile, Pdf.Jbig2.headersAt
+D.2/7 Pdf.Jbig2.readFile, Pdf.Jbig2.headersAt
+D.2/8 Pdf.Jbig2.readFile, Pdf.Jbig2.headersAt
+D.2/12 Pdf.Jbig2.readFile, Pdf.Jbig2.headersAt
+D.2/14 head
+D.3/1 reader
+D.3/2 Pdf.Jbig2.segmentsAt, Pdf.Jbig2.readPage
+D.3/3 Pdf.Jbig2.readPage
+D.3/4 out it says what others may consider
+D.3/5 out it says what others may consider
+D.3/6 out it says what others may consider
+D.3/7 reader
+D.3/8 reader
+D.3/9 reader
+D.3/10 reader
+D.3/11 reader
+D.3/12 reader
+D.4/1 Pdf.Jbig2.readFileHeader
+D.4/3 head
+D.4/4 head
+D.4.1/2 reader
+D.4.1/3 reader
+D.4.1/4 reader
+D.4.1/5 reader
+D.4.1/6 reader
+D.4.2/1 Pdf.Jbig2.readFileHeader
+D.4.2/2 Pdf.Jbig2.readFileHeader
+D.4.2/3 Pdf.Jbig2.readFileHeader
+D.4.2/4 Pdf.Jbig2.readFileHeader
+D.4.2/5 Pdf.Jbig2.readFileHeader
+D.4.2/6 reader
+D.4.2/7 Pdf.Jbig2.readFileHeader
+D.4.2/8 Pdf.Jbig2.readFileHeader
+D.4.2/9 Pdf.Jbig2.readFileHeader
+D.4.2/10 Pdf.Jbig2.readFileHeader, Pdf.Jbig2.readPages
+D.4.2/11 Pdf.Jbig2.readFileHeader, Pdf.Jbig2.readPages
+D.4.2/12 Pdf.Jbig2.readFileHeader
+D.4.2/13 Pdf.Jbig2.readFileHeader
+D.4.2/14 Pdf.Jbig2.readFileHeader
+D.4.3/1 Pdf.Jbig2.readFileHeader
+D.4.3/2 Pdf.Jbig2.readPages
+E/1 reader
+E/2 reader
+E/3 reader
+E/4 Pdf.Jbig2.decision, Pdf.Jbig2.Encode.decision
+E/5 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+E.1/1 head
+E.1/2 Pdf.Jbig2.Encode.decision
+E.1/3 Pdf.Jbig2.Ways
+E.1/4 Pdf.Jbig2.Label.base, Pdf.Jbig2.estimateOf
+E.1/5 reader
+E.1/7 reader
+E.1.1/1 reader
+E.1.1/2 reader
+E.1.1/3 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.1/4 Pdf.Jbig2.Encode.decision
+E.1.1/5 Pdf.Jbig2.Estimate, Pdf.Jbig2.estimateOf
+E.1.1/6 Pdf.Jbig2.Estimate, Pdf.Jbig2.estimateOf
+E.1.1/7 reader
+E.1.1/8 reader
+E.1.1/9 reader
+E.1.1/10 reader
+E.1.1/11 reader
+E.1.2/1 reader
+E.1.2/2 Pdf.Jbig2.Encode.renormalize
+E.1.2/3 Pdf.Jbig2.Encode.renormalize
+E.1.2/4 Pdf.Jbig2.Encode.byteOut
+E.1.2/5 Pdf.Jbig2.Encode.byteOut
+E.1.2/6 reader
+E.1.2/7 reader
+E.1.2/8 reader
+E.1.2/9 reader
+E.1.2/10 reader
+E.1.2/11 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/12 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/13 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/14 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/15 Pdf.Jbig2.Encode.renormalize
+E.1.2/16 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/17 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/18 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/19 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision
+E.1.2/20 Pdf.Jbig2.Encode.decision
+E.1.2/21 reader
+E.1.2/22 reader
+E.2/1 Pdf.Jbig2.Encode.output
+E.2/2 Pdf.Jbig2.Encode.output
+E.2/3 Pdf.Jbig2.Encode.output
+E.2/4 Pdf.Jbig2.Encode.Coder
+E.2/5 Pdf.Jbig2.Encode.finish
+E.2/6 Pdf.Jbig2.Encode.finish
+E.2/8 head
+E.2.1/1 head
+E.2.1/5 Pdf.Jbig2.Encode.Coder
+E.2.1/6 Pdf.Jbig2.Encode.Coder
+E.2.1/7 Pdf.Jbig2.Encode.Coder
+E.2.1/8 head
+E.2.2/1 Pdf.Jbig2.Encode.decision
+E.2.2/2 Pdf.Jbig2.Encode.decision
+E.2.2/3 reader
+E.2.3/1 Pdf.Jbig2.Encode.decision
+E.2.3/2 head
+E.2.3/3 head
+E.2.3/4 Pdf.Jbig2.Estimate, Pdf.Jbig2.estimateOf
+E.2.3/5 Pdf.Jbig2.Estimate, Pdf.Jbig2.estimateOf
+E.2.3/7 head
+E.2.3/9 head
+E.2.3/11 head
+E.2.4/1 Pdf.Jbig2.Encode.decision
+E.2.4/2 Pdf.Jbig2.Encode.decision
+E.2.4/3 Pdf.Jbig2.Encode.decision
+E.2.4/4 Pdf.Jbig2.Encode.decision
+E.2.4/5 Pdf.Jbig2.Encode.decision
+E.2.4/6 Pdf.Jbig2.Encode.decision
+E.2.4/7 Pdf.Jbig2.Encode.decision
+E.2.4/9 head
+E.2.4/10 Pdf.Jbig2.Encode.decision
+E.2.4/11 Pdf.Jbig2.Encode.decision
+E.2.4/12 Pdf.Jbig2.Encode.decision
+E.2.4/13 Pdf.Jbig2.Encode.decision
+E.2.4/15 head
+E.2.5/1 Pdf.Jbig2.Gen.estimates, Pdf.Jbig2.estimates
+E.2.5/2 Pdf.Jbig2.Gen.estimates, Pdf.Jbig2.estimates
+E.2.5/3 Pdf.Jbig2.Gen.estimates, Pdf.Jbig2.estimates; issue jbig2-tables-and-steps
+E.2.5/4 Pdf.Jbig2.estimates
+E.2.5/5 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/6 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/7 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/8 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/9 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/10 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/11 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/12 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/13 Pdf.Jbig2.Encode.decision, Pdf.Jbig2.decision, Pdf.Jbig2.estimates
+E.2.5/14 reader
+E.2.6/1 reader
+E.2.6/2 Pdf.Jbig2.Encode.renormalize
+E.2.6/3 Pdf.Jbig2.Encode.renormalize
+E.2.6/4 Pdf.Jbig2.Encode.renormalize
+E.2.6/5 Pdf.Jbig2.Encode.renormalize
+E.2.6/6 head
+E.2.7/1 Pdf.Jbig2.Encode.byteOut
+E.2.7/2 Pdf.Jbig2.Encode.byteOut
+E.2.7/3 reader
+E.2.7/4 Pdf.Jbig2.Encode.byteOut
+E.2.7/5 Pdf.Jbig2.Encode.byteOut
+E.2.7/6 Pdf.Jbig2.Encode.byteOut
+E.2.7/7 Pdf.Jbig2.Encode.byteOut
+E.2.7/8 Pdf.Jbig2.Encode.byteOut
+E.2.7/10 head
+E.2.8/1 Pdf.Jbig2.Encode.start
+E.2.8/2 Pdf.Jbig2.Encode.start
+E.2.8/3 Pdf.Jbig2.Encode.start
+E.2.8/4 Pdf.Jbig2.Encode.start
+E.2.8/5 Pdf.Jbig2.Encode.start
+E.2.8/6 Pdf.Jbig2.Encode.start
+E.2.8/7 Pdf.Jbig2.Encode.start
+E.2.9/1 Pdf.Jbig2.Encode.finish
+E.2.9/2 Pdf.Jbig2.Encode.finish
+E.2.9/3 Pdf.Jbig2.Encode.finish
+E.2.9/4 Pdf.Jbig2.Encode.finish
+E.2.9/5 Pdf.Jbig2.Encode.finish
+E.2.9/6 Pdf.Jbig2.Encode.finish
+E.2.9/7 Pdf.Jbig2.Encode.finish
+E.2.9/8 Pdf.Jbig2.Encode.finish
+E.2.9/9 Pdf.Jbig2.Encode.finish
+E.2.10/1 out it is for whoever writes a file, and a reader takes any
+E.2.10/2 out it is for whoever writes a file, and a reader takes any
+E.2.10/3 out it is for whoever writes a file, and a reader takes any
+E.2.10/4 out it is for whoever writes a file, and a reader takes any
+E.2.10/5 Pdf.Jbig2.byteAt, Pdf.Jbig2.byteIn
+E.2.10/7 head
+E.2.10/9 head
+E.3/1 head
+E.3/2 reader
+E.3/3 reader
+E.3/4 Pdf.Jbig2.startCoder
+E.3/5 Pdf.Jbig2.decision
+E.3/6 Pdf.Jbig2.decision
+E.3/7 Pdf.Jbig2.decision
+E.3/8 Pdf.Jbig2.decision
+E.3/10 head
+E.3/12 head
+E.3/14 head
+E.3/16 head
+E.3.1/1 head
+E.3.1/5 Pdf.Jbig2.State
+E.3.1/6 Pdf.Jbig2.decision
+E.3.1/7 Pdf.Jbig2.byteIn
+E.3.1/8 head
+E.3.1/9 reader
+E.3.1/10 reader
+E.3.2/1 Pdf.Jbig2.decision
+E.3.2/2 reader
+E.3.2/3 reader
+E.3.2/4 Pdf.Jbig2.decision
+E.3.2/5 Pdf.Jbig2.decision
+E.3.2/6 Pdf.Jbig2.decision
+E.3.2/7 Pdf.Jbig2.decision
+E.3.2/8 Pdf.Jbig2.decision
+E.3.2/9 Pdf.Jbig2.decision
+E.3.2/10 Pdf.Jbig2.decision
+E.3.2/11 Pdf.Jbig2.decision
+E.3.2/12 Pdf.Jbig2.decision
+E.3.2/13 Pdf.Jbig2.decision
+E.3.2/14 Pdf.Jbig2.decision
+E.3.2/15 Pdf.Jbig2.decision
+E.3.2/16 Pdf.Jbig2.decision
+E.3.2/17 Pdf.Jbig2.decision
+E.3.2/18 Pdf.Jbig2.decision
+E.3.2/19 Pdf.Jbig2.decision
+E.3.3/1 Pdf.Jbig2.renormalize
+E.3.3/2 Pdf.Jbig2.renormalize
+E.3.3/3 Pdf.Jbig2.renormalize
+E.3.3/4 Pdf.Jbig2.renormalize
+E.3.4/1 Pdf.Jbig2.byteIn
+E.3.4/2 Pdf.Jbig2.byteIn
+E.3.4/3 Pdf.Jbig2.byteIn
+E.3.4/4 Pdf.Jbig2.byteIn
+E.3.4/5 Pdf.Jbig2.byteIn
+E.3.4/6 Pdf.Jbig2.byteIn
+E.3.4/7 Pdf.Jbig2.byteIn
+E.3.4/8 Pdf.Jbig2.byteIn
+E.3.4/9 Pdf.Jbig2.byteIn, Pdf.Jbig2.byteAt
+E.3.4/10 Pdf.Jbig2.byteIn, Pdf.Jbig2.byteAt
+E.3.4/11 Pdf.Jbig2.byteIn
+E.3.4/12 Pdf.Jbig2.byteIn
+E.3.4/13 Pdf.Jbig2.byteIn
+E.3.4/15 head
+E.3.4/17 head
+E.3.4/19 head
+E.3.4/21 head
+E.3.4/23 head
+E.3.5/1 Pdf.Jbig2.startCoder
+E.3.5/2 head
+E.3.5/4 head
+E.3.5/5 Pdf.Jbig2.startCoder
+E.3.5/6 Pdf.Jbig2.startCoder
+E.3.5/7 Pdf.Jbig2.startCoder
+E.3.6/1 Pdf.Jbig2.byteAt
+E.3.6/2 reader
+E.3.6/3 reader
+E.3.6/4 reader
+E.3.7/1 Pdf.Jbig2.resetContexts
+E.3.7/2 Pdf.Jbig2.resetContexts
+E.3.7/3 Pdf.Jbig2.readTextSegment, Pdf.Jbig2.resetContexts
+E.3.8/1 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.resetContexts, Pdf.Jbig2.Kept
+E.3.8/2 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.resetContexts, Pdf.Jbig2.Kept
+E.3.8/3 Pdf.Jbig2.readSymbolSegment, Pdf.Jbig2.resetContexts, Pdf.Jbig2.Kept
+F/1 reader
+F/2 Pdf.Jbig2.readPage
+F/3 Pdf.Jbig2.readPage
+F/4 head
+F/5 out it says what others may consider
+F/6 out it says what others may consider
+F/7 out it says what others may consider
+F/8 out it says what others may consider
+F/9 reader
+F/12 out it is for whoever writes a file, and a reader takes any
+F/15 out it is for whoever writes a file, and a reader takes any
+F/16 out it is for whoever writes a file, and a reader takes any
+F/19 out it is for whoever writes a file, and a reader takes any
+F/20 out it is for whoever writes a file, and a reader takes any
+F/22 out it is for whoever writes a file, and a reader takes any
+F/23 out it is for whoever writes a file, and a reader takes any
+F/24 out it is for whoever writes a file, and a reader takes any
+F/25 out it is for whoever writes a file, and a reader takes any
+F/29 out it is for whoever writes a file, and a reader takes any
+F/30 out it is for whoever writes a file, and a reader takes any
+F/33 out it is for whoever writes a file, and a reader takes any
+F/34 out it is for whoever writes a file, and a reader takes any
+F/35 out it is for whoever writes a file, and a reader takes any
+F/36 out it is for whoever writes a file, and a reader takes any
+F/37 out it is for whoever writes a file, and a reader takes any
+F/38 out it is for whoever writes a file, and a reader takes any
+F/40 out it is for whoever writes a file, and a reader takes any
+F/41 out it is for whoever writes a file, and a reader takes any
+F/42 out it is for whoever writes a file, and a reader takes any
+F/43 out it is for whoever writes a file, and a reader takes any
+F/44 out it is for whoever writes a file, and a reader takes any
+F/45 out it is for whoever writes a file, and a reader takes any
+F/46 out it is for whoever writes a file, and a reader takes any
+F/47 out it is for whoever writes a file, and a reader takes any
+F/48 out it is for whoever writes a file, and a reader takes any
+F/49 reader
+G/1 reader
+G/2 reader
+G/3 reader
+G/4 out it says what others may consider
+G/5 out it says what others may consider
+G/6 out it says what others may consider
+G/7 out it says what others may consider
+G/8 out it says what others may consider
+G/9 out it says what others may consider
+G/10 out it says what others may consider
+G/11 out it says what others may consider
+G/12 out it says what others may consider
+G/13 out it says what others may consider
+H/1 reader
+H.1/1 reader
+H.1/2 reader
+H.1/3 reader
+H.1/4 reader
+H.1/5 reader
+H.1/6 reader
+H.1/7 Pdf.Jbig2.Gen.Examples.stream
+H.1/8 Pdf.Jbig2.Gen.Examples.stream
+H.1/9 Pdf.Jbig2.Gen.Examples.stream
+H.1/10 Pdf.Jbig2.Gen.Examples.stream
+H.1/11 Pdf.Jbig2.Gen.Examples.stream
+H.1/12 Pdf.Jbig2.Gen.Examples.stream
+H.1/13 Pdf.Jbig2.Gen.Examples.stream
+H.1/14 Pdf.Jbig2.Gen.Examples.stream
+H.1/15 Pdf.Jbig2.Gen.Examples.stream
+H.1/16 Pdf.Jbig2.Gen.Examples.stream
+H.1/17 reader
+H.1/18 reader
+H.1/19 Pdf.Jbig2.Gen.Examples.stream
+H.1/20 Pdf.Jbig2.Gen.Examples.stream
+H.1/21 Pdf.Jbig2.Gen.Examples.stream
+H.1/22 Pdf.Jbig2.Gen.Examples.stream
+H.1/23 Pdf.Jbig2.Gen.Examples.stream
+H.1/24 Pdf.Jbig2.Gen.Examples.stream
+H.1/25 Pdf.Jbig2.Gen.Examples.stream
+H.1/26 Pdf.Jbig2.Gen.Examples.stream
+H.1/27 Pdf.Jbig2.Gen.Examples.stream
+H.1/28 Pdf.Jbig2.Gen.Examples.stream
+H.1/29 Pdf.Jbig2.Gen.Examples.stream
+H.1/30 Pdf.Jbig2.Gen.Examples.stream
+H.1/31 Pdf.Jbig2.Gen.Examples.stream
+H.1/32 Pdf.Jbig2.Gen.Examples.stream
+H.1/33 Pdf.Jbig2.Gen.Examples.stream
+H.1/34 Pdf.Jbig2.Gen.Examples.stream
+H.1/35 Pdf.Jbig2.Gen.Examples.stream
+H.1/36 Pdf.Jbig2.Gen.Examples.stream
+H.1/37 Pdf.Jbig2.Gen.Examples.stream
+H.1/38 Pdf.Jbig2.Gen.Examples.stream
+H.1/39 Pdf.Jbig2.Gen.Examples.stream
+H.1/40 Pdf.Jbig2.Gen.Examples.stream
+H.1/41 Pdf.Jbig2.Gen.Examples.stream
+H.1/42 Pdf.Jbig2.Gen.Examples.stream
+H.1/43 Pdf.Jbig2.Gen.Examples.stream
+H.1/44 Pdf.Jbig2.Gen.Examples.stream
+H.1/45 Pdf.Jbig2.Gen.Examples.stream
+H.1/46 Pdf.Jbig2.Gen.Examples.stream
+H.1/47 Pdf.Jbig2.Gen.Examples.stream
+H.1/48 Pdf.Jbig2.Gen.Examples.stream
+H.1/49 Pdf.Jbig2.Gen.Examples.stream
+H.1/50 Pdf.Jbig2.Gen.Examples.stream
+H.1/51 Pdf.Jbig2.Gen.Examples.stream
+H.1/52 Pdf.Jbig2.Gen.Examples.stream
+H.1/53 Pdf.Jbig2.Gen.Examples.stream
+H.1/54 Pdf.Jbig2.Gen.Examples.stream
+H.1/55 Pdf.Jbig2.Gen.Examples.stream
+H.1/56 Pdf.Jbig2.Gen.Examples.stream
+H.1/57 Pdf.Jbig2.Gen.Examples.stream
+H.1/58 Pdf.Jbig2.Gen.Examples.stream
+H.1/59 Pdf.Jbig2.Gen.Examples.stream
+H.1/60 Pdf.Jbig2.Gen.Examples.stream
+H.1/61 Pdf.Jbig2.Gen.Examples.stream
+H.1/62 Pdf.Jbig2.Gen.Examples.stream
+H.1/63 Pdf.Jbig2.Gen.Examples.stream
+H.1/64 Pdf.Jbig2.Gen.Examples.stream
+H.1/65 Pdf.Jbig2.Gen.Examples.stream
+H.1/66 Pdf.Jbig2.Gen.Examples.stream
+H.1/67 Pdf.Jbig2.Gen.Examples.stream
+H.1/68 Pdf.Jbig2.Gen.Examples.stream
+H.1/69 Pdf.Jbig2.Gen.Examples.stream
+H.1/70 Pdf.Jbig2.Gen.Examples.stream
+H.1/71 Pdf.Jbig2.Gen.Examples.stream
+H.1/72 Pdf.Jbig2.Gen.Examples.stream
+H.1/73 Pdf.Jbig2.Gen.Examples.stream
+H.1/74 Pdf.Jbig2.Gen.Examples.stream
+H.1/75 Pdf.Jbig2.Gen.Examples.stream
+H.1/76 Pdf.Jbig2.Gen.Examples.stream
+H.1/77 Pdf.Jbig2.Gen.Examples.stream
+H.1/78 Pdf.Jbig2.Gen.Examples.stream
+H.1/79 Pdf.Jbig2.Gen.Examples.stream
+H.1/80 Pdf.Jbig2.Gen.Examples.stream
+H.1/81 Pdf.Jbig2.Gen.Examples.stream
+H.1/82 Pdf.Jbig2.Gen.Examples.stream
+H.1/83 Pdf.Jbig2.Gen.Examples.stream
+H.1/84 Pdf.Jbig2.Gen.Examples.stream
+H.1/85 Pdf.Jbig2.Gen.Examples.stream
+H.1/86 Pdf.Jbig2.Gen.Examples.stream
+H.1/87 Pdf.Jbig2.Gen.Examples.stream
+H.1/88 Pdf.Jbig2.Gen.Examples.stream
+H.1/89 Pdf.Jbig2.Gen.Examples.stream
+H.1/90 Pdf.Jbig2.Gen.Examples.stream
+H.1/91 Pdf.Jbig2.Gen.Examples.stream
+H.1/92 Pdf.Jbig2.Gen.Examples.stream
+H.1/93 Pdf.Jbig2.Gen.Examples.stream
+H.1/94 Pdf.Jbig2.Gen.Examples.stream
+H.1/95 Pdf.Jbig2.Gen.Examples.stream
+H.1/96 Pdf.Jbig2.Gen.Examples.stream
+H.1/97 Pdf.Jbig2.Gen.Examples.stream
+H.1/98 Pdf.Jbig2.Gen.Examples.stream
+H.1/99 Pdf.Jbig2.Gen.Examples.stream
+H.1/100 Pdf.Jbig2.Gen.Examples.stream
+H.1/101 Pdf.Jbig2.Gen.Examples.stream
+H.1/102 Pdf.Jbig2.Gen.Examples.stream
+H.1/103 Pdf.Jbig2.Gen.Examples.stream
+H.1/104 Pdf.Jbig2.Gen.Examples.stream
+H.1/105 Pdf.Jbig2.Gen.Examples.stream
+H.1/106 Pdf.Jbig2.Gen.Examples.stream
+H.1/107 Pdf.Jbig2.Gen.Examples.stream
+H.1/108 Pdf.Jbig2.Gen.Examples.stream
+H.1/109 Pdf.Jbig2.Gen.Examples.stream
+H.1/110 Pdf.Jbig2.Gen.Examples.stream
+H.1/111 Pdf.Jbig2.Gen.Examples.stream
+H.1/112 Pdf.Jbig2.Gen.Examples.stream
+H.1/113 Pdf.Jbig2.Gen.Examples.stream
+H.1/114 Pdf.Jbig2.Gen.Examples.stream
+H.1/115 Pdf.Jbig2.Gen.Examples.stream
+H.1/116 Pdf.Jbig2.Gen.Examples.stream
+H.1/117 Pdf.Jbig2.Gen.Examples.stream
+H.1/118 Pdf.Jbig2.Gen.Examples.stream
+H.1/119 Pdf.Jbig2.Gen.Examples.stream
+H.1/120 Pdf.Jbig2.Gen.Examples.stream
+H.1/121 Pdf.Jbig2.Gen.Examples.stream
+H.1/122 Pdf.Jbig2.Gen.Examples.stream
+H.1/123 Pdf.Jbig2.Gen.Examples.stream
+H.1/124 Pdf.Jbig2.Gen.Examples.stream
+H.1/125 Pdf.Jbig2.Gen.Examples.stream
+H.1/126 Pdf.Jbig2.Gen.Examples.stream
+H.1/127 Pdf.Jbig2.Gen.Examples.stream
+H.1/128 Pdf.Jbig2.Gen.Examples.stream
+H.1/129 Pdf.Jbig2.Gen.Examples.stream
+H.1/130 Pdf.Jbig2.Gen.Examples.stream
+H.1/131 Pdf.Jbig2.Gen.Examples.stream
+H.1/132 Pdf.Jbig2.Gen.Examples.stream
+H.1/133 Pdf.Jbig2.Gen.Examples.stream
+H.1/134 Pdf.Jbig2.Gen.Examples.stream
+H.1/135 Pdf.Jbig2.Gen.Examples.stream
+H.1/136 Pdf.Jbig2.Gen.Examples.stream
+H.1/137 Pdf.Jbig2.Gen.Examples.stream
+H.1/138 Pdf.Jbig2.Gen.Examples.stream
+H.1/139 Pdf.Jbig2.Gen.Examples.stream
+H.1/140 Pdf.Jbig2.Gen.Examples.stream
+H.1/141 Pdf.Jbig2.Gen.Examples.stream
+H.1/142 Pdf.Jbig2.Gen.Examples.stream
+H.1/143 Pdf.Jbig2.Gen.Examples.stream
+H.1/144 Pdf.Jbig2.Gen.Examples.stream
+H.1/145 Pdf.Jbig2.Gen.Examples.stream
+H.1/146 Pdf.Jbig2.Gen.Examples.stream
+H.1/147 Pdf.Jbig2.Gen.Examples.stream
+H.1/148 Pdf.Jbig2.Gen.Examples.stream
+H.1/149 Pdf.Jbig2.Gen.Examples.stream
+H.1/150 Pdf.Jbig2.Gen.Examples.stream
+H.1/151 Pdf.Jbig2.Gen.Examples.stream
+H.1/152 Pdf.Jbig2.Gen.Examples.stream
+H.1/153 Pdf.Jbig2.Gen.Examples.stream
+H.1/154 Pdf.Jbig2.Gen.Examples.stream
+H.1/155 Pdf.Jbig2.Gen.Examples.stream
+H.1/156 Pdf.Jbig2.Gen.Examples.stream
+H.1/157 Pdf.Jbig2.Gen.Examples.stream
+H.1/158 Pdf.Jbig2.Gen.Examples.stream
+H.1/159 Pdf.Jbig2.Gen.Examples.stream
+H.1/160 Pdf.Jbig2.Gen.Examples.stream
+H.1/161 Pdf.Jbig2.Gen.Examples.stream
+H.1/162 Pdf.Jbig2.Gen.Examples.stream
+H.1/163 Pdf.Jbig2.Gen.Examples.stream
+H.1/164 Pdf.Jbig2.Gen.Examples.stream
+H.1/165 Pdf.Jbig2.Gen.Examples.stream
+H.1/166 Pdf.Jbig2.Gen.Examples.stream
+H.1/167 Pdf.Jbig2.Gen.Examples.stream
+H.1/168 Pdf.Jbig2.Gen.Examples.stream
+H.1/169 Pdf.Jbig2.Gen.Examples.stream
+H.1/170 Pdf.Jbig2.Gen.Examples.stream
+H.1/171 Pdf.Jbig2.Gen.Examples.stream
+H.1/172 Pdf.Jbig2.Gen.Examples.stream
+H.1/173 Pdf.Jbig2.Gen.Examples.stream
+H.1/174 Pdf.Jbig2.Gen.Examples.stream
+H.1/175 Pdf.Jbig2.Gen.Examples.stream
+H.1/176 Pdf.Jbig2.Gen.Examples.stream
+H.1/177 Pdf.Jbig2.Gen.Examples.stream
+H.1/178 Pdf.Jbig2.Gen.Examples.stream
+H.1/179 Pdf.Jbig2.Gen.Examples.stream
+H.1/180 Pdf.Jbig2.Gen.Examples.stream
+H.1/181 Pdf.Jbig2.Gen.Examples.stream
+H.1/182 Pdf.Jbig2.Gen.Examples.stream
+H.1/183 Pdf.Jbig2.Gen.Examples.stream
+H.1/184 Pdf.Jbig2.Gen.Examples.stream
+H.1/185 Pdf.Jbig2.Gen.Examples.stream
+H.1/186 Pdf.Jbig2.Gen.Examples.stream
+H.1/187 Pdf.Jbig2.Gen.Examples.stream
+H.1/188 Pdf.Jbig2.Gen.Examples.stream
+H.1/189 Pdf.Jbig2.Gen.Examples.stream
+H.1/190 Pdf.Jbig2.Gen.Examples.stream
+H.1/191 Pdf.Jbig2.Gen.Examples.stream
+H.1/192 Pdf.Jbig2.Gen.Examples.stream
+H.1/193 Pdf.Jbig2.Gen.Examples.stream
+H.1/194 Pdf.Jbig2.Gen.Examples.stream
+H.1/195 Pdf.Jbig2.Gen.Examples.stream
+H.1/196 Pdf.Jbig2.Gen.Examples.stream
+H.1/197 Pdf.Jbig2.Gen.Examples.stream
+H.1/198 Pdf.Jbig2.Gen.Examples.stream
+H.1/199 Pdf.Jbig2.Gen.Examples.stream
+H.1/200 Pdf.Jbig2.Gen.Examples.stream
+H.1/201 Pdf.Jbig2.Gen.Examples.stream
+H.1/202 Pdf.Jbig2.Gen.Examples.stream
+H.1/203 Pdf.Jbig2.Gen.Examples.stream
+H.1/204 Pdf.Jbig2.Gen.Examples.stream
+H.1/205 Pdf.Jbig2.Gen.Examples.stream
+H.1/206 Pdf.Jbig2.Gen.Examples.stream
+H.1/207 Pdf.Jbig2.Gen.Examples.stream
+H.1/208 Pdf.Jbig2.Gen.Examples.stream
+H.1/209 Pdf.Jbig2.Gen.Examples.stream
+H.1/210 Pdf.Jbig2.Gen.Examples.stream
+H.1/211 Pdf.Jbig2.Gen.Examples.stream
+H.1/212 Pdf.Jbig2.Gen.Examples.stream
+H.1/213 Pdf.Jbig2.Gen.Examples.stream
+H.1/214 Pdf.Jbig2.Gen.Examples.stream
+H.1/215 Pdf.Jbig2.Gen.Examples.stream
+H.1/216 Pdf.Jbig2.Gen.Examples.stream
+H.1/217 Pdf.Jbig2.Gen.Examples.stream
+H.1/218 Pdf.Jbig2.Gen.Examples.stream
+H.1/219 Pdf.Jbig2.Gen.Examples.stream
+H.1/220 Pdf.Jbig2.Gen.Examples.stream
+H.1/221 Pdf.Jbig2.Gen.Examples.stream
+H.1/222 Pdf.Jbig2.Gen.Examples.stream
+H.1/223 Pdf.Jbig2.Gen.Examples.stream
+H.1/224 Pdf.Jbig2.Gen.Examples.stream
+H.1/225 Pdf.Jbig2.Gen.Examples.stream
+H.1/226 Pdf.Jbig2.Gen.Examples.stream
+H.1/227 Pdf.Jbig2.Gen.Examples.stream
+H.1/228 Pdf.Jbig2.Gen.Examples.stream
+H.1/229 Pdf.Jbig2.Gen.Examples.stream
+H.1/230 Pdf.Jbig2.Gen.Examples.stream
+H.1/231 Pdf.Jbig2.Gen.Examples.stream
+H.1/232 Pdf.Jbig2.Gen.Examples.stream
+H.1/233 Pdf.Jbig2.Gen.Examples.stream
+H.1/234 Pdf.Jbig2.Gen.Examples.stream
+H.1/235 Pdf.Jbig2.Gen.Examples.stream
+H.1/236 Pdf.Jbig2.Gen.Examples.stream
+H.1/237 Pdf.Jbig2.Gen.Examples.stream
+H.1/238 Pdf.Jbig2.Gen.Examples.stream
+H.1/239 Pdf.Jbig2.Gen.Examples.stream
+H.1/240 Pdf.Jbig2.Gen.Examples.stream
+H.1/241 Pdf.Jbig2.Gen.Examples.stream
+H.1/242 Pdf.Jbig2.Gen.Examples.stream
+H.1/243 Pdf.Jbig2.Gen.Examples.stream
+H.1/244 Pdf.Jbig2.Gen.Examples.stream
+H.1/245 Pdf.Jbig2.Gen.Examples.stream
+H.1/246 Pdf.Jbig2.Gen.Examples.stream
+H.1/247 Pdf.Jbig2.Gen.Examples.stream
+H.1/248 Pdf.Jbig2.Gen.Examples.stream
+H.1/249 Pdf.Jbig2.Gen.Examples.stream
+H.1/250 Pdf.Jbig2.Gen.Examples.stream
+H.1/251 Pdf.Jbig2.Gen.Examples.stream
+H.1/252 Pdf.Jbig2.Gen.Examples.stream
+H.1/253 Pdf.Jbig2.Gen.Examples.stream
+H.1/254 Pdf.Jbig2.Gen.Examples.stream
+H.1/255 Pdf.Jbig2.Gen.Examples.stream
+H.1/256 Pdf.Jbig2.Gen.Examples.stream
+H.1/257 Pdf.Jbig2.Gen.Examples.stream
+H.1/258 Pdf.Jbig2.Gen.Examples.stream
+H.1/259 Pdf.Jbig2.Gen.Examples.stream
+H.1/260 Pdf.Jbig2.Gen.Examples.stream
+H.1/261 Pdf.Jbig2.Gen.Examples.stream
+H.1/262 Pdf.Jbig2.Gen.Examples.stream; issue jbig2-tables-and-steps
+H.1/263 Pdf.Jbig2.Gen.Examples.stream
+H.1/264 Pdf.Jbig2.Gen.Examples.stream
+H.1/265 Pdf.Jbig2.Gen.Examples.stream
+H.1/266 Pdf.Jbig2.Gen.Examples.stream
+H.1/267 Pdf.Jbig2.Gen.Examples.stream
+H.1/268 Pdf.Jbig2.Gen.Examples.stream
+H.1/269 Pdf.Jbig2.Gen.Examples.stream
+H.1/270 Pdf.Jbig2.Gen.Examples.stream
+H.1/271 Pdf.Jbig2.Gen.Examples.stream
+H.1/272 Pdf.Jbig2.Gen.Examples.stream
+H.1/273 Pdf.Jbig2.Gen.Examples.stream
+H.1/274 Pdf.Jbig2.Gen.Examples.stream
+H.1/275 Pdf.Jbig2.Gen.Examples.stream
+H.1/276 Pdf.Jbig2.Gen.Examples.stream
+H.1/277 Pdf.Jbig2.Gen.Examples.stream
+H.1/278 Pdf.Jbig2.Gen.Examples.stream
+H.1/279 Pdf.Jbig2.Gen.Examples.stream
+H.1/280 Pdf.Jbig2.Gen.Examples.stream
+H.1/281 Pdf.Jbig2.Gen.Examples.stream
+H.1/282 Pdf.Jbig2.Gen.Examples.stream
+H.1/283 Pdf.Jbig2.Gen.Examples.stream
+H.1/284 Pdf.Jbig2.Gen.Examples.stream
+H.1/285 Pdf.Jbig2.Gen.Examples.stream
+H.1/286 Pdf.Jbig2.Gen.Examples.stream
+H.1/287 Pdf.Jbig2.Gen.Examples.stream
+H.1/288 Pdf.Jbig2.Gen.Examples.stream
+H.1/289 Pdf.Jbig2.Gen.Examples.stream
+H.1/290 Pdf.Jbig2.Gen.Examples.stream
+H.1/291 Pdf.Jbig2.Gen.Examples.stream
+H.1/292 Pdf.Jbig2.Gen.Examples.stream
+H.1/293 Pdf.Jbig2.Gen.Examples.stream
+H.1/294 Pdf.Jbig2.Gen.Examples.stream
+H.1/295 Pdf.Jbig2.Gen.Examples.stream
+H.1/296 Pdf.Jbig2.Gen.Examples.stream
+H.1/297 Pdf.Jbig2.Gen.Examples.stream
+H.1/298 Pdf.Jbig2.Gen.Examples.stream
+H.1/299 Pdf.Jbig2.Gen.Examples.stream
+H.1/300 Pdf.Jbig2.Gen.Examples.stream
+H.1/301 Pdf.Jbig2.Gen.Examples.stream
+H.1/302 Pdf.Jbig2.Gen.Examples.stream
+H.1/303 Pdf.Jbig2.Gen.Examples.stream
+H.1/304 Pdf.Jbig2.Gen.Examples.stream
+H.1/305 Pdf.Jbig2.Gen.Examples.stream
+H.1/306 Pdf.Jbig2.Gen.Examples.stream
+H.1/307 Pdf.Jbig2.Gen.Examples.stream
+H.1/308 Pdf.Jbig2.Gen.Examples.stream
+H.1/309 Pdf.Jbig2.Gen.Examples.stream
+H.1/310 Pdf.Jbig2.Gen.Examples.stream
+H.1/311 Pdf.Jbig2.Gen.Examples.stream
+H.1/312 Pdf.Jbig2.Gen.Examples.stream
+H.1/313 Pdf.Jbig2.Gen.Examples.stream
+H.1/314 Pdf.Jbig2.Gen.Examples.stream
+H.1/315 Pdf.Jbig2.Gen.Examples.stream
+H.1/316 Pdf.Jbig2.Gen.Examples.stream
+H.1/317 Pdf.Jbig2.Gen.Examples.stream
+H.1/318 Pdf.Jbig2.Gen.Examples.stream
+H.1/319 Pdf.Jbig2.Gen.Examples.stream
+H.1/320 Pdf.Jbig2.Gen.Examples.stream
+H.1/321 Pdf.Jbig2.Gen.Examples.stream
+H.1/322 Pdf.Jbig2.Gen.Examples.stream
+H.1/323 Pdf.Jbig2.Gen.Examples.stream
+H.1/324 Pdf.Jbig2.Gen.Examples.stream
+H.1/325 Pdf.Jbig2.Gen.Examples.stream
+H.1/326 Pdf.Jbig2.Gen.Examples.stream
+H.1/327 Pdf.Jbig2.Gen.Examples.stream
+H.1/328 Pdf.Jbig2.Gen.Examples.stream
+H.1/329 Pdf.Jbig2.Gen.Examples.stream
+H.1/330 Pdf.Jbig2.Gen.Examples.stream
+H.1/331 Pdf.Jbig2.Gen.Examples.stream
+H.1/332 Pdf.Jbig2.Gen.Examples.stream
+H.1/333 Pdf.Jbig2.Gen.Examples.stream
+H.1/334 Pdf.Jbig2.Gen.Examples.stream
+H.1/335 Pdf.Jbig2.Gen.Examples.stream
+H.1/336 Pdf.Jbig2.Gen.Examples.stream
+H.1/337 Pdf.Jbig2.Gen.Examples.stream
+H.1/338 Pdf.Jbig2.Gen.Examples.stream
+H.1/339 Pdf.Jbig2.Gen.Examples.stream
+H.1/340 Pdf.Jbig2.Gen.Examples.stream
+H.1/341 Pdf.Jbig2.Gen.Examples.stream
+H.1/342 Pdf.Jbig2.Gen.Examples.stream
+H.1/343 Pdf.Jbig2.Gen.Examples.stream
+H.1/344 Pdf.Jbig2.Gen.Examples.stream
+H.1/345 Pdf.Jbig2.Gen.Examples.stream
+H.1/346 Pdf.Jbig2.Gen.Examples.stream
+H.1/347 Pdf.Jbig2.Gen.Examples.stream
+H.1/348 Pdf.Jbig2.Gen.Examples.stream
+H.1/349 Pdf.Jbig2.Gen.Examples.stream
+H.1/350 Pdf.Jbig2.Gen.Examples.stream
+H.1/351 Pdf.Jbig2.Gen.Examples.stream
+H.1/352 Pdf.Jbig2.Gen.Examples.stream
+H.1/353 Pdf.Jbig2.Gen.Examples.stream
+H.1/354 Pdf.Jbig2.Gen.Examples.stream
+H.1/355 Pdf.Jbig2.Gen.Examples.stream
+H.1/356 Pdf.Jbig2.Gen.Examples.stream
+H.1/357 Pdf.Jbig2.Gen.Examples.stream
+H.1/358 Pdf.Jbig2.Gen.Examples.stream
+H.1/359 Pdf.Jbig2.Gen.Examples.stream
+H.1/360 Pdf.Jbig2.Gen.Examples.stream
+H.1/361 Pdf.Jbig2.Gen.Examples.stream
+H.1/362 Pdf.Jbig2.Gen.Examples.stream
+H.1/363 Pdf.Jbig2.Gen.Examples.stream
+H.1/364 Pdf.Jbig2.Gen.Examples.stream
+H.1/365 Pdf.Jbig2.Gen.Examples.stream
+H.1/366 Pdf.Jbig2.Gen.Examples.stream
+H.1/367 Pdf.Jbig2.Gen.Examples.stream
+H.1/368 Pdf.Jbig2.Gen.Examples.stream
+H.1/369 Pdf.Jbig2.Gen.Examples.stream
+H.1/370 Pdf.Jbig2.Gen.Examples.stream
+H.1/371 Pdf.Jbig2.Gen.Examples.stream
+H.1/372 Pdf.Jbig2.Gen.Examples.stream
+H.1/373 Pdf.Jbig2.Gen.Examples.stream
+H.1/374 Pdf.Jbig2.Gen.Examples.stream
+H.1/375 Pdf.Jbig2.Gen.Examples.stream
+H.1/376 Pdf.Jbig2.Gen.Examples.stream
+H.1/377 Pdf.Jbig2.Gen.Examples.stream
+H.1/378 Pdf.Jbig2.Gen.Examples.stream
+H.1/379 Pdf.Jbig2.Gen.Examples.stream
+H.1/380 Pdf.Jbig2.Gen.Examples.stream
+H.1/381 Pdf.Jbig2.Gen.Examples.stream
+H.1/382 Pdf.Jbig2.Gen.Examples.stream
+H.1/383 Pdf.Jbig2.Gen.Examples.stream
+H.1/384 Pdf.Jbig2.Gen.Examples.stream
+H.1/385 Pdf.Jbig2.Gen.Examples.stream
+H.1/386 Pdf.Jbig2.Gen.Examples.stream
+H.1/387 Pdf.Jbig2.Gen.Examples.stream
+H.1/388 Pdf.Jbig2.Gen.Examples.stream
+H.1/389 Pdf.Jbig2.Gen.Examples.stream
+H.1/390 Pdf.Jbig2.Gen.Examples.stream
+H.1/391 Pdf.Jbig2.Gen.Examples.stream
+H.1/392 Pdf.Jbig2.Gen.Examples.stream
+H.1/393 Pdf.Jbig2.Gen.Examples.stream
+H.1/394 Pdf.Jbig2.Gen.Examples.stream
+H.1/395 Pdf.Jbig2.Gen.Examples.stream
+H.1/396 Pdf.Jbig2.Gen.Examples.stream
+H.1/397 Pdf.Jbig2.Gen.Examples.stream
+H.1/398 Pdf.Jbig2.Gen.Examples.stream
+H.1/399 Pdf.Jbig2.Gen.Examples.stream
+H.1/400 Pdf.Jbig2.Gen.Examples.stream
+H.1/401 Pdf.Jbig2.Gen.Examples.stream
+H.1/402 Pdf.Jbig2.Gen.Examples.stream
+H.1/403 Pdf.Jbig2.Gen.Examples.stream
+H.1/404 Pdf.Jbig2.Gen.Examples.stream
+H.1/405 Pdf.Jbig2.Gen.Examples.stream
+H.1/406 Pdf.Jbig2.Gen.Examples.stream
+H.1/407 Pdf.Jbig2.Gen.Examples.stream
+H.1/408 Pdf.Jbig2.Gen.Examples.stream
+H.1/409 Pdf.Jbig2.Gen.Examples.stream
+H.1/410 Pdf.Jbig2.Gen.Examples.stream
+H.1/411 Pdf.Jbig2.Gen.Examples.stream
+H.1/412 Pdf.Jbig2.Gen.Examples.stream
+H.1/413 Pdf.Jbig2.Gen.Examples.stream
+H.1/414 Pdf.Jbig2.Gen.Examples.stream
+H.1/415 Pdf.Jbig2.Gen.Examples.stream
+H.1/416 Pdf.Jbig2.Gen.Examples.stream
+H.1/417 Pdf.Jbig2.Gen.Examples.stream
+H.1/418 Pdf.Jbig2.Gen.Examples.stream
+H.1/419 Pdf.Jbig2.Gen.Examples.stream
+H.1/420 Pdf.Jbig2.Gen.Examples.stream
+H.1/421 Pdf.Jbig2.Gen.Examples.stream
+H.1/422 Pdf.Jbig2.Gen.Examples.stream
+H.1/423 Pdf.Jbig2.Gen.Examples.stream
+H.1/424 Pdf.Jbig2.Gen.Examples.stream
+H.1/425 Pdf.Jbig2.Gen.Examples.stream
+H.1/426 Pdf.Jbig2.Gen.Examples.stream
+H.1/427 Pdf.Jbig2.Gen.Examples.stream
+H.1/428 Pdf.Jbig2.Gen.Examples.stream
+H.1/429 Pdf.Jbig2.Gen.Examples.stream
+H.1/430 Pdf.Jbig2.Gen.Examples.stream
+H.1/431 Pdf.Jbig2.Gen.Examples.stream
+H.1/432 Pdf.Jbig2.Gen.Examples.stream
+H.1/433 Pdf.Jbig2.Gen.Examples.stream
+H.1/434 Pdf.Jbig2.Gen.Examples.stream
+H.1/435 Pdf.Jbig2.Gen.Examples.stream
+H.1/436 Pdf.Jbig2.Gen.Examples.stream
+H.1/437 Pdf.Jbig2.Gen.Examples.stream
+H.1/438 Pdf.Jbig2.Gen.Examples.stream
+H.1/439 Pdf.Jbig2.Gen.Examples.stream
+H.1/440 Pdf.Jbig2.Gen.Examples.stream
+H.1/441 Pdf.Jbig2.Gen.Examples.stream
+H.1/442 Pdf.Jbig2.Gen.Examples.stream
+H.1/443 Pdf.Jbig2.Gen.Examples.stream
+H.1/444 Pdf.Jbig2.Gen.Examples.stream
+H.1/445 Pdf.Jbig2.Gen.Examples.stream
+H.1/446 Pdf.Jbig2.Gen.Examples.stream
+H.1/447 Pdf.Jbig2.Gen.Examples.stream
+H.1/448 Pdf.Jbig2.Gen.Examples.stream
+H.1/449 Pdf.Jbig2.Gen.Examples.stream
+H.1/450 Pdf.Jbig2.Gen.Examples.stream
+H.1/451 Pdf.Jbig2.Gen.Examples.stream
+H.1/452 Pdf.Jbig2.Gen.Examples.stream
+H.1/453 Pdf.Jbig2.Gen.Examples.stream
+H.1/454 Pdf.Jbig2.Gen.Examples.stream
+H.1/455 Pdf.Jbig2.Gen.Examples.stream
+H.1/456 Pdf.Jbig2.Gen.Examples.stream
+H.1/457 Pdf.Jbig2.Gen.Examples.stream
+H.1/458 Pdf.Jbig2.Gen.Examples.stream
+H.1/459 Pdf.Jbig2.Gen.Examples.stream
+H.1/460 Pdf.Jbig2.Gen.Examples.stream
+H.1/461 Pdf.Jbig2.Gen.Examples.stream
+H.1/462 Pdf.Jbig2.Gen.Examples.stream
+H.1/463 Pdf.Jbig2.Gen.Examples.stream
+H.1/464 Pdf.Jbig2.Gen.Examples.stream
+H.1/465 Pdf.Jbig2.Gen.Examples.stream
+H.1/466 Pdf.Jbig2.Gen.Examples.stream
+H.1/467 Pdf.Jbig2.Gen.Examples.stream
+H.1/468 Pdf.Jbig2.Gen.Examples.stream
+H.1/469 Pdf.Jbig2.Gen.Examples.stream
+H.1/470 Pdf.Jbig2.Gen.Examples.stream
+H.1/471 Pdf.Jbig2.Gen.Examples.stream
+H.1/472 Pdf.Jbig2.Gen.Examples.stream
+H.1/473 Pdf.Jbig2.Gen.Examples.stream
+H.1/474 Pdf.Jbig2.Gen.Examples.stream
+H.1/475 Pdf.Jbig2.Gen.Examples.stream
+H.1/476 Pdf.Jbig2.Gen.Examples.stream
+H.1/477 Pdf.Jbig2.Gen.Examples.stream
+H.1/478 Pdf.Jbig2.Gen.Examples.stream
+H.1/479 Pdf.Jbig2.Gen.Examples.stream
+H.1/480 Pdf.Jbig2.Gen.Examples.stream
+H.1/481 Pdf.Jbig2.Gen.Examples.stream
+H.1/482 Pdf.Jbig2.Gen.Examples.stream
+H.1/483 Pdf.Jbig2.Gen.Examples.stream
+H.1/484 Pdf.Jbig2.Gen.Examples.stream
+H.1/485 Pdf.Jbig2.Gen.Examples.stream
+H.1/486 Pdf.Jbig2.Gen.Examples.stream
+H.1/487 Pdf.Jbig2.Gen.Examples.stream
+H.1/488 Pdf.Jbig2.Gen.Examples.stream
+H.1/489 Pdf.Jbig2.Gen.Examples.stream
+H.1/490 Pdf.Jbig2.Gen.Examples.stream
+H.1/491 Pdf.Jbig2.Gen.Examples.stream
+H.1/492 Pdf.Jbig2.Gen.Examples.stream
+H.1/493 Pdf.Jbig2.Gen.Examples.stream
+H.1/494 Pdf.Jbig2.Gen.Examples.stream
+H.1/495 Pdf.Jbig2.Gen.Examples.stream
+H.1/496 Pdf.Jbig2.Gen.Examples.stream
+H.1/497 Pdf.Jbig2.Gen.Examples.stream
+H.1/498 Pdf.Jbig2.Gen.Examples.stream
+H.1/499 Pdf.Jbig2.Gen.Examples.stream
+H.1/500 Pdf.Jbig2.Gen.Examples.stream
+H.1/501 Pdf.Jbig2.Gen.Examples.stream
+H.1/502 Pdf.Jbig2.Gen.Examples.stream
+H.1/503 Pdf.Jbig2.Gen.Examples.stream
+H.1/504 Pdf.Jbig2.Gen.Examples.stream
+H.1/505 Pdf.Jbig2.Gen.Examples.stream
+H.1/506 Pdf.Jbig2.Gen.Examples.stream
+H.1/507 Pdf.Jbig2.Gen.Examples.stream
+H.1/508 Pdf.Jbig2.Gen.Examples.stream
+H.1/509 Pdf.Jbig2.Gen.Examples.stream
+H.1/510 Pdf.Jbig2.Gen.Examples.stream
+H.1/511 Pdf.Jbig2.Gen.Examples.stream
+H.1/512 Pdf.Jbig2.Gen.Examples.stream
+H.1/513 Pdf.Jbig2.Gen.Examples.stream
+H.1/514 Pdf.Jbig2.Gen.Examples.stream
+H.1/515 Pdf.Jbig2.Gen.Examples.stream
+H.1/516 Pdf.Jbig2.Gen.Examples.stream
+H.1/517 Pdf.Jbig2.Gen.Examples.stream
+H.1/518 Pdf.Jbig2.Gen.Examples.stream
+H.1/519 Pdf.Jbig2.Gen.Examples.stream
+H.1/520 Pdf.Jbig2.Gen.Examples.stream
+H.1/521 Pdf.Jbig2.Gen.Examples.stream
+H.1/522 Pdf.Jbig2.Gen.Examples.stream
+H.1/523 Pdf.Jbig2.Gen.Examples.stream
+H.1/524 Pdf.Jbig2.Gen.Examples.stream
+H.1/525 Pdf.Jbig2.Gen.Examples.stream
+H.1/526 Pdf.Jbig2.Gen.Examples.stream
+H.1/527 Pdf.Jbig2.Gen.Examples.stream
+H.1/528 Pdf.Jbig2.Gen.Examples.stream
+H.1/529 Pdf.Jbig2.Gen.Examples.stream
+H.1/530 Pdf.Jbig2.Gen.Examples.stream
+H.1/531 Pdf.Jbig2.Gen.Examples.stream
+H.1/532 Pdf.Jbig2.Gen.Examples.stream
+H.1/533 Pdf.Jbig2.Gen.Examples.stream
+H.1/534 Pdf.Jbig2.Gen.Examples.stream
+H.1/535 Pdf.Jbig2.Gen.Examples.stream
+H.1/536 Pdf.Jbig2.Gen.Examples.stream
+H.1/537 Pdf.Jbig2.Gen.Examples.stream
+H.1/538 Pdf.Jbig2.Gen.Examples.stream
+H.1/539 Pdf.Jbig2.Gen.Examples.stream
+H.1/540 Pdf.Jbig2.Gen.Examples.stream
+H.1/541 Pdf.Jbig2.Gen.Examples.stream
+H.1/542 Pdf.Jbig2.Gen.Examples.stream
+H.1/543 Pdf.Jbig2.Gen.Examples.stream
+H.1/544 Pdf.Jbig2.Gen.Examples.stream
+H.1/545 Pdf.Jbig2.Gen.Examples.stream
+H.1/546 Pdf.Jbig2.Gen.Examples.stream
+H.1/547 Pdf.Jbig2.Gen.Examples.stream
+H.1/548 Pdf.Jbig2.Gen.Examples.stream
+H.1/549 Pdf.Jbig2.Gen.Examples.stream
+H.1/550 Pdf.Jbig2.Gen.Examples.stream
+H.1/551 Pdf.Jbig2.Gen.Examples.stream
+H.1/552 Pdf.Jbig2.Gen.Examples.stream
+H.1/553 Pdf.Jbig2.Gen.Examples.stream
+H.1/554 Pdf.Jbig2.Gen.Examples.stream
+H.1/555 Pdf.Jbig2.Gen.Examples.stream
+H.1/556 Pdf.Jbig2.Gen.Examples.stream
+H.1/557 Pdf.Jbig2.Gen.Examples.stream
+H.1/558 Pdf.Jbig2.Gen.Examples.stream
+H.1/559 Pdf.Jbig2.Gen.Examples.stream
+H.1/560 Pdf.Jbig2.Gen.Examples.stream
+H.1/561 Pdf.Jbig2.Gen.Examples.stream
+H.1/562 Pdf.Jbig2.Gen.Examples.stream
+H.1/563 Pdf.Jbig2.Gen.Examples.stream
+H.1/564 Pdf.Jbig2.Gen.Examples.stream
+H.1/565 Pdf.Jbig2.Gen.Examples.stream
+H.1/566 Pdf.Jbig2.Gen.Examples.stream
+H.1/567 Pdf.Jbig2.Gen.Examples.stream
+H.1/568 Pdf.Jbig2.Gen.Examples.stream
+H.1/569 Pdf.Jbig2.Gen.Examples.stream
+H.1/570 Pdf.Jbig2.Gen.Examples.stream
+H.1/571 Pdf.Jbig2.Gen.Examples.stream
+H.1/572 Pdf.Jbig2.Gen.Examples.stream
+H.1/573 Pdf.Jbig2.Gen.Examples.stream
+H.1/574 Pdf.Jbig2.Gen.Examples.stream
+H.1/575 Pdf.Jbig2.Gen.Examples.stream
+H.1/576 Pdf.Jbig2.Gen.Examples.stream
+H.1/577 Pdf.Jbig2.Gen.Examples.stream
+H.1/578 Pdf.Jbig2.Gen.Examples.stream
+H.1/579 Pdf.Jbig2.Gen.Examples.stream
+H.1/580 Pdf.Jbig2.Gen.Examples.stream
+H.1/581 Pdf.Jbig2.Gen.Examples.stream
+H.1/582 Pdf.Jbig2.Gen.Examples.stream
+H.1/583 Pdf.Jbig2.Gen.Examples.stream
+H.1/584 Pdf.Jbig2.Gen.Examples.stream
+H.1/585 Pdf.Jbig2.Gen.Examples.stream
+H.1/586 Pdf.Jbig2.Gen.Examples.stream
+H.1/587 Pdf.Jbig2.Gen.Examples.stream
+H.1/588 Pdf.Jbig2.Gen.Examples.stream
+H.1/589 Pdf.Jbig2.Gen.Examples.stream
+H.1/590 Pdf.Jbig2.Gen.Examples.stream
+H.1/591 Pdf.Jbig2.Gen.Examples.stream
+H.1/592 Pdf.Jbig2.Gen.Examples.stream
+H.1/593 Pdf.Jbig2.Gen.Examples.stream
+H.1/594 Pdf.Jbig2.Gen.Examples.stream
+H.1/595 Pdf.Jbig2.Gen.Examples.stream
+H.1/596 Pdf.Jbig2.Gen.Examples.stream
+H.1/597 Pdf.Jbig2.Gen.Examples.stream
+H.1/598 Pdf.Jbig2.Gen.Examples.stream
+H.1/599 Pdf.Jbig2.Gen.Examples.stream
+H.1/600 Pdf.Jbig2.Gen.Examples.stream
+H.1/601 Pdf.Jbig2.Gen.Examples.stream
+H.1/602 Pdf.Jbig2.Gen.Examples.stream
+H.1/603 Pdf.Jbig2.Gen.Examples.stream
+H.1/604 Pdf.Jbig2.Gen.Examples.stream
+H.1/605 Pdf.Jbig2.Gen.Examples.stream
+H.1/606 Pdf.Jbig2.Gen.Examples.stream
+H.1/607 Pdf.Jbig2.Gen.Examples.stream
+H.1/608 Pdf.Jbig2.Gen.Examples.stream
+H.1/609 Pdf.Jbig2.Gen.Examples.stream
+H.1/610 Pdf.Jbig2.Gen.Examples.stream
+H.1/611 Pdf.Jbig2.Gen.Examples.stream
+H.1/612 Pdf.Jbig2.Gen.Examples.stream
+H.1/613 Pdf.Jbig2.Gen.Examples.stream
+H.1/614 Pdf.Jbig2.Gen.Examples.stream
+H.1/615 Pdf.Jbig2.Gen.Examples.stream
+H.1/616 Pdf.Jbig2.Gen.Examples.stream
+H.1/617 Pdf.Jbig2.Gen.Examples.stream
+H.1/618 Pdf.Jbig2.Gen.Examples.stream
+H.1/619 Pdf.Jbig2.Gen.Examples.stream
+H.1/620 Pdf.Jbig2.Gen.Examples.stream
+H.1/621 Pdf.Jbig2.Gen.Examples.stream
+H.1/622 Pdf.Jbig2.Gen.Examples.stream
+H.1/623 Pdf.Jbig2.Gen.Examples.stream
+H.1/624 Pdf.Jbig2.Gen.Examples.stream
+H.1/625 Pdf.Jbig2.Gen.Examples.stream
+H.1/626 Pdf.Jbig2.Gen.Examples.stream
+H.1/627 Pdf.Jbig2.Gen.Examples.stream
+H.1/628 Pdf.Jbig2.Gen.Examples.stream
+H.1/629 Pdf.Jbig2.Gen.Examples.stream
+H.1/630 Pdf.Jbig2.Gen.Examples.stream
+H.1/631 Pdf.Jbig2.Gen.Examples.stream
+H.1/632 Pdf.Jbig2.Gen.Examples.stream
+H.1/633 Pdf.Jbig2.Gen.Examples.stream
+H.1/634 Pdf.Jbig2.Gen.Examples.stream
+H.1/635 Pdf.Jbig2.Gen.Examples.stream
+H.1/636 Pdf.Jbig2.Gen.Examples.stream
+H.1/637 Pdf.Jbig2.Gen.Examples.stream
+H.1/638 Pdf.Jbig2.Gen.Examples.stream
+H.1/639 Pdf.Jbig2.Gen.Examples.stream
+H.1/640 Pdf.Jbig2.Gen.Examples.stream
+H.1/641 Pdf.Jbig2.Gen.Examples.stream
+H.1/642 Pdf.Jbig2.Gen.Examples.stream
+H.1/643 Pdf.Jbig2.Gen.Examples.stream
+H.1/644 Pdf.Jbig2.Gen.Examples.stream
+H.1/645 Pdf.Jbig2.Gen.Examples.stream
+H.1/646 Pdf.Jbig2.Gen.Examples.stream
+H.1/647 Pdf.Jbig2.Gen.Examples.stream
+H.1/648 Pdf.Jbig2.Gen.Examples.stream
+H.1/649 Pdf.Jbig2.Gen.Examples.stream
+H.1/650 Pdf.Jbig2.Gen.Examples.stream
+H.1/651 Pdf.Jbig2.Gen.Examples.stream
+H.1/652 Pdf.Jbig2.Gen.Examples.stream
+H.1/653 Pdf.Jbig2.Gen.Examples.stream
+H.1/654 Pdf.Jbig2.Gen.Examples.stream
+H.1/655 Pdf.Jbig2.Gen.Examples.stream
+H.1/656 Pdf.Jbig2.Gen.Examples.stream
+H.1/657 Pdf.Jbig2.Gen.Examples.stream
+H.1/658 Pdf.Jbig2.Gen.Examples.stream
+H.1/659 Pdf.Jbig2.Gen.Examples.stream
+H.1/660 Pdf.Jbig2.Gen.Examples.stream
+H.1/661 Pdf.Jbig2.Gen.Examples.stream
+H.1/662 Pdf.Jbig2.Gen.Examples.stream
+H.1/663 Pdf.Jbig2.Gen.Examples.stream
+H.1/664 Pdf.Jbig2.Gen.Examples.stream
+H.1/665 Pdf.Jbig2.Gen.Examples.stream
+H.1/666 Pdf.Jbig2.Gen.Examples.stream
+H.1/667 Pdf.Jbig2.Gen.Examples.stream
+H.1/668 Pdf.Jbig2.Gen.Examples.stream
+H.1/669 Pdf.Jbig2.Gen.Examples.stream
+H.1/670 Pdf.Jbig2.Gen.Examples.stream
+H.1/671 Pdf.Jbig2.Gen.Examples.stream
+H.1/672 Pdf.Jbig2.Gen.Examples.stream
+H.1/673 Pdf.Jbig2.Gen.Examples.stream
+H.1/674 Pdf.Jbig2.Gen.Examples.stream
+H.1/675 Pdf.Jbig2.Gen.Examples.stream
+H.1/676 Pdf.Jbig2.Gen.Examples.stream
+H.1/677 Pdf.Jbig2.Gen.Examples.stream
+H.1/678 Pdf.Jbig2.Gen.Examples.stream
+H.1/679 Pdf.Jbig2.Gen.Examples.stream
+H.1/680 Pdf.Jbig2.Gen.Examples.stream
+H.1/681 Pdf.Jbig2.Gen.Examples.stream
+H.1/682 Pdf.Jbig2.Gen.Examples.stream
+H.1/683 Pdf.Jbig2.Gen.Examples.stream
+H.1/684 Pdf.Jbig2.Gen.Examples.stream; issue jbig2-tables-and-steps
+H.1/685 Pdf.Jbig2.Gen.Examples.stream
+H.1/686 Pdf.Jbig2.Gen.Examples.stream
+H.1/687 Pdf.Jbig2.Gen.Examples.stream
+H.1/688 Pdf.Jbig2.Gen.Examples.stream
+H.1/689 Pdf.Jbig2.Gen.Examples.stream
+H.1/690 Pdf.Jbig2.Gen.Examples.stream
+H.1/691 Pdf.Jbig2.Gen.Examples.stream
+H.1/692 Pdf.Jbig2.Gen.Examples.stream
+H.1/693 Pdf.Jbig2.Gen.Examples.stream
+H.1/694 Pdf.Jbig2.Gen.Examples.stream
+H.1/695 Pdf.Jbig2.Gen.Examples.stream
+H.1/696 Pdf.Jbig2.Gen.Examples.stream
+H.1/697 Pdf.Jbig2.Gen.Examples.stream
+H.1/698 Pdf.Jbig2.Gen.Examples.stream
+H.1/699 Pdf.Jbig2.Gen.Examples.stream
+H.1/700 Pdf.Jbig2.Gen.Examples.stream
+H.1/701 Pdf.Jbig2.Gen.Examples.stream
+H.1/702 Pdf.Jbig2.Gen.Examples.stream
+H.1/703 Pdf.Jbig2.Gen.Examples.stream
+H.1/704 Pdf.Jbig2.Gen.Examples.stream
+H.1/705 Pdf.Jbig2.Gen.Examples.stream
+H.1/706 Pdf.Jbig2.Gen.Examples.stream
+H.1/707 Pdf.Jbig2.Gen.Examples.stream
+H.1/708 Pdf.Jbig2.Gen.Examples.stream
+H.1/709 Pdf.Jbig2.Gen.Examples.stream
+H.1/710 Pdf.Jbig2.Gen.Examples.stream
+H.1/711 Pdf.Jbig2.Gen.Examples.stream
+H.1/712 Pdf.Jbig2.Gen.Examples.stream
+H.1/713 Pdf.Jbig2.Gen.Examples.stream
+H.1/714 Pdf.Jbig2.Gen.Examples.stream
+H.1/715 Pdf.Jbig2.Gen.Examples.stream
+H.1/716 Pdf.Jbig2.Gen.Examples.stream
+H.1/717 Pdf.Jbig2.Gen.Examples.stream
+H.1/718 Pdf.Jbig2.Gen.Examples.stream
+H.1/719 Pdf.Jbig2.Gen.Examples.stream
+H.1/720 Pdf.Jbig2.Gen.Examples.stream
+H.1/721 Pdf.Jbig2.Gen.Examples.stream
+H.1/722 Pdf.Jbig2.Gen.Examples.stream
+H.1/723 Pdf.Jbig2.Gen.Examples.stream
+H.1/724 Pdf.Jbig2.Gen.Examples.stream
+H.1/725 Pdf.Jbig2.Gen.Examples.stream
+H.1/726 Pdf.Jbig2.Gen.Examples.stream
+H.1/727 Pdf.Jbig2.Gen.Examples.stream
+H.1/728 Pdf.Jbig2.Gen.Examples.stream
+H.1/729 Pdf.Jbig2.Gen.Examples.stream
+H.1/730 Pdf.Jbig2.Gen.Examples.stream
+H.1/731 Pdf.Jbig2.Gen.Examples.stream
+H.1/732 Pdf.Jbig2.Gen.Examples.stream
+H.1/733 Pdf.Jbig2.Gen.Examples.stream
+H.1/734 Pdf.Jbig2.Gen.Examples.stream
+H.1/735 Pdf.Jbig2.Gen.Examples.stream
+H.1/736 Pdf.Jbig2.Gen.Examples.stream
+H.1/737 Pdf.Jbig2.Gen.Examples.stream
+H.1/738 Pdf.Jbig2.Gen.Examples.stream
+H.1/739 Pdf.Jbig2.Gen.Examples.stream
+H.1/740 Pdf.Jbig2.Gen.Examples.stream
+H.1/741 Pdf.Jbig2.Gen.Examples.stream
+H.1/742 Pdf.Jbig2.Gen.Examples.stream
+H.1/743 Pdf.Jbig2.Gen.Examples.stream
+H.1/744 Pdf.Jbig2.Gen.Examples.stream
+H.1/745 Pdf.Jbig2.Gen.Examples.stream
+H.1/746 Pdf.Jbig2.Gen.Examples.stream; issue jbig2-tables-and-steps
+H.1/747 Pdf.Jbig2.Gen.Examples.stream
+H.1/748 Pdf.Jbig2.Gen.Examples.stream
+H.1/749 Pdf.Jbig2.Gen.Examples.stream
+H.1/750 Pdf.Jbig2.Gen.Examples.stream
+H.1/751 Pdf.Jbig2.Gen.Examples.stream
+H.1/752 Pdf.Jbig2.Gen.Examples.stream
+H.1/753 Pdf.Jbig2.Gen.Examples.stream
+H.1/754 Pdf.Jbig2.Gen.Examples.stream
+H.1/755 Pdf.Jbig2.Gen.Examples.stream
+H.1/756 Pdf.Jbig2.Gen.Examples.stream
+H.1/757 Pdf.Jbig2.Gen.Examples.stream
+H.1/758 Pdf.Jbig2.Gen.Examples.stream
+H.1/759 Pdf.Jbig2.Gen.Examples.stream
+H.1/760 Pdf.Jbig2.Gen.Examples.stream
+H.1/761 Pdf.Jbig2.Gen.Examples.stream
+H.1/762 Pdf.Jbig2.Gen.Examples.stream
+H.1/763 Pdf.Jbig2.Gen.Examples.stream
+H.1/764 Pdf.Jbig2.Gen.Examples.stream
+H.1/765 Pdf.Jbig2.Gen.Examples.stream
+H.1/766 Pdf.Jbig2.Gen.Examples.stream
+H.1/767 Pdf.Jbig2.Gen.Examples.stream
+H.1/768 Pdf.Jbig2.Gen.Examples.stream
+H.1/769 Pdf.Jbig2.Gen.Examples.stream
+H.1/770 Pdf.Jbig2.Gen.Examples.stream
+H.1/771 Pdf.Jbig2.Gen.Examples.stream
+H.1/772 Pdf.Jbig2.Gen.Examples.stream
+H.1/773 Pdf.Jbig2.Gen.Examples.stream
+H.1/774 Pdf.Jbig2.Gen.Examples.stream; issue jbig2-tables-and-steps
+H.1/775 Pdf.Jbig2.Gen.Examples.stream
+H.1/776 Pdf.Jbig2.Gen.Examples.stream
+H.1/777 Pdf.Jbig2.Gen.Examples.stream
+H.1/778 Pdf.Jbig2.Gen.Examples.stream
+H.1/779 Pdf.Jbig2.Gen.Examples.stream
+H.1/780 Pdf.Jbig2.Gen.Examples.stream
+H.1/781 Pdf.Jbig2.Gen.Examples.stream
+H.1/782 Pdf.Jbig2.Gen.Examples.stream
+H.1/783 Pdf.Jbig2.Gen.Examples.stream
+H.1/784 Pdf.Jbig2.Gen.Examples.stream
+H.1/785 Pdf.Jbig2.Gen.Examples.stream
+H.1/786 Pdf.Jbig2.Gen.Examples.stream
+H.1/787 Pdf.Jbig2.Gen.Examples.stream
+H.1/788 Pdf.Jbig2.Gen.Examples.stream
+H.1/789 Pdf.Jbig2.Gen.Examples.stream
+H.1/790 Pdf.Jbig2.Gen.Examples.stream
+H.1/791 Pdf.Jbig2.Gen.Examples.stream
+H.1/792 Pdf.Jbig2.Gen.Examples.stream
+H.1/793 Pdf.Jbig2.Gen.Examples.stream
+H.2/1 reader
+H.2/2 reader
+H.2/3 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/4 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/5 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/6 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/7 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/8 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/9 Pdf.Jbig2.Gen.Examples.decisions, Pdf.Jbig2.Gen.Examples.coded
+H.2/10 Pdf.Jbig2.Gen.Examples.trace
+H.2/11 Pdf.Jbig2.Gen.Examples.trace
+H.2/12 Pdf.Jbig2.Gen.Examples.trace
+H.2/13 Pdf.Jbig2.Gen.Examples.trace
+H.2/14 Pdf.Jbig2.Gen.Examples.trace
+H.2/15 Pdf.Jbig2.Gen.Examples.trace
+H.2/16 Pdf.Jbig2.Gen.Examples.trace
+H.2/17 Pdf.Jbig2.Gen.Examples.trace
+H.2/18 Pdf.Jbig2.Gen.Examples.trace
+H.2/19 Pdf.Jbig2.Gen.Examples.trace
+H.2/20 Pdf.Jbig2.Gen.Examples.trace
+H.2/21 Pdf.Jbig2.Gen.Examples.trace
+H.2/22 Pdf.Jbig2.Gen.Examples.trace
+H.2/23 Pdf.Jbig2.Gen.Examples.trace
+H.2/24 Pdf.Jbig2.Gen.Examples.trace
+H.2/25 Pdf.Jbig2.Gen.Examples.trace
+H.2/26 Pdf.Jbig2.Gen.Examples.trace
+H.2/27 Pdf.Jbig2.Gen.Examples.trace
+H.2/28 Pdf.Jbig2.Gen.Examples.trace
+H.2/29 Pdf.Jbig2.Gen.Examples.trace
+H.2/30 Pdf.Jbig2.Gen.Examples.trace
+H.2/31 Pdf.Jbig2.Gen.Examples.trace
+H.2/32 Pdf.Jbig2.Gen.Examples.trace
+H.2/33 Pdf.Jbig2.Gen.Examples.trace
+H.2/34 Pdf.Jbig2.Gen.Examples.trace
+H.2/35 Pdf.Jbig2.Gen.Examples.trace
+H.2/36 Pdf.Jbig2.Gen.Examples.trace
+H.2/37 Pdf.Jbig2.Gen.Examples.trace
+H.2/38 Pdf.Jbig2.Gen.Examples.trace
+H.2/39 Pdf.Jbig2.Gen.Examples.trace
+H.2/40 Pdf.Jbig2.Gen.Examples.trace
+H.2/41 Pdf.Jbig2.Gen.Examples.trace
+H.2/42 Pdf.Jbig2.Gen.Examples.trace
+H.2/43 Pdf.Jbig2.Gen.Examples.trace
+H.2/44 Pdf.Jbig2.Gen.Examples.trace
+H.2/45 Pdf.Jbig2.Gen.Examples.trace
+H.2/46 Pdf.Jbig2.Gen.Examples.trace
+H.2/47 Pdf.Jbig2.Gen.Examples.trace
+H.2/48 Pdf.Jbig2.Gen.Examples.trace

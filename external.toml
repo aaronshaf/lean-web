@@ -1367,7 +1367,7 @@ title = "Node: its documentation, its library sources, its tests, and the progra
 used-by = [
   "conformance node", "differential node", "differential node --parse", "conformance compression/vectors",
   "conformance compression/encoders", "conformance compression/corpora", "conformance compression/words",
-  "conformance compression/shared", "conformance shaders/cts", "differential compression/node",
+  "conformance compression/shared", "conformance shaders/cts", "differential compression/node", "differential pdf/jbig2",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 
@@ -1578,7 +1578,7 @@ license = "Sun's notice for fdlibm, which permits using, copying, changing and d
 
 [firefox]
 title = "Firefox"
-used-by = ["differential firefox"]
+used-by = ["differential firefox", "differential pdf/jbig2"]
 latest = { page = "https://product-details.mozilla.org/1.0/firefox_versions.json", pattern = '"LATEST_FIREFOX_VERSION": "{version}"' }
 
 [firefox.versions."162.0.2"]
@@ -9021,7 +9021,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 # these two have a notice of their own, `Software/Copyright Notice.txt`, which lets a decoder be tested with them.
 [t88]
 title = "ITU-T T.88, JBIG2: pictures of two colors, coded without loss or with it"
-used-by = ["gen", "coverage"]
+used-by = ["gen", "coverage", "conformance pdf/jbig2"]
 latest = { page = "https://www.itu.int/rec/T-REC-T.88/en", pattern = "T-REC-T.88-{version}-I\"" }
 
 [t88.versions.201808]

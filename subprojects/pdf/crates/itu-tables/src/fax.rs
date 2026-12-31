@@ -333,14 +333,14 @@ fn separator(i: usize, in_a_line: usize) -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use pdf_text::content::Rule;
     use pdf_text::lines::{Cell as Part, Line};
 
     use super::*;
 
     /// A table with these cells: row, column, how many columns, and the lines.
-    fn table(rows: usize, columns: usize, cells: &[(usize, usize, usize, &[&str])]) -> Table {
+    pub fn table(rows: usize, columns: usize, cells: &[(usize, usize, usize, &[&str])]) -> Table {
         let line = |(i, text): (usize, &&str)| Line {
             cells: vec![Part { text: text.to_string(), left: 0.0, right: 1.0, is_bold: false }],
             base: 10.0 * i as f64,

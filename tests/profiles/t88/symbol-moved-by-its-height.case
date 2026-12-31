@@ -1,0 +1,17 @@
+# not yet: pdfium
+# A line of text with one symbol of 8 by 2 pixels. What refines it is as wide and 4 rows high, and the symbol lies two rows below its first one (T.88, 6.4.11, table 12), so that around
+# the pixels of the first row none is of the symbol, and all of these are 0 (6.3.5.2). PDFium gives other pixels for a symbol that is moved up or down by its whole height or more, if it
+# isn't moved to a side, what refines it is as wide as it, and the adaptive pixels are at their nominal places or the template has none.
+
+jbig2 8 4 0000000030010100000013000000080000000400000000000000006300000000000100010100000018000003fffdff02fefefe00000001000000017af07e17ffac00000002062301010000001f0000000800000004000000000000000000801200000001a96cad2a3a39ffac
+
+standard:
+........
+........
+.......#
+.......#
+pdfium:
+.....##.
+.#.##...
+.#.#.##.
+.#######

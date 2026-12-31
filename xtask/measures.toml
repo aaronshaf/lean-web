@@ -381,6 +381,16 @@ lean = ["Images.Webp", "Images.Gen.Webp"]
 [rfc9649.comparisons]
 "images/webp" = "lossless images of random transforms and codes, lossy ones with alpha of each filter, and animations, whole and damaged, in Chromium, Firefox and WebKit"
 
+[t88]
+# JBIG2, for the filter of a PDF. The streams that the files of pdf.js and PDFium have come with their corpora (spec 070 FR21).
+lean = ["Pdf.Jbig2", "Pdf.Itu.Gen.Jbig2"]
+
+[t88.suites]
+"pdf/jbig2" = "16 runs of the 12 streams that the ITU gives out with T.88, one for each picture that comes with them"
+
+[t88.comparisons]
+"pdf/jbig2" = "pages that a program writes with generic regions, refinements, texts of symbols and halftones, by every template, operator and corner, of a height that is said or not, in PDFium's decoder, which Chromium has and Firefox ships as WebAssembly"
+
 [bitmaps]
 # Microsoft's pages on bitmaps, icons and cursors.
 texts = ["win32-docs", "sdk-api"]

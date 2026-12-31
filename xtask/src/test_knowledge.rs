@@ -68,6 +68,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("opentype", &[], &[]),
     // The fields of WebSocket's compression come from this text, and a suite has its streams.
     ("rfc7692", &[], &[""]),
+    // The archive of the text has the streams of a suite too, and a program that reads them.
+    ("t88", &["recommendation/Software/"], &["recommendation/ITU-T_T_88"]),
     ("test262", &["harness/", "src/", "test/"], &["INTERPRETING.md"]),
     ("unicode", &["NormalizationTest.txt"], &[""]),
     ("wasm", &["test/"], &["document/", "specification/", "spectec/"]),
@@ -475,25 +477,41 @@ fn allowed(repo: &Repo) -> Result<(Allowed, Vec<Finding>)> {
             says += &format!("{name} {version} {} without {tests:?}\n", pin.hash);
             let from = versions.directory(name, version);
             // One that is not fetched can't be read here either.
-            let Ok(entries) = std::fs::read_dir(&from) else { continue };
+            if !from.is_dir() {
+                continue;
+            }
             // By the hash beside it a program knows that it is what is pinned.
             if versions::stamp(&from).is_some() {
                 files.push((versions::stamp_path(&from), format!("external/{name}/{version}.sha256")));
             }
-            for entry in entries {
-                let called = entry?.file_name().to_string_lossy().into_owned();
-                let is_deeper = |test: &&&str| test.trim_end_matches('/').starts_with(&format!("{called}/"));
-                ensure!(
-                    !tests.iter().any(|test| is_deeper(&test)),
-                    "{name}: the tests in {called}/ can't be left out alone"
-                );
-                if !tests.iter().any(|test| test.trim_end_matches('/') == called) {
-                    files.push((from.join(&called), format!("external/{name}/{version}/{called}")));
-                }
-            }
+            files.extend(
+                without(&from, tests)?
+                    .into_iter()
+                    .map(|path| (from.join(&path), format!("external/{name}/{version}/{path}"))),
+            );
         }
     }
     Ok((Allowed { files, says }, findings))
+}
+
+/// What is below a directory and in none of these, `test/` or `data/test/`: each entry whole, and of one that has some of them in it what is beside these.
+fn without(directory: &Path, tests: &[&str]) -> Result<Vec<String>> {
+    let mut found = Vec::new();
+    let mut open = vec![String::new()];
+    while let Some(within) = open.pop() {
+        let at = directory.join(&within);
+        for entry in std::fs::read_dir(&at).with_context(|| format!("reading {}", at.display()))? {
+            let path = format!("{within}{}", entry?.file_name().to_string_lossy());
+            let is_one = |test: &&str| test.trim_end_matches('/') == path;
+            if tests.iter().any(|test| test.trim_end_matches('/').starts_with(&format!("{path}/"))) {
+                open.push(format!("{path}/"));
+            } else if !tests.iter().any(is_one) {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
 }
 
 impl Allowed {
@@ -2077,6 +2095,22 @@ mod tests {
         std::fs::write(repo.path("versions.toml"), "[latest]\nucd = \"1\"\n").unwrap();
         assert!(allowed(&repo).unwrap().1[0].message.contains("PARTS"));
         std::fs::remove_dir_all(&repo.root).unwrap();
+    }
+
+    /// spec 002 FR17: the tests in an input are left out wherever they stand, and what is beside them is not.
+    #[test]
+    fn tests_deeper_in_an_input_are_left_out() {
+        let root = std::env::temp_dir().join(format!("lean-web-deeper-{}", std::process::id()));
+        for path in ["a/b/tests/1.txt", "a/b/text.pdf", "a/bc/2.txt", "test/3.txt", "tests.txt"] {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+        let left = |tests: &[&str]| without(&root, tests).unwrap();
+        assert_eq!(left(&[]), ["a", "test", "tests.txt"]);
+        assert_eq!(left(&["test/"]), ["a", "tests.txt"]);
+        assert_eq!(left(&["a/b/tests/", "test/"]), ["a/b/text.pdf", "a/bc", "tests.txt"]);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     /// spec 002 FR17: a module of test cases may have them. One that is written by a generator is no other than the rest: what

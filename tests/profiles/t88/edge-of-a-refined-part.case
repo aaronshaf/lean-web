@@ -1,0 +1,17 @@
+# not yet: pdfium
+# A page of 12 by 4 pixels whose left half is refined by the second template (T.88, 7.4.7.4). What is refined is the part of the page that the region covers, and every pixel around
+# this part is 0 (6.3.5.2). In PDFium the pixels of the page to the right of it count, up to the end of the byte in which its row ends, so that a pixel at the edge has another context
+# and the arithmetic coder reads something else from there on. The first row has nothing to its right that differs.
+
+jbig2 12 4 00000000300101000000130000000c00000004000000000000000063000000000001260101000000210000000c000000040000000000000000000003fffdff02fefefefed33e0b93ffac000000022a010100000016000000060000000400000000000000000401a6dfffac
+
+standard:
+......####.#
+......######
+......######
+......######
+pdfium:
+......####.#
+####..######
+...#.#######
+..#.#.######

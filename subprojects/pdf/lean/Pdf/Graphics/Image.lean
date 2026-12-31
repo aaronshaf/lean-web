@@ -254,7 +254,7 @@ def inlineEntries (entries : Dictionary) (spaces : Dictionary) : Dictionary :=
       | _, value => value
     return (key.name, value)
 
-/-- The filters that an inline image can't have (0x1c0c8237), for it has no names for them. -/
+/-- The filters that an inline image can't have (0x1c0c8237, 0x11478b3b), for it has no names for them. -/
 def isForInline (filter : String) : Bool := !["JBIG2Decode", "Crypt", "JPXDecode"].contains filter
 
 end Image

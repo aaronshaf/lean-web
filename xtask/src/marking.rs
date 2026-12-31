@@ -17,7 +17,8 @@
 //! @ rfc9000 rfc9114
 //! ```
 //!
-//! a short name for a mark beside those of `SHORT`, as `R` is `reader`; a sentence, some that stand behind each other, or all whose names begin so, but `1.1*` is not `1.10`;
+//! a short name for a mark beside those of `SHORT`, as `R` is `reader`, which can also be one part of a mark, as in `D; issue x` or `a, b`; a sentence, some that stand
+//! behind each other, or all whose names begin so, but `1.1*` is not `1.10`;
 //! all that stands under a heading with these words, up to the next one that has a rule, if only `.`; and what has these words, where `*` is anything: `=` is for prose, and
 //! `!` for what asks for something in so many
 //! words, which a pattern would hit too easily. `?` is for a sentence that somebody has looked at and that does something: it stays open, and `spec-data/<text>/<version>/seen.txt` keeps that
@@ -157,6 +158,34 @@ fn begins(name: &str, start: &str) -> bool {
         .is_some_and(|rest| !(is_digit(start.chars().next_back()) && is_digit(rest.chars().next())))
 }
 
+/// A mark with whole names. Each of its parts can be a short name, as in `a, b; c`, and a name of Lean can begin with one that ends with a point: `P.run` is
+/// `Pdf.Fax.run` by `P. := Pdf.Fax.`. What stands behind `out`, `issue` and `text` are words, in which nothing is short.
+fn written_out(mark: &str, short: &BTreeMap<String, String>) -> String {
+    if let Some(own) = short.get(mark) {
+        return own.clone();
+    }
+    let name = |part: &str| -> String {
+        let begins = || {
+            let (start, rest) = part.split_once('.')?;
+            Some(format!("{}{rest}", short.get(&format!("{start}."))?))
+        };
+        short.get(part).cloned().or_else(begins).unwrap_or_else(|| part.to_string())
+    };
+    let one = |part: &str| -> String {
+        if ["out ", "issue ", "text "].iter().any(|words| part.starts_with(words)) {
+            return part.to_string();
+        }
+        let mut names: Vec<String> = Vec::new();
+        for own in part.split(", ").map(name) {
+            names.extend(
+                own.split(", ").map(str::to_string).filter(|own| !names.contains(own)).collect::<Vec<_>>(),
+            );
+        }
+        names.join(", ")
+    };
+    mark.split("; ").map(one).collect::<Vec<_>>().join("; ")
+}
+
 /// The names behind an `@`, where the line begins with one.
 fn names_of(line: &str) -> Option<Vec<&str>> {
     line.strip_prefix('@').map(|names| names.split_whitespace().collect())
@@ -174,8 +203,12 @@ impl Rules {
                 None => lines.push((i, line)),
             }
         }
-        let mut short: BTreeMap<&str, &str> = SHORT.iter().copied().collect();
-        short.extend(lines.iter().filter_map(|(_, line)| line.split_once(" := ")));
+        let mut short: BTreeMap<String, String> =
+            SHORT.iter().map(|(name, mark)| (name.to_string(), mark.to_string())).collect();
+        for (name, mark) in lines.iter().filter_map(|(_, line)| line.split_once(" := ")) {
+            let mark = written_out(mark, &short);
+            short.insert(name.to_string(), mark);
+        }
         let (mut rules, mut wrong) = (Rules::default(), Vec::new());
         for (i, line) in lines.into_iter().filter(|(_, line)| !line.contains(" := ")) {
             rules.lines.insert(i + 1, line.to_string());
@@ -187,16 +220,16 @@ impl Rules {
         Ok(rules)
     }
 
-    fn add(&mut self, at: usize, line: &str, short: &BTreeMap<&str, &str>) -> Result<()> {
+    fn add(&mut self, at: usize, line: &str, short: &BTreeMap<String, String>) -> Result<()> {
         let split = |rest: &str, by: &str| -> Result<(String, String)> {
             let (about, mark) = rest.rsplit_once(by).with_context(|| format!("no mark: `{line}`"))?;
-            let mark = short.get(mark).copied().unwrap_or(mark);
+            let mark = written_out(mark, short);
             // A word of one letter is a short name that nobody has given, and `.` is for headings.
             ensure!(
                 mark == OPEN || mark.chars().count() > 1,
                 "`{mark}` is no mark: `{mark} := <mark>` says what it is short for"
             );
-            Ok((about.to_string(), mark.to_string()))
+            Ok((about.to_string(), mark))
         };
         if let Some(rest) = line.strip_prefix("= ") {
             let (words, mark) = split(rest, " => ")?;
@@ -687,6 +720,31 @@ steps\talgorithm\ta table\t-\tTo open a box
             let error = format!("{:#}", Rules::read(&format!("# rules\n{wrong}"), "rfc1").unwrap_err());
             assert!(error.starts_with("line 2: ") && error.contains(why), "{wrong}: {error}");
         }
+    }
+
+    /// spec 006 FR15: a mark can have several short names, each for its own, and names of Lean that begin with one. What says why something is left out are words.
+    #[test]
+    fn short_names_are_parts_of_a_mark() {
+        let rules = "\
+P. := Pdf.Fax.
+r := P.run, P.line
+I := issue some-page
+1.1/1 r; I
+1.1/2 P.lines, r, P.run
+1.10/1 out it is short, r; I
+1.10/2 P.x
+2/1 Q.run
+";
+        assert_eq!(
+            made(rules, LIST, &[]).0,
+            [
+                "1.1/1 Pdf.Fax.run, Pdf.Fax.line; issue some-page",
+                "1.1/2 Pdf.Fax.lines, Pdf.Fax.run, Pdf.Fax.line",
+                "1.10/1 out it is short, r; issue some-page",
+                "1.10/2 Pdf.Fax.x",
+                "2/1 Q.run",
+            ]
+        );
     }
 
     /// spec 006 FR15: marks follow from the rules, so one goes away that no rule makes any more. A mark of another hand stays, as long as no rule names its sentence, and

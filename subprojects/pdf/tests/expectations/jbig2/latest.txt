@@ -1,0 +1,41 @@
+# pdf/jbig2 with the version set `latest`: the slices that run, and every run in them that does not
+# pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.
+# `cargo xtask conformance pdf/jbig2 --update` writes this file from a run with the cycle's budget;
+# a commit that adds runs says why in its message.
+#
+# <status>: <why>
+# <status> (<what explains it>): <why>
+#   <test> [<modes>], or only the name of a case that has none
+#   <directory>/ (<all its runs> runs)
+#
+# What explains a run is a page of this repository, a requirement, or `after <version>` for a test
+# of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the
+# run says the same.
+
+run F01_200_TT10
+run F01_200_TT9
+run codeStreamTest1_TT1
+run codeStreamTest1_TT2
+run codeStreamTest1_TT3
+run codeStreamTest1_TT4
+run codeStreamTest1_TT5
+run codeStreamTest1_TT7
+run codeStreamTest2_TT6
+run codeStreamTest3_TT8
+run profiles
+
+fail (subprojects/pdf/tests/files-that-break-a-rule.md): Pdf.Stop.wrong { place := 179, wrong := Pdf.Wrong.dataEnd }
+  codeStreamTest1_TT1/1
+
+fail (subprojects/pdf/tests/files-that-break-a-rule.md): Pdf.Stop.wrong { place := 68, wrong := Pdf.Wrong.dataEnd }
+  codeStreamTest1_TT2/1
+
+fail (subprojects/pdf/tests/files-that-break-a-rule.md): Pdf.Stop.wrong { place := 72, wrong := Pdf.Wrong.jbig2 "6.5.10" }
+  codeStreamTest1_TT3/1
+  codeStreamTest1_TT4/1
+  codeStreamTest1_TT5/1
+  codeStreamTest1_TT7/1
+  codeStreamTest2_TT6/1
+
+skip (spec 070 DEC-9): unsupported: a page in colors (T.88, 7.4.8.5)
+  codeStreamTest3_TT8/1

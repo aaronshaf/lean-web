@@ -116,26 +116,33 @@ fn read(path: &Path, names: &Names) -> Result<Document> {
     Ok(document)
 }
 
+/// The one PDF of an input that came in archives, of which one has it.
+pub fn in_archives(name: &str, directory: &Path) -> Result<PathBuf> {
+    let mut found = Vec::new();
+    for archive in inside(directory)?.iter().filter(|path| path.is_dir()) {
+        found.extend(inside(archive)?.into_iter().filter(|path| is_pdf(path)));
+    }
+    ensure!(found.len() == 1, "{name} has {} PDFs in its archives", found.len());
+    Ok(found.remove(0))
+}
+
+fn inside(directory: &Path) -> Result<Vec<PathBuf>> {
+    std::fs::read_dir(directory)
+        .with_context(|| format!("reading {}", directory.display()))?
+        .map(|entry| Ok(entry?.path()))
+        .collect()
+}
+
+fn is_pdf(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| extension == "pdf")
+}
+
 /// The PDFs of an input, with how each is cited: those in its directory, or, where it has none, those in the archives that it came in.
 fn parts(name: &str, directory: &Path) -> Result<Vec<(Text, PathBuf)>> {
-    let inside = |directory: &Path| -> Result<Vec<PathBuf>> {
-        std::fs::read_dir(directory)
-            .with_context(|| format!("reading {}", directory.display()))?
-            .map(|entry| Ok(entry?.path()))
-            .collect()
-    };
-    let is_pdf = |path: &PathBuf| path.extension().is_some_and(|extension| extension == "pdf");
-    let all = inside(directory)?;
-    let mut files: Vec<PathBuf> = all.iter().filter(|path| is_pdf(path)).cloned().collect();
+    let mut files: Vec<PathBuf> = inside(directory)?.into_iter().filter(|path| is_pdf(path)).collect();
     if files.is_empty() {
-        for archive in all.iter().filter(|path| path.is_dir()) {
-            files.extend(inside(archive)?.into_iter().filter(is_pdf));
-        }
-        ensure!(files.len() == 1, "{name} has {} PDFs in its archives", files.len());
-        return Ok(vec![(
-            Text { name: name.to_string(), cited: name.to_string(), part: String::new() },
-            files.remove(0),
-        )]);
+        let text = Text { name: name.to_string(), cited: name.to_string(), part: String::new() };
+        return Ok(vec![(text, in_archives(name, directory)?)]);
     }
     files.sort();
     let of = |path: PathBuf| {

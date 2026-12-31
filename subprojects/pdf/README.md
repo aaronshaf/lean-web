@@ -4,7 +4,7 @@ PDF documents as browsers show them: the file and its objects, decryption, the s
 
 **What is here today:** files are read and written: their objects, streams, pages and trees, encrypted ones too, and each dictionary can be checked by the standard's own tables. What a page draws is worked out as the standard says it, and you can ask for its color at any point or in any pixel: paths, colors, patterns, shadings, images, forms and transparency, and the fields and texts that a file has no picture of. A document can be opened, clicked and filled in: its actions, its forms with the data that come in and go out, its groups, and what a URL with a fragment asks for. Annotations, outlines, the structure of a document and its text are read as well.
 
-**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in JBIG2 and JPEG 2000 stay encoded; those in JPEG and in fax are decoded. And no browser's viewer has been compared with any of this.
+**What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in JPEG 2000 stay encoded; those in JPEG, in JBIG2 and in fax are decoded. And no browser's viewer has been compared with any of this.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -230,6 +230,46 @@ def shown (data : ByteArray) : String := match Fax.decode data parameters with
 -- .....######.....
 -- .......##.......
 -- .......##.......
+```
+
+**Read and write JBIG2.** It keeps scans of text in much less than a fax does, for a letter that a page has often is stored once. `Jbig2.readPages` reads a file with all of its pages, and `Jbig2.Encode` has a function for each kind of part.
+
+```lean
+import Pdf.Jbig2.Write
+
+open Pdf.Jbig2
+
+/-- Two letters, 1 for black. -/
+def letters : List Bitmap := [
+  ⟨3, 3, ⟨#[1, 0, 1, 1, 1, 1, 1, 0, 1]⟩⟩,
+  ⟨1, 3, ⟨#[1, 0, 1]⟩⟩]
+
+/-- What the page is: 12 by 3 dots, white at first. -/
+def about : PageInfo :=
+  { width := 12, height := some 3, resolution := (0, 0), isLossless := true, hasRefinements := false, needsBuffers := false
+    pixel := 0, operator := .or, isOverridden := false, stripe := none }
+
+/-- The first letter, the second one, and both again, each two dots behind the last dot of the one before it. -/
+def line : List Encode.Instance := [0, 1, 0, 1].mapIdx fun i symbol => { distance := if i = 0 then 0 else 2, symbol }
+
+/-- A file: the page, a dictionary with the letters, the line, and the end of the page. -/
+def file : ByteArray :=
+  let everywhere : Info := { width := 12, height := 3, x := 0, y := 0, operator := .or }
+  Encode.file 1 <| Encode.segment 0 48 1 [] (Encode.page about) ++
+    Encode.segment 1 0 1 [] (Encode.symbolSegment letters {}) ++
+    Encode.segment 2 6 1 [1] (Encode.textSegment everywhere { count := 4, symbolBits := 1 } letters.toArray [(0, line)]) ++
+    Encode.segment 3 49 1 [] []
+
+/-- The rows of the only page, with `#` for black. -/
+def shown (file : ByteArray) : List String := match readPages file with
+  | .ok ([(1, .ok { picture, .. })], []) => (List.range picture.height).map fun (y : Nat) =>
+    .ofList ((List.range picture.width).map fun (x : Nat) => if picture.pixelAt x y = 1 then '#' else '.')
+  | _ => ["no page"]
+
+#eval IO.print (String.join ((shown file).map (· ++ "\n")))
+-- #.#.#.#.#.#.
+-- ###...###...
+-- #.#.#.#.#.#.
 ```
 
 **What the standard lists.** `Pdf.Gen` has a list for each of 127 other tables: the operators with their operands, the flags with their bits, the characters with their codes in each encoding, the filters, actions and annotations, and what can be in what in the structure of a document.

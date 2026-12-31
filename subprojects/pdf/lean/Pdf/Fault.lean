@@ -80,6 +80,8 @@ inductive Wrong where
   | dataEnd
   /-- An image in JPEG that the filter doesn't take, or that is none (7.4.8). -/
   | jpeg (why : JpegRefusal)
+  /-- What ITU-T T.88 doesn't allow in the data of JBIG2 (7.4.7), with its section. -/
+  | jbig2 (part : String)
   /-- A filter that the standard does not have (table 6). -/
   | filter (name : String)
   /-- An encryption dictionary that is none, or data that are encrypted otherwise than it says (7.6). -/

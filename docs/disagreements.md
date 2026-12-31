@@ -331,6 +331,15 @@ What the two decoders of VP8 that browsers have, libvpx and FFmpeg's own, do oth
 | `rfc6386/coefficients-behind-the-end` | behind the end of a partition the program reads zeros (§20.2) | libvpx leaves out all coefficients of a macroblock during which its partition ends | `libvpx` |
 | `rfc6386/key-frame-that-is-cut` | the same | libvpx shows nothing before a key frame came that is whole | `libvpx` |
 
+## ITU-T T.88, JBIG2
+
+What PDFium's decoder does otherwise than T.88 (08/2018). Chromium has it in its viewer of PDFs, and Firefox as a module of WebAssembly beside pdf.js, whose bytes were run here: those of Firefox 162.0.2, on Dec 31 2026. `cargo xtask differential pdf/jbig2` compares with it, on regions of every kind but those that have words of tables, or symbols made of others. In a run of 60 seconds 1,047,070 such streams were the same pixel by pixel, a quarter of them pages that do not say how high they are, without those in which one of these two stands in the way. The cases have the pixels themselves. What it does with streams that T.88 doesn't allow is in [open-points.md](open-points.md#pdf).
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| `t88/edge-of-a-refined-part` | a refinement of the page refines the part that its region covers, and every pixel outside of that part is 0 (7.4.7.4, 6.3.5.2) | the pixels of the page to the right of the part count up to the end of a byte. In regions whose width is a multiple of 8, and that don't go beyond the right edge of the page, nothing differs | `pdfium` |
+| `t88/symbol-moved-by-its-height` | a symbol can lie anywhere below what refines it, and every pixel outside of the symbol is 0 (6.4.11, 6.3.5.2) | other pixels come out, or none at all, where it is moved up or down by its whole height or more, not moved to a side, what refines it is as wide, and the adaptive pixels are at their nominal places or not there | `pdfium` |
+
 ## HTML's canvas
 
 What the browsers do otherwise than HTML's Review Draft of July 2026 with a canvas. Chromium 159.0.8154.112, Firefox 162.0.2 and WebKit 27.2 ran one page with all questions on Dec 30 2026, without a graphics card. No profile has a canvas yet, so the cases are still to be written.
