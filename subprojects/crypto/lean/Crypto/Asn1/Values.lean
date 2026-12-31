@@ -403,16 +403,36 @@ def Kind.stringGroup? : Kind → Option String
   | .useful name => some (if name == "ObjectDescriptor" then "GraphicString" else "UniversalString")
   | _ => none
 
-/-- A value that a name stands for as one of the type that takes it, which has to have it (X.680, C.6.1, sentence 2): its characters, its form of a time (X.680, 46.3
-and 47.3) and its settings (X.680, 38.4). Its constraints are asked where all values are. -/
+/-- Whether a value is one of this kind at all, before any constraint: its form; a name that an enumeration or a choice has, or what a newer version has added to it
+(X.680, 7.2); all components that have to be there (X.680, 25.20 and 27.9); the characters of a type of strings; the form of a time (X.680, 46.3 and 47.3) and its settings
+(X.680, 38.4); arcs that an identifier can have (X.680, 32.11) and labels (X.680, 34.3 and 35.3). What a name stands for is one of the type that takes it (X.680, C.6.1,
+sentence 2). What is inside of it, and its constraints, are asked where all values are (`belongs`). -/
 def Kind.takes (own : Kind) (value : Val) : Bool :=
   match own, value with
+  | .boolean, .boolean _ | .integer _, .integer _ | .real, .real _ | .null, .null => true
+  | .enumerated root more, .enumerated name => (root ++ more.getD []).any (·.1 == name)
+  | .enumerated _ more, .unknown (.integer _) => more.isSome
+  | .bitString _, .bits _ | .bitString _, .containing _ | .octetString, .octets _ | .octetString, .containing _ => true
+  | .sequence members, .components all | .set members, .components all =>
+    let (names, order) := ((all.map (·.1)).filter (· != "..."), members.all.map (·.name))
+    -- What was added and has a default stands there also where nobody gave it (X.680, 25.12), so it doesn't ask for the others of its time: `belongs` knows its value.
+    let isGiven (name : String) : Bool := !members.added.any fun one => one.name == name && one.presence matches .default _
+    (names.length = all.length || members.more.isSome) && names.all order.contains && (twice names).isEmpty &&
+      (!(own matches .sequence _) || names == order.filter names.contains) && (checkComponents members false (names.filter isGiven)).isOk
+  | .sequenceOf .., .list _ | .setOf .., .bag _ => true
+  | .choice members, .choice name _ => members.all.any (·.name == name)
+  | .choice members, .unknown _ => members.more.isSome
+  | .objectIdentifier, .arcs (first :: second :: _) => first = 2 || first < 2 && second < 40
+  | .relativeOid, .arcs arcs => !arcs.isEmpty
+  | .iri, .labels own | .relativeIri, .labels own => !own.isEmpty && own.all fun text => isIntegerLabel text || isOtherLabel text
+  | .embeddedPdv, .components _ | .external, .components _ | .characterString, .components _ => true
   | .string name, .string codes => codes.all (hasCharacter name)
   | .useful name, .string codes =>
     if name == "ObjectDescriptor" then codes.all (hasCharacter "GraphicString")
     else (GeneralTime.read (name == "UTCTime") (codes.map Char.ofNat)).isSome
   | own, .time value => own.hasTime value
-  | _, _ => true
+  | .open_, .open_ .. | .open_, .encoded _ => true
+  | _, _ => false
 
 /-- What a name of some items needs and can't be known, since a module that is not here has it: straight from there, or through what other names
 stand for. -/

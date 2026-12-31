@@ -123,6 +123,7 @@ def value (r : Json) : Answer := about r fun spec => do
       | some type => spec.type? module type
       | none => pure own
     if !(← haveMappings spec spec.fuel own type) then throw ⟨"C.2", s!"`{name}` is of a type whose values are none of this one"⟩
+    if !type.kind.takes value then throw ⟨"C.6.1", s!"`{name}` is no value of this type"⟩
     let answer := [("value", json value), ("belongs", .bool (← belongs spec spec.fuel [] type value))]
     match rules with
     | some rules => return .obj (answer ++ [("octets", Json.ofHex (← write spec rules type value (optionsOf r)))])

@@ -295,7 +295,7 @@ def HasRoom (spec : Spec) (rules : Rules) (type : Form) : Prop :=
 
 /-- That all that a procedure makes has room in the bits or octets that are encoded by it: `ENCODED BY` alone names such a procedure (X.682, 11.5). -/
 def HasRoomFor {α : Type} (spec : Spec) (type : Form) (procedure : α → Val) : Prop :=
-  ∀ own, checkRoom spec type (procedure own) = .ok ()
+  ∀ own, type.kind.takes (procedure own) = true ∧ checkRoom spec type (procedure own) = .ok ()
 
 /-- The abstract syntax of the strings of a type, for the two that X.680 names (X.680, 41.3 and 41.5). -/
 def characterSyntax? (name : String) : Option (List Nat) := do

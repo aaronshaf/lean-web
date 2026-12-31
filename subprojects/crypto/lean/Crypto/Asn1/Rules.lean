@@ -140,33 +140,35 @@ def Constraint.table? : Constraint → Option Written
 
 mutual
 /-- The whole numbers at which the answer of a constraint can change, with their neighbours: enough to see whether it lets any number through. A type
-in it brings the numbers of its own constraints. -/
-def numbersIn (spec : Spec) : (fuel : Nat) → Scope → Form → Elements → List Int
-  | 0, _, _, _ => [0]
+in it brings the numbers of its own constraints. None where one definition leads to the next without end, so that nobody can say it. -/
+def numbersIn (spec : Spec) : (fuel : Nat) → Scope → Form → Elements → Option (List Int)
+  | 0, _, _, _ => none
   | fuel + 1, scope, type, own =>
-    let ofType (inner : Ty) : List Int := match form spec spec.fuel scope inner with
-      | .ok it => it.constraints.flatMap fun (place, .mk constraint _) => match constraint with
-        | .subtype root more => numbersIn spec fuel place it root ++ match more with
-          | some (some more) => numbersIn spec fuel place it more
-          | _ => []
+    let ofType (inner : Ty) : Option (List Int) := match form spec spec.fuel scope inner with
+      | .ok it => List.flatten <$> it.constraints.mapM fun (place, .mk constraint _) => match constraint with
+        | .subtype root more => do
+          let own ← numbersIn spec fuel place it root
+          match more with
+          | some (some more) => return own ++ (← numbersIn spec fuel place it more)
+          | _ => return own
         | .relation set _ => numbersInTable spec fuel place it set
-        | _ => [0]
-      | .error _ => []
+        | _ => some [0]
+      | .error _ => some []
     let around (written : Written) : List Int := match valueOf spec spec.fuel scope { type with constraints := [] } written with
       | .ok (.integer n) => [n - 1, n, n + 1]
       | _ => []
     match own with
     | .one written => match readType written, around written with
       | some inner, [] => ofType inner
-      | _, numbers => numbers
+      | _, numbers => some numbers
     | .includes inner => ofType inner
-    | .range low _ high _ => (low.toList ++ high.toList).flatMap around ++ [0]
-    | .union a b | .intersection a b | .except a b => numbersIn spec fuel scope type a ++ numbersIn spec fuel scope type b
-    | _ => [0]
+    | .range low _ high _ => some ((low.toList ++ high.toList).flatMap around ++ [0])
+    | .union a b | .intersection a b | .except a b => do return (← numbersIn spec fuel scope type a) ++ (← numbersIn spec fuel scope type b)
+    | _ => some [0]
 
 /-- The whole numbers that the objects of a table have in the column of a type, with their neighbours (X.681, 15.7 and 15.8). -/
-def numbersInTable (spec : Spec) : (fuel : Nat) → Scope → Form → Written → List Int
-  | 0, _, _, _ => [0]
+def numbersInTable (spec : Spec) : (fuel : Nat) → Scope → Form → Written → Option (List Int)
+  | 0, _, _, _ => none
   | fuel + 1, scope, type, set =>
     let path := match type.field? with
       | some (_, _, path) => path
@@ -174,18 +176,20 @@ def numbersInTable (spec : Spec) : (fuel : Nat) → Scope → Form → Written �
     match (do
       let objects ← objectsOf spec spec.fuel scope (← type.classOf spec spec.fuel) set
       return (← objects.all.mapM (rowsOf spec spec.fuel [path])).flatten) with
-    | .error _ => [0]
-    | .ok rows => (rows.filterMap (·.cell? path)).flatMap fun (of, setting) => match (path.getLast?).bind of.field?, setting with
+    | .error _ => some [0]
+    | .ok rows => List.flatten <$> (rows.filterMap (·.cell? path)).mapM fun (of, setting) => match (path.getLast?).bind of.field?, setting with
       | some (.value _ inner _ _), .written place written =>
         match (do valueOf spec spec.fuel place (← form spec spec.fuel of.scope inner) written) with
-        | .ok (.integer n) => [n - 1, n, n + 1]
-        | _ => []
+        | .ok (.integer n) => some [n - 1, n, n + 1]
+        | _ => some []
       | some (.valueSet _ inner _), .written place written => match readValueSet written, form spec spec.fuel of.scope inner with
-        | some (root, more), .ok inner => numbersIn spec fuel place inner root ++ match more with
-          | some (some more) => numbersIn spec fuel place inner more
-          | _ => []
-        | _, _ => []
-      | _, _ => []
+        | some (root, more), .ok inner => do
+          let own ← numbersIn spec fuel place inner root
+          match more with
+          | some (some more) => return own ++ (← numbersIn spec fuel place inner more)
+          | _ => return own
+        | _, _ => some []
+      | _, _ => some []
 end
 
 /-- Whether a set has nothing but sizes in it. -/
@@ -214,13 +218,15 @@ def sizeIn (spec : Spec) (scope : Scope) (integers : Form) : Elements → Nat �
   | _, _ => none
 
 /-- The numbers at which a size in a set can change. -/
-def sizesOf (spec : Spec) (scope : Scope) : Elements → List Int
-  | .size (.mk (.subtype root more) _) =>
-    numbersIn spec 8 scope { kind := .integer [], tags := [universal 2], builtin := "IntegerType" } root ++ match more with
-      | some (some more) => numbersIn spec 8 scope { kind := .integer [], tags := [universal 2], builtin := "IntegerType" } more
-      | _ => []
-  | .union a b | .intersection a b | .except a b => sizesOf spec scope a ++ sizesOf spec scope b
-  | _ => []
+def sizesOf (spec : Spec) (scope : Scope) : Elements → Option (List Int)
+  | .size (.mk (.subtype root more) _) => do
+    let integers : Form := { kind := .integer [], tags := [universal 2], builtin := "IntegerType" }
+    let own ← numbersIn spec spec.fuel scope integers root
+    match more with
+    | some (some more) => return own ++ (← numbersIn spec spec.fuel scope integers more)
+    | _ => return own
+  | .union a b | .intersection a b | .except a b => do return (← sizesOf spec scope a) ++ (← sizesOf spec scope b)
+  | _ => some []
 
 /-- What is wrong with the bits that value notation writes as digits for a type with names for bits: they are those bits and no more, so that a constraint on
 their size is about how many digits there are (X.680, 22.16 and 51.5.4, with the examples of G.2.5.3 and G.2.5.4). Names give the bits with zeros behind them as
@@ -339,28 +345,28 @@ def wrongElements (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (is
         let sizesOfType (type : Form) : Option (Nat → Bool) := type.constraints.foldlM (init := fun _ => true) fun before (place, .mk constraint _) => match constraint with
           | .subtype root _ => (if onlySizes root then some fun n => before n && (sizeIn spec place integers root n).getD true else none)
           | _ => none
-        let numbers := (it.constraints ++ parent.constraints).flatMap fun (place, .mk constraint _) => match constraint with
+        let numbers? := (it.constraints ++ parent.constraints).mapM fun (place, .mk constraint _) => match constraint with
           | .subtype root _ => sizesOf spec place root
-          | _ => []
-        match sizesOfType it, sizesOfType parent with
-        | some a, some b => it.constraints.isEmpty || (0 :: numbers.filterMap fun (n : Int) => if 0 ≤ n then some n.toNat else none).any fun n => a n && b n
-        | _, _ => true
+          | _ => some []
+        match sizesOfType it, sizesOfType parent, numbers?.map List.flatten with
+        | some a, some b, some numbers => it.constraints.isEmpty || (0 :: numbers.filterMap fun (n : Int) => if 0 ≤ n then some n.toNat else none).any fun n => a n && b n
+        | _, _, _ => true
       | .boolean => anyOf [.boolean true, .boolean false]
       | .null => anyOf [.null]
       | .integer _ =>
-        let numbers := it.constraints.flatMap fun (place, .mk constraint _) => match constraint with
-          | .subtype root _ => numbersIn spec 8 place it root
-          | .relation set _ => numbersInTable spec 8 place it set
-          | _ => [0]
+        let numbers? := List.flatten <$> it.constraints.mapM fun (place, .mk constraint _) => match constraint with
+          | .subtype root _ => numbersIn spec spec.fuel place it root
+          | .relation set _ => numbersInTable spec spec.fuel place it set
+          | _ => some [0]
         -- A table that can get more can get a value that fits (X.681, 12.3, sentence 6).
         let canGetMore := it.constraints.any fun (place, .mk constraint _) => match constraint with
           | .relation set _ => match (do objectsOf spec spec.fuel place (← it.classOf spec spec.fuel) set) with
             | .ok objects => objects.more.isSome
             | .error _ => true
           | _ => false
-        it.constraints.isEmpty || canGetMore || numbers.any fun n =>
+        it.constraints.isEmpty || canGetMore || numbers?.all (·.any fun n =>
           let isIn (type : Form) := (permits spec spec.fuel [] type (.integer n)).toOption.any (·.inRoot)
-          isIn it && isIn parent
+          isIn it && isIn parent)
       | _ => true
     let type (inner : Ty) : List Fault := match form spec spec.fuel scope inner with
       | .error why => [why]
@@ -483,9 +489,10 @@ where
     if !isPartial && parts.all isAbsent || isPartial && (parts.filter isAbsent).length = 7 then
       [⟨"38.4.4.3", "no component is left"⟩] else []
   notNegative : Scope × Constraint := (default, .mk (.subtype (.range (some [⟨"", "0", .number "0"⟩]) false none false) none) none)
+  /-- A value is one of the parent's root, with all that is inside of it. Where `@` leads out of the parent, nothing is asked of it (X.682, 10.17). -/
   isIn (written : Written) (value : Val) : List Fault :=
-    match permits spec spec.fuel [] parent value with
-    | .ok answer => if answer.inRoot then [] else [⟨"50.10", s!"`{(write written).trimAscii}` is no value of the parent type"⟩]
+    match (do return (← permits spec spec.fuel [] parent value).inRoot && (← belongs spec spec.fuel [Around.outside] parent value)) with
+    | .ok isThere => if isThere then [] else [⟨"50.10", s!"`{(write written).trimAscii}` is no value of the parent type"⟩]
     | .error why => [why]
   real : Option (Members × Bool) := realType.bind fun type => match form spec spec.fuel (.mk (ownModule .explicit) []) type with
     | .ok it => match it.kind with
@@ -600,6 +607,39 @@ def wrongConstraints (spec : Spec) (own : Form) : List Fault :=
       if before.any fun (_, .mk constraint _) => constraint matches .contents .. then
         [⟨"X.682, 11.3", "a constraint stands behind one on contents"⟩] else []
 
+/-- Values of a type with which each answer comes that its constraints can give, for the types where a few are enough: all of a small type, and the whole numbers at which an
+answer changes. -/
+def Form.samples? (own : Form) (spec : Spec) : Option (List Val) := match own.kind with
+  | .boolean => some [.boolean true, .boolean false]
+  | .null => some [.null]
+  | .enumerated root more => some ((root ++ more.getD []).map fun (name, _) => .enumerated name)
+  | .integer _ => do
+    let numbers ← own.constraints.mapM fun (scope, .mk constraint _) => match constraint with
+      | .subtype root more => do
+        let root ← numbersIn spec spec.fuel scope own root
+        match more with
+        | some (some more) => return root ++ (← numbersIn spec spec.fuel scope own more)
+        | _ => return root
+      | _ => some [0]
+    return (0 :: numbers.flatten).eraseDups.map .integer
+  | _ => none
+
+/-- Whether a value shows that not all values of a type are ones of another (X.680, C.6.4): it belongs to the first type and not to the other one. -/
+def hasOther (spec : Spec) (own other : Form) : Bool :=
+  ((own.samples? spec).getD [] ++ (other.samples? spec).getD []).any fun value =>
+    (belongs spec spec.fuel [] own value).toOption == some true && (belongs spec spec.fuel [] other value).toOption == some false
+
+/-- spec 063 FR8: a type that is refused for a set of values has one that the governor has not (X.680, C.6.4). -/
+theorem not_allMap_of_hasOther {spec : Spec} {own other : Form} (h : hasOther spec own other = true) : ¬ AllMap spec own other := by
+  intro ⟨_, all⟩
+  simp only [hasOther, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨value, _, isOne, isNone⟩ := h
+  have said {own : Result Bool} {answer : Bool} (h : own.toOption = some answer) : own = .ok answer := by
+    cases own <;> simp_all [Except.toOption]
+  have := all value (said isOne)
+  rw [said isNone] at this
+  simp at this
+
 /-- Whether a type has no value at all, for the types whose values can be tried one after the other (X.680, 49.7, sentence 4, and 16.7, sentence 3). A table is no
 set of values: what it lets through can still come (X.681, 12.3, sentence 6). -/
 def isEmptyType (spec : Spec) (own : Form) : Bool :=
@@ -615,24 +655,15 @@ def isEmptyType (spec : Spec) (own : Form) : Bool :=
   if own.constraints.isEmpty then false
   else if isSizes && hasSize then
     let integers : Form := { kind := .integer [], tags := [universal 2], builtin := "IntegerType" }
-    let sizes := own.constraints.flatMap fun (scope, .mk constraint _) => match constraint with
+    let sizes? := List.flatten <$> own.constraints.mapM fun (scope, .mk constraint _) => match constraint with
       | .subtype root _ => sizesOf spec scope root
-      | _ => []
-    let counts := (0 :: sizes.filterMap fun n => if 0 ≤ n then some n.toNat else none).eraseDups
+      | _ => some []
+    let counts? := sizes?.map fun sizes => (0 :: sizes.filterMap fun n => if 0 ≤ n then some n.toNat else none).eraseDups
     let isAllowed (n : Nat) : Bool := own.constraints.all fun (scope, .mk constraint _) => match constraint with
       | .subtype root _ => (sizeIn spec scope integers root n).getD true
       | _ => true
-    !counts.any isAllowed
-  else match own.kind with
-    | .boolean => isNone [.boolean true, .boolean false]
-    | .null => isNone [.null]
-    | .enumerated root more => isNone ((root ++ more.getD []).map fun (name, _) => .enumerated name)
-    | .integer _ => isNone ((own.constraints.flatMap fun (scope, .mk constraint _) => match constraint with
-        | .subtype root more => numbersIn spec 8 scope own root ++ match more with
-          | some (some more) => numbersIn spec 8 scope own more
-          | _ => []
-        | _ => [0]).eraseDups.map .integer)
-    | _ => false
+    counts?.any (!·.any isAllowed)
+  else (own.samples? spec).any isNone
 
 /-- A construction around a place in a type as it is written (X.682, 10.10), and the component by which the place is in it. -/
 structure Level where
@@ -732,14 +763,14 @@ def wrongArguments (spec : Spec) (scope : Scope) (module : Module) (own : Assign
         | some (.ok type) =>
           if isIdentifier one.name then match valueOf spec spec.fuel scope type written with
             | .error why => [⟨"X.683, 8.12", s!"what `{one.name}` is given is no value of its type: {why.what}"⟩]
-            | .ok value => match permits spec spec.fuel [] type value with
-              | .ok answer => if answer.isIn then [] else [⟨"X.683, 8.12", s!"what `{one.name}` is given is no value of its type"⟩]
+            | .ok value => match belongs spec spec.fuel [Around.outside] type value with
+              | .ok isIn => if isIn then [] else [⟨"X.683, 8.12", s!"what `{one.name}` is given is no value of its type"⟩]
               | .error why => [why]
           else match readValueSet written with
             | some (root, more) => wrongConstraint spec 32 scope type (.mk (.subtype root more) none)
             | none => match (readType written).map (form spec spec.fuel scope) with
               | some (.ok other) => match haveMappings spec spec.fuel other type with
-                | .ok true => []
+                | .ok true => if hasOther spec other type then [⟨"C.6.4", s!"what `{one.name}` is given has values that its type has not"⟩] else []
                 | _ => [⟨"X.683, 8.12", s!"what `{one.name}` is given is of another type"⟩]
               | _ => [⟨"X.683, 9.6", s!"what `{one.name}` is given is no set of values"⟩]
         | some (.error why) => [why]
@@ -752,6 +783,18 @@ def IsLegalGovernor (spec : Spec) (module : Module) (own : Assignment) (i : Nat)
   ∀ (actual : List Written) (type : Ty) (inside : Scope), own.meaning = .type type → bind? (.mk module []) module own (some actual) = some inside →
     (∀ j, j ≠ i → actual[j]? = some openParameter) → wrongArguments spec (.mk module []) module own actual = [] →
       ∃ it, form spec spec.fuel inside type = .ok it ∧ wrongConstraints spec it = []
+
+/-- spec 063 FR8: what is given for a parameter alone and is right by its governor shows, where the type is wrong with it, that the governor is none that can stand there
+(X.683, 8.13; X.680, C.6.5). -/
+theorem not_isLegalGovernor_of_wrong {spec : Spec} {module : Module} {own : Assignment} {i : Nat} {actual : List Written} {type : Ty} {inside : Scope} {it : Form}
+    (says : own.meaning = .type type) (bound : bind? (.mk module []) module own (some actual) = some inside)
+    (alone : ∀ j, j ≠ i → actual[j]? = some openParameter) (given : wrongArguments spec (.mk module []) module own actual = [])
+    (made : form spec spec.fuel inside type = .ok it) (wrong : wrongConstraints spec it ≠ []) : ¬ IsLegalGovernor spec module own i := by
+  intro legal
+  obtain ⟨other, same, none⟩ := legal actual type inside says bound alone given
+  rw [made] at same
+  cases same
+  exact wrong none
 
 /-- What is wrong with a type where it is written, and with the types inside of it that are written there. A name is a type of its own, which is
 looked at where it is assigned. -/

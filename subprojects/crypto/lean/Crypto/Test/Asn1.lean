@@ -433,6 +433,44 @@ def fourth_reading_of_x680 : Bool := isOnBothSides [
 
 #guard fourth_reading_of_x680
 
+/-- spec 063 FR8: a value is of its type's kind before a constraint is asked about it: a set of truth values has no number (X.680, 49.7), a type of strings no other characters (X.680, C.5.4)
+and a type of times no string that is none (X.680, 46.3 and 47.3), one inside of a value too (X.680, 51.2.2 and 51.6.2), however far away a number is defined (X.680, 49.7); and a type for a set of
+values has none that its governor has not (X.680, C.6.4). -/
+def values_of_their_kind : Bool :=
+  let isIn (type : String) (value : Val) : Option (Option Bool) := do
+    let own ← specOf [withIn "Never ::= BOOLEAN (ALL EXCEPT (TRUE | FALSE)) Digits ::= NumericString (SIZE (1..5)) Pair ::= SEQUENCE { a INTEGER, b NULL OPTIONAL }
+      Colors ::= ENUMERATED { red, ..., blue } Bare ::= OBJECT IDENTIFIER Grown ::= SEQUENCE { a NULL, ..., [[ b NULL, c INTEGER DEFAULT 5 ]] }"]
+    return (isInRoot own (← (own.type? "M" type).toOption) value).toOption
+  let far := " ".intercalate ((List.range 12).map fun i => s!"A{i + 1} ::= INTEGER (A{i})")
+  isIn "Never" (.integer 5) == some (some false) && isIn "Never" (.boolean true) == some (some false) &&
+    isIn "Digits" (.string [0x61, 0x62, 0x63]) == some (some false) && isIn "Digits" (.string [0x31, 0x32, 0x33]) == some (some true) &&
+    isIn "Pair" (.components [("b", .null)]) == some (some false) && isIn "Pair" (.components [("a", .integer 1)]) == some (some true) &&
+    isIn "Pair" (.components [("a", .integer 1), ("c", .null)]) == some (some false) &&
+    -- A default stands there without the others of its group; another value brings them along (X.680, 25.12 and 25.13).
+    isIn "Grown" (.components [("a", .null), ("c", .integer 5)]) == some (some true) && isIn "Grown" (.components [("a", .null), ("c", .integer 6)]) == some (some false) &&
+    isIn "Grown" (.components [("a", .null), ("b", .null), ("c", .integer 6)]) == some (some true) &&
+    isIn "Colors" (.enumerated "blue") == some (some true) && isIn "Colors" (.enumerated "green") == some (some false) &&
+    isIn "Colors" (.unknown (.integer 7)) == some (some true) && isIn "Never" (.unknown (.integer 7)) == some (some false) &&
+    isIn "Bare" (.arcs [2, 100]) == some (some true) && isIn "Bare" (.arcs [1, 40]) == some (some false) && isIn "Bare" (.arcs [1]) == some (some false) &&
+    isOnBothSides [
+      ("25.15", "S ::= SEQUENCE { a NULL, ..., b NULL, c INTEGER DEFAULT 5 } x S ::= { a NULL }", "S ::= SEQUENCE { a NULL, ..., b NULL, c INTEGER DEFAULT 5 } x S ::= { a NULL, c 6 }"),
+      ("16.2", "C ::= CLASS { &id INTEGER UNIQUE, &T, &V &T } O C ::= { { &id 1, &T INTEGER, &V { ALL EXCEPT 1 } } } S ::= SEQUENCE { a C.&id ({O}), b C.&V ({O}{@a}) } x S ::= { a 1, b INTEGER : 2 }",
+        "C ::= CLASS { &id INTEGER UNIQUE, &T, &V &T } O C ::= { { &id 1, &T INTEGER, &V { ALL EXCEPT 1 } } } S ::= SEQUENCE { a C.&id ({O}), b C.&V ({O}{@a}) } x S ::= { a 1, b BOOLEAN : TRUE }"),
+      ("16.2", "T ::= VisibleString (UTCTime) x T ::= \"9912312359Z\"", "T ::= VisibleString (UTCTime) x T ::= \"abc\""),
+      ("16.2", "C ::= CLASS { &T } S ::= SEQUENCE { a C.&T (NumericString) } x S ::= { a IA5String : \"12\" }",
+        "C ::= CLASS { &T } S ::= SEQUENCE { a C.&T (NumericString) } x S ::= { a IA5String : \"abc\" }"),
+      ("16.2", "C ::= CLASS { &T } S ::= SEQUENCE { a C.&T (DATE) } x S ::= { a TIME : \"2020-02-03\" }",
+        "C ::= CLASS { &T } S ::= SEQUENCE { a C.&T (DATE) } x S ::= { a TIME : \"12:30:00\" }"),
+      ("50.10", "S ::= SEQUENCE { a INTEGER (1..5) } T ::= S ({ a 3 })", "S ::= SEQUENCE { a INTEGER (1..5) } T ::= S ({ a 9 })"),
+      ("X.683, 8.12", "S ::= SEQUENCE { a INTEGER (1..5) } A { S : v } ::= SEQUENCE { b S DEFAULT v } B ::= A { { a 3 } }",
+        "S ::= SEQUENCE { a INTEGER (1..5) } A { S : v } ::= SEQUENCE { b S DEFAULT v } B ::= A { { a 9 } }"),
+      ("C.6.4", "A { INTEGER (1..5) : Set } ::= INTEGER (Set) W ::= INTEGER (2..3) C ::= A { W }", "A { INTEGER (1..5) : Set } ::= INTEGER (Set) W ::= INTEGER (1..9) C ::= A { W }"),
+      ("C.6.4", "A { INTEGER (1..5) : Set } ::= INTEGER (Set) W ::= INTEGER (2..3, ..., 5) C ::= A { W }",
+        "A { INTEGER (1..5) : Set } ::= INTEGER (Set) W ::= INTEGER (2..3, ..., 9) C ::= A { W }"),
+      ("49.7", s!"A0 ::= INTEGER (5) {far} T ::= INTEGER (A12)", s!"A0 ::= INTEGER (5) {far} T ::= INTEGER (A12 EXCEPT 5)")]
+
+#guard values_of_their_kind
+
 /-! ## What the second reading of X.681, X.682 and X.683 found -/
 
 /-- Whether each pair is right on one side and wrong on the other by the rule that it names, in modules with these tags, read with others. -/

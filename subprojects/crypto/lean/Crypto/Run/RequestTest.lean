@@ -28,10 +28,14 @@ def modules (body : String) : String × Json := ("modules", .arr [.str s!"M DEFI
 def asn1_by_requests : Bool :=
   let two := modules "One ::= SEQUENCE { a INTEGER, ... } Two ::= SEQUENCE { a INTEGER, ..., b BOOLEAN } two Two ::= { a 7, b TRUE }"
   let of (own : (List (String × String))) : List (String × Json) := ("module", .str "M") :: own.map fun (name, text) => (name, .str text)
+  let digits := modules "Digits ::= NumericString letters IA5String ::= \"abc\" number IA5String ::= \"123\""
   said "asn1 check" [modules "A ::= INTEGER (1..5) a A ::= 5"] == some "{\"wrong\":[],\"unknown encodings\":[]}" &&
   said "asn1 check" [modules "A ::= INTEGER (1..5) a A ::= 7"] ==
     some "{\"wrong\":[{\"rule\":\"16.2\",\"what\":\"M.a: the value is not one of its type\"}],\"unknown encodings\":[]}" &&
   said "asn1 value" (two :: of [("value", "two"), ("rules", "DER")]) == some "{\"value\":{\"a\":7,\"b\":true},\"belongs\":true,\"octets\":\"30068001078101ff\"}" &&
+  -- What a name stands for is asked for as another type: it has to be one of its values, too (X.680, C.6.1).
+  said "asn1 value" (digits :: of [("value", "number"), ("type", "Digits"), ("rules", "DER")]) == some "{\"value\":\"123\",\"belongs\":true,\"octets\":\"1203313233\"}" &&
+  said "asn1 value" (digits :: of [("value", "letters"), ("type", "Digits"), ("rules", "DER")]) == some "{\"rule\":\"C.6.1\",\"what\":\"`letters` is no value of this type\"}" &&
   said "asn1 read" (two :: of [("type", "Two"), ("rules", "DER"), ("octets", "30068001078101ff")]) == some "{\"value\":{\"a\":7,\"b\":true}}" &&
   said "asn1 read" (two :: of [("type", "Two"), ("rules", "DER"), ("octets", "3006800107810101")]) ==
     some "{\"rule\":\"X.690, 11.1\",\"what\":\"TRUE is not FF\"}" &&

@@ -395,12 +395,8 @@ def contained (spec : Spec) (fuel : Nat) (scope : Scope) (type : Form) (inner : 
   | fuel + 1 =>
     let inner ← form spec fuel scope inner
     if !(← haveMappings spec fuel inner type) then throw ⟨"51.3.2", "the type comes from another built-in type"⟩
-    let isThere : Bool := match inner.kind, value with
-      -- A character that the smaller type of strings does not have is in none of its values (X.680, C.5.4).
-      | .string name, .string all => all.all (hasCharacter name)
-      | kind, .time own => kind.hasTime own
-      | _, _ => true
-    return .of (isThere && (← permits spec fuel [] inner value).inRoot)
+    -- A character that the smaller type of strings does not have is in none of its values (X.680, C.5.4), nor is a string that is no time in a type of times.
+    return .of (inner.kind.takes value && (← permits spec fuel [] inner value).inRoot)
 
 /-- Whether a character is in one of the values that an alphabet's constraint lets through (X.680, 51.7.3, sentence 3): a string that it has
 contains it, a type has it, or it is in a range. A size alone lets all of them through but for 0. -/
@@ -589,7 +585,8 @@ def componentsAllowed (spec : Spec) (fuel : Nat) (scope : Scope) (type : Form) (
         | none, _ => return Answer.of isThere
     return ⟨answers.all (·.inRoot), answers.all (·.isIn), answers.any (·.isExtensible)⟩
 
-/-- Whether a value of an open type is a value of a type (X.680, 51.6.2; X.681, 14.2). -/
+/-- Whether a value of an open type is a value of a type (X.680, 51.6.2; X.681, 14.2). One of another type of strings or of times can be none of it, though the two
+types have values in common. -/
 def inType (spec : Spec) (fuel : Nat) (scope : Scope) (type : Ty) (value : Val) : Result Bool := do
   match fuel with
   | 0 => circle
@@ -598,8 +595,8 @@ def inType (spec : Spec) (fuel : Nat) (scope : Scope) (type : Ty) (value : Val) 
     match value with
     | .open_ place inner value =>
       let inner ← form spec fuel place inner
-      if ← haveMappings spec fuel inner own then return (← permits spec fuel [] own value).isIn else return false
-    | value => return (← permits spec fuel [] own value).isIn
+      if ← haveMappings spec fuel inner own then return own.kind.takes value && (← permits spec fuel [] own value).isIn else return false
+    | value => return own.kind.takes value && (← permits spec fuel [] own value).isIn
 
 /-- The rows of the table of a set that the components named behind `@` choose (X.682, 10.5, 10.6 and 10.12), with what they were chosen by: the class and
 the column of the type, each component with its column, and the table. None when one of the components is not there (X.682, 10.18). -/
@@ -693,7 +690,7 @@ def inValueSet (spec : Spec) (fuel : Nat) (scope : Scope) (type : Form) (written
   | 0 => circle
   | fuel + 1 =>
     let some (root, more) := readValueSet written | throw ⟨"16.7", "this is no set of values"⟩
-    return (← permits spec fuel [] { type with constraints := type.constraints ++ [(scope, .mk (.subtype root more) none)] } own).isIn
+    return type.kind.takes own && (← permits spec fuel [] { type with constraints := type.constraints ++ [(scope, .mk (.subtype root more) none)] } own).isIn
 end
 
 /-- The type that a value of any type has, as the table on it says by what is around it (X.682, 10.5 and 10.6): the type in its cell, or that in the field
@@ -719,16 +716,33 @@ def exceptionValue (spec : Spec) (scope : Scope) (own : Written) : Result Val :=
     valueOf spec spec.fuel scope (← form spec spec.fuel scope type) (own.drop (n + 1))
   | none => return .integer (← intOf spec spec.fuel scope [] own)
 
-/-- Whether a value belongs to a type, with all types inside of it: each component, member and alternative to its own one, and all constraints of
-all of them (X.680, 49.1 and 51; X.682, 10). `around` is what it is in. -/
+/-- The value of an EXTERNAL with its data as octets, which its type in the text has (X.680, 37.5): who reads an encoding keeps whether they came as bits or as the encoding
+of some type (X.690, 8.18.6 to 8.18.8). -/
+def Val.withOctets : Val → Val
+  | .components all => .components (all.map fun (name, value) => (name, if name != "data-value" then value else match value with
+    | .encoded own => .octets own
+    | .bits own => .octets (octetsOfBits own)
+    | own => own))
+  | own => own
+
+/-- Whether a value belongs to a type, with all types inside of it: it is of its kind, each component, member and alternative belongs to its own one, and so all
+constraints of all of them let it through (X.680, 49.1 and 51; X.682, 10). `around` is what it is in. -/
 def belongs (spec : Spec) : (fuel : Nat) → Around → Form → Val → Result Bool
   | 0, _, _, _ => circle
   | fuel + 1, around, type, own => do
+    if !type.kind.takes own then return false
     if !(← permits spec fuel around type own).isIn then return false
     -- What a name stands for is written elsewhere, so that no `@` in it leads out of it (X.682, 10.10 and 10.13).
     let inside := (own, type) :: if type.reference.isSome then [] else around
     match type.kind, own with
-    | .sequence members, .components all | .set members, .components all =>
+    | .sequence members, .components all | .set members, .components all => do
+      -- One that was added and has another value than its default is given, with all that has to be there then (X.680, 25.13 and 25.15).
+      let given ← all.filterM fun (name, value) => match members.all.find? (·.name == name) with
+        | some one => match one.presence with
+          | .default written => do return !(← valueOf spec fuel one.scope (← componentForm spec fuel one) written).same value
+          | _ => return true
+        | none => return false
+      if !(checkComponents members false (given.map (·.1))).isOk then return false
       all.allM fun (name, value) => match members.all.find? (·.name == name) with
         | some one => do belongs spec fuel inside (← componentForm spec fuel one) value
         -- What a newer version has added is in a type that can get more (X.680, 6, sentence 4, and 7.1).
@@ -742,7 +756,7 @@ def belongs (spec : Spec) : (fuel : Nat) → Around → Form → Val → Result 
     | .open_, .open_ place inner value => do belongs spec fuel [] (← form spec fuel place inner) value
     -- The values of these three are those of their sequences, with what those make absent (X.680, 36.5, 37.5 and 44.5).
     | .embeddedPdv, _ | .external, _ | .characterString, _ => match type.kind.associated? with
-      | some (place, inner) => do belongs spec fuel inside (← form spec fuel place inner) own
+      | some (place, inner) => do belongs spec fuel inside (← form spec fuel place inner) (if type.kind matches .external then own.withOctets else own)
       | none => return false
     -- The type behind CONTAINING is written in the same one, so that `@` leads out of it.
     | .bitString _, .containing value | .octetString, .containing value => match type.contents? with
@@ -752,14 +766,27 @@ def belongs (spec : Spec) : (fuel : Nat) → Around → Form → Val → Result 
 
 /-! ## What can't be tried value by value -/
 
+/-- Whether a value is one of a type's root: it belongs to the type, and what the last constraint has added counts for nothing (X.680, 50.8 and 50.11). -/
+def isInRoot (spec : Spec) (own : Form) (value : Val) : Result Bool := do
+  return (← belongs spec spec.fuel [] own value) && (← permits spec spec.fuel [] own value).inRoot
+
 /-- That a type has a value, which each set of values and each constrained type has to have (X.680, 16.7, 49.7 and C.6.2). -/
 def HasValue (spec : Spec) (own : Form) : Prop :=
-  ∃ value answer, permits spec spec.fuel [] own value = .ok answer ∧ answer.inRoot = true
+  ∃ value, isInRoot spec own value = .ok true
 
-/-- That all values of a type are values of another one, too, which a type has to be that is given for a set of values (X.680, C.6.4). -/
+/-- That all values of a type are values of another one, too, those that were added as well: a type has to be so that is given for a set of values (X.680, C.6.4). -/
 def AllMap (spec : Spec) (own other : Form) : Prop :=
-  haveMappings spec spec.fuel own other = .ok true ∧ ∀ value answer, permits spec spec.fuel [] own value = .ok answer → answer.inRoot = true →
-    ∃ also, permits spec spec.fuel [] other value = .ok also ∧ also.inRoot = true
+  haveMappings spec spec.fuel own other = .ok true ∧ ∀ value, belongs spec spec.fuel [] own value = .ok true → belongs spec spec.fuel [] other value = .ok true
+
+/-- spec 063 FR8: what belongs to a type is of its kind: no number is a truth value, whatever a constraint on it lets through. -/
+theorem takes_of_belongs {spec : Spec} {fuel : Nat} {around : Around} {own : Form} {value : Val} (h : belongs spec fuel around own value = .ok true) :
+    own.kind.takes value = true := by
+  cases fuel with
+  | zero => simp [belongs, circle] at h
+  | succ fuel =>
+    cases taken : own.kind.takes value with
+    | true => rfl
+    | false => simp [belongs, taken, pure, Except.pure] at h
 
 /-! ## Contexts of OSI -/
 
