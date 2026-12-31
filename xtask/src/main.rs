@@ -7,6 +7,7 @@
 mod answers;
 mod axioms;
 mod bisect;
+mod callers;
 mod citations;
 mod cli;
 mod commits;
@@ -426,6 +427,19 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: readmes::readmes,
+    },
+    Command {
+        name: "callers",
+        summary: "Say which units have Lean that no program and no algorithm of a text asks for: with names of texts each of them, without one how many.",
+        serves: &[Req(6, 17)],
+        args: &[Arg::Positional {
+            name: "text",
+            help: "texts whose units are named, each with its Lean that nothing asks for",
+            min: 0,
+            max: usize::MAX,
+            one_of: &[],
+        }],
+        run: callers::callers,
     },
     Command {
         name: "axioms",

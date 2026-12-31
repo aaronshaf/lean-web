@@ -4,7 +4,7 @@
 //!
 //! Nothing that lands rests on what somebody else has counted: where `LEAN_WEB_COUNTS=own`, as on the machines that land, each commit is counted there.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result, ensure};
@@ -39,6 +39,21 @@ pub fn given(repo: &Repo, tree: &str) -> Result<Option<(String, String)>> {
         }
     }
     Ok(None)
+}
+
+/// What stands behind the tree in the name of the file that says which Lean of a commit nothing asks for (`callers.rs`).
+const CALLERS: &str = ".callers";
+
+/// The commits of which these branches have that, by their trees, each with the file.
+pub fn with_callers(repo: &Repo) -> Result<BTreeMap<String, String>> {
+    let branches =
+        repo::output(repo.command("git").args(["for-each-ref", "--format=%(refname)", HERE, THERE]))?;
+    let mut found = BTreeMap::new();
+    for branch in branches.lines() {
+        let all = files(repo, branch)?.into_iter();
+        found.extend(all.filter_map(|(name, blob)| Some((name.strip_suffix(CALLERS)?.to_string(), blob))));
+    }
+    Ok(found)
 }
 
 /// What each lane has counted itself last, with when that was given.
@@ -95,8 +110,8 @@ pub fn share_of_lane(repo: &Repo, counts: &Path, lane: &str) -> Result<String> {
     ))
 }
 
-/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has.
-pub fn share(repo: &Repo, counts: &Path) -> Result<String> {
+/// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has; and what nothing asks for, where that is known.
+pub fn share(repo: &Repo, counts: &Path, callers: &Path) -> Result<String> {
     let git = |args: &[&str]| -> Result<String> {
         Ok(repo::output(repo.command("git").args(args))?.trim().to_string())
     };
@@ -105,15 +120,22 @@ pub fn share(repo: &Repo, counts: &Path) -> Result<String> {
     let mut all = if there { files(repo, HERE)? } else { BTreeMap::new() };
     let path = counts.to_str().context("a path in UTF-8")?;
     all.insert(own.clone(), git(&["hash-object", "-w", "--no-filters", path])?);
+    if callers.is_file() {
+        let path = callers.to_str().context("a path in UTF-8")?;
+        all.insert(format!("{own}{CALLERS}"), git(&["hash-object", "-w", "--no-filters", path])?);
+    }
     let mut newest: BTreeMap<String, String> = BTreeMap::new();
+    let mut commits: BTreeSet<String> = BTreeSet::new();
     for tree in git(&["log", "-1000", "--format=%T", "HEAD"])?.lines() {
-        if let Some(hash) = all.get(tree).filter(|_| newest.len() < KEPT) {
-            newest.insert(tree.to_string(), hash.clone());
-        }
+        let Some(hash) = all.get(tree).filter(|_| commits.len() < KEPT) else { continue };
+        commits.insert(tree.to_string());
+        newest.insert(tree.to_string(), hash.clone());
+        let with = format!("{tree}{CALLERS}");
+        newest.extend(all.get(&with).map(|hash| (with, hash.clone())));
     }
     put(repo, HERE, &newest, "What each commit has of its texts")?;
     ensure!(newest.contains_key(&own), "the counts of {own} are not on {HERE}");
-    Ok(format!("{HERE} has the counts of {own}, and of {} commits before it", newest.len() - 1))
+    Ok(format!("{HERE} has the counts of {own}, and of {} commits before it", commits.len() - 1))
 }
 
 /// A tree of git with these entries.
@@ -141,10 +163,15 @@ mod tests {
         let repo = &scratch.0;
         let of = |revision: &str| given(repo, &format!("{revision}^{{tree}}")).unwrap();
         let place = std::env::temp_dir().join(format!("lean-web-counts-{}.json", std::process::id()));
+        // Which Lean nothing asks for is known of the first commit alone.
+        let callers = place.with_extension("callers");
         let share = |counts: &str| {
             std::fs::write(&place, counts).unwrap();
-            share(repo, &place).unwrap()
+            let said = share(repo, &place, &callers).unwrap();
+            let _ = std::fs::remove_file(&callers);
+            said
         };
+        std::fs::write(&callers, "nothing asks for one").unwrap();
         scratch.commit(&[("a", Some("1"))], "One");
         assert_eq!(of("HEAD"), None);
         assert!(share("one").ends_with("and of 0 commits before it"));
@@ -153,6 +180,10 @@ mod tests {
         // Nobody has counted this one, and whoever counts the first one again gives the same.
         assert_eq!((of("HEAD"), of("HEAD~1").map(|(_, text)| text)), (None, Some("one".to_string())));
         assert!(share("two").ends_with("and of 1 commits before it"));
+        let first = scratch.git(&["rev-parse", "HEAD~1^{tree}"]);
+        let known = with_callers(repo).unwrap();
+        assert_eq!(known.keys().map(String::as_str).collect::<Vec<_>>(), [first.trim()]);
+        assert_eq!(scratch.git(&["cat-file", "blob", &known[first.trim()]]).trim(), "nothing asks for one");
         // Another repository has it after a fetch.
         scratch.git(&["update-ref", "refs/remotes/hub/counts", HERE]);
         scratch.git(&["update-ref", "-d", HERE]);

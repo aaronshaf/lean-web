@@ -28,7 +28,9 @@ use crate::programs::Programs;
 use crate::repo::{self, Repo};
 use crate::specs::{self, Entry, Spec};
 use crate::tree::{self, Finding, Tree};
-use crate::{answers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts, words};
+use crate::{
+    answers, callers, commits, counts, fetch, generate, own_suites, second_tree, suites, texts, words,
+};
 
 /// What the specs do not say.
 const WHOSE: &str = "xtask/coverage.toml";
@@ -536,6 +538,7 @@ pub fn coverage(repo: &Repo, args: &Args) -> Result<Verdict> {
     let gate = Gate::of(repo, &known.tree, &explains)?;
     let units: Vec<Listed> = counted.listed().collect();
     print!("{}", gate.show(&units, &args.positional));
+    print!("{}", callers::of_subsystems(repo, &args.positional)?);
     for row in known.rows.iter().filter(|row| args.positional.contains(&row.subsystem)) {
         print!("{}", as_meant(&row.subsystem, &not_passing(row, &known.whose, &explains, &suites, true)));
     }
@@ -947,7 +950,7 @@ fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
         write(&kept, &Tally::of(repo, &known, &counted)?)?;
     }
     let Some(lane) = lane else {
-        println!("{}", counts::share(repo, &kept)?);
+        println!("{}", counts::share(repo, &kept, &callers::place(repo, &repo.tree_of("HEAD")?))?);
         return Ok(Verdict::Pass);
     };
     let mut counts = read_counts(&kept)?;

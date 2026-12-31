@@ -11,9 +11,9 @@ use serde::Deserialize;
 use crate::cli::{Args, Verdict};
 use crate::coverage::{self, CALLER, DEFINITION, Explains, Listed, State, Texts, UNSEEN, grouped};
 use crate::measures::{All, Gate, Lack, Measured, Progress};
-use crate::progress;
 use crate::repo::Repo;
 use crate::tree::Tree;
+use crate::{callers, progress};
 
 /// Where the order is.
 pub const FILE: &str = "xtask/lanes.toml";
@@ -585,7 +585,7 @@ pub fn next(repo: &Repo, args: &Args) -> Result<Verdict> {
     let units = own.units(&all);
     println!("{name} writes {own}: step {} of {}\n", step + 1, lane.steps.len());
     let shown = shown(&units, matches!(own, Step::Several(_)), most);
-    print!("{}{}", said(&units), shown.text);
+    print!("{}{}{}", said(&units), callers::of_units(repo, &units)?, shown.text);
     if args.flag("words") {
         print_words(repo, &texts, shown.units, false)?;
     }

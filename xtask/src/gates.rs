@@ -256,6 +256,8 @@ mod takes {
     pub const TESTS: u64 = 10_000;
     pub const CLIPPY: u64 = 6_000;
     pub const PROFILES: u64 = 6_000;
+    /// All that is built here in one process, and a process for each program.
+    pub const CALLERS: u64 = 8_000;
     /// Suites with an engine for each case.
     pub const ENGINES: u64 = 5_000;
     /// Both builds together, and `replay`: with more than this neither is quicker.
@@ -343,6 +345,11 @@ impl Jobs<'_> {
         if plan.has_lean() {
             let axioms = self.xtask(&[&["axioms", "--summary"], &libraries[..]].concat())?;
             jobs.push(job("lean: axioms", axioms, &[BUILDS], 2, takes::ENGINES));
+            if is_counted {
+                // Of all libraries, whichever are built anew: a program that is another one can ask for less of any of them.
+                let callers = self.xtask(&["callers"])?;
+                jobs.push(job("lean: callers", callers, &[BUILDS], 16, takes::CALLERS).behind(COUNTS));
+            }
             let mut replay = self.xtask(&["replay"])?;
             let modules = modules::present(repo)?.into_iter().map(|module| module.name);
             let reached: Vec<String> = modules.filter(|module| plan.reaches(module)).collect();
@@ -850,8 +857,8 @@ mod tests {
                     "{words:?}"
                 );
             }
-            let needs =
-                ["axioms", "replay", "readmes", "profiles", "conformance"].contains(&words[0].as_str());
+            let needs = ["axioms", "callers", "replay", "readmes", "profiles", "conformance"]
+                .contains(&words[0].as_str());
             assert_eq!(after == &[BUILDS], needs, "{name}");
         }
         let has = |name: &str| all.iter().any(|(own, ..)| own == name);
@@ -1120,7 +1127,8 @@ mod tests {
         let known = |command: &str| {
             let first = command.split(' ').next().unwrap_or_default();
             // The examples that read an input need no rule: `readmes::of_plan` has them.
-            let in_none = ["coverage", "spec-check", "axioms", "compare-builds", "replay", "gen", "readmes"];
+            let in_none =
+                ["coverage", "spec-check", "axioms", "callers", "compare-builds", "replay", "gen", "readmes"];
             first == "conformance" || first == "differential" || in_none.contains(&first)
         };
         for (name, input) in versions.inputs() {

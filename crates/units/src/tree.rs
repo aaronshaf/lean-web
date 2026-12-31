@@ -342,6 +342,12 @@ impl Tree {
         of_text.map(|(_, at, rule)| (at.as_str(), rule.as_str()))
     }
 
+    /// Where the libraries cite a section of a text, `<path>:<line>` of each comment.
+    pub fn places_of(&self, text: &str, section: &str) -> Vec<&str> {
+        let told = self.told(text, section).and_then(|told| told.by.get(&Role::Library));
+        told.into_iter().flatten().map(String::as_str).collect()
+    }
+
     /// Whether a text has a file of marks, for whichever version.
     pub fn is_marked(&self, text: &str) -> bool {
         self.marked.keys().any(|(of, _)| of == text)

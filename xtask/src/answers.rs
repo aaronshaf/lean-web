@@ -238,7 +238,7 @@ fn entries(directory: &Path) -> Result<Vec<OsString>> {
 }
 
 /// Write an answer beside the newest ones of the same reader. Another run may do the same at the same time.
-fn keep(kept: &Path, key: &str, answer: &str) -> Result<()> {
+pub fn keep(kept: &Path, key: &str, answer: &str) -> Result<()> {
     fs::create_dir_all(kept)?;
     let part = kept.join(format!(".{key}.{}", std::process::id()));
     fs::write(&part, answer)?;
