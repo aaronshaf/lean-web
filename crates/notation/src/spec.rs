@@ -1,5 +1,6 @@
 //! The published text of the standard: `spec.html`, cut into its clauses.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -68,6 +69,19 @@ pub fn old_ids(tag: &str) -> impl Iterator<Item = &str> {
 /// Whether a tag has an attribute without a value: `<emu-annex id="…" normative>`.
 pub fn has_flag(tag: &str, name: &str) -> bool {
     tag.trim_end_matches('>').split(' ').any(|part| part == name)
+}
+
+/// A text that was cut, and each file that it is made of as it was then.
+struct Cut {
+    spec: Spec,
+    files: Vec<(PathBuf, String)>,
+}
+
+impl Cut {
+    /// Whether every file is the one that it was. Looking takes a hundredth of what cutting takes.
+    fn is_of_the_same(&self) -> bool {
+        self.files.iter().all(|(path, text)| std::fs::read(path).is_ok_and(|now| now == text.as_bytes()))
+    }
 }
 
 /// How a text is read that says what it changes in another one.
@@ -284,24 +298,29 @@ impl Clause {
 }
 
 impl Spec {
-    /// Read a text and the files it imports. Every text that comes after another one asks for that one, and cutting ECMA-262 takes a fifth of a second: so a process keeps what it has cut. No
-    /// command changes a standard's text.
+    /// Read a text and the files it imports. Every text that comes after another one asks for that one, and cutting ECMA-262 takes a fifth of a second: so a process keeps what it has cut, with the files that it
+    /// has cut it from, and takes it again as long as these are the same.
     pub fn read(path: &Path, changes: Changes) -> Result<Spec> {
-        static CUT: Mutex<BTreeMap<(PathBuf, Changes), Arc<Spec>>> = Mutex::new(BTreeMap::new());
+        static CUT: Mutex<BTreeMap<(PathBuf, Changes), Arc<Cut>>> = Mutex::new(BTreeMap::new());
         let known = || CUT.lock().unwrap_or_else(PoisonError::into_inner);
         let which = (path.to_path_buf(), changes);
-        if let Some(spec) = known().get(&which).cloned() {
-            return Ok(Spec::clone(&spec));
+        let cut = known().get(&which).cloned();
+        if let Some(cut) = cut.filter(|cut| cut.is_of_the_same()) {
+            return Ok(cut.spec.clone());
         }
-        let spec = Spec::read_anew(path, changes)?;
-        known().insert(which, Arc::new(spec.clone()));
+        let files = RefCell::new(Vec::new());
+        let read = |path: &Path| -> Result<String> {
+            let text =
+                std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+            files.borrow_mut().push((path.to_path_buf(), text.clone()));
+            Ok(text)
+        };
+        let spec = Spec::read_with(path, changes, &read)?;
+        known().insert(which, Arc::new(Cut { spec: spec.clone(), files: files.take() }));
         Ok(spec)
     }
 
-    fn read_anew(path: &Path, changes: Changes) -> Result<Spec> {
-        let read = |path: &Path| {
-            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
-        };
+    fn read_with(path: &Path, changes: Changes, read: &dyn Fn(&Path) -> Result<String>) -> Result<Spec> {
         let text = read(path)?;
         if path.extension().is_some_and(|ending| ending == "md") {
             let lines = markdown::as_the_standard(&text)?;
@@ -436,6 +455,32 @@ impl Spec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// spec 002 FR10: a text that was cut before is taken again only as long as it and what it imports are the same.
+    #[test]
+    fn a_text_that_is_another_one_is_cut_again() {
+        let directory = std::env::temp_dir().join(format!("lean-web-cut-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let (main, part) = (directory.join("spec.html"), directory.join("part.html"));
+        let write = |path: &Path, line: &str| std::fs::write(path, line).unwrap();
+        let clause = |last: &str| {
+            format!(
+                "<emu-clause id=\"a\">\n  <emu-import href=\"part.html\"></emu-import>\n  {last}\n</emu-clause>"
+            )
+        };
+        let lines = || Spec::read(&main, Changes::None).unwrap().lines.join("|");
+        write(&main, &clause("<p>One.</p>"));
+        write(&part, "<p>Two.</p>");
+        let first = lines();
+        assert_eq!(lines(), first);
+        write(&part, "<p>Three.</p>");
+        let second = lines();
+        assert!(first.contains("Two") && second.contains("Three") && !second.contains("Two"), "{second}");
+        write(&main, &clause("<p>Four.</p>"));
+        assert!(lines().contains("Four"));
+        std::fs::remove_dir_all(&directory).unwrap();
+        assert!(Spec::read(&main, Changes::None).is_err());
+    }
 
     /// spec 004 FR25: the lines that a text imports are from the file that has them, so that `coverage` can say how much is in it.
     #[test]
