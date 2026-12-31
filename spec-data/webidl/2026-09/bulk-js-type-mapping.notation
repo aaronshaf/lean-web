@@ -610,7 +610,7 @@ clause arraybufferview-create: To create one of the `ArrayBufferView` types from
 
   operation CreateAnArrayBufferView(type, bytes, realm): normal | throw
     assert type.[[name]] is "DataView" or ByteSequenceLength(bytes) modulo ElementSizeOf(type) = 0
-    let arrayBuffer = CreateAnArrayBuffer(bytes, realm)
+    let arrayBuffer = ? CreateAnArrayBufferFromAByteSequence(bytes, realm)
     let jsArrayBuffer = ! ConvertAnyToJavaScript(arrayBuffer)
     let constructor = #intrinsicNamed(realm, #stringConcat("%", type.[[name]], "%"))
     let jsView = ! Construct(constructor, « jsArrayBuffer »)

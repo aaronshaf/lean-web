@@ -160,6 +160,8 @@ $a[$b]
   the result of ⟦converting⟧(#dfn-convert-ecmascript-to-idl-value) $a to an IDL value of type ⟦`any`⟧(#idl-any)
 ? CreateAPlatformObject($a, $b, $c)
   the result of ⟦internally creating a new object implementing⟧(#internally-create-a-new-object-implementing-the-interface) $a, with $b and $c
+? CreateAnArrayBufferFromAByteSequence($a, $b)
+  the result of ⟦creating⟧(#arraybuffer-create) an ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) from $a in $b
 ? IteratorResult($a, $b)
   the ⟦iterator result⟧(#iterator-result) for $a and $b
 ? ResolveAnOverload($a, $b)
@@ -196,8 +198,6 @@ CreateANamedPropertiesObject($a, $b)
   the result of ⟦creating a named properties object⟧(#create-a-named-properties-object) for $a and $b
 CreateANamespaceObject($a, $b)
   the result of ⟦creating a namespace object⟧(#create-a-namespace-object) for $a in $b
-CreateAnArrayBuffer($a, $b)
-  the result of ⟦creating⟧(#arraybuffer-create) an ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) from $a in $b
 CreateAnAttributeGetter($a, $b, $c)
   the result of creating an ⟦attribute getter⟧(#dfn-attribute-getter) given $a, $b, and $c
 CreateAnAttributeSetter($a, $b, $c)

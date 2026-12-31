@@ -176,7 +176,7 @@ for each byte in BytesOf(input) with the next at next
   For each byte _byte_ in _input_:
 else if byte is 0x25 and AreInTheRanges(NextBytes(input, next, 2), 2, « $a, $b, $c, $d, $e, $f ») is false then set output = Appended(output, byte)
   Otherwise, if _byte_ is 0x25 (%) and the next two bytes after _byte_ in _input_ are not in the ranges $a to $b, $c to $d, and $e to $f, all inclusive, append _byte_ to _output_.
-let bytePoint = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes(input, next, 2))), 16)
+let bytePoint = IntegerRepresentedBy(IsomorphicDecode(ByteSequenceOf(NextBytes(input, next, 2))), 16)
   Let _bytePoint_ be the two bytes after _byte_ in _input_, decoded, and then interpreted as a hexadecimal number.
 set next = next + 2
   Skip the next two bytes in _input_.

@@ -6,7 +6,7 @@ clause percent-decode: To percent-decode a byte sequence _input_, run these step
       if byte is not 0x25 then set output = Appended(output, byte)
       else if byte is 0x25 and AreInTheRanges(NextBytes(input, next, 2), 2, « 0x30, 0x39, 0x41, 0x46, 0x61, 0x66 ») is false then set output = Appended(output, byte)
       else
-        let bytePoint = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes(input, next, 2))), 16)
+        let bytePoint = IntegerRepresentedBy(IsomorphicDecode(ByteSequenceOf(NextBytes(input, next, 2))), 16)
         set output = Appended(output, bytePoint)
         set next = next + 2
     return output

@@ -193,7 +193,7 @@ NewDictionary("$d", MapOf())
 CreateAnArrayBufferView("$t", $b, $r)
   the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` object from $b in $r {view-object}
   the result of ⟦creating⟧(webidl#arraybufferview-create) a(n) `$t` from $b in $r {view}
-CreateAnArrayBuffer($b, $r)
+? CreateAnArrayBufferFromAByteSequence($b, $r)
   the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` from $b in $r {buffer}
   the result of ⟦creating⟧(webidl#arraybuffer-create) an `ArrayBuffer` in $r, containing $b {buffer-containing}
 

@@ -470,7 +470,7 @@ perform EnqueueTheJavaScriptValueInStreams($a, $b)
   ⟦enqueue⟧(streams#transformstream-enqueue) $a in $b
 perform ProcessAnItem($a, $b, $c, $d, $e)
   ⟦process an item⟧(#concept-encoding-process) with $a, $b, $c, $d, and $e
-perform PushEach($a, $b)
+perform PushEach(? GetACopyOfTheBytesHeldByTheBufferSource($a), $b)
   ⟦push⟧(#concept-stream-push) a ⟦copy of⟧(webidl#dfn-get-buffer-source-copy) $a to $b
 perform Read(3, $a)
   ⟦read⟧(#concept-stream-read) three bytes from $a
@@ -626,6 +626,7 @@ perform ProcessAQueue($a, $b, $c, $d)
   ⟦Process a queue⟧(#concept-encoding-run) with $a, $b, $c, and $d.
 perform PushEach($a, $b)
   ⟦Push⟧(#concept-stream-push) $a to $b.
+perform PushEach(? GetACopyOfTheBytesHeldByTheBufferSource($a), $b)
   ⟦Push⟧(#concept-stream-push) a ⟦copy of⟧(webidl#dfn-get-buffer-source-copy) $a to $b.
 perform PushEach(IsomorphicEncode(ConcatenationOf(« "&#", #radixString($a.[[code point]], 10), ";" »)), $b)
   ⟦Push⟧(#concept-stream-push) 0x26 (&), 0x23 (#), followed by the shortest sequence of 0x30 (0) to 0x39 (9), inclusive, representing $a's ⟦code point⟧(infra#code-point)'s ⟦value⟧(infra#code-point-value) in base ten, followed by 0x3B (;) to $b.

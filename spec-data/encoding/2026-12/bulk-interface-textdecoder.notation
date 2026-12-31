@@ -12,7 +12,7 @@ clause dom-textdecoder-decode: The `decode`(_input_, _options_) method steps are
   operation TextDecoder.decode(thisObject, optional input, options)
     if thisObject.[[do not flush]] is false then set thisObject.[[decoder]] = AnInstanceOfTheDecoderOf(thisObject.[[encoding]]); set thisObject.[[I O queue]] = « ~end-of-queue~ »; set thisObject.[[BOM seen]] = false
     set thisObject.[[do not flush]] = options["stream"]
-    if input is present then perform PushEach(input, thisObject.[[I O queue]])
+    if input is present then perform PushEach(? GetACopyOfTheBytesHeldByTheBufferSource(input), thisObject.[[I O queue]])
     let output = « ~end-of-queue~ »
     repeat
       let item = ReadAnItem(thisObject.[[I O queue]])

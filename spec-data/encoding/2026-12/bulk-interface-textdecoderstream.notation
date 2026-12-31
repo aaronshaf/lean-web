@@ -25,7 +25,7 @@ clause decode-and-enqueue-a-chunk: The decode and enqueue a chunk algorithm, giv
 
   operation DecodeAndEnqueueAChunk(decoder, chunk): normal | throw
     let bufferSource = ? ConvertToIDL(chunk, TheIDLType("AllowSharedBufferSource"))
-    perform PushEach(bufferSource, decoder.[[I O queue]])
+    perform PushEach(? GetACopyOfTheBytesHeldByTheBufferSource(bufferSource), decoder.[[I O queue]])
     let output = « ~end-of-queue~ »
     repeat
       let item = ReadAnItem(decoder.[[I O queue]])

@@ -877,7 +877,7 @@ let $b = $a; let $c = $a; let $d = $a
   Let _$b_, _$c_, and _$d_ be $a.
 let $b = ConvertToAnIOQueue($a)
   Let _$b_ be $a converted to an ⟦I/O queue⟧(encoding#concept-stream).
-let $b = IntegerRepresentedBy(UTF8DecodeWithoutBOM(ByteSequenceOf(NextBytes($a, next, 2))), 16)
+let $b = IntegerRepresentedBy(IsomorphicDecode(ByteSequenceOf(NextBytes($a, next, 2))), 16)
   Let _$b_ be the two bytes after _byte_ in $a, ⟦decoded⟧(infra#isomorphic-decode), and then interpreted as a hexadecimal number.
 let $c = SplitAtEachByte($b, $a)
   Let _$c_ be the result of splitting $b on $a.

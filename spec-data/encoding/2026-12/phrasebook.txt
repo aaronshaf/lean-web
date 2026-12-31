@@ -228,7 +228,8 @@ let item = $q[0]; #removeFirst($q); return item
   remove $q:single[0] and return it {remove-and-return}
 perform PushEach($x, $q)
   ⟦push⟧(encoding#concept-stream-push) $x to $q {push-each}
-  ⟦push⟧(encoding#concept-stream-push) a copy of $x to $q {push-a-copy}
+perform PushEach(? GetACopyOfTheBytesHeldByTheBufferSource($x), $q)
+  ⟦push⟧(encoding#concept-stream-push) a ⟦copy of⟧(webidl#dfn-get-buffer-source-copy) $x to $q {push-a-copy}
 set $x = « »
   set $x to a new ⟦I/O queue⟧(encoding#concept-stream) {new-queue}
 perform Read($n, $q)
