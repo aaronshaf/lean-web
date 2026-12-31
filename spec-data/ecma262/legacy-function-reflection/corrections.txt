@@ -1,0 +1,223 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The text says in sentences what it changes in the steps of the edition: each of these is one of them.
+correction function-reflection-in-sentences
+  in sec-execution-contexts
+  adds
+    components ECMAScript code execution context
+      ~Arguments~
+
+correction function-reflection-in-sentences
+  in sec-prepareforordinarycall PrepareForOrdinaryCall
+  header
+    operation PrepareForOrdinaryCall(F: ECMAScript function object, newTarget: Object | undefined): execution context
+  becomes
+    operation PrepareForOrdinaryCall(F: ECMAScript function object, newTarget: Object | undefined, argumentsList: List of language value): execution context
+
+correction function-reflection-in-sentences
+  in sec-prepareforordinarycall PrepareForOrdinaryCall
+  step 4
+    let calleeRealm = F.[[Realm]]
+  becomes
+    let calleeRealm = F.[[Realm]]
+    set #component(calleeContext, ~Arguments~) = argumentsList
+
+correction function-reflection-in-sentences
+  in sec-ecmascript-function-objects-call-thisargument-argumentslist [[Call]]
+  step 2
+    let calleeContext = PrepareForOrdinaryCall(F, undefined)
+  becomes
+    let calleeContext = PrepareForOrdinaryCall(F, undefined, argumentsList)
+
+correction function-reflection-in-sentences
+  in sec-ecmascript-function-objects-construct-argumentslist-newtarget [[Construct]]
+  step 4
+    let calleeContext = PrepareForOrdinaryCall(F, newTarget)
+  becomes
+    let calleeContext = PrepareForOrdinaryCall(F, newTarget, argumentsList)
+
+correction function-reflection-in-sentences
+  in sec-runtime-semantics-scriptevaluation ScriptEvaluation
+  step 2
+    let scriptContext = #newCodeContext()
+  becomes
+    let scriptContext = #newCodeContext()
+    set #component(scriptContext, ~Arguments~) = null
+
+correction function-reflection-in-sentences
+  in sec-source-text-module-record-initialize-environment InitializeEnvironment
+  step 8
+    let moduleContext = #newCodeContext()
+  becomes
+    let moduleContext = #newCodeContext()
+    set #component(moduleContext, ~Arguments~) = null
+
+correction function-reflection-in-sentences
+  in sec-smr-Evaluate Evaluate
+  step 1
+    let moduleContext = #newCodeContext()
+  becomes
+    let moduleContext = #newCodeContext()
+    set #component(moduleContext, ~Arguments~) = null
+
+correction function-reflection-in-sentences
+  in sec-performeval PerformEval
+  step 21
+    let evalContext = #newCodeContext()
+  becomes
+    let evalContext = #newCodeContext()
+    set #component(evalContext, ~Arguments~) = null
+
+correction function-reflection-in-sentences
+  in sec-createunmappedargumentsobject CreateUnmappedArgumentsObject
+  header
+    operation CreateUnmappedArgumentsObject(argumentsList: List of language value): ordinary object
+  becomes
+    operation CreateUnmappedArgumentsObject(argumentsList: List of language value, callee: function object | undefined): ordinary object
+
+correction function-reflection-in-sentences
+  in sec-createunmappedargumentsobject CreateUnmappedArgumentsObject
+  step 8
+    perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Get]]: %ThrowTypeError%, [[Set]]: %ThrowTypeError%, [[Enumerable]]: false, [[Configurable]]: false })
+  becomes
+    if callee is undefined then
+      perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Get]]: %ThrowTypeError%, [[Set]]: %ThrowTypeError%, [[Enumerable]]: false, [[Configurable]]: false })
+    else
+      assert callee is a function object
+      perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Value]]: callee, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+
+correction function-reflection-in-sentences
+  in sec-functiondeclarationinstantiation FunctionDeclarationInstantiation
+  step 22.1.1
+    let ao = CreateUnmappedArgumentsObject(argumentsList)
+  becomes
+    let ao = CreateUnmappedArgumentsObject(argumentsList, undefined)
+
+# test262 asserts both: that `Function.prototype` has the functions that throw, and that a function which is not strict answers. So there each such function has the two properties
+# itself, and `Function.prototype` those of the edition.
+correction own-caller-of-a-function
+  in sec-createintrinsics CreateIntrinsics
+  step 3
+    perform AddRestrictedFunctionProperties(realmRec.[[Intrinsics]].[[%Function.prototype%]], realmRec)
+  becomes
+    if #has(~own-caller-of-a-function~) then perform AddRestrictedFunctionProperties(realmRec.[[Intrinsics]].[[%Function.prototype%]], realmRec)
+
+correction own-caller-of-a-function
+  in get-functionprototypecaller get Function.prototype.caller
+  leaves out
+
+correction own-caller-of-a-function
+  in get-functionprototypearguments get Function.prototype.arguments
+  leaves out
+
+correction own-caller-of-a-function
+  in sec-makeconstructor MakeConstructor
+  step 3
+    set F.[[ConstructorKind]] = ~base~
+  becomes
+    set F.[[ConstructorKind]] = ~base~
+    if #has(~own-caller-of-a-function~) and F is an ECMAScript function object and IsAllowedReceiverFunctionForCallerAndArguments(F, F.[[Realm]]) is true then
+      perform ! DefinePropertyOrThrow(F, "arguments", Property Descriptor { [[Get]]: %get Function.prototype.arguments%, [[Set]]: %set Function.prototype.arguments%, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! DefinePropertyOrThrow(F, "caller", Property Descriptor { [[Get]]: %get Function.prototype.caller%, [[Set]]: %set Function.prototype.caller%, [[Enumerable]]: false, [[Configurable]]: true })
+
+# The engines answer for the functions of every realm, and have setters, which look at *this* as well and do nothing.
+correction caller-on-the-prototype
+  in isallowedreceiverfunctionforcallerandarguments_func_-_expectedrealm_ IsAllowedReceiverFunctionForCallerAndArguments
+  step 3
+    if func.[[Realm]] is not expectedRealm then return false
+  becomes
+    if not #has(~caller-on-the-prototype~) and func.[[Realm]] is not expectedRealm then return false
+
+correction caller-on-the-prototype
+  in get-functionprototypecaller
+  adds
+    function set Function.prototype.caller(value)
+      where #has(~caller-on-the-prototype~)
+      if IsCallable(this) is false then throw TypeError
+      if IsAllowedReceiverFunctionForCallerAndArguments(this, #currentRealm()) is false then throw TypeError
+      return undefined
+
+correction caller-on-the-prototype
+  in get-functionprototypearguments
+  adds
+    function set Function.prototype.arguments(value)
+      where #has(~caller-on-the-prototype~)
+      if IsCallable(this) is false then throw TypeError
+      if IsAllowedReceiverFunctionForCallerAndArguments(this, #currentRealm()) is false then throw TypeError
+      return undefined
+
+# The text gives the function right below, and *null* for anything else. Each engine looks past some of what can stand between the two, and none asks for the realm of the caller:
+# `EcmaEngine.Callers` has what each makes of built-in functions, `eval` and generators.
+correction caller-of-a-function
+  in get-functionprototypecaller get Function.prototype.caller
+  step 6
+    let funcContext = TopmostContextOf(func)
+  becomes
+    let funcContext = TopmostContextOf(func)
+    if #has(~caller-of-a-function~) then return CallerAbove(funcContext)
+
+correction caller-of-a-function
+  in get-functionprototypecaller
+  adds
+    operation CallerAbove(called: execution context): function object | null
+      let isBelow = false
+      for each context in #executionContexts()
+        if isBelow is true then
+          let seen = CallerInContext(context)
+          if seen is not ~past~ then return seen
+        else if context is called then set isBelow = true
+      return null
+
+    operation CallerInContext(context: execution context): function object | null | ~past~
+      let code = #component(context, ~Function~)
+      if code is null then
+        if #component(context, ~IsEval~) is present then return #seenAsCaller(~eval~)
+        if #component(context, ~Generator~) is present then return #seenAsCaller(~iterator~)
+        return null
+      if code is not an ECMAScript function object then return #seenAsCaller(code)
+      let body = code.[[ECMAScriptCode]]
+      if body is an |Initializer| then return #seenAsCaller(~field~)
+      if code.[[Strict]] is true then return null
+      if body is a |GeneratorBody| or body is an |AsyncGeneratorBody| or body is an |AsyncFunctionBody| or body is an |AsyncConciseBody| then
+        if #seenAsCaller(~generator~) is null then return null
+      return code
+
+correction caller-of-a-function
+  in sec-execution-contexts
+  adds
+    components execution context
+      ~IsEval~
+
+correction caller-of-a-function
+  in sec-performeval PerformEval
+  step 21.1
+    let evalContext = #newCodeContext()
+  becomes
+    let evalContext = #newCodeContext()
+    if #has(~caller-of-a-function~) then set #component(evalContext, ~IsEval~) = true
+
+# JavaScriptCore makes the object of the realm of the function that is asked, and not of the one of the getter.
+correction arguments-of-another-realm
+  in get-functionprototypearguments get Function.prototype.arguments
+  step 10
+    return CreateUnmappedArgumentsObject(argumentsList, callee)
+  becomes
+    if #has(~arguments-of-another-realm~) then return ArgumentsObjectOfRealm(func.[[Realm]], argumentsList, callee)
+    return CreateUnmappedArgumentsObject(argumentsList, callee)
+
+correction arguments-of-another-realm
+  in get-functionprototypearguments
+  adds
+    operation ArgumentsObjectOfRealm(realm: Realm Record, argumentsList: List of language value, callee: function object | undefined): ordinary object
+      let intrinsics = realm.[[Intrinsics]]
+      let obj = OrdinaryObjectCreate(intrinsics.[[%Object.prototype%]], « [[ParameterMap]] »)
+      set obj.[[ParameterMap]] = undefined
+      let index = 0
+      for each val in argumentsList
+        perform ! CreateDataPropertyOrThrow(obj, ! ToString(#toNumber(index)), val)
+        set index = index + 1
+      perform ! DefinePropertyOrThrow(obj, "length", Property Descriptor { [[Value]]: #toNumber(index), [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      perform ! DefinePropertyOrThrow(obj, %Symbol.iterator%, Property Descriptor { [[Value]]: intrinsics.[[%Array.prototype.values%]], [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      if callee is undefined then perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Get]]: intrinsics.[[%ThrowTypeError%]], [[Set]]: intrinsics.[[%ThrowTypeError%]], [[Enumerable]]: false, [[Configurable]]: false })
+      else perform ! DefinePropertyOrThrow(obj, "callee", Property Descriptor { [[Value]]: callee, [[Writable]]: true, [[Enumerable]]: false, [[Configurable]]: true })
+      return obj

@@ -8614,7 +8614,7 @@ license = "MIT (LICENSE)"
 
 [tc39-legacy-function-reflection]
 title = "Legacy reflection features for functions in JavaScript"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { head = "https://github.com/claudepache/es-legacy-function-reflection" }
 
 [tc39-legacy-function-reflection.versions.2020-02-28]
@@ -10666,7 +10666,7 @@ license = "BSD-3-Clause (LICENSE)"
 
 [tc39-regexp-legacy-features]
 title = "RegExp Legacy Features"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { head = "https://github.com/tc39/proposal-regexp-legacy-features", branch = "master" }
 
 [tc39-regexp-legacy-features.versions.2022-11-10]

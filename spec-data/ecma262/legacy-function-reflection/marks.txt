@@ -1,0 +1,23 @@
+# What makes the sentences of this text true here (docs/notation.md, "Sentences outside the lists"). What it changes in the steps of the edition is said in sentences, and stands in
+# `corrections.txt`: the page `function-reflection-in-sentences` has which of them is where.
+
+spec-text/requirement-1 EcmaEngine.ProposalsTest.legacy_features_are_of_annex_b
+isallowedreceiverfunctionforcallerandarguments_func_-_expectedrealm_/prose-1 head
+additional-component-of-execution-contexts/prose-1 head
+additional-component-of-execution-contexts/prose-2 EcmaEngine.ProposalsTest.contexts_have_their_arguments; issue function-reflection-in-sentences
+additional-component-of-execution-contexts/prose-3 head
+additional-component-of-execution-contexts/prose-4 EcmaEngine.ProposalsTest.contexts_have_their_arguments; issue function-reflection-in-sentences
+additional-component-of-execution-contexts/prose-5 EcmaEngine.ProposalsTest.contexts_have_their_arguments; issue function-reflection-in-sentences
+additional-component-of-execution-contexts/requirement-1 EcmaEngine.ProposalsTest.contexts_have_their_arguments; issue function-reflection-in-sentences
+additional-component-of-execution-contexts/prose-6 EcmaEngine.ProposalsTest.contexts_have_their_arguments; issue function-reflection-in-sentences
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-1 head
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-2 EcmaEngine.ProposalsTest.who_makes_unmapped_arguments; issue function-reflection-in-sentences
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-3 EcmaEngine.ProposalsTest.who_makes_unmapped_arguments; issue function-reflection-in-sentences
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-4 text ecma262#sec-createunmappedargumentsobject; issue function-reflection-in-sentences
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-5 EcmaEngine.ProposalsTest.unmapped_arguments_say_their_callee; issue function-reflection-in-sentences
+get-functionprototypecaller/prose-1 EcmaEngine.ExtensionsTest.caller_by_proposal; steps
+get-functionprototypearguments/prose-1 EcmaEngine.ExtensionsTest.caller_by_proposal; steps
+modifications-of-the-forbidden-extensions-section/prose-1 head
+modifications-of-the-forbidden-extensions-section/requirement-1 EcmaEngine.ExtensionsTest.caller_by_proposal
+other-adjustments/requirement-1 EcmaEngine.ExtensionsTest.caller_by_proposal; issue function-reflection-in-sentences
+other-adjustments/requirement-2 reader

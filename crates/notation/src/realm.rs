@@ -37,6 +37,8 @@ struct Property {
     key: Key,
     definition: Definition,
     only: Only,
+    /// The correction of the profiles that have its setter, where the others have the getter alone.
+    setter: Option<String>,
 }
 
 /// The correction that a profile has when it has a property, or, with `false`, when it does not have it.
@@ -295,7 +297,12 @@ fn made_by(steps: &[Line]) -> Result<Vec<Property>> {
             // CreateDataProperty (§7.3.5) gives “the same attributes … used for properties created by
             // the ECMAScript language assignment operator”.
             let definition = Definition::Data { value: value(of_value)?, attributes: [true; 3] };
-            return Ok(Property { key: Key::Text(key[0].text().to_string()), definition, only: None });
+            return Ok(Property {
+                key: Key::Text(key[0].text().to_string()),
+                definition,
+                only: None,
+                setter: None,
+            });
         }
         bail!("a step that adds no property: {:?}", line.step)
     };
@@ -459,10 +466,17 @@ impl<'a> Reader<'a> {
             if !object.properties.iter().any(|p| p.key == key) {
                 let attributes = self.defaults.accessor;
                 let definition = Definition::Accessor { get: None, set: None, attributes };
-                object.properties.push(Property { key: key.clone(), definition, only: only(&facts)? });
+                let only = only(&facts)?;
+                object.properties.push(Property { key: key.clone(), definition, only, setter: None });
             }
             let property = object.properties.iter_mut().find(|p| p.key == key).expect("it was just added");
-            ensure!(property.only == only(&facts)?, "the getter is for other profiles than the setter");
+            let own = only(&facts)?;
+            if own != property.only {
+                let of_a_setter = own.filter(|(_, has)| accessor == "set" && *has);
+                let (correction, _) =
+                    of_a_setter.context("the getter is for other profiles than the setter")?;
+                property.setter = Some(correction);
+            }
             let Definition::Accessor { get, set, .. } = &mut property.definition else {
                 bail!("it is a data property")
             };
@@ -490,7 +504,7 @@ impl<'a> Reader<'a> {
                 let attributes = self.defaults.data;
                 let definition = Definition::Data { value: intrinsic(&id), attributes };
                 let only = only(&object_facts)?;
-                self.add(None, Property { key: Key::Text(id), definition, only })?;
+                self.add(None, Property { key: Key::Text(id), definition, only, setter: None })?;
             }
             return Ok(());
         }
@@ -508,7 +522,7 @@ impl<'a> Reader<'a> {
         let definition = Definition::Data { value, attributes: given.unwrap_or(self.defaults.data) };
         ensure!(owner.is_some(), "a function of the global object with a path");
         let only = only(&header.facts.iter().collect::<Vec<_>>())?;
-        self.add(owner, Property { key, definition, only })
+        self.add(owner, Property { key, definition, only, setter: None })
     }
 
     /// A property that has a clause and is not a function defined there.
@@ -543,7 +557,7 @@ impl<'a> Reader<'a> {
         } else {
             bail!("nothing says what its value is")
         };
-        self.add(owner, Property { key, definition, only: only(facts)? })
+        self.add(owner, Property { key, definition, only: only(facts)?, setter: None })
     }
 
     fn finish(mut self, listed: &[(String, Option<String>)]) -> Result<Realm> {
@@ -555,7 +569,7 @@ impl<'a> Reader<'a> {
                 if !self.globals.iter().any(|property| property.key == key) {
                     let attributes = self.defaults.data;
                     let definition = Definition::Data { value: intrinsic(id), attributes };
-                    self.globals.push(Property { key, definition, only: only(&object.facts)? });
+                    self.globals.push(Property { key, definition, only: only(&object.facts)?, setter: None });
                 }
             }
         }
@@ -602,7 +616,7 @@ impl<'a> Reader<'a> {
                 ensure!(is_there, "`{global}` is not %{id}%, as a table says");
             }
         }
-        let globals = self.globals.iter().map(definition).collect::<Result<_>>()?;
+        let globals = self.globals.iter().map(definitions).collect::<Result<Vec<_>>>()?.concat();
         Ok(Realm { intrinsics: table(entries), globals: Code::List(globals), simple })
     }
 
@@ -651,7 +665,8 @@ impl<'a> Reader<'a> {
                     _ => bail!("the attributes of {key}"),
                 };
                 let definition = Definition::Data { value, attributes: attributes(&args[1])? };
-                properties.push(self::definition(&Property { key: Key::Text(key), definition, only: None })?);
+                let property = Property { key: Key::Text(key), definition, only: None, setter: None };
+                properties.extend(definitions(&property)?);
             }
         } else {
             ensure!(!constructor, "a constructor without steps");
@@ -662,7 +677,7 @@ impl<'a> Reader<'a> {
                 let key = Key::Text(args[0].parts()[0].text().to_string());
                 let attributes = args.get(2).map(attributes).transpose()?.unwrap_or(self.defaults.data);
                 let definition = Definition::Data { value: value(&args[1])?, attributes };
-                properties.push(self::definition(&Property { key, definition, only: None })?);
+                properties.extend(definitions(&Property { key, definition, only: None, setter: None })?);
             }
         }
         let prototype = match about(facts, "slot", "Prototype") {
@@ -698,7 +713,7 @@ impl<'a> Reader<'a> {
         if !slots.is_empty() {
             fields.push(("slots", Code::List(slots)));
         }
-        properties.extend(object.properties.iter().map(definition).collect::<Result<Vec<_>>>()?);
+        properties.extend(object.properties.iter().map(definitions).collect::<Result<Vec<_>>>()?.concat());
         if !properties.is_empty() {
             fields.push(("properties", Code::List(properties)));
         }
@@ -733,8 +748,8 @@ fn slot_value(of: &Term) -> Result<Code> {
     }
 }
 
-/// A property as a `PropertyDef`.
-fn definition(property: &Property) -> Result<Code> {
+/// A property as a `PropertyDef`, or as two: one for the profiles that have its setter, and one for the others.
+fn definitions(property: &Property) -> Result<Vec<Code>> {
     let key = match &property.key {
         Key::Text(text) => apply(".string", vec![utf16(text)]),
         Key::Symbol(symbol) => apply(".symbol", vec![name(symbol)]),
@@ -748,13 +763,30 @@ fn definition(property: &Property) -> Result<Code> {
         Definition::Accessor { get, set, attributes } => {
             ensure!(get.is_some() || set.is_some(), "{:?} has no getter and no setter", property.key);
             let one = |f: &Option<Code>| f.as_ref().map_or(atom("none"), |f| apply("some", vec![f.clone()]));
-            let mut args = vec![key, one(get), one(set)];
-            args.extend(attributes.map(boolean));
-            apply(".accessor", args)
+            let accessor = |set: &Option<Code>| {
+                let mut args = vec![key.clone(), one(get), one(set)];
+                args.extend(attributes.map(boolean));
+                apply(".accessor", args)
+            };
+            if let Some(correction) = &property.setter {
+                let of = |has: bool, set: &Option<Code>| {
+                    apply(".only", vec![name(correction), boolean(has), accessor(set)])
+                };
+                return Ok(vec![
+                    only_for(&property.only, of(true, set)),
+                    only_for(&property.only, of(false, &None)),
+                ]);
+            }
+            accessor(set)
         }
     };
-    Ok(match &property.only {
+    Ok(vec![only_for(&property.only, defined)])
+}
+
+/// A property that only some profiles have.
+fn only_for(only: &Only, defined: Code) -> Code {
+    match only {
         Some((correction, has)) => apply(".only", vec![name(correction), boolean(*has), defined]),
         None => defined,
-    })
+    }
 }

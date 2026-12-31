@@ -1,0 +1,44 @@
+# The words that this proposal uses beside those of ES2026 and of the draft after it (docs/notation.md, "Later texts").
+[headers]
+operation IsAllowedReceiverFunctionForCallerAndArguments(func: function object, expectedRealm: Realm Record): Boolean
+
+[single]
+#component($c, ~Arguments~)
+  the ArgumentsList component of $c {arguments}
+
+[atom]
+TopmostContextOf($f)
+  the top-most execution context in the execution context stack whose Function component is $f
+ContextBelow($c)
+  the parent execution context of $c
+
+[test]
+TopmostContextOf($f) is null
+  there is no execution context in the execution context stack whose Function component is $f
+ContextBelow($c) is null
+  $c has no parent execution context in the execution context stack
+$x.[[ECMAScriptCode]] is a |GeneratorBody| or $x.[[ECMAScriptCode]] is an |AsyncFunctionBody| or $x.[[ECMAScriptCode]] is an |AsyncGeneratorBody| or $x.[[ECMAScriptCode]] is an |AsyncConciseBody|
+  $x.[[ECMAScriptCode]] is a _GeneratorBody_, an _AsyncFunctionBody_, an _AsyncGeneratorBody_, or an _AsyncConciseBody_
+
+[line]
+return CreateUnmappedArgumentsObject(argumentsList, callee)
+  Return CreateUnmappedArgumentsObject(_argumentsList_, _callee_) — where CreateUnmappedArgumentsObject has been patched as described above. {patched}
+
+[unnamed]
+TopmostContextOf: “the top-most execution context in the execution context stack whose Function component is” a function
+ContextBelow: “the parent execution context of” another one
+
+[operations]
+clause isallowedreceiverfunctionforcallerandarguments_func_-_expectedrealm_
+
+  operation TopmostContextOf(func: function object): execution context | null
+    for each context in #executionContexts()
+      if #component(context, ~Function~) is func then return context
+    return null
+
+  operation ContextBelow(above: execution context): execution context | null
+    let isBelow = false
+    for each context in #executionContexts()
+      if isBelow is true then return context
+      if context is above then set isBelow = true
+    return null

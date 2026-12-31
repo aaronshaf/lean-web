@@ -372,6 +372,37 @@ $s
         check(&standard.book, &standard.names, &standard.spec, &standard.parts)
     }
 
+    /// spec 010 FR3, FR10: a heading that has the names of the parameters alone has its header in the phrasebook, also when it writes the name of the operation in another way, and is printed back as it is. Without
+    /// such a line it is refused, and so is one for other parameters.
+    #[test]
+    fn a_heading_without_types_has_a_header() {
+        let spec = |heading: &str| {
+            format!(
+                "<emu-clause id=\"sec-pad\" type=\"abstract operation\">\n  <h1>{heading}</h1>\n  <emu-alg>\n    1. Return _x_.\n  </emu-alg>\n</emu-clause>\n"
+            )
+        };
+        let made = |lines: &str, heading: &str| {
+            let standard = standard_of(&format!("{BOOK}\n[headers]\n{lines}"), &spec(heading));
+            assert_eq!(wrong(&standard), Vec::<String>::new());
+            file::show(&standard.parts[0].clauses)
+        };
+        let header = "operation Pad(x: String, n: integer): String\n";
+        assert!(made(header, "Pad ( _x_, _n_ )").contains(header));
+        assert!(made(&format!("PadIt | {header}"), "PadIt ( _x_, _n_ )").contains(header));
+        let refused = |lines: &str, heading: &str| {
+            let book = Phrasebook::parse(&format!("{BOOK}\n[headers]\n{lines}")).expect("it reads");
+            let spec = Spec::parse(&spec(heading)).expect("it has a clause");
+            let names = Names::new(&spec, &book).expect("the headings have names");
+            let found = draft(&book, &names, parts(&spec)[0].text(&spec));
+            !found.problems.is_empty()
+        };
+        assert!(
+            refused("", "Pad ( _x_, _n_ )")
+                && refused(header, "Pad ( _x_ )")
+                && refused(header, "PadIt ( _x_, _n_ )")
+        );
+    }
+
     /// spec 010 FR3: what is read from the standard prints back to it, and is written in the notation.
     #[test]
     fn a_clause_goes_around() {
@@ -1062,6 +1093,18 @@ clause sec-globals
         );
         let added = with(&adds("function get A.c\nHAS\n      return this\n")).expect("it generates");
         assert!(added.contains(".only n%\"x\" true (.accessor (.string u%\"c\")"), "{added}");
+        // A setter that only some profiles have, beside a getter that all have, or that others lack.
+        let both = with(&adds(
+            "function get A.c\n      return this\n\n    function set A.c(v)\nHAS\n      return this\n",
+        ))
+        .expect("it generates");
+        assert!(both.contains(".only n%\"x\" true (.accessor (.string u%\"c\") (some (.function"), "{both}");
+        assert!(both.contains(".only n%\"x\" false (.accessor (.string u%\"c\") (some (.function"), "{both}");
+        let lone = both.split(".only n%\"x\" false").nth(1).expect("it was just seen");
+        assert!(lone.split(".only").next().is_some_and(|one| one.contains("none false true")), "{both}");
+        let other =
+            "function set A.c(v)\n      return this\n\n    function get A.c\nHAS\n      return this\n";
+        assert!(with(&adds(other)).is_err_and(|error| format!("{error:#}").contains("for other profiles")));
         // Another function in the place of the standard's.
         let left_out = "correction x\n  in sec-globals A.b\n  leaves out\n";
         let other = "property A.b\n      where value(`A.b`, 2𝔽)\nHAS\n";

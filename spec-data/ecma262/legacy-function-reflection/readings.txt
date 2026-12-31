@@ -1,0 +1,23 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+additional-component-of-execution-contexts/prose-1 8a0cbf68c9ba05f2 machine
+additional-component-of-execution-contexts/prose-2 24623f55f925d5c5 machine
+additional-component-of-execution-contexts/prose-3 65a3bd97fd2ceeed machine
+additional-component-of-execution-contexts/prose-4 3cf9b2eece08e96c machine
+additional-component-of-execution-contexts/prose-5 b990647da16f8b85 machine
+additional-component-of-execution-contexts/prose-6 4b02a8c8b1bc3277 machine
+additional-component-of-execution-contexts/requirement-1 3aa24e5d3d8276bb machine
+get-functionprototypearguments/prose-1 6c1efa49e2a66f25 machine
+get-functionprototypecaller/prose-1 b84e8b41f7c0a370 machine
+isallowedreceiverfunctionforcallerandarguments_func_-_expectedrealm_/prose-1 62384244301ff1d5 machine
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-1 c154789a0b4eb554 machine
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-2 dcdc9f8e0055031d machine
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-3 6e8e4a90124e2473 machine
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-4 63f7c41d96a12aed machine
+modification-of-the-createunmappedargumentsobject-abstract-operation/prose-5 bf6e49736bbc04ce machine
+modifications-of-the-forbidden-extensions-section/prose-1 0e990f79250bea94 machine
+modifications-of-the-forbidden-extensions-section/requirement-1 a3ecc8634662cb85 machine
+other-adjustments/requirement-1 a5660fc97abdd903 machine
+other-adjustments/requirement-2 d4fe185093be12f8 machine
+spec-text/requirement-1 a2928e54b1c47b0e machine

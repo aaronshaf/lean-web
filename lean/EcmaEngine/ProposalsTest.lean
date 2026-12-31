@@ -2,7 +2,7 @@ import Ecma.Gen.Es2026.AnnexB.Next.Corrections
 import Ecma.Gen.Es2026.AnnexB.Next.Program
 import EcmaEngine.FieldTest
 import EcmaEngine.Profile
-import EcmaEngine.RealmTest
+import EcmaEngine.RealmEntriesTest
 import EcmaEngine.SchemaTest
 import EcmaEngine.UsesTest
 
@@ -10,7 +10,7 @@ import EcmaEngine.UsesTest
 # What the proposals say of their objects and Records
 
 The texts of TC39 that engines ship and that no edition has (spec 010 FR10): Deferred Imports Evaluation, RegExp Buffer Boundaries, Await Dictionary, the
-Error Stack Accessor and `Error.captureStackTrace`. The kernel looks at the program that has them all; which of them a profile has is a question of
+Error Stack Accessor, `Error.captureStackTrace`, RegExp Legacy Features and Legacy reflection features for functions. The kernel looks at the program that has them all; which of them a profile has is a question of
 its corrections.
 -/
 
@@ -27,13 +27,18 @@ def program : Notation.Program := Ecma.Gen.Es2026.AnnexB.Next.program
 def whoHas (correction : Name) : List String := (Profile.all.filter (·.2.corrections.contains correction)).map (·.1)
 
 /-- spec 010 FR10, spec 012 FR8: JavaScriptCore alone runs deferred imports; SpiderMonkey alone has the three assertions, `Promise.allKeyed` and the accessor on
-`Error.prototype`; and `Error.captureStackTrace` is in all three, but test262 has no test of it. Every correction of these texts is one of some profile, and not of all. -/
+`Error.prototype`; and `Error.captureStackTrace` is in all three, but test262 has no test of it. All three have the last match in `RegExp`, each in its own way, and `caller` and `arguments` on `Function.prototype`,
+where test262 asks for them on the functions. Every correction of these texts is one of some profile, and not of all. -/
 theorem profiles_have_what_their_engines_ship :
     [(n%"no-deferred-imports", ["v8", "spidermonkey"]), (n%"deferred-imports-in-javascriptcore", ["javascriptcore"]),
       (n%"no-buffer-boundaries", ["v8", "javascriptcore"]), (n%"no-keyed-promises", ["v8", "javascriptcore"]),
       (n%"no-stack-on-the-prototype", ["v8", "javascriptcore"]), (n%"no-tests-of-captured-stacks", ["test262"]), (n%"stack-trace-accessor", ["v8"]),
       (n%"capture-stack-trace-takes-two", ["v8", "spidermonkey"]), (n%"capture-stack-trace-takes-none", ["javascriptcore"]),
-      (n%"stack-trace-without-asking", ["javascriptcore"]), (n%"stack-in-spidermonkey", ["spidermonkey"]), (n%"iterators-of-the-draft", ["v8"])].all
+      (n%"stack-trace-without-asking", ["javascriptcore"]), (n%"stack-in-spidermonkey", ["spidermonkey"]), (n%"iterators-of-the-draft", ["v8"]),
+      (n%"legacy-features-of-every-match", ["v8", "spidermonkey", "javascriptcore"]), (n%"legacy-features-of-every-object", ["v8", "spidermonkey"]), (n%"legacy-setters-in-v8", ["v8"]),
+      (n%"legacy-properties-in-spidermonkey", ["spidermonkey"]), (n%"multiline-in-javascriptcore", ["javascriptcore"]), (n%"replace-one-by-one", ["spidermonkey", "javascriptcore"]),
+      (n%"replace-one-by-one-in-javascriptcore", ["javascriptcore"]), (n%"caller-on-the-prototype", ["v8", "spidermonkey", "javascriptcore"]),
+      (n%"arguments-of-another-realm", ["javascriptcore"]), (n%"own-caller-of-a-function", ["test262"])].all
       (fun (x, who) => whoHas x == who) = true ∧
     Ecma.Gen.Es2026.AnnexB.Next.corrections.all (fun x => whoHas x != [] && (whoHas x).length < 5) = true := by
   decide +kernel
@@ -54,6 +59,9 @@ def byPhase (a : Alg) : List (List Bool × List Name) :=
     | .if_ _ (.is (.var n%"phase") (.lit (.enum n%"defer"))) yes no => [part yes, part no]
     | _ => [] } a
 
+theorem setters : ∀ a ∈ algs program, ([n%"Deferred", n%"Namespace", n%"DeferredNamespace"].all fun f =>
+    (UsesTest.usesOf a).contains (UsesTest.use .sets f) == [n%"ModuleNamespaceCreate"].contains a.id) = true := by by_parts
+
 /-- spec 010 FR10 (`sec-module-namespace-exotic-objects`, `sec-abstract-module-records` of Deferred Imports Evaluation): a namespace object says in [[Deferred]] whether it comes from
 `import defer`. Only ModuleNamespaceCreate sets the slot, once each way, and it puts the object with *true* into [[DeferredNamespace]] of its module and the one with *false*
 into [[Namespace]], which nothing else sets. -/
@@ -62,7 +70,8 @@ theorem namespaces_say_whether_they_are_deferred :
     ((program.algs.find? n%"ModuleNamespaceCreate").map byPhase) = some [([true], [n%"DeferredNamespace"]), ([false], [n%"Namespace"])] ∧
     ((program.algs.find? n%"ModuleNamespaceCreate").map fun a => ((UsesTest.usesOf a).filter (Nat.beq (UsesTest.use .sets n%"Deferred"))).length) = some 2 ∧
     [n%"Deferred", n%"Namespace", n%"DeferredNamespace"].all (fun f => ((algs program).filter fun a => (UsesTest.usesOf a).contains (UsesTest.use .sets f)).map (·.id) == [n%"ModuleNamespaceCreate"]) = true := by
-  decide +kernel
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, List.all_eq_true.mpr fun f hf => beq_iff_eq.mpr (ids_eq (fun a ha => ?_) (by decide +kernel))⟩
+  exact List.all_eq_true.mp (setters a ha) f hf
 
 /-- What makes a ModuleRequest Record: the [[Phase]] that it gets, an enum or an alias, and `none` where it is something else or missing. -/
 def phases (a : Alg) : List (Option Name) := found { expr := fun
@@ -76,12 +85,18 @@ it all three fields; `import defer` and `import.defer()` give it ~defer~, and no
 theorem requests_have_a_phase :
     ((algs program).flatMap fun a => (phases a).map fun p => (a.id, p)).filter (fun (_, p) => p != some n%"evaluation") =
       [(n%"EvaluateImportCall", some n%"phase"), (n%"ModuleRequests@ImportDeclaration.2-4", some n%"defer"), (n%"ModuleRequests@ImportDeclaration.2+4", some n%"defer")] := by
-  decide +kernel
+  rw [List.filter_flatMap]
+  exact flatMap_eq (·.1) (by by_parts) (by decide +kernel)
 
 /-- What ResolveExport answers with for a namespace: the [[BindingName]] of each ResolvedBinding Record that says no name of a binding. -/
 def namespaceBindings (a : Alg) : List Name := found { expr := fun
   | .record n%"ResolvedBinding Record" _ [_, .lit (.enum x)] => [x]
   | _ => [] } a
+
+theorem bindingsOfNamespaces : ((algs program).filter fun a => (namespaceBindings a).length != 0).map (fun a => (a.id, namespaceBindings a)) =
+    [(n%"Source Text Module Record.ResolveExport", [n%"deferred-namespace", n%"namespace"])] := filter_map_eq (·.1) (by by_parts) (by decide +kernel)
+
+theorem recordsStay : ∀ a ∈ algs program, (FieldTest.keeps a && !(FieldTest.ofAlg a).contains n%"Phase") = true := by by_parts
 
 /-- spec 010 FR10 (`sec-abstract-module-records`, `sec-resolveexport`): "If the export is a Module Namespace Object without a direct binding in any module, [[BindingName]] will be set to
 ~namespace~ or ~deferred-namespace~". ResolveExport alone makes such an answer, and no step changes a ResolvedBinding Record, an entry of a module or a request, so the same question has the same
@@ -89,8 +104,8 @@ answer each time. -/
 theorem exports_of_a_namespace :
     ((algs program).filter fun a => (namespaceBindings a).length != 0).map (fun a => (a.id, namespaceBindings a)) =
       [(n%"Source Text Module Record.ResolveExport", [n%"deferred-namespace", n%"namespace"])] ∧
-    (algs program).all FieldTest.keeps = true ∧ (algs program).all (fun a => !(FieldTest.ofAlg a).contains n%"Phase") = true := by
-  decide +kernel
+    (algs program).all FieldTest.keeps = true ∧ (algs program).all (fun a => !(FieldTest.ofAlg a).contains n%"Phase") = true :=
+  ⟨bindingsOfNamespaces, List.all_eq_true.mpr fun a ha => (Bool.and_eq_true _ _ ▸ recordsStay a ha).1, List.all_eq_true.mpr fun a ha => (Bool.and_eq_true _ _ ▸ recordsStay a ha).2⟩
 
 /-- spec 010 FR10 (`sec-abstract-module-records`): "Module Record is an abstract class with both abstract and concrete subclasses", the same as in ES2026, and every Record that a step makes has the
 fields of its table: a Module Record [[DeferredNamespace]] as well, a ModuleRequest Record [[Phase]]. -/
@@ -99,8 +114,8 @@ theorem classes_and_fields :
      is n%"Cyclic Module Record" [n%"Module Record"] && is n%"Synthetic Module Record" [n%"Module Record"] &&
       is n%"Source Text Module Record" [n%"Cyclic Module Record", n%"Module Record"] && (SchemaTest.below program n%"Module Record").length == 3) = true ∧
     (SchemaTest.fieldsOf program n%"Source Text Module Record").any (·.name == n%"DeferredNamespace") = true ∧
-    (algs program).all (SchemaTest.makesWhole program) = true := by
-  decide +kernel
+    (algs program).all (SchemaTest.makesWhole program) = true :=
+  ⟨by decide +kernel, by decide +kernel, List.all_eq_true.mpr (by by_parts)⟩
 
 /-! ## Stacks -/
 
@@ -117,6 +132,9 @@ theorem stack_of_the_prototype :
     (accessorOf n%"Error.prototype" u%"stack").map (fun (g, s, e, c) => (g.map (·.length), s.map (·.length), e, c)) = some (some 0, some 1, false, true) := by
   decide +kernel
 
+theorem usersOfTheStrategy : ∀ a ∈ algs program, ((UsesTest.usesOf a).contains (UsesTest.use .sets n%"ErrorCaptureStackTraceStrategy") == [n%"InitializeHostDefinedRealm"].contains a.id &&
+    (UsesTest.usesOf a).contains (UsesTest.use .reads n%"ErrorCaptureStackTraceStrategy") == [n%"%Error.captureStackTrace%", n%"InitializeHostDefinedRealm"].contains a.id) = true := by by_parts
+
 /-- spec 010 FR10 (`sec-error.capturestacktrace-getter`, `sec-error.capturestacktrace-setter`): the two functions are intrinsic objects of the realm that Error.captureStackTrace gives an object,
 "a built-in function that takes no arguments" and one "that takes an argument _value_"; and [[ErrorCaptureStackTraceStrategy]] of a realm, which says "whether to use a data property or
 an accessor property", is set where a realm is made and read by nothing else. -/
@@ -124,8 +142,8 @@ theorem captured_stacks :
     [(n%"ErrorCaptureStackTraceGetter", 0), (n%"ErrorCaptureStackTraceSetter", 1)].all (fun (x, n) => (program.intrinsics.find? x).any fun i =>
       match i.kind with | .function f => f.length == n && f.name == u%"" | _ => false) = true ∧
     ((algs program).filter fun a => (UsesTest.usesOf a).contains (UsesTest.use .sets n%"ErrorCaptureStackTraceStrategy")).map (·.id) = [n%"InitializeHostDefinedRealm"] ∧
-    ((algs program).filter fun a => (UsesTest.usesOf a).contains (UsesTest.use .reads n%"ErrorCaptureStackTraceStrategy")).map (·.id) = [n%"%Error.captureStackTrace%", n%"InitializeHostDefinedRealm"] := by
-  decide +kernel
+    ((algs program).filter fun a => (UsesTest.usesOf a).contains (UsesTest.use .reads n%"ErrorCaptureStackTraceStrategy")).map (·.id) = [n%"%Error.captureStackTrace%", n%"InitializeHostDefinedRealm"] :=
+  ⟨by decide +kernel, ids_eq (fun a ha => (Bool.and_eq_true _ _ ▸ usersOfTheStrategy a ha).1) (by decide +kernel), ids_eq (fun a ha => (Bool.and_eq_true _ _ ▸ usersOfTheStrategy a ha).2) (by decide +kernel)⟩
 
 /-! ## Wrong data -/
 

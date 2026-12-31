@@ -6,8 +6,8 @@ import EcmaEngine.CallerInV8Test
 /-!
 # Who called a function
 
-The kernel runs the steps that find the caller of a function (DIFFERENCES.md, `caller-of-a-function`) for stacks of execution contexts, with each
-profile. What programs see is in `tests/profiles/caller-of-a-function.js` and `caller-through-functions.js`.
+The kernel runs the getter of `Function.prototype.caller` (DIFFERENCES.md, `caller-of-a-function`) for stacks of execution contexts, with each
+profile, and as the proposal has it. What programs see is in `tests/profiles/caller-of-a-function.js` and `caller-through-functions.js`.
 -/
 
 namespace EcmaEngine.CallerTest
@@ -27,6 +27,14 @@ theorem callers_by_engine :
       [some 0, some (-1), some (-1), some (-1)], [some 0, some (-1), some (-1), some (-1)], [some (-1), some (-1), some 1, some (-1)],
       [some 1, some 1, some 1, some 1], [some 1, some 1, some (-1), some 1], [some (-1), some 1, some (-1), some 1],
       [some 0, some 1, some 1, some 1], [some (-1), some (-1), some 0, some (-1)], [some 3, some 3, some (-1), some 3]] := by
+  decide +kernel
+
+/-- spec 010 FR10 (`get-functionprototypecaller` of the proposal about `caller` and `arguments`): by its own steps the caller is the function right below, when it is not strict and neither a generator nor an
+async function, and *null* for everything else, nor do they look past anything: not past `call`, nor past `eval`. No profile runs these steps to their end. -/
+theorem callers_by_the_text :
+    kinds.map (fun k => textAnswer [k, sloppy]) =
+      [some (-1), some (-1), some (-1), some 0, some (-1), some (-1), some (-1), some (-1), some 1, some (-1), some (-1)] ∧
+    textAnswer [] = some (-1) ∧ textAnswer [.function n%"AsyncFunctionBody" false, sloppy] = some (-1) := by
   decide +kernel
 
 /-- spec 010 FR12 (§17.1): "the value of that property, as observed using [[Get]] or [[GetOwnProperty]], must not be a strict function object", and the getter "must never return a

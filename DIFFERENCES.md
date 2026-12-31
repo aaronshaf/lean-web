@@ -410,32 +410,131 @@ Each difference here is a correction in `spec-data/ecma262/es2026/corrections.tx
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
 - **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/promise-try-without-a-wrap.js`; test262: the 4 runs of `built-ins/Promise/try/avoids-wrap.js` and `avoids-wrap-for-subclass.js` fail without the correction and pass with it.
 
-### A function that is not strict says who called it, and with what, by profile (ES2026 §10.2.1, step 2, §10.2.2, step 4, and §19.2.1.1, step 20)
+### Who called a function, by profile (`get-functionprototypecaller` of Legacy reflection features for functions, step 7)
 
-- **The reference**: a function has no *"caller"* and no *"arguments"*. §17.1 lets an implementation add them to a function that is not strict, and does not say what they are.
-- **Here** ([caller-of-a-function](docs/spec-issues/caller-of-a-function.md)): with the profiles `v8`, `spidermonkey`, `javascriptcore` and `test262`, *"caller"* is the function that called the latest call, or *null*, and *"arguments"* a new object with its arguments. What a built-in function, `eval`, a generator, an async function or the initializer of a field in between does to the search is a table per engine (`EcmaEngine.Callers`); `test262` has that of SpiderMonkey. `strict-spec` has neither property.
+- **The reference**: it is the function right below on the stack of execution contexts, and *null* when that is a built-in function, `eval`, strict, a generator or an async function, or of another realm.
+- **Here** ([caller-of-a-function](docs/spec-issues/caller-of-a-function.md)): with the profiles `v8`, `spidermonkey`, `javascriptcore` and `test262` the getter looks past some of these. What a built-in function, `eval`, a generator, an async function or the initializer of a field in between does to the search is a table per engine (`EcmaEngine.Callers`); `test262` has that of SpiderMonkey. `strict-spec` has no such property.
 - **Why**: each engine profile does what its engine does, and `test262` what test262 asserts.
 - **The engines**: all three do so, and differ in that table.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
-- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.CallerTest.callers_by_engine`, `never_a_strict_function`; `tests/profiles/caller-of-a-function.js` and `caller-through-functions.js`; test262: the 37 runs of 36 tests that ask for the two properties (21 in `built-ins/Function`, 2 in `language/arguments-object`, 13 in `staging/sm`) fail without the correction and pass with it.
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.CallerTest.callers_by_engine`, `callers_by_the_text`, `never_a_strict_function`; `tests/profiles/caller-of-a-function.js` and `caller-through-functions.js`; test262: 37 runs of 36 tests ask for the two properties (21 in `built-ins/Function`, 2 in `language/arguments-object`, 13 in `staging/sm`), and one of them, `staging/sm/extensions/function-caller-skips-eval-frames.js`, wants to look past `eval`.
 
-### `caller` and `arguments` of `Function.prototype` answer, by profile (ES2026 §10.2.4, step 1)
+### `caller` and `arguments` of `Function.prototype` have setters, and answer across realms, by profile (`isallowedreceiverfunctionforcallerandarguments_func_-_expectedrealm_` of the same, step 3, and the two getters)
 
-- **The reference**: the four functions of the two properties are %ThrowTypeError%, whatever function they are asked for.
-- **Here** ([caller-on-the-prototype](docs/spec-issues/caller-on-the-prototype.md)): with the profiles `v8`, `spidermonkey` and `javascriptcore` they are four functions of their own, `get caller` and so on, that answer for a function that is not strict and throw a *TypeError* for any other value. `test262` and `strict-spec` follow the text.
+- **The reference**: their set accessor functions are *undefined*, and the getters throw for a function of another realm.
+- **Here** ([caller-on-the-prototype](docs/spec-issues/caller-on-the-prototype.md)): with the profiles `v8`, `spidermonkey` and `javascriptcore` there are setters, which do nothing for a function that is not strict and throw for any other value, and all four take functions of every realm.
 - **Why**: each engine profile does what its engine does.
-- **The engines**: all three do so. test262 asserts the text, and every engine fails that test.
+- **The engines**: all three do so.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
-- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.no_caller`; `tests/profiles/caller-of-a-function.js`; test262's `built-ins/ThrowTypeError/unique-per-realm-function-proto.js` passes with the profile `test262`.
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.caller_by_proposal`; `tests/profiles/caller-of-a-function.js` and `caller-across-realms.js`.
 
-### A function that is not strict has its own `caller` and `arguments`, for test262 (ES2026 §10.2.5, step 3)
+### A function that is not strict has its own `caller` and `arguments`, for test262 (ES2026 §10.2.5, step 3, and §9.3.2 CreateIntrinsics, step 3)
 
-- **The reference**: a function has neither property. §17.1 says what an own *"caller"* must not be, if an implementation adds one.
-- **Here** ([own-caller-of-a-function](docs/spec-issues/own-caller-of-a-function.md)): with the profile `test262` a function that is not strict and has [[Construct]] gets both as own accessor properties. No other profile has them.
-- **Why**: test262 asks for the functions of the text on `Function.prototype`, and for an answer from `f.caller`: only own properties give both.
-- **The engines**: none has own properties; they answer on `Function.prototype` (see above).
+- **The reference**: a function has neither property, and by the proposal nor may one be added: only `Function.prototype` has them.
+- **Here** ([own-caller-of-a-function](docs/spec-issues/own-caller-of-a-function.md)): with the profile `test262` `Function.prototype` has the four functions of ES2026, which throw, and a function that is not strict and has [[Construct]] gets both as own accessor properties. No other profile has them.
+- **Why**: test262 asks for the functions of ES2026 on `Function.prototype`, and for an answer from `f.caller`: only own properties give both.
+- **The engines**: none has own properties; they answer on `Function.prototype`.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
-- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.no_caller`; `tests/profiles/caller-of-a-function.js`; the same 37 runs of test262.
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ExtensionsTest.caller_by_proposal`; `tests/profiles/caller-of-a-function.js`; the same 37 runs of test262, and `built-ins/ThrowTypeError/unique-per-realm-function-proto.js`.
+
+### RegExp's legacy features stand in the steps of ES2026 (`sec-regexpalloc`, `sec-regexpbuiltinexec`, `sec-regexp.prototype.compile` of RegExp Legacy Features)
+
+- **The reference**: it shows these steps as ES2015 had them, with what is new in bold; three operations end without a result, and SameValue compares two realms.
+- **Here** ([legacy-features-in-an-older-edition](docs/spec-issues/legacy-features-in-an-older-edition.md)): what is new stands in the steps of ES2026, the operations return ~unused~, and two realms are the same or not without SameValue.
+- **Why**: taken as it stands, regular expressions lose named groups, sets and the indices of a match, and no match would ever be kept.
+- **The engines**: all three keep the last match of today's regular expressions.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ProposalsTest.the_last_match_is_written_by_a_match`; `tests/profiles/last-match.js`; test262: `annexB/built-ins/RegExp/legacy-accessors`.
+
+### `compile` asks its object (`sec-regexp.prototype.compile` of RegExp Legacy Features, the last new step)
+
+- **The reference**: it asks _R_, which is no name there.
+- **Here** ([compile-asks-another-name](docs/spec-issues/compile-asks-another-name.md)): it asks _O_.
+- **Why**: the step cannot be run as it is written.
+- **The engines**: JavaScriptCore does so; the other two do not ask (see below).
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `annexB/built-ins/RegExp/prototype/compile/this-subclass-instance.js`.
+
+### A group without a match has the empty String (UpdateLegacyRegExpStaticProperties of RegExp Legacy Features, steps 5, 9 and 13)
+
+- **The reference**: it asserts that the value of each group is a String.
+- **Here** ([groups-without-a-match](docs/spec-issues/groups-without-a-match.md)): where a group took no part in the match, `RegExp.$1` and the others have the empty String.
+- **Why**: the assertion is false: such a group has *undefined*.
+- **The engines**: all three give the empty String.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/last-match.js`.
+
+### The last match is that of every regular expression, by profile (`sec-regexpbuiltinexec` of RegExp Legacy Features)
+
+- **The reference**: a match of one of another realm changes nothing, and after one of a subclass the properties throw.
+- **Here** ([legacy-features-of-every-match](docs/spec-issues/legacy-features-of-every-match.md)): with the profiles `v8`, `spidermonkey` and `javascriptcore` each match is kept, in the realm whose `exec` runs. `test262` follows the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: all three do so.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/last-match.js`.
+
+### Any object can ask for the last match, and `compile` takes every regular expression, by profile (RegExp Legacy Features, GetLegacyRegExpStaticProperty, step 2, SetLegacyRegExpStaticProperty, step 2, and `compile`)
+
+- **The reference**: all of them throw a *TypeError* for another *this* value, for a subclass and across realms.
+- **Here** ([legacy-features-of-every-object](docs/spec-issues/legacy-features-of-every-object.md)): with the profiles `v8` and `spidermonkey` they do not ask. `javascriptcore` and `test262` follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: V8 and SpiderMonkey do so; JavaScriptCore throws.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/last-match.js`.
+
+### Setters that do nothing for `RegExp.$1` and others, with `v8` (RegExp Legacy Features, additional properties of the RegExp constructor)
+
+- **The reference**: only `input` and `$_` have a setter.
+- **Here** ([legacy-setters-in-v8](docs/spec-issues/legacy-setters-in-v8.md)): with the profile `v8` the other seventeen have one as well, which does nothing.
+- **Why**: V8 has them.
+- **The engines**: SpiderMonkey and JavaScriptCore have none.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/last-match.js`.
+
+### The legacy properties of `RegExp` with `spidermonkey` (RegExp Legacy Features, `sec-regexp-constructor` and the additional properties)
+
+- **The reference**: they can be configured and not enumerated, have the empty String at first, and a setter returns *undefined*.
+- **Here** ([legacy-properties-in-spidermonkey](docs/spec-issues/legacy-properties-in-spidermonkey.md)): with the profile `spidermonkey` none can be configured, those whose name is a word or a number can be enumerated, `lastMatch` is *undefined* before the first match, and the setters return the String.
+- **Why**: SpiderMonkey does so.
+- **The engines**: V8 and JavaScriptCore follow the text.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/last-match.js`.
+
+### `RegExp.multiline` with `javascriptcore` (RegExp Legacy Features, `changes.md`)
+
+- **The reference**: it leaves the property out.
+- **Here** ([multiline-in-javascriptcore](docs/spec-issues/multiline-in-javascriptcore.md)): with the profile `javascriptcore` `RegExp.multiline` and `RegExp["$*"]` are accessors that keep a Boolean, which nothing asks for.
+- **Why**: JavaScriptCore has them.
+- **The engines**: V8 and SpiderMonkey do not.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/last-match.js`.
+
+### `replace` shows its function one match after the other, by profile (ES2026 §22.2.6.11, step 14)
+
+- **The reference**: all matches are found before the function is called for the first one, so that it finds the last one in `RegExp.$1`.
+- **Here** ([replace-one-by-one](docs/spec-issues/replace-one-by-one.md)): with the profiles `spidermonkey` and `javascriptcore` it finds its own match there, for a regular expression that is as it was made. `javascriptcore` does so only for `replace` and `replaceAll` of a String ([replace-one-by-one-in-javascriptcore](docs/spec-issues/replace-one-by-one-in-javascriptcore.md)). `v8` and `test262` follow the text.
+- **Why**: each engine profile does what its engine does.
+- **The engines**: SpiderMonkey and JavaScriptCore do so; V8 follows the text.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/match-in-a-replacement.js`.
+
+### What the proposal about `caller` changes in the edition is a correction for each sentence (Legacy reflection features for functions)
+
+- **The reference**: it says in sentences that PrepareForOrdinaryCall and CreateUnmappedArgumentsObject take one parameter more, what they do with it, and which other steps change.
+- **Here** ([function-reflection-in-sentences](docs/spec-issues/function-reflection-in-sentences.md)): each sentence is a correction of the step of ES2026 that it means, for module contexts as well, which the text does not know.
+- **Why**: no steps of the text say it.
+- **The engines**: all three have the arguments of a call in `f.arguments`.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `EcmaEngine.ProposalsTest.contexts_have_their_arguments`, `who_makes_unmapped_arguments`, `unmapped_arguments_say_their_callee`; `tests/profiles/caller-of-a-function.js`.
+
+### The arguments of a function of another realm, with `javascriptcore` (`get-functionprototypearguments`, step 10)
+
+- **The reference**: the object is made in the realm of the getter.
+- **Here** ([arguments-of-another-realm](docs/spec-issues/arguments-of-another-realm.md)): with the profile `javascriptcore` it is made with the intrinsic objects of the realm of the function.
+- **Why**: JavaScriptCore does so.
+- **The engines**: V8 and SpiderMonkey follow the text.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_have_what_their_engines_ship`; `tests/profiles/caller-across-realms.js`.
 
 ### A match of nothing between the halves of a surrogate pair, by profile (ES2026 §22.2.7.2, §22.2.2.7.1 and §22.2.6.14)
 

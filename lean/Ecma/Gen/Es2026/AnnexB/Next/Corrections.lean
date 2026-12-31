@@ -10,15 +10,26 @@ open Ecma.Notation
 /-- The corrections that some profiles have and others do not, by their names in DIFFERENCES.md. -/
 def corrections : List Name :=
   [
+    n%"arguments-of-another-realm",
+    n%"caller-of-a-function",
+    n%"caller-on-the-prototype",
     n%"capture-stack-trace-takes-none",
     n%"capture-stack-trace-takes-two",
     n%"deferred-imports-in-javascriptcore",
     n%"iterators-of-the-draft",
+    n%"legacy-features-of-every-match",
+    n%"legacy-features-of-every-object",
+    n%"legacy-properties-in-spidermonkey",
+    n%"legacy-setters-in-v8",
+    n%"multiline-in-javascriptcore",
     n%"no-buffer-boundaries",
     n%"no-deferred-imports",
     n%"no-keyed-promises",
     n%"no-stack-on-the-prototype",
     n%"no-tests-of-captured-stacks",
+    n%"own-caller-of-a-function",
+    n%"replace-one-by-one",
+    n%"replace-one-by-one-in-javascriptcore",
     n%"stack-in-spidermonkey",
     n%"stack-trace-accessor",
     n%"stack-trace-without-asking"]

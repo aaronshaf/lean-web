@@ -43,8 +43,8 @@ javascriptcore:
 "-ooo" "o"
 "o"
 test262:
-"---------" "--------"
-"----" "f-"
+"aaaaaaaaa" "aaaaaaaa"
+"aa--" "f-"
 "---" "a"
 "---------"
 "-" "-" "ff" "-"

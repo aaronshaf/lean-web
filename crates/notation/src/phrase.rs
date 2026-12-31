@@ -24,7 +24,7 @@ use std::sync::OnceLock;
 use anyhow::{Context, Result, bail, ensure};
 use notation::prose::{self, Kind, Mark, Token};
 
-use crate::file::{self, Clause, Item};
+use crate::file::{self, Clause, Header, Item};
 use crate::lean;
 use crate::once::can_repeat;
 use crate::parse;
@@ -401,6 +401,9 @@ pub struct Phrasebook {
     pub tables: Vec<Looked>,
     /// What the names of types mean that the generator does not know.
     pub types: Vec<(String, Term)>,
+    /// The headers of operations whose heading has names and no types, as older proposals have them, each in the notation, with another name that
+    /// the heading has for the operation.
+    pub headers: Vec<(Header, Option<String>)>,
 }
 
 /// What a pattern's places are filled with: the part of the term and its number, counting every
@@ -431,6 +434,7 @@ const MEMBERS: &[(&str, &[Wording])] = &[
 /// The sections that are not a category of phrases.
 const SECTIONS: &[&str] = &[
     "typenames",
+    "headers",
     "claims",
     "host",
     "operations",
@@ -497,6 +501,7 @@ impl Phrasebook {
             .collect();
         let mut phrases = Vec::new();
         let mut claims = Vec::new();
+        let mut headers = Vec::new();
         let mut host = Vec::new();
         let mut parents = Vec::new();
         let mut remarks = Vec::new();
@@ -566,6 +571,15 @@ impl Phrasebook {
             }
             if category == "claims" {
                 claims.push(line.to_string());
+                continue;
+            }
+            if category == "headers" {
+                // `RegExpBuiltInExec | operation RegExpBuiltinExec(…)`
+                let (named, header) = match line.split_once(" | ") {
+                    Some((named, header)) if !named.contains([' ', '(']) => (Some(named.to_string()), header),
+                    _ => (None, line),
+                };
+                headers.push((file::header(header).with_context(at)?, named));
                 continue;
             }
             if category == "operations" || category == "implementation" {
@@ -747,6 +761,7 @@ impl Phrasebook {
         Ok(Phrasebook {
             phrases,
             claims,
+            headers,
             host,
             operations,
             implementation,
@@ -810,6 +825,7 @@ impl Phrasebook {
         self.definitions.extend(more.definitions);
         self.linked = OnceLock::new();
         self.claims.extend(more.claims);
+        self.headers.extend(more.headers);
         self.host.extend(more.host);
         self.parents.extend(more.parents);
         self.remarks.extend(more.remarks);

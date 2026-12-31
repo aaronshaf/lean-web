@@ -131,12 +131,12 @@ def table : List (Name × List Name) := [
   (use .does n%"createProperty", [n%"ValidateAndApplyPropertyDescriptor", n%"ModuleNamespaceCreate"]),
   (use .does n%"changeProperty", [n%"ValidateAndApplyPropertyDescriptor"]),
   (use .does n%"removeProperty", [n%"OrdinaryDelete"]),
-  -- §10.4.4: an arguments object is made with the slot, and what makes it sets it: to *undefined* for an ordinary one. The third is that of `f.arguments`, for a profile.
-  (use .gives n%"ParameterMap", [n%"ArgumentsObjectOf", n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
-  (use .sets n%"ParameterMap", [n%"ArgumentsObjectOf", n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
+  -- §10.4.4: an arguments object is made with the slot, and what makes it sets it: to *undefined* for an ordinary one.
+  (use .gives n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
+  (use .sets n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject"]),
   -- §10.4.4: "the [[ParameterMap]] internal slot is only used by `Object.prototype.toString` … to identify them as such".
   (use .asks n%"ParameterMap", [n%"%Object.prototype.toString%"]),
-  (use .reads n%"ParameterMap", [n%"ArgumentsObjectOf", n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject", n%"arguments exotic object.[[GetOwnProperty]]",
+  (use .reads n%"ParameterMap", [n%"CreateUnmappedArgumentsObject", n%"CreateMappedArgumentsObject", n%"arguments exotic object.[[GetOwnProperty]]",
     n%"arguments exotic object.[[DefineOwnProperty]]", n%"arguments exotic object.[[Get]]", n%"arguments exotic object.[[Set]]",
     n%"arguments exotic object.[[Delete]]"]),
   -- §10.5: "The [[ProxyHandler]] and [[ProxyTarget]] internal slots … typically may not be modified."

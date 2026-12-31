@@ -30,17 +30,17 @@ theorem corrections_are_profile_parameters :
     PrimResult.holds (M := model { corrected with corrections := [] }) .has [.val (.enum n%"join-of-a-cycle")] = some false := by
   decide +kernel
 
-/-- The corrections of which some step, function or production asks whether the profile has them: those of the edition, and of the draft that came after it. -/
+/-- The corrections of which some step, function or production asks whether the profile has them: those of the edition, and of the texts that came after it. -/
 def asked : List Name := Ecma.Gen.Es2026.corrections ++ Ecma.Gen.Es2026.AnnexB.Next.corrections
 
 /-- spec 002 FR1, spec 012 FR8: a profile lists only corrections whose steps ask for it, so a wrong name can not switch one off
 without a word, and each that asks is in some profile. What all four have needs no question, but for two: `strict-spec` keeps the text of the
-edition there. -/
+edition there, and `CallerTest` runs the steps of the text that has the other. -/
 theorem profiles_list_corrections_that_ask :
     let profiles := [Profile.v8, .spidermonkey, .javascriptcore, .test262]
     profiles.all (fun p => p.corrections.all asked.contains) = true ∧
     asked.all (fun c => profiles.any (·.corrections.contains c)) = true ∧
-    asked.filter (fun c => profiles.all (·.corrections.contains c)) = [n%"caller-of-a-function", n%"loaded-modules-of-a-realm"] ∧
+    asked.filter (fun c => profiles.all (·.corrections.contains c)) = [n%"loaded-modules-of-a-realm", n%"caller-of-a-function"] ∧
     Profile.strictSpec.corrections = [] := by
   decide +kernel
 

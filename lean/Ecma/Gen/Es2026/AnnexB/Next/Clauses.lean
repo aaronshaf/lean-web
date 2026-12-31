@@ -7,6 +7,42 @@ namespace Ecma.Gen.Es2026.AnnexB.Next
 
 open Ecma.Notation
 
+def «%RegExp.prototype.compile%» : Alg :=
+  { id := n%"%RegExp.prototype.compile%",
+    clause := n%"sec-regexp.prototype.compile",
+    kind := .builtinFunction,
+    params := [{ name := n%"pattern" }, { name := n%"flags" }],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"O" .thisValue,
+        .perform 0x02
+          (.returnIfAbrupt
+            (.call n%"RequireInternalSlot" [.var n%"O", .lit (.field n%"RegExpMatcher")])),
+        .let_ 0x02 n%"thisRealm" (.prim .currentRealm []),
+        .let_ 0x02 n%"oRealm" (.field (.var n%"O") n%"Realm"),
+        .if_ 0x02
+          (.and
+            [
+              .not (.pred .has [.lit (.enum n%"legacy-features-of-every-object")]),
+              .not (.is (.var n%"thisRealm") (.var n%"oRealm"))]) [.throw_ 0x0200 n%"TypeError"] [],
+        .if_ 0x02
+          (.and
+            [
+              .not (.pred .has [.lit (.enum n%"legacy-features-of-every-object")]),
+              .is (.field (.var n%"O") n%"LegacyFeaturesEnabled") (.lit (.bool false))])
+          [.throw_ 0x0200 n%"TypeError"] [],
+        .if_ 0x03
+          (.and [.isA (.var n%"pattern") .object, .hasSlot (.var n%"pattern") n%"RegExpMatcher"])
+          [
+            .if_ 0x0301 (.not (.is (.var n%"flags") (.lit .undefined)))
+              [.throw_ 0x030100 n%"TypeError"] [],
+            .let_ 0x0302 n%"P" (.field (.var n%"pattern") n%"OriginalSource"),
+            .let_ 0x0303 n%"F" (.field (.var n%"pattern") n%"OriginalFlags")]
+          [.let_ 0x0401 n%"P" (.var n%"pattern"), .let_ 0x0402 n%"F" (.var n%"flags")],
+        .return_ 0x05
+          (.returnIfAbrupt (.call n%"RegExpInitialize" [.var n%"O", .var n%"P", .var n%"F"]))] }
+
 def «Evaluation@UnaryExpression.9» : Body :=
   .steps
     [
@@ -37,6 +73,86 @@ def «Evaluation@Block.1+1» : Body :=
       .act 0x07 .setComponent
         [.prim .runningContext [], .lit (.enum n%"LexicalEnvironment"), .var n%"oldEnv"],
       .return_ 0x08 (.returnIfAbrupt (.var n%"blockValue"))]
+
+def «CreateUnmappedArgumentsObject» : Alg :=
+  { id := n%"CreateUnmappedArgumentsObject",
+    clause := n%"sec-createunmappedargumentsobject",
+    params := [
+      { name := n%"argumentsList", type := .listOf (.kind .languageValue) },
+      { name := n%"callee", type := .either [.kind .functionObject, .undefined] }],
+    returns := .kind .ordinaryObject,
+    body := .steps
+      [
+        .let_ 0x01 n%"len" (.prim .listLength [.var n%"argumentsList"]),
+        .let_ 0x02 n%"obj"
+          (.call n%"OrdinaryObjectCreate"
+            [.lit (.intrinsic n%"Object.prototype"), .list [.lit (.field n%"ParameterMap")]]),
+        .set 0x03 (.field (.var n%"obj") n%"ParameterMap") (.lit .undefined),
+        .perform 0x04
+          (.mustBeNormal
+            (.call n%"DefinePropertyOrThrow"
+              [
+                .var n%"obj",
+                .lit (.string u%"length"),
+                .record n%"Property Descriptor"
+                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
+                  [
+                    .prim .toNumber [.var n%"len"],
+                    .lit (.bool true),
+                    .lit (.bool false),
+                    .lit (.bool true)]])),
+        .let_ 0x05 n%"index" (.lit (.math 0 1)),
+        .while_ 0x06 (.compare .lt (.var n%"index") (.var n%"len"))
+          [
+            .let_ 0x0601 n%"val" (.index (.var n%"argumentsList") (.var n%"index")),
+            .perform 0x0602
+              (.mustBeNormal
+                (.call n%"CreateDataPropertyOrThrow"
+                  [
+                    .var n%"obj",
+                    .mustBeNormal (.call n%"ToString" [.prim .toNumber [.var n%"index"]]),
+                    .var n%"val"])),
+            .set 0x0603 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)])],
+        .perform 0x07
+          (.mustBeNormal
+            (.call n%"DefinePropertyOrThrow"
+              [
+                .var n%"obj",
+                .lit (.symbol n%"Symbol.iterator"),
+                .record n%"Property Descriptor"
+                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
+                  [
+                    .lit (.intrinsic n%"Array.prototype.values"),
+                    .lit (.bool true),
+                    .lit (.bool false),
+                    .lit (.bool true)]])),
+        .if_ 0x08 (.is (.var n%"callee") (.lit .undefined))
+          [
+            .perform 0x0801
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"obj",
+                    .lit (.string u%"callee"),
+                    .record n%"Property Descriptor"
+                      [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
+                      [
+                        .lit (.intrinsic n%"ThrowTypeError"),
+                        .lit (.intrinsic n%"ThrowTypeError"),
+                        .lit (.bool false),
+                        .lit (.bool false)]]))]
+          [
+            .assert 0x0801 (.isA (.var n%"callee") (.kind .functionObject)),
+            .perform 0x0802
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"obj",
+                    .lit (.string u%"callee"),
+                    .record n%"Property Descriptor"
+                      [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
+                      [.var n%"callee", .lit (.bool true), .lit (.bool false), .lit (.bool true)]]))],
+        .return_ 0x09 (.var n%"obj")] }
 
 def «module namespace exotic object.[[GetOwnProperty]]» : Alg :=
   { id := n%"module namespace exotic object.[[GetOwnProperty]]",
@@ -359,6 +475,139 @@ def «InitializeHostDefinedRealm» : Alg :=
         .perform 0x11 (.call n%"HostDefineGlobalProperties" [.var n%"global"]),
         .return_ 0x12 (.lit (.enum n%"unused"))] }
 
+def «CreateIntrinsics» : Alg :=
+  { id := n%"CreateIntrinsics",
+    clause := n%"sec-createintrinsics",
+    params := [{ name := n%"realmRec", type := .record n%"Realm Record" }],
+    returns := .lit (.enum n%"unused"),
+    body := .steps
+      [
+        .set 0x01 (.field (.var n%"realmRec") n%"Intrinsics")
+          (.prim .newRecord [.lit (.enum n%"Record")]),
+        .act 0x02 .createIntrinsics [.var n%"realmRec"],
+        .if_ 0x02 (.pred .has [.lit (.enum n%"legacy-properties-in-spidermonkey")])
+          [
+            .perform 0x0200
+              (.call n%"FixLegacyProperties"
+                [.field (.field (.var n%"realmRec") n%"Intrinsics") n%"RegExp"])] [],
+        .if_ 0x02 (.pred .has [.lit (.enum n%"legacy-setters-in-v8")])
+          [
+            .let_ 0x0201 n%"names"
+              (.list
+                [
+                  .lit (.string u%"lastMatch"),
+                  .lit (.string u%"$&"),
+                  .lit (.string u%"lastParen"),
+                  .lit (.string u%"$+"),
+                  .lit (.string u%"leftContext"),
+                  .lit (.string u%"$`"),
+                  .lit (.string u%"rightContext"),
+                  .lit (.string u%"$'"),
+                  .lit (.string u%"$1"),
+                  .lit (.string u%"$2"),
+                  .lit (.string u%"$3"),
+                  .lit (.string u%"$4"),
+                  .lit (.string u%"$5"),
+                  .lit (.string u%"$6"),
+                  .lit (.string u%"$7"),
+                  .lit (.string u%"$8"),
+                  .lit (.string u%"$9")]),
+            .perform 0x0202
+              (.call n%"AddSettersThatDoNothing"
+                [
+                  .field (.field (.var n%"realmRec") n%"Intrinsics") n%"RegExp",
+                  .var n%"names",
+                  .var n%"realmRec"])] [],
+        .if_ 0x03 (.pred .has [.lit (.enum n%"own-caller-of-a-function")])
+          [
+            .perform 0x0300
+              (.call n%"AddRestrictedFunctionProperties"
+                [
+                  .field (.field (.var n%"realmRec") n%"Intrinsics") n%"Function.prototype",
+                  .var n%"realmRec"])] [],
+        .return_ 0x04 (.lit (.enum n%"unused"))] }
+
+def «AddSettersThatDoNothing» : Alg :=
+  { id := n%"AddSettersThatDoNothing",
+    clause := n%"sec-createintrinsics",
+    params := [
+      { name := n%"O", type := .object },
+      { name := n%"names", type := .listOf .string },
+      { name := n%"realm", type := .record n%"Realm Record" }],
+    returns := .lit (.enum n%"unused"),
+    body := .steps
+      [
+        .let_ 0x01 n%"steps" (.closure false [] [] [.return_ 0x0101 (.lit .undefined)]),
+        .forEach 0x02 n%"P" (.var n%"names")
+          [
+            .let_ 0x0201 n%"set"
+              (.call n%"CreateBuiltinFunction"
+                [
+                  .var n%"steps",
+                  .lit (.math 1 1),
+                  .var n%"P",
+                  .list [],
+                  .var n%"realm",
+                  .field (.field (.var n%"realm") n%"Intrinsics") n%"Function.prototype",
+                  .lit (.string u%"set")]),
+            .perform 0x0202
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [.var n%"O", .var n%"P", .record n%"Property Descriptor" [n%"Set"] [.var n%"set"]]))],
+        .return_ 0x03 (.lit (.enum n%"unused"))] }
+
+def «FixLegacyProperties» : Alg :=
+  { id := n%"FixLegacyProperties",
+    clause := n%"sec-createintrinsics",
+    params := [{ name := n%"C", type := .object }],
+    returns := .lit (.enum n%"unused"),
+    body := .steps
+      [
+        .forEach 0x01 n%"P"
+          (.list
+            [
+              .lit (.string u%"input"),
+              .lit (.string u%"lastMatch"),
+              .lit (.string u%"lastParen"),
+              .lit (.string u%"leftContext"),
+              .lit (.string u%"rightContext"),
+              .lit (.string u%"$1"),
+              .lit (.string u%"$2"),
+              .lit (.string u%"$3"),
+              .lit (.string u%"$4"),
+              .lit (.string u%"$5"),
+              .lit (.string u%"$6"),
+              .lit (.string u%"$7"),
+              .lit (.string u%"$8"),
+              .lit (.string u%"$9")])
+          [
+            .perform 0x0101
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"C",
+                    .var n%"P",
+                    .record n%"Property Descriptor" [n%"Enumerable", n%"Configurable"]
+                      [.lit (.bool true), .lit (.bool false)]]))],
+        .forEach 0x02 n%"P"
+          (.list
+            [
+              .lit (.string u%"$_"),
+              .lit (.string u%"$&"),
+              .lit (.string u%"$+"),
+              .lit (.string u%"$`"),
+              .lit (.string u%"$'")])
+          [
+            .perform 0x0201
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"C",
+                    .var n%"P",
+                    .record n%"Property Descriptor" [n%"Configurable"] [.lit (.bool false)]]))],
+        .set 0x03 (.field (.var n%"C") n%"RegExpLastMatch") (.lit .undefined),
+        .return_ 0x04 (.lit (.enum n%"unused"))] }
+
 def «EarlyErrors@UsingDeclaration.1» : List EarlyRule :=
   [
     .syntaxErrorIf
@@ -396,6 +645,520 @@ def «Evaluation@AwaitUsingDeclaration.1» : Body :=
         (.returnIfAbrupt
           (.sdo n%"BindingEvaluation" (.child n%"BindingList" 0) [.lit (.enum n%"async-dispose")])),
       .return_ 0x02 (.lit (.enum n%"empty"))]
+
+def «ECMAScript function object.[[Call]]» : Alg :=
+  { id := n%"ECMAScript function object.[[Call]]",
+    clause := n%"sec-ecmascript-function-objects-call-thisargument-argumentslist",
+    kind := .internalMethod n%"ECMAScript function object" n%"Call",
+    receiver := some n%"F",
+    params := [
+      { name := n%"thisArgument", type := .kind .languageValue },
+      { name := n%"argumentsList", type := .listOf (.kind .languageValue) }],
+    returns := .either [.completion .normal (.kind .languageValue), .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"callerContext" (.prim .runningContext []),
+        .let_ 0x02 n%"calleeContext"
+          (.call n%"PrepareForOrdinaryCall" [.var n%"F", .lit .undefined, .var n%"argumentsList"]),
+        .assert 0x03 (.is (.var n%"calleeContext") (.prim .runningContext [])),
+        .if_ 0x04 (.is (.field (.var n%"F") n%"IsClassConstructor") (.lit (.bool true)))
+          [
+            .let_ 0x0401 n%"error" (.prim .newError [.lit (.enum n%"TypeError")]),
+            .note 0x0402,
+            .act 0x0403 .restoreContext [.var n%"calleeContext", .var n%"callerContext"],
+            .return_ 0x0404 (.call n%"ThrowCompletion" [.var n%"error"])] [],
+        .perform 0x05
+          (.call n%"OrdinaryCallBindThis"
+            [.var n%"F", .var n%"calleeContext", .var n%"thisArgument"]),
+        .let_ 0x06 n%"result"
+          (.call n%"Completion"
+            [.call n%"OrdinaryCallEvaluateBody" [.var n%"F", .var n%"argumentsList"]]),
+        .act 0x07 .restoreContext [.var n%"calleeContext", .var n%"callerContext"],
+        .if_ 0x08 (.isA (.var n%"result") (.completion .return_ .any))
+          [.return_ 0x0800 (.field (.var n%"result") n%"Value")] [],
+        .assert 0x09 (.isA (.var n%"result") (.completion .throw_ .any)),
+        .return_ 0x0A (.returnIfAbrupt (.var n%"result"))] }
+
+def «PrepareForOrdinaryCall» : Alg :=
+  { id := n%"PrepareForOrdinaryCall",
+    clause := n%"sec-prepareforordinarycall",
+    params := [
+      { name := n%"F", type := .kind .ecmaScriptFunction },
+      { name := n%"newTarget", type := .either [.object, .undefined] },
+      { name := n%"argumentsList", type := .listOf (.kind .languageValue) }],
+    returns := .kind .executionContext,
+    body := .steps
+      [
+        .let_ 0x01 n%"callerContext" (.prim .runningContext []),
+        .let_ 0x02 n%"calleeContext" (.prim .newCodeContext []),
+        .act 0x03 .setComponent [.var n%"calleeContext", .lit (.enum n%"Function"), .var n%"F"],
+        .let_ 0x04 n%"calleeRealm" (.field (.var n%"F") n%"Realm"),
+        .act 0x04 .setComponent
+          [.var n%"calleeContext", .lit (.enum n%"Arguments"), .var n%"argumentsList"],
+        .act 0x05 .setComponent
+          [.var n%"calleeContext", .lit (.enum n%"Realm"), .var n%"calleeRealm"],
+        .act 0x06 .setComponent
+          [
+            .var n%"calleeContext",
+            .lit (.enum n%"ScriptOrModule"),
+            .field (.var n%"F") n%"ScriptOrModule"],
+        .let_ 0x07 n%"localEnv" (.call n%"NewFunctionEnvironment" [.var n%"F", .var n%"newTarget"]),
+        .act 0x08 .setComponent
+          [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment"), .var n%"localEnv"],
+        .act 0x09 .setComponent
+          [.var n%"calleeContext", .lit (.enum n%"VariableEnvironment"), .var n%"localEnv"],
+        .act 0x0A .setComponent
+          [
+            .var n%"calleeContext",
+            .lit (.enum n%"PrivateEnvironment"),
+            .field (.var n%"F") n%"PrivateEnvironment"],
+        .if_ 0x0B (.not (.pred .isSuspended [.var n%"callerContext"]))
+          [.act 0x0B00 .suspend [.var n%"callerContext"]] [],
+        .act 0x0C .pushContext [.var n%"calleeContext"],
+        .note 0x0D,
+        .return_ 0x0E (.var n%"calleeContext")] }
+
+set_option exponentiation.threshold 16777216 in
+def «ECMAScript function object.[[Construct]]» : Alg :=
+  { id := n%"ECMAScript function object.[[Construct]]",
+    clause := n%"sec-ecmascript-function-objects-construct-argumentslist-newtarget",
+    kind := .internalMethod n%"ECMAScript function object" n%"Construct",
+    receiver := some n%"F",
+    params := [
+      { name := n%"argumentsList", type := .listOf (.kind .languageValue) },
+      { name := n%"newTarget", type := .kind .constructor }],
+    returns := .either [.completion .normal .object, .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"callerContext" (.prim .runningContext []),
+        .let_ 0x02 n%"kind" (.field (.var n%"F") n%"ConstructorKind"),
+        .if_ 0x03 (.is (.var n%"kind") (.lit (.enum n%"base")))
+          [
+            .let_ 0x0301 n%"thisArgument"
+              (.returnIfAbrupt
+                (.call n%"OrdinaryCreateFromConstructor"
+                  [.var n%"newTarget", .lit (.string u%"%Object.prototype%")]))] [],
+        .let_ 0x04 n%"calleeContext"
+          (.call n%"PrepareForOrdinaryCall" [.var n%"F", .var n%"newTarget", .var n%"argumentsList"]),
+        .assert 0x05 (.is (.var n%"calleeContext") (.prim .runningContext [])),
+        .if_ 0x06 (.is (.var n%"kind") (.lit (.enum n%"base")))
+          [
+            .perform 0x0601
+              (.call n%"OrdinaryCallBindThis"
+                [.var n%"F", .var n%"calleeContext", .var n%"thisArgument"]),
+            .let_ 0x0602 n%"initializeResult"
+              (.call n%"Completion"
+                [.call n%"InitializeInstanceElements" [.var n%"thisArgument", .var n%"F"]]),
+            .if_ 0x0603 (.isA (.var n%"initializeResult") (.completion .abrupt .any))
+              [
+                .act 0x060301 .restoreContext [.var n%"calleeContext", .var n%"callerContext"],
+                .return_ 0x060302 (.returnIfAbrupt (.var n%"initializeResult"))] []] [],
+        .let_ 0x07 n%"constructorEnv"
+          (.prim .component [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment")]),
+        .let_ 0x08 n%"result"
+          (.call n%"Completion"
+            [.call n%"OrdinaryCallEvaluateBody" [.var n%"F", .var n%"argumentsList"]]),
+        .act 0x09 .restoreContext [.var n%"calleeContext", .var n%"callerContext"],
+        .if_ 0x0A (.isA (.var n%"result") (.completion .throw_ .any))
+          [.return_ 0x0A01 (.returnIfAbrupt (.var n%"result"))] [],
+        .assert 0x0B (.isA (.var n%"result") (.completion .return_ .any)),
+        .if_ 0x0C (.isA (.field (.var n%"result") n%"Value") .object)
+          [.return_ 0x0C00 (.field (.var n%"result") n%"Value")] [],
+        .if_ 0x0D (.is (.var n%"kind") (.lit (.enum n%"base")))
+          [.return_ 0x0D00 (.var n%"thisArgument")] [],
+        .if_ 0x0E (.not (.is (.field (.var n%"result") n%"Value") (.lit .undefined)))
+          [.throw_ 0x0E00 n%"TypeError"] [],
+        .let_ 0x0F n%"thisBinding"
+          (.returnIfAbrupt (.method (.var n%"constructorEnv") n%"GetThisBinding" [])),
+        .assert 0x10 (.isA (.var n%"thisBinding") .object),
+        .return_ 0x11 (.var n%"thisBinding")] }
+
+def «MakeConstructor» : Alg :=
+  { id := n%"MakeConstructor",
+    clause := n%"sec-makeconstructor",
+    params := [
+      { name := n%"F", type := .either [.kind .ecmaScriptFunction, .kind .builtinFunction] },
+      { name := n%"writablePrototype", mode := .optional, type := .boolean },
+      { name := n%"prototype", mode := .optional, type := .object }],
+    returns := .lit (.enum n%"unused"),
+    body := .steps
+      [
+        .if_ 0x01 (.isA (.var n%"F") (.kind .ecmaScriptFunction))
+          [
+            .assert 0x0101 (.is (.call n%"IsConstructor" [.var n%"F"]) (.lit (.bool false))),
+            .assert 0x0102
+              (.and
+                [
+                  .isA (.var n%"F") (.kind .extensibleObject),
+                  .not (.pred .hasOwnProperty [.var n%"F", .lit (.string u%"prototype")])]),
+            .act 0x0103 .setInternalMethod
+              [
+                .var n%"F",
+                .lit (.field n%"Construct"),
+                .lit (.algorithm n%"ECMAScript function object.[[Construct]]")]]
+          [
+            .act 0x0201 .setInternalMethod
+              [
+                .var n%"F",
+                .lit (.field n%"Construct"),
+                .lit (.algorithm n%"built-in function object.[[Construct]]")]],
+        .set 0x03 (.field (.var n%"F") n%"ConstructorKind") (.lit (.enum n%"base")),
+        .if_ 0x03
+          (.and
+            [
+              .pred .has [.lit (.enum n%"own-caller-of-a-function")],
+              .isA (.var n%"F") (.kind .ecmaScriptFunction),
+              .is
+                (.call n%"IsAllowedReceiverFunctionForCallerAndArguments"
+                  [.var n%"F", .field (.var n%"F") n%"Realm"]) (.lit (.bool true))])
+          [
+            .perform 0x0301
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"F",
+                    .lit (.string u%"arguments"),
+                    .record n%"Property Descriptor"
+                      [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
+                      [
+                        .lit (.intrinsic n%"get Function.prototype.arguments"),
+                        .lit (.intrinsic n%"set Function.prototype.arguments"),
+                        .lit (.bool false),
+                        .lit (.bool true)]])),
+            .perform 0x0302
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"F",
+                    .lit (.string u%"caller"),
+                    .record n%"Property Descriptor"
+                      [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
+                      [
+                        .lit (.intrinsic n%"get Function.prototype.caller"),
+                        .lit (.intrinsic n%"set Function.prototype.caller"),
+                        .lit (.bool false),
+                        .lit (.bool true)]]))] [],
+        .if_ 0x04 (.not (.isPresent (.var n%"writablePrototype")))
+          [.set 0x0400 (.var n%"writablePrototype") (.lit (.bool true))] [],
+        .if_ 0x05 (.not (.isPresent (.var n%"prototype")))
+          [
+            .set 0x0501 (.var n%"prototype")
+              (.call n%"OrdinaryObjectCreate" [.lit (.intrinsic n%"Object.prototype")]),
+            .perform 0x0502
+              (.mustBeNormal
+                (.call n%"DefinePropertyOrThrow"
+                  [
+                    .var n%"prototype",
+                    .lit (.string u%"constructor"),
+                    .record n%"Property Descriptor"
+                      [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
+                      [
+                        .var n%"F",
+                        .var n%"writablePrototype",
+                        .lit (.bool false),
+                        .lit (.bool true)]]))] [],
+        .perform 0x06
+          (.mustBeNormal
+            (.call n%"DefinePropertyOrThrow"
+              [
+                .var n%"F",
+                .lit (.string u%"prototype"),
+                .record n%"Property Descriptor"
+                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
+                  [
+                    .var n%"prototype",
+                    .var n%"writablePrototype",
+                    .lit (.bool false),
+                    .lit (.bool false)]])),
+        .return_ 0x07 (.lit (.enum n%"unused"))] }
+
+def «FunctionDeclarationInstantiation» : Alg :=
+  { id := n%"FunctionDeclarationInstantiation",
+    clause := n%"sec-functiondeclarationinstantiation",
+    params := [
+      { name := n%"func", type := .kind .ecmaScriptFunction },
+      { name := n%"argumentsList", type := .listOf (.kind .languageValue) }],
+    returns := .either [.completion .normal (.lit (.enum n%"unused")), .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"calleeContext" (.prim .runningContext []),
+        .let_ 0x02 n%"code" (.field (.var n%"func") n%"ECMAScriptCode"),
+        .let_ 0x03 n%"strict" (.field (.var n%"func") n%"Strict"),
+        .let_ 0x04 n%"formals" (.field (.var n%"func") n%"FormalParameters"),
+        .let_ 0x05 n%"parameterNames" (.sdo n%"BoundNames" (.var n%"formals") []),
+        .if_ 0x06 (.pred .hasDuplicates [.var n%"parameterNames"])
+          [.let_ 0x0600 n%"hasDuplicates" (.lit (.bool true))]
+          [.let_ 0x0600 n%"hasDuplicates" (.lit (.bool false))],
+        .let_ 0x07 n%"simpleParameterList" (.sdo n%"IsSimpleParameterList" (.var n%"formals") []),
+        .let_ 0x08 n%"hasParameterExpressions" (.sdo n%"ContainsExpression" (.var n%"formals") []),
+        .let_ 0x09 n%"varNames" (.sdo n%"VarDeclaredNames" (.var n%"code") []),
+        .let_ 0x0A n%"varDeclarations" (.sdo n%"VarScopedDeclarations" (.var n%"code") []),
+        .let_ 0x0B n%"lexicalNames" (.sdo n%"LexicallyDeclaredNames" (.var n%"code") []),
+        .let_ 0x0C n%"functionNames" (.list []),
+        .let_ 0x0D n%"functionsToInitialize" (.list []),
+        .forEach 0x0E n%"d" (.prim .reverse [.var n%"varDeclarations"])
+          [
+            .if_ 0x0E01
+              (.not
+                (.isA (.var n%"d")
+                  (.either
+                    [
+                      .node n%"VariableDeclaration",
+                      .node n%"ForBinding",
+                      .node n%"BindingIdentifier"])))
+              [
+                .assert 0x0E0101
+                  (.isA (.var n%"d")
+                    (.either
+                      [
+                        .node n%"FunctionDeclaration",
+                        .node n%"GeneratorDeclaration",
+                        .node n%"AsyncFunctionDeclaration",
+                        .node n%"AsyncGeneratorDeclaration"])),
+                .let_ 0x0E0102 n%"fn" (.prim .first [.sdo n%"BoundNames" (.var n%"d") []]),
+                .if_ 0x0E0103 (.not (.contains (.var n%"functionNames") (.var n%"fn")))
+                  [
+                    .act 0x0E010301 .prepend [.var n%"fn", .var n%"functionNames"],
+                    .note 0x0E010302,
+                    .act 0x0E010303 .prepend [.var n%"d", .var n%"functionsToInitialize"]] []] []],
+        .let_ 0x0F n%"argumentsObjectNeeded" (.lit (.bool true)),
+        .if_ 0x10 (.is (.field (.var n%"func") n%"ThisMode") (.lit (.enum n%"lexical")))
+          [.note 0x1001, .set 0x1002 (.var n%"argumentsObjectNeeded") (.lit (.bool false))]
+          [
+            .if_ 0x11 (.contains (.var n%"parameterNames") (.lit (.string u%"arguments")))
+              [.set 0x1101 (.var n%"argumentsObjectNeeded") (.lit (.bool false))]
+              [
+                .if_ 0x12 (.is (.var n%"hasParameterExpressions") (.lit (.bool false)))
+                  [
+                    .if_ 0x1201
+                      (.or
+                        [
+                          .contains (.var n%"functionNames") (.lit (.string u%"arguments")),
+                          .contains (.var n%"lexicalNames") (.lit (.string u%"arguments"))])
+                      [.set 0x120101 (.var n%"argumentsObjectNeeded") (.lit (.bool false))] []] []]],
+        .if_ 0x13
+          (.or
+            [
+              .is (.var n%"strict") (.lit (.bool true)),
+              .is (.var n%"hasParameterExpressions") (.lit (.bool false))])
+          [
+            .note 0x1301,
+            .let_ 0x1302 n%"env"
+              (.prim .component [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment")])]
+          [
+            .note 0x1401,
+            .let_ 0x1402 n%"calleeEnv"
+              (.prim .component [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment")]),
+            .let_ 0x1403 n%"env" (.call n%"NewDeclarativeEnvironment" [.var n%"calleeEnv"]),
+            .assert 0x1404
+              (.is (.prim .component [.var n%"calleeContext", .lit (.enum n%"VariableEnvironment")])
+                (.var n%"calleeEnv")),
+            .act 0x1405 .setComponent
+              [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment"), .var n%"env"]],
+        .forEach 0x15 n%"paramName" (.var n%"parameterNames")
+          [
+            .let_ 0x1501 n%"alreadyDeclared"
+              (.mustBeNormal (.method (.var n%"env") n%"HasBinding" [.var n%"paramName"])),
+            .note 0x1502,
+            .if_ 0x1503 (.is (.var n%"alreadyDeclared") (.lit (.bool false)))
+              [
+                .perform 0x150301
+                  (.mustBeNormal
+                    (.method (.var n%"env") n%"CreateMutableBinding"
+                      [.var n%"paramName", .lit (.bool false)])),
+                .if_ 0x150302 (.is (.var n%"hasDuplicates") (.lit (.bool true)))
+                  [
+                    .perform 0x15030201
+                      (.mustBeNormal
+                        (.method (.var n%"env") n%"InitializeBinding"
+                          [.var n%"paramName", .lit .undefined]))] []] []],
+        .if_ 0x16 (.is (.var n%"argumentsObjectNeeded") (.lit (.bool true)))
+          [
+            .if_ 0x1601
+              (.or
+                [
+                  .is (.var n%"strict") (.lit (.bool true)),
+                  .is (.var n%"simpleParameterList") (.lit (.bool false))])
+              [
+                .let_ 0x160101 n%"ao"
+                  (.call n%"CreateUnmappedArgumentsObject" [.var n%"argumentsList", .lit .undefined])]
+              [
+                .note 0x160201,
+                .let_ 0x160202 n%"ao"
+                  (.call n%"CreateMappedArgumentsObject"
+                    [.var n%"func", .var n%"formals", .var n%"argumentsList", .var n%"env"])],
+            .if_ 0x1603 (.is (.var n%"strict") (.lit (.bool true)))
+              [
+                .perform 0x160301
+                  (.mustBeNormal
+                    (.method (.var n%"env") n%"CreateImmutableBinding"
+                      [.lit (.string u%"arguments"), .lit (.bool false)])),
+                .note 0x160302]
+              [
+                .perform 0x160401
+                  (.mustBeNormal
+                    (.method (.var n%"env") n%"CreateMutableBinding"
+                      [.lit (.string u%"arguments"), .lit (.bool false)]))],
+            .perform 0x1605
+              (.mustBeNormal
+                (.method (.var n%"env") n%"InitializeBinding"
+                  [.lit (.string u%"arguments"), .var n%"ao"])),
+            .let_ 0x1606 n%"parameterBindings"
+              (.prim .listConcat [.var n%"parameterNames", .list [.lit (.string u%"arguments")]])]
+          [.let_ 0x1701 n%"parameterBindings" (.var n%"parameterNames")],
+        .let_ 0x18 n%"iteratorRecord" (.call n%"CreateListIteratorRecord" [.var n%"argumentsList"]),
+        .if_ 0x19 (.is (.var n%"hasDuplicates") (.lit (.bool true)))
+          [.let_ 0x1901 n%"usedEnv" (.lit .undefined)] [.let_ 0x1A01 n%"usedEnv" (.var n%"env")],
+        .note 0x1B,
+        .perform 0x1C
+          (.returnIfAbrupt
+            (.sdo n%"IteratorBindingInitialization" (.var n%"formals")
+              [.var n%"iteratorRecord", .var n%"usedEnv"])),
+        .if_ 0x1D (.is (.var n%"hasParameterExpressions") (.lit (.bool false)))
+          [
+            .note 0x1D01,
+            .let_ 0x1D02 n%"instantiatedVarNames" (.prim .copy [.var n%"parameterBindings"]),
+            .forEach 0x1D03 n%"n" (.var n%"varNames")
+              [
+                .if_ 0x1D0301 (.not (.contains (.var n%"instantiatedVarNames") (.var n%"n")))
+                  [
+                    .act 0x1D030101 .append [.var n%"n", .var n%"instantiatedVarNames"],
+                    .perform 0x1D030102
+                      (.mustBeNormal
+                        (.method (.var n%"env") n%"CreateMutableBinding"
+                          [.var n%"n", .lit (.bool false)])),
+                    .perform 0x1D030103
+                      (.mustBeNormal
+                        (.method (.var n%"env") n%"InitializeBinding" [.var n%"n", .lit .undefined]))]
+                  []],
+            .let_ 0x1D04 n%"varEnv" (.var n%"env")]
+          [
+            .note 0x1E01,
+            .let_ 0x1E02 n%"varEnv" (.call n%"NewDeclarativeEnvironment" [.var n%"env"]),
+            .act 0x1E03 .setComponent
+              [.var n%"calleeContext", .lit (.enum n%"VariableEnvironment"), .var n%"varEnv"],
+            .let_ 0x1E04 n%"instantiatedVarNames" (.list []),
+            .forEach 0x1E05 n%"n" (.var n%"varNames")
+              [
+                .if_ 0x1E0501 (.not (.contains (.var n%"instantiatedVarNames") (.var n%"n")))
+                  [
+                    .act 0x1E050101 .append [.var n%"n", .var n%"instantiatedVarNames"],
+                    .perform 0x1E050102
+                      (.mustBeNormal
+                        (.method (.var n%"varEnv") n%"CreateMutableBinding"
+                          [.var n%"n", .lit (.bool false)])),
+                    .if_ 0x1E050103
+                      (.or
+                        [
+                          .not (.contains (.var n%"parameterBindings") (.var n%"n")),
+                          .contains (.var n%"functionNames") (.var n%"n")])
+                      [.let_ 0x1E05010301 n%"initialValue" (.lit .undefined)]
+                      [
+                        .let_ 0x1E05010401 n%"initialValue"
+                          (.mustBeNormal
+                            (.method (.var n%"env") n%"GetBindingValue"
+                              [.var n%"n", .lit (.bool false)]))],
+                    .perform 0x1E050105
+                      (.mustBeNormal
+                        (.method (.var n%"varEnv") n%"InitializeBinding"
+                          [.var n%"n", .var n%"initialValue"])),
+                    .note 0x1E050106] []]],
+        .if_ 0x1F (.is (.var n%"strict") (.lit (.bool true)))
+          [.let_ 0x1F01 n%"lexEnv" (.var n%"varEnv")]
+          [
+            .if_ 0x2001
+              (.pred .hostSupports
+                [
+                  .lit
+                    (.enum
+                      n%"sec-block-level-function-declarations-web-legacy-compatibility-semantics")])
+              [
+                .forEach 0x200101 n%"f" (.prim .legacyFunctionsAndLabelled [.var n%"code"])
+                  [
+                    .let_ 0x20010101 n%"F"
+                      (.sdo n%"StringValue"
+                        (.prim .childOf [.lit (.nonterminal n%"BindingIdentifier"), .var n%"f"]) []),
+                    .if_ 0x20010102
+                      (.and
+                        [
+                          .pred .areReplaceable [.var n%"f", .var n%"F", .var n%"func"],
+                          .not (.contains (.var n%"parameterNames") (.var n%"F"))])
+                      [
+                        .note 0x2001010201,
+                        .if_ 0x2001010202
+                          (.and
+                            [
+                              .not (.contains (.var n%"instantiatedVarNames") (.var n%"F")),
+                              .not (.is (.var n%"F") (.lit (.string u%"arguments")))])
+                          [
+                            .perform 0x200101020201
+                              (.mustBeNormal
+                                (.method (.var n%"varEnv") n%"CreateMutableBinding"
+                                  [.var n%"F", .lit (.bool false)])),
+                            .perform 0x200101020202
+                              (.mustBeNormal
+                                (.method (.var n%"varEnv") n%"InitializeBinding"
+                                  [.var n%"F", .lit .undefined])),
+                            .act 0x200101020203 .append [.var n%"F", .var n%"instantiatedVarNames"]]
+                          [],
+                        .act 0x2001010203 .replaceEvaluation
+                          [
+                            .var n%"f",
+                            .closure false [] [n%"F"]
+                              [
+                                .let_ 0x200101020301 n%"fEnv"
+                                  (.prim .component
+                                    [.prim .runningContext [], .lit (.enum n%"VariableEnvironment")]),
+                                .let_ 0x200101020302 n%"bEnv"
+                                  (.prim .component
+                                    [.prim .runningContext [], .lit (.enum n%"LexicalEnvironment")]),
+                                .let_ 0x200101020303 n%"fObj"
+                                  (.mustBeNormal
+                                    (.method (.var n%"bEnv") n%"GetBindingValue"
+                                      [.var n%"F", .lit (.bool false)])),
+                                .perform 0x200101020304
+                                  (.mustBeNormal
+                                    (.method (.var n%"fEnv") n%"SetMutableBinding"
+                                      [.var n%"F", .var n%"fObj", .lit (.bool false)])),
+                                .return_ 0x200101020305 (.lit (.enum n%"empty"))]]] []]] [],
+            .let_ 0x2002 n%"lexEnv" (.call n%"NewDeclarativeEnvironment" [.var n%"varEnv"]),
+            .note 0x2003],
+        .act 0x21 .setComponent
+          [.var n%"calleeContext", .lit (.enum n%"LexicalEnvironment"), .var n%"lexEnv"],
+        .let_ 0x22 n%"lexDeclarations" (.sdo n%"LexicallyScopedDeclarations" (.var n%"code") []),
+        .forEach 0x23 n%"d" (.var n%"lexDeclarations")
+          [
+            .note 0x2301,
+            .forEach 0x2302 n%"dn" (.sdo n%"BoundNames" (.var n%"d") [])
+              [
+                .if_ 0x230201
+                  (.is (.sdo n%"IsConstantDeclaration" (.var n%"d") []) (.lit (.bool true)))
+                  [
+                    .perform 0x23020101
+                      (.mustBeNormal
+                        (.method (.var n%"lexEnv") n%"CreateImmutableBinding"
+                          [.var n%"dn", .lit (.bool true)]))]
+                  [
+                    .perform 0x23020201
+                      (.mustBeNormal
+                        (.method (.var n%"lexEnv") n%"CreateMutableBinding"
+                          [.var n%"dn", .lit (.bool false)]))]]],
+        .let_ 0x24 n%"privateEnv"
+          (.prim .component [.var n%"calleeContext", .lit (.enum n%"PrivateEnvironment")]),
+        .forEach 0x25 n%"f" (.var n%"functionsToInitialize")
+          [
+            .let_ 0x2501 n%"fn" (.prim .first [.sdo n%"BoundNames" (.var n%"f") []]),
+            .let_ 0x2502 n%"fo"
+              (.sdo n%"InstantiateFunctionObject" (.var n%"f")
+                [.var n%"lexEnv", .var n%"privateEnv"]),
+            .perform 0x2503
+              (.mustBeNormal
+                (.method (.var n%"varEnv") n%"SetMutableBinding"
+                  [.var n%"fn", .var n%"fo", .lit (.bool false)]))],
+        .return_ 0x26 (.lit (.enum n%"unused"))] }
 
 set_option exponentiation.threshold 16777216 in
 def «table-well-known-intrinsic-objects» : List (Lit × Lit) :=
@@ -855,6 +1618,7 @@ def «PerformEval» : Alg :=
           [
             .act 0x1500 .setComponent
               [.var n%"evalContext", .lit (.enum n%"IsEval"), .lit (.bool true)]] [],
+        .act 0x15 .setComponent [.var n%"evalContext", .lit (.enum n%"Arguments"), .lit .null],
         .act 0x16 .setComponent [.var n%"evalContext", .lit (.enum n%"Function"), .lit .null],
         .act 0x17 .setComponent [.var n%"evalContext", .lit (.enum n%"Realm"), .var n%"evalRealm"],
         .act 0x18 .setComponent
@@ -2348,6 +3112,7 @@ def «Source Text Module Record.InitializeEnvironment» : Alg :=
                           .field (.var n%"resolution") n%"Module",
                           .field (.var n%"resolution") n%"BindingName"])]]],
         .let_ 0x08 n%"moduleContext" (.prim .newCodeContext []),
+        .act 0x08 .setComponent [.var n%"moduleContext", .lit (.enum n%"Arguments"), .lit .null],
         .act 0x09 .setComponent [.var n%"moduleContext", .lit (.enum n%"Function"), .lit .null],
         .assert 0x0A (.not (.is (.field (.var n%"module") n%"Realm") (.lit .undefined))),
         .act 0x0B .setComponent
@@ -2508,6 +3273,58 @@ def «CreateDefaultExportSyntheticModule» : Alg :=
               .lit .undefined,
               .list [.lit (.string u%"default")],
               .var n%"setDefaultExport"])] }
+
+def «Synthetic Module Record.Evaluate» : Alg :=
+  { id := n%"Synthetic Module Record.Evaluate",
+    clause := n%"sec-smr-Evaluate",
+    kind := .method n%"Synthetic Module Record" n%"Evaluate",
+    receiver := some n%"module",
+    returns := .kind .promise,
+    body := .steps
+      [
+        .let_ 0x01 n%"moduleContext" (.prim .newCodeContext []),
+        .act 0x01 .setComponent [.var n%"moduleContext", .lit (.enum n%"Arguments"), .lit .null],
+        .act 0x02 .setComponent [.var n%"moduleContext", .lit (.enum n%"Function"), .lit .null],
+        .act 0x03 .setComponent
+          [.var n%"moduleContext", .lit (.enum n%"Realm"), .field (.var n%"module") n%"Realm"],
+        .act 0x04 .setComponent
+          [.var n%"moduleContext", .lit (.enum n%"ScriptOrModule"), .var n%"module"],
+        .act 0x05 .setComponent
+          [
+            .var n%"moduleContext",
+            .lit (.enum n%"VariableEnvironment"),
+            .field (.var n%"module") n%"Environment"],
+        .act 0x06 .setComponent
+          [
+            .var n%"moduleContext",
+            .lit (.enum n%"LexicalEnvironment"),
+            .field (.var n%"module") n%"Environment"],
+        .act 0x07 .suspend [.prim .runningContext []],
+        .act 0x08 .pushContext [.var n%"moduleContext"],
+        .let_ 0x09 n%"steps" (.field (.var n%"module") n%"EvaluationSteps"),
+        .let_ 0x0A n%"result" (.call n%"Completion" [.apply (.var n%"steps") [.var n%"module"]]),
+        .act 0x0B .suspend [.var n%"moduleContext"],
+        .act 0x0B .removeContext [.var n%"moduleContext"],
+        .act 0x0C .resumeTopContext [],
+        .let_ 0x0D n%"pc"
+          (.mustBeNormal (.call n%"NewPromiseCapability" [.lit (.intrinsic n%"Promise")])),
+        .assert 0x0E01 (.isA (.var n%"result") (.record n%"Completion Record")),
+        .if_ 0x0E02 (.isA (.var n%"result") (.completion .abrupt .any))
+          [
+            .perform 0x0E0201
+              (.returnIfAbrupt
+                (.call n%"Call"
+                  [
+                    .field (.var n%"pc") n%"Reject",
+                    .lit .undefined,
+                    .list [.field (.var n%"result") n%"Value"]])),
+            .return_ 0x0E0202 (.field (.var n%"pc") n%"Promise")] [],
+        .set 0x0E03 (.var n%"result") (.mustBeNormal (.var n%"result")),
+        .perform 0x0F
+          (.mustBeNormal
+            (.call n%"Call"
+              [.field (.var n%"pc") n%"Resolve", .lit .undefined, .list [.lit .undefined]])),
+        .return_ 0x10 (.field (.var n%"pc") n%"Promise")] }
 
 def «GetImportedModule» : Alg :=
   { id := n%"GetImportedModule",
@@ -2906,6 +3723,623 @@ def «CompileAssertion@Assertion.12» : Body :=
               [.return_ 0x020500 (.lit (.enum n%"failure"))] [],
             .return_ 0x0206 (.apply (.var n%"c") [.var n%"x"])])]
 
+set_option exponentiation.threshold 16777216 in
+def «RegExpAlloc» : Alg :=
+  { id := n%"RegExpAlloc",
+    clause := n%"sec-regexpalloc",
+    params := [{ name := n%"newTarget", type := .kind .constructor }],
+    returns := .either [.completion .normal .object, .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"obj"
+          (.returnIfAbrupt
+            (.call n%"OrdinaryCreateFromConstructor"
+              [
+                .var n%"newTarget",
+                .lit (.string u%"%RegExp.prototype%"),
+                .list
+                  [
+                    .lit (.field n%"OriginalSource"),
+                    .lit (.field n%"OriginalFlags"),
+                    .lit (.field n%"RegExpRecord"),
+                    .lit (.field n%"RegExpMatcher"),
+                    .lit (.field n%"Realm"),
+                    .lit (.field n%"LegacyFeaturesEnabled")]])),
+        .let_ 0x01 n%"thisRealm" (.prim .currentRealm []),
+        .set 0x01 (.field (.var n%"obj") n%"Realm") (.var n%"thisRealm"),
+        .if_ 0x01
+          (.is
+            (.call n%"SameValue"
+              [.var n%"newTarget", .field (.field (.var n%"thisRealm") n%"Intrinsics") n%"RegExp"])
+            (.lit (.bool true)))
+          [.set 0x0100 (.field (.var n%"obj") n%"LegacyFeaturesEnabled") (.lit (.bool true))]
+          [.set 0x0100 (.field (.var n%"obj") n%"LegacyFeaturesEnabled") (.lit (.bool false))],
+        .perform 0x02
+          (.mustBeNormal
+            (.call n%"DefinePropertyOrThrow"
+              [
+                .var n%"obj",
+                .lit (.string u%"lastIndex"),
+                .record n%"Property Descriptor" [n%"Writable", n%"Enumerable", n%"Configurable"]
+                  [.lit (.bool true), .lit (.bool false), .lit (.bool false)]])),
+        .return_ 0x03 (.var n%"obj")] }
+
+def «%RegExp.prototype [ Symbol.replace ]%» : Alg :=
+  { id := n%"%RegExp.prototype [ Symbol.replace ]%",
+    clause := n%"sec-regexp.prototype-%symbol.replace%",
+    kind := .builtinFunction,
+    params := [{ name := n%"string" }, { name := n%"replaceValue" }],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"rx" .thisValue,
+        .if_ 0x02 (.not (.isA (.var n%"rx") .object)) [.throw_ 0x0200 n%"TypeError"] [],
+        .let_ 0x03 n%"S" (.returnIfAbrupt (.call n%"ToString" [.var n%"string"])),
+        .let_ 0x04 n%"lengthS" (.prim .stringLength [.var n%"S"]),
+        .let_ 0x05 n%"functionalReplace" (.call n%"IsCallable" [.var n%"replaceValue"]),
+        .if_ 0x06 (.is (.var n%"functionalReplace") (.lit (.bool false)))
+          [
+            .set 0x0601 (.var n%"replaceValue")
+              (.returnIfAbrupt (.call n%"ToString" [.var n%"replaceValue"]))] [],
+        .if_ 0x07 (.pred .has [.lit (.enum n%"replace-one-by-one")])
+          [.let_ 0x0700 n%"isOneByOne" (.call n%"IsReplacedOneByOne" [.var n%"rx"])]
+          [.let_ 0x0700 n%"isOneByOne" (.lit (.bool false))],
+        .if_ 0x07
+          (.and
+            [
+              .pred .has [.lit (.enum n%"replace-one-by-one-in-javascriptcore")],
+              .is (.var n%"isOneByOne") (.lit (.bool true))])
+          [
+            .set 0x0701 (.var n%"isOneByOne") (.call n%"IsUnchangedForReplace" [.var n%"rx"]),
+            .let_ 0x0702 n%"context" (.call n%"ContextBelowRunning" []),
+            .if_ 0x0703 (.is (.var n%"context") (.lit .null))
+              [.set 0x070300 (.var n%"isOneByOne") (.lit (.bool false))]
+              [
+                .if_ 0x0704
+                  (.and
+                    [
+                      .not
+                        (.is (.prim .component [.var n%"context", .lit (.enum n%"Function")])
+                          (.lit (.intrinsic n%"String.prototype.replace"))),
+                      .not
+                        (.is (.prim .component [.var n%"context", .lit (.enum n%"Function")])
+                          (.lit (.intrinsic n%"String.prototype.replaceAll")))])
+                  [.set 0x070400 (.var n%"isOneByOne") (.lit (.bool false))] []]] [],
+        .let_ 0x07 n%"flags"
+          (.returnIfAbrupt
+            (.call n%"ToString"
+              [.returnIfAbrupt (.call n%"Get" [.var n%"rx", .lit (.string u%"flags")])])),
+        .if_ 0x08 (.contains (.var n%"flags") (.lit (.string u%"g")))
+          [.let_ 0x0800 n%"global" (.lit (.bool true))]
+          [.let_ 0x0800 n%"global" (.lit (.bool false))],
+        .if_ 0x09 (.is (.var n%"global") (.lit (.bool true)))
+          [
+            .perform 0x0901
+              (.returnIfAbrupt
+                (.call n%"Set"
+                  [
+                    .var n%"rx",
+                    .lit (.string u%"lastIndex"),
+                    .lit (.number (.rational 0 1)),
+                    .lit (.bool true)]))] [],
+        .let_ 0x0A n%"results" (.list []),
+        .let_ 0x0B n%"done" (.lit (.bool false)),
+        .while_ 0x0C (.is (.var n%"done") (.lit (.bool false)))
+          [
+            .let_ 0x0C01 n%"result"
+              (.returnIfAbrupt (.call n%"RegExpExec" [.var n%"rx", .var n%"S"])),
+            .if_ 0x0C02 (.is (.var n%"result") (.lit .null))
+              [.set 0x0C0201 (.var n%"done") (.lit (.bool true))]
+              [
+                .act 0x0C0301 .append [.var n%"result", .var n%"results"],
+                .if_ 0x0C0302 (.is (.var n%"global") (.lit (.bool false)))
+                  [.set 0x0C030201 (.var n%"done") (.lit (.bool true))]
+                  [
+                    .let_ 0x0C030301 n%"matchStr"
+                      (.returnIfAbrupt
+                        (.call n%"ToString"
+                          [.returnIfAbrupt (.call n%"Get" [.var n%"result", .lit (.string u%"0")])])),
+                    .if_ 0x0C030302 (.is (.var n%"matchStr") (.lit (.string u%"")))
+                      [
+                        .let_ 0x0C03030201 n%"thisIndex"
+                          (.prim .toMath
+                            [
+                              .returnIfAbrupt
+                                (.call n%"ToLength"
+                                  [
+                                    .returnIfAbrupt
+                                      (.call n%"Get" [.var n%"rx", .lit (.string u%"lastIndex")])])]),
+                        .if_ 0x0C03030202
+                          (.or
+                            [
+                              .contains (.var n%"flags") (.lit (.string u%"u")),
+                              .contains (.var n%"flags") (.lit (.string u%"v"))])
+                          [.let_ 0x0C0303020200 n%"fullUnicode" (.lit (.bool true))]
+                          [.let_ 0x0C0303020200 n%"fullUnicode" (.lit (.bool false))],
+                        .let_ 0x0C03030203 n%"nextIndex"
+                          (.call n%"AdvanceStringIndex"
+                            [.var n%"S", .var n%"thisIndex", .var n%"fullUnicode"]),
+                        .perform 0x0C03030204
+                          (.returnIfAbrupt
+                            (.call n%"Set"
+                              [
+                                .var n%"rx",
+                                .lit (.string u%"lastIndex"),
+                                .prim .toNumber [.var n%"nextIndex"],
+                                .lit (.bool true)]))] []]]],
+        .let_ 0x0D n%"accumulatedResult" (.lit (.string u%"")),
+        .let_ 0x0E n%"nextSourcePosition" (.lit (.math 0 1)),
+        .forEach 0x0F n%"result" (.var n%"results")
+          [
+            .let_ 0x0F01 n%"resultLength"
+              (.returnIfAbrupt (.call n%"LengthOfArrayLike" [.var n%"result"])),
+            .let_ 0x0F02 n%"nCaptures"
+              (.prim .max [.prim .sub [.var n%"resultLength", .lit (.math 1 1)], .lit (.math 0 1)]),
+            .let_ 0x0F03 n%"matched"
+              (.returnIfAbrupt
+                (.call n%"ToString"
+                  [.returnIfAbrupt (.call n%"Get" [.var n%"result", .lit (.string u%"0")])])),
+            .let_ 0x0F04 n%"matchLength" (.prim .stringLength [.var n%"matched"]),
+            .let_ 0x0F05 n%"position"
+              (.returnIfAbrupt
+                (.call n%"ToIntegerOrInfinity"
+                  [.returnIfAbrupt (.call n%"Get" [.var n%"result", .lit (.string u%"index")])])),
+            .set 0x0F06 (.var n%"position")
+              (.prim .clamp [.var n%"position", .lit (.math 0 1), .var n%"lengthS"]),
+            .let_ 0x0F07 n%"captures" (.list []),
+            .let_ 0x0F08 n%"n" (.lit (.math 1 1)),
+            .while_ 0x0F09 (.compare .le (.var n%"n") (.var n%"nCaptures"))
+              [
+                .let_ 0x0F0901 n%"capN"
+                  (.returnIfAbrupt
+                    (.call n%"Get"
+                      [
+                        .var n%"result",
+                        .mustBeNormal (.call n%"ToString" [.prim .toNumber [.var n%"n"]])])),
+                .if_ 0x0F0902 (.not (.is (.var n%"capN") (.lit .undefined)))
+                  [
+                    .set 0x0F090201 (.var n%"capN")
+                      (.returnIfAbrupt (.call n%"ToString" [.var n%"capN"]))] [],
+                .act 0x0F0903 .append [.var n%"capN", .var n%"captures"],
+                .note 0x0F0904,
+                .set 0x0F0905 (.var n%"n") (.prim .add [.var n%"n", .lit (.math 1 1)])],
+            .let_ 0x0F0A n%"namedCaptures"
+              (.returnIfAbrupt (.call n%"Get" [.var n%"result", .lit (.string u%"groups")])),
+            .if_ 0x0F0B (.is (.var n%"functionalReplace") (.lit (.bool true)))
+              [
+                .let_ 0x0F0B01 n%"replacerArgs"
+                  (.prim .listConcat
+                    [
+                      .list [.var n%"matched"],
+                      .var n%"captures",
+                      .list [.prim .toNumber [.var n%"position"], .var n%"S"]]),
+                .if_ 0x0F0B02 (.not (.is (.var n%"namedCaptures") (.lit .undefined)))
+                  [.act 0x0F0B0201 .append [.var n%"namedCaptures", .var n%"replacerArgs"]] [],
+                .if_ 0x0F0B03 (.is (.var n%"isOneByOne") (.lit (.bool true)))
+                  [
+                    .perform 0x0F0B0300
+                      (.call n%"UpdateLegacyRegExpStaticProperties"
+                        [
+                          .lit (.intrinsic n%"RegExp"),
+                          .var n%"S",
+                          .var n%"position",
+                          .prim .add [.var n%"position", .var n%"matchLength"],
+                          .var n%"captures"])] [],
+                .let_ 0x0F0B03 n%"replacementValue"
+                  (.returnIfAbrupt
+                    (.call n%"Call" [.var n%"replaceValue", .lit .undefined, .var n%"replacerArgs"])),
+                .let_ 0x0F0B04 n%"replacementString"
+                  (.returnIfAbrupt (.call n%"ToString" [.var n%"replacementValue"]))]
+              [
+                .if_ 0x0F0C01 (.not (.is (.var n%"namedCaptures") (.lit .undefined)))
+                  [
+                    .set 0x0F0C0101 (.var n%"namedCaptures")
+                      (.returnIfAbrupt (.call n%"ToObject" [.var n%"namedCaptures"]))] [],
+                .let_ 0x0F0C02 n%"replacementString"
+                  (.returnIfAbrupt
+                    (.call n%"GetSubstitution"
+                      [
+                        .var n%"matched",
+                        .var n%"S",
+                        .var n%"position",
+                        .var n%"captures",
+                        .var n%"namedCaptures",
+                        .var n%"replaceValue"]))],
+            .if_ 0x0F0D (.compare .ge (.var n%"position") (.var n%"nextSourcePosition"))
+              [
+                .note 0x0F0D01,
+                .set 0x0F0D02 (.var n%"accumulatedResult")
+                  (.prim .stringConcat
+                    [
+                      .var n%"accumulatedResult",
+                      .prim .substring [.var n%"S", .var n%"nextSourcePosition", .var n%"position"],
+                      .var n%"replacementString"]),
+                .set 0x0F0D03 (.var n%"nextSourcePosition")
+                  (.prim .add [.var n%"position", .var n%"matchLength"])] []],
+        .if_ 0x10 (.compare .ge (.var n%"nextSourcePosition") (.var n%"lengthS"))
+          [.return_ 0x1000 (.var n%"accumulatedResult")] [],
+        .return_ 0x11
+          (.prim .stringConcat
+            [
+              .var n%"accumulatedResult",
+              .prim .substringFrom [.var n%"S", .var n%"nextSourcePosition"]])] }
+
+def «IsReplacedOneByOne» : Alg :=
+  { id := n%"IsReplacedOneByOne",
+    clause := n%"sec-regexp.prototype-%symbol.replace%",
+    params := [{ name := n%"R", type := .object }],
+    returns := .boolean,
+    body := .steps
+      [
+        .if_ 0x01
+          (.or
+            [
+              .is (.call n%"IsPlainRegExp" [.var n%"R"]) (.lit (.bool false)),
+              .compare .gt (.prim .listLength [.call n%"OrdinaryOwnPropertyKeys" [.var n%"R"]])
+                (.lit (.math 1 1))]) [.return_ 0x0100 (.lit (.bool false))] [],
+        .let_ 0x02 n%"getters"
+          (.list
+            [
+              .lit (.intrinsic n%"get RegExp.prototype.flags"),
+              .lit (.intrinsic n%"get RegExp.prototype.hasIndices"),
+              .lit (.intrinsic n%"get RegExp.prototype.global"),
+              .lit (.intrinsic n%"get RegExp.prototype.ignoreCase"),
+              .lit (.intrinsic n%"get RegExp.prototype.multiline"),
+              .lit (.intrinsic n%"get RegExp.prototype.dotAll"),
+              .lit (.intrinsic n%"get RegExp.prototype.unicode"),
+              .lit (.intrinsic n%"get RegExp.prototype.unicodeSets"),
+              .lit (.intrinsic n%"get RegExp.prototype.sticky")]),
+        .let_ 0x03 n%"index" (.lit (.math 0 1)),
+        .forEach 0x04 n%"P"
+          (.list
+            [
+              .lit (.string u%"flags"),
+              .lit (.string u%"hasIndices"),
+              .lit (.string u%"global"),
+              .lit (.string u%"ignoreCase"),
+              .lit (.string u%"multiline"),
+              .lit (.string u%"dotAll"),
+              .lit (.string u%"unicode"),
+              .lit (.string u%"unicodeSets"),
+              .lit (.string u%"sticky")])
+          [
+            .let_ 0x0401 n%"property"
+              (.call n%"OrdinaryGetOwnProperty" [.lit (.intrinsic n%"RegExp.prototype"), .var n%"P"]),
+            .if_ 0x0402
+              (.or
+                [
+                  .is (.var n%"property") (.lit .undefined),
+                  .is (.call n%"IsAccessorDescriptor" [.var n%"property"]) (.lit (.bool false))])
+              [.return_ 0x040200 (.lit (.bool false))] [],
+            .if_ 0x0403
+              (.not
+                (.is (.field (.var n%"property") n%"Get")
+                  (.index (.var n%"getters") (.var n%"index"))))
+              [.return_ 0x040300 (.lit (.bool false))] [],
+            .set 0x0404 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)])],
+        .let_ 0x05 n%"methods"
+          (.list
+            [
+              .lit (.intrinsic n%"RegExp.prototype.exec"),
+              .lit (.intrinsic n%"RegExp.prototype [ Symbol.match ]"),
+              .lit (.intrinsic n%"RegExp.prototype [ Symbol.matchAll ]"),
+              .lit (.intrinsic n%"RegExp.prototype [ Symbol.replace ]"),
+              .lit (.intrinsic n%"RegExp.prototype [ Symbol.search ]"),
+              .lit (.intrinsic n%"RegExp.prototype [ Symbol.split ]")]),
+        .set 0x06 (.var n%"index") (.lit (.math 0 1)),
+        .forEach 0x07 n%"P"
+          (.list
+            [
+              .lit (.string u%"exec"),
+              .lit (.symbol n%"Symbol.match"),
+              .lit (.symbol n%"Symbol.matchAll"),
+              .lit (.symbol n%"Symbol.replace"),
+              .lit (.symbol n%"Symbol.search"),
+              .lit (.symbol n%"Symbol.split")])
+          [
+            .let_ 0x0701 n%"property"
+              (.call n%"OrdinaryGetOwnProperty" [.lit (.intrinsic n%"RegExp.prototype"), .var n%"P"]),
+            .if_ 0x0702
+              (.or
+                [
+                  .is (.var n%"property") (.lit .undefined),
+                  .is (.call n%"IsDataDescriptor" [.var n%"property"]) (.lit (.bool false))])
+              [.return_ 0x070200 (.lit (.bool false))] [],
+            .if_ 0x0703
+              (.not
+                (.is (.field (.var n%"property") n%"Value")
+                  (.index (.var n%"methods") (.var n%"index"))))
+              [.return_ 0x070300 (.lit (.bool false))] [],
+            .set 0x0704 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)])],
+        .return_ 0x08 (.lit (.bool true))] }
+
+def «ContextBelowRunning» : Alg :=
+  { id := n%"ContextBelowRunning",
+    clause := n%"sec-regexp.prototype-%symbol.replace%",
+    returns := .either [.kind .executionContext, .null],
+    body := .steps
+      [
+        .let_ 0x01 n%"index" (.lit (.math 0 1)),
+        .forEach 0x02 n%"context" (.prim .executionContexts [])
+          [
+            .if_ 0x0201 (.compare .eq (.var n%"index") (.lit (.math 1 1)))
+              [.return_ 0x020100 (.var n%"context")] [],
+            .set 0x0202 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)])],
+        .return_ 0x03 (.lit .null)] }
+
+set_option maxRecDepth 100000 in
+def «RegExpBuiltinExec» : Alg :=
+  { id := n%"RegExpBuiltinExec",
+    clause := n%"sec-regexpbuiltinexec",
+    params := [{ name := n%"R", type := .withSlot n%"RegExpMatcher" }, { name := n%"S", type := .string }],
+    returns := .either [.completion .normal (.either [.kind .array, .null]), .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"length" (.prim .stringLength [.var n%"S"]),
+        .let_ 0x02 n%"lastIndex"
+          (.prim .toMath
+            [
+              .returnIfAbrupt
+                (.call n%"ToLength"
+                  [.mustBeNormal (.call n%"Get" [.var n%"R", .lit (.string u%"lastIndex")])])]),
+        .let_ 0x03 n%"flags" (.field (.var n%"R") n%"OriginalFlags"),
+        .if_ 0x04 (.contains (.var n%"flags") (.lit (.string u%"g")))
+          [.let_ 0x0400 n%"global" (.lit (.bool true))]
+          [.let_ 0x0400 n%"global" (.lit (.bool false))],
+        .if_ 0x05 (.contains (.var n%"flags") (.lit (.string u%"y")))
+          [.let_ 0x0500 n%"sticky" (.lit (.bool true))]
+          [.let_ 0x0500 n%"sticky" (.lit (.bool false))],
+        .if_ 0x06 (.contains (.var n%"flags") (.lit (.string u%"d")))
+          [.let_ 0x0600 n%"hasIndices" (.lit (.bool true))]
+          [.let_ 0x0600 n%"hasIndices" (.lit (.bool false))],
+        .if_ 0x07
+          (.and
+            [.is (.var n%"global") (.lit (.bool false)), .is (.var n%"sticky") (.lit (.bool false))])
+          [.set 0x0700 (.var n%"lastIndex") (.lit (.math 0 1))] [],
+        .let_ 0x08 n%"matcher" (.field (.var n%"R") n%"RegExpMatcher"),
+        .if_ 0x09
+          (.or
+            [
+              .contains (.var n%"flags") (.lit (.string u%"u")),
+              .contains (.var n%"flags") (.lit (.string u%"v"))])
+          [.let_ 0x0900 n%"fullUnicode" (.lit (.bool true))]
+          [.let_ 0x0900 n%"fullUnicode" (.lit (.bool false))],
+        .let_ 0x0A n%"matchSucceeded" (.lit (.bool false)),
+        .if_ 0x0B (.is (.var n%"fullUnicode") (.lit (.bool true)))
+          [.let_ 0x0B00 n%"input" (.call n%"StringToCodePoints" [.var n%"S"])]
+          [.let_ 0x0B00 n%"input" (.prim .codeUnits [.var n%"S"])],
+        .if_ 0x0C
+          (.and
+            [
+              .pred .has [.lit (.enum n%"pair-around-last-index")],
+              .is (.var n%"fullUnicode") (.lit (.bool true)),
+              .compare .gt (.var n%"lastIndex") (.lit (.math 0 1)),
+              .compare .lt (.var n%"lastIndex") (.var n%"length"),
+              .compare .eq
+                (.field
+                  (.call n%"CodePointAt"
+                    [.var n%"S", .prim .sub [.var n%"lastIndex", .lit (.math 1 1)]])
+                  n%"CodeUnitCount") (.lit (.math 2 1))])
+          [
+            .let_ 0x0C01 n%"r"
+              (.apply (.var n%"matcher")
+                [.var n%"input", .prim .characterIndex [.var n%"input", .var n%"lastIndex"]]),
+            .if_ 0x0C02 (.not (.is (.var n%"r") (.lit (.enum n%"failure"))))
+              [
+                .set 0x0C0201 (.var n%"lastIndex")
+                  (.prim .sub [.var n%"lastIndex", .lit (.math 1 1)]),
+                .set 0x0C0202 (.var n%"matchSucceeded") (.lit (.bool true))] []] [],
+        .while_ 0x0D (.is (.var n%"matchSucceeded") (.lit (.bool false)))
+          [
+            .if_ 0x0D01 (.compare .gt (.var n%"lastIndex") (.var n%"length"))
+              [
+                .if_ 0x0D0101
+                  (.or
+                    [
+                      .is (.var n%"global") (.lit (.bool true)),
+                      .is (.var n%"sticky") (.lit (.bool true))])
+                  [
+                    .perform 0x0D010101
+                      (.returnIfAbrupt
+                        (.call n%"Set"
+                          [
+                            .var n%"R",
+                            .lit (.string u%"lastIndex"),
+                            .lit (.number (.rational 0 1)),
+                            .lit (.bool true)]))] [],
+                .return_ 0x0D0102 (.lit .null)] [],
+            .let_ 0x0D02 n%"inputIndex" (.prim .characterIndex [.var n%"input", .var n%"lastIndex"]),
+            .if_ 0x0D03
+              (.and
+                [
+                  .pred .has [.lit (.enum n%"empty-match-inside-a-pair")],
+                  .is (.var n%"fullUnicode") (.lit (.bool true)),
+                  .compare .gt (.var n%"lastIndex") (.lit (.math 0 1)),
+                  .compare .eq
+                    (.field
+                      (.call n%"CodePointAt"
+                        [.var n%"S", .prim .sub [.var n%"lastIndex", .lit (.math 1 1)]])
+                      n%"CodeUnitCount") (.lit (.math 2 1))])
+              [
+                .let_ 0x0D0301 n%"r"
+                  (.apply (.var n%"matcher") [.prim .codeUnits [.var n%"S"], .var n%"lastIndex"]),
+                .if_ 0x0D0302 (.not (.is (.var n%"r") (.lit (.enum n%"failure"))))
+                  [.set 0x0D030200 (.var n%"fullUnicode") (.lit (.bool false))] []]
+              [
+                .let_ 0x0D0300 n%"r"
+                  (.apply (.var n%"matcher") [.var n%"input", .var n%"inputIndex"])],
+            .if_ 0x0D04 (.is (.var n%"r") (.lit (.enum n%"failure")))
+              [
+                .if_ 0x0D0401 (.is (.var n%"sticky") (.lit (.bool true)))
+                  [
+                    .perform 0x0D040101
+                      (.returnIfAbrupt
+                        (.call n%"Set"
+                          [
+                            .var n%"R",
+                            .lit (.string u%"lastIndex"),
+                            .lit (.number (.rational 0 1)),
+                            .lit (.bool true)])),
+                    .return_ 0x0D040102 (.lit .null)] [],
+                .if_ 0x0D0402 (.pred .has [.lit (.enum n%"empty-match-inside-a-pair")])
+                  [
+                    .set 0x0D040200 (.var n%"lastIndex")
+                      (.prim .add [.var n%"lastIndex", .lit (.math 1 1)])]
+                  [
+                    .set 0x0D040200 (.var n%"lastIndex")
+                      (.call n%"AdvanceStringIndex"
+                        [.var n%"S", .var n%"lastIndex", .var n%"fullUnicode"])]]
+              [
+                .assert 0x0D0501 (.isA (.var n%"r") (.record n%"MatchState")),
+                .if_ 0x0D0501 (.is (.var n%"fullUnicode") (.lit (.bool true)))
+                  [
+                    .set 0x0D050100 (.var n%"lastIndex")
+                      (.call n%"GetStringIndex" [.var n%"S", .var n%"inputIndex"])] [],
+                .set 0x0D0502 (.var n%"matchSucceeded") (.lit (.bool true))]],
+        .let_ 0x0E n%"e" (.field (.var n%"r") n%"EndIndex"),
+        .if_ 0x0F (.is (.var n%"fullUnicode") (.lit (.bool true)))
+          [.set 0x0F00 (.var n%"e") (.call n%"GetStringIndex" [.var n%"S", .var n%"e"])] [],
+        .if_ 0x10
+          (.or
+            [.is (.var n%"global") (.lit (.bool true)), .is (.var n%"sticky") (.lit (.bool true))])
+          [
+            .perform 0x1001
+              (.returnIfAbrupt
+                (.call n%"Set"
+                  [
+                    .var n%"R",
+                    .lit (.string u%"lastIndex"),
+                    .prim .toNumber [.var n%"e"],
+                    .lit (.bool true)]))] [],
+        .let_ 0x11 n%"n" (.prim .listLength [.field (.var n%"r") n%"Captures"]),
+        .assert 0x12
+          (.compare .eq (.var n%"n")
+            (.field (.field (.var n%"R") n%"RegExpRecord") n%"CapturingGroupsCount")),
+        .assert 0x13
+          (.compare .lt (.var n%"n")
+            (.prim .sub [.prim .pow [.lit (.math 2 1), .lit (.math 32 1)], .lit (.math 1 1)])),
+        .let_ 0x14 n%"A"
+          (.mustBeNormal (.call n%"ArrayCreate" [.prim .add [.var n%"n", .lit (.math 1 1)]])),
+        .claim 0x15,
+        .perform 0x16
+          (.mustBeNormal
+            (.call n%"CreateDataPropertyOrThrow"
+              [.var n%"A", .lit (.string u%"index"), .prim .toNumber [.var n%"lastIndex"]])),
+        .perform 0x17
+          (.mustBeNormal
+            (.call n%"CreateDataPropertyOrThrow" [.var n%"A", .lit (.string u%"input"), .var n%"S"])),
+        .let_ 0x18 n%"match"
+          (.record n%"Match Record" [n%"StartIndex", n%"EndIndex"] [.var n%"lastIndex", .var n%"e"]),
+        .let_ 0x19 n%"indices" (.list []),
+        .let_ 0x1A n%"groupNames" (.list []),
+        .act 0x1B .append [.var n%"match", .var n%"indices"],
+        .let_ 0x1C n%"matchedSubstr" (.call n%"GetMatchString" [.var n%"S", .var n%"match"]),
+        .perform 0x1D
+          (.mustBeNormal
+            (.call n%"CreateDataPropertyOrThrow"
+              [.var n%"A", .lit (.string u%"0"), .var n%"matchedSubstr"])),
+        .if_ 0x1E (.is (.call n%"HasGroupNames" [.var n%"R"]) (.lit (.bool true)))
+          [
+            .let_ 0x1E01 n%"groups" (.call n%"OrdinaryObjectCreate" [.lit .null]),
+            .let_ 0x1E02 n%"hasGroups" (.lit (.bool true))]
+          [
+            .let_ 0x1F01 n%"groups" (.lit .undefined),
+            .let_ 0x1F02 n%"hasGroups" (.lit (.bool false))],
+        .perform 0x20
+          (.mustBeNormal
+            (.call n%"CreateDataPropertyOrThrow"
+              [.var n%"A", .lit (.string u%"groups"), .var n%"groups"])),
+        .let_ 0x21 n%"matchedGroupNames" (.list []),
+        .let_ 0x21 n%"capturedValues" (.list []),
+        .forEach 0x22 n%"i" (.prim .integersFromTo [.lit (.math 1 1), .var n%"n"])
+          [
+            .let_ 0x2201 n%"captureI"
+              (.index (.field (.var n%"r") n%"Captures") (.prim .sub [.var n%"i", .lit (.math 1 1)])),
+            .if_ 0x2202 (.is (.var n%"captureI") (.lit .undefined))
+              [
+                .let_ 0x220201 n%"capturedValue" (.lit .undefined),
+                .act 0x220202 .append [.lit .undefined, .var n%"indices"]]
+              [
+                .let_ 0x220301 n%"captureStart" (.field (.var n%"captureI") n%"StartIndex"),
+                .let_ 0x220302 n%"captureEnd" (.field (.var n%"captureI") n%"EndIndex"),
+                .if_ 0x220303 (.is (.var n%"fullUnicode") (.lit (.bool true)))
+                  [
+                    .set 0x22030301 (.var n%"captureStart")
+                      (.call n%"GetStringIndex" [.var n%"S", .var n%"captureStart"]),
+                    .set 0x22030302 (.var n%"captureEnd")
+                      (.call n%"GetStringIndex" [.var n%"S", .var n%"captureEnd"])] [],
+                .let_ 0x220304 n%"capture"
+                  (.record n%"Match Record" [n%"StartIndex", n%"EndIndex"]
+                    [.var n%"captureStart", .var n%"captureEnd"]),
+                .let_ 0x220305 n%"capturedValue"
+                  (.call n%"GetMatchString" [.var n%"S", .var n%"capture"]),
+                .act 0x220306 .append [.var n%"capture", .var n%"indices"]],
+            .perform 0x2204
+              (.mustBeNormal
+                (.call n%"CreateDataPropertyOrThrow"
+                  [
+                    .var n%"A",
+                    .mustBeNormal (.call n%"ToString" [.prim .toNumber [.var n%"i"]]),
+                    .var n%"capturedValue"])),
+            .act 0x2204 .append [.var n%"capturedValue", .var n%"capturedValues"],
+            .if_ 0x2205
+              (.not (.is (.call n%"GroupNameOf" [.var n%"R", .var n%"i"]) (.lit (.enum n%"empty"))))
+              [
+                .let_ 0x220501 n%"s"
+                  (.sdo n%"CapturingGroupName" (.call n%"GroupNameOf" [.var n%"R", .var n%"i"]) []),
+                .if_ 0x220502 (.contains (.var n%"matchedGroupNames") (.var n%"s"))
+                  [
+                    .assert 0x22050201 (.is (.var n%"capturedValue") (.lit .undefined)),
+                    .act 0x22050202 .append [.lit .undefined, .var n%"groupNames"]]
+                  [
+                    .if_ 0x22050301 (.not (.is (.var n%"capturedValue") (.lit .undefined)))
+                      [.act 0x2205030100 .append [.var n%"s", .var n%"matchedGroupNames"]] [],
+                    .note 0x22050302,
+                    .perform 0x22050303
+                      (.mustBeNormal
+                        (.call n%"CreateDataPropertyOrThrow"
+                          [.var n%"groups", .var n%"s", .var n%"capturedValue"])),
+                    .act 0x22050304 .append [.var n%"s", .var n%"groupNames"]]]
+              [.act 0x220601 .append [.lit .undefined, .var n%"groupNames"]]],
+        .if_ 0x23 (.is (.var n%"hasIndices") (.lit (.bool true)))
+          [
+            .let_ 0x2301 n%"indicesArray"
+              (.call n%"MakeMatchIndicesIndexPairArray"
+                [.var n%"S", .var n%"indices", .var n%"groupNames", .var n%"hasGroups"]),
+            .perform 0x2302
+              (.mustBeNormal
+                (.call n%"CreateDataPropertyOrThrow"
+                  [.var n%"A", .lit (.string u%"indices"), .var n%"indicesArray"]))] [],
+        .let_ 0x24 n%"thisRealm" (.prim .currentRealm []),
+        .let_ 0x24 n%"rRealm" (.field (.var n%"R") n%"Realm"),
+        .if_ 0x24
+          (.or
+            [
+              .is (.var n%"thisRealm") (.var n%"rRealm"),
+              .pred .has [.lit (.enum n%"legacy-features-of-every-match")]])
+          [
+            .if_ 0x2401
+              (.or
+                [
+                  .is (.field (.var n%"R") n%"LegacyFeaturesEnabled") (.lit (.bool true)),
+                  .pred .has [.lit (.enum n%"legacy-features-of-every-match")]])
+              [
+                .perform 0x240100
+                  (.call n%"UpdateLegacyRegExpStaticProperties"
+                    [
+                      .lit (.intrinsic n%"RegExp"),
+                      .var n%"S",
+                      .var n%"lastIndex",
+                      .var n%"e",
+                      .var n%"capturedValues"])]
+              [
+                .perform 0x240200
+                  (.call n%"InvalidateLegacyRegExpStaticProperties" [.lit (.intrinsic n%"RegExp")])]]
+          [],
+        .return_ 0x24 (.var n%"A")] }
+
 def «EarlyErrors@ScriptBody.1» : List EarlyRule :=
   [
     .syntaxErrorIf
@@ -2939,6 +4373,51 @@ def «EarlyErrors@ScriptBody.1» : List EarlyRule :=
           .not (.pred .isDirectEval [])]),
     .syntaxErrorIf
       (.is (.sdo n%"ContainsUsing" (.child n%"StatementList" 0) []) (.lit (.bool true)))]
+
+def «ScriptEvaluation» : Alg :=
+  { id := n%"ScriptEvaluation",
+    clause := n%"sec-runtime-semantics-scriptevaluation",
+    params := [{ name := n%"scriptRecord", type := .record n%"Script Record" }],
+    returns := .either [.completion .normal (.kind .languageValue), .completion .abrupt .any],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"globalEnv" (.field (.field (.var n%"scriptRecord") n%"Realm") n%"GlobalEnv"),
+        .let_ 0x02 n%"scriptContext" (.prim .newCodeContext []),
+        .act 0x02 .setComponent [.var n%"scriptContext", .lit (.enum n%"Arguments"), .lit .null],
+        .act 0x03 .setComponent [.var n%"scriptContext", .lit (.enum n%"Function"), .lit .null],
+        .act 0x04 .setComponent
+          [.var n%"scriptContext", .lit (.enum n%"Realm"), .field (.var n%"scriptRecord") n%"Realm"],
+        .act 0x05 .setComponent
+          [.var n%"scriptContext", .lit (.enum n%"ScriptOrModule"), .var n%"scriptRecord"],
+        .act 0x06 .setComponent
+          [.var n%"scriptContext", .lit (.enum n%"VariableEnvironment"), .var n%"globalEnv"],
+        .act 0x07 .setComponent
+          [.var n%"scriptContext", .lit (.enum n%"LexicalEnvironment"), .var n%"globalEnv"],
+        .act 0x08 .setComponent
+          [.var n%"scriptContext", .lit (.enum n%"PrivateEnvironment"), .lit .null],
+        .act 0x09 .suspend [.prim .runningContext []],
+        .act 0x0A .pushContext [.var n%"scriptContext"],
+        .let_ 0x0B n%"script" (.field (.var n%"scriptRecord") n%"ECMAScriptCode"),
+        .let_ 0x0C n%"result"
+          (.call n%"Completion"
+            [.call n%"GlobalDeclarationInstantiation" [.var n%"script", .var n%"globalEnv"]]),
+        .if_ 0x0D (.isA (.var n%"result") (.completion .normal .any))
+          [
+            .set 0x0D01 (.var n%"result")
+              (.call n%"Completion" [.sdo n%"Evaluation" (.var n%"script") []]),
+            .if_ 0x0D02
+              (.and
+                [
+                  .isA (.var n%"result") (.completion .normal .any),
+                  .is (.field (.var n%"result") n%"Value") (.lit (.enum n%"empty"))])
+              [.set 0x0D0201 (.var n%"result") (.call n%"NormalCompletion" [.lit .undefined])] []]
+          [],
+        .act 0x0E .suspend [.var n%"scriptContext"],
+        .act 0x0E .removeContext [.var n%"scriptContext"],
+        .assert 0x0F (.not (.pred .contextStackEmpty [])),
+        .act 0x10 .resumeTopContext [],
+        .return_ 0x11 (.returnIfAbrupt (.var n%"result"))] }
 
 def «EarlyErrors@CaseClause.1+3» : List EarlyRule :=
   [

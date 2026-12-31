@@ -1,0 +1,12 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: RegExp Legacy Features
+input: tc39-regexp-legacy-features
+file: README.md
+edition: es2026
+after: next
+adds-rows: sec-regexp-constructor
+older: sec-regexpalloc, sec-regexpbuiltinexec, sec-regexp.prototype.compile
+# These three are of ES2015: what the text puts into them stands in the steps of the edition (`legacy-features-in-an-older-edition` in `corrections.txt`).
+differs: sec-regexp.prototype.compile #9c09f8f533ecfc96
+differs: sec-regexpalloc #12d07cca8744bf59
+differs: sec-regexpbuiltinexec #3f71d4d28329d4f2

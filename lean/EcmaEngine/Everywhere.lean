@@ -5,7 +5,8 @@ import Ecma.Notation.Program
 
 The kernel can go through all steps of the standard, but it keeps what it computes for a theorem until the theorem is done: in one go, a walk over
 the 2,900 algorithms of ES2026 takes stock Lean's `leanchecker` more than 2 GB. So a claim about all of them is proved for the parts of the
-table, each in a theorem of its own, and `of_parts` puts them together.
+table, each in a theorem of its own, and `of_parts` puts them together. `by_parts` does it, and `ids_eq` and `flatMap_eq` make such a claim of one that
+says which algorithms have something.
 -/
 
 namespace EcmaEngine.Everywhere
@@ -80,6 +81,42 @@ theorem forall_algs {p : Notation.Program} {holds : Alg → Bool} (h₁ : all ho
     exact all_iff.mp h₁ e he
   · obtain ⟨e, he, ha⟩ := List.mem_flatMap.mp ha
     exact List.all_eq_true.mp (all_iff.mp h₂ e he) a ha
+
+/-- `∀ a ∈ algs p, holds a = true` by the kernel, with a theorem of its own for each part of the two tables. Even a walk that looks for nothing takes the kernel ten
+seconds, and stock Lean gives one theorem the heartbeats for two of them: whatever asks several things asks them in one walk, or has a theorem for each. -/
+macro "by_parts" : tactic => `(tactic|
+  (refine forall_algs (of_parts _ 3 _ (by decide +kernel) ?_) (of_parts _ 2 _ (by decide +kernel) ?_)
+   · refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> · change all _ _ = true; decide +kernel
+   · refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> · change all _ _ = true; decide +kernel))
+
+/-- What `f` finds in the algorithms of a program, each thing with the id of the algorithm that has it: it is a list when each algorithm has what is there under its id, and
+the list has the order of the program. Only the first looks at steps, and it can be asked by parts. -/
+theorem flatMap_eq {β : Type} [DecidableEq β] {p : Notation.Program} {f : Alg → List β} {out : List β} (of : β → Name)
+    (h₁ : ∀ a ∈ algs p, decide (f a = out.filter fun x => Nat.beq (of x) a.id) = true)
+    (h₂ : ((algs p).flatMap fun a => out.filter fun x => Nat.beq (of x) a.id) = out) : (algs p).flatMap f = out := by
+  have same : ∀ as : List Alg, (∀ a ∈ as, a ∈ algs p) → as.flatMap f = as.flatMap fun a => out.filter fun x => Nat.beq (of x) a.id := by
+    intro as
+    induction as with
+    | nil => intro _; rfl
+    | cons a as ih =>
+      intro h
+      rw [List.flatMap_cons, List.flatMap_cons, ih fun b hb => h b (List.mem_cons_of_mem _ hb), of_decide_eq_true (h₁ a (h a List.mem_cons_self))]
+  rw [same _ fun _ h => h, h₂]
+
+/-- The same for what a condition chooses and `g` shows of it. -/
+theorem filter_map_eq {β : Type} [DecidableEq β] {p : Notation.Program} {c : Alg → Bool} {g : Alg → β} {out : List β} (of : β → Name)
+    (h₁ : ∀ a ∈ algs p, decide ((if c a then [g a] else []) = out.filter fun x => Nat.beq (of x) a.id) = true)
+    (h₂ : ((algs p).flatMap fun a => out.filter fun x => Nat.beq (of x) a.id) = out) : ((algs p).filter c).map g = out := by
+  rw [← flatMap_eq of h₁ h₂]
+  generalize algs p = as
+  induction as with
+  | nil => rfl
+  | cons a as ih => cases h : c a <;> simp [h, ih]
+
+/-- Which algorithms have something, by their ids: those that a list has, in the order of the program. -/
+theorem ids_eq {p : Notation.Program} {c : Alg → Bool} {out : List Name} (h₁ : ∀ a ∈ algs p, (c a == out.contains a.id) = true)
+    (h₂ : ((algs p).filter fun a => out.contains a.id).map (·.id) = out) : ((algs p).filter c).map (·.id) = out := by
+  rw [← h₂, List.filter_congr fun a ha => (LawfulBEq.eq_of_beq (h₁ a ha))]
 
 /-! ## What stands in an algorithm -/
 

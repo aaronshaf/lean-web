@@ -53,11 +53,3 @@ correction private-names-in-new-function
     if expr is a List of SyntaxError object then throw SyntaxError
   becomes
     if expr is a List of SyntaxError object or AllPrivateIdentifiersValid of body with (« ») is false or AllPrivateIdentifiersValid of params with (« ») is false then throw SyntaxError
-
-correction caller-of-a-function
-  in sec-performeval PerformEval
-  step 21
-    let evalContext = #newCodeContext()
-  becomes
-    let evalContext = #newCodeContext()
-    if #has(~caller-of-a-function~) then set #component(evalContext, ~IsEval~) = true

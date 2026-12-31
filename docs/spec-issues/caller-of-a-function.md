@@ -1,14 +1,12 @@
 # Who called a function, and with what
 
-**Clause**: ES2026 §10.2.1 [[Call]], step 2, §10.2.2 [[Construct]], step 4, §19.2.1.1 PerformEval, step 20, §17.1 Forbidden Extensions, §10.2.4 AddRestrictedFunctionProperties.
+**Clause**: Legacy reflection features for functions of Feb 28 2020, “get Function.prototype.caller”, steps 6 to 15, beside ES2026 §17.1 Forbidden Extensions.
 
-**What the text says.** A function has no property *"caller"* and none called *"arguments"*. An implementation may give them to functions that are not strict, and §17.1 says what such a *"caller"* must not be:
+**What the text says.** The *"caller"* of a function is the function whose execution context is right below its own. It is *null* when there is none, or when that one is a built-in function, `eval`, a strict function, a generator, an async function or a function of another realm. ES2026 has no such property, and says of one that an implementation adds:
 
 > If an implementation extends any function object with an own property named *"caller"* the value of that property, as observed using [[Get]] or [[GetOwnProperty]], must not be a strict function object.
 
-Nothing says what the two properties have.
-
-**The problem.** All engines have them, and 36 tests of test262 ask for them: 23 that name them as a feature, and 13 in the folder `staging`.
+**The problem.** All engines look past some of what can stand between the two, and don't ask for the realm. 36 tests of test262 ask for the two properties: 23 that name them as a feature, and 13 in the folder `staging`; one of these, `function-caller-skips-eval-frames.js`, wants to see who called `eval`.
 
 **A program.**
 
@@ -31,9 +29,9 @@ caller();
 
 Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run, with every function that can be reached from the global object, and values whose methods ask who called them.
 
-**What the transcription does.** The transcription has no such property. With the profiles of the engines and `test262` the generated steps keep the arguments of a call and find its caller (`corrections.txt`, `caller-of-a-function`), and `EcmaEngine.Callers` says what each engine makes of a function in between. [DIFFERENCES.md](../../DIFFERENCES.md) lists it. Where the two properties are is in [caller-on-the-prototype](caller-on-the-prototype.md) and [own-caller-of-a-function](own-caller-of-a-function.md).
+**What the transcription does.** It has the steps, which `EcmaEngine.CallerTest.callers_by_the_text` runs. With the profiles of the engines and `test262` the getter searches further (`corrections.txt` of `legacy-function-reflection`, `caller-of-a-function`), and `EcmaEngine.Callers` says what each engine makes of a function in between. [DIFFERENCES.md](../../DIFFERENCES.md) lists it. Where the two properties are is in [caller-on-the-prototype](caller-on-the-prototype.md) and [own-caller-of-a-function](own-caller-of-a-function.md).
 
-**What is left.** In all three engines the arguments show the value that a parameter has *now*, if the engine keeps the parameter in the frame of the call. That is so when no closure, no `arguments` and no `eval` of the function can reach it, and the engines do not agree on all of these. Here they are those of the call ([the program](../../tests/profiles/assigned-parameter-in-arguments.js)). JavaScriptCore differs from here in four things ([the program](../../tests/profiles/caller-in-javascriptcore.js)):
+**What is left.** In all three engines the arguments show the value that a parameter has *now*, if the engine keeps the parameter in the frame of the call. That is so when no closure, no `arguments` and no `eval` of the function can reach it, and the engines do not agree on all of these. In SpiderMonkey the array of a rest parameter stands in the place of the first argument that it has. Here they are those of the call ([the program](../../tests/profiles/assigned-parameter-in-arguments.js)). JavaScriptCore differs from here in four things ([the program](../../tests/profiles/caller-in-javascriptcore.js)):
 
 - The descriptor of *"callee"* in `f.arguments` says that it can be enumerated, and `Object.entries` has it; `Object.keys` of the same object leaves it out. A function with a parameter that has a default does not do so. Here it can never be enumerated.
 - `Reflect.construct.call(null, f, [])` ends its search, and so does a getter of the list in `Reflect.apply(Function.prototype.apply, f, [null, list])`; the direct calls do not. Here neither does.

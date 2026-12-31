@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::markdown;
+
 /// The file that imports the others.
 pub const MAIN: &str = "spec.html";
 
@@ -287,7 +289,13 @@ impl Spec {
         let read = |path: &Path| {
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
         };
-        Spec::cut(&read(path)?, &|name| read(&path.with_file_name(name)), changes)
+        let text = read(path)?;
+        if path.extension().is_some_and(|ending| ending == "md") {
+            let lines = markdown::as_the_standard(&text)?;
+            let lines = lines.into_iter().map(|(line, text)| (At { file: None, line }, text)).collect();
+            return Spec::of_lines(lines, vec![], changes);
+        }
+        Spec::cut(&text, &|name| read(&path.with_file_name(name)), changes)
     }
 
     /// Cut the text of a standard that imports nothing into clauses.
@@ -314,6 +322,11 @@ impl Spec {
                 all.push((At { file: Some(file.clone()), line: i + 1 }, line.to_string()));
             }
         }
+        Spec::of_lines(all, imports, changes)
+    }
+
+    /// The clauses of these lines, with what they change.
+    fn of_lines(all: Vec<(At, String)>, imports: Vec<String>, changes: Changes) -> Result<Spec> {
         let all = if changes == Changes::None { all } else { as_the_standard(all) };
         let there = with_whole_clauses(all, changes)?;
         let (places, mut lines): (Vec<At>, Vec<String>) = with_changes(there, changes)?.into_iter().unzip();

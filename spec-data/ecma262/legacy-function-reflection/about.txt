@@ -1,0 +1,6 @@
+# What this text is, and what it adds to (docs/notation.md, "Later texts").
+title: Legacy reflection features for functions in JavaScript
+input: tc39-legacy-function-reflection
+file: spec.md
+edition: es2026
+after: next, defer-import-eval

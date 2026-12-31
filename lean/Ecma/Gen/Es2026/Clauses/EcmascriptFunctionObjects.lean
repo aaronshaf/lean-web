@@ -22,15 +22,6 @@ def «ECMAScript function object.[[Call]]» : Alg :=
         .let_ 0x01 n%"callerContext" (.prim .runningContext []),
         .let_ 0x02 n%"calleeContext"
           (.call n%"PrepareForOrdinaryCall" [.var n%"F", .lit .undefined]),
-        .if_ 0x02
-          (.and
-            [
-              .pred .has [.lit (.enum n%"caller-of-a-function")],
-              .is (.field (.var n%"F") n%"Strict") (.lit (.bool false)),
-              .hasInternalMethod (.var n%"F") n%"Construct"])
-          [
-            .act 0x0200 .setComponent
-              [.var n%"calleeContext", .lit (.enum n%"Arguments"), .var n%"argumentsList"]] [],
         .assert 0x03 (.is (.var n%"calleeContext") (.prim .runningContext [])),
         .if_ 0x04 (.is (.field (.var n%"F") n%"IsClassConstructor") (.lit (.bool true)))
           [
@@ -235,15 +226,6 @@ def «ECMAScript function object.[[Construct]]» : Alg :=
                   [.var n%"newTarget", .lit (.string u%"%Object.prototype%")]))] [],
         .let_ 0x04 n%"calleeContext"
           (.call n%"PrepareForOrdinaryCall" [.var n%"F", .var n%"newTarget"]),
-        .if_ 0x04
-          (.and
-            [
-              .pred .has [.lit (.enum n%"caller-of-a-function")],
-              .is (.field (.var n%"F") n%"Strict") (.lit (.bool false)),
-              .hasInternalMethod (.var n%"F") n%"Construct"])
-          [
-            .act 0x0400 .setComponent
-              [.var n%"calleeContext", .lit (.enum n%"Arguments"), .var n%"argumentsList"]] [],
         .assert 0x05 (.is (.var n%"calleeContext") (.prim .runningContext [])),
         .if_ 0x06 (.is (.var n%"kind") (.lit (.enum n%"base")))
           [
@@ -334,8 +316,6 @@ def «AddRestrictedFunctionProperties» : Alg :=
     returns := .lit (.enum n%"unused"),
     body := .steps
       [
-        .if_ 0x01 (.pred .has [.lit (.enum n%"caller-on-the-prototype")])
-          [.return_ 0x0100 (.lit (.enum n%"unused"))] [],
         .assert 0x01 (.hasField (.field (.var n%"realm") n%"Intrinsics") n%"ThrowTypeError"),
         .let_ 0x02 n%"thrower" (.field (.field (.var n%"realm") n%"Intrinsics") n%"ThrowTypeError"),
         .perform 0x03
@@ -355,207 +335,6 @@ def «AddRestrictedFunctionProperties» : Alg :=
                 .record n%"Property Descriptor" [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
                   [.var n%"thrower", .var n%"thrower", .lit (.bool false), .lit (.bool true)]])),
         .return_ 0x05 (.lit (.enum n%"unused"))] }
-
-def «SaysItsCaller» : Alg :=
-  { id := n%"SaysItsCaller",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    params := [{ name := n%"func", type := .kind .languageValue }],
-    returns := .boolean,
-    body := .steps
-      [
-        .if_ 0x01
-          (.and
-            [
-              .isA (.var n%"func") (.kind .ecmaScriptFunction),
-              .hasInternalMethod (.var n%"func") n%"Construct",
-              .is (.field (.var n%"func") n%"Strict") (.lit (.bool false))])
-          [.return_ 0x0100 (.lit (.bool true))] [],
-        .return_ 0x02 (.lit (.bool false))] }
-
-def «CallerOf» : Alg :=
-  { id := n%"CallerOf",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    params := [{ name := n%"F", type := .kind .ecmaScriptFunction }],
-    returns := .either [.kind .functionObject, .null],
-    body := .steps
-      [
-        .let_ 0x01 n%"isBelow" (.lit (.bool false)),
-        .forEach 0x02 n%"context" (.prim .executionContexts [])
-          [
-            .if_ 0x0201 (.is (.var n%"isBelow") (.lit (.bool true)))
-              [
-                .let_ 0x020101 n%"seen" (.call n%"CallerInContext" [.var n%"context"]),
-                .if_ 0x020102 (.not (.is (.var n%"seen") (.lit (.enum n%"past"))))
-                  [.return_ 0x02010200 (.var n%"seen")] []]
-              [
-                .if_ 0x0202
-                  (.is (.prim .component [.var n%"context", .lit (.enum n%"Function")]) (.var n%"F"))
-                  [.set 0x020200 (.var n%"isBelow") (.lit (.bool true))] []]],
-        .return_ 0x03 (.lit .null)] }
-
-def «CallerInContext» : Alg :=
-  { id := n%"CallerInContext",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    params := [{ name := n%"context", type := .kind .executionContext }],
-    returns := .either [.kind .functionObject, .null, .lit (.enum n%"past")],
-    body := .steps
-      [
-        .let_ 0x01 n%"code" (.prim .component [.var n%"context", .lit (.enum n%"Function")]),
-        .if_ 0x02 (.is (.var n%"code") (.lit .null))
-          [
-            .if_ 0x0201 (.isPresent (.prim .component [.var n%"context", .lit (.enum n%"IsEval")]))
-              [.return_ 0x020100 (.prim .seenAsCaller [.lit (.enum n%"eval")])] [],
-            .if_ 0x0202
-              (.isPresent (.prim .component [.var n%"context", .lit (.enum n%"Generator")]))
-              [.return_ 0x020200 (.prim .seenAsCaller [.lit (.enum n%"iterator")])] [],
-            .return_ 0x0203 (.lit .null)] [],
-        .if_ 0x03 (.not (.isA (.var n%"code") (.kind .ecmaScriptFunction)))
-          [.return_ 0x0300 (.prim .seenAsCaller [.var n%"code"])] [],
-        .let_ 0x04 n%"body" (.field (.var n%"code") n%"ECMAScriptCode"),
-        .if_ 0x05 (.isA (.var n%"body") (.node n%"Initializer"))
-          [.return_ 0x0500 (.prim .seenAsCaller [.lit (.enum n%"field")])] [],
-        .if_ 0x06 (.is (.field (.var n%"code") n%"Strict") (.lit (.bool true)))
-          [.return_ 0x0600 (.lit .null)] [],
-        .if_ 0x07
-          (.or
-            [
-              .isA (.var n%"body") (.node n%"GeneratorBody"),
-              .isA (.var n%"body") (.node n%"AsyncGeneratorBody"),
-              .isA (.var n%"body") (.node n%"AsyncFunctionBody"),
-              .isA (.var n%"body") (.node n%"AsyncConciseBody")])
-          [
-            .if_ 0x0701 (.is (.prim .seenAsCaller [.lit (.enum n%"generator")]) (.lit .null))
-              [.return_ 0x070100 (.lit .null)] []] [],
-        .return_ 0x08 (.var n%"code")] }
-
-def «ArgumentsOf» : Alg :=
-  { id := n%"ArgumentsOf",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    params := [{ name := n%"F", type := .kind .ecmaScriptFunction }],
-    returns := .either [.object, .null],
-    body := .steps
-      [
-        .forEach 0x01 n%"context" (.prim .executionContexts [])
-          [
-            .if_ 0x0101
-              (.is (.prim .component [.var n%"context", .lit (.enum n%"Function")]) (.var n%"F"))
-              [
-                .return_ 0x010100
-                  (.call n%"ArgumentsObjectOf"
-                    [.var n%"F", .prim .component [.var n%"context", .lit (.enum n%"Arguments")]])]
-              []],
-        .return_ 0x02 (.lit .null)] }
-
-def «ArgumentsObjectOf» : Alg :=
-  { id := n%"ArgumentsObjectOf",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    params := [
-      { name := n%"F", type := .kind .ecmaScriptFunction },
-      { name := n%"argumentsList", type := .listOf (.kind .languageValue) }],
-    returns := .object,
-    body := .steps
-      [
-        .if_ 0x01
-          (.is (.sdo n%"IsSimpleParameterList" (.field (.var n%"F") n%"FormalParameters") [])
-            (.lit (.bool false)))
-          [.return_ 0x0100 (.call n%"CreateUnmappedArgumentsObject" [.var n%"argumentsList"])] [],
-        .let_ 0x02 n%"obj"
-          (.call n%"OrdinaryObjectCreate"
-            [.lit (.intrinsic n%"Object.prototype"), .list [.lit (.field n%"ParameterMap")]]),
-        .set 0x03 (.field (.var n%"obj") n%"ParameterMap") (.lit .undefined),
-        .let_ 0x04 n%"index" (.lit (.math 0 1)),
-        .forEach 0x05 n%"val" (.var n%"argumentsList")
-          [
-            .perform 0x0501
-              (.mustBeNormal
-                (.call n%"CreateDataPropertyOrThrow"
-                  [
-                    .var n%"obj",
-                    .mustBeNormal (.call n%"ToString" [.prim .toNumber [.var n%"index"]]),
-                    .var n%"val"])),
-            .set 0x0502 (.var n%"index") (.prim .add [.var n%"index", .lit (.math 1 1)])],
-        .perform 0x06
-          (.mustBeNormal
-            (.call n%"DefinePropertyOrThrow"
-              [
-                .var n%"obj",
-                .lit (.string u%"length"),
-                .record n%"Property Descriptor"
-                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
-                  [
-                    .prim .toNumber [.var n%"index"],
-                    .lit (.bool true),
-                    .lit (.bool false),
-                    .lit (.bool true)]])),
-        .perform 0x07
-          (.mustBeNormal
-            (.call n%"DefinePropertyOrThrow"
-              [
-                .var n%"obj",
-                .lit (.string u%"callee"),
-                .record n%"Property Descriptor"
-                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
-                  [.var n%"F", .lit (.bool true), .lit (.bool false), .lit (.bool true)]])),
-        .perform 0x08
-          (.mustBeNormal
-            (.call n%"DefinePropertyOrThrow"
-              [
-                .var n%"obj",
-                .lit (.symbol n%"Symbol.iterator"),
-                .record n%"Property Descriptor"
-                  [n%"Value", n%"Writable", n%"Enumerable", n%"Configurable"]
-                  [
-                    .lit (.intrinsic n%"Array.prototype.values"),
-                    .lit (.bool true),
-                    .lit (.bool false),
-                    .lit (.bool true)]])),
-        .return_ 0x09 (.var n%"obj")] }
-
-def «%get Function.prototype.arguments%» : Alg :=
-  { id := n%"%get Function.prototype.arguments%",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    kind := .builtinFunction,
-    completion := true,
-    body := .steps
-      [
-        .if_ 0x01 (.is (.call n%"SaysItsCaller" [.thisValue]) (.lit (.bool false)))
-          [.throw_ 0x0100 n%"TypeError"] [],
-        .return_ 0x02 (.call n%"ArgumentsOf" [.thisValue])] }
-
-def «%set Function.prototype.arguments%» : Alg :=
-  { id := n%"%set Function.prototype.arguments%",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    kind := .builtinFunction,
-    params := [{ name := n%"value" }],
-    completion := true,
-    body := .steps
-      [
-        .if_ 0x01 (.is (.call n%"SaysItsCaller" [.thisValue]) (.lit (.bool false)))
-          [.throw_ 0x0100 n%"TypeError"] [],
-        .return_ 0x02 (.lit .undefined)] }
-
-def «%get Function.prototype.caller%» : Alg :=
-  { id := n%"%get Function.prototype.caller%",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    kind := .builtinFunction,
-    completion := true,
-    body := .steps
-      [
-        .if_ 0x01 (.is (.call n%"SaysItsCaller" [.thisValue]) (.lit (.bool false)))
-          [.throw_ 0x0100 n%"TypeError"] [],
-        .return_ 0x02 (.call n%"CallerOf" [.thisValue])] }
-
-def «%set Function.prototype.caller%» : Alg :=
-  { id := n%"%set Function.prototype.caller%",
-    clause := n%"sec-addrestrictedfunctionproperties",
-    kind := .builtinFunction,
-    params := [{ name := n%"value" }],
-    completion := true,
-    body := .steps
-      [
-        .if_ 0x01 (.is (.call n%"SaysItsCaller" [.thisValue]) (.lit (.bool false)))
-          [.throw_ 0x0100 n%"TypeError"] [],
-        .return_ 0x02 (.lit .undefined)] }
 
 def «%ThrowTypeError%» : Alg :=
   { id := n%"%ThrowTypeError%",
@@ -594,38 +373,6 @@ def «MakeConstructor» : Alg :=
                 .lit (.field n%"Construct"),
                 .lit (.algorithm n%"built-in function object.[[Construct]]")]],
         .set 0x03 (.field (.var n%"F") n%"ConstructorKind") (.lit (.enum n%"base")),
-        .if_ 0x03
-          (.and
-            [
-              .pred .has [.lit (.enum n%"own-caller-of-a-function")],
-              .is (.call n%"SaysItsCaller" [.var n%"F"]) (.lit (.bool true))])
-          [
-            .perform 0x0301
-              (.mustBeNormal
-                (.call n%"DefinePropertyOrThrow"
-                  [
-                    .var n%"F",
-                    .lit (.string u%"arguments"),
-                    .record n%"Property Descriptor"
-                      [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
-                      [
-                        .lit (.intrinsic n%"get Function.prototype.arguments"),
-                        .lit (.intrinsic n%"set Function.prototype.arguments"),
-                        .lit (.bool false),
-                        .lit (.bool true)]])),
-            .perform 0x0302
-              (.mustBeNormal
-                (.call n%"DefinePropertyOrThrow"
-                  [
-                    .var n%"F",
-                    .lit (.string u%"caller"),
-                    .record n%"Property Descriptor"
-                      [n%"Get", n%"Set", n%"Enumerable", n%"Configurable"]
-                      [
-                        .lit (.intrinsic n%"get Function.prototype.caller"),
-                        .lit (.intrinsic n%"set Function.prototype.caller"),
-                        .lit (.bool false),
-                        .lit (.bool true)]]))] [],
         .if_ 0x04 (.not (.isPresent (.var n%"writablePrototype")))
           [.set 0x0400 (.var n%"writablePrototype") (.lit (.bool true))] [],
         .if_ 0x05 (.not (.isPresent (.var n%"prototype")))

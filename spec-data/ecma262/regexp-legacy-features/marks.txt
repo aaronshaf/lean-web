@@ -1,0 +1,24 @@
+# What makes the sentences of RegExp Legacy Features true here (docs/notation.md, "Sentences outside the lists").
+
+legacy-regexp-features-in-javascript/prose-1 reader
+legacy-regexp-features-in-javascript/prose-2 reader
+legacy-regexp-features-in-javascript/prose-3 reader
+legacy-regexp-features-in-javascript/prose-4 head
+legacy-regexp-features-in-javascript/prose-5 EcmaEngine.ProposalsTest.the_last_match_is_written_by_a_match; steps sec-regexpbuiltinexec; issue legacy-features-of-every-match
+legacy-regexp-features-in-javascript/requirement-1 EcmaEngine.ProposalsTest.properties_of_the_last_match; text ecma262#sec-ordinarydelete
+legacy-regexp-features-in-javascript/prose-6 head
+legacy-regexp-features-in-javascript/prose-7 steps sec-regexpalloc, sec-regexpbuiltinexec, sec-regexp.prototype.compile, invalidatelegacyregexpstaticproperties--_c_; issue legacy-features-of-every-object
+legacy-regexp-features-in-javascript/prose-8 reader
+legacy-regexp-features-in-javascript/prose-9 reader
+legacy-regexp-features-in-javascript/prose-10 reader
+legacy-regexp-features-in-javascript/prose-11 EcmaEngine.ProposalsTest.legacy_features_are_of_annex_b
+sec-regexp-constructor/prose-1 EcmaEngine.ProposalsTest.slots_of_the_last_match; data
+sec-regexpalloc/prose-1 steps sec-regexpalloc, sec-regexpbuiltinexec; issue legacy-features-in-an-older-edition
+sec-regexpbuiltinexec/prose-1 steps; issue legacy-features-in-an-older-edition
+updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_-/prose-1 EcmaEngine.ProposalsTest.the_last_match_is_written_by_a_match; steps
+invalidatelegacyregexpstaticproperties--_c_/prose-1 steps invalidatelegacyregexpstaticproperties--_c_, getlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-
+additional-properties-of-the-regexp-constructor/prose-1 EcmaEngine.ProposalsTest.properties_of_the_last_match
+additional-properties-of-the-regexp-constructor/prose-2 steps getlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-, setlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-_val_-
+getlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-/prose-1 EcmaEngine.ProposalsTest.properties_of_the_last_match; steps
+setlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-_val_-/prose-1 steps set-regexpinput--_val_, set-regexp_---_val_
+sec-regexp.prototype.compile/prose-1 steps; issue compile-asks-another-name

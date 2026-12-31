@@ -49,6 +49,16 @@
 //! ```
 //! Several alternatives can take the place of one: it and those that a text adds behind it.
 //!
+//! Where a later text says in a sentence that an operation takes another parameter, its header is corrected, with `header` in the place of the step:
+//! ```text
+//! correction arguments-of-a-call
+//!   in sec-a F
+//!   header
+//!     operation F(x: String): String
+//!   becomes
+//!     operation F(x: String, y: Number): String
+//! ```
+//!
 //! The number at the end is made of what stands there, so that nothing of a text has to be here whose words must not be (`places.rs`). A
 //! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it. Where only a part of its line is another one, that
 //! part is enough:
@@ -71,7 +81,7 @@ use crate::code::{self, Code, Definitions, Module};
 #[cfg(test)]
 use crate::edition::Edition;
 use crate::edition::Transcribed;
-use crate::file::{self, Item, Kind};
+use crate::file::{self, Header, Item, Kind};
 use crate::parse;
 use crate::places;
 use crate::print;
@@ -98,6 +108,8 @@ enum Change {
     Adds(Vec<Item>),
     /// A property that the profiles with the correction do not have, by its path.
     LeavesOut(String),
+    /// Another header in the place of one, which says no facts: those stay.
+    Header(Box<(Header, Header)>),
 }
 
 /// Another alternative in the place of one of a production.
@@ -224,6 +236,20 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let change = Change::LeavesOut(item.to_string());
         return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
     }
+    if lines.get(2) == Some(&"  header") {
+        let lines: Vec<&str> = lines[3..].iter().copied().filter(|line| !line.trim().is_empty()).collect();
+        let [written, "  becomes", becomes] = lines.as_slice() else {
+            bail!("a header, `becomes` and another one expected")
+        };
+        let (written, becomes) = (file::header(written.trim())?, file::header(becomes.trim())?);
+        ensure!(written.name == item, "it is the header of {}", written.name);
+        ensure!(
+            (&becomes.name, becomes.kind) == (&written.name, written.kind),
+            "it is one of something else"
+        );
+        let change = Change::Header(Box::new((written, becomes)));
+        return Ok(Correction { name, clause: clause.to_string(), change, text: String::new() });
+    }
     let place = field(2, "  step ")?;
     let (path, number) = place.split_once(" #").map_or((place, None), |(path, number)| (path, Some(number)));
     let path = path.split('.').map(str::parse).collect::<Result<_, _>>()?;
@@ -332,15 +358,15 @@ impl Change {
             }
             Change::Production(_) | Change::Alternative(_) => Ok(()),
             Change::Adds(items) => items.iter().try_for_each(|item| questions_in(item, visit)),
-            Change::LeavesOut(_) => Ok(()),
+            Change::LeavesOut(_) | Change::Header(_) => Ok(()),
         }
     }
 }
 
 impl Correction {
-    /// Whether it puts other steps in the place of some.
+    /// Whether it puts other steps in the place of some, or another header in the place of theirs.
     pub fn is_of_steps(&self) -> bool {
-        matches!(self.change, Change::Step(_))
+        matches!(self.change, Change::Step(_) | Change::Header(_))
     }
 
     /// Whether it is about a clause.
@@ -350,7 +376,11 @@ impl Correction {
 
     /// Whether it changes steps of this algorithm.
     pub fn is_of_the_steps_of(&self, algorithm: &str) -> bool {
-        matches!(&self.change, Change::Step(step) if step.item == algorithm)
+        match &self.change {
+            Change::Step(step) => step.item == algorithm,
+            Change::Header(headers) => headers.0.name == algorithm,
+            _ => false,
+        }
     }
 
     /// A correction asks for itself only: a wrong name would switch it off without a word.
@@ -492,6 +522,18 @@ impl Correction {
             }
             Change::Adds(items) => {
                 clause.items.extend(items.iter().cloned());
+                return Ok(());
+            }
+            Change::Header(headers) => {
+                let (written, becomes) = headers.as_ref();
+                let header = clause.items.iter_mut().find_map(|item| match item {
+                    Item::Algorithm(header, _) if header.name == written.name => Some(header),
+                    _ => None,
+                });
+                let header = header.with_context(|| format!("no item `{}`", written.name))?;
+                let there = Header { facts: vec![], ..header.clone() };
+                ensure!(there == *written, "the standard has another header: {}", file::show_header(&there));
+                *header = Header { facts: std::mem::take(&mut header.facts), ..becomes.clone() };
                 return Ok(());
             }
             Change::LeavesOut(path) => {
@@ -692,6 +734,28 @@ mod tests {
         // It asks for no other correction either.
         let asks = |name: &str| of(&number, &format!("the r in xs satisfying (#has(~{name}~))"), "\"cap\"");
         assert!(asks("y").unwrap_err().contains("asks for another correction") && asks("x").is_ok());
+    }
+
+    /// spec 010 FR7, FR10: a header becomes another one of the same operation, and what is said of the operation beside it stays. One that the text does not have is refused.
+    #[test]
+    fn a_header_is_corrected() {
+        let old = "    operation F(x: String): String\n";
+        let of = |written: &str, becomes: &str| {
+            let text = format!("correction x\n  in sec-a F\n  header\n{written}  becomes\n{becomes}");
+            let part = part(
+                "clause sec-a\n\n  operation F(x: String): String\n    where name(\"f\")\n    return x\n",
+            );
+            let parts = parse(&text).and_then(|corrections| apply(vec![part], &corrections));
+            parts.map(|parts| file::show(&parts[0].clauses)).map_err(|e| format!("{e:#}"))
+        };
+        let new = "    operation F(x: String, y: Number | undefined): String\n";
+        let shown = of(old, new).expect("it is that header");
+        assert!(shown.ends_with(&format!("{}    where name(\"f\")\n    return x\n", &new[2..])), "{shown}");
+        let error = of(&old.replace("x: String", "x: Number"), new).unwrap_err();
+        assert!(error.contains("the standard has another header: operation F(x: String): String"), "{error}");
+        assert!(of(old, &new.replace("F(", "G(")).unwrap_err().contains("it is one of something else"));
+        assert!(of(&old.replace("F(", "G("), new).unwrap_err().contains("it is the header of G"));
+        assert!(of(old, "").unwrap_err().contains("another one expected"));
     }
 
     /// spec 010 FR7: `…` changes a line and leaves the steps under it; without it, they are a part of the step.

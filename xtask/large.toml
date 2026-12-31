@@ -2,13 +2,7 @@
 # nobody can build its library on a small machine. The list gets no new name. Whoever cuts one of them, a theorem over many cases in one for each part of them, or a long module in several, takes its
 # line out in the same commit.
 [modules]
-"EcmaEngine.CallerInJavaScriptCoreTest" = 5910
-"EcmaEngine.CallerInSpiderMonkeyTest" = 6037
-"EcmaEngine.CallerInTest262Test" = 5995
-"EcmaEngine.CallerInV8Test" = 5953
 "EcmaEngine.ExtendedGrammarTest" = 4126
-"EcmaEngine.ProposalsTest" = 4382
-"EcmaEngine.RestrictedPropertiesTest" = 4987
 "EcmaEngine.UntilTest" = 4152
 "Run.CalendarBetweenTest" = 6088
 "Run.CalendarErasTest" = 4571

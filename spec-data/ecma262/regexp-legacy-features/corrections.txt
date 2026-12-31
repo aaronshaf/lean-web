@@ -1,0 +1,315 @@
+# Steps that are generated differently from how the text writes them (docs/notation.md, "Corrections"; spec 010 FR7).
+
+# The text was written for ES2015: what it changes in three operations of the edition goes into the steps of today, and it has the steps that it shows as they were.
+# It asks SameValue of two Realm Records, which are no language values: whether they are the same one is a question without it.
+correction legacy-features-in-an-older-edition
+  in sec-regexpalloc RegExpAlloc
+  step 1
+    let obj = ? OrdinaryCreateFromConstructor(newTarget, "%RegExp.prototype%", « [[OriginalSource]], [[OriginalFlags]], [[RegExpRecord]], [[RegExpMatcher]] »)
+  becomes
+    let obj = ? OrdinaryCreateFromConstructor(newTarget, "%RegExp.prototype%", « [[OriginalSource]], [[OriginalFlags]], [[RegExpRecord]], [[RegExpMatcher]], [[Realm]], [[LegacyFeaturesEnabled]] »)
+    let thisRealm = #currentRealm()
+    set obj.[[Realm]] = thisRealm
+    if SameValue(newTarget, thisRealm.[[Intrinsics]].[[%RegExp%]]) is true then set obj.[[LegacyFeaturesEnabled]] = true
+    else set obj.[[LegacyFeaturesEnabled]] = false
+
+correction legacy-features-in-an-older-edition
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 33
+    let matchedGroupNames = « »
+  becomes
+    let matchedGroupNames = « »
+    let capturedValues = « »
+
+correction legacy-features-in-an-older-edition
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 34.4
+    perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(i)), capturedValue)
+  becomes
+    perform ! CreateDataPropertyOrThrow(A, ! ToString(#toNumber(i)), capturedValue)
+    #append(capturedValue, capturedValues)
+
+correction legacy-features-in-an-older-edition
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 36
+    return A
+  becomes
+    let thisRealm = #currentRealm()
+    let rRealm = R.[[Realm]]
+    if thisRealm is rRealm then
+      if R.[[LegacyFeaturesEnabled]] is true then perform UpdateLegacyRegExpStaticProperties(%RegExp%, S, lastIndex, e, capturedValues)
+      else perform InvalidateLegacyRegExpStaticProperties(%RegExp%)
+    return A
+
+# The engines do not ask whose regular expression it is, nor whether it is one of a subclass: the realm whose `exec` runs has the last match.
+correction legacy-features-of-every-match
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 36.3
+    if thisRealm is rRealm then …
+  becomes
+    if thisRealm is rRealm or #has(~legacy-features-of-every-match~) then …
+
+correction legacy-features-of-every-match
+  in sec-regexpbuiltinexec RegExpBuiltinExec
+  step 36.3.1
+    if R.[[LegacyFeaturesEnabled]] is true then perform UpdateLegacyRegExpStaticProperties(%RegExp%, S, lastIndex, e, capturedValues)
+  becomes
+    if R.[[LegacyFeaturesEnabled]] is true or #has(~legacy-features-of-every-match~) then perform UpdateLegacyRegExpStaticProperties(%RegExp%, S, lastIndex, e, capturedValues)
+
+# It asks `R`, which is no name there, where the object is `O`.
+correction compile-asks-another-name
+  in sec-regexp.prototype.compile RegExp.prototype.compile
+  step 2
+    perform ? RequireInternalSlot(O, [[RegExpMatcher]])
+  becomes
+    perform ? RequireInternalSlot(O, [[RegExpMatcher]])
+    let thisRealm = #currentRealm()
+    let oRealm = O.[[Realm]]
+    if thisRealm is not oRealm then throw TypeError
+    if O.[[LegacyFeaturesEnabled]] is false then throw TypeError
+
+# The steps of these three end without a result, which every operation has by now.
+correction legacy-features-in-an-older-edition
+  in updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_- UpdateLegacyRegExpStaticProperties
+  step 13
+    for each i in #integersFromTo(1, 9) …
+  becomes
+    for each i in #integersFromTo(1, 9) …
+    return ~unused~
+
+correction legacy-features-in-an-older-edition
+  in invalidatelegacyregexpstaticproperties--_c_ InvalidateLegacyRegExpStaticProperties
+  step 2
+    perform EmptyLegacyRegExpSlots(C)
+  becomes
+    perform EmptyLegacyRegExpSlots(C)
+    return ~unused~
+
+correction legacy-features-in-an-older-edition
+  in setlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-_val_- SetLegacyRegExpStaticProperty
+  step 4
+    set #fieldNamed(C, internalSlotName) = strVal
+  becomes
+    set #fieldNamed(C, internalSlotName) = strVal
+    return ~unused~
+
+correction legacy-features-in-an-older-edition
+  in set-regexpinput--_val_ set RegExp.input
+  step 1
+    perform ? SetLegacyRegExpStaticProperty(%RegExp%, this, [[RegExpInput]], val)
+  becomes
+    perform ? SetLegacyRegExpStaticProperty(%RegExp%, this, [[RegExpInput]], val)
+    return undefined
+
+correction legacy-properties-in-spidermonkey
+  in set-regexpinput--_val_ set RegExp.input
+  step 1.2
+    return undefined
+  becomes
+    if #has(~legacy-properties-in-spidermonkey~) then return %RegExp%.[[RegExpInput]]
+    return undefined
+
+correction legacy-features-in-an-older-edition
+  in set-regexp_---_val_ set RegExp.$_
+  step 1
+    perform ? SetLegacyRegExpStaticProperty(%RegExp%, this, [[RegExpInput]], val)
+  becomes
+    perform ? SetLegacyRegExpStaticProperty(%RegExp%, this, [[RegExpInput]], val)
+    return undefined
+
+correction legacy-properties-in-spidermonkey
+  in set-regexp_---_val_ set RegExp.$_
+  step 1.2
+    return undefined
+  becomes
+    if #has(~legacy-properties-in-spidermonkey~) then return %RegExp%.[[RegExpInput]]
+    return undefined
+
+# A group that took no part in the match has the value *undefined*, so that _capturedValues_ isn't a List of Strings; the engines give the empty String for it.
+correction groups-without-a-match
+  in updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_- UpdateLegacyRegExpStaticProperties
+  step 5
+    assert capturedValues is a List of String
+  becomes
+    assert capturedValues is a List of (String | undefined)
+
+correction groups-without-a-match
+  in updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_- UpdateLegacyRegExpStaticProperties
+  step 9
+    if n > 0 then set C.[[RegExpLastParen]] = #last(capturedValues)
+  becomes
+    if n > 0 and #last(capturedValues) is not undefined then set C.[[RegExpLastParen]] = #last(capturedValues)
+
+correction groups-without-a-match
+  in updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_- UpdateLegacyRegExpStaticProperties
+  step 13.1.1
+    if i <= n then perform SetLegacyRegExpParen(C, i, capturedValues[i - 1])
+  becomes
+    if i <= n and capturedValues[i - 1] is not undefined then perform SetLegacyRegExpParen(C, i, capturedValues[i - 1])
+
+# V8 and SpiderMonkey do not look at the object that an accessor is asked of, and `compile` takes every regular expression there.
+correction legacy-features-of-every-object
+  in getlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_- GetLegacyRegExpStaticProperty
+  step 2
+    if SameValue(C, thisValue) is false then throw TypeError
+  becomes
+    if not #has(~legacy-features-of-every-object~) and SameValue(C, thisValue) is false then throw TypeError
+
+correction legacy-features-of-every-object
+  in setlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-_val_- SetLegacyRegExpStaticProperty
+  step 2
+    if SameValue(C, thisValue) is false then throw TypeError
+  becomes
+    if not #has(~legacy-features-of-every-object~) and SameValue(C, thisValue) is false then throw TypeError
+
+correction legacy-features-of-every-object
+  in sec-regexp.prototype.compile RegExp.prototype.compile
+  step 2.4
+    if thisRealm is not oRealm then throw TypeError
+  becomes
+    if not #has(~legacy-features-of-every-object~) and thisRealm is not oRealm then throw TypeError
+
+correction legacy-features-of-every-object
+  in sec-regexp.prototype.compile RegExp.prototype.compile
+  step 2.5
+    if O.[[LegacyFeaturesEnabled]] is false then throw TypeError
+  becomes
+    if not #has(~legacy-features-of-every-object~) and O.[[LegacyFeaturesEnabled]] is false then throw TypeError
+
+# In V8 each of these properties has a setter, which does nothing where the text has none.
+correction legacy-setters-in-v8
+  in sec-createintrinsics CreateIntrinsics
+  step 2
+    #createIntrinsics(realmRec)
+  becomes
+    #createIntrinsics(realmRec)
+    if #has(~legacy-setters-in-v8~) then
+      let names = « "lastMatch", "$&", "lastParen", "$+", "leftContext", "$`", "rightContext", "$'", "$1", "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9" »
+      perform AddSettersThatDoNothing(realmRec.[[Intrinsics]].[[%RegExp%]], names, realmRec)
+
+correction legacy-setters-in-v8
+  in sec-createintrinsics
+  adds
+    operation AddSettersThatDoNothing(O: Object, names: List of String, realm: Realm Record): ~unused~
+      let steps = closure() captures ()
+        return undefined
+      for each P in names
+        let set = CreateBuiltinFunction(steps, 1, P, « », realm, realm.[[Intrinsics]].[[%Function.prototype%]], "set")
+        perform ! DefinePropertyOrThrow(O, P, Property Descriptor { [[Set]]: set })
+      return ~unused~
+
+# In SpiderMonkey no such property can be configured, and those with a name that is one can be enumerated. Before the first match, `lastMatch` is *undefined*, and the setters
+# return the String.
+correction legacy-properties-in-spidermonkey
+  in sec-createintrinsics CreateIntrinsics
+  step 2.1
+    #createIntrinsics(realmRec)
+  becomes
+    #createIntrinsics(realmRec)
+    if #has(~legacy-properties-in-spidermonkey~) then perform FixLegacyProperties(realmRec.[[Intrinsics]].[[%RegExp%]])
+
+correction legacy-properties-in-spidermonkey
+  in sec-createintrinsics
+  adds
+    operation FixLegacyProperties(C: Object): ~unused~
+      for each P in « "input", "lastMatch", "lastParen", "leftContext", "rightContext", "$1", "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9" »
+        perform ! DefinePropertyOrThrow(C, P, Property Descriptor { [[Enumerable]]: true, [[Configurable]]: false })
+      for each P in « "$_", "$&", "$+", "$`", "$'" »
+        perform ! DefinePropertyOrThrow(C, P, Property Descriptor { [[Configurable]]: false })
+      set C.[[RegExpLastMatch]] = undefined
+      return ~unused~
+
+# JavaScriptCore still has two properties that the text leaves out. They keep a Boolean, and nothing asks for it.
+correction multiline-in-javascriptcore
+  in sec-regexp-constructor
+  adds
+    object %RegExp%
+      where slot([[RegExpMultiline]], false)
+
+correction multiline-in-javascriptcore
+  in get-regexpinput
+  adds
+    function get RegExp.multiline
+      where #has(~multiline-in-javascriptcore~)
+      if this is not %RegExp% then throw TypeError
+      return %RegExp%.[[RegExpMultiline]]
+
+    function set RegExp.multiline(val)
+      where #has(~multiline-in-javascriptcore~)
+      if this is not %RegExp% then throw TypeError
+      set %RegExp%.[[RegExpMultiline]] = ToBoolean(val)
+      return undefined
+
+    function get RegExp.$*
+      where #has(~multiline-in-javascriptcore~)
+      if this is not %RegExp% then throw TypeError
+      return %RegExp%.[[RegExpMultiline]]
+
+    function set RegExp.$*(val)
+      where #has(~multiline-in-javascriptcore~)
+      if this is not %RegExp% then throw TypeError
+      set %RegExp%.[[RegExpMultiline]] = ToBoolean(val)
+      return undefined
+
+# SpiderMonkey and JavaScriptCore look for the next match only when the function that `replace` was given has answered for the one before. Nothing shows it but these properties:
+# the function sees its own match in them, and what it does to them stays until the next one. SpiderMonkey does so for a regular expression that is as it was made, with all
+# that the steps ask `RegExp.prototype` for.
+correction replace-one-by-one
+  in sec-regexp.prototype-%symbol.replace% RegExp.prototype [ %Symbol.replace% ]
+  step 7
+    let flags = ? ToString(? Get(rx, "flags"))
+  becomes
+    if #has(~replace-one-by-one~) then let isOneByOne = IsReplacedOneByOne(rx) else let isOneByOne = false
+    let flags = ? ToString(? Get(rx, "flags"))
+
+correction replace-one-by-one
+  in sec-regexp.prototype-%symbol.replace% RegExp.prototype [ %Symbol.replace% ]
+  step 15.11.3
+    let replacementValue = ? Call(replaceValue, undefined, replacerArgs)
+  becomes
+    if isOneByOne is true then perform UpdateLegacyRegExpStaticProperties(%RegExp%, S, position, position + matchLength, captures)
+    let replacementValue = ? Call(replaceValue, undefined, replacerArgs)
+
+correction replace-one-by-one
+  in sec-regexp.prototype-%symbol.replace%
+  adds
+    operation IsReplacedOneByOne(R: Object): Boolean
+      if IsPlainRegExp(R) is false or #listLength(OrdinaryOwnPropertyKeys(R)) > 1 then return false
+      let getters = « %get RegExp.prototype.flags%, %get RegExp.prototype.hasIndices%, %get RegExp.prototype.global%, %get RegExp.prototype.ignoreCase%, %get RegExp.prototype.multiline%, %get RegExp.prototype.dotAll%, %get RegExp.prototype.unicode%, %get RegExp.prototype.unicodeSets%, %get RegExp.prototype.sticky% »
+      let index = 0
+      for each P in « "flags", "hasIndices", "global", "ignoreCase", "multiline", "dotAll", "unicode", "unicodeSets", "sticky" »
+        let property = OrdinaryGetOwnProperty(%RegExp.prototype%, P)
+        if property is undefined or IsAccessorDescriptor(property) is false then return false
+        if property.[[Get]] is not getters[index] then return false
+        set index = index + 1
+      let methods = « %RegExp.prototype.exec%, %RegExp.prototype [ Symbol.match ]%, %RegExp.prototype [ Symbol.matchAll ]%, %RegExp.prototype [ Symbol.replace ]%, %RegExp.prototype [ Symbol.search ]%, %RegExp.prototype [ Symbol.split ]% »
+      set index = 0
+      for each P in « "exec", %Symbol.match%, %Symbol.matchAll%, %Symbol.replace%, %Symbol.search%, %Symbol.split% »
+        let property = OrdinaryGetOwnProperty(%RegExp.prototype%, P)
+        if property is undefined or IsDataDescriptor(property) is false then return false
+        if property.[[Value]] is not methods[index] then return false
+        set index = index + 1
+      return true
+
+# JavaScriptCore does so where the `replace` or `replaceAll` of a String has called it, and looks at what a String inherits, too.
+correction replace-one-by-one-in-javascriptcore
+  in sec-regexp.prototype-%symbol.replace% RegExp.prototype [ %Symbol.replace% ]
+  step 7.2
+    let flags = ? ToString(? Get(rx, "flags"))
+  becomes
+    if #has(~replace-one-by-one-in-javascriptcore~) and isOneByOne is true then
+      set isOneByOne = IsUnchangedForReplace(rx)
+      let context = ContextBelowRunning()
+      if context is null then set isOneByOne = false
+      else if #component(context, ~Function~) is not %String.prototype.replace% and #component(context, ~Function~) is not %String.prototype.replaceAll% then set isOneByOne = false
+    let flags = ? ToString(? Get(rx, "flags"))
+
+correction replace-one-by-one-in-javascriptcore
+  in sec-regexp.prototype-%symbol.replace%
+  adds
+    operation ContextBelowRunning(): execution context | null
+      let index = 0
+      for each context in #executionContexts()
+        if index = 1 then return context
+        set index = index + 1
+      return null

@@ -885,6 +885,19 @@ impl Drafter<'_> {
             item.holes.push((start, end, vec![hole]));
             return Ok(item);
         }
+        // The phrasebook knows the types of an operation whose heading has none.
+        if one_line
+            && let Some(known) = self.book.headers.iter().find(|(known, named)| {
+                known.kind == kind && text == crate::layout::names_of(known, named.as_deref())
+            })
+        {
+            let (known, named) = known;
+            let mut item = Drafted::new(Item::Algorithm(known.clone(), vec![]));
+            let named = named.as_ref().map(|named| format!(" {named}")).unwrap_or_default();
+            let hole = format!("{}<h1>{prefix}{{{{header names{named}}}}}{end_of_link}</h1>", indent(&line));
+            item.holes.push((start, end, vec![hole]));
+            return Ok(item);
+        }
         let category = params_of(kind);
         let mut words = BTreeMap::new();
         let mut params = Vec::new();
@@ -908,6 +921,10 @@ impl Drafter<'_> {
                 if !param.is_empty() {
                     let place = format!("p{}", i + 1);
                     let mut term = self.words(&place, param, category, &mut words)?;
+                    ensure!(
+                        category != "param" || term.parts().len() > 2,
+                        "{param} has no type: `[headers]` of the phrasebook can say it"
+                    );
                     if optional && let Term::Node(_, parts) = &mut term {
                         parts[0] = Term::word("optional");
                     }

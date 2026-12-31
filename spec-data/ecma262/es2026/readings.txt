@@ -356,7 +356,7 @@ sec-conformance/requirement-2 9170fd2868b0a403 machine
 sec-conformance/requirement-3 1b409e1f1501de40 machine
 sec-conformance/requirement-4 7f9a78cda6eae433 machine
 sec-conformance/requirement-5 1340abc78c1d6ede machine
-sec-conformance/requirement-6 77687dc6c6d969e3 notation
+sec-conformance/requirement-6 5805af0c7d5691f1 machine
 sec-conformance/requirement-7 d9c1d6fddf1a363b machine
 sec-construct/prose-2 633958f869df8553 machine
 sec-constructor/prose-1 bee808ebf081196f machine
@@ -369,7 +369,7 @@ sec-create-default-export-synthetic-module/prose-2 abc77501665dde5a machine
 sec-createarrayfromlist/prose-2 c836344910b46c68 machine
 sec-createarrayiterator/prose-2 ca3a93757d471277 machine
 sec-createasyncfromsynciterator/prose-2 d9c039f3f66b836b machine
-sec-createbuiltinfunction/prose-2 bd54be37504e8a0a notation
+sec-createbuiltinfunction/prose-2 759768be7d45cd32 machine
 sec-createbuiltinfunction/requirement-1 9a080e33ce3fc6ae machine
 sec-createdataproperty/prose-2 256ae8a7140e22a7 machine
 sec-createdatapropertyorthrow/prose-2 a90e4eb525e59ad1 machine
@@ -622,9 +622,9 @@ sec-forbidden-extensions/requirement-1 f37a8f3c1e927357 parser
 sec-forbidden-extensions/requirement-10 b1a315b1ed76ad8d parser
 sec-forbidden-extensions/requirement-11 5810b6f3b57dec86 parser
 sec-forbidden-extensions/requirement-12 8885c1a2ba4edeb2 machine
-sec-forbidden-extensions/requirement-2 7732f4a5e34d4d58 notation
-sec-forbidden-extensions/requirement-3 3c4ada08ab2d7f64 notation
-sec-forbidden-extensions/requirement-4 96a6125045d3bf7f notation
+sec-forbidden-extensions/requirement-2 86700047de75d97c machine
+sec-forbidden-extensions/requirement-3 3debb1e294878f68 machine
+sec-forbidden-extensions/requirement-4 bb42ed877a7ca87d machine
 sec-forbidden-extensions/requirement-5 4870943cbe8e27ef parser
 sec-forbidden-extensions/requirement-6 763d6190ab95f08d parser
 sec-forbidden-extensions/requirement-7 5e117932fbcd4af8 parser

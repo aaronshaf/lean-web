@@ -32,6 +32,8 @@ const COMPONENTS: &[&str] = &[
     "VariableEnvironment",
     "PrivateEnvironment",
     "Generator",
+    // Of the proposal about `caller` and `arguments`.
+    "Arguments",
 ];
 
 /// Syntax-directed operations that no clause declares with a header.

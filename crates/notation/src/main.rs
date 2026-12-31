@@ -57,6 +57,7 @@ mod layout;
 mod lean;
 mod lex;
 mod loops;
+mod markdown;
 mod marking;
 mod members;
 mod names;

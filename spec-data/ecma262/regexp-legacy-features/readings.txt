@@ -1,0 +1,26 @@
+# The sentences outside of lists whose mark a second agent has read: the unit, the number of the words, the mark and the Lean that it
+# named then, and the lane of the reader. `notation read --by <lane> <unit> …` writes it. When the number of a sentence changes, it has
+# to be read again. A sentence of the phrasebook has its words as its name.
+The_value_of_the_[[Set]]_attribute_is_a_built-in_function_that_takes_an_argument__…_._It_performs_the_following_steps_when_called: 44a09a5533d73c33 machine
+additional-properties-of-the-regexp-constructor/prose-1 387d26c736c027bf machine
+additional-properties-of-the-regexp-constructor/prose-2 136f1069e216bdf3 machine
+getlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-/prose-1 008c61d141d421cd machine
+invalidatelegacyregexpstaticproperties--_c_/prose-1 2bc68dd1108115da machine
+legacy-regexp-features-in-javascript/prose-1 4db327254a4d549d machine
+legacy-regexp-features-in-javascript/prose-10 dc3a07f20545a2da machine
+legacy-regexp-features-in-javascript/prose-11 cc162e420b2b7aa3 machine
+legacy-regexp-features-in-javascript/prose-2 dbdfa57a015192b3 machine
+legacy-regexp-features-in-javascript/prose-3 647263ca42759626 machine
+legacy-regexp-features-in-javascript/prose-4 4cfec1bee27c9fab machine
+legacy-regexp-features-in-javascript/prose-5 5aca97f022806086 notation
+legacy-regexp-features-in-javascript/prose-6 c27062f092fbf874 machine
+legacy-regexp-features-in-javascript/prose-7 65b88cca2f9fa0e2 notation
+legacy-regexp-features-in-javascript/prose-8 82eae50c4750861d machine
+legacy-regexp-features-in-javascript/prose-9 ecbbcca9439690b9 machine
+legacy-regexp-features-in-javascript/requirement-1 453d589cae690552 machine
+sec-regexp-constructor/prose-1 0f3d71da00a16906 machine
+sec-regexp.prototype.compile/prose-1 18c5833153db9e51 machine
+sec-regexpalloc/prose-1 1ffe894ec91430cd machine
+sec-regexpbuiltinexec/prose-1 25c09b3d74bc26bb machine
+setlegacyregexpstaticproperty-_c_-_thisvalue_-_internalslotname_-_val_-/prose-1 2ba2b3f5d1c1a119 machine
+updatelegacyregexpstaticproperties--_c_-_s_-_startindex_-_endindex_-_capturedvalues_-/prose-1 4761800df43075ac notation

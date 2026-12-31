@@ -118,10 +118,6 @@ def «PerformEval» : Alg :=
         .if_ 0x13 (.not (.pred .isSuspended [.var n%"runningContext"]))
           [.act 0x1300 .suspend [.var n%"runningContext"]] [],
         .let_ 0x14 n%"evalContext" (.prim .newCodeContext []),
-        .if_ 0x14 (.pred .has [.lit (.enum n%"caller-of-a-function")])
-          [
-            .act 0x1400 .setComponent
-              [.var n%"evalContext", .lit (.enum n%"IsEval"), .lit (.bool true)]] [],
         .act 0x15 .setComponent [.var n%"evalContext", .lit (.enum n%"Function"), .lit .null],
         .act 0x16 .setComponent [.var n%"evalContext", .lit (.enum n%"Realm"), .var n%"evalRealm"],
         .act 0x17 .setComponent

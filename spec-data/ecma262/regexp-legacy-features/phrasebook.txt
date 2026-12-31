@@ -1,0 +1,107 @@
+# The words that this proposal uses beside those of ES2026 and of the draft after it (docs/notation.md, "Later texts"). It is written as ES2015 was.
+[headers]
+operation RegExpAlloc(newTarget: constructor): normal(Object) | throw
+RegExpBuiltInExec | operation RegExpBuiltinExec(R: RegExp instance, S: String): normal(Array exotic object | null) | throw
+operation UpdateLegacyRegExpStaticProperties(C: Object, S: String, startIndex: integer, endIndex: integer, capturedValues: List of (String | undefined)): ~unused~
+operation InvalidateLegacyRegExpStaticProperties(C: Object): ~unused~
+operation GetLegacyRegExpStaticProperty(C: Object, thisValue: language value, internalSlotName: internal slot name): normal(String) | throw
+operation SetLegacyRegExpStaticProperty(C: Object, thisValue: language value, internalSlotName: internal slot name, val: language value): normal(~unused~) | throw
+
+[atom]
+$x.[[$f]]
+  the value of $x's [[$f]] internal slot {slot-of}
+#fieldNamed($x, $n)
+  the value of the internal slot of $x named $n {slot-named}
+
+[single]
+capturedValues[i - 1]
+  the <i>i</i>th element of _capturedValues_ {numbered}
+#stringLength($s)
+  the number of code units in $s {units-in}
+#substring($s, $a, $b)
+  a String whose length is $b - $a and containing the code units from $s with indices $a through $b - 1, in ascending order {from-to}
+#substring($s, 0, $b)
+  a String whose length is $b and containing the code units from $s with indices 0 through $b - 1, in ascending order {to}
+« »
+  an new empty List {an}
+#listLength($xs)
+  the number of elements in $xs {elements-in}
+
+[test]
+$x is an Object
+  Type($x) is Object {type}
+$x is not an Object
+  Type($x) is not Object {type}
+$x is a String
+  Type($x) is String {type}
+
+[step]
+set $x.[[$f]] = $v
+  set the value of $x's [[$f]] internal slot to $v {slot-of}
+perform SetLegacyRegExpParen(C, i, $v)
+  set the value of _C_'s [[RegExpParen<i>i</i>]] internal slot to $v {numbered}
+
+[line]
+let obj = ? OrdinaryCreateFromConstructor(newTarget, "%RegExp.prototype%", « [[RegExpMatcher]], [[OriginalSource]], [[OriginalFlags]], [[Realm]], [[LegacyFeaturesEnabled]] »)
+  Let _obj_ be ? OrdinaryCreateFromConstructor(_newTarget_, *"%RegExpPrototype%"*, « [[RegExpMatcher]], [[OriginalSource]], [[OriginalFlags]], [[Realm]], [[LegacyFeaturesEnabled]]»). {old}
+#append($v, $xs)
+  Append $v to the end of $xs. {to-the-end}
+perform EmptyLegacyRegExpSlots(C)
+  Set the value of the following internal slots of _C_ to ~empty~: [[RegExpInput]], [[RegExpLastMatch]], [[RegExpLastParen]], [[RegExpLeftContext]], [[RegExpRightContext]], [[RegExpParen1]], [[RegExpParen2]], [[RegExpParen3]], [[RegExpParen4]], [[RegExpParen5]], [[RegExpParen6]], [[RegExpParen7]], [[RegExpParen8]], [[RegExpParen9]] {all}
+assert #hasSlotNamed($x, $n)
+  Assert $x is an object that has an internal slot named $n. {old}
+set $x.[[$f]] = $v
+  Set the value of $x's [[$f]] internal slot to $v {slot-of}
+#setFieldNamed($x, $n, $v)
+  Set the value of the internal slot of $x named $n to $v {slot-named}
+for each $i in #integersFromTo(1, $n)
+  For each integer _$i_ such that _$i_ > 0 and _$i_ ≤ $n {old}
+for each $i in #integersFromTo(1, 9)
+  For each integer _$i_ such that 1 ≤ _$i_ ≤ 9 {old-from-1}
+assert "_startIndex_ and _endIndex_ are integers such that 0 ≤ _startIndex_ ≤ _endIndex_ ≤ _len_"
+  Assert: _startIndex_ and _endIndex_ are integers such that 0 ≤ _startIndex_ ≤ _endIndex_ ≤ _len_. {old}
+
+[unnamed]
+EmptyLegacyRegExpSlots: “Set the value of the following internal slots of” an object “to” empty
+SetLegacyRegExpParen: “the value of” an object's “[[RegExpParen<i>i</i>]] internal slot”, for a number
+
+[operations]
+clause sec-updatelegacyregexpstaticproperties
+
+  operation SetLegacyRegExpParen(C: Object, i: integer, value: String | undefined): ~unused~
+    if i = 1 then set C.[[RegExpParen1]] = value
+    if i = 2 then set C.[[RegExpParen2]] = value
+    if i = 3 then set C.[[RegExpParen3]] = value
+    if i = 4 then set C.[[RegExpParen4]] = value
+    if i = 5 then set C.[[RegExpParen5]] = value
+    if i = 6 then set C.[[RegExpParen6]] = value
+    if i = 7 then set C.[[RegExpParen7]] = value
+    if i = 8 then set C.[[RegExpParen8]] = value
+    if i = 9 then set C.[[RegExpParen9]] = value
+    return ~unused~
+
+  operation EmptyLegacyRegExpSlots(C: Object): ~unused~
+    set C.[[RegExpInput]] = ~empty~
+    set C.[[RegExpLastMatch]] = ~empty~
+    set C.[[RegExpLastParen]] = ~empty~
+    set C.[[RegExpLeftContext]] = ~empty~
+    set C.[[RegExpRightContext]] = ~empty~
+    set C.[[RegExpParen1]] = ~empty~
+    set C.[[RegExpParen2]] = ~empty~
+    set C.[[RegExpParen3]] = ~empty~
+    set C.[[RegExpParen4]] = ~empty~
+    set C.[[RegExpParen5]] = ~empty~
+    set C.[[RegExpParen6]] = ~empty~
+    set C.[[RegExpParen7]] = ~empty~
+    set C.[[RegExpParen8]] = ~empty~
+    set C.[[RegExpParen9]] = ~empty~
+    return ~unused~
+
+[fact]
+object(%RegExp%)
+  The %RegExp% intrinsic object, which is the builtin RegExp constructor, has the following additional internal slots:
+slot([[$f]], "")
+  [[$f]]
+
+[remarks]
+The initial value of all these internal slots is the empty String.

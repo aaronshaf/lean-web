@@ -504,6 +504,9 @@ impl Filler<'_> {
         match kind {
             "header" => {
                 let Item::Algorithm(header, _) = at.next(Shown::Header)? else { bail!("no header here") };
+                if let Some(named) = options.strip_prefix("names") {
+                    return Ok(vec![names_of(header, Some(named.trim()).filter(|named| !named.is_empty()))]);
+                }
                 self.header(at, header, options, alone)
             }
             // `EpochTimeToDayNumber(_t_) = floor(…)`, or the head of an equation and a line for each case.
@@ -1229,6 +1232,14 @@ pub fn params_of(kind: Kind) -> &'static str {
         Kind::Function | Kind::Shorthand | Kind::Redefinition => "argument",
         _ => "param",
     }
+}
+
+/// A header as a heading has it that says no types: `RegExpAlloc ( _newTarget_ )`.
+/// The heading can have another name for it, `RegExpBuiltInExec`.
+pub fn names_of(header: &Header, named: Option<&str>) -> String {
+    let params: Vec<String> =
+        header.params.iter().map(|param| format!("_{}_", param.parts()[1].text())).collect();
+    format!("{} ( {} )", named.unwrap_or(&header.name), params.join(", "))
 }
 
 /// The place of a cell in the words file: `c3.5`.

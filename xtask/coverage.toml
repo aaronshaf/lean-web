@@ -287,6 +287,8 @@
 
 # Texts that are several parts of an input, under a name of ours, or the input itself where only these are its text, each with their paths.
 [parts]
+# A proposal that is written in the first page of its repository.
+tc39-regexp-legacy-features = ["README.md"]
 # The own pages of each proposal of WebAssembly, and the parts of WebAssembly's text that it changes (spec 016 FR4).
 wasm-acquire-release-atomics = ["proposals/acquire-release-atomics"]
 wasm-compact-import-section = ["document/core", "proposals/compact-import-section", "specification/wasm-latest"]
@@ -466,6 +468,7 @@ spidermonkey = "an engine to compare with"
 "t88/recommendation/Software" = "test data, the ITU's own software and whose they are"
 "t88/recommendation/*.docx" = "the same text as the PDF beside it"
 "tc39-intl-era-monthcode/biblio.json" = "where its links to other texts lead"
+"tc39-regexp-legacy-features/changes.md" = "where it says in what it departs from the browsers of 2016, and why"
 "tc39-temporal/spec.html" = "its introduction, and the list of the files that have its text"
 "tc39-temporal/spec/biblio.json" = "where its links to ECMA-402 lead"
 test262 = "a suite"

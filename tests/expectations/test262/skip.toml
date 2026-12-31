@@ -63,3 +63,4 @@
 "import-defer" = "tc39-defer-import-eval"
 "regexp-buffer-boundaries" = "tc39-regexp-buffer-boundaries"
 "import-text" = "tc39-import-text"
+"legacy-regexp" = "tc39-regexp-legacy-features"

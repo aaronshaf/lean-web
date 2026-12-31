@@ -98,8 +98,8 @@ def v8 : Profile where
   operatorRoom := .v8
   annexB := true
   corrections := [n%"atomics-error-after-a-resize", n%"back-reference-inside-a-pair", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-two",
-    n%"empty-match-inside-a-pair", n%"iterators-of-the-draft", n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-deferred-imports", n%"no-keyed-promises", n%"no-stack-on-the-prototype",
-    n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern", n%"stack-trace-accessor"]
+    n%"empty-match-inside-a-pair", n%"iterators-of-the-draft", n%"legacy-features-of-every-match", n%"legacy-features-of-every-object", n%"legacy-setters-in-v8",
+    n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-deferred-imports", n%"no-keyed-promises", n%"no-stack-on-the-prototype", n%"pair-around-last-index", n%"split-in-v8", n%"split-of-a-v-pattern", n%"stack-trace-accessor"]
   callers := .v8
   nativeCode := u%" { [native code] }"
   mathFunctions := .v8
@@ -118,8 +118,9 @@ def spidermonkey : Profile where
       ⟨n%"BigInt size", [], n%"RangeError"⟩, ⟨n%"arguments", [], n%"RangeError"⟩] }
   operatorRoom := .spidermonkey
   annexB := true
-  corrections := [n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-two", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm",
-    n%"no-deferred-imports", n%"promise-try-without-a-wrap", n%"stack-in-spidermonkey"]
+  corrections := [n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-two", n%"legacy-features-of-every-match",
+    n%"legacy-features-of-every-object", n%"legacy-properties-in-spidermonkey", n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"no-deferred-imports",
+    n%"promise-try-without-a-wrap", n%"replace-one-by-one", n%"stack-in-spidermonkey"]
   callers := .spidermonkey
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown
@@ -135,10 +136,10 @@ def javascriptcore : Profile where
     arguments := 638740, dataBlockBytes := 17179869184, errors := rangeErrors }
   operatorRoom := .ofResult
   annexB := true
-  corrections := [n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-none",
-    n%"deferred-imports-in-javascriptcore", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"limit-of-an-iterator",
-    n%"loaded-modules-of-a-realm", n%"no-buffer-boundaries", n%"no-keyed-promises", n%"no-stack-on-the-prototype", n%"promise-try-without-a-wrap",
-    n%"split-in-javascriptcore", n%"stack-trace-without-asking", n%"sticky-replace-from-the-start"]
+  corrections := [n%"arguments-of-another-realm", n%"atomics-error-after-a-resize", n%"caller-of-a-function", n%"caller-on-the-prototype", n%"capture-stack-trace-takes-none",
+    n%"deferred-imports-in-javascriptcore", n%"empty-match-inside-a-pair", n%"filter-keeps-zero", n%"legacy-features-of-every-match",
+    n%"limit-of-an-iterator", n%"loaded-modules-of-a-realm", n%"multiline-in-javascriptcore", n%"no-buffer-boundaries", n%"no-keyed-promises",
+    n%"no-stack-on-the-prototype", n%"promise-try-without-a-wrap", n%"replace-one-by-one", n%"replace-one-by-one-in-javascriptcore", n%"split-in-javascriptcore", n%"stack-trace-without-asking", n%"sticky-replace-from-the-start"]
   callers := .javascriptcore
   nativeCode := nativeCodeOnItsLine
   mathFunctions := .unknown

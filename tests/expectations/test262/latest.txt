@@ -356,9 +356,6 @@ fail: Test262Error: Expected SameValue(«"2021-08-04"», «"8/4/2021"») to be t
 fail: Test262Error: Expected SameValue(«"2021-08-04T00:30:45.123456789"», «"8/4/2021, 00:30:45"») to be true (runtime)
   intl402/Temporal/PlainDateTime/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
 
-fail (docs/disagreements.md, what-only-engines-have): Test262Error: Expected SameValue(«undefined», «"y"») to be true (runtime)
-  staging/sm/statements/regress-642975.js [non-strict, strict]
-
 fail: Test262Error: Expected a TypeError to be thrown but no exception was thrown at all (runtime)
   intl402/Temporal/PlainDate/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]
   intl402/Temporal/PlainMonthDay/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]

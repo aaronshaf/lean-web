@@ -257,10 +257,12 @@ impl Text {
         self.parts.iter().filter_map(|part| part.closeness(path)).max()
     }
 
-    /// Whether a file is this text's: of all the parts that have it, the one that is named most closely has it.
+    /// Whether a file is this text's: of all the parts that have it, the one that is named most closely has it. What is beside a text is none of it, unless a part is that file: some proposals
+    /// are written in their `README.md`.
     fn has(&self, path: &str) -> bool {
         let is_of_another = |own| self.others.iter().any(|part| part.closeness(path) > Some(own));
-        !is_beside(path) && self.closeness(path).is_some_and(|own| !is_of_another(own))
+        let is_named = self.parts.iter().any(|part| part.path == path);
+        (is_named || !is_beside(path)) && self.closeness(path).is_some_and(|own| !is_of_another(own))
     }
 
     /// The paths of its files, in their order.
@@ -5089,7 +5091,7 @@ mod tests {
         }
         let place = std::env::temp_dir().join(format!("lean-web-coverage-read-{}", std::process::id()));
         std::fs::create_dir_all(place.join("img")).unwrap();
-        for name in ["a.html", "b.html", "img/a.png", "LICENSE"] {
+        for name in ["a.html", "b.html", "img/a.png", "LICENSE", "README.md"] {
             std::fs::write(place.join(name), "x").unwrap();
         }
         let one = Text { directory: place.clone(), ..text("one", "Shapes") };
@@ -5105,11 +5107,16 @@ mod tests {
         // A copy that changes nothing in a file has nothing of its own there. One that is not said to be read is still left.
         assert_eq!(left_by(Some(&[("a.html", 1), ("b.html", 0)]), true).unwrap(), [""; 0]);
         assert_eq!(left_by(Some(&[("a.html", 1)]), true).unwrap(), ["b.html"]);
+        // A text can be in what a repository has for its first page, when a line says so.
+        let named = Part { path: "README.md".to_string(), is_of_several: false };
+        let in_readme = Text { parts: vec![named], ..one.clone() };
+        assert_eq!(in_readme.files().unwrap(), ["README.md"]);
         // The license is no text, so that nothing has to be in it.
         assert_eq!(left(Some(&[("a.html", 3), ("LICENSE", 0)])).unwrap(), ["b.html"]);
         for (wrong, why) in [
             (&[("c.html", 1)][..], "`c.html` of one, which is not there"),
             (&[("LICENSE", 1)], "finds 1 units in `LICENSE` of one, which is no file of that text"),
+            (&[("README.md", 1)], "finds 1 units in `README.md` of one, which is no file of that text"),
             (
                 &[("a.html", 1), ("b.html", 0)],
                 "no line of `[no-text]` in xtask/coverage.toml says why: b.html",
