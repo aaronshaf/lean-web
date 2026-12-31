@@ -50,6 +50,7 @@
     "pointerevents",
     "pointerlock-2",
     "prefetch",
+    "psl-format",
     "public-suffix-list",
     "quirks",
     "requestidlecallback",
@@ -454,6 +455,7 @@ node-crypto-source = "how Node calls OpenSSL, which counts in `node-source`"
 openssl = "how the library behind Node does what the standards leave open"
 openssl-vectors = "test vectors"
 pkits = "test vectors"
+"psl-format/tests" = "a suite"
 react = "what programs use: the checker's models of it are of the very end"
 rfc-errata = "corrections, which are read with the texts that they correct"
 rfc-errata-later = "corrections, which are read with the texts that they correct"

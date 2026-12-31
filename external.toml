@@ -602,6 +602,19 @@ paths = ["LICENSE", "public_suffix_list.dat"]
 hash = "sha256:1d16f6f66a47abfb2024c23d11cc2f4bb00b1740df85784e9bbcb20de9d96242"
 license = "MPL-2.0 (LICENSE)"
 
+# How the list is read, and which labels of a domain its rules make a public suffix: the URL Standard calls that algorithm (its section 3.2). Beside it are 78 hosts with their registrable domains, a suite.
+[psl-format]
+title = "The format and the algorithm of the Public Suffix List"
+read-by = "people"
+latest = { head = "https://github.com/publicsuffix/list" }
+
+[psl-format.versions.2026-12-28]
+git = "https://github.com/publicsuffix/list"
+commit = "fb7b2f6c14cfb03225337305b59adbc9a0fadc1e"
+paths = ["LICENSE", "docs/format.md", "tests/test_psl.txt"]
+hash = "sha256:4dca0066b9387468f6833e578dd5ced573329d8800593fd37adf5f76ec831a17"
+license = "MPL-2.0 (LICENSE); CC0-1.0 for tests/test_psl.txt, as it says"
+
 # What loading a page asks for (HTML, "the end").
 
 [navigation-timing]

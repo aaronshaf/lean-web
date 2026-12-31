@@ -96,6 +96,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ),
     // A suite compares with the text itself, which may be gone (`kept-for`): what is found must not depend on that.
     ("opentype", &[], &[]),
+    // Hosts with their registrable domains, beside the page that says how the Public Suffix List is read.
+    ("psl-format", &["tests/"], &["docs/"]),
     // The fields of WebSocket's compression come from this text, and a suite has its streams.
     ("rfc7692", &[], &[""]),
     // The archive of the text has the streams of a suite too, and a program that reads them.
