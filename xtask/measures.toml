@@ -37,9 +37,10 @@ texts = ["Temporal: tc39-temporal", "Temporal: *"]
 [temporal.comparisons]
 calendars = "90,015 years, every one from -2500 to 3500 in all fifteen calendars, in V8, SpiderMonkey and JavaScriptCore"
 temporal = "programs that a grammar writes on add, subtract, until, since, with, from and round, in all three engines"
+zones = "every change of the clocks in every zone and link, from the first instant to the year 2089, which names are the same zone, and calls around the changes that a grammar writes, in all three engines, each against its own version of the database"
 
 [temporal.by-lane]
-# What its open runs need is an `Intl` that runs, and the names of time zones.
+# What its open runs need is an `Intl` that runs.
 "test262/intl402/Temporal" = "intl"
 
 [ecma402]

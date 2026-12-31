@@ -1,4 +1,3 @@
-// not yet: v8, spidermonkey, javascriptcore
 // To round the hours of a difference, Temporal's text takes the day in which they are and asserts that it goes in the direction of the difference (`sec-temporal-nudgetozonedtime`,
 // step 8). A day that a time zone left out has no length: Samoa had no December 30 in 2011, and Guam no December 31 in 1844.
 const at = (text) => Temporal.ZonedDateTime.from(text);

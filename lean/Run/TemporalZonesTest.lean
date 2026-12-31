@@ -3,21 +3,21 @@ import Run.Later
 /-!
 # Temporal where clocks change
 
-Whole scripts, with what V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672 print, the same in all three. In Antarctica/Casey the clocks went from two in the morning of March 5 2010
+Whole scripts, with what V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672 print, the same in all three but for the last one. In Antarctica/Casey the clocks went from two in the morning of March 5 2010
 back to eleven at night of March 4 (docs/spec-issues/temporal-midnight-twice.md), and time ends on September 13 of the year 275760 (docs/spec-issues/temporal-end-of-time.md). -/
 
 namespace Run.TemporalZonesTest
 
-open Test262
+open Test262 EcmaEngine
 
-/-- What a script prints with the profile of test262, or how it ends in any other way. -/
-def prints (source : String) : IO (List String) := do
-  let l : Limits (M .test262) := { budget := 2000000, dropping := {} }
+/-- What a script prints with a profile, or how it ends in any other way. -/
+def prints (source : String) (p : Profile := .test262) : IO (List String) := do
+  let l : Limits (M p) := { budget := 2000000, dropping := {} }
   let ran : Run (List String) := do
-    let P ← match Later.program? .test262 with
+    let P ← match Later.program? p with
       | .ok P => pure P
       | .error why => throw { completion := why, steps := 0 }
-    let (context, r) ← newRealm (p := .test262) P l
+    let (context, r) ← newRealm (p := p) P l
     let r ← runScript P { l with held := [context] } context "a.js" (unitsOf source) r
     return Host.Test.printed r.state.ledger
   match ← ran.run with
@@ -56,10 +56,32 @@ def behindTheEnd : IO Bool := do
     "RangeError",
     "+275760-09-07T01:30:00-03:00 +275760-09-07T01:00:00-03:00"]
 
+/-- Alaska, where the clocks went back by a whole day in 1867: an hour after it seen from ten hours before it, and it seen from thirteen hours later, both in days; and a day of Samoa, 24 hours after one that
+the clocks left out. -/
+def alaskaAndSamoa : String := "
+  const say = (f) => { try { return String(f()); } catch (error) { return error.name; } };
+  const day = { largestUnit: 'day', smallestUnit: 'day' };
+  const change = Temporal.ZonedDateTime.from('1867-10-18T15:33:32-08:58[America/Juneau]');
+  const before = change.subtract({ hours: 10 }), noon = Temporal.ZonedDateTime.from('2012-01-01T12:00[Pacific/Apia]');
+  print(say(() => before.until(change.add({ hours: 1 }), day)));
+  print(say(() => change.add({ hours: 13 }).until(change, day)));
+  print(say(() => Temporal.Duration.from({ days: -1 }).total({ unit: 'day', relativeTo: noon })));"
+
+/-- spec 012 FR8 (Temporal, `sec-temporal-differencezoneddatetime`, step 12, `sec-temporal-combinedateandtimeduration`, step 3, and `sec-temporal-nudgetocalendarunit`, step 13): where these
+assertions do not hold, the profile of each engine does what its engine does, and with that of test262 a run stops (docs/spec-issues/temporal-days-out-of-order.md). -/
+def eachItsOwn : IO Bool := do
+  return (← prints alaskaAndSamoa .v8) == ["RangeError", "Error", "Error"] &&
+    (← prints alaskaAndSamoa .spidermonkey) == ["-P2D", "RangeError", "0"] &&
+    (← prints alaskaAndSamoa .javascriptcore) == ["-P1D", "PT0S", "RangeError"] &&
+    (← prints alaskaAndSamoa) == ["assert-failed", "CombineDateAndTimeDuration, step 3"]
+
 /-- info: true -/
 #guard_msgs in #eval midnightTwice
 
 /-- info: true -/
 #guard_msgs in #eval behindTheEnd
+
+/-- info: true -/
+#guard_msgs in #eval eachItsOwn
 
 end Run.TemporalZonesTest

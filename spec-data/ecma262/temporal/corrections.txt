@@ -197,3 +197,189 @@ correction temporal-midnight-twice
   step 19.6 #bd468d55b66baa1a
   becomes
     if thisNs >= endNs then set thisNs = endNs - 1ℤ
+
+# Where clocks went back by a whole day, or left one out, six assertions about the days between two times do not hold. No engine stops there. What all three have in common is that they go on; what
+# each does otherwise is in a correction of its own, as it was measured on 130,240 pairs of times: nobody has read it in its source.
+correction temporal-days-out-of-order
+  in sec-temporal-differencezoneddatetime DifferenceZonedDateTime
+  step 12 #8b68e2c7303036a2
+  becomes
+    assert success is true or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-combinedateandtimeduration CombineDateAndTimeDuration
+  step 3 #6294da1cc458e3c5
+  becomes
+    assert if dateSign != 0 and timeSign != 0 then dateSign = timeSign or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 5.1.2 #7e1e3b90812396f5
+  becomes
+    assert (nudgeWindow.[[StartEpochNs]] <= destEpochNs and destEpochNs <= nudgeWindow.[[EndEpochNs]]) or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 6.1.2 #08996b122d31767f
+  becomes
+    assert (nudgeWindow.[[EndEpochNs]] <= destEpochNs and destEpochNs <= nudgeWindow.[[StartEpochNs]]) or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 13 #506c196603a1416a
+  becomes
+    assert startEpochNs != endEpochNs or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 17 #72ae75b77f3aeb79
+  becomes
+    assert (0 <= progress and progress <= 1) or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 20 #ba9a349c6d85a786
+  becomes
+    if progress = 1 or progress > 1 and #has(~temporal-days-out-of-order~) then …
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 21.1 #e46f29f893ec06f6
+  becomes
+    assert (#abs(r1) <= #abs(total) and #abs(total) < #abs(r2)) or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-applyunsignedroundingmode ApplyUnsignedRoundingMode
+  step 2 #fa50b92b47f1615b
+  becomes
+    assert (r1 < x and x < r2) or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-nudgetozonedtime NudgeToZonedTime
+  step 8 #645e3009fbc5f2f8
+  becomes
+    assert TimeDurationSign(daySpan) = sign or #has(~temporal-days-out-of-order~)
+
+correction temporal-days-out-of-order
+  in sec-temporal-differencetemporalzoneddatetime DifferenceTemporalZonedDateTime
+  step 10 #e09f3dbce21d9356
+  becomes
+    if #has(~temporal-days-out-of-order~) then let result = ? TemporalDurationFromInternal(internalDuration, ~hour~) else let result = ! TemporalDurationFromInternal(internalDuration, ~hour~)
+
+# V8 throws a *RangeError* where the days and the time have different signs, and where the time is not between the two days, or these are at one instant, an *Error*.
+correction temporal-days-in-v8
+  in sec-temporal-differencezoneddatetime DifferenceZonedDateTime
+  step 15 #38f79e743c7becbf
+  becomes
+    if DateDurationSign(dateDifference) * TimeDurationSign(timeDuration) < 0 and #has(~temporal-days-in-v8~) then throw RangeError
+    return CombineDateAndTimeDuration(dateDifference, timeDuration)
+
+correction temporal-days-in-v8
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 5.1.3 #5c9113c288625dbb
+  becomes
+    if not (nudgeWindow.[[StartEpochNs]] <= destEpochNs and destEpochNs <= nudgeWindow.[[EndEpochNs]]) and #has(~temporal-days-in-v8~) then throw Error
+    set didExpandCalendarUnit = true
+
+correction temporal-days-in-v8
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 6.1.3 #5c9113c288625dbb
+  becomes
+    if not (nudgeWindow.[[EndEpochNs]] <= destEpochNs and destEpochNs <= nudgeWindow.[[StartEpochNs]]) and #has(~temporal-days-in-v8~) then throw Error
+    set didExpandCalendarUnit = true
+
+correction temporal-days-in-v8
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 12 #c8db9acccd4b464a
+  becomes
+    let endDuration = nudgeWindow.[[EndDuration]]
+    if startEpochNs = endEpochNs and #has(~temporal-days-in-v8~) then throw Error
+
+# SpiderMonkey throws a *RangeError* where the days between two times are not found. It takes the next two bounds for days and weeks as well, and where the two are at one instant the second one is taken,
+# and the total is 0.
+correction temporal-days-in-spidermonkey
+  in sec-temporal-differencezoneddatetime DifferenceZonedDateTime
+  step 13 #97d017771c47f227
+  becomes
+    if success is false and #has(~temporal-days-in-spidermonkey~) then throw RangeError
+    let dateLargestUnit = LargerOfTwoTemporalUnits(largestUnit, ~day~)
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-computenudgewindow ComputeNudgeWindow
+  step 3.6 #139169f6a0b10de5
+  becomes
+    if additionalShift is true and #has(~temporal-days-in-spidermonkey~) then let r1 = weeks + increment * sign else let r1 = weeks
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-computenudgewindow ComputeNudgeWindow
+  step 3.7 #9f3ff7d7669f4c47
+  becomes
+    if additionalShift is true and #has(~temporal-days-in-spidermonkey~) then let r2 = r1 + increment * sign else let r2 = weeks + increment * sign
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-computenudgewindow ComputeNudgeWindow
+  step 4.3 #f9b645b07d7ed843
+  becomes
+    if additionalShift is true and #has(~temporal-days-in-spidermonkey~) then let r1 = days + increment * sign else let r1 = days
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-computenudgewindow ComputeNudgeWindow
+  step 4.4 #eb73572375319fab
+  becomes
+    if additionalShift is true and #has(~temporal-days-in-spidermonkey~) then let r2 = r1 + increment * sign else let r2 = days + increment * sign
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 14 #15bd7b778b40f268
+  becomes
+    if startEpochNs = endEpochNs and #has(~temporal-days-in-spidermonkey~) then let progress = 1 else let progress = #toMath(destEpochNs - startEpochNs) / #toMath(endEpochNs - startEpochNs)
+
+correction temporal-days-in-spidermonkey
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 15 #a9570211b68c27ac
+  becomes
+    if startEpochNs = endEpochNs and #has(~temporal-days-in-spidermonkey~) then let total = 0 else let total = r1 + progress * increment * sign
+
+# JavaScriptCore throws a *RangeError* where the two bounds are at one instant, before it looks for the next two. Its totals are found in another way than its rounded differences.
+correction temporal-days-in-javascriptcore
+  in sec-temporal-nudgetocalendarunit NudgeToCalendarUnit
+  step 4 #b4d41bcc6a869e8c
+  becomes
+    let endEpochNs = nudgeWindow.[[EndEpochNs]]
+    if startEpochNs = endEpochNs and #has(~temporal-days-in-javascriptcore~) then throw RangeError
+
+correction temporal-days-in-javascriptcore
+  in sec-temporal-totalrelativeduration TotalRelativeDuration
+  step 1.1 #7c3513abde5155aa
+  becomes
+    if timeZone is not ~unset~ and #has(~temporal-days-in-javascriptcore~) then return ? TotalInJavaScriptCore(duration, originEpochNs, destEpochNs, isoDateTime, timeZone, calendar, unit)
+    if InternalDurationSign(duration) < 0 then let sign = - 1 else let sign = 1
+
+correction temporal-days-in-javascriptcore
+  in sec-temporal-totalrelativeduration
+  adds
+    operation TotalInJavaScriptCore(duration: Internal Duration Record, originEpochNs: BigInt, destEpochNs: BigInt, isoDateTime: ISO Date-Time Record, timeZone: available time zone identifier, calendar: calendar type, unit: date unit): normal(mathematical value) | throw
+      if InternalDurationSign(duration) < 0 then let sign = - 1 else let sign = 1
+      if destEpochNs < originEpochNs then let way = - 1 else let way = 1
+      if unit is ~year~ or unit is ~month~ then
+        if sign != way then
+          let from = ? GetEpochNanosecondsFor(timeZone, isoDateTime, ~compatible~)
+          let to = ? EpochNanosecondsAfterUnits(isoDateTime, timeZone, calendar, unit, 1)
+          return #toMath(destEpochNs - from) / #toMath(to - from)
+      else if unit is ~week~ or way < 0 then
+        set sign = way
+      let date = duration.[[Date]]
+      if unit is ~year~ then let count = date.[[Years]] else if unit is ~month~ then let count = date.[[Months]] else if unit is ~week~ then let count = date.[[Weeks]] else let count = date.[[Days]]
+      if count = 0 then let start = originEpochNs else let start = ? EpochNanosecondsAfterUnits(isoDateTime, timeZone, calendar, unit, count)
+      let end = ? EpochNanosecondsAfterUnits(isoDateTime, timeZone, calendar, unit, count + sign)
+      if start = end then throw RangeError
+      if #toMath(destEpochNs - start) * sign < 0 or #toMath(destEpochNs - end) * sign > 0 then
+        set count = count + sign
+        if count = 0 then set start = originEpochNs else set start = end
+        set end = ? EpochNanosecondsAfterUnits(isoDateTime, timeZone, calendar, unit, count + sign)
+      return count + #toMath(destEpochNs - start) / #toMath(end - start) * sign
+
+    operation EpochNanosecondsAfterUnits(isoDateTime: ISO Date-Time Record, timeZone: available time zone identifier, calendar: calendar type, unit: date unit, count: integer): normal(BigInt) | throw
+      if unit is ~year~ then let duration = ? CreateDateDurationRecord(count, 0, 0, 0) else if unit is ~month~ then let duration = ? CreateDateDurationRecord(0, count, 0, 0) else if unit is ~week~ then let duration = ? CreateDateDurationRecord(0, 0, count, 0) else let duration = ? CreateDateDurationRecord(0, 0, 0, count)
+      let date = ? CalendarDateAdd(calendar, isoDateTime.[[ISODate]], duration, ~constrain~)
+      return ? GetEpochNanosecondsFor(timeZone, CombineISODateAndTimeRecord(date, isoDateTime.[[Time]]), ~compatible~)

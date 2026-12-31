@@ -1,4 +1,3 @@
-// not yet: v8, spidermonkey, javascriptcore
 // In 1867 the clocks of Alaska went back by a whole day, so that a later time has an earlier date there. Temporal's text asserts on its way to a difference that this can't be:
 // that it finds the days between two times, and that the days and the hours have the same sign (`sec-temporal-differencezoneddatetime`, step 12, and
 // `sec-temporal-combinedateandtimeduration`, step 3).

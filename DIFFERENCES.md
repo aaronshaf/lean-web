@@ -818,6 +818,42 @@ Each difference here is a correction in `spec-data/ecma262/temporal/corrections.
 - **Approval**: vjeux's rule of Dec 28 2026 (what is live), as for `temporal-long-durations`; the coordinator's decision that it covers this case, Dec 30 2026, which was about the first of the three places.
 - **Tests**: `corrections_have_a_page_and_fit`; `a_day_at_the_end_of_time`; `tests/profiles/time-zone-gap-out-of-range.js`; test262: 16 runs of eight tests stop without the second one and pass with it; and 17,745 operations at both ends of time in all three engines and here, of which 13,485 come to an end here within twelve million steps: none gives an answer that no engine gives.
 
+### A difference goes on where its days are out of order (`sec-temporal-differencezoneddatetime`, step 12; `sec-temporal-combinedateandtimeduration`, step 3; `sec-temporal-nudgetocalendarunit`, steps 5.a.ii, 6.a.ii, 13, 17, 20 and 21.a; `sec-applyunsignedroundingmode`, step 2; `sec-temporal-nudgetozonedtime`, step 8; `sec-temporal-differencetemporalzoneddatetime`, step 10)
+
+- **The reference**: a later date is taken for a later instant. The steps assert that one of three dates does for the days between two points in time, that these days and the time that is left have the same sign, that a point in time is between the two dates that it is rounded to, that these are not the same instant, and that a day goes the way it is counted. A call has `!` in front that throws where the signs differ. None of this holds where clocks went back by a day or left one out.
+- **Here** ([temporal-days-out-of-order](docs/spec-issues/temporal-days-out-of-order.md)): with the profiles `v8`, `spidermonkey` and `javascriptcore` the steps go on. A point in time behind the second date is rounded to that date, unless the engine throws before, and different signs in a result are a *RangeError*. With `test262` and `strict-spec` a run stops at the assertion, by its name.
+- **Why**: no engine stops there, and the profile of an engine does what the engine does.
+- **All three engines** do so: Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run. What each does besides is in the next three entries.
+- **Approval**: vjeux's rule of Dec 28 2026 (an engine's profile does what its live engine does, checked by running it); the coordinator's decision about these assertions, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `profiles_list_corrections_that_ask`; `tests/profiles/time-zone-day-that-comes-twice.js`, `time-zone-window-of-a-day.js`, `time-zone-totals-of-a-day-that-comes-twice.js` and `time-zone-hours-of-a-day-left-out.js`; `cargo xtask differential zones`.
+
+### V8 throws where the days between two times are out of order (`sec-temporal-differencezoneddatetime`, step 15; `sec-temporal-nudgetocalendarunit`, steps 5.a.iii, 6.a.iii and 12)
+
+- **The reference**: the same assertions.
+- **Here** ([temporal-days-in-v8](docs/spec-issues/temporal-days-in-v8.md)): with the profile `v8`, days and a time with different signs are a *RangeError* before anything is rounded, and a point in time that is not between its two dates, or two dates at the same instant, are an *Error*.
+- **Why**: V8 does so.
+- **V8** does so, and the other two do not.
+- **Approval**: as for `temporal-days-out-of-order`.
+- **Tests**: as for `temporal-days-out-of-order`.
+
+### SpiderMonkey takes the next two dates for days and weeks as well (`sec-temporal-differencezoneddatetime`, step 13; `sec-temporal-computenudgewindow`, steps 3.f, 3.g, 4.c and 4.d; `sec-temporal-nudgetocalendarunit`, steps 14 and 15)
+
+- **The reference**: where a point in time is not between its two dates, the next two are taken for months and years only.
+- **Here** ([temporal-days-in-spidermonkey](docs/spec-issues/temporal-days-in-spidermonkey.md)): with the profile `spidermonkey` they are taken for days and weeks, too. Two dates at the same instant count as the second one, with a total of 0, and it is a *RangeError* where none of three dates does for the days between two points in time.
+- **Why**: SpiderMonkey does so.
+- **SpiderMonkey** does so, and the other two do not.
+- **Approval**: as for `temporal-days-out-of-order`.
+- **Tests**: as for `temporal-days-out-of-order`.
+
+### JavaScriptCore finds a total in its own way (`sec-temporal-nudgetocalendarunit`, step 4; `sec-temporal-totalrelativeduration`, step 1.a)
+
+- **The reference**: a total comes out of the same operation as a rounded difference.
+- **Here** ([temporal-days-in-javascriptcore](docs/spec-issues/temporal-days-in-javascriptcore.md)): with the profile `javascriptcore`, a total from a time with a time zone is found by two operations that the text does not have. They give the same number wherever the assertions hold, and another one where the days go in another direction than the instants. Two dates at the same instant are a *RangeError*.
+- **Why**: JavaScriptCore does so.
+- **JavaScriptCore** does so, and the other two do not.
+- **Approval**: as for `temporal-days-out-of-order`.
+- **Tests**: as for `temporal-days-out-of-order`.
+
 ### A number is read from its own part of a string (`sec-temporal-parsetemporaldurationstring`, steps 12.c and 14.c; `sec-temporal-parseisodatetime`, step 7)
 
 - **The reference**: the fraction of the hours of a duration is whatever fraction stands somewhere in the part with the hours, which has the minutes and the seconds in it; and the minutes, the seconds and their fraction of a time are the first in the whole string, where the offset from UTC has some, too.

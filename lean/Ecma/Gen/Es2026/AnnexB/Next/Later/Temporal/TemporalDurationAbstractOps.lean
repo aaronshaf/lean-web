@@ -334,7 +334,10 @@ def «CombineDateAndTimeDuration» : Alg :=
               [
                 .compare .ne (.var n%"dateSign") (.lit (.math 0 1)),
                 .compare .ne (.var n%"timeSign") (.lit (.math 0 1))])
-            (.compare .eq (.var n%"dateSign") (.var n%"timeSign"))),
+            (.or
+              [
+                .compare .eq (.var n%"dateSign") (.var n%"timeSign"),
+                .pred .has [.lit (.enum n%"temporal-days-out-of-order")]])),
         .return_ 0x04
           (.record n%"Internal Duration Record" [n%"Date", n%"Time"]
             [.var n%"dateDuration", .var n%"timeDuration"])] }
@@ -1284,9 +1287,28 @@ def «ComputeNudgeWindow» : Alg :=
                               .field (.var n%"untilResult") n%"Weeks"],
                           .var n%"increment",
                           .lit (.enum n%"trunc")]),
-                    .let_ 0x0306 n%"r1" (.var n%"weeks"),
-                    .let_ 0x0307 n%"r2"
-                      (.prim .add [.var n%"weeks", .prim .mul [.var n%"increment", .var n%"sign"]]),
+                    .if_ 0x0306
+                      (.and
+                        [
+                          .is (.var n%"additionalShift") (.lit (.bool true)),
+                          .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+                      [
+                        .let_ 0x030600 n%"r1"
+                          (.prim .add
+                            [.var n%"weeks", .prim .mul [.var n%"increment", .var n%"sign"]])]
+                      [.let_ 0x030600 n%"r1" (.var n%"weeks")],
+                    .if_ 0x0307
+                      (.and
+                        [
+                          .is (.var n%"additionalShift") (.lit (.bool true)),
+                          .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+                      [
+                        .let_ 0x030700 n%"r2"
+                          (.prim .add [.var n%"r1", .prim .mul [.var n%"increment", .var n%"sign"]])]
+                      [
+                        .let_ 0x030700 n%"r2"
+                          (.prim .add
+                            [.var n%"weeks", .prim .mul [.var n%"increment", .var n%"sign"]])],
                     .let_ 0x0308 n%"startDateDuration"
                       (.returnIfAbrupt
                         (.call n%"AdjustDateDurationRecord"
@@ -1303,9 +1325,28 @@ def «ComputeNudgeWindow» : Alg :=
                           .field (.field (.var n%"duration") n%"Date") n%"Days",
                           .var n%"increment",
                           .lit (.enum n%"trunc")]),
-                    .let_ 0x0403 n%"r1" (.var n%"days"),
-                    .let_ 0x0404 n%"r2"
-                      (.prim .add [.var n%"days", .prim .mul [.var n%"increment", .var n%"sign"]]),
+                    .if_ 0x0403
+                      (.and
+                        [
+                          .is (.var n%"additionalShift") (.lit (.bool true)),
+                          .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+                      [
+                        .let_ 0x040300 n%"r1"
+                          (.prim .add
+                            [.var n%"days", .prim .mul [.var n%"increment", .var n%"sign"]])]
+                      [.let_ 0x040300 n%"r1" (.var n%"days")],
+                    .if_ 0x0404
+                      (.and
+                        [
+                          .is (.var n%"additionalShift") (.lit (.bool true)),
+                          .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+                      [
+                        .let_ 0x040400 n%"r2"
+                          (.prim .add [.var n%"r1", .prim .mul [.var n%"increment", .var n%"sign"]])]
+                      [
+                        .let_ 0x040400 n%"r2"
+                          (.prim .add
+                            [.var n%"days", .prim .mul [.var n%"increment", .var n%"sign"]])],
                     .let_ 0x0405 n%"startDateDuration"
                       (.returnIfAbrupt
                         (.call n%"AdjustDateDurationRecord"
@@ -1439,6 +1480,12 @@ def «NudgeToCalendarUnit» : Alg :=
                 .lit (.bool false)])),
         .let_ 0x03 n%"startEpochNs" (.field (.var n%"nudgeWindow") n%"StartEpochNs"),
         .let_ 0x04 n%"endEpochNs" (.field (.var n%"nudgeWindow") n%"EndEpochNs"),
+        .if_ 0x04
+          (.and
+            [
+              .compare .eq (.var n%"startEpochNs") (.var n%"endEpochNs"),
+              .pred .has [.lit (.enum n%"temporal-days-in-javascriptcore")]])
+          [.throw_ 0x0400 n%"RangeError"] [],
         .if_ 0x05 (.compare .eq (.var n%"sign") (.lit (.math 1 1)))
           [
             .if_ 0x0501
@@ -1462,12 +1509,27 @@ def «NudgeToCalendarUnit» : Alg :=
                         .var n%"unit",
                         .lit (.bool true)])),
                 .assert 0x050102
+                  (.or
+                    [
+                      .and
+                        [
+                          .compare .le (.field (.var n%"nudgeWindow") n%"StartEpochNs")
+                            (.var n%"destEpochNs"),
+                          .compare .le (.var n%"destEpochNs")
+                            (.field (.var n%"nudgeWindow") n%"EndEpochNs")],
+                      .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
+                .if_ 0x050103
                   (.and
                     [
-                      .compare .le (.field (.var n%"nudgeWindow") n%"StartEpochNs")
-                        (.var n%"destEpochNs"),
-                      .compare .le (.var n%"destEpochNs")
-                        (.field (.var n%"nudgeWindow") n%"EndEpochNs")]),
+                      .not
+                        (.and
+                          [
+                            .compare .le (.field (.var n%"nudgeWindow") n%"StartEpochNs")
+                              (.var n%"destEpochNs"),
+                            .compare .le (.var n%"destEpochNs")
+                              (.field (.var n%"nudgeWindow") n%"EndEpochNs")]),
+                      .pred .has [.lit (.enum n%"temporal-days-in-v8")]])
+                  [.throw_ 0x05010300 n%"Error"] [],
                 .set 0x050103 (.var n%"didExpandCalendarUnit") (.lit (.bool true))] []]
           [
             .if_ 0x0601
@@ -1491,12 +1553,27 @@ def «NudgeToCalendarUnit» : Alg :=
                         .var n%"unit",
                         .lit (.bool true)])),
                 .assert 0x060102
+                  (.or
+                    [
+                      .and
+                        [
+                          .compare .le (.field (.var n%"nudgeWindow") n%"EndEpochNs")
+                            (.var n%"destEpochNs"),
+                          .compare .le (.var n%"destEpochNs")
+                            (.field (.var n%"nudgeWindow") n%"StartEpochNs")],
+                      .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
+                .if_ 0x060103
                   (.and
                     [
-                      .compare .le (.field (.var n%"nudgeWindow") n%"EndEpochNs")
-                        (.var n%"destEpochNs"),
-                      .compare .le (.var n%"destEpochNs")
-                        (.field (.var n%"nudgeWindow") n%"StartEpochNs")]),
+                      .not
+                        (.and
+                          [
+                            .compare .le (.field (.var n%"nudgeWindow") n%"EndEpochNs")
+                              (.var n%"destEpochNs"),
+                            .compare .le (.var n%"destEpochNs")
+                              (.field (.var n%"nudgeWindow") n%"StartEpochNs")]),
+                      .pred .has [.lit (.enum n%"temporal-days-in-v8")]])
+                  [.throw_ 0x06010300 n%"Error"] [],
                 .set 0x060103 (.var n%"didExpandCalendarUnit") (.lit (.bool true))] []],
         .let_ 0x07 n%"r1" (.field (.var n%"nudgeWindow") n%"R1"),
         .let_ 0x08 n%"r2" (.field (.var n%"nudgeWindow") n%"R2"),
@@ -1504,36 +1581,72 @@ def «NudgeToCalendarUnit» : Alg :=
         .set 0x0A (.var n%"endEpochNs") (.field (.var n%"nudgeWindow") n%"EndEpochNs"),
         .let_ 0x0B n%"startDuration" (.field (.var n%"nudgeWindow") n%"StartDuration"),
         .let_ 0x0C n%"endDuration" (.field (.var n%"nudgeWindow") n%"EndDuration"),
-        .assert 0x0D (.compare .ne (.var n%"startEpochNs") (.var n%"endEpochNs")),
-        .let_ 0x0E n%"progress"
-          (.prim .div
-            [
-              .prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"startEpochNs"]],
-              .prim .toMath [.prim .sub [.var n%"endEpochNs", .var n%"startEpochNs"]]]),
-        .let_ 0x0F n%"total"
-          (.prim .add
-            [
-              .var n%"r1",
-              .prim .mul [.prim .mul [.var n%"progress", .var n%"increment"], .var n%"sign"]]),
-        .note 0x10,
-        .assert 0x11
+        .if_ 0x0C
           (.and
             [
-              .compare .le (.lit (.math 0 1)) (.var n%"progress"),
-              .compare .le (.var n%"progress") (.lit (.math 1 1))]),
+              .compare .eq (.var n%"startEpochNs") (.var n%"endEpochNs"),
+              .pred .has [.lit (.enum n%"temporal-days-in-v8")]]) [.throw_ 0x0C00 n%"Error"] [],
+        .assert 0x0D
+          (.or
+            [
+              .compare .ne (.var n%"startEpochNs") (.var n%"endEpochNs"),
+              .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
+        .if_ 0x0E
+          (.and
+            [
+              .compare .eq (.var n%"startEpochNs") (.var n%"endEpochNs"),
+              .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+          [.let_ 0x0E00 n%"progress" (.lit (.math 1 1))]
+          [
+            .let_ 0x0E00 n%"progress"
+              (.prim .div
+                [
+                  .prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"startEpochNs"]],
+                  .prim .toMath [.prim .sub [.var n%"endEpochNs", .var n%"startEpochNs"]]])],
+        .if_ 0x0F
+          (.and
+            [
+              .compare .eq (.var n%"startEpochNs") (.var n%"endEpochNs"),
+              .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+          [.let_ 0x0F00 n%"total" (.lit (.math 0 1))]
+          [
+            .let_ 0x0F00 n%"total"
+              (.prim .add
+                [
+                  .var n%"r1",
+                  .prim .mul [.prim .mul [.var n%"progress", .var n%"increment"], .var n%"sign"]])],
+        .note 0x10,
+        .assert 0x11
+          (.or
+            [
+              .and
+                [
+                  .compare .le (.lit (.math 0 1)) (.var n%"progress"),
+                  .compare .le (.var n%"progress") (.lit (.math 1 1))],
+              .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
         .if_ 0x12 (.compare .lt (.var n%"sign") (.lit (.math 0 1)))
           [.let_ 0x1200 n%"isNegative" (.lit (.enum n%"negative"))]
           [.let_ 0x1200 n%"isNegative" (.lit (.enum n%"positive"))],
         .let_ 0x13 n%"unsignedRoundingMode"
           (.call n%"GetUnsignedRoundingMode" [.var n%"roundingMode", .var n%"isNegative"]),
-        .if_ 0x14 (.compare .eq (.var n%"progress") (.lit (.math 1 1)))
+        .if_ 0x14
+          (.or
+            [
+              .compare .eq (.var n%"progress") (.lit (.math 1 1)),
+              .and
+                [
+                  .compare .gt (.var n%"progress") (.lit (.math 1 1)),
+                  .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]])
           [.let_ 0x1401 n%"roundedUnit" (.prim .abs [.var n%"r2"])]
           [
             .assert 0x1501
-              (.and
+              (.or
                 [
-                  .compare .le (.prim .abs [.var n%"r1"]) (.prim .abs [.var n%"total"]),
-                  .compare .lt (.prim .abs [.var n%"total"]) (.prim .abs [.var n%"r2"])]),
+                  .and
+                    [
+                      .compare .le (.prim .abs [.var n%"r1"]) (.prim .abs [.var n%"total"]),
+                      .compare .lt (.prim .abs [.var n%"total"]) (.prim .abs [.var n%"r2"])],
+                  .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
             .let_ 0x1502 n%"roundedUnit"
               (.call n%"ApplyUnsignedRoundingMode"
                 [
@@ -1618,7 +1731,11 @@ def «NudgeToZonedTime» : Alg :=
         .let_ 0x07 n%"daySpan"
           (.call n%"TimeDurationFromEpochNanosecondsDifference"
             [.var n%"endEpochNs", .var n%"startEpochNs"]),
-        .assert 0x08 (.compare .eq (.call n%"TimeDurationSign" [.var n%"daySpan"]) (.var n%"sign")),
+        .assert 0x08
+          (.or
+            [
+              .compare .eq (.call n%"TimeDurationSign" [.var n%"daySpan"]) (.var n%"sign"),
+              .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
         .let_ 0x09 n%"unitLength"
           (.prim .tableValue [.lit (.enum n%"table-temporal-units:1:5"), .var n%"unit"]),
         .let_ 0x0A n%"roundedTimeDuration"
@@ -2129,6 +2246,23 @@ def «TotalRelativeDuration» : Alg :=
                   .is (.var n%"unit") (.lit (.enum n%"day"))]])
           [
             .if_ 0x0101
+              (.and
+                [
+                  .not (.is (.var n%"timeZone") (.lit (.enum n%"unset"))),
+                  .pred .has [.lit (.enum n%"temporal-days-in-javascriptcore")]])
+              [
+                .return_ 0x010100
+                  (.returnIfAbrupt
+                    (.call n%"TotalInJavaScriptCore"
+                      [
+                        .var n%"duration",
+                        .var n%"originEpochNs",
+                        .var n%"destEpochNs",
+                        .var n%"isoDateTime",
+                        .var n%"timeZone",
+                        .var n%"calendar",
+                        .var n%"unit"]))] [],
+            .if_ 0x0101
               (.compare .lt (.call n%"InternalDurationSign" [.var n%"duration"]) (.lit (.math 0 1)))
               [.let_ 0x010100 n%"sign" (.prim .neg [.lit (.math 1 1)])]
               [.let_ 0x010100 n%"sign" (.lit (.math 1 1))],
@@ -2154,6 +2288,197 @@ def «TotalRelativeDuration» : Alg :=
                 .field (.var n%"duration") n%"Time",
                 .field (.field (.var n%"duration") n%"Date") n%"Days"])),
         .return_ 0x03 (.call n%"TotalTimeDuration" [.var n%"timeDuration", .var n%"unit"])] }
+
+def «TotalInJavaScriptCore» : Alg :=
+  { id := n%"TotalInJavaScriptCore",
+    clause := n%"sec-temporal-totalrelativeduration",
+    params := [
+      { name := n%"duration", type := .record n%"Internal Duration Record" },
+      { name := n%"originEpochNs", type := .bigint },
+      { name := n%"destEpochNs", type := .bigint },
+      { name := n%"isoDateTime", type := .record n%"ISO Date-Time Record" },
+      { name := n%"timeZone", type := .string },
+      { name := n%"calendar", type := .string },
+      { name := n%"unit",
+        type := .either
+          [
+            .lit (.enum n%"year"),
+            .lit (.enum n%"month"),
+            .lit (.enum n%"week"),
+            .lit (.enum n%"day")] }],
+    returns := .either [.completion .normal (.kind .mathematicalValue), .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .if_ 0x01
+          (.compare .lt (.call n%"InternalDurationSign" [.var n%"duration"]) (.lit (.math 0 1)))
+          [.let_ 0x0100 n%"sign" (.prim .neg [.lit (.math 1 1)])]
+          [.let_ 0x0100 n%"sign" (.lit (.math 1 1))],
+        .if_ 0x02 (.compare .lt (.var n%"destEpochNs") (.var n%"originEpochNs"))
+          [.let_ 0x0200 n%"way" (.prim .neg [.lit (.math 1 1)])]
+          [.let_ 0x0200 n%"way" (.lit (.math 1 1))],
+        .if_ 0x03
+          (.or
+            [
+              .is (.var n%"unit") (.lit (.enum n%"year")),
+              .is (.var n%"unit") (.lit (.enum n%"month"))])
+          [
+            .if_ 0x0301 (.compare .ne (.var n%"sign") (.var n%"way"))
+              [
+                .let_ 0x030101 n%"from"
+                  (.returnIfAbrupt
+                    (.call n%"GetEpochNanosecondsFor"
+                      [.var n%"timeZone", .var n%"isoDateTime", .lit (.enum n%"compatible")])),
+                .let_ 0x030102 n%"to"
+                  (.returnIfAbrupt
+                    (.call n%"EpochNanosecondsAfterUnits"
+                      [
+                        .var n%"isoDateTime",
+                        .var n%"timeZone",
+                        .var n%"calendar",
+                        .var n%"unit",
+                        .lit (.math 1 1)])),
+                .return_ 0x030103
+                  (.prim .div
+                    [
+                      .prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"from"]],
+                      .prim .toMath [.prim .sub [.var n%"to", .var n%"from"]]])] []]
+          [
+            .if_ 0x04
+              (.or
+                [
+                  .is (.var n%"unit") (.lit (.enum n%"week")),
+                  .compare .lt (.var n%"way") (.lit (.math 0 1))])
+              [.set 0x0401 (.var n%"sign") (.var n%"way")] []],
+        .let_ 0x05 n%"date" (.field (.var n%"duration") n%"Date"),
+        .if_ 0x06 (.is (.var n%"unit") (.lit (.enum n%"year")))
+          [.let_ 0x0600 n%"count" (.field (.var n%"date") n%"Years")]
+          [
+            .if_ 0x0600 (.is (.var n%"unit") (.lit (.enum n%"month")))
+              [.let_ 0x060000 n%"count" (.field (.var n%"date") n%"Months")]
+              [
+                .if_ 0x060000 (.is (.var n%"unit") (.lit (.enum n%"week")))
+                  [.let_ 0x06000000 n%"count" (.field (.var n%"date") n%"Weeks")]
+                  [.let_ 0x06000000 n%"count" (.field (.var n%"date") n%"Days")]]],
+        .if_ 0x07 (.compare .eq (.var n%"count") (.lit (.math 0 1)))
+          [.let_ 0x0700 n%"start" (.var n%"originEpochNs")]
+          [
+            .let_ 0x0700 n%"start"
+              (.returnIfAbrupt
+                (.call n%"EpochNanosecondsAfterUnits"
+                  [
+                    .var n%"isoDateTime",
+                    .var n%"timeZone",
+                    .var n%"calendar",
+                    .var n%"unit",
+                    .var n%"count"]))],
+        .let_ 0x08 n%"end"
+          (.returnIfAbrupt
+            (.call n%"EpochNanosecondsAfterUnits"
+              [
+                .var n%"isoDateTime",
+                .var n%"timeZone",
+                .var n%"calendar",
+                .var n%"unit",
+                .prim .add [.var n%"count", .var n%"sign"]])),
+        .if_ 0x09 (.compare .eq (.var n%"start") (.var n%"end")) [.throw_ 0x0900 n%"RangeError"] [],
+        .if_ 0x0A
+          (.or
+            [
+              .compare .lt
+                (.prim .mul
+                  [.prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"start"]], .var n%"sign"])
+                (.lit (.math 0 1)),
+              .compare .gt
+                (.prim .mul
+                  [.prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"end"]], .var n%"sign"])
+                (.lit (.math 0 1))])
+          [
+            .set 0x0A01 (.var n%"count") (.prim .add [.var n%"count", .var n%"sign"]),
+            .if_ 0x0A02 (.compare .eq (.var n%"count") (.lit (.math 0 1)))
+              [.set 0x0A0200 (.var n%"start") (.var n%"originEpochNs")]
+              [.set 0x0A0200 (.var n%"start") (.var n%"end")],
+            .set 0x0A03 (.var n%"end")
+              (.returnIfAbrupt
+                (.call n%"EpochNanosecondsAfterUnits"
+                  [
+                    .var n%"isoDateTime",
+                    .var n%"timeZone",
+                    .var n%"calendar",
+                    .var n%"unit",
+                    .prim .add [.var n%"count", .var n%"sign"]]))] [],
+        .return_ 0x0B
+          (.prim .add
+            [
+              .var n%"count",
+              .prim .mul
+                [
+                  .prim .div
+                    [
+                      .prim .toMath [.prim .sub [.var n%"destEpochNs", .var n%"start"]],
+                      .prim .toMath [.prim .sub [.var n%"end", .var n%"start"]]],
+                  .var n%"sign"]])] }
+
+def «EpochNanosecondsAfterUnits» : Alg :=
+  { id := n%"EpochNanosecondsAfterUnits",
+    clause := n%"sec-temporal-totalrelativeduration",
+    params := [
+      { name := n%"isoDateTime", type := .record n%"ISO Date-Time Record" },
+      { name := n%"timeZone", type := .string },
+      { name := n%"calendar", type := .string },
+      { name := n%"unit",
+        type := .either
+          [
+            .lit (.enum n%"year"),
+            .lit (.enum n%"month"),
+            .lit (.enum n%"week"),
+            .lit (.enum n%"day")] },
+      { name := n%"count", type := .kind .integer }],
+    returns := .either [.completion .normal .bigint, .completion .throw_ .any],
+    completion := true,
+    body := .steps
+      [
+        .if_ 0x01 (.is (.var n%"unit") (.lit (.enum n%"year")))
+          [
+            .let_ 0x0100 n%"duration"
+              (.returnIfAbrupt
+                (.call n%"CreateDateDurationRecord"
+                  [.var n%"count", .lit (.math 0 1), .lit (.math 0 1), .lit (.math 0 1)]))]
+          [
+            .if_ 0x0100 (.is (.var n%"unit") (.lit (.enum n%"month")))
+              [
+                .let_ 0x010000 n%"duration"
+                  (.returnIfAbrupt
+                    (.call n%"CreateDateDurationRecord"
+                      [.lit (.math 0 1), .var n%"count", .lit (.math 0 1), .lit (.math 0 1)]))]
+              [
+                .if_ 0x010000 (.is (.var n%"unit") (.lit (.enum n%"week")))
+                  [
+                    .let_ 0x01000000 n%"duration"
+                      (.returnIfAbrupt
+                        (.call n%"CreateDateDurationRecord"
+                          [.lit (.math 0 1), .lit (.math 0 1), .var n%"count", .lit (.math 0 1)]))]
+                  [
+                    .let_ 0x01000000 n%"duration"
+                      (.returnIfAbrupt
+                        (.call n%"CreateDateDurationRecord"
+                          [.lit (.math 0 1), .lit (.math 0 1), .lit (.math 0 1), .var n%"count"]))]]],
+        .let_ 0x02 n%"date"
+          (.returnIfAbrupt
+            (.call n%"CalendarDateAdd"
+              [
+                .var n%"calendar",
+                .field (.var n%"isoDateTime") n%"ISODate",
+                .var n%"duration",
+                .lit (.enum n%"constrain")])),
+        .return_ 0x03
+          (.returnIfAbrupt
+            (.call n%"GetEpochNanosecondsFor"
+              [
+                .var n%"timeZone",
+                .call n%"CombineISODateAndTimeRecord"
+                  [.var n%"date", .field (.var n%"isoDateTime") n%"Time"],
+                .lit (.enum n%"compatible")]))] }
 
 def «TemporalDurationToString» : Alg :=
   { id := n%"TemporalDurationToString",

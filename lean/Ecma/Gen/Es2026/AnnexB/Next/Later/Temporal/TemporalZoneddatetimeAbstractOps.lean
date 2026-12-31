@@ -567,7 +567,17 @@ def «DifferenceZonedDateTime» : Alg :=
               [.set 0x0B0601 (.var n%"success") (.lit (.bool true))] [],
             .set 0x0B07 (.var n%"dayCorrection")
               (.prim .add [.var n%"dayCorrection", .lit (.math 1 1)])],
-        .assert 0x0C (.is (.var n%"success") (.lit (.bool true))),
+        .assert 0x0C
+          (.or
+            [
+              .is (.var n%"success") (.lit (.bool true)),
+              .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
+        .if_ 0x0D
+          (.and
+            [
+              .is (.var n%"success") (.lit (.bool false)),
+              .pred .has [.lit (.enum n%"temporal-days-in-spidermonkey")]])
+          [.throw_ 0x0D00 n%"RangeError"] [],
         .let_ 0x0D n%"dateLargestUnit"
           (.call n%"LargerOfTwoTemporalUnits" [.var n%"largestUnit", .lit (.enum n%"day")]),
         .let_ 0x0E n%"dateDifference"
@@ -577,6 +587,15 @@ def «DifferenceZonedDateTime» : Alg :=
               .field (.var n%"startDateTime") n%"ISODate",
               .field (.var n%"intermediateDateTime") n%"ISODate",
               .var n%"dateLargestUnit"]),
+        .if_ 0x0F
+          (.and
+            [
+              .compare .lt
+                (.prim .mul
+                  [
+                    .call n%"DateDurationSign" [.var n%"dateDifference"],
+                    .call n%"TimeDurationSign" [.var n%"timeDuration"]]) (.lit (.math 0 1)),
+              .pred .has [.lit (.enum n%"temporal-days-in-v8")]]) [.throw_ 0x0F00 n%"RangeError"] [],
         .return_ 0x0F
           (.call n%"CombineDateAndTimeDuration" [.var n%"dateDifference", .var n%"timeDuration"])] }
 
@@ -821,10 +840,17 @@ def «DifferenceTemporalZonedDateTime» : Alg :=
                 .field (.var n%"settings") n%"RoundingIncrement",
                 .field (.var n%"settings") n%"SmallestUnit",
                 .field (.var n%"settings") n%"RoundingMode"])),
-        .let_ 0x0A n%"result"
-          (.mustBeNormal
-            (.call n%"TemporalDurationFromInternal"
-              [.var n%"internalDuration", .lit (.enum n%"hour")])),
+        .if_ 0x0A (.pred .has [.lit (.enum n%"temporal-days-out-of-order")])
+          [
+            .let_ 0x0A00 n%"result"
+              (.returnIfAbrupt
+                (.call n%"TemporalDurationFromInternal"
+                  [.var n%"internalDuration", .lit (.enum n%"hour")]))]
+          [
+            .let_ 0x0A00 n%"result"
+              (.mustBeNormal
+                (.call n%"TemporalDurationFromInternal"
+                  [.var n%"internalDuration", .lit (.enum n%"hour")]))],
         .if_ 0x0B (.is (.var n%"operation") (.lit (.enum n%"since")))
           [
             .set 0x0B00 (.var n%"result")

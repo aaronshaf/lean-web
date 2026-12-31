@@ -4,6 +4,7 @@ import Ecma.Gen.Es2026.Clauses.StringObjects
 import Ecma.Gen.Es2026.Clauses.TestingAndComparisonOperations
 import Ecma.Gen.Es2026.Clauses.TypeConversion
 import Ecma.Gen.Es2026.AnnexB.Next.Corrections
+import Ecma.Gen.Es2026.AnnexB.Next.Later.Corrections
 import Ecma.Gen.Es2026.Corrections
 import EcmaEngine.PrimResult
 import EcmaEngine.PrimTest
@@ -30,8 +31,8 @@ theorem corrections_are_profile_parameters :
     PrimResult.holds (M := model { corrected with corrections := [] }) .has [.val (.enum n%"join-of-a-cycle")] = some false := by
   decide +kernel
 
-/-- The corrections of which some step, function or production asks whether the profile has them: those of the edition, and of the texts that came after it. -/
-def asked : List Name := Ecma.Gen.Es2026.corrections ++ Ecma.Gen.Es2026.AnnexB.Next.corrections
+/-- The corrections of which some step, function or production asks whether the profile has them: those of the edition, and of the texts that came after it, Temporal among them. -/
+def asked : List Name := Ecma.Gen.Es2026.corrections ++ Ecma.Gen.Es2026.AnnexB.Next.corrections ++ Ecma.Gen.Es2026.AnnexB.Next.Later.corrections
 
 /-- spec 002 FR1, spec 012 FR8: a profile lists only corrections whose steps ask for it, so a wrong name can not switch one off
 without a word, and each that asks is in some profile. What all four have needs no question, but for two: `strict-spec` keeps the text of the

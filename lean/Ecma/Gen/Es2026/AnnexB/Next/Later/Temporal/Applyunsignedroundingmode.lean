@@ -30,7 +30,11 @@ def «ApplyUnsignedRoundingMode» : Alg :=
       [
         .if_ 0x01 (.compare .eq (.var n%"x") (.var n%"r1")) [.return_ 0x0100 (.var n%"r1")] [],
         .assert 0x02
-          (.and [.compare .lt (.var n%"r1") (.var n%"x"), .compare .lt (.var n%"x") (.var n%"r2")]),
+          (.or
+            [
+              .and
+                [.compare .lt (.var n%"r1") (.var n%"x"), .compare .lt (.var n%"x") (.var n%"r2")],
+              .pred .has [.lit (.enum n%"temporal-days-out-of-order")]]),
         .assert 0x03 (.not (.is (.var n%"unsignedRoundingMode") (.lit .undefined))),
         .if_ 0x04 (.is (.var n%"unsignedRoundingMode") (.lit (.enum n%"zero")))
           [.return_ 0x0400 (.var n%"r1")] [],
