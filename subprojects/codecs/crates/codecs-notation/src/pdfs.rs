@@ -9,7 +9,7 @@ use versions::VersionSet;
 
 use crate::markdown::Section;
 use crate::printed::Headings;
-use crate::{placed, printed, tagged};
+use crate::{amendments, placed, printed, tagged};
 
 /// How the sections of a file are found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,6 +77,8 @@ pub const TEXTS: &[Text] = &[
     text("iso13818-7", &["iso13818-7.pdf", "corrigendum-1.pdf", "corrigendum-2.pdf"], How::Printed),
     text("iso11172-3", &["iso11172-3.pdf", "corrigendum-1.pdf"], How::Scanned),
     text("iso13818-3", &["iso13818-3.pdf"], How::Numbered),
+    text("iso23008-12", &["iso23008-12.pdf", "amendment-1.pdf", "amendment-2.pdf"], How::Tagged),
+    text("iso23000-22", &["iso23000-22.pdf"], How::Tagged),
 ];
 
 /// What the names of glyphs stand for.
@@ -85,14 +87,20 @@ pub fn names(set: &VersionSet) -> Result<Names> {
 }
 
 impl Text {
-    /// The sections of all of its files. A corrigendum is one section: what it changes is named in it by the numbers of the text.
+    /// The sections of all of its files. A corrigendum is one section: what it changes is named in it by the numbers of the text. An amendment, which is longer, is cut
+    /// by these numbers (`amendments`).
     pub fn sections(&self, directory: &Path, names: &Names) -> Result<Vec<Section>> {
         let mut all = Vec::new();
         for (at, file) in self.files.iter().enumerate() {
-            let own =
-                read(&directory.join(file), file, if at == 0 { self.how } else { How::Printed }, names)?;
+            let is_amendment = file.starts_with("amendment-");
+            let how = if at == 0 || is_amendment { self.how } else { How::Printed };
+            let own = read(&directory.join(file), file, how, names)?;
             if at == 0 {
                 all.extend(own);
+                continue;
+            }
+            if is_amendment {
+                all.extend(amendments::sections(own, at));
                 continue;
             }
             let title = file.trim_end_matches(".pdf").to_string();

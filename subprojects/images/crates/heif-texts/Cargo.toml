@@ -1,0 +1,20 @@
+[package]
+name = "heif-texts"
+description = "The texts of HEIF, MIAF and AVIF: the classes of their boxes as Lean (spec 066 FR5)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Heif/Gen/"
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "avif", "encoding", "iso23008-12"]
+
+[dependencies]
+anyhow.workspace = true
+boxes = { path = "../../../codecs/crates/boxes" }
+versions.workspace = true
+
+[lints]
+workspace = true

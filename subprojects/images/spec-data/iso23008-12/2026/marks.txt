@@ -1,0 +1,878 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+1/2 reader
+1/3 reader
+1/4 reader
+1/5 reader
+3.1/1 reader
+3.1/2 reader
+3.1/3 reader
+3.1/4 reader
+3.1/6 reader
+3.1/7 reader
+3.1/9 reader
+3.1/10 reader
+3.1/12 reader
+3.1/13 reader
+3.1/15 reader
+3.1/16 reader
+3.1/18 reader
+3.1/19 reader
+3.1/21 reader
+3.1/22 reader
+3.1/24 reader
+3.1/25 reader
+3.1/27 reader
+3.1/28 reader
+3.1/30 reader
+3.1/31 reader
+3.1/33 reader
+3.1/34 reader
+3.1/36 reader
+3.1/37 reader
+3.1/39 reader
+3.1/40 reader
+3.1/42 reader
+3.1/43 reader
+3.1/44 reader
+3.1/46 reader
+3.1/47 reader
+3.1/49 reader
+3.1/50 reader
+3.1/52 reader
+3.1/53 reader
+3.1/55 reader
+3.1/56 reader
+3.1/58 reader
+3.1/59 reader
+3.1/61 reader
+3.1/62 reader
+3.1/64 reader
+3.1/65 reader
+3.1/67 reader
+3.1/68 reader
+3.1/70 reader
+3.1/71 reader
+3.1/73 reader
+3.1/74 reader
+3.1/76 reader
+3.1/77 reader
+3.1/79 reader
+3.1/80 reader
+3.1/82 reader
+3.1/83 reader
+3.1/85 reader
+3.1/86 reader
+3.1/88 reader
+3.1/89 reader
+3.1/91 reader
+3.1/92 reader
+3.1/94 reader
+3.1/95 reader
+3.1/97 reader
+3.1/98 reader
+3.1/100 reader
+3.1/101 reader
+3.1/102 reader
+3.1/103 reader
+3.1/105 reader
+3.1/106 reader
+3.1/108 reader
+3.1/109 reader
+3.1/110 reader
+3.1/112 reader
+3.1/113 reader
+3.1/115 reader
+3.1/116 reader
+3.1/118 reader
+3.1/119 reader
+3.1/121 reader
+3.1/122 reader
+3.1/124 reader
+3.1/125 reader
+3.1/127 reader
+3.1/128 reader
+3.1/129 reader
+3.1/131 reader
+3.1/132 reader
+3.1/134 reader
+3.1/135 reader
+3.1/137 reader
+3.1/138 reader
+3.1/140 reader
+3.1/141 reader
+3.1/143 reader
+3.1/144 reader
+3.1/146 reader
+3.1/147 reader
+3.1/149 reader
+3.1/150 reader
+3.1/151 reader
+3.1/152 reader
+3.1/154 reader
+3.1/155 reader
+3.1/157 reader
+3.1/158 reader
+3.1/160 reader
+3.1/161 reader
+3.1/162 reader
+3.1/164 reader
+3.1/165 reader
+3.1/166 reader
+3.1/168 reader
+3.1/169 reader
+3.2/1 reader
+3.3/1 Raster.roundAway
+3.3/2 reader
+3.3/3 reader
+4/1 reader
+4/2 reader
+4/3 reader
+4/4 reader
+4/5 reader
+4/6 reader
+4/7 reader
+4/8 reader
+4/9 reader
+4/10 reader
+5.1/1 out it is for whoever writes a file, and a reader takes any
+5.2/1 head
+5.2/2 Mp4.boxes, Mp4.fileBoxes
+5.2/3 Heif.source
+5.2/4 Mp4.first?, Mp4.Box.meta?
+5.3/1 reader
+5.3/2 reader
+5.4/1 reader
+6.1/1 reader
+6.1/2 reader
+6.1/3 reader
+6.1/4 head
+6.2/1 Heif.source
+6.2/2 out it is for whoever writes a file, and a reader takes any
+6.2/3 head
+6.2/4 Heif.source
+6.2/5 out it is for whoever writes a file, and a reader takes any
+6.2/6 Heif.Source.shown
+6.2/7 out it is for whoever writes a file, and a reader takes any
+6.2/8 Heif.source
+6.2/9 Mp4.Meta.bytes
+6.2/10 Mp4.Box.sources, Mp4.Around.region
+6.2/11 reader
+6.2/12 Mp4.Meta.bytes
+6.2/13 reader
+6.2/14 reader
+6.3/1 head
+6.3/2 Heif.Source.reconstructed
+6.3/3 Heif.Source.reconstructed
+6.3/4 head
+6.3/5 Heif.Source.lie, Heif.Source.output
+6.3/6 Heif.Source.lie, Heif.Source.output
+6.3/7 Heif.Source.lie, Heif.Source.output
+6.3/8 reader
+6.4.1/1 reader
+6.4.1/2 reader
+6.4.1/3 reader
+6.4.1/4 reader
+6.4.1/5 reader
+6.4.1/6 reader
+6.4.1/7 reader
+6.4.2/1 Mp4.infoOf
+6.4.2/2 Heif.Source.shown
+6.4.2/3 reader
+6.4.2/4 out it is for whoever writes a file, and a reader takes any
+6.4.2/5 out it is for whoever writes a file, and a reader takes any
+6.4.3/1 Heif.Source.shown
+6.4.4/1 reader
+6.4.4/2 reader
+6.4.4/3 out it is for whoever writes a file, and a reader takes any
+6.4.5/1 reader
+6.4.5/2 reader
+6.4.5/3 Heif.Source.alphaOf?
+6.4.5/4 reader
+6.4.6/1 reader
+6.4.6/2 reader
+6.4.6/3 reader
+6.4.8/1 reader
+6.4.8/2 reader
+6.4.8/3 reader
+6.4.8/4 reader
+6.4.8/5 reader
+6.4.8/6 reader
+6.4.8/7 reader
+6.4.8/8 reader
+6.4.8/9 reader
+6.4.8/10 out it is for whoever writes a file, and a reader takes any
+6.4.8/11 Heif.Source.frame?
+6.4.8/12 reader
+6.5.1/1 reader
+6.5.1/2 reader
+6.5.1/3 Mp4.Meta.propertiesOf
+6.5.1/4 Heif.Source.lie
+6.5.1/5 Heif.Source.output
+6.5.1/6 text iso23008-12#6.5.1
+6.5.1/7 out it is for whoever writes a file, and a reader takes any
+6.5.1/8 out it is for whoever writes a file, and a reader takes any
+6.5.1/9 reader
+6.5.1/10 reader
+6.5.1/11 reader
+6.5.1/12 reader
+6.5.1/13 reader
+6.5.2/1 reader
+6.5.2/2 Heif.Source.reconstructed, Heif.configuration?
+6.5.2/3 Heif.Source.reconstructed, Heif.configuration?
+6.5.3.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.3.1/2 Heif.extents?, Heif.Source.output
+6.5.3.1/3 Heif.Source.output
+6.5.3.1/4 reader
+6.5.3.1/5 reader
+6.5.3.1/6 reader
+6.5.3.2/1 Heif.Gen.Iso23008_12.ImageSpatialExtentsProperty, Heif.Property.of
+6.5.3.3/1 Heif.Source.output
+6.5.3.3/2 Heif.Source.output
+6.5.3.3/3 reader
+6.5.3.3/4 reader
+6.5.4.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.4.1/2 Heif.Item, Heif.Item.picture
+6.5.4.2/1 Heif.Property.of
+6.5.4.3/1 Heif.Item.picture
+6.5.5.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.5.1/2 head
+6.5.5.1/3 head
+6.5.5.1/4 Heif.Source.areDistinct, Heif.Source.colorsOf
+6.5.5.1/5 out it is for whoever writes a file, and a reader takes any
+6.5.5.1/6 out it is for whoever writes a file, and a reader takes any
+6.5.5.1/7 Heif.first, Heif.Source.colorsOf
+6.5.5.1/8 reader
+6.5.5.1/9 Heif.Source.fillOf, Heif.Item.picture
+6.5.5.2/1 Heif.Property.of
+6.5.5.3/1 Heif.Nclx, Heif.Property.of
+6.5.6.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.6.1/2 Heif.channels?
+6.5.6.2/1 Heif.Gen.Iso23008_12.PixelInformationProperty, Heif.Property.channelsOf
+6.5.6.3/1 Heif.Property.channelsOf
+6.5.6.3/2 Heif.Property.channelsOf
+6.5.8.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.8.1/2 Heif.Source.alphaOf?
+6.5.8.1/3 Heif.auxiliary?
+6.5.8.1/4 reader
+6.5.8.2/1 Heif.Gen.Iso23008_12.AuxiliaryTypeProperty, Heif.Property.of
+6.5.8.3/1 Heif.Source.alphaOf?, Heif.auxiliary?
+6.5.8.3/2 reader
+6.5.8.3/3 reader
+6.5.9.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.9.1/2 Heif.Aperture.crop?, Heif.Source.lie
+6.5.9.2/1 Heif.Property.of
+6.5.9.3/1 Heif.Property.apertureOf, Heif.Aperture.crop?
+6.5.10.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.10.1/2 Heif.Laid.turned
+6.5.10.2/1 Heif.Gen.Iso23008_12.ImageRotation, Heif.Property.of
+6.5.10.3/1 Heif.Laid.turned
+6.5.11.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.11.1/2 out it is for whoever writes a file, and a reader takes any
+6.5.11.1/3 out it is for whoever writes a file, and a reader takes any
+6.5.11.1/4 out it is for whoever writes a file, and a reader takes any
+6.5.11.1/5 out it is for whoever writes a file, and a reader takes any
+6.5.11.1/6 Heif.Source.frame?
+6.5.11.2/1 Heif.Gen.Iso23008_12.LayerSelectorProperty, Heif.Property.of
+6.5.11.3/1 Heif.Source.frame?
+6.5.11.3/2 text avif#layer-selector-property
+6.5.12.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.12.1/2 Heif.Laid.mirrored
+6.5.12.2/1 Heif.Gen.Iso23008_12.ImageMirror, Heif.Property.of
+6.5.12.3/1 Heif.Laid.mirrored
+6.5.12.3/2 reader
+6.5.12.3/3 reader
+6.5.14.1/1 Heif.Property.of, Heif.Source.areDistinct
+6.5.14.1/2 Heif.light?
+6.5.14.2/1 Heif.Property.of
+6.5.14.3/1 Heif.light?, Heif.Item.picture
+6.6.1/1 Heif.Source.reconstructed
+6.6.1/2 Heif.Source.reconstructed, Heif.Source.output
+6.6.1/3 Heif.Source.reconstructed, Heif.Source.output
+6.6.1/4 Heif.Source.reconstructed, Heif.Source.output
+6.6.1/5 Heif.Source.reconstructed, Heif.Source.output
+6.6.1/6 Heif.Source.reconstructed
+6.6.1/7 head
+6.6.1/8 reader
+6.6.1/9 reader
+6.6.2.1/1 Heif.Source.reconstructed
+6.6.2.1/2 Heif.Source.reconstructed
+6.6.2.1/3 reader
+6.6.2.1/4 reader
+6.6.2.2.1/1 Heif.Image.overlay?, Heif.Source.reconstructed
+6.6.2.2.1/2 Heif.Image.overlay?, Heif.Source.reconstructed
+6.6.2.2.1/3 reader
+6.6.2.2.2/1 Heif.Gen.Iso23008_12.ImageOverlay, Heif.Source.reconstructed
+6.6.2.2.3/1 Heif.Source.reconstructed
+6.6.2.2.3/2 Heif.Source.reconstructed
+6.6.2.2.3/3 Heif.Source.reconstructed
+6.6.2.2.3/4 out it is for whoever writes a file, and a reader takes any
+6.6.2.2.3/5 Heif.Image.overlay?, Heif.Source.fillOf
+6.6.2.2.3/6 Heif.Source.fillOf
+6.6.2.2.3/7 Heif.Source.fillOf
+6.6.2.2.3/8 Heif.Source.fillOf
+6.6.2.2.3/9 Heif.Image.overlay?
+6.6.2.2.3/10 reader
+6.6.2.2.3/11 Heif.Source.reconstructed
+6.6.2.2.3/12 Heif.Image.overlay?
+6.6.2.2.3/13 Heif.Image.overlay?
+6.6.2.2.3/14 Heif.Image.overlay?
+6.6.2.2.3/15 Heif.Image.overlay?
+6.6.2.3.1/1 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/2 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/3 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/4 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/5 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/6 Heif.Image.grid?, Heif.Source.reconstructed
+6.6.2.3.1/7 reader
+6.6.2.3.1/8 reader
+6.6.2.3.1/9 reader
+6.6.2.3.2/1 Heif.Gen.Iso23008_12.ImageGrid, Heif.Source.reconstructed
+6.6.2.3.3/1 Heif.Source.reconstructed
+6.6.2.3.3/2 Heif.Source.reconstructed
+6.6.2.3.3/3 Heif.Source.reconstructed
+6.6.2.3.3/4 Heif.Source.reconstructed
+6.6.2.3.3/5 out it is for whoever writes a file, and a reader takes any
+6.6.2.3.3/6 Heif.Image.grid?
+6.6.2.3.3/7 reader
+6.6.2.3.3/8 Heif.Source.reconstructed, Heif.Image.grid?
+6.6.2.3.3/9 Heif.Source.reconstructed, Heif.Image.grid?
+6.6.2.3.3/10 Heif.Source.reconstructed, Heif.Image.grid?
+6.9.1/1 head
+6.9.1/2 Heif.Source.alphaOf?, Heif.Profile
+6.9.1/3 reader
+6.9.1/4 Heif.Source.withAlpha
+6.9.1/5 head
+6.9.1/6 Heif.Image.rasterPlanes; text compositing#simplealphacompositing
+6.9.1/7 Heif.Image.rasterPlanes; text compositing#simplealphacompositing
+6.9.1/8 Heif.Image.rasterPlanes; text compositing#simplealphacompositing
+6.9.1/9 reader
+6.9.1/10 Heif.Source.withAlpha, Heif.Item.picture
+6.9.1/11 Heif.Source.withAlpha, Heif.Item.picture
+6.9.1/12 head
+6.9.1/13 Heif.Source.withAlpha
+6.9.1/14 text compositing#simplealphacompositing
+6.9.1/15 text compositing#simplealphacompositing
+6.9.1/16 text compositing#simplealphacompositing
+6.9.1/17 text compositing#simplealphacompositing
+6.9.1/18 head
+6.9.1/19 text compositing#simplealphacompositing
+8.1/8 reader
+8.1/9 Heif.Source.lie
+8.1/10 Heif.Source.lie
+9/1 reader
+10.1/1 reader
+10.1/2 reader
+10.1/3 Heif.source
+10.2.1/1 out it is for whoever writes a file, and a reader takes any
+10.2.1/2 out it is for whoever writes a file, and a reader takes any
+10.2.2.1/1 out it is for whoever writes a file, and a reader takes any
+10.2.2.1/2 out it is for whoever writes a file, and a reader takes any
+10.2.2.1/3 out it is for whoever writes a file, and a reader takes any
+10.2.2.1/4 head
+10.2.2.1/5 out it is for whoever writes a file, and a reader takes any
+10.2.2.1/6 Mp4.Box.meta?, Heif.source
+10.2.2.1/7 reader
+10.2.2.2/1 head
+10.2.2.2/2 head
+10.2.2.2/3 Mp4.Box.meta?, Heif.source
+10.2.2.2/4 Heif.Source.output, Mp4.infoOf
+10.2.2.2/5 Heif.Source.output, Mp4.infoOf
+10.2.2.2/6 head
+10.2.2.2/7 Heif.Source.output, Mp4.infoOf
+10.2.2.2/8 Mp4.Meta.bytes
+10.2.2.2/9 Heif.Source.shown
+10.2.2.2/10 head
+10.2.2.2/11 Heif.Property.of
+B.2.4.1/1 head
+B.2.4.1/2 Heif.Profile
+B.2.4.1/3 reader
+B.2.4.1/4 reader
+B.2.4.3/6 Heif.Profile
+Amendment_1,_2/1 reader
+Amendment_1,_2/2 reader
+Amendment_1,_2/3 reader
+Amendment_1,_2/4 reader
+Amendment_1,_3.1/1 reader
+Amendment_1,_3.1.53/1 reader
+Amendment_1,_3.1.53/2 reader
+Amendment_1,_3.1.54/1 reader
+Amendment_1,_3.1.54/2 reader
+Amendment_1,_3.1.54/3 reader
+Amendment_1,_3.1.55/1 reader
+Amendment_1,_3.1.55/2 reader
+Amendment_1,_3.1.56/1 reader
+Amendment_1,_3.1.56/2 reader
+Amendment_1,_3.1.57/1 reader
+Amendment_1,_3.1.57/2 reader
+Amendment_1,_3.2/1 reader
+Amendment_1,_3.2/2 reader
+Amendment_1,_6.4.4/1 reader
+Amendment_1,_6.4.4/2 reader
+Amendment_1,_6.4.5/1 head
+Amendment_1,_6.4.5/2 Heif.Source.alphaOf?
+Amendment_1,_6.6.1/1 head
+Amendment_1,_6.6.1/2 Heif.Source.reconstructed
+Amendment_1,_6.6.1/3 Heif.Source.reconstructed
+Amendment_1,_6.6.1/4 Heif.Source.reconstructed
+Amendment_1,_6.6.2.2.1/1 head
+Amendment_1,_6.6.2.2.1/2 Heif.Source.reconstructed, Heif.Image.overlay?
+Amendment_1,_6.6.2.2.1/3 Heif.Source.reconstructed, Heif.Image.overlay?
+Amendment_1,_6.6.2.2.1/4 Heif.Source.reconstructed, Heif.Image.overlay?
+Amendment_1,_6.6.2.2.3/1 head
+Amendment_1,_6.6.2.2.3/2 Heif.Source.reconstructed
+Amendment_1,_6.6.2.2.3/3 Heif.Source.reconstructed
+Amendment_1,_6.6.2.2.3/4 Heif.Source.reconstructed
+Amendment_1,_6.6.2.3.1/1 head
+Amendment_1,_6.6.2.3.1/2 Heif.Source.reconstructed, Heif.Image.grid?
+Amendment_1,_6.6.2.3.1/3 Heif.Source.reconstructed, Heif.Image.grid?
+Amendment_1,_6.6.2.3.1/4 Heif.Source.reconstructed, Heif.Image.grid?
+Amendment_1,_6.6.2.3.1/5 Heif.Source.reconstructed, Heif.Image.grid?
+Amendment_1,_6.6.2.3.1/6 Heif.Source.reconstructed, Heif.Image.grid?
+Amendment_1,_6.6.2.3/1 head
+Amendment_2,_3.1.11/1 reader
+Amendment_2,_3.1.11/2 reader
+Amendment_2,_3.1.58/1 reader
+Amendment_2,_3.1.58_(2)/1 reader
+Amendment_2,_6.1/1 reader
+Amendment_2,_6.1/2 reader
+Amendment_2,_6.1/3 Heif.source, Heif.Mini.expand
+Amendment_2,_6.1/4 Heif.source, Heif.Mini.expand
+Amendment_2,_6.5.1/1 head
+Amendment_2,_6.5.1/2 head
+Amendment_2,_6.5.1/3 Heif.Source.output
+Amendment_2,_6.5.1/4 reader
+Amendment_2,_6.5.1/5 reader
+Amendment_2,_6.5.1/6 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_6.5.1/7 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_6.5.6.1/1 head
+Amendment_2,_6.5.6.1/2 Heif.Property.channelsOf
+Amendment_2,_6.5.6.1/3 Heif.Property.channelsOf
+Amendment_2,_6.5.6.1/4 Heif.Property.channelsOf
+Amendment_2,_6.5.6.1/5 Heif.Property.channelsOf
+Amendment_2,_6.5.6.2/1 head
+Amendment_2,_6.5.6.2/2 Heif.Gen.Iso23008_12.PixelInformationProperty, Heif.Property.channelsOf
+Amendment_2,_6.5.6.3/1 head
+Amendment_2,_6.5.6.3/2 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3/3 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3/4 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3/5 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_6.5.6.3_(2)/1 head
+Amendment_2,_6.5.6.3_(2)/2 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3_(2)/3 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3_(2)/4 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3_(2)/5 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_6.5.6.3_(2)/6 Heif.ChannelInformation
+Amendment_2,_6.5.6.3_(2)/7 reader
+Amendment_2,_6.5.6.3_(2)/8 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3_(2)/9 Heif.Property.channelsOf
+Amendment_2,_6.5.6.3_(2)/10 Heif.Property.of
+Amendment_2,_6.5.6.3_(2)/11 Heif.Property.of
+Amendment_2,_6.5.6.3_(2)/12 Heif.Property.samplingOf
+Amendment_2,_6.5.6.3_(2)/13 Heif.Property.samplingOf
+Amendment_2,_6.5.6.3_(2)/14 reader
+Amendment_2,_6.5.6.3_(2)/15 Heif.Property.samplingOf, Heif.Source.reconstructed
+Amendment_2,_6.5.8.2/1 head
+Amendment_2,_6.5.8.2/2 Heif.Gen.Iso23008_12.AuxiliaryTypeProperty, Heif.Property.of
+Amendment_2,_6.5.10.3/1 reader
+Amendment_2,_6.6.2.3.1/1 reader
+Amendment_2,_O/1 head
+Amendment_2,_O.1/1 reader
+Amendment_2,_O.1/2 reader
+Amendment_2,_O.1/3 Heif.source, Heif.Mini.expand
+Amendment_2,_O.1/4 Heif.source, Heif.Mini.expand
+Amendment_2,_O.1/5 head
+Amendment_2,_O.2.1.1/1 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/2 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/3 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/4 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/5 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/6 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/7 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.1/8 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.2.1.2/1 head
+Amendment_2,_O.2.1.2/2 head
+Amendment_2,_O.2.1.2/3 Heif.source
+Amendment_2,_O.2.1.2/4 head
+Amendment_2,_O.2.1.2/5 Heif.Mini.expand
+Amendment_2,_O.2.1.2/6 Heif.Mini.expand
+Amendment_2,_O.2.1.2/7 Heif.Mini.expand
+Amendment_2,_O.2.1.2/8 Heif.Mini.expand
+Amendment_2,_O.2.1.2/9 Heif.Mini.expand
+Amendment_2,_O.3.1/1 Heif.source
+Amendment_2,_O.3.1/2 reader
+Amendment_2,_O.3.1/3 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.3.2/1 Heif.Gen.Iso23008_12.MinimizedImageBox, Heif.Mini.expand
+Amendment_2,_O.3.3/1 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.3.3/2 out it is for whoever writes a file, and a reader takes any
+Amendment_2,_O.3.3/3 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/4 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/5 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/6 Heif.Mini.pixels
+Amendment_2,_O.3.3/7 Heif.Mini.expand
+Amendment_2,_O.3.3/8 Heif.Mini.pixels
+Amendment_2,_O.3.3/9 Heif.Mini.expand
+Amendment_2,_O.3.3/10 Heif.Mini.expand
+Amendment_2,_O.3.3/11 Heif.Mini.expand
+Amendment_2,_O.3.3/12 Heif.Mini.expand
+Amendment_2,_O.3.3/13 Heif.Mini.expand
+Amendment_2,_O.3.3/14 Heif.Mini.expand
+Amendment_2,_O.3.3/15 Heif.Mini.expand
+Amendment_2,_O.3.3/16 Heif.Mini.expand
+Amendment_2,_O.3.3/17 Heif.Mini.expand
+Amendment_2,_O.3.3/18 Heif.Mini.expand
+Amendment_2,_O.3.3/19 Heif.Mini.expand
+Amendment_2,_O.3.3/20 Heif.Mini.pixels
+Amendment_2,_O.3.3/21 Heif.Mini.turn, Heif.Mini.flip
+Amendment_2,_O.3.3/22 Heif.Mini.expand
+Amendment_2,_O.3.3/23 Heif.Mini.expand
+Amendment_2,_O.3.3/24 Heif.Mini.expand
+Amendment_2,_O.3.3/25 Heif.Mini.pixels
+Amendment_2,_O.3.3/26 Heif.Mini.pixels
+Amendment_2,_O.3.3/27 Heif.Mini.pixels
+Amendment_2,_O.3.3/28 Heif.Mini.pixels
+Amendment_2,_O.3.3/29 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/30 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/31 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/32 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/33 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/34 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/35 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/36 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/37 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/38 Heif.Mini.expand
+Amendment_2,_O.3.3/39 Heif.Mini.expand
+Amendment_2,_O.3.3/40 Heif.Mini.expand
+Amendment_2,_O.3.3/41 Heif.Mini.expand
+Amendment_2,_O.3.3/42 Heif.Mini.expand
+Amendment_2,_O.3.3/43 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/44 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/45 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/46 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/47 Heif.Mini.typesOf, Heif.Mini.expand
+Amendment_2,_O.3.3/48 Heif.Mini.expand
+Amendment_2,_O.3.3/49 Heif.Mini.expand
+Amendment_2,_O.3.3/50 Heif.Mini.expand
+Amendment_2,_O.3.3/51 Heif.Mini.expand
+Amendment_2,_O.3.3/52 Heif.Mini.expand
+Amendment_2,_O.3.3/53 Heif.Mini.expand
+Amendment_2,_O.3.3/54 Heif.Mini.expand
+Amendment_2,_O.3.3/55 Heif.Mini.expand
+Amendment_2,_O.3.3/56 Heif.Mini.expand
+Amendment_2,_O.3.3/57 Heif.Mini.pixels
+Amendment_2,_O.3.3/58 Heif.Mini.pixels
+Amendment_2,_O.3.3/59 Heif.Mini.pixels
+Amendment_2,_O.3.3/60 Heif.Mini.pixels
+Amendment_2,_O.3.3/61 Heif.Mini.pixels
+Amendment_2,_O.3.3/62 Heif.Mini.pixels
+Amendment_2,_O.3.3/63 Heif.Mini.pixels
+Amendment_2,_O.3.3/64 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/65 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/66 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/67 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/68 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/69 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/70 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/71 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/72 Heif.Mini.bitsOf
+Amendment_2,_O.3.3/73 Heif.Mini.expand
+Amendment_2,_O.3.3/74 Heif.Mini.expand
+Amendment_2,_O.3.3/75 Heif.Mini.expand
+Amendment_2,_O.3.3/76 Heif.Mini.expand
+Amendment_2,_O.3.3/77 Heif.Mini.expand
+Amendment_2,_O.3.3/78 Heif.Mini.expand
+Amendment_2,_O.3.3/79 Heif.Mini.expand
+Amendment_2,_O.3.3/80 Heif.Mini.expand
+Amendment_2,_O.3.3/81 Heif.Mini.expand
+Amendment_2,_O.3.3/82 Heif.Mini.expand
+Amendment_2,_O.3.3/83 Heif.Mini.expand
+Amendment_2,_O.3.3/84 Heif.Mini.expand
+Amendment_2,_O.3.3/85 Heif.Mini.expand
+Amendment_2,_O.3.3/86 Heif.Mini.expand
+Amendment_2,_O.3.3/87 Heif.Mini.expand
+Amendment_2,_O.3.3/88 Heif.Mini.expand
+Amendment_2,_O.3.3/89 Heif.Mini.expand
+Amendment_2,_O.3.3/90 Heif.Mini.expand
+Amendment_2,_O.3.3/91 Heif.Mini.expand
+Amendment_2,_O.3.3/92 Heif.Mini.expand
+Amendment_2,_O.3.3/93 Heif.Mini.expand
+Amendment_2,_O.3.3/94 Heif.Mini.expand
+Amendment_2,_O.3.3/95 Heif.Mini.expand
+Amendment_2,_O.3.3/96 Heif.Mini.expand
+Amendment_2,_O.3.3/97 Heif.Mini.expand
+Amendment_2,_O.3.3/98 Heif.Mini.expand
+Amendment_2,_O.3.3/99 Heif.Mini.expand
+Amendment_2,_O.3.3/100 Heif.Mini.expand
+Amendment_2,_O.3.3/101 Heif.Mini.expand
+Amendment_2,_O.3.3/102 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/103 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/104 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/105 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/106 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/107 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/108 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/109 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/110 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/111 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/112 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/113 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/114 Heif.Mini.expand
+Amendment_2,_O.3.3/115 Heif.Mini.expand
+Amendment_2,_O.3.3/116 Heif.Mini.expand
+Amendment_2,_O.3.3/117 Heif.Mini.expand
+Amendment_2,_O.3.3/118 Heif.Mini.expand
+Amendment_2,_O.3.3/119 Heif.Mini.expand
+Amendment_2,_O.3.3/120 Heif.Mini.expand
+Amendment_2,_O.3.3/121 Heif.Mini.expand
+Amendment_2,_O.3.3/122 Heif.Mini.expand
+Amendment_2,_O.3.3/123 Heif.Mini.expand
+Amendment_2,_O.3.3/124 Heif.Mini.expand
+Amendment_2,_O.3.3/125 Heif.Mini.expand
+Amendment_2,_O.3.3/126 Heif.Mini.expand
+Amendment_2,_O.3.3/127 Heif.Mini.expand
+Amendment_2,_O.3.3/128 Heif.Mini.expand
+Amendment_2,_O.3.3/129 Heif.Mini.expand
+Amendment_2,_O.3.3/130 Heif.Mini.expand
+Amendment_2,_O.3.3/131 Heif.Mini.expand
+Amendment_2,_O.3.3/132 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/133 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/134 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/135 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/136 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/137 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/138 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/139 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/140 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/141 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/142 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/143 Heif.Mini.bodies, Heif.Mini.expand
+Amendment_2,_O.3.3/144 Heif.Mini.expand
+Amendment_2,_O.3.3/145 Heif.Mini.expand
+Amendment_2,_O.3.3/146 Heif.Mini.expand
+Amendment_2,_O.3.3/147 Heif.Mini.expand
+Amendment_2,_O.3.3/148 Heif.Mini.expand
+Amendment_2,_O.3.3/149 Heif.Mini.expand
+Amendment_2,_O.3.3/150 Heif.Mini.expand
+Amendment_2,_O.3.3/151 Heif.Mini.expand
+Amendment_2,_O.3.3/152 Heif.Mini.expand
+Amendment_2,_O.3.3/153 Heif.Mini.expand
+Amendment_2,_O.3.3/154 Heif.Mini.expand
+Amendment_2,_O.3.3/155 Heif.Mini.expand
+Amendment_2,_O.3.3/156 Heif.Mini.expand
+Amendment_2,_O.3.3/157 Heif.Mini.expand
+Amendment_2,_O.3.3/158 Heif.Mini.expand
+Amendment_2,_O.3.3/159 Heif.Mini.expand
+Amendment_2,_O.3.3/160 Heif.Mini.expand
+Amendment_2,_O.3.3/161 Heif.Mini.expand
+Amendment_2,_O.3.3/162 Heif.Mini.expand
+Amendment_2,_O.3.3/163 Heif.Mini.expand
+Amendment_2,_O.3.3/164 Heif.Mini.expand
+Amendment_2,_O.3.3/165 Heif.Mini.expand
+Amendment_2,_O.3.3/166 Heif.Mini.expand
+Amendment_2,_O.3.3/167 Heif.Mini.expand
+Amendment_2,_O.3.3/168 Heif.Mini.expand
+Amendment_2,_O.3.3/169 Heif.Mini.expand
+Amendment_2,_O.3.3/170 Heif.Mini.expand
+Amendment_2,_O.3.3/171 Heif.Mini.expand
+Amendment_2,_O.3.3/172 Heif.Mini.expand
+Amendment_2,_O.3.3/173 Heif.Mini.expand
+Amendment_2,_O.3.3/174 Heif.Mini.expand
+Amendment_2,_O.3.3/175 Heif.Mini.expand
+Amendment_2,_O.3.3/176 Raster.Sdl.Class.read
+Amendment_2,_O.3.3/177 Raster.Sdl.Class.read
+Amendment_2,_O.3.3/178 Heif.Mini.expand
+Amendment_2,_O.3.3/179 Heif.Mini.expand
+Amendment_2,_O.3.3/180 Heif.Mini.expand
+Amendment_2,_O.3.3/181 Heif.Mini.expand
+Amendment_2,_O.3.3/182 Heif.Mini.expand
+Amendment_2,_O.3.3/183 Heif.Mini.expand
+Amendment_2,_O.3.3/184 Heif.Mini.expand
+Amendment_2,_O.3.3/185 Heif.Mini.expand
+Amendment_2,_O.3.3/186 Heif.Mini.expand
+Amendment_2,_O.3.3/187 Heif.Mini.expand
+Amendment_2,_O.3.3/188 Heif.Mini.expand
+Amendment_2,_O.3.3/189 Heif.Mini.expand
+Amendment_2,_O.3.3/190 Heif.Mini.expand
+Amendment_2,_O.3.3/191 Heif.Mini.expand
+Amendment_2,_O.3.3/192 Heif.Mini.expand
+Amendment_2,_O.3.3/193 Heif.Mini.expand
+Amendment_2,_O.3.3/194 Heif.Mini.expand
+Amendment_2,_O.3.3/195 Heif.Mini.expand
+Amendment_2,_O.3.3/196 Heif.Mini.expand
+Amendment_2,_O.3.3/197 Heif.Mini.expand
+Amendment_2,_O.3.3/198 Heif.Mini.expand
+Amendment_2,_O.3.3/199 Heif.Mini.expand
+Amendment_2,_O.3.3/200 Heif.Mini.expand
+Amendment_2,_O.4/1 reader
+Amendment_2,_O.4/2 Heif.source, Heif.Mini.expand
+Amendment_2,_O.4/3 Heif.source, Heif.Mini.expand
+Amendment_2,_O.4/4 reader
+Amendment_2,_O.4/5 reader
+Amendment_2,_O.4/6 reader
+Amendment_2,_O.4/7 reader
+Amendment_2,_O.4/8 head
+Amendment_2,_O.4.1/1 Heif.Mini.expand
+Amendment_2,_O.4.2/1 Heif.Mini.expand
+Amendment_2,_O.4.3/1 Heif.Mini.expand
+Amendment_2,_O.4.3/2 Heif.Mini.expand
+Amendment_2,_O.4.3/3 Heif.Mini.expand
+Amendment_2,_O.4.3/4 Heif.Mini.expand
+Amendment_2,_O.4.3/5 Heif.Mini.expand
+Amendment_2,_O.4.3/6 Heif.Mini.expand
+Amendment_2,_O.4.3/7 Heif.Mini.expand
+Amendment_2,_O.4.3/8 Heif.Mini.expand
+Amendment_2,_O.4.3/9 Heif.Mini.expand
+Amendment_2,_O.4.3/10 Heif.Mini.expand
+Amendment_2,_O.4.3/11 Heif.Mini.expand
+Amendment_2,_O.4.3/12 Heif.Mini.expand
+Amendment_2,_O.4.3/13 Heif.Mini.expand
+Amendment_2,_O.4.3/14 Heif.Mini.expand
+Amendment_2,_O.4.3/15 Heif.Mini.expand
+Amendment_2,_O.4.4/1 Heif.Mini.expand
+Amendment_2,_O.4.4/2 Heif.Mini.expand
+Amendment_2,_O.4.4/3 Heif.Mini.expand
+Amendment_2,_O.4.4/4 Heif.Mini.expand
+Amendment_2,_O.4.4/5 Heif.Mini.expand
+Amendment_2,_O.4.4/6 Heif.Mini.expand
+Amendment_2,_O.4.4/7 Heif.Mini.expand
+Amendment_2,_O.4.4/8 Heif.Mini.expand
+Amendment_2,_O.4.4/9 Heif.Mini.expand
+Amendment_2,_O.4.5/1 Heif.Mini.expand
+Amendment_2,_O.4.5/2 Heif.Mini.expand
+Amendment_2,_O.4.6/1 Heif.Mini.expand
+Amendment_2,_O.4.6/2 Heif.Mini.expand
+Amendment_2,_O.4.6/3 Heif.Mini.expand
+Amendment_2,_O.4.6/4 Heif.Mini.expand
+Amendment_2,_O.4.6/5 Heif.Mini.expand
+Amendment_2,_O.4.6/6 Heif.Mini.expand
+Amendment_2,_O.4.6/7 Heif.Mini.expand
+Amendment_2,_O.4.6/8 Heif.Mini.expand
+Amendment_2,_O.4.6/9 Heif.Mini.expand
+Amendment_2,_O.4.6/10 Heif.Mini.expand
+Amendment_2,_O.4.6/11 Heif.Mini.expand
+Amendment_2,_O.4.6/12 Heif.Mini.expand
+Amendment_2,_O.4.6/13 Heif.Mini.expand
+Amendment_2,_O.4.6/14 Heif.Mini.expand
+Amendment_2,_O.4.6/15 Heif.Mini.expand
+Amendment_2,_O.4.6/16 Heif.Mini.expand
+Amendment_2,_O.4.6/17 Heif.Mini.expand
+Amendment_2,_O.4.6/18 Heif.Mini.expand
+Amendment_2,_O.4.6/19 Heif.Mini.expand
+Amendment_2,_O.4.6/20 Heif.Mini.expand
+Amendment_2,_O.4.6/21 Heif.Mini.expand
+Amendment_2,_O.4.6/22 Heif.Mini.expand
+Amendment_2,_O.4.6/23 Heif.Mini.expand
+Amendment_2,_O.4.6/24 Heif.Mini.expand
+Amendment_2,_O.4.6/25 Heif.Mini.expand
+Amendment_2,_O.4.6/26 Heif.Mini.expand
+Amendment_2,_O.4.6/27 Heif.Mini.expand
+Amendment_2,_O.4.6/28 Heif.Mini.expand
+Amendment_2,_O.4.6/29 Heif.Mini.expand
+Amendment_2,_O.4.6/30 Heif.Mini.expand
+Amendment_2,_O.4.6/31 Heif.Mini.expand
+Amendment_2,_O.4.6/32 Heif.Mini.expand
+Amendment_2,_O.4.6/33 Heif.Mini.expand
+Amendment_2,_O.4.6/34 Heif.Mini.expand
+Amendment_2,_O.4.6/35 Heif.Mini.expand
+Amendment_2,_O.4.6/36 Heif.Mini.expand
+Amendment_2,_O.4.6/37 Heif.Mini.expand
+Amendment_2,_O.4.6/38 Heif.Mini.expand
+Amendment_2,_O.4.6/39 Heif.Mini.expand
+Amendment_2,_O.4.6/40 Heif.Mini.expand
+Amendment_2,_O.4.6/41 Heif.Mini.expand
+Amendment_2,_O.4.6/42 Heif.Mini.expand
+Amendment_2,_O.4.6/43 Heif.Mini.expand
+Amendment_2,_O.4.6/44 Heif.Mini.expand
+Amendment_2,_O.4.6/45 Heif.Mini.expand
+Amendment_2,_O.4.6/46 Heif.Mini.expand
+Amendment_2,_O.4.6/47 Heif.Mini.expand
+Amendment_2,_O.4.6/48 Heif.Mini.expand
+Amendment_2,_O.4.7.1/1 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/2 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/3 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/4 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/5 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/6 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/7 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/8 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/9 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/10 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/11 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/12 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/13 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/14 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/15 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/16 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/17 Heif.Mini.bitsOf
+Amendment_2,_O.4.7.1/18 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/19 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/20 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/21 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/22 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/23 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/24 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/25 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/26 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/27 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/28 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/29 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/30 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/31 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/32 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/33 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/34 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/35 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/36 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/37 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/38 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/39 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/40 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/41 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/42 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/43 Heif.Mini.pixels
+Amendment_2,_O.4.7.1/44 Heif.Mini.pixels
+Amendment_2,_O.4.7.2/1 Heif.Mini.expand
+Amendment_2,_O.4.7.2/2 Heif.Mini.expand
+Amendment_2,_O.4.7.2/3 Heif.Mini.expand
+Amendment_2,_O.4.7.2/4 Heif.Mini.expand
+Amendment_2,_O.4.7.2/5 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.2/6 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.2/7 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.2/8 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.2/9 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.2/10 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.3/1 Heif.Mini.expand
+Amendment_2,_O.4.7.3/2 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.3/3 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.3/4 Heif.Mini.expand
+Amendment_2,_O.4.7.3/5 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.3/6 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.3/7 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.3/8 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.3/9 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.3/10 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.4/1 Heif.Mini.expand
+Amendment_2,_O.4.7.4/2 Heif.Mini.expand
+Amendment_2,_O.4.7.4/3 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.4/4 Heif.Mini.expand
+Amendment_2,_O.4.7.4/5 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.4/6 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.4/7 Heif.Mini.expand, Heif.Mini.pixels
+Amendment_2,_O.4.7.4/8 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.4/9 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.7.4/10 Heif.Mini.expand, Heif.Mini.bitsOf
+Amendment_2,_O.4.8/1 Heif.Mini.expand
+Amendment_2,_O.4.8/2 Heif.Mini.expand
+Amendment_2,_O.4.8/3 Heif.Mini.expand
+Amendment_2,_O.4.8/4 Heif.Mini.expand
+Amendment_2,_O.4.9/1 Heif.Mini.expand
+Amendment_2,_O.4.9/2 Heif.Mini.expand
+Amendment_2,_O.4.9/3 Heif.Mini.expand
+Amendment_2,_O.4.9/4 Heif.Mini.expand
+Amendment_2,_O.4.9/5 Heif.Mini.expand
+Amendment_2,_O.4.9/6 Heif.Mini.expand
+Amendment_2,_O.4.9/7 Heif.Mini.expand
+Amendment_2,_O.4.9/8 Heif.Mini.expand
+Amendment_2,_O.4.10/1 Heif.Mini.expand
+Amendment_2,_O.4.10/2 Heif.Mini.expand

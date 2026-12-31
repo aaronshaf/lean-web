@@ -1,0 +1,284 @@
+001-plain.avif	64x64 red green blue white
+002-hidden.avif	64x64 red green blue white
+003-no-primary.avif	refused
+004-other-handler.avif	refused
+005-idat.avif	64x64 red green blue white
+006-extents.avif	64x64 red green blue white
+007-iloc-0.avif	64x64 red green blue white
+008-iloc-2-wide.avif	64x64 red green blue white
+009-of-an-item.avif	refused
+010-data-here.avif	64x64 red green blue white
+011-data-elsewhere.avif	64x64 red green blue white
+012-protected.avif	64x64 red green blue white
+013-brand-mif1-major.avif	64x64 red green blue white
+014-brand-no-miaf.avif	64x64 red green blue white
+015-brand-only-major.avif	64x64 red green blue white
+016-brand-no-avif.avif	refused
+017-brand-avio.avif	refused
+018-brand-heic.avif	refused
+019-brand-heic-avif.avif	64x64 red green blue white
+020-irot-0.avif	64x64 red green blue white
+021-irot-1.avif	64x64 green white red blue
+022-irot-2.avif	64x64 white blue green red
+023-irot-3.avif	64x64 blue red white green
+024-imir-0.avif	64x64 blue white red green
+025-imir-1.avif	64x64 green red white blue
+026-irot-imir.avif	64x64 red blue green white
+027-imir-irot.avif	64x64 red blue green white
+028-irot-twice.avif	64x64 green white red blue
+029-irot-not-essential.avif	refused
+030-clap.avif	32x32 red red red red
+031-clap-off-middle.avif	64x64 red green blue white
+032-clap-fraction.avif	64x64 red green blue white
+033-clap-outside.avif	64x64 red green blue white
+034-clap-odd.avif	64x64 red green blue white
+035-clap-irot-imir.avif	32x64 green green red red
+036-irot-clap.avif	32x32 red red red red
+037-iscl.avif	refused
+038-iscl-not-essential.avif	64x64 red green blue white
+039-pasp.avif	64x64 red green blue white
+040-pasp-essential.avif	64x64 red green blue white
+041-wipe.avif	refused
+042-zoom.avif	refused
+043-fade.avif	refused
+044-splt.avif	refused
+045-unknown-essential.avif	refused
+046-unknown.avif	64x64 red green blue white
+047-rref.avif	refused
+048-no-ispe.avif	refused
+049-no-pixi.avif	64x64 red green blue white
+050-no-av1c.avif	refused
+051-ispe-smaller.avif	32x32 red green blue white
+052-ispe-larger.avif	128x128 red green blue white
+053-pixi-10.avif	refused
+054-pixi-1.avif	64x64 red green blue white
+055-no-colr.avif	64x64 red green blue white
+056-colr-bt709.avif	64x64 #ff1900 #00d800 #000fff white
+057-colr-limited.avif	64x64 red green blue white
+058-colr-p3.avif	64x64 red green blue white
+059-colr-gamma.avif	64x64 yellow cyan magenta #bbbbbb
+060-colr-gbr.avif	64x64 clear clear clear clear
+061-rloc.avif	64x64 red green blue white
+062-clli.avif	64x64 red green blue white
+063-altt.avif	64x64 red green blue white
+064-udes.avif	64x64 red green blue white
+065-alpha.avif	64x64 red green/128 blue/64 clear
+066-alpha-hevc.avif	64x64 red green/128 blue/64 clear
+067-alpha-other-name.avif	64x64 red green blue white
+068-alpha-not-hidden.avif	64x64 red green/128 blue/64 clear
+069-alpha-smaller.avif	64x64 clear clear clear clear
+070-alpha-in-color.avif	64x64 red/226 green/179 blue/105 white/127
+071-alpha-premultiplied.avif	64x64 red/128 green/128 blue/128 white/128
+072-alpha-half.avif	64x64 red/128 green/128 blue/128 white/128
+073-alpha-irot.avif	refused
+074-both-irot.avif	64x64 green/128 clear red blue/64
+075-depth.avif	64x64 red green blue white
+076-thumbnail.avif	64x64 red green blue white
+077-exif.avif	64x64 red green blue white
+078-xmp.avif	64x64 red green blue white
+079-iden.avif	64x64 green white red blue
+080-grid.avif	128x64 #52d212 #33f4b3 white #a564a4
+081-grid-mdat.avif	128x64 #52d212 #33f4b3 white #a564a4
+082-grid-down.avif	64x128 #3300b1 #d9ffda #e121a0 #529292
+083-grid-trimmed.avif	100x50 red yellow blue magenta
+084-grid-irot.avif	64x128 #caff4c #d91ad8 #ad2d00 #0608c5
+085-grid-tile-irot.avif	128x64 #52d212 #33f4b3 white #a564a4
+086-grid-of-one.avif	64x64 red green blue white
+087-grid-twice-the-same.avif	refused
+088-grid-of-grids.avif	refused
+089-grid-alpha.avif	128x64 #54d314/76 #33f3b3/150 white/29 #a564a4
+090-grid-alpha-grid.avif	128x64 #52d112/128 #34f3b3/128 clear #a564a3/128
+091-iovl.avif	96x96 red black black gray
+094-sato-average.avif	64x64 clear clear clear clear
+095-sato-16.avif	64x64 red green blue white
+096-tili.avif	refused
+097-cfen.avif	refused
+098-altr-unknown-first.avif	64x64 yellow cyan magenta gray
+099-altr-first.avif	64x64 yellow cyan magenta gray
+100-group-ster.avif	64x64 red green blue white
+101-group-brst.avif	64x64 red green blue white
+102-group-eqiv.avif	64x64 red green blue white
+103-group-tsyn.avif	64x64 red green blue white
+104-group-iaug.avif	64x64 red green blue white
+105-group-aebr.avif	64x64 red green blue white
+106-group-wbbr.avif	64x64 red green blue white
+107-group-fobr.avif	64x64 red green blue white
+108-group-afbr.avif	64x64 red green blue white
+109-group-dobr.avif	64x64 red green blue white
+110-group-albc.avif	64x64 red green blue white
+111-group-favc.avif	64x64 red green blue white
+112-group-pano.avif	64x64 red green blue white
+113-group-slid.avif	64x64 red green blue white
+114-group-prgr.avif	64x64 red green blue white
+115-group-cmex.avif	64x64 red green blue white
+116-region.avif	64x64 red green blue white
+117-mask.avif	64x64 red green blue white
+118-text.avif	64x64 red green blue white
+119-jpeg.avif	refused
+120-mini.avif	64x64 red green blue white
+121-mini-turned.avif	64x64 blue red white green
+122-mini-alpha.avif	64x64 red green/128 blue/64 clear
+123-layers.avif	64x64 yellow cyan magenta gray
+124-lsel-0.avif	64x64 red green blue white
+125-lsel-1.avif	64x64 yellow cyan magenta gray
+126-lsel-all.avif	64x64 yellow cyan magenta gray
+127-a1op.avif	64x64 yellow cyan magenta gray
+128-a1op-1.avif	64x64 red green blue white
+129-has-crtt.avif	64x64 red green blue white
+130-needs-crtt.avif	refused
+131-has-mdft.avif	64x64 red green blue white
+132-needs-mdft.avif	refused
+133-has-aebr.avif	64x64 red green blue white
+134-needs-aebr.avif	refused
+135-has-wbbr.avif	64x64 red green blue white
+136-needs-wbbr.avif	refused
+137-has-fobr.avif	64x64 red green blue white
+138-needs-fobr.avif	refused
+139-has-afbr.avif	64x64 red green blue white
+140-needs-afbr.avif	refused
+141-has-dobr.avif	64x64 red green blue white
+142-needs-dobr.avif	refused
+143-has-pano.avif	64x64 red green blue white
+144-needs-pano.avif	refused
+145-has-subs.avif	64x64 red green blue white
+146-needs-subs.avif	refused
+147-has-tols.avif	64x64 red green blue white
+148-needs-tols.avif	refused
+149-has-stpe.avif	64x64 red green blue white
+150-needs-stpe.avif	refused
+151-has-ssld.avif	64x64 red green blue white
+152-needs-ssld.avif	refused
+153-has-amve.avif	64x64 red green blue white
+154-needs-amve.avif	refused
+155-has-cclv.avif	64x64 red green blue white
+156-needs-cclv.avif	refused
+157-has-prdi.avif	64x64 red green blue white
+158-needs-prdi.avif	refused
+159-has-sstr.avif	64x64 red green blue white
+160-needs-sstr.avif	refused
+161-has-cmex.avif	64x64 red green blue white
+162-needs-cmex.avif	refused
+163-has-cmin.avif	64x64 red green blue white
+164-needs-cmin.avif	refused
+165-has-mskC.avif	64x64 red green blue white
+166-needs-mskC.avif	refused
+167-has-cexg.avif	64x64 red green blue white
+168-needs-cexg.avif	refused
+169-has-dadj.avif	64x64 red green blue white
+170-needs-dadj.avif	refused
+171-has-stag.avif	64x64 red green blue white
+172-needs-stag.avif	refused
+173-has-reve.avif	64x64 red green blue white
+174-needs-reve.avif	refused
+175-has-ndwt.avif	64x64 red green blue white
+176-needs-ndwt.avif	refused
+177-has-tilC.avif	64x64 red green blue white
+178-needs-tilC.avif	refused
+179-has-clli-essential.avif	64x64 red green blue white
+180-needs-clli-essential.avif	64x64 red green blue white
+181-has-mdcv.avif	64x64 red green blue white
+182-needs-mdcv.avif	refused
+183-pq.avif	64x64 red green blue white
+184-pq-clli-400.avif	64x64 red green blue white
+185-pq-clli-4000.avif	64x64 red green blue white
+186-pq-mdcv-400.avif	64x64 red green blue white
+187-pq-mdcv-4000.avif	64x64 red green blue white
+188-pq-ndwt.avif	64x64 red green blue white
+189-type-hvc1.avif	refused
+190-type-lhv1.avif	refused
+191-type-avc1.avif	refused
+192-type-vvc1.avif	refused
+193-type-evc1.avif	refused
+194-type-j2k1.avif	refused
+195-type-unci.avif	refused
+196-type-mski.avif	refused
+197-type-rgan.avif	refused
+198-refers-base.avif	64x64 red green blue white
+199-refers-pred.avif	64x64 red green blue white
+200-refers-exbl.avif	64x64 red green blue white
+201-refers-evir.avif	64x64 red green blue white
+202-refers-drgn.avif	64x64 red green blue white
+203-refers-tbas.avif	64x64 red green blue white
+204-refers-font.avif	64x64 red green blue white
+205-integrity.avif	64x64 red green blue white
+206-brand-with-MiPr.avif	64x64 red green blue white
+207-brand-with-MiAn.avif	64x64 red green blue white
+208-brand-with-MiBu.avif	64x64 red green blue white
+209-brand-with-MiAB.avif	64x64 red green blue white
+210-brand-with-MiAC.avif	64x64 red green blue white
+211-brand-with-MiCm.avif	64x64 red green blue white
+212-brand-with-MiHB.avif	64x64 red green blue white
+213-brand-with-MiHA.avif	64x64 red green blue white
+214-brand-with-MiHE.avif	64x64 red green blue white
+215-brand-with-MA1A.avif	64x64 red green blue white
+216-brand-with-1pic.avif	64x64 red green blue white
+217-brand-with-mif2.avif	64x64 red green blue white
+218-brand-with-pred.avif	64x64 red green blue white
+219-brand-with-msf1.avif	64x64 red green blue white
+220-brand-with-avis.avif	refused
+221-seq.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+222-seq-avif-major.avif	64x64 yellow cyan magenta gray
+223-seq-without-items.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+224-seq-only-avif.avif	64x64 yellow cyan magenta gray
+225-seq-vide.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+226-seq-no-ccst.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+227-seq-refs.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+228-seq-turned.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+229-seq-mirrored.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+230-seq-clap.avif	32x32 red red red red; frames red yellow red, repeated for ever
+231-seq-pasp.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+232-seq-irot.avif	64x64 green white red blue; frames green cyan green, repeated for ever
+233-seq-once.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+234-seq-twice.avif	64x64 red green blue white; frames red yellow red, repeated 1 times
+235-seq-two-and-a-half.avif	64x64 red green blue white; frames red yellow red, repeated 2 times
+236-seq-for-ever.avif	64x64 red green blue white; frames red yellow red, repeated 477218592 times
+237-seq-back.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+238-seq-back-for-ever.avif	refused
+239-seq-empty-edit.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+240-seq-part.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+241-seq-slow.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+242-seq-gallery.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+243-seq-alpha.avif	64x64 red green/128 blue/64 clear; frames red yellow/128 red, repeated for ever
+244-seq-depth.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+245-seq-alpha-by-pict.avif	64x64 red green/128 blue/64 clear; frames red yellow/128 red, repeated for ever
+246-seq-alpha-longer.avif	refused
+247-seq-prem.avif	64x64 red green/128 blue/64 clear; frames red yellow/128 red, repeated for ever
+248-seq-thumbnail.avif	64x64 yellow cyan magenta gray; frames yellow yellow yellow, repeated for ever
+249-seq-two-tracks.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+250-seq-off.avif	64x64 yellow cyan magenta gray; frames yellow yellow yellow, repeated for ever
+251-needs-rloc.avif	refused
+252-needs-altt.avif	refused
+253-needs-udes.avif	refused
+254-seq-thumbnail-first.avif	64x64 yellow cyan magenta gray; frames yellow yellow yellow, repeated for ever
+255-seq-metadata-first.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+256-altr-of-a-track.avif	64x64 yellow cyan magenta gray
+257-seq-as-video.avif	64x64 red green blue white; frames red yellow red, repeated for ever
+258-exif-only-pixels.avif	64x64 red green blue white
+259-seq-in-fragments.avif	64x64 red green blue white
+260-unknown-boxes.avif	64x64 red green blue white
+261-pixi-flags.avif	64x64 red green blue white
+262-pixi-flags-other-subsampling.avif	refused
+263-pixi-flags-names.avif	64x64 red green blue white
+264-pixi-other-depths.avif	refused
+265-pixi-zero.avif	refused
+266-xml.avif	64x64 red green blue white
+267-binary-xml.avif	64x64 red green blue white
+268-more-metadata.avif	64x64 red green blue white
+269-dref-elsewhere.avif	64x64 red green blue white
+270-fill-crop.avif	64x64 red green blue white
+271-seq-one-picture-of-three.avif	64x64 red green blue white; frames red yellow red, repeated 0 times
+272-brand-mif2-alone.avif	refused
+273-brand-mif1-and-ma1b.avif	refused
+274-item-by-address.avif	64x64 red green blue white
+275-has-brnd.avif	64x64 red green blue white
+276-needs-brnd.avif	refused
+277-has-hdlp.avif	64x64 red green blue white
+278-needs-hdlp.avif	refused
+279-t35.avif	64x64 red green blue white
+280-group-stem.avif	64x64 red green blue white
+281-group-pymd.avif	64x64 red green blue white
+282-group-rgpa.avif	64x64 red green blue white
+283-pq-cclv.avif	64x64 red green blue white
+284-pq-amve.avif	64x64 red green blue white
+285-pq-reve.avif	64x64 red green blue white
+2 of the 285 have no answer of this browser yet.

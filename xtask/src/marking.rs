@@ -41,7 +41,7 @@ use crate::cli::{Args, Verdict};
 use crate::coverage::{self, grouped};
 use crate::generate;
 use crate::repo::Repo;
-use crate::seen::{self, range};
+use crate::seen::{self, is_range, range};
 
 /// What leaves a sentence open that somebody has looked at.
 const OPEN: &str = "?";
@@ -246,7 +246,7 @@ impl Rules {
             let (_, mark) = split(&format!("{name}\t{rest}"), "\t")?;
             if let Some(start) = name.strip_suffix('*') {
                 self.starts.push((at, start.to_string(), mark));
-            } else if name.contains("..") || name.contains(',') {
+            } else if is_range(name) {
                 let names = range(name).with_context(|| format!("`{name}` is no range"))?;
                 self.names.extend(names.iter().map(|name| (name.clone(), (at, mark.clone()))));
                 self.ranges.push((at, name.to_string(), names));
@@ -675,6 +675,13 @@ steps\talgorithm\ta table\t-\tTo open a box
         );
         // A list without a range, in a section whose number has a point.
         assert_eq!(of("1.10/1,2 R\n"), ["1.10/1 reader", "1.10/2 reader"]);
+        // The section of an amendment has a comma in its name.
+        let names = |name: &str| range(name).unwrap_or_default();
+        assert!(
+            !is_range("Amendment_1,_6.4.5/2") && is_range("Amendment_1,_6.4.5/2,4") && is_range("5.3/4..9")
+        );
+        assert_eq!(names("Amendment_1,_6.4.5/2..3"), ["Amendment_1,_6.4.5/2", "Amendment_1,_6.4.5/3"]);
+        assert_eq!(names("Amendment_2,_O.1/1,4"), ["Amendment_2,_O.1/1", "Amendment_2,_O.1/4"]);
         // The beginning of a number is no number.
         assert_eq!(of("1.1* R\n"), ["1.1/1 reader", "1.1/2 reader"]);
         // Words are those of prose, unless the rule says that it is for the others.

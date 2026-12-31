@@ -1,0 +1,285 @@
+001-plain.avif	HEIF 6.2, AVIF 2.1	red, green, blue, white
+002-hidden.avif	HEIF 6.4.2	the same, or nothing if a hidden primary item is refused
+003-no-primary.avif	14496-12 8.11.4	nothing
+004-other-handler.avif	HEIF 6.2	nothing if the handler has to be `pict`
+005-idat.avif	14496-12 8.11.3	the same: data in the meta box
+006-extents.avif	14496-12 8.11.3	the same: data in three pieces
+007-iloc-0.avif	14496-12 8.11.3	the same: version 0
+008-iloc-2-wide.avif	14496-12 8.11.3, 8.11.6	the same: numbers of items with 32 bits
+009-of-an-item.avif	14496-12 8.11.3	the same: data of another item
+010-data-here.avif	14496-12 8.7.2	the same: a reference to data in the same file
+011-data-elsewhere.avif	14496-12 8.7.2	nothing: the data is in another file
+012-protected.avif	14496-12 8.11.5	nothing: the item is protected
+013-brand-mif1-major.avif	HEIF 10, AVIF 6	the same if these brands are enough
+014-brand-no-miaf.avif	HEIF 10, AVIF 6	the same if these brands are enough
+015-brand-only-major.avif	HEIF 10, AVIF 6	the same if these brands are enough
+016-brand-no-avif.avif	HEIF 10, AVIF 6	the same if these brands are enough
+017-brand-avio.avif	HEIF 10, AVIF 6	the same if these brands are enough
+018-brand-heic.avif	HEIF 10, AVIF 6	the same if these brands are enough
+019-brand-heic-avif.avif	HEIF 10, AVIF 6	the same if these brands are enough
+020-irot-0.avif	HEIF 6.5.10	turned
+021-irot-1.avif	HEIF 6.5.10	turned
+022-irot-2.avif	HEIF 6.5.10	turned
+023-irot-3.avif	HEIF 6.5.10	turned
+024-imir-0.avif	HEIF 6.5.12	mirrored
+025-imir-1.avif	HEIF 6.5.12	mirrored
+026-irot-imir.avif	HEIF 6.3	turned, then mirrored
+027-imir-irot.avif	HEIF 6.3	mirrored, then turned
+028-irot-twice.avif	HEIF 6.3	turned by two quarters
+029-irot-not-essential.avif	HEIF 6.5.1	turned
+030-clap.avif	HEIF 6.5.9	red alone, 32 by 32
+031-clap-off-middle.avif	HEIF 6.5.9	white alone, 32 by 32
+032-clap-fraction.avif	HEIF 6.5.9	31.5 by 31.5
+033-clap-outside.avif	HEIF 6.5.9	nothing, or uncut
+034-clap-odd.avif	MIAF 7.3.6.7	31 by 31 from 1, 1
+035-clap-irot-imir.avif	HEIF 6.3, MIAF 7.3.6.7	cut, turned, mirrored
+036-irot-clap.avif	HEIF 6.3	turned, then cut
+037-iscl.avif	HEIF 6.5.13	32 by 96
+038-iscl-not-essential.avif	HEIF 6.5.13	32 by 96, or 64 by 64
+039-pasp.avif	HEIF 6.5.4	twice as wide
+040-pasp-essential.avif	HEIF 6.5.4	twice as wide
+041-wipe.avif	HEIF 6.5.30 to 6.5.33	nothing if the essential property isn't known
+042-zoom.avif	HEIF 6.5.30 to 6.5.33	nothing if the essential property isn't known
+043-fade.avif	HEIF 6.5.30 to 6.5.33	nothing if the essential property isn't known
+044-splt.avif	HEIF 6.5.30 to 6.5.33	nothing if the essential property isn't known
+045-unknown-essential.avif	HEIF 6.5.1, 14496-12 8.11.14	nothing
+046-unknown.avif	HEIF 6.5.1	the same
+047-rref.avif	HEIF 6.5.17	the same, or nothing if the property isn't known
+048-no-ispe.avif	HEIF 6.5.3	nothing
+049-no-pixi.avif	MIAF 7.3.6.6	the same
+050-no-av1c.avif	AVIF 2.2.1	nothing
+051-ispe-smaller.avif	HEIF 6.5.3, AVIF 2.1	nothing, or a picture of another size
+052-ispe-larger.avif	HEIF 6.5.3, AVIF 2.1	nothing, or a picture of another size
+053-pixi-10.avif	HEIF 6.5.6	nothing, or the same
+054-pixi-1.avif	HEIF 6.5.6	nothing, or the same
+055-no-colr.avif	MIAF 7.3.6.4	other colors where the bitstream's are ignored
+056-colr-bt709.avif	MIAF 7.3.6.4	colors by matrix 1
+057-colr-limited.avif	MIAF 7.3.6.4	colors by the limited range
+058-colr-p3.avif	HEIF 6.5.5	stronger colors: primaries 12
+059-colr-gamma.avif	HEIF 6.5.5	other grays: transfer 8, linear
+060-colr-gbr.avif	MIAF 7.3.6.4	matrix 0 with 4:2:0
+061-rloc.avif	HEIF 6.5.7	the same
+062-clli.avif	HEIF 6.5.14	the same
+063-altt.avif	HEIF 6.5.21	the same
+064-udes.avif	HEIF 6.5.20	the same
+065-alpha.avif	HEIF 6.9.1, MIAF 7.3.5.2	opaque, half, a quarter, clear
+066-alpha-hevc.avif	HEIF B.2.4	alpha by the name that HEVC has
+067-alpha-other-name.avif	HEIF 6.5.8	opaque
+068-alpha-not-hidden.avif	HEIF 6.4.5	alpha
+069-alpha-smaller.avif	HEIF 6.9.1	alpha made larger
+070-alpha-in-color.avif	HEIF 6.9.1, AVIF 4.1	alpha by the luma of a picture with color
+071-alpha-premultiplied.avif	HEIF 6.4.5, 6.9.1	colors divided by alpha
+072-alpha-half.avif	HEIF 6.9.1	half
+073-alpha-irot.avif	HEIF 6.3	alpha turned by its own property
+074-both-irot.avif	HEIF 6.3, MIAF 7.3.6.7	both turned
+075-depth.avif	HEIF 6.9.2	the same
+076-thumbnail.avif	HEIF 6.4.4	the same
+077-exif.avif	HEIF A.2, MIAF 7.3.6.7	the same: Exif's orientation isn't used
+078-xmp.avif	HEIF A.3	the same
+079-iden.avif	HEIF 6.6.2.1	turned: a derived picture that only has properties
+080-grid.avif	HEIF 6.6.2.3	128 by 64: two pictures side by side
+081-grid-mdat.avif	HEIF 6.6.2.3	the same, its body behind the meta box
+082-grid-down.avif	HEIF 6.6.2.3	64 by 128: one above the other
+083-grid-trimmed.avif	HEIF 6.6.2.3	100 by 50
+084-grid-irot.avif	HEIF 6.3	64 by 128: turned
+085-grid-tile-irot.avif	HEIF 6.3, AVIF 4.2.1	each picture turned, or nothing
+086-grid-of-one.avif	HEIF 6.6.2.3	64 by 64
+087-grid-twice-the-same.avif	HEIF 6.6.1	the same picture twice
+088-grid-of-grids.avif	HEIF 6.6.1	a grid of a grid
+089-grid-alpha.avif	HEIF 6.9.1	a grid with an alpha of one picture
+090-grid-alpha-grid.avif	HEIF 6.9.1	a grid with a grid of alpha
+091-iovl.avif	HEIF 6.6.2.2	96 by 96: one over the other
+092-sato.avif	AVIF 4.2.3	the other colors: 255 less each sample
+093-sato-altr.avif	AVIF 4.2.3	the other colors: 255 less each sample
+094-sato-average.avif	AVIF 4.2.3	the middle of two pictures
+095-sato-16.avif	AVIF 4.2.3	the first picture, 256 times it and the second one
+096-tili.avif	HEIF Amd 2, tiled items	nothing if the item isn't known
+097-cfen.avif	HEIF Amd 1, color format enhancement	nothing if the item isn't known
+098-altr-unknown-first.avif	HEIF 6.8, MIAF 6.6	the second one of the group: the primary item isn't known
+099-altr-first.avif	HEIF 6.8, MIAF 6.6	the first one of the group, which isn't the primary item
+100-group-ster.avif	HEIF 6.8	the primary item alone
+101-group-brst.avif	HEIF 6.8	the primary item alone
+102-group-eqiv.avif	HEIF 6.8	the primary item alone
+103-group-tsyn.avif	HEIF 6.8	the primary item alone
+104-group-iaug.avif	HEIF 6.8	the primary item alone
+105-group-aebr.avif	HEIF 6.8	the primary item alone
+106-group-wbbr.avif	HEIF 6.8	the primary item alone
+107-group-fobr.avif	HEIF 6.8	the primary item alone
+108-group-afbr.avif	HEIF 6.8	the primary item alone
+109-group-dobr.avif	HEIF 6.8	the primary item alone
+110-group-albc.avif	HEIF 6.8	the primary item alone
+111-group-favc.avif	HEIF 6.8	the primary item alone
+112-group-pano.avif	HEIF 6.8	the primary item alone
+113-group-slid.avif	HEIF 6.8	the primary item alone
+114-group-prgr.avif	HEIF 6.8	the primary item alone
+115-group-cmex.avif	HEIF 6.8	the primary item alone
+116-region.avif	HEIF 11	the same
+117-mask.avif	HEIF 11.2.2	the same
+118-text.avif	HEIF 6.10	the same, or a text over it
+119-jpeg.avif	HEIF F or H	nothing if the item isn't known
+120-mini.avif	HEIF Amd 2, O	the same
+121-mini-turned.avif	HEIF Amd 2, O	turned: orientation 6
+122-mini-alpha.avif	HEIF Amd 2, O	opaque, half, a quarter, clear
+123-layers.avif	AVIF 2.1	the last layer: yellow, cyan, magenta, gray
+124-lsel-0.avif	HEIF 6.5.11, AVIF 2.3.2.3	the first layer: red, green, blue, white
+125-lsel-1.avif	HEIF 6.5.11, AVIF 2.3.2.3	the last layer
+126-lsel-all.avif	AVIF 2.3.2.3	the last layer in the end
+127-a1op.avif	AVIF 2.3.2.1	the first operating point
+128-a1op-1.avif	AVIF 2.3.2.1	the second operating point
+129-has-crtt.avif	HEIF 6.5.18	the same
+130-needs-crtt.avif	HEIF 6.5.18	nothing if the essential property isn't known
+131-has-mdft.avif	HEIF 6.5.19	the same
+132-needs-mdft.avif	HEIF 6.5.19	nothing if the essential property isn't known
+133-has-aebr.avif	HEIF 6.5.22	the same
+134-needs-aebr.avif	HEIF 6.5.22	nothing if the essential property isn't known
+135-has-wbbr.avif	HEIF 6.5.23	the same
+136-needs-wbbr.avif	HEIF 6.5.23	nothing if the essential property isn't known
+137-has-fobr.avif	HEIF 6.5.24	the same
+138-needs-fobr.avif	HEIF 6.5.24	nothing if the essential property isn't known
+139-has-afbr.avif	HEIF 6.5.25	the same
+140-needs-afbr.avif	HEIF 6.5.25	nothing if the essential property isn't known
+141-has-dobr.avif	HEIF 6.5.26	the same
+142-needs-dobr.avif	HEIF 6.5.26	nothing if the essential property isn't known
+143-has-pano.avif	HEIF 6.5.27	the same
+144-needs-pano.avif	HEIF 6.5.27	nothing if the essential property isn't known
+145-has-subs.avif	HEIF 6.5.28	the same
+146-needs-subs.avif	HEIF 6.5.28	nothing if the essential property isn't known
+147-has-tols.avif	HEIF 6.5.29	the same
+148-needs-tols.avif	HEIF 6.5.29	nothing if the essential property isn't known
+149-has-stpe.avif	HEIF 6.5.34	the same
+150-needs-stpe.avif	HEIF 6.5.34	nothing if the essential property isn't known
+151-has-ssld.avif	HEIF 6.5.35	the same
+152-needs-ssld.avif	HEIF 6.5.35	nothing if the essential property isn't known
+153-has-amve.avif	HEIF 6.5.36	the same
+154-needs-amve.avif	HEIF 6.5.36	nothing if the essential property isn't known
+155-has-cclv.avif	HEIF 6.5.16	the same
+156-needs-cclv.avif	HEIF 6.5.16	nothing if the essential property isn't known
+157-has-prdi.avif	HEIF 6.5.37	the same
+158-needs-prdi.avif	HEIF 6.5.37	nothing if the essential property isn't known
+159-has-sstr.avif	HEIF 6.5.38	the same
+160-needs-sstr.avif	HEIF 6.5.38	nothing if the essential property isn't known
+161-has-cmex.avif	HEIF 6.5.39	the same
+162-needs-cmex.avif	HEIF 6.5.39	nothing if the essential property isn't known
+163-has-cmin.avif	HEIF 6.5.40	the same
+164-needs-cmin.avif	HEIF 6.5.40	nothing if the essential property isn't known
+165-has-mskC.avif	HEIF 11.2.2.2	the same
+166-needs-mskC.avif	HEIF 11.2.2.2	nothing if the essential property isn't known
+167-has-cexg.avif	HEIF Amd 1, 6.5.41	the same
+168-needs-cexg.avif	HEIF Amd 1, 6.5.41	nothing if the essential property isn't known
+169-has-dadj.avif	HEIF Amd 1, 6.5.42	the same
+170-needs-dadj.avif	HEIF Amd 1, 6.5.42	nothing if the essential property isn't known
+171-has-stag.avif	HEIF Amd 1, 6.5.43	the same
+172-needs-stag.avif	HEIF Amd 1, 6.5.43	nothing if the essential property isn't known
+173-has-reve.avif	HEIF Amd 1, 6.5.44	the same
+174-needs-reve.avif	HEIF Amd 1, 6.5.44	nothing if the essential property isn't known
+175-has-ndwt.avif	HEIF Amd 1, 6.5.45	the same
+176-needs-ndwt.avif	HEIF Amd 1, 6.5.45	nothing if the essential property isn't known
+177-has-tilC.avif	HEIF Amd 2, 6.11.3	the same
+178-needs-tilC.avif	HEIF Amd 2, 6.11.3	nothing if the essential property isn't known
+179-has-clli-essential.avif	HEIF 6.5.14	the same
+180-needs-clli-essential.avif	HEIF 6.5.14	nothing if the essential property isn't known
+181-has-mdcv.avif	HEIF 6.5.15	the same
+182-needs-mdcv.avif	HEIF 6.5.15	nothing if the essential property isn't known
+183-pq.avif	HEIF 6.5.5	colors by PQ
+184-pq-clli-400.avif	HEIF 6.5.14	other colors if the light level counts
+185-pq-clli-4000.avif	HEIF 6.5.14	other colors if the light level counts
+186-pq-mdcv-400.avif	HEIF 6.5.15	other colors if the mastering display counts
+187-pq-mdcv-4000.avif	HEIF 6.5.15	other colors if the mastering display counts
+188-pq-ndwt.avif	HEIF Amd 1, 6.5.45	other colors if diffuse white counts
+189-type-hvc1.avif	HEIF B	nothing if the item isn't known
+190-type-lhv1.avif	HEIF B	nothing if the item isn't known
+191-type-avc1.avif	HEIF E	nothing if the item isn't known
+192-type-vvc1.avif	HEIF L	nothing if the item isn't known
+193-type-evc1.avif	HEIF M	nothing if the item isn't known
+194-type-j2k1.avif	HEIF	nothing if the item isn't known
+195-type-unci.avif	ISO/IEC 23001-17	nothing if the item isn't known
+196-type-mski.avif	HEIF 11.2.2	nothing if the item isn't known
+197-type-rgan.avif	HEIF 11.3.2	nothing if the item isn't known
+198-refers-base.avif	HEIF 6.4.7	the same
+199-refers-pred.avif	HEIF 6.4.9	the same
+200-refers-exbl.avif	HEIF 6.4.8	the same
+201-refers-evir.avif	HEIF Amd 1, 6.4.10	the same
+202-refers-drgn.avif	HEIF 11.3.3	the same
+203-refers-tbas.avif	HEIF B.2.5	the same
+204-refers-font.avif	HEIF 6.10.3	the same
+205-integrity.avif	HEIF 8.4	the same
+206-brand-with-MiPr.avif	MIAF 10, A, HEIF 10	the same
+207-brand-with-MiAn.avif	MIAF 10, A, HEIF 10	the same
+208-brand-with-MiBu.avif	MIAF 10, A, HEIF 10	the same
+209-brand-with-MiAB.avif	MIAF 10, A, HEIF 10	the same
+210-brand-with-MiAC.avif	MIAF 10, A, HEIF 10	the same
+211-brand-with-MiCm.avif	MIAF 10, A, HEIF 10	the same
+212-brand-with-MiHB.avif	MIAF 10, A, HEIF 10	the same
+213-brand-with-MiHA.avif	MIAF 10, A, HEIF 10	the same
+214-brand-with-MiHE.avif	MIAF 10, A, HEIF 10	the same
+215-brand-with-MA1A.avif	MIAF 10, A, HEIF 10	the same
+216-brand-with-1pic.avif	MIAF 10, A, HEIF 10	the same
+217-brand-with-mif2.avif	MIAF 10, A, HEIF 10	the same
+218-brand-with-pred.avif	MIAF 10, A, HEIF 10	the same
+219-brand-with-msf1.avif	MIAF 10, A, HEIF 10	the same
+220-brand-with-avis.avif	MIAF 10, A, HEIF 10	the same
+221-seq.avif	HEIF 7.3	three pictures
+222-seq-avif-major.avif	HEIF 7.1	three pictures, or the still one
+223-seq-without-items.avif	HEIF 7.1	three pictures
+224-seq-only-avif.avif	HEIF 7.1, 10.3	the still picture
+225-seq-vide.avif	HEIF 7.2.2	nothing, or three pictures
+226-seq-no-ccst.avif	HEIF 7.2.3	three pictures, or nothing if the box has to be there
+227-seq-refs.avif	HEIF 7.4	three pictures
+228-seq-turned.avif	HEIF 7.2.1	turned by a quarter
+229-seq-mirrored.avif	HEIF 7.2.1	mirrored
+230-seq-clap.avif	MIAF 7.4.4.1	cut
+231-seq-pasp.avif	HEIF 7.2	twice as wide
+232-seq-irot.avif	MIAF 7.4.4	as it lies, or turned by a box in the sample entry
+233-seq-once.avif	HEIF 7.3	once
+234-seq-twice.avif	HEIF 7.3	twice
+235-seq-two-and-a-half.avif	HEIF 7.3	two and a half times
+236-seq-for-ever.avif	HEIF 7.3	without end
+237-seq-back.avif	MIAF 8.6	forwards and then backwards
+238-seq-back-for-ever.avif	MIAF 8.6	forwards and backwards without end
+239-seq-empty-edit.avif	MIAF 8.6	a pause, then three pictures
+240-seq-part.avif	HEIF 7.3	the last two pictures
+241-seq-slow.avif	MIAF 8.6	half as fast
+242-seq-gallery.avif	HEIF 7.3	a gallery without times
+243-seq-alpha.avif	HEIF 7.5.3, 6.9.1	clear in parts
+244-seq-depth.avif	HEIF 7.5.3, 6.9.2	opaque
+245-seq-alpha-by-pict.avif	HEIF 7.5.3	clear in parts, or opaque
+246-seq-alpha-longer.avif	HEIF 7.5.3	alpha by its own times
+247-seq-prem.avif	HEIF 6.9.1	colors divided by alpha
+248-seq-thumbnail.avif	HEIF 7.5.2	three pictures
+249-seq-two-tracks.avif	HEIF 7.3	the first track
+250-seq-off.avif	14496-12 8.3.2	the second track: the first is off
+251-needs-rloc.avif	HEIF 6.5.7	nothing if the essential property isn't known
+252-needs-altt.avif	HEIF 6.5.21	nothing if the essential property isn't known
+253-needs-udes.avif	HEIF 6.5.20	nothing if the essential property isn't known
+254-seq-thumbnail-first.avif	HEIF 7.5.2	three pictures, of the second track
+255-seq-metadata-first.avif	HEIF 8.3	three pictures
+256-altr-of-a-track.avif	MIAF 6.6	three pictures: the group of the primary item has the track first
+257-seq-as-video.avif	HEIF 7.1	three pictures by an element for video, too
+258-exif-only-pixels.avif	HEIF A.2	the same: a size in inches changes nothing
+259-seq-in-fragments.avif	MIAF 7.2.2.3	three pictures, two of them in a fragment
+260-unknown-boxes.avif	MIAF 7.1, 7.2.1.1, 7.2.1.3	the same
+261-pixi-flags.avif	HEIF Amd 2, 6.5.6	the same
+262-pixi-flags-other-subsampling.avif	HEIF Amd 2, 6.5.6	nothing, or the same
+263-pixi-flags-names.avif	HEIF Amd 2, 6.5.6	the same
+264-pixi-other-depths.avif	HEIF 6.5.6	nothing, or the same
+265-pixi-zero.avif	HEIF Amd 2, 6.5.6	nothing, or the same
+266-xml.avif	14496-12 8.11.2	the same
+267-binary-xml.avif	14496-12 8.11.2	the same
+268-more-metadata.avif	14496-12 8.11.7, 8.11.8	the same
+269-dref-elsewhere.avif	14496-12 8.7.2	nothing: the data is in another file
+270-fill-crop.avif	HEIF 6.5.9	nothing, or the whole: a clean aperture of nothing
+271-seq-one-picture-of-three.avif	HEIF 7.3	all three without times: the edit list has one
+272-brand-mif2-alone.avif	HEIF 10.2.3	nothing, or the picture
+273-brand-mif1-and-ma1b.avif	HEIF 10.2.2, AVIF 8.2	nothing, or the picture
+274-item-by-address.avif	14496-12 8.11.9	the second item, asked for with `#item_ID=2`
+275-has-brnd.avif	14496-12 8.11.15, 8.11.16	the same
+276-needs-brnd.avif	14496-12 8.11.15, 8.11.16	nothing if the essential property isn't known
+277-has-hdlp.avif	14496-12 8.11.15, 8.11.16	the same
+278-needs-hdlp.avif	14496-12 8.11.15, 8.11.16	nothing if the essential property isn't known
+279-t35.avif	14496-12 8.11.17	the same
+280-group-stem.avif	HEIF Amd 1, 6.8	the primary item alone
+281-group-pymd.avif	HEIF Amd 1, 6.8	the primary item alone
+282-group-rgpa.avif	HEIF Amd 1, 6.8	the primary item alone
+283-pq-cclv.avif	HEIF 6.5.16, 6.5.36, Amd 1, 6.5.44	other colors if it counts
+284-pq-amve.avif	HEIF 6.5.16, 6.5.36, Amd 1, 6.5.44	other colors if it counts
+285-pq-reve.avif	HEIF 6.5.16, 6.5.36, Amd 1, 6.5.44	other colors if it counts

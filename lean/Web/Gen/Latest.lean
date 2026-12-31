@@ -5,6 +5,8 @@ import Web.Gen.Html.R202607.Program
 import Web.Gen.Url.R202608.Program
 import Web.Gen.Encoding.R202612.Program
 import Web.Gen.Geometry.R20251204.Program
+import Web.Gen.Av1Isobmff.R20231211.Program
+import Web.Gen.Avif.R120.Program
 import Web.Gen.CssMasking.R20210805.Program
 import Web.Gen.FilterEffects.R20181218.Program
 import Web.Gen.FilterEffects2.R20261124.Program
@@ -33,6 +35,8 @@ def programs : List Program :=
     Web.Gen.Url.R202608.program,
     Web.Gen.Encoding.R202612.program,
     Web.Gen.Geometry.R20251204.program,
+    Web.Gen.Av1Isobmff.R20231211.program,
+    Web.Gen.Avif.R120.program,
     Web.Gen.CssMasking.R20210805.program,
     Web.Gen.FilterEffects.R20181218.program,
     Web.Gen.FilterEffects2.R20261124.program,

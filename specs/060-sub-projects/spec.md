@@ -23,9 +23,9 @@ The whole stack a browser runs, formalized in Lean so that browsers can be check
   - `subprojects/crypto/`: `Crypto` (spec 063).
   - `subprojects/fonts/`: `Fonts` (spec 064).
   - `subprojects/raster/`: `Raster` (spec 065).
-  - `subprojects/images/`: `Images` (spec 066).
+  - `subprojects/images/`: `Images`, and `Heif`, which is made from texts that are sold (spec 066).
   - `subprojects/shaders/`: `Shaders` (spec 067).
-  - `subprojects/codecs/`: `Codecs` (spec 068).
+  - `subprojects/codecs/`: `Codecs`, and `Mp4`, which is made from such a text (spec 068).
   - `subprojects/net/`: `Net` (spec 069).
   - `subprojects/wasm/`: `Wasm`, WebAssembly's core language (spec 016); its JavaScript and Web APIs are bindings of the main project.
   - `subprojects/pdf/`: `Pdf`, PDF as browsers' viewers show it (spec 070), by vjeux's decision (DEC-6).

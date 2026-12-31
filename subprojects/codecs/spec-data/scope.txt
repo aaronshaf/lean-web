@@ -11,6 +11,8 @@ h265 without F, G, H, I: nothing that a browser or Node does reaches it: scalabl
 # Containers
 h222-0 only 2.1, 2.2, 2.3, 2.4, 2.6.8, 2.6.9, 2.6.16, 2.6.17, 2.6.28, 2.6.29, 2.7, 2.14, A: nothing that a browser or Node does reaches it: descriptors and codecs that Chromium's parser of transport streams does not know
 iso14496-12 without 9, 11, A, B, D, G, H, J: nothing that a browser or Node does reaches it: hint tracks, how the format is extended, and informative annexes
+iso14496-12 without 8.11.2, 8.11.7, 8.11.8, 8.11.9, 8.11.10, 8.11.13, 8.11.15, 8.11.16, 8.11.17: nothing that a browser or Node does reaches it: XML and other metadata, more than one box of it, and addresses of items inside of a file
+iso14496-12 without 8.15.4: nothing that a browser or Node does reaches it: which tracks of sound belong together
 iso14496-15 only 1, 2, 3, 4, 5, 8, E: nothing that a browser or Node does reaches it: scalable and multiview video, VVC, EVC and LCEVC
 iso14496-1 only 6.2.1, 6.2.2, 6.2.6: nothing that a browser or Node does reaches it: scenes, streams of objects and their clocks; an `esds` box has three of its descriptors
 iso23001-7 without 11, A: nothing that a browser or Node does reaches it: the same as XML, and a scheme that hides start codes

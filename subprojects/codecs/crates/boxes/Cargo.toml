@@ -1,0 +1,21 @@
+[package]
+name = "boxes"
+description = "Reads classes of the syntax description language (ISO/IEC 14496-1, clause 8), by which ISO's texts say what stands in the boxes of files, and writes them as Lean (spec 068 FR1; spec 066 FR5)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[package.metadata.gen]
+writes = "lean/Mp4/Gen/"
+reads = ["adobe-core14-metrics", "adobe-glyph-list", "av1-isobmff", "encoding", "iso14496-12"]
+
+[dependencies]
+anyhow.workspace = true
+codecs-notation = { path = "../codecs-notation" }
+generated.workspace = true
+versions.workspace = true
+
+[lints]
+workspace = true

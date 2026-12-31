@@ -3140,6 +3140,11 @@ fn closed(units: &[(String, Unit)]) -> Vec<bool> {
     is_closed
 }
 
+/// The unit of a line of a text's list, where a name has `_` for its spaces: a section of `spec-data/scope.txt` is named as the text has it, `Amendment 1, 6.8`.
+fn unit_of(line: &str) -> String {
+    line.split('\t').next().unwrap_or_default().replace('_', " ")
+}
+
 /// Refuse to write marks for a text whose words may not be here when it has no file of rules at this place.
 fn needs_rules(name: &str, rules: &str, is_there: bool) -> Result<()> {
     ensure!(
@@ -3271,9 +3276,11 @@ impl<'a> Marker<'a> {
         }
         for text in self.texts.iter().filter(|text| !text.is_web) {
             let list = self.known.ask_of(self.repo, "list", &text.name, &[])?;
-            let is_one =
-                |line: &&str| self.counts(&text.name, line.split('\t').next().unwrap_or_default(), &[]);
-            let own = list.lines().filter(is_one).map(|line| format!("{line}\n")).collect();
+            let own = list
+                .lines()
+                .filter(|line| self.counts(&text.name, &unit_of(line), &[]))
+                .map(|line| format!("{line}\n"))
+                .collect();
             lists.insert(&text.name, own);
         }
         Ok(self.texts.iter().map(|text| lists.remove(text.name.as_str()).unwrap_or_default()).collect())
@@ -3754,6 +3761,7 @@ mod tests {
             assert!(may_be || words.is_none(), "{path}: {words:?}");
         }
         assert!(looked_at > 20, "{looked_at} files of marks");
+        assert_eq!(unit_of("Amendment_1,_6.8/2\tprose\twords_of_it"), "Amendment 1, 6.8/2");
         assert!(needs_rules("h264", "spec-data/h264/1/rules.txt", true).is_ok());
         let why = needs_rules("h264", "spec-data/h264/1/rules.txt", false).unwrap_err().to_string();
         assert!(why.contains("first `cargo xtask coverage --rules h264`"), "{why}");

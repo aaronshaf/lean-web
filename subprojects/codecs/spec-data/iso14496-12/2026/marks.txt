@@ -1,0 +1,419 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+4.2.1/1 reader
+4.2.1/2 reader
+4.2.1/3 Raster.Sdl.numberAt
+4.2.1/4 Raster.Sdl.numberAt
+4.2.1/5 Raster.Sdl.numberAt
+4.2.1/6 head
+4.2.1/7 Raster.Sdl.Class.read
+4.2.1/8 reader
+4.2.1/9 Raster.Sdl.Class.read
+4.2.2/1 Mp4.boxAt
+4.2.2/2 Mp4.boxAt
+4.2.2/3 Mp4.boxAt
+4.2.2/4 reader
+4.2.2/5 reader
+4.2.2/6 Mp4.code, Mp4.characters
+4.2.2/7 Mp4.code, Mp4.characters
+4.2.2/8 Mp4.code, Mp4.characters
+4.2.2/9 reader
+4.2.2/10 Mp4.boxAt
+4.2.2/11 reader
+4.2.2/12 Mp4.boxAt
+4.2.2/13 Mp4.boxAt, Mp4.boxBytes
+4.2.2/14 head
+4.2.2/15 Mp4.boxAt
+4.2.2/16 reader
+4.2.2/17 Mp4.Box, Mp4.boxAt
+4.2.2/18 Mp4.Box, Mp4.boxAt
+4.2.2/19 Mp4.first?, Mp4.ofType
+4.2.2/20 Mp4.Box.version, Mp4.Box.flags
+4.2.2/21 Mp4.Box.version, Mp4.Box.flags
+4.2.2/22 head
+4.2.2/23 Mp4.Box.version, Mp4.Box.flags
+4.2.2/24 Mp4.Box.version, Mp4.Box.flags
+4.2.2/25 Mp4.Box.read
+4.2.2/26 Mp4.Box.read
+4.2.2/27 out it says how standards are to be written
+4.2.2/28 reader
+4.2.2/29 reader
+4.2.2/30 reader
+4.2.2/31 reader
+4.2.2/32 reader
+4.2.2/33 out it says how standards are to be written
+4.2.2/34 Mp4.Box.read
+4.2.2/35 out it is for whoever writes a file, and a reader takes any
+4.2.2/36 Mp4.Box, Mp4.Box.inside
+4.2.2/37 Mp4.Box, Mp4.Box.inside
+4.2.2/38 Mp4.Box, Mp4.Box.inside
+4.2.2/39 Mp4.Box.read
+4.2.2/40 reader
+4.2.2/41 reader
+4.2.2/42 Mp4.Box.read
+4.2.2/43 reader
+4.2.3/1 Mp4.code
+4.2.3/2 reader
+4.2.3/3 reader
+4.2.3/4 reader
+4.2.3/5 reader
+4.2.3/6 reader
+4.2.3/7 Mp4.boxAt
+4.2.3/8 Mp4.boxAt
+4.2.3/9 out it is for whoever writes a file, and a reader takes any
+4.2.3/10 out it is for whoever writes a file, and a reader takes any
+4.2.3/11 out it says what others may consider
+4.2.3/12 out it says what others may consider
+4.2.3/13 out it says what others may consider
+4.2.3/14 out it says what others may consider
+4.2.3/15 Mp4.first?
+4.2.4/1 Mp4.Box.read
+4.2.4/2 out it is for whoever writes a file, and a reader takes any
+4.2.4/3 out it is for whoever writes a file, and a reader takes any
+4.2.4/4 reader
+4.2.4/5 reader
+4.2.4/6 reader
+4.2.4/7 reader
+4.2.4/8 out it is for whoever writes a file, and a reader takes any
+4.2.4/9 reader
+4.2.4/10 reader
+4.2.4/11 head
+4.2.4/12 head
+4.2.4/13 out it is for whoever writes a file, and a reader takes any
+4.2.4/14 out it is for whoever writes a file, and a reader takes any
+4.2.4/15 Raster.Sdl.Class.read
+4.2.4/16 Raster.Sdl.Class.read
+4.2.4/17 out it says how standards are to be written
+4.2.4/18 head
+4.2.4/19 out it is for whoever writes a file, and a reader takes any
+4.2.4/20 out it is for whoever writes a file, and a reader takes any
+4.2.4/21 Raster.Sdl.Class.read
+4.2.4/22 head
+4.2.4/23 reader
+4.2.4/24 reader
+4.2.4/25 reader
+4.2.4/26 reader
+4.2.4/27 Raster.Sdl.Class.read
+4.2.4/28 out it says how standards are to be written
+4.2.4/29 head
+4.2.4/30 reader
+4.2.4/31 reader
+4.2.4/32 reader
+4.2.4/33 reader
+4.2.4/34 reader
+4.2.4/35 reader
+4.2.4/36 reader
+4.2.4/37 out it is for whoever writes a file, and a reader takes any
+4.2.4/38 Raster.Sdl.Class.read
+5.1/1 out it is for whoever writes a file, and a reader takes any
+5.2.1/1 Mp4.Box.fileType?
+5.2.1/2 out it is for whoever writes a file, and a reader takes any
+5.2.1/3 reader
+5.2.1/4 Mp4.FileType.unsaid
+5.2.1/5 reader
+5.2.1/6 reader
+5.2.1/7 out it is for whoever writes a file, and a reader takes any
+5.2.1/8 Mp4.FileType
+5.2.1/9 Mp4.FileType.has
+5.2.1/10 out it says how standards are to be written
+5.2.1/11 reader
+5.2.1/12 reader
+5.2.1/13 reader
+5.2.1/14 reader
+5.2.1/15 reader
+5.2.1/16 reader
+5.2.2/1 Mp4.Gen.Iso14496_12.GeneralTypeBox, Mp4.Box.fileType?
+5.2.3/1 Mp4.FileType.has
+5.2.3/2 reader
+5.2.3/3 Mp4.FileType, Mp4.Box.fileType?
+5.2.3/4 Mp4.FileType, Mp4.Box.fileType?
+5.2.3/5 Mp4.FileType, Mp4.Box.fileType?
+8.7.1.1/1 Mp4.Box.sources
+8.7.1.1/2 Mp4.Box.sources
+8.7.1.2/1 Mp4.Box.sources
+8.7.2.1/1 Mp4.Box.sources, Mp4.Box.source
+8.7.2.1/2 Mp4.Box.sources, Mp4.Box.source
+8.7.2.1/3 Mp4.Box.sources, Mp4.Box.source
+8.7.2.1/4 Mp4.Box.sources, Mp4.Box.source
+8.7.2.1/5 Mp4.Box.source
+8.7.2.1/6 out it is for whoever writes a file, and a reader takes any
+8.7.2.1/7 reader
+8.7.2.1/8 reader
+8.7.2.1/9 Mp4.Around.region
+8.7.2.1/10 Mp4.Around.region
+8.7.2.1/11 Mp4.Around.region
+8.7.2.1/12 Mp4.Around.region
+8.7.2.1/13 Mp4.Around.region
+8.7.2.1/14 Mp4.Around.region
+8.7.2.2/1 Mp4.Gen.Iso14496_12.DataEntryUrlBox, Mp4.Gen.Iso14496_12.DataEntryUrnBox, Mp4.Gen.Iso14496_12.DataEntryImdaBox, Mp4.Box.source, Mp4.Box.sources
+8.7.2.3/1 Mp4.Box.sources
+8.7.2.3/2 Mp4.Box.sources
+8.7.2.3/3 Mp4.Box.source
+8.7.2.3/4 Mp4.Box.source
+8.7.2.3/5 Mp4.Box.source
+8.7.2.3/6 Mp4.Box.source
+8.7.2.3/7 Mp4.Box.source
+8.7.2.3/8 out it is for whoever writes a file, and a reader takes any
+8.7.2.3/9 Mp4.Around
+8.7.2.3/10 Mp4.Around.region
+8.7.2.3/11 Mp4.Around.region
+8.11.1.1/1 Mp4.Box.meta?
+8.11.1.1/2 reader
+8.11.1.1/3 reader
+8.11.1.1/4 reader
+8.11.1.1/5 reader
+8.11.1.1/6 reader
+8.11.1.1/7 reader
+8.11.1.1/10 reader
+8.11.1.1/11 reader
+8.11.1.1/12 out it is for whoever writes a file, and a reader takes any
+8.11.1.1/13 out it is for whoever writes a file, and a reader takes any
+8.11.1.1/14 reader
+8.11.1.1/15 reader
+8.11.1.1/16 Mp4.Box.meta?, Mp4.Meta.bytes
+8.11.1.1/17 Mp4.first?
+8.11.1.1/18 Mp4.infoOf
+8.11.1.1/19 Mp4.Box.meta?
+8.11.1.1/20 Mp4.byNumber, Mp4.Box.meta?
+8.11.1.1/21 Mp4.byNumber, Mp4.Box.meta?
+8.11.1.1/23 out it is for whoever writes a file, and a reader takes any
+8.11.1.1/24 out it is for whoever writes a file, and a reader takes any
+8.11.1.1/25 out it is for whoever writes a file, and a reader takes any
+8.11.1.1/26 out it is for whoever writes a file, and a reader takes any
+8.11.1.2/1 Mp4.Box.meta?
+8.11.3.1/1 Mp4.Box.meta?, Mp4.locationsOf
+8.11.3.1/2 reader
+8.11.3.1/3 reader
+8.11.3.1/4 reader
+8.11.3.2.1/1 Mp4.locationsOf
+8.11.3.2.1/2 Mp4.locationsOf
+8.11.3.2.2/1 head
+8.11.3.2.2/2 Mp4.Meta.bytes
+8.11.3.2.2/3 Mp4.Meta.bytes
+8.11.3.2.2/4 Mp4.Meta.bytes
+8.11.3.2.2/5 Mp4.Meta.bytes
+8.11.3.2.4.1/1 reader
+8.11.3.2.4.1/2 Mp4.Meta.bytes
+8.11.3.2.4.1/3 Mp4.Meta.bytes
+8.11.3.2.4.1/4 reader
+8.11.3.2.4.2/1 head
+8.11.3.2.4.2/2 head
+8.11.3.2.4.2/3 head
+8.11.3.2.4.2/4 Mp4.Around.region
+8.11.3.2.4.2/5 Mp4.Around.region
+8.11.3.2.4.2/6 Mp4.Around.region
+8.11.3.2.4.2/7 Mp4.Meta.bytes
+8.11.3.2.4.2/8 Mp4.Around.region, Mp4.Meta.bytes
+8.11.3.2.4.2/9 Mp4.Meta.bytes
+8.11.3.2.4.3/1 head
+8.11.3.2.4.3/2 head
+8.11.3.2.4.3/3 Mp4.pieceOf, Mp4.Around.region
+8.11.3.2.4.3/4 Mp4.pieceOf, Mp4.Around.region
+8.11.3.2.4.3/5 Mp4.pieceOf, Mp4.Around.region
+8.11.3.2.4.3/6 Mp4.pieceOf, Mp4.Around.region
+8.11.3.2.4.3/7 Mp4.pieceOf, Mp4.Around.region
+8.11.3.2.5/1 Mp4.pieceOf, Mp4.locationsOf
+8.11.3.2.5/2 out it is for whoever writes a file, and a reader takes any
+8.11.3.2.5/3 reader
+8.11.3.2.5/4 reader
+8.11.3.2.5/5 reader
+8.11.3.2.5/6 reader
+8.11.3.2.5/9 out it is for whoever writes a file, and a reader takes any
+8.11.3.2.5/10 out it is for whoever writes a file, and a reader takes any
+8.11.3.2.5/11 reader
+8.11.3.3/1 Mp4.Gen.Iso14496_12.ItemLocationBox, Mp4.locationsOf
+8.11.3.4/1 Mp4.locationsOf
+8.11.3.4/2 Mp4.locationsOf
+8.11.3.4/3 Mp4.locationsOf
+8.11.3.4/4 Mp4.locationsOf
+8.11.3.4/5 Mp4.locationsOf
+8.11.3.4/6 Mp4.locationsOf
+8.11.3.4/7 Mp4.Location
+8.11.3.4/8 Mp4.Meta.bytes
+8.11.3.4/9 Mp4.locationsOf, Mp4.pieceOf
+8.11.3.4/10 Mp4.locationsOf, Mp4.pieceOf
+8.11.3.4/11 Mp4.locationsOf
+8.11.3.4/12 Mp4.Meta.bytes
+8.11.3.4/13 Mp4.pieceOf
+8.11.3.4/14 Mp4.pieceOf
+8.11.3.4/15 Mp4.pieceOf
+8.11.3.4/16 Mp4.pieceOf
+8.11.4.1/1 Mp4.Box.meta?
+8.11.4.1/2 Mp4.Meta.bytes
+8.11.4.1/3 out it is for whoever writes a file, and a reader takes any
+8.11.4.2/1 Mp4.Gen.Iso14496_12.PrimaryItemBox, Mp4.Box.meta?
+8.11.4.3/1 Mp4.Box.meta?
+8.11.4.3/2 out it is for whoever writes a file, and a reader takes any
+8.11.5.1/1 Mp4.Box.meta?
+8.11.5.1/2 Mp4.Box.meta?
+8.11.5.1/3 out it is for whoever writes a file, and a reader takes any
+8.11.5.2/1 Mp4.Box.meta?
+8.11.6.1/1 Mp4.Box.meta?, Mp4.infoOf
+8.11.6.1/2 reader
+8.11.6.1/3 Mp4.infoOf
+8.11.6.1/6 Mp4.Box.meta?
+8.11.6.1/7 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/8 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/9 head
+8.11.6.1/10 Mp4.infoOf
+8.11.6.1/11 reader
+8.11.6.1/12 Mp4.infoOf
+8.11.6.1/13 Mp4.infoOf
+8.11.6.1/14 Mp4.infoOf
+8.11.6.1/15 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/16 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/17 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/18 reader
+8.11.6.1/19 reader
+8.11.6.1/20 reader
+8.11.6.1/21 reader
+8.11.6.1/22 reader
+8.11.6.1/23 reader
+8.11.6.1/24 reader
+8.11.6.1/25 out it is for whoever writes a file, and a reader takes any
+8.11.6.1/26 head
+8.11.6.1/27 Mp4.infoOf
+8.11.6.1/29 Mp4.infoOf
+8.11.6.2/1 Mp4.Gen.Iso14496_12.ItemInfoEntry, Mp4.infoOf
+8.11.6.3/1 Mp4.infoOf
+8.11.6.3/2 Mp4.infoOf
+8.11.6.3/3 Mp4.infoOf
+8.11.6.3/4 Mp4.infoOf
+8.11.6.3/5 Mp4.infoOf
+8.11.6.3/6 reader
+8.11.6.3/7 Mp4.infoOf
+8.11.6.3/8 Mp4.infoOf
+8.11.6.3/9 reader
+8.11.6.3/10 reader
+8.11.6.3/11 reader
+8.11.6.3/12 reader
+8.11.6.3/13 reader
+8.11.6.3/14 reader
+8.11.6.3/15 reader
+8.11.6.3/16 reader
+8.11.6.3/17 reader
+8.11.6.3/18 reader
+8.11.6.3/19 reader
+8.11.6.3/20 reader
+8.11.6.3/21 reader
+8.11.6.3/22 reader
+8.11.11.1/1 Mp4.Box.meta?, Mp4.Meta.bytes
+8.11.11.1/2 Mp4.Box.meta?, Mp4.Meta.bytes
+8.11.11.2/1 Mp4.Box.meta?, Mp4.Meta.bytes
+8.11.11.3/1 Mp4.Meta.bytes
+8.11.12.1/1 Mp4.referencesOf
+8.11.12.1/2 Mp4.referencesOf
+8.11.12.1/3 Mp4.referencesOf
+8.11.12.1/4 Mp4.referencesOf
+8.11.12.1/5 Mp4.Meta.bytes
+8.11.12.1/6 Mp4.referencesOf
+8.11.12.1/7 reader
+8.11.12.1/8 out it is for whoever writes a file, and a reader takes any
+8.11.12.1/9 reader
+8.11.12.1/10 reader
+8.11.12.1/11 reader
+8.11.12.2/1 Mp4.Gen.Iso14496_12.SingleItemTypeReferenceBox, Mp4.Gen.Iso14496_12.SingleItemTypeReferenceBoxLarge, Mp4.referencesOf
+8.11.12.3/1 Mp4.referencesOf
+8.11.12.3/2 Mp4.referencesOf
+8.11.12.3/3 Mp4.referencesOf
+8.11.12.3/4 Mp4.referencesOf
+8.11.14.1/1 Mp4.Box.meta?
+8.11.14.1/2 Mp4.associationsOf, Mp4.Meta.propertiesOf
+8.11.14.1/3 Mp4.associationsOf, Mp4.Meta.propertiesOf
+8.11.14.1/4 Mp4.associationsOf, Mp4.Meta.propertiesOf
+8.11.14.1/5 Mp4.Box.meta?
+8.11.14.1/6 Mp4.Box.meta?
+8.11.14.1/7 Mp4.Meta.propertiesOf
+8.11.14.1/8 Mp4.boxAt
+8.11.14.1/9 Mp4.associationsOf
+8.11.14.1/10 Heif.Source.properties?
+8.11.14.1/11 Heif.Source.properties?
+8.11.14.1/12 out it says how standards are to be written
+8.11.14.1/13 out it is for whoever writes a file, and a reader takes any
+8.11.14.1/14 out it is for whoever writes a file, and a reader takes any
+8.11.14.1/15 out it is for whoever writes a file, and a reader takes any
+8.11.14.1/16 out it is for whoever writes a file, and a reader takes any
+8.11.14.1/17 out it is for whoever writes a file, and a reader takes any
+8.11.14.2/1 Mp4.Gen.Iso14496_12.ItemPropertyAssociationBox, Mp4.associationsOf, Mp4.Box.meta?
+8.11.14.3/1 Mp4.associationsOf
+8.11.14.3/2 Mp4.associationsOf
+8.11.14.3/3 Mp4.Meta.propertiesOf
+8.15.1/1 Mp4.groupsOf
+8.15.1/2 Mp4.groupsOf
+8.15.1/3 Mp4.groupsOf
+8.15.1/4 Mp4.groupsOf
+8.15.1/5 Mp4.groupsOf
+8.15.1/6 Mp4.groupsOf
+8.15.1/7 Mp4.groupsOf
+8.15.2.1/1 Mp4.groupsOf
+8.15.2.1/2 Mp4.groupsOf
+8.15.2.1/3 Mp4.groupsOf
+8.15.2.1/4 out it is for whoever writes a file, and a reader takes any
+8.15.2.2/1 Mp4.groupsOf
+8.15.3.1/1 Mp4.groupsOf
+8.15.3.1/2 Mp4.groupsOf
+8.15.3.1/3 Mp4.groupsOf
+8.15.3.1/4 Mp4.groupsOf
+8.15.3.1/5 head
+8.15.3.1/6 Heif.Source.shown
+8.15.3.1/7 Heif.Source.shown
+8.15.3.1/8 out it is for whoever writes a file, and a reader takes any
+8.15.3.1/9 reader
+8.15.3.1/10 reader
+8.15.3.1/11 reader
+8.15.3.2/1 Mp4.Gen.Iso14496_12.EntityToGroupBox, Mp4.groupsOf
+8.15.3.3/1 Mp4.groupsOf
+8.15.3.3/2 out it is for whoever writes a file, and a reader takes any
+8.15.3.3/3 out it is for whoever writes a file, and a reader takes any
+8.15.3.3/4 out it is for whoever writes a file, and a reader takes any
+8.15.3.3/5 Mp4.groupsOf
+8.15.3.3/6 head
+8.15.3.3/7 Heif.Source.shown
+8.15.3.3/11 out it is for whoever writes a file, and a reader takes any
+12.1.4.1/1 Heif.Property.of
+12.1.4.1/3 out it is for whoever writes a file, and a reader takes any
+12.1.4.1/4 reader
+12.1.4.1/5 Heif.Item.picture
+12.1.4.1/6 out it is for whoever writes a file, and a reader takes any
+12.1.4.1/7 reader
+12.1.4.1/8 reader
+12.1.4.1/9 Heif.Item.picture
+12.1.4.1/10 Heif.Item.picture
+12.1.4.1/11 Heif.Property.apertureOf
+12.1.4.1/12 Heif.Property.apertureOf
+12.1.4.1/13 Heif.Property.apertureOf
+12.1.4.1/14 Heif.Property.apertureOf
+12.1.4.1/15 Heif.Property.apertureOf
+12.1.4.1/16 Heif.Property.apertureOf
+12.1.4.1/17 reader
+12.1.4.1/18 reader
+12.1.4.1/19 reader
+12.1.4.1/20 reader
+12.1.4.1/21 head
+12.1.4.1/22 Heif.Aperture.crop?
+12.1.4.1/23 reader
+12.1.4.1/24 head
+12.1.4.1/25 Heif.Aperture.crop?
+12.1.4.2/1 Mp4.Gen.Iso14496_12.PixelAspectRatioBox, Mp4.Gen.Iso14496_12.CleanApertureBox, Heif.Property.apertureOf, Heif.Property.of
+12.1.4.3/1 Heif.Item.picture
+12.1.4.3/2 Heif.Property.apertureOf
+12.1.4.3/3 Heif.Property.apertureOf
+12.1.4.3/4 Heif.Property.apertureOf
+12.1.4.3/5 Heif.Property.apertureOf
+12.1.4.3/6 Heif.Property.apertureOf
+12.1.4.3/7 Heif.Property.apertureOf
+12.1.5.1/2 out it is for whoever writes a file, and a reader takes any
+12.1.5.1/3 reader
+12.1.5.1/4 Heif.Property.of
+12.1.5.1/5 Heif.Property.of
+12.1.5.1/6 out it is for whoever writes a file, and a reader takes any
+12.1.5.1/7 out it is for whoever writes a file, and a reader takes any
+12.1.5.1/8 Heif.Source.colorsOf
+12.1.5.1/9 reader
+12.1.5.2/1 Mp4.Gen.Iso14496_12.ColourInformationBox, Heif.Property.of
+12.1.5.3/1 Heif.Property.of
+12.1.5.3/2 Heif.Nclx, Heif.Property.of
+12.1.5.3/3 Heif.Nclx, Heif.Property.of
+12.1.5.3/4 Heif.Nclx, Heif.Property.of
+12.1.5.3/5 Heif.Nclx, Heif.Property.of
+12.1.5.3/6 Heif.Property.of

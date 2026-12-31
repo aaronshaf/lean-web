@@ -1,0 +1,318 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+av1-image-file-format reader
+  #821b2f0fd87b3bcb
+avif reader
+  #821b2f0fd87b3bcb
+general/prose-1 reader
+  #f71e1001e07c815d
+general/prose-2 reader
+  #9b9e39994a1eaee8
+avif-file reader
+  #ab9fe9d2050e9b2a
+general/prose-3 reader
+  #c2f44b5c09b15dda
+av1-image-item-type-av01 Heif.Source.reconstructed
+  #ebf5b0e724a2dd6f
+av1-image-item Heif.Source.reconstructed
+  #ebf5b0e724a2dd6f
+image-item/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #5ca456ca010952ec
+image-item/requirement-2 Heif.Source.reconstructed
+  #b4a5716f3a1423d0
+av1-image-item-data Heif.Source.frame?
+  #9c5e38e7b62cd939
+image-item/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #ed3a4e6b6749a2c6
+image-item/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #ab86b17a4cfa9e5e
+av1itemconfigurationproperty Heif.Property.of, Heif.Configuration
+  #96182957a263a3b1
+av1-item-configuration-property/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #72affe5457b565e4
+av1-item-configuration-property/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #18656094e11708b1
+av1-item-configuration-property/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #bc2190120094a269
+av1-item-configuration-property/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #91423fd9d0115d76
+av1-item-configuration-property/requirement-5 out it is for whoever writes a file, and a reader takes any
+  #17432c1ad3c05d9d
+av1-item-configuration-property/requirement-6 out it is for whoever writes a file, and a reader takes any
+  #5c1bbea86a6c6860
+image-spatial-extents-property/requirement-1 Heif.Source.output
+  #c8bd9a78ea1e84cf
+image-spatial-extents-property/prose-1 head
+  #6a5bc410cdef86ef
+image-spatial-extents-property/requirement-2 Heif.Source.frame?, Heif.Source.output
+  #0c1c723fb986709c
+image-spatial-extents-property/requirement-3 Heif.Source.frame?, Heif.Source.output
+  #c9a0095f9bc9e851
+image-spatial-extents-property/prose-2 Heif.Source.frame?, Heif.Source.output
+  #5500aa1a9c883413
+clean-aperture-property/prose-1 reader
+  #2b7f85105e24575a
+clean-aperture-property/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #5233cbb98ae3e9af
+other-item-property/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #4667272e16004b0c
+other-item-property/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #9961f38fc59522f5
+layered-items-overview/requirement-1 reader
+  #98beacf8e4581fc7
+layered-items-overview/requirement-2 Heif.Source.frame?
+  #757fb48aa8469a9b
+layered-items-overview/requirement-3 Heif.Source.frame?
+  #9c109687b9ef09d0
+operatingpointselectorproperty Heif.operatingPoint?, Heif.Source.frame?
+  #bc65b25022b7a11f
+op_index Heif.operatingPoint?, Heif.Source.frame?
+  #760caebd2c914486
+layer-selector-property/requirement-1 Heif.Source.frame?, Heif.layer?
+  #915fd1b6caa77788
+av1layeredimageindexingproperty Heif.Property.of
+  #075bbb70c84f1e4a
+layered-image-indexing-property-description/requirement-1 Heif.Property.of
+  #e80fc913e998bf26
+layer_size Heif.Property.of
+  #ecedff1551562fea
+av1-auxiliary-image-item Heif.Source.alphaOf?, Heif.auxiliary?
+  #41f52ffc92c017a9
+auxiliary-images/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #bafe82ff4ea60eff
+auxiliary-images/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #71fe0ab8a6d6db03
+auxiliary-images/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #f702d908d1548b1a
+av1-alpha-image-item Heif.Source.alphaOf?, Heif.Profile
+  #e7dddea48e327360
+auxiliary-images/requirement-4 Heif.Source.withAlpha
+  #60585bb91543cf01
+grid-derived-image-item Heif.Source.reconstructed, Heif.Image.grid?
+  #8bf2303fcefe1b0b
+tone-map-derived-image-item Heif.Source.shown, Heif.Profile
+  #15c56a208a1f3c06
+sample-transform-derived-image-item Heif.Source.reconstructed, Heif.Transform.Program.image?
+  #fd451ceab5eb1d92
+sample-transform/prose-1 reader
+  #f5b2ea04b7baf750
+sample-transform-derived-image-item-type-sato Heif.Source.reconstructed
+  #92e2924bb69be6c1
+sample-transform-definition/prose-1 Heif.Source.reconstructed, Mp4.Meta.refersTo
+  #bcc1f5cdc8976257
+sample-transform-definition/requirement-1 head
+  #737392d1e434e2ba
+sample-transform-definition/prose-2 Heif.Source.reconstructed, Heif.Source.output
+  #da230f04f2a0a6e2
+sample-transform-definition/prose-3 Heif.Transform.Program.image?
+  #97d84f5ddefdc5da
+sample-transform-definition/requirement-2 Heif.Transform.Program.image?
+  #5e59397d58413124
+sample-transform-definition/prose-4 Heif.Transform.Program.image?
+  #08f9e519988a6f29
+sample-transform-definition/prose-5 out it is for whoever writes a file, and a reader takes any
+  #4d94aeaa0020de62
+sample-transform-definition/prose-6 Heif.Transform.Program.image?, Heif.Transform.Program.at_
+  #f77daa0340ec823a
+sample-transform-definition/requirement-3 Heif.Transform.Program.image?
+  #a138fbedf9195f45
+sample-transform-definition/requirement-4 Heif.Transform.Program.image?, Heif.Source.reconstructed
+  #214acb7c4d495bac
+sato-expression Heif.Transform.run, Heif.Transform.Binary.of, Heif.Transform.Unary.of
+  #5043579c66142d09
+sato-version Heif.Transform.read, Heif.Transform.Wrong
+  #8def1030d6ba1dbe
+sato-reserved Heif.Transform.read
+  #ab628168c2e541c4
+sato-bit_depth Heif.Transform.read, Heif.Transform.Program
+  #64afe96d0ec6313f
+sample-transform-semantics/table-1 Heif.Transform.read
+  #0377a708f26c8eb3
+sample-transform-semantics/requirement-1 Heif.Transform.clamp
+  #f59a31fa3e772c6f
+sato-token_count Heif.Transform.Program.isValid
+  #2296479b00d13f3a
+sato-token Heif.Transform.Token.of, Heif.Transform.read
+  #d56ec750a407cbfb
+sato-operand Heif.Transform.Token
+  #d56ec750a407cbfb
+sato-operator Heif.Transform.Token
+  #d56ec750a407cbfb
+sample-transform-semantics/table-2 Heif.Transform.Token.of, Heif.Transform.Unary.of, Heif.Transform.Binary.of, Heif.Transform.power, Heif.Transform.onBits
+  #3ab87bd7c6b613f7
+sato-constant Heif.Transform.Token.of, Heif.Transform.run
+  #599bec4fcef6911d
+sample-transform-constraints/prose-1 Heif.Transform.run
+  #fbd14e326ac5de04
+sampletransform Heif.Transform.run
+  #6163909abac781dd
+sample-transform-constraints/requirement-1 Heif.Transform.height?
+  #3fac40b617b48582
+sample-transform-constraints/requirement-2 Heif.Transform.Program.isValid
+  #f207fdfce143ef57
+sample-transform-constraints/prose-2 Heif.Transform.Program.at_
+  #7b2711db30e2d65c
+sample-transform-constraints/requirement-3 Heif.Transform.height?, Heif.Transform.length_run
+  #21aeacea7aad5726
+sample-transform-constraints/requirement-4 Heif.Transform.height?, Heif.Transform.length_run
+  #7caa3bbc00bb047a
+sample-transform-constraints/requirement-5 Heif.Transform.Program.isValid, Heif.Transform.Program.isValid_run
+  #df490566c1dd257f
+sample-transform-constraints/requirement-6 Heif.Transform.Program.isValid, Heif.Stop.isPassedOver
+  #2bbe1667b028b20f
+groups/requirement-1 Heif.Source.shown
+  #fe7bd43d8eb0f5cf
+altr-group/requirement-1 Heif.Source.shown
+  #54bc12fa7b05d4e6
+brands-overview/requirement-1 Heif.source
+  #6a2d447dcc25b8a1
+brands-overview/requirement-2 reader
+  #22478fb7c4a5e7f8
+brands-overview/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #d4d23930ad07fe5e
+avif-image-brand-avif Heif.source
+  #30d7f3eff9477b31
+image-and-image-collection-brand/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #31a2a18dfee6b33e
+image-and-image-collection-brand/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #80063a041aba2a23
+image-and-image-collection-brand/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #23b4dea761a6866b
+image-and-image-collection-brand/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #5ae8f77356d4d770
+image-sequence-brand/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #31a2a18dfee6b33e
+image-sequence-brand/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #07f45945773210c0
+image-sequence-brand/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #8d389cbde76ad7cb
+image-sequence-brand/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #17800bd33927300d
+file-constraints/prose-1 head
+  #4001365f36ff4d62
+file-constraints/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #86cefeb038628d55
+file-constraints/requirement-2 Heif.source
+  #644f8c5777768f91
+file-constraints/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #b25b1ca34c56cc15
+avif-boxes/prose-1 head
+  #8dc4fdaec045353f
+avif-required-boxes/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #6131561b1cc54e9a
+avif-required-boxes/table-1 Heif.source, Mp4.Box.meta?
+  #ba62f4eba727435f
+avif-required-boxes-additional/requirement-1 head
+  #4393154b571936da
+avif-required-boxes-additional/table-1 Heif.Property.of, Mp4.Box.meta?
+  #167a6f752f9c6a3d
+mime-registration/prose-1 reader
+  #1557da24ab20cb12
+sato-examples/prose-1 reader
+  #a6b536fe44e4d735
+sato-example-bit-depth-extension/prose-1 reader
+  #7b41465a95514ebe
+sato-example-suffix-bit-depth-extension/prose-1 reader
+  #a2c10ea8a5251694
+sato-example-suffix-bit-depth-extension/prose-2 reader
+  #e79fcf0f254573a0
+sato-example-suffix-bit-depth-extension/prose-3 reader
+  #8576e6361cf8b92c
+sato-example-suffix-bit-depth-extension/prose-4 reader
+  #e76abe272c587642
+sato-example-suffix-bit-depth-extension/prose-5 reader
+  #33761b21da4f9736
+sato-example-suffix-bit-depth-extension/prose-6 reader
+  #8b96d389928b2b6e
+sato-example-suffix-bit-depth-extension/prose-7 reader
+  #4afa11e9c1689086
+sato-example-suffix-bit-depth-extension/prose-8 reader
+  #ecd2e0fb8ef2ea1e
+sato-example-suffix-bit-depth-extension/prose-9 reader
+  #45b1287772924811
+sato-example-suffix-bit-depth-extension/prose-10 reader
+  #21369d693c783570
+sato-example-suffix-bit-depth-extension/prose-11 reader
+  #007a6e4c677392a7
+sato-example-suffix-bit-depth-extension/prose-12 reader
+  #d93bc4df634bb7cb
+sato-example-suffix-bit-depth-extension/prose-13 reader
+  #a5e66d0ac844d31a
+sato-example-suffix-bit-depth-extension/prose-14 reader
+  #63f6e0d3e0e3b6f7
+sato-example-suffix-bit-depth-extension/prose-15 reader
+  #b4b97e27e0cc0405
+sato-example-suffix-bit-depth-extension/prose-16 reader
+  #e234ada1e3203a58
+sato-example-suffix-bit-depth-extension/prose-17 reader
+  #c33ae5951091c9cc
+sato-example-suffix-bit-depth-extension/prose-18 reader
+  #ef2803441cf0ca0d
+sato-example-residual-bit-depth-extension/prose-1 reader
+  #563e10f558013fd0
+sato-example-residual-bit-depth-extension/prose-2 reader
+  #e79fcf0f254573a0
+sato-example-residual-bit-depth-extension/prose-3 reader
+  #a7a052a025aa699f
+sato-example-residual-bit-depth-extension/prose-4 reader
+  #96d93912309d00b9
+sato-example-residual-bit-depth-extension/prose-5 reader
+  #65637800d16289ba
+sato-example-residual-bit-depth-extension/prose-6 reader
+  #a9875f6ea6a1770e
+sato-example-residual-bit-depth-extension/prose-7 reader
+  #ad98964344515eb8
+sato-example-residual-bit-depth-extension/prose-8 reader
+  #7456cc5a4ee13df2
+sato-example-residual-bit-depth-extension/prose-9 reader
+  #0a054c57d5d1fba6
+sato-example-residual-bit-depth-extension/prose-10 reader
+  #c08df3986349b314
+sato-example-residual-bit-depth-extension/prose-11 reader
+  #548912b4165afe63
+sato-example-residual-bit-depth-extension/prose-12 reader
+  #f8146fee45c85a4e
+sato-example-residual-bit-depth-extension/prose-13 reader
+  #9065fa9685f4eade
+sato-example-residual-bit-depth-extension/prose-14 reader
+  #07b4205c16deb5c1
+sato-example-residual-bit-depth-extension/prose-15 reader
+  #33761b21da4f9736
+sato-example-residual-bit-depth-extension/prose-16 reader
+  #8b96d389928b2b6e
+sato-example-residual-bit-depth-extension/prose-17 reader
+  #4afa11e9c1689086
+sato-example-residual-bit-depth-extension/prose-18 reader
+  #ecd2defb8ef2e6b8
+sato-example-residual-bit-depth-extension/prose-19 reader
+  #b0f44baf0f8d58e3
+sato-example-residual-bit-depth-extension/prose-20 reader
+  #21369d693c783570
+sato-example-residual-bit-depth-extension/prose-21 reader
+  #007a6e4c677392a7
+sato-example-residual-bit-depth-extension/prose-22 reader
+  #d93bc4df634bb7cb
+sato-example-residual-bit-depth-extension/prose-23 reader
+  #a5e66d0ac844d31a
+sato-example-residual-bit-depth-extension/prose-24 reader
+  #3c82fd776d396d95
+sato-example-residual-bit-depth-extension/prose-25 reader
+  #af432aa83083e39b
+sato-example-residual-bit-depth-extension/prose-26 reader
+  #63f6e0d3e0e3b6f7
+sato-example-residual-bit-depth-extension/prose-27 reader
+  #b3e577e98ab0e50c
+sato-example-residual-bit-depth-extension/prose-28 reader
+  #e234ada1e3203a58
+sato-example-residual-bit-depth-extension/prose-29 reader
+  #dc821263ce25fa7e
+sato-example-residual-bit-depth-extension/prose-30 reader
+  #b602e117a489c19d
+conformance/requirement-1 out it says how standards are to be written
+  #8a22e921d3f59a5f
+conformance/prose-1 out it says how standards are to be written
+  #8807fa0d913d6b70
+conformance/prose-2 out it says how standards are to be written
+  #5a87fda78ec78279
+conformance/prose-3 out it says how standards are to be written
+  #f1c6dd33b27cfc65

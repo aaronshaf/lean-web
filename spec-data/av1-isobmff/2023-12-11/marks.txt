@@ -1,0 +1,138 @@
+# What makes true what this text says outside of its lists of steps: a unit with its mark, and under it how its words begin
+# (docs/notation.md, "Sentences outside the lists"). `notation web mark` writes the words, and `gen --check` compares them.
+bitstream-overview/prose-1 reader
+  #7cc2efa9843388c3
+bitstream-overview/requirement-1 reader
+  #cf4ea0eb705d6cd8
+bitstream-overview/requirement-2 reader
+  #165fda0363bca054
+bitstream-overview/requirement-3 reader
+  #0cfc75fb25d05e63
+bitstream-overview/prose-2 reader
+  #3fe1d62850875c77
+bitstream-overview/prose-3 reader
+  #3fbf66fbce8e3ece
+basic-encapsulation/prose-1 head
+  #60eb658938b8405b
+brands/prose-1 head
+  #373099296379da68
+brands/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #1967eb563bb594f4
+valdef-isobmff-brand-av01 out it is for whoever writes a file, and a reader takes any
+  #b00936a402713113
+brands/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #9bc51ae0ee34dcbe
+brands/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #876b8e16d45fe6f2
+brands/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #bfe6ea8dc1509c5d
+brands/requirement-5 out it is for whoever writes a file, and a reader takes any
+  #f80a29db2a6cb2dc
+width out it is for whoever writes a file, and a reader takes any
+  #bfd37bd9f5518f64
+height out it is for whoever writes a file, and a reader takes any
+  #bfd37bd9f5518f64
+av1sampleentry-semantics/prose-1 reader
+  #44b1351d2edaf739
+av1sampleentry-semantics/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #d7ce68ec8d460a2b
+compressorname reader
+  #4a65eed8c8b64647
+av1codecconfigurationbox Heif.Property.of, Heif.configuration?
+  #d656a6be61a49dae
+marker out it is for whoever writes a file, and a reader takes any
+  #fdccfa7a28221365
+version out it is for whoever writes a file, and a reader takes any
+  #95e69ab2dd2d4e03
+seq_profile out it is for whoever writes a file, and a reader takes any
+  #c18332a5ab6dce56
+seq_level_idx_0 out it is for whoever writes a file, and a reader takes any
+  #c18332a5ab6dce56
+seq_tier_0 out it is for whoever writes a file, and a reader takes any
+  #c18332a5ab6dce56
+high_bitdepth Heif.Property.of, Heif.Configuration
+  #ecbf3ce8ac36c2a9
+twelve_bit Heif.Property.of, Heif.Configuration
+  #24be6c152ba02271
+monochrome Heif.Property.of, Heif.Configuration
+  #567a99e1e2cf3054
+chroma_subsampling_x Heif.Property.of, Heif.Configuration
+  #69e212f8bbd7649e
+chroma_subsampling_y Heif.Property.of, Heif.Configuration
+  #dd730ee2b53f90ee
+chroma_sample_position reader
+  #951315d4a4eabc13
+av1codecconfigurationbox-semantics/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #d4419f281bc5f8b7
+initial_presentation_delay_present out it is for whoever writes a file, and a reader takes any
+  #b66e25c37a18ece2
+initial_presentation_delay_minus_one out it is for whoever writes a file, and a reader takes any
+  #b6007476c443e259
+av1codecconfigurationbox-semantics/prose-1 out it is for whoever writes a file, and a reader takes any
+  #308f0f519f500677
+av1codecconfigurationbox-semantics/prose-2 out it is for whoever writes a file, and a reader takes any
+  #66ed143b124e2203
+av1codecconfigurationbox-semantics/prose-3 out it is for whoever writes a file, and a reader takes any
+  #67fe36bf10ff54aa
+av1codecconfigurationbox-semantics/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #566977ea54c31092
+av1codecconfigurationbox-semantics/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #a606def7c36936e5
+av1codecconfigurationbox-semantics/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #cb7bf1b61941f75c
+av1codecconfigurationbox-semantics/requirement-5 out it is for whoever writes a file, and a reader takes any
+  #fc16bb04d64a988b
+av1codecconfigurationbox-semantics/requirement-6 out it is for whoever writes a file, and a reader takes any
+  #d86b4a619d5a41d8
+av1codecconfigurationbox-semantics/requirement-7 out it is for whoever writes a file, and a reader takes any
+  #c8d523fae679e55d
+av1codecconfigurationbox-semantics/requirement-8 out it is for whoever writes a file, and a reader takes any
+  #1cfe3a1d20c68fcd
+av1codecconfigurationbox-semantics/requirement-9 Heif.Source.colorsOf
+  #d01e83c5dd29fe5a
+av1codecconfigurationbox-semantics/requirement-10 out it is for whoever writes a file, and a reader takes any
+  #4881dd2b4cccb7ea
+av1codecconfigurationbox-semantics/requirement-11 out it is for whoever writes a file, and a reader takes any
+  #0254116efdab275f
+av1codecconfigurationbox-semantics/prose-6 head
+  #7f53339e584c2b07
+av1codecconfigurationbox-semantics/requirement-12 out it is for whoever writes a file, and a reader takes any
+  #376d590ff7df8f10
+av1codecconfigurationbox-semantics/requirement-13 out it is for whoever writes a file, and a reader takes any
+  #f11c69625dcc2f34
+cmaf/prose-1 reader
+  #ac7c04f41ada33cc
+cmaf/requirement-1 out it is for whoever writes a file, and a reader takes any
+  #5cef29d765774c8f
+cmaf-av1-track out it is for whoever writes a file, and a reader takes any
+  #328d93a379b17bec
+cmaf/requirement-2 out it is for whoever writes a file, and a reader takes any
+  #286276302dc6bfd2
+cmaf/requirement-3 out it is for whoever writes a file, and a reader takes any
+  #1cbc9d5fe7c4bdff
+cmaf/prose-2 out it is for whoever writes a file, and a reader takes any
+  #2fca1e168e77a94c
+cmaf/prose-3 out it is for whoever writes a file, and a reader takes any
+  #e4475c5e8845eefa
+cmaf/prose-4 out it is for whoever writes a file, and a reader takes any
+  #61445123ea37ec0e
+cmaf/prose-5 out it is for whoever writes a file, and a reader takes any
+  #6a3cc9a1abb80a9c
+cmaf/prose-6 out it is for whoever writes a file, and a reader takes any
+  #5574791f69d52273
+cmaf/prose-7 out it is for whoever writes a file, and a reader takes any
+  #c995a87c64a8e296
+cmaf/requirement-4 out it is for whoever writes a file, and a reader takes any
+  #9fbe991bae76d687
+subsample-encryption-illustration/prose-1 reader
+  #7fb069c06f0ce3c6
+subsample-encryption-illustration/prose-2 reader
+  #65810d2bb83b6f0e
+conformance/requirement-1 out it says how standards are to be written
+  #8a22e921d3f59a5f
+conformance/prose-1 out it says how standards are to be written
+  #8807fa0d913d6b70
+conformance/prose-2 out it says how standards are to be written
+  #5a87fda78ec78279
+conformance/prose-3 out it says how standards are to be written
+  #f1c6dd33b27cfc65

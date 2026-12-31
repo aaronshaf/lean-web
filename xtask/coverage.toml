@@ -241,7 +241,7 @@
     "optimized-routines",
     "skia/drawing",
 ]
-"Images" = ["avif", "gif89a", "sdk-api", "skia/images", "win32-docs"]
+"Images" = ["avif", "gif89a", "iso23000-22", "iso23008-12", "sdk-api", "skia/images", "win32-docs"]
 "PDF" = ["dct-filters", "t4", "t6", "t800", "t803", "t88"]
 "Codecs" = [
     "ebu-tech-3306",
@@ -540,8 +540,6 @@ rfc8446 = "spec 069 DEC-6: RFC 9846 replaced it in July 2026"
 "ISO/IEC 18181-1" = "JPEG XL's codestream (spec 066 FR16)"
 "ISO/IEC 18181-2" = "JPEG XL's file format (spec 066 FR16)"
 "ISO/IEC 18181-3" = "JPEG XL's conformance (spec 066 FR16)"
-"ISO/IEC 23000-22" = "MIAF (spec 066)"
-"ISO/IEC 23008-12" = "HEIF with its amendments (spec 066)"
 
 # Runs of a suite that are for another subsystem than the suite's own, by what they say: `<suite>: <reason>`.
 [runs]

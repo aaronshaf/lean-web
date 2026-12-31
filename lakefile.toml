@@ -8,7 +8,7 @@ name = "lean-web"
 defaultTargets = [
   "Protocol", "Ecma", "EcmaEngine", "EcmaParse", "Host", "Intl", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
-  "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
+  "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Heif", "Shaders", "Codecs", "Mp4", "Net",
   "Wasm", "Pdf",
 ]
 
@@ -170,6 +170,18 @@ name = "Codecs"
 srcDir = "subprojects/codecs/lean"
 globs = ["Codecs.+"]
 
+# The boxes of files in the ISO base media file format (spec 068). It is made from ISO/IEC 14496-12, which whoever builds it has to get.
+[[lean_lib]]
+name = "Mp4"
+srcDir = "subprojects/codecs/lean"
+globs = ["Mp4.+"]
+
+# Images in such files: HEIF, MIAF and AVIF (spec 066), from ISO/IEC 23008-12 and 23000-22, which whoever builds it has to get.
+[[lean_lib]]
+name = "Heif"
+srcDir = "subprojects/images/lean"
+globs = ["Heif.+"]
+
 # HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, cookies (spec 069).
 [[lean_lib]]
 name = "Net"
@@ -258,3 +270,9 @@ root = "Shaders.Run.Main"
 name = "lean-web-images"
 srcDir = "subprojects/images/lean"
 root = "Images.Run.Main"
+
+# Images in files of boxes. Its classes are made from texts that are sold, so nothing builds it by itself (spec 003 FR8).
+[[lean_exe]]
+name = "lean-web-heif"
+srcDir = "subprojects/images/lean"
+root = "Heif.Run.Main"

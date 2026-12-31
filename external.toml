@@ -4622,7 +4622,7 @@ license = "the EBU's"
 # these are those of the copy that is read here. Without one, a text is not counted, and nothing else is missing.
 [iso14496-12]
 title = "ISO/IEC 14496-12:2026, Coding of audio-visual objects — Part 12: ISO base media file format"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { fixed = "ISO sells each edition by itself" }
 
 [iso14496-12.versions.2026]
@@ -4651,6 +4651,28 @@ latest = { fixed = "ISO sells each edition by itself" }
 by-hand = "https://www.iso.org/store.html"
 files = { "iso14496-15.pdf" = "sha256:74e62f3e44705c625241e5d9776098a53a3d59d0be7760f8f34eb0a98328b16e" }
 hash = "sha256:4f2ce0e3a67d081289ac4ec9047dfd241fb02d80814fe3b770a1bd690f2e1f6d"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso23008-12]
+title = "ISO/IEC 23008-12:2025, High efficiency coding and media delivery in heterogeneous environments — Part 12: Image File Format, with Amendments 1 (2025) and 2 (2026)"
+used-by = ["gen", "coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso23008-12.versions.2026]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso23008-12.pdf" = "sha256:affd9d66788ea09f2df1aba99cf681b3394c65c58091c39f8a86eadbd7aace6d", "amendment-1.pdf" = "sha256:32ece0185f2f68b854d28fe52a7527f61c3782e688711cca2af39e9c07060efa", "amendment-2.pdf" = "sha256:f6cab1c42a700789c8f12ae0e93548ae2090c64c561f0a27fab3792609de5218" }
+hash = "sha256:33dac7688b3a4a2b994b8c3f0fb22a61abb4a0a39ddcaa2babc27c2712d0505d"
+license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
+
+[iso23000-22]
+title = "ISO/IEC 23000-22:2025, Multimedia application format (MPEG-A) — Part 22: Multi-image application format (MIAF)"
+used-by = ["coverage"]
+latest = { fixed = "ISO sells each edition by itself" }
+
+[iso23000-22.versions.2025]
+by-hand = "https://www.iso.org/store.html"
+files = { "iso23000-22.pdf" = "sha256:50cfa7b53239bb65758d4cb3c5a40ed11cd5254f44696e6e154cb9a848b3f6ba" }
+hash = "sha256:e38350ae4378e0efc48037de7f0e31bb74cf38410aedc1062b9b688fc7e7ebd1"
 license = "ISO's, all rights reserved (\"COPYRIGHT PROTECTED DOCUMENT\")"
 
 [iso14496-1]
@@ -8737,7 +8759,7 @@ license = "W3C Community Contributor License Agreement"
 
 [av1-isobmff]
 title = "AV1 Codec ISO Media File Format Binding"
-used-by = ["coverage"]
+used-by = ["gen", "coverage"]
 latest = { head = "https://github.com/AOMediaCodec/av1-isobmff", branch = "gh-pages" }
 
 [av1-isobmff.without]

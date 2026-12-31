@@ -25,6 +25,8 @@ const GRAPH: &[(&str, &[&str])] = &[
     ("Fonts", &["Unicode", "Compression", "Raster"]),
     ("Codecs", &["Raster", "Compression", "Crypto"]),
     ("Images", &["Compression", "Raster", "Codecs"]),
+    ("Mp4", &["Raster", "Codecs"]),
+    ("Heif", &["Images", "Mp4"]),
     ("Shaders", &["Raster"]),
     ("Net", &["Compression", "Crypto"]),
     ("Pdf", &["Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images"]),
@@ -324,6 +326,8 @@ mod tests {
             ("Fonts", "Unicode Compression Raster"),
             ("Codecs", "Raster Compression Crypto"),
             ("Images", "Compression Raster Codecs Crypto"),
+            ("Mp4", "Raster Codecs Compression Crypto"),
+            ("Heif", "Images Mp4 Compression Raster Codecs Crypto"),
             ("Shaders", "Raster"),
             ("Net", "Compression Crypto"),
             ("Pdf", "Unicode Compression Crypto Fonts Raster Images Codecs"),
@@ -347,7 +351,7 @@ mod tests {
         ] {
             assert_eq!(allowed(library), may.split_whitespace().collect(), "for {library}");
         }
-        assert_eq!(GRAPH.len(), 28);
+        assert_eq!(GRAPH.len(), 30);
     }
 
     /// spec 003 FR2, spec 060 FR9: what a sub-project may import is what the spec's list says, read from the spec: "`Fonts`:
@@ -375,7 +379,7 @@ mod tests {
             .map(|(library, may)| (library.to_string(), may.iter().map(|name| name.to_string()).collect()))
             .collect();
         assert_eq!(listed, graph);
-        assert_eq!(listed.len(), layout::SUB_PROJECTS.len());
+        assert_eq!(listed.len(), layout::SUB_PROJECTS.iter().map(|(_, own)| own.len()).sum::<usize>());
     }
 
     /// spec 003 FR2, spec 005 FR3: no module has the name of a directory: `leanchecker` takes a name for the beginning of

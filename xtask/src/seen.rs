@@ -31,10 +31,21 @@ const HEAD: &str = "\
 # of all that stand in a line (`xtask/src/seen.rs`). `cargo xtask mark` writes it, from the rules with `?`.
 ";
 
+/// Where what tells a sentence from the others of its section begins in a name. A section can have points, and the one of an amendment a comma: `Amendment_1,_6.4.5/2`.
+fn own(name: &str) -> usize {
+    name.rfind('/').map_or(0, |at| at + 1)
+}
+
+/// Whether a name is of several sentences.
+pub fn is_range(name: &str) -> bool {
+    let own = &name[own(name)..];
+    own.contains("..") || own.contains(',')
+}
+
 /// The names of `5.3/4..9`, or of `5.3/2,5,7..9`; none for what is no range.
 pub fn range(name: &str) -> Option<Vec<String>> {
-    // A point stands in the number of a section too, `5.3/2`.
-    let end = [name.find(','), name.find("..")].into_iter().flatten().min()?;
+    let own = own(name);
+    let end = own + [name[own..].find(','), name[own..].find("..")].into_iter().flatten().min()?;
     let start = place(&name[..end]).0;
     let mut names = Vec::new();
     for part in name[start.len()..].split(',') {
@@ -239,8 +250,7 @@ mod tests {
             "nodes/requirement-1",
             "concept-tree",
             "A.1/007",
-            "Part_5,_B/2",
-            "Part_5,_B/3",
+            "Part_5,_B/2..3",
             "5.30/1",
         ];
         assert_eq!(names, expected);

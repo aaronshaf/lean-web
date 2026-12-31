@@ -1,0 +1,5 @@
+# Where a class of a text can't be read as it stands: the text, its section, the line of the piece, what stands there, and what is read instead, behind `=>`.
+# docs/spec-issues/classes-of-boxes.md says of each why it is a slip.
+iso23008-12 8.4.2 16: i++} => i++)
+iso23008-12 11.2.1.2 28: field size => field_size
+iso23008-12 amendment 2, page 13 8: } => } } }

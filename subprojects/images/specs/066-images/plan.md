@@ -9,7 +9,7 @@ Lane: images. The order of work is that of the texts, each taken whole (spec 002
 3. **WebP** (FR4): RFC 9649, all of whose 725 units are written. The drawings of its chunks and its tables are read by a program, and its code and sentences are a decoder, an encoder for the lossless format, and the assembly of animations. VP8's key frames are media's (DEC-7), and their colors libwebp's. What is left comes when all texts are written: the suite, what browsers refuse that the text does not, and libwebp's arithmetic for blending (step 9).
 4. **GIF** (FR2): GIF89a, cited by its numbers: all of its 291 units are written. Its blocks are lists of fields with bits in bytes, read from its drawings by a program, and a whole file is one layout. `Compression` has its LZW.
 5. **BMP, ICO and CUR** (FR6), from Microsoft's pages: all of their units are written. The pages name the members of the structures and their values, and leave the types and the numbers to the header `wingdi.h`, which `windows-rs` has in a form that a program reads. What no page has comes from the browsers' readers when all texts are written: the headers of 16, 52, 56 and 64 bytes, RLE24, OS/2's Huffman, bitmap arrays, and which entry of an icon file is taken (step 9).
-6. **AVIF and HEIF** (FR5): their boxes and properties through media's reader of the syntax description language, the items and how they are put together from the sentences; AV1's frames are media's.
+6. **AVIF and HEIF** (FR5): their boxes and properties by the classes of their texts, which a program reads (DEC-7), the items and how they are put together from the sentences; AV1's frames are media's. `Heif` has the still image: coded items, `grid`, `iovl`, `iden` and `sato`, the properties that turn, mirror and cut, layers and operating points, transparency, the group of alternatives, and the short form of the second amendment. What three browsers do with 285 files that a program wrote is in `tests/profiles/heif/`, and what is left out follows from it (DEC-10). Still to be written: sequences, gain maps (step 7), and what each browser does beside the texts (step 9).
 7. **Metadata and color** (FR7, FR13): Exif, XMP, where each format has them, gain maps.
 8. **JPEG XL** (FR16), from ISO/IEC 18181, in a library of its own (DEC-6).
 9. **Browsers** (FR8 to FR12, FR14, FR15), format by format as they are complete: what each does beside its text, from its source and from runs, in the project's one list of departures; the decoders that Blink has of its own; partial data, limits, animation in time, and the files that a canvas writes. Shown by the suites of FR10 and `xtask differential chromium --images`.
@@ -25,7 +25,7 @@ Lane: images. The order of work is that of the texts, each taken whole (spec 002
 ## What this needs from others
 
 - raster-images: the types for pixels, a space with a white point, three primaries and a gamma (spec 065 FR5, FR11).
-- media: the reader of the syntax description language, AV1, VP8's key frames.
+- media: AV1, VP8's key frames, tracks and samples of films.
 - tooling: a way for texts that each buyer has a copy of their own of (DEC-6).
 
 ## Not yet
