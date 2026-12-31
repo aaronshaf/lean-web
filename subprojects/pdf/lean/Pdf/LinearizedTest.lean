@@ -129,4 +129,12 @@ def negative_linearized_hints_are_rejected : Bool :=
 
 #guard negative_linearized_hints_are_rejected
 
+/-- spec 070 FR1: a range takes in all that lie in it or touch it, so no byte is asked for twice. -/
+def merged_absorbs_nested_ranges : Bool :=
+  merged [(0, 100), (10, 5), (50, 5)] == [(0, 100)]
+    && merged [(0, 100), (10, 5), (50, 60)] == [(0, 110)]
+    && merged [(0, 10), (10, 5), (15, 5)] == [(0, 20)]
+
+#guard merged_absorbs_nested_ranges
+
 end Pdf.LinearizedTest

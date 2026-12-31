@@ -316,12 +316,17 @@ def hints? (bytes : ByteArray) (size : Nat := bytes.size) (limits : Limits := {}
 
 /-! ## What to ask for (annex G) -/
 
+/-- Absorb a range into a sorted, non-overlapping tail of ranges, continuing while ranges touch or overlap. -/
+def absorb (start length : Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => [(start, length)]
+  | (next, more) :: others =>
+    if next ≤ start + length then absorb start (max (start + length) (next + more) - start) others
+    else (start, length) :: (next, more) :: others
+
 /-- Ranges of bytes, each once, with those together that touch. -/
 def merged (ranges : List (Nat × Nat)) : List (Nat × Nat) :=
-  ((ranges.filter (·.2 != 0)).mergeSort fun a b => a.1 ≤ b.1).foldr (init := []) fun (start, length) rest => match rest with
-    | (next, more) :: others => if next ≤ start + length then (start, max (start + length) (next + more) - start) :: others
-      else (start, length) :: rest
-    | [] => [(start, length)]
+  ((ranges.filter (·.2 != 0)).mergeSort fun a b => a.1 ≤ b.1).foldr (init := []) fun (start, length) rest =>
+    absorb start length rest
 
 /-- spec 070 FR1: ranges of bytes that touch are asked for as one. -/
 def ranges_together : Bool := merged [(50, 10), (0, 20), (20, 5), (22, 1)] == [(0, 25), (50, 10)]
