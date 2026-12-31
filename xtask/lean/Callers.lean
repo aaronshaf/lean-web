@@ -17,7 +17,8 @@ tabs between the fields: `declared  <module>  <first line>  <last line>  <name> 
   module `…Examples`, that a test tries, for that is what it is there for;
 * `proved` for a relation that a theorem says to hold of something that was reached, for a definition that a theorem says to give the same as one that was, and for all that
   these are made of. Nothing runs them, and they say what runs. A theorem of a test says nothing here, and neither does one that Lean makes by itself;
-* `unproved` for any other relation, and for a theorem that is only about such ones: nobody can run a relation, and no theorem says that what runs keeps to it;
+* `unproved` for any other relation, for all that such a one is made of, and for a theorem that is only about such ones: nobody can run a relation, and no theorem says that what runs
+  keeps to it;
 * `nothing` for every other one.
 -/
 
@@ -206,10 +207,18 @@ def judge (modules : List String) (names : List String) : IO Unit := do
       if asked.contains one then tied := tied.push other
       if asked.contains other then tied := tied.push one
   let proved := reached env tied
+  -- What a relation is made of lacks the same theorem as the relation: `Store`, which only `Step` has.
+  let mut rules := #[]
+  for module in env.header.moduleNames, data in env.header.moduleData do
+    if isLeans module || isTest module then continue
+    for name in data.constNames, info in data.constants do
+      if info matches .thmInfo _ | .ctorInfo _ | .recInfo _ then continue
+      if isRelation info.type && !asked.contains name && !proved.contains name then rules := rules.push name
+  let unproved := reached env rules
   let says := fun (names : Array Name) =>
     if names.any fun name => asked.contains name || asked.contains (whole env name) then "asked"
     else if names.any fun name => proved.contains name || proved.contains (whole env name) then "proved"
-    else if !names.isEmpty && names.all fun name => (env.find? (whole env name)).any (isRelation ·.type) then "unproved"
+    else if !names.isEmpty && names.all fun name => (env.find? (whole env name)).any (isRelation ·.type) || unproved.contains (whole env name) then "unproved"
     else "nothing"
   for module in env.header.moduleNames, data in env.header.moduleData do
     unless own.contains module do continue

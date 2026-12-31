@@ -37,7 +37,7 @@ const PROGRAM: &str = "Callers";
 
 /// What calls Lean by its name and not from other Lean: who runs a text starts any of its algorithms, and these call the operations of the host of a page. By the modules below
 /// these names, each group in a process of its own.
-const BY_NAME: [&[&str]; 3] = [&["Ecma.Gen"], &["Intl.Gen"], &["Web.Gen", "Web.Ops"]];
+const BY_NAME: [&[&str]; 3] = [&["Ecma.Gen"], &["Intl.Gen"], &["Web.Gen", "Web.Ops", "Web.Assembly.Ops"]];
 
 /// Where the answers of Lean are kept, by the built modules that they are about; and what each commit has, by its tree.
 const KEPT: &str = "target/coverage/callers/answers";
@@ -98,6 +98,8 @@ impl Judged {
             Ok((module.name.clone(), fetch::sha256(&bytes)))
         };
         parts.extend(in_parallel(&modules, hash).into_iter().collect::<Result<Vec<_>>>()?);
+        // Another place to start from gives other answers of the same modules.
+        parts.push(("by name".to_string(), format!("{BY_NAME:?}")));
         let number = answers::number_of_parts(&parts);
         let ask = || judge(repo, &stock, &built, &modules);
         answers::kept(&repo.path(KEPT), Some(&number), counts::is_own(), ask)
@@ -356,9 +358,10 @@ impl Later {
         (found, wrong)
     }
 
-    /// What asks for a definition later, by the first line that names it.
-    fn by(&self, name: &str) -> Option<&By> {
-        self.0.iter().find(|line| is_named(&line.name, name)).map(|line| &line.by)
+    /// What asks for a definition later, by the first line that names it. A theorem is no caller: its line says nothing of a definition that waits for one.
+    fn by(&self, name: &str, asks: Asks) -> Option<&By> {
+        let is_said = |line: &&Line| asks == Asks::Unproved || matches!(line.by, By::Unit(_));
+        self.0.iter().filter(is_said).find(|line| is_named(&line.name, name)).map(|line| &line.by)
     }
 
     /// The texts whose units lines name.
@@ -518,7 +521,7 @@ fn found(units: &[Listed], has: &Has, judged: &Judged, later: &Later) -> Found {
         for name in known {
             let asks = names[name.as_str()];
             if asks > Asks::Proved {
-                open.push((asks, later.by(name)));
+                open.push((asks, later.by(name, asks)));
                 what.push(name.clone());
             }
         }
@@ -531,7 +534,7 @@ fn found(units: &[Listed], has: &Has, judged: &Judged, later: &Later) -> Found {
         if let Some(least) =
             of_comments.iter().map(|own| own.asks).min().filter(|least| *least > Asks::Proved)
         {
-            open.push((least, of_comments.iter().find_map(|own| later.by(&own.name))));
+            open.push((least, of_comments.iter().find_map(|own| later.by(&own.name, own.asks))));
             what.extend(lean.comments.iter().cloned());
         }
         if open.is_empty() {
@@ -955,6 +958,17 @@ mod tests {
         ];
         let expected = expected.map(|(unit, lacks, what)| (unit.to_string(), lacks, what.to_string()));
         assert_eq!(open.collect::<Vec<_>>(), expected);
+        // A line for all below a name says which theorem ties the relations there, and leaves open what waits for a caller.
+        let of_all = Line {
+            name: "A.*".into(),
+            by: By::Theorem(16, 16),
+            path: "spec-data/callers.txt".into(),
+            line: 1,
+        };
+        let with_all = super::found(&units, &has, &judged, &Later(vec![of_all]));
+        let lacks = |unit: &str| with_all.unasked.iter().find(|own| own.unit == unit).unwrap().lacks.clone();
+        assert_eq!(lacks("10"), Lacks::ToBeProved("spec 016 FR16".into()));
+        assert_eq!([lacks("3"), lacks("11"), lacks("12")], [Lacks::Caller, Lacks::Caller, Lacks::Caller]);
         assert_eq!(found.written["Shapes"], [20, 2]);
         assert_eq!(found.unknown, ["Gone.name".to_string()].into());
         let shown = show(&found, true);
@@ -1117,7 +1131,7 @@ mod tests {
                  def loop : Nat → Nat\n  | 0 => 0\n  | n + 1 => step (loop n)\n\
                  def dead : Nat → Nat\n  | 0 => 0\n  | n + 1 => dead n\ndef besideDead := dead 3\n\
                  structure Shape where\n  size : Nat\n  color : Nat\ndef area (s : Shape) : Nat := s.size\n\
-                 def Holds (n m : Nat) : Prop := m = n\ndef Never (n m : Nat) : Prop := m = n + n\n\
+                 def Holds (n m : Nat) : Prop := m = n\ndef twice (n : Nat) : Nat := n + n\ndef Never (n m : Nat) : Prop := m = twice n\n\
                  def slow (n : Nat) : Nat := n\ndef unsaid (n : Nat) : Nat := n\n\
                  theorem loop_holds : Holds 0 (loop 0) := rfl\ntheorem never_holds : Never 0 (dead 0) := rfl\n\
                  theorem loop_is_slow : ∀ n, loop n = slow n\n  | 0 => rfl\n  | n + 1 => by simp [loop, step, slow, loop_is_slow n]\n\
@@ -1161,6 +1175,8 @@ mod tests {
             ("Net.dead", Asks::Nothing),
             ("Net.besideDead", Asks::Nothing),
             ("Net.Never", Asks::Unproved),
+            // What only such a relation is made of waits for the same theorem.
+            ("Net.twice", Asks::Unproved),
             ("Net.never_holds", Asks::Nothing),
             ("Net.unsaid", Asks::Nothing),
             ("Net.ofTest", Asks::Nothing),

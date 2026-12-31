@@ -31,22 +31,25 @@ const HEAD: &str = "\
 # of all that stand in a line (`xtask/src/seen.rs`). `cargo xtask mark` writes it, from the rules with `?`.
 ";
 
-/// Where what tells a sentence from the others of its section begins in a name. A section can have points, and the one of an amendment a comma: `Amendment_1,_6.4.5/2`.
-fn own(name: &str) -> usize {
-    name.rfind('/').map_or(0, |at| at + 1)
+/// Whether a name stands for several: what is behind its last `/` has `..`, or a comma. A section can have points, and the one of an amendment a comma: `Amendment_1,_6.4.5/2`. A comma in a heading has a
+/// space behind it, which is `_` in a name, and separates nothing.
+pub fn is_range(name: &str) -> bool {
+    separator(name).is_some()
 }
 
-/// Whether a name is of several sentences.
-pub fn is_range(name: &str) -> bool {
-    let own = &name[own(name)..];
-    own.contains("..") || own.contains(',')
+/// Where the first number of `5.3/4..9` or `5.3/2,5` ends.
+fn separator(name: &str) -> Option<usize> {
+    let from = name.rfind('/').map_or(0, |at| at + 1);
+    let is_one = |at: &usize| {
+        let rest = &name[*at..];
+        rest.starts_with("..") || rest.starts_with(',') && !rest.starts_with(",_")
+    };
+    name.char_indices().map(|(at, _)| at).filter(|at| *at >= from).find(is_one)
 }
 
 /// The names of `5.3/4..9`, or of `5.3/2,5,7..9`; none for what is no range.
 pub fn range(name: &str) -> Option<Vec<String>> {
-    let own = own(name);
-    let end = own + [name[own..].find(','), name[own..].find("..")].into_iter().flatten().min()?;
-    let start = place(&name[..end]).0;
+    let start = place(&name[..separator(name)?]).0;
     let mut names = Vec::new();
     for part in name[start.len()..].split(',') {
         let (first, last) = part.split_once("..").unwrap_or((part, part));
@@ -157,7 +160,7 @@ pub fn show(sentences: &[Sentence<'_>]) -> Result<Option<String>> {
             add(&word, &own);
             continue;
         }
-        // A section can have a comma in its name.
+        // A number can be written in another way than its own.
         for one in own {
             ensure!(is_read_back(one.0, &[one]), "`{}` reads like several names", one.0);
             add(one.0, &[one]);
@@ -254,6 +257,14 @@ mod tests {
             "5.30/1",
         ];
         assert_eq!(names, expected);
+        // A heading with commas is no list, whether or not its sentences have numbers.
+        for (name, all) in [
+            ("a/b:_C,_D/1..2", vec!["a/b:_C,_D/1", "a/b:_C,_D/2"]),
+            ("a/b:_C,_D,_line_3,5", vec!["a/b:_C,_D,_line_3", "a/b:_C,_D,_line_5"]),
+        ] {
+            assert_eq!(range(name).unwrap(), all);
+        }
+        assert!(!is_range("a/b:_C,_D/1") && !is_range("a/b:_C,_D,_line_3") && is_range("5.3/1,a"));
         let of = |other: Option<(&str, &str)>| {
             let words = |name: &str| {
                 let own = all.iter().find(|(own, _)| *own == name).map(|(_, words)| *words);

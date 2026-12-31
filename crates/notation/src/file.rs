@@ -93,6 +93,15 @@ pub fn called_with(args: &[Term]) -> Vec<Term> {
 }
 
 impl Header {
+    /// What the steps have when they start: the parameters, and for a method the alias of its receiver.
+    pub fn given(&self) -> Vec<Term> {
+        let alias = self.receiver.as_ref().and_then(|(_, alias)| alias.as_ref());
+        let of = |alias: &String| {
+            Term::node("param", vec![Term::word("required"), Term::word(alias), Term::node("tany", vec![])])
+        };
+        alias.map(of).into_iter().chain(self.params.iter().cloned()).collect()
+    }
+
     /// What the text says about the function, by the name of the fact.
     pub fn fact(&self, name: &str) -> Option<&[Term]> {
         let is_it = |fact: &&Term| fact.is("fact") && fact.parts()[0].text() == name;

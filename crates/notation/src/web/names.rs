@@ -2,7 +2,7 @@
 //!
 //! A call counts when it leads to something that somebody has to read: a unit of a text, or a helper of ours, which has a second reader too.
 //! An operation that the host has is what a text says of it: its phrasebook declares it under `[host]` with the definition that asks for it, and
-//! a module of `lean/Web/` has it in a list with its name in front (`Web.own`, `Web.Indexes.own`). What is called and defined nowhere is
+//! a module of `lean/Web/` has it in a list with its name in front (`Web.own`, `Web.Indexes.own`, `Web.Assembly.own`). What is called and defined nowhere is
 //! `operations:<name>` in the uses of a unit, so that nothing that calls it is closed, and is listed in `missing.txt`: so is one that is only declared.
 
 use super::*;
@@ -90,7 +90,7 @@ fn algorithm(entry: &Entry) -> Option<(&Header, &[Line])> {
 /// What the modules of the host have, all in one: the operations stand in lists there, `(n%"NextWork", nextWork)`. A test has none.
 fn of_the_host(root: &Path) -> Result<String> {
     let mut out = String::new();
-    for directory in ["lean/Web", "lean/Web/Idl"].map(|name| root.join(name)) {
+    for directory in ["lean/Web", "lean/Web/Assembly", "lean/Web/Idl"].map(|name| root.join(name)) {
         if !directory.is_dir() {
             continue;
         }

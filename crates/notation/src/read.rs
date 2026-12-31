@@ -554,7 +554,8 @@ fn applies_a_field(term: &Term) -> bool {
     here || term.parts().iter().any(applies_a_field)
 }
 
-/// The names of the errors of the language (ECMA-262 §20.5.5 to §20.5.7, and the draft's §20.5.8).
+/// The names of the errors of the language (ECMA-262 §20.5.5 to §20.5.7, and the draft's §20.5.8), and those that WebAssembly adds in the same form (JavaScript Interface, “Error Objects”; JS Promise
+/// Integration).
 const NATIVE_ERRORS: &[&str] = &[
     "EvalError",
     "RangeError",
@@ -564,6 +565,10 @@ const NATIVE_ERRORS: &[&str] = &[
     "URIError",
     "AggregateError",
     "SuppressedError",
+    "CompileError",
+    "LinkError",
+    "RuntimeError",
+    "SuspendError",
 ];
 
 /// The names of the exceptions of the web (Web IDL §2.8.1). `SyntaxError` is one of both: the link says which.

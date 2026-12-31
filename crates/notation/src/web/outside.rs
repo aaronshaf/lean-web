@@ -1390,6 +1390,7 @@ mod tests {
                 vocabulary: OnceLock::from(Arc::new(words)),
                 idl: OnceLock::new(),
                 language: OnceLock::from(Vec::new()),
+                later: OnceLock::from(Vec::new()),
                 defined: OnceLock::from(Defined {
                     text: "ecma262".to_string(),
                     units: BTreeMap::from([(

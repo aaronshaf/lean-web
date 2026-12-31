@@ -86,6 +86,7 @@ use crate::edition::{self, Edition, Transcribed};
 use crate::file::{self, Clause, Header, Item, Kind};
 use crate::idl_grammar;
 use crate::indexes;
+use crate::layers;
 use crate::layout::Words;
 use crate::phrase::Phrasebook;
 use crate::print;
@@ -93,6 +94,7 @@ use crate::program::{self, Files, Target};
 use crate::read::{self, Language, Own};
 use crate::realm;
 use crate::term::{BEFORE, Line, SEVERAL, Term, UNTRANSCRIBED, untranscribed};
+use crate::texts::Read;
 use crate::trace::Cost;
 use crate::vocabulary::{self, Meaning, OfItself, Vocabulary};
 
@@ -277,6 +279,8 @@ struct Library<'a> {
     vocabulary: OnceLock<Arc<Vocabulary>>,
     idl: OnceLock<Arc<Idl>>,
     language: OnceLock<Vec<Header>>,
+    /// The headers of the texts that came after ECMA-262's edition.
+    later: OnceLock<Vec<Header>>,
     /// Which units of ECMA-262 define what the texts call of it.
     defined: OnceLock<Defined>,
     /// What the meanings of the definitions come from beside the texts, as it was read last.
@@ -403,6 +407,7 @@ impl<'a> Library<'a> {
             vocabulary,
             idl,
             language,
+            later: OnceLock::new(),
             defined: OnceLock::new(),
             headers: vec![],
         })
@@ -443,6 +448,19 @@ impl<'a> Library<'a> {
             self.language.get_or_init(|| headers);
         }
         Ok(self.language.get().expect("just set"))
+    }
+
+    /// Those of the texts that came after the edition, the draft of the next one and TC39's proposals, for what a program with them calls.
+    fn later_headers(&self) -> Result<&[Header]> {
+        if self.later.get().is_none() {
+            let edition =
+                Edition::new(self.versions.version("ecma262")?, &self.versions.directory("ecma262")?);
+            let texts = layers::there(&edition, &layers::layers(&edition)?, self.inputs, true)?.1;
+            let texts = in_parallel(&texts, Read::new).into_iter().collect::<Result<Vec<_>>>()?;
+            let headers = texts.iter().flat_map(|text| headers_in(&text.transcribed)).cloned().collect();
+            self.later.get_or_init(|| headers);
+        }
+        Ok(self.later.get().expect("just set"))
     }
 
     /// Which units of ECMA-262 define what the texts call of it.
@@ -1624,6 +1642,8 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
     let idl = all_idl(library)?;
     let members = bulk::Members::new(&idl);
     let mut taken: BTreeSet<String> = library.language_names()?;
+    // An operation that ECMA-262 leaves to its host is defined by the text that has steps for it: HTML for `HostEnqueuePromiseJob`, WebAssembly for `HostResizeArrayBuffer`.
+    taken.retain(|name| !name.strip_prefix("Host").is_some_and(|rest| rest.starts_with(char::is_uppercase)));
     for web in &library.webs {
         for entry in web.sections()?.iter().flat_map(|s| &s.entries) {
             taken.extend(entry.clause.items.iter().filter_map(|item| match item {
@@ -3020,7 +3040,9 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
         }
         return Ok(found);
     }
-    if let Some((of, field, kind)) = fields::member_of(entry) {
+    if let Some((of, field, kind)) = fields::member_of(entry)
+        && entry.source == Source::Clause
+    {
         let held = fields::of_definition(
             page.context("no standard to quote here")?,
             language.vocabulary,
@@ -3045,6 +3067,10 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
     }
     if entry.source == Source::Data {
         // Its whole file is compared with the page (`tables::file`).
+        return Ok(Found::default());
+    }
+    // What the objects of an interface have, where no definition says it: “Each `Module` object has the following internal slots:”.
+    if entry.source == Source::Helper && matches!(entry.clause.items.as_slice(), [Item::Members(_)]) {
         return Ok(Found::default());
     }
     let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else {
@@ -3109,7 +3135,10 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
     let says_so = lines.last().is_some_and(|line| {
         matches!(&line.step, Term::Node("return", value) if entry.words.contains(&format!("return {}", print::expr(&value[0]))))
     });
-    if is_answer && is_constant(lines) && !says_so {
+    // The default of what a host defines can be one answer, where its words say that it is the default. And a method answers for the kind of Record that it is of.
+    let is_default = header.kind == Kind::Host && entry.words.contains("default");
+    let is_of_a_kind = header.kind == Kind::Method;
+    if is_answer && !is_default && !is_of_a_kind && is_constant(lines) && !says_so {
         found.wrong.push(format!(
             "it answers the same whatever it is asked: write what the words say, or `{UNTRANSCRIBED}`"
         ));
@@ -3209,7 +3238,7 @@ impl Lists {
     fn add(&mut self, entry: &Entry, found: &Found) {
         let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else { return };
         let name = &header.name;
-        let begun = aliases::introduce(&header.params, &mut lines.clone());
+        let begun = aliases::introduce(&header.given(), &mut lines.clone());
         if !begun.is_empty() {
             let begun: Vec<&str> = begun.iter().map(String::as_str).collect();
             self.begun.push_str(&format!("{name}: {}\n", begun.join(", ")));
@@ -3263,7 +3292,7 @@ enum Show {
 
 /// What the steps of all texts can call, to hold their calls against it.
 struct Calls<'a> {
-    language: &'a [Header],
+    library: &'a Library<'a>,
     primitives: arguments::Primitives,
     /// The algorithms of each text as the generator takes them: with its corrections.
     webs: BTreeMap<&'a str, Vec<Transcribed>>,
@@ -3276,25 +3305,39 @@ impl<'a> Calls<'a> {
         let parts = parts.into_iter().collect::<Result<Vec<_>>>()?;
         let webs = library.webs.iter().map(|web| web.name.as_str()).zip(parts).collect();
         let primitives = arguments::Primitives::of(Path::new("."))?;
-        Ok(Calls { language: library.language_headers()?, primitives, webs })
+        Ok(Calls { library, primitives, webs })
     }
 
-    /// The calls of a text that do not fit what they call.
+    /// The calls of a text that do not fit what they call. The steps of an algorithm are for a program with ECMA-262's edition, or for one with the texts that came after it,
+    /// whose operations can take something else: all of its calls fit one of the two.
     fn wrong_in(&self, web: &Web) -> Result<Vec<String>> {
         let of_webs = self.webs.values().flat_map(|parts| headers_in(parts));
         // `Set` is an operation, and a function besides: a call by the plain name is one of the operation.
         let is_called = |header: &&Header| {
             !matches!(header.kind, Kind::Function | Kind::Internal | Kind::Method | Kind::Sdo)
         };
-        let all = self.language.iter().chain(of_webs).filter(is_called);
-        let headers = all.map(|header| (header.name.as_str(), header)).collect();
+        let all = self.library.language_headers()?.iter().chain(of_webs).filter(is_called);
+        let headers: arguments::Headers = all.map(|header| (header.name.as_str(), header)).collect();
+        let mut with_later: Option<arguments::Headers> = None;
         let parts = self.webs.get(web.name.as_str()).context("a text of the library")?;
         let items = parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
         let mut out = Vec::new();
         for item in items {
             let Item::Algorithm(header, steps) = item else { continue };
             let wrong = arguments::wrong(steps, &headers, &self.primitives);
-            out.extend(wrong.into_iter().map(|why| format!("{}: {why}", header.name)));
+            if wrong.is_empty() {
+                continue;
+            }
+            if with_later.is_none() {
+                let later = self.library.later_headers()?.iter().filter(is_called);
+                let mut all = headers.clone();
+                all.extend(later.map(|header| (header.name.as_str(), header)));
+                with_later = Some(all);
+            }
+            let later = with_later.as_ref().context("just made")?;
+            if !arguments::wrong(steps, later, &self.primitives).is_empty() {
+                out.extend(wrong.into_iter().map(|why| format!("{}: {why}", header.name)));
+            }
         }
         Ok(out)
     }
@@ -3591,7 +3634,7 @@ impl Web {
                     without_remarks(lines);
                     before::settle(lines).with_context(at)?;
                     with_the_realm_of_this(header, lines);
-                    aliases::resolve(&header.params, lines).with_context(at)?;
+                    aliases::resolve(&header.given(), lines).with_context(at)?;
                     stop_where_left_out(lines, &header.name, &[], 1);
                     return_at_the_end(lines);
                     give_the_defaults(header, lines);
@@ -4165,6 +4208,23 @@ mod tests {
         }
         assert_eq!(wrong(&root("node", "    if node is null then return ~none~\n    return node\n")), "");
         assert_eq!(wrong(&root("node", "    untranscribed\n")), "");
+        // What a host defines can have one answer by default, and only where the words say so.
+        let of_host = |words: &str| {
+            format!(
+                "helper root: {words}\n\n  host operation CanBeRoot(): normal | throw\n    return ~unused~\n"
+            )
+        };
+        assert_eq!(wrong(&of_host("whether a host allows a root; by default it does")), "");
+        assert!(wrong(&of_host("whether a host allows a root")).contains("answers the same"));
+        // A method can have one answer for all Records of its kind, and its steps have the alias of the Record.
+        let method =
+            "helper root: a tree has a root\n\n  method HasRoot() for Tree Record as tree\n    return true\n";
+        assert_eq!(wrong(method), "");
+        let mut lines =
+            parse(&method.replace("return true", "return tree")).expect("it reads").remove(0).clause.items;
+        let [Item::Algorithm(header, steps)] = lines.as_mut_slice() else { panic!("a method") };
+        assert!(aliases::resolve(&header.params, &mut steps.clone()).is_err(), "nothing defines _tree_");
+        aliases::resolve(&header.given(), steps).expect("the Record is given");
         assert_eq!(wrong(&root("", "    return Record { [[parent]]: null }\n")), "");
         assert!(
             wrong(&root("node", "    return Record { [[parent]]: null }\n")).contains("never looks at node")

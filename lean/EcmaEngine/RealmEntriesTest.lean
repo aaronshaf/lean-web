@@ -204,16 +204,17 @@ def isAsItsData (M : Model) (P : Notation.Program) : Bool :=
 /-- The entries from the `40 * k`-th on, 40 of them. -/
 def part (k : Nat) (P : Notation.Program) : List Intrinsic := ((entriesOf P).drop (40 * k)).take 40
 
-/-- The kernel keeps what it computes for a theorem until the theorem is done, and all objects at once are more than 2 GB for stock Lean. So the entries are looked at in four
+/-- The kernel keeps what it computes for a theorem until the theorem is done, and all objects at once are more than 2 GB for stock Lean. So the entries are looked at in five
 theorems, 40 in each. -/
-theorem of_parts {M : Model} {P : Notation.Program} (hk : P.intrinsics.toList.all (fun (x, i) => Nat.beq x i.id) = true) (hn : (entriesOf P).length ≤ 160)
+theorem of_parts {M : Model} {P : Notation.Program} (hk : P.intrinsics.toList.all (fun (x, i) => Nat.beq x i.id) = true) (hn : (entriesOf P).length ≤ 200)
     (h0 : inRealm M P (fun R => (part 0 P).all (isEntry R)) = true) (h1 : inRealm M P (fun R => (part 1 P).all (isEntry R)) = true)
     (h2 : inRealm M P (fun R => (part 2 P).all (isEntry R)) = true) (h3 : inRealm M P (fun R => (part 3 P).all (isEntry R)) = true)
+    (h4 : inRealm M P (fun R => (part 4 P).all (isEntry R)) = true)
     (ha : inRealm M P (fun R => areApart R (entriesOf P)) = true) : isAsItsData M P = true := by
-  have he : entriesOf P = part 0 P ++ (part 1 P ++ (part 2 P ++ part 3 P)) := by
-    have h (l : List Intrinsic) (hl : l.length ≤ 160) : l = l.take 40 ++ ((l.drop 40).take 40 ++ ((l.drop 80).take 40 ++ (l.drop 120).take 40)) := by
+  have he : entriesOf P = part 0 P ++ (part 1 P ++ (part 2 P ++ (part 3 P ++ part 4 P))) := by
+    have h (l : List Intrinsic) (hl : l.length ≤ 200) : l = l.take 40 ++ ((l.drop 40).take 40 ++ ((l.drop 80).take 40 ++ ((l.drop 120).take 40 ++ (l.drop 160).take 40))) := by
       have (n : Nat) : (l.drop n).take 40 ++ l.drop (n + 40) = l.drop n := by rw [← List.drop_drop, List.take_append_drop]
-      rw [List.take_of_length_le (l := l.drop 120) (by rw [List.length_drop]; omega), this 80, this 40, List.take_append_drop]
+      rw [List.take_of_length_le (l := l.drop 160) (by rw [List.length_drop]; omega), this 120, this 80, this 40, List.take_append_drop]
     exact h _ hn
   unfold isAsItsData
   rw [hk, Bool.true_and]
@@ -221,10 +222,10 @@ theorem of_parts {M : Model} {P : Notation.Program} (hk : P.intrinsics.toList.al
   cases h : make M P with
   | none => rw [h] at h0; exact h0
   | some R =>
-    rw [h] at h0 h1 h2 h3 ha
+    rw [h] at h0 h1 h2 h3 h4 ha
     have hall : (entriesOf P).all (isEntry R) = true := by
-      rw [he, List.all_append, List.all_append, List.all_append]
-      exact Bool.and_eq_true_iff.mpr ⟨h0, Bool.and_eq_true_iff.mpr ⟨h1, Bool.and_eq_true_iff.mpr ⟨h2, h3⟩⟩⟩
+      rw [he, List.all_append, List.all_append, List.all_append, List.all_append]
+      exact Bool.and_eq_true_iff.mpr ⟨h0, Bool.and_eq_true_iff.mpr ⟨h1, Bool.and_eq_true_iff.mpr ⟨h2, Bool.and_eq_true_iff.mpr ⟨h3, h4⟩⟩⟩⟩
     exact Bool.and_eq_true_iff.mpr ⟨hall, ha⟩
 
 end EcmaEngine.RealmTest
