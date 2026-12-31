@@ -5,6 +5,7 @@ import Crypto.Curve.X448
 import Crypto.Lattice.MlKem
 import Net.Gen.Registries.Tls
 import Net.Gen.Tls.Tls13
+import Net.Tls.Grease
 
 /-!
 # How the two sides of TLS agree on a secret
@@ -136,8 +137,10 @@ def together (pieces : List Bytes) : Bytes :=
   pieces.foldl (· ++ ·) .empty
 
 /-- The key share of a client for a group (RFC 9846, 4.3.8; RFC 10024, 4.1), from `randomSize` random bytes, which are also what
-it has to keep. `none` for another number of bytes, and when they are no number for the curve: then others have to be tried. -/
+it has to keep. `none` for another number of bytes, and when they are no number for the curve: then others have to be tried. For a
+group of nobody "the "key_exchange" field MAY be any value" (RFC 8701, 3.1), which is one byte 0 here, as in Chromium. -/
 def offer (group : Tls.NamedGroup) (random : Bytes) : Option KeyShareEntry := do
+  if Tls.isGrease group.value then return { group, key_exchange := ⟨#[0]⟩ }
   let parts := partsOf group
   guard (!parts.isEmpty)
   let pieces ← cut (parts.map (·.randomSize true)) random

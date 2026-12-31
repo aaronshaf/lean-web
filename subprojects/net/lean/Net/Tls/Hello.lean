@@ -339,6 +339,52 @@ where
     ((nameOf suite).startsWith "TLS_ECDHE_" || (nameOf suite).startsWith "TLS_DHE_") &&
       ["_GCM_", "_CCM", "_POLY1305_"].any fun part => ((nameOf suite).splitOn part).length > 1
 
+/-- A place of a ClientHello where a client can put a value of nobody (RFC 8701, 3.1). -/
+inductive Place where
+  /-- In front of the cipher suites. -/
+  | suite
+  /-- In front of the groups, and of their shares. -/
+  | group
+  /-- In front of the versions. -/
+  | version
+  /-- In front of the schemes of signatures. -/
+  | scheme
+  /-- In front of the modes for pre-shared keys. -/
+  | mode
+  /-- In front of the protocols. -/
+  | protocol
+  /-- An extension without a value, in front of all others. -/
+  | first
+  /-- One of one byte, behind them. -/
+  | last
+deriving DecidableEq, Repr
+
+/-- An offer with values of nobody at some places, each made from a random byte of its own: "Implementations advertising GREASE
+values SHOULD select them at random" (RFC 8701, 5). Their places are always the same, for "[i]mplementations SHOULD balance
+diversity in GREASE advertisements with determinism" (RFC 8701, 5): a server that a place is too much for then fails each time.
+Two extensions never have the same value: "Implementations sending multiple GREASE extensions in a single block must therefore
+ensure the same value is not selected twice" (RFC 8701, 5). A value goes only into an extension that is sent without it too: "A
+client MAY select one or more GREASE ALPN identifiers and advertise them in the "application_layer_protocol_negotiation"
+extension, if sent" (RFC 8701, 3.1), for a server refuses one that has no other protocol. Nothing takes them out again, so another
+try has them too (`Client.withoutEarly`): "Implementations SHOULD NOT retry with GREASE disabled on connection failure" (RFC
+8701, 7). Chromium has `suite`, `group`, `version`, `scheme`, `first` and
+`last`. -/
+def Offer.greased (own : Offer) (places : List (Place × UInt8)) : Offer :=
+  let of (place : Place) (make : Nat → Offer → Offer) (own : Offer) : Offer :=
+    (places.lookup place).elim own fun byte => make (Tls.grease byte) own
+  let other (value : Nat) (own : Offer) : Nat :=
+    if own.others.any (·.extension_type.value = value) then Tls.grease ((value % 256).toUInt8 ^^^ 0x10) else value
+  let isNew := own.versions.contains own.carrier.version13
+  let front {α : Type} (value : α) (all : List α) (isSent : Bool := !all.isEmpty) : List α := if isSent then value :: all else all
+  of .suite (fun value own => { own with suites := front ⟨value⟩ own.suites }) <|
+  of .group (fun value own => { own with groups := front ⟨value⟩ own.groups, shares := front ⟨value⟩ own.shares isNew }) <|
+  of .version (fun value own => { own with versions := front value own.versions isNew }) <|
+  of .scheme (fun value own => { own with schemes := front ⟨value⟩ own.schemes }) <|
+  of .mode (fun value own => { own with pskModes := front ⟨11 + 31 * (value / 4096 / 2)⟩ own.pskModes }) <|
+  of .protocol (fun value own => { own with protocols := front (ofNatBE 2 value) own.protocols }) <|
+  of .last (fun value own => { own with others := own.others ++ [⟨⟨other value own⟩, ⟨#[0]⟩⟩] }) <|
+  of .first (fun value own => { own with others := ⟨⟨value⟩, .empty⟩ :: own.others, order := ⟨value⟩ :: own.order }) own
+
 /-! ## Pre-shared keys -/
 
 /-- A pre-shared key, of a ticket or from outside of TLS (RFC 9846, 4.3.11), with what belongs to it: "Each PSK is associated
@@ -451,12 +497,21 @@ def Offer.extensions (own : Offer) (parts : Parts) : Option (List Tls.Extension)
   return own.order.eraseDups.flatMap (fun type => all.filter (·.extension_type == type)) ++
     all.filter fun one => !own.order.contains one.extension_type
 
+/-- Whether the ClientHello has the groups. TLS 1.3 needs them (RFC 9846, 9.2). Before it they are for the suites over elliptic
+curves: "The client MUST NOT include these extensions in the ClientHello message if it does not propose any ECC cipher suites"
+(RFC 8422, 4). So a client that offers DHE alone does not say which finite fields it has, though it "can advertise its
+capabilities" there (RFC 7919, 3). -/
+def Offer.sendsGroups (own : Offer) : Bool :=
+  let parts := own.suites.flatMap fun suite => ((Tls.CipherSuite.names.lookup suite.value).getD "").splitOn "_"
+  own.versions.contains own.carrier.version13 || ["ECDHE", "ECDH"].any parts.contains
+
 /-- The ClientHello of an offer without its keys (RFC 9846, 4.2.2): `legacy_version` is 0x0303, and the one compression method
-is 0. -/
+is 0. The groups are there only where they mean something (`Offer.sendsGroups`). -/
 def Offer.hello (own : Offer) (chance : Chance) (parts : Parts) : Option ClientHello := do
+  let extensions ← own.extensions parts
   return { random := chance.random, legacy_session_id := chance.session, cipher_suites := own.suites,
            legacy_compression_methods := ⟨#[0]⟩,
-           extensions := ← own.extensions parts }
+           extensions := extensions.filter fun one => own.sendsGroups || one.extension_type != .supported_groups }
 
 /-- The message with the binders of its keys. "Each entry in the binders list is computed as an HMAC over a transcript hash […]
 containing a partial ClientHello up to and including the PreSharedKeyExtension.identities field", where "[t]he length fields for

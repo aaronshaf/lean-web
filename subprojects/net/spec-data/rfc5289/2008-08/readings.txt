@@ -1,0 +1,21 @@
+# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
+# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+2/1 f57479d137e79201 crypto
+3.1/1 fd61f49ba31e0e49 crypto
+3.1/2 7d40d1bb85b15e09 crypto
+3.1/3 132fa4ff204b1703 crypto
+3.1/4 26222458986b1641 crypto
+3.1/5 ab0698cb2943652f crypto
+3.1/6 296eb408e4c5d83a crypto
+3.1/7 3db09fd19981865f crypto
+3.1/8 701c51adccc5151a crypto
+3.2/1 49c4da9be729c440 crypto
+3.2/2 b43d0a57079c9aa2 crypto
+3.2/3 9cb34b0d4534628c crypto
+3.2/4 e8dfb48e1388c8fc crypto
+3.2/5 833c9919c235d090 crypto
+3.2/6 ab0698cb2943652f crypto
+3.2/7 3db09fd19981865f crypto
+3/1 3ebb0849f01e5396 crypto
+3/2 394452839e8b934b crypto
+5/1 7328d0e6a79f6856 crypto

@@ -248,6 +248,12 @@ name = "lean-web-crypto"
 srcDir = "subprojects/crypto/lean"
 root = "Crypto.Run.Main"
 
+# One end of a connection of the network protocols, for the comparisons with programs that others have written (spec 069 FR21).
+[[lean_exe]]
+name = "lean-web-net"
+srcDir = "subprojects/net/lean"
+root = "Net.Run.Main"
+
 # WebAssembly, for its suites (spec 016 FR8).
 [[lean_exe]]
 name = "lean-web-wasm"

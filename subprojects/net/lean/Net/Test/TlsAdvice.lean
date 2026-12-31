@@ -88,7 +88,10 @@ def advice_on_keys : Bool :=
   (changed .supported_groups (some "0006 001d 0017 0015")).departures == [] &&
   (changed .ec_point_formats none).departures == [] && (changed .ec_point_formats (some "02 00 01")).departures == [.pointFormats] &&
   (changed .ec_point_formats (some "01 01")).departures == [.pointFormats] &&
-  (changed .signature_algorithms (some "0002 0503")).departures == [.sha256] &&
+  (changed .signature_algorithms (some "0002 0503")).departures == [.signatureCurve, .sha256] &&
+  (changed .signature_algorithms (some "0004 0503 0403")).departures == [] &&
+  -- Without a signature of ECDSA there is no curve of one.
+  (changed .signature_algorithms (some "0002 0804")).departures == [] &&
   (changed .signature_algorithms none).departures == [.sha256] &&
   (changed .signature_algorithms (some "0004 0403 0201")).departures == [.oldHash] &&
   (changed .signature_algorithms (some "0004 0403 0101")).departures == [.oldHash] &&
@@ -96,7 +99,7 @@ def advice_on_keys : Bool :=
   (changed .signature_algorithms_cert (some "0002 0203")).departures == [.oldHash] &&
   { changed .signature_algorithms (some "0002 0503") with
     extensions := (changed .signature_algorithms (some "0002 0503")).extensions ++
-      [extension .signature_algorithms_cert "0002 0403"] }.departures == [.sha256]
+      [extension .signature_algorithms_cert "0002 0403"] }.departures == [.signatureCurve, .sha256]
 
 #guard advice_on_keys
 

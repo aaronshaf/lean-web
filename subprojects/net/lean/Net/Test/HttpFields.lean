@@ -200,4 +200,22 @@ def codings_of_rfc9110 : Bool :=
 
 #guard codings_of_rfc9110
 
+/-- spec 069 FR8, FR10: the names that go into the handshakes on the way of a request (RFC 6066, 3; RFC 9113, 9.2): that of the
+server that the way leads to, also behind the `CONNECT` of a proxy, whose own comes first when it is secured too; none for an
+address, and none without TLS. -/
+def names_on_the_way : Bool :=
+  let names (uri : String) (proxy : Option String := none) : Option (List (Option String)) := do
+    let proxy := proxy.bind fun own => (Uri.parse own.toUTF8).origin?
+    let way ← Route.of (fun _ => proxy) (Uri.parse uri.toUTF8)
+    return way.serverNames.map (·.bind String.fromUTF8?)
+  names "https://A.test/" == some [some "a.test"] && names "https://a.test./" == some [some "a.test"] &&
+    names "http://a.test/" == some [] && names "https://192.0.2.1/" == some [none] &&
+    names "https://[2001:db8::1]/" == some [none] &&
+  names "https://a.test/" (some "http://proxy.test:3128") == some [some "a.test"] &&
+    names "https://a.test/" (some "https://proxy.test") == some [some "proxy.test", some "a.test"] &&
+    names "http://a.test/" (some "https://proxy.test") == some [some "proxy.test"] &&
+    names "http://a.test/" (some "http://proxy.test:3128") == some []
+
+#guard names_on_the_way
+
 end Net.Test.HttpFields

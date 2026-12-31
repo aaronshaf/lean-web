@@ -1,0 +1,248 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The Transport Layer Security (TLS) Protocol Version 1.2 is specified in
+1/2 reader
+  That specification includes the framework for extensions to TLS,
+1/3 reader
+  This document provides the specifications for existing TLS extensions.
+1/4 reader
+  It is, for the most part, the adaptation and editing of material from RFC
+1.1/1 reader
+  The extensions described here focus on extending the functionality
+1.1/2 reader
+  Other issues, such as the addition of new cipher suites, are deferred.
+1.1/3 head
+  The extension types defined in this document are:
+1.1/4 Net.Tls.ExtensionType.codec
+  enum { server_name(0), max_fragment_length(1), client_certificate_url(2),
+1.1/5 reader
+  Specifically, the extensions described in this document:
+1.1/6 reader
+  - Allow TLS clients to provide to the TLS server the name of the server
+1.1/7 reader
+  This functionality is desirable in order to facilitate secure connections
+1.1/8 reader
+  - Allow TLS clients and servers to negotiate the maximum fragment length
+1.1/9 reader
+  This functionality is desirable as a result of memory constraints among
+1.1/10 reader
+  - Allow TLS clients and servers to negotiate the use of client
+1.1/11 reader
+  This functionality is desirable in order to conserve memory on
+1.1/12 reader
+  - Allow TLS clients to indicate to TLS servers which certification
+1.1/13 reader
+  This functionality is desirable in order to prevent multiple handshake
+1.1/14 reader
+  - Allow TLS clients and servers to negotiate the use of truncated Message
+1.1/15 reader
+  This functionality is desirable in order to conserve bandwidth in
+1.1/16 reader
+  - Allow TLS clients and servers to negotiate that the server sends the
+1.1/17 reader
+  This functionality is desirable in order to avoid sending a Certificate
+1.1/18 reader
+  TLS clients and servers may use the extensions described in this
+1.1/19 reader
+  The extensions are designed to be backwards compatible, meaning that TLS
+1.1/20 Net.Tls12.Client.receive
+  Note that any messages associated with these extensions that are sent
+1.1/21 reader
+  Note also that all the extensions defined in this document are relevant
+1.1/22 Net.Tls12.helloFor
+  A client that requests session resumption does not in general know
+1.1/23 reader
+  When a client includes one or more of the defined extension types in an
+1.1/24 out what a server does is a choice
+  - The server name indication extension MAY be used by the server when
+1.1/25 reader
+  - If the resumption request is denied, the use of the extensions is
+1.1/26 out what a server does is a choice
+  - If, on the other hand, the older session is resumed, then the server
+1.1/27 Net.Tls12.Connection.perform
+  In this case, the functionality of these extensions negotiated during the
+1.2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  This document specifies the use of two new handshake messages,
+2/2 reader
+  These messages are described in Sections 5 and 8, respectively.
+2/3 head
+  The new handshake message structure therefore becomes:
+3/1 reader
+  TLS does not provide a mechanism for a client to tell a server the name
+3/2 reader
+  It may be desirable for clients to provide this information to facilitate
+3/3 Net.Tls13.Offer.extensions
+  In order to provide any of the server names, clients MAY include an
+3/4 Net.Tls13.Offer.extensions
+  The "extension_data" field of this extension SHALL contain
+3/9 Net.Tls13.Offer.extensions
+  The ServerNameList MUST NOT contain more than one name of the same
+3/10 out what a server does is a choice
+  If the server understood the ClientHello extension but does not recognize
+3/11 out what a server does is a choice
+  It is NOT RECOMMENDED to send a warning-level unrecognized_name(112)
+3/12 reader
+  If there is a mismatch between the server name used by the client
+3/14 reader
+  Such information can be useful for diagnostic purposes.
+3/15 reader
+  Note: Earlier versions of this specification permitted multiple names of
+3/16 reader
+  In practice, current client implementations only send one name, and the
+3/17 reader
+  Multiple names of the same name_type are therefore now prohibited.
+3/18 reader
+  Currently, the only server names supported are DNS hostnames; however,
+3/19 Net.Tls.HostName.codec
+  The data structure associated with the host_name NameType is a
+3/20 out it says how standards are to be written
+  For backward compatibility, all future data structures associated with
+3/21 reader
+  TLS MAY treat provided server names as opaque data and pass the names and
+3/24 Net.Tls.hostName?
+  This allows the support of internationalized domain names through the use
+3/25 reader
+  DNS hostnames are case-insensitive.
+3/26 reader
+  The algorithm to compare hostnames is described in [RFC5890], Section
+3/27 Net.Tls.hostName?
+  Literal IPv4 and IPv6 addresses are not permitted in "HostName".
+3/28 Net.Tls13.Offer.extensions
+  It is RECOMMENDED that clients include an extension of type "server_name"
+3/29 out what a server does is a choice
+  A server that receives a client hello containing the "server_name"
+3/30 out what a server does is a choice
+  In this event, the server SHALL include an extension of type
+3/32 out what a server does is a choice
+  When the server is deciding whether or not to accept a request to resume
+3/34 out what a server does is a choice
+  A server that implements this extension MUST NOT accept the request to
+3/35 out what a server does is a choice
+  Instead, it proceeds with a full handshake to establish a new session.
+3/36 out what a server does is a choice
+  When resuming a session, the server MUST NOT include a server_name
+3/37 Net.Http.Route.serverNames
+  If an application negotiates a server name using an application protocol
+3/38 Net.Http.Peer.isAuthoritative
+  If the server_name is established in the TLS session handshake, the
+4/1 Net.Tls12.recordLimits
+  Without this extension, TLS specifies a fixed maximum plaintext fragment
+4/2 reader
+  It may be desirable for constrained clients to negotiate a smaller
+4/3 Net.Tls13.Offer.isValid
+  In order to negotiate smaller maximum fragment lengths, clients MAY
+4/4 Net.Tls.MaxFragmentLength.codec
+  The "extension_data" field of this extension SHALL contain:
+4/6 Net.Tls13.Offer.isValid
+  whose value is the desired maximum fragment length.
+4/7 Net.Tls13.Offer.isValid
+  The allowed values for this field are: 2^9, 2^10, 2^11, and 2^12.
+4/8 out what a server does is a choice
+  Servers that receive an extended client hello containing a
+4/9 Net.Tls13.recordLimits
+  The "extension_data" field of this extension SHALL contain a
+4/10 out what a server does is a choice
+  If a server receives a maximum fragment length negotiation request for a
+4/12 Net.Tls12.Connection.write
+  Once a maximum fragment length other than 2^14 has been successfully
+4/13 reader
+  Note that TLS already requires clients and servers to support
+4/15 Net.Tls12.recordLimits
+  The negotiated length limits the input that the record layer may process
+4/16 reader
+  Note that the output of the record layer may be larger.
+4/17 reader
+  For example, if the negotiated length is 2^9=512, then, when using
+4/18 Net.Tls12.Connection.takeRecord, Net.Tls12.Suite.mostProtected
+  This means that in this event a TLS record-layer peer receiving a TLS
+4/19 Net.Dtls12.Reads.take
+  When this extension is used with Datagram Transport Layer Security
+8/1 reader
+  Constrained clients may wish to use a certificate-status protocol such as
+8/2 reader
+  This extension allows for such information to be sent in the TLS
+8/3 Net.Tls13.Offer.isValid
+  In order to indicate their desire to receive certificate status
+8/4 Net.Tls.CertificateStatusRequest.codec
+  The "extension_data" field of this extension SHALL contain
+8/9 reader
+  In the OCSPStatusRequest, the "ResponderIDs" provides a list of OCSP
+8/10 reader
+  A zero-length "responder_id_list" sequence has the special meaning that
+8/11 Net.Tls.OCSPStatusRequest.codec
+  "Extensions" is a DER encoding of OCSP request extensions.
+8/12 Net.Tls.OCSPStatusRequest.codec
+  Both "ResponderID" and "Extensions" are DER-encoded ASN.1 types as
+8/13 reader
+  "Extensions" is imported from [RFC5280].
+8/14 reader
+  A zero-length "request_extensions" value means that there are no
+8/15 text rfc9654#2.1
+  In the case of the "id-pkix-ocsp-nonce" OCSP extension, [RFC2560] is
+8/16 out what a server does is a choice
+  Servers that receive a client hello containing the "status_request"
+8/17 out what a server does is a choice
+  If OCSP is requested, they SHOULD use the information contained in the
+8/18 Net.Tls12.Client.withStatus, Net.Tls12.Stage.expected
+  Servers return a certificate response along with their certificate by
+8/19 Net.Tls12.Client.start, Net.Tls12.Stage.expected
+  If a server returns a "CertificateStatus" message, then the server MUST
+8/20 Net.Tls.HandshakeType.codec
+  The "CertificateStatus" message is conveyed using the handshake message
+8/23 reader
+  An "ocsp_response" contains a complete, DER-encoded OCSP response (using
+8/24 Net.Tls12.Client.receive
+  Only one OCSP response may be sent.
+8/26 Net.Tls12.Client.start, Net.Tls12.Stage.expected
+  Note in addition that a server MUST NOT send the "CertificateStatus"
+8/28 Net.Tls12.alwaysFatal
+  This alert is always fatal.
+9/1 reader
+  Four new error alerts are defined for use with the TLS extensions defined
+9/2 Net.Tls12.Connection.fail
+  To avoid "breaking" existing clients and servers, these alerts MUST NOT
+9/3 head
+  These error alerts are conveyed using the following syntax.
+9/4 reader
+  The new alerts are the last four, as indicated by the comments on the
+9/5 Net.Tls.AlertDescription.codec
+  enum { close_notify(0), unexpected_message(10), bad_record_mac(20),
+9/6 reader
+  "certificate_unobtainable" is described in Section 5.
+9/7 reader
+  "unrecognized_name" is described in Section 3.
+9/8 reader
+  "bad_certificate_status_response" is described in Section 8.
+9/9 reader
+  "bad_certificate_hash_value" is described in Section 5.
+11/1 reader
+  General security considerations for TLS extensions are covered in
+11/2 reader
+  Security Considerations for particular extensions specified in this
+11/3 reader
+  In general, implementers should continue to monitor the state of the art
+11.1/1 reader
+  If a single server hosts several domains, then clearly it is necessary
+11.1/2 reader
+  Apart from this, server_name does not appear to introduce significant
+11.1/3 out what a server does is a choice
+  Since it is possible for a client to present a different server_name in
+11.1/4 Net.Tls.ServerNameList.codec
+  Implementations MUST ensure that a buffer overflow does not occur,
+11.2/1 Net.Tls12.Connection.perform
+  The maximum fragment length takes effect immediately, including for
+11.2/2 reader
+  However, that does not introduce any security complications that are not
+11.2/3 reader
+  Note that, as described in Section 4, once a non-null cipher suite has
+11.2/4 reader
+  This must be taken into account when sizing buffers and checking for
+11.6/1 reader
+  If a client requests an OCSP response, it must take into account that an
+11.6/2 Net.Tls12.Client.withStatus
+  In this case, a client that requires OCSP validation of certificates
+11.6/3 reader
+  Use of the OCSP nonce request extension (id-pkix-ocsp-nonce) may improve

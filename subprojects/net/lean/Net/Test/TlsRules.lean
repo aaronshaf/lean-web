@@ -395,7 +395,18 @@ def limits_by_extensions : Bool :=
         return (own.received record).2.2
       -- Two records of 511 and 489 bytes, each with its type.
       return (sent.size, (← came 511).length, ← came 512)) ==
-    some (5 + 512 + 16 + (5 + 490 + 16), 1, [.failed true .record_overflow])
+    some (5 + 512 + 16 + (5 + 490 + 16), 1, [.failed true .record_overflow]) &&
+  -- One that is longer than such a record can be is not decrypted, so that it does not count that nobody has made it.
+  (do let (own, _) ← joined
+      let own := { own with ourLimit := 512 }
+      let came (size : Nat) : List Event := (own.takeRecord { type := .application_data, version := 0x0303, body :=
+        ⟨Array.replicate size 1⟩ } []).2.2
+      return (came 528, came 529)) == some ([.failed true .bad_record_mac], [.failed true .record_overflow]) &&
+  -- A limit that is longer than any record of TLS 1.3, for a stack that takes none (RFC 8449, 4).
+  (let refuses (digits : String) (takesLongLimit : Bool := false) : Bool := RecordChoices.refusesLimit { takesLongLimit }
+     (largestContent + 1) (all [(.record_size_limit, digits)])
+   !refuses "4001" && refuses "4002" && !refuses "4002" true && !{ takesLongLimit := false : RecordChoices }.refusesLimit
+     (largestContent + 1) (all []))
 
 #guard limits_by_extensions
 /-! ## Certificates -/
@@ -471,7 +482,18 @@ def signatures_of_paths : Bool :=
     a203 0201 20") == some (.rsa_pss_pss_sha256, 32) &&
   pssParameters? (hex "3034 a00f 300d 0609 6086 4801 6503 0402 0105 00
     a11c 301a 0609 2a86 4886 f70d 0101 08 300d 0609 6086 4801 6503 0402 0205 00
-    a203 0201 20") == none
+    a203 0201 20") == none &&
+  -- NULL and no parameters are the same, also where one stands inside and the other outside, and nothing else is.
+  (let sha256 := Crypto.Der.objectIdentifier [2, 16, 840, 1, 101, 3, 4, 2, 1]
+   let of (outer inner : Bytes) : Bytes := Crypto.Der.sequence [
+     Crypto.Der.tlv 0xa0 (Crypto.Der.sequence [sha256, outer]),
+     Crypto.Der.tlv 0xa1 (Crypto.Der.sequence [Crypto.Der.objectIdentifier [1, 2, 840, 113549, 1, 1, 8],
+       Crypto.Der.sequence [sha256, inner]]), Crypto.Der.tlv 0xa2 (hex "0201 20")]
+   let (null, none_) := (Crypto.Der.null, (.empty : Bytes))
+   [(null, null), (none_, none_), (null, none_), (none_, null)].all
+       (fun (outer, inner) => pssParameters? (of outer inner) == some (.rsa_pss_pss_sha256, 32)) &&
+     [hex "0400", hex "0501 00", hex "0500 0500"].all fun wrong =>
+       pssParameters? (of wrong wrong) == none && pssParameters? (of null wrong) == none)
 
 #guard signatures_of_paths
 

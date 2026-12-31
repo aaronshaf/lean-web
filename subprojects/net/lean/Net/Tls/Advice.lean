@@ -1,5 +1,6 @@
 import Net.Gen.Tls.Tls12
 import Net.Gen.Tls.Tls13
+import Net.Tls.Grease
 
 /-!
 # What BCP 195 asks of a client
@@ -64,6 +65,9 @@ inductive Advice where
   /-- "Clients and servers SHOULD support the NIST P-256 (secp256r1) [RFC8422] and X25519 (x25519) [RFC7748] curves", and name them
   in the extension for that (RFC 9325, 4.2.1). -/
   | groups
+  /-- "When using ECDSA signatures for authentication of TLS peers, it is RECOMMENDED that implementations use the NIST curve
+  P-256" (RFC 9325, 4.2): so a client that takes signatures of ECDSA takes those with that curve and its hash. -/
+  | signatureCurve
   /-- "Curves of less than 224 bits MUST NOT be used" (RFC 9325, 4.5). -/
   | shortCurve
   /-- "[I]f the client sends an ec_point_formats extension, the ECPointFormatList MUST contain a single element, "uncompressed""
@@ -83,7 +87,7 @@ deriving DecidableEq, Repr
 /-- Whether the text says "MUST" of it; of the others it says "SHOULD". -/
 def Advice.isRequired : Advice → Bool
   | .withoutNew | .compression | .shortKey | .fixedKeys | .finiteField | .recommended | .blockChaining | .firstSuite | .groups
-  | .unknownSuite _ => false
+  | .signatureCurve | .unknownSuite _ => false
   | _ => true
 
 /-- The versions 1.3 and 1.2 of a protocol by their numbers. "New transport protocols that integrate the TLS/DTLS handshake
@@ -119,10 +123,6 @@ def encryptThenMac : ExtensionType := ⟨22⟩
 the 15th to 19th of the 25 that RFC 4492 had, in whose order OpenSSL lists them (`ssl/t1_lib.c`). RFC 8422, 5.1.1 deprecates them
 with all others up to 22. -/
 def shortCurves : List NamedGroup := ([1, 2, 3, 4, 5, 15, 16, 17, 18, 19] : List Nat).map NamedGroup.mk
-
-/-- One of the values that mean nothing, so that nobody forgets to skip what they do not know (see RFC 8701, 2). -/
-def isGrease (value : Nat) : Bool :=
-  value % 16 = 10 && value / 256 = value % 256
 
 /-- What a ClientHello does against the advice, in the order of the text. What only version 1.2 has counts where that is
 offered. -/
@@ -166,6 +166,9 @@ def Offered.departures (own : Offered) (all : Versions := {}) : List Advice :=
     (.blockChaining, !hasAny ["CBC"] || has encryptThenMac),
     (.firstSuite, !hasOld || olds.head? == some first),
     (.groups, groups.contains .secp256r1 && groups.contains .x25519),
+    -- The second byte is the algorithm (RFC 5246, 7.4.1.4.1), and in TLS 1.3 the first one says the curve.
+    (.signatureCurve, schemes.contains .ecdsa_secp256r1_sha256 || !schemes.any fun scheme =>
+      scheme.value < 0x0700 && scheme.value % 256 == SignatureAlgorithm.ecdsa.value),
     (.shortCurve, !groups.any shortCurves.contains),
     (.pointFormats, !has .ec_point_formats ||
       (own.read? .ec_point_formats Tls12.ECPointFormatList.codec).any (·.ec_point_format_list == [.uncompressed])),

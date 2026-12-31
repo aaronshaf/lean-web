@@ -1,0 +1,68 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 Net.Tls12.valueOf?, Net.Tls12.Client.start
+  This extension is only supported with TLS 1.3 [RFC8446] and newer; if TLS
+3/2 Net.Tls.ExtensionType.codec
+  This document defines a new extension type (compress_certificate(27)),
+3/3 Net.Tls13.Offer.isValid
+  Whenever it is sent by the client as a ClientHello message extension
+3/4 reader
+  Whenever it is sent by the server as a CertificateRequest extension
+3/5 Net.Tls13.Offer.isValid
+  By sending a compress_certificate extension, the sender indicates to the
+3/6 Net.Tls13.CertificateCompressionAlgorithms.codec
+  The "extension_data" field of this extension SHALL contain a
+3/7 Net.Tls.CertificateCompressionAlgorithm.codec
+  enum { zlib(1), brotli(2), zstd(3), (65535) }
+3/8 Net.Tls13.CertificateCompressionAlgorithms.codec
+  struct { CertificateCompressionAlgorithm algorithms<2..2^8-2>; }
+3/9 Net.Tls13.checkExtensions
+  The compress_certificate extension is a unidirectional indication; no
+4/2 head
+  The CompressedCertificate message is formed as follows:
+4/4 Net.Tls13.expand
+  algorithm: The algorithm used to compress the certificate.
+4/6 Net.Tls13.expand
+  uncompressed_length: The length of the Certificate message once it is
+4/7 Net.Tls13.expand
+  If, after decompression, the specified length does not match the actual
+4/8 Net.Tls13.expand
+  The presence of this field allows the receiver to preallocate the buffer
+4/9 Net.Tls13.expand
+  compressed_certificate_message: The result of applying the indicated
+4/10 Net.Tls13.expand
+  The compression algorithm defines how the bytes in the
+4/11 Net.Tls13.expand
+  If the specified compression algorithm is zlib, then the Certificate
+4/12 Net.Tls13.expand
+  If the specified compression algorithm is brotli, the Certificate message
+4/13 Net.Tls13.expand
+  If the specified compression algorithm is zstd, the Certificate message
+4/14 reader
+  It is possible to define a certificate compression algorithm that uses a
+4/15 reader
+  This document does not define any such algorithms, but additional
+4/17 Net.Tls13.Client.takeCompressed
+  If the format of the Certificate message is altered using the
+5/1 Net.Tls13.Client.takeCompressed
+  After decompression, the Certificate message MUST be processed as if it
+5/2 reader
+  This way, the parsing and the verification have the same security
+5/3 Net.Tls13.expand
+  In order for certificate compression to function correctly, the
+5/4 reader
+  Since certificate chains are typically presented on a per-server-name or
+5/5 Net.Tls13.expand
+  Implementations SHOULD bound the memory usage when decompressing the
+5/6 Net.Tls13.expand
+  Implementations MUST limit the size of the resulting decompressed chain
+5/8 reader
+  While the Certificate message in TLS 1.3 is encrypted, third parties can
+5/9 reader
+  TLS 1.3 provides a padding mechanism (discussed in Sections 5.4 and E.3
+5/10 reader
+  Certificate compression alters the length of the Certificate message, and
+5/11 reader
+  Any padding scheme covering the Certificate message has to address

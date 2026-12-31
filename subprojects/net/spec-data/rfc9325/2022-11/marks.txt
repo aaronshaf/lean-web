@@ -1,0 +1,654 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  A number of security-related terms in this document are used in the sense
+2/2 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 reader
+  This section provides general recommendations on the secure use of TLS.
+3/2 reader
+  Recommendations related to cipher suites are discussed in the following
+3.1.1/1 head
+  It is important both to stop using old, less secure versions of SSL/ TLS
+3.1.1/2 Net.Tls13.Client.older
+  * Implementations MUST NOT negotiate SSL version 2.
+3.1.1/3 reader
+  Rationale: Today, SSLv2 is considered insecure [RFC6176].
+3.1.1/4 Net.Tls13.Client.older
+  * Implementations MUST NOT negotiate SSL version 3.
+3.1.1/5 reader
+  Rationale: SSLv3 [RFC6101] was an improvement over SSLv2 and plugged some
+3.1.1/6 reader
+  SSLv3 does not support TLS extensions, some of which (e.g.,
+3.1.1/7 reader
+  In addition, with the emergence of the Padding Oracle On Downgraded
+3.1.1/8 reader
+  See [RFC7568] for further details.
+3.1.1/10 reader
+  Rationale: TLS 1.0 (published in 1999) does not support many modern,
+3.1.1/11 reader
+  In addition, TLS 1.0 lacks a per- record Initialization Vector (IV) for
+3.1.1/12 reader
+  This and other recommendations in this section are in line with
+3.1.1/13 Net.Tls13.Client.older
+  * Implementations MUST NOT negotiate TLS version 1.1 [RFC4346].
+3.1.1/14 reader
+  Rationale: TLS 1.1 (published in 2006) is a security improvement over TLS
+3.1.1/16 reader
+  Rationale: TLS 1.2 is implemented and deployed more widely than TLS 1.3
+3.1.1/17 reader
+  In most application protocols that reuse TLS and DTLS, there is no
+3.1.1/18 reader
+  Indeed, because many application clients are dependent on TLS libraries
+3.1.1/19 reader
+  Nevertheless, it is expected that a future version of this BCP will
+3.1.1/21 reader
+  Rationale: TLS 1.3 is a major overhaul to the protocol and resolves many
+3.1.1/22 Net.Tls.Offered.departures
+  To the extent that an implementation supports TLS 1.2 (even if it
+3.1.1/24 out it says how standards are to be written
+  New application protocols that employ TLS/DTLS for channel or session
+3.1.1/25 reader
+  Rationale: Secure deployment of TLS 1.3 is significantly easier and less
+3.1.1/26 reader
+  When designing a new secure transport protocol such as QUIC, there is no
+3.1.1/27 reader
+  By contrast, new application protocols that reuse TLS need to support
+3.1.1/28 reader
+  This BCP applies to TLS 1.3, TLS 1.2, and earlier versions.
+3.1.1/29 reader
+  It is not safe for readers to assume that the recommendations in this BCP
+3.1.2/1 reader
+  DTLS, an adaptation of TLS for UDP datagrams, was introduced when TLS 1.1
+3.1.2/2 head
+  The following are the recommendations with respect to DTLS:
+3.1.2/3 Net.Tls.Offered.departures
+  * Implementations MUST NOT negotiate DTLS version 1.0 [RFC4347].
+3.1.2/4 reader
+  Version 1.0 of DTLS correlates to version 1.1 of TLS (see above).
+3.1.2/5 Net.Tls.Offered.departures
+  * Implementations MUST support DTLS 1.2 [RFC6347].
+3.1.2/6 reader
+  Version 1.2 of DTLS correlates to version 1.2 of TLS (see above).
+3.1.2/7 reader
+  (There is no version 1.1 of DTLS.)
+3.1.2/8 Net.Tls.Offered.departures
+  * Implementations SHOULD support DTLS 1.3 [RFC9147] and, if implemented,
+3.1.2/9 reader
+  Version 1.3 of DTLS correlates to version 1.3 of TLS (see above).
+3.1.3/1 Net.Tls13.Client.older
+  TLS/DTLS 1.2 clients MUST NOT fall back to earlier TLS versions, since
+3.1.3/2 reader
+  As a result, the downgrade-protection Signaling Cipher Suite Value (SCSV)
+3.1.3/3 reader
+  In addition, TLS 1.3 implements a new version-negotiation mechanism.
+3.2/1 head
+  The following recommendations are provided to help prevent "SSL
+3.2/2 reader
+  * Many existing application protocols were designed before the use of TLS
+3.2/3 reader
+  These protocols typically support TLS in one of two ways: either via a
+3.2/4 reader
+  Regardless of the mechanism for protecting the communication channel
+3.2/5 out it says how standards are to be written
+  When a protocol defines both a dynamic upgrade method and a separate
+3.2/6 out it asks something of authors, and nothing of who reads what they make
+  When a protocol supports only a dynamic upgrade method, implementations
+3.2/7 text rfc6797#8.1
+  * HTTP client and server implementations intended for use in the World
+3.2/8 out what a server does is a choice
+  Web servers SHOULD use HSTS to indicate that they are willing to accept
+3.2/9 reader
+  Similar technologies exist for non-HTTP application protocols, such as
+3.2/10 reader
+  Rationale: Combining unprotected and TLS-protected communication opens
+3.3/1 Net.Tls12.Client.start, Net.Tls.Offered.departures
+  In order to help prevent compression-related attacks (summarized in
+3.3/2 reader
+  However, even in this case, extreme caution is warranted because of the
+3.3/3 reader
+  More specifically, the HTTP protocol is known to be vulnerable to
+3.3/4 reader
+  (This recommendation applies to TLS 1.2 only, because compression has
+3.3/5 reader
+  Rationale: TLS compression has been subject to security attacks such as
+3.3/6 reader
+  Implementers should note that compression at higher protocol levels can
+3.3/7 reader
+  The Browser Reconnaissance and Exfiltration via Adaptive Compression of
+3.3/8 reader
+  These issues can only be mitigated outside of TLS and are thus outside
+3.3/9 reader
+  See Section 2.6 of [RFC7457] for further details.
+3.3.1/1 reader
+  Certificate chains often take up most of the bytes transmitted during the
+3.3.1/2 reader
+  In order to manage their size, some or all of the following methods can
+3.3.1/3 reader
+  * Limit the number of names or extensions.
+3.3.1/4 reader
+  * Use keys with small public key representations, like the Elliptic Curve
+3.3.1/5 reader
+  * Use certificate compression.
+3.3.1/6 reader
+  To achieve the latter, TLS 1.3 defines the compress_certificate extension
+3.3.1/7 reader
+  See also Section 5 of [RFC8879] for security and privacy considerations
+3.3.1/8 reader
+  For the avoidance of doubt, CRIME-style attacks on TLS compression do not
+3.3.1/9 reader
+  Due to the strong likelihood of middlebox interference, compression in
+3.3.1/10 reader
+  In theory, the cached_info extension defined in [RFC7924] could be used,
+3.4/1 reader
+  Session resumption drastically reduces the number of full TLS handshakes
+3.4/2 reader
+  Stateless session resumption with session tickets is a popular strategy.
+3.4/3 reader
+  For TLS 1.2, it is specified in [RFC5077].
+3.4/4 reader
+  For TLS 1.3, a more secure mechanism based on the use of a pre-shared key
+3.4/5 reader
+  See [Springall16] for a quantitative study of the risks induced by TLS
+3.4/6 out what a server does is a choice
+  When it is used, the resumption information MUST be authenticated and
+3.4/7 reader
+  Further recommendations apply to session tickets:
+3.4/8 out what a server does is a choice
+  * A strong cipher MUST be used when encrypting the ticket (at least as
+3.4/9 out what a server does is a choice
+  * Ticket-encryption keys MUST be changed regularly, e.g., once every
+3.4/10 out what a server does is a choice
+  Old ticket- encryption keys MUST be destroyed at the end of the validity
+3.4/11 out what a server does is a choice
+  * For similar reasons, session ticket validity MUST be limited to a
+3.4/12 reader
+  * TLS 1.2 does not roll the session key forward within a single session.
+3.4/13 out what a server does is a choice
+  Thus, to prevent an attack where the server's ticket- encryption key is
+3.4/14 reader
+  Rationale: Session resumption is another kind of TLS handshake and
+3.4/15 reader
+  This document (Section 4) recommends the use of cipher suites that
+3.4/16 reader
+  The tickets must be managed so as not to negate this security property.
+3.4/17 reader
+  TLS 1.3 provides the powerful option of forward secrecy even within a
+3.4/18 Net.Tls13.Client.firstFlight
+  Section 2.2 of [RFC8446] recommends that clients SHOULD send a
+3.4/19 out what a server does is a choice
+  In order to gain forward secrecy, this document recommends that server
+3.4/20 out what a server does is a choice
+  As a more performant alternative, server implementations MAY refrain from
+3.4/21 reader
+  TLS session resumption introduces potential privacy issues where the
+3.4/22 reader
+  See [Sy2018] for more details.
+3.5/1 reader
+  The recommendations in this section apply to TLS 1.2 only, because
+3.5/2 reader
+  Renegotiation in TLS 1.2 is a handshake that establishes new
+3.5/3 reader
+  The mechanism existed in TLS 1.2 and in earlier protocol versions and was
+3.5/4 Net.Tls12.helloFor, Net.Tls.Offered.departures
+  TLS 1.2 clients and servers MUST implement the renegotiation_info
+3.5/6 Net.Tls12.checkBinding
+  If the server does not acknowledge the extension, the client MUST
+3.5/7 reader
+  Rationale: It is not safe for a client to connect to a TLS 1.2 server
+3.5/8 reader
+  See also Section 4.1 of [RFC5746].
+3.5/9 reader
+  A related attack resulting from TLS session parameters not being properly
+3.6/1 reader
+  Renegotiation in TLS 1.2 was (partially) replaced in TLS 1.3 by separate
+3.6/2 reader
+  In the context of protocols that multiplex requests over a single
+3.6/3 text rfc9113#9.2.3
+  Multiplexed protocols SHOULD follow the advice provided for HTTP/2 in
+3.7/1 Net.Tls13.Offer.extensions
+  TLS implementations MUST support the Server Name Indication (SNI)
+3.7/2 reader
+  However, the actual use of SNI in particular circumstances is a matter of
+3.7/3 reader
+  At the time of writing, a technology for encrypting the SNI (called
+3.7/4 reader
+  Once that method has been standardized and widely implemented, it will
+3.7/5 reader
+  Rationale: SNI supports deployment of multiple TLS-protected virtual
+3.7/6 reader
+  However, SNI also leaks the target domain for a given connection; this
+3.7/7 out what a server does is a choice
+  In order to prevent the attacks described in [ALPACA], a server that does
+3.7/8 reader
+  Note that this recommendation updates Section 3 of [RFC6066], which
+3.7/9 reader
+  | If the server understood the ClientHello extension but does not |
+3.7/10 Net.Tls12.Client.certified
+  Clients SHOULD abort the handshake if the server acknowledges the SNI
+3.8/1 Net.Tls13.Offer.extensions
+  TLS implementations (both client- and server-side) MUST support the
+3.8/2 out what a server does is a choice
+  In order to prevent "cross-protocol" attacks resulting from failure to
+3.8/3 out what a server does is a choice
+  | In the event that the server supports no protocols that the client |
+3.8/4 Net.Tls12.Client.start
+  Clients SHOULD abort the handshake if the server acknowledges the ALPN
+3.8/5 reader
+  Failure to do so can result in attacks such those described in [ALPACA].
+3.8/6 out it asks something of authors, and nothing of who reads what they make
+  Protocol developers are strongly encouraged to register an ALPN
+3.8/7 out it asks something of authors, and nothing of who reads what they make
+  This applies both to new protocols and to well-established protocols;
+3.10/1 reader
+  The 0-RTT early data feature is new in TLS 1.3.
+3.10/2 reader
+  It provides reduced latency when TLS connections are resumed, at the
+3.10/3 reader
+  As a result, it requires special attention from implementers on both the
+3.10/4 reader
+  Typically, this extends to the TLS library as well as protocol layers
+3.10/5 reader
+  For HTTP over TLS, refer to [RFC8470] for guidance.
+3.10/6 reader
+  For QUIC on TLS, refer to Section 9.2 of [RFC9001].
+3.10/7 reader
+  For other protocols, generic guidance is given in Section 8 and Appendix
+3.10/8 Net.Tls13.Client.start
+  To paraphrase Appendix E.5, applications MUST avoid this feature unless
+3.10/9 reader
+  This can take the form of an IETF RFC, a non-IETF standard, or
+4/1 reader
+  TLS 1.2 provided considerable flexibility in the selection of cipher
+4/2 reader
+  Unfortunately, the security of some of these cipher suites has degraded
+4/3 reader
+  Incorrectly configuring a server leads to no or reduced security.
+4/4 reader
+  This section includes recommendations on the selection and negotiation of
+4.1/1 reader
+  Cryptographic algorithms weaken over time as cryptanalysis improves:
+4.1/2 reader
+  Consequently, cipher suites using weak algorithms need to be phased out
+4.1/3 reader
+  This helps to ensure that the desired security properties still hold.
+4.1/4 reader
+  SSL/TLS has been in existence for well over 20 years and many of the
+4.1/5 reader
+  Therefore, this section modernizes the recommendations concerning cipher
+4.1/7 reader
+  Rationale: The NULL cipher suites do not encrypt traffic and so provide
+4.1/8 reader
+  Any entity in the network with access to the connection can view the
+4.1/9 reader
+  Nevertheless, this document does not discourage software from
+4.1/10 Net.Tls.Offered.departures, Net.Tls12.Suite.named
+  * Implementations MUST NOT negotiate RC4 cipher suites.
+4.1/11 reader
+  Rationale: The RC4 stream cipher has a variety of cryptographic
+4.1/12 reader
+  Note that DTLS specifically forbids the use of RC4 already.
+4.1/13 Net.Tls.Offered.departures, Net.Tls12.Suite.named
+  * Implementations MUST NOT negotiate cipher suites offering less than 112
+4.1/14 reader
+  Rationale: Based on [RFC3766], at least 112 bits of security is needed.
+4.1/15 reader
+  40-bit and 56-bit security (found in so-called "export ciphers") are
+4.1/17 reader
+  Rationale: Cipher suites that offer 112 or more bits but less than 128
+4.1/18 reader
+  128-bit ciphers are expected to remain secure for at least several years
+4.1/19 reader
+  Note that, because of so-called "meet-in-the- middle" attacks
+4.1/20 Net.Tls.Offered.departures, Net.Tls12.Suite.named
+  Such cipher suites should be evaluated according to their effective key
+4.1/22 Net.Tls.Offered.departures
+  "static RSA".
+4.1/23 reader
+  Rationale: These cipher suites, which have assigned values starting with
+4.1/24 Net.Tls.Offered.departures
+  * Implementations SHOULD NOT negotiate cipher suites based on non-
+4.1/25 Net.Tls.Offered.departures
+  Similarly, implementations SHOULD NOT negotiate non-ephemeral Elliptic
+4.1/26 reader
+  Rationale: The former cipher suites, which have assigned values prefixed
+4.1/27 reader
+  The latter ("TLS_ECDH_*") also lack forward secrecy and are subject to
+4.1/30 reader
+  This is justified by the known fragility of the construction (see
+4.1/31 reader
+  Rationale: Forward secrecy (sometimes called "perfect forward secrecy")
+4.1/32 reader
+  See Sections 7.3 and 7.4 for a detailed discussion.
+4.2/1 head
+  Given the foregoing considerations, implementation and deployment of the
+4.2/6 reader
+  As these are Authenticated Encryption with Associated Data (AEAD)
+4.2/7 out what a server does is a choice
+  Typically, to prefer these suites, the order of suites needs to be
+4.2/8 out what a server does is a choice
+  It would be ideal if server software implementations were to prefer these
+4.2/9 reader
+  Some devices have hardware support for AES Counter Mode with CBC-MAC
+4.2/10 reader
+  There are even devices that do not support public key cryptography at
+4.2/12 Net.Tls.Offered.departures
+  This requirement applies to both client and server implementations.
+4.2/13 Net.Tls.Offered.departures
+  When using ECDSA signatures for authentication of TLS peers, it is
+4.2/14 Net.Tls.sign
+  In addition, to avoid predictable or repeated nonces (which could reveal
+4.2/15 reader
+  Note that implementations of "deterministic ECDSA" may be vulnerable to
+4.2/16 reader
+  While most fault injection attacks described in the literature assume
+4.2/17 reader
+  In deployments where side-channel attacks and fault injection attacks are
+4.2.1/2 out what a server does is a choice
+  Servers MUST prefer this cipher suite over weaker cipher suites whenever
+4.2.1/3 out what a server does is a choice
+  Clients are of course free to offer stronger cipher suites, e.g., using
+4.2.1/4 reader
+  The previous version of the TLS recommendations [RFC7525] implicitly
+4.2.1/5 reader
+  At the time of writing, this cipher suite does not provide additional
+4.2.1/6 Net.Tls.Offered.departures
+  As with other cipher suites that do not provide forward secrecy,
+4.2.1/7 reader
+  Other application protocols specify other cipher suites as mandatory to
+4.2.1/8 reader
+  [RFC8422] allows clients and servers to negotiate ECDH parameters
+4.2.1/9 Net.Tls.Offered.departures
+  Both clients and servers SHOULD include the "Supported Elliptic Curves
+4.2.1/11 reader
+  Note that [RFC8422] deprecates all but the uncompressed point format.
+4.2.1/12 Net.Tls.Offered.departures
+  Therefore, if the client sends an ec_point_formats extension, the
+4.3/1 reader
+  This document does not specify any cipher suites for TLS 1.3.
+4.3/2 reader
+  Readers are referred to Section 9.1 of [RFC8446] for cipher suite
+4.4/1 reader
+  All ciphers have an upper limit on the amount of traffic that can be
+4.4/2 reader
+  In the case of AEAD cipher suites, two separate limits are maintained for
+4.4/4 reader
+  Confidentiality limit (CL), i.e., the number of records that can be
+4.4/6 reader
+  Integrity limit (IL), i.e., the number of records that are allowed to
+4.4/7 reader
+  The latter applies to DTLS (and also to QUIC) but not to TLS itself,
+4.4/9 Net.Dtls12.Reads.take, Net.Dtls12.mostFailures
+  When a receiver has reached IL, the implementation SHOULD close the
+4.4/10 reader
+  Although these recommendations are a best practice, implementers need to
+4.4/11 reader
+  See Section 6 of [RFC9001] for an example of the cooperation that was
+4.4/12 reader
+  Note that in general, application protocols might not be able to emulate
+4.4/13 reader
+  As a result of these complexities, these recommendations are not
+4.4/14 reader
+  For all TLS 1.3 cipher suites, readers are referred to Section 5.5 of
+4.4/15 reader
+  For all DTLS 1.3 cipher suites, readers are referred to Section 4.5.3 of
+4.4/16 Net.Tls12.Suite.mostRecords, Net.Tls12.Connection.needsKeys
+  For all AES-GCM cipher suites recommended for TLS 1.2 and DTLS 1.2 in
+4.4/18 Net.Dtls12.mostFailures
+  For all AES-GCM cipher suites recommended for DTLS 1.2, IL (obtained from
+4.5/1 reader
+  When using the cipher suites recommended in this document, two public
+4.5/2 reader
+  Where a client certificate is used, a third public key is added.
+4.5/3 Net.Tls12.agreeOnField
+  With a key exchange based on modular exponential (MODP) Diffie- Hellman
+4.5/4 reader
+  Rationale: For various reasons, in practice, DH keys are typically
+4.5/5 reader
+  Because a DH key of 1228 bits would be roughly equivalent to only an
+4.5/6 reader
+  A DH key of 1926 bits would be roughly equivalent to a 100-bit symmetric
+4.5/7 reader
+  A DH key of 2048 bits (equivalent to a 112-bit symmetric key) is the
+4.5/8 reader
+  As noted in [RFC3766], correcting for the emergence of The Weizmann
+4.5/9 reader
+  The Logjam attack [Logjam] further demonstrates that 1024-bit Diffie-
+4.5/10 reader
+  With regard to ECDH keys, implementers are referred to the IANA "TLS
+4.5/12 reader
+  This recommendation is in line with the latest revision of
+4.5/13 Net.Tls13.isSized
+  When using RSA, servers MUST authenticate using certificates with at
+4.5/14 Net.Tls.Offered.departures
+  In addition, the use of the SHA-256 hash algorithm is RECOMMENDED and
+4.5/16 reader
+  For TLS 1.3, the same requirement is already specified by [RFC8446].
+4.6/2 reader
+  Rationale: The extension does not apply to the AEAD cipher suites
+4.6/3 reader
+  However, it does apply to most other TLS cipher suites.
+4.6/4 reader
+  Its use has been shown to be insecure in [PatersonRS11].
+5/1 reader
+  The recommendations of this document primarily apply to the
+5/2 reader
+  Examples include, but are not limited to:
+5/3 reader
+  * Web software and services that wish to protect HTTP traffic with TLS.
+5/4 reader
+  * Email software and services that wish to protect IMAP, Post Office
+5/5 reader
+  * Instant-messaging software and services that wish to protect Extensible
+5/6 reader
+  * Realtime media software and services that wish to protect Secure
+5/7 reader
+  This document does not modify the implementation and deployment
+5/8 reader
+  If the community that uses such an application protocol wishes to
+5/9 out it says how standards are to be written
+  Designers of new application protocols developed through the Internet
+5/10 reader
+  Although many of the recommendations provided here might also apply to
+5/11 reader
+  For QUIC specifically, readers are referred to Section 9.2 of [RFC9001].
+5/12 reader
+  This document does not address the use of TLS in constrained-node
+5/13 reader
+  For recommendations regarding the profiling of TLS and DTLS for small
+5.1/1 reader
+  This document provides recommendations for an audience that wishes to
+5.1/2 reader
+  Confidentiality: all application-layer communication is encrypted with
+5.1/3 reader
+  Data integrity: any changes made to the communication in transit are
+5.1/4 reader
+  Authentication: an endpoint of the TLS communication is authenticated as
+5.1/5 reader
+  With regard to authentication, TLS enables authentication of one or both
+5.1/6 reader
+  In the context of opportunistic security [RFC7435], TLS is sometimes used
+5.1/7 reader
+  As discussed in Section 5.2, considerations for opportunistic security
+5.1/8 reader
+  If deployers deviate from the recommendations given in this document,
+5.1/9 reader
+  This document applies only to environments where confidentiality is
+5.1/10 reader
+  It requires algorithms and configuration options that enforce secrecy of
+5.1/11 reader
+  This document also assumes that data integrity protection is always one
+5.1/12 reader
+  In cases where integrity is not required, it does not make sense to
+5.1/13 reader
+  There are attacks against confidentiality-only protection that utilize
+5.1/14 reader
+  This document addresses itself to application protocols that are most
+5.1/15 reader
+  Typically, all communication between TLS clients and TLS servers requires
+5.1/16 reader
+  This is particularly true where TLS clients are user agents like web
+5.1/17 reader
+  This document does not address the rarer deployment scenarios where one
+5.1/18 reader
+  As another scenario where confidentiality is not needed, consider a
+7/1 reader
+  This entire document discusses the security practices directly affecting
+7/2 reader
+  This section contains broader security considerations related to
+7/3 reader
+  The reader is referred to the Security Considerations sections of TLS 1.3
+7.1/1 reader
+  Application authors should take note that some TLS implementations do not
+7.1/2 reader
+  If the TLS implementation they are using does not validate host names,
+7.1/3 reader
+  It is noted that the requirements regarding host name validation (and, in
+7.1/4 reader
+  For HTTPS, these requirements are defined by Sections 4.3.3, 4.3.4, and
+7.1/5 reader
+  Host name validation is security-critical for all common TLS use cases.
+7.1/6 reader
+  Without it, TLS ensures that the certificate is valid and guarantees
+7.1/7 reader
+  Readers are referred to [RFC6125] for further details regarding generic
+7.1/8 reader
+  In addition, that RFC contains a long list of application protocols, some
+7.1/9 text rfc9525#6.1.1
+  If the host name is discovered indirectly and insecurely (e.g., by a
+7.1/10 reader
+  This proviso does not apply if the host name is discovered securely (for
+7.1/11 reader
+  Host name validation typically applies only to the leaf "end entity"
+7.1/12 text rfc5280#6.1
+  Naturally, in order to ensure proper authentication in the context of the
+7.2/1 reader
+  Section 4.2 recommends the use of the AES-GCM authenticated encryption
+7.2/2 reader
+  Please refer to Section 6 of [RFC5288] for security considerations that
+7.2.1/1 reader
+  The existence of deployed TLS stacks that mistakenly reuse the AES- GCM
+7.2.1/2 reader
+  (See [CVE] records: CVE-2016-0270, CVE-2016-10213, CVE-2016-10212, and
+7.2.1/3 reader
+  While this problem has been fixed in TLS 1.3, which enforces a
+7.2.1/4 Net.Tls12.Direction.seal
+  It is therefore RECOMMENDED that TLS 1.2 implementations use the 64-bit
+7.2.1/5 reader
+  This stronger recommendation updates Section 3 of [RFC5288], which
+7.2.1/6 reader
+  We note that at the time of writing, there are no cipher suites defined
+7.3/1 reader
+  Forward secrecy (also called "perfect forward secrecy" or "PFS" and
+7.3/2 reader
+  Should the attacker be able to obtain these long-term keys at some point
+7.3/3 reader
+  In the context of TLS and DTLS, such compromise of long-term keys is not
+7.3/4 reader
+  It can happen, for example, due to:
+7.3/5 reader
+  * A client or server being attacked by some other attack vector, and the
+7.3/6 reader
+  * A long-term key retrieved from a device that has been sold or otherwise
+7.3/7 reader
+  * A long-term key used on a device as a default key [Heninger2012].
+7.3/8 reader
+  * A key generated by a trusted third party like a CA and later retrieved
+7.3/9 reader
+  * A cryptographic breakthrough or the use of asymmetric keys with
+7.3/10 reader
+  * Social engineering attacks against system administrators.
+7.3/11 reader
+  * Collection of private keys from inadequately protected backups.
+7.3/12 reader
+  Forward secrecy ensures in such cases that it is not feasible for an
+7.3/13 reader
+  It also protects against an attacker who is in possession of the long-
+7.3/14 reader
+  Forward secrecy is generally achieved by using the Diffie-Hellman scheme
+7.3/15 reader
+  The Diffie-Hellman scheme has both parties maintain private secrets and
+7.3/16 reader
+  The properties of the so-called Discrete Logarithm Problem (DLP) allow
+7.3/17 reader
+  There is currently no known attack against DLP if sufficiently large
+7.3/18 reader
+  A variant of the Diffie-Hellman scheme uses elliptic curves instead of
+7.3/19 reader
+  Given the current state of the art, Elliptic Curve Diffie-Hellman appears
+7.3/20 reader
+  Unfortunately, many TLS/DTLS cipher suites were defined that do not
+7.3/21 reader
+  This document therefore advocates strict use of forward-secrecy-only
+7.4/1 reader
+  For performance reasons, it is not uncommon for TLS implementations to
+7.4/2 reader
+  Such reuse can result in major security issues:
+7.4/3 reader
+  * If exponents are reused for too long (in some cases, even as little as
+7.4/4 reader
+  In other words, exponent reuse negates the effects of forward secrecy.
+7.4/5 Net.Tls13.pointOf, Net.Tls12.agreeOnCurve
+  * TLS implementations that reuse exponents should test the DH public key
+7.4/6 reader
+  These tests are not standardized in TLS at the time of writing, although
+7.4/7 reader
+  * Under certain conditions, the use of static finite-field DH keys, or of
+7.4/8 Net.Tls13.pointOf, Net.Tls12.agreeOnCurve
+  * An "invalid curve" attack can be mounted against Elliptic Curve DH if
+7.4/9 reader
+  If the victim is reusing the DH secrets, the attacker can repeat the
+7.4/10 reader
+  To address these concerns:
+7.4/11 Net.Tls12.Chance
+  * TLS implementations SHOULD NOT use static finite-field DH keys and
+7.4/12 out what a server does is a choice
+  * Server implementations that want to reuse Elliptic Curve DH keys SHOULD
+7.5/1 reader
+  The following considerations and recommendations represent the current
+7.5/2 reader
+  * Certificate revocation is an important tool when recovering from
+7.5/3 text rfc5280#6.3
+  TLS implementations MUST implement a strategy to distrust revoked
+7.5/4 reader
+  * Although Certificate Revocation Lists (CRLs) are the most widely
+7.5/5 reader
+  The more modern [CRLite] and the follow-on Let's Revoke [LetsRevoke]
+7.5/6 reader
+  * Proprietary mechanisms that embed revocation lists in the web browser's
+7.5/7 reader
+  * The Online Certification Status Protocol (OCSP) [RFC6960] in its basic
+7.5/8 reader
+  In addition, clients typically "soft-fail", meaning that they do not
+7.5/9 reader
+  (However, this might be a workaround to avoid denial-of-service attacks
+7.5/10 reader
+  For a recent survey of the status of OCSP deployment in the web PKI, see
+7.5/11 reader
+  * The TLS Certificate Status Request extension (Section 8 of [RFC6066]),
+7.5/12 reader
+  However, it is still ineffective in the presence of an active on-path
+7.5/13 reader
+  * [RFC7633] defines a certificate extension that indicates that clients
+7.5/14 reader
+  * OCSP stapling as used in TLS 1.2 does not extend to intermediate
+7.5/15 reader
+  The Multiple Certificate Status extension [RFC6961] addresses this
+7.5/16 reader
+  As a result, although this extension was recommended for TLS 1.2 in
+7.5/17 reader
+  * TLS 1.3 (Section 4.4.2.1 of [RFC8446]) allows the association of OCSP
+7.5/18 reader
+  However, using this facility remains impractical because many
+7.5/19 reader
+  * Both CRLs and OCSP depend on relatively reliable connectivity to the
+7.5/20 reader
+  A common example is newly provisioned devices that need to establish a
+7.5/21 out what a server does is a choice
+  For the common use cases of public key certificates in TLS, servers
+7.5/22 reader
+  Note that the exact mechanism for embedding the status_request extension
+7.5/23 out what a server does is a choice
+  As a matter of local policy, server operators MAY request that CAs issue
+7.5/24 reader
+  The considerations in this section do not apply to scenarios where the

@@ -86,6 +86,8 @@ structure Subject where
   /-- The bit `digitalSignature` of its Key Usage, when it has that extension: "the digitalSignature bit MUST be set if the Key
   Usage extension is present" (RFC 9846, 4.5.1.2). -/
   maySign : Option Bool := none
+  /-- The bit `keyEncipherment` of it, for an RSA key of TLS 1.2 (RFC 5246, 7.4.2). -/
+  mayEncrypt : Option Bool := none
 deriving DecidableEq
 
 /-- Whether a key has a size that one takes: "Applications SHOULD also enforce minimum and maximum key sizes. For example,
@@ -141,6 +143,14 @@ where
         guard (at_ 1 != 128 && start + size ≤ own.size && (at_ 1 < 128 || 128 ≤ size && at_ 2 != 0))
         go fuel ((own[0]?.getD 0, own.extract start (start + size)) :: done) (own.extract (start + size) own.size)
 
+/-- The hash that an AlgorithmIdentifier names, by the bytes of its identifier. NULL as its parameters says the same as none at
+all, and nothing else can stand there (RFC 4055, 2.1). -/
+def hashName? (own : Bytes) : Option Bytes := do
+  match ← elements own with
+  | [(0x06, name)] => some name
+  | [(0x06, name), (0x05, parameters)] => if parameters.size = 0 then some name else none
+  | _ => none
+
 /-- The parameters of RSASSA-PSS in a certificate as a scheme and the length of a salt (RFC 4055, 3.1): the hash, MGF1 with the
 same hash, and at least that hash's length for the salt, as "[t]he length of the Salt MUST be equal to the length of the digest
 algorithm". "When used in certificate signatures, the algorithm parameters MUST be DER encoded" (RFC 9846, 4.3.3). -/
@@ -153,13 +163,13 @@ def pssParameters? (own : Bytes) : Option (Tls.SignatureScheme × Nat) := do
   let [(0x02, salt)] ← inside 0xa2 | none
   -- The field for the trailer has only its default, which DER leaves out.
   guard ((own.lookup 0xa3).isNone && own.length = 3 && Der.tlv 0x02 salt == Tls.derInteger (toNatBE salt))
-  -- `mgf1` with the hash and its parameters, the same bytes as in front.
-  guard (mask == Der.objectIdentifier [1, 2, 840, 113549, 1, 1, 8] ++ Der.tlv 0x30 hash)
-  let (name, _) ← (← elements hash).head?.map fun (tag, name) => (Der.tlv tag name, ())
+  let name ← hashName? hash
+  let [(0x06, generator), (0x30, inside)] ← elements mask | none
+  guard (Der.tlv 0x06 generator == Der.objectIdentifier [1, 2, 840, 113549, 1, 1, 8] && hashName? inside == some name)
   let (_, scheme, size) ← [
     (Der.objectIdentifier [2, 16, 840, 1, 101, 3, 4, 2, 1], Tls.SignatureScheme.rsa_pss_pss_sha256, 32),
     (Der.objectIdentifier [2, 16, 840, 1, 101, 3, 4, 2, 2], .rsa_pss_pss_sha384, 48),
-    (Der.objectIdentifier [2, 16, 840, 1, 101, 3, 4, 2, 3], .rsa_pss_pss_sha512, 64)].find? (·.1 == name)
+    (Der.objectIdentifier [2, 16, 840, 1, 101, 3, 4, 2, 3], .rsa_pss_pss_sha512, 64)].find? (·.1 == Der.tlv 0x06 name)
   guard (toNatBE salt ≤ size)
   return (scheme, toNatBE salt)
 

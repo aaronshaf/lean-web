@@ -14,8 +14,8 @@ namespace Net.Test.Http
 
 open Compression (hex)
 
-/-- spec 069 FR2: frames of HTTP/2 with a length of 24 bits, eight flags, and a stream of 31 bits (RFC 9113, 4.1): settings, which are
-as many as the length has room for (RFC 9113, 6.5.1), and their acknowledgment. -/
+/-- spec 069 FR2: frames of HTTP/2 with a length of 24 bits, eight flags, and a stream of 31 bits (RFC 9113, 4.1): settings,
+which are as many as the length has room for (RFC 9113, 6.5.1), and their acknowledgment. -/
 theorem settings_of_http2 :
     read? Http2.Frame.codec (hex "00000c 04 00 00000000 0003 00000064 0004 0000ffff") = some (.settings {
       setting := [{ identifier := 3, value := 100 }, { identifier := 4, value := 65535 }] }) ∧
@@ -23,8 +23,8 @@ theorem settings_of_http2 :
       some (hex "000000 04 01 00000000") := by
   decide +kernel
 
-/-- spec 069 FR2: a HEADERS frame with all that can be in it: padding, whose length stands before the fields and whose bytes stand
-behind them, and a priority (RFC 9113, 6.2). -/
+/-- spec 069 FR2: a HEADERS frame with all that can be in it: padding, whose length stands before the fields and whose bytes
+stand behind them, and a priority (RFC 9113, 6.2). -/
 theorem headers_with_padding_and_priority :
     let frame : Http2.Frame := .headers {
       end_headers_flag := true, end_stream_flag := true, stream_identifier := 5, exclusive := some true
@@ -43,8 +43,8 @@ theorem frames_that_nobody_knows :
     read? Http3.Frame.codec (hex "21 02 0a0b") = some (.unknown { type := 0x21, frame_payload := hex "0a0b" }) := by
   decide +kernel
 
-/-- spec 069 FR1: what is wrong in frames of HTTP/2 has a name, and says where: a PRIORITY frame that has not 5 bytes, padding that is
-longer than its frame, a SETTINGS frame on a stream, and a frame that the bytes do not have to its end. -/
+/-- spec 069 FR1: what is wrong in frames of HTTP/2 has a name, and says where: a PRIORITY frame that has not 5 bytes, padding
+that is longer than its frame, a SETTINGS frame on a stream, and a frame that the bytes do not have to its end. -/
 theorem faults_in_frames_of_http2 :
     let fault (bytes : Bytes) := fault? (Http2.Frame.codec.parse bytes)
     fault (hex "000004 02 00 00000003 00000000") = some ⟨.value, ["PRIORITY Frame", "Length"], some 0⟩ ∧
@@ -53,8 +53,8 @@ theorem faults_in_frames_of_http2 :
     fault (hex "000003 00 00 00000001 0000") = some ⟨.short, ["DATA Frame"], some 9⟩ := by
   decide +kernel
 
-/-- spec 069 FR2: frames of HTTP/3, whose types, lengths and settings take as many bytes as they say (RFC 9114, 7.1), and the frames of a
-type with two values (RFC 9218, 7.2). -/
+/-- spec 069 FR2: frames of HTTP/3, whose types, lengths and settings take as many bytes as they say (RFC 9114, 7.1), and the
+frames of a type with two values (RFC 9218, 7.2). -/
 theorem frames_of_http3 :
     read? Http3.Frame.codec (hex "04 05 06 4400 33 01") = some (.settings {
       setting := [{ identifier := 6, value := 1024 }, { identifier := 0x33, value := 1 }] }) ∧
@@ -125,5 +125,4 @@ theorem context_of_an_exporter :
       webtransport_application_supplied_exporter_context := .empty }).toOption =
       some (hex "0000000000000004 02 6162 00") := by
   decide +kernel
-
 end Net.Test.Http

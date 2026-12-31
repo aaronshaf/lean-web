@@ -675,11 +675,9 @@ def requiredSuite : String × String :=
 
 /-- What a client says of the server in the handshake: "If the server is identified by a domain name [DNS-TERMS], clients MUST
 send the server_name TLS extension unless an alternative mechanism to indicate the target host is used" (RFC 9113, 9.2). An
-address of version 4 or 6 is no name. -/
+address of version 4 or 6 is no name, and a dot at the end is no part of one there (`Net.Tls.hostName?`). -/
 def serverName? (host : Bytes) : Option Bytes :=
-  match Reference.of host with
-  | .name own => some own
-  | .address _ => none
+  (Reference.of host).hostName?
 
 /-- Whether something may be compressed that goes over a secured channel: "Implementations communicating on a secure channel
 MUST NOT compress content that includes both confidential and attacker-controlled data unless separate compression dictionaries

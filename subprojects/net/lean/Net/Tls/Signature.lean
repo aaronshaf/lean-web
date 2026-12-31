@@ -127,10 +127,12 @@ def isCompatible (hasCurves : Bool) (scheme : Tls.SignatureScheme) : PeerKey →
   | .ed25519 _ => scheme == .ed25519
   | .mlDsa own _ => scheme == own
 
-/-- Whether a signature under a scheme is right. `rule` is how a stack verifies Ed25519. -/
-def verify (scheme : Tls.SignatureScheme) (key : PeerKey) (message signature : Bytes) (rule : Ed25519.Rule := .rfc) : Bool :=
+/-- Whether a signature under a scheme is right. `rule` is how a stack verifies Ed25519, and `takesAbsent` says that a
+DigestInfo of RSASSA-PKCS1-v1_5 without parameters is as good as one with NULL, which only TLS 1.2 asks for (RFC 5246, 4.7). -/
+def verify (scheme : Tls.SignatureScheme) (key : PeerKey) (message signature : Bytes) (rule : Ed25519.Rule := .rfc)
+    (takesAbsent : Bool := false) : Bool :=
   match algorithm? scheme, key with
-  | some (.pkcs1 digest), .rsa key => Rsa.pkcs1Verify key digest message signature
+  | some (.pkcs1 digest), .rsa key => Rsa.pkcs1Verify key digest message signature takesAbsent
   | some (.pss hash), .rsa key | some (.pss hash), .rsaPss key _ =>
       Rsa.pssVerify key hash (.mgf1 hash) message signature hash.outputSize
   | some (.ecdsa hash), .ecdsa curve point => (do
@@ -148,14 +150,19 @@ inductive OwnKey where
   | ecdsa (curve : Tls.NamedGroup) (d : Nat)
   | ed25519 (seed : Bytes)
 
-/-- A signature under a scheme with `random` bytes: the salt of RSASSA-PSS, or the number k of ECDSA. -/
+/-- A signature under a scheme with `random` bytes: the salt of RSASSA-PSS, or the number k of ECDSA. Without any the number
+comes from the key and the message: "to avoid predictable or repeated nonces (which could reveal the long-term signing key), it
+is RECOMMENDED that implementations implement "deterministic ECDSA" as specified in [RFC6979]" (RFC 9325, 4.2). -/
 def sign (scheme : Tls.SignatureScheme) (key : OwnKey) (message random : Bytes) : Option Bytes :=
   match algorithm? scheme, key with
   | some (.pkcs1 digest), .rsa own => Rsa.pkcs1Sign own digest message
   | some (.pss hash), .rsa own => if random.size = hash.outputSize then Rsa.pssSign own hash (.mgf1 hash) message random
       else none
   | some (.ecdsa hash), .ecdsa curve d =>
-      do return writeEcdsa (← Ecdsa.sign (← signingCurve? curve) hash d (toNatBE random) message)
+      do
+        let curve ← signingCurve? curve
+        return writeEcdsa (← if random.isEmpty then Ecdsa.signDeterministic curve hash d message
+          else Ecdsa.sign curve hash d (toNatBE random) message)
   | some .ed25519, .ed25519 seed => Ed25519.sign seed message
   | _, _ => none
 

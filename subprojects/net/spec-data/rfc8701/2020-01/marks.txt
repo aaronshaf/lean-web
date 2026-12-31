@@ -1,0 +1,104 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 reader
+  This document reserves a number of TLS protocol values, referred to as
+2/2 reader
+  These values were allocated sparsely to discourage server implementations
+2/3 reader
+  For convenience, they were also chosen so all types share a number scheme
+2/4 head
+  The following values are reserved as GREASE values for cipher suites and
+2/21 head
+  The following values are reserved as GREASE values for extensions, named
+2/38 Net.Tls.isGrease
+  The values allocated above are thus no longer available for use as TLS or
+2/39 head
+  The following values are reserved as GREASE values for
+3/1 reader
+  Most extension points in TLS are offered by the client and selected by
+3/2 reader
+  This section details client and server behavior around GREASE values for
+3.1/1 head
+  When sending a ClientHello, a client MAY behave as follows:
+3.1/2 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE cipher suite values and
+3.1/3 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE extension values and advertise
+3.1/4 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE named group values and advertise
+3.1/5 Net.Tls13.Offer.greased, Net.Tls13.offer
+  It MAY also send KeyShareEntry values for a subset of those selected in
+3.1/6 Net.Tls13.offer
+  For each of these, the "key_exchange" field MAY be any value.
+3.1/7 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE signature algorithm values and
+3.1/8 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE version values and advertise
+3.1/9 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE PskKeyExchangeMode values and
+3.1/10 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  * A client MAY select one or more GREASE ALPN identifiers and advertise
+3.1/13 Net.Tls13.Client.checkVersion
+  * The "version" value in a ServerHello or HelloRetryRequest
+3.1/14 Net.Tls13.Client.checkHello, Net.Tls12.Client.start
+  * The "cipher_suite" value in a ServerHello
+3.1/16 Net.Tls13.checkExtensions
+  * Any HelloRetryRequest, EncryptedExtensions, or Certificate extension in
+3.1/17 Net.Tls12.agreeOnCurve
+  * The "namedcurve" value in a ServerKeyExchange for an Ephemeral Elliptic
+3.1/18 Net.Tls12.checkSigned
+  * The signature algorithm in a ServerKeyExchange signature in TLS 1.2 or
+3.1/19 Net.Tls13.Client.checkSignature
+  * The signature algorithm in a server CertificateVerify signature in TLS
+3.1/20 reader
+  Note that this can be implemented without special processing on the
+3.1/21 reader
+  The client is already required to reject unknown server- selected values,
+4/1 reader
+  Some extension points are offered by the server and selected by the
+4/2 reader
+  This section details client and server behavior around GREASE values for
+4.2/1 Net.Tls13.checkExtensions
+  When processing a CertificateRequest or NewSessionTicket, clients MUST
+4.2/2 Net.Tls12.schemeFor, Net.Tls13.Candidate.scheme?
+  Clients MUST NOT negotiate any GREASE value when offered by the server.
+4.2/3 Net.Tls13.checkExtensions
+  Clients MUST correctly ignore unknown values offered by the server and
+4.2/4 reader
+  (There may not be any known parameters remaining, in which case parameter
+4.2/5 reader
+  Note that these requirements are restatements or corollaries of existing
+5/1 Net.Tls.grease, Net.Tls13.Offer.greased
+  Implementations advertising GREASE values SHOULD select them at random.
+5/2 reader
+  This is intended to encourage implementations to ignore all unknown
+5/3 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  Implementations MUST honor protocol specifications when sending GREASE
+5/4 Net.Tls13.Offer.greased, Net.Tls13.Offer.isValid
+  For instance, Section 4.2 of [RFC8446] forbids duplicate extension types
+5/5 Net.Tls13.Offer.greased
+  Implementations sending multiple GREASE extensions in a single block must
+5/6 Net.Tls13.Offer.greased
+  Implementations SHOULD balance diversity in GREASE advertisements with
+5/7 reader
+  For example, a client that randomly varies GREASE value positions for
+5/8 reader
+  This risks the failure being masked by automatic retries.
+5/9 Net.Tls13.Offer.greased
+  A client that positions GREASE values deterministically over a period of
+7/1 reader
+  GREASE values cannot be negotiated, so they do not directly impact the
+7/2 reader
+  Historically, when interoperability problems arise in deploying new TLS
+7/3 reader
+  This allows an active attacker to silently disable the new feature.
+7/4 reader
+  By preventing a class of such interoperability problems, GREASE reduces
+7/5 Net.Tls13.Client.withoutEarly
+  Implementations SHOULD NOT retry with GREASE disabled on connection
+7/6 reader
+  While allowing an attacker to disable GREASE is unlikely to have
+7/7 reader
+  If an implementation does not select GREASE values at random, it is
+7/8 reader
+  This can result in a negative impact to a user's privacy.

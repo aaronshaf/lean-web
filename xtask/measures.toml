@@ -423,3 +423,21 @@ lean = ["Images.Bmp", "Images.Ico", "Images.Gen.Bmp", "Images.Gen.Ico"]
 
 [bitmaps.comparisons]
 "images/bmp" = "bitmaps of every header, depth, compression and mask, icons and cursors of them and of PNG files, whole and damaged, and 580 seeds of libjpeg-turbo's fuzzers, in Chromium, Firefox and WebKit"
+
+[tls]
+# Both versions and what extends them, by one client. BoGo has tests of DTLS, QUIC and Encrypted Client Hello too, and of these DTLS is written last.
+texts = [
+    "rfc9846", "rfc5246", "rfc5077", "rfc5288", "rfc5289", "rfc5746", "rfc6066", "rfc7301", "rfc7627", "rfc7685", "rfc7905", "rfc7918", "rfc8422", "rfc8449", "rfc8701",
+    "rfc8879", "rfc8996", "rfc9325",
+]
+lean = ["Net.Tls", "Net.Gen.Tls", "Net.Gen.Registries.Tls", "Net.Gen.Registries.Tls12", "Net.Wire"]
+
+[tls.suites]
+"net/bogo" = "8,108 tests of BoGo, BoringSSL's `ssl/test/runner`, which start a client 5,159 times and a server 3,549 times"
+"net/tls-anvil" = "452 tests of TLS-Anvil: 150 for clients, 191 for servers and 111 for both"
+
+[tls.comparisons]
+"net/openssl" = "connections of both versions that a program makes up, with the server that Node has from OpenSSL and beside Node's own client, and with bits changed on their way"
+
+[tls.after]
+"net/bogo" = "rfc9147"

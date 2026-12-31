@@ -1,0 +1,2289 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  The primary goal of the TLS protocol is to provide privacy and data
+1/2 reader
+  The protocol is composed of two layers: the TLS Record Protocol and the
+1/3 reader
+  At the lowest level, layered on top of some reliable transport protocol
+1/4 reader
+  The TLS Record Protocol provides connection security that has two basic
+1/5 reader
+  - The connection is private.
+1/6 reader
+  Symmetric cryptography is used for data encryption (e.g., AES [AES], RC4
+1/7 reader
+  The keys for this symmetric encryption are generated uniquely for each
+1/8 reader
+  The Record Protocol can also be used without encryption.
+1/9 reader
+  - The connection is reliable.
+1/10 reader
+  Message transport includes a message integrity check using a keyed MAC.
+1/11 reader
+  Secure hash functions (e.g., SHA-1, etc.) are used for MAC computations.
+1/12 reader
+  The Record Protocol can operate without a MAC, but is generally only used
+1/13 reader
+  The TLS Record Protocol is used for encapsulation of various higher-
+1/14 reader
+  One such encapsulated protocol, the TLS Handshake Protocol, allows the
+1/15 reader
+  The TLS Handshake Protocol provides connection security that has three
+1/16 reader
+  - The peer's identity can be authenticated using asymmetric, or public
+1/17 reader
+  This authentication can be made optional, but is generally required for
+1/18 reader
+  - The negotiation of a shared secret is secure: the negotiated secret is
+1/19 reader
+  - The negotiation is reliable: no attacker can modify the negotiation
+1/20 reader
+  One advantage of TLS is that it is application protocol independent.
+1/21 reader
+  Higher-level protocols can layer on top of the TLS protocol
+1/22 reader
+  The TLS standard, however, does not specify how protocols add security
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+1.2/1 reader
+  This document is a revision of the TLS 1.1 [TLS1.1] protocol which
+1.2/2 reader
+  The major changes are:
+1.2/3 reader
+  - The MD5/SHA-1 combination in the pseudorandom function (PRF) has been
+1.2/4 reader
+  All cipher suites in this document use P_SHA256.
+1.2/5 reader
+  - The MD5/SHA-1 combination in the digitally-signed element has been
+1.2/6 reader
+  Signed elements now include a field that explicitly specifies the hash
+1.2/7 reader
+  - Substantial cleanup to the client's and server's ability to specify
+1.2/8 reader
+  Note that this also relaxes some of the constraints on signature and hash
+1.2/9 reader
+  - Addition of support for authenticated encryption with additional data
+1.2/10 reader
+  - TLS Extensions definition and AES Cipher Suites were merged in from
+1.2/11 reader
+  - Tighter checking of EncryptedPreMasterSecret version numbers.
+1.2/12 reader
+  - Tightened up a number of requirements.
+1.2/13 reader
+  - Verify_data length now depends on the cipher suite (default is still
+1.2/14 reader
+  - Cleaned up description of Bleichenbacher/Klima attack defenses.
+1.2/15 reader
+  - Alerts MUST now be sent in many cases.
+1.2/16 reader
+  - After a certificate_request, if no certificates are available, clients
+1.2/17 reader
+  - TLS_RSA_WITH_AES_128_CBC_SHA is now the mandatory to implement cipher
+1.2/18 reader
+  - Added HMAC-SHA256 cipher suites.
+1.2/19 reader
+  - Removed IDEA and DES cipher suites.
+1.2/20 reader
+  They are now deprecated and will be documented in a separate document.
+1.2/21 reader
+  - Support for the SSLv2 backward-compatible hello is now a MAY, not a
+1.2/22 reader
+  Support will probably become a SHOULD NOT in the future.
+1.2/23 reader
+  - Added limited "fall-through" to the presentation language to allow
+1.2/24 reader
+  - Added an Implementation Pitfalls sections
+1.2/25 reader
+  - The usual clarifications and editorial work.
+2/1 reader
+  The goals of the TLS protocol, in order of priority, are as follows:
+2/3 reader
+  Cryptographic security: TLS should be used to establish a secure
+2/5 reader
+  Interoperability: Independent programmers should be able to develop
+2/7 reader
+  Extensibility: TLS seeks to provide a framework into which new public key
+2/8 reader
+  This will also accomplish two sub-goals: preventing the need to create a
+2/10 reader
+  Relative efficiency: Cryptographic operations tend to be highly CPU
+2/11 reader
+  For this reason, the TLS protocol has incorporated an optional session
+2/12 reader
+  Additionally, care has been taken to reduce network activity.
+3/1 reader
+  This document and the TLS protocol itself are based on the SSL 3.0
+3/2 reader
+  The differences between this protocol and SSL 3.0 are not dramatic, but
+3/3 reader
+  This document is intended primarily for readers who will be implementing
+3/4 reader
+  The specification has been written with this in mind, and it is intended
+3/5 reader
+  For that reason, many of the algorithm-dependent data structures and
+3/6 reader
+  This document is not intended to supply any details of service definition
+4/1 reader
+  This document deals with the formatting of data in an external
+4/2 reader
+  The following very basic and somewhat casually defined presentation
+4/3 reader
+  The syntax draws from several sources in its structure.
+4/4 reader
+  Although it resembles the programming language "C" in its syntax and XDR
+4/5 reader
+  The purpose of this presentation language is to document TLS only; it has
+4.1/1 reader
+  The representation of all data items is explicitly specified.
+4.1/2 Net.Codec.number
+  The basic data block size is one byte (i.e., 8 bits).
+4.1/3 Net.Codec.number
+  Multiple byte data items are concatenations of bytes, from left to right,
+4.1/4 Net.Codec.number
+  From the byte stream, a multi-byte item (a numeric in the example) is
+4.1/6 Net.Codec.number
+  This byte ordering for multi-byte values is the commonplace network byte
+4.2/1 head
+  Comments begin with "/*" and end with "*/".
+4.2/2 reader
+  Optional components are denoted by enclosing them in "[[ ]]" double
+4.2/3 Net.Codec.bytes
+  Single-byte entities containing uninterpreted data are of type opaque.
+4.3/1 Net.Whole.many
+  A vector (single-dimensioned array) is a stream of homogeneous data
+4.3/2 reader
+  The size of the vector may be specified at documentation time or left
+4.3/3 Net.Whole.counted
+  In either case, the length declares the number of bytes, not the number
+4.3/4 reader
+  The syntax for specifying a new type, T', that is a fixed- length vector
+4.3/6 Net.Codec.bytes
+  Here, T' occupies n bytes in the data stream, where n is a multiple of
+4.3/7 Net.Codec.bytes
+  In the following example, Datum is defined to be three consecutive bytes
+4.3/9 Net.Whole.counted
+  Variable-length vectors are defined by specifying a subrange of legal
+4.3/10 Net.Whole.counted
+  When these are encoded, the actual length precedes the vector's contents
+4.3/11 Net.Whole.counted
+  The length will be in the form of a number consuming as many bytes as
+4.3/12 Net.Whole.counted
+  A variable-length vector with an actual length field of zero is referred
+4.3/14 Net.Examples12.mandatory.codec
+  In the following example, mandatory is a vector that must contain between
+4.3/15 Net.Examples12.mandatory.codec
+  It can never be empty.
+4.3/16 Net.Examples12.mandatory.codec
+  The actual length field consumes two bytes, a uint16, which is sufficient
+4.3/17 Net.Whole.counted
+  On the other hand, longer can represent up to 800 bytes of data, or 400
+4.3/18 Net.Whole.counted
+  Its encoding will include a two-byte actual length field prepended to the
+4.3/19 Net.Whole.counted
+  The length of an encoded vector must be an even multiple of the length of
+4.4/1 Net.Codec.number
+  The basic numeric data type is an unsigned byte (uint8).
+4.4/2 Net.Codec.number
+  All larger numeric data types are formed from fixed-length series of
+4.4/3 head
+  The following numeric types are predefined.
+4.4/5 Net.Codec.number
+  All values, here and elsewhere in the specification, are stored in
+4.4/6 Net.Tls12.numberBytes
+  Note that in some cases (e.g., DH parameters) it is necessary to
+4.5/1 reader
+  An additional sparse data type is available called enum.
+4.5/2 Net.Tls.KeyExchangeAlgorithm
+  A field of type enum can only assume the values declared in the
+4.5/3 reader
+  Each definition is a different type.
+4.5/4 reader
+  Only enumerateds of the same type may be assigned or compared.
+4.5/5 Net.Tls.ContentType.codec
+  Every element of an enumerated must be assigned a value, as demonstrated
+4.5/6 reader
+  Since the elements of the enumerated are not ordered, they can be
+4.5/9 Net.Examples12.Color.codec
+  The following definition would cause one byte to be used to carry fields
+4.5/11 reader
+  One may optionally specify a value without its associated tag to force
+4.5/12 Net.Examples12.Taste.codec
+  In the following example, Taste will consume two bytes in the data stream
+4.5/14 reader
+  The names of the elements of an enumeration are scoped within the defined
+4.5/15 reader
+  In the first example, a fully qualified reference to the second element
+4.5/16 reader
+  Such qualification is not required if the target of the assignment is
+4.5/18 Net.Tls.KeyExchangeAlgorithm
+  For enumerateds that are never converted to external representation, the
+4.6/1 reader
+  Structure types may be constructed from primitive types for convenience.
+4.6/2 reader
+  Each specification declares a new, unique type.
+4.6/3 reader
+  The syntax for definition is much like that of C.
+4.6/5 reader
+  The fields within a structure may be qualified using the type's name,
+4.6/6 reader
+  For example, T.f2 refers to the second field of the previous declaration.
+4.6/7 reader
+  Structure definitions may be embedded.
+4.6.1/4 Net.Examples12.VariantRecord.codec
+  Case arms have limited fall-through: if two case arms follow in immediate
+4.6.1/5 Net.Examples12.VariantRecord.codec
+  Thus, in the example below, "orange" and "banana" both contain V2.
+4.6.1/6 reader
+  Note that this is a new piece of syntax in TLS 1.2.
+4.6.1/7 reader
+  The body of the variant structure may be given a label for reference.
+4.6.1/8 reader
+  The mechanism by which the variant is selected at runtime is not
+4.7/1 reader
+  The five cryptographic operations -- digital signing, stream cipher
+4.7/2 reader
+  A field's cryptographic processing is specified by prepending an
+4.7/3 reader
+  Cryptographic keys are implied by the current session state (see Section
+4.7/4 Net.Tls12.DigitallySigned.codec
+  A digitally-signed element is encoded as a struct DigitallySigned:
+4.7/6 Net.Tls12.DigitallySigned.codec
+  The algorithm field specifies the algorithm used (see Section 7.4.1.4.1
+4.7/7 reader
+  Note that the introduction of the algorithm field is a change from
+4.7/8 Net.Tls12.checkSigned, Net.Tls12.Client.signedParams
+  The signature is a digital signature using those algorithms over the
+4.7/9 Net.Tls12.checkSigned, Net.Tls12.Client.signedParams
+  The contents themselves do not appear on the wire but are simply
+4.7/10 Net.Tls12.DigitallySigned.codec
+  The length of the signature is specified by the signing algorithm and
+4.7/11 Net.Tls.algorithm?
+  In RSA signing, the opaque vector contains the signature generated using
+4.7/12 Crypto.Rsa.pkcs1Verify
+  As discussed in [PKCS1], the DigestInfo MUST be DER-encoded [X680]
+4.7/13 Net.Tls12.checkSigned
+  For hash algorithms without parameters (which includes SHA-1), the
+4.7/14 reader
+  Note that earlier versions of TLS used a different RSA signature scheme
+4.7/16 Net.Tls.ecdsaSignature?, Net.Tls.writeEcdsa
+  This produces two values, r and s. The DSA signature is an opaque vector,
+4.7/18 reader
+  Note: In current terminology, DSA refers to the Digital Signature
+4.7/19 reader
+  In the original SSL and TLS specs, "DSS" was used universally.
+4.7/20 reader
+  This document uses "DSA" to refer to the algorithm, "DSS" to refer to the
+4.7/22 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  In block cipher encryption, every block of plaintext encrypts to a block
+4.7/23 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  All block cipher encryption is done in CBC (Cipher Block Chaining) mode,
+4.7/24 Net.Tls12.Protection, Net.Tls12.Direction.seal
+  In AEAD encryption, the plaintext is simultaneously encrypted and
+4.7/25 Net.Tls12.Protection, Net.Tls12.Direction.seal
+  The input may be of any length, and aead- ciphered output is generally
+4.7/26 reader
+  In public key encryption, a public key algorithm is used to encrypt data
+4.7/27 Net.Tls12.EncryptedPreMasterSecret.codec
+  A public-key-encrypted element is encoded as an opaque vector
+4.7/28 Net.Tls12.encryptSecret
+  RSA encryption is done using the RSAES-PKCS1-v1_5 encryption scheme
+4.7/29 head
+  In the following example
+4.7/31 Net.Examples12.UserType.codec
+  The contents of the inner struct (field3 and field4) are used as input
+4.7/32 Net.Examples12.UserType.codec
+  The length of this structure, in bytes, would be equal to two bytes for
+4.7/33 reader
+  The length of the signature is known because the algorithm and key used
+4.8/1 reader
+  Typed constants can be defined for purposes of specification by declaring
+4.8/2 reader
+  Under-specified types (opaque, variable-length vectors, and structures
+4.8/3 reader
+  No fields of a multi-element structure or vector may be elided.
+5/1 reader
+  The TLS record layer uses a keyed Message Authentication Code (MAC) to
+5/2 reader
+  The cipher suites defined in this document use a construction known as
+5/3 out it says how standards are to be written
+  Other cipher suites MAY define their own MAC constructions, if needed.
+5/4 reader
+  In addition, a construction is required to do expansion of secrets into
+5/5 Net.Tls12.prf
+  This pseudorandom function (PRF) takes as input a secret, a seed, and an
+5/6 reader
+  In this section, we define one PRF, based on HMAC.
+5/8 out it says how standards are to be written
+  New cipher suites MUST explicitly specify a PRF and, in general, SHOULD
+5/9 Net.Tls12.pHash
+  First, we define a data expansion function, P_hash(secret, data), that
+5/11 reader
+  where + indicates concatenation.
+5/12 head
+  A() is defined as:
+5/14 Net.Tls12.pHash
+  P_hash can be iterated as many times as necessary to produce the required
+5/15 Net.Tls12.pHash
+  For example, if P_SHA256 is being used to create 80 bytes of data, it
+5/16 Net.Tls12.prf
+  TLS's PRF is created by applying P_hash to the secret as:
+5/20 Net.Tls12.prf
+  For example, the label "slithy toves" would be processed by hashing the
+6/1 reader
+  The TLS Record Protocol is a layered protocol.
+6/2 reader
+  At each layer, messages may include fields for length, description, and
+6/3 Net.Tls12.Direction.seal
+  The Record Protocol takes messages to be transmitted, fragments the data
+6/4 Net.Tls12.Direction.unseal
+  Received data is decrypted, verified, decompressed, reassembled, and then
+6/5 reader
+  Four protocols that use the record protocol are described in this
+6/6 reader
+  In order to allow extension of the TLS protocol, additional record
+6/7 reader
+  New record content type values are assigned by IANA in the TLS Content
+6/8 Net.Tls12.Connection.write
+  Implementations MUST NOT send record types not defined in this document
+6/10 reader
+  Any protocol designed for use over TLS must be carefully designed to deal
+6/11 reader
+  As a practical matter, this means that the protocol designer must be
+6/12 reader
+  Note in particular that type and length of a record are not protected by
+6/13 reader
+  If this information is itself sensitive, application designers may wish
+6.1/1 Net.Tls12.Direction
+  A TLS connection state is the operating environment of the TLS Record
+6.1/2 Net.Tls12.Direction
+  It specifies a compression algorithm, an encryption algorithm, and a MAC
+6.1/3 Net.Tls12.Direction
+  In addition, the parameters for these algorithms are known: the MAC key
+6.1/4 Net.Tls12.Connection.takeRecord, Net.Tls12.Connection.write
+  Logically, there are always four connection states outstanding: the
+6.1/5 Net.Tls12.Connection.takeRecord, Net.Tls12.Connection.write
+  All records are processed under the current read and write states.
+6.1/6 Net.Tls12.Connection.perform
+  The security parameters for the pending states can be set by the TLS
+6.1/8 Net.Tls12.Connection.write, Net.Tls12.Connection.takeRecord
+  The initial current state always specifies that no encryption,
+6.1/9 head
+  The security parameters for a TLS Connection read and write state are set
+6.1/10 Net.Tls12.Suite.keys
+  connection end Whether this entity is considered the "client" or the
+6.1/11 Net.Tls12.Suite, Net.Tls12.prf
+  PRF algorithm An algorithm used to generate keys from the master secret
+6.1/12 Net.Tls12.Suite, Net.Tls12.Protection
+  bulk encryption algorithm An algorithm to be used for bulk encryption.
+6.1/13 Net.Tls12.Suite, Net.Tls12.Protection, Net.Tls12.ciphers
+  This specification includes the key size of this algorithm, whether it is
+6.1/14 Net.Tls12.Protection
+  MAC algorithm An algorithm to be used for message authentication.
+6.1/15 Net.Tls12.Protection
+  This specification includes the size of the value returned by the MAC
+6.1/16 Net.Tls12.Client.start
+  compression algorithm An algorithm to be used for data compression.
+6.1/17 out it says how standards are to be written
+  This specification must include all information the algorithm requires to
+6.1/18 Net.Tls12.masterSecret, Net.Tls12.extendedMasterSecret
+  master secret A 48-byte secret shared between the two peers in the
+6.1/19 Net.Tls12.Client
+  client random A 32-byte value provided by the client.
+6.1/20 Net.Tls12.Client
+  server random A 32-byte value provided by the server.
+6.1/21 head
+  These parameters are defined in the presentation language as:
+6.1/30 head
+  The record layer will use the security parameters to generate the
+6.1/31 Net.Tls12.Suite.keys
+  client write MAC key server write MAC key client write encryption key
+6.1/32 Net.Tls12.Suite.keys
+  The client write parameters are used by the server when receiving and
+6.1/33 Net.Tls12.Suite.keys
+  The algorithm used for generating these items from the security
+6.1/34 Net.Tls12.Connection.perform
+  Once the security parameters have been set and the keys have been
+6.1/35 Net.Tls12.Direction
+  These current states MUST be updated for each record processed.
+6.1/36 head
+  Each connection state includes the following elements:
+6.1/37 Net.Tls12.Direction
+  compression state The current state of the compression algorithm.
+6.1/38 Net.Tls12.Direction
+  cipher state The current state of the encryption algorithm.
+6.1/39 Net.Tls12.Direction
+  This will consist of the scheduled key for that connection.
+6.1/41 Net.Tls12.Direction
+  MAC key The MAC key for this connection, as generated above.
+6.1/42 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  sequence number Each connection state contains a sequence number, which
+6.1/43 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  The sequence number MUST be set to zero whenever a connection state is
+6.1/44 Net.Tls12.Direction.seal
+  Sequence numbers are of type uint64 and may not exceed 2^64-1.
+6.1/47 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  A sequence number is incremented after each record: specifically, the
+6.2/1 reader
+  The TLS record layer receives uninterpreted data from higher layers in
+6.2.1/1 Net.Tls12.Connection.write
+  The record layer fragments information blocks into TLSPlaintext records
+6.2.1/6 Net.Tls12.TLSPlaintext.codec
+  type The higher-level protocol used to process the enclosed fragment.
+6.2.1/7 Net.Tls12.number
+  version The version of the protocol being employed.
+6.2.1/8 Net.Tls12.number
+  This document describes TLS Version 1.2, which uses the version { 3, 3 }.
+6.2.1/9 reader
+  The version value 3.3 is historical, deriving from the use of {3, 1} for
+6.2.1/10 reader
+  (See Appendix A.1.)
+6.2.1/11 Net.Tls13.RecordChoices
+  Note that a client that supports multiple versions of TLS may not know
+6.2.1/12 Net.Tls13.RecordChoices
+  See Appendix E for discussion about what record layer version number
+6.2.1/13 Net.Tls12.TLSPlaintext.codec
+  length The length (in bytes) of the following TLSPlaintext.fragment.
+6.2.1/14 Net.Tls12.readRecord, Net.Tls12.Connection.write
+  The length MUST NOT exceed 2^14.
+6.2.1/15 Net.Tls12.TLSPlaintext.codec
+  fragment The application data.
+6.2.1/16 reader
+  This data is transparent and treated as an independent block to be dealt
+6.2.1/18 Net.Tls12.Connection.send
+  Zero-length fragments of Application data MAY be sent as they are
+6.2.1/20 reader
+  Application data is generally of lower precedence for transmission than
+6.2.1/21 Net.Tls12.Connection.write
+  However, records MUST be delivered to the network in the same order as
+6.2.1/22 Net.Tls12.Connection.takeContent, Net.Tls12.Connection.takeMessage
+  Recipients MUST receive and process interleaved application layer traffic
+6.2.2/1 Net.Tls12.Client.start
+  All records are compressed using the compression algorithm defined in the
+6.2.2/2 Net.Tls12.Client.start
+  There is always an active compression algorithm; however, initially it is
+6.2.2/3 Net.Tls12.Client.start
+  The compression algorithm translates a TLSPlaintext structure into a
+6.2.2/4 Net.Tls12.Client.start
+  Compression functions are initialized with default state information
+6.2.2/5 reader
+  [RFC3749] describes compression algorithms for TLS.
+6.2.2/6 Net.Tls12.Client.start
+  Compression must be lossless and may not increase the content length by
+6.2.2/7 Net.Tls12.Client.start
+  If the decompression function encounters a TLSCompressed.fragment that
+6.2.2/9 Net.Tls12.TLSCompressed.codec
+  length The length (in bytes) of the following TLSCompressed.fragment.
+6.2.2/10 Net.Tls12.Direction.unseal
+  The length MUST NOT exceed 2^14 + 1024.
+6.2.2/11 Net.Tls12.TLSCompressed.codec
+  fragment The compressed form of TLSPlaintext.fragment.
+6.2.2/12 Net.Tls12.Client.start
+  Note: A CompressionMethod.null operation is an identity operation; no
+6.2.2/13 reader
+  Implementation note: Decompression functions are responsible for ensuring
+6.2.3/1 Net.Tls12.Direction.seal
+  The encryption and MAC functions translate a TLSCompressed structure into
+6.2.3/2 Net.Tls12.Direction.unseal
+  The decryption functions reverse the process.
+6.2.3/5 Net.Tls12.TLSCiphertext.codec
+  type The type field is identical to TLSCompressed.type.
+6.2.3/6 Net.Tls12.TLSCiphertext.codec
+  version The version field is identical to TLSCompressed.version.
+6.2.3/7 Net.Tls12.TLSCiphertext.codec
+  length The length (in bytes) of the following TLSCiphertext.fragment.
+6.2.3/9 Net.Tls12.TLSCiphertext.codec
+  fragment The encrypted form of TLSCompressed.fragment, with the MAC.
+6.2.3.1/1 Net.Tls12.GenericStreamCipher.Plain.codec
+  Stream ciphers (including BulkCipherAlgorithm.null; see Appendix A.6)
+6.2.3.1/3 head
+  The MAC is generated as:
+6.2.3.1/5 head
+  where "+" denotes concatenation.
+6.2.3.1/6 Net.Tls12.Direction.mac
+  seq_num The sequence number for this record.
+6.2.3.1/7 Net.Tls12.Direction.mac
+  MAC The MAC algorithm specified by SecurityParameters.mac_algorithm.
+6.2.3.1/8 Net.Tls12.GenericStreamCipher.Plain.codec
+  Note that the MAC is computed before encryption.
+6.2.3.1/11 Net.Tls12.Connection.write, Net.Tls12.Connection.takeRecord
+  If the cipher suite is TLS_NULL_WITH_NULL_NULL, encryption consists of
+6.2.3.1/12 Net.Tls12.GenericStreamCipher.Plain.codec
+  For both null and stream ciphers, TLSCiphertext.length is
+6.2.3.2/1 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  For block ciphers (such as 3DES or AES), the encryption and MAC functions
+6.2.3.2/3 Net.Tls12.Direction.mac
+  The MAC is generated as described in Section 6.2.3.1.
+6.2.3.2/5 reader
+  Note that in versions of TLS prior to 1.1, there was no IV field, and the
+6.2.3.2/6 reader
+  This was changed to prevent the attacks described in [CBCATT].
+6.2.3.2/7 Net.Tls12.blockSize
+  For block ciphers, the IV length is of length
+6.2.3.2/8 Net.Tls12.paddingFor
+  padding Padding that is added to force the length of the plaintext to be
+6.2.3.2/9 Net.Tls12.paddingFor
+  The padding MAY be any length up to 255 bytes, as long as it results in
+6.2.3.2/10 reader
+  Lengths longer than necessary might be desirable to frustrate attacks on
+6.2.3.2/11 Net.Tls12.Direction.seal
+  Each uint8 in the padding data vector MUST be filled with the padding
+6.2.3.2/12 Net.Tls12.Direction.unseal
+  The receiver MUST check this padding and MUST use the bad_record_mac
+6.2.3.2/13 Net.Tls12.paddingFor
+  padding_length The padding length MUST be such that the total size of the
+6.2.3.2/14 Net.Tls12.paddingFor
+  Legal values range from zero to 255, inclusive.
+6.2.3.2/15 Net.Tls12.paddingFor
+  This length specifies the length of the padding field exclusive of the
+6.2.3.2/16 Net.Tls12.paddingFor
+  The encrypted data length (TLSCiphertext.length) is one more than the sum
+6.2.3.2/17 Net.Tls12.paddingFor
+  Example: If the block length is 8 bytes, the content length
+6.2.3.2/18 Net.Tls12.paddingFor
+  Thus, the padding length modulo 8 must be equal to 6 in order to make the
+6.2.3.2/19 Net.Tls12.paddingFor
+  The padding length can be 6, 14, 22, and so on, through 254.
+6.2.3.2/20 Net.Tls12.paddingFor
+  If the padding length were the minimum necessary, 6, the padding would be
+6.2.3.2/21 Net.Tls12.paddingFor
+  Thus, the last 8 octets of the GenericBlockCipher before block encryption
+6.2.3.2/22 reader
+  Note: With block ciphers in CBC mode (Cipher Block Chaining), it is
+6.2.3.2/23 reader
+  Otherwise, it is possible for the attacker to mount the attack described
+6.2.3.2/24 Net.Tls12.Direction.unseal
+  Implementation note: Canvel et al. [CBCTIME] have demonstrated a timing
+6.2.3.2/25 Net.Tls12.Direction.unseal
+  In order to defend against this attack, implementations MUST ensure that
+6.2.3.2/26 Net.Tls12.Direction.unseal
+  In general, the best way to do this is to compute the MAC even if the
+6.2.3.2/27 Net.Tls12.Direction.unseal
+  For instance, if the pad appears to be incorrect, the implementation
+6.2.3.2/28 reader
+  This leaves a small timing channel, since MAC performance depends to some
+6.2.3.3/1 Net.Tls12.Direction.seal
+  For AEAD [AEAD] ciphers (such as [CCM] or [GCM]), the AEAD function
+6.2.3.3/3 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  AEAD ciphers take as input a single key, a nonce, a plaintext, and
+6.2.3.3/4 Net.Tls12.Direction.seal
+  The key is either the client_write_key or the server_write_key.
+6.2.3.3/6 out it says how standards are to be written
+  Each AEAD cipher suite MUST specify how the nonce supplied to the AEAD
+6.2.3.3/7 Net.Tls12.Direction.nonce, Net.Tls12.Protection
+  In many cases, it is appropriate to use the partially implicit nonce
+6.2.3.3/8 Net.Tls12.Direction.nonce, Net.Tls12.Protection
+  In this case, the implicit part SHOULD be derived from key_block as
+6.2.3.3/9 Net.Tls12.Direction.seal
+  The plaintext is the TLSCompressed.fragment.
+6.2.3.3/10 Net.Tls12.Direction.about
+  The additional authenticated data, which we denote as additional_data, is
+6.2.3.3/12 head
+  where "+" denotes concatenation.
+6.2.3.3/13 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  The aead_output consists of the ciphertext output by the AEAD encryption
+6.2.3.3/14 reader
+  The length will generally be larger than TLSCompressed.length, but by an
+6.2.3.3/15 reader
+  Since the ciphers might incorporate padding, the amount of overhead could
+6.2.3.3/16 Net.Tls12.Direction.seal
+  Each AEAD cipher MUST NOT produce an expansion of greater than 1024
+6.2.3.3/17 head
+  Symbolically,
+6.2.3.3/19 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  In order to decrypt and verify, the cipher takes as input the key, nonce,
+6.2.3.3/20 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  The output is either the plaintext or an error indicating that the
+6.2.3.3/21 Net.Tls12.Direction.seal, Net.Tls12.Direction.unseal
+  There is no separate integrity check.
+6.2.3.3/22 head
+  That is:
+6.3/1 reader
+  The Record Protocol requires an algorithm to generate keys required by
+6.3/2 Net.Tls12.Suite.keys
+  The master secret is expanded into a sequence of secure bytes, which is
+6.3/5 Net.Tls12.Protection.fixedSize, Net.Tls12.Protection.macKeySize
+  Some AEAD ciphers may additionally require a client write IV and a server
+6.3/6 Net.Tls12.Suite.keys
+  When keys and MAC keys are generated, the master secret is used as an
+6.3/7 head
+  To generate the key material, compute
+6.3/9 Net.Tls12.Suite.keys
+  until enough output has been generated.
+6.3/10 head
+  Then, the key_block is partitioned as follows:
+6.3/11 Net.Tls12.Suite.keys
+  client_write_MAC_key[SecurityParameters.mac_key_length]
+6.3/12 Net.Tls12.Protection.fixedSize, Net.Tls12.Protection.macKeySize
+  Currently, the client_write_IV and server_write_IV are only generated for
+6.3/13 reader
+  Implementation note: The currently defined cipher suite which requires
+6.3/14 Net.Tls12.Suite.keys
+  It requires 2 x 32 byte keys and 2 x 32 byte MAC keys, for a total 128
+7/1 reader
+  TLS has three subprotocols that are used to allow peers to agree upon
+7/2 head
+  The Handshake Protocol is responsible for negotiating a session, which
+7/3 Net.Tls12.Session
+  session identifier An arbitrary byte sequence chosen by the server to
+7/4 Net.Tls12.Session
+  peer certificate X509v3 [PKIX] certificate of the peer.
+7/6 Net.Tls12.Client.start
+  compression method The algorithm used to compress data prior to
+7/7 Net.Tls12.Session
+  cipher spec Specifies the pseudorandom function (PRF) used to generate
+7/8 Net.Tls12.Session
+  It also defines cryptographic attributes such as the mac_length.
+7/9 reader
+  (See Appendix A.6 for formal definition.)
+7/10 Net.Tls12.Session
+  master secret 48-byte secret shared between the client and server.
+7/11 Net.Tls12.Session
+  is resumable A flag indicating whether the session can be used to
+7/12 Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  These items are then used to create security parameters for use by the
+7.1/1 reader
+  The change cipher spec protocol exists to signal transitions in ciphering
+7.1/2 Net.Tls12.ChangeCipherSpec.codec
+  The protocol consists of a single message, which is encrypted and
+7.1/5 Net.Tls12.Connection.perform
+  The ChangeCipherSpec message is sent by both the client and the server to
+7.1/6 Net.Tls12.Client.takeChange
+  Reception of this message causes the receiver to instruct the record
+7.1/8 reader
+  (See Section 6.1.)
+7.1/9 Net.Tls12.Connection.perform
+  The ChangeCipherSpec message is sent during the handshake after the
+7.1/10 Net.Tls12.Connection.canSend
+  Note: If a rehandshake occurs while data is flowing on a connection, the
+7.1/11 Net.Tls12.Connection.canSend
+  However, once the ChangeCipherSpec has been sent, the new CipherSpec MUST
+7.1/12 reader
+  The first side to send the ChangeCipherSpec does not know that the other
+7.1/13 Net.Tls12.Connection.received
+  Thus, a small window of time, during which the recipient must buffer the
+7.1/14 reader
+  In practice, with modern machines this interval is likely to be fairly
+7.2/1 reader
+  One of the content types supported by the TLS record layer is the alert
+7.2/2 Net.Tls.Alert.codec
+  Alert messages convey the severity of the message (warning or fatal) and
+7.2/3 Net.Tls12.Connection.lost
+  Alert messages with a level of fatal result in the immediate termination
+7.2/4 Net.Tls12.Connection.lost
+  In this case, other connections corresponding to the session may
+7.2/5 Net.Tls12.Connection.alert
+  Like other messages, alert messages are encrypted and compressed, as
+7.2.1/2 Net.Tls12.Connection.close
+  Either party may initiate the exchange of closing messages.
+7.2.1/3 Net.Tls12.Connection.close
+  close_notify This message notifies the recipient that the sender will not
+7.2.1/4 reader
+  Note that as of TLS 1.1, failure to properly close a connection no longer
+7.2.1/5 reader
+  This is a change from TLS 1.0 to conform with widespread implementation
+7.2.1/6 Net.Tls12.Connection.close
+  Either party may initiate a close by sending a close_notify alert.
+7.2.1/7 Net.Tls12.Connection.takeAlert
+  Any data received after a closure alert is ignored.
+7.2.1/9 Net.Tls12.Connection.takeAlert
+  The other party MUST respond with a close_notify alert of its own and
+7.2.1/10 Net.Tls12.Connection.close
+  It is not required for the initiator of the close to wait for the
+7.2.1/11 Net.Tls12.Connection.takeAlert
+  If the application protocol using TLS provides that any data may be
+7.2.1/12 Net.Tls12.Connection.close
+  If the application protocol will not transfer any additional data, but
+7.2.1/13 reader
+  No part of this standard should be taken to dictate the manner in which a
+7.2.1/14 reader
+  Note: It is assumed that closing a connection reliably delivers pending
+7.2.2/1 reader
+  Error handling in the TLS Handshake protocol is very simple.
+7.2.2/2 Net.Tls12.Connection.fail, Net.Tls12.Connection.alert
+  When an error is detected, the detecting party sends a message to the
+7.2.2/3 Net.Tls12.Connection.lost
+  Upon transmission or receipt of a fatal alert message, both parties
+7.2.2/7 Net.Tls12.Connection.fail, Net.Tls12.Connection.alert
+  For all errors where an alert level is not explicitly specified, the
+7.2.2/8 Net.Tls12.Connection.fail, Net.Tls12.Connection.alert
+  If the implementation chooses to send an alert but intends to close the
+7.2.2/9 Net.Tls12.Connection.takeAlert
+  If an alert with a level of warning is sent and received, generally the
+7.2.2/11 reader
+  Given this, the sending party cannot, in general, know how the receiving
+7.2.2/12 reader
+  Therefore, warning alerts are not very useful when the sending party
+7.2.2/13 reader
+  For example, if a peer decides to accept an expired certificate (perhaps
+7.2.2/14 head
+  The following error alerts are defined:
+7.2.2/15 Net.Tls12.Connection.takeContent, Net.Tls12.Client.receive
+  unexpected_message An inappropriate message was received.
+7.2.2/17 Net.Tls12.Direction.unseal
+  bad_record_mac This alert is returned if a record is received with an
+7.2.2/18 Net.Tls12.Direction.unseal
+  This alert also MUST be returned if an alert is sent because a
+7.2.2/20 reader
+  decryption_failed_RESERVED This alert was used in some earlier versions
+7.2.2/21 Net.Tls12.Connection.alert
+  It MUST NOT be sent by compliant implementations.
+7.2.2/22 Net.Tls12.readRecord, Net.Tls12.Direction.unseal
+  record_overflow A TLSCiphertext record was received that had a length
+7.2.2/24 Net.Tls12.alwaysFatal
+  decompression_failure The decompression function received improper input
+7.2.2/26 Net.Tls12.alwaysFatal
+  handshake_failure Reception of a handshake_failure alert message
+7.2.2/27 Net.Tls12.alwaysFatal
+  This is a fatal error.
+7.2.2/28 Net.Tls.AlertDescription.codec
+  no_certificate_RESERVED This alert was used in SSLv3 but not any version
+7.2.2/29 Net.Tls12.Connection.alert
+  It MUST NOT be sent by compliant implementations.
+7.2.2/30 Net.Tls13.Problem.alert
+  bad_certificate A certificate was corrupt, contained signatures that did
+7.2.2/31 Net.Tls13.Problem.alert
+  unsupported_certificate A certificate was of an unsupported type.
+7.2.2/32 Net.Tls13.Problem.alert
+  certificate_revoked A certificate was revoked by its signer.
+7.2.2/33 Net.Tls13.Problem.alert
+  certificate_expired A certificate has expired or is not currently valid.
+7.2.2/34 Net.Tls13.Problem.alert
+  certificate_unknown Some other (unspecified) issue arose in processing
+7.2.2/35 Net.Tls13.Problem.alert
+  illegal_parameter A field in the handshake was out of range or
+7.2.2/36 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/37 Net.Tls13.Problem.alert
+  unknown_ca A valid certificate chain or partial chain was received, but
+7.2.2/38 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/39 Net.Tls13.Problem.alert
+  access_denied A valid certificate was received, but when access control
+7.2.2/40 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/41 Net.Tls13.parseAs
+  decode_error A message could not be decoded because some field was out of
+7.2.2/43 Net.Tls12.checkSigned, Net.Tls12.Client.takeFinished
+  decrypt_error A handshake cryptographic operation failed, including being
+7.2.2/44 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/45 Net.Tls.AlertDescription.codec
+  export_restriction_RESERVED This alert was used in some earlier versions
+7.2.2/46 Net.Tls12.Connection.alert
+  It MUST NOT be sent by compliant implementations.
+7.2.2/47 Net.Tls13.Client.older
+  protocol_version The protocol version the client has attempted to
+7.2.2/48 reader
+  (For example, old protocol versions might be avoided for security
+7.2.2/49 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/50 Net.Tls12.alwaysFatal
+  insufficient_security Returned instead of handshake_failure when a
+7.2.2/51 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/52 Net.Tls13.sure
+  internal_error An internal error unrelated to the peer or the correctness
+7.2.2/53 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/54 Net.Tls12.Connection.close
+  user_canceled This handshake is being canceled for some reason unrelated
+7.2.2/55 Net.Tls12.Connection.close
+  If the user cancels an operation after the handshake is complete, just
+7.2.2/57 Net.Tls12.Connection.close
+  This message is generally a warning.
+7.2.2/58 Net.Tls12.Connection.takeMessage
+  no_renegotiation Sent by the client in response to a hello request or by
+7.2.2/59 Net.Tls12.Connection.takeMessage
+  Either of these would normally lead to renegotiation; when that is not
+7.2.2/60 reader
+  At that point, the original requester can decide whether to proceed with
+7.2.2/61 reader
+  One case where this would be appropriate is where a server has spawned a
+7.2.2/62 Net.Tls12.Connection.takeMessage
+  This message is always a warning.
+7.2.2/63 Net.Tls12.checkExtensions
+  unsupported_extension sent by clients that receive an extended server
+7.2.2/64 Net.Tls12.alwaysFatal
+  This message is always fatal.
+7.2.2/65 reader
+  New Alert values are assigned by IANA as described in Section 12.
+7.3/1 reader
+  The cryptographic parameters of the session state are produced by the TLS
+7.3/2 reader
+  When a TLS client and server first start communicating, they agree on a
+7.3/3 head
+  The TLS Handshake Protocol involves the following steps:
+7.3/4 Net.Tls12.Client.start
+  - Exchange hello messages to agree on algorithms, exchange random values,
+7.3/5 Net.Tls12.Client.start
+  - Exchange the necessary cryptographic parameters to allow the client and
+7.3/6 Net.Tls12.Client.certified
+  - Exchange certificates and cryptographic information to allow the client
+7.3/7 Net.Tls12.Client.finish
+  - Generate a master secret from the premaster secret and exchanged random
+7.3/8 Net.Tls12.Client.finish
+  - Provide security parameters to the record layer.
+7.3/9 Net.Tls12.Client.takeFinished
+  - Allow the client and server to verify that their peer has calculated
+7.3/10 reader
+  Note that higher layers should not be overly reliant on whether TLS
+7.3/11 reader
+  There are a number of ways in which a man-in-the-middle attacker can
+7.3/12 reader
+  The protocol has been designed to minimize this risk, but there are still
+7.3/13 reader
+  The fundamental rule is that higher levels must be cognizant of what
+7.3/14 reader
+  The TLS protocol is secure in that any cipher suite offers its promised
+7.3/15 Net.Tls12.Client.start
+  These goals are achieved by the handshake protocol, which can be
+7.3/16 reader
+  The ClientHello and ServerHello are used to establish security
+7.3/17 Net.Tls12.Client.start
+  The ClientHello and ServerHello establish the following attributes:
+7.3/18 Net.Tls12.Client.start
+  Additionally, two random values are generated and exchanged:
+7.3/19 Net.Tls12.Client.receive
+  The actual key exchange uses up to four messages: the server Certificate,
+7.3/20 reader
+  New key exchange methods can be created by specifying a format for these
+7.3/21 Net.Tls12.encryptSecret, Net.Tls12.agreeOnField, Net.Tls12.agreeOnCurve
+  This secret MUST be quite long; currently defined key exchange methods
+7.3/22 Net.Tls12.Client.takeCertificate
+  Following the hello messages, the server will send its certificate in a
+7.3/23 Net.Tls12.Client.takeKeyExchange
+  Additionally, a ServerKeyExchange message may be sent, if it is required
+7.3/24 out what a server does is a choice
+  If the server is authenticated, it may request a certificate from the
+7.3/25 Net.Tls12.Client.takeDone
+  Next, the server will send the ServerHelloDone message, indicating that
+7.3/26 out what a server does is a choice
+  The server will then wait for a client response.
+7.3/28 Net.Tls12.Client.finish
+  The ClientKeyExchange message is now sent, and the content of that
+7.3/29 Net.Tls12.Client.finish
+  If the client has sent a certificate with signing ability, a
+7.3/30 Net.Tls12.Client.finish
+  At this point, a ChangeCipherSpec message is sent by the client, and the
+7.3/31 Net.Tls12.Client.finish
+  The client then immediately sends the Finished message under the new
+7.3/32 Net.Tls12.Client.takeFinished
+  In response, the server will send its own ChangeCipherSpec message,
+7.3/34 reader
+  (See flow chart below.)
+7.3/38 head
+  Figure 1.
+7.3/39 head
+  Message flow for a full handshake
+7.3/40 Net.Tls12.Stage.expected
+  * Indicates optional or situation-dependent messages that are not always
+7.3/41 Net.Tls12.Connection.takeContent
+  Note: To help avoid pipeline stalls, ChangeCipherSpec is an independent
+7.3/42 Net.Tls12.helloFor
+  When the client and server decide to resume a previous session or
+7.3/43 Net.Tls12.helloFor
+  The client sends a ClientHello using the Session ID of the session to be
+7.3/44 out what a server does is a choice
+  The server then checks its session cache for a match.
+7.3/45 out what a server does is a choice
+  If a match is found, and the server is willing to re-establish the
+7.3/46 Net.Tls12.Client.resume, Net.Tls12.Client.takeFinished
+  At this point, both client and server MUST send ChangeCipherSpec messages
+7.3/47 Net.Tls12.Connection.canSend
+  Once the re-establishment is complete, the client and server MAY begin to
+7.3/48 head
+  (See flow chart below.)
+7.3/49 Net.Tls12.Client.start
+  If a Session ID match is not found, the server generates a new session
+7.3/52 head
+  Figure 2.
+7.3/53 head
+  Message flow for an abbreviated handshake
+7.3/54 reader
+  The contents and significance of each message will be presented in detail
+7.4/1 reader
+  The TLS Handshake Protocol is one of the defined higher-level clients of
+7.4/2 reader
+  This protocol is used to negotiate the secure attributes of a session.
+7.4/3 Net.Tls12.Connection.write
+  Handshake messages are supplied to the TLS record layer, where they are
+7.4/8 reader
+  Note one exception to the ordering: the Certificate message is used twice
+7.4/10 reader
+  New handshake message types are assigned by IANA as described in Section
+7.4.1/1 reader
+  The hello phase messages are used to exchange security enhancement
+7.4.1/2 Net.Tls12.Connection.write
+  When a new session begins, the record layer's connection state
+7.4.1/3 Net.Tls12.Connection.renegotiate
+  The current connection state is used for renegotiation messages.
+7.4.1.1/1 head
+  When this message will be sent:
+7.4.1.1/2 out what a server does is a choice
+  The HelloRequest message MAY be sent by the server at any time.
+7.4.1.1/3 head
+  Meaning of this message:
+7.4.1.1/4 Net.Tls12.Connection.takeMessage, Net.Tls12.Connection.renegotiate
+  HelloRequest is a simple notification that the client should begin the
+7.4.1.1/6 reader
+  This message is not intended to establish which side is the client or
+7.4.1.1/7 out what a server does is a choice
+  Servers SHOULD NOT send a HelloRequest immediately upon the client's
+7.4.1.1/8 Net.Tls13.Client.start
+  It is the client's job to send a ClientHello at that time.
+7.4.1.1/9 Net.Tls12.Client.receive, Net.Tls13.Client.ignores
+  This message will be ignored by the client if the client is currently
+7.4.1.1/11 out what a server does is a choice
+  Since handshake messages are intended to have transmission precedence
+7.4.1.1/12 out what a server does is a choice
+  If the server sends a HelloRequest but does not receive a ClientHello in
+7.4.1.1/13 out what a server does is a choice
+  After sending a HelloRequest, servers SHOULD NOT repeat the request until
+7.4.1.1/14 head
+  Structure of this message:
+7.4.1.2/1 head
+  When this message will be sent:
+7.4.1.2/2 Net.Tls13.Client.start
+  When a client first connects to a server, it is required to send the
+7.4.1.2/4 head
+  Structure of this message:
+7.4.1.2/5 Net.Tls12.Random.codec
+  The ClientHello message includes a random structure, which is used later
+7.4.1.2/7 Net.Tls12.helloFor
+  gmt_unix_time The current time and date in standard UNIX 32-bit format
+7.4.1.2/8 reader
+  Clocks are not required to be set correctly by the basic TLS protocol;
+7.4.1.2/9 reader
+  Note that, for historical reasons, the data element is named using GMT,
+7.4.1.2/10 Net.Tls13.Chance
+  random_bytes 28 bytes generated by a secure random number generator.
+7.4.1.2/11 Net.Tls12.helloFor
+  The ClientHello message includes a variable-length session identifier.
+7.4.1.2/12 Net.Tls12.helloFor
+  If not empty, the value identifies a session between the same client and
+7.4.1.2/13 Net.Tls12.helloFor
+  The session identifier MAY be from an earlier connection, this
+7.4.1.2/14 reader
+  The second option is useful if the client only wishes to update the
+7.4.1.2/15 Net.Tls12.Client.session?
+  These independent connections may occur sequentially or simultaneously; a
+7.4.1.2/16 out what a server does is a choice
+  The actual contents of the SessionID are defined by the server.
+7.4.1.2/18 out what a server does is a choice
+  Warning: Because the SessionID is transmitted without encryption or
+7.4.1.2/19 reader
+  (Note that the content of the handshake as a whole, including the
+7.4.1.2/20 Net.Tls13.Offer
+  The cipher suite list, passed from the client to the server in the
+7.4.1.2/22 out what a server does is a choice
+  The server will select a cipher suite or, if no acceptable choices are
+7.4.1.2/23 out what a server does is a choice
+  If the list contains cipher suites the server does not recognize,
+7.4.1.2/25 Net.Tls13.Offer.hello
+  The ClientHello includes a list of compression algorithms supported by
+7.4.1.2/28 Net.Tls12.ClientHello.codec
+  TLS allows extensions to follow the compression_methods field in an
+7.4.1.2/29 Net.Tls12.ClientHello.codec
+  The presence of extensions can be detected by determining whether there
+7.4.1.2/30 reader
+  Note that this method of detecting optional data differs from the normal
+7.4.1.2/31 Net.Tls13.Offer.hello
+  client_version The version of the TLS protocol by which the client wishes
+7.4.1.2/32 Net.Tls13.Offer.hello
+  This SHOULD be the latest (highest valued) version supported by the
+7.4.1.2/33 Net.Tls13.Offer.hello
+  For this version of the specification, the version will be 3.3 (see
+7.4.1.2/34 Net.Tls13.Chance
+  random A client-generated random structure.
+7.4.1.2/35 Net.Tls12.helloFor
+  session_id The ID of a session the client wishes to use for this
+7.4.1.2/36 Net.Tls12.helloFor
+  This field is empty if no session_id is available, or if the client
+7.4.1.2/37 Net.Tls13.Offer
+  cipher_suites This is a list of the cryptographic options supported by
+7.4.1.2/39 reader
+  Values are defined in Appendix A.5.
+7.4.1.2/40 Net.Tls13.Offer.hello
+  compression_methods This is a list of the compression methods supported
+7.4.1.2/41 Net.Tls13.Offer.hello
+  If the session_id field is not empty (implying a session resumption
+7.4.1.2/42 Net.Tls13.Offer.hello
+  This vector MUST contain, and all implementations MUST support,
+7.4.1.2/43 reader
+  Thus, a client and server will always be able to agree on a compression
+7.4.1.2/44 Net.Tls13.Offer.extensions
+  extensions Clients MAY request extended functionality from servers by
+7.4.1.2/45 reader
+  The actual "Extension" format is defined in Section 7.4.1.4.
+7.4.1.2/46 Net.Tls12.Client.start
+  In the event that a client requests additional functionality using
+7.4.1.2/47 out what a server does is a choice
+  A server MUST accept ClientHello messages both with and without the
+7.4.1.2/48 Net.Tls12.Connection.takeMessage
+  After sending the ClientHello message, the client waits for a ServerHello
+7.4.1.2/49 Net.Tls12.Connection.takeMessage, Net.Tls13.Client.ignores
+  Any handshake message returned by the server, except for a HelloRequest,
+7.4.1.3/1 head
+  When this message will be sent:
+7.4.1.3/2 out what a server does is a choice
+  The server will send this message in response to a ClientHello message
+7.4.1.3/3 out what a server does is a choice
+  If it cannot find such a match, it will respond with a handshake failure
+7.4.1.3/4 head
+  Structure of this message:
+7.4.1.3/7 Net.Tls13.Client.older
+  server_version This field will contain the lower of that suggested by the
+7.4.1.3/8 Net.Tls13.Client.older
+  For this version of the specification, the version is 3.3.
+7.4.1.3/9 reader
+  (See Appendix E for details about backward compatibility.)
+7.4.1.3/10 Net.Tls12.Client.start
+  random This structure is generated by the server and MUST be
+7.4.1.3/11 Net.Tls12.Client.start
+  session_id This is the identity of the session corresponding to this
+7.4.1.3/12 out what a server does is a choice
+  If the ClientHello.session_id was non-empty, the server will look in its
+7.4.1.3/13 Net.Tls12.Client.start, Net.Tls12.Client.resume
+  If a match is found and the server is willing to establish the new
+7.4.1.3/15 Net.Tls12.Client.start
+  Otherwise, this field will contain a different value identifying the new
+7.4.1.3/16 Net.Tls12.Client.session?
+  The server may return an empty session_id to indicate that the session
+7.4.1.3/18 reader
+  Note that there is no requirement that the server resume any session even
+7.4.1.3/19 Net.Tls12.Client.start
+  Clients MUST be prepared to do a full negotiation -- including
+7.4.1.3/20 Net.Tls12.Client.start
+  cipher_suite The single cipher suite selected by the server from the list
+7.4.1.3/21 Net.Tls12.Client.resume
+  For resumed sessions, this field is the value from the state of the
+7.4.1.3/22 Net.Tls12.Client.start
+  compression_method The single compression algorithm selected by the
+7.4.1.3/23 Net.Tls12.Client.start, Net.Tls12.Client.resume
+  For resumed sessions, this field is the value from the resumed session
+7.4.1.3/24 Net.Tls12.checkExtensions
+  extensions A list of extensions.
+7.4.1.3/25 Net.Tls12.checkExtensions
+  Note that only extensions offered by the client can appear in the
+7.4.1.4/1 head
+  The extension format is:
+7.4.1.4/5 Net.Tls.Extension.codec
+  - "extension_type" identifies the particular extension type.
+7.4.1.4/6 Net.Tls.Extension.codec
+  - "extension_data" contains information specific to the particular
+7.4.1.4/7 reader
+  The initial set of extensions is defined in a companion document
+7.4.1.4/8 reader
+  The list of extension types is maintained by IANA as described in Section
+7.4.1.4/9 Net.Tls12.checkExtensions
+  An extension type MUST NOT appear in the ServerHello unless the same
+7.4.1.4/11 reader
+  Nonetheless, "server-oriented" extensions may be provided in the future
+7.4.1.4/12 reader
+  Such an extension (say, of type x) would require the client to first send
+7.4.1.4/13 reader
+  In this case, the client is offering the capability to understand the
+7.4.1.4/14 Net.Tls12.checkExtensions
+  When multiple extensions of different types are present in the
+7.4.1.4/15 Net.Tls12.checkExtensions
+  There MUST NOT be more than one extension of the same type.
+7.4.1.4/16 reader
+  Finally, note that extensions can be sent both when starting a new
+7.4.1.4/17 Net.Tls12.helloFor
+  Indeed, a client that requests session resumption does not in general
+7.4.1.4/18 out it says how standards are to be written
+  In general, the specification of each extension type needs to describe
+7.4.1.4/19 Net.Tls12.Client.start
+  Most current TLS extensions are relevant only when a session is
+7.4.1.4/20 reader
+  However, some extensions may specify different behavior during session
+7.4.1.4/21 reader
+  There are subtle (and not so subtle) interactions that may occur in this
+7.4.1.4/22 out it says how standards are to be written
+  The following considerations should be taken into account when designing
+7.4.1.4/23 out it says how standards are to be written
+  - Some cases where a server does not agree to an extension are error
+7.4.1.4/24 out it says how standards are to be written
+  In general, error alerts should be used for the former, and a field in
+7.4.1.4/25 out it says how standards are to be written
+  - Extensions should, as far as possible, be designed to prevent any
+7.4.1.4/26 out it says how standards are to be written
+  This principle should be followed regardless of whether the feature is
+7.4.1.4/27 out it says how standards are to be written
+  Often the fact that the extension fields are included in the inputs to
+7.4.1.4/28 out it says how standards are to be written
+  Designers and implementors should be aware of the fact that until the
+7.4.1.4/29 out it says how standards are to be written
+  - It would be technically possible to use extensions to change major
+7.4.1.4/30 out it says how standards are to be written
+  This is not recommended; it would be more appropriate to define a new
+7.4.1.4.1/1 Net.Tls13.Offer.extensions
+  The client uses the "signature_algorithms" extension to indicate to the
+7.4.1.4.1/2 Net.Tls13.Offer.extensions
+  The "extension_data" field of this extension contains a
+7.4.1.4.1/7 Net.Tls12.SignatureAndHashAlgorithm.codec, Net.Tls12.schemeOf
+  Each SignatureAndHashAlgorithm value lists a single hash/signature pair
+7.4.1.4.1/8 Net.Tls13.Offer.extensions
+  The values are indicated in descending order of preference.
+7.4.1.4.1/9 reader
+  Note: Because not all signature algorithms and hash algorithms may be
+7.4.1.4.1/10 Net.Tls12.SignatureAndHashAlgorithm.codec, Net.Tls12.schemeOf
+  hash This field indicates the hash algorithm which may be used.
+7.4.1.4.1/11 Net.Tls.HashAlgorithm.codec
+  The values indicate support for unhashed data, MD5 [MD5], SHA-1, SHA-224,
+7.4.1.4.1/12 reader
+  The "none" value is provided for future extensibility, in case of a
+7.4.1.4.1/13 Net.Tls12.SignatureAndHashAlgorithm.codec, Net.Tls12.schemeOf
+  signature This field indicates the signature algorithm that may be used.
+7.4.1.4.1/14 Net.Tls.SignatureAlgorithm.codec
+  The values indicate anonymous signatures, RSASSA-PKCS1-v1_5 [PKCS1] and
+7.4.1.4.1/15 reader
+  The "anonymous" value is meaningless in this context but used in Section
+7.4.1.4.1/16 Net.Tls13.Offer.isValid
+  It MUST NOT appear in this extension.
+7.4.1.4.1/17 reader
+  The semantics of this extension are somewhat complicated because the
+7.4.1.4.1/18 reader
+  Sections 7.4.2 and 7.4.3 describe the appropriate rules.
+7.4.1.4.1/19 Net.Tls13.Offer.isValid
+  If the client supports only the default hash and signature algorithms
+7.4.1.4.1/20 Net.Tls13.Offer.isValid
+  If the client does not support the default algorithms, or supports other
+7.4.1.4.1/21 out what a server does is a choice
+  If the client does not send the signature_algorithms extension, the
+7.4.1.4.1/22 out what a server does is a choice
+  - If the negotiated key exchange algorithm is one of (RSA, DHE_RSA,
+7.4.1.4.1/23 out what a server does is a choice
+  - If the negotiated key exchange algorithm is one of (DHE_DSS, DH_DSS),
+7.4.1.4.1/24 out what a server does is a choice
+  - If the negotiated key exchange algorithm is one of (ECDH_ECDSA,
+7.4.1.4.1/25 reader
+  Note: this is a change from TLS 1.1 where there are no explicit rules,
+7.4.1.4.1/26 reader
+  Note: this extension is not meaningful for TLS versions prior to 1.2.
+7.4.1.4.1/27 Net.Tls13.Offer.isValid
+  Clients MUST NOT offer it if they are offering prior versions.
+7.4.1.4.1/28 reader
+  However, even if clients do offer it, the rules specified in [TLSEXT]
+7.4.1.4.1/29 out what a server does is a choice
+  Servers MUST NOT send this extension.
+7.4.1.4.1/30 out what a server does is a choice
+  TLS servers MUST support receiving this extension.
+7.4.1.4.1/31 Net.Tls12.checkExtensions
+  When performing session resumption, this extension is not included in
+7.4.2/1 head
+  When this message will be sent:
+7.4.2/2 out what a server does is a choice
+  The server MUST send a Certificate message whenever the agreed- upon key
+7.4.2/4 head
+  Meaning of this message:
+7.4.2/5 Net.Tls12.Client.takeCertificate
+  This message conveys the server's certificate chain to the client.
+7.4.2/6 Net.Tls12.isForSuite
+  The certificate MUST be appropriate for the negotiated cipher suite's key
+7.4.2/7 head
+  Structure of this message:
+7.4.2/10 Net.Tls12.Client.takeCertificate
+  certificate_list This is a sequence (chain) of certificates.
+7.4.2/11 Net.Tls12.Client.takeCertificate
+  The sender's certificate MUST come first in the list.
+7.4.2/12 Net.Tls13.linksFrom
+  Each following certificate MUST directly certify the one preceding it.
+7.4.2/13 Net.Tls13.linksFrom
+  Because certificate validation requires that root keys be distributed
+7.4.2/14 Net.Tls12.Client.finish
+  The same message type and structure will be used for the client's
+7.4.2/15 Net.Tls12.Identity.of
+  Note that a client MAY send no certificates if it does not have an
+7.4.2/16 reader
+  Note: PKCS #7 [PKCS7] is not used as the format for the certificate
+7.4.2/17 reader
+  Also, PKCS #7 defines a SET rather than a SEQUENCE, making the task of
+7.4.2/18 head
+  The following rules apply to the certificates sent by the server:
+7.4.2/19 Net.Tls12.Certificate.codec
+  - The certificate type MUST be X.509v3, unless explicitly negotiated
+7.4.2/20 Net.Tls12.isForSuite
+  - The end entity certificate's public key (and associated restrictions)
+7.4.2/21 head
+  Key Exchange Alg.
+7.4.2/22 head
+  Certificate Key Type
+7.4.2/23 Net.Tls12.isForSuite
+  RSA RSA public key; the certificate MUST allow the RSA_PSK key to be used
+7.4.2/24 reader
+  Note: RSA_PSK is defined in [TLSPSK].
+7.4.2/25 Net.Tls12.isForSuite
+  DHE_RSA RSA public key; the certificate MUST allow the ECDHE_RSA key to
+7.4.2/26 reader
+  Note: ECDHE_RSA is defined in [TLSECC].
+7.4.2/30 Net.Tls12.isForSuite
+  ECDHE_ECDSA ECDSA-capable public key; the certificate MUST allow the key
+7.4.2/31 Net.Tls12.isForSuite, Net.Tls12.hasPlainPoint
+  The public key MUST use a curve and point format supported by the client,
+7.4.2/32 out what a server does is a choice
+  - The "server_name" and "trusted_ca_keys" extensions [TLSEXT] are used to
+7.4.2/33 Net.Tls13.pathProblem?
+  If the client provided a "signature_algorithms" extension, then all
+7.4.2/34 reader
+  Note that this implies that a certificate containing a key for one
+7.4.2/35 reader
+  This is a departure from TLS 1.1, which required that the algorithms be
+7.4.2/36 reader
+  Note that this also implies that the DH_DSS, DH_RSA, ECDH_ECDSA, and
+7.4.2/38 reader
+  The names DH_DSS, DH_RSA, ECDH_ECDSA, and ECDH_RSA are historical.
+7.4.2/39 out what a server does is a choice
+  If the server has multiple certificates, it chooses one of them based on
+7.4.2/40 out what a server does is a choice
+  If the server has a single certificate, it SHOULD attempt to validate
+7.4.2/41 reader
+  Note that there are certificates that use algorithms and/or algorithm
+7.4.2/42 reader
+  For example, a certificate with RSASSA-PSS signature key (id-RSASSA-PSS
+7.4.2/43 reader
+  As cipher suites that specify new key exchange methods are specified for
+7.4.3/1 head
+  When this message will be sent:
+7.4.3/2 Net.Tls12.Stage.expected
+  This message will be sent immediately after the server Certificate
+7.4.3/3 Net.Tls12.Stage.expected
+  The ServerKeyExchange message is sent by the server only when the server
+7.4.3/4 head
+  This is true for the following key exchange methods:
+7.4.3/8 out it says how standards are to be written
+  Other key exchange algorithms, such as those defined in [TLSECC], MUST
+7.4.3/9 head
+  Meaning of this message:
+7.4.3/10 Net.Tls12.Client.takeKeyExchange
+  This message conveys cryptographic information to allow the client to
+7.4.3/11 head
+  Structure of this message:
+7.4.3/14 Net.Tls12.ServerDHParams.codec
+  dh_p The prime modulus used for the Diffie-Hellman operation.
+7.4.3/15 Net.Tls12.ServerDHParams.codec
+  dh_g The generator used for the Diffie-Hellman operation.
+7.4.3/16 Net.Tls12.ServerDHParams.codec
+  dh_Ys The server's Diffie-Hellman public value (g^X mod p).
+7.4.3/18 Net.Tls12.ServerKeyExchange.codec
+  params The server's key exchange parameters.
+7.4.3/19 Net.Tls12.Client.signedParams, Net.Tls12.Client.checkSubject
+  signed_params For non-anonymous key exchanges, a signature over the
+7.4.3/21 reader
+  Note that there is a possibility for inconsistencies here.
+7.4.3/22 reader
+  For instance, the client might offer DHE_DSS key exchange but omit any
+7.4.3/23 out what a server does is a choice
+  In order to negotiate correctly, the server MUST check any candidate
+7.4.3/24 reader
+  This is somewhat inelegant but is a compromise designed to minimize
+7.4.3/26 Net.Tls12.checkSigned
+  RSA keys MAY be used with any permitted hash algorithm, subject to
+7.4.3/27 reader
+  Because DSA signatures do not contain any secure indication of hash
+7.4.3/29 reader
+  Future revisions of DSS [DSS-3] are expected to allow the use of other
+7.4.3/30 reader
+  In addition, future revisions of [PKIX] may specify mechanisms for
+7.4.3/31 out it says how standards are to be written
+  As additional cipher suites are defined for TLS that include new key
+7.4.4/1 head
+  When this message will be sent:
+7.4.4/3 Net.Tls12.Stage.expected
+  This message, if sent, will immediately follow the ServerKeyExchange
+7.4.4/4 head
+  Structure of this message:
+7.4.4/8 Net.Tls12.schemeFor, Net.Tls12.isOfType
+  certificate_types A list of the types of certificate types that the
+7.4.4/10 Net.Tls12.schemeFor
+  supported_signature_algorithms A list of the hash/signature algorithm
+7.4.4/11 Net.Tls12.isWanted
+  certificate_authorities A list of the distinguished names [X501] of
+7.4.4/12 reader
+  These distinguished names may specify a desired distinguished name for a
+7.4.4/13 Net.Tls12.isWanted
+  If the certificate_authorities list is empty, then the client MAY send
+7.4.4/14 reader
+  The interaction of the certificate_types and
+7.4.4/15 reader
+  Much of its functionality is superseded by
+7.4.4/16 head
+  The following rules apply:
+7.4.4/18 Net.Tls12.schemeFor, Net.Tls12.isOfType
+  - The end-entity certificate provided by the client MUST contain a key
+7.4.4/19 Net.Tls12.schemeFor, Net.Tls12.isOfType
+  If the key is a signature key, it MUST be usable with some hash/signature
+7.4.4/20 reader
+  - For historical reasons, the names of some client certificate types
+7.4.4/21 reader
+  For example, in earlier versions of TLS, rsa_fixed_dh meant a certificate
+7.4.4/22 Net.Tls12.schemeFor, Net.Tls12.isOfType
+  In TLS 1.2, this functionality has been obsoleted by the
+7.4.4/24 reader
+  New ClientCertificateType values are assigned by IANA as described in
+7.4.4/25 Net.Tls12.isOfType
+  Note: Values listed as RESERVED may not be used.
+7.4.4/26 reader
+  They were used in SSLv3.
+7.4.5/1 head
+  When this message will be sent:
+7.4.5/2 Net.Tls12.Client.takeDone
+  The ServerHelloDone message is sent by the server to indicate the end of
+7.4.5/3 out what a server does is a choice
+  After sending this message, the server will wait for a client response.
+7.4.5/4 head
+  Meaning of this message:
+7.4.5/6 Net.Tls12.Client.takeDone
+  Upon receipt of the ServerHelloDone message, the client SHOULD verify
+7.4.5/7 head
+  Structure of this message:
+7.4.6/1 head
+  When this message will be sent:
+7.4.6/2 Net.Tls12.Client.finish
+  This is the first message the client can send after receiving a
+7.4.6/3 Net.Tls12.Client.finish
+  This message is only sent if the server requests a certificate.
+7.4.6/5 Net.Tls12.Identity.of
+  That is, the certificate_list structure has a length of zero.
+7.4.6/6 out what a server does is a choice
+  If the client does not send any certificates, the server MAY at its
+7.4.6/7 out what a server does is a choice
+  Also, if some aspect of the certificate chain was unacceptable (e.g., it
+7.4.6/8 Net.Tls12.Client.finish
+  Client certificates are sent using the Certificate structure defined in
+7.4.6/9 head
+  Meaning of this message:
+7.4.6/10 Net.Tls12.Client.finish
+  This message conveys the client's certificate chain to the server; the
+7.4.6/11 Net.Tls12.isWanted
+  The certificate MUST be appropriate for the negotiated cipher suite's key
+7.4.6/13 Net.Tls12.Certificate.codec
+  - The certificate type MUST be X.509v3, unless explicitly negotiated
+7.4.6/14 Net.Tls12.isWanted
+  - The end-entity certificate's public key (and associated restrictions)
+7.4.6/15 head
+  Client Cert.
+7.4.6/16 head
+  Type Certificate Key Type
+7.4.6/17 Net.Tls12.isWanted
+  rsa_sign RSA public key; the certificate MUST allow the key to be used
+7.4.6/19 Net.Tls12.schemeFor, Net.Tls12.hasPlainPoint
+  ecdsa_sign ECDSA-capable public key; the certificate MUST allow the key
+7.4.6/22 Net.Tls12.isWanted
+  - If the certificate_authorities list in the certificate request message
+7.4.6/23 Net.Tls12.isWanted
+  - The certificates MUST be signed using an acceptable hash/ signature
+7.4.6/24 reader
+  Note that this relaxes the constraints on certificate-signing algorithms
+7.4.6/25 reader
+  Note that, as with the server certificate, there are certificates that
+7.4.7/1 head
+  When this message will be sent:
+7.4.7/2 Net.Tls12.Client.finish
+  This message is always sent by the client.
+7.4.7/3 Net.Tls12.Client.finish
+  It MUST immediately follow the client certificate message, if it is sent.
+7.4.7/4 Net.Tls12.Client.finish
+  Otherwise, it MUST be the first message sent by the client after it
+7.4.7/5 head
+  Meaning of this message:
+7.4.7/6 Net.Tls12.Client.finish
+  With this message, the premaster secret is set, either by direct
+7.4.7/7 Net.Tls12.Client.finish
+  When the client is using an ephemeral Diffie-Hellman exponent, then this
+7.4.7/9 head
+  Structure of this message:
+7.4.7/10 Net.Tls12.ClientKeyExchange.codec
+  The choice of messages depends on which key exchange method has been
+7.4.7/11 reader
+  See Section 7.4.3 for the KeyExchangeAlgorithm definition.
+7.4.7/12 Net.Tls12.ClientKeyExchange.codec
+  struct { select (KeyExchangeAlgorithm) { case rsa:
+7.4.7.1/1 head
+  Meaning of this message:
+7.4.7.1/2 Net.Tls12.encryptSecret
+  If RSA is being used for key agreement and authentication, the client
+7.4.7.1/3 reader
+  This structure is a variant of the ClientKeyExchange message and is not a
+7.4.7.1/4 head
+  Structure of this message:
+7.4.7.1/6 Net.Tls12.PreMasterSecret.codec
+  client_version The latest (newest) version supported by the client.
+7.4.7.1/7 reader
+  This is used to detect version rollback attacks.
+7.4.7.1/8 Net.Tls12.encryptSecret
+  random 46 securely-generated random bytes.
+7.4.7.1/10 Net.Tls12.encryptSecret
+  pre_master_secret This random value is generated by the client and is
+7.4.7.1/11 Net.Tls12.encryptSecret
+  Note: The version number in the PreMasterSecret is the version offered by
+7.4.7.1/12 reader
+  This feature is designed to prevent rollback attacks.
+7.4.7.1/13 reader
+  Unfortunately, some old implementations use the negotiated version
+7.4.7.1/14 Net.Tls12.encryptSecret
+  Client implementations MUST always send the correct version number in
+7.4.7.1/15 out what a server does is a choice
+  If ClientHello.client_version is TLS 1.1 or higher, server
+7.4.7.1/16 out what a server does is a choice
+  If the version number is TLS 1.0 or earlier, server implementations
+7.4.7.1/17 out what a server does is a choice
+  Note that if the check fails, the PreMasterSecret SHOULD be randomized as
+7.4.7.1/18 reader
+  Note: Attacks discovered by Bleichenbacher [BLEI] and Klima et al.
+7.4.7.1/19 out what a server does is a choice
+  As described by Klima [KPR03], these vulnerabilities can be avoided by
+7.4.7.1/20 head
+  In other words:
+7.4.7.1/22 out what a server does is a choice
+  Generate a string R of 46 random bytes
+7.4.7.1/24 out what a server does is a choice
+  Decrypt the message to recover the plaintext M
+7.4.7.1/26 out what a server does is a choice
+  If the PKCS#1 padding is not correct, or the length of message M is not
+7.4.7.1/27 reader
+  Note that explicitly constructing the pre_master_secret with the
+7.4.7.1/28 out what a server does is a choice
+  An alternative approach is to treat a version number mismatch as a PKCS-1
+7.4.7.1/30 out what a server does is a choice
+  Generate a string R of 48 random bytes
+7.4.7.1/32 out what a server does is a choice
+  Decrypt the message to recover the plaintext M
+7.4.7.1/34 out what a server does is a choice
+  If the PKCS#1 padding is not correct, or the length of message M is not
+7.4.7.1/35 out what a server does is a choice
+  Although no practical attacks against this construction are known, Klima
+7.4.7.1/36 out what a server does is a choice
+  In any case, a TLS server MUST NOT generate an alert if processing an
+7.4.7.1/37 out what a server does is a choice
+  Instead, it MUST continue the handshake with a randomly generated
+7.4.7.1/38 out what a server does is a choice
+  It may be useful to log the real cause of failure for troubleshooting
+7.4.7.1/39 reader
+  The RSAES-OAEP encryption scheme defined in [PKCS1] is more secure
+7.4.7.1/40 reader
+  However, for maximal compatibility with earlier versions of TLS, this
+7.4.7.1/41 reader
+  No variants of the Bleichenbacher attack are known to exist provided that
+7.4.7.1/42 Net.Tls12.EncryptedPreMasterSecret.codec
+  Implementation note: Public-key-encrypted data is represented as an
+7.4.7.1/43 Net.Tls12.EncryptedPreMasterSecret.codec
+  Thus, the RSA-encrypted PreMasterSecret in a ClientKeyExchange is
+7.4.7.1/44 reader
+  These bytes are redundant in the case of RSA because the
+7.4.7.1/45 reader
+  The SSLv3 specification was not clear about the encoding of public-key-
+7.4.7.1/46 Net.Tls12.EncryptedPreMasterSecret.codec
+  This specification requires correct encoding of the
+7.4.7.1/47 reader
+  The resulting PDU is incompatible with many SSLv3 implementations.
+7.4.7.1/48 Net.Tls12.EncryptedPreMasterSecret.codec
+  Implementors upgrading from SSLv3 MUST modify their implementations to
+7.4.7.1/49 reader
+  Implementors who wish to be compatible with both SSLv3 and TLS should
+7.4.7.1/50 reader
+  Implementation note: It is now known that remote timing-based attacks on
+7.4.7.1/51 out what a server does is a choice
+  Accordingly, implementations that use static RSA keys MUST use RSA
+7.4.7.2/1 head
+  Meaning of this message:
+7.4.7.2/2 Net.Tls12.agreeOnField
+  This structure conveys the client's Diffie-Hellman public value (Yc) if
+7.4.7.2/3 Net.Tls12.ClientDiffieHellmanPublic.codec
+  The encoding used for Yc is determined by the enumerated
+7.4.7.2/4 reader
+  This structure is a variant of the client key exchange message, and not a
+7.4.7.2/5 head
+  Structure of this message:
+7.4.7.2/6 Net.Tls.PublicValueEncoding
+  enum { implicit, explicit } PublicValueEncoding;
+7.4.7.2/9 Net.Tls12.ClientDiffieHellmanPublic.codec
+  explicit Yc needs to be sent.
+7.4.7.2/10 Net.Tls12.ClientDiffieHellmanPublic.codec
+  struct { select (PublicValueEncoding) { case implicit: struct { }; case
+7.4.7.2/11 Net.Tls12.agreeOnField
+  dh_Yc The client's Diffie-Hellman public value (Yc).
+7.4.8/1 head
+  When this message will be sent:
+7.4.8/2 Net.Tls12.Client.finish
+  This message is used to provide explicit verification of a client
+7.4.8/3 Net.Tls12.Client.finish
+  This message is only sent following a client certificate that has signing
+7.4.8/4 Net.Tls12.Client.finish
+  When sent, it MUST immediately follow the client key exchange message.
+7.4.8/5 head
+  Structure of this message:
+7.4.8/7 Net.Tls12.Client.finish
+  Here handshake_messages refers to all handshake messages sent or
+7.4.8/8 Net.Tls12.Client.finish
+  This is the concatenation of all the Handshake structures (as defined in
+7.4.8/9 reader
+  Note that this requires both sides to either buffer the messages or
+7.4.8/10 reader
+  Servers can minimize this computation cost by offering a restricted set
+7.4.8/12 Net.Tls12.schemeFor, Net.Tls12.Client.finish
+  In addition, the hash and signature algorithms MUST be compatible with
+7.4.8/13 Net.Tls12.schemeFor, Net.Tls12.Client.finish
+  RSA keys MAY be used with any permitted hash algorithm, subject to
+7.4.8/14 reader
+  Because DSA signatures do not contain any secure indication of hash
+7.4.8/16 reader
+  Future revisions of DSS [DSS-3] are expected to allow the use of other
+7.4.8/17 reader
+  In addition, future revisions of [PKIX] may specify mechanisms for
+7.4.9/1 head
+  When this message will be sent:
+7.4.9/2 Net.Tls12.Client.takeChange, Net.Tls12.Client.finish
+  A Finished message is always sent immediately after a change cipher spec
+7.4.9/3 Net.Tls12.Client.takeChange, Net.Tls12.Client.finish
+  It is essential that a change cipher spec message be received between the
+7.4.9/4 head
+  Meaning of this message:
+7.4.9/5 Net.Tls12.Client.takeChange, Net.Tls12.Client.finish
+  The Finished message is the first one protected with the just negotiated
+7.4.9/7 Net.Tls12.Connection.canSend
+  Once a side has sent its Finished message and received and validated the
+7.4.9/8 head
+  Structure of this message:
+7.4.9/10 Net.Tls12.verifyData
+  verify_data PRF(master_secret, finished_label, Hash(handshake_messages))
+7.4.9/11 Net.Tls12.verifyData
+  finished_label For Finished messages sent by the client, the string
+7.4.9/12 Net.Tls12.verifyData
+  For Finished messages sent by the server, the string "server finished".
+7.4.9/13 Net.Tls12.handshakeHash
+  Hash denotes a Hash of the handshake messages.
+7.4.9/15 out it says how standards are to be written
+  Any cipher suite which defines a different PRF MUST also define the Hash
+7.4.9/16 reader
+  In previous versions of TLS, the verify_data was always 12 octets long.
+7.4.9/17 reader
+  In the current version of TLS, it depends on the cipher suite.
+7.4.9/20 reader
+  Note that this representation has the same encoding as with previous
+7.4.9/21 out it says how standards are to be written
+  Future cipher suites MAY specify other lengths but such length MUST be at
+7.4.9/22 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  handshake_messages All of the data from all messages in this handshake
+7.4.9/23 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  This is only data visible at the handshake layer and does not include
+7.4.9/24 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  This is the concatenation of all the Handshake structures as defined in
+7.4.9/26 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  The value handshake_messages includes all handshake messages starting at
+7.4.9/27 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  This may be different from handshake_messages in Section 7.4.8 because it
+7.4.9/28 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  Also, the handshake_messages for the Finished message sent by the client
+7.4.9/29 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  Note: ChangeCipherSpec messages, alerts, and any other record types are
+7.4.9/30 Net.Tls12.Client.receive, Net.Tls12.Client.finish, Net.Tls12.Client.takeFinished
+  Also, HelloRequest messages are omitted from handshake hashes.
+8/1 reader
+  In order to begin connection protection, the TLS Record Protocol requires
+8/2 Net.Tls12.Client.start, Net.Tls12.Suite.of
+  The authentication, encryption, and MAC algorithms are determined by the
+8/3 reader
+  The compression algorithm is negotiated in the hello messages, and the
+8/4 reader
+  All that remains is to calculate the master secret.
+8.1/1 Net.Tls12.masterSecret
+  For all key exchange methods, the same algorithm is used to convert the
+8.1/4 Net.Tls12.masterSecret
+  The master secret is always exactly 48 bytes in length.
+8.1/5 reader
+  The length of the premaster secret will vary depending on key exchange
+8.1.1/1 Net.Tls12.encryptSecret
+  When RSA is used for server authentication and key exchange, a 48- byte
+8.1.1/2 out what a server does is a choice
+  The server uses its private key to decrypt the pre_master_secret.
+8.1.1/3 Net.Tls12.Client.finish
+  Both parties then convert the pre_master_secret into the master_secret,
+8.1.2/1 Net.Tls12.agreeOnField
+  A conventional Diffie-Hellman computation is performed.
+8.1.2/2 Net.Tls12.agreeOnField
+  The negotiated key (Z) is used as the pre_master_secret, and is converted
+8.1.2/4 reader
+  Note: Diffie-Hellman parameters are specified by the server and may be
+9/1 Net.Tls12.Suite.of
+  In the absence of an application profile standard specifying otherwise, a
+10/1 Net.Tls12.Connection.send
+  Application data messages are carried by the record layer and are
+11/1 reader
+  Security issues are discussed throughout this memo, especially in
+12/1 reader
+  This document uses several registries that were originally created in
+12/2 reader
+  IANA has updated these to reference this document.
+12/3 reader
+  The registries and their allocation policies (unchanged from [TLS1.1])
+12/4 out it says how standards are to be written
+  - TLS ClientCertificateType Identifiers Registry: Future values in the
+12/5 out it says how standards are to be written
+  Values in the range 64-223 (decimal) inclusive are assigned via
+12/6 out it says how standards are to be written
+  Values from 224-255 (decimal) inclusive are reserved for Private Use
+12/7 out it says how standards are to be written
+  - TLS Cipher Suite Registry: Future values with the first byte in the
+12/8 out it says how standards are to be written
+  Values with the first byte in the range 192-254 (decimal) are assigned
+12/9 out it says how standards are to be written
+  Values with the first byte 255 (decimal) are reserved for Private Use
+12/10 reader
+  - This document defines several new HMAC-SHA256-based cipher suites,
+12/11 out it says how standards are to be written
+  - TLS ContentType Registry: Future values are allocated via Standards
+12/12 out it says how standards are to be written
+  - TLS Alert Registry: Future values are allocated via Standards Action
+12/13 out it says how standards are to be written
+  - TLS HandshakeType Registry: Future values are allocated via Standards
+12/14 reader
+  This document also uses a registry originally created in [RFC4366].
+12/15 reader
+  IANA has updated it to reference this document.
+12/16 reader
+  The registry and its allocation policy (unchanged from [RFC4366]) is
+12/17 out it says how standards are to be written
+  - TLS ExtensionType Registry: Future values are allocated via IETF
+12/18 reader
+  IANA has updated this registry to include the signature_algorithms
+12/19 reader
+  In addition, this document defines two new registries to be maintained by
+12/20 reader
+  - TLS SignatureAlgorithm Registry: The registry has been initially
+12/21 out it says how standards are to be written
+  Future values in the range 0-63 (decimal) inclusive are assigned via
+12/22 out it says how standards are to be written
+  Values in the range 64-223 (decimal) inclusive are assigned via
+12/23 out it says how standards are to be written
+  Values from 224-255 (decimal) inclusive are reserved for Private Use
+12/24 reader
+  - TLS HashAlgorithm Registry: The registry has been initially populated
+12/25 out it says how standards are to be written
+  Future values in the range 0-63 (decimal) inclusive are assigned via
+12/26 out it says how standards are to be written
+  Values in the range 64-223 (decimal) inclusive are assigned via
+12/27 out it says how standards are to be written
+  Values from 224-255 (decimal) inclusive are reserved for Private Use
+12/28 reader
+  This document also uses the TLS Compression Method Identifiers Registry,
+12/29 reader
+  IANA has allocated value 0 for the "null" compression method.
+A/1 reader
+  This section describes protocol types and constants.
+A.5/1 head
+  The following values define the cipher suite codes used in the
+A.5/2 reader
+  A cipher suite defines a cipher specification supported in TLS Version
+A.5/3 Net.Tls12.Connection.write, Net.Tls12.Suite.of
+  TLS_NULL_WITH_NULL_NULL is specified and is the initial state of a TLS
+A.5/5 Net.Tls12.exchanges
+  The following CipherSuite definitions require that the server provide an
+A.5/6 reader
+  The server may request any signature-capable certificate in the
+A.5/8 Net.Tls12.exchanges
+  The following cipher suite definitions are used for server- authenticated
+A.5/9 reader
+  DH denotes cipher suites in which the server's certificate contains the
+A.5/10 reader
+  DHE denotes ephemeral Diffie-Hellman, where the Diffie-Hellman parameters
+A.5/12 reader
+  The server can request any signature-capable certificate from the client
+A.5/15 reader
+  The following cipher suites are used for completely anonymous
+A.5/16 reader
+  Note that this mode is vulnerable to man-in-the- middle attacks.
+A.5/18 reader
+  (Anonymous key exchange may sometimes be acceptable, for example, to
+A.5/20 reader
+  Note that using non-anonymous key exchange without actually verifying the
+A.5/21 reader
+  While non-anonymous key exchange will generally involve a higher
+A.5/22 reader
+  New cipher suite values have been assigned by IANA as described in
+A.5/23 reader
+  Note: The cipher suite values { 0x00, 0x1C } and { 0x00, 0x1D } are
+A.6/1 reader
+  These security parameters are determined by the TLS Handshake Protocol
+A.6/2 head
+  SecurityParameters includes:
+A.7/1 reader
+  RFC 4492 [TLSECC] adds Elliptic Curve cipher suites to TLS.
+A.7/2 reader
+  This document changes some of the structures used in that document.
+A.7/3 reader
+  This section details the required changes for implementors of both RFC
+A.7/4 reader
+  Implementors of TLS 1.2 who are not implementing RFC 4492 do not need to
+A.7/5 Net.Tls12.checkSigned
+  This document adds a "signature_algorithm" field to the digitally- signed
+A.7/6 Net.Tls12.checkSigned
+  This change applies to digital signatures formed using ECDSA as well,
+A.7/7 Net.Tls13.pathProblem?
+  As described in Sections 7.4.2 and 7.4.6, the restrictions on the
+A.7/8 Net.Tls13.pathProblem?
+  Thus, the restrictions on the algorithm used to sign certificates
+A.7/9 Net.Tls13.pathProblem?
+  As in this document, the restrictions on the keys in the end-entity
+B/1 reader
+  Advanced Encryption Standard (AES) AES [AES] is a widely used symmetric
+B/2 reader
+  AES is a block cipher with a 128-, 192-, or 256-bit keys and a 16-byte
+B/3 reader
+  TLS currently only supports the 128- and 256-bit key sizes.
+B/4 reader
+  application protocol An application protocol is a protocol that normally
+B/5 reader
+  Examples include HTTP, TELNET, FTP, and SMTP.
+B/6 reader
+  asymmetric cipher See public key cryptography.
+B/7 reader
+  authenticated encryption with additional data (AEAD) A symmetric
+B/8 reader
+  authentication Authentication is the ability of one entity to determine
+B/9 reader
+  block cipher A block cipher is an algorithm that operates on plaintext in
+B/10 reader
+  64 bits was, and 128 bits is, a common block size.
+B/11 reader
+  bulk cipher A symmetric encryption algorithm used to encrypt large
+B/12 reader
+  cipher block chaining (CBC) CBC is a mode in which every plaintext block
+B/13 reader
+  For decryption, every block is first decrypted, then exclusive-ORed with
+B/14 reader
+  certificate As part of the X.509 protocol (a.k.a.
+B/15 reader
+  ISO Authentication framework), certificates are assigned by a trusted
+B/16 reader
+  client The application entity that initiates a TLS connection to a
+B/17 reader
+  This may or may not imply that the client initiated the underlying
+B/18 reader
+  The primary operational difference between the server and client is that
+B/19 reader
+  client write key The key used to encrypt data written by the client.
+B/20 reader
+  client write MAC key The secret data used to authenticate data written by
+B/21 reader
+  connection A connection is a transport (in the OSI layering model
+B/22 reader
+  For TLS, such connections are peer-to-peer relationships.
+B/23 reader
+  The connections are transient.
+B/24 reader
+  Every connection is associated with one session.
+B/25 reader
+  Data Encryption Standard DES [DES] still is a very widely used symmetric
+B/26 reader
+  DES is a block cipher with a 56-bit key and an 8-byte block size.
+B/27 reader
+  Note that in TLS, for key generation purposes, DES is treated as having
+B/28 reader
+  (The low bit of each key byte is presumed to be set to produce odd parity
+B/29 reader
+  DES can also be operated in a mode [3DES] where three independent keys
+B/30 reader
+  Digital Signature Standard (DSS) A standard for digital signing,
+B/31 reader
+  Department of Commerce [DSS].
+B/32 reader
+  A significant update [DSS-3] has been drafted and was published in March
+B/33 reader
+  digital signatures Digital signatures utilize public key cryptography and
+B/34 reader
+  handshake An initial negotiation between client and server that
+B/35 reader
+  Initialization Vector (IV) When a block cipher is used in CBC mode, the
+B/36 reader
+  Message Authentication Code (MAC) A Message Authentication Code is a
+B/37 reader
+  It is difficult to forge without knowing the secret data.
+B/38 reader
+  Its purpose is to detect if the message has been altered.
+B/39 reader
+  master secret Secure secret data used for generating encryption keys, MAC
+B/40 reader
+  MD5 MD5 [MD5] is a hashing function that converts an arbitrarily long
+B/41 reader
+  Due to significant progress in cryptanalysis, at the time of publication
+B/42 reader
+  public key cryptography A class of cryptographic techniques employing
+B/43 reader
+  Messages encrypted with the public key can only be decrypted with the
+B/44 reader
+  Conversely, messages signed with the private key can be verified with the
+B/45 reader
+  one-way hash function A one-way transformation that converts an arbitrary
+B/46 reader
+  It is computationally hard to reverse the transformation or to find
+B/47 reader
+  MD5 and SHA are examples of one-way hash functions.
+B/48 reader
+  RC4 A stream cipher invented by Ron Rivest.
+B/49 reader
+  A compatible cipher is described in [SCH].
+B/50 reader
+  RSA A very widely used public key algorithm that can be used for either
+B/51 reader
+  [RSA]
+B/52 reader
+  server The server is the application entity that responds to requests for
+B/53 reader
+  See also "client".
+B/54 reader
+  session A TLS session is an association between a client and a server.
+B/55 reader
+  Sessions are created by the handshake protocol.
+B/56 reader
+  Sessions define a set of cryptographic security parameters that can be
+B/57 reader
+  Sessions are used to avoid the expensive negotiation of new security
+B/58 reader
+  session identifier A session identifier is a value generated by a server
+B/59 reader
+  server write key The key used to encrypt data written by the server.
+B/60 reader
+  server write MAC key The secret data used to authenticate data written by
+B/61 reader
+  SHA The Secure Hash Algorithm [SHS] is defined in FIPS PUB 180-2.
+B/62 reader
+  It produces a 20-byte output.
+B/63 reader
+  Note that all references to SHA (without a numerical suffix) actually use
+B/64 reader
+  SHA-256 The 256-bit Secure Hash Algorithm is defined in FIPS PUB 180-2.
+B/65 reader
+  It produces a 32-byte output.
+B/66 reader
+  SSL Netscape's Secure Socket Layer protocol [SSL3].
+B/67 reader
+  TLS is based on SSL Version 3.0.
+B/68 reader
+  stream cipher An encryption algorithm that converts a key into a
+B/69 reader
+  symmetric cipher See bulk cipher.
+B/70 reader
+  Transport Layer Security (TLS) This protocol; also, the Transport Layer
+B/71 reader
+  See "Working Group Information" at the end of this document (see page
+C/1 Net.Tls12.Suite.named, Net.Tls12.ciphers
+  Cipher Suite Key Cipher Mac Exchange
+C/2 Net.Tls12.Suite.named, Net.Tls12.ciphers
+  TLS_NULL_WITH_NULL_NULL NULL NULL NULL TLS_RSA_WITH_NULL_MD5 RSA NULL MD5
+C/3 Net.Tls12.ciphers, Net.Tls12.Protection
+  Key IV Block Cipher Type Material Size Size ------------ ------ --------
+C/4 Net.Tls12.ciphers, Net.Tls12.Protection
+  MAC Algorithm mac_length mac_key_length -------- ----------- ----------
+C/5 Net.Tls12.Protection
+  Type Indicates whether this is a stream cipher or a block cipher running
+C/6 Net.Tls12.Suite.keys
+  Key Material The number of bytes from the key_block that are used for
+C/7 Net.Tls12.Protection, Net.Tls12.Suite.keys
+  IV Size The amount of data needed to be generated for the initialization
+C/8 Net.Tls12.Protection, Net.Tls12.Suite.keys
+  Zero for stream ciphers; equal to the block size for block ciphers (this
+C/9 Net.Tls12.blockSize, Net.Tls12.paddingFor
+  Block Size The amount of data a block cipher enciphers in one chunk; a
+D/1 reader
+  The TLS protocol cannot prevent many common security mistakes.
+D/2 reader
+  This section provides several recommendations to assist implementors.
+D.1/1 Net.Tls13.Chance
+  TLS requires a cryptographically secure pseudorandom number generator
+D.1/2 reader
+  Care must be taken in designing and seeding PRNGs.
+D.1/3 reader
+  PRNGs based on secure hash operations, most notably SHA-1, are
+D.1/4 reader
+  To estimate the amount of seed material being produced, add the number of
+D.1/5 reader
+  For example, keystroke timing values taken from a PC compatible's 18.2 Hz
+D.1/6 reader
+  Seeding a 128-bit PRNG would thus require approximately 100 such timer
+D.1/7 reader
+  [RANDOM] provides guidance on the generation of random values.
+D.2/1 text rfc5280#6
+  Implementations are responsible for verifying the integrity of
+D.2/2 text rfc5280#6.1
+  Certificates should always be verified to ensure proper signing by a
+D.2/3 reader
+  The selection and addition of trusted CAs should be done very carefully.
+D.2/4 reader
+  Users should be able to view information about the certificate and root
+D.3/1 reader
+  TLS supports a range of key sizes and security levels, including some
+D.3/2 reader
+  A proper implementation will probably not support many cipher suites.
+D.3/3 reader
+  For instance, anonymous Diffie-Hellman is strongly discouraged because it
+D.3/4 Net.Tls12.Client.checkSubject
+  Applications should also enforce minimum and maximum key sizes.
+D.3/5 reader
+  For example, certificate chains containing 512- bit RSA keys or
+D.4/1 reader
+  Implementation experience has shown that certain parts of earlier TLS
+D.4/2 reader
+  Many of these areas have been clarified in this document, but this
+D.4/3 head
+  TLS protocol issues:
+D.4/4 Net.Tls12.Connection.takeHandshake, Net.Tls12.Connection.write
+  - Do you correctly handle handshake messages that are fragmented to
+D.4/5 Net.Tls12.Connection.takeHandshake, Net.Tls12.Connection.write
+  Including corner cases like a ClientHello that is split to several small
+D.4/6 Net.Tls12.Connection.takeHandshake, Net.Tls12.Connection.write
+  Do you fragment handshake messages that exceed the maximum fragment size?
+D.4/7 reader
+  In particular, the certificate and certificate request handshake messages
+D.4/8 Net.Tls13.RecordChoices
+  - Do you ignore the TLS record layer version number in all TLS records
+D.4/9 Net.Tls12.ServerHello.codec
+  - Do you handle TLS extensions in ClientHello correctly, including
+D.4/10 Net.Tls12.Connection.renegotiate, Net.Tls12.Connection.takeMessage
+  - Do you support renegotiation, both client and server initiated?
+D.4/11 Net.Tls12.Connection.renegotiate, Net.Tls12.Connection.takeMessage
+  While renegotiation is an optional feature, supporting it is highly
+D.4/12 Net.Tls12.Identity.of
+  - When the server has requested a client certificate, but no suitable
+D.4/13 head
+  Cryptographic details:
+D.4/14 Net.Tls12.encryptSecret
+  - In the RSA-encrypted Premaster Secret, do you correctly send and verify
+D.4/15 reader
+  When an error is encountered, do you continue the handshake to avoid the
+D.4/16 reader
+  - What countermeasures do you use to prevent timing attacks against RSA
+D.4/17 Net.Tls12.checkSigned
+  - When verifying RSA signatures, do you accept both NULL and missing
+D.4/18 Crypto.Rsa.pkcs1Verify
+  Do you verify that the RSA padding doesn't have additional data after the
+D.4/19 reader
+  [FI06]
+D.4/20 Net.Tls12.agreeOnField
+  - When using Diffie-Hellman key exchange, do you correctly strip leading
+D.4/21 Net.Tls12.agreeOnField
+  - Does your TLS client check that the Diffie-Hellman parameters sent by
+D.4/22 Net.Tls12.Connection.ivs
+  - How do you generate unpredictable IVs for CBC mode ciphers (see Section
+D.4/23 Net.Tls12.Direction.unseal
+  - Do you accept long CBC mode padding (up to 255 bytes; see Section
+D.4/24 reader
+  - How do you address CBC mode timing attacks (Section 6.2.3.2)?
+D.4/25 Net.Tls12.Chance
+  - Do you use a strong and, most importantly, properly seeded random
+E.1/1 reader
+  Since there are various versions of TLS (1.0, 1.1, 1.2, and any future
+E.1/2 reader
+  The TLS protocol provides a built-in mechanism for version negotiation so
+E.1/3 reader
+  TLS versions 1.0, 1.1, and 1.2, and SSL 3.0 are very similar, and use
+E.1/4 reader
+  Similarly, servers can easily handle clients trying to use future
+E.1/5 Net.Tls13.Offer.hello
+  A TLS 1.2 client who wishes to negotiate with such older servers will
+E.1/6 Net.Tls13.Client.older
+  If the server does not support this version, it will respond with a
+E.1/7 Net.Tls13.Client.older
+  If the client agrees to use this version, the negotiation will proceed as
+E.1/8 Net.Tls13.Client.older
+  If the version chosen by the server is not supported by the client (or
+E.1/9 out what a server does is a choice
+  If a TLS server receives a ClientHello containing a version number
+E.1/10 out what a server does is a choice
+  A TLS server can also receive a ClientHello containing a version number
+E.1/11 out what a server does is a choice
+  If the server wishes to negotiate with old clients, it will proceed as
+E.1/12 reader
+  For example, if the server supports TLS 1.0, 1.1, and 1.2, and
+E.1/13 out what a server does is a choice
+  If server supports (or is willing to use) only versions greater than
+E.1/14 Net.Tls13.Offer
+  Whenever a client already knows the highest protocol version known to a
+E.1/15 reader
+  Note: some server implementations are known to implement version
+E.1/16 reader
+  For example, there are buggy TLS 1.0 servers that simply close the
+E.1/17 reader
+  Also, it is known that some servers will refuse the connection if any TLS
+E.1/18 reader
+  Interoperability with such buggy servers is a complex topic beyond the
+E.1/19 Net.Tls13.RecordChoices
+  Earlier versions of the TLS specification were not fully clear on what
+E.1/20 out what a server does is a choice
+  Thus, TLS servers compliant with this specification MUST accept any value
+E.1/21 Net.Tls13.RecordChoices
+  TLS clients that wish to negotiate with older servers MAY send any value
+E.1/22 reader
+  Typical values would be {03,00}, the lowest version number supported by
+E.1/23 reader
+  No single value will guarantee interoperability with all old servers, but
+E.2/1 out it says what others may consider
+  TLS 1.2 clients that wish to support SSL 2.0 servers MUST send version
+E.2/2 out it says what others may consider
+  The message MUST contain the same version number as would be used for
+E.2/3 out it says what others may consider
+  Warning: The ability to send version 2.0 CLIENT-HELLO messages will be
+E.2/5 out what a server does is a choice
+  However, even TLS servers that do not support SSL 2.0 MAY accept version
+E.2/6 reader
+  The message is presented below in sufficient detail for TLS server
+E.2/7 reader
+  For negotiation purposes, 2.0 CLIENT-HELLO is interpreted the same way as
+E.2/8 out it says what others may consider
+  Note that this message MUST be sent directly on the wire, not wrapped as
+E.2/9 out it says what others may consider
+  For the purposes of calculating Finished and CertificateVerify, the
+E.2/10 out it says what others may consider
+  uint8 V2CipherSpec[3]; struct { uint16 msg_length; uint8 msg_type;
+E.2/11 out it says what others may consider
+  msg_length The highest bit MUST be 1; the remaining bits contain the
+E.2/12 out it says what others may consider
+  msg_type This field, in conjunction with the version field, identifies a
+E.2/13 out it says what others may consider
+  The value MUST be 1.
+E.2/14 out it says what others may consider
+  version Equal to ClientHello.client_version.
+E.2/15 out it says what others may consider
+  cipher_spec_length This field is the total length of the field
+E.2/16 out it says what others may consider
+  It cannot be zero and MUST be a multiple of the V2CipherSpec length (3).
+E.2/17 out it says what others may consider
+  session_id_length This field MUST have a value of zero for a client that
+E.2/18 out it says what others may consider
+  challenge_length The length in bytes of the client's challenge to the
+E.2/19 out it says what others may consider
+  Historically, permissible values are between 16 and 32 bytes inclusive.
+E.2/20 out it says what others may consider
+  When using the SSLv2 backward- compatible handshake the client SHOULD use
+E.2/21 out it says what others may consider
+  cipher_specs This is a list of all CipherSpecs the client is willing and
+E.2/22 out it says what others may consider
+  In addition to the 2.0 cipher specs defined in [SSL2], this includes the
+E.2/23 out it says what others may consider
+  For example, the TLS cipher suite {0x00,0x0A} would be sent as
+E.2/24 out it says what others may consider
+  session_id This field MUST be empty.
+E.2/25 out it says what others may consider
+  challenge Corresponds to ClientHello.random.
+E.2/26 out it says what others may consider
+  If the challenge length is less than 32, the TLS server will pad the data
+E.2/27 out it says what others may consider
+  Note: Requests to resume a TLS session MUST use a TLS client hello.
+F/1 reader
+  The TLS protocol is designed to establish a secure connection between a
+F/2 reader
+  This document makes several traditional assumptions, including that
+F/3 reader
+  Attackers are assumed to have the ability to capture, modify, delete,
+F/4 reader
+  This appendix outlines how TLS has been designed to resist a variety of
+F.1/1 reader
+  The handshake protocol is responsible for selecting a cipher spec and
+F.1/2 reader
+  The handshake protocol can also optionally authenticate parties who have
+F.1.1/1 reader
+  TLS supports three authentication modes: authentication of both parties,
+F.1.1/2 reader
+  Whenever the server is authenticated, the channel is secure against
+F.1.1/3 reader
+  Anonymous servers cannot authenticate clients.
+F.1.1/4 Net.Tls12.Client.certified
+  If the server is authenticated, its certificate message must provide a
+F.1.1/5 reader
+  Similarly, authenticated clients must supply an acceptable certificate to
+F.1.1/6 Net.Tls12.Client.certified
+  Each party is responsible for verifying that the other's certificate is
+F.1.1/7 reader
+  The general goal of the key exchange process is to create a
+F.1.1/8 reader
+  The pre_master_secret will be used to generate the master_secret (see
+F.1.1/9 Net.Tls12.Client.finish
+  The master_secret is required to generate the Finished messages,
+F.1.1/10 reader
+  By sending a correct Finished message, parties thus prove that they know
+F.1.1.1/1 reader
+  Completely anonymous sessions can be established using Diffie-Hellman for
+F.1.1.1/2 reader
+  The server's public parameters are contained in the server key exchange
+F.1.1.1/3 reader
+  Eavesdroppers who do not know the private values should not be able to
+F.1.1.1/4 reader
+  Warning: Completely anonymous connections only provide protection against
+F.1.1.1/5 reader
+  Unless an independent tamper-proof channel is used to verify that the
+F.1.1.2/1 reader
+  With RSA, key exchange and server authentication are combined.
+F.1.1.2/2 reader
+  The public key is contained in the server's certificate.
+F.1.1.2/3 reader
+  Note that compromise of the server's static RSA key results in a loss of
+F.1.1.2/4 reader
+  TLS users desiring Perfect Forward Secrecy should use DHE cipher suites.
+F.1.1.2/5 reader
+  The damage done by exposure of a private key can be limited by changing
+F.1.1.2/6 Net.Tls12.encryptSecret
+  After verifying the server's certificate, the client encrypts a
+F.1.1.2/7 reader
+  By successfully decoding the pre_master_secret and producing a correct
+F.1.1.2/8 reader
+  When RSA is used for key exchange, clients are authenticated using the
+F.1.1.2/9 Net.Tls12.Client.finish
+  The client signs a value derived from all preceding handshake messages.
+F.1.1.2/10 reader
+  These handshake messages include the server certificate, which binds the
+F.1.1.3/1 reader
+  When Diffie-Hellman key exchange is used, the server can either supply a
+F.1.1.3/2 Net.Tls12.Client.signedParams, Net.Tls12.Client.checkSubject
+  Temporary parameters are hashed with the hello.random values before
+F.1.1.3/3 Net.Tls12.Client.signedParams, Net.Tls12.Client.checkSubject
+  In either case, the client can verify the certificate or signature to
+F.1.1.3/4 reader
+  If the client has a certificate containing fixed Diffie-Hellman
+F.1.1.3/5 reader
+  Note that in this case the client and server will generate the same
+F.1.1.3/6 Net.Tls12.Client.finish
+  To prevent the pre_master_secret from staying in memory any longer than
+F.1.1.3/7 Net.Tls12.agreeOnField
+  Client Diffie-Hellman parameters must be compatible with those supplied
+F.1.1.3/8 Net.Tls12.agreeOnField
+  If the client has a standard DSA or RSA certificate or is
+F.1.1.3/9 Net.Tls12.agreeOnField
+  If the same DH keypair is to be used for multiple handshakes, either
+F.1.1.3/10 Net.Tls12.agreeOnField
+  Implementations SHOULD follow the guidelines found in [SUBGROUP].
+F.1.1.3/11 reader
+  Small subgroup attacks are most easily avoided by using one of the DHE
+F.1.1.3/12 reader
+  If a suitable base (such as 2) is chosen, g^X mod p can be computed very
+F.1.1.3/13 reader
+  Additionally, using a fresh key for each handshake provides Perfect
+F.1.1.3/17 reader
+  [KEYSIZ] provides a useful guide to the strength of various group sizes.
+F.1.1.3/18 out what a server does is a choice
+  The server MAY choose to assist the client by providing a known group,
+F.1.1.3/19 reader
+  These can be verified by simple comparison.
+F.1.2/1 reader
+  Because TLS includes substantial improvements over SSL Version 2.0,
+F.1.2/2 reader
+  This attack can occur if (and only if) two TLS- capable parties use an
+F.1.2/3 reader
+  Although the solution using non-random PKCS #1 block type 2 message
+F.1.2/4 reader
+  This solution is not secure against attackers who can brute-force the key
+F.1.2/5 reader
+  Altering the padding of the least-significant 8 bytes of the PKCS padding
+F.1.3/1 reader
+  An attacker might try to influence the handshake exchange to make the
+F.1.3/2 reader
+  For this attack, an attacker must actively change one or more handshake
+F.1.3/3 Net.Tls12.Client.takeFinished
+  If this occurs, the client and server will compute different values for
+F.1.3/4 Net.Tls12.Client.takeFinished
+  As a result, the parties will not accept each others' Finished messages.
+F.1.3/5 reader
+  Without the master_secret, the attacker cannot repair the Finished
+F.1.4/1 Net.Tls12.Client.resume
+  When a connection is established by resuming a session, new
+F.1.4/2 reader
+  Provided that the master_secret has not been compromised and that the
+F.1.4/3 reader
+  Attackers cannot use known encryption keys or MAC secrets to compromise
+F.1.4/4 reader
+  Sessions cannot be resumed unless both the client and server agree.
+F.1.4/5 Net.Tls12.Session.isAlive
+  If either party suspects that the session may have been compromised, or
+F.1.4/7 Net.Tls12.Client.session?
+  Applications that may be run in relatively insecure environments should
+F.2/1 Net.Tls12.Suite.keys
+  The master_secret is hashed with the ClientHello.random and
+F.2/2 Net.Tls12.Direction.mac
+  Outgoing data is protected with a MAC before transmission.
+F.2/3 Net.Tls12.Direction.mac
+  To prevent message replay or modification attacks, the MAC is computed
+F.2/4 reader
+  The message type field is necessary to ensure that messages intended for
+F.2/5 reader
+  The sequence number ensures that attempts to delete or reorder messages
+F.2/6 reader
+  Since sequence numbers are 64 bits long, they should never overflow.
+F.2/7 reader
+  Messages from one party cannot be inserted into the other's output, since
+F.2/8 reader
+  Similarly, the server write and client write keys are independent, so
+F.2/9 reader
+  If an attacker does break an encryption key, all messages encrypted with
+F.2/10 reader
+  Similarly, compromise of a MAC key can make message-modification attacks
+F.2/11 reader
+  Because MACs are also encrypted, message-alteration attacks generally
+F.2/12 reader
+  Note: MAC keys may be larger than encryption keys, so messages can remain
+F.3/1 reader
+  [CBCATT] describes a chosen plaintext attack on TLS that depends on
+F.3/2 reader
+  Previous versions of TLS [TLS1.0] used the CBC residue of the previous
+F.3/3 Net.Tls12.Direction.seal
+  This version uses an explicit IV in order to protect against this attack.
+F.4/1 reader
+  TLS secures transmitted application data via the use of symmetric
+F.4/2 reader
+  The objective is to protect both the integrity and confidentiality of the
+F.4/3 reader
+  It turns out that the order in which encryption and authentication
+F.4/4 reader
+  The most robust method, called encrypt-then-authenticate, first applies
+F.4/5 reader
+  This method ensures that the integrity and confidentiality goals are
+F.4/6 Net.Tls12.Direction.seal
+  TLS uses another method, called authenticate-then-encrypt, in which first
+F.4/7 reader
+  This method has been proven secure for CERTAIN combinations of encryption
+F.4/8 reader
+  In particular, it has been shown that there exist perfectly secure
+F.4/9 out it says how standards are to be written
+  Therefore, new cipher suites and operation modes adopted into TLS need to
+F.4/10 reader
+  Currently, the security of the authenticate-then-encrypt method has been
+F.4/11 reader
+  One is the case of stream ciphers in which a computationally
+F.4/12 reader
+  The other is the case of CBC mode using a secure block cipher.
+F.4/13 reader
+  In this case, security can be shown if one applies one CBC encryption
+F.4/14 reader
+  In versions of TLS prior to 1.1, CBC mode was used properly EXCEPT that
+F.4/15 reader
+  This made TLS open to chosen plaintext attacks.
+F.4/16 reader
+  This version of the protocol is immune to those attacks.
+F.4/17 reader
+  For exact details in the encryption modes proven secure, see [ENCAUTH].
+F.5/1 reader
+  TLS is susceptible to a number of denial-of-service (DoS) attacks.
+F.5/2 reader
+  In particular, an attacker who initiates a large number of TCP
+F.5/3 reader
+  However, because TLS is generally used over TCP, it is difficult for the
+F.5/4 reader
+  Because TLS runs over TCP, it is also susceptible to a number of DoS
+F.5/5 reader
+  In particular, attackers can forge RSTs, thereby terminating connections,
+F.5/6 reader
+  These attacks cannot in general be defended against by a TCP-using
+F.5/7 reader
+  Implementors or users who are concerned with this class of attack should
+F.6/1 reader
+  For TLS to be able to provide a secure connection, both the client and
+F.6/2 reader
+  In addition, the implementation must be free of security errors.
+F.6/3 reader
+  The system is only as strong as the weakest key exchange and
+F.6/4 reader
+  Short public keys and anonymous servers should be used with great
+F.6/5 reader
+  Implementations and users must be careful when deciding which
+erratum_2643 out what a server does is a choice
+erratum_4007 Net.Tls12.Connection.takeContent
+erratum_4507 Net.Tls12.Connection.takeMessage

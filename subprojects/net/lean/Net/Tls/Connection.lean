@@ -27,6 +27,16 @@ structure RecordChoices where
   /-- Handshake messages that go out one behind the other under the same keys share their records: they "MAY be coalesced into a
   single TLSPlaintext record" (RFC 9846, 5.1). -/
   coalesces : Bool := true
+  /-- Whether a `record_size_limit` of the server is taken that is longer than any record of the version: "A client MAY abort
+  the handshake with an "illegal_parameter" alert if the record_size_limit extension includes a value greater than the maximum
+  record size permitted by the negotiated protocol version and extensions" (RFC 8449, 4). -/
+  takesLongLimit : Bool := true
+
+/-- Whether the server's limit for records is one that a stack does not take, where a record of the version has at most `most`
+bytes. -/
+def RecordChoices.refusesLimit (own : RecordChoices) (most : Nat) (answered : List Tls.Extension) : Bool :=
+  !own.takesLongLimit && ((extension? .record_size_limit answered).bind fun data =>
+    (Tls.RecordSizeLimit.codec.parse data).toOption).any (most < ·)
 
 /-- What whoever asked gets to know, and what it has to do. -/
 inductive Event where
@@ -171,9 +181,13 @@ def Connection.perform (own : Connection) (outputs : List Output) : Outcome :=
       | .error why => own.fail why
     | output => (own, .empty, [.handshake output])) (own, .empty, [])
 
-/-- A step of the handshake. -/
+/-- A step of the handshake. A limit that the stack does not take ends it (`RecordChoices.takesLongLimit`). -/
 def Connection.follow (own : Connection) : Step → Outcome
-  | .ok (client, outputs) => { own with client }.perform outputs
+  | .ok (client, outputs) =>
+    let isRefused := outputs.any fun
+      | .accepted _ extensions => own.choices.refusesLimit (largestContent + 1) extensions
+      | _ => false
+    if isRefused then own.fail .illegal_parameter else { own with client }.perform outputs
   | .error why => own.fail why
 
 /-! ## Beginning -/
@@ -228,8 +242,8 @@ def Connection.takeUpdate (own : Connection) (request : Tls.KeyUpdateRequest) : 
 
 /-! ## What comes in -/
 
-/-- The handshake messages that are whole in these bytes, and what is left: 1 byte for the type, 3 for the length (RFC 9846,
-4). -/
+/-- The handshake messages that are whole in these bytes, and what is left: 1 byte for the type, 3 for the length (RFC 9846, 4).
+-/
 def messagesOf (bytes : Bytes) : List Bytes × Bytes :=
   go bytes.size [] bytes
 where
@@ -240,6 +254,15 @@ where
       let size := 4 + at_ 1 * 65536 + at_ 2 * 256 + at_ 3
       if rest.size < 4 || rest.size < size then (done.reverse, rest)
         else go fuel (rest.extract 0 size :: done) (rest.extract size rest.size)
+
+/-- Whether a message is a HelloRequest of TLS 1.2 that a client passes over. Before the ServerHello nobody knows which version
+the server speaks, and where TLS 1.2 is offered "[t]his message will be ignored by the client if the client is currently
+negotiating a session" (RFC 5246, 7.4.1.1): behind a ClientHello "[a]ny handshake message returned by the server, except for a
+HelloRequest, is treated as a fatal error" (RFC 5246, 7.4.1.2) but for the one that is due. It is in no transcript (RFC 5246,
+7.4.1.1). TLS 1.3 has no such message. -/
+def Client.ignores (own : Client) (message : Bytes) : Bool :=
+  own.stage == .hello false && own.offer.versions.contains own.offer.carrier.version12 &&
+    message == ⟨#[Tls.HandshakeType.hello_request.value.toUInt8, 0, 0, 0]⟩
 
 /-- Handshake messages of a record. "Implementations MUST NOT send zero-length fragments of Handshake types" (RFC 9846, 5.1),
 and one that comes "MUST terminate the connection with an "unexpected_message" alert" (RFC 9846, 5.4). -/
@@ -255,7 +278,8 @@ def Connection.takeHandshake (own : Connection) (content : Bytes) (ages : List N
       (andThen now fun own =>
         -- What is behind this message, for a key change has to end with it.
         let own := { own with pending := whole.extract (at_ + message.size) whole.size }
-        if message[0]? == some Tls.HandshakeType.key_update.value.toUInt8 && own.client.stage == .connected then
+        if own.client.ignores message then (own, .empty, [])
+        else if message[0]? == some Tls.HandshakeType.key_update.value.toUInt8 && own.client.stage == .connected then
           match (Handshake.codec own.client.hash.outputSize .X509).parse message with
           | .ok { variant := .key_update update, .. } => own.takeUpdate update.request_update
           | _ => own.fail .decode_error
@@ -298,7 +322,8 @@ def Connection.takeContent (own : Connection) (type : Tls.ContentType) (content 
 /-- One record. A `change_cipher_spec` of the single byte 1 without protection says nothing: "at any time after the first
 ClientHello message has been sent or received and before the peer's Finished message has been received" one "MUST simply drop it
 without further processing", and any other one is an unexpected message (RFC 9846, 5). Once there are keys, all others are
-protected. -/
+protected. Where a lower limit was agreed, one that is longer than it with the 16 bytes of a tag is an overflow "without
+decrypting the message" (RFC 6066, 4). -/
 def Connection.takeRecord (own : Connection) (record : RawRecord) (ages : List Nat) : Outcome :=
   if record.type == .change_cipher_spec then
     let isBefore := own.client.stage matches .hello _ | .extensions | .certificate _ | .verify | .finished
@@ -308,6 +333,7 @@ def Connection.takeRecord (own : Connection) (record : RawRecord) (ages : List N
         else own.takeContent record.type record.body ages
     | some (level, direction) =>
       if record.type != .application_data then own.fail .unexpected_message
+      else if own.ourLimit ≤ largestContent && own.ourLimit + 16 < record.body.size then own.fail .record_overflow
       else match direction.unseal record own.ourLimit with
         | .error why => own.fail why
         | .ok (direction, type, content) => { own with reads := some (level, direction) }.takeContent type content ages
@@ -315,7 +341,8 @@ def Connection.takeRecord (own : Connection) (record : RawRecord) (ages : List N
 /-- With more bytes of the transport. "Any data received after a closure alert has been received MUST be ignored" (RFC 9846,
 6.1). While the client waits for what is said of the certificates, or for its own, what comes is kept: "[o]nce a side has sent
 its Finished message and has received and validated the Finished message from its peer, it may begin to send and receive
-Application Data over the connection" (RFC 9846, 4.5.3). -/
+Application Data over the connection" (RFC 9846, 4.5.3). What comes behind the ServerHello of an older version is kept too, for
+whoever goes on with that. -/
 def Connection.received (own : Connection) (bytes : Bytes) (ages : List Nat := []) : Outcome :=
   let all := own.buffer ++ bytes
   go (all.size + 1) ({ own with buffer := .empty }, .empty, []) all
@@ -323,8 +350,8 @@ where
   go : Nat → Outcome → Bytes → Outcome
     | 0, now, _ => now
     | fuel + 1, now, rest =>
-      if now.1.isOver || now.1.isReadClosed then now
-      else if now.1.client.stage == .answer then ({ now.1 with buffer := rest }, now.2.1, now.2.2)
+      if now.1.client.stage == .answer || now.1.client.stage == .older then ({ now.1 with buffer := rest }, now.2.1, now.2.2)
+      else if now.1.isOver || now.1.isReadClosed then now
       else match readRecord now.1.reads.isSome now.1.choices.takesVersion rest with
         | none => ({ now.1 with buffer := rest }, now.2.1, now.2.2)
         | some (.error why, _) => andThen now (·.fail why)

@@ -1,0 +1,33 @@
+# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
+# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+2/1 f57479d137e79201 crypto
+3/1 3532efae89ef2b12 crypto
+3/10 f2274b842057b319 crypto
+3/11 4082098883eb248b crypto
+3/12 5df651b0b8b456e4 crypto
+3/13 38c3b2c45cb98913 crypto
+3/14 683e61dfd6665f2f crypto
+3/16 13371aa8955824e4 crypto
+3/17 abc9f775f30325e7 crypto
+3/18 583700e0a8a466ee crypto
+3/20 12b990ce8b92d5e5 crypto
+3/3 2c931e20517f777d crypto
+3/4 fe1efd3e1900a5c5 crypto
+3/5 7a66338731c5a6ad crypto
+3/7 9445f8a73347ee00 crypto
+3/8 9d2deb7dbd8d7185 crypto
+3/9 0c6715dd0094077d crypto
+4/1 9d1438043a7059dd crypto
+4/2 08eede5c4f54121b crypto
+4/3 fccd0ceae7fb12eb crypto
+4/4 3a628a1ef947fffa crypto
+4/5 4894dee3babf2c1c crypto
+4/6 b2858ae8209e0647 crypto
+5/1 9a290592a7cc275b crypto
+6.1/1 24d8cf10efa8aeb9 crypto
+6.1/2 f56f31e10d8cd226 crypto
+6.1/3 7c489e5d8540124c crypto
+6.2/1 331742f86e0c3c0d crypto
+6/1 6e7ab789bd570fcf crypto
+6/2 9868fb5ceab5cc84 crypto
+erratum_4694 4514b13445bcc56b crypto

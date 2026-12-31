@@ -2,7 +2,7 @@
 
 The network below Fetch: the bytes that a browser sends, and how it reads what comes back. HTTP/1.1, 2 and 3, QUIC, TLS, DNS, WebSocket, the transports of WebRTC, and cookies.
 
-**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And all of HTTP but version 3, as a client has it: requests and responses, HTTP/1.1, HTTP/2 with HPACK, structured fields, and the cache. And a client of TLS 1.3, with its records. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
+**What is here so far:** the messages of TLS and DTLS, 1.2 and 1.3, with those of the RFCs that add to them, Encrypted Client Hello and Certificate Transparency among them; and the packets and frames of QUIC, HTTP/2 and HTTP/3, with the streams and capsules of WebTransport; and the packets of SCTP that carry the data channels of WebRTC. The grammars of what is written as text: the fields of HTTP, addresses, the description of a session for WebRTC. And all of HTTP but version 3, as a client has it: requests and responses, HTTP/1.1, HTTP/2 with HPACK, structured fields, and the cache. And a client of TLS, 1.3 and 1.2, with its records. All of it is made from the RFCs' own definitions when you build. Nothing connects to anything yet.
 
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
@@ -212,7 +212,11 @@ def offer : Offer := { serverName := some "example.org".toUTF8, protocols := ["h
 
 What comes from the server goes into `received`. It gives the client's answers and its events: the certificates, for which it waits until you say `certified`, the protocol, data, tickets, and the end. `send` and `close` are for the application.
 
-**Not there yet:** the rest: TLS 1.2, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
+`Net.Tls.Connection.start` begins one for TLS 1.3 and 1.2, and goes on with what the server picks.
+
+**The same by a program.** `lean-web-net` has a client of TLS that is asked line by line, with JSON; `Net.Run.Tls` says what there is to ask for. `cargo xtask differential net/openssl` holds it to OpenSSL's server.
+
+**Not there yet:** the rest: DTLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 
 ## What is where
 

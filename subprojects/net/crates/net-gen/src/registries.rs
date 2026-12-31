@@ -37,9 +37,10 @@ const HTTP: &str = "Registries/Http";
 const HTTP2: &str = "Registries/Http2";
 const HPACK: &str = "Registries/Hpack";
 const TLS: &str = "Registries/Tls";
+const TLS12: &str = "Registries/Tls12";
 
 /// The modules, each with its namespace and what it has.
-const MODULES: [(&str, &str, &str); 4] = [
+const MODULES: [(&str, &str, &str); 5] = [
     (
         HTTP,
         "Net.Http.Registry",
@@ -55,6 +56,11 @@ const MODULES: [(&str, &str, &str); 4] = [
         TLS,
         "Net.Tls13",
         "In which messages of TLS 1.3 each extension may stand (RFC 9846, 4.3), and its groups over finite fields (RFC 7919).",
+    ),
+    (
+        TLS12,
+        "Net.Tls12.Registry",
+        "The cipher suites of TLS 1.2, with their ciphers and their MACs (RFC 5246, C).",
     ),
 ];
 
@@ -212,9 +218,9 @@ const CODES: [(&str, &str, &str, &str); 4] = [
 const SHOWS: [&str; 7] = ["rfc9110", "rfc9111", "rfc9112", "rfc5861", "rfc8246", "rfc9213", "rfc9218"];
 
 /// Every text that is read here.
-pub const SOURCES: [&str; 13] = [
+pub const SOURCES: [&str; 14] = [
     "rfc9110", "rfc9111", "rfc9112", "rfc5861", "rfc8246", "rfc9213", "rfc9218", "rfc9651", "rfc7541",
-    "rfc9113", "rfc8441", "rfc9846", "rfc7919",
+    "rfc9113", "rfc8441", "rfc9846", "rfc7919", "rfc5246",
 ];
 
 /// The names that begin the examples of fields.
@@ -472,6 +478,74 @@ fn suites(text: &mut Reading) -> Result<Definition> {
     let about = "The cipher suites of TLS 1.2 that HTTP/2 prohibits (RFC 9113, A).";
     let lean = format!("\n{}def prohibitedSuites : List String := {}\n", comment(about, 0), listed(&names));
     Ok(Definition { module: HTTP2, lean })
+}
+
+/// The cipher suites of TLS 1.2 with their parts, and the sizes of these.
+fn older_suites(text: &mut Reading) -> Result<Vec<Definition>> {
+    let head = text.example("§C", "Cipher Suite ")?;
+    ensure!(
+        head.text().split_whitespace().eq(["Cipher", "Suite", "Key", "Cipher", "Mac", "Exchange"]),
+        "§C has other columns: {}",
+        head.text()
+    );
+    let own = places(text, "C", |one| one.lines[0].starts_with("TLS_NULL_WITH_NULL_NULL "))?;
+    ensure!(own.len() == 1, "§C has {} lists of cipher suites", own.len());
+    let mut suites = Vec::new();
+    for line in text.example_at("§C", own[0])?.lines {
+        let cells: Vec<&str> = line.split_whitespace().collect();
+        ensure!(
+            cells.len() == 4 && cells[0].starts_with("TLS_"),
+            "`{line}` is no cipher suite with its parts"
+        );
+        suites.push(format!("({})", cells.into_iter().map(quoted).collect::<Vec<_>>().join(", ")));
+    }
+    let number = |cell: &String| -> Result<String> {
+        cell.parse::<u64>().map(|own| own.to_string()).with_context(|| format!("`{cell}` is no number"))
+    };
+    let ciphers = text.columns("§C", &["Cipher", "Type", "Key Material", "IV Size", "Block Size"])?;
+    let ciphers = ciphers.rows.iter().map(|row| {
+        let is_block = match row[1].as_str() {
+            "Block" => true,
+            "Stream" => false,
+            other => bail!("`{other}` is no type of a cipher"),
+        };
+        let block = if row[4] == "N/A" { "none".to_string() } else { format!("some {}", number(&row[4])?) };
+        Ok(format!("({}, {is_block}, {}, {}, {block})", quoted(&row[0]), number(&row[2])?, number(&row[3])?))
+    });
+    let ciphers: Vec<String> = ciphers.collect::<Result<_>>()?;
+    let macs = text.columns("§C", &["MAC", "Algorithm", "mac_length", "mac_key_length"])?;
+    let macs = macs.rows.iter().map(|row| {
+        Ok(format!("({}, {}, {}, {})", quoted(&row[0]), quoted(&row[1]), number(&row[2])?, number(&row[3])?))
+    });
+    let macs: Vec<String> = macs.collect::<Result<_>>()?;
+    let definition = |about: &str, name: &str, of: &str, rows: &[String]| Definition {
+        module: TLS12,
+        lean: format!(
+            "\n{}def {name} : List ({of}) := {}\n",
+            comment(&format!("{about} (RFC 5246, C)."), 0),
+            listed(rows)
+        ),
+    };
+    Ok(vec![
+        definition(
+            "The cipher suites: each with its key exchange, its cipher and its MAC",
+            "suites",
+            "String × String × String × String",
+            &suites,
+        ),
+        definition(
+            "The ciphers: whether one works on blocks, how many bytes its key and its initialization vector have, and how many a block",
+            "ciphersOfSuites",
+            "String × Bool × Nat × Nat × Option Nat",
+            &ciphers,
+        ),
+        definition(
+            "The MACs: the algorithm, how many bytes one has, and how many its key",
+            "macsOfSuites",
+            "String × String × Nat × Nat",
+            &macs,
+        ),
+    ])
 }
 
 /// The groups of RFC 7919, each with its name, its number in the registry, its generator and its prime.
@@ -796,6 +870,7 @@ pub fn read(name: &'static str, text: &mut Reading) -> Result<Said> {
         }
         "rfc9113" => said.definitions.push(suites(text)?),
         "rfc7919" => said.definitions.push(finite_fields(text)?),
+        "rfc5246" => said.definitions.extend(older_suites(text)?),
         _ => {}
     }
     Ok(said)

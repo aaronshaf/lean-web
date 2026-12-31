@@ -1,0 +1,63 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+2/1 out it says how standards are to be written
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+3/1 head
+  The following cipher suites use the new authenticated encryption modes
+3/3 Net.Tls12.ciphers
+  These cipher suites use the AES-GCM authenticated encryption with
+3/4 reader
+  Note that each of these AEAD algorithms uses a 128-bit authentication tag
+3/5 Net.Tls12.Direction.nonce
+  The "nonce" SHALL be 12 bytes long consisting of two parts as follows:
+3/7 Net.Tls12.Direction.nonce
+  The salt is the "implicit" part of the nonce and is not sent in the
+3/8 Net.Tls12.Direction.nonce
+  Instead, the salt is generated as part of the handshake process: it is
+3/9 Net.Tls12.ciphers
+  The salt length (SecurityParameters.fixed_iv_length) is 4 octets.
+3/10 Net.Tls12.Direction.seal
+  The nonce_explicit is the "explicit" part of the nonce.
+3/11 Net.Tls12.Direction.seal
+  It is chosen by the sender and is carried in each TLS record in the
+3/12 Net.Tls12.ciphers
+  The nonce_explicit length (SecurityParameters.record_iv_length) is 8
+3/13 Net.Tls12.Direction.seal
+  Each value of the nonce_explicit MUST be distinct for each distinct
+3/14 reader
+  Failure to meet this uniqueness requirement can significantly degrade
+3/16 Net.Tls12.Suite.named
+  The RSA, DHE_RSA, DH_RSA, DHE_DSS, DH_DSS, and DH_anon key exchanges are
+3/17 head
+  The Pseudo Random Function (PRF) algorithms SHALL be as follows:
+3/18 Net.Tls12.hashes
+  For cipher suites ending with _SHA256, the PRF is the TLS PRF [RFC5246]
+3/20 Net.Tls12.Direction.unseal
+  Implementations MUST send TLS Alert bad_record_mac for all types of
+4/1 reader
+  These cipher suites make use of the authenticated encryption with
+4/2 Net.Tls13.Offer.isValid
+  They MUST NOT be negotiated in older versions of TLS.
+4/3 Net.Tls13.Offer.isValid
+  Clients MUST NOT offer these cipher suites if they do not offer TLS 1.2
+4/4 out what a server does is a choice
+  Servers that select an earlier version of TLS MUST NOT select one of
+4/5 reader
+  Because TLS has no way for the client to indicate that it supports TLS
+4/6 Net.Tls13.Client.older
+  Clients MUST check the TLS version and generate a fatal
+5/1 head
+  IANA has assigned the following values for the cipher suites defined in
+6/1 reader
+  The security considerations in [RFC5246] apply to this document as well.
+6/2 reader
+  The remainder of this section describes security considerations specific
+6.1/1 reader
+  AES-GCM security requires that the counter is never reused.
+6.1/2 reader
+  The IV construction in Section 3 is designed to prevent counter reuse.
+6.1/3 reader
+  Implementers should also understand the practical considerations of IV
+6.2/1 Net.Tls12.Direction.seal
+  If multiple cryptographic processors are in use by the sender, then the
+erratum_4694 Net.Tls12.Direction.nonce

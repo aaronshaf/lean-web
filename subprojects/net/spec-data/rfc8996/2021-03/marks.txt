@@ -1,0 +1,42 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+4/1 Net.Tls13.Client.older
+  TLS 1.0 MUST NOT be used.
+4/2 Net.Tls13.Client.older
+  Negotiation of TLS 1.0 from any version of TLS MUST NOT be permitted.
+4/3 reader
+  Any other version of TLS is more secure than TLS 1.0.
+4/4 reader
+  While TLS 1.0 can be configured to prevent some types of interception,
+4/6 out what a server does is a choice
+  Similarly, servers MUST NOT send a ServerHello with
+4/7 Net.Tls13.Client.older
+  Any party receiving a Hello message with the protocol version set to
+4/8 reader
+  Historically, TLS specifications were not clear on what the record layer
+4/9 reader
+  Appendix E of [RFC5246] notes that TLSPlaintext.version could be selected
+4/10 out what a server does is a choice
+  That guidance is still applicable; therefore, TLS servers MUST accept any
+5/1 Net.Tls13.Client.older
+  TLS 1.1 MUST NOT be used.
+5/2 Net.Tls13.Client.older
+  Negotiation of TLS 1.1 from any version of TLS MUST NOT be permitted.
+5/3 Net.Tls13.Client.older
+  Pragmatically, clients MUST NOT send a ClientHello with
+5/4 out what a server does is a choice
+  Similarly, servers MUST NOT send a ServerHello with
+5/5 Net.Tls13.Client.older
+  Any party receiving a Hello message with the protocol version set to
+5/6 reader
+  Any newer version of TLS is more secure than TLS 1.1.
+5/7 reader
+  While TLS 1.1 can be configured to prevent some types of interception,
+5/8 reader
+  Support for TLS 1.1 is dwindling in libraries and will impact security
+5/9 reader
+  Historically, TLS specifications were not clear on what the record layer
+5/10 reader
+  Appendix E of [RFC5246] notes that TLSPlaintext.version could be selected
+5/11 out what a server does is a choice
+  That guidance is still applicable; therefore, TLS servers MUST accept any

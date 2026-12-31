@@ -1,5 +1,6 @@
 import Net.Http.Conditional
 import Net.Http.Uri
+import Net.Tls.Name
 
 /-!
 # What a client does with its requests and responses
@@ -319,6 +320,9 @@ inductive Reference where
   | name (host : Bytes)
   /-- "A reference identity of IP-ID contains the decoded bytes of the IP address" (RFC 9110, 4.3.5). -/
   | address (bytes : Bytes)
+  /-- An address in brackets that is not of version 6: "Use of IP-ID is not defined for any other IP version" (RFC 9110, 4.3.5).
+  It is no name either, so no certificate is for it. -/
+  | literal (host : Bytes)
 deriving DecidableEq, Repr
 
 /-- The bytes of `IPv4address` (RFC 3986, 3.2.2). -/
@@ -364,13 +368,14 @@ def addressOf6 (host : Bytes) : Option Bytes := do
     return ⟨(before ++ List.replicate (16 - before.length - behind.length) 0 ++ behind).toArray⟩
 
 /-- The identity of the host of an address: "An IP version 4 address uses the "IPv4address" ABNF rule, and an IP version 6
-address uses the "IP-literal" production with the "IPv6address" option" (RFC 9110, 4.3.5). "Use of IP-ID is not defined for any
-other IP version." -/
+address uses the "IP-literal" production with the "IPv6address" option" (RFC 9110, 4.3.5). What else is in brackets is a
+literal without an identity. -/
 def Reference.of (host : Bytes) : Reference :=
   let inside : Bytes := ⟨((host.toList.drop 1).dropLast).toArray⟩
-  match if host.toList.head? == some 0x5b then addressOf6 inside else addressOf4 host with
+  let isLiteral := host[0]? == some 0x5b
+  match if isLiteral then addressOf6 inside else addressOf4 host with
   | some bytes => .address bytes
-  | none => .name (lower host)
+  | none => if isLiteral then .literal host else .name (lower host)
 
 /-- Whether a certificate is for a host: an address when it "is identical to an iPAddress value of the subjectAltName extension
 of the certificate" (RFC 9110, 4.3.5), a name by the rules of its own text, `isNamed` (RFC 9525, 6). -/
@@ -378,6 +383,7 @@ def Reference.matches (isNamed : (pattern host : Bytes) → Bool) (own : Referen
   match own with
   | .name host => identities.names.any (isNamed · host)
   | .address bytes => identities.addresses.contains bytes
+  | .literal _ => false
 
 /-- What a client knows of a connection when it asks whether an address can be asked for there. -/
 structure Peer where
@@ -510,6 +516,22 @@ def Route.of (proxyFor : Uri → Option Origin) (uri : Uri) (needsTunnel : Bool 
   return match proxyFor uri with
     | none => .direct origin
     | some at_ => if needsTunnel || origin.scheme == "https".toUTF8 then .tunnel at_ origin else .proxy at_
+
+/-- What a client says of a server in the handshake of TLS, where its host is a name and no address. -/
+def Reference.hostName? : Reference → Option Bytes
+  | .name own => Tls.hostName? own false
+  | .address own | .literal own => Tls.hostName? own true
+
+/-- The names that go into `server_name` on this way, one for each connection of TLS, and that with a proxy first; `none` for a
+host that is an address. Behind `CONNECT` it is the host that was asked for there: "If an application negotiates a server name
+using an application protocol and then upgrades to TLS, and if a server_name extension is sent, then the extension SHOULD
+contain the same name that was negotiated in the application protocol" (RFC 6066, 3). -/
+def Route.serverNames (own : Route) : List (Option Bytes) :=
+  let all := match own with
+    | .direct to => [to]
+    | .proxy at_ => [at_]
+    | .tunnel at_ to => [at_, to]
+  (all.filter (·.scheme == "https".toUTF8)).map fun origin => (Reference.of origin.host).hostName?
 
 /-- What a client lets out of itself. Each is a setting of whoever runs it. -/
 structure Disclosure where
