@@ -1,0 +1,208 @@
+# What is said by hand about H.264's words (spec 068 FR9, FR21), by section and unit, as `../readings.txt` says it about AV1's. Besides:
+#   A place is that of a unit: the text's sentences, formulas and tables are counted together, and a reading of a sentence is one of all of its paragraph.
+#   behind <section> <section>                                    the variables of the first follow from the elements of the syntax table of the second
+#   after <section> <paragraphs> <function> <name>                what a function does behind each place where a name gets its value, or behind each call
+#   calls <section> <table> <column> <column> <name>              a function that calls for each value of an element what the table says
+#   gives <function> <parameter>                                  what the function writes to this number stays with who calls it
+#   reads <words> => <words>                                      a wording that means another one
+
+# What follows from a condition, and which slices are meant
+reads , @a and @b are both equal to $c => , @a and @b are set equal to $c
+reads current slice is a @a , @b , or @c slice => slice_type is equal to @a , @b , or @c
+reads the current slice is a @a slice => slice_type is equal to @a
+reads the slice_type => slice_type
+
+# Functions (5.7)
+defines 5.7 14
+  Clip3( x, y, z ) {
+    return z < x ? x : z > y ? y : z
+  }
+defines 5.7 20
+  InverseRasterScan( a, b, c, d, e ) {
+    return e == 0 ? ( a % ( d / b ) ) * b : ( a / ( d / b ) ) * c
+  }
+# The least number of bits that so many values need, which is Ceil( Log2( n ) ).
+defines 5.7 9
+  bits_for( n ) {
+    bits = 0
+    while ( ( 1 << bits ) < n )
+      bits++
+    return bits
+  }
+
+# Formats (6.2)
+behind 6.2 7.3.2.1.1
+
+# Functions of syntax, and descriptors (7.2). The input is a NAL unit, and then its RBSP, with so many bytes.
+given Input_Size 0
+defines 7.2 3
+  byte_aligned( ) {
+    return get_position( ) % 8 == 0
+  }
+defines 7.2 4-5
+defines 7.2 9
+  more_rbsp_data( ) {
+    last = 8 * Input_Size - 1
+    while ( last > get_position( ) && !bit_at( last ) )
+      last--
+    return last > get_position( )
+  }
+defines 7.2 10-11,13-14
+defines 7.2 16
+  more_rbsp_trailing_data( ) {
+    return get_position( ) < 8 * Input_Size
+  }
+defines 7.2 17-18
+defines 7.2 19
+  next_bits( n ) {
+    value = 0
+    if ( get_position( ) + n <= 8 * Input_Size )
+      for ( i = 0; i < n; i++ )
+        value = 2 * value + bit_at( get_position( ) + i )
+    return value
+  }
+defines 7.2 21
+  read_bits( n ) {
+    value = 0
+    for ( i = 0; i < n; i++ )
+      value = 2 * value + read_bit( )
+    return value
+  }
+
+# NAL units (7.4.1)
+calls 7.4.1 28 1 2 rbsp
+
+# How long an element is that has as many bits as others say (7.4.2.2, 7.4.3)
+defines 7.4.2.2 37
+  bits_of_slice_group_id( i ) {
+    return bits_for( num_slice_groups_minus1 + 1 )
+  }
+defines 7.4.3 21
+  bits_of_frame_num( ) {
+    return log2_max_frame_num_minus4 + 4
+  }
+defines 7.4.3 78
+  bits_of_pic_order_cnt_lsb( ) {
+    return log2_max_pic_order_cnt_lsb_minus4 + 4
+  }
+# The quotient is not cut to a whole number, and so many bits have the least power of two that is not below it and one more.
+defines 7.4.3 160
+  bits_of_slice_group_change_cycle( ) {
+    return bits_for( ( PicSizeInMapUnits + SliceGroupChangeRate - 1 ) / SliceGroupChangeRate + 1 )
+  }
+defines 7.4.3 161
+
+# Scaling lists (7.4.2.1.1, 7.4.2.1.1.1, 7.4.2.2, Table 7-2): the first six have 16 numbers, and the others 64. The lists of a sequence are there until those of a picture
+# take their places, one after the other, and so the second set of rules changes nothing where it says that one is that of the sequence.
+gives scaling_list useDefaultScalingMatrixFlag
+defines 7.4.2.1.1 64
+  use_default_list( i ) {
+    if ( i < 6 )
+      ScalingList4x4[ i ] = i < 3 ? Default_4x4_Intra : Default_4x4_Inter
+    else
+      ScalingList8x8[ i - 6 ] = i % 2 == 0 ? Default_8x8_Intra : Default_8x8_Inter
+  }
+  use_list_before( i ) {
+    if ( i < 6 )
+      ScalingList4x4[ i ] = ScalingList4x4[ i - 1 ]
+    else
+      ScalingList8x8[ i - 6 ] = ScalingList8x8[ i - 8 ]
+  }
+  is_first_list( i ) {
+    return i == 0 || i == 3 || i == 6 || i == 7
+  }
+after 7.4.2.1.1 59 seq_parameter_set_data seq_scaling_matrix_present_flag
+  if ( !seq_scaling_matrix_present_flag ) {
+    for ( i = 0; i < 6; i++ )
+      ScalingList4x4[ i ] = Flat_4x4_16
+    for ( i = 0; i < 6; i++ )
+      ScalingList8x8[ i ] = Flat_8x8_16
+  }
+after 7.4.2.1.1 65 seq_parameter_set_data seq_scaling_list_present_flag
+  if ( !seq_scaling_list_present_flag[ i ] ) {
+    if ( is_first_list( i ) )
+      use_default_list( i )
+    else
+      use_list_before( i )
+  }
+after 7.4.2.1.1.1 3 seq_parameter_set_data UseDefaultScalingMatrix4x4Flag
+  if ( UseDefaultScalingMatrix4x4Flag[ i ] )
+    use_default_list( i )
+after 7.4.2.1.1.1 3 seq_parameter_set_data UseDefaultScalingMatrix8x8Flag
+  if ( UseDefaultScalingMatrix8x8Flag[ i - 6 ] )
+    use_default_list( i )
+after 7.4.2.1.1.1 3 pic_parameter_set_rbsp UseDefaultScalingMatrix4x4Flag
+  if ( UseDefaultScalingMatrix4x4Flag[ i ] )
+    use_default_list( i )
+after 7.4.2.1.1.1 3 pic_parameter_set_rbsp UseDefaultScalingMatrix8x8Flag
+  if ( UseDefaultScalingMatrix8x8Flag[ i - 6 ] )
+    use_default_list( i )
+after 7.4.2.2 62-64 pic_parameter_set_rbsp pic_scaling_list_present_flag
+  if ( !pic_scaling_list_present_flag[ i ] ) {
+    if ( !is_first_list( i ) )
+      use_list_before( i )
+    else if ( !seq_scaling_matrix_present_flag )
+      use_default_list( i )
+  }
+
+# Slices (7.4.3)
+infers 7.4.3 84 delta_pic_order_cnt_bottom 0
+
+# Weights of the second list are as those of the first one (7.4.3.2)
+after 7.4.3.2 19 pred_weight_table luma_weight_l_flag[1]
+  if ( !luma_weight_l_flag[ 1 ] ) {
+    luma_weight_l[ 1 ][ i ] = 1 << luma_log2_weight_denom
+    luma_offset_l[ 1 ][ i ] = 0
+  }
+after 7.4.3.2 19 pred_weight_table chroma_weight_l_flag[1]
+  if ( !chroma_weight_l_flag[ 1 ] ) {
+    for ( j = 0; j < 2; j++ ) {
+      chroma_weight_l[ 1 ][ i ][ j ] = 1 << chroma_log2_weight_denom
+      chroma_offset_l[ 1 ][ i ][ j ] = 0
+    }
+  }
+
+# Exp-Golomb codes (9.1)
+defines 9.1 5
+  code_num( ) {
+    leadingZeroBits = -1
+    for ( b = 0; !b; leadingZeroBits++ )
+      b = read_bits( 1 )
+    return ( 1 << leadingZeroBits ) - 1 + read_bits( leadingZeroBits )
+  }
+defines 9.1 21
+  ue( ) {
+    return code_num( )
+  }
+defines 9.1 22
+  se( ) {
+    return signed_code( code_num( ) )
+  }
+defines 9.1.1 3
+  signed_code( k ) {
+    return k % 2 == 1 ? ( k + 1 ) / 2 : -( k / 2 )
+  }
+
+# What the color of a picture means is for who shows it (E.2.1)
+apart E.2.1
+
+# Formulas under a sentence that says what an element is for
+head 7.4.2.2 31
+head 7.4.3 133,140
+
+# What these say of codes stands in the functions above, and each is called where an element has such a descriptor.
+other 9.1
+other 9.1.1
+
+# The picture parameter set that a slice refers to, the third number of its header, and the sequence parameter set to which that refers, its second one (7.4.1.2.1)
+defines 7.4.1.2.1 17
+  sequence_of_picture( ) {
+    own = ue( )
+    return ue( )
+  }
+defines 7.4.1.2.1 7
+  picture_of_slice( ) {
+    address = ue( )
+    type = ue( )
+    return ue( )
+  }

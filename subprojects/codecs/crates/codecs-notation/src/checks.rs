@@ -206,7 +206,7 @@ fn below<'a>(lines: &mut Peekable<impl Iterator<Item = (usize, &'a str)>>) -> St
 }
 
 /// Whether a statement gives a variable or an element with this name a value.
-fn gives(step: &Stmt, name: &str) -> bool {
+pub fn gives(step: &Stmt, name: &str) -> bool {
     match step {
         Stmt::Set(to, ..) | Stmt::Read(to, _) | Stmt::Copy(to, _) => to.base() == Some(name),
         Stmt::Invoke(_, _, outputs) => outputs.iter().any(|own| own.to.base() == Some(name)),
@@ -215,7 +215,7 @@ fn gives(step: &Stmt, name: &str) -> bool {
 }
 
 /// Put a statement before or behind each one that is meant. Gives how many there were.
-fn put(all: &mut Vec<Stmt>, said: &Stmt, is_it: &dyn Fn(&Stmt) -> bool, before: bool) -> usize {
+pub fn put(all: &mut Vec<Stmt>, said: &Stmt, is_it: &dyn Fn(&Stmt) -> bool, before: bool) -> usize {
     let mut count = 0;
     let mut at = 0;
     while at < all.len() {

@@ -103,6 +103,7 @@ dependencies = [
  "codecs-notation",
  "conformance",
  "pdf-text",
+ "processors",
  "serde_json",
 ]
 

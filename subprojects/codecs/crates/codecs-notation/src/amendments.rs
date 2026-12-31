@@ -86,7 +86,13 @@ mod tests {
         ] {
             assert_eq!(of(none), None, "{none}");
         }
-        let block = |source: &str| Block { kind: Kind::Prose, line: 1, depth: 0, source: source.to_string() };
+        let block = |source: &str| Block {
+            kind: Kind::Prose,
+            line: 1,
+            depth: 0,
+            source: source.to_string(),
+            units: None,
+        };
         let foreword = Section {
             number: String::new(),
             title: "Foreword".into(),

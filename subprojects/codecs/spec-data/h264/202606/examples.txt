@@ -1,0 +1,699 @@
+asked ffmpeg 9.1
+# The headers of H.264 (spec 006 FR17): for each sentence that says what must be, headers that keep to it and others that do not, on either side of where the answer
+# changes. A stream is a sequence parameter set, a picture parameter set and a slice whose data nobody reads. What is asked for is what elements are behind the last unit.
+7.4.1/11
+  {"headers":"h264","stream":"0000012742000ada79","elements":["nal_unit_type","level_idc"]}
+    ffmpeg {"level_idc":10,"nal_unit_type":7}
+  {"headers":"h264","stream":"000001a742000ada79","elements":["nal_unit_type","level_idc"]}
+    ffmpeg {"error":"no unit is read"}
+7.4.1/27
+  {"headers":"h264","stream":"0000012742000bda790000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742000bda790000012e800000800000012742001fda79","elements":["level_idc"]}
+    text {"level_idc":11}
+    ffmpeg {"level_idc":31}
+7.4.1/29
+  {"headers":"h264","stream":"0000012742000bda790000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742000bda790000013342c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+7.4.1/30
+  {"headers":"h264","stream":"0000012742000bda790000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742000bda790000012f42c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+  {"headers":"h264","stream":"0000012742000bda790000013442c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+7.4.1/31
+  {"headers":"h264","stream":"0000012742000bda790000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742000bda790000012042c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+  {"headers":"h264","stream":"0000012742000bda790000013842c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+  {"headers":"h264","stream":"0000012742000bda790000013f42c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+7.4.1/35
+  {"headers":"h264","stream":"0000012742000bda790000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742000bda790000013142c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+  {"headers":"h264","stream":"0000012742000bda790000013642c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+  {"headers":"h264","stream":"0000012742000bda790000013742c01fc0","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+7.4.1/69
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032040","elements":["num_units_in_tick","time_scale"]}
+    ffmpeg {"num_units_in_tick":1,"time_scale":50}
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000004032040","elements":["num_units_in_tick","time_scale"]}
+    ffmpeg {"error":"Invalid ue-golomb code at cpb_size_value_minus1[i]: bitstream ended."}
+7.4.1/74
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032040","elements":["num_units_in_tick","time_scale"]}
+    ffmpeg {"num_units_in_tick":1,"time_scale":50}
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000004032040","elements":["num_units_in_tick","time_scale"]}
+    ffmpeg {"error":"Invalid ue-golomb code at cpb_size_value_minus1[i]: bitstream ended."}
+7.4.1.2.1/9
+  {"headers":"h264","stream":"0000012742000ada7900000128ce388000000125888435ac","elements":["pic_parameter_set_id","slice_qp_delta"]}
+    ffmpeg {"pic_parameter_set_id":0,"slice_qp_delta":3}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce38800000012588410d6b","elements":["pic_parameter_set_id","slice_qp_delta"]}
+    ffmpeg {"error":"PPS id 1 not available."}
+  {"headers":"h264","stream":"0000012742000ada7900000128538e200000012588410d6b","elements":["pic_parameter_set_id","slice_qp_delta"]}
+    ffmpeg {"pic_parameter_set_id":1,"slice_qp_delta":3}
+7.4.1.2.1/19
+  {"headers":"h264","stream":"0000012742000a569e4000000128a38e2000000125888435ac","elements":["slice_qp_delta"]}
+    ffmpeg {"slice_qp_delta":3}
+  {"headers":"h264","stream":"0000012742000ada7900000128a38e2000000125888435ac","elements":["slice_qp_delta"]}
+    ffmpeg {"error":"SPS id 1 not available."}
+7.4.1.2.1/34
+  {"headers":"h264","stream":"0000012742000ada790000012742000a4da79000000128ce38800000012588ac35ac","elements":["frame_num","idr_pic_id"]}
+    ffmpeg {"frame_num":5,"idr_pic_id":0}
+  {"headers":"h264","stream":"0000012742000ada790000012742000a4da79000000128a38e200000012588ac35ac","elements":["frame_num","idr_pic_id"]}
+    ffmpeg {"frame_num":22,"idr_pic_id":12}
+7.4.2.1.1/27
+  {"headers":"h264","stream":"0000012742000ada79","elements":["level_idc"]}
+    ffmpeg {"level_idc":10}
+  {"headers":"h264","stream":"0000012742010ada79","elements":["level_idc"]}
+    ffmpeg {"error":"reserved_zero_2bits out of range: 1, but must be in [0,0]."}
+7.4.2.1.1/31
+  {"headers":"h264","stream":"0000012742000a04169e40","elements":["seq_parameter_set_id"]}
+    ffmpeg {"seq_parameter_set_id":31}
+  {"headers":"h264","stream":"0000012742000a04369e40","elements":["seq_parameter_set_id"]}
+    ffmpeg {"error":"seq_parameter_set_id out of range: 32, but must be in [0,31]."}
+7.4.2.1.1/34
+  {"headers":"h264","stream":"0000012764001e91969e40","elements":["chroma_format_idc"]}
+    ffmpeg {"chroma_format_idc":3}
+  {"headers":"h264","stream":"0000012764001e972d3c80","elements":["chroma_format_idc"]}
+    ffmpeg {"error":"chroma_format_idc out of range: 4, but must be in [0,3]."}
+7.4.2.1.1/35
+  {"headers":"h264","stream":"0000012742000ada79","elements":["chroma_format_idc"]}
+    ffmpeg {"chroma_format_idc":1}
+  {"headers":"h264","stream":"0000012764000af2d3c8","elements":["chroma_format_idc"]}
+    ffmpeg {"chroma_format_idc":0}
+7.4.2.1.1/37
+  {"headers":"h264","stream":"0000012764001ebcb4f2","elements":["separate_colour_plane_flag"]}
+    ffmpeg {"separate_colour_plane_flag":0}
+  {"headers":"h264","stream":"0000012764001e93969e40","elements":["separate_colour_plane_flag"]}
+    ffmpeg {"separate_colour_plane_flag":1}
+7.4.2.1.1/48
+  {"headers":"h264","stream":"0000012742000ada79","elements":["bit_depth_luma_minus8"]}
+    ffmpeg {"bit_depth_luma_minus8":0}
+  {"headers":"h264","stream":"0000012764000aa3cb4f20","elements":["bit_depth_luma_minus8"]}
+    ffmpeg {"bit_depth_luma_minus8":6}
+  {"headers":"h264","stream":"0000012764000aa112d3c8","elements":["bit_depth_luma_minus8"]}
+    ffmpeg {"error":"bit_depth_luma_minus8 out of range: 7, but must be in [0,6]."}
+7.4.2.1.1/52
+  {"headers":"h264","stream":"0000012742000ada79","elements":["bit_depth_chroma_minus8"]}
+    ffmpeg {"bit_depth_chroma_minus8":0}
+  {"headers":"h264","stream":"0000012764000aa9cb4f20","elements":["bit_depth_chroma_minus8"]}
+    ffmpeg {"bit_depth_chroma_minus8":6}
+  {"headers":"h264","stream":"0000012764000aa882d3c8","elements":["bit_depth_chroma_minus8"]}
+    ffmpeg {"error":"bit_depth_chroma_minus8 out of range: 7, but must be in [0,6]."}
+7.4.2.1.1/58
+  {"headers":"h264","stream":"0000012742000ada79","elements":["qpprime_y_zero_transform_bypass_flag"]}
+    ffmpeg {"qpprime_y_zero_transform_bypass_flag":0}
+  {"headers":"h264","stream":"0000012764000aaeb4f2","elements":["qpprime_y_zero_transform_bypass_flag"]}
+    ffmpeg {"qpprime_y_zero_transform_bypass_flag":1}
+7.4.2.1.1/59
+  {"headers":"h264","stream":"0000012764001eacb4f2","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":16,"ScalingList4x4[0][15]":16,"ScalingList4x4[2][5]":16,"ScalingList4x4[3][0]":16,"ScalingList4x4[5][15]":16,"ScalingList8x8[0][0]":16,"ScalingList8x8[1][63]":16}
+  {"headers":"h264","stream":"0000012764001ead00b4f2","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":6,"ScalingList4x4[0][15]":42,"ScalingList4x4[2][5]":20,"ScalingList4x4[3][0]":10,"ScalingList4x4[5][15]":34,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+  {"headers":"h264","stream":"0000012764001ead8afffe02d3c8","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":13,"ScalingList4x4[0][15]":13,"ScalingList4x4[2][5]":13,"ScalingList4x4[3][0]":10,"ScalingList4x4[5][15]":34,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+7.4.2.1.1/60
+  {"headers":"h264","stream":"0000012742000ada79","elements":["seq_scaling_matrix_present_flag"]}
+    ffmpeg {"seq_scaling_matrix_present_flag":0}
+  {"headers":"h264","stream":"0000012764000aad00b4f2","elements":["seq_scaling_matrix_present_flag"]}
+    ffmpeg {"seq_scaling_matrix_present_flag":1}
+7.4.2.1.1/64
+  {"headers":"h264","stream":"0000012764001ead425fffc0b4f2","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":6,"ScalingList4x4[0][15]":42,"ScalingList4x4[2][5]":17,"ScalingList4x4[3][0]":10,"ScalingList4x4[5][15]":34,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+  {"headers":"h264","stream":"0000012764001ead1051fffc5ffffffffffffffffb4f20","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":6,"ScalingList4x4[0][15]":42,"ScalingList4x4[2][5]":20,"ScalingList4x4[3][0]":28,"ScalingList4x4[5][15]":28,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":7}
+7.4.2.1.1/78
+  {"headers":"h264","stream":"0000012742000a8d69e4","elements":["log2_max_frame_num_minus4"]}
+    ffmpeg {"log2_max_frame_num_minus4":12}
+  {"headers":"h264","stream":"0000012742000a8e69e4","elements":["log2_max_frame_num_minus4"]}
+    ffmpeg {"error":"log2_max_frame_num_minus4 out of range: 13, but must be in [0,12]."}
+7.4.2.1.1/80
+  {"headers":"h264","stream":"0000012742000ada79","elements":["pic_order_cnt_type"]}
+    ffmpeg {"pic_order_cnt_type":2}
+  {"headers":"h264","stream":"0000012742000ac89e40","elements":["pic_order_cnt_type"]}
+    ffmpeg {"error":"pic_order_cnt_type out of range: 3, but must be in [0,2]."}
+7.4.2.1.1/87
+  {"headers":"h264","stream":"0000012742000ae353c8","elements":["log2_max_pic_order_cnt_lsb_minus4"]}
+    ffmpeg {"log2_max_pic_order_cnt_lsb_minus4":12}
+  {"headers":"h264","stream":"0000012742000ae393c8","elements":["log2_max_pic_order_cnt_lsb_minus4"]}
+    ffmpeg {"error":"log2_max_pic_order_cnt_lsb_minus4 out of range: 13, but must be in [0,12]."}
+7.4.2.1.1/90
+  {"headers":"h264","stream":"0000012742000ad00000030007fffffff69e40","elements":["offset_for_non_ref_pic"]}
+    ffmpeg {"offset_for_non_ref_pic":2147483647}
+  {"headers":"h264","stream":"0000012742000ad00000030007fffffffe9e40","elements":["offset_for_non_ref_pic"]}
+    ffmpeg {"offset_for_non_ref_pic":-2147483647}
+  {"headers":"h264","stream":"0000012742000ad000000300020000030003a790","elements":["offset_for_non_ref_pic"]}
+    ffmpeg {"error":"Invalid se-golomb code at offset_for_non_ref_pic: more than 31 zeroes."}
+7.4.2.1.1/92
+  {"headers":"h264","stream":"0000012742000ad20000030003fffffffa9e40","elements":["offset_for_top_to_bottom_field"]}
+    ffmpeg {"offset_for_top_to_bottom_field":2147483647}
+  {"headers":"h264","stream":"0000012742000ad20000030003fffffffe9e40","elements":["offset_for_top_to_bottom_field"]}
+    ffmpeg {"offset_for_top_to_bottom_field":-2147483647}
+  {"headers":"h264","stream":"0000012742000ad200000300010000030001a790","elements":["offset_for_top_to_bottom_field"]}
+    ffmpeg {"error":"Invalid se-golomb code at offset_for_top_to_bottom_field: more than 31 zeroes."}
+7.4.2.1.1/94
+  {"headers":"h264","stream":"0000012742000ad300807fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4f20","elements":["num_ref_frames_in_pic_order_cnt_cycle"]}
+    ffmpeg {"num_ref_frames_in_pic_order_cnt_cycle":255}
+  {"headers":"h264","stream":"0000012742000ad30080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa790","elements":["num_ref_frames_in_pic_order_cnt_cycle"]}
+    ffmpeg {"error":"num_ref_frames_in_pic_order_cnt_cycle out of range: 256, but must be in [0,255]."}
+7.4.2.1.1/96
+  {"headers":"h264","stream":"0000012742000ad370000003001fffffffc9e4","elements":["offset_for_ref_frame[1]"]}
+    ffmpeg {"offset_for_ref_frame[1]":2147483647}
+  {"headers":"h264","stream":"0000012742000ad370000003001fffffffe9e4","elements":["offset_for_ref_frame[1]"]}
+    ffmpeg {"offset_for_ref_frame[1]":-2147483647}
+  {"headers":"h264","stream":"0000012742000ad3700000030008000003000a79","elements":["offset_for_ref_frame[1]"]}
+    ffmpeg {"error":"Invalid se-golomb code at offset_for_ref_frame[i]: more than 31 zeroes."}
+7.4.2.1.1/121
+  {"headers":"h264","stream":"0000012742000ada79","elements":["mb_adaptive_frame_field_flag"]}
+    ffmpeg {"mb_adaptive_frame_field_flag":0}
+  {"headers":"h264","stream":"0000012742000ada6c80","elements":["mb_adaptive_frame_field_flag"]}
+    ffmpeg {"mb_adaptive_frame_field_flag":1}
+7.4.2.1.1/123
+  {"headers":"h264","stream":"0000012742000ada6480","elements":["direct_8x8_inference_flag"]}
+    ffmpeg {"direct_8x8_inference_flag":1}
+  {"headers":"h264","stream":"0000012742000ada6080","elements":["direct_8x8_inference_flag"]}
+    text {"error":"for fields it has to be 1"}
+    ffmpeg {"direct_8x8_inference_flag":0}
+  {"headers":"h264","stream":"0000012742000ada71","elements":["direct_8x8_inference_flag"]}
+    ffmpeg {"direct_8x8_inference_flag":0}
+7.4.2.1.1/135
+  {"headers":"h264","stream":"0000012742000ada1099","elements":["frame_crop_left_offset","frame_crop_right_offset","frame_crop_top_offset","frame_crop_bottom_offset"]}
+    ffmpeg {"frame_crop_bottom_offset":0,"frame_crop_left_offset":0,"frame_crop_right_offset":0,"frame_crop_top_offset":0}
+  {"headers":"h264","stream":"0000012742000ada109d3215","elements":["frame_crop_left_offset","frame_crop_right_offset","frame_crop_top_offset","frame_crop_bottom_offset"]}
+    ffmpeg {"frame_crop_bottom_offset":4,"frame_crop_left_offset":1,"frame_crop_right_offset":2,"frame_crop_top_offset":3}
+7.4.2.1.1.1/2
+  {"headers":"h264","stream":"0000012764001ead80fefffe02d3c8","elements":["ScalingList4x4[0][0]"]}
+    ffmpeg {"ScalingList4x4[0][0]":135}
+  {"headers":"h264","stream":"0000012764001ead80403fff80b4f2","elements":["ScalingList4x4[0][0]"]}
+    ffmpeg {"error":"delta_scale[i] out of range: 128, but must be in [-128,127]."}
+  {"headers":"h264","stream":"0000012764001ead80407fff80b4f2","elements":["ScalingList4x4[0][0]"]}
+    ffmpeg {"ScalingList4x4[0][0]":136}
+  {"headers":"h264","stream":"0000012764001ead8040ffff80b4f2","elements":["ScalingList4x4[0][0]"]}
+    ffmpeg {"error":"delta_scale[i] out of range: -129, but must be in [-128,127]."}
+7.4.2.1.1.1/3
+  {"headers":"h264","stream":"0000012764001ead08445a79","elements":["ScalingList4x4[4][0]","ScalingList4x4[4][15]"]}
+    ffmpeg {"ScalingList4x4[4][0]":10,"ScalingList4x4[4][15]":34}
+  {"headers":"h264","stream":"0000012764001ead08ffffe2d3c8","elements":["ScalingList4x4[4][0]","ScalingList4x4[4][15]"]}
+    ffmpeg {"ScalingList4x4[4][0]":1,"ScalingList4x4[4][15]":1}
+7.4.2.2/2
+  {"headers":"h264","stream":"0000012742000ada790000012800804e3880","elements":["pic_parameter_set_id"]}
+    ffmpeg {"pic_parameter_set_id":255}
+  {"headers":"h264","stream":"0000012742000ada79000001280080ce3880","elements":["pic_parameter_set_id"]}
+    ffmpeg {"error":"pic_parameter_set_id out of range: 256, but must be in [0,255]."}
+7.4.2.2/4
+  {"headers":"h264","stream":"0000012742000a04169e400000012882038e20","elements":["seq_parameter_set_id"]}
+    ffmpeg {"seq_parameter_set_id":31}
+  {"headers":"h264","stream":"0000012742000a04369e400000012882138e20","elements":["seq_parameter_set_id"]}
+    ffmpeg {"error":"seq_parameter_set_id out of range: 32, but must be in [0,31]."}
+7.4.2.2/13
+  {"headers":"h264","stream":"0000012742000ada11e400000128c4b1c4","elements":["slice_group_map_type"]}
+    ffmpeg {"slice_group_map_type":1}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c4231c40","elements":["slice_group_map_type"]}
+    ffmpeg {"error":"slice_group_map_type out of range: 7, but must be in [0,6]."}
+7.4.2.2/18
+  {"headers":"h264","stream":"0000012742000ada11e400000128c4471c40","elements":["num_slice_groups_minus1","slice_group_map_type"]}
+    ffmpeg {"num_slice_groups_minus1":1,"slice_group_map_type":3}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c6471c40","elements":["num_slice_groups_minus1","slice_group_map_type"]}
+    text {"error":"these types are for two groups"}
+    ffmpeg {"num_slice_groups_minus1":2,"slice_group_map_type":3}
+7.4.2.2/25
+  {"headers":"h264","stream":"0000012742000ada11e400000128c58cc710","elements":["run_length_minus1[1]"]}
+    ffmpeg {"run_length_minus1[1]":11}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c58dc710","elements":["run_length_minus1[1]"]}
+    ffmpeg {"error":"run_length_minus1[iGroup] out of range: 12, but must be in [0,11]."}
+7.4.2.2/33
+  {"headers":"h264","stream":"0000012742000ada11e400000128c450cc71","elements":["slice_group_change_rate_minus1"]}
+    ffmpeg {"slice_group_change_rate_minus1":11}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c450dc71","elements":["slice_group_change_rate_minus1"]}
+    ffmpeg {"error":"slice_group_change_rate_minus1 out of range: 12, but must be in [0,11]."}
+7.4.2.2/39
+  {"headers":"h264","stream":"0000012742000ada11e400000128c67180400018e2","elements":["num_slice_groups_minus1"]}
+    ffmpeg {"num_slice_groups_minus1":2}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c67180600018e2","elements":["num_slice_groups_minus1"]}
+    ffmpeg {"error":"slice_group_id[i] out of range: 3, but must be in [0,2]."}
+7.4.2.2/41
+  {"headers":"h264","stream":"0000012742000ada7900000128c8208e20","elements":["num_ref_idx_l0_default_active_minus1"]}
+    ffmpeg {"num_ref_idx_l0_default_active_minus1":31}
+  {"headers":"h264","stream":"0000012742000ada7900000128c8218e20","elements":["num_ref_idx_l0_default_active_minus1"]}
+    ffmpeg {"error":"num_ref_idx_l0_default_active_minus1 out of range: 32, but must be in [0,31]."}
+7.4.2.2/43
+  {"headers":"h264","stream":"0000012742000ada7900000128cc100e20","elements":["num_ref_idx_l1_default_active_minus1"]}
+    ffmpeg {"num_ref_idx_l1_default_active_minus1":31}
+  {"headers":"h264","stream":"0000012742000ada7900000128cc108e20","elements":["num_ref_idx_l1_default_active_minus1"]}
+    ffmpeg {"error":"num_ref_idx_l1_default_active_minus1 out of range: 32, but must be in [0,31]."}
+7.4.2.2/46
+  {"headers":"h264","stream":"0000012742000ada7900000128ceb880","elements":["weighted_bipred_idc"]}
+    ffmpeg {"weighted_bipred_idc":2}
+  {"headers":"h264","stream":"0000012742000ada7900000128cef880","elements":["weighted_bipred_idc"]}
+    ffmpeg {"error":"weighted_bipred_idc out of range: 3, but must be in [0,2]."}
+7.4.2.2/49
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce019620","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"pic_init_qp_minus26":25}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce01a620","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"error":"pic_init_qp_minus26 out of range: 26, but must be in [-26,25]."}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce01ae20","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"pic_init_qp_minus26":-26}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce01be20","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"error":"pic_init_qp_minus26 out of range: -27, but must be in [-26,25]."}
+  {"headers":"h264","stream":"0000012764001ea72d3c8000000128ce009b88","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"pic_init_qp_minus26":-38}
+  {"headers":"h264","stream":"0000012764001ea72d3c8000000128ce009f88","elements":["pic_init_qp_minus26"]}
+    ffmpeg {"error":"pic_init_qp_minus26 out of range: -39, but must be in [-38,25]."}
+7.4.2.2/52
+  {"headers":"h264","stream":"0000012742000ada7900000128ce20ca20","elements":["pic_init_qs_minus26"]}
+    ffmpeg {"pic_init_qs_minus26":25}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce20d220","elements":["pic_init_qs_minus26"]}
+    ffmpeg {"error":"pic_init_qs_minus26 out of range: 26, but must be in [-26,25]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce20d620","elements":["pic_init_qs_minus26"]}
+    ffmpeg {"pic_init_qs_minus26":-26}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce20de20","elements":["pic_init_qs_minus26"]}
+    ffmpeg {"error":"pic_init_qs_minus26 out of range: -27, but must be in [-26,25]."}
+7.4.2.2/54
+  {"headers":"h264","stream":"0000012742000ada7900000128ce30c080","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"chroma_qp_index_offset":12}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce30d080","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"error":"chroma_qp_index_offset out of range: 13, but must be in [-12,12]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce30c880","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"chroma_qp_index_offset":-12}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce30d880","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"error":"chroma_qp_index_offset out of range: -13, but must be in [-12,12]."}
+7.4.2.2/59
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce3880","elements":["transform_8x8_mode_flag"]}
+    ffmpeg {"transform_8x8_mode_flag":0}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce38b0","elements":["transform_8x8_mode_flag"]}
+    ffmpeg {"transform_8x8_mode_flag":1}
+7.4.2.2/60
+  {"headers":"h264","stream":"0000012764001ead8afffe467fff0b4f2000000128ce38b0","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":13,"ScalingList4x4[0][15]":13,"ScalingList4x4[2][5]":13,"ScalingList4x4[3][0]":14,"ScalingList4x4[5][15]":14,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+  {"headers":"h264","stream":"0000012764001ead8afffe467fff0b4f2000000128ce38e0f3fff80c","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":38,"ScalingList4x4[0][15]":38,"ScalingList4x4[2][5]":38,"ScalingList4x4[3][0]":14,"ScalingList4x4[5][15]":14,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+7.4.2.2/61
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce3880","elements":["pic_scaling_matrix_present_flag"]}
+    ffmpeg {"pic_scaling_matrix_present_flag":0}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce3840c0","elements":["pic_scaling_matrix_present_flag"]}
+    ffmpeg {"pic_scaling_matrix_present_flag":1}
+7.4.2.2/63
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce38d37fff03","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":6,"ScalingList4x4[0][15]":42,"ScalingList4x4[2][5]":11,"ScalingList4x4[3][0]":10,"ScalingList4x4[5][15]":34,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+  {"headers":"h264","stream":"0000012764001ead8afffe467fff0b4f2000000128ce38d37fff03","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":13,"ScalingList4x4[0][15]":13,"ScalingList4x4[2][5]":11,"ScalingList4x4[3][0]":14,"ScalingList4x4[5][15]":14,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+7.4.2.2/64
+  {"headers":"h264","stream":"0000012764001ead8afffe467fff0b4f2000000128ce38c88fffe0c0","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":13,"ScalingList4x4[0][15]":13,"ScalingList4x4[2][5]":12,"ScalingList4x4[3][0]":14,"ScalingList4x4[5][15]":14,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+  {"headers":"h264","stream":"0000012764001ead8afffe467fff0b4f2000000128ce38c477fff0c0","elements":["ScalingList4x4[0][0]","ScalingList4x4[0][15]","ScalingList4x4[2][5]","ScalingList4x4[3][0]","ScalingList4x4[5][15]","ScalingList8x8[0][0]","ScalingList8x8[1][63]"]}
+    ffmpeg {"ScalingList4x4[0][0]":13,"ScalingList4x4[0][15]":13,"ScalingList4x4[2][5]":13,"ScalingList4x4[3][0]":15,"ScalingList4x4[5][15]":15,"ScalingList8x8[0][0]":6,"ScalingList8x8[1][63]":35}
+7.4.2.2/66
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce380310","elements":["second_chroma_qp_index_offset"]}
+    ffmpeg {"second_chroma_qp_index_offset":12}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce380350","elements":["second_chroma_qp_index_offset"]}
+    ffmpeg {"error":"second_chroma_qp_index_offset out of range: 13, but must be in [-12,12]."}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce380330","elements":["second_chroma_qp_index_offset"]}
+    ffmpeg {"second_chroma_qp_index_offset":-12}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce380370","elements":["second_chroma_qp_index_offset"]}
+    ffmpeg {"error":"second_chroma_qp_index_offset out of range: -13, but must be in [-12,12]."}
+7.4.2.2/67
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce3142","elements":["chroma_qp_index_offset","second_chroma_qp_index_offset"]}
+    ffmpeg {"chroma_qp_index_offset":5,"second_chroma_qp_index_offset":5}
+  {"headers":"h264","stream":"0000012764001eacb4f200000128ce31403c","elements":["chroma_qp_index_offset","second_chroma_qp_index_offset"]}
+    ffmpeg {"chroma_qp_index_offset":5,"second_chroma_qp_index_offset":-3}
+7.4.2.11/1
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"chroma_qp_index_offset":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3800","elements":["chroma_qp_index_offset"]}
+    ffmpeg {"error":"Invalid value at rbsp_stop_one_bit: bitstream ended."}
+7.4.2.11/2
+  {"headers":"h264","stream":"0000012742000ada1390","elements":["level_idc"]}
+    ffmpeg {"level_idc":10}
+  {"headers":"h264","stream":"0000012742000ada1391","elements":["level_idc"]}
+    ffmpeg {"error":"rbsp_alignment_zero_bit out of range: 1, but must be in [0,0]."}
+7.4.3/15
+  {"headers":"h264","stream":"0000012742000adde400000128ce3880000001219a036b","elements":["slice_type"]}
+    text {"error":"a slice that looks at other pictures, and there are none"}
+    ffmpeg {"slice_type":5}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880000001219a036b","elements":["slice_type"]}
+    ffmpeg {"slice_type":5}
+  {"headers":"h264","stream":"0000012742000adde400000128ce38800000012188836b","elements":["slice_type"]}
+    ffmpeg {"slice_type":7}
+7.4.3/17
+  {"headers":"h264","stream":"0000012742000ada790000012800804e38800000012588008004dac0","elements":["pic_parameter_set_id"]}
+    ffmpeg {"pic_parameter_set_id":255}
+  {"headers":"h264","stream":"0000012742000ada79000001280080ce38800000012588008084dac0","elements":["pic_parameter_set_id"]}
+    ffmpeg {"error":"pic_parameter_set_id out of range: 256, but must be in [0,255]."}
+7.4.3/19
+  {"headers":"h264","stream":"00000127f4000a93969e4000000128ce38800000012588c136b0","elements":["colour_plane_id"]}
+    ffmpeg {"colour_plane_id":2}
+  {"headers":"h264","stream":"00000127f4000a93969e4000000128ce38800000012588e136b0","elements":["colour_plane_id"]}
+    ffmpeg {"error":"colour_plane_id out of range: 3, but must be in [0,2]."}
+7.4.3/21
+  {"headers":"h264","stream":"0000012742000ada7900000128ce38800000012588ccdac0","elements":["frame_num"]}
+    ffmpeg {"frame_num":9}
+  {"headers":"h264","stream":"0000012742000a91a79000000128ce38800000012588ccdac0","elements":["frame_num"]}
+    ffmpeg {"frame_num":76}
+7.4.3/54
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880000001258884dac0","elements":["field_pic_flag"]}
+    ffmpeg {"field_pic_flag":0}
+  {"headers":"h264","stream":"0000012742000ada648000000128ce388000000125888536b0","elements":["field_pic_flag"]}
+    ffmpeg {"field_pic_flag":1}
+7.4.3/72
+  {"headers":"h264","stream":"0000012742000ada648000000128ce38800000012588826d60","elements":["bottom_field_flag"]}
+    ffmpeg {"bottom_field_flag":0}
+  {"headers":"h264","stream":"0000012742000ada648000000128ce388000000125888736b0","elements":["bottom_field_flag"]}
+    ffmpeg {"bottom_field_flag":1}
+7.4.3/76
+  {"headers":"h264","stream":"0000012742000ada7900000128ce388000000125888000040000dac0","elements":["idr_pic_id"]}
+    ffmpeg {"idr_pic_id":65535}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce388000000125888000040004dac0","elements":["idr_pic_id"]}
+    ffmpeg {"error":"idr_pic_id out of range: 65536, but must be in [0,65535]."}
+7.4.3/80 none: the element has as many bits as the value can have, so none is outside
+7.4.3/84
+  {"headers":"h264","stream":"0000012742000af4f200000128ce38800000012588840dac","elements":["delta_pic_order_cnt_bottom"]}
+    ffmpeg {"delta_pic_order_cnt_bottom":0}
+  {"headers":"h264","stream":"0000012742000af4f200000128de3880000001258884049b58","elements":["delta_pic_order_cnt_bottom"]}
+    ffmpeg {"delta_pic_order_cnt_bottom":-4}
+7.4.3/86
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588840000030007fffffff4dac0","elements":["delta_pic_order_cnt[0]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":2147483647}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588840000030007fffffffcdac0","elements":["delta_pic_order_cnt[0]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":-2147483647}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588840000030002000003000336b0","elements":["delta_pic_order_cnt[0]"]}
+    ffmpeg {"error":"Invalid se-golomb code at delta_pic_order_cnt[0]: more than 31 zeroes."}
+7.4.3/87
+  {"headers":"h264","stream":"0000012742000ad7a79000000128ce3880000001258884dac0","elements":["delta_pic_order_cnt[0]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":0}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128ce388000000125888451b580","elements":["delta_pic_order_cnt[0]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":5}
+7.4.3/89
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588860000030003fffffff8dac0","elements":["delta_pic_order_cnt[1]"]}
+    ffmpeg {"delta_pic_order_cnt[1]":2147483647}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588860000030003fffffffcdac0","elements":["delta_pic_order_cnt[1]"]}
+    ffmpeg {"delta_pic_order_cnt[1]":-2147483647}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de38800000012588860000030001000003000136b0","elements":["delta_pic_order_cnt[1]"]}
+    ffmpeg {"error":"Invalid se-golomb code at delta_pic_order_cnt[1]: more than 31 zeroes."}
+7.4.3/90
+  {"headers":"h264","stream":"0000012742000ad3a79000000128ce388000000125888451b580","elements":["delta_pic_order_cnt[0]","delta_pic_order_cnt[1]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":5,"delta_pic_order_cnt[1]":0}
+  {"headers":"h264","stream":"0000012742000ad3a79000000128de388000000125888450d36b","elements":["delta_pic_order_cnt[0]","delta_pic_order_cnt[1]"]}
+    ffmpeg {"delta_pic_order_cnt[0]":5,"delta_pic_order_cnt[1]":-6}
+7.4.3/93
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880000001258884dac0","elements":["redundant_pic_cnt"]}
+    ffmpeg {"redundant_pic_cnt":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce398000000125888486d6","elements":["redundant_pic_cnt"]}
+    ffmpeg {"redundant_pic_cnt":3}
+7.4.3/94
+  {"headers":"h264","stream":"0000012742000ada7900000128ce39800000012588840401b580","elements":["redundant_pic_cnt"]}
+    ffmpeg {"redundant_pic_cnt":127}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce39800000012588840409b580","elements":["redundant_pic_cnt"]}
+    ffmpeg {"error":"redundant_pic_cnt out of range: 128, but must be in [0,127]."}
+7.4.3/123
+  {"headers":"h264","stream":"0000012742000ad95e4000000128c92388000001219a036b","elements":["num_ref_idx_l0_active_minus1"]}
+    ffmpeg {"num_ref_idx_l0_active_minus1":3}
+  {"headers":"h264","stream":"0000012742000ad95e4000000128c92388000001219a146d60","elements":["num_ref_idx_l0_active_minus1"]}
+    ffmpeg {"num_ref_idx_l0_active_minus1":1}
+7.4.3/129
+  {"headers":"h264","stream":"0000012742000ad95e4000000128cd8e20000001219e00dac0","elements":["num_ref_idx_l1_active_minus1"]}
+    ffmpeg {"num_ref_idx_l1_active_minus1":2}
+  {"headers":"h264","stream":"0000012742000ad95e4000000128cd8e20000001219e0d0dac","elements":["num_ref_idx_l1_active_minus1"]}
+    ffmpeg {"num_ref_idx_l1_active_minus1":1}
+7.4.3/132
+  {"headers":"h264","stream":"0000012742000ada7900000128ee3880000001219a01ffb580","elements":["cabac_init_idc"]}
+    ffmpeg {"cabac_init_idc":2}
+  {"headers":"h264","stream":"0000012742000ada7900000128ee3880000001219a009fb580","elements":["cabac_init_idc"]}
+    ffmpeg {"error":"cabac_init_idc out of range: 3, but must be in [0,2]."}
+7.4.3/146
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880000001258884dac0","elements":["disable_deblocking_filter_idc"]}
+    ffmpeg {"disable_deblocking_filter_idc":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884bed6","elements":["disable_deblocking_filter_idc"]}
+    ffmpeg {"disable_deblocking_filter_idc":2}
+7.4.3/147
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884bed6","elements":["disable_deblocking_filter_idc"]}
+    ffmpeg {"disable_deblocking_filter_idc":2}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c8000000125888493b580","elements":["disable_deblocking_filter_idc"]}
+    ffmpeg {"error":"disable_deblocking_filter_idc out of range: 3, but must be in [0,2]."}
+7.4.3/151
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884c66d60","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"slice_alpha_c0_offset_div2":6}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884c76d60","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"error":"slice_alpha_c0_offset_div2 out of range: 7, but must be in [-6,6]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884c6ed60","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"slice_alpha_c0_offset_div2":-6}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884c7ed60","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"error":"slice_alpha_c0_offset_div2 out of range: -7, but must be in [-6,6]."}
+7.4.3/152
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884ab58","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"slice_alpha_c0_offset_div2":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884cfb580","elements":["slice_alpha_c0_offset_div2"]}
+    ffmpeg {"slice_alpha_c0_offset_div2":-3}
+7.4.3/156
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884e32d60","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"slice_beta_offset_div2":6}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884e3ad60","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"error":"slice_beta_offset_div2 out of range: 7, but must be in [-6,6]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884e36d60","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"slice_beta_offset_div2":-6}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884e3ed60","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"error":"slice_beta_offset_div2 out of range: -7, but must be in [-6,6]."}
+7.4.3/157
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884ab58","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"slice_beta_offset_div2":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3c80000001258884e7b580","elements":["slice_beta_offset_div2"]}
+    ffmpeg {"slice_beta_offset_div2":-3}
+7.4.3/162
+  {"headers":"h264","stream":"0000012742000ada11e400000128c442c710000001258884eb58","elements":["slice_group_change_cycle"]}
+    ffmpeg {"slice_group_change_cycle":6}
+  {"headers":"h264","stream":"0000012742000ada11e400000128c442c710000001258884fb58","elements":["slice_group_change_cycle"]}
+    ffmpeg {"error":"slice_group_change_cycle out of range: 7, but must be in [0,6]."}
+7.4.3.2/2
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0088dac0","elements":["luma_log2_weight_denom"]}
+    ffmpeg {"luma_log2_weight_denom":7}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0098dac0","elements":["luma_log2_weight_denom"]}
+    ffmpeg {"error":"luma_log2_weight_denom out of range: 8, but must be in [0,7]."}
+7.4.3.2/4
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0440dac0","elements":["chroma_log2_weight_denom"]}
+    ffmpeg {"chroma_log2_weight_denom":7}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0448dac0","elements":["chroma_log2_weight_denom"]}
+    ffmpeg {"error":"chroma_log2_weight_denom out of range: 8, but must be in [0,7]."}
+7.4.3.2/7
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0701fd36b0","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"luma_weight_l0[0]":127}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0700804dac","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"error":"luma_weight_l0[i] out of range: 128, but must be in [-128,127]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a070080cdac","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"luma_weight_l0[0]":-128}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a070081cdac","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"error":"luma_weight_l0[i] out of range: -129, but must be in [-128,127]."}
+7.4.3.2/8
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a01a36b","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"luma_weight_l0[0]":32}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a01b094dac0","elements":["luma_weight_l0[0]"]}
+    ffmpeg {"luma_weight_l0[0]":9}
+7.4.3.2/10
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0780fe36b0","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"luma_offset_l0[0]":127}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0780400dac","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"error":"luma_offset_l0[i] out of range: 128, but must be in [-128,127]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0780404dac","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"luma_offset_l0[0]":-128}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a078040cdac","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"error":"luma_offset_l0[i] out of range: -129, but must be in [-128,127]."}
+7.4.3.2/11
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a01a36b","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"luma_offset_l0[0]":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a0784cdac","elements":["luma_offset_l0[0]"]}
+    ffmpeg {"luma_offset_l0[0]":-9}
+7.4.3.2/14
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06e03fadac","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"chroma_weight_l0[0][1]":127}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06e0100b6b","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"error":"chroma_weight_l0[i][j] out of range: 128, but must be in [-128,127]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06e0101b6b","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"chroma_weight_l0[0][1]":-128}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06e0103b6b","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"error":"chroma_weight_l0[i][j] out of range: -129, but must be in [-128,127]."}
+7.4.3.2/15
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a04a36b","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"chroma_weight_l0[0][1]":16}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06e3edac","elements":["chroma_weight_l0[0][1]"]}
+    ffmpeg {"chroma_weight_l0[0][1]":-7}
+7.4.3.2/17
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06f01fcdac","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"chroma_offset_l0[0][1]":127}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06f008036b","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"error":"chroma_offset_l0[i][j] out of range: 128, but must be in [-128,127]."}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06f0080b6b","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"chroma_offset_l0[0][1]":-128}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06f0081b6b","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"error":"chroma_offset_l0[i][j] out of range: -129, but must be in [-128,127]."}
+7.4.3.2/18
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a04a36b","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"chroma_offset_l0[0][1]":0}
+  {"headers":"h264","stream":"0000012742000ada7900000128cf7880000001219a06f1edac","elements":["chroma_offset_l0[0][1]"]}
+    ffmpeg {"chroma_offset_l0[0][1]":-7}
+7.4.3.3/17
+  {"headers":"h264","stream":"0000012742000ada7900000128ce3880000001258885dac0","elements":["long_term_reference_flag"]}
+    ffmpeg {"long_term_reference_flag":1}
+  {"headers":"h264","stream":"0000012742000adde400000128ce3880000001258885dac0","elements":["long_term_reference_flag"]}
+    text {"error":"it is kept, and there is no room"}
+    ffmpeg {"long_term_reference_flag":1}
+  {"headers":"h264","stream":"0000012742000adde400000128ce3880000001258884dac0","elements":["long_term_reference_flag"]}
+    ffmpeg {"long_term_reference_flag":0}
+7.4.3.3/68
+  {"headers":"h264","stream":"0000012742000adb7900000128ce3880000001219a04afb580","elements":["adaptive_ref_pic_marking_mode_flag"]}
+    ffmpeg {"adaptive_ref_pic_marking_mode_flag":1}
+  {"headers":"h264","stream":"0000012742000adb7900000128ce3880000001219a04a4ed60","elements":["adaptive_ref_pic_marking_mode_flag"]}
+    ffmpeg {"error":"max_long_term_frame_idx_plus1 out of range: 3, but must be in [0,2]."}
+B.1.2/1
+  {"headers":"h264","stream":"0000012742000bda79000000012742001fda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":31}
+  {"headers":"h264","stream":"0000012742001fda79000000012742000bda79","elements":["level_idc"]}
+    ffmpeg {"level_idc":11}
+E.2.1/5
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["aspect_ratio_idc"]}
+    ffmpeg {"aspect_ratio_idc":0}
+  {"headers":"h264","stream":"0000012742000ada7b030080","elements":["aspect_ratio_idc"]}
+    ffmpeg {"aspect_ratio_idc":3}
+E.2.1/23
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["video_format"]}
+    ffmpeg {"video_format":5}
+  {"headers":"h264","stream":"0000012742000ada7a5004","elements":["video_format"]}
+    ffmpeg {"video_format":2}
+E.2.1/26
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["video_full_range_flag"]}
+    ffmpeg {"video_full_range_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a4404","elements":["video_full_range_flag"]}
+    ffmpeg {"video_full_range_flag":1}
+E.2.1/29
+  {"headers":"h264","stream":"0000012742000ada7a4004","elements":["colour_primaries"]}
+    ffmpeg {"colour_primaries":2}
+  {"headers":"h264","stream":"0000012742000ada7a4212000004","elements":["colour_primaries"]}
+    ffmpeg {"colour_primaries":9}
+E.2.1/36
+  {"headers":"h264","stream":"0000012742000ada7a4004","elements":["transfer_characteristics"]}
+    ffmpeg {"transfer_characteristics":2}
+  {"headers":"h264","stream":"0000012742000ada7a4200200004","elements":["transfer_characteristics"]}
+    ffmpeg {"transfer_characteristics":16}
+E.2.1/211
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["chroma_sample_loc_type_top_field","chroma_sample_loc_type_bottom_field"]}
+    ffmpeg {"chroma_sample_loc_type_bottom_field":0,"chroma_sample_loc_type_top_field":0}
+  {"headers":"h264","stream":"0000012742000ada7a2c8080","elements":["chroma_sample_loc_type_top_field","chroma_sample_loc_type_bottom_field"]}
+    ffmpeg {"chroma_sample_loc_type_bottom_field":3,"chroma_sample_loc_type_top_field":2}
+E.2.1/222
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["fixed_frame_rate_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032840","elements":["fixed_frame_rate_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":1}
+E.2.1/253
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032e0180000020","elements":["fixed_frame_rate_flag","low_delay_hrd_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":1,"low_delay_hrd_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032e0180000120","elements":["fixed_frame_rate_flag","low_delay_hrd_flag"]}
+    text {"error":"a low delay at a fixed rate"}
+    ffmpeg {"fixed_frame_rate_flag":1,"low_delay_hrd_flag":1}
+E.2.1/254
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["fixed_frame_rate_flag","low_delay_hrd_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":0,"low_delay_hrd_flag":1}
+  {"headers":"h264","stream":"0000012742000ada7a100000030010000003032840","elements":["fixed_frame_rate_flag","low_delay_hrd_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":1,"low_delay_hrd_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a10000003001000000303260180000020","elements":["fixed_frame_rate_flag","low_delay_hrd_flag"]}
+    ffmpeg {"fixed_frame_rate_flag":0,"low_delay_hrd_flag":0}
+E.2.1/258
+  {"headers":"h264","stream":"0000012742000ada79","elements":["pic_struct_present_flag"]}
+    ffmpeg {"pic_struct_present_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a0280","elements":["pic_struct_present_flag"]}
+    ffmpeg {"pic_struct_present_flag":1}
+E.2.1/261
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["motion_vectors_over_pic_boundaries_flag"]}
+    ffmpeg {"motion_vectors_over_pic_boundaries_flag":1}
+  {"headers":"h264","stream":"0000012742000ada7a017d40","elements":["motion_vectors_over_pic_boundaries_flag"]}
+    ffmpeg {"motion_vectors_over_pic_boundaries_flag":0}
+E.2.1/264
+  {"headers":"h264","stream":"0000012742000ada7a01047d40","elements":["max_bytes_per_pic_denom"]}
+    ffmpeg {"max_bytes_per_pic_denom":16}
+  {"headers":"h264","stream":"0000012742000ada7a0104bd40","elements":["max_bytes_per_pic_denom"]}
+    ffmpeg {"error":"max_bytes_per_pic_denom out of range: 17, but must be in [0,16]."}
+E.2.1/269
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["max_bytes_per_pic_denom"]}
+    ffmpeg {"max_bytes_per_pic_denom":2}
+  {"headers":"h264","stream":"0000012742000ada7a0113d4","elements":["max_bytes_per_pic_denom"]}
+    ffmpeg {"max_bytes_per_pic_denom":3}
+E.2.1/271
+  {"headers":"h264","stream":"0000012742000ada7a01423d40","elements":["max_bits_per_mb_denom"]}
+    ffmpeg {"max_bits_per_mb_denom":16}
+  {"headers":"h264","stream":"0000012742000ada7a01425d40","elements":["max_bits_per_mb_denom"]}
+    ffmpeg {"error":"max_bits_per_mb_denom out of range: 17, but must be in [0,16]."}
+E.2.1/279
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["max_bits_per_mb_denom"]}
+    ffmpeg {"max_bits_per_mb_denom":1}
+  {"headers":"h264","stream":"0000012742000ada7a0149d4","elements":["max_bits_per_mb_denom"]}
+    ffmpeg {"max_bits_per_mb_denom":3}
+E.2.1/282
+  {"headers":"h264","stream":"0000012742000ada7a01610d40","elements":["log2_max_mv_length_horizontal"]}
+    ffmpeg {"log2_max_mv_length_horizontal":15}
+  {"headers":"h264","stream":"0000012742000ada7a01612d40","elements":["log2_max_mv_length_horizontal"]}
+    ffmpeg {"error":"log2_max_mv_length_horizontal out of range: 17, but must be in [0,16]."}
+E.2.1/283
+  {"headers":"h264","stream":"0000012742000ada7a01708540","elements":["log2_max_mv_length_vertical"]}
+    ffmpeg {"log2_max_mv_length_vertical":15}
+  {"headers":"h264","stream":"0000012742000ada7a01709540","elements":["log2_max_mv_length_vertical"]}
+    ffmpeg {"error":"log2_max_mv_length_vertical out of range: 17, but must be in [0,16]."}
+E.2.1/284
+  {"headers":"h264","stream":"0000012742000ada7a0080","elements":["log2_max_mv_length_horizontal","log2_max_mv_length_vertical"]}
+    ffmpeg {"log2_max_mv_length_horizontal":15,"log2_max_mv_length_vertical":15}
+  {"headers":"h264","stream":"0000012742000ada7a016284d4","elements":["log2_max_mv_length_horizontal","log2_max_mv_length_vertical"]}
+    ffmpeg {"log2_max_mv_length_horizontal":9,"log2_max_mv_length_vertical":8}
+E.2.1/291
+  {"headers":"h264","stream":"0000012742000ada7a017a50","elements":["max_num_reorder_frames","max_dec_frame_buffering"]}
+    ffmpeg {"max_dec_frame_buffering":1,"max_num_reorder_frames":1}
+  {"headers":"h264","stream":"0000012742000ada7a017b50","elements":["max_num_reorder_frames","max_dec_frame_buffering"]}
+    text {"error":"more to reorder than the buffer has"}
+    ffmpeg {"max_dec_frame_buffering":1,"max_num_reorder_frames":2}
+E.2.1/297
+  {"headers":"h264","stream":"0000012742000ada7a017d40","elements":["max_dec_frame_buffering"]}
+    ffmpeg {"max_dec_frame_buffering":1}
+  {"headers":"h264","stream":"0000012742000ada7a017f","elements":["max_dec_frame_buffering"]}
+    text {"error":"the buffer has no room for the reference frames"}
+    ffmpeg {"max_dec_frame_buffering":0}
+E.2.2/5
+  {"headers":"h264","stream":"0000012742000ada7a082000c91b108294630e708101224285058b0c181a34387078f0402008844120902613050280a854160b02e17060300c8641a0d0361b070380e8741e0f03e1f020040000030008","elements":["cpb_cnt_minus1"]}
+    ffmpeg {"cpb_cnt_minus1":31}
+  {"headers":"h264","stream":"0000012742000ada7a082100c91b108294630e708101224285058b0c181a34387078f0402008844120902613050280a854160b02e17060300c8641a0d0361b070380e8741e0f03e1f0200400420840000010","elements":["cpb_cnt_minus1"]}
+    ffmpeg {"error":"cpb_cnt_minus1 out of range: 32, but must be in [0,31]."}
+E.2.2/6
+  {"headers":"h264","stream":"0000012742000ada7a0a00c90000030020","elements":["low_delay_hrd_flag"]}
+    ffmpeg {"low_delay_hrd_flag":0}
+  {"headers":"h264","stream":"0000012742000ada7a0a00c90000030120","elements":["low_delay_hrd_flag"]}
+    text {"error":"two buffers with a low delay"}
+    ffmpeg {"low_delay_hrd_flag":1}
+  {"headers":"h264","stream":"0000012742000ada7a0c030000030240","elements":["low_delay_hrd_flag"]}
+    ffmpeg {"low_delay_hrd_flag":1}
+E.2.2/7
+  {"headers":"h264","stream":"0000012742000ada79","elements":["cpb_cnt_minus1"]}
+    text {"cpb_cnt_minus1":0}
+  {"headers":"h264","stream":"0000012742000ada7a0b00c91b0000030040","elements":["cpb_cnt_minus1"]}
+    ffmpeg {"cpb_cnt_minus1":2}
+E.2.2/29
+  {"headers":"h264","stream":"0000012742000ada79","elements":["initial_cpb_removal_delay_length_minus1"]}
+    text {"initial_cpb_removal_delay_length_minus1":23}
+  {"headers":"h264","stream":"0000012742000ada7a0c032c000040","elements":["initial_cpb_removal_delay_length_minus1"]}
+    ffmpeg {"initial_cpb_removal_delay_length_minus1":11}
+E.2.2/33
+  {"headers":"h264","stream":"0000012742000ada79","elements":["cpb_removal_delay_length_minus1"]}
+    text {"cpb_removal_delay_length_minus1":23}
+  {"headers":"h264","stream":"0000012742000ada7a0c0301800040","elements":["cpb_removal_delay_length_minus1"]}
+    ffmpeg {"cpb_removal_delay_length_minus1":12}
+E.2.2/37
+  {"headers":"h264","stream":"0000012742000ada79","elements":["dpb_output_delay_length_minus1"]}
+    text {"dpb_output_delay_length_minus1":23}
+  {"headers":"h264","stream":"0000012742000ada7a0c03000d0040","elements":["dpb_output_delay_length_minus1"]}
+    ffmpeg {"dpb_output_delay_length_minus1":13}
+E.2.2/40
+  {"headers":"h264","stream":"0000012742000ada79","elements":["time_offset_length"]}
+    text {"time_offset_length":24}
+  {"headers":"h264","stream":"0000012742000ada7a0c0300007040","elements":["time_offset_length"]}
+    ffmpeg {"time_offset_length":14}

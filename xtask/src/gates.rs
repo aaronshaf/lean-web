@@ -1146,9 +1146,18 @@ mod tests {
         let versions = Versions::load(&repo.root).unwrap();
         let known = |command: &str| {
             let first = command.split(' ').next().unwrap_or_default();
-            // The examples that read an input need no rule: `readmes::of_plan` has them.
-            let in_none =
-                ["coverage", "spec-check", "axioms", "callers", "compare-builds", "replay", "gen", "readmes"];
+            // The examples that read an input need no rule: `readmes::of_plan` has them. What `examples --ask` asks is asked by hand, and a landing runs with its answers.
+            let in_none = [
+                "coverage",
+                "spec-check",
+                "axioms",
+                "callers",
+                "compare-builds",
+                "replay",
+                "gen",
+                "readmes",
+                "examples",
+            ];
             first == "conformance" || first == "differential" || in_none.contains(&first)
         };
         for (name, input) in versions.inputs() {

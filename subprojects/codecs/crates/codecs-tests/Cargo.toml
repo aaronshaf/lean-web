@@ -12,6 +12,7 @@ anyhow.workspace = true
 codecs-notation = { path = "../codecs-notation" }
 conformance.workspace = true
 pdf-text.workspace = true
+processors.workspace = true
 serde_json.workspace = true
 
 [lints]
@@ -20,7 +21,17 @@ workspace = true
 # Every function, table and constant of the library, against the signs of the texts.
 [package.metadata.suites.notation]
 runner = "lean-web-codecs"
-inputs = ["av1-spec", "vp9-bitstream", "adobe-glyph-list", "adobe-core14-metrics", "encoding"]
+inputs = ["av1-spec", "vp9-bitstream", "h264", "adobe-glyph-list", "adobe-core14-metrics", "encoding"]
+
+# What `spec-data/<text>/<version>/examples.txt` has of each text (spec 006 FR17).
+[package.metadata.suites.examples]
+runner = "lean-web-codecs"
+seconds = 60
+megabytes = 4096
+
+# Who is asked for their answers: FFmpeg, built from its source with nothing but what it is asked about.
+[package.metadata.examples]
+inputs = ["ffmpeg-source"]
 
 # Streams of others, decoded, against the sums that come with them.
 [package.metadata.suites.av1]

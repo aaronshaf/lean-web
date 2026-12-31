@@ -37,6 +37,8 @@ pub struct Said {
     pub by: BTreeSet<String>,
     /// What each part of the passage refers to, as `Unit::uses` has it.
     pub uses: Vec<BTreeSet<String>>,
+    /// The parts that the text's own reader has, by their places from 1: a program that is made of the text has them, and they are done without a mark.
+    pub read: BTreeSet<usize>,
 }
 
 /// What is read of one file.

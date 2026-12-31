@@ -58,6 +58,27 @@ pub struct Block {
     /// How far it is indented.
     pub depth: usize,
     pub source: String,
+    /// Its units, when the text counts all of its sentences, formulas and tables together. The others count those of each kind.
+    pub units: Option<Units>,
+}
+
+/// The units that a block is, in a text that counts them all together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Units {
+    /// The number of the first one in its section.
+    pub first: usize,
+    /// What each of them says: a sentence, or all of a formula or a table.
+    pub parts: Vec<String>,
+}
+
+impl Units {
+    pub fn has(&self, number: usize) -> bool {
+        (self.first..self.first + self.parts.len()).contains(&number)
+    }
+
+    pub fn numbered(&self) -> impl Iterator<Item = (usize, &String)> {
+        (self.first..).zip(&self.parts)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -71,6 +92,19 @@ pub struct Section {
 }
 
 impl Section {
+    /// Its blocks of some kinds, each with its number: which of these it is, or that of its first unit.
+    pub fn numbered(&self, kinds: &[Kind]) -> impl Iterator<Item = (usize, &Block)> {
+        let own = self.blocks.iter().filter(|block| kinds.contains(&block.kind));
+        own.enumerate().map(|(at, block)| (block.units.as_ref().map_or(at + 1, |own| own.first), block))
+    }
+
+    /// The block of some kinds that has this number, or a unit with it.
+    pub fn with(&self, kinds: &[Kind], number: usize) -> Option<&Block> {
+        let is_it =
+            |(at, block): &(usize, &Block)| block.units.as_ref().map_or(*at == number, |own| own.has(number));
+        self.numbered(kinds).find(is_it).map(|(_, block)| block)
+    }
+
     /// Whether its title says that it is informative, or that of a section that it is in.
     pub fn is_informative(&self, all: &[Section]) -> bool {
         let is_above = |own: &&Section| {
@@ -184,7 +218,8 @@ fn blocks(source: &str) -> Result<Vec<Block>> {
             let end = at + 1 + end.with_context(|| format!("line {}: code without an end", at + 1))?;
             let depth = depth(line);
             let mut push = |kind: Kind, from: usize, to: usize| {
-                all.push(Block { kind, line: from + 1, depth, source: lines[from..to].concat() });
+                let source = lines[from..to].concat();
+                all.push(Block { kind, line: from + 1, depth, source, units: None });
             };
             push(Kind::Space, at, at + 1);
             push(Kind::Code, at + 1, end);
@@ -229,7 +264,8 @@ fn blocks(source: &str) -> Result<Vec<Block>> {
             Kind::Prose
         };
         ensure!(at > start, "line {}: nothing is read", start + 1);
-        all.push(Block { kind, line: start + 1, depth: depth(line), source: lines[start..at].concat() });
+        let source = lines[start..at].concat();
+        all.push(Block { kind, line: start + 1, depth: depth(line), source, units: None });
     }
     Ok(all)
 }
@@ -274,9 +310,8 @@ pub fn has(all: &[Section], unit: &str) -> bool {
         _ => (&[Kind::Prose], own),
     };
     let section = all.iter().find(|one| one.number == section);
-    let count =
-        section.map_or(0, |one| one.blocks.iter().filter(|block| kinds.contains(&block.kind)).count());
-    number.parse::<usize>().is_ok_and(|at| (1..=count).contains(&at))
+    let is_there = |section: &Section| number.parse().is_ok_and(|at| section.with(kinds, at).is_some());
+    section.is_some_and(is_there)
 }
 
 /// The error of a block, with its file and line.

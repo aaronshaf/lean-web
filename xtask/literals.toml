@@ -112,6 +112,9 @@
 "subtables" = "what offsets of a lookup lead to, on OpenType's page about the formats that tables for layout share"
 "unsupported: " = "of a message of `lean-web-fonts`"
 
+# Of video (spec 068).
+"code_num" = "our name for the variable codeNum of ITU-T H.264, 9.1, as a function of the text"
+
 # Of network protocols (spec 069).
 'Content-Disposition: attachment; filename="' = "RFC 6266 §5, where a line of the page ends behind the semicolon"
 

@@ -9,6 +9,7 @@ use versions::VersionSet;
 
 use crate::markdown::Section;
 use crate::printed::Headings;
+use crate::tagged::Scripts;
 use crate::{amendments, placed, printed, tagged};
 
 /// How the sections of a file are found.
@@ -16,6 +17,8 @@ use crate::{amendments, placed, printed, tagged};
 pub enum How {
     /// The file says them itself.
     Tagged,
+    /// The same, with every subscript told from the letters before it: for the reader of H.264, which has to know whether `d00` is a name.
+    Scripted,
     /// By their headings, whose letters are other ones.
     Printed,
     /// By their numbers alone.
@@ -30,6 +33,7 @@ impl How {
     pub fn of(word: &str) -> Result<How> {
         Ok(match word {
             "tagged" => How::Tagged,
+            "scripted" => How::Scripted,
             "printed" => How::Printed,
             "numbered" => How::Numbered,
             "scanned" => How::Scanned,
@@ -115,7 +119,10 @@ impl Text {
 pub fn read(path: &Path, file: &'static str, how: How, names: &Names) -> Result<Vec<Section>> {
     let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
     let own = match how {
-        How::Tagged => Tagged::read(bytes, names).and_then(|own| tagged::sections(&own, file)),
+        How::Tagged => Tagged::read(bytes, names).and_then(|own| tagged::sections(&own, file, Scripts::Far)),
+        How::Scripted => {
+            Tagged::read(bytes, names).and_then(|own| tagged::sections(&own, file, Scripts::All))
+        }
         How::Printed => {
             Document::read(bytes, names).and_then(|own| printed::sections(&own, file, Headings::Letters))
         }

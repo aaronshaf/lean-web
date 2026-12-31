@@ -1528,6 +1528,19 @@ The reference is VP9's specification, version 0.7 of 22 February 2017. It may no
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: the suite `codecs/vp9` with `vp9-bitstream/levels-without-deltas`; `corrections_of_vp9_have_a_page_and_an_entry`.
 
+## H.264
+
+The reference is ITU-T H.264, edition of June 2026. It may not be quoted here, so an entry says in our words what is there, with its section. A slip of the text is a correction in `subprojects/codecs/crates/codecs-notation/src/h264/corrections.txt`, by its place and with the name of its page, as for AV1. What programs do otherwise than a clear text is in [docs/disagreements.md](docs/disagreements.md#itu-t-h264).
+
+### Signs too many or too few, and a wrong name (H.264 §7.3.5.3, §7.4.2.1.1, §8.3.5, §8.5.11.2, §8.5.13.1)
+
+- **The reference**: six places of its notation with a brace or a parenthesis too much or too few, or with a name that nothing defines.
+- **Here** ([h264-slips](docs/spec-issues/h264-slips.md)): the signs and names that are meant, each by its place in `corrections.txt`.
+- **Why**: as they are written, five of them give no program at all, and the sixth has no value.
+- **Who does so**: the JM reference software 19.1 and FFmpeg 9.1's own decoder, run on Dec 31 2026 on four streams of ITU-T H.264.1 that come to all of these places. Both give the same bytes.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md".
+- **Tests**: `corrections_of_h264_have_a_page_and_an_entry`; `cargo xtask gen --check` (every piece that is read prints back); the suites `codecs/notation` and `codecs/examples`.
+
 ## VP8
 
 The reference is RFC 6386, and in it the program of §20, which defines the format (§1). Each difference is a correction in `subprojects/codecs/spec-data/rfc6386/2011-11/corrections.txt`, by the name of its page, and the generated Lean is from the program with these changes. An erratum that the RFC Editor verified belongs to the text and is no difference (3395).

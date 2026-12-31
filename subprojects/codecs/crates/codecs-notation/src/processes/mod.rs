@@ -2,7 +2,7 @@
 //! sentence is a statement, a list under it is what it speaks of, and a piece of pseudo-code stands where its sentence says.
 
 pub mod functions;
-mod meaning;
+pub mod meaning;
 mod signatures;
 mod steps;
 mod symbols;
@@ -11,11 +11,12 @@ pub mod trees;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context as _, Result, ensure};
 
+use crate::columns;
 use crate::markdown::{Kind, Section};
 use crate::processes::signatures::{Signature, about, is_process, name_of, named, names_one};
-use crate::processes::steps::{Steps, does, first_told, name_outputs};
+use crate::processes::steps::{Steps, does, first_told, is_open, name_outputs};
 use crate::processes::tree::{Node, nodes};
 use crate::read::Read;
 use crate::readings::{Reading, Readings};
@@ -34,6 +35,19 @@ pub struct Made {
     pub value: Expr,
 }
 
+/// The first place of some steps that was not read, if there is one.
+pub fn first_open(steps: &[Stmt]) -> Option<Stmt> {
+    let mut found = None;
+    steps.iter().for_each(|step| {
+        step.walk(&mut |one| {
+            if found.is_none() && is_open(one) {
+                found = Some(one.clone());
+            }
+        });
+    });
+    found
+}
+
 /// What is made of the words of a text.
 #[derive(Debug, Default)]
 pub struct Processes {
@@ -46,6 +60,10 @@ pub struct Processes {
     /// The pieces of pseudo-code that stand between the words of a process, and the tables that say what a variable is.
     pub pieces: BTreeSet<(String, usize)>,
     pub choices: BTreeSet<(String, usize)>,
+    /// The paragraphs that end with a head under which nothing stands, or something that was not read.
+    pub hollow: BTreeSet<(String, usize)>,
+    /// What is done behind the syntax tables, by the sections that say what their elements mean.
+    pub behind: BTreeMap<String, Vec<Stmt>>,
     /// What to look at: inputs that are taken by their names.
     pub notes: Vec<String>,
 }
@@ -82,6 +100,7 @@ struct Reader<'a> {
     states: BTreeMap<(String, usize), State>,
     pieces: BTreeSet<(String, usize)>,
     choices: BTreeSet<(String, usize)>,
+    hollow: BTreeSet<(String, usize)>,
     notes: Vec<String>,
     sets: Sets,
     /// The arrays of which it is asked whether something has been written there for this frame.
@@ -114,6 +133,7 @@ pub fn processes(
         states: BTreeMap::new(),
         pieces: BTreeSet::new(),
         choices: BTreeSet::new(),
+        hollow: BTreeSet::new(),
         notes: vec![],
         sets: Sets::new(),
         of_frame: BTreeSet::new(),
@@ -139,6 +159,13 @@ pub fn processes(
             routines.extend(reader.symbols(nodes)?);
         }
     }
+    let mut behind = BTreeMap::new();
+    let meant = sections.iter().filter_map(|own| (spec.semantics)(&own.number));
+    let meant: BTreeSet<String> = meant.chain(readings.all_behind().cloned()).collect();
+    for (section, nodes) in trees.iter().filter(|(own, _)| meant.contains(&own.number)) {
+        reader.section.clone_from(&section.number);
+        behind.insert(section.number.clone(), reader.behind(nodes)?);
+    }
     if let Symbols::Trees(own) = &spec.symbols {
         let nodes = trees.iter().map(|(section, nodes)| (&*section.number, &**nodes)).collect();
         routines.extend(reader.trees(own, sections, &nodes)?);
@@ -153,11 +180,10 @@ pub fn processes(
     // What is defined by hand, or says nothing, can stand where no process is.
     for place @ (section, number) in readings.places() {
         let own = sections.iter().find(|own| own.number == *section);
-        let count = own.map_or(0, |own| own.blocks.iter().filter(|block| block.kind == Kind::Prose).count());
-        ensure!(
-            count >= *number,
-            "`readings.txt` has {section} {number}, and {section} has {count} paragraphs"
-        );
+        let all = [Kind::Prose, Kind::Code, Kind::Syntax, Kind::Table];
+        let kinds = if spec.counts_together { &all[..] } else { &all[..1] };
+        let is_there = own.is_some_and(|own| own.numbered(kinds).any(|(at, _)| at == *number));
+        ensure!(is_there, "`readings.txt` has {section} {number}, and no paragraph has this number");
         let state = match readings.of(section, *number) {
             Some(Reading::Defines(..)) => State::ByHand,
             Some(Reading::Remark) => State::Remark,
@@ -171,8 +197,8 @@ pub fn processes(
     let outputs = |name: &str| known.get(name).cloned().unwrap_or_default();
     routines.iter_mut().flat_map(|own| &mut own.function.body).for_each(|own| name_outputs(own, &outputs));
     let tables = reader.tables(sections)?;
-    let Reader { states, pieces, choices, notes, .. } = reader;
-    Ok(Processes { routines, tables, calls, states, pieces, choices, notes })
+    let Reader { states, pieces, choices, hollow, notes, .. } = reader;
+    Ok(Processes { routines, tables, calls, states, pieces, choices, hollow, behind, notes })
 }
 
 /// The arrays of probabilities, which the functions give their first values that begin with `init_`, and the syntax elements of film grain.
@@ -232,7 +258,8 @@ fn sets(spec: &Spec, routines: &[Routine], pieces: &[Read]) -> Sets {
 impl<'a> Reader<'a> {
     /// What is said by hand about a paragraph.
     fn by_hand(&self, node: &Node) -> Option<&'a Reading> {
-        if node.is_words() { self.readings.of(&self.section, node.number) } else { None }
+        let has_own = node.is_words() || self.spec.counts_together;
+        if has_own { self.readings.of(&self.section, node.number) } else { None }
     }
 }
 
@@ -297,6 +324,22 @@ impl Reader<'_> {
                 routines.push(own);
             }
         }
+        for own in self.readings.calls() {
+            let section = trees.iter().map(|(section, _)| *section).find(|one| one.number == own.section);
+            let section = section.with_context(|| format!("no section {}", own.section))?;
+            let table = section.with(&[Kind::Table], own.table).context("no such table")?;
+            let function = columns::calls(table, own.value, own.call, &own.name)?;
+            let kind = scopes::Kind::Code;
+            let section = own.section.clone();
+            routines.push(Routine {
+                section,
+                function,
+                first: 0,
+                outputs: vec![],
+                own: BTreeSet::new(),
+                kind,
+            });
+        }
         self.sets = sets(self.spec, routines, pieces);
         for (section, function) in self.readings.defined(&self.sets)? {
             ensure!(defined.insert(function.name.clone()), "{section}: {} is defined twice", function.name);
@@ -311,6 +354,16 @@ impl Reader<'_> {
             });
         }
         Ok(calls)
+    }
+
+    /// What the semantics of a syntax table do: they give variables their values. A sentence that is not read says what something means; it is open, and nothing waits
+    /// for it.
+    fn behind(&mut self, nodes: &[Node]) -> Result<Vec<Stmt>> {
+        self.own.clear();
+        self.back.clear();
+        let mut steps = Steps::default();
+        self.list(nodes, &mut steps)?;
+        Ok(steps.all.into_iter().filter(|own| !is_open(own)).collect())
     }
 
     fn process(&mut self, section: &Section, nodes: &[Node], pieces: &[Read]) -> Result<Routine> {
@@ -371,11 +424,10 @@ impl Reader<'_> {
         let mut all = Vec::new();
         for section in sections.iter().filter(|own| own.number.starts_with(self.spec.tables)) {
             self.section.clone_from(&section.number);
-            let paragraphs = section.blocks.iter().filter(|block| block.kind == Kind::Prose);
-            for (at, block) in paragraphs.enumerate() {
+            for (number, block) in section.numbered(&[Kind::Prose]) {
                 let paragraph = Paragraph::cut(&block.source, block.line)?;
                 if let Some((name, index, value)) = words::made(paragraph.signs()) {
-                    self.state(at + 1, State::Read);
+                    self.state(number, State::Read);
                     all.push(Made { section: section.number.clone(), name, index, value });
                 }
             }

@@ -509,6 +509,11 @@ fn by_comments<'a>(says: &Says<'a>, cited: &str, said: &'a Said) -> Vec<Part<'a>
         if !waits.is_empty() {
             by.clear();
         }
+        // What the text's own program has is read with that program.
+        if said.read.contains(&(i + 1)) {
+            waits.clear();
+            by.clear();
+        }
         Part { kind, waits, by }
     };
     places.iter().enumerate().map(of_part).collect()

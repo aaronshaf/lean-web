@@ -1,0 +1,572 @@
+//! H.264's specification, a PDF that says its own structure, as blocks like those of AV1's Markdown: `tagged` has its paragraphs, tables and formulas,
+//! and here their signs become those of the notation that `read` and `processes` know.
+//!
+//! - A subscript is a part of a name, `QP_{Y}` as `QP_Y`, or the index of an array: `d_{ij}` as `d[ i ][ j ]`.
+//! - `p[ x, y ]` is `p[ x ][ y ]`, and `2^{n}` is `( 1 << ( n ) )`.
+//! - `a = b, with x = 0..3` is a loop around `a = b`.
+//! - The number of a formula, `(8-58)`, is no part of it.
+
+use std::collections::BTreeMap;
+
+use std::path::Path;
+
+use anyhow::Result;
+use pdf_text::Names;
+use units::sentences::{Form, Passage};
+
+use crate::families;
+use crate::markdown::{Block, Kind, Section, Units};
+use crate::marks::{Mark, Marks};
+use crate::pdfs::{self, How};
+use crate::spec;
+use crate::text::{self, Text};
+use crate::tree::{Expr, Item, Stmt};
+
+/// The file of the text.
+const FILE: &str = "h264.pdf";
+
+/// The sentences that are not read, for they ask for nothing.
+const PASSED_OVER: &str = include_str!("h264/passed-over.txt");
+
+/// The arrays whose index is a subscript alone: the samples on both sides of an edge, the places along one, and the bins of a string.
+const LISTS: &[&str] = &["p", "q", "p′", "q′", "xE", "yE"];
+
+/// H.264's specification, from its directory.
+pub fn read(directory: &Path, names: &Names) -> Result<Text> {
+    text::read(&spec::H264, sections(directory, names)?)
+}
+
+/// Its sections, in the signs of the notation, but for the annexes that no decoder of a browser reaches.
+pub fn sections(directory: &Path, names: &Names) -> Result<Vec<Section>> {
+    let mut all = pdfs::read(&directory.join(FILE), FILE, How::Scripted, names)?;
+    all.retain(|own| !own.number.is_empty() && !own.number.starts_with(['F', 'G', 'H', 'I']));
+    let marks = Marks::parse(PASSED_OVER)?;
+    for section in &mut all {
+        marks.put(section);
+        section.blocks.iter_mut().for_each(laid);
+    }
+    Ok(all)
+}
+
+/// The file `h264/passed-over.txt` by the marks of the text, `7.4.3/20 reader`: which sentences this reader passes over, and which only introduce what stands under them. What the
+/// Lean is made from has to be here, for marks change without it.
+pub fn passed_over(marks: &str) -> String {
+    const HEAD: &str = "\
+# What of H.264 this reader passes over, by section and unit: a sentence that asks for nothing (`reader`), and one that only introduces what stands under it (`head`).
+# `codecs-notation h264 marks` writes it from `spec-data/h264/202606/marks.txt`, and a test holds it to that.
+";
+    // By section and mark, the units from one to another.
+    type Ranges = Vec<(usize, usize)>;
+    let mut all: Vec<(&str, &str, Ranges)> = Vec::new();
+    for line in marks.lines() {
+        let Some((name, mark)) = line.split_once(' ').filter(|(_, mark)| matches!(*mark, "reader" | "head"))
+        else {
+            continue;
+        };
+        let Some((section, unit)) = name.split_once('/') else { continue };
+        let Ok(unit) = unit.parse::<usize>() else { continue };
+        match all.iter_mut().rev().take(2).find(|own| own.0 == section && own.1 == mark) {
+            Some((.., ranges)) => match ranges.last_mut() {
+                Some((_, last)) if *last + 1 == unit => *last = unit,
+                _ => ranges.push((unit, unit)),
+            },
+            None => all.push((section, mark, vec![(unit, unit)])),
+        }
+    }
+    let lines = all.into_iter().map(|(section, mark, ranges)| {
+        let own = ranges.iter().map(|(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") });
+        format!("{section} {} {mark}\n", own.collect::<Vec<_>>().join(","))
+    });
+    HEAD.to_string() + &lines.collect::<String>()
+}
+
+impl Marks {
+    /// Take the sentences that are for the reader out of a section, and leave of a head nothing but that it is one.
+    fn put(&self, section: &mut Section) {
+        let mut passage = Passage::without_convention();
+        // The paragraphs of the passage among the blocks, as `texts` counts them.
+        let mut blocks = Vec::new();
+        for (at, block) in section.blocks.iter().enumerate() {
+            let form = match block.kind {
+                Kind::Prose | Kind::Note => Form::Prose,
+                Kind::Syntax | Kind::Code | Kind::Table | Kind::Picture => Form::Notation,
+                Kind::Heading | Kind::Caption | Kind::Comment | Kind::Space => continue,
+            };
+            if !block.source.trim().is_empty() {
+                passage.push_at(block.source.trim(), form, block.depth as f64);
+                blocks.push(at);
+            }
+        }
+        let mut units: BTreeMap<usize, Units> = BTreeMap::new();
+        for (number, (paragraph, place)) in passage.places_of_parts().into_iter().enumerate() {
+            let own = &passage.text()[place];
+
+            let dash = if own.starts_with('–') { "– " } else { "" };
+            let says = match self.of(&format!("{}/{}", section.number, number + 1)) {
+                Some(Mark::Head) => format!("{dash}as follows:"),
+                Some(Mark::Reader) => dash.trim().to_string(),
+                _ => own.to_string(),
+            };
+            let own = units.entry(blocks[paragraph]).or_insert(Units { first: number + 1, parts: vec![] });
+            own.parts.push(says);
+        }
+        for (at, block) in section.blocks.iter_mut().enumerate() {
+            block.units = units.remove(&at);
+            if let Some(own) = block.units.as_mut().filter(|_| block.kind == Kind::Prose) {
+                block.source = own.parts.join(" ").trim().to_string() + "\n";
+                own.parts.iter_mut().for_each(|one| *one = prose(one));
+            }
+        }
+    }
+}
+
+/// A block in the signs of the notation.
+fn laid(own: &mut Block) {
+    own.source = match own.kind {
+        Kind::Syntax => syntax(&own.source),
+        Kind::Code => code(&own.source),
+        Kind::Prose => prose(&own.source),
+        Kind::Table => table(&own.source),
+        _ => return,
+    };
+}
+
+/// Signs of the notation as C has them: the text puts a space between the parts of some, and has its scripts as `tagged` writes them.
+pub fn signs(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(first) = rest.chars().next() {
+        let is_script = rest.starts_with("_{") || rest.starts_with("^{");
+        if is_script && let Some(end) = rest.find('}') {
+            let (own, more) = (rest[2..end].trim(), &rest[end + 1..]);
+            if own.is_empty() {
+                out.push(' ');
+                rest = more;
+                continue;
+            }
+            let blank = if rest[2..end].ends_with(' ') { " " } else { "" };
+            // What ends the sentence, or stands between two names, can have the size of the script before it.
+            let (own, mark) = match own.strip_suffix([',', '.']) {
+                Some(short) => (short.trim_end(), &own[own.len() - 1..]),
+                None => (own, ""),
+            };
+            rest = more;
+            if first == '^' {
+                raise(&mut out, own);
+            } else {
+                // `c_{ij}^{p}` is the array `c_p`.
+                let of = match rest.strip_prefix("^{").and_then(|own| own.split_once('}')) {
+                    Some((of, more)) if own.len() == 2 => {
+                        rest = more;
+                        format!("_{}", of.trim())
+                    }
+                    _ => String::new(),
+                };
+                out.push_str(&of);
+                lower(&mut out, own);
+            }
+            out.push_str(mark);
+            out.push_str(blank);
+            continue;
+        }
+        match first {
+            '−' | '–' => out.push('-'),
+            '∗' => out.push('*'),
+            '“' | '”' => out.push('"'),
+            'α' => out.push_str("alpha"),
+            'β' => out.push_str("beta"),
+            '∆' => out.push_str("delta"),
+            'π' => out.push_str("pi"),
+            own => out.push(own),
+        }
+        rest = &rest[first.len_utf8()..];
+    }
+    for (from, to) in [
+        ("= =", "=="),
+        ("| |", "||"),
+        ("> =", ">="),
+        ("< =", "<="),
+        ("! =", "!="),
+        ("& &", "&&"),
+        ("+ +", "++"),
+        ("- -", "--"),
+    ] {
+        out = out.replace(from, to);
+    }
+    families::places(&indices(&out.replace('′', "prime")))
+}
+
+/// A power: that of two is a shift, and another one is a function.
+fn raise(out: &mut String, own: &str) {
+    let before = out.trim_end_matches('2');
+    let is_two =
+        before.len() + 1 == out.len() && !before.ends_with(|c: char| c.is_alphanumeric() || c == '_');
+    if is_two {
+        out.pop();
+        out.push_str(&format!("( 1 << ( {} ) )", signs(own)));
+    } else {
+        out.push_str(&format!("_{}", own.replace(',', "_")));
+    }
+}
+
+/// A subscript: indices, or a part of the name.
+fn lower(out: &mut String, own: &str) {
+    let is_index = |c: char| matches!(c, 'i'..='k') || c.is_ascii_digit();
+    let start = out.trim_end_matches(|c: char| c.is_alphanumeric() || matches!(c, '_' | '′')).len();
+    if own.len() == 2 && own.chars().all(is_index) {
+        out.extend(own.chars().map(|c| format!("[ {c} ]")));
+    } else if LISTS.contains(&&out[start..]) {
+        out.push_str(&format!("[ {own} ]"));
+    } else if own.len() == 1 && own.chars().all(|c| c.is_ascii_digit()) {
+        // `b1` is a name of its own in the text's table of signs, and not the second of several.
+        out.push_str(own);
+    } else {
+        let parts: Vec<&str> = own.split(',').map(str::trim).collect();
+        out.push_str(&format!("_{}", parts.join("_")));
+    }
+}
+
+/// `p[ x, y ]` as `p[ x ][ y ]`.
+fn indices(text: &str) -> String {
+    let mut out = String::new();
+    // Whether what is open is a bracket.
+    let mut open: Vec<char> = Vec::new();
+    for c in text.chars() {
+        match c {
+            '[' | '(' | '{' => open.push(c),
+            ']' | ')' | '}' => {
+                open.pop();
+            }
+            ',' if open.last() == Some(&'[') => {
+                out.push_str(" ][");
+                continue;
+            }
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// The number of a formula at the end of a line, `(8-58)`: where it begins.
+fn numbered(line: &str) -> Option<usize> {
+    let own = line.trim_end();
+    let at = own.rfind('(')?;
+    let (first, second) = own[at + 1..].strip_suffix(')')?.split_once(['-', '–', '−'])?;
+    let is_digits = |own: &str| !own.is_empty() && own.bytes().all(|b| b.is_ascii_digit());
+    let is_letter = first.len() == 1 && first.starts_with(|c: char| c.is_ascii_uppercase());
+    ((is_digits(first) || is_letter) && is_digits(second)).then_some(at)
+}
+
+/// A formula or pseudo-code, without the numbers of its lines, and with the numbers for which it holds as loops around it.
+fn code(source: &str) -> String {
+    // An empty script behind a number is a space with the size of one.
+    let source = &source.replace("_{ }", " ").replace("^{ }", " ");
+    let line = |own: &str| match numbered(own) {
+        Some(at) => own[..at].trim_end().to_string(),
+        None => own.trim_end().to_string(),
+    };
+    let own: String = source.lines().map(|own| line(own) + "\n").collect();
+    let own = signs(&own);
+    match loops(&own) {
+        Some((body, loops)) => format!("{loops}{{\n{}\n}}\n", steps(&body)),
+        None => steps(&own),
+    }
+}
+
+/// Lines of pseudo-code as the notation has them. The text ends some with a point or a semicolon, gives two variables a value in one line, and defines a function by
+/// a formula: `F( a, b ) = a + b`.
+fn steps(source: &str) -> String {
+    let mut out = String::new();
+    // How many parentheses are open: the head of a loop can go on over the end of a line.
+    let mut open = 0;
+    for line in source.trim_end().lines() {
+        open += line.chars().map(|c| i32::from(c == '(') - i32::from(c == ')')).sum::<i32>();
+        let own = line.trim_end();
+        let own = if open > 0 { own } else { own.trim_end_matches([';', '.']).trim_end() };
+        let depth = own.len() - own.trim_start().len();
+        let pad = " ".repeat(depth);
+        let own = own.trim_start();
+        let is_name = |own: &str| own.chars().all(|c| c.is_alphanumeric() || c == '_');
+        // `( a, b ) = ( x, y )`
+        let pair = own.strip_prefix("( ").and_then(|own| {
+            let (to, from) = own.split_once(" ) = ( ")?;
+            Some((to, from.strip_suffix(')')?))
+        });
+        if let Some((to, from)) = pair {
+            for (to, from) in to.split(", ").zip(from.split(", ")) {
+                out.push_str(&format!("{pad}{to} = {}\n", from.trim()));
+            }
+            continue;
+        }
+        // `a = b = c`
+        let parts: Vec<&str> = own.split(" = ").collect();
+        if let [first, second, value] = parts[..]
+            && is_name(first)
+            && is_name(second)
+        {
+            out.push_str(&format!("{pad}{first} = {value}\n{pad}{second} = {value}\n"));
+            continue;
+        }
+        out.push_str(&format!("{pad}{own}\n"));
+    }
+    defined(&out).unwrap_or(out)
+}
+
+/// `F( a, b ) = v` as a function that gives `v`.
+fn defined(own: &str) -> Option<String> {
+    let (head, value) = own.split_once(" = ")?;
+    let (name, parameters) = head.trim().split_once('(')?;
+    let is_name = |own: &str| {
+        own.starts_with(|c: char| c.is_ascii_alphabetic())
+            && own.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    let parameters = parameters.strip_suffix(')')?;
+    let is_function = is_name(name.trim()) && parameters.split(',').all(|own| is_name(own.trim()));
+    is_function.then(|| format!("{}({parameters}) {{\n  return {}\n}}\n", name.trim(), value.trim_end()))
+}
+
+/// `a = b, with i, j = 0..3`: what is done, and the loops around it.
+fn loops(own: &str) -> Option<(String, String)> {
+    // `for i = 0..2, a = b`
+    let first = own
+        .trim_start()
+        .strip_prefix("for ")
+        .and_then(|own| own.split_once(", "))
+        .filter(|(own, _)| own.contains(".."));
+    let (body, ranges) = match first {
+        Some((ranges, body)) => (body, ranges),
+        None => {
+            let at = own.find("with ").filter(|at| own[..*at].ends_with([' ', '\n', ',']))?;
+            (&own[..at], &own[at + 5..])
+        }
+    };
+    let body = body.trim_end().trim_end_matches(',').trim_end();
+    // What the words around it say, too.
+    let ranges = ranges.split(" except ").next().unwrap_or(ranges);
+    let mut out = String::new();
+    let ranges = ranges.trim().trim_end_matches([',', '.']);
+    let mut names: Vec<&str> = Vec::new();
+    // `i, j = 0..3`, and `x = 0..7, y = 0..3`.
+    let mut rest = ranges;
+    while !rest.is_empty() {
+        let length = rest.find(|c: char| !(c.is_alphanumeric() || c == '_'))?;
+        let (name, more) = rest.split_at(length);
+        names.push(name);
+        let more = more.trim_start();
+        if let Some(more) = more.strip_prefix(',') {
+            rest = more.trim_start();
+            continue;
+        }
+        if let Some(more) = more.strip_prefix("and ") {
+            rest = more.trim_start();
+            continue;
+        }
+        let (range, more) = match more.strip_prefix('=')?.trim_start() {
+            // `i = 0, 1` are all that there are.
+            own if own.trim() == "0, 1" => ("0..1", ""),
+            own => match own.find(", ").or_else(|| own.find(" and ")) {
+                Some(end) => {
+                    (&own[..end], own[end..].trim_start_matches([',', ' ']).trim_start_matches("and "))
+                }
+                None => (own, ""),
+            },
+        };
+        let (from, to) = range.split_once("..")?;
+        let to = to.trim_start_matches('.');
+        for name in names.drain(..) {
+            out.push_str(&format!("for( {name} = {}; {name} <= {}; {name}++ )\n", from.trim(), to.trim()));
+        }
+        rest = more.trim_start();
+    }
+    (names.is_empty() && !out.is_empty()).then(|| (body.to_string(), out))
+}
+
+/// A table of syntax as AV1's text has one: a bar before each line and before its descriptor, and two `@` before an element.
+fn syntax(source: &str) -> String {
+    const ELEMENT: &str = concat!("@", "@");
+    let mut out = String::new();
+    for line in source.lines() {
+        let own = line.strip_prefix('|').and_then(|own| own.trim_end().strip_suffix('|')).unwrap_or(line);
+        // The signs of `||` stand apart, too: a cell of categories has nothing but digits, and one of descriptors a call.
+        let mut cells: Vec<&str> = own.split(" | ").collect();
+        let mut how: Vec<&str> = Vec::new();
+        while cells.len() > 1 && cells.last().is_some_and(|own| is_descriptor(own) || own.trim().is_empty()) {
+            how.extend(cells.pop().map(str::trim).filter(|own| !own.is_empty()));
+        }
+        while cells.len() > 1 && cells.last().is_some_and(|own| is_category(own)) {
+            cells.pop();
+        }
+        let text = cells.join(" | ");
+        let depth = text.len() - text.trim_start().len();
+        let text = signs(&without_comments(text.trim())).replace('|', "\\|");
+        let pad = " ".repeat(depth);
+        how.reverse();
+        match how[..] {
+            ["Descriptor"] => out.push_str(&format!("| {pad}{text} | **Type**\n")),
+            [] => out.push_str(&format!("| {pad}{text} |\n")),
+            // By `entropy_coding_mode_flag` it is the one or the other.
+            [first, second] => {
+                out.push_str(&format!("| {pad}{ELEMENT}{text} | either( {first}, {second} )\n"));
+            }
+            _ => out.push_str(&format!("| {pad}{ELEMENT}{text} | {}\n", how.join(" "))),
+        }
+    }
+    out
+}
+
+/// What a line says without its remarks: `/* … */`.
+fn without_comments(own: &str) -> String {
+    let mut out = own.to_string();
+    while let Some(from) = out.find("/*")
+        && let Some(length) = out[from..].find("*/")
+    {
+        out.replace_range(from..from + length + 2, "");
+    }
+    out.trim_end().to_string()
+}
+
+/// `u(1)`, `ue(v)`, or the head of their column.
+fn is_descriptor(own: &str) -> bool {
+    let own = own.trim();
+    own == "Descriptor"
+        || own.split_once('(').is_some_and(|(name, rest)| {
+            !name.is_empty()
+                && name.len() < 5
+                && name.bytes().all(|b| b.is_ascii_lowercase())
+                && rest.strip_suffix(')').is_some_and(|own| own.bytes().all(|b| b.is_ascii_alphanumeric()))
+        })
+}
+
+/// The categories of an element, `2`, `All`, or nothing.
+fn is_category(own: &str) -> bool {
+    let own = own.trim();
+    own.is_empty() || own == "C" || own == "All" || own.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Another table: its cells keep what they say.
+fn table(source: &str) -> String {
+    let cell = |own: &str| signs(own.trim());
+    let line = |own: &str| {
+        let own = own.strip_prefix('|').and_then(|own| own.trim_end().strip_suffix('|')).unwrap_or(own);
+        format!("| {} |\n", own.split(" | ").map(cell).collect::<Vec<_>>().join(" | "))
+    };
+    source.lines().map(line).collect()
+}
+
+/// A paragraph with its mark as AV1's text has it, and links to the sections that it names.
+fn prose(source: &str) -> String {
+    let own = source.trim();
+    let own = own.strip_prefix(['–', '—']).map_or(own.to_string(), |rest| format!("* {}", rest.trim_start()));
+    linked(&families::ranges(&signs(&own))) + "\n"
+}
+
+/// `clause 8.2.1` as `[section 8.2.1]`, which is what names a section in this notation.
+fn linked(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("clause") {
+        let more = rest[at + 6..].trim_start();
+        let length = more.find(|c: char| !(c.is_ascii_alphanumeric() || c == '.')).unwrap_or(more.len());
+        let number = more[..length].trim_end_matches('.');
+        let is_number = number.contains(|c: char| c.is_ascii_digit())
+            && number
+                .split('.')
+                .skip(1)
+                .all(|own| !own.is_empty() && own.bytes().all(|b| b.is_ascii_digit()));
+        out.push_str(&rest[..at]);
+        if is_number && rest[at + 6..].starts_with(char::is_whitespace) {
+            out.push_str(&format!("[section {number}]"));
+            rest = &more[number.len()..];
+        } else {
+            out.push_str("clause");
+            rest = &rest[at + 6..];
+        }
+    }
+    out + rest
+}
+
+/// Where the text says what the elements of a syntax table mean.
+pub fn semantics(section: &str) -> Option<String> {
+    let of = |from: &str, to: &str| {
+        let own = section.strip_prefix(from)?;
+        (own.is_empty() || own.starts_with('.')).then(|| format!("{to}{own}"))
+    };
+    of("7.3", "7.4").or_else(|| of("E.1", "E.2"))
+}
+
+/// What each element is read with: `u(v)` has as many bits as `bits_of_<element>` says, which the words about the element define, and `ae(v)` is a function
+/// for each element, with its indices.
+pub fn described(item: &mut Item) {
+    let Item::Function(own) = item else { return };
+    own.body.iter_mut().for_each(described_step);
+}
+
+fn described_step(own: &mut Stmt) {
+    match own {
+        Stmt::Read(element, how) => {
+            let mut indices = Vec::new();
+            let mut at = &*element;
+            while let Expr::At(array, index) = at {
+                indices.insert(0, (**index).clone());
+                at = array;
+            }
+            let Expr::Name(name) = at else { return };
+            let name = name.clone();
+            if let Some(how) = how {
+                *how = read_by(how, &name, &indices);
+            }
+        }
+        Stmt::Block(all) => all.iter_mut().for_each(described_step),
+        Stmt::If(_, yes, no) => {
+            described_step(yes);
+            no.iter_mut().for_each(|one| described_step(one));
+        }
+        Stmt::While(_, body) | Stmt::DoWhile(body, _) | Stmt::For(_, _, _, body) => described_step(body),
+        _ => {}
+    }
+}
+
+fn read_by(how: &Expr, element: &str, indices: &[Expr]) -> Expr {
+    let call = |name: String, all: Vec<Expr>| Expr::Call(name, all);
+    let Expr::Call(name, all) = how else { return how.clone() };
+    let is_open = all.len() == 1 && all[0] == Expr::Name("v".into());
+    match &**name {
+        "either" if all.len() == 2 => Expr::Choice(
+            Box::new(Expr::Name("entropy_coding_mode_flag".into())),
+            Box::new(read_by(&all[1], element, indices)),
+            Box::new(read_by(&all[0], element, indices)),
+        ),
+        // These read so many bits, as they are.
+        "u" | "f" | "b" => {
+            let bits =
+                if is_open { call(format!("bits_of_{element}"), indices.to_vec()) } else { all[0].clone() };
+            call("read_bits".into(), vec![bits])
+        }
+        _ if !is_open => how.clone(),
+        "i" => call(name.clone(), vec![call(format!("bits_of_{element}"), indices.to_vec())]),
+        "te" => call(name.clone(), vec![call(format!("range_of_{element}"), indices.to_vec())]),
+        "ae" | "ce" => call(format!("{name}_{element}"), indices.to_vec()),
+        _ => call(name.clone(), vec![]),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 068 FR21, spec 003 FR8: what the reader of H.264 passes over is what the marks of the text say, and nothing else.
+    #[test]
+    fn what_is_passed_over_has_a_mark() {
+        let marks = "1/1 reader\n1/2 reader\n1/3 head\n1/4 reader\n1/5 Codecs.H264.ue\n1.1/2 head\n";
+        let own = passed_over(marks);
+        let lines: Vec<&str> = own.lines().filter(|line| !line.starts_with('#')).collect();
+        assert_eq!(lines, ["1 1-2,4 reader", "1 3 head", "1.1 2 head"]);
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+        let marks = std::fs::read_to_string(root.join(spec::H264.data).join("marks.txt")).unwrap();
+        assert!(
+            passed_over(&marks) == PASSED_OVER,
+            "`codecs-notation h264 marks` has to write `h264/passed-over.txt` again, and `cargo xtask gen` the Lean"
+        );
+    }
+}

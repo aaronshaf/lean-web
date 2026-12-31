@@ -1649,6 +1649,23 @@ commit = "8afcf0579a9d5221ff892dd197af21ac3d56962d"
 hash = "sha256:cbea3341ebe1c3293478a33f4a141d1563c8c7081b1b3e4f8750dc1d8e4e4a76"
 license = "the repository names none"
 
+[ffmpeg-source]
+title = "FFmpeg, which Chromium decodes H.264 and AAC with. It is built with its reader of H.264's headers alone, and says what is right in the examples of texts"
+used-by = ["examples h264 --ask"]
+latest = { tags = "https://github.com/FFmpeg/FFmpeg", pattern = "refs/tags/n{version}\n" }
+
+[ffmpeg-source.versions."n9.1"]
+git = "https://github.com/FFmpeg/FFmpeg"
+commit = "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+# What its libraries of codecs are made of, and the lists of what others of its libraries have, which its `configure` reads.
+paths = [
+  "COPYING.LGPLv2.1", "LICENSE.md", "Makefile", "RELEASE", "compat", "configure", "doc/Makefile", "doc/examples/Makefile", "ffbuild", "fftools/Makefile",
+  "fftools/resources/Makefile", "libavcodec", "libavdevice/alldevices.c", "libavfilter/allfilters.c", "libavformat/allformats.c", "libavformat/protocols.c",
+  "libavutil", "tests/Makefile", "tests/api/Makefile", "tests/checkasm/Makefile", "tests/fate", "tools/Makefile",
+]
+hash = "sha256:84dceb88b3f260fd4498a6a8cc739e945ee11439bcddcf3bd3d2ac103dc9af81"
+license = "LGPL-2.1-or-later (COPYING.LGPLv2.1, LICENSE.md)"
+
 [dav1d-test-data]
 title = "The test data of dav1d, a decoder of AV1: streams of its own, of libaom and of Argon, each with the MD5 of what it decodes to, and damaged ones"
 used-by = ["conformance codecs/av1"]
@@ -4537,7 +4554,7 @@ license = "the ITU's, which gives it out free of charge and keeps its rights"
 
 [h264]
 title = "ITU-T H.264, Advanced video coding for generic audiovisual services"
-read-by = "people"
+used-by = ["gen", "conformance codecs/notation", "coverage"]
 latest = { page = "https://www.itu.int/rec/T-REC-H.264/en", pattern = "T-REC-H.264-{version}-I\"" }
 
 [h264.versions.202606]

@@ -55,6 +55,7 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     // A comparison runs Brotli and mbrotli. Their tests are in these directories, and their sources are nobody's test.
     ("brotli-source", &["java/"], &[]),
     ("encoding", &[], &[""]),
+    ("h264", &[], &[""]),
     ("vp9-bitstream", &[], &[""]),
     // A suite reads the file that the text is in.
     ("iso32000-2", &[], &[""]),

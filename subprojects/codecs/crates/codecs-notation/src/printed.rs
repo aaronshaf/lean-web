@@ -66,7 +66,7 @@ pub fn sections(document: &Document, file: &'static str, headings: Headings) -> 
     }
     let section = |run: Run| {
         let source = format!("{} {}", run.number, run.title);
-        let heading = Block { kind: Kind::Heading, line: run.page, depth: 0, source };
+        let heading = Block { kind: Kind::Heading, line: run.page, depth: 0, source, units: None };
         let blocks = std::iter::once(heading).chain(cut(&run.lines)).collect();
         Section { number: run.number, title: run.title, file, blocks }
     };
@@ -262,7 +262,8 @@ fn cut(lines: &[(&Placed, bool)]) -> Vec<Block> {
         let (first, _) = lines[at];
         let block = |kind: Kind, own: &[(&Placed, bool)]| {
             let source: String = own.iter().map(|(line, _)| format!("{}\n", line.line.text())).collect();
-            Block { kind, line: first.page, depth: first.line.left().round() as usize, source }
+            let depth = first.line.left().round() as usize;
+            Block { kind, line: first.page, depth, source, units: None }
         };
         if begins_syntax(first) || begins_function(first) {
             // Up to where its braces are closed.

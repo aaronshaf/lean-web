@@ -5,17 +5,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, Result, ensure};
 
 use crate::checks::Checks;
+use crate::columns::{self, Names};
 use crate::constants::{self, Constant};
 use crate::lean;
-use crate::markdown::{self, Section};
+use crate::markdown::{self, Kind, Section};
 use crate::marks::Marks;
 use crate::processes::{self, Made, Processes, State};
 use crate::read::{self, Open, Read};
 use crate::readings::Readings;
 use crate::scopes::{self, Routine, Scopes};
+use crate::semantics::{self, Said};
 use crate::sizes;
 use crate::spec::Spec;
-use crate::tree::{Expr, Item, Stmt};
+use crate::tree::{Expr, Function, Item, Stmt};
+
+/// What a piece says by hand.
+pub const BY_HAND: &str = "`readings.txt` says what it does";
 
 pub struct Text {
     pub spec: &'static Spec,
@@ -29,23 +34,73 @@ pub struct Text {
     /// What it asks of streams.
     pub checks: Checks,
     pub marks: Marks,
+    /// The names of the values of elements.
+    pub names: Vec<Names>,
+    /// The arrays that stand in rows of tables, by their sections, with their numbers.
+    pub rows: Vec<(String, String, Vec<Expr>)>,
+    /// What the semantics of its syntax tables say of elements, and whether that is done.
+    pub said: Vec<(Said, bool)>,
+}
+
+/// The names that the pieces use.
+fn used(pieces: &[Read]) -> BTreeSet<String> {
+    let mut all = BTreeSet::new();
+    let mut look = |own: &Expr| {
+        own.walk(&mut |one| {
+            if let Expr::Name(name) = one {
+                all.insert(name.clone());
+            }
+        });
+    };
+    for item in pieces.iter().flat_map(|own| &own.items) {
+        match item {
+            Item::Function(own) => own.body.iter().for_each(|step| {
+                step.walk(&mut |step| step.expressions().into_iter().for_each(&mut look));
+            }),
+            Item::Step(own) => own.walk(&mut |step| step.expressions().into_iter().for_each(&mut look)),
+            Item::Table(..) | Item::Value(_) => {}
+        }
+    }
+    all
 }
 
 /// Read a text from its sections.
 pub fn read(spec: &'static Spec, sections: Vec<Section>) -> Result<Text> {
-    let (mut pieces, open) = read::pieces(spec, &sections)?;
+    let (mut pieces, mut open) = read::pieces(spec, &sections)?;
     // They give the text back, and only then a descriptor gets the name of what it does.
     pieces.iter().try_for_each(Read::check)?;
-    pieces
-        .iter_mut()
-        .flat_map(|own| &mut own.items)
-        .for_each(|own| processes::trees::described(own, spec.descriptors));
-    let mut constants = constants::constants(&sections)?;
+    pieces.iter_mut().flat_map(|own| &mut own.items).for_each(|own| {
+        processes::trees::described(own, spec.descriptors);
+        spec.described.iter().for_each(|by_element| by_element(own));
+    });
+    let mut constants = if spec.has_name_tables { constants::constants(&sections)? } else { vec![] };
     let readings = Readings::parse(spec.readings)?;
     for (is, other) in readings.names() {
         let own = constants.iter().find(|one| one.name == *is);
         let own = own.with_context(|| format!("no table has {is}"))?.clone();
         constants.push(Constant { name: other.clone(), ..own });
+    }
+    for own in &mut open {
+        if spec.counts_together && readings.of(&own.section, own.piece).is_some() {
+            own.is_meant = true;
+            own.why = BY_HAND.into();
+        }
+    }
+    let mut rows = Vec::new();
+    for number in spec.arrays_in_rows {
+        let section = sections.iter().find(|own| own.number == *number).context("no such section")?;
+        let all = columns::arrays(section).with_context(|| number.to_string())?;
+        ensure!(!all.is_empty(), "{number} has no arrays in its tables");
+        rows.extend(all.into_iter().map(|(name, own)| (number.to_string(), name, own)));
+    }
+    let used = used(&pieces);
+    let mut names = Vec::new();
+    for (place, value, name) in spec.names {
+        let own =
+            columns::names(columns::table(&sections, *place)?, *value, *name, &|own| used.contains(own))
+                .with_context(|| format!("the names of {}/{}", place.0, place.1))?;
+        constants.extend(columns::constants(place.0, place.1, &own));
+        names.push(own);
     }
     let processes = processes::processes(spec, &sections, &pieces, &readings)?;
     let mut checks = Checks::parse(spec.checks)?;
@@ -57,7 +112,22 @@ pub fn read(spec: &'static Spec, sections: Vec<Section>) -> Result<Text> {
             "`checks.txt` or `marks.txt` has {place}, and the text has not"
         );
     }
-    Ok(Text { spec, sections, pieces, open, constants, processes, readings, checks, marks })
+    let mut own = Text {
+        spec,
+        sections,
+        pieces,
+        open,
+        constants,
+        processes,
+        readings,
+        checks,
+        marks,
+        names,
+        rows,
+        said: vec![],
+    };
+    own.said = own.semantics()?;
+    Ok(own)
 }
 
 impl Text {
@@ -114,13 +184,91 @@ impl Text {
         Ok(count)
     }
 
+    /// What the semantics say of the elements of the syntax tables, by their wording, and which of these values the functions give.
+    fn semantics(&self) -> Result<Vec<(Said, bool)>> {
+        let meant: BTreeSet<String> =
+            self.sections.iter().filter_map(|own| (self.spec.semantics)(&own.number)).collect();
+        let all = semantics::read(&self.sections, &self.readings, &|own| meant.contains(own));
+        let elements = self.elements();
+        let mut done = BTreeSet::new();
+        for piece in &self.pieces {
+            for item in &piece.items {
+                if let Item::Function(function) = item {
+                    done.extend(self.complete(&mut function.clone(), &piece.section, &all, &elements)?);
+                }
+            }
+        }
+        Ok(all.into_iter().enumerate().map(|(at, own)| (own, done.contains(&at))).collect())
+    }
+
+    /// The functions that the text writes.
+    fn functions(&self) -> impl Iterator<Item = &Function> {
+        self.pieces.iter().flat_map(|own| &own.items).filter_map(|item| match item {
+            Item::Function(own) => Some(own),
+            _ => None,
+        })
+    }
+
+    fn elements(&self) -> semantics::Elements {
+        semantics::elements(&self.functions().collect::<Vec<_>>())
+    }
+
+    /// Have a syntax table do what the words about its elements say: they have values where they are not there, and variables follow from them. Gives the numbers of
+    /// what is said and done here. What a section says holds for a table of another section that calls its own in one case alone, too.
+    fn complete(
+        &self,
+        function: &mut Function,
+        section: &str,
+        all: &[Said],
+        elements: &semantics::Elements,
+    ) -> Result<Vec<usize>> {
+        let parameters: BTreeMap<String, Vec<String>> =
+            self.functions().map(|own| (own.name.clone(), own.parameters.clone())).collect();
+        self.readings.give(function, &parameters)?;
+        let Some(own) = (self.spec.semantics)(section) else { return Ok(vec![]) };
+        let read = &elements[&function.name];
+        // What its own section says of an element holds, and otherwise what that of a table says which it calls.
+        let own_elements: BTreeSet<&str> =
+            all.iter().filter(|said| said.section == own).flat_map(Said::elements).collect();
+        let is_of = |said: &(usize, &Said)| {
+            let elements = said.1.elements();
+            said.1.section == own
+                || said.1.is_of_names()
+                    && elements.iter().any(|one| read.contains(*one) && !own_elements.contains(one))
+        };
+        let of: Vec<(usize, &Said)> = all.iter().enumerate().filter(|own| is_of(own)).collect();
+        let said: Vec<&Said> = of.iter().map(|(_, own)| *own).collect();
+        let done = semantics::put(function, &said, elements);
+        for one in self.readings.behind(section).chain([&*own]).filter(|own| !self.readings.is_apart(own)) {
+            semantics::follow(function, self.processes.behind.get(one).map_or(&[], |own| own));
+        }
+        self.readings.put_after(function)?;
+        Ok(done.into_iter().map(|at| of[at].0).collect())
+    }
+
     /// Its functions, to run: but for those that no decoder runs.
     pub fn routines(&self) -> Result<Vec<Routine>> {
         let mut all = Vec::new();
+        let elements = self.elements();
+        let said: Vec<Said> = self.said.iter().map(|(own, _)| own.clone()).collect();
+        let mut written: Vec<Function> = Vec::new();
         for piece in self.pieces.iter().filter(|own| !Spec::is_among(self.spec.not_run, &own.section)) {
             for item in &piece.items {
                 if let Item::Function(function) = item {
                     let mut function = function.clone();
+                    self.complete(&mut function, &piece.section, &said, &elements)?;
+                    written.push(function);
+                }
+            }
+        }
+        if self.spec.forgets {
+            semantics::forget(&mut written.iter_mut().collect::<Vec<_>>(), &elements);
+        }
+        let mut written = written.into_iter();
+        for piece in self.pieces.iter().filter(|own| !Spec::is_among(self.spec.not_run, &own.section)) {
+            for item in &piece.items {
+                if let Item::Function(_) = item {
+                    let mut function = written.next().context("the same functions")?;
                     let first = self.readings.first(&function.name)?;
                     let count = first.len();
                     function.body.splice(0..0, first);
@@ -135,8 +283,26 @@ impl Text {
                 }
             }
         }
-        all.extend(self.processes.routines.iter().cloned());
+        // A process that is not read to its end stops where it begins: what is left of it says nothing about its names.
+        all.extend(self.processes.routines.iter().cloned().map(|mut own| {
+            if let Some(open) = processes::first_open(&own.function.body) {
+                own.function.body = vec![open];
+                own.outputs.clear();
+            }
+            own
+        }));
+        self.whole(&mut all);
         Ok(all)
+    }
+
+    /// Have comparisons with names of several values, and quotients that are rounded up, be what the program can calculate.
+    fn whole(&self, all: &mut [Routine]) {
+        for step in all.iter_mut().flat_map(|own| &mut own.function.body) {
+            step.change(&mut |own| {
+                columns::compared(own, &self.names);
+                own.round_up();
+            });
+        }
     }
 
     /// The same with what the text asks of a stream in its places, and the names of the functions that are others then.
@@ -152,9 +318,34 @@ impl Text {
                 kind: scopes::Kind::Code,
             });
         }
+        let (_, asked) = self.asked(&mut all);
+        self.whole(&mut all);
         let mut changed = self.checks.put(&mut all)?;
+        changed.extend(asked);
         changed.extend(self.checks.functions().map(|(_, own)| own.name.clone()));
         Ok((all, changed))
+    }
+
+    /// Have the syntax tables ask what the semantics say of their elements. Gives which of these sentences are asked, and the names of the functions that ask.
+    pub fn asked(&self, all: &mut [Routine]) -> (BTreeSet<usize>, BTreeSet<String>) {
+        let (mut done, mut changed) = (BTreeSet::new(), BTreeSet::new());
+        let by_hand = self.checks.places();
+        for own in all.iter_mut().filter(|own| own.kind == scopes::Kind::Code) {
+            let Some(section) = (self.spec.semantics)(&own.section) else { continue };
+            // What is asked by hand stands somewhere else: what it looks at comes later.
+            let is_by_hand = |own: &Said| by_hand.contains(&format!("{}/{}", own.section, own.unit));
+            let of = self.said.iter().enumerate();
+            let of = of.filter(|(_, (said, _))| said.section == section && !is_by_hand(said));
+            let of: Vec<(usize, &Said)> = of.map(|(at, (said, _))| (at, said)).collect();
+            let said: Vec<&Said> = of.iter().map(|(_, own)| *own).collect();
+            let asked = semantics::ask(&mut own.function, &said);
+            if !asked.is_empty() {
+                changed.insert(own.function.name.clone());
+                own.first = 0;
+            }
+            done.extend(asked.into_iter().map(|at| of[at].0));
+        }
+        (done, changed)
     }
 
     /// The size and the values of the tables that words define by others: each has the size of the first one that its formula looks into.
@@ -222,6 +413,10 @@ impl Text {
             if checks.contains(&place) || self.marks.of(&place).is_some() {
                 continue;
             }
+            let own = self.sections.iter().find(|own| own.number == *section);
+            if own.is_some_and(|own| own.with(&[Kind::Prose], *number).is_none()) {
+                continue;
+            }
             let paragraph = crate::words::phrases::paragraph(&self.sections, section, *number)?;
             if asks(&self.readings.called_remarks(section, *number, paragraph.signs())) {
                 all.push(format!("{section} {number}: it asks something, and is called a remark"));
@@ -259,7 +454,7 @@ impl Text {
         });
         let made = self.processes.tables.iter().map(|own| (&*own.name, 1));
         let names = scopes::Names {
-            tables: tables.chain(made).collect(),
+            tables: tables.chain(made).chain(self.rows.iter().map(|(_, name, _)| (&**name, 1))).collect(),
             constants: self.constants.iter().map(|own| &*own.name).collect(),
             calls: self.processes.calls.iter().map(|(own, process)| (&**own, &**process)).collect(),
         };
@@ -321,7 +516,8 @@ fn facts(text: &Text) -> Result<String> {
     let list = |name: &str, what: &str, kind: &str, all: &[String]| {
         format!("/-- {what} -/\ndef {name} : List (String × List {kind}) := [\n  {}]\n", all.join(",\n  "))
     };
-    let functions = text.pieces.iter().filter(|piece| piece.section.starts_with("E."));
+    let is_written = |own: &&Read| !Spec::is_among(text.spec.not_written, &own.section);
+    let functions = text.pieces.iter().filter(is_written).filter(|piece| piece.section.starts_with("E."));
     let functions = functions.flat_map(|piece| {
         piece.items.iter().filter_map(|item| match item {
             Item::Function(own) => Some(lean::identifier(&own.name)),
@@ -352,7 +548,7 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
     let module = |imports: &[&str], about: &str, own: &str| module(text.spec, imports, about, own);
     let mut modules: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let (mut functions, mut tables, mut seen) = (Vec::new(), Vec::new(), BTreeSet::new());
-    for piece in &text.pieces {
+    for piece in text.pieces.iter().filter(|own| !Spec::is_among(text.spec.not_written, &own.section)) {
         let own = modules.entry(module_of(&piece.section)).or_default();
         for item in &piece.items {
             let (name, term) = match item {
@@ -395,6 +591,16 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
             lean::table(name, section, &[size], &values)?
         ));
     }
+    for (section, name, own) in &text.rows {
+        ensure!(seen.insert(name.clone()), "{section}: {name} is defined twice");
+        tables.push(name.clone());
+        let size = Expr::Number(own.len().to_string());
+        let values = Expr::List(own.clone(), false);
+        modules.entry(module_of(section)).or_default().push(format!(
+            "/-- {cited} {section}, from the rows of its tables. -/\n{}",
+            lean::table(name, section, &[size], &values)?
+        ));
+    }
     modules.retain(|_, own| !own.is_empty());
     let mut all: Vec<(String, String)> = modules
         .iter()
@@ -426,12 +632,26 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
         list("constants", "Every name for a number.", "Constant", &constants),
     ];
     all.push((format!("{cited}/Index.lean"), module(&imports, "all that it defines", &own.join("\n"))));
+    let routines = text.routines()?;
+    let words_say = text.processes.routines.iter().map(|own| &own.function);
+    let written: BTreeMap<&str, &Function> =
+        text.functions().chain(words_say).map(|own| (&*own.name, own)).collect();
+    let is_whole = |own: &Routine| {
+        written.get(&*own.function.name).is_none_or(|one| one.body == own.function.body[own.first..])
+    };
+    // Functions that do more than the text writes, for its words say so.
+    let more: BTreeSet<&str> =
+        routines.iter().filter(|own| !is_whole(own)).map(|own| &*own.function.name).collect();
     let program = |routines: &[Routine], changed: &BTreeSet<String>| -> Result<(Vec<String>, String)> {
         let scopes = text.scopes(routines)?;
         // A function that has checks is another one, with the same name.
         let name = |own: &Routine| {
-            let is_other = changed.contains(&own.function.name);
-            format!("{}{}", if is_other { "Checked." } else { "" }, lean::identifier(&own.function.name))
+            let of = match &*own.function.name {
+                name if changed.contains(name) => "Checked.",
+                name if more.contains(name) => "Meant.",
+                _ => "",
+            };
+            format!("{of}{}", lean::identifier(&own.function.name))
         };
         let own = routines.iter().zip(&scopes.all);
         let own = own.map(|(own, scope)| lean::routine(&name(own), own, scope)).collect::<Result<_>>()?;
@@ -441,7 +661,17 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
         let own = all.map(|(name, value)| format!("({}, {value})", lean::text(name)));
         own.collect::<Vec<_>>().join(", ")
     };
-    let (own, shared) = program(&text.routines()?, &BTreeSet::new())?;
+    let (own, shared) = program(&routines, &BTreeSet::new())?;
+    let mut meant = String::new();
+    for one in routines.iter().filter(|own| more.contains(&*own.function.name)) {
+        let function = Function { body: one.function.body[one.first..].to_vec(), ..one.function.clone() };
+        let term = lean::function(&function, &one.section).with_context(|| one.section.clone())?;
+        meant.push_str(&format!(
+            "/-- {cited} {}, with what its words say. -/\n{}\n",
+            one.section,
+            term.replacen("def ", "def Meant.", 1)
+        ));
+    }
     let calls: Vec<String> = text
         .processes
         .calls
@@ -449,7 +679,7 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
         .map(|(own, process)| format!("({}, {})", lean::text(own), lean::text(process)))
         .collect();
     let program_text = format!(
-        "{}\n{}\n/-- What stays for all that follows. -/\ndef shared : List Variable :=\n  {}\n\n\
+        "{meant}{}\n{}\n/-- What stays for all that follows. -/\ndef shared : List Variable :=\n  {}\n\n\
         /-- All of it, to run. -/\ndef program : Program := {{ routines, shared, tables, constants, calls, given := [{}] }}\n",
         list("routines", "Every function with what its names are.", "Routine", &own),
         list("calls", "The calls that start a process.", "(String × String)", &calls),
@@ -463,14 +693,17 @@ pub fn modules(text: &Text) -> Result<Vec<(String, String)>> {
     let mut models: Vec<String> =
         modules.keys().filter(is_of_a_model).map(|own| format!("Codecs.Gen.{cited}.{own}")).collect();
     models.push("Codecs.Notation.Cell".into());
-    all.push((
-        format!("{cited}/Facts.lean"),
-        module(
-            &models.iter().map(String::as_str).collect::<Vec<_>>(),
-            "what printed tables say, and formulas about time",
-            &facts(text)?,
-        ),
-    ));
+    // A text whose model nobody has read has none of it.
+    if !text.spec.printed.is_empty() || !text.spec.formulas.is_empty() {
+        all.push((
+            format!("{cited}/Facts.lean"),
+            module(
+                &models.iter().map(String::as_str).collect::<Vec<_>>(),
+                "what printed tables say, and formulas about time",
+                &facts(text)?,
+            ),
+        ));
+    }
     // What the text asks of streams is apart, for a decoder does not run it.
     let (routines, changed) = text.checked()?;
     let mut own = String::new();

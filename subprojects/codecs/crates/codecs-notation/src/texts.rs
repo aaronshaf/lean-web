@@ -2,7 +2,7 @@
 //! of it, each syntax table, each other table, each formula or piece of pseudo-code and each picture. Captions and headings are none, but for a heading that is a sentence
 //! itself, as those are that define the terms of ITU-T H.222.0.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
@@ -16,6 +16,7 @@ use units::{Counted, Inputs, Kind as Of, Said, Tree, Unit};
 use crate::count::is_index;
 use crate::markdown::{Kind, Section};
 use crate::pdfs::{TEXTS, Text};
+use crate::{counted, laid, spec};
 
 const SYNTAX: &str = "a table of syntax";
 const TABLE: &str = "a table";
@@ -29,7 +30,7 @@ const LIST: &str = "its section is an index or a list of references";
 const PROGRAM: &str = "codecs-notation";
 
 /// What `units::run` can be asked of a text by its name.
-const COMMANDS: [&str; 7] = ["left-out", "list", "marks", "rules", "sentences", "show", "sign"];
+const COMMANDS: [&str; 8] = ["left-out", "list", "marks", "readings", "rules", "sentences", "show", "sign"];
 
 /// Whether these arguments ask something of one of the texts that are PDFs.
 pub fn is_asked(arguments: &[String]) -> bool {
@@ -69,13 +70,28 @@ fn read(inputs: &Inputs, tree: &Tree) -> Result<Vec<Counted>> {
                     file: file.to_string(),
                     units: units(text, file, &sections, tree),
                 };
-                Ok(text.files.iter().map(of_file).collect())
+                let mut all: Vec<Counted> = text.files.iter().map(of_file).collect();
+                if text.name == spec::H264.input {
+                    let read = counted::units(&laid::read(&directory, names)?)?;
+                    for own in all.iter_mut().flat_map(|own| &mut own.units) {
+                        own.read = parts(own, &read);
+                        // The program or a mark says of each formula and table what it does. That a comment cites the section says it of none.
+                        own.by.clear();
+                    }
+                }
+                Ok(all)
             })
         };
         let threads: Vec<_> = asked.iter().map(work).collect();
         threads.into_iter().map(|own| own.join().expect("no thread panicked")).collect()
     });
     Ok(all.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
+}
+
+/// The parts of a unit that are among those that a program has: `7.4.3/53` is the 53rd one of `7.4.3`.
+fn parts(own: &Said, read: &BTreeSet<String>) -> BTreeSet<usize> {
+    let count = own.passage.parts().len();
+    (1..=count).filter(|part| read.contains(&format!("{}/{part}", own.unit.unit))).collect()
 }
 
 /// The units of the sections of a file, each with a name of its own: a number that comes again, as in each appendix of BT.601, has ` (2)` behind it.
@@ -170,7 +186,7 @@ fn unit(text: &Text, name: String, section: &Section, all: &[Section], tree: &Tr
             .collect(),
         excluded: excluded.map(str::to_string),
     };
-    Some(Said { unit, section: name, passage, by, uses: of_parts })
+    Some(Said { unit, section: name, passage, by, uses: of_parts, ..Said::default() })
 }
 
 #[cfg(test)]
@@ -181,8 +197,13 @@ mod tests {
     fn section(number: &str, title: &str, blocks: &[(Kind, &str)]) -> Section {
         let heading = (Kind::Heading, title);
         let all = std::iter::once(&heading).chain(blocks);
-        let blocks =
-            all.map(|(kind, source)| Block { kind: *kind, line: 1, depth: 0, source: source.to_string() });
+        let blocks = all.map(|(kind, source)| Block {
+            kind: *kind,
+            line: 1,
+            depth: 0,
+            source: source.to_string(),
+            units: None,
+        });
         Section { number: number.into(), title: title.into(), file: "box.pdf", blocks: blocks.collect() }
     }
 

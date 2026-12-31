@@ -176,6 +176,54 @@ impl Expr {
         }
     }
 
+    /// `Ceil( a ÷ b )`, a quotient that is rounded up, in whole numbers: `( a + b - 1 ) / b`. What it is used for is never below 0.
+    pub fn round_up(&mut self) {
+        if let Expr::Call(name, all) = self
+            && name == "Ceil"
+            && let [Expr::Between(mark, a, b)] = &all[..]
+            && mark == "÷"
+        {
+            let more = Expr::Between("+".into(), a.clone(), b.clone());
+            let more = Expr::Between("-".into(), Box::new(more), Box::new(Expr::Number("1".into())));
+            *self = Expr::Between("/".into(), Box::new(Expr::Paren(Box::new(more))), b.clone());
+        }
+        match self {
+            Expr::Number(_) | Expr::Name(_) => {}
+            Expr::Paren(a) | Expr::Before(_, a) | Expr::After(a, _) | Expr::There(a) | Expr::Every(a) => {
+                a.round_up()
+            }
+            Expr::At(a, b) | Expr::Between(_, a, b) | Expr::Set(a, b) => {
+                [a, b].into_iter().for_each(|one| one.round_up());
+            }
+            Expr::Choice(a, b, c) => [a, b, c].into_iter().for_each(|one| one.round_up()),
+            Expr::Call(_, all) | Expr::List(all, _) => all.iter_mut().for_each(Expr::round_up),
+        }
+    }
+
+    /// Put another expression in the place of each name for which there is one. The name of an array stays.
+    pub fn rename(&mut self, to: &dyn Fn(&str) -> Option<Expr>) {
+        match self {
+            Expr::Name(name) => {
+                if let Some(other) = to(name) {
+                    *self = other;
+                }
+            }
+            Expr::Number(_) => {}
+            Expr::At(array, index) => {
+                if !matches!(&**array, Expr::Name(_)) {
+                    array.rename(to);
+                }
+                index.rename(to);
+            }
+            Expr::Paren(a) | Expr::Before(_, a) | Expr::After(a, _) | Expr::There(a) | Expr::Every(a) => {
+                a.rename(to)
+            }
+            Expr::Between(_, a, b) | Expr::Set(a, b) => [a, b].into_iter().for_each(|one| one.rename(to)),
+            Expr::Choice(a, b, c) => [a, b, c].into_iter().for_each(|one| one.rename(to)),
+            Expr::Call(_, all) | Expr::List(all, _) => all.iter_mut().for_each(|one| one.rename(to)),
+        }
+    }
+
     /// Call `look` with this expression and with every one in it.
     pub fn walk<'a>(&'a self, look: &mut dyn FnMut(&'a Expr)) {
         look(self);
@@ -194,6 +242,57 @@ impl Expr {
 }
 
 impl Stmt {
+    /// Change this statement and those in it, each before what it has then.
+    pub fn each(&mut self, how: &mut dyn FnMut(&mut Stmt)) {
+        how(self);
+        match self {
+            Stmt::Block(all) | Stmt::Said(_, all) => all.iter_mut().for_each(|own| own.each(how)),
+            Stmt::If(_, yes, no) => {
+                yes.each(how);
+                no.iter_mut().for_each(|own| own.each(how));
+            }
+            Stmt::While(_, body) | Stmt::DoWhile(body, _) | Stmt::For(.., body) => body.each(how),
+            _ => {}
+        }
+    }
+
+    /// Change its expressions, and those of the statements in it.
+    pub fn change(&mut self, how: &mut dyn FnMut(&mut Expr)) {
+        match self {
+            Stmt::Read(to, by) => {
+                how(to);
+                by.iter_mut().for_each(how);
+            }
+            Stmt::Set(a, _, b) | Stmt::Copy(a, b) => {
+                how(a);
+                how(b);
+            }
+            Stmt::Do(own) | Stmt::Require(own) | Stmt::Forget(own) => how(own),
+            Stmt::Return(own) => own.iter_mut().for_each(how),
+            Stmt::Break => {}
+            Stmt::Block(all) | Stmt::Said(_, all) => all.iter_mut().for_each(|own| own.change(how)),
+            Stmt::If(own, yes, no) => {
+                how(own);
+                yes.change(how);
+                no.iter_mut().for_each(|own| own.change(how));
+            }
+            Stmt::While(own, body) | Stmt::DoWhile(body, own) => {
+                how(own);
+                body.change(how);
+            }
+            Stmt::For(first, own, next, body) => {
+                first.iter_mut().for_each(|own| own.change(how));
+                how(own);
+                next.iter_mut().for_each(|own| own.change(how));
+                body.change(how);
+            }
+            Stmt::Invoke(_, inputs, outputs) => {
+                inputs.iter_mut().for_each(&mut *how);
+                outputs.iter_mut().for_each(|own| how(&mut own.to));
+            }
+        }
+    }
+
     pub fn signs(&self, out: &mut Signs) {
         match self {
             Stmt::Read(element, how) => {

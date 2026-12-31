@@ -126,8 +126,8 @@ pub fn sections(document: &Document, file: &'static str) -> Result<Vec<Section>>
             rows.push(Row { own: line, left, gap });
             before = Some(line);
         }
-        let heading =
-            Block { kind: Kind::Heading, line: own.page, depth: 0, source: format!("{number} {title}") };
+        let source = format!("{number} {title}");
+        let heading = Block { kind: Kind::Heading, line: own.page, depth: 0, source, units: None };
         let blocks = std::iter::once(heading).chain(cut(&rows)).collect();
         all.push(Section { number, title, file, blocks });
     }
@@ -157,7 +157,10 @@ fn cut(rows: &[Row]) -> Vec<Block> {
         let is_same = matches!(kind, Kind::Code) && at > 0 && row.gap.is_none();
         match all.last_mut().filter(|last| is_same && last.kind == kind) {
             Some(last) => last.source.push_str(&source),
-            None => all.push(Block { kind, line: row.own.page, depth: row.left.max(0) as usize, source }),
+            None => {
+                let depth = row.left.max(0) as usize;
+                all.push(Block { kind, line: row.own.page, depth, source, units: None });
+            }
         }
         at = end;
     }

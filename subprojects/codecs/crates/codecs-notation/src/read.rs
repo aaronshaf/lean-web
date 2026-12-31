@@ -80,9 +80,8 @@ fn pieces_with(
 ) -> Result<(Vec<Read>, Vec<Open>)> {
     let (mut all, mut open) = (Vec::new(), Vec::new());
     for section in sections {
-        let is_piece = |kind: Kind| matches!(kind, Kind::Syntax | Kind::Code);
-        for (at, block) in section.blocks.iter().filter(|block| is_piece(block.kind)).enumerate() {
-            let (number, piece) = (&section.number, at + 1);
+        for (piece, block) in section.numbered(&[Kind::Syntax, Kind::Code]) {
+            let number = &section.number;
             let place = markdown::at(section, block);
             let form = if block.kind == Kind::Syntax { Form::Table } else { Form::Code };
             if let Some((.., why)) = spec.left_out.iter().find(|(own, nth, _)| own == number && *nth == piece)
@@ -140,8 +139,7 @@ fn comma(section: &str, piece: usize, signs: &[Sign]) -> Option<Correction> {
 /// The signs of a piece with their numbers, a line of the source in a line, for who writes a correction.
 pub fn numbered(sections: &[Section], section: &str, piece: usize) -> Result<String> {
     let own = sections.iter().find(|one| one.number == section).context("no such section")?;
-    let mut blocks = own.blocks.iter().filter(|block| matches!(block.kind, Kind::Syntax | Kind::Code));
-    let block = blocks.nth(piece.saturating_sub(1)).context("no such piece")?;
+    let block = own.with(&[Kind::Syntax, Kind::Code], piece).context("no such piece")?;
     let form = if block.kind == Kind::Syntax { Form::Table } else { Form::Code };
     let (mut out, mut line) = (String::new(), 0);
     for (at, sign) in Piece::cut(&block.source, form, block.line)?.signs.iter().enumerate() {
@@ -218,7 +216,7 @@ pub fn own_pieces(sections: &[Section]) -> Vec<Read> {
 mod tests {
     use super::*;
     use crate::readings::Readings;
-    use crate::spec::{AV1, VP9};
+    use crate::spec::{AV1, H264, VP9};
 
     fn cut(source: &str) -> Piece {
         Piece::cut(source, Form::Code, 1).unwrap()
@@ -303,6 +301,12 @@ mod tests {
     #[test]
     fn corrections_of_av1_have_a_page_and_an_entry() {
         have_pages(&AV1, "AV1");
+    }
+
+    /// spec 068 FR9, spec 004 FR26: the same for H.264's.
+    #[test]
+    fn corrections_of_h264_have_a_page_and_an_entry() {
+        have_pages(&H264, "H.264");
     }
 
     /// spec 068 FR7, spec 004 FR26: the same for VP9's.

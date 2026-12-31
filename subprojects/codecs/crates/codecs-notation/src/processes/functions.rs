@@ -40,6 +40,9 @@ impl Reader<'_> {
         missing: &BTreeSet<String>,
     ) -> Result<BTreeMap<String, String>> {
         let mut calls: BTreeMap<String, String> = BTreeMap::new();
+        if !self.spec.calls_start_processes {
+            return Ok(calls);
+        }
         for (section, nodes) in trees {
             let mut found = Vec::new();
             Node::walk(nodes, &mut |node| {

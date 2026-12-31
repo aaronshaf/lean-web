@@ -5,12 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::checks;
 use crate::markdown::Section;
 use crate::parse;
 use crate::processes::Sets;
+use crate::scopes;
 use crate::signs::{Form, Piece, Sign};
 use crate::tree::{Expr, Function, Item, Stmt};
 use crate::words::Paragraph;
+use crate::words::forms::{self, Wording};
 use crate::words::phrases::{self, Phrases, Place};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,6 +142,20 @@ pub struct Readings {
     slips: BTreeMap<(String, usize), Vec<Slip>>,
     /// Phrases that the reader looks for, by their names and their places in the text.
     phrases: Vec<(String, Place)>,
+    /// Wordings that mean others.
+    forms: Vec<Wording>,
+    /// What functions of the pseudo-code do behind each place where a name gets its value.
+    after: Vec<After>,
+    /// The tables that say what is called for each value of an element.
+    calls: Vec<Calls>,
+    /// What functions write to a number that they are given and that stays with who calls them.
+    gives: Vec<(String, String)>,
+    /// Sections that say what elements mean and whose formulas are about something else.
+    apart: BTreeSet<String>,
+    /// The values of elements that are not there, by section and unit, where the text does not name the element.
+    inferred: Vec<(String, usize, Expr, Expr)>,
+    /// Sections whose variables follow from the elements of a syntax table: they are calculated in the table, before what its own semantics say.
+    behind: Vec<(String, String)>,
 }
 
 /// A slip in a sentence.
@@ -151,6 +168,26 @@ struct Slip {
     should: Vec<String>,
     /// The page of `docs/spec-issues/` that says why.
     page: String,
+}
+
+/// Steps that stand in a function behind each place where a name gets its value, or behind each call of a function with this name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct After {
+    function: String,
+    name: String,
+    steps: Vec<Stmt>,
+    line: usize,
+}
+
+/// A table that says which function is called for each value of an element: a column has the values, and another one the calls among its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Calls {
+    pub section: String,
+    pub table: usize,
+    pub value: usize,
+    pub call: usize,
+    /// What the function is called that does so.
+    pub name: String,
 }
 
 /// `3-5,8`
@@ -168,6 +205,7 @@ impl Readings {
     /// The lines that `readings.txt` says at its beginning.
     pub fn parse(source: &str) -> Result<Readings> {
         let mut own = Readings::default();
+        let mut own_forms = Vec::new();
         let mut lines = source.lines().enumerate().peekable();
         while let Some((at, line)) = lines.next() {
             let words: Vec<&str> = line.split_whitespace().collect();
@@ -215,6 +253,32 @@ impl Readings {
                     };
                     own.phrases.push((name.into(), place));
                 }
+                ["reads", ..] => {
+                    let own = line.trim_start().trim_start_matches("reads ");
+                    own_forms.push(Wording::read(own).with_context(what)?);
+                }
+                ["behind", section, table] => own.behind.push((section.into(), table.into())),
+                ["apart", section] => {
+                    own.apart.insert(section.into());
+                }
+                ["gives", function, parameter] => own.gives.push((function.into(), parameter.into())),
+                ["infers", section, unit, element, ..] => {
+                    let unit = unit.parse().with_context(what)?;
+                    own.add(section, unit, Reading::Defines(String::new(), at + 1))?;
+                    let of = |own: &str| parse::expression(&Piece::cut(own, Form::Code, at + 1)?.signs);
+                    own.inferred.push((section.to_string(), unit, of(element)?, of(&words[4..].join(" "))?));
+                }
+                ["calls", section, table, value, call, name] => {
+                    let of = |own: &str| own.parse::<usize>().with_context(what);
+                    own.calls.push(Calls {
+                        section: section.into(),
+                        table: of(table)?,
+                        value: of(value)?,
+                        call: of(call)?,
+                        name: name.into(),
+                    });
+                    own.add(section, of(table)?, Reading::Defines(String::new(), at + 1))?;
+                }
                 ["short", name] => {
                     own.short.insert(name.into());
                 }
@@ -234,11 +298,25 @@ impl Readings {
                         page: page.into(),
                     });
                 }
-                [kind @ ("means" | "defines" | "first"), section, all, ..] => {
+                [kind @ ("means" | "defines" | "first" | "after"), section, all, ..] => {
                     let mut code = String::new();
                     while let Some((_, line)) = lines.next_if(|(_, line)| line.starts_with(' ')) {
                         code.push_str(line);
                         code.push('\n');
+                    }
+                    if let ("after", [function, name]) = (kind, &words[3..]) {
+                        own.after.push(After {
+                            function: function.to_string(),
+                            name: name.to_string(),
+                            steps: steps(&code, at + 2)?,
+                            line: at + 1,
+                        });
+                        for number in numbers(all).with_context(what)? {
+                            // Of one sentence there can be several.
+                            let key = (section.to_string(), number);
+                            own.all.entry(key).or_insert(Reading::Defines(String::new(), at + 2));
+                        }
+                        continue;
                     }
                     if let ("first", [function]) = (kind, &words[3..]) {
                         own.first.push((function.to_string(), code, at + 2));
@@ -258,6 +336,7 @@ impl Readings {
                 _ => bail!("{}: no reading", what()),
             }
         }
+        own.forms = own_forms;
         Ok(own)
     }
 
@@ -306,6 +385,11 @@ impl Readings {
             .collect())
     }
 
+    /// The signs of a paragraph in the wordings that they mean.
+    pub fn reworded(&self, signs: &[Sign]) -> Vec<Sign> {
+        if self.forms.is_empty() { signs.to_vec() } else { forms::rewritten(signs, &self.forms).0 }
+    }
+
     /// The signs of a paragraph that are called remarks: some of them, or all.
     pub fn called_remarks<'a>(&self, section: &str, number: usize, signs: &'a [Sign]) -> Vec<&'a str> {
         let is_all = matches!(self.of(section, number), Some(Reading::Remark));
@@ -330,6 +414,68 @@ impl Readings {
             all.extend(steps(code, *line)?);
         }
         Ok(all)
+    }
+
+    /// The sections whose variables follow from the elements of the table of a section.
+    pub fn behind<'a>(&'a self, table: &'a str) -> impl Iterator<Item = &'a str> {
+        self.behind.iter().filter(move |(_, own)| own == table).map(|(section, _)| &**section)
+    }
+
+    /// The same of all tables.
+    pub fn all_behind(&self) -> impl Iterator<Item = &String> {
+        self.behind.iter().map(|(section, _)| section)
+    }
+
+    pub fn is_apart(&self, section: &str) -> bool {
+        self.apart.contains(section)
+    }
+
+    pub fn inferred(&self) -> &[(String, usize, Expr, Expr)] {
+        &self.inferred
+    }
+
+    /// Have a function give back what it writes to a number of who calls it, and who calls such a function put it there.
+    pub fn give(&self, function: &mut Function, parameters: &BTreeMap<String, Vec<String>>) -> Result<()> {
+        for (own, parameter) in &self.gives {
+            if function.name == *own {
+                function.body.push(Stmt::Return(Some(Expr::Name(parameter.clone()))));
+            }
+            let all = parameters.get(own).with_context(|| format!("no function {own}"))?;
+            let at = all.iter().position(|one| one == parameter);
+            let at = at.with_context(|| format!("{own} has no {parameter}"))?;
+            function.body.iter_mut().for_each(|step| {
+                step.each(&mut |step| {
+                    let Stmt::Do(Expr::Call(name, inputs)) = step else { return };
+                    if name == own
+                        && let Some(to) = inputs.get(at).cloned()
+                    {
+                        *step = Stmt::Set(to, "=".into(), Expr::Call(own.clone(), inputs.clone()));
+                    }
+                });
+            });
+        }
+        Ok(())
+    }
+
+    pub fn calls(&self) -> &[Calls] {
+        &self.calls
+    }
+
+    /// Put the steps into a function that stand behind some of its own.
+    pub fn put_after(&self, function: &mut Function) -> Result<()> {
+        for own in self.after.iter().filter(|own| own.function == function.name) {
+            // `a[1]` is that place alone, and `a` any.
+            let is_place = |to: &Expr| scopes::written(to).replace(' ', "") == own.name;
+            let is_it = |step: &Stmt| match step {
+                Stmt::Do(Expr::Call(name, _)) => *name == own.name,
+                Stmt::Read(to, _) | Stmt::Set(to, ..) if own.name.contains('[') => is_place(to),
+                other => checks::gives(other, &own.name),
+            };
+            let steps = Stmt::Block(own.steps.clone());
+            let count = checks::put(&mut function.body, &steps, &is_it, false);
+            ensure!(count > 0, "line {}: {} has no such place", own.line, own.function);
+        }
+        Ok(())
     }
 
     pub fn is_process(&self, section: &str) -> bool {

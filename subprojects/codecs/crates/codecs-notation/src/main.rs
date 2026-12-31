@@ -11,6 +11,7 @@
 //!   name; `agree <lane> <unit> … [--but <unit> …]` says that a second agent has read those of them that wait: by their names, by a section (`6.8`), or
 //!   `all`. `forms` has the paragraphs that
 //!   a form holds.
+//! - `h264 marks` writes which sentences of H.264 the reader passes over, by the marks in `spec-data/`.
 //! - `paragraphs <section>` shows the paragraphs with their numbers, `words <section> <paragraph>` the signs of one, and `steps <process>` what is
 //!   made of the words about a process: for what is said by hand (`readings.txt`). `open` has what is not read, and names that do not fit.
 
@@ -20,7 +21,7 @@ use std::process::ExitCode;
 use anyhow::{Context as _, Result, bail};
 use codecs_notation::pdfs::How;
 use codecs_notation::text::Text;
-use codecs_notation::{count, coverage, markdown, pdfs, placed, read, show, signed, spec, text, texts};
+use codecs_notation::{count, coverage, laid, markdown, pdfs, placed, read, show, signed, spec, text, texts};
 use versions::{DEFAULT_SET, Versions};
 
 /// Where the modules are, from the root of the repository.
@@ -55,17 +56,19 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
     // `vp9 units …` asks VP9's text what `units …` asks AV1's.
     let (spec, arguments) = match arguments {
         ["vp9", rest @ ..] => (&spec::VP9, rest),
+        ["h264", rest @ ..] => (&spec::H264, rest),
         _ => (&spec::AV1, arguments),
     };
     let read = |spec: &spec::Spec| -> Result<Text> {
         match spec.name {
+            "H264" => laid::read(&set.directory(spec.input)?, &pdfs::names(&set)?),
             "Vp9" => placed::read(&set.directory(spec.input)?, &pdfs::names(&set)?),
             _ => markdown::read(&av1),
         }
     };
     let whole = || read(spec);
     let all_modules = || -> Result<Vec<(String, String)>> {
-        let texts = [&spec::AV1, &spec::VP9].map(|own| text::modules(&read(own)?));
+        let texts = [&spec::AV1, &spec::VP9, &spec::H264].map(|own| text::modules(&read(own)?));
         Ok(texts.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
     };
     match arguments {
@@ -76,10 +79,19 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
         }
         ["gen", "--check"] => {
             let mut good = generated::is_right(&root.join(OUT), &generated::files(all_modules()?)?)?;
-            for own in [&spec::AV1, &spec::VP9] {
+            for own in [&spec::AV1, &spec::VP9, &spec::H264] {
                 good &= show::is_whole(&read(own)?)?;
             }
             Ok(good)
+        }
+        ["marks"] if spec.name == "H264" => {
+            let from = root.join(spec.data).join("marks.txt");
+            let marks =
+                std::fs::read_to_string(&from).with_context(|| format!("reading {}", from.display()))?;
+            let to = root.join("subprojects/codecs/crates/codecs-notation/src/h264/passed-over.txt");
+            std::fs::write(&to, laid::passed_over(&marks))
+                .with_context(|| format!("writing {}", to.display()))?;
+            Ok(true)
         }
         ["paragraphs", section] => {
             print!("{}", show::paragraphs(&whole()?.sections, section));
@@ -125,9 +137,11 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             // A text by its name, or a file with how it is read: `count 14496-12 tagged <file>`.
             let names = pdfs::names(&set)?;
             let (sections, rest) = match rest {
-                [how @ ("tagged" | "printed" | "numbered" | "scanned" | "placed"), path, rest @ ..] => {
-                    (pdfs::read(Path::new(path), "", How::of(how)?, &names)?, rest)
-                }
+                [
+                    how @ ("tagged" | "scripted" | "printed" | "numbered" | "scanned" | "placed"),
+                    path,
+                    rest @ ..,
+                ] => (pdfs::read(Path::new(path), "", How::of(how)?, &names)?, rest),
                 _ if *name == "av1-spec" => (markdown::sections(&av1)?, rest),
                 _ => {
                     let text = pdfs::TEXTS.iter().find(|text| text.name == *name).context("no such text")?;
@@ -136,8 +150,8 @@ fn run(root: &Path, arguments: &[&str]) -> Result<bool> {
             };
             match rest {
                 ["of", asked @ ..] => println!("{}", count::sum(&sections, asked)),
-                ["show", section] => {
-                    for own in sections.iter().filter(|own| own.number == *section) {
+                ["show", asked @ ..] => {
+                    for own in sections.iter().filter(|own| asked.contains(&&*own.number)) {
                         for block in &own.blocks {
                             println!("[{:?} {}] {}", block.kind, block.line, block.source.trim_end());
                         }

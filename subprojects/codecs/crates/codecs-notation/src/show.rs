@@ -8,6 +8,7 @@ use units::marks::Declarations;
 use crate::coverage::LEAN;
 use crate::markdown::{Kind, Section};
 use crate::marks::Known;
+use crate::scopes::Kind as Of;
 use crate::text::Text;
 use crate::words::phrases::paragraph;
 
@@ -30,20 +31,24 @@ pub fn paragraphs(sections: &[Section], section: &str) -> String {
         sections.iter().filter(|own| own.number == section || own.number.starts_with(&format!("{section}.")))
     {
         out.push_str(&format!("## {} {}\n", own.number, own.title));
-        let (mut at, mut piece) = (0, 0);
+        let (mut at, mut piece, mut table) = (0, 0, 0);
         for block in &own.blocks {
+            let number = |count: usize| block.units.as_ref().map_or(count, |own| own.first);
             let line = match block.kind {
                 Kind::Prose => {
                     at += 1;
                     let text =
                         block.source.split_whitespace().collect::<Vec<_>>().join(" ").replace('\\', "");
-                    format!("{at}{} {text}", " ".repeat(block.depth))
+                    format!("{}{} {text}", number(at), " ".repeat(block.depth))
                 }
                 Kind::Code | Kind::Syntax => {
                     piece += 1;
-                    format!("  (piece {piece}, {} lines)", block.source.lines().count())
+                    format!("  (piece {}, {} lines)", number(piece), block.source.lines().count())
                 }
-                Kind::Table => "  (a table)".into(),
+                Kind::Table => {
+                    table += 1;
+                    format!("  (table {})", number(table))
+                }
                 Kind::Picture => "  (a picture)".into(),
                 _ => continue,
             };
@@ -76,6 +81,9 @@ pub fn forms(text: &Text) -> Result<String> {
 pub fn is_whole(text: &Text) -> Result<bool> {
     use crate::processes::State;
     let name = text.spec.name.to_uppercase();
+    if text.spec.is_begun {
+        return is_begun(text);
+    }
     let mut good = true;
     for open in &text.open {
         let how = if open.is_meant { "left out" } else { "not read" };
@@ -109,6 +117,20 @@ pub fn is_whole(text: &Text) -> Result<bool> {
     Ok(good)
 }
 
+/// How far a text is read of which some is still open. It is no longer one of these when nothing is.
+fn is_begun(text: &Text) -> Result<bool> {
+    let name = text.spec.name.to_uppercase();
+    let pieces = text.open.iter().filter(|own| !own.is_meant).count();
+    let open = text.open()?.len();
+    println!(
+        "codecs-notation: {name}: {} pieces of notation are read and give the text back, {pieces} are not; {open} places are open, which `codecs-notation {} open` shows",
+        text.pieces.len(),
+        name.to_lowercase()
+    );
+    text.check_names()?;
+    Ok(pieces + open > 0)
+}
+
 /// The statements that are made of the words about a process, by its name or its section.
 pub fn steps(text: &Text, name: &str) -> String {
     let mut out = String::new();
@@ -126,6 +148,19 @@ pub fn steps(text: &Text, name: &str) -> String {
             step.signs(&mut signs);
             out.push_str(&format!("  {}\n", signs.join(" ")));
         }
+    }
+    let all = text.routines().unwrap_or_default();
+    for own in all.iter().filter(|own| own.kind == Of::Code && own.function.name == name) {
+        for step in &own.function.body {
+            let mut signs = Vec::new();
+            step.signs(&mut signs);
+            out.push_str(&format!("  {}\n", signs.join(" ")));
+        }
+    }
+    for step in text.processes.behind.get(name).into_iter().flatten() {
+        let mut signs = Vec::new();
+        step.signs(&mut signs);
+        out.push_str(&format!("  {}\n", signs.join(" ")));
     }
     out
 }

@@ -222,16 +222,19 @@ impl Reader<'_> {
         Some(Clause::If { words, is_other, condition, then, body })
     }
 
-    fn condition(&mut self) -> Option<Condition> {
+    pub fn condition(&mut self) -> Option<Condition> {
         let first = self.test()?;
         let mut all = vec![(vec![], first)];
         // `a, b, and c`: a comma goes on only when `and` or `or` comes in the end.
         while let Some(more) = self.attempt(|own| {
             let mut more = Vec::new();
             loop {
-                let words = own.one_of(&[",? and|or", ","])?;
-                more.push((words.clone(), own.test()?));
-                if words != [","] {
+                // What stands in parentheses behind a test is for people.
+                let mut words = own.aside();
+                let join = own.one_of(&[",? and|or", ","])?;
+                words.extend(join.iter().cloned());
+                more.push((words, own.test()?));
+                if join != [","] {
                     return Some(more);
                 }
             }
@@ -242,7 +245,7 @@ impl Reader<'_> {
     }
 
     /// The words of a comparison, and the mark that they mean.
-    fn comparison(&mut self) -> Option<(Words, &'static str)> {
+    pub fn comparison(&mut self) -> Option<(Words, &'static str)> {
         TESTS.iter().find_map(|(phrase, mark)| Some((self.takes(phrase)?, *mark)))
     }
 
@@ -649,7 +652,12 @@ impl Reader<'_> {
         let last = self.signs.len().checked_sub(1)?;
         // Before a colon it is the last sentence.
         let end = if end >= last && self.signs[last].text == ":" { last } else { end };
-        let is_named = self.is_at(end, ":")
+        // `x is derived as`, and then nothing: the formula stands below.
+        let is_unended = end == self.signs.len()
+            && end >= 2
+            && self.is_at(end - 2, "derived|computed|specified|obtained|given as|by");
+        let is_named = is_unended
+            || self.is_at(end, ":")
             || self.behind_named(start, HEAD).is_some()
             || end >= 2 && self.is_at(end - 2, "as follows");
         is_named.then_some(())?;

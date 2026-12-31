@@ -175,6 +175,17 @@ lean = ["Codecs.Av1", "Codecs.Notation"]
 [av1-spec.comparisons]
 "codecs/av1-decoders" = "frames made of the text's own trees of syntax with random symbols, and broken streams made of these, in libaom and dav1d"
 
+[h264]
+lean = ["Codecs.H264", "Codecs.Notation"]
+
+[h264.suites]
+"codecs/notation/h264" = "55 cases, the signs of its syntax tables, of the formulas that define functions and of the arrays in its tables"
+"codecs/examples/h264" = "283 examples of what its headers have to be, on either side of where the answer changes, with FFmpeg 9.1's answers"
+"codecs/h264" = "195 bitstreams of ITU-T H.264.1, those that FFmpeg has among its test vectors with their pictures' sums"
+
+[h264.comparisons]
+"codecs/h264-decoders" = "frames made of the text's own trees of syntax with random symbols, and broken streams made of these, in FFmpeg and openh264"
+
 [vp9-bitstream]
 lean = ["Codecs.Vp9", "Codecs.Notation"]
 

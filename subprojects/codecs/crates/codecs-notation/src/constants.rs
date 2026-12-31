@@ -157,7 +157,8 @@ mod tests {
     /// spec 068 FR21: names and values from both kinds of tables.
     #[test]
     fn tables_name_numbers() {
-        let block = |source: &str| Block { kind: Kind::Table, line: 1, depth: 0, source: source.into() };
+        let block =
+            |source: &str| Block { kind: Kind::Table, line: 1, depth: 0, source: source.into(), units: None };
         let own = |source: &str| -> Vec<(String, Expr)> { of_table(&block(source)).unwrap() };
         let symbols = own(
             "| Symbol name | Value | Description |\n| --- |:--:| -- |\n| `AA_B` | 1\\<\\<2 | \\| no |\n| `CC1` | 0x10 |\n",
@@ -189,7 +190,7 @@ mod tests {
     fn tables_go_on_without_their_words() {
         let source = "| Box | Most lids | Code | Has a key | Ratio |\n| -- | -- | -- | -- | -- |\n| BOX_A | 4,096 | 00 | Yes | 1.5:1\n\
             | BOX_B | 5.10 | 10 | No | none\n| other | reserved | | - |\n";
-        let block = Block { kind: Kind::Table, line: 1, depth: 0, source: source.into() };
+        let block = Block { kind: Kind::Table, line: 1, depth: 0, source: source.into(), units: None };
         let number = |digits: &str, places| Cell::Number(digits.into(), places);
         let (name, bits) = (|own: &str| Cell::Name(own.into()), |own: &str| Cell::Bits(own.into()));
         assert_eq!(
@@ -207,7 +208,7 @@ mod tests {
         let section = |values: [&str; 2]| {
             let block = |value: &str| {
                 let source = format!("| Symbol | Value |\n| A_B | {value} |\n");
-                Block { kind: Kind::Table, line: 1, depth: 0, source }
+                Block { kind: Kind::Table, line: 1, depth: 0, source, units: None }
             };
             let blocks = values.map(block).to_vec();
             constants(&[Section { number: "3".into(), title: String::new(), file: "", blocks }])

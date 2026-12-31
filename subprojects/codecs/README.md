@@ -92,6 +92,28 @@ def key : ByteArray := ⟨#[
 
 `Vp9.check` holds a stream to what the text asks of it, and `Vp9.Levels` says what of it is beyond a level (`import Codecs.Vp9.Check`). It gives libvpx's samples for the small streams that we made with libvpx's encoder; libvpx's own test vectors, with frames that change their size, 4:4:4 and more than 8 bits, have not run yet.
 
+**H.264: its headers only.** `Codecs.H264` cuts a byte stream into NAL units and reads the parameter sets and the headers of slices, with every value that the specification infers for what is not there. Pictures come next.
+
+```lean
+import Codecs.H264.Check
+
+open Codecs
+
+/-- A sequence parameter set for pictures of 176 by 144 samples, and a picture parameter set. -/
+def headers : ByteArray := ⟨#[
+  0x00, 0x00, 0x00, 0x01, 0x27, 0x42, 0xe0, 0x0c, 0x8d, 0x8d, 0x41, 0x62, 0x72, 0x00, 0x00, 0x00, 0x01, 0x28, 0xce, 0x08, 0x15, 0xc8]⟩
+
+-- the width and the height that they say, and the quantization that a slice starts from
+#eval H264.valuesOf headers ["PicWidthInSamples_L", "FrameHeightInMbs", "pic_init_qp_minus26"]
+-- Except.ok [some 176, some 9, some 2]
+
+-- what the specification asks of a stream and this one does not keep to: here nothing, and then the number of a set is too high
+#eval H264.problems headers
+-- Except.ok []
+#eval H264.problems (headers.set! 8 0x02)
+-- Except.ok [(1, ["7.4.2.1.1/31"])]
+```
+
 What the specification says in its own notation is there as data too: every syntax table, every function in pseudo-code, every table of numbers and every name for a number.
 
 ```lean
@@ -123,7 +145,7 @@ def halve : Stmt := .give (some (.choice (.between .gt (.name "n") (.num 1)) (.b
 -- "return n > 1 ? n / 2 : n"
 ```
 
-**Not there yet:** every other codec, every container, and color ([spec 068](specs/068-media-codecs/spec.md) has them all).
+**Not there yet:** H.264's pictures, every other codec, every container, and color ([spec 068](specs/068-media-codecs/spec.md) has them all).
 
 ## What is where
 

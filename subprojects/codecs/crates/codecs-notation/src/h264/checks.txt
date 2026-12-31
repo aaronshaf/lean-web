@@ -1,0 +1,11 @@
+# What H.264 asks of its headers and `semantics.rs` does not put behind its element by itself (spec 068 FR6, FR9), as `../checks.txt` says it about AV1's: here what an
+# element is compared with is known later than the element, in another syntax table.
+
+# Of the parameters of two buffers, the second comes later: only then is it known whether they are for a low delay (E.2.2).
+given Cpb_Counts 0
+note E.2.2 6 hrd_parameters behind cpb_cnt_minus1
+  Cpb_Counts += cpb_cnt_minus1
+note E.2.2 6 vui_parameters first
+  Cpb_Counts = 0
+check E.2.2 6 vui_parameters last
+  require( !low_delay_hrd_flag || Cpb_Counts == 0 )

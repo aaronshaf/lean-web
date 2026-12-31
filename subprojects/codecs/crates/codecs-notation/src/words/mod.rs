@@ -7,6 +7,7 @@
 mod clauses;
 pub mod cursor;
 mod definitions;
+pub mod forms;
 pub mod phrases;
 
 pub use clauses::{condition, sentences};

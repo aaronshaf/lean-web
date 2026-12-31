@@ -22,16 +22,26 @@ struct Piece {
     level: usize,
 }
 
+/// Which smaller letters are written as scripts, `_{…}` and `^{…}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scripts {
+    /// Those that stand a tenth of their line's height off it. The sentences of a text are counted with these.
+    Far,
+    /// Every one that stands off its line at all: H.264 has its subscripts a point below it.
+    All,
+}
+
 struct Reader<'a> {
     tagged: &'a Tagged,
+    scripts: Scripts,
     pieces: Vec<Piece>,
     /// The letters that are in a piece or in a table of contents.
     seen: BTreeSet<(usize, usize)>,
 }
 
 /// The sections of such a text.
-pub fn sections(tagged: &Tagged, file: &'static str) -> Result<Vec<Section>> {
-    let mut reader = Reader { tagged, pieces: Vec::new(), seen: BTreeSet::new() };
+pub fn sections(tagged: &Tagged, file: &'static str, scripts: Scripts) -> Result<Vec<Section>> {
+    let mut reader = Reader { tagged, scripts, pieces: Vec::new(), seen: BTreeSet::new() };
     reader.element(&tagged.root);
     reader.has_every_letter()?;
     let mut pieces = reader.pieces;
@@ -42,8 +52,13 @@ pub fn sections(tagged: &Tagged, file: &'static str) -> Result<Vec<Section>> {
             let (number, title) = numbered(&piece.source);
             all.push(Section { number, title, file, blocks: vec![] });
         }
-        let block =
-            Block { kind: piece.kind, line: piece.page + 1, depth: piece.level, source: piece.source };
+        let block = Block {
+            kind: piece.kind,
+            line: piece.page + 1,
+            depth: piece.level,
+            source: piece.source,
+            units: None,
+        };
         if let Some(section) = all.last_mut() {
             section.blocks.push(block);
         }
@@ -124,6 +139,29 @@ pub fn text(letters: &[Letter]) -> String {
 }
 
 impl Reader<'_> {
+    /// What some letters say.
+    fn says(&self, letters: &[Letter]) -> String {
+        if self.scripts == Scripts::Far {
+            return text(letters);
+        }
+        let mut own = letters.to_vec();
+        let (mut base, mut size) = (0.0, 0.0);
+        for letter in &mut own {
+            let glyph = self.tagged.glyph(letter);
+            let off = glyph.base - base;
+            let is_off = (0.03 * size..size).contains(&off.abs());
+            letter.script = match !letter.is_first && glyph.size < 0.9 * size && is_off {
+                true if off < 0.0 => Script::Above,
+                true => Script::Below,
+                false => {
+                    (base, size) = (glyph.base, glyph.size);
+                    Script::No
+                }
+            };
+        }
+        text(&own)
+    }
+
     fn element(&mut self, own: &Element) {
         match &*own.kind {
             "TOC" => self.see(&self.tagged.letters(own, false)),
@@ -156,7 +194,7 @@ impl Reader<'_> {
     fn block(&mut self, parts: &[Part], kind: Kind, level: usize) {
         let letters = self.tagged.letters_of(parts, false);
         self.see(&letters);
-        let source = text(&letters);
+        let source = self.says(&letters);
         let kind = match kind {
             Kind::Prose if source.trim().is_empty() => Kind::Space,
             Kind::Prose if is_caption(&source) => Kind::Caption,
@@ -166,6 +204,13 @@ impl Reader<'_> {
             own => own,
         };
         let Some((page, top)) = self.place(&letters) else { return };
+        // How far a paragraph is indented says under which other one it stands.
+        let level = match (kind, letters.iter().find(|own| !own.text.trim().is_empty())) {
+            (Kind::Prose | Kind::Code, Some(first)) if self.scripts == Scripts::All => {
+                self.tagged.glyph(first).left.round().max(0.0) as usize
+            }
+            _ => level,
+        };
         self.pieces.push(Piece { page, top, kind, source, level });
     }
 
@@ -185,7 +230,7 @@ impl Reader<'_> {
         for row in own.below(&["TR"]) {
             let cells: Vec<String> = row
                 .elements()
-                .map(|cell| text(&self.tagged.letters(cell, false)).trim_end().replace('\n', " "))
+                .map(|cell| self.says(&self.tagged.letters(cell, false)).trim_end().replace('\n', " "))
                 .collect();
             if first.is_empty() {
                 first = cells.iter().map(|cell| cell.trim().to_string()).collect();

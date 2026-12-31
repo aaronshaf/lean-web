@@ -44,7 +44,7 @@ impl Node<'_> {
     }
 
     /// Whether something can stand under it.
-    fn is_head(&self) -> bool {
+    pub fn is_head(&self) -> bool {
         let What::Words { paragraph, read } = &self.what else { return false };
         // Two lists have no colon before them.
         let is_end = |sign: &Sign| sign.text == ":" || paragraph.mark.is_none() && sign.text == "are";
@@ -69,26 +69,26 @@ pub fn nodes<'a>(
 ) -> Result<Vec<Node<'a>>> {
     let mut all = Vec::new();
     let (mut paragraphs, mut own_pieces, mut tables) = (0, 0, 0);
-    let next = |count: &mut usize| {
+    let next = |count: &mut usize, block: &Block| {
         *count += 1;
-        *count
+        block.units.as_ref().map_or(*count, |own| own.first)
     };
     for block in &section.blocks {
         let (what, number) = match block.kind {
             Kind::Prose => {
-                let number = next(&mut paragraphs);
+                let number = next(&mut paragraphs, block);
                 let mut paragraph = Paragraph::cut(&block.source, block.line)?;
                 readings.correct(&section.number, number, &mut paragraph)?;
                 let signs = readings.without_remarks(&section.number, number, paragraph.signs())?;
-                let read = words::sentences(&signs, phrases);
+                let read = words::sentences(&readings.reworded(&signs), phrases);
                 (What::Words { paragraph, read }, number)
             }
             Kind::Code | Kind::Syntax => {
-                let number = next(&mut own_pieces);
+                let number = next(&mut own_pieces, block);
                 let is_it = |one: &&Read| one.section == section.number && one.piece == number;
                 (What::Piece(pieces.iter().find(is_it)), number)
             }
-            Kind::Table => (What::Table(block), next(&mut tables)),
+            Kind::Table => (What::Table(block), next(&mut tables, block)),
             _ => continue,
         };
         all.push((block.depth, Node { what, number, children: vec![] }));

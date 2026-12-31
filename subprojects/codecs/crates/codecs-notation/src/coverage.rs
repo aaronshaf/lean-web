@@ -200,7 +200,7 @@ fn of_section(
         put(format!("steps-{}", open.piece), Of::Algorithm, Some(STEPS), vec![], why);
     }
     let is_in = |own: &BTreeSet<(String, usize)>, at: usize| own.contains(&(number.clone(), at));
-    for (at, block) in section.blocks.iter().filter(|block| block.kind == Kind::Prose).enumerate() {
+    for (at, block) in section.numbered(&[Kind::Prose]) {
         let binding = binding(&block.source);
         let is_of_a_decoder = binding.is_some() || text.spec.said.contains(&chapter);
         let kind = match binding {
@@ -208,7 +208,7 @@ fn of_section(
             None if is_of_a_decoder => Of::Definition,
             None => Of::Prose,
         };
-        let (kind, waits, excluded) = match processes.states.get(&(number.clone(), at + 1)) {
+        let (kind, waits, excluded) = match processes.states.get(&(number.clone(), at)) {
             Some(State::Read | State::ByHand) => {
                 (if binding.is_some() { kind } else { Of::Definition }, None, None)
             }
@@ -221,7 +221,7 @@ fn of_section(
                 None,
             ),
         };
-        put((at + 1).to_string(), kind, waits, vec![], excluded);
+        put(at.to_string(), kind, waits, vec![], excluded);
     }
     let mut add =
         |name: String, kind: Of, waits: Option<&str>, uses: Vec<String>| put(name, kind, waits, uses, None);

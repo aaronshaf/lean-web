@@ -332,6 +332,17 @@ What libvpx does otherwise than VP9's specification, version 0.7 of 22 February 
 | `vp9-bitstream/last-byte-of-an-index` | a chunk whose last byte is that of an index of frames, and whose index would not begin with the same byte, is one frame (§B.4) | libvpx refuses the chunk, and so do both browsers | `libvpx` |
 | `vp9-bitstream/frame-that-is-cut` | behind the end of a frame its decoder reads zeros, and streams never need them (§9.2.2) | libvpx refuses the frame, and so do both browsers | `libvpx` |
 
+## ITU-T H.264
+
+What FFmpeg does otherwise than the text, edition of June 2026, in the headers of streams. Seen on Dec 31 2026 by running FFmpeg 9.1 on the examples of `subprojects/codecs/spec-data/h264/202606/examples.txt`, whose names stand here; the suite `codecs/examples` has them, with the text's answer. Chromium decodes H.264 with FFmpeg.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| – | a unit directly behind a prefix of type 14 that is no slice is passed over with it (§7.4.1, unit 27; `h264/7.4.1/27/2`) | FFmpeg reads it as any other | |
+| – | a stream for fields infers motion for whole blocks of 8×8 samples (§7.4.2.1.1, unit 123; `h264/7.4.2.1.1/123/2`), and three types of slice groups are for two groups (§7.4.2.2, unit 18; `h264/7.4.2.2/18/2`) | FFmpeg's reader of headers takes others without a word | |
+| – | without room for reference frames there is no slice that looks at one (§7.4.3, unit 15; `h264/7.4.3/15/1`), and none that is kept as one (§7.4.3.3, unit 17; `h264/7.4.3.3/17/2`) | FFmpeg's reader of headers takes both without a word | |
+| – | a low delay goes with one buffer and no fixed rate (§E.2.1, unit 253; `h264/E.2.1/253/2`; §E.2.2, unit 6; `h264/E.2.2/6/2`), and a buffer of frames has room for all that are kept or wait (§E.2.1, units 291 and 297; `h264/E.2.1/291/2`, `h264/E.2.1/297/2`) | FFmpeg's reader of headers takes others without a word | |
+
 ## RFC 6386, VP8
 
 What the two decoders of VP8 that browsers have, libvpx and FFmpeg's own, do otherwise than the program of the RFC, which defines the format (§1). Seen on Dec 30 2026 by running libvpx 1.14.1 and FFmpeg 7.1.5, both without instructions for vectors, on streams of random bools and on such that were cut. In a case, `standard` is the program with its corrections ([DIFFERENCES.md](../DIFFERENCES.md#vp8)); where both libraries agree against the program, it is one of these. The cases have the MD5 of every frame.

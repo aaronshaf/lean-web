@@ -82,8 +82,7 @@ fn words(place: &Place, sections: &[Section]) -> Result<Words> {
 pub fn paragraph(sections: &[Section], section: &str, number: usize) -> Result<Paragraph> {
     let own = sections.iter().find(|own| own.number == section);
     let own = own.with_context(|| format!("no section {section}"))?;
-    let mut paragraphs = own.blocks.iter().filter(|block| block.kind == Kind::Prose);
-    let block = number.checked_sub(1).and_then(|at| paragraphs.nth(at));
+    let block = own.with(&[Kind::Prose], number);
     let block = block.with_context(|| format!("{section} has no paragraph {number}"))?;
     Paragraph::cut(&block.source, block.line)
 }

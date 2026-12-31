@@ -13,4 +13,5 @@
 # run says the same.
 
 run av1
+run h264
 run vp9

@@ -6,9 +6,10 @@
 //! function of its own has that function's name here, `read_literal( 8 )` for `L(8)`.
 
 use anyhow::{Result, ensure};
+use codecs_notation::spec::Spec;
 use codecs_notation::text::Text;
-use codecs_notation::tree::Item;
-use codecs_notation::{markdown, parse, placed};
+use codecs_notation::tree::{Expr, Item};
+use codecs_notation::{laid, markdown, parse, placed};
 use conformance::{Case, Inputs, Suite, Verdict};
 use pdf_text::Names;
 use pdf_text::names::{ENCODINGS, GLYPHS, METRICS};
@@ -26,6 +27,7 @@ impl Suite for Notation {
         let names = Names::read(of(GLYPHS)?, of(METRICS)?, of(ENCODINGS)?)?;
         let mut all = of_text(&markdown::read(of("av1-spec")?)?)?;
         all.extend(of_text(&placed::read(of("vp9-bitstream")?, &names)?)?);
+        all.extend(of_text(&laid::read(of("h264")?, &names)?)?);
         Ok(all)
     }
 
@@ -43,7 +45,9 @@ impl Suite for Notation {
 fn of_text(text: &Text) -> Result<Vec<Case>> {
     let own = text.spec.name.to_lowercase();
     let (mut cases, mut names) = (Vec::new(), Vec::new());
-    for piece in &text.pieces {
+    // What becomes no Lean is counted as not written, and not here.
+    let is_written = |section: &str| !Spec::is_among(text.spec.not_written, section);
+    for piece in text.pieces.iter().filter(|own| is_written(&own.section)) {
         for item in &piece.items {
             let (kind, name) = match item {
                 Item::Function(function) => ("function", &function.name),
@@ -60,6 +64,18 @@ fn of_text(text: &Text) -> Result<Vec<Case>> {
                 expected: json!({ "section": piece.section, "signs": plain(&signs) }),
             });
         }
+    }
+    // Arrays that stand in the rows of tables.
+    for (section, name, all) in &text.rows {
+        let sizes = vec![Expr::Number(all.len().to_string())];
+        let mut signs = Vec::new();
+        Item::Table(name.clone(), sizes, Expr::List(all.clone(), false)).signs(&mut signs);
+        names.push(name.clone());
+        cases.push(Case {
+            id: format!("{own}/{section}/{name}"),
+            request: json!({ "text": own, "table": name }),
+            expected: json!({ "section": section, "signs": plain(&signs) }),
+        });
     }
     for constant in &text.constants {
         let mut signs = Vec::new();

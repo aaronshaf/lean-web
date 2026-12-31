@@ -1,0 +1,29 @@
+# Signs too many or too few, and a wrong name, in H.264's specification
+
+**Clause**: ITU-T H.264, edition of June 2026: §7.3.5.3, §7.4.2.1.1, §8.3.5, §8.5.11.2 in two places, and §8.5.13.1.
+
+**What the text says.** Six places of its notation cannot be meant as they are written. A unit is a sentence, a formula or a table, counted in its section from 1.
+
+| Section, and where in it | What is there | What is read |
+|---|---|---|
+| §7.3.5.3, its syntax | one brace fewer closes than opens | one more at its end |
+| §7.4.2.1.1, unit 132 | the cropped width is made from a variable that nothing defines, whose index is missing | the width in luma samples, as the height beside it is made from the height in luma samples |
+| §8.3.5, unit 7 | the second index of the luma samples has a closing parenthesis too much | without it, as for the chroma samples below |
+| §8.5.11.2, unit 19 | an opening parenthesis too much before the sum | without it |
+| §8.5.11.2, unit 19 | the quantization parameter of the chroma DC coefficients has another name in one of its three places | the name of the other two |
+| §8.5.13.1, unit 10 | the sum is closed before its second part, so a closing parenthesis is left over | closed behind that part, as in §8.5.12.1 |
+
+**What shows it.** Streams of ITU-T H.264.1 that come to each of these places, decoded on Dec 31 2026 by the JM reference software 19.1 and by FFmpeg 9.1's own decoder, which are written independently of each other. Both give the same bytes.
+
+| Section | Stream | What it has there | MD5 of the decoded planes, from both |
+|---|---|---|---|
+| §8.3.5 | `CAPCMNL1_Sand_E` | macroblocks whose samples are not coded | ee9968eeefe935f045c6b70be51691eb |
+| §7.4.2.1.1 | `CVFC1_Sony_C` | pictures of 352×288 that are cropped to 300×168 | 9fdb17e17d332b5d9752362c9c7ff9b0 |
+| §8.5.13.1 | `HPCV_BRCM_A` | transforms of 8×8 samples | 5eafc104844211893e1d8af0b8b66ed6 |
+| §7.3.5.3, §8.5.11.2 | `Hi422FR1_SONY_A` | chroma in 4:2:2, whose DC coefficients §8.5.11.2 is about | e9828a1e3fdc1e3c1760e736ced80211 |
+
+A program that reads the signs as they are can read none of the first five pieces: a brace or a parenthesis is left over, or an expression is no value. With the name in §7.4.2.1.1 as it is, the cropped width of the second stream has no value.
+
+**What the transcription does.** `corrections.txt` in `subprojects/codecs/crates/codecs-notation/src/h264/` has each sign with its place and what is read instead. The headers are compared with FFmpeg's (suite `codecs/examples`); the pictures of these streams are not decoded here yet.
+
+**Known elsewhere.** Not searched yet. We reported none of it.

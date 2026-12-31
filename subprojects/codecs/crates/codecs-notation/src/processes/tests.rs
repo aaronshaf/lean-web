@@ -212,7 +212,7 @@ fn readings_have_their_places() {
         assert!(error.contains(why), "{wrong}: {error}");
     }
     let error = tried(&[("7.1", "Mill process", text)], "remarks 7.1 9").unwrap_err().to_string();
-    assert_eq!(error, "`readings.txt` has 7.1 9, and 7.1 has 8 paragraphs");
+    assert_eq!(error, "`readings.txt` has 7.1 9, and no paragraph has this number");
 }
 
 /// spec 068 FR21, spec 003 FR14: words that may not stand here are taken from their place in the text. Another sentence at that place is refused.

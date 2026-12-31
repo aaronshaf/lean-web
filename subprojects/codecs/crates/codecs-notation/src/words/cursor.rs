@@ -103,6 +103,18 @@ impl Reader<'_> {
         self.attempt(|own| own.expression().filter(|own| own.base().is_some()))
     }
 
+    /// The names that the words begin with: `a`, `a[ i ] and b`, `a, b, c`. A letter that makes a family of names one array stands behind each as its index.
+    pub fn names_first(&mut self) -> Option<Vec<String>> {
+        let mut all = vec![self.place()?.base()?.to_string()];
+        while let Some(more) = self.attempt(|own| {
+            own.one_of(&[", and|or", ",", "and|or"])?;
+            Some(own.place()?.base()?.to_string())
+        }) {
+            all.push(more);
+        }
+        Some(all)
+    }
+
     /// Where the parenthesis that opens here closes.
     pub fn closes(&self) -> Option<usize> {
         let mut depth = 0;

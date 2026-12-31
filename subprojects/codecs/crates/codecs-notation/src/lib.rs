@@ -4,9 +4,13 @@
 
 pub mod amendments;
 pub mod checks;
+pub mod columns;
 pub mod constants;
 pub mod count;
+pub mod counted;
 pub mod coverage;
+pub mod families;
+pub mod laid;
 pub mod lean;
 pub mod markdown;
 pub mod marks;
@@ -18,6 +22,7 @@ pub mod processes;
 pub mod read;
 pub mod readings;
 pub mod scopes;
+pub mod semantics;
 pub mod show;
 pub mod signed;
 pub mod signs;

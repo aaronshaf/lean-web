@@ -58,8 +58,7 @@ fn block<'a>(section: &'a Section, unit: &str) -> Option<&'a Block> {
         Some(("steps", at)) => (&[Kind::Code, Kind::Syntax], at),
         _ => (&[Kind::Prose], own),
     };
-    let mut all = section.blocks.iter().filter(|block| kinds.contains(&block.kind));
-    all.nth(at.parse::<usize>().ok()?.checked_sub(1)?)
+    section.with(kinds, at.parse().ok()?)
 }
 
 /// Every unit that a mark or a check makes true or leaves out, and the forms.

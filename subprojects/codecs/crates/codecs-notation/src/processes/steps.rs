@@ -2,10 +2,11 @@
 
 use anyhow::{Context as _, Result, bail, ensure};
 
+use crate::columns;
 use crate::processes::meaning::{asked_of_frame, between, chosen, meaning, over};
 use crate::processes::signatures::{Signature, given_back};
 use crate::processes::tree::{Node, What};
-use crate::processes::{Reader, State};
+use crate::processes::{Reader, State, first_open};
 use crate::readings::Reading;
 use crate::tree::{Expr, Item, Output, Stmt};
 use crate::words::phrases::REQUIRES;
@@ -30,6 +31,11 @@ const ITEMS: &str = "items";
 /// What stands where a paragraph was not read: a function that nobody has, which ends the run by its place.
 fn open(section: &str, what: &str) -> Stmt {
     Stmt::Do(Expr::Call(format!("section {section}, {what}"), vec![]))
+}
+
+/// Whether a statement stands for what was not read.
+pub fn is_open(own: &Stmt) -> bool {
+    matches!(own, Stmt::Do(Expr::Call(name, all)) if all.is_empty() && name.starts_with("section "))
 }
 
 impl Reader<'_> {
@@ -60,6 +66,9 @@ impl Reader<'_> {
     pub fn node(&mut self, node: &Node, steps: &mut Steps) -> Result<()> {
         steps.items.push((node.mark().unwrap_or_default().to_string(), steps.all.len()));
         let place = || (self.section.clone(), node.number);
+        if !node.is_words() && self.by_hand(node).is_some() {
+            return self.paragraph(node, &Ok(vec![]), steps);
+        }
         match &node.what {
             What::Piece(Some(read)) => {
                 self.pieces.insert(place());
@@ -81,6 +90,17 @@ impl Reader<'_> {
             What::Piece(None) if self.spec.leaves_out(&self.section, node.number) => Ok(()),
             What::Piece(None) => {
                 steps.all.push(open(&self.section, &format!("piece {}", node.number)));
+                Ok(())
+            }
+            What::Table(block)
+                if let Some((_, count)) =
+                    self.spec.choices.iter().find(|(own, _)| *own == (&*self.section, node.number)) =>
+            {
+                steps.all.push(columns::chosen(block, *count).with_context(|| self.section.clone())?);
+                Ok(())
+            }
+            What::Table(_) if !self.spec.has_name_tables => {
+                steps.all.push(open(&self.section, &format!("table {}", node.number)));
                 Ok(())
             }
             What::Table(block) => {
@@ -128,8 +148,16 @@ impl Reader<'_> {
         match read {
             Ok(sentences) => {
                 self.state(node.number, State::Read);
+                // An `Otherwise` goes into the case before it, and gives no step of its own.
+                let (before, last) = (steps.all.len(), steps.all.last().cloned());
                 if let Err(why) = self.sentences(sentences, &node.children, steps) {
                     self.open(node.number, &format!("{why:#}"), steps);
+                }
+                let is_same = steps.all.len() == before && steps.all.last() == last.as_ref();
+                let from = if steps.all.len() > before { before } else { before.saturating_sub(1) };
+                let is_open = || first_open(steps.all.get(from..).unwrap_or_default()).is_some();
+                if node.is_head() && (is_same || is_open()) {
+                    self.hollow.insert((self.section.clone(), node.number));
                 }
                 repeat(steps);
             }
