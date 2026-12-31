@@ -64,129 +64,156 @@ pub const SOURCES: &[&str] = &[
     "deps/uv/src/unix/random-getrandom.c",
     "deps/uv/src/unix/random-sysctl-linux.c",
     "deps/nbytes/src/nbytes.cpp",
-    "deps/cares/src/lib/ares_addrinfo2hostent.c",
-    "deps/cares/src/lib/ares_addrinfo_localhost.c",
-    "deps/cares/src/lib/ares_android.c",
-    "deps/cares/src/lib/ares_cancel.c",
-    "deps/cares/src/lib/ares_close_sockets.c",
-    "deps/cares/src/lib/ares_conn.c",
-    "deps/cares/src/lib/ares_cookie.c",
-    "deps/cares/src/lib/ares_data.c",
-    "deps/cares/src/lib/ares_destroy.c",
-    "deps/cares/src/lib/ares_free_hostent.c",
-    "deps/cares/src/lib/ares_free_string.c",
-    "deps/cares/src/lib/ares_freeaddrinfo.c",
-    "deps/cares/src/lib/ares_getaddrinfo.c",
-    "deps/cares/src/lib/ares_getenv.c",
-    "deps/cares/src/lib/ares_gethostbyaddr.c",
-    "deps/cares/src/lib/ares_gethostbyname.c",
-    "deps/cares/src/lib/ares_getnameinfo.c",
-    "deps/cares/src/lib/ares_hosts_file.c",
-    "deps/cares/src/lib/ares_init.c",
-    "deps/cares/src/lib/ares_library_init.c",
-    "deps/cares/src/lib/ares_metrics.c",
-    "deps/cares/src/lib/ares_options.c",
-    "deps/cares/src/lib/ares_parse_into_addrinfo.c",
-    "deps/cares/src/lib/ares_process.c",
-    "deps/cares/src/lib/ares_qcache.c",
-    "deps/cares/src/lib/ares_query.c",
-    "deps/cares/src/lib/ares_search.c",
-    "deps/cares/src/lib/ares_send.c",
-    "deps/cares/src/lib/ares_set_socket_functions.c",
-    "deps/cares/src/lib/ares_socket.c",
-    "deps/cares/src/lib/ares_sortaddrinfo.c",
-    "deps/cares/src/lib/ares_strerror.c",
-    "deps/cares/src/lib/ares_sysconfig.c",
-    "deps/cares/src/lib/ares_sysconfig_files.c",
-    "deps/cares/src/lib/ares_sysconfig_mac.c",
-    "deps/cares/src/lib/ares_sysconfig_win.c",
-    "deps/cares/src/lib/ares_timeout.c",
-    "deps/cares/src/lib/ares_update_servers.c",
-    "deps/cares/src/lib/ares_version.c",
-    "deps/cares/src/lib/dsa/ares_array.c",
-    "deps/cares/src/lib/dsa/ares_htable.c",
-    "deps/cares/src/lib/dsa/ares_htable_asvp.c",
-    "deps/cares/src/lib/dsa/ares_htable_dict.c",
-    "deps/cares/src/lib/dsa/ares_htable_strvp.c",
-    "deps/cares/src/lib/dsa/ares_htable_szvp.c",
-    "deps/cares/src/lib/dsa/ares_htable_vpstr.c",
-    "deps/cares/src/lib/dsa/ares_htable_vpvp.c",
-    "deps/cares/src/lib/dsa/ares_llist.c",
-    "deps/cares/src/lib/dsa/ares_slist.c",
-    "deps/cares/src/lib/event/ares_event_configchg.c",
-    "deps/cares/src/lib/event/ares_event_epoll.c",
-    "deps/cares/src/lib/event/ares_event_kqueue.c",
-    "deps/cares/src/lib/event/ares_event_poll.c",
-    "deps/cares/src/lib/event/ares_event_select.c",
-    "deps/cares/src/lib/event/ares_event_thread.c",
-    "deps/cares/src/lib/event/ares_event_wake_pipe.c",
-    "deps/cares/src/lib/event/ares_event_win32.c",
-    "deps/cares/src/lib/inet_net_pton.c",
-    "deps/cares/src/lib/inet_ntop.c",
-    "deps/cares/src/lib/legacy/ares_create_query.c",
-    "deps/cares/src/lib/legacy/ares_expand_name.c",
-    "deps/cares/src/lib/legacy/ares_expand_string.c",
-    "deps/cares/src/lib/legacy/ares_fds.c",
-    "deps/cares/src/lib/legacy/ares_getsock.c",
-    "deps/cares/src/lib/legacy/ares_parse_a_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_aaaa_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_caa_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_mx_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_naptr_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_ns_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_ptr_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_soa_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_srv_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_txt_reply.c",
-    "deps/cares/src/lib/legacy/ares_parse_uri_reply.c",
-    "deps/cares/src/lib/record/ares_dns_mapping.c",
-    "deps/cares/src/lib/record/ares_dns_multistring.c",
-    "deps/cares/src/lib/record/ares_dns_name.c",
-    "deps/cares/src/lib/record/ares_dns_parse.c",
-    "deps/cares/src/lib/record/ares_dns_record.c",
-    "deps/cares/src/lib/record/ares_dns_write.c",
-    "deps/cares/src/lib/str/ares_buf.c",
-    "deps/cares/src/lib/str/ares_str.c",
-    "deps/cares/src/lib/str/ares_strsplit.c",
-    "deps/cares/src/lib/util/ares_iface_ips.c",
-    "deps/cares/src/lib/util/ares_math.c",
-    "deps/cares/src/lib/util/ares_rand.c",
-    "deps/cares/src/lib/util/ares_threads.c",
-    "deps/cares/src/lib/util/ares_timeval.c",
-    "deps/cares/src/lib/util/ares_uri.c",
-    "deps/cares/src/lib/windows_port.c",
-    "deps/histogram/src/hdr_histogram.c",
-    "deps/uvwasi/src/clocks.c",
-    "deps/uvwasi/src/fd_table.c",
-    "deps/uvwasi/src/path_resolver.c",
-    "deps/uvwasi/src/poll_oneoff.c",
-    "deps/uvwasi/src/sync_helpers.c",
-    "deps/uvwasi/src/uv_mapping.c",
-    "deps/uvwasi/src/uvwasi.c",
-    "deps/uvwasi/src/wasi_rights.c",
-    "deps/uvwasi/src/wasi_serdes.c",
     "deps/merve/merve.cpp",
     "deps/ncrypto/ncrypto.cc",
     "deps/ncrypto/engine.cc",
 ];
 
-/// Whether a file of `src/` has nothing that `node::Start` leads to in the release for Linux: what is for another system or processor, another program, or what spec 021 FR21 refuses.
-pub fn is_no_program(name: &str) -> bool {
-    ["src/ffi/", "src/inspector", "src/tracing/", "src/large_pages/", "src/res/"]
-        .iter()
-        .any(|folder| name.starts_with(folder))
-        || [
-            "src/json_utils.cc",
-            "src/node_ffi.cc",
-            "src/node_main.cc",
-            "src/node_metadata.cc",
-            "src/node_sea.cc",
-            "src/node_sea_bin.cc",
-            "src/node_snapshotable.cc",
-        ]
-        .contains(&name)
-        || name.starts_with("src/node_report")
+/// The files of `src/` that are not compiled here, by their beginnings: the headers of the inspector are made of `deps/inspector_protocol` by a program in Python, what writes a single
+/// executable needs all of LIEF's and postject's, and in the release a snapshot stands in the place of the stub.
+const NOT_COMPILED: &[&str] = &["src/inspector", "src/node_sea_bin.cc", "src/node_snapshot_stub.cc"];
+
+pub fn is_compiled(name: &str) -> bool {
+    !is_left_out(name) && !NOT_COMPILED.iter().any(|start| name.starts_with(start))
 }
+
+/// Somebody whose functions and variables a program of Node uses, and whose source is not compiled here.
+pub struct Owner {
+    pub name: &'static str,
+    /// The namespaces of its C++, or whole names in one that others have too.
+    pub spaces: &'static [&'static str],
+    /// How its names of C begin.
+    pub beginnings: &'static [&'static str],
+}
+
+const fn owner(
+    name: &'static str,
+    spaces: &'static [&'static str],
+    beginnings: &'static [&'static str],
+) -> Owner {
+    Owner { name, spaces, beginnings }
+}
+
+/// What is Node's own and not compiled here (`NOT_COMPILED`), and what its build writes as C++: `tools/js2c.cc` the files of `lib/` and `config.gypi`, and `node_mksnapshot` what Node is
+/// after its own start.
+pub const OF_NODE: &[&str] =
+    &["Node's inspector", "Node's single executables", "Node's JavaScript", "Node's snapshot"];
+
+/// The libraries that do what a standard says, and so are written from that and not from their source (spec 021 FR25). What stands in their headers counts for nothing.
+pub const OF_A_STANDARD: &[&str] =
+    &["deps/ada/", "deps/icu-small/", "deps/openssl/", "deps/simdjson/", "deps/v8/third_party/simdutf/"];
+
+/// The functions beside the members of bindings through which a program comes to what spec 021 FR21 refuses, by their names (DEC-7).
+pub const REFUSED_FUNCTIONS: &[&str] = &[
+    // The bindings that nobody asks for while Node starts.
+    "node::ffi::Initialize",
+    "node::report::Initialize",
+    "node::sea::Initialize",
+    // Addons.
+    "napi_module_register_by_symbol",
+    "node::binding::DLOpen",
+    "node::binding::DLOpenBinary",
+    // A program that has a script in itself, and `--build-sea`.
+    "node::sea::BuildSingleExecutable",
+    "node::sea::FindSingleExecutableResource",
+    "node::sea::LoadSingleExecutableApplication",
+    "node::sea::WriteSingleExecutableBlob",
+    // `--build-snapshot` and `--snapshot-blob`.
+    "node::GenerateAndWriteSnapshotData",
+    "node::SnapshotData::FromBlob",
+    "node::SnapshotData::FromFile",
+    // `--report-on-fatalerror` and the others.
+    "node::GetNodeReport",
+    "node::TriggerNodeReport",
+    // `--trace-event-categories`, and what `CategorySet` does.
+    "node::tracing::LegacyTracingAgent::StartTracing",
+];
+
+/// Everybody whose names no file has that is compiled here, but for the library of C, whose names the compiler's package lists.
+pub const OF_OTHERS: &[Owner] = &[
+    owner("V8", &["v8", "cppgc", "v8_inspector"], &[]),
+    owner("C++'s library", &["std", "__cxxabiv1"], &["__cxa_", "__gxx_", "__dso_handle"]),
+    owner("the compiler", &[], &["llvm.", "__cpu_model"]),
+    owner("ICU", &["icu_78"], &["u_", "ucnv_", "ulocdata_", "UCNV_"]),
+    owner(
+        "OpenSSL",
+        &[],
+        &[
+            "ACCESS_",
+            "ASN1_",
+            "BIO_",
+            "BN_",
+            "CRYPTO_",
+            "ECDSA_",
+            "EC_",
+            "ENGINE_",
+            "ERR_",
+            "EVP_",
+            "GENERAL_",
+            "HMAC",
+            "NETSCAPE_",
+            "OBJ_",
+            "OPENSSL_",
+            "OSSL_",
+            "OpenSSL_",
+            "PEM_",
+            "PKCS12_",
+            "PKCS8_",
+            "RAND_",
+            "RSA_",
+            "SSL_",
+            "TLS_",
+            "UI_",
+            "X509",
+            "d2i_",
+            "i2d_",
+        ],
+    ),
+    owner("llhttp", &[], &["llhttp_"]),
+    owner("nghttp2", &[], &["nghttp2_"]),
+    owner("c-ares", &[], &["ares_"]),
+    owner("uvwasi", &[], &["uvwasi_"]),
+    owner("SQLite", &[], &["sqlite3"]),
+    owner("zlib", &[], &["crc32", "deflate", "inflate"]),
+    owner("Brotli", &[], &["Brotli"]),
+    owner("Zstandard", &[], &["ZSTD_"]),
+    owner("libffi", &[], &["ffi_"]),
+    owner("Abseil", &["absl"], &[]),
+    owner("ada", &["ada"], &[]),
+    owner("simdjson", &["simdjson"], &[]),
+    owner("simdutf", &["simdutf"], &[]),
+    owner(
+        "Node's inspector",
+        &[
+            "node::inspector",
+            "node::profiler",
+            "_register_inspector",
+            "_register_profiler",
+            "_register_external_reference_inspector",
+            "_register_external_reference_profiler",
+        ],
+        &[],
+    ),
+    owner(
+        "Node's single executables",
+        &[
+            "node::sea::BuildSingleExecutable",
+            "node::sea::FindSingleExecutableBlob",
+            "node::sea::IsSingleExecutable",
+        ],
+        &[],
+    ),
+    owner(
+        "Node's JavaScript",
+        &[
+            "node::builtins::BuiltinLoader::GetConfig",
+            "node::builtins::BuiltinLoader::LoadJavaScriptSource",
+            "node::builtins::RegisterExternalReferencesForInternalizedBuiltinCode",
+        ],
+        &[],
+    ),
+    owner("Node's snapshot", &["node::SnapshotBuilder::GetEmbeddedSnapshotData"], &[]),
+];
 
 /// What Node's own C++ and the C++ beside it is compiled with: `node.gyp`, target `libnode`, and `node.gypi`.
 pub const FOR_NODE: &[&str] = &[
@@ -247,82 +274,36 @@ pub const HEADERS: &[&str] = &[
     "deps/icu-small/source/i18n",
     "deps/ada",
     "deps/googletest/include",
+    "deps/libffi/src/x86",
+    "deps/LIEF/include",
+];
+
+/// What `deps/libffi/generate-headers.py` puts into `ffi.h.in` for Linux on x86-64, so that it is `ffi.h`.
+pub const FFI: &[(&str, &str)] = &[
+    ("@FFI_EXEC_TRAMPOLINE_TABLE@", "0"),
+    ("@FFI_VERSION_NUMBER@", "30802"),
+    ("@FFI_VERSION_STRING@", "3.8.2"),
+    ("@HAVE_LONG_DOUBLE@", "1"),
+    ("@TARGET@", "X86_64"),
+    ("@VERSION@", "3.8.2"),
 ];
 
 /// What the C of `deps` is compiled with, by the folder of each: the macros, and where headers are.
-pub const FOR_C: &[(&str, &[&str], &[&str])] = &[
-    (
-        "deps/uv/",
-        &["_GNU_SOURCE", "_LARGEFILE_SOURCE", "_FILE_OFFSET_BITS=64"],
-        &["deps/uv/include", "deps/uv/src"],
-    ),
-    (
-        "deps/uvwasi/",
-        &["_GNU_SOURCE", "_LARGEFILE_SOURCE", "_FILE_OFFSET_BITS=64"],
-        &["deps/uvwasi/include", "deps/uv/include"],
-    ),
-    (
-        "deps/cares/",
-        &["_GNU_SOURCE", "_LARGEFILE_SOURCE", "_FILE_OFFSET_BITS=64", "CARES_STATICLIB", "HAVE_CONFIG_H"],
-        &[
-            "deps/cares/include",
-            "deps/cares/src/lib",
-            "deps/cares/src/lib/include",
-            "deps/cares/config/linux",
-        ],
-    ),
-    (
-        "deps/histogram/",
-        &["_GNU_SOURCE", "HDR_MALLOC_INCLUDE=\"hdr_malloc.h\""],
-        &["deps/histogram/include", "deps/histogram/src"],
-    ),
-];
+pub const FOR_C: &[(&str, &[&str], &[&str])] = &[(
+    "deps/uv/",
+    &["_GNU_SOURCE", "_LARGEFILE_SOURCE", "_FILE_OFFSET_BITS=64"],
+    &["deps/uv/include", "deps/uv/src"],
+)];
 
-/// The libraries whose functions are Lean functions, each made from its C (spec 021 FR25).
+/// The libraries whose functions are Lean functions, each made from its C (spec 021 FR25): what they do is in no standard.
 pub const LIBRARIES: &[Library] = &[
-    // `deps/llhttp/llhttp.gyp`, target `llhttp`. A processor with SSE 4.2 gets a second copy of the parser from it, which reads 16 bytes at a time and gives the same: this is the one that
-    // every processor has.
+    // `deps/histogram/histogram.gyp`, target `histogram`. On a processor with AVX2 one function adds up the counts with vectors, and gives the same: this is the way that every processor has.
     Library {
-        module: "Llhttp",
-        folder: "deps/llhttp/src",
-        files: &["llhttp.c", "api.c", "http.c"],
-        defines: &["NDEBUG"],
-        includes: &["deps/llhttp/include"],
-    },
-    // `deps/nghttp2/nghttp2.gyp`, target `nghttp2`.
-    Library {
-        module: "Nghttp2",
-        folder: "deps/nghttp2/lib",
-        files: &[
-            "nghttp2_buf.c",
-            "nghttp2_callbacks.c",
-            "nghttp2_debug.c",
-            "nghttp2_extpri.c",
-            "nghttp2_frame.c",
-            "nghttp2_hd.c",
-            "nghttp2_hd_huffman.c",
-            "nghttp2_hd_huffman_data.c",
-            "nghttp2_helper.c",
-            "nghttp2_http.c",
-            "nghttp2_map.c",
-            "nghttp2_mem.c",
-            "nghttp2_alpn.c",
-            "nghttp2_option.c",
-            "nghttp2_outbound_item.c",
-            "nghttp2_pq.c",
-            "nghttp2_priority_spec.c",
-            "nghttp2_queue.c",
-            "nghttp2_ratelim.c",
-            "nghttp2_rcbuf.c",
-            "nghttp2_session.c",
-            "nghttp2_stream.c",
-            "nghttp2_submit.c",
-            "nghttp2_time.c",
-            "nghttp2_version.c",
-            "sfparse.c",
-        ],
-        defines: &["_U_=", "BUILDING_NGHTTP2", "NGHTTP2_STATICLIB", "HAVE_CONFIG_H", "NDEBUG"],
-        includes: &["deps/nghttp2/lib/includes"],
+        module: "Histogram",
+        folder: "deps/histogram/src",
+        files: &["hdr_histogram.c"],
+        defines: &["_GNU_SOURCE", "HDR_DISABLE_AVX2", "HDR_MALLOC_INCLUDE=\"hdr_malloc.h\"", "NDEBUG"],
+        includes: &["deps/histogram/include", "deps/histogram/src"],
     },
 ];
 

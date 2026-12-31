@@ -1,6 +1,6 @@
 # Plan: Node (spec 021)
 
-Node's own JavaScript runs as it is, so the work is what it gets from C++: 1,437 members of its bindings (spec 021 FR1), 1,325 without what is refused (DEC-7), and behind them the functions at 10,475 places that a program can come to (DEC-8). A member is its function in C++, and each function becomes Lean from clang's tree of it (FR25), a library or a part of `src/` at a time, whole files and never the one function that is needed next.
+Node's own JavaScript runs as it is, so the work is what it gets from C++: 1,505 members of its bindings (spec 021 FR1), 1,402 without what is refused (DEC-7), and behind them the functions at 8,802 places that a program can come to (DEC-8). A member is its function in C++, and each function becomes Lean from clang's tree of it (FR25), a library or a part of `src/` at a time, whole files and never the one function that is needed next.
 
 ## Files
 
@@ -17,13 +17,13 @@ Node's own JavaScript runs as it is, so the work is what it gets from C++: 1,437
 
 | Step | Files | Places that a program reaches |
 |---|---|---|
-| 1. llhttp and nghttp2 | 29 | 628 |
-| 2. c-ares, HdrHistogram, merve, nbytes, uvwasi | 103 | 1,018 |
-| 3. `src/`, ncrypto and the headers of V8, Abseil, ada and simdjson that they use | 146 | 8,234 |
-| 4. libuv | 35 | 593 |
-| 5. OpenSSL, as the release builds it without assembly | some 900 | counted when its source is pinned |
+| 1. HdrHistogram | 1 | 66 |
+| 2. `src/`, and the headers of V8 and Abseil that it uses | 150 | 7,309 |
+| 3. merve and nbytes | 2 | 94 |
+| 4. libuv | 35 | 578 |
+| 5. ncrypto, as far as no standard says what it does (DEC-12) | 2 | 755, until its functions are gone through |
 
-What a function gets from elsewhere is a parameter of it (`Outside`), so a library stands by itself before Linux, V8 or another library is there. What is written by hand then fills these in: V8's API over ECMA-262, the calls of Linux over the kernel of `lean/Host`, and the libraries of C and C++ that have no source here.
+What a function gets from elsewhere is a parameter of it (`Outside`), so a library stands by itself before Linux, V8 or another library is there. What is written by hand then fills these in: V8's API over ECMA-262, the calls of Linux over the kernel of `lean/Host`, the libraries of C and C++ that have no source here, and between Node and what a standard describes (DEC-12) a module for each library that Node calls for it: llhttp and nghttp2 in front of `Net`, OpenSSL in front of `Net` and `Crypto`, c-ares in front of the DNS of `Net`, ada and simdutf in front of `Web`, simdjson in front of ECMA-262's JSON, zlib, Brotli and Zstandard in front of `Compression`, and uvwasi in front of WASI, which is written from the text of its preview 1.
 
 ## The members of the bindings, in this order
 

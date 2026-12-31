@@ -15,8 +15,22 @@ use crate::{config, files};
 /// The bindings that are there for what is refused (spec 021 FR21, DEC-7): their members stop with their names.
 pub const REFUSED: &[&str] = &["ffi", "inspector", "mksnapshot", "profiler", "report", "sea", "trace_events"];
 
-/// The members that say themselves that they are only for Node's own tests of its C++.
-pub const NOT_THERE: &[&str] = &["internal_only_v8"];
+/// The members of these bindings that `lib/` asks for in every program, also in one that wants nothing of what is refused.
+pub const ASKED_FOR: &[&str] = &[
+    "inspector.console",
+    "inspector.consoleCall",
+    "inspector.registerAsyncHook",
+    "inspector.setConsoleExtensionInstaller",
+    "mksnapshot.isBuildingSnapshotBuffer",
+    "trace_events.getCategoryEnabledBuffer",
+    "trace_events.isTraceCategoryEnabled",
+    "trace_events.setTraceCategoryStateUpdateHandler",
+    "trace_events.trace",
+];
+
+/// The bindings that Node gives only to its own JavaScript, so that nobody can look at them from outside.
+#[cfg(test)]
+pub const FOR_LIB_ONLY: &[&str] = &["internal_only_v8"];
 
 pub struct List {
     pub files: Files,

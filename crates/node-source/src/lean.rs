@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use notation::code::{Code, Definitions, apply, atom, boolean, define, definition, name, quoted, table};
 
 use crate::bindings::{Attributes, Id, Key, Member, Object};
-use crate::list::{List, NOT_THERE, What, within};
+use crate::list::{List, What, within};
 use crate::typings::{self, Typings};
 use crate::units::{self, Item, Sort, items};
 
@@ -67,7 +67,7 @@ pub fn modules(list: &List) -> Result<Modules> {
     let mut names: Vec<Option<String>> =
         list.bindings.bindings.iter().map(|b| Some(b.name.clone())).collect();
     names.push(None);
-    for binding in names.iter().filter(|n| n.as_deref().is_none_or(|n| !NOT_THERE.contains(&n))) {
+    for binding in &names {
         let mut definitions = Definitions::new();
         for item in all.iter().filter(|i| i.binding == *binding && !matches!(i.sort, Sort::Constants(_))) {
             let code = apply(declaration(item.sort), vec![name(&item.name), name(&list.show(clause(item)))]);

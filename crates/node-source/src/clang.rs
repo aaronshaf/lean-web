@@ -1,12 +1,13 @@
 //! clang, which reads Node's C and C++ (spec 021 DEC-11): the pinned package of Zig has it, with the headers of C's and C++'s libraries for Linux. Each source file goes through the
 //! preprocessor first, so that every place of the tree is one of the text, and none is inside of a macro.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use anyhow::{Context, Result, ensure};
 
-use crate::config::{FOR_C, FOR_NODE, HEADERS, LIBRARIES, Library};
+use crate::config::{FFI, FOR_C, FOR_NODE, HEADERS, LIBRARIES, Library};
 
 /// The name of the package in `external.toml`.
 pub const PACKAGE: &str = "zig";
@@ -29,7 +30,22 @@ impl Clang {
         let program = home.join("zig");
         // A wheel does not say that a file is a program.
         std::fs::set_permissions(&program, std::os::unix::fs::PermissionsExt::from_mode(0o755)).ok();
-        Ok(Clang { program, library: home.join("lib"), source: whole(source)?, out: whole(out)? })
+        let own = Clang { program, library: home.join("lib"), source: whole(source)?, out: whole(out)? };
+        own.make_headers()?;
+        Ok(own)
+    }
+
+    /// Where the headers are that Node's build makes.
+    fn made(&self) -> PathBuf {
+        self.out.join("made")
+    }
+
+    fn make_headers(&self) -> Result<()> {
+        let from = self.source.join("deps/libffi/include/ffi.h.in");
+        let text = std::fs::read_to_string(&from).with_context(|| format!("reading {}", from.display()))?;
+        let text = FFI.iter().fold(text, |text, (name, value)| text.replace(name, value));
+        std::fs::create_dir_all(self.made())?;
+        std::fs::write(self.made().join("ffi.h"), text).context("writing ffi.h")
     }
 
     pub fn out(&self) -> &Path {
@@ -67,6 +83,15 @@ impl Clang {
             .collect();
         out.push("-D__GLIBC_MINOR__=28".to_string());
         out
+    }
+
+    /// Every name that the library of C has for the linker, on any system and in any version (`lib/libc/glibc/abilists`): Zig has them in a list of its own, first those of functions, then
+    /// those of variables, and then those of variables of a thread. Behind a name are its entries, each with the systems, the size of a variable, the library and the versions, and the last
+    /// one has a mark.
+    pub fn names_of_c(&self) -> Result<BTreeSet<String>> {
+        let path = self.library.join("libc/glibc/abilists");
+        let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+        names_of_abilists(&bytes).with_context(|| format!("{} is written in another way", path.display()))
     }
 
     /// The macros and the headers of a library.
@@ -116,6 +141,7 @@ impl Clang {
                 out.extend(["-std=c++20", "-fno-exceptions", "-fno-rtti"].map(str::to_string));
                 out.extend(FOR_NODE.iter().map(define));
                 out.extend(HEADERS.iter().map(|place| include(place)));
+                out.push(format!("-I{}", self.made().display()));
             }
             out.extend(self.headers());
             if is_c {
@@ -137,6 +163,10 @@ impl Clang {
             }
             out
         };
+        // A function without a name is called by its place, which is the same on every machine then.
+        for place in [&self.source, &self.library] {
+            args.push(format!("-fdebug-prefix-map={}/=", place.display()));
+        }
         args.extend(
             [
                 "-DNDEBUG",
@@ -171,6 +201,42 @@ impl Clang {
         self.run(&args).with_context(|| format!("compiling {}", text.display()))?;
         Ok(())
     }
+}
+
+/// The names in Zig's list of what glibc has for the linker.
+fn names_of_abilists(bytes: &[u8]) -> Option<BTreeSet<String>> {
+    let mut rest = bytes.iter().copied();
+    let mut names = BTreeSet::new();
+    let word = |rest: &mut dyn Iterator<Item = u8>| -> Option<String> {
+        String::from_utf8(rest.take_while(|byte| *byte != 0).collect()).ok()
+    };
+    // The libraries, the versions of three bytes, and the systems.
+    for _ in 0..rest.next()? {
+        word(&mut rest)?;
+    }
+    for _ in 0..rest.next()? * 3 {
+        rest.next()?;
+    }
+    for _ in 0..rest.next()? {
+        word(&mut rest)?;
+    }
+    for has_size in [false, true, true] {
+        let count = u16::from_le_bytes([rest.next()?, rest.next()?]);
+        let mut is_new = true;
+        for _ in 0..count {
+            if is_new {
+                names.insert(word(&mut rest)?);
+            }
+            // Numbers of seven bits in each byte, which has another bit while there is more.
+            for _ in 0..1 + usize::from(has_size) {
+                while rest.next()? & 0x80 != 0 {}
+            }
+            is_new = rest.next()? & 0x80 != 0;
+            // The last version has that bit too.
+            while rest.next()? & 0x80 == 0 {}
+        }
+    }
+    rest.next().is_none().then_some(names)
 }
 
 /// How Zig's build has the headers of C++'s library.
@@ -213,3 +279,23 @@ const CHECKED: &[&str] = &[
     "-mllvm",
     "-asan-detect-invalid-pointer-sub",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 021 FR25: the names of C's library come from the list of the compiler's package. One library, one version, one system, two functions, a variable of 8 bytes, and none of a thread.
+    #[test]
+    fn names_of_c_are_read() {
+        let head = [&[1][..], b"c\0", &[1, 2, 17, 0, 1], b"x86_64-linux-gnu\0"].concat();
+        let functions =
+            [&[3, 0][..], b"puts\0", &[1, 0, 0, 0x80], &[0x81, 1, 0x80, 0x80], b"free\0", &[1, 0x80, 0x80]]
+                .concat();
+        let variables = [&[1, 0][..], b"stdout\0", &[1, 8, 0x80, 0x80], &[0, 0]].concat();
+        let all = [head, functions, variables].concat();
+        let names = |bytes: &[u8]| names_of_abilists(bytes);
+        assert_eq!(names(&all), Some(["free", "puts", "stdout"].map(str::to_string).into()));
+        assert_eq!(names(&all[..all.len() - 1]), None);
+        assert_eq!(names(&[&all[..], &[0]].concat()), None);
+    }
+}

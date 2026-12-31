@@ -704,11 +704,14 @@ struct Shared {
     runs: usize,
 }
 
+/// The file in which the search keeps what it has found.
+pub const SCRIPTS: &str = "scripts.txt";
+
 /// Looks for scripts that reach new places of the compiled library. It begins with those that it found the last time.
 pub fn search(dir: &Path, seconds: u64, threads: usize, seed: u64) -> Result<Vec<String>> {
     let table = Table::read(&dir.join("table.txt"))?;
     let program = dir.join("c-calls");
-    let old = std::fs::read_to_string(dir.join("scripts.txt")).unwrap_or_default();
+    let old = std::fs::read_to_string(dir.join(SCRIPTS)).unwrap_or_default();
     let old: Vec<Script> = old
         .split("\n\n")
         .filter(|s| !s.trim().is_empty())
@@ -930,7 +933,7 @@ pub fn search(dir: &Path, seconds: u64, threads: usize, seed: u64) -> Result<Vec
     let s = shared.into_inner().unwrap();
     let text: Vec<String> =
         s.corpus.iter().map(|x| x.0.iter().map(Op::text).collect::<Vec<_>>().join("\n")).collect();
-    std::fs::write(dir.join("scripts.txt"), text.join("\n\n") + "\n\n")?;
+    std::fs::write(dir.join(SCRIPTS), text.join("\n\n") + "\n\n")?;
     let reached = s.hit.iter().filter(|g| names[**g as usize - 1].is_some()).count();
     let begun = entries.iter().flatten().filter(|e| s.hit.contains(e)).count();
     println!(

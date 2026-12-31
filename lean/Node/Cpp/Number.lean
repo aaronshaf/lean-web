@@ -96,6 +96,9 @@ def neg (a : Double) : Double := Binary64.neg a
 def isNaN : Double → Bool
   | .nan => true
   | _ => false
+def isFinite : Double → Bool
+  | .finite .. => true
+  | _ => false
 def lt (a b : Double) : Bool := Binary64.lt a b
 def eq (a b : Double) : Bool := !a.isNaN && !b.isNaN && !Binary64.lt a b && !Binary64.lt b a
 def le (a b : Double) : Bool := lt a b || eq a b

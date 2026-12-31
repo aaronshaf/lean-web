@@ -1,7 +1,7 @@
 //! The units of Node's C++ (spec 004 FR25, spec 021 FR1): each function that a program can call through `lib/`, each value that C++ makes while Node
 //! starts, and for each object that has constants all of them together, for these are generated.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -9,14 +9,21 @@ use units::{Kind, Unit, read_line};
 
 use crate::bindings::{Callback, Content, Id, Member, Val};
 use crate::config::LIBRARIES;
-use crate::functions::Reached;
+use crate::functions::Program;
 use crate::js::Asked;
-use crate::list::{List, NOT_THERE, REFUSED, What, callback, within};
+use crate::list::{ASKED_FOR, List, REFUSED, What, callback, within};
 use crate::token::Place;
 use crate::{config, files};
 
 /// What a function of C or C++ waits for before it is Lean.
 const NOT_MADE: &str = "its steps from clang's tree";
+
+/// What everything else waits for.
+const NOT_DEFINED: &str = "a definition in Lean";
+
+/// The decisions that leave something out.
+const REFUSED_BY: &str = "spec 021 DEC-7";
+const REACHED_BY_NOBODY: &str = "spec 021 DEC-8";
 
 /// The name of the text in `external.toml`.
 pub const TEXT: &str = "node-source";
@@ -71,7 +78,7 @@ struct Walk<'l> {
 /// Everything that a program gets from C++, in the order of the bindings.
 pub fn items(list: &List) -> Vec<Item> {
     let mut walk = Walk { list, out: vec![], binding: None };
-    for binding in list.bindings.bindings.iter().filter(|b| !NOT_THERE.contains(&b.name.as_str())) {
+    for binding in &list.bindings.bindings {
         walk.binding = Some(binding.name.clone());
         walk.members(&binding.name, &list.bindings.objects[binding.object].members, binding.place);
     }
@@ -172,39 +179,30 @@ impl Walk<'_> {
 
 impl Item {
     pub fn is_refused(&self) -> bool {
-        self.binding.as_deref().is_some_and(|b| REFUSED.contains(&b))
+        self.binding.as_deref().is_some_and(|b| REFUSED.contains(&b)) && !ASKED_FOR.contains(&&self.name[..])
     }
 
     fn unit(&self) -> Unit {
         let (kind, waits) = match self.sort {
             Sort::Constants(_) => (Kind::Data, vec![]),
-            Sort::Made => (Kind::Structure, vec!["a definition in Lean".to_string()]),
-            _ => (Kind::Algorithm, vec!["a definition in Lean".to_string()]),
+            Sort::Made => (Kind::Structure, vec![NOT_DEFINED.to_string()]),
+            _ => (Kind::Algorithm, vec![NOT_DEFINED.to_string()]),
         };
-        let excluded = (self.is_refused() && !waits.is_empty()).then(|| "spec 021 DEC-7".to_string());
+        let excluded = (self.is_refused() && !waits.is_empty()).then(|| REFUSED_BY.to_string());
         Unit { text: TEXT.to_string(), unit: self.name.clone(), kind, waits, uses: vec![], excluded }
     }
 }
 
-/// The files that are there only for what is refused: Node-API, `ffi`, the inspector, reports, single executables, trace events, and Node inside of
-/// another program.
-const FOR_WHAT_IS_REFUSED: &[&str] = &[
-    "src/api/embed_helpers.cc",
-    "src/ffi/",
-    "src/inspector",
-    "src/internal_only_v8.cc",
-    "src/js_native_api_v8.cc",
-    "src/node_api.cc",
-    "src/node_postmortem_metadata.cc",
-    "src/node_report",
-    "src/node_sea",
-    "src/node_snapshot_stub.cc",
-    "src/tracing/",
-];
+/// The places of the functions that a program calls only for something that is refused.
+pub fn refused(list: &List) -> BTreeSet<String> {
+    let refused = items(list).into_iter().filter(Item::is_refused);
+    refused.filter_map(|item| Some(list.show(item.function?.place?))).collect()
+}
 
 /// The lines that `cargo xtask coverage` reads: a unit for each member of a binding, and one for each function that a program of Node reaches (`functions`), by its file and line and its
-/// name there. A function of `config::LIBRARIES` is Lean that is made from it, one of the others waits for that.
-pub fn lines(list: &List, source: &Path, reached: &BTreeMap<String, Reached>) -> Result<Vec<String>> {
+/// name there. A function of `config::LIBRARIES` is Lean that is made from it, one of the others waits for that, and one whose source is not compiled here for somebody to write it.
+pub fn lines(list: &List, source: &Path, program: &Program) -> Result<Vec<String>> {
+    let reached = &program.functions;
     let mut files: BTreeMap<String, usize> = BTreeMap::new();
     let mut out = Vec::new();
     // What a member does, its function does: the member is one of the bindings' list.
@@ -218,14 +216,25 @@ pub fn lines(list: &List, source: &Path, reached: &BTreeMap<String, Reached>) ->
         let file = place.rsplit_once(':').map_or(&place[..], |(file, _)| file);
         *files.entry(function.file.clone()).or_default() += 1;
         let is_made = LIBRARIES.iter().any(|library| file.starts_with(&format!("{}/", library.folder)));
-        let is_refused = FOR_WHAT_IS_REFUSED.iter().any(|start| file.starts_with(start));
         let unit = Unit {
             text: TEXT.to_string(),
             unit: name_of(place),
             kind: Kind::Algorithm,
             waits: if is_made { vec![] } else { vec![NOT_MADE.to_string()] },
             uses: function.uses.iter().map(name_of).collect(),
-            excluded: is_refused.then(|| "spec 021 DEC-7".to_string()),
+            excluded: function.is_refused.then(|| REFUSED_BY.to_string()),
+        };
+        out.push(unit.line()?);
+    }
+    for (name, (by, is_refused)) in &program.of_node {
+        *files.entry(by.clone()).or_default() += 1;
+        let unit = Unit {
+            text: TEXT.to_string(),
+            unit: name.clone(),
+            kind: Kind::Algorithm,
+            waits: vec![NOT_DEFINED.to_string()],
+            uses: vec![],
+            excluded: is_refused.then(|| REFUSED_BY.to_string()),
         };
         out.push(unit.line()?);
     }
@@ -233,15 +242,16 @@ pub fn lines(list: &List, source: &Path, reached: &BTreeMap<String, Reached>) ->
         if files.contains_key(&name) {
             continue;
         }
-        let is_refused = FOR_WHAT_IS_REFUSED.iter().any(|start| name.starts_with(start));
         let unit = Unit {
             text: TEXT.to_string(),
             unit: name.clone(),
             kind: Kind::Definition,
             waits: vec![],
             uses: vec![],
-            // No program of Node reaches anything in it.
-            excluded: Some(if is_refused { "spec 021 DEC-7" } else { "spec 021 DEC-8" }.to_string()),
+            // It is of the inspector, or no program of Node reaches anything in it.
+            excluded: Some(
+                if config::is_compiled(&name) { REACHED_BY_NOBODY } else { REFUSED_BY }.to_string(),
+            ),
         };
         out.push(unit.line()?);
         files.insert(name, 1);

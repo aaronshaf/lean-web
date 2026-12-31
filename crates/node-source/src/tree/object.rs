@@ -86,6 +86,7 @@ impl Body<'_, '_> {
 
     pub fn end_of(&mut self, ty: &Ty, at: &str) {
         if let Err(why) = self.ended(ty, at) {
+            self.not_known(&why);
             self.act(format!("missing \"{}\"", super::lower::ascii(&format!("{why:#}"))));
         }
     }
@@ -410,6 +411,15 @@ impl Body<'_, '_> {
             | "__builtin_is_constant_evaluated"
             | "__libcpp_is_constant_evaluated"
             | "is_constant_evaluated" => super::expr::literal("0", &ty)?,
+            // Only for the speed: whether its address is good is nothing that it asks.
+            "__builtin_prefetch" => {
+                self.value(args[0])?;
+                "()".to_string()
+            }
+            "__builtin_isfinite" => {
+                let value = self.value(args[0])?;
+                format!("(if ({} : Double).isFinite then 1 else 0 : Int32)", paren(&value))
+            }
             "__builtin_unreachable" => {
                 self.act("undefined \"a place that nothing reaches\"".to_string());
                 return Ok(Some("()".to_string()));

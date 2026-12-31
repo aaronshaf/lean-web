@@ -971,7 +971,7 @@ impl<'t> Lowering<'t> {
         })
     }
 
-    /// The name of the place of a field: `nghttp2_buf_last`.
+    /// The name of the place of a field: `hdr_histogram_counts`.
     fn field_name(&mut self, class: Id, i: usize, f: Id, n: usize) -> String {
         if let Some(name) = self.field_names.get(&(class, i)) {
             return name.clone();

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde_json::Value;
 
 use crate::bindings::{Attributes, Id, Key, Member, Object};
-use crate::list::{List, NOT_THERE, What};
+use crate::list::{FOR_LIB_ONLY, List, What};
 
 /// What `lib/` has changed in a binding before a program can look at it.
 const CHANGED: &[(&str, &str)] = &[
@@ -31,7 +31,7 @@ struct Comparison<'l> {
 
 /// What the program's bindings have and the list has not, or otherwise.
 pub fn differences(list: &List, program: &Path) -> Result<Vec<String>> {
-    let is_asked = |name: &&str| !NOT_THERE.contains(name) && *name != "process";
+    let is_asked = |name: &&str| !FOR_LIB_ONLY.contains(name) && *name != "process";
     let names: Vec<&str> = list.bindings.bindings.iter().map(|b| b.name.as_str()).filter(is_asked).collect();
     let output = Command::new(program)
         .args(["--expose-internals", "--no-warnings", "--eval", include_str!("probe.js"), "--"])
@@ -62,7 +62,7 @@ pub fn differences(list: &List, program: &Path) -> Result<Vec<String>> {
 /// Which functions of the classes refuse a `this` that is no object of their class, and whether the list says so.
 pub fn receivers(list: &List, program: &Path) -> Result<Vec<String>> {
     let mut asked: Vec<(String, bool)> = Vec::new();
-    for binding in list.bindings.bindings.iter().filter(|b| !NOT_THERE.contains(&b.name.as_str())) {
+    for binding in list.bindings.bindings.iter().filter(|b| !FOR_LIB_ONLY.contains(&b.name.as_str())) {
         for member in &list.bindings.objects[binding.object].members {
             let What::Class(id) = list.what(member) else { continue };
             for method in &list.bindings.templates[id].prototype {

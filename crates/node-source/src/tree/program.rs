@@ -148,7 +148,7 @@ impl<'t> Program<'t> {
         let names: BTreeMap<Id, String> =
             p.aliases.values().flatten().map(|id| (*id, tree.node(*id).name.clone())).collect();
         for (id, name) in names {
-            // `typedef struct {…} nghttp2_buf;`
+            // `typedef struct {…} uv_buf_t;`
             if let Some(class) = p.declared(id).filter(|c| tree.node(*c).name.is_empty()) {
                 p.of_typedef.entry(class).or_insert(name);
             }
@@ -487,7 +487,7 @@ impl<'t> Program<'t> {
     }
 
     /// The class or the enumeration that a declaration of another name for it has in it.
-    /// The name of a class; one without a name has that of the `typedef` that it stands in: `nghttp2_buf`.
+    /// The name of a class; one without a name has that of the `typedef` that it stands in: `uv_buf_t`.
     pub fn name_of_class(&self, id: Id) -> String {
         let whole = self.qualified.get(&id).cloned().unwrap_or_default();
         if !self.node(id).name.is_empty() {

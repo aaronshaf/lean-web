@@ -16,7 +16,7 @@
 //!
 //! `compare` holds the Lean of the libraries against their C (`cargo xtask differential libraries`).
 //!
-//! `reached` prints the place of each function that a program of Node reaches, with its names there.
+//! `reached` prints the place of each function that a program of Node reaches, with its names there, and every name that it uses of others, with whose it is.
 //!
 //! `list` prints how many functions, classes and constants each binding has, and how many of them `lib/` has the name of.
 //!
@@ -82,8 +82,10 @@ fn run(args: &[String]) -> Result<bool> {
         // Whoever counts can write nothing in the repository.
         let scratch = std::env::temp_dir().join(format!("node-source-{}", std::process::id()));
         let lines = || -> Result<Vec<String>> {
-            let reached = functions::reached(&Clang::new(of(clang::PACKAGE)?, source, &scratch)?, source)?;
-            units::lines(&List::read(source)?, source, &reached)
+            let clang = Clang::new(of(clang::PACKAGE)?, source, &scratch)?;
+            let list = List::read(source)?;
+            let program = functions::reached(&clang, source, &units::refused(&list))?;
+            units::lines(&list, source, &program)
         };
         let lines = lines();
         std::fs::remove_dir_all(&scratch).ok();
@@ -105,10 +107,17 @@ fn run(args: &[String]) -> Result<bool> {
             Ok(true)
         }
         ["gen", "--check"] => generated::is_right(Path::new(lean::DIRECTORY), &modules(&list()?, &clang()?)?),
-        // Every function that a program of Node reaches, by its place.
+        // Every function that a program of Node reaches, by its place, and every name of others that they use.
         ["reached"] => {
-            for (place, function) in functions::reached(&clang()?, &source)? {
-                println!("{place}\t{}", function.names.into_iter().collect::<Vec<_>>().join(" "));
+            let clang = clang()?;
+            let program = functions::reached(&clang, &source, &units::refused(&list()?))?;
+            for (place, function) in program.functions {
+                let how = if function.is_refused { "\tonly through what is refused" } else { "" };
+                println!("{place}\t{}{how}", function.names.into_iter().collect::<Vec<_>>().join(" "));
+            }
+            let of_c = clang.names_of_c()?;
+            for (name, by) in program.of_others {
+                println!("{}: {name}\t{by}", functions::owner_of(&name, &of_c).unwrap_or("nobody"));
             }
             Ok(true)
         }

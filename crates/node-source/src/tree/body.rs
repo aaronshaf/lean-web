@@ -396,9 +396,17 @@ impl<'l, 't> Body<'l, 't> {
             self.scopes.truncate(scopes);
             self.scopes.iter_mut().zip(&ends).for_each(|(s, n)| s.ends.truncate(*n));
             self.maybe = 0;
+            self.not_known(&why);
             self.emit(Step::Line(self.node(id).line));
             self.emit(Step::Stop(format!("missing \"{}\"", ascii(&format!("{why:#}")))));
         }
+    }
+
+    /// The function has a part that stops, for nothing here knows it.
+    pub fn not_known(&mut self, why: &anyhow::Error) {
+        let node = self.node(self.root);
+        let name = format!("{} ({})", node.name, self.l.p.place(node));
+        self.l.refused.entry(name).or_insert_with(|| format!("{why:#}"));
     }
 
     fn block(&mut self, around: Around, make: impl FnOnce(&mut Self) -> Result<()>) -> Result<Vec<Step>> {

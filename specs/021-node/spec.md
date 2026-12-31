@@ -97,7 +97,7 @@ The Node release the version set names (spec 003 FR7, FR12), 26.15.1 today, with
 | FR22 | `review: phase order; unsupported modules stop with their names` | review |
 | FR23 | `TODO theorem Node.next_tick_before_promises`, `TODO theorem Node.cjs_cache_identity`, `TODO theorem Node.fs_effects_replay`, `TODO theorem Node.exit_when_idle`, `TODO theorem Node.resolution_deterministic`, `TODO theorem Node.listener_order` | proof |
 | FR24 | `bindings_are_the_programs`, `receivers_are_the_programs` (against the pinned program); `cpp_literals_are_read`, `macros_are_expanded`, `conditions_hold`, `expressions_are_read`, `statements_are_read`, `declarations_are_read` | differential, unit |
-| FR25 | `xtask differential libraries` (llhttp and nghttp2 beside their C); `xtask gen` (a library of which a function isn't read whole is an error); `what_a_program_reaches_is_counted`; `Node.Cpp.LibraryTest.printf_as_the_manual_says`; `TODO forms_are_as_the_compiler_has_them` (small functions of C++, each called in Lean and compiled); `TODO programs_run_as_in_node` (scripts on the semantics and on the pinned program, with the same output) | differential, unit |
+| FR25 | `xtask differential libraries` (HdrHistogram beside its C); `xtask gen` (a library of which a function isn't read whole is an error); `what_a_program_reaches_is_counted`, `names_of_others_are_said`, `what_is_refused_ends_where_others_need_it`, `names_of_a_linker_are_read`; `Node.Cpp.LibraryTest.printf_as_the_manual_says`; `TODO forms_are_as_the_compiler_has_them` (small functions of C++, each called in Lean and compiled); `TODO programs_run_as_in_node` (scripts on the semantics and on the pinned program, with the same output) | differential, unit |
 
 ## Decision log
 
@@ -131,7 +131,7 @@ On Dec 30 2026 the coordinator decided that Node's protocols come from Node's ow
 
 ### DEC-7 — What is refused is no unit
 
-The bindings `ffi`, `inspector`, `mksnapshot`, `profiler`, `report`, `sea` and `trace_events`, and the files of Node-API, are there for what FR21 refuses, so `cargo xtask coverage` leaves their members out, 112 of the 1,437. One that Node asks for while it starts, such as whether a category of trace events is on, has a definition all the same. Decided by the node agent, Dec 30 2026.
+The bindings `ffi`, `inspector`, `mksnapshot`, `profiler`, `report`, `sea` and `trace_events` and Node-API are there for what FR21 refuses, so `cargo xtask coverage` leaves their members out, 103 of the 1,505, and every function that a program comes to only through one of these, through an addon, or through an option that asks for a report, a snapshot, a single executable or trace events (`config::REFUSED_FUNCTIONS`), 572 of them. What `lib/` asks of these bindings in every program counts like anything else: nine of their members (`ASKED_FOR`, such as whether a category of trace events is on), and what a start itself runs, such as whether the program is a single executable, the snapshot that the release begins from, and the inspector's agent, which begins with every program. Decided by the node agent, Dec 30 2026; on Dec 31 the coordinator found that whole files had been left out of the count without a word, two of which every program reaches, so what is refused ends at a function and not at a file, and a name that no file has is an error (`config::OF_OTHERS`).
 
 ### DEC-11 — Node's C++ is Lean that one can prove things about
 

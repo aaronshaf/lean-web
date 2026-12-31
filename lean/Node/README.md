@@ -2,7 +2,7 @@
 
 The Node environment. Node's own JavaScript runs as it is, and what that asks of C++ is Lean, made from Node's source. Spec [021](../../specs/021-node/spec.md), and its [plan](../../specs/021-node/plan.md).
 
-`Gen/` has what a program reads from Node's source: every binding with its functions, classes and constants, and llhttp and nghttp2, the two libraries of C behind `http` and `http2`, function by function. `Cpp/` has what that C stands on: a memory of bytes, the numbers of C, and what C's own library does.
+`Gen/` has what a program reads from Node's source: every binding with its functions, classes and constants, and HdrHistogram, the library of C behind the histograms of `perf_hooks`, function by function. What a standard describes is not made from Node's libraries: HTTP, TLS, cryptography, compression and URLs come from this project's own. `Cpp/` has what that C stands on: a memory of bytes, the numbers of C, and what C's own library does.
 
 ## Use it from Lean
 
@@ -31,38 +31,43 @@ def count (path : String) : Option (Nat × Nat) :=
 -- none
 ```
 
-And there are the functions of llhttp and nghttp2, each a Lean function under its name in C. The memory is a value: a function that writes into a structure gives back the memory with that in it. What C gives no meaning stops, with the reason:
+And there are the functions of HdrHistogram, each a Lean function under its name in C. The memory is a value: a function that writes into a structure gives back the memory with that in it. What C gives no meaning stops, with the reason:
 
 ```lean
-import Node.Gen.Nghttp2.All
-import Node.Gen.Nghttp2.Variables
+import Node.Gen.Histogram.All
+import Node.Gen.Histogram.Variables
 
-open Node.Cpp Node.Gen.Nghttp2
+open Node.Cpp Node.Gen.Histogram
 
-/-- What a function gives, on a memory that has nothing but nghttp2's own variables. -/
-def answer {α : Type} (program : M α) : Except Stop α :=
-  (program.run variables).map (·.1)
+/-- What `hdr_init` asks of others: some logarithms, here to the base 2, of 1, 2 and 2,000; and 2 to the power of 11. -/
+def outside : Outside where
+  log x := return if x.eq (.ofWhole (1 : Int32)) then .zero false else if x.eq (.ofWhole (2 : Int32)) then .ofWhole (1 : Int32)
+    else .ofFraction 1097 100
+  pow _ _ := return .ofWhole (2048 : Int32)
+  fprintf _ _ _ := missing "a file"
+  byPointer_Ptr_Bool _ _ := missing "a function that goes through the counts"
 
-/-- The four bytes of a number in a frame, as `nghttp2_get_uint32` reads them. -/
-def number (bytes : List UInt8) : Except Stop UInt32 :=
-  answer do nghttp2_get_uint32 (← allocWith (bytes.map Byte.number).toArray)
+/-- What a histogram with three digits says of some numbers: which one half of them are not above, and the largest. -/
+def about (numbers : List Int64) : Except Stop (Int64 × Int64) := do
+  let program : M (Int64 × Int64) := do
+    let place ← alloc 8
+    let _ ← hdr_init outside 1 1000000 3 place
+    let own ← load Ptr place
+    for n in numbers do
+      let _ ← hdr_record_value own n
+    return (← hdr_value_at_percentile own (.ofWhole (50 : Int32)), ← hdr_max own)
+  return (← program.run variables).1
 
-#eval number [0, 0, 1, 2]
--- Except.ok 258
-#eval number [0, 0, 1]
--- Except.error (Node.Cpp.Stop.undefined "a read outside of an object")
+#eval about [1, 2, 3, 4, 100]
+-- Except.ok (3, 100)
+#eval about [70000, 70001, 70002]
+-- Except.ok (70015, 70015)
 
-/-- The text of one of its errors. -/
-def text (code : Int32) : Except Stop String := do
-  return String.fromUTF8! ⟨(← answer do Library.bytesAt (← nghttp2_strerror code)).toArray⟩
-
-#eval text (-505)
--- Except.ok "Protocol error"
-#eval text (-1)
--- Except.ok "Unknown error code"
+#eval ((hdr_max .null).run variables).map (·.1)
+-- Except.error (Node.Cpp.Stop.undefined "a read of what is no object")
 
 /-- The places of a structure have names. -/
-example : at_nghttp2_nv_value = 8 := rfl
+example : at_hdr_histogram_total_count = 88 := rfl
 ```
 
 What such a function calls of others, and what a pointer to a function leads to, comes in as its first argument (`Outside`): a callback is whatever you say that it does. `cargo xtask differential libraries` calls every function with values that a search makes up, here and in the same C as clang compiles it, and compares every byte.

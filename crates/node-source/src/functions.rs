@@ -4,15 +4,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use processors::in_parallel;
 
 use crate::clang::Clang;
 use crate::config::{self, LIBRARIES};
 use crate::files;
 
-/// The function with which the release's `main` begins (`src/node_main.cc`).
-const START: &str = "_ZN4node5StartEiPPc";
+/// Where the release begins (`src/node_main.cc`), which only calls `node::Start`.
+const START: &str = "main";
 
 /// What stands before everything else runs: the variables of C++ that are computed.
 const BEFORE: &str = "llvm.global_ctors";
@@ -36,18 +36,40 @@ pub struct Reached {
     pub uses: BTreeSet<String>,
     /// The source file of `src/` that it is in, or through which a program came to it first.
     pub file: String,
+    /// Whether a program comes to it only through something that is refused.
+    pub is_refused: bool,
 }
 
-/// The names after `@` in a line: `@puts`, `@"operator x"`.
-fn named(line: &str) -> impl Iterator<Item = String> + '_ {
-    line.match_indices('@').filter_map(|(at, _)| {
-        let rest = &line[at + 1..];
-        if let Some(rest) = rest.strip_prefix('"') {
-            return rest.split('"').next().map(str::to_string);
+/// The names after `@` in a line, `@puts` or `@"operator x"`, but not what stands in a string.
+fn named(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = line;
+    while let Some(at) = rest.find(['@', '"']) {
+        let is_name = rest[at..].starts_with('@');
+        rest = &rest[at + 1..];
+        if is_name && !rest.starts_with('"') {
+            let end = rest.find(|c: char| !(c.is_alphanumeric() || "_.$-".contains(c))).unwrap_or(rest.len());
+            if end > 0 {
+                out.push(rest[..end].to_string());
+            }
+            rest = &rest[end..];
+            continue;
         }
-        let end = rest.find(|c: char| !(c.is_alphanumeric() || "_.$-".contains(c))).unwrap_or(rest.len());
-        (end > 0).then(|| rest[..end].to_string())
-    })
+        // A quote inside of a string is written as its number.
+        let own = rest.strip_prefix('"').filter(|_| is_name).unwrap_or(rest);
+        let (own, behind) = own.split_once('"').unwrap_or((own, ""));
+        if is_name {
+            out.push(own.to_string());
+        }
+        rest = behind;
+    }
+    out
+}
+
+/// Whether a line about a variable only says that another file has it: `@stdout = external global ptr`.
+fn is_elsewhere(line: &str) -> bool {
+    let how = line.split_once(" = ").map_or("", |(_, rest)| rest.split(' ').next().unwrap_or(""));
+    ["external", "extern_weak", "available_externally"].contains(&how)
 }
 
 /// The value of a field of a line of debug information: `line: 57`, `name: "DecodeData"`.
@@ -77,8 +99,11 @@ fn read(text: &str) -> BTreeMap<String, Entry> {
         let (name, file, at) = functions.get(line.rsplit_once("!dbg ")?.1.split(' ').next()?)?;
         let file = files.get(file)?;
         let top = ["/deps/", "/src/"].iter().filter_map(|top| file.find(top)).min()?;
-        // What clang makes itself, such as the start of the variables of a file, has no line.
-        (!at.is_empty()).then(|| (format!("{}:{at}", &file[top + 1..]), name.to_string()))
+        let file = &file[top + 1..];
+        // What clang makes itself, such as the start of the variables of a file, has no line. What stands in the header of a library that does what a standard says is not counted, only
+        // gone through: it can call what Node has given it.
+        let is_counted = !at.is_empty() && !config::OF_A_STANDARD.iter().any(|own| file.starts_with(own));
+        is_counted.then(|| (format!("{file}:{at}"), name.to_string()))
     };
     let mut out: BTreeMap<String, Entry> = BTreeMap::new();
     let mut now: Option<String> = None;
@@ -88,9 +113,11 @@ fn read(text: &str) -> BTreeMap<String, Entry> {
         if line == "}" {
             now = None;
         } else if let Some(function) = &now {
-            out.get_mut(function).expect("the function that is read").uses.extend(named(own));
-        } else if line.starts_with("define ") || line.starts_with('@') {
-            let mut names = named(own);
+            // What starts a variable of a thread, which has one only when it is computed: then its file has it.
+            let names = named(own).into_iter().filter(|name| !name.starts_with("_ZTH"));
+            out.get_mut(function).expect("the function that is read").uses.extend(names);
+        } else if line.starts_with("define ") || line.starts_with('@') && !is_elsewhere(line) {
+            let mut names = named(own).into_iter();
             let Some(linked) = names.next() else { continue };
             let (place, name) = place_of(line).filter(|_| line.starts_with("define ")).unzip();
             out.insert(
@@ -105,6 +132,64 @@ fn read(text: &str) -> BTreeMap<String, Entry> {
 
 /// A function or a variable: the file that has it, and its name for the linker.
 type One<'t> = (usize, &'t str);
+
+/// What a program reaches.
+#[derive(Default)]
+pub struct Program {
+    /// By the place of each function.
+    pub functions: BTreeMap<String, Reached>,
+    /// The names that something in it uses and no file has, each with a file that does.
+    pub of_others: BTreeMap<String, String>,
+    /// Those of them that are Node's own, by their names in C++, each with the file of `src/` that uses it first, and whether a program comes to it only through something that is refused.
+    pub of_node: BTreeMap<String, (String, bool)>,
+}
+
+/// The names in front of what a linker calls something of C++: `v8::Value::IsString` of `_ZNK2v85Value8IsStringEv`, and nothing for C. The library of C++ has short forms, and `new` and
+/// `delete` are its own.
+fn path_of(linked: &str) -> Option<String> {
+    let own = linked.strip_prefix("_Z")?;
+    let own = ["TV", "TT", "TI", "TS", "GV"].iter().find_map(|kind| own.strip_prefix(kind)).unwrap_or(own);
+    let mut own = own.strip_prefix('N').map_or(own, |own| own.trim_start_matches(['r', 'V', 'K', 'R', 'O']));
+    let mut path = Vec::new();
+    if own.starts_with(['S', 'n', 'd']) {
+        path.push("std");
+        own = own.strip_prefix("St").unwrap_or("");
+    }
+    loop {
+        // One that a file keeps to itself has an `L`.
+        own = own.strip_prefix('L').unwrap_or(own);
+        let Some(digits) = own.find(|c: char| !c.is_ascii_digit()).filter(|digits| *digits > 0) else {
+            break;
+        };
+        let size: usize = own[..digits].parse().ok()?;
+        path.push(own.get(digits..digits + size)?);
+        own = &own[digits + size..];
+    }
+    let mut all = path.join("::");
+    if let (Some(class), Some('C' | 'D')) = (path.last(), own.chars().next()) {
+        let sign = if own.starts_with('D') { "~" } else { "" };
+        all.push_str(&format!("::{sign}{class}"));
+    }
+    Some(all)
+}
+
+/// Whose a name is that no file has.
+pub fn owner_of(linked: &str, of_c: &BTreeSet<String>) -> Option<&'static str> {
+    if of_c.contains(linked) {
+        return Some("C's library");
+    }
+    let path = path_of(linked);
+    let is_in = |space: &&str| {
+        path.as_ref()
+            .and_then(|path| path.strip_prefix(space))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
+    };
+    let is_its = |own: &&config::Owner| match path {
+        Some(_) => own.spaces.iter().any(is_in),
+        None => own.beginnings.iter().any(|start| linked.starts_with(start)),
+    };
+    config::OF_OTHERS.iter().find(is_its).map(|own| own.name)
+}
 
 /// All files as a linker sees them.
 struct Linked<'t> {
@@ -130,11 +215,13 @@ impl<'t> Linked<'t> {
 
     /// What one uses. A function that several files have is the first one's; one that a file keeps to itself is its own.
     fn used(&self, one: One<'t>) -> impl Iterator<Item = One<'t>> {
-        let find = move |name: &'t String| {
-            let i = if self.files[one.0].1.contains_key(name) { one.0 } else { *self.of.get(&name[..])? };
-            Some((i, &name[..]))
-        };
-        self.entry(one).uses.iter().filter_map(find)
+        self.entry(one).uses.iter().filter_map(move |name| self.find(one, name))
+    }
+
+    /// What a name is for one that uses it.
+    fn find(&self, by: One, name: &'t str) -> Option<One<'t>> {
+        let i = if self.files[by.0].1.contains_key(name) { by.0 } else { *self.of.get(name)? };
+        Some((i, name))
     }
 
     /// The places of the functions that one uses, by itself or by a table that has them.
@@ -153,8 +240,16 @@ impl<'t> Linked<'t> {
         out
     }
 
-    /// What is reached from `start`, and from what stands before it.
-    fn from(&self, start: &'t str) -> BTreeMap<String, Reached> {
+    /// Whether one is something that only a program comes to that asks for what is refused: a member of a binding, by its place, or another function, by its name.
+    fn is_refused(&self, one: One, members: &BTreeSet<String>) -> bool {
+        self.entry(one).place.as_ref().is_some_and(|place| {
+            members.contains(place)
+                || path_of(one.1).is_some_and(|path| config::REFUSED_FUNCTIONS.contains(&&path[..]))
+        })
+    }
+
+    /// What is reached from `start`, and from what stands before it, without going into what is closed.
+    fn from(&self, start: &'t str, is_closed: &dyn Fn(One) -> bool) -> Program {
         let is_own = |file: &str| file.starts_with("src/") && file.ends_with(".cc");
         let mut left: Vec<(One, &str)> = Vec::new();
         let begins = self.of.get(start).map(|i| (*i, start));
@@ -166,29 +261,34 @@ impl<'t> Linked<'t> {
         }
         left.extend(begins.map(|one| (one, first)));
         let mut seen: BTreeSet<One> = left.iter().map(|(one, _)| *one).collect();
-        let mut out: BTreeMap<String, Reached> = BTreeMap::new();
+        let mut out = Program::default();
         while let Some((one, by)) = left.pop() {
             let entry = self.entry(one);
+            for name in entry.uses.iter().filter(|name| self.find(one, name).is_none()) {
+                out.of_others.entry(name.clone()).or_insert_with(|| self.files[one.0].0.clone());
+            }
             let own = entry.place.as_ref().and_then(|place| place.rsplit_once(':')).map(|(file, _)| file);
             let by = own.filter(|file| is_own(file)).unwrap_or(by);
             if let Some(place) = &entry.place {
-                let own = out.entry(place.clone()).or_default();
+                let own = out.functions.entry(place.clone()).or_default();
                 if own.file.is_empty() {
                     own.file = by.to_string();
                 }
                 own.names.insert(entry.name.clone());
                 own.uses.extend(self.places_used(one).into_iter().filter(|other| other != place));
             }
-            left.extend(self.used(one).filter(|next| seen.insert(*next)).map(|next| (next, by)));
+            let next = self.used(one).filter(|next| !is_closed(*next) && seen.insert(*next));
+            left.extend(next.map(|next| (next, by)));
         }
         out
     }
 }
 
-/// Every place of a function that a program reaches.
-pub fn reached(clang: &Clang, source: &Path) -> Result<BTreeMap<String, Reached>> {
+/// Every function that a program reaches, where the members of bindings that are refused stand at some places. What it uses and no file has is somebody's whom we know, or a file is missing
+/// here.
+pub fn reached(clang: &Clang, source: &Path, refused: &BTreeSet<String>) -> Result<Program> {
     let mut all = files::with_ending(source, "src", ".cc")?;
-    all.retain(|name| !config::is_left_out(name) && !config::is_no_program(name));
+    all.retain(|name| config::is_compiled(name));
     all.extend(config::SOURCES.iter().map(|name| name.to_string()));
     all.extend(
         LIBRARIES
@@ -200,7 +300,34 @@ pub fn reached(clang: &Clang, source: &Path) -> Result<BTreeMap<String, Reached>
         Ok((name.clone(), read(&String::from_utf8_lossy(&text))))
     });
     let files = files.into_iter().collect::<Result<Vec<_>>>()?;
-    Ok(Linked::of(&files).from(START))
+    let linked = Linked::of(&files);
+    let mut program = linked.from(START, &|_| false);
+    let others = linked.from(START, &|one| linked.is_refused(one, refused));
+    for (place, function) in &mut program.functions {
+        function.is_refused = !others.functions.contains_key(place);
+    }
+    let of_c = clang.names_of_c()?;
+    let unknown: Vec<String> = program
+        .of_others
+        .iter()
+        .filter(|(name, _)| owner_of(name, &of_c).is_none())
+        .map(|(name, by)| format!("{name} ({by})"))
+        .collect();
+    ensure!(
+        unknown.is_empty(),
+        "{} names are used that no file has, and `config::OF_OTHERS` does not say whose they are: {}",
+        unknown.len(),
+        unknown.join(", ")
+    );
+    let of_node = program.of_others.iter().filter_map(|(name, by)| {
+        let is_nodes = owner_of(name, &of_c).is_some_and(|owner| config::OF_NODE.contains(&owner));
+        let path = path_of(name).filter(|_| is_nodes)?;
+        let is_refused =
+            !others.of_others.contains_key(name) || config::REFUSED_FUNCTIONS.contains(&&path[..]);
+        Some((path, (by.clone(), is_refused)))
+    });
+    program.of_node = of_node.collect();
+    Ok(program)
 }
 
 #[cfg(test)]
@@ -237,9 +364,12 @@ define linkonce_odr i32 @shared(i32 %0) !dbg !7 {
 !9 = distinct !DISubprogram(name: "__cxx_global_var_init", scope: !1, file: !1, type: !3)
 "#;
     const TWO: &str = r#"
+@stdout = external global ptr, align 8
+@.str = private unnamed_addr constant [10 x i8] c"at @nobody\00", align 1
 define i32 @other(i32 %0) !dbg !4 {
   %1 = call i32 @shared(i32 2), !dbg !10
-  %2 = call i32 @puts(ptr null), !dbg !10
+  %2 = call i32 @puts(ptr @.str), !dbg !10
+  %3 = load ptr, ptr @stdout, align 8, !dbg !10
 }
 define linkonce_odr i32 @shared(i32 %0) !dbg !7 {
 }
@@ -253,7 +383,8 @@ define linkonce_odr i32 @shared(i32 %0) !dbg !7 {
     #[test]
     fn what_a_program_reaches_is_counted() {
         let files = [("src/one.cc".to_string(), read(ONE)), ("deps/two.c".to_string(), read(TWO))];
-        let found = Linked::of(&files).from("start");
+        let program = Linked::of(&files).from("start", &|_| false);
+        let found = program.functions;
         let places: Vec<&str> = found.keys().map(String::as_str).collect();
         assert_eq!(places, ["deps/two.c:2", "src/one.cc:3", "src/one.cc:5", "src/one.cc:9", "src/two.h:1"]);
         let uses = |place: &str| found[place].uses.iter().map(String::as_str).collect::<Vec<_>>();
@@ -265,5 +396,51 @@ define linkonce_odr i32 @shared(i32 %0) !dbg !7 {
             found["src/two.h:1"].names,
             BTreeSet::from(["Shared<1>".to_string(), "Shared<2>".to_string()])
         );
+    }
+
+    /// spec 021 FR25: a name that a program uses and no file has is somebody's whom we know, so a file that is missing is noticed. What a text says is no name.
+    #[test]
+    fn names_of_others_are_said() {
+        let files = [("src/one.cc".to_string(), read(ONE)), ("deps/two.c".to_string(), read(TWO))];
+        let program = Linked::of(&files).from("start", &|_| false);
+        let names: Vec<(&str, &str)> =
+            program.of_others.iter().map(|(name, by)| (name.as_str(), by.as_str())).collect();
+        assert_eq!(names, [("puts", "deps/two.c"), ("stdout", "deps/two.c")]);
+        let of_c = BTreeSet::from(["puts".to_string()]);
+        let owner = |name: &str| owner_of(name, &of_c);
+        assert_eq!((owner("puts"), owner("stdout")), (Some("C's library"), None));
+        assert_eq!(owner("_ZNK2v85Value8IsStringEv"), Some("V8"));
+        assert_eq!(owner("_ZNSt3__15mutex4lockEv"), Some("C++'s library"));
+        assert_eq!(owner("_ZN4node9inspector5AgentC1EPNS_11EnvironmentE"), Some("Node's inspector"));
+        assert_eq!(owner("_ZN4node11Environment3RunEv"), None);
+        assert_eq!((owner("EVP_sha256"), owner("evp_sha256")), (Some("OpenSSL"), None));
+    }
+
+    /// spec 021 FR25, DEC-7: what a program comes to only through something that is refused is said, and what it needs all the same is not.
+    #[test]
+    fn what_is_refused_ends_where_others_need_it() {
+        let files = [("src/one.cc".to_string(), read(ONE)), ("deps/two.c".to_string(), read(TWO))];
+        let linked = Linked::of(&files);
+        let without = |place: &str| -> Vec<String> {
+            let is_closed = |one: One| linked.is_refused(one, &BTreeSet::from([place.to_string()]));
+            linked.from("start", &is_closed).functions.into_keys().collect()
+        };
+        assert_eq!(without("src/one.cc:5"), ["src/one.cc:3", "src/one.cc:9", "src/two.h:1"]);
+        assert_eq!(without("deps/two.c:2"), ["src/one.cc:3", "src/one.cc:5", "src/one.cc:9", "src/two.h:1"]);
+    }
+
+    /// spec 021 FR25: a name of C++ is taken from what the linker has.
+    #[test]
+    fn names_of_a_linker_are_read() {
+        let of = |linked: &str| path_of(linked);
+        assert_eq!(
+            of("_ZN4node3sea18IsSingleExecutableEv").as_deref(),
+            Some("node::sea::IsSingleExecutable")
+        );
+        assert_eq!(of("_ZN4node3seaL10IsSeaLocalERKi").as_deref(), Some("node::sea::IsSeaLocal"));
+        assert_eq!(of("_ZN4node9inspector5AgentD1Ev").as_deref(), Some("node::inspector::Agent::~Agent"));
+        assert_eq!(of("_ZTVN3ada3urlE").as_deref(), Some("ada::url"));
+        assert_eq!(of("_Znwm").as_deref(), Some("std"));
+        assert_eq!(of("uv_run"), None);
     }
 }

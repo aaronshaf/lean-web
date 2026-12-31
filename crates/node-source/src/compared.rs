@@ -51,7 +51,12 @@ pub fn prepare(clang: &Clang, library: &Library) -> Result<PathBuf> {
     let own = clang.out().join(library.module);
     std::fs::create_dir_all(&own)?;
     let (_, calls) = tree::library(&libraries::read(clang, library)?, library)?;
-    std::fs::write(own.join("table.txt"), &calls.table)?;
+    // The scripts of the last time name functions by their numbers, which are other ones in another table.
+    let table = own.join("table.txt");
+    if std::fs::read_to_string(&table).is_ok_and(|old| old != calls.table) {
+        std::fs::remove_file(own.join(search::SCRIPTS)).ok();
+    }
+    std::fs::write(table, &calls.table)?;
     let compiler = std::env::var("CC").unwrap_or_else(|_| "cc".to_string());
     let outside: Vec<&str> =
         calls.table.lines().filter_map(|line| line.strip_prefix("outside ")?.split(' ').nth(1)).collect();
@@ -110,7 +115,7 @@ pub fn main(args: &[String]) -> Result<bool> {
     let input = |name: &str| inputs.get(name).with_context(|| format!("`--input {name}=` is missing"));
     let clang = Clang::new(input(PACKAGE)?, input(units::TEXT)?, &libraries::scratch(Path::new(".")))?;
     let mut good = true;
-    // A case says of which library it is: its file is called `Nghttp2-…`.
+    // A case says of which library it is: its file is called `Histogram-…`.
     let is_asked = |library: &Library| {
         cases.is_empty()
             || cases.iter().any(|case| {

@@ -1,5 +1,4 @@
-import Node.Gen.Llhttp.Calls
-import Node.Gen.Nghttp2.Calls
+import Node.Gen.Histogram.Calls
 
 /-!
 # The libraries of C, for the comparison with their C (spec 021 FR25)
@@ -9,7 +8,7 @@ function gave, which functions of others it called and with what, and every byte
 -/
 
 def main (args : List String) : IO UInt32 := do
-  let libraries := [("Llhttp", Node.Gen.Llhttp.program), ("Nghttp2", Node.Gen.Nghttp2.program)]
+  let libraries := [("Histogram", Node.Gen.Histogram.program)]
   match args with
   | [name] => match libraries.lookup name with
     | some program =>

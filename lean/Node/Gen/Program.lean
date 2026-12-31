@@ -24,6 +24,7 @@ import Node.Gen.Bindings.Http2
 import Node.Gen.Bindings.HttpParser
 import Node.Gen.Bindings.Icu
 import Node.Gen.Bindings.Inspector
+import Node.Gen.Bindings.InternalOnlyV8
 import Node.Gen.Bindings.IpcSerdes
 import Node.Gen.Bindings.JsStream
 import Node.Gen.Bindings.Locks
@@ -653,7 +654,7 @@ def algs : NameMap Alg :=
                       (.node n%"Histogram.own.ewmaErrorRate" «Histogram.own.ewmaErrorRate» .leaf
                         .leaf) .leaf)
                     (.node n%"SQLTagStore.prototype.clear" «SQLTagStore.prototype.clear» .leaf .leaf)))))))
-        (.node n%"modules.getPackageScopeConfig" «modules.getPackageScopeConfig»
+        (.node n%"mksnapshot.runEmbedderPreload" «mksnapshot.runEmbedderPreload»
           (.node n%"crypto.Hmac.prototype.update" «crypto.Hmac.prototype.update»
             (.node n%"tcp_wrap.TCP.prototype.bind" «tcp_wrap.TCP.prototype.bind»
               (.node n%"inspector.asyncTaskCanceled" «inspector.asyncTaskCanceled»
@@ -771,85 +772,86 @@ def algs : NameMap Alg :=
                     (.node n%"heap_utils.buildEmbedderGraph" «heap_utils.buildEmbedderGraph»
                       (.node n%"get udp_wrap.UDP.prototype.fd" «get udp_wrap.UDP.prototype.fd» .leaf
                         .leaf) .leaf)
-                    (.node n%"mksnapshot.runEmbedderPreload" «mksnapshot.runEmbedderPreload» .leaf
+                    (.node n%"internal_only_v8.queryObjects" «internal_only_v8.queryObjects» .leaf
                       .leaf))))))
-          (.node n%"crypto.ScryptJob.prototype.run" «crypto.ScryptJob.prototype.run»
-            (.node n%"wasi.WASI.prototype.path_open" «wasi.WASI.prototype.path_open»
-              (.node n%"tcp_wrap.TCP.own.owner_symbol" «tcp_wrap.TCP.own.owner_symbol»
-                (.node n%"pipe_wrap.Pipe.prototype.open" «pipe_wrap.Pipe.prototype.open»
-                  (.node n%"performance.Histogram.own.max" «performance.Histogram.own.max»
-                    (.node n%"performance.Histogram.own.cdf" «performance.Histogram.own.cdf»
-                      (.node n%"modules.saveCompileCacheEntry" «modules.saveCompileCacheEntry» .leaf
+          (.node n%"crypto.PBKDF2Job.prototype.run" «crypto.PBKDF2Job.prototype.run»
+            (.node n%"wasi.WASI.prototype.path_link" «wasi.WASI.prototype.path_link»
+              (.node n%"tcp_wrap.TCP.own.onconnection" «tcp_wrap.TCP.own.onconnection»
+                (.node n%"pipe_wrap.Pipe.prototype.bind" «pipe_wrap.Pipe.prototype.bind»
+                  (.node n%"performance.Histogram.own.cdf" «performance.Histogram.own.cdf»
+                    (.node n%"modules.saveCompileCacheEntry" «modules.saveCompileCacheEntry»
+                      (.node n%"modules.getPackageScopeConfig" «modules.getPackageScopeConfig» .leaf
                         .leaf) .leaf)
-                    (.node n%"pipe_wrap.Pipe.prototype.bind" «pipe_wrap.Pipe.prototype.bind»
-                      (.node n%"performance.Histogram.own.min" «performance.Histogram.own.min» .leaf
+                    (.node n%"performance.Histogram.own.min" «performance.Histogram.own.min»
+                      (.node n%"performance.Histogram.own.max" «performance.Histogram.own.max» .leaf
                         .leaf) .leaf))
-                  (.node n%"process_methods.resourceUsage" «process_methods.resourceUsage»
-                    (.node n%"process_methods.causeSegfault" «process_methods.causeSegfault»
-                      (.node n%"process_methods._debugProcess" «process_methods._debugProcess» .leaf
+                  (.node n%"process_methods.causeSegfault" «process_methods.causeSegfault»
+                    (.node n%"process_methods._debugProcess" «process_methods._debugProcess»
+                      (.node n%"pipe_wrap.Pipe.prototype.open" «pipe_wrap.Pipe.prototype.open» .leaf
                         .leaf) .leaf)
-                    (.node n%"tcp_wrap.TCP.own.onconnection" «tcp_wrap.TCP.own.onconnection»
-                      (.node n%"profiler.setCoverageDirectory" «profiler.setCoverageDirectory» .leaf
+                    (.node n%"profiler.setCoverageDirectory" «profiler.setCoverageDirectory»
+                      (.node n%"process_methods.resourceUsage" «process_methods.resourceUsage» .leaf
                         .leaf) .leaf)))
-                (.node n%"v8.GCProfiler.prototype.start" «v8.GCProfiler.prototype.start»
-                  (.node n%"udp_wrap.UDP.prototype.setTTL" «udp_wrap.UDP.prototype.setTTL»
-                    (.node n%"types.isModuleNamespaceObject" «types.isModuleNamespaceObject»
-                      (.node n%"tcp_wrap.TCP.prototype.listen" «tcp_wrap.TCP.prototype.listen» .leaf
+                (.node n%"util.getOwnNonIndexProperties" «util.getOwnNonIndexProperties»
+                  (.node n%"types.isModuleNamespaceObject" «types.isModuleNamespaceObject»
+                    (.node n%"tcp_wrap.TCP.prototype.listen" «tcp_wrap.TCP.prototype.listen»
+                      (.node n%"tcp_wrap.TCP.own.owner_symbol" «tcp_wrap.TCP.own.owner_symbol» .leaf
                         .leaf) .leaf)
-                    (.node n%"util.getOwnNonIndexProperties" «util.getOwnNonIndexProperties»
-                      (.node n%"util.arrayBufferViewHasBuffer" «util.arrayBufferViewHasBuffer» .leaf
+                    (.node n%"util.arrayBufferViewHasBuffer" «util.arrayBufferViewHasBuffer»
+                      (.node n%"udp_wrap.UDP.prototype.setTTL" «udp_wrap.UDP.prototype.setTTL» .leaf
                         .leaf) .leaf))
-                  (.node n%"wasi.WASI.prototype.fd_pwrite" «wasi.WASI.prototype.fd_pwrite»
-                    (.node n%"wasi.WASI.prototype.fd_advise" «wasi.WASI.prototype.fd_advise»
-                      (.node n%"v8.updateHeapStatisticsBuffer" «v8.updateHeapStatisticsBuffer» .leaf
+                  (.node n%"wasi.WASI.prototype.fd_advise" «wasi.WASI.prototype.fd_advise»
+                    (.node n%"v8.updateHeapStatisticsBuffer" «v8.updateHeapStatisticsBuffer»
+                      (.node n%"v8.GCProfiler.prototype.start" «v8.GCProfiler.prototype.start» .leaf
                         .leaf) .leaf)
-                    (.node n%"wasi.WASI.prototype.path_link" «wasi.WASI.prototype.path_link» .leaf
+                    (.node n%"wasi.WASI.prototype.fd_pwrite" «wasi.WASI.prototype.fd_pwrite» .leaf
                       .leaf))))
-              (.node n%"async_wrap.queueDestroyAsyncId" «async_wrap.queueDestroyAsyncId»
-                (.node n%"AsyncWrap.prototype.asyncReset" «AsyncWrap.prototype.asyncReset»
-                  (.node n%"wasi.WASI.prototype.sock_send" «wasi.WASI.prototype.sock_send»
-                    (.node n%"wasi.WASI.prototype.sock_recv" «wasi.WASI.prototype.sock_recv»
-                      (.node n%"wasi.WASI.prototype.proc_exit" «wasi.WASI.prototype.proc_exit» .leaf
+              (.node n%"Histogram.prototype.resetCount" «Histogram.prototype.resetCount»
+                (.node n%"zlib.Zlib.prototype.writeSync" «zlib.Zlib.prototype.writeSync»
+                  (.node n%"wasi.WASI.prototype.sock_recv" «wasi.WASI.prototype.sock_recv»
+                    (.node n%"wasi.WASI.prototype.proc_exit" «wasi.WASI.prototype.proc_exit»
+                      (.node n%"wasi.WASI.prototype.path_open" «wasi.WASI.prototype.path_open» .leaf
                         .leaf) .leaf)
-                    (.node n%"zlib.Zlib.prototype.writeSync" «zlib.Zlib.prototype.writeSync»
-                      (.node n%"worker.Worker.prototype.unref" «worker.Worker.prototype.unref» .leaf
+                    (.node n%"worker.Worker.prototype.unref" «worker.Worker.prototype.unref»
+                      (.node n%"wasi.WASI.prototype.sock_send" «wasi.WASI.prototype.sock_send» .leaf
                         .leaf) .leaf))
-                  (.node n%"Histogram.prototype.logBuckets" «Histogram.prototype.logBuckets»
-                    (.node n%"BlobReader.prototype.setWakeup" «BlobReader.prototype.setWakeup»
-                      (.node n%"AsyncWrap.prototype.getAsyncId" «AsyncWrap.prototype.getAsyncId»
+                  (.node n%"BlobReader.prototype.setWakeup" «BlobReader.prototype.setWakeup»
+                    (.node n%"AsyncWrap.prototype.getAsyncId" «AsyncWrap.prototype.getAsyncId»
+                      (.node n%"AsyncWrap.prototype.asyncReset" «AsyncWrap.prototype.asyncReset»
                         .leaf .leaf) .leaf)
-                    (.node n%"Histogram.prototype.resetCount" «Histogram.prototype.resetCount» .leaf
+                    (.node n%"Histogram.prototype.logBuckets" «Histogram.prototype.logBuckets» .leaf
                       .leaf)))
-                (.node n%"class Histogram.prototype.qrde" «class Histogram.prototype.qrde»
-                  (.node n%"class Histogram.own.ewmaStddev" «class Histogram.own.ewmaStddev»
-                    (.node n%"buffer.createUnsafeArrayBuffer" «buffer.createUnsafeArrayBuffer»
-                      (.node n%"async_wrap.registerDestroyHook" «async_wrap.registerDestroyHook»
+                (.node n%"class Histogram.prototype.diff" «class Histogram.prototype.diff»
+                  (.node n%"buffer.createUnsafeArrayBuffer" «buffer.createUnsafeArrayBuffer»
+                    (.node n%"async_wrap.registerDestroyHook" «async_wrap.registerDestroyHook»
+                      (.node n%"async_wrap.queueDestroyAsyncId" «async_wrap.queueDestroyAsyncId»
                         .leaf .leaf) .leaf)
-                    (.node n%"class Histogram.prototype.diff" «class Histogram.prototype.diff»
-                      (.node n%"class Histogram.own.percentile" «class Histogram.own.percentile»
+                    (.node n%"class Histogram.own.percentile" «class Histogram.own.percentile»
+                      (.node n%"class Histogram.own.ewmaStddev" «class Histogram.own.ewmaStddev»
                         .leaf .leaf) .leaf))
-                  (.node n%"crypto.DHBitsJob.prototype.run" «crypto.DHBitsJob.prototype.run»
-                    (.node n%"crypto.Argon2Job.prototype.run" «crypto.Argon2Job.prototype.run»
-                      (.node n%"contextify.startSigintWatchdog" «contextify.startSigintWatchdog»
+                  (.node n%"crypto.Argon2Job.prototype.run" «crypto.Argon2Job.prototype.run»
+                    (.node n%"contextify.startSigintWatchdog" «contextify.startSigintWatchdog»
+                      (.node n%"class Histogram.prototype.qrde" «class Histogram.prototype.qrde»
                         .leaf .leaf) .leaf)
-                    (.node n%"crypto.PBKDF2Job.prototype.run" «crypto.PBKDF2Job.prototype.run» .leaf
+                    (.node n%"crypto.DHBitsJob.prototype.run" «crypto.DHBitsJob.prototype.run» .leaf
                       .leaf)))))
             (.node n%"performance.createELDHistogram" «performance.createELDHistogram»
               (.node n%"get fs.FileHandle.prototype.fd" «get fs.FileHandle.prototype.fd»
-                (.node n%"crypto.isKeyAlgorithmAvailable" «crypto.isKeyAlgorithmAvailable»
-                  (.node n%"crypto.getFipsCryptoGeneration" «crypto.getFipsCryptoGeneration»
-                    (.node n%"crypto.Verify.prototype.verify" «crypto.Verify.prototype.verify»
-                      (.node n%"crypto.Verify.prototype.update" «crypto.Verify.prototype.update»
+                (.node n%"crypto.getUserRootCertificates" «crypto.getUserRootCertificates»
+                  (.node n%"crypto.Verify.prototype.verify" «crypto.Verify.prototype.verify»
+                    (.node n%"crypto.Verify.prototype.update" «crypto.Verify.prototype.update»
+                      (.node n%"crypto.ScryptJob.prototype.run" «crypto.ScryptJob.prototype.run»
                         .leaf .leaf) .leaf)
-                    (.node n%"crypto.getUserRootCertificates" «crypto.getUserRootCertificates»
-                      (.node n%"crypto.getSystemCACertificates" «crypto.getSystemCACertificates»
+                    (.node n%"crypto.getSystemCACertificates" «crypto.getSystemCACertificates»
+                      (.node n%"crypto.getFipsCryptoGeneration" «crypto.getFipsCryptoGeneration»
                         .leaf .leaf) .leaf))
-                  (.node n%"fs.StatWatcher.prototype.start" «fs.StatWatcher.prototype.start»
-                    (.node n%"fs.FileHandle.prototype.writev" «fs.FileHandle.prototype.writev»
-                      (.node n%"errors.getErrorSourcePositions" «errors.getErrorSourcePositions»
+                  (.node n%"fs.FileHandle.prototype.writev" «fs.FileHandle.prototype.writev»
+                    (.node n%"errors.getErrorSourcePositions" «errors.getErrorSourcePositions»
+                      (.node n%"crypto.isKeyAlgorithmAvailable" «crypto.isKeyAlgorithmAvailable»
                         .leaf .leaf) .leaf)
-                    (.node n%"get builtins.builtinCategories" «get builtins.builtinCategories» .leaf
-                      .leaf)))
+                    (.node n%"get builtins.builtinCategories" «get builtins.builtinCategories»
+                      (.node n%"fs.StatWatcher.prototype.start" «fs.StatWatcher.prototype.start»
+                        .leaf .leaf) .leaf)))
                 (.node n%"inspector.setupNetworkTracking" «inspector.setupNetworkTracking»
                   (.node n%"heap_utils.triggerHeapSnapshot" «heap_utils.triggerHeapSnapshot»
                     (.node n%"get sqlite.Database.own.limits" «get sqlite.Database.own.limits»
@@ -2222,7 +2224,7 @@ def algs : NameMap Alg :=
 set_option maxRecDepth 100000 in
 /-- The objects of the bindings, by name. -/
 def objects : NameMap Intrinsic :=
-  .node n%"internalBinding.block_list.BlockList" «internalBinding.block_list.BlockList»
+  .node n%"internalBinding.async_wrap.constants" «internalBinding.async_wrap.constants»
     (.node n%"internalBinding.class process" «internalBinding.class process»
       (.node n%"internalBinding.js_stream" «internalBinding.js_stream»
         (.node n%"internalBinding.serdes" «internalBinding.serdes»
@@ -2326,7 +2328,7 @@ def objects : NameMap Intrinsic :=
                   (.node n%"internalBinding.trace_events" «internalBinding.trace_events» .leaf .leaf)
                   .leaf)
                 (.node n%"internalBinding.wasm_web_api" «internalBinding.wasm_web_api» .leaf .leaf))))))
-      (.node n%"internalBinding.tls_wrap.TLSWrap" «internalBinding.tls_wrap.TLSWrap»
+      (.node n%"internalBinding.sqlite.constants" «internalBinding.sqlite.constants»
         (.node n%"internalBinding.v8.detailLevel" «internalBinding.v8.detailLevel»
           (.node n%"internalBinding.crypto.HKDFJob" «internalBinding.crypto.HKDFJob»
             (.node n%"internalBinding.v8.GCProfiler" «internalBinding.v8.GCProfiler»
@@ -2380,94 +2382,96 @@ def objects : NameMap Intrinsic :=
                 (.node n%"internalBinding.encoding_binding" «internalBinding.encoding_binding»
                   (.node n%"internalBinding.crypto.ScryptJob" «internalBinding.crypto.ScryptJob»
                     .leaf .leaf) .leaf))
-              (.node n%"internalBinding.sqlite.Statement" «internalBinding.sqlite.Statement»
+              (.node n%"internalBinding.internal_only_v8" «internalBinding.internal_only_v8»
                 (.node n%"internalBinding.fs_dir.DirHandle" «internalBinding.fs_dir.DirHandle»
                   (.node n%"internalBinding.fs.FSReqCallback" «internalBinding.fs.FSReqCallback»
                     .leaf .leaf) .leaf)
-                (.node n%"internalBinding.sqlite.constants" «internalBinding.sqlite.constants» .leaf
+                (.node n%"internalBinding.sqlite.Statement" «internalBinding.sqlite.Statement» .leaf
                   .leaf)))))
-        (.node n%"internalBinding.Histogram.prototype" «internalBinding.Histogram.prototype»
-          (.node n%"internalBinding.ffi.DynamicLibrary" «internalBinding.ffi.DynamicLibrary»
-            (.node n%"internalBinding.udp_wrap.SendWrap" «internalBinding.udp_wrap.SendWrap»
-              (.node n%"internalBinding.crypto.CipherBase" «internalBinding.crypto.CipherBase»
-                (.node n%"internalBinding.StatementIterator" «internalBinding.StatementIterator»
-                  (.node n%"internalBinding.FileHandleReqWrap" «internalBinding.FileHandleReqWrap»
+        (.node n%"internalBinding.Converter.prototype" «internalBinding.Converter.prototype»
+          (.node n%"internalBinding.constants.os.errno" «internalBinding.constants.os.errno»
+            (.node n%"internalBinding.serdes.Serializer" «internalBinding.serdes.Serializer»
+              (.node n%"internalBinding.StatementIterator" «internalBinding.StatementIterator»
+                (.node n%"internalBinding.FileHandleReqWrap" «internalBinding.FileHandleReqWrap»
+                  (.node n%"internalBinding.tls_wrap.TLSWrap" «internalBinding.tls_wrap.TLSWrap»
                     .leaf .leaf) .leaf)
-                (.node n%"internalBinding.serdes.Serializer" «internalBinding.serdes.Serializer»
-                  (.node n%"internalBinding.http2.Http2Stream" «internalBinding.http2.Http2Stream»
+                (.node n%"internalBinding.http2.Http2Stream" «internalBinding.http2.Http2Stream»
+                  (.node n%"internalBinding.crypto.CipherBase" «internalBinding.crypto.CipherBase»
                     .leaf .leaf) .leaf))
-              (.node n%"internalBinding.constants.internal" «internalBinding.constants.internal»
-                (.node n%"internalBinding.FileHandleCloseReq" «internalBinding.FileHandleCloseReq»
-                  (.node n%"internalBinding.zlib.ZstdCompress" «internalBinding.zlib.ZstdCompress»
+              (.node n%"internalBinding.FileHandleCloseReq" «internalBinding.FileHandleCloseReq»
+                (.node n%"internalBinding.zlib.ZstdCompress" «internalBinding.zlib.ZstdCompress»
+                  (.node n%"internalBinding.udp_wrap.SendWrap" «internalBinding.udp_wrap.SendWrap»
                     .leaf .leaf) .leaf)
-                (.node n%"internalBinding.constants.os.errno" «internalBinding.constants.os.errno»
+                (.node n%"internalBinding.constants.internal" «internalBinding.constants.internal»
                   .leaf .leaf)))
-            (.node n%"internalBinding.webstorage.Storage" «internalBinding.webstorage.Storage»
-              (.node n%"internalBinding.signal_wrap.Signal" «internalBinding.signal_wrap.Signal»
-                (.node n%"internalBinding.js_stream.JSStream" «internalBinding.js_stream.JSStream»
-                  (.node n%"internalBinding.http2.Http2Session" «internalBinding.http2.Http2Session»
+            (.node n%"internalBinding.udp_wrap.constants" «internalBinding.udp_wrap.constants»
+              (.node n%"internalBinding.js_stream.JSStream" «internalBinding.js_stream.JSStream»
+                (.node n%"internalBinding.http2.Http2Session" «internalBinding.http2.Http2Session»
+                  (.node n%"internalBinding.ffi.DynamicLibrary" «internalBinding.ffi.DynamicLibrary»
                     .leaf .leaf) .leaf)
-                (.node n%"internalBinding.udp_wrap.constants" «internalBinding.udp_wrap.constants»
-                  (.node n%"internalBinding.tcp_wrap.constants" «internalBinding.tcp_wrap.constants»
+                (.node n%"internalBinding.tcp_wrap.constants" «internalBinding.tcp_wrap.constants»
+                  (.node n%"internalBinding.signal_wrap.Signal" «internalBinding.signal_wrap.Signal»
                     .leaf .leaf) .leaf))
-              (.node n%"internalBinding.AsyncWrap.prototype" «internalBinding.AsyncWrap.prototype»
-                (.node n%"internalBinding.zlib.BrotliEncoder" «internalBinding.zlib.BrotliEncoder»
-                  (.node n%"internalBinding.zlib.BrotliDecoder" «internalBinding.zlib.BrotliDecoder»
+              (.node n%"internalBinding.zlib.BrotliEncoder" «internalBinding.zlib.BrotliEncoder»
+                (.node n%"internalBinding.zlib.BrotliDecoder" «internalBinding.zlib.BrotliDecoder»
+                  (.node n%"internalBinding.webstorage.Storage" «internalBinding.webstorage.Storage»
                     .leaf .leaf) .leaf)
-                (.node n%"internalBinding.Converter.prototype" «internalBinding.Converter.prototype»
+                (.node n%"internalBinding.AsyncWrap.prototype" «internalBinding.AsyncWrap.prototype»
                   .leaf .leaf))))
-          (.node n%"internalBinding.pipe_wrap.constants" «internalBinding.pipe_wrap.constants»
-            (.node n%"internalBinding.crypto.AESCipherJob" «internalBinding.crypto.AESCipherJob»
-              (.node n%"internalBinding.WorkerCpuUsageTaker" «internalBinding.WorkerCpuUsageTaker»
-                (.node n%"internalBinding.WasmStreamingObject" «internalBinding.WasmStreamingObject»
-                  (.node n%"internalBinding.Http2Ping.prototype"
-                    «internalBinding.Http2Ping.prototype» .leaf .leaf) .leaf)
-                (.node n%"internalBinding.constants.os.dlopen" «internalBinding.constants.os.dlopen»
-                  (.node n%"internalBinding.async_context_frame"
-                    «internalBinding.async_context_frame» .leaf .leaf) .leaf))
-              (.node n%"internalBinding.http_parser.methods" «internalBinding.http_parser.methods»
-                (.node n%"internalBinding.diagnostics_channel" «internalBinding.diagnostics_channel»
-                  (.node n%"internalBinding.crypto.RSACipherJob"
-                    «internalBinding.crypto.RSACipherJob» .leaf .leaf) .leaf)
-                (.node n%"internalBinding.options.envSettings" «internalBinding.options.envSettings»
+          (.node n%"internalBinding.options.envSettings" «internalBinding.options.envSettings»
+            (.node n%"internalBinding.constants.os.dlopen" «internalBinding.constants.os.dlopen»
+              (.node n%"internalBinding.WasmStreamingObject" «internalBinding.WasmStreamingObject»
+                (.node n%"internalBinding.Http2Ping.prototype" «internalBinding.Http2Ping.prototype»
+                  (.node n%"internalBinding.Histogram.prototype"
+                    «internalBinding.Histogram.prototype» .leaf .leaf) .leaf)
+                (.node n%"internalBinding.async_context_frame" «internalBinding.async_context_frame»
+                  (.node n%"internalBinding.WorkerCpuUsageTaker"
+                    «internalBinding.WorkerCpuUsageTaker» .leaf .leaf) .leaf))
+              (.node n%"internalBinding.diagnostics_channel" «internalBinding.diagnostics_channel»
+                (.node n%"internalBinding.crypto.RSACipherJob" «internalBinding.crypto.RSACipherJob»
+                  (.node n%"internalBinding.crypto.AESCipherJob"
+                    «internalBinding.crypto.AESCipherJob» .leaf .leaf) .leaf)
+                (.node n%"internalBinding.http_parser.methods" «internalBinding.http_parser.methods»
                   .leaf .leaf)))
-            (.node n%"internalBinding.BlobReader.prototype" «internalBinding.BlobReader.prototype»
-              (.node n%"internalBinding.wasi.WASI.prototype" «internalBinding.wasi.WASI.prototype»
-                (.node n%"internalBinding.util.privateSymbols" «internalBinding.util.privateSymbols»
-                  (.node n%"internalBinding.serdes.Deserializer"
-                    «internalBinding.serdes.Deserializer» .leaf .leaf) .leaf)
-                (.node n%"internalBinding.zlib.ZstdDecompress" «internalBinding.zlib.ZstdDecompress»
-                  (.node n%"internalBinding.zlib.Zlib.prototype"
-                    «internalBinding.zlib.Zlib.prototype» .leaf .leaf) .leaf))
-              (.node n%"internalBinding.async_wrap.Providers" «internalBinding.async_wrap.Providers»
-                (.node n%"internalBinding.LockHolder.prototype"
-                  «internalBinding.LockHolder.prototype»
-                  (.node n%"internalBinding.HandleWrap.prototype"
-                    «internalBinding.HandleWrap.prototype» .leaf .leaf) .leaf)
-                (.node n%"internalBinding.async_wrap.constants"
-                  «internalBinding.async_wrap.constants» .leaf .leaf)))))))
+            (.node n%"internalBinding.zlib.ZstdDecompress" «internalBinding.zlib.ZstdDecompress»
+              (.node n%"internalBinding.util.privateSymbols" «internalBinding.util.privateSymbols»
+                (.node n%"internalBinding.serdes.Deserializer" «internalBinding.serdes.Deserializer»
+                  (.node n%"internalBinding.pipe_wrap.constants"
+                    «internalBinding.pipe_wrap.constants» .leaf .leaf) .leaf)
+                (.node n%"internalBinding.zlib.Zlib.prototype" «internalBinding.zlib.Zlib.prototype»
+                  (.node n%"internalBinding.wasi.WASI.prototype"
+                    «internalBinding.wasi.WASI.prototype» .leaf .leaf) .leaf))
+              (.node n%"internalBinding.LockHolder.prototype" «internalBinding.LockHolder.prototype»
+                (.node n%"internalBinding.HandleWrap.prototype"
+                  «internalBinding.HandleWrap.prototype»
+                  (.node n%"internalBinding.BlobReader.prototype"
+                    «internalBinding.BlobReader.prototype» .leaf .leaf) .leaf)
+                (.node n%"internalBinding.async_wrap.Providers"
+                  «internalBinding.async_wrap.Providers» .leaf .leaf)))))))
     (.node n%"internalBinding.fs.FSReqCallback.prototype"
       «internalBinding.fs.FSReqCallback.prototype»
       (.node n%"internalBinding.WorkerHeapSnapshotTaker" «internalBinding.WorkerHeapSnapshotTaker»
         (.node n%"internalBinding.messaging.MessagePort" «internalBinding.messaging.MessagePort»
           (.node n%"internalBinding.SQLTagStore.prototype" «internalBinding.SQLTagStore.prototype»
-            (.node n%"internalBinding.crypto.SecureContext" «internalBinding.crypto.SecureContext»
-              (.node n%"internalBinding.crypto.CheckPrimeJob" «internalBinding.crypto.CheckPrimeJob»
-                (.node n%"internalBinding.contextify.constants"
-                  «internalBinding.contextify.constants»
-                  (.node n%"internalBinding.constants.os.signals"
-                    «internalBinding.constants.os.signals» .leaf .leaf) .leaf)
-                (.node n%"internalBinding.crypto.Mac.prototype"
-                  «internalBinding.crypto.Mac.prototype»
-                  (.node n%"internalBinding.crypto.DiffieHellman"
-                    «internalBinding.crypto.DiffieHellman» .leaf .leaf) .leaf))
-              (.node n%"internalBinding.process_wrap.Process" «internalBinding.process_wrap.Process»
-                (.node n%"internalBinding.inspector.Connection"
-                  «internalBinding.inspector.Connection»
-                  (.node n%"internalBinding.crypto.TurboShakeJob"
-                    «internalBinding.crypto.TurboShakeJob» .leaf .leaf) .leaf)
+            (.node n%"internalBinding.crypto.Mac.prototype" «internalBinding.crypto.Mac.prototype»
+              (.node n%"internalBinding.contextify.constants" «internalBinding.contextify.constants»
+                (.node n%"internalBinding.constants.os.signals"
+                  «internalBinding.constants.os.signals»
+                  (.node n%"internalBinding.block_list.BlockList"
+                    «internalBinding.block_list.BlockList» .leaf .leaf) .leaf)
+                (.node n%"internalBinding.crypto.DiffieHellman"
+                  «internalBinding.crypto.DiffieHellman»
+                  (.node n%"internalBinding.crypto.CheckPrimeJob"
+                    «internalBinding.crypto.CheckPrimeJob» .leaf .leaf) .leaf))
+              (.node n%"internalBinding.inspector.Connection" «internalBinding.inspector.Connection»
+                (.node n%"internalBinding.crypto.TurboShakeJob"
+                  «internalBinding.crypto.TurboShakeJob»
+                  (.node n%"internalBinding.crypto.SecureContext"
+                    «internalBinding.crypto.SecureContext» .leaf .leaf) .leaf)
                 (.node n%"internalBinding.uv.errname.prototype"
-                  «internalBinding.uv.errname.prototype» .leaf .leaf)))
+                  «internalBinding.uv.errname.prototype»
+                  (.node n%"internalBinding.process_wrap.Process"
+                    «internalBinding.process_wrap.Process» .leaf .leaf) .leaf)))
             (.node n%"internalBinding.crypto.RandomBytesJob" «internalBinding.crypto.RandomBytesJob»
               (.node n%"internalBinding.crypto.ECDH.prototype"
                 «internalBinding.crypto.ECDH.prototype»
