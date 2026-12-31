@@ -18,6 +18,46 @@
   http://www.rsasecurity.com/rsalabs/pkcs/schemas/pkcs-5#hmac-sha-224
 3.2/3 reader
   As usual, when used in the context of [5], the <ds:HMACOutputLength>
+4.2/1 Crypto.Test.Examples.Hmac.hmac_sha2_case1
+  Key = 0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b 0b0b0b0b (20 bytes) Data =
+4.2/2 Crypto.Test.Examples.Hmac.hmac_sha2_case1
+  HMAC-SHA-224 = 896fb1128abbdf196832107cd49df33f 47b4b1169912ba4f53684b22
+4.3/1 Crypto.Test.Examples.Hmac.hmac_sha2_case2
+  Test with a key shorter than the length of the HMAC output.
+4.3/2 Crypto.Test.Examples.Hmac.hmac_sha2_case2
+  Key = 4a656665 ("Jefe") Data = 7768617420646f2079612077616e7420 ("what do
+4.3/3 Crypto.Test.Examples.Hmac.hmac_sha2_case2
+  HMAC-SHA-224 = a30e01098bc6dbbf45690f3a7e9e6d0f 8bbea2a39e6148008fd05e44
+4.4/1 Crypto.Test.Examples.Hmac.hmac_sha2_case3
+  Test with a combined length of key and data that is larger than 64 bytes
+4.4/2 Crypto.Test.Examples.Hmac.hmac_sha2_case3
+  Key aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaa (20 bytes) Data =
+4.4/3 Crypto.Test.Examples.Hmac.hmac_sha2_case3
+  HMAC-SHA-224 = 7fb3cb3588c6c1f6ffa9694d7d6ad264 9365b0c1f65d69d1ec8333ea
+4.5/1 Crypto.Test.Examples.Hmac.hmac_sha2_case4
+  Test with a combined length of key and data that is larger than 64 bytes
+4.5/2 Crypto.Test.Examples.Hmac.hmac_sha2_case4
+  Key = 0102030405060708090a0b0c0d0e0f10 111213141516171819 (25 bytes) Data
+4.5/3 Crypto.Test.Examples.Hmac.hmac_sha2_case4
+  HMAC-SHA-224 = 6c11506874013cac6a2abc1bb382627c ec6a90d86efc012de7afec5a
+4.6/1 Crypto.Test.Examples.Hmac.hmac_sha2_case5
+  Test with a truncation of output to 128 bits.
+4.6/2 Crypto.Test.Examples.Hmac.hmac_sha2_case5
+  Key = 0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c 0c0c0c0c (20 bytes) Data =
+4.6/3 Crypto.Test.Examples.Hmac.hmac_sha2_case5
+  HMAC-SHA-224 = 0e2aea68a90c8d37c988bcdb9fca6fa8 HMAC-SHA-256 =
+4.7/1 Crypto.Test.Examples.Hmac.hmac_sha2_case6
+  Test with a key larger than 128 bytes (= block-size of SHA-384 and
+4.7/2 Crypto.Test.Examples.Hmac.hmac_sha2_case6
+  Key = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+4.7/3 Crypto.Test.Examples.Hmac.hmac_sha2_case6
+  HMAC-SHA-224 = 95e9a0db962095adaebe9b2d6f0dbce2 d499f112f2d2b7273fa6870e
+4.8/1 Crypto.Test.Examples.Hmac.hmac_sha2_case7
+  Test with a key and data that is larger than 128 bytes (= block-size of
+4.8/2 Crypto.Test.Examples.Hmac.hmac_sha2_case7
+  Key = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+4.8/3 Crypto.Test.Examples.Hmac.hmac_sha2_case7
+  HMAC-SHA-224 = 3a854166ac5d9f023f54d517d0b39dbd 946770db9c2b95c9f6f565d1
 5/1 reader
   This document is intended to provide the identifications and test vectors
 5/2 reader

@@ -35,6 +35,19 @@ theorem sbox_values : ∀ b < 256, ∃ inverse,
       (Crypto.Aes.sbox b.toUInt8).toNat = mix (unmix (Crypto.Aes.sbox b.toUInt8).toNat) := by decide +kernel
   exact fun b h => ⟨_, this b h⟩
 
+/-- A power of a byte, the exponent bit by bit from the least significant one on. -/
+def power (b : Nat) : (exponent fuel : Nat) → Nat
+  | _, 0 => 1
+  | n, fuel + 1 => product (if n % 2 = 1 then b else 1) (power (product b b) (n / 2) fuel)
+
+set_option maxRecDepth 100000 in
+/-- spec 063 FR5: the inverse of a byte is its power 254 (FIPS 197, 4.4), so that the S-box is the affine transformation of that. -/
+theorem sbox_power : ∀ b < 256, (Crypto.Aes.sbox b.toUInt8).toNat = mix (power b 254 8) := by decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- spec 063 FR5: XTIMES() is the product with {02}, and the columns are mixed with the products that FIPS 197, 5.1.3 and 5.3.3 have (4.2). -/
+theorem xtimes_product : ∀ b < 256, (Crypto.Aes.xtimes b.toUInt8).toNat = product b 0x02 := by decide +kernel
+
 set_option maxRecDepth 100000 in
 /-- spec 063 FR5: the second table undoes the first one: it takes each value back to its place (FIPS 197, 5.3.2). -/
 theorem invSbox_values : Crypto.Aes.sboxTable.data.toList.map Crypto.Aes.invSbox = (List.range 256).map Nat.toUInt8 := by decide +kernel

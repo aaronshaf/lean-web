@@ -14,7 +14,7 @@ open Crypto
 /-- Bytes from their digits, as the text prints them. -/
 def of (digits : Nat) : ByteArray := ofNatBE 56 digits
 
-/-- spec 063 FR3: the two vectors of RFC 7748, 5.2, and the first step of its iteration, from k = u = 5. -/
+/-- spec 063 FR3: the two vectors of X448 and the first step of the iteration, from k = u = 5 (see RFC 7748, 5.2). -/
 def x448_vectors : Bool :=
   X448.derive
       (of 0x3d262fddf9ec8e88495266fea19a34d28882acef045104d0d1aae121700a779c984c24f8cdd78fbff44943eba368f54b29259a4f1c600ad3)

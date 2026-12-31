@@ -42,3 +42,23 @@
   Please note that when k is generated from T, the result of bits2int is
 3.2/42 Crypto.Ecdsa.deterministicNonce
   Performing a simple modular reduction would induce biases that would be
+A.2.5/9 Crypto.Test.Examples.Ecdsa.p256_examples
+  Signatures:
+A.2.5/10 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-1, message = "sample": k =
+A.2.5/11 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-224, message = "sample": k =
+A.2.5/12 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-256, message = "sample": k =
+A.2.5/13 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-384, message = "sample": k =
+A.2.5/14 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-512, message = "sample": k =
+A.2.5/15 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-224, message = "test": k =
+A.2.5/16 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-256, message = "test": k =
+A.2.5/17 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-384, message = "test": k =
+A.2.5/18 Crypto.Test.Examples.Ecdsa.p256_examples
+  With SHA-512, message = "test": k =

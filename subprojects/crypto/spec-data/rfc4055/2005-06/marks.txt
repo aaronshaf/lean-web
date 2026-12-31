@@ -62,6 +62,10 @@
   While support for additional one-way hash functions could be added in the
 2.1/4 head
   These one-way hash functions are identified by the following object
+2.1/5 Crypto.Rsa.DigestAlgorithm.sha1, Crypto.Rsa.DigestAlgorithm.sha224, Crypto.Rsa.DigestAlgorithm.sha256, Crypto.Rsa.DigestAlgorithm.sha384
+  id-sha1 OBJECT IDENTIFIER ::= { iso(1) identified-organization(3) oiw(14)
+2.1/6 Crypto.Rsa.DigestAlgorithm.sha512
+  id-sha512 OBJECT IDENTIFIER ::= { joint-iso-itu-t(2) country(16) us(840)
 2.1/7 reader
   There are two possible encodings for the AlgorithmIdentifier parameters
 2.1/8 reader
@@ -70,6 +74,8 @@
   Because of this history some implementations encode parameters as a NULL
 2.1/11 reader
   The correct encoding is to omit the parameters field; however, when
+2.1/14 Crypto.Rsa.digestInfo
+  sha1Identifier AlgorithmIdentifier ::= { id-sha1, NULL } sha224Identifier
 2.2/1 reader
   One mask generation function is used with the RSASSA-PSS signature
 2.2/2 reader

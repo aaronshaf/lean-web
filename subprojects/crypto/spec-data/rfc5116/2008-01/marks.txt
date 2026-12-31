@@ -96,10 +96,6 @@
   an indication that the requested encryption operation could not be
 2.1/11 head
   All of the inputs and outputs are variable-length octet strings, whose
-2.1/12 Crypto.Aead
-  The number of octets in the key K is between 1 and 255.
-2.1/13 Crypto.Aead
-  For each AEAD algorithm, the length of K MUST be fixed.
 2.1/14 out it says what others may consider
   For any particular value of the key, either 1) each nonce provided to
 2.1/15 out it says what others may consider
@@ -376,13 +372,13 @@
   The input and output lengths are as follows:
 5.1/6 Crypto.Gcm.aead
   K_LEN is 16 octets,
-5.1/7 Crypto.Gcm.aead
+5.1/7 Crypto.Gcm.aead; issue aead-gcm-longest-plaintext
   P_MAX is 2^36 - 31 octets,
 5.1/8 Crypto.Gcm.aead
   A_MAX is 2^61 - 1 octets,
 5.1/9 Crypto.Gcm.aead
   N_MIN and N_MAX are both 12 octets, and
-5.1/10 Crypto.Gcm.aead
+5.1/10 Crypto.Gcm.aead; issue aead-gcm-longest-plaintext
   C_MAX is 2^36 - 15 octets.
 5.1/11 Crypto.Gcm.aead
   An AEAD_AES_128_GCM ciphertext is exactly 16 octets longer than its

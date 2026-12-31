@@ -190,8 +190,6 @@
   Before step 3 of the original algorithm, reduce the returned value m mod
 7/1 Crypto.Rsa.oaepDecode
   In case of RSA-OAEP, the padding is self-verifying, thus the depadding
-7/2 Crypto.Rsa.oaepDecode
-  The depadding operation MUST ignore the value of the very first octet of
 7/3 reader
   The RSAES-PKCS-v1_5 encryption scheme is considered deprecated by CFRG.
 7/4 out it says what others may consider

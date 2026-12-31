@@ -298,13 +298,13 @@ announcement_15/10 reader
   Sequence 0000 0001 0010 0011 0100 0101 0110 0111 Character 0 1 2 3 4 5 6
 3.3/1 reader
   In order to unambiguously represent the data and key inputs as sequences
-3.3/2 Crypto.Block.read
+3.3/2 Crypto.Bits.first
   Given a sequence of 8k bits,
-3.3/3 Crypto.Block.read
+3.3/3 Crypto.Bits.first
   r_0 r_1 r_2 ... r_{(8k−3)} r_{(8k−2)} r_{(8k−1)} (3.1)
-3.3/4 Crypto.Block.read
+3.3/4 Crypto.Bits.first
   (for some positive integer k), the bytes a_j for 0 ≤ j ≤ k − 1 are
-3.3/5 Crypto.Block.read
+3.3/5 Crypto.Bits.first
   a_j = {r_{8j} r_{(8j+1)} ... r_{(8j+7)}}. (3.2)
 3.3/6 reader
   Thus, for example, the data block
@@ -384,13 +384,13 @@ announcement_15/10 reader
   In order to add two elements in the finite field GF(2^8), the
 4.1/2 Crypto.Aes.Word.xor
   Equivalently, two bytes can be added by applying the exclusive-OR
-4.1/3 Crypto.Aes.Word.xor
+4.1/3 Crypto.Test.Examples.Digests.sums
   For example, the following three representations of addition are
-4.1/4 Crypto.Aes.Word.xor
+4.1/4 Crypto.Test.Examples.Digests.sums
   (x^6 + x^4 + x^2 + x + 1)+(x^7 + x + 1) = x^7 + x^6 + x^4 + x^2
-4.1/5 Crypto.Aes.Word.xor
+4.1/5 Crypto.Test.Examples.Digests.sums
   {01010111}⊕{10000011} = {11010100} (binary) (4.2)
-4.1/6 Crypto.Aes.Word.xor
+4.1/6 Crypto.Test.Examples.Digests.sums
   {57}⊕{83} = {d4} (hexadecimal).
 4.1/7 reader
   Because the coefficients of the polynomials are reduced modulo 2, the
@@ -418,28 +418,34 @@ announcement_15/10 reader
   {b_6 b_5 b_4 b_3 b_2 b_1 b_0 0} if b_7 = 0 XTIMES(b) = { (4.5) {b_6 b_5
 4.2/10 reader
   Multiplication by higher powers of x (such as {04}, {08}, and {10}) can
-4.2/11 Crypto.Aes.xtimes
+4.2/11 Crypto.Test.Examples.Digests.products
   For example, let b = {57}:
-4.2/12 Crypto.Aes.xtimes
+4.2/12 Crypto.Test.Examples.Digests.products
   {57}•{01} = {57}
-4.2/13 Crypto.Aes.xtimes
+4.2/13 Crypto.Test.Examples.Digests.products
   {57}•{02} = XTIMES({57}) = {ae}
-4.2/14 Crypto.Aes.xtimes
+4.2/14 Crypto.Test.Examples.Digests.products
   {57}•{04} = XTIMES({ae}) = {47}
-4.2/15 Crypto.Aes.xtimes
+4.2/15 Crypto.Test.Examples.Digests.products
   {57}•{08} = XTIMES({47}) = {8e}
-4.2/16 Crypto.Aes.xtimes
+4.2/16 Crypto.Test.Examples.Digests.products
   (4.6) {57}•{10} = XTIMES({8e}) = {07}
-4.2/17 Crypto.Aes.xtimes
+4.2/17 Crypto.Test.Examples.Digests.products
   {57}•{20} = XTIMES({07}) = {0e}
-4.2/18 Crypto.Aes.xtimes
+4.2/18 Crypto.Test.Examples.Digests.products
   {57}•{40} = XTIMES({0e}) = {1c}
-4.2/19 Crypto.Aes.xtimes
+4.2/19 Crypto.Test.Examples.Digests.products
   {57}•{80} = XTIMES({1c}) = {38}.
 4.2/20 reader
   These products facilitate the computation of any multiple of {57}.
 4.2/21 reader
   For example, because {13} = {10}⊕{02}⊕{01}, it follows that
+4.2/22 Crypto.Test.Examples.Digests.products
+  {57}•{13} = {57}• ({01}⊕{02}⊕{10})
+4.2/23 Crypto.Test.Examples.Digests.products
+  = {57}⊕{ae}⊕{07} (4.7)
+4.2/24 Crypto.Test.Examples.Digests.products
+  = {fe}.
 4.3/1 reader
   Two transformations – MIXCOLUMNS() and INVMIXCOLUMNS() – in the
 4.3/2 reader
@@ -462,19 +468,19 @@ announcement_15/10 reader
   ⎡ ⎤ ⎡ ⎤⎡ ⎤ d_0 a_0 a_3 a_2 a_1 b_0 ⎢⎢d_1⎥ ⎢a_1 a_0
 4.3/11 Crypto.Aes.Word.mix
   ⎥⎦ = ⎢ ⎥⎢ ⎥⎦. (4.9) ⎣d_2 ⎣a_2 a_1 a_0 a_3⎦ ⎣b_2 d_3
-4.4/1 Crypto.Aes.table
+4.4/1 Crypto.Test.Aes.sbox_values
   For a byte b ≠ {00}, its multiplicative inverse is the unique byte,
-4.4/2 Crypto.Aes.table
+4.4/2 Crypto.Test.Aes.sbox_values
   b • b^{−1} = {01}. (4.10)
-4.4/3 Crypto.Aes.table
+4.4/3 Crypto.Test.Aes.sbox_power
   The definition of the SUBBYTES() transformation in the specifications of
-4.4/4 Crypto.Aes.table
+4.4/4 Crypto.Test.Aes.sbox_power
   b^{−1} = b^{254}. (4.11)
-4.4/5 Crypto.Aes.table
+4.4/5 reader
   Alternatively, let b(x) be the polynomial that represents b. The extended
-4.4/6 Crypto.Aes.table
+4.4/6 reader
   b(x)a(x)+ m(x)c(x) = 1. (4.12)
-4.4/7 Crypto.Aes.table
+4.4/7 reader
   It follows that a(x) is the polynomial that represents b^{−1}.
 5/2 reader
   The core of the algorithms for CIPHER() and INVCIPHER() is a sequence of
@@ -582,41 +588,41 @@ announcement_15/10 reader
   The final state is then returned as the output (Line 13), as described in
 5.1.1/1 reader
   SUBBYTES() is an invertible, non-linear transformation of the state in
-5.1.1/2 Crypto.Aes.sboxTable
+5.1.1/2 Crypto.Aes.sbox
   The AES S-box is denoted by SBOX().
-5.1.1/3 Crypto.Aes.sboxTable
+5.1.1/3 Crypto.Test.Aes.sbox_values
   Let b denote an input byte to SBOX(), and let c denote the constant byte
-5.1.1/4 Crypto.Aes.sboxTable
+5.1.1/4 Crypto.Test.Aes.sbox_values
   The output byte b^′ = SBOX(b) is constructed by composing the following
-5.1.1/6 Crypto.Aes.sboxTable
+5.1.1/6 Crypto.Test.Aes.sbox_values
   Define an intermediate value b̃, as follows, where b^{−1} is the
-5.1.1/7 Crypto.Aes.sboxTable
+5.1.1/7 Crypto.Test.Aes.sbox_values
   {00} if b = {00} b̃ = { (5.2) b^{−1} if b ≠ {00}.
-5.1.1/9 Crypto.Aes.sboxTable
+5.1.1/9 Crypto.Test.Aes.sbox_values
   Apply the following affine transformation of the bits of b̃ to produce
-5.1.1/10 Crypto.Aes.sboxTable
+5.1.1/10 Crypto.Test.Aes.sbox_values
   b_i^′ = b̃_i ⊕ b̃_{(i+4) mod 8} ⊕ b̃_{(i+5) mod 8} ⊕
-5.1.1/11 Crypto.Aes.sboxTable
+5.1.1/11 Crypto.Test.Aes.sbox_values
   The matrix form of Eq. (5.3) is given by Eq. (5.4) below:
-5.1.1/12 Crypto.Aes.sboxTable
+5.1.1/12 Crypto.Test.Aes.sbox_values
   ⎡ ⎤ ⎡b_0^′⎤ ⎡1 0 0 0 1 1 1 1⎤ b̃_0 ⎡1⎤ ⎢b_1^′⎥
-5.1.1/13 Crypto.Aes.sboxTable
+5.1.1/13 Crypto.Aes.State.subBytes
   Figure 2 illustrates how SUBBYTES() transforms the state.
-5.1.1/14 Crypto.Aes.sboxTable
+5.1.1/14 reader
   Figure 2.
 5.1.1/15 reader
   Illustration of SUBBYTES()
 5.1.1/16 reader
   The AES S-box is presented in hexadecimal form in Table 4.
-5.1.1/17 reader
+5.1.1/17 Crypto.Test.Examples.Digests.sbox_of_53
   For example, if s_{r,c} = {53}, then
 5.1.1/18 reader
   Table 4.
 5.1.1/19 Crypto.Aes.sbox
   SBOX(): substitution values for the byte xy (in hexadecimal format)
-5.1.1/20 Crypto.Aes.sbox
+5.1.1/20 Crypto.Aes.sboxTable
   y 0 1 2 3 4 5 6 7 8 9 a b c d e f 0 63 7c 77 7b f2 6b 6f c5 30 01 67 2b
-5.1.1/21 reader
+5.1.1/21 Crypto.Test.Examples.Digests.sbox_of_53
   the substitution value would be determined by the intersection of the row
 5.1.2/1 reader
   SHIFTROWS() is a transformation of the state in which the bytes in the
@@ -910,6 +916,36 @@ announcement_15/10 reader
   NIST-recommended modes of operation are specified in the 800-38 series of
 6.5/3 reader
   Further information is available at
+B/1 Crypto.Test.Examples.Aes.rounds
+  The following diagram shows the values in the state array as the cipher
+B/2 Crypto.Test.Examples.Aes.rounds
+  Input = 32 43 f6 a8 88 5a 30 8d 31 31 98 a2 e0 37 07 34 Key = 2b 7e 15 16
+B/3 Crypto.Test.Examples.Aes.rounds
+  The Round Key values are taken from the Key Expansion example in Appendix
+B/4 Crypto.Test.Examples.Aes.rounds
+  Round Start of After After After Round Key Number Round SubBytes
+B/5 Crypto.Test.Examples.Aes.rounds
+  32 88 31 e0 2b 28 ab 09 43 5a 31 37 7e ae f7 cf input f6 30 98 07 15 d2
+B/6 Crypto.Test.Examples.Aes.rounds
+  19 a0 9a e9 d4 e0 b8 1e d4 e0 b8 1e 04 e0 48 28 a0 88 23 2a 3d f4 c6 f8
+B/7 Crypto.Test.Examples.Aes.rounds
+  a4 68 6b 02 49 45 7f 77 49 45 7f 77 58 1b db 1b f2 7a 59 73 9c 9f 5b 6a
+B/8 Crypto.Test.Examples.Aes.rounds
+  aa 61 82 68 ac ef 13 45 ac ef 13 45 75 20 53 bb 3d 47 1e 6d 8f dd d2 32
+B/9 Crypto.Test.Examples.Aes.rounds
+  48 67 4d d6 52 85 e3 f6 52 85 e3 f6 0f 60 6f 5e ef a8 b6 db 6c 1d e3 5f
+B/10 Crypto.Test.Examples.Aes.rounds
+  e0 c8 d9 85 e1 e8 35 97 e1 e8 35 97 25 bd b6 4c d4 7c ca 11 92 63 b1 b8
+B/11 Crypto.Test.Examples.Aes.rounds
+  26 3d e8 fd f7 27 9b 54 f7 27 9b 54 14 46 27 34 4e 5f 84 4e 0e 41 64 d2
+B/12 Crypto.Test.Examples.Aes.rounds
+  5a 19 a3 7a be d4 0a da be d4 0a da 00 b1 54 fa ea b5 31 7f 41 49 e0 8c
+B/13 Crypto.Test.Examples.Aes.rounds
+  ea 04 65 85 87 f2 4d 97 87 f2 4d 97 47 40 a3 4c ac 19 28 57 83 45 5d 96
+B/14 Crypto.Test.Examples.Aes.rounds
+  eb 59 8b 1b e9 cb 3d af e9 cb 3d af d0 c9 e1 b6 40 2e a1 c3 09 31 32 2e
+B/15 Crypto.Test.Examples.Aes.rounds
+  39 02 dc 19 25 dc 11 6a output 84 09 85 0b 1d fb 97 32
 D/1 reader
   The original FIPS 197 (November 26, 2001) was reviewed and updated under
 D/2 reader

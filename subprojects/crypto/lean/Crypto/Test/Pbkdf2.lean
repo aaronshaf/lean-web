@@ -10,7 +10,7 @@ Examples that the standards publish, computed by the kernel. NIST's and Wychepro
 namespace Crypto.Test.Kdf
 
 set_option maxRecDepth 100000 in
-/-- spec 063 FR1: PBKDF2 with HMAC and SHA-1 of "password" and "salt", with one iteration and with two (RFC 6070, 2). -/
+/-- spec 063 FR1: PBKDF2 with HMAC and SHA-1 of "password" and "salt", with one iteration and with two (see RFC 6070, 2). -/
 theorem pbkdf2_example :
     let password := ofNatBE 8 0x70617373776f7264
     let salt := ofNatBE 4 0x73616c74

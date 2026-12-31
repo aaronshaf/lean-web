@@ -162,3 +162,39 @@ Abstract/2 reader
   This analysis, however, does not imply the absolute security of any
 5/7 reader
   Yet, it serves as a strong indication of the correct structure of the
+A.2/1 Crypto.Test.Examples.Hmac.hkdf_case2
+  Test with SHA-256 and longer inputs/outputs
+A.2/2 Crypto.Test.Examples.Hmac.hkdf_case2
+  Hash = SHA-256 IKM = 0x000102030405060708090a0b0c0d0e0f
+A.2/3 Crypto.Test.Examples.Hmac.hkdf_case2
+  PRK = 0x06a6b88c5853361a06104c9ceb35b45c ef760014904671014a193f40c15fc244
+A.3/1 Crypto.Test.Examples.Hmac.hkdf_case3
+  Test with SHA-256 and zero-length salt/info
+A.3/2 Crypto.Test.Examples.Hmac.hkdf_case3
+  Hash = SHA-256 IKM = 0x0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b (22
+A.3/3 Crypto.Test.Examples.Hmac.hkdf_case3
+  PRK = 0x19ef24a32c717b167f33a91d6f648bdf 96596776afdb6377ac434c1c293ccb04
+A.4/1 Crypto.Test.Examples.Hmac.hkdf_case4
+  Basic test case with SHA-1
+A.4/2 Crypto.Test.Examples.Hmac.hkdf_case4
+  Hash = SHA-1 IKM = 0x0b0b0b0b0b0b0b0b0b0b0b (11 octets) salt =
+A.4/3 Crypto.Test.Examples.Hmac.hkdf_case4
+  PRK = 0x9b6c18c432a7bf8f0e71c8eb88f4b30baa2ba243 (20 octets) OKM =
+A.5/1 Crypto.Test.Examples.Hmac.hkdf_case5
+  Test with SHA-1 and longer inputs/outputs
+A.5/2 Crypto.Test.Examples.Hmac.hkdf_case5
+  Hash = SHA-1 IKM = 0x000102030405060708090a0b0c0d0e0f
+A.5/3 Crypto.Test.Examples.Hmac.hkdf_case5
+  PRK = 0x8adae09a2a307059478d309b26c4115a224cfaf6 (20 octets) OKM =
+A.6/1 Crypto.Test.Examples.Hmac.hkdf_case6
+  Test with SHA-1 and zero-length salt/info
+A.6/2 Crypto.Test.Examples.Hmac.hkdf_case6
+  Hash = SHA-1 IKM = 0x0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b (22
+A.6/3 Crypto.Test.Examples.Hmac.hkdf_case6
+  PRK = 0xda8c8a73c7fa77288ec6f5e7c297786aa0d32d01 (20 octets) OKM =
+A.7/1 Crypto.Test.Examples.Hmac.hkdf_case7
+  Test with SHA-1, salt not provided (defaults to HashLen zero octets),
+A.7/2 Crypto.Test.Examples.Hmac.hkdf_case7
+  Hash = SHA-1 IKM = 0x0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c (22
+A.7/3 Crypto.Test.Examples.Hmac.hkdf_case7
+  PRK = 0x2adccada18779e7c2077ad2eb19d3f3e731385dd (20 octets) OKM =

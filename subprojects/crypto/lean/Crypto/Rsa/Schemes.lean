@@ -116,7 +116,7 @@ def pkcs1Decrypt (key : PrivateKey) (ciphertext : ByteArray) : Option ByteArray 
 
 /-! ## RSASSA-PKCS1-v1_5 -/
 
-/-- A hash function with its object identifier, which DigestInfo names (A.2.4, 9.2). -/
+/-- A hash function with its object identifier, which DigestInfo names (9.2; see A.2.4). -/
 structure DigestAlgorithm where
   hash : Hash
   oid : List Nat
@@ -135,7 +135,7 @@ def DigestAlgorithm.sha3_384 : DigestAlgorithm := ⟨.sha3_384, [2, 16, 840, 1, 
 def DigestAlgorithm.sha3_512 : DigestAlgorithm := ⟨.sha3_512, [2, 16, 840, 1, 101, 3, 4, 2, 10]⟩
 
 /-- The DER of a message's DigestInfo (9.2, step 2): the algorithm with parameters NULL, and the digest. Without `hasNull` the parameters are not there: nobody
-is to write that (B.1, the exception for EMSA-PKCS1-v1_5), and `pkcs1Verify` can accept it. -/
+is to write that (see B.1, the exception for EMSA-PKCS1-v1_5), and `pkcs1Verify` can accept it. -/
 def digestInfo (algorithm : DigestAlgorithm) (message : ByteArray) (hasNull : Bool := true) : ByteArray :=
   Der.sequence [Der.sequence (Der.objectIdentifier algorithm.oid :: if hasNull then [Der.null] else []), Der.octetString (algorithm.hash.digest message)]
 

@@ -52,20 +52,16 @@
   Verify that Q is not the identity element Ø.
 5.6.2.3.4/12 Crypto.Point.isValid
   Success at this stage ensures that Q is not the identity element of the
-5.6.2.3.4/14 Crypto.Point.isValid
-  Verify that x_Q and y_Q are integers in the interval [0, p − 1] in the
-5.6.2.3.4/15 Crypto.Point.isValid
+5.6.2.3.4/15 Crypto.Point.ofCoordinates?
   Success at this stage ensures that each coordinate of the public key has
-5.6.2.3.4/17 Crypto.Point.isValid
+5.6.2.3.4/17 Crypto.Point.ofCoordinates?
   Verify that Q is on the curve.
-5.6.2.3.4/18 Crypto.Point.isValid
+5.6.2.3.4/18 Crypto.Point.ofCoordinates?
   In particular,
-5.6.2.3.4/19 Crypto.Point.isValid
+5.6.2.3.4/19 Crypto.Point.ofCoordinates?
   • If q is an odd prime p, verify that (y_Q)^2 = ((x_Q)^3 + ax_Q + b)
 5.6.2.3.4/20 reader
   ^{23} In this Recommendation, co-factor multiplication is included in the
-5.6.2.3.4/21 Crypto.Point.isValid
-  • If q = 2^m, verify that (y_Q)^2 + x_Q y_Q = (x_Q)^3 + a(x_Q)^2 + b in
 5.6.2.3.4/22 reader
   Together with the successful verifications in the previous steps, success
 5.6.2.3.4/23 reader

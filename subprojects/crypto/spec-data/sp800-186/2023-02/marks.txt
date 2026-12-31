@@ -320,13 +320,13 @@ Executive_Summary/17 reader
   See [FIPS_186-4] for the specification.
 3.2.1.2/2 head
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 3^2 ×
-3.2.1.3/1 Crypto.Curves.p256
+3.2.1.3/1 Crypto.Curves.P256, Crypto.Curves.P256.order, Crypto.Primes.n256
   The elliptic curve P-256 is a Weierstrass curve W_{a,b} defined over the
 3.2.1.3/2 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 3 × 5
 3.2.1.3/3 reader
   This curve has domain parameters D = (p, h, n, Type, a, b, G, {Seed, c}),
-3.2.1.3/4 reader
+3.2.1.3/4 Crypto.Test.Examples.Curves.p256_values
   p: 2^{256} − 2^{224} + 2^{192} + 2^{96} − 1 =
 3.2.1.3/5 reader
   ^1 For the quadratic twist of P-224, the value of n_1 is the 117-bit
@@ -334,73 +334,113 @@ Executive_Summary/17 reader
   This value is significantly smaller than the order n of the basepoint G
 3.2.1.3/7 reader
   As a result, it is essential to verify domain parameter validity to
-3.2.1.4/1 Crypto.Curves.p384
+3.2.1.3/13 Crypto.Test.Examples.Curves.p256_values
+  tr: 89188191154553853111372247798585809583
+3.2.1.3/14 Crypto.Test.Examples.Curves.p256_values
+  (=(p+1) − h⋅ n = 0x43190553 58e8617b 0c46353d 039cdaaf)
+3.2.1.3/24 Crypto.Test.Examples.Curves.p256_seed
+  Seed: 0xc49d3608 86e70493 6a6678e1 139d26b7 819f7e90
+3.2.1.3/25 Crypto.Test.Examples.Curves.p256_seed
+  c: 57436011470200155964173534038266061871\
+3.2.1.3/26 Crypto.Test.Examples.Curves.p256_seed
+  0104fa0d)
+3.2.1.4/1 Crypto.Curves.P384, Crypto.Curves.P384.order, Crypto.Primes.n384
   The elliptic curve P-384 is a Weierstrass curve W_{a,b} defined over the
 3.2.1.4/2 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 1, and
 3.2.1.4/3 head
   This curve has domain parameters D = (p, h, n, Type, a, b, G, {Seed, c}),
-3.2.1.5/1 Crypto.Curves.p521
+3.2.1.4/9 Crypto.Test.Examples.Curves.p384_values
+  tr: 1388124618062372383606759648309780106643088307173319169677 (=(p+1)
+3.2.1.4/10 Crypto.Test.Examples.Curves.p384_values
+  333ad68d)
+3.2.1.4/19 Crypto.Test.Examples.Curves.p384_seed
+  Seed: 0xa335926a a319a27a 1d00896a 6773a482 7acdac73
+3.2.1.4/20 Crypto.Test.Examples.Curves.p384_seed
+  c: 1874980186709887347182107097135388878869033900306543902178\
+3.2.1.4/21 Crypto.Test.Examples.Curves.p384_seed
+  0dfe6fc5 2009540a 495e8042 ea5f744f 6e184667 cc722483)
+3.2.1.5/1 Crypto.Curves.P521, Crypto.Curves.P521.order, Crypto.Primes.n521
   The elliptic curve P-521 is a Weierstrass curve W_{a,b} defined over the
 3.2.1.5/2 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 is at
 3.2.1.5/3 head
   This curve has domain parameters D = (p, h, n, Type, a, b, G, {Seed, c}),
-3.2.1.5/5 Crypto.Curves.p521
+3.2.1.5/5 Crypto.Test.Examples.Curves.p521_values
   ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff
-3.2.1.5/6 Crypto.Curves.p521
+3.2.1.5/6 Crypto.Test.Examples.Curves.p521_values
   ffffffff ffffffff ffffffff ffffffff)
-3.2.1.5/7 Crypto.Curves.p521
+3.2.1.5/7 Crypto.Test.Examples.Curves.p521_values
   h: 1
-3.2.1.5/8 Crypto.Curves.p521
+3.2.1.5/8 Crypto.Test.Examples.Curves.p521_values
   n: 686479766013060971498190079908139321726943530014330540939\
-3.2.1.5/9 Crypto.Curves.p521
+3.2.1.5/9 Crypto.Test.Examples.Curves.p521_values
   ffffffff fffffffa 51868783 bf2f966b 7fcc0148 f709a5d0
-3.2.1.5/10 Crypto.Curves.p521
+3.2.1.5/10 Crypto.Test.Examples.Curves.p521_values
   3bb5c9b8 899c47ae bb6fb71e 91386409)
-3.2.1.5/11 Crypto.Curves.p521
+3.2.1.5/11 Crypto.Test.Examples.Curves.p521_values
   tr: 657877501894328237357444332315020117536\
-3.2.1.5/12 Crypto.Curves.p521
+3.2.1.5/12 Crypto.Test.Examples.Curves.p521_values
   c44a3647 7663b851 449048e1 6ec79bf7)
-3.2.1.5/13 Crypto.Curves.p521
+3.2.1.5/13 Crypto.Test.Examples.Curves.p521_values
   a: −3 = 686479766013060971498190079908139321726943530014330540939\
-3.2.1.5/14 Crypto.Curves.p521
+3.2.1.5/14 Crypto.Test.Examples.Curves.p521_values
   ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff
-3.2.1.5/15 Crypto.Curves.p521
+3.2.1.5/15 Crypto.Test.Examples.Curves.p521_values
   ffffffff ffffffff ffffffff fffffffc)
+3.2.1.5/16 Crypto.Test.Examples.Curves.p521_values
+  b: 1093849038073734274511112390766805569936207598951683748994\
+3.2.1.5/17 Crypto.Test.Examples.Curves.p521_values
+  b8b48991 8ef109e1 56193951 ec7e937b 1652c0bd 3bb1bf07 3573df88 3d2c34f1
+3.2.1.5/18 Crypto.Test.Examples.Curves.p521_values
+  G_x: 2661740802050217063228768716723360960729859168756973147706\
+3.2.1.5/19 Crypto.Test.Examples.Curves.p521_values
+  f828af60 6b4d3dba a14b5e77 efe75928 fe1dc127 a2ffa8de
+3.2.1.5/20 Crypto.Test.Examples.Curves.p521_values
+  3348b3c1 856a429b f97e7e31 c2e5bd66)
+3.2.1.5/21 Crypto.Test.Examples.Curves.p521_values
+  G_y: 37571800257700204635455072244911836035944551347697624866945\
+3.2.1.5/22 Crypto.Test.Examples.Curves.p521_values
+  17afbd17 273e662c 97ee7299 5ef42640 c550b901 3fad0761
+3.2.1.5/23 Crypto.Test.Examples.Curves.p521_values
+  353c7086 a272c240 88be9476 9fd16650)
+3.2.1.5/24 Crypto.Test.Examples.Curves.p521_seed
+  Seed: 0xd09e8800 291cb853 96cc6717 393284aa a0da64ba
+3.2.1.5/25 Crypto.Test.Examples.Curves.p521_seed
+  c: 2420736670956961470587751833778383872272949280174637971106318\
+3.2.1.5/26 Crypto.Test.Examples.Curves.p521_seed
+  f6d0edb3 7bd6b533 28100051 8e19f1b9 ffbe0fe9 ed8a3c22
+3.2.1.5/27 Crypto.Test.Examples.Curves.p521_seed
+  00b8f875 e523868c 70c1e5bf 55bad637)
 3.2.2/1 reader
   As a result of simpler addition formulas, Montgomery curves may offer
 3.2.2/2 reader
   These curves can also provide a bridge between short-Weierstrass curves
-3.2.2.1/1 Crypto.X25519.scalarMult
+3.2.2.1/1 Crypto.Test.Examples.X25519.edwards25519_values
   The elliptic curve Curve25519 is the Montgomery curve M_{A,B} defined
-3.2.2.1/2 Crypto.X25519.scalarMult
-  This curve has order h⋅n, where h = 8, and n is a prime number.
 3.2.2.1/3 reader
   For this curve, A^2−4 is not a square in GF(p), whereas A+2 is.
 3.2.2.1/4 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 4, and
 3.2.2.1/5 head
   This curve has domain parameters D = (p, h, n, Type, A, B, G), where the
-3.2.2.1/6 Crypto.X25519.scalarMult
+3.2.2.1/6 Crypto.Test.Examples.X25519.edwards25519_values
   p: 2^{255}−19 (=0x7fffffff ffffffff ffffffff ffffffff ffffffff ffffffff
 3.2.2.1/13 reader
   Curve25519 is isomorphic to the curve W-25519 specified in Section
 3.2.2.1/14 reader
   See Appendices B.1 and B.2 for more details.
-3.2.2.2/1 Crypto.X448.scalarMult
+3.2.2.2/1 Crypto.Test.Examples.X25519.curve448_values
   The elliptic curve Curve448 is the Montgomery curve M_{A,B} defined over
-3.2.2.2/2 Crypto.X448.scalarMult
-  This curve has order h⋅n, where h = 4, and n is a prime number.
 3.2.2.2/3 reader
   For this curve, A^2−4 is not a square in GF(p), whereas A-2 is.
 3.2.2.2/4 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 4, and
 3.2.2.2/5 head
   This curve has domain parameters D = (p, h, n, Type, A, B, G), where the
-3.2.2.2/6 Crypto.X448.scalarMult
+3.2.2.2/6 Crypto.Test.Examples.X25519.curve448_values
   p: 2^{448}−2^{224}−1 (=0xffffffff ffffffff ffffffff ffffffff ffffffff
-3.2.2.2/7 Crypto.X448.scalarMult
+3.2.2.2/7 Crypto.Test.Examples.X25519.curve448_values
   ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff)
 3.2.2.2/18 reader
   Curve448 is isomorphic to W-448, specified in Section 3.2.1.7 (see
@@ -412,17 +452,15 @@ Executive_Summary/17 reader
   Edwards curves offer high performance for elliptic curve calculations and
 3.2.3/2 reader
   The Edwards Curve Digital Signature Algorithm (EdDSA) is a digital
-3.2.3.1/1 Crypto.Ed25519.Point
+3.2.3.1/1 Crypto.Test.Examples.X25519.edwards25519_values
   The elliptic curve Edwards25519 is the twisted Edwards curve E_{a,d}
-3.2.3.1/2 Crypto.Ed25519.Point
-  This curve has order h⋅n, where h = 8, and n is a prime number.
 3.2.3.1/3 reader
   For this curve, a is a square in GF(p), whereas d is not.
 3.2.3.1/4 reader
   The quadratic twist of this curve has order h_1⋅n_1, where h_1 = 4, and
 3.2.3.1/5 head
   This curve has domain parameters D = (p, h, n, Type, a, d, G), where the
-3.2.3.1/6 Crypto.Ed25519.Point
+3.2.3.1/6 Crypto.Test.Examples.X25519.edwards25519_values
   p: 2^{255}−19 (=0x7fffffff ffffffff ffffffff ffffffff ffffffff ffffffff
 3.2.3.1/20 reader
   The curve Edwards25519 is birationally equivalent to the curve Curve25519

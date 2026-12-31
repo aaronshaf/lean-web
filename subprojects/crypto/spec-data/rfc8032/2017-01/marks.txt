@@ -232,19 +232,17 @@
   For Ed25519, dom2(f,c) is the empty string.
 5.1/5 reader
   The phflag value is irrelevant.
-5.1/6 Crypto.Ed25519.dom2
+5.1/6 Crypto.Ed25519.sign, Crypto.Ed25519.verify
   The context (if present at all) MUST be empty.
 5.1/7 reader
   This causes the scheme to be one and the same with the Ed25519 scheme
 5.1/8 Crypto.Ed25519.dom2
   For Ed25519ctx, phflag=0.
-5.1/9 Crypto.Ed25519.dom2
+5.1/9 out it says what others may consider
   The context input SHOULD NOT be empty.
-5.1/10 Crypto.Ed25519.dom2
-  For Ed25519ph, phflag=1 and PH is SHA512 instead.
 5.1/11 reader
   That is, the input is hashed using SHA-512 before signing with Ed25519.
-5.1/12 Crypto.Ed25519.dom2
+5.1/12 Crypto.Ed25519.sign, Crypto.Ed25519.verify
   Value of context is set by the signer and verifier (maximum of 255
 5.1/13 reader
   The curve used is equivalent to Curve25519 [CURVE25519], under a change
@@ -310,13 +308,13 @@
   A point (x,y) is represented in extended homogeneous coordinates (X, Y,
 5.1.4/3 reader
   The neutral point is (0,1), or equivalently in extended homogeneous
-5.1.4/4 Crypto.Ed25519.add
+5.1.4/4 reader
   The following formulas for adding two points, (x3,y3) = (x1,y1)+(x2,y2),
-5.1.4/5 Crypto.Ed25519.add
+5.1.4/5 reader
   A = (Y1-X1)*(Y2-X2) B = (Y1+X1)*(Y2+X2) C = T1*2*d*T2 D = Z1*2*Z2 E = B-A
-5.1.4/6 Crypto.Ed25519.add
+5.1.4/6 reader
   For point doubling, (x3,y3) = (x1,y1)+(x1,y1), one could just substitute
-5.1.4/7 Crypto.Ed25519.add
+5.1.4/7 reader
   A = X1^2 B = Y1^2 C = 2*Z1^2 H = A+B E = H-(X1+Y1)^2 G = A-B F = C+G X3 =
 5.1.5/1 reader
   The private key is 32 octets (256 bits, corresponding to b) of

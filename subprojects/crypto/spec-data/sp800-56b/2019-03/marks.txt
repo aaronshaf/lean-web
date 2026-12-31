@@ -58,22 +58,16 @@
   Input:
 7.1.1/5 Crypto.Rsa.ep
   (n, e): the RSA public key.
-7.1.1/6 Crypto.Rsa.ep
-  2. m: the plaintext; an integer such that 1 < m < (n – 1).
 7.1.1/7 Crypto.Rsa.ep
   Assumption: The RSA public key is valid (see Section 6.4).
 7.1.1/8 Crypto.Rsa.ep
   Process:
-7.1.1/10 Crypto.Rsa.ep
-  If m does not satisfy 1 < m < (n – 1), output an indication that m is
 7.1.1/11 Crypto.Rsa.ep
   2. Let c = m^e mod n.
 7.1.1/12 Crypto.Rsa.ep
   3. Output c.
 7.1.1/13 Crypto.Rsa.ep
   Output:
-7.1.1/14 Crypto.Rsa.ep
-  c: the ciphertext, an integer such that 1 < c < (n – 1), or an error
 7.1.1/15 out it says what others may consider
   A routine that implements this primitive shall destroy any local copies
 7.1.1/16 out it says what others may consider
@@ -100,32 +94,22 @@
   Input:
 7.1.2.1/4 Crypto.Rsa.dp
   (n, d): the RSA private key.
-7.1.2.1/5 Crypto.Rsa.dp
-  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
 7.1.2.1/6 Crypto.Rsa.dp
   Process:
-7.1.2.1/8 Crypto.Rsa.dp
-  If the ciphertext c does not satisfy 1 < c < (n – 1), output an
 7.1.2.1/9 Crypto.Rsa.dp
   2. Let m = c^d mod n.
 7.1.2.1/10 Crypto.Rsa.dp
   3. Output m.
 7.1.2.1/11 Crypto.Rsa.dp
   Output:
-7.1.2.1/12 Crypto.Rsa.dp
-  m: the plaintext; an integer such that 1 < m < (n – 1), or an error
 7.1.2.2/1 Crypto.Rsa.dp
   Function call: RSADP((p, q, d), c)
 7.1.2.2/2 Crypto.Rsa.dp
   Input:
 7.1.2.2/4 Crypto.Rsa.dp
   (p, q, d): the RSA private key.
-7.1.2.2/5 Crypto.Rsa.dp
-  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
 7.1.2.2/6 Crypto.Rsa.dp
   Process:
-7.1.2.2/8 Crypto.Rsa.dp
-  If the ciphertext c does not satisfy 1 < c <( n – 1), output an
 7.1.2.2/10 Crypto.Rsa.dp
   Let n = p × q, the product of p and q.
 7.1.2.2/11 Crypto.Rsa.dp
@@ -134,18 +118,12 @@
   4. Output m.
 7.1.2.2/13 Crypto.Rsa.dp
   Output:
-7.1.2.2/14 Crypto.Rsa.dp
-  m: the plaintext; an integer such that 1 < m < (n – 1), or an error
 7.1.2.3/1 Crypto.Rsa.dp
   Function call: RSADP(n, e, d, p, q, dP, dQ, qInv, c)
 7.1.2.3/2 Crypto.Rsa.dp
   1. (n, e, d, p, q, dP, dQ, qInv): the RSA private key, where dP = d mod
-7.1.2.3/3 Crypto.Rsa.dp
-  2. c: the ciphertext; an integer such that 1 < c < (n – 1).
 7.1.2.3/4 Crypto.Rsa.dp
   Process:
-7.1.2.3/6 Crypto.Rsa.dp
-  If the ciphertext c does not satisfy 1 < c < (n – 1), output an
 7.1.2.3/7 Crypto.Rsa.dp
   2. m_p = c^{dP} mod p.
 7.1.2.3/8 Crypto.Rsa.dp

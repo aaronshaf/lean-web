@@ -11,7 +11,7 @@ coordinate decoded from 32 bytes in little-endian order.
 
 namespace Crypto.X25519
 
-/-- The modulus of Curve25519 (RFC 7748, 4.1). -/
+/-- The modulus of Curve25519 (see RFC 7748, 4.1). -/
 abbrev p : Nat := 2 ^ 255 - 19
 
 instance : IsPrime p := ⟨Primes.p25519⟩
@@ -70,7 +70,7 @@ def scalarMult (k u : Nat) : Nat :=
 def derive (k u : ByteArray) : Option ByteArray :=
   if k.size = 32 ∧ u.size = 32 then some (ofNatLE 32 (scalarMult (decodeScalar k) (decodeU u))) else none
 
-/-- The u-coordinate of the base point, 9 (4.1). -/
+/-- The u-coordinate of the base point, 9 (see RFC 7748, 4.1). -/
 def basePoint : ByteArray := ofNatLE 32 9
 
 /-- The shared secret of Diffie-Hellman with X25519 (6.1), with the check that it is not all zeros, which the RFC leaves to

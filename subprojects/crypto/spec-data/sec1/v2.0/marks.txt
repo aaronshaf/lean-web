@@ -88,7 +88,7 @@
   Although there is only one prime finite field F_p for each odd prime p,
 2.1.1/3 reader
   Here the elements of F_p should be represented by the set of integers:
-2.1.1/4 reader
+2.1.1/4 Crypto.Field
   {0, 1, . . . , p − 1}
 2.1.1/5 Crypto.Field
   with addition and multiplication defined as follows:
@@ -114,10 +114,6 @@
   Multiplicative inverses can be calculated using the extended Euclidean
 2.1.1/16 Crypto.Field
   Division and subtraction are defined in terms of additive and
-2.1.1/17 Crypto.Field
-  Here the prime finite fields F_p used should have:
-2.1.1/18 Crypto.Field
-  ⌈log_2 p⌉ ∈ {192, 224, 256, 384, 521}.
 2.1.1/19 reader
   This restriction is designed to facilitate interoperability, while
 2.1.1/20 reader
@@ -178,9 +174,9 @@
   For a given point P = (x_P, y_P), x_P is called the x-coordinate of P,
 2.2.1/7 reader
   The number of points on E(F_p) is denoted by #E(F_p).
-2.2.1/8 Crypto.Point.add
+2.2.1/8 reader
   The Hasse Theorem states that:
-2.2.1/9 Crypto.Point.add
+2.2.1/9 reader
   p + 1 − 2√p ≤ #E(F_p) ≤ p + 1 + 2√p.
 2.2.1/10 Crypto.Point.add
   It is possible to define an addition rule to add points on E. The
@@ -210,9 +206,9 @@
   Then (x_1, y_1) + (x_1, y_1) = (x_3, y_3), where:
 2.2.1/28 Crypto.Point.add
   x_3 ≡ λ^2 − 2x_1 (mod p), y_3 ≡ λ(x_1 − x_3) − y_1 (mod p),
-2.2.1/29 Crypto.Point.add
+2.2.1/29 Crypto.Point.add_assoc, Crypto.Point.zero_add, Crypto.Point.add_neg_self
   The set of points on E(F_p) forms a group under this addition rule.
-2.2.1/30 Crypto.Point.add
+2.2.1/30 Crypto.Point.add_comm
   Furthermore the group is abelian — meaning that P_1 + P_2 = P_2 + P_1
 2.2.1/31 reader
   Notice that the addition rule can always be computed efficiently using
@@ -578,14 +574,10 @@
   Actions: Validate the elliptic curve public key as follows:
 3.2.2.1/6 Crypto.Point.isValid
   Check that Q ≠ O.
-3.2.2.1/8 Crypto.Point.isValid
+3.2.2.1/8 Crypto.Point.ofCoordinates?
   If T represents elliptic curve domain parameters over F_p, check that x_Q
 3.2.2.1/9 Crypto.Point.isValid
   y_Q^2 ≡ x_Q^3 + ax_Q + b (mod p).
-3.2.2.1/11 Crypto.Point.isValid
-  If T represents elliptic curve domain parameters over F_{2^m}, check that
-3.2.2.1/12 Crypto.Point.isValid
-  y_Q^2 + x_Qy_Q = x_Q^3 + ax_Q^2 + b in F_{2^m}.
 3.2.2.1/14 Crypto.Point.isValid
   Check that nQ = O.
 3.2.2.1/16 Crypto.Point.isValid
@@ -982,11 +974,11 @@
   The optional input of extra information used to recover R efficiently
 4.1.4/37 reader
   Nevertheless, it may be used in an equivalent sequence of actions to
-4.1.4/38 Crypto.Ecdsa.verify
+4.1.4/38 reader
   For example, if one recovers R from r, then one may verify that sR =
-4.1.4/39 Crypto.Ecdsa.verify
+4.1.4/39 reader
   More generally, one may choose some integer t, and verify that tsR = teG
-4.1.4/40 Crypto.Ecdsa.verify
+4.1.4/40 reader
   A t can be chosen so that both the integers (ts mod n) and (tr mod n)
 4.1.5/1 reader
   A signer U may verify U’s own signatures more efficiently with the

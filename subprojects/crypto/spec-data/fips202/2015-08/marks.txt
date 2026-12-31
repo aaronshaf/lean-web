@@ -388,33 +388,33 @@ announcement_14/6 reader
   The two-dimensional sub-arrays are called sheets, planes, and slices, and
 3.1.1/4 reader
   The algebraic definitions of these sub-arrays are given in the Glossary,
-3.1.2/1 Crypto.Sha3.State.bytes
+3.1.2/1 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   Let S denote a string of b bits that represents the state for the
-3.1.2/2 Crypto.Sha3.State.bytes
+3.1.2/2 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   The corresponding state array, denoted by A, is defined as follows:
-3.1.2/3 Crypto.Sha3.State.bytes
+3.1.2/3 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w,
-3.1.2/4 Crypto.Sha3.State.bytes
+3.1.2/4 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   A[x, y, z]=S[w(5y+x)+z].
-3.1.2/5 Crypto.Sha3.State.bytes
+3.1.2/5 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   For example, if b=1600, so that w=64, then
-3.1.2/6 Crypto.Sha3.State.bytes
+3.1.2/6 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   A[0, 0, 0]=S[0] A[1, 0, 0]=S [64] A[4,0,0]=S[256] A[0, 0, 1]=S[1] A[1, 0,
-3.1.2/7 Crypto.Sha3.State.bytes
+3.1.2/7 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   ⋮ ⋮ … ⋮ A[0, 0, 61]=S[61] A[1, 0, 61]=S [125] A[4,0,61]=S[317]
-3.1.2/8 Crypto.Sha3.State.bytes
+3.1.2/8 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   and
-3.1.2/9 Crypto.Sha3.State.bytes
+3.1.2/9 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   A[0,1,0]=S[320] A[1,1,0]=S[384] A[4,1,0]=S[576] A[0,1,1]=S[321]
-3.1.2/10 Crypto.Sha3.State.bytes
+3.1.2/10 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   ⋮ ⋮ ⋮ A[0,1, 61]=S[381] A[1,1, 61]=S[445] A[4,1,61]=S[637] A[0, 1,
-3.1.2/11 Crypto.Sha3.State.bytes
+3.1.2/11 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   and
-3.1.2/12 Crypto.Sha3.State.bytes
+3.1.2/12 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   A[0,2,0]=S[640] A[1,2,0]=S[704] A[4,2,0]=S[896] A[0,2,1]=S[641]
-3.1.2/13 Crypto.Sha3.State.bytes
+3.1.2/13 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   ⋮ ⋮ ⋮ A[0,2, 61]=S[701] A[1,2, 61]=S[765] A[4,2,61]=S[957] A[0, 2,
-3.1.2/14 Crypto.Sha3.State.bytes
+3.1.2/14 Crypto.Test.Examples.Keccak.bits_of_a_state, Crypto.Sha3.absorb
   etc.
 3.1.3/1 Crypto.Sha3.State.bytes
   Let A denote a state array.
@@ -604,33 +604,33 @@ Algorithm_4/7 Crypto.Sha3.State.chi
   The effect of ι is to modify some of the bits of Lane(0, 0) in a manner
 3.2.5/6 reader
   The other 24 lanes are not affected by ι.
-Algorithm_5/1 Crypto.Sha3.roundConstants
+Algorithm_5/1 Crypto.Test.Tables.round_constants
   Algorithm 5: rc(t)
-Algorithm_5/2 Crypto.Sha3.roundConstants
+Algorithm_5/2 Crypto.Test.Tables.round_constants
   Input: integer t.
-Algorithm_5/3 Crypto.Sha3.roundConstants
+Algorithm_5/3 Crypto.Test.Tables.round_constants
   Output: bit rc(t).
-Algorithm_5/4 Crypto.Sha3.roundConstants
+Algorithm_5/4 Crypto.Test.Tables.round_constants
   Steps:
-Algorithm_5/5 Crypto.Sha3.roundConstants
+Algorithm_5/5 Crypto.Test.Tables.round_constants
   1. If t mod 255 = 0, return 1.
-Algorithm_5/6 Crypto.Sha3.roundConstants
+Algorithm_5/6 Crypto.Test.Tables.round_constants
   2. Let R = 10000000.
-Algorithm_5/8 Crypto.Sha3.roundConstants
+Algorithm_5/8 Crypto.Test.Tables.round_constants
   For i from 1 to t mod 255, let:
-Algorithm_5/9 Crypto.Sha3.roundConstants
+Algorithm_5/9 Crypto.Test.Tables.round_constants
   a. R = 0 || R;
-Algorithm_5/10 Crypto.Sha3.roundConstants
+Algorithm_5/10 Crypto.Test.Tables.round_constants
   b. R[0] = R[0] ⊕ R[8];
-Algorithm_5/11 Crypto.Sha3.roundConstants
+Algorithm_5/11 Crypto.Test.Tables.round_constants
   c. R[4] = R[4] ⊕ R[8];
-Algorithm_5/12 Crypto.Sha3.roundConstants
+Algorithm_5/12 Crypto.Test.Tables.round_constants
   d. R[5] = R[5] ⊕ R[8];
-Algorithm_5/13 Crypto.Sha3.roundConstants
+Algorithm_5/13 Crypto.Test.Tables.round_constants
   e. R[6] = R[6] ⊕ R[8];
-Algorithm_5/14 Crypto.Sha3.roundConstants
+Algorithm_5/14 Crypto.Test.Tables.round_constants
   f. R =Trunc_8[R].
-Algorithm_5/15 Crypto.Sha3.roundConstants
+Algorithm_5/15 Crypto.Test.Tables.round_constants
   4. Return R[0].
 Algorithm_6/1 Crypto.Sha3.State.iota
   Algorithm 6: ι(A, i_r)
@@ -642,9 +642,9 @@ Algorithm_6/4 Crypto.Sha3.State.iota
   Steps:
 Algorithm_6/5 Crypto.Sha3.State.iota
   1. For all triples (x, y, z) such that 0≤x<5, 0≤y<5, and 0≤z<w, let
-Algorithm_6/6 Crypto.Sha3.State.iota
+Algorithm_6/6 Crypto.Test.Tables.round_constants
   2. Let RC=0^w.
-Algorithm_6/7 Crypto.Sha3.State.iota
+Algorithm_6/7 Crypto.Test.Tables.round_constants
   3. For j from 0 to l, let RC[2^j–1]=rc(j+7i_r).
 Algorithm_6/9 Crypto.Sha3.State.iota
   For all z such that 0≤z<w, let A′[0, 0, z]=A′[0, 0, z] ⊕ RC[z].
@@ -682,7 +682,7 @@ Algorithm_7/10 Crypto.Sha3.permute
   The rounds of KECCAK-f [b] are indexed from 0 to 11+2l.
 3.4/5 reader
   A result of the indexing within Step 2 of Algorithm 7 is that the rounds
-3.4/6 Crypto.Sha3.permute
+3.4/6 reader
   For example, KECCAK-p[1600, 19] is equivalent to the last nineteen rounds
 3.4/7 reader
   Similarly, KECCAK-f [1600] is equivalent to the last twenty-four rounds
@@ -804,16 +804,6 @@ Algorithm_9/6 Crypto.Sha3.pad
   The purposes of the additional bits, 1111, are discussed in Sec. 6.3.
 6.3/1 head
   Two additional sponge functions, called RawSHAKE128 and RawSHAKE256, are
-6.3/3 Crypto.Sha3.shake128, Crypto.Sha3.shake256
-  These functions enable alternate definitions of SHAKE128 and SHAKE256
-6.3/4 Crypto.Sha3.shake128, Crypto.Sha3.shake256
-  In particular,
-6.3/5 Crypto.Sha3.shake128, Crypto.Sha3.shake256
-  SHAKE128(M, d) = RawSHAKE128 (M || 11, d), SHAKE256(M, d) = RawSHAKE256
-6.3/6 Crypto.Sha3.shake128, Crypto.Sha3.shake256
-  The following input N to KECCAK[c] results from the padding of these
-6.3/7 Crypto.Sha3.shake128, Crypto.Sha3.shake256
-  N = J ||11 = M || 11 || 11.
 6.3/8 reader
   The bolded suffix (i.e., 11) supports domain separation: it distinguishes
 6.3/9 reader
@@ -844,3 +834,75 @@ A.2/16 head
   However, if an attacker is able to induce one of the parties to use a
 A.2/20 reader
   In practice, the use of an XOF as a key derivation function (KDF) could
+B.1/1 Crypto.Test.Examples.Keccak.digits_and_bits
+  The conversion function from hexadecimal strings to the SHA-3 strings
+B.1/2 Crypto.Test.Examples.Keccak.digits_and_bits
+  The function is defined on hexadecimal strings with an even number of
+B.1/3 Crypto.Test.Examples.Keccak.digits_and_bits
+  Algorithm 10: h2b(H, n).
+B.1/4 Crypto.Test.Examples.Keccak.digits_and_bits
+  Input: hexadecimal string H consisting of 2m digits for some positive
+B.1/5 Crypto.Test.Examples.Keccak.digits_and_bits
+  Output: bit string S, such that len(S)=n.
+B.1/6 Crypto.Test.Examples.Keccak.digits_and_bits
+  Steps:
+B.1/7 Crypto.Test.Examples.Keccak.digits_and_bits
+  1. For each integer i such that 0 ≤ i < 2m-1, let H_i be the i^{th}
+B.1/9 Crypto.Test.Examples.Keccak.digits_and_bits
+  For each integer i such that 0 ≤ i < m:
+B.1/10 Crypto.Test.Examples.Keccak.digits_and_bits
+  a. Let h_i =16⋅ H_{2i} +H_{2i+1}.
+B.1/11 Crypto.Test.Examples.Keccak.digits_and_bits
+  b. Let b_{i0} b_{i1} b_{i2} b_{i3} b_{i4} b_{i5} b_{i6} b_{i7} be the
+B.1/13 Crypto.Test.Examples.Keccak.digits_and_bits
+  For each pair of integers (i, j) such that 0 ≤ i < m and 0 ≤ j < 8,
+B.1/14 Crypto.Test.Examples.Keccak.digits_and_bits
+  4. Return S=Trunc_n(T).
+B.1/15 Crypto.Test.Examples.Keccak.digits_and_bits
+  In Step 1, the indices are defined for the hexadecimal digits.
+B.1/16 Crypto.Test.Examples.Keccak.digits_and_bits
+  In Step 2a, each pair of hexadecimal digits is converted to the (base 10)
+B.1/17 Crypto.Test.Examples.Keccak.digits_and_bits
+  In Step 2b, each integer from Step 2a is converted to its binary
+B.1/18 Crypto.Test.Examples.Keccak.digits_and_bits
+  In Step 3, the bytes are combined into a single string, and the result is
+B.1/19 Crypto.Test.Examples.Keccak.digits_and_bits
+  For example, if H = 0xA3 2E and n = 14, then the intermediate values that
+B.1/20 Crypto.Test.Examples.Keccak.digits_and_bits
+  H_0=A H_1=3 H_2=2 H_3=E h_0=16⋅ 10+3=163= h_1=16⋅ 2+14 =46= 1⋅
+B.1/21 Crypto.Test.Examples.Keccak.digits_and_bits
+  1 0 1 0 0 0 1 1 0 0 1 0 1 1 1 0
+B.1/22 Crypto.Test.Examples.Keccak.digits_and_bits
+  b_{07} b_{06} b_{05} b_{04} b_{03} b_{02} b_{01} b_{00} b_{17} b_{16}
+B.1/23 Crypto.Test.Examples.Keccak.digits_and_bits
+  Table 5: Illustration of h2b
+B.1/24 Crypto.Test.Examples.Keccak.digits_and_bits
+  Thus, T = b_{00} b_{01} b_{02} b_{03} b_{04} b_{05} b_{06} b_{07} b_{10}
+B.1/25 Crypto.Test.Examples.Keccak.digits_and_bits
+  If the length n of the output string S is not specified explicitly as an
+B.1/26 Crypto.Test.Examples.Keccak.digits_and_bits
+  The conversion function from SHA-3 bit strings to the hexadecimal strings
+B.1/27 Crypto.Test.Examples.Keccak.digits_and_bits
+  Algorithm 11: b2h(S).
+B.1/28 Crypto.Test.Examples.Keccak.digits_and_bits
+  Input: bit string S consisting of n bits for a positive integer n.
+B.1/29 Crypto.Test.Examples.Keccak.digits_and_bits
+  Output: hexadecimal string H consisting of 2⌈n/8⌉ digits.
+B.1/30 Crypto.Test.Examples.Keccak.digits_and_bits
+  Steps:
+B.1/31 Crypto.Test.Examples.Keccak.digits_and_bits
+  1. Let n=len(S).
+B.1/32 Crypto.Test.Examples.Keccak.digits_and_bits
+  2. Let T=S ||0^{-n mod 8} and m=⌈n/8⌉.
+B.1/34 Crypto.Test.Examples.Keccak.digits_and_bits
+  For each pair of integers (i, j) such that 0 ≤ i < m and 0 ≤ j < 8,
+B.1/36 Crypto.Test.Examples.Keccak.digits_and_bits
+  For each integer i such that 0 ≤ i < m:
+B.1/37 Crypto.Test.Examples.Keccak.digits_and_bits
+  a. Let h_i = b_{i7}⋅ 2^7 + b_{i6}⋅ 2^6 +b_{i5}⋅ 2^5 + b_{i4}⋅ 2^4
+B.1/38 Crypto.Test.Examples.Keccak.digits_and_bits
+  b. Let H_{2i} and H_{2i +1} be the hexadecimal digits such that h_i=16⋅
+B.1/39 Crypto.Test.Examples.Keccak.digits_and_bits
+  5. Return H = H_0 H_1 H_2 H_3 … H_{2m-2} H_{2m-1.}
+B.1/40 reader
+  The formal bit-reordering function that was specified in [12]—for the

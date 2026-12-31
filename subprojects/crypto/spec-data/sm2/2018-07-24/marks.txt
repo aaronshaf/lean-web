@@ -17,7 +17,6 @@ Part_1,_2/11 reader
 Part_1,_2/12 reader
 Part_1,_2/13 reader
 Part_1,_3.1.1/1 reader
-Part_1,_3.1.1/2 Crypto.Curve
 Part_1,_3.1.2/1 Crypto.Field
 Part_1,_3.1.2/2 Crypto.Field
 Part_1,_3.1.2/3 Crypto.Field
@@ -68,7 +67,7 @@ Part_1,_4.1/8 Crypto.Point.encode
 Part_1,_4.1/9 Crypto.Point.encode
 Part_1,_4.1/10 Crypto.Point.encode
 Part_1,_4.1/12 reader
-Part_1,_4.1/13 Crypto.Point.encode
+Part_1,_4.1/13 reader
 Part_1,_4.1/14 reader
 Part_1,_4.1/15 reader
 Part_1,_4.2/1 reader
@@ -141,18 +140,14 @@ Part_1,_5.1/5 reader
 Part_1,_5.1/6 reader
 Part_1,_5.1/7 reader
 Part_1,_5.2.1/1 head
-Part_1,_5.2.1/2 Crypto.Curve
-Part_1,_5.2.1/3 Crypto.Curve
 Part_1,_5.2.1/4 Crypto.Curve
 Part_1,_5.2.1/5 Crypto.Curve
-Part_1,_5.2.1/6 Crypto.Curve
 Part_1,_5.2.1/7 Crypto.Curve
 Part_1,_5.2.2/1 out it asks something of authors, and nothing of who reads what they make
 Part_1,_5.3.1/1 head
 Part_1,_5.3.2/1 out it asks something of authors, and nothing of who reads what they make
 Part_1,_6.1/1 Crypto.Curve.publicKey
 Part_1,_6.1/2 Crypto.Curve.publicKey
-Part_1,_6.1/3 Crypto.Curve.publicKey
 Part_1,_6.1/4 Crypto.Curve.publicKey
 Part_1,_6.1/5 Crypto.Curve.publicKey
 Part_1,_6.2.1/1 Crypto.Point.isValid

@@ -11,7 +11,7 @@ the x-coordinate after 2 or 3, which says whether y is even.
 
 namespace Crypto
 
-/-- How many bytes a coordinate has, ⌈log₂ p / 8⌉ (SEC 1, 2.3.5). -/
+/-- How many bytes a coordinate has, ⌈log₂ p / 8⌉ (see SEC 1, 2.3.5). -/
 def Curve.fieldSize (c : Curve) : Nat := (c.p.log2 + 8) / 8
 
 /-- A coordinate has at least one byte. -/
@@ -35,7 +35,7 @@ def encode (compressed : Bool) : Point c → ByteArray
     if compressed then (ByteArray.empty.push (if y.val % 2 = 0 then 2 else 3)) ++ ofNatBE c.fieldSize x.val
     else ByteArray.empty.push 4 ++ ofNatBE c.fieldSize x.val ++ ofNatBE c.fieldSize y.val
 
-/-- A coordinate from its bytes (SEC 1, 2.3.6): `none` when it is not below `p`. -/
+/-- A coordinate from its bytes (see SEC 1, 2.3.6): `none` when it is not below `p`. -/
 def coordinate? (bytes : ByteArray) : Option (Field c.p) :=
   let n := toNatBE bytes
   if h : n < c.p then some ⟨n, h⟩ else none

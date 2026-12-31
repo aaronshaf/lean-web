@@ -36,6 +36,34 @@ Abstract/4 reader
   An implemenation that concurs with the results provided in this document
 1/14 reader
   We do not claim that such an implementation is absolutely correct with
+2/1 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 1 key = 0x0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b key_len = 16 data
+2/2 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 2 key = "Jefe" key_len = 4 data = "what do ya want for
+2/3 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 3 key = 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa key_len 16 data =
+2/4 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 4 key = 0x0102030405060708090a0b0c0d0e0f10111213141516171819
+2/5 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 6 key = 0xaa repeated 80 times key_len = 80 data = "Test
+2/6 Crypto.Test.Examples.Hmac.hmac_md5_examples
+  test_case = 7 key = 0xaa repeated 80 times key_len = 80 data = "Test
+3/1 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 1 key = 0x0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b key_len =
+3/2 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 2 key = "Jefe" key_len = 4 data = "what do ya want for
+3/3 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 3 key = 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa key_len =
+3/4 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 5 key = 0x0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c key_len =
+3/5 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 6 key = 0xaa repeated 80 times key_len = 80 data = "Test
+3/6 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 7 key = 0xaa repeated 80 times key_len = 80 data = "Test
+3/7 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 6 key = 0xaa repeated 80 times key_len = 80 data = "Test
+3/8 Crypto.Test.Examples.Hmac.hmac_sha1_examples
+  test_case = 7 key = 0xaa repeated 80 times key_len = 80 data = "Test
 4/1 reader
   This docuemnt raises no security issues.
 4/2 reader

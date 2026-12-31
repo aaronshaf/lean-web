@@ -824,27 +824,27 @@ announcement_18/5 reader
   Domain parameters for ECDSA and deterministic ECDSA are of the form (q,
 6.1/5 reader
   The domain_parameter_seed is the domain parameter seed and is an optional
-6.1.1/1 Crypto.Curve
+6.1.1/1 reader
   This standard specifies four ranges for the bit length of n (see Table
-6.1.1/2 Crypto.Curve
+6.1.1/2 reader
   Table 1: ECDSA Security Parameters
-6.1.1/3 Crypto.Curve
+6.1.1/3 reader
   Bit length of n Comparable Security ( i.e. len(n) ) Strength
-6.1.1/4 Crypto.Curve
+6.1.1/4 reader
   224 - 255 approximately len(n)/2;
-6.1.1/5 Crypto.Curve
+6.1.1/5 reader
   at least 112 bits
-6.1.1/6 Crypto.Curve
+6.1.1/6 reader
   256 - 383 approximately len(n)/2;
-6.1.1/7 Crypto.Curve
+6.1.1/7 reader
   at least 128 bits
-6.1.1/8 Crypto.Curve
+6.1.1/8 reader
   384 - 511 approximately len(n)/2;
-6.1.1/9 Crypto.Curve
+6.1.1/9 reader
   at least 192 bits
-6.1.1/10 Crypto.Curve
+6.1.1/10 reader
   ≥ 512 approximately len(n)/2;
-6.1.1/11 Crypto.Curve
+6.1.1/11 reader
   at least 256 bits
 6.1.1/12 reader
   ECDSA and deterministic ECDSA are defined for two arithmetic fields: the
@@ -894,7 +894,7 @@ announcement_18/5 reader
   Each key pair shall be associated with the domain parameters under which
 6.2.2/8 out it says what others may consider
   A key pair shall only be used to generate and verify signatures using the
-6.3/1 Crypto.Ecdsa.signNumber
+6.3/1 out it says what others may consider
   A new secret random number k, 0 < k < n, shall be generated prior to the
 6.3/2 out it says what others may consider
   This secret number shall be protected from unauthorized disclosure and
@@ -904,7 +904,7 @@ announcement_18/5 reader
   The value k^{-1} = k^{-1} mod n is the multiplicative inverse of k with
 6.3/5 Crypto.Ecdsa.signNumber
   This inverse is required for the signature generation process.
-6.3/6 Crypto.Ecdsa.signNumber
+6.3/6 reader
   A technique is provided in Appendix B.1 for deriving k^{-1} mod n from k.
 6.3/7 reader
   For (non-deterministic) ECDSA, both k and k^{-1} may be pre-computed
@@ -914,9 +914,9 @@ announcement_18/5 reader
   Methods for randomly generating the per-message secret number are
 6.3.2/1 Crypto.Ecdsa.signDeterministic
   Deterministic ECDSA is a variant of ECDSA where the per-message secret
-6.3.2/2 Crypto.Ecdsa.signDeterministic
+6.3.2/2 reader
   This protects against attacks arising from generating signatures with
-6.3.2/3 Crypto.Ecdsa.signDeterministic
+6.3.2/3 reader
   Deterministic ECDSA may be desirable for devices that do not have a good
 6.3.2/4 reader
   The method for deterministically generating the per-messsage secret
@@ -982,12 +982,10 @@ announcement_18/5 reader
   8. Set r = r_1 mod n.
 6.4.1/27 Crypto.Ecdsa.sign
   9. Compute s = k^{−1}⋅ (e + r ⋅ d) mod n.
-6.4.1/28 Crypto.Ecdsa.sign
+6.4.1/28 out it says what others may consider
   10. Securely destroy k and k^{−1}.
-6.4.1/30 Crypto.Ecdsa.sign
+6.4.1/30 Crypto.Ecdsa.signDeterministic
   If r = 0 or if s = 0, and k was generated deterministically (using the
-6.4.1/31 Crypto.Ecdsa.sign
-  Otherwise, if r = 0 or if s = 0, then go to Step 3.
 6.4.1/33 out it says what others may consider
   A value k shall be generated at each invocation of the signature
 6.4.1/34 out it says what others may consider

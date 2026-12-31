@@ -674,6 +674,8 @@
   - The decoding operation follows reverse steps to recover M and verify
 7.1.1/44 head
   - If L is the empty string, the corresponding hash value lHash has the
+7.1.1/45 Crypto.Test.Examples.Digests.of_nothing
+  SHA-1: (0x)da39a3ee 5e6b4b0d 3255bfef 95601890 afd80709 SHA-256:
 7.1.2/1 Crypto.Rsa.oaepDecrypt
   RSAES-OAEP-DECRYPT (K, C, L)
 7.1.2/2 Crypto.Rsa.oaepDecrypt
@@ -1380,9 +1382,9 @@
   6. Output EM.
 9.2/29 Crypto.Rsa.pkcs1Encode
   Notes:
-9.2/31 Crypto.Rsa.pkcs1Encode
+9.2/31 Crypto.Test.Examples.Digests.digest_infos
   For the nine hash functions mentioned in Appendix B.1, the DER encoding T
-9.2/32 Crypto.Rsa.pkcs1Encode
+9.2/32 Crypto.Test.Examples.Digests.digest_infos
   MD2: (0x)30 20 30 0c 06 08 2a 86 48 86 f7 0d 02 02 05 00 04 10 || H. MD5:
 9.2/34 reader
   In version 1.5 of this document, T was defined as the BER encoding,
@@ -1470,10 +1472,14 @@ A.2.4/5 Crypto.Rsa.DigestAlgorithm
   The OID should be chosen in accordance with the following table:
 A.2.4/7 Crypto.Rsa.digestInfo
   The EMSA-PKCS1-v1_5 encoding method includes an ASN.1 value of type
+A.2.4/8 Crypto.Rsa.digestInfo
+  DigestInfo ::= SEQUENCE { digestAlgorithm DigestAlgorithm, digest OCTET
 A.2.4/9 Crypto.Rsa.DigestAlgorithm
   digestAlgorithm identifies the hash function and SHALL be an algorithm ID
 A.2.4/10 reader
   For a discussion of supported hash functions, see Appendix B.1.
+A.2.4/11 Crypto.Rsa.digestInfo
+  DigestAlgorithm ::= AlgorithmIdentifier { {PKCS1-v1-5DigestAlgorithms} }
 B/1 reader
   This section gives several examples of underlying functions supporting
 B/2 reader
@@ -1508,21 +1514,19 @@ B.1/12 reader
   MD2, MD5, and SHA-1 are recommended only for compatibility with existing
 B.1/13 reader
   The object identifiers id-md2, id-md5, id-sha1, id-sha224, id-sha256,
-B.1/14 reader
-  id-md2 OBJECT IDENTIFIER ::= { iso (1) member-body (2) us (840) rsadsi
-B.1/15 reader
+B.1/15 Crypto.Rsa.DigestAlgorithm.md5
   id-md5 OBJECT IDENTIFIER ::= { iso (1) member-body (2) us (840) rsadsi
-B.1/16 reader
+B.1/16 Crypto.Rsa.DigestAlgorithm.sha1
   id-sha1 OBJECT IDENTIFIER ::= { iso(1) identified-organization(3) oiw(14)
-B.1/17 reader
+B.1/17 Crypto.Rsa.DigestAlgorithm.sha224
   id-sha224 OBJECT IDENTIFIER ::= { joint-iso-itu-t (2) country (16) us
-B.1/18 reader
+B.1/18 Crypto.Rsa.DigestAlgorithm.sha256
   id-sha256 OBJECT IDENTIFIER ::= { joint-iso-itu-t (2) country (16) us
-B.1/19 reader
+B.1/19 Crypto.Rsa.DigestAlgorithm.sha384, Crypto.Rsa.DigestAlgorithm.sha512
   id-sha384 OBJECT IDENTIFIER ::= { joint-iso-itu-t (2) country (16) us
-B.1/20 reader
+B.1/20 Crypto.Rsa.DigestAlgorithm.sha512_224
   id-sha512-224 OBJECT IDENTIFIER ::= { joint-iso-itu-t (2) country (16) us
-B.1/21 reader
+B.1/21 Crypto.Rsa.DigestAlgorithm.sha512_256
   id-sha512-256 OBJECT IDENTIFIER ::= { joint-iso-itu-t (2) country (16) us
 B.1/25 reader
   This is to align with the definitions originally promulgated by NIST.
@@ -1612,12 +1616,6 @@ B.2.1/20 Crypto.Rsa.mgf1
   T = T || Hash(mgfSeed || C) .
 B.2.1/22 Crypto.Rsa.mgf1
   Output the leading maskLen octets of T as the octet string mask.
-B.2.1/23 Crypto.Rsa.mgf1
-  The object identifier id-mgf1 identifies the MGF1 mask generation
-B.2.1/24 Crypto.Rsa.mgf1
-  id-mgf1 OBJECT IDENTIFIER ::= { pkcs-1 8 }
-B.2.1/25 Crypto.Rsa.mgf1
-  The parameters field associated with this OID in a value of type
 D/2 reader
   Versions 1.0 - 1.3 were distributed to participants in RSA Data Security,
 D/3 reader

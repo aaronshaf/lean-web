@@ -31,7 +31,7 @@ class Words (W : Type) extends Add W, AndOp W, XorOp W, Complement W where
   k : List W
 
 /-- SHA-224 and SHA-256 (4.1.2, 4.2.2). -/
-instance : Words UInt32 where
+instance words32 : Words UInt32 where
   bytes := 4
   read := read32BE
   push := push32BE
@@ -50,7 +50,7 @@ instance : Words UInt32 where
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
 
 /-- SHA-384, SHA-512 and SHA-512/t (4.1.3, 4.2.3). -/
-instance : Words UInt64 where
+instance words64 : Words UInt64 where
   bytes := 8
   read := read64BE
   push := push64BE

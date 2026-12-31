@@ -235,13 +235,13 @@ theorem p521 : Prime (2 ^ 521 - 1) := prime_of_certified (by decide +kernel)
 theorem n521 : Prime 0x1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409 :=
   prime_of_certified (by decide +kernel)
 
-/-- The modulus of Curve25519 and of edwards25519 (RFC 7748, 4.1; RFC 8032, 5.1). -/
+/-- The modulus of Curve25519 and of edwards25519 (RFC 8032, 5.1; see RFC 7748, 4.1). -/
 theorem p25519 : Prime (2 ^ 255 - 19) := prime_of_certified (by decide +kernel)
 
-/-- The modulus of Curve448 and of edwards448 (RFC 7748, 4.2; RFC 8032, 5.2). -/
+/-- The modulus of Curve448 and of edwards448 (see RFC 7748, 4.2, and RFC 8032, 5.2). -/
 theorem p448 : Prime (2 ^ 448 - 2 ^ 224 - 1) := prime_of_certified (by decide +kernel)
 
-/-- The order of the prime subgroup of Curve25519 and of edwards25519, L of RFC 8032, 5.1 (RFC 7748, 4.1). -/
+/-- The order of the prime subgroup of Curve25519 and of edwards25519, L of RFC 8032, 5.1 (see RFC 7748, 4.1). -/
 theorem l25519 : Prime (2 ^ 252 + 27742317777372353535851937790883648493) := prime_of_certified (by decide +kernel)
 
 end Crypto.Primes

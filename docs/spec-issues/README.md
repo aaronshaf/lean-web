@@ -16,6 +16,7 @@ Places where a standard contradicts itself, stops a run, or does not say what it
 
 | Page | Clause (of ES2026, unless it says otherwise) | What it is | What runs | Upstream |
 |---|---|---|---|---|
+| [aead-gcm-longest-plaintext](aead-gcm-longest-plaintext.md) | RFC 5116 §5.1, §5.2, beside SP 800-38D, 5.2.1.1 | The longest plaintext has an octet more than AES-GCM's counter reaches | the limit of SP 800-38D | erratum 5219, reported |
 | [annex-b-modifier-errors](annex-b-modifier-errors.md) | §22.2.1.1, §B.1.2 | The early errors for modifiers in a group are missing for Annex B's patterns | the same rules for those | not reported |
 | [annex-b-quantified-assertion](annex-b-quantified-assertion.md) | §B.1.2.5 CompileSubpattern | A rule asks for CompileAtom of a node that only has CompileAssertion | a rule that takes the one for the other | not reported |
 | [another-name-for-module-requests-equal](another-name-for-module-requests-equal.md) | Deferred Imports Evaluation, beside §16.2.1.7.1.2 and §16.2.1.9 | It gives an operation another name, and not where two others call it | both steps call the new one | not searched yet |

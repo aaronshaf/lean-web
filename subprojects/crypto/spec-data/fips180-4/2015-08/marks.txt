@@ -294,25 +294,25 @@ announcement_14/4 reader
   Parity(x, y, z)=x ⊕ y ⊕ z 20 ≤ t ≤ 39 f_t (x, y, z) = (4.1)
 4.1.1/6 Crypto.Sha1.f
   Parity(x, y, z)=x ⊕ y ⊕ z 60 ≤ t ≤ 79.
-4.1.2/1 Crypto.Sha2.rounds
+4.1.2/1 Crypto.Sha2.ch, Crypto.Sha2.maj, Crypto.Sha2.words32
   SHA-224 and SHA-256 both use six logical functions, where each function
-4.1.2/2 Crypto.Sha2.rounds
+4.1.2/2 Crypto.Sha2.ch, Crypto.Sha2.maj
   Ch(x, y,z) = (x ∧ y)⊕(¬x ∧ z) (4.2) Maj(x, y,z) = (x ∧ y)⊕(x
-4.1.2/3 Crypto.Sha2.rounds
+4.1.2/3 Crypto.Sha2.words32
   ∑_0^{{256}}(x) = ROTR^2(x) ⊕ ROTR^{13}(x) ⊕ ROTR^{22}(x) (4.4)
-4.1.2/4 Crypto.Sha2.rounds
+4.1.2/4 Crypto.Sha2.words32
   ∑_1^{{256}}(x) = ROTR^6(x) ⊕ ROTR^{11}(x) ⊕ ROTR^{25}(x) (4.5)
-4.1.2/5 Crypto.Sha2.rounds
+4.1.2/5 Crypto.Sha2.words32
   σ_0^{{256}}(x) = ROTR^7(x) ⊕ ROTR^{18}(x) ⊕ SHR^3(x) (4.6)
-4.1.3/1 Crypto.Sha2.rounds
+4.1.3/1 Crypto.Sha2.ch, Crypto.Sha2.maj, Crypto.Sha2.words64
   SHA-384, SHA-512, SHA-512/224 and SHA-512/256 use six logical functions,
-4.1.3/2 Crypto.Sha2.rounds
+4.1.3/2 Crypto.Sha2.ch, Crypto.Sha2.maj
   Ch(x, y,z) = (x ∧ y)⊕(¬x ∧ z) (4.8) Maj(x, y,z) = (x ∧ y)⊕(x
-4.1.3/3 Crypto.Sha2.rounds
+4.1.3/3 Crypto.Sha2.words64
   ∑_0^{{512}}(x) = ROTR^{28}(x) ⊕ ROTR^{34}(x) ⊕ ROTR^{39}(x) (4.10)
-4.1.3/4 Crypto.Sha2.rounds
+4.1.3/4 Crypto.Sha2.words64
   ∑_1^{{512}}(x) = ROTR^{14}(x) ⊕ ROTR^{18}(x) ⊕ ROTR^{41}(x) (4.11)
-4.1.3/5 Crypto.Sha2.rounds
+4.1.3/5 Crypto.Sha2.words64
   σ_0^{{512}}(x) = ROTR^1(x) ⊕ ROTR^8(x) ⊕ SHR^7(x) (4.12)
 4.2.1/1 Crypto.Sha1.k
   SHA-1 uses a sequence of eighty constant 32-bit words, K_0, K_1,…,
@@ -324,15 +324,15 @@ announcement_14/4 reader
   K_t = (4.14) 8f1bbcdc 40 ≤ t ≤ 59
 4.2.1/5 Crypto.Sha1.k
   ca62c1d6 60 ≤ t ≤ 79
-4.2.2/1 Crypto.Sha2.rounds
+4.2.2/1 Crypto.Test.Tables.sha256_constants
   SHA-224 and SHA-256 use the same sequence of sixty-four constant 32-bit
-4.2.2/2 Crypto.Sha2.rounds
+4.2.2/2 Crypto.Test.Tables.sha256_constants
   the cube roots of the first sixty-four prime numbers.
 4.2.2/3 reader
   In hex, these constant words are (from left to right)
-4.2.3/1 Crypto.Sha2.rounds
+4.2.3/1 Crypto.Test.Tables.sha512_constants
   SHA-384, SHA-512, SHA-512/224 and SHA-512/256 use the same sequence of
-4.2.3/2 Crypto.Sha2.rounds
+4.2.3/2 Crypto.Test.Tables.sha512_constants
   fractional parts of the cube roots of the first eighty prime numbers.
 4.2.3/3 reader
   In hex, these constant words are (from left to right)
@@ -348,13 +348,13 @@ announcement_14/4 reader
   Append the bit “1” to the end of the message, followed by k zero
 5.1.1/3 Crypto.paddedMessage
   Then append the 64-bit block that is equal to the number ℓ expressed
-5.1.1/4 Crypto.paddedMessage
+5.1.1/4 Crypto.Test.Examples.Digests.abc_to_512
   For example, the (8-bit ASCII) message “abc” has length 8×3 = 24, so
-5.1.1/5 Crypto.paddedMessage
+5.1.1/5 Crypto.Test.Examples.Digests.abc_to_512
   423 64
-5.1.1/6 Crypto.paddedMessage
+5.1.1/6 Crypto.Test.Examples.Digests.abc_to_512
   01100001 01100010 01100011 1 00…00 00…011000
-5.1.1/7 Crypto.paddedMessage
+5.1.1/7 Crypto.Test.Examples.Digests.abc_to_512
   “a” “b” “c” ℓ = 24
 5.1.1/8 Crypto.size_paddedMessage_mod
   The length of the padded message should now be a multiple of 512 bits.
@@ -364,13 +364,13 @@ announcement_14/4 reader
   Append the bit “1” to the end of the message, followed by k zero
 5.1.2/3 Crypto.paddedMessage
   Then append the 128-bit block that is equal to the number ℓ expressed
-5.1.2/4 Crypto.paddedMessage
+5.1.2/4 Crypto.Test.Examples.Digests.abc_to_1024
   For example, the (8-bit ASCII) message “abc” has length 8×3 = 24, so
-5.1.2/5 Crypto.paddedMessage
+5.1.2/5 Crypto.Test.Examples.Digests.abc_to_1024
   871 128
-5.1.2/6 Crypto.paddedMessage
+5.1.2/6 Crypto.Test.Examples.Digests.abc_to_1024
   01100001 01100010 01100011 1 00…00 00…011000
-5.1.2/7 Crypto.paddedMessage
+5.1.2/7 Crypto.Test.Examples.Digests.abc_to_1024
   “a” “b” “c” ℓ = 24
 5.1.2/8 Crypto.size_paddedMessage_mod
   The length of the padded message should now be a multiple of 1024 bits.
@@ -388,7 +388,7 @@ announcement_14/4 reader
   Since the 1024 bits of the input block may be expressed as sixteen 64-bit
 5.2.2/3 Crypto.Sha2.blocks
   64 bits are M_1^{(i)} , and so on up to M_{15}^{(i)} .
-5.3/1 Crypto.Sha1.initial, Crypto.Sha2.initial256
+5.3/1 Crypto.Sha1.initial, Crypto.Sha2.initial224, Crypto.Sha2.initial256, Crypto.Sha2.initial384, Crypto.Sha2.initial512, Crypto.Sha2.initial512_224, Crypto.Sha2.initial512_256
   Before hash computation begins for each of the secure hash algorithms,
 5.3/2 reader
   The size and number of words in H^{(0)} depends on the message digest

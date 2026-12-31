@@ -1192,6 +1192,8 @@
   This section presents the algorithm in four basic steps: (1)
 6.1/42 reader
   Figure 2 provides a high-level flowchart of this algorithm.
+6.1/43 reader
+  +-------+ | START | +-------+ | V +----------------+ | Initialization |
 6.1/44 reader
   Figure 2.
 6.1/45 reader
@@ -1660,6 +1662,12 @@ A/5 reader
   As a result, this module does not conform to either version of the ASN.1
 A/6 reader
   This appendix may be converted into 1988 ASN.1 by replacing the
+A.1/7 Crypto.Asn1.newTypes
+  UniversalString ::= [UNIVERSAL 28] IMPLICIT OCTET STRING --
+A.1/8 Crypto.Asn1.newTypes
+  BMPString ::= [UNIVERSAL 30] IMPLICIT OCTET STRING -- BMPString is the
+A.1/9 Crypto.Asn1.newTypes
+  UTF8String ::= [UNIVERSAL 12] IMPLICIT OCTET STRING -- The content of
 A.1/19 out it asks something of authors, and nothing of who reads what they make
   Attribute ::= SEQUENCE { type AttributeType, values SET OF AttributeValue
 A.1/181 reader

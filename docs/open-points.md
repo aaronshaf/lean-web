@@ -454,6 +454,14 @@ Where the texts that `subprojects/crypto/lean/Crypto/Asn1` and `Crypto/Ber` foll
 | X.690, 8.23.5.1: escape sequences of the register of coded character sets | The register is another document | None is known unless whoever asks gives them (`Options.register`), and one that is not known is refused with its place |
 | X.680, C.3.3: two types with the same class and objects in them | They are not identical, since there was no need for rules | By the letter. `Spec.of modules (areObjectsAlike := true)` takes them for identical when all in them is, for the modules of RFC 5911 and 5912 that rely on it |
 
+## Cryptography
+
+Where the texts that `subprojects/crypto` follows (spec 063) leave something to whoever implements them.
+
+| Where | What the text says | Here |
+|---|---|---|
+| FIPS 204, Algorithm 25: a private key with coefficients of s₁ or s₂ out of their range | The numbers that come out can be out of the range too, and nothing says what is done with such a key | `MlDsa.Secret.decode` gives no key, so that nothing is signed with it. Node 26.15.1 refuses such a key as well |
+
 ## PDF
 
 Places that ISO 32000-2 leaves open. "?" means that nobody has looked at the viewers yet.

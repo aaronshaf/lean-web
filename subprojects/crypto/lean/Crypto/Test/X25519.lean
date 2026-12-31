@@ -12,7 +12,7 @@ namespace Crypto.Test.X25519
 open Crypto
 
 set_option maxRecDepth 100000 in
-/-- spec 063 FR3: the two vectors of RFC 7748, 5.2. -/
+/-- spec 063 FR3: the two vectors of X25519 (see RFC 7748, 5.2). -/
 theorem x25519_vectors :
     X25519.derive (ofNatBE 32 0xa546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4)
         (ofNatBE 32 0xe6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c) =
@@ -23,7 +23,7 @@ theorem x25519_vectors :
   refine ⟨?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 100000 in
-/-- spec 063 FR3: the first step of RFC 7748's iteration, from k = u = 9 (5.2). -/
+/-- spec 063 FR3: the first step of the iteration, from k = u = 9 (see RFC 7748, 5.2). -/
 theorem x25519_iteration :
     X25519.derive X25519.basePoint X25519.basePoint =
       some (ofNatBE 32 0x422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079) := by decide +kernel

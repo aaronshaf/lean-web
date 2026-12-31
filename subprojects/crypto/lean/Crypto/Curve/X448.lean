@@ -9,7 +9,7 @@ constant a24 is (486662 - 2) / 4 = 121665 for curve25519/X25519 and (156326 - 2)
 
 namespace Crypto.X448
 
-/-- The modulus of Curve448 (RFC 7748, 4.2). -/
+/-- The modulus of Curve448 (see RFC 7748, 4.2). -/
 abbrev p : Nat := 2 ^ 448 - 2 ^ 224 - 1
 
 set_option exponentiation.threshold 600 in
@@ -68,7 +68,7 @@ def scalarMult (k u : Nat) : Nat :=
 def derive (k u : ByteArray) : Option ByteArray :=
   if k.size = 56 ∧ u.size = 56 then some (ofNatLE 56 (scalarMult (decodeScalar k) (decodeU u))) else none
 
-/-- The u-coordinate of the base point, 5 (4.2). -/
+/-- The u-coordinate of the base point, 5 (see RFC 7748, 4.2). -/
 def basePoint : ByteArray := ofNatLE 56 5
 
 end Crypto.X448

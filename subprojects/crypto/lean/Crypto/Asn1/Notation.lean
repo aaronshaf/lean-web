@@ -70,7 +70,7 @@ def grammar : Grammar where
     if own.name == "UsefulType" then [⟨"UsefulType", [[.name "usefultype"]]⟩] else own.plain).eraseDups
   isA
 
-/-- The names of X.680 that were no reserved words in 1988, so that modules of that time give them a type themselves (RFC 5280, A.1). -/
+/-- The names of X.680 that were no reserved words in 1988, so that modules of that time give them a type themselves (see RFC 5280, A.1). -/
 def newTypes : List String := ["UniversalString", "BMPString", "UTF8String"]
 
 /-- The grammar of modules that are written as ASN.1 was in 1988, by Recommendation X.208, which X.680 replaced: `ANY` and `ANY DEFINED BY`,

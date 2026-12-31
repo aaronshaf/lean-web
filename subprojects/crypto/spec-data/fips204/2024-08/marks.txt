@@ -754,7 +754,7 @@ announcement_18/7 reader
   The data used internally by verification algorithms is similarly
 3.6.3/3 reader
   Intermediate values of the verification algorithm may reveal information
-3.6.3/4 Crypto.MlDsa.sign, Crypto.MlDsa.verify
+3.6.3/4 out it says what others may consider
   Therefore, implementations of ML-DSA shall ensure that any potentially
 3.6.3/5 reader
   Two particular cases in which implementations may refrain from destroying
@@ -1236,9 +1236,9 @@ Algorithm_7/38 Crypto.MlDsa.signRepresentative, Crypto.MlDsa.Secret.decode
   w_{Approx}^′ = Az − ct_1 ⋅ 2^d.
 6.3/13 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
   Assuming the signature was computed correctly, as in
-6.3/14 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+6.3/14 Crypto.MlDsa.approximation
   w = Ay = Az − ct + cs_2 ≈ w_{Approx}^′ = Az − ct_1 ⋅ 2^d
-6.3/15 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
+6.3/15 Crypto.MlDsa.approximation
   because c and s_2 have small coefficients, and t_1 ⋅ 2^d ≈ t .
 6.3/16 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.representative
   • Use the signer’s hint h to obtain w_1^′ from w_{Approx}^′.
@@ -1266,7 +1266,7 @@ Algorithm_8/7 Crypto.MlDsa.verifyRepresentative, Crypto.MlDsa.hintUnpack, Crypto
   4: end if
 Algorithm_8/8 Crypto.MlDsa.verifyRepresentative
   5: Â ← ExpandA(ρ) ▷ A is generated and stored in NTT
-Algorithm_8/9 Crypto.MlDsa.verifyRepresentative
+Algorithm_8/9 Crypto.MlDsa.verify
   6: tr ← H(pk, 64)
 Algorithm_8/10 Crypto.MlDsa.representative, Crypto.MlDsa.verify
   7: μ ← (H(BytesToBits(tr)||M^′, 64)) ▷ message representative that
@@ -1564,13 +1564,13 @@ Algorithm_25/5 Crypto.MlDsa.Secret.decode
   (B^{32⋅bitlen (2η)})^k × (B^{32d})^k ← sk
 Algorithm_25/6 Crypto.MlDsa.Secret.decode
   2: for i from 0 to ℓ − 1 do
-Algorithm_25/7 Crypto.MlDsa.Secret.decode
+Algorithm_25/7 Crypto.MlDsa.Secret.decode; choice
   3: s_1[i] ← BitUnpack(y_i, η, η) ▷ this may lie outside [−η, η]
 Algorithm_25/8 Crypto.MlDsa.Secret.decode
   4: end for
 Algorithm_25/9 Crypto.MlDsa.Secret.decode
   5: for i from 0 to k − 1 do
-Algorithm_25/10 Crypto.MlDsa.Secret.decode
+Algorithm_25/10 Crypto.MlDsa.Secret.decode; choice
   6: s_2[i] ← BitUnpack(z_i, η, η) ▷ this may lie outside [−η, η]
 Algorithm_25/11 Crypto.MlDsa.Secret.decode
   7: end for
@@ -2224,75 +2224,75 @@ A/20 reader
   There are three such versions of “x = a modulo q”: i) x ∈ [0, q −
 A/21 reader
   The last version corresponds to the^‶ %^″ operator in most
-B/1 Crypto.MlDsa.zetas
+B/1 Crypto.Test.MlDsa.dsa_zetas
   The values ζ^{BitRev_8(k)} mod q for k = 1, … , 255 used in the NTT
-B/2 Crypto.MlDsa.zetas
+B/2 Crypto.Test.MlDsa.dsa_zetas
   This table of zetas is given below.
-B/3 Crypto.MlDsa.zetas
+B/3 Crypto.Test.MlDsa.dsa_zetas
   zetas[0..255] = {
-B/4 Crypto.MlDsa.zetas
+B/4 Crypto.Test.MlDsa.dsa_zetas
   0, 4808194, 3765607, 3761513, 5178923, 5496691, 5234739, 5178987,
-B/5 Crypto.MlDsa.zetas
+B/5 Crypto.Test.MlDsa.dsa_zetas
   7778734, 3542485, 2682288, 2129892, 3764867, 7375178, 557458, 7159240,
-B/6 Crypto.MlDsa.zetas
+B/6 Crypto.Test.MlDsa.dsa_zetas
   5010068, 4317364, 2663378, 6705802, 4855975, 7946292, 676590, 7044481,
-B/7 Crypto.MlDsa.zetas
+B/7 Crypto.Test.MlDsa.dsa_zetas
   5152541, 1714295, 2453983, 1460718, 7737789, 4795319, 2815639, 2283733,
-B/8 Crypto.MlDsa.zetas
+B/8 Crypto.Test.MlDsa.dsa_zetas
   3602218, 3182878, 2740543, 4793971, 5269599, 2101410, 3704823, 1159875,
-B/9 Crypto.MlDsa.zetas
+B/9 Crypto.Test.MlDsa.dsa_zetas
   394148, 928749, 1095468, 4874037, 2071829, 4361428, 3241972, 2156050,
-B/10 Crypto.MlDsa.zetas
+B/10 Crypto.Test.MlDsa.dsa_zetas
   3415069, 1759347, 7562881, 4805951, 3756790, 6444618, 6663429, 4430364,
-B/11 Crypto.MlDsa.zetas
+B/11 Crypto.Test.MlDsa.dsa_zetas
   5483103, 3192354, 556856, 3870317, 2917338, 1853806, 3345963, 1858416,
-B/12 Crypto.MlDsa.zetas
+B/12 Crypto.Test.MlDsa.dsa_zetas
   3073009, 1277625, 5744944, 3852015, 4183372, 5157610, 5258977, 8106357,
-B/13 Crypto.MlDsa.zetas
+B/13 Crypto.Test.MlDsa.dsa_zetas
   2508980, 2028118, 1937570, 4564692, 2811291, 5396636, 7270901, 4158088,
-B/14 Crypto.MlDsa.zetas
+B/14 Crypto.Test.MlDsa.dsa_zetas
   1528066, 482649, 1148858, 5418153, 7814814, 169688, 2462444, 5046034,
-B/15 Crypto.MlDsa.zetas
+B/15 Crypto.Test.MlDsa.dsa_zetas
   4213992, 4892034, 1987814, 5183169, 1736313, 235407, 5130263, 3258457,
-B/16 Crypto.MlDsa.zetas
+B/16 Crypto.Test.MlDsa.dsa_zetas
   5801164, 1787943, 5989328, 6125690, 3482206, 4197502, 7080401, 6018354,
-B/17 Crypto.MlDsa.zetas
+B/17 Crypto.Test.MlDsa.dsa_zetas
   7062739, 2461387, 3035980, 621164, 3901472, 7153756, 2925816, 3374250,
-B/18 Crypto.MlDsa.zetas
+B/18 Crypto.Test.MlDsa.dsa_zetas
   1356448, 5604662, 2683270, 5601629, 4912752, 2312838, 7727142, 7921254,
-B/19 Crypto.MlDsa.zetas
+B/19 Crypto.Test.MlDsa.dsa_zetas
   348812, 8052569, 1011223, 6026202, 4561790, 6458164, 6143691, 1744507,
-B/20 Crypto.MlDsa.zetas
+B/20 Crypto.Test.MlDsa.dsa_zetas
   1753, 6444997, 5720892, 6924527, 2660408, 6600190, 8321269, 2772600,
-B/21 Crypto.MlDsa.zetas
+B/21 Crypto.Test.MlDsa.dsa_zetas
   1182243, 87208, 636927, 4415111, 4423672, 6084020, 5095502, 4663471,
-B/22 Crypto.MlDsa.zetas
+B/22 Crypto.Test.MlDsa.dsa_zetas
   8352605, 822541, 1009365, 5926272, 6400920, 1596822, 4423473, 4620952,
-B/23 Crypto.MlDsa.zetas
+B/23 Crypto.Test.MlDsa.dsa_zetas
   6695264, 4969849, 2678278, 4611469, 4829411, 635956, 8129971, 5925040,
-B/24 Crypto.MlDsa.zetas
+B/24 Crypto.Test.MlDsa.dsa_zetas
   4234153, 6607829, 2192938, 6653329, 2387513, 4768667, 8111961, 5199961,
-B/25 Crypto.MlDsa.zetas
+B/25 Crypto.Test.MlDsa.dsa_zetas
   3747250, 2296099, 1239911, 4541938, 3195676, 2642980, 1254190, 8368000,
-B/26 Crypto.MlDsa.zetas
+B/26 Crypto.Test.MlDsa.dsa_zetas
   2998219, 141835, 8291116, 2513018, 7025525, 613238, 7070156, 6161950,
-B/27 Crypto.MlDsa.zetas
+B/27 Crypto.Test.MlDsa.dsa_zetas
   7921677, 6458423, 4040196, 4908348, 2039144, 6500539, 7561656, 6201452,
-B/28 Crypto.MlDsa.zetas
+B/28 Crypto.Test.MlDsa.dsa_zetas
   6757063, 2105286, 6006015, 6346610, 586241, 7200804, 527981, 5637006,
-B/29 Crypto.MlDsa.zetas
+B/29 Crypto.Test.MlDsa.dsa_zetas
   6903432, 1994046, 2491325, 6987258, 507927, 7192532, 7655613, 6545891,
-B/30 Crypto.MlDsa.zetas
+B/30 Crypto.Test.MlDsa.dsa_zetas
   5346675, 8041997, 2647994, 3009748, 5767564, 4148469, 749577, 4357667,
-B/31 Crypto.MlDsa.zetas
+B/31 Crypto.Test.MlDsa.dsa_zetas
   3980599, 2569011, 6764887, 1723229, 1665318, 2028038, 1163598, 5011144,
-B/32 Crypto.MlDsa.zetas
+B/32 Crypto.Test.MlDsa.dsa_zetas
   3994671, 8368538, 7009900, 3020393, 3363542, 214880, 545376, 7609976,
-B/33 Crypto.MlDsa.zetas
+B/33 Crypto.Test.MlDsa.dsa_zetas
   3105558, 7277073, 508145, 7826699, 860144, 3430436, 140244, 6866265,
-B/34 Crypto.MlDsa.zetas
+B/34 Crypto.Test.MlDsa.dsa_zetas
   6195333, 3123762, 2358373, 6187330, 5365997, 6663603, 2926054, 7987710,
-B/35 Crypto.MlDsa.zetas
+B/35 Crypto.Test.MlDsa.dsa_zetas
   8077412, 3531229, 4405932, 4606686, 1900052, 7598542, 1054478, 7648983 }
 C/1 reader
   There are four algorithms in this standard with loops that iterate an
@@ -2322,7 +2322,7 @@ C/13 reader
   SampleInBall 121 221
 C/14 Crypto.Lattice.sample, Crypto.MlDsa.rounds
   Implementations may limit the number of iterations of a while loop or the
-C/15 Crypto.Lattice.sample, Crypto.MlDsa.rounds
+C/15 out it says what others may consider
   If this option is used and the maximum number of iterations or XOF output
 C/16 Crypto.Lattice.sample, Crypto.MlDsa.rounds
   If a return value or exception is produced, it shall be the same for any
