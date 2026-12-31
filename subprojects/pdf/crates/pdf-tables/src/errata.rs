@@ -41,6 +41,8 @@ pub enum Change {
     Torn { table: String, row: usize, rows: Vec<Vec<Option<(usize, usize)>>> },
     /// A paragraph is two: the row, the cell, the paragraph, and the word that the second one begins with, from 1.
     Cut { table: String, at: [usize; 4] },
+    /// What a cell has is the rest of another one: the row and the cell of both, from 1.
+    Rest { table: String, from: [usize; 2], of: [usize; 2] },
 }
 
 /// What the remarks say.
@@ -104,10 +106,12 @@ pub fn apply(tagged: &mut Tagged, errata: &str) -> Result<Remarks> {
     let changes = changes.map(|line| torn(line).with_context(|| format!("errata.txt: `{line}`")));
     let cuts = part(errata, "new paragraphs")?.into_iter();
     let cuts = cuts.map(|line| cut(line).with_context(|| format!("errata.txt: `{line}`")));
+    let rests = part(errata, "torn cells")?.into_iter();
+    let rests = rests.map(|line| rest(line).with_context(|| format!("errata.txt: `{line}`")));
     let mut found = Remarks {
         heads,
         goes_on,
-        changes: changes.chain(cuts).collect::<Result<_>>()?,
+        changes: changes.chain(cuts).chain(rests).collect::<Result<_>>()?,
         ..Remarks::default()
     };
     for remark in &tagged.remarks {
@@ -168,6 +172,16 @@ fn cut(line: &str) -> Result<Change> {
     let at = at.split(['.', ':']).map(str::parse).collect::<Result<Vec<usize>, _>>()?;
     let at = at.try_into().ok().context("it is not four numbers")?;
     Ok(Change::Cut { table: table.to_string(), at })
+}
+
+/// `377 24.1 22.1`
+fn rest(line: &str) -> Result<Change> {
+    let [table, from, of] = line.split(' ').collect::<Vec<_>>()[..] else { bail!("it is not three words") };
+    let cell = |cell: &str| -> Result<[usize; 2]> {
+        let (row, cell) = cell.split_once('.').context("a row without a cell")?;
+        Ok([row.parse()?, cell.parse()?])
+    };
+    Ok(Change::Rest { table: table.to_string(), from: cell(from)?, of: cell(of)? })
 }
 
 /// `377 32 1.1 2.1 / - 2.2`

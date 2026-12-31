@@ -84,7 +84,7 @@ theorem encodings_agree :
         other.unicode.any fun number =>
           character.glyph == some (String.singleton (Char.ofNat number)) || shown.contains (number, character.glyph))
       ∧ ∀ other ∈ Gen.pdfDocEncoding,
-        other.note.isSome || other.name == some "Undefined" || Gen.latinCharacters.any (·.pdfDoc == some other.code) := by
+        other.note.isSome || other.unicode.isNone || Gen.latinCharacters.any (·.pdfDoc == some other.code) := by
   decide +kernel
 
 /-- spec 070 FR3: the size of an item is that of a number of bits, or stands in an item that there is (F.4). -/

@@ -189,8 +189,7 @@ fn read(parts: &[Part], notes: &[Note], errata: &str) -> anyhow::Result<Text> {
     Text::of(pdf(parts, notes), &Names::small(), errata, made)
 }
 
-const NO_ERRATA: &str =
-    "[no structure]\n[other heads]\n[torn rows]\n[new paragraphs]\n[goes on]\n[corrections]\n[remarks]\n";
+const NO_ERRATA: &str = "[no structure]\n[other heads]\n[torn rows]\n[torn cells]\n[new paragraphs]\n[goes on]\n[corrections]\n[remarks]\n";
 
 fn small() -> Vec<Part> {
     vec![
@@ -284,7 +283,8 @@ fn corrections_are_in_what_is_read() {
             is_remark: true,
         },
     ];
-    let errata = "[no structure]\n[other heads]\n[torn rows]\n[new paragraphs]\n[goes on]\n[corrections]\n504 lines from 2\n[remarks]\n506 row of 1 behind Side\n";
+    let errata = NO_ERRATA.replace("[corrections]\n", "[corrections]\n504 lines from 2\n");
+    let errata = &errata.replace("[remarks]\n", "[remarks]\n506 row of 1 behind Side\n");
     let text = read(&small(), &notes, errata).unwrap();
     let told = told(&text, "1");
     assert_eq!(told.len(), 4);
@@ -298,27 +298,41 @@ fn corrections_are_in_what_is_read() {
     assert!(why.contains("506"), "{why}");
 }
 
-/// spec 070 FR3: a row that the file has as one can be several, a paragraph can be two, and a table without a caption is named by its clause.
+/// spec 070 FR3: a row that the file has as one can be several, a paragraph can be two, two cells can be one, and a table without a caption is
+/// named by its clause.
 #[test]
 fn tables_are_put_right() {
     let mut parts = small();
     parts.extend([
         Part::Heading("7.3 Sides"),
         Part::Paragraph("Table 3 - Names of sides"),
-        Part::Table(vec![vec!["Name", "Number"], vec!["A\nB", "one\ntwo of (them) Not more."]]),
+        Part::Table(vec![
+            vec!["Name", "Number"],
+            vec!["A\nB", "one\ntwo of (them) Not more."],
+            vec!["Up and", "three"],
+            vec!["down\nAlso", "four"],
+        ]),
         Part::Heading("7.4 Others"),
         Part::Table(vec![vec!["x", "y"], vec!["1", "2"]]),
     ]);
     let errata = NO_ERRATA.replace("[torn rows]\n", "[torn rows]\n3 1 1.1 2.1 / 1.2 2.2\n");
+    let errata = errata.replace("[torn cells]\n", "[torn cells]\n3 4.1 3.1\n");
     let errata = errata.replace("[new paragraphs]\n", "[new paragraphs]\n3:2.2.1:6\n");
     let text = Text::of(pdf(&parts, &[]), &Names::small(), &errata, made).unwrap();
     let numbers: Vec<&str> = text.whole.tables.iter().map(|table| table.number.as_str()).collect();
     assert_eq!(numbers, ["1", "2", "3", "7.4/1"]);
     let rows = text.whole.tables[2].rows.iter().map(|row| row.iter().map(Cell::text).collect::<Vec<_>>());
-    assert_eq!(rows.collect::<Vec<_>>(), [["A", "one"], ["B", "two of (them)\nNot more."]]);
-    let nowhere = errata.replace("3:2.2.1:6", "3:2.2.1:60");
-    let why = Text::of(pdf(&parts, &[]), &Names::small(), &nowhere, made).err().unwrap().to_string();
-    assert!(why.contains("no such word"), "{why}");
+    assert_eq!(
+        rows.collect::<Vec<_>>(),
+        [["A", "one"], ["B", "two of (them)\nNot more."], ["Up and down\nAlso", "three"], ["", "four"]]
+    );
+    for (line, wrong, why) in
+        [("3:2.2.1:6", "3:2.2.1:60", "no such word"), ("3 4.1 3.1", "3 4.1 3.4", "no such cell")]
+    {
+        let nowhere = errata.replace(line, wrong);
+        let said = Text::of(pdf(&parts, &[]), &Names::small(), &nowhere, made).err().unwrap().to_string();
+        assert!(said.contains(why), "{said}");
+    }
 }
 
 /// spec 070 FR3: a table that is there twice stops the reader, and so do words between the parentheses that no phrase has.

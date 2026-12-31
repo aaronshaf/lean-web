@@ -24,27 +24,27 @@ deriving Repr, DecidableEq, Inhabited
 namespace Level
 
 /-- The categories that a box allows. -/
-def allowed : Level → List String
-  | page => ["General graphics state", "Special graphics state", "Colour", "Text state", "Marked-content", "Compatibility"]
-  | path => ["Path construction"]
+def allowed : Level → List Category
+  | page => [.generalState, .specialState, .color, .textState, .markedContent, .compatibility]
+  | path => [.pathConstruction]
   | clippingPath => []
-  | text => ["General graphics state", "Colour", "Text state", "Text showing", "Text positioning", "Marked-content", "Compatibility"]
+  | text => [.generalState, .color, .textState, .textShowing, .textPosition, .markedContent, .compatibility]
 
-def isIn (operator category : String) : Bool := Gen.operatorCategories.any fun one =>
-  one.name == category && one.operators.contains operator
+def isIn (operator : String) (category : Category) : Bool := Gen.operatorCategories.any fun one =>
+  one.category = category && one.operators.contains operator
 
 /-- The box after an operator, or nothing where it can't stand (8.5.2.1, 0xa719a0dc; 9.4.2, 0xd6fa49a0; 9.4.3, 0xb7a2e802; table 105,
 0xf924239b). `d0` and `d1` are for the beginning of a glyph (9.6.4, 0xf4d1ca6d). `q` and `Q` can stand in a text object, too, as the
 corrections say. -/
 def after (level : Level) (operator : String) : Option Level :=
-  let isPainting := isIn operator "Path painting"
+  let isPainting := isIn operator .pathPainting
   match level with
   | page =>
     if operator == "m" || operator == "re" then some path
     else if operator == "BT" then some text
     else if ["sh", "Do", "BI", "d0", "d1"].contains operator || page.allowed.any (isIn operator) then some page
     else none
-  | path => if isPainting then some page else if isIn operator "Clipping paths" then some clippingPath
+  | path => if isPainting then some page else if isIn operator .clippingPath then some clippingPath
     else if path.allowed.any (isIn operator) then some path else none
   | clippingPath => if isPainting then some page else none
   | text => if operator == "ET" then some page else if ["q", "Q"].contains operator || text.allowed.any (isIn operator) then some text

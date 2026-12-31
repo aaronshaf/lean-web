@@ -239,16 +239,15 @@ inductive Level where
 deriving Repr, DecidableEq, Inhabited
 
 def levelOf (type : String) (above : List String) : Level :=
-  let category (type : String) : String := if (headingLevel? type).isSome then "Block"
-    else ((standardTypes.find? (·.name == type)).map (·.category)).getD
-        (if ["Quote", "Note", "Reference", "BibEntry", "Code"].contains type then "Inline" else "Grouping")
+  let levels : List StandardLevel := if (headingLevel? type).isSome then [.block]
+    else ((standardTypes.find? (·.name == type)).map (·.levels)).getD
+      (if ["Quote", "Note", "Reference", "BibEntry", "Code"].contains type then [.inline] else [.grouping])
   let blocks := ["P", "H", "Title", "Sub", "Lbl", "LBody", "TH", "TD", "Caption"]
   let isInBlock := above.any fun one => blocks.contains one || (headingLevel? one).isSome
-  let has (part : String) : Bool := ((category type).splitOn part).length > 1
-  if has "Document" then .document
-  else if has "Inline" && isInBlock then .inline
-  else if has "Block" || (has "Inline" && !isInBlock) then .block
-  else if has "Grouping" then .grouping
+  if .document ∈ levels then .document
+  else if .inline ∈ levels && isInBlock then .inline
+  else if .block ∈ levels || .inline ∈ levels then .block
+  else if .grouping ∈ levels then .grouping
   else .inner
 
 /-- The elements in an element for who makes another document of it (table 365: 0x07b9f7fa, 0x6ce02ddd): a `NonStruct` says nothing, so its
@@ -298,8 +297,8 @@ def Tree.problems (tree : Tree) : List (Element × List String) :=
   tree.all.filterMap fun (element, above) =>
     let name (element : Element) : String := (tree.role element).1
     let (own, outer) := (name element, above.map name)
-    let kids := element.kids.map fun | .inl kid => name kid | .inr _ => "content item"
-    let plain := kids.filter (· != "content item")
+    let kids := element.kids.map fun | .inl kid => name kid | .inr _ => contentItem
+    let plain := kids.filter (· != contentItem)
     let isGrouping := [Level.document, .grouping].contains (levelOf own outer) || plain.any fun kid => levelOf kid [] == .grouping
     let wrong := kids.eraseDups.filter fun kid => (tree.role element).2 == .newer && !canHave own outer kid (kids.count kid) isGrouping
     let unknown := if tree.isTagged && !isStandard (tree.role element).2 own then [own] else []

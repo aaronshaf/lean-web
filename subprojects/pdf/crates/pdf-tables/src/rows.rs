@@ -2,7 +2,8 @@
 //! numbers with what each means. `rows.txt` says what the columns of each are, and a row is a term of the type that it names there.
 //!
 //! Each cell is printed back from what was read of it, and has to have the same letters. Three kinds of columns say their own words there: those
-//! that nobody reads (`picture`), objects, whose reader takes nothing else, and sentences, which stand here as numbers.
+//! that nobody reads (`picture`), objects, whose reader takes nothing else, and words, which stand here as numbers. Only what a file has too, such
+//! as names, and signs go into Lean as they are: the words of the text may not be passed on (spec 003 FR14).
 
 use std::collections::BTreeSet;
 
@@ -10,6 +11,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use pdf_text::structure::{Letter, Script};
 
 use crate::entries::{Reference, in_parentheses, of_a_cell, references, said, sentences};
+use crate::formulas::formula;
 use crate::phrases::{Phrases, Reading, decimal, object, string};
 use crate::text::{Cell, Form as Kind, Paragraph, Table};
 use crate::words::{Word, print, words as words_of};
@@ -196,11 +198,13 @@ pub fn rows(table: &Table, form: &Form, phrases: &Phrases) -> Result<Vec<Row>> {
     for mut cells in lines(table, form)? {
         let shown = cells.iter().map(Cell::text).collect::<Vec<_>>().join(" | ");
         let at = || format!("table {}, `{shown}`", table.number);
+        // A head or a heading is known by the number of its words.
+        let number = |cell: &Cell| said(&of_a_cell(cell).concat());
         if form.options.contains("turned") {
-            heading = cells.pop().map(|cell| cell.text());
+            heading = cells.pop().map(|cell| number(&cell));
         } else if form.heading.is_some() && cells.len() == 1 {
             ensure!(!is_new, "{}: nothing is below the heading before it", at());
-            (heading, is_new) = (Some(cells[0].text()), true);
+            (heading, is_new) = (Some(number(&cells[0])), true);
             continue;
         }
         is_new = false;
@@ -220,7 +224,7 @@ pub fn rows(table: &Table, form: &Form, phrases: &Phrases) -> Result<Vec<Row>> {
             }
         }
         if let (Some(field), Some(heading)) = (form.heading, &heading) {
-            row.field(field, string(heading))?;
+            row.field(field, heading.clone())?;
         }
         found.push(row);
     }
@@ -280,7 +284,7 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
     let text = print(&words);
     let field = column.field;
     // What a character looks like can be a dash itself.
-    let is_nothing = text.is_empty() || column.kind != "text" && matches!(text.as_str(), "—" | "–");
+    let is_nothing = text.is_empty() || column.kind != "sign" && matches!(text.as_str(), "—" | "–");
     let optional = |term: String| if column.may_be_empty { format!("some {term}") } else { term };
     if is_nothing && column.may_be_empty {
         row.say(&text);
@@ -288,6 +292,24 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
     }
     match column.kind {
         "picture" => row.say_words(&words),
+        // The first paragraph, and sentences behind it.
+        "sign" | "said" => {
+            let first = paragraphs.first().context("no words")?;
+            let sign: String = first.iter().map(|word| word.text.as_str()).collect();
+            let term = if column.kind == "sign" { string(&sign) } else { said(first) };
+            row.say(&sign);
+            row.field(field, optional(term))?;
+            paragraphs[1..].iter().for_each(|rest| sentences_of(rest, row));
+        }
+        "category" | "levels" | "elements" => {
+            let reading = phrases.whole(column.kind, &words)?;
+            let reading = reading.with_context(|| format!("no phrase of `{}` has `{text}`", column.kind))?;
+            reading.words.iter().for_each(|word| row.say(word));
+            match column.kind {
+                "category" => row.field(field, reading.term)?,
+                _ => row.list(field, crate::entries::terms(&reading.term))?,
+            }
+        }
         "name" => {
             // A number above the line is the one of a note below the table.
             let is_above = |letter: &&Letter| letter.script == Script::Above;
@@ -316,44 +338,54 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
             }
             row.field(field, optional(string(&name)))?;
         }
-        "text" => {
-            let first = print(paragraphs.first().context("no text")?);
-            row.say(&first);
-            row.field(field, optional(string(&first)))?;
-            paragraphs[1..].iter().for_each(|rest| sentences_of(rest, row));
-        }
         "titled" => {
             let from = words.iter().position(|word| word.text == "(").unwrap_or(words.len());
             if from > 0 {
-                let name = print(&words[..from]);
-                row.say(&name);
-                row.field("name", optional(string(&name)))?;
+                row.say_words(&words[..from]);
+                row.field("name", format!("some {}", said(&words[..from])))?;
             }
             if let Some((alias, rest)) = in_parentheses(&words[from..]) {
                 ensure!(rest.is_empty(), "`{}` stands behind the names", print(rest));
-                let alias = print(alias);
-                row.say(&format!("({alias})"));
-                row.field("alias", format!("some {}", string(&alias)))?;
+                row.say(&format!("({})", print(alias)));
+                row.field("alias", format!("some {}", said(alias)))?;
             }
         }
         // `A SIGN (0Ah) (AS)`
         "coded" => match words.iter().position(|word| word.text == "(") {
             Some(from) => {
-                let name = print(&words[..from]);
                 let (code, rest) = in_parentheses(&words[from..]).context("a parenthesis without an end")?;
                 let digits = print(code).strip_suffix('h').map(str::to_string).context("no number")?;
                 let code = u32::from_str_radix(&digits, 16)?;
-                row.say(&format!("{name}({code:02X}h)"));
-                row.field("name", format!("some {}", string(&name)))?;
+                row.say(&format!("{}({code:02X}h)", print(&words[..from])));
+                row.field("name", format!("some {}", said(&words[..from])))?;
                 row.field("code", format!("some {code}"))?;
                 if let Some((alias, rest)) = in_parentheses(rest) {
                     ensure!(rest.is_empty(), "`{}` stands behind the names", print(rest));
                     row.say(&format!("({})", print(alias)));
-                    row.field("alias", format!("some {}", string(&print(alias))))?;
+                    row.field("alias", format!("some {}", said(alias)))?;
                 }
             }
             None => sentences_of(&words, row),
         },
+        // `2.x.y.z`: only the first number says something.
+        "version" => {
+            let number = text.strip_suffix(".x.y.z").context("no version")?.parse::<u32>()?;
+            row.say(&format!("{number}.x.y.z"));
+            row.field(field, number.to_string())?;
+        }
+        // `\0 (0x5c 0x30)`: some characters, and then their bytes.
+        "bytes" => {
+            let from = words.iter().position(|word| word.text == "(").context("no bytes")?;
+            let shown: String = words[..from].iter().map(|word| word.text.as_str()).collect();
+            let (inside, rest) = in_parentheses(&words[from..]).context("a parenthesis without an end")?;
+            ensure!(rest.is_empty(), "`{}` stands behind the bytes", print(rest));
+            let byte = |word: &Word| u8::from_str_radix(word.text.strip_prefix("0x")?, 16).ok();
+            let bytes: Option<Vec<u8>> = inside.iter().map(byte).collect();
+            ensure!(bytes.as_deref() == Some(shown.as_bytes()), "`{text}` has other bytes");
+            let bytes: Vec<String> = shown.bytes().map(|byte| format!("{byte:#04x}")).collect();
+            row.say(&format!("{shown}({})", bytes.concat()));
+            row.list(field, bytes)?;
+        }
         "words" => {
             let items = several(&words);
             row.say(&items.concat());
@@ -479,7 +511,7 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
             let program: Vec<String> =
                 paragraphs[from..].concat().into_iter().map(|word| word.text).collect();
             row.say(&program.concat());
-            row.list(field, strings(&program))?;
+            row.field("formula", formula(&program)?)?;
         }
         "destination" => {
             let [open, page, name, parameters @ .., close] = words.as_slice() else {
@@ -538,7 +570,8 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
             while let Some((name, after)) = rest.split_once(" ('") {
                 let (signature, after) = after.split_once("')").context("a signature without an end")?;
                 row.say(&format!("{name}('{signature}')"));
-                found.push(format!("({}, {})", string(name.trim()), string(signature)));
+                let name = Word { text: name.trim().to_string(), ..Word::default() };
+                found.push(format!("({}, {})", said(&[name]), string(signature)));
                 rest = after;
             }
             ensure!(rest.trim().is_empty() && !found.is_empty(), "`{rest}` is no signature");
@@ -568,20 +601,21 @@ fn cell(column: &Column, cell: &Cell, phrases: &Phrases, row: &mut Row) -> Resul
             let mut names: Vec<String> = Vec::new();
             let mut rest = &words[..];
             while !rest.is_empty() {
-                // Only one of them has two words.
+                // One of them has two words, and is no name of PDF: its term says what stands for it.
                 let two = phrases.beginning("element", rest);
                 let length = two.first().map_or(1, |reading| reading.length);
-                names.push(print(&rest[..length]));
+                let own: String = rest[..length].iter().map(|word| word.text.as_str()).collect();
+                row.say(&own);
+                names.push(two.first().map_or_else(|| string(&own), |reading| reading.term.clone()));
                 rest = &rest[length..];
             }
-            row.say(&names.concat());
             let times = std::mem::take(&mut row.times);
             ensure!(times.len() == names.len(), "{} names, and {} times", names.len(), times.len());
             let pair = |(name, times): (&String, &Vec<Word>)| {
                 let reading = phrases.whole("occurrence", times)?;
                 let reading =
                     reading.with_context(|| format!("nobody knows how often `{}` is", print(times)))?;
-                Ok(format!("({}, {})", string(name), reading.term))
+                Ok(format!("({name}, {})", reading.term))
             };
             row.list(field, names.iter().zip(&times).map(pair).collect::<Result<_>>()?)?;
         }
@@ -773,21 +807,40 @@ mod tests {
     #[test]
     fn rows_are_terms() {
         let read = |line, row: &[&str]| read(line, &[], &[row]).unwrap().remove(0);
+        let number = |text: &str| said(&words_of(&letters(text)));
         assert_eq!(
             read(
-                "9 a Character text:glyph? decimal:code hex:code octal:code titled",
-                &["", "9", "09", "011", "TAB (HT)"]
+                "9 a Sign sign:glyph? decimal:code hex:code octal:code titled",
+                &["", "9", "09", "011", "A TAB (HT)"]
             ),
-            "code := 9, name := \"TAB\", alias := some \"HT\""
+            format!("code := 9, name := some {}, alias := some {}", number("A TAB"), number("HT"))
         );
         assert_eq!(
-            read("9 a Sequence text:sequence coded", &["#", "A SIGN (0Ah) (AS)"]),
-            "sequence := \"#\", name := some \"A SIGN\", code := some 10, alias := some \"AS\""
+            read("9 a Sequence sign:sequence coded", &["#", "A SIGN (0Ah) (AS)"]),
+            format!(
+                "sequence := \"#\", name := some {}, code := some 10, alias := some {}",
+                number("A SIGN"),
+                number("AS")
+            )
         );
-        let number = said(&words_of(&letters("Any sign.")));
         assert_eq!(
-            read("9 a Sequence text:sequence coded", &["#a", "Any sign."]),
-            format!("sequence := \"#a\", prose := [{number}]")
+            read("9 a Sequence sign:sequence coded", &["#a", "Any sign."]),
+            format!("sequence := \"#a\", prose := [{}]", number("Any sign."))
+        );
+        assert_eq!(
+            read(
+                "9 a Escape said:character version:number bytes:escape",
+                &["a dot", "4.x.y.z", "#p (0x23 0x70)"]
+            ),
+            format!("character := {}, number := 4, escape := [0x23, 0x70]", number("a dot"))
+        );
+        assert_eq!(
+            read("9 a Place name levels", &["A", "Up there or Down"]),
+            "name := \"A\", levels := [.high, .low]"
+        );
+        assert_eq!(
+            read("9 a Function name program", &["A", "y / { exch pop }"]),
+            format!("name := \"A\", formula := .ok .y, prose := [{}]", number("y"))
         );
         assert_eq!(
             read("9 a Flag bits name? prose", &["3 - 5", "Ab c", "(from 1.4 on) One. Two."]),
@@ -814,7 +867,7 @@ mod tests {
                 "9 a Place name times:in zipped:in list:marks",
                 &["A", "often [x]", "piece of it B", "x, y z"]
             ),
-            "name := \"A\", in := [(\"piece of it\", .any), (\"B\", .inA)], marks := [\"x\", \"y z\"]"
+            "name := \"A\", in := [(aPiece, .any), (\"B\", .inA)], marks := [\"x\", \"y z\"]"
         );
         assert_eq!(
             read(
@@ -823,8 +876,10 @@ mod tests {
             ),
             format!(
                 "name := \"Ab\", parameters := [\"x\", \"y\"], flag := 2, data := [\"x1\", \"y1\", \"x2\"], \
-                 values := [(\"one\", \"abcd\"), (\"two\", \"RG \")], prose := [{}]",
-                said(&words_of(&letters("Nothing.")))
+                 values := [({}, \"abcd\"), ({}, \"RG \")], prose := [{}]",
+                number("one"),
+                number("two"),
+                number("Nothing.")
             )
         );
     }
@@ -892,9 +947,10 @@ mod tests {
     #[test]
     fn tables_have_their_shapes() {
         let read = |line, head: &[&str], rows: &[&[&str]]| read(line, head, rows).unwrap();
+        let number = |text: &str| said(&words_of(&letters(text)));
         assert_eq!(
             read(
-                "9 a Place text:kind^ name",
+                "9 a Place name:kind^ name",
                 &["K", "N"],
                 &[&["one", "A"], &["", "B"], &["", ""], &["two", "C"]]
             ),
@@ -916,13 +972,17 @@ mod tests {
             read(
                 "9 a Place name decimal:code heading:kind",
                 &[],
-                &[&["First"], &["A", "1"], &["Second"], &["B", "2"]]
+                &[&["First"], &["A", "1"], &["Second one"], &["B", "2"]]
             ),
-            ["name := \"A\", code := 1, kind := \"First\"", "name := \"B\", code := 2, kind := \"Second\""]
+            [
+                format!("name := \"A\", code := 1, kind := {}", number("First")),
+                format!("name := \"B\", code := 2, kind := {}", number("Second one"))
+            ]
         );
         assert_eq!(
             read("9 a Place name turned:kind", &["X", "Y"], &[&["A", "B"], &["", "C"]]),
-            ["name := \"A\", kind := \"X\"", "name := \"B\", kind := \"Y\"", "name := \"C\", kind := \"Y\""]
+            [("A", "X"), ("B", "Y"), ("C", "Y")]
+                .map(|(name, head)| format!("name := \"{name}\", kind := {}", number(head)))
         );
         let refused =
             |line, head: &[&str], rows: &[&[&str]]| self::read(line, head, rows).unwrap_err().to_string();
@@ -965,6 +1025,11 @@ mod tests {
             ("9 a Place times:in zipped:in", &["often", "A B"][..], "2 names, and 1 times"),
             ("9 a Place times:in zipped:in", &["seldom", "A"][..], "how often"),
             ("9 a Place name wide", &["A", "B"][..], "`wide`"),
+            ("9 a Place levels", &["Sideways"][..], "no phrase of `levels`"),
+            ("9 a Place version:number", &["4.2"][..], "no version"),
+            ("9 a Place bytes:escape", &["#p (0x23 0x71)"][..], "other bytes"),
+            ("9 a Place program", &["pop"][..], "no program"),
+            ("9 a Place text:words", &["any"][..], "`text`"),
         ] {
             let refused = format!("{:#}", read(line, &[], &[row]).unwrap_err());
             assert!(refused.contains(why), "{line}: {refused}");

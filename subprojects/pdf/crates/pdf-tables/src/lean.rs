@@ -113,11 +113,38 @@ fn row(row: &Row, out: &mut String) {
         out.push_str(if i > 0 { ",\n    " } else { "{ " });
         let _ = write!(out, "{name} := ");
         match term {
-            Term::One(term) => out.push_str(term),
+            Term::One(term) => pieces(term, 6, out),
             Term::List(items) => list(items, 6, out),
         }
     }
     out.push_str(" }");
+}
+
+/// A term on one line, or on as many as it needs. It goes on in the next one where it has a space outside of a string.
+fn pieces(term: &str, indent: usize, out: &mut String) {
+    let from = out.rfind('\n').map_or(0, |at| at + 1);
+    let mut column = out[from..].chars().count();
+    let mut is_string = false;
+    let mut piece = String::new();
+    let mut found = Vec::new();
+    for c in term.chars() {
+        is_string ^= c == '"' && !piece.ends_with('\\');
+        if c == ' ' && !is_string { found.push(std::mem::take(&mut piece)) } else { piece.push(c) }
+    }
+    found.push(piece);
+    for (i, piece) in found.iter().enumerate() {
+        let width = piece.chars().count();
+        // A comma can come behind the last one.
+        if i > 0 && column + width + 2 > WIDTH {
+            let _ = write!(out, "\n{}", " ".repeat(indent));
+            column = indent;
+        } else if i > 0 {
+            out.push(' ');
+            column += 1;
+        }
+        out.push_str(piece);
+        column += width;
+    }
 }
 
 fn table(name: &str, table: &Table, entries: &[Entry], out: &mut String) -> Result<()> {
@@ -255,6 +282,13 @@ def Small : Table where
         list(&items, 4, &mut out);
         assert!(out.lines().count() == 3 && out.lines().all(|line| line.chars().count() <= WIDTH), "{out}");
         assert_eq!(out.replace("\n    ", " "), format!("x := [{}]", items.join(", ")));
+        // And so does a term, but not inside of a string.
+        let term = format!("(.of \"a b\" {})", ["(.two .x \"c d\")"; 30].join(" "));
+        let mut out = String::from("x := ");
+        pieces(&term, 4, &mut out);
+        assert!(out.lines().count() == 4 && out.lines().all(|line| line.chars().count() < WIDTH), "{out}");
+        assert!(!out.contains("a\n") && !out.contains("c\n"), "{out}");
+        assert_eq!(out.replace("\n    ", " "), format!("x := {term}"));
     }
 
     /// spec 070 FR3: a table of another form is a list, whose rows stand on one line each where they fit.

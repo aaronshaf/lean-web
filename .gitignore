@@ -3,6 +3,3 @@
 /.lake/
 # Fetched upstreams (spec 003 FR7), or a link to those of another checkout
 /external
-# Generated Lean that is not committed yet (spec 003 FR8), each with why. Its generator writes it on every machine that has its text.
-# Pdf: its strings have words of ISO 32000-2 in other places than its names, and nobody has taken them out yet.
-/subprojects/pdf/lean/Pdf/Gen/

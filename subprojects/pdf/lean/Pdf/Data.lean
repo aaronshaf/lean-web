@@ -5,12 +5,13 @@ import Pdf.Table
 
 Beside its tables of entries the standard has tables of operators, of flags, of characters with their codes, and of names and numbers that
 mean something. `Pdf.Gen` has a list for each, with rows of these types: `Gen.colorOperators`, `Gen.annotationFlags`. What a row says in a
-sentence is in `prose` by its number, as in `Pdf.Table`, and what a sentence says of two rows is in both.
+sentence is in `prose` by its number, as in `Pdf.Table`, and what a sentence says of two rows is in both. A few words that stand in a cell and
+in no file have such a number, too, or are what they mean here: `Category.pathPainting`.
 -/
 
 namespace Pdf
 
-/-- A name of PDF, or a few words, that the text says something of. -/
+/-- A name of PDF, or a sign, that the text says something of. -/
 structure Named where
   name : String
   /-- What stands in parentheses before it says more: the version that it came with. -/
@@ -22,6 +23,14 @@ deriving Inhabited
 /-- The same for a number: of a style, of a mode, of a type. -/
 structure Numbered where
   number : Nat
+  needs : List Need := []
+  refers : List Reference := []
+  prose : List Nat := []
+deriving Inhabited
+
+/-- The same for a few words, by the number of these. -/
+structure Worded where
+  words : Nat
   needs : List Need := []
   refers : List Reference := []
   prose : List Nat := []
@@ -39,10 +48,10 @@ deriving Inhabited
 /-- What stands for a character in a literal string (table 3): `\n`. -/
 structure EscapeSequence where
   sequence : String
-  /-- The character; nothing for `\ddd`, which has its number itself. -/
-  name : Option String := none
+  /-- What the character is called, by numbers; nothing for `\ddd`, which has its number itself. -/
+  name : Option Nat := none
   code : Option Nat := none
-  alias : Option String := none
+  alias : Option Nat := none
   prose : List Nat := []
 deriving Inhabited
 
@@ -61,8 +70,31 @@ structure ContentOperator extends Named where
 deriving Inhabited
 
 /-- What some operators have in common (table 50). -/
-structure OperatorCategory extends Named where
+inductive Category where
+  | generalState
+  | specialState
+  | pathConstruction
+  | pathPainting
+  | clippingPath
+  | textObject
+  | textState
+  | textPosition
+  | textShowing
+  | type3Font
+  | color
+  | shading
+  | inlineImage
+  | xobject
+  | markedContent
+  | compatibility
+deriving Repr, DecidableEq, Inhabited
+
+/-- The operators of a category (table 50). -/
+structure OperatorCategory where
+  category : Category
   operators : List String
+  refers : List Reference := []
+  prose : List Nat := []
 deriving Inhabited
 
 /-- An operator of a function of type 4 (annex B): what it takes from the stack and what it leaves there, the top at the end. -/
@@ -77,9 +109,16 @@ deriving Inhabited
 structure Character where
   glyph : Option String := none
   name : String
-  /-- Another name: `HT` for the horizontal tab. -/
-  alias : Option String := none
   code : Nat
+  prose : List Nat := []
+deriving Inhabited
+
+/-- One that says something in a file, with what it is called by the numbers of these words (tables 1 and 2). -/
+structure Sign where
+  glyph : Option String := none
+  code : Nat
+  name : Option Nat := none
+  alias : Option Nat := none
   prose : List Nat := []
 deriving Inhabited
 
@@ -95,22 +134,23 @@ structure LatinCharacter where
   footnote : Option Nat := none
 deriving Inhabited
 
-/-- What a code is in PDFDocEncoding (D.3). -/
+/-- What a code is in PDFDocEncoding (D.3). What a character is called, and its other name, stand by their numbers. -/
 structure PdfDocCharacter where
   code : Nat
   glyph : Option String := none
   unicode : Option Nat := none
-  name : Option String := none
-  alias : Option String := none
+  name : Option Nat := none
+  alias : Option Nat := none
   /-- `U`: no character has the code. `SR`: XML can need another way to write it. -/
   note : Option String := none
 deriving Inhabited
 
-/-- A character that a name in a content set does not have as it is (14.10.3.4). -/
+/-- A character that a name in a content set does not have as it is (14.10.3.4): what it is called, by its number, and the bytes that stand for
+it. -/
 structure WebCaptureEscape where
-  character : String
+  character : Nat
   code : Nat
-  escape : String
+  escape : List UInt8
 deriving Inhabited
 
 /-! ## Files -/
@@ -139,18 +179,19 @@ deriving Inhabited
 /-! ## Color and images -/
 
 /-- A parameter of the graphics state (8.4.1). -/
-structure Parameter extends Named where
+structure Parameter extends Worded where
   kinds : List Kind
 deriving Inhabited
 
+/-- A color space with the family that it is of: the number of what stands above it in table 61. -/
 structure ColorSpaceFamily extends Named where
-  family : String
+  family : Nat
 deriving Inhabited
 
-/-- What a field of an ICC profile's header can be: the names that ICC gives the values, and their four letters. -/
+/-- What a field of an ICC profile's header can be: the names that ICC gives the values, by their numbers, and their four letters. -/
 structure IccField where
   name : String
-  values : List (String × String)
+  values : List (Nat × String)
 deriving Inhabited
 
 /-- An array for each color space; none where only a sentence says which one. -/
@@ -174,20 +215,32 @@ structure Abbreviation where
   prose : List Nat := []
 deriving Inhabited
 
-/-- A function with a name (10.6.3), as one of type 4. -/
+/-- What a program of a spot function computes of its two numbers, as the operators of annex B with what each of them takes. -/
+inductive Formula where
+  | x
+  | y
+  | number (value : Rat)
+  | one (operator : String) (a : Formula)
+  | two (operator : String) (a b : Formula)
+  /-- The first one where the condition is true, and the second one where it is not. -/
+  | choice (condition first second : Formula)
+deriving Repr, DecidableEq, Inhabited
+
+/-- A function with a name (10.6.3), or the place in its program of a word that is no operator. -/
 structure SpotFunction extends Named where
-  program : List String
+  formula : Except Nat Formula
 deriving Inhabited
 
 /-! ## Fonts -/
 
+/-- A type of fonts with what it is one of: the number of these words. -/
 structure FontType extends Named where
-  kind : String
+  kind : Nat
 deriving Inhabited
 
 structure CMapName extends Named where
-  /-- Whose characters it is for. -/
-  characters : String
+  /-- Whose characters it is for: the number of the heading above it. -/
+  characters : Nat
 deriving Inhabited
 
 structure CharacterCollection where
@@ -239,13 +292,42 @@ deriving Inhabited
 
 /-! ## The structure of a document -/
 
+/-- How an element of a standard type stands in a document (tables 364 to 375, second column). -/
+inductive StandardLevel where
+  | document
+  | grouping
+  | block
+  | inline
+  /-- Only in one of this type. -/
+  | inside (type : String)
+deriving Repr, DecidableEq, Inhabited
+
 structure StructureType extends Named where
-  category : String
+  /-- One or several, of which the elements around it decide (14.8.4.1, 0x3704476f). -/
+  levels : List StandardLevel
 deriving Inhabited
 
+/-- Which elements a layout attribute is for (table 377). -/
+inductive Owners where
+  | any
+  | grouping
+  | block
+  /-- Blocks with text. -/
+  | blockWithText
+  /-- Blocks that have something of a line in them. -/
+  | blockWithInline
+  /-- Blocks with content, at any depth. -/
+  | blockWithContent
+  | inline
+  /-- What stands in a line, but with `Placement` other than `Inline`. -/
+  | inlinePlaced
+  /-- All with text whose lines go down or up. -/
+  | withVerticalText
+  | type (name : String)
+deriving Repr, DecidableEq, Inhabited
+
 structure LayoutAttribute extends Named where
-  /-- What it is for. -/
-  elements : String
+  elements : List Owners
   isInheritable : Bool
 deriving Inhabited
 
@@ -267,6 +349,10 @@ inductive Occurrence where
   /-- `[b]`: as a part of a warichu. -/
   | inWarichu
 deriving DecidableEq, Repr, Inhabited
+
+/-- What stands in annex L for a piece of the content itself. No name of PDF has this character (7.3.5, 0xb082f4f1), so no element is called
+so. -/
+def contentItem : String := "\x00"
 
 /-- What an element can have in it, and what it can be in (table L.2). What is not here it cannot (annex L, 0xbf127458). -/
 structure StructureRelation where

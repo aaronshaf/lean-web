@@ -179,7 +179,8 @@ Table 65: 0x0762bfa5, 0x3b885a2c, 0xd612eddd, 0x87bad705. -/
 def iccComponents? (profile : ByteArray) : Option Nat := do
   let word (at' : Nat) := text (profile.extract at' (at' + 4)).toList
   let has (field value : String) := Gen.iccFields.any fun one => one.name == field && one.values.any (·.2 == value)
-  guard ((profile[8]? == some 2 || profile[8]? == some 4) && has "deviceClass" (word 12) && has "colorSpace" (word 16))
+  let version ← profile[8]?
+  guard (Gen.iccVersions.any (·.number = version.toNat) && has "deviceClass" (word 12) && has "colorSpace" (word 16))
   match word 16 with
   | "GRAY" => some 1
   | "RGB " | "Lab " => some 3

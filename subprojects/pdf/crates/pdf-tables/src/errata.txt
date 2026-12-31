@@ -18,6 +18,11 @@
 [torn rows]
 377 32 1.1 2.1 3.1 4.1 / - 3.2 4.2 4.1
 
+# Cells that a page cuts in two: the row and the cell where the rest stands in the file, and those that it is the rest of. The row where it
+# stood has an empty cell then, which says the same as the one above it.
+[torn cells]
+377 24.1 22.1
+
 # Sentences that begin right behind another one, with nothing between them that says so: the table, and the row, the cell, the paragraph and the
 # word that begins, as in `phrases.txt`. A paragraph of its own begins there.
 [new paragraphs]

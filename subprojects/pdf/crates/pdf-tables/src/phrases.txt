@@ -954,5 +954,87 @@ false -- it is not
 
 # The one name of two words in table L.2.
 [element]
-. -- a piece of the content itself
+contentItem -- a piece of the content itself
   @87:16.3.1:9-10 #a82dd3b6
+
+# What some operators have in common (table 50).
+[category]
+.generalState -- how all that comes is painted
+  @50:1.1.1:1-3 #5ec14d40
+.specialState -- where it is painted
+  @50:2.1.1:1-3 #29213f6b
+.pathConstruction -- the parts of a path
+  @50:3.1.1:1-2 #51a512e1
+.pathPainting -- what a path ends with
+  @50:4.1.1:1-2 #5b12e0ed
+.clippingPath -- a path outside of which nothing is painted
+  @50:5.1.1:1-2 #990905f7
+.textObject -- the beginning and the end of a text
+  @50:6.1.1:1-2 #eb8208e0
+.textState -- how a text is set
+  @50:7.1.1:1-2 #47f065d3
+.textPosition -- where the next glyph stands
+  @50:8.1.1:1-2 #3e32eb2a
+.textShowing -- the glyphs
+  @50:9.1.1:1-2 #12a60c03
+.type3Font -- the width of a glyph that is a content stream
+  @50:10.1.1:1-3 #6b67d70c
+.color -- colors and their spaces
+  @34:2.3.1:46 #c32c0e49
+.shading -- a shading alone
+  @50:12.1.1:1-2 #3c54460a
+.inlineImage -- an image that stands in the content
+  @50:13.1.1:1-2 #3c5446b7
+.xobject -- an object that another stream has
+  @31:13.3.1:42 #0a392bf9
+.markedContent -- a part with a name
+  @50:15.1.1:1 #a9ad7b04
+.compatibility -- a part in which unknown operators are allowed
+  @17:4.3.1:62 #7ab83555
+
+# How an element stands in a document (tables 364 to 375, the second column): in one way or in several.
+[levels]
+$a -- one alone
+  $a:level
+$a, $b -- one, and those behind it
+  @366:4.2.1:1-3 $a:level=1 $b:level=3 #19fb4d19
+  $a:level , $b:levels
+
+[level]
+.document -- as a document
+  @15:3.3.1:22 #88a01b46
+.grouping -- around others
+  @365:1.2.1:1 #ea9e6a03
+.block -- as a block
+  @25:2.3.4:52 #5168fe59
+.inline -- in a line
+  @50:13.1.1:1 #4902c501
+(.inside "L") -- in a list only
+  @370:2.2.1:1-8 #55b1332d
+(.inside "LI") -- in an item of a list only
+  @370:3.2.1:1-9 #3d8f377d
+(.inside "Table") -- in a table only
+  @371:2.2.1:1-5 #f9181278
+
+# Which elements a layout attribute is for (table 377, the first column).
+[elements]
+.any -- all of them
+  @377:1.1.1:1-3 #06e3f1b2
+.grouping -- those around others
+  @377:28.1.1:1-2 #e83510c7
+.block, .inlinePlaced -- blocks, and what stands in a line but is not placed there
+  @377:9.1.1:1-9 #7f991c11
+.blockWithText -- blocks with text
+  @377:13.1.1:1-3 #a687259e
+.inline, .blockWithInline, .blockWithContent -- what stands in a line, and blocks that have such elements or content, at any depth
+  @377:22.1.1:1-13 #57eb2918
+.withVerticalText -- those with text that goes down or up
+  @377:31.1.1:1-20 #a47ef5cd
+.type "Figure", .type "Form", .type "Formula", .type "Artifact", .type "Table" -- these five
+  @377:15.1.1:1-11 #74a5d88c
+.type "Figure", .type "Form", .type "Formula", .type "Table", .type "TH", .type "TD" -- these six
+  @377:16.1.1:1-19 #a0959ff5
+.type "TH", .type "TD" -- the cells of a table
+  @377:16.1.1:9-19 #e3c2d5f2
+.type "RB", .type "RT", .type "RP" -- the parts of a ruby
+  @377:32.1.1:1-9 #862e32fc

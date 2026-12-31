@@ -11,7 +11,7 @@ with the formulas beside them at the 441 points where we compared both, and so d
 << /Type /Halftone /HalftoneType 1 /Frequency 60 /Angle 45 /SpotFunction /Diamond >>
 ```
 
-**What the transcription does.** The programs are read from the table as they stand, and nothing is corrected. A halftone that asks for `Diamond` stops at that place with `Wrong.program`, and a name that
+**What the transcription does.** The programs are read from the table as they stand, and nothing is corrected. In `Pdf.Gen` each is a formula of what it computes, and for `Diamond` the place of that word. A halftone that asks for `Diamond` stops at that place with `Wrong.program`, and a name that
 the table does not have gives the halftone of the device, as table 128 asks. `Pdf.HalftoneTest.named_spots_are_those_of_the_table` has both.
 
 **What viewers do.** Nobody has looked yet. A screen needs no halftone, so what a viewer shows of such a file is not expected to depend on it.

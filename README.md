@@ -44,9 +44,6 @@ import Crypto.Hash.Function
 
 To try a file without a project, clone this repository, run `lake build Compression` for the library that you want to look at, and then `lake env lean MyFile.lean`. [docs/building.md](docs/building.md) has the rest.
 
-Two parts don't build from a fresh clone yet: `Pdf`, and in `Crypto` what reads ASN.1 (`Crypto.Asn1` and `Crypto.Ber`), so `lake build Crypto` stops there, while a project that imports the rest of `Crypto` builds. What is
-generated for them from ISO's and the ITU's texts has to lose some of their words first.
-
 | System | Library | What it does today |
 |---|---|---|
 | [JavaScript](lean/Ecma/README.md) | `Run`, `Ecma`, `EcmaEngine` | runs scripts and modules, as the standard says or as V8, SpiderMonkey or JavaScriptCore do |
@@ -63,7 +60,7 @@ generated for them from ISO's and the ITU's texts has to lose some of their word
 | [Network protocols](subprojects/net/README.md) | `Net` | the messages of TLS and DTLS, and the packets and frames of QUIC, HTTP/2, HTTP/3, WebTransport and SCTP, as bytes; the grammars of HTTP's fields, of addresses and of sessions; HTTP/1.1 and HTTP/2 with their fields and the cache, as steps of a client; no keys and no other connection yet |
 | [WebAssembly](subprojects/wasm/README.md) | `Wasm` | modules are read from text or bytes, checked and run, with the standard's definitions and arithmetic; what runs is not proved yet but for reading bytes and the arithmetic |
 | [Media codecs](subprojects/codecs/README.md) | `Codecs` | decodes AV1, VP9 and VP8, each by a program made of its own specification; no other format yet |
-| [PDF](subprojects/pdf/README.md) | `Pdf` | reads and writes PDF files, encrypted ones too; says the color of a page at any point, with its images, transparency and forms, and the text of a document in its order. It draws no whole page yet, and brings no fonts. It needs a copy of the standard that you ask for |
+| [PDF](subprojects/pdf/README.md) | `Pdf` | reads and writes PDF files, encrypted ones too; says the color of a page at any point, with its images, transparency and forms, and the text of a document in its order. It draws no whole page yet, and brings no fonts |
 | [Shaders](subprojects/shaders/README.md) | `Shaders` | parses and checks WGSL modules, and runs compute shaders and render pipelines; GLSL has nothing yet |
 
 Media elements have no code yet.

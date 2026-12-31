@@ -30,18 +30,36 @@ inductive Halftone where
   | each (screens : List (String × Halftone)) (others : Halftone)
 deriving Inhabited
 
+/-- The program that computes a formula, for a stack with `x`, `y` and `above` more items. Each number is taken from its place there. -/
+def Formula.instructions (above : Nat) : Formula → Option (List Calculator.Instruction)
+  | .x => (Calculator.operator? "index").map fun does => [.push (.integer (above + 1)), .operator does]
+  | .y => (Calculator.operator? "index").map fun does => [.push (.integer above), .operator does]
+  | .number value => some [.push (.real value)]
+  | .one name a => do return (← a.instructions above) ++ [.operator (← Calculator.operator? name)]
+  | .two name a b => do return (← a.instructions above) ++ (← b.instructions (above + 1)) ++ [.operator (← Calculator.operator? name)]
+  | .choice condition first second => do
+    return (← condition.instructions above) ++ [.choice (← first.instructions above) (← second.instructions above)]
+
+/-- A formula as a function of type 4 from two numbers up to 1 to one (10.6.3), which leaves neither `x` nor `y` behind. -/
+def Formula.function? (formula : Formula) : Option Function := do
+  let drop ← ["exch", "pop", "exch", "pop"].mapM fun name => (Calculator.operator? name).map Calculator.Instruction.operator
+  return .calculator [(-1, 1), (-1, 1)] [(-1, 1)] ((← formula.instructions 0) ++ drop)
+
 namespace Halftone
 
-/-- The function for the spots by its name (table 126), whose program is that of the table. A name that the table does not have gives
-nothing. One of its programs, that of `Diamond`, has a word that is no operator, and whoever asks for it stops at that place
+def wrong : Stop := .wrong ⟨0, .function⟩
+
+/-- The function for the spots by its name (table 126), which computes what the program in the table does. A name that the table does not have
+gives nothing. One of its programs, that of `Diamond`, has a word that is no operator, and whoever asks for it stops at that place
 (`docs/spec-issues/pdf-diamond-spot-function.md`). -/
 def namedSpot? (name : String) : Except Stop (Option Function) :=
   match Gen.spotFunctions.find? (·.name == name) with
   | none => .ok none
-  | some row =>
-    (Calculator.program (" ".intercalate row.program).toUTF8).map fun program => some (.calculator [(-1, 1), (-1, 1)] [(-1, 1)] program)
-
-def wrong : Stop := .wrong ⟨0, .function⟩
+  | some row => match row.formula with
+    | .error place => .error (.wrong ⟨place, .program⟩)
+    | .ok formula => match formula.function? with
+      | some function => .ok (some function)
+      | none => .error wrong
 
 /-- The function that is an entry `TransferFunction`: `Identity` is none at all (table 128: 0x785302b1, 0xabd98dee). -/
 def readTransfer (place : Place) (object : Option Object) (limits : Limits) : Except Stop (Option Tone) :=

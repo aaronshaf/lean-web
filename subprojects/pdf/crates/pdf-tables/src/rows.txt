@@ -3,8 +3,10 @@
 #
 # A column is a field of that type, with what stands in its cells in front of it where that has another name:
 #   name            a name of PDF, whose letters are one word also where a narrow column breaks it; behind it can stand its version
-#   text            words
-#   titled          words, and another name in parentheses behind them, or only that: the fields `name` and `alias`
+#   sign            a sign, a variable or a short name, whose letters are one word as well
+#   said            words, by their number
+#   category, levels, elements     what words mean, one thing or several, by the part of `phrases.txt` that has this name
+#   titled          words, and others in parentheses behind them, or only these: the fields `name` and `alias`, by their numbers
 #   coded           a character with its number, and another name: the fields `name`, `code` and `alias`; or a sentence
 #   words, list     several, with spaces or with commas between them
 #   names, forms    several names, and several of `words`, each in a paragraph
@@ -15,18 +17,19 @@
 #   kinds, needs, refers, prose     as in the tables of entries
 #   sentences       sentences by their numbers, for a field of their own
 #   picture         what a picture shows: its letters say nothing
-#   program, destination, size, flag, data, signatures, times, zipped, lights     what only one or two tables have: `rows.rs` says what
+#   version, bytes, program, destination, size, flag, data, signatures, times, zipped, lights     what only one or two tables have: `rows.rs`
+#                   says what
 # `^` behind a column: an empty cell has what the one above it has. `?`: it can be empty, or a dash.
 #
 # At the end of a line: `beside` for a table whose rows stand beside each other, `headless` for one whose first row is no head, `heads` for one
-# that has its second head again among its rows, `heading` for one with rows of a single cell, which is a field of those below it, `turned` for
-# one whose heads are such a field of the cells below them, `example` for one that only shows something, and `open` for one that is to be read
-# with its clause.
+# that has its second head again among its rows, `heading` for one with rows of a single cell, whose number is a field of those below it,
+# `turned` for one whose heads are such a field of the cells below them, `example` for one that only shows something, and `open` for one that is
+# to be read with its clause.
 
 [Syntax]
-1 whiteSpaceCharacters Character decimal:code hex:code octal:code titled
-2 delimiterCharacters Character text:glyph? decimal:code hex:code octal:code text:name
-3 escapeSequences EscapeSequence text:sequence coded
+1 whiteSpaceCharacters Sign decimal:code hex:code octal:code titled
+2 delimiterCharacters Sign sign:glyph? decimal:code hex:code octal:code said:name?
+3 escapeSequences EscapeSequence sign:sequence coded
 4 namesInFiles example
 6 standardFilters Filter name yes:hasParameters prose
 7 lzwSequence example
@@ -36,7 +39,7 @@
 22 standardPermissions Flag bits prose
 24 publicKeyPermissions Flag bits prose
 26 standardCryptFilters Named name prose
-35 dataTypes Named text:name prose refers
+35 dataTypes Worded said:words prose refers
 42 functionOperatorKinds open
 F.2 hintTables Named name prose
 F.3 pageOffsetHeader HintItem decimal:number size prose
@@ -49,7 +52,7 @@ F.9 genericHints HintItem decimal:number size prose
 F.10 extendedGenericHints HintItem decimal:number size prose
 F.11 embeddedFileHeader HintItem decimal:number size prose
 F.12 embeddedFileEntry HintItem decimal:number size prose
-C.1 architecturalLimits Named text:name prose
+C.1 architecturalLimits Worded said:words prose
 C.1/1 limits open
 H.1 minimalExample example
 H.2 textExample example
@@ -61,7 +64,7 @@ H.7 updateExample4 example
 
 [Operators]
 33 compatibilityOperators Operator forms:operands name prose
-50 operatorCategories OperatorCategory text:name list:operators refers
+50 operatorCategories OperatorCategory category list:operators refers
 56 graphicsStateOperators Operator forms:operands name prose
 58 pathConstructionOperators Operator forms:operands name prose
 59 pathPaintingOperators Operator forms:operands name prose
@@ -84,15 +87,15 @@ B.5/1 stackOperators FunctionOperator words:operands name words:results prose he
 7.10.5.2/1 functionOperators open
 
 [Graphics]
-51 deviceIndependentParameters Parameter text:name kinds prose
-52 deviceDependentParameters Parameter text:name kinds prose
+51 deviceIndependentParameters Parameter said:words kinds prose
+52 deviceDependentParameters Parameter said:words kinds prose
 53 lineCapStyles Numbered decimal:number picture prose
 54 lineJoinStyles Numbered decimal:number picture prose
 55 dashPatterns example
 61 colorSpaces ColorSpaceFamily name turned:family
-66 iccVersions Named text:name prose
+66 iccVersions Numbered version:number prose
 67 iccFields IccField name signatures:values
-68 iccRanges Ranges text:name object:array
+68 iccRanges Ranges sign:name object:array
 69 renderingIntents Named name prose
 84 coonsPatchData open
 85 tensorPatchData PatchData flag data
@@ -101,15 +104,15 @@ B.5/1 stackOperators FunctionOperator words:operands name words:results prose he
 92 inlineImageValues Abbreviation name name:short
 126 spotFunctions SpotFunction name picture program
 127 halftoneTypes Numbered decimal:number prose
-133 compositingVariables Named text:name prose
+133 compositingVariables Named sign:name prose
 134 separableBlendModes Named name prose
 135 nonSeparableBlendModes Named name prose
-136 sourceShapeVariables Named text:name prose
-137 resultShapeVariables Named text:name prose
-138 revisedVariables Named text:name prose
-139 groupArguments Named text:name prose
-140 groupVariables Named text:name prose
-141 pageGroupVariables Named text:name prose
+136 sourceShapeVariables Named sign:name prose
+137 resultShapeVariables Named sign:name prose
+138 revisedVariables Named sign:name prose
+139 groupArguments Named sign:name prose
+140 groupVariables Named sign:name prose
+141 pageGroupVariables Named sign:name prose
 143 softMaskRestrictions Named name prose
 146 overprinting open
 7.10.3/1 functionPictures example
@@ -123,9 +126,9 @@ B.5/1 stackOperators FunctionOperator words:operands name words:results prose he
 8.7.4.5.8/2 tensorPatchOrder open
 
 [Fonts]
-102 textStateParameters Named text:name prose
+102 textStateParameters Named sign:name prose
 104 textRenderingModes Numbered decimal:number picture prose
-108 fontTypes FontType text:kind^ name prose
+108 fontTypes FontType said:kind^ name prose
 113 macOsRomanAdditions Character name octal:code decimal:code
 116 predefinedCmaps CMapName name prose heading:characters
 117 collectionsOfCmaps example
@@ -133,11 +136,11 @@ B.5/1 stackOperators FunctionOperator words:operands name words:results prose he
 123 characterCollections CharacterCollection names words:classes prose
 124 fontPrograms FontProgram name^ name:subtype? prose
 D.1 latinEncodings Named name prose
-D.2 latinCharacters LatinCharacter text:glyph? name octal:standard? octal:macRoman? octal:winAnsi? octal:pdfDoc? heads beside
-D.3 pdfDocEncoding PdfDocCharacter text:glyph? decimal:code hex:code octal:code unicode? titled? text:note?
-D.4 expertCharacters Character text:glyph? name octal:code beside
-D.5 symbolCharacters Character text:glyph? name octal:code beside
-D.6 zapfDingbats Character text:glyph? name octal:code beside
+D.2 latinCharacters LatinCharacter sign:glyph? name octal:standard? octal:macRoman? octal:winAnsi? octal:pdfDoc? heads beside
+D.3 pdfDocEncoding PdfDocCharacter sign:glyph? decimal:code hex:code octal:code unicode? titled? sign:note?
+D.4 expertCharacters Character sign:glyph? name octal:code beside
+D.5 symbolCharacters Character sign:glyph? name octal:code beside
+D.6 zapfDingbats Character sign:glyph? name octal:code beside
 
 [Interaction]
 148 enforcedPreferences Named name prose
@@ -145,7 +148,7 @@ D.6 zapfDingbats Character text:glyph? name octal:code beside
 152 outlineFlags Flag bits name? prose
 167 annotationFlags Flag bits name? prose
 171 annotationTypes AnnotationType name prose yes:isMarkup refers
-174 annotationStates AnnotationState text:model^ name prose
+174 annotationStates AnnotationState name:model^ name prose
 179 lineEndings Named name picture prose
 201 actionTypes Named name prose refers
 215 namedActions Named name prose
@@ -163,7 +166,7 @@ D.6 zapfDingbats Character text:glyph? name octal:code beside
 319 renderModes Named name prose
 321 lightingSchemes LightingScheme name lights
 323a node3DSubtypes Node3DSubtype name sentences:annotation sentences:richMedia
-387 webCaptureEscapes WebCaptureEscape text:character hex:code text:escape
+387 webCaptureEscapes WebCaptureEscape said:character hex:code bytes:escape
 394 webCaptureFlags Flag bits name? prose
 O.1 fragmentIdentifiers FragmentParameter name words:arguments prose
 O.2 openParameters FragmentParameter name words:arguments prose
@@ -171,19 +174,19 @@ O.2 openParameters FragmentParameter name words:arguments prose
 [Structure]
 346 procedureSets Named name prose
 352a markedContentTags Named prose needs refers name
-364 documentStructureTypes StructureType name text:category prose
-365 groupingStructureTypes StructureType name text:category prose
-366 blockStructureTypes StructureType name text:category prose
-367 subBlockStructureTypes StructureType name text:category prose
-368 inlineStructureTypes StructureType name text:category prose
-369 rubyStructureTypes StructureType name text:category prose
-370 listStructureTypes StructureType name text:category prose
-371 tableStructureTypes StructureType name text:category prose
-372 captionStructureTypes StructureType name text:category prose
-373 figureStructureTypes StructureType name text:category prose
-374 formulaStructureTypes StructureType name text:category prose
-375 artifactStructureTypes StructureType name text:category prose
+364 documentStructureTypes StructureType name levels prose
+365 groupingStructureTypes StructureType name levels prose
+366 blockStructureTypes StructureType name levels prose
+367 subBlockStructureTypes StructureType name levels prose
+368 inlineStructureTypes StructureType name levels prose
+369 rubyStructureTypes StructureType name levels prose
+370 listStructureTypes StructureType name levels prose
+371 tableStructureTypes StructureType name levels prose
+372 captionStructureTypes StructureType name levels prose
+373 figureStructureTypes StructureType name levels prose
+374 formulaStructureTypes StructureType name levels prose
+375 artifactStructureTypes StructureType name levels prose
 376 attributeOwners Named name prose
-377 layoutAttributes LayoutAttribute text:elements^ name yes:isInheritable refers
-L.1 structureOccurrences Named text:name prose
+377 layoutAttributes LayoutAttribute elements^ name yes:isInheritable refers
+L.1 structureOccurrences Named sign:name prose
 L.2 structureRelations StructureRelation name times:children zipped:children times:parents zipped:parents heads

@@ -148,8 +148,9 @@ false -- it is not
   small
   see
 
+# What the words of a text mean that stand for no name of PDF.
 [element]
-. -- one of several words
+aPiece -- one of several words
   piece of it
 
 [occurrence]
@@ -157,3 +158,15 @@ false -- it is not
   often
 .inA -- as A says
   [ x ]
+
+[levels]
+$a -- one
+  $a:level
+$a, $b -- one and the next
+  $a:level or $b:levels
+
+[level]
+.high -- above the others
+  Up there
+.low -- below them
+  Down

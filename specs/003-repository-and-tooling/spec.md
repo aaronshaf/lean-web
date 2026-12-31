@@ -94,7 +94,7 @@ lean-web/
   - `Ecma`: none (Lean core and `Std` only).
   - `EcmaEngine`, `EcmaParse`, `Host`: `Ecma`, `Unicode` and the ones before them in this list.
   - `Intl`: `Host` and below.
-  - `Web`, `Node`: `Host`, `Intl` and below, and every standalone sub-project but `Pdf`, which is made from a text that whoever builds it has to get (spec 070 DEC-6).
+  - `Web`, `Node`: `Host`, `Intl` and below, and every standalone sub-project but `Pdf`, which a library above them shows (spec 070 DEC-6).
   - `Compiled`: `Web`, `Node` and below (it is generic over the model, so it does not import `Fast`).
   - `Fast`: `EcmaEngine` and below (a second concrete model, refined to the first).
   - `Closure`: `Compiled`, `EcmaParse` and below.

@@ -15,6 +15,7 @@ mod constants;
 mod coverage;
 mod entries;
 mod errata;
+mod formulas;
 mod grammars;
 mod lean;
 #[cfg(test)]
@@ -104,7 +105,7 @@ fn run(arguments: &[&str]) -> Result<bool> {
         }
         ["try", file, errata @ ..] => {
             let errata = match errata {
-                [] => "[no structure]\n[other heads]\n[torn rows]\n[new paragraphs]\n[goes on]\n[corrections]\n[remarks]\n"
+                [] => "[no structure]\n[other heads]\n[torn rows]\n[torn cells]\n[new paragraphs]\n[goes on]\n[corrections]\n[remarks]\n"
                     .to_string(),
                 [errata] => std::fs::read_to_string(errata)?,
                 _ => bail!("`try` takes a PDF and a file about its corrections"),

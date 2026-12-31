@@ -236,12 +236,23 @@ pub fn read(tagged: &Tagged, remarks: &Remarks) -> Result<Whole> {
             }
             Change::Cut { table, at: [row, cell, paragraph, word] } => {
                 let table = of(found, table)?;
-                let cells = found[table].rows.get_mut(row.wrapping_sub(1));
-                let cell = cells.and_then(|cells| cells.get_mut(cell.wrapping_sub(1)));
-                let cell = cell.context("no such cell")?;
+                let cell = cell_at(&mut found[table], *row, *cell)?;
                 let own = cell.paragraphs.get_mut(paragraph.wrapping_sub(1)).context("no such paragraph")?;
                 let rest = own.cut(*word).context("no such word")?;
                 cell.paragraphs.insert(*paragraph, rest);
+            }
+            Change::Rest { table, from, of: whole } => {
+                let table = of(found, table)?;
+                let own = &mut cell_at(&mut found[table], from[0], from[1])?.paragraphs;
+                let mut rest = std::mem::take(own).into_iter();
+                let first = rest.next().context("the rest of a cell is empty")?;
+                let whole = &mut cell_at(&mut found[table], whole[0], whole[1])?.paragraphs;
+                whole
+                    .last_mut()
+                    .context("nothing stands in front of the rest")?
+                    .letters
+                    .extend(first.letters);
+                whole.extend(rest);
             }
             Change::Torn { table, row, rows } => {
                 let at = of(found, table)?;
@@ -616,6 +627,12 @@ fn is_whole_table(text: &str) -> bool {
 /// Whether an element has a table in it.
 fn has_table(element: &Element) -> bool {
     !element.below(&["Table"]).is_empty()
+}
+
+/// A cell by its row and its place in that, both from 1.
+fn cell_at(table: &mut Table, row: usize, cell: usize) -> Result<&mut Cell> {
+    let cells = table.rows.get_mut(row.wrapping_sub(1));
+    cells.and_then(|cells| cells.get_mut(cell.wrapping_sub(1))).context("no such cell")
 }
 
 /// The next rows of a table. The rest of a row that began on the page before has no key.

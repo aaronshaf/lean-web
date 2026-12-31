@@ -29,7 +29,7 @@ A part of the Lean is generated from the standards. It is in the repository, in 
 On a small machine with 3 cores and 6 GB of memory that took three and a half minutes, once rustup and elan had fetched Rust and Lean, which they do by themselves. All of it is 3 GB of disk. After that a build takes seconds, and `lake env lean MyFile.lean`
 checks one file. [docs/building.md](docs/building.md) has the rest.
 
-`Pdf` is made from ISO 32000-2, which we may not pass on. `fetch` says where you get your own copy, free of charge.
+What is generated for `Pdf` comes from ISO 32000-2, which we may not pass on. Whoever changes that needs a copy of their own: `fetch` says where you get it, free of charge.
 
 ## Before you send it
 

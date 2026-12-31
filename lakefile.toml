@@ -9,7 +9,7 @@ defaultTargets = [
   "Protocol", "Ecma", "EcmaEngine", "EcmaParse", "Host", "Intl", "Web", "Node", "Compiled", "Fast", "Closure",
   "Models", "Check", "Logic", "Effects", "React", "Run",
   "Unicode", "Compression", "Crypto", "Fonts", "Raster", "Images", "Shaders", "Codecs", "Net",
-  "Wasm",
+  "Wasm", "Pdf",
 ]
 
 [leanOptions]
@@ -182,7 +182,7 @@ name = "Wasm"
 srcDir = "subprojects/wasm/lean"
 globs = ["Wasm.+"]
 
-# PDF as browsers' viewers read and draw it (spec 070). Nothing imports it, for it will be made from texts that whoever builds it has to get.
+# PDF as browsers' viewers read and draw it (spec 070).
 [[lean_lib]]
 name = "Pdf"
 srcDir = "subprojects/pdf/lean"
@@ -236,7 +236,7 @@ name = "lean-web-wasm"
 srcDir = "subprojects/wasm/lean"
 root = "Wasm.Run.Main"
 
-# What is read of a PDF, for its suites (spec 070 FR21). It is built where the text is that the library is made from.
+# What is read of a PDF, for its suites (spec 070 FR21).
 [[lean_exe]]
 name = "lean-web-pdf"
 srcDir = "subprojects/pdf/lean"

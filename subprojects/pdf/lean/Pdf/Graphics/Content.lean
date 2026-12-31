@@ -349,14 +349,14 @@ def step (context : Context) : (depth : Nat) → (machine : Machine) → (operat
     | _, _ =>
       if ["W", "W*"].contains operator && operands.isEmpty then
         return { machine with clipRule := some (if operator == "W" then .nonzero else .evenodd) }
-      else if Level.isIn operator "Path painting" then if operands.isEmpty then paintPath context machine operator else
+      else if Level.isIn operator .pathPainting then if operands.isEmpty then paintPath context machine operator else
           throw (wrong operator)
-      else if Level.isIn operator "Path construction" then
+      else if Level.isIn operator .pathConstruction then
         match if numbers.length = operands.length then makePath machine operator numbers else none with
         | some path => return { machine with path }
         | none => throw (wrong operator)
-      else if Level.isIn operator "Text state" || Level.isIn operator "Text positioning" then setText context machine operator operands
-      else if Level.isIn operator "Colour" then setColor context machine operator operands
+      else if Level.isIn operator .textState || Level.isIn operator .textPosition then setText context machine operator operands
+      else if Level.isIn operator .color then setColor context machine operator operands
       else setState context machine operator operands
 
 /-- The marks of a content stream that begins with a state. -/

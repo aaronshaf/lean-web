@@ -69,7 +69,7 @@ def identifierOf (source : ByteArray) (uses : List ByteArray) : ByteArray :=
 /-- The identifier as a part of a name (14.10.3.4: 0x189bd72d, 0x10a83e4f; table 387). -/
 def escaped (identifier : ByteArray) : List UInt8 := identifier.toList.flatMap fun byte =>
   match Gen.webCaptureEscapes.find? (·.code == byte.toNat) with
-  | some one => (one.escape.toList.takeWhile (· != ' ')).map fun c => c.toNat.toUInt8
+  | some one => one.escape
   | none => [byte]
 
 /-- A name for a destination that no other set has (14.10.3.4: 0xad5ce3d2, 0x8315738f), and one for a field, where each byte is two letters

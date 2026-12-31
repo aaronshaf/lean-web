@@ -6,8 +6,6 @@ PDF documents as browsers show them: the file and its objects, decryption, the s
 
 **What is still to come:** there is no picture of a page yet, only points of it. Text needs the programs of its fonts, and these you have to bring: our font library isn't connected yet. Pictures in JBIG2 and JPEG 2000 stay encoded; those in JPEG and in fax are decoded. And no browser's viewer has been compared with any of this.
 
-**This is the one library that needs a file from you.** It is made from ISO 32000-2, which the PDF Association gives to whoever asks at <https://pdfa.org/sponsored-standards>. Without your copy of it `Pdf` is left out, and everything else of lean-web is built and checked.
-
 This is a sub-project of lean-web: it uses nothing of JavaScript, and everything of it is in this folder ([spec 060](../../specs/060-sub-projects/spec.md)).
 
 - [Spec 070](specs/070-pdf/spec.md) says what it has to do, and which tests hold it to that.
@@ -16,11 +14,13 @@ This is a sub-project of lean-web: it uses nothing of JavaScript, and everything
 
 ## Build it
 
-Each copy of the standard names the person who got it, so it is not here, and no program can bring it. With yours:
+`lake build Pdf` needs nothing but Lean. What is generated from the standard's tables is here, with none of the standard's words: a sentence stands there by a number that its words give.
+
+Only whoever has these tables generated again needs the standard, ISO 32000-2. Each copy names the person who got it, so it is not here, and no program can bring it: the PDF Association gives it to whoever asks at <https://pdfa.org/sponsored-standards>. With yours:
 
 ```
 cargo xtask fetch iso32000-2 --from ~/Downloads
-cargo xtask build Pdf
+cargo xtask gen Pdf
 cargo xtask full-check --cycle --sub-project pdf
 ```
 
