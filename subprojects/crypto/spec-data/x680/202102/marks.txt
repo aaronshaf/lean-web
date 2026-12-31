@@ -1249,7 +1249,7 @@ Introduction/68 reader
 22.5/6 reader
 22.6/1 Crypto.Asn1.haveMappings, Crypto.Asn1.Kind
 22.6/2 Crypto.Asn1.haveMappings, Crypto.Asn1.Kind
-22.7/1 Crypto.Asn1.withoutZeros, Crypto.Asn1.Kind.bitsOf
+22.7/1 Crypto.Asn1.withoutZeros, Crypto.Asn1.Kind.bitsOf, Crypto.Asn1.permits
 22.7/2 out it says what others may consider
 22.8/1 Crypto.Asn1.form
 22.9/1 Crypto.Asn1.Gen.X680.BitStringValue, Crypto.Asn1.Gen.X680.XMLBitStringValue
@@ -1599,7 +1599,7 @@ Introduction/68 reader
 31.2.2/2 Crypto.Asn1.tagOf, Crypto.Asn1.form
 31.2.3/1 Crypto.Asn1.form
 31.2.4/1 Crypto.Asn1.form, Crypto.Asn1.Form.tag
-31.2.5/1 Crypto.Asn1.wrongType
+31.2.5/1 Crypto.Asn1.wrongHidden
 31.2.5/2 reader
 31.2.5/3 reader
 31.2.6/1 Crypto.Asn1.Tagging, Crypto.Asn1.Form.tag
@@ -2643,8 +2643,8 @@ Introduction/68 reader
 50.7/1 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
 50.7/2 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
 50.7/3 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
-50.8/1 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
-50.8/2 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
+50.8/1 Crypto.Asn1.permits, Crypto.Asn1.permitsAs, Crypto.Asn1.isInOwnRoot, Crypto.Asn1.Answer.behind
+50.8/2 Crypto.Asn1.wrongElements, Crypto.Asn1.isInOwnRoot
 50.8/3 Crypto.Asn1.permits, Crypto.Asn1.wrongElements
 50.9/1 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
 50.9/2 Crypto.Asn1.objectsIn, Crypto.Asn1.objectsOf
@@ -2874,7 +2874,7 @@ Introduction/68 reader
 52.5/3 reader
 52.5/4 reader
 52.6/1 Crypto.Asn1.componentsAllowed
-52.6/2 Crypto.Asn1.componentsAllowed, Crypto.Asn1.Answer
+52.6/2 Crypto.Asn1.Elements.isInner, Crypto.Asn1.Answer.behind
 52.6/3 reader
 52.6/4 reader
 52.6/5 reader
@@ -3395,7 +3395,7 @@ C.6.1/9 reader
 C.6.1/10 reader
 C.6.1/11 reader
 C.6.2/1 Crypto.Asn1.contained
-C.6.2/2 Crypto.Asn1.isEmptyType, Crypto.Asn1.HasValue
+C.6.2/2 Crypto.Asn1.wrongElements, Crypto.Asn1.isEmptyType, Crypto.Asn1.HasValue
 C.6.2/3 reader
 C.6.2/4 reader
 C.6.2/5 reader

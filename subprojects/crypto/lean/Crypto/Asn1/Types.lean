@@ -763,7 +763,7 @@ def form (spec : Spec) (fuel : Nat) (scope : Scope) (own : Ty) : Result Form := 
       if !(twice (named.map (·.1))).isEmpty then throw ⟨"19.6", "a name stands there twice"⟩
       if !(twice (named.map fun one => toString one.2)).isEmpty then throw ⟨"19.5", "a number stands there twice"⟩
       plain (.integer named) 2 "IntegerType"
-    | .enumerated root more =>
+    | .enumerated root more _ =>
       let read (own : List (String × Option Written)) : Result (List (String × Option Int)) := own.mapM fun (name, number) => do
         match number with
         | some written => return (name, some (← intOf spec fuel scope [] written))

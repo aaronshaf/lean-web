@@ -437,10 +437,12 @@ def fourth_reading_of_x680 : Bool := isOnBothSides [
 and a type of times no string that is none (X.680, 46.3 and 47.3), one inside of a value too (X.680, 51.2.2 and 51.6.2), however far away a number is defined (X.680, 49.7); and a type for a set of
 values has none that its governor has not (X.680, C.6.4). -/
 def values_of_their_kind : Bool :=
-  let isIn (type : String) (value : Val) : Option (Option Bool) := do
+  let ask (says : Spec → Form → Val → Result Bool) (type : String) (value : Val) : Option (Option Bool) := do
     let own ← specOf [withIn "Never ::= BOOLEAN (ALL EXCEPT (TRUE | FALSE)) Digits ::= NumericString (SIZE (1..5)) Pair ::= SEQUENCE { a INTEGER, b NULL OPTIONAL }
       Colors ::= ENUMERATED { red, ..., blue } Bare ::= OBJECT IDENTIFIER Grown ::= SEQUENCE { a NULL, ..., [[ b NULL, c INTEGER DEFAULT 5 ]] }"]
-    return (isInRoot own (← (own.type? "M" type).toOption) value).toOption
+    return (says own (← (own.type? "M" type).toOption) value).toOption
+  let isIn := ask fun spec own value => belongs spec spec.fuel [] own value
+  let isRoot := ask isInRoot
   let far := " ".intercalate ((List.range 12).map fun i => s!"A{i + 1} ::= INTEGER (A{i})")
   isIn "Never" (.integer 5) == some (some false) && isIn "Never" (.boolean true) == some (some false) &&
     isIn "Digits" (.string [0x61, 0x62, 0x63]) == some (some false) && isIn "Digits" (.string [0x31, 0x32, 0x33]) == some (some true) &&
@@ -451,6 +453,10 @@ def values_of_their_kind : Bool :=
     isIn "Grown" (.components [("a", .null), ("b", .null), ("c", .integer 6)]) == some (some true) &&
     isIn "Colors" (.enumerated "blue") == some (some true) && isIn "Colors" (.enumerated "green") == some (some false) &&
     isIn "Colors" (.unknown (.integer 7)) == some (some true) && isIn "Never" (.unknown (.integer 7)) == some (some false) &&
+    -- What was added to a type is a value of it, and not in its root (X.680, 3.8.39 and 50.8); a default says nothing.
+    isRoot "Colors" (.enumerated "red") == some (some true) && isRoot "Colors" (.enumerated "blue") == some (some false) && isRoot "Colors" (.unknown (.integer 7)) == some (some false) &&
+    isRoot "Grown" (.components [("a", .null)]) == some (some true) && isRoot "Grown" (.components [("a", .null), ("c", .integer 5)]) == some (some true) &&
+    isRoot "Grown" (.components [("a", .null), ("b", .null), ("c", .integer 6)]) == some (some false) &&
     isIn "Bare" (.arcs [2, 100]) == some (some true) && isIn "Bare" (.arcs [1, 40]) == some (some false) && isIn "Bare" (.arcs [1]) == some (some false) &&
     isOnBothSides [
       ("25.15", "S ::= SEQUENCE { a NULL, ..., b NULL, c INTEGER DEFAULT 5 } x S ::= { a NULL }", "S ::= SEQUENCE { a NULL, ..., b NULL, c INTEGER DEFAULT 5 } x S ::= { a NULL, c 6 }"),
@@ -505,6 +511,114 @@ def modules_to_their_end : Bool :=
       "C ::= CLASS { &next C OPTIONAL } o { C : x } C ::= { &next o { { &next x } } } p C ::= { } q C ::= o { p }")]
 
 #guard modules_to_their_end
+
+/-- spec 063 FR8: a type in a set has a value of the parent's root, and a set has a value, whichever side a number, a size or a name is written on, and also where the sides are
+tables (X.680, 49.7 and C.6.2). What a type has got itself is in no set of its values (50.8), and stays under a constraint on its components (52.6). -/
+def values_of_both_sides : Bool :=
+  let c := "C ::= CLASS { &id INTEGER } "
+  let table (n : Nat) (more : String := "") := s!"{c}Set C ::= \{ \{&id {n}}{more} } "
+  let e := "E ::= ENUMERATED { a, b, ..., c } "
+  let bits (by_ : String) := s!"T ::= BIT STRING \{ x(0) } {by_} t T ::= \{x}"
+  let s := "S ::= SEQUENCE { a NULL, b BOOLEAN OPTIONAL, ..., c NULL } "
+  isOnBothSides [
+    ("C.6.2", "P ::= INTEGER (10) Q ::= INTEGER (ALL EXCEPT 0) X ::= P (INCLUDES Q)", "P ::= INTEGER (0) Q ::= INTEGER (ALL EXCEPT 0) X ::= P (INCLUDES Q)"),
+    ("C.6.2", "P ::= INTEGER { ten(10) } (ten) Q ::= INTEGER (ALL EXCEPT 0) X ::= P (INCLUDES Q)", "P ::= INTEGER { ten(10) } (ten) Q ::= INTEGER { ten(20) } (ten) X ::= P (INCLUDES Q)"),
+    ("C.6.2", "P ::= INTEGER (100..200) X ::= P (INCLUDES INTEGER (1..1000))", "P ::= INTEGER (100..200) X ::= P (INCLUDES INTEGER (1..99))"),
+    ("C.6.2", table 50 ++ "X ::= C.&id ({Set}) (INCLUDES INTEGER (1..100))", table 500 ++ "X ::= C.&id ({Set}) (INCLUDES INTEGER (1..100))"),
+    ("C.6.2", table 5 ++ "X ::= INTEGER (1..10) (INCLUDES C.&id ({Set}))", table 50 ++ "X ::= INTEGER (1..10) (INCLUDES C.&id ({Set}))"),
+    ("C.6.2", table 50 ", ..." ++ "X ::= INTEGER (1..10) (INCLUDES C.&id ({Set}))", table 50 ++ "X ::= INTEGER (1..10) (INCLUDES C.&id ({Set}))"),
+    ("C.6.2", "P ::= OCTET STRING (SIZE (10)) X ::= P (INCLUDES OCTET STRING (SIZE (1..100)))", "P ::= OCTET STRING (SIZE (10, ...)) X ::= P (INCLUDES OCTET STRING (SIZE (11..100)))"),
+    -- A size comes from objects, too, as what they have in a field or as a type with a table.
+    ("49.7", table 5 ++ "T ::= OCTET STRING (SIZE (Set.&id)) (SIZE (1..6))", table 5 ++ "T ::= OCTET STRING (SIZE (Set.&id)) (SIZE (6))"),
+    ("49.7", table 5 ++ "N ::= C.&id ({Set}) T ::= IA5String (SIZE (N))", table 5 ++ "N ::= C.&id ({Set}) T ::= IA5String (SIZE (1..4)) (SIZE (N))"),
+    ("49.7", table 50 ", ..." ++ "N ::= C.&id ({Set}) T ::= IA5String (SIZE (1..10)) (SIZE (N))", table 50 ++ "N ::= C.&id ({Set}) T ::= IA5String (SIZE (1..10)) (SIZE (N))"),
+    ("49.7", "C ::= CLASS { &S INTEGER } o C ::= { &S {5} } T ::= OCTET STRING (SIZE (o.&S))", "C ::= CLASS { &S INTEGER } o C ::= { &S {5} } T ::= OCTET STRING (SIZE (o.&S)) (SIZE (4))"),
+    ("16.2", table 9 ++ "N ::= C.&id ({Set}) " ++ bits "(SIZE (N))", table 0 ++ "N ::= C.&id ({Set}) " ++ bits "(SIZE (N))"),
+    -- What an object has in a field is a value where the field has one (X.681, 15.5).
+    ("16.2", c ++ "o C ::= { &id 5 } T ::= INTEGER (1 | o.&id) x T ::= 5", c ++ "o C ::= { &id 5 } T ::= INTEGER (1 | o.&id) x T ::= 6"),
+    ("50.10", c ++ "o C ::= { &id 5 } T ::= INTEGER (1..5) (o.&id)", c ++ "o C ::= { &id 5 } T ::= INTEGER (1..4) (o.&id)"),
+    ("49.7", "P ::= OCTET STRING (SIZE (4..5)) X ::= P (INCLUDES P)", "P ::= OCTET STRING (SIZE (4..5)) X ::= P (ALL EXCEPT INCLUDES P)"),
+    ("49.7", bits "(SIZE (5)) (SIZE (5..6))", bits "(SIZE (5)) (SIZE (6))"),
+    ("49.7", bits "(SIZE (5) | SIZE (6))", bits "(SIZE (5) ^ SIZE (6))"),
+    ("16.2", bits "(SIZE (1..10) EXCEPT SIZE (5))", "T ::= BIT STRING { x(0) } (SIZE (0)) t T ::= {x}"),
+    ("50.8", e ++ "T ::= E (b)", e ++ "T ::= E (c)"),
+    ("50.8", e ++ "S E ::= { a | b }", e ++ "S E ::= { a | c }"),
+    ("50.8", "C ::= CHOICE { a NULL, ..., b NULL } T ::= C (a : NULL)", "C ::= CHOICE { a NULL, ..., b NULL } T ::= C (b : NULL)"),
+    ("50.8", "S ::= SEQUENCE { a NULL, ..., b NULL } T ::= S ({ a NULL })", "S ::= SEQUENCE { a NULL, ..., b NULL } T ::= S ({ a NULL, b NULL })"),
+    ("49.7", e ++ "T ::= E (ALL EXCEPT a)", e ++ "T ::= E (ALL EXCEPT (a | b))"),
+    ("16.2", e ++ "x E ::= c T ::= E (ALL EXCEPT a) y T ::= b", e ++ "T ::= E (ALL EXCEPT a) x T ::= c"),
+    ("16.2", s ++ "T ::= S (WITH COMPONENTS { ..., b ABSENT }) x T ::= { a NULL, c NULL }", s ++ "T ::= S (WITH COMPONENTS { ..., b ABSENT }) x T ::= { a NULL, b TRUE, c NULL }")]
+
+#guard values_of_both_sides
+
+/-- What draws numbers, for modules that nobody has written (Knuth's multiplier with 64 bits). -/
+abbrev Draw := StateM Nat
+
+def draw (n : Nat) : Draw Nat := modifyGet fun s =>
+  let s := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
+  (s / 2 ^ 33 % n, s)
+
+/-- A set of values of whole numbers (`kind` 0), octets (1), an enumeration that can get more (2) or bits with names (3), over the numbers from 0 to 6, in which `B` is a type. -/
+def drawSet (kind : Nat) : (depth : Nat) → Draw String
+  | 0 => do
+    let (n, m, i) := (← draw 7, ← draw 7, ← draw 7)
+    if kind = 0 then return [s!"{n}", s!"{n}..MAX", s!"MIN..{n}", s!"{n}<..{m + 3}", "INCLUDES B", s!"{n}..{n + m % 3}", s!"{n} | {m}"][i]!
+    else if kind = 2 then return ["a", "b", "c", "INCLUDES B"][i % 4]!
+    else return [s!"SIZE ({n})", s!"SIZE ({n}..MAX)", s!"SIZE ({n} | {m})", "INCLUDES B", s!"SIZE ({n}..{n + m % 3})", s!"SIZE ({n}..{n + 2}, ..., {m})", s!"SIZE ({m})"][i]!
+  | depth + 1 => do
+    let (a, b) := (← drawSet kind depth, ← drawSet kind depth)
+    return [s!"({a}) | ({b})", s!"({a}) ^ ({b})", s!"({a}) EXCEPT ({b})", s!"ALL EXCEPT ({a})", a, a][← draw 6]!
+
+def drawConstraint (kind : Nat) : Draw String := do
+  let (root, more) := (← drawSet kind (← draw 3), ← drawSet kind (← draw 2))
+  return [s!"({root}, ...)", s!"({root}, ..., {more})", s!"({root})", s!"({root})"][← draw 4]!
+
+/-- Types with one or two constraints, `X` and `Y`, and what both have in common, `Z`. -/
+def drawModule (kind : Nat) : Draw String := do
+  let of := ["INTEGER", "OCTET STRING", "E", "BIT STRING { x(0), y(2) }"][kind]!
+  let some_ : Draw String := do if (← draw 2) = 0 then drawConstraint kind else return s!"{← drawConstraint kind} {← drawConstraint kind}"
+  let b := (← drawConstraint kind).replace "INCLUDES B" (["1..3", "SIZE (1..3)", "a", "SIZE (1..3)"][kind]!)
+  return s!"E ::= ENUMERATED \{ a, b, ..., c } B ::= {of} {b} X ::= {of} {← some_} Y ::= {of} {← some_} Z ::= X (INCLUDES Y)"
+
+/-- spec 063 FR8: whether a type has a value is what trying all values says, in modules that a program writes: for `X`, whose last constraint can let more in than its root, and for
+what `X` and `Y` have in common (X.680, 49.7 and C.6.2). -/
+def empty_types_have_no_value : Bool :=
+  let values (kind : Nat) : List Val := match kind with
+    | 0 => (List.range 18).map fun (n : Nat) => .integer (Int.ofNat n - 3)
+    | 1 => (List.range 14).map fun n => .octets ⟨Array.replicate n 0⟩
+    | 2 => .unknown (.integer 9) :: ["a", "b", "c"].map .enumerated
+    | _ => [[], [true], [false, false, true], [true, false, true]].map .bits
+  (List.range 200).all fun i =>
+    let kind := i % 4
+    (specOf [withIn ((drawModule kind).run' (7 + 1000003 * i))]).any fun spec => ["X", "Z"].all fun name => match spec.type? "M" name with
+      | .ok own =>
+        let hasOne := (values kind).any fun value => belongs spec spec.fuel [] own value matches .ok true
+        isEmptyType spec own != hasOne && (values kind).all fun value => (belongs spec spec.fuel [] own value).isOk
+      | .error _ => false
+
+#guard empty_types_have_no_value
+
+/-- spec 063 FR8: a type is looked at wherever it is written, also in what is read only when its governor is known: for a tag of the universal class (X.680, 31.2.5) and a value that its
+parent has not (50.10). An exception identifier is a value of its type (53.2). -/
+def types_wherever_they_stand : Bool :=
+  let c := "C ::= CLASS { &id INTEGER UNIQUE, &T OPTIONAL } WITH SYNTAX { [UNIVERSAL &id] [TYPE &T] } "
+  let bare := "C ::= CLASS { &id INTEGER UNIQUE, &T OPTIONAL } "
+  -- Each has a type at one place; the same must be right there with a type that is right.
+  let places : List (String → String) := [
+    fun w => s!"T ::= SEQUENCE \{ COMPONENTS OF SEQUENCE \{ a {w} } }", fun w => s!"T ::= SEQUENCE \{ a NULL, ... ! {w} : 5 }", fun w => s!"T ::= CHOICE \{ a NULL, ... ! {w} : 5 }",
+    fun w => s!"T ::= ENUMERATED \{ a, ... ! {w} : 5 }", fun w => s!"T ::= INTEGER (CONSTRAINED BY \{ {w} : 5 })", fun w => s!"T ::= INTEGER (CONSTRAINED BY \{ {w} })",
+    fun w => s!"{bare}S ::= SEQUENCE \{ a C.&id (\{ \{ &id 1, &T {w} } }) }", fun w => s!"{bare}o \{ T } C ::= \{ &id 1, &T T } p C ::= o \{ {w} }",
+    fun w => s!"{bare}P \{ C : O } ::= SEQUENCE \{ a C.&id (\{O}) } A ::= P \{ \{ \{ &id 1, &T {w} } } }", fun w => s!"P \{ {w} : n } ::= INTEGER (n)",
+    fun w => s!"P \{ T } ::= SEQUENCE \{ a T, b {w} }", fun w => s!"P \{ T } ::= SEQUENCE \{ a T } B ::= P \{ SEQUENCE \{ a {w} } }"]
+  places.all (fun at_ => broken (withIn (at_ "[5] INTEGER (1..9) (4 | 5)")) == some [] && (broken (withIn (at_ "[UNIVERSAL 5] INTEGER (1..9) (4 | 5)"))).any (·.contains "31.2.5") &&
+    (broken (withIn (at_ "INTEGER (1..9) (5 | 10)"))).any (·.contains "50.10")) &&
+  -- The same word can be one of a class's syntax.
+  broken (withIn (c ++ "o C ::= { UNIVERSAL 5 TYPE INTEGER }")) == some [] &&
+  isOnBothSides [
+    ("31.2.5", "T ::= [TAG: APPLICATION 5] INTEGER", "T ::= [TAG: UNIVERSAL 5] INTEGER"), ("31.2.5", "n INTEGER ::= 5 T ::= [n] INTEGER", "n INTEGER ::= 5 T ::= [UNIVERSAL n] INTEGER"),
+    ("53.2", "T ::= SEQUENCE { a NULL, ... ! INTEGER (1..5) : 5 }", "T ::= SEQUENCE { a NULL, ... ! INTEGER (1..5) : 6 }")]
+
+#guard types_wherever_they_stand
 
 /-! ## What the second reading of X.681, X.682 and X.683 found -/
 

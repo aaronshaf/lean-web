@@ -105,7 +105,7 @@ inductive Ty where
   | integer (named : List (String × Written))
   /-- ENUMERATED: values that have a name each, with the number that some of them say (X.680, 3.8.30 and 20.1). `more` are those behind an
   extension marker. -/
-  | enumerated (root : List (String × Option Written)) (more : Option (List (String × Option Written)))
+  | enumerated (root : List (String × Option Written)) (more : Option (List (String × Option Written))) (exception : Option Written := none)
   /-- REAL (X.680, 3.8.60 and 21.1). -/
   | real
   /-- BIT STRING, with names for some bits (X.680, 3.8.7 and 22.1). -/
@@ -213,6 +213,11 @@ inductive Demand where
   | present | absent | optional
 end
 
+/-- What a type has as its exception identifier behind its extension marker (X.680, 53.2). -/
+def Ty.exception? : Ty → Option Written
+  | .sequence (.mk _ _ _ exception) | .set (.mk _ _ _ exception) | .choice (.mk _ _ _ exception) | .enumerated _ _ exception => exception
+  | _ => none
+
 instance : Inhabited Ty := ⟨.null⟩
 instance : Inhabited Lists := ⟨.mk [] none none none⟩
 instance : Inhabited Elements := ⟨.all⟩
@@ -224,7 +229,7 @@ def Ty.written : (fuel : Nat) → Ty → Written
   | 0, _ => []
   | fuel + 1, own => match own with
     | .integer named | .bitString named => named.flatMap (·.2)
-    | .enumerated root more => (root ++ more.getD []).flatMap fun one => one.2.getD []
+    | .enumerated root more exception => ((root ++ more.getD []).flatMap fun one => one.2.getD []) ++ exception.getD []
     | .sequence lists | .set lists | .choice lists => let .mk first more last exception := lists
       (first ++ more.getD [] ++ last.getD []).flatMap (Part.written fuel) ++ exception.getD []
     | .sequenceOf _ of | .setOf _ of | .selection _ of => of.written fuel
@@ -371,6 +376,10 @@ structure Assignment where
   meaning : Meaning
   /-- All that is written, for one that can be read in two ways until it is known what a name in it stands for (X.683, 8.5). -/
   written : Written := []
+  /-- The types in it that stand in what is read only later (`typesLater`). -/
+  hidden : List Ty := []
+  /-- Of one with parameters all types that need none of them. -/
+  closed : List Ty := []
 deriving Inhabited
 
 /-- What takes the place of a module that is named: one with a later number, or below it (X.680, 13.16 f). -/
@@ -493,7 +502,7 @@ def typeOf (fuel : Nat) (own : Tree) : Option Ty := do
       let items (tree : Option Tree) : List (String × Option Written) := ((tree.map (Tree.all "EnumerationItem")).getD []).map fun item =>
         (item.text, if item.alternative = 0 then none else some ((item.tokens.drop 2).dropLast))
       return .enumerated (items (all.part? "RootEnumeration"))
-        (if all.alternative = 0 then none else some (items (all.part? "AdditionalEnumeration")))
+        (if all.alternative = 0 then none else some (items (all.part? "AdditionalEnumeration"))) ((all.part? "ExceptionSpec").bind exceptionOf)
     | "RealType" => return .real
     | "BitStringType" => return .bitString (namedOf own "NamedBitList" "NamedBit")
     | "OctetStringType" => return .octetString
@@ -782,6 +791,31 @@ def parametersOf (own : Tree) : Option (List Parameter) :=
   (own.part? "ParameterList").map fun list => (list.all "Parameter").map fun one =>
     { governor := (one.part? "ParamGovernor").map Tree.tokens, name := ((one.part? "DummyReference").map Tree.text).getD "" }
 
+/-- What is kept as it is written until somebody knows its governor: values, objects and sets of them, what something is given, and what only a comment says. -/
+def readLater : List String := ["Value", "Object", "ObjectSet", "ActualParameterList", "UserDefinedConstraint"]
+
+mutual
+/-- The outermost types in a tree that are more than a name, `isIn` what is read later, and without these names in them. What a name is given has types in it, too. -/
+def Tree.typesLater (without : List String) (isIn : Bool) : Tree → List Ty
+  | .item _ => []
+  | .node name i parts =>
+    let own : Tree := .node name i parts
+    let isFree := own.tokens.all fun token => match token.item with
+      | .name name => !without.contains name
+      | _ => true
+    let type := if name == "Type" && isIn && isFree then match typeOf own.fuel own with
+        | some (.defined ..) | some (.field ..) | none => none
+        | some type => some type
+      else none
+    match type with
+    | some type => [type]
+    | none => Tree.typesLaterIn without (isIn || readLater.contains name) parts
+
+def Tree.typesLaterIn (without : List String) (isIn : Bool) : List Tree → List Ty
+  | [] => []
+  | tree :: more => tree.typesLater without isIn ++ Tree.typesLaterIn without isIn more
+end
+
 def assignmentOf (own : Tree) : Option Assignment := do
   let name := own.text
   let parameters := parametersOf own
@@ -800,7 +834,10 @@ def assignmentOf (own : Tree) : Option Assignment := do
     | "ObjectAssignment" | "ParameterizedObjectAssignment" => some (.object class_ (tokens "Object"))
     | "ObjectSetAssignment" | "ParameterizedObjectSetAssignment" => some (.objectSet class_ (tokens "ObjectSet"))
     | _ => none
-  return { name, parameters, meaning, written := own.tokens }
+  let closed := match parameters with
+    | none => []
+    | some all => own.typesLater (all.map (·.name)) true
+  return { name, parameters, meaning, written := own.tokens, hidden := own.typesLater [] false, closed }
 
 /-- A module from the tree of `ModuleDefinition`. -/
 def moduleOf (own : Tree) : Option Module := do
