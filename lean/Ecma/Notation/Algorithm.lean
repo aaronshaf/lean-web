@@ -438,7 +438,7 @@ structure Alg where
   /-- Whether it is declared to return a Completion Record, so that `return_` wraps other values
   with NormalCompletion (§5.2.4.4). Built-in functions are. -/
   completion : Bool := false
-  /-- “skip return checks”: the implicit NormalCompletion does not apply (§5.2.4.1). -/
+  /-- “skip return checks” in the header (§5.2.4.1): nobody holds the steps against the type that the header gives. It changes no value (`Ecma.Lower.wraps`). -/
   skipReturnChecks : Bool := false
   /-- Whether a Number beside a mathematical value counts by its value. ECMA-262 never has the two together: "Numeric operators applied to mixed-type
   operands (such as a Number and a mathematical value) are not defined" (§5.2.6). The standards of the web do: a `double` of Web IDL is a Number,

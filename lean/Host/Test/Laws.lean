@@ -534,7 +534,7 @@ theorem good_op (alg : AlgId) (args : List (Value M)) : Good (need alg args) ((e
       (fun _ _ _ => good_callJobCallback _ _ _) (fun _ _ => good_enqueueGenericJob _ _)
       (fun _ _ => unsupported _) (fun _ _ _ => good_enqueueTimeoutJob _ _ _) (fun _ => unsupported _)
       (fun _ => list _) (fun _ _ => pure _) (fun _ _ _ _ => unsupported _) (list _) (fun _ _ _ _ => pure _)
-      (fun _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) hf
+      (fun _ _ _ _ _ _ _ => pure _) (fun _ => pure _) (fun _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) (fun _ _ => pure _) hf
   | none =>
     unfold need
     cases ha : atom? alg args with

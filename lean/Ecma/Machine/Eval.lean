@@ -440,21 +440,23 @@ def aroundIsAny (σ : M.Store) (t : Ref) (n : ParseNode) (r : Ref) (f : List Nam
   | some nts => aroundIs σ t n (f nts)
   | none => badTest
 
-/-- Whether the activation is of the algorithm `alg` and its parameter `x` is *true*. -/
-def saysTrue (P : Program) (alg x : Name) (f : Frame M.toSorts) : Bool :=
+/-- Whether the activation is of the algorithm `alg` and its parameter `x` is *true*, or the enum `name` that a later edition has in its place. -/
+def says (P : Program) (alg x : Name) (name : Option Name) (f : Frame M.toSorts) : Bool :=
   match f with
   | .alg id .. => match Nat.beq id alg with
     | true => match aliasOf P x f with
       | .bool true => true
+      | .enum e => name.any (Nat.beq e)
       | _ => false
     | false => false
   | .resumed .. => false
 
 /-- Whether the text being parsed "is eval code that is being processed by a direct eval" (§16.1.1): the early
-error rules run in ParseText, which PerformEval called with its parameter _direct_ (§19.2.1.1). -/
+error rules run in ParseText, which PerformEval called with its parameter _direct_ (§19.2.1.1): *true* in ES2026, and ~direct-eval~ in the draft after
+it. -/
 def isDirectEval (P : Program) : List (Frame M.toSorts) → Bool
   | .alg id _ _ _ :: caller :: _ => match Nat.beq id n%"ParseText" with
-    | true => saysTrue P n%"PerformEval" n%"direct" caller
+    | true => says P n%"PerformEval" n%"direct" (some n%"direct-eval") caller
     | false => false
   | _ => false
 
@@ -951,7 +953,7 @@ def kidArgs (tree : Ref) (kids : List ParseNode) : List Nat → List (Value M)
 /-- Whether the text that ParseText is about to parse is that of "a direct eval that is contained in strict mode
 code", which makes it strict mode code (§11.2.2): PerformEval's parameter _strictCaller_ says so. -/
 def isStrictEval (P : Program) : List (Frame M.toSorts) → Bool
-  | caller :: _ => saysTrue P n%"PerformEval" n%"strictCaller" caller
+  | caller :: _ => says P n%"PerformEval" n%"strictCaller" none caller
   | [] => false
 
 /-- The Parse Node of a source text (§11.1.6), or ~syntax-error~. The text becomes a Record of its own, whose

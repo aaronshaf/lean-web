@@ -90,6 +90,131 @@ fn define_what_refines(lines: &mut [String]) {
     }
 }
 
+/// Proposals are not written as evenly as the standard, and what is read of them is the standard's way to write the same: a step stands two characters deeper than
+/// the one that it is under and has one line, without a `<br>` at its end; a heading that has no parameters has one line, and in one that has some these are two characters
+/// deeper than its name, which is that behind the tag; a tag that begins or ends a clause has a line of
+/// its own; and a list in a step has the marks and not their names, `«` for `&laquo;`. The first line that something is on says where it is.
+fn as_the_standard(lines: Vec<(At, String)>) -> Vec<(At, String)> {
+    let mut out: Vec<(At, String)> = Vec::new();
+    // How deep an algorithm is, and the steps that are open in it.
+    let mut depths: Option<(usize, Vec<usize>)> = None;
+    // How deep the tag of the heading is that a line stands in.
+    let mut heading: Option<usize> = None;
+    for (place, line) in lines {
+        let tag = line.trim();
+        let deep = line.len() - line.trim_start().len();
+        match &mut depths {
+            Some((first, open)) if tag != "</emu-alg>" => {
+                let text = tag.trim_end_matches("<br>").replace("&laquo;", "«").replace("&raquo;", "»");
+                // A table or a figure in a step stays as it is, and so do an item of a list and the fields of a Record, one on each line.
+                if !text.starts_with("1. ") {
+                    let goes_on = !text.is_empty() && !text.starts_with(['<', '*', '}', '[']);
+                    let is_step = |last: &str| last.trim_start().starts_with("1. ") && !last.ends_with('{');
+                    match out.last_mut().filter(|(_, last)| goes_on && is_step(last)) {
+                        Some((_, last)) => *last += &format!(" {text}"),
+                        None => out.push((place, line)),
+                    }
+                    continue;
+                }
+                while open.last().is_some_and(|last| *last > deep) {
+                    open.pop();
+                }
+                if open.last() != Some(&deep) {
+                    open.push(deep);
+                }
+                let depth = *first + 2 * open.len();
+                out.push((place, format!("{}{text}", " ".repeat(depth))));
+                continue;
+            }
+            Some(_) => depths = None,
+            None if tag == "<emu-alg>" => depths = Some((deep, vec![])),
+            None => {}
+        }
+        // A name with its parameters, one on each line, and `)` with the result behind it.
+        if let Some(first) = heading.filter(|_| tag != "</h1>" && !tag.is_empty()) {
+            let is_name = tag.ends_with('(') || tag.starts_with(')');
+            let depth = first + if is_name { 2 } else { 4 };
+            out.push((place, format!("{}{tag}", " ".repeat(depth))));
+            continue;
+        }
+        heading = if tag == "<h1>" { Some(deep) } else { None };
+        // `<h1>`, the title and `</h1>`, each on its line.
+        if tag == "</h1>"
+            && let [.., (_, open), (_, title)] = &out[..]
+            && open.trim() == "<h1>"
+            && !title.contains(['(', '<'])
+        {
+            let title = title.trim().to_string();
+            out.pop();
+            if let Some((_, open)) = out.last_mut() {
+                *open += &format!("{title}</h1>");
+            }
+            continue;
+        }
+        out.push((place, line));
+    }
+    out
+}
+
+/// A text can take out a whole clause by its heading, `<h1><del>…</del></h1>`, and put a new one in by that. These are the lines without the clauses that are
+/// not there: with the changes made, one that is taken out, and all in it has to be taken out, too; with them undone, one that is put in, without
+/// those in it, which can have been elsewhere.
+fn with_whole_clauses(lines: Vec<(At, String)>, changes: Changes) -> Result<Vec<(At, String)>> {
+    let (gone, end) = match changes {
+        Changes::None => return Ok(lines),
+        Changes::Made => ("<del>", "</del>"),
+        Changes::Undone => ("<ins>", "</ins>"),
+    };
+    // The tag of a clause that is new can have that of its change in front of it: `<ins><emu-clause id="…">`.
+    let bare = |tag: &str| tag.trim_start_matches("<ins>").trim_start_matches("<del>").to_string();
+    let is_open = |tag: &str| bare(tag).starts_with("<emu-clause") || bare(tag).starts_with("<emu-annex");
+    let is_end = |tag: &str| bare(tag).starts_with("</emu-clause>") || bare(tag).starts_with("</emu-annex>");
+    // Whether the heading that begins behind the tag of a clause has nothing but what is gone.
+    let is_gone = |at: usize| {
+        let own = lines[at + 1..]
+            .iter()
+            .map(|(_, line)| line.trim())
+            .take_while(|tag| !is_open(tag) && !is_end(tag));
+        let mut heading = String::new();
+        for line in own.skip_while(|tag| !tag.starts_with("<h1>")) {
+            heading += line;
+            if line.ends_with("</h1>") {
+                break;
+            }
+        }
+        let inside = heading.strip_prefix("<h1>").and_then(|text| text.strip_suffix("</h1>"));
+        let words = inside.and_then(|text| text.strip_prefix(gone)?.strip_suffix(end));
+        words.is_some_and(|words| !words.contains(gone) && !words.contains(end))
+    };
+    // The clauses around a line, each with whether it is gone.
+    let mut around: Vec<bool> = Vec::new();
+    let mut stays = Vec::new();
+    for (i, (place, line)) in lines.iter().enumerate() {
+        let tag = line.trim();
+        if is_open(tag) {
+            around.push(is_gone(i));
+        }
+        let is_out = match changes {
+            Changes::Undone => around.last() == Some(&true),
+            _ => around.contains(&true),
+        };
+        if is_out && changes == Changes::Made && !is_open(tag) && !is_end(tag) {
+            let left = with_changes(vec![(place.clone(), line.clone())], changes)?;
+            let words = left.iter().map(|(_, line)| crate::terms::without_tags(line)).collect::<String>();
+            ensure!(
+                words.trim().is_empty(),
+                "line {place}: this stands in a clause that is taken out, and stays: {}",
+                words.trim()
+            );
+        }
+        if is_end(tag) {
+            around.pop();
+        }
+        stays.push(!is_out);
+    }
+    Ok(lines.into_iter().zip(stays).filter(|(_, stays)| *stays).map(|(line, _)| line).collect())
+}
+
 /// A text that says what it changes in another one has what it takes out between `<del>` and `</del>`, and what it puts in between
 /// `<ins>` and `</ins>`: words in a line, or whole lines (`class="block"`). These are the lines of the text with its changes made or undone.
 /// A line of which nothing is left is not there, and neither is a step of which only the number is.
@@ -110,8 +235,8 @@ fn with_changes(lines: Vec<(At, String)>, changes: Changes) -> Result<Vec<(At, S
             if open.is_some() {
                 let Some((_, after)) = rest.split_once(end) else { break };
                 open = None;
-                // A space on both sides of what is gone is one.
-                let one = left.is_empty() || left.ends_with(' ');
+                // A space on both sides of what is gone is one, and there is none behind a parenthesis.
+                let one = left.is_empty() || left.ends_with([' ', '(']);
                 rest = if one { after.strip_prefix(' ').unwrap_or(after) } else { after };
                 continue;
             }
@@ -133,8 +258,13 @@ fn with_changes(lines: Vec<(At, String)>, changes: Changes) -> Result<Vec<(At, S
             !["<del", "<ins"].iter().any(|tag| left.contains(tag)),
             "line {place}: a change that nothing reads"
         );
-        if !changed || !matches!(left.trim(), "" | "1." | "*") {
+        if !changed || !matches!(left.trim(), "" | "1." | "*" | "<emu-grammar></emu-grammar>") {
             out.push((place, left));
+        }
+        // Steps that all are gone are no steps of nothing: the rule or the function that they were of is gone, too.
+        let is_empty = |lines: &[(At, String)]| matches!(lines, [.., (_, open), (_, close)] if open.trim() == "<emu-alg>" && close.trim() == "</emu-alg>");
+        if is_empty(&out) {
+            out.truncate(out.len() - 2);
         }
     }
     ensure!(open.is_none(), "line {}: what is taken out does not end", open.unwrap_or_default());
@@ -184,7 +314,9 @@ impl Spec {
                 all.push((At { file: Some(file.clone()), line: i + 1 }, line.to_string()));
             }
         }
-        let (places, mut lines): (Vec<At>, Vec<String>) = with_changes(all, changes)?.into_iter().unzip();
+        let all = if changes == Changes::None { all } else { as_the_standard(all) };
+        let there = with_whole_clauses(all, changes)?;
+        let (places, mut lines): (Vec<At>, Vec<String>) = with_changes(there, changes)?.into_iter().unzip();
         define_what_refines(&mut lines);
         let mut open: Vec<Clause> = Vec::new();
         let mut clauses: Vec<Clause> = Vec::new();
@@ -376,6 +508,64 @@ mod tests {
             before("1. <del>Old.</del>\n<del class=\"block\">\n1. Older.\n</del>\n1. <ins>New.</ins>"),
             ["2 1. Old.", "4 1. Older."]
         );
+        // A whole clause by its heading: the one that is taken out has nothing that stays, and the one that is put in says nothing of what was there.
+        let ids = |lines: &str, changes| {
+            let text = format!("<emu-clause id=\"a\">\n<h1>A</h1>\n{lines}\n</emu-clause>");
+            let spec = Spec::cut(&text, &|name| bail!("no file {name}"), changes)?;
+            anyhow::Ok(spec.all().iter().skip(1).map(|clause| clause.id.clone()).collect::<Vec<_>>())
+        };
+        let clause = |id: &str, inside: &str| format!("<emu-clause id=\"{id}\">\n{inside}\n</emu-clause>");
+        let old = clause(
+            "old",
+            &format!(
+                "<h1><del>B</del></h1>\n<p><del>C.</del></p>\n{}",
+                clause("in", "<h1><del>D</del></h1>")
+            ),
+        );
+        assert_eq!(ids(&old, Changes::Made).unwrap(), [""; 0]);
+        assert_eq!(ids(&old, Changes::Undone).unwrap(), ["old", "in"]);
+        let new = clause(
+            "new",
+            &format!("<h1>\n<ins>B (\n_c_\n)</ins>\n</h1>\n<p>C.</p>\n{}", clause("in", "<h1>D</h1>")),
+        );
+        assert_eq!(ids(&new, Changes::Made).unwrap(), ["new", "in"]);
+        assert_eq!(ids(&new, Changes::Undone).unwrap(), ["in"]);
+        assert_eq!(ids(&clause("part", "<h1>B <del>and C</del></h1>"), Changes::Made).unwrap(), ["part"]);
+        assert_eq!(ids(&clause("two", "<h1><del>B</del><ins>C</ins></h1>"), Changes::Made).unwrap(), ["two"]);
+        let stays =
+            ids(&clause("old", "<h1><del>B</del></h1>\n<p>C.</p>"), Changes::Made).unwrap_err().to_string();
+        assert!(
+            stays.contains("line 5: this stands in a clause that is taken out, and stays: C."),
+            "{stays}"
+        );
+        // A rule that is taken out has no heading and no steps.
+        let rule =
+            "<emu-grammar><del>A : B</del></emu-grammar>\n<emu-alg>\n1. <del>Old.</del>\n</emu-alg>\nEnd.";
+        assert_eq!(of(rule).unwrap(), ["6 End."]);
+        assert_eq!(before(rule).len(), 5);
+        // What is written another way than the standard is read as that.
+        let uneven = "<h1>\n  A title\n</h1>\n<emu-alg>\n    1. If _a_, then\n       1. Return\n          &laquo; _b_ &raquo;.<br>\n    1. Return.\n</emu-alg>";
+        let even = [
+            "2 <h1>A title</h1>",
+            "5 <emu-alg>",
+            "6   1. If _a_, then",
+            "7     1. Return « _b_ ».",
+            "9   1. Return.",
+            "10 </emu-alg>",
+        ];
+        assert_eq!(of(uneven).unwrap(), even);
+        let header = |deep: usize| {
+            let line = |more: usize, text: &str| format!("{}{text}\n", " ".repeat(deep + more));
+            format!(
+                "<h1>\n{}{}{}</h1>\n<dl class=\"header\">\n</dl>",
+                line(2, "B ("),
+                line(4, "_c_: a Number,"),
+                line(2, "): a Number")
+            )
+        };
+        assert_eq!(of(&header(2)).unwrap(), of(&header(0)).unwrap());
+        assert_eq!(of("Call( <del>_a_</del> <ins>_b_</ins>).").unwrap(), ["2 Call( _b_)."]);
+        assert_eq!(of("Call(<del>_a_</del> <ins>_b_</ins>).").unwrap(), ["2 Call(_b_)."]);
         // An empty line of the text stays.
         assert_eq!(of("A.\n\nB.").unwrap(), ["2 A.", "3 ", "4 B."]);
         assert!(of("A <del>b.").unwrap_err().to_string().contains("line 2: what is taken out does not end"));

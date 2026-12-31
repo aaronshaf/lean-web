@@ -540,24 +540,33 @@ fn same_words(text: &str) -> String {
     without_tags(text).replace(['`', '*', '"'], "").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// For a text that is read for some of its clauses: what those of the texts before it say that these take the place of, sentence by sentence.
-fn said_before(edition: &Edition) -> Result<BTreeMap<String, BTreeSet<String>>> {
-    let mut out = BTreeMap::new();
-    let chosen = edition.chosen()?;
-    if chosen.is_empty() {
+/// For a later text: what the clauses of the texts before it say that its own ones take the place of, sentence by sentence, and their headings.
+fn said_before(edition: &Edition, own: &BTreeMap<String, Own>) -> Result<BTreeMap<String, BTreeSet<String>>> {
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    if !edition.is_later() {
         return Ok(out);
     }
     for (_, spec) in edition.before()? {
-        for (id, own) in
-            own_lines(spec.lines.iter().cloned()).into_iter().filter(|(id, _)| chosen.contains(id))
+        for (id, lines) in
+            own_lines(spec.lines.iter().cloned()).into_iter().filter(|(id, _)| own.contains_key(id))
         {
-            let says = parts(&own).into_iter().flat_map(|part| {
+            let says = parts(&lines).into_iter().flat_map(|part| {
                 part.cells.into_iter().map(|cell| cell.text).chain([part.text]).collect::<Vec<_>>()
             });
-            out.insert(id, says.map(|text| same_words(&text)).collect());
+            let says = says.chain(heading_of(&spec, &id)).map(|text| same_words(&text));
+            out.entry(id).or_default().extend(says);
         }
     }
     Ok(out)
+}
+
+/// The heading of a clause, on one line.
+fn heading_of(spec: &Spec, id: &str) -> Option<String> {
+    let clause = spec.all().into_iter().find(|clause| clause.id == id)?;
+    let lines = &spec.lines[clause.start..clause.end];
+    let first = lines.iter().position(|line| line.contains("<h1>"))?;
+    let last = lines.iter().position(|line| line.contains("</h1>"))?;
+    Some(lines[first..=last].join(" "))
 }
 
 /// The units of a text, and what they define. `before` is what the texts define that it is after.
@@ -587,7 +596,12 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
     // A text that is read for some of its clauses can name what those before it have.
     let theirs = if edition.chosen()?.is_empty() { &[] } else { before };
     let there = There { clauses: &clauses, spec: &spec, before: theirs };
-    let as_before = said_before(edition)?;
+    let as_before = said_before(edition, &own)?;
+    // A text that shows whole clauses says in its marks what of them asks for something new. One that is read for some of its clauses is an edition by itself.
+    let is_marked: BTreeSet<String> = match edition.chosen()?.is_empty() {
+        true => crate::texts::marks_of(&edition.marks()?)?.into_keys().collect(),
+        false => BTreeSet::new(),
+    };
     // Nothing is said yet of the chapters that amend another standard, not even what a sentence means wherever it stands.
     let left_out: Vec<&spec::Clause> =
         spec.clauses.iter().filter(|top| edition.leaves_out(&top.id)).collect();
@@ -752,15 +766,29 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
         }
         // What a clause says as the one of the edition does, whose place it takes, is a unit there: its data, and the marks of its sentences.
         if let Some(theirs) = as_before.get(&clause.id) {
-            let as_theirs = |unit: &&mut Unit| {
-                let is_a_sentence = !matches!(unit.kind, "algorithm" | "production" | "table");
-                is_a_sentence && theirs.contains(&same_words(&unit.says))
+            // A function of which only the heading is there, for what stands inside of its clause.
+            let is_shown_alone = is_function
+                && heading_of(&spec, &clause.id)
+                    .is_some_and(|heading| theirs.contains(&same_words(&heading)));
+            let as_theirs = |unit: &&mut Unit| match unit.kind {
+                "algorithm" => is_shown_alone,
+                "production" | "table" => false,
+                _ => theirs.contains(&same_words(&unit.says)) && !is_marked.contains(&unit.unit),
             };
             for unit in out[first..].iter_mut().filter(as_theirs) {
                 (unit.excluded, unit.waits) = (Some(AS_BEFORE), BTreeSet::new());
             }
         }
     }
+    // What calls one of these calls the edition's: none of them defines anything here.
+    let as_before: BTreeSet<&str> =
+        out.iter().filter(|unit| unit.excluded == Some(AS_BEFORE)).map(|unit| unit.unit.as_str()).collect();
+    for units in defined.values_mut().chain(data_of.values_mut()) {
+        units.retain(|unit| !as_before.contains(unit.as_str()));
+    }
+    defined.retain(|_, units| !units.is_empty());
+    data_of.retain(|_, units| !units.is_empty());
+    terms.forget(&as_before);
     let is_called = |sort: &Sort| matches!(sort, Sort::Operation | Sort::Directed | Sort::Method);
     for ((_, name), units) in defined.iter().filter(|((sort, _), _)| is_called(sort)) {
         terms.define_operation(name, units);
@@ -801,9 +829,10 @@ fn units(read: &Read, library: &Library, before: &[Defined]) -> Result<(Vec<Unit
     };
     uses(&defined, before, &calls, &mut out)?;
     // What `gen --check` says is missing (`missing.txt`) has a unit here that waits.
+    // One that is shown for what stands inside of it lacks nothing.
     let waiting: BTreeSet<&str> = out
         .iter()
-        .filter(|unit| !unit.waits.is_empty())
+        .filter(|unit| !unit.waits.is_empty() || unit.kind == "algorithm" && unit.excluded == Some(AS_BEFORE))
         .filter_map(|unit| unit.unit.split('/').next())
         .collect();
     let unseen: Vec<Unit> = missing

@@ -424,7 +424,9 @@ fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Res
     // Its phrasebook has first what those of the texts before it have.
     let before = edition.phrasebook_before()?;
     let whose = edition.whose()?;
-    let (own, elsewhere) = corrections::by_place(&read.transcribed, &corrections[&edition.name]);
+    // What was written for an older clause changes the one that is there now.
+    let older = edition.clauses_that("older")?;
+    let (own, elsewhere) = corrections::by_place(&read.transcribed, &corrections[&edition.name], &older);
     if let Some(lost) = elsewhere.iter().find(|one| !whose.contains_key(&one.clause)) {
         bail!("the correction {} is about {}, which no text has", lost.name, lost.clause);
     }
@@ -439,6 +441,10 @@ fn later_of(read: &Read, corrections: &BTreeMap<String, Vec<Correction>>) -> Res
         instead: edition.instead()?,
         gone: edition.taken_away()?,
         elsewhere,
+        shows_some: edition.shows_some()?,
+        older: edition.clauses_that("older")?,
+        adds_rows: edition.clauses_that("adds-rows")?,
+        names_shown: edition.names_shown(&read.book)?,
     };
     program::implement(&mut text.parts, &read.book.implementation[before.implementation.len()..])?;
     later::keeps_corrections(&text, corrections)?;

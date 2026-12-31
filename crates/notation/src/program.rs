@@ -655,12 +655,52 @@ fn check_loops(parts: &[&Transcribed]) -> Result<()> {
     Ok(())
 }
 
+/// Check that no step has `?` or `!` in front of an operation of the grammar that has no header: nothing says then that it returns a Completion Record, and a run
+/// stops at the mark. Its value alone, as that of “the MV of …”, needs none.
+fn check_marked(parts: &[&Transcribed]) -> Result<()> {
+    let items = || parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items);
+    let declared: BTreeSet<&str> = items()
+        .filter_map(|item| match item {
+            Item::Algorithm(header, _) if header.kind == Kind::Sdo => Some(header.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    fn in_term<'a>(term: &'a Term, out: &mut BTreeSet<&'a str>) {
+        if let Term::Node("try" | "bang", parts) = term
+            && let Term::Node("sdo", of) = &parts[0]
+        {
+            out.insert(of[0].text());
+        }
+        term.parts().iter().for_each(|part| in_term(part, out));
+    }
+    fn in_lines<'a>(lines: &'a [Line], out: &mut BTreeSet<&'a str>) {
+        for line in lines {
+            in_term(&line.step, out);
+            in_lines(&line.body, out);
+        }
+    }
+    let mut marked = BTreeSet::new();
+    for item in items() {
+        if let Item::Algorithm(_, lines) | Item::Rule(_, lines) | Item::Property(_, _, lines) = item {
+            in_lines(lines, &mut marked);
+        }
+    }
+    let lacking: Vec<&str> = marked.difference(&declared).copied().collect();
+    ensure!(
+        lacking.is_empty(),
+        "a step looks at the completion of an operation that has no header to say that it returns one: {}",
+        lacking.join(", ")
+    );
+    Ok(())
+}
+
 /// The modules of a program.
 fn modules(target: &Target, book: &Phrasebook, parts: &[&Transcribed], with: With) -> Result<Modules> {
     let parts = readied(book, parts)?;
     let parts: &[&Transcribed] = &parts.iter().collect::<Vec<_>>();
     let writer = writer(target, book, parts)?;
     check_loops(parts)?;
+    check_marked(parts)?;
     // The texts of the web say in sentences what a thing has, each for the others too: `web missing` looks for a field that none of them names.
     if !writer.web {
         members::check(parts, &book.parents, &book.forms, &book.slots)?;

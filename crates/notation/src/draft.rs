@@ -816,14 +816,14 @@ impl Drafter<'_> {
                 }
                 return;
             }
-            // `JSON.rawJSON ( _text_ )` has no type, but it has steps.
+            // `JSON.rawJSON ( _text_ )` has no type, but it has steps, and so has `%ErrorCaptureStackTraceGetter% ( )`.
             let title = names::linked(line.trim().trim_start_matches("<h1>").trim_end_matches("</h1>")).1;
             let is_clause = |l: &&String| {
                 let tags = ["<emu-clause", "</emu-clause", "<emu-annex", "</emu-annex"];
                 tags.iter().any(|tag| l.trim().starts_with(tag))
             };
             let mut own = self.lines[end..].iter().take_while(|l| !is_clause(l));
-            if title.contains('.')
+            if (title.contains('.') || title.starts_with('%'))
                 && (title.ends_with(" )") || file::is_accessor(title))
                 && own.any(|l| l.trim() == "<emu-alg>")
             {
@@ -1444,6 +1444,10 @@ impl Drafter<'_> {
         let ids = ids.chain(link);
         let mut known: Vec<&str> = ids.filter(|id| self.names.edition.contains_key(*id)).collect();
         known.dedup();
+        // One that has its own place there can have taken in what was elsewhere, which goes (`Edition::taken_away`).
+        if spec::attribute(tag, "id").is_some_and(|own| known.first() == Some(&own)) {
+            known.truncate(1);
+        }
         let clause = match known.as_slice() {
             [] => return Ok(None),
             [one] => one.to_string(),

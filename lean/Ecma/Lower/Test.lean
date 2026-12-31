@@ -31,6 +31,20 @@ theorem host_defined_operations_have_their_default :
     size n%"HostSystemUTCEpochNanoseconds" default = [some 1] ∧ size n%"HostSystemUTCEpochNanoseconds" .hostDefined = [none] ∧
       answered.all (fun id => size id default == [none]) = true := by decide +kernel
 
+/-- spec 011 FR4 (§5.2.4.1, §5.2.4.4): "skip return checks" in a header changes no value that the steps return, so an operation with it whose steps return ~unused~ gives a Completion
+Record all the same where its header says that it does, for `?` to look at. -/
+theorem skipping_return_checks_changes_no_value :
+    -- what is returned, and whether it is passed to NormalCompletion
+    let made (completion skips : Bool) : List (List (Option (Name × Bool))) :=
+      (define .leaf [] [] { id := n%"F", clause := n%"test", completion, skipReturnChecks := skips, body := .steps [.return_ 1 (.lit (.enum n%"unused"))] }).map fun (_, d) =>
+        match d with
+        | .proc p => p.code.toList.map fun l => match l.instr with
+          | .ret (.asCompletion (.lit (.enum e))) => some (e, true)
+          | .ret (.lit (.enum e)) => some (e, false)
+          | _ => none
+        | .host => []
+    made true true = [[some (n%"unused", true)]] ∧ made true false = made true true ∧ made false true = [[some (n%"unused", false)]] ∧ made false false = made false true := by decide +kernel
+
 /-- The words of a language with `if`, `yield` and `do`. -/
 def words : NameMap Production :=
   let word (id : Name) (text : List Nat) : Alternative := { id, guards := [], symbols := [.terminal text] }

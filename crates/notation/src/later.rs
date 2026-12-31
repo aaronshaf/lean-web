@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use notation::grammar;
+use notation::grammar::{self, Production};
 
 use crate::corrections::Correction;
 use crate::edition::{Gone, Transcribed};
@@ -40,6 +40,15 @@ pub struct Later {
     pub gone: Vec<Gone>,
     /// The corrections of clauses that it says nothing about: its changes elsewhere need them.
     pub elsewhere: Vec<Correction>,
+    /// The clauses of which it shows only a part, by their own ids, as `about.txt` says. None of a whole standard that is read for some clauses: it shows all.
+    pub shows_some: Option<BTreeSet<String>>,
+    /// The clauses that were written for another edition of the one that they change (`older` in `about.txt`): they add what is new in them, and a correction puts
+    /// each of their other changes onto what is there.
+    pub older: BTreeSet<String>,
+    /// The clauses that show only the rows that a table gets (`adds-rows` in `about.txt`), and not by a mark that these are new.
+    pub adds_rows: BTreeSet<String>,
+    /// What it shows of each clause with its changes undone (`defined_in`): what is there, and not in the clause any more, is taken out.
+    pub names_shown: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// A production that a text has in the place of the edition's, where only its words say so.
@@ -72,8 +81,8 @@ impl Part {
     }
 }
 
-/// What texts have changed: the clause or the production, with its text, and which text did.
-type Changed = BTreeMap<String, String>;
+/// What texts have changed: the clause or the production, with its text, and which text did, and whether it only added something.
+type Changed = BTreeMap<String, (String, bool)>;
 
 /// What the names of types mean that the phrasebook of a text explains. A program with several texts has none of these names, but what each text means
 /// by its own: one can call a kind of String what is a kind of Record in another.
@@ -142,6 +151,97 @@ fn defined_by(item: &Item) -> Result<Vec<String>> {
     Ok(out)
 }
 
+/// What the items of a clause define, each by a name: also the rules and the early errors, by the alternatives that they are for.
+pub fn defined_in(items: &[Item]) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    let mut operation = String::new();
+    for item in items {
+        match item {
+            Item::Algorithm(header, _) if header.kind == Kind::Sdo => operation = header.name.clone(),
+            Item::Rules(name, _) => operation = name.clone(),
+            Item::Rule(productions, _) => {
+                out.extend(productions.iter().flat_map(|one| rule_names(&operation, one)))
+            }
+            Item::Errors(productions, _) => {
+                out.extend(productions.iter().flat_map(|one| rule_names(ERRORS, one)))
+            }
+            _ => {}
+        }
+        out.extend(defined_by(item)?);
+    }
+    Ok(out)
+}
+
+/// How the early errors for an alternative are called among what a clause defines.
+const ERRORS: &str = "the early errors";
+
+fn rule_names(operation: &str, production: &Production) -> Vec<String> {
+    grammar::show_lines(production).into_iter().map(|line| format!("{operation} of {line}")).collect()
+}
+
+/// The only operation of the old items, when the new ones have only one too: it has another name now, as `ModuleRequestsKeyEqual` in the place of
+/// `ModuleRequestsEqual`.
+fn renamed(new: &[Item], old: &[Item]) -> Result<Vec<String>> {
+    let operations = |items: &[Item]| -> Vec<Item> {
+        let is_one = |item: &&Item| matches!(item, Item::Algorithm(header, _) if header.kind != Kind::Sdo);
+        items.iter().filter(is_one).cloned().collect()
+    };
+    match (&operations(new)[..], &operations(old)[..]) {
+        ([_], [old]) => defined_by(old),
+        _ => Ok(vec![]),
+    }
+}
+
+/// What of the old items is not among these names, in a clause that shows only a part of another one: productions, rules, tables and whatever else.
+fn not_among(names: &BTreeSet<String>, old: &[Item]) -> Result<Vec<Item>> {
+    let mut out = Vec::new();
+    let mut operation = String::new();
+    for item in old {
+        let left = |productions: &[Production], operation: &str| -> Vec<Production> {
+            let apart = productions.iter().cloned().flat_map(Production::apart);
+            apart.filter(|one| rule_names(operation, one).iter().any(|name| !names.contains(name))).collect()
+        };
+        match item {
+            Item::Grammar(productions) => {
+                let left: Vec<Production> = productions
+                    .iter()
+                    .filter(|one| !names.contains(&format!("|{}|", one.name)))
+                    .cloned()
+                    .collect();
+                out.extend((!left.is_empty()).then_some(Item::Grammar(left)));
+            }
+            Item::Rule(productions, steps) => {
+                let left = left(productions, &operation);
+                out.extend((!left.is_empty()).then(|| Item::Rule(left, steps.clone())));
+            }
+            Item::Errors(productions, errors) => {
+                let left = left(productions, ERRORS);
+                out.extend((!left.is_empty()).then(|| Item::Errors(left, errors.clone())));
+            }
+            Item::Rules(name, _) => {
+                operation = name.clone();
+                out.push(item.clone());
+            }
+            Item::Algorithm(header, _) if header.kind == Kind::Sdo => {
+                operation = header.name.clone();
+                // The operation is the one that the new clause has a header for, or else it stays with its own.
+                let is_there = defined_by(item)?.iter().any(|name| names.contains(name));
+                out.push(if is_there { Item::Rules(operation.clone(), vec![]) } else { item.clone() });
+            }
+            _ => {
+                let own = defined_by(item)?;
+                out.extend(own.iter().any(|name| !names.contains(name)).then(|| item.clone()));
+            }
+        }
+    }
+    // An operation of which no rule is left needs no header.
+    let is_head = |item: &Item| matches!(item, Item::Rules(..));
+    let is_rule = |item: &Item| matches!(item, Item::Rule(..));
+    let needed: Vec<bool> =
+        (0..out.len()).map(|i| !is_head(&out[i]) || out.get(i + 1).is_some_and(is_rule)).collect();
+    Ok(out.into_iter().zip(needed).filter(|(_, needed)| *needed).map(|(item, _)| item).collect())
+}
+
 /// How a text is called where something is wrong: `the edition` for that of the program that all texts are for.
 fn called(text: Option<&str>) -> &str {
     text.unwrap_or("the edition")
@@ -173,15 +273,23 @@ pub fn merge(parts: &mut Vec<Part>, texts: &[Later], declared: &BTreeSet<String>
 }
 
 /// Note that a text changes something that a clause of another one has, and give the later text that this one is, if it is no edition. No text that
-/// this one does not come after may have changed the same.
-fn change(changed: &mut Changed, text: &Later, clause: &str, what: &str) -> Result<Option<String>> {
+/// this one does not come after may have changed the same, but that two can add rows to one table.
+fn change(
+    changed: &mut Changed,
+    text: &Later,
+    clause: &str,
+    what: &str,
+    adds: bool,
+) -> Result<Option<String>> {
     let of = text.whose.get(clause).with_context(|| format!("no text before it has {clause}"))?;
     let of = (text.after.first() != Some(of)).then(|| of.clone());
     let what = format!("{what} of {}", called(of.as_deref()));
-    if let Some(other) = changed.get(&what).filter(|other| !text.after.contains(other)) {
+    if let Some((other, _)) =
+        changed.get(&what).filter(|(other, added)| !text.after.contains(other) && !(adds && *added))
+    {
         bail!("it changes {what}, and {other} does too");
     }
-    changed.insert(what, text.name.clone());
+    changed.insert(what, (text.name.clone(), adds));
     Ok(of)
 }
 
@@ -197,7 +305,7 @@ fn place_of(parts: &[Part], of: Option<&str>, id: &str) -> Option<(usize, usize)
 /// Change the parts of a program as a text says, and add what is new in it.
 fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<()> {
     for Gone { clause, text: name, struck } in &text.gone {
-        let of = change(changed, text, clause, clause)?;
+        let of = change(changed, text, clause, clause, false)?;
         ensure!(text.whose[clause] == *name, "{clause} is of {}, and not of {name}", called(of.as_deref()));
         let mut found = false;
         while let Some((part, at)) = place_of(parts, of.as_deref(), clause) {
@@ -209,7 +317,7 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
         ensure!(found || struck.is_some(), "it takes {clause} of {whose} away, which defines nothing");
     }
     for Instead { name, clause, number } in &text.instead {
-        let of = change(changed, text, clause, &format!("|{name}|"))?;
+        let of = change(changed, text, clause, &format!("|{name}|"), false)?;
         let whose = called(of.as_deref());
         let (part, at) = place_of(parts, of.as_deref(), clause)
             .with_context(|| format!("the clause {clause} of {whose} defines nothing"))?;
@@ -227,6 +335,8 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
         );
     }
     let mut own = Vec::new();
+    // The clauses that keep something of the ones that they are in the place of.
+    let mut kept: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for part in &text.parts {
         let mut new = Vec::new();
         for clause in &part.clauses {
@@ -235,14 +345,28 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
                 new.push(one);
                 continue;
             };
-            let of = change(changed, text, &what.clause, &what.clause)?;
+            let adds = what.adds || text.adds_rows.contains(&clause.id);
+            let of = change(changed, text, &what.clause, &what.clause, adds)?;
             // What the other text only has in words is nothing that something could take the place of.
             let Some((part, at)) = place_of(parts, of.as_deref(), &what.clause) else {
                 new.push(one);
                 continue;
             };
             let part = &mut parts[part];
-            match what.adds {
+            if text.older.contains(&clause.id) {
+                let old = &mut part.part.clauses[at].items;
+                let new = not_among(&defined_in(old)?, &one.items)?;
+                let is_changed = text.elsewhere.iter().any(|correction| correction.clause == what.clause);
+                ensure!(
+                    is_changed || !new.is_empty(),
+                    "{} is older than {} there, and neither adds something to it nor has a correction of it: a change got lost",
+                    clause.id,
+                    what.clause
+                );
+                old.extend(new);
+                continue;
+            }
+            match adds {
                 true => one.items.iter().try_for_each(|item| add(&mut part.part.clauses[at], item))?,
                 false => {
                     part.taken.insert(one.id.clone(), text.name.clone());
@@ -250,6 +374,25 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
                     let new = &mut part.part.clauses[at];
                     let shown = text.shown.iter().find(|shown| shown.id == new.id);
                     goes_on(&old, new, shown).with_context(|| format!("in {}", new.id))?;
+                    if text.shows_some.is_some() {
+                        // What it does not show stays, but for what it takes out.
+                        let mut names = defined_in(&new.items)?;
+                        for id in [&clause.id, &what.clause] {
+                            names.extend(text.names_shown.get(id).into_iter().flatten().cloned());
+                        }
+                        names.extend(renamed(&new.items, &old.items)?);
+                        let stays = not_among(&names, &old.items)?;
+                        // Nobody has to say that a table is still there which the new steps look something up in.
+                        let looked = |item: &&Item| {
+                            item.table().is_some_and(|table| looks_up_in(&new.items, &table.id))
+                        };
+                        let others: Vec<Item> = stays.iter().filter(|item| !looked(item)).cloned().collect();
+                        if !others.is_empty() {
+                            kept.insert(clause.id.clone(), defined_in(&others)?.into_iter().collect());
+                        }
+                        new.items.extend(stays);
+                        continue;
+                    }
                     // A table that the new steps still look something up in stays, though the text does not show it again.
                     let looked =
                         |item: &Item| item.table().is_some_and(|table| looks_up_in(&new.items, &table.id));
@@ -263,6 +406,20 @@ fn put_in(parts: &mut Vec<Part>, text: &Later, changed: &mut Changed) -> Result<
             }
         }
         own.push(Part::new(Some(text.name.clone()), Transcribed { clauses: new, ..part.clone() }));
+    }
+    if let Some(shows_some) = &text.shows_some {
+        if let Some((clause, stays)) = kept.iter().find(|(clause, _)| !shows_some.contains(*clause)) {
+            let shown: Vec<&str> = stays.iter().take(3).map(String::as_str).collect();
+            bail!(
+                "{clause} shows only a part of the clause that it changes: `shows-some: {clause}` in about.txt says that the rest stays: {}",
+                shown.join(", ")
+            );
+        }
+        if let Some(whole) = shows_some.iter().find(|clause| !kept.contains_key(*clause)) {
+            bail!(
+                "about.txt says that {whole} shows only a part of the clause that it changes, and nothing of that one stays"
+            );
+        }
     }
     own.extend(text.ours.clone().map(|ours| Part::new(Some(text.name.clone()), ours)));
     parts.extend(own.into_iter().filter(|one| !one.part.clauses.is_empty()));
@@ -409,7 +566,10 @@ fn is_there_once(parts: &mut Vec<Part>, text: &Later) -> Result<()> {
     let mut own = BTreeSet::new();
     for one in parts.iter() {
         for clause in &one.part.clauses {
-            for name in clause.items.iter().map(defined_by).collect::<Result<Vec<_>>>()?.concat() {
+            // The edition says in several clauses what an object is, and one of them can have another text now.
+            let is_taken = one.taken.contains_key(&clause.id);
+            let items = clause.items.iter().filter(|item| !(is_taken && matches!(item, Item::Object(..))));
+            for name in items.map(defined_by).collect::<Result<Vec<_>>>()?.concat() {
                 match is_own(one, clause) {
                     true => drop(own.insert(name)),
                     false => drop(known.insert(name, one.text_of(clause))),
@@ -439,7 +599,9 @@ pub fn keeps_corrections(text: &Later, corrections: &BTreeMap<String, Vec<Correc
             bail!("it takes the place of |{name}|, which the correction {} is about", lost.name);
         }
     }
-    let clauses = text.parts.iter().flat_map(|part| &part.clauses).filter(|clause| !is_shown_in_part(clause));
+    // One of which only the beginning is shown, or that was written for an older clause, leaves the one that is there, with its corrections.
+    let leaves = |clause: &&Clause| is_shown_in_part(clause) || text.older.contains(&clause.id);
+    let clauses = text.parts.iter().flat_map(|part| &part.clauses).filter(|clause| !leaves(clause));
     for of in clauses.filter_map(|clause| clause.of.as_ref()).filter(|of| !of.adds) {
         if let Some(lost) = of_clause(&of.clause).into_iter().find(is_lost) {
             bail!("it takes the place of {}, which the correction {} is about", of.clause, lost.name);
@@ -450,6 +612,23 @@ pub fn keeps_corrections(text: &Later, corrections: &BTreeMap<String, Vec<Correc
 
 /// Add an item to a clause of the edition: the rows of a table that it has to those, and anything else after the others.
 fn add(old: &mut Clause, item: &Item) -> Result<()> {
+    if let Item::Members(more) = item {
+        let known = old.items.iter_mut().find_map(|old| match old {
+            Item::Members(members) if members.kind == more.kind && members.of == more.of => Some(members),
+            _ => None,
+        });
+        let Some(known) = known else {
+            old.items.push(item.clone());
+            return Ok(());
+        };
+        let twice = more.all.iter().find(|new| known.all.iter().any(|old| old.parts()[0] == new.parts()[0]));
+        ensure!(twice.is_none(), "the {} of {} have {twice:?} already", more.kind, more.of);
+        known.all.extend(more.all.iter().cloned());
+        if let (Some(known), Some(more)) = (&mut known.table, &more.table) {
+            known.rows.extend(more.rows.iter().cloned());
+        }
+        return Ok(());
+    }
     let Item::Table(more) = item else {
         old.items.push(item.clone());
         return Ok(());
@@ -964,13 +1143,146 @@ $n - 2
         texts.change("spec.html", "<td>~large~</td>", "<td>~small~</td>");
         assert!(texts.error().contains("table-sizes has a row for ~small~ already"), "{}", texts.error());
         texts.change("spec.html", "<td>~small~</td>", "<td>~large~</td>");
-        // One clause can not be in the place of two.
+        // A clause that has a place of its own there and has taken in another one: that one has to go.
         texts.change("spec.html", "id=\"sec-boxof\"", "id=\"sec-boxof\" oldids=\"sec-old\"");
-        assert!(
-            texts.error().contains("a clause in the place of several: sec-boxof, sec-old"),
-            "{}",
-            texts.error()
+        let expected =
+            "sec-boxof has taken in sec-old, which a text before it has, and nothing says that that one goes";
+        assert!(texts.error().contains(expected), "{}", texts.error());
+        about(&texts, &format!("{ABOUT}takes-away: sec-old of small, for BoxOf has it\n"));
+        let clauses = lean(&texts.made().expect("it says so"), "AnnexB/Later/Program.lean");
+        assert!(!clauses.contains("n%\"Old\""), "{clauses}");
+    }
+
+    /// spec 010 FR10: a text can show only a part of a clause that it changes. What it does not show stays, what it takes out goes, and `about.txt` has to say so: a text that
+    /// shows the clause as a whole, and one that shows a part of it, look the same.
+    #[test]
+    fn a_text_can_show_a_part_of_a_clause() {
+        let texts = Texts::new("part");
+        let letters = |own: &str| {
+            let grammar = format!("<emu-grammar type=\"definition\">\n{own}\n</emu-grammar>\n");
+            format!("<emu-clause id=\"sec-letters\">\n<h1>Letters</h1>\n{grammar}</emu-clause>\n")
+        };
+        let made = |own: &str, about: &str| {
+            let seals =
+                texts.another("seals", &[&texts.edition], &chapter("sec-seals", &[letters(own)]), about);
+            let made = texts.made_of(&[&seals], "Later: seals");
+            made.map(|made| lean(&made, "AnnexB/Later/Productions.lean"))
+                .map_err(|error| format!("{error:#}"))
+        };
+        let one_more = "  Letter :::\n    `a`\n    `b`\n    <ins>`c`</ins>";
+        let error = made(one_more, "").unwrap_err();
+        let expected = "sec-letters shows only a part of the clause that it changes: `shows-some: sec-letters` in about.txt says that the rest stays: |Word|";
+        assert!(error.contains(expected), "{error}");
+        let shown = made(one_more, "shows-some: sec-letters\n").expect("it says so");
+        assert!(shown.contains("n%\"Letter\"") && shown.contains("n%\"Word\""), "{shown}");
+        // A production that it takes out is shown, and gone, so that nothing stays.
+        let error = made(
+            "  <del>Letter :::</del>\n    <del>`a`</del>\n    <del>`b`</del>\n  Word :::\n    `w`",
+            "shows-some: sec-letters\n",
+        )
+        .unwrap_err();
+        let expected = "about.txt says that sec-letters shows only a part of the clause that it changes, and nothing of that one stays";
+        assert!(error.contains(expected), "{error}");
+    }
+
+    /// spec 010 FR10: a text can have been written for a clause of an older edition. Then it only adds what is new in it, and a correction puts each other
+    /// change onto the clause that is there; one that would do neither has lost its change. The corrections of that clause stay.
+    #[test]
+    fn a_text_can_be_older_than_what_it_changes() {
+        let texts = Texts::new("older");
+        let grammar =
+            "<emu-grammar type=\"definition\">\n  Letter :::\n    `a`\n    <ins>`c`</ins>\n</emu-grammar>\n";
+        let letters = format!("<emu-clause id=\"sec-letters\">\n<h1>Letters</h1>\n{grammar}</emu-clause>\n");
+        let seals = texts.another(
+            "seals",
+            &[&texts.edition],
+            &chapter("sec-seals", &[letters]),
+            "older: sec-letters\n",
         );
+        let made = || {
+            let made = texts.made_of(&[&seals], "Later: seals");
+            made.map(|made| lean(&made, "AnnexB/Later/Grammar.lean")).map_err(|error| format!("{error:#}"))
+        };
+        let expected = "sec-letters is older than sec-letters there, and neither adds something to it nor has a correction of it: a change got lost";
+        assert!(made().unwrap_err().contains(expected), "{}", made().unwrap_err());
+        let correction = |lines: &str| {
+            let number = places::number_of("`a`");
+            let text = format!(
+                "correction x\n  in sec-letters\n  production Letter, alternative 1 #{number}\n  becomes\n{lines}\n"
+            );
+            texts.write(&seals.data.join("corrections.txt"), &text);
+        };
+        // Several alternatives in the place of one: it, and the new one behind it.
+        correction("    `a`\n    `c`");
+        let made = made().expect("the correction has the change");
+        let ids = ["n%\"Letter.1\"", "n%\"Letter.2\"", "n%\"Letter.3\""]
+            .map(|id| made.find(id).expect("it is there"));
+        assert!(ids.is_sorted() && made.contains("0x63") && made.contains("0x62"), "{made}");
+    }
+
+    /// spec 010 FR10: two texts can add rows to the same table, although neither was written for the other. A text need not mark the rows as new: then `about.txt` says that it
+    /// shows only these.
+    #[test]
+    fn two_texts_can_add_rows_to_one_table() {
+        let texts = Texts::new("rows");
+        let sizes = |rest: &str, size: &str| {
+            let row = format!("<tr>\n<td>~{size}~</td>\n<td>3</td>\n</tr>\n");
+            let head = "<tr>\n<th>Size</th>\n<th>Length</th>\n</tr>\n";
+            let table = format!(
+                "<emu-table id=\"table-sizes\" caption=\"Sizes\">\n<table>\n{head}{row}</table>\n</emu-table>\n"
+            );
+            chapter(
+                &format!("sec-of-{size}"),
+                &[format!("<emu-clause id=\"sec-sizes\">\n<h1>Sizes</h1>\n{rest}{table}</emu-clause>\n")],
+            )
+        };
+        let made = |about: &str| {
+            let seals = texts.another("seals", &[&texts.edition], &sizes("", "huge"), about);
+            let caps = texts.another("caps", &[&texts.edition], &sizes("", "tiny"), about);
+            let made = texts.made_of(&[&seals, &caps], "Later: seals, caps");
+            made.map(|made| lean(&made, "AnnexB/Later/Clauses.lean")).map_err(|error| format!("{error:#}"))
+        };
+        let clauses = made("adds-rows: sec-sizes\n").expect("they add rows");
+        let rows =
+            "[(.enum n%\"small\", .math 1 1), (.enum n%\"huge\", .math 3 1), (.enum n%\"tiny\", .math 3 1)]";
+        assert!(clauses.contains(rows), "{clauses}");
+        let error = made("").unwrap_err();
+        assert!(
+            error.contains("in the text caps: it changes sec-sizes of the edition, and seals does too"),
+            "{error}"
+        );
+    }
+
+    /// spec 010 FR3: `?` and `!` stand in front of what returns a Completion Record. An operation of the grammar that has rules and no header says nothing of that, and a run
+    /// would stop there, so the program is refused.
+    #[test]
+    fn a_mark_needs_a_header() {
+        let texts = Texts::new("marked");
+        let rule = |steps: &str| {
+            let items = format!(
+                "  rules WeightOf\n\n  rule Letter ::: `a`\n    return 2\n\n  operation Weigh(l: Parse Node): integer\n    {steps}\n"
+            );
+            let clauses = file::parse(&format!("clause sec-weigh\n\n{items}")).expect("it reads");
+            let part = Transcribed {
+                id: "sec-weigh".to_string(),
+                top: "sec-weigh".to_string(),
+                clauses,
+                layout: String::new(),
+                words: Default::default(),
+            };
+            let read = Read::new(&texts.edition).expect("it reads");
+            let all: Vec<Transcribed> = read.transcribed.iter().cloned().chain([part]).collect();
+            lean_of(&Read { transcribed: all, ..read }, &[], &[])
+                .map(|_| ())
+                .map_err(|error| format!("{error:#}"))
+        };
+        let expected = "a step looks at the completion of an operation that has no header to say that it returns one: WeightOf";
+        assert!(
+            rule("return ? WeightOf of l").unwrap_err().contains(expected),
+            "{:?}",
+            rule("return ? WeightOf of l")
+        );
+        assert_eq!(rule("return WeightOf of l"), Ok(()));
     }
 
     /// spec 010 FR10: an operation that a text has under another name now is called by its new one, and so is a nonterminal.
@@ -1440,7 +1752,8 @@ $n - 2
         );
     }
 
-    /// spec 010 FR10: a table of a clause stays when the steps that take the place of its own still look something up in it, and goes when none does.
+    /// spec 010 FR10: a table of a clause stays when the steps that take the place of its own still look something up in it. When none does, the text has to strike it, or
+    /// `about.txt` says that it shows only a part.
     #[test]
     fn a_table_that_new_steps_name_stays() {
         let texts = Texts::new("table");
@@ -1455,15 +1768,23 @@ $n - 2
             &caps.data.join("phrasebook.txt"),
             "[tables]\ntable-caps: 1 2 by name\n\n[single]\n$n - #tableValue(~table-caps~, 1, ~small~, 2)\n  $n:sum minus the length of a small one\n",
         );
-        let made = |step: &str| {
-            let clauses = chapter("sec-seals", &[operation("sec-cap", "Cap ( _n_: an integer )", step)]);
-            let seals = texts.another("seals", &[&texts.edition, &caps], &clauses, "");
-            let files =
-                texts.made_of(&[&caps, &seals], "Later: caps/1, seals").map_err(|error| format!("{error:#}"));
-            lean(&files.expect("it reads"), "AnnexB/Later/Program.lean")
+        let made = |step: &str, more: &str, about: &str| {
+            let own = operation("sec-cap", "Cap ( _n_: an integer )", step);
+            let own = own.replace("</emu-clause>", &format!("{more}</emu-clause>"));
+            let seals =
+                texts.another("seals", &[&texts.edition, &caps], &chapter("sec-seals", &[own]), about);
+            let files = texts.made_of(&[&caps, &seals], "Later: caps/1, seals");
+            files.map(|files| lean(&files, "AnnexB/Later/Program.lean")).map_err(|error| format!("{error:#}"))
         };
-        assert!(made("Return _n_ - 5 minus the length of a small one.").contains("table-caps"));
-        assert!(!made("Return _n_ - 5.").contains("table-caps"));
+        let has = |made: Result<String, String>| made.expect("it reads").contains("table-caps");
+        assert!(has(made("Return _n_ - 5 minus the length of a small one.", "", "")));
+        let error = made("Return _n_ - 5.", "", "").unwrap_err();
+        assert!(
+            error.contains("`shows-some: sec-cap` in about.txt says that the rest stays: table-caps"),
+            "{error}"
+        );
+        assert!(has(made("Return _n_ - 5.", "", "shows-some: sec-cap\n")));
+        assert!(!has(made("Return _n_ - 5.", &format!("<del class=\"block\">\n{table}\n</del>\n"), "")));
     }
 
     /// spec 010 FR7, FR10: a later text can correct a step of a clause that it says nothing about, because what it changes elsewhere needs that.
@@ -1511,6 +1832,10 @@ $n - 2
             instead: vec![],
             gone: vec![],
             elsewhere: vec![],
+            shows_some: None,
+            older: BTreeSet::new(),
+            adds_rows: BTreeSet::new(),
+            names_shown: BTreeMap::new(),
         };
         let merged = |one: &str, two: &str| {
             let mut parts = vec![];
@@ -1782,6 +2107,107 @@ $n - 2
             let error = format!("{:#}", texts.made_of(&[&text], "Later: next").expect_err("it is refused"));
             assert!(error.contains(expected), "{error}");
         }
+    }
+
+    /// spec 004 FR25, spec 010 FR10: a sentence that a proposal shows with what it changes, and that the clause of the edition has as well, is a unit there and none of the proposal, unless
+    /// `marks.txt` of the proposal says what makes it true here; one that is new waits. A function of which only the heading is shown, for what stands inside of its clause, is no unit
+    /// that waits for steps, and with another heading it is one.
+    #[test]
+    fn what_a_proposal_only_repeats_is_the_editions() {
+        let texts = Texts::new("repeats");
+        let clause = |heading: &str, more: &str, rest: &str| {
+            format!(
+                "<emu-clause id=\"sec-old\" type=\"abstract operation\">\n  <h1>{heading}: an integer</h1>\n  <dl class=\"header\">\n  </dl>\n{more}{rest}</emu-clause>\n"
+            )
+        };
+        let steps = "  <emu-alg>\n    1. Return 7.\n  </emu-alg>\n";
+        let path = texts.edition.source.join("spec.html");
+        let old = edition::read(&path).expect("it reads");
+        let (said, new) = ("  <p>It counts to _n_.</p>\n", "  <p>It counts <ins>twice</ins>.</p>\n");
+        let from = old.find("  <emu-clause id=\"sec-old\"").expect("it has it");
+        let to = from + old[from..].find("</emu-clause>\n").expect("it ends") + "</emu-clause>\n".len();
+        texts.write(&path, &format!("{}{}{}", &old[..from], clause("Old ( )", said, steps), &old[to..]));
+        let state = |text: &str, marks: &str| {
+            let text = texts.another("seals", &[&texts.edition], text, "");
+            texts.write(&text.data.join("marks.txt"), marks);
+            let units =
+                Units::new(&Known::default(), &text).and_then(|units| units.all()).expect("they are counted");
+            let own = units.iter().filter(|unit| unit.unit.split('/').next() == Some("sec-old"));
+            own.map(|unit| (unit.unit.clone(), unit.excluded.is_some(), !unit.waits.is_empty()))
+                .collect::<Vec<_>>()
+        };
+        let is = |all: &[(&str, bool, bool)]| {
+            all.iter().map(|(name, out, waits)| (name.to_string(), *out, *waits)).collect::<Vec<_>>()
+        };
+        let whole = clause("Old ( )", &format!("{said}{new}"), steps);
+        assert_eq!(
+            state(&whole, ""),
+            is(&[
+                ("sec-old/prose-1", true, false),
+                ("sec-old/prose-2", false, true),
+                ("sec-old", false, false)
+            ])
+        );
+        let marked = state(&whole, "sec-old/prose-1 head\n");
+        assert_eq!(marked[0], ("sec-old/prose-1".to_string(), false, true));
+        // Only the heading, and a clause in it.
+        let inside = operation("sec-inside", "Inside ( _n_: an integer )", "Return _n_.");
+        assert_eq!(state(&clause("Old ( )", "", &inside), ""), is(&[("sec-old", true, false)]));
+        assert_eq!(state(&clause("Older ( )", "", &inside), ""), is(&[("sec-old", false, true)]));
+    }
+
+    /// spec 004 FR25, spec 010 FR10: what calls something that a proposal only repeats calls the unit of the edition, by a term of a sentence, by its heading in steps and by an id. What it
+    /// defines anew is called there.
+    #[test]
+    fn what_calls_a_repeated_definition_calls_the_editions() {
+        let texts = Texts::new("calls");
+        let clause = |says: &str, rest: &str| {
+            format!(
+                "<emu-clause id=\"sec-things\">\n  <h1>Things</h1>\n  <p>{says}</p>\n{rest}</emu-clause>\n"
+            )
+        };
+        let (thing, other) = ("A <dfn>thing</dfn> is a number.", "A <dfn>thing</dfn> is an integer.");
+        let path = texts.edition.source.join("spec.html");
+        let old = edition::read(&path).expect("it reads");
+        let from = old.find("  <emu-clause id=\"sec-old\"").expect("it has it");
+        texts.write(&path, &format!("{}{}{}", &old[..from], clause(thing, ""), &old[from..]));
+        let uses = |things: &str| {
+            let asks =
+                "<p>Each thing must be small, as <emu-xref href=\"#sec-things\"></emu-xref> says.</p>\n";
+            let text = clause(
+                things,
+                &format!("  <emu-clause id=\"sec-asks\">\n    <h1>Asks</h1>\n    {asks}  </emu-clause>\n"),
+            );
+            let text = texts.another("seals", &[&texts.edition], &text, "");
+            let text = Edition { input: "example-seals".to_string(), ..text };
+            let units =
+                Units::new(&Known::default(), &text).and_then(|units| units.all()).expect("they are counted");
+            let asks =
+                units.into_iter().find(|unit| unit.unit == "sec-asks/requirement-1").expect("it is one");
+            asks.uses.into_iter().collect::<Vec<_>>()
+        };
+        assert_eq!(uses(thing), [format!("{}:sec-things/definition-1", texts.edition.input)]);
+        assert!(uses(other).contains(&"example-seals:sec-things/definition-1".to_string()));
+    }
+
+    /// spec 010 FR10: a chapter that `about.txt` leaves to another text of the same file takes nothing away, and has taken in nothing.
+    #[test]
+    fn a_chapter_of_another_text_takes_nothing_away() {
+        let texts = Texts::new("theirs");
+        let caps = texts.another("caps/1", &[&texts.edition], &caps(), "");
+        let struck = operation("sec-shared-deleted", "Shared ( _n_: an integer )", "Return Cap(_n_).");
+        let chapters = format!(
+            "{}{}",
+            chapter("sec-seals", &[operation("sec-seal", "Seal ( _n_: an integer )", "Return _n_.")]),
+            chapter("sec-theirs", &[format!("<del class=\"block\">\n{struck}</del>\n")])
+        );
+        let gone = |without: &[&str]| {
+            let text = texts.another("seals", &[&texts.edition, &caps], &chapters, "");
+            let text = Edition { without: without.iter().map(|id| id.to_string()).collect(), ..text };
+            text.taken_away().expect("it is known").into_iter().map(|gone| gone.clause).collect::<Vec<_>>()
+        };
+        assert_eq!(gone(&[]), ["sec-shared"]);
+        assert!(gone(&["sec-theirs"]).is_empty());
     }
 
     /// spec 010 FR10, spec 015 FR16: Annex B does not apply to modules and a later text does. So a layer whose texts change what a |Module| can have

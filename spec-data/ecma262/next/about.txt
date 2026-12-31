@@ -19,3 +19,5 @@ has: joint iteration: sec-iterator.zip, sec-iterator.zipkeyed, sec-iteratorzip, 
 has: iterator chunking: sec-iterator.prototype.chunks, sec-iterator.prototype.windows
 has: iterator includes and join: sec-iterator.prototype.includes, sec-iterator.prototype.join
 has: a hint for a loop that waits: sec-atomics.pause
+has: how namespaces of modules are called, which proposals after the draft are written for: sec-source-text-module-records, sec-static-semantics-importentriesformodule, sec-static-semantics-exportentriesformodule
+has: what a host says is code, for eval and the function constructors (the proposal Dynamic Code Brand Checks): sec-hostgetcodeforeval, sec-hostensurecancompilestrings, sec-performeval, sec-createdynamicfunction, sec-eval-x, sec-function-calls-runtime-semantics-evaluation

@@ -1,3 +1,4 @@
+import Ecma.Gen.Es2026.AnnexB.Next.Program
 import Ecma.Gen.Es2026.AnnexB.Program
 import Ecma.Gen.Es2026.Program
 import Ecma.Lower.Program
@@ -128,7 +129,7 @@ def hookArity : List (Ecma.Name × Nat) :=
    (n%"HostEnqueueGenericJob", 2), (n%"HostEnqueuePromiseJob", 2), (n%"HostEnqueueTimeoutJob", 3),
    (n%"HostEnqueueFinalizationRegistryCleanupJob", 1), (n%"HostGetImportMetaProperties", 1),
    (n%"HostFinalizeImportMeta", 2), (n%"HostLoadImportedModule", 4),
-   (n%"HostGetSupportedImportAttributes", 0), (n%"HostEnsureCanCompileStrings", 4),
+   (n%"HostGetSupportedImportAttributes", 0), (n%"HostEnsureCanCompileStrings", 4), (n%"HostGetCodeForEval", 1),
    (n%"HostHasSourceTextAvailable", 1), (n%"HostResizeArrayBuffer", 2),
    (n%"HostGrowSharedArrayBuffer", 2), (n%"HostPromiseRejectionTracker", 2)]
 
@@ -143,7 +144,12 @@ theorem hooks_run_every_name {M : Ecma.Model} {State : Type} (h : Hooks M State)
   have : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 := by omega
   simp only [hookArity, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl <;> rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rfl | rfl | rfl <;> rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-- spec 014 FR1: with the seven arguments of the draft after ES2026, HostEnsureCanCompileStrings runs a field of its own, and no other operation takes as many. -/
+theorem hooks_run_with_seven {M : Ecma.Model} {State : Type} (h : Hooks M State) (a b c d e f g : Ecma.Value M) :
+    (h.run n%"HostEnsureCanCompileStrings" [a, b, c, d, e, f, g]) = some (h.ensureCanCompile a b c d e f g) ∧
+    Hooks.names.all (fun id => (h.run id [a, b, c, d, e, f, g]).isSome == Nat.beq id n%"HostEnsureCanCompileStrings") = true := ⟨rfl, rfl⟩
 
 /-- What a program leaves to its host or to the implementation, each with its number of parameters. -/
 def leftOpen (p : Ecma.Notation.Program) : List (Ecma.Name × Nat) :=
@@ -160,14 +166,17 @@ def notHooks : List Ecma.Name :=
    n%"HostCreateGlobalThis", n%"HostDefineGlobalProperties", n%"DebuggerIsEnabled", n%"RunDebugger",
    n%"DebuggerCompletion", n%"HostReportCleanupError"]
 
+/-- The hooks that came after ES2026, from the draft of the next edition. -/
+def laterHooks : List Ecma.Name := [n%"HostGetCodeForEval"]
+
 /-- spec 014 FR1: every operation that ES2026 leaves open is a hook with the standard's number of parameters, or is in
-the list above, and nothing is in both. Every hook is an operation of ES2026. -/
+the list above, and nothing is in both. Every hook is an operation of ES2026, or of the draft after it. -/
 theorem hooks_cover_spec :
     let open_ := leftOpen Ecma.Gen.Es2026.program
     (open_.all fun (id, n) => match hookArity.find? (·.1.beq id) with
       | some (_, k) => k.beq n && !notHooks.any (·.beq id)
       | none => notHooks.any (·.beq id)) = true ∧
-    (hookArity.map (·.1) ++ notHooks).all (fun id => open_.any (·.1.beq id)) = true := by
+    (hookArity.map (·.1) ++ notHooks).all (fun id => open_.any (·.1.beq id) != laterHooks.any (·.beq id)) = true := by
   decide +kernel
 
 /-- Whether an operation of a program with steps for its default is one of `answered` exactly when it has a hook. -/
@@ -177,11 +186,13 @@ def hooksWin (answered : List Ecma.Name) (p : Ecma.Notation.Program) : Bool :=
     | _ => true
 
 /-- spec 014 FR1, spec 011 FR4: the default steps of an operation run where the environment has no hook for it, and the hook does where
-it has one: `answered`, by which lowering decides, has no hook too few and none too many. Without any one of its names that does not hold. -/
+it has one: `answered`, by which lowering decides, has no hook too few and none too many. Without any one of its names that does not hold, for HostEnsureCanCompileStrings
+in the draft after ES2026, where it has steps for its default. -/
 theorem defaults_leave_the_hooks_to_the_host :
     hooksWin Ecma.Lower.answered Ecma.Gen.Es2026.program = true ∧
     hooksWin Ecma.Lower.answered Ecma.Gen.Es2026.AnnexB.program = true ∧
-    (Ecma.Lower.answered.all fun id => !hooksWin (Ecma.Lower.answered.erase id) Ecma.Gen.Es2026.program) = true := by
+    hooksWin Ecma.Lower.answered Ecma.Gen.Es2026.AnnexB.Next.program = true ∧
+    (Ecma.Lower.answered.all fun id => !hooksWin (Ecma.Lower.answered.erase id) Ecma.Gen.Es2026.AnnexB.Next.program) = true := by
   decide +kernel
 
 end Host.TypesTest

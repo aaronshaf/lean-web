@@ -53,6 +53,20 @@ impl Terms {
         self.operations.entry(name.to_string()).or_default().extend(units.iter().cloned());
     }
 
+    /// Some units define nothing: another text has what they say.
+    pub fn forget(&mut self, units: &BTreeSet<&str>) {
+        let is_kept = |unit: &String| !units.contains(unit.as_str());
+        for units in self.words.values_mut().chain(self.operations.values_mut()) {
+            units.retain(is_kept);
+        }
+        self.words.retain(|_, units| !units.is_empty());
+        self.operations.retain(|_, units| !units.is_empty());
+        self.ids.retain(|_, unit| is_kept(unit));
+        for forms in self.by_start.values_mut() {
+            forms.retain(|form| self.words.contains_key(form));
+        }
+    }
+
     /// Every id with the unit that has it.
     pub fn ids(&self) -> &BTreeMap<String, String> {
         &self.ids

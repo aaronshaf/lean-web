@@ -743,7 +743,7 @@ theorem good_op (more : StoreOps M) (alg : AlgId) (args : List (Value M)) :
     exact Hooks.run_induction (motive := (Good · (need alg args))) hooks (fun _ => .unsupported _) (fun _ => .unsupported _)
       (fun _ _ _ => .unsupported _) (fun _ _ => .unsupported _) (fun _ _ => .unsupported _) (fun _ _ _ => .unsupported _)
       (fun _ => .unsupported _) (fun _ => .unsupported _) (fun _ _ => .pure _) (fun _ _ _ _ => .unsupported _)
-      (.unsupported _) (fun _ _ _ _ => .unsupported _) (fun _ => .pure _) (fun _ _ => .pure _) (fun _ _ => .pure _)
+      (.unsupported _) (fun _ _ _ _ => .unsupported _) (fun _ _ _ _ _ _ _ => .unsupported _) (fun _ => .unsupported _) (fun _ => .pure _) (fun _ _ => .pure _) (fun _ _ => .pure _)
       (fun _ _ => .unsupported _) hf
   · split
     · next f hf =>

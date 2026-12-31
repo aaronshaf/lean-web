@@ -8,11 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
+use notation::library::in_parallel;
 use versions::Versions;
 
 use crate::corrections::{self, Correction};
 use crate::file::{self, Clause};
-use crate::later::Instead;
+use crate::later::{Instead, defined_in};
 use crate::layout::{Filler, Words};
 use crate::names::{Names, on_one_line};
 use crate::phrase::Phrasebook;
@@ -396,14 +397,49 @@ impl Edition {
         Ok(lines.map(str::to_string).collect())
     }
 
+    /// The clauses that show only a part of the one that they are in the place of, `shows-some: sec-modules, sec-imports`: what they do not show stays. None of a
+    /// whole standard that is read for some of its clauses, each of which has everything.
+    pub fn shows_some(&self) -> Result<Option<BTreeSet<String>>> {
+        let named = self.about("shows-some")?;
+        let named =
+            named.iter().flat_map(|line| line.split(", ")).map(str::to_string).collect::<BTreeSet<_>>();
+        if self.chosen()?.is_empty() {
+            return Ok(Some(named));
+        }
+        ensure!(named.is_empty(), "{} is a whole standard, whose clauses show everything", self.name);
+        Ok(None)
+    }
+
+    /// The clauses that `about.txt` says something of: `older: sec-patterns, sec-regular-expressions-patterns` those that were written for another edition than the
+    /// one that is there, and `adds-rows: sec-code-realms` those that show only the new rows of a table.
+    pub fn clauses_that(&self, key: &str) -> Result<BTreeSet<String>> {
+        let named = self.about(key)?;
+        Ok(named.iter().flat_map(|line| line.split(", ")).map(str::to_string).collect())
+    }
+
+    /// What each clause defines with the changes of the text undone, by the names that `later::defined_in` gives. Only the headings of what is there
+    /// matter: a step that is older than the edition does not have to be read.
+    pub fn names_shown(&self, book: &Phrasebook) -> Result<BTreeMap<String, BTreeSet<String>>> {
+        if !self.chosen()?.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let spec = self.text_with(Changes::Undone)?;
+        let names = self.names(&spec, book)?;
+        let own: Vec<Part> = parts(&spec).into_iter().filter(|part| !self.leaves_out(&part.top)).collect();
+        let drafts = in_parallel(&own, |part| crate::draft::draft(book, &names, part.text(&spec)));
+        let clauses = drafts.into_iter().flat_map(|draft| draft.clauses);
+        clauses.map(|clause| Ok((clause.id.clone(), defined_in(&clause.items)?))).collect()
+    }
+
     /// Whether a clause of a later text's first level is about another standard: `without: sec-temporal-intl amends ECMA-402`.
     pub fn leaves_out(&self, top: &str) -> bool {
         self.without.iter().any(|id| id == top)
     }
 
     /// The clauses of other texts that this one takes away. The text strikes them: a clause that is between `<del>` and `</del>` with the id of
-    /// another one, or with that and `-deleted` behind it. And `about.txt` has what goes although the text does not say so, with the reason:
-    /// `takes-away: sec-hats of ecma402/13, for …`.
+    /// another one, or with that and `-deleted` behind it or `del-` in front of it. And `about.txt` has what goes although the text does not say so, with the
+    /// reason: `takes-away: sec-hats of ecma402/13, for …`. A clause that another one has in its `oldids` is there under that one's id. Only one that has a
+    /// place of its own in the other text, too, can have taken in what was elsewhere, and then the text has to strike that.
     pub fn taken_away(&self) -> Result<Vec<Gone>> {
         let mut out = Vec::new();
         for line in self.about("takes-away")? {
@@ -416,15 +452,37 @@ impl Edition {
             out.push(read().with_context(|| format!("not `<clause> of <text>, <why>`: {line}"))?);
         }
         let (now, before, texts) = (self.text()?, self.text_with(Changes::Undone)?, self.before()?);
-        let left: Vec<&str> = now.all().iter().map(|clause| clause.id.as_str()).collect();
+        // Its clauses, but for those of the chapters that are another text's.
+        let mut own = Vec::new();
+        now.clauses.iter().filter(|top| !self.leaves_out(&top.id)).for_each(|top| top.walk(&mut own));
+        let left: Vec<&str> = own.iter().map(|clause| clause.id.as_str()).collect();
+        let has = |id: &str| with_clause(&texts, id).is_some();
+        let old_ids = |clause: &crate::spec::Clause| {
+            crate::spec::old_ids(&now.lines[clause.start]).map(str::to_string).collect::<Vec<_>>()
+        };
+        let renamed: Vec<String> =
+            own.iter().filter(|clause| !has(&clause.id)).flat_map(|clause| old_ids(clause)).collect();
         for top in before.clauses.iter().filter(|top| !self.leaves_out(&top.id)) {
             let mut all = Vec::new();
             top.walk(&mut all);
             for id in all.iter().map(|clause| clause.id.as_str()).filter(|id| !left.contains(id)) {
-                let clause = id.strip_suffix("-deleted").unwrap_or(id).to_string();
+                let id_there = id.strip_suffix("-deleted").or(id.strip_prefix("del-")).unwrap_or(id);
+                let clause = id_there.to_string();
+                if renamed.contains(&clause) {
+                    continue;
+                }
                 let (of, _) = with_clause(&texts, &clause)
                     .with_context(|| format!("it strikes {id}, and no text before it has {clause}"))?;
                 out.push(Gone { clause, text: of.to_string(), struck: Some(id.to_string()) });
+            }
+        }
+        for clause in own.iter().filter(|clause| has(&clause.id)) {
+            let is_left = |old: &&String| has(old) && !out.iter().any(|gone| gone.clause == **old);
+            if let Some(old) = old_ids(clause).iter().find(is_left) {
+                bail!(
+                    "{} has taken in {old}, which a text before it has, and nothing says that that one goes",
+                    clause.id
+                );
             }
         }
         // With a clause goes what is in it, and the text has to know that.

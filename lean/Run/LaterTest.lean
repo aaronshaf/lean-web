@@ -36,7 +36,7 @@ theorem defaults_leave_the_hooks_to_the_host :
     let ours := withDefaults Ecma.Gen.Es2026.AnnexB.Next.Later.program
     let before := withDefaults Ecma.Gen.Es2026.AnnexB.program
     ours.all (fun id => Lower.answered.any (id.beq ·) == Host.Hooks.names.any (id.beq ·)) = true ∧
-      ours.filter (fun id => !before.any (id.beq ·)) = [n%"HostSystemUTCEpochNanoseconds"] := by
+      ours.filter (fun id => !before.any (id.beq ·)) = [n%"HostEnsureCanCompileStrings", n%"HostSystemUTCEpochNanoseconds"] := by
   decide +kernel
 
 end Run.LaterTest

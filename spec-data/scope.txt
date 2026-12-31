@@ -1,5 +1,8 @@
-# Which sections of the texts of CSS and accessibility do not count, and why (spec 004 FR25, spec 006 DEC-16). A section is called by the id of its heading.
+# Which sections of the texts of ECMA-262, CSS and accessibility do not count, and why (spec 004 FR25, spec 006 DEC-16). A section is called by the id of its heading.
 # Asked on Dec 30 2026 with default settings: Chromium 159.0.8154.112, Firefox 162.0.2 and WebKitGTK 2413. "No engine has it" says that all three refused it.
+
+# ECMA-262
+tc39-dynamic-code-brand-checks only -: in ecma262-draft: the draft has all of it, in newer words
 
 # Older levels whose newer level counts
 css-box-3 only -: in css-box-4: it has the same definitions

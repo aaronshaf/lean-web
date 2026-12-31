@@ -113,14 +113,16 @@ def isConstructor (a : Alg) : Bool :=
   | .builtinConstructor => true
   | _ => false
 
-/-- Whether the values an algorithm returns are passed to NormalCompletion (§5.2.4.4). -/
-def wraps (a : Alg) : Bool := a.completion && !a.skipReturnChecks
+/-- Whether the values an algorithm returns are passed to NormalCompletion (§5.2.4.4). “This rule does not apply within the Completion algorithm”, whose value is a
+Completion Record already, which `asCompletion` leaves as it is. “skip return checks” in a header is for whoever checks the text, and changes no value: the default
+steps of HostEnsureCanCompileStrings have it in the draft after ES2026 and return ~unused~, and `?` stands in front of every call. -/
+def wraps (a : Alg) : Bool := a.completion
 
 /-- The host-defined operations with a default implementation that an environment answers itself: the default of the first two is
-what `Host.Hooks` has, and the third depends on when the environment runs jobs (§9.5.2, §9.5.3, §9.9.4.1). Any other has the steps of
-its default, unless another standard fills it (`Program.link`). -/
+what `Host.Hooks` has, and the third depends on when the environment runs jobs (§9.5.2, §9.5.3, §9.9.4.1). The fourth has steps in the draft
+after ES2026 only, and `Host.Hooks` has what they do. Any other has the steps of its default, unless another standard fills it (`Program.link`). -/
 def answered : List Name :=
-  [n%"HostMakeJobCallback", n%"HostCallJobCallback", n%"HostEnqueueFinalizationRegistryCleanupJob"]
+  [n%"HostMakeJobCallback", n%"HostCallJobCallback", n%"HostEnqueueFinalizationRegistryCleanupJob", n%"HostEnsureCanCompileStrings"]
 
 /-- The definitions an algorithm gives: its own and those of its closures. `first` is what it takes before
 its parameters. -/

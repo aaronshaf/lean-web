@@ -47,6 +47,8 @@
 //!   becomes
 //!     [+In] B
 //! ```
+//! Several alternatives can take the place of one: it and those that a text adds behind it.
+//!
 //! The number at the end is made of what stands there, so that nothing of a text has to be here whose words must not be (`places.rs`). A
 //! step can have one as well, `step 7 #cbf29ce484222325`, with `becomes` right after it. Where only a part of its line is another one, that
 //! part is enough:
@@ -106,7 +108,8 @@ struct Alternative {
     at: usize,
     /// The number of the one that is there.
     number: String,
-    becomes: grammar::Alternative,
+    /// One, or several with the others behind them.
+    becomes: Vec<grammar::Alternative>,
 }
 
 /// What an item says that a correction leaves out: the profiles with it do not have the property. No file can say it: its name has a
@@ -193,8 +196,14 @@ fn one(lines: &[&str]) -> Result<Correction> {
         let (production, at, number) = read().context("`production A, alternative 2 #<number>` expected")?;
         let lines: Vec<&str> =
             lines[3..].iter().map(|line| line.trim()).filter(|line| !line.is_empty()).collect();
-        let ["becomes", becomes] = lines.as_slice() else { bail!("`becomes` and one alternative expected") };
-        let becomes = grammar::alternative(becomes)?;
+        let ["becomes", first, others @ ..] = lines.as_slice() else {
+            bail!("`becomes` and at least one alternative expected")
+        };
+        let becomes = [first]
+            .into_iter()
+            .chain(others)
+            .map(|line| grammar::alternative(line))
+            .collect::<Result<_>>()?;
         let change = Change::Alternative(Box::new(Alternative { production, at, number, becomes }));
         return Ok(Correction { name, clause: place.to_string(), change, text: String::new() });
     }
@@ -424,9 +433,14 @@ pub fn apply(mut parts: Vec<Transcribed>, corrections: &[Correction]) -> Result<
 }
 
 /// The corrections of clauses that a later text has itself, and those of clauses that are in a text before it.
-pub fn by_place(parts: &[Transcribed], corrections: &[Correction]) -> (Vec<Correction>, Vec<Correction>) {
+pub fn by_place(
+    parts: &[Transcribed],
+    corrections: &[Correction],
+    older: &BTreeSet<String>,
+) -> (Vec<Correction>, Vec<Correction>) {
+    let clauses = || parts.iter().flat_map(|part| &part.clauses);
     let own =
-        |one: &Correction| parts.iter().flat_map(|part| &part.clauses).any(|clause| clause.id == one.clause);
+        |one: &Correction| clauses().any(|clause| clause.id == one.clause && !older.contains(&clause.id));
     corrections.iter().cloned().partition(own)
 }
 
@@ -466,14 +480,14 @@ impl Correction {
                 let Alternatives::Lines(all) = &mut of.alternatives else {
                     bail!("{production} is a `one of`")
                 };
-                let one = at.checked_sub(1).and_then(|at| all.get_mut(at));
-                let one = one.with_context(|| format!("{production} has no alternative {at}"))?;
-                let there = places::number_of(&grammar::show_alternative(one));
+                let place = at.checked_sub(1).filter(|place| *place < all.len());
+                let place = place.with_context(|| format!("{production} has no alternative {at}"))?;
+                let there = places::number_of(&grammar::show_alternative(&all[place]));
                 ensure!(
                     there == *number,
                     "alternative {at} of {production} has the number {there}, and not {number}"
                 );
-                *one = becomes.clone();
+                all.splice(place..=place, becomes.iter().cloned());
                 return Ok(());
             }
             Change::Adds(items) => {

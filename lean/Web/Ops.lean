@@ -615,6 +615,8 @@ run whose program lacks one stops with its name. For the others ECMA-262 has a d
 def hooks : Hooks M (State M) where
   ensureCanAddPrivateElement _ := .unsupported n%"HostEnsureCanAddPrivateElement"
   ensureCanCompileStrings _ _ _ _ := .unsupported n%"HostEnsureCanCompileStrings"
+  ensureCanCompile _ _ _ _ _ _ _ := .unsupported n%"HostEnsureCanCompileStrings"
+  getCodeForEval _ := .unsupported n%"HostGetCodeForEval"
   promiseRejectionTracker _ _ := .unsupported n%"HostPromiseRejectionTracker"
   makeJobCallback _ := .unsupported n%"HostMakeJobCallback"
   callJobCallback _ _ _ := .unsupported n%"HostCallJobCallback"

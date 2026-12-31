@@ -196,6 +196,14 @@ structure Hooks (M : Model) (State : Type) where
   NormalCompletion(~unused~).” -/
   ensureCanCompileStrings : (calleeRealm parameterStrings bodyString direct : Value M) → Op M State :=
     fun _ _ _ _ => .pure (.normal unused)
+  /-- The same operation in the draft after ES2026, with the whole text that is compiled, how that is done, and the values that it was made of:
+  HostEnsureCanCompileStrings ( _calleeRealm_, _paramStrings_, _bodyString_, _codeString_, _compilationType_, _paramArgs_, _bodyArg_ ). Its
+  default steps: “Return ~unused~.” -/
+  ensureCanCompile : (calleeRealm paramStrings bodyString codeString compilationType paramArgs bodyArg : Value M) → Op M State :=
+    fun _ _ _ _ _ _ _ => .pure (.normal unused)
+  /-- HostGetCodeForEval ( _arg_ ) (§19.2.1.3 of the draft after ES2026). “The default implementation of HostGetCodeForEval is
+  to return ~no-code~.” -/
+  getCodeForEval : (arg : Value M) → Op M State := fun _ => .pure (.enum n%"no-code")
   /-- HostHasSourceTextAvailable ( _func_ ) (§20.2.5). “The default implementation of
   HostHasSourceTextAvailable is to return *true*.” -/
   hasSourceTextAvailable : (func : Value M) → Op M State := fun _ => .pure (.bool true)
@@ -220,7 +228,7 @@ def names : List Name :=
    n%"HostEnqueueGenericJob", n%"HostEnqueuePromiseJob", n%"HostEnqueueTimeoutJob",
    n%"HostEnqueueFinalizationRegistryCleanupJob", n%"HostGetImportMetaProperties",
    n%"HostFinalizeImportMeta", n%"HostLoadImportedModule", n%"HostGetSupportedImportAttributes",
-   n%"HostEnsureCanCompileStrings", n%"HostHasSourceTextAvailable", n%"HostResizeArrayBuffer",
+   n%"HostEnsureCanCompileStrings", n%"HostGetCodeForEval", n%"HostHasSourceTextAvailable", n%"HostResizeArrayBuffer",
    n%"HostGrowSharedArrayBuffer", n%"HostPromiseRejectionTracker"]
 
 /-- The hook of a host-defined operation of ECMA-262, applied to its arguments; `none` when the name
@@ -235,7 +243,7 @@ def run (h : Hooks M State) (alg : AlgId) (args : List (Value M)) : Option (Op M
       (n%"HostEnsureCanAddPrivateElement", h.ensureCanAddPrivateElement),
       (n%"HostEnqueueFinalizationRegistryCleanupJob", h.enqueueFinalizationRegistryCleanupJob),
       (n%"HostGetImportMetaProperties", h.getImportMetaProperties),
-      (n%"HostHasSourceTextAvailable", h.hasSourceTextAvailable)]
+      (n%"HostHasSourceTextAvailable", h.hasSourceTextAvailable), (n%"HostGetCodeForEval", h.getCodeForEval)]
   | [a, b] => two a b [(n%"HostEnqueuePromiseJob", h.enqueuePromiseJob),
       (n%"HostPromiseRejectionTracker", h.promiseRejectionTracker),
       (n%"HostEnqueueGenericJob", h.enqueueGenericJob),
@@ -246,6 +254,10 @@ def run (h : Hooks M State) (alg : AlgId) (args : List (Value M)) : Option (Op M
       (n%"HostEnqueueTimeoutJob", h.enqueueTimeoutJob)]
   | [a, b, c, d] => four a b c d [(n%"HostLoadImportedModule", h.loadImportedModule),
       (n%"HostEnsureCanCompileStrings", h.ensureCanCompileStrings)]
+  | [a, b, c, d, e, f, g] =>
+    match Nat.beq alg n%"HostEnsureCanCompileStrings" with
+    | true => some (h.ensureCanCompile a b c d e f g)
+    | false => none
   | _ => none
 where
   one (a : Value M) : List (Name × (Value M → Op M State)) → Option (Op M State)
@@ -286,6 +298,8 @@ theorem run_induction {motive : Op M State → Prop} (h : Hooks M State)
     (loadImportedModule : ∀ a b c d, motive (h.loadImportedModule a b c d))
     (getSupportedImportAttributes : motive h.getSupportedImportAttributes)
     (ensureCanCompileStrings : ∀ a b c d, motive (h.ensureCanCompileStrings a b c d))
+    (ensureCanCompile : ∀ a b c d e f g, motive (h.ensureCanCompile a b c d e f g))
+    (getCodeForEval : ∀ a, motive (h.getCodeForEval a))
     (hasSourceTextAvailable : ∀ a, motive (h.hasSourceTextAvailable a))
     (resizeArrayBuffer : ∀ a b, motive (h.resizeArrayBuffer a b))
     (growSharedArrayBuffer : ∀ a b, motive (h.growSharedArrayBuffer a b))
@@ -304,7 +318,7 @@ theorem run_induction {motive : Op M State → Prop} (h : Hooks M State)
     all_goals first
       | exact makeJobCallback a | exact ensureCanAddPrivateElement a
       | exact enqueueFinalizationRegistryCleanupJob a | exact getImportMetaProperties a
-      | exact hasSourceTextAvailable a
+      | exact hasSourceTextAvailable a | exact getCodeForEval a
   | [a, b] =>
     simp only [run, run.two] at hf
     repeat' split at hf
@@ -324,7 +338,12 @@ theorem run_induction {motive : Op M State → Prop} (h : Hooks M State)
     all_goals cases hf
     all_goals first
       | exact loadImportedModule a b c d | exact ensureCanCompileStrings a b c d
-  | _ :: _ :: _ :: _ :: _ :: _ => simp [run] at hf
+  | [a, b, c, d, e, f, g] =>
+    simp only [run] at hf
+    split at hf
+    · cases hf; exact ensureCanCompile a b c d e f g
+    · cases hf
+  | [_, _, _, _, _] | [_, _, _, _, _, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp [run] at hf
 
 end Hooks
 

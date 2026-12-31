@@ -63,3 +63,21 @@ sec-properties-of-asyncdisposablestack-instances/table-1/cell-2-3 steps sec-addd
 
 sec-disposable-interface/table-1/cell-1-3 steps sec-disposeresources, sec-block-runtime-semantics-evaluation, sec-source-text-module-record-execute-module, sec-adddisposableresource; issue resources-of-a-module-that-awaits
 sec-asyncdisposable-interface/table-1/cell-1-3 steps sec-disposeresources, sec-block-runtime-semantics-evaluation, sec-source-text-module-record-execute-module, sec-adddisposableresource; issue resources-of-a-module-that-awaits
+
+# What a host says is code (the proposal Dynamic Code Brand Checks), and the names for what a module exports.
+sec-source-text-module-records/table-2/cell-2-3 steps sec-static-semantics-importentriesformodule
+sec-source-text-module-records/table-3/cell-3-3 steps sec-static-semantics-exportentriesformodule; issue descriptions-in-tables
+sec-hostensurecancompilestrings/prose-2 Host.Hooks.ensureCanCompile
+sec-hostensurecancompilestrings/prose-3 head
+sec-hostensurecancompilestrings/prose-4 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-5 steps sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-6 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-7 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-8 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-9 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-10 steps sec-performeval, sec-createdynamicfunction
+sec-hostensurecancompilestrings/prose-11 Host.Hooks.ensureCanCompile
+sec-hostgetcodeforeval/prose-1 head
+sec-hostgetcodeforeval/prose-2 Host.Hooks.getCodeForEval; steps sec-performeval, sec-createdynamicfunction
+sec-hostgetcodeforeval/prose-3 Host.Hooks.getCodeForEval
+sec-createdynamicfunction/prose-2 steps; issue descriptions-of-operations

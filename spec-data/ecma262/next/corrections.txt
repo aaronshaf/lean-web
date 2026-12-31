@@ -45,3 +45,19 @@ correction iterators-of-the-draft
 correction iterators-of-the-draft
   in sec-iterator.prototype.join Iterator.prototype.join
   leaves out
+
+# The two corrections of ES2026 that are about clauses which are read of the draft now, in its words.
+correction private-names-in-new-function
+  in sec-createdynamicfunction CreateDynamicFunction
+  step 25
+    if expr is a List of SyntaxError object then throw SyntaxError
+  becomes
+    if expr is a List of SyntaxError object or AllPrivateIdentifiersValid of body with (« ») is false or AllPrivateIdentifiersValid of params with (« ») is false then throw SyntaxError
+
+correction caller-of-a-function
+  in sec-performeval PerformEval
+  step 21
+    let evalContext = #newCodeContext()
+  becomes
+    let evalContext = #newCodeContext()
+    if #has(~caller-of-a-function~) then set #component(evalContext, ~IsEval~) = true
