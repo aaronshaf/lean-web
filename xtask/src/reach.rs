@@ -194,14 +194,16 @@ fn used(program: &str) -> BTreeSet<&str> {
 
 /// What is read of an input: the hashes of its versions, and which of them the sets and their profiles have. Where a file comes from and its
 /// license are no part of that.
-type Read = (BTreeMap<String, String>, Vec<[Option<String>; 2]>);
+type Read = (BTreeMap<String, String>, Vec<[Vec<String>; 2]>);
 
 /// What is read of each input.
 fn read(versions: &Versions) -> BTreeMap<&str, Read> {
     let of = |(name, input): (&'_ str, &versions::Input)| -> Read {
         let hashes = input.versions.iter().map(|(version, pin)| (version.clone(), pin.hash.clone()));
         let picks = versions.sets().map(|set| {
-            [set.version(name), set.version_of_profiles(name)].map(|pick| pick.ok().map(str::to_string))
+            let own = set.version(name).into_iter().collect();
+            let of_profiles = set.versions_of_profiles(name).unwrap_or_default();
+            [own, of_profiles].map(|picks: Vec<&str>| picks.into_iter().map(str::to_string).collect())
         });
         (hashes.collect(), picks.collect())
     };

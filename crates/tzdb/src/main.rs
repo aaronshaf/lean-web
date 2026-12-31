@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
-use versions::Versions;
+use versions::{DEFAULT_SET, Versions};
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -38,7 +38,16 @@ fn run(arguments: &[String]) -> Result<bool> {
         _ => bail!("the commands are `tzdb gen [--check]` and those of every reader of a text"),
     };
     let mut modules = Vec::new();
-    for (version, directory) in Versions::load(Path::new("."))?.every("tzdb")? {
+    // The newest one, and what each engine brings: `cargo xtask fetch` has them all.
+    let versions = Versions::load(Path::new("."))?;
+    let set = versions.set(DEFAULT_SET)?;
+    let mut all = vec![(set.version("tzdb")?, set.directory("tzdb")?)];
+    for version in set.versions_of_profiles("tzdb")? {
+        if all.iter().all(|(other, _)| *other != version) {
+            all.push((version, versions.fetched("tzdb", version)?));
+        }
+    }
+    for (version, directory) in all {
         let lean =
             zones::module(version, &directory).with_context(|| format!("the time zones of {version}"))?;
         modules.push((format!("V{version}.lean"), lean));

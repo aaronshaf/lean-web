@@ -12,7 +12,7 @@
 //! # }
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
@@ -33,11 +33,28 @@ pub struct Versions {
 #[derive(Clone, Debug, Default, Deserialize)]
 struct Picks {
     /// The versions that the profiles have where that is another one: an engine brings its own Unicode, and answers by
-    /// it until its next release does.
+    /// it until its next release does. Where the engines bring different ones, all of them.
     #[serde(default)]
-    profiles: BTreeMap<String, String>,
+    profiles: BTreeMap<String, Own>,
     #[serde(flatten)]
     inputs: BTreeMap<String, String>,
+}
+
+/// The version of an input that all engines of a set bring, or one for each that brings another one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+enum Own {
+    One(String),
+    Several(Vec<String>),
+}
+
+impl Own {
+    fn all(&self) -> &[String] {
+        match self {
+            Own::One(version) => std::slice::from_ref(version),
+            Own::Several(versions) => versions,
+        }
+    }
 }
 
 /// One upstream input: a table of `external.toml`.
@@ -154,7 +171,17 @@ impl Versions {
             "versions.toml has no set `{DEFAULT_SET}` (spec 003 FR12)"
         );
         for (set, picks) in &self.sets {
-            for (input, version) in picks.inputs.iter().chain(&picks.profiles) {
+            for (input, own) in &picks.profiles {
+                let all = own.all();
+                let several = all.iter().collect::<BTreeSet<_>>().len();
+                ensure!(
+                    several == all.len() && several > 0,
+                    "versions.toml: the profiles of {set} have {input} twice, or in no version"
+                );
+            }
+            let of_profiles =
+                picks.profiles.iter().flat_map(|(input, own)| own.all().iter().map(move |one| (input, one)));
+            for (input, version) in picks.inputs.iter().chain(of_profiles) {
                 let known = self.inputs.get(input).is_some_and(|i| i.versions.contains_key(version));
                 ensure!(
                     known,
@@ -270,9 +297,20 @@ impl<'a> VersionSet<'a> {
     }
 
     /// The version of `input` that the profiles of this set have: the set's own, or the one that the engines bring
-    /// (`[<set>.profiles]`).
+    /// (`[<set>.profiles]`). An error where they bring different ones: then there is no version of all profiles.
     pub fn version_of_profiles(&self, input: &str) -> Result<&'a str> {
-        self.picks.profiles.get(input).map_or_else(|| self.version(input), |version| Ok(version))
+        match self.versions_of_profiles(input)?[..] {
+            [one] => Ok(one),
+            _ => bail!("the engines bring several versions of {input}, and no one is that of all profiles"),
+        }
+    }
+
+    /// The same where the engines can bring different ones: all of them.
+    pub fn versions_of_profiles(&self, input: &str) -> Result<Vec<&'a str>> {
+        match self.picks.profiles.get(input) {
+            None => Ok(vec![self.version(input)?]),
+            Some(own) => Ok(own.all().iter().map(String::as_str).collect()),
+        }
     }
 
     /// Where the set's version is after `cargo xtask fetch`. An error if it is not there as it is pinned.
@@ -290,10 +328,19 @@ impl<'a> VersionSet<'a> {
         self.versions.fetched(input, self.version_of_profiles(input)?)
     }
 
-    /// Every input with the version this set picks, and with the one that its profiles have where that is another.
+    /// Where the versions of the profiles are that are not the set's own.
+    pub fn others_of_profiles(&self, input: &str) -> Result<Vec<PathBuf>> {
+        let own = self.version(input)?;
+        let others = self.versions_of_profiles(input)?.into_iter().filter(|version| *version != own);
+        others.map(|version| self.versions.fetched(input, version)).collect()
+    }
+
+    /// Every input with the version this set picks, and with those that its profiles have where these are others.
     pub fn picks(&self) -> impl Iterator<Item = (&'a str, &'a str, &'a Version)> {
         let Picks { inputs: own, profiles } = self.picks;
-        let of_profiles = profiles.iter().filter(|(input, version)| own.get(*input) != Some(*version));
+        let of_profiles =
+            profiles.iter().flat_map(|(input, own)| own.all().iter().map(move |one| (input, one)));
+        let of_profiles = of_profiles.filter(|(input, version)| own.get(*input) != Some(*version));
         self.pins(own.iter().chain(of_profiles))
     }
 
@@ -446,6 +493,24 @@ mod tests {
         assert_eq!(same.set("latest").unwrap().version_of_profiles("spec").unwrap(), "es2026");
         assert_eq!(same.set("latest").unwrap().picks().count(), 1);
         for profiles in ["spec = \"es2024\"", "other = \"es2025\""] {
+            let sets = format!("[latest]\nspec = \"es2026\"\n[latest.profiles]\n{profiles}\n");
+            assert!(parse(EXTERNAL, &sets).is_err(), "`{profiles}` was accepted");
+        }
+    }
+
+    /// spec 003 FR12, FR7: where each engine brings another version, a set names them all, and all are fetched; then no version is that of all profiles.
+    #[test]
+    fn engines_can_bring_different_versions() {
+        let several = "[latest]\nspec = \"es2026\"\n[latest.profiles]\nspec = [\"es2026\", \"es2025\"]\n";
+        let versions = parse(EXTERNAL, several).unwrap();
+        let set = versions.set("latest").unwrap();
+        assert!(set.version_of_profiles("spec").is_err());
+        assert_eq!(set.versions_of_profiles("spec").unwrap(), ["es2026", "es2025"]);
+        let picked: Vec<_> = set.picks().map(|(input, version, _)| (input, version)).collect();
+        assert_eq!(picked, [("spec", "es2026"), ("spec", "es2025")]);
+        let none =
+            ["spec = \"es2024\"", "other = \"es2025\"", "spec = []", "spec = [\"es2025\", \"es2024\"]"];
+        for profiles in none.into_iter().chain(["spec = [\"es2025\", \"es2025\"]"]) {
             let sets = format!("[latest]\nspec = \"es2026\"\n[latest.profiles]\n{profiles}\n");
             assert!(parse(EXTERNAL, &sets).is_err(), "`{profiles}` was accepted");
         }

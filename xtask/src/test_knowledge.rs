@@ -825,7 +825,7 @@ impl Corpus {
                 continue;
             }
             let before = corpus.texts.len();
-            for directory in [set.directory(name)?, set.directory_of_profiles(name)?] {
+            for directory in std::iter::once(set.directory(name)?).chain(set.others_of_profiles(name)?) {
                 corpus.add(name, &directory, tests, texts)?;
             }
             if is_by_hand {

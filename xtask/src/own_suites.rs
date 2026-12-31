@@ -346,7 +346,7 @@ impl OwnSuite {
             }
         }
         for input in &self.entry.inputs {
-            for directory in [set.directory(input)?, set.directory_of_profiles(input)?] {
+            for directory in std::iter::once(set.directory(input)?).chain(set.others_of_profiles(input)?) {
                 let Some(stamp) = versions::stamp(&directory) else { return Ok(None) };
                 parts.push((directory.display().to_string(), stamp));
             }
