@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use processors::in_parallel;
 
 use crate::clang::Clang;
@@ -284,6 +284,11 @@ impl<'t> Linked<'t> {
     }
 }
 
+/// Whether a name says where the source lies on this machine. clang calls a function or a class without a name by its place, `(lambda at src/util.h:12:3)`.
+fn has_machine_in_it(name: &str) -> bool {
+    name.contains(" at /")
+}
+
 /// Every function that a program reaches, where the members of bindings that are refused stand at some places. What it uses and no file has is somebody's whom we know, or a file is missing
 /// here.
 pub fn reached(clang: &Clang, source: &Path, refused: &BTreeSet<String>) -> Result<Program> {
@@ -305,6 +310,10 @@ pub fn reached(clang: &Clang, source: &Path, refused: &BTreeSet<String>) -> Resu
     let others = linked.from(START, &|one| linked.is_refused(one, refused));
     for (place, function) in &mut program.functions {
         function.is_refused = !others.functions.contains_key(place);
+    }
+    let mut names = program.functions.values().flat_map(|own| &own.names);
+    if let Some(name) = names.find(|name| has_machine_in_it(name)) {
+        bail!("`{name}` would be another name on another machine");
     }
     let of_c = clang.names_of_c()?;
     let unknown: Vec<String> = program
@@ -427,6 +436,15 @@ define linkonce_odr i32 @shared(i32 %0) !dbg !7 {
         };
         assert_eq!(without("src/one.cc:5"), ["src/one.cc:3", "src/one.cc:9", "src/two.h:1"]);
         assert_eq!(without("deps/two.c:2"), ["src/one.cc:3", "src/one.cc:5", "src/one.cc:9", "src/two.h:1"]);
+    }
+
+    /// spec 021 FR25: a function without a name is called by its place in the source, which is the same on every machine: `Clang::for_debugging` takes away where the source lies, and a name that has it is refused.
+    #[test]
+    fn a_name_has_no_machine_in_it() {
+        assert!(!has_machine_in_it("Run<(lambda at src/node_worker.cc:308:5)>"));
+        assert!(!has_machine_in_it("Get<(lambda at deps/ncrypto/ncrypto.cc:4357:11)>"));
+        assert!(has_machine_in_it("Run<(lambda at /home/a/node-source/26.15.1/src/node_worker.cc:308:5)>"));
+        assert!(has_machine_in_it("Get<(unnamed struct at /tmp/deps/ncrypto/ncrypto.cc:4357:11)>"));
     }
 
     /// spec 021 FR25: a name of C++ is taken from what the linker has.
