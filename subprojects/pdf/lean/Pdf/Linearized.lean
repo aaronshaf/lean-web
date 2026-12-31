@@ -55,8 +55,10 @@ def parameters? (bytes : ByteArray) (size : Nat := bytes.size) : Option Paramete
     | _ => none
   guard ((entries.lookup "Linearized").isSome && natural Gen.Linearization.L = some size)
   let hints ← match entries.lookup "H" with
-    | some (.array [.integer a, .integer b]) => some [(a.toNat, b.toNat)]
-    | some (.array [.integer a, .integer b, .integer c, .integer d]) => some [(a.toNat, b.toNat), (c.toNat, d.toNat)]
+    | some (.array [.integer a, .integer b]) =>
+      if 0 ≤ a && 0 ≤ b then some [(a.toNat, b.toNat)] else none
+    | some (.array [.integer a, .integer b, .integer c, .integer d]) =>
+      if 0 ≤ a && 0 ≤ b && 0 ≤ c && 0 ≤ d then some [(a.toNat, b.toNat), (c.toNat, d.toNat)] else none
     | _ => none
   return { number := definition.number, length := size, hints, firstPage := ← natural Gen.Linearization.O
            firstPageEnd := ← natural Gen.Linearization.E, firstIndex := (natural Gen.Linearization.P).getD 0
@@ -293,7 +295,7 @@ def hints? (bytes : ByteArray) (size : Nat := bytes.size) (limits : Limits := {}
     let entries := definition.value.entries
     let start ← definition.data
     let length ← match entries.lookup "Length" with
-      | some (.integer n) => some n.toNat
+      | some (.integer n) => if 0 ≤ n then some n.toNat else none
       -- Its length stands behind it as an object of its own (table F.1, 0x113f767c), and then the data end at `endstream`.
       | some (.reference ..) => (find? bytes "endstream" (bytes.size - start) start).map (· - start)
       | _ => none
@@ -301,7 +303,9 @@ def hints? (bytes : ByteArray) (size : Nat := bytes.size) (limits : Limits := {}
     return (entries, ← (decoded place entries (bytes.extract start (start + length)) limits).toOption)
   let data := streams.foldl (fun all (_, data) => all ++ data) ByteArray.empty
   let entries := (streams.head?.map (·.1)).getD []
-  let place (key : String) : Option Nat := match entries.lookup key with | some (Object.integer n) => some (8 * n.toNat) | _ => none
+  let place (key : String) : Option Nat := match entries.lookup key with
+    | some (Object.integer n) => if 0 ≤ n then some (8 * n.toNat) else none
+    | _ => none
   let pages ← pageTable? data parameters.pages
   let generic (isExtended : Bool) (key : String) : Option (String × GenericHint) :=
     ((place key).bind fun place => genericTable? data place parameters pages isExtended).map (key, ·)
