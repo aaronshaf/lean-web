@@ -119,4 +119,14 @@ def hint_tables_are_read : Bool :=
 
 #guard hint_tables_are_read
 
+/-- spec 070 FR1: negative `/H` hint offsets/lengths are rejected instead of clamping to `0` (table F.1). -/
+def negative_linearized_hints_are_rejected : Bool :=
+  let head := "%PDF-1.7\n1 0 obj\n<</Linearized 1/L 120/H [-1 80]/O 4/E 100/N 1/T 110>>\nendobj\n"
+  let bad := (head ++ String.ofList (List.replicate (120 - head.length) ' ')).toUTF8
+  let head4 := "%PDF-1.7\n1 0 obj\n<</Linearized 1/L 120/H [10 20 -1 40]/O 4/E 100/N 1/T 110>>\nendobj\n"
+  let bad4 := (head4 ++ String.ofList (List.replicate (120 - head4.length) ' ')).toUTF8
+  (parameters? bad).isNone && (parameters? bad4).isNone
+
+#guard negative_linearized_hints_are_rejected
+
 end Pdf.LinearizedTest

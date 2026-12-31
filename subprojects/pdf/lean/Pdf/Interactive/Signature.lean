@@ -95,14 +95,16 @@ namespace Signature
 def read (place : Place) (entries : Dictionary) : Signature :=
   let get := Gen.Signature.get place entries
   let string (object : Object) : Option ByteArray := match place.follow object with | .string bytes => some bytes | _ => none
-  let rec spans : List Object → List ByteSpan
+  let rec spans : List Object → Option (List ByteSpan)
+    | [] => some []
     | start :: length :: rest => match place.follow start, place.follow length with
-      | .integer start, .integer length => ⟨start.toNat, length.toNat⟩ :: spans rest
-      | _, _ => []
-    | _ => []
+      | .integer start, .integer length =>
+        if 0 ≤ start && 0 ≤ length then (spans rest).map (⟨start.toNat, length.toNat⟩ :: ·) else none
+      | _, _ => none
+    | _ => none
   { entries, format := SignatureFormat.of? (nameIn (get Gen.Signature.SubFilter))
     contents := ((get Gen.Signature.Contents).bind string).getD .empty
-    ranges := match get Gen.Signature.ByteRange with | some (.array items) => spans items | _ => []
+    ranges := match get Gen.Signature.ByteRange with | some (.array items) => (spans items).getD [] | _ => []
     certificates := match get Gen.Signature.Cert with
       | some (.array items) => items.filterMap string
       | some one => (string one).toList
@@ -216,7 +218,7 @@ def rules (place : Place) (signature : Signature) : List ChangeRule :=
       | _ => []
     match reference.method with
     | "DocMDP" => match Gen.DocMdpParameters.get place parameters Gen.DocMdpParameters.P with
-      | some (.integer n) => some (.document n.toNat)
+      | some (.integer n) => some (.document (if 1 ≤ n && n ≤ 3 then n.toNat else 2))
       | _ => some (.document 2)
     | "FieldMDP" =>
       some (.fields (nameIn (Gen.FieldMdpParameters.get place parameters Gen.FieldMdpParameters.Action))
@@ -269,6 +271,21 @@ def ChangeRule.allows (rule : ChangeRule) (change : Change) : Bool :=
 theorem permissions_of_the_author :
     [1, 2, 3].map (fun p => [.validationData, .fieldValue "a", .signing "b", .annotation, .other].map (ChangeRule.document p).allows)
       = [[true, false, false, false, false], [true, true, true, false, false], [true, true, true, true, false]] := by decide +kernel
+
+/-- spec 070 FR16: negative `ByteRange` entries are rejected as a whole (table 255), and out-of-range `DocMDP` `/P` values fall back to
+the default `2` (table 257). -/
+def negative_byterange_and_out_of_range_docmdp : Bool :=
+  let place : Place := { version := ⟨2, 0⟩ }
+  let badRange := Signature.read place [("ByteRange", .array [.integer 0, .integer 4, .integer (-1), .integer 4])]
+  let oddRange := Signature.read place [("ByteRange", .array [.integer 0, .integer 4, .integer 8])]
+  let docMdp (p : Int) : Signature := Signature.read place [("Reference", .array [.dictionary [
+    ("TransformMethod", .name "DocMDP"), ("TransformParams", .dictionary [("P", .integer p)])]])]
+  let allowsField (p : Int) : Bool := (Signature.rules place (docMdp p)).all (·.allows (.fieldValue "x"))
+  badRange.ranges.isEmpty && oddRange.ranges.isEmpty
+    && (badRange.signedBytes? "0123456789".toUTF8).isNone
+    && allowsField (-1) && allowsField 0 && allowsField 4 && !allowsField 1
+
+#guard negative_byterange_and_out_of_range_docmdp
 
 /-- What is different in a later revision of a document (12.8.2.2.2, 0x85f0fc72), object by object. The value of a field and what it looks
 like are one change; a new signature field with its value is a signing. -/
