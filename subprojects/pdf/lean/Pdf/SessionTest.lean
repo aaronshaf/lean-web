@@ -226,7 +226,7 @@ def actions_change_the_document : Bool :=
 if that leads to another page, the first one is left as any other. The scripts for all others come first. -/
 def documents_do_what_they_say_first : Bool :=
   let opened (catalog : Dictionary) : Option (Nat × List String) := do
-    ((Session.opened (← acting? [("S", name "Named"), ("N", name "LastPage")] [] catalog) viewer).toOption).map fun (session, effects) =>
+    ((Session.opened (← acting? [("S", name "Named"), ("N", name "LastPage")] [] catalog) { viewer with runsScripts := true }).toOption).map fun (session, effects) =>
       (session.page, effects.map short)
   opened [] == some (0, ["opens", "seen"])
     && opened [("OpenAction", .dictionary [("S", name "URI"), ("URI", text "first")]),

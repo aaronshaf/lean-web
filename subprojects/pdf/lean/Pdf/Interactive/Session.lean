@@ -2,6 +2,7 @@ import Pdf.Graphics.Extent
 import Pdf.Interactive.Document
 import Pdf.Interactive.Import
 import Pdf.Interchange.Metadata
+import Pdf.JsXfaGuard
 
 /-!
 # A document that is open (ISO 32000-2, 12.3.2, 12.6 and 12.7.6)
@@ -30,6 +31,10 @@ structure Viewer where
   /-- Other documents that data of a form name for their pages (table 253, 0x47538d31). -/
   find : FileSpecification → Option File := fun _ => none
   unicode : Unicode.Database
+  /-- Whether the viewer runs JavaScript actions (spec 070 FR16). -/
+  runsScripts : Bool := false
+  /-- Whether the viewer shows XFA forms (spec 070 FR16). -/
+  showsXfa : Bool := false
 
 /-- What somebody sees of a document now. -/
 structure Session where
@@ -265,6 +270,11 @@ def most : Nat := 10000
 /-- A document that is opened (table 29: 0x0779e66f, 0x8b237f79; 12.6.1, 0x23f0ad91): the scripts that all others use (12.6.4.17,
 0x6563aba7), what it says to show or to do first, and then what its page and the annotations there do. -/
 def opened (file : File) (viewer : Viewer) : Except Stop (Session × List Effect) := do
+  if !viewer.runsScripts then
+    if ← file.hasJavaScript? viewer.reading.limits then
+      throw (.unsupported "JavaScript (12.6.4.17)")
+  if !viewer.showsXfa && file.hasXfa? then
+    throw (.unsupported "XFA (Annex K)")
   let scripts ← file.scripts viewer.reading.limits
   let (first, opening) : Session × List Step ← match ← file.opening with
     | .inl goal => do pure (← ({ file } : Session).goTo viewer goal, [])
