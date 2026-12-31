@@ -1481,12 +1481,21 @@ theorem Connection.act_rejects_priority_update (isAuthoritative : Head → Bool)
 
 end Net.Http2
 
-/-- spec 069 FR23: HTTP/2 stream state-machine invariants (RFC 9113 §5.1, §6.1–6.6, §6.8, §6.9, §8.1).
-Establishes:
-1. Terminal and monotonic `State.after` transitions (closed never transitions or reopens, idle is unreachable, `RST_STREAM` closes every non-idle/non-closed state and is rejected otherwise).
-2. `State.canSend` and `State.receive` enforce legal frame sets in every state, and `headerFailure?` rejects misplaced frames with a connection `PROTOCOL_ERROR`.
-3. Client send operations (`Connection.request`, `sendData`, `sendTrailers`, `abort`, `prioritize`) respect `State.canSend`/`State.after` and preserve closed streams.
-4. `Connection.receive` preserves closed streams (tracked and skipped), rejects frames during an open header block except matching `CONTINUATION`, rejects non-`SETTINGS` frames before the server preface, and rejects `PRIORITY_UPDATE` frames. -/
+/-- spec 069 FR23: how a client of HTTP/2 keeps to the states of its streams (RFC 9113, 5.1). It says:
+
+1. of the states alone, that no move leaves `closed` or leads to `idle`, that no moves lead back, and which state a `RST_STREAM`
+   closes;
+2. which frames do not go out on a closed and on an idle stream, what becomes of each that comes on an idle one, and that a
+   frame on the wrong kind of stream is an error of the connection;
+3. of what a client sends (`request`, `sendData`, `sendTrailers`, `abort`, `prioritize`), that it goes out in a state that
+   allows it, and that closed streams stay closed;
+4. of `receive`, that a closed connection takes nothing, and that no frame opens a closed stream again on a connection that is
+   well formed (`Connection.WF`).
+
+A connection begins well formed (`Connection.start_wf`), and a request keeps it so. That what comes from the peer keeps it so is
+not proved yet, so this says nothing of a whole connection. All states with all frames are in `State.canSend_respects_state` and
+`State.receive_respects_state`, and an open field block, the first `SETTINGS` and `PRIORITY_UPDATE` in the three theorems before
+this one. -/
 theorem Net.h2_states_respected :
     let open' := Net.Http2.State.open
     -- 1. State.after lifecycle invariants
