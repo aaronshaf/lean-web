@@ -2,18 +2,16 @@
 //! Unicode's locale data, for Intl (spec 017 FR3): `cldr gen [--check]` writes the grammars of UTS #35 as Lean, `cldr data <version> <file>` the locale data of a version as a file that a run of
 //! Lean reads, and `cldr coverage --input zic=<directory>` counts the sentences of the manual of the time zone database's compiler (`units::run`), whose lines the crate `tzdb` writes.
 
-mod data;
-mod dtd;
 mod ebnf;
 mod grammar;
 mod html;
 mod manual;
-mod xml;
 
 use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Result, bail};
+use cldr::data;
 use versions::Versions;
 
 fn main() -> ExitCode {

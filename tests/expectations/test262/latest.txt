@@ -15,7 +15,7 @@
 run annexB
 run built-ins
 run harness
-run intl402/Temporal
+run intl402
 run language
 run staging
 
@@ -90,6 +90,21 @@ long: passes, with more steps than a landing waits for
   built-ins/encodeURIComponent/S15.1.3.4_A2.4_T2.js [non-strict, strict]
   built-ins/encodeURIComponent/S15.1.3.4_A2.5_T1.js [non-strict, strict]
   built-ins/parseFloat/S15.1.2.3_A6.js [non-strict, strict]
+  intl402/DateTimeFormat/prototype/formatRangeToParts/temporal-objects-resolved-time-zone.js [non-strict, strict]
+  intl402/DateTimeFormat/prototype/formatToParts/compare-to-temporal-lunisolar.js [strict]
+  intl402/DateTimeFormat/timezone-case-insensitive.js [non-strict, strict]
+  intl402/NumberFormat/constructor-unit.js [non-strict, strict]
+  intl402/NumberFormat/prototype/format/format-fraction-digits.js [non-strict, strict]
+  intl402/NumberFormat/prototype/format/format-significant-digits-rounding-magnitude.js [non-strict, strict]
+  intl402/NumberFormat/prototype/format/format-significant-digits.js [non-strict, strict]
+  intl402/NumberFormat/prototype/format/units.js [non-strict, strict]
+  intl402/NumberFormat/test-option-roundingPriority-mixed-options.js [non-strict, strict]
+  intl402/PluralRules/prototype/select/string.js [non-strict, strict]
+  intl402/PluralRules/prototype/selectRange/string.js [non-strict, strict]
+  intl402/Segmenter/prototype/segment/containing/iswordlike.js [non-strict, strict]
+  intl402/Segmenter/prototype/segment/containing/word-iswordlike.js [non-strict, strict]
+  intl402/Segmenter/prototype/segment/segment-grapheme-iterable.js [non-strict, strict]
+  intl402/Segmenter/prototype/segment/segment-word-iterable.js [non-strict, strict]
   intl402/Temporal/PlainDate/from/hebrew-keviah.js [non-strict, strict]
   intl402/Temporal/PlainDate/from/persian-new-year-dates.js [non-strict, strict]
   intl402/Temporal/PlainDate/prototype/dayOfYear/non-iso-calendar-basic.js [non-strict, strict]
@@ -172,6 +187,7 @@ long: passes, with more steps than a landing waits for
   intl402/Temporal/PlainDateTime/prototype/until/leap-months-dangi.js [non-strict, strict]
   intl402/Temporal/PlainDateTime/prototype/until/leap-months-hebrew.js [non-strict, strict]
   intl402/Temporal/ZonedDateTime/from/roundtrip-from-property-bag.js [non-strict, strict]
+  intl402/Temporal/ZonedDateTime/from/timezone-case-insensitive.js [non-strict, strict]
   intl402/Temporal/ZonedDateTime/links.js [non-strict, strict]
   intl402/Temporal/ZonedDateTime/prototype/dayOfYear/non-iso-calendar-basic.js [non-strict, strict]
   intl402/Temporal/ZonedDateTime/prototype/since/basic-buddhist.js [non-strict, strict]
@@ -273,150 +289,8 @@ long: passes, with more steps than a landing waits for
   staging/sm/misc/getter-setter-outerize-this.js [non-strict, strict]
   staging/sm/regress/regress-1507322-deep-weakmap.js [non-strict, strict]
 
-fail: ReferenceError (runtime)
-  intl402/Temporal/Duration/compare/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/Duration/prototype/round/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/Duration/prototype/toLocaleString/returns-same-results-as-DurationFormat.js [non-strict, strict]
-  intl402/Temporal/Duration/prototype/total/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/dateStyle-timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDate/from/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/calendar-mismatch.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/dateStyle-timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/withCalendar/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/from/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/calendar-mismatch.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/dateStyle-timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/withCalendar/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/from/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/calendar-mismatch.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/dateStyle-timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/from/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/basic.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/calendar-mismatch.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/dateStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/from/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/from/timezone-case-insensitive.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/equals/canonical-not-equal.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/equals/timezone-case-insensitive.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/getTimeZoneTransition/transition-at-instant-boundaries.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/calendar-mismatch.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/dateStyle-timeStyle-undefined.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/locales-undefined.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/options-undefined.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toString/timezone.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/withCalendar/calendar-intl-objects.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/supported-values-of.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/timezone-case-insensitive.js [non-strict, strict]
-
-fail: Test262Error: Expected SameValue(«"00:30:45.123456789"», «"00:30:45"») to be true (runtime)
-  intl402/Temporal/PlainTime/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
-
-fail: Test262Error: Expected SameValue(«"1972-08-04[u-ca=gregory]"», «"8/4"») to be true (runtime)
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
-
-fail: Test262Error: Expected SameValue(«"2021-08-01[u-ca=gregory]"», «"8/2021"») to be true (runtime)
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
-
-fail: Test262Error: Expected SameValue(«"2021-08-04"», «"8/4/2021"») to be true (runtime)
-  intl402/Temporal/PlainDate/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
-
-fail: Test262Error: Expected SameValue(«"2021-08-04T00:30:45.123456789"», «"8/4/2021, 00:30:45"») to be true (runtime)
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/resolved-time-zone.js [non-strict, strict]
-
-fail: Test262Error: Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/PlainDate/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/datestyle-and-timestyle.js [non-strict, strict]
-
-fail: Test262Error: Expected true but got false (runtime)
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/offset-time-zones.js [non-strict, strict]
-
-fail: Test262Error: Instant formatted with no options 2024-12-26T11:46:40.321Z should not include fractional second digits (runtime)
-  intl402/Temporal/Instant/prototype/toLocaleString/default-includes-time-not-time-zone-name.js [non-strict, strict]
-
-fail: Test262Error: PlainDateTime formatted with no options 2024-12-26T11:46:40.321 should not include fractional second digits (runtime)
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/default-includes-time-not-time-zone-name.js [non-strict, strict]
-
-fail: Test262Error: PlainTime formatted with no options 11:46:40.321 should not include fractional second digits (runtime)
-  intl402/Temporal/PlainTime/prototype/toLocaleString/default-does-not-include-date-and-time-zone-name.js [non-strict, strict]
-
-fail: Test262Error: Time zone names are canonicalized before passing to DateTimeFormat Expected SameValue(«"1970-01-01T05:30:00+05:30[Asia/Kolkata]"», «"1970-01-01T05:30:00+05:30[Asia/Calcutta]"») to be true (runtime)
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/time-zone-canonicalized.js [non-strict, strict]
-
-fail: Test262Error: ZonedDateTime formatted with no options 2024-12-26T11:46:40.321+00:00[UTC] should not include fractional second digits (runtime)
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/default-includes-time-and-time-zone-name.js [non-strict, strict]
-
-fail: Test262Error: dateStyle conflicts with PlainTime Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/PlainTime/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-
-fail: Test262Error: dateStyle: long writes month of March out in full (runtime)
-  intl402/Temporal/Instant/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/dateStyle.js [non-strict, strict]
-
-fail: Test262Error: datetime.toLocaleString("en", { weekday: "short",  dateStyle: "short" }) throws TypeError Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-
-fail: Test262Error: expected "1976-11-18T14:23:30Z" to be shorter than "1976-11-18T14:23:30Z". (runtime)
-  intl402/Temporal/Instant/prototype/toLocaleString/option-timezonename-short.js [non-strict, strict]
-
-fail: Test262Error: formats with different timeZoneName options should be different Expected SameValue(«"1970-01-01T01:00:00+01:00[Europe/Vienna]"», «"1970-01-01T01:00:00+01:00[Europe/Vienna]"») to be false (runtime)
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/options-timeZoneName-affects-instance-time-zone.js [non-strict, strict]
-
-fail: Test262Error: instant.toLocaleString("en", { weekday: "short",  dateStyle: "short" }) throws TypeError Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/Instant/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-
-fail: Test262Error: output for hour12: true should include 12:00:00 Expected SameValue(«false», «true») to be true (runtime)
-  intl402/Temporal/Instant/prototype/toLocaleString/hourcycle.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/hourcycle.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/hourcycle.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/hourcycle.js [non-strict, strict]
-
-fail: Test262Error: timeStyle conflicts with PlainDate Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/PlainDate/prototype/toLocaleString/options-conflict.js [non-strict, strict]
-
-fail: Test262Error: timeZone option disallowed Expected a TypeError to be thrown but no exception was thrown at all (runtime)
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/options-timeZone.js [non-strict, strict]
-
-fail: Test262Error: toLocaleString on a PlainDate with era option should work (runtime)
-  intl402/Temporal/PlainDate/prototype/toLocaleString/era.js [non-strict, strict]
-
-fail: Test262Error: toLocaleString on a PlainDateTime with era option should work (runtime)
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/era.js [non-strict, strict]
-
-fail: Test262Error: toLocaleString on a PlainMonthDay with era option should work (runtime)
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/era.js [non-strict, strict]
-
-fail: Test262Error: toLocaleString on a PlainTime with era option should work (runtime)
-  intl402/Temporal/PlainTime/prototype/toLocaleString/era.js [non-strict, strict]
-
-fail: Test262Error: toLocaleString on a PlainYearMonth with era option should work (runtime)
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/era.js [non-strict, strict]
+fail (after 13): Test262Error: 'ar' has numbering system 'arab' (runtime)
+  intl402/Locale/prototype/getNumberingSystems/selected-outputs.js [non-strict, strict]
 
 crash: out of memory
   staging/sm/JSON/parse-mega-huge-array.js [non-strict, strict]
@@ -899,10 +773,14 @@ timeout: out of steps
   built-ins/encodeURI/S15.1.3.3_A2.3_T1.js [non-strict, strict]
   built-ins/encodeURIComponent/S15.1.3.4_A2.3_T1.js [non-strict, strict]
   built-ins/parseInt/S15.1.2.2_A8.js [non-strict, strict]
+  intl402/DateTimeFormat/prototype/formatToParts/compare-to-temporal-lunisolar.js [non-strict]
+  intl402/DateTimeFormat/prototype/formatToParts/compare-to-temporal.js [non-strict, strict]
+  intl402/Intl/supportedValuesOf/currencies-accepted-by-DisplayNames.js [non-strict, strict]
   intl402/Temporal/PlainDate/prototype/since/era-boundary-japanese.js [non-strict, strict]
   intl402/Temporal/PlainDate/prototype/until/era-boundary-japanese.js [non-strict, strict]
   intl402/Temporal/PlainDateTime/prototype/since/era-boundary-japanese.js [non-strict, strict]
   intl402/Temporal/PlainDateTime/prototype/until/era-boundary-japanese.js [non-strict, strict]
+  intl402/Temporal/ZonedDateTime/prototype/equals/canonical-not-equal.js [non-strict, strict]
   language/comments/S7.4_A5.js [non-strict, strict]
   language/literals/regexp/S7.8.5_A1.1_T2.js [non-strict, strict]
   language/literals/regexp/S7.8.5_A1.4_T2.js [non-strict, strict]
@@ -931,20 +809,86 @@ timeout: out of steps
   staging/sm/expressions/nullish-coalescing.js [non-strict, strict]
   staging/sm/expressions/short-circuit-compound-assignment.js [non-strict]
 
+skip (spec 017 FR11): unsupported: %Intl.Collator%.[[SearchLocaleData]]
+  intl402/Collator/prototype/compare/non-normative-sensitivity.js [non-strict, strict]
+
+skip (spec 017 FR11): unsupported: %Intl.Collator%.[[SortLocaleData]]
+  intl402/Collator/constructor-options-throwing-getters.js [non-strict, strict]
+  intl402/Collator/default-options-object-prototype.js [non-strict, strict]
+  intl402/Collator/ignore-invalid-unicode-ext-values.js [non-strict, strict]
+  intl402/Collator/instance-proto-and-extensible.js [non-strict, strict]
+  intl402/Collator/legacy-regexp-statics-not-modified.js [non-strict, strict]
+  intl402/Collator/missing-unicode-ext-value-defaults-to-true.js [non-strict, strict]
+  intl402/Collator/numeric-and-caseFirst.js [non-strict, strict]
+  intl402/Collator/proto-from-ctor-realm.js [non-strict, strict]
+  intl402/Collator/prototype/compare/bound-compare-stored-in-instance.js [non-strict, strict]
+  intl402/Collator/prototype/compare/bound-to-collator-instance.js [non-strict, strict]
+  intl402/Collator/prototype/compare/canonically-equivalent-strings.js [non-strict, strict]
+  intl402/Collator/prototype/compare/compare-function-builtin.js [non-strict, strict]
+  intl402/Collator/prototype/compare/compare-function-length.js [non-strict, strict]
+  intl402/Collator/prototype/compare/compare-function-name.js [non-strict, strict]
+  intl402/Collator/prototype/compare/compare-function-property-order.js [non-strict, strict]
+  intl402/Collator/prototype/compare/ignorePunctuation.js [non-strict, strict]
+  intl402/Collator/prototype/compare/non-normative-basic.js [non-strict, strict]
+  intl402/Collator/prototype/compare/non-normative-phonebook.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/basic.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/ignorePunctuation-default.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/ignorePunctuation-not-default.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/order.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/resolved-case-first-unicode-extensions-and-options.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/resolved-collation-unicode-extensions-and-options.js [non-strict, strict]
+  intl402/Collator/prototype/resolvedOptions/resolved-numeric-unicode-extensions-and-options.js [non-strict, strict]
+  intl402/Collator/prototype/toStringTag/toString-changed-tag.js [non-strict, strict]
+  intl402/Collator/prototype/toStringTag/toString-removed-tag.js [non-strict, strict]
+  intl402/Collator/prototype/toStringTag/toString.js [non-strict, strict]
+  intl402/Collator/subclassing.js [non-strict, strict]
+  intl402/Collator/supportedLocalesOf/basic.js [non-strict, strict]
+  intl402/Collator/supportedLocalesOf/taint-Object-prototype.js [non-strict, strict]
+  intl402/Collator/taint-Object-prototype.js [non-strict, strict]
+  intl402/Collator/test-option-ignorePunctuation.js [non-strict, strict]
+  intl402/Collator/test-option-localeMatcher.js [non-strict, strict]
+  intl402/Collator/test-option-numeric-and-caseFirst.js [non-strict, strict]
+  intl402/Collator/test-option-sensitivity.js [non-strict, strict]
+  intl402/Collator/test-option-usage.js [non-strict, strict]
+  intl402/Collator/this-value-ignored.js [non-strict, strict]
+  intl402/Collator/unicode-ext-seq-in-private-tag.js [non-strict, strict]
+  intl402/Collator/unicode-ext-seq-with-attribute.js [non-strict, strict]
+  intl402/Collator/unicode-ext-value-collation.js [non-strict, strict]
+  intl402/Collator/usage-de.js [non-strict, strict]
+  intl402/DateTimeFormat/this-value-ignored.js [non-strict, strict]
+  intl402/Intl/supportedValuesOf/collations-accepted-by-Collator.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/collations-supported-by-collator.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/language-subtag-with-more-than-three-letters.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/output-array-is-sorted.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/output-array-sorted.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/output-array-values.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/output-array.js [non-strict, strict]
+  intl402/Locale/prototype/getCollations/und-language.js [non-strict, strict]
+  intl402/NumberFormat/this-value-ignored.js [non-strict, strict]
+  intl402/PluralRules/undefined-newtarget-throws.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/default-options-object-prototype.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/missing-arguments-coerced-to-undefined.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/returns-same-results-as-Collator.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/taint-Intl-Collator.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/that-arg-coerced-to-string.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/this-value-coerced-to-string.js [non-strict, strict]
+  intl402/String/prototype/localeCompare/throws-same-exceptions-as-Collator.js [non-strict, strict]
+  intl402/constructors-string-and-single-element-array.js [non-strict, strict]
+  intl402/constructors-taint-Object-prototype-2.js [non-strict, strict]
+  intl402/constructors-taint-Object-prototype.js [non-strict, strict]
+  intl402/default-locale-is-canonicalized.js [non-strict, strict]
+  intl402/default-locale-is-supported.js [non-strict, strict]
+  intl402/fallback-locales-are-supported.js [non-strict, strict]
+  intl402/language-tags-canonicalized.js [non-strict, strict]
+  intl402/language-tags-valid.js [non-strict, strict]
+  intl402/supportedLocalesOf-consistent-with-resolvedOptions.js [non-strict, strict]
+  intl402/supportedLocalesOf-default-locale-and-zxx-locale.js [non-strict, strict]
+  intl402/supportedLocalesOf-duplicate-elements-removed.js [non-strict, strict]
+  intl402/supportedLocalesOf-returned-array-elements-are-not-frozen.js [non-strict, strict]
+  intl402/supportedLocalesOf-taint-Array-2.js [non-strict, strict]
+  intl402/supportedLocalesOf-taint-Array.js [non-strict, strict]
+  intl402/supportedLocalesOf-test-option-localeMatcher.js [non-strict, strict]
+  intl402/supportedLocalesOf-unicode-extensions-ignored.js [non-strict, strict]
+
 skip: unsupported: localeCompare
   built-ins/String/prototype/localeCompare/15.5.4.9_3.js [non-strict, strict]
-
-skip: unsupported: locales
-  intl402/Temporal/Instant/prototype/toLocaleString/datestyle-not-adjusted-when-no-conflicting-options.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/era.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/Instant/prototype/toLocaleString/respect-timezone-after-formatting-plaindatetime.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/datestyle-not-adjusted-when-no-conflicting-options.js [non-strict, strict]
-  intl402/Temporal/PlainDate/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/datestyle-not-adjusted-when-no-conflicting-options.js [non-strict, strict]
-  intl402/Temporal/PlainDateTime/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/PlainMonthDay/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/PlainTime/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/PlainYearMonth/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/datestyle-not-adjusted-when-no-conflicting-options.js [non-strict, strict]
-  intl402/Temporal/ZonedDateTime/prototype/toLocaleString/lone-options-accepted.js [non-strict, strict]

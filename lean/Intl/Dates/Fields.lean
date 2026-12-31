@@ -17,8 +17,9 @@ open Data (Path Step Element)
 
 /-- A date and a time in a calendar. -/
 structure Fields where
-  /-- The number of the era in the data. -/
+  /-- The number of the era in the data, and the calendar whose era it is there, where that is another one. -/
   era : Nat := 0
+  eraOf : Option String := none
   /-- The year of the era, the year of the calendar as one number, and the year of the Gregorian calendar in which that begins. -/
   year : Int
   extendedYear : Int
@@ -149,7 +150,7 @@ def Writer.field (w : Writer) (f : Fields) (letter : Char) (length : Nat) : Stri
   let hourOf12 := f.hour % 12
   let period (type : String) : String := (v.named "dayPeriod" type length false <|> v.named "dayPeriod" (if f.hour < 12 then "am" else "pm") length false).getD type
   match letter with
-  | 'G' => (v.era? f.era (if length == 5 then "narrow" else if length == 4 then "long" else "short")).getD (toString f.era)
+  | 'G' => ({ v with type := f.eraOf.getD v.type }.era? f.era (if length == 5 then "narrow" else if length == 4 then "long" else "short")).getD (toString f.era)
   | 'y' => m.digits (yearText length f.year)
   | 'Y' => m.digits (yearText length (weekOfYear m w.daysIn f).1)
   | 'u' => number f.extendedYear
@@ -222,6 +223,8 @@ structure Era where
   code : String
   aliases : List String := []
   start : Option Int
+  /-- The calendar that has it, by its name in the data, where this one inherits it: the numbers and the names of the two are apart. -/
+  inheritedFrom : Option String := none
 deriving DecidableEq, Repr, Inhabited
 
 /-- A date such as `1868-10-23` or `-271821-04-20`, as the number of its day. -/
@@ -238,7 +241,9 @@ def erasOf (r : Data.Release) : (fuel : Nat) → String → List Era
     match ((r.root "supplemental/supplementalData").path ["calendarData", "calendar"]).find? fun e => e.attribute? "type" == some calendar with
     | none => []
     | some e =>
-      let inherited := (e.all "inheritEras").flatMap fun i => erasOf r fuel ((i.attribute? "calendar").getD "")
+      let inherited := (e.all "inheritEras").flatMap fun i =>
+        let other := (i.attribute? "calendar").getD ""
+        (erasOf r fuel other).map fun era => { era with inheritedFrom := era.inheritedFrom <|> some other }
       let own := (e.path ["eras", "era"]).filterMap fun era => do
         some { number := ← (← era.attribute? "type").toNat?, code := (era.attribute? "code").getD "", aliases := Locale.words ((era.attribute? "aliases").getD ""), start := (era.attribute? "start").bind readDay }
       (inherited ++ own).mergeSort fun a b => match a.start, b.start with

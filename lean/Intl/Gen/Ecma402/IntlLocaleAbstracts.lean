@@ -258,7 +258,8 @@ def «HourCyclesOfLocale» : Alg :=
               .is (.call n%"HasTimeData" [.var n%"regionOverride"]) (.lit (.bool true))])
           [.let_ 0x0501 n%"lookupRegion" (.var n%"regionOverride")]
           [.let_ 0x0601 n%"lookupRegion" (.var n%"region")],
-        .let_ 0x07 n%"list" (.call n%"HourCyclePreferenceOf" [.var n%"lookupRegion"]),
+        .let_ 0x07 n%"list"
+          (.call n%"HourCyclePreferenceOf" [.field (.var n%"loc") n%"Locale", .var n%"lookupRegion"]),
         .if_ 0x08 (.pred .isEmpty [.var n%"list"])
           [.set 0x0800 (.var n%"list") (.list [.lit (.string u%"h23")])] [],
         .return_ 0x09 (.call n%"CreateArrayFromList" [.var n%"list"])] }

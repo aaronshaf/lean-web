@@ -213,7 +213,7 @@ def View.withPlace (v : View) (zone metazone name : String) : String :=
   let country := (v.directory.region[zone]?).bind fun region =>
     if v.directory.preferred[(metazone, region)]? == some zone then some (v.country region) else none
   let format := (v.text? ["fallbackFormat"]).getD "{1} ({0})"
-  (format.replace "{1}" name).replace "{0}" (country.getD (v.city zone))
+  filled format [country.getD (v.city zone), name]
 
 /-- The name of a zone at an instant, in a form and long or short (`#Using_Time_Zone_Names`). Only a generic name has a place behind it: the clocks of a metazone
 show the same where it is standard time, or daylight saving time. -/

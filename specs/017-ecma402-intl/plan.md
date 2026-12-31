@@ -20,6 +20,12 @@ The text first, every unit of it, then what its answers are made from, then the 
 | `spec-data/ecma262/temporal-intl/` | the same for Temporal's changes to ECMA-402 |
 | `lean/Intl/Gen/` | the program of ES2026 with Annex B and ECMA-402, and in `Later/` the one with Temporal as well, generated |
 | `lean/Intl/Laws.lean` | what an implementation answers, and what the text asks of the answers |
+| `lean/Intl/Text.lean` | reading and changing short texts by total functions, with what each does for every text, since those of Lean's library may not stand under a theorem (spec 005 FR6) |
+| `lean/Intl/Implementation.lean`, `lean/Intl/Answers/` | the implementation, and what it answers to each operation and slot of the text, from UTS #35's algorithms in `lean/Intl/{Locale,Numbers,Dates,Names,Regions,Zones}/`, `Lists.lean` and `Segments.lean` |
+| `lean/Intl/Behaviour.lean` | those answers as the text speaks of them, the checks of the data, and the theorem that what passes keeps to the laws of `Lawful` |
+| `lean/Run/Profiles.lean`, `lean/Run/Locales.lean` | the implementation of a profile, and the program `lean-web-locales`, which checks every locale |
+| `crates/cldr/` | the locale data as a file, and the grammars of UTS #35 as Lean |
+| `crates/locales-tests/` | the suite `locales`, which has `lean-web-locales` look at every locale |
 | `lean/Intl/LawsTest.lean` | a small implementation with the proof that it fulfils all of that, and what the requirements refuse |
 | `lean/Intl/TextTest.lean`, `AmendedTest.lean`, `RoundingTest.lean` | what the kernel checks of these programs' data and steps |
 

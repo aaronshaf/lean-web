@@ -17,6 +17,7 @@ Each of these steps cannot be followed as it is written, or gives something that
 | §11.5.2, steps 10.2.6.1.5, 10.2.6.3.5, 10.2.6.5 and 10.2.7 | compare Strings with ≠ | That is for mathematical values (ECMA-262 §5.2.6), and the steps before them ask whether a String is another | “is not” |
 | §6.2.1, step 11.7 | looks for a subtag that is there twice in the variants of a language, which are *undefined* when it has none | §15.5.5, which gives them, says so in its step 3, and *undefined* has no subtags | only where there are variants |
 | §12.5.1, step 4.2 | asks whether the code of a calendar is in the older syntax of locale identifiers | That is said of whole identifiers. Of its three parts, an underscore, `root` and a tag that begins with a script, only the first can be in what step 4.1 has let through: it is a value of a key, where `root` and `latn` are words like others | whether it has an underscore |
+| §20.1.1, §20.1.2 and §20.1.3, step 1 | takes what RequireObjectCoercible gives as the value to convert | Since ES2026 it gives ~unused~ (ECMA-262 §7.2.1), and the methods there use the *this* value itself | the *this* value |
 
 **Programs.** Each line shows one row, in their order. As written, the step of the seventh row loses the option, and that of the last refuses `root`. The others have no value at all, or fail an assertion.
 
@@ -32,10 +33,11 @@ print(new Intl.DateTimeFormat("en", { hour: "numeric", hour12: false }).resolved
 print(new Intl.DateTimeFormat("en", { formatMatcher: "basic", month: "long", timeZone: "UTC" }).format(0));
 print(Intl.getCanonicalLocales("en-t-de").join());
 print(new Intl.DisplayNames("en", { type: "calendar" }).of("root"));
+print("I".toLocaleLowerCase("tr"), "a".localeCompare("b"));
 ```
 
 **What the transcription does.** The transcription has every step as it is. What is generated has the last column (`spec-data/ecma402/13/corrections.txt`); [DIFFERENCES.md](../../DIFFERENCES.md) lists it.
 
-**What engines do.** All three print `en-Latn-US en`, `true`, `1.02.03`, `0,1,2,3,4`, `0:00:03.45`, `in 2 days`, `h12`, `h23`, `January`, `en-t-de` and `root`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run on Dec 30 2026.
+**What engines do.** All three print `en-Latn-US en`, `true`, `1.02.03`, `0,1,2,3,4`, `0:00:03.45`, `in 2 days`, `h12`, `h23`, `January`, `en-t-de`, `root` and `ı -1`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main were run on Dec 30 2026, and for the last line on Dec 31.
 
-**Known elsewhere.** The mathematical value in ResolvePlural came with [tc39/ecma402#1026](https://github.com/tc39/ecma402/pull/1026), and §18.5.2 was not changed with it. For the others, a search of the web by keyword found nothing on Dec 30 2026.
+**Known elsewhere.** The mathematical value in ResolvePlural came with [tc39/ecma402#1026](https://github.com/tc39/ecma402/pull/1026), and §18.5.2 was not changed with it. For the others, a search of the web by keyword found nothing on Dec 30 2026; for the last row there was none.

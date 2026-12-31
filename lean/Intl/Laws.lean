@@ -3,16 +3,18 @@ import EcmaEngine.Binary64.Digits
 import Intl.Gen.Ecma402.IntlDisplaynamesAbstracts
 import Intl.Gen.Ecma402.MeasurementUnitIdentifiers
 import Intl.Gen.Ecma402.NumberformatAbstracts
+import Intl.Text
 
 /-!
 # What ECMA-402 asks of an implementation
 
-ECMA-402 leaves to implementations what depends on a language (its Annex A), and says of each such answer what it has to be like. `Answers` is what an
+ECMA-402 leaves to implementations what depends on a language (its Annex A), and says of each such answer what it has to be like. `Behaviour` is what an
 implementation answers, and `Lawful` what the text asks of it, with the place of each. Which answers of this kind an implementation gives is its own
 choice (`docs/open-points.md`). The rest of the text is steps, and these are in `spec-data/ecma402/`.
 
 What is asked of data is a function that can run (`isFormat`, `isNumberData`): an implementation that reads its data from a file can look at them before it
-uses them. `Intl.LawsTest` has a small implementation that fulfils everything.
+uses them. `Implementation.is_lawful` says that what passes keeps to `Lawful`, and `lean-web-locales` looks at every locale of a release. `Intl.LawsTest` has a small
+implementation that fulfils all of it, and what is asked of the comparison of strings, too.
 -/
 
 namespace Intl
@@ -28,35 +30,6 @@ inductive Datum where
   | list (items : List Datum)
   | record (fields : List (String × Datum))
 deriving Repr, Inhabited
-
-/-- Whether some characters stand somewhere in others. -/
-def isWithin (part : List Char) : List Char → Bool
-  | [] => part.isEmpty
-  | c :: rest => part.isPrefixOf (c :: rest) || isWithin part rest
-
-theorem isWithin_iff {part : List Char} : ∀ {s : List Char}, isWithin part s = true ↔ ∃ before after, s = before ++ part ++ after
-  | [] => by simp [isWithin, eq_comm (a := ([] : List Char))]
-  | c :: rest => by
-    rw [isWithin, Bool.or_eq_true, List.isPrefixOf_iff_prefix, isWithin_iff]
-    constructor
-    · rintro (⟨after, h⟩ | ⟨before, after, h⟩)
-      · exact ⟨[], after, by simpa using h.symm⟩
-      · exact ⟨c :: before, after, by simp [h]⟩
-    · rintro ⟨before, after, h⟩
-      cases before with
-      | nil => exact .inl ⟨after, by simpa using h.symm⟩
-      | cons d before =>
-        rw [List.cons_append, List.cons_append, List.cons.injEq] at h
-        exact .inr ⟨before, after, h.2⟩
-
-/-- Whether a text has another one in it. -/
-def contains (s part : String) : Bool := isWithin part.toList s.toList
-
-/-- The characters before the first place of some others, and those behind it. -/
-def cut (part : List Char) : List Char → Option (List Char × List Char)
-  | [] => none
-  | c :: rest => if part.isPrefixOf (c :: rest) then some ([], (c :: rest).drop part.length)
-    else (cut part rest).map fun (before, after) => (c :: before, after)
 
 namespace Datum
 
@@ -212,23 +185,8 @@ structure CollatorOptions where
 
 /-! ## Answers -/
 
-/-- A part of a formatted range (§16.5.19). -/
-structure Part where
-  type : String
-  value : String
-  source : String
-deriving Repr, DecidableEq
-
-/-- The text of some parts. -/
-def textOf (parts : List Part) : String := String.join (parts.map (·.value))
-
-/-- An Intl.NumberFormat, by its locale and the values of its options. -/
-structure NumberFormatter where
-  locale : String
-  options : List (String × String)
-
 /-- What an implementation answers, as far as the text says what that has to be like. Strings are Lean's where no lone surrogate can be in them. -/
-structure Answers where
+structure Behaviour where
   /-- §6.2.3, DefaultLocale -/
   defaultLocale : String
   /-- Whether a nonterminal of UTS #35 Part 1, Section 3, matches a text (§6.2). -/
@@ -252,31 +210,30 @@ structure Answers where
   data : (service slot locale : String) → Datum
   /-- The Unicode locale extension sequence of a tag. -/
   extension : String → Option String
-  /-- §9.2.4, LookupMatchingLocaleByBestFit -/
-  bestFit : (available requested : List String) → Option (String × Option String)
-  /-- §10.3.3.2, CompareStrings, of Strings as their code units -/
-  compare : CollatorOptions → List Nat → List Nat → Int
-  /-- Whether the end of a string and the beginning of another one belong together in a locale: a letter and its mark, or two characters that are one letter,
-  alone or with punctuation between them. -/
-  joins : (locale : String) → List Nat → List Nat → Bool
   /-- §17.3.2: the plural categories of a locale, for `cardinal` and `ordinal` numbers -/
   categories : (locale type : String) → List String
-  /-- §17.5.1 and §17.5.3: the plural category of a formatted number, and of a range -/
-  plural : (locale type written compactDisplay number : String) → String
+  /-- §17.5.1 and §17.5.3: the plural category of a formatted number, for what is one, and that of a range between numbers of two categories -/
+  plural : (locale type written compactDisplay number : String) → Option String
   pluralOfRange : (locale type written compactDisplay first last : String) → String
-  /-- §16.5.21, CollapseNumberRange -/
-  collapse : NumberFormatter → List Part → List Part
-  /-- §15.5.17: the first day of the week and the days of the weekend, from 1 for Monday -/
-  week : (locale : String) → Nat × List Nat
+  /-- §15.5.17: the first day of the week and the days of the weekend, from 1 for Monday, for a well-formed tag -/
+  week : (locale : String) → Option (Nat × List Nat)
   /-- §20.1.2.1: the locales with mappings of their own, and the code points that a text has in another case -/
   caseLocales : List String
   changeCase : (upper : Bool) → (locale : String) → List Nat → List Nat
 
+/-- How an implementation compares strings (§10.3.3.2). -/
+structure Comparison where
+  /-- CompareStrings, of Strings as their code units -/
+  compare : CollatorOptions → List Nat → List Nat → Int
+  /-- Whether the end of a string and the beginning of another one belong together in a locale: a letter and its mark, or two characters that are one letter,
+  alone or with punctuation between them. -/
+  joins : (locale : String) → List Nat → List Nat → Bool
+
 /-! ## What is asked of the data of a locale -/
 
-/-- The service constructors (§9.1), and the slots with the data of the locales. -/
+/-- The service constructors (§9.1) but Intl.Collator, whose data go with the comparison of strings (`LawfulCollator`), and the slots with the data of the locales. -/
 def services : List String :=
-  ["Collator", "DateTimeFormat", "DisplayNames", "DurationFormat", "ListFormat", "NumberFormat", "PluralRules", "RelativeTimeFormat", "Segmenter"]
+  ["DateTimeFormat", "DisplayNames", "DurationFormat", "ListFormat", "NumberFormat", "PluralRules", "RelativeTimeFormat", "Segmenter"]
 def slotsOf : (service : String) → List String
   | "Collator" => ["SortLocaleData", "SearchLocaleData"]
   | _ => ["LocaleData"]
@@ -290,16 +247,21 @@ def relevantKeys : (service : String) → List String
 
 /-- §9.1, and §10.2.3, §11.2.3, §13.2.3, §16.2.3 and §18.2.3 for single keys: the values of a key are Strings, the first of which holds when nobody asks for
 one. For the collation and the hour cycle that is *null*. -/
-def isListOfTypes (A : Answers) (key : String) (d : Datum) : Bool := match key, d with
+def isListOfTypes (A : Behaviour) (key : String) (d : Datum) : Bool := match key, d with
   | "co", .list (.null :: rest) => (Datum.list rest).texts?.any (·.all fun c => c != "standard" && c != "search" && A.collations.contains c)
   | "hc", .list (.null :: rest) => (Datum.list rest).texts? == some ["h11", "h12", "h23", "h24"]
-  | "ca", d => isSome d A.calendars.contains
+  -- It can be a calendar that is not in the List of §6.9.1 ("Intl era and monthCode"), but the one that holds when nobody asks for another is.
+  | "ca", d => isSome d (fun c => isName c || c == "iso8601") && (d.texts?.bind List.head?).any A.calendars.contains
   | "nu", d => isSome d fun n => !["native", "traditio", "finance"].contains n && A.numberingSystems.contains n
   | "kf", d => isSome d ["upper", "lower", "false"].contains
   | "kn", d => isSome d ["true", "false"].contains
   | _, _ => false
 where
   isSome (d : Datum) (good : String → Bool) : Bool := d.texts?.any fun all => !all.isEmpty && all.all good
+
+/-- The calendars that a locale has something for (§11.2.3): those of §6.9.1 by their canonical names, and what its data have for the key `ca`. -/
+def calendarsWith (A : Behaviour) (d : Datum) : List String :=
+  (A.calendars.filter (fun c => !A.calendarAliases.any (·.1 == c)) ++ ((d.get? "ca").bind (·.texts?)).getD []).eraseDups
 
 /-- The styles of a date or a time. -/
 def styles : List String := ["full", "long", "medium", "short"]
@@ -324,7 +286,7 @@ def valueOf (d : Datum) (component : String) : Option String := match d.get? com
 def hasFieldsOf (d : Datum) (patterns : List String) : Bool := components.all fun (name, values, places) =>
   if patterns.any fun p => places.any (contains p) then (valueOf d name).any values.contains else (d.get? name).isNone
 
-/-- §11.2.3.3, §11.2.3.4: a DateTime Range Pattern Format Record. -/
+/-- §11.2.3.3, §11.2.3.4: a DateTime Range Pattern Format Record. The text doesn't ask that it has any parts, or parts of both dates, and neither does this. -/
 def isRangeFormat (d : Datum) : Bool := d.has "PatternParts" fun
   | .list parts => parts.all (fun p => p.has "Source" (·.isOneOf ["shared", "startRange", "endRange"]) && p.has "Pattern" (·.isText)) &&
       hasFieldsOf d (parts.filterMap fun p => (p.get? "Pattern").bind (·.text?))
@@ -334,11 +296,12 @@ def isRangeFormat (d : Datum) : Bool := d.has "PatternParts" fun
 def isRangePattern (d : Datum) : Bool := (d.get? "Default").isSome && d.every fun name d => isRangeFormat d &&
   ["Default", "Era", "Year", "Month", "Day", "AmPm", "DayPeriod", "Hour", "Minute", "Second", "FractionalSecondDigits"].contains name
 
-/-- §11.2.3.1: a DateTime Format Record. What is for twelve hours is there exactly when it has an hour, and has all places of the other pattern. -/
+/-- §11.2.3.1: a DateTime Format Record. What is for twelve hours is there exactly when it has an hour, and has all places of the other pattern and a word for the half of the day; a few locales have the other pattern for
+twelve hours, too, and no such word (`docs/spec-issues/intl-data-of-a-locale.md`). -/
 def isFormat (d : Datum) : Bool :=
   let isForTwelve (name : String) (good : Datum → Bool) := if (d.get? "hour").isSome then d.has name good else (d.get? name).isNone
   d.has "pattern" (fun p => p.text?.any fun pattern => hasFieldsOf d [pattern] && isForTwelve "pattern12" fun p =>
-    p.isPattern ((components.flatMap (·.2.2)).filter (contains pattern)) && (p.isPattern ["{ampm}"] || p.isPattern ["{dayPeriod}"])) &&
+    p.isPattern ((components.flatMap (·.2.2)).filter (contains pattern)) && (p.isPattern ["{ampm}"] || p.isPattern ["{dayPeriod}"] || p.text? == some pattern)) &&
   d.has "rangePatterns" isRangePattern && isForTwelve "rangePatterns12" isRangePattern
 
 /-- The sets of fields that every locale has a format for (§11.2.3), the small ones first. -/
@@ -351,10 +314,18 @@ def subsets : List (List String) :=
   [["month"], ["day", "month"], ["month", "year"], date, whole, ["minute", "hour"], time, fraction :: time, whole ++ time, fraction :: whole ++ time,
     ["hour", part], ["minute", "hour", part], part :: time, fraction :: part :: time]
 
+/-- Whether a format has these fields and no others, but for the era beside a year: in most calendars a year says nothing without it (`docs/spec-issues/intl-data-of-a-locale.md`). -/
+def hasOnly (f : Datum) (fields : List String) : Bool := components.all fun (name, _) =>
+  (f.get? name).isSome == fields.contains name || name == "era" && fields.contains "year"
+
+/-- Whether a format has these fields. One of the sets with a period of the day can be there for hours up to 12 alone: no locale writes one beside hours up to 24 (the same page). -/
+def isFor (fields : List String) (f : Datum) : Bool := hasOnly f fields || fields.contains "dayPeriod" &&
+  f.has "FormatOfTwelveHours" fun twelve => hasOnly twelve fields && twelve.has "pattern12" fun p => p.text?.any fun pattern => hasFieldsOf twelve [pattern]
+
 /-- §11.2.3: the formats of a calendar. Two with the same fields have another value in one of them, and there is one for each of `subsets`. -/
 def isListOfFormats : Datum → Bool
-  | .list all => all.all isFormat && decide (all.map fun f => components.map (valueOf f ·.1)).Nodup &&
-      subsets.all fun fields => all.any fun f => components.all fun (name, _) => (f.get? name).isSome == fields.contains name
+  | .list all => all.all isFormat && decide (all.map fun f => (components.map (valueOf f ·.1), (f.get? "FormatOfTwelveHours").map fun f => components.map (valueOf f ·.1))).Nodup &&
+      subsets.all fun fields => all.any (isFor fields)
   | _ => false
 
 /-- §11.2.3.5 to §11.2.3.10: a DateTime Styles Record. -/
@@ -366,7 +337,7 @@ def isStyles (d : Datum) : Bool :=
 def areNames (isCode : String → Bool) (d : Datum) : Bool := d.hasAll widths (·.every fun code name => isCode code && name.isText)
 
 /-- §12.2.3 -/
-def isDisplayNamesData (A : Answers) (d : Datum) : Bool := d.has "types" fun types =>
+def isDisplayNamesData (A : Behaviour) (d : Datum) : Bool := d.has "types" fun types =>
   types.has "language" (·.hasAll ["dialect", "standard"] (areNames (A.isMatchedBy "unicode_language_id"))) &&
   types.has "region" (areNames (A.isMatchedBy "unicode_region_subtag")) && types.has "script" (areNames (A.isMatchedBy "unicode_script_subtag")) &&
   types.has "currency" (areNames isCurrency) && types.has "calendar" (areNames (A.isMatchedBy "type")) &&
@@ -383,24 +354,25 @@ def isTemplate (d : Datum) : Bool := d.text?.any fun s => match cut "{0}".toList
     | none => false
   | none => false
 
-/-- §14.2.3: ListFormat template sets. -/
+/-- §14.2.3: ListFormat template sets. CreatePartsFromList (§14.5.2) takes one from each List, so none is empty. -/
 def isListData (d : Datum) : Bool := d.hasAll ["conjunction", "disjunction", "unit"] (·.hasAll widths fun
-  | .list sets => sets.all (·.hasAll ["Pair", "Start", "Middle", "End"] isTemplate)
+  | .list sets => !sets.isEmpty && sets.all (·.hasAll ["Pair", "Start", "Middle", "End"] isTemplate)
   | _ => false)
 
-/-- §16.2.3: the sign-dependent patterns of a style. Each has `more` in it, and one of `oneOf` where these are some. No decimal digit is in one. -/
-def areSignPatterns (isDigit : Char → Bool) (more oneOf : List String) (d : Datum) : Bool :=
+/-- §16.2.3: the sign-dependent patterns of a style. Each has `more` in it, and one of `oneOf` where these are some. No decimal digit is in one. With `brackets` a negative number can stand in these and have no sign
+(`docs/spec-issues/intl-data-of-a-locale.md`). -/
+def areSignPatterns (isDigit : Char → Bool) (more oneOf : List String) (d : Datum) (brackets : Bool := false) : Bool :=
   let isOne (has lacks : List String) (p : Datum) := p.isPattern ("{number}" :: more ++ has) lacks && (oneOf.isEmpty || oneOf.any fun one => p.isPattern [one]) &&
     p.text?.any fun s => !s.toList.any isDigit
   d.has "positivePattern" (isOne ["{plusSign}"] ["{minusSign}"]) && d.has "zeroPattern" (isOne [] ["{plusSign}", "{minusSign}"]) &&
-    d.has "negativePattern" (isOne ["{minusSign}"] ["{plusSign}"])
+    d.has "negativePattern" fun p => isOne ["{minusSign}"] ["{plusSign}"] p || brackets && isOne ["(", ")"] ["{plusSign}"] p
 
 /-- §16.2.3: the patterns of the four styles. Those of a currency or a unit without its own are under `fallback`. -/
 def isNumberData (isDigit : Char → Bool) (d : Datum) : Bool := d.has "patterns" fun patterns =>
   patterns.has "decimal" (areSignPatterns isDigit [] []) && patterns.has "percent" (areSignPatterns isDigit ["{percentSign}"] []) &&
   patterns.has "currency" (fun all => (all.get? "fallback").isSome && all.every fun code p => (code == "fallback" || isCurrency code) &&
-    p.hasAll ["code", "symbol", "narrowSymbol", "name"] (·.hasAll ["standard", "accounting"]
-      (areSignPatterns isDigit [] ["{currencyCode}", "{currencyPrefix}", "{currencySuffix}"]))) &&
+    p.hasAll ["code", "symbol", "narrowSymbol", "name"] fun p => ["standard", "accounting"].all fun sign =>
+      p.has sign (areSignPatterns isDigit [] ["{currencyCode}", "{currencyPrefix}", "{currencySuffix}"] (brackets := sign == "accounting"))) &&
   patterns.has "unit" (fun all => (all.get? "fallback").isSome && all.every fun unit p => (unit == "fallback" || isUnit unit) &&
     p.hasAll widths (areSignPatterns isDigit [] ["{unitPrefix}", "{unitSuffix}"]))
 
@@ -419,14 +391,22 @@ def isRelativeTimeData (categories : List String) (d : Datum) : Bool :=
 
 /-! ## The requirements -/
 
-/-- What the text asks of the answers of an implementation. `equivalent` is canonical equivalence (Unicode, D70), `isPunctuation` says which code units are
-punctuation for the comparison of strings, and `isDigit` which characters have the General Category "Number, decimal digit". `IsRange` says which parts a
-formatter makes for a pair of numbers before they are collapsed (§16.5.19). -/
-structure Lawful (A : Answers) (equivalent : List Nat → List Nat → Prop) (isPunctuation : Nat → Bool) (isDigit : Char → Bool)
-    (IsRange : NumberFormatter → List Part → Prop) : Prop where
-  /-- §6.2.1, §6.2.2: a canonical form is well-formed, and its own canonical form. -/
-  canonical_forms : ∀ t, A.isMatchedBy "unicode_bcp47_locale_id" t →
-    A.isMatchedBy "unicode_bcp47_locale_id" (A.canonical t) ∧ A.canonical (A.canonical t) = A.canonical t
+/-- What the text asks of the locales of one service constructor, and of the values that they have for its keys. -/
+structure LawfulService (A : Behaviour) (service : String) : Prop where
+  /-- §9, §9.1: an Available Locales List. -/
+  available_locales : (A.available service).Nodup ∧ A.defaultLocale ∈ A.available service ∧
+    ∀ t ∈ A.available service, A.isMatchedBy "unicode_bcp47_locale_id" t ∧ A.canonical t = t ∧ A.extension t = none
+  /-- §9.1: "a less narrow language tag" goes with one of several subtags. -/
+  fallbacks : ∀ t ∈ A.available service, ∀ language more, subtags t = language :: more → more ≠ [] →
+    (∃ u ∈ A.available service, ∃ fewer, subtags u = language :: fewer ∧ fewer.Sublist more ∧ fewer ≠ more) ∧
+    ∀ script region rest, more = script :: region :: rest → A.isMatchedBy "unicode_script_subtag" (.ofList script) →
+      A.isMatchedBy "unicode_region_subtag" (.ofList region) → ∃ u ∈ A.available service, subtags u = [language, region]
+  /-- §9.1: the data has a field for each locale, and there one for each relevant key, with a List of values. -/
+  locale_data : ∀ slot ∈ slotsOf service, ∀ t ∈ A.available service, ∀ key ∈ relevantKeys service, (A.data service slot t).has key (isListOfTypes A key)
+
+/-- What the text asks of the answers of an implementation, but for the comparison of strings, and for one thing that no engine keeps to: that two ranges never look the same because of what they have only once (§16.5.21,
+`docs/spec-issues/intl-ambiguous-ranges.md`). `isDigit` says which characters have the General Category "Number, decimal digit". -/
+structure Lawful (A : Behaviour) (isDigit : Char → Bool) : Prop where
   /-- §6.2.3 -/
   default_locale : A.isMatchedBy "unicode_bcp47_locale_id" A.defaultLocale ∧ A.canonical A.defaultLocale = A.defaultLocale ∧ A.extension A.defaultLocale = none
   /-- §6.5: a named time zone is a Zone or a Link of the database, in its spelling. -/
@@ -440,63 +420,52 @@ structure Lawful (A : Answers) (equivalent : List Nat → List Nat → Prop) (is
   /-- §6.9, §6.9.1: with a calendar all of its other names are there, and with one of these the calendar. -/
   calendars : isIncreasing A.calendars ∧ (∀ c ∈ A.calendars, isName c ∨ c = "iso8601") ∧ "iso8601" ∈ A.calendars ∧
     ∀ p ∈ A.calendarAliases, p.1 ∈ A.calendars ↔ p.2 ∈ A.calendars
-  /-- §9, §9.1: an Available Locales List. -/
-  available_locales : ∀ s ∈ services, (A.available s).Nodup ∧ A.defaultLocale ∈ A.available s ∧
-    ∀ t ∈ A.available s, A.isMatchedBy "unicode_bcp47_locale_id" t ∧ A.canonical t = t ∧ A.extension t = none
-  /-- §9.1: "a less narrow language tag" goes with one of several subtags. -/
-  fallbacks : ∀ s ∈ services, ∀ t ∈ A.available s, ∀ language more, subtags t = language :: more → more ≠ [] →
-    (∃ u ∈ A.available s, ∃ fewer, subtags u = language :: fewer ∧ fewer.Sublist more ∧ fewer ≠ more) ∧
-    ∀ script region rest, more = script :: region :: rest → A.isMatchedBy "unicode_script_subtag" (.ofList script) →
-      A.isMatchedBy "unicode_region_subtag" (.ofList region) → ∃ u ∈ A.available s, subtags u = [language, region]
-  /-- §9.1: the data has a field for each locale, and there one for each relevant key, with a List of values. -/
-  locale_data : ∀ s ∈ services, ∀ slot ∈ slotsOf s, ∀ t ∈ A.available s, ∀ key ∈ relevantKeys s, (A.data s slot t).has key (isListOfTypes A key)
-  /-- §9.2.4: what is found is available, with the extension sequence of a locale that was asked for. -/
-  best_fit : ∀ available requested found extension, A.bestFit available requested = some (found, extension) →
-    found ∈ available ∧ ∃ t ∈ requested, extension = A.extension t
-  /-- §10.2.3; `locale_data` has what is asked of `co` and `kf`. -/
-  collator_data : ∀ t ∈ A.available "Collator", (∀ slot ∈ slotsOf "Collator", (A.data "Collator" slot t).has "ignorePunctuation" (·.isBool)) ∧
-    (A.data "Collator" "SearchLocaleData" t).has "sensitivity" (·.isOneOf ["base", "accent", "case", "variant"])
-  /-- §10.3.3.2: a consistent comparator (ECMA-262 §23.1.3.30.1), for which canonically equivalent Strings are the same. -/
-  compares_consistently : ∀ o x y z, A.compare o x x = 0 ∧ (A.compare o x y < 0 ↔ 0 < A.compare o y x) ∧
-    (A.compare o x y ≤ 0 → A.compare o y z ≤ 0 → A.compare o x z ≤ 0) ∧ (equivalent x y → A.compare o x y = 0)
-  /-- §10.3.3.2, Table 4: what counts as a difference, by the sensitivity. -/
-  compares_by_sensitivity : ∀ locale, ∃ levels : List Nat → Levels, ∀ sensitivity x y,
-    A.compare { locale, sensitivity, ignorePunctuation := false } x y = 0 ↔ Levels.Same sensitivity (levels x) (levels y)
-  /-- §10.3.3.2. Punctuation that parts what belongs together is still in its way (`docs/disagreements.md`). -/
-  ignores_punctuation : ∀ o, o.ignorePunctuation = true → ∀ x y, (∀ u ∈ y, isPunctuation u) → ∀ z, A.joins o.locale x z = false →
-    A.compare o (x ++ y ++ z) (x ++ z) = 0
+  /-- §9.1 -/
+  each_service : ∀ s ∈ services, LawfulService A s
   /-- §11.2.3; `locale_data` has what is asked of `hc` and `nu`. -/
   date_time_data : ∀ t ∈ A.available "DateTimeFormat", let d := A.data "DateTimeFormat" "LocaleData" t
     d.has "hourCycle" (·.isOneOf ["h11", "h12", "h23", "h24"]) ∧ d.has "hourCycle12" (·.isOneOf ["h11", "h12"]) ∧ d.has "hourCycle24" (·.isOneOf ["h23", "h24"])
   /-- §11.2.3, §11.2.3.1 to §11.2.3.4: the formats of each calendar. -/
-  formats : ∀ t ∈ A.available "DateTimeFormat", (A.data "DateTimeFormat" "LocaleData" t).has "formats" (·.hasAll A.calendars isListOfFormats)
+  formats : ∀ t ∈ A.available "DateTimeFormat", let d := A.data "DateTimeFormat" "LocaleData" t; d.has "formats" (·.hasAll (calendarsWith A d) isListOfFormats)
   /-- §11.2.3, §11.2.3.5 to §11.2.3.10: the styles of each calendar. -/
-  date_time_styles : ∀ t ∈ A.available "DateTimeFormat", (A.data "DateTimeFormat" "LocaleData" t).has "styles" (·.hasAll A.calendars isStyles)
+  date_time_styles : ∀ t ∈ A.available "DateTimeFormat", let d := A.data "DateTimeFormat" "LocaleData" t; d.has "styles" (·.hasAll (calendarsWith A d) isStyles)
   /-- §12.2.3 -/
   display_names : ∀ t ∈ A.available "DisplayNames", isDisplayNamesData A (A.data "DisplayNames" "LocaleData" t)
   /-- §13.2.3 -/
   duration_data : ∀ t ∈ A.available "DurationFormat", isDurationData (A.data "DurationFormat" "LocaleData" t)
   /-- §14.2.3 -/
   list_data : ∀ t ∈ A.available "ListFormat", isListData (A.data "ListFormat" "LocaleData" t)
-  /-- §15.5.17: a weekend has a day or more, in their order. -/
-  week_info : ∀ locale, (A.week locale).1 ∈ List.range' 1 7 ∧ (A.week locale).2 ≠ [] ∧ (A.week locale).2.Sublist (List.range' 1 7)
+  /-- §15.5.17: a weekend has a day or more, in their order; and each available locale has a first day and a weekend. -/
+  week_info : (∀ locale first weekend, A.week locale = some (first, weekend) → first ∈ List.range' 1 7 ∧ weekend ≠ [] ∧ weekend.Sublist (List.range' 1 7)) ∧
+    ∀ s ∈ services, ∀ t ∈ A.available s, (A.week t).isSome
   /-- §16.2.3: the patterns of numbers. -/
   number_data : ∀ t ∈ A.available "NumberFormat", isNumberData isDigit (A.data "NumberFormat" "LocaleData" t)
   /-- §16.2.3: the patterns of notations. -/
   notation_data : ∀ t ∈ A.available "NumberFormat", isNotationData (A.data "NumberFormat" "LocaleData" t)
-  /-- §16.5.21: two ranges of one formatter with other texts stay ranges with other texts. -/
-  collapses_without_ambiguity : ∀ f a b, IsRange f a → IsRange f b → textOf a ≠ textOf b → textOf (A.collapse f a) ≠ textOf (A.collapse f b)
   /-- §17.3.2, §17.5.1, §17.5.3: the categories of a locale are in their order, and no number and no range has another one. -/
-  plural_categories : ∀ l t, (A.categories l t).Sublist ["zero", "one", "two", "few", "many", "other"] ∧ "other" ∈ A.categories l t ∧
-    ∀ n c x, A.plural l t n c x ∈ A.categories l t ∧ ∀ y, A.pluralOfRange l t n c x y ∈ A.categories l t
+  plural_categories : ∀ l ∈ A.available "PluralRules", ∀ t ∈ ["cardinal", "ordinal"], (A.categories l t).Sublist ["zero", "one", "two", "few", "many", "other"] ∧
+    "other" ∈ A.categories l t ∧ ∀ n c, (∀ x category, A.plural l t n c x = some category → category ∈ A.categories l t) ∧
+      ∀ x ∈ A.categories l t, ∀ y ∈ A.categories l t, A.pluralOfRange l t n c x y ∈ A.categories l t
   /-- §18.2.3 -/
   relative_time_data : ∀ t ∈ A.available "RelativeTimeFormat", isRelativeTimeData (A.categories t "cardinal") (A.data "RelativeTimeFormat" "LocaleData" t)
   /-- §20.1.2.1: the languages for which Unicode has mappings of their own are there (`SpecialCasing.txt`), and all others have those of `und`. -/
   case_mapping : (∀ l ∈ ["az", "lt", "tr"], l ∈ A.caseLocales) ∧ ∀ upper l x, l ∉ A.caseLocales → A.changeCase upper l x = A.changeCase upper "und" x
 
-/-- §16.5.21: an implementation that returns the parts of a range as they are introduces no ambiguity. -/
-theorem unmodified_has_no_ambiguity {A : Answers} (h : ∀ f parts, A.collapse f parts = parts) (IsRange : NumberFormatter → List Part → Prop) :
-    ∀ f a b, IsRange f a → IsRange f b → textOf a ≠ textOf b → textOf (A.collapse f a) ≠ textOf (A.collapse f b) :=
-  fun f a b _ _ hab => by rw [h, h]; exact hab
+/-- What the text asks of the comparison of strings. `equivalent` is canonical equivalence (Unicode, D70), and `isPunctuation` says which code units are punctuation for it. -/
+structure LawfulCollator (A : Behaviour) (C : Comparison) (equivalent : List Nat → List Nat → Prop) (isPunctuation : Nat → Bool) : Prop where
+  /-- §9.1; and §10.2.3, what is asked of `co` and `kf`. -/
+  service : LawfulService A "Collator"
+  /-- §10.2.3 -/
+  collator_data : ∀ t ∈ A.available "Collator", (∀ slot ∈ slotsOf "Collator", (A.data "Collator" slot t).has "ignorePunctuation" (·.isBool)) ∧
+    (A.data "Collator" "SearchLocaleData" t).has "sensitivity" (·.isOneOf ["base", "accent", "case", "variant"])
+  /-- §10.3.3.2: a consistent comparator (ECMA-262 §23.1.3.30.1), for which canonically equivalent Strings are the same. -/
+  compares_consistently : ∀ o x y z, C.compare o x x = 0 ∧ (C.compare o x y < 0 ↔ 0 < C.compare o y x) ∧
+    (C.compare o x y ≤ 0 → C.compare o y z ≤ 0 → C.compare o x z ≤ 0) ∧ (equivalent x y → C.compare o x y = 0)
+  /-- §10.3.3.2, Table 4: what counts as a difference, by the sensitivity. -/
+  compares_by_sensitivity : ∀ locale, ∃ levels : List Nat → Levels, ∀ sensitivity x y,
+    C.compare { locale, sensitivity, ignorePunctuation := false } x y = 0 ↔ Levels.Same sensitivity (levels x) (levels y)
+  /-- §10.3.3.2. Punctuation that parts what belongs together is still in its way (`docs/spec-issues/intl-punctuation-inside-a-letter.md`). -/
+  ignores_punctuation : ∀ o, o.ignorePunctuation = true → ∀ x y, (∀ u ∈ y, isPunctuation u) → ∀ z, C.joins o.locale x z = false →
+    C.compare o (x ++ y ++ z) (x ++ z) = 0
 
 end Intl

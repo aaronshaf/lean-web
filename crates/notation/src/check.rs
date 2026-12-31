@@ -1244,6 +1244,28 @@ clause sec-typedarrays
         }
     }
 
+    /// spec 010 FR4 (ECMA-402 §20.1.2.1, TransformCase): a header can say nothing of a result, and the steps return a throw completion by a `?` all the same. Whoever
+    /// calls such an operation with a `?` gets a Completion Record then.
+    #[test]
+    fn steps_that_throw_return_a_completion() {
+        let ahead = "clause sec-ahead\n\n  operation Ahead(a: Number)";
+        let is_one = |header: &str, step: &str| {
+            let lean = generated(
+                "sec-ahead",
+                &format!("{ahead}{header}\n    {step}\n    return a\n"),
+                "Clauses/Ahead.lean",
+            );
+            lean.contains("completion := true")
+        };
+        assert!(is_one("", "let b = ? Ahead(a)"));
+        assert!(is_one("", "if a is 1 then throw TypeError"));
+        assert!(!is_one("", "let b = a"));
+        // What a closure throws is thrown when it is called.
+        assert!(!is_one("", "let b = closure(c)\n      throw TypeError"));
+        // A header that says what comes back is right.
+        assert!(!is_one(": Number", "let b = a"));
+    }
+
     /// spec 010 FR4, spec 002 FR13: an algorithm that gives a result gives one wherever its steps end. A sentence
     /// after the steps can say what it is.
     #[test]

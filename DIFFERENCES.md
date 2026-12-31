@@ -972,15 +972,15 @@ The proposal of Mar 18 2026 with the steps of the calendars that Temporal leaves
 
 ## ECMA-402
 
-Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, with the name in brackets, of the 13th edition, which every profile with this text has (spec 017 FR1). The words of this text are not in the repository (spec 003 FR14), so its steps are named by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's programs on Dec 30 2026. No run of test262 has these steps yet: `intl402` comes with the data of the locales.
+Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, with the name in brackets, of the 13th edition, which every profile with this text has (spec 017 FR1). The words of this text are not in the repository (spec 003 FR14), so its steps are named by their numbers. A page in `docs/spec-issues/` has what they say in our words, a small program and what is known about it upstream. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's programs on Dec 30 2026.
 
-### Slips in the steps (twenty-one steps of eleven operations and functions, which the page lists)
+### Slips in the steps (twenty-four steps of fourteen operations and functions, which the page lists)
 
-- **The reference**: these steps give a String where a List is needed, a mathematical value where a Number is and the other way round, name an object that is not there, ask a String whether it is *true*, or look into a variable that a closure cannot have set.
+- **The reference**: these steps give a String where a List is needed, a mathematical value where a Number is and the other way round, name an object or a value that is not there, ask a String whether it is *true*, or look into a variable that a closure cannot have set.
 - **Here** ([intl-slips](docs/spec-issues/intl-slips.md)): each does what another place of the same text says is meant. The page has both places for each.
 - **Why**: read as they are, the steps have no value, fail an assertion, or lose what a program asked for.
 - **All three engines** print what the page's programs print with the corrections.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026, for the twenty-one steps that the page had then, and Dec 31 2026 for the other three.
 - **Tests**: `corrections_have_a_page_and_fit`.
 
 ### A time that is past is written without a minus sign (§18.5.2, step 11)
@@ -1019,18 +1019,98 @@ Each difference here is a correction in `spec-data/ecma402/13/corrections.txt`, 
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
 - **Tests**: `corrections_have_a_page_and_fit`.
 
-### The width of an hour is that of its cycle (§11.1.2, step 32)
+### The width of an hour is that of its cycle (§11.1.2, step 32; §11.5.1, step 4; Temporal's `sec-createdatetimeformat`, step 43.e)
 
 - **The reference**: a format of a locale has one width for the hour, whether it is one of twelve or of twenty-four.
-- **Here** ([intl-hour-of-a-cycle](docs/spec-issues/intl-hour-of-a-cycle.md)): a format can have another one for twelve hours, which then takes its place.
+- **Here** ([intl-hour-of-a-cycle](docs/spec-issues/intl-hour-of-a-cycle.md)): a format can have another one for twelve hours, which then takes its place. One that is put together from a date and a time has such a one, too. With Temporal's chapter it takes that place before the formats for Temporal's objects are made from it.
 - **Why**: the locales write them so: one o'clock is `1:00 AM` and `01:00` in English.
-- **All three engines** print these two, and `resolvedOptions` says *"numeric"* for the first and *"2-digit"* for the second.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: `corrections_have_a_page_and_fit`.
+- **All three engines** do so in each of the 56 languages where the locale data have two widths, of the 245 that all three have. They were run on Dec 31 2026 with `timeStyle`, alone and with `dateStyle`, for `h12` and `h23`. In the other 189 the correction changes nothing: 20 have one digit for both and 169 two, by the text and here. In 164 of these 169, French and German among them, SpiderMonkey writes one digit for twelve hours, which is its row in [disagreements.md](docs/disagreements.md); V8 and JavaScriptCore write what the text says.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026, for step 32 of §11.1.2, and Dec 31 2026 for the other two steps, for what all three engines do; the others go by profile.
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/twelve-hours-of-a-style.js`; test262: `intl402/DateTimeFormat`.
+
+### The exponent of a number has the digits of its numbering system (§16.5.5)
+
+- **The reference**: the digits of a number are those of the numbering system, and the exponent behind them has those of ASCII.
+- **Here** ([intl-digits-of-an-exponent](docs/spec-issues/intl-digits-of-an-exponent.md)): the exponent has the digits of the numbering system, too, and a mark of direction around its minus sign is a literal of its own.
+- **Why**: read as written, 12345 would be `١٫٢٣٥أس4` in Egypt.
+- **All three engines** do so.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/digits-of-an-exponent.js`.
+
+### Each number has the pattern that its locale has for it (§16.5.4, §16.5.5, §16.5.11, §16.5.12, §16.5.19 to §16.5.21)
+
+- **The reference**: a formatter has one pattern for its numbers, by their sign, and each word in it is asked for by itself.
+- **Here** ([intl-pattern-of-a-number](docs/spec-issues/intl-pattern-of-a-number.md)): the implementation has the pattern of each number, by its digits, its plural category and the power of ten beside it, and says which words stand in it; so also for a number that is only near and for a range. The digits are those of the steps. A word that says all without a digit has no minus sign either, though §16.2.3 wants one in each pattern for negative numbers: minus two days are the same word as two in Hebrew.
+- **Why**: the locales have such patterns. Two days are one word without a digit in Hebrew.
+- **All three engines** write what the locale data have for each number.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `Intl.Numbers.partsBy_keeps_digits`; `tests/profiles/pattern-of-a-number.js`; test262: `intl402/NumberFormat`.
+
+### Both ends of a range are one number when the numbers are (§16.5.19, step 4; §17.5.4, step 4)
+
+- **The reference**: they are one when their texts are, and the plural category of the range is then that of the number.
+- **Here** ([intl-range-of-one-number](docs/spec-issues/intl-range-of-one-number.md)): they are one when their patterns, digits, powers of ten and signs are, or when both are zero. The category is that of the pair of categories.
+- **Why**: without signs, three below and three above zero have one text.
+- **All three engines** do so.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; `tests/profiles/range-of-one-number.js`; test262: `intl402/PluralRules/prototype/selectRange`.
+
+### Two ranges can have one text (§16.5.21)
+
+- **The reference**: what an implementation leaves out of a range never gives two ranges one text that would have two with nothing left out.
+- **Here** ([intl-ambiguous-ranges](docs/spec-issues/intl-ambiguous-ranges.md)): the word for a power of ten is left out where both numbers have it, and a small number has none. `formatRange(1, 2000)` and `formatRange(1000, 2000)` are both `1–2 thousand` in English compact words, and `1–2 Mio.` is two ranges in German.
+- **Why**: every engine writes them so.
+- **All three engines** were run on Dec 31 2026: Node 26.15.1, SpiderMonkey 162.0.2 and JavaScriptCore 331672@main. The inputs were all pairs of -2, -1, 0, 1, 2, 3, 1000, 1500, 2000, 1000000 and 2000000 in `en`, `de`, `fr` and `ja` with twelve kinds of formatters, 5,808 ranges. In each engine 18 have the text of another one, and the texts of all 5,808 are the same in the three and here.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026, by the run above.
+- **Tests**: `tests/profiles/ranges-with-one-text.js`.
+
+### What no locale's data are like (§11.2.3, §11.2.3.1, §16.2.3)
+
+- **The reference**: a pattern for what is negative has a minus sign, one for twelve hours a word for the half of the day, and every locale has formats with a period of the day for all hours, and with a date without an era for all calendars.
+- **Here** ([intl-data-of-a-locale](docs/spec-issues/intl-data-of-a-locale.md)): amounts of money in brackets have no sign, some locales write twelve hours without such a word, a period of the day goes with hours up to 12 alone, and in most calendars a year has its era.
+- **Why**: the locale data of Unicode are so, and all engines have them.
+- **All three engines** print what the page's program prints here.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `other_formats_are_refused`, `other_number_patterns_are_refused`; the suite `locales`.
+
+### The elements of a typed array get the locales, too (§20.5.1)
+
+- **The reference**: `toLocaleString` of an array hands the locales and the options on to each element. Nothing is said of typed arrays, whose method is the one of ECMA-262, without them; a note there says otherwise.
+- **Here** ([intl-elements-of-typed-arrays](docs/spec-issues/intl-elements-of-typed-arrays.md)): the method of typed arrays does the same as that of arrays.
+- **Why**: read as written, a program would ask for Thai digits and get others.
+- **All three engines** do so, and test262 asks for it.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `intl402/TypedArray/prototype/toLocaleString/calls-toLocaleString-number-elements.js` fails without the correction and passes with it.
+
+## Unicode's locale data as every engine reads them
+
+UTS #35 says how a value is found in the locale data. ICU finds some by other rules, and all three engines have ICU: V8 (Node 26.15.1) with 78.3, JavaScriptCore 331672@main with 78.2 and SpiderMonkey 162.0.2. Nothing of test262 says otherwise. Here the rules of UTS #35 are what `Intl.Locales` has by itself, and every profile sets `asIcu` (`Run.implementation`), with which these are as in ICU:
+
+| Where | UTS #35 | ICU, and here in every profile |
+|---|---|---|
+| Part 3, `#Lateral_Inheritance`, the narrow symbol of a currency | A locale that has the ordinary symbol alone has that one for the narrow one | The parents of the locale are asked for a narrow one first |
+| Part 3, `#Currencies`, the spaces between a symbol and what is next to it | Patterns of a second kind, for a currency next to a letter | The rules of `currencySpacing` alone |
+| Part 3, `#Compact_Number_Formats`, for a numbering system without patterns of its own | Those of the default numbering system | Those for Latin digits |
+| Part 3, `#Currencies`, the pattern for an amount with the name of its currency | That of the numbering system in use | That of the locale's own one, and that of `root` where it has none |
+| Part 3, `#Plural_Ranges`, a pair of categories that the data do not have | The category of the end | `other` |
+| Part 3, `#Language_Plural_Rules` | The rules are asked from `zero` to `many`, and look at all digits of a number | In the order of the alphabet, which matters for a negative power of ten; and at the last 18 digits of a whole number, and at those behind the point until they are more than 10¹⁸ as a number, both as the nearest Number: 10¹⁸ + 1 is `one` in French, and 123456789012345671 `few` in Russian |
+| Part 2, `#Unit_Elements`, a unit beside a compact form | Nothing | Its category is that of the whole number, and per cent is a unit there |
+| Part 3, `#Number_Format_Patterns`, an amount that shows no sign | The pattern for accounts, where that is asked for | The standard one |
+| Part 1, `#RG_KEY_VALUE`, `#SUBDIVISION_CODE`, a value of `rg` or `sd` that is no subdivision for that key | Nothing | The region of its first two letters, if there is one |
+| Part 2, `#ListPatterns`, the last two of a list in Spanish and Hebrew | "o" is "u" before each number that begins with eleven; a hyphen stands before all but Hebrew letters | Before 11 alone or with a space behind it; and none before any character of the Hebrew script |
+| Part 4, `#Time_Zone_Goals`, the name of a time zone | A form without a name has another form's; behind the generic name of a metazone stands a place, wherever the zone is not the preferred one of the locale's country; countries have their short names | The standard name stands for the generic one where a zone has no daylight saving time, also when the generic one is there; a place stands behind it only where the clocks show something else than those of the preferred zone; countries have their full names |
+| Part 4, `#Date_Format_Patterns`, the narrow space in a time | It is written as the data have it, U+202F | An ordinary space |
+
+- **All three engines** do so in each line of the case, and 12 of its 13 lines would be others by the words of UTS #35; the last one, the space, is a function of its own. For the last two rows they were run on more, on Dec 31 2026:
+  - Of the names of 33 zones in 30 locales, in January and July and in four forms, 7,308 of 7,920 are the same in the three engines, and here, too. 1,523 of these 7,308 would be others by the words of UTS #35. The rest are the names of `Etc/GMT` and the cities of SpiderMonkey, which have their rows in [disagreements.md](docs/disagreements.md).
+  - Of 3,675 texts of dates, times and ranges in 245 languages none has U+202F, in no engine and not here. The data of CLDR 48.2 have it beside an hour in 261 documents.
+- **Page**: [uts35-as-icu-finds-it](docs/spec-issues/uts35-as-icu-finds-it.md) has the sentences.
+- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers these twelve rows, Dec 31 2026, with these numbers: all three engines have ICU and were run, and the rules of UTS #35 stay behind the switch.
+- **Tests**: `tests/profiles/locale-data-as-icu-reads-them.js`, `tests/profiles/large-numbers-of-things.js`; `Intl.IdentifiersTest` has both ways of the lists.
 
 ## Temporal's changes to ECMA-402
 
-Each difference here is a correction in `spec-data/ecma262/temporal-intl/corrections.txt`, of the chapter `sec-temporal-intl` in the proposal's text of Dec 21 2026. It is in the program that has both texts (`Later.Intl`), which no profile runs yet (spec 017 FR23). The words of both texts are not in the repository (spec 003 FR14), so its steps are named by their numbers. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 30 2026.
+Each difference here is a correction in `spec-data/ecma262/temporal-intl/corrections.txt`, of the chapter `sec-temporal-intl` in the proposal's text of Dec 21 2026. It is in the program that has both texts (`Later.Intl`), which every profile with Annex B runs when it is given the data of the locales (spec 017 FR23). The words of both texts are not in the repository (spec 003 FR14), so its steps are named by their numbers. “All three engines” are V8 (Node 26.15.1), SpiderMonkey 162.0.2 and JavaScriptCore 331672@main, which ran the page's program on Dec 30 2026.
 
 ### Slots and names of an older ECMA-402 (eight steps of five operations, which the page lists)
 
@@ -1066,7 +1146,7 @@ Each difference here is a correction in `spec-data/ecma262/temporal-intl/correct
 - **Why**: a formatter of years would say `h12`. test262 asks for *undefined*.
 - **All three engines** leave it out.
 - **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 30 2026.
-- **Tests**: `corrections_have_a_page_and_fit`; test262: `intl402/DateTimeFormat/prototype/resolvedOptions/hourCycle-dateStyle.js`, which nothing here runs yet.
+- **Tests**: `corrections_have_a_page_and_fit`; test262: `intl402/DateTimeFormat/prototype/resolvedOptions/hourCycle-dateStyle.js`.
 
 ### A number is rounded by the String of its formatter (ECMA-402 §16.5.3, step 4)
 

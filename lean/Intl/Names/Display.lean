@@ -64,7 +64,7 @@ def View.withInnerBrackets (v : View) (s : String) : String :=
   else s
 
 /-- Fill a pattern with two places. -/
-def fill (pattern a b : String) : String := (pattern.replace "{0}" a).replace "{1}" b
+def fill (pattern a b : String) : String := filled pattern [a, b]
 
 /-- The name of a language identifier; `none` where a part of it has none. -/
 def View.language? (v : View) (combined : Bool) (id : LanguageId) : Option String := do

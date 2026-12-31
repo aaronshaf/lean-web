@@ -110,7 +110,7 @@ def serviceNames : List Name := [n%"Intl.Collator", n%"Intl.DateTimeFormat", n%"
   n%"Intl.NumberFormat", n%"Intl.PluralRules", n%"Intl.RelativeTimeFormat", n%"Intl.Segmenter"]
 
 /-- spec 017 FR4 (§9.1): the keys that `Intl.Lawful` asks data for are [[RelevantExtensionKeys]] of each constructor. -/
-theorem relevant_keys : serviceNames.map (fun x => (slot? x n%"RelevantExtensionKeys").bind stringsOf) = services.map (some ∘ relevantKeys) ∧
+theorem relevant_keys : serviceNames.map (fun x => (slot? x n%"RelevantExtensionKeys").bind stringsOf) = ("Collator" :: services).map (some ∘ relevantKeys) ∧
     serviceNames = (constructors.map (·.1)).filter (!Nat.beq · n%"Intl.Locale") := by decide +kernel
 
 /-- The text of a literal: a String, or an integer. -/

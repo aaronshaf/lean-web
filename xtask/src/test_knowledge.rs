@@ -54,6 +54,8 @@ const PARTS: &[(&str, &[&str], &[&str])] = &[
     ("av1-spec", &[], &["0", "10.", "annex."]),
     // A comparison runs Brotli and mbrotli. Their tests are in these directories, and their sources are nobody's test.
     ("brotli-source", &["java/"], &[]),
+    // The suite `locales` holds the data itself to ECMA-402. Unicode's own tests of them are in these places.
+    ("cldr", &["data/common/testData/", "data/common/uca/CollationTest_CLDR_"], &[""]),
     ("encoding", &[], &[""]),
     ("h264", &[], &[""]),
     ("vp9-bitstream", &[], &[""]),

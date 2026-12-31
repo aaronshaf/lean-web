@@ -179,12 +179,12 @@ def Difference.size : Difference → Nat
 
 /-- How small the unit of a field is; a zone and a period of a day that has a name are none. -/
 def Field.size (f : Field) : Option Nat :=
-  if "GOVXZgvxzl".contains f.letter then some 0
-  else if "yYuUr".contains f.letter then some 10
-  else if "MLQqwD".contains f.letter then some 20
-  else if "dEecFW".contains f.letter then some 30
-  else if "aA".contains f.letter then some 40
-  else if "hHkK".contains f.letter then some 50
+  if "GOVXZgvxzl".toList.contains f.letter then some 0
+  else if "yYuUr".toList.contains f.letter then some 10
+  else if "MLQqwD".toList.contains f.letter then some 20
+  else if "dEecFW".toList.contains f.letter then some 30
+  else if "aA".toList.contains f.letter then some 40
+  else if "hHkK".toList.contains f.letter then some 50
   else if f.letter == 'm' then some 60
   else if f.letter == 's' then some 70
   else if f.letter == 'S' then some 80
@@ -195,10 +195,10 @@ def isUnseen (fields : List Field) (d : Difference) : Bool := fields.all fun f =
 
 /-- A request as intervals are looked for: numbers have one digit, and a word has its shortest form for one letter. The offsets of zones are not looked for. -/
 def forInterval (s : Skeleton) : Skeleton :=
-  (s.filter fun f => !"OXx".contains f.letter).map fun f =>
+  (s.filter fun f => !"OXx".toList.contains f.letter).map fun f =>
     if f.letter == 'M' then { f with length := if f.length < 3 then 1 else min f.length 5 }
     else if f.letter == 'E' then { f with length := if f.length ≤ 3 then 1 else min f.length 5 }
-    else if "dhHkKmzv".contains f.letter then { f with length := 1 }
+    else if "dhHkKmzv".toList.contains f.letter then { f with length := 1 }
     else f
 
 def Skeleton.lengthOf (s : Skeleton) (letter : Char) : Nat := ((s.find? (·.letter == letter)).map (·.length)).getD 0
@@ -285,7 +285,7 @@ def CalendarData.interval (d : CalendarData) (request : Skeleton) (difference : 
   let request := request.whole
   let asked := forInterval request
   let date : Skeleton := request.filter fun f => f.kind.any (·.isOfDate)
-  let time : Skeleton := (request.filter fun f => f.kind.any (!·.isOfDate)).filter fun f => !"OXx".contains f.letter
+  let time : Skeleton := (request.filter fun f => f.kind.any (!·.isOfDate)).filter fun f => !"OXx".toList.contains f.letter
   let date' := asked.filter fun f => f.kind.any (·.isOfDate)
   let time' := asked.filter fun f => f.kind.any (!·.isOfDate)
   let whole (request : Skeleton) : Sides := wholeSides d.fallback (d.generator.best request false)

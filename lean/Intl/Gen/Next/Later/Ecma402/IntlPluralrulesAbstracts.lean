@@ -125,6 +125,13 @@ def «PluralRuleSelectRange» : Alg :=
         .lit (.string u%"other")],
     body := .hostDefined }
 
+def «HasCategoryOfPair» : Alg :=
+  { id := n%"HasCategoryOfPair",
+    clause := n%"sec-pluralruleselectrange",
+    params := [{ name := n%"locale", type := .string }],
+    returns := .boolean,
+    body := .hostDefined }
+
 def «ResolvePluralRange» : Alg :=
   { id := n%"ResolvePluralRange",
     clause := n%"sec-resolvepluralrange",
@@ -169,8 +176,13 @@ def «ResolvePluralRange» : Alg :=
         .let_ 0x02 n%"xp" (.call n%"ResolvePlural" [.var n%"pluralRules", .var n%"x"]),
         .let_ 0x03 n%"yp" (.call n%"ResolvePlural" [.var n%"pluralRules", .var n%"y"]),
         .if_ 0x04
-          (.is (.field (.var n%"xp") n%"FormattedString") (.field (.var n%"yp") n%"FormattedString"))
-          [.return_ 0x0401 (.field (.var n%"xp") n%"PluralCategory")] [],
+          (.and
+            [
+              .is (.field (.var n%"xp") n%"FormattedString")
+                (.field (.var n%"yp") n%"FormattedString"),
+              .is (.call n%"HasCategoryOfPair" [.field (.var n%"pluralRules") n%"Locale"])
+                (.lit (.bool false))]) [.return_ 0x0401 (.field (.var n%"xp") n%"PluralCategory")]
+          [],
         .let_ 0x05 n%"locale" (.field (.var n%"pluralRules") n%"Locale"),
         .let_ 0x06 n%"type" (.field (.var n%"pluralRules") n%"Type"),
         .let_ 0x07 n%"notation" (.field (.var n%"pluralRules") n%"Notation"),

@@ -26,6 +26,6 @@ By the file this is `[1, 1]`, and by the table `[2, 2]`.
 
 **What the transcription does.** The tables are generated from the file. The generator makes every value again, with Numeric above Format and with every decimal digit in it, and says so there (`sentences` in `subprojects/unicode/crates/unicode-tables/src/derive.rs`). A version whose file has something else is refused.
 
-**What engines do.** All three give `[1, 1]`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. `tests/profiles/digits-in-sentences.js` holds them to it. The semantics has no `Intl` yet.
+**What engines do.** All three give `[1, 1]`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. `tests/profiles/digits-in-sentences.js` holds them and the semantics to it.
 
 **Known elsewhere.** The fullwidth digits are meant: [L2/19-055](https://www.unicode.org/L2/L2019/19055-segment-fullwd-digits.txt), of January 2019, proposes Sentence_Break = Numeric for them, “for consistency with the classification of all other decimal digits”, and to leave their Line_Break as it is. About the other seven sets, the signs and the table we found nothing, with a search by keyword on Dec 29 2026.

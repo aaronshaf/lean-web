@@ -755,7 +755,7 @@ fn modules(target: &Target, book: &Phrasebook, parts: &[&Transcribed], with: Wit
     let mut host = Definitions::new();
     for (clause, header) in with.host {
         ensure!(!tables.algs.contains(&header.name), "{} is defined twice", header.name);
-        let code = alg(&writer, clause, header, &header.name, atom(".hostDefined"))?;
+        let code = alg(&writer, clause, header, &header.name, false, atom(".hostDefined"))?;
         define(&definition(&header.name), "Alg", "", &code, &mut host);
         tables.algs.push(header.name.clone());
     }
@@ -842,7 +842,12 @@ fn clause_code(
                         if !lines.is_empty() {
                             let id = otherwise_id(&header.name);
                             let body = writer.body(lines).with_context(at)?;
-                            define(&id, "Alg", &alg(writer, &clause.id, header, &id, body)?, out);
+                            define(
+                                &id,
+                                "Alg",
+                                &alg(writer, &clause.id, header, &id, throws(lines), body)?,
+                                out,
+                            );
                         }
                         let new = Operation {
                             clause: clause.id.clone(),
@@ -875,7 +880,8 @@ fn clause_code(
                             (_, true) => bail!("{} has no steps", header.name),
                             (_, false) => writer.body_of(&header.name, lines).with_context(at)?,
                         };
-                        let code = alg(writer, &clause.id, header, &id, body).with_context(at)?;
+                        let code =
+                            alg(writer, &clause.id, header, &id, throws(lines), body).with_context(at)?;
                         define(&id, "Alg", &code, out);
                         if let Some((of, _)) = &header.receiver {
                             let method = Method {
@@ -1037,6 +1043,24 @@ fn with_result(header: &Header, lines: &[Line]) -> Vec<Line> {
     let results = header.facts.iter().filter(|fact| fact.parts()[0].text() == "result");
     let results = results.map(|fact| Line::of(Term::node("return", fact.parts()[1].parts().to_vec())));
     lines.iter().cloned().chain(results).collect()
+}
+
+/// Whether steps can return a throw completion: by a `?`, or by “throw a …”. The steps of a closure in them are its own.
+fn throws(lines: &[Line]) -> bool {
+    fn step(term: &Term) -> bool {
+        match term {
+            Term::Node("try" | "throw", _) => true,
+            Term::Node("closure" | "jobclosure", _) => false,
+            term => term.parts().iter().any(step),
+        }
+    }
+    let is_closure = |line: &Line| match &line.step {
+        Term::Node("let" | "set" | "return", parts) => {
+            parts.last().is_some_and(|value| matches!(value, Term::Node("closure" | "jobclosure", _)))
+        }
+        _ => false,
+    };
+    lines.iter().any(|line| step(&line.step) || !is_closure(line) && throws(&line.body))
 }
 
 /// The operations that have a parameter for a grammar symbol.
@@ -1202,8 +1226,8 @@ pub fn alg_id(header: &Header) -> Result<String> {
     }
 }
 
-/// An algorithm with its header.
-fn alg(writer: &Writer, clause: &str, header: &Header, id: &str, body: Code) -> Result<Code> {
+/// An algorithm with its header. Where that says nothing of a result, `throws` says whether the steps give a Completion Record all the same.
+fn alg(writer: &Writer, clause: &str, header: &Header, id: &str, throws: bool, body: Code) -> Result<Code> {
     let mut fields = vec![("id", name(id)), ("clause", name(clause))];
     match (&header.receiver, header.kind) {
         (Some((of, alias)), kind) => {
@@ -1218,6 +1242,10 @@ fn alg(writer: &Writer, clause: &str, header: &Header, id: &str, body: Code) -> 
         _ => {}
     }
     fields.extend(signature(writer, header)?);
+    // In the texts of the web an exception goes on by itself (Web IDL §2.6.2), and their calls have no `?`.
+    if throws && !writer.web && header.returns.is_none() && !returns_completion(header) {
+        fields.push(("completion", boolean(true)));
+    }
     if header.skip_return_checks {
         fields.push(("skipReturnChecks", boolean(true)));
     }
@@ -1373,7 +1401,8 @@ fn operations(writer: &Writer, tables: &Tables, out: &mut Definitions) -> Result
         let operation = tables.operations.get(&rule.operation);
         let operation = operation.with_context(|| format!("no clause declares {}", rule.operation))?;
         let body = atom(definition(&rule.steps.id));
-        let alg = alg(writer, &rule.steps.clause, &operation.header, &rule.steps.id, body)?;
+        // The header of a syntax-directed operation says what it gives.
+        let alg = alg(writer, &rule.steps.clause, &operation.header, &rule.steps.id, false, body)?;
         for case in &rule.cases {
             let mut fields: Vec<_> = case.optionals_field().into_iter().collect();
             fields.push(("alg", alg.clone()));

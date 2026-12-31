@@ -319,12 +319,32 @@ fn report(repo: &Repo, set: &str) -> Result<Verdict> {
 
 /// Build the Lean runner; the program that answers batches of requests.
 pub fn lean_runner(repo: &Repo) -> Result<Program> {
+    let known = Versions::load(&repo.root)?;
+    let version = known.set(versions::DEFAULT_SET)?.version("cldr")?.to_string();
+    let path = built_runner(repo)?;
+    let locales = locale_data(repo, &version)?;
+    let locales = locales.to_str().context("the path of the locale data is not UTF-8")?;
+    let args = ["--host", "test262", "--locales", locales, "--batch"].map(str::to_string).to_vec();
+    Ok(Program { path, args })
+}
+
+/// Build the Lean runner, and say where it is.
+pub fn built_runner(repo: &Repo) -> Result<PathBuf> {
     let (name, path) = RUNNER;
     let lakefile = std::fs::read_to_string(repo.path("lakefile.toml")).context("reading lakefile.toml")?;
     ensure!(lakefile.contains(&format!("name = \"{name}\"")), "lakefile.toml has no executable `{name}` yet");
     ensure!(lake::lake(repo, &["--quiet"], &[name])? == Verdict::Pass, "{name} does not build");
-    let args = ["--host", "test262", "--batch"].map(str::to_string).to_vec();
-    Ok(Program { path: repo.path(path), args })
+    Ok(repo.path(path))
+}
+
+/// Unicode's locale data as the Lean runner reads it (spec 017 FR3): one file with all that a version of CLDR has.
+pub fn locale_data(repo: &Repo, version: &str) -> Result<PathBuf> {
+    let file = repo.path(format!("target/cldr/{version}.txt"));
+    std::fs::create_dir_all(repo.path("target/cldr")).context("creating target/cldr")?;
+    let mut write = repo::cargo(repo);
+    write.args(["run", "--quiet", "--release", "--package", "cldr", "--", "data", version]).arg(&file);
+    repo::output(&mut write)?;
+    Ok(file)
 }
 
 /// What is expected of the memory of a long run, in MiB: test262's property escapes have 100 to 700 for a quarter of an hour, and 1,800 to 3,100 in their last two minutes (Dec 31 2026). When too many are at

@@ -19,6 +19,8 @@ inductive Piece where
   | perMille
   /-- So many `¤`: the symbol, the code, the name, … of the currency. -/
   | currency (signs : Nat)
+  /-- The sign of an approximate number, which no pattern of the data has: `#Approximate_Number_Formatting` puts it in. -/
+  | approximately
 deriving DecidableEq, Repr, Inhabited
 
 /-- A pattern for the numbers of one sign. -/

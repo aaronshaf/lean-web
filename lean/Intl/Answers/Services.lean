@@ -1,0 +1,79 @@
+import Intl.Answers.Dates
+import Intl.Answers.Texts
+
+/-!
+# Answers about the services
+
+What each service constructor has data for (§9.1), and which currencies, numbering systems, collations and calendars there are (clause 6).
+-/
+
+namespace Intl.Answers
+
+open Ecma
+
+variable {O : Ops}
+
+/-- Texts in the order of their code units, each once. -/
+def sorted (texts : List String) : List String := (texts.mergeSort fun a b => a ≤ b).eraseReps
+
+/-- `AvailableCanonicalCurrencies ( )` (§6.4): the currencies that have a name in English, the language in which the data is complete. -/
+def currencies (I : Implementation) : List String :=
+  sorted ((((I.data.root "main/en").path ["numbers", "currencies", "currency"]).filter fun e => !(e.all "displayName").isEmpty).filterMap
+    (·.attribute? "type"))
+
+/-- `AvailableCanonicalNumberingSystems ( )` (§6.7): those with digits, by the locale data. -/
+def systems (I : Implementation) : List String := sorted ((Numbers.digitSystems I.data).map (·.1))
+
+/-- The canonical names of the values of a key of `-u-` in the files of `bcp47/`. -/
+def typesOf (I : Implementation) (key : String) : List String :=
+  let keys := (I.data.paths.filter (·.startsWith "bcp47/")).flatMap fun path => (I.data.root path).path ["keyword", "key"]
+  ((keys.filter fun e => e.attribute? "name" == some key).flatMap (·.all "type")).filterMap fun e =>
+    if e.attribute? "deprecated" == some "true" || (e.attribute? "preferred").isSome then none else e.attribute? "name"
+
+/-- `AvailableCanonicalCollations ( )` (§6.8): those that a locale has a tailoring for, by their names for `-u-co-`. -/
+def collations (I : Implementation) : List String :=
+  let used := ((I.data.paths.filter (·.startsWith "collation/")).flatMap fun path => (I.data.root path).path ["collations", "collation"]).filterMap
+    (·.attribute? "type")
+  let names := typesOf I "co"
+  let canonical (type : String) : Option String :=
+    if names.contains type then some type
+    else (I.aliases.keys.find? fun k => k.key == "co" && k.extension == "u").bind fun k => k.names.lookup type
+  -- "standard" and "search" are no choices (§10.2.3).
+  sorted ((used.eraseDups.filterMap canonical).filter fun name => name != "standard" && name != "search")
+
+/-- The services that have a List of locales and data for them. -/
+def services : List String :=
+  ["%Intl.Collator%", "%Intl.DateTimeFormat%", "%Intl.DisplayNames%", "%Intl.DurationFormat%", "%Intl.ListFormat%", "%Intl.NumberFormat%",
+    "%Intl.PluralRules%", "%Intl.RelativeTimeFormat%", "%Intl.Segmenter%"]
+
+/-- The fields of the [[LocaleData]] of a service. -/
+def localeData (I : Implementation) (service locale : String) (path : List String) : Answer O :=
+  match I.nameOf locale with
+  | none => .absent
+  | some name => match service with
+    | "%Intl.DateTimeFormat%" => dateTimeFormatField I locale name path
+    | "%Intl.DisplayNames%" => displayNamesField I locale name path
+    | "%Intl.DurationFormat%" => durationFormatField I locale name path
+    | "%Intl.ListFormat%" => listFormatField I name path
+    | "%Intl.RelativeTimeFormat%" => relativeTimeField I locale name path
+    | "%Intl.NumberFormat%" => numberFormatField I locale name path
+    | "%Intl.PluralRules%" | "%Intl.Segmenter%" => .record n%"Record" []
+    | _ => .missing (token service ("LocaleData" :: locale :: path))
+
+/-- What a slot of a service constructor has: its value when it is asked for, and a field of it. -/
+def slot (I : Implementation) (service : String) (path : List String) (field : Option String) : Option (Answer O) :=
+  match path, field with
+  | ["AvailableLocales"], none => some (.texts (I.locales.map (·.1)))
+  | "LocaleData" :: path, some field => match path ++ [field] with
+    | locale :: rest => some (localeData I service locale rest)
+    | [] => none
+  | _, _ => none
+
+def ofServices (I : Implementation) : List (Name × Operation O) :=
+  [(n%"AvailableCanonicalCurrencies", fun _ => .texts (currencies I)),
+    (n%"AvailableCanonicalNumberingSystems", fun _ => .texts (systems I)),
+    (n%"AvailableCanonicalCollations", fun _ => .texts (collations I)),
+    -- "at least as good as" the other matcher: the same (§9.2.4), as in every engine.
+    (n%"LookupMatchingLocaleByBestFit", fun _ => .same n%"LookupMatchingLocaleByPrefix")]
+
+end Intl.Answers

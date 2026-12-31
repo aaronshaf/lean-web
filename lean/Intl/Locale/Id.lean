@@ -1,4 +1,5 @@
 import Intl.Syntax.Accepts
+import Intl.Text
 
 /-!
 # Locale identifiers
@@ -104,7 +105,7 @@ termination_by subtags => subtags.length
 /-- A text that is a Unicode locale identifier (`unicode_locale_id`), taken apart. Its case does not matter; `none` when it does not begin with a
 languageId. -/
 def Id.read (g : Grammar) (s : String) : Option Id :=
-  match takeLanguageId g ((s.toLower.replace "_" "-").splitOn "-") with
+  match takeLanguageId g ((replaceAll s.toLower "_" "-").splitOn "-") with
   | none => none
   | some (language, rest) =>
     let (extensions, privateUse) := takeExtensions g rest
@@ -112,7 +113,7 @@ def Id.read (g : Grammar) (s : String) : Option Id :=
 
 /-- Whether a tag has the syntax that the text keeps for older data alone (`#BCP_47_Conformance`): `_` between its subtags, `root` for no language, or a script at its beginning. ECMA-402 takes no such tag
 (§6.2.1). -/
-def usesOldSyntax (g : Grammar) (s : String) : Bool := s.contains '_' || !isA g n%"unicode_language_subtag" ((s.splitOn "-").headD "")
+def usesOldSyntax (g : Grammar) (s : String) : Bool := s.toList.contains '_' || !isA g n%"unicode_language_subtag" ((s.splitOn "-").headD "")
 
 /-! ## Canonical syntax (Annex C, definition 5) -/
 

@@ -55,7 +55,7 @@ def isOfItsKind (R : Made M) (i : Intrinsic) (o : Ref) : Bool :=
   has n%"Call" == isFunction i && has n%"Construct" == isConstructor i
 
 /-- Whether a value is what a literal of an entry says: a String with these code units, "the Number value for" the number, the object that [[Intrinsics]]
-has under the name, or the well-known symbol of the agent. An entry has no other literals. -/
+has under the name, the well-known symbol of the agent, or an enum. An entry has no other literals. -/
 def isLiteral (R : Made M) (l : Lit) (v : Value M) : Bool :=
   match l, v with
   | .undefined, .undefined | .null, .null => true
@@ -67,11 +67,31 @@ def isLiteral (R : Made M) (l : Lit) (v : Value M) : Bool :=
   | .number (.rational n d), .num x => M.numIs x (M.numOf (Prim.ratio n d))
   | .intrinsic x, .obj o => match M.field R.store R.intrinsics x with | .obj o' => Nat.beq o o' | _ => false
   | .symbol x, .sym r => match M.field R.store R.env.agent x with | .sym r' => Nat.beq r r' | _ => false
+  | .enum x, .enum y => Nat.beq x y
   | _, _ => false
 
-/-- Whether a slot has what its entry says. ECMA-262's entries only have literals. The Lists, Records and new Symbols that a later text gives its objects are none of
-these, and nothing here compares them. -/
-def isSlot (R : Made M) (s : SlotValue) (v : Value M) : Bool := match s with | .lit l => isLiteral R l v | _ => false
+mutual
+
+/-- Whether a slot has what its entry says: a literal, a List, a Record with these fields in their order, or a Symbol of its own. For what a text leaves to the implementation, a Record that says by which name
+it is asked: no answer is in an entry. -/
+def isSlot (R : Made M) : SlotValue → Value M → Bool
+  | .lit l, v => isLiteral R l v
+  | .list items, .list r => areSlots R items (M.elems R.store r)
+  | .record fields items, .record r => (M.fields R.store r).map (·.1) == fields && areSlots R items ((M.fields R.store r).map (·.2))
+  | .newSymbol description, .sym r => match M.fields R.store r with
+    | [(f, .str s)] => Nat.beq f n%"Description" && M.strUnits s == description.units
+    | _ => false
+  | .implementation name, .record r => match M.fields R.store r with
+    | [(f, .enum x)] => Nat.beq f Prim.askedBy && Nat.beq x name
+    | _ => false
+  | _, _ => false
+
+def areSlots (R : Made M) : List SlotValue → List (Value M) → Bool
+  | [], [] => true
+  | s :: items, v :: vs => isSlot R s v && areSlots R items vs
+  | _, _ => false
+
+end
 
 /-- The internal methods that are an object's own, with their algorithms: all that §10.4 defines for its kind, or those of a built-in function object (§10.3), of which
 [[Construct]] is there only for a constructor. The others are those of every ordinary object, and the machine takes them from there. -/

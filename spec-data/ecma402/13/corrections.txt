@@ -2,6 +2,27 @@
 # has this text has them.
 
 correction intl-slips
+  in sup-String.prototype.localeCompare String.prototype.localeCompare
+  step 1 #e8ce877384940b18
+  becomes
+    perform ? RequireObjectCoercible(this)
+    let O = this
+
+correction intl-slips
+  in sup-string.prototype.tolocalelowercase String.prototype.toLocaleLowerCase
+  step 1 #e8ce877384940b18
+  becomes
+    perform ? RequireObjectCoercible(this)
+    let O = this
+
+correction intl-slips
+  in sup-string.prototype.tolocaleuppercase String.prototype.toLocaleUpperCase
+  step 1 #e8ce877384940b18
+  becomes
+    perform ? RequireObjectCoercible(this)
+    let O = this
+
+correction intl-slips
   in sec-Intl.Locale.prototype.maximize Intl.Locale.prototype.maximize
   step 4 #a617928bc16df8e0
   becomes
@@ -184,9 +205,174 @@ correction intl-range-of-equal-digits
   becomes
     let fractionalSecondDigits = 3
 
+correction intl-elements-of-typed-arrays
+  in sec-%typedarray%.prototype.tolocalestring %TypedArray%.prototype.toLocaleString
+  step 1 #38ff42562bbabbc4
+  becomes
+    let O = this
+    let taRecord = ? ValidateTypedArray(O, ~seq-cst~)
+    let len = TypedArrayLength(taRecord)
+    let separator = #listSeparator()
+    let R = ""
+    let k = 0
+    while k < len
+      if k > 0 then set R = #stringConcat(R, separator)
+      let nextElement = ? Get(O, ! ToString(#toNumber(k)))
+      if nextElement is not one of (undefined, null) then
+        let S = ? ToString(? Invoke(nextElement, "toLocaleString", « reserved1, reserved2 »))
+        set R = #stringConcat(R, S)
+      set k = k + 1
+    return R
+
+correction intl-hour-of-a-cycle
+  in sec-date-time-style-format DateTimeStyleFormat
+  step 4.11 #c72560eb236e2140
+  becomes
+    if #hasFieldNamed(format, "FormatOfTwelveHours") then
+      let twelve = #copy(#fieldNamed(format, "FormatOfTwelveHours"))
+      perform AddFields(twelve, dateFormat, « [[pattern]], [[rangePatterns]] »)
+      for each field in « [[pattern]], [[pattern12]], [[rangePatterns]], [[rangePatterns12]] »
+        set #fieldNamed(twelve, field) = #fieldNamed(format, field)
+      set #fieldNamed(format, "FormatOfTwelveHours") = twelve
+    return format
+
 correction intl-hour-of-a-cycle
   in sec-createdatetimeformat CreateDateTimeFormat
   step 32 #31bef43951bf63df
   becomes
     if hc is one of ("h11", "h12") and #hasFieldNamed(bestFormat, "FormatOfTwelveHours") then set bestFormat = #fieldNamed(bestFormat, "FormatOfTwelveHours")
     set dateTimeFormat.[[DateTimeFormat]] = bestFormat
+
+correction intl-digits-of-an-exponent
+  in sec-partitionnotationsubpattern PartitionNotationSubPattern
+  step 4.3.7.1.2 #b50360d0fd233dbd
+  becomes
+    let before = NumberSymbol(numberFormat, ~mark before the minus sign~)
+    let behind = NumberSymbol(numberFormat, ~mark behind the minus sign~)
+    if not #isEmpty(before) then #append(Record { [[Type]]: "literal", [[Value]]: before }, result)
+    #append(Record { [[Type]]: "exponentMinusSign", [[Value]]: minusSignSymbol }, result)
+    if not #isEmpty(behind) then #append(Record { [[Type]]: "literal", [[Value]]: behind }, result)
+
+correction intl-digits-of-an-exponent
+  in sec-partitionnotationsubpattern PartitionNotationSubPattern
+  step 4.3.7.3 #4408299c3f548258
+  becomes
+    #append(Record { [[Type]]: "exponentInteger", [[Value]]: InNumberingSystem(numberFormat, exponentResult.[[FormattedString]]) }, result)
+
+# A locale can have another pattern for each number: a unit that stands in front of one and behind another, a form without digits for exactly one, a space that is there beside digits alone, and compact patterns of their
+# own for amounts of money. The text has one pattern for all numbers of a formatter, with words that are asked for one by one. Here the pattern of a number has its words in it. It depends on the digits, on the power of ten
+# beside them, and on the number as it is without a notation.
+
+correction intl-pattern-of-a-number
+  in sec-getnumberformatpattern
+  adds
+    operation WithoutNotation(numberFormat: Intl.NumberFormat, x: Intl mathematical value, exponent: integer): String
+      let sign = ""
+      if x is ~negative-zero~ or x is ~negative-infinity~ then
+        set sign = "-"
+      else if x is not ~positive-infinity~ and x is not ~not-a-number~ and x < 0 then
+        set sign = "-"
+      if numberFormat.[[Notation]] is not "compact" or exponent is 0 then return sign
+      return #stringConcat(sign, FormatNumericToString(numberFormat, x * 10 ^ exponent).[[FormattedString]])
+
+    implementation operation PatternPartsInLocale(numberFormat: Intl.NumberFormat, pattern: String, whole: String, digits: String, exponent: integer): List of Record { [[Type]]: String, [[Value]]: String | undefined }
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberpattern PartitionNumberPattern
+  step 1 #1dde9f2d5d90e0c0
+  becomes
+    let whole = WithoutNotation(numberFormat, x, 0)
+    let exponent = 0
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberpattern PartitionNumberPattern
+  step 5.2 #d28fbca43166e8b1
+  becomes
+    set whole = WithoutNotation(numberFormat, x, exponent)
+    let formatNumberResult = FormatNumericToString(numberFormat, x)
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberpattern PartitionNumberPattern
+  step 8 #8838b3952ccc4262
+  becomes
+    let patternParts = PatternPartsInLocale(numberFormat, pattern, whole, n, exponent)
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberpattern PartitionNumberPattern
+  step 9.2 #7f70b45bbd073250
+  becomes
+    if patternPart.[[Value]] is not undefined then
+      #append(Record { [[Type]]: p, [[Value]]: patternPart.[[Value]] }, result)
+
+correction intl-pattern-of-a-number
+  in sec-partitionnotationsubpattern PartitionNotationSubPattern
+  step 4.1 #bdb6b54c492c30fd
+  becomes
+    let notationSubPattern = GetNotationSubPattern(numberFormat, exponent)
+    if numberFormat.[[Notation]] is "compact" then set notationSubPattern = "{number}"
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberrangepattern
+  adds
+    operation WrittenNumber(numberFormat: Intl.NumberFormat, x: Intl mathematical value): Record { [[Whole]]: String, [[Digits]]: String, [[Exponent]]: integer, [[Pattern]]: String, [[Parts]]: List of Record { [[Type]]: String, [[Value]]: String } }
+      let whole = WithoutNotation(numberFormat, x, 0)
+      let exponent = 0
+      let rounded = x
+      if x is ~positive-infinity~ or x is ~negative-infinity~ then
+        let n = NumberSymbol(numberFormat, ~positive-infinity~)
+      else
+        if x is not ~negative-zero~ then
+          if numberFormat.[[Style]] is "percent" then set x = 100 * x
+          set exponent = ComputeExponent(numberFormat, x)
+          set x = x * 10 ^ - exponent
+        set whole = WithoutNotation(numberFormat, x, exponent)
+        let formatNumberResult = FormatNumericToString(numberFormat, x)
+        let n = formatNumberResult.[[FormattedString]]
+        set rounded = formatNumberResult.[[RoundedNumber]]
+      return Record { [[Whole]]: whole, [[Digits]]: n, [[Exponent]]: exponent, [[Pattern]]: GetNumberFormatPattern(numberFormat, rounded), [[Parts]]: PartitionNotationSubPattern(numberFormat, x, n, exponent) }
+
+    implementation operation ApproximationInLocale(numberFormat: Intl.NumberFormat, parts: List of Record, number: Record): List of Record { [[Type]]: String, [[Value]]: String }
+
+    implementation operation RangeInLocale(numberFormat: Intl.NumberFormat, parts: List of Record, first: Record, last: Record): List of Record { [[Type]]: String, [[Value]]: String, [[Source]]: String }
+
+correction intl-pattern-of-a-number
+  in sec-partitionnumberrangepattern PartitionNumberRangePattern
+  step 10 #96f80a61e1d12b84
+  becomes
+    return RangeInLocale(numberFormat, CollapseNumberRange(numberFormat, result), WrittenNumber(numberFormat, x), WrittenNumber(numberFormat, y))
+
+# Whether the ends of a range are one number is a question about numbers in every engine, and not about their texts: three below and three above zero are two without their signs, too. A plural category belongs to the pair
+# of the categories at its ends, one number or not.
+
+correction intl-range-of-one-number
+  in sec-partitionnumberrangepattern
+  adds
+    operation IsOneNumber(numberFormat: Intl.NumberFormat, x: Intl mathematical value, y: Intl mathematical value): Boolean
+      let first = WrittenNumber(numberFormat, x)
+      let last = WrittenNumber(numberFormat, y)
+      if first.[[Pattern]] is not last.[[Pattern]] or first.[[Digits]] is not last.[[Digits]] or first.[[Exponent]] is not last.[[Exponent]] then return false
+      if x is one of (0, ~negative-zero~) and y is one of (0, ~negative-zero~) then return true
+      if WithoutNotation(numberFormat, x, 0) is WithoutNotation(numberFormat, y, 0) then return true
+      return false
+
+correction intl-range-of-one-number
+  in sec-partitionnumberrangepattern PartitionNumberRangePattern
+  step 4 #77b9c7873d7320ea
+  becomes
+    if IsOneNumber(numberFormat, x, y) is true then
+      let appxResult = ApproximationInLocale(numberFormat, FormatApproximately(numberFormat, xResult), WrittenNumber(numberFormat, x))
+      for each r in appxResult
+        set r.[[Source]] = "shared"
+      return appxResult
+
+correction intl-range-of-one-number
+  in sec-pluralruleselectrange
+  adds
+    implementation operation HasCategoryOfPair(locale: String): Boolean
+
+correction intl-range-of-one-number
+  in sec-resolvepluralrange ResolvePluralRange
+  step 4 #74e1ece4df9c3b50
+  becomes
+    if xp.[[FormattedString]] is yp.[[FormattedString]] and HasCategoryOfPair(pluralRules.[[Locale]]) is false then
+      return xp.[[PluralCategory]]

@@ -455,7 +455,7 @@ def «HasTimeData» : Alg :=
 def «HourCyclePreferenceOf» : Alg :=
   { id := n%"HourCyclePreferenceOf",
     clause := n%"sec-hourcyclesoflocale",
-    params := [{ name := n%"region", type := .string }],
+    params := [{ name := n%"locale", type := .string }, { name := n%"region", type := .string }],
     returns := .listOf .string,
     body := .hostDefined }
 
@@ -665,7 +665,8 @@ def «%String.prototype.localeCompare%» : Alg :=
     completion := true,
     body := .steps
       [
-        .let_ 0x01 n%"O" (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .perform 0x01 (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .let_ 0x01 n%"O" .thisValue,
         .let_ 0x02 n%"S" (.returnIfAbrupt (.call n%"ToString" [.var n%"O"])),
         .let_ 0x03 n%"thatValue" (.returnIfAbrupt (.call n%"ToString" [.var n%"that"])),
         .let_ 0x04 n%"collator"
@@ -682,7 +683,8 @@ def «%String.prototype.toLocaleLowerCase%» : Alg :=
     completion := true,
     body := .steps
       [
-        .let_ 0x01 n%"O" (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .perform 0x01 (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .let_ 0x01 n%"O" .thisValue,
         .let_ 0x02 n%"S" (.returnIfAbrupt (.call n%"ToString" [.var n%"O"])),
         .return_ 0x03
           (.returnIfAbrupt
@@ -696,10 +698,50 @@ def «%String.prototype.toLocaleUpperCase%» : Alg :=
     completion := true,
     body := .steps
       [
-        .let_ 0x01 n%"O" (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .perform 0x01 (.returnIfAbrupt (.call n%"RequireObjectCoercible" [.thisValue])),
+        .let_ 0x01 n%"O" .thisValue,
         .let_ 0x02 n%"S" (.returnIfAbrupt (.call n%"ToString" [.var n%"O"])),
         .return_ 0x03
           (.returnIfAbrupt
             (.call n%"TransformCase" [.var n%"S", .var n%"locales", .lit (.enum n%"upper")]))] }
+
+def «%TypedArray.prototype.toLocaleString%» : Alg :=
+  { id := n%"%TypedArray.prototype.toLocaleString%",
+    clause := n%"sec-%typedarray%.prototype.tolocalestring",
+    kind := .builtinFunction,
+    params := [{ name := n%"reserved1", mode := .optional }, { name := n%"reserved2", mode := .optional }],
+    completion := true,
+    body := .steps
+      [
+        .let_ 0x01 n%"O" .thisValue,
+        .let_ 0x01 n%"taRecord"
+          (.returnIfAbrupt (.call n%"ValidateTypedArray" [.var n%"O", .lit (.enum n%"seq-cst")])),
+        .let_ 0x01 n%"len" (.call n%"TypedArrayLength" [.var n%"taRecord"]),
+        .let_ 0x01 n%"separator" (.prim .listSeparator []),
+        .let_ 0x01 n%"R" (.lit (.string u%"")),
+        .let_ 0x01 n%"k" (.lit (.math 0 1)),
+        .while_ 0x01 (.compare .lt (.var n%"k") (.var n%"len"))
+          [
+            .if_ 0x0101 (.compare .gt (.var n%"k") (.lit (.math 0 1)))
+              [.set 0x010100 (.var n%"R") (.prim .stringConcat [.var n%"R", .var n%"separator"])] [],
+            .let_ 0x0102 n%"nextElement"
+              (.returnIfAbrupt
+                (.call n%"Get"
+                  [.var n%"O", .mustBeNormal (.call n%"ToString" [.prim .toNumber [.var n%"k"]])])),
+            .if_ 0x0103 (.not (.isOneOf (.var n%"nextElement") [.lit .undefined, .lit .null]))
+              [
+                .let_ 0x010301 n%"S"
+                  (.returnIfAbrupt
+                    (.call n%"ToString"
+                      [
+                        .returnIfAbrupt
+                          (.call n%"Invoke"
+                            [
+                              .var n%"nextElement",
+                              .lit (.string u%"toLocaleString"),
+                              .list [.var n%"reserved1", .var n%"reserved2"]])])),
+                .set 0x010302 (.var n%"R") (.prim .stringConcat [.var n%"R", .var n%"S"])] [],
+            .set 0x0104 (.var n%"k") (.prim .add [.var n%"k", .lit (.math 1 1)])],
+        .return_ 0x01 (.var n%"R")] }
 
 end Ecma.Gen.Es2026.AnnexB.Intl

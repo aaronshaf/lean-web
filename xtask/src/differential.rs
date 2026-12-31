@@ -172,12 +172,14 @@ pub fn compare(repo: &Repo, set: &str, name: &str, seed: &str, seconds: &str) ->
 
 /// Run the program `differential` with these options; whether all did as they should.
 fn programs(repo: &Repo, set: &str, what: What, options: Vec<&str>) -> Result<bool> {
-    let runner = suites::lean_runner(repo)?;
+    let runner = suites::built_runner(repo)?;
     let versions = Versions::load(&repo.root)?;
     let picked = versions.set(set)?;
+    // The engines bring their own locale data.
+    let locales = suites::locale_data(repo, picked.version_of_profiles("cldr")?)?;
     let mut command = repo::cargo(repo);
     command.args(["run", "--quiet", "--package", "differential", "--", what.argument()]);
-    command.arg("--lean").arg(runner.path).arg("--node").arg(node(repo, set)?);
+    command.arg("--lean").arg(runner).arg("--locales").arg(locales).arg("--node").arg(node(repo, set)?);
     // They say what they do where Node differs. One that is not there is not asked.
     for engine in ["spidermonkey", "javascriptcore"] {
         match picked.if_there(engine)? {

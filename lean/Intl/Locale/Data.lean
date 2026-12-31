@@ -13,7 +13,7 @@ open Intl.Data
 open Syntax (Grammar)
 
 /-- The data writes `_` where identifiers have `-`, and cases do not matter: every subtag is in small letters here. -/
-def normal (s : String) : String := s.toLower.replace "_" "-"
+def normal (s : String) : String := replaceAll s.toLower "_" "-"
 
 /-- The parts of a text between white space of XML: spaces, tabs and line ends. -/
 def words (s : String) : List String := (s.splitToList fun c => c == ' ' || c == '\t' || c == '\n' || c == '\r').filter (· != "")

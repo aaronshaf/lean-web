@@ -1,4 +1,5 @@
 import Std.Data.HashMap
+import Intl.Text
 
 /-!
 # The source files of the time zone database
@@ -68,11 +69,6 @@ structure Time where
   seconds : Int
   clock : Clock
 deriving DecidableEq, Repr, Inhabited
-
-/-- A number in decimal digits, and nothing else: `String.toNat?` takes `1_000`, too. -/
-def readNumber (s : String) : Option Nat :=
-  if s.toList.isEmpty then none
-  else s.toList.foldl (fun n c => n.bind fun n => if c.isDigit then some (10 * n + (c.toNat - 48)) else none) (some 0)
 
 /-- A year, which can have a sign in front. -/
 def readYear (s : String) : Option Int := match s.toList with

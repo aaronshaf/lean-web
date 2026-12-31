@@ -16,6 +16,6 @@ By the file this is 1, and by the table 2.
 
 **What the transcription does.** The tables are generated from the file. The generator makes every value again from the table of the annex and refuses a version in which one is another, and these characters are the one exception that it names there (`breaks` in `subprojects/unicode/crates/unicode-tables/src/derive.rs`), for both versions.
 
-**What engines do.** All three give 1: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. `tests/profiles/tag-characters-in-clusters.js` holds them to it. The semantics has no `Intl` yet.
+**What engines do.** All three give 1: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. `tests/profiles/tag-characters-in-clusters.js` holds them and the semantics to it.
 
 **Known elsewhere.** The values are meant. [L2/16-011R2](https://www.unicode.org/L2/L2016/16011r2-break-prop-emoji.pdf), of January 2016, asks to “Change the GCB, WB, and LB property values of undeprecated Tag characters to be the same as those of Variation Selectors”, for sequences with emoji. It also asks to “change the General_Category to be Mn”, and with that the table would be right; but General_Category is still Format in 18.0.0. `GraphemeBreakTest.txt` has none of these characters. We found nothing about the table, with a search by keyword on Dec 29 2026.

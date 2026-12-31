@@ -3,7 +3,7 @@
 sec-ecma402-intl.datetimeformat-internal-slots/prose-1 reader
 sec-ecma402-intl.datetimeformat-internal-slots/prose-2 Intl.Lawful.date_time_data; text ecma402#sec-intl.datetimeformat-internal-slots
 sec-ecma402-intl.datetimeformat-internal-slots/prose-3 reader
-sec-ecma402-intl.datetimeformat-internal-slots/requirement-1 Intl.isListOfTypes, Intl.Lawful.locale_data, Intl.Lawful.calendars; choice
-sec-ecma402-intl.datetimeformat-internal-slots/requirement-2 Intl.isListOfTypes, Intl.Lawful.locale_data
-sec-ecma402-intl.datetimeformat-internal-slots/requirement-3 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-1 Intl.isListOfTypes, Intl.LawfulService.locale_data, Intl.Lawful.calendars; choice
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-2 Intl.isListOfTypes, Intl.LawfulService.locale_data
+sec-ecma402-intl.datetimeformat-internal-slots/requirement-3 Intl.isListOfTypes, Intl.LawfulService.locale_data
 sec-internal-slots/prose-1 reader

@@ -1,0 +1,26 @@
+[package]
+name = "locales-tests"
+description = "The suite of the locale data, held to what ECMA-402 asks of the data of an implementation (spec 017 FR4)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# A landing looks at a few locales, and the cycle at all of them: half a minute each for the dates.
+[package.metadata.suites.locales]
+runner = "lean-web-locales"
+subsystem = "Intl"
+inputs = ["cldr"]
+seconds = 600
+megabytes = 1000
+landing = ["all", "NumberFormat/he", "PluralRules", "ListFormat/es", "RelativeTimeFormat/pl", "DurationFormat/fa", "DisplayNames/en"]
+
+[dependencies]
+anyhow.workspace = true
+cldr = { path = "../cldr" }
+conformance.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -48,7 +48,7 @@ To try a file without a project, clone this repository, run `lake build Compress
 |---|---|---|
 | [JavaScript](lean/Ecma/README.md) | `Run`, `Ecma`, `EcmaEngine` | runs scripts and modules, as the standard says or as V8, SpiderMonkey or JavaScriptCore do |
 | [Parsing JavaScript](lean/EcmaParse/README.md) | `EcmaParse` | parses scripts, modules and patterns, with proofs about the parser |
-| [Intl](lean/Intl/README.md) | `Intl` | the steps of ECMA-402, and what it asks of an implementation, as checks that run; no data of a locale yet |
+| [Intl](lean/Intl/README.md) | `Intl` | the steps of ECMA-402, what it asks of an implementation, and one that answers from Unicode's data for more than nine hundred locales, without the order of strings yet |
 | [The web platform](lean/Web/README.md) | `Web` | domains in ASCII; the rest is being built |
 | [Compression](subprojects/compression/README.md) | `Compression` | decodes DEFLATE, zlib, gzip, Brotli, Zstandard and GIF's LZW |
 | [Unicode](subprojects/unicode/README.md) | `Unicode` | the Character Database, the normalization forms and the case of texts |

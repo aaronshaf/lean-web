@@ -492,11 +492,12 @@ fn stands_elsewhere(parts: &[Part], text: &Later, older: &Clause) -> Result<()> 
 
 /// The steps of an algorithm of which a text shows only the beginning, with the note that the rest of it is unchanged (“Intl era and monthCode”,
 /// CreateDateTimeFormat). `shown` has what it shows of the algorithm as that was before. The text can have been written for other steps than the ones that
-/// are there by now, since a third one changes them, too: so what is new in it goes behind the same step as in the text, and all else stays.
+/// are there by now, since a third one changes them, too: so what is new in it goes behind the same step as in the text, and all else stays, the parameters
+/// that the third one added as well.
 fn goes_on(old: &Clause, new: &mut Clause, shown: Option<&Clause>) -> Result<()> {
-    fn steps_of<'a>(clause: &'a Clause, name: &str) -> Option<&'a [Line]> {
+    fn algorithm_of<'a>(clause: &'a Clause, name: &str) -> Option<(&'a Header, &'a [Line])> {
         clause.items.iter().find_map(|item| match item {
-            Item::Algorithm(header, steps) if header.name == name => Some(&steps[..]),
+            Item::Algorithm(header, steps) if header.name == name => Some((header, &steps[..])),
             _ => None,
         })
     }
@@ -504,10 +505,16 @@ fn goes_on(old: &Clause, new: &mut Clause, shown: Option<&Clause>) -> Result<()>
         let Item::Algorithm(header, steps) = item else { continue };
         let Some(last) = steps.iter().position(is_unchanged) else { continue };
         ensure!(last + 1 == steps.len(), "something stands behind “{UNCHANGED}”");
-        let there = steps_of(old, &header.name)
+        let (named, there) = algorithm_of(old, &header.name)
             .with_context(|| format!("nothing before has steps for {}", header.name))?;
-        let shown = shown.and_then(|shown| steps_of(shown, &header.name));
-        let shown = shown.context("the text does not say what was there before")?;
+        let shown = shown.and_then(|shown| algorithm_of(shown, &header.name));
+        let (shown_as, shown) = shown.context("the text does not say what was there before")?;
+        ensure!(
+            header.params == shown_as.params,
+            "it changes the parameters of {}, and shows a part of its steps",
+            header.name
+        );
+        header.params.clone_from(&named.params);
         let gone = shown.iter().find(|step| !steps.contains(step));
         ensure!(
             gone.is_none(),
@@ -1723,7 +1730,10 @@ $n - 2
     #[test]
     fn what_a_text_does_not_show_stays() {
         let texts = Texts::new("rest");
-        let book = BOOK.replace("return $e\n", "@note($t)\n  NOTE: $t:rest\nreturn $e\n");
+        let book = BOOK.replace("return $e\n", "@note($t)\n  NOTE: $t:rest\nreturn $e\n").replace(
+            "@param(required, $x, $t)\n",
+            "@param(optional, $x, $t)\n  optional _$x_: $t:type\n@param(required, $x, $t)\n",
+        );
         texts.write(&texts.edition.data.join("phrasebook.txt"), &book);
         let cap = |steps: &str| operation("sec-cap", "Cap ( _n_: an integer )", steps);
         let (first, last) = ("Let _a_ be _n_ - 1.\n  1. ", "\n  1. Return _b_ - 1.");
@@ -1733,7 +1743,8 @@ $n - 2
             &caps.data.join("corrections.txt"),
             "correction x\n  in sec-cap Cap\n  step 3\n    return b - 1\n  becomes\n    return b - 7\n",
         );
-        let new = cap(&format!("{first}Let _b_ be _a_ - <del>1</del><ins>2</ins>.{last}"));
+        let new = cap(&format!("{first}Let _b_ be _a_ - <del>1</del><ins>2</ins>.{last}"))
+            .replace("_n_: an integer )", "_n_: an integer<ins>, optional _m_: an integer</ins> )");
         let after = [&texts.edition, &caps];
         let amended = texts.another("amended", &after, &chapter("sec-amended", &[new]), "");
         let after = [&texts.edition, &caps, &amended];
@@ -1744,7 +1755,8 @@ $n - 2
             made.map(|made| lean(&made, "AnnexB/Later/Caps/Cap.lean")).map_err(|error| format!("{error:#}"))
         };
         // The second text shows the last step as well, so it says that it knows of the correction.
-        assert!(shows("Let _a_ be _n_ - 1.").unwrap_err().contains("which the correction x is about"));
+        let error = shows("Let _a_ be _n_ - 1.").unwrap_err();
+        assert!(error.contains("which the correction x is about"), "{error}");
         let text = edition::read(&caps.data.join("corrections.txt")).expect("it is there");
         texts.write(&amended.data.join("corrections.txt"), &text);
         let own = shows(&format!("{first}<ins>Let _c_ be _a_ - 4.</ins>")).expect("it reads");
@@ -1752,6 +1764,8 @@ $n - 2
         let [a, c, b] = steps.as_slice() else { panic!("not three names in {own}") };
         assert!(a.contains("n%\"a\"") && c.contains("n%\"c\"") && c.contains(" 4"), "{own}");
         assert!(b.contains("n%\"b\"") && b.contains(" 2") && b.contains(" 7"), "{own}");
+        // So does a parameter that the second text added.
+        assert!(own.contains("{ name := n%\"m\", mode := .optional, type := .kind .integer }"), "{own}");
         // A new step in front of all others.
         let own = shows("<ins>Let _c_ be 4.</ins>\n  1. Let _a_ be _n_ - 1.").expect("it reads");
         assert!(

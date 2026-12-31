@@ -637,7 +637,7 @@ LineOrderOf($s) is ~left-to-right~
 [single]
 CalendarPreferenceOf($r)
   @sec-calendarsoflocale:21.18-302 $r=207-220 $r=276-289 #eccc39b9b474bc45
-HourCyclePreferenceOf($r)
+HourCyclePreferenceOf(loc.[[Locale]], $r)
   @sec-hourcyclesoflocale:21.18-363 $r=283-296 $r=337-350 #13bcaab557c10762
 TimeZonesOfRegion($r)
   @sec-timezonesoflocale:12.18-323 $r=187-194 $r=253-260 #993a32459c42f618
@@ -650,7 +650,7 @@ WeekInfoOf($l)
 sec-calendarsoflocale: implementation operation HasCalendarPreference(region: String): Boolean
 sec-calendarsoflocale: implementation operation CalendarPreferenceOf(region: String): List of String
 sec-hourcyclesoflocale: implementation operation HasTimeData(region: String): Boolean
-sec-hourcyclesoflocale: implementation operation HourCyclePreferenceOf(region: String): List of String
+sec-hourcyclesoflocale: implementation operation HourCyclePreferenceOf(locale: Unicode canonicalized locale identifier, region: String): List of String
 sec-timezonesoflocale: implementation operation TimeZonesOfRegion(region: String): List of String
 sec-textdirectionoflocale: implementation operation LineOrderOf(script: String): ~left-to-right~ | ~right-to-left~ | ~other~
 sec-weekinfooflocale: implementation operation WeekInfoOf(locale: String): Record

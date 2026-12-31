@@ -488,7 +488,7 @@ Compound_Units/4/item-2 out nothing that a browser or Node does reaches it
   #e79764973345e88c
 Compound_Units/5/intro head
   #9998c31ad2df0f7b
-Compound_Units/5/item-1 Intl.Numbers.substitute
+Compound_Units/5/item-1 Intl.filled; Intl.filled_at_once
   #134cf29fe500a7b5
 Compound_Units/6/intro head
   #7e32b27883c91b2c
@@ -518,7 +518,7 @@ ListPatterns/2/item-2 Intl.Lists.fromFront; Intl.Lists.fromFront_eq_fromBack
   #ba4d91a3e0b9b3dc
 ListPatterns/2/item-3 Intl.Lists.fromFront; Intl.Lists.fromFront_eq_fromBack
   #97f5a90124c1eb22
-ListPatterns/3/item-1 Intl.Lists.changes; Intl.Lists.Patterns.before
+ListPatterns/3/item-1 Intl.Lists.changes; Intl.Lists.Patterns.before; issue uts35-as-icu-finds-it
   #c7df7726c4b513ae
 ListPatterns/3/item-2 Intl.Lists.changes; Intl.Lists.Patterns.before
   #a91ba0ac972ac490
@@ -606,7 +606,7 @@ Compact_Number_Formats/1/item-2 Intl.Numbers.View.compactText?
   #20466e8f48e64c4f
 Compact_Number_Formats/1/item-3 Intl.Numbers.View.exponentOf; Intl.Numbers.compactExponent
   #16f574f1c32553d8
-Compact_Number_Formats/1/item-4 Intl.Numbers.isLetter; Intl.Numbers.View.compactCurrencyText?
+Compact_Number_Formats/1/item-4 Intl.Numbers.isLetter; Intl.Numbers.View.compactCurrencyText?; issue uts35-as-icu-finds-it
   #5b785f79cfba8bfc
 Compact_Number_Formats/1/item-5 Intl.Numbers.View.exponentOf; Intl.Numbers.compactExponent
   #8165e6941998fb11
@@ -614,11 +614,11 @@ Compact_Number_Formats/1/item-6 Intl.Numbers.View.exponentOf; Intl.Numbers.compa
   #42ef9e4b8bf075a6
 Compact_Number_Formats/1/item-7 Intl.Numbers.View.exponentOf; Intl.Numbers.compactExponent
   #79473972b11b9411
-Compact_Number_Formats/1/item-8 Intl.Numbers.View.compactSymbol?; Intl.Numbers.View.category
+Compact_Number_Formats/1/item-8 Intl.Numbers.View.compactTextFor?; Intl.Numbers.View.powerCategory
   #a0f231d77e0571ce
-Compact_Number_Formats/1/item-9 Intl.Numbers.View.compactSymbol?; Intl.Numbers.View.category
+Compact_Number_Formats/1/item-9 Intl.Numbers.Subpattern.string; Intl.Numbers.View.write
   #663dd662354024cf
-Compact_Number_Formats/1/item-10 Intl.Numbers.View.compactSymbol?; Intl.Numbers.View.category
+Compact_Number_Formats/1/item-10 Intl.Numbers.View.layout?; Intl.Numbers.partsBy
   #24eaaa4bf51ad5d6
 Explicit_Plus/1/intro Intl.Numbers.Pattern.withPlus
   #ecead3a35a478fa9
@@ -644,17 +644,17 @@ sci/1/item-6 Intl.Numbers.Scientific.mostSignificant
   #30878dcc79dc351d
 heading-330/1/intro head
   #05c5948b59f2ce76
-heading-330/1/item-1 Intl.Numbers.View.namedAmount
+heading-330/1/item-1 Intl.Numbers.Shown.explicit?; Intl.Numbers.View.currencyName
   #c2b9b096d8246c5a
-heading-330/1/item-2 Intl.Numbers.View.namedAmount
+heading-330/1/item-2 Intl.Numbers.View.shown; Intl.Numbers.View.currencyName
   #81a30ea21c4c58c0
 heading-330/1/item-3 Intl.Numbers.View.currencyNamePattern?
   #db9bcf61ad6363f4
-heading-330/1/item-4 Intl.Numbers.View.currencyNamePattern?
+heading-330/1/item-4 Intl.Numbers.View.currencyNamePattern?; issue uts35-as-icu-finds-it
   #6439f47671e9c64e
-heading-330/1/item-5 Intl.Numbers.View.currencyNamePattern?
+heading-330/1/item-5 Intl.Numbers.View.currencyNamePattern?; issue uts35-as-icu-finds-it
   #a1279cd42973a653
-heading-330/1/item-6 Intl.Numbers.View.namedAmount
+heading-330/1/item-6 Intl.Numbers.View.currencyNamePattern?; Intl.Numbers.Layout.within
   #bdc58012448a09ae
 heading-330/1/item-7 Intl.Numbers.View.currencyName
   #dfec79f2674543d3
@@ -666,11 +666,11 @@ heading-330/1/item-10 Intl.Numbers.View.currencyName
   #a62e7f67b498ce62
 heading-330/1/item-11 Intl.Numbers.View.currencyName
   #3e9cfc73bc4cc13a
-heading-330/1/item-12 Intl.Numbers.View.namedAmount
+heading-330/1/item-12 Intl.Numbers.View.layout?; Intl.Numbers.View.currencySymbolOf
   #4e32ded81d4d0351
 heading-330/1/item-13 out it says what others may consider
   #cb2c0eb59c5d2394
-heading-330/1/item-14 Intl.Numbers.View.namedAmount
+heading-330/1/item-14 Intl.Numbers.Layout.within; Intl.Numbers.View.textAt
   #4ff6f682d14f5177
 Relations/1/intro Intl.Numbers.relationHolds
   #2adf96e109042643
@@ -690,17 +690,17 @@ Relations/1/item-7 Intl.Numbers.relationHolds
   #e7a73e042416bc92
 Number_Range_Formatting/1/intro head
   #9762957364aa7344
-Number_Range_Formatting/1/item-1 Intl.Numbers.View.range?
+Number_Range_Formatting/1/item-1 Intl.Answers.rangeInLocale; Intl.Numbers.View.range?
   #b0b95ee7355f3229
-Number_Range_Formatting/1/item-2 Intl.Numbers.View.range?
+Number_Range_Formatting/1/item-2 Intl.Numbers.View.approximate?
   #33bb7aa43f4b2c68
 Number_Range_Formatting/1/item-3 out it says what others may consider
   #e1f876c77d6e6aad
-Number_Range_Formatting/1/item-4 Intl.Numbers.View.range?
+Number_Range_Formatting/1/item-4 Intl.Answers.rangeInLocale; Intl.Numbers.View.range?
   #68ea36eb153d1d0c
-Number_Range_Formatting/1/item-5 Intl.Numbers.View.range?
+Number_Range_Formatting/1/item-5 Intl.Numbers.View.rangeSign; Intl.Answers.rangeInLocale
   #fc5afbd60b001756
-Number_Range_Formatting/1/item-6 Intl.Numbers.View.range?
+Number_Range_Formatting/1/item-6 Intl.Numbers.View.rangeSign; Intl.Answers.rangeInLocale
   #01d4b13f5d705c32
 Collapsing_Number_Ranges/1/intro Intl.Numbers.PartKind
   #027ffd9ea2b32813
@@ -712,27 +712,27 @@ Collapsing_Number_Ranges/1/item-3 Intl.Numbers.PartKind
   #42afb50f65f281a4
 Collapsing_Number_Ranges/1/item-4 Intl.Numbers.PartKind
   #6dfdd4ed72e5ef36
-Collapsing_Number_Ranges/2/intro Intl.Numbers.collapse
+Collapsing_Number_Ranges/2/intro Intl.Numbers.View.range?
   #ca2fa3a4defaeb8a
-Collapsing_Number_Ranges/2/item-1 Intl.Numbers.collapse; Intl.Numbers.collapse_keeps_numbers
+Collapsing_Number_Ranges/2/item-1 Intl.Numbers.View.range?; issue intl-ambiguous-ranges
   #ed10d6310dbfc5b2
-Collapsing_Number_Ranges/2/item-2 Intl.Numbers.collapse
+Collapsing_Number_Ranges/2/item-2 Intl.Numbers.View.range?
   #6188d6be55b463b0
-Collapsing_Number_Ranges/2/item-3 Intl.Numbers.collapse
+Collapsing_Number_Ranges/2/item-3 Intl.Numbers.View.range?
   #508094242eba1404
 Collapsing_Number_Ranges/2/item-4 Intl.Numbers.rangeCategory
   #0b7b130905e85cae
 Range_Pattern_Processing/1/intro head
   #7c774b76045054d0
-Range_Pattern_Processing/1/item-1 Intl.Numbers.View.rangePattern
+Range_Pattern_Processing/1/item-1 Intl.Numbers.View.rangeSign; Intl.Numbers.Range.sign
   #d8e62defc6b901e3
-Range_Pattern_Processing/1/item-2 Intl.Numbers.View.rangePattern
+Range_Pattern_Processing/1/item-2 Intl.Numbers.View.rangeSign; Intl.Numbers.Range.sign
   #9b5505791d25ee21
 Range_Pattern_Processing/2/intro head
   #ef111b6dde70cc2d
-Range_Pattern_Processing/2/item-1 Intl.Numbers.View.rangePattern
+Range_Pattern_Processing/2/item-1 Intl.Numbers.Range.sign
   #87bb3ecabd72dc4f
-Range_Pattern_Processing/2/item-2 Intl.Numbers.View.rangePattern
+Range_Pattern_Processing/2/item-2 Intl.Numbers.Range.sign
   #8395c69741a82782
 Matching_Skeletons/1/intro head
   #d2d37f2bc1e20853
@@ -836,11 +836,11 @@ Time_Zone_Goals/1/item-5 Intl.Zones.View.nameByText
   #0b24c26a19f637b1
 Time_Zone_Goals/1/item-6 Intl.Zones.View.own?
   #24dc9dd9d4c16e55
-Time_Zone_Goals/1/item-7 Intl.Zones.withFallback
+Time_Zone_Goals/1/item-7 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #a8347c8f6308508a
 Time_Zone_Goals/1/item-8 Intl.Zones.View.nameByText
   #4a285e6758182812
-Time_Zone_Goals/1/item-9 Intl.Zones.withFallback
+Time_Zone_Goals/1/item-9 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #ef47d83f47b6eeb8
 Time_Zone_Goals/1/item-10 Intl.Zones.View.nameByText
   #2bc8dff27308b008
@@ -852,9 +852,9 @@ Time_Zone_Goals/1/item-13 Intl.Zones.View.reference?
   #22024eaf8abe3439
 Time_Zone_Goals/1/item-14 Intl.Zones.View.nameByText
   #d6fc22117cff191d
-Time_Zone_Goals/1/item-15 Intl.Zones.View.withPlace
+Time_Zone_Goals/1/item-15 Intl.Zones.View.withPlace; issue uts35-as-icu-finds-it
   #f7da40cceddd4c04
-Time_Zone_Goals/1/item-16 Intl.Zones.View.withPlace
+Time_Zone_Goals/1/item-16 Intl.Zones.View.withPlace; issue uts35-as-icu-finds-it
   #edb00eb16398215b
 Time_Zone_Goals/1/item-17 Intl.Zones.View.location?
   #5186aa167308beb3
@@ -862,7 +862,7 @@ Time_Zone_Goals/1/item-18 Intl.Zones.View.location?
   #9502bb43ea55b763
 Time_Zone_Goals/1/item-19 Intl.Zones.View.countryAlone?
   #8050b1a8fb57f70b
-Time_Zone_Goals/1/item-20 Intl.Zones.View.countryAlone?
+Time_Zone_Goals/1/item-20 Intl.Zones.View.countryAlone?; issue uts35-as-icu-finds-it
   #bc742cae2cb68b7e
 Time_Zone_Goals/1/item-21 Intl.Zones.View.city
   #37d0ac277b63df09
@@ -874,13 +874,13 @@ Time_Zone_Goals/1/item-24 Intl.Zones.View.location?
   #bed5bd233810fc6c
 Time_Zone_Goals/2/intro head
   #e3c57406e497d5a2
-Time_Zone_Goals/2/item-1 Intl.Zones.withFallback
+Time_Zone_Goals/2/item-1 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #cdc757b2b2db0b1a
-Time_Zone_Goals/2/item-2 Intl.Zones.withFallback
+Time_Zone_Goals/2/item-2 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #5e4951bf7e9f650e
-Time_Zone_Goals/2/item-3 Intl.Zones.withFallback
+Time_Zone_Goals/2/item-3 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #28c9f4edd6e221d2
-Time_Zone_Goals/2/item-4 Intl.Zones.withFallback
+Time_Zone_Goals/2/item-4 Intl.Zones.withFallback; issue uts35-as-icu-finds-it
   #274d935eb42cea54
 Time_Zone_Goals/2/item-5 reader
   #1673ce02c39a6b46
@@ -1678,7 +1678,7 @@ Unicode_Number_System_Identifier/table-1 Intl.Numbers.digitSystems
   #63d204eb3fbb4ff7
 Region_Override/prose-1 Intl.Regions.regionOf
   #02993db64ef2128e
-Region_Override/prose-2 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
+Region_Override/prose-2 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf; issue uts35-as-icu-finds-it
   #c2c9391123031324
 Region_Override/prose-3 Intl.Regions.regionOf
   #11a7bb4ccddcccc4
@@ -1686,7 +1686,7 @@ Region_Override/prose-4 reader
   #79c8b53d3aec6e9d
 Region_Override/table-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
   #a2bcad7594dcc3b1
-Unicode_Subdivision_Identifier/prose-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
+Unicode_Subdivision_Identifier/prose-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf; issue uts35-as-icu-finds-it
   #ee601046b7eae9ff
 Unicode_Subdivision_Identifier/prose-2 Intl.Regions.regionOf
   #0bbbd7e1d4e60b84
@@ -1776,11 +1776,11 @@ CODEPOINTS/prose-4 reader
   #7e3bbf20940cf03e
 REORDER_CODE/prose-1 out nothing that a browser or Node does reaches it
   #62858c186b8dbf36
-RG_KEY_VALUE/requirement-1 Intl.Locale.Status.fits
+RG_KEY_VALUE/requirement-1 Intl.Locale.Status.fits; issue uts35-as-icu-finds-it
   #8b41c4ab7e0c304a
 SCRIPT_CODE/prose-1 out nothing that a browser or Node does reaches it
   #c6176ddb5ad0fcee
-SUBDIVISION_CODE/requirement-1 Intl.Locale.Status.fits
+SUBDIVISION_CODE/requirement-1 Intl.Locale.Status.fits; issue uts35-as-icu-finds-it
   #53cb24a563275dc1
 PRIVATE_USE/prose-1 out nothing that a browser or Node does reaches it
   #2dc7c2a9fd9ce949
@@ -1850,7 +1850,7 @@ Unicode_Subdivision_Codes/prose-3 Intl.Regions.regionOf
   #d2ad410a062f56e7
 Unicode_Subdivision_Codes/prose-4 Intl.Regions.regionOf
   #823ee23dbdf07484
-Unicode_Subdivision_Codes/requirement-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
+Unicode_Subdivision_Codes/requirement-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf; issue uts35-as-icu-finds-it
   #b4d6d6fc577b979c
 Unicode_Subdivision_Codes/requirement-2 reader
   #30999fc3225c486e
@@ -1864,13 +1864,13 @@ Unicode_Subdivision_Codes/prose-8 reader
   #a159d8307bc03e89
 Unicode_Subdivision_Codes/prose-9 reader
   #366fe916ffc78ad3
-Validity/prose-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
+Validity/prose-1 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf; issue uts35-as-icu-finds-it
   #6b7cc6067adcbc78
 Validity/prose-2 head
   #a954eeeb6cd96c04
 Validity/prose-3 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
   #8d0a4a992abd937a
-Validity/prose-4 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf
+Validity/prose-4 Intl.Regions.regionOfKey; Intl.Locale.subdivisionsOf; issue uts35-as-icu-finds-it
   #636b3186f7e30ac1
 Validity/prose-5 out nothing that a browser or Node does reaches it
   #c33704a52547cbdd
@@ -1968,12 +1968,8 @@ Legacy_Variants/prose-1 head
   #61541fec1d2ee59b
 Legacy_Variants/table-1 Intl.Locale.withoutPosix; Intl.Locale.rulesOf
   #ec0a4bfae5873c2c
-Legacy_Variants/requirement-1 Intl.localesOf
-  #96e499bbbf910ef1
 Legacy_Variants/prose-2 head
   #a954eeeb6cd96c04
-Legacy_Variants/prose-3 Intl.Locale.withoutPosix; Intl.localesOf
-  #bbf1cb606d13f6d5
 Legacy_Variants/prose-4 out nothing that a browser or Node does reaches it
   #8b8fb4a666195d8e
 Legacy_Variants/prose-5 Intl.Locale.withoutPosix
@@ -2120,9 +2116,9 @@ Bundle_vs_Item_Lookup/prose-2 Intl.Data.Source.element?
   #991c395c9d6cf5d1
 Bundle_vs_Item_Lookup/prose-3 reader
   #70885703329a562f
-Bundle_vs_Item_Lookup/requirement-1 Intl.localesOf; Intl.Data.chain
+Bundle_vs_Item_Lookup/requirement-1 out nothing that a browser or Node does reaches it
   #fd2821ae054559a5
-Bundle_vs_Item_Lookup/requirement-2 Intl.localesOf
+Bundle_vs_Item_Lookup/requirement-2 out nothing that a browser or Node does reaches it
   #748ffae3bb5c7695
 Bundle_vs_Item_Lookup/prose-4 Intl.Data.Source.element?
   #598d638759cbd93a
@@ -2170,7 +2166,7 @@ Lateral_Inheritance/prose-3 Intl.Numbers.View.currencySymbolOf; Intl.Numbers.Vie
   #3db5f72ab21c942c
 Lateral_Inheritance/prose-4 head
   #0dbf03126d024d14
-Lateral_Inheritance/table-2 Intl.Data.fallbacks; Intl.Data.Step.lateral
+Lateral_Inheritance/table-2 Intl.Data.fallbacks; Intl.Data.Step.lateral; issue uts35-as-icu-finds-it
   #9161efd3a2b513c8
 Lateral_Inheritance/requirement-1 Intl.genderOf
   #cf97bce5a28c9bbd
@@ -2182,7 +2178,7 @@ Lateral_Inheritance/table-3 Intl.Data.Source.element?; Intl.Data.laterals
   #0c92c571cab24ae4
 Lateral_Inheritance/requirement-3 Intl.Data.aliased
   #6c9a76ebb608e499
-Lateral_Inheritance/table-4 Intl.Data.Source.element?; Intl.Data.laterals
+Lateral_Inheritance/table-4 Intl.Numbers.View.currencyName; issue uts35-slips
   #cb90fc9f09b773ae
 Inheritance_Marker/prose-1 reader
   #5c2a64a458f315bc
@@ -2856,7 +2852,7 @@ Identity_Elements/prose-6 reader
   #6f3bb1cbecbb8bd2
 Identity_Elements/prose-7 reader
   #aac005a0255df02c
-Identity_Elements/requirement-2 Intl.localesOf; Intl.Data.fileName
+Identity_Elements/requirement-2 out it asks something of tools that check or write documents, or of user agents that are no browser
   #8ac486aa9b24528e
 Valid_Attribute_Values/prose-1 reader
   #e5b96618bf20f291
@@ -3560,7 +3556,7 @@ Unit_Elements/prose-2 Intl.Numbers.View.ownUnit?
   #1042d240e33cb126
 Unit_Elements/prose-3 Intl.Numbers.View.ownUnit?
   #9479a75dd743ceda
-Unit_Elements/requirement-1 Intl.Numbers.View.ownUnit?
+Unit_Elements/requirement-1 Intl.Numbers.View.ownUnit?; issue uts35-as-icu-finds-it
   #19d8861e7c1287f7
 Unit_Elements/requirement-2 Intl.Numbers.View.unitPattern?
   #36fa9637c042a620
@@ -4254,7 +4250,7 @@ ListPatterns/prose-11 Intl.Lists.fromFront; Intl.Lists.fromFront_eq_fromBack
   #deb683f793d6dbbf
 ListPatterns/prose-12 head
   #9a567dfbfaf5ff8f
-ListPatterns/table-1 Intl.Lists.changes; Intl.Lists.isElevens; Intl.Lists.Patterns.before
+ListPatterns/table-1 Intl.Lists.changes; Intl.Lists.isElevens; Intl.Lists.Patterns.before; issue uts35-as-icu-finds-it
   #dd5dc1d0a82bd92c
 ListPatterns/prose-13 head
   #eb5e2149eb40e77a
@@ -4604,7 +4600,7 @@ minusSign/prose-1 Intl.Numbers.View.symbol?; Intl.Numbers.Piece
   #42a01714b273e53a
 plusSign/prose-1 Intl.Numbers.Pattern.withPlus
   #2cc3bf12e9f46a43
-approximatelySign/prose-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.approximately
+approximatelySign/prose-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.signs
   #028caa4ac80c3e98
 heading-292/prose-1 Intl.Numbers.View.symbol?
   #79849567f2cbe15e
@@ -4642,7 +4638,7 @@ scientificFormats/prose-1 Intl.Numbers.View.pattern?
   #67af84d82ea8ade1
 scientificFormats/prose-2 head
   #c27dc998602cdc61
-scientificFormats/requirement-1 Intl.Numbers.View.pattern?
+scientificFormats/requirement-1 Intl.Numbers.View.pattern?; issue uts35-as-icu-finds-it
   #093181a0505b489f
 Compact_Number_Formats/prose-1 head
   #94499994412ac317
@@ -4656,7 +4652,7 @@ Compact_Number_Formats/requirement-1 Intl.Numbers.View.compactText?
   #51abfcda5c577d84
 Compact_Number_Formats/prose-5 Intl.Numbers.View.exponentOf; Intl.Numbers.compactExponent
   #d81ea2a56678ae9a
-Compact_Number_Formats/requirement-2 Intl.Numbers.View.compactText?
+Compact_Number_Formats/requirement-2 Intl.Numbers.View.compactText?; issue uts35-as-icu-finds-it
   #a988ea220836ecea
 Compact_Number_Formats/prose-6 Intl.Numbers.View.compactText?
   #e9328da820d51bc4
@@ -4672,9 +4668,9 @@ Currency_Formats/prose-1 head
   #8e06ad6b1c90dc0a
 Currency_Formats/prose-2 reader
   #8d7b8335c4516ccf
-Standard_and_Accounting_Currency_Format_Types/requirement-1 Intl.Numbers.View.currencyPattern?
+Standard_and_Accounting_Currency_Format_Types/requirement-1 Intl.Numbers.View.currencyPattern?; issue uts35-as-icu-finds-it
   #03af0360816a77a1
-the-altalphanexttonumber-pattern-variant/requirement-1 Intl.Numbers.isLetter; Intl.Numbers.View.compactCurrencyText?
+the-altalphanexttonumber-pattern-variant/requirement-1 Intl.Numbers.isLetter; Intl.Numbers.View.compactCurrencyText?; issue uts35-as-icu-finds-it
   #6a76909956b57301
 the-altnocurrency-pattern-variant/requirement-1 out nothing that a browser or Node does reaches it
   #ba815a779f0187f8
@@ -4692,7 +4688,7 @@ atMost/prose-1 out nothing that a browser or Node does reaches it
   #129b1fb26d51aebb
 atLeast/prose-1 out nothing that a browser or Node does reaches it
   #c612abddb43b6f41
-heading-314/prose-1 Intl.Numbers.View.rangePattern
+heading-314/prose-1 Intl.Numbers.View.rangeSign
   #6f1bf354c20b3bd1
 heading-314/prose-2 head
   #7458c3e835ad08bc
@@ -4734,7 +4730,7 @@ Special_Pattern_Characters/table-2 Intl.Numbers.readSubpattern; Intl.Numbers.Sub
   #512a0da70aa8776c
 Special_Pattern_Characters/prose-5 head
   #811bd0b87202eb37
-Special_Pattern_Characters/table-3 Intl.Numbers.Pattern.signs
+Special_Pattern_Characters/table-3 Intl.Numbers.View.signs
   #6bd6a519c633e0d1
 Special_Pattern_Characters/prose-6 reader
   #32f6210853333e2b
@@ -4888,7 +4884,7 @@ heading-330/requirement-2 reader
   #854b5ea4bea7e5e1
 heading-330/requirement-3 reader
   #8d8398e1ad9dd401
-heading-330/prose-3 Intl.Numbers.View.namedAmount
+heading-330/prose-3 Intl.Numbers.View.layout?; Intl.Numbers.View.currencyName
   #286875bc88dae1c4
 heading-331/requirement-1 reader
   #7d4244ac50b92f90
@@ -5032,7 +5028,7 @@ Language_Plural_Rules/prose-18 reader
   #e0408d97143fa3ce
 Language_Plural_Rules/requirement-6 Intl.Numbers.categories; Intl.Numbers.Rules.select
   #ad64b70983b89d31
-Language_Plural_Rules/prose-19 Intl.Numbers.View.namedAmount
+Language_Plural_Rules/prose-19 Intl.Numbers.Shown.explicit?; Intl.Numbers.View.byCount?
   #0e2134729bc05b86
 Language_Plural_Rules/prose-20 Intl.Numbers.categories; Intl.Numbers.Rules.select
   #8030533addb1a72f
@@ -5066,11 +5062,11 @@ Explicit_0_1_rules/prose-2 reader
   #5caa97af27aae977
 Explicit_0_1_rules/prose-3 head
   #117b07d455ed132f
-Explicit_0_1_rules/prose-4 Intl.Numbers.View.namedAmount
+Explicit_0_1_rules/prose-4 Intl.Numbers.Shown.explicit?; Intl.Numbers.View.byCount?
   #a086f07ba3ede1bb
-Explicit_0_1_rules/prose-5 Intl.Numbers.View.namedAmount
+Explicit_0_1_rules/prose-5 Intl.Numbers.Shown.explicit?; Intl.Numbers.View.byCount?
   #5d1ba6f1356727f3
-Explicit_0_1_rules/prose-6 Intl.Numbers.View.namedAmount
+Explicit_0_1_rules/prose-6 Intl.Numbers.Shown.explicit?; Intl.Numbers.View.byCount?
   #39ebb485438ca2ed
 Explicit_0_1_rules/prose-7 head
   #19337b69f80545e2
@@ -5096,7 +5092,7 @@ Plural_rules_syntax/requirement-1 Intl.Numbers.categories; Intl.Numbers.Rules.se
   #3fdb2b375428a283
 Plural_rules_syntax/prose-7 reader
   #c01a84474f01e048
-Plural_rules_syntax/prose-8 Intl.Numbers.Rules.select
+Plural_rules_syntax/prose-8 Intl.Numbers.Rules.select; issue uts35-as-icu-finds-it
   #e2bdf90bc6dacbb3
 Plural_rules_syntax/prose-9 Intl.Numbers.Rules.select
   #7e741eb89f6687cf
@@ -5104,7 +5100,7 @@ Plural_rules_syntax/prose-10 Intl.Numbers.Rules.select
   #14900595ffc32a01
 Plural_rules_syntax/prose-11 Intl.Numbers.Rules.select
   #b3b390a5b538d04f
-Plural_rules_syntax/requirement-2 Intl.Numbers.Rules.select
+Plural_rules_syntax/requirement-2 Intl.Numbers.Rules.select; issue uts35-as-icu-finds-it
   #ff07055eb7c0b0d4
 Plural_rules_syntax/prose-12 reader
   #e81cf4b7ca8e9334
@@ -5126,9 +5122,9 @@ Plural_rules_syntax/requirement-6 reader
   #0886ffb95459be1a
 Plural_rules_syntax/requirement-7 Intl.Numbers.readRules
   #a1328c52280d4b01
-Operands/prose-1 Intl.Numbers.Written.operand; Intl.Numbers.Written.shifted
+Operands/prose-1 Intl.Numbers.Written.operand; Intl.Numbers.Written.shifted; issue uts35-as-icu-finds-it
   #dfb84e1a2f6be593
-Operands/table-1 Intl.Numbers.Written.operand; Intl.Numbers.Written.shifted
+Operands/table-1 Intl.Numbers.Written.operand; Intl.Numbers.Written.shifted; issue uts35-as-icu-finds-it
   #94990363892e2183
 Operands/prose-2 Intl.Numbers.Written.operand; Intl.Numbers.Written.shifted
   #8fe76786692ea0ae
@@ -5170,7 +5166,7 @@ Using_cardinals/prose-3 reader
   #87fd98e895797905
 Plural_Ranges/requirement-1 reader
   #3f78037286fa8bfc
-Plural_Ranges/prose-1 Intl.Numbers.rangeCategory
+Plural_Ranges/prose-1 Intl.Numbers.rangeCategory; issue uts35-as-icu-finds-it
   #9586cb03f027c94f
 Plural_Ranges/prose-2 Intl.Numbers.rangeCategory
   #71b032e235d53b20
@@ -5328,13 +5324,13 @@ Number_Range_Formatting/prose-2 reader
   #52cb7afac5a12e7e
 Number_Range_Formatting/prose-3 reader
   #3273c4b4d30aced5
-Approximate_Number_Formatting/prose-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.approximately
+Approximate_Number_Formatting/prose-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.signs
   #fc2dab95bcf21a09
-Approximate_Number_Formatting/prose-2 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.approximately
+Approximate_Number_Formatting/prose-2 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.signs
   #cb909edd10533cc8
-Approximate_Number_Formatting/requirement-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.approximately
+Approximate_Number_Formatting/requirement-1 Intl.Numbers.Pattern.approximately; Intl.Numbers.View.signs
   #91fe9ae8113a62bc
-Collapsing_Number_Ranges/prose-1 Intl.Numbers.collapse
+Collapsing_Number_Ranges/prose-1 Intl.Numbers.View.range?
   #5137550b2c02ff5f
 Collapsing_Number_Ranges/requirement-1 head
   #73da31fe3343361b
@@ -5346,19 +5342,19 @@ Collapsing_Number_Ranges/prose-4 Intl.Numbers.PartKind
   #b3bec007978c5aa1
 Collapsing_Number_Ranges/prose-5 Intl.Numbers.PartKind
   #edd00ff0476d3c18
-Collapsing_Number_Ranges/prose-6 Intl.Numbers.saySame
+Collapsing_Number_Ranges/prose-6 Intl.Numbers.View.range?
   #0ff3d5ec528a7403
-Collapsing_Number_Ranges/prose-7 Intl.Numbers.saySame
+Collapsing_Number_Ranges/prose-7 Intl.Numbers.View.range?
   #7dd4d16641c1d017
-Collapsing_Number_Ranges/prose-8 Intl.Numbers.saySame
+Collapsing_Number_Ranges/prose-8 Intl.Numbers.View.range?
   #eecd95bb6e097b79
 Collapsing_Number_Ranges/requirement-2 out it says what others may consider
   #0ff659a341103a46
-Collapsing_Number_Ranges/prose-9 Intl.Numbers.collapse
+Collapsing_Number_Ranges/prose-9 Intl.Numbers.View.range?
   #f45523accbc9c421
 Range_Pattern_Processing/requirement-1 reader
   #100c37378325245d
-Range_Pattern_Processing/prose-1 Intl.Numbers.View.rangePattern
+Range_Pattern_Processing/prose-1 Intl.Numbers.Range.sign
   #13754f395193c9ec
 Range_Pattern_Processing/requirement-2 reader
   #89d8abe648be2df7
@@ -6130,7 +6126,7 @@ Date_Format_Patterns/prose-1 head
   #16e5b15ab33ccb0e
 Date_Format_Patterns/prose-2 Intl.Dates.readPattern
   #900016ca01923eaa
-Date_Format_Patterns/requirement-1 Intl.Dates.readPattern
+Date_Format_Patterns/requirement-1 Intl.Dates.readPattern; issue uts35-as-icu-finds-it
   #a4fde7c818a9d0fd
 Date_Format_Patterns/prose-3 Intl.Dates.readPattern
   #19f60dec85c19d84

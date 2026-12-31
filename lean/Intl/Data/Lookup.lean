@@ -45,7 +45,7 @@ structure Forms where
 /-- What an attribute falls back to in the same locale, in this order; the attribute is left out at `none`. -/
 def fallbacks (forms : Forms) (element name value : String) : List (Option String) :=
   let plural (ordinal : Bool) :=
-    let category := if value.toNat?.isSome then [some value, some (forms.category ordinal value)] else [some value]
+    let category := if (readNumber value).isSome then [some value, some (forms.category ordinal value)] else [some value]
     (category ++ [some "other", none]).eraseDups
   if name == "alt" then [some value, none]
   else if name == "case" && element != "caseMinimalPairs" then [some value, some "nominative", none].eraseDups
@@ -142,8 +142,8 @@ def readStep (s : String) : Step :=
   match s.splitOn "[" with
   | [] => { name := s }
   | name :: attributes =>
-    let read (a : String) : Option (String × String) := match (a.replace "]" "").splitOn "=" with
-      | [name, value] => some ((name.drop 1).toString, ((value.replace "'" "").replace "\"" ""))
+    let read (a : String) : Option (String × String) := match (replaceAll a "]" "").splitOn "=" with
+      | [name, value] => some ((name.drop 1).toString, replaceAll (replaceAll value "'" "") "\"" "")
       | _ => none
     { name, key := (attributes.filterMap read).mergeSort fun a b => a.1 ≤ b.1 }
 
@@ -214,5 +214,9 @@ def Source.text? (d : Source) (locale : String) (path : Path) : Option String :=
   match d.element? locale 16 path with
   | some e => if e.text == noValue then none else some e.text
   | none => none
+
+/-- The text that a locale or one of its parents has at exactly this path, without lateral inheritance. -/
+def Source.exactText? (d : Source) (locale : String) (path : Path) : Option String :=
+  (chain d.parents d.likely 16 locale).findSome? fun locale => ((d.document s!"main/{locale}").bind (·.own? path)).map (·.text)
 
 end Intl.Data

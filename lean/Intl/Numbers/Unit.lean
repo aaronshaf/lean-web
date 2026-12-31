@@ -37,9 +37,6 @@ def splitAtNumber (pattern : String) : String × String :=
   | [before, after] => (before, after)
   | _ => ("", pattern)
 
-def substitute (pattern : String) (arguments : List String) : String :=
-  arguments.zipIdx.foldl (init := pattern) fun s (a, i) => s.replace ("{" ++ toString i ++ "}") a
-
 /-- The element for a unit in a length, `long`, `short` or `narrow`. -/
 def unitPath (length type : String) : Path := ["units", .of "unitLength" [("type", length)], .of "unit" [("type", type)]]
 
@@ -58,14 +55,14 @@ def View.unitPattern? (v : View) (types : Std.HashMap String String) (unit lengt
       let own (value whole : String) : String := if value == "compound" then whole else value
       let first ← v.ownUnit? types numerator length (own plural0 category) (own case0 "nominative")
       match v.text? (unitPath length (← types[denominator]?) ++ (["perUnitPattern"] : Path)) with
-      | some per => some (substitute per [first])
+      | some per => some (filled per [first])
       | none =>
         let per ← v.text? ["units", .of "unitLength" [("type", length)], .of "compoundUnit" [("type", "per")], "compoundUnitPattern"]
         let second ← v.ownUnit? types denominator length (own plural1 (v.category "1")) (own case1 "nominative")
         -- Only white space goes with the number: a mark of direction, as behind the units of data in Hebrew, belongs to the unit.
         let isSpace (c : Char) : Bool := Unicode.reference.isWhiteSpace c.toNat
-        let second := (((second.replace "{0}" "").toList.dropWhile isSpace).reverse.dropWhile isSpace).reverse
-        some (substitute per [first, String.ofList second])
+        let second := (((replaceAll second "{0}" "").toList.dropWhile isSpace).reverse.dropWhile isSpace).reverse
+        some (filled per [first, String.ofList second])
     | _ => none
 
 /-- What a time of several units is written like, by the letters of these: `hms` is `h:mm:ss` (`#durationUnit`). -/

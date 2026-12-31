@@ -177,6 +177,17 @@ def countries : Bool :=
     ([some "Asia/Kolkata", some "Africa/Bamako", some "America/Atikokan", some "Pacific/Chuuk", some "Arctic/Longyearbyen", some "Atlantic/Reykjavik", some "Europe/Oslo", some "UTC", some "UTC",
       some "EST5EDT", some "America/Panama"] : List (Option String))
 
+/-- spec 017 FR3, spec 010 FR10: the change of an offset before an instant and the one after it. A change of the name alone is none, as in London in 1968 and 1971, a zone that has not changed since is asked back to
+its last one from any instant, and the rules that go on do so for ever: 400 years later the clocks change on the same day. Before a zone's first change there is none, and `Etc/UTC` has none at all. -/
+def neighbours : Bool :=
+  let next (zone : String) (t : Int) : Option Int := (newest.find zone).bind (·.next? t)
+  let last (zone : String) (t : Int) : Option Int := (newest.find zone).bind (·.last? t)
+  next "Europe/London" (utc 1968 2 18 1 59 59) == some (utc 1968 2 18 2) && next "Europe/London" (utc 1968 2 18 2) == some (utc 1971 10 31 2) &&
+  last "Europe/London" (utc 1971 10 31 2) == some (utc 1971 10 31 2) && last "Europe/London" (utc 1971 10 31 1 59 59) == some (utc 1968 2 18 2) &&
+  last "Asia/Tokyo" (utc 2026 1 1) == some (utc 1951 9 8 15) && next "Asia/Tokyo" (utc 1951 9 8 15) == none && last "Asia/Tokyo" (utc 275760 1 1) == some (utc 1951 9 8 15) &&
+  next "Europe/Paris" (utc 2026 1 1) == some (utc 2026 3 29 1) && next "Europe/Paris" (utc 2026 1 1 + 700 * cycle) == some (utc 2026 3 29 1 + 700 * cycle) &&
+  last "Europe/Paris" (utc 2026 1 1 + 700 * cycle) == some (utc 2025 10 26 1 + 700 * cycle) && last "Europe/Paris" (utc 1800 1 1) == none && next "Etc/UTC" 0 == none && last "Etc/UTC" 0 == none
+
 #guard lineFields
 #guard keywords
 #guard times
@@ -195,5 +206,6 @@ def countries : Bool :=
 #guard countries
 #guard rangesAndStandstill
 #guard jumps
+#guard neighbours
 
 end Intl.Zones

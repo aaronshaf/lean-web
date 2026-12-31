@@ -62,6 +62,7 @@ lean-web/
                                  Lean, made from clang's tree (spec 021 FR24, FR25)
     cldr/                        Lean from the grammars of UTS #35, and the locale
                                  data of CLDR as one file (spec 017 FR3)
+    locales-tests/               the suite `locales`: the data of every locale, held to ECMA-402 (spec 017 FR4)
     conformance/                 what every suite shares, and the runner of each: test262, then WPT, Node,
                                  TypeScript's emit, React and npm packages (spec 004)
     differential/                programs that a grammar writes, their comparison with the engines, and what

@@ -6,7 +6,7 @@ These sentences stand beside steps, and leave a case out. A run does what the st
 
 | Place | What it says | What the steps do |
 |---|---|---|
-| §5, the names of fields | A variable that names a field has a String | In §16.5.13 and §16.5.12 it is an integer, for the patterns of the compact notation; the text of §16.2.3 has integers there, too |
+| §5, the names of fields | A variable that names a field has a String | In §16.5.12 it is an integer, for the patterns of the compact notation; the text of §16.2.3 has integers there, too |
 | §6.9 | The names of calendars have lowercase letters and hyphens | `iso8601`, which §6.9.1 asks for, has digits |
 | §9.2.7 | A keyword of the locale stays in the result unless its key is not looked at or an option has another value | Also when the locale has no such value: `en-u-nu-foo` gives `en` |
 | §9.2.9 | The operation returns a List of locale identifiers | Its last step makes an Array of the List, and the `supportedLocalesOf` methods return that |

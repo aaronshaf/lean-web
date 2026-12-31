@@ -14,6 +14,7 @@ def «TransformCase» : Alg :=
       { name := n%"S", type := .string },
       { name := n%"locales", type := .kind .languageValue },
       { name := n%"targetCase", type := .either [.lit (.enum n%"lower"), .lit (.enum n%"upper")] }],
+    completion := true,
     body := .steps
       [
         .let_ 0x01 n%"requestedLocales"

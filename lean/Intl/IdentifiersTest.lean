@@ -31,24 +31,26 @@ def namesOfTheData : Bool :=
 /-- Patterns with a word between the last two, as Spanish and Hebrew have them. -/
 def withWord (word : String) : Lists.Patterns := { two := "{0}" ++ word ++ "{1}", start := "{0}, {1}", middle := "{0}, {1}", last := "{0}" ++ word ++ "{1}" }
 
-def ofTwo (language type word last : String) : String := Lists.format ((withWord word).before language type last) ["a", last]
+def ofTwo (language type word last : String) (asIcu : Bool := false) : String := Lists.format ((withWord word).before asIcu language type last) ["a", last]
 
-/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): which word stands before the last element in Spanish, in lists of units too. The answers are SpiderMonkey's and JavaScriptCore's. -/
-def spanishWords : Bool :=
-  let and (type last : String) : String := ofTwo "es" type " y " last
+/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): which word stands before the last element in Spanish, in lists of units too. The answers are SpiderMonkey's and JavaScriptCore's, whether by the text's rule or by
+ICU's. -/
+def spanishWords : Bool := [false, true].all fun asIcu =>
+  let and (type last : String) : String := ofTwo "es" type " y " last asIcu
   ["standard", "standard-short", "unit"].all (fun type => and type "iglesia" == "a e iglesia" && and type "hipo" == "a e hipo" && and type "Hi" == "a e Hi" && and type "hielo" == "a y hielo" && and type "ocho" == "a y ocho") &&
-  [("ocho", "u"), ("hoy", "u"), ("8", "u"), ("11 c", "u"), ("110", "o"), ("iglesia", "o")].all fun (last, word) => ofTwo "es" "or" " o " last == s!"a {word} {last}"
+  [("ocho", "u"), ("hoy", "u"), ("8", "u"), ("11 c", "u"), ("110", "o"), ("iglesia", "o")].all fun (last, word) => ofTwo "es" "or" " o " last asIcu == s!"a {word} {last}"
 
-/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): the hyphen of Hebrew stands before all but Hebrew letters, of which a ligature is one. The answers are SpiderMonkey's and JavaScriptCore's; before U+05F3, a sign of
-punctuation, they write no hyphen, and here the text's rule holds. -/
-def hebrewWords : Bool :=
-  let and (last : String) : String := ofTwo "he" "standard" " ו" last
-  ["\u05D0", "\u05F2"].all (fun last => and last == "a ו" ++ last) && ["8", "hoy", "11 c"].all (fun last => and last == "a ו-" ++ last) && and "\u05F3" == "a ו-\u05F3" &&
-    ofTwo "he" "or" " או " "8" == "a או 8"
+/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): the hyphen of Hebrew stands before all but Hebrew letters, of which a ligature is one, and before nothing there is none. The answers are SpiderMonkey's and
+JavaScriptCore's; before U+05F3, a sign of punctuation, they write no hyphen, as ICU's rule has it, and by the text's rule there is one. -/
+def hebrewWords : Bool := [false, true].all fun asIcu =>
+  let and (last : String) : String := ofTwo "he" "standard" " ו" last asIcu
+  ["\u05D0", "\u05F2", ""].all (fun last => and last == "a ו" ++ last) && ["8", "hoy", "11 c", " "].all (fun last => and last == "a ו-" ++ last) && and "\u05F3" == (if asIcu then "a ו\u05F3" else "a ו-\u05F3") &&
+    ofTwo "he" "or" " או " "8" asIcu == "a או 8"
 
-/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): before which numbers "o" is "u" in Spanish. -/
+/-- spec 017 FR15 (UTS #35 Part 2, `#ListPatterns`): before which numbers "o" is "u" in Spanish: by the text, and for ICU, whose answers for these are SpiderMonkey's and JavaScriptCore's. -/
 def numbersWithEleven : Bool :=
-  ["11", "11 000", "11.250.000", "11,5", "11.5 kilos"].all Lists.isElevens && ["111", "1.100", "110.000", "12", "", "once"].all (!Lists.isElevens ·)
+  ["11", "11 000", "11.250.000", "11,5", "11.5 kilos"].all Lists.isElevens && ["111", "1.100", "110.000", "12", "", "once"].all (!Lists.isElevens ·) &&
+    ["11", "11 000", "11 c"].all Lists.isEleven && ["11.000", "11,5", "11.5 kilos", "111", "once"].all (!Lists.isEleven ·)
 
 /-! ## Sets and capitals -/
 
@@ -91,13 +93,13 @@ def small : Release := releaseOf [
   ("main/he", ["0|ldml", "1|identity", "2|language|@type=he", "1|units", "2|unitLength|@type=short", "3|compoundUnit|@type=per", "4|compoundUnitPattern|\"{0}/{1}", "3|unit|@type=digital-gigabit",
     "4|unitPattern|@count=other|\"{0} Gb\u200F", "3|unit|@type=area-acre", "4|unitPattern|@count=other|\"{0} אקר"])]
 
-def I : Locales := Locales.ofRelease { core := Syntax.latest.core, numbers := Syntax.latest.numbers } small
+def I : Locales := Locales.ofRelease { core := Syntax.latest.core, sets := Syntax.latest.sets, numbers := Syntax.latest.numbers } small
 
 def id (tag : String) : Id := (Id.read I.grammars.core tag).getD default
 
 /-! ## Regions -/
 
-/-- spec 017 FR24 (UTS #35 Part 4, `#First_Day_Overrides`; Part 1, `#Region_Override`): where a week begins, by the keys and by the region that a locale has or is likely to have. The answers are V8's, SpiderMonkey's and
+/-- spec 017 FR16 (UTS #35 Part 4, `#First_Day_Overrides`; Part 1, `#Region_Override`): where a week begins, by the keys and by the region that a locale has or is likely to have. The answers are V8's, SpiderMonkey's and
 JavaScriptCore's (`getWeekInfo`): a key with a region that does not exist says nothing. For `en-US-u-rg-gbuold`, a subdivision that was given up, they answer as for the United Kingdom, and by `#RG_KEY_VALUE` it is no
 value of `rg`. -/
 def firstDays : Bool :=
@@ -105,10 +107,19 @@ def firstDays : Bool :=
     ("en-u-sd-usca", 7), ("en-u-sd-xxzzzz", 7), ("en-US-u-sd-gbsct", 7), ("en-US-u-ca-iso8601", 1), ("en-US-u-ca-iso8601-rg-uszzzz", 7), ("en-US-u-ca-iso8601-rg-xxzzzz", 1), ("en-US-u-rg-gbuold", 7), ("fr", 1), ("zxx", 1)].all
     fun (tag, day) => Regions.firstDayOf I (id tag) == some day
 
-/-- spec 017 FR24 (UTS #35 Part 4, `#Time_Data`): the hour cycles of a language in its region come before those of the region. The answers are SpiderMonkey's (`getHourCycles`). -/
+/-- spec 017 FR16 (UTS #35 Part 4, `#Time_Data`): the hour cycles of a language in its region come before those of the region. The answers are SpiderMonkey's (`getHourCycles`). -/
 def hourCycles : Bool :=
   [("en-US", ["h12", "h23"]), ("en-GB", ["h23", "h12"]), ("en-CD", ["h23", "h12"]), ("fr-CA", ["h23", "h12"]), ("en-CA", ["h12", "h23"]), ("fr-u-rg-cazzzz", ["h23", "h12"]), ("fr-Latn-CA", ["h23", "h12"]), ("fr-CA-fonipa", ["h23", "h12"]),
     ("en-US-u-rg-gbzzzz", ["h23", "h12"]), ("en-US-u-rg-xxzzzz", ["h12", "h23"]), ("zxx", ["h23", "h12"])].all fun (tag, cycles) => Regions.cyclesOf I (id tag) == cycles
+
+/-! ## Relations of plural rules -/
+
+/-- spec 017 FR18 (UTS #35 Part 3, `#Relations`): what each kind of relation says of 0, 1, 1.5 and 3, as it is and turned around. A number with a fraction is among the integers of a range for no relation but `within`. -/
+def relations : Bool :=
+  [("n = 0..2", [true, true, false, false]), ("n != 0..2", [false, false, true, true]), ("n in 0..2", [true, true, false, false]), ("n not in 0..2", [false, false, true, true]),
+    ("n within 0..2", [true, true, true, false]), ("n not within 0..2", [false, false, false, true]), ("n is 1", [false, true, false, false]), ("n is not 1", [true, false, true, true]),
+    ("n mod 3 is 0", [true, false, false, true]), ("n mod 3 is not 0", [false, true, true, false])].all fun (rule, answers) =>
+    (readCondition Syntax.latest.numbers rule).map (fun condition => ["0", "1", "1.5", "3"].map fun n => (Written.read n).map fun w => conditionHolds w.operand condition) == some (answers.map some)
 
 /-! ## Units, and which data are taken -/
 
@@ -134,5 +145,6 @@ open Intl.IdentifiersTest
 #guard capitals
 #guard firstDays
 #guard hourCycles
+#guard relations
 #guard markOfDirection
 #guard confirmed

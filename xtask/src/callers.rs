@@ -1133,6 +1133,8 @@ mod tests {
                  structure Shape where\n  size : Nat\n  color : Nat\ndef area (s : Shape) : Nat := s.size\n\
                  def Holds (n m : Nat) : Prop := m = n\ndef twice (n : Nat) : Nat := n + n\ndef Never (n m : Nat) : Prop := m = twice n\n\
                  def slow (n : Nat) : Nat := n\ndef unsaid (n : Nat) : Nat := n\n\
+                 structure Lawful (f : Nat → Nat) : Prop where\n  zero : f 0 = 0\nstructure Unkept (f : Nat → Nat) : Prop where\n  zero : f 0 = 0\n\
+                 theorem loop_is_lawful : Lawful loop := ⟨rfl⟩\n\
                  theorem loop_holds : Holds 0 (loop 0) := rfl\ntheorem never_holds : Never 0 (dead 0) := rfl\n\
                  theorem loop_is_slow : ∀ n, loop n = slow n\n  | 0 => rfl\n  | n + 1 => by simp [loop, step, slow, loop_is_slow n]\n\
                  end Net\n",
@@ -1171,6 +1173,10 @@ mod tests {
             ("Net.area", Asks::Asked),
             ("Net.loop_holds", Asks::Asked),
             ("Net.Holds", Asks::Proved),
+            // What a theorem says of the program in several fields, each of them; and what no theorem says of it, though its own fields do.
+            ("Net.Lawful.zero", Asks::Proved),
+            ("Net.Unkept", Asks::Unproved),
+            ("Net.Unkept.zero", Asks::Unproved),
             ("Net.slow", Asks::Proved),
             ("Net.dead", Asks::Nothing),
             ("Net.besideDead", Asks::Nothing),

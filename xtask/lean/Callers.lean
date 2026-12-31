@@ -152,9 +152,10 @@ def subjects (env : Environment) (statement : Expr) : Subjects := Id.run do
       else found := { found with types := found.types.push (whole env name) }
   return found
 
-/-- Whether somebody has written it as a theorem: not the equations of a definition, `f.eq_1`, nor what goes with a type, `T.brecOn`, for these say of it only what it says itself. -/
+/-- Whether somebody has written it as a theorem: not the equations of a definition, `f.eq_1`, nor what goes with a type, `T.brecOn`, for these say of it only what it says itself. Neither does a field of a
+statement: `Lawful.sorted : Lawful t → IsSorted t` is a part of what `Lawful` says, and not that anything is so. -/
 def isWritten (env : Environment) (name : Name) : Bool :=
-  (declRangeExt.find? (level := .server) env name).isSome && !isReservedName env name && !isAuxRecursor env name && !name.isInternalDetail
+  (declRangeExt.find? (level := .server) env name).isSome && !isReservedName env name && !isAuxRecursor env name && !name.isInternalDetail && !env.isProjectionFn name
 
 def Subjects.all (own : Subjects) : Array Name :=
   if !own.functions.isEmpty then own.functions
@@ -225,7 +226,8 @@ def judge (modules : List String) (names : List String) : IO Unit := do
     for name in data.constNames, info in data.constants do
       let some ranges := declRangeExt.find? (level := .server) env name | continue
       let what := match info with
-        | .thmInfo v => says (subjects env v.type).all
+        -- A field of a statement is worth as much as the statement.
+        | .thmInfo v => if env.isProjectionFn name then says #[name] else says (subjects env v.type).all
         | _ => says #[name]
       let shown := (privateToUserName? name).getD name
       IO.println s!"declared\t{module}\t{ranges.range.pos.line}\t{ranges.range.endPos.line}\t{shown}\t{what}"

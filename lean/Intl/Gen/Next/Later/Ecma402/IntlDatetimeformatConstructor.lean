@@ -85,7 +85,8 @@ def «CreateDateTimeFormat» : Alg :=
       { name := n%"required",
         type := .either [.lit (.enum n%"date"), .lit (.enum n%"time"), .lit (.enum n%"any")] },
       { name := n%"defaults",
-        type := .either [.lit (.enum n%"date"), .lit (.enum n%"time"), .lit (.enum n%"all")] }],
+        type := .either [.lit (.enum n%"date"), .lit (.enum n%"time"), .lit (.enum n%"all")] },
+      { name := n%"toLocaleStringTimeZone", mode := .optional, type := .string }],
     returns := .either
       [.completion .normal (.withSlot n%"InitializedDateTimeFormat"), .completion .throw_ .any],
     completion := true,
@@ -425,6 +426,15 @@ def «CreateDateTimeFormat» : Alg :=
             .let_ 0x2C05 n%"bestFormat"
               (.call n%"DateTimeStyleFormat"
                 [.var n%"dateStyle", .var n%"timeStyle", .var n%"styles"]),
+            .if_ 0x2C05
+              (.and
+                [
+                  .isOneOf (.var n%"hc") [.lit (.string u%"h11"), .lit (.string u%"h12")],
+                  .pred .hasFieldNamed [.var n%"bestFormat", .lit (.string u%"FormatOfTwelveHours")]])
+              [
+                .set 0x2C0500 (.var n%"bestFormat")
+                  (.prim .fieldNamed [.var n%"bestFormat", .lit (.string u%"FormatOfTwelveHours")])]
+              [],
             .if_ 0x2C06 (.not (.is (.var n%"dateStyle") (.lit .undefined)))
               [
                 .set 0x2C0601 (.field (.var n%"dateTimeFormat") n%"TemporalPlainDateFormat")

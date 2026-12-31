@@ -77,6 +77,8 @@ struct Settings {
     /// The engine that new programs are compared with, by its profile, or `profiles`.
     engine: String,
     lean: PathBuf,
+    /// Unicode's locale data for the semantics' runner.
+    locales: PathBuf,
     node: PathBuf,
     spidermonkey: Option<PathBuf>,
     javascriptcore: Option<PathBuf>,
@@ -112,6 +114,7 @@ fn settings(args: &[String]) -> Result<Settings> {
         match arg.as_str() {
             "--node" => settings.node = value.into(),
             "--lean" => settings.lean = value.into(),
+            "--locales" => settings.locales = value.into(),
             "--spidermonkey" => settings.spidermonkey = Some(value.into()),
             "--javascriptcore" => settings.javascriptcore = Some(value.into()),
             "--directory" => settings.directory = value.into(),
@@ -129,9 +132,9 @@ fn settings(args: &[String]) -> Result<Settings> {
             _ => bail!("no option {arg}"),
         }
     }
-    let needed = [&settings.node, &settings.lean, &settings.directory];
+    let needed = [&settings.node, &settings.lean, &settings.locales, &settings.directory];
     if needed.into_iter().any(|path| path.as_os_str().is_empty()) {
-        bail!("--node, --lean and --directory have to be there");
+        bail!("--node, --lean, --locales and --directory have to be there");
     }
     Ok(settings)
 }
@@ -151,8 +154,11 @@ fn run(args: &[String]) -> Result<bool> {
         &if settings.engine == PROFILES { PRELUDE.to_string() } else { format!("{PRELUDE}\n{WRITTEN}") },
     )?;
     let engines = engines(&settings, &adapter)?;
-    let ours =
-        Program { path: settings.lean.clone(), args: ["--host", "test262"].map(str::to_string).to_vec() };
+    let locales = settings.locales.to_str().context("a path is not UTF-8")?;
+    let ours = Program {
+        path: settings.lean.clone(),
+        args: ["--host", "test262", "--locales", locales].map(str::to_string).to_vec(),
+    };
     let sides = |thread: usize, limits: Limits| {
         let file = work.join(format!("{thread}.js"));
         Sides::new(&ours, &engines, limits, prelude.clone(), file)

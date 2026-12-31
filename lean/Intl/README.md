@@ -2,7 +2,18 @@
 
 ECMA-402, the internationalization of JavaScript: `Intl` and what it changes of `toLocaleString`, `localeCompare` and the like. Spec [017](../../specs/017-ecma402-intl/spec.md), and its [plan](../../specs/017-ecma402-intl/plan.md).
 
-`Gen/` is generated from the text of the standard, all of its steps and tables: a program that is ES2026 with ECMA-402 in it. `Gen/Later/` is the one that has Temporal as well, and what Temporal changes in ECMA-402. The text leaves to implementations what depends on a language, and says what each answer has to be like. `Laws.lean` has all of that. The answers themselves, made from Unicode's data for some seven hundred locales, are the next thing to come; until then a run stops where a step asks for one, and says which.
+`Gen/` is generated from the text of the standard, all of its steps and tables: a program that is ES2026 with ECMA-402 in it. `Gen/Next/Later/` is the one that has Temporal as well, and what Temporal changes in ECMA-402. The text leaves to implementations what depends on a language, and says what each answer has to be like: `Laws.lean` has all of that. The answers come from Unicode's data for more than nine hundred locales, which a program reads when it starts (`Implementation.lean`, `Answers/`, `Model.lean`). The order of strings is still missing: a run stops where a step asks for it, and says so.
+
+## Use it from the command line
+
+Write the data of the locales as one file, and give it to the program that runs JavaScript:
+
+```sh
+cargo run -p cldr -- data 49-1 target/cldr/49-1.txt
+echo 'print(new Intl.DateTimeFormat("fr", { dateStyle: "full", timeZone: "UTC" }).format(0));' > /tmp/date.js
+lake exe lean-web-run --host test262 --locales target/cldr/49-1.txt /tmp/date.js
+# {"completion":"normal","in":null,"error":null,"printed":["jeudi 1 janvier 1970"],…}
+```
 
 ## Use it from Lean
 
@@ -28,7 +39,7 @@ open Intl Intl.LawsTest
 -- [true, true, false]
 ```
 
-**Prove that an implementation is right.** `Lawful` is everything that the text asks of one. `Intl.LawsTest` has a very small one, English alone, with the proof that it fulfils all of it, so you can begin with that. What follows from the requirements holds for each implementation that has such a proof:
+**Prove that an implementation is right.** `Lawful` is what the text asks of the data of one and of its answers about names, weeks, plural categories and letters, and `LawfulCollator` what it asks of the comparison of strings. `Intl.LawsTest` has a very small one, English alone, with the proof that it fulfils all of it, so you can begin with that. For the one with Unicode's data, `Implementation.is_lawful` says that it does when its data pass, and `cargo xtask conformance locales` looks at every locale. Of the texts that a run writes for numbers and ranges nothing is proved here. What follows from the requirements holds for each implementation that has such a proof:
 
 ```lean
 import Intl.LawsTest
@@ -36,8 +47,8 @@ import Intl.LawsTest
 open Intl Intl.LawsTest
 
 /-- Whoever sorts by it gets the same order for two strings whichever comes first. -/
-example (o : CollatorOptions) (x y : List Nat) : english.compare o x y < 0 ↔ 0 < english.compare o y x :=
-  (english_is_lawful.compares_consistently o x y x).2.1
+example (o : CollatorOptions) (x y : List Nat) : byUnits.compare o x y < 0 ↔ 0 < byUnits.compare o y x :=
+  (english_compares_lawfully.compares_consistently o x y x).2.1
 ```
 
 **Ask what a clock shows somewhere.** The lines of the time zone database are here as they are published, and `Zones/` works out from them when a zone changes its clocks:
@@ -78,8 +89,13 @@ open Ecma Ecma.Notation
 
 ## What is in this folder
 
-- `Laws.lean`: what an implementation answers (`Answers`), and what the text asks of these answers (`Lawful`), each with its section.
-- `LawsTest.lean`: the small implementation, and data that the requirements refuse.
+- `Laws.lean`: what an implementation answers (`Behaviour`), and what the text asks of these answers (`Lawful`), each with its section.
+- `Behaviour.lean`: the answers of `Implementation` as the text speaks of them, a function that names the laws which the data of a locale break, and the theorem that what passes keeps to these laws.
+- `LawsTest.lean`: the small implementation, and data that the requirements refuse. `BehaviourTest.lean`: what the checks of the locale data notice in a small release.
+- `Text.lean`: reading and changing short texts by total functions, with theorems about what each does for every text.
+- `Implementation.lean`: what one brings, the data of the locales, the time zones and what a profile chooses, as one value.
+- `Answers/`: what it answers to each operation that ECMA-402 leaves to it, by the parts of the text, as functions of the arguments and the store of a run; `Model.lean` is the model of ECMA-262 with these.
+- `RealmTest.lean`: the 23 objects of a new realm are what the text says of them.
 - `TextTest.lean`: the constructors, prototypes, slots and Records of the generated program are as the sentences of the text say.
 - `Zones/`: the lines of the time zone database (`Source`), when a zone changes its clocks (`Transitions`), its names (`Database`), what an implementation answers to the operations of ECMA-262 and Temporal with them (`Answers`), and which version and names each engine has (`Profiles`). `Zones/Gen/` has the lines of each version; `cargo run -p tzdb -- gen` writes them.
 - `ZonesTest.lean`: the examples of the manual of `zic`, and that every line of the database is read.

@@ -82,6 +82,7 @@ def «table-datetimeformat-components:2:1» : List (Lit × Lit) :=
     (.string u%"fractionalSecondDigits", .field n%"FractionalSecondDigits"),
     (.string u%"timeZoneName", .field n%"TimeZoneName")]
 
+set_option exponentiation.threshold 16777216 in
 def «DateTimeStyleFormat» : Alg :=
   { id := n%"DateTimeStyleFormat",
     clause := n%"sec-date-time-style-format",
@@ -191,6 +192,31 @@ def «DateTimeStyleFormat» : Alg :=
               [
                 .set 0x040A01 (.field (.var n%"format") n%"rangePatterns12")
                   (.field (.var n%"dateTimeRangeFormat") n%"rangePatterns12")] [],
+            .if_ 0x040B
+              (.pred .hasFieldNamed [.var n%"format", .lit (.string u%"FormatOfTwelveHours")])
+              [
+                .let_ 0x040B01 n%"twelve"
+                  (.prim .copy
+                    [.prim .fieldNamed [.var n%"format", .lit (.string u%"FormatOfTwelveHours")]]),
+                .perform 0x040B02
+                  (.call n%"AddFields"
+                    [
+                      .var n%"twelve",
+                      .var n%"dateFormat",
+                      .list [.lit (.field n%"pattern"), .lit (.field n%"rangePatterns")]]),
+                .forEach 0x040B03 n%"field"
+                  (.list
+                    [
+                      .lit (.field n%"pattern"),
+                      .lit (.field n%"pattern12"),
+                      .lit (.field n%"rangePatterns"),
+                      .lit (.field n%"rangePatterns12")])
+                  [
+                    .set 0x040B0301 (.prim .fieldNamed [.var n%"twelve", .var n%"field"])
+                      (.prim .fieldNamed [.var n%"format", .var n%"field"])],
+                .set 0x040B04
+                  (.prim .fieldNamed [.var n%"format", .lit (.string u%"FormatOfTwelveHours")])
+                  (.var n%"twelve")] [],
             .return_ 0x040B (.var n%"format")] [],
         .if_ 0x05 (.not (.is (.var n%"timeStyle") (.lit .undefined)))
           [.return_ 0x0501 (.var n%"timeFormat")] [],

@@ -84,7 +84,7 @@ def sign : Ordering → Int
   | .eq => 0
   | .gt => 1
 
-def english : Answers where
+def english : Behaviour where
   defaultLocale := "en"
   isMatchedBy nonterminal text := [("unicode_bcp47_locale_id", "en"), ("unicode_language_id", "en"), ("unicode_region_subtag", "GB"),
     ("unicode_script_subtag", "Latn"), ("type", "iso8601")].contains (nonterminal, text)
@@ -107,78 +107,79 @@ def english : Answers where
     | "RelativeTimeFormat" => relativeTimes
     | _ => .record []
   extension _ := none
-  bestFit available requested := match available.contains "en" && !requested.isEmpty with
-    | true => some ("en", none)
-    | false => none
-  compare o x y := sign (Ord.compare (letters o x) (letters o y))
-  joins _ _ _ := false
   categories _ _ := ["one", "other"]
-  plural _ _ _ _ number := if number == "1" then "one" else "other"
+  plural _ _ _ _ number := some (if number == "1" then "one" else "other")
   pluralOfRange _ _ _ _ _ _ := "other"
-  collapse _ parts := parts
-  week _ := (1, [6, 7])
+  week _ := some (1, [6, 7])
   caseLocales := ["az", "lt", "tr"]
   changeCase _ _ x := x
+
+/-- How it compares strings: by their code units. -/
+def byUnits : Comparison where
+  compare o x y := sign (Ord.compare (letters o x) (letters o y))
+  joins _ _ _ := false
 
 theorem sign_eq_zero {o : Ordering} : sign o = 0 ↔ o = .eq := by cases o <;> decide
 theorem sign_lt {o : Ordering} : sign o < 0 ↔ o = .lt := by cases o <;> decide
 theorem lt_sign {o : Ordering} : 0 < sign o ↔ o = .gt := by cases o <;> decide
 theorem sign_le {o : Ordering} : sign o ≤ 0 ↔ o.isLE := by cases o <;> decide
 
-/-- spec 017 FR4, spec 005 FR13: what ECMA-402 asks of an implementation can be fulfilled, all of it together. -/
-theorem english_is_lawful : Lawful english (· = ·) (Nat.beq · 0x2D) (·.isDigit) (fun _ _ => True) where
-  canonical_forms t h := ⟨h, rfl⟩
+theorem english_has_types : ∀ s ∈ "Collator" :: services, ∀ slot ∈ slotsOf s, ∀ t ∈ english.available s, ∀ key ∈ relevantKeys s,
+    (english.data s slot t).has key (isListOfTypes english key) := by decide +kernel
+
+theorem english_has_services : ∀ s ∈ "Collator" :: services, LawfulService english s := fun s hs => {
+  available_locales := (by decide +kernel : ["en"].Nodup ∧ "en" ∈ ["en"] ∧ ∀ t ∈ ["en"], english.isMatchedBy "unicode_bcp47_locale_id" t ∧ english.canonical t = t ∧ english.extension t = none)
+  fallbacks := fun t ht language more h hm => by
+    rw [List.mem_singleton.1 ht] at h
+    exact absurd (List.cons.inj ((by decide +kernel : subtags "en" = [['e', 'n']]) ▸ h)).2.symm hm
+  locale_data := english_has_types s hs }
+
+/-- spec 017 FR4, spec 005 FR13: what `Lawful` asks of an implementation can be fulfilled, all of it together. -/
+theorem english_is_lawful : Lawful english (·.isDigit) where
   default_locale := by decide +kernel
   time_zones := by decide +kernel
   currencies := by decide +kernel
   numbering_systems := by decide +kernel
   collations := by decide +kernel
   calendars := by decide +kernel
-  available_locales := by decide +kernel
-  fallbacks _ _ t ht language more h hm := by
-    rw [List.mem_singleton.1 ht] at h
-    exact absurd (List.cons.inj ((by decide +kernel : subtags "en" = [['e', 'n']]) ▸ h)).2.symm hm
-  locale_data := by decide +kernel
-  best_fit available requested found extension h := by
-    simp only [english] at h
-    split at h
-    · next hc =>
-      rw [Bool.and_eq_true, List.contains_iff_mem] at hc
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-      cases requested with
-      | nil => simp at hc
-      | cons t _ => exact ⟨hc.1, t, List.mem_cons_self, rfl⟩
-    · cases h
-  collator_data := by decide +kernel
-  compares_consistently o x y z := by
-    simp only [english, sign_eq_zero, sign_lt, lt_sign, sign_le]
-    refine ⟨Std.ReflCmp.compare_self, ?_, fun h h' => Std.TransCmp.isLE_trans h h', fun h => by rw [h]; exact Std.ReflCmp.compare_self⟩
-    rw [Std.OrientedCmp.eq_swap (cmp := Ord.compare) (a := letters o x)]
-    cases Ord.compare (letters o y) (letters o x) <;> decide
-  compares_by_sensitivity locale := by
-    refine ⟨fun x => ⟨x, [], [], []⟩, fun sensitivity x y => ?_⟩
-    simp only [english, letters, sign_eq_zero, Std.LawfulEqCmp.compare_eq_iff_eq]
-    cases sensitivity <;> simp [Levels.Same]
-  ignores_punctuation o ho x y hy z _ := by
-    have : y.filter (!Nat.beq · 0x2D) = [] := List.filter_eq_nil_iff.2 fun u hu => by rw [hy u hu]; decide
-    simp only [english, letters, ho, ite_true, List.filter_append, this, List.append_nil, sign_eq_zero]
-    exact Std.ReflCmp.compare_self
+  each_service s hs := english_has_services s (List.mem_cons_of_mem _ hs)
   date_time_data := by decide +kernel
   formats := by decide +kernel
   date_time_styles := by decide +kernel
   display_names := by decide +kernel
   duration_data := by decide +kernel
   list_data := by decide +kernel
-  week_info _ := (by decide +kernel : 1 ∈ List.range' 1 7 ∧ [6, 7] ≠ [] ∧ [6, 7].Sublist (List.range' 1 7))
+  week_info := ⟨fun _ first weekend h => by
+    simp only [english, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    decide +kernel, fun _ _ _ _ => rfl⟩
   number_data := by decide +kernel
   notation_data := by decide +kernel
-  collapses_without_ambiguity := unmodified_has_no_ambiguity (fun _ _ => rfl) _
-  plural_categories _ _ := by
+  plural_categories _ _ _ _ := by
     simp only [english]
-    refine ⟨by decide +kernel, by decide +kernel, fun _ _ x => ⟨?_, fun _ => by decide +kernel⟩⟩
+    refine ⟨by decide +kernel, by decide +kernel, fun _ _ => ⟨fun x category h => ?_, fun _ _ _ _ => by decide +kernel⟩⟩
+    obtain rfl := Option.some.inj h
     split <;> decide +kernel
   relative_time_data := by decide +kernel
   case_mapping := ⟨by decide +kernel, fun _ _ _ _ => rfl⟩
+
+/-- spec 017 FR4, spec 005 FR13 (§10.2.3, §10.3.3.2): and so can what it asks of the comparison of strings. -/
+theorem english_compares_lawfully : LawfulCollator english byUnits (· = ·) (Nat.beq · 0x2D) where
+  service := english_has_services _ List.mem_cons_self
+  collator_data := by decide +kernel
+  compares_consistently o x y z := by
+    simp only [byUnits, sign_eq_zero, sign_lt, lt_sign, sign_le]
+    refine ⟨Std.ReflCmp.compare_self, ?_, fun h h' => Std.TransCmp.isLE_trans h h', fun h => by rw [h]; exact Std.ReflCmp.compare_self⟩
+    rw [Std.OrientedCmp.eq_swap (cmp := Ord.compare) (a := letters o x)]
+    cases Ord.compare (letters o y) (letters o x) <;> decide
+  compares_by_sensitivity locale := by
+    refine ⟨fun x => ⟨x, [], [], []⟩, fun sensitivity x y => ?_⟩
+    simp only [byUnits, letters, sign_eq_zero, Std.LawfulEqCmp.compare_eq_iff_eq]
+    cases sensitivity <;> simp [Levels.Same]
+  ignores_punctuation o ho x y hy z _ := by
+    have : y.filter (!Nat.beq · 0x2D) = [] := List.filter_eq_nil_iff.2 fun u hu => by rw [hy u hu]; decide
+    simp only [byUnits, letters, ho, ite_true, List.filter_append, this, List.append_nil, sign_eq_zero]
+    exact Std.ReflCmp.compare_self
 
 /-! ## What the checks refuse -/
 
@@ -188,13 +189,18 @@ def with' (d : Datum) (f : String) (v : Option Datum) : Datum := match d with
   | d => d
 
 /-- spec 017 FR4, spec 005 FR13 (§11.2.3.1): a format without a field that its pattern has a place for, one with a field too many or a value that is none, without the patterns
-of ranges, and one for twelve hours without the rest of its pattern or without a word for the half of the day. -/
+of ranges, and one for twelve hours without the rest of its pattern or without a word for the half of the day. In a list each set of fields is there by a format of its own: one that has "hour, minute" only as its form for
+twelve hours doesn't count for that set, and one with a period of the day there does. -/
 theorem other_formats_are_refused :
     let f := format ["day", "hour", "minute"]
+    let twelve (whole fields : List String) := with' (format whole) "FormatOfTwelveHours" (some (format fields))
+    let without (fields : List String) := (subsets.filter (· != fields)).map format
     isFormat f = true ∧ [with' f "day" none, with' f "month" (some (.text "long")), with' f "minute" (some (.text "long")), with' f "rangePatterns" none,
       with' f "pattern12" none, with' f "rangePatterns12" none, with' f "pattern12" (some (.text "{hour}:{minute} {ampm}")),
       with' f "pattern12" (some (.text "{day} {hour}:{minute}")), with' f "pattern" (some (.text "{day}, {hour}"))].any isFormat = false ∧
     isListOfFormats (.list (subsets.map format)) = true ∧ isListOfFormats (.list ((subsets.drop 1).map format)) = false ∧
+    isListOfFormats (.list (twelve ["day", "hour"] ["minute", "hour"] :: without ["minute", "hour"])) = false ∧
+    isListOfFormats (.list (twelve ["day", "hour"] ["hour", "dayPeriod"] :: without ["hour", "dayPeriod"])) = true ∧
     isListOfFormats (.list (format ["day"] :: format ["day"] :: subsets.map format)) = false ∧
     isListOfFormats (.list (format ["day"] :: with' (format ["day"]) "day" (some (.text "numeric")) :: subsets.map format)) = true := by decide +kernel
 

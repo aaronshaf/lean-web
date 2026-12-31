@@ -24,6 +24,14 @@ theorem later_texts_by_profile :
         has (.string u%"Array") (Test262.program? x.2) == some true) = true := by
   decide +kernel
 
+/-- spec 017 FR5, FR9, spec 012 FR8: there is an object `Intl` with the locale data, which `lean-web-run` is given with `--locales`, and not without them. Each operation that the implementation answers in the
+place of steps is one of the program. -/
+theorem intl_comes_with_the_locale_data :
+    has (.string u%"Intl") (Later.programWithIntl? .test262) = some true ∧ has (.string u%"Temporal") (Later.programWithIntl? .test262) = some true ∧
+      Profile.all.all (fun x => has (.string u%"Intl") (Later.program? x.2) == some false) = true ∧
+      (Ecma.Gen.Es2026.AnnexB.Next.Later.Intl.program.algs.find? n%"AvailableNamedTimeZoneIdentifiers").isSome = true := by
+  decide +kernel
+
 /-- The operations of a program that have steps for what a host does by default. -/
 def withDefaults (p : Notation.Program) : List Name :=
   p.algs.toList.filterMap fun (id, alg) => match alg.body with

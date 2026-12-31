@@ -77,7 +77,7 @@ def format (p : Patterns) : List String → String
   | [a] => a
   | [a, b] => (Around.read p.two).join a b
   | a :: b :: c :: rest => match p.three, rest with
-    | some three, [] => ((three.replace "{0}" a).replace "{1}" b).replace "{2}" c
+    | some three, [] => filled three [a, b, c]
     | _, _ => fromBack (.read p.start) (.read p.middle) (.read p.last) a (b :: c :: rest)
 
 /-! ## Both ways give the same -/
@@ -132,24 +132,34 @@ def isElevens (s : String) : Bool :=
     whole.take 2 == ['1', '1'] && whole.length % 3 == 2
   | [] => false
 
+/-- The same as ICU has it: 11 alone, or with a space behind it. -/
+def isEleven (s : String) : Bool := s == "11" || s.startsWith "11 "
+
 /-- Is a character a letter of the Hebrew script? A ligature such as `ײ` is one, and a mark or a sign of punctuation is none. -/
 def isHebrew (c : Char) : Bool :=
   Unicode.reference.script c.toNat == .Hebrew && [.Lu, .Ll, .Lt, .Lm, .Lo].contains (Unicode.reference.generalCategory c.toNat)
 
-/-- The changes of Spanish and Hebrew. -/
-def changes : List Change := [
+/-- The changes of Spanish and Hebrew. For ICU all of the Hebrew script is a letter of it. An empty text begins with nothing, so it changes no word. -/
+def changes (asIcu : Bool) : List Change := [
   { language := "es", isOr := false, before := " y {1}", after := " e {1}"
     holds := fun s => let s := s.toLower; s.startsWith "i" || (s.startsWith "hi" && !s.startsWith "hia" && !s.startsWith "hie") },
   { language := "es", isOr := true, before := " o {1}", after := " u {1}"
-    holds := fun s => let l := s.toLower; l.startsWith "o" || l.startsWith "ho" || s.startsWith "8" || isElevens s },
-  { language := "he", isOr := false, before := "ו{1}", after := "ו-{1}", holds := fun s => !(s.toList.head?.any isHebrew) }]
+    holds := fun s => let l := s.toLower; l.startsWith "o" || l.startsWith "ho" || s.startsWith "8" || if asIcu then isEleven s else isElevens s },
+  { language := "he", isOr := false, before := "ו{1}", after := "ו-{1}"
+    holds := fun s => s.toList.head?.any fun c => !(if asIcu then Unicode.reference.script c.toNat == .Hebrew else isHebrew c) }]
+
+/-- The change that lists of a type can have in a locale. -/
+def changeOf? (asIcu : Bool) (name type : String) : Option Change :=
+  (changes asIcu).find? fun c => c.language == (name.splitOn "_").headD "" && c.isOr == type.startsWith "or"
+
+/-- The patterns with the word as it is before the texts that change it. -/
+def Change.apply (c : Change) (p : Patterns) : Patterns :=
+  { p with two := replaceAll p.two c.before c.after, last := replaceAll p.last c.before c.after }
 
 /-- The patterns of a locale for a list whose last element is known: with the word that stands before this one. -/
-def Patterns.before (p : Patterns) (name type last : String) : Patterns :=
-  let language := (name.splitOn "_").headD ""
-  let isOr := type.startsWith "or"
-  match changes.find? fun c => c.language == language && c.isOr == isOr with
-  | some c => if c.holds last then { p with two := p.two.replace c.before c.after, last := p.last.replace c.before c.after } else p
+def Patterns.before (p : Patterns) (asIcu : Bool) (name type last : String) : Patterns :=
+  match changeOf? asIcu name type with
+  | some c => if c.holds last then c.apply p else p
   | none => p
 
 end Intl.Lists

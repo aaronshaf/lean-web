@@ -33,6 +33,11 @@ def subdivisionsOf (r : Release) : Std.HashMap String Status :=
     | some status => ((Syntax.readRanges e.text).getD []).foldl (init := all) fun all code => all.insert code.toLower status
     | none => all
 
+/-- The regions of a release that are in use; no groups of them, and none that was given up. -/
+def regionsOf (r : Release) : Std.HashSet String :=
+  ((r.root "validity/region").path ["idValidity", "id"]).foldl (init := ∅) fun all e =>
+    if e.attribute? "idStatus" == some "regular" then ((Syntax.readRanges e.text).getD []).foldl (init := all) fun all code => all.insert code.toUpper else all
+
 /-- Whether a key can have a subdivision with this status as its value: `rg` has those that are used and whole regions (`#RG_KEY_VALUE`), and `sd` all but whole regions (`#SUBDIVISION_CODE`). -/
 def Status.fits (status : Status) (key : String) : Bool :=
   match status with

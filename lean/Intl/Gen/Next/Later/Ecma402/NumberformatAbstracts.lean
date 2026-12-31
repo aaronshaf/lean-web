@@ -187,6 +187,8 @@ def «PartitionNumberPattern» : Alg :=
     returns := .listOf (.recordWith [n%"Type", n%"Value"] [.string, .string]),
     body := .steps
       [
+        .let_ 0x01 n%"whole"
+          (.call n%"WithoutNotation" [.var n%"numberFormat", .var n%"x", .lit (.math 0 1)]),
         .let_ 0x01 n%"exponent" (.lit (.math 0 1)),
         .if_ 0x02 (.is (.var n%"x") (.lit (.enum n%"not-a-number")))
           [
@@ -221,6 +223,9 @@ def «PartitionNumberPattern» : Alg :=
                             [
                               .var n%"x",
                               .prim .pow [.lit (.math 10 1), .prim .neg [.var n%"exponent"]]])] [],
+                    .set 0x0502 (.var n%"whole")
+                      (.call n%"WithoutNotation"
+                        [.var n%"numberFormat", .var n%"x", .var n%"exponent"]),
                     .let_ 0x0502 n%"formatNumberResult"
                       (.call n%"FormatNumericToString" [.var n%"numberFormat", .var n%"x"]),
                     .let_ 0x0503 n%"n" (.field (.var n%"formatNumberResult") n%"FormattedString"),
@@ -229,16 +234,18 @@ def «PartitionNumberPattern» : Alg :=
         .let_ 0x06 n%"pattern"
           (.call n%"GetNumberFormatPattern" [.var n%"numberFormat", .var n%"x"]),
         .let_ 0x07 n%"result" (.list []),
-        .let_ 0x08 n%"patternParts" (.call n%"PartitionPattern" [.var n%"pattern"]),
+        .let_ 0x08 n%"patternParts"
+          (.call n%"PatternPartsInLocale"
+            [.var n%"numberFormat", .var n%"pattern", .var n%"whole", .var n%"n", .var n%"exponent"]),
         .forEach 0x09 n%"patternPart" (.var n%"patternParts")
           [
             .let_ 0x0901 n%"p" (.field (.var n%"patternPart") n%"Type"),
-            .if_ 0x0902 (.is (.var n%"p") (.lit (.string u%"literal")))
+            .if_ 0x0902 (.not (.is (.field (.var n%"patternPart") n%"Value") (.lit .undefined)))
               [
                 .act 0x090201 .append
                   [
                     .record n%"Record" [n%"Type", n%"Value"]
-                      [.lit (.string u%"literal"), .field (.var n%"patternPart") n%"Value"],
+                      [.var n%"p", .field (.var n%"patternPart") n%"Value"],
                     .var n%"result"]]
               [
                 .if_ 0x0903 (.is (.var n%"p") (.lit (.string u%"number")))
@@ -466,6 +473,9 @@ def «PartitionNotationSubPattern» : Alg :=
               [
                 .let_ 0x0401 n%"notationSubPattern"
                   (.call n%"GetNotationSubPattern" [.var n%"numberFormat", .var n%"exponent"]),
+                .if_ 0x0401
+                  (.is (.field (.var n%"numberFormat") n%"Notation") (.lit (.string u%"compact")))
+                  [.set 0x040100 (.var n%"notationSubPattern") (.lit (.string u%"{number}"))] [],
                 .let_ 0x0402 n%"patternParts"
                   (.call n%"PartitionPattern" [.var n%"notationSubPattern"]),
                 .forEach 0x0403 n%"patternPart" (.var n%"patternParts")
@@ -656,6 +666,26 @@ def «PartitionNotationSubPattern» : Alg :=
                                                     [
                                                       .var n%"numberFormat",
                                                       .lit (.enum n%"minus sign")]),
+                                                .let_ 0x0403070102 n%"before"
+                                                  (.call n%"NumberSymbol"
+                                                    [
+                                                      .var n%"numberFormat",
+                                                      .lit (.enum n%"mark before the minus sign")]),
+                                                .let_ 0x0403070102 n%"behind"
+                                                  (.call n%"NumberSymbol"
+                                                    [
+                                                      .var n%"numberFormat",
+                                                      .lit (.enum n%"mark behind the minus sign")]),
+                                                .if_ 0x0403070102
+                                                  (.not (.pred .isEmpty [.var n%"before"]))
+                                                  [
+                                                    .act 0x040307010200 .append
+                                                      [
+                                                        .record n%"Record" [n%"Type", n%"Value"]
+                                                          [
+                                                            .lit (.string u%"literal"),
+                                                            .var n%"before"],
+                                                        .var n%"result"]] [],
                                                 .act 0x0403070102 .append
                                                   [
                                                     .record n%"Record" [n%"Type", n%"Value"]
@@ -663,6 +693,16 @@ def «PartitionNotationSubPattern» : Alg :=
                                                         .lit (.string u%"exponentMinusSign"),
                                                         .var n%"minusSignSymbol"],
                                                     .var n%"result"],
+                                                .if_ 0x0403070102
+                                                  (.not (.pred .isEmpty [.var n%"behind"]))
+                                                  [
+                                                    .act 0x040307010200 .append
+                                                      [
+                                                        .record n%"Record" [n%"Type", n%"Value"]
+                                                          [
+                                                            .lit (.string u%"literal"),
+                                                            .var n%"behind"],
+                                                        .var n%"result"]] [],
                                                 .let_ 0x0403070103 n%"exponent"
                                                   (.prim .neg [.var n%"exponent"])] [],
                                             .let_ 0x04030702 n%"exponentResult"
@@ -678,8 +718,11 @@ def «PartitionNotationSubPattern» : Alg :=
                                                 .record n%"Record" [n%"Type", n%"Value"]
                                                   [
                                                     .lit (.string u%"exponentInteger"),
-                                                    .field (.var n%"exponentResult")
-                                                      n%"FormattedString"],
+                                                    .call n%"InNumberingSystem"
+                                                      [
+                                                        .var n%"numberFormat",
+                                                        .field (.var n%"exponentResult")
+                                                          n%"FormattedString"]],
                                                 .var n%"result"]]
                                           [
                                             .let_ 0x04030801 n%"unknown"
@@ -1197,6 +1240,66 @@ def «GetNumberFormatPattern» : Alg :=
                           [.let_ 0x130301 n%"pattern" (.field (.var n%"patterns") n%"zeroPattern")]]]]],
         .return_ 0x14 (.var n%"pattern")] }
 
+def «WithoutNotation» : Alg :=
+  { id := n%"WithoutNotation",
+    clause := n%"sec-getnumberformatpattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"x",
+        type := .either
+          [
+            .kind .mathematicalValue,
+            .lit (.enum n%"positive-infinity"),
+            .lit (.enum n%"negative-infinity"),
+            .lit (.enum n%"not-a-number"),
+            .lit (.enum n%"negative-zero")] },
+      { name := n%"exponent", type := .kind .integer }],
+    returns := .string,
+    body := .steps
+      [
+        .let_ 0x01 n%"sign" (.lit (.string u%"")),
+        .if_ 0x02
+          (.or
+            [
+              .is (.var n%"x") (.lit (.enum n%"negative-zero")),
+              .is (.var n%"x") (.lit (.enum n%"negative-infinity"))])
+          [.set 0x0201 (.var n%"sign") (.lit (.string u%"-"))]
+          [
+            .if_ 0x03
+              (.and
+                [
+                  .not (.is (.var n%"x") (.lit (.enum n%"positive-infinity"))),
+                  .not (.is (.var n%"x") (.lit (.enum n%"not-a-number"))),
+                  .compare .lt (.var n%"x") (.lit (.math 0 1))])
+              [.set 0x0301 (.var n%"sign") (.lit (.string u%"-"))] []],
+        .if_ 0x04
+          (.or
+            [
+              .not (.is (.field (.var n%"numberFormat") n%"Notation") (.lit (.string u%"compact"))),
+              .is (.var n%"exponent") (.lit (.math 0 1))]) [.return_ 0x0400 (.var n%"sign")] [],
+        .return_ 0x05
+          (.prim .stringConcat
+            [
+              .var n%"sign",
+              .field
+                (.call n%"FormatNumericToString"
+                  [
+                    .var n%"numberFormat",
+                    .prim .mul [.var n%"x", .prim .pow [.lit (.math 10 1), .var n%"exponent"]]])
+                n%"FormattedString"])] }
+
+def «PatternPartsInLocale» : Alg :=
+  { id := n%"PatternPartsInLocale",
+    clause := n%"sec-getnumberformatpattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"pattern", type := .string },
+      { name := n%"whole", type := .string },
+      { name := n%"digits", type := .string },
+      { name := n%"exponent", type := .kind .integer }],
+    returns := .listOf (.recordWith [n%"Type", n%"Value"] [.string, .either [.string, .undefined]]),
+    body := .hostDefined }
+
 def «GetNotationSubPattern» : Alg :=
   { id := n%"GetNotationSubPattern",
     clause := n%"sec-getnotationsubpattern",
@@ -1444,11 +1547,15 @@ def «PartitionNumberRangePattern» : Alg :=
         .let_ 0x03 n%"yResult"
           (.call n%"PartitionNumberPattern" [.var n%"numberFormat", .var n%"y"]),
         .if_ 0x04
-          (.is (.call n%"FormatNumeric" [.var n%"numberFormat", .var n%"x"])
-            (.call n%"FormatNumeric" [.var n%"numberFormat", .var n%"y"]))
+          (.is (.call n%"IsOneNumber" [.var n%"numberFormat", .var n%"x", .var n%"y"])
+            (.lit (.bool true)))
           [
             .let_ 0x0401 n%"appxResult"
-              (.call n%"FormatApproximately" [.var n%"numberFormat", .var n%"xResult"]),
+              (.call n%"ApproximationInLocale"
+                [
+                  .var n%"numberFormat",
+                  .call n%"FormatApproximately" [.var n%"numberFormat", .var n%"xResult"],
+                  .call n%"WrittenNumber" [.var n%"numberFormat", .var n%"x"]]),
             .forEach 0x0402 n%"r" (.var n%"appxResult")
               [.set 0x040201 (.field (.var n%"r") n%"Source") (.lit (.string u%"shared"))],
             .return_ 0x0403 (.var n%"appxResult")] [],
@@ -1480,7 +1587,142 @@ def «PartitionNumberRangePattern» : Alg :=
                     .field (.var n%"r") n%"Value",
                     .lit (.string u%"endRange")],
                 .var n%"result"]],
-        .return_ 0x0A (.call n%"CollapseNumberRange" [.var n%"numberFormat", .var n%"result"])] }
+        .return_ 0x0A
+          (.call n%"RangeInLocale"
+            [
+              .var n%"numberFormat",
+              .call n%"CollapseNumberRange" [.var n%"numberFormat", .var n%"result"],
+              .call n%"WrittenNumber" [.var n%"numberFormat", .var n%"x"],
+              .call n%"WrittenNumber" [.var n%"numberFormat", .var n%"y"]])] }
+
+def «WrittenNumber» : Alg :=
+  { id := n%"WrittenNumber",
+    clause := n%"sec-partitionnumberrangepattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"x",
+        type := .either
+          [
+            .kind .mathematicalValue,
+            .lit (.enum n%"positive-infinity"),
+            .lit (.enum n%"negative-infinity"),
+            .lit (.enum n%"not-a-number"),
+            .lit (.enum n%"negative-zero")] }],
+    returns := .recordWith [n%"Whole", n%"Digits", n%"Exponent", n%"Pattern", n%"Parts"]
+      [
+        .string,
+        .string,
+        .kind .integer,
+        .string,
+        .listOf (.recordWith [n%"Type", n%"Value"] [.string, .string])],
+    body := .steps
+      [
+        .let_ 0x01 n%"whole"
+          (.call n%"WithoutNotation" [.var n%"numberFormat", .var n%"x", .lit (.math 0 1)]),
+        .let_ 0x02 n%"exponent" (.lit (.math 0 1)),
+        .let_ 0x03 n%"rounded" (.var n%"x"),
+        .if_ 0x04
+          (.or
+            [
+              .is (.var n%"x") (.lit (.enum n%"positive-infinity")),
+              .is (.var n%"x") (.lit (.enum n%"negative-infinity"))])
+          [
+            .let_ 0x0401 n%"n"
+              (.call n%"NumberSymbol" [.var n%"numberFormat", .lit (.enum n%"positive-infinity")])]
+          [
+            .if_ 0x0501 (.not (.is (.var n%"x") (.lit (.enum n%"negative-zero"))))
+              [
+                .if_ 0x050101
+                  (.is (.field (.var n%"numberFormat") n%"Style") (.lit (.string u%"percent")))
+                  [.set 0x05010100 (.var n%"x") (.prim .mul [.lit (.math 100 1), .var n%"x"])] [],
+                .set 0x050102 (.var n%"exponent")
+                  (.call n%"ComputeExponent" [.var n%"numberFormat", .var n%"x"]),
+                .set 0x050103 (.var n%"x")
+                  (.prim .mul
+                    [.var n%"x", .prim .pow [.lit (.math 10 1), .prim .neg [.var n%"exponent"]]])]
+              [],
+            .set 0x0502 (.var n%"whole")
+              (.call n%"WithoutNotation" [.var n%"numberFormat", .var n%"x", .var n%"exponent"]),
+            .let_ 0x0503 n%"formatNumberResult"
+              (.call n%"FormatNumericToString" [.var n%"numberFormat", .var n%"x"]),
+            .let_ 0x0504 n%"n" (.field (.var n%"formatNumberResult") n%"FormattedString"),
+            .set 0x0505 (.var n%"rounded") (.field (.var n%"formatNumberResult") n%"RoundedNumber")],
+        .return_ 0x06
+          (.record n%"Record" [n%"Whole", n%"Digits", n%"Exponent", n%"Pattern", n%"Parts"]
+            [
+              .var n%"whole",
+              .var n%"n",
+              .var n%"exponent",
+              .call n%"GetNumberFormatPattern" [.var n%"numberFormat", .var n%"rounded"],
+              .call n%"PartitionNotationSubPattern"
+                [.var n%"numberFormat", .var n%"x", .var n%"n", .var n%"exponent"]])] }
+
+def «ApproximationInLocale» : Alg :=
+  { id := n%"ApproximationInLocale",
+    clause := n%"sec-partitionnumberrangepattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"parts", type := .listOf (.kind .record) },
+      { name := n%"number", type := .kind .record }],
+    returns := .listOf (.recordWith [n%"Type", n%"Value"] [.string, .string]),
+    body := .hostDefined }
+
+def «RangeInLocale» : Alg :=
+  { id := n%"RangeInLocale",
+    clause := n%"sec-partitionnumberrangepattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"parts", type := .listOf (.kind .record) },
+      { name := n%"first", type := .kind .record },
+      { name := n%"last", type := .kind .record }],
+    returns := .listOf (.recordWith [n%"Type", n%"Value", n%"Source"] [.string, .string, .string]),
+    body := .hostDefined }
+
+def «IsOneNumber» : Alg :=
+  { id := n%"IsOneNumber",
+    clause := n%"sec-partitionnumberrangepattern",
+    params := [
+      { name := n%"numberFormat", type := .withSlot n%"InitializedNumberFormat" },
+      { name := n%"x",
+        type := .either
+          [
+            .kind .mathematicalValue,
+            .lit (.enum n%"positive-infinity"),
+            .lit (.enum n%"negative-infinity"),
+            .lit (.enum n%"not-a-number"),
+            .lit (.enum n%"negative-zero")] },
+      { name := n%"y",
+        type := .either
+          [
+            .kind .mathematicalValue,
+            .lit (.enum n%"positive-infinity"),
+            .lit (.enum n%"negative-infinity"),
+            .lit (.enum n%"not-a-number"),
+            .lit (.enum n%"negative-zero")] }],
+    returns := .boolean,
+    body := .steps
+      [
+        .let_ 0x01 n%"first" (.call n%"WrittenNumber" [.var n%"numberFormat", .var n%"x"]),
+        .let_ 0x02 n%"last" (.call n%"WrittenNumber" [.var n%"numberFormat", .var n%"y"]),
+        .if_ 0x03
+          (.or
+            [
+              .not (.is (.field (.var n%"first") n%"Pattern") (.field (.var n%"last") n%"Pattern")),
+              .not (.is (.field (.var n%"first") n%"Digits") (.field (.var n%"last") n%"Digits")),
+              .not
+                (.is (.field (.var n%"first") n%"Exponent") (.field (.var n%"last") n%"Exponent"))])
+          [.return_ 0x0300 (.lit (.bool false))] [],
+        .if_ 0x04
+          (.and
+            [
+              .isOneOf (.var n%"x") [.lit (.math 0 1), .lit (.enum n%"negative-zero")],
+              .isOneOf (.var n%"y") [.lit (.math 0 1), .lit (.enum n%"negative-zero")]])
+          [.return_ 0x0400 (.lit (.bool true))] [],
+        .if_ 0x05
+          (.is (.call n%"WithoutNotation" [.var n%"numberFormat", .var n%"x", .lit (.math 0 1)])
+            (.call n%"WithoutNotation" [.var n%"numberFormat", .var n%"y", .lit (.math 0 1)]))
+          [.return_ 0x0500 (.lit (.bool true))] [],
+        .return_ 0x06 (.lit (.bool false))] }
 
 set_option exponentiation.threshold 16777216 in
 def «FormatApproximately» : Alg :=

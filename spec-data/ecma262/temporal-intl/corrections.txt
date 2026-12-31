@@ -136,6 +136,13 @@ correction intl-range-of-equal-digits
 
 correction intl-hour-of-a-cycle
   in sec-createdatetimeformat CreateDateTimeFormat
+  step 43.5 #889f2f0e7bc85f13
+  becomes
+    let bestFormat = DateTimeStyleFormat(dateStyle, timeStyle, styles)
+    if hc is one of ("h11", "h12") and #hasFieldNamed(bestFormat, "FormatOfTwelveHours") then set bestFormat = #fieldNamed(bestFormat, "FormatOfTwelveHours")
+
+correction intl-hour-of-a-cycle
+  in sec-createdatetimeformat CreateDateTimeFormat
   step 45 #31bef43951bf63df
   becomes
     set dateTimeFormat.[[DateTimeFormat]] = bestFormat

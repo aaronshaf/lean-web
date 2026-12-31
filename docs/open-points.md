@@ -142,7 +142,7 @@ By the ids of the sections of the proposal, too.
 
 ## ECMA-402
 
-By the sections of its 13th edition. What an answer has to be like is `Intl.Lawful` in `lean/Intl/Laws.lean`. All three engines take the data of the locales from ICU, which has it from Unicode's CLDR. No profile has an answer yet: a run stops there and says what was asked.
+By the sections of its 13th edition. What an answer has to be like is `Intl.Lawful` in `lean/Intl/Laws.lean`, and `Intl.Implementation.is_lawful` says it of the data of the locales here when they pass, which `cargo xtask conformance locales` looks at. It says nothing about the texts that a run writes. All three engines take the data of the locales from ICU, which has it from Unicode's CLDR. Here the answers come from the same data, read as UTS #35 says (`Intl.Implementation`): a run of an engine's profile has CLDR 48.2, which the engines have, and one of test262's the latest. Only `Intl.Collator` has no answer yet: a run stops there and says what was asked.
 
 | Section | What the text leaves open | All three engines | Run |
 |---|---|---|---|
@@ -160,7 +160,7 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 | §13.2.3 | The separators of hours, minutes and seconds, and how many digits an hour has | CLDR's | profile |
 | §14.2.3, §14.5.2 | The patterns of lists, and which one is taken | CLDR's, with the two rules of ICU for Spanish and Hebrew | profile |
 | §15.5.9, §15.5.11, §15.5.13, §15.5.14, §15.5.17 | What is in use in a region: calendars, hour cycles, time zones; the direction of a script; the week | CLDR's (UTS #35, Parts 1 and 4) | profile |
-| §16.2.3, §16.4, §16.5.1, §16.5.5, §16.5.6, §16.5.14 | The patterns, symbols and names in a number, the digits of a currency, where groups are separated, and the steps of the compact notation | CLDR's | profile |
+| §16.2.3, §16.4, §16.5.1, §16.5.4, §16.5.5, §16.5.14 | The patterns, symbols and names in a number, the digits of a currency, where groups are separated, and the steps of the compact notation | CLDR's | profile |
 | §16.5.20, §16.5.21 | How a number that is only near is marked, and what is left out of a range | ICU's | profile |
 | §17.5.1, §17.5.3 | The plural category of a number and of a range | CLDR's rules (UTS #35 Part 3) | profile |
 | §18.2.3 | The patterns of relative times | CLDR's | profile |
@@ -356,7 +356,7 @@ Where UTS #35 leaves something to an implementation, or gives a rule that the da
 | `#Likely_Subtags`, an identifier that begins with `und` | It may be left as it is | All three take what is likely for it (*seen*) | `Intl.Locale.addLikely` takes it |
 | `#Attribute_draft`, which values are taken that nobody has confirmed, or only some | That is the implementation's | Those of ICU's data: `approved` and `contributed` | The same (`Intl.Data.Draft.isTaken`) |
 | `#locale_display_name_algorithm`, a code without a name in the name of a language | There is a pattern for it, "Region: XQ" | V8 writes the code alone, "English (XQ)", and the two others give back the identifier (*seen*) | `Intl.Names.View.language?` gives no name, and then `of` gives back the identifier, or *undefined* (ECMA-402 §12.3.2) |
-| `#Collapsing_Number_Ranges`, `#Range_Pattern_Processing`, how much is left out of a range, and whether a space is put around its sign | It recommends one way for each, and leaves them open | ICU's | As recommended (`Intl.Numbers.collapse`, `View.rangePattern`) |
+| `#Collapsing_Number_Ranges`, `#Range_Pattern_Processing`, how much is left out of a range, and whether a space is put around its sign | It recommends one way for each, and leaves them open | ICU's | ICU's (`Intl.Numbers.View.range?`, `Intl.Numbers.View.rangeSign`): a compact form of more than one character is left out, too, which the text advises against, and so two ranges can have one text (`docs/spec-issues/intl-ambiguous-ranges.md`) |
 
 ## Unicode Collation Algorithm
 

@@ -25,6 +25,7 @@ These places say something that the grammar, the algorithm, an example or the lo
 | Part 2, `#Compound_Units`, the units behind a power and a prefix | They get the first form that the data derive (`power0`, `prefix0`), "3 square furlong" | The first is that of the power itself, by the remarks beside the data, and the unit has the second one, that of the whole, "3 square furlongs", as ICU writes it |
 | Part 2, `#Display_Name_Elements`, the example for `zh_Hant_CN_co_pinyin_cu_USD`, and the table of `#locale_display_name_algorithm` | "Currency: USD", and "Calendar: islamic-civil" | The data of the same version have a symbol for the first, which their test file expects, and a name for the second |
 | Part 3, `#Plural_rules_syntax`: `sampleValue` | An exponent of two digits at least | The data and the examples have one |
+| Part 1, `#Lateral_Inheritance`, the table for the names of currencies | A locale is looked at for the category, for `other` and for no count, before its parent | The steps of Part 3, `#heading-330`, go through all parents for each of the three. All engines do so: `1,00 russisk rubel` in Nynorsk, whose own name for it has no count |
 | Part 3, `#Relations`, the fourth step | What is taken away from a number is the quotient, and not the quotient times the divisor | A remainder, as the sentence below the table has it |
 | Part 3, `#Relations`, the third step | `within` turns the answer around for every number with a fraction, also for one that is in no range | With `within` such a number is in a range when it is between its ends (`#Operands`) |
 | Part 3, `#RBNF_Syntax_Rule_Set`, the substitutions of a rule for fractions | A numerator is written with one sign, `<<` or `<%name<` | Nine rules of the data, those for fractions in Polish, end it with `<<` behind a name: then the zeros in front of the numerator are written, too, as the test files of CLDR have it |
@@ -41,10 +42,11 @@ print(Intl.getCanonicalLocales(["en-t-d0-true", "en-u-kn-true", "en-t-de-k0-wind
 const zone = (locale, timeZone, timeZoneName) => new Intl.DateTimeFormat(locale, { timeZone, timeZoneName }).formatToParts(0).find((p) => p.type === "timeZoneName").value;
 print(zone("en", "Etc/GMT+5", "long"), zone("en", "Etc/GMT+5", "short"));
 print(new Intl.PluralRules("fr").select(1.5), new Intl.PluralRules("ru").select(21), new Intl.PluralRules("lt").select(1.1));
+print(new Intl.NumberFormat("nn", { style: "currency", currency: "RUB", currencyDisplay: "name" }).format(1));
 ```
 
 **What the transcription does.** The six productions of Parts 1 and 3 are generated as the last column says; `spec-data/uts35/49/grammars.txt` has them, and `spec-data/uts35/48/grammars.txt` the same for revision 76. Those of Part 2 are not generated, for ECMA-402 has a list of units (spec 017 DEC-4), and the rows about the best locale and about units behind a power are read and not run for the same reason. `true` stays in a key of `-t-` (`Intl.Locale.Extension.canonicalSyntax`). A remainder is a remainder, and `within` holds between the ends of a range (`Intl.Numbers.relationHolds`). `zzzz` has the long offset (`Intl.Dates.zoneText`). `Unicode.Collation.listsAndStrings` has the example of Part 5 with `ay` in the place of `az`. The others are places that no run asks for.
 
-**What engines do.** All three print `en-t-d0-true,en-u-kn,en-t-de-k0-windows`, `GMT-05:00 GMT-5` and `one one many`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. The example of Part 5 has no program, for ECMA-402 takes no rules.
+**What engines do.** All three print `en-t-d0-true,en-u-kn,en-t-de-k0-windows`, `GMT-05:00 GMT-5`, `one one many` and `1,00 russisk rubel`: Node 26.15.1 (V8 14.6), SpiderMonkey 162.0.2 and JavaScriptCore 331672 were run. The example of Part 5 has no program, for ECMA-402 takes no rules.
 
 **Known elsewhere.** We found nothing about them, with a search by keyword on Dec 30 2026.

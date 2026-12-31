@@ -38,18 +38,18 @@ def Kind.isOfDate (k : Kind) : Bool := [.era, .year, .quarter, .month, .week, .d
 /-- What a letter of a pattern stands for. -/
 def kindOf (letter : Char) : Option Kind :=
   if letter == 'G' then some .era
-  else if "yYuUr".contains letter then some .year
-  else if "Qq".contains letter then some .quarter
-  else if "ML".contains letter then some .month
-  else if "wW".contains letter then some .week
-  else if "dDFg".contains letter then some .day
-  else if "Eec".contains letter then some .weekday
-  else if "abB".contains letter then some .period
-  else if "hHKkjJC".contains letter then some .hour
+  else if "yYuUr".toList.contains letter then some .year
+  else if "Qq".toList.contains letter then some .quarter
+  else if "ML".toList.contains letter then some .month
+  else if "wW".toList.contains letter then some .week
+  else if "dDFg".toList.contains letter then some .day
+  else if "Eec".toList.contains letter then some .weekday
+  else if "abB".toList.contains letter then some .period
+  else if "hHKkjJC".toList.contains letter then some .hour
   else if letter == 'm' then some .minute
-  else if "sA".contains letter then some .second
+  else if "sA".toList.contains letter then some .second
   else if letter == 'S' then some .fraction
-  else if "zZOvVXx".contains letter then some .zone
+  else if "zZOvVXx".toList.contains letter then some .zone
   else none
 
 /-- A field: a letter, so many times. -/
@@ -64,7 +64,7 @@ def Field.isKind (f : Field) (k : Kind) : Bool := f.kind == some k
 
 /-- Whether a field is a number, and not a word. -/
 def Field.isNumber (f : Field) : Bool :=
-  if "MLQqec".contains f.letter then f.length ≤ 2 else !"GUEabBzZOvVXx".contains f.letter
+  if "MLQqec".toList.contains f.letter then f.length ≤ 2 else !"GUEabBzZOvVXx".toList.contains f.letter
 
 /-- A part of a pattern: a field, or a text that stands for itself. -/
 inductive Item where
@@ -104,7 +104,7 @@ def Field.toString (f : Field) : String := String.ofList (List.replicate f.lengt
 /-- The items as a pattern again. -/
 def writePattern (items : List Item) : String := String.join (items.map fun
   | .field f => f.toString
-  | .literal t => if t.toList.any fun c => c.isAlpha || c == '\'' then "'" ++ t.replace "'" "''" ++ "'" else t)
+  | .literal t => if t.toList.any fun c => c.isAlpha || c == '\'' then "'" ++ replaceAll t "'" "''" ++ "'" else t)
 
 /-! ## How far two fields are from each other
 
@@ -121,9 +121,9 @@ def widthOfWord (length : Nat) : Nat :=
 
 /-- The letters of one kind by how much they differ from the first. Hours up to 12 and up to 24 differ the most. -/
 def variant (letter : Char) : Nat :=
-  if "YqLebKgZOVXx".contains letter then 1
-  else if "ucv".contains letter then 2
-  else if "rB".contains letter then 3
+  if "YqLebKgZOVXx".toList.contains letter then 1
+  else if "ucv".toList.contains letter then 2
+  else if "rB".toList.contains letter then 3
   else if letter == 'H' then 10
   else if letter == 'k' then 11
   else 0

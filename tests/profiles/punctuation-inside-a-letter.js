@@ -1,6 +1,6 @@
 // not yet: v8, spidermonkey, javascriptcore
 // With `ignorePunctuation`, strings that differ in their punctuation alone are equal by ECMA-402 §10.3.3.2. In all three engines punctuation is ignored after
-// the letters are found: it still parts two characters that are one letter of the language, and a letter from its accent. The profile of test262 has no `Intl`.
+// the letters are found: it still parts two characters that are one letter of the language, and a letter from its accent. The profile of test262 has no `Intl.Collator` yet.
 const compare = (locale, a, b) => new Intl.Collator(locale, { ignorePunctuation: true }).compare(a, b);
 for (const locale of ['en', 'cs', 'sk']) log(locale, compare(locale, 'c-h', 'ch'));
 log(compare('en', 'a-\u0301', 'a\u0301'), compare('en', 'a\u0301-', 'a\u0301'));
@@ -13,5 +13,5 @@ log(compare('en', 'a\u00B7a', 'aa'), compare('en', 'l\u00B7l', 'll'));
 -1 0
 0 1
 test262:
-throws ReferenceError
+stops: unsupported: %Intl.Collator%.[[SortLocaleData]]
 */

@@ -8,7 +8,7 @@ import Run.Later
 `gives_compared` and `answers_are_the_steps` speak of programs that have some algorithms as ES2026 has them, and lowering goes by the names of these
 algorithms alone. Annex B or a later text can amend one, and a host brings algorithms of its own. So here each program is looked at that the runner makes, as it is
 linked and lowered: a text that changes one of these algorithms does not build until something is proved of the new one. The kernel takes seven seconds for each program, so what is proved of them is
-in `ShortcutsEs2026Test`, `ShortcutsAnnexBTest` and `ShortcutsLaterTest`, and `ShortcutsRunTest` has what follows from these for all that runs.
+in `ShortcutsEs2026Test`, `ShortcutsAnnexBTest`, `ShortcutsLaterTest` and `ShortcutsIntlTest`, and `ShortcutsRunTest` has what follows from these for all that runs.
 -/
 
 namespace Run.ShortcutsTest

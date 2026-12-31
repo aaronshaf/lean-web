@@ -52,21 +52,28 @@ def keyOf (id : Locale.Id) (key : String) : Option String :=
     | .unicode _ fields => fields.lookup key
     | _ => none
 
-/-- The region that a key of an identifier says, `rg` or `sd`, where its value is a subdivision that there is and that the key can have; `gbsct` is in GB. -/
+/-- The region that a key of an identifier says, `rg` or `sd`, where its value is a subdivision that there is and that the key can have; `gbsct` is in GB. ICU takes the first two letters of any value of three to six
+characters, as long as there is such a region. -/
 def regionOfKey (I : Locales) (id : Locale.Id) (key : String) : Option String := do
   let value ← keyOf id key
-  if (← I.subdivision value).fits key then some (regionOfSubdivision value) else none
+  if I.asIcu then
+    let region := ((value.take 2).toString).toUpper
+    if 3 ≤ value.length && value.length ≤ 6 && I.hasRegion region then some region else none
+  else if (← I.subdivision value).fits key then some (regionOfSubdivision value) else none
 
 /-- The region of an identifier for what belongs to a region: `-u-rg-` first, then its own, that of `-u-sd-`, and the likely one (`#First_Day_Overrides`); the world, 001, for one that has none. -/
 def regionOf (I : Locales) (id : Locale.Id) : String :=
   let own := regionOfKey I id "rg" <|> id.language.region <|> regionOfKey I id "sd" <|> (Locale.addLikely I.aliases.likely id.language).bind (·.region)
   (own.getD "001").map Char.toUpper
 
-/-- The hour cycles that are common for a locale, by preference (`#Time_Data`): those of its language in its region, `fr_CA`, or else those of the region, or of the world. The preferred one comes first, for the
-list of all that are in use can begin with one that has periods of the day, as in CD, `hB H`. -/
+/-- The hour cycles that are common in a region, a territory or a locale, by preference. The preferred one comes first, for the list of all that are in use can begin with one that has periods of the day, as in
+CD, `hB H`. -/
+def cyclesIn? (r : Release) (region : String) : Option (List String) :=
+  (hourCycles? r region).map fun all => ((preferredCycle? r region).toList ++ all).eraseDups
+
+/-- The hour cycles that are common for a locale, by preference (`#Time_Data`): those of its language in its region, `fr_CA`, or else those of the region, or of the world. -/
 def cyclesOf (I : Locales) (id : Locale.Id) : List String :=
-  let own (region : String) : Option (List String) := (hourCycles? I.data region).map fun all => ((preferredCycle? I.data region).toList ++ all).eraseDups
-  ((Data.regionChain I.aliases.likely id.language (some (regionOf I id))).findSome? own).getD []
+  ((Data.regionChain I.aliases.likely id.language (some (regionOf I id))).findSome? (cyclesIn? I.data)).getD []
 
 /-- The days of a week in the order of ISO 8601. -/
 def days : List String := ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -82,12 +89,28 @@ def weekValue? (r : Release) (element attribute_ region : String) : Option Strin
 /-- The first day of a week in a region. -/
 def firstDay? (r : Release) (region : String) : Option Nat := (weekValue? r "firstDay" "day" region).bind dayNumber?
 
+theorem dayNumber_mem {day : String} {n : Nat} (h : dayNumber? day = some n) : n ∈ List.range' 1 7 := by
+  unfold dayNumber? at h
+  obtain ⟨i, hi, rfl⟩ := Option.map_eq_some_iff.1 h
+  obtain ⟨hl, -⟩ := List.idxOf?_eq_some_iff.1 hi
+  have : i < 7 := hl
+  rw [List.mem_range'_1]
+  omega
+
+/-- The days from one to another one, by the calendar of ISO 8601. -/
+def daysFrom (first last : Nat) : List Nat := (List.range' 1 7).filter fun day => (day + 7 - first) % 7 ≤ (last + 7 - first) % 7
+
+theorem mem_daysFrom {first last : Nat} (h : first ∈ List.range' 1 7) : first ∈ daysFrom first last := by
+  unfold daysFrom
+  refine List.mem_filter.2 ⟨h, ?_⟩
+  have : first + 7 - first = 7 := by omega
+  simp [this]
+
 /-- The days of a weekend in a region: from the one where it begins to the one where it ends. -/
 def weekend? (r : Release) (region : String) : Option (List Nat) := do
   let first ← (weekValue? r "weekendStart" "day" region).bind dayNumber?
   let last ← (weekValue? r "weekendEnd" "day" region).bind dayNumber?
-  -- 7 - first + last days later, at most a week
-  some (((List.range ((last + 7 - first) % 7 + 1)).map fun i => (first - 1 + i) % 7 + 1).mergeSort (· ≤ ·))
+  some (daysFrom first last)
 
 /-- How many days of a new year or a new month its first week has at least. -/
 def minDays (r : Release) (region : String) : Nat := (((weekValue? r "minDays" "count" region).bind (·.toNat?))).getD 1
@@ -100,6 +123,18 @@ def weekNumber (first least dayOf weekday : Nat) : Nat :=
   let before := (start + 7 - first % 7) % 7
   (dayOf - 1 + before) / 7 + if least ≤ 7 - before then 1 else 0
 
+/-- spec 017 FR4 (ECMA-402 §15.5.17): a weekend has a day or more, in the order of ISO 8601, whatever the data say. -/
+theorem weekend_ne_nil {r : Release} {region : String} {days : List Nat} (h : weekend? r region = some days) : days ≠ [] := by
+  simp only [weekend?, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
+  obtain ⟨first, ⟨_, _, hf⟩, last, _, rfl⟩ := h
+  exact List.ne_nil_of_mem (mem_daysFrom (dayNumber_mem hf))
+
+/-- spec 017 FR4 (ECMA-402 §15.5.17): and its days stand in that order. -/
+theorem weekend_sublist {r : Release} {region : String} {days : List Nat} (h : weekend? r region = some days) : days.Sublist (List.range' 1 7) := by
+  simp only [weekend?, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.some.injEq] at h
+  obtain ⟨first, _, last, _, rfl⟩ := h
+  exact List.filter_sublist
+
 /-- The size of paper in a region (`#Measurement_System_Data`): the first entry that has it, or that of the world. -/
 def paperSize? (r : Release) (region : String) : Option String :=
   let own := supplemental r ["measurementData", "paperSize"]
@@ -111,9 +146,30 @@ def firstDayOf (I : Locales) (id : Locale.Id) : Option Nat :=
   (keyOf id "fw").bind dayNumber? <|>
     if (regionOfKey I id "rg").isNone && keyOf id "ca" == some "iso8601" then some 1 else firstDay? I.data (regionOf I id)
 
-/-- Whether a script is written from right to left (`scriptMetadata.txt`, field 6); `none` for a script that is not there. -/
+/-- spec 017 FR4 (ECMA-402 §15.5.17): a week begins on one of its days. -/
+theorem firstDayOf_mem {I : Locales} {id : Locale.Id} {day : Nat} (h : firstDayOf I id = some day) : day ∈ List.range' 1 7 := by
+  unfold firstDayOf at h
+  cases e : (keyOf id "fw").bind dayNumber? with
+  | some first =>
+    obtain ⟨_, _, hd⟩ := Option.bind_eq_some_iff.1 e
+    rw [e] at h
+    cases h
+    exact dayNumber_mem hd
+  | none =>
+    rw [e] at h
+    change (if _ then some 1 else firstDay? I.data (regionOf I id)) = some day at h
+    split at h
+    · cases h
+      decide
+    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h
+      exact dayNumber_mem h
+
+/-- Whether a script is written from right to left (`scriptMetadata.txt`, field 6); `none` for a script that is not there, or of which the file does not know it, as `Zyyy`, the one of what many scripts share. -/
 def isRightToLeft? (r : Release) (script : String) : Option Bool :=
-  (((r.root "properties/scriptMetadata").all "entry").find? fun e => e.attribute? "0" == some script).map fun e => e.attribute? "6" == some "YES"
+  match (((r.root "properties/scriptMetadata").all "entry").find? fun e => e.attribute? "0" == some script).bind (·.attribute? "6") with
+  | some "YES" => some true
+  | some "NO" => some false
+  | _ => none
 
 /-- How the characters of a line follow each other, or the lines of a page (`#Layout_Elements`). -/
 inductive Direction where

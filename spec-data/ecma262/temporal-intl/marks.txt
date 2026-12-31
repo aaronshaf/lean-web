@@ -18,23 +18,23 @@ sec-intl.datetimeformat-internal-slots/prose-1 reader
 sec-intl.datetimeformat-internal-slots/prose-10 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
 sec-intl.datetimeformat-internal-slots/prose-11 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
 sec-intl.datetimeformat-internal-slots/prose-12 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-13 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-14 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-15 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-2 Intl.Answers.data, Intl.Lawful.date_time_data
-sec-intl.datetimeformat-internal-slots/prose-3 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-4 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-5 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/prose-7 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/prose-13 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-14 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-15 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-2 Intl.Behaviour.data, Intl.Lawful.date_time_data
+sec-intl.datetimeformat-internal-slots/prose-3 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-4 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-5 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
+sec-intl.datetimeformat-internal-slots/prose-7 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
 sec-intl.datetimeformat-internal-slots/prose-8 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
 sec-intl.datetimeformat-internal-slots/prose-9 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
-sec-intl.datetimeformat-internal-slots/requirement-1 Intl.isListOfTypes, Intl.Lawful.locale_data
-sec-intl.datetimeformat-internal-slots/requirement-2 Intl.isListOfTypes, Intl.Lawful.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-1 Intl.isListOfTypes, Intl.LawfulService.locale_data
+sec-intl.datetimeformat-internal-slots/requirement-2 Intl.isListOfTypes, Intl.LawfulService.locale_data
 sec-intl.datetimeformat-internal-slots/requirement-3 Intl.Lawful.date_time_data
 sec-intl.datetimeformat-internal-slots/requirement-4 Intl.Lawful.date_time_data
 sec-intl.datetimeformat-internal-slots/requirement-5 Intl.Lawful.date_time_data
-sec-intl.datetimeformat-internal-slots/requirement-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats
+sec-intl.datetimeformat-internal-slots/requirement-6 Intl.isListOfFormats, Intl.subsets, Intl.Lawful.formats; issue intl-data-of-a-locale
 sec-intl.datetimeformat-internal-slots/requirement-7 Intl.isStyles, Intl.Lawful.date_time_styles
 sec-intl.datetimeformat.prototype.formatRange/prose-1 head
 sec-partitiondatetimepattern/prose-2 steps
