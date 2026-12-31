@@ -13,12 +13,16 @@ use crate::lean::literal;
 use crate::program::alg_id;
 use crate::term::{Line, SEVERAL, Term};
 
+/// What steps can say of a table or a clause that stands in the Lean as its value, so there is no primitive for it.
+pub const WRITTEN_OUT: &[&str] =
+    &["tableRows", "tableColumn", "recordOfColumn", "recordOfAll", "anonymousFunction"];
+
 #[derive(Default)]
 pub struct Constants {
     /// Each constant with its value, a number that is written out.
     values: BTreeMap<String, Term>,
-    /// The cells of each column, by the id of the table and the number that the column has in the text (`columns`).
-    columns: BTreeMap<(String, usize), Vec<Term>>,
+    /// The columns of each table, by its id: what each is called (`columns`), and its cells.
+    columns: BTreeMap<String, Vec<(String, Vec<Term>)>>,
     /// The fields of each Record that a table lists.
     fields: BTreeMap<String, Vec<Term>>,
     /// The steps that create a function of each kind that has no name of its own, by the clause that says what it does.
@@ -120,11 +124,12 @@ impl Constants {
             }
         }
         for item in parts.iter().flat_map(|part| &part.clauses).flat_map(|clause| &clause.items) {
-            for (i, number) in item.table().into_iter().flat_map(|t| t.columns.iter().enumerate()) {
-                let table = item.table().expect("just seen");
-                let cells = table.rows.iter().map(|row| out.cell(&row.parts()[i])).collect::<Result<_>>()?;
-                let number = number.parse().with_context(|| format!("a column of {}", table.id))?;
-                out.columns.insert((table.id.clone(), number), cells);
+            if let Some(table) = item.table() {
+                let cells =
+                    |i: usize| table.rows.iter().map(|row| out.cell(&row.parts()[i])).collect::<Result<_>>();
+                let columns = table.columns.iter().enumerate().map(|(i, name)| Ok((name.clone(), cells(i)?)));
+                let columns = columns.collect::<Result<_>>()?;
+                out.columns.insert(table.id.clone(), columns);
             }
             if let Item::Members(Members { kind: "fields", of, all, .. }) = item {
                 let names = all.iter().map(|member| member.parts()[0].parts()[0].clone());
@@ -219,7 +224,7 @@ impl Constants {
     /// Whether the text has this table.
     fn has_table(&self, table: &Term) -> bool {
         let table = named(table);
-        self.columns.range((table.clone(), 0)..).next().is_some_and(|((of, _), _)| *of == table)
+        self.columns.get(&table).is_some_and(|columns| !columns.is_empty())
     }
 
     /// The value of the constant that `term` names.
@@ -348,23 +353,20 @@ impl Constants {
         }
     }
 
-    /// The rows of a table: the number of each column that is looked at, with the cell.
+    /// The rows of a table: what each column that is looked at is called, with the cell.
     fn rows(&self, table: &Term) -> Result<Vec<Vec<(String, Term)>>> {
         let table = named(table);
-        let of_table = self.columns.range((table.clone(), 0)..).take_while(|((of, _), _)| *of == table);
-        let columns: Vec<(usize, &Vec<Term>)> =
-            of_table.map(|((_, number), cells)| (*number, cells)).collect();
-        let height = columns.first().with_context(|| format!("no columns of {table} have a name"))?.1.len();
-        let row =
-            |i: usize| columns.iter().map(|(number, cells)| (number.to_string(), cells[i].clone())).collect();
-        Ok((0..height).map(row).collect())
+        let columns = self.columns.get(&table).filter(|columns| !columns.is_empty());
+        let columns = columns.with_context(|| format!("no columns of {table} have a name"))?;
+        let row = |i: usize| columns.iter().map(|(name, cells)| (name.clone(), cells[i].clone())).collect();
+        Ok((0..columns[0].1.len()).map(row).collect())
     }
 
-    /// The cells of a column that a step names by its number.
+    /// The cells of a column that a step names.
     fn column(&self, table: &Term, column: &Term) -> Result<&Vec<Term>> {
-        let number = named(column).parse().with_context(|| format!("no number: {column:?}"))?;
-        let cells = self.columns.get(&(named(table), number));
-        cells.with_context(|| format!("{} has no column {number} to look up", named(table)))
+        let (table, name) = (named(table), named(column));
+        let own = self.columns.get(&table).and_then(|own| own.iter().find(|(own, _)| *own == name));
+        own.map(|(_, cells)| cells).with_context(|| format!("{table} has no column {name} to look up"))
     }
 
     /// The value of a cell that a table calculates: `3.6 × 10<sup>12</sup>`. One that calculates with an alias of the steps is as it is.

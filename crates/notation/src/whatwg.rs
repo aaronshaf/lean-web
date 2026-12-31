@@ -439,7 +439,7 @@ fn without_code_marks(text: &str) -> String {
         let inside = &rest[start + open.len_utf8()..end];
         let plain: String = inside.chars().filter(|c| !LINK.contains(c)).collect();
         let name = plain.strip_prefix("[[").and_then(|rest| rest.strip_suffix("]]"));
-        let is_slot = name.is_some_and(|name| !name.is_empty() && !name.contains(['[', ']', ' ', '.']));
+        let is_slot = name.is_some_and(|name| !name.is_empty() && !name.contains(['[', ']', '.', '`']));
         let value = plain.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'));
         let is_value = value.is_some_and(|value| !value.contains('"'));
         out.push_str(&rest[..start]);
@@ -476,6 +476,10 @@ pub fn alias(text: &str) -> String {
     // `2dTransform`: a name does not start with a digit.
     if out.starts_with(|c: char| c.is_ascii_digit()) {
         out.insert_str(0, "the");
+    }
+    // “Called on: `GPUBuffer` _this_” (WebGPU §5.2): the object that a member is asked of.
+    if out == "this" {
+        return "thisObject".to_string();
     }
     // The notation keeps these words for itself.
     if matches!(out.as_str(), "is" | "this" | "not" | "if" | "new" | "null" | "true" | "false" | "undefined")
@@ -757,7 +761,8 @@ fn split_inline(text: &Text) -> Option<(Text, Text)> {
         match c {
             '(' | '[' | '{' => depth += 1,
             ')' | ']' | '}' => depth -= 1,
-            ':' if depth == 0 && text[i + 1..].starts_with(' ') => {
+            // “For each _x_ in _xs_, if: ↪”: the cases under it are the steps of the loop, and nothing stands behind the colon.
+            ':' if depth == 0 && text[i + 1..].starts_with(' ') && text[i + 1..].trim() != cases::GOES_ON => {
                 return Some((text.slice(0, i + 1), text.slice(i + 1, text.len()).trimmed().capital()));
             }
             _ => {}
@@ -1405,6 +1410,18 @@ fn rows(table: &Element) -> Vec<Text> {
 
 /// The rows, each with whether its only cell is a heading over all columns.
 fn rows_of(table: &Element) -> Vec<(bool, Text)> {
+    let line = |Row { is_heading, is_title, cells }: Row| {
+        let mark = if is_heading { HEADING } else { CELL };
+        (
+            is_title,
+            Text::of(&[&mark, &" ", &Text::join(&cells, &format!(" {mark} ")), &" ", &mark]).into_published(),
+        )
+    };
+    cells_of(table).into_iter().map(line).collect()
+}
+
+/// The rows with their cells.
+fn cells_of(table: &Element) -> Vec<Row> {
     fn all<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
         for node in &element.children {
             match node {
@@ -1460,18 +1477,14 @@ fn rows_of(table: &Element) -> Vec<(bool, Text)> {
         out.push((is_heading, is_heading && is_alone && cells.len() > 1, cells));
     }
     let width = out.iter().map(|(.., cells)| cells.len()).max().unwrap_or(0);
-    let line = |(is_heading, is_title, mut cells): (bool, bool, Vec<Text>)| {
+    let row = |(is_heading, is_title, mut cells): (bool, bool, Vec<Text>)| {
         let is_title = is_title && cells.len() == width;
         if is_title {
             cells.truncate(1);
         }
-        let mark = if is_heading { HEADING } else { CELL };
-        (
-            is_title,
-            Text::of(&[&mark, &" ", &Text::join(&cells, &format!(" {mark} ")), &" ", &mark]).into_published(),
-        )
+        Row { is_heading, is_title, cells }
     };
-    out.into_iter().filter(|(.., cells)| !cells.is_empty()).map(line).collect()
+    out.into_iter().filter(|(.., cells)| !cells.is_empty()).map(row).collect()
 }
 
 /// A list of cases (`<dl class=switch>`): a step for each, with what it does under it.
@@ -1550,6 +1563,8 @@ pub struct Standard {
     root: Element,
     /// The path of each element with an id: the places of its ancestors among their siblings.
     ids: BTreeMap<String, Vec<usize>>,
+    /// The words that got lost when the steps of each timeline were put in their places.
+    gone: Vec<Piece>,
     listed: OnceLock<Vec<Listed>>,
     /// What it says outside its lists of steps.
     said: OnceLock<Vec<Other>>,
@@ -1623,6 +1638,17 @@ pub struct Other {
     pub terms: Vec<String>,
     /// The paragraph in front of the list of terms that it is in: “A `URL` object has an associated:”.
     pub before: Option<usize>,
+    /// The rows of a table.
+    pub rows: Vec<Row>,
+}
+
+/// A row of a table, with the words of each cell. A cell that spans several rows or columns is in each of them.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub is_heading: bool,
+    /// Whether it is one heading over all columns, and has only that one.
+    pub is_title: bool,
+    pub cells: Vec<Text>,
 }
 
 impl Other {
@@ -1764,7 +1790,22 @@ fn add_other(kind: OtherKind, text: Text, ids: Vec<String>, found: &Found, out: 
     let under = found.headings.iter().map(|(_, id, ..)| id.clone()).collect();
     let page = found.page.clone();
     let (name, points, point_of, terms, before) = (None, Text::default(), None, vec![], None);
-    out.push(Other { kind, heading, under, text, ids, page, aside, name, points, point_of, terms, before });
+    let rows = vec![];
+    out.push(Other {
+        kind,
+        heading,
+        under,
+        text,
+        ids,
+        page,
+        aside,
+        name,
+        points,
+        point_of,
+        terms,
+        before,
+        rows,
+    });
 }
 
 /// The words of a heading without its number.
@@ -2129,6 +2170,7 @@ impl Standard {
             }
         }
         number(&mut root, &mut 0);
+        let gone = crate::timelines::of_page(&mut root);
         name_headings(&mut root);
         let mut ids = BTreeMap::new();
         let mut open = vec![(&root, Vec::new())];
@@ -2146,7 +2188,7 @@ impl Standard {
                 }
             }
         }
-        Standard { root, ids, listed: OnceLock::new(), said: OnceLock::new(), forms: OnceLock::new() }
+        Standard { root, ids, gone, listed: OnceLock::new(), said: OnceLock::new(), forms: OnceLock::new() }
     }
 
     /// Its IDL, by block.
@@ -2542,6 +2584,12 @@ impl Standard {
         let (mut heading, mut page) = ("start".to_string(), self.root.attribute(PAGE).to_string());
         let mut out = Vec::new();
         walk(&self.root, &said, &mut heading, &mut page, &mut out);
+        let moved = |piece: &Piece| Lost {
+            heading: "start".to_string(),
+            page: self.root.attribute(PAGE).to_string(),
+            words: piece.split_whitespace().collect::<Vec<_>>().join(" "),
+        };
+        out.extend(self.gone.iter().filter(|piece| says_something(piece)).map(moved));
         out
     }
 
@@ -2682,7 +2730,13 @@ impl Standard {
                     described = true;
                     let first = out.len();
                     self.others_in(child, found, out);
-                    if let Some(one) = out.get_mut(first) {
+                    // A list of terms in it says what each of those is, and not what this one is: “[[state]], initially *"valid"* | *"valid"* | The adapter can be used …”
+                    let is_a_list = child
+                        .children
+                        .iter()
+                        .find_map(|node| if let Node::Element(first) = node { Some(first) } else { None })
+                        .is_some_and(|first| first.name == "dl");
+                    if let Some(one) = out.get_mut(first).filter(|_| !is_a_list) {
                         (one.terms, one.before) = (terms.clone(), before);
                     }
                     continue;
@@ -2712,7 +2766,11 @@ impl Standard {
             // What a block of IDL or of a grammar defines is what it consists of.
             let ids =
                 if matches!(kind, OtherKind::Table | OtherKind::Property) { dfn_ids(child) } else { vec![] };
+            let first = out.len();
             add_other(kind, text, ids, found, out);
+            if let Some(one) = out.get_mut(first).filter(|one| one.kind == OtherKind::Table) {
+                one.rows = cells_of(child);
+            }
             if child.name == "table" {
                 self.remarks_in(child, found, out);
             }
@@ -2839,10 +2897,32 @@ impl Standard {
         Some((one, one.before.map(|at| &self.said()[at])))
     }
 
+    /// What the definition with an id belongs to, as its mark says: `data-dfn-for`.
+    pub fn is_for(&self, id: &str) -> Option<String> {
+        let mut element = &self.root;
+        for &place in self.ids.get(id)? {
+            let Node::Element(child) = &element.children[place] else { return None };
+            element = child;
+        }
+        let of = element.attribute("data-dfn-for");
+        (!of.is_empty()).then(|| of.to_string())
+    }
+
     /// Whether a paragraph right under a heading says something, by itself or with the points behind it. What belongs to a list of steps is no such paragraph.
     pub fn says_under(&self, heading: &str, words: &str) -> bool {
         let says = |other: &Other| other.text.contains(words) || other.with_points().contains(words);
         self.said().iter().any(|other| other.heading == heading && says(other))
+    }
+
+    /// Whether a note right behind the paragraph of a definition says something. What an implementation may do is often said there:
+    /// “Note: Depending on the GPU hardware, ⟦framebuffer memory⟧ may be the memory allocated by the attachment textures” (WebGPU §17.1).
+    pub fn says_in_a_note(&self, id: &str, words: &str) -> bool {
+        let Ok((_, place, parent)) = self.around(id) else { return false };
+        let behind = parent.children[place + 1..].iter().filter_map(|node| match node {
+            Node::Element(element) => Some(element),
+            Node::Text(_) => None,
+        });
+        behind.take_while(|element| is_a_note(element)).any(|note| step(&note.children).text.contains(words))
     }
 
     /// Where the words of `paragraph` are in what the page says (`said`): in one paragraph, or also in the description of a term and in the points behind it.

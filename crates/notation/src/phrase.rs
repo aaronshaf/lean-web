@@ -461,7 +461,7 @@ const SECTIONS: &[&str] = &[
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Looked {
     pub id: String,
-    /// The columns that are there for it, from 0.
+    /// The columns that are there for it, from 0; nothing for all of them.
     pub columns: Vec<usize>,
     /// Whether steps name its columns. They do when there are more than two.
     pub by_name: bool,
@@ -470,9 +470,22 @@ pub struct Looked {
 }
 
 impl Looked {
-    /// `table-white-space-code-points: 1 3`, `table-temporal-rounding-modes: 1 2 by name`, `table-units: 1 with plain keys`
+    /// Whether the table is there with all its columns: `limits/table-1: all`.
+    pub fn is_whole(&self) -> bool {
+        self.columns.is_empty()
+    }
+
+    /// `table-white-space-code-points: 1 3`, `table-temporal-rounding-modes: 1 2 by name`, `table-units: 1 with plain keys`, `limits/table-1: all`
     fn read(line: &str) -> Option<Looked> {
         let (id, columns) = line.split_once(": ")?;
+        if columns == "all" {
+            return Some(Looked {
+                id: id.to_string(),
+                columns: vec![],
+                by_name: true,
+                has_plain_keys: false,
+            });
+        }
         let (columns, has_plain_keys) =
             columns.strip_suffix(" with plain keys").map_or((columns, false), |columns| (columns, true));
         let (columns, by_name) =

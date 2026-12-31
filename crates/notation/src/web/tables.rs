@@ -36,7 +36,9 @@ pub fn forms(web: &Web, page: &Standard) -> Result<Forms> {
     let mut out = page.forms().clone();
     out.name_after(&web.name);
     LATER.iter().for_each(|name| out.leave(name));
-    if book.tables.is_empty() {
+    // Those with all their columns have values in their cells (`values`).
+    let asked: Vec<_> = book.tables.iter().filter(|asked| !asked.is_whole()).collect();
+    if asked.is_empty() {
         return Ok(out);
     }
     // The name of a table is that of its unit: the third under a heading. A block of a grammar is one, too: its productions with their definitions.
@@ -52,7 +54,7 @@ pub fn forms(web: &Web, page: &Standard) -> Result<Forms> {
         *n += 1;
         found.insert(format!("{}/{kind}-{n}", other.heading), (other.kind, pieces_of(&other.text)));
     }
-    for asked in &book.tables {
+    for asked in asked {
         let (kind, pieces) =
             found.get(&asked.id).with_context(|| format!("the text has no table `{}`", asked.id))?;
         let read = match kind {

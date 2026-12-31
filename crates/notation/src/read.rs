@@ -383,6 +383,16 @@ fn of_idl(term: &Term, vocabulary: &Vocabulary) -> Term {
             let own = Term::node("string", vec![Term::word(own)]);
             Term::node("call", vec![parts[0].clone(), Term::List(vec![own])])
         }
+        // “a new `GPUExtent3DDict`”: a dictionary is no object of an interface (Web IDL §2.7).
+        Term::Node("call", parts)
+            if parts[0].text() == "NewObject"
+                && let [Term::Node("call", of)] = parts[1].parts()
+                && of[0].text() == "TheInterface"
+                && let [name @ Term::Node("string", words)] = of[1].parts()
+                && vocabulary.is_a_dictionary(words[0].text()) =>
+        {
+            Term::node("call", vec![Term::word("ANewDictionary"), Term::List(vec![name.clone()])])
+        }
         Term::Node("isa", parts) => {
             let name = match &parts[1] {
                 Term::Node("tslot", of) => Some(of[1].text()).filter(|name| vocabulary.is_a_value_type(name)),
@@ -868,7 +878,17 @@ impl Reader<'_> {
             }
             _ => None,
         };
-        let add = |reads: &mut Vec<Read>, read: Read| {
+        let add = |reads: &mut Vec<Read>, mut read: Read| {
+            // “_source_.⟦`buffer`⟧.⟦`size`⟧”: what the link leads to says whether it is a member of a dictionary, which is a map, or a slot of an object.
+            if let Term::Node("field", parts) = &read.term
+                && self.links.is_some()
+                && let Some((Meaning::Entry(name), end)) =
+                    read.end.checked_sub(1).and_then(|at| self.link(at))
+                && end == read.end
+                && name == parts[1].text()
+            {
+                read.term = entry_of(&parts[0], name);
+            }
             // A choice of one is none. In a list each item would double the readings.
             if is_a_choice_of_one(&read.term) {
                 return;
@@ -1350,7 +1370,12 @@ impl Reader<'_> {
             if let Some((meaning, end)) = self.link(place).filter(|_| !is_new) {
                 match meaning {
                     // A sentence that starts with the verb is a step: “⟦Initialize⟧ this with _x_.” gives nothing back.
-                    Meaning::Operation(op) if !op.by_hand && (at > 0 || asked) && !is_kind => {
+                    // One with its arguments as a program has them is a value anywhere: “⟦validating X⟧(_x_) must succeed.”
+                    Meaning::Operation(op)
+                        if !op.by_hand
+                            && (at > 0 || asked || !self.in_parentheses(op, end).is_empty())
+                            && !is_kind =>
+                    {
                         for (end, args, open, cost) in self.arguments(op, end, asked) {
                             let mut term = call(op, args);
                             if tries && !term.is("try") {
@@ -1461,6 +1486,12 @@ impl Reader<'_> {
                 let kind = match meaning {
                     Meaning::Interface(name) if of_strings(name) => {
                         Some(Term::node("tname", vec![Term::word("String")]))
+                    }
+                    // “[[count]], of type `GPUSize32`”: a typedef, an enumeration and a dictionary say what their values are.
+                    Meaning::Interface(name)
+                        if of_holds && self.links.is_some_and(|(words, _)| words.held_by(name).is_some()) =>
+                    {
+                        self.links.and_then(|(words, _)| words.held_by(name)).cloned()
                     }
                     Meaning::Interface(name) => {
                         Some(Term::node("tslot", vec![Term::word("Object"), Term::word(name.clone())]))
@@ -2397,7 +2428,8 @@ impl Reader<'_> {
             let mut place = subject.end;
             let is_closed = usize::from(subject.open[row_of("single").expect("a category").0])
                 >= row_of("single").expect("a category").1;
-            if !is_closed && !matches!(self.plain_at(place), "is" | "are" | "was" | "has" | "does" | "do") {
+            let verbs = ["is", "are", "was", "has", "does", "do", "must"];
+            if !is_closed && !verbs.contains(&self.plain_at(place)) {
                 continue;
             }
             if !self.tokens.get(place).is_some_and(|t| t.space) {
@@ -2437,7 +2469,13 @@ impl Reader<'_> {
                 }
             }
             let has_the_verb = matches!(self.link(place), Some((Meaning::Condition(_), _)));
-            if !matches!(self.plain_at(place), "is" | "are" | "was") || has_the_verb {
+            // “_x_ must be ⟦valid⟧”, “_x_ must not be ⟦lost⟧”: what a requirement asks for is that it is so.
+            let asks = match (self.plain_at(place), self.plain_at(place + 1), self.plain_at(place + 2)) {
+                ("must", "be", _) => Some((place + 2, false)),
+                ("must", "not", "be") => Some((place + 3, true)),
+                _ => None,
+            };
+            if asks.is_none() && !matches!(self.plain_at(place), "is" | "are" | "was") || has_the_verb {
                 // The words of the definition have the verb.
                 let negated =
                     matches!(self.plain_at(place), "does" | "do") && self.plain_at(place + 1) == "not";
@@ -2458,11 +2496,18 @@ impl Reader<'_> {
                 }
                 continue;
             }
-            place += 1;
-            let negated = self.plain_at(place) == "not";
-            if negated {
-                place += 1;
-            }
+            let negated = match asks {
+                Some((after, negated)) => {
+                    place = after;
+                    negated
+                }
+                None => {
+                    place += 1;
+                    let negated = self.plain_at(place) == "not";
+                    place += usize::from(negated);
+                    negated
+                }
+            };
             let start = place;
             let article = self.plain_at(place).to_string();
             if matches!(article.as_str(), "a" | "an" | "the") {
@@ -3061,9 +3106,22 @@ impl Reader<'_> {
                 }
             }
         }
+        // “_extent_.⟦width⟧” (WebGPU §27.1), where the text says how it is computed.
+        if let Some(level) = is_row("single")
+            && !token.space
+            && !first.of
+            && self.plain_at(first.end) == "."
+            && self.tokens.get(first.end + 1).is_some_and(|next| !next.space)
+            && let Some((Meaning::Operation(op), end)) = self.link(first.end + 1)
+            && !op.by_hand
+            && op.params.len() == 1
+        {
+            let term = call(op, vec![first.term.clone()]);
+            out.push((Read { end, term, level, open: CLOSED, cost: first.cost + LINK, of: false }, level));
+        }
         // “_x_.⟦reader type⟧”
         if let Some(level) = is_row("single")
-            && first.term.is("var")
+            && matches!(first.term, Term::Node("var" | "field", _))
             && !token.space
             && self.plain_at(first.end) == "."
             && self
@@ -3075,9 +3133,9 @@ impl Reader<'_> {
             let term = Term::node("field", vec![first.term.clone(), Term::word(field.clone())]);
             out.push((Read { end, term, level, open: CLOSED, cost: first.cost + LINK, of: false }, level));
         }
-        // “_options_.⟦`signal`⟧”
+        // “_options_.⟦`signal`⟧”, “_device_.⟦[[limits]]⟧.⟦`maxBindGroups`⟧”, where an operation gives the limits.
         if let Some(level) = is_row("single")
-            && matches!(first.term, Term::Node("var" | "field" | "index", _))
+            && matches!(first.term, Term::Node("var" | "field" | "index" | "call", _))
             && !token.space
             && self.plain_at(first.end) == "."
             && self.tokens.get(first.end + 1).is_some_and(|next| !next.space)
@@ -3163,6 +3221,10 @@ impl Reader<'_> {
 
     /// What stands after the name of an operation: its arguments, by what its definition says about them.
     fn arguments(&self, op: &Operation, at: usize, whole: bool) -> Vec<(usize, Vec<Term>, Open, Cost)> {
+        let called = self.in_parentheses(op, at);
+        if !called.is_empty() {
+            return called;
+        }
         let mut starts = vec![at];
         // “⟦create⟧ a `Request` object, given”: the words of the definition can come again.
         if !op.fixed.is_empty() {
@@ -3202,6 +3264,38 @@ impl Reader<'_> {
             // “For each _x_ in ⟦active BiDi sessions⟧”
             out.iter_mut().for_each(|(.., cost)| *cost += LEFT_OUT);
         }
+        out
+    }
+
+    /// The arguments of an operation as a program has them, right behind its name: “⟦validating GPUTexelCopyTextureInfo⟧(_source_, _copySize_)”.
+    fn in_parentheses(&self, op: &Operation, at: usize) -> Vec<(usize, Vec<Term>, Open, Cost)> {
+        if self.plain_at(at) != "(" || self.tokens.get(at).is_none_or(|t| t.space) {
+            return vec![];
+        }
+        let mut found: Vec<(usize, Vec<Term>, Cost)> = vec![(at + 1, vec![], Cost::NOTHING)];
+        let mut out = Vec::new();
+        while let Some((place, args, cost)) = found.pop() {
+            if self.plain_at(place) == ")" && args.is_empty() {
+                out.push((place + 1, args, CLOSED, cost));
+                continue;
+            }
+            for read in self.readings("expr", place, true) {
+                let mut args = args.clone();
+                args.push(read.term.clone());
+                let cost = cost + NAME + read.cost;
+                match self.plain_at(read.end) {
+                    "," if args.len() < op.params.len() => found.push((read.end + 1, args, cost)),
+                    ")" => out.push((read.end + 1, args, CLOSED, cost)),
+                    _ => {}
+                }
+            }
+            if out.len() + found.len() > READINGS {
+                self.too_many.set(true);
+                break;
+            }
+        }
+        let needed = op.params.iter().filter(|p| !p.optional).count();
+        out.retain(|(_, args, ..)| (needed..=op.params.len()).contains(&args.len()));
         out
     }
 
@@ -4089,6 +4183,11 @@ pub fn fill(pattern: &Term, found: &[(String, Term)]) -> Term {
                 vec![Term::List(parts[0].parts().iter().flat_map(|p| flat(fill(p, found))).collect())],
             )
         }
+        // “? ⟦operation⟧(_x_)” and “! ⟦operation⟧(_x_)”: a call has the mark that its operation's header gives it, and the one in the words stands for it.
+        Term::Node(head @ ("try" | "bang"), parts) => match fill(&parts[0], found) {
+            Term::Node("try", inner) => Term::Node(head, inner),
+            term => Term::Node(head, vec![term]),
+        },
         Term::Node(head, parts) => Term::Node(head, parts.iter().map(|p| fill(p, found)).collect()),
     }
 }
@@ -4129,6 +4228,50 @@ $a + $b
         assert_eq!(readings(&sum(3)).expect("they are few").len(), 8);
         let error = readings(&sum(12)).expect_err("4096 are too many");
         assert!(error.to_string().starts_with("more than 400 readings"), "{error}");
+    }
+
+    /// spec 020 FR1, spec 010 FR3: a call has one mark, that of the words, whether its operation's header gives it one or not.
+    #[test]
+    fn a_call_has_the_mark_of_the_words() {
+        let try_it = |inner: &str| crate::parse::expr(inner).expect("it reads");
+        let mark = |pattern: &str, inner: &str| {
+            print::expr(&fill(
+                &crate::parse::expr(&format!("{pattern} $e")).expect("it reads"),
+                &[("e".to_string(), try_it(inner))],
+            ))
+        };
+        assert_eq!(mark("?", "? Get(x)"), "? Get(x)");
+        assert_eq!(mark("!", "? Get(x)"), "! Get(x)");
+        assert_eq!(mark("?", "Get(x)"), "? Get(x)");
+    }
+
+    /// spec 020 FR1 (Web IDL §2.7): what the link behind a dot leads to says what is meant: a member of a dictionary is an entry of a map, a slot is a slot.
+    #[test]
+    fn a_member_behind_a_dot_is_what_its_link_says() {
+        let mut vocabulary = Vocabulary::default();
+        vocabulary.give("s#buffer", "`buffer`", Meaning::Entry("buffer".to_string()));
+        vocabulary.give("s#size", "`size`", Meaning::Member("size".to_string()));
+        // The phrase of the general book, which takes any name in the marks of code for a slot.
+        let book = "[atom]\n@var($x)\n  _$x_\n$x.[[$f]]\n  $x:atom.`$f`\n[single]\n[expr]\n[line]\nreturn $x\n  Return $x.\n";
+        let book = Phrasebook::parse(book).expect("it reads");
+        let language = Language { book: &book, vocabulary: &vocabulary, standard: "s", own: None };
+        let read = |words: &str| {
+            let found = every(language, "line", &Text::marked(words)).expect("it is short");
+            found
+                .iter()
+                .map(|(term, _)| print::step(term))
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            read("Return _source_.⟦`buffer`⟧(s#buffer).⟦`size`⟧(s#size)."),
+            ["return source[\"buffer\"].[[size]]"]
+        );
+        assert_eq!(
+            read("Return _source_.⟦`size`⟧(s#size).⟦`buffer`⟧(s#buffer)."),
+            ["return source.[[size]][\"buffer\"]"]
+        );
     }
 
     /// spec 010 FR3: words that would call an operation nobody declares are not read so, however often

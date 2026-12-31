@@ -510,7 +510,8 @@ fn fits(mark: Mark, text: &str) -> bool {
         Mark::Bytes => !text.is_empty() && !text.contains('`'),
         Mark::Clause | Mark::Title => !text.contains(['"', '<', ' ']),
         Mark::Alias | Mark::FieldOf | Mark::FieldOfEntity => named(""),
-        Mark::Field => named("%.@"),
+        // `[[internal state]]` and `[[pending_map]]` (WebGPU §5) have two words.
+        Mark::Field => named("%.@ _") && !text.starts_with([' ', '_']) && !text.ends_with([' ', '_']),
         // Between the bars of a table there is a space on each side.
         Mark::Nonterminal => named("[],?~+ _") && !text.starts_with(' '),
         Mark::Enum => named("-+ "),

@@ -363,7 +363,7 @@ pub fn step(term: &Term) -> String {
         ("let", [alias, value]) => format!("let {} = {}", name(alias), expr(value)),
         ("lets", [aliases, value]) => format!("let ({}) = {}", joined(aliases, ", ", name), expr(value)),
         ("set", [target, value]) => format!("set {} = {}", at(target, Level::Postfix), expr(value)),
-        ("return", [value]) => format!("return {}", expr(value)),
+        ("return", [value] | [value, _]) => format!("return {}", expr(value)),
         ("perform", [value]) => format!("perform {}", expr(value)),
         ("assert", [condition]) => format!("assert {}", cond(condition)),
         ("claim", [text]) => format!("assert \"{}\"", name(text).replace('"', "\\\"")),

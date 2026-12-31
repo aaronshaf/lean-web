@@ -74,6 +74,7 @@ mod outside;
 mod passed;
 mod said;
 mod tables;
+mod values;
 pub use outside::units;
 
 use crate::aliases;
@@ -138,6 +139,12 @@ const OPEN: &[&str] = &[
     "random",
     "as an exercise ",
     "underspecified",
+    // WebGPU §4.3, §17.2.1, §22.3 and §10.2.1.
+    "optimal for displaying WebGPU canvases on this system",
+    "to some uniform precision",
+    "be any one of the items",
+    "result from the implementation of",
+    "may be the memory allocated by",
     "an imposed limit",
     "is not defined in this specification",
     " is undefined",
@@ -1256,7 +1263,14 @@ fn waits(language: Language, steps: &[Step], lines: &[Line], out: &mut BTreeSet<
     };
     for (i, step) in steps.iter().enumerate() {
         match lines.get(i) {
-            Some(line) if !line.step.is(UNTRANSCRIBED) => waits(language, &step.body, &line.body, out),
+            Some(line) if !line.step.is(UNTRANSCRIBED) => {
+                // The lines of the sentences of a step are none of the steps under it, which stand under the last of them.
+                let own = match line.body.last() {
+                    Some(last) if line.step.is(SEVERAL) => &last.body,
+                    _ => &line.body,
+                };
+                waits(language, &step.body, own, out);
+            }
             _ => {
                 if !unread(language, step, out) {
                     out.insert("a step that uses what an unread one gives".to_string());
@@ -1868,7 +1882,18 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
             files.entry(listed.section.clone()).or_default().push(entry_of(clause, listed));
         }
         // What things have, each by the sentence that says it.
-        let held = fields::of_text(web, page, &words, &every);
+        let mut told = BTreeSet::new();
+        for entry in web.sections()?.iter().flat_map(|section| &section.entries) {
+            // An operation of ours beside a definition says nothing about what the definition does.
+            if entry.source != Source::Helper || fields::member_of(entry).is_some() {
+                told.insert(entry.clause.id.split('#').next().unwrap_or_default().to_string());
+            }
+        }
+        let held = fields::of_text(web, page, &words, &told);
+        told.extend(held.iter().map(|held| held.id.clone()));
+        for (id, term) in fields::unread(page, &told) {
+            println!("{name}#{id}: a slot that nothing reads: {term}");
+        }
         let kinds = in_parallel(&held, |held| fields::readings_of(web.language(&words), &held.rest));
         let mut fields = 0;
         for (held, kinds) in held.iter().zip(kinds) {
@@ -1894,6 +1919,9 @@ fn whole(library: &Library, wanted: &[&str]) -> Result<()> {
             }
             fields += 1;
             files.entry(format!("{}{FIELDS}", held.section)).or_default().push(entry);
+        }
+        for looked in web.book.tables.iter().filter(|looked| looked.is_whole()) {
+            files.entry("tables".to_string()).or_default().push(values::entry(page, &looked.id)?);
         }
         for (section, entries) in &files {
             let section: String = section
@@ -2975,9 +3003,8 @@ fn in_words(names: &[String]) -> String {
     }
 }
 
-/// Whether steps look at nothing: not at an argument, not at a field, and they call nothing. What ECMA-262 asks a host
-/// (`definition`) can have such an answer, and a Record is a new thing each time: a struct with what it starts with.
-/// Whether steps ask something and answer the same whatever comes out: `if x is ~a~ then return y` with `return y` behind it. What does more than ask and answer is none of these.
+/// Whether steps ask something and answer the same whatever comes out: `if x is ~a~ then return y` with `return y` behind it. What does more than ask and answer is none of these, and
+/// conditions that only say `false` answer `true` behind the last one (`answer_at_the_end`): their last step asks, and has no other way.
 fn answers_the_same_either_way(lines: &[Line]) -> bool {
     /// The answers of a step, or nothing when it does something else.
     fn of_step<'a>(step: &'a Term, body: &'a [Line], out: &mut Vec<&'a Term>) -> bool {
@@ -2998,9 +3025,17 @@ fn answers_the_same_either_way(lines: &[Line]) -> bool {
         lines.iter().all(|line| of_step(&line.step, &line.body, out))
     }
     let mut answers = Vec::new();
-    of_lines(lines, &mut answers) && answers.len() > 1 && answers.iter().all(|answer| *answer == answers[0])
+    let ends = lines
+        .last()
+        .is_some_and(|line| ["return", "ifthenelse", "elsedo", "else"].iter().any(|kind| line.step.is(kind)));
+    of_lines(lines, &mut answers)
+        && ends
+        && answers.len() > 1
+        && answers.iter().all(|answer| *answer == answers[0])
 }
 
+/// Whether steps look at nothing: not at an argument, not at a field, and they call nothing. What ECMA-262 asks a host
+/// (`definition`) can have such an answer, and a Record is a new thing each time: a struct with what it starts with.
 fn is_constant(lines: &[Line]) -> bool {
     fn looks(term: &Term) -> bool {
         const VALUES: &[&str] = &[
@@ -3109,8 +3144,24 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
     if entry.source == Source::Helper && matches!(entry.clause.items.as_slice(), [Item::Members(_)]) {
         return Ok(Found::default());
     }
+    if let Some(table) = values::table_of(entry) {
+        let again = values::entry(page.context("no standard to quote here")?, id)?;
+        let mut found = Found::default();
+        match values::are_the_same(&again, entry)? {
+            true => found.compared += table.rows.len(),
+            false => {
+                let shown = [&again, entry].map(|entry| show(std::slice::from_ref(entry)));
+                let other = shown[0].lines().zip(shown[1].lines()).find(|(one, other)| one != other);
+                let (one, other) = other.unwrap_or(("more or fewer rows", ""));
+                found.wrong.push(format!(
+                    "the standard's table has something else\n  standard: {one}\n  notation: {other}"
+                ));
+            }
+        }
+        return Ok(found);
+    }
     let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else {
-        bail!("an entry has one algorithm");
+        bail!("an entry has one algorithm, one member or one table");
     };
     let own = own_of(header);
     let language = language.of(own.as_ref());
@@ -3200,7 +3251,10 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
         Source::Prose | Source::Open => {
             let page = quoted?;
             // A paragraph that defines nothing has no id of its own, and its section's is the nearest. That heading can be one without an id.
-            let is_under = page.says_under(id, &entry.words);
+            // What an implementation may do can stand in a note, and nothing else is taken from one.
+            let is_in_a_note =
+                entry.source == Source::Open && !id.contains('#') && page.says_in_a_note(id, &entry.words);
+            let is_under = is_in_a_note || page.says_under(id, &entry.words);
             let text = if is_under { Text::default() } else { page.paragraph(id)? };
             if !is_under && !text.contains(&entry.words) {
                 let words = &entry.words;
@@ -3472,6 +3526,12 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             all.left_out.len(),
             all.wrong.len()
         );
+        let added = answers_added(&web.corrected()?);
+        if added > 0 {
+            println!(
+                "{name}: {added} algorithms say only when their answer is no, and have the answer yes at their end from us"
+            );
+        }
         let calls = calls.wrong_in(web)?;
         let callers = names::wrong_callers(library, web, &uncalled[web.name.as_str()]);
         calls.iter().chain(&callers).for_each(|message| println!("{name}: {message}"));
@@ -3697,6 +3757,7 @@ impl Web {
                     with_the_realm_of_this(header, lines);
                     aliases::resolve(&header.given(), lines).with_context(at)?;
                     stop_where_left_out(lines, &header.name, &[], 1);
+                    answer_at_the_end(lines);
                     ends::return_at_the_end(lines);
                     give_the_defaults(header, lines);
                     let is_run = is_member(&header.name)
@@ -3853,6 +3914,66 @@ fn give_the_defaults(header: &Header, lines: &mut Vec<Line>) {
     if !steps.is_empty() {
         lines.push(Line { label: None, step: Term::node(BEFORE, vec![]), body: steps });
     }
+}
+
+/// The operation that runs requirements and says whether all of them are met.
+const REQUIREMENTS: &str = "RequirementsAreMet";
+
+/// “_x_ is valid if: • _y_ must be 1.” (WebGPU) says when the answer is no, and nowhere that it is yes: an algorithm whose steps return `false` and never
+/// `true` has the answer `true` when it comes to its end. One that ends with its requirements has the answer of those. The step that is added is marked, so that
+/// the Lean says that it is none of the text's (`lean::ADDED`), and the check of a text counts them.
+fn answer_at_the_end(lines: &mut Vec<Line>) {
+    let returns = |lines: &[Line], value: &str| {
+        fn some(lines: &[Line], value: &str) -> bool {
+            lines.iter().any(|line| {
+                has_return(&line.step, value) || !aliases::has_closure(&line.step) && some(&line.body, value)
+            })
+        }
+        fn has_return(step: &Term, value: &str) -> bool {
+            match step {
+                Term::Node("return", parts) => parts[0].is(value),
+                Term::Node("closure", _) => false,
+                _ => step.parts().iter().any(|part| has_return(part, value)),
+            }
+        }
+        some(lines, value)
+    };
+    let Some(last) = lines.last_mut() else { return };
+    if let Term::Node("perform", parts) = &last.step
+        && let Term::Node("call", call) = &parts[0]
+        && call[0].text() == REQUIREMENTS
+    {
+        last.step = Term::node("return", vec![parts[0].clone()]);
+        return;
+    }
+    // A step that returns can have something under it: the notes of a table.
+    let answers = match &last.step {
+        Term::Node("goeson", parts) => parts[0].is("return"),
+        step => step.is("return"),
+    };
+    if !answers && returns(lines, "false") && !returns(lines, "true") {
+        lines.push(Line {
+            label: None,
+            step: Term::node("return", vec![Term::node("true", vec![]), Term::word("added")]),
+            body: vec![],
+        });
+    }
+}
+
+/// How many algorithms of some parts have an answer at their end that their text does not say.
+fn answers_added(parts: &[Transcribed]) -> usize {
+    let ends = |item: &Item| {
+        let Item::Algorithm(_, lines) = item else { return false };
+        let mut lines = lines.clone();
+        answer_at_the_end(&mut lines);
+        lines.last().is_some_and(|line| matches!(&line.step, Term::Node("return", parts) if parts.len() == 2))
+    };
+    parts
+        .iter()
+        .flat_map(|part| &part.clauses)
+        .flat_map(|clause| &clause.items)
+        .filter(|item| ends(item))
+        .count()
 }
 
 /// The intrinsic objects that the web standards' algorithms name, such as %JSON.parse%, which ECMA-262 names nowhere.
@@ -4323,6 +4444,20 @@ mod tests {
         assert!(wrong(&closed).contains("leave nothing to the user agent"));
         let said = "prose b: The b is one.\n  chosen: it is\n\n  operation B(x)\n    return x\n";
         assert!(wrong(said).contains("only what a standard leaves open"));
+        // The note right behind a definition can leave something open too, but not one further on, and no `prose` is taken from it.
+        let page = Standard::parse(
+            "<p>The <dfn id=b>b</dfn> is one.<p class=note>It may be two.<p>More.<p class=note>It may be three.",
+        )
+        .expect("the page reads");
+        let wrong = |entry: &str| {
+            let entries = parse(entry).expect("it reads");
+            check(&book, Some(&page), &entries[0]).expect("compared").wrong.join("\n")
+        };
+        let two = "open b: It may be two.\n  chosen: it is one\n\n  operation IsTwo()\n    return false\n";
+        assert_eq!(wrong(two), "");
+        assert!(wrong(&two.replace("two", "three")).contains("the standard says something else"));
+        let prose = "prose b: It may be two.\n\n  operation B(x)\n    return x\n";
+        assert!(wrong(prose).contains("the standard says something else"));
     }
 
     /// spec 020 FR1, spec 004 FR17: every reading is listed, and every step that is left out with its place.
@@ -4651,5 +4786,50 @@ mod tests {
         let lean = lean_of("if x is null then\n  note \"This is slow.\"\n  perform One(x)\nreturn y");
         let lean = lean.expect("it generates");
         assert!(lean.contains("[.perform 0x0101 (.call n%\"One\"") && !lean.contains(".note"), "{lean}");
+    }
+
+    /// spec 020 FR1: an algorithm that says when its answer is `false`, and never that it is `true`, has the answer `true` at its end, and one that ends
+    /// with requirements has theirs. What a closure returns is no answer of the algorithm around it.
+    #[test]
+    fn an_answer_that_is_never_no_is_yes() {
+        let last = |steps: &str| {
+            let text = format!("own a: b\n\n  operation A(x)\n{steps}");
+            let mut entries = parse(&text).expect("the entries read");
+            let Item::Algorithm(_, lines) = &mut entries[0].clause.items[0] else { panic!("an algorithm") };
+            answer_at_the_end(lines);
+            print::step(&lines.last().expect("a line").step)
+        };
+        assert_eq!(last("    if x is 1 then return false\n"), "return true");
+        // The Lean says that this step is none of the text's.
+        let text = "own a: b\n\n  operation A(x)\n    if x is 1 then return false\n";
+        let mut entries = parse(text).expect("the entries read");
+        let Item::Algorithm(_, lines) = &mut entries[0].clause.items[0] else { panic!("an algorithm") };
+        answer_at_the_end(lines);
+        assert_eq!(lines.last().expect("a line").step.parts().len(), 2);
+        assert_eq!(lines[0].step.parts()[1].parts().len(), 1);
+        assert_eq!(last("    if x is 1 then\n      if x is 2 then return false\n"), "return true");
+        assert_eq!(
+            last(
+                "    let y = 1\n    perform RequirementsAreMet(closure())\n      if x is 1 then return false\n"
+            ),
+            "return RequirementsAreMet(closure())"
+        );
+        // A step that returns is the last one also with a note under it, as those of a table have.
+        let noted = "return x and then\n      note \"Mind this.\"\n";
+        assert_eq!(last(&format!("    if x is 1 then return false\n    {noted}")), "return x and then");
+        // These say it themselves, or are not asked for an answer.
+        assert_eq!(last("    if x is 1 then return false\n    return x\n"), "return x");
+        assert_eq!(
+            last("    if x is 1 then return true\n    if x is 2 then return false\n"),
+            "if x is 2 then return false"
+        );
+        assert_eq!(
+            last("    perform F(x, closure())\n      if x is 1 then return false\n"),
+            "perform F(x, closure())"
+        );
+        assert_eq!(
+            last("    let f = closure()\n      if x is 1 then return false\n    perform G(f)\n"),
+            "perform G(f)"
+        );
     }
 }

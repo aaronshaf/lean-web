@@ -813,7 +813,7 @@ impl<'a> Outside<'a> {
             let mut as_: Vec<String> = own.iter().map(shown).collect();
             let meaning = id.as_ref().and_then(|id| self.words.meaning(&format!("{}#{id}", web.name)));
             let waits = match (&meaning, unit.kind) {
-                (_, "definition" | "requirement" | "prose") if !own.is_empty() => Some(SECOND),
+                (_, "definition" | "requirement" | "prose" | "table") if !own.is_empty() => Some(SECOND),
                 (Some(Meaning::Operation(_) | Meaning::Condition(_) | Meaning::Kind(_)), _) => Some(READING),
                 (Some(_), _) => Some(SECOND),
                 (None, "definition") => Some("a definition without a meaning here"),

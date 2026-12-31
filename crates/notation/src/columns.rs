@@ -87,7 +87,8 @@ pub fn numbered(parts: &mut [Transcribed], looked: &[Looked], rows: Rows) -> Res
 }
 
 fn of_table(table: &Table, looked: &[Looked]) -> Result<BTreeMap<String, String>> {
-    let looked = looked.iter().find(|looked| looked.id == table.id);
+    // `all` of its columns are looked up: each has its own number then.
+    let looked = looked.iter().find(|looked| looked.id == table.id && !looked.columns.is_empty());
     let mut own = BTreeMap::new();
     for (i, heading) in table.columns.iter().enumerate() {
         let number = looked.map_or(Some(i), |looked| looked.columns.get(i).copied());
@@ -151,7 +152,7 @@ fn in_term(term: &Term, columns: &Columns, rows: &mut Known) -> Result<Term> {
         }
         Term::Node("set", parts) if parts[0].is("var") => alias(&parts[0].parts()[0], &parts[1], rows),
         // The alias of a row is known in the condition alone.
-        Term::Node(head @ ("find" | "filter"), parts) => {
+        Term::Node(head @ ("find" | "filter" | "some" | "every" | "one"), parts) => {
             let of = in_term(&parts[1], columns, rows)?;
             let mut within = rows.clone();
             alias(&parts[0], &parts[1], &mut within);
@@ -255,10 +256,12 @@ mod tests {
         let steps = "    let a = #tableValue(~table-hats~, \"Name\", x, \"Its Colour\")\n    let b = #tableColumn(~table-hats~, \"Its Size\")\n    \
                      if #isInTable(~table-hats~, \"Its Colour\", a) then return x\n    for each row in #tableRows(~table-hats~)\n      let own = row\n      \
                      if own.[[Its Size]] = 2 then return row.[[Name]]\n    let hat = the r in #tableRows(~table-hats~) satisfying (r.[[Name]] is x)\n    \
+                     if some r in #tableRows(~table-hats~) satisfies (r.[[Its Size]] = 2) then return x\n    \
                      let other = Hat Record { [[Name]]: hat.[[Its Colour]] }\n    return other.[[Name]]\n";
         let expected = "    let a = #tableValue(~table-hats~, \"1\", x, \"4\")\n    let b = #tableColumn(~table-hats~, \"2\")\n    \
                         if #isInTable(~table-hats~, \"4\", a) then return x\n    for each row in #tableRows(~table-hats~)\n      let own = row\n      \
                         if own.[[2]] = 2 then return row.[[1]]\n    let hat = the r in #tableRows(~table-hats~) satisfying (r.[[1]] is x)\n    \
+                        if some r in #tableRows(~table-hats~) satisfies (r.[[2]] = 2) then return x\n    \
                         let other = Hat Record { [[Name]]: hat.[[4]] }\n    return other.[[Name]]\n";
         assert_eq!(made(steps).expect("it is made"), expected);
         // By the number, which is that of the text.

@@ -223,10 +223,55 @@ pub struct Vocabulary {
     through: BTreeMap<String, String>,
     /// The other names of IDL whose values are no platform objects: callback functions, enumerations, and types with another name.
     values: BTreeSet<String>,
+    /// What a value is of a type of IDL that is no interface, by its name: `GPUSize32` is an integer, and an enumeration a String.
+    held: BTreeMap<String, Term>,
     /// For each interface of IDL, what its objects are: that one, those it inherits from, and the mixins of them all.
     kinds: BTreeMap<String, Vec<String>>,
     /// The names of all interfaces, mixins and callback interfaces, each with the one that it names.
     interfaces: BTreeMap<String, String>,
+}
+
+/// What a value of a type of IDL is in the steps, as the notation writes it (`spec-data/webidl/`, at the top of its phrasebook): an integer type has integers, an
+/// enumeration Strings, a dictionary is an ordered map and a callback a Record. None for a name that nothing declares.
+fn held_by(idl: &Idl, kind: &idl::Kind, depth: usize) -> Option<String> {
+    let inner = |ty: &idl::Type| held_by(idl, &ty.kind, depth + 1);
+    let single =
+        |ty: &idl::Type| inner(ty).map(|text| if text.contains('|') { format!("({text})") } else { text });
+    // A typedef that is itself would never come to an end.
+    if depth > 20 {
+        return None;
+    }
+    Some(match kind {
+        idl::Kind::Named(name) => match idl.typedefs.get(name) {
+            Some(ty) => inner(ty)?,
+            None if idl.enumerations.contains_key(name) => "String".to_string(),
+            None if idl.dictionaries.contains_key(name) => "ordered map".to_string(),
+            None if idl.callbacks.contains_key(name) => "Record".to_string(),
+            None => {
+                let interface = idl.names_of_interfaces().find(|(own, _)| own == name)?.1;
+                format!("Object with slot [[{interface}]]")
+            }
+        },
+        idl::Kind::Plain(name) => match name.as_str() {
+            "any" => "anything",
+            "undefined" => "undefined",
+            "boolean" => "Boolean",
+            "object" => "Object",
+            "symbol" => "Symbol",
+            "bigint" => "BigInt",
+            _ => "String",
+        }
+        .to_string(),
+        idl::Kind::Integer(..) => "integer".to_string(),
+        idl::Kind::Float(..) => "Number".to_string(),
+        idl::Kind::Nullable(ty) => format!("null | {}", inner(ty)?),
+        idl::Kind::Union(types) => types.iter().map(inner).collect::<Option<Vec<_>>>()?.join(" | "),
+        idl::Kind::Of(name, types) => match name.as_str() {
+            "sequence" | "FrozenArray" | "ObservableArray" => format!("List of {}", single(types.first()?)?),
+            "record" => "ordered map".to_string(),
+            _ => "Object".to_string(),
+        },
+    })
 }
 
 /// A name of words: `create an element` is `CreateAnElement`.
@@ -887,6 +932,13 @@ impl Vocabulary {
         self.add_read(definitions.iter().map(|definition| OfItself::read(standard, definition)));
     }
 
+    /// Say what an id means, and with which words it is defined.
+    #[cfg(test)]
+    pub fn give(&mut self, key: &str, words: &str, meaning: Meaning) {
+        self.words.insert(key.to_string(), notation::prose::tokens(words));
+        self.meanings.insert(key.to_string(), meaning);
+    }
+
     /// Take definitions that were read (`OfItself::read`), which can be done beside each other: of two with one id the first counts.
     pub fn add_read(&mut self, definitions: impl IntoIterator<Item = OfItself>) {
         for OfItself { key, words, around, owners, passed, meaning } in definitions {
@@ -952,6 +1004,13 @@ impl Vocabulary {
         }
         self.values
             .extend(idl.callbacks.keys().chain(idl.enumerations.keys()).chain(idl.typedefs.keys()).cloned());
+        let named = idl.typedefs.keys().chain(idl.enumerations.keys()).chain(idl.dictionaries.keys());
+        for name in named.chain(idl.callbacks.keys()) {
+            let kind = idl::Kind::Named(name.clone());
+            if let Some(ty) = held_by(idl, &kind, 0).and_then(|text| crate::parse::ty(&text).ok()) {
+                self.held.entry(name.clone()).or_insert(ty);
+            }
+        }
         let names = idl.names_of_interfaces().map(|(name, of)| (name.to_string(), of.to_string()));
         self.interfaces.extend(names);
         for interface in idl.interfaces() {
@@ -1026,6 +1085,11 @@ impl Vocabulary {
             || name.starts_with("record<")
             || self.dictionaries.contains(name)
             || self.values.contains(name)
+    }
+
+    /// What a value is of a type of IDL that is no interface, by its name.
+    pub fn held_by(&self, name: &str) -> Option<&Term> {
+        self.held.get(name)
     }
 
     /// Whether a name in IDL is a dictionary's, which is an ordered map and no object.

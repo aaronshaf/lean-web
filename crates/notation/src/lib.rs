@@ -11,4 +11,5 @@ pub mod idl;
 pub mod library;
 pub mod prose;
 pub mod respec;
+pub mod timelines;
 pub mod whatwg;

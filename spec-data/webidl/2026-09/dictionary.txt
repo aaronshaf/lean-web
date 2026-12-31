@@ -164,6 +164,8 @@ $a[$b]
   the result of ⟦creating⟧(#arraybuffer-create) an ⟦`ArrayBuffer`⟧(#idl-ArrayBuffer) from $a in $b
 ? IteratorResult($a, $b)
   the ⟦iterator result⟧(#iterator-result) for $a and $b
+? LegacyPlatformObjectGetOwnProperty($a, $b, $c)
+  ⟦?⟧(ecma262#sec-returnifabrupt-shorthands) ⟦LegacyPlatformObjectGetOwnProperty⟧(#LegacyPlatformObjectGetOwnProperty)($a, $b, $c)
 ? ResolveAnOverload($a, $b)
   the result of passing $a and $b to the ⟦overload resolution algorithm⟧(#dfn-overload-resolution-algorithm)
 ? RunTheMethodSteps($a, $b, $c)
@@ -268,8 +270,6 @@ IteratorStepValue($a)
   ⟦IteratorStepValue⟧(ecma262#sec-iteratorstepvalue)($a)
 IteratorValue($a)
   ⟦IteratorValue⟧(ecma262#sec-iteratorvalue)($a)
-LegacyPlatformObjectGetOwnProperty($a, $b, $c)
-  ⟦LegacyPlatformObjectGetOwnProperty⟧(#LegacyPlatformObjectGetOwnProperty)($a, $b, $c)
 LongestTypeList($a)
   the length of the longest type list of the entries in $a
 MakeBasicObject($a)

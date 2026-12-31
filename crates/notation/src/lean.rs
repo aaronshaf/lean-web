@@ -1195,8 +1195,16 @@ impl Writer<'_> {
                         None => one(".set", vec![apply(".index", vec![of, at]), expr(1)?]),
                     };
                 }
+                if let Term::Node("call", target) = &parts[0] {
+                    bail!(
+                        "a step sets what `{}` returns, which is no place: write the field or the slot that it stands for",
+                        target[0].text()
+                    );
+                }
                 one(".set", vec![expr(0)?, expr(1)?])
             }
+            // An answer that the text does not say (`web::answer_at_the_end`).
+            "return" if parts.len() == 2 => one(ADDED, vec![expr(0)?]),
             "return" => one(".return_", vec![expr(0)?]),
             "perform" => one(".perform", vec![expr(0)?]),
             "assert" => one(".assert", vec![self.cond(&parts[0])?]),
@@ -1503,6 +1511,9 @@ impl Writer<'_> {
 
 /// The operation that runs some steps and gives the completion of them (`spec-data/webidl/`).
 pub const RUN_STEPS: &str = "RunSteps";
+
+/// The step for an answer that a text does not say, with a remark in front of it for whoever reads the Lean.
+const ADDED: &str = "/- not in the text -/ .return_";
 
 /// Whether a `?` in a term can return from the algorithm that it is in.
 fn can_throw(term: &Term) -> bool {

@@ -91,7 +91,8 @@ fn named(words: &Vocabulary, standard: &str, subject: &Text) -> Option<String> {
         .filter(|word| !matches!(*word, "object" | "objects"))
         .collect::<Vec<_>>()
         .join(" ");
-    (!bare.is_empty() && bare.split(' ').count() < 7).then_some(bare)
+    // “There are two ways to create pipelines: ⟦immediate pipeline creation⟧ …” is about no thing that has them.
+    (!bare.is_empty() && bare != "There" && bare.split(' ').count() < 7).then_some(bare)
 }
 
 /// Whose something is that a sentence says at a place: what stands in front of “has”, or what the paragraph is about when that is “It”.
@@ -188,12 +189,79 @@ fn end_of_what_is_said(text: &str, from: usize) -> Option<usize> {
     }
 }
 
+/// The slot that some words are: `[[command_list]]`.
+fn slot_in(words: &str) -> Option<String> {
+    let name = words.trim().trim_matches('`').strip_prefix("[[")?.strip_suffix("]]")?;
+    Some(name.to_string())
+}
+
+/// The slots that the terms of a page define and that nothing here has read, each with its words. What `of_text` finds can only say how much of itself is read.
+pub fn unread(page: &Standard, read: &BTreeSet<String>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    let paragraphs =
+        page.said().iter().filter(|other| other.aside.is_none() && other.kind == OtherKind::Paragraph);
+    for id in paragraphs.flat_map(|other| other.ids.iter().chain(&other.terms)) {
+        if read.contains(id) || !seen.insert(id) {
+            continue;
+        }
+        let Ok(all) = page.paragraph(id) else { continue };
+        let term = all.slice(0, all.find(" | ").unwrap_or(all.len()));
+        let is_slot = term.links().iter().any(|link| {
+            link.target.strip_prefix(DEFINES) == Some(id)
+                && link.start == 0
+                && slot_in(&term.slice(0, link.end)).is_some()
+        });
+        if is_slot {
+            out.push((id.clone(), term.to_string()));
+        }
+    }
+    out
+}
+
+/// Whose a term says that it is: `<dfn data-dfn-for="GPURenderBundle" id=…>[[layout]]</dfn>, of type …` (WebGPU §18.1). Not every list of terms has a sentence in front of it.
+fn owner_of_the_term(page: &Standard, words: &Vocabulary, id: &str) -> Option<String> {
+    let named = page.is_for(id)?;
+    // `adapter/[[state]]` is about the values of a slot.
+    (!named.contains('/')).then(|| words.interface_named(&named).map_or(named.clone(), str::to_string))
+}
+
 /// What the definition with an id says that something has: its field, whose it is, and what is said about it.
 pub fn of_definition(page: &Standard, words: &Vocabulary, standard: &str, id: &str) -> Option<Held> {
-    let Some(Meaning::Member(field)) = words.meaning(&format!("{standard}#{id}")) else { return None };
     let section = |other: &Other| {
         other.under.get(1).or(other.under.last()).cloned().unwrap_or_else(|| other.heading.clone())
     };
+    // The words of a term say all of it: whose it is stands in the term, or in the sentence in front of the list.
+    let term = page.paragraph(id).ok().and_then(|all| {
+        let term = all.slice(0, all.find(" | ").unwrap_or(all.len()));
+        let link = term.links().iter().find(|link| link.target.strip_prefix(DEFINES) == Some(id))?;
+        let said = term.slice(link.end, term.len()).trimmed();
+        let is_all = link.start == 0 && (said.starts_with(',') || said.starts_with("of type "));
+        is_all.then(|| (term.slice(0, link.end), said))
+    });
+    // A slot has the name that the term gives it, also where steps ask an operation for its value.
+    let own = term.as_ref().and_then(|(own, _)| slot_in(own));
+    let field = match (words.meaning(&format!("{standard}#{id}")), &own) {
+        (Some(Meaning::Member(field)), _) => field,
+        (_, Some(own)) => own,
+        _ => return None,
+    };
+    if let Some((own, rest)) = term {
+        let before = page.described_as(id).and_then(|(_, before)| before);
+        let introduced = before.and_then(|before| {
+            Some((owner(words, standard, &before.text, before.text.len())?, before.text.clone()))
+        });
+        let (of, intro) = match introduced {
+            Some(both) => both,
+            None => (owner_of_the_term(page, words, id)?, own),
+        };
+        let heading = page
+            .said()
+            .iter()
+            .find(|one| one.terms.iter().any(|own| own == id) || one.ids.iter().any(|own| own == id));
+        let section = heading.map_or_else(|| of.clone(), section);
+        return Some(Held { id: id.to_string(), section, of, field: field.clone(), intro, rest });
+    }
     if let Some((one, Some(before))) = page.described_as(id) {
         let of = owner(words, standard, &before.text, before.text.len())?;
         // “⟦task destination⟧ (default null) | Null, a global object, or a parallel queue.” (Fetch §2): the term says what it is at first.
@@ -283,7 +351,8 @@ pub fn of_text(web: &Web, page: &Standard, words: &Vocabulary, known: &BTreeSet<
     for other in
         page.said().iter().filter(|other| other.aside.is_none() && other.kind == OtherKind::Paragraph)
     {
-        for id in &other.ids {
+        // A term whose description is a list of values has no paragraph of its own.
+        for id in other.ids.iter().chain(&other.terms) {
             if seen.insert(id.clone()) {
                 out.extend(of_definition(page, words, &web.name, id));
             }
@@ -345,6 +414,59 @@ mod tests {
         );
     }
 
+    /// spec 020 FR1: a term can say all of it itself, with the type of its values and what it is at first (WebGPU §13.1). A name in the font of code between brackets is read by
+    /// itself; `<GPU command>` without it is one word, as a tag would be, so a phrase has it as it stands.
+    #[test]
+    fn a_term_says_what_it_holds() {
+        let book = format!(
+            "{}[bare]\nBoolean\n  boolean {{plain}}\n  `boolean` {{code}}\nList of $k\n  list<$k:bare> {{list}}\nList of GPU command\n  list<GPU command> {{commands}}\n[holds]\n$t\n  , of type $t:bare {{of-type}}\n  , of type $t:bare, readonly {{readonly}}\n",
+            BOOK
+        );
+        let book = Phrasebook::parse(&book).expect("the phrasebook reads");
+        let page = "<h2 id=h>1. H</h2><p>A <dfn id=thing>thing</dfn> is a struct.<p>A <a href=#thing>thing</a> has the following properties:\
+            <dl><dt><dfn id=own-mark>[[mark]]</dfn>, of type boolean, readonly<dd><p>Whether it has one.\
+            <dt><dfn id=own-all>[[all]]</dfn>, of type list&lt;<code>boolean</code>><dd><p>All of them.\
+            <dt><dfn id=own-commands>[[commands]]</dfn>, of type list&lt;GPU command><dd><p>What it does.</dl>";
+        let page = Standard::parse(page).expect("the page reads");
+        let mut words = Vocabulary::default();
+        words.add("a", &page.definitions());
+        let one = |id: &str| {
+            let held = of_definition(&page, &words, "a", id).expect("it is there");
+            let language = Language { book: &book, vocabulary: &words, standard: "a", own: None };
+            let kinds: Vec<String> = readings_of(language, &held.rest).iter().map(print::ty).collect();
+            format!("{}.[[{}]]: {} | {}", held.of, held.field, kinds.join(" ∥ "), held.rest)
+        };
+        assert_eq!(one("own-mark"), "thing.[[mark]]: Boolean | , of type boolean, readonly");
+        assert_eq!(one("own-all"), "thing.[[all]]: List of Boolean | , of type list<`boolean`>");
+        assert_eq!(
+            one("own-commands"),
+            "thing.[[commands]]: List of GPU command | , of type list<GPU command>"
+        );
+    }
+
+    /// spec 020 FR1, spec 004 FR25: whose a term is stands in its mark where no sentence is in front of the list, and one whose description is only a list of
+    /// values is a term too. A slot that says nothing the reader knows is named, so that nobody takes the ones that were found for all there are.
+    #[test]
+    fn a_term_without_a_sentence_in_front_has_its_owner() {
+        let page = "<h2 id=h>1. H</h2><p>Some words.<dl><dt><dfn id=own-all data-dfn-for=Bundle>[[all]]</dfn>, of type boolean<dd><p>All.\
+            <dt><dfn id=own-state data-dfn-for=Bundle>[[state]]</dfn>, of type boolean<dd><dl><dt><dfn id=own-open>open</dfn><dd><p>It is open.</dl>\
+            <dt><dfn id=own-other data-dfn-for=Bundle>[[other]]</dfn><dd><p>Another one.</dl>";
+        let page = Standard::parse(page).expect("the page reads");
+        let mut words = Vocabulary::default();
+        words.add("a", &page.definitions());
+        for id in ["own-all", "own-state", "own-other"] {
+            words.give(&format!("a#{id}"), "x", Meaning::Member(id.trim_start_matches("own-").to_string()));
+        }
+        let of = |id: &str| {
+            of_definition(&page, &words, "a", id)
+                .map(|held| format!("{}.[[{}]] {}", held.of, held.field, held.rest))
+        };
+        assert_eq!(of("own-all").as_deref(), Some("Bundle.[[all]] , of type boolean"));
+        assert_eq!(of("own-state").as_deref(), Some("Bundle.[[state]] , of type boolean"));
+        let read = BTreeSet::from(["own-all".to_string()]);
+        let left: Vec<String> = unread(&page, &read).into_iter().map(|(id, _)| id).collect();
+        assert_eq!(left, ["own-state", "own-other"]);
+    }
     /// spec 020 FR1: so are the points of a list that begin with their term, and what a point says is without the term.
     #[test]
     fn the_points_of_a_list_are_fields_of_what_introduces_it() {

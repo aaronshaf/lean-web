@@ -89,6 +89,11 @@ fn with_a_place(term: &Term, name: &str, letters: &str, is_alias: bool) -> Term 
         Term::Word(_) if is_name(term) && !is_alias => place(),
         // What the notation shows as its name alone can only be a part: `0`, `vertical`.
         Term::Node("var" | "math", _) => term.clone(),
+        // `#max(0, x)` for “`max`(0, _x_)” is one of the operations that the notation has: its name can be no other.
+        Term::Node(head @ ("prim" | "pred"), inner) if is_name(&inner[0]) => {
+            let rest = inner[1..].iter().map(|part| with_a_place(part, name, letters, is_alias));
+            Term::Node(head, std::iter::once(inner[0].clone()).chain(rest).collect())
+        }
         Term::Node(head, inner) => {
             let one = |part: &Term| match part {
                 part if is_name(part) && (!is_alias || gives_a_name(head)) => place(),

@@ -9,7 +9,11 @@
 //! value in the field [[value]], which is what all of them have.
 //!
 //! A text can also begin a variable with “Set”: “Set the *"in path"* flag to false.” (SVG 2 §11.5) The first step that sets an alias which no step
-//! lets be something is the one that defines it, when no step before it speaks of the alias or is left out.
+//! lets be something is the one that defines it, when no step before it speaks of the alias or is left out. A closure before it can read the alias, for its steps
+//! run later: “If _deviceLost_ …” in the steps that `mapAsync()` of WebGPU keeps for the case that it fails, and then “Set _deviceLost_ to `true`.”
+//!
+//! What does not have to be given has no value then, and `size is present` asks for that. Where closures share it, its Record has the field [[value]] only when it
+//! has one, and the question is one about the field.
 //!
 //! And the steps of a closure can be about an alias that has no value yet: “perform _pullAlgorithm_” (Streams §4.9.1) is in the steps of _pullAlgorithm_
 //! itself. The Record of such an alias is made before the first step, and the step that says what it is puts the value into it.
@@ -38,10 +42,10 @@ pub fn resolve(params: &[Term], lines: &mut Vec<Line>) -> Result<()> {
         let is_open = |param: &&Term| param.parts()[0].text() == "optional" && param.parts().len() < 4;
         let open = params.iter().filter(is_open).map(|param| param.parts()[1].text().to_string());
         let open: BTreeSet<String> = open.filter(|name| shared.contains(name)).collect();
-        ensure!(open.is_empty(), "a closure shares {}, which does not have to be given", list(&open));
+        ask_for_the_field(lines, &open);
         share(lines, &shared)?;
         // Behind the steps that give the defaults, which are the last line.
-        make_shared(lines, params.iter().map(|param| param.parts()[1].text()), &shared);
+        make_shared(lines, params.iter().map(|param| param.parts()[1].text()), &shared, &open);
     }
     let free = free(params, lines)?;
     ensure!(free.is_empty(), "nothing defines {}", list(&free));
@@ -51,6 +55,30 @@ pub fn resolve(params: &[Term], lines: &mut Vec<Line>) -> Result<()> {
 fn var(name: &str) -> Term {
     Term::node("var", vec![Term::word(name)])
 }
+
+/// `x is present` is `x has field [[value]]` for a parameter that is a Record in all steps: `share` leaves the name in such a question as it is.
+fn ask_for_the_field(lines: &mut [Line], open: &BTreeSet<String>) {
+    fn ask(term: &mut Term, open: &BTreeSet<String>) {
+        if let Term::Node("present", parts) = term
+            && let Term::Node("var", name) = &parts[0]
+            && open.contains(name[0].text())
+        {
+            *term = Term::node(HAS_VALUE, vec![name[0].clone(), Term::word("value")]);
+            return;
+        }
+        match term {
+            Term::Node(_, parts) | Term::List(parts) => parts.iter_mut().for_each(|part| ask(part, open)),
+            Term::Word(_) | Term::Meta(_) => {}
+        }
+    }
+    for line in lines {
+        ask(&mut line.step, open);
+        ask_for_the_field(&mut line.body, open);
+    }
+}
+
+/// Such a question before `share` has seen it: its name is no value yet.
+const HAS_VALUE: &str = "hasvalue";
 
 /// `Record { [[value]]: x }`
 fn of_value(value: Term) -> Term {
@@ -104,10 +132,19 @@ fn begin(params: &[Term], lines: &mut [Line], refused: &BTreeSet<String>) -> BTr
         }
         term.parts().iter().for_each(|part| name_all(part, out));
     }
-    fn under(lines: &[Line], out: &mut BTreeSet<String>) {
+    /// What the steps of a closure set. That they read an alias says nothing of where it begins: they run at another time.
+    fn set_under(lines: &[Line], out: &mut BTreeSet<String>) {
+        fn set_by(step: &Term, out: &mut BTreeSet<String>) {
+            if let Term::Node("set", parts) = step
+                && parts[0].is("var")
+            {
+                out.insert(parts[0].parts()[0].text().to_string());
+            }
+            step.parts().iter().for_each(|part| set_by(part, out));
+        }
         for line in lines {
-            name_all(&line.step, out);
-            under(&line.body, out);
+            set_by(&line.step, out);
+            set_under(&line.body, out);
         }
     }
     fn one(step: &mut Term, seen: &mut Seen) {
@@ -141,7 +178,7 @@ fn begin(params: &[Term], lines: &mut [Line], refused: &BTreeSet<String>) -> BTr
             one(&mut line.step, seen);
             seen.is_left_out |= line.step.is(UNTRANSCRIBED);
             match closure(&mut line.step.clone()) {
-                Some(_) => under(&line.body, &mut seen.named),
+                Some(_) => set_under(&line.body, &mut seen.named),
                 None => own(&mut line.body, seen),
             }
         }
@@ -299,9 +336,22 @@ fn fill(lines: &mut [Line], names: &BTreeSet<String>) -> Result<()> {
     Ok(())
 }
 
-/// Put the values that the steps are given into the Records that the steps have for them.
-fn make_shared<'n>(lines: &mut Vec<Line>, given: impl Iterator<Item = &'n str>, shared: &BTreeSet<String>) {
-    let one = |name| Line::of(Term::node("set", vec![var(name), of_value(var(name))]));
+/// Put the values that the steps are given into the Records that the steps have for them. The Record of one that is `open` and was not given has nothing in it.
+fn make_shared<'n>(
+    lines: &mut Vec<Line>,
+    given: impl Iterator<Item = &'n str>,
+    shared: &BTreeSet<String>,
+    open: &BTreeSet<String>,
+) {
+    let one = |name: &str| {
+        let set = Term::node("set", vec![var(name), of_value(var(name))]);
+        if !open.contains(name) {
+            return Line::of(set);
+        }
+        let none = Term::node("record", vec![Term::word("Record"), Term::List(vec![])]);
+        let is_given = Term::node("present", vec![var(name)]);
+        Line::of(Term::node("ifthenelse", vec![is_given, set, Term::node("set", vec![var(name), none])]))
+    };
     let body: Vec<Line> = given.filter(|name| shared.contains(*name)).map(one).collect();
     if !body.is_empty() {
         lines.push(Line { label: None, step: Term::node(BEFORE, vec![]), body });
@@ -337,6 +387,7 @@ fn share(lines: &mut [Line], names: &BTreeSet<String>) -> Result<()> {
             Term::Node("var", x) if names.contains(x[0].text()) => {
                 Term::node("field", vec![term.clone(), Term::word("value")])
             }
+            Term::Node(HAS_VALUE, x) => Term::node("hasfield", vec![var(x[0].text()), x[1].clone()]),
             // The parameters of a closure are its own, and what a loop on the line goes over is another one each time.
             Term::Node("inline", parts) if !parts[2].parts().is_empty() => {
                 let others = without(names, &names_of(&parts[2]));
@@ -403,7 +454,7 @@ fn share(lines: &mut [Line], names: &BTreeSet<String>) -> Result<()> {
                 "a closure shares what its caller does not have to give"
             );
             share(&mut line.body, &without(names, &own).union(&mine).cloned().collect())?;
-            make_shared(&mut line.body, own.iter().map(String::as_str), &mine);
+            make_shared(&mut line.body, own.iter().map(String::as_str), &mine, &BTreeSet::new());
             continue;
         }
         share(&mut line.body, names)?;
@@ -418,7 +469,7 @@ fn share(lines: &mut [Line], names: &BTreeSet<String>) -> Result<()> {
         };
         let looped =
             looped.iter().filter_map(|part| if let Term::Word(name) = part { Some(name) } else { None });
-        make_shared(&mut line.body, looped.map(String::as_str), names);
+        make_shared(&mut line.body, looped.map(String::as_str), names, &BTreeSet::new());
     }
     Ok(())
 }
@@ -706,7 +757,17 @@ mod tests {
         // “Set _n_ to _n_ + 1” speaks of a value that something gave, and so does a step that asks for it before.
         assert!(resolved("    set n = n + 1\n    return n").is_err());
         assert!(resolved("    if n is null then set n = 1\n    return n").is_err());
-        assert!(resolved("    let f = closure()\n      return n\n    set n = 1\n    return f").is_err());
+        // What a closure reads that comes before says nothing of where the alias begins, for its steps run later; what it sets does.
+        let shown = resolved("    let f = closure()\n      return n\n    set n = 1\n    return f")
+            .expect("the steps resolve");
+        assert!(
+            shown.contains("    set n.[[value]] = 1\n") && shown.contains("      return n.[[value]]\n"),
+            "{shown}"
+        );
+        assert!(
+            resolved("    let f = closure()\n      set n = 2\n      return n\n    set n = 1\n    return n")
+                .is_err()
+        );
         // Nothing reads it, or a step reads it where it has no value on some way there: behind a condition, in a loop that may never run, where a
         // jump comes from. A name with a mistake looks like both.
         assert!(resolved("    set m = 1\n    return x").is_err());
@@ -817,16 +878,26 @@ mod tests {
                 .contains("#append(n.[[value]], y)\n      before the first step")
         );
         // What has no such steps is refused, and not passed over: a result that an exception is taken from, the item of a loop on one line, and
-        // what does not have to be given.
+        // what the caller of a closure does not have to give.
         for steps in [
             "    let n = Completion(x)\n    let g = closure()\n      set n = 1\n    catch e of n\n      return e",
             "    for each n in x do perform Op(closure())\n      set n = n + 1\n      return n",
-            "    let g = closure()\n      set y = 1\n      return y\n    return g",
             "    let g = closure(optional n)\n      let h = closure()\n        return n\n      set n = 1\n      return h\n    return g",
         ] {
             let error = resolved(steps).expect_err(steps).to_string();
             assert!(error.contains("a closure shares"), "{steps}: {error}");
         }
+        // A parameter that does not have to be given has a field in its Record only when it is, and that is what is asked.
+        let text = "clause a\n\n  operation Of(optional n)\n    let g = closure()\n      if n is not present then set n = 1\n      return n\n    return g\n";
+        let mut clauses = crate::file::parse(text).expect("the steps read");
+        let Item::Algorithm(header, lines) = &mut clauses[0].items[0] else { panic!("no algorithm") };
+        super::resolve(&header.params.clone(), lines).expect("they resolve");
+        let shown = crate::file::show(&clauses);
+        assert!(shown.contains("if n has no field [[value]] then set n.[[value]] = 1"), "{shown}");
+        assert!(
+            shown.contains("if n is present then set n = Record { [[value]]: n } else set n = Record {  }"),
+            "{shown}"
+        );
         // Over lines the item can be shared.
         let shown = resolved(
             "    for each n in x\n      perform Op(closure())\n        set n = n + 1\n        return n",

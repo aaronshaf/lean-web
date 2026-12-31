@@ -18,7 +18,7 @@ use anyhow::{Context as _, Result};
 
 use crate::file::Header;
 use crate::term::{Line, NOT_GIVEN, Term};
-use crate::{before, edition, print, program};
+use crate::{before, constants, edition, print, program};
 
 /// The headers of everything that steps can call, by name.
 pub type Headers<'a> = BTreeMap<&'a str, &'a Header>;
@@ -186,7 +186,10 @@ impl<'a> Checker<'a> {
             _ => 2,
         };
         // `#threw()` and `#following()` are words for what stands before or behind them, which are gone before there is Lean.
-        let is_a_word = before::WORDS.contains(&name) || WRITTEN_OTHERWISE.contains(&name);
+        // Nor is there one for `#tableRows(~table-x~)`: its value is written out when the Lean is made.
+        let is_a_word = before::WORDS.contains(&name)
+            || WRITTEN_OTHERWISE.contains(&name)
+            || constants::WRITTEN_OUT.contains(&name);
         if self.primitives.0[at].contains(name) || is_a_word {
             return;
         }
@@ -239,6 +242,8 @@ mod tests {
             found("    return #surroundings(list)\n"),
             ["`#surroundings(…)`: there is no such primitive"]
         );
+        // The generator writes out what these stand for (`constants::WRITTEN_OUT`).
+        assert_eq!(found("    for each row in #tableRows(~table-x~)\n      #append(row, list)\n"), [""; 0]);
         assert_eq!(
             found("    let x = #append(P, list)\n"),
             ["`#append(…)`: it is a step, and stands where something is a value"]
