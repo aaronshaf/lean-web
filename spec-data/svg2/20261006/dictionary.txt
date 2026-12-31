@@ -603,8 +603,8 @@ if method is "getIntersectionList" then
 if method is "setTranslate" then
   ↪ setTranslate(_tx_, _ty_)
 if object is an Object with slot [[SVGNumber]] then
+  Whenever a list element object is to be ⟦attached⟧(=TermAttach), the following steps are run, depending on the list element type: ↪ ⟦SVGNumber⟧(#InterfaceSVGNumber)
   Whenever a list element object is to be ⟦detached⟧(=TermDetach), the following steps are run, depending on the list element type: ↪ ⟦SVGNumber⟧(#InterfaceSVGNumber)
-  ↪ ⟦SVGNumber⟧(#InterfaceSVGNumber)
 if parsed is ~failure~ then return ThrowCompletion(NewDOMException("SyntaxError"))
   If parsing failed, then ⟦throw⟧(webidl#dfn-throw) a ⟦SyntaxError⟧(webidl#syntaxerror).
 if resolveX[$a] is not ~unspecified~ then set shift.[[x]] = resolveX[$a] - result[$a].[[x]]

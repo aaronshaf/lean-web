@@ -1,0 +1,27 @@
+# The tables of this text, row by row: those of its properties, attributes and elements, and those that its phrasebook asks for (docs/notation.md, "Tables of a fixed form").
+# `notation web lists` writes them from the page, and `gen --check` compares them with it.
+
+data svg-paths-attributes: what the text says of each in its table
+
+  table svg-paths-attributes ("Id", "Name", "Value", "Initial value", "Animatable")
+    "DAttribute" => "d" => "svg-path [EBNF]" => "(none)" => "yes"
+    "PathLengthAttribute" => "pathLength" => "<number>" => "(none)" => "yes"
+
+data svg-paths-elements: what the text says of each in its table
+
+  table svg-paths-elements ("Id", "Name", "Categories", "Content model", "Groups of elements", "Elements", "Groups of attributes", "Attributes", "Geometry properties", "DOM Interfaces")
+    "elementdef-path" => "path" => « "Graphics element", "markable element", "shape element" » => "Any number of the following elements, in any order:" => « "animation elements", "descriptive elements", "paint server elements" » => « "clipPath", "marker", "mask", "script" » => « "aria attributes", "conditional processing attributes", "core attributes", "global event attributes", "graphical event attributes", "presentation attributes", "style attributes" » => « « "d", "DAttribute" », « "pathLength", "PathLengthAttribute" » » => « » => « "SVGPathElement" »
+
+data svg-paths-groups: what the text says of each in its table
+
+  table svg-paths-groups ("Name", "Members")
+    "animation elements" => « "animate", "animateMotion", "animateTransform", "discard", "set" »
+    "descriptive elements" => « "desc", "title", "metadata" »
+    "paint server elements" => « "solidcolor", "linearGradient", "radialGradient", "mesh", "pattern", "hatch" »
+    "aria attributes" => « "aria-activedescendant", "aria-atomic", "aria-autocomplete", "aria-busy", "aria-checked", "aria-controls", "aria-describedat", "aria-describedby", "aria-disabled", "aria-dropeffect", "aria-expanded", "aria-flowto", "aria-grabbed", "aria-haspopup", "aria-hidden", "aria-invalid", "aria-label", "aria-labelledby", "aria-level", "aria-live", "aria-modal", "aria-multiline", "aria-multiselectable", "aria-orientation", "aria-owns", "aria-posinset", "aria-pressed", "aria-readonly", "aria-relevant", "aria-required", "aria-selected", "aria-setsize", "aria-sort", "aria-valuemax", "aria-valuemin", "aria-valuenow", "aria-valuetext", "role" »
+    "conditional processing attributes" => « "requiredExtensions", "systemLanguage" »
+    "core attributes" => « "id", "tabindex", "xml:base", "xml:lang", "xml:space" »
+    "global event attributes" => « "oncancel", "oncanplay", "oncanplaythrough", "onchange", "onclick", "onclose", "oncuechange", "ondblclick", "ondrag", "ondragend", "ondragenter", "ondragexit", "ondragleave", "ondragover", "ondragstart", "ondrop", "ondurationchange", "onemptied", "onended", "onerror", "onfocus", "oninput", "oninvalid", "onkeydown", "onkeypress", "onkeyup", "onload", "onloadeddata", "onloadedmetadata", "onloadstart", "onmousedown", "onmouseenter", "onmouseleave", "onmousemove", "onmouseout", "onmouseover", "onmouseup", "onmousewheel", "onpause", "onplay", "onplaying", "onprogress", "onratechange", "onreset", "onresize", "onscroll", "onseeked", "onseeking", "onselect", "onshow", "onstalled", "onsubmit", "onsuspend", "ontimeupdate", "ontoggle", "onvolumechange", "onwaiting" »
+    "graphical event attributes" => « "onfocusin", "onfocusout" »
+    "presentation attributes" => « »
+    "style attributes" => « "class", "style" »

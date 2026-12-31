@@ -71,7 +71,7 @@ mod names;
 mod outside;
 mod passed;
 mod said;
-
+mod tables;
 pub use outside::units;
 
 use crate::aliases;
@@ -111,6 +111,8 @@ pub enum Source {
     Own,
     /// An operation of ours beside a definition, for what several sentences say with it. It is no transcription of the definition.
     Helper,
+    /// The rows of a table that the page has in a fixed form. Nobody writes these (`web/tables.rs`).
+    Data,
 }
 
 const SOURCES: &[(Source, &str)] = &[
@@ -119,6 +121,7 @@ const SOURCES: &[(Source, &str)] = &[
     (Source::Open, "open"),
     (Source::Own, "own"),
     (Source::Helper, "helper"),
+    (Source::Data, "data"),
 ];
 
 /// How a standard says that something is for the user agent to decide.
@@ -132,6 +135,9 @@ const OPEN: &[&str] = &[
     "as an exercise ",
     "underspecified",
     "an imposed limit",
+    "is not defined in this specification",
+    " is undefined",
+    "an approximation can be used",
     "with the constraint that this is to be consistent",
 ];
 
@@ -199,10 +205,9 @@ pub fn parse(text: &str) -> Result<Vec<Entry>> {
             continue;
         }
         let (word, rest) = line.split_once(' ').with_context(at)?;
-        let (source, _) = SOURCES
-            .iter()
-            .find(|(_, w)| *w == word)
-            .with_context(|| format!("expected `clause`, `prose`, `open`, `helper` or `own`, {}", at()))?;
+        let (source, _) = SOURCES.iter().find(|(_, w)| *w == word).with_context(|| {
+            format!("expected `clause`, `prose`, `open`, `helper`, `own` or `data`, {}", at())
+        })?;
         let (id, words) =
             rest.split_once(": ").with_context(|| format!("no words after the id, {}", at()))?;
         let words = words.to_string();
@@ -456,6 +461,13 @@ impl<'a> Library<'a> {
     /// The texts of a word: `dom`, or `dom,fetch`.
     fn named(&self, names: &str) -> Result<Vec<&Web>> {
         names.split(',').filter(|name| !name.is_empty()).map(|name| self.web(name)).collect()
+    }
+
+    /// Whether a link to `text#id` means a section, a property or an element, and none of the sentences about it.
+    fn is_a_thing(&self, target: &str) -> bool {
+        let Some((text, id)) = target.split_once('#') else { return false };
+        let page = self.webs.iter().find(|web| web.name == text).and_then(|web| web.standard.as_ref());
+        page.is_some_and(|page| page.is_a_thing(id))
     }
 
     /// The texts with these names, or all of them.
@@ -775,6 +787,46 @@ fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
         }
         return Ok(true);
     }
+    if *command == "quote" {
+        // `web quote <text> <file> …`: the entries in transcription files whose words end in `…` get all the words of the unit that they name.
+        let (text, files) = names.split_first().context("a text and its files")?;
+        let web = library.web(text)?;
+        for file in files {
+            let path = web.data.join(format!("{file}.notation"));
+            let all = quoted(web.standard()?, &edition::read(&path)?);
+            edition::write(&path, &all.with_context(|| format!("in {}", path.display()))?)?;
+        }
+        return Ok(true);
+    }
+    if *command == "tables" {
+        // `web tables [<text>…]`: what the tables of a fixed form give, in every text that is pinned, and those that are not read, with the reason.
+        let mut all: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        let mut others = 0;
+        for web in library.wanted(names)? {
+            let forms = web.standard()?.forms();
+            for (words, why) in &forms.others {
+                println!("{}: {why}\n    {}", web.name, words.chars().take(160).collect::<String>());
+            }
+            others += forms.others.len();
+            for (name, table) in &forms.tables {
+                let one = all.entry(name).or_default();
+                *one = (one.0 + 1, one.1 + table.rows.len());
+                if !names.is_empty() {
+                    println!(
+                        "{}: {name}: {} rows with {}",
+                        web.name,
+                        table.rows.len(),
+                        table.columns.join(", ")
+                    );
+                }
+            }
+        }
+        for (name, (texts, rows)) in all {
+            println!("{name}: {rows} rows in {texts} texts");
+        }
+        println!("{others} are not read");
+        return Ok(true);
+    }
     if *command == "lost" {
         // `web lost [<text>…]`: the words that nothing has, in every text that is pinned, with a transcription or without one.
         let mut texts = (0, 0);
@@ -1013,6 +1065,44 @@ fn said_for(pages: &[&Standard], ids: &[&str]) -> (String, bool) {
         }
     }
     (out, are_all_there)
+}
+
+/// The lines of a transcription whose words end in `…`, completed: `prose UseElement/requirement-3: A negative value …` has the name of a unit and how it begins, and
+/// becomes `prose UseElement: A negative value for width or height is invalid …` with all of its words, under the id that it is quoted by.
+fn quoted(page: &Standard, text: &str) -> Result<String> {
+    let complete = |line: &str| -> Result<String> {
+        let words =
+            |(_, word): &(Source, &'static str)| Some((*word, line.strip_prefix(word)?.strip_prefix(' ')?));
+        let begun = SOURCES.iter().find_map(words).and_then(|(word, rest)| {
+            let (unit, begins) = rest.split_once(": ")?;
+            Some((word, unit, begins))
+        });
+        let Some((word, unit, begins)) = begun else { return Ok(line.to_string()) };
+        let named = page.said().iter().find(|other| other.name.as_deref() == Some(unit));
+        let (id, all) = match (named, begins.strip_suffix('…')) {
+            (Some(other), _) => (other.heading.as_str(), other.text.clone()),
+            (None, Some(_)) => (unit, page.paragraph(unit)?),
+            (None, None) => return Ok(line.to_string()),
+        };
+        // A text between quotes stands as `*"x"*` there, which nobody has to write.
+        let plain = |text: &str| text.replace("*\"", "\"").replace("\"*", "\"");
+        let (own, all_plain) = (plain(begins), plain(&all));
+        let is_it = match own.strip_suffix('…') {
+            Some(begins) => all_plain.starts_with(begins.trim_end()),
+            None => all_plain == own,
+        };
+        ensure!(is_it, "`{unit}` has other words: {all}");
+        Ok(format!("{word} {id}: {all}"))
+    };
+    let (mut lines, mut wrong) = (Vec::new(), Vec::new());
+    for line in text.lines().map(complete) {
+        match line {
+            Ok(line) => lines.push(line),
+            Err(error) => wrong.push(format!("{error:#}")),
+        }
+    }
+    ensure!(wrong.is_empty(), "{}", wrong.join("\n"));
+    Ok(lines.join("\n") + "\n")
 }
 
 /// The names of all operations that a step can call: those of the transcriptions, of what definitions say, and of ECMA-262.
@@ -1387,6 +1477,7 @@ fn extracts(versions: &VersionSet) -> Result<Option<PathBuf>> {
 fn declarations(library: &Library) -> Result<Idl> {
     let mut idl = Idl::default();
     let mut has: BTreeSet<&str> = BTreeSet::new();
+    let mut before: Vec<Idl> = Vec::new();
     let texts = library.wanted(&[])?;
     // Each block by itself, beside the others, and then all of them in their order.
     let of_each = in_parallel(&texts, |web| -> Result<Vec<Result<Idl>>> {
@@ -1394,10 +1485,11 @@ fn declarations(library: &Library) -> Result<Idl> {
         Ok(blocks.iter().map(|block| Idl::of(&idl::in_text(block, &web.name))).collect())
     });
     for (web, blocks) in texts.into_iter().zip(of_each) {
-        // An old text can have the syntax of its time: `[Constructor]`, `raises (DOMException)`. The extracts have what is said today.
         let (mut old, mut first) = (0, String::new());
+        let mut of_its_time = Idl::default();
         for block in blocks? {
             match block {
+                Ok(block) if block.is_old => of_its_time.add(block),
                 Ok(block) => {
                     idl.add(block);
                     has.insert(&web.name);
@@ -1413,6 +1505,17 @@ fn declarations(library: &Library) -> Result<Idl> {
         if old > 0 {
             eprintln!("{}: {old} blocks of IDL are not read, the first {first}", web.name);
         }
+        // An old text can have the syntax of its time. What newer ones and the extracts say goes first, and of the rest only what has steps is there.
+        if of_its_time.interfaces().next().is_some() {
+            let own: BTreeSet<String> =
+                web.sections()?.iter().flat_map(|section| outside::operations(&section.entries)).collect();
+            before.push(of_its_time.of_its_time(|interface, member| {
+                let [member, new] = [format!("{interface}.{member}"), format!("new {interface}")];
+                let names = [format!("get {member}"), format!("set {member}"), member];
+                names.iter().any(|name| own.contains(name))
+                    || (names[2].ends_with(".constructor") && own.contains(&new))
+            }));
+        }
     }
     let Some(extracts) = extracts(&library.versions)? else {
         return Ok(idl);
@@ -1426,6 +1529,7 @@ fn declarations(library: &Library) -> Result<Idl> {
             idl.add_text(&edition::read(&path)?).with_context(|| format!("in {}", path.display()))?;
         }
     }
+    before.into_iter().for_each(|old| idl.add_old(old));
     Ok(idl)
 }
 
@@ -2817,6 +2921,30 @@ fn in_words(names: &[String]) -> String {
 
 /// Whether steps look at nothing: not at an argument, not at a field, and they call nothing. What ECMA-262 asks a host
 /// (`definition`) can have such an answer, and a Record is a new thing each time: a struct with what it starts with.
+/// Whether steps ask something and answer the same whatever comes out: `if x is ~a~ then return y` with `return y` behind it. What does more than ask and answer is none of these.
+fn answers_the_same_either_way(lines: &[Line]) -> bool {
+    /// The answers of a step, or nothing when it does something else.
+    fn of_step<'a>(step: &'a Term, body: &'a [Line], out: &mut Vec<&'a Term>) -> bool {
+        match step {
+            Term::Node("return", parts) => {
+                out.push(&parts[0]);
+                true
+            }
+            Term::Node("ifthen" | "elseifthen", parts) => of_step(&parts[1], &[], out),
+            Term::Node("elsedo", parts) => of_step(&parts[0], &[], out),
+            Term::Node("ifthenelse", parts) => of_step(&parts[1], &[], out) && of_step(&parts[2], &[], out),
+            Term::Node("if" | "elseif" | "else", _) => of_lines(body, out),
+            Term::Node("let" | "note" | "claim", _) => true,
+            _ => false,
+        }
+    }
+    fn of_lines<'a>(lines: &'a [Line], out: &mut Vec<&'a Term>) -> bool {
+        lines.iter().all(|line| of_step(&line.step, &line.body, out))
+    }
+    let mut answers = Vec::new();
+    of_lines(lines, &mut answers) && answers.len() > 1 && answers.iter().all(|answer| *answer == answers[0])
+}
+
 fn is_constant(lines: &[Line]) -> bool {
     fn looks(term: &Term) -> bool {
         const VALUES: &[&str] = &[
@@ -2915,6 +3043,10 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
         }
         return Ok(found);
     }
+    if entry.source == Source::Data {
+        // Its whole file is compared with the page (`tables::file`).
+        return Ok(Found::default());
+    }
     let [Item::Algorithm(header, lines)] = entry.clause.items.as_slice() else {
         bail!("an entry has one algorithm");
     };
@@ -2968,7 +3100,16 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
     if is_open && !OPEN.iter().any(|word| entry.words.contains(word)) {
         found.wrong.push(format!("these words leave nothing to the user agent: {}", entry.words));
     }
-    if is_answer && is_constant(lines) {
+    if answers_the_same_either_way(lines) {
+        found
+            .wrong
+            .push("it asks something and answers the same either way: write what the words say".to_string());
+    }
+    // “When the suspendRedraw method is called, it must return 1.”
+    let says_so = lines.last().is_some_and(|line| {
+        matches!(&line.step, Term::Node("return", value) if entry.words.contains(&format!("return {}", print::expr(&value[0]))))
+    });
+    if is_answer && is_constant(lines) && !says_so {
         found.wrong.push(format!(
             "it answers the same whatever it is asked: write what the words say, or `{UNTRANSCRIBED}`"
         ));
@@ -2983,13 +3124,20 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
                 ));
             }
         }
-        // The definition that it is for, and the words are ours.
-        Source::Helper => drop(quoted?.paragraph(id)?),
+        // The definition or the section that it is for, and the words are ours.
+        Source::Helper => {
+            let page = quoted?;
+            if !page.has_a_heading(id) {
+                page.paragraph(id)?;
+            }
+        }
+        Source::Data => bail!("an entry of data has a table"),
         Source::Prose | Source::Open => {
             let page = quoted?;
-            let text = page.paragraph(id)?;
-            // A paragraph that defines nothing has no id of its own, and its section's is the nearest.
-            if !text.contains(&entry.words) && !page.says_under(id, &entry.words) {
+            // A paragraph that defines nothing has no id of its own, and its section's is the nearest. That heading can be one without an id.
+            let is_under = page.says_under(id, &entry.words);
+            let text = if is_under { Text::default() } else { page.paragraph(id)? };
+            if !is_under && !text.contains(&entry.words) {
                 let words = &entry.words;
                 found.wrong.push(format!(
                     "the standard says something else\n  standard: {text}\n  notation: {words}"
@@ -3155,6 +3303,20 @@ impl<'a> Calls<'a> {
 /// Every committed file against its standard.
 fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
     let mut ok = true;
+    for web in library.wanted(names)? {
+        if let (Show::Lists, Some(page), true) = (what, &web.standard, library::is_transcribed(&web.data)) {
+            // First the tables, which the steps look something up in.
+            let forms = tables::forms(web, page).with_context(|| format!("in {}", web.name))?;
+            let (path, text) = tables::file(web, &forms);
+            if text.is_empty() && path.is_file() {
+                std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
+                println!("removed {}", path.display());
+            } else if !text.is_empty() && !std::fs::read_to_string(&path).is_ok_and(|old| old == text) {
+                edition::write(&path, &text)?;
+                println!("wrote {}", path.display());
+            }
+        }
+    }
     let words = vocabulary(library)?;
     let defined = names::Names::of(library, Path::new("."))?;
     let uncalled = defined.uncalled(library)?;
@@ -3179,8 +3341,14 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             let again = parse(&show(&section.entries))?;
             ensure!(again == section.entries, "{name}/{} reads back differently", section.name);
             for entry in &section.entries {
-                algorithms += 1;
-                quoted += usize::from(entry.source != Source::Clause);
+                let is_data = entry.source == Source::Data;
+                ensure!(
+                    !is_data || section.name == tables::FILE,
+                    "{name}/{} has a table of the page",
+                    section.name
+                );
+                algorithms += usize::from(!is_data);
+                quoted += usize::from(entry.source != Source::Clause && !is_data);
                 let mut found = check_entry(web.language(&words), page, entry)
                     .with_context(|| format!("{name}/{}: {}", section.name, entry.clause.id))?;
                 if let [Item::Algorithm(header, _)] = entry.clause.items.as_slice() {
@@ -3227,7 +3395,8 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
                 back.wrong.len()
             );
             ok &= back.wrong.is_empty();
-            let passed = passed::all(name, &words, &defined, &back.dictionary);
+            let is_a_thing = |target: &str| library.is_a_thing(target);
+            let passed = passed::all(name, &words, &defined, &back.dictionary, is_a_thing);
             if what == Show::Passed {
                 print!("{name}\n{}", passed::show(&web.data, &passed)?);
                 continue;
@@ -3236,6 +3405,26 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
             passed.iter().for_each(|message| println!("{name}: {message}"));
             ok &= passed.is_empty();
             files.push((web.data.join("dictionary.txt"), back.dictionary.show()));
+        }
+        if let Some(page) = page {
+            let forms = tables::forms(web, page).with_context(|| format!("in {name}"))?;
+            let (path, text) = tables::file(web, &forms);
+            if !text.is_empty() {
+                files.push((path, text));
+            } else if path.is_file() {
+                println!("{} has tables, and the page has none of these", path.display());
+                ok = false;
+            }
+            let rows: usize = forms.tables.values().map(|table| table.rows.len()).sum();
+            if rows > 0 {
+                println!("{name}: {rows} rows of {} tables are the page's", forms.tables.len());
+            }
+            for (words, why) in &forms.others {
+                println!(
+                    "{name}: a table is not read, {why}: {}",
+                    words.chars().take(120).collect::<String>()
+                );
+            }
         }
         for (path, text) in files {
             if std::fs::read_to_string(&path).is_ok_and(|old| old == text) {
@@ -3965,6 +4154,16 @@ mod tests {
             let entry = root("node", &format!("    return {constant}\n"));
             assert!(wrong(&entry).contains("answers the same"), "{constant}: {}", wrong(&entry));
         }
+        // Asking something without an effect on the answer is no better.
+        for steps in [
+            "    if node is null then return node\n    return node\n",
+            "    if node is null then return node else return node\n",
+            "    if node is null then\n      return node\n    else\n      return node\n",
+        ] {
+            let entry = root("node", steps);
+            assert!(wrong(&entry).contains("the same either way"), "{steps}: {}", wrong(&entry));
+        }
+        assert_eq!(wrong(&root("node", "    if node is null then return ~none~\n    return node\n")), "");
         assert_eq!(wrong(&root("node", "    untranscribed\n")), "");
         assert_eq!(wrong(&root("", "    return Record { [[parent]]: null }\n")), "");
         assert!(

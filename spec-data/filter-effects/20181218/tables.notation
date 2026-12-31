@@ -1,0 +1,213 @@
+# The tables of this text, row by row: those of its properties, attributes and elements, and those that its phrasebook asks for (docs/notation.md, "Tables of a fixed form").
+# `notation web lists` writes them from the page, and `gen --check` compares them with it.
+
+data filter-effects-attributes: what the text says of each in its table
+
+  table filter-effects-attributes ("Id", "Name", "Value", "Initial value", "Animatable")
+    "element-attrdef-filter-filterunits" => "filterUnits" => "userSpaceOnUse | objectBoundingBox" => ~empty~ => ~empty~
+    "element-attrdef-filter-primitiveunits" => "primitiveUnits" => "userSpaceOnUse | objectBoundingBox" => "userSpaceOnUse" => "yes"
+    "element-attrdef-filter-x" => "x" => "<length-percentage>" => ~empty~ => ~empty~
+    "element-attrdef-filter-y" => "y" => "<length-percentage>" => ~empty~ => ~empty~
+    "element-attrdef-filter-width" => "width" => "<length-percentage>" => ~empty~ => ~empty~
+    "element-attrdef-filter-height" => "height" => "<length-percentage>" => ~empty~ => ~empty~
+    "element-attrdef-filter-filterres" => "filterRes" => "<number-optional-number>" => ~empty~ => ~empty~
+    "element-attrdef-filter-primitive-x" => "x" => "<length-percentage>" => "0%" => "yes"
+    "element-attrdef-filter-primitive-y" => "y" => "<length-percentage>" => "0%" => "yes"
+    "element-attrdef-filter-primitive-width" => "width" => "<length-percentage>" => "100%" => "yes"
+    "element-attrdef-filter-primitive-height" => "height" => "<length-percentage>" => "100%" => "yes"
+    "element-attrdef-filter-primitive-result" => "result" => "<filter-primitive-reference>" => ~empty~ => ~empty~
+    "element-attrdef-filter-primitive-in" => "in" => "SourceGraphic | SourceAlpha | BackgroundImage | BackgroundAlpha | FillPaint | StrokePaint | <filter-primitive-reference>" => ~empty~ => ~empty~
+    "element-attrdef-feblend-mode" => "mode" => "<blend-mode>" => "normal" => "yes"
+    "element-attrdef-feblend-no-composite" => "no-composite" => "no-composite" => ~empty~ => "no"
+    "element-attrdef-feblend-in2" => "in2" => "(see in attribute)" => ~empty~ => "yes"
+    "element-attrdef-fecolormatrix-type" => "type" => "matrix | saturate | hueRotate | luminanceToAlpha" => "matrix" => "yes"
+    "element-attrdef-fecolormatrix-values" => "values" => "list of <number>s" => ~empty~ => "yes"
+    "element-attrdef-fecomponenttransfer-type" => "type" => "identity | table | discrete | linear | gamma" => "identity" => "yes"
+    "element-attrdef-fecomponenttransfer-tablevalues" => "tableValues" => "(list of <number>s)" => ~empty~ => "yes"
+    "element-attrdef-fecomponenttransfer-slope" => "slope" => "<number>" => "1" => "yes"
+    "element-attrdef-fecomponenttransfer-intercept" => "intercept" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomponenttransfer-amplitude" => "amplitude" => "<number>" => "1" => "yes"
+    "element-attrdef-fecomponenttransfer-exponent" => "exponent" => "<number>" => "1" => "yes"
+    "element-attrdef-fecomponenttransfer-offset" => "offset" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomposite-operator" => "operator" => "over | in | out | atop | xor | lighter | arithmetic" => "over" => "yes"
+    "element-attrdef-fecomposite-k1" => "k1" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomposite-k2" => "k2" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomposite-k3" => "k3" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomposite-k4" => "k4" => "<number>" => "0" => "yes"
+    "element-attrdef-fecomposite-in2" => "in2" => "(see in attribute)" => ~empty~ => "yes"
+    "element-attrdef-order" => "order" => "<number-optional-number>" => "3" => "yes"
+    "element-attrdef-feconvolvematrix-kernelmatrix" => "kernelMatrix" => "<list of numbers>" => ~empty~ => "yes"
+    "element-attrdef-feconvolvematrix-divisor" => "divisor" => "<number>" => ~empty~ => "yes"
+    "element-attrdef-feconvolvematrix-bias" => "bias" => "<number>" => "0" => "yes"
+    "element-attrdef-feconvolvematrix-targetx" => "targetX" => "<integer>" => ~empty~ => "yes"
+    "element-attrdef-feconvolvematrix-targety" => "targetY" => "<integer>" => ~empty~ => "yes"
+    "element-attrdef-feconvolvematrix-edgemode" => "edgeMode" => "duplicate | wrap | none" => "duplicate" => "yes"
+    "element-attrdef-feconvolvematrix-kernelunitlength" => "kernelUnitLength" => "<number-optional-number>" => ~empty~ => "yes"
+    "element-attrdef-feconvolvematrix-preservealpha" => "preserveAlpha" => "false | true" => "false" => "yes"
+    "element-attrdef-fediffuselighting-surfacescale" => "surfaceScale" => "<number>" => ~empty~ => "yes"
+    "element-attrdef-fediffuselighting-diffuseconstant" => "diffuseConstant" => "<number>" => ~empty~ => "yes"
+    "element-attrdef-fediffuselighting-kernelunitlength" => "kernelUnitLength" => "<number-optional-number>" => ~empty~ => "yes"
+    "element-attrdef-fedisplacementmap-scale" => "scale" => "<number>" => "0" => "yes"
+    "element-attrdef-fedisplacementmap-xchannelselector" => "xChannelSelector" => "R | G | B | A" => "A" => "yes"
+    "element-attrdef-fedisplacementmap-ychannelselector" => "yChannelSelector" => "R | G | B | A" => "A" => "yes"
+    "element-attrdef-fedisplacementmap-in2" => "in2" => "(see in attribute)" => ~empty~ => "yes"
+    "element-attrdef-fedropshadow-dx" => "dx" => "<number>" => "2" => "yes"
+    "element-attrdef-fedropshadow-dy" => "dy" => "<number>" => "2" => "yes"
+    "element-attrdef-fedropshadow-stddeviation" => "stdDeviation" => "<number-optional-number>" => "2" => "yes"
+    "element-attrdef-fegaussianblur-stddeviation" => "stdDeviation" => "<number-optional-number>" => "0" => "yes"
+    "element-attrdef-fegaussianblur-edgemode" => "edgeMode" => "duplicate | wrap | none" => "none" => "yes"
+    "element-attrdef-feimage-xlinkhref" => "xlink:href" => "<url>" => ~empty~ => "yes"
+    "element-attrdef-feimage-href" => "href" => "<url>" => ~empty~ => "yes"
+    "element-attrdef-feimage-preserveaspectratio" => "preserveAspectRatio" => "[defer] <align> [<meetOrSlice>]" => "xMidYMid meet" => "yes"
+    "element-attrdef-feimage-crossorigin" => "crossorigin" => "anonymous | use-credentials" => ~empty~ => "no"
+    "element-attrdef-femorphology-operator" => "operator" => "erode | dilate" => "erode" => "yes"
+    "element-attrdef-femorphology-radius" => "radius" => "<number-optional-number>" => "0" => "yes"
+    "element-attrdef-feoffset-dx" => "dx" => "<number>" => "0" => "yes"
+    "element-attrdef-feoffset-dy" => "dy" => "<number>" => "0" => "yes"
+    "element-attrdef-fespecularlighting-surfacescale" => "surfaceScale" => "<number>" => "1" => "yes"
+    "element-attrdef-fespecularlighting-specularconstant" => "specularConstant" => "<number>" => "1" => "yes"
+    "element-attrdef-fespecularlighting-specularexponent" => "specularExponent" => "<number>" => "1" => "yes"
+    "element-attrdef-fespecularlighting-kernelunitlength" => "kernelUnitLength" => "<number-optional-number>" => ~empty~ => "yes"
+    "element-attrdef-feturbulence-basefrequency" => "baseFrequency" => "<number-optional-number>" => "0" => "yes"
+    "element-attrdef-feturbulence-numoctaves" => "numOctaves" => "<integer>" => "1" => "yes"
+    "element-attrdef-feturbulence-seed" => "seed" => "<number>" => "0" => "yes"
+    "element-attrdef-feturbulence-stitchtiles" => "stitchTiles" => "stitch | noStitch" => "noStitch" => "yes"
+    "element-attrdef-feturbulence-type" => "type" => "fractalNoise | turbulence" => "turbulence" => "yes"
+    "element-attrdef-fedistantlight-azimuth" => "azimuth" => "<number>" => "0" => "yes"
+    "element-attrdef-fedistantlight-elevation" => "elevation" => "<number>" => "0" => "yes"
+    "element-attrdef-fepointlight-x" => "x" => "<number>" => "0" => "yes"
+    "element-attrdef-fepointlight-y" => "y" => "<number>" => "0" => "yes"
+    "element-attrdef-fepointlight-z" => "z" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-x" => "x" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-y" => "y" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-z" => "z" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-pointsatx" => "pointsAtX" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-pointsaty" => "pointsAtY" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-pointsatz" => "pointsAtZ" => "<number>" => "0" => "yes"
+    "element-attrdef-fespotlight-specularexponent" => "specularExponent" => "<number>" => "1" => "yes"
+    "element-attrdef-fespotlight-limitingconeangle" => "limitingConeAngle" => "<number>" => ~empty~ => "yes"
+
+data filter-effects-constants: what the text says of each in its table
+
+  table filter-effects-constants ("Id", "Interface", "Name", "Meaning")
+    "dom-svgfeblendelement-svg_feblend_mode_unknown" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfeblendelement-svg_feblend_mode_normal" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_NORMAL" => "Corresponds to value normal."
+    "dom-svgfeblendelement-svg_feblend_mode_multiply" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_MULTIPLY" => "Corresponds to value multiply."
+    "dom-svgfeblendelement-svg_feblend_mode_screen" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_SCREEN" => "Corresponds to value screen."
+    "dom-svgfeblendelement-svg_feblend_mode_darken" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_DARKEN" => "Corresponds to value darken."
+    "dom-svgfeblendelement-svg_feblend_mode_lighten" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_LIGHTEN" => "Corresponds to value lighten."
+    "dom-svgfeblendelement-svg_feblend_mode_overlay" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_OVERLAY" => "Corresponds to value overlay."
+    "dom-svgfeblendelement-svg_feblend_mode_color_dodge" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_COLOR_DODGE" => "Corresponds to value color-dodge."
+    "dom-svgfeblendelement-svg_feblend_mode_color_burn" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_COLOR_BURN" => "Corresponds to value color-burn."
+    "dom-svgfeblendelement-svg_feblend_mode_hard_light" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_HARD_LIGHT" => "Corresponds to value hard-light."
+    "dom-svgfeblendelement-svg_feblend_mode_soft_light" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_SOFT_LIGHT" => "Corresponds to value soft-light."
+    "dom-svgfeblendelement-svg_feblend_mode_difference" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_DIFFERENCE" => "Corresponds to value difference."
+    "dom-svgfeblendelement-svg_feblend_mode_exclusion" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_EXCLUSION" => "Corresponds to value exclusion."
+    "dom-svgfeblendelement-svg_feblend_mode_hue" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_HUE" => "Corresponds to value hue."
+    "dom-svgfeblendelement-svg_feblend_mode_saturation" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_SATURATION" => "Corresponds to value saturation."
+    "dom-svgfeblendelement-svg_feblend_mode_color" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_COLOR" => "Corresponds to value color."
+    "dom-svgfeblendelement-svg_feblend_mode_luminosity" => "SVGFEBlendElement" => "SVG_FEBLEND_MODE_LUMINOSITY" => "Corresponds to value luminosity."
+    "dom-svgfecolormatrixelement-svg_fecolormatrix_type_unknown" => "SVGFEColorMatrixElement" => "SVG_FECOLORMATRIX_TYPE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfecolormatrixelement-svg_fecolormatrix_type_matrix" => "SVGFEColorMatrixElement" => "SVG_FECOLORMATRIX_TYPE_MATRIX" => "Corresponds to value matrix."
+    "dom-svgfecolormatrixelement-svg_fecolormatrix_type_saturate" => "SVGFEColorMatrixElement" => "SVG_FECOLORMATRIX_TYPE_SATURATE" => "Corresponds to value saturate."
+    "dom-svgfecolormatrixelement-svg_fecolormatrix_type_huerotate" => "SVGFEColorMatrixElement" => "SVG_FECOLORMATRIX_TYPE_HUEROTATE" => "Corresponds to value hueRotate."
+    "dom-svgfecolormatrixelement-svg_fecolormatrix_type_luminancetoalpha" => "SVGFEColorMatrixElement" => "SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA" => "Corresponds to value luminanceToAlpha."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_unknown" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_identity" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY" => "Corresponds to value identity."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_table" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_TABLE" => "Corresponds to value table."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_discrete" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE" => "Corresponds to value discrete."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_linear" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_LINEAR" => "Corresponds to value linear."
+    "dom-svgcomponenttransferfunctionelement-svg_fecomponenttransfer_type_gamma" => "SVGComponentTransferFunctionElement" => "SVG_FECOMPONENTTRANSFER_TYPE_GAMMA" => "Corresponds to value gamma."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_unknown" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_over" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_OVER" => "Corresponds to value over."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_in" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_IN" => "Corresponds to value in."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_out" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_OUT" => "Corresponds to value out."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_atop" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_ATOP" => "Corresponds to value atop."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_xor" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_XOR" => "Corresponds to value xor."
+    "dom-svgfecompositeelement-svg_fecomposite_operator_arithmetic" => "SVGFECompositeElement" => "SVG_FECOMPOSITE_OPERATOR_ARITHMETIC" => "Corresponds to value arithmetic."
+    "dom-svgfeconvolvematrixelement-svg_edgemode_unknown" => "SVGFEConvolveMatrixElement" => "SVG_EDGEMODE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfeconvolvematrixelement-svg_edgemode_duplicate" => "SVGFEConvolveMatrixElement" => "SVG_EDGEMODE_DUPLICATE" => "Corresponds to value duplicate."
+    "dom-svgfeconvolvematrixelement-svg_edgemode_wrap" => "SVGFEConvolveMatrixElement" => "SVG_EDGEMODE_WRAP" => "Corresponds to value wrap."
+    "dom-svgfeconvolvematrixelement-svg_edgemode_none" => "SVGFEConvolveMatrixElement" => "SVG_EDGEMODE_NONE" => "Corresponds to value none."
+    "dom-svgfedisplacementmapelement-svg_channel_unknown" => "SVGFEDisplacementMapElement" => "SVG_CHANNEL_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfedisplacementmapelement-svg_channel_r" => "SVGFEDisplacementMapElement" => "SVG_CHANNEL_R" => "Corresponds to value R."
+    "dom-svgfedisplacementmapelement-svg_channel_g" => "SVGFEDisplacementMapElement" => "SVG_CHANNEL_G" => "Corresponds to value G."
+    "dom-svgfedisplacementmapelement-svg_channel_b" => "SVGFEDisplacementMapElement" => "SVG_CHANNEL_B" => "Corresponds to value B."
+    "dom-svgfedisplacementmapelement-svg_channel_a" => "SVGFEDisplacementMapElement" => "SVG_CHANNEL_A" => "Corresponds to value A."
+    "dom-svgfegaussianblurelement-svg_edgemode_unknown" => "SVGFEGaussianBlurElement" => "SVG_EDGEMODE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfegaussianblurelement-svg_edgemode_duplicate" => "SVGFEGaussianBlurElement" => "SVG_EDGEMODE_DUPLICATE" => "Corresponds to value duplicate."
+    "dom-svgfegaussianblurelement-svg_edgemode_wrap" => "SVGFEGaussianBlurElement" => "SVG_EDGEMODE_WRAP" => "Corresponds to value wrap."
+    "dom-svgfegaussianblurelement-svg_edgemode_none" => "SVGFEGaussianBlurElement" => "SVG_EDGEMODE_NONE" => "Corresponds to value none."
+    "dom-svgfemorphologyelement-svg_morphology_operator_unknown" => "SVGFEMorphologyElement" => "SVG_MORPHOLOGY_OPERATOR_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfemorphologyelement-svg_morphology_operator_erode" => "SVGFEMorphologyElement" => "SVG_MORPHOLOGY_OPERATOR_ERODE" => "Corresponds to value erode."
+    "dom-svgfemorphologyelement-svg_morphology_operator_dilate" => "SVGFEMorphologyElement" => "SVG_MORPHOLOGY_OPERATOR_DILATE" => "Corresponds to value dilate."
+    "dom-svgfeturbulenceelement-svg_turbulence_type_unknown" => "SVGFETurbulenceElement" => "SVG_TURBULENCE_TYPE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfeturbulenceelement-svg_turbulence_type_fractalnoise" => "SVGFETurbulenceElement" => "SVG_TURBULENCE_TYPE_FRACTALNOISE" => "Corresponds to value fractalNoise."
+    "dom-svgfeturbulenceelement-svg_turbulence_type_turbulence" => "SVGFETurbulenceElement" => "SVG_TURBULENCE_TYPE_TURBULENCE" => "Corresponds to value turbulence."
+    "dom-svgfeturbulenceelement-svg_stitchtype_unknown" => "SVGFETurbulenceElement" => "SVG_STITCHTYPE_UNKNOWN" => "The type is not one of predefined types. It is invalid to attempt to define a new value of this type or to attempt to switch an existing value to this type."
+    "dom-svgfeturbulenceelement-svg_stitchtype_stitch" => "SVGFETurbulenceElement" => "SVG_STITCHTYPE_STITCH" => "Corresponds to value stitch."
+    "dom-svgfeturbulenceelement-svg_stitchtype_nostitch" => "SVGFETurbulenceElement" => "SVG_STITCHTYPE_NOSTITCH" => "Corresponds to value noStitch."
+
+data filter-effects-elements: what the text says of each in its table
+
+  table filter-effects-elements ("Id", "Name", "Categories", "Content model", "Groups of attributes", "Attributes", "DOM Interfaces")
+    "elementdef-filter" => "filter" => « » => "Any number of the following elements, in any order: • descriptive — desc, title, metadata • filter primitive — feBlend, feFlood, feColorMatrix, feComponentTransfer, feComposite, feConvolveMatrix, feDiffuseLighting, feDisplacementMap, feDropShadow, feGaussianBlur, feImage, feMerge, feMorphology, feOffset, feSpecularLighting, feTile, feTurbulence • animate • script • set" => « "core attributes", "presentation attributes" » => « « "class", "" », « "style", "" », « "externalResourcesRequired", "" », « "x", "element-attrdef-filter-x" », « "y", "element-attrdef-filter-y" », « "width", "element-attrdef-filter-width" », « "height", "element-attrdef-filter-height" », « "filterUnits", "element-attrdef-filter-filterunits" », « "primitiveUnits", "element-attrdef-filter-primitiveunits" » » => « "SVGFilterElement" »
+    "elementdef-feblend" => "feBlend" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "in2", "element-attrdef-feblend-in2" », « "mode", "element-attrdef-feblend-mode" » » => « "SVGFEBlendElement" »
+    "elementdef-fecolormatrix" => "feColorMatrix" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "type", "element-attrdef-fecolormatrix-type" », « "values", "element-attrdef-fecolormatrix-values" » » => « "SVGFEColorMatrixElement" »
+    "elementdef-fecomponenttransfer" => "feComponentTransfer" => « "filter primitive" » => "Any number of descriptive elements, feFuncR, feFuncG, feFuncB, feFuncA, script elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" » » => « "SVGFEComponentTransferElement" »
+    "elementdef-fefuncr" => "feFuncR" => « "transfer function element" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "transfer function element attributes" » => « » => « "SVGFEFuncRElement" »
+    "elementdef-fefuncg" => "feFuncG" => « "transfer function element" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "transfer function element attributes" » => « » => « "SVGFEFuncGElement" »
+    "elementdef-fefuncb" => "feFuncB" => « "transfer function element" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "transfer function element attributes" » => « » => « "SVGFEFuncBElement" »
+    "elementdef-fefunca" => "feFuncA" => « "transfer function element" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "transfer function element attributes" » => « » => « "SVGFEFuncAElement" »
+    "elementdef-fecomposite" => "feComposite" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "in2", "element-attrdef-fecomposite-in2" », « "operator", "element-attrdef-fecomposite-operator" », « "k1", "element-attrdef-fecomposite-k1" », « "k2", "element-attrdef-fecomposite-k2" », « "k3", "element-attrdef-fecomposite-k3" », « "k4", "element-attrdef-fecomposite-k4" » » => « "SVGFECompositeElement" »
+    "elementdef-feconvolvematrix" => "feConvolveMatrix" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "order", "element-attrdef-order" », « "kernelMatrix", "element-attrdef-feconvolvematrix-kernelmatrix" », « "divisor", "element-attrdef-feconvolvematrix-divisor" », « "bias", "element-attrdef-feconvolvematrix-bias" », « "targetX", "element-attrdef-feconvolvematrix-targetx" », « "targetY", "element-attrdef-feconvolvematrix-targety" », « "edgeMode", "element-attrdef-feconvolvematrix-edgemode" », « "kernelUnitLength", "element-attrdef-feconvolvematrix-kernelunitlength" », « "preserveAlpha", "element-attrdef-feconvolvematrix-preservealpha" » » => « "SVGFEConvolveMatrixElement" »
+    "elementdef-fediffuselighting" => "feDiffuseLighting" => « "filter primitive" » => "Any number of descriptive elements, script and exactly one light sources element, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "surfaceScale", "element-attrdef-fediffuselighting-surfacescale" », « "diffuseConstant", "element-attrdef-fediffuselighting-diffuseconstant" », « "kernelUnitLength", "element-attrdef-fediffuselighting-kernelunitlength" » » => « "SVGFEDiffuseLightingElement" »
+    "elementdef-fedisplacementmap" => "feDisplacementMap" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "in2", "element-attrdef-fedisplacementmap-in2" », « "scale", "element-attrdef-fedisplacementmap-scale" », « "xChannelSelector", "element-attrdef-fedisplacementmap-xchannelselector" », « "yChannelSelector", "element-attrdef-fedisplacementmap-ychannelselector" » » => « "SVGFEDisplacementMapElement" »
+    "elementdef-fedropshadow" => "feDropShadow" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "stdDeviation", "element-attrdef-fedropshadow-stddeviation" », « "dx", "element-attrdef-fedropshadow-dx" », « "dy", "element-attrdef-fedropshadow-dy" » » => « "SVGFEDropShadowElement" »
+    "elementdef-feflood" => "feFlood" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" » » => « "SVGFEFloodElement" »
+    "elementdef-fegaussianblur" => "feGaussianBlur" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "stdDeviation", "element-attrdef-fegaussianblur-stddeviation" », « "edgeMode", "element-attrdef-fegaussianblur-edgemode" » » => « "SVGFEGaussianBlurElement" »
+    "elementdef-feimage" => "feImage" => « "filter primitive" » => "Any number of descriptive elements, animate, animateTransform, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "externalResourcesRequired", "" », « "preserveAspectRatio", "element-attrdef-feimage-preserveaspectratio" », « "xlink:href", "element-attrdef-feimage-xlinkhref" », « "href", "element-attrdef-feimage-href" », « "crossorigin", "element-attrdef-feimage-crossorigin" » » => « "SVGFEImageElement" »
+    "elementdef-femerge" => "feMerge" => « "filter primitive" » => "Any number of descriptive elements, feMergeNode, script elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" » » => « "SVGFEMergeElement" »
+    "elementdef-femergenode" => "feMergeNode" => « » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes" » => « « "in", "element-attrdef-filter-primitive-in" » » => « "SVGFEMergeNodeElement" »
+    "elementdef-femorphology" => "feMorphology" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "operator", "element-attrdef-femorphology-operator" », « "radius", "element-attrdef-femorphology-radius" » » => « "SVGFEMorphologyElement" »
+    "elementdef-feoffset" => "feOffset" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "dx", "element-attrdef-feoffset-dx" », « "dy", "element-attrdef-feoffset-dy" » » => « "SVGFEOffsetElement" »
+    "elementdef-fespecularlighting" => "feSpecularLighting" => « "filter primitive" » => "Any number of descriptive elements, script and exactly one light sources element, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" », « "surfaceScale", "element-attrdef-fespecularlighting-surfacescale" », « "specularConstant", "element-attrdef-fespecularlighting-specularconstant" », « "specularExponent", "element-attrdef-fespecularlighting-specularexponent" », « "kernelUnitLength", "element-attrdef-fespecularlighting-kernelunitlength" » » => « "SVGFESpecularLightingElement" »
+    "elementdef-fetile" => "feTile" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "in", "element-attrdef-filter-primitive-in" » » => « "SVGFETileElement" »
+    "elementdef-feturbulence" => "feTurbulence" => « "filter primitive" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes", "presentation attributes", "filter primitive attributes" » => « « "class", "" », « "style", "" », « "baseFrequency", "element-attrdef-feturbulence-basefrequency" », « "numOctaves", "element-attrdef-feturbulence-numoctaves" », « "seed", "element-attrdef-feturbulence-seed" », « "stitchTiles", "element-attrdef-feturbulence-stitchtiles" », « "type", "element-attrdef-feturbulence-type" » » => « "SVGFETurbulenceElement" »
+    "elementdef-fedistantlight" => "feDistantLight" => « "light source" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes" » => « « "azimuth", "element-attrdef-fedistantlight-azimuth" », « "elevation", "element-attrdef-fedistantlight-elevation" » » => « "SVGFEDistantLightElement" »
+    "elementdef-fepointlight" => "fePointLight" => « "light source" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes" » => « « "x", "element-attrdef-fepointlight-x" », « "y", "element-attrdef-fepointlight-y" », « "z", "element-attrdef-fepointlight-z" » » => « "SVGFEPointLightElement" »
+    "elementdef-fespotlight" => "feSpotLight" => « "light source" » => "Any number of descriptive elements, animate, script, set elements, in any order." => « "core attributes" » => « « "x", "element-attrdef-fespotlight-x" », « "y", "element-attrdef-fespotlight-y" », « "z", "element-attrdef-fespotlight-z" », « "pointsAtX", "element-attrdef-fespotlight-pointsatx" », « "pointsAtY", "element-attrdef-fespotlight-pointsaty" », « "pointsAtZ", "element-attrdef-fespotlight-pointsatz" », « "specularExponent", "element-attrdef-fespotlight-specularexponent" », « "limitingConeAngle", "element-attrdef-fespotlight-limitingconeangle" » » => « "SVGFESpotLightElement" »
+
+data filter-effects-groups: what the text says of each in its table
+
+  table filter-effects-groups ("Name", "Members")
+    "core attributes" => « "id", "xml:base", "xml:lang", "xml:space" »
+    "presentation attributes" => « "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule", "color", "color-interpolation", "color-interpolation-filters", "color-rendering", "cursor", "direction", "display", "dominant-baseline", "enable-background", "fill", "fill-opacity", "fill-rule", "filter", "flood-color", "flood-opacity", "font", "font-family", "font-size", "font-size-adjust", "font-stretch", "font-style", "font-variant", "font-weight", "glyph-orientation-horizontal", "glyph-orientation-vertical", "image-rendering", "isolation", "kerning", "letter-spacing", "lighting-color", "marker", "marker-end", "marker-mid", "marker-start", "mask", "opacity", "overflow", "pointer-events", "shape-rendering", "stop-color", "stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width", "text-anchor", "text-decoration", "text-rendering", "unicode-bidi", "visibility", "word-spacing", "writing-mode" »
+    "filter primitive attributes" => « "x", "y", "width", "height", "result" »
+    "transfer function element attributes" => « "type", "tableValues", "slope", "intercept", "amplitude", "exponent", "offset" »
+
+data filter-effects-productions: what the text says of each in its table
+
+  table filter-effects-productions ("Id", "Name", "Definition")
+    "typedef-filter-value-list" => "<filter-value-list>" => "[ <filter-function> | <url> ]+"
+    "typedef-filter-function" => "<filter-function>" => "<blur()> | <brightness()> | <contrast()> | <drop-shadow()> | <grayscale()> | <hue-rotate()> | <invert()> | <opacity()> | <sepia()> | <saturate()>"
+    "funcdef-filter-blur" => "blur()" => "blur( <length>? )"
+    "funcdef-filter-brightness" => "brightness()" => "brightness( <number-percentage>? )"
+    "funcdef-filter-contrast" => "contrast()" => "contrast( <number-percentage>? )"
+    "funcdef-filter-drop-shadow" => "drop-shadow()" => "drop-shadow( <color>? && <length>{2,3} )"
+    "funcdef-filter-grayscale" => "grayscale()" => "grayscale( <number-percentage>? )"
+    "funcdef-filter-hue-rotate" => "hue-rotate()" => "hue-rotate( [ <angle> | <zero> ]? )"
+    "funcdef-filter-invert" => "invert()" => "invert( <number-percentage>? )"
+    "funcdef-filter-opacity" => "opacity()" => "opacity( <number-percentage>? )"
+    "funcdef-filter-saturate" => "saturate()" => "saturate( <number-percentage>? )"
+    "funcdef-filter-sepia" => "sepia()" => "sepia( <number-percentage>? )"
+    "funcdef-filter" => "filter()" => "filter( [ <image> | <string> ], <filter-value-list> )"
+
+data filter-effects-properties: what the text says of each in its table
+
+  table filter-effects-properties ("Id", "Name", "Value", "Initial", "Applies to", "Inherited", "Percentages", "Media", "Computed value", "Canonical order", "Animatable")
+    "propdef-filter" => "filter" => "none | <filter-value-list>" => "none" => "All elements. In SVG, it applies to container elements without the defs element, all graphics elements and the use element." => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "See prose in Animation of Filters."
+    "propdef-flood-color" => "flood-color" => "<color>" => "black" => "feFlood and feDropShadow elements" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "as by computed value"
+    "propdef-flood-opacity" => "flood-opacity" => "<alpha-value>" => "1" => "feFlood and feDropShadow elements" => "no" => "n/a" => "visual" => "the specified value converted to a number, clamped to the range [0,1]" => "per grammar" => "by computed value"
+    "propdef-color-interpolation-filters" => "color-interpolation-filters" => "auto | sRGB | linearRGB" => "linearRGB" => "All filter primitives" => "yes" => "n/a" => "visual" => "as specified" => "per grammar" => "no"
+    "propdef-lighting-color" => "lighting-color" => "<color>" => "white" => "feDiffuseLighting and feSpecularLighting elements" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "as by computed value"

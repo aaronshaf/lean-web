@@ -9,7 +9,7 @@ open Ecma Ecma.Notation
 
 def «get SVGPreserveAspectRatio.align» : Alg :=
   { id := n%"get SVGPreserveAspectRatio.align",
-    clause := n%"InterfaceSVGPreserveAspectRatio/1",
+    clause := n%"__svg__SVGPreserveAspectRatio__align",
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,
@@ -54,7 +54,7 @@ def «set SVGPreserveAspectRatio.align» : Alg :=
 
 def «get SVGPreserveAspectRatio.meetOrSlice» : Alg :=
   { id := n%"get SVGPreserveAspectRatio.meetOrSlice",
-    clause := n%"InterfaceSVGPreserveAspectRatio/3",
+    clause := n%"__svg__SVGPreserveAspectRatio__meetOrSlice",
     params := [{ name := n%"thisObject" }],
     returns := .either [.completion .normal .any, .completion .throw_ .any],
     completion := true,

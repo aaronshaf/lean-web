@@ -105,7 +105,7 @@ def «DetachAListElementObject» : Alg :=
 
 def «AttachAListElementObject» : Alg :=
   { id := n%"AttachAListElementObject",
-    clause := n%"ListInterfaces/3",
+    clause := n%"TermAttach",
     params := [{ name := n%"object" }, { name := n%"list" }],
     body := .steps
       [

@@ -372,10 +372,6 @@ InterfaceSVGPreserveAspectRatio/prose-4 head
   The numeric alignment type constants defined on SVGPreserveAspectRatio
 InterfaceSVGPreserveAspectRatio/prose-5 head
   Similarly, the numeric meet-or-slice type constants defined on
-InterfaceSVGPreserveAspectRatio/prose-6 head
-  The align IDL attribute represents the alignment keyword part of the
-InterfaceSVGPreserveAspectRatio/prose-7 head
-  The meetOrSlice IDL attribute represents the alignment keyword part of
 InterfaceSVGAnimatedPreserveAspectRatio/prose-1 reader
   An SVGAnimatedPreserveAspectRatio object is used to reflect the
 AboutSVG/prose-1 reader
@@ -808,8 +804,6 @@ InterfaceSVGPointList/prose-2 steps ListInterfaces
   The behavior of all of the interface members of SVGPointList are defined
 InterfaceSVGPointList/prose-3 reader
   This specification imposes additional requirements on the behaviour of
-InterfaceSVGPointList/prose-4 head
-  Every SVGPoint object operates in one of four modes. It can:
 Introduction/prose-18 head
   Text that is to be rendered as part of an SVG document fragment is
 Introduction/prose-19 reader

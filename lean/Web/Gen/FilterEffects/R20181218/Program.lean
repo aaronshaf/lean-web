@@ -4,6 +4,7 @@ import Web.Gen.FilterEffects.R20181218.Clauses.BulkFeColorMatrixElement
 import Web.Gen.FilterEffects.R20181218.Clauses.BulkFeDropShadowElement
 import Web.Gen.FilterEffects.R20181218.Clauses.BulkInterpolationOfFilterFunctions
 import Web.Gen.FilterEffects.R20181218.Clauses.BulkInterpolationOfFilters
+import Web.Gen.FilterEffects.R20181218.Clauses.Tables
 import Web.Gen.FilterEffects.R20181218.Clauses.HostOperations
 
 /-! The tables of Filter Effects Module Level 1, 20181218, and its program. -/
@@ -38,7 +39,69 @@ def objects : NameMap (List (Name × Name)) :=
 
 /-- The tables that algorithms look something up in, by their ids. -/
 def tables : NameMap (List (Lit × Lit)) :=
-  .leaf
+  .node n%"filter-effects-properties:1:6" «filter-effects-properties:1:6»
+    (.node n%"filter-effects-properties:2" «filter-effects-properties:2»
+      (.node n%"filter-effects-constants:1" «filter-effects-constants:1»
+        (.node n%"filter-effects-attributes" «filter-effects-attributes»
+          (.node n%"filter-effects-groups:1" «filter-effects-groups:1»
+            (.node n%"filter-effects-elements" «filter-effects-elements» .leaf .leaf)
+            (.node n%"filter-effects-constants" «filter-effects-constants» .leaf .leaf))
+          (.node n%"filter-effects-elements:2" «filter-effects-elements:2»
+            (.node n%"filter-effects-elements:1" «filter-effects-elements:1» .leaf .leaf)
+            (.node n%"filter-effects-properties" «filter-effects-properties» .leaf .leaf)))
+        (.node n%"filter-effects-elements:1:4" «filter-effects-elements:1:4»
+          (.node n%"filter-effects-attributes:1" «filter-effects-attributes:1»
+            (.node n%"filter-effects-productions" «filter-effects-productions» .leaf .leaf)
+            (.node n%"filter-effects-elements:1:2" «filter-effects-elements:1:2» .leaf .leaf))
+          (.node n%"filter-effects-elements:2:4" «filter-effects-elements:2:4»
+            (.node n%"filter-effects-elements:2:1" «filter-effects-elements:2:1» .leaf .leaf)
+            (.node n%"filter-effects-properties:1" «filter-effects-properties:1» .leaf .leaf))))
+      (.node n%"filter-effects-attributes:1:2" «filter-effects-attributes:1:2»
+        (.node n%"filter-effects-constants:1:4" «filter-effects-constants:1:4»
+          (.node n%"filter-effects-constants:1:2" «filter-effects-constants:1:2»
+            (.node n%"filter-effects-properties:4" «filter-effects-properties:4» .leaf .leaf)
+            (.node n%"filter-effects-constants:1:3" «filter-effects-constants:1:3» .leaf .leaf))
+          (.node n%"filter-effects-productions:2" «filter-effects-productions:2»
+            (.node n%"filter-effects-productions:1" «filter-effects-productions:1» .leaf .leaf)
+            (.node n%"filter-effects-productions:3" «filter-effects-productions:3» .leaf .leaf)))
+        (.node n%"filter-effects-properties:1:2" «filter-effects-properties:1:2»
+          (.node n%"filter-effects-attributes:1:4" «filter-effects-attributes:1:4»
+            (.node n%"filter-effects-attributes:1:3" «filter-effects-attributes:1:3» .leaf .leaf)
+            (.node n%"filter-effects-attributes:1:5" «filter-effects-attributes:1:5» .leaf .leaf))
+          (.node n%"filter-effects-properties:1:4" «filter-effects-properties:1:4»
+            (.node n%"filter-effects-properties:1:3" «filter-effects-properties:1:3» .leaf .leaf)
+            (.node n%"filter-effects-properties:1:5" «filter-effects-properties:1:5» .leaf .leaf)))))
+    (.node n%"filter-effects-properties:4:6" «filter-effects-properties:4:6»
+      (.node n%"filter-effects-properties:2:6" «filter-effects-properties:2:6»
+        (.node n%"filter-effects-properties:2:1" «filter-effects-properties:2:1»
+          (.node n%"filter-effects-properties:1:8" «filter-effects-properties:1:8»
+            (.node n%"filter-effects-properties:1:7" «filter-effects-properties:1:7» .leaf .leaf)
+            (.node n%"filter-effects-properties:1:9" «filter-effects-properties:1:9» .leaf .leaf))
+          (.node n%"filter-effects-properties:2:4" «filter-effects-properties:2:4»
+            (.node n%"filter-effects-properties:2:3" «filter-effects-properties:2:3» .leaf .leaf)
+            (.node n%"filter-effects-properties:2:5" «filter-effects-properties:2:5» .leaf .leaf)))
+        (.node n%"filter-effects-properties:4:1" «filter-effects-properties:4:1»
+          (.node n%"filter-effects-properties:2:8" «filter-effects-properties:2:8»
+            (.node n%"filter-effects-properties:2:7" «filter-effects-properties:2:7» .leaf .leaf)
+            (.node n%"filter-effects-properties:2:9" «filter-effects-properties:2:9» .leaf .leaf))
+          (.node n%"filter-effects-properties:4:3" «filter-effects-properties:4:3»
+            (.node n%"filter-effects-properties:4:2" «filter-effects-properties:4:2» .leaf .leaf)
+            (.node n%"filter-effects-properties:4:5" «filter-effects-properties:4:5» .leaf .leaf))))
+      (.node n%"filter-effects-productions:3:1" «filter-effects-productions:3:1»
+        (.node n%"filter-effects-productions:1:2" «filter-effects-productions:1:2»
+          (.node n%"filter-effects-properties:4:8" «filter-effects-properties:4:8»
+            (.node n%"filter-effects-properties:4:7" «filter-effects-properties:4:7» .leaf .leaf)
+            (.node n%"filter-effects-properties:4:9" «filter-effects-properties:4:9» .leaf .leaf))
+          (.node n%"filter-effects-productions:2:1" «filter-effects-productions:2:1»
+            (.node n%"filter-effects-productions:1:3" «filter-effects-productions:1:3» .leaf .leaf)
+            (.node n%"filter-effects-productions:2:3" «filter-effects-productions:2:3» .leaf .leaf)))
+        (.node n%"filter-effects-properties:2:10" «filter-effects-properties:2:10»
+          (.node n%"filter-effects-properties:1:10" «filter-effects-properties:1:10»
+            (.node n%"filter-effects-productions:3:2" «filter-effects-productions:3:2» .leaf .leaf)
+            (.node n%"filter-effects-properties:1:11" «filter-effects-properties:1:11» .leaf .leaf))
+          (.node n%"filter-effects-properties:4:10" «filter-effects-properties:4:10»
+            (.node n%"filter-effects-properties:2:11" «filter-effects-properties:2:11» .leaf .leaf)
+            (.node n%"filter-effects-properties:4:11" «filter-effects-properties:4:11» .leaf .leaf)))))
 
 /-- What the Records of a schema, the objects of a kind, properties, execution contexts and interfaces have. -/
 def members : NameMap (List Member) :=

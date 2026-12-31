@@ -4,6 +4,8 @@
 
 pub mod cases;
 pub mod code;
+pub mod ebnf;
+pub mod forms;
 pub mod grammar;
 pub mod idl;
 pub mod library;

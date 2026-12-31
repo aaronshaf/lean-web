@@ -1,0 +1,36 @@
+# The tables of this text, row by row: those of its properties, attributes and elements, and those that its phrasebook asks for (docs/notation.md, "Tables of a fixed form").
+# `notation web lists` writes them from the page, and `gen --check` compares them with it.
+
+data svg-animations-attributes: what the text says of each in its table
+
+  table svg-animations-attributes ("Id", "Name", "Value", "Initial value", "Animatable")
+    "HrefAttribute" => "href" => "URL [URL]" => "(none)" => "no"
+    "AttributeNameAttribute" => "attributeName" => "Name [EBNF]" => "(none)" => "no"
+    "BeginAttribute" => "begin" => "begin-value-list" => "0s" => "no"
+    "DurAttribute" => "dur" => "Clock-value | \"media\" | \"indefinite\"" => "indefinite" => "no"
+    "EndAttribute" => "end" => "end-value-list" => "(none)" => "no"
+    "MinAttribute" => "min" => "Clock-value | \"media\"" => "0s" => "no"
+    "MaxAttribute" => "max" => "Clock-value | \"media\"" => "(none)" => "no"
+    "RestartAttribute" => "restart" => "always | whenNotActive | never" => "always" => "no"
+    "RepeatCountAttribute" => "repeatCount" => "<number> | indefinite" => "(none)" => "no"
+    "RepeatDurAttribute" => "repeatDur" => "Clock-value | \"indefinite\"" => "(none)" => "no"
+    "FillAttribute" => "fill" => "freeze | remove" => "remove" => "no"
+    "CalcModeAttribute" => "calcMode" => "discrete | linear | paced | spline" => "(none)" => "no"
+    "ValuesAttribute" => "values" => "(see below)" => "(none)" => "no"
+    "KeyTimesAttribute" => "keyTimes" => "<number> [; <number>]* ;?" => "(none)" => "no"
+    "KeySplinesAttribute" => "keySplines" => "<control-point> [; <control-point>]* ;?" => "(none)" => "no"
+    "FromAttribute" => "from" => "(see below)" => "(none)" => "no"
+    "ToAttribute" => "to" => "(see below)" => "(none)" => "no"
+    "ByAttribute" => "by" => "(see below)" => "(none)" => "no"
+    "AdditiveAttribute" => "additive" => "replace | sum" => "replace" => "no"
+    "AccumulateAttribute" => "accumulate" => "none | sum" => "none" => "no"
+    "SetElementToAttribute" => "to" => "<value>" => "(none)" => "no"
+    "AnimateMotionElementCalcModeAttribute" => "calcMode" => "discrete | linear | paced | spline" => "paced" => "no"
+    "AnimateMotionElementPathAttribute" => "path" => "svg-path [EBNF]" => "(none)" => "no"
+    "KeyPointsAttribute" => "keyPoints" => "<number> [; <number>]* ;?" => "(none)" => "no"
+    "RotateAttribute" => "rotate" => "<number> | auto | auto-reverse" => "0" => "no"
+    "OriginAttribute" => "origin" => "default" => "default" => "no"
+    "MPathElementHrefAttribute" => "href" => "URL [URL]" => "(none)" => "no"
+    "AnimateTransformElementTypeAttribute" => "type" => "translate | scale | rotate | skewX | skewY" => "translate" => "no"
+    "SVGElementPlaybackorderAttribute" => "playbackorder" => "forwardonly | all" => "all" => "no"
+    "SVGElementTimelinebeginAttribute" => "timelinebegin" => "loadend | loadbegin" => "loadend" => "no"

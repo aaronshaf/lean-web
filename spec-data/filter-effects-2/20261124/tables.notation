@@ -1,0 +1,7 @@
+# The tables of this text, row by row: those of its properties, attributes and elements, and those that its phrasebook asks for (docs/notation.md, "Tables of a fixed form").
+# `notation web lists` writes them from the page, and `gen --check` compares them with it.
+
+data filter-effects-2-properties: what the text says of each in its table
+
+  table filter-effects-2-properties ("Id", "Name", "Value", "Initial", "Applies to", "Inherited", "Percentages", "Media", "Computed value", "Canonical order", "Animation type")
+    "propdef-backdrop-filter" => "backdrop-filter" => "none | <filter-value-list>" => "none" => "All elements. In SVG, it applies to container elements without the defs element and all graphics elements" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "see prose in Filter Effects 1 § 14. Animation of Filters."

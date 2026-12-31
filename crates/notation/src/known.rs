@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use ::versions::{self, Versions};
 use anyhow::{Context, Result, ensure};
+use notation::whatwg::names_of_headings;
 use units::marks::{Declarations, Mark, number_of};
 
 use crate::edition::read;
@@ -220,7 +221,7 @@ fn sections_of_rows(text: &str) -> BTreeSet<String> {
     out
 }
 
-/// Whether one of the pages of an input has an element with this id.
+/// Whether one of the pages of an input has an element with this id, or a heading without one that its units call so.
 fn has_section(input: &Path, id: &str) -> Result<bool> {
     let quoted = [format!("id=\"{id}\""), format!("id={id} "), format!("id={id}>")];
     let mut open = vec![input.to_path_buf()];
@@ -231,8 +232,11 @@ fn has_section(input: &Path, id: &str) -> Result<bool> {
             }
         } else if path.extension().is_some_and(|end| end == "html" || end == "emu") {
             // A proposal can have its whole text in `spec.emu`.
-            let text = read(&path)?;
+            let text = notation::library::text_of(&path)?;
             if quoted.iter().any(|id| text.contains(id)) {
+                return Ok(true);
+            }
+            if path.extension().is_some_and(|end| end == "html") && names_of_headings(&text)?.contains(id) {
                 return Ok(true);
             }
         }
@@ -274,7 +278,10 @@ mod tests {
     fn marks_name_what_there_is() {
         let other = std::env::temp_dir().join(format!("notation-marks-{}", std::process::id()));
         std::fs::create_dir_all(other.join("spec")).expect("a directory for a page");
-        std::fs::write(other.join("spec/page.html"), "<h1 id=\"sec-x\">X</h1>").expect("it is written");
+        // The second heading has no id, and an old page isn't in UTF-8.
+        let mut old = b"<h1 id=\"sec-x\">X</h1><h2>2.1 Caf".to_vec();
+        old.extend(b"\xe9</h2>");
+        std::fs::write(other.join("spec/page.html"), old).expect("it is written");
         // A section of another text is none of this one, whatever its row begins with, and neither is one in another column.
         let page = "# Points\n\n## Limits\n\n| §4.1.2 Something | see §4.1 |\n| Longest (§4.3) | … |\n\n## Fonts\n\nThose of `subprojects/fonts/`.\n\n\
                     | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n| `sec-a`, for `x` | `sec-b` |\n| `sup-a` | … |\n| `#Unit_Syntax`, on `per` | `#Other` |\n\n\
@@ -306,6 +313,7 @@ mod tests {
             "data table-c",
             "words the thing",
             "text other#sec-x",
+            "text other#2.1",
             "choice sec-b",
             "choice",
             "steps; issue a-page",
@@ -321,6 +329,7 @@ mod tests {
             "words a thing",
             "text another#sec-x",
             "text other#sec-y",
+            "text other#2.2",
             "choice sec-c",
             "issue another-page",
             "steps; A.c",

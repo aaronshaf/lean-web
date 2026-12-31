@@ -42,6 +42,8 @@ pub struct Names<'a> {
     pub helpers: BTreeMap<String, Helper>,
     /// The unit that defines each operation of the web's texts.
     defined: BTreeMap<String, String>,
+    /// The unit that each table of the web's texts is, or none for one that is put together from many places of a page.
+    tables: BTreeMap<String, Option<String>>,
     /// The text that declares each operation of the host, whether a module has it or not.
     declared: BTreeMap<String, String>,
     language: &'a Defined,
@@ -115,11 +117,16 @@ impl<'a> Names<'a> {
         let calls: BTreeMap<_, _> = library.webs.iter().map(|web| web.name.as_str()).zip(calls).collect();
         let ops = of_the_host(root)?;
         let (mut helpers, mut defined, mut declared) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
+        let mut tables = BTreeMap::new();
         // What stands as steps in a text comes before what a sentence of another one says.
         let mut by_steps: BTreeSet<String> = BTreeSet::new();
         for web in &library.webs {
             let readings = Readings::at(&web.data)?;
             for entry in web.sections()?.into_iter().flat_map(|section| section.entries) {
+                for table in entry.clause.items.iter().filter_map(Item::table) {
+                    let unit = table.id.contains("/table-").then(|| format!("{}:{}", web.name, table.id));
+                    tables.entry(table.id.clone()).or_insert(unit);
+                }
                 let Some((header, lines)) = algorithm(&entry) else { continue };
                 let name = header.name.clone();
                 if let Source::Helper | Source::Own = entry.source {
@@ -159,7 +166,7 @@ impl<'a> Names<'a> {
                 }
             }
         }
-        Ok(Names { calls, helpers, defined, declared, language: library.defined()? })
+        Ok(Names { calls, helpers, defined, tables, declared, language: library.defined()? })
     }
 
     /// What an entry of a text calls.
@@ -174,6 +181,11 @@ impl<'a> Names<'a> {
             && let Some(unit) = self.defined.get(&name.1)
         {
             return Some(vec![unit.clone()]);
+        }
+        if name.0 == Sort::Table
+            && let Some(unit) = self.tables.get(&name.1)
+        {
+            return Some(unit.iter().cloned().collect());
         }
         let (units, unknown) = calls::units_of(&[self.language], &BTreeSet::from([name.clone()]));
         unknown.is_empty().then(|| units.into_iter().collect())
@@ -356,6 +368,7 @@ impl Links {
         }
         let quoted: BTreeSet<usize> =
             entries.iter().flat_map(|entry| outside::quoted_by(page, entry)).collect();
+        let forms = tables::forms(web, page)?;
         for (at, other) in page.said().iter().enumerate().filter(|(_, other)| other.aside.is_none()) {
             let mut targets = vocabulary::targets(&web.name, &other.text);
             targets.retain(|target| other.ids.iter().all(|id| *target != format!("{}#{id}", web.name)));
@@ -364,7 +377,10 @@ impl Links {
             }
             let is_marked = other.name.as_ref().is_some_and(|name| marks.contains_key(name));
             let has_steps = other.ids.iter().any(|id| ids.contains(id.as_str()));
-            let is_written = is_marked || has_steps || quoted.contains(&at);
+            let is_written = is_marked
+                || has_steps
+                || quoted.contains(&at)
+                || tables::read_as(&forms, &other.text).is_some();
             if is_written { &mut out.written } else { &mut out.open }.extend(targets);
         }
         Ok(out)

@@ -26,6 +26,7 @@ use crate::dictionary::{Claim, Dictionary};
 use crate::known::{self, Known};
 use notation::whatwg::Other;
 use units::marks::{self, Readings, Signed, in_one_word, marks};
+use units::scope::Scope;
 
 /// What a unit waits for whose steps call a helper that no second agent has read yet.
 const HELPER: &str = "a second reader of a helper";
@@ -42,6 +43,9 @@ const PLACE: &str = "place:";
 
 /// What a unit waits for where a step is left out: its own, of an entry that quotes the unit, or one of a helper that it calls.
 const LEFT_OUT_THERE: &str = "a step that is left out";
+
+/// What nobody has to do of a section that does not count: the reader has taken it by itself, and `scope.txt` says why it is left out.
+const NOT_COUNTED: &str = "a section that does not count";
 
 /// What an operation waits for that steps call and nothing defines, and how that begins of one that another text defines, whose lane writes it.
 const UNDEFINED: &str = "an operation that nothing defines";
@@ -86,6 +90,11 @@ pub struct Outside<'a> {
     read: OnceLock<BTreeSet<u64>>,
     /// The words that mean several things, in all texts together.
     several: BTreeSet<String>,
+    /// The sections that do not count, of all texts.
+    scope: Scope,
+    /// Whether the units are only counted, perhaps those of another commit, whose marks this reader can find under other names: a mark that does not fit marks nothing then, and is named.
+    /// Everybody else is told, and `gen --check` refuses it.
+    is_counting: bool,
 }
 
 /// The words of a unit with single spaces.
@@ -261,7 +270,7 @@ pub fn quoted_by(page: &Standard, entry: &Entry) -> BTreeSet<usize> {
 }
 
 /// The operations that some entries define.
-fn operations<'e>(entries: impl IntoIterator<Item = &'e Entry>) -> BTreeSet<String> {
+pub fn operations<'e>(entries: impl IntoIterator<Item = &'e Entry>) -> BTreeSet<String> {
     let items = entries.into_iter().flat_map(|entry| &entry.clause.items);
     let name = |item: &Item| match item {
         Item::Algorithm(header, _) => Some(header.name.clone()),
@@ -305,7 +314,17 @@ impl<'a> Outside<'a> {
             }
             anyhow::Ok((words?, of(known)?, of(names)?, of(several)?))
         })?;
-        Ok(Outside { library, words, known, names, read: OnceLock::new(), several })
+        let scope = units::scope::of_a_tree(root)?;
+        Ok(Outside {
+            library,
+            words,
+            known,
+            names,
+            read: OnceLock::new(),
+            several,
+            scope,
+            is_counting: false,
+        })
     }
 
     /// The wordings that a second agent has read: by themselves, or in an algorithm that it has read whole.
@@ -687,9 +706,12 @@ impl<'a> Outside<'a> {
             found.iter().map(|(unit, ..)| (unit.unit.clone(), number_of(unit))).collect();
         ids.extend(units);
         ids.extend(lists.iter().map(|id| (id.clone(), String::new())));
+        let forms = tables::forms(web, page).with_context(|| format!("in {name}"))?;
+        ids.extend(forms.tables.keys().map(|table| (table.clone(), String::new())));
         let title = web.title.rsplit_once(", ").map_or(web.title.as_str(), |(title, _)| title);
         let known = self.known.with(ids, &web.book, |heading| heading == title);
         let quoted: Vec<BTreeSet<usize>> = entries.iter().map(|entry| quoted_by(page, entry)).collect();
+        let mut others: Vec<String> = Vec::new();
         for (mut unit, id, text, at) in found {
             let words = on_a_line(&unit.says);
             // Its section says why nobody has to read it.
@@ -701,6 +723,13 @@ impl<'a> Outside<'a> {
                 continue;
             }
             let own = marked.remove(&unit.unit);
+            let own = own.filter(|(_, begins)| {
+                let fits = !self.is_counting || are_its_words(&words, begins);
+                if !fits {
+                    others.push(unit.unit.clone());
+                }
+                fits
+            });
             let general = web
                 .book
                 .sentences
@@ -764,7 +793,7 @@ impl<'a> Outside<'a> {
                     // The steps of an entry with the words of a sentence are the rest of the sentence.
                     Source::Clause => is_of_it && !lists.contains(&entry.clause.id),
                     Source::Prose | Source::Open => is_of_it || at.is_some_and(|at| quoted.contains(&at)),
-                    Source::Own | Source::Helper => false,
+                    Source::Own | Source::Helper | Source::Data => false,
                 }
             };
             let own: Vec<&Entry> =
@@ -798,6 +827,16 @@ impl<'a> Outside<'a> {
                 unit.kind = "requirement";
             }
             as_.extend(meaning.map(says_with_a_newline));
+            // What stands in a table of a fixed form is a row there, or a part of one.
+            if as_.is_empty()
+                && let Some(rows) = tables::read_as(&forms, &text)
+            {
+                as_.push(rows);
+                unit.waits = BTreeSet::from([SECOND.to_string()]);
+                if unit.kind == "prose" {
+                    unit.kind = "requirement";
+                }
+            }
             if !own.is_empty() {
                 let linked = self.names.linked(&self.words, &web.name, std::slice::from_ref(&text));
                 unit.uses
@@ -810,11 +849,25 @@ impl<'a> Outside<'a> {
             if own.iter().any(|entry| is_left_out(&entry)) {
                 unit.waits.insert(LEFT_OUT_THERE.to_string());
             }
+            // What the reader takes by itself in a section that does not count is nobody's work, and nobody has to read it.
+            if own.is_empty() && self.scope.of(&web.name, &unit.unit, &unit.under, &[]).is_some() {
+                unit.waits = BTreeSet::from([NOT_COUNTED.to_string()]);
+            }
             let as_ = as_.join("\n");
             let called = own.iter().flat_map(|entry| self.names.called_by(&web.name, entry)).collect();
             let defines = operations(own.iter().copied());
             let number = marks::number_of(&format!("{words}\n{as_}"));
             out.push(Read { name, number, unit, as_, called, defines });
+        }
+        if self.is_counting {
+            others.extend(std::mem::take(&mut marked).into_keys());
+            if !others.is_empty() {
+                eprintln!(
+                    "{name}: {} marks are for other words, and count for nothing: {}",
+                    others.len(),
+                    others.join(", ")
+                );
+            }
         }
         ensure!(
             marked.is_empty(),
@@ -965,7 +1018,8 @@ fn says_with_a_newline(meaning: &Meaning) -> String {
 /// The units of the texts with these names (spec 004 FR25).
 pub fn units(versions: &Versions, names: &BTreeSet<&str>) -> Result<Vec<Unit>> {
     let library = to_the_end(Library::read_with_the_language(Path::new("."), versions)?);
-    let outside = to_the_end(Outside::new(&library, Path::new("."), known::inputs(versions)?)?);
+    let mut outside = to_the_end(Outside::new(&library, Path::new("."), known::inputs(versions)?)?);
+    outside.is_counting = true;
     let webs: Vec<&Web> =
         library.wanted(&[])?.into_iter().filter(|web| names.contains(web.name.as_str())).collect();
     outside.read_wordings()?;
@@ -1395,6 +1449,51 @@ mod tests {
             ("nodes/prose-2", PROSE),
         ];
         assert_eq!(project.units(), expected.map(|(unit, waits)| (unit.to_string(), waits.to_string())));
+    }
+
+    /// spec 004 FR25: a mark for other words stops whoever reads the text, and not the counts: they are taken of an older commit too, whose marks were written for a reader that named the
+    /// sentences otherwise. It marks nothing there.
+    #[test]
+    fn the_counts_go_on_at_a_mark_for_other_words() {
+        let project = Project::new("others");
+        project.write(
+            "a/marks.txt",
+            "nodes/prose-2 reader\n  Something else is said there.\nnodes/prose-9 reader\n  It is gone.\n",
+        );
+        let units = |is_counting: bool| {
+            project.with(PAGE, |outside, web| {
+                let own = Outside::new(outside.library, &project.0, BTreeMap::new())?;
+                Outside { is_counting, ..own }.units(web)
+            })
+        };
+        let said = format!("{:#}", units(false).err().expect("it stops"));
+        assert!(said.contains("the words of nodes/prose-2 are others"), "{said}");
+        let counted = units(true).expect("they are counted");
+        let state = |unit: &str| {
+            counted.iter().find(|read| read.unit.unit == unit).map(|read| read.unit.waits.clone())
+        };
+        assert_eq!(state("nodes/prose-2"), Some(BTreeSet::from([PROSE.to_string()])));
+        assert_eq!(state("nodes/prose-9"), None);
+    }
+
+    /// spec 004 FR25: what the reader takes by itself, a block of IDL, waits for nobody in a section that does not count. What somebody has written there is something of ours, and the
+    /// counts say so.
+    #[test]
+    fn nobody_reads_what_does_not_count() {
+        let project = Project::new("scope");
+        let page =
+            PAGE.replace("<p>To", "<h2 id=talk>Talk</h2><pre class=idl>interface Talk { };</pre><p>To");
+        let state = |unit: &str| {
+            let units = project.with(&page, |outside, web| outside.units(web)).expect("they read");
+            let read = units.into_iter().find(|read| read.unit.unit == unit).expect("it is there");
+            read.unit.waits.into_iter().collect::<Vec<_>>().join("; ")
+        };
+        assert_eq!(state("talk/structure-1"), SECOND);
+        project.write("spec-data/scope.txt", "a without talk: people do it\n");
+        assert_eq!(state("talk/structure-1"), NOT_COUNTED);
+        let mark = "talk/structure-1 reader\n  interface Talk { };\n";
+        project.write("a/marks.txt", mark);
+        assert_ne!(state("talk/structure-1"), NOT_COUNTED);
     }
 
     /// spec 004 FR25, spec 020 FR1: a sentence without an id is quoted by its heading, and what calls the operation rests on the unit of that paragraph.
@@ -1860,6 +1959,25 @@ mod tests {
         assert_eq!(project.with_book(&book, PAGE, of_both).unwrap(), declared);
         project.write("lean/Web/Boxes.lean", module);
         assert_eq!(project.with_book(&book, PAGE, of_both).unwrap(), [""; 0]);
+    }
+
+    /// spec 004 FR25: a table that an entry has is defined, and one that no text has is a unit like an operation that nothing defines.
+    #[test]
+    fn tables_of_the_texts_are_defined() {
+        let project = Project::new("tables");
+        let steps = "if #isInTable(~nodes/table-1~, 1, node) then return true\n    if #isInTable(~kinds~, 1, node) then return true\n    return false";
+        project.write("a/entries.notation", &ENTRIES.replace("return RootOf(node)", steps));
+        let missing = |outside: &Outside, web: &Web| {
+            Ok(outside.names.missing(&web.name).into_keys().collect::<Vec<String>>())
+        };
+        assert_eq!(project.with(PAGE, missing).unwrap(), ["table kinds", "table nodes/table-1"]);
+        let table = |id: &str| {
+            format!(
+                "data {id}: the kinds of nodes\n\n  table {id} (\"Kind\")\n    \"leaf\"\n    \"branch\"\n"
+            )
+        };
+        project.write("a/tables.notation", &[table("kinds"), table("nodes/table-1")].join("\n"));
+        assert_eq!(project.with(PAGE, missing).unwrap(), [""; 0]);
     }
 
     /// spec 020 FR1, spec 004 FR25: whoever asks which operations are missing reads no page, and hears the same: what an entry defines is known by its name

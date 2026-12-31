@@ -815,7 +815,8 @@ impl Phrasebook {
     /// This phrasebook with the phrases of another after its own. Who has to call the other's operations is told once, in its own.
     pub fn then(self, more: Phrasebook) -> Phrasebook {
         let general = more.phrases.into_iter().map(|p| Phrase { general: true, ..p }).collect();
-        self.with(Phrasebook { phrases: general, callers: vec![], ..more })
+        // The callers and the tables that a text names are its own.
+        self.with(Phrasebook { phrases: general, callers: vec![], tables: vec![], ..more })
     }
 
     /// Two phrasebooks as one.
@@ -834,6 +835,7 @@ impl Phrasebook {
         self.sentences.extend(more.sentences);
         self.notes.extend(more.notes);
         self.callers.extend(more.callers);
+        self.tables.extend(more.tables);
         self.members.extend(more.members);
         // What a text says itself of a name holds there: “byte sequence” means what Infra says in every text that says nothing.
         let known: Vec<String> = self.types.iter().map(|(name, _)| name.clone()).collect();

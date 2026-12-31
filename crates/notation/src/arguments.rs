@@ -44,8 +44,10 @@ impl Primitives {
     }
 }
 
-/// The primitives that the generator writes as something else, by how many arguments they have or for what the steps are about.
-const WRITTEN_OTHERWISE: &[&str] = &["substringFrom", "toNumber", "not", "neg"];
+/// The primitives that the generator writes as something else, by how many arguments they have or for what the steps are about, and those for
+/// the rows of a table, which are a List before there is Lean (`constants`).
+const WRITTEN_OTHERWISE: &[&str] =
+    &["substringFrom", "toNumber", "not", "neg", "tableRows", "tableColumn", "recordOfColumn"];
 
 /// What is wrong with the calls in the steps of an algorithm, each once.
 pub fn wrong(steps: &[Line], headers: &Headers, primitives: &Primitives) -> Vec<String> {

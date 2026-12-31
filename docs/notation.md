@@ -354,6 +354,7 @@ The id is that of the definition in the standard, and the words after it are the
 | `open` | what it leaves to the user agent, with a line `chosen: …` for what is decided here |
 | `helper` | an operation of ours beside a definition, with our own words for what it does: what several sentences say with it (“remove the first code point from _s_”), or what a word of the notation is. It transcribes nothing, so no unit is done by it. A second agent reads it all the same, and every unit whose steps call it waits for that |
 | `own` | only in `spec-data/page/`: an algorithm that no standard has, with the reason for it |
+| `data` | only in `tables.notation`: a table of the page, which a program writes ("Tables of a fixed form") |
 
 `gen --check` reads every step of the standard with the phrasebook, compares what it reads with the entry, prints the entry back (below), and looks for every quoted sentence. There is no layout: the standard's text is not kept here.
 
@@ -414,6 +415,14 @@ Nearly half of what a text like DOM says stands in no list. `web whole` makes en
 
 - **An algorithm in one sentence** (`web/said.rs`) goes into `bulk-<section>-in-sentences.notation`: “The `size` getter steps are to return this's size.”, “To ⟦unset⟧ a _flag_, set _flag_ to false.” What introduces the step is the entry's first line, and the rest of the sentence its step. “A node is ⟦alone⟧ if its parent is null.” is an operation that returns whether it is; “it” is what the introduction names first. A sentence without a definition of its own has its place as its id: `url-class/prose-3`.
 - **What a struct or an object has** (`web/fields.rs`) goes into `bulk-<section>-fields.notation`: “A request has an associated ⟦method⟧ (a method). Unless stated otherwise it is `GET`.”, and the terms under “Elements have an associated:”. The entry has one member with its type and its first value: `fields request`, and under it `[[method]]: method default …`. The phrases for it are in `[holds]`, `[type]`, `[onetype]`, `[kind]` and `[kinds]` of Infra's phrasebook, for all texts. A new struct starts with these values: `gen` makes the operation `a new request` from the entries, which gives the Record of `new request { [[method]]: m }` what the step did not say. An entry with that name takes its place, and can call `WithTheFirstValuesOfARequest`. A line `field body through TheResponseThatHas` in `[definitions]` says that the words “_x_'s body” ask `TheResponseThatHas(x, "body")` for the one that has it.
+
+### Tables of a fixed form
+
+What a property of CSS is, what an attribute takes and what an element of SVG can have stands in tables, one like the other. `crates/notation/src/forms.rs` reads them, in the forms of the CSS modules, of SVG 2 and of Bikeshed's SVG texts, and `web lists` writes `tables.notation` from the page. So nobody writes a row, and `gen --check` compares each with the page. An entry `data svg2-properties` has the table `svg2-properties ("Id", "Name", "Value", "Initial", …)`, whose name begins with that of its text; there are `-properties`, `-attributes`, `-elements`, `-groups` (a name for several attributes or elements, with these), `-constants` and `-productions`. A row that has the form and not all of its parts is not read, and `web lists` says so with its words.
+
+Any other table is there when the phrasebook asks for it under `[tables]`, by the name of its unit and with the columns that are looked at: `InterfaceSVGLength/table-1: 1 2`. A block of a grammar in EBNF is asked for in the same way, `PathDataBNF/production-1`, and gives its productions with their definitions (`ebnf.rs`).
+
+Steps look something up by the names of the columns, `#tableValue(~svg2-properties~, "Name", name, "Initial")`, or go through the rows, `for each row in #tableRows(~svg2-attributes~)` with `row.[[Initial value]]`. In a table of another text they name a column by its number: `#tableValue(~svg2-properties~, 2, name, 11)`.
 
 ### Calls fit what they call
 
@@ -564,6 +573,8 @@ What a text shares or puts elsewhere is taken apart: a list that is introduced f
 
 A definition in a sentence that computes something ("A node's root is itself, if its parent is null, or else its parent's root") needs steps: a `prose` entry, which a second agent reads.
 
+**What nobody has transcribed yet can be named.** A step that comes to a definition of a text without a transcription calls it by a name of ours. A small `phrasebook.txt` in the directory of that text says it, with `[definitions]` and nothing else, and its `LICENSE.md` beside it: `default-sizing-algorithm: operation TheDefaultSizingAlgorithm(specifiedSize, dimensions, defaultSize)`. So the unit that calls it waits for “a definition of another text”, `web missing` shows the name, and whoever writes the text finds it. Such a directory gets no Lean and no lists.
+
 ### Before a hand-off
 
 - `web whole <text>` leaves no step out that `web bulk` reads, and says `no Lean` nowhere.
@@ -622,6 +633,12 @@ A unit of ECMA-262 is done when its place in the layout is a hole: `gen --check`
 An algorithm whose steps are all printed back with the dictionary waits for `a second reader of its wordings` instead: each wording says that some words mean something, wherever they stand, so whoever has read the wordings has read every step that is made of them. Two kinds of wordings don't say everything, and a sentence with one of them is read in its place, with its algorithm around it: words that mean several things in the dictionaries of all texts together, and a meaning with an alias that the words don't have (“Otherwise, the Number value is the one …” is `return value`). `notation web wordings <text>` prints those that nobody has read in any text, each once with its meaning and the first sentence that has it, then those sentences under their algorithms, and the headers that the phrasebook has beside the words that introduce the algorithm. `notation web agree <lane> <text> wordings` signs them all, and with `--but wording:<number>` behind it all but one that is wrong; `--but <algorithm>` leaves everything open that is in that algorithm. `readings.txt` has a line `wording:<number>` for each, `place:<algorithm>#<step>` for a sentence, with a number for the whole algorithm, and `header:<id>` for a header. An algorithm with a correction, or one that isn't printed back whole, is read by itself.
 
 `crates/notation/src/whatwg.rs` reads a page of the WHATWG, the W3C or the Khronos Group into its lists of steps, definitions and other parts, and `library.rs` finds the pages that are pinned and names each link by the definition that it leads to: `dom#concept-node`, whichever address of that text the link has. The addresses are those of W3C's list of the web's specifications (`browser-specs`).
+
+**IDL of its time.** SVG 1.1 and other texts of these years have a syntax that Web IDL has no more: `in float x`, `raises (DOMException)`, several parents, `void`, `[Constructor]`, `implements` (`idl.rs`). Such a block is read, and what is done of it is there: an interface that newer texts have gets the members that it lacks, one that another names behind its first parent is a mixin today, and what throws is known by `raises`.
+
+**A list in a box.** A box without a name that is only drawn around a list, as SVG 2 has it for parts that wait for a review, takes nothing from the paragraph in front of it: the list is that paragraph's. A box with an id is about itself.
+
+**A section without an id** is called by its number or by its place among the headings, as its units are: `prose 3.3.4: …`. A list of steps under it that no id names has its unit's name, `prose 3.6.4/1: …`.
 
 ### What the reader of the web's pages does not do yet
 

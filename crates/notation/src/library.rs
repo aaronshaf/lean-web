@@ -229,7 +229,7 @@ pub fn tree(pages: &[PathBuf]) -> Result<Element> {
 }
 
 /// The text of a page. The oldest are in ISO-8859-1, where each byte is the code point with its number.
-fn text_of(path: &Path) -> Result<String> {
+pub fn text_of(path: &Path) -> Result<String> {
     let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
     match String::from_utf8(bytes) {
         Ok(text) => Ok(text),
@@ -564,11 +564,14 @@ pub fn data(root: &Path, name: &str, version: &str) -> PathBuf {
     root.join("spec-data").join(name).join(version)
 }
 
-/// Whether such a directory has a transcription. One with a license only is there because sentences of the text are quoted (spec 003 FR14), and
+/// Whether such a directory has a transcription. One with a license only is there because sentences of the text are quoted (spec 003 FR14), one
+/// with a phrasebook only because other texts call what this one defines (`[definitions]`), and
 /// one with `rules.txt` since they are named by their places (`crates/units`).
 pub fn is_transcribed(data: &Path) -> bool {
     let files = std::fs::read_dir(data).into_iter().flatten().flatten();
-    files.into_iter().any(|file| file.file_name() != "LICENSE.md" && file.file_name() != "rules.txt")
+    let is_beside =
+        |name: &std::ffi::OsStr| ["LICENSE.md", "rules.txt", "phrasebook.txt"].iter().any(|own| name == *own);
+    files.into_iter().any(|file| !is_beside(&file.file_name()))
 }
 
 /// The same for a function that takes the items.
@@ -689,6 +692,8 @@ mod tests {
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(data.join("LICENSE.md"), "Copyright").unwrap();
         std::fs::write(data.join("rules.txt"), "1\tall\t5\t0").unwrap();
+        std::fs::write(data.join("phrasebook.txt"), "[definitions]\nrope: operation TheRopeOf(hat)\n")
+            .unwrap();
         assert!(!is_transcribed(&data));
         std::fs::write(data.join("ropes.notation"), "").unwrap();
         assert!(is_transcribed(&data));

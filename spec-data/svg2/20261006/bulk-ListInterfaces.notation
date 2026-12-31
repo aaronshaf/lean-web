@@ -38,7 +38,7 @@ clause TermDetach: Whenever a list element object is to be detached, the followi
     else if object is a String then
       note "nothing"
 
-clause ListInterfaces/3: 4.5.4. List interfaces
+clause TermAttach: Whenever a list element object is to be attached, the following steps are run, depending on the list element type:
 
   operation AttachAListElementObject(object, list)
     if object is an Object with slot [[SVGNumber]] then

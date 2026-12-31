@@ -2,7 +2,8 @@
 //!
 //! A link in the words of a step leads to a definition. When that is an operation, the meaning of the words has to come to it, or whoever wrote the phrase has not seen the word: the
 //! round trip prints the sentence back all the same, for the words are in the phrase. So every wording of a text's dictionary is held against the links that it has. A link to a condition
-//! counts where the words ask, “_x_ is a ⟦slot⟧”, and not where they only say what something is, “the ⟦slot⟧'s name”.
+//! counts where the words ask, “_x_ is a ⟦slot⟧”, and not where they only say what something is, “the ⟦slot⟧'s name”. One to a section, a property or an element means that thing,
+//! whatever operation the first sentence about it has: “If _node_ is a ⟦`textPath`⟧ node” calls nothing of the section of that element.
 //!
 //! Some meanings are right without the call: a boundary point is the List `« node, offset »`. `passed-over.txt` beside the transcription says why, once for all meanings that it is true of:
 //!
@@ -64,6 +65,7 @@ pub fn all(
     words: &Vocabulary,
     defined: &names::Names,
     dictionary: &Dictionary,
+    is_a_thing: impl Fn(&str) -> bool,
 ) -> Vec<PassedOver> {
     let called = |target: &str, linked: &str| {
         // “an ⟦SVGNumber⟧ object”: the link means the interface, whatever steps stand in its section (SVG 2 §8.15).
@@ -74,6 +76,9 @@ pub fn all(
             Some(id) => format!("{name}#{id}"),
             None => target.to_string(),
         };
+        if is_a_thing(&target) {
+            return None;
+        }
         match words.meaning(&target) {
             Some(Meaning::Operation(op)) if defined.has(&op.name) => Some((op.name.clone(), false)),
             Some(Meaning::Condition(op)) if defined.has(&op.name) => Some((op.name.clone(), true)),

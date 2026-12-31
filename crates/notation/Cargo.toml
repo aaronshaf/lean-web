@@ -28,6 +28,10 @@ beside = { ecma262 = ["units", "--lean", "<units>"], ecma262-draft = ["units", "
 # Marks can name the Lean of every sub-project, too.
 sees = [
     "external.toml", "versions.toml", "spec-data", "lean", "docs/open-points.md", "docs/spec-issues",
+    # Which sections do not count, of every part of the project.
+    "subprojects/codecs/spec-data/scope.txt", "subprojects/crypto/spec-data/scope.txt", "subprojects/images/spec-data/scope.txt",
+    "subprojects/net/spec-data/scope.txt", "subprojects/pdf/spec-data/scope.txt", "subprojects/raster/spec-data/scope.txt",
+    "subprojects/unicode/spec-data/scope.txt", "subprojects/wasm/spec-data/scope.txt",
     "subprojects/codecs/lean", "subprojects/compression/lean", "subprojects/crypto/lean", "subprojects/fonts/lean",
     "subprojects/images/lean", "subprojects/net/lean", "subprojects/pdf/lean", "subprojects/raster/lean",
     "subprojects/shaders/lean", "subprojects/unicode/lean", "subprojects/wasm/lean",

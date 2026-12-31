@@ -1,4 +1,4 @@
-clause InterfaceSVGPreserveAspectRatio/1: 8.14.4. Interface SVGPreserveAspectRatio
+clause __svg__SVGPreserveAspectRatio__align: The align IDL attribute represents the alignment keyword part of the 'preserveAspectRatio' value. On getting, the following steps are run:
 
   operation get SVGPreserveAspectRatio.align(thisObject)
     let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])
@@ -15,7 +15,7 @@ clause InterfaceSVGPreserveAspectRatio: On setting align, the following steps ar
     set string = Appended(string, TheKeywordOfTheMeetOrSliceTable(meetOrSlice))
     perform SetTheReflectedAttribute(thisObject, string)
 
-clause InterfaceSVGPreserveAspectRatio/3: 8.14.4. Interface SVGPreserveAspectRatio
+clause __svg__SVGPreserveAspectRatio__meetOrSlice: The meetOrSlice IDL attribute represents the alignment keyword part of the 'preserveAspectRatio' value. On getting, the following steps are run:
 
   operation get SVGPreserveAspectRatio.meetOrSlice(thisObject)
     let value = TheCurrentNonAnimatedValueOf(thisObject.[[reflected attribute]])

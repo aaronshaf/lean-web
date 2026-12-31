@@ -1,0 +1,61 @@
+# The tables of this text, row by row: those of its properties, attributes and elements, and those that its phrasebook asks for (docs/notation.md, "Tables of a fixed form").
+# `notation web lists` writes them from the page, and `gen --check` compares them with it.
+
+data css-masking-attributes: what the text says of each in its table
+
+  table css-masking-attributes ("Id", "Name", "Value", "Animatable")
+    "element-attrdef-clippath-clippathunits" => "clipPathUnits" => "userSpaceOnUse | objectBoundingBox" => "yes"
+    "element-attrdef-mask-maskunits" => "maskUnits" => "userSpaceOnUse | objectBoundingBox" => "yes"
+    "element-attrdef-mask-maskcontentunits" => "maskContentUnits" => "userSpaceOnUse | objectBoundingBox" => "yes"
+    "element-attrdef-mask-x" => "x" => "<length-percentage>" => "yes"
+    "element-attrdef-mask-y" => "y" => "<length-percentage>" => "yes"
+    "element-attrdef-mask-width" => "width" => "<length-percentage>" => "yes"
+    "element-attrdef-mask-height" => "height" => "<length-percentage>" => "yes"
+
+data css-masking-elements: what the text says of each in its table
+
+  table css-masking-elements ("Id", "Name", "Categories", "Content model", "Groups of attributes", "Attributes", "DOM Interfaces")
+    "elementdef-clippath" => "clipPath" => « "container elements", "never-rendered element" » => "Any number of the following elements, in any order: • descriptive — desc, title, metadata • animation — animate, animateColor, animateMotion, animateTransform, set • shape — circle, ellipse, line, path, polygon, polyline, rect • text • use • script" => « "conditional processing attributes", "core attributes", "presentation attributes" » => « « "class", "" », « "style", "" », « "externalResourcesRequired", "" », « "transform", "" », « "clipPathUnits", "element-attrdef-clippath-clippathunits" » » => « "SVGClipPathElement" »
+    "elementdef-mask" => "mask" => « "container elements", "never-rendered element" » => "Any number of the following elements, in any order: • animation — animate, animateColor, animateMotion, animateTransform, set • descriptive — desc, title, metadata • shape — circle, ellipse, line, path, polygon, polyline, rect • structural — defs, g, svg, symbol, use • gradient — linearGradient, radialGradient • a • clipPath • color-profile • cursor • filter • font • font-face • foreignObject • image • marker • mask • pattern • script • style • switch • view • text • altGlyphDef" => « "conditional processing attributes", "core attributes", "presentation attributes" » => « « "class", "" », « "style", "" », « "x", "element-attrdef-mask-x" », « "y", "element-attrdef-mask-y" », « "width", "element-attrdef-mask-width" », « "height", "element-attrdef-mask-height" », « "maskUnits", "element-attrdef-mask-maskunits" », « "maskContentUnits", "element-attrdef-mask-maskcontentunits" » » => « "SVGMaskElement" »
+
+data css-masking-groups: what the text says of each in its table
+
+  table css-masking-groups ("Name", "Members")
+    "conditional processing attributes" => « "requiredFeatures", "requiredExtensions", "systemLanguage" »
+    "core attributes" => « "id", "xml:base", "xml:lang", "xml:space" »
+    "presentation attributes" => « "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule", "color", "color-interpolation", "color-interpolation-filters", "color-profile", "color-rendering", "cursor", "direction", "display", "dominant-baseline", "enable-background", "fill", "fill-opacity", "fill-rule", "filter", "flood-color", "flood-opacity", "font", "font-family", "font-size", "font-size-adjust", "font-stretch", "font-style", "font-variant", "font-weight", "glyph-orientation-horizontal", "glyph-orientation-vertical", "image-rendering", "kerning", "letter-spacing", "lighting-color", "marker", "marker-end", "marker-mid", "marker-start", "mask", "opacity", "overflow", "pointer-events", "shape-rendering", "stop-color", "stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width", "text-anchor", "text-decoration", "text-rendering", "unicode-bidi", "visibility", "word-spacing", "writing-mode" »
+
+data css-masking-productions: what the text says of each in its table
+
+  table css-masking-productions ("Id", "Name", "Definition")
+    "typedef-clip-source" => "<clip-source>" => "<url>"
+    "typedef-geometry-box" => "<geometry-box>" => "<shape-box> | fill-box | stroke-box | view-box"
+    "typedef-mask-reference" => "<mask-reference>" => "none | <image> | <mask-source>"
+    "typedef-mask-source" => "<mask-source>" => "<url>"
+    "typedef-masking-mode" => "<masking-mode>" => "alpha | luminance | match-source"
+    "typedef-compositing-operator" => "<compositing-operator>" => "add | subtract | intersect | exclude"
+    "typedef-mask-layer" => "<mask-layer>" => "<mask-reference> || <position> [ / <bg-size> ]? ||<repeat-style> || <geometry-box> || [ <geometry-box> | no-clip ] || <compositing-operator> || <masking-mode>"
+
+data css-masking-properties: what the text says of each in its table
+
+  table css-masking-properties ("Id", "Name", "Value", "Initial", "Applies to", "Inherited", "Percentages", "Media", "Computed value", "Canonical order", "Animation type")
+    "propdef-clip-path" => "clip-path" => "<clip-source> | [ <basic-shape> || <geometry-box> ] | none" => "none" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified, but with <url> values made absolute" => "per grammar" => "by computed value"
+    "propdef-clip-rule" => "clip-rule" => "nonzero | evenodd" => "nonzero" => "Applies to SVG graphics elements" => "yes" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-image" => "mask-image" => "<mask-reference>#" => "none" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "the keyword none, a computed <image>, or a computed <url>" => "per grammar" => "discrete"
+    "propdef-mask-mode" => "mask-mode" => "<masking-mode>#" => "match-source" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-repeat" => "mask-repeat" => "<repeat-style>#" => "repeat" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "Consists of: two keywords, one per dimension" => "per grammar" => "discrete"
+    "propdef-mask-position" => "mask-position" => "<position>#" => "0% 0%" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "refer to size of mask painting area minus size of mask layer image; see text background-position [CSS3BG]" => "visual" => "Consisting of: two keywords representing the origin and two offsets from that origin, each given as an absolute length (if given a <length>), otherwise as a percentage." => "per grammar" => "repeatable list"
+    "propdef-mask-clip" => "mask-clip" => "[ <geometry-box> | no-clip ]#" => "border-box" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-origin" => "mask-origin" => "<geometry-box>#" => "border-box" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-size" => "mask-size" => "<bg-size>#" => "auto" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified, but with lengths made absolute" => "per grammar" => "repeatable list"
+    "propdef-mask-composite" => "mask-composite" => "<compositing-operator>#" => "add" => "All elements. In SVG, it applies to container elements without the defs element and all graphics elements" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask" => "mask" => "<mask-layer>#" => "see individual properties" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "see individual properties" => "visual" => "see individual properties" => "per grammar" => "see individual properties"
+    "propdef-mask-border-source" => "mask-border-source" => "none | <image>" => "none" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "they keyword none or the computed <image>" => "per grammar" => "discrete"
+    "propdef-mask-border-mode" => "mask-border-mode" => "luminance | alpha" => "alpha" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-border-slice" => "mask-border-slice" => "<number-percentage>{1,4} fill?" => "0" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "refer to size of the mask border image" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-border-width" => "mask-border-width" => "[ <length-percentage> | <number> | auto ]{1,4}" => "auto" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "relative to width/height of the mask border image area" => "visual" => "all <length>s made absolute, otherwise as specified" => "per grammar" => "discrete"
+    "propdef-mask-border-outset" => "mask-border-outset" => "[ <length> | <number> ]{1,4}" => "0" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "all <length>s made absolute, otherwise as specified" => "per grammar" => "discrete"
+    "propdef-mask-border-repeat" => "mask-border-repeat" => "[ stretch | repeat | round | space ]{1,2}" => "stretch" => "All elements. In SVG, it applies to container elements excluding the defs element, all graphics elements and the use element" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-mask-border" => "mask-border" => "<'mask-border-source'> || <'mask-border-slice'> [ / <'mask-border-width'>? [ / <'mask-border-outset'> ]? ]? || <'mask-border-repeat'> || <'mask-border-mode'>" => "See individual properties" => "See individual properties" => "no" => "n/a" => "visual" => "See individual properties" => "per grammar" => "See individual properties"
+    "propdef-mask-type" => "mask-type" => "luminance | alpha" => "luminance" => "mask elements" => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "discrete"
+    "propdef-clip" => "clip" => "rect() | auto" => "auto" => "Absolutely positioned elements. In SVG, it applies to elements which establish a new viewport, pattern elements and mask elements." => "no" => "n/a" => "visual" => "as specified" => "per grammar" => "by computed value"

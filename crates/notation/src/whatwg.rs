@@ -15,6 +15,7 @@ use std::sync::OnceLock;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::cases;
+use crate::forms::Forms;
 use crate::prose::{Link, Text};
 
 /// A part of a page.
@@ -1552,6 +1553,7 @@ pub struct Standard {
     listed: OnceLock<Vec<Listed>>,
     /// What it says outside its lists of steps.
     said: OnceLock<Vec<Other>>,
+    forms: OnceLock<Forms>,
 }
 
 /// Whether an id is one of those that Bikeshed counts for the links of a page: `d4417e3331`, `afe3eb662`.
@@ -1828,6 +1830,22 @@ fn name_headings(root: &mut Element) {
     });
 }
 
+/// The names that the headings of a page have which say no id: how its units call them, so that what names a section of it can, too.
+pub fn names_of_headings(text: &str) -> Result<BTreeSet<String>> {
+    fn go(element: &Element, names: &mut BTreeSet<String>) {
+        names.extend(Some(element.attribute(NAME).to_string()).filter(|name| !name.is_empty()));
+        for node in &element.children {
+            if let Node::Element(child) = node {
+                go(child, names);
+            }
+        }
+    }
+    let (mut root, mut names) = (page(text)?, BTreeSet::new());
+    name_headings(&mut root);
+    go(&root, &mut names);
+    Ok(names)
+}
+
 /// The last anchor of the old kind in an element: one that was there before stands in front of the one with the words.
 fn anchor_in(element: &Element) -> Option<String> {
     let children = element.children.iter().rev().filter_map(|node| match node {
@@ -1877,6 +1895,8 @@ struct Found {
     ids: BTreeSet<String>,
     /// The definition in the term before the description that the place is in, with the words of the term, until a list is about it.
     defined: Option<(String, Text)>,
+    /// The words of the paragraph in front of a box without a name, and what it defines, until a list in the box is about it.
+    before_the_box: Option<(Text, Vec<String>)>,
     /// Whether the place is in a warning, an open question or a figure: a list there is none of the text's steps.
     in_a_remark: bool,
     /// The file of the page.
@@ -2014,6 +2034,32 @@ fn other_algorithms(steps: &mut Vec<Step>) -> Vec<Step> {
     others
 }
 
+/// What the paragraph in front of a box says and defines, where the box has no name and begins with a list: `<p>Whenever an object is to be
+/// <dfn>attached</dfn>, the following steps are run:</p> <div class="ready-for-wider-review"> <dl class="switch">`. The box is only drawn
+/// around the list, which belongs to the paragraph.
+fn in_front_of_a_box(before: &[Node], element: &Element) -> Option<(Text, Vec<String>)> {
+    list_in_a_box(element)?;
+    let paragraph = before.iter().rev().find_map(|node| match node {
+        Node::Element(e) if !aside(e) => Some(e),
+        _ => None,
+    })?;
+    if paragraph.name != "p" || !prose(&paragraph.children).trim_end().ends_with(':') {
+        return None;
+    }
+    Some((step(&paragraph.children).text, ids_in(paragraph)))
+}
+
+/// The place of the list that a box without a name begins with.
+fn list_in_a_box(element: &Element) -> Option<usize> {
+    if element.name != "div" || !own_ids(element).is_empty() || element.has_class("algorithm") {
+        return None;
+    }
+    let is_nothing = |node: &Node| matches!(node, Node::Text(text) if text.trim().is_empty());
+    let place = element.children.iter().position(|node| !is_nothing(node))?;
+    let is_list = |list: &Element| list.name == "ol" || list.name == "dl" && list.has_class("switch");
+    matches!(&element.children[place], Node::Element(list) if is_list(list)).then_some(place)
+}
+
 /// The member of an interface that the terms before a description define, and the words of the term. What a list under another term does,
 /// “↪ _host state_”, is not what the term is.
 fn defined_by(before: &[Node]) -> Option<(String, Text)> {
@@ -2100,7 +2146,7 @@ impl Standard {
                 }
             }
         }
-        Standard { root, ids, listed: OnceLock::new(), said: OnceLock::new() }
+        Standard { root, ids, listed: OnceLock::new(), said: OnceLock::new(), forms: OnceLock::new() }
     }
 
     /// Its IDL, by block.
@@ -2111,6 +2157,45 @@ impl Standard {
     /// Whether the page has an element with this id.
     pub fn has(&self, id: &str) -> bool {
         self.ids.contains_key(id)
+    }
+
+    /// Whether a heading is called so: by its id or, where it has none, by its number or its place.
+    pub fn has_a_heading(&self, name: &str) -> bool {
+        fn go(element: &Element, name: &str) -> bool {
+            element.children.iter().any(|node| match node {
+                Node::Element(child) if is_heading(child) => id_of_heading(child, element) == name,
+                Node::Element(child) => go(child, name),
+                Node::Text(_) => false,
+            })
+        }
+        go(&self.root, name)
+    }
+
+    /// Whether an id is that of a section, of a property or of an element: a link to it means that, and none of the sentences there. A section whose heading names an algorithm has its
+    /// steps, and a heading with a definition in it is that one's.
+    pub fn is_a_thing(&self, id: &str) -> bool {
+        let Some(path) = self.ids.get(id) else { return false };
+        let mut element = &self.root;
+        for &place in path {
+            let Node::Element(child) = &element.children[place] else { return false };
+            element = child;
+        }
+        let is_a_section = is_heading(element) && dfn_ids(element).is_empty();
+        if is_a_section {
+            return !self.lists().iter().any(|listed| listed.id == id);
+        }
+        let of_css = ["property", "descriptor", "value", "type", "element", "element-attr", "attr-value"];
+        element.name == "dfn" && of_css.contains(&element.attribute("data-dfn-type"))
+    }
+
+    /// The page itself.
+    pub fn root(&self) -> &Element {
+        &self.root
+    }
+
+    /// What it says in tables of a fixed form: its properties, attributes and elements.
+    pub fn forms(&self) -> &Forms {
+        self.forms.get_or_init(|| Forms::of(self))
     }
 
     /// The paragraph around the element with an id, its place in its parent, and the parent. `id+2` is
@@ -2188,6 +2273,7 @@ impl Standard {
                 counts: BTreeMap::new(),
                 ids: BTreeSet::new(),
                 defined: None,
+                before_the_box: None,
                 in_a_remark: false,
                 page: self.root.attribute(PAGE).to_string(),
             };
@@ -2219,7 +2305,9 @@ impl Standard {
             }
             let is_switch = child.name == "dl" && child.has_class("switch");
             if child.name != "ol" && !is_switch {
+                found.before_the_box = in_front_of_a_box(&element.children[..i], child);
                 self.lists_in(child, found);
+                found.before_the_box = None;
                 // What the term says ends with its description.
                 if child.name == "dd" {
                     found.defined = None;
@@ -2235,7 +2323,8 @@ impl Standard {
                     Node::Element(e) if !aside(e) => Some(prose(&e.children)),
                     _ => None,
                 });
-                cases::switch(&intro.unwrap_or_default(), steps)
+                let around = || found.before_the_box.as_ref().map(|(words, _)| words.clone());
+                cases::switch(&intro.or_else(around).unwrap_or_default(), steps)
             } else {
                 steps
             };
@@ -2282,6 +2371,12 @@ impl Standard {
             }
             names.extend(loose.into_iter().rev().flatten());
             names.extend(own_ids(element));
+            if intro.is_none()
+                && let Some((words, ids)) = found.before_the_box.take()
+            {
+                intro = Some(words);
+                names.extend(ids);
+            }
             // `<dt><dfn id="dom-x-y">y()</dfn></dt> <dd>… <ol>`: the first list is about what the term before it defines, the next ones have
             // an introduction of their own.
             let defined = std::mem::take(&mut found.defined).filter(|(id, _)| !found.ids.contains(id));
@@ -2458,6 +2553,7 @@ impl Standard {
             counts: BTreeMap::new(),
             ids: BTreeSet::new(),
             defined: None,
+            before_the_box: None,
             in_a_remark: false,
             page: self.root.attribute(PAGE).to_string(),
         };
@@ -2743,9 +2839,10 @@ impl Standard {
         Some((one, one.before.map(|at| &self.said()[at])))
     }
 
-    /// Whether a paragraph right under a heading says something. What belongs to a list of steps is no such paragraph.
+    /// Whether a paragraph right under a heading says something, by itself or with the points behind it. What belongs to a list of steps is no such paragraph.
     pub fn says_under(&self, heading: &str, words: &str) -> bool {
-        self.said().iter().any(|other| other.heading == heading && other.text.contains(words))
+        let says = |other: &Other| other.text.contains(words) || other.with_points().contains(words);
+        self.said().iter().any(|other| other.heading == heading && says(other))
     }
 
     /// Where the words of `paragraph` are in what the page says (`said`): in one paragraph, or also in the description of a term and in the points behind it.
@@ -2764,7 +2861,9 @@ impl Standard {
     /// The text of the paragraph around a definition, or of a step of an algorithm: `id#2.1`. What a term is, its description says, with whatever
     /// paragraphs that has: “⟦SVG elements⟧ | Any element in the SVG namespace.” (SVG 2 §5.1.3)
     pub fn paragraph(&self, id: &str) -> Result<Text> {
-        match id.contains('#') {
+        // `section/3`: a list that no id names, whose introduction is the paragraph.
+        let is_a_list = || !self.has(id) && self.lists().iter().any(|listed| listed.id == id);
+        match id.contains('#') || is_a_list() {
             true => Ok(self.algorithm(id)?.intro),
             false => {
                 let (paragraph, place, parent) = self.around(id)?;
@@ -2922,6 +3021,16 @@ impl Standard {
                 }
                 Node::Element(element) if element.name == "dl" => {
                     found = cases::switch(&intro, cases_of(element));
+                    break;
+                }
+                Node::Element(element)
+                    if intro.trim_end().ends_with(':')
+                        && let Some(at) = list_in_a_box(element) =>
+                {
+                    found = match &element.children[at] {
+                        Node::Element(list) if list.name == "dl" => cases::switch(&intro, cases_of(list)),
+                        _ => steps_of(&element.children, at).0,
+                    };
                     break;
                 }
                 // “… if all of the following are true:” goes on with the points after it.
@@ -3266,6 +3375,66 @@ mod tests {
                 page.lists().iter().map(|listed| (listed.id.as_str(), &*listed.algorithm.intro)).collect();
             assert_eq!(lists, [("hit", "hit")], "{class}");
         }
+    }
+
+    /// spec 020 FR1: a link to a section, to a property or to an element means that thing, and one to an algorithm or to a term means what is said there.
+    #[test]
+    fn some_links_are_to_things() {
+        let page = Standard::parse(
+            "<h2 id=hats>Hats</h2><p>The <dfn id=width data-dfn-type=property>width</dfn> of a hat, its <dfn id=wide data-dfn-type=value>wide</dfn>, and its <dfn id=brim>brim</dfn>.\
+             <h3 id=wearing>To wear a hat</h3><ol><li>Return 1.</ol><h3 id=losing><dfn id=lose>Lose</dfn> a hat</h3><p>It is gone.",
+        )
+        .expect("a page");
+        let are = ["hats", "width", "wide", "brim", "wearing", "losing", "lose", "nowhere"]
+            .map(|id| page.is_a_thing(id));
+        assert_eq!(are, [true, true, true, false, false, false, false, false]);
+    }
+
+    /// spec 020 FR1: a section is named by its id or, where it has none, by its number, and what it says is found with the points behind a paragraph. A list that no id names has its place in
+    /// its section for a name, and its introduction is the paragraph.
+    #[test]
+    fn sections_without_an_id_have_names() {
+        let text = "<h2>3. Hats</h2><h3>3.1 Brims</h3><p>A brim is one of these:<ul><li>wide<li>narrow</ul><p>To bend it:<ol><li>Return 1.</ol>";
+        let page = Standard::parse(text).expect("a page");
+        assert!(page.has_a_heading("3") && page.has_a_heading("3.1") && !page.has_a_heading("3.2"));
+        assert_eq!(
+            names_of_headings(text).expect("they are there").into_iter().collect::<Vec<_>>(),
+            ["3", "3.1"]
+        );
+        assert!(
+            page.says_under("3.1", "A brim is one of these:")
+                && page.says_under("3.1", "these: • wide • narrow")
+        );
+        assert!(
+            !page.says_under("3", "A brim is one of these:") && !page.says_under("3.1", "• narrow • wide")
+        );
+        assert_eq!(page.paragraph("3.1/1").expect("it is there").to_string(), "To bend it:");
+        assert!(page.paragraph("3.1/2").is_err());
+    }
+
+    /// spec 020 FR1: a box that is drawn around a list, and has no name, takes the list from the paragraph in front of it no more than a line
+    /// would. A box with a name is about itself, and a paragraph that says nothing of steps introduces none.
+    #[test]
+    fn a_box_around_a_list_belongs_to_the_paragraph_in_front_of_it() {
+        let of = |text: &str| -> Vec<(String, String)> {
+            let page = Standard::of(page(text).expect("a page"));
+            page.lists()
+                .iter()
+                .map(|listed| (listed.id.clone(), listed.algorithm.intro.to_string()))
+                .collect()
+        };
+        let steps = "<ol><li>Return 1.</ol></div>";
+        let words = "<h2 id=s>Lists</h2><p>Whenever it is <dfn id=attach>attached</dfn>, these steps are run";
+        assert_eq!(
+            of(&format!("{words}:</p><div class=ready>{steps}")),
+            [("attach".to_string(), "Whenever it is attached, these steps are run:".to_string())]
+        );
+        // The cases of a switch say what they are cases of in the words in front of it.
+        let switch = "<dl class=switch><dt>a number</dt><dd>Return 1.</dd><dt>a string</dt><dd>Return 2.</dd></dl></div>";
+        let depending = "<h2 id=s>Lists</h2><p>Whenever it is <dfn id=attach>attached</dfn>, these steps are run, depending on its type:</p>";
+        assert_eq!(of(&format!("{depending}<div class=ready>{switch}"))[0].0, "attach");
+        assert_eq!(of(&format!("{words}:</p><div id=own>{steps}"))[0].0, "own");
+        assert_eq!(of(&format!("{words}.</p><div class=ready>{steps}"))[0].0, "s/1");
     }
 
     /// spec 020 FR1: what the description of a term says ends with it: a list after the terms is about none of them.

@@ -32,6 +32,7 @@ import Web.Gen.Svg2.R20261006.Clauses.BulkTextLayoutAlgorithm
 import Web.Gen.Svg2.R20261006.Clauses.BulkEventProcessing
 import Web.Gen.Svg2.R20261006.Clauses.BulkSyntax
 import Web.Gen.Svg2.R20261006.Clauses.Definitions
+import Web.Gen.Svg2.R20261006.Clauses.Tables
 import Web.Gen.Svg2.R20261006.Clauses.HostOperations
 
 /-! The tables of Scalable Vector Graphics (SVG) 2, 20261006, and its program. -/
@@ -187,7 +188,43 @@ def objects : NameMap (List (Name × Name)) :=
 
 /-- The tables that algorithms look something up in, by their ids. -/
 def tables : NameMap (List (Lit × Lit)) :=
-  .leaf
+  .node n%"svg2-properties:1:3" «svg2-properties:1:3»
+    (.node n%"svg2-elements:2:1" «svg2-elements:2:1»
+      (.node n%"svg2-elements:2" «svg2-elements:2»
+        (.node n%"svg2-attributes" «svg2-attributes»
+          (.node n%"svg2-groups:1" «svg2-groups:1»
+            (.node n%"svg2-elements" «svg2-elements» .leaf .leaf) .leaf)
+          (.node n%"svg2-elements:1" «svg2-elements:1» .leaf .leaf))
+        (.node n%"svg2-elements:1:2" «svg2-elements:1:2»
+          (.node n%"svg2-attributes:1" «svg2-attributes:1»
+            (.node n%"svg2-properties" «svg2-properties» .leaf .leaf) .leaf)
+          (.node n%"svg2-elements:1:4" «svg2-elements:1:4» .leaf .leaf)))
+      (.node n%"svg2-attributes:1:3" «svg2-attributes:1:3»
+        (.node n%"svg2-properties:2" «svg2-properties:2»
+          (.node n%"svg2-properties:1" «svg2-properties:1»
+            (.node n%"svg2-elements:2:4" «svg2-elements:2:4» .leaf .leaf) .leaf)
+          (.node n%"svg2-attributes:1:2" «svg2-attributes:1:2» .leaf .leaf))
+        (.node n%"svg2-attributes:1:5" «svg2-attributes:1:5»
+          (.node n%"svg2-attributes:1:4" «svg2-attributes:1:4» .leaf .leaf)
+          (.node n%"svg2-properties:1:2" «svg2-properties:1:2» .leaf .leaf))))
+    (.node n%"svg2-properties:2:5" «svg2-properties:2:5»
+      (.node n%"svg2-properties:1:8" «svg2-properties:1:8»
+        (.node n%"svg2-properties:1:6" «svg2-properties:1:6»
+          (.node n%"svg2-properties:1:5" «svg2-properties:1:5»
+            (.node n%"svg2-properties:1:4" «svg2-properties:1:4» .leaf .leaf) .leaf)
+          (.node n%"svg2-properties:1:7" «svg2-properties:1:7» .leaf .leaf))
+        (.node n%"svg2-properties:2:3" «svg2-properties:2:3»
+          (.node n%"svg2-properties:2:1" «svg2-properties:2:1»
+            (.node n%"svg2-properties:1:9" «svg2-properties:1:9» .leaf .leaf) .leaf)
+          (.node n%"svg2-properties:2:4" «svg2-properties:2:4» .leaf .leaf)))
+      (.node n%"svg2-properties:1:10" «svg2-properties:1:10»
+        (.node n%"svg2-properties:2:8" «svg2-properties:2:8»
+          (.node n%"svg2-properties:2:7" «svg2-properties:2:7»
+            (.node n%"svg2-properties:2:6" «svg2-properties:2:6» .leaf .leaf) .leaf)
+          (.node n%"svg2-properties:2:9" «svg2-properties:2:9» .leaf .leaf))
+        (.node n%"svg2-properties:2:10" «svg2-properties:2:10»
+          (.node n%"svg2-properties:1:11" «svg2-properties:1:11» .leaf .leaf)
+          (.node n%"svg2-properties:2:11" «svg2-properties:2:11» .leaf .leaf))))
 
 /-- What the Records of a schema, the objects of a kind, properties, execution contexts and interfaces have. -/
 def members : NameMap (List Member) :=
