@@ -1,0 +1,285 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  [BCP47] permits the definition and registration of language tag
+1/2 reader
+  This document defines an extension for specifying the source of content
+1/3 reader
+  It may be used in queries to request content that has been transformed.
+1/4 reader
+  The "singleton" identifier for this extension is 't'.
+1/5 reader
+  Language tags, as defined by [BCP47], are useful for identifying the
+1/6 reader
+  There are mechanisms for specifying variant subtags for special purposes.
+1/7 reader
+  However, these variants are insufficient for specifying content that has
+1/8 reader
+  The correct interpretation of the content may depend upon knowledge of
+1/9 reader
+  Suppose that Italian or Russian cities on a map are transcribed for
+1/10 reader
+  Each name needs to be transliterated into katakana using rules
+1/11 reader
+  When tagging such data, it is important to be able to indicate not only
+1/12 reader
+  Transforms such as transliterations may vary, depending not only on the
+1/13 reader
+  Thus, the Russian <U+041F U+0443 U+0442 U+0438 U+043D> (which corresponds
+1/14 reader
+  The identifier could be used to indicate a desired mechanical
+1/15 reader
+  In addition, many different conventions have arisen for how to transform
+1/16 reader
+  For example, "Gaddafi" is commonly transliterated from Arabic to English
+1/17 reader
+  Some examples of standardized conventions used for transcribing or
+1/23 reader
+  The usage of this extension is not limited to formal transformations, and
+1/24 reader
+  For example, this extension could be used to designate a request for a
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2.1/1 reader
+  Identification of transformed content can be done using the 't' extension
+2.1/2 Intl.Locale.Extension.read; Intl.Locale.transformedExtension
+  This extension is formed by the 't' singleton followed by a sequence of
+2.1/3 reader
+  This allows the source language or script to be specified to the degree
+2.1/4 Intl.Locale.Extension.read; Intl.Locale.transformedExtension
+  There are restrictions on the sequence of subtags.
+2.1/5 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  They MUST form a regular, valid, canonical language tag, and MUST neither
+2.1/6 out it is for whoever writes a file, and a reader takes any
+  Where only the script is relevant (such as identifying a script- script
+2.1/7 Intl.Locale.Extension.read; Intl.Locale.transformedExtension
+  For example:
+2.1/8 Intl.Locale.Extension.read; Intl.Locale.transformedExtension
+  +---------------------+---------------------------------------------+ |
+2.1/9 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  Note that the sequence of subtags governed by 't' cannot contain a
+2.1/10 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  For example, the tag "ja-t-i-ami" does not indicate that the source is in
+2.1/11 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  That tag would express an empty 't' extension followed by an 'i'
+2.1/12 out it is for whoever writes a file, and a reader takes any
+  The 't' extension is not intended for use in structured data that already
+2.1/13 out it is for whoever writes a file, and a reader takes any
+  For example, this is the case in localization interchange formats such as
+2.1/14 out it is for whoever writes a file, and a reader takes any
+  In such cases, it would be inappropriate to use "ja-t-it" for the target
+2.1/15 out it is for whoever writes a file, and a reader takes any
+  Instead, one would use the language tag "ja".
+2.1/16 reader
+  As noted earlier, it is sometimes necessary to indicate additional
+2.1/17 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  This additional information is optionally supplied after the source in a
+2.1/18 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  Each field separator subtag consists of a single letter followed by a
+2.1/19 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  A transformation mechanism is an optional field that indicates the
+2.1/20 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  It uses the 'm0' field separator followed by certain subtags.
+2.1/21 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  For example:
+2.1/22 Intl.Locale.takeFields; Intl.Locale.transformedExtension
+  +------------------------------------+------------------------------+ |
+2.1/23 reader
+  The field separator subtags, such as 'm0', were chosen because they are
+2.1/24 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  The field subtags are defined by Section 3 of Unicode Technical Standard
+2.1/25 reader
+  That section also defines the parallel 'u' extension [RFC6067], for which
+2.1/26 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  As required by BCP 47, subtags follow the language tag ABNF and other
+2.1/27 reader
+  The LDML specification is available over the Internet and at no cost, and
+2.1/28 reader
+  LDML is versioned, and each version of LDML is numbered, dated, and
+2.1/29 reader
+  Extension subtags, once defined by LDML, are never retracted or
+2.1/30 reader
+  The maintaining authority for the 't' extension is the Unicode
+2.1/31 reader
+  +---------------+---------------------------------------------------+ |
+2.2/1 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  The subtags in the 't' extension are of the following form:
+2.2/2 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  t-ext = "t" ; Extension (("-" lang *("-" field)) ; Source + optional
+2.2/3 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  lang = language ; BCP 47, with restrictions ["-" script] ["-" region]
+2.2/4 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  field = fsep 1*("-" 3*8alphanum) ; With restrictions
+2.2/5 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  fsep = ALPHA DIGIT ; Subtag separators alphanum = ALPHA / DIGIT
+2.2/6 Intl.Syntax.latest; Intl.Locale.transformedExtension
+  where <language>, <script>, <region>, and <variant> rules are specified
+2.2/7 head
+  Description and restrictions:
+2.3/1 Intl.Locale.Id.read; Intl.Locale.canonicalTransformedExtension
+  As required by [BCP47], the use of uppercase or lowercase letters is not
+2.3/2 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalTransformedExtension
+  The canonical form for all subtags in the extension is lowercase, with
+2.3/3 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalTransformedExtension
+  The order of subtags within a field is significant, and MUST NOT be
+2.4/1 reader
+  Per RFC 5646, Section 3.7 [BCP47]:
+2.4/2 reader
+  %% Identifier: t Description: Specifying Transformed Content Comments:
+2.4/3 reader
+  Added: 2011-12-16 RFC: RFC 6497 Authority: Unicode Consortium
+2.5/1 out it says how standards are to be written
+  Assignment of 't' field subtags is determined by the Unicode CLDR
+2.5/2 out it says how standards are to be written
+  Assignments that can be made by successive versions of LDML [UTS35] by
+2.5/3 out it says how standards are to be written
+  o The allocation of new field separator subtags for use after the 't'
+2.5/4 out it says how standards are to be written
+  o The allocation of subtags valid after a field separator subtag.
+2.5/5 out it says how standards are to be written
+  o The addition of subtag aliases and descriptions.
+2.5/6 out it says how standards are to be written
+  o The modification of subtag descriptions.
+2.5/7 out it says how standards are to be written
+  Changes to the syntax or meaning of the 't' extension would require a new
+2.5/8 reader
+  At the time this document was published, one field separator subtag was
+2.5/9 reader
+  That field is summarized here:
+2.5/17 out it asks something of authors, and nothing of who reads what they make
+  * it MUST occur as the final subtag in the field
+2.5/18 out it asks something of authors, and nothing of who reads what they make
+  * it MUST NOT be the only subtag in the field
+2.5/19 out it asks something of authors, and nothing of who reads what they make
+  * it MUST only consist of a sequence of digits of the form YYYY, YYYYMM,
+2.5/20 out it is for whoever writes a file, and a reader takes any
+  * it SHOULD be as short as possible
+2.5/21 reader
+  Note: The format is related to that of [RFC3339], but is not the same.
+2.5/22 reader
+  The RFC 3339 full-date won't work because it uses hyphens.
+2.5/23 reader
+  The offset ("Z") is not used because the date is a publication date (aka
+2.5/24 reader
+  For more information, see Section 3.3 ("Floating Time") of
+2.5/25 reader
+  c. Examples:
+2.5/26 reader
+  * 20110623 represents June 23, 2011.
+2.5/27 reader
+  * There are three dated versions of the UNGEGN transliteration
+2.5/28 reader
+  They can be represented by the following language tags:
+2.5/29 reader
+  + und-Hebr-t-und-latn-m0-ungegn-1972
+2.5/30 reader
+  + und-Hebr-t-und-latn-m0-ungegn-1977
+2.5/31 reader
+  + und-Hebr-t-und-latn-m0-ungegn-2007
+2.5/32 reader
+  * Suppose that the BGN transliteration specification for Cyrillic to
+2.5/33 reader
+  In that case, the corresponding first two DATE subtags would require the
+2.5/34 reader
+  d. Some mechanisms may use a versioning system that is not distinguished
+2.5/35 reader
+  In the latter case, the version will be of a form specified by [UTS35]
+2.5/36 reader
+  For example, if the mechanism xxx uses versions of the form v21a, then a
+2.5/37 reader
+  If there are multiple sub-versions distinguished by date, then a tag
+2.5/38 out what a server does is a choice
+  A language tag with the 't' extension MAY be used to request a specific
+2.5/39 out what a server does is a choice
+  In such a case, the recipient SHOULD return content that corresponds as
+2.5/40 out what a server does is a choice
+  For example, if the request is ja-t-it-m0-xxx-v21a-2007, and the
+2.5/41 out what a server does is a choice
+  As is the case for language matching as discussed in [BCP47], different
+2.6/1 out it says how standards are to be written
+  Registration of transform mechanisms is requested by filing a ticket at
+2.6/2 out it says how standards are to be written
+  The proposal in the ticket MUST contain the following information:
+2.6/3 out it says how standards are to be written
+  +-------------+-----------------------------------------------------+ |
+2.6/4 out it says how standards are to be written
+  Proposals for clarifications of descriptions or additional aliases may
+2.6/5 out it says how standards are to be written
+  The committee MAY define a template for submissions that requests more
+2.7/1 out it says how standards are to be written
+  In the event that it proves necessary to add an additional field (such as
+2.7/2 out it says how standards are to be written
+  The proposal in the ticket MUST contain a full description of the
+2.8/1 out it says how standards are to be written
+  The committee MUST post each proposal publicly within 2 weeks after
+2.8/2 out it says how standards are to be written
+  The committee must respond publicly to each proposal within 4 weeks after
+2.8/3 out it says how standards are to be written
+  The response MAY:
+2.8/4 out it says how standards are to be written
+  o request more information or clarification
+2.8/5 out it says how standards are to be written
+  o accept the proposal, optionally with modifications to the subtag or
+2.8/6 out it says how standards are to be written
+  o reject the proposal, because of significant objections raised on the
+2.8/7 out it says how standards are to be written
+  Accepted tickets result in a new entry in the machine-readable CLDR BCP
+2.9/1 reader
+  Beginning with CLDR version 1.7.2, machine-readable files are available
+2.9/2 reader
+  The data in these files is used for testing the validity of subtags for
+2.9/3 reader
+  These releases are listed on http://cldr.unicode.org/index/downloads.
+2.9/4 reader
+  Each release has an associated data directory of the form
+2.9/5 reader
+  For example, for version 1.7.2, the "core.zip" file is located at
+2.9/6 reader
+  The most recent version is always identified by the version "latest" and
+2.9/7 reader
+  Inside the "core.zip" file, the directory "common/bcp47" contains the
+2.9/8 Intl.Locale.keyAliases
+  Each data file lists the keys and types relevant to that topic.
+2.9/9 Intl.Locale.keyAliases
+  The XML structure lists the keys, such as <key extension="t" name="m0"
+2.9/10 Intl.Locale.keyAliases
+  The currently defined attributes for the mechanisms include:
+2.9/11 Intl.Locale.keyAliases
+  +-------------+-------------------------------+---------------------+ |
+2.9/12 reader
+  The file for the transform extension is "transform.xml".
+2.9/13 reader
+  The initial version of that file contains the following information.
+2.9/14 reader
+  <keyword> <key extension="t" name="m0" description= "Transliteration
+2.9/15 out it asks something of tools that check or write documents, or of user agents that are no browser
+  To get the version information in XML when working with the data files,
+2.9/16 out it asks something of tools that check or write documents, or of user agents that are no browser
+  When the 'core.zip' file is unzipped, the 'dtd' directory will be at the
+2.9/17 reader
+  For each release after CLDR 1.8, types introduced in that release are
+2.9/18 reader
+  The data is also currently maintained in a source code repository, with
+2.9/19 reader
+  For example, see:
+2.9/20 reader
+  o http://unicode.org/repos/cldr/tags/release-1-7-2/common/bcp47/
+2.9/21 reader
+  o http://unicode.org/repos/cldr/tags/release-1-8/common/bcp47/
+2.9/22 reader
+  For more information, see http://cldr.unicode.org/index/bcp47-extension.
+4/1 reader
+  IANA has inserted the record of Section 2.4 into the Language Extensions
+4/2 out it says how standards are to be written
+  Per Section 5.2 of [BCP47], there might be occasional (rare) requests by
+4/3 out it says how standards are to be written
+  Changes that can be submitted to IANA without the publication of a new
+4/4 out it says how standards are to be written
+  Any such requested changes MUST use the domain 'unicode.org' in any new
+4/5 out it says how standards are to be written
+  The domain or authority can only be changed via a new RFC.
+5/1 reader
+  The security considerations for this extension are the same as those for
+5/2 reader
+  See RFC 5646, Section 6, Security Considerations [BCP47].
+erratum_7179 reader

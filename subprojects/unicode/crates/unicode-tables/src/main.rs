@@ -8,6 +8,7 @@ mod files;
 mod lean;
 mod names;
 mod normalize;
+mod root;
 mod sequences;
 mod terms;
 
@@ -62,7 +63,27 @@ fn run(arguments: &[String]) -> Result<bool> {
             "The version that the engines of the default set have.",
         ),
     ];
-    let modules = lean::modules(&versions, &roles)?;
+    let mut modules = lean::modules(&versions, &roles)?;
+    let keys = versions.into_iter().map(|data| (data.version, data.keys)).collect();
+    let mut roots = Vec::new();
+    for (release, directory) in known.every("cldr")? {
+        roots.push(
+            root::Root::read(release, &directory, &keys)
+                .with_context(|| format!("the root collation of CLDR {release}"))?,
+        );
+    }
+    let about = "Where each ideograph stands in the order by radical and stroke, from 1 on (UTS #35 Part 5, `FractionalUCA.txt`).";
+    let lists: Vec<(String, &[u32])> =
+        roots.iter().map(|root| (root::table_name(&root.release), &root.ideographs[..])).collect();
+    modules.push(lean::places("Ideographs", about, &lists)?);
+    let about = "What the root collations of Unicode's locale data have otherwise than the default table.";
+    modules.push(lean::module(
+        "Unicode.Collation",
+        "Roots",
+        &["Unicode.Collation.RootData", "Unicode.Gen.Ideographs"],
+        about,
+        &root::body(&roots)?,
+    ));
     let modules = generated::files(modules)?;
     if is_check {
         return generated::is_right(Path::new(DIRECTORY), &modules);

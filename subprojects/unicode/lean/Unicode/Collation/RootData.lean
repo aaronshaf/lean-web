@@ -1,0 +1,28 @@
+import Unicode.Table
+
+/-!
+# What a root collation is made of
+
+The root collation of Unicode's locale data is the default table with a few differences (UTS #35 Part 5, `#Root_Collation`).
+`cargo xtask gen` writes these for each release, and `Unicode.Collation.Root` makes a table of them.
+-/
+
+namespace Unicode.Collation
+
+/-- What a release has otherwise than the default table of its version of Unicode. -/
+structure RootData where
+  release : String
+  unicode : String
+  /-- The highest first weight of a variable element. All from the lowest one up to it are variable. -/
+  lastVariable : Nat
+  /-- The lowest and the highest second weight of an element without a first one. -/
+  marks : Nat × Nat
+  /-- Each group of characters that can be moved, by one character of it, with the lowest first weight that it has. -/
+  groups : List (Nat × Nat)
+  /-- The entries that the default table does not have, or has with other weights, each element as the number that the tables
+  of the library have for it. -/
+  own : List (List Nat × List Nat)
+  /-- Where each ideograph stands in the order by radical and stroke, from 1 on. -/
+  ideographs : Table
+
+end Unicode.Collation

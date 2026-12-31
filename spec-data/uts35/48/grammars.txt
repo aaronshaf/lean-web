@@ -1,0 +1,15 @@
+# The productions of UTS #35 that are generated otherwise than its pages write them (spec 010 FR7): which piece of a right side is another one here, and what. Each
+# piece has to be there once. A correction is named like its page in docs/spec-issues/.
+
+# Between a key of `-t-` and its value there is a separator, and one subtag is a value (RFC 6497 §3). The last code point has eight digits. There can be white space
+# around the `-` of a range, and a `-` in the name of a property.
+correction uts35-slips in spec.html
+  tfield: «tkey tvalue» becomes «tkey sep tvalue»
+  tvalue: «)+» becomes «)*»
+  range: «'-'» becomes «s '-' s»
+  propName: «_\x20]» becomes «_\x20\-]»
+  quoted: «U00010» becomes «U0010»
+
+# The exponent of a sample can have one digit.
+correction uts35-slips in tr35-numbers.html
+  sampleValue: «digitPos digit+» becomes «digitPos digit*»

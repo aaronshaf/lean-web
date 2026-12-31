@@ -81,4 +81,16 @@ open Ecma Ecma.Notation
 - `ZonesTest.lean`: the examples of the manual of `zic`, and that every line of the database is read.
 - `RoundingTest.lean`: the steps of rounding give the text's own table of examples.
 
+UTS #35 says how Unicode's locale data (CLDR) are read and what they mean. It is Lean here, too, and the data are an argument: `cargo run -p cldr -- data 49-1 <file>` writes those of a version as one file, and `Data.Release.read` reads it.
+
+- `Syntax/`: the grammars of the text, generated from its pages, with a program that says whether a string is of one and takes it apart (`Accepts`, `Tree`), ranges of strings, and sets of characters.
+- `Data/`: the elements of the data without those that nobody has confirmed, and where a value is found that a locale does not have: in the same locale, in its parents, or by an alias (`Lookup`).
+- `Locale/`: identifiers and their canonical forms, likely subtags, and which subdivisions there are.
+- `Names/`: names of languages, regions, scripts, calendars and fields of a date.
+- `Numbers/`: patterns with their digits, compact and scientific numbers, currencies, units and quotients of two, ranges, plural rules with their samples, and numbers by rules (`Rbnf`).
+- `Dates/`: patterns, the best one for a request, intervals, what each letter of a pattern writes, eras, periods of the day, and names such as "tomorrow".
+- `Zones/`: the time zone database, its rules as transitions, and names of zones.
+- `Regions/`, `Collation/`, `Lists.lean`, `Segments.lean`: what regions prefer, which collation a locale has, lists, and breaks by language.
+- `Matching.lean`: which tags a range such as `de-*-DE` is for (RFC 4647).
+
 The words of ECMA-402 are not in this repository, so what is said about a step names its section. `cargo xtask build Intl` makes the library, and brings the text from its publisher for that.

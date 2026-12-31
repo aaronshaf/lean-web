@@ -118,7 +118,7 @@ By the sections of its 13th edition. What an answer has to be like is `Intl.Lawf
 | §6.2.3 | The locale of the host environment | that of the machine, or of an environment variable | host |
 | §6.4, §6.7.1, §6.8.1, §6.9.1 | Which currencies, numbering systems, collations and calendars there are | those of ICU's data | profile |
 | §6.5, §6.5.1 | Which version of the time zone database there is, when a new name becomes the primary one, and whether the rules can change while an agent runs | ICU's, or its own copy; a run has one version | profile |
-| §9.1, §9.2.4 | Which locales there are, their data, and which one is taken when none is asked for exactly | those of ICU; the matching of UTS #35 in V8, by prefix in the others (?) | profile |
+| §9.1, §9.2.4 | Which locales there are, their data, and which one is taken when none is asked for exactly | those of ICU; the longest one with which a request begins, in all three, and with `best fit`, too (*seen*, for 15 requests) | profile |
 | §10.3.3.2 | The order of strings, and the numbers that say it | ICU's collation, the root of CLDR with the tailoring of the locale (UTS #10, UTS #35 Part 5); -1, 0 and 1 (*seen*) | profile |
 | §11.5.3 | How the best format is found | ICU's generator of patterns | profile |
 | §11.2.3, §11.5.5 | The formats of dates, and the words in them | CLDR's | profile |
@@ -281,6 +281,17 @@ The answer here is the whole set that the specification allows (`P : Choices`), 
 | `R_laneselect` | each bit of the mask for its bit; the highest bit for the lane | 1, but for lanes of 16 bits | 1 for lanes of 8 bits | 1 for lanes of 8 bits, and 0 everywhere once the function is compiled |
 
 The specification lets each execution of an operation give another NaN (“NaN Propagation”). Seen so far: a sum of a NaN and a number is that NaN, made quiet, and `∞ - ∞` and `0 · ∞ + 1` are the canonical NaN with a minus sign, in all three. Which of several NaNs an operation gives was only looked at for the fused multiply-add: V8 and SpiderMonkey give the first one, and so does JavaScriptCore until the function is compiled, and then the third one. Every other operation is still to be measured.
+
+## UTS #35, Unicode Locale Data Markup Language
+
+Where UTS #35 leaves something to an implementation, or gives a rule that the data and every implementation leave (spec 017). Its slips have a [page](spec-issues/uts35-slips.md). The engines have all of it from ICU.
+
+| Section | What the text leaves open, or has | What engines do | Here |
+|---|---|---|---|
+| `#Likely_Subtags`, an identifier that begins with `und` | It may be left as it is | All three take what is likely for it (*seen*) | `Intl.Locale.addLikely` takes it |
+| `#Attribute_draft`, which values are taken that nobody has confirmed, or only some | That is the implementation's | Those of ICU's data: `approved` and `contributed` | The same (`Intl.Data.Draft.isTaken`) |
+| `#locale_display_name_algorithm`, a code without a name in the name of a language | There is a pattern for it, "Region: XQ" | V8 writes the code alone, "English (XQ)", and the two others give back the identifier (*seen*) | `Intl.Names.View.language?` gives no name, and then `of` gives back the identifier, or *undefined* (ECMA-402 §12.3.2) |
+| `#Collapsing_Number_Ranges`, `#Range_Pattern_Processing`, how much is left out of a range, and whether a space is put around its sign | It recommends one way for each, and leaves them open | ICU's | As recommended (`Intl.Numbers.collapse`, `View.rangePattern`) |
 
 ## Unicode Collation Algorithm
 

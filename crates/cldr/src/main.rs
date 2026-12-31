@@ -1,0 +1,82 @@
+#![forbid(unsafe_code)]
+//! Unicode's locale data, for Intl (spec 017 FR3): `cldr gen [--check]` writes the grammars of UTS #35 as Lean, `cldr data <version> <file>` the locale data of a version as a file that a run of
+//! Lean reads, and `cldr coverage --input zic=<directory>` counts the sentences of the manual of the time zone database's compiler (`units::run`), whose lines the crate `tzdb` writes.
+
+mod data;
+mod dtd;
+mod ebnf;
+mod grammar;
+mod html;
+mod manual;
+mod xml;
+
+use std::path::Path;
+use std::process::ExitCode;
+
+use anyhow::{Context as _, Result, bail};
+use versions::Versions;
+
+fn main() -> ExitCode {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    match run(&arguments) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(why) => {
+            eprintln!("cldr: {why:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// Where the Lean files go, from the root of the repository.
+const DIRECTORY: &str = "lean/Intl/Data/Gen";
+
+/// Run a command at the root of the repository; `false` when it found something wrong.
+fn run(arguments: &[String]) -> Result<bool> {
+    let is_check = match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["gen"] => false,
+        ["gen", "--check"] => true,
+        ["data", version, to] => return write_data(version, Path::new(to)),
+        ["coverage" | "rules" | "sentences" | "left-out" | "list" | "marks" | "sign" | "show", ..] => {
+            units::run("cldr", arguments, |inputs, tree| manual::coverage(inputs, tree))?;
+            return Ok(true);
+        }
+        _ => bail!(
+            "the commands are `cldr gen [--check]`, `cldr data <version> <file>` and those of every reader of a text"
+        ),
+    };
+    let known = Versions::load(Path::new("."))?;
+    let latest = known.set(versions::DEFAULT_SET)?;
+    let properties = grammar::Properties::of(&latest.directory("unicode")?, latest.version("unicode")?)?;
+    let mut modules: Vec<(String, String)> = Vec::new();
+    // A text whose words may not be here is not in every checkout; then nothing is made of it.
+    for text in [latest.version("uts35")?, latest.version_of_profiles("uts35")?] {
+        let Some(directory) = known.if_there("uts35", text)? else { continue };
+        let corrections = Path::new("spec-data/uts35").join(text).join("grammars.txt");
+        let parts =
+            grammar::read(&directory, &corrections).with_context(|| format!("UTS #35 for version {text}"))?;
+        let name = format!("Syntax/{}.lean", grammar::namespace(text));
+        modules.push((name, grammar::module(text, &parts, &properties)?));
+    }
+    let (files, directory) = (generated::files(modules)?, Path::new(DIRECTORY));
+    if is_check {
+        return generated::is_right(directory, &files);
+    }
+    println!("Intl's grammars: {}", generated::write(directory, &files)?);
+    Ok(true)
+}
+
+/// The locale data of a version as one file.
+fn write_data(version: &str, to: &Path) -> Result<bool> {
+    let known = Versions::load(Path::new("."))?;
+    let versions = known.every("cldr")?;
+    let (_, directory) = versions
+        .iter()
+        .find(|(known, _)| *known == version)
+        .with_context(|| format!("no version {version}"))?;
+    let files = data::read(directory).with_context(|| format!("version {version}"))?;
+    let text = data::write(version, &files)?;
+    std::fs::write(to, &text).with_context(|| format!("writing {}", to.display()))?;
+    println!("{}: {} files, {} bytes", to.display(), files.len(), text.len());
+    Ok(true)
+}

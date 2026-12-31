@@ -1,0 +1,247 @@
+//! CLDR's root collation (UTS #35 Part 5, `#Root_Collation`): what `allkeys_CLDR.txt` has otherwise than the default table of the
+//! same version of Unicode, and where each group of characters begins, by `FractionalUCA.txt`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use anyhow::{Context as _, Result, ensure};
+
+use crate::sequences::{Element, Keys, elements_of};
+
+/// The root collation of a release.
+pub struct Root {
+    pub release: String,
+    /// The version of Unicode that it is made of.
+    pub unicode: String,
+    /// The character that stands for a group in `FractionalUCA.txt`, and the lowest first weight of the group, in order.
+    pub groups: Vec<(u32, u32)>,
+    /// The highest first weight of a variable element.
+    pub last_variable: u32,
+    /// The lowest and the highest second weight of an element without a first one.
+    pub marks: (u32, u32),
+    /// The entries that the default table does not have, or has with other weights.
+    pub own: BTreeMap<Vec<u32>, Vec<Element>>,
+    /// The ideographs by radical and stroke: the `[radical …]` lines of `FractionalUCA.txt`.
+    pub ideographs: Vec<u32>,
+}
+
+fn points(text: &str) -> Result<Vec<u32>> {
+    text.split_whitespace()
+        .map(|own| u32::from_str_radix(own, 16).with_context(|| format!("`{own}`")))
+        .collect()
+}
+
+/// The version that `allkeys_CLDR.txt` is of.
+fn version(text: &str) -> Result<&str> {
+    text.lines()
+        .find_map(|line| line.strip_prefix("@version "))
+        .map(str::trim)
+        .context("allkeys_CLDR.txt has no version")
+}
+
+/// Every line of `allkeys_CLDR.txt` with an entry.
+fn entries(text: &str) -> Result<BTreeMap<Vec<u32>, Vec<Element>>> {
+    let mut found = BTreeMap::new();
+    for line in text.lines().map(|line| line.split('#').next().unwrap_or_default().trim()) {
+        if line.is_empty() || line.starts_with('@') {
+            continue;
+        }
+        let (string, elements) = line.split_once(';').with_context(|| format!("`{line}`"))?;
+        let own = elements_of(elements.trim()).with_context(|| line.to_string())?;
+        ensure!(found.insert(points(string)?, own).is_none(), "`{string}` has two entries");
+    }
+    Ok(found)
+}
+
+/// Where groups begin: a line `FDD1 263A; …` names one by a character of it, and the next line of a character that has a first weight in
+/// its comment has the lowest one. Two groups that begin together are named one after the other. The last one, of what is not assigned,
+/// has no such line.
+fn groups(text: &str) -> Result<Vec<(u32, u32)>> {
+    let (mut found, mut waiting) = (Vec::new(), Vec::new());
+    for line in text.lines().filter(|line| line.starts_with(|c: char| c.is_ascii_hexdigit())) {
+        let string = points(line.split([';', '|']).next().unwrap_or_default())?;
+        match string[..] {
+            [0xFDD1, own] => waiting.push(own),
+            [0xFDD0, ..] => {}
+            _ if waiting.is_empty() => {}
+            _ => {
+                // Only the comment has the weights of `allkeys_CLDR.txt`; U+FFFE and U+FFFF have none there.
+                let comment = line.split_once('#').map_or("", |(_, comment)| comment);
+                let weight = comment.split_once('[').and_then(|(_, own)| own.get(..4));
+                let Some(weight) = weight else { continue };
+                match u32::from_str_radix(weight, 16).with_context(|| line.to_string())? {
+                    0 => {}
+                    weight => found.extend(waiting.drain(..).map(|own| (own, weight))),
+                }
+            }
+        }
+    }
+    ensure!(waiting.len() == 1, "{} groups have no beginning", waiting.len());
+    ensure!(found.is_sorted_by_key(|(_, weight)| *weight), "the groups are not in order");
+    Ok(found)
+}
+
+/// `[radical 5=⼄乙:乙-乛𠃉-𠃎]`: behind the colon are the characters of a radical in their order, single ones and ranges. The order of the
+/// lines counts, and what stands in front of the colon is for readers. The last line ends the list.
+fn ideographs(text: &str) -> Result<Vec<u32>> {
+    let mut found = Vec::new();
+    let mut is_ended = false;
+    for line in text.lines().filter_map(|line| line.strip_prefix("[radical ")) {
+        ensure!(!is_ended, "a radical behind the end");
+        if line == "end]" {
+            is_ended = true;
+            continue;
+        }
+        let (_, own) =
+            line.strip_suffix(']').and_then(|line| line.split_once(':')).with_context(|| line.to_string())?;
+        let own: Vec<char> = own.chars().collect();
+        let mut rest = &own[..];
+        loop {
+            rest = match rest {
+                [] => break,
+                [first, '-', last, rest @ ..] => {
+                    ensure!(first < last, "{first}-{last} is no range");
+                    found.extend(u32::from(*first)..=u32::from(*last));
+                    rest
+                }
+                [own, rest @ ..] => {
+                    ensure!(*own != '-', "a range without a beginning: {line}");
+                    found.push(u32::from(*own));
+                    rest
+                }
+            };
+        }
+    }
+    ensure!(is_ended, "the radicals have no end");
+    let all: BTreeSet<u32> = found.iter().copied().collect();
+    ensure!(all.len() == found.len(), "{} ideographs are there twice", found.len() - all.len());
+    Ok(found)
+}
+
+impl Root {
+    pub fn read(release: &str, directory: &Path, keys: &BTreeMap<String, Keys>) -> Result<Root> {
+        let read = |name: &str| {
+            let path = directory.join("data/common/uca").join(name);
+            std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+        };
+        let table = read("allkeys_CLDR.txt")?;
+        let unicode = version(&table)?.to_string();
+        let default = &keys.get(&unicode).with_context(|| format!("no Unicode {unicode}"))?.elements;
+        let all = entries(&table)?;
+        ensure!(
+            default.keys().all(|string| all.contains_key(string)),
+            "an entry of the default table is missing"
+        );
+        let firsts = |is_variable: bool| {
+            let of = all.values().flatten().filter(move |own| own.is_variable == is_variable);
+            of.map(|own| own.weights[0]).filter(|&weight| weight > 0)
+        };
+        let last_variable = firsts(true).max().context("nothing is variable")?;
+        let first_variable = firsts(true).min().context("nothing is variable")?;
+        // Then whether an element is variable needs no table of its own.
+        ensure!(
+            firsts(false).all(|own| own < first_variable || own > last_variable),
+            "variable elements are not together"
+        );
+        let marks = all
+            .values()
+            .flatten()
+            .filter(|own| own.weights[0] == 0 && own.weights[1] > 0)
+            .map(|own| own.weights[1]);
+        let marks = (marks.clone().min().context("no marks")?, marks.max().context("no marks")?);
+        let weights = |own: &[Element]| own.iter().map(|own| own.weights).collect::<Vec<_>>();
+        let own = all
+            .iter()
+            .filter(|(string, own)| default.get(*string).is_none_or(|old| weights(old) != weights(own)));
+        let own = own.map(|(string, own)| (string.clone(), own.clone())).collect();
+        let fractional = read("FractionalUCA.txt")?;
+        let (groups, ideographs) = (groups(&fractional)?, ideographs(&fractional)?);
+        Ok(Root { release: release.to_string(), unicode, groups, last_variable, marks, own, ideographs })
+    }
+}
+
+/// The name of the table with the order of the ideographs.
+pub fn table_name(release: &str) -> String {
+    format!("ideographs{}", release.replace(['-', '.'], "_"))
+}
+
+/// The root collations as Lean: a value of `Unicode.Collation.RootData` for each release, the oldest first.
+pub fn body(roots: &[Root]) -> Result<String> {
+    let mut lean = String::new();
+    let name = |root: &Root| format!("root{}", root.release.replace(['-', '.'], "_"));
+    for root in roots {
+        let groups: Vec<String> =
+            root.groups.iter().map(|(own, weight)| format!("(0x{own:X}, 0x{weight:X})")).collect();
+        let mut entries = Vec::new();
+        for (string, elements) in &root.own {
+            let string: Vec<String> = string.iter().map(|c| format!("0x{c:X}")).collect();
+            let elements =
+                elements.iter().map(|own| Ok(own.number()?.to_string())).collect::<Result<Vec<_>>>()?;
+            entries.push(format!("([{}], [{}])", string.join(", "), elements.join(", ")));
+        }
+        lean += &format!(
+            "/-- CLDR {}, made of Unicode {}. -/\ndef {} : RootData where\n  release := {:?}\n  unicode := {:?}\n  \
+             lastVariable := 0x{:X}\n  marks := (0x{:X}, 0x{:X})\n  groups := [{}]\n  own := [{}]\n  ideographs := Gen.{}\n\n",
+            root.release,
+            root.unicode,
+            name(root),
+            root.release,
+            root.unicode,
+            root.last_variable,
+            root.marks.0,
+            root.marks.1,
+            groups.join(", "),
+            entries.join(", "),
+            table_name(&root.release)
+        );
+    }
+    let all: Vec<String> = roots.iter().map(name).collect();
+    lean += &format!(
+        "/-- The releases that are here, the oldest one first. -/\ndef roots : List RootData := [{}]\n",
+        all.join(", ")
+    );
+    Ok(lean)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FRACTIONAL: &str = "[UCA version = 1.0]\nFDD1 00A0;\t[03 02 02, 05, 05]\t# SPACE first primary\nFFFE;\t[02, 05, 05]\t# Special LOWEST primary, for merging\n\n0332; [, 82, 05]\t# Zinh Mn\t[0000.0021.0002]\t* LOW LINE\n0009; [03 04, 05, 05]\t# Zyyy Cc\t[0201.0020.0002]\t* TAB\nFDD1 3042;\t[7D]\t# HIRAGANA first primary\nFDD1 30A2;\t[7D]\t# KATAKANA first primary\n3041; [7D 06, 05, 03]\t# Hira Lo\t[48D6.0020.000D]\t* A\nFDD0 0034;\t[10]\t# lead byte\nFDD1 FDD0;\t[E4, 05, 05]\t# unassigned first primary\n";
+
+    /// spec 061 FR5: a group begins at the first weight of the character behind its line, and one with nothing behind it is refused unless it
+    /// is the last one.
+    #[test]
+    fn groups_begin_at_their_first_character() {
+        assert_eq!(groups(FRACTIONAL).unwrap(), [(0xA0, 0x201), (0x3042, 0x48D6), (0x30A2, 0x48D6)]);
+        assert!(groups(&FRACTIONAL.replace("3041;", "FDD0 3041;")).is_err());
+        assert!(groups(&FRACTIONAL.replace("[48D6.", "[0100.")).is_err());
+    }
+
+    /// spec 061 FR5: ideographs are read in the order of the lines, ranges as all that is in them, and a list that is cut off, has one twice or a
+    /// range without a beginning is refused.
+    #[test]
+    fn ideographs_are_in_the_order_of_their_radicals() {
+        let list = "[radical 1=⼀一:一𪛙丁-丂]\n[radical 2=⼁丨:丨]\n[radical end]\n";
+        assert_eq!(ideographs(list).unwrap(), [0x4E00, 0x2A6D9, 0x4E01, 0x4E02, 0x4E28]);
+        for wrong in [
+            "[radical 1=⼀:一]\n",
+            "[radical 1=⼀:一一]\n[radical end]\n",
+            "[radical 1=⼀:-一]\n[radical end]\n",
+            "[radical 1=⼀:丂-丁]\n[radical end]\n",
+        ] {
+            assert!(ideographs(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    /// spec 061 FR5: a table is read with its version, and an entry is there once.
+    #[test]
+    fn entries_are_read_once() {
+        let table = "@version 1.0.0\n\n0021 ; [*0268.0020.0002] # EXCLAMATION MARK\n006C 00B7 ; [.25DB.0020.0002][.0000.011F.0002]\n";
+        assert_eq!(version(table).unwrap(), "1.0.0");
+        let own = entries(table).unwrap();
+        assert!(own[&vec![0x21]][0].is_variable && own[&vec![0x6C, 0xB7]].len() == 2);
+        assert!(entries(&format!("{table}0021 ; [.0268.0020.0002]\n")).is_err());
+        assert!(version("0021 ; [*0268.0020.0002]\n").is_err());
+    }
+}

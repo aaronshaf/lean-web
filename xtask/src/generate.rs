@@ -763,7 +763,7 @@ mod tests {
         let repo = Repo::find().unwrap();
         let inputs =
             |names: &[&str]| inputs_of(&repo, &names.iter().map(|name| name.to_string()).collect::<Vec<_>>());
-        assert_eq!(inputs(&["Unicode"]).unwrap(), set(&["unicode"]));
+        assert_eq!(inputs(&["Unicode"]).unwrap(), set(&["cldr", "unicode"]));
         assert_eq!(inputs(&["Crypto"]).unwrap(), set(&[]));
         assert_eq!(
             inputs(&["Run"]).unwrap(),

@@ -214,6 +214,8 @@ fn sections_of_rows(text: &str) -> BTreeSet<String> {
         // A proposal calls a clause that takes the place of another text's `sup-`.
         let is_id = |id: &&str| id.starts_with("sec-") || id.starts_with("sup-");
         out.extend(cell.split('`').filter(is_id).map(str::to_string));
+        // A text whose sections have no numbers has their anchors: `#Unit_Syntax`.
+        out.extend(cell.split('`').filter_map(|id| id.strip_prefix('#')).map(str::to_string));
     }
     out
 }
@@ -275,7 +277,7 @@ mod tests {
         std::fs::write(other.join("spec/page.html"), "<h1 id=\"sec-x\">X</h1>").expect("it is written");
         // A section of another text is none of this one, whatever its row begins with, and neither is one in another column.
         let page = "# Points\n\n## Limits\n\n| §4.1.2 Something | see §4.1 |\n| Longest (§4.3) | … |\n\n## Fonts\n\nThose of `subprojects/fonts/`.\n\n\
-                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n| `sec-a`, for `x` | `sec-b` |\n| `sup-a` | … |\n\n\
+                    | §4.1 A thing | … |\n| #5177 §4.1, `random` | … |\n\n## Dates\n\n| Annex B.2 A date | … |\n| `sec-a`, for `x` | `sec-b` |\n| `sup-a` | … |\n| `#Unit_Syntax`, on `per` | `#Other` |\n\n\
                     ## Other Standard\n\n| Section | |\n|---|---|\n| §4.1 A | … |\n";
         let points = Arc::new(points(page));
         assert_eq!(points.keys().collect::<Vec<_>>(), ["Dates", "Limits", "Other Standard"]);
@@ -327,7 +329,7 @@ mod tests {
         }
         assert_eq!(
             first.choices,
-            BTreeSet::from(["4.1.2", "4.3", "B.2", "sec-a", "sup-a"].map(str::to_string))
+            BTreeSet::from(["4.1.2", "4.3", "B.2", "Unit_Syntax", "sec-a", "sup-a"].map(str::to_string))
         );
         // What stands under the title of a text is about that text only.
         let of_other =

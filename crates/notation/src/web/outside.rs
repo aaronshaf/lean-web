@@ -207,9 +207,11 @@ pub fn items_without_steps(web: &Web, page: &Standard) -> Vec<(Unit, Text)> {
     for listed in page.lists().iter().filter(|listed| web.has_no_steps(listed) && listed.aside.is_none()) {
         let mut items = Vec::new();
         texts_of(&listed.algorithm.steps, &mut items);
-        // A list right under a heading has that one's words for its own, and several lists can come after one paragraph.
+        // A list right under a heading has that one's words for its own, and several lists can come after one paragraph. The same words under another heading are
+        // about something else.
         let intro = &listed.algorithm.intro;
-        let has_its_own = **intro != *listed.title && introduced.insert(intro.to_string());
+        let section = listed.under.last().cloned().unwrap_or_default();
+        let has_its_own = **intro != *listed.title && introduced.insert((section, intro.to_string()));
         let intro = has_its_own.then(|| ("intro".to_string(), intro.clone()));
         let items = items.into_iter().enumerate().map(|(i, item)| (format!("item-{}", i + 1), item));
         for (name, item) in intro.into_iter().chain(items) {
@@ -1067,12 +1069,14 @@ fn is_asked(unit: &str, names: &[&str]) -> bool {
 ///
 /// Many units have one mark, and most of these stand behind each other: `= <mark>` in a line, and under it, with two spaces in front, their names as
 /// `web units` prints them today, `hats/prose-1..4` for the four of that kind from 1 on. Whoever writes such a list has just read the words there.
+/// `== <mark>` is the same for units that have another mark, which a reader found wrong.
 pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     let units = outside.units(web)?;
     let mut all = marks_of(web)?;
     let has_numbers = all.values().any(|(_, words)| words.starts_with('#'));
     let mut count = 0;
     let has_entries = web.sections()?.iter().any(|section| !section.entries.is_empty());
+    let mut changed: BTreeSet<String> = BTreeSet::new();
     let read_of = |unit: &str| {
         let read = units.iter().find(|read| read.unit.unit == unit);
         let read = read.with_context(|| format!("{} has no unit `{unit}`", web.name))?;
@@ -1084,16 +1088,23 @@ pub fn mark(outside: &Outside, web: &Web, lines: &str) -> Result<()> {
     };
     let mut lines = lines.lines().filter(|line| !line.trim().is_empty() && !line.starts_with('#')).peekable();
     while let Some(line) = lines.next() {
-        if let Some(mark) = line.strip_prefix("= ") {
+        let again = line.strip_prefix("== ");
+        if let Some(mark) = again.or(line.strip_prefix("= ")) {
             marks(mark)?;
             while let Some(line) = lines.next_if(|line| line.starts_with("  ")) {
                 for name in line.split_whitespace() {
                     for unit in one_after_the_other(name)? {
                         let shown = number_in_their_place(&read_of(&unit)?.unit.says);
-                        ensure!(
-                            all.insert(unit.clone(), (mark.to_string(), shown)).is_none(),
-                            "{unit} has a mark already"
-                        );
+                        ensure!(changed.insert(unit.clone()), "{unit} is named twice");
+                        match all.insert(unit.clone(), (mark.to_string(), shown)) {
+                            Some((old, _)) => ensure!(
+                                again.is_some(),
+                                "{unit} has a mark already, `{old}`: `== <mark>` puts another one in its place"
+                            ),
+                            None => {
+                                ensure!(again.is_none(), "{unit} has no mark yet: `= <mark>` gives it one")
+                            }
+                        }
                         count += 1;
                     }
                 }
@@ -1634,9 +1645,14 @@ mod tests {
             ("= reader\n  nodes/prose-2..1\n", "it is no range"),
             ("= Web.lose\n  root\n", "no Lean is called so"),
             ("= reader\n  top\n", "it has an entry"),
+            ("== reader\n  root\n", "it has none yet"),
+            ("== reader\n  nodes/prose-2 nodes/prose-2\n", "it is there twice"),
         ] {
             assert!(mark(wrong).is_err(), "{why}");
         }
+        // Another mark in the place of one that a reader found wrong.
+        mark("== head\n  nodes/prose-2\n").expect("it has one");
+        assert!(many.read("a/marks.txt").ends_with(&format!("nodes/prose-2 head\n  {other}\n")));
         // A mark for the wrong section of the open points.
         project.write(
             "docs/open-points.md",

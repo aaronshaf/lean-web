@@ -101,7 +101,7 @@ pub fn keys(files: &Files) -> Result<Keys> {
 }
 
 /// `[.1C47.0020.0002][*0209.0020.0002]`: collation elements as the file writes them, a variable one with a star.
-fn elements_of(text: &str) -> Result<Vec<Element>> {
+pub fn elements_of(text: &str) -> Result<Vec<Element>> {
     let mut found = Vec::new();
     for own in text.split_inclusive(']') {
         let own = own.strip_prefix('[').and_then(|own| own.strip_suffix(']')).context("no brackets")?;

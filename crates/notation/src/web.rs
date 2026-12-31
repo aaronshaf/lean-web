@@ -3868,6 +3868,7 @@ mod tests {
                 ("s/item-2", "prose"),
                 ("s/2/intro", "requirement"),
                 ("s/2/item-1", "prose"),
+                ("t/intro", "requirement"),
                 ("t/item-1", "prose")
             ]
         );

@@ -1,0 +1,111 @@
+import Intl.Numbers.Format
+
+/-!
+# Names of languages, regions, scripts and the like
+
+The name of an identifier in the language of a locale (UTS #35 Part 2, `#Display_Name_Elements`), with the algorithm that composes the name of a
+language with a script, a region or variants (`#Locale_Display_Name_Algorithm`).
+-/
+
+namespace Intl.Names
+
+open Data (Path Step)
+open Locale (LanguageId)
+
+/-- A locale of the data by its name, and the length that is preferred for names, such as `short`, if one is. -/
+structure View where
+  I : Locales
+  name : String
+  alt : Option String
+
+/-- The text at a path whose last step has a `type`, in the preferred form if there is one. -/
+def View.named? (v : View) (path : Path) (element type : String) (alt : Option String := v.alt) : Option String :=
+  let key := [("type", type)] ++ match alt with
+    | some alt => [("alt", alt)]
+    | none => []
+  v.I.text? v.name (path ++ [Step.of element (key.mergeSort fun a b => a.1 ≤ b.1)])
+
+def names : Path := ["localeDisplayNames"]
+
+def View.region? (v : View) (code : String) : Option String := v.named? (names ++ (["territories"] : Path)) "territory" code
+def View.variant? (v : View) (code : String) : Option String := v.named? (names ++ (["variants"] : Path)) "variant" (code.map Char.toUpper)
+
+/-- The name of a script beside that of a language. -/
+def View.script? (v : View) (code : String) : Option String := v.named? (names ++ (["scripts"] : Path)) "script" code
+
+/-- The name of a script on its own. -/
+def View.scriptAlone? (v : View) (code : String) : Option String := v.named? (names ++ (["scripts"] : Path)) "script" code (some "stand-alone")
+
+/-! ## Languages -/
+
+/-- Every way to take some of a list, those with the most first, and among those as many the ones that keep what is first. -/
+def choices {α : Type} : List α → List (List α)
+  | [] => [[]]
+  | x :: xs => let rest := choices xs; rest.map (x :: ·) ++ rest
+
+/-- The parts of a language identifier that are not its language: how each is written in the data. -/
+def furtherSubtags (id : LanguageId) : List String :=
+  (id.script.map Locale.titleCase).toList ++ (id.region.map (·.map Char.toUpper)).toList ++ id.variants.map (·.map Char.toUpper)
+
+/-- The name for the longest part of an identifier that has one, and which of its further subtags it covers. Without `combined`, only the language
+itself is looked for. -/
+def View.longest? (v : View) (combined : Bool) (id : LanguageId) : Option (String × List String) :=
+  let language := id.language.getD "und"
+  let further := if combined then (choices (furtherSubtags id)).mergeSort (fun a b => b.length ≤ a.length) else [[]]
+  further.findSome? fun subtags =>
+    (v.named? (names ++ (["languages"] : Path)) "language" ("_".intercalate (language :: subtags))).map (·, subtags)
+
+/-- Brackets inside of brackets (`#Nested_Bracket_Replacement`), where the pattern for the whole name has some, too. -/
+def View.withInnerBrackets (v : View) (s : String) : String :=
+  let isBracket (c : Char) : Bool := Unicode.reference.bidiPairedBracketType c.toNat != .None
+  if ((v.I.text? v.name ["localeDisplayNames", "localeDisplayPattern", "localePattern"]).getD "{0} ({1})").toList.any isBracket then
+    String.join (s.toList.map fun c =>
+      if isBracket c then (v.I.text? v.name ["characters", .of "nestedBracketReplacement" [("bracket", c.toString)]]).getD c.toString else c.toString)
+  else s
+
+/-- Fill a pattern with two places. -/
+def fill (pattern a b : String) : String := (pattern.replace "{0}" a).replace "{1}" b
+
+/-- The name of a language identifier; `none` where a part of it has none. -/
+def View.language? (v : View) (combined : Bool) (id : LanguageId) : Option String := do
+  let (own, covered) ← v.longest? combined id
+  let isLeft (subtag : String) : Bool := !covered.contains subtag
+  let scripts ← ((id.script.map Locale.titleCase).toList.filter isLeft).mapM v.script?
+  let regions ← ((id.region.map (·.map Char.toUpper)).toList.filter isLeft).mapM v.region?
+  let variants ← ((id.variants.map (·.map Char.toUpper)).filter isLeft).mapM v.variant?
+  let qualifying := (scripts ++ regions ++ variants).map v.withInnerBrackets
+  let pattern (which : String) : Option String := v.I.text? v.name ["localeDisplayNames", "localeDisplayPattern", (which : String)]
+  match qualifying with
+  | [] => some own
+  | first :: more =>
+    let separator ← pattern "localeSeparator"
+    some (fill (← pattern "localePattern") own (more.foldl (fill separator) first))
+
+/-! ## Values of keys -/
+
+/-- What the data has for a key by its name behind `-u-` or `-t-`. -/
+def View.keyData? (v : View) (extension key : String) : Option Locale.KeyAliases :=
+  v.I.aliases.keys.find? fun k => k.key == key && k.extension == extension
+
+/-- The names that the data can have a value by: its own, and the older ones. -/
+def View.namesOf (v : View) (extension key value : String) : List String :=
+  value :: (((v.keyData? extension key).map fun k => (k.names.filter fun (_, to) => to == value).map (·.1)).getD [])
+
+/-- The names that the data can have a key by. -/
+def View.namesOfKey (v : View) (extension key : String) : List String := key :: ((v.keyData? extension key).bind (·.dataName)).toList
+
+/-- The name of a value of a key, as of a calendar; the data can have both by other names. -/
+def View.value? (v : View) (extension key value : String) : Option String :=
+  (v.namesOf extension key value).findSome? fun value => (v.namesOfKey extension key).findSome? fun key =>
+    v.I.text? v.name ["localeDisplayNames", "types", Step.of "type" [("key", key), ("type", value)]]
+
+/-- What the data calls the fields of §12.5.2. -/
+def fieldNames : List (String × String) :=
+  [("era", "era"), ("year", "year"), ("quarter", "quarter"), ("month", "month"), ("weekOfYear", "week"), ("weekday", "weekday"), ("day", "day"),
+    ("dayPeriod", "dayperiod"), ("hour", "hour"), ("minute", "minute"), ("second", "second"), ("timeZoneName", "zone")]
+
+/-- The name of a field of a date; `width` is `""`, `-short` or `-narrow`. -/
+def View.field? (v : View) (code width : String) : Option String := do
+  v.I.text? v.name ["dates", "fields", .of "field" [("type", (← fieldNames.lookup code) ++ width)], "displayName"]
+
+end Intl.Names

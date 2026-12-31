@@ -1,0 +1,150 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+1/1 reader
+  [BCP47] permits the definition and registration of language tag
+1/2 reader
+  This document defines an extension for identifying Unicode locale-based
+1/3 reader
+  The "singleton" identifier for this extension is 'u'.
+1.1/1 reader
+  The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+2/1 reader
+  Language tags, as defined by [BCP47], are useful for identifying the
+2/2 reader
+  They are also used as locale identifiers (or can be mapped to locales) in
+2/3 reader
+  However, many locale identifiers also require additional "tailorings" or
+2/4 reader
+  This extension provides a mechanism for using these additional tailorings
+2/5 reader
+  The Unicode Consortium defines a standardized, structured set of locale
+2/6 reader
+  The maintaining authority for the extension defined by this document is
+2/7 reader
+  +---------------+---------------------------------------------------+ |
+2/8 reader
+  The specification of extension subtags is provided by Section 3, Key Type
+2/9 Intl.Syntax.latest
+  As required by BCP 47, subtags follow the language tag ABNF and other
+2/10 reader
+  Note that any "well-formed" language tag (see RFC 5646, Section 2.2.9
+2/11 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  LDML [UTS35] specifies a canonical representation.
+2/12 reader
+  LDML is available over the Internet and at no cost, and is available via
+2/13 reader
+  LDML is versioned, and each version of LDML is numbered, dated, and
+2/14 out it says how standards are to be written
+  Extension subtags, once defined by LDML, are never retracted and never
+2/15 out it says how standards are to be written
+  The structure of the Unicode locale extension is determined by the
+2/16 out it says how standards are to be written
+  Changes that can be made by successive versions of LDML [UTS35] by the
+2/17 out it says how standards are to be written
+  A new RFC would be required for material changes to an existing
+2.1/1 Intl.Locale.Extension.read; Intl.Locale.unicodeExtension
+  The subtags available for use in the 'u' extension consist of a set of
+2.1/2 Intl.Locale.Extension.read; Intl.Locale.unicodeExtension
+  Attributes, keys, types, and their respective meanings are defined in
+2.1/3 head
+  The following is a summary of that definition:
+2.1/4 Intl.Locale.Extension.read; Intl.Locale.unicodeExtension
+  o An 'attribute' is a subtag with a length of three to eight characters
+2.1/5 reader
+  No attributes were defined at the time of this document's publication.
+2.1/6 Intl.Locale.takeFields; Intl.Locale.unicodeExtension
+  o A 'keyword' is a sequence of subtags consisting of a 'key' subtag,
+2.1/7 out it asks something of authors, and nothing of who reads what they make
+  A 'key' MUST NOT appear more than once in a language tag's extension
+2.1/8 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  The order of the 'type' subtags within a 'keyword' is sometimes
+2.1/13 Intl.Locale.unicodeExtension
+  For example, the language tag "de-DE-u-attr-co-phonebk" consists of:
+2.1/14 Intl.Locale.unicodeExtension
+  o The base language tag "de-DE" (German as used in Germany), exactly as
+2.1/15 Intl.Locale.unicodeExtension
+  o The singleton 'u', identifying this extension.
+2.1/16 Intl.Locale.unicodeExtension
+  o The attribute 'attr', which is an example for illustration (no
+2.1/17 Intl.Locale.unicodeExtension
+  o The keyword 'co-phonebk', consisting to the key 'co' (Collation) and
+2.1/18 Intl.Locale.sortFields
+  Only the first occurrence of an attribute or key conveys meaning in a
+2.1/19 Intl.Locale.sortFields
+  When interpreting tags containing the Unicode locale extension, duplicate
+2.1/20 out it says how standards are to be written
+  Successive versions of [UTS35] could define additional attributes, keys,
+2.1/21 out it says how standards are to be written
+  Once defined, attributes, keys, and types will never be removed.
+2.1/22 reader
+  Beginning with CLDR version 1.7.2, machine-readable files are available
+2.1/23 reader
+  These releases are listed on http://cldr.unicode.org/index/downloads.
+2.1/24 reader
+  Each release has an associated data directory of the form
+2.1/25 reader
+  For example, for version 1.7.2, the "core.zip" file is located at
+2.1/26 reader
+  Inside the "core.zip" file, the path "common/bcp47" contains the data
+2.1/27 reader
+  The most recent version is always identified by the version "latest" and
+2.1/28 out it asks something of tools that check or write documents, or of user agents that are no browser
+  To get the version information in XML when working with the data files,
+2.1/29 out it asks something of tools that check or write documents, or of user agents that are no browser
+  When the 'core.zip' file is unzipped, the 'dtd' directory will be at the
+2.1/30 reader
+  For each release after CLDR 1.8, types introduced in that release are
+2.1/31 reader
+  The data is also currently maintained in a source code repository, with
+2.1/32 reader
+  For example, see:
+2.1/33 reader
+  o http://unicode.org/repos/cldr/tags/release-1-7-2/common/bcp47/
+2.1/34 reader
+  o http://unicode.org/repos/cldr/tags/release-1-8/common/bcp47/
+2.1/35 reader
+  Some data in the CLDR data files might require reference to LDML [UTS35].
+2.1/36 reader
+  For specific information, see Appendix Q in that document.
+2.1/37 reader
+  For example, LDML reserves the type 'codepoints' to define specific code
+2.1.1/1 Intl.Locale.Id.read; Intl.Locale.canonicalUnicodeExtension
+  As required by [BCP47], the use of uppercase or lowercase letters is not
+2.1.1/2 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  The canonical form for all subtags in the extension is lowercase.
+2.1.1/3 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  The canonical order of attributes is in [US-ASCII] order (that is,
+2.1.1/4 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  The canonical order of keywords is in [US-ASCII] order by key.
+2.1.1/5 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  The order of subtags within a keyword is significant; the meaning of this
+2.1.1/6 Intl.Locale.Extension.canonicalSyntax; Intl.Locale.canonicalUnicodeExtension
+  Thus, the canonical form of the extension never reorders the subtags
+2.2/1 reader
+  Per RFC 5646, Section 3.7 [BCP47]:
+2.2/2 reader
+  %% Identifier: u Description: Unicode Locale Comments: Subtags for the
+2.2/3 reader
+  Used to set behavior in locale APIs.
+2.2/4 reader
+  Data is located in the "common/bcp47" directory inside the referenced
+2.2/5 reader
+  Unicode Technical Standard #35 (LDML) provides additional reference
+2.2/6 reader
+  For more details please see
+2.2/7 reader
+  Added: 2010-09-02 RFC: RFC 6067 Authority: Unicode Consortium
+4/1 reader
+  According to this document, IANA has inserted the record in Section 2.2
+4/2 out it says how standards are to be written
+  Per Section 5.2 of [BCP47], there might be occasional (rare) requests by
+4/3 out it says how standards are to be written
+  Changes that can be submitted to IANA without the publication of a new
+4/4 out it says how standards are to be written
+  Any such requested changes MUST use the domain 'unicode.org' in any new
+4/5 out it says how standards are to be written
+  The domain or authority can only be changed via a new RFC.
+5/1 reader
+  The security considerations for this extension are the same as those for
+5/2 reader
+  See RFC 5646, Section 6, Security Considerations [BCP47].

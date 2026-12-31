@@ -37,7 +37,6 @@
 "BROTLI_DECODER_ERROR_FORMAT_BLOCK_SWITCH" = "a constant that a macro of Brotli's `decode.h` puts together (spec 021 FR24)"
 "HTTP_STATUS_TEAPOT" = "a constant that a macro of Node's `node_http2.h` puts together (spec 021 FR24)"
 "List length" = "the name of a limit (spec 011 FR8)"
-"LikelySubtags" = "our name for what ECMA-402 §15.3.9 and §15.3.10 take from UTS #35"
 "Reference Year (Day 30)" = "the name of a column in the table of reference years of the proposal Intl era and monthCode, which has a tag within it"
 "MapRemove" = "our name for an operation of Infra, section 5.2"
 "IncludesUndefined" = "our name for a definition of Web IDL, section 2.13.32: includes undefined"
@@ -85,7 +84,6 @@
 "AttachList" = "a structure on OpenType's page about `GDEF`"
 "Bitstream Inc" = "a value of `typeFamily`, on OpenType's page about `PCLT`"
 "ColorLine" = "a structure on OpenType's page about `COLR`"
-"Condensed" = "a value of `widthType`, on OpenType's page about `PCLT`"
 "DeltaSet" = "a structure on OpenType's page about the formats for variations"
 "Extra Light" = "a value of `strokeWeight`, on OpenType's page about `PCLT`"
 "FeatureRecord" = "a structure on OpenType's page about the formats that tables for layout share"
@@ -102,7 +100,6 @@
 "MathKernInfoRecord" = "a structure on OpenType's page about `MATH`"
 "Offset16" = "a type of OpenType, on its page about font files"
 "RangeRecord" = "a structure on OpenType's page about the formats that tables for layout share"
-"Sans Serif" = "of values of `serifStyle`, on OpenType's page about `PCLT`"
 "Semilight" = "a value of `strokeWeight`, on OpenType's page about `PCLT`"
 "SizeParams" = "our name for the parameters of the feature `size`, on OpenType's page about its features"
 "TupleVariationHeader" = "a structure on OpenType's page about the formats for variations"
@@ -121,7 +118,6 @@
 "x + (y - x) * z" = "how Chromium and Firefox compute `mix`, as their results say (`docs/spec-issues/wgsl-other-formulas.md`)"
 
 [numbers]
-"999999999999999" = "the largest Integer of RFC 9651 §3.3.1, which writes it with commas"
 "86399999999999" = "a nanosecond less than 86400 seconds: the largest offset that Temporal's InterpretISODateTimeOffset takes, whose section says where the interval ends"
 "17976931348623157" = "the digits of Number.MAX_VALUE: 1.7976931348623157 × 10^308 (ECMA-262 §21.1.2.7)"
 "0x3fd62e42" = "fdlibm's e_exp.c and s_expm1.c: the high word of 0.5 ln 2"

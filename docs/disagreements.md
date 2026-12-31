@@ -172,6 +172,17 @@ Seen in the same three engines, through `Intl.Segmenter`.
 | `noon-and-midnight-of-a-plain-time` | with the hour cycle `h11` the hour after noon is 0, and with `h24` midnight is 24, whatever is formatted (`sec-formatdatetimepattern` of Temporal, whose step is that of §11.5.5) | V8 writes 12 and 00 for the objects of Temporal, and what the text says for a time value. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 | `options-that-are-no-object` | options that are neither an object nor *undefined* are a TypeError for Intl.DurationFormat (§13.1.1, §9.2.8) | SpiderMonkey takes them. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
 
+## UTS #35, Unicode's locale data
+
+Seen in the same three engines, through `Intl`, and all with the data of CLDR 48.2. They were asked for all of a kind at once: 33 names of languages and 20 lists in each of 255 locales, quotients of all pairs of 45 units in 20, and the preferences of all regions of two letters. What is not in this table came out the same.
+
+| Case | What the standard says | What they do | Not yet here |
+|---|---|---|---|
+| `subdivisions-that-nobody-has` | the key `rg` has a subdivision that is used, or a whole region, and `sd` one that is no whole region (Part 1, `#RG_KEY_VALUE`, `#SUBDIVISION_CODE`); another value changes nothing | all three take the region at the beginning of any value, if there is one. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `lists-in-spanish-and-hebrew` | "o" is "u" before a number that begins with eleven, also `11.000`, and a hyphen stands in Hebrew before all but Hebrew letters (Part 2, `#ListPatterns`) | all three write "o 11.000", and no hyphen before a Hebrew mark of punctuation. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `names-of-longest-parts` | the longest part of an identifier that has a name gives it, and `und` has one (Part 2, `#locale_display_name_algorithm`): "Traditional Chinese (Hong Kong SAR China)", "Montenegrin (Latin)", "Unknown language (Latin)" | all three name the language with only one more part, and have no name for `und`. In Cantonese brackets of one kind stand inside of each other, `（剛果（金夏沙））`. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+| `preferences-of-a-region` | the hour cycles of a region are all that are in use there, its calendars have their canonical names, a script says the direction (ECMA-402 §15.5.9 to §15.5.17), and a key that is there twice keeps its order (Part 1, Annex C) | V8 and JavaScriptCore give one hour cycle, and calendars that ECMA-402 does not have; JavaScriptCore has `ltr` for Azerbaijani in Arabic letters; V8 sorts two values of a key of `-t-`; SpiderMonkey leaves the variant `posix`. Here there is no `Intl` yet | `v8`, `spidermonkey`, `javascriptcore` |
+
 ## UTS #10, collation
 
 Seen in the same three engines, through `Intl.Collator`.

@@ -919,7 +919,7 @@ license = "Unicode's Terms of Use: copies are for one's own use and not to be pu
 
 [uts35]
 title = "UTS #35, Unicode Locale Data Markup Language"
-used-by = ["coverage"]
+used-by = ["coverage", "gen"]
 latest = { page = "https://www.unicode.org/reports/tr35/", pattern = "<td>CLDR Version</td><td>{version}</td>" }
 
 [uts35.without]
@@ -954,6 +954,23 @@ license = "Unicode's Terms of Use: copies are for one's own use and not to be pu
 "tr35-dates.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-dates.html"
 "tr35-collation.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-collation.html"
 "tr35-info.html" = "https://www.unicode.org/reports/tr35/tr35-79/tr35-info.html"
+
+# The locale data that UTS #35 says how to read (spec 017 FR3).
+[cldr]
+title = "Unicode's Common Locale Data, as it is released"
+used-by = ["gen"]
+latest = { tags = "https://github.com/unicode-org/cldr", pattern = "refs/tags/release-{version}\n" }
+
+# What Node 26.15.1 has, by ICU 78.3. Its `process.versions.cldr` says 48.0, which is the version of the format.
+[cldr.versions."48-2"]
+archives = { data = "https://www.unicode.org/Public/cldr/48.2/cldr-common-48.2.zip" }
+hash = "sha256:06d364af6d17455b09d09f2328931a83cf0861873595bfd378563fa75418e0d4"
+license = "Unicode-3.0 (LICENSE)"
+
+[cldr.versions."49-1"]
+archives = { data = "https://www.unicode.org/Public/cldr/49.1/cldr-common-49.1.zip" }
+hash = "sha256:27841830cc9b242edaf5f5a8327b4ce53a2a272aaa1b70e28ad75ab0fc68b3b2"
+license = "Unicode-3.0 (LICENSE)"
 
 [uax11]
 title = "UAX #11, East Asian Width"
@@ -1254,6 +1271,46 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc6452.txt" = "https://www.rfc-editor.org/rfc/rfc6452.txt" }
 hash = "sha256:ba482286ef49253cd9ca9a49bd7a3833532b25115936b623afb2e7ff09c3fde6"
 license = "IETF Trust's Legal Provisions, with Simplified BSD for code (its section \"Copyright Notice\")"
+
+[uts18]
+title = "UTS #18, Unicode Regular Expressions"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr18/", pattern = "Version</td>\n\t\t\t\t<td>{version}</td>" }
+
+[uts18.versions.23]
+files = { "spec.html" = "https://www.unicode.org/reports/tr18/tr18-23.html" }
+hash = "sha256:b28b5c6dd2f4b5cd8d4c545018997159eb86af438d674064d40cf35e923e2f5e"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uts18.versions.25]
+files = { "spec.html" = "https://www.unicode.org/reports/tr18/tr18-25.html" }
+hash = "sha256:fd9590bab7d1b79b1d26c772e569a6b689798b9b9b062fc8238215dc9214b1dd"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax38]
+title = "UAX #38, Unicode Han Database (Unihan)"
+used-by = ["coverage"]
+latest = { page = "https://www.unicode.org/reports/tr38/", pattern = "Version</td>\n          <td valign=\"top\">Unicode {version}</td>" }
+
+[uax38.versions."17.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr38/tr38-39.html" }
+hash = "sha256:c6dc0b01195fa86b9c589a0a2d1de0019e6d36cb8670ae4c1042ebf3a4af107b"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[uax38.versions."18.0.0"]
+files = { "spec.html" = "https://www.unicode.org/reports/tr38/tr38-41.html" }
+hash = "sha256:e99fd0e2b16fead8543df2aeb3e991e728cb95a9b6d812533653b56be92961d9"
+license = "Unicode's Terms of Use: copies are for one's own use and not to be published (https://www.unicode.org/copyright.html)"
+
+[zic]
+title = "zic's manual, of the IANA time zone database's code"
+used-by = ["coverage"]
+latest = { page = "https://data.iana.org/time-zones/releases/", pattern = 'tzcode{version}.tar.gz"' }
+
+[zic.versions.2026f]
+archives = { "tzcode" = "https://data.iana.org/time-zones/releases/tzcode2026f.tar.gz" }
+hash = "sha256:b088e3f746d21b20fec01cf771f3407867592c26c9231e091c2257fcd2656566"
+license = "Public domain (LICENSE), but for `date.c`, `newstrftime.3` and `strftime.c`, which are not read: BSD 3-Clause"
 
 [tzdb]
 title = "The IANA time zone database"
@@ -8553,6 +8610,36 @@ latest = { fixed = "an RFC does not change" }
 files = { "rfc4647.txt" = "https://www.rfc-editor.org/rfc/rfc4647.txt" }
 hash = "sha256:b1bb29ffdbdc867106f921e1dcda9345b66268e4d50be331fa42bb682805d3b7"
 license = """BCP 78's, which permits copying it and implementing it ("Full Copyright Statement")"""
+
+[rfc6067]
+title = "RFC 6067, BCP 47 Extension U"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6067.versions.2010-12]
+files = { "rfc6067.txt" = "https://www.rfc-editor.org/rfc/rfc6067.txt" }
+hash = "sha256:cf785a43bd8d53b3725700a4972bcc0b031a50719d3d9d8ca04cc8049c6852b2"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc6497]
+title = "RFC 6497, BCP 47 Extension T - Transformed Content"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc6497.versions.2012-02]
+files = { "rfc6497.txt" = "https://www.rfc-editor.org/rfc/rfc6497.txt" }
+hash = "sha256:41620bb0443d4912370730baf0d481d9fcf674ca1bd95c618b256594e2d8b7d9"
+license = """IETF Trust's Legal Provisions, with Simplified BSD for code (its section "Copyright Notice")"""
+
+[rfc9636]
+title = "RFC 9636, The Time Zone Information Format (TZif)"
+used-by = ["coverage"]
+latest = { fixed = "an RFC does not change" }
+
+[rfc9636.versions.2024-10]
+files = { "rfc9636.txt" = "https://www.rfc-editor.org/rfc/rfc9636.txt" }
+hash = "sha256:11e15e6b974b31e7aaaf67517a41710f87820ca1f2d8eadfe5c757adceb2cedd"
+license = """IETF Trust's Legal Provisions, with Revised BSD for code (its section "Copyright Notice")"""
 
 [bluetooth]
 title = "WebBluetooth"

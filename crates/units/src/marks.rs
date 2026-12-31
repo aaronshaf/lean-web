@@ -89,6 +89,7 @@ const REASONS: &[&str] = &[
     "it asks something of authors, and nothing of who reads what they make",
     "it is about a user interface, which no program can see",
     "it asks something of tools that check or write documents, or of user agents that are no browser",
+    "nothing that a browser or Node does reaches it",
 ];
 
 /// What a unit waits for whose marks nobody else has read, and what one does whose mark says that it needs nothing: nobody has written anything for that, so that it

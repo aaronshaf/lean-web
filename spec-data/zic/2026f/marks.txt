@@ -1,0 +1,428 @@
+# What makes true here what this text says, and what of it needs nothing: a unit, or a part of it by its place there (`5.3/2`), with its mark
+# (`units::marks`), and under it how its words begin where they may be here. `cargo xtask coverage --mark <text> <file>` writes it.
+NAME/1 reader
+  zic - timezone compiler
+SYNOPSIS/1 out nothing that a browser or Node does reaches it
+  zic [ option ...
+SYNOPSIS/2 out nothing that a browser or Node does reaches it
+  ] [ filename ...
+DESCRIPTION/1 out nothing that a browser or Node does reaches it
+  The zic program reads text from the file(s) named on the command line and
+DESCRIPTION/2 out nothing that a browser or Node does reaches it
+  If a filename is “-”, standard input is read.
+OPTIONS/1 out nothing that a browser or Node does reaches it
+  --version: Output version information and exit.
+OPTIONS/2 out nothing that a browser or Node does reaches it
+  --help Output short usage message and exit.
+OPTIONS/3 out nothing that a browser or Node does reaches it
+  -b bloat: Output backward-compatibility data as specified by bloat.
+OPTIONS/4 out nothing that a browser or Node does reaches it
+  If bloat is fat, generate additional data entries that work around
+OPTIONS/5 out nothing that a browser or Node does reaches it
+  If bloat is slim, keep the output files small; this can help check for
+OPTIONS/6 out nothing that a browser or Node does reaches it
+  The default is slim, as the fat workarounds are typically good only until
+OPTIONS/7 out nothing that a browser or Node does reaches it
+  Also see the -r option for another way to alter output size.
+OPTIONS/8 out nothing that a browser or Node does reaches it
+  -D: Do not create ancestor directories of output files, For example, for
+OPTIONS/9 out nothing that a browser or Node does reaches it
+  By default, the directory and its ancestors are created if they do not
+OPTIONS/10 out nothing that a browser or Node does reaches it
+  -d directory: Create time conversion information files in the named
+OPTIONS/11 out nothing that a browser or Node does reaches it
+  -l timezone: Use timezone as local time. zic will act as if the input
+OPTIONS/12 out nothing that a browser or Node does reaches it
+  Link timezone localtime
+OPTIONS/13 out nothing that a browser or Node does reaches it
+  If timezone is -, any already-existing link is removed.
+OPTIONS/14 out nothing that a browser or Node does reaches it
+  -L leapsecondfilename: Read leap second information from the file with
+OPTIONS/15 out nothing that a browser or Node does reaches it
+  If this option is not used, no leap second information appears in output
+OPTIONS/16 out nothing that a browser or Node does reaches it
+  -p timezone: Act as if the input contained a link line of the form
+OPTIONS/17 out nothing that a browser or Node does reaches it
+  Link timezone posixrules
+OPTIONS/18 out nothing that a browser or Node does reaches it
+  If timezone is “-” (the default), any already-existing link is
+OPTIONS/19 out nothing that a browser or Node does reaches it
+  Unless timezone is “-”, this option is obsolete and is no longer
+OPTIONS/20 out nothing that a browser or Node does reaches it
+  Among other things it should not be used for timestamps after the year
+OPTIONS/21 out nothing that a browser or Node does reaches it
+  The option is present only to support obsolete runtimes that used
+OPTIONS/22 out nothing that a browser or Node does reaches it
+  Similarly, any Zone or Link named "posixrules" is obsolete and
+OPTIONS/23 out nothing that a browser or Node does reaches it
+  -m mode: Create TZif files with the given file mode bits.
+OPTIONS/24 out nothing that a browser or Node does reaches it
+  By default the files are created with mode 644 as modified by the umask.
+OPTIONS/25 out nothing that a browser or Node does reaches it
+  With this option they are created with the given mode instead.
+OPTIONS/26 out nothing that a browser or Node does reaches it
+  For portability the mode should be an unsigned octal integer, typically
+OPTIONS/27 out nothing that a browser or Node does reaches it
+  This option does not affect created ancestor directories, which have mode
+OPTIONS/28 out nothing that a browser or Node does reaches it
+  The option is ignored on platforms lacking the notion of file mode bits.
+OPTIONS/29 out nothing that a browser or Node does reaches it
+  -r [@lo][/@hi]: Limit the applicability of output files to timestamps in
+OPTIONS/30 out nothing that a browser or Node does reaches it
+  Omitted counts default to extreme values.
+OPTIONS/31 out nothing that a browser or Node does reaches it
+  The output files use UT offset 0 and abbreviation “-00” in place of
+OPTIONS/32 out nothing that a browser or Node does reaches it
+  For example, “zic -r @0” omits data intended for negative timestamps
+OPTIONS/33 out nothing that a browser or Node does reaches it
+  On platforms with GNU date, “zic -r @$(date +%s)” omits data intended
+OPTIONS/34 out nothing that a browser or Node does reaches it
+  Although this option typically reduces the output file's size, the size
+OPTIONS/35 out nothing that a browser or Node does reaches it
+  Also see the -b slim option for another way to shrink output size.
+OPTIONS/36 out nothing that a browser or Node does reaches it
+  -R @hi: Generate redundant trailing explicit transitions for timestamps
+OPTIONS/37 out nothing that a browser or Node does reaches it
+  This option does not affect the represented timestamps.
+OPTIONS/38 out nothing that a browser or Node does reaches it
+  Although it accommodates nonstandard TZif readers that ignore the
+OPTIONS/39 out nothing that a browser or Node does reaches it
+  -t file: When creating local time information, put the configuration link
+OPTIONS/40 out nothing that a browser or Node does reaches it
+  -u owner[:group]: Change the output regular files' owner and group to
+OPTIONS/41 out nothing that a browser or Node does reaches it
+  The owner is either a user name, or an unsigned decimal integer user ID,
+OPTIONS/42 out nothing that a browser or Node does reaches it
+  The group is similar for group names and IDs.
+OPTIONS/43 out nothing that a browser or Node does reaches it
+  This option does not affect directories or hard or symbolic links.
+OPTIONS/44 out nothing that a browser or Node does reaches it
+  It typically needs special privileges to change ownership, and is ignored
+OPTIONS/45 out nothing that a browser or Node does reaches it
+  -v Be more verbose, and complain about the following situations:
+OPTIONS/46 out nothing that a browser or Node does reaches it
+  The input specifies a link to a link, something not supported by some
+OPTIONS/47 out nothing that a browser or Node does reaches it
+  A year that appears in a data file is outside the range of representable
+OPTIONS/48 out nothing that a browser or Node does reaches it
+  A time of 24:00 or more appears in the input.
+OPTIONS/49 out nothing that a browser or Node does reaches it
+  Pre-1998 versions of zic prohibit 24:00, and pre-2007 versions prohibit
+OPTIONS/50 out nothing that a browser or Node does reaches it
+  A rule goes past the start or end of the month.
+OPTIONS/51 out nothing that a browser or Node does reaches it
+  Pre-2004 versions of zic prohibit this.
+OPTIONS/52 out nothing that a browser or Node does reaches it
+  A time zone abbreviation uses a %z format.
+OPTIONS/53 out nothing that a browser or Node does reaches it
+  Pre-2015 versions of zic do not support this.
+OPTIONS/54 out nothing that a browser or Node does reaches it
+  A timestamp contains fractional seconds.
+OPTIONS/55 out nothing that a browser or Node does reaches it
+  Pre-2018 versions of zic do not support this.
+OPTIONS/56 out nothing that a browser or Node does reaches it
+  The input contains abbreviations that are mishandled by pre-2018 versions
+OPTIONS/57 out nothing that a browser or Node does reaches it
+  These abbreviations include “L” for “Link”, “mi” for
+OPTIONS/58 out nothing that a browser or Node does reaches it
+  The output file does not contain all the information about the long-term
+OPTIONS/59 out nothing that a browser or Node does reaches it
+  For example, as of 2026 this problem occurs for Palestine's
+OPTIONS/60 out nothing that a browser or Node does reaches it
+  The output contains data that may not be handled properly by client code
+OPTIONS/61 out nothing that a browser or Node does reaches it
+  These compatibility issues affect only timestamps before 1970 or after
+OPTIONS/62 out nothing that a browser or Node does reaches it
+  The output contains a truncated leap second table, which can cause some
+OPTIONS/63 out nothing that a browser or Node does reaches it
+  This can occur if the -L and -r options are both used.
+OPTIONS/64 out nothing that a browser or Node does reaches it
+  The output file contains more than 1200 transitions, which may be
+OPTIONS/65 out nothing that a browser or Node does reaches it
+  The current reference client supports at most 2000 transitions; pre-2014
+OPTIONS/66 out nothing that a browser or Node does reaches it
+  A time zone abbreviation has fewer than 3 or more than 6 characters.
+OPTIONS/67 out nothing that a browser or Node does reaches it
+  POSIX requires at least 3, and requires implementations to support at
+OPTIONS/68 out nothing that a browser or Node does reaches it
+  An output file name contains a byte that is not an ASCII letter, “-”,
+FILES/1 reader
+  Input files use the format described in this section; output files use
+FILES/2 out it is for whoever writes a file, and a reader takes any
+  Input files should be text files, that is, they should be a series of
+FILES/3 out it is for whoever writes a file, and a reader takes any
+  The input text's encoding is typically UTF-8 or ASCII; it should have a
+FILES/4 out it is for whoever writes a file, and a reader takes any
+  Non-PPCS characters typically occur only in comments.
+FILES/5 Intl.Zones.fields?; Intl.Zones.lineFields
+  Input lines are made up of fields.
+FILES/6 Intl.Zones.fields?; Intl.Zones.lineFields
+  Fields are separated from one another by one or more white space
+FILES/7 Intl.Zones.fields?; Intl.Zones.lineFields
+  The white space characters are space, form feed, carriage return,
+FILES/8 Intl.Zones.fields?; Intl.Zones.lineFields
+  Leading and trailing white space on input lines is ignored.
+FILES/9 Intl.Zones.fields?; Intl.Zones.lineFields
+  An unquoted sharp character (#) in the input introduces a comment which
+FILES/10 Intl.Zones.fields?; Intl.Zones.lineFields
+  White space characters and sharp characters may be enclosed in double
+FILES/11 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Any line that is blank (after comment stripping) is ignored.
+FILES/12 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Nonblank lines are expected to be of one of three types: rule lines, zone
+FILES/13 Intl.Zones.keyword; Intl.Zones.keywords
+  Keywords are in English and are case insensitive.
+FILES/14 Intl.Zones.keyword; Intl.Zones.keywords
+  They are not reserved words.
+FILES/15 Intl.Zones.keyword; Intl.Zones.keywords
+  They appear in several contexts, and include month and weekday names and
+FILES/16 Intl.Zones.keyword; Intl.Zones.keywords
+  A keyword can be abbreviated by omitting all but an initial prefix; any
+FILES/17 Intl.Zones.readRule; Intl.Zones.lines
+  A rule line has the form
+FILES/18 Intl.Zones.readRule; Intl.Zones.lines
+  Rule NAME FROM TO - IN ON AT SAVE LETTER/S
+FILES/19 Intl.Zones.readRule; Intl.Zones.lines
+  For example:
+FILES/20 Intl.Zones.readRule; Intl.Zones.lines
+  Rule US 1967 1973 - Apr lastSun 2:00w 1:00d D
+FILES/21 Intl.Zones.readRule; Intl.Zones.lines
+  The fields that make up a rule line are:
+FILES/22 Intl.Zones.readRule; Intl.Zones.lines
+  NAME: Gives the name of the rule set that contains this line.
+FILES/23 Intl.Zones.isRuleName; Intl.Zones.lines
+  The name must start with a character that is neither an ASCII digit nor
+FILES/24 out it is for whoever writes a file, and a reader takes any
+  To allow for future extensions, an unquoted name should not contain
+FILES/25 Intl.Zones.readRule; Intl.Zones.lines
+  FROM: Gives the first year in which the rule applies.
+FILES/26 Intl.Zones.daysFromCivil; Intl.Zones.readRule
+  Any signed integer year can be supplied; the proleptic Gregorian calendar
+FILES/27 Intl.Zones.daysFromCivil; Intl.Zones.readRule
+  Rules can describe times that are not representable as time values, with
+FILES/28 Intl.Zones.readRule; Intl.Zones.lines
+  TO: Gives the final year in which the rule applies.
+FILES/29 Intl.Zones.readRule; Intl.Zones.lines
+  The word maximum (or an abbreviation) means the indefinite future, and
+FILES/30 Intl.Zones.readRule; Intl.Zones.lines
+  -: Is a reserved field and should always contain “-” for
+FILES/31 Intl.Zones.readRule; Intl.Zones.lines
+  It was previously known as the TYPE field, which could contain values to
+FILES/32 Intl.Zones.readMonth; Intl.Zones.keywords
+  IN: Names the month in which the rule takes effect.
+FILES/33 Intl.Zones.readMonth; Intl.Zones.keywords
+  Month names may be abbreviated as mentioned previously; for example,
+FILES/34 Intl.Zones.readDay; Intl.Zones.keywords; Intl.Zones.days
+  ON: Gives the day on which the rule takes effect.
+FILES/35 Intl.Zones.readDay; Intl.Zones.keywords; Intl.Zones.days
+  Recognized forms include:
+FILES/36 Intl.Zones.readDay; Intl.Zones.keywords; Intl.Zones.days
+  5 the fifth of the month lastSun the last Sunday in the month lastMon the
+FILES/37 Intl.Zones.readDay; Intl.Zones.keywords; Intl.Zones.days
+  A weekday name (e.g., Sunday) or a weekday name preceded by “last”
+FILES/38 Intl.Zones.readDay; Intl.Zones.keywords; Intl.Zones.days
+  There must be no white space characters within the ON field.
+FILES/39 Intl.Zones.Day.days; Intl.Zones.days
+  The “<=” and “>=” constructs can result in a day in the
+FILES/40 Intl.Zones.readTime; Intl.Zones.readAmount; Intl.Zones.times
+  AT: Gives the time of day at which the rule takes effect, relative to
+FILES/41 Intl.Zones.readTime; Intl.Zones.readAmount; Intl.Zones.times
+  Recognized forms include:
+FILES/42 Intl.Zones.readTime; Intl.Zones.readAmount; Intl.Zones.times
+  2 time in hours 2:00 time in hours and minutes 01:28:14 time in hours,
+FILES/43 Intl.Zones.readSeconds; Intl.Zones.times
+  Although zic rounds times to the nearest integer second (breaking ties to
+FILES/44 Intl.Zones.readSeconds; Intl.Zones.times
+  The source format does not specify any maximum precision.
+FILES/45 Intl.Zones.readTime; Intl.Zones.readAmount; Intl.Zones.times
+  Any of these forms may be followed by the letter w if the given time is
+FILES/46 Intl.Zones.instant; Intl.Zones.zurich
+  These forms ignore leap seconds; for example, if a leap second occurs at
+FILES/47 Intl.Zones.instant; Intl.Zones.zurich
+  The intent is that a rule line describes the instants when a
+FILES/48 Intl.Zones.readSave; Intl.Zones.times
+  SAVE: Gives the amount of time to be added to local standard time when
+FILES/49 Intl.Zones.readSave; Intl.Zones.times
+  This field has the same format as the AT field except with a different
+FILES/50 Intl.Zones.readSave; Intl.Zones.times
+  The suffix letter is typically omitted, and defaults to s if the offset
+FILES/51 Intl.Zones.readSave; Intl.Zones.times
+  Negative offsets are allowed; in Ireland, for example, daylight saving
+FILES/52 Intl.Zones.apply; Intl.Zones.zurich
+  The offset is merely added to standard time; for example, zic does not
+FILES/53 Intl.Zones.nameOf; Intl.Zones.formats
+  LETTER/S: Gives the “variable part” (for example, the “S” or
+FILES/54 Intl.Zones.nameOf; Intl.Zones.formats
+  If this field is “-”, the variable part is null.
+FILES/55 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  A zone line has the form
+FILES/56 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Zone NAME STDOFF RULES FORMAT [UNTIL]
+FILES/57 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  For example:
+FILES/58 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Zone Asia/Amman 2:00 Jordan EE%sT 2017 Oct 27 01:00
+FILES/59 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  The fields that make up a zone line are:
+FILES/60 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  NAME: The name of the timezone.
+FILES/61 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  This is the name used in creating the time conversion information file
+FILES/62 Intl.Zones.isZoneName; Intl.Zones.lines
+  It should not contain a file name component that is empty or is “.”
+FILES/63 reader
+  Names can be further restricted by the operating system or file system.
+FILES/64 reader
+  Most systems reject a name A/B if there is another name A, some reject
+FILES/65 out it is for whoever writes a file, and a reader takes any
+  Other software will work better if names are limited to the restricted
+FILES/66 Intl.Zones.readEra; Intl.Zones.lines
+  STDOFF: The amount of time to add to UT to get standard time, without any
+FILES/67 Intl.Zones.readEra; Intl.Zones.lines
+  This field has the same format as the AT and SAVE fields of rule lines,
+FILES/68 Intl.Zones.Saving; Intl.Zones.readEra
+  RULES: The name of the rules that apply in the timezone or,
+FILES/69 Intl.Zones.Era.transitions; Intl.Zones.zurich
+  Standard time applies if this field is - or for timestamps occurring
+FILES/70 Intl.Zones.Era.transitions; Intl.Zones.zurich
+  When an amount of time is given, only the sum of standard time and this
+FILES/71 Intl.Zones.nameOf; Intl.Zones.formats
+  FORMAT: The format for time zone abbreviations.
+FILES/72 Intl.Zones.nameOf; Intl.Zones.formats
+  The pair of characters %s shows where to put the time zone abbreviation's
+FILES/73 Intl.Zones.nameOf; Intl.Zones.formats
+  Alternatively, a format can use the pair of characters %z to stand for
+FILES/74 Intl.Zones.nameOf; Intl.Zones.formats
+  Alternatively, a slash (/) separates standard and daylight abbreviations.
+FILES/75 out it is for whoever writes a file, and a reader takes any
+  To conform to POSIX, a time zone abbreviation should contain only
+FILES/76 reader
+  By convention, the time zone abbreviation “-00” is a placeholder that
+FILES/77 Intl.Zones.readUntil; Intl.Zones.Until.instant
+  UNTIL: The time at which the UT offset or the rule(s) change for a
+FILES/78 Intl.Zones.readUntil; Intl.Zones.Until.instant
+  It takes the form of one to four fields YEAR [MONTH [DAY [TIME]]].
+FILES/79 Intl.Zones.readUntil; Intl.Zones.Until.instant
+  If this is specified, the time zone information is generated from the
+FILES/80 Intl.Zones.readUntil; Intl.Zones.Until.instant
+  The month, day, and time of day have the same format as the IN, ON, and
+FILES/81 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  The next line must be a “continuation” line; this has the same form
+FILES/82 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Continuation lines may contain “until” information, just as zone
+FILES/83 Intl.Zones.apply; Intl.Zones.lines
+  If a zone changes at the same instant that a rule would otherwise take
+FILES/84 Intl.Zones.Era.transitions; Intl.Zones.zurich
+  A zone or continuation line L with a named rule set starts with standard
+FILES/85 Intl.Zones.Lines.isSound; Intl.Zones.database
+  In a single zone it is an error if two rules take effect at the same
+FILES/86 Intl.Zones.addTransition; Intl.Zones.oneChange
+  If a continuation line subtracts N seconds from the UT offset after a
+FILES/87 Intl.Zones.addTransition; Intl.Zones.oneChange
+  For example:
+FILES/88 Intl.Zones.addTransition; Intl.Zones.oneChange
+  # Rule NAME FROM TO - IN ON AT SAVE LETTER/S Rule US 1967 2006 - Oct
+FILES/89 Intl.Zones.addTransition; Intl.Zones.oneChange
+  Here, an incorrect reading would be there were two clock changes on
+FILES/90 Intl.Zones.addTransition; Intl.Zones.oneChange
+  However, zic interprets this more sensibly as a single transition from
+FILES/91 Intl.Zones.Lines.addLine; Intl.Zones.links
+  A link line has the form
+FILES/92 Intl.Zones.Lines.addLine; Intl.Zones.links
+  Link TARGET LINK-NAME
+FILES/93 Intl.Zones.Lines.addLine; Intl.Zones.links
+  where TARGET and LINK-NAME both have the same syntax as a zone line's
+FILES/94 Intl.Zones.Lines.addLine; Intl.Zones.links
+  For example:
+FILES/95 Intl.Zones.Lines.addLine; Intl.Zones.links
+  Link Europe/Istanbul Asia/Istanbul
+FILES/96 Intl.Zones.Lines.isSound; Intl.Zones.database
+  The TARGET field should appear as the NAME field in some zone line or as
+FILES/97 Intl.Zones.Lines.addLine; Intl.Zones.links
+  The LINK-NAME field is an alternative name for that zone.
+FILES/98 Intl.Zones.Lines.isSound; Intl.Zones.database
+  Links can chain together, although the behavior is unspecified if a chain
+FILES/99 Intl.Zones.Lines.addLine; Intl.Zones.links
+  A link line can appear before the line that defines the link target.
+FILES/100 Intl.Zones.Lines.addLine; Intl.Zones.links
+  For example:
+FILES/101 Intl.Zones.Lines.addLine; Intl.Zones.links
+  Link Greenwich G_M_T Link Etc/GMT Greenwich Zone Etc/GMT 0 - GMT
+FILES/102 Intl.Zones.Lines.addLine; Intl.Zones.links
+  The two links are chained together, and G_M_T, Greenwich, and Etc/GMT all
+FILES/103 Intl.Zones.Lines.addLine; Intl.Zones.lines
+  Except for continuation lines, lines may appear in any order in the
+FILES/104 Intl.Zones.Lines.isSound; Intl.Zones.database
+  However, the behavior is unspecified if multiple zone or link lines
+FILES/105 out nothing that a browser or Node does reaches it
+  The file that describes leap seconds can have leap lines.
+FILES/106 out nothing that a browser or Node does reaches it
+  Leap lines have the following form:
+FILES/107 out nothing that a browser or Node does reaches it
+  Leap YEAR MONTH DAY HH:MM:SS CORR R/S
+FILES/108 out nothing that a browser or Node does reaches it
+  For example:
+FILES/109 out nothing that a browser or Node does reaches it
+  Leap 2016 Dec 31 23:59:60 + S
+FILES/110 out nothing that a browser or Node does reaches it
+  The YEAR, MONTH, DAY, and HH:MM:SS fields tell when the leap second
+FILES/111 out nothing that a browser or Node does reaches it
+  The CORR field should be “+” if a second was added or “-” if a
+FILES/112 out nothing that a browser or Node does reaches it
+  The R/S field should be (an abbreviation of) “Stationary” if the leap
+FILES/113 out nothing that a browser or Node does reaches it
+  Rolling leap seconds would let one see Times Square ball drops where
+FILES/115 out nothing that a browser or Node does reaches it
+  1... leap...
+FILES/116 out nothing that a browser or Node does reaches it
+  Happy New Year” countdown, placing the leap second at midnight New York
+FILES/117 out nothing that a browser or Node does reaches it
+  Although stationary leap seconds are the common practice, rolling leap
+FILES/118 out nothing that a browser or Node does reaches it
+  However, rolling leap seconds are not supported if the -r option is used.
+FILES/119 out nothing that a browser or Node does reaches it
+  Any expiration line is ignored, as the last leap second was in 2016 and
+FILES/120 out nothing that a browser or Node does reaches it
+  The ignored expiration line, if present, begins with the word
+EXTENDED-EXAMPLE/1 head
+  Here is an extended example of zic input, intended to illustrate many of
+EXTENDED-EXAMPLE/2 Intl.Zones.zurich
+  # Rule NAME FROM TO - IN ON AT SAVE LETTER/S Rule Swiss 1941 1942 - May
+EXTENDED-EXAMPLE/3 Intl.Zones.zurich
+  # Zone NAME STDOFF RULES FORMAT [UNTIL] Zone Europe/Zurich 0:34:08 - LMT
+EXTENDED-EXAMPLE/4 Intl.Zones.zurich
+  Link Europe/Zurich Europe/Vaduz
+EXTENDED-EXAMPLE/5 Intl.Zones.zurich
+  In this example, the EU rules are for the European Union and for its
+EXTENDED-EXAMPLE/6 Intl.Zones.zurich
+  The timezone is named Europe/Zurich and it has the alias Europe/Vaduz.
+EXTENDED-EXAMPLE/7 Intl.Zones.zurich
+  This example says that Zurich was 34 minutes and 8 seconds east of UT
+EXTENDED-EXAMPLE/8 Intl.Zones.zurich
+  After 1894-06-01 at 00:00 the UT offset became one hour and Swiss
+EXTENDED-EXAMPLE/9 Intl.Zones.zurich
+  From 1981 to the present, EU daylight saving rules have applied, and the
+EXTENDED-EXAMPLE/10 Intl.Zones.zurich
+  In 1941 and 1942, daylight saving time applied from the first Monday in
+EXTENDED-EXAMPLE/11 Intl.Zones.zurich
+  The pre-1981 EU daylight-saving rules have no effect here, but are
+EXTENDED-EXAMPLE/12 Intl.Zones.zurich
+  Since 1981, daylight saving has begun on the last Sunday in March at
+EXTENDED-EXAMPLE/13 Intl.Zones.zurich
+  Until 1995 it ended the last Sunday in September at 01:00 UTC, but this
+EXTENDED-EXAMPLE/14 Intl.Zones.zurich
+  For purposes of display, “LMT” and “BMT” were initially used,
+EXTENDED-EXAMPLE/15 Intl.Zones.zurich
+  Since Swiss rules and later EU rules were applied, the time zone
+FILES.2/1 out nothing that a browser or Node does reaches it
+  /etc/localtime: Default local timezone file.
+FILES.2/2 out nothing that a browser or Node does reaches it
+  /usr/share/zoneinfo: Default timezone information directory.
+NOTES/1 out it is for whoever writes a file, and a reader takes any
+  For areas with more than two types of local time, you may need to use
+NOTES/2 Intl.Zones.addTransition; Intl.Zones.oneChange
+  If, for a particular timezone, a clock advance caused by the start of
+NOTES/3 out it is for whoever writes a file, and a reader takes any
+  To get separate transitions use multiple zone continuation lines
+SEE-ALSO/1 reader
+  tzfile(5), zdump(8)

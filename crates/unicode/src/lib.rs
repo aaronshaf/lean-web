@@ -5,7 +5,7 @@
 //! forms the tables are in, which the kernel reads as well as compiled code does.
 
 pub mod lean;
-mod read;
+pub mod read;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

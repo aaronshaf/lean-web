@@ -1,0 +1,28 @@
+[package]
+name = "cldr"
+description = "Unicode's locale data and the grammars of UTS #35, for Intl (spec 017 FR3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# The grammars of UTS #35, with the characters that they leave to the Character Database.
+[package.metadata.gen]
+writes = "lean/Intl/Data/Gen/"
+reads = ["unicode", "uts35"]
+
+[package.metadata.coverage]
+inputs = ["zic"]
+words = { "*" = ["show", "<text>", "<units>", "<inputs>"] }
+
+[dependencies]
+anyhow.workspace = true
+generated.workspace = true
+notation.workspace = true
+unicode.workspace = true
+units = { path = "../units" }
+versions.workspace = true
+
+[lints]
+workspace = true

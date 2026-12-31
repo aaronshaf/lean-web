@@ -36,7 +36,7 @@
     "wasm-acquire-release-atomics",
     "wasm-compilation-hints",
 ]
-"Intl" = ["ecma402", "iso-4217", "rfc4647", "uts35"]
+"Intl" = ["ecma402", "iso-4217", "rfc4647", "rfc6067", "rfc6497", "rfc9636", "uax38", "uts18", "uts35", "zic"]
 "Temporal" = ["tc39-temporal", "tc39-intl-era-monthcode", "tzdb"]
 "Web platform" = [
     "dom",
@@ -397,6 +397,7 @@ browser-specs = "the W3C's list of texts"
 cavp = "test vectors"
 cavp-unread = "test vectors that no suite reads yet"
 chromium = "a browser to compare with"
+cldr = "locale data: UTS #35 says what they mean"
 dav1d-test-data = "test vectors"
 "ecma262-draft/biblio" = "what others build their pages with"
 "ecma262-draft/esmeta-ignore.json" = "what the page is checked with"
