@@ -228,6 +228,13 @@ fn check_versions(tree: &Tree, names: &BTreeSet<&str>) -> Vec<Finding> {
 
 /// Tools are Rust, no crate has `unsafe` code, and generated files are not committed. A program in JavaScript is a test, or one that a Rust program gives to an
 /// engine (`include_str!`): any other would be a tool.
+/// Whether a line is one of those that git puts around what it could not join, `<<<<<<< HEAD`.
+fn is_of_a_conflict(line: &str) -> bool {
+    ["<", ">", "|"]
+        .iter()
+        .any(|sign| line.strip_prefix(&sign.repeat(7)).is_some_and(|rest| rest.starts_with(' ')))
+}
+
 fn check(tree: &Tree) -> Vec<Finding> {
     let mut findings = Vec::new();
     let is_given_to_an_engine = |path: &str| {
@@ -246,6 +253,14 @@ fn check(tree: &Tree) -> Vec<Finding> {
                 path,
                 0,
                 "is a script: tools are Rust, run by `cargo xtask` (spec 002 FR2)",
+            ));
+        }
+        // Whoever joins two branches can overlook one, and prose reads on over it.
+        if let Some(line) = text.lines().position(is_of_a_conflict) {
+            findings.push(Finding::new(
+                path,
+                line + 1,
+                "stands between two versions that git could not join",
             ));
         }
         let is_a_test = path.starts_with("tests/") || path.contains("/tests/") || path.starts_with("inputs/");
@@ -347,6 +362,17 @@ mod tests {
 
     fn found(findings: Vec<Finding>) -> Vec<String> {
         findings.into_iter().map(|f| f.path).collect()
+    }
+
+    /// spec 003 FR15: what git could not join is joined by somebody before it is committed.
+    #[test]
+    fn nothing_of_a_conflict_is_committed() {
+        let mark = |sign: &str| format!("a\n{} HEAD\nb\n", sign.repeat(7));
+        let (ours, theirs) = (mark("<"), mark(">"));
+        let found =
+            check(&Tree::of(&[("a.md", &ours), ("b.md", &theirs), ("c.md", "a\n=======\n<<<<<<<< b\n")]));
+        let places: Vec<_> = found.iter().map(|own| (own.path.as_str(), own.line)).collect();
+        assert_eq!(places, [("a.md", 2), ("b.md", 2)]);
     }
 
     /// spec 002 FR2: shell and Python scripts are refused, by name and by their first line, and so is JavaScript that is no test and that no Rust program beside it
