@@ -26,7 +26,7 @@
   However, it has a distinct field name that indicates the target for its
 2/3 reader
   For example:
-2/4 Net.Test.Caching.targeted_fields_of_rfc9213
+2/4 Net.Http.policyOf, Net.Examples.Shown9213.fields
   CDN-Cache-Control: max-age=60
 2/5 reader
   is a targeted field that applies to CDNs, as defined in Section 3.
@@ -102,7 +102,7 @@
   In particular, a targeted cache might have longer freshness lifetimes
 2.3/4 head
   For example, a response stored by a CDN cache might be served with the
-2.3/5 Net.Test.Caching.targeted_fields_of_rfc9213
+2.3/5 Net.Http.policyOf, Net.Examples.Shown9213.fields
   Age: 1800 Cache-Control: max-age=600 CDN-Cache-Control: max-age=3600
 2.3/6 reader
   From the CDN's perspective, this response is still fresh after being
@@ -140,19 +140,19 @@
   However, they MAY remove it when this is undesirable (for example, when
 3.1/1 reader
   For example, the following header fields would instruct a CDN cache
-3.1/2 Net.Test.Caching.targeted_fields_of_rfc9213
+3.1/2 Net.Http.policyOf, Net.Examples.Shown9213.fields
   Cache-Control: max-age=60, s-maxage=120 CDN-Cache-Control: max-age=600
 3.1/3 reader
   These header fields would instruct a CDN cache to consider the response
-3.1/4 Net.Test.Caching.targeted_fields_of_rfc9213
+3.1/4 Net.Http.policyOf, Net.Examples.Shown9213.fields
   CDN-Cache-Control: max-age=600 Cache-Control: no-store
 3.1/5 reader
   Because CDN-Cache-Control is not present, this header field would prevent
-3.1/6 Net.Test.Caching.targeted_fields_of_rfc9213
+3.1/6 Net.Http.policyOf, Net.Examples.Shown9213.fields
   Cache-Control: no-store
 3.1/7 reader
   Whereas these would prevent all caches except for CDN caches from storing
-3.1/8 Net.Test.Caching.targeted_fields_of_rfc9213
+3.1/8 Net.Http.policyOf, Net.Examples.Shown9213.fields
   Cache-Control: no-store CDN-Cache-Control: none
 3.1/9 reader
   (Note that 'none' is not a registered cache directive; it is here to

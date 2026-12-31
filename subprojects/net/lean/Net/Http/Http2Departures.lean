@@ -1,0 +1,333 @@
+import Net.Http.Http2Connection
+
+/-!
+# What stacks do otherwise with HTTP/2
+
+The machine of `Net.Http.Http2Connection` goes by RFC 9113. A stack that does something else stands in front of it: it looks at
+each frame first, and lets the machine have what it has nothing to say about. So every difference has a field here with the
+stack that has it (spec 069 FR22), and `docs/disagreements.md` has the same list for people. The values of a stack are in its
+profile.
+-/
+
+namespace Net.Http2
+
+open Net.Http
+
+/-- What a stack does otherwise than the reference with the frames of a server. -/
+structure Departures where
+  /-- `PRIORITY` is not looked at but for its size, also on stream 0, where it "MUST" be an error (RFC 9113, 6.3), and
+  `PRIORITY_UPDATE` is a type that nobody knows, where a client "MUST respond with a connection error" (RFC 9218, 7.1):
+  nghttp2. -/
+  ignoresPriorities : Bool := false
+  /-- What comes on a stream that is closed is dropped, however it was closed, also data, which are a stream error STREAM_CLOSED
+  (RFC 9113, 6.1), and nobody looks at their padding: nghttp2. A promise on one is dropped too, and its stream refused (RFC
+  9113, 6.6). -/
+  dropsBehindEnd : Bool := false
+  /-- Data and heads behind the end of a message, and data before any head, end the connection, for "an endpoint MAY choose to
+  treat a stream error as a connection error" (RFC 9113, 5.4.1): nghttp2. -/
+  endsForOrder : Bool := false
+  /-- An increment of 0, one that makes a window too large, and more data than a stream has room for do that too (RFC 9113, 6.9
+  and 6.9.1): nghttp2. -/
+  endsForWindows : Bool := false
+  /-- The size of a frame is looked at before its place, and a wrong one always ends the connection, where a `PRIORITY` or too
+  many data are an error of their stream (RFC 9113, 4.2 and 6.3): nghttp2. -/
+  endsForSizes : Bool := false
+  /-- A padded frame without a byte is an error PROTOCOL_ERROR of the connection, where it is too small for what it has to have
+  (RFC 9113, 4.2): nghttp2. -/
+  endsForNoPadding : Bool := false
+  /-- An answer to a `PING` that nobody has sent ends the connection with INTERNAL_ERROR: Node. RFC 9113, 6.7 says nothing of
+  it. -/
+  endsForPongs : Bool := false
+  /-- Content where there is none, more of it than its length says, or behind an interim response does that too, where it is an
+  error PROTOCOL_ERROR of the stream (RFC 9113, 8.1 and 8.1.1): Node. -/
+  endsForLength : Bool := false
+  /-- A `GOAWAY` with an error ends the connection at once, though what the server still handles goes on (RFC 9113, 6.8):
+  Node. -/
+  endsWithPeer : Bool := false
+  /-- The last stream of a `GOAWAY` is one of ours, or 0, and no higher than one said before, or the connection ends with
+  PROTOCOL_ERROR. "Endpoints MUST NOT increase the value" (RFC 9113, 6.8), but no text says what who receives it does:
+  nghttp2. -/
+  checksLast : Bool := false
+  /-- A `RST_STREAM` with NO_ERROR is the end of a message, though only one behind a whole response says that nothing is wrong
+  (RFC 9113, 8.1): Node. -/
+  takesResetForEnd : Bool := false
+  /-- An error code that nobody knows is handed on as it is. It "MAY be treated by an implementation as being equivalent to
+  INTERNAL_ERROR" (RFC 9113, 7): Node. -/
+  keepsCodes : Bool := false
+  /-- A field whose name or value has something in it that it cannot have is left out, where the message is malformed (RFC 9113,
+  8.2.1), but for one with a capital letter in its name, and for pseudo-fields: nghttp2. -/
+  dropsBadFields : Bool := false
+  /-- The server can promise the answer to a request with any method and one that says how long its content is, where one that
+  is not safe or has content is an error of the promised stream (RFC 9113, 8.4 and 8.4.1): nghttp2. -/
+  takesAnyPromise : Bool := false
+  /-- The path of a promised request can have any byte in it but control characters and a space, and its host those that stand
+  in some host, where others than the grammar has make the request malformed (RFC 9113, 8.3); and so it is with every scheme,
+  also one that says nothing of these: nghttp2. -/
+  takesAnyPath : Bool := false
+  /-- `te: trailers` can be in a response too, where RFC 9113, 8.2.2 has it in a request only: nghttp2. -/
+  takesTe : Bool := false
+  /-- A length is one number and there once in a head and its trailers, and one in the trailers has to be right. None is in an
+  interim response, and one of 0 is left out of a 204, where any other is an error. "A server MUST NOT send" these (RFC 9110,
+  8.6), but no text says what who receives them does: nghttp2. -/
+  checksLengths : Bool := false
+deriving DecidableEq, Repr
+
+/-- A connection as a stack has it. nghttp2 reads all that has come at once before it sends anything, so what it does behind an
+error depends on where the network has cut the bytes; here each frame comes alone. -/
+structure Stack where
+  own : Connection
+  departs : Departures := {}
+  /-- The streams on which a head has come, be it an interim one. -/
+  begun : List Nat := []
+  /-- The streams whose head has said how long the content is. -/
+  measured : List Nat := []
+  /-- How many pings of ours have no answer yet. -/
+  pings : Nat := 0
+deriving DecidableEq, Repr
+
+/-- The fields of a block as a stack hands them on, or `none` when it does not take the message for something that the text lets
+pass. `trailing` is for trailers: how long the content was, when a length in them could say so. -/
+def Departures.told? (departs : Departures) (isRequest : Bool) (trailing : Option (Option Nat)) (all : Fields) :
+    Option Fields := do
+  let isLeftOut (own : Field) : Bool := departs.dropsBadFields && !isPseudo own &&
+    !own.name.toList.any (fun b => 0x41 ≤ b && b ≤ 0x5a) &&
+    (!isToken own.name || !Http.isValue own.value)
+  let kept : Fields := all.filter (!isLeftOut ·)
+  -- One that is left out still ends the pseudo-fields.
+  guard (!(all.dropWhile isPseudo).any isPseudo)
+  if isRequest || !departs.checksLengths then return kept
+  let lengths := kept.values "content-length"
+  let isPlain (own : Bytes) : Bool := (decimal? own).any (· < 2 ^ 63)
+  guard (lengths.length ≤ 1 && lengths.all isPlain)
+  if let some received := trailing then
+    guard (lengths.all fun own => received.isSome && decimal? own == received)
+  match kept.value? ":status" with
+  | none => return kept
+  | some status =>
+    if status == "204".toUTF8 then
+      guard (lengths.all (· == "0".toUTF8))
+      return kept.without ["content-length"]
+    guard (lengths.isEmpty || status.data[0]? != some 0x31)
+    return kept
+
+/-- Whether `takesAnyPath` lets the path and the host of a request pass. -/
+def isAnyRequest (all : Fields) : Bool :=
+  let isPath (own : Bytes) : Bool := own.size != 0 && own.toList.all fun b => 0x21 ≤ b && b != 0x7f
+  let isHost (own : Bytes) : Bool := own.size != 0 && own.toList.all fun b =>
+    let c := Char.ofNat b.toNat
+    b < 0x80 && (c.isAlphanum || "!$%&'()*+,-.:;=[]_~".toList.contains c)
+  let isWeb := (all.value? ":scheme").any fun scheme => (defaultPort (lower scheme)).isSome
+  let isOptions := all.value? ":method" == some "OPTIONS".toUTF8
+  (all.value? ":path").any (fun path => isPath path && (!isWeb || path.data[0]? == some 0x2f || isOptions &&
+    path == "*".toUTF8)) &&
+    (all.value? ":authority").any isHost
+
+/-- A block that is whole, on a stream that can have one: the machine gets what the stack hands on, written once more without
+the table, which has moved already. -/
+def Stack.takeBlock (isAuthoritative : Head → Bool) (stack : Stack) (block : Block) : Outcome :=
+  match stack.own.decode block.bytes with
+  | none => stack.own.fail ErrorCode.COMPRESSION_ERROR
+  | some (own, fields) =>
+    let own := { own with block := none }
+    let trailing := (own.stream? block.id).bind fun stream => stream.inbound.status.map fun status =>
+      if stack.measured.contains block.id || !hasContent stream.inbound.method status then none
+        else some stream.inbound.received
+    let told := (stack.departs.told? block.promised.isSome (if block.promised.isSome then none
+      else trailing) fields).filter fun told =>
+      block.promised.isNone || !stack.departs.takesAnyPath || isAnyRequest told
+    match told, block.promised with
+    | none, none => own.failed (.stream block.id ErrorCode.PROTOCOL_ERROR)
+    -- A promise of nothing, for the machine to refuse.
+    | none, some promised => own.receive isAuthoritative (.ok (.push_promise {
+        end_headers_flag := true, stream_identifier := block.id, promised_stream_id := promised,
+          field_block_fragment := .empty }))
+    | some told, _ =>
+      let method := told.value? ":method"
+      let isTaken (one : Field) : Bool := stack.departs.takesTe && block.promised.isNone && one.name == "te".toUTF8 &&
+        lower one.value == "trailers".toUTF8
+      let isAny := stack.departs.takesAnyPromise && block.promised.isSome
+      let forMachine := (told.filter fun one => !isTaken one && !(isAny && one.name == "content-length".toUTF8)).map fun one =>
+        if isAny && one.name == ":method".toUTF8 && isToken one.value then { one with value := "GET".toUTF8 }
+        else if stack.departs.takesAnyPath && one.name == ":path".toUTF8 then { one with value := "/".toUTF8 }
+        else if stack.departs.takesAnyPath && one.name == ":authority".toUTF8 then { one with value := "a".toUTF8 }
+        else one
+      let bytes := Hpack.encode (forMachine.map fun one =>
+        .literal .without (.literal { bytes := one.name, isHuffman := false }) { bytes := one.value, isHuffman := false })
+      let frame : Frame := match block.promised with
+        | some promised => .push_promise {
+            end_headers_flag := true, stream_identifier := block.id, promised_stream_id := promised,
+              field_block_fragment := bytes }
+        | none => .headers {
+            end_headers_flag := true, end_stream_flag := block.isEnd, stream_identifier := block.id,
+              field_block_fragment := bytes }
+      let (own, frames, events) := own.receive isAuthoritative (.ok frame)
+      let headers := told.filter (!isPseudo ·)
+      (own, frames, events.map fun
+        | .part id (.interim status _) => .part id (.interim status headers)
+        | .part id (.final status _) => .part id (.final status headers)
+        | .part id (.trailers _) => .part id (.trailers headers)
+        | .promised id on request => .promised id on { request with
+            method := method.getD request.method, headers := joinCookies headers, path := told.value? ":path"
+            authority := told.value? ":authority" }
+        | event => event)
+
+/-- The end of the connection that a stack makes for something else than an error of its own, with a `GOAWAY` that says
+NO_ERROR. -/
+def Connection.finish (own : Connection) (events : List Event) : Outcome :=
+  let (own, frames, _) := own.fail ErrorCode.NO_ERROR
+  (own, frames, events)
+
+/-- What a stack does with a frame instead of the machine, or `none` when it lets the machine have it. No field block is
+open. -/
+def Stack.look (isAuthoritative : Head → Bool) (stack : Stack) (frame : Frame) : Option Outcome :=
+  let (own, departs) := (stack.own, stack.departs)
+  let state (id : Nat) := (own.stateOf id).1
+  let isTooLate (id : Nat) : Option Outcome :=
+    if state id = .halfClosedRemote && departs.endsForOrder then some (own.fail ErrorCode.STREAM_CLOSED)
+    else if state id = .closed && departs.dropsBehindEnd then some (own.act isAuthoritative true frame)
+    else none
+  match frame with
+  | .priority_update _ => if departs.ignoresPriorities then some (own, [], []) else none
+  | .headers head => isTooLate head.stream_identifier
+  | .push_promise promise =>
+    let promised := promise.promised_stream_id
+    if own.ending.isSome && departs.dropsBehindEnd && promise.end_headers_flag && own.ours.enablePush then
+      -- Behind a `GOAWAY` of ours no promise counts, whatever is wrong with it, but for what it does to the table.
+      match own.decode promise.field_block_fragment with
+      | some (own, _) => some (own, [], [])
+      | none => some (own.fail ErrorCode.COMPRESSION_ERROR)
+    else if own.ours.enablePush && promised % 2 = 0 && own.lastPromised < promised then isTooLate promise.stream_identifier
+    else none
+  | .data data => do
+    let id := data.stream_identifier
+    if let some outcome := isTooLate id then return outcome
+    let stream ← own.stream? id
+    if departs.endsForOrder && !stack.begun.contains id then return own.fail ErrorCode.PROTOCOL_ERROR
+    if departs.endsForWindows && stream.receiveWindow < (data.payload : Int) then return own.fail ErrorCode.FLOW_CONTROL_ERROR
+    if !departs.endsForLength then none
+    let isWrong := match stream.inbound.data data.data with
+      | .error _ => true
+      | .ok _ => false
+    if isWrong && data.data.size != 0 then return own.fail ErrorCode.INTERNAL_ERROR
+    -- Data without a byte say nothing, also behind an interim response.
+    if isWrong && !data.end_stream_flag then return own.countData data.payload
+    none
+  | .window_update update => do
+    let stream ← own.stream? update.stream_identifier
+    guard (departs.endsForWindows && !(stream.state matches .closed | .reservedRemote))
+    if update.window_size_increment = 0 then return own.fail ErrorCode.PROTOCOL_ERROR
+    guard (largestWindow < stream.sendWindow + update.window_size_increment)
+    return own.fail ErrorCode.FLOW_CONTROL_ERROR
+  | .ping ping => if ping.ack_flag && departs.endsForPongs && stack.pings = 0 then some (own.fail ErrorCode.INTERNAL_ERROR)
+      else none
+  | .goaway goaway =>
+    let (last, code) := (goaway.last_stream_id, goaway.error_code)
+    if departs.checksLast && (last != 0 && last % 2 = 0 || own.goaway.any (· < last)) then
+      some (own.fail ErrorCode.PROTOCOL_ERROR)
+    else if departs.endsWithPeer && code != ErrorCode.NO_ERROR then
+      some (own.finish [.leaving (if departs.keepsCodes then code else knownCode code)])
+    else none
+  | _ => none
+
+/-- What a stack does with a frame that is wrong by its form. -/
+def Stack.lookAtWrong (stack : Stack) (start : FrameStart) : Option Outcome :=
+  let (own, departs) := (stack.own, stack.departs)
+  let isPadded := [0x00, 0x01, 0x05].contains start.type && start.flags.testBit 3
+  let isWrongSize := own.ours.maxFrameSize < start.length || match start.type with
+    | 0x02 => start.length != 5
+    | 0x03 | 0x08 => start.length != 4
+    | 0x04 => start.length % 6 != 0 || start.flags.testBit 0 && start.length != 0
+    | 0x06 => start.length != 8
+    | _ => start.length < leastLength start.type start.flags
+  if departs.ignoresPriorities && (start.type = 0x10 && start.length ≤ own.ours.maxFrameSize ||
+    start.type = 0x02 && start.id = 0 && start.length = 5) then some (own, [], [])
+  else if departs.dropsBehindEnd && start.type = 0x00 && start.id != 0 && (own.stateOf start.id).1 = .closed &&
+    start.length ≤ own.ours.maxFrameSize then some (own.countData start.length)
+  else if departs.endsForOrder && start.type = 0x00 && start.length ≤ own.ours.maxFrameSize &&
+    (own.stateOf start.id).1 = .halfClosedRemote then
+    some (own.fail ErrorCode.STREAM_CLOSED)
+  else if departs.endsForWindows && start.type = 0x00 && start.length ≤ own.ours.maxFrameSize &&
+    stack.begun.contains start.id &&
+    (own.stream? start.id).any fun stream => stream.receiveWindow < (start.length : Int) then
+    some (own.fail ErrorCode.FLOW_CONTROL_ERROR)
+  -- And before the place, for a stream that nobody has opened.
+  else if departs.endsForNoPadding && isPadded && start.length = 0 && start.id != 0 then
+    some (own.fail ErrorCode.PROTOCOL_ERROR)
+  else if departs.endsForSizes && isWrongSize then some (own.fail ErrorCode.FRAME_SIZE_ERROR)
+  else none
+
+/-- What a stack tells of a frame, by the events of the machine. -/
+def Departures.tell (departs : Departures) (frame : Received) (event : Event) : Event :=
+  match frame, event with
+  | .ok (.rst_stream frame), .reset id code canRetry =>
+    if departs.takesResetForEnd && frame.error_code = ErrorCode.NO_ERROR then .done id
+    else .reset id (if departs.keepsCodes then frame.error_code else code) canRetry
+  | .ok (.goaway frame), .leaving code => .leaving (if departs.keepsCodes then frame.error_code else code)
+  | _, event => event
+
+/-- A step of the machine with the stack in front of it. -/
+def Stack.receive (isAuthoritative : Head → Bool) (stack : Stack) (frame : Received) : Stack × List Frame × List Event :=
+  let own := stack.own
+  let asUsual := own.receive isAuthoritative frame
+  let isReady (id : Nat) : Bool := (own.stateOf id).1 matches .open | .halfClosedLocal | .reservedRemote
+  let (own, frames, events) := if own.isClosed || own.theirs.isNone then asUsual else match own.block, frame with
+    | some block, .ok (.continuation next) =>
+      if next.stream_identifier = block.id && next.end_headers_flag && !block.isDropped then
+        stack.takeBlock isAuthoritative { block with bytes := block.bytes ++ next.field_block_fragment }
+      else asUsual
+    | some _, _ => asUsual
+    | none, .error (_, start) => (stack.lookAtWrong start).getD asUsual
+    | none, .ok frame => (stack.look isAuthoritative frame).getD <| match frame with
+      | .headers head =>
+        if head.end_headers_flag && isReady head.stream_identifier then
+          stack.takeBlock isAuthoritative {
+            id := head.stream_identifier, isEnd := head.end_stream_flag, bytes := head.field_block_fragment,
+              isDropped := false }
+        else asUsual
+      | .push_promise promise =>
+        let promised := promise.promised_stream_id
+        if promise.end_headers_flag && isReady promise.stream_identifier && own.ours.enablePush && promised % 2 = 0 &&
+          own.lastPromised < promised then
+          stack.takeBlock isAuthoritative {
+            id := promise.stream_identifier, promised := some promised, bytes := promise.field_block_fragment,
+              isDropped := false }
+        else asUsual
+      | _ => asUsual
+  let heads := events.filterMap fun
+    | .part id (.interim _ _) | .part id (.final _ _) => some id
+    | _ => none
+  let measured := events.filterMap fun
+    | .part id (.final _ headers) => if headers.has "content-length" then some id else none
+    | _ => none
+  let pongs := (events.filter fun | .pong _ => true | _ => false).length
+  ({ stack with own, begun := stack.begun ++ heads, measured := stack.measured ++ measured, pings := stack.pings - pongs },
+    frames, events.map (stack.departs.tell frame))
+
+/-- With more bytes of the peer: as `Connection.received` reads them, or frame by frame with the stack in front of the
+machine. -/
+def Stack.received (isAuthoritative : Head → Bool) (stack : Stack) (bytes : Bytes) :
+    (Stack × List Frame × List Event) × Bytes :=
+  if stack.departs = {} then
+    let ((own, frames, events), rest) := stack.own.received isAuthoritative bytes
+    (({ stack with own }, frames, events), rest)
+  else
+  let skipped := stack.own.skipped
+  let begun := { stack with own.skipped := skipped - bytes.size }
+  let ((stack, frames, events), rest) := go (bytes.size / 9 + 1) (begun, [], []) (bytes.extract skipped bytes.size)
+  ((stack, pongsFirst frames, events), rest)
+where
+  go : Nat → Stack × List Frame × List Event → Bytes → (Stack × List Frame × List Event) × Bytes
+    | 0, now, bytes => (now, bytes)
+    | fuel + 1, (stack, frames, events), bytes =>
+      if stack.own.isClosed then ((stack, frames, events), .empty)
+      else match readFrame stack.own.ours.maxFrameSize bytes with
+        | none => ((stack, frames, events), bytes)
+        | some (frame, size) =>
+          let (stack, more, others) := { stack with own.skipped := size - bytes.size }.receive isAuthoritative frame
+          go fuel (stack, frames ++ more, events ++ others) (bytes.extract size bytes.size)
+
+/-- With a `PING` that has gone out. -/
+def Stack.pinged (stack : Stack) : Stack :=
+  { stack with pings := stack.pings + 1 }
+
+end Net.Http2

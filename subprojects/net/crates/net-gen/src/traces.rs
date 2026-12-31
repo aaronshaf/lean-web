@@ -102,7 +102,7 @@ fn values(words: &str) -> Result<Vec<(String, String)>> {
 /// All of them as a module.
 pub fn module(traces: &[Trace]) -> (String, String) {
     let mut body = "\n/-- A step of a connection: whose it is, what it does, and its values with the names that the text gives them. -/\nstructure Step where\n  \
-        /-- `client` or `server`. -/\n  side : String\n  what : String\n  values : List (String × Bytes)\n"
+        /-- `client` or `server`. -/\n  side : String\n  what : String\n  values : List (String × Bytes)\nderiving Repr\n"
         .to_string();
     for trace in traces {
         let doc = comment(&format!("\"{}\" (RFC 8448, {})", trace.title, trace.section), 0);

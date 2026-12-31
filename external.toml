@@ -1381,6 +1381,7 @@ used-by = [
   "conformance compression/shared", "conformance shaders/cts", "differential compression/node", "differential pdf/jbig2",
   "differential pdf/jpx",
   "differential net/openssl",
+  "differential net/http1", "differential net/http2", "conformance net/profiles",
 ]
 latest = { page = "https://nodejs.org/dist/index.json", pattern = '"version":"v{version}"' }
 

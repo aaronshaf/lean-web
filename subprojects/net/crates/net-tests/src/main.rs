@@ -1,20 +1,61 @@
 #![forbid(unsafe_code)]
 //! The network protocols of spec 069 against programs that others have written.
 //!
-//! `net-tests compare <comparison> …` runs a comparison, as `cargo xtask differential net/<comparison>` calls it. `openssl` is that of TLS: its client here against
-//! the server that Node has from OpenSSL, and beside Node's own client.
+//! `net-tests compare <comparison> …` runs a comparison, as `cargo xtask differential net/<comparison>` calls it:
+//! - `openssl` is that of TLS: its client here against the server that Node has from OpenSSL, and beside Node's own client;
+//! - `http1` is that of HTTP/1.1: its client here beside Node's, and what it sends given to Node's server;
+//! - `http2` is that of HTTP/2, in the same way.
+//!
+//! `net-tests <suite> …` runs a suite, as `cargo xtask conformance net/<suite>` calls it: `profiles` has the cases of `tests/profiles/` about HTTP. `net-tests given --input
+//! node=<directory> <text> <line>` says what Node gives for such a line.
 
-mod case;
 mod compare;
+mod http1;
+mod http2;
+mod openssl;
+mod profiles;
+mod random;
 mod sides;
 
 use std::process::ExitCode;
 
+use anyhow::{Context as _, Result, bail};
+
+fn compared(mut arguments: impl Iterator<Item = String>) -> Result<bool> {
+    let name = arguments.next().context("which comparison?")?;
+    let options = compare::options(arguments)?;
+    match name.as_str() {
+        "openssl" => compare::run::<openssl::OpenSsl>(&options),
+        "http1" => compare::run::<http1::Http1>(&options),
+        "http2" => compare::run::<http2::Http2>(&options),
+        _ => bail!("no comparison `{name}`: there are `openssl`, `http1` and `http2`"),
+    }
+}
+
+/// `--input`, `--runner`, then whom to ask, the text and the line.
+fn given(mut arguments: Vec<String>) -> Result<bool> {
+    let words = arguments.split_off(arguments.len().saturating_sub(3));
+    let [whom, text, line] = &words[..] else { bail!("given … <whom> <text> <line>") };
+    profiles::given(&compare::options(arguments.into_iter())?, whom, text, line)?;
+    Ok(true)
+}
+
+/// 0 when all are alike, 1 when something is not, 2 when it could not run.
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1).peekable();
-    if arguments.next_if(|first| first == "compare").is_some() {
-        return compare::main(arguments);
+    let done = if arguments.next_if(|first| first == "compare").is_some() {
+        compared(arguments)
+    } else if arguments.next_if(|first| first == "given").is_some() {
+        given(arguments.collect())
+    } else {
+        return conformance::main(&[&profiles::Profiles::default()]);
+    };
+    match done {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(why) => {
+            eprintln!("{why:#}");
+            ExitCode::from(2)
+        }
     }
-    eprintln!("net-tests compare <comparison> …");
-    ExitCode::from(2)
 }

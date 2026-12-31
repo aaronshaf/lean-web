@@ -1,0 +1,10 @@
+# One length in two fields is that length, or an error (RFC 9110 §8.6).
+
+SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200, content-length: 1, content-length: 1}; DATA+END_STREAM 1 "a"
+
+standard:
+1: final [:status: 200; content-length: 1; content-length: 1], "a", done
+the connection goes on
+node:
+1: reset with PROTOCOL_ERROR
+the connection goes on

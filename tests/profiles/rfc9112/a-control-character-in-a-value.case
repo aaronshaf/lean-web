@@ -1,0 +1,8 @@
+# Other control characters than CR, LF and NUL may stay in a value (RFC 9110 §5.5).
+
+GET / "HTTP/1.1 200 OK\r\nA: b\x01c\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 200 "OK" [A: b\u{1}c; Content-Length: 1] with "a" (kept)
+node:
+failed

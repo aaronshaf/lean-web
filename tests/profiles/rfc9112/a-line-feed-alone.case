@@ -1,0 +1,8 @@
+# A client may take a line feed alone for the end of a line (RFC 9112 §2.2).
+
+GET / "HTTP/1.1 200 OK\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 200 "OK" [Content-Length: 1] with "a" (kept)
+node:
+failed

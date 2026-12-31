@@ -1,0 +1,11 @@
+# A promise of a request that is not safe is an error of the promised stream (RFC 9113 §8.4.1).
+
+SETTINGS; GET /; PUSH_PROMISE+END_HEADERS 1 2 {:method: POST, :scheme: http, :authority: a.test, :path: /b}
+
+standard:
+1: open
+the connection goes on
+node:
+1: open
+2: pushed [:method: POST; :scheme: http; :authority: a.test; :path: /b], open
+the connection goes on

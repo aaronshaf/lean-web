@@ -1,0 +1,10 @@
+# A PRIORITY of another length than 5 is an error of its stream (RFC 9113 §6.3).
+
+SETTINGS; GET /; PRIORITY 1 0x00
+
+standard:
+1: reset with FRAME_SIZE_ERROR
+the connection goes on
+node:
+1: not done
+the connection fails with FRAME_SIZE_ERROR

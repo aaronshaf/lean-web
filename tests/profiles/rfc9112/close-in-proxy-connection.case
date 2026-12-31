@@ -1,0 +1,9 @@
+# No text says what `Proxy-Connection` does (RFC 9112 §C.2.2).
+
+GET / "HTTP/1.1 200 OK\r\nProxy-Connection: close\r\nContent-Length: 1\r\n\r\na"; GET / "HTTP/1.1 204 No\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [Proxy-Connection: close; Content-Length: 1] with "a" (kept)
+response 1.1 204 "No" [] with "" (kept)
+node:
+response 1.1 200 "OK" [Proxy-Connection: close; Content-Length: 1] with "a"

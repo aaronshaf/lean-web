@@ -1,0 +1,11 @@
+# A request with a pseudo-field that is not valid is malformed (RFC 9113 §8.3).
+
+SETTINGS; GET /; PUSH_PROMISE+END_HEADERS 1 2 {:method: GET, :scheme: http, :authority: a.test, :path: /a"b}
+
+standard:
+1: open
+the connection goes on
+node:
+1: open
+2: pushed [:method: GET; :scheme: http; :authority: a.test; :path: /a\"b], open
+the connection goes on

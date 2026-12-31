@@ -1,0 +1,8 @@
+# One length in two fields is that length, or an error (RFC 9110 §8.6).
+
+GET / "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 200 "OK" [Content-Length: 1; Content-Length: 1] with "a" (kept)
+node:
+failed

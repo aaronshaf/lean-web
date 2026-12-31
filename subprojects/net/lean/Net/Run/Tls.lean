@@ -1,3 +1,4 @@
+import Net.Run.Read
 import Net.Tls.Versions
 import Protocol.Batch
 
@@ -17,7 +18,11 @@ hexadecimal digits:
   zeros go behind application data. `keys` has the certificates that the server may have, each with its `kind` and its `key`,
   for nobody checks a certificate here; `own` has that of the client with its `secret`. `exports` says which value of an
   exporter is given at the end of a handshake: its `label`, its `context` if there is one, and its `size`.
-- `receive` has `bytes` of the server, and `send` bytes for it.
+- `receive` has `bytes` of the server, and `send` bytes for it. With `early` in a `connect` with `again`, bytes can go out
+  behind the ClientHello at once, as far as the ticket lets them, and `retry` begins once more without that.
+- `about` says of the connection what an application gets to know: the name of the server, whether its secrets are bound to the
+  whole handshake, whether it needs new keys, which schemes the signatures in certificates may have, the value of the early
+  exporter, and with `keeps` it keeps the exporters for these labels only.
 - `update` changes the keys of the client in TLS 1.3, and with `asks` those of the server too; `renew` begins another handshake
   in TLS 1.2.
 - `close` ends what the client sends, and `end` says that the transport is over.
@@ -53,6 +58,8 @@ structure Told where
   greases : List Tls13.Place := []
   takesTickets : Bool := false
   namesTicket : Bool := true
+  /-- Whether bytes go out before the server has said anything, in TLS 1.3. -/
+  hasEarly : Bool := false
   records : Tls13.RecordChoices := {}
   choices : Tls12.Choices := {}
   renegotiates : Bool := false
@@ -64,11 +71,13 @@ structure State where
   told : Told := {}
   seed : Bytes := .empty
   now : Nat := 0
+  /-- When the connection began. -/
+  begun : Nat := 0
   /-- How often random bytes were drawn, so that each time has others. -/
   draws : Nat := 0
   connection : Option Connection := none
-  sessions : List Tls12.Session := []
   /-- Each with the time when it came. -/
+  sessions : List (Tls12.Session × Nat) := []
   tickets : List (Tls13.PreShared × Nat) := []
 
 /-! ## Requests -/
@@ -76,8 +85,6 @@ structure State where
 def numbers (r : Json) (name : String) : Except String (List Nat) := do
   let some all := (← r.get name Json.arr?).mapM Json.nat? | throw s!"`{name}` has something that is no number"
   return all
-
-def flag (r : Json) (name : String) : Except String Bool := r.getD name Json.bool? false
 
 /-- The public key in `key`: a point, the bytes of the key, or the modulus with `exponent`. -/
 def readKey (r : Json) : Except String PeerKey := do
@@ -171,6 +178,7 @@ def readTold (r : Json) : Except String Told := do
     greases
     takesTickets := ← flag r "takesTickets"
     namesTicket := ← r.getD "namesTicket" Json.bool? true
+    hasEarly := ← flag r "early"
     records := ← readRecords r
     choices := ← readChoices r (← flag r "startsEarly")
     renegotiates := ← flag r "renegotiates"
@@ -205,11 +213,19 @@ def Own.candidate (own : Own) (bytes : String → Nat → Bytes) : Tls13.Candida
     subject := { key := own.key }
     sign := fun scheme message => sign scheme own.secret message (bytes "signature" (size scheme)) }
 
+/-- The tickets of TLS 1.3 for a server of this name, the best one first, with its age, and those that are left. -/
+def State.ticket (own : State) : Option (Tls13.PreShared × Nat) × List (Tls13.PreShared × Nat) :=
+  -- The newest ones stand in front here, and at the end there.
+  let (found, left) := Tls13.takeTicket own.tickets.reverse own.now fun one =>
+    one.isForServer own.told.offer.serverName true false
+  (found, left.reverse)
+
 /-- A connection from its beginning, with the newest session or ticket if `isAgain`. -/
 def State.begin (own : State) (isAgain : Bool) : Option (State × Outcome) := do
   let told := own.told
-  let session := if isAgain then own.sessions.head? else none
-  let tickets := if isAgain then own.tickets.take 1 else []
+  let session := if isAgain then (own.sessions.find? fun (one, came) => one.isAlive (own.now - came)).map (·.1) else none
+  let (ticket, tickets) := if isAgain then own.ticket else (none, own.tickets)
+  let own := { own with tickets }
   let (own, bytes, _) := own.draw
   let (offer, id) ← Tls12.helloFor told.offer told.takesTickets session (bytes "session" 32) told.namesTicket
   -- One that speaks no TLS 1.2 has none of what is only for that.
@@ -217,9 +233,29 @@ def State.begin (own : State) (isAgain : Bool) : Option (State × Outcome) := do
   let offer := offer.greased (told.greases.zip ((bytes "nothing" told.greases.length).toList))
   let (own, first, chance, ivs) := own.chances id
   let older : Older := { choices := told.choices, chance, ivs, session, renegotiates := told.renegotiates }
-  let psks := tickets.map fun (ticket, came) => (ticket, own.now - came)
-  return ({ own with tickets := own.tickets.drop tickets.length }, ← Connection.start told.records offer first older psks false
-    own.now)
+  -- Early data go with a ticket that lets them, by a suite and a protocol of the offer.
+  let hasEarly := told.hasEarly && ticket.any fun (one, _) =>
+    0 < one.mostEarly && offer.suites.contains one.suite && one.protocol.all offer.protocols.contains
+  return (own, ← Connection.start told.records offer first older ticket.toList hasEarly own.now)
+
+/-- What an application gets to know of a connection (`about`), and the connection with the exporters that it keeps. -/
+def aboutConnection (own : Connection) (label : String) (context : Bytes) (size : Nat) (keeps : Option (List String)) :
+    Json × Connection :=
+  let certificates (offer : Tls13.Offer) : Json := .arr (offer.inCertificates.map fun one => .num one.value)
+  let name (own : Option Bytes) : Json := (own.bind String.fromUTF8?).elim .null .str
+  match own with
+  | .tls13 one older =>
+    let client := keeps.elim one.client one.client.keepExporters
+    (.obj [("version", .num 0x0304), ("serverName", name client.serverName), ("isExtended", .bool client.isExtended),
+      ("earlyExported", (one.client.exportEarly label context size).elim .null .ofHex),
+      ("exported", (client.export label context size).elim .null .ofHex), ("certificateSchemes", certificates client.offer),
+      ("needsKeys", .bool (one.writes.any fun (_, direction) => direction.suite.mostRecords ≤ direction.sequence))],
+      .tls13 { one with client } older)
+  | .tls12 one =>
+    (.obj [("version", .num 0x0303), ("serverName", name one.client.offer.serverName),
+      ("isExtended", .bool one.client.isExtended),
+      ("earlyExported", .null), ("exported", (one.client.export label (some context) size).elim .null .ofHex),
+      ("certificateSchemes", certificates one.client.offer), ("needsKeys", .bool one.needsKeys)], own)
 
 /-- Another handshake of a connection of TLS 1.2. -/
 def State.renew (own : State) (connection : Tls12.Connection) : State × Option Outcome :=
@@ -282,7 +318,8 @@ def State.take (own : State) (said : Said) : Event → State × Said × Option O
       | some (.tls12 connection) => some (Connection.old (connection.identified identity))
       | _ => none)
   | .tls13 (.handshake (.ticket ticket)) => ({ own with tickets := (ticket, own.now) :: own.tickets }, said.add "session", none)
-  | .tls12 (.handshake (.session session)) => ({ own with sessions := session :: own.sessions }, said.add "session", none)
+  | .tls12 (.handshake (.session session)) => ({ own with sessions := (session, own.now) :: own.sessions }, said.add "session",
+      none)
   | .tls13 (.handshake .complete) =>
     let (label, context, size) := own.told.exports
     (own, match own.connection with
@@ -305,9 +342,13 @@ def State.take (own : State) (said : Said) : Event → State × Said × Option O
     | _ => (own, said, none)
   | .tls12 (.warned alert) => (own, said.add "warned" [("alert", .num alert.value)], none)
   | .tls12 (.forget sessions) =>
-    ({ own with sessions := own.sessions.filter (!sessions.contains ·) }, said.add "forget", none)
+    ({ own with sessions := own.sessions.filter fun (one, _) => !sessions.contains one }, said.add "forget", none)
   | .tls13 .ended | .tls12 .ended => (own, said.add "ended", none)
-  | .tls13 (.failed isOurs alert) | .tls12 (.failed isOurs alert) => (own, said.failed isOurs alert, none)
+  | .tls13 (.failed isOurs alert) =>
+    -- The tickets of a connection that fails go with it.
+    let failed := (own.tickets.filter fun (_, came) => own.begun ≤ came).map (·.1)
+    ({ own with tickets := Tls13.dropTickets own.tickets failed }, said.failed isOurs alert, none)
+  | .tls12 (.failed isOurs alert) => (own, said.failed isOurs alert, none)
   | .tls13 _ | .tls12 _ => (own, said, none)
 
 /-- A step with all that follows from its events, which is a few steps at most. -/
@@ -336,13 +377,25 @@ def respond (own : State) (request : Json) : Except String (IO (Json × State)) 
   | "connect", _ =>
     let isAgain ← flag request "again"
     let own := { own with
-      told := ← readTold request, seed := ← request.get "seed" Json.hex?, draws := 0
+      told := ← readTold request, seed := ← request.get "seed" Json.hex?, draws := 0, begun := now
       sessions := if isAgain then own.sessions else [], tickets := if isAgain then own.tickets else [] }
     match own.begin isAgain with
     | some (own, outcome) => settled own outcome
     | none => nothing "noOffer"
   | "receive", some connection => settled own (connection.received (← request.get "bytes" Json.hex?))
   | "send", some connection => kept (connection.send (← request.get "bytes" Json.hex?))
+  | "retry", some (.tls13 connection older) =>
+    -- The same offer without early data, for a server that turned out to be older.
+    let (own, first, _) := own.chances connection.client.chance.session
+    match connection.client.withoutEarly first own.now with
+    | some begun => settled own (Connection.follow older (Tls13.Connection.of connection.choices connection.client.psks begun))
+    | none => nothing "noOffer"
+  | "about", some connection =>
+    let exports ← request.getD "exports" some (.obj [])
+    let (said, connection) := aboutConnection connection (← exports.getD "label" Json.str? "")
+      ((← exports.getD "context" (fun own => own.hex?.map some) none).getD .empty) (← exports.getD "size" Json.nat? 32)
+      (← request.getD "keeps" (fun own => (own.arr?.bind (·.mapM Json.str?)).map some) none)
+    return pure (said, { own with connection := some connection })
   | "update", some (.tls13 connection older) =>
     kept ((connection.updateKeys (← flag request "asks")).map fun (own, out) => (.tls13 own older, out))
   | "renew", some (.tls12 connection) => match own.renew connection with

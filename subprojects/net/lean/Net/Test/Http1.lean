@@ -2,6 +2,7 @@ import Net.Gen.Examples.Rfc9112
 import Net.Gen.Examples.Shown9110
 import Net.Gen.Examples.Shown9112
 import Net.Http.Http1
+import Net.Profile.Node
 
 /-!
 # Tests of HTTP/1.1
@@ -125,6 +126,8 @@ def habits_of_a_client : Bool :=
 /-- An event, in short. -/
 def short : Event → String
   | .interim head => s!"interim {head.status}"
+  | .final head => s!"begins {head.status}"
+  | .content bytes => s!"+{bytes.size}"
   | .response own =>
     let one (own : Field) : String := String.fromUTF8! own.name ++ "=" ++ String.fromUTF8! own.value
     s!"{own.status} [{", ".intercalate (own.headers.map one)}] {String.fromUTF8! own.content} [{",
@@ -134,8 +137,26 @@ def short : Event → String
   | .failed _ => "failed"
   | .unanswered own => s!"unanswered {String.fromUTF8! own.method}"
 
+/-- Events with the pieces of a content put together. -/
+def joined : List Event → List Event
+  | [] => []
+  | event :: more => match event, joined more with
+    | .content a, .content b :: rest => .content (a ++ b) :: rest
+    | _, rest => event :: rest
+
+/-- Whether each response has begun with its own head, and its content is that of the pieces before it. -/
+def isTold : (now : Option (Head × Bytes)) → List Event → Bool
+  | _, [] => true
+  | now, .final head :: more => now.isNone && isTold (some (head, .empty)) more
+  | some (head, content), .content bytes :: more => isTold (some (head, content ++ bytes)) more
+  | now, .response own :: more =>
+    now == some ({ version := own.version, status := own.status, reason := own.reason, headers := own.headers }, own.content) &&
+      isTold none more
+  | none, .content _ :: _ => false
+  | now, _ :: more => isTold now more
+
 /-- What a client sees behind requests with these methods when these bytes come, all at once or one after the other, and then
-the end of the connection. -/
+the end of the connection; without the beginnings of responses and the pieces of their content, which have to add up. -/
 def seen (methods : List String) (bytes : String) (ending : Option Ending := none) : List String :=
   let sent := methods.foldl (fun (own : Connection) method =>
     own.sent { method := method.toUTF8, target := .asterisk, host := .empty, fields := [] }) {}
@@ -145,7 +166,9 @@ def seen (methods : List String) (bytes : String) (ending : Option Ending := non
     let (own, more) := now.1.received ⟨#[b]⟩
     (own, now.2 ++ more)
   let slowly := ended (bytes.toUTF8.toList.foldl step (sent, []))
-  if once == slowly then once.map short else ["not the same in pieces"]
+  let isWhole : Event → Bool | .final _ | .content _ => false | _ => true
+  if joined once != joined slowly then ["not the same in pieces"]
+  else if isTold none once && isTold none slowly then (once.filter isWhole).map short else ["the pieces do not add up"]
 
 /-- spec 069 FR7: bodies in chunks, with a length, without any and up to the end of the connection (RFC 9112, 6.3), interim
 responses, several responses one behind the other (9.2), and those that are cut off (8); the same whether the bytes come at once
@@ -170,6 +193,22 @@ def responses_of_http1 : Bool :=
 
 #guard responses_of_http1
 
+/-- spec 069 FR7: a response is told as it comes: its head once that is whole, and its content without the chunks around it (RFC
+9112, 2.2 and 7.1), so that nobody waits for the end of one that has none. -/
+def responses_as_they_come : Bool :=
+  let steps (pieces : List String) : List (List String) :=
+    let begun := ({} : Connection).sent { method := "GET".toUTF8, target := .asterisk, host := .empty, fields := [] }
+    (pieces.foldl (fun (own, out) piece => let (own, events) := own.received piece.toUTF8; (own, out ++ [events.map short]))
+      (begun, [])).2
+  steps ["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n", "\r\n5\r\nhe", "llo\r", "\n0\r\n\r\n"] ==
+      [[], ["begins 200", "+2"], ["+3"], ["200 [Transfer-Encoding=chunked] hello []"]] &&
+    steps ["HTTP/1.1 200 OK\r\n\r\na", "bc"] == [["begins 200", "+1"], ["+2"]] &&
+    steps ["HTTP/1.1 204 No\r\n\r\n"] == [["begins 204", "204 []  []"]] &&
+    steps ["HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\na", "bc"] ==
+      [["begins 200", "+1"], ["+1", "200 [Content-Length=2] ab []", "failed"]]
+
+#guard responses_as_they_come
+
 /-- spec 069 FR7: what a client knows while a response comes and when it is not the last one: no request more behind `close` or
 an HTTP/1.0 without `keep-alive` as soon as the fields are there, every request that waits behind them is `unanswered`, and so
 are those behind a fault, a tunnel or another protocol; no request behind another on a connection that comes after a lost one
@@ -190,6 +229,48 @@ def requests_behind_the_last_response : Bool :=
     ((after ["GET"] "HTTP/1.1 204 No\r\n\r\n").server.isNew && (after ["GET"] "HTTP/1.0 204 No\r\n\r\n").server.isOld)
 
 #guard requests_behind_the_last_response
+
+/-- spec 069 FR7: `close` in an interim response lets the final one come and no request go out any more (RFC 9112, 9.3 and 9.6);
+and a content that waits goes out behind a `100 Continue` for its own request, or when the client has waited long enough, or
+before another protocol begins, and not at all once the final response is there (RFC 9110, 7.8 and 10.1.1). While it waits
+nothing else goes out. -/
+def requests_that_wait : Bool :=
+  let ask (own : Connection) (content : Option String) : Connection × Bytes :=
+    own.send { method := "PUT".toUTF8, target := .asterisk, host := .empty, body := content.map (.known ·.toUTF8)
+               fields := expects (content.map String.toUTF8) true }
+  let seen (own : Connection) (bytes : String) : Connection × String × List String :=
+    let (own, out, events) := own.answered bytes.toUTF8
+    (own, (String.fromUTF8? out).getD "?", events.map short)
+  let (own, head) := ask {} (some "abc")
+  let ends (bytes last : Bytes) : Bool := bytes.extract (bytes.size - last.size) bytes.size == last
+  let (behind, out, events) := seen own "HTTP/1.1 100 \r\n\r\n"
+  let (refused, none_, _) := seen own "HTTP/1.1 417 \r\nContent-Length: 0\r\n\r\n"
+  let (first, _) := ask {} none
+  ends head "Content-Length: 3\r\n\r\n".toUTF8 && !own.canSend true && out == "abc" && events == ["interim 100"] &&
+    behind.waiting.all (·.held.isNone) && (seen own "HTTP/1.1 103 \r\n\r\n").2.1 == "" &&
+    (own.release.2, own.release.1.canSend true) == ("abc".toUTF8, true) &&
+    none_ == "" && !refused.canSend false && refused.waiting.isEmpty && refused.isClosed &&
+    -- Also when that response comes in pieces, the connection is over behind it and not before.
+    (let (half, _, _) := seen own "HTTP/1.1 413 \r\nContent-Length: 1\r\n\r\n"
+     let (whole, _, events) := seen half "a"
+     !half.isClosed && !half.canSend false && whole.isClosed && events == ["+1", "413 [Content-Length=1] a []"]) &&
+    (seen own "HTTP/1.1 101 \r\n\r\nx").2 == ("abc", ["switched 101 1"]) &&
+  -- The first `100 Continue` is for the request before it.
+  (let (both, _) := ask first (some "abc")
+   let (between, out, _) := seen both "HTTP/1.1 100 \r\n\r\n"
+   out == "" && (seen between "HTTP/1.1 204 \r\n\r\nHTTP/1.1 100 \r\n\r\n").2.1 == "abc") &&
+  -- Without an expectation nothing waits, and without content there is none.
+  ends (({} : Connection).send { method := "PUT".toUTF8, target := .asterisk, host := .empty, fields := []
+                                 body := some (.known "abc".toUTF8) }).2 "\r\n\r\nabc".toUTF8 &&
+    first.waiting.all (·.held.isNone) &&
+  (let behind (interim : String) : Connection := (first.received interim.toUTF8).1
+   !(behind "HTTP/1.0 103 \r\n\r\n").canSend true && (behind "HTTP/1.0 103 \r\nConnection: keep-alive\r\n\r\n").canSend true) &&
+  (let closed := (first.received "HTTP/1.1 103 \r\nConnection: close\r\n\r\n".toUTF8).1
+   let (over, events) := closed.received "HTTP/1.1 204 \r\n\r\n".toUTF8
+   first.canSend true && !closed.canSend true && !over.canSend false && over.isClosed &&
+     events.map short == ["begins 204", "204 []  []"])
+
+#guard requests_that_wait
 
 /-- spec 069 FR7: a client that stops: a closure alert before it closes, waiting for the other one or not, and an error with
 `close` while it is still sending (RFC 9112, 9.5 and 9.8). -/
@@ -242,6 +323,61 @@ def faults_of_http1 : Bool :=
     | _ => false)
 
 #guard faults_of_http1
+
+/-- spec 069 FR1, FR7: what the comparison with llhttp has found: content that came before a wrong chunk is told, however the
+bytes were cut, and a line feed that ends no line is a fault where a stack takes no line feed alone (RFC 9112, 2.2). -/
+def faults_that_llhttp_has_shown : Bool :=
+  let chunks := "HTTP/1.1 200 \r\nTransfer-Encoding: chunked\r\n\r\n1\r\na\r\n1\r\nb\r\nx"
+  let told (reader : Reader) (bytes : String) : List String :=
+    let asked : Asked := { method := "GET".toUTF8, target := .asterisk, host := .empty, fields := [] }
+    ((({ reader } : Connection).sent asked).received bytes.toUTF8).2.map short
+  told {} (chunks ++ "\r\n") == ["begins 200", "+2", "failed"] && told {} chunks == ["begins 200", "+2"] &&
+    told { takesLf := false } "HTTP/1.1 204 a\nb\r\n\r\n" == ["failed"] &&
+    told { takesLf := false } "HTTP/1.1 204 a\r\nA: b\nc\r\n\r\n" == ["failed"]
+
+#guard faults_that_llhttp_has_shown
+
+/-- spec 069 FR7, FR22: what Node's client does otherwise, by its profile, each beside the reference: `tests/profiles/rfc9112/`
+has the same as whole connections, and what Node itself does. -/
+def departures_of_node : Bool :=
+  let sent (departs : Departures) (reader : Reader) (method : String) : Connection :=
+    ({ departs, reader } : Connection).sent { method := method.toUTF8, target := .asterisk, host := .empty, fields := [] }
+  let seen (own : Connection) (bytes : String) : Connection × List String :=
+    let (own, events) := own.received bytes.toUTF8; (own, events.map short)
+  let node := sent Node.departures Node.reader
+  let both (method bytes : String) (text : List String) (theirs : List String) : Bool :=
+    (seen (sent {} {} method) bytes).2 == text && (seen (node method) bytes).2 == theirs
+  both "GET" "\r\nHTTP/1.1 204 \r\n\r\n" ["failed"] ["begins 204", "204 []  []"] &&
+    both "GET" "HTTP/1.2 204 \r\n\r\n" ["begins 204", "204 []  []"] ["failed"] &&
+    both "GET" "HTTP/1.1 204 \r\nA: b\r\n c\r\n\r\n" ["begins 204", "204 [A=b c]  []"] ["failed"] &&
+    both "HEAD" "HTTP/1.1 200 \r\nContent-Length: x\r\n\r\n" ["begins 200", "200 [Content-Length=x]  []"] ["failed"] &&
+    both "CONNECT" "HTTP/1.1 100 \r\n\r\nab" ["interim 100"] ["tunnel 100 2"] &&
+    both "GET" "HTTP/1.1 101 \r\n\r\nab" ["switched 101 2"] ["begins 101", "101 []  []"] &&
+  -- What a chunk can have behind its size, and how much (`mostExtensions`), and how large it can be.
+  [";a", ";a=b", ";a=\"b\\\"c\";d", ";a=", ";;a"].all (fun own => (extensions? own.toUTF8.toList).isSome) &&
+    ["a", ";", " ;a", ";a b", ";a=\"", ";a=\"b\"c"].all (fun own => (extensions? own.toUTF8.toList).isNone) &&
+    extensions? ";ab=cd;e".toUTF8.toList == some 5 &&
+    (chunkSize {} Node.departures "ffffffffffffffff".toUTF8.toList).isSome &&
+      (chunkSize {} Node.departures "10000000000000000".toUTF8.toList).isNone &&
+  -- The limit for a head counts the white space behind a value, and not the one before it.
+  sizeOfHead false "HTTP/1.1 200 OK\r\nA:  b \r\ncd:\r\n\r\n".toUTF8.toList == 2 + 3 + 2 &&
+    sizeOfHead true "A: b\r\n\r\n".toUTF8.toList == 2 &&
+  -- What a list is for it.
+  both "GET" "HTTP/1.1 200 \r\nTransfer-Encoding: chunked,\r\n\r\n0\r\n\r\n" ["begins 200",
+    "200 [Transfer-Encoding=chunked,]  []"]
+    ["begins 200", "+5"] &&
+    ["close x", "CLOSE\tx", "x,close x, y"].all (fun own =>
+      (seen (sent {} {} "GET") s!"HTTP/1.1 204 \r\nConnection: {own}\r\n\r\n").1.canSend false &&
+      !(seen (node "GET") s!"HTTP/1.1 204 \r\nConnection: {own}\r\n\r\n").1.canSend false) &&
+    ["closes", "x close", "close;x", "keep-alive x"].all (fun own =>
+      (seen (node "GET") s!"HTTP/1.1 204 \r\nConnection: {own}\r\n\r\n").1.canSend false) &&
+  -- And how long the connection stays.
+  !(seen (node "HEAD") "HTTP/1.1 200 \r\n\r\n").1.canSend false &&
+    (seen (sent {} {} "HEAD") "HTTP/1.1 200 \r\n\r\n").1.canSend false &&
+    (seen (node "GET") "HTTP/1.0 204 \r\nConnection: close, keep-alive\r\n\r\n").1.canSend false &&
+    !(seen (sent {} {} "GET") "HTTP/1.0 204 \r\nConnection: close, keep-alive\r\n\r\n").1.canSend false
+
+#guard departures_of_node
 
 /-- spec 069 FR5: addresses from a reference (RFC 3986, 5.4.1 and 5.4.2), the ones that are the same (RFC 9110, 4.2.3), and
 origins (RFC 9110, 4.3.1). -/

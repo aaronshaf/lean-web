@@ -1,0 +1,10 @@
+# What the server says that it still handles goes on behind a GOAWAY (RFC 9113 §6.8).
+
+SETTINGS; GET /; GOAWAY 0 1 11; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}
+
+standard:
+1: final [:status: 200], done
+the connection is over
+node:
+1: not done
+the connection is over

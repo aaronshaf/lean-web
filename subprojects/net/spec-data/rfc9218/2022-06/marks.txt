@@ -190,7 +190,7 @@
   The smaller the value, the higher the precedence.
 4.1/6 head
   The following example shows a request for a CSS file with the urgency set
-4.1/7 Net.Test.Http2.priorities_of_rfc9218
+4.1/7 Net.Http.Priority.parse
   :method = GET :scheme = https :authority = example.net :path = /style.css
 4.1/8 Net.Http.Purpose.priority
   A client that fetches a document that likely consists of multiple HTTP
@@ -218,7 +218,7 @@
   Incremental delivery is most useful where multiple partial responses
 4.2/9 head
   The following example shows a request for a JPEG file with the urgency
-4.2/10 Net.Test.Http2.priorities_of_rfc9218
+4.2/10 Net.Http.Priority.parse
   :method = GET :scheme = https :authority = example.net :path = /image.jpg
 4.3/1 out it says how standards are to be written
   When attempting to define new priority parameters, care must be taken so
@@ -430,11 +430,11 @@
   This is different from the request header field, in which omission of a
 8/10 head
   As a non-normative example, when the client sends an HTTP request with
-8/11 Net.Test.Http2.priorities_of_rfc9218
+8/11 Net.Http.Priority.parse
   :method = GET :scheme = https :authority = example.net :path = /menu.png
 8/12 head
   and the origin responds with
-8/13 Net.Test.Http2.priorities_of_rfc9218
+8/13 Net.Http.Priority.parse
   :status = 200 content-type = image/png priority = u=1
 8/14 reader
   the intermediary might alter its understanding of the urgency from 5 to

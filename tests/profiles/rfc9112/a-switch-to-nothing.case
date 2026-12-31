@@ -1,0 +1,8 @@
+# A 101 without `Upgrade` breaks a rule for servers (RFC 9110 §15.2.2), and no text says what a client does.
+
+GET / "HTTP/1.1 101 Switching\r\n\r\nabc"
+
+standard:
+another protocol 1.1 101 "Switching" [] with "abc"
+node:
+response 1.1 101 "Switching" [] with "" (kept)

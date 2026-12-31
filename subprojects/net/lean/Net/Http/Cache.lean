@@ -86,8 +86,8 @@ def writeDirective (name : String) (argument : Option Bytes := none) (isList : B
 /-! ## Directives for one kind of cache -/
 
 /-- The directives that a cache goes by (RFC 9213, 2.2): "When a cache that implements this specification receives a response
-that contains one or more of the header field names on its target list, the cache MUST select the first (in target list order)
-field with a valid, non-empty value and use its value to determine the caching policy for the response, and it MUST ignore the
+with one or more of the header field names on its target list, the cache MUST select the first (in target-list order) field
+with a valid, non-empty value and use its value to determine the caching policy for the response, and it MUST ignore the
 Cache-Control and Expires header fields in that response, unless no valid, non-empty value is available from the listed header
 fields." `targets` is that list, empty for a cache of a browser. A targeted field is a dictionary (RFC 9213, 2.1), whose members
 that are not true or a number are left out. The result says whether it is a targeted one. -/

@@ -1,0 +1,10 @@
+# More content than `content-length` says is an error of the stream (RFC 9113 §8.1.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200, content-length: 1}; DATA 1 "ab"
+
+standard:
+1: final [:status: 200; content-length: 1], reset with PROTOCOL_ERROR
+the connection goes on
+node:
+1: final [:status: 200; content-length: 1], not done
+the connection fails with INTERNAL_ERROR

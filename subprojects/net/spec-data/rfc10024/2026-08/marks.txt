@@ -50,19 +50,19 @@
   For all groups, both client and server MUST process the ECDHE part as
 4.3/1 Net.Tls13.agree
   For X25519MLKEM768, the shared secret is the concatenation of the ML- KEM
-4.3/2 Net.Test.TlsRules.secrets_of_groups
+4.3/2 Net.Tls13.agree
   The shared secret is 64 bytes (32 bytes for each part).
 4.3/3 Net.Tls13.agree
   For SecP256r1MLKEM768, the shared secret is the concatenation of the
 4.3/4 Net.Tls13.Part.agree
   The ECDHE shared secret is the x-coordinate of the ECDHE shared secret
-4.3/5 Net.Test.TlsRules.secrets_of_groups
+4.3/5 Net.Tls13.agree
   The size of the shared secret is 64 bytes (32 bytes for each part).
 4.3/6 Net.Tls13.agree
   For SecP384r1MLKEM1024, the shared secret is the concatenation of the
 4.3/7 Net.Tls13.Part.agree
   The ECDHE shared secret is the x-coordinate of the ECDHE shared secret
-4.3/8 Net.Test.TlsRules.secrets_of_groups
+4.3/8 Net.Tls13.agree
   The size of the shared secret is 80 bytes (48 bytes for the ECDHE part
 4.3/9 Net.Tls13.Part.agree
   For all groups, both client and server MUST calculate the ECDHE part of

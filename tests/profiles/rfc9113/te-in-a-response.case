@@ -1,0 +1,10 @@
+# A field that concerns the connection makes the message malformed, and `te` is let through in a request only (RFC 9113 §8.2.2).
+
+SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200, te: trailers}
+
+standard:
+1: reset with PROTOCOL_ERROR
+the connection goes on
+node:
+1: final [:status: 200; te: trailers], done
+the connection goes on

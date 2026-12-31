@@ -1,0 +1,8 @@
+# Parameters of `chunked` should be an error (RFC 9112 §7.1).
+
+GET / "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked;a=b\r\n\r\n0\r\n\r\n" end
+
+standard:
+failed
+node:
+response 1.1 200 "OK" [Transfer-Encoding: chunked;a=b] with "0\r\n\r\n"

@@ -1,0 +1,8 @@
+# A length can be any number (RFC 9110 §8.6).
+
+GET / "HTTP/1.1 200 OK\r\nContent-Length: 18446744073709551616\r\n\r\nabc" end
+
+standard:
+response 1.1 200 "OK" [Content-Length: 18446744073709551616] with "abc", cut off
+node:
+failed

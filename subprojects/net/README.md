@@ -173,9 +173,9 @@ def answers : List Http1.Event :=
     "HTTP/1.1 200 OK\r\nCache-Control: max-age=60\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhe".toUTF8
   first ++ (own.received "llo\r\n0\r\n\r\n".toUTF8).2
 
-#eval answers.map fun
-  | .response own => (own.status, String.fromUTF8? own.content)
-  | _ => (0, none)
+#eval answers.filterMap fun
+  | .response own => some (own.status, String.fromUTF8? own.content)
+  | _ => none
 -- [(200, some "hello")]
 ```
 
@@ -214,7 +214,7 @@ What comes from the server goes into `received`. It gives the client's answers a
 
 `Net.Tls.Connection.start` begins one for TLS 1.3 and 1.2, and goes on with what the server picks.
 
-**The same by a program.** `lean-web-net` has a client of TLS that is asked line by line, with JSON; `Net.Run.Tls` says what there is to ask for. `cargo xtask differential net/openssl` holds it to OpenSSL's server.
+**The same by a program.** `lean-web-net` offers all of this, asked line by line with JSON; `Net.Run.Main` says where each part tells what there is to ask for. `cargo xtask differential net/openssl` holds its client of TLS to OpenSSL's server, `net/http1` its HTTP/1.1 to Node's client and server, and `net/http2` its HTTP/2 to nghttp2 in Node. Where Node does not go by the texts it has a profile, `Net.Node`; [disagreements.md](../../docs/disagreements.md#rfc-9112-http11) has every such place, and `cargo xtask conformance net/profiles` runs a case for each, here and in Node.
 
 **Not there yet:** the rest: DTLS, QUIC's connection, HTTP/3, names, cookies, and the other protocols. The [plan](specs/069-network-protocols/plan.md) says in which order they come.
 

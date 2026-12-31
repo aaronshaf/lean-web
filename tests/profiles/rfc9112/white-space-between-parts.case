@@ -1,0 +1,8 @@
+# One may read the first line by its words, whatever white space is between them (RFC 9112 §4).
+
+GET / "HTTP/1.1\t200  OK\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 200 "OK" [Content-Length: 1] with "a" (kept)
+node:
+failed

@@ -1,6 +1,7 @@
 import Compression.Bytes
 import Net.Http.Cache
 import Net.Http.Http2Connection
+import Net.Profile.Node
 
 /-!
 # Tests of HTTP/2
@@ -117,6 +118,24 @@ def responses_of_rfc9113 : Bool :=
     head [("foo", "bar")] true] true).1 == ["100 1", "200 content-type, trailer", "content 123", "trailers foo", "done"]
 
 #guard responses_of_rfc9113
+
+/-- spec 069 FR8: what a tunnel asks for (RFC 9113, 8.5): a host and its port, and no scheme or path; and the name of a protocol
+is a token (RFC 8441, 4). A host that is a literal of an unknown version of IP is no name for `server_name` (RFC 9113, 9.2). -/
+def tunnels_of_rfc9113 : Bool :=
+  let isGood (fields : List (String × String)) : Bool :=
+    (Head.parse true (fields.map fun (name, value) => { name := name.toUTF8, value := value.toUTF8 })).isOk
+  let to (authority : String) (more : List (String × String) := []) : Bool :=
+    isGood ([(":method", "CONNECT"), (":authority", authority)] ++ more)
+  let extended (protocol : String) : Bool := isGood [(":method", "CONNECT"), (":protocol", protocol), (":scheme", "https"),
+    (":authority", "a.test"), (":path", "/")]
+  to "a.test:80" && to "[::1]:443" && to "a.test:65535" &&
+    ["a.test", "a.test:", ":80", "", "a b/..", "a@b.test:80", "a.test:65536"].all (!to ·) &&
+    !to "a.test:80" [(":scheme", "https")] && !isGood [(":method", "CONNECT")] &&
+  extended "websocket" && !extended "" && !extended "a b" &&
+  serverName? "a.test".toUTF8 == some "a.test".toUTF8 && ["[v7.a]", "[::1]", "127.0.0.1"].all fun host =>
+    (serverName? host.toUTF8).isNone
+
+#guard tunnels_of_rfc9113
 
 /-- spec 069 FR2, FR8: the WebSocket that RFC 8441 shows in 5.1: asked for with an extended `CONNECT` once the server allows
 that, answered with 200, then data in both directions until each side ends its own. -/
@@ -471,5 +490,55 @@ def pushed_responses_in_a_cache : Bool :=
         (storePushed {} request (made "no-store") start).isNone
 
 #guard pushed_responses_in_a_cache
+
+/-- spec 069 FR8, FR22: what Node's client does otherwise, by its profile, each beside the reference: `tests/profiles/rfc9113/`
+has the same as whole connections, and what Node itself does. -/
+def departures_of_node : Bool :=
+  let codes (departs : Departures) (frames : List Frame) : List Nat :=
+    match asked begun "GET" "https://example.org/a" [] with
+    | some (own, _, _) =>
+      let (_, out) := frames.foldl (fun ((stack : Stack), out) frame =>
+        let (stack, more, _) := stack.receive (fun _ => true) (.ok frame); (stack, out ++ more)) ({ own, departs }, [])
+      out.filterMap fun
+        | .goaway frame => some (1000 + frame.error_code)
+        | .rst_stream frame => some frame.error_code
+        | _ => none
+    | none => [9999]
+  let both (frames : List Frame) (text theirs : List Nat) : Bool := codes {} frames == text &&
+    codes Node.departures2 frames == theirs
+  let ok := head [(":status", "200")]
+  both [data 1] [1] [1001] && both [ok, data 1 true, data 1] [5] [] &&
+    both [.window_update { stream_identifier := 1, window_size_increment := 2 ^ 31 - 1 }] [3] [1003] &&
+    both [.ping { ack_flag := true, opaque_data := "12345678".toUTF8 }] [] [1002] &&
+    both [.goaway { last_stream_id := 1, error_code := 11, additional_debug_data := .empty }] [] [1000] &&
+    both [head [(":status", "200"), ("content-length", "1")], data 2] [1] [1002] &&
+    both [head [(":status", "200"), ("te", "trailers")]] [1] [] && both [head [(":status", "200"), ("a b", "c")]] [1] [] &&
+    both [head [(":status", "103"), ("content-length", "1")]] [] [1]
+
+#guard departures_of_node
+
+/-- spec 069 FR1, FR8: what the comparison with nghttp2 has found: a head that ends a message which may not end there is told to
+nobody (RFC 9113, 8.1.1), a CONTINUATION without a block is an error PROTOCOL_ERROR of the connection on every stream (RFC 9113,
+6.10), and what stands in the pseudo-fields of a promise has the form of its grammar (RFC 9113, 8.3). -/
+def faults_that_nghttp2_has_shown : Bool :=
+  let told (frames : List Frame) : List String × List Frame := let (own, out) := seen begun "GET" frames; (own, out)
+  let codes (frames : List Frame) : List Nat := (told frames).2.filterMap fun
+    | .goaway frame => some (1000 + frame.error_code)
+    | .rst_stream frame => some frame.error_code
+    | _ => none
+  let ok := head [(":status", "200")] true
+  let short := head [(":status", "200"), ("content-length", "5")] true
+  codes [short] == [1] && !(told [short]).1.any (·.startsWith "200") && (told [ok]).1.any (·.startsWith "200") &&
+  codes [ok, .continuation { stream_identifier := 1, field_block_fragment := .empty, end_headers_flag := true }] == [1001] &&
+  let isGood (scheme host path : String) (method : String := "GET") : Bool := (Head.parse true
+    ([(":method", method), (":scheme", scheme), (":authority", host), (":path", path)].map fun (name, value) =>
+      field name value)).isOk
+  isGood "https" "a.test" "/a?b" && isGood "http" "[::1]:80" "/" && isGood "http" "a" "*" "OPTIONS" &&
+    [("x y", "a", "/"), ("1", "a", "/"), ("http", "", "/"), ("http", "a b", "/"), ("http", "u@a", "/"), ("http", "a", ""),
+      ("http", "a", "b"), ("http", "a", "/a b"), ("http", "a", "*")].all (fun (scheme, host, path) =>
+        !isGood scheme host path) &&
+    isGood "x" "a b" "b c"
+
+#guard faults_that_nghttp2_has_shown
 
 end Net.Test.Http2

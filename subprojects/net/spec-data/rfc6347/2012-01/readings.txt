@@ -19,6 +19,7 @@
 4.1.1/14 288bdac76bc66e81 compression-unicode
 4.1.1/15 cb10f1681e43ab6e compression-unicode
 4.1.1/16 bf886b5a1829401a compression-unicode
+4.1.1/17 23d01644e2994bab crypto
 4.1.1/18 cfecda4873ad0402 compression-unicode
 4.1.1/3 0dbae806de9ef0ff compression-unicode
 4.1.1/5 575fdb308e1c620d compression-unicode

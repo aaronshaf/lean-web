@@ -1,0 +1,11 @@
+# A path is asked for with every scheme, and what it looks like is said for `http` and `https` only (RFC 9113 §8.3.1).
+
+SETTINGS; GET /; PUSH_PROMISE+END_HEADERS 1 2 {:method: GET, :scheme: x, :authority: a b, :path: /b}
+
+standard:
+1: open
+2: pushed [:method: GET; :scheme: x; :authority: a b; :path: /b], open
+the connection goes on
+node:
+1: open
+the connection goes on

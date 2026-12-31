@@ -1,0 +1,8 @@
+# A response to CONNECT that is not successful forms no tunnel and has content like any other (RFC 9110 §9.3.6).
+
+CONNECT / "HTTP/1.1 407 No\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 407 "No" [Content-Length: 1] with "a" (kept)
+node:
+another protocol 1.1 407 "No" [Content-Length: 1] with "a"

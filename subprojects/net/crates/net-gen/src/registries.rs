@@ -912,7 +912,7 @@ pub fn files<T: std::borrow::Borrow<Said>>(all: &[T]) -> Files {
         }
         if !said.blocks.is_empty() {
             body += "\n/-- A header block: the fields, the bytes that they are, and the dynamic table behind it with the size of each entry and of all. -/\n\
-                     structure Block where\n  fields : List (String × String)\n  bytes : String\n  table : List (Nat × String × String)\n  size : Nat\n";
+                     structure Block where\n  fields : List (String × String)\n  bytes : String\n  table : List (Nat × String × String)\n  size : Nat\nderiving Repr\n";
             body.extend(said.blocks.iter().map(Block::lean));
         }
         if !body.is_empty() {

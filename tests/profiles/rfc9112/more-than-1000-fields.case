@@ -1,0 +1,8 @@
+# No text says how many fields a message can have; a client that takes a message gives all of them.
+
+GET / "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n" "a:b\r\n" *1000 "\r\nx"
+
+standard:
+response 1.1 200 "OK" [1001 fields] with "x" (kept)
+node:
+response 1.1 200 "OK" [1000 fields] with "x" (kept)

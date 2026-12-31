@@ -8,6 +8,7 @@ mod examples;
 mod grammar;
 mod layout;
 mod lean;
+mod names;
 mod packets;
 mod pages;
 mod registries;
@@ -152,6 +153,7 @@ fn files(texts: &Texts, is_check: bool) -> Result<(Files, bool)> {
     files.extend(rules);
     files.extend(registries);
     files.extend(shown);
+    files.push(names::module_of(&files)?);
     Ok((files, is_all_noticed))
 }
 

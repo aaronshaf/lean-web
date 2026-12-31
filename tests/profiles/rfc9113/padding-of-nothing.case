@@ -1,0 +1,10 @@
+# A frame that says it is padded and has no byte is too small (RFC 9113 §4.2).
+
+SETTINGS; GET /; DATA+PADDED 1
+
+standard:
+1: reset with FRAME_SIZE_ERROR
+the connection goes on
+node:
+1: not done
+the connection fails with PROTOCOL_ERROR

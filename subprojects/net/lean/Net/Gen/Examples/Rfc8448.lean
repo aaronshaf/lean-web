@@ -14,6 +14,7 @@ structure Step where
   side : String
   what : String
   values : List (String × Bytes)
+deriving Repr
 
 def simple0 : Step :=
   { side := "client", what := "create an ephemeral x25519 key pair", values := [

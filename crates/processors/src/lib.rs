@@ -173,9 +173,16 @@ pub fn receive<T, E>(
     from: &Receiver<T>,
     process: u32,
     most: Duration,
-    look: impl FnMut() -> Result<(), E>,
+    mut look: impl FnMut() -> Result<(), E>,
 ) -> Result<Received<T>, E> {
-    receive_while(from, &mut Had::of(process), most, look)
+    // Most answers come at once, and then nobody has to ask the system what each thread of the program has had.
+    let start = Instant::now();
+    match from.recv_timeout(most.min(LOOK)) {
+        Ok(it) => return Ok(Received::It(it)),
+        Err(RecvTimeoutError::Disconnected) => return Ok(Received::Nobody),
+        Err(RecvTimeoutError::Timeout) => look()?,
+    }
+    receive_while(from, &mut Had::of(process), most.saturating_sub(start.elapsed()), look)
 }
 
 /// The same for who asks afterwards how long the process has had.

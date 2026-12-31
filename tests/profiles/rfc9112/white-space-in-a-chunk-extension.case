@@ -1,0 +1,8 @@
+# A recipient must take white space before the `;` of an extension (RFC 9112 §7.1.1, RFC 9110 §5.6.3).
+
+GET / "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1 ; a\r\nx\r\n0\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [Transfer-Encoding: chunked] with "x" (kept)
+node:
+response 1.1 200 "OK" [Transfer-Encoding: chunked] with "", cut off

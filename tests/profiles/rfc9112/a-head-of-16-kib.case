@@ -1,0 +1,8 @@
+# A client sets its own limits (RFC 9112 §3, §5).
+
+GET / "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nA: " "a" *16370 "\r\n\r\nx"
+
+standard:
+response 1.1 200 "OK" [Content-Length: 1; A: 16370 bytes] with "x" (kept)
+node:
+failed

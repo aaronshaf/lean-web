@@ -1,0 +1,385 @@
+//! The cases of `tests/profiles/` that are about HTTP (spec 004 FR20, spec 069 FR22): what a server sends for which Node's client does not do as the text says, or where the text
+//! leaves something open, with what each profile gives.
+//!
+//! A case is one line. For HTTP/1.1 it has requests, each with the bytes that come back for it, in quotes as in Rust, `*` behind a string for how often it comes, and `end` when the
+//! server ends the connection then: `GET / "HTTP/1.1 200 OK\r\n\r\nabc" end; GET /b "…"`. For HTTP/2 it has requests and the frames of the server, by their names in RFC 9113 with
+//! their flags, their stream and what is in them: a number, some numbers, bytes in quotes or in digits behind `0x`, or fields: `SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200}`.
+//!
+//! A profile gives a line for each request of HTTP/1.1, and for HTTP/2 one for each stream and one for the connection.
+
+use std::path::Path;
+use std::sync::{Mutex, PoisonError};
+
+use anyhow::{Context as _, Result, bail, ensure};
+use conformance::{Asked, Case, GIVEN, Given, Inputs, Over, Suite, Verdict};
+use serde_json::{Value, json};
+
+use crate::compare::Options;
+use crate::sides::Side;
+use crate::{http1, http2};
+
+/// The profile that does what the text says, and the one of Node.
+const STANDARD: &str = "standard";
+const NODE: &str = "node";
+
+/// The folders of `tests/profiles/` that these are in.
+const TEXTS: [&str; 2] = ["rfc9112", "rfc9113"];
+
+/// What a case is about.
+enum Input {
+    Http1(http1::Case),
+    Http2(http2::Case),
+}
+
+/// The words of a line: strings, blocks in braces, and what is between spaces.
+fn words(line: &str) -> Result<Vec<String>> {
+    let mut out = Vec::new();
+    let mut left = line.trim_start();
+    while let Some(first) = left.chars().next() {
+        let size = match first {
+            '"' => {
+                let mut escaped = false;
+                let end = left.char_indices().skip(1).find(|(_, c)| {
+                    let is_end = *c == '"' && !escaped;
+                    escaped = *c == '\\' && !escaped;
+                    is_end
+                });
+                end.context("a string has no end")?.0 + 1
+            }
+            '{' => left.find('}').context("a block has no end")? + 1,
+            _ => left.find([' ', ';']).unwrap_or(left.len()).max(1),
+        };
+        out.push(left[..size].to_string());
+        left = left[size..].trim_start();
+    }
+    Ok(out)
+}
+
+/// The bytes of a string as Rust writes it: `\r`, `\n`, `\t`, `\0`, `\\`, `\"` and `\x7f`.
+fn string(word: &str) -> Result<Vec<u8>> {
+    let own = word
+        .strip_prefix('"')
+        .and_then(|own| own.strip_suffix('"'))
+        .with_context(|| format!("`{word}` is no string"))?;
+    let mut out = Vec::new();
+    let mut left = own.chars();
+    while let Some(c) = left.next() {
+        if c != '\\' {
+            out.extend(c.to_string().bytes());
+            continue;
+        }
+        out.push(match left.next().context("a `\\` stands at the end")? {
+            'r' => b'\r',
+            'n' => b'\n',
+            't' => b'\t',
+            '0' => 0,
+            'x' => {
+                let digits: String = left.by_ref().take(2).collect();
+                u8::from_str_radix(&digits, 16).with_context(|| format!("no digits: `{digits}`"))?
+            }
+            c @ ('\\' | '"') => u8::try_from(u32::from(c))?,
+            c => bail!("no `\\{c}`"),
+        });
+    }
+    Ok(out)
+}
+
+/// The statements of a line, which `;` ends.
+fn statements(line: &str) -> Result<Vec<Vec<String>>> {
+    let words = words(line)?;
+    Ok(words.split(|word| word == ";").map(<[String]>::to_vec).collect())
+}
+
+fn exchange(words: &[String]) -> Result<http1::Exchange> {
+    let [method, target, rest @ ..] = words else { bail!("a request has a method and a target") };
+    let mut own = http1::Exchange {
+        method: method.clone(),
+        target: target.clone(),
+        fields: Vec::new(),
+        content: None,
+        parts: Vec::new(),
+        trailers: Vec::new(),
+        pieces: Vec::new(),
+        is_ended: false,
+    };
+    let mut bytes = Vec::new();
+    let mut last = Vec::new();
+    for word in rest {
+        if word == "end" {
+            own.is_ended = true;
+        } else if let Some(fields) = word.strip_prefix('{') {
+            own.fields = self::fields(fields)?;
+        } else if let Some(times) = word.strip_prefix('*') {
+            // The string is there once already.
+            for _ in 1..times.parse::<usize>()? {
+                bytes.extend_from_slice(&last);
+            }
+        } else {
+            last = string(word)?;
+            bytes.extend_from_slice(&last);
+        }
+    }
+    own.pieces = vec![bytes];
+    Ok(own)
+}
+
+/// Fields as `name: value, name: value}`.
+fn fields(block: &str) -> Result<Vec<(String, String)>> {
+    let own = block.trim_end_matches('}').trim();
+    let one = |field: &str| {
+        let (name, value) = field[1..].split_once(": ").with_context(|| format!("`{field}` is no field"))?;
+        Ok((format!("{}{name}", &field[..1]), value.to_string()))
+    };
+    own.split(", ").filter(|field| !field.is_empty()).map(one).collect()
+}
+
+/// A field block without the table and without Huffman's code.
+fn block(fields: &[(String, String)]) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    for (name, value) in fields {
+        out.push(0);
+        for own in [name, value] {
+            ensure!(own.len() < 127, "`{own}` is too long here");
+            out.push(u8::try_from(own.len())?);
+            out.extend(own.bytes());
+        }
+    }
+    Ok(out)
+}
+
+const TYPES: [&str; 10] = [
+    "DATA",
+    "HEADERS",
+    "PRIORITY",
+    "RST_STREAM",
+    "SETTINGS",
+    "PUSH_PROMISE",
+    "PING",
+    "GOAWAY",
+    "WINDOW_UPDATE",
+    "CONTINUATION",
+];
+
+const FLAGS: [(&str, u8); 5] =
+    [("END_STREAM", 1), ("ACK", 1), ("END_HEADERS", 4), ("PADDED", 8), ("PRIORITY", 32)];
+
+/// `<type>+<flag>+<flag> <stream> <what is in it>…`.
+fn frame(words: &[String]) -> Result<http2::Frame> {
+    let mut names = words[0].split('+');
+    let name = names.next().unwrap_or("");
+    let kind = match TYPES.iter().position(|own| *own == name) {
+        Some(kind) => u8::try_from(kind)?,
+        None => name.strip_prefix("TYPE_").with_context(|| format!("no frame `{name}`"))?.parse()?,
+    };
+    let mut own = http2::Frame { kind, flags: 0, stream: 0, payload: Vec::new() };
+    for name in names {
+        own.flags |=
+            FLAGS.iter().find(|(own, _)| *own == name).with_context(|| format!("no flag `{name}`"))?.1;
+    }
+    for (i, word) in words[1..].iter().enumerate() {
+        if i == 0 && word.bytes().all(|b| b.is_ascii_digit()) {
+            own.stream = word.parse()?;
+        } else if let Some(fields) = word.strip_prefix('{') {
+            own.payload.extend(block(&self::fields(fields)?)?);
+        } else if let Some(digits) = word.strip_prefix("0x") {
+            own.payload.extend(crate::sides::unhex(digits)?);
+        } else if let Some(times) = word.strip_prefix('*') {
+            let one = own.payload.clone();
+            own.payload = one.repeat(times.parse()?);
+        } else if word.starts_with('"') {
+            own.payload.extend(string(word)?);
+        } else {
+            // A number has four bytes, as most of them do.
+            own.payload
+                .extend(word.parse::<u32>().with_context(|| format!("no number `{word}`"))?.to_be_bytes());
+        }
+    }
+    Ok(own)
+}
+
+impl Input {
+    fn read(text: &str, line: &str) -> Result<Input> {
+        let statements = statements(line)?;
+        if text == "rfc9112" {
+            let exchanges = statements.iter().map(|words| exchange(words)).collect::<Result<_>>()?;
+            return Ok(Input::Http1(http1::Case { exchanges, is_changed: false }));
+        }
+        let mut steps = Vec::new();
+        for words in &statements {
+            let is_frame = words[0]
+                .split('+')
+                .next()
+                .is_some_and(|name| TYPES.contains(&name) || name.starts_with("TYPE_"));
+            if is_frame {
+                steps.push(http2::Step::Frames(vec![frame(words)?]));
+            } else {
+                let [method, path] = &words[..] else { bail!("a request has a method and a path") };
+                steps.push(http2::Step::Request(http2::Request {
+                    method: method.clone(),
+                    path: path.clone(),
+                    fields: Vec::new(),
+                    content: None,
+                    trailers: Vec::new(),
+                }));
+            }
+        }
+        Ok(Input::Http2(http2::Case { settings: Vec::new(), steps, answers: Vec::new(), piece: 0 }))
+    }
+}
+
+/// What Node gives, from its own client.
+struct Nodes {
+    http1: Side,
+    http2: Side,
+}
+
+impl Nodes {
+    fn new(directory: &Path) -> Result<Nodes> {
+        Ok(Nodes { http1: http1::node(directory)?, http2: http2::node(directory)? })
+    }
+
+    fn lines(&mut self, input: &Input) -> Result<Vec<String>> {
+        match input {
+            Input::Http1(case) => http1::lines_there(&mut self.http1, case),
+            Input::Http2(case) => http2::lines_there(&mut self.http2, case),
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Profiles {
+    /// What is read once, by the names of the cases.
+    inputs: Mutex<std::collections::BTreeMap<String, Input>>,
+}
+
+impl Suite for Profiles {
+    fn name(&self) -> &str {
+        "profiles"
+    }
+
+    /// A case for each profile of each file. What Node gives is asked of Node when they are read, so that no file says anything else.
+    fn cases(&self, inputs: &Inputs) -> Result<Vec<Case>> {
+        let mut nodes = Nodes::new(inputs.directory("node")?)?;
+        let mut known = self.inputs.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut cases = Vec::new();
+        for text in TEXTS {
+            let folder = inputs.own().join("../../../tests/profiles").join(text);
+            for entry in
+                std::fs::read_dir(&folder).with_context(|| format!("reading {}", folder.display()))?
+            {
+                let path = entry?.path();
+                let name = path.file_stem().and_then(|name| name.to_str()).context("a file has a name")?;
+                ensure!(
+                    path.extension().is_some_and(|ending| ending == GIVEN),
+                    "{} is no case",
+                    path.display()
+                );
+                let id = format!("{text}/{name}");
+                let given = Given::read(&std::fs::read_to_string(&path)?).with_context(|| id.clone())?;
+                let input = Input::read(text, &given.input).with_context(|| id.clone())?;
+                for (profile, gives) in &given.gives {
+                    ensure!([STANDARD, NODE].contains(&profile.as_str()), "{id}: no profile `{profile}`");
+                    if profile == NODE {
+                        let theirs = nodes.lines(&input).with_context(|| id.clone())?;
+                        ensure!(
+                            theirs == *gives,
+                            "{id}: Node gives\n{}\nand not\n{}",
+                            theirs.join("\n"),
+                            gives.join("\n")
+                        );
+                    }
+                    let expected = json!({ "gives": gives, "notYet": given.not_yet.contains(profile) });
+                    let request = json!({ "case": id, "profile": profile });
+                    cases.push(Case { id: format!("{id}/{profile}"), request, expected });
+                }
+                known.insert(id, input);
+            }
+        }
+        ensure!(!cases.is_empty(), "no case in tests/profiles");
+        cases.sort_by(|one, other| one.id.cmp(&other.id));
+        Ok(cases)
+    }
+
+    fn converse(&self, case: &Case, program: &mut Asked<'_>) -> Result<Verdict, Over> {
+        let known = self.inputs.lock().unwrap_or_else(PoisonError::into_inner);
+        let name = |field: &str| case.request[field].as_str().unwrap_or_default();
+        let input = known.get(name("case")).context("a case was read")?;
+        // The program says it in its own words: `""` is the profile that has no departures.
+        let profile = if name("profile") == NODE { NODE } else { "" };
+        let mut ask = |request: &Value| program.ask(request);
+        let ours = match input {
+            Input::Http1(case) => http1::lines(&mut ask, case, profile)?,
+            Input::Http2(case) => http2::lines(&mut ask, case, profile)?,
+        };
+        Ok(match (json!(ours) == case.expected["gives"], case.expected["notYet"] == true) {
+            (true, false) | (false, true) => Verdict::pass(),
+            (true, true) => Verdict::fail("does so by now, and the file says `not yet`"),
+            (false, false) => Verdict::fail(format!("gives {}", ours.join(" / "))),
+        })
+    }
+
+    fn judge(&self, _: &Case, _: &Value) -> Verdict {
+        Verdict::fail("is asked in `converse`")
+    }
+}
+
+/// What the program here gives for a line with a profile, or Node itself: for who writes a case, `net-tests given <whom> <text> <line>`, where whom is
+/// `standard`, `node-here` or `node`.
+pub fn given(options: &Options, whom: &str, text: &str, line: &str) -> Result<()> {
+    let input = Input::read(text, line)?;
+    let mut ours = Side::ours(&options.runner);
+    let mut ask = |request: &Value| ours.ask::<Value>(request);
+    let lines = match (whom, &input) {
+        (NODE, _) => Nodes::new(&options.node)?.lines(&input)?,
+        (_, Input::Http1(case)) => http1::lines(&mut ask, case, if whom == STANDARD { "" } else { NODE })?,
+        (_, Input::Http2(case)) => http2::lines(&mut ask, case, if whom == STANDARD { "" } else { NODE })?,
+    };
+    lines.iter().for_each(|line| println!("{line}"));
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// spec 069 FR22, spec 004 FR20: a line of HTTP/1.1 is its requests with the bytes that come back.
+    #[test]
+    fn lines_of_http1() {
+        let Input::Http1(own) =
+            Input::read("rfc9112", r#"GET /a "A\r\n\x7f\"" *2 "b" end; CONNECT / {A: b, C: d} """#).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(own.exchanges[0].pieces, [b"A\r\n\x7f\"A\r\n\x7f\"b"]);
+        assert!(own.exchanges[0].is_ended && !own.exchanges[1].is_ended);
+        assert_eq!(own.exchanges[1].fields, [("A".into(), "b".into()), ("C".into(), "d".into())]);
+        for wrong in ["GET", "GET / \"a", "GET / a", r#"GET / "\q""#] {
+            assert!(Input::read("rfc9112", wrong).is_err(), "{wrong}");
+        }
+    }
+
+    /// spec 069 FR22, spec 004 FR20: and one of HTTP/2 its requests and frames.
+    #[test]
+    fn lines_of_http2() {
+        let line = r#"SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}; DATA+PADDED 1 0x01 "ab" 0x00; GOAWAY 0 1 2"#;
+        let Input::Http2(own) = Input::read("rfc9113", line).unwrap() else { panic!() };
+        let frames: Vec<&http2::Frame> = own
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                http2::Step::Frames(all) => Some(&all[0]),
+                http2::Step::Request(_) => None,
+            })
+            .collect();
+        assert_eq!((own.steps.len(), frames.len()), (5, 4));
+        assert_eq!(
+            (frames[1].flags, frames[1].stream, &frames[1].payload[..]),
+            (5, 1, &b"\0\x07:status\x03200"[..])
+        );
+        assert_eq!((frames[2].flags, &frames[2].payload[..]), (8, &b"\x01ab\0"[..]));
+        assert_eq!((frames[3].kind, &frames[3].payload[..]), (7, &[0, 0, 0, 1, 0, 0, 0, 2][..]));
+        for wrong in ["TYPE_X 1", "DATA+MORE 1", "DATA 1 x", "GET"] {
+            assert!(Input::read("rfc9113", wrong).is_err(), "{wrong}");
+        }
+    }
+}

@@ -1,0 +1,10 @@
+# A RST_STREAM ends the stream; one with NO_ERROR says that nothing is wrong behind a whole response only (RFC 9113 §8.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200}; DATA 1 "a"; RST_STREAM 1 0
+
+standard:
+1: final [:status: 200], "a", reset with NO_ERROR
+the connection goes on
+node:
+1: final [:status: 200], "a", done
+the connection goes on

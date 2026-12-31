@@ -1,0 +1,10 @@
+# A window that grows too large is an error of its stream (RFC 9113 §6.9.1).
+
+SETTINGS; GET /; WINDOW_UPDATE 1 2147483647
+
+standard:
+1: reset with FLOW_CONTROL_ERROR
+the connection goes on
+node:
+1: not done
+the connection fails with FLOW_CONTROL_ERROR

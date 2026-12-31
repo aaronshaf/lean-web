@@ -424,6 +424,23 @@ lean = ["Images.Bmp", "Images.Ico", "Images.Gen.Bmp", "Images.Gen.Ico"]
 [bitmaps.comparisons]
 "images/bmp" = "bitmaps of every header, depth, compression and mask, icons and cursors of them and of PNG files, whole and damaged, and 580 seeds of libjpeg-turbo's fuzzers, in Chromium, Firefox and WebKit"
 
+[http]
+# Both versions, what goes with them, and the cache. WPT's directories about them are check's to run, and spec 069 FR21 has them.
+texts = [
+    "rfc9110", "rfc9111", "rfc9112", "rfc9113", "rfc7541", "rfc8441", "rfc9218", "rfc9651", "rfc5861", "rfc8246", "rfc9213", "rfc3986",
+]
+lean = ["Net.Http", "Net.Profile", "Net.Grammar", "Net.Gen.Grammar"]
+
+[http.suites]
+"net/structured-fields" = "2,162 cases of the HTTP working group's `structured-field-tests`: 1,607 of reading and 555 of writing"
+"net/hpack" = "50,526 header blocks of `hpack-test-case`, which 14 encoders have written for the same 32 stories, with what each decodes to"
+"net/cache-tests" = "480 tests of `cache-tests.fyi`, of which 411 are for the caches of browsers"
+"net/h2spec" = "57 tests of h2spec for clients, of the 206 that it has"
+
+[http.comparisons]
+"net/http1" = "connections of HTTP/1.1 that a program makes up, some with bytes changed, with Node's client, which reads with llhttp, and requests for Node's server"
+"net/http2" = "connections of HTTP/2 with frames that a program makes up, right and wrong, with Node's client, which reads with nghttp2, and connections with Node's server"
+
 [tls]
 # Both versions and what extends them, by one client. BoGo has tests of DTLS, QUIC and Encrypted Client Hello too, and of these DTLS is written last.
 texts = [

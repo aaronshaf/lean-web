@@ -1,0 +1,8 @@
+# A client skips empty lines before a response only if it likes to: RFC 9112 §2.2 asks a server for that, before a request.
+
+GET / "\r\n\r\nHTTP/1.1 204 No\r\n\r\n"
+
+standard:
+failed
+node:
+response 1.1 204 "No" [] with "" (kept)

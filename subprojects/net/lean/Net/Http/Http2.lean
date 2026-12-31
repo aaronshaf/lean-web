@@ -473,9 +473,20 @@ def Head.fields (own : Head) (order : List String := requestNames) : Fields :=
     | _ => none
   (order.filterMap fun name => (value? name).map fun value => { name := name.toUTF8, value }) ++ own.headers
 
+/-- Whether an authority is one that a tunnel can lead to: "The ":authority" pseudo-header field contains the host and port to
+connect to (equivalent to the authority-form of the request-target of CONNECT requests […])" (RFC 9113, 8.5), and both are
+there: "There is no default port" (RFC 9110, 9.3.6), and a port has 16 bits. -/
+def isTunnelTarget (own : Bytes) : Bool :=
+  let parts := Authority.parse own
+  (Grammar.Http1.authority_form.find own).isSome && parts.host.size != 0 && (parts.port.bind decimal?).any (· < 2 ^ 16)
+
 /-- The request that a list of fields is: "All HTTP/2 requests MUST include exactly one valid value for the ":method",
 ":scheme", and ":path" pseudo-header fields, unless they are CONNECT requests" (RFC 9113, 8.3.1). An extended `CONNECT` has all
-of them (RFC 8441, 4). A path is not empty for `http` and `https`. -/
+of them (RFC 8441, 4). What stands in them has the form that its grammar asks for, for one "MUST treat a request or response
+that contains undefined or invalid pseudo-header fields as malformed" (RFC 9113, 8.3): a scheme, and for `http` and `https` a
+host that is not empty (RFC 9110, 4.2.1 and 4.2.2) with its port and a path that is not empty either, with its query. A plain
+`CONNECT` has a host and a port, and nothing else of these: one "that does not conform to these restrictions is malformed" (RFC
+9113, 8.5). The name of a protocol is a token, as in `Upgrade` (RFC 8441, 4). -/
 def Head.parse (isStrict : Bool) (all : Fields) : Except Malformed Head := do
   let (pseudo, others) ← splitFields requestNames true isStrict all
   let value? (name : String) := pseudo.value? name
@@ -485,13 +496,16 @@ def Head.parse (isStrict : Bool) (all : Fields) : Except Malformed Head := do
       value? ":protocol", headers := joinCookies others }
   if !isToken method then throw .pseudo
   if method == "CONNECT".toUTF8 && own.protocol.isNone then
-    if own.scheme.isSome || own.path.isSome || own.authority.isNone then throw .pseudo
+    if own.scheme.isSome || own.path.isSome || !own.authority.any isTunnelTarget then throw .pseudo
   else
     let some scheme := own.scheme | throw .pseudo
     let some path := own.path | throw .pseudo
-    if own.protocol.isSome && method != "CONNECT".toUTF8 then throw .pseudo
+    if (Grammar.Uri.scheme.find scheme).isNone then throw .pseudo
+    if own.protocol.any fun name => method != "CONNECT".toUTF8 || !isToken name then throw .pseudo
     let isAsterisk := path == "*".toUTF8 && method == "OPTIONS".toUTF8
-    if (defaultPort scheme).isSome && !(isAsterisk || path.toList.head? == some 0x2f) then throw .pseudo
+    let isHost (own : Bytes) : Bool := (Authority.parse own).host.size != 0 && (Grammar.Http.Host.find own).isSome
+    if (defaultPort scheme).isSome &&
+      !((isAsterisk || (Grammar.Http1.origin_form.find path).isSome) && own.authority.all isHost) then throw .pseudo
   return own
 
 /-- Whether no field stands there twice whose value is no list (`Http1.isOnceEach`), but for `Cookie`, which can have several
@@ -509,10 +523,8 @@ def Head.isValid (own : Head) (known : Http1.Knowledge := {}) (order : List Stri
   let isWeb := own.scheme.any fun scheme => (defaultPort scheme).isSome
   let isHost (own : Bytes) : Bool := (Authority.parse own).host.size != 0 && (Grammar.Http.Host.find own).isSome
   (Head.parse true (own.fields order)).isOk && isOnceEach known own.headers [] &&
-    own.scheme.all (fun scheme => (Grammar.Uri.scheme.find scheme).isSome) && own.protocol.all isToken &&
-    (if isPlain then own.authority.all fun name => (Grammar.Http1.authority_form.find name).isSome
-      else !isWeb || own.authority.any isHost && own.path.all fun path =>
-        path == "*".toUTF8 || (Grammar.Http1.origin_form.find path).isSome)
+    (isPlain || !isWeb || own.authority.any isHost && own.path.all fun path =>
+      path == "*".toUTF8 || (Grammar.Http1.origin_form.find path).isSome)
 
 /-- The trailers that are sent for these: fields as they may be sent, without a pseudo-header field (RFC 9113, 8.1), by the same
 rules as others (RFC 9113, 8.2.1), each once in the whole message if it is no list, whose fields have the names `said`, and only

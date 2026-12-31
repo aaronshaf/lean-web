@@ -1,0 +1,9 @@
+# Who has sent `close` must not send further requests on that connection (RFC 9112 §9.6).
+
+GET / {Connection: close} "HTTP/1.1 204 No\r\n\r\n"; GET / "HTTP/1.1 204 No\r\n\r\n"
+
+standard:
+response 1.1 204 "No" [] with ""
+node:
+response 1.1 204 "No" [] with "" (kept)
+response 1.1 204 "No" [] with "" (kept)

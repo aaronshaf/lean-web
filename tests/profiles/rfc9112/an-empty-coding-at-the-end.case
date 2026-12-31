@@ -1,0 +1,8 @@
+# A list can have empty items, which nobody counts (RFC 9110 §5.6.1.2).
+
+GET / "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked,\r\n\r\n1\r\nx\r\n0\r\n\r\n" end
+
+standard:
+response 1.1 200 "OK" [Transfer-Encoding: chunked,] with "x"
+node:
+response 1.1 200 "OK" [Transfer-Encoding: chunked,] with "1\r\nx\r\n0\r\n\r\n"

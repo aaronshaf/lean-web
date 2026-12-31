@@ -1,0 +1,9 @@
+# A client that receives PRIORITY_UPDATE must respond with a connection error (RFC 9218 §7.1).
+
+SETTINGS; TYPE_16 0 1 "u=1"; GET /
+
+standard:
+the connection fails with PROTOCOL_ERROR
+node:
+1: open
+the connection goes on

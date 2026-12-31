@@ -1,0 +1,8 @@
+# No text says what to do with an answer to a PING that nobody has sent (RFC 9113 §6.7).
+
+SETTINGS; PING+ACK 0 "12345678"
+
+standard:
+the connection goes on
+node:
+the connection fails with INTERNAL_ERROR

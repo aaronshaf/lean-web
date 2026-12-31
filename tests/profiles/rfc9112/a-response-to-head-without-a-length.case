@@ -1,0 +1,9 @@
+# A response to HEAD has no content and says itself where it ends, so the connection persists (RFC 9112 §6.3, §9.3).
+
+HEAD / "HTTP/1.1 200 OK\r\n\r\n"; GET / "HTTP/1.1 204 No\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [] with "" (kept)
+response 1.1 204 "No" [] with "" (kept)
+node:
+response 1.1 200 "OK" [] with ""

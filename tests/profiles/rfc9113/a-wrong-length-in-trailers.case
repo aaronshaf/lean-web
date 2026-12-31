@@ -1,0 +1,10 @@
+# Trailers say nothing of the length of a message (RFC 9110 §6.5.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS 1 {:status: 200}; DATA 1 "a"; HEADERS+END_HEADERS+END_STREAM 1 {content-length: 5}
+
+standard:
+1: final [:status: 200], trailers [content-length: 5], "a", done
+the connection goes on
+node:
+1: final [:status: 200], "a", reset with PROTOCOL_ERROR
+the connection goes on

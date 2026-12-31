@@ -530,6 +530,7 @@ Where the texts that `subprojects/net/` follows (spec 069) leave a client a choi
 | Where | What the text says | What browsers do | Here |
 |---|---|---|---|
 | RFC 9000 §12.4, a type of a frame in more bytes than it needs | “An endpoint MAY treat the receipt of a frame type that uses a longer encoding than necessary as a connection error of type PROTOCOL_VIOLATION.” | ? | No frame has such a type, so its packet is refused. None is written |
+| RFC 9112 §2.2, a line of a chunk that ends with LF alone | A recipient may take a single LF for the end of the start line and of a field line. Nothing says that of the line with the size of a chunk, or of the one behind its bytes (§7.1) | ? (Node's client refuses all of them) | It is the same choice for all lines (`Net.Http1.Reader`), and a line may end so when nobody says otherwise |
 
 ## WebGPU Shading Language
 

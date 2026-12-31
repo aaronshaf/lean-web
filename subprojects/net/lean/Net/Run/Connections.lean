@@ -1,0 +1,332 @@
+import Net.Http.Http2Connection
+import Net.Profile.Node
+import Net.Run.Read
+import Net.Run.Values
+
+/-!
+# Connections of HTTP/1.1 and HTTP/2, asked line by line
+
+It is the client's end of a connection, and whoever asks carries its bytes. `ask` is one of these, with bytes in hexadecimal
+digits:
+
+- `http1` begins a connection of HTTP/1.1. `reader` has what it does with bytes that are no HTTP, by the names of
+  `Net.Http1.Reader`, or `profile` is `node`. `server` is the version that the server is known to have, `[1, 1]`, without which
+  no request goes out in chunks (RFC 9112, 6.1); `honorsKeepAlive`, `pipelines` and `isAfterLoss` can be there.
+- `http2` begins one of HTTP/2 with its `settings`, `[<number>, <value>]`, or those that go with the choices, and with
+  `choices`, by the names of `Net.Http2.Choices`, or with the `profile` `node`.
+- `request` sends one: `method`, `uri` and `fields`; then its `content`, or `parts` of it with `trailers`, in HTTP/1.1, whose
+  `habit` says how it wants its connections, and `isProxied` that it goes to a proxy. In HTTP/2 `hasContent` says that more
+  comes, `protocol` is that of an extended CONNECT, `isWebSocket` that this is one, `indexing` and `huffman` say how its fields
+  are written, and `priority` is that of RFC 7540, `[<exclusive>, <stream>, <weight>]`. `isServer` says that the request is for
+  the server and not for one of its resources.
+- `receive` has `bytes` of the server, `end` says that its side is over, and `isBroken` that it broke off.
+- `wait` says how many milliseconds, `time`, have gone by since a request of HTTP/1.1 whose content waits for `100 Continue`,
+  which its `waits` said; a client waits for `most` of them.
+- In HTTP/2 there are `data` for a `stream` with `isEnd` and `padding`, `trailers`, `room` for a stream or for the whole
+  connection, `cancel` with a `code`, `closeTunnel` and `breakTunnel`, `prioritize` with a `value`, `ping`, `settings`, `leave`,
+  `calm` and `timeout`.
+
+The answer has the bytes for the server, `out`, the `events`, and what can go on: `canSend` or `canOpen`. For responses of
+HTTP/1.1 `left` has the transfer codings that are still to be taken off, and a request comes back as the `message` that it is.
+-/
+
+namespace Net.Run
+
+open Protocol (Json)
+open Net.Http
+
+/-- A connection, and what else it was told. -/
+inductive Http where
+  | one (own : Http1.Connection) (pipelines : Bool)
+  /-- With the bytes that are no whole frame. -/
+  | two (own : Http2.Stack) (bytes : Bytes)
+
+/-- What comes back for a request. -/
+def said (out : Bytes) (events : List Json) (more : List (String × Json) := []) : Json :=
+  .obj ([("out", .ofHex out), ("events", .arr events)] ++ more)
+
+def event (what : String) (more : List (String × Json) := []) : Json := .obj (("is", .str what) :: more)
+
+/-- A request that cannot be sent now, or never. -/
+def refused (why : String) : Json := said .empty [event why]
+
+/-! ## HTTP/1.1 -/
+
+def reader (r : Json) : Except String Http1.Reader := do
+  let own : Http1.Reader := {}
+  let r ← r.getD "reader" some (.obj [])
+  r.only ["takesLf", "rejectsBareCr", "takesAnySpace", "rejectsSpaceBeforeFields", "rejectsSpaceBeforeColon",
+    "rejectsBadValues",
+    "isStrictLength", "rejectsBothLengths", "rejectsCodingParameters", "line", "fields"]
+  return {
+    takesLf := ← flag r "takesLf" own.takesLf, rejectsBareCr := ← flag r "rejectsBareCr" own.rejectsBareCr
+    takesAnySpace := ← flag r "takesAnySpace" own.takesAnySpace
+    rejectsSpaceBeforeFields := ← flag r "rejectsSpaceBeforeFields" own.rejectsSpaceBeforeFields
+    rejectsSpaceBeforeColon := ← flag r "rejectsSpaceBeforeColon" own.rejectsSpaceBeforeColon
+    rejectsBadValues := ← flag r "rejectsBadValues" own.rejectsBadValues
+    isStrictLength := ← flag r "isStrictLength" own.isStrictLength
+    rejectsBothLengths := ← flag r "rejectsBothLengths" own.rejectsBothLengths
+    rejectsCodingParameters := ← flag r "rejectsCodingParameters" own.rejectsCodingParameters
+    line := ← r.getD "line" Json.nat? own.line, fields := ← r.getD "fields" Json.nat? own.fields }
+
+def headOf (own : Http1.Head) : List (String × Json) :=
+  let known : List Version := [{ major := 1, minor := 0 }, { major := 1, minor := 1 }]
+  [("status", ofNat own.status), ("reason", .ofBytes own.reason), ("fields", ofFields own.headers),
+    ("version", .ofBytes (Http1.writeVersion own.version)),
+    ("readAs", ofOption (.ofBytes ∘ Http1.writeVersion) (Version.processed known own.version))]
+
+def eventOf1 : Http1.Event → Json
+  | .interim head => event "interim" (headOf head)
+  | .final head => event "final" (headOf head)
+  | .content bytes => event "content" [("bytes", .ofHex bytes)]
+  | .response own => event "response" [("response", ofResponse own),
+      ("codings", .arr ((contentCodings own.headers).map .ofBytes))]
+  | .tunnel head bytes => event "tunnel" (headOf head ++ [("bytes", .ofHex bytes)])
+  | .switched head bytes => event "switched" (headOf head ++ [("bytes", .ofHex bytes)])
+  | .failed why => event "failed" [("why", named why)]
+  | .unanswered own => event "unanswered" [("method", .ofBytes own.method),
+      ("canRetry", .bool (Http1.canRetry own.method false false))]
+
+/-- What a client does with the connection behind these events: with a response that comes while it still sends, `isSending`,
+and with the end of the other side. -/
+def actsOf (events : List Http1.Event) (isSending isSecured : Bool) : List Http1.Act :=
+  events.flatMap fun
+    | .interim head | .final head | .tunnel head _ | .switched head _ => if isSending then Http1.whileSending head isSecured
+        else []
+    | .failed _ => Http1.closing isSecured false
+    | .content _ | .response _ | .unanswered _ => []
+
+/-- The transfer codings that each response still has, the last one first (`leftCodings`): chunks are gone. The first one is for
+the first request that waited. -/
+def codingsOf (own : Http1.Connection) (events : List Http1.Event) : List Json :=
+  let heads := events.filterMap fun
+    | .response own =>
+      some ({ version := own.version, status := own.status, reason := own.reason, headers := own.headers } : Http1.Head)
+    | _ => none
+  (heads.zip own.waiting).map fun (head, waiting) => match Http1.lengthOf own.reader waiting.method head with
+    | .ok length => .arr ((Http1.leftCodings head length).map fun one => .ofBytes one.name)
+    | .error why => named why
+
+def answer1 (own : Http1.Connection) (pipelines : Bool) (out : Bytes) (events : List Http1.Event) (acts : List Http1.Act := [])
+    (codings : List Json := []) : Json × Option Http :=
+  (said out (events.map eventOf1) ([("canSend", .bool (own.canSend pipelines)), ("isClosed", .bool own.isClosed)] ++
+    (if acts.isEmpty then [] else [("acts", .arr (acts.map named))]) ++
+    if codings.isEmpty then [] else [("left", .arr codings)]), some (.one own pipelines))
+
+/-- What a request says of its connection. -/
+def habit (r : Json) : Except String Http1.Habit := do
+  if (← r.getD "habit" some .null) == .str "node" then return Node.habit
+  let r ← r.getD "habit" some (.obj [])
+  return { persists := ← flag r "persists" true, asksToKeepAlive := ← flag r "asksToKeepAlive"
+           alwaysSaysKeepAlive := ← flag r "alwaysSaysKeepAlive" }
+
+/-- What a client knows of fields that no text here defines. -/
+def knowledge (r : Json) : Except String Http1.Knowledge :=
+  return { trailers := ← strings r "mayTrail", lists := ← strings r "lists" }
+
+def request1 (r : Json) (own : Http1.Connection) (pipelines : Bool) : Except String (Json × Option Http) := do
+  let method ← bytes r "method"
+  let uri ← uri r "uri"
+  let isProxied ← flag r "isProxied"
+  let known ← knowledge r
+  let content ← bytes? r "content"
+  let parts ← r.getD "parts" (fun own => (own.arr?.bind (·.mapM Json.bytes?)).map some) none
+  let trailers ← fields r "trailers"
+  let codings := (← strings r "codings").map String.toUTF8
+  let body : Option Http1.Sending := (parts.map (.parts · trailers codings)).orElse fun _ => content.map .known
+  -- A content that waits for `100 Continue` says so.
+  let headers := (← fields r) ++ expects (content.orElse fun _ => parts.map (join .empty)) (← flag r "waits")
+  match targetFor method uri isProxied (← flag r "isServer") with
+  | none => return (refused "noTarget", some (.one own pipelines))
+  | some target =>
+    let asked : Http1.Asked := { method, target, host := hostOf uri, fields := headers, body }
+    let asked := asked.withHabit (← habit r) own.server isProxied
+    if !asked.isValid own.server known then return (refused "isRefused", some (.one own pipelines))
+    if !own.canSend pipelines then return (refused "notNow", some (.one own pipelines))
+    let message := asked.message
+    let (after, out) := own.send asked
+    let (said, after) := answer1 after pipelines out []
+    let shown := Json.obj [("method", .ofBytes message.method), ("target", .ofBytes message.target),
+      ("version", .ofBytes (Http1.writeVersion message.version)), ("fields", ofFields message.headers),
+      ("content", ofOption .ofBytes message.content), ("trailers", ofFields message.trailers)]
+    return (match said with | .obj all => .obj (all ++ [("message", shown)]) | other => other, after)
+
+def ask1 (r : Json) (own : Http1.Connection) (pipelines : Bool) (ask : String) : Except String (Json × Option Http) := do
+  match ask with
+  | "request" => request1 r own pipelines
+  | "receive" =>
+    let isSending ← flag r "isSending"
+    let (after, out, events) := own.answered (← r.get "bytes" Json.hex?)
+    return answer1 after pipelines out events (actsOf events isSending (← flag r "isSecured")) (codingsOf own events)
+  | "wait" =>
+    let behavior : Behavior := { waitsForContinue := ← r.getD "most" Json.nat? ({} : Behavior).waitsForContinue }
+    let (after, out) := if sendsNow behavior false (← r.get "time" Json.nat?) then own.release else (own, .empty)
+    return answer1 after pipelines out []
+  | "end" =>
+    let (after, events) := own.ended (if ← flag r "isBroken" then .broken else .orderly)
+    return answer1 after pipelines .empty events (Http1.whenEnded (← flag r "isSecured")) (codingsOf own events)
+  | other => throw s!"HTTP/1.1 has no `{other}`"
+
+/-! ## HTTP/2 -/
+
+def choices (r : Json) : Except String Http2.Choices := do
+  let own : Http2.Choices := {}
+  let r ← r.getD "choices" some (.obj [])
+  r.only ["isStrict", "checksPadding", "takesPushes", "mostReserved", "leastRoom", "mostIdle", "mostBlock", "endsForStreams",
+    "detectsLate"]
+  return { own with
+    isStrict := ← flag r "isStrict" own.isStrict, checksPadding := ← flag r "checksPadding" own.checksPadding
+    takesPushes := ← flag r "takesPushes" own.takesPushes, mostReserved := ← r.getD "mostReserved" Json.nat? own.mostReserved
+    leastRoom := ← r.getD "leastRoom" Json.nat? own.leastRoom, mostIdle := ← r.getD "mostIdle" Json.nat? own.mostIdle
+    mostBlock := ← r.getD "mostBlock" Json.nat? own.mostBlock, endsForStreams := ← flag r "endsForStreams" own.endsForStreams
+    detectsLate := ← flag r "detectsLate" own.detectsLate }
+
+def settings (r : Json) : Except String (List Http2.Setting) :=
+  r.getD "settings" (fun own => own.arr?.bind (·.mapM fun
+    | .arr [.num (.ofNat identifier), .num (.ofNat value)] => some { identifier, value }
+    | _ => none)) []
+
+def headOf2 (own : Http2.Head) : Json :=
+  .obj [("method", .ofBytes own.method), ("scheme", ofOption .ofBytes own.scheme),
+    ("authority", ofOption .ofBytes own.authority),
+    ("path", ofOption .ofBytes own.path), ("protocol", ofOption .ofBytes own.protocol), ("fields", ofFields own.headers)]
+
+def eventOf2 : Http2.Event → Json
+  | .part id (.interim status headers) => event "interim" [("stream", ofNat id), ("status", ofNat status),
+      ("fields", ofFields headers)]
+  | .part id (.final status headers) => event "response" [("stream", ofNat id), ("status", ofNat status),
+      ("fields", ofFields headers)]
+  | .part id (.content bytes) => event "data" [("stream", ofNat id), ("bytes", .ofHex bytes)]
+  | .part id (.trailers fields) => event "trailers" [("stream", ofNat id), ("fields", ofFields fields)]
+  | .done id => event "done" [("stream", ofNat id)]
+  | .reset id code canRetry => event "reset" [("stream", ofNat id), ("code", ofNat code), ("canRetry", .bool canRetry)]
+  | .promised id on request => event "promised" [("stream", ofNat id), ("on", ofNat on), ("request", headOf2 request)]
+  | .failed code => event "failed" [("code", ofNat code)]
+  | .leaving code => event "leaving" [("code", ofNat code)]
+  | .pong data => event "pong" [("bytes", .ofHex data)]
+  | .room => event "room"
+  | .unread id size => event "unread" [("stream", ofOption ofNat id), ("size", ofNat size)]
+
+def answer2 (stack : Http2.Stack) (rest : Bytes) (frames : List Http2.Frame) (events : List Http2.Event)
+    (first : Bytes := .empty) (more : List (String × Json) := []) : Json × Option Http :=
+  let own := stack.own
+  let out := first ++ (Http2.writeFrames frames).getD .empty
+  -- What a stream is at, by its number.
+  let streams := own.streams.map fun one => Json.arr [ofNat one.id, named one.state, ofNat (own.room one.id)]
+  (said out (events.map eventOf2) ([("isClosed", .bool own.isClosed), ("isDone", .bool own.isDone), ("next", ofNat own.next),
+    ("streams", .arr streams)] ++ more), some (.two stack rest))
+
+def priority? (r : Json) : Except String (Option (Bool × Nat × Nat)) :=
+  r.getD "priority" (fun
+    | .arr [.bool isExclusive, .num (.ofNat on), .num (.ofNat weight)] => some (some (isExclusive, on, weight))
+    | _ => none) none
+
+/-- How the fields of a block are written: by an encoder of `Net.Run.pick`. -/
+def picked (r : Json) (own : Http2.Connection) (fields : Fields) : Except String (List Hpack.Representation) := do
+  let indexing ← match r.field? "indexing" with
+    | none => pure Hpack.Indexing.incremental
+    | some _ => oneOf indexings r "indexing"
+  -- The sizes that are owed come in front, and count for the table.
+  let table := own.encoderSizes.foldl (·.resize ·) own.encoder
+  return pickAll table indexing (← flag r "huffman" true) fields
+
+def request2 (r : Json) (stack : Http2.Stack) (rest : Bytes) : Except String (Json × Option Http) := do
+  let own := stack.own
+  let method ← bytes r "method"
+  let uri ← uri r "uri"
+  let headers ← fields r
+  let isProxied ← flag r "isProxied"
+  let head ← if ← flag r "isWebSocket" then pure (Http2.webSocketThrough isProxied uri headers)
+    else pure (Http2.Head.of method uri (← flag r "isServer") headers (← bytes? r "protocol"))
+  let hasContent ← flag r "hasContent"
+  match head with
+  | none => return (refused "noTarget", some (.two stack rest))
+  | some head =>
+    let known ← knowledge r
+    if !head.isValid known then return (refused "isRefused", some (.two stack rest))
+    if !own.canOpen head then return (refused "notNow", some (.two stack rest))
+    let picked ← picked r own (Http2.splitCookies head.fields)
+    match own.request head hasContent picked (priority := ← priority? r) (known := known) with
+    | none => return (refused "isRefused", some (.two stack rest))
+    | some (after, id, frames) =>
+      let more := [("stream", ofNat id), ("mayBeEarly", .bool (Http2.mayBeEarly head hasContent)),
+        ("promised", ofOption ofNat (own.promisedFor? head))]
+      return answer2 { stack with own := after } rest frames [] (more := more)
+
+/-- What a server may answer for: any address, or only those whose authority is one of `hosts`. -/
+def authority (r : Json) : Except String (Http2.Head → Bool) := do
+  match r.field? "hosts" with
+  | none => return fun _ => true
+  | some _ =>
+    let hosts ← strings r "hosts"
+    return fun head => head.authority.any fun own => hosts.any (·.toUTF8 == own)
+
+def ask2 (r : Json) (stack : Http2.Stack) (rest : Bytes) (ask : String) : Except String (Json × Option Http) := do
+  let own := stack.own
+  let id := r.getD "stream" Json.nat? 0
+  let sent (after : Option (Http2.Connection × List Http2.Frame)) : Json × Option Http := match after with
+    | some (after, frames) => answer2 { stack with own := after } rest frames []
+    | none => (refused "notNow", some (.two stack rest))
+  let outcome : Http2.Outcome → Json × Option Http := fun (after, frames, events) =>
+    answer2 { stack with own := after } rest frames events
+  match ask with
+  | "request" => request2 r stack rest
+  | "receive" =>
+    let ((after, frames, events), rest) := stack.received (← authority r) (rest ++ (← r.get "bytes" Json.hex?))
+    return answer2 after rest frames events
+  | "data" =>
+    return sent (own.sendData (← id) ((← bytes? r "content").getD .empty) (← flag r "isEnd") (← nat? r "padding"))
+  | "trailers" =>
+    let known ← knowledge r
+    let fields ← fields r
+    let written := ((own.stream? (← id)).bind fun stream => Http2.trailers? known stream.said fields).getD []
+    return sent (own.sendTrailers (← id) known fields (← picked r own written))
+  | "room" => return sent (own.giveRoom (← nat? r "stream") (← nat r "size"))
+  | "cancel" =>
+    let code ← nat? r "code"
+    return sent (some (code.elim (own.cancel (← id)) (own.abort (← id))))
+  | "closeTunnel" => return sent (own.closeTunnel (← id))
+  | "breakTunnel" => return sent (some (own.breakTunnel (← id) (← flag r "isWebSocket")))
+  | "prioritize" =>
+    let value ← bytes r "value"
+    return sent (do return (own, ← own.prioritize (← id.toOption) (← Priority.parse [value])))
+  | "ping" => match own.ping (← r.get "bytes" Json.hex?) with
+    | some frame => return answer2 stack.pinged rest [frame] []
+    | none => return sent none
+  | "settings" => return sent (own.changeSettings (← settings r))
+  | "leave" => return sent (some own.leave)
+  | "calm" => return sent (some (own.calm (← nat r "size"), []))
+  | "timeout" => return outcome own.settingsTimeout
+  | "end" => let (after, events) := own.ended; return answer2 { stack with own := after } .empty [] events
+  | other => throw s!"HTTP/2 has no `{other}`"
+
+/-! ## Both -/
+
+/-- The answer to a request, and the connection behind it. `none` when it is for no connection. -/
+def askHttp (own : Option Http) (r : Json) : Except String (Option (Json × Option Http)) := do
+  match ← r.get "ask" Json.str?, own with
+  | "http1", _ =>
+    let version : Option Version ← r.getD "server" (fun
+      | .arr [.num (.ofNat major), .num (.ofNat minor)] => some (some { major, minor })
+      | _ => none) none
+    let own : Http1.Connection := {
+      honorsKeepAlive := ← flag r "honorsKeepAlive" true, isAfterLoss := ← flag r "isAfterLoss", server := { version } }
+    let begun ← match ← r.getD "profile" Json.str? "" with
+      | "" => pure { own with reader := ← reader r }
+      | "node" => pure { own with reader := Node.reader, departs := Node.departures }
+      | other => throw s!"no profile `{other}`"
+    return some (answer1 begun (← flag r "pipelines") .empty [])
+  | "http2", _ =>
+    let (choices, departs) ← match ← r.getD "profile" Json.str? "" with
+      | "" => pure (← choices r, {})
+      | "node" => pure (Node.choices, Node.departures2)
+      | other => throw s!"no profile `{other}`"
+    let settings ← if (r.field? "settings").isNone then pure choices.settings else settings r
+    match Http2.Connection.start choices settings with
+    | some (own, first) => return some (answer2 { own, departs } .empty [] [] first)
+    | none => return some (refused "noSettings", none)
+  | ask, some (.one own pipelines) => some <$> ask1 r own pipelines ask
+  | ask, some (.two stack rest) => some <$> ask2 r stack rest ask
+  | _, none => return none
+
+end Net.Run

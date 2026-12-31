@@ -1,4 +1,5 @@
 import Net.Gen.Grammar.Http1
+import Net.Http.Departures
 import Net.Http.Negotiate
 import Net.Http.Uri
 
@@ -78,9 +79,10 @@ where
         | _ => if reader.takesLf then .done now.reverse more else go n (b :: now) more
       else go n (b :: now) more
 
-/-- A line without a CR in it, or an error (RFC 9112, 2.2). -/
+/-- A line without a CR in it, or an error (RFC 9112, 2.2). An LF that has not ended it is one in any case. -/
 def withoutCr (reader : Reader) (own : List UInt8) : Option (List UInt8) :=
-  if own.contains 0x0d then
+  if own.contains 0x0a then none
+  else if own.contains 0x0d then
     if reader.rejectsBareCr then none else some (own.map fun b => if b == 0x0d then 0x20 else b)
   else some own
 
@@ -232,11 +234,14 @@ def hexadecimal? (own : List UInt8) : Option Nat :=
 /-- The size of a chunk from its line. What stands behind the size, `;` and extensions, is left out: "A recipient MUST ignore
 unrecognized chunk extensions" (RFC 9112, 7.1.1), and none is known here. White space can stand before the `;`, for it can be
 there and means nothing. -/
-def chunkSize (reader : Reader) (own : List UInt8) : Option Nat := do
+def chunkSize (reader : Reader) (departs : Departures) (own : List UInt8) : Option Nat := do
   let own ← withoutCr reader own
   let (digits, rest) := own.span fun b => (hexValue? b).isSome
   guard ((rest.dropWhile isBlank).head?.all (· == 0x3b))
-  hexadecimal? digits
+  let size ← hexadecimal? digits
+  guard (departs.mostLength.all (size ≤ ·))
+  if departs.checksExtensions then guard (departs.mostExtensions.all ((← extensions? rest) ≤ ·))
+  return size
 
 /-- Where the reading of chunks is. -/
 inductive Chunks where
@@ -249,44 +254,60 @@ inductive Chunks where
   /-- Behind the last chunk, in the trailers. -/
   | trailers
   | done
+  /-- At a fault. What came before it was right, however the bytes were cut on their way. -/
+  | wrong (why : Error)
 deriving DecidableEq, Repr
+
+/-- What a stack does not take in a head or a trailer section that could be read (`Departures`), from its fields and its
+bytes. -/
+def Departures.refusedFields? (departs : Departures) (isTrailers : Bool) (own : Fields) (bytes : List UInt8) : Option Error :=
+  if departs.mostHead.any (· ≤ sizeOfHead isTrailers bytes) then some .tooLong
+  else if departs.refusesFolds && hasFold bytes || departs.refusesControls && !own.all (·.value.toList.all isOfValue) then
+    some .field
+  else if departs.refusesNoCoding && (own.values "Transfer-Encoding").any (·.isEmpty) then some .coding
+  else none
 
 /-- What the bytes that are there give of a body in chunks: the content, where the reading is then, the trailers, and the bytes
 that nobody has read yet (RFC 9112, 7.1.3): "The chunked transfer coding is complete when a chunk with a chunk-size of zero is
 received, possibly followed by a trailer section, and finally terminated by an empty line" (RFC 9112, 7.1). -/
-def chunks (reader : Reader) : (fuel : Nat) → Chunks → (content : List (List UInt8)) → List UInt8 →
-    Except Error (Chunks × List (List UInt8) × Fields × List UInt8)
-  | 0, at_, content, bytes => .ok (at_, content, [], bytes)
+def chunks (reader : Reader) (departs : Departures) : (fuel : Nat) → Chunks → (content : List (List UInt8)) → List UInt8 →
+    Chunks × List (List UInt8) × Fields × List UInt8
+  | 0, at_, content, bytes => (at_, content, [], bytes)
   | fuel + 1, at_, content, bytes =>
+    let failed (why : Error) := (Chunks.wrong why, content, [], bytes)
     match at_ with
-    | .done => .ok (.done, content, [], bytes)
+    | .done => (.done, content, [], bytes)
+    | .wrong why => failed why
     | .size =>
       match line reader bytes with
-      | .more => .ok (.size, content, [], bytes)
-      | .wrong why => .error why
+      | .more => (.size, content, [], bytes)
+      | .wrong why => failed why
       | .done own rest =>
-        match chunkSize reader own with
-        | none => .error .chunk
-        | some 0 => chunks reader fuel .trailers content rest
-        | some size => chunks reader fuel (.data size) content rest
+        match chunkSize reader departs own with
+        | none => failed .chunk
+        | some 0 => chunks reader departs fuel .trailers content rest
+        | some size => chunks reader departs fuel (.data size) content rest
     | .data left =>
-      if bytes.isEmpty then .ok (.data left, content, [], [])
+      if bytes.isEmpty then (.data left, content, [], [])
       else
         let own := bytes.take left
-        if own.length < left then .ok (.data (left - own.length), content ++ [own], [], [])
-        else chunks reader fuel .behind (content ++ [own]) (bytes.drop left)
+        if own.length < left then (.data (left - own.length), content ++ [own], [], [])
+        else chunks reader departs fuel .behind (content ++ [own]) (bytes.drop left)
     | .behind =>
       match line reader (bytes.take 2) with
       | .done [] _ => match line reader bytes with
-        | .done _ rest => chunks reader fuel .size content rest
-        | _ => .error .chunk
-      | .more => if bytes.length < 2 then .ok (.behind, content, [], bytes) else .error .chunk
-      | _ => .error .chunk
+        | .done _ rest => chunks reader departs fuel .size content rest
+        | _ => failed .chunk
+      | .more => if bytes.length < 2 then (.behind, content, [], bytes) else failed .chunk
+      | _ => failed .chunk
     | .trailers =>
       match fields reader bytes with
-      | .more => .ok (.trailers, content, [], bytes)
-      | .wrong why => .error why
-      | .done trailers rest => .ok (.done, content, trailers, rest)
+      | .more => (.trailers, content, [], bytes)
+      | .wrong why => failed why
+      | .done trailers rest => match departs.refusedFields? true trailers (bytes.take (bytes.length - rest.length)) with
+        | some why => failed why
+        | none => if departs.checksAllLengths && trailers.has "Content-Length" then failed .length
+            else (.done, content, trailers, rest)
 
 /-- One chunk: its size as digits of sixteen, and its bytes (RFC 9112, 7.1). There is none of no bytes but the last one. -/
 def writeChunk (own : Bytes) : Bytes :=
@@ -383,27 +404,67 @@ deriving DecidableEq, Repr
 
 /-- The bytes of a body that are there, and those behind it: "it is read as a stream until an amount of octets equal to the
 message body length is read or the connection is closed" (RFC 9112, 2.2). -/
-def Reading.take (reader : Reader) (own : Reading) (bytes : List UInt8) : Except Error (Reading × List UInt8) :=
+def Reading.take (reader : Reader) (departs : Departures) (own : Reading) (bytes : List UInt8) : Reading × List UInt8 :=
   match own.body with
-  | .done => .ok (own, bytes)
-  | .untilClose => .ok ({ own with content := own.content ++ ⟨bytes.toArray⟩ }, [])
+  | .done => (own, bytes)
+  | .untilClose => ({ own with content := own.content ++ ⟨bytes.toArray⟩ }, [])
   | .exactly left =>
     let part := bytes.take left
     let left := left - part.length
-    .ok ({ own with content := own.content ++ ⟨part.toArray⟩, body := if left = 0 then .done else .exactly left },
+    ({ own with content := own.content ++ ⟨part.toArray⟩, body := if left = 0 then .done else .exactly left },
       bytes.drop part.length)
-  | .chunked at_ => do
-    let (at_, content, trailers, rest) ← chunks reader (2 * bytes.length + 4) at_ [] bytes
+  | .chunked at_ =>
+    let (at_, content, trailers, rest) := chunks reader departs (2 * bytes.length + 4) at_ [] bytes
     let body := if at_ = .done then Body.done else .chunked at_
-    return ({ own with content := own.content ++ ⟨content.flatten.toArray⟩, trailers, body }, rest)
+    ({ own with content := own.content ++ ⟨content.flatten.toArray⟩, trailers, body }, rest)
+
+/-- A head as a stack goes by it to find the length and what becomes of the connection (`Departures`): of version 1.1 in any
+case, with `Connection` for `Proxy-Connection`, and with lists that have no quotes and no parameters, where `'` is a coding that
+nobody knows. -/
+def Departures.seen (departs : Departures) (own : Head) : Head :=
+  let plain (value : List UInt8) : List UInt8 :=
+    if departs.splitsAnywhere then value.map fun b => if b == 0x22 || b == 0x3b then 0x27 else b else value
+  let close := "close".toUTF8.toList
+  let option (own : List UInt8) : List UInt8 :=
+    let own := own.dropWhile isBlank
+    if (own.take 5).map lowerByte == close && (own[5]?).any isBlank then close else own
+  let one (own : Field) : Field :=
+    let own := if departs.takesProxyConnection && sameName own.name "Proxy-Connection".toUTF8 then
+        { own with name := "Connection".toUTF8 } else own
+    if sameName own.name "Connection".toUTF8 then
+      let options := (plain own.value.toList).splitOn 0x2c
+      { own with value := ⟨([0x2c].intercalate (if departs.closesLoosely then options.map option else options)).toArray⟩ }
+    else if sameName own.name "Transfer-Encoding".toUTF8 then
+      let value := plain own.value.toList
+      { own with value := ⟨(if departs.countsEmptyCoding && value.getLast? == some 0x2c then value ++ [0x27]
+        else value).toArray⟩ }
+    else own
+  let headers : Fields := own.headers.map one
+  { own with headers, version := if departs.readsOldChunks then { major := 1, minor := 1 } else own.version }
+
+/-- How long the body of a response is for a stack, or what it does not take in its head; `bytes` are those of the head. -/
+def Departures.length (departs : Departures) (reader : Reader) (method : Bytes) (own : Head) (bytes : List UInt8) :
+    Except Error Length := do
+  if !departs.versions.all (·.contains own.version) then throw .version
+  if let some why := departs.refusedFields? false own.headers bytes then throw why
+  let seen := departs.seen own
+  let isCounted : Length → Bool
+    | .exactly n => departs.mostLength.all (n ≤ ·)
+    | _ => true
+  -- As it is behind `GET`, with content.
+  let whole := lengthOf reader "GET".toUTF8 { seen with status := 200 }
+  if departs.checksAllLengths then
+    if !isCounted (← whole) then throw .length
+  let length ← lengthOf reader method seen
+  if isCounted length then return length else throw .length
 
 /-- The beginning of a response, with the bytes behind its head. -/
-def begin (reader : Reader) (method : Bytes) (bytes : List UInt8) : Step Reading :=
+def begin (reader : Reader) (method : Bytes) (bytes : List UInt8) (departs : Departures := {}) : Step Reading :=
   match head reader bytes with
   | .more => .more
   | .wrong why => .wrong why
   | .done own rest =>
-    match lengthOf reader method own with
+    match departs.length reader method own (bytes.take (bytes.length - rest.length)) with
     | .error why => .wrong why
     | .ok length =>
       let body := match length with
@@ -411,7 +472,9 @@ def begin (reader : Reader) (method : Bytes) (bytes : List UInt8) : Step Reading
         | .exactly n => .exactly n
         | .chunked => .chunked .size
         | .untilClose => .untilClose
-      .done { head := own, length, body, isTunnel := length = .tunnel } rest
+      let own := { own with headers := own.headers.take (departs.mostFields.getD own.headers.length) }
+      .done { head := own, length, body, isTunnel := length = .tunnel || departs.alwaysTunnels &&
+        method == "CONNECT".toUTF8 } rest
 
 /-- How the connection under a response ended. -/
 inductive Ending where
@@ -572,16 +635,39 @@ def Asked.isValid (own : Asked) (server : Server) (known : Knowledge := {}) : Bo
   own.body.all (·.isValid known server) &&
     (own.body.isNone || !(own.method == "TRACE".toUTF8 || own.method == "CONNECT".toUTF8))
 
-/-- The bytes of a request (RFC 9112, 2.1 and 3): "A request-line begins with a method token, followed by a single space (SP),
-the request-target, and another single space (SP), and ends with the protocol version". No white space stands before the first
-field, and nothing behind the body: "An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF" (RFC 9112,
-2.2). -/
+/-- The bytes of a request before its content (RFC 9112, 2.1 and 3): "A request-line begins with a method token, followed by a
+single space (SP), the request-target, and another single space (SP), and ends with the protocol version". No white space stands
+before the first field. -/
+def Asked.writeHead (own : Asked) : Bytes :=
+  own.method ++ " ".toUTF8 ++ own.target.write ++ " HTTP/1.1\r\n".toUTF8 ++ writeFields own.headers ++ "\r\n".toUTF8
+
+/-- Those of its content, in chunks where it is sent so (RFC 9112, 6 and 7.1). -/
+def Asked.writeContent (own : Asked) : Bytes :=
+  match own.body with
+  | some (.known content) => content
+  | some (.parts parts trailers _) => writeChunks parts trailers
+  | none => .empty
+
+/-- All of them, and nothing behind the body: "An HTTP/1.1 user agent MUST NOT preface or follow a request with an extra CRLF"
+(RFC 9112, 2.2). -/
 def Asked.write (own : Asked) : Bytes :=
-  own.method ++ " ".toUTF8 ++ own.target.write ++ " HTTP/1.1\r\n".toUTF8 ++ writeFields own.headers ++ "\r\n".toUTF8 ++
-    match own.body with
-    | some (.known content) => content
-    | some (.parts parts trailers _) => writeChunks parts trailers
-    | none => .empty
+  own.writeHead ++ own.writeContent
+
+/-- The content that waits for a `100 Continue`: "A client that will wait for a 100 (Continue) response before sending the
+request content MUST send an Expect header field containing a 100-continue expectation" (RFC 9110, 10.1.1), and one that sends
+it waits. -/
+def Asked.held (own : Asked) : Option Bytes :=
+  if own.fields.names? "Expect" "100-continue" && own.writeContent.size != 0 then some own.writeContent else none
+
+/-- The message that a request is, whatever way it goes: its method, its target and its version, its fields, its content as "a
+stream of octets sent after the header section" (RFC 9110, 6.4), and its trailers (RFC 9110, 6). -/
+def Asked.message (own : Asked) : Request :=
+  let (content, trailers) := match own.body with
+    | some (.known content) => (some content, [])
+    | some (.parts parts trailers _) => (some (join .empty parts), trailers)
+    | none => (none, [])
+  { method := own.method, target := own.target.write, version := { major := 1, minor := 1 }, headers := own.headers, content,
+    trailers }
 
 /-! ## The connection -/
 
@@ -631,14 +717,27 @@ def persists (honorsKeepAlive : Bool) (own : Head) (length : Length) : Bool :=
   else if 1 < own.version.major || own.version.major = 1 && 1 ≤ own.version.minor then true
   else honorsKeepAlive && options.contains "keep-alive".toUTF8
 
+/-- Whether a connection goes on behind a response to a method, by the text (`persists`) or as a stack has it (`Departures`). -/
+def Departures.persists (departs : Departures) (reader : Reader) (honorsKeepAlive : Bool) (method : Bytes) (own : Head)
+    (length : Length) : Bool :=
+  let seen := departs.seen own
+  let own := { seen with version := own.version }
+  let goesOnBehindGet := match lengthOf reader "GET".toUTF8 seen with
+    | .ok .untilClose => false
+    | _ => true
+  if departs.closesBehindHead && method == "HEAD".toUTF8 && !goesOnBehindGet then false
+  else if departs.prefersKeepAlive && (own.version.major = 0 || own.version.minor = 0) then
+    length != .untilClose && length != .tunnel && (connectionOptions own.headers).contains "keep-alive".toUTF8
+  else Http1.persists honorsKeepAlive own length
+
 /-- A request that waits for its response. -/
 structure Waiting where
   method : Bytes
   /-- Whether it said that this is the last one: "Connection: close as a request header field indicates that this is the last
   request that the client will send on this connection" (RFC 9112, 9.6). -/
   isLast : Bool := false
-  /-- Whether its content waits for a `100 Continue` (RFC 9110, 10.1.1). -/
-  isHeld : Bool := false
+  /-- Its content, while that waits for a `100 Continue` (RFC 9110, 10.1.1): the head has gone out, and this has not. -/
+  held : Option Bytes := none
 deriving DecidableEq, Repr
 
 /-- A connection of a client: "A client that has more than one outstanding request on a connection MUST maintain a list of
@@ -646,6 +745,8 @@ outstanding requests in the order sent and MUST associate each received response
 outstanding request that has not yet received a final (non-1xx) response" (RFC 9112, 9.2). -/
 structure Connection where
   reader : Reader := {}
+  /-- What the stack does otherwise. -/
+  departs : Departures := {}
   honorsKeepAlive : Bool := true
   waiting : List Waiting := []
   /-- What its responses have said of the server. -/
@@ -659,14 +760,24 @@ structure Connection where
   reading : Option Reading := none
   /-- No request can be sent any more. -/
   isClosing : Bool := false
+  /-- The final response to the first request that waits is the last one on the connection: an interim one before it has said
+  so, or the content of the request has not gone out and never will. -/
+  closesBehind : Bool := false
   isClosed : Bool := false
+  /-- Nothing that still comes is read, though a request waits (`Departures.endsBehindInterim`). -/
+  isDeaf : Bool := false
 deriving DecidableEq, Repr
 
 /-- What a client sees on a connection. -/
 inductive Event where
   /-- An interim response, for the first request that waits. -/
   | interim (head : Head)
-  /-- A final one. -/
+  /-- The beginning of a final one, as soon as it is there: "it is read as a stream" (RFC 9112, 2.2), and nobody has to wait for
+  its end. -/
+  | final (head : Head)
+  /-- More of its content, without the chunks around it. -/
+  | content (bytes : Bytes)
+  /-- Its end, with all of it. -/
   | response (own : Response)
   /-- The connection is a tunnel; the bytes behind the response are those of the server that it leads to (RFC 9110, 9.3.6). -/
   | tunnel (head : Head) (bytes : Bytes)
@@ -684,9 +795,10 @@ deriving DecidableEq, Repr
 or receives an HTTP/1.0 response without a "keep-alive" connection option" (RFC 9112, 9.3), which is known as soon as the fields
 of the response are there. While others wait, only a client that sends several at once can, which "SHOULD NOT pipeline requests
 after a non-idempotent method, until the final response status code for that method has been received" (RFC 9112, 9.3.2), and
-does not begin with that on a connection that comes after one that was lost. -/
+does not begin with that on a connection that comes after one that was lost. None goes out while the content of the one before
+it waits: it would stand in the middle of that request. -/
 def Connection.canSend (own : Connection) (pipelines : Bool) : Bool :=
-  !own.isClosing && !own.isClosed && (own.waiting.isEmpty && own.reading.isNone ||
+  !own.isClosing && !own.isClosed && own.waiting.all (·.held.isNone) && (own.waiting.isEmpty && own.reading.isNone ||
     pipelines && !own.isAfterLoss && own.waiting.all fun waiting => isIdempotent waiting.method)
 
 /-- The requests that nobody answers any more. -/
@@ -699,9 +811,18 @@ def Connection.over (own : Connection) : Connection :=
 
 /-- With a request more. -/
 def Connection.sent (own : Connection) (asked : Asked) : Connection :=
-  let isLast := (connectionOptions asked.fields).contains "close".toUTF8
-  let isHeld := asked.fields.names? "Expect" "100-continue"
-  { own with waiting := own.waiting ++ [{ method := asked.method, isLast, isHeld }], isClosing := own.isClosing || isLast }
+  let isLast := (connectionOptions asked.fields).contains "close".toUTF8 && !own.departs.forgetsClose
+  { own with waiting := own.waiting ++ [{ method := asked.method, isLast, held := asked.held }]
+             isClosing := own.isClosing || isLast }
+
+/-- A request goes out: the connection, and the bytes, without a content that waits (`Connection.answered`). -/
+def Connection.send (own : Connection) (asked : Asked) : Connection × Bytes :=
+  (own.sent asked, if asked.held.isSome then asked.writeHead else asked.write)
+
+/-- Whether the connection goes on behind a response to the first request that waits. -/
+def Connection.goesOn (own : Connection) (first : Waiting) (reading : Reading) : Bool :=
+  !first.isLast && !own.closesBehind &&
+    own.departs.persists own.reader own.honorsKeepAlive first.method reading.head reading.length
 
 /-- What the bytes that are there say. "If a client receives data on a connection that doesn't have outstanding requests, the
 client MUST NOT consider that data to be a valid response; the client SHOULD close the connection, since message delimitation is
@@ -715,46 +836,97 @@ def Connection.read : (fuel : Nat) → Connection → Connection × List Event
         if own.bytes.all fun b => b == 0x0d || b == 0x0a then ({ own with bytes := [] }, [])
         else (own.over, [.failed .statusLine])
       | none, first :: _ =>
-        match begin own.reader first.method own.bytes with
+        let isEnd (b : UInt8) := b == 0x0d || b == 0x0a
+        let bytes := if own.departs.skipsLinesBefore then own.bytes.dropWhile isEnd else own.bytes
+        if own.isDeaf then
+          if bytes.isEmpty then ({ own with bytes }, []) else (own.over, .failed .statusLine :: lost (own.waiting.drop 1))
+        else match begin own.reader first.method bytes own.departs with
         | .more => (own, [])
         | .wrong why => (own.over, .failed why :: lost (own.waiting.drop 1))
         | .done reading rest =>
-          let own := { own with server.version := some reading.head.version, isAfterLoss := false }
-          if reading.head.status = 101 then
-            ({ own with bytes := [], waiting := [], isClosing := true },
-              .switched reading.head ⟨rest.toArray⟩ :: lost (own.waiting.drop 1))
-          else if isInterim reading.head.status then
-            let (own, events) := Connection.read fuel { own with bytes := rest }
-            (own, .interim reading.head :: events)
-          else if reading.isTunnel then
+          let version := if own.departs.forgetsVersion then own.server.version else some reading.head.version
+          let own := { own with server.version := version, isAfterLoss := false }
+          let status := reading.head.status
+          let isSwitched := status = 101 && (!own.departs.needsUpgrade || !(reading.head.headers.members "Upgrade").isEmpty &&
+            (connectionOptions reading.head.headers).contains "upgrade".toUTF8)
+          if reading.isTunnel then
             ({ own with bytes := [], waiting := [], isClosing := true },
               .tunnel reading.head ⟨rest.toArray⟩ :: lost (own.waiting.drop 1))
+          else if isSwitched then
+            ({ own with bytes := [], waiting := [], isClosing := true },
+              .switched reading.head ⟨rest.toArray⟩ :: lost (own.waiting.drop 1))
+          else if isInterim status && status != 101 then
+            -- The final response still comes, but "[a] client that receives a "close" connection option MUST cease sending
+            -- requests on that connection" (RFC 9112, 9.6), whatever response has it, and none goes out behind one of HTTP/1.0
+            -- without `keep-alive` either (RFC 9112, 9.3).
+            let isLast := !own.departs.persists own.reader own.honorsKeepAlive first.method reading.head reading.length
+            let (own, events) := Connection.read fuel { own with
+              bytes := rest, isDeaf := own.departs.endsBehindInterim && isLast
+              isClosing := own.isClosing || isLast, closesBehind := own.closesBehind || isLast }
+            (own, .interim reading.head :: events)
           else
             -- "A client that receives a "close" connection option MUST cease sending requests on that connection" (RFC 9112,
             -- 9.6): from here on, and not only when its body has come.
-            let goesOn := persists own.honorsKeepAlive reading.head reading.length && !first.isLast
-            Connection.read fuel { own with bytes := rest, reading := some reading, isClosing := own.isClosing || !goesOn }
-      | some reading, first :: more =>
-        match reading.take own.reader own.bytes with
-        | .error why => (own.over, .failed why :: lost more)
-        | .ok (reading, rest) =>
-          if reading.body = .done then
-            -- "if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be
-            -- processed by the server" (RFC 9112, 9.6).
-            let goesOn := persists own.honorsKeepAlive reading.head reading.length && !first.isLast
-            let (own, events) :=
-              if !goesOn then (own.over, lost more)
-              else
-                let own := { own with bytes := rest, reading := none, waiting := more }
-                if more.isEmpty && rest.isEmpty then (own, []) else Connection.read fuel own
-            (own, .response (reading.response true) :: events)
-          else ({ own with bytes := rest, reading := some reading }, [])
+            let (own, events) := Connection.read fuel { own with
+              bytes := if status = 101 then [] else rest, reading := some reading
+              isClosing := own.isClosing || !own.goesOn first reading }
+            (own, .final reading.head :: events)
+      | some before, first :: more =>
+        let (reading, rest) := before.take own.reader own.departs own.bytes
+        let part := reading.content.extract before.content.size reading.content.size
+        let parts := if part.size = 0 then [] else [Event.content part]
+        match reading.body with
+        | .chunked (.wrong why) => (own.over, parts ++ .failed why :: lost more)
+        | .done =>
+          -- "if additional pipelined requests had been sent on the connection, the client SHOULD NOT assume that they will be
+          -- processed by the server" (RFC 9112, 9.6).
+          let (own, events) :=
+            if !own.goesOn first reading then (own.over, lost more)
+            else
+              let own := { own with bytes := rest, reading := none, waiting := more }
+              if more.isEmpty && rest.isEmpty then (own, []) else Connection.read fuel own
+          (own, parts ++ .response (reading.response true) :: events)
+        | _ => ({ own with bytes := rest, reading := some reading }, parts)
       | some _, [] => (own, [])
 
 /-- With more bytes from the server. -/
 def Connection.received (own : Connection) (bytes : Bytes) : Connection × List Event :=
-  let own := { own with bytes := own.bytes ++ bytes.toList }
-  own.read (own.bytes.length + 4)
+  if own.departs.endsWhenIdle && own.waiting.isEmpty && !own.isClosing && bytes.size != 0 then (own.over, [.failed .statusLine])
+  else
+    let own := { own with bytes := own.bytes ++ bytes.toList }
+    own.read (own.bytes.length + 4)
+
+/-- What becomes of a content that waits, which is that of the last one of `count` requests, by the events: it goes out, `true`,
+behind a `100 Continue` for its request, and it does not, `false`, when the final response is there before. A `100 Continue` is
+for the first request that has no final response yet (RFC 9112, 9.2). -/
+def isReleased (count : Nat) (events : List Event) : Option Bool :=
+  (events.foldl (fun (left, found) event => match found, event with
+    | some _, _ => (left, found)
+    | none, .response _ => (left - 1, none)
+    | none, .interim head => (left, if left = 1 && head.status = 100 then some true else none)
+    | none, .switched .. => (left, some true)
+    | none, .final _ | none, .tunnel .. => (left, if left = 1 then some false else none)
+    | none, _ => (left, none)) (count, none)).2
+
+/-- The connection without a content that waits, and that content: it goes out when the server lets it, or when the client has
+waited as long as it does (`Http.sendsNow`). -/
+def Connection.release (own : Connection) : Connection × Bytes :=
+  ({ own with waiting := own.waiting.map ({ · with held := none }) }, (own.waiting.findSome? (·.held)).getD .empty)
+
+/-- With more bytes from the server, the bytes that go out behind them, and the events. Behind a `100 Continue` that is the
+content that waits. With another protocol it goes out too, and only then what the application says: "A client cannot begin using
+an upgraded protocol on the connection until it has completely sent the request message" (RFC 9110, 7.8). With a final response
+it does not go out any more, for that is what waiting is for: a server can "respond with an error message […] before the client
+starts filling the pipes with an unnecessary data transfer" (RFC 9110, 10.1.1). Then the request is never whole, no other one
+can stand behind it, and the connection ends with this response. -/
+def Connection.answered (own : Connection) (bytes : Bytes) : Connection × Bytes × List Event :=
+  let (after, events) := own.received bytes
+  match own.waiting.findSome? (·.held), isReleased own.waiting.length events with
+  | some content, some true => (after.release.1, content, events)
+  | some _, some false =>
+    let after := { after.release.1 with isClosing := true, closesBehind := true }
+    (if after.waiting.isEmpty then after.over else after, .empty, events)
+  | _, _ => (after, .empty, events)
 
 /-- With the end of the connection: the response that is being read ends there or is not whole, and the requests behind it have
 no answer. -/

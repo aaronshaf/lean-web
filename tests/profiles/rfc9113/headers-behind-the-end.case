@@ -1,0 +1,10 @@
+# HEADERS on a stream that has ended are an error of that stream (RFC 9113 §5.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200}
+
+standard:
+1: final [:status: 200], done
+the connection fails with STREAM_CLOSED
+node:
+1: final [:status: 200], done
+the connection goes on

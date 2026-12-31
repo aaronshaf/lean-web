@@ -10,6 +10,7 @@ structure Block where
   bytes : String
   table : List (Nat × String × String)
   size : Nat
+deriving Repr
 
 /-- (RFC 7541, C.2.1)
 ```

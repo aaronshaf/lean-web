@@ -1,0 +1,8 @@
+# A user agent has to replace a folded line by spaces (RFC 9112 §5.2).
+
+GET / "HTTP/1.1 200 OK\r\nA: b\r\n c\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.1 200 "OK" [A: b c; Content-Length: 1] with "a" (kept)
+node:
+failed

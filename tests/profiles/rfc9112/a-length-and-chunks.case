@@ -1,0 +1,8 @@
+# A message with a length and a coding is read by its coding, or an error (RFC 9112 §6.3).
+
+GET / "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n1\r\nx\r\n0\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [Content-Length: 5; Transfer-Encoding: chunked] with "x" (kept)
+node:
+failed

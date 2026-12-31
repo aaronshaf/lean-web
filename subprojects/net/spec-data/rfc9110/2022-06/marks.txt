@@ -1510,7 +1510,7 @@
   A sender of Upgrade MUST also send an "Upgrade" connection option in the
 7.8/24 out what a server does is a choice
   A server that receives an Upgrade header field in an HTTP/1.0 request
-7.8/25 Net.Http1.Connection.sent
+7.8/25 Net.Http1.Connection.answered
   A client cannot begin using an upgraded protocol on the connection until
 7.8/26 out what a server does is a choice
   If a server receives both an Upgrade and an Expect header field with the

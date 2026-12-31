@@ -239,7 +239,7 @@ def andThen (first : Outcome) (next : Connection → Outcome) : Outcome :=
   if own.isClosed then first
   else let (own, more, others) := next own; (own, frames ++ more, events ++ others)
 
-/-- The peer has sent the last frame of a stream: "a frame with the END_STREAM flag set, which causes the stream to transition
+/-- The peer has sent the last frame of a stream: "a frame with an END_STREAM flag set, which causes the stream to transition
 into one of the "half-closed" states", or closes it (RFC 9113, 5.1). A message that ends too early is malformed (RFC 9113,
 8.1.1). -/
 def Connection.endInbound (own : Connection) (id : Nat) : Outcome :=
@@ -269,7 +269,8 @@ def listSize (fields : Fields) : Nat :=
   (fields.map Hpack.sizeOf).sum
 
 /-- The head or the trailers of a message, from the peer. "A client can discard responses that it cannot process. The field
-block MUST be processed to ensure a consistent connection state" (RFC 9113, 10.5.1). -/
+block MUST be processed to ensure a consistent connection state" (RFC 9113, 10.5.1). When the message ends with them and may not
+end there, nobody gets them: "Clients MUST NOT accept a malformed response" (RFC 9113, 8.1.1). -/
 def Connection.takeFields (own : Connection) (id : Nat) (fields : Fields) (isEnd : Bool) : Outcome :=
   match own.stream? id with
   | none => (own, [], [])
@@ -282,6 +283,7 @@ def Connection.takeFields (own : Connection) (id : Nat) (fields : Fields) (isEnd
     else match stream.inbound.fields own.choices.isStrict fields isEnd with
       | .error _ => own.reset id ErrorCode.PROTOCOL_ERROR
       | .ok (inbound, part) =>
+        if isEnd && !inbound.canEnd then own.reset id ErrorCode.PROTOCOL_ERROR else
         let own := own.update { stream with inbound, state := (stream.state.after .receiveHeaders).getD stream.state }
         andThen (own, [], [.part id part]) fun own => if isEnd then own.endInbound id else (own, [], [])
 
@@ -535,9 +537,11 @@ def Connection.refuse (own : Connection) (why : Failure) (start : FrameStart) : 
 
 /-- What a client does with a frame that the state of its stream does not allow. What it does to the connection stays: data
 count for its window, and a field block for the table, for one "needs to reassemble field blocks and perform decompression even
-if the frames are to be discarded" (RFC 9113, 4.3). -/
+if the frames are to be discarded" (RFC 9113, 4.3). A CONTINUATION here goes on with no block, which is an error PROTOCOL_ERROR
+of the connection on every stream (RFC 9113, 6.10). -/
 def Connection.misplaced (isAuthoritative : Head → Bool) (own : Connection) (why : Failure) (frame : Frame) : Outcome :=
   match why, frame with
+  | _, .continuation _ => own.fail ErrorCode.PROTOCOL_ERROR
   | .connection code, _ => own.fail code
   | .stream _ _, .data frame => andThen (own.countData frame.payload) (·.failed why)
   | .stream _ _, .headers _ => andThen (own.act isAuthoritative true frame) (·.failed why)
@@ -622,6 +626,12 @@ def Connection.start (choices : Choices) (settings : List Setting) : Option (Con
   let .ok now := ({} : Settings).applyAll false settings | none
   let frame ← writeFrames [.settings { setting := settings }]
   return ({ choices, sent := [now], settingsSent := 1 }, preface ++ frame)
+
+/-- The settings that a client says when nobody gives it others: no pushes (RFC 9113, 6.5.2), or as many at once as one is
+advised to allow (`advisedStreams`). -/
+def Choices.settings (own : Choices) : List Setting :=
+  if own.takesPushes then [{ identifier := SettingId.MAX_CONCURRENT_STREAMS, value := advisedStreams }]
+  else [{ identifier := SettingId.ENABLE_PUSH, value := 0 }]
 
 /-- New settings of ours, which count when they are acknowledged. A smaller window than before does not stop what is on its way:
 "the receiver MUST be prepared to receive data that exceeds this window size, since the sender might send data that exceeds the

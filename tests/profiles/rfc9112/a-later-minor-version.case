@@ -1,0 +1,8 @@
+# A later minor version than one knows is read as the last one that one does (RFC 9110 §6.2).
+
+GET / "HTTP/1.2 200 OK\r\nContent-Length: 1\r\n\r\na"
+
+standard:
+response 1.2 200 "OK" [Content-Length: 1] with "a" (kept)
+node:
+failed

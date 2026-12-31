@@ -1820,9 +1820,9 @@
   If there are multiple Cookie header fields after decompression, these
 8.2.3/6 head
   Therefore, the following two lists of Cookie header fields are
-8.2.3/7 Net.Test.Http2.cookies_of_rfc9113
+8.2.3/7 Net.Http2.joinCookies, Net.Http2.splitCookies
   cookie: a=b; c=d; e=f
-8.2.3/8 Net.Test.Http2.cookies_of_rfc9113
+8.2.3/8 Net.Http2.joinCookies, Net.Http2.splitCookies
   cookie: a=b cookie: c=d cookie: e=f
 8.3/1 Net.Http2.isPseudo
   HTTP/2 uses special pseudo-header fields beginning with a ':' character
@@ -2110,19 +2110,19 @@
   An HTTP GET request includes control data and a request header with no
 8.8.1/2 reader
   The HEADERS frame in the following has both the END_HEADERS and
-8.8.1/3 Net.Test.Http2.requests_of_rfc9113
+8.8.1/3 Net.Http2.Head.of, Net.Http2.Connection.request
   GET /resource HTTP/1.1 HEADERS Host: example.org ==> + END_STREAM Accept:
 8.8.2/1 reader
   Similarly, a response that includes only control data and a response
-8.8.2/2 Net.Test.Http2.responses_of_rfc9113
+8.8.2/2 Net.Http2.readResponse
   HTTP/1.1 304 Not Modified HEADERS ETag: "xyzzy" ==> + END_STREAM Expires:
 8.8.3/1 reader
   An HTTP POST request that includes control data and a request header with
-8.8.3/2 Net.Test.Http2.requests_of_rfc9113
+8.8.3/2 Net.Http2.Head.of, Net.Http2.Connection.request
   POST /resource HTTP/1.1 HEADERS Host: example.org ==> - END_STREAM
-8.8.3/3 Net.Test.Http2.requests_of_rfc9113
+8.8.3/3 Net.Http2.blockFrames
   CONTINUATION + END_HEADERS content-type = image/jpeg host = example.org
-8.8.3/4 Net.Test.Http2.requests_of_rfc9113
+8.8.3/4 Net.Http2.Connection.sendData
   DATA + END_STREAM {binary data}
 8.8.3/5 reader
   Note that data contributing to any given field line could be spread
@@ -2130,9 +2130,9 @@
   The allocation of field lines to frames in this example is illustrative
 8.8.4/1 reader
   A response that includes control data and a response header with message
-8.8.4/2 Net.Test.Http2.responses_of_rfc9113
+8.8.4/2 Net.Http2.readResponse
   HTTP/1.1 200 OK HEADERS Content-Type: image/jpeg ==> - END_STREAM
-8.8.4/3 Net.Test.Http2.responses_of_rfc9113
+8.8.4/3 Net.Http2.Connection.takeData
   DATA + END_STREAM {binary data}
 8.8.5/1 reader
   An informational response using a 1xx status code other than 101 is
@@ -2142,11 +2142,11 @@
   The HEADERS frame starting the field block that comprises the trailer
 8.8.5/4 reader
   The following example includes both a 100 (Continue) status code, which
-8.8.5/5 Net.Test.Http2.responses_of_rfc9113
+8.8.5/5 Net.Http2.readResponse
   HTTP/1.1 100 Continue HEADERS Extension-Field: bar ==> - END_STREAM +
-8.8.5/6 Net.Test.Http2.responses_of_rfc9113
+8.8.5/6 Net.Http2.readResponse
   HTTP/1.1 200 OK HEADERS Content-Type: image/jpeg ==> - END_STREAM
-8.8.5/7 Net.Test.Http2.responses_of_rfc9113
+8.8.5/7 Net.Http2.readTrailers
   HEADERS + END_STREAM + END_HEADERS foo = bar
 9/1 reader
   This section outlines attributes of HTTP that improve interoperability,
@@ -2196,7 +2196,7 @@
   The general TLS usage guidance in [TLSBCP] SHOULD be followed, with some
 9.2/3 Net.Http2.serverName?
   The TLS implementation MUST support the Server Name Indication (SNI)
-9.2/4 Net.Http2.serverName?
+9.2/4 Net.Http2.serverName?, Net.Http.Reference.of
   If the server is identified by a domain name [DNS-TERMS], clients MUST
 9.2/5 reader
   Requirements for deployments of HTTP/2 that negotiate TLS 1.3 [TLS13] are

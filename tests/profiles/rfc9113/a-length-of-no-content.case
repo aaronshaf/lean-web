@@ -1,0 +1,10 @@
+# A server must not send a length with a 204 (RFC 9110 §8.6), and no text says what a client does with it.
+
+SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 204, content-length: 0}
+
+standard:
+1: final [:status: 204; content-length: 0], done
+the connection goes on
+node:
+1: final [:status: 204], done
+the connection goes on

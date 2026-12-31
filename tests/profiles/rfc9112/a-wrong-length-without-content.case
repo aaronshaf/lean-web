@@ -1,0 +1,8 @@
+# A response without content ends with its fields, whatever they say of a length (RFC 9112 §6.3).
+
+HEAD / "HTTP/1.1 200 OK\r\nContent-Length: x\r\n\r\n"
+
+standard:
+response 1.1 200 "OK" [Content-Length: x] with "" (kept)
+node:
+failed

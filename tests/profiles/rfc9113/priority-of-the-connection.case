@@ -1,0 +1,9 @@
+# PRIORITY on stream 0 is a connection error (RFC 9113 §6.3).
+
+SETTINGS; PRIORITY 0 1 0x0f; GET /
+
+standard:
+the connection fails with PROTOCOL_ERROR
+node:
+1: open
+the connection goes on

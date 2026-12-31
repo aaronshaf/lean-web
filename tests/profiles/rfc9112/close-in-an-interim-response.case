@@ -1,0 +1,8 @@
+# The final response comes behind any number of interim ones (RFC 9110 §15.2), and `close` in any response ends the requests on the connection (RFC 9112 §9.3 and §9.6).
+
+GET / "HTTP/1.1 103 Early\r\nConnection: close\r\n\r\nHTTP/1.1 204 No\r\n\r\n"
+
+standard:
+interim 1.1 103 "Early" [Connection: close]; response 1.1 204 "No" [] with ""
+node:
+interim 1.1 103 "Early" [Connection: close]; failed

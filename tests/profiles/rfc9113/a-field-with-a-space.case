@@ -1,0 +1,10 @@
+# A field whose name has a space in it makes the message malformed (RFC 9113 §8.2.1).
+
+SETTINGS; GET /; HEADERS+END_HEADERS+END_STREAM 1 {:status: 200, x y: a, b: c}
+
+standard:
+1: reset with PROTOCOL_ERROR
+the connection goes on
+node:
+1: final [:status: 200; b: c], done
+the connection goes on

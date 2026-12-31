@@ -1,0 +1,10 @@
+# A code that one does not know may be treated like INTERNAL_ERROR (RFC 9113 §7).
+
+SETTINGS; GET /; RST_STREAM 1 99
+
+standard:
+1: reset with INTERNAL_ERROR
+the connection goes on
+node:
+1: reset with the code 99
+the connection goes on
