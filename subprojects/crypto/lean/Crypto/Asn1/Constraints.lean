@@ -272,7 +272,7 @@ def permits (spec : Spec) (fuel : Nat) (around : Around) (type : Form) (own : Va
       -- What comes before a constraint is its parent (X.680, 3.8.69).
       let parent := { type with constraints := type.constraints.take i }
       -- One that needs a parameter of the abstract syntax takes no value away (X.683, 10.3 and 10.4).
-      if isOpen 64 scope (by_.written 64) then return before
+      if isOpen spec.fuel scope (by_.written spec.fuel) then return before
       match constraint with
       | .subtype root more =>
         -- `({Set})` on a field of a class is a table, whatever else it could be (X.681, 14.3, sentences 2 and 3).
@@ -708,9 +708,13 @@ def typeInTable (spec : Spec) (fuel : Nat) (around : Around) (type : Form) : Res
     | some (_, .type place type) => some (place, type)
     | _ => none
 
+/-- How many items are the type of an exception identifier, before its colon (X.680, 53.2). -/
+def exceptionType? (own : Written) : Option Nat :=
+  (table.lengths "Type" own).find? fun n => (own[n]?).any (·.item == .sign ":")
+
 /-- What an exception identifier says: a value with its type, a whole number where no type stands there (X.680, 53.2, sentences 3 and 4, and 53.4). -/
 def exceptionValue (spec : Spec) (scope : Scope) (own : Written) : Result Val := do
-  match (table.lengths "Type" own).find? fun n => (own[n]?).any (·.item == .sign ":") with
+  match exceptionType? own with
   | some n =>
     let some type := readType (own.take n) | throw ⟨"53.4", "this is no type"⟩
     valueOf spec spec.fuel scope (← form spec spec.fuel scope type) (own.drop (n + 1))

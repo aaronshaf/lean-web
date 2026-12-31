@@ -282,44 +282,42 @@ def beginsWithWord : List SyntaxToken → String → Bool
   | _, _ => false
 
 /-- Whether an item can be the first one of what a syntax asks for next (X.681, 10.10). -/
-def beginsWith (fields : List ClassField) (token : Token) : (fuel : Nat) → List SyntaxToken → Bool
-  | 0, _ => false
-  | _, [] => false
-  | fuel + 1, .literal text :: _ => token.item == .name text || token.item == .sign text || fuel = 0
-  | _ + 1, .field name :: _ => (fields.find? (·.name == name)).any fun field => table.canBegin field.production token
-  | fuel + 1, .optional own :: more => beginsWith fields token fuel own || beginsWith fields token fuel more
+def beginsWith (fields : List ClassField) (token : Token) : List SyntaxToken → Bool
+  | [] => false
+  | .literal text :: _ => token.item == .name text || token.item == .sign text
+  | .field name :: _ => (fields.find? (·.name == name)).any fun field => table.canBegin field.production token
+  | .optional own :: more => beginsWith fields token own || beginsWith fields token more
 
 /-- What the fields of an object have by the syntax of its class (X.681, 10.4 to 10.10 and 11.6): each word or comma as it is, for each field a
 setting, as long as it can be, and an optional group when the next item can begin it, and only then. A group with a word that is there has a
 setting, too (X.681, 10.12 d). `next` goes on with what is left. -/
-def matchTokens (fields : List ClassField) (words : List String) : (fuel : Nat) → List SyntaxToken → Written →
+def matchTokens (fields : List ClassField) (words : List String) : List SyntaxToken → Written →
     (next : List (String × Written) → Written → Option (List (String × Written))) → Option (List (String × Written))
-  | 0, _, _, _ => none
-  | _, [], own, next => next [] own
-  | fuel + 1, .literal text :: more, own, next => match own with
-    | token :: rest => if token.item == .name text || token.item == .sign text then matchTokens fields words fuel more rest next else none
+  | [], own, next => next [] own
+  | .literal text :: more, own, next => match own with
+    | token :: rest => if token.item == .name text || token.item == .sign text then matchTokens fields words more rest next else none
     | [] => none
-  | fuel + 1, .optional group :: more, own, next =>
+  | .optional group :: more, own, next =>
     -- A word of the syntax is no setting, so a group that would begin with it as one is not there (X.681, 10.6, sentence 4).
     let isWord := own.head?.any fun token => match token.item with
       | .name text => words.contains text && !beginsWithWord group text
       | _ => false
-    if !isWord && own.head?.any fun token => beginsWith fields token 32 group then
-      matchTokens fields words fuel group own fun got rest =>
-        if got.isEmpty then none else matchTokens fields words fuel more rest fun others rest => next (got ++ others) rest
-    else matchTokens fields words fuel more own next
-  | fuel + 1, .field name :: more, own, next => do
+    if !isWord && own.head?.any fun token => beginsWith fields token group then
+      matchTokens fields words group own fun got rest =>
+        if got.isEmpty then none else matchTokens fields words more rest fun others rest => next (got ++ others) rest
+    else matchTokens fields words more own next
+  | .field name :: more, own, next => do
     let field ← fields.find? (·.name == name)
     -- A setting takes no word of the syntax as its first item: the word wins (X.681, 10.6, sentence 4).
     if own.head?.any fun token => match token.item with
       | .name text => words.contains text
       | _ => false then none else
     (table.lengths field.production own).findSome? fun n =>
-      if n = 0 then none else matchTokens fields words fuel more (own.drop n) fun others rest => next ((name, own.take n) :: others) rest
+      if n = 0 then none else matchTokens fields words more (own.drop n) fun others rest => next ((name, own.take n) :: others) rest
 
 /-- All of what is written for an object. -/
-def matchSyntax (fields : List ClassField) (fuel : Nat) (syntax_ : List SyntaxToken) (own : Written) : Option (List (String × Written)) :=
-  matchTokens fields (wordsOf syntax_) fuel syntax_ own fun got rest => if rest.isEmpty then some got else none
+def matchSyntax (fields : List ClassField) (syntax_ : List SyntaxToken) (own : Written) : Option (List (String × Written)) :=
+  matchTokens fields (wordsOf syntax_) syntax_ own fun got rest => if rest.isEmpty then some got else none
 
 /-- What stands between commas that no brackets are around. -/
 def commas (own : Written) : List Written :=
@@ -459,8 +457,8 @@ def classFor (spec : Spec) (fuel : Nat) (scope : Scope) (key : String) (own : Cl
   | fuel + 1 => match own with
     -- A field with a parameter behind its name is one of a type or of a class by what that is given (X.683, 8.3, sentence 10).
     | .definition own => return ⟨key, scope, if scope.actual.isEmpty then own else { own with fields := own.fields.map fun field => match field with
-        | .object name link given => if spec.isClassHere? 64 scope link == some false then .value name (.defined link none) false given else field
-        | .objectSet name link given => if spec.isClassHere? 64 scope link == some false then .valueSet name (.defined link none) given else field
+        | .object name link given => if spec.isClassHere? spec.fuel scope link == some false then .value name (.defined link none) false given else field
+        | .objectSet name link given => if spec.isClassHere? spec.fuel scope link == some false then .valueSet name (.defined link none) given else field
         | field => field }⟩
     | .defined name arguments => classNamed spec fuel scope name arguments
 
@@ -511,7 +509,7 @@ def objectOf (spec : Spec) (fuel : Nat) (scope : Scope) (of : Class) (key : Stri
           -- Each part is a field with its setting (X.681, 11.4, sentence 3, and 11.5).
           if settings.length != (commas body).length then throw ⟨"X.681, 11.5", "a part is no field with a setting"⟩
           pure settings
-        | some syntax_ => match matchSyntax of.own.fields (body.length + 256) syntax_ body with
+        | some syntax_ => match matchSyntax of.own.fields syntax_ body with
           | some own => pure own
           | none => throw ⟨"X.681, 11.6", s!"this is not the syntax of `{of.key}`"⟩
       -- A field that can be left out is left out when it gets what another object does not have (X.681, 15.13).
@@ -536,7 +534,7 @@ def objectOf (spec : Spec) (fuel : Nat) (scope : Scope) (of : Class) (key : Stri
       if let some field := of.own.fields.find? fun field => field.isMandatory && (settings.lookup field.name).isNone then
         throw ⟨"X.681, 11.5", s!"`&{field.name}` has nothing"⟩
       if !(twice (settings.map (·.1))).isEmpty then throw ⟨"X.681, 11.5", "a field stands there twice"⟩
-      return { key := if key.isEmpty then " ".intercalate (namesHere spec 64 scope own) else key, of, settings }
+      return { key := if key.isEmpty then " ".intercalate (namesHere spec spec.fuel scope own) else key, of, settings }
     else match splitFields own with
       | (own, []) =>
         let (name, arguments) := referenceOf own

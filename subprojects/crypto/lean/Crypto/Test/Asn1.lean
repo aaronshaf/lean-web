@@ -471,6 +471,41 @@ def values_of_their_kind : Bool :=
 
 #guard values_of_their_kind
 
+/-- spec 063 FR8: a module is looked at to its end, however long a set is, however deep a type stands and however far a name leads; and a type wherever it is written: in a
+constraint, as what a parameter is given, as a setting of a class or of an object, and before a value (X.680, 49.7 and 50.10; X.681, 9.8, 10.6, 11.2 and 11.6; X.683, 8.12). -/
+def modules_to_their_end : Bool :=
+  let row (n : Nat) (of : Nat → String) (by_ : String := " ") : String := by_.intercalate ((List.range n).map of)
+  let numbers := row 40 (fun i => toString (i + 10)) " | "
+  let sizes := row 80 (fun i => s!"SIZE ({i + 5})") " | "
+  let deep (first : String) := (List.range 70).foldl (fun own _ => s!"SEQUENCE OF {own}") s!"SEQUENCE \{ a NULL, ..., [[{first}: b NULL ]] }"
+  let given (n : String) := row 12 (fun i => s!"P{i} \{ INTEGER : n } ::= SEQUENCE \{ a P{i + 1} \{ n } }") ++ " P12 { INTEGER : n } ::= SEQUENCE { a INTEGER (1..5) (n) } T ::= P0 { " ++ n ++ " }"
+  let chain (last : String) := "C ::= CLASS { &next C OPTIONAL, &id INTEGER } " ++ row 40 (fun i => s!"o{i} C ::= \{ &next o{i + 1}, &id 1 }") ++ s!" o40 C ::= \{ {last} &id 1 }"
+  let words := row 70 (fun i => s!"&f{i} INTEGER OPTIONAL") ", "
+  let word (i : Nat) := String.ofList ['W', Char.ofNat (65 + i / 26), Char.ofNat (65 + i % 26)]
+  let groups := row 70 (fun i => s!"[{word i} &f{i}]")
+  let links (last : String) := row 20 (fun i => s!"C{i} ::= CLASS \{ &next C{i + 1} }") ++ " C20 ::= CLASS { &T, &n INTEGER } D ::= CLASS { &first C0, &v &first." ++ row 20 (fun _ => "&next") "." ++ last ++ " }"
+  let q := "Q { INTEGER (1..5) : n } ::= INTEGER (0..n) P { T } ::= SEQUENCE { a T } "
+  let canGetMore (body : String) : Option Bool := (specOf [withIn body]).bind fun own => ((own.type? "M" "T").toOption).map (·.isExtensible)
+  canGetMore s!"T ::= OCTET STRING (SIZE (1..2, ...) | {sizes})" == some true && canGetMore s!"T ::= OCTET STRING (SIZE (1..2) | {sizes})" == some false &&
+  isOnBothSides [
+    ("50.10", s!"T ::= INTEGER (5..200) (5 | {numbers})", s!"T ::= INTEGER (5..200) (1 | {numbers})"),
+    ("25.16", s!"T ::= {deep "2"}", s!"T ::= {deep "1"}"),
+    ("50.10", given "3", given "9"),
+    ("X.681, 11.2", chain "", chain "&next o0,"),
+    ("X.681, 10.6", s!"C ::= CLASS \{ {words} } WITH SYNTAX \{ {groups} }", s!"C ::= CLASS \{ {words} } WITH SYNTAX \{ {groups} [TRUE] }"),
+    ("X.681, 11.6", s!"C ::= CLASS \{ {words} } WITH SYNTAX \{ {groups} } o C ::= \{ {word 69} 5 }", s!"C ::= CLASS \{ {words} } WITH SYNTAX \{ {groups} } o C ::= \{ WW 5 }"),
+    ("X.681, 9.8", links ".&T", links ".&n.&T"),
+    ("50.10", "T ::= OCTET STRING (CONTAINING INTEGER (1..5) (3))", "T ::= OCTET STRING (CONTAINING INTEGER (1..5) (9))"),
+    ("49.7", "P { T } ::= SEQUENCE { a T } A ::= P { INTEGER (1 | 2) }", "P { T } ::= SEQUENCE { a T } A ::= P { INTEGER (1 EXCEPT 1) }"),
+    ("X.683, 8.12", q ++ "A ::= P { Q { 3 } }", q ++ "A ::= P { Q { 9 } }"),
+    ("X.683, 8.12", q ++ "a Q { 3 } ::= 3", q ++ "a Q { 9 } ::= 3"),
+    ("49.7", "C ::= CLASS { &t INTEGER (1 | 2) }", "C ::= CLASS { &t INTEGER (1 EXCEPT 1) }"),
+    ("49.7", "C ::= CLASS { &T } o C ::= { &T INTEGER (1 | 2) }", "C ::= CLASS { &T } o C ::= { &T INTEGER (1 EXCEPT 1) }"),
+    ("X.683, 8.6", "C ::= CLASS { &next C OPTIONAL } o { C : x } C ::= { &next x } p C ::= { } q C ::= o { p }",
+      "C ::= CLASS { &next C OPTIONAL } o { C : x } C ::= { &next o { { &next x } } } p C ::= { } q C ::= o { p }")]
+
+#guard modules_to_their_end
+
 /-! ## What the second reading of X.681, X.682 and X.683 found -/
 
 /-- Whether each pair is right on one side and wrong on the other by the rule that it names, in modules with these tags, read with others. -/

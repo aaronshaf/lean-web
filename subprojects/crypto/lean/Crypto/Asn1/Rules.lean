@@ -112,10 +112,9 @@ def Ty.allInside : (fuel : Nat) → Ty → List Ty
 /-- What is wrong with the version numbers of a module: when one addition has one, all are groups with one (X.680, 25.16, sentence 1, and 29.6), and
 in each type they begin at 2 and go up (X.680, 25.16, sentence 2). -/
 def wrongVersions (own : Module) : List Fault :=
-  let types := own.assignments.filterMap fun one => match one.meaning with
-    | .type own => some own
-    | _ => none
-  let all := (types.flatMap (Ty.allInside 64)).flatMap Ty.versions
+  let all := (own.assignments.flatMap fun one => match one.meaning with
+    | .type own => Ty.allInside one.written.length own
+    | _ => []).flatMap Ty.versions
   let isUsed := all.any fun one => one.any (·.isSome)
   if !isUsed then []
   else (if all.any fun one => one.any (·.isNone) then [⟨"25.16", "an addition has no version number and others have one"⟩] else []) ++
@@ -308,7 +307,7 @@ end
 /-- What is wrong with the set of objects of a table: it is one of the class of the field (X.682, 10.4 and 10.15, sentence 2), and has an object or can get one
 (X.681, 15.12, sentence 2). -/
 def wrongTable (spec : Spec) (scope : Scope) (parent : Form) (objects : Written) (rule : String) : List Fault :=
-  if isOpen 64 scope objects then [] else
+  if isOpen spec.fuel scope objects then [] else
   match (do objectsOf spec spec.fuel scope (← parent.classOf spec spec.fuel) objects) with
   | .ok all => if all.all.isEmpty && all.more.isNone then [⟨"X.681, 15.12", "the table is empty and stays so"⟩] else []
   | .error why => if why.isMissing || why.rule != "X.681, 8.2" then [why] else [⟨rule, why.what⟩]
@@ -543,11 +542,11 @@ def wrongConstraint (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (
           | _ => false
         | .union a b | .intersection a b | .except a b => hasTableIn fuel type a || hasTableIn fuel type b
         | _ => false
-    let hasTable : Elements → Bool := hasTableIn 16 parent
+    let hasTable : Elements → Bool := hasTableIn spec.fuel parent
     (match constraint with
     | .subtype root more => wrongElements spec fuel scope parent false root ++
         -- With a constraint inside that is no set of values, there is only that one element (X.680, 51.8.3).
-        (if (more.isSome || !(root matches .component _ | .components ..)) && (root.hasGeneral 32 || hasTable root) then
+        (if (more.isSome || !(root matches .component _ | .components ..)) && (root.hasGeneral spec.fuel || hasTable root) then
           [⟨"51.8.3", "an inner constraint with a table, contents or a comment stands in arithmetic of sets"⟩] else []) ++ (match more with
         | some (some more) => wrongElements spec fuel scope parent false more
         | _ => []) ++
@@ -572,7 +571,7 @@ def wrongConstraint (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (
         | .subtype _ more => more.isSome
         | .user _ => true
         | _ => false
-      let isDummy := (Constraint.written 32 own).any fun token => scope.actual.any (·.1 == token.text)
+      let isDummy := (Constraint.written spec.fuel own).any fun token => scope.actual.any (·.1 == token.text)
       if exception.isSome && !isMarked && !isDummy then [⟨"49.6", "an exception identifier stands where nothing can be added"⟩] else []) ++
     (if parent.builtin == "InstanceOfType" && (constraint matches .user _ | .contents .. | .relation _ (_ :: _)) then
       [⟨"X.682, A.2", "only a table of objects can stand on INSTANCE OF"⟩] else []) ++
@@ -603,7 +602,7 @@ end
 def wrongConstraints (spec : Spec) (own : Form) : List Fault :=
   own.constraints.zipIdx.flatMap fun ((scope, by_), i) =>
     let before := own.constraints.take i
-    wrongConstraint spec 32 scope { own with constraints := before } by_ ++
+    wrongConstraint spec spec.fuel scope { own with constraints := before } by_ ++
       if before.any fun (_, .mk constraint _) => constraint matches .contents .. then
         [⟨"X.682, 11.3", "a constraint stands behind one on contents"⟩] else []
 
@@ -733,8 +732,8 @@ def wrongAt (spec : Spec) (scope : Scope) (around : List Level) (of : Ty) (set :
           -- (X.682, 10.15, sentence 3)
           else if isType then [⟨"X.682, 10.15", s!"`{names}` is a type field, and no value or set of values"⟩]
           else
-            let tables := inner.constraints.filterMap fun (place, by_) => by_.table?.map (namesHere spec 64 place)
-            if tables.contains (namesHere spec 64 scope (inside set)) then []
+            let tables := inner.constraints.filterMap fun (place, by_) => by_.table?.map (namesHere spec spec.fuel place)
+            if tables.contains (namesHere spec spec.fuel scope (inside set)) then []
             else [⟨"X.682, 10.15", s!"`{names}` is not constrained by the same set of objects"⟩]
 
 /-- What is wrong with the references behind `@` in a type as it is written. -/
@@ -767,7 +766,7 @@ def wrongArguments (spec : Spec) (scope : Scope) (module : Module) (own : Assign
               | .ok isIn => if isIn then [] else [⟨"X.683, 8.12", s!"what `{one.name}` is given is no value of its type"⟩]
               | .error why => [why]
           else match readValueSet written with
-            | some (root, more) => wrongConstraint spec 32 scope type (.mk (.subtype root more) none)
+            | some (root, more) => wrongConstraint spec spec.fuel scope type (.mk (.subtype root more) none)
             | none => match (readType written).map (form spec spec.fuel scope) with
               | some (.ok other) => match haveMappings spec spec.fuel other type with
                 | .ok true => if hasOther spec other type then [⟨"C.6.4", s!"what `{one.name}` is given has values that its type has not"⟩] else []
@@ -796,11 +795,39 @@ theorem not_isLegalGovernor_of_wrong {spec : Spec} {module : Module} {own : Assi
   cases same
   exact wrong none
 
-/-- What is wrong with a type where it is written, and with the types inside of it that are written there. A name is a type of its own, which is
-looked at where it is assigned. -/
-def wrongType (spec : Spec) : (fuel : Nat) → Scope → Ty → List Fault
-  | 0, _, _ => []
-  | fuel + 1, scope, own =>
+mutual
+/-- The types that are written in a constraint: a contained one, what bits or octets contain, one that stands alone, and that of an exception identifier (X.680, 51.3.1,
+51.6.1 and 53.2; X.682, 11.1). A bare name is none that is written there. -/
+def Constraint.types : (fuel : Nat) → Constraint → List Ty
+  | 0, _ => []
+  | fuel + 1, .mk constraint exception =>
+    (match constraint with
+      | .subtype root more => root.types fuel ++ match more with
+        | some (some more) => more.types fuel
+        | _ => []
+      | .contents (some type) _ => [type]
+      | _ => []) ++ (exception.bind fun own => (exceptionType? own).bind fun n => readType (own.take n)).toList
+
+def Elements.types : (fuel : Nat) → Elements → List Ty
+  | 0, _ => []
+  | fuel + 1, own => match own with
+    | .includes type => [type]
+    | .one written => match readType written with
+      | some (.defined _ none) | none => []
+      | some type => [type]
+    | .size by_ | .alphabet by_ | .component by_ => by_.types fuel
+    | .components _ all => all.flatMap fun (_, by_, _) => (by_.map (·.types fuel)).getD []
+    | .union a b | .intersection a b | .except a b => a.types fuel ++ b.types fuel
+    | _ => []
+end
+
+/-- What is wrong with a type where it is written, and with the types inside of it that are written there: its parts, those of its constraints, and what a name with
+parameters is given. A name alone is a type of its own, which is looked at where it is assigned. What a name with parameters stands for is looked at once for all that it
+is given, which the state keeps. `path` are the assignments that it came through: where one comes again with more than a parameter, that is wrong by itself and goes on without
+end (X.683, 8.7), so nobody follows it. -/
+def wrongType (spec : Spec) : (fuel : Nat) → (path : List (String × String)) → Scope → Ty → StateM (List String) (List Fault)
+  | 0, _, _, _ => return []
+  | fuel + 1, path, scope, own => do
     let here : List Fault := match form spec spec.fuel scope own with
       | .error why => [why]
       | .ok it =>
@@ -833,7 +860,7 @@ def wrongType (spec : Spec) : (fuel : Nat) → Scope → Ty → List Fault
               -- A table in it whose `@` leads out of it, at any depth, is asked where the value of the sequence is there, which a default alone is not
               -- (X.682, 10.17 and 10.18): the outside stands for what is missing.
               | .ok value => match belongs spec spec.fuel [Around.outside] inner value with
-                | .ok true => (wrongDigits spec 64 scope inner written).head?
+                | .ok true => (wrongDigits spec spec.fuel scope inner written).head?
                 | .ok false => some ⟨"25.12", s!"the default of `{name}` is no value of its type"⟩
                 | .error why => some why
               | .error why => some ⟨"25.12", s!"the default of `{name}` is no value: {why.what}"⟩
@@ -841,14 +868,31 @@ def wrongType (spec : Spec) : (fuel : Nat) → Scope → Ty → List Fault
           | _ => none
       | _ => []
     -- What a name with parameters stands for is looked at with what they are given (X.683, 9.7).
-    let instance_ : List Fault := match own with
+    let instance_ : List Fault ← match own with
       | .defined name (some arguments) => match spec.find? scope name with
-        | some (.assigned module found) => match bind? scope module found (some arguments), found.meaning with
-          | some inside, .type type => wrongArguments spec scope module found arguments ++ wrongType spec (fuel / 2) inside type
-          | _, _ => []
-        | _ => []
+        | some (.assigned module found) => do
+          let (key, place) := (s!"{module.name}.{found.name}{argumentsHere spec scope (some arguments)}", (module.name, found.name))
+          let isGrowing := path.contains place && arguments.any fun written => written.length != 1 && written.any fun token => scope.actual.any (·.1 == token.text)
+          if (← get).contains key || isGrowing then pure [] else
+            modify (key :: ·)
+            match bind? scope module found (some arguments), found.meaning with
+            | some inside, .type type => do
+              let given ← ((found.parameters.getD []).zip arguments).mapM fun (one, written) => match one.governor, readType written with
+                | none, some type => if (classNamed spec spec.fuel scope (referenceOf written).1 (referenceOf written).2).isOk then pure []
+                    else wrongType spec fuel path scope type
+                | _, _ => pure []
+              return wrongArguments spec scope module found arguments ++ given.flatten ++ (← wrongType spec fuel (place :: path) inside type)
+            | _, _ => pure []
+        | _ => pure []
+      | _ => pure []
+    let within := own.inner ++ match own with
+      | .constrained _ by_ => by_.types spec.fuel
       | _ => []
-    here ++ instanceOf ++ tag ++ defaults ++ instance_ ++ own.inner.flatMap (wrongType spec fuel scope)
+    return here ++ instanceOf ++ tag ++ defaults ++ instance_ ++ (← within.mapM (wrongType spec fuel path scope)).flatten
+
+/-- The same for a type that stands in an assignment, whatever that assigns. -/
+def wrongTypeOf (spec : Spec) (scope : Scope) (own : Ty) : List Fault :=
+  (wrongType spec spec.fuel [] scope own).run' []
 
 /-! ## Classes, objects and sets of them -/
 
@@ -884,14 +928,13 @@ abbrev GroupWords := List String
 /-- What is wrong with a class's syntax: a word is none of those with which a setting can begin (X.681, 10.6), each field is there once (X.681, 10.9),
 a group has a field (X.681, 10.12 a), no setting could be one of two fields (X.681, 10.12 b), and what follows a group that begins with a word, or a group in it
 at any depth, is a word other than all theirs (X.681, 10.12 c). -/
-def wrongSyntaxIn (fields : List ClassField) : (fuel : Nat) → (around : GroupWords) → (next : List SyntaxToken) → List SyntaxToken → List Fault
-  | 0, _, _, _ => []
-  | _, _, _, [] => []
-  | fuel + 1, around, next, .literal text :: more =>
-    (if Gen.wordsThatBegin.contains (.name text) then [⟨"X.681, 10.6", s!"`{text}` is no word for a syntax"⟩] else []) ++ wrongSyntaxIn fields fuel around next more
-  | fuel + 1, around, next, .field name :: more =>
-    (if (fields.any (·.name == name)) then [] else [⟨"X.681, 10.9", s!"`&{name}` is no field"⟩]) ++ wrongSyntaxIn fields fuel around next more
-  | fuel + 1, around, next, .optional own :: more =>
+def wrongSyntaxIn (fields : List ClassField) : (around : GroupWords) → (next : List SyntaxToken) → List SyntaxToken → List Fault
+  | _, _, [] => []
+  | around, next, .literal text :: more =>
+    (if Gen.wordsThatBegin.contains (.name text) then [⟨"X.681, 10.6", s!"`{text}` is no word for a syntax"⟩] else []) ++ wrongSyntaxIn fields around next more
+  | around, next, .field name :: more =>
+    (if (fields.any (·.name == name)) then [] else [⟨"X.681, 10.9", s!"`&{name}` is no field"⟩]) ++ wrongSyntaxIn fields around next more
+  | around, next, .optional own :: more =>
     -- What can stand behind this group: what follows it here, and else what follows the groups around it.
     let behind := firstOf fields (more ++ next)
     let starts := firstOf fields own
@@ -905,9 +948,9 @@ def wrongSyntaxIn (fields : List ClassField) : (fuel : Nat) → (around : GroupW
       | (kind, false) :: _ => if behind.any fun (other, isWord) => !isWord && canBeginAlike kind other then
           [⟨"X.681, 10.12 b", "a setting could be one of two fields"⟩] else []
       | [] => []) ++
-    wrongSyntaxIn fields fuel (if starts.head?.any (·.2) then words else around) (more ++ next) own ++ wrongSyntaxIn fields fuel around next more
+    wrongSyntaxIn fields (if starts.head?.any (·.2) then words else around) (more ++ next) own ++ wrongSyntaxIn fields around next more
 
-def wrongSyntax (fields : List ClassField) (own : List SyntaxToken) : List Fault := wrongSyntaxIn fields 64 [] [] own
+def wrongSyntax (fields : List ClassField) (own : List SyntaxToken) : List Fault := wrongSyntaxIn fields [] [] own
 
 /-- Whether links that an object can't be without lead from a class back to one of these (X.681, 9.15). -/
 def needsItsClass (spec : Spec) : (fuel : Nat) → (seen : List String) → Class → Bool
@@ -919,35 +962,46 @@ def needsItsClass (spec : Spec) : (fuel : Nat) → (seen : List String) → Clas
     | _ => false
 
 /-- Whether all links of a path of fields are object fields (X.681, 9.8 and 9.10, sentence 3). -/
-def isObjectPath (spec : Spec) : (fuel : Nat) → Class → List String → Bool
-  | 0, _, _ => true
-  | _, _, [] | _, _, [_] => true
-  | fuel + 1, of, link :: more => match of.field? link with
+def isObjectPath (spec : Spec) : Class → List String → Bool
+  | _, [] | _, [_] => true
+  | of, link :: more => match of.field? link with
     | some (.object _ next _) => match classNamed spec spec.fuel of.scope next none with
-      | .ok other => isObjectPath spec fuel other more
+      | .ok other => isObjectPath spec other more
       | .error _ => true
     | _ => false
 
-/-- Whether an object needs itself: one that it links to, or one of a set that it has, or one of theirs, is the same (X.681, 11.2 and 12.2). `path`
-are the objects on the way here. -/
-def needsItself (spec : Spec) : (fuel : Nat) → (path : List String) → Object → Bool
-  | 0, _, _ => true
-  | fuel + 1, path, own =>
-    path.contains own.key || own.of.own.fields.any fun field => match field, own.setting? field.name with
-      | .object _ link _, some (.written scope written) =>
-        match (do objectOf spec spec.fuel scope (← classNamed spec spec.fuel own.of.scope link none) "" written) with
-        | .ok other => needsItself spec fuel (own.key :: path) other
-        | .error _ => false
-      | .objectSet _ link _, some (.written scope written) =>
-        match (do objectsOf spec spec.fuel scope (← classNamed spec spec.fuel own.of.scope link none) written) with
-        | .ok all => all.all.any (needsItself spec fuel (own.key :: path))
-        | .error _ => false
-      | _, _ => false
+/-- The objects that one needs: those that it links to, and those of the sets that it has. -/
+def Object.needed (spec : Spec) (own : Object) : List Object :=
+  own.of.own.fields.flatMap fun field => match field, own.setting? field.name with
+    | .object _ link _, some (.written scope written) =>
+      (do objectOf spec spec.fuel scope (← classNamed spec spec.fuel own.of.scope link none) "" written).toOption.toList
+    | .objectSet _ link _, some (.written scope written) =>
+      match (do objectsOf spec spec.fuel scope (← classNamed spec spec.fuel own.of.scope link none) written) with
+      | .ok all => all.all
+      | .error _ => []
+    | _, _ => []
+
+/-- The name of an object with parameters, without what it is given; none for any other. -/
+def Object.instance? (own : Object) : Option String :=
+  let name := own.key.toList.takeWhile (· != '{')
+  if name.isEmpty || name.length = own.key.length then none else some (String.ofList name)
+
+/-- Whether an object needs itself: it is one of those that it needs, or that these need, and so on (X.681, 11.2 and 12.2). Each is looked at once. One with parameters that comes
+back with others is as wrong (X.683, 8.6, sentence 3), and would go on without end; so each has the names of those with it that it came through. -/
+def needsItself (spec : Spec) (own : Object) : Bool :=
+  go (spec.fuel * spec.fuel) [] ((own.needed spec).map (own.instance?.toList, ·))
+where
+  go : (fuel : Nat) → (seen : List String) → List (List String × Object) → Bool
+    | 0, _, _ => true
+    | _, _, [] => false
+    | fuel + 1, seen, (through, one) :: more =>
+      one.key == own.key || if seen.contains one.key then go fuel seen more else
+        one.instance?.any through.contains || go fuel (one.key :: seen) ((one.needed spec).map (one.instance?.toList ++ through, ·) ++ more)
 
 /-- What is wrong with a set of values of the type that governs it (X.681, 11.7 c and 11.9). -/
 def wrongValueSet (spec : Spec) (name : String) (scope : Scope) (written : Written) (type : Result Form) : List Fault :=
   match readValueSet written, type with
-  | some (root, more), .ok type => wrongConstraint spec 32 scope type (.mk (.subtype root more) none)
+  | some (root, more), .ok type => wrongConstraint spec spec.fuel scope type (.mk (.subtype root more) none)
   | none, .ok _ => [⟨"X.681, 11.7", s!"`&{name}` has no set of values"⟩]
   | _, .error why => [why]
 
@@ -962,12 +1016,11 @@ def wrongObjectIn (spec : Spec) (fuel : Nat) (path : List String) (own : Object)
   match fuel with
   | 0 => []
   | fuel + 1 =>
-    if path.contains own.key then [] else
-    let path := own.key :: path
+    -- An object with parameters never comes back to itself (X.683, 8.6, sentence 3): where it does, that is wrong by itself.
+    if path.contains own.key || own.instance?.any path.contains then [] else
+    let path := own.key :: own.instance?.toList ++ path
     own.settings.flatMap fun (name, setting) => match own.of.field? name, setting with
-    | some (.type ..), .type scope type => match form spec spec.fuel scope type with
-      | .ok _ => []
-      | .error why => [why]
+    | some (.type ..), .type scope type => wrongTypeOf spec scope type
     | some (.value _ type _ _), .written scope written =>
       match (do
         let inner ← form spec spec.fuel own.of.scope type
@@ -1018,11 +1071,11 @@ def wrongObjectsIn (spec : Spec) (fuel : Nat) (path : List String) (of : Class) 
     (own.all.filter Object.isWrittenHere).flatMap (wrongObjectIn spec fuel path)
 end
 
-def wrongObject (spec : Spec) (own : Object) : List Fault := wrongObjectIn spec 32 [] own
+def wrongObject (spec : Spec) (own : Object) : List Fault := wrongObjectIn spec spec.fuel [] own
 
 /-- The same for a set, which nothing in it needs again (X.681, 12.2). -/
 def wrongObjects (spec : Spec) (of : Class) (own : Objects) : List Fault :=
-  wrongObjectsIn spec 32 [] of own ++ if own.all.any (needsItself spec 32 []) then [⟨"X.681, 12.2", "an object of the set needs the set again"⟩] else []
+  wrongObjectsIn spec spec.fuel [] of own ++ if own.all.any (needsItself spec) then [⟨"X.681, 12.2", "an object of the set needs the set again"⟩] else []
 
 /-- What is wrong with the definition of a class (X.681, 9.6 to 9.15, and 10). -/
 def wrongClass (spec : Spec) (scope : Scope) (key : String) (own : ClassDefinition) : List Fault :=
@@ -1041,7 +1094,7 @@ def wrongClass (spec : Spec) (scope : Scope) (key : String) (own : ClassDefiniti
   -- Each link in the path of a variable type is an object field (X.681, 9.8 and 9.10, sentence 3).
   let links : List Fault := own.fields.flatMap fun
     | .variableValue name path _ | .variableValueSet name path _ =>
-      if isObjectPath spec 16 class_ path then [] else [⟨"X.681, 9.8", s!"the path of `&{name}` goes through what is no object field"⟩]
+      if isObjectPath spec class_ path then [] else [⟨"X.681, 9.8", s!"the path of `&{name}` goes through what is no object field"⟩]
     | _ => []
   -- A field with a value or a set of values has no open type, also inside of it (X.681, 14.2 a and 14.4).
   let rec hasOpen : (fuel : Nat) → Scope → Ty → Bool
@@ -1052,15 +1105,14 @@ def wrongClass (spec : Spec) (scope : Scope) (key : String) (own : ClassDefiniti
         | .error _ => false
       | own => own.inner.any (hasOpen fuel place)
   let opens : List Fault := own.fields.flatMap fun
-    | .value name type _ _ | .valueSet name type _ => if hasOpen 32 scope type then [⟨"X.681, 14.2 a", s!"`&{name}` has any type in it"⟩] else []
+    | .value name type _ _ | .valueSet name type _ => if hasOpen spec.fuel scope type then [⟨"X.681, 14.2 a", s!"`&{name}` has any type in it"⟩] else []
     | _ => []
   (twice names).map (fun name => ⟨"X.681, 9.13", s!"`&{name}` stands there twice"⟩) ++ defaults ++ links ++ opens ++
   (own.fields.flatMap fun
     | .value name type isUnique given =>
       (if isUnique && given matches .default _ then [⟨"X.681, 9.6", s!"`&{name}` is unique and has a default"⟩] else []) ++
-      (match form spec spec.fuel scope type with
-        | .ok _ => []
-        | .error why => [why])
+      wrongTypeOf spec scope type
+    | .valueSet _ type _ => wrongTypeOf spec scope type
     | .variableValue name path has | .variableValueSet name path has => match given path with
       | none => [⟨"X.681, 9.8", s!"`&{name}` is governed by no type field"⟩]
       -- Where the type can be missing, the value can be missing (X.681, 9.8 a and 9.10 a), and a default has a default type (X.681, 9.8 b and 9.10 b).
@@ -1072,7 +1124,7 @@ def wrongClass (spec : Spec) (scope : Scope) (key : String) (own : ClassDefiniti
       | .ok _ => []
     | _ => []) ++
   -- A chain of links from a class to itself has one that can be missing (X.681, 9.15).
-  (if needsItsClass spec 64 [key] class_ then [⟨"X.681, 9.15", "an object of it needs another one without end"⟩] else []) ++
+  (if needsItsClass spec spec.fuel [key] class_ then [⟨"X.681, 9.15", "an object of it needs another one without end"⟩] else []) ++
   match own.syntax_ with
   | none => []
   | some syntax_ =>
@@ -1193,7 +1245,7 @@ def wrongCircles (spec : Spec) (module : Module) (own : Assignment) : List Fault
     let names := parameters.map (·.name)
     let far := governorsBack spec module own parameters
     far ++
-    let reached := reachable spec 4096 [] [(module, own)]
+    let reached := reachable spec spec.fuel [] [(module, own)]
     let key := (module.name, own.name)
     if !reached.contains key then []
     else
@@ -1201,14 +1253,14 @@ def wrongCircles (spec : Spec) (module : Module) (own : Assignment) : List Fault
       let body := (own.written.dropWhile (·.item != .sign "::=")).drop 1
       let bad := (instancesIn body.length body).filter fun (name, arguments) =>
         (match spec.assigned? spec.fuel module name with
-          | some (place, other) => (reachable spec 4096 [] [(place, other)]).contains key || (place.name, other.name) == key
+          | some (place, other) => (reachable spec spec.fuel [] [(place, other)]).contains key || (place.name, other.name) == key
           | none => false) &&
         arguments.any fun (written, hasComment) => (written.length != 1 || hasComment) && (namesIn written).any names.contains
       (if isValue then [⟨"X.683, 8.6", s!"`{own.name}` refers to itself"⟩] else []) ++
       bad.map (fun (name, _) => ⟨"X.683, 8.7", s!"`{name}` is given more than a parameter on the way back to `{own.name}`"⟩) ++
       match own.meaning with
-      | .type type => if needs spec 64 [] module type key then [⟨"X.683, 8.8", s!"every value of `{own.name}` holds another one"⟩] else []
-      | .class (.definition class_) => if needsClass spec 64 [] module class_ key then [⟨"X.683, 8.8", s!"every object of `{own.name}` needs another one"⟩] else []
+      | .type type => if needs spec spec.fuel [] module type key then [⟨"X.683, 8.8", s!"every value of `{own.name}` holds another one"⟩] else []
+      | .class (.definition class_) => if needsClass spec spec.fuel [] module class_ key then [⟨"X.683, 8.8", s!"every object of `{own.name}` needs another one"⟩] else []
       | _ => []
 where
   /-- Governors that need what is defined here, through other names (X.683, 8.11). -/
@@ -1216,7 +1268,7 @@ where
     let names := parameters.map (·.name)
     parameters.filterMap fun one =>
       let uses := ((one.governor.map namesIn).getD []).filter fun name => !names.contains name && !isReserved name && name != own.name
-      let isBack := (uses.filterMap (spec.assigned? spec.fuel module)).any fun start => (reachable spec 4096 [] [start]).contains (module.name, own.name)
+      let isBack := (uses.filterMap (spec.assigned? spec.fuel module)).any fun start => (reachable spec spec.fuel [] [start]).contains (module.name, own.name)
       if isBack then some ⟨"X.683, 8.11", s!"the governor of `{one.name}` needs what is defined here"⟩ else none
   /-- Whether an object of a class can't be without what is named: through the fields that are not OPTIONAL (X.683, 8.8). -/
   needsClass (spec : Spec) : (fuel : Nat) → (seen : List (String × String)) → Module → ClassDefinition → (String × String) → Bool
@@ -1268,30 +1320,32 @@ def wrongAssignment (spec : Spec) (module : Module) (own : Assignment) : List Fa
   let scope := Scope.mk module []
   let body := (own.written.dropWhile (·.item != .sign "::=")).drop 1
   let say (what : Fault) : Fault := { what with what := s!"{module.name}.{own.name}: {what.what}" }
-  let circular (it : Object) : List Fault := if needsItself spec 32 [] it then [⟨"X.681, 11.2", "it needs itself"⟩] else []
+  let circular (it : Object) : List Fault := if needsItself spec it then [⟨"X.681, 11.2", "it needs itself"⟩] else []
   let found : List Fault := match own.meaning with
     | .type type =>
       match type, classFor spec spec.fuel scope "" (.defined (match type with | .defined name _ => name | _ => ⟨none, ""⟩) none) with
       | .defined .., .ok _ => []
-      | _, _ => wrongType spec 64 scope type ++ wrongRelations spec scope 64 [] type
+      | _, _ => wrongTypeOf spec scope type ++ wrongRelations spec scope spec.fuel [] type
     | .value (.defined link none) written => match classNamed spec spec.fuel scope link none with
       | .ok of => match objectOf spec spec.fuel scope of s!"{module.name}.{own.name}" written with
         | .ok it => wrongObject spec it ++ circular it
         | .error why => [why]
       | .error _ => wrongValue scope (.defined link none) written
-    | .value type written => wrongValue scope type written
+    | .value type written =>
+      let found := wrongTypeOf spec scope type
+      if found.isEmpty then wrongValue scope type written else found
     | .xmlValue text => match xmlAssigned spec spec.fuel scope text with
       | .error why => [why]
       | .ok (inner, value) => match belongs spec spec.fuel [] inner value with
-        | .ok true => ((nodesOf text).map fun nodes => (nodes.filter (!·.isBlank)).flatMap fun one => wrongXmlDigits spec 64 inner one.inside).getD []
+        | .ok true => ((nodesOf text).map fun nodes => (nodes.filter (!·.isBlank)).flatMap fun one => wrongXmlDigits spec spec.fuel inner one.inside).getD []
         | .ok false => [⟨"16.2", "the value is not one of its type"⟩]
         | .error why => [why]
     | .valueSet (.defined link none) root more => match classNamed spec spec.fuel scope link none with
       | .ok of => match objectsOf spec spec.fuel scope of body with
         | .ok it => wrongObjects spec of it
         | .error why => [why]
-      | .error _ => wrongType spec 64 scope (.constrained (.defined link none) (.mk (.subtype root more) none))
-    | .valueSet type root more => wrongType spec 64 scope (.constrained type (.mk (.subtype root more) none))
+      | .error _ => wrongTypeOf spec scope (.constrained (.defined link none) (.mk (.subtype root more) none))
+    | .valueSet type root more => wrongTypeOf spec scope (.constrained type (.mk (.subtype root more) none))
     | .class (.definition it) => wrongClass spec scope s!"{module.name}.{own.name}" it
     -- A type whose name has no small letter can look like a class (X.683, 8.5, sentence 2).
     | .class (.defined name arguments) => match classNamed spec spec.fuel scope name arguments with
@@ -1314,7 +1368,7 @@ where
     | .ok inner => match valueOf spec spec.fuel scope inner written with
       | .error why => [why]
       | .ok value => match belongs spec spec.fuel [] inner value with
-        | .ok true => wrongDigits spec 64 scope inner written
+        | .ok true => wrongDigits spec spec.fuel scope inner written
         | .ok false => [⟨"16.2", "the value is not one of its type"⟩]
         | .error why => [why]
 
@@ -1332,7 +1386,7 @@ def Spec.wrong (own : Spec) : List Fault :=
 the text can have them: whoever reads leaves out what belongs to them, and may say so (X.680, 31.3.2, note 2; 54.4, note 1; E.1, note). -/
 def Module.unknownEncodings (own : Module) : List String :=
   let prefixes := own.assignments.flatMap fun one => match one.meaning with
-    | .type type => (Ty.allInside 64 type).filterMap fun
+    | .type type => (Ty.allInside one.written.length type).filterMap fun
       | .instructed reference _ _ => reference
       | _ => none
     | _ => []

@@ -328,7 +328,7 @@ def namesHere (spec : Spec) : (fuel : Nat) → Scope → Written → List String
 def argumentsHere (spec : Spec) (scope : Scope) (arguments : Option (List Written)) : String :=
   match arguments with
   | none => ""
-  | some all => "{" ++ ", ".intercalate (all.map fun one => " ".intercalate (namesHere spec 64 scope one)) ++ "}"
+  | some all => "{" ++ ", ".intercalate (all.map fun one => " ".intercalate (namesHere spec spec.fuel scope one)) ++ "}"
 
 /-- Why a name stands for nothing: it comes from a module that is not here (X.680, 13.10), or it is no name in this one (X.680, 14.4). -/
 def Spec.unknown (own : Spec) (scope : Scope) (name : Ref) (rule : String := "14.4") : Fault :=
@@ -418,7 +418,7 @@ def Spec.wrongNames (own : Spec) (module : Module) : List Fault :=
   say "13.16 e" ((imports.filter fun one => module.id?.isSome && arcs? one == module.id?).map (·.module)) "has the identifier of this module" ++
   say "13.20" module.plainExternals "is imported once and not defined here, so it is written without its module" ++
   say "13.16 f" ((imports.filter fun one => one.selection.isSome && one.identifier.isEmpty).map (·.module)) "has a selection without an identifier" ++
-  say "13.9" ((imports.filter fun one => !module.isPlainIdentifier 64 one.identifier).map (·.module))
+  say "13.9" ((imports.filter fun one => !module.isPlainIdentifier (module.assignments.length + 1) one.identifier).map (·.module))
     "has an identifier with a name that it may not have" ++
   say "13.10" ((imports.filter fun one => (own.source? module one).isNone).map (·.module)) "is no module that is here" ++
   say "13.12" ((imports.filter fun one => one.identifier.isEmpty && (own.source? module one).any fun source => !source.identifier.isEmpty).map (·.module))

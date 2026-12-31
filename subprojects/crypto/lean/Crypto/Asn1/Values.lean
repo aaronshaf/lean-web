@@ -1062,7 +1062,7 @@ def arcsIn (spec : Spec) (fuel : Nat) (scope : Scope) (isRelative : Bool) (own :
     -- In a relative one names count for nothing without their numbers, for its first node is not known (X.680, 33.6).
     match arcsOf value? (if isRelative then [3] else []) (oidParts own) with
     | some all => return all
-    | none => throw ((missingIn spec 64 scope (own.filter fun token => (arcNames.all (·.2.1 != token.text)))).getD ⟨"32.7", "a component has no number"⟩)
+    | none => throw ((missingIn spec spec.fuel scope (own.filter fun token => (arcNames.all (·.2.1 != token.text)))).getD ⟨"32.7", "a component has no number"⟩)
 
 /-- A value that a reference names, or that an object has, of a type that has the same values (X.680, 14.9 and C.6.1). -/
 def valueOfReference (spec : Spec) (fuel : Nat) (scope : Scope) (type : Form) (own : Written) : Result Val := do
@@ -1256,8 +1256,8 @@ def normal (spec : Spec) (fuel : Nat) (seen : List String) (scope : Scope) (own 
         | _ => bad
       | none => bad
     | .field of arguments path =>
-      return { head := [objectsHere] ++ namesHere spec 64 scope (← writtenOf of arguments) ++ path.map ("&" ++ ·) }
-    | .instanceOf of => return { head := ["INSTANCE", "OF", objectsHere] ++ namesHere spec 64 scope (← writtenOf of none) }
+      return { head := [objectsHere] ++ namesHere spec spec.fuel scope (← writtenOf of arguments) ++ path.map ("&" ++ ·) }
+    | .instanceOf of => return { head := ["INSTANCE", "OF", objectsHere] ++ namesHere spec spec.fuel scope (← writtenOf of none) }
 
 /-- A constraint in a normal form, with the type that it is on. -/
 def normalConstraint (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (own : Constraint) : Result (List String) := do
@@ -1275,7 +1275,7 @@ def normalConstraint (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) 
           | _ => pure own
       | .user all => pure (["CONSTRAINED", "BY", "{"] ++ withCommas (all.map fun (governor, own) =>
           (governor.map fun own => own.map (·.text) ++ [":"]).getD [] ++ own.map (·.text)) ++ ["}"])
-      | .relation set at_ => pure ([objectsHere] ++ namesHere spec 64 scope set ++ at_.map fun (level, names) => s!"@{level} {names}")
+      | .relation set at_ => pure ([objectsHere] ++ namesHere spec spec.fuel scope set ++ at_.map fun (level, names) => s!"@{level} {names}")
       | .contents type by_ => do
         let type ← match type with
           | some type => pure ("CONTAINING" :: (← normal spec fuel [] scope type).items)
@@ -1296,7 +1296,7 @@ def normalElements (spec : Spec) (fuel : Nat) (scope : Scope) (parent : Form) (o
     match own with
     | .one written =>
       if parent.builtin == "ObjectClassFieldType" && written.head?.any (·.item == .sign "{") then
-        return [objectsHere] ++ namesHere spec 64 scope written
+        return [objectsHere] ++ namesHere spec spec.fuel scope written
       match normalValue spec fuel scope parent written with
       | .ok own => return own
       | .error why => match readType written with

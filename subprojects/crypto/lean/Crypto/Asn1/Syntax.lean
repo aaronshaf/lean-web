@@ -279,25 +279,18 @@ def Constraint.isPlain : Constraint → Bool
 mutual
 /-- Whether a constraint is extensible: a marker at its outer level, or arithmetic of sets of which one is (X.680, 3.8.34 and 50.4), where an alphabet
 with an extensible constraint is one (X.680, 51.7.4). A type inside is never one (X.680, 51.3.3). -/
-def Constraint.extensibleWithin : (fuel : Nat) → Constraint → Bool
-  | 0, _ => false
-  | fuel + 1, .mk (.subtype root more) _ => more.isSome || root.extensibleWithin fuel
-  | _, _ => false
+def Constraint.isExtensible : Constraint → Bool
+  | .mk (.subtype root more) _ => more.isSome || root.isExtensible
+  | _ => false
 
-def Elements.extensibleWithin : (fuel : Nat) → Elements → Bool
-  | 0, _ => false
-  | fuel + 1, own => match own with
-    -- An alphabet with an extensible constraint is one (X.680, 51.7.4), and so is a size, whose values are those of its constraint's
-    -- (X.680, 51.5.3 with 50.4).
-    | .alphabet by_ | .size by_ => by_.extensibleWithin fuel
-    | .union a b | .intersection a b => a.extensibleWithin fuel || b.extensibleWithin fuel
-    | .except a _ => a.extensibleWithin fuel
-    | _ => false
+def Elements.isExtensible : Elements → Bool
+  -- An alphabet with an extensible constraint is one (X.680, 51.7.4), and so is a size, whose values are those of its constraint's
+  -- (X.680, 51.5.3 with 50.4).
+  | .alphabet by_ | .size by_ => by_.isExtensible
+  | .union a b | .intersection a b => a.isExtensible || b.isExtensible
+  | .except a _ => a.isExtensible
+  | _ => false
 end
-
-def Constraint.isExtensible (own : Constraint) : Bool := own.extensibleWithin 64
-
-def Elements.isExtensible (own : Elements) : Bool := own.extensibleWithin 64
 
 /-! ## Classes -/
 
