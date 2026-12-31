@@ -12,7 +12,7 @@ Where everything lives, how it builds, and the one command line (`cargo xtask`) 
 
 ```
 lean-web/
-  README.md  AGENTS.md  DIFFERENCES.md  LICENSE  .gitignore
+  README.md  AGENTS.md  CONTRIBUTING.md  DIFFERENCES.md  LICENSE  .gitignore
   Cargo.toml  Cargo.lock  rust-toolchain.toml  rustfmt.toml  .cargo/config.toml
                                  the Rust workspace and the `cargo xtask` alias (FR5, FR6)
   specs/                         the specs (this directory's README explains them)
@@ -446,6 +446,7 @@ Git ignores all of them, and all of them can be deleted: the next command makes 
 | `README.md` | what the project is and does, for somebody who does not know it, and how a project of one's own uses it from Lean, with a line for each system (FR19); every number is from a published release (spec 004 FR14) | people; `readmes` |
 | the README of a system: `subprojects/<name>/README.md`, and `lean/<Lib>/README.md` for one of the main project | what the system is, for somebody who does not know the project; `Use it from Lean`, with its examples (FR19); what there is, and what is not there yet; how it is built and checked alone (spec 060 FR1) | people; `readmes` |
 | `AGENTS.md` | the rules of spec 002 in short, for whoever works here; where the two differ, the spec holds | people |
+| `CONTRIBUTING.md` | what helps the project most, how somebody from outside builds and checks one library, and what happens with a pull request (spec 007 FR15) | people |
 | `DIFFERENCES.md` | an entry for each place where the semantics means to differ from its reference (spec 002 FR1): *the reference*, *here*, *why*, what the engines do, *approval* and *tests* | people; what explains a run may name it (spec 004 FR5) |
 | `docs/building.md` | what a machine needs, the way from a clone to a green check, what each command is good for while working, and how a sub-project adds something | people |
 | `docs/notation.md` | the notation of the transcriptions (spec 010 FR1) | people |

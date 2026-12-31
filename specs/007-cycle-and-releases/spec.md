@@ -45,6 +45,10 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 
 - **FR14 — Nothing depends on one machine.** *(review)* Each machine of the Terms MUST be replaced before its lease ends, with its state moved (the hub's branches, the landing machine's inputs, the coordinator's private files outside the repository), and `docs/building.md` MUST say how to rebuild each from nothing within an hour. Every pinned input MUST be fetched onto the landing and cycle machines before a landing needs it, so that no landing fails for an input that is not there.
 
+### What comes from outside
+
+- **FR15 — Pull requests and issues.** *(review)* The coordinator MUST look for new issues, pull requests and comments at least every ten minutes, and answer each within half an hour (DEC-8). All of a pull request MUST be read before anything of it runs. It MUST pass what every change passes: the same checks, and a second reader who holds what it claims to the text of the standard (spec 002 FR11). It lands as a commit of its own whose author is the person who wrote it, with its address and `Lane: coordinator`, and with the lines that spec 002 FR11 and spec 006 FR14 ask for, which the coordinator writes; the pull request MUST get an answer that names the commit and what was changed. Where a change of ours broke it, we MUST bring it up to date and not ask its author to. What is refused MUST be told why, with what would be taken. An issue about a wrong answer MUST be reproduced first, repaired with a test (spec 002 FR7), and closed when the repair is on `main`. [CONTRIBUTING.md](../../CONTRIBUTING.md) says this to whoever comes, and MUST be true of a fresh clone. What is offered to contributors in an issue (a theorem, a comparison) MUST have been tried first: a statement compiles and holds on many inputs. A lane MUST NOT begin with something that somebody has taken there. Only what changes the license or the direction of the project goes to vjeux.
+
 ## Verification plan
 
 | Req | Verification | Level |
@@ -63,6 +67,7 @@ Spec 004 FR10 says what the three checks run: a landing check per change, a cycl
 | FR12 | `TODO release_tag_builds_with_lake_alone` (an empty project requiring the `v` tag, every module that is no runner imported, only Lean on the PATH and no network); `review: tags and releases made by the coordinator only, after public-check` | integration, review |
 | FR13 | `review: vjeux told of each milestone release` | review |
 | FR14 | `review: docs/building.md rebuilds each machine; fetch --verify on the landing and cycle machines` | review |
+| FR15 | `review: the time from each issue and pull request to its answer; each statement that is offered was tried` | review |
 
 ## Decision log
 
@@ -93,3 +98,7 @@ vjeux, Dec 28 2026, 17:58 Paris: "Is all of this published on lake?" It was not:
 ### DEC-7 — What is ready goes up at once, whatever the check does
 
 On Dec 30 2026 nothing went to GitHub for almost three hours, while 43 commits, most of them read and checked, waited for a faster landing check, whose first versions had faults of their own. vjeux, 06:51 Paris: "This is unacceptable that we don't ship to givehub for 3 hours. Fix the process now". The check in use had passed them; it was only slower than its limit, which counted as a failure. So a slow check lands what it passes and is repaired beside (spec 002 FR10), nothing in the queue waits for a check that is not there yet, and 30 minutes is the most that a batch may wait. The queue itself is DEC-5's. Coordinator's wording, Dec 30 2026.
+
+### DEC-8 — Contributions are welcome, and the bar is ours
+
+The first ten pull requests came on Dec 30 2026 from one person, with proofs and tests for PDF, and waited up to two and a half hours before anybody saw them. vjeux, 23:53 Paris: "Can you start watching for PRs and Issues and process them?", and at 00:25 on Dec 31: "Cool, thanks! Please let's be welcoming to people contributing and maximizing the amount of contributions if they meet our high bar". Reading a proof takes minutes, for Lean has checked it and only its statement is left to judge, so proofs are what we ask for first; a test is worth as much as the text agrees with it, and needs a reader who has the text. Some of the ten did not build any more because we had changed the library an hour after they were opened: that is ours to repair, never the author's. And of the first seven statements that were to be offered as issues, trying them on many inputs refuted two: one by a fault in our decoder of fax, and one for numbers that have two bit patterns. So nothing is offered that was not tried. FR15 says all of this. Coordinator's wording, Dec 31 2026.
