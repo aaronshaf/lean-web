@@ -3,12 +3,11 @@
 //! runner and the limits.
 
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use conformance::{
-    Budget, Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262, Whole,
-};
+use conformance::long_runs::{self, LongRuns};
+use conformance::{Budgets, Expectations, Limits, Long, Occasion, Options, Program, Summary, Test262, Whole};
 use versions::{VersionSet, Versions};
 
 use crate::cli::{Args, Verdict};
@@ -57,15 +56,21 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         None if update || args.flag("last") => Occasion::Cycle,
         None => Occasion::Landing,
         Some(name) => {
-            let names = Occasion::ALL.map(Occasion::name).join(" or ");
+            let names = Occasion::ALL.map(Occasion::name).join(", ");
             let named = Occasion::ALL.into_iter().find(|occasion| occasion.name() == name);
-            named.with_context(|| format!("--budget is {names}, not `{name}`"))?
+            named.with_context(|| format!("--budget is one of {names}, not `{name}`"))?
         }
     };
     let is_changed = ["steps", "seconds"].iter().any(|n| args.value(n).is_some());
     ensure!(
-        !update || occasion == Occasion::Cycle && !is_changed,
-        "the expectations are written with the cycle's budget"
+        !update || occasion != Occasion::Landing && !is_changed,
+        "the expectations are written with the cycle's budget, or the release's for what is cut short there"
+    );
+    let is_measuring = update && occasion == Occasion::Release;
+    ensure!(is_measuring || args.value("why").is_none(), "--why is for `--budget release --update`");
+    ensure!(
+        own.is_none() || occasion != Occasion::Release,
+        "{suite} has no steps, and one budget for all runs"
     );
     let resume = args.flag("resume");
     ensure!(
@@ -73,8 +78,9 @@ pub fn conformance(repo: &Repo, args: &Args) -> Result<Verdict> {
         "--resume goes on with the same code, and here it is in no commit"
     );
     let settings = Settings {
-        log: log(repo, suite, set, args.value("runner").is_none()),
+        log: log(repo, suite, set, args.value("runner").is_none(), occasion),
         program,
+        why: args.value("why").map(str::to_string),
         slices: slices.to_vec(),
         if_present: args.flag("if-present"),
         last: args.flag("last"),
@@ -122,6 +128,8 @@ pub struct Settings {
     pub steps: Option<u64>,
     pub seconds: Option<u64>,
     pub update: bool,
+    /// Why some runs need more than the release's budget, for an update that finds new ones.
+    pub why: Option<String>,
 }
 
 impl Settings {
@@ -134,7 +142,7 @@ impl Settings {
     pub fn own(repo: &Repo, suite: &str, set: &str) -> Settings {
         Settings {
             program: None,
-            log: log(repo, suite, set, true),
+            log: log(repo, suite, set, true, Occasion::Cycle),
             slices: Vec::new(),
             if_present: false,
             last: false,
@@ -144,6 +152,7 @@ impl Settings {
             steps: None,
             seconds: None,
             update: false,
+            why: None,
         }
     }
 }
@@ -154,16 +163,23 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
     let versions = Versions::load(&repo.root)?;
     let set = versions.set(set)?;
     let budgets = budgets(repo)?;
-    let landing = limits(budgets.of(Occasion::Landing));
-    let budget = limits(budgets.of(settings.occasion));
+    let landing = budgets.of(Occasion::Landing).limits();
+    let budget = match settings.occasion {
+        // How long each takes is what such a run is to say, so each has as much as any may have.
+        Occasion::Release if settings.update => long_runs::LONGEST,
+        occasion => budgets.of(occasion).limits(),
+    };
     let (limits, long) = if settings.steps.is_some() || settings.seconds.is_some() {
         // What the command line says holds for every run.
         let steps = settings.steps.unwrap_or(budget.steps);
         let time = settings.seconds.map_or(budget.time, Duration::from_secs);
         (Limits { steps, time, ..budget }, None)
     } else {
-        let long = Long { limits: budget, jobs: at_once(budget.memory, processes::free_memory()) };
-        (landing, (settings.occasion == Occasion::Cycle).then_some(long))
+        // The runs that are not long have the rest of the memory, and before a release there are none.
+        let free = processes::free_memory();
+        let room = if settings.occasion == Occasion::Release { free / 10 * 9 } else { free / 2 };
+        let long = Long { limits: budget, room, expected: OF_A_LONG_RUN };
+        (landing, (settings.occasion != Occasion::Landing).then_some(long))
     };
     if !settings.last {
         let cases = repo.path("target/conformance/protocol");
@@ -172,6 +188,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         ensure!(wrong.is_empty(), "the runner does not answer as spec 004 FR18 says; nothing else was run");
     }
     let (suite, expectations) = of_test262(repo, set)?;
+    let named = LongRuns::open(&repo.path(long_runs::FILE), "test262", settings.why.as_deref(), &today()?)?;
     let options = Options {
         expectations,
         set: set.name.to_string(),
@@ -185,6 +202,7 @@ pub fn test262(repo: &Repo, set: &str, settings: Settings) -> Result<Summary> {
         landing_steps: landing.steps,
         limits,
         long,
+        named: Some(named),
         update: settings.update,
         log: settings.log,
         origin: origin(repo),
@@ -221,10 +239,38 @@ fn budgets(repo: &Repo) -> Result<Budgets> {
 }
 
 /// Where the results of a suite's last run are. Another runner than ours has a log of its own, so that
-/// its results are never taken for the semantics'.
-pub fn log(repo: &Repo, suite: &str, set: &str, ours: bool) -> PathBuf {
+/// its results are never taken for the semantics'; and so has what runs with the release's budget, which is not the whole suite.
+pub fn log(repo: &Repo, suite: &str, set: &str, ours: bool, occasion: Occasion) -> PathBuf {
     let suite = suite.replace('/', "-");
-    repo.path(format!("target/conformance/{suite}-{set}{}.jsonl", if ours { "" } else { ".other-runner" }))
+    let of = if ours { "" } else { ".other-runner" };
+    let before = if occasion == Occasion::Release { ".release" } else { "" };
+    repo.path(format!("target/conformance/{suite}-{set}{of}{before}.jsonl"))
+}
+
+/// The day, as `tests/long-runs.toml` writes it: `Dec 31 2026`.
+fn today() -> Result<String> {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).context("the clock is wrong")?.as_secs();
+    Ok(day_of(now))
+}
+
+/// The day of a time in seconds since 1970, in UTC.
+fn day_of(seconds: u64) -> String {
+    const MONTHS: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let mut days = seconds / 86_400;
+    let mut year = 1970;
+    let is_leap = |year: u64| year.is_multiple_of(4) && !year.is_multiple_of(100) || year.is_multiple_of(400);
+    while days >= 365 + u64::from(is_leap(year)) {
+        days -= 365 + u64::from(is_leap(year));
+        year += 1;
+    }
+    let lengths = [31, 28 + u64::from(is_leap(year)), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let mut month = 0;
+    while days >= lengths[month] {
+        days -= lengths[month];
+        month += 1;
+    }
+    format!("{} {} {year}", MONTHS[month], days + 1)
 }
 
 /// What is run: the commit, and whether something was changed since.
@@ -251,7 +297,7 @@ fn report(repo: &Repo, set: &str) -> Result<Verdict> {
         let expected =
             std::fs::read_to_string(repo.path(&file)).with_context(|| format!("reading {file}"))?;
         let expected = Expectations::read(&expected).with_context(|| format!("reading {file}"))?;
-        let log = log(repo, suite, set, true);
+        let log = log(repo, suite, set, true, Occasion::Cycle);
         ensure!(log.exists(), "{suite} has not run here: `cargo xtask conformance {suite}`");
         let log = conformance::Log::of_last_run(&log)?;
         let released = match release {
@@ -281,15 +327,9 @@ pub fn lean_runner(repo: &Repo) -> Result<Program> {
     Ok(Program { path: repo.path(path), args })
 }
 
-fn limits(budget: &Budget) -> Limits {
-    Limits { steps: budget.steps, time: Duration::from_secs(budget.seconds), memory: budget.megabytes }
-}
-
-/// How many runs go at once when each may take this many megabytes: they get half of what is free, and there
-/// is always one.
-fn at_once(megabytes: u64, free: u64) -> usize {
-    usize::try_from(free / 2 / megabytes.max(1)).unwrap_or(1).max(1)
-}
+/// What is expected of the memory of a long run, in MiB: test262's property escapes have 100 to 700 for a quarter of an hour, and 1,800 to 3,100 in their last two minutes (Dec 31 2026). When too many are at
+/// their end together, one gives way, and goes again with a place for what it had.
+const OF_A_LONG_RUN: u64 = 2_000;
 
 /// One runner per processor, as long as they have room in the half of the memory that the long runs leave.
 pub fn default_jobs() -> u64 {
@@ -312,12 +352,20 @@ mod tests {
         assert!(budgets.of(Occasion::Landing).seconds <= 150);
     }
 
-    /// spec 004 FR10: long runs get half of the free memory, and one always goes.
+    /// spec 001 FR10: the committed list of long runs can be read, and a measurement says its day.
     #[test]
-    fn long_runs_share_the_memory() {
-        assert_eq!(at_once(4096, 206 * 1024), 25);
-        assert_eq!([4096, 0].map(|free| at_once(4096, free)), [1, 1]);
-        assert!(processes::free_memory() > 0);
+    fn the_committed_long_runs_are_read() {
+        let file = Repo::find().unwrap().path(long_runs::FILE);
+        LongRuns::open(&file, "test262", None, "").unwrap();
+        for (seconds, day) in [
+            (0, "Jan 1 1970"),
+            (951_782_400, "Feb 29 2000"),
+            (1_798_706_623, "Dec 31 2026"),
+            (1_798_761_600, "Jan 1 2027"),
+            (4_107_542_400, "Mar 1 2100"),
+        ] {
+            assert_eq!(day_of(seconds), day);
+        }
     }
 
     /// spec 003 FR16, spec 002 FR13: a run that was cut off is gone on with by the same code only, and of code that is in no
@@ -334,13 +382,20 @@ mod tests {
         assert_eq!(origin(&scratch.0), format!("commit {commit} with uncommitted changes"));
     }
 
-    /// spec 004 FR14: the scoreboard reads the results of the Lean runner. Those of any other program,
-    /// which `--runner` runs to test the suite runner itself, are kept apart.
+    /// spec 004 FR14, spec 003 FR16: the scoreboard reads the results of the Lean runner on the whole suite. Those of any other program,
+    /// which `--runner` runs to test the suite runner itself, are kept apart, and so are those with the release's budget.
     #[test]
     fn another_runner_has_its_own_log() {
         let repo = Repo { root: "/checkout".into() };
-        let ours = log(&repo, "test262", "latest", true);
-        assert_eq!(ours, PathBuf::from("/checkout/target/conformance/test262-latest.jsonl"));
-        assert_ne!(log(&repo, "test262", "latest", false), ours);
+        for (ours, occasion, name) in [
+            (true, Occasion::Cycle, "crypto-cavp-latest.jsonl"),
+            (true, Occasion::Landing, "crypto-cavp-latest.jsonl"),
+            (true, Occasion::Release, "crypto-cavp-latest.release.jsonl"),
+            (false, Occasion::Cycle, "crypto-cavp-latest.other-runner.jsonl"),
+            (false, Occasion::Release, "crypto-cavp-latest.other-runner.release.jsonl"),
+        ] {
+            let log = log(&repo, "crypto/cavp", "latest", ours, occasion);
+            assert_eq!(log, PathBuf::from("/checkout/target/conformance").join(name));
+        }
     }
 }

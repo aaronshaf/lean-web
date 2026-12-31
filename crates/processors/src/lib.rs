@@ -173,9 +173,18 @@ pub fn receive<T, E>(
     from: &Receiver<T>,
     process: u32,
     most: Duration,
+    look: impl FnMut() -> Result<(), E>,
+) -> Result<Received<T>, E> {
+    receive_while(from, &mut Had::of(process), most, look)
+}
+
+/// The same for who asks afterwards how long the process has had.
+pub fn receive_while<T, E>(
+    from: &Receiver<T>,
+    had: &mut Had,
+    most: Duration,
     mut look: impl FnMut() -> Result<(), E>,
 ) -> Result<Received<T>, E> {
-    let mut had = Had::of(process);
     loop {
         let left = most.saturating_sub(had.until_now());
         if left.is_zero() {

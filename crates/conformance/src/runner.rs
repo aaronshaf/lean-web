@@ -2,10 +2,12 @@
 //! request per line, one JSON answer per line. A runner that crashes, runs out of time or takes too
 //! much memory is stopped, and the next request starts a new one.
 
+use std::collections::BTreeMap;
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, sync_channel};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context as _, Result};
@@ -34,7 +36,7 @@ impl Program {
 
 /// What stops a run. The steps stop it from inside, at the same step on every machine; time and memory are
 /// behind them, and stop it from outside. What it waits for a processor on a machine that is busy with other things is no part of its time.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     pub steps: u64,
     pub time: Duration,
@@ -133,11 +135,84 @@ pub fn with_room_to_recurse(command: &mut Command) -> &mut Command {
     command.env("LEAN_STACK_SIZE_KB", STACK.to_string())
 }
 
+/// The memory that long runs have together, in MiB. What one may take is many times what most of them do, so a place in here is for what is expected of a run. When all together have more than there is,
+/// the one that has most beyond that gives way, and can go again with a place for as much as it had.
+pub struct Room {
+    megabytes: u64,
+    seats: Mutex<BTreeMap<usize, Seat>>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Seat {
+    expected: u64,
+    has: u64,
+}
+
+/// A place in a room, until it is dropped.
+pub struct Seated {
+    room: Arc<Room>,
+    number: usize,
+}
+
+impl Room {
+    pub fn new(megabytes: u64) -> Arc<Room> {
+        Arc::new(Room { megabytes, seats: Mutex::default() })
+    }
+
+    /// A place for a run of which so much is expected, when there is one beside what the others have or what is expected of them. Where nobody is, there always is.
+    pub fn enter(self: &Arc<Room>, expected: u64) -> Option<Seated> {
+        let mut seats = self.seats.lock().expect("no thread panicked");
+        let taken: u64 = seats.values().map(|seat| seat.expected.max(seat.has)).sum();
+        if !seats.is_empty() && taken + expected > self.megabytes {
+            return None;
+        }
+        let number = seats.keys().last().map_or(0, |last| last + 1);
+        seats.insert(number, Seat { expected, has: 0 });
+        Some(Seated { room: self.clone(), number })
+    }
+}
+
+impl Seated {
+    /// Say how much it has now. Whether it has to give way.
+    fn has(&self, megabytes: u64) -> bool {
+        let mut seats = self.room.seats.lock().expect("no thread panicked");
+        if let Some(own) = seats.get_mut(&self.number) {
+            own.has = megabytes;
+        }
+        let together: u64 = seats.values().map(|seat| seat.has).sum();
+        let beyond = |seat: &Seat| seat.has.saturating_sub(seat.expected);
+        let most = seats.iter().max_by_key(|(_, seat)| beyond(seat)).map(|(number, _)| *number);
+        seats.len() > 1 && together > self.room.megabytes && most == Some(self.number)
+    }
+}
+
+impl Drop for Seated {
+    fn drop(&mut self) {
+        if let Ok(mut seats) = self.room.seats.lock() {
+            seats.remove(&self.number);
+        }
+    }
+}
+
+/// What the requests of a worker took.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Took {
+    /// How long its runners could run: what they waited for a processor is no part of it.
+    pub time: Duration,
+    /// The most memory that its runner ever had, in MiB, where the system says it.
+    pub megabytes: Option<u64>,
+    /// It had to give way to others, so its last request has not ended, whatever is said of it.
+    pub gave_way: bool,
+}
+
 /// One runner at a time, started when it is needed.
 pub struct Worker {
     program: Program,
     limits: Limits,
     process: Option<Process>,
+    /// Its place among others that share the memory.
+    seat: Option<Seated>,
+    took: Took,
 }
 
 struct Process {
@@ -150,7 +225,19 @@ struct Process {
 
 impl Worker {
     pub fn new(program: Program, limits: Limits) -> Worker {
-        Worker { program, limits, process: None }
+        Worker { program, limits, process: None, seat: None, took: Took::default() }
+    }
+
+    /// One that shares the memory with others.
+    pub fn seated(program: Program, limits: Limits, seat: Seated) -> Worker {
+        let mut worker = Worker::new(program, limits);
+        worker.seat = Some(seat);
+        worker
+    }
+
+    /// What its requests took since somebody asked for it last.
+    pub fn took(&mut self) -> Took {
+        std::mem::take(&mut self.took)
     }
 
     /// Ask one request and wait for how it ends. An error only if no runner can be started.
@@ -175,7 +262,10 @@ impl Worker {
         line.push('\n');
         // If the runner is gone, reading says so.
         let _ = process.input.write_all(line.as_bytes()).and_then(|()| process.input.flush());
-        let outcome = process.answer(self.limits);
+        let (outcome, took) = process.answer(self.limits, self.seat.as_ref());
+        self.took.time += took.time;
+        self.took.megabytes = self.took.megabytes.max(took.megabytes);
+        self.took.gave_way |= took.gave_way;
         match outcome {
             Outcome::Answer(_) => self.process = Some(process),
             Outcome::Broken(why) => return Ok(Outcome::Broken(process.end(&why))),
@@ -218,13 +308,22 @@ impl Process {
         Ok(Process { child, input, lines, errors })
     }
 
-    fn answer<A: DeserializeOwned>(&mut self, limits: Limits) -> Outcome<A> {
+    fn answer<A: DeserializeOwned>(&mut self, limits: Limits, seat: Option<&Seated>) -> (Outcome<A>, Took) {
         let process = self.child.id();
-        let look = || match memory(process).filter(|used| *used > limits.memory) {
-            Some(used) => Err(used),
-            None => Ok(()),
+        let mut had = Had::of(process);
+        let mut gave_way = false;
+        let look = || {
+            if let Some(used) = memory(process).filter(|used| *used > limits.memory) {
+                return Err(used);
+            }
+            let own = seat.and_then(|seat| Some((seat, says(process, "RssAnon:")?)));
+            if let Some((_, used)) = own.filter(|(seat, used)| seat.has(*used)) {
+                gave_way = true;
+                return Err(used);
+            }
+            Ok(())
         };
-        match processors::receive(&self.lines, process, limits.time, look) {
+        let outcome = match processors::receive_while(&self.lines, &mut had, limits.time, look) {
             Ok(Received::It(Ok(line))) => match serde_json::from_str(&line) {
                 Ok(answer) => Outcome::Answer(answer),
                 Err(why) => Outcome::Broken(format!("`{}` is no answer: {why}", excerpt(&line))),
@@ -233,7 +332,8 @@ impl Process {
             Ok(Received::Nobody) => Outcome::Broken(String::new()),
             Ok(Received::TooLate) => Outcome::OutOfTime,
             Err(used) => Outcome::OutOfMemory(used),
-        }
+        };
+        (outcome, Took { time: had.until_now(), megabytes: says(process, "VmHWM:"), gave_way })
     }
 
     /// Stop the runner, whatever it is doing.
@@ -269,8 +369,13 @@ impl Process {
 
 /// The resident memory of a process in MiB, where the system says it.
 fn memory(pid: u32) -> Option<u64> {
+    says(pid, "VmRSS:")
+}
+
+/// What the system says of the memory of a process, in MiB: `VmRSS:` for what it has, `VmHWM:` for the most that it ever had, and `RssAnon:` for what it has without the files that all runners share.
+fn says(pid: u32, name: &str) -> Option<u64> {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
-    let line = status.lines().find_map(|l| l.strip_prefix("VmRSS:"))?;
+    let line = status.lines().find_map(|l| l.strip_prefix(name))?;
     Some(line.trim().strip_suffix(" kB")?.trim().parse::<u64>().ok()? / 1024)
 }
 
@@ -305,6 +410,35 @@ mod tests {
             can_block: None,
             parse: false,
         }
+    }
+
+    /// spec 004 FR10: long runs share the memory by what is expected of each, and not by what it may take. When they have more than there is, the one that has most beyond that gives way; it has not ended, and
+    /// can go again with a place for more. One that is alone never has to.
+    #[test]
+    fn long_runs_give_way_where_there_is_no_room() {
+        let room = Room::new(100);
+        let (one, two) = (room.enter(40).unwrap(), room.enter(50).unwrap());
+        assert!(room.enter(20).is_none());
+        assert!(!one.has(30) && !two.has(60), "together they have 90");
+        assert!(room.enter(5).is_none(), "the second has more than was expected of it");
+        assert!(!two.has(55) && one.has(48), "together 103, and the first has most beyond what was expected");
+        drop(one);
+        assert!(!two.has(1_000));
+        assert!(room.enter(1).is_none());
+        drop(two);
+        let alone = room.enter(5_000).unwrap();
+        assert!(!alone.has(9_000));
+        drop(alone);
+
+        // A runner that has to give way is stopped, and what it said is not taken for its end.
+        let (_other, own) = (room.enter(60).unwrap(), room.enter(10).unwrap());
+        _other.has(95);
+        let mut worker = stand_in("x=$(head -c 40000000 /dev/zero | tr '\\0' a); sleep 60");
+        worker.seat = Some(own);
+        assert!(matches!(worker.ask::<Answer>(&request()).unwrap(), Outcome::OutOfMemory(_)));
+        let took = worker.took();
+        assert!(took.gave_way && took.megabytes.is_some_and(|most| most > 10), "{took:?}");
+        assert_eq!(worker.took(), Took::default());
     }
 
     const ANSWER: &str = r#"{"completion":"throw","in":null,"error":{"name":"TypeError","message":"m"},"printed":["a"],"async":"done","steps":3,"recomputed":0}"#;

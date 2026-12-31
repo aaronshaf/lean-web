@@ -33,7 +33,11 @@ pub struct Logged {
     pub why: String,
     /// The steps the run took, when it answered.
     pub steps: Option<u64>,
+    /// How long it could run: without what it waited for a processor.
     pub seconds: f64,
+    /// The most memory that its runner had, in MiB. Those of the runs before it in the same process count as well.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub megabytes: Option<u64>,
 }
 
 impl Logged {
@@ -167,10 +171,11 @@ mod tests {
             why: "it \"says\"\nso".into(),
             steps,
             seconds: 0.5,
+            megabytes: None,
         };
         let runs = vec![
             run("a/b.js", Mode::Strict, Status::Fail, Some(3)),
-            run("a/c", Mode::Only, Status::Crash, None),
+            Logged { megabytes: Some(70), ..run("a/c", Mode::Only, Status::Crash, None) },
         ];
         let log = Log { ran, runs };
         let path = std::env::temp_dir().join(format!("lean-web-log-{}/a.jsonl", std::process::id()));
@@ -200,6 +205,7 @@ mod tests {
             why: String::new(),
             steps: None,
             seconds: 1.0,
+            megabytes: None,
         };
         assert!(Going::left(&path, &ran).unwrap_err().to_string().contains("no run was cut off"));
         let empty = Log { ran: ran.clone(), runs: vec![] };

@@ -283,6 +283,7 @@ fn run(suites: &[&dyn Suite], arguments: impl Iterator<Item = String>) -> Result
         landing_steps: u64::MAX,
         limits: Limits { steps: 0, time: Duration::from_secs(60), memory: 2_048 },
         long: None,
+        named: None,
         update: false,
         log: PathBuf::new(),
         origin: String::new(),

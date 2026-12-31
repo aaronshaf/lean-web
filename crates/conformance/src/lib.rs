@@ -22,13 +22,13 @@ mod runner;
 mod runs;
 mod test262;
 
-pub use budget::{Budget, Budgets, Occasion};
+pub use budget::{Budget, Budgets, MOST, Occasion};
 pub use cases::{Asked, Case, Inputs, Over, Suite, main};
 pub use compared::Compared;
 pub use drive::{
     DEPTH, Long, NOT_ASKED, Options, Reason, Summary, Whole, drive, expected, show_counts, whole,
 };
-pub use expectations::{Cause, Expectations, NO_EDITION, NO_TEST, is_in};
+pub use expectations::{Cause, Expectations, NO_EDITION, NO_TEST, With, is_in};
 pub use given::{GIVEN, Given, NOT_YET, OPEN_SINCE};
 pub use judge::{Status, Verdict};
 pub use log::Log;

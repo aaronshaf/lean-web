@@ -546,7 +546,7 @@ pub const COMMANDS: &[Command] = &[
             VERSIONS,
             Arg::Flag {
                 name: "update",
-                help: "write the expectations of the slices from this run, which has the cycle's budget",
+                help: "write the expectations of the slices from this run, which has the cycle's budget; with `--budget release` of what is cut short there, and `tests/long-runs.toml`",
             },
             Arg::Flag {
                 name: "last",
@@ -573,7 +573,12 @@ pub const COMMANDS: &[Command] = &[
             Arg::Value {
                 name: "budget",
                 value: "occasion",
-                help: "how far a run goes, by budgets.toml beside the expectations: `landing` without it, or `cycle`",
+                help: "how far a run goes, by budgets.toml beside the expectations: `landing` without it, `cycle`, or `release`, which runs only what the cycle cuts short",
+            },
+            Arg::Value {
+                name: "why",
+                value: "text",
+                help: "with `--budget release --update`: why the tests take so long that need more than that budget and have no line yet",
             },
             Arg::Value { name: "steps", value: "n", help: "the step budget of a run" },
             Arg::Value {

@@ -3741,6 +3741,8 @@ fn what_is_left(mut all: Vec<Left>, is_named: bool) -> String {
 
 #[cfg(test)]
 mod tests {
+    use conformance::With;
+
     use super::*;
     use crate::written;
 
@@ -4380,6 +4382,7 @@ mod tests {
             status,
             why: why.to_string(),
             explained: explained.map(str::to_string),
+            with: With::Cycle,
         };
         let suite = |subsystem: &str, causes: Vec<Cause>| {
             let reason = |cause| Reason { cause, runs: 3, test: "a".to_string() };
@@ -4763,7 +4766,7 @@ mod tests {
     /// spec 004 FR25: runs of a suite can be for another subsystem than the suite's own, by what they say: Temporal's in test262.
     #[test]
     fn runs_are_for_the_subsystem_that_they_need() {
-        let says = |why: &str| Cause { status: Status::Skip, why: why.to_string(), explained: None };
+        let says = |why: &str| Cause::left_out(why, None);
         let reason = |why: &str, runs| Reason { cause: says(why), runs, test: "a".to_string() };
         let said =
             Summary { reasons: vec![reason("x is in es2027", 5), reason("a line", 2)], ..Summary::default() };

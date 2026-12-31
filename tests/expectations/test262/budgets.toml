@@ -4,7 +4,10 @@
 # a crash. A run keeps what it can still reach (spec 011 FR15), so more steps alone don't need more.
 #
 # `latest.txt` is written with the cycle's budget. A run that passes with it, and with more steps than the
-# landing's, is listed as `long`: a landing does not run it, and in the cycle it has to pass.
+# landing's, is listed as `long`: a landing does not run it, and in the cycle it has to pass. One that does not
+# end with it runs again with the release's (`--budget release`), and is listed as `release` when it passes
+# there, as `named` when it passes with a limit of its own in `tests/long-runs.toml`, and else as what it says
+# there. The cycle leaves these out, and the release check has them.
 
 [landing]
 steps = 20_000_000
@@ -22,3 +25,11 @@ why = """
 Enough for language/statements/if/tco-if-body.js and tco-else-body.js, which make 100,000 calls. On L0
 they pass after 128 million steps, in 140 seconds on a machine with 3 processors, and take 1,940
 megabytes (Dec 28 2026)."""
+
+[release]
+steps = 1_000_000_000
+seconds = 1_800
+megabytes = 16_384
+why = """
+The most that a run may take which has no limit of its own (spec 001 FR10). On Dec 28 2026, 81 of 93 runs
+that were listed as timeouts passed with at most 607 million steps, 570 seconds and 8,850 megabytes."""

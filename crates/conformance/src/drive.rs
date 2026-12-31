@@ -3,17 +3,18 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::budget::Occasion;
-use crate::expectations::{Cause, Expectations, Key, is_in, show_key};
+use crate::expectations::{Cause, Expectations, Key, With, is_in, show_key};
 use crate::judge::{Status, Verdict};
 use crate::log::{Going, Log, Logged, Ran};
-use crate::runner::{Limits, Program, Worker};
+use crate::long_runs::{LongRun, LongRuns};
+use crate::runner::{Limits, Program, Room, Seated, Worker};
 use crate::runs::Mode;
 
 /// What makes a suite.
@@ -86,6 +87,8 @@ pub struct Options {
     pub limits: Limits,
     /// How the runs go on that these limits cut short. Without it, they are timeouts.
     pub long: Option<Long>,
+    /// The tests that have limits of their own in a release. A suite without steps has none.
+    pub named: Option<LongRuns>,
     /// Write the expectations from this run.
     pub update: bool,
     /// Where every run's result goes.
@@ -98,8 +101,10 @@ pub struct Options {
 #[derive(Clone, Copy, Debug)]
 pub struct Long {
     pub limits: Limits,
-    /// How many go at once. Each may take all the memory that its limits allow.
-    pub jobs: usize,
+    /// The memory that they share, in MiB.
+    pub room: u64,
+    /// What is expected of each, in MiB: many times less than its limits allow.
+    pub expected: u64,
 }
 
 /// When no more runs than this were asked for, the result of each is printed.
@@ -115,6 +120,35 @@ pub struct Summary {
     pub counts: BTreeMap<Status, usize>,
     /// What the runs of `unexpected` say, the most frequent first.
     pub reasons: Vec<Reason>,
+}
+
+impl Options {
+    /// What stops a long run: in a release the limit of its test if that has one, and otherwise what is so for all of them.
+    fn limits_of(&self, test: &str) -> Limits {
+        let limits = self.long.map_or(self.limits, |long| long.limits);
+        // An update sees how each ends, with as much as any may have.
+        if self.occasion != Occasion::Release || self.update {
+            return limits;
+        }
+        let own = self.named.as_ref().and_then(|named| named.tests.get(test));
+        own.map_or(limits, LongRun::limits)
+    }
+
+    /// The tests that need limits of their own in a release, by what these runs took.
+    fn named(&self, log: &Log) -> BTreeMap<String, LongRun> {
+        let named = self.named.as_ref().filter(|_| self.occasion == Occasion::Release);
+        named.map_or(BTreeMap::new(), |named| named.measured(&log.runs))
+    }
+
+    /// What the expectations say about a run.
+    fn cause(&self, run: &Logged, named: &BTreeMap<String, LongRun>) -> Option<Cause> {
+        let verdict = run.verdict();
+        if self.occasion != Occasion::Release {
+            return Cause::of(&verdict, run.steps, self.landing_steps);
+        }
+        let with = if named.contains_key(&run.test) { With::Named } else { With::Release };
+        Some(Cause::seen(&verdict, with))
+    }
 }
 
 /// How the runs of a suite end by what is expected of them, without running any, with what those that do not pass say. A test on the skip list
@@ -201,6 +235,7 @@ type Planned<S> = (Key, <S as Runs>::Run);
 
 pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
     let is_landing = options.occasion == Occasion::Landing;
+    let is_release = options.occasion == Occasion::Release;
     let steps = options.long.map_or(options.limits.steps, |long| long.limits.steps);
     ensure!(!is_landing || !options.update, "the expectations are written with the cycle's budget");
     let file = options.expectations.join(format!("{}.txt", options.set));
@@ -223,11 +258,13 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
     let is_slow = |run: &Planned<S>| expected.of(&run.0).is_some_and(Cause::is_slow);
     // Of some runs the end is known already. A landing does not wait for the long ones, and an update of everything
     // does not either; the cycle has them, and leaves out those that do not end in its budget either. What is asked
-    // for by name runs.
+    // for by name runs there. A release has what the cycle cuts short, and nothing else; an update of everything there only those whose end nobody has seen yet.
     let is_everything = options.slices.is_empty();
     planned.retain(|(key, _)| match expected.of(key) {
+        cause if is_release && is_everything && options.update => cause.is_some_and(Cause::is_cut_short),
+        cause if is_release => cause.is_some_and(Cause::is_for_a_release),
         Some(cause) if is_landing || (is_everything && options.update) => !cause.is_slow(),
-        Some(cause) if is_everything => cause.status != Status::Timeout,
+        Some(cause) if is_everything => cause.status != Status::Timeout && cause.with == With::Cycle,
         _ => true,
     });
     let (slow, others): (Vec<&Planned<S>>, Vec<&Planned<S>>) = planned.iter().partition(|run| is_slow(run));
@@ -258,10 +295,9 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
         "{} has other runs than the suite: it was changed since",
         options.log.display()
     );
-    let now: BTreeMap<Key, Option<Cause>> = results
-        .iter()
-        .map(|(key, run)| (key.clone(), Cause::of(&run.verdict(), run.steps, options.landing_steps)))
-        .collect();
+    let named = options.named(&log);
+    let now: BTreeMap<Key, Option<Cause>> =
+        results.iter().map(|(key, run)| (key.clone(), options.cause(run, &named))).collect();
 
     println!(
         "{} with the version set `{}` ({}): {} runs {}",
@@ -294,14 +330,19 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
     }
     if log.ran.left > 0 {
         println!(
-            "  not run: {} runs that are listed as {}",
+            "  not run: {} runs that are {}",
             log.ran.left,
-            match (is_landing, options.update) {
-                (true, _) => "too long for a landing (`--budget cycle`)",
-                (_, true) => "long, as timeouts or as out of memory, and keep their lines",
-                _ => "timeouts",
+            match (options.occasion, options.update) {
+                (Occasion::Landing, _) => "listed as too long for a landing (`--budget cycle`)",
+                (Occasion::Cycle, true) =>
+                    "listed as long or as cut short with the cycle's budget, and keep their lines",
+                (Occasion::Cycle, false) => "cut short with the cycle's budget (`--budget release` has them)",
+                (Occasion::Release, _) => "not cut short with the cycle's budget, which has them",
             }
         );
+    }
+    if is_release {
+        tell_of_a_release(options, &results, &now);
     }
 
     let comparison = expected.compare(&slices, &keys, &now);
@@ -313,7 +354,12 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
         reasons: reasons(comparison.unexpected.iter().filter_map(|key| Some((key, listed(key)?)))),
     };
     if options.update {
-        ensure!(log.ran.steps == steps, "the last run was not with the cycle's budget");
+        ensure!(log.ran.steps == steps, "the last run was not with the budget that an update has");
+        // The lines of the runs with limits of their own come first: without a reason for each nothing is written.
+        if let Some(lines) = options.named.as_ref().filter(|_| is_release) {
+            lines.check(&named)?;
+            lines.write(&named)?;
+        }
         let every: Vec<String> = expected.slices.iter().chain(&slices).cloned().collect();
         let all = suite.plan(&every)?.runs.into_iter().map(|(key, _)| key).collect();
         let lost = expected.update(&slices, &all, &now);
@@ -342,6 +388,39 @@ pub fn drive<S: Runs>(suite: &S, options: &Options) -> Result<Summary> {
     list(&format!("are in {} and not in the suite", file.display()), comparison.gone.into_iter());
     println!("every run: {}", options.log.display());
     Ok(summary)
+}
+
+/// How many of what the cycle cuts short come to their end with what a release gives them, and those that take most of a limit of their own, each beside what it was measured to take.
+fn tell_of_a_release(
+    options: &Options,
+    results: &BTreeMap<Key, &Logged>,
+    now: &BTreeMap<Key, Option<Cause>>,
+) {
+    let of = |key: &Key| now.get(key).and_then(Option::as_ref);
+    let count = |is_so: &dyn Fn(&Cause) -> bool| now.values().flatten().filter(|cause| is_so(cause)).count();
+    println!(
+        "  of {} runs that are cut short with the cycle's budget {} pass with the release's and {} with a limit of their own; {} are cut short again",
+        results.len(),
+        count(&|cause| cause.status == Status::Pass && cause.with == With::Release),
+        count(&|cause| cause.status == Status::Pass && cause.with == With::Named),
+        count(&Cause::is_cut_short)
+    );
+    let mut own: Vec<(&Key, &Logged)> = results
+        .iter()
+        .filter(|(key, _)| of(key).is_some_and(|cause| cause.with == With::Named))
+        .map(|(key, run)| (key, *run))
+        .collect();
+    own.sort_by_key(|(_, run)| std::cmp::Reverse(run.steps));
+    let line = |key: &Key| options.named.as_ref().and_then(|named| named.tests.get(&key.0));
+    let show = |(key, run): (&Key, &Logged)| {
+        let steps = run.steps.map_or("no answer".to_string(), |steps| format!("{steps} steps"));
+        let took = format!("{steps}, {:.0} s, {} MB", run.seconds, run.megabytes.unwrap_or_default());
+        let before = line(key).map_or(String::new(), |line| {
+            format!("; it was measured to take {} steps and {} s", line.steps, line.seconds)
+        });
+        format!("{}: {took}{before}", show_key(key))
+    };
+    list("runs that need a limit of their own", own.into_iter().map(show));
 }
 
 /// The log of the last run, for the slices of that run.
@@ -384,8 +463,54 @@ const EVERY: Duration = Duration::from_secs(30);
 
 /// What is left to run.
 struct Queue<'a, R> {
-    slow: VecDeque<&'a (Key, R)>,
+    /// Those that need more than the others, each with the memory that is expected of it.
+    slow: VecDeque<(&'a (Key, R), u64)>,
     others: std::slice::Iter<'a, &'a (Key, R)>,
+    /// How many go now: each can turn out to need more.
+    going: usize,
+}
+
+/// What a thread does next.
+enum Next<'a, R> {
+    /// This run, with its place among the long ones when it is one.
+    Run(&'a (Key, R), Option<Seated>),
+    /// Nothing now, but others go on.
+    Wait,
+    Over,
+}
+
+impl<'a, R> Queue<'a, R> {
+    /// The next long run, if there is a place for it. The ones behind it wait as well then: they would take what is getting free, and it would never have its turn.
+    fn next(&mut self, room: &Arc<Room>) -> Next<'a, R> {
+        let first = self.slow.front().and_then(|(run, expected)| Some((*run, room.enter(*expected)?)));
+        let next = match first {
+            Some((run, seat)) => {
+                self.slow.pop_front();
+                Next::Run(run, Some(seat))
+            }
+            None => match self.others.next() {
+                Some(run) => Next::Run(run, None),
+                None if self.slow.is_empty() && self.going == 0 => Next::Over,
+                None => Next::Wait,
+            },
+        };
+        self.going += usize::from(matches!(next, Next::Run(..)));
+        next
+    }
+}
+
+/// How long a thread waits that has nothing to do.
+const WAIT: Duration = Duration::from_millis(50);
+
+/// A thread that runs something, until this is dropped: also when it panics or when nothing can be asked, for the others would wait for it.
+struct Busy<'a, 'b, R>(&'a Mutex<Queue<'b, R>>);
+
+impl<R> Drop for Busy<'_, '_, R> {
+    fn drop(&mut self) {
+        if let Ok(mut queue) = self.0.lock() {
+            queue.going -= 1;
+        }
+    }
 }
 
 /// The results so far.
@@ -396,7 +521,8 @@ struct Done {
 }
 
 /// Run everything, on several runners at once: `slow` is known to need more than `others`, and starts first,
-/// so that nothing waits for one that started last. What turns out to need more joins it, and starts again.
+/// so that nothing waits for one that started last. What turns out to need more joins it, and starts again; and so does
+/// one that had to give way, since all of them had more memory than there is.
 /// The log is written on the way, and once more at the end, in the order of the runs, with those that it had before.
 fn execute<S: Runs>(
     suite: &S,
@@ -410,59 +536,77 @@ fn execute<S: Runs>(
     let Log { ran, runs: before } = before;
     let before: BTreeMap<Key, Logged> = before.into_iter().map(|run| (run.key(), run)).collect();
     let total = before.len() + slow.len() + others.len();
-    let queue = Mutex::new(Queue { slow: slow.iter().copied().collect(), others: others.iter() });
-    let done = Mutex::new(Done { runs: before, log: going, said: started });
     // Without limits of their own, the runs that are known to be slow are runs like others.
-    let long = options.long.unwrap_or(Long { limits: options.limits, jobs: options.jobs });
-    let next = |takes_slow: bool| {
-        let mut queue = queue.lock().expect("no thread panicked");
-        let slow = if takes_slow { queue.slow.pop_front() } else { None };
-        slow.map(|run| (run, true)).or_else(|| queue.others.next().map(|run| (*run, false)))
+    let (room, expected) = options.long.map_or((u64::MAX, 0), |long| (long.room, long.expected));
+    let room = Room::new(room);
+    let queue = Mutex::new(Queue {
+        slow: slow.iter().map(|run| (*run, expected)).collect(),
+        others: others.iter(),
+        going: 0,
+    });
+    let done = Mutex::new(Done { runs: before, log: going, said: started });
+    // One run, and what is expected of it when it has to go again.
+    let one = |worker: &mut Worker, (key, run): &Planned<S>, seat: Option<Seated>| -> Result<Option<u64>> {
+        let is_slow = seat.is_some();
+        let mut own = seat.map(|seat| {
+            let limits = options.limits_of(&key.0);
+            (Worker::seated(options.runner.clone(), limits, seat), limits)
+        });
+        let (worker, limits) =
+            own.as_mut().map_or((worker, options.limits), |(worker, limits)| (worker, *limits));
+        let started_run = Instant::now();
+        let Ended { verdict, steps, is_cut_short } = suite.run(worker, run, &limits)?;
+        let took = worker.took();
+        if took.gave_way {
+            let had = took.megabytes.unwrap_or(expected);
+            return Ok(Some((had + had / 2).min(limits.memory)));
+        }
+        if !is_slow && options.long.is_some() && is_cut_short {
+            return Ok(Some(expected));
+        }
+        // What it waited for a processor is no part of what it took. Where nothing was asked, there is only the clock.
+        let time = if took.time.is_zero() { started_run.elapsed() } else { took.time };
+        let logged = Logged {
+            test: key.0.clone(),
+            mode: key.1,
+            status: verdict.status,
+            why: verdict.why,
+            steps,
+            seconds: (time.as_secs_f64() * 1000.0).round() / 1000.0,
+            megabytes: took.megabytes,
+        };
+        let mut done = done.lock().expect("no thread panicked");
+        done.log.add(&logged)?;
+        done.runs.insert(key.clone(), logged);
+        if done.said.elapsed() >= EVERY {
+            done.said = Instant::now();
+            println!("  {} of {total} runs after {} s", done.runs.len(), started.elapsed().as_secs());
+        }
+        Ok(None)
     };
-    let work = |takes_slow: bool| -> Result<()> {
-        let new = |limits| Worker::new(options.runner.clone(), limits);
-        let (mut worker, mut slow_worker) = (new(options.limits), new(long.limits));
-        while let Some((planned, is_slow)) = next(takes_slow) {
-            let (key, run) = planned;
-            let started_run = Instant::now();
-            let (worker, limits) = match is_slow {
-                true => (&mut slow_worker, &long.limits),
-                false => (&mut worker, &options.limits),
+    let work = || -> Result<()> {
+        let mut worker = Worker::new(options.runner.clone(), options.limits);
+        loop {
+            // The lock is given back before anything runs.
+            let next = queue.lock().expect("no thread panicked").next(&room);
+            let (planned, seat) = match next {
+                Next::Run(planned, seat) => (planned, seat),
+                Next::Wait => {
+                    std::thread::sleep(WAIT);
+                    continue;
+                }
+                Next::Over => return Ok(()),
             };
-            let Ended { verdict, steps, is_cut_short } = suite.run(worker, run, limits)?;
-            if !is_slow && options.long.is_some() && is_cut_short {
-                queue.lock().expect("no thread panicked").slow.push_back(planned);
-                continue;
-            }
-            let logged = Logged {
-                test: key.0.clone(),
-                mode: key.1,
-                status: verdict.status,
-                why: verdict.why,
-                steps,
-                seconds: (started_run.elapsed().as_secs_f64() * 1000.0).round() / 1000.0,
-            };
-            let mut done = done.lock().expect("no thread panicked");
-            done.log.add(&logged)?;
-            done.runs.insert(key.clone(), logged);
-            if done.said.elapsed() >= EVERY {
-                done.said = Instant::now();
-                println!("  {} of {total} runs after {} s", done.runs.len(), started.elapsed().as_secs());
+            let _busy = Busy(&queue);
+            if let Some(expected) = one(&mut worker, planned, seat)? {
+                queue.lock().expect("no thread panicked").slow.push_back((planned, expected));
             }
         }
-        Ok(())
     };
-    let (jobs, slow_jobs) = (options.jobs.max(1), long.jobs.max(1));
-    let threads = |count: usize| {
-        std::thread::scope(|scope| {
-            let work = &work;
-            let threads: Vec<_> = (0..count).map(|i| scope.spawn(move || work(i < slow_jobs))).collect();
-            threads.into_iter().try_for_each(|t| t.join().expect("no thread panicked"))
-        })
-    };
-    threads(jobs)?;
-    // What turned out to be slow after the threads that take such runs had seen the queue empty.
-    threads(slow_jobs.min(jobs))?;
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..options.jobs.max(1)).map(|_| scope.spawn(work)).collect();
+        threads.into_iter().try_for_each(|thread| thread.join().expect("no thread panicked"))
+    })?;
     let Done { runs, log: going, .. } = done.into_inner().expect("no thread panicked");
     ensure!(runs.len() == total, "{} of {total} runs have a result", runs.len());
     let log = Log { ran, runs: runs.into_values().collect() };
@@ -517,6 +661,7 @@ fn list(title: &str, lines: impl ExactSizeIterator<Item = String>) {
 mod tests {
     use super::*;
     use crate::judge::Verdict;
+    use crate::long_runs;
     use crate::runner::{Answer, Completion, Outcome, Request, Thrown};
     use crate::runs::Mode;
     use crate::test262::{self, Test262};
@@ -561,14 +706,26 @@ mod tests {
 
     /// A suite of a few tests in a directory of its own, removed at the end.
     struct Demo {
-        root: PathBuf,
+        root: Directory,
         suite: Test262,
         options: Options,
     }
 
+    /// One that is removed at the end.
+    struct Directory(PathBuf);
+
+    impl std::ops::Deref for Directory {
+        type Target = Path;
+
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
     impl Demo {
         fn new(name: &str) -> Demo {
-            let root = std::env::temp_dir().join(format!("lean-web-suite-{name}-{}", std::process::id()));
+            let name = format!("lean-web-suite-{name}-{}", std::process::id());
+            let root = Directory(std::env::temp_dir().join(name));
             let write = |path: &str, text: &str| {
                 let path = root.join(path);
                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -605,7 +762,8 @@ mod tests {
                 occasion: Occasion::Cycle,
                 landing_steps: LANDING.steps,
                 limits: LANDING,
-                long: Some(Long { limits: CYCLE, jobs: 1 }),
+                long: Some(long(CYCLE)),
+                named: None,
                 update: false,
                 log: root.join("log/latest.jsonl"),
                 origin: "a commit".into(),
@@ -658,9 +816,9 @@ mod tests {
         }
     }
 
-    impl Drop for Demo {
+    impl Drop for Directory {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.root);
+            let _ = std::fs::remove_dir_all(&self.0);
         }
     }
 
@@ -670,6 +828,151 @@ mod tests {
 
     const LANDING: Limits = Limits { steps: 5, time: Duration::from_secs(1), memory: 1 };
     const CYCLE: Limits = Limits { steps: 9, time: Duration::from_secs(9), memory: 9 };
+
+    /// Long runs with these limits, one at a time.
+    fn long(limits: Limits) -> Long {
+        Long { limits, room: 1, expected: 1 }
+    }
+
+    /// spec 004 FR10, spec 007 FR9, spec 001 FR10: before a release, what the cycle's budget cuts short runs again, with more, and nothing else does. What passes there, or with a limit of its own, passes; what is
+    /// cut short again does not, and what goes wrong is not expected. The cycle leaves all of them out.
+    #[test]
+    fn a_release_runs_what_was_cut_short() {
+        let mut demo = Demo::new("release");
+        let file = demo.root.join("long-runs.toml");
+        let lines = |why: Option<&str>| {
+            std::fs::write(&file, "# none\n").unwrap();
+            Some(LongRuns::open(&file, "test262", why, "Dec 31 2026").unwrap())
+        };
+        demo.expect(EXPECTED);
+        demo.options.slices.clear();
+        let cycle = demo.options.long;
+        let word = |demo: &Demo, test: &str| {
+            let text = std::fs::read_to_string(demo.options.expectations.join("latest.txt")).unwrap();
+            let read = Expectations::read(&text).unwrap();
+            read.of(&(format!("a/{test}.js"), Mode::Strict)).map(Cause::word).unwrap_or_default()
+        };
+
+        // An update writes how each ends that was cut short, and only that.
+        demo.options.occasion = Occasion::Release;
+        demo.options.update = true;
+        demo.options.named = lines(None);
+        // One that is cut short there as well needs a limit of its own, or is a faster way's to do.
+        demo.options.long = Some(long(Limits { steps: 98, ..CYCLE }));
+        assert_eq!(show_counts(&demo.run().counts), "1 run: 1 timeout");
+        assert_eq!(word(&demo, "slow"), "timeout-release");
+        demo.options.long = Some(long(Limits { steps: 99, ..CYCLE }));
+        assert_eq!(show_counts(&demo.run().counts), "1 run: 1 pass");
+        assert_eq!(
+            [word(&demo, "slow"), word(&demo, "wrong"), word(&demo, "long")],
+            ["release", "fail", "long"]
+        );
+        // Now somebody has seen its end, and an update of everything leaves it out; one of its directory does not.
+        assert_eq!(show_counts(&demo.run().counts), "no runs");
+        demo.options.slices = vec!["a".into()];
+        assert_eq!(show_counts(&demo.run().counts), "1 run: 1 pass");
+        demo.options.slices.clear();
+
+        // Afterwards each is held to its line: one that is cut short, or goes wrong, is not expected.
+        demo.options.update = false;
+        let summary = demo.run();
+        assert_eq!(
+            (show_counts(&summary.counts).as_str(), summary.unexpected, summary.stale),
+            ("1 run: 1 pass", 0, 0)
+        );
+        demo.options.long = Some(long(Limits { steps: 98, ..CYCLE }));
+        assert_eq!(demo.run().unexpected, 1);
+        let written = std::fs::read_to_string(demo.options.expectations.join("latest.txt")).unwrap();
+        demo.expect(&written.replace("fail: known", "timeout: out of steps"));
+        demo.options.long = Some(long(Limits { steps: 99, ..CYCLE }));
+        let summary = demo.run();
+        assert_eq!(
+            (show_counts(&summary.counts).as_str(), summary.unexpected),
+            ("2 runs: 1 pass, 1 fail", 1)
+        );
+        demo.expect(&written);
+
+        // The cycle has the others, and says how many it leaves out. Asked for by name such a run is cut short there, which is as expected, and an update keeps its line.
+        demo.options.occasion = Occasion::Cycle;
+        demo.options.long = cycle;
+        assert_eq!(show_counts(&demo.run().counts), "5 runs: 2 pass, 1 fail, 1 crash, 1 skip");
+        let log = Log::read(&std::fs::read_to_string(&demo.options.log).unwrap()).unwrap();
+        assert_eq!(log.ran.left, 1);
+        demo.options.slices = vec!["a".into()];
+        let summary = demo.run();
+        assert_eq!((summary.unexpected, summary.stale), (0, 0));
+        demo.options.update = true;
+        demo.run();
+        assert_eq!([word(&demo, "slow"), word(&demo, "wrong")], ["release", "fail"]);
+    }
+
+    /// spec 001 FR10, DEC-14: a run that needs more than the release's budget is measured by an update, gets a line with its own limit and a reason, and is held to that limit afterwards.
+    #[test]
+    fn a_release_holds_long_runs_to_their_own_limits() {
+        let demo = Demo::new("named");
+        demo.expect(EXPECTED);
+        let file = demo.root.join("long-runs.toml");
+        std::fs::write(&file, "# none\n").unwrap();
+        // This one takes more steps than every run may.
+        let answer = |limits: &Limits, request: &Request| {
+            assert!(request.test.ends_with("slow.js"), "{} was run", request.test);
+            let steps = 2_000_000_000;
+            let is_enough = steps <= limits.steps;
+            Outcome::Answer(Answer {
+                completion: if is_enough { Completion::Normal } else { Completion::OutOfSteps },
+                in_: None,
+                error: None,
+                printed: vec![],
+                async_: None,
+                steps: steps.min(limits.steps),
+                recomputed: 0,
+            })
+        };
+        let mut options = demo.options;
+        options.occasion = Occasion::Release;
+        options.slices.clear();
+        let run = |options: &Options| drive(&Fake { suite: &demo.suite, answer }, options);
+        let named = |why: Option<&str>| Some(LongRuns::open(&file, "test262", why, "Dec 31 2026").unwrap());
+
+        options.update = true;
+        options.long = Some(long(long_runs::LONGEST));
+        options.named = named(None);
+        let refused = format!("{:#}", run(&options).unwrap_err());
+        assert!(refused.contains("a/slow.js and 0 other tests need more"), "{refused}");
+        options.named = named(Some("a loop over all code points"));
+        // It need not run again for that.
+        options.last = true;
+        run(&options).unwrap();
+        options.last = false;
+        let lines = long_runs::read(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(
+            (lines["test262/a/slow.js"].steps, lines["test262/a/slow.js"].limit_steps),
+            (2_000_000_000, 3_000_000_000)
+        );
+
+        // Every other run has the release's budget, and this one its own.
+        options.update = false;
+        options.long = Some(long(crate::budget::MOST));
+        options.named = named(None);
+        let summary = run(&options).unwrap();
+        assert_eq!(
+            (show_counts(&summary.counts).as_str(), summary.unexpected, summary.stale),
+            ("1 run: 1 pass", 0, 0)
+        );
+        let written = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(&file, "# none\n").unwrap();
+        options.named = named(None);
+        assert_eq!(run(&options).unwrap().unexpected, 1);
+        // One that takes less by now needs no line, and that is told.
+        std::fs::write(&file, written).unwrap();
+        options.named = named(None);
+        let faster = |limits: &Limits, request: &Request| match answer(limits, request) {
+            Outcome::Answer(answer) => Outcome::Answer(Answer { steps: 900_000_000, ..answer }),
+            other => other,
+        };
+        let summary = drive(&Fake { suite: &demo.suite, answer: faster }, &options).unwrap();
+        assert_eq!((summary.unexpected, summary.stale), (0, 1));
+    }
 
     /// spec 004 FR10: no more long runs go at once than their memory allows, whether they are listed as long or
     /// turn out to be, and all of them end.
@@ -684,7 +987,7 @@ mod tests {
             std::fs::write(suite.join(format!("{name}{i}.js")), "/*---\nflags: [module]\n---*/").unwrap();
         }
         demo.options.jobs = 8;
-        demo.options.long = Some(Long { limits: CYCLE, jobs: 3 });
+        demo.options.long = Some(Long { limits: CYCLE, room: 3, expected: 1 });
         for listed in [0..0, 0..20, 5..12] {
             let not_listed = 20 - listed.len();
             let lines: String = listed.map(|i| format!("  a/long{i}.js [module]\n")).collect();
@@ -756,6 +1059,10 @@ mod tests {
         assert_eq!(of(Some("run a/slow.js\n")), (8, 1, 5));
         assert_eq!(of(Some("# nothing\n")), (8, 0, 6));
         assert_eq!(of(None), (8, 0, 6));
+        // One that passes with the release's budget or with a limit of its own passes (spec 001 FR10); one that is cut short there as well, or goes wrong, does not.
+        for (word, passing) in [("release", 3), ("named", 3), ("timeout-release", 2), ("fail-named", 2)] {
+            assert_eq!(of(Some(&EXPECTED.replace("timeout: known", &format!("{word}: x")))), (8, passing, 0));
+        }
     }
 
     /// spec 004 FR10, spec 002 FR13: a landing does not wait for the runs that are listed as too long, and says how
@@ -773,7 +1080,7 @@ mod tests {
         assert_eq!((log.ran.left, log.runs.len()), (2, 4));
         // The cycle has the long ones, and not the timeouts, whose end is known, unless one is asked for.
         demo.options.occasion = Occasion::Cycle;
-        demo.options.long = Some(Long { limits: CYCLE, jobs: 1 });
+        demo.options.long = Some(long(CYCLE));
         demo.options.slices.clear();
         let summary = demo.run();
         assert_eq!((summary.unexpected, summary.stale), (0, 0));
@@ -936,9 +1243,9 @@ mod tests {
         assert_eq!(again, written);
 
         // With other steps, the last run says something else; and a suite that has changed is another one.
-        demo.options.long = Some(Long { limits: Limits { steps: 10, ..CYCLE }, jobs: 1 });
-        assert!(demo.refused().contains("not with the cycle's budget"));
-        demo.options.long = Some(Long { limits: CYCLE, jobs: 1 });
+        demo.options.long = Some(long(Limits { steps: 10, ..CYCLE }));
+        assert!(demo.refused().contains("not with the budget"));
+        demo.options.long = Some(long(CYCLE));
         std::fs::remove_file(demo.suite.suite.join("test/a/good.js")).unwrap();
         assert!(demo.refused().contains("other runs than the suite"));
         demo.options.occasion = Occasion::Landing;

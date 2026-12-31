@@ -46,6 +46,9 @@ pub struct Cause {
     /// What explains it: a page of this repository, a requirement or a decision, or a version. An explanation is
     /// about one way to go wrong, so the run has to go on saying the same.
     pub explained: Option<String>,
+    /// With how much somebody saw it end so.
+    #[serde(default)]
+    pub with: With,
 }
 
 /// What explains that a file is not run which is there beside the tests: their license, or what they are.
@@ -54,41 +57,98 @@ pub const NO_TEST: &str = "no test";
 /// What explains that a test is not run whose subject no edition of its standard has.
 pub const NO_EDITION: &str = "spec 004 FR16";
 
-/// The word for listed runs that pass, but not while a landing waits.
-const LONG: &str = "long";
+/// With how much somebody has seen a run end, which the word says that the file has for it. Each has more than the one before.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum With {
+    /// The cycle's budget.
+    #[default]
+    Cycle,
+    /// What a release gives every run.
+    Release,
+    /// A limit of its own in `tests/long-runs.toml`.
+    Named,
+}
+
+impl With {
+    const ALL: [With; 3] = [With::Cycle, With::Release, With::Named];
+
+    /// The word for a run that ends like this. One that passes, and not while a landing waits, has one for itself.
+    fn word(self, status: Status) -> String {
+        match (status, self) {
+            (Status::Pass, With::Cycle) => "long".to_string(),
+            (Status::Pass, With::Release) => "release".to_string(),
+            (Status::Pass, With::Named) => "named".to_string(),
+            (_, With::Cycle) => status.name().to_string(),
+            (_, With::Release) => format!("{}-release", status.name()),
+            (_, With::Named) => format!("{}-named", status.name()),
+        }
+    }
+
+    /// What is said of a run that passes.
+    fn passes(self) -> &'static str {
+        match self {
+            With::Cycle => "passes, with more steps than a landing waits for",
+            With::Release => "passes with the release's budget, and not with the cycle's",
+            With::Named => "passes with its limit in tests/long-runs.toml, and not with the release's budget",
+        }
+    }
+}
 
 impl Cause {
     /// What the file has to say about a run that ended like this; nothing about one that passes in at most
     /// `landing` steps.
     pub fn of(verdict: &Verdict, steps: Option<u64>, landing: u64) -> Option<Cause> {
+        let is_short = steps.is_none_or(|steps| steps <= landing);
+        (verdict.status != Status::Pass || !is_short).then(|| Cause::seen(verdict, With::Cycle))
+    }
+
+    /// What it has to say about one that somebody saw end like this with so much. Whatever needs more than the cycle's budget is listed, also when it passes.
+    pub fn seen(verdict: &Verdict, with: With) -> Cause {
         let why = match verdict.status {
-            Status::Pass if steps.is_none_or(|steps| steps <= landing) => return None,
-            Status::Pass => "passes, with more steps than a landing waits for".to_string(),
+            Status::Pass => with.passes().to_string(),
             _ => verdict.why.replace('\n', " ").trim().to_string(),
         };
-        Some(Cause { status: verdict.status, why, explained: None })
+        Cause { status: verdict.status, why, explained: None, with }
     }
 
     /// Why a suite does not run something that is in its files. What it needs is not there yet, unless something is
     /// named that leaves it out for good: a decision, a requirement, `NO_TEST` or `NO_EDITION`.
     pub fn left_out(why: impl Into<String>, by: Option<&str>) -> Cause {
-        Cause { status: Status::Skip, why: why.into(), explained: by.map(str::to_string) }
+        let explained = by.map(str::to_string);
+        Cause { status: Status::Skip, why: why.into(), explained, with: With::Cycle }
     }
 
     /// The word the file has for it.
-    pub fn word(&self) -> &'static str {
-        if self.status == Status::Pass { LONG } else { self.status.name() }
+    pub fn word(&self) -> String {
+        self.with.word(self.status)
     }
 
     /// Whether the run goes on for longer than a landing lets it, as far as is known. One that is out of memory with the
     /// cycle's budget is that in a landing too, or stops before at another of its limits.
     pub fn is_slow(&self) -> bool {
-        matches!(self.status, Status::Pass | Status::Timeout) || self.why == OUT_OF_MEMORY
+        self.status == Status::Pass || self.is_for_a_release()
     }
 
-    /// Whether a run that ends like `now` is one that this line is about.
+    /// Whether the cycle does not see how the run ends: it is known to need more, or a limit cuts it short.
+    pub fn is_for_a_release(&self) -> bool {
+        self.with != With::Cycle || self.is_cut_short()
+    }
+
+    /// Whether a limit of time, steps or memory ended it.
+    pub fn is_cut_short(&self) -> bool {
+        self.status == Status::Timeout || self.why == OUT_OF_MEMORY
+    }
+
+    /// Whether a run that ends like `now` is one that this line is about. One that the cycle cuts short is such a one when somebody has seen how it ends with more.
     pub fn covers(&self, now: &Cause) -> bool {
-        self.status == now.status && (self.explained.is_none() || self.why == now.why)
+        let is_so = self.status == now.status && (self.with == now.with || now.is_cut_short());
+        self.is_beyond(now) || is_so && (self.explained.is_none() || self.why == now.why)
+    }
+
+    /// Whether this line says how a run ends with more than it had now, when the cycle's budget cut it short.
+    fn is_beyond(&self, now: &Cause) -> bool {
+        self.with != With::Cycle && now.with == With::Cycle && now.is_cut_short()
     }
 }
 
@@ -152,12 +212,10 @@ impl Expectations {
             return Ok(());
         }
         let (word, rest) = line.split_at(line.find([' ', ':']).context("no reason")?);
-        let mut listed = Status::ALL.into_iter();
-        let status = match word {
-            LONG => Some(Status::Pass),
-            _ => listed.find(|status| status.name() == word && *status != Status::Pass),
-        };
-        let status = status.with_context(|| format!("`{word}` is nothing that is listed"))?;
+        let mut words = Status::ALL.into_iter().flat_map(|status| With::ALL.map(|with| (status, with)));
+        let (status, with) = words
+            .find(|(status, with)| with.word(*status) == word)
+            .with_context(|| format!("`{word}` is nothing that is listed"))?;
         let (explained, why) = match rest.strip_prefix(" (") {
             Some(rest) => {
                 let (by, why) = rest.split_once("): ").context("no reason")?;
@@ -167,7 +225,7 @@ impl Expectations {
             None => (None, rest.strip_prefix(": ").context("no reason")?),
         };
         ensure!(!why.trim().is_empty(), "no reason");
-        *cause = Some(Cause { status, why: why.trim().to_string(), explained });
+        *cause = Some(Cause { status, why: why.trim().to_string(), explained, with });
         Ok(())
     }
 
@@ -203,6 +261,15 @@ impl Expectations {
 
     /// The text of the file.
     pub fn print(&self, suite: &str, set: &str) -> String {
+        // Only a suite with such runs has more than one budget.
+        let of_a_release = match self.runs.values().any(|cause| cause.with != With::Cycle) {
+            true => {
+                "# What the cycle cuts short is listed as release or <status>-release when somebody has seen how it ends\n\
+                 # with the release's budget, and as named or <status>-named with its limit in tests/long-runs.toml:\n\
+                 # `--budget release --update` writes these lines (spec 001 FR10).\n#\n"
+            }
+            false => "",
+        };
         let mut text = format!(
             "# {suite} with the version set `{set}`: the slices that run, and every run in them that does not\n\
              # pass, or not while a landing waits (spec 004 FR4, FR5, FR10), under what it says.\n\
@@ -212,6 +279,7 @@ impl Expectations {
              # <status> (<what explains it>): <why>\n\
              #   <test> [<modes>], or only the name of a case that has none\n\
              #   <directory>/ (<all its runs> runs)\n#\n\
+             {of_a_release}\
              # What explains a run is a page of this repository, a requirement, or `after <version>` for a test\n\
              # of what came after that version (spec 004 FR16). It is written by hand, and stays as long as the\n\
              # run says the same.\n\n"
@@ -259,9 +327,14 @@ impl Expectations {
         runs + directories.map(|(runs, _)| runs).sum::<usize>()
     }
 
-    /// How many more runs are listed here than in an earlier file, or as something else.
+    /// How many more runs are listed here than in an earlier file, or as something worse: as something else that does not pass, or as one that passes with more than before.
     pub fn added(&self, before: &Expectations) -> usize {
-        let was = |key: &Key, cause: &Cause| before.of(key).is_some_and(|b| b.status == cause.status);
+        let is_no_worse = |before: &Cause, now: &Cause| match (before.status, now.status) {
+            (Status::Pass, Status::Pass) => now.with <= before.with,
+            (_, Status::Pass) => true,
+            (before, now) => before == now,
+        };
+        let was = |key: &Key, cause: &Cause| before.of(key).is_some_and(|line| is_no_worse(line, cause));
         let runs = self.runs.iter().filter(|(key, cause)| !was(key, cause)).count();
         let directories = self.directories.iter().map(|(name, (runs, cause))| {
             // Any path in the directory says whether an outer one had it.
@@ -332,6 +405,7 @@ impl Expectations {
             let before = self.of(key);
             let now = match results.get(key) {
                 None => before.cloned(),
+                Some(Some(now)) if before.is_some_and(|line| line.is_beyond(now)) => before.cloned(),
                 Some(now) => now.clone().map(|mut now| {
                     if let Some(old) = before.filter(|old| old.explained.is_some()) {
                         match old.covers(&now) {
@@ -544,6 +618,72 @@ skip: unsupported: BigInt
         assert_eq!(took(Some(6)).unwrap().word(), "long");
     }
 
+    /// spec 001 FR10, spec 004 FR10: a run that the cycle cuts short is listed with a word that says with how much somebody has seen it end, whether it passes or not. One that passes counts as such, and
+    /// only a release has it.
+    #[test]
+    fn runs_of_a_release_have_their_words() {
+        let of = |status, why: &str, with| Cause::seen(&Verdict { status, why: why.into() }, with);
+        let release = of(Status::Pass, "", With::Release);
+        let named = of(Status::Pass, "", With::Named);
+        let wrong = of(Status::Fail, "1 is not 2", With::Release);
+        let memory = of(Status::Crash, OUT_OF_MEMORY, With::Named);
+        let own = [&release, &named, &wrong, &memory];
+        assert_eq!(own.map(Cause::word), ["release", "named", "fail-release", "crash-named"]);
+        assert!(own.into_iter().all(|own| own.is_for_a_release() && own.is_slow()));
+        let long = cause(Status::Pass, "long").unwrap();
+        assert!(long.is_slow() && !long.is_for_a_release());
+        assert!(cause(Status::Timeout, "out of steps").unwrap().is_for_a_release());
+        assert!(!cause(Status::Crash, "it ended").unwrap().is_for_a_release());
+        // The file reads back as it was written.
+        let text = format!(
+            "run a\n\n{long}\n  a/x.js [strict]\n\n{release}\n  a/z.js [strict]\n\n{named}\n  a/y.js [strict]\n\n{wrong}\n  a/w.js [strict]\n\n{memory}\n  \
+             a/v.js [strict]\n"
+        );
+        let read = Expectations::read(&text).unwrap();
+        let printed = read.print("test262", "latest");
+        assert_eq!(Expectations::read(&printed).unwrap(), read);
+        assert!(text.split("\n\n").skip(1).all(|part| printed.contains(part.trim_end())), "{printed}");
+        assert_eq!([Status::Pass, Status::Fail, Status::Crash].map(|status| read.count(status)), [3, 1, 1]);
+        for line in ["pass-release: x", "fail-cycle: x", "release", "long-named: x"] {
+            assert!(Expectations::read(&format!("{line}\n")).is_err(), "`{line}` was accepted");
+        }
+    }
+
+    /// spec 004 FR10, FR5: a run that the cycle cuts short is as expected when its line says how it ends with more, and an update from such a run keeps the line. One that ends with less than that is told, and
+    /// so is one that ends otherwise in a release, or is cut short there; and what a release sees of one that was only known to be cut short is new.
+    #[test]
+    fn a_line_says_with_how_much() {
+        let x = key("a/x.js", Mode::Strict);
+        let all = BTreeSet::from([x.clone()]);
+        let of = |status, why: &str, with| Some(Cause::seen(&Verdict { status, why: why.into() }, with));
+        let cut = |with| of(Status::Timeout, "out of steps", with);
+        let pass = |with| of(Status::Pass, "", with);
+        // How many are unexpected, how many pass, and the word that an update writes.
+        let after = |line: &str, now: Option<Cause>| {
+            let mut expected = Expectations::read(&format!("run a\n{line}: y\n  a/x.js [strict]\n")).unwrap();
+            let now = BTreeMap::from([(x.clone(), now)]);
+            let found = expected.compare(&slices(&["a"]), &all, &now);
+            expected.update(&slices(&["a"]), &all, &now);
+            (
+                found.unexpected.len(),
+                found.passing.len(),
+                expected.of(&x).map(Cause::word).unwrap_or_default(),
+            )
+        };
+        let is = |unexpected, passing, word: &str| (unexpected, passing, word.to_string());
+        assert_eq!(after("release", cut(With::Cycle)), is(0, 0, "release"));
+        assert_eq!(after("fail-named", cut(With::Cycle)), is(0, 0, "fail-named"));
+        assert_eq!(after("named", cut(With::Release)), is(1, 0, "timeout-release"));
+        assert_eq!(after("release", None), is(0, 1, ""));
+        assert_eq!(after("release", pass(With::Release)), is(0, 0, "release"));
+        assert_eq!(after("release", cut(With::Release)), is(1, 0, "timeout-release"));
+        assert_eq!(after("named", pass(With::Release)), is(0, 1, "release"));
+        assert_eq!(after("timeout", pass(With::Release)), is(0, 1, "release"));
+        assert_eq!(after("timeout", cut(With::Release)), is(0, 0, "timeout-release"));
+        assert_eq!(after("timeout", of(Status::Fail, "x", With::Release)), is(1, 0, "fail-release"));
+        assert_eq!(after("fail", of(Status::Fail, "x", With::Release)), is(1, 0, "fail-release"));
+    }
+
     /// spec 004 FR5: a listed run that passes is found, a line for a run that is not there, and a directory with
     /// another number of runs; lines of slices that did not run are left alone.
     #[test]
@@ -646,6 +786,13 @@ skip: unsupported: BigInt
         assert_eq!(after("  a/b/x.js [non-strict, strict]\n", "  a/b/x.js [strict]\n"), 0);
         assert_eq!(after("  a/b/x.js [non-strict, strict]\n", "  a/b/new.js [strict]\n"), 1);
         assert_eq!(after("fail: wrong", "crash: wrong"), 2);
+        // One that passes now is none, also when it takes long; and one that passes, and takes longer than it did, is one.
+        assert_eq!(after("fail: wrong", "release: passes"), 0);
+        assert_eq!(after("long: passes, with more steps than a landing waits for", "release: passes"), 1);
+        assert_eq!(
+            after("long: passes, with more steps than a landing waits for", "timeout: out of steps"),
+            1
+        );
         assert_eq!(after("  a/big/ (6 runs)\n", "  a/big/ (7 runs)\n"), 0);
         let split = Expectations::read(&TEXT.replace("  a/big/ (6 runs)\n", &one_by_one)).unwrap();
         // The seventh was not listed: `a/big/2.js` in the other mode.

@@ -71,7 +71,7 @@ pub fn report(
     if !left.is_empty() {
         writeln!(
             out,
-            "\n{} of them were not run again: they are listed as long or as timeouts.",
+            "\n{} of them were not run again: they are listed as long, or as cut short with the cycle's budget.",
             left.len()
         )?;
     }
