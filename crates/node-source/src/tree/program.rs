@@ -235,7 +235,7 @@ impl<'t> Program<'t> {
                 self.qualified.insert(id, within.clone());
             }
             _ if is_function(n) => {
-                // A member that is defined outside of its class says which one it is of.
+                // A member whose definition stands behind its class says which one it is of.
                 let class = n
                     .refer("parentDeclContextId")
                     .and_then(|at| tree.of.get(&at))

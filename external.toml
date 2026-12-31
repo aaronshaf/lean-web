@@ -1491,6 +1491,20 @@ archives = { package = "https://files.pythonhosted.org/packages/db/81/f9f5c7fd68
 hash = "sha256:9fbbd5ed074496323e937cbe1e3fe14c042773967ec070392487859b54c040e1"
 license = "MIT, and the licenses of its parts (package/ziglang/LICENSE, package/ziglang/lib): Apache-2.0 with the LLVM exception for clang, LGPL-2.1-or-later for the headers of glibc"
 
+# What `-std=gnu++20` means, with which the pinned Node is built: the last working draft before C++20. What the containers, strings and other parts of C++'s library do that Node's C++
+# calls is written from it by hand (spec 021 FR25). It names no license, so its clauses are cited by their numbers and names, and none of its words are here.
+[cpp-draft]
+title = "The working draft of C++20, N4861"
+read-by = "people"
+latest = { fixed = "the last working draft before C++20" }
+
+[cpp-draft.versions.n4861]
+git = "https://github.com/cplusplus/draft"
+commit = "6aea7f6be0895b9dd361c6562bdee2f3809e4fa0"
+paths = ["README.rst", "source"]
+hash = "sha256:445f37c20867495f05b0e30e90d07f4a6d7f0eb9666d5525530ede5e26172409"
+license = "none that the repository names"
+
 # The shell of Firefox's engine, which Mozilla builds with each release: always the release of `firefox`.
 [spidermonkey]
 title = "SpiderMonkey: the shell of Firefox's release"
