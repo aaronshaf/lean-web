@@ -168,3 +168,10 @@ cargo xtask conformance crypto/cavp
 cargo xtask conformance crypto/acvp
 cargo xtask conformance crypto/wycheproof
 ```
+
+Whoever writes a text's Lean first writes down inputs on either side of what a sentence asks for, in `spec-data/<text>/<version>/examples.txt`, and OpenSSL says what is right (spec 006 FR17):
+
+```
+cargo xtask examples --ask sp800-38d
+cargo xtask conformance crypto/examples
+```

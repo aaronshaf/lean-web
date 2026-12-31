@@ -22,9 +22,9 @@ use crate::{counts, fetch, generate, layout, modules};
 /// The record, for each generator the number of what it read and wrote.
 const RECORD: &str = "target/gen/written.json";
 
-/// Whether a file of `spec-data/` with this name is about units: what makes each true, who has read that, and which sections do not count.
+/// Whether a file of `spec-data/` with this name is about units: what makes each true, who has read that, which sections do not count, and what examples say.
 pub fn is_about_units(name: &str) -> bool {
-    ["marks.txt", "readings.txt", "scope.txt"].contains(&name)
+    ["marks.txt", "readings.txt", "scope.txt", "examples.txt"].contains(&name)
 }
 
 /// The files that every generator finds its inputs by.

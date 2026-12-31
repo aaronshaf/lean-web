@@ -1,10 +1,11 @@
 #![forbid(unsafe_code)]
 //! The published test vectors of cryptography, as cases for the Lean runner (spec 063 FR6).
 //!
-//! `cavp` has NIST's response files, `acvp` its newer files, and `wycheproof` Project Wycheproof's.
+//! `cavp` has NIST's response files, `acvp` its newer files, and `wycheproof` Project Wycheproof's. `examples` has those of the texts themselves, whose answers OpenSSL gives (spec 006 FR17).
 
 mod acvp;
 mod cavp;
+mod examples;
 mod files;
 mod json;
 mod judge;
@@ -14,5 +15,8 @@ mod wycheproof;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    conformance::main(&[&acvp::Acvp, &cavp::Cavp, &wycheproof::Wycheproof])
+    conformance::examples::main(
+        &[&acvp::Acvp, &cavp::Cavp, &examples::Examples, &wycheproof::Wycheproof],
+        &|node| Ok(Box::new(examples::OpenSsl::of(node)?)),
+    )
 }

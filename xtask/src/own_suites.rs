@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
-use conformance::{Occasion, Summary, Whole};
+use conformance::{Occasion, Summary, Whole, examples};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use versions::{VersionSet, Versions};
@@ -19,6 +19,9 @@ use crate::repo::{self, Repo};
 use crate::suites::Settings;
 use crate::tree::{Finding, Tree};
 use crate::{answers, counts, fetch, lake, layout, processes, suites};
+
+/// What the name of the suite ends with that runs the examples of a part's texts (`crypto/examples`, spec 006 FR17). They are in its `spec-data/`.
+const OF_EXAMPLES: &str = "/examples";
 
 /// Where the answers of suites are kept that were run for none of their cases.
 const KEPT: &str = "target/coverage/suites";
@@ -135,12 +138,19 @@ pub fn of_plan(
     let mut found = Vec::new();
     for suite in all(tree)? {
         let tests = format!("{}tests/", suite.folder);
+        // The examples of its texts are the cases of one suite.
+        let examples = format!("{}spec-data/", suite.folder);
+        let is_example = |path: &String| {
+            path.strip_prefix(&examples)
+                .is_some_and(|inside| inside.ends_with(&format!("/{}", examples::FILE)))
+        };
         let root = root(tree, &suite.entry.runner)?;
         if root.is_some_and(|root| reached.contains(&root))
             || changed.crates.contains(&suite.package)
             || changed.tools.contains("own_suites")
             || changed.commands.contains(&format!("conformance {}", suite.name))
             || changed.files.iter().any(|path| path.starts_with(&tests))
+            || suite.name.ends_with(OF_EXAMPLES) && changed.files.iter().any(is_example)
         {
             found.push(suite);
         }
@@ -301,6 +311,11 @@ impl OwnSuite {
     fn number(&self, repo: &Repo, tree: &Tree, set: VersionSet<'_>) -> Result<Option<String>> {
         let mut parts = vec![("crate".to_string(), reach::number_of(tree, &self.package)?)];
         parts.push(("suite".to_string(), format!("{} {} {:?}", self.name, set.name, self.entry)));
+        if self.name.ends_with(OF_EXAMPLES) {
+            let folder = format!("{}spec-data/", self.folder);
+            let all = tree.under(&folder, examples::FILE);
+            parts.extend(all.map(|(path, text)| (path.to_string(), text.to_string())));
+        }
         for folder in [self.expectations(), format!("{}tests/", self.folder)] {
             parts.extend(tree.under(&folder, "").map(|(path, text)| (path.to_string(), text.to_string())));
             for path in tree.binary.iter().filter(|path| path.starts_with(&folder)) {
@@ -481,6 +496,19 @@ pub mod tests {
         let of_tool = Differences { tools: ["own_suites".to_string()].into(), ..Differences::default() };
         assert_eq!(of(&of_tool, "Crypto.Rsa"), "crypto/cavp crypto/x509");
         assert_eq!(of_plan(&tree(), &nothing, None).unwrap().len(), 2);
+        // The examples of a part's texts are cases of its suite `examples` (spec 006 FR17), and of no other one.
+        let manifest = MANIFEST.replace("suites.cavp]", "suites.examples]");
+        let tree = Tree::of(&[
+            ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", &manifest),
+            ("lakefile.toml", LAKEFILE),
+        ]);
+        let runs = |path: &str| {
+            let found = of_plan(&tree, &file(path), Some(&BTreeSet::new())).unwrap();
+            found.into_iter().map(|suite| suite.name).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(runs("subprojects/crypto/spec-data/fips197/2023-05/examples.txt"), "crypto/examples");
+        assert_eq!(runs("subprojects/crypto/spec-data/fips197/2023-05/marks.txt"), "");
+        assert_eq!(runs("subprojects/net/spec-data/rfc1/1/examples.txt"), "");
     }
 
     /// spec 003 FR7, spec 002 FR13: a suite goes without an input that is not fetched and may be gone, and says so. One

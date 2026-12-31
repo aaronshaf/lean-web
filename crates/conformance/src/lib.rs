@@ -9,6 +9,7 @@ mod budget;
 mod cases;
 mod compared;
 mod drive;
+pub mod examples;
 mod expectations;
 mod given;
 mod judge;

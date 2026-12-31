@@ -51,6 +51,14 @@ def tagSizes : List Nat := [16, 15, 14, 13, 12, 8, 4]
 def supported (iv data aad tagSize : Nat) : Bool :=
   iv ≠ 0 && 8 * iv < 2 ^ 64 && 8 * data ≤ 2 ^ 39 - 256 && 8 * aad < 2 ^ 64 && tagSizes.contains tagSize
 
+/-- spec 063 FR15: the lengths in bits that a text can have, on either side of each limit (5.2.1.1): `len(P) ≤ 2^39 - 256`, `len(A) ≤ 2^64 - 1` and `1 ≤ len(IV) ≤ 2^64 - 1`, with a tag of one of
+the seven lengths of 5.2.1.2. -/
+theorem lengths (iv data aad tagSize : Nat) : supported iv data aad tagSize = true ↔
+    (1 ≤ 8 * iv ∧ 8 * iv ≤ 2 ^ 64 - 1) ∧ 8 * data ≤ 2 ^ 39 - 256 ∧ 8 * aad ≤ 2 ^ 64 - 1 ∧
+      tagSize * 8 ∈ [128, 120, 112, 104, 96, 64, 32] := by
+  simp only [supported, tagSizes, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false]
+  omega
+
 /-- GCM-AE (7.1): the ciphertext, and after it its tag of `tagSize` bytes; `none` for lengths that GCM does not have. -/
 def encrypt (cipher : BlockCipher) (iv plaintext aad : ByteArray) (tagSize : Nat) : Option ByteArray :=
   if supported iv.size plaintext.size aad.size tagSize then

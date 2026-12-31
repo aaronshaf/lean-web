@@ -95,6 +95,16 @@ pub struct Metadata {
     pub generates: Option<Generates>,
     /// Its program counts the units of texts.
     pub coverage: Option<Counts>,
+    /// Its program asks another one for the answers of examples.
+    pub examples: Option<OfExamples>,
+}
+
+/// `[package.metadata.examples]`: its program is asked `examples ask <input> <file>…`, as `examples.rs` says.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OfExamples {
+    /// What it reads of `external.toml`: the first one has the program that is asked.
+    pub inputs: Vec<String>,
 }
 
 /// `[package.metadata.suites.<name>]`, what `cargo xtask conformance <sub-project>/<name>` needs to know.

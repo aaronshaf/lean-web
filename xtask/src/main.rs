@@ -18,6 +18,7 @@ mod cycle;
 mod deps;
 mod diff;
 mod differential;
+mod examples;
 mod fetch;
 mod files;
 mod gates;
@@ -330,6 +331,25 @@ pub const COMMANDS: &[Command] = &[
             },
         ],
         run: queue::queue,
+    },
+    Command {
+        name: "examples",
+        summary: "Say which sentences of a text have examples, and with `--ask` have the program that does the same give their answers.",
+        serves: &[Req(6, 17)],
+        args: &[
+            Arg::Flag {
+                name: "ask",
+                help: "ask the program that the text's part of the project names, for every input of the file, and write what it says",
+            },
+            Arg::Positional {
+                name: "text",
+                help: "a text with `spec-data/<text>/<version>/examples.txt`",
+                min: 1,
+                max: 1,
+                one_of: &[],
+            },
+        ],
+        run: examples::examples,
     },
     Command {
         name: "fetch",

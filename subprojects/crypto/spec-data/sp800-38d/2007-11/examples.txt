@@ -1,0 +1,88 @@
+asked openssl 3.5.10
+# The lengths that GCM has. No machine has room for the longest ones, so no example can stand there: `Crypto.Gcm.lengths` says for every length what `supported` does.
+5.2.1.1/15 none: 2^39 - 256 bits are 64 GiB; the theorem `Crypto.Gcm.lengths` has the two sides of it
+5.2.1.1/16 none: 2^64 - 1 bits are two million TiB; the theorem `Crypto.Gcm.lengths` has the two sides of it
+5.2.1.1/17
+  {"op":"aes-gcm","key":"00*16","iv":"","aad":"","text":"","tag size":16}
+    openssl {"error":"ERR_CRYPTO_INVALID_IV: Invalid initialization vector"}
+  {"op":"aes-gcm","key":"00*16","iv":"00","aad":"","text":"","tag size":16}
+    openssl {"tag":"3c2fa7a9aaaee8e056709d0fb8a3b276","text":""}
+5.2.1.1/18 none: a string here is of bytes, and has no other length
+
+# A tag has one of seven lengths: those beside each of them, and what stands between.
+5.2.1.2/6
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":3}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 3"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":4}
+    openssl {"tag":"58e2fcce","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":5}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 5"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":7}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 7"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":8}
+    openssl {"tag":"58e2fccefa7e3061","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":9}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 9"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":11}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 11"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":12}
+    openssl {"tag":"58e2fccefa7e3061367f1d57","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":13}
+    openssl {"tag":"58e2fccefa7e3061367f1d57a4","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":14}
+    openssl {"tag":"58e2fccefa7e3061367f1d57a4e7","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":15}
+    openssl {"tag":"58e2fccefa7e3061367f1d57a4e745","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":16}
+    openssl {"tag":"58e2fccefa7e3061367f1d57a4e7455a","text":""}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":17}
+    openssl {"error":"ERR_CRYPTO_INVALID_AUTH_TAG: Invalid authentication tag length: 17"}
+
+# The key of the block cipher has 128 bits at least.
+5.1/10
+  {"op":"aes-gcm","key":"00*15","iv":"00*12","aad":"","text":"","tag size":16}
+    openssl {"error":"ERR_CRYPTO_UNKNOWN_CIPHER: Unknown cipher"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"","tag size":16}
+    openssl {"tag":"58e2fccefa7e3061367f1d57a4e7455a","text":""}
+  {"op":"aes-gcm","key":"00*24","iv":"00*12","aad":"","text":"","tag size":16}
+    openssl {"tag":"cd33b28ac773f74ba00ed1f312572435","text":""}
+  {"op":"aes-gcm","key":"00*32","iv":"00*12","aad":"","text":"","tag size":16}
+    openssl {"tag":"530f8afbc74536b9a963b4f1c4cb738b","text":""}
+5.1/11 none: who makes the key does it
+5.1/13 none: who has the key does it
+
+# A tag that is the right one, one with another last bit, and the right one with other data.
+5.2.2/5
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"00*16","tag size":16,"decrypt":true,"tag":"ab6e47d42cec13bdf53a67b21257bddf"}
+    openssl {"error":"Unsupported state or unable to authenticate data"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"0388dace60b6a392f328c2b971b2fe78","tag size":16,"decrypt":true,"tag":"ab6e47d42cec13bdf53a67b21257bddf"}
+    openssl {"text":"00000000000000000000000000000000"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"","text":"0388dace60b6a392f328c2b971b2fe78","tag size":16,"decrypt":true,"tag":"ab6e47d42cec13bdf53a67b21257bdde"}
+    openssl {"error":"Unsupported state or unable to authenticate data"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"00","text":"0388dace60b6a392f328c2b971b2fe78","tag size":16,"decrypt":true,"tag":"ab6e47d42cec13bdf53a67b21257bddf"}
+    openssl {"error":"Unsupported state or unable to authenticate data"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*11 01","aad":"","text":"0388dace60b6a392f328c2b971b2fe78","tag size":16,"decrypt":true,"tag":"ab6e47d42cec13bdf53a67b21257bddf"}
+    openssl {"error":"Unsupported state or unable to authenticate data"}
+
+# With 96 bits the vector stands in the counter as it is, and with one byte less or more it goes through GHASH; 16 bytes need no padding, and 17 do.
+7.1/4
+  {"op":"aes-gcm","key":"00*16","iv":"00*11 01","aad":"","text":"00*16","tag size":16}
+    openssl {"tag":"936c0db624caeed9e0803f1dc805344f","text":"6e01d930078872bd5b32ec9465fd4798"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*10 01","aad":"","text":"00*16","tag size":16}
+    openssl {"tag":"ef50e6436fd7dcde4465b4d09ebd8ebc","text":"4e2cb5d631b4b300a9e0ea3a76321a77"}
+7.1/5
+  {"op":"aes-gcm","key":"00*16","iv":"00*12 01","aad":"","text":"00*16","tag size":16}
+    openssl {"tag":"b42e0f456a9febbc4a2e4c44a615420b","text":"64e3879ce48364daa983cd64b8df9fee"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*15 01","aad":"","text":"00*16","tag size":16}
+    openssl {"tag":"c0291d47821b8f1f060207b04ff940c2","text":"465812de42be6235dc80b050624f45da"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*16 01","aad":"","text":"00*16","tag size":16}
+    openssl {"tag":"456a370d17dcccfddbb61c2f7706a465","text":"2d8fec6f38e392fbf2de34b9a87462be"}
+
+# The additional data and the ciphertext are filled up to whole blocks: 15, 16 and 17 bytes of each.
+7.1/8
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"ff*15","text":"ff*15","tag size":16}
+    openssl {"tag":"2f3326bbf9cf533a2a8f54adcbe5ad7e","text":"fc7725319f495c6d0cd73d468e4d01"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"ff*16","text":"ff*16","tag size":16}
+    openssl {"tag":"823c6572a813cc75731666cfa3ae8569","text":"fc7725319f495c6d0cd73d468e4d0187"}
+  {"op":"aes-gcm","key":"00*16","iv":"00*12","aad":"ff*17","text":"ff*17","tag size":16}
+    openssl {"tag":"2b4ae875785b510b763be8528412cb4d","text":"fc7725319f495c6d0cd73d468e4d018708"}

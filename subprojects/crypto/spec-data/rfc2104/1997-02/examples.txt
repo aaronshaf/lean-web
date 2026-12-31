@@ -1,0 +1,54 @@
+asked openssl 3.5.10
+# A key of up to B bytes is taken as it is, and a longer one is hashed first. B is 64 for SHA-256 and 128 for SHA-512: at 64, 65, 128 and 129 bytes.
+2/4
+  {"op":"hmac","hash":"SHA-256","key":"aa*63","text":"61"}
+    openssl {"mac":"a944aa18434f20c7ee5467b1ed8b3ce84fbcc556beecab7d84803d6405493d41"}
+  {"op":"hmac","hash":"SHA-256","key":"aa*64","text":"61"}
+    openssl {"mac":"917f2cd8b5da1412ee966da7decb133be190b92c6ccd6cec37eb38ccf56c75fd"}
+  {"op":"hmac","hash":"SHA-256","key":"aa*65","text":"61"}
+    openssl {"mac":"ccca6ee639bf877f8561d0ccdd075f9c2460cdefdd3bb9e40ca0208f6b9d28e8"}
+  {"op":"hmac","hash":"SHA-512","key":"aa*127","text":"61"}
+    openssl {"mac":"554e9266cb4d52eee9f1ae7ba89961b2bb2697c16136bd15dfeb25b74fb9505b4faf5ff28a316478505b2f04cce3b9a0addacc4502d0620c225ebef4a847d7e7"}
+  {"op":"hmac","hash":"SHA-512","key":"aa*128","text":"61"}
+    openssl {"mac":"4343037de2291fe5550dd4c16dee2800b82d03a080cddba595d61ae518c34dc1cc43be12e5f126b5da6d99259d6cb7785570fca4adef72a7aa52ed59c9e7e809"}
+  {"op":"hmac","hash":"SHA-512","key":"aa*129","text":"61"}
+    openssl {"mac":"63263a8c3cff0d7eb44cbdf157f5a1bf4599f3ad5a83546b00915556168f220ea0a8a4d7e7712f5a2877e98b9d888641bf6795d780c9275ef62957b79fd748fb"}
+
+# Zeros behind a shorter key change nothing, and in front of it they do.
+2/12
+  {"op":"hmac","hash":"SHA-1","key":"0b*20","text":"4869205468657265"}
+    openssl {"mac":"b617318655057264e28bc0b6fb378c8ef146be00"}
+  {"op":"hmac","hash":"SHA-1","key":"0b*20 00*44","text":"4869205468657265"}
+    openssl {"mac":"b617318655057264e28bc0b6fb378c8ef146be00"}
+  {"op":"hmac","hash":"SHA-1","key":"00 0b*20","text":"4869205468657265"}
+    openssl {"mac":"91060f98a25f9ce96bca14bbc0bdd6a69982f85e"}
+
+# The key can have any length, and none too.
+3/1
+  {"op":"hmac","hash":"MD5","key":"","text":""}
+    openssl {"mac":"74e6f7298a9c2d168935f58c001bad88"}
+  {"op":"hmac","hash":"MD5","key":"00","text":""}
+    openssl {"mac":"74e6f7298a9c2d168935f58c001bad88"}
+  {"op":"hmac","hash":"MD5","key":"01","text":""}
+    openssl {"mac":"dfa55efbe6ed07fa2e056e57e949930a"}
+3/2 none: it advises whoever chooses a key
+
+# The vectors of the appendix.
+Appendix_--_Sample_Code/14
+  {"op":"hmac","hash":"MD5","key":"0b*16","text":"4869205468657265"}
+    text {"mac":"9294727a3638bb1c13f48ef8158bfc9d"}
+    openssl {"mac":"9294727a3638bb1c13f48ef8158bfc9d"}
+  {"op":"hmac","hash":"MD5","key":"0b*15","text":"4869205468657265"}
+    openssl {"mac":"c93ee1f7664b4676c374acb578ffa99e"}
+Appendix_--_Sample_Code/15
+  {"op":"hmac","hash":"MD5","key":"4a656665","text":"7768617420646f2079612077616e7420666f72206e6f7468696e673f"}
+    text {"mac":"750c783e6ab0b503eaa86e310a5db738"}
+    openssl {"mac":"750c783e6ab0b503eaa86e310a5db738"}
+  {"op":"hmac","hash":"MD5","key":"4a656666","text":"7768617420646f2079612077616e7420666f72206e6f7468696e673f"}
+    openssl {"mac":"978997e11a22c1f23a1694f5c61e991b"}
+Appendix_--_Sample_Code/16
+  {"op":"hmac","hash":"MD5","key":"aa*16","text":"dd*50"}
+    text {"mac":"56be34521d144c88dbb8c733f0e8b3f6"}
+    openssl {"mac":"56be34521d144c88dbb8c733f0e8b3f6"}
+  {"op":"hmac","hash":"MD5","key":"aa*16","text":"dd*51"}
+    openssl {"mac":"cfd585ec0f769ce85a15aa1fa8ba11ff"}

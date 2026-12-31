@@ -12,10 +12,11 @@ namespace Crypto.Run
 open Protocol (Json)
 open Request
 
-/-- AES under the key of a request, or with `inverse` its inverse, which SP 800-38F, 5.1 allows as the cipher to wrap with. -/
-def aesOf (r : Json) : Except String BlockCipher := do
-  let some c := Aes.withKey (← bytes r "key") | throw "no key of AES"
-  return if flag r "inverse" then c.inverse else c
+/-- An answer of AES under the key of a request, or with `inverse` of its inverse, which SP 800-38F, 5.1 allows as the cipher to wrap with. A key of another length gives no result (FIPS 197, 5). -/
+def withAes (r : Json) (answer : BlockCipher → Answer) : Answer := do
+  match Aes.withKey (← bytes r "key") with
+  | some c => answer (if flag r "inverse" then c.inverse else c)
+  | none => return failed "no key of AES"
 
 def blockOf (r : Json) (name : String) : Except String Block := do
   let b ← bytes r name
@@ -23,16 +24,14 @@ def blockOf (r : Json) (name : String) : Except String Block := do
   return Block.read b 0
 
 /-- Whole blocks, one by one (SP 800-38A, 6.1). -/
-def aesBlocks (r : Json) : Answer := do
-  let c ← aesOf r
+def aesBlocks (r : Json) : Answer := withAes r fun c => do
   let f := if flag r "decrypt" then c.decrypt else c.encrypt
   let text ← bytes r "text"
   let mut out := ByteArray.empty
   for i in [0 : text.size / 16] do out := (f (Block.read text (16 * i))).push out
   return value "text" out
 
-def aesCbc (r : Json) : Answer := do
-  let c ← aesOf r
+def aesCbc (r : Json) : Answer := withAes r fun c => do
   let (iv, text) := (← blockOf r "iv", ← bytes r "text")
   let out := match flag r "decrypt", flag r "padded" with
     | false, false => Cbc.encrypt c iv text
@@ -42,8 +41,7 @@ def aesCbc (r : Json) : Answer := do
   return value? "text" out "not whole blocks, or wrong padding"
 
 /-- What the last of 1,000 encryptions or decryptions gives (AESAVS, 6.4.1 and 6.4.2): with an `iv`, in CBC mode. -/
-def aesChain (r : Json) : Answer := do
-  let c ← aesOf r
+def aesChain (r : Json) : Answer := withAes r fun c => do
   let decrypt := flag r "decrypt"
   let f := if decrypt then c.decrypt else c.encrypt
   let mut text ← blockOf r "text"
@@ -61,8 +59,8 @@ def aesChain (r : Json) : Answer := do
 
 /-- Counter mode, in which the last `bits` bits of the first counter block count, on whole bytes or on the first `length` bits of
 a text. -/
-def aesCtr (r : Json) : Answer := do
-  let (cipher, m, counter, text) := (← aesOf r, ← nat r "bits", ← blockOf r "counter", ← bytes r "text")
+def aesCtr (r : Json) : Answer := withAes r fun c => do
+  let (cipher, m, counter, text) := (c, ← nat r "bits", ← blockOf r "counter", ← bytes r "text")
   let length ← lengthOf r text
   let out :=
     if (nat? r "length").isSome then (Ctr.applyBits cipher m counter (Bits.first length text)).map Bits.bytes
@@ -80,13 +78,11 @@ def authenticated (r : Json) (encrypt decrypt : (iv text aad : ByteArray) → Op
   | none => return failed "a length that the algorithm does not have"
 
 /-- GCM with tags of `tag size` bytes. -/
-def aesGcm (r : Json) : Answer := do
-  let c ← aesOf r
+def aesGcm (r : Json) : Answer := withAes r fun c => do
   let size ← nat r "tag size"
   authenticated r (Gcm.encrypt c · · · size) (Gcm.decrypt c · · · size)
 
-def aesWrap (r : Json) : Answer := do
-  let c ← aesOf r
+def aesWrap (r : Json) : Answer := withAes r fun c => do
   let text ← bytes r "text"
   return if flag r "decrypt" then value? "text" (KeyWrap.unwrap c text) "not the initial value"
     else value? "text" (KeyWrap.wrap c text) "not two or more blocks of 64 bits"
