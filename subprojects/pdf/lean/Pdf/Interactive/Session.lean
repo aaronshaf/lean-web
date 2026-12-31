@@ -160,7 +160,7 @@ def does (session : Session) (viewer : Viewer) (click : Option (Annotation × Po
   | .article none article bead =>
     let some article := Action.articleOf? place file.articles article | return (session, [])
     let own := match place.follow bead with
-      | .integer n => article.beads[n.toNat]?
+      | .integer n => if 0 ≤ n then article.beads[n.toNat]? else none
       | _ => article.beads.find? fun one => place.identifier? bead = some one.identifier
     let some own := own | return (session, [])
     let pages ← file.pages
@@ -175,7 +175,10 @@ def does (session : Session) (viewer : Viewer) (click : Option (Annotation × Po
     let form := file.form? limits
     let all := targets.flatMap fun
       | .inl identifier => [identifier]
-      | .inr name => ((form.bind (·.field? name)).map fun field => field.widgets.filterMap (·.1)).getD []
+      | .inr name => match form with
+        | none => []
+        | some form => (form.fields.filter fun field => field.name == name || field.name.startsWith (name ++ ".")).flatMap fun field =>
+            field.widgets.filterMap (·.1)
     return ({ session with file := all.foldl (fun file identifier => file.withFlag identifier 2 isHidden) file }, [])
   -- 12.6.4.13, 0xb9fe094a
   | .setStates states keepsRadioButtons =>
@@ -219,27 +222,25 @@ def closing (session : Session) (page : Page) : List Step :=
 def opening (session : Session) (page : Page) : List Step :=
   (Action.atOpening none (page.place session.file) page.entries ((page.annotations session.file).map (·.entries))).map (.object · none)
 
-/-- Actions with all that follow them, in their order (table 196: 0x6b8a92d8, 0x525aeaba): each before those of its own `Next`, and an array
-from its first to its last. Where one leads to another page, the page that is left has its actions first, then the other one is opened, and
-then come its own (table 198: 0x2d400a96). Actions that lead in a circle end with a limit. -/
-def after (viewer : Viewer) : (fuel : Nat) → List Step → Session → Except Stop (Session × List Effect)
-  | _, [], session => .ok (session, [])
-  | 0, _, _ => .error (.limit "actions one after the other")
-  | fuel + 1, step :: rest, session => do
+/-- Actions with all that follow them, tracking whether any step turned pages. -/
+def afterTurning (viewer : Viewer) : (fuel : Nat) → List Step → Session → Bool → Except Stop (Session × List Effect × Bool)
+  | _, [], session, turned => .ok (session, [], turned)
+  | 0, _, _, _ => .error (.limit "actions one after the other")
+  | fuel + 1, step :: rest, session, turned => do
     let place := session.file.place
-    let one (action : Action) (click : Option (Annotation × Point)) (next : List Step) : Except Stop (Session × List Effect) := do
+    let one (action : Action) (click : Option (Annotation × Point)) (next : List Step) : Except Stop (Session × List Effect × Bool) := do
       let (own, effects) ← session.does viewer click action
       if own.page = session.page then
-        let (session, more) ← after viewer fuel (next ++ rest) own
-        return (session, effects ++ more)
+        let (session, more, turned) ← afterTurning viewer fuel (next ++ rest) own turned
+        return (session, effects ++ more, turned)
       let pages ← own.file.pages
       let closing := ((pages[session.page]?).map (closing own)).getD []
       let opening := ((pages[own.page]?).map (opening own)).getD []
-      let (session, more) ← after viewer fuel (closing ++ .turn own.page own.window :: opening ++ next ++ rest)
-        { own with page := session.page, window := session.window }
-      return (session, effects ++ more)
+      let (session, more, turned) ← afterTurning viewer fuel (closing ++ .turn own.page own.window :: opening ++ next ++ rest)
+        { own with page := session.page, window := session.window } turned
+      return (session, effects ++ more, turned)
     match step with
-    | .turn page window => after viewer fuel rest { session with page, window }
+    | .turn page window => afterTurning viewer fuel rest { session with page, window } true
     | .known action click => one action click []
     | .object object click => match place.follow object with
       | .dictionary entries =>
@@ -247,7 +248,14 @@ def after (viewer : Viewer) : (fuel : Nat) → List Step → Session → Except 
           | none => []
           | some next => match place.follow next with | .array items => items | _ => [next]
         one (← Action.read place entries viewer.reading.limits) click (next.map (.object · click))
-      | _ => after viewer fuel rest session
+      | _ => afterTurning viewer fuel rest session turned
+
+/-- Actions with all that follow them, in their order (table 196: 0x6b8a92d8, 0x525aeaba): each before those of its own `Next`, and an array
+from its first to its last. Where one leads to another page, the page that is left has its actions first, then the other one is opened, and
+then come its own (table 198: 0x2d400a96). Actions that lead in a circle end with a limit. -/
+def after (viewer : Viewer) (fuel : Nat) (steps : List Step) (session : Session) : Except Stop (Session × List Effect) := do
+  let (session, effects, _) ← afterTurning viewer fuel steps session false
+  return (session, effects)
 
 /-- How many actions follow each other at most. -/
 def most : Nat := 10000
@@ -262,9 +270,9 @@ def opened (file : File) (viewer : Viewer) : Except Stop (Session × List Effect
     | .inl goal => do pure (← ({ file } : Session).goTo viewer goal, [])
     | .inr action => pure ({ file }, [.object (.dictionary action) none])
   let page := (← file.pages)[first.page]?
-  let (session, effects) ← after viewer most opening first
-  -- Where the action has led to another page, that has done its own already.
-  let own := if session.page = first.page then (page.map (Session.opening session)).getD [] else []
+  let (session, effects, didTurn) ← afterTurning viewer most opening first false
+  -- Where the action has turned to another page (even if a later step turned back), that page's opening actions have already run.
+  let own := if !didTurn then (page.map (Session.opening session)).getD [] else []
   let (session, more) ← after viewer most own session
   return (session, scripts.map (.other ·.2) ++ effects ++ more)
 

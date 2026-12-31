@@ -290,4 +290,37 @@ def pages_of_others_are_painted : Bool :=
 
 #guard pages_of_others_are_painted
 
+/-- spec 070 FR16: hiding a non-terminal parent field hides its descendants (table 214), and an `OpenAction` that turns away and back does not run page 0's opening actions twice. -/
+def hide_descendants_and_opening_turn_once : Bool :=
+  let hideOk : Bool :=
+    let parent : Object := .dictionary [("T", text "Group"), ("Kids", .array [.reference 11 0])]
+    let child : Object := .dictionary [("Type", name "Annot"), ("Subtype", name "Widget"), ("FT", name "Tx"),
+      ("Parent", .reference 10 0), ("T", text "a"), ("Rect", integers [0, 0, 20, 20])]
+    match file? [("AcroForm", .dictionary [("Fields", .array [.reference 10 0])])]
+        [("Annots", .array [.reference 11 0])] [parent, child] with
+    | none => false
+    | some file => match (Session.does { file } viewer none (.hide [.inr "Group"] true)).toOption with
+      | some (s, _) => (s.file.place.follow (.reference 11 0)).entries.lookup "F" == some (.integer 2)
+      | none => false
+  let openOk : Bool :=
+    let uri (u : String) : Object := .dictionary [("S", name "URI"), ("URI", text u)]
+    let nextBack : Object := .dictionary [("S", name "Named"), ("N", name "NextPage"),
+      ("Next", .dictionary [("S", name "Named"), ("N", name "PrevPage")])]
+    let p0 := (3, .dictionary [("Type", name "Page"), ("Parent", .reference 2 0), ("MediaBox", integers [0, 0, 100, 100]),
+      ("Resources", .dictionary []), ("AA", .dictionary [("O", uri "p0-O"), ("C", uri "p0-C")])])
+    let p1 := (4, .dictionary [("Type", name "Page"), ("Parent", .reference 2 0), ("MediaBox", integers [0, 0, 100, 100]),
+      ("Resources", .dictionary [])])
+    let objects : List (Nat × Object) := [
+      (1, .dictionary [("Type", name "Catalog"), ("Pages", .reference 2 0), ("OpenAction", nextBack)]),
+      (2, .dictionary [("Type", name "Pages"), ("Kids", .array [.reference 3 0, .reference 4 0]), ("Count", .integer 2)]),
+      p0, p1]
+    match (Write.file? ⟨1, 7⟩ objects [("Root", .reference 1 0)]).bind fun b => (File.read b).toOption with
+    | none => false
+    | some file => match (Session.opened file viewer).toOption with
+      | some (s, [.uri none "p0-C", .uri none "p0-O"]) => s.page == 0
+      | _ => false
+  hideOk && openOk
+
+#guard hide_descendants_and_opening_turn_once
+
 end Pdf.SessionTest
