@@ -16,7 +16,7 @@ Compiled code is faster than its definition in one way that needs no entry here:
 
 - `lean/Ecma/Machine/Locals.lean`, for the arrays that hold an algorithm's locals;
 - `Machine.Program.def?_eq`, for the search trees that find the definition of an algorithm: each value in an `Ecma.Memo` comes with the proof that it is the function's;
-- `Machine.run_eq`, for the walks of `Contains`, `ContainsArguments` and `AllPrivateIdentifiersValid` over a tree: `run` takes all steps of such a walk in one go, counts them, and comes to the same configuration;
+- `Machine.run_eq`, for the walks of `Contains`, `ContainsArguments` and `AllPrivateIdentifiersValid` over a tree: `run` takes all steps of such a walk in one go, counts them, and comes to the same configuration. And it looks an algorithm up only when it comes to another one: what it keeps comes with the proof that it is that one's (`Ecma.Machine.Kept`);
 - `Utf16.ofUnits_eq` and `log2_eq_nat`, for packing code units and for the highest bit of a number;
 - `Raster.widen_eq` and `Raster.narrow_eq`, for the conversions between binary32 and binary64: a few operations on the bits, in the place of a mantissa and an exponent of any size.
 - `EcmaEngine.Pairs.set_eq`, for the properties of an object and the bindings of an Environment Record: with more than 16 keys they go over from a list to a table;

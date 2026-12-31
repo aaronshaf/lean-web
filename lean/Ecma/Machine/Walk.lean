@@ -8,7 +8,7 @@ this Parse Node, do": if the operation says so of _child_, return, and after the
 parsing a program are these.
 
 `run` takes them one by one. Compiled code goes over all nodes without a rule of their own at once, counts the steps, and goes on with the
-configuration that the steps lead to. `run_eq` says that this is the same run, for every program, host, budget and stream of choices: the
+configuration that the steps lead to. It also keeps the algorithm that it is in, for most steps stay there: `step` looks it up by its name each time. `run_eq` says that this is the same run, for every program, host, budget and stream of choices: the
 same steps, frames and locals, the same store, and the same stop where one of the steps between cannot go on.
 -/
 
@@ -179,25 +179,27 @@ def Walk.on (tree : Ref) (s : Value M) (dst : Nat) (fs : List (Frame M.toSorts))
 
 end
 
-/-- Where the walk leads that the innermost activation is at the start of, or in which a call has just returned. -/
-def walked (ws : List (AlgId × Walk)) (limit : Nat) (σ : M.Store) : List (Frame M.toSorts) → Option (List (Frame M.toSorts) × Nat)
-  | .alg a pc L dst :: fs => match Nat.beq pc 0 with
-    | true => match local? L 0 with
-      | .node tree (.node _ _ _ _ _ _ ks _) => match find? a ws with
-        | none => none
-        | some w => match Nat.beq L.size w.size with
-          | false => none
-          | true => some (w.on a σ limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks)
-      | _ => none
-    | false => match Nat.beq pc 4 || Nat.beq pc 6 with
+/-- Where the walk `w` leads when its activation is at its start, or a call has just returned in it. -/
+def Walk.from (w : Walk) (limit : Nat) (σ : M.Store) (a : AlgId) (pc : Nat) (L : Locals M) (dst : Nat) (fs : List (Frame M.toSorts)) :
+    Option (List (Frame M.toSorts) × Nat) :=
+  match Nat.beq pc 0 with
+  | true => match local? L 0 with
+    | .node tree (.node _ _ _ _ _ _ ks _) => match Nat.beq L.size w.size with
       | false => none
-      | true => match find? a ws with
-        | none => none
-        | some w => match Nat.beq pc (w.isa + 2) && Nat.beq L.size w.size, local? L w.t, kidsOf (local? L w.r) with
-          | true, .bool b, some (tree, cs) => match b == w.stop with
-            | false => some (w.on a σ limit tree (local? L 1) dst fs L 2 cs)
-            | true => none
-          | _, _, _ => none
+      | true => some (w.on a σ limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks)
+    | _ => none
+  | false => match Nat.beq pc (w.isa + 2) && Nat.beq L.size w.size, local? L w.t, kidsOf (local? L w.r) with
+    | true, .bool b, some (tree, cs) => match b == w.stop with
+      | false => some (w.on a σ limit tree (local? L 1) dst fs L 2 cs)
+      | true => none
+    | _, _, _ => none
+
+/-- Where the walk leads that the innermost activation is at the start of, or in which a call has just returned. `runWith` keeps the walk that it is in, so this is for `EcmaEngine.WalkTest`, which has walks
+that the steps refute. -/
+def walked (ws : List (AlgId × Walk)) (limit : Nat) (σ : M.Store) : List (Frame M.toSorts) → Option (List (Frame M.toSorts) × Nat)
+  | .alg a pc L dst :: fs => match find? a ws with
+    | none => none
+    | some w => w.from limit σ a pc L dst fs
   | _ => none
 
 /-! ## Finding the walks of a program -/
@@ -279,21 +281,55 @@ def walksOf (P : Program) : List (AlgId × Walk) :=
   | .done v c' => .done v c' cs
   | .stop why c' => .stop why c' cs
 
-/-- `run`, which takes the walks `ws` in one go. `fuel` is the budget it began with, which bounds how often it goes on. -/
+/-- The lines of an algorithm, when it has some. -/
+def linesOf? (P : Program) (a : AlgId) : Option (Array Line) :=
+  match P.def? a with
+  | some (.proc q) => some q.code
+  | _ => none
+
+/-- An algorithm with its lines and the walk that it is, if it is one. A run keeps the one that it is in, for most steps stay there. -/
+structure Kept (ws : List (AlgId × Walk)) (P : Program) where
+  id : AlgId
+  lines : Option (Array Line)
+  walk : Option Walk
+  lines_eq : linesOf? P id = lines
+  walk_eq : find? id ws = walk
+
+def keep (ws : List (AlgId × Walk)) (P : Program) (a : AlgId) : Kept ws P := ⟨a, linesOf? P a, find? a ws, rfl, rfl⟩
+
+/-- What is kept, when it is this algorithm, and else what is found for it. -/
+@[inline] def Kept.of {ws : List (AlgId × Walk)} {P : Program} (kept : Kept ws P) (a : AlgId) : { kept : Kept ws P // kept.id = a } :=
+  match decEq kept.id a with
+  | isTrue h => ⟨kept, h⟩
+  | isFalse _ => ⟨keep ws P a, rfl⟩
+
+/-- The line at a position. -/
+@[inline] def Kept.line {ws : List (AlgId × Walk)} {P : Program} (kept : Kept ws P) (pc : Nat) : Option Line :=
+  match kept.lines with
+  | some ls => item? ls pc
+  | none => none
+
+/-- `run`, which takes the walks `ws` in one go, and looks an algorithm up when it comes to another one. `fuel` is the budget it began with, which bounds how often it goes on. -/
 def runWith (ws : List (AlgId × Walk)) (P : Program) (H : HostOps M) :
-    (fuel budget : Nat) → (c : Config M H) → (cs : List H.Choice) → RunResult M H
-  | 0, _, c, cs => .outOfSteps c cs
-  | fuel + 1, budget, c, cs => match budget with
+    (fuel budget : Nat) → (kept : Kept ws P) → (c : Config M H) → (cs : List H.Choice) → RunResult M H
+  | 0, _, _, c, cs => .outOfSteps c cs
+  | fuel + 1, budget, kept, c, cs => match budget with
     | 0 => .outOfSteps c cs
-    | n + 1 => match walked ws (n - 20) c.store c.frames with
-      | some (frames, j + 1) => match Nat.ble j n with
-        | true => runWith ws P H fuel (n - j) { c with frames, steps := c.steps + (j + 1) } cs
-        | false => afterStep (runWith ws P H fuel n) cs (step P H c)
-      | _ => afterStep (runWith ws P H fuel n) cs (step P H c)
+    | n + 1 => match c with
+      | ⟨.alg a pc L dst :: fs, cx, ag, σ, h, k⟩ => match kept.of a with
+        | ⟨kept, _⟩ => match kept.walk with
+          | none => afterStep (runWith ws P H fuel n kept) cs (runLine P H a pc L dst fs cx ag σ h k (kept.line pc))
+          | some w => match w.from (n - 20) σ a pc L dst fs with
+            | some (frames, j + 1) => match Nat.ble j n with
+              | true => runWith ws P H fuel (n - j) kept ⟨frames, cx, ag, σ, h, k + (j + 1)⟩ cs
+              | false => afterStep (runWith ws P H fuel n kept) cs (runLine P H a pc L dst fs cx ag σ h k (kept.line pc))
+            | _ => afterStep (runWith ws P H fuel n kept) cs (runLine P H a pc L dst fs cx ag σ h k (kept.line pc))
+      | c => afterStep (runWith ws P H fuel n kept) cs (step P H c)
 
 /-- `run`, as compiled code does it. -/
 def runWalking (budget : Nat) (P : Program) (H : HostOps M) (c : Config M H) (cs : List H.Choice) : RunResult M H :=
-  runWith (walksOf P) P H budget budget c cs
+  let ws := walksOf P
+  runWith ws P H budget budget (keep ws P 0) c cs
 
 /-! ## The steps of a walk -/
 
@@ -714,6 +750,43 @@ theorem Walk.Of.on_spec (tree : Ref) (s : Value M) (dst : Nat) (fs : List (Frame
 
 end
 
+/-- `Walk.from` is the steps that the machine takes from there. -/
+theorem Walk.Of.from_spec {w : Walk} {a : AlgId} (hw : w.Of P a) {limit k pc dst : Nat} {L : Locals M} {fs fs' : List (Frame M.toSorts)}
+    (h : w.from limit σ a pc L dst fs = some (fs', k)) : Goes P H σ k (.alg a pc L dst :: fs) fs' := by
+  unfold Walk.from at h
+  split at h
+  · next hpc =>
+    obtain rfl := Nat.eq_of_beq_eq_true hpc
+    split at h
+    case h_2 => cases h
+    case h_1 tree i b p st x y ks cs h0 =>
+      split at h
+      · cases h
+      · next hs =>
+        have hs := Nat.eq_of_beq_eq_true hs
+        obtain ⟨_, _, hr, _, _, _, he⟩ := hw.apart
+        obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks
+          (by rw [size_setLocal, hs]) (local?_same _ (by rw [hs]; exact hr)) (fun h => local?_other _ (by rw [hs]; exact hr) (he h).2.2)
+        injection h with h
+        rw [h] at hj hg
+        simp only at hj hg
+        rw [hj]
+        exact (hw.start (n := .node i b p st x y ks cs) h0).trans hg
+  · split at h
+    case h_2 => cases h
+    case h_1 b tree cs hb ht hk =>
+      simp only [Bool.and_eq_true, Nat.beq_eq] at hb
+      obtain ⟨rfl, hs⟩ := hb
+      split at h
+      · next hstop =>
+        obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs L 2 cs hs (kidsOf_spec hk) (fun _ => rfl)
+        injection h with h
+        rw [h] at hj hg
+        simp only at hj hg
+        rw [hj]
+        exact (hw.goOn ht hstop).trans hg
+      · cases h
+
 /-- `walked` is the steps that the machine takes from there. -/
 theorem walked_spec {ws : List (AlgId × Walk)} (hws : ∀ a w, find? a ws = some w → w.Of P a) {limit k : Nat} {fs fs' : List (Frame M.toSorts)}
     (h : walked ws limit σ fs = some (fs', k)) : Goes P H σ k fs fs' := by
@@ -722,47 +795,8 @@ theorem walked_spec {ws : List (AlgId × Walk)} (hws : ∀ a w, find? a ws = som
   case h_2 => cases h
   case h_1 a pc L dst fs =>
     split at h
-    · next hpc =>
-      obtain rfl := Nat.eq_of_beq_eq_true hpc
-      split at h
-      case h_2 => cases h
-      case h_1 tree i b p st x y ks cs h0 =>
-        split at h
-        · cases h
-        · next w hw =>
-          have hw := hws _ _ hw
-          split at h
-          · cases h
-          · next hs =>
-            have hs := Nat.eq_of_beq_eq_true hs
-            obtain ⟨_, _, hr, _, _, _, he⟩ := hw.apart
-            obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs (setLocal L w.r (.rest (Prim.presentKids tree ks))) 1 ks
-              (by rw [size_setLocal, hs]) (local?_same _ (by rw [hs]; exact hr)) (fun h => local?_other _ (by rw [hs]; exact hr) (he h).2.2)
-            injection h with h
-            rw [h] at hj hg
-            simp only at hj hg
-            rw [hj]
-            exact (hw.start (n := .node i b p st x y ks cs) h0).trans hg
-    · split at h
-      · cases h
-      · split at h
-        · cases h
-        · next w hw =>
-          have hw := hws _ _ hw
-          split at h
-          case h_2 => cases h
-          case h_1 b tree cs hb ht hk =>
-            simp only [Bool.and_eq_true, Nat.beq_eq] at hb
-            obtain ⟨rfl, hs⟩ := hb
-            split at h
-            · next hstop =>
-              obtain ⟨j, hj, hg⟩ := hw.on_spec (H := H) (σ := σ) limit tree (local? L 1) dst fs L 2 cs hs (kidsOf_spec hk) (fun _ => rfl)
-              injection h with h
-              rw [h] at hj hg
-              simp only at hj hg
-              rw [hj]
-              exact (hw.goOn ht hstop).trans hg
-            · cases h
+    · cases h
+    · next w hw => exact (hws _ _ hw).from_spec h
 
 /-! ## The walks of a program are walks -/
 
@@ -869,45 +903,61 @@ theorem walksOf_spec {a : AlgId} {w : Walk} (h : find? a (walksOf P) = some w) :
 
 /-! ## The same run -/
 
+theorem Kept.line_eq {ws : List (AlgId × Walk)} {a : AlgId} (kept : { kept : Kept ws P // kept.id = a }) (pc : Nat) : kept.1.line pc = fetch P a pc := by
+  obtain ⟨⟨_, _, _, hl, _⟩, rfl⟩ := kept
+  simp only [Kept.line, ← hl, linesOf?, fetch]
+  split <;> next h => split at h <;> simp_all
+
 theorem runWith_eq {ws : List (AlgId × Walk)} (hws : ∀ a w, find? a ws = some w → w.Of P a) :
-    ∀ (fuel budget : Nat) (c : Config M H) (cs : List H.Choice), budget ≤ fuel → runWith ws P H fuel budget c cs = run budget P H c cs
-  | 0, 0, _, _, _ => rfl
-  | fuel + 1, 0, _, _, _ => rfl
-  | fuel + 1, n + 1, c, cs, hb => by
+    ∀ (fuel budget : Nat) (kept : Kept ws P) (c : Config M H) (cs : List H.Choice), budget ≤ fuel → runWith ws P H fuel budget kept c cs = run budget P H c cs
+  | 0, 0, _, _, _, _ => rfl
+  | fuel + 1, 0, _, _, _, _ => rfl
+  | fuel + 1, n + 1, kept, c, cs, hb => by
     have ih := runWith_eq hws fuel
-    have one : afterStep (runWith ws P H fuel n) cs (step P H c) = run (n + 1) P H c cs := by
+    have one (kept : Kept ws P) (r : StepResult M H) (hr : r = step P H c) : afterStep (runWith ws P H fuel n kept) cs r = run (n + 1) P H c cs := by
+      subst hr
       unfold afterStep run
       cases step P H c with
-      | next c' => exact ih n c' cs (by omega)
+      | next c' => exact ih n kept c' cs (by omega)
       | needs c k => cases cs with
         | nil => rfl
         | cons x cs =>
           simp only
           cases k x with
           | none => rfl
-          | some c' => exact ih n c' cs (by omega)
+          | some c' => exact ih n kept c' cs (by omega)
       | done v c' => rfl
       | stop why c' => rfl
     unfold runWith
     simp only
     split
-    · next frames j hj =>
+    · next a pc L dst fs cx ag σ h k =>
+      obtain ⟨kept', e⟩ := kept.of a
+      have line : runLine P H a pc L dst fs cx ag σ h k (kept'.line pc) = step P H ⟨.alg a pc L dst :: fs, cx, ag, σ, h, k⟩ := by
+        rw [Kept.line_eq ⟨kept', e⟩]; rfl
+      simp only
       split
-      · next hn =>
-        have hn : j ≤ n := by rwa [Nat.ble_eq] at hn
-        rw [ih (n - j) _ _ (by omega)]
-        obtain ⟨fs, cx, ag, σ, h, m⟩ := c
-        have := walked_spec (H := H) hws hj cx ag h m (n - j) cs
-        rw [show j + 1 + (n - j) = n + 1 by omega] at this
-        exact this.symm
-      · exact one
-    · exact one
+      · exact one _ _ line
+      · next w hw =>
+        split
+        · next frames j hj =>
+          split
+          · next hn =>
+            have hn : j ≤ n := by rwa [Nat.ble_eq] at hn
+            rw [ih (n - j) _ _ _ (by omega)]
+            have hw : w.Of P a := hws a w (by rw [← hw, ← kept'.walk_eq, e])
+            have := hw.from_spec (H := H) hj cx ag h k (n - j) cs
+            rw [show j + 1 + (n - j) = n + 1 by omega] at this
+            exact this.symm
+          · exact one _ _ line
+        · exact one _ _ line
+    · exact one _ _ rfl
 
-/-- spec 011 FR5, spec 001 FR1, spec 002 FR3: compiled code takes the walks of a program in one go, and its runs are those of the steps one by one, for
+/-- spec 011 FR5, spec 001 FR1, spec 002 FR3: compiled code takes the walks of a program in one go and keeps the algorithm that it is in, and its runs are those of the steps one by one, for
 every program, host, configuration, budget and stream of choices. -/
 @[csimp] theorem run_eq : @run = @runWalking := by
   funext M budget P H c cs
-  exact (runWith_eq (fun _ _ => walksOf_spec) budget budget c cs (Nat.le_refl _)).symm
+  exact (runWith_eq (fun _ _ => walksOf_spec) budget budget _ c cs (Nat.le_refl _)).symm
 
 end Ecma.Machine
 
