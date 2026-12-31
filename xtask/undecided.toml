@@ -24,3 +24,14 @@
 "appendix/properties: Theorem (Conditional Least Upper Bounds for Value Types)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
 "appendix/properties: Corollary (Type Lattice)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
 "appendix/properties: Theorem (Disjoint Subtype Hierarchies)" = "the coordinator, Dec 30 2026: with what measures WebAssembly, when all of its texts are written"
+
+[wasm-threads]
+# The core's theorems again, with threads.
+"core/appendix/properties: Soundness, Theorems/1" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/2" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/3" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/6" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/7" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/8" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Soundness, Theorems/9" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
+"core/appendix/properties: Type Soundness, Theorems/1" = "spec 001 DEC-12: proofs about programs come at the very end, after every subsystem"
