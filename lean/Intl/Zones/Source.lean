@@ -35,7 +35,7 @@ def quotedFields : (cs : List Char) → (field : Option (List Char)) → (isQuot
 
 /-- The fields of a line, without a remark; `none` when a quotation mark is alone. -/
 def fields? (line : String) : Option (List String) :=
-  if line.contains '"' then quotedFields line.toList none false
+  if line.toList.contains '"' then quotedFields line.toList none false
   else some ((((line.splitOn "#").headD "").splitToList isSpace).filter (· != ""))
 
 def fields (line : String) : List String := (fields? line).getD []
@@ -69,12 +69,23 @@ structure Time where
   clock : Clock
 deriving DecidableEq, Repr, Inhabited
 
+/-- A number in decimal digits, and nothing else: `String.toNat?` takes `1_000`, too. -/
+def readNumber (s : String) : Option Nat :=
+  if s.toList.isEmpty then none
+  else s.toList.foldl (fun n c => n.bind fun n => if c.isDigit then some (10 * n + (c.toNat - 48)) else none) (some 0)
+
+/-- A year, which can have a sign in front. -/
+def readYear (s : String) : Option Int := match s.toList with
+  | '-' :: digits => (readNumber (String.ofList digits)).map fun n => -(Int.ofNat n)
+  | '+' :: digits => (readNumber (String.ofList digits)).map Int.ofNat
+  | _ => (readNumber s).map Int.ofNat
+
 /-- Seconds with a fraction, `45.50`, to the nearest second, and to the even one in the middle between two. -/
 def readSeconds (s : String) : Option Nat :=
   match s.splitOn "." with
-  | [whole] => whole.toNat?
+  | [whole] => readNumber whole
   | [whole, fraction] => do
-    let (n, part, unit) := (← whole.toNat?, ← fraction.toNat?, 10 ^ fraction.length)
+    let (n, part, unit) := (← readNumber whole, ← readNumber fraction, 10 ^ fraction.length)
     some (if unit < 2 * part || (2 * part == unit && n % 2 == 1) then n + 1 else n)
   | _ => none
 
@@ -84,9 +95,9 @@ def readAmount (s : String) : Option Int :=
   else
     let isNegative := s.startsWith "-"
     let seconds := match (if isNegative then (s.drop 1).toString else s).splitOn ":" with
-      | [h] => h.toNat?.map (· * 3600)
-      | [h, m] => do let m ← m.toNat?; if m < 60 then some ((← h.toNat?) * 3600 + m * 60) else none
-      | [h, m, s] => do let (m, s) := (← m.toNat?, ← readSeconds s); if m < 60 && s ≤ 60 then some ((← h.toNat?) * 3600 + m * 60 + s) else none
+      | [h] => (readNumber h).map (· * 3600)
+      | [h, m] => do let m ← readNumber m; if m < 60 then some ((← readNumber h) * 3600 + m * 60) else none
+      | [h, m, s] => do let (m, s) := (← readNumber m, ← readSeconds s); if m < 60 && s ≤ 60 then some ((← readNumber h) * 3600 + m * 60 + s) else none
       | _ => none
     seconds.map fun n => if isNegative then -(Int.ofNat n) else Int.ofNat n
 
@@ -116,7 +127,7 @@ deriving DecidableEq, Repr, Inhabited
 
 /-- An ON field. -/
 def readDay (s : String) : Option Day :=
-  let number (s : String) : Option Nat := s.toNat?.filter fun n => 1 ≤ n && n ≤ 31
+  let number (s : String) : Option Nat := (readNumber s).filter fun n => 1 ≤ n && n ≤ 31
   if s.toLower.startsWith "last" then (keyword weekdays (s.drop 4).toString).map .last
   else match s.splitOn ">=", s.splitOn "<=" with
     | [day, n], _ => do some (.onOrAfter (← keyword weekdays day) (← number n))
@@ -179,11 +190,11 @@ def isZoneName (name : String) : Bool := (name.splitOn "/").all fun part => part
 /-- The fields of a rule behind the word `Rule`. -/
 def readRule : List String → Option (String × Rule)
   | [name, first, last, _, month, day, time, save, letters] => do
-    let first ← first.toInt?
+    let first ← readYear first
     let last ← match keyword ["maximum", "only"] last with
       | some 0 => some none
       | some _ => some (some first)
-      | none => last.toInt?.map some
+      | none => (readYear last).map some
     let (save, isDaylight) ← readSave save
     if !isRuleName name || last.any (· < first) then none
     else some (name, { first, last, month := ← readMonth month, day := ← readDay day, time := ← readTime time, save, isDaylight, letters := if letters == "-" then "" else letters })
@@ -203,7 +214,7 @@ def readUntil : List String → Option (Option Until)
       | [_, _, time] => readTime time
       | _ :: _ :: _ :: _ => none
       | _ => some { seconds := 0, clock := .wall }
-    some (some { year := ← year.toInt?, month, day, time })
+    some (some { year := ← readYear year, month, day, time })
 
 /-- The fields of a line of a zone behind its name, or of the line that goes on with it. -/
 def readEra : List String → Option Era

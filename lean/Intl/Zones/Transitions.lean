@@ -70,6 +70,9 @@ deriving Repr, Inhabited
 
 def twoDigits (n : Nat) : String := (if n < 10 then "0" else "") ++ toString n
 
+/-- A text with another part in the place of one, wherever it stands. -/
+def putFor (part other text : String) : String := other.intercalate (text.splitOn part)
+
 /-- What a FORMAT gives: letters for `%s`, the offset for `%z` in the shortest form that has all of it, and one of two names around a `/`. -/
 def nameOf (format letters : String) (offset : Int) (isDaylight : Bool) : String :=
   match format.splitOn "/" with
@@ -77,10 +80,15 @@ def nameOf (format letters : String) (offset : Int) (isDaylight : Bool) : String
   | _ =>
     let n := offset.natAbs
     let digits := twoDigits (n / 3600) ++ (if n % 3600 == 0 then "" else twoDigits (n / 60 % 60) ++ if n % 60 == 0 then "" else twoDigits (n % 60))
-    (format.replace "%s" letters).replace "%z" ((if offset < 0 then "-" else "+") ++ digits)
+    putFor "%z" ((if offset < 0 then "-" else "+") ++ digits) (putFor "%s" letters format)
 
-/-- Until which year the rules that go on are worked out. The calendar repeats itself after 400 years, and with it these rules. -/
-def horizon : Int := 2440
+/-- The first year from which on only rules that go on for ever hold, each of them from there on. -/
+def settled (rules : List Rule) : Int :=
+  rules.foldl (fun year r => max year ((r.last.map (· + 1)).getD r.first)) ((rules.head?.map (·.first)).getD 1970)
+
+/-- For how many years from there on these rules are worked out: the 400 after which the calendar repeats itself, and with it the rules, and some at both ends, so that
+whoever looks for the change before an instant or behind it finds it. -/
+def workedOut : Int := 404
 
 /-- The rules that hold in a year, each with the day it means there. -/
 def rulesIn (rules : List Rule) (year : Int) : List (Int × Rule) :=
@@ -130,7 +138,7 @@ def Era.transitions (era : Era) (rules : String → List Rule) (start : Option I
     let first := own.foldl (fun y r => min y r.first) (own.head?.map (·.first) |>.getD 1970)
     let last := match era.ends with
       | some u => u.year
-      | none => horizon
+      | none => max (settled own) (start.elim (settled own) fun t => yearOfDay (t.fdiv 86400)) + workedOut
     -- A rule that goes on has long begun when an era begins: what holds then is the last one before it.
     let from_ := match start with
       | some t => max first (min (yearOfDay (t.fdiv 86400) - 1) last)
@@ -158,7 +166,12 @@ def addTransition (t : Transition) : List Transition → List Transition
     | _, _ => t :: last :: before :: more
   | all => t :: all
 
-/-- All transitions of a zone, in their order. -/
+/-- Whether the rules of a line of a zone go on for ever. -/
+def Era.goesOn (era : Era) (rules : String → List Rule) : Bool := era.ends.isNone && match era.saving with
+  | .rules name => (rules name).any (·.last.isNone)
+  | _ => false
+
+/-- All transitions of a zone that are worked out, in their order. -/
 def Zone.transitions (z : Zone) (rules : String → List Rule) : List Transition :=
   let (all, _) := z.eras.foldl (init := (([] : List Transition), (none : Option Int))) fun (all, start) era =>
     let (own, ends) := era.transitions rules start
@@ -170,38 +183,91 @@ def Zone.transitions (z : Zone) (rules : String → List Rule) : List Transition
 /-- Seconds in 400 years of the Gregorian calendar. -/
 def cycle : Int := 146097 * 86400
 
-/-- An instant that the transitions speak of: later ones are moved back by whole cycles. -/
-def moveBack (t : Int) : Int :=
-  let limit := daysFromCivil (horizon - 1) 1 1 * 86400
-  if t < limit then t else t - ((t - limit) / cycle + 1) * cycle
+/-- When the clocks of a zone change: what is worked out of it, in its order, and whether the 400 years at its end come again and again, for rules that go on. -/
+structure Timeline where
+  transitions : Array Transition
+  goesOn : Bool
+deriving Inhabited
 
-/-- The place of the transition that holds at an instant: the last one that is not after it. -/
-def indexAt (all : Array Transition) (t : Int) : Nat :=
-  let t := moveBack t
+def Zone.timeline (z : Zone) (rules : String → List Rule) : Timeline :=
+  { transitions := (z.transitions rules).toArray, goesOn := (z.eras.getLast?).any (·.goesOn rules) }
+
+/-- More than a year, in seconds: rules that go on take effect once in every year. -/
+def yearAndMore : Int := 400 * 86400
+
+/-- By how many cycles an instant is moved back, so that all of a year behind it is worked out: none where it is. -/
+def Timeline.cyclesBehind (T : Timeline) (t : Int) : Int :=
+  match T.goesOn, T.transitions.back?.bind (·.start) with
+  | true, some last => if last - yearAndMore ≤ t then (t - (last - yearAndMore)) / cycle + 1 else 0
+  | _, _ => 0
+
+/-- An instant that the transitions speak of: later ones are moved back by whole cycles. -/
+def moveBack (T : Timeline) (t : Int) : Int := t - T.cyclesBehind t * cycle
+
+/-- The place of the last transition that is not after an instant, among those that are worked out. -/
+def Timeline.place (T : Timeline) (t : Int) : Nat :=
   let rec search : (fuel low high : Nat) → Nat
     | 0, low, _ => low
     | fuel + 1, low, high =>
       if high ≤ low + 1 then low
       else
         let middle := (low + high) / 2
-        if (all[middle]?.bind (·.start)).all (· ≤ t) then search fuel middle high else search fuel low middle
-  search 32 0 all.size
+        if (T.transitions[middle]?.bind (·.start)).all (· ≤ t) then search fuel middle high else search fuel low middle
+  search 32 0 T.transitions.size
 
-def transitionAt (all : Array Transition) (t : Int) : Transition := (all[indexAt all t]?).getD { start := none, offset := 0, save := 0, isDaylight := false, name := "UTC" }
+/-- The place of the transition that holds at an instant. -/
+def indexAt (T : Timeline) (t : Int) : Nat := T.place (moveBack T t)
+
+/-- What holds when nobody says anything. -/
+def universal : Transition := { start := none, offset := 0, save := 0, isDaylight := false, name := "UTC" }
+
+def transitionAt (T : Timeline) (t : Int) : Transition := (T.transitions[indexAt T t]?).getD universal
+
+/-- The transitions that hold at some time between two instants, less than a cycle apart: each moved back as the second instant is. -/
+def Timeline.between (T : Timeline) (first last : Int) : List Transition :=
+  let back := T.cyclesBehind last * cycle
+  (T.transitions.extract (T.place (first - back)) (T.place (last - back) + 1)).toList
 
 /-- The instants at which a clock shows a local time, given in seconds as if it were universal time: none where the clocks jump over it, and two where they go
-back. -/
-def instantsOf (all : Array Transition) (clock : Int) : List Int :=
-  let near := [clock - 86400 * 2, clock - 86400, clock, clock + 86400, clock + 86400 * 2]
-  let offsets := (near.map fun t => (transitionAt all t).offset).eraseDups
-  ((offsets.map (clock - ·)).filter fun t => t + (transitionAt all t).offset == clock).mergeSort (· ≤ ·)
+back. No clock is a day away from universal time, so each of them is less than a day away from the instant that the local time would be there. -/
+def instantsOf (T : Timeline) (clock : Int) : List Int :=
+  let offsets := ((T.between (clock - 86400) (clock + 86400)).map (·.offset)).eraseDups
+  ((offsets.map (clock - ·)).filter fun t => t + (transitionAt T t).offset == clock).mergeSort (· ≤ ·)
+
+/-- Whether the offset is another one from the transition at a place on than before it. -/
+def Timeline.isChange (T : Timeline) (i : Nat) : Bool := match i with
+  | 0 => false
+  | before + 1 => (T.transitions[before]?).map (·.offset) != (T.transitions[before + 1]?).map (·.offset)
+
+/-- The first instant behind another one at which the offset of the zone changes, in seconds; `none` when it never does. -/
+def Timeline.next? (T : Timeline) (t : Int) : Option Int :=
+  let i := indexAt T t
+  let behind := (List.range (T.transitions.size - i)).map (i + 1 + ·)
+  (behind.find? T.isChange).bind fun i => (T.transitions[i]?.bind (·.start)).map (· + T.cyclesBehind t * cycle)
+
+/-- The last instant that is not behind another one and at which the offset of the zone changes. -/
+def Timeline.last? (T : Timeline) (t : Int) : Option Int :=
+  let i := indexAt T t
+  let before := (List.range (i + 1)).map (i - ·)
+  (before.find? T.isChange).bind fun i => (T.transitions[i]?.bind (·.start)).map fun start =>
+    -- A change that is no work of the rules that go on does not come again.
+    if moveBack T t - start ≤ yearAndMore then start + T.cyclesBehind t * cycle else start
+
+/-- When the clocks jump over a local time: the instant at which they do, and the offset before it. -/
+def Timeline.jumpOver? (T : Timeline) (clock : Int) : Option (Int × Int) :=
+  let near := T.between (clock - 86400) (clock + 86400)
+  let back := T.cyclesBehind (clock + 86400) * cycle
+  (near.zip (near.drop 1)).findSome? fun (before, now) => now.start.bind fun start =>
+    if start + back + before.offset ≤ clock && clock < start + back + now.offset then some (start + back, before.offset) else none
 
 
 /-! ## What the lines may not say -/
 
 /-- The instants at which two rules of a line of a zone take effect together, and those at which two of its lines end. The manual calls both an error (FILES). -/
 def Zone.clashes (z : Zone) (rules : String → List Rule) : List Int :=
-  let twice (all : List Int) : List Int := all.eraseDups.filter fun t => 1 < all.count t
+  let twice (all : List Int) : List Int :=
+    let all := all.mergeSort (· ≤ ·)
+    ((all.zip (all.drop 1)).filter fun (one, next) => one == next).map (·.1)
   let (ofRules, ends, _) := z.eras.foldl (init := (([] : List Int), ([] : List Int), (none : Option Int))) fun (ofRules, ends, start) era =>
     let (own, last) := era.transitions rules start
     (ofRules ++ twice (own.filterMap (·.start)), ends ++ last.toList, last)

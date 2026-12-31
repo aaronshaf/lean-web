@@ -246,14 +246,14 @@ def isAhead (d : Directory) (zone : String) (x : Transition) (t : Int) : Bool :=
   | some ahead, some usual => if x.offset == ahead then true else if x.offset == usual then false else decide (x.save > 0)
   | _, _ => decide (x.save > 0)
 
-/-- A zone at an instant. `find` has the transitions of every zone. -/
-def momentOf (d : Directory) (find : String → Option (Array Transition)) (zone : String) (all : Array Transition) (t : Int) : Moment :=
+/-- A zone at an instant. `find` has the timeline of every zone. -/
+def momentOf (d : Directory) (find : String → Option Timeline) (zone : String) (all : Timeline) (t : Int) : Moment :=
   let i := indexAt all t
   let now := transitionAt all t
   let halfYear : Int := 184 * 86400
   -- Only the last change and the next one are looked at.
-  let wasAhead := now.start.any fun start => moveBack t - start < halfYear && i > 0 && (all[i - 1]?).any fun x => isAhead d zone x (start - 1)
-  let willBeAhead := (all[i + 1]?).any fun x => x.start.any fun start => start - moveBack t < halfYear && isAhead d zone x start
+  let wasAhead := now.start.any fun start => moveBack all t - start < halfYear && i > 0 && (all.transitions[i - 1]?).any fun x => isAhead d zone x (start - 1)
+  let willBeAhead := (all.transitions[i + 1]?).any fun x => x.start.any fun start => start - moveBack all t < halfYear && isAhead d zone x start
   let isDaylight := isAhead d zone now t
   { zone, offset := now.offset, isDaylight, isSteady := !wasAhead && !willBeAhead, metazone := (d.use? zone t).map (·.metazone)
     agreesWith := fun other => (find other).any fun all => let x := transitionAt all t; x.offset == now.offset && isAhead d other x t == isDaylight }

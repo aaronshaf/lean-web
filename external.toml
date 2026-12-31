@@ -1314,8 +1314,19 @@ license = "Public domain (LICENSE), but for `date.c`, `newstrftime.3` and `strft
 
 [tzdb]
 title = "The IANA time zone database"
-used-by = ["coverage", "gen"]
+used-by = ["coverage", "gen", "differential zones"]
 latest = { page = "https://data.iana.org/time-zones/releases/", pattern = 'tzdata{version}.tar.gz"' }
+
+# What the engines have beside the latest one: JavaScriptCore 331672 by ICU 78.2, and Node 26.15.1 (`process.versions.tz`). SpiderMonkey 162.0.2 has 2026f.
+[tzdb.versions.2025c]
+archives = { tzdata = "https://data.iana.org/time-zones/releases/tzdata2025c.tar.gz" }
+hash = "sha256:57c2a1d55591fdfacd9e4869cb2b60578f0ae99106b0a3b755fcb6158cd64614"
+license = "Public domain (LICENSE)"
+
+[tzdb.versions.2026e]
+archives = { tzdata = "https://data.iana.org/time-zones/releases/tzdata2026e.tar.gz" }
+hash = "sha256:29371b5b3a0721e2ab557c8e456d15974de710cc81bc9842e01c62b065ab94e9"
+license = "Public domain (LICENSE)"
 
 [tzdb.versions.2026f]
 archives = { tzdata = "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz" }

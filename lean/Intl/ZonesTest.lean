@@ -1,5 +1,4 @@
-import Intl.Zones.Database
-import Intl.Zones.Gen.V2026f
+import Intl.Zones.Profiles
 
 /-!
 # Tests of the time zone database
@@ -16,9 +15,12 @@ def ofLines (lines : List String) : Database :=
 /-- The instant that is a time of a day in universal time. -/
 def utc (year : Int) (month day : Nat) (hour minute second : Int := 0) : Int := daysFromCivil year month day * 86400 + hour * 3600 + minute * 60 + second
 
+/-- The newest version, as ECMA-402 names its zones. -/
+def newest : Database := .of Gen.V2026f.source { countryOf := Gen.V2026f.source.countryOf }
+
 /-- The first changes of a zone that somebody can see: when, the offset, whether it is daylight saving time, and the name. -/
 def changes (d : Database) (name : String) (count : Nat) : List (Option Int × Int × Bool × String) :=
-  let all := (((d.find name).getD #[]).toList).map fun t => (t.start, t.offset, t.isDaylight, t.name)
+  let all := ((d.find name).getD default).transitions.toList.map fun t => (t.start, t.offset, t.isDaylight, t.name)
   let rec visible : List (Option Int × Int × Bool × String) → List (Option Int × Int × Bool × String)
     | a :: b :: more => if a.2 == b.2 then visible (a :: more) else a :: visible (b :: more)
     | all => all
@@ -55,7 +57,8 @@ def lines : Bool :=
   let read (lines : List String) : Lines := ({} : Lines).add ("\n".intercalate lines)
   (read ["rule US 1967 1973 - Apr lastSun 2:00w 1:00d D", "R US 1967 max - Oct lastSun 2:00 0 S", "z Asia/Amman 2:00 US EE%sT 2017 Oct 27 01:00", "3:00 - +03", "l Asia/Amman A"]).isSound &&
   ["Rule 1US 1967 only - Apr 1 2:00 1:00 D", "Rule US 1967 1966 - Apr 1 2:00 1:00 D", "Zone A//B 0 - UTC", "Zone A/../B 0 - UTC", "Zone A 0 - UTC 2017 Oct 27 1:00 2", "Leap 2016 Dec 31 23:59:60 + S",
-    "Line A B"].all (fun line => (read [line]).refused == [line]) &&
+    "Line A B", "Rule US 1_967 only - Apr 1 2:00 1:00 D", "Rule US 1967 only - Apr 1_0 2:00 1:00 D", "Zone A 1_0 - UTC", "Zone A 0 - UTC 2_017"].all (fun line => (read [line]).refused == [line]) &&
+  ["-5", "+5", "1967", "", "-", "+-5", "19 67"].map readYear == [some (-5), some 5, some 1967, none, none, none, none] &&
   !(read ["Zone A 0 - UTC 2017"]).isSound && !(read ["Link A B"]).isSound && !(read ["Link A B", "Link B A"]).isSound && !(read ["Zone A 0 - UTC", "Zone A 0 - GMT"]).isSound &&
   !(read ["Zone A 0 EU UTC"]).isSound && !(read ["Rule E 1977 only - Apr 1 0 1:00 S", "Rule E 1977 only - Apr 1 0 0 -", "Zone A 0 E CE%sT"]).isSound
 
@@ -88,7 +91,86 @@ def zurich : Bool :=
     at_ (utc 2826 7 1) == 7200 && at_ (utc 2826 12 1) == 3600
 
 /-- spec 017 FR3: every line of the database is of one of its three kinds, no name stands for two things, each link ends at a zone, and no two changes of a zone come together. -/
-def database : Bool := Gen.V2026f.source.lines.isSound
+def database : Bool := [Gen.V2025c.source, Gen.V2026e.source, Gen.V2026f.source].all (·.lines.isSound)
+
+/-- spec 017 FR3, spec 002 FR13: a database with a line that says nothing, or that has a name twice, gives no time zones, and not only fewer of them. -/
+def soundOnly : Bool :=
+  let zones (more : List String) := (zonesOf (fun _ => { Gen.V2026f.source with main := "Zone A/B 1 - C" :: more }) id).get.map (·.database.names)
+  zones [] == some ["A/B"] && zones ["Zone A/C one - C"] == none && zones ["Link A/B A/B"] == none && zones ["Rule X 2000 only - Jan 1 0 1 S"] == some ["A/B"]
+
+/-- spec 017 FR3 (`zic`, FILES, `maximum` and a year): rules for single years are over behind the last of them, and those that go on come again for ever. Palestine has rules for each
+year until 2086, when Ramadan moves through the summer; from 2087 on its clocks go ahead in March and back in October, in every year. All three engines do so
+(`tests/profiles/time-zone-offsets.js`). -/
+def palestine : Bool :=
+  let hours (year : Int) (month : Nat) : Int := ((newest.at? "Asia/Gaza" (utc year month 15)).map (·.offset / 3600)).getD 0
+  [1, 5, 6, 7, 12].map (hours 2049) == [2, 3, 2, 3, 2] && [2087, 2449, 2450, 2486, 2849, 9450, 275759].all fun year => [1, 5, 6, 7, 12].map (hours year) == [2, 3, 3, 3, 2]
+
+/-- spec 017 FR3: from the time on at which only rules that go on hold in a zone, its clocks do the same every 400 years: here in the middle of each month of ten years far from
+now, held against the same months 400 years and 270,000 years later. -/
+def comesAgain : Bool := newest.names.all fun name => match newest.find name with
+  | none => false
+  | some T => (List.range 120).all fun (i : Nat) =>
+    let t := utc (2190 + (i / 12 : Nat)) (i % 12 + 1) 15
+    let offset (cycles : Int) : Int := (transitionAt T (t + cycles * cycle)).offset
+    offset 0 == offset 1 && offset 0 == offset 675
+
+/-- spec 010 FR10 (Temporal, the operations for the next and the previous transition): each change is where the offset is another one than a second before, the way back finds the change that
+the way there does, and behind the last instant that is worked out they go on in the same way. -/
+def thereAndBack : Bool := newest.names.all fun name => match newest.find name with
+  | none => false
+  | some T => [utc (-271821) 4 20, utc 1900 1 1, utc 1970 1 1, utc 2026 6 1, utc 2089 1 1, utc 2489 6 1, utc 2500 1 1, utc 9999 1 1].all fun from_ =>
+    match T.next? from_ with
+    | none => T.next? (from_ + cycle) == none
+    | some at_ => from_ < at_ && (transitionAt T at_).offset != (transitionAt T (at_ - 1)).offset && (transitionAt T from_).offset == (transitionAt T (at_ - 1)).offset &&
+      T.last? at_ == some at_ && match T.last? (at_ - 1) with
+        | none => true
+        | some before => before ≤ from_ && T.next? before == some at_
+
+/-- spec 017 FR3 (`zic`, FILES): a rule can hold for many years and still have an end, and one that goes on for ever can leave the clocks as they are. In the first zone the hour is
+added until 2070 and no more, though no rule begins after 1990; in the second one the last change is that of 1990, however far one looks back from. -/
+def rangesAndStandstill : Bool :=
+  let d := ofLines ["Rule A 1990 2070 - Apr 1 0:00u 1:00 S", "Rule A 1990 max - Oct 1 0:00u 0 -", "Zone A 0 A X%sT", "Rule B 1990 only - Apr 1 0:00u 1:00 S", "Rule B 1990 max - Oct 1 0:00u 0 -", "Zone B 0 B X%sT"]
+  let summers (name : String) (years : List Int) : List Int := years.map fun year => ((d.at? name (utc year 7 1)).map (·.offset)).getD (-1)
+  let far := [utc 1991 1 1, utc 2300 1 1, utc 2395 1 1, utc 2500 1 1, utc 9999 1 1, utc 275760 9 13]
+  let last (name : String) : List (Option Int) := far.map fun t => (d.find name).bind (·.last? t)
+  summers "A" [1989, 1990, 2069, 2070, 2071, 2389, 2390, 2470, 2471, 2870] == [0, 3600, 3600, 3600, 0, 0, 0, 0, 0, 0] &&
+    last "A" == some (utc 1990 10 1) :: List.replicate 5 (some (utc 2070 10 1)) && last "B" == List.replicate 6 (some (utc 1990 10 1)) &&
+    ((d.find "B").map fun T => far.map T.next?) == some (List.replicate 6 none)
+
+/-- spec 010 FR10 (§21.4.1.26, what comes before a jump): a time that the clocks jump over is found with the instant of the jump and the offset before it, from the first second that they leave out to
+the last one, and no other time is, wherever a zone jumps between 1995 and 2030. In the 2190s only rules that go on hold, and there each jump comes again 8,000 years later. -/
+def jumps : Bool := newest.names.all fun name => match newest.find name with
+  | none => false
+  | some T => (T.transitions.toList.zip (T.transitions.toList.drop 1)).all fun (before, now) => match now.start with
+    | none => true
+    | some at_ =>
+      let isFar := utc 2190 1 1 ≤ at_ && at_ < utc 2200 1 1
+      now.offset ≤ before.offset || !(isFar || utc 1995 1 1 ≤ at_ && at_ < utc 2030 1 1) || (if isFar then [0, 20] else [0]).all fun cycles =>
+        let at_ := at_ + cycles * cycle
+        let found (seconds : Int) : Option (Int × Int) := T.jumpOver? (at_ + seconds)
+        found before.offset == some (at_, before.offset) && found (now.offset - 1) == some (at_, before.offset) && found (before.offset - 1) == none && found now.offset == none
+
+/-- spec 010 FR10 (§21.4.1.21): around each change of a zone from 1995 to 2030, the instants at which its clocks show a time are those at which they do: none in the hour that they jump over, two in
+the hour that comes again. -/
+def everyLocalTime : Bool := newest.names.all fun name => match newest.find name with
+  | none => false
+  | some T => T.transitions.toList.all fun change => match change.start with
+    | none => true
+    | some at_ => at_ < utc 1995 1 1 || utc 2030 1 1 < at_ || (List.range 13).all fun (i : Nat) =>
+      let clock := at_ + change.offset + (i * 1800 - 10800 : Int)
+      let near := (List.range 97).map fun (k : Nat) => clock + (k * 1800 - 86400 : Int)
+      let shown := near.filter fun t => t + (transitionAt T t).offset == clock
+      -- Only zones whose offsets are whole half hours are looked through in half hours.
+      near.any (fun t => (transitionAt T t).offset % 1800 != 0) || shown == instantsOf T clock
+
+/-- spec 017 FR3 (ECMA-402 §6.5.1): the countries that the primary names need are in the files of the database: a link that `zone.tab` does not have is in the country of the zone that `backzone` has
+for it, and any other one in that of its zone. -/
+def countries : Bool :=
+  ["Europe/Paris", "Africa/Timbuktu", "America/Coral_Harbour", "Pacific/Yap", "Atlantic/Jan_Mayen", "Iceland", "US/Pacific", "Etc/GMT+5"].map Gen.V2026f.source.countryOf ==
+    [some "FR", some "ML", some "CA", some "FM", some "SJ", some "IS", some "US", none] &&
+  ["Asia/Calcutta", "Africa/Timbuktu", "America/Coral_Harbour", "Pacific/Yap", "Atlantic/Jan_Mayen", "Iceland", "Europe/Oslo", "GMT", "Etc/GMT+0", "EST5EDT", "EST"].map newest.primary ==
+    ([some "Asia/Kolkata", some "Africa/Bamako", some "America/Atikokan", some "Pacific/Chuuk", some "Arctic/Longyearbyen", some "Atlantic/Reykjavik", some "Europe/Oslo", some "UTC", some "UTC",
+      some "EST5EDT", some "America/Panama"] : List (Option String))
 
 #guard lineFields
 #guard keywords
@@ -100,5 +182,13 @@ def database : Bool := Gen.V2026f.source.lines.isSound
 #guard links
 #guard zurich
 #guard database
+#guard soundOnly
+#guard palestine
+#guard comesAgain
+#guard thereAndBack
+#guard everyLocalTime
+#guard countries
+#guard rangesAndStandstill
+#guard jumps
 
 end Intl.Zones

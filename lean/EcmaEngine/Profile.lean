@@ -39,6 +39,16 @@ inductive OperatorRoom where
   | spidermonkey
 deriving DecidableEq, Repr
 
+/-- Which time zones an implementation has (§21.4.1.19). The zones themselves are in `Intl.Zones`: this says which. -/
+inductive TimeZones where
+  /-- UTC alone, as the standard allows. -/
+  | utc
+  /-- The newest version of the time zone database, with the names that ECMA-402 gives it (§6.5.1). -/
+  | published
+  /-- Those that the engine brings, and what it makes of their names. -/
+  | v8 | spidermonkey | javascriptcore
+deriving DecidableEq, Repr
+
 /-- A *RangeError* that a program can catch, at the longest String, the largest BigInt, the deepest call and the most arguments: what V8 and
 JavaScriptCore throw at each of their limits (spec 011 FR8). -/
 def rangeErrors : List LimitError :=
@@ -68,6 +78,10 @@ structure Profile where
   dayLimits : Option (Nat × Nat)
   /-- What Date.prototype.toString writes after the offset, in UTC (§21.4.4.41.3). -/
   utcName : Utf16
+  /-- The time zones that it has. -/
+  timeZones : TimeZones
+  /-- "the host environment's current time zone" (§21.4.1.24), which a run can choose among them. -/
+  timeZone : Utf16 := u%"UTC"
 deriving DecidableEq, Repr
 
 namespace Profile
@@ -92,6 +106,7 @@ def v8 : Profile where
   otherDates := .v8
   dayLimits := some (1000000, 10000000)
   utcName := u%" (Coordinated Universal Time)"
+  timeZones := .v8
 
 /-- SpiderMonkey, as Firefox runs it. It has no proper tail calls either. Where a call does not fit on the stack or a String is too long
 it throws an *InternalError*, which the standard does not have; only repeating and padding throw a *RangeError* for the String. -/
@@ -111,6 +126,7 @@ def spidermonkey : Profile where
   otherDates := .unknown
   dayLimits := none
   utcName := u%" (Coordinated Universal Time)"
+  timeZones := .spidermonkey
 
 /-- JavaScriptCore, as WebKit runs it. -/
 def javascriptcore : Profile where
@@ -129,6 +145,7 @@ def javascriptcore : Profile where
   otherDates := .unknown
   dayLimits := none
   utcName := u%" (Coordinated Universal Time)"
+  timeZones := .javascriptcore
 
 /-- What test262 asserts: ECMA-262 as it is written, with Annex B (spec 002 FR1). -/
 def test262 : Profile where
@@ -143,10 +160,11 @@ def test262 : Profile where
   otherDates := .v8
   dayLimits := none
   utcName := u%""
+  timeZones := .published
 
 /-- ECMA-262 without its optional parts, for tests that check the core alone (spec 012 FR9). It has no correction of a profile: those
 of test262 are what came after the edition. -/
-def strictSpec : Profile := { test262 with annexB := false, corrections := [] }
+def strictSpec : Profile := { test262 with annexB := false, corrections := [], timeZones := .utc }
 
 /-- The profiles, by the names that commands take. -/
 def all : List (String × Profile) :=

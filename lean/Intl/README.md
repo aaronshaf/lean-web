@@ -59,6 +59,10 @@ def zones : Database := .of Gen.V2026f.source { countryOf := fun _ => none }
 #eval (zones.find "Europe/Paris").map fun all =>
   [(3, 29), (10, 25)].map fun (month, day) => instantsOf all (daysFromCivil 2026 month day * 86400 + 9000)
 -- some [[], [1792888200, 1792891800]]
+
+-- the next change of the clocks and the last one, seen from the same instant
+#eval (zones.find "Europe/Paris").map fun all => (all.next? 1782864000, all.last? 1782864000)
+-- some (some 1792890000, some 1774746000)
 ```
 
 **Read a step of the standard as data.** Each algorithm has its name in the text:
@@ -77,7 +81,7 @@ open Ecma Ecma.Notation
 - `Laws.lean`: what an implementation answers (`Answers`), and what the text asks of these answers (`Lawful`), each with its section.
 - `LawsTest.lean`: the small implementation, and data that the requirements refuse.
 - `TextTest.lean`: the constructors, prototypes, slots and Records of the generated program are as the sentences of the text say.
-- `Zones/`: the lines of the time zone database (`Source`), when a zone changes its clocks (`Transitions`), and its names (`Database`). `Zones/Gen/` has the lines of each version; `cargo run -p tzdb -- gen` writes them.
+- `Zones/`: the lines of the time zone database (`Source`), when a zone changes its clocks (`Transitions`), its names (`Database`), what an implementation answers to the operations of ECMA-262 and Temporal with them (`Answers`), and which version and names each engine has (`Profiles`). `Zones/Gen/` has the lines of each version; `cargo run -p tzdb -- gen` writes them.
 - `ZonesTest.lean`: the examples of the manual of `zic`, and that every line of the database is read.
 - `RoundingTest.lean`: the steps of rounding give the text's own table of examples.
 

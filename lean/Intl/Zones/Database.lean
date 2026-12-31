@@ -9,11 +9,33 @@ The names of the time zone database with the offsets that they stand for, and wh
 
 namespace Intl.Zones
 
-/-- What the primary name of a zone needs beside the database: the country in which a zone is, and the names that are too new to be used yet with those that they
-replace. -/
+/-- The countries of zones, as the files of the database tell them: a zone of `zone.tab` is in the one of its line. A name that stands for another one in `backzone` is in the country
+of that, and any other link in that of its zone. ECMA-402 names the one exception itself (§6.5.1, the note on `zone.tab`): `backzone` leads from Jan Mayen to another
+country. -/
+def Source.countryOf (s : Source) : String → Option String :=
+  let table := ((s.zoneTab.splitOn "\n").filterMap fun line => match line.splitOn "\t" with
+    | code :: _ :: zone :: _ => some (zone, code)
+    | _ => none).foldl (init := (∅ : Std.HashMap String String)) fun all (zone, code) => all.insert zone code
+  let older := (s.backzone.splitOn "\n").foldl (init := (∅ : Std.HashMap String String)) fun all line =>
+    match fields (if line.startsWith "#PACKRATLIST zone.tab " then ((line.splitOn "zone.tab ")[1]?).getD "" else line) with
+    | "Link" :: zone :: name :: _ => all.insert name zone
+    | _ => all
+  let targets := (s.lines.links).foldl (init := (∅ : Std.HashMap String String)) fun all (name, zone) => all.insert name zone
+  fun name => if name == "Atlantic/Jan_Mayen" then some "SJ"
+    else table[name]? <|> (older[name]? >>= (table[·]?)) <|> (targets[name]? >>= (table[·]?))
+
+/-- What the names need beside the database. -/
 structure Naming where
+  /-- The country in which a zone is. -/
   countryOf : String → Option String
+  /-- The names that are too new to be used yet, with those that they replace. -/
   renamed : List (String × String) := []
+  /-- Zones that an implementation calls by the name of another one, though it has clocks for them. -/
+  merged : List (String × String) := []
+  /-- Zones that are links to others in an implementation. -/
+  linked : List (String × String) := []
+  /-- The zones that an implementation does not have. -/
+  refused : List String := []
 
 /-- A version of the database, ready to be asked. -/
 structure Database where
@@ -23,8 +45,8 @@ structure Database where
   names : List String
   /-- What a link is another name of. -/
   target : String → Option String
-  /-- The transitions of a zone or a link. -/
-  find : String → Option (Array Transition)
+  /-- When the clocks of a zone or a link change. -/
+  find : String → Option Timeline
   /-- The primary name of each name. -/
   primary : String → Option String
 
@@ -40,7 +62,7 @@ def primaryName (s : Source) (target : String → Option String) (naming : Namin
   let table := s.file "zone.tab"
   let zoneOf (line : String) : Option String := (tableFields line)[2]?
   let name := match target identifier with
-    | none => identifier
+    | none => (naming.merged.lookup identifier).getD identifier
     | some zone =>
       if table.any fun line => zoneOf line == some identifier then identifier
       else if zone.startsWith "Etc/" then zone
@@ -65,9 +87,9 @@ def primaryName (s : Source) (target : String → Option String) (naming : Namin
 def Database.of (source : Source) (naming : Naming) : Database :=
   let lines := source.lines
   let rules (name : String) : List Rule := (lines.rules[name]?).getD []
-  let zones := lines.zones.foldl (init := (∅ : Std.HashMap String (Thunk (Array Transition)))) fun all z =>
-    all.insert z.name (Thunk.mk fun _ => (z.transitions rules).toArray)
-  let targets := lines.links.foldl (init := (∅ : Std.HashMap String String)) fun all (name, target) => all.insert name target
+  let zones := lines.zones.foldl (init := (∅ : Std.HashMap String (Thunk Timeline))) fun all z =>
+    all.insert z.name (Thunk.mk fun _ => z.timeline rules)
+  let targets := (lines.links ++ naming.linked).foldl (init := (∅ : Std.HashMap String String)) fun all (name, target) => all.insert name target
   -- A link can lead to another one.
   let rec follow : (fuel : Nat) → String → String
     | 0, name => name
@@ -75,11 +97,11 @@ def Database.of (source : Source) (naming : Naming) : Database :=
       | some target => follow fuel target
       | none => name
   let target (name : String) : Option String := if targets.contains name then some (follow 8 name) else none
-  let names := (lines.zones.map (·.name) ++ lines.links.map (·.1)).mergeSort (· ≤ ·)
+  let names := ((lines.zones.map (·.name) ++ lines.links.map (·.1)).filter fun name => !naming.refused.contains name).mergeSort (· ≤ ·)
   let primary := names.foldl (init := (∅ : Std.HashMap String (Thunk String))) fun all name =>
     all.insert name (Thunk.mk fun _ => primaryName source target naming name)
   { source, naming, names, target
-    find := fun name => (zones[follow 8 name]?).map (·.get)
+    find := fun name => if naming.refused.contains name then none else (zones[follow 8 name]?).map (·.get)
     primary := fun name => (primary[name]?).map (·.get) }
 
 /-- The offset of a zone at an instant, in seconds. -/
