@@ -1915,6 +1915,105 @@ paths = ["LICENSE", "c/common", "c/dec", "c/enc", "c/include", "java/org/brotli/
 hash = "sha256:8cdbedce29dee2578c20e8a71817a831f001fd877bcd10f4461a76069411a5ba"
 license = "MIT"
 
+# What the browsers write in `CompressionStream`: no text says which bytes, so the encoders of the three are texts for that (spec 062 FR17), each at the version that its browser has.
+[chromium-compression]
+title = "Chromium's `CompressionStream`, and the zlib that it has: 1.4 with its own way to find strings"
+read-by = "people"
+latest = { fixed = "the version of the Chromium above" }
+
+[chromium-compression.versions."159.0.8154.112".files]
+"LICENSE" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/LICENSE"
+"LICENSE.zlib" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/LICENSE"
+"README.chromium" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/README.chromium"
+"BUILD.gn" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/BUILD.gn"
+"adler32.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/adler32.c"
+"chromeconf.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/chromeconf.h"
+"compare256.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/compare256.h"
+"cpu_features.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/cpu_features.c"
+"cpu_features.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/cpu_features.h"
+"crc32.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/crc32.c"
+"crc32.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/crc32.h"
+"deflate.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/deflate.c"
+"deflate.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/deflate.h"
+"gzguts.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/gzguts.h"
+"insert_string.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/contrib/optimizations/insert_string.h"
+"slide_hash_simd.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/slide_hash_simd.h"
+"trees.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/trees.c"
+"trees.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/trees.h"
+"zconf.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/zconf.h"
+"zlib.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/zlib.h"
+"zutil.c" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/zutil.c"
+"zutil.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/zlib/zutil.h"
+"compression_format.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/compression_format.cc"
+"compression_format.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/compression_format.h"
+"compression_stream.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/compression_stream.cc"
+"decompression_stream.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/decompression_stream.cc"
+"deflate_transformer.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/deflate_transformer.cc"
+"deflate_transformer.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/deflate_transformer.h"
+"inflate_transformer.cc" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/inflate_transformer.cc"
+"inflate_transformer.h" = "https://raw.githubusercontent.com/chromium/chromium/159.0.8154.112/third_party/blink/renderer/modules/compression/inflate_transformer.h"
+
+[chromium-compression.versions."159.0.8154.112"]
+hash = "sha256:1b1fd390682f5315cd32465bc619c7549098b682816c761567d606be0f4590fd"
+license = "BSD-3-Clause (LICENSE), and Zlib for zlib (LICENSE.zlib)"
+
+[firefox-compression]
+title = "Firefox's `CompressionStream`, with the encoders that it has: zlib-rs, changed in two files, and Brotli; and the Zstandard that it reads with"
+read-by = "people"
+latest = { fixed = "the version of the Firefox above" }
+
+[firefox-compression.versions."162.0.2"]
+git = "https://github.com/mozilla-firefox/firefox"
+commit = "240969af5975604545e2a230c17bcb3868808f45"
+paths = ["dom/compression", "modules/brotli", "third_party/rust/zlib-rs", "third_party/zstd"]
+hash = "sha256:92f6b39c9e3babf1c546bb5f4de399aad8c09b042055685ad7bcf92e5016b34c"
+license = "MPL-2.0 for dom/compression (in the files); Zlib for zlib-rs, MIT for Brotli, BSD-3-Clause for Zstandard (LICENSE beside each)"
+
+# The build of Playwright names no revision of WebKit. It is of Dec 16 2026, and the last change to this directory before that is of Dec 8.
+[webkit-compression]
+title = "WebKit's `CompressionStream`, which calls the zlib of the system it runs on"
+read-by = "people"
+latest = { fixed = "the version of the WebKit above" }
+
+[webkit-compression.versions."2026-12-08".files]
+"CompressionStream.cpp" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/CompressionStream.cpp"
+"CompressionStream.js" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/CompressionStream.js"
+"CompressionStreamEncoder.cpp" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/CompressionStreamEncoder.cpp"
+"CompressionStreamEncoder.h" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/CompressionStreamEncoder.h"
+"DecompressionStream.js" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/DecompressionStream.js"
+"DecompressionStreamDecoder.cpp" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/DecompressionStreamDecoder.cpp"
+"DecompressionStreamDecoder.h" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/DecompressionStreamDecoder.h"
+"Formats.h" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/Formats.h"
+"ZStream.cpp" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/ZStream.cpp"
+"ZStream.h" = "https://raw.githubusercontent.com/WebKit/WebKit/d90afc05b2e541c8ea55c2e74e6a71e940c34a6c/Source/WebCore/Modules/compression/ZStream.h"
+
+[webkit-compression.versions."2026-12-08"]
+hash = "sha256:2588cb152fe53db8060e50a6bccd6306a327f30db29db8b9c7786099cea82f04"
+license = "BSD-2-Clause (in the files)"
+
+# Of its nine patches none changes how zlib compresses, but on z/Architecture.
+[ubuntu-zlib]
+title = "zlib 1.3 as Ubuntu 24.04 has it, which the WebKit above calls there: the original and the patches"
+read-by = "people"
+latest = { fixed = "the newest package of Ubuntu 24.04 on Dec 31 2026" }
+
+[ubuntu-zlib.versions."1.3-3.1ubuntu2.3"]
+archives = { original = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/zlib/1:1.3.dfsg-3.1ubuntu2.3/zlib_1.3.dfsg.orig.tar.xz", package = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/zlib/1:1.3.dfsg-3.1ubuntu2.3/zlib_1.3.dfsg-3.1ubuntu2.3.debian.tar.xz" }
+hash = "sha256:c79f6f54b17f11a1a9febf1e2f88c5a7b9188ce39b80b3e9f0f3dd7e5de15b33"
+license = "Zlib (package/debian/copyright)"
+
+[chromium-zstd]
+title = "Zstandard as Chromium has it, which reads the content coding `zstd` there"
+read-by = "people"
+latest = { fixed = "the commit that the Chromium above names (`third_party/zstd/README.chromium`)" }
+
+[chromium-zstd.versions."159.0.8154.112"]
+git = "https://github.com/facebook/zstd"
+commit = "10da6ba6de05e29169261fa4b68eb99239f770dd"
+paths = ["LICENSE", "lib/common", "lib/decompress", "lib/zstd.h", "lib/zstd_errors.h"]
+hash = "sha256:7ffee52019f8b16a232e5eec4e4fec3c1d1278e1998dc1b9eb7d904e699e8a6c"
+license = "BSD-3-Clause (LICENSE)"
+
 # The only program found that reads the framing format of RFC 9841, with the crates that it needs. An archive is what crates.io gives out.
 [mbrotli]
 title = "mbrotli, Brotli in Rust by others than those of the reference implementation, with the framing format of RFC 9841"

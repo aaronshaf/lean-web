@@ -174,7 +174,7 @@
     "unicode-standard",
     "uts10",
 ]
-"Compression" = ["rfc7692", "xxhash"]
+"Compression" = ["chromium-compression", "chromium-zstd", "firefox-compression", "rfc7692", "ubuntu-zlib", "webkit-compression", "xxhash"]
 "Cryptography" = [
     "chromium-root-store",
     "hpke-pq",
