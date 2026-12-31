@@ -226,6 +226,32 @@ impl Wording {
     }
 }
 
+/// The words that stand between “is” and what something is.
+const BEFORE_A_KIND: &[&str] =
+    &["a", "an", "the", "not", "also", "either", "neither", "itself", "still", "now", "currently"];
+
+/// Whether the link at a place of some words asks whether something is so: “_x_ is a ⟦slot⟧”, “_x_ ⟦equals⟧ _y_”. In “the ⟦slot⟧'s name” and “a list of ⟦slots⟧” the word only says what
+/// something is, and nothing has to ask.
+fn asks(words: &[Token], at: usize) -> bool {
+    let text = |i: usize| words[i].text().to_lowercase();
+    let before = (0..at).rev().map(text).find(|word| !BEFORE_A_KIND.contains(&word.as_str()));
+    let is_behind_is =
+        before.is_some_and(|word| ["is", "are", "be", "isn't", "aren't"].contains(&word.as_str()));
+    is_behind_is
+        || ["equals", "contains", "has", "supports", "includes", "matches", "allows"]
+            .contains(&text(at).as_str())
+}
+
+/// A wording that passes over what one of its links leads to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PassedOver {
+    pub operation: String,
+    pub meaning: String,
+    pub words: String,
+    /// Whether the meaning calls an operation that nobody has written yet, of which nobody can say what it does.
+    pub waits: bool,
+}
+
 /// The wordings of a text.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Dictionary {
@@ -318,6 +344,40 @@ impl Dictionary {
 
     pub fn len(&self) -> usize {
         self.wordings.len()
+    }
+
+    /// The wordings with a link that leads to an operation which nothing in their meaning calls: `called` gives the name of what a link leads to and whether it is a condition, by the target
+    /// and the words of the link, and `comes_to` says whether the calls of a meaning come to it. A word that is linked and says nothing in the meaning is one that whoever wrote the phrase
+    /// passed over: “push a ⟦copy of⟧ _x_” that pushes _x_. `waits` says whether a meaning calls what nobody has written yet.
+    pub fn passed_over(
+        &self,
+        called: impl Fn(&str, &str) -> Option<(String, bool)>,
+        comes_to: impl Fn(&Term, &str) -> bool,
+        waits: impl Fn(&Term) -> bool,
+    ) -> Vec<PassedOver> {
+        let mut out = Vec::new();
+        for ((_, meaning, line), wording) in &self.wordings {
+            let mut seen = BTreeSet::new();
+            for (at, link) in
+                wording.words.iter().enumerate().filter_map(|(i, t)| Some((i, t.link.as_ref()?)))
+            {
+                let end = (at + link.len).min(wording.words.len());
+                let linked: Vec<Token> = wording.words[at..end]
+                    .iter()
+                    .map(|token| Token { link: None, ..token.clone() })
+                    .collect();
+                let linked = show_words(&linked);
+                let Some((operation, is_a_condition)) = called(&link.target, linked.trim_matches('`')) else {
+                    continue;
+                };
+                let is_asked = !is_a_condition || wording.category != "holds" && asks(&wording.words, at);
+                if is_asked && !comes_to(&wording.meaning, &operation) && seen.insert(operation.clone()) {
+                    let (meaning, words, waits) = (meaning.clone(), line.clone(), waits(&wording.meaning));
+                    out.push(PassedOver { operation, meaning, words, waits });
+                }
+            }
+        }
+        out
     }
 
     /// The file.
@@ -478,6 +538,40 @@ mod claims {
                 ("Return.", "return"),
             ]
         );
+    }
+
+    /// spec 020 FR1: a word that links to an operation is passed over when nothing in the meaning comes to it, one that links to a condition only where the words ask it.
+    #[test]
+    fn a_link_that_says_nothing_is_passed_over() {
+        let passed = |category: &str, meaning: &str, line: &str| {
+            let mut dictionary = Dictionary::default();
+            let wording = Wording::parse(category, meaning, line).expect("it reads");
+            dictionary.add(&wording).expect("it reads back");
+            let called = |target: &str, linked: &str| match target {
+                "a#copy" => Some(("CopyOf".to_string(), false)),
+                "a#slot" => Some(("IsSlot".to_string(), true)),
+                "a#section" if linked != "Box" => Some(("OpenABox".to_string(), false)),
+                _ => None,
+            };
+            let comes_to = |meaning: &Term, operation: &str| print::any(meaning).contains(operation);
+            let found = dictionary.passed_over(called, comes_to, |_| false);
+            found.into_iter().map(|one| one.operation).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            passed("line", "#append($a, queue)", "Push a ⟦copy of⟧(a#copy) $a to _queue_."),
+            ["CopyOf"]
+        );
+        assert!(
+            passed("line", "#append(CopyOf($a), queue)", "Push a ⟦copy of⟧(a#copy) $a to _queue_.")
+                .is_empty()
+        );
+        // What the words ask, and what they only say of a value.
+        assert_eq!(passed("cond", "$a is null", "$a is a ⟦slot⟧(a#slot)"), ["IsSlot"]);
+        assert_eq!(passed("cond", "$a is null", "$a is not a ⟦slot⟧(a#slot)"), ["IsSlot"]);
+        assert!(passed("line", "return $a.[[name]]", "Return the ⟦slot⟧(a#slot) $a's name.").is_empty());
+        // Whoever asks what a link means gets its words too: “a ⟦Box⟧ object” is about the interface, and not about the steps in its section.
+        assert_eq!(passed("line", "return $a", "Return $a, ⟦opened⟧(a#section)."), ["OpenABox"]);
+        assert!(passed("line", "return $a", "Return the ⟦Box⟧(a#section) $a.").is_empty());
     }
 }
 

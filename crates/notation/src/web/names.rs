@@ -225,6 +225,27 @@ impl<'a> Names<'a> {
         out
     }
 
+    /// Whether a text has the steps of an operation, or a helper with this name.
+    pub fn has(&self, name: &str) -> bool {
+        self.defined.contains_key(name) || self.helpers.contains_key(name)
+    }
+
+    /// Whether some calls come to an operation, whoever calls it: “a node that has an ⟦inclusive descendant⟧ that is a ⟦slot⟧” calls one of ours that asks for both.
+    pub fn comes_to(&self, called: &BTreeSet<Name>, wanted: &str) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut open: Vec<&Name> = called.iter().collect();
+        while let Some(name) = open.pop() {
+            if name.1 == wanted {
+                return true;
+            }
+            if seen.insert(name) {
+                let calls = self.calls.values().filter_map(|all| all.get(&name.1));
+                open.extend(calls.flatten());
+            }
+        }
+        false
+    }
+
     /// What the algorithms of a text call and nothing defines, each with those that call it.
     pub fn missing(&self, text: &str) -> BTreeMap<String, BTreeSet<&str>> {
         let mut out: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
@@ -236,7 +257,8 @@ impl<'a> Names<'a> {
         out
     }
 
-    fn is_defined(&self, name: &Name) -> bool {
+    /// Whether something defines a name that steps call.
+    pub fn is_defined(&self, name: &Name) -> bool {
         name.1.starts_with(LEFT_OUT_AT) || self.helper(name).is_some() || self.units_of(name).is_some()
     }
 

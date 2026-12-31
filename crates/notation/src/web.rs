@@ -12,6 +12,8 @@
 //! notation web check                      every committed file against its standard
 //! notation web left                       the same, with the steps that are left out
 //! notation web lists                      the same, and write `missing.txt`
+//! notation web passed <standard> …       the wordings with a link that nothing in their meaning calls, for
+//!                                         `passed-over.txt`
 //! notation web beside <standard> <file> …  committed files with the standard's words beside every step, for
 //!                                         whoever reads them
 //! ```
@@ -67,6 +69,7 @@ mod back;
 mod fields;
 mod names;
 mod outside;
+mod passed;
 mod said;
 
 pub use outside::units;
@@ -601,7 +604,8 @@ fn counts_units(command: &str) -> bool {
 /// Run a command on the texts.
 fn execute(library: &Library, command: &str, names: &[&str]) -> Result<bool> {
     let command = &command;
-    let shows = [("check", Show::Wrong), ("left", Show::LeftOut), ("lists", Show::Lists)];
+    let shows =
+        [("check", Show::Wrong), ("left", Show::LeftOut), ("lists", Show::Lists), ("passed", Show::Passed)];
     if let Some((_, show)) = shows.iter().find(|(name, _)| name == command) {
         return check(library, names, *show);
     }
@@ -2881,7 +2885,9 @@ fn check_entry(language: Language, page: Option<&Standard>, entry: &Entry) -> Re
         let page = page.context("no standard to quote here")?;
         let mut found = Found::default();
         let words = &entry.words;
-        if !page.paragraph(id)?.contains(words) && !page.says_under(id, words) {
+        // A name in a list, “dispatch flag”, is not a step that says to dispatch something.
+        let is_the_name = page.algorithm(id).is_ok_and(|named| named.intro.contains(words));
+        if !is_the_name && !page.paragraph(id)?.contains(words) && !page.says_under(id, words) {
             found.wrong.push(format!("the standard says nowhere there: {words}"));
         }
         return Ok(found);
@@ -3103,6 +3109,8 @@ enum Show {
     LeftOut,
     /// Write the lists beside the transcriptions.
     Lists,
+    /// The wordings that pass over what a link of theirs leads to, and that nothing gives a reason for (`passed.rs`).
+    Passed,
 }
 
 /// What the steps of all texts can call, to hold their calls against it.
@@ -3219,6 +3227,14 @@ fn check(library: &Library, names: &[&str], what: Show) -> Result<bool> {
                 back.wrong.len()
             );
             ok &= back.wrong.is_empty();
+            let passed = passed::all(name, &words, &defined, &back.dictionary);
+            if what == Show::Passed {
+                print!("{name}\n{}", passed::show(&web.data, &passed)?);
+                continue;
+            }
+            let passed = passed::wrong(&web.data, &passed)?;
+            passed.iter().for_each(|message| println!("{name}: {message}"));
+            ok &= passed.is_empty();
             files.push((web.data.join("dictionary.txt"), back.dictionary.show()));
         }
         for (path, text) in files {

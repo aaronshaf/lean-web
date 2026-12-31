@@ -1,0 +1,19 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed url` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+CodePointAtPointer: a new pointer is the number 0, and the code point that it points to is asked for where the text says “_c_”
+  0
+CodePointValue: a code point is its value here, and a byte too, so the one with the value of the other is the same number
+  $a
+Value: as with the value of the code point
+  $a
+IsA16BitUnsignedInteger: the test is in that definition's own words, “an integer in the range 0 to 65535, inclusive”
+  not ($a >= 0 and $a < 65536)
+IsADomain: the last case of three, and all that is left there is a String
+  else assert $a is a String; return $a
+Pieces: a new address is the List of its eight pieces
+  « 0, 0, 0, 0, 0, 0, 0, 0 »
+RemoveItemsThat: an operation of ours for these words makes the list without the tuples, since the condition is about their names
+  else set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], $a)
+  if $a is present then set thisObject.[[list]] = TuplesWithout(thisObject.[[list]], $b, $a)
+  if some t in thisObject.[[list]] satisfies (t.[[name]] is $a) then perform SetTheFirstTuple(thisObject.[[list]], $a, $b); set thisObject.[[list]] = WithoutTheOtherTuples(thisObject.[[list]], $a)

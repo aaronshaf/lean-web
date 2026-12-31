@@ -1,0 +1,19 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed infra` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+ByteSequenceLength: the two have the same length because each item of one becomes one of the other, so nothing has to ask for it
+  return BytesWithTheValuesOf($a)
+  return CodePointsToString(BytesOf($a))
+CodePointLength: as with the length of the byte sequence
+  return BytesWithTheValuesOf($a)
+  return CodePointsToString(BytesOf($a))
+CodePointValue: a code point is its value here, a number
+  return BytesWithTheValuesOf($a)
+  return CodePointsToString(BytesOf($a))
+Value: a byte is its value here, a number
+  return BytesWithTheValuesOf($a)
+  return CodePointsToString(BytesOf($a))
+IsAnASCIIByte: the assertion is in that definition's own words, “a byte in the range 0x00 (NUL) to 0x7F (DEL), inclusive”, where every item is a byte
+  assert every byte in BytesOf($a) satisfies (byte <= 0x7F)
+MapOf: the kind of a parameter, and not a new map
+  ordered map

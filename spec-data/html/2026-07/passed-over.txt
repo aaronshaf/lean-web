@@ -1,0 +1,25 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed html` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+ConvertFromPremultiplied: an operation of ours goes through the pixels of a bitmap; `ConvertFromPremultiplied` takes one color
+  if options["premultiplyAlpha"] is "none" then set $a = NotPremultipliedByAlpha($a)
+ConvertToPremultiplied: an operation of ours goes through the pixels of a bitmap; `ConvertToPremultiplied` takes one color
+  if options["premultiplyAlpha"] is "premultiply" then set $a = PremultipliedByAlpha($a)
+InitialCanvasState: `ResetTheDrawingState` is for all that a drawing state consists of, and `InitialCanvasState` for the stack of them and for whether the context is lost
+  perform ResetTheDrawingState(context)
+InitialShadowOffsets: the link leads to the section on shadows, whose effects these words leave out
+  perform DrawAFocusRing(context, $a)
+InitialShadowOffsets: the link leads to the section on shadows, whose effects belong to the drawing model, and that is what paints the shape or the image (`PaintAShapeOrImage`)
+  perform PaintTheRegionOfTheImage(thisObject, $a, sourceRectangle, destinationRectangle)
+  perform PaintTheShapesOfGlyphs(thisObject, $a, thisObject.[[fill style]])
+  perform PaintTheShapesOfGlyphs(thisObject, TracedShapes($a, thisObject), thisObject.[[stroke style]])
+PaintAShapeOrImage: these are steps of the drawing model, which goes on with the bitmap that they return
+  return $a
+RemoveTheSubpathsWithoutLines: the link leads to the paragraph that says what a path has, and `RemoveTheSubpathsWithoutLines` is for another sentence there
+  perform PruneAllZeroLengthLineSegments($a)
+TheFontStyleSourceObjectOf: the case before this one asks which object it is, and the first step under this one asserts it
+  else
+TraceAPath: the paragraph is for two methods, and `fillText` ignores the stroke style and what is traced
+  perform PaintTheShapesOfGlyphs(thisObject, $a, thisObject.[[fill style]])
+TraceAPath: an operation of ours traces the shape of each glyph
+  perform PaintTheShapesOfGlyphs(thisObject, TracedShapes($a, thisObject), thisObject.[[stroke style]])

@@ -1,0 +1,65 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed webidl` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+AssociatedRealm: an object that these steps made has its realm in the slot [[Realm]], and that is what `AssociatedRealm` reads
+  if IsGlobalPrototypeChainMutable($a.[[Realm]]) is true then return OrdinarySetPrototypeOf($a, $b)
+ByteSequenceLength: the new one is made with that many bytes
+  let $b = ByteSequenceOf(#listOf($a, 0))
+ConvertToIDL: the words name the type, and this is the rule for it (§3.2.10)
+  let $b = ? ConvertToDOMString($a, TheIDLType("DOMString"))
+ConvertToJavaScript: the words name no type, and `ConvertAnyToJavaScript` is the rule for a value that says itself which one it has (§3.2.1)
+  if MapHas($a, $b) is true then return ! ConvertAnyToJavaScript($a[$b])
+  let $b = ! ConvertAnyToJavaScript($a)
+  let $b = ? ConvertAnyToJavaScript($a)
+  let $c = ! ConvertAnyToJavaScript($a); let $d = ! ConvertAnyToJavaScript($b)
+  return ! ConvertAnyToJavaScript(SizeOf($a))
+  return ? ConvertAnyToJavaScript($a)
+  set $a = ! ConvertAnyToJavaScript($a)
+  set $a = ! ConvertAnyToJavaScript($a); set $b = ! ConvertAnyToJavaScript($b)
+  set $a.[[$c]] = ! ConvertAnyToJavaScript($b)
+ConvertToJavaScript: an object of an interface is converted to itself (§3.2.15)
+  let $b = $a
+ConvertToJavaScript: this is the rule for a sequence, with the type of its items (§3.2.21)
+  perform NoteTheTypesOf(values, $a); let $b = ConvertSequenceToJavaScript(values, $a)
+ConvertToJavaScript: the words convert a Number to a numeric type of the IDL, and only their link leads to the other direction (§3.2.9)
+  return ? ConvertToIDL($a, $b)
+CreateAnAttributeSetter: the words say that there is no such function, and *undefined* is what these steps return for it
+  if $a.[[read only]] is true and $a has no field [[LegacyLenientSetter]] and $a has no field [[PutForwards]] and $a has no field [[Replaceable]] then return undefined
+DefaultMemberValue: the condition asks whether there is one, and the step under it asks for the value
+  else if $a is undefined and $b has field [[default value]] then
+Implements: an operation of ours for the whole condition goes through the interfaces that the object implements
+  ImplementsAnInterfaceThatOverridesBuiltIns($a) is true
+  IndexedPropertySetterOf($a) is not ~none~
+  NamedPropertySetterOf($a) is not ~none~
+  assert HasTheRegularAttribute($a, $b) is true
+  if HasUnenumerableNamedProperties($a) is true then set $b.[[$c]] = false else set $b.[[$c]] = true
+  if HasUnenumerableNamedProperties($a.[[PrimaryInterface]]) is true then set $b.[[$c]] = false else set $b.[[$c]] = true
+  if ImplementsAnInterfaceThatOverridesBuiltIns($a) is true then return true
+IndexedPropertyGetterOf: the words are about an interface, whose declaration has the getter in a field; `IndexedPropertyGetterOf` looks for it in the interfaces of an object
+  $a has field [[indexed property getter]]
+  assert not ($a has field [[indexed property getter]] or $a has field [[value iterator]] or $a has field [[pair iterator]])
+InheritedInterfaces: the declaration of an interface has a field for it, which `lean/Web/Idl/Records.lean` makes from those that inherit from it
+  $a has field [[Global]] or $a has field [[is inherited by a global interface]]
+IsABufferType: the words are about a value, and an instance of `ArrayBuffer` or `SharedArrayBuffer` has this slot; `IsABufferType` asks a type
+  if $a has slot [[ArrayBufferData]] then return $a
+MemberTypes: a member type of a union gets the extended attributes of the union when its Record is made (`plain` in `lean/Web/Idl/Records.lean`), so none has this field
+  if $a has field [[union type]] then perform ExtendASet($b, ExtendedAttributesAssociatedWith($a.[[union type]]))
+NewDefaultAsynchronousIteratorObject: the words ask whether an object is one, and make none
+  if IsADefaultAsynchronousIteratorObject($a, $b) is false then
+NewDefaultIteratorObject: the words ask whether an object is one, and make none
+  if IsADefaultIteratorObject($a, $b) is false then throw TypeError
+OwnExposureSet: these are the steps of that definition itself
+  return $a
+  return ~$a~
+  return « $a »
+RemoveItemsThat: the list is the declaration's own, which stays as it is, and the steps go on with another one
+  set $a = WithoutTheUnforgeable($a)
+SupportsIndexedProperties: the words are about interfaces, and an operation of ours asks their declarations; `SupportsIndexedProperties` asks an object
+  else if SupportsIndexedOrNamedProperties($a) is true then
+SupportsNamedProperties: the words are about interfaces, which support them when they declare the getter (§2.5.6.2); `SupportsNamedProperties` asks an object
+  $a has field [[Global]] and $a has field [[named property getter]]
+  else if SupportsIndexedOrNamedProperties($a) is true then
+TheAsynchronousIteratorPrototypeObjectOf: the steps are those of a function of that object, and get the interface when they are made
+  let $a = theInterface
+TheIteratorPrototypeObjectOf: the steps are those of a function of that object, and get the interface when they are made
+  let $a = theInterface

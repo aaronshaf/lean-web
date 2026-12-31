@@ -1,0 +1,7 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed svg2` lists those without one, and
+# `gen --check` refuses them, and a reason that is about nothing any more.
+
+ComputeTheShapeOfTheStroke: the words change what that algorithm starts from, “with the assumption that the element has no dash pattern”, and an operation of ours is for that shape
+  if $a is true and TheStrokeOf(element) is not ~none~ then set $b = TheUnionBoxOf($b, TheTightestRectangleThatContains(TheStrokeShapeWithoutADashPattern(element), $c))
+IsAnASCIICaseInsensitiveMatch: the words ask for a prefix, and not for the whole string
+  if IsAnASCIICaseInsensitivePrefix($a, $b) is true and #listLength($b) > #listLength($a) and $b[#listLength($a)] is <U+002D HYPHEN-MINUS> then return true

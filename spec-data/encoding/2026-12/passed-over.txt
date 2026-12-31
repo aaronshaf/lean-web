@@ -1,0 +1,8 @@
+# Why a meaning here does not call what a link in its words leads to (spec 020 FR1): each reason stands before the meanings that it is true of. `notation web passed encoding` lists those without one,
+# and `gen --check` refuses them, and a reason that is about nothing any more.
+
+CodePointValue: a code point is its value here, a number
+  if IsAnError($a) is true then return $a.[[code point]]
+  perform PushEach(IsomorphicEncode(ConcatenationOf(« "&#", #radixString($a.[[code point]], 10), ";" »)), $b)
+IsAnASCIICaseInsensitiveMatch: the table of the labels has them in small letters, and the host lowercases what it looks up in it (`Web.Indexes.encodingOf`, `Web.IndexesTest.labels`)
+  return EncodingWithTheLabel($a)

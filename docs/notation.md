@@ -366,6 +366,15 @@ What differs from ECMA-262's transcription:
 
 **What nothing calls does nothing yet.** A sentence can be written, read and never be asked: the operation is there, and no steps call it. The phrasebook then says under `[callers]` whose steps have to, `PushTheBitmapToThePlaceholder: html#update-the-rendering`, and the unit of the operation waits for them, `a caller: html#update-the-rendering`, whoever has read it. `gen --check` refuses the line as soon as something calls the operation. `web loose` lists the operations without a caller of which nobody says it, a line for each, `html#offscreencanvas-placeholder PushTheBitmapToThePlaceholder`. What a program calls (the members of an interface) or whoever makes an object (`initial X`) is not among them, and neither is a definition that words link to which nobody has written yet, or that no words link to: that one is there for other texts.
 
+**No word with a link is passed over.** A link in a sentence says what its word means, and the round trip can't see whether the phrase that reads it has done something with it: “push a ⟦copy of⟧ _input_ to _q_” is printed back from `perform PushEach(input, q)` too. So `gen --check` goes through every wording of a text's dictionary. Where a link leads to an operation, something in the meaning has to come to it, by itself or in an operation that it calls. Where it leads to a condition, only words that ask have to: “_x_ is a ⟦slot⟧”, and not “the ⟦slot⟧'s name”. What is passed over is refused, `the words link to GetACopyOfTheBytesHeldByTheBufferSource, and nothing in what they mean here calls it`. Some meanings are right without the call, since the text's operation is for another case, or these are its own steps. `passed-over.txt` beside the transcription then says why, once for all the meanings that it is true of:
+
+```text
+CodePointValue: a code point is its value here, a number
+  if IsAnError($a) is true then return $a.[[code point]]
+```
+
+`web passed <standard>` prints what has no reason in this form, with the reason left empty. Whoever writes one looks at each step under it: the first search found eleven wordings with a wrong meaning, that of `new TextDecoder().decode(bytes)` among them. A reason for a meaning that passes over nothing any more is refused. A meaning that calls an operation which nobody has written yet needs none: its unit waits for that operation, whose steps will say whether it comes to what the link means.
+
 ### Words that a text has operations for
 
 The notation has words for lists, `x[i]`, `x contains i`, `#isEmpty(x)`. ECMA-262 only has them for Lists. The Infra Standard defines them for lists, sets, maps and tuples alike, so **in a web standard each of these words calls the operation that is Infra's definition** (`WORDS` in `crates/notation/src/lean.rs`). Only inside of that operation it is the machine's.
