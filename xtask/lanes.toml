@@ -60,8 +60,8 @@ steps = [["opentype", "woff", "woff2", "ift"], "Fonts: *"]
 [raster-images]
 steps = [
     ["Canvas, SVG and frames: *", "geometry"],
-    ["compositing", "compositing-2"],
-    ["css-color", "css-color-5", "css-color-hdr"],
+    "compositing-2",
+    ["css-color-5", "css-color-hdr"],
     "Raster: *",
 ]
 
