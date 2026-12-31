@@ -70,7 +70,7 @@ pub fn all(tree: &Tree) -> Result<Vec<OwnComparison>> {
 
 /// Whether a name looks like that of a comparison of a crate: `crypto/noble`, or one word that is none of ours.
 pub fn is_name(name: &str) -> bool {
-    own_suites::is_name(name) && !differential::NAMED.contains(&name)
+    own_suites::is_name(name) && !differential::OWN.iter().any(|(own, _)| *own == name)
 }
 
 pub fn find(repo: &Repo, name: &str) -> Result<OwnComparison> {
@@ -193,6 +193,13 @@ mod tests {
             ),
             ("subprojects/compression/crates/tests/Cargo.toml", manifest),
         ])
+    }
+
+    /// spec 006 FR16: `measure` runs what the main project compares itself, and looks for none of it in a crate.
+    #[test]
+    fn no_crate_has_what_the_main_project_compares() {
+        assert!(differential::OWN.iter().all(|(name, _)| !is_name(name)));
+        assert!(is_name("compression/node"));
     }
 
     /// spec 060 FR3, FR7, spec 004 FR6: a comparison is what a crate of a sub-project says it is, and the command line takes
