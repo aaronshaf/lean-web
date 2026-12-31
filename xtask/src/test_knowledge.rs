@@ -764,7 +764,9 @@ impl Corpus {
         let versions = Versions::load(&repo.root)?;
         let set = versions.set(set)?;
         let mut corpus = Corpus::default();
-        for (name, input) in versions.inputs().filter(|(name, _)| fetch::is_used(&versions, name)) {
+        let of_crates = fetch::of_crates(repo)?;
+        for (name, input) in versions.inputs().filter(|(name, _)| fetch::is_used(&versions, &of_crates, name))
+        {
             let is_suite = input.used_by.iter().any(|line| line.starts_with("conformance "));
             let is_engine = differential::ENGINES.contains(&name);
             let is_text = input.used_by.iter().any(|line| line == "gen");

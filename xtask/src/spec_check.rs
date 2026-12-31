@@ -503,12 +503,8 @@ impl Resolver<'_> {
     /// `test262` or `crypto/cavp`, which runs what they say.
     fn suite(&self, name: &str) -> Result<bool, String> {
         let not_run = || format!("suite {name} does not run yet");
-        let (part, (suite, slice)) = match first_part(name) {
-            (sub_project, Some(rest)) if layout::is_sub_project(sub_project) => {
-                (format!("subprojects/{sub_project}/"), first_part(rest))
-            }
-            whole => (String::new(), whole),
-        };
+        let (sub_project, rest) = layout::uncalled(name);
+        let (part, (suite, slice)) = (layout::folder(sub_project), first_part(rest));
         let path = format!("{part}tests/expectations/{suite}/{}.txt", versions::DEFAULT_SET);
         let text = self.tree.files.get(&path).ok_or_else(not_run)?;
         let expected = conformance::Expectations::read(text).map_err(|why| format!("{path}: {why:#}"))?;
@@ -520,9 +516,14 @@ impl Resolver<'_> {
         let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
         let wrong = |why: String| format!("`xtask {line}`: {why}");
         let request = crate::cli::parse(self.commands, &argv).map_err(wrong)?;
-        // What the sub-projects have is said by their crates.
+        // What crates have is said by them.
         if let Request::Run(command, args) = request
-            && let Some(name) = args.positional.first().filter(|name| own_suites::is_name(name))
+            && let Some(name) = args.positional.first()
+            && match command.name {
+                "conformance" => own_suites::is_name(name),
+                "differential" => own_comparisons::is_name(name),
+                _ => false,
+            }
         {
             let there: Vec<String> = match command.name {
                 "differential" => {

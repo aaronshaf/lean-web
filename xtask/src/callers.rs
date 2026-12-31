@@ -30,7 +30,7 @@ use crate::repo::{self, Repo};
 use crate::specs::{self, Entry};
 use crate::stock::Stock;
 use crate::tree::{self, Finding, Tree};
-use crate::{answers, axioms, commits, counts, deps, fetch, lake, layout, modules, processes};
+use crate::{answers, axioms, commits, counts, deps, fetch, generate, lake, layout, modules, processes};
 
 /// The Lean program.
 const PROGRAM: &str = "Callers";
@@ -491,6 +491,14 @@ pub struct Found {
     unknown: BTreeSet<String>,
 }
 
+impl Found {
+    /// Those of these libraries, which are not built here, that were built where this was found: there no mark names something of them that nobody knows.
+    fn not_here(&self, lacking: &BTreeSet<String>) -> Vec<String> {
+        let unknown: BTreeSet<&str> = self.unknown.iter().filter_map(|name| name.split('.').next()).collect();
+        lacking.iter().filter(|library| !unknown.contains(library.as_str())).cloned().collect()
+    }
+}
+
 fn found(units: &[Listed], has: &Has, judged: &Judged, later: &Later) -> Found {
     let names = judged.by_name();
     let mut found = Found::default();
@@ -708,6 +716,15 @@ fn refused_since(repo: &Repo, base: &str, found: &Found) -> Result<Vec<Finding>>
             "without what nothing used at {base}: nobody has found that by the same rule, so what has lost its caller since is not looked for"
         );
     }
+    let lacking = generate::lacking(repo)?.libraries;
+    let gone = before.as_ref().map(|before| before.not_here(&lacking)).unwrap_or_default();
+    if !gone.is_empty() {
+        println!(
+            "without a look for what has lost its caller since {base}: {} was built there and is not here, and can be what uses it",
+            gone.join(", ")
+        );
+    }
+    let before = before.filter(|_| gone.is_empty());
     let messages = commits::since(repo, base)?.into_iter().map(|commit| commit.message);
     let recounted: Vec<String> =
         messages.flat_map(|message| commits::labelled(&message, "Recounted:")).collect();
@@ -718,20 +735,31 @@ fn refused_since(repo: &Repo, base: &str, found: &Found) -> Result<Vec<Finding>>
 }
 
 /// Where what a commit has is kept, by its tree.
-pub fn place(repo: &Repo, tree: &str) -> PathBuf {
+fn place(repo: &Repo, tree: &str) -> PathBuf {
     repo.path(COUNTED).join(tree)
 }
 
-/// What a commit has, by its tree, when somebody has found that, here or on a machine that lands: which Lean is asked for is known only when all of it is built.
+/// The file with that for everybody else, where it was found and every library is built: one whose text is not here uses nothing, and what it alone uses would seem to be of no use.
+pub fn for_others(repo: &Repo, tree: &str) -> Result<Option<PathBuf>> {
+    let place = place(repo, tree);
+    Ok((place.is_file() && generate::lacking(repo)?.libraries.is_empty()).then_some(place))
+}
+
+/// What a commit has, by its tree, when somebody has found that, here or on a machine that lands: which Lean is asked for is known only when all of it is built. A machine that lands goes by its
+/// own; on any other one what was found here comes last, for a library whose text is not here uses nothing.
 fn known(repo: &Repo, tree: &str) -> Result<Option<Found>> {
-    let text = match std::fs::read_to_string(place(repo, tree)) {
-        Ok(text) => text,
-        Err(_) => match counts::with_callers(repo)?.get(tree) {
-            Some(blob) => repo::output(repo.command("git").args(["cat-file", "blob", blob]))?,
-            None => return Ok(None),
-        },
+    let own = || std::fs::read_to_string(place(repo, tree)).ok();
+    let shared = || -> Result<Option<String>> {
+        let blob = counts::with_callers(repo)?.remove(tree);
+        blob.map(|blob| repo::output(repo.command("git").args(["cat-file", "blob", &blob]))).transpose()
     };
-    Ok(Some(serde_json::from_str(&text).with_context(|| format!("reading the callers of {tree}"))?))
+    let text = match counts::is_own().then(own).flatten() {
+        Some(text) => Some(text),
+        None => shared()?.or_else(own),
+    };
+    let read =
+        |text: String| serde_json::from_str(&text).with_context(|| format!("reading the callers of {tree}"));
+    text.map(read).transpose()
 }
 
 /// The newest commit from this one back of which that is known.
@@ -1034,6 +1062,12 @@ mod tests {
         // Where nobody knows what nothing used, only what is new is refused.
         assert_eq!(of(None, "two").len(), 2);
         assert_eq!(of(Some(&before), "one").len(), 1);
+        // Where the change starts somebody had built a library that is not here, and only that can say what it uses.
+        let of = |unknown: &str| Found { unknown: [unknown.to_string()].into(), ..Found::default() };
+        let lacking: BTreeSet<String> = ["Pdf".to_string()].into();
+        assert_eq!(of("Crypto.Asn1.a").not_here(&lacking), ["Pdf"]);
+        assert_eq!(of("Pdf.Fax.fill").not_here(&lacking), [""; 0]);
+        assert_eq!(of("Crypto.Asn1.a").not_here(&BTreeSet::new()), [""; 0]);
         let many: Vec<Unasked> = (1..=8).map(|i| unasked(&format!("one:{i}"), Lacks::Caller)).collect();
         let found = refused(&Found { unasked: many, ..Found::default() }, &BTreeSet::new(), None, &|_| false);
         assert!(

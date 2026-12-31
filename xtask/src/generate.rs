@@ -88,7 +88,7 @@ fn generators(tree: &Tree) -> Result<Vec<Generator>> {
     let of_crate = |own: layout::Crate| {
         let layout::Generates { writes, transcribes, reads, checks } = own.metadata.generates?;
         // The main project's own folder is the root.
-        let folder = if own.sub_project.is_empty() { String::new() } else { layout::folder(own.sub_project) };
+        let folder = layout::folder(own.sub_project);
         let writes = vec![format!("{folder}{writes}")];
         let checks = checks.iter().map(|pattern| from_the_root(&folder, pattern)).collect();
         Some(Generator { package: own.name, writes, transcribes, reads, checks })
@@ -485,10 +485,11 @@ impl Lacking {
                 }
             }
         }
-        for own in layout::crates(tree)? {
+        for own in layout::all_crates(tree)? {
             let folder = layout::folder(own.sub_project);
             // The tests of a folder with other libraries can be theirs.
-            let is_whole = layout::libraries(&folder).iter().all(|library| self.libraries.contains(*library));
+            let is_whole = !folder.is_empty()
+                && layout::libraries(&folder).iter().all(|library| self.libraries.contains(*library));
             let of_suites = own.metadata.suites.iter().map(|(name, suite)| (name, &suite.runner));
             let of_comparisons = own.metadata.comparisons.iter().map(|(name, one)| (name, &one.runner));
             for (name, runner) in of_suites.chain(of_comparisons) {

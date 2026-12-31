@@ -112,7 +112,7 @@ pub fn share_of_lane(repo: &Repo, counts: &Path, lane: &str) -> Result<String> {
 }
 
 /// Put the counts of `HEAD` on the branch here, beside those of the commits before it that it has; and what nothing asks for, where that is known.
-pub fn share(repo: &Repo, counts: &Path, callers: &Path) -> Result<String> {
+pub fn share(repo: &Repo, counts: &Path, callers: Option<&Path>) -> Result<String> {
     let git = |args: &[&str]| -> Result<String> {
         Ok(repo::output(repo.command("git").args(args))?.trim().to_string())
     };
@@ -121,7 +121,7 @@ pub fn share(repo: &Repo, counts: &Path, callers: &Path) -> Result<String> {
     let mut all = if there { files(repo, HERE)? } else { BTreeMap::new() };
     let path = counts.to_str().context("a path in UTF-8")?;
     all.insert(own.clone(), git(&["hash-object", "-w", "--no-filters", path])?);
-    if callers.is_file() {
+    if let Some(callers) = callers {
         let path = callers.to_str().context("a path in UTF-8")?;
         all.insert(format!("{own}{CALLERS}"), git(&["hash-object", "-w", "--no-filters", path])?);
     }
@@ -191,7 +191,7 @@ mod tests {
         let callers = place.with_extension("callers");
         let share = |counts: &str| {
             std::fs::write(&place, counts).unwrap();
-            let said = share(repo, &place, &callers).unwrap();
+            let said = share(repo, &place, callers.is_file().then_some(&callers)).unwrap();
             let _ = std::fs::remove_file(&callers);
             said
         };

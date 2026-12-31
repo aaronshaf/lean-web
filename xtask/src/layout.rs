@@ -58,9 +58,19 @@ pub fn libraries(folder: &str) -> &'static [&'static str] {
     SUB_PROJECTS.iter().find(|(name, _)| self::folder(name) == folder).map_or(&[], |(_, libraries)| libraries)
 }
 
-/// The folder of a sub-project.
+/// The folder of a sub-project; the main project's, which has no name, is the root.
 pub fn folder(sub_project: &str) -> String {
-    format!("{FOLDERS}{sub_project}/")
+    if sub_project.is_empty() { String::new() } else { format!("{FOLDERS}{sub_project}/") }
+}
+
+/// What something of a crate is called for a command: `crypto/cavp`, or `wpt` for one of the main project.
+pub fn called(sub_project: &str, name: &str) -> String {
+    if sub_project.is_empty() { name.to_string() } else { format!("{sub_project}/{name}") }
+}
+
+/// The sub-project and the name in it of what is called so.
+pub fn uncalled(name: &str) -> (&str, &str) {
+    name.split_once('/').filter(|(sub_project, _)| is_sub_project(sub_project)).unwrap_or(("", name))
 }
 
 /// The directory above a library's: `lean`, or that of its sub-project.
@@ -69,7 +79,7 @@ pub fn source_directory(library: &str) -> String {
     own.map_or("lean".to_string(), |(name, _)| format!("{}lean", folder(name)))
 }
 
-/// A crate of a sub-project, and what its `Cargo.toml` says to the tools, so that what it adds changes nothing outside
+/// A crate, and what its `Cargo.toml` says to the tools, so that what one of a sub-project adds changes nothing outside
 /// of its folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Crate {
@@ -107,12 +117,14 @@ pub struct OfExamples {
     pub inputs: Vec<String>,
 }
 
-/// `[package.metadata.suites.<name>]`, what `cargo xtask conformance <sub-project>/<name>` needs to know.
+/// `[package.metadata.suites.<name>]`, what `cargo xtask conformance <sub-project>/<name>` needs to know, or `conformance <name>` for one of a crate of the main project.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Suite {
     /// The Lean executable that answers the cases.
     pub runner: String,
+    /// Whose it is, a row of spec 006's map, for one of the main project: that of a sub-project is its sub-project's.
+    pub subsystem: Option<String>,
     /// What the crate reads of `external.toml`.
     #[serde(default)]
     pub inputs: Vec<String>,
@@ -134,7 +146,7 @@ fn megabytes() -> u64 {
     2_048
 }
 
-/// `[package.metadata.comparisons.<name>]`, what `cargo xtask differential <sub-project>/<name>` needs to know.
+/// `[package.metadata.comparisons.<name>]`, what `cargo xtask differential <sub-project>/<name>` needs to know, or `differential <name>`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Comparison {
@@ -276,7 +288,7 @@ pub fn check(tree: &Tree) -> Vec<Finding> {
     }
     // A pattern that no file has would have the check run for nothing that changes, and nobody would know.
     for own in self::all_crates(tree).unwrap_or_default() {
-        let folder = if own.sub_project.is_empty() { String::new() } else { folder(own.sub_project) };
+        let folder = folder(own.sub_project);
         for pattern in own.metadata.generates.iter().flat_map(|own| &own.checks) {
             let is_one = |path: &String| gates::matches(&generate::from_the_root(&folder, pattern), path);
             if !tree.files.keys().any(is_one) {

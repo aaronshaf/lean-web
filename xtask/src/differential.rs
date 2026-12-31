@@ -10,7 +10,7 @@ use versions::Versions;
 
 use crate::cli::{Args, Verdict};
 use crate::repo::{self, Repo};
-use crate::{lake, own_comparisons, own_suites, suites};
+use crate::{lake, own_comparisons, suites};
 
 /// The engines there are, and the profile that has to do as each does.
 const PROFILES: [(&str, &str); 3] =
@@ -93,7 +93,7 @@ pub fn differential(repo: &Repo, args: &Args) -> Result<Verdict> {
     let now = now()?;
     let seed = args.value("seed").unwrap_or(&now);
     let seconds = args.value("seconds");
-    if let Some(name) = args.positional.first().filter(|name| own_suites::is_name(name)) {
+    if let Some(name) = args.positional.first().filter(|name| own_comparisons::is_name(name)) {
         ensure!(!args.flag("numbers"), "--numbers is for engines of JavaScript");
         let cases = args.values("case").iter().flat_map(|case| ["--case", case]);
         let options = ["--seed", seed, "--seconds", seconds.unwrap_or(SECONDS)].into_iter().chain(cases);

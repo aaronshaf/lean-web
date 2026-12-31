@@ -21,7 +21,7 @@ use crate::modules::{self, Module};
 use crate::own_suites::OwnSuite;
 use crate::repo::{self, Repo};
 use crate::tree::{Finding, Tree};
-use crate::{differential, generate, own_comparisons, own_suites, suites};
+use crate::{differential, generate, layout, own_comparisons, own_suites, suites};
 
 pub const FILE: &str = "xtask/measures.toml";
 
@@ -103,9 +103,8 @@ impl Measures {
                     number_at_the_start(what).is_some(),
                     "{FILE}: {text}: {suite} begins with how many tests are published, `231,543 cases of …`"
                 );
-                let slice = suite.split_once('/').map_or("", |(first, rest)| {
-                    if first == TEST262 { rest } else { rest.split_once('/').map_or("", |(_, rest)| rest) }
-                });
+                // `test262/built-ins`, `wpt/html/canvas` and `crypto/cavp/sha2`: what stands behind the name of the suite.
+                let slice = layout::uncalled(suite).1.split_once('/').map_or("", |(_, rest)| rest);
                 ensure!(
                     slice.split('/').count() <= DEPTH,
                     "{FILE}: {text}: {suite} is more than {DEPTH} directories deep"
@@ -654,7 +653,7 @@ fn compared(repo: &Repo, tree: &Tree, measure: &Measure, name: &str, inputs: &[S
     let lean = number_of_lean(&modules::load(repo)?, &measure.lean);
     Compared::forget(&repo.root)?;
     let (seed, seconds) = (differential::now()?, SECONDS.to_string());
-    match own_suites::is_name(name) {
+    match own_comparisons::is_name(name) {
         true => own_comparisons::find(repo, name)?.run(
             repo,
             DEFAULT_SET,

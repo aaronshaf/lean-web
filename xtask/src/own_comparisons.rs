@@ -1,6 +1,6 @@
-//! What the sub-projects compare with others (spec 060 FR3), `cargo xtask differential <sub-project>/<name>`: cases that
-//! nobody wrote, given to a Lean program of the sub-project and to a reference, such as a decoder that browsers have.
-//! Each is in a crate of its sub-project, whose `Cargo.toml` says what this file needs to run it:
+//! What crates compare with others (spec 060 FR3), `cargo xtask differential <sub-project>/<name>`, or `differential <name>` for a crate of the main project: cases that
+//! nobody wrote, given to a Lean program and to a reference, such as a decoder that browsers have.
+//! The `Cargo.toml` of the crate says what this file needs to run it:
 //!
 //! ```toml
 //! [package.metadata.comparisons.node]
@@ -22,12 +22,12 @@ use versions::Versions;
 use crate::cli::Verdict;
 use crate::generate::Lacking;
 use crate::layout::{self, Crate};
-use crate::own_suites::{check_named, without_inputs};
+use crate::own_suites::{self, check_named, without_inputs};
 use crate::repo::{self, Repo};
 use crate::tree::{Finding, Tree};
 use crate::{differential, lake};
 
-/// A comparison of a sub-project.
+/// A comparison of a crate.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnComparison {
     /// `compression/node`.
@@ -39,12 +39,21 @@ pub struct OwnComparison {
     entry: layout::Comparison,
 }
 
-/// Every comparison of every sub-project, by name.
+/// Every comparison of every crate, by name.
 pub fn all(tree: &Tree) -> Result<Vec<OwnComparison>> {
     let mut found = Vec::new();
-    for Crate { sub_project, directory, name: package, metadata } in layout::crates(tree)? {
+    for Crate { sub_project, directory, name: package, metadata } in layout::all_crates(tree)? {
+        let other = metadata
+            .comparisons
+            .keys()
+            .find(|name| sub_project.is_empty() && !is_name(&layout::called("", name)));
+        ensure!(
+            other.is_none(),
+            "{directory}Cargo.toml: something else is called `{}`",
+            other.map_or("", String::as_str)
+        );
         found.extend(metadata.comparisons.into_iter().map(|(name, entry)| OwnComparison {
-            name: format!("{sub_project}/{name}"),
+            name: layout::called(sub_project, &name),
             sub_project,
             package: package.clone(),
             directory: directory.clone(),
@@ -59,12 +68,17 @@ pub fn all(tree: &Tree) -> Result<Vec<OwnComparison>> {
     Ok(found)
 }
 
+/// Whether a name looks like that of a comparison of a crate: `crypto/noble`, or one word that is none of ours.
+pub fn is_name(name: &str) -> bool {
+    own_suites::is_name(name) && !differential::NAMED.contains(&name)
+}
+
 pub fn find(repo: &Repo, name: &str) -> Result<OwnComparison> {
     let all = all(&Tree::load(repo)?)?;
     let names: Vec<String> = all.iter().map(|comparison| comparison.name.clone()).collect();
     let found = all.into_iter().find(|comparison| comparison.name == name);
     found.with_context(|| match names.is_empty() {
-        true => format!("no comparison `{name}`: no crate of a sub-project has one yet"),
+        true => format!("no comparison `{name}`: no crate has one yet"),
         false => format!("no comparison `{name}`: there are {}", names.join(", ")),
     })
 }
@@ -113,7 +127,7 @@ impl OwnComparison {
         if !options.contains(&"--case") {
             empty(&self.found(repo))?;
         }
-        let name = self.name.split_once('/').map_or("", |(_, name)| name);
+        let name = layout::uncalled(&self.name).1;
         let mut command = repo::cargo(repo);
         command.args(["run", "--quiet", "--package", &self.package, "--", "compare", name]);
         command.arg("--runner").arg(repo.path(".lake/build/bin").join(runner));
@@ -198,6 +212,14 @@ mod tests {
             assert_eq!(matches!(cli::parse(crate::COMMANDS, &line), Ok(Request::Run(..))), good, "{word}");
         }
         assert!(all(&tree(&MANIFEST.replace("seconds", "second"))).is_err());
+        // One of the main project has one word for a name, which is none of the engines that programs are compared with.
+        let of = |manifest: &str| all(&Tree::of(&[("crates/webgpu-tests/Cargo.toml", manifest)]));
+        let webgpu = MANIFEST.replace("comparisons.node", "comparisons.webgpu");
+        let found = of(&webgpu).unwrap();
+        let names: Vec<(&str, &str)> = found.iter().map(|own| (own.name.as_str(), own.sub_project)).collect();
+        assert_eq!(names, [("chromium", ""), ("webgpu", "")]);
+        assert!(is_name("webgpu") && is_name("compression/node") && !is_name("node") && !is_name("temporal"));
+        assert!(of(MANIFEST).is_err());
     }
 
     /// spec 060 FR3, FR7, spec 003 FR7: what a comparison names has to be there, and an input says who reads it.

@@ -1,5 +1,5 @@
-//! The suites of the sub-projects (spec 060 FR3), `cargo xtask conformance <sub-project>/<suite>`. Each is in a crate
-//! of its sub-project, whose `Cargo.toml` says what this file needs to run it (`conformance::Suite`), so that a new
+//! The suites that crates have (spec 060 FR3): `cargo xtask conformance <sub-project>/<suite>` for one of a sub-project, and `conformance <suite>` for one of the main project, such as WPT, which
+//! needs JavaScript, the DOM and more. The `Cargo.toml` of its crate says what this file needs to run it (`conformance::Suite`), so that a new
 //! suite changes nothing outside of its folder but the inputs and the executables that it adds.
 
 use std::collections::BTreeSet;
@@ -26,12 +26,12 @@ const OF_EXAMPLES: &str = "/examples";
 /// Where the answers of suites are kept that were run for none of their cases.
 const KEPT: &str = "target/coverage/suites";
 
-/// A suite of a sub-project.
+/// A suite of a crate.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnSuite {
-    /// `crypto/cavp`.
+    /// `crypto/cavp`, or `wpt`.
     pub name: String,
-    /// The folder of its sub-project.
+    /// The folder of its sub-project; the main project's is the root.
     folder: String,
     /// The crate that has it, and where that is.
     package: String,
@@ -39,12 +39,21 @@ pub struct OwnSuite {
     entry: layout::Suite,
 }
 
-/// Every suite of every sub-project, by name.
+/// Every suite of every crate, by name.
 pub fn all(tree: &Tree) -> Result<Vec<OwnSuite>> {
     let mut found = Vec::new();
-    for Crate { sub_project, directory, name: package, metadata } in layout::crates(tree)? {
+    for Crate { sub_project, directory, name: package, metadata } in layout::all_crates(tree)? {
+        for (suite, entry) in &metadata.suites {
+            let is_of_main = sub_project.is_empty();
+            ensure!(
+                entry.subsystem.is_some() == is_of_main,
+                "{directory}Cargo.toml: {suite}: a suite of the main project says whose it is, `subsystem = \"<a row of the map of spec 006>\"`, and one of a sub-project is its sub-project's"
+            );
+            let is_free = !suites::SUITES.contains(&suite.as_str()) && !layout::is_sub_project(suite);
+            ensure!(!is_of_main || is_free, "{directory}Cargo.toml: something else is called `{suite}`");
+        }
         found.extend(metadata.suites.into_iter().map(|(suite, entry)| OwnSuite {
-            name: format!("{sub_project}/{suite}"),
+            name: layout::called(sub_project, &suite),
             folder: layout::folder(sub_project),
             package: package.clone(),
             directory: directory.clone(),
@@ -56,11 +65,12 @@ pub fn all(tree: &Tree) -> Result<Vec<OwnSuite>> {
     Ok(found)
 }
 
-/// Whether a name looks like that of a suite of a sub-project.
+/// Whether a name looks like that of a suite of a crate: `crypto/cavp`, or one word that is no suite of ours.
 pub fn is_name(name: &str) -> bool {
-    name.split_once('/').is_some_and(|(sub_project, suite)| {
-        layout::is_sub_project(sub_project) && !suite.is_empty() && !suite.contains('/')
-    })
+    let (sub_project, suite) = layout::uncalled(name);
+    let is_a_word = !suite.is_empty() && !suite.contains('/');
+    is_a_word
+        && (!sub_project.is_empty() || !suites::SUITES.contains(&suite) && !layout::is_sub_project(suite))
 }
 
 pub fn find(repo: &Repo, name: &str) -> Result<OwnSuite> {
@@ -68,7 +78,7 @@ pub fn find(repo: &Repo, name: &str) -> Result<OwnSuite> {
     let names: Vec<String> = all.iter().map(|suite| suite.name.clone()).collect();
     let found = all.into_iter().find(|suite| suite.name == name);
     found.with_context(|| match names.is_empty() {
-        true => format!("no suite `{name}`: no crate of a sub-project has one yet"),
+        true => format!("no suite `{name}`: no crate has one yet"),
         false => format!("no suite `{name}`: there are {}", names.join(", ")),
     })
 }
@@ -137,7 +147,7 @@ pub fn of_plan(
     let Some(reached) = reached else { return all(tree) };
     let mut found = Vec::new();
     for suite in all(tree)? {
-        let tests = format!("{}tests/", suite.folder);
+        let tests = suite.files();
         // The examples of its texts are the cases of one suite.
         let examples = format!("{}spec-data/", suite.folder);
         let is_example = |path: &String| {
@@ -149,7 +159,7 @@ pub fn of_plan(
             || changed.crates.contains(&suite.package)
             || changed.tools.contains("own_suites")
             || changed.commands.contains(&format!("conformance {}", suite.name))
-            || changed.files.iter().any(|path| path.starts_with(&tests))
+            || changed.files.iter().any(|path| tests.iter().any(|tests| path.starts_with(tests)))
             || suite.name.ends_with(OF_EXAMPLES) && changed.files.iter().any(is_example)
         {
             found.push(suite);
@@ -185,10 +195,22 @@ impl OwnSuite {
         &self.entry.runner
     }
 
+    /// Whose it is, when its crate says so.
+    pub fn subsystem(&self) -> Option<&str> {
+        self.entry.subsystem.as_deref()
+    }
+
     /// Where its expectations are, from the root.
     pub fn expectations(&self) -> String {
-        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
-        format!("{}tests/expectations/{suite}/", self.folder)
+        format!("{}tests/expectations/{}/", self.folder, layout::uncalled(&self.name).1)
+    }
+
+    /// The files beside its crate that it can read, by how their paths begin: all of `tests/` of a sub-project; of the main project's what is called like the suite, for the rest is of others.
+    fn files(&self) -> Vec<String> {
+        match self.folder.is_empty() {
+            false => vec![format!("{}tests/", self.folder)],
+            true => vec![self.expectations(), format!("tests/{}/", self.name)],
+        }
     }
 
     /// Whether a landing runs anything of it. `landing = []` leaves all of it to the cycle.
@@ -316,7 +338,7 @@ impl OwnSuite {
             let all = tree.under(&folder, examples::FILE);
             parts.extend(all.map(|(path, text)| (path.to_string(), text.to_string())));
         }
-        for folder in [self.expectations(), format!("{}tests/", self.folder)] {
+        for folder in self.files() {
             parts.extend(tree.under(&folder, "").map(|(path, text)| (path.to_string(), text.to_string())));
             for path in tree.binary.iter().filter(|path| path.starts_with(&folder)) {
                 let bytes = std::fs::read(repo.path(path)).with_context(|| format!("reading {path}"))?;
@@ -334,7 +356,7 @@ impl OwnSuite {
 
     /// The call of its crate, with what it reads.
     fn command(&self, repo: &Repo, set: VersionSet<'_>) -> Result<Command> {
-        let suite = self.name.split_once('/').map_or("", |(_, suite)| suite);
+        let suite = layout::uncalled(&self.name).1;
         let mut command = repo::cargo(repo);
         command.args(["run", "--quiet", "--package", &self.package, "--", suite]);
         command.args(["--name", &self.name, "--set", set.name]);
@@ -464,6 +486,49 @@ pub mod tests {
         assert_eq!((suites[0].entry.seconds, suites[1].entry.seconds), (60, 5));
         let wrong = MANIFEST.replace("landing", "landings");
         assert!(all(&Tree::of(&[("subprojects/crypto/crates/a/Cargo.toml", &wrong)])).is_err());
+    }
+
+    /// spec 060 FR3, spec 004 FR2: a suite that needs the whole project, such as WPT, is one of a crate of the main project. It has one word for a name, its crate says whose it is, and of `tests/`
+    /// only what is called like it is its own.
+    #[test]
+    fn the_main_project_has_suites_of_its_crates() {
+        let manifest = "[package]\nname = \"wpt-tests\"\n[package.metadata.suites.wpt]\nrunner = \"lean-web-crypto\"\nsubsystem = \"Web platform\"\n";
+        let of = |manifest: &str| {
+            let files = [
+                ("lakefile.toml", LAKEFILE),
+                ("crates/wpt-tests/Cargo.toml", manifest),
+                ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST),
+            ];
+            all(&Tree::of(&files))
+        };
+        let suites = of(manifest).unwrap();
+        let names: Vec<&str> = suites.iter().map(|suite| suite.name.as_str()).collect();
+        assert_eq!(names, ["crypto/cavp", "crypto/x509", "wpt"]);
+        assert_eq!((suites[2].subsystem(), suites[0].subsystem()), (Some("Web platform"), None));
+        assert_eq!(suites[2].expectations(), "tests/expectations/wpt/");
+        assert_eq!(suites[0].expectations(), "subprojects/crypto/tests/expectations/cavp/");
+        assert!(is_name("wpt") && is_name("webgpu-cts") && !is_name("test262") && !is_name("wpt/html"));
+        let runs = |path: &str| -> Vec<String> {
+            let tree = Tree::of(&[
+                ("lakefile.toml", LAKEFILE),
+                ("crates/wpt-tests/Cargo.toml", manifest),
+                ("subprojects/crypto/crates/crypto-vectors/Cargo.toml", MANIFEST),
+            ]);
+            let changed = Differences { files: vec![path.to_string()], ..Differences::default() };
+            let found = of_plan(&tree, &changed, Some(&BTreeSet::new())).unwrap();
+            found.into_iter().map(|suite| suite.name).collect()
+        };
+        assert_eq!(runs("tests/expectations/wpt/latest.txt"), ["wpt"]);
+        assert_eq!(runs("tests/wpt/server.json"), ["wpt"]);
+        assert_eq!(runs("tests/expectations/test262/latest.txt"), [""; 0]);
+        assert_eq!(runs("subprojects/crypto/tests/keys/one.bin"), ["crypto/cavp", "crypto/x509"]);
+        // One of the main project says whose it is, one of a sub-project does not, and no name is for two things.
+        assert!(of(&manifest.replace("subsystem = \"Web platform\"\n", "")).is_err());
+        let wrong = MANIFEST.replacen("runner", "subsystem = \"Web platform\"\nrunner", 1);
+        assert!(all(&Tree::of(&[("subprojects/crypto/crates/a/Cargo.toml", &wrong)])).is_err());
+        for name in ["test262", "crypto"] {
+            assert!(of(&manifest.replace("suites.wpt", &format!("suites.{name}"))).is_err(), "{name}");
+        }
     }
 
     /// spec 060 FR3, spec 004 FR10: a landing runs the suites that a change reaches: by the executable's modules, by

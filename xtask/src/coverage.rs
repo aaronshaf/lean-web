@@ -1012,7 +1012,7 @@ pub fn share_kept(repo: &Repo) -> Result<Option<String>> {
     if !repo.is_clean()? || !kept.is_file() {
         return Ok(None);
     }
-    counts::share(repo, &kept, &callers::place(repo, &tree)).map(Some)
+    counts::share(repo, &kept, callers::for_others(repo, &tree)?.as_deref()).map(Some)
 }
 
 /// Give the counts of `HEAD` to everybody else (`counts.rs`): those that this checkout has kept, or made now. With a lane it is what that has counted on its own machine, of
@@ -1028,7 +1028,8 @@ fn share(repo: &Repo, lane: Option<&str>) -> Result<Verdict> {
         write(&kept, &Tally::of(repo, &known, &counted)?)?;
     }
     let Some(lane) = lane else {
-        println!("{}", counts::share(repo, &kept, &callers::place(repo, &repo.tree_of("HEAD")?))?);
+        let callers = callers::for_others(repo, &repo.tree_of("HEAD")?)?;
+        println!("{}", counts::share(repo, &kept, callers.as_deref())?);
         return Ok(Verdict::Pass);
     };
     let mut counts = read_counts(&kept)?;
@@ -3448,11 +3449,15 @@ fn expected(repo: &Repo, known: &Known, set: VersionSet<'_>, named: &[String]) -
     }
     let lacking = generate::lacking(repo)?;
     for suite in own_suites::all(&known.tree)? {
-        // The spec of its sub-project says whose it is: `subprojects/crypto/specs/063-cryptography`.
-        let folder = format!("{}specs/", layout::folder(suite.name.split('/').next().unwrap_or_default()));
+        // Its crate says whose it is, or the spec of its sub-project: `subprojects/crypto/specs/063-cryptography`.
+        let folder = format!("{}specs/", layout::folder(layout::uncalled(&suite.name).0));
         let number = |path: &String| path.strip_prefix(&folder)?.split('-').next()?.parse::<u16>().ok();
         let specs: BTreeSet<u16> = known.tree.files.keys().filter_map(number).collect();
-        let row = known.rows.iter().find(|row| row.specs.iter().any(|spec| specs.contains(spec)));
+        let is_its = |row: &&Row| match suite.subsystem() {
+            Some(subsystem) => row.subsystem == subsystem,
+            None => row.specs.iter().any(|spec| specs.contains(spec)),
+        };
+        let row = known.rows.iter().find(is_its);
         let row = row.with_context(|| format!("the map has no subsystem for the suite {}", suite.name))?;
         if !is_asked(&suite.name, &row.subsystem) {
             continue;

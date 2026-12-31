@@ -587,7 +587,7 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Positional {
                 name: "suite",
-                help: "`test262`, or `crypto/cavp` for a suite of a sub-project; then slices of it such as `language/statements/if`, and without one what the expectations list",
+                help: "`test262`, `crypto/cavp` for a suite of a sub-project, or one word for a suite that a crate of `crates/` has; then slices of it such as `language/statements/if`, and without one what the expectations list",
                 min: 0,
                 max: usize::MAX,
                 one_of: suites::SUITES,
@@ -623,7 +623,7 @@ pub const COMMANDS: &[Command] = &[
             },
             Arg::Positional {
                 name: "what",
-                help: "`node`, `spidermonkey` or `javascriptcore`, at the version set's version; `temporal` or `calendars` for these in all three; or `compression/node` for a comparison of a sub-project",
+                help: "`node`, `spidermonkey` or `javascriptcore`, at the version set's version; `temporal` or `calendars` for these in all three; or `compression/node` for a comparison of a sub-project, and one word for that of a crate of `crates/`",
                 min: 1,
                 max: 1,
                 one_of: differential::NAMED,

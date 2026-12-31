@@ -17,7 +17,7 @@ use crate::pin::{self, Outside};
 use crate::repo::{self, Repo};
 use crate::stock::Toolchain;
 use crate::tree::{Finding, Tree};
-use crate::{generate, layout};
+use crate::{generate, layout, own_comparisons, own_suites};
 use crate::{whole, words};
 
 pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
@@ -49,7 +49,7 @@ pub fn fetch(repo: &Repo, args: &Args) -> Result<Verdict> {
     }
     if let Some(sub_project) = args.value("sub-project") {
         ensure!(names.is_empty(), "either inputs by name, or those of a sub-project");
-        names = of_sub_project(&versions, sub_project)?;
+        names = of_sub_project(repo, &versions, sub_project)?;
         let own = layout::libraries(&layout::folder(sub_project)).iter();
         let has_begun = |library: &&&str| repo.path(layout::source_directory(library)).join(library).is_dir();
         asked = Some(own.filter(has_begun).map(|library| library.to_string()).collect());
@@ -209,16 +209,17 @@ const FOR_ALL: [&str; 4] = ["gen", "axioms", "replay", "compare-builds"];
 
 /// The inputs that a sub-project cannot be checked without: those of its suites and comparisons, of the examples of its README, and those that
 /// every one needs.
-fn of_sub_project(versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
+fn of_sub_project(repo: &Repo, versions: &Versions, sub_project: &str) -> Result<Vec<String>> {
     ensure!(!layout::libraries(&layout::folder(sub_project)).is_empty(), "no sub-project `{sub_project}`");
     let own = ["conformance", "differential"].map(|command| format!("{command} {sub_project}/"));
     let readme = format!("readmes {sub_project}");
     let is_read = |line: &String| {
         FOR_ALL.contains(&line.as_str()) || *line == readme || own.iter().any(|own| line.starts_with(own))
     };
+    let of_crates = of_crates(repo)?;
     let read = versions
         .inputs()
-        .filter(|(name, input)| is_used(versions, name) && input.used_by.iter().any(is_read));
+        .filter(|(name, input)| is_used(versions, &of_crates, name) && input.used_by.iter().any(is_read));
     Ok(read.map(|(name, _)| name.to_string()).collect())
 }
 
@@ -235,6 +236,7 @@ pub fn bring_set(
     let mut unused = Vec::new();
     let mut for_people = Vec::new();
     let mut by_hand = Vec::new();
+    let of_crates = of_crates(repo)?;
     // `words` reads every text, those too that otherwise only people read.
     let texts = if names.is_empty() { words::inputs(repo, versions)? } else { BTreeSet::new() };
     let is_for_people = |name: &str| {
@@ -245,7 +247,7 @@ pub fn bring_set(
             by_hand.push(not_here(versions, name, version));
         } else if names.is_empty() && is_for_people(name) {
             for_people.push(name);
-        } else if names.is_empty() && !is_used(versions, name) {
+        } else if names.is_empty() && !is_used(versions, &of_crates, name) {
             unused.push(name);
         } else if names.is_empty() || names.iter().any(|n| n == name) {
             chosen.push((name, version, pin));
@@ -316,12 +318,35 @@ fn absent(why: &str, kept_for: Option<&str>) -> State {
     }
 }
 
-/// Whether a command that exists reads the input.
-pub fn is_used(versions: &Versions, name: &str) -> bool {
+/// The suites and the comparisons that the crates in `crates/` have, each with its command: `conformance wpt`.
+pub fn of_crates(repo: &Repo) -> Result<BTreeSet<String>> {
+    let mut tree = Tree::default();
+    for entry in fs::read_dir(repo.path("crates")).into_iter().flatten() {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        let path = format!("crates/{name}/Cargo.toml");
+        if let Ok(text) = fs::read_to_string(repo.path(&path)) {
+            tree.files.insert(path, text);
+        }
+    }
+    let suites = own_suites::all(&tree)?.into_iter().map(|own| format!("conformance {}", own.name));
+    let comparisons =
+        own_comparisons::all(&tree)?.into_iter().map(|own| format!("differential {}", own.name));
+    Ok(suites.chain(comparisons).collect())
+}
+
+/// Whether a command that exists reads the input. A suite of the main project can be named that nobody has built yet, `conformance wpt`: it is there when a crate has it (`of_crates`).
+pub fn is_used(versions: &Versions, of_crates: &BTreeSet<String>, name: &str) -> bool {
     let input = versions.inputs().find(|(n, _)| *n == name).map(|(_, input)| input);
     input.into_iter().flat_map(|i| &i.used_by).any(|line| {
         let argv: Vec<String> = line.split_whitespace().map(str::to_string).collect();
+        let of = argv.get(1).filter(|name| !name.contains('/'));
+        let is_of_a_crate = match argv.first().map(String::as_str) {
+            Some("conformance") => of.is_some_and(|name| own_suites::is_name(name)),
+            Some("differential") => of.is_some_and(|name| own_comparisons::is_name(name)),
+            _ => false,
+        };
         cli::parse(crate::COMMANDS, &argv).is_ok()
+            && (!is_of_a_crate || of_crates.contains(&argv[..2].join(" ")))
     })
 }
 
@@ -900,13 +925,65 @@ mod tests {
     /// only another part needs.
     #[test]
     fn a_sub_project_brings_what_its_checks_need() {
-        let versions = Versions::load(&Repo::find().unwrap().root).unwrap();
-        let crypto = of_sub_project(&versions, "crypto").unwrap();
+        let repo = Repo::find().unwrap();
+        let versions = Versions::load(&repo.root).unwrap();
+        let crypto = of_sub_project(&repo, &versions, "crypto").unwrap();
         for (input, expected) in
             [("cavp", true), ("lean", true), ("ecma262", true), ("zlib", false), ("node", false)]
         {
             assert_eq!(crypto.iter().any(|name| name == input), expected, "{input}");
         }
+    }
+
+    /// spec 003 FR7, spec 060 FR3: an input that only a suite reads which no crate has yet is not brought, and nobody misses it.
+    #[test]
+    fn a_suite_that_nobody_has_built_reads_nothing() {
+        let pin = |name: &str, used_by: &str| {
+            format!(
+                "[{name}]\ntitle = \"x\"\nused-by = [\"{used_by}\"]\nlatest = {{ fixed = \"it is one\" }}\n[{name}.versions.1]\nfiles = {{ a = \"https://x.org/a\" }}\n\
+                 hash = \"sha256:{}\"\nlicense = \"MIT\"\n",
+                "0".repeat(64)
+            )
+        };
+        let external: String = [
+            pin("a", "conformance wpt"),
+            pin("b", "conformance crypto/cavp"),
+            pin("c", "conformance nobody/none"),
+            pin("d", "gen"),
+            pin("e", "differential node"),
+            pin("f", "conformance test262"),
+            pin("g", "differential webgpu"),
+        ]
+        .concat();
+        let versions = Versions::parse(
+            Path::new(""),
+            &external,
+            "[latest]\na = \"1\"\nb = \"1\"\nc = \"1\"\nd = \"1\"\ne = \"1\"\nf = \"1\"\ng = \"1\"\n",
+        )
+        .unwrap();
+        let manifest =
+            |table: &str| format!("[package]\nname = \"x\"\n[package.metadata.{table}]\nrunner = \"r\"\n");
+        let scratch = crate::repo::Scratch::new("used");
+        let repo = &scratch.0;
+        let read = || -> String {
+            let of_crates = of_crates(repo).unwrap();
+            versions
+                .inputs()
+                .map(|(name, _)| name)
+                .filter(|name| is_used(&versions, &of_crates, name))
+                .collect()
+        };
+        // Whether a sub-project has such a suite, its own crates and `files` say.
+        assert_eq!(read(), "bdef");
+        for (name, text) in [
+            ("b", manifest("suites.wpt") + "subsystem = \"Web platform\"\n"),
+            ("c", manifest("comparisons.webgpu")),
+        ] {
+            let place = repo.path("crates").join(name);
+            fs::create_dir_all(&place).unwrap();
+            fs::write(place.join("Cargo.toml"), text).unwrap();
+        }
+        assert_eq!(read(), "abdefg");
     }
 
     /// spec 003 FR7: the hash covers every path and every byte, and nothing else.
