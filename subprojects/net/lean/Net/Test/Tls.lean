@@ -1,6 +1,8 @@
+import Compression.Bytes
 import Net.Gen.Examples.Rfc8422
 import Net.Gen.Examples.Rfc9001
 import Net.Gen.Tls.Tls13
+import Net.Test.TlsRules
 
 /-!
 # Tests of messages of TLS that the texts print
@@ -10,7 +12,7 @@ They are read, and written again.
 
 namespace Net.Test
 
-open Net.Tls Net.Examples.Rfc9001
+open Net.Tls Net.Tls13 Net.Examples.Rfc9001 Net.Test.TlsRules
 
 open Compression (hex)
 
@@ -74,6 +76,19 @@ def client_hello_of_rfc9001 : Bool :=
   (Tls13.Handshake.codec 32 .X509).parse (from' client_initial_payload 4) = .ok clientHello
 
 #guard client_hello_of_rfc9001
+
+/-- spec 069 FR10: `Connection.answer` stays silent after `transportEnded`, like `certified` and `identified`. -/
+def answer_after_transport_ended : Bool :=
+  (do
+    let (_, _, own) ← answer [(.handshake, lateRequest ⟨#[1]⟩)] fun own =>
+      { own with client := { own.client with offer := { own.client.offer with takesLaterRequests := true } } }
+    let (own, _) := own.transportEnded
+    let request : CertificateRequest := { certificate_request_context := ⟨#[1]⟩, extensions :=
+      [{ extension_type := .signature_algorithms, extension_data := hex "0002 0403" }] }
+    let (_, out, events) := own.answer request {}
+    return out.isEmpty && events.isEmpty) == some true
+
+#guard answer_after_transport_ended
 
 /-- spec 069 FR2: and what is in its extensions. -/
 theorem extensions_of_rfc9001 :
