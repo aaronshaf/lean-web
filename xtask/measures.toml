@@ -12,12 +12,19 @@
 # is in the expectations, and in `tests/measured/`, which `cargo xtask measure <entry>` writes.
 
 [ecma262]
-# notation writes it too, and goes on when its units are written.
+# notation writes it too, and goes on when its units are written. The draft and the proposals are in one program with the edition, so the same suite and the same grammar measure them. Tests of
+# test262 for them, by feature: 488 files for `using` and what belongs to it, 82 for `Iterator.zip` and `zipKeyed`, 82 for `chunks` and `windows`, 44 for `includes`, 18 for `join`, 5 for
+# `Atomics.pause`, 252 for `import defer`, 253 for `import source`, 11 for buffer boundaries, 89 for `Promise.allKeyed`, 35 for the accessor of `stack`, 26 for `RegExp.$1` and 6 for the import of text;
+# 36 ask for `caller` and `arguments` of a function. It has none of `Error.captureStackTrace` and of what a host says is code.
 by = "machine"
+texts = [
+    "ecma262", "ecma262-draft", "tc39-await-dictionary", "tc39-defer-import-eval", "tc39-dynamic-code-brand-checks", "tc39-error-capturestacktrace", "tc39-error-stack-accessor",
+    "tc39-import-text", "tc39-legacy-function-reflection", "tc39-regexp-buffer-boundaries", "tc39-regexp-legacy-features", "tc39-source-phase-imports",
+]
 lean = ["Ecma", "EcmaParse", "EcmaEngine", "Run"]
 
 [ecma262.suites]
-test262 = "86,474 runs of test262 at its pinned commit, all but those that other texts have"
+test262 = "87,694 runs of test262 at its pinned commit, all but those that other texts have"
 
 [ecma262.comparisons]
 node = "programs that its grammar writes, in V8"
@@ -25,6 +32,15 @@ spidermonkey = "the same programs in SpiderMonkey"
 javascriptcore = "the same programs in JavaScriptCore"
 parse = "whether texts are programs, in all three engines: test262's, changed ones, and new ones"
 numbers = "one operation on Numbers at a time, in V8"
+
+[ecma404]
+lean = ["EcmaParse.Json", "Ecma.Gen.Ecma404"]
+
+[ecma404.suites]
+"json" = "318 texts of nst/JSONTestSuite: 95 that every reader has to take, 188 that none may, and 35 that are left to each"
+
+[ecma404.comparisons]
+"json/engines" = "texts that its productions write, with one character changed in half of them, in `JSON.parse` of V8, SpiderMonkey and JavaScriptCore: whether each is a JSON text, and what it is"
 
 [temporal]
 lean = ["Ecma", "EcmaParse", "EcmaEngine"]
