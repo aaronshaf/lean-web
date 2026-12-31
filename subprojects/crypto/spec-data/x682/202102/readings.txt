@@ -1,8 +1,10 @@
-# The marks that a second agent has read (`marks.txt`): the unit or its part, the number of the words, the mark and the Lean that it named then,
-# and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it has to be read again.
+# What a second agent has read, a mark (`marks.txt`) or the Lean beside the comments that account for a sentence: the unit or its part, the number of
+# the words, the mark and the Lean, and the lane of the reader. `cargo xtask coverage --sign <text> --by <lane> …` writes it. When a number changes, it
+# has to be read again.
 1/1 457eaed03fd69315 net
 10.10/7 b380414729d4f52a net
 10.10/8 61e78788234cda35 net
+10.10/9 1f7e642551ad61d2 compression-unicode
 10.13/3 b380414729d4f52a net
 10.13/4 3ac1bb3bf3ad4140 net
 10.13/5 3737e1597ee52f36 net
@@ -17,8 +19,20 @@
 10.6/5 4b03c7a7327357be net
 10.6/6 b380414729d4f52a net
 10.6/7 36dde533fddacd67 net
+10.7/2 64678412f26ea7e0 compression-unicode
+10.7/3 bed68d7701a047a7 compression-unicode
+10.7/4 879e20caaee9a703 compression-unicode
+10.7/5 c8bf1fc1dcafdca9 compression-unicode
 10/1 7982d2e9142a43c1 net
 10/10 9be83835a1d748be net
+10/11 09e53aaa6d8eac35 compression-unicode
+10/12 3606df9f5e6a6096 compression-unicode
+10/13 15593c576bfbb125 compression-unicode
+10/15 73bcbfab6e536839 compression-unicode
+10/16 b5def8576598c518 compression-unicode
+10/17 0695d7440d99fe39 compression-unicode
+10/18 47a5424c275ed4f7 compression-unicode
+10/19 7dc141e2bfd63c07 compression-unicode
 10/2 de3b0948d3ab2880 net
 10/3 e39285d821f433f0 net
 10/4 158c4547f241f64d net
@@ -27,6 +41,7 @@
 10/7 422f55c55d1510e7 net
 10/8 582a4b06ef6525f8 net
 10/9 07161bc743348cc1 net
+11.1/2 b5e83425731c79e9 compression-unicode
 11.3/3 62cc23de198e2b81 net
 3.1/1 917308ce8552e0ea net
 3.2/1 1fa281056badb6b5 net
@@ -35,8 +50,11 @@
 3/1 077c1acf5199637e net
 4/1 691f6d312894d820 net
 4/2 7ecd37b3b3d35222 net
+8.1/2 30aeaed2a332a022 compression-unicode
+9.1/2 4b745bdb9da9d7a7 compression-unicode
 9.2/3 0bf9a91680539ae8 net
 9.3/4 79b1b5244becb9fc net
+9.3/5 443a8c1d92353f59 compression-unicode
 9.4/1 d90d371414b04bcb net
 9.4/10 45dc50234dd9702d net
 9.4/11 ff0fd97db2547fc3 net
