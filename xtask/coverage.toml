@@ -60,6 +60,12 @@
     "uievents-code",
     "uievents-key",
     "url",
+    # The suites of URL need domain names in ASCII, so these five count here and not with Unicode (spec 006 DEC-20).
+    "uts46",
+    "rfc3492",
+    "rfc5891",
+    "rfc5892",
+    "rfc5893",
     "web-locks",
     "webidl",
     "xml",
@@ -160,7 +166,6 @@
     "storage-access",
 ]
 "Unicode" = [
-    "rfc5891",
     "rfc6452",
     "uax24",
     "uax29",
