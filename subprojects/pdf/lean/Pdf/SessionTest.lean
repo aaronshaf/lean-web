@@ -23,7 +23,7 @@ def colorsAt (session : Session) (points : List (Rat × Rat)) (reading : Page.Re
   let reading := { reading with byHand := session.byHand }
   let marks ← (page.allMarks session.file reading matrix box).toOption
   let context := page.context session.file reading matrix box
-  let layers ← (Layer.ofMarks context 100000 marks).toOption
+  let (layers, _) ← (Layer.ofMarks context 100000 context.limits.operators marks).toOption
   points.mapM fun (x, y) => (Render.pageAt { device := screen, place := context.place } [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
 
 /-- A field that is its own widget, in `[10 10 90 30]`, with a form whose font has the letters `a` and `b`. -/

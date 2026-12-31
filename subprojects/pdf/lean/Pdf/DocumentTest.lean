@@ -118,9 +118,9 @@ def colorAt (file : File) (x y : Rat) : Option (List Rat) := do
   let page ← (← file.pages.toOption).head?
   let box ← page.shownBox? file
   let (matrix, _, _) := Page.toDevice box 0 1
-  let (_, context, _) ← (page.marks file reading matrix box).toOption
+  let (_, context, _, _) ← (page.marks file reading matrix box).toOption
   let marks ← (page.allMarks file reading matrix box).toOption
-  let layers ← (Layer.ofMarks context 100000 marks).toOption
+  let (layers, _) ← (Layer.ofMarks context 100000 context.limits.operators marks).toOption
   let target : Target := { device := screen, place := context.place }
   (Render.pageAt target [1, 1, 1] false none layers 1000 ⟨x, 100 - y⟩).toOption
 

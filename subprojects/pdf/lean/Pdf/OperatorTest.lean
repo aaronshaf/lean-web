@@ -82,7 +82,7 @@ def result (draws : String) : Except Stop (List Mark) := do
     | none => throw (.wrong ⟨0, .node⟩)
   let some box := page.shownBox? file | throw (.wrong ⟨0, .node⟩)
   let (matrix, _, _) := Page.toDevice box 0 1
-  let (_, _, marks) ← page.marks file reading matrix box
+  let (_, _, marks, _) ← page.marks file reading matrix box
   return marks
 
 def succeeds (draws : String) : Bool := (result draws).toOption.isSome

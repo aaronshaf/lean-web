@@ -57,7 +57,7 @@ def extentOf : (fuel : Nat) → List Mark → Option Rectangle
 /-- The least rectangle around all that the content of a page paints, in its own space, or nothing for an empty page. -/
 def Page.contentBox? (page : Page) (file : File) (reading : Page.Reading) : Except Stop (Option Rectangle) := do
   let some box := page.mediaBox? file | throw (.wrong ⟨0, .node⟩)
-  let (_, _, marks) ← page.marks file reading {} box
+  let (_, _, marks, _) ← page.marks file reading {} box
   return extentOf (reading.limits.depth * 1000) marks
 
 end Pdf

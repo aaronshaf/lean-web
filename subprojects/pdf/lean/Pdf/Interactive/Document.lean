@@ -123,7 +123,7 @@ what is made for one that has none. `paper` is the medium that it is printed on.
 page (12.5.6.22, 0x797e3f39), and `matrix` leads to it from the page. -/
 def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix : Transform) (box : Rectangle) (paper : Option Paper := none)
     : Except Stop (List Mark) := do
-  let (machine, context, marks) ← page.marks file reading matrix box
+  let (machine, context, marks, left) ← page.marks file reading matrix box
   -- How many pixels a unit of the page has, for what stays as large as it is.
   let along := if matrix.a = 0 then matrix.b else matrix.a
   let media := (page.mediaBox? file).getD box
@@ -133,7 +133,9 @@ def Page.allMarks (page : Page) (file : File) (reading : Page.Reading) (matrix :
     paper := match reading.occasion, paper with
       | .print, some paper => paper
       | _, _ => { width := media.width, height := media.height, toPaper := Matrix.translation (-media.left) (-media.bottom) } }
-  let own ← (page.annotations file).mapM (·.allMarks context machine.state canvas)
-  return marks ++ own.flatten
+  let (own, _) ← (page.annotations file).foldlM (init := ([], left)) fun (acc, budget) annotation => do
+    let (drawn, left) ← annotation.allMarks context machine.state canvas budget
+    return (drawn :: acc, left)
+  return marks ++ own.reverse.flatten
 
 end Pdf
