@@ -1686,7 +1686,7 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Here** ([rfc6386-slips-of-the-narrative](docs/spec-issues/rfc6386-slips-of-the-narrative.md)): it is what the program does there. No decoder uses it: it's only held against the program.
 - **Why**: “the calculation effected by any of the algorithms described here is identical to that effected by the corresponding portion of the reference decoder” (§6).
 - **Who does so**: the program of §20 itself, on the same random bytes in each of 31 comparisons.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision, Dec 30 2026, that it covers a correction for which decoders were run that show the reading.
+- **Approval**: the text itself says which of the two counts: “If there are any conflicts between this narrative and the reference source code, the reference source code should be considered correct.” (§1). The runs above are how the conflicts were found.
 - **Tests**: `Codecs.C.NarrativeTest.what_is_shown_twice_is_the_same`; `corrections_of_vp8_have_a_page_and_an_entry`.
 
 ## Pictures and geometry
@@ -1960,7 +1960,7 @@ The reference is RFC 6386, and in it the program of §20, which defines the form
 - **Here** ([pdf-second-light](docs/spec-issues/pdf-second-light.md)): the same formula with the other sign.
 - **Why**: the example of the same clause has 0.6720 for that light, where the formula gives -0.6721, and only with the other sign do the three lights together give the white.
 - **Who does so**: nobody was asked. A file has the numbers that come out, so no viewer calculates them.
-- **Approval**: vjeux, Dec 28 2026, 08:49 Paris: "Thanks! Let's build what is live for these cases instead of the literal spec. Keep it in differences.md". Coordinator's decision that it covers this case, Dec 31 2026.
+- **Approval**: open. vjeux's rule of Dec 28 2026 is about what is live, and nothing that is live shows this; the clause contradicts itself, its formula its example. Asked of vjeux's decisions, Dec 31 2026.
 - **Tests**: `Pdf.PageTest.lights_together_are_white`, with the example of the clause and the lights of sRGB.
 
 ## WGSL
