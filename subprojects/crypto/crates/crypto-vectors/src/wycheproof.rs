@@ -485,14 +485,20 @@ fn rsa_pkcs1_sign(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     Ok(vec![("", request, json!({ "signature": test["sig"] }))])
 }
 
-/// RSASSA-PKCS1-V1_5-VERIFY (RFC 8017, 8.2.2). What Wycheproof calls acceptable is a DigestInfo without the NULL of its parameters: the
-/// RFC asks for that NULL (B.1), and compares the whole encoding (8.2.2, step 4), so such a signature is invalid.
+/// RSASSA-PKCS1-V1_5-VERIFY (RFC 8017, 8.2.2). What Wycheproof calls acceptable is a DigestInfo without the NULL of its parameters. The steps compare the
+/// whole encoding, which has that NULL, so such a signature is invalid by them; by the rule of RFC 5246, 4.7 it is valid. Every test is asked by both rules,
+/// for nothing else may become valid by the second one.
 fn rsa_pkcs1_verify(_: &File, group: &Value, test: &Value) -> Result<Asked> {
     let key = &group["publicKey"];
-    let request = json!({ "op": "rsa pkcs1 verify", "n": key["modulus"], "e": key["publicExponent"], "hash": group["sha"],
-                          "message": test["msg"], "signature": test["sig"] });
+    let request = |takes_absent: bool| {
+        json!({ "op": "rsa pkcs1 verify", "n": key["modulus"], "e": key["publicExponent"], "hash": group["sha"],
+                "message": test["msg"], "signature": test["sig"], "takes absent parameters": takes_absent })
+    };
     let missing_null = test["result"] == "acceptable" && has_flag(test, "MissingNull");
-    Ok(vec![("", request, json!({ "valid": !missing_null && is_valid(test)? }))])
+    Ok(vec![
+        ("", request(false), json!({ "valid": !missing_null && is_valid(test)? })),
+        ("rfc5246", request(true), json!({ "valid": missing_null || is_valid(test)? })),
+    ])
 }
 
 /// RSASSA-PSS-VERIFY (RFC 8017, 8.1.2), with the salt's length of the group.

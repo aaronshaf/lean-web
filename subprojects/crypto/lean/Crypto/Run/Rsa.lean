@@ -63,9 +63,11 @@ def rsaPkcs1Decrypt (r : Json) : Answer := do
 def rsaPkcs1Sign (r : Json) : Answer := do
   return value? "signature" (Rsa.pkcs1Sign (← rsaPrivateKey r) (← digestAlgorithmOf r) (← bytes r "message")) "no signature"
 
+/-- By the steps of RFC 8017, 8.2.2, or with `takes absent parameters` by the rule of RFC 5246, 4.7. -/
 def rsaPkcs1Verify (r : Json) : Answer := do
+  let takesAbsent := ((r.field? "takes absent parameters").bind Json.bool?).getD false
   return .obj [("valid", .bool (Rsa.pkcs1Verify (← rsaPublicKey r) (← digestAlgorithmOf r) (← bytes r "message")
-    (← bytes r "signature")))]
+    (← bytes r "signature") takesAbsent))]
 
 def rsaPssSign (r : Json) : Answer := do
   let out := Rsa.pssSign (← rsaPrivateKey r) (← hashNamed (← string r "hash")) (← mgfOf r) (← bytes r "message")

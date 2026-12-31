@@ -88,6 +88,7 @@ def Pkcs1 (sign : PrivateKey → DigestAlgorithm → ByteArray → Option ByteAr
 /-- spec 063 FR5: ours do. -/
 theorem pkcs1_spec : Pkcs1 pkcs1Sign pkcs1Verify := fun {k key} h algorithm message => by
   refine ⟨pkcs1Sign_isSome h algorithm message, fun signature => ⟨fun signed => ?_, pkcs1Verify_iff h algorithm message signature⟩⟩
+  change pkcs1Sign key algorithm message = some signature at signed
   unfold pkcs1Sign at signed
   rw [h.modulus] at signed
   obtain ⟨em, encoded, signed⟩ := Option.bind_eq_some_iff.mp signed

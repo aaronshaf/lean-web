@@ -6,7 +6,8 @@ import Crypto.Rsa.Schemes
 
 For every private key that belongs to a public key, every hash function and every message (RFC 8017, 8): signing gives a signature
 exactly when the modulus has room for it (`pkcs1Sign_isSome`, `pssSign_isSome`), and verification accepts exactly the signatures
-that signing gives, for PSS with some salt of the length that it is told (`pkcs1Verify_iff`, `pssVerify_iff`).
+that signing gives, for PSS with some salt of the length that it is told (`pkcs1Verify_iff`, `pssVerify_iff`). Who takes a DigestInfo without
+parameters accepts the signatures of both encodings and no other (`pkcs1Verify_absent_iff`).
 -/
 
 namespace Crypto.Rsa
@@ -46,8 +47,8 @@ theorem opens {k : PublicKey} {key : PrivateKey} (h : Belongs k key)
   rw [number, back, Option.bind_some, i2osp_os2ip]
   exact ⟨size, rfl⟩
 
-theorem size_pkcs1Encode {algorithm : DigestAlgorithm} {message em : ByteArray} {emLen : Nat}
-    (h : pkcs1Encode algorithm message emLen = some em) : em.size = emLen := by
+theorem size_pkcs1Encode {algorithm : DigestAlgorithm} {message em : ByteArray} {emLen : Nat} {hasNull : Bool}
+    (h : pkcs1Encode algorithm message emLen hasNull = some em) : em.size = emLen := by
   unfold pkcs1Encode at h
   dsimp only at h
   split at h
@@ -58,9 +59,10 @@ theorem size_pkcs1Encode {algorithm : DigestAlgorithm} {message em : ByteArray} 
   · simp at h
 
 /-- **A signature of RSASSA-PKCS1-v1_5 that signing gives is one that verification accepts**, for every private key that belongs to the
-public key, every hash function and every message (8.2). -/
+public key, every hash function and every message (8.2), by either rule; and one whose DigestInfo has no parameters by the rule that takes it. -/
 theorem pkcs1Verify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {algorithm : DigestAlgorithm} {message signature : ByteArray}
-    (signed : pkcs1Sign key algorithm message = some signature) : pkcs1Verify k algorithm message signature = true := by
+    {hasNull takesAbsent : Bool} (signed : pkcs1Sign key algorithm message hasNull = some signature) (taken : hasNull = true ∨ takesAbsent = true := by simp) :
+    pkcs1Verify k algorithm message signature takesAbsent = true := by
   unfold pkcs1Sign at signed
   rw [h.modulus] at signed
   obtain ⟨em, encoded, signed⟩ := Option.bind_eq_some_iff.mp signed
@@ -68,7 +70,7 @@ theorem pkcs1Verify_sign {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
   rw [size_pkcs1Encode encoded] at opened
   obtain ⟨m, hm, hem⟩ := Option.bind_eq_some_iff.mp opened
   unfold pkcs1Verify
-  simp [size, hm, hem, encoded]
+  cases hasNull <;> simp_all
 
 /-! ## Masks -/
 
@@ -342,24 +344,46 @@ theorem pkcs1Sign_isSome {k : PublicKey} {key : PrivateKey} (h : Belongs k key) 
     rw [encoded, Option.bind_some]
     exact signs h lt
 
-/-- spec 063 FR5: **Verification of RSASSA-PKCS1-v1_5 accepts exactly the signature that signing gives**, for the same keys: none
-other, and none where signing gives none (8.2). -/
-theorem pkcs1Verify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
-    pkcs1Verify k algorithm message signature = true ↔ pkcs1Sign key algorithm message = some signature := by
-  refine ⟨fun accepted => ?_, pkcs1Verify_sign h⟩
+/-- What verification accepts, signing gives: with NULL, or without where the rule takes that. -/
+theorem signed_of_accepted {k : PublicKey} {key : PrivateKey} (h : Belongs k key) {algorithm : DigestAlgorithm} {message signature : ByteArray} {takesAbsent : Bool}
+    (accepted : pkcs1Verify k algorithm message signature takesAbsent = true) :
+    ∃ hasNull, pkcs1Sign key algorithm message hasNull = some signature ∧ (hasNull = true ∨ takesAbsent = true) := by
   unfold pkcs1Verify at accepted
   simp only [Bool.and_eq_true, decide_eq_true_eq] at accepted
   obtain ⟨size, accepted⟩ := accepted
   obtain ⟨m, hm, accepted⟩ := Option.bind_eq_some_iff.mp (eq_some_of_getD accepted)
   obtain ⟨em, hem, accepted⟩ := Option.bind_eq_some_iff.mp accepted
-  obtain ⟨expected, encoded, same⟩ := Option.bind_eq_some_iff.mp accepted
-  have same : em = expected := by simpa using same
-  subst same
-  unfold pkcs1Sign
-  rw [h.modulus]
-  show (pkcs1Encode algorithm message (byteLength k.n)).bind _ = _
-  rw [encoded, Option.bind_some]
-  exact opens_unique h size (by rw [hm, Option.bind_some]; exact hem)
+  have signs (hasNull : Bool) (encoded : pkcs1Encode algorithm message (byteLength k.n) hasNull = some em) : pkcs1Sign key algorithm message hasNull = some signature := by
+    unfold pkcs1Sign
+    rw [h.modulus]
+    show (pkcs1Encode algorithm message (byteLength k.n) hasNull).bind _ = _
+    rw [encoded, Option.bind_some]
+    exact opens_unique h size (by rw [hm, Option.bind_some]; exact hem)
+  have which : pkcs1Encode algorithm message (byteLength k.n) = some em ∨ takesAbsent = true ∧ pkcs1Encode algorithm message (byteLength k.n) false = some em := by
+    simpa using accepted
+  cases which with
+  | inl encoded => exact ⟨true, signs true encoded, .inl rfl⟩
+  | inr encoded => exact ⟨false, signs false encoded.2, .inr encoded.1⟩
+
+/-- spec 063 FR5: **Verification of RSASSA-PKCS1-v1_5 accepts exactly the signature that signing gives**, for the same keys: none
+other, and none where signing gives none (8.2). -/
+theorem pkcs1Verify_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
+    pkcs1Verify k algorithm message signature = true ↔ pkcs1Sign key algorithm message = some signature := by
+  refine ⟨fun accepted => ?_, fun signed => pkcs1Verify_sign h signed⟩
+  obtain ⟨hasNull, signed, only⟩ := signed_of_accepted h accepted
+  cases only with
+  | inl yes => exact yes ▸ signed
+  | inr no => cases no
+
+/-- spec 063 FR5: **with the rule of RFC 5246, 4.7 it accepts exactly two signatures**: the one that signing gives, and the one of a DigestInfo without parameters. -/
+theorem pkcs1Verify_absent_iff {k : PublicKey} {key : PrivateKey} (h : Belongs k key) (algorithm : DigestAlgorithm) (message signature : ByteArray) :
+    pkcs1Verify k algorithm message signature true = true ↔
+      pkcs1Sign key algorithm message = some signature ∨ pkcs1Sign key algorithm message false = some signature := by
+  refine ⟨fun accepted => ?_, fun signed => signed.elim (pkcs1Verify_sign h ·) (pkcs1Verify_sign h ·)⟩
+  obtain ⟨hasNull, signed, _⟩ := signed_of_accepted h accepted
+  cases hasNull with
+  | true => exact .inl signed
+  | false => exact .inr signed
 
 /-! ## RSASSA-PSS, exactly -/
 

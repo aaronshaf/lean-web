@@ -234,6 +234,14 @@ What decoders of the compressed formats do otherwise than the RFCs, or than each
 | `rfc1951/distance-codes-31` | a header has 1 to 32 distance codes, and a decompressor “must accept the full range of possible values” (§3.2.7, §3.3) | all four refuse more than 30 | |
 | `rfc1951/distance-codes-32` | the same | the same | |
 
+## RFC 5246, TLS 1.2, with RFC 8017 and RFC 4055
+
+What verifiers of RSASSA-PKCS1-v1_5 do with a DigestInfo that the texts allow and nobody writes. Seen in Node 22.23.4 and 26.15.1 (OpenSSL 3.5), in `crypto.verify` and in Web Crypto, and by Web Crypto in Chromium 159.0.8154.112 (BoringSSL) and Firefox 162.0.2 (NSS), on Dec 31 2026. Nobody has looked at what their TLS does.
+
+| Case | What the text says | What they do | Not yet here |
+|---|---|---|---|
+| – | “implementations MUST accept both without parameters and with NULL parameters” (RFC 5246 §4.7; RFC 8017 §B.1 and RFC 4055 §2.1 say the same of the SHA functions). The steps of RFC 8017 §8.2.2, which Web Crypto refers to, compare with the encoding that has NULL | all refuse a signature whose DigestInfo has no parameters, as those steps do. Here `Crypto.Rsa.pkcs1Verify` has both rules, `takesAbsent` | |
+
 ## RFC 7932, Brotli
 
 The reference decoder does not look whether what a header announces is there, and Node and all three browsers have it.

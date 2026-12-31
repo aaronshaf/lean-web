@@ -134,31 +134,35 @@ def DigestAlgorithm.sha3_256 : DigestAlgorithm := ⟨.sha3_256, [2, 16, 840, 1, 
 def DigestAlgorithm.sha3_384 : DigestAlgorithm := ⟨.sha3_384, [2, 16, 840, 1, 101, 3, 4, 2, 9]⟩
 def DigestAlgorithm.sha3_512 : DigestAlgorithm := ⟨.sha3_512, [2, 16, 840, 1, 101, 3, 4, 2, 10]⟩
 
-/-- The DER of a message's DigestInfo (9.2, step 2): the algorithm with parameters NULL, and the digest. -/
-def digestInfo (algorithm : DigestAlgorithm) (message : ByteArray) : ByteArray :=
-  Der.sequence [Der.sequence [Der.objectIdentifier algorithm.oid, Der.null], Der.octetString (algorithm.hash.digest message)]
+/-- The DER of a message's DigestInfo (9.2, step 2): the algorithm with parameters NULL, and the digest. Without `hasNull` the parameters are not there: nobody
+is to write that (B.1, the exception for EMSA-PKCS1-v1_5), and `pkcs1Verify` can accept it. -/
+def digestInfo (algorithm : DigestAlgorithm) (message : ByteArray) (hasNull : Bool := true) : ByteArray :=
+  Der.sequence [Der.sequence (Der.objectIdentifier algorithm.oid :: if hasNull then [Der.null] else []), Der.octetString (algorithm.hash.digest message)]
 
 /-- EMSA-PKCS1-v1_5-ENCODE (9.2): `none` when emLen is less than tLen + 11. -/
-def pkcs1Encode (algorithm : DigestAlgorithm) (message : ByteArray) (emLen : Nat) : Option ByteArray :=
-  let t := digestInfo algorithm message
+def pkcs1Encode (algorithm : DigestAlgorithm) (message : ByteArray) (emLen : Nat) (hasNull : Bool := true) : Option ByteArray :=
+  let t := digestInfo algorithm message hasNull
   if t.size + 11 ≤ emLen then
     some (ByteArray.empty.push 0 |>.push 1 |>.append (tabulate (emLen - t.size - 3) fun _ => 0xff) |>.push 0 |>.append t)
   else none
 
-/-- RSASSA-PKCS1-V1_5-SIGN (8.2.1). -/
-def pkcs1Sign (key : PrivateKey) (algorithm : DigestAlgorithm) (message : ByteArray) : Option ByteArray := do
+/-- RSASSA-PKCS1-V1_5-SIGN (8.2.1). `hasNull` is for a signer that departs from it, as `digestInfo` has it. -/
+def pkcs1Sign (key : PrivateKey) (algorithm : DigestAlgorithm) (message : ByteArray) (hasNull : Bool := true) : Option ByteArray := do
   let k := byteLength key.modulus
-  let em ← pkcs1Encode algorithm message k
+  let em ← pkcs1Encode algorithm message k hasNull
   i2osp (← dp key (os2ip em)) k
 
 /-- RSASSA-PKCS1-V1_5-VERIFY (8.2.2): the encoding that the signature opens to is the message's, byte for byte. A modulus too short for
-any encoding, for which step 3 has an error of its own, verifies nothing. -/
-def pkcs1Verify (key : PublicKey) (algorithm : DigestAlgorithm) (message signature : ByteArray) : Bool :=
+any encoding, for which step 3 has an error of its own, verifies nothing.
+
+With `takesAbsent` it accepts a DigestInfo whose algorithm has no parameters, too. "[I]mplementations MUST accept both without parameters and with NULL parameters" (RFC 5246,
+4.7), and so say B.1 for the SHA functions and RFC 4055, 2.1. The steps of 8.2.2 compare with the encoding that has NULL and refuse it, which is what Web Crypto asks for and what
+BoringSSL, NSS and OpenSSL do there (docs/disagreements.md). So who verifies says by which of the two. -/
+def pkcs1Verify (key : PublicKey) (algorithm : DigestAlgorithm) (message signature : ByteArray) (takesAbsent : Bool := false) : Bool :=
   let k := byteLength key.n
   signature.size = k && (do
     let em ← i2osp (← ep key (os2ip signature)) k
-    let expected ← pkcs1Encode algorithm message k
-    return em == expected).getD false
+    return pkcs1Encode algorithm message k == some em || takesAbsent && pkcs1Encode algorithm message k false == some em).getD false
 
 /-! ## RSASSA-PSS -/
 

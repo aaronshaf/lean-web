@@ -65,4 +65,13 @@ theorem rsa_pkcs1_signature_limits :
       pkcs1Sign key .sha384 (bytes 3) = none := by
   refine ⟨?_, ?_⟩ <;> decide +kernel
 
+set_option maxRecDepth 100000 in
+/-- spec 063 FR5: a DigestInfo without parameters is right by the rule of RFC 5246, 4.7 and wrong by the steps of RFC 8017, 8.2.2; for another message it is wrong by both, and one with
+NULL is right by both. It has two bytes less, so 64 bytes have room for no other hash function either. -/
+theorem rsa_absent_parameters :
+    (pkcs1Sign key .sha256 (bytes 3) false).any (fun s =>
+      pkcs1Verify pub .sha256 (bytes 3) s true && !pkcs1Verify pub .sha256 (bytes 3) s && !pkcs1Verify pub .sha256 (bytes 4) s true && !pkcs1Verify pub .sha3_256 (bytes 3) s true) ∧
+      (pkcs1Sign key .sha256 (bytes 3)).any (fun s => pkcs1Verify pub .sha256 (bytes 3) s true) ∧ pkcs1Sign key .sha384 (bytes 3) false = none := by
+  refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
+
 end Crypto.Test.Rsa
