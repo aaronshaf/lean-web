@@ -110,6 +110,7 @@
 "offsetSize" = "a field of an INDEX, on OpenType's page about `CFF2` (spec 064 FR23)"
 "one two three four five" = "names of glyphs, as Adobe's Technical Note #5176 lists them in Appendix A"
 "subtables" = "what offsets of a lookup lead to, on OpenType's page about the formats that tables for layout share"
+"nonmarkingreturn" = "the third name of Apple's list of 258 standard Macintosh glyphs, which `post#version-10` refers to; compared with HarfBuzz's and FreeType's copies of the list"
 "unsupported: " = "of a message of `lean-web-fonts`"
 
 # Of video (spec 068).

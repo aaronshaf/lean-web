@@ -92,6 +92,20 @@ def get (a : Elems α) (k : Nat) : Read α :=
   if k < a.count then a.shape.read a.bytes (a.start + k * a.shape.size)
   else throw "an index beyond the end of an array"
 
+/-- The first index from `low` on, and before `high`, whose value holds a property, when all values after one that does do so, too: by halves,
+as the tables with records in their order are made for. -/
+def search (a : Elems α) (is : α → Bool) (low high : Nat) : Read Nat :=
+  if h : low < high then do
+    let middle := (low + high) / 2
+    if is (← a.get middle) then a.search is low middle else a.search is (middle + 1) high
+  else return low
+termination_by high - low
+
+/-- The first index whose value holds such a property. -/
+def first? (a : Elems α) (is : α → Bool) : Read (Option Nat) := do
+  let k ← a.search is 0 a.count
+  return if k < a.count then some k else none
+
 /-- All values. -/
 def toArray (a : Elems α) : Read (Array α) :=
   a.count.foldM (init := Array.emptyWithCapacity a.count) fun k _ r => return r.push (← a.get k)
